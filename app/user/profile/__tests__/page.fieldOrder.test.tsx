@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react";
 // **欄の順と組は iOS の `ProfileEditView` と同じ**（2026-11-04）。
 //   基本情報: 表示名 → ユーザー名 → 自己紹介
 //   場所とリンク: 居住地 → Instagram → ウェブサイト
-//   → テーマカラー → マイBGM
+//   → プロフィールの色 → マイBGM
 // 以前の Web は ユーザー名 → 表示名 → 自己紹介 → 居住地 → テーマカラー → Instagram → ウェブサイト で、節の見出しが無かった
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
@@ -38,7 +38,7 @@ function order(container: HTMLElement): string[] {
 }
 
 describe("プロフィールの編集: 欄の順（iOS と同じ）", () => {
-    it("基本情報（表示名 → ユーザー名 → 自己紹介）→ 場所とリンク（居住地 → Instagram → ウェブサイト）→ テーマカラー", async () => {
+    it("基本情報（表示名 → ユーザー名 → 自己紹介）→ 場所とリンク（居住地 → Instagram → ウェブサイト）→ プロフィールの色", async () => {
         const { container } = render(<ProfilePage />);
         await screen.findByDisplayValue("こんにちは");
         expect(order(container)).toEqual([
