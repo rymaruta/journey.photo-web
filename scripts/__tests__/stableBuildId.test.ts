@@ -14,9 +14,10 @@ const { applyStableBuildId, clientBuildHash } = require("../lib/stableBuildId.js
     clientBuildHash: (outDir: string, buildId: string) => string;
 };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { canonicalSource, pageUrlOf } = require("../lib/routeChunks.js") as {
+const { canonicalSource, pageUrlOf, clientRefsIn } = require("../lib/routeChunks.js") as {
     canonicalSource: (source: string) => string;
     pageUrlOf: (rel: string) => string | null;
+    clientRefsIn: (text: string) => [string, string][] | null;
 };
 
 const SHA_A = "a".repeat(39) + "1";
@@ -232,6 +233,32 @@ describe("ビルドIDは、2つ以上の頁の型が読むものだけの指紋�
         for (const out of [x.out, y.out]) for (const f of ["spots/a.txt", "spots/b.txt"]) rmSync(join(out, f));
         put(y.out, "spots/b.html", readFileSync(join(y.out, "spots/b.html"), "utf8").replace('\\"default\\"', '\\"SpotCard\\"'));
         expect(applyStableBuildId(x.out, SHA_A, { nextDir: x.nextDir }).to).not.toBe(applyStableBuildId(y.out, SHA_B, { nextDir: y.nextDir }).to);
+    });
+
+    it("番号が文字のクライアント参照（I[\"abc\",…]）も拾い、引用符を外してモジュールの番号とそろえる", () => {
+        // スポットの頁の参照を、番号 "2" を文字で指す形に替える（HTML は消して txt だけで数える）。
+        // export 名が変われば、数字の形と同じくビルドIDが上がる
+        const quoted = (name: string) => {
+            const t = site(`q-${name}`, name === "default" ? SHA_A : SHA_B);
+            for (const rel of ["spots/a", "spots/b"]) {
+                rmSync(join(t.out, `${rel}.html`));
+                put(t.out, `${rel}.txt`, readFileSync(join(t.out, `${rel}.txt`), "utf8").replace('I[2,', 'I["2",').replace('"default"', `"${name}"`));
+            }
+            return applyStableBuildId(t.out, name === "default" ? SHA_A : SHA_B, { nextDir: t.nextDir });
+        };
+        const rx = quoted("default");
+        expect(rx.mode).toBe("route");
+        expect(rx.to).not.toBe(quoted("SpotCard").to);
+        expect(clientRefsIn('13:I[68027,["$d"],"default",1]\n14:I["abc",["$d"],"",1]')).toEqual([["68027", "default"], ["abc", ""]]);
+        expect(clientRefsIn('self.__next_f.push([1,"14:I[\\"abc\\",[\\"$d\\"],\\"Foo\\",1]\\n"])')).toEqual([["abc", "Foo"]]);
+    });
+
+    it("クライアント参照の行の形が読めなければ、全部の指紋に倒す（拾い漏れたまま指紋を作らない）", () => {
+        const odd: [string, string] = ["spots/c.txt", `0:{"b":"x"}\n1:I[{"id":2},["/_next/static/chunks/spot.js"],"default"]`];
+        const x = site("x", SHA_A, { extraPage: odd });
+        const r = applyStableBuildId(x.out, SHA_A, { nextDir: x.nextDir });
+        expect(r.mode).toBe("all");
+        expect(r.reason).toMatch(/クライアント参照の形が読めない/);
     });
 
     it("どこからも参照の見つからない塊は、共通として数える（迷うときは指紋に入れる）", () => {

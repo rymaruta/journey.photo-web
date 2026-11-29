@@ -37,7 +37,7 @@ describe("layout の CSS の読み方", () => {
 
     // 新しい class を足すと変わるのは CSS の中身だけ。HTML に入るのは変わらない名前だけなので、HTML は変わらない
     // （CSS のファイルがビルドIDの指紋に入らないことは `scripts/__tests__/stableBuildId.test.ts` が見る）
-    it("本番では /styles/site.css を head の先頭で読み、中身の指紋の付いた CSS の名前を HTML に入れない", async () => {
+    it("本番では /styles/site.css を head で読み（React の先読みのすぐあと。頁ごとの CSS の塊はこれより前に入る）、中身の指紋の付いた CSS の名前を HTML に入れない", async () => {
         const head = await productionHead();
         // 先頭にあるのは React が上げる先読み（ロゴ）だけで、その次がサイトの CSS
         expect(head).toMatch(/^<html[^>]*><head>(<link rel="preload"[^>]*\/>)*<link rel="stylesheet" href="\/styles\/site\.css"\/>/);
