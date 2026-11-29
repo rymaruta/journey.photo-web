@@ -5,6 +5,7 @@ import { hydrateRoot } from "react-dom/client";
 import { act } from "@testing-library/react";
 import { ToastProvider } from "../../../lib/hooks/useToast";
 import type { Spot } from "@/lib/data/spots";
+import { spotSky, type SpotSky } from "@/lib/utils/spotSky";
 
 /**
  * **光の時刻の節は水和でずれない。**
@@ -81,5 +82,62 @@ describe("光の時刻の水和", () => {
         expect(date?.textContent).toBe("12月22日（火）　今日");
         expect(container.querySelectorAll("[data-testid=spot-today-light-row]").length).toBe(6);
         expect(container.querySelector("[data-testid=spot-today-light-date-placeholder]")).toBeNull();
+    });
+});
+
+/**
+ * **新月は月の初めから HTML に入れ、過ぎた日は水和のあとに隠す**（2026-11-29 判断・`lib/utils/spotSky.ts`）。
+ * 同じ月の中なら、ビルドの日が違っても HTML は同じ（反映のたびに書き直さない）
+ */
+describe("新月の水和", () => {
+    const skyTree = (sky: SpotSky) => (
+        <ToastProvider>
+            <SpotGuideClient spot={SPOT} photos={[]} nearby={[]} locationPath={null} sky={sky} />
+        </ToastProvider>
+    );
+    const build = (iso: string) => {
+        vi.setSystemTime(new Date(iso));
+        return renderToString(skyTree(spotSky(SPOT.coords, "日本", null)!));
+    };
+
+    it("🔴 同じ月の別の日にビルドしても HTML はバイト単位で同じ。月が変われば変わる", () => {
+        window.history.replaceState(null, "", "/spots/ginzan-onsen");
+        vi.useFakeTimers({ toFake: ["Date"] });
+        const a = build("2026-10-31T15:05:00Z");   // 東京 11月1日 0時すぎ
+        const b = build("2026-11-30T14:55:00Z");   // 東京 11月30日 23時台
+        expect(b).toBe(a);
+        expect(a).toContain("2026年11月からの新月");
+        expect(a).toContain('dateTime="2026-11-09"');
+        const c = build("2026-11-30T15:05:00Z");   // 東京 12月1日
+        expect(c).not.toBe(a);
+        expect(c).toContain("2026年12月からの新月");
+    });
+
+    it("過ぎた新月は水和のあとに隠す（水和のずれは出ない）", async () => {
+        window.history.replaceState(null, "", "/spots/ginzan-onsen");
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-01T03:00:00Z"));
+        const sky = spotSky(SPOT.coords, "日本", null)!;
+        const container = document.createElement("div");
+        container.innerHTML = renderToString(skyTree(sky));
+        document.body.appendChild(container);
+        const ssr = [...container.querySelectorAll("[data-testid=spot-new-moons] time")].map((t) => t.getAttribute("datetime"));
+        expect(ssr[0]).toBe("2026-11-09");
+
+        // 東京の 11月20日に開く
+        vi.setSystemTime(new Date("2026-11-20T03:00:00Z"));
+        const recoverable: unknown[] = [];
+        const errors: string[] = [];
+        vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => { errors.push(args.map(String).join(" ")); });
+        await act(async () => {
+            hydrateRoot(container, skyTree(sky), { onRecoverableError: (e) => { recoverable.push(e); } });
+        });
+        expect(recoverable).toEqual([]);
+        expect(errors.filter((e) => /hydrat|did not match|server rendered/i.test(e))).toEqual([]);
+        const shown = [...container.querySelectorAll("[data-testid=spot-new-moons] time")];
+        expect(shown.map((t) => t.getAttribute("datetime"))).toEqual(ssr.slice(1));
+        // 先頭に年が付く（年の変わる最初の日の決まり）
+        expect(shown[0].textContent).toBe("2026年12月9日");
+        expect(container.textContent).toContain("2026年11月からの新月");
     });
 });

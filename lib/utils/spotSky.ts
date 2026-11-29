@@ -4,7 +4,7 @@
 //
 //   1. 日の出・日の入りの方角の振れ幅（6月21日ごろと12月21日ごろ）と、その短い要約文
 //   2. 天の川（銀河中心）が見える月と時刻帯（天文薄明の外・地平線から 10° 以上）
-//   3. 今後12か月の新月の日（その土地の暦）
+//   3. 新月の日（その土地の暦・その月の初めから13か月分）
 //
 // どれも**計算だけ**（作り話を入れない）。ビルド時にサーバーで計算してページに焼く＝検索に読まれる。
 // 画面はここが返す値（文字と数）だけを受け取る。
@@ -26,12 +26,15 @@
 //     南中から翌日の南中まで 10 分刻みで見て、続けて 30 分以上ある月だけ「見える月」にする
 //   - 月明かり・天気・光害・山の影は含まない（画面にそう書く）
 //   - 天の川と方角は決めた年（`LIGHT_REFERENCE_YEAR`）で計算する（ビルドの日付で変えない）。
-//     **新月だけはビルドの日から先の分**——静的書き出しなので、ページを作り直すたびに更新される前提
-//     （画面に「◯年◯月◯日時点」と書く）
+//   - **新月は、ビルドした月の初め（その土地の暦）から13か月分**（2026-11-29 判断・owner「変更があった箇所だけ
+//     デプロイ」）。前はビルドの日から1年分で、日をまたいだ最初の反映で座標のある頁がすべて書き直されていた。
+//     月の初めにそろえれば、同じ月の中の反映では HTML が変わらない。過ぎた新月は画面（`SpotGuideClient`）が
+//     水和のあとに隠す。13か月にしたのは、月末に開いても先の12か月分が残るように。HTML には全部の日付を残す
+//     （検索に読ませる）。画面には「◯年◯月からの新月」と書く
 
 import { LIGHT_DAY_OF_MONTH, LIGHT_REFERENCE_YEAR, type LightCell } from "./lightCalendar";
-import { clockIn, solarNoon, spotTimeZone, sunAltitudeAt, sunAltitudeRange, sunTimes } from "./sunTimes";
-import { addDays, compass } from "./spotLight";
+import { clockIn, solarNoon, spotTimeZone, sunAltitudeAt, sunAltitudeRange, sunTimes, todayIn } from "./sunTimes";
+import { compass } from "./spotLight";
 
 const RAD = Math.PI / 180;
 const DAY_MS = 86_400_000;
@@ -210,18 +213,6 @@ export function newMoonsBetween(from: Date, days: number): Date[] {
     return out;
 }
 
-/** その時刻帯での暦日 "YYYY-MM-DD" */
-function ymdIn(timeZone: string, t: Date): string | null {
-    try {
-        const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(t);
-        const get = (k: string) => parts.find((p) => p.type === k)?.value;
-        const y = get("year"), m = get("month"), d = get("day");
-        return y && m && d ? `${y}-${m}-${d}` : null;
-    } catch {
-        return null;
-    }
-}
-
 // ── まとめ ─────────────────────────
 
 /** 1年でいちばん北寄り・南寄りの日の出・日の入り（6月21日ごろ・12月21日ごろ）。null は白夜・極夜で時刻が無い */
@@ -234,10 +225,10 @@ export type SpotSky = {
     timeZone: string;
     solstices: SolsticeDirections;
     milkyWay: MilkyWay;
-    /** 今後12か月の新月（その土地の暦の "YYYY-MM-DD"） */
+    /** 新月（その土地の暦の "YYYY-MM-DD"）。`newMoonsFrom` から13か月分 */
     newMoons: string[];
-    /** 新月を数え始めた日（ビルドの日・その土地の暦の "YYYY-MM-DD"） */
-    asOf: string;
+    /** 新月を数え始めた日（ビルドした月の1日・その土地の暦の "YYYY-MM-01"） */
+    newMoonsFrom: string;
 };
 
 function solsticeOf(ymd: string, coords: { lat: number; lng: number }): SolsticeDirections["june"] {
@@ -247,9 +238,19 @@ function solsticeOf(ymd: string, coords: { lat: number; lng: number }): Solstice
     return { sunrise: t?.sunriseAzimuth ?? null, sunset: t?.sunsetAzimuth ?? null, noSun };
 }
 
+/** 新月を載せる月の数（月末に開いても、先の12か月分が残る） */
+export const NEW_MOON_MONTHS = 13;
+
+/** "YYYY-MM-01" から `months` か月あとの "YYYY-MM-01" */
+function addMonths(ym01: string, months: number): string {
+    const [y, m] = ym01.split("-").map(Number);
+    const total = y * 12 + (m - 1) + months;
+    return `${Math.floor(total / 12)}-${pad((total % 12) + 1)}-01`;
+}
+
 /**
  * スポットの星空と方角の事実一式。座標が無い・時刻帯が引けない行は null（節を出さない・月別の表と同じ）。
- * @param now 新月を数え始める時刻（ビルドの時刻。試験では固定する）
+ * @param now 新月を数え始める月を決める時刻（ビルドの時刻。使うのはその土地の暦の年と月だけ。試験では固定する）
  */
 export function spotSky(
     coords: { lat: number; lng: number } | undefined | null,
@@ -261,15 +262,19 @@ export function spotSky(
     const timeZone = spotTimeZone(spotZone, country);
     if (!timeZone) return null;
     const mw = milkyWay(coords, timeZone);
-    const asOf = ymdIn(timeZone, now);
-    if (!mw || !asOf) return null;
-    // その土地の今日（0時）から1年分。`now` から数えると、ビルドの日の未明にあった新月が落ちるので、
-    // 前後に1日広く取ってから現地の暦日で切る
-    const until = addDays(asOf, 365);
-    if (!until) return null;
-    const newMoons = newMoonsBetween(new Date(now.getTime() - DAY_MS), 367)
-        .map((t) => ymdIn(timeZone, t))
-        .filter((d): d is string => d !== null && d >= asOf && d < until);
+    const today = todayIn(timeZone, now);
+    if (!mw || !today) return null;
+    // その土地の暦で、ビルドした月の1日から13か月分（上の「決まりごと」）。
+    // 時刻帯の差で日付がずれる分、前後に2日広く取ってから現地の暦日で切る
+    const from = `${today.slice(0, 7)}-01`;
+    const until = addMonths(from, NEW_MOON_MONTHS);
+    const [fy, fm] = from.split("-").map(Number);
+    const [uy, um] = until.split("-").map(Number);
+    const start = Date.UTC(fy, fm - 1, 1) - 2 * DAY_MS;
+    const days = (Date.UTC(uy, um - 1, 1) - start) / DAY_MS + 2;
+    const newMoons = newMoonsBetween(new Date(start), days)
+        .map((t) => todayIn(timeZone, t))
+        .filter((d): d is string => d !== null && d >= from && d < until);
     return {
         timeZone,
         solstices: {
@@ -278,7 +283,7 @@ export function spotSky(
         },
         milkyWay: mw,
         newMoons,
-        asOf,
+        newMoonsFrom: from,
     };
 }
 

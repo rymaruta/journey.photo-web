@@ -1,8 +1,6 @@
-import { readFile } from "fs/promises";
-import { existsSync } from "fs";
-import path from "path";
 import { siteConfig } from "../../lib/utils/seo";
-import RAW_PHOTOS, { getLocalizedParagraphs, type Photo } from "@/lib/data/photos";
+import { getLocalizedParagraphs, type Photo } from "@/lib/data/photos";
+import { loadAllPhotos } from "@/lib/server/photos";
 import { metaText } from "@/lib/utils/metaText";
 import { photoTitleFor } from "@/lib/utils/photoTitle";
 
@@ -23,12 +21,6 @@ export const dynamic = "force-static";
  * **中身は抜粋だけ。** 説明の全文を載せると、フィードだけで完結してしまい
  * 「サイトに来てもらう」目的から外れる。
  */
-
-async function loadPhotos(): Promise<Photo[]> {
-    const p = path.join(process.cwd(), "app", "data", "photos.json");
-    if (existsSync(p)) return JSON.parse(await readFile(p, "utf-8")) as Photo[];
-    return RAW_PHOTOS as Photo[];
-}
 
 /**
  * XML に入れてよい文字だけにして、記号を実体参照にする。
@@ -143,7 +135,7 @@ export function buildFeed(photos: Photo[]): string {
 }
 
 export async function GET(): Promise<Response> {
-    return new Response(buildFeed(await loadPhotos()), {
+    return new Response(buildFeed(await loadAllPhotos()), {
         headers: {
             "Content-Type": "application/rss+xml; charset=utf-8",
             // 静的配信なので実際は CDN の設定が効く。意図の記録

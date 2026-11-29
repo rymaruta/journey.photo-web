@@ -155,26 +155,60 @@ describe("月の幅の言い方", () => {
     });
 });
 
-describe("新月（ビルドの日から1年分・その土地の暦）", () => {
-    it("ビルドの日より後の新月だけ・1年分・時刻帯で日付が変わる", () => {
+describe("新月（ビルドした月の1日から13か月分・その土地の暦）", () => {
+    it("その月の1日から13か月分・時刻帯で日付が変わる", () => {
         const tok = spotSky(TOKYO, "日本", null, NOW)!;
-        expect(tok.asOf).toBe("2026-10-11");
-        // 2026-10-10 15:50 UT の新月は東京では10月11日 00:50。ビルドがその日の昼でも落とさない（その日の0時から数える）
+        expect(tok.newMoonsFrom).toBe("2026-10-01");
+        // 2026-10-10 15:50 UT の新月は東京では10月11日 00:50
         expect(tok.newMoons[0]).toBe("2026-10-11");
         expect(tok.newMoons[1]).toBe("2026-11-09");
-        expect(tok.newMoons).toHaveLength(13);
-        expect(tok.newMoons.every((d) => d >= "2026-10-11" && d < "2027-10-11")).toBe(true);
-        // パリではその新月は10月10日（ビルドの日より前）なので入らない
-        expect(spotSky({ lat: 48.8584, lng: 2.2945 }, "フランス", null, NOW)!.newMoons[0]).toBe("2026-11-09");
+        expect(tok.newMoons.every((d) => d >= "2026-10-01" && d < "2027-11-01")).toBe(true);
+        // 13か月（約 29.5 日ごと）なら 13〜14 回
+        expect(tok.newMoons.length).toBeGreaterThanOrEqual(13);
+        expect(tok.newMoons.length).toBeLessThanOrEqual(14);
+        // パリではその新月は10月10日。ビルドの日（10月11日）より前でも、同じ月なので載る（画面が水和のあとに隠す）
+        expect(spotSky({ lat: 48.8584, lng: 2.2945 }, "フランス", null, NOW)!.newMoons[0]).toBe("2026-10-10");
         // 2027-01-07 20:24 UT の新月は、東京では1月8日・パリでは1月7日
         expect(tok.newMoons).toContain("2027-01-08");
         expect(spotSky({ lat: 48.8584, lng: 2.2945 }, "フランス", null, NOW)!.newMoons).toContain("2027-01-07");
     });
 
-    it("年をまたいでも古くならない（ビルドの日を進めると、その先の新月になる）", () => {
-        const later = spotSky(TOKYO, "日本", null, new Date("2028-03-01T00:00:00Z"))!;
-        expect(later.newMoons[0] > "2028-03-01").toBe(true);
-        expect(later.newMoons.every((d) => d < "2029-03-01")).toBe(true);
+    it("月末に開いても、先の12か月分が残る", () => {
+        const end = spotSky(TOKYO, "日本", null, new Date("2026-10-31T14:00:00Z"))!;
+        const left = end.newMoons.filter((d) => d >= "2026-10-31");
+        expect(left[0]).toBe("2026-11-09");
+        // 12か月先（2027-10-31）より後の新月まで入っている
+        expect(left[left.length - 1] >= "2027-10-01").toBe(true);
+        expect(left.length).toBeGreaterThanOrEqual(12);
+    });
+
+    it("🔴 同じ月の中なら、ビルドの日が変わっても新月の部分は同じ（反映のたびに HTML を書き直さない）", () => {
+        // 東京の 11月1日 0時すぎ と 11月30日 23時台
+        const first = spotSky(TOKYO, "日本", null, new Date("2026-10-31T15:05:00Z"))!;
+        const last = spotSky(TOKYO, "日本", null, new Date("2026-11-30T14:55:00Z"))!;
+        expect(last).toEqual(first);
+        expect(JSON.stringify(last)).toBe(JSON.stringify(first));
+        // 海外の時刻帯でも同じ（パリの 11月1日 と 11月30日）
+        const paris = { lat: 48.8584, lng: 2.2945 };
+        expect(spotSky(paris, "フランス", null, new Date("2026-11-30T22:00:00Z")))
+            .toEqual(spotSky(paris, "フランス", null, new Date("2026-11-01T00:30:00Z")));
+    });
+
+    it("月が変われば新月の部分も変わる（上げ漏れを作らない）", () => {
+        const nov = spotSky(TOKYO, "日本", null, new Date("2026-11-30T14:55:00Z"))!;
+        // 東京では 12月1日 0時すぎ（UTC ではまだ11月30日）
+        const dec = spotSky(TOKYO, "日本", null, new Date("2026-11-30T15:05:00Z"))!;
+        expect(dec.newMoonsFrom).toBe("2026-12-01");
+        expect(nov.newMoonsFrom).toBe("2026-11-01");
+        expect(dec.newMoons).not.toEqual(nov.newMoons);
+        expect(dec.newMoons.every((d) => d >= "2026-12-01" && d < "2028-01-01")).toBe(true);
+    });
+
+    it("年をまたいでも古くならない（ビルドの月を進めると、その先の新月になる）", () => {
+        const later = spotSky(TOKYO, "日本", null, new Date("2028-03-15T00:00:00Z"))!;
+        expect(later.newMoonsFrom).toBe("2028-03-01");
+        expect(later.newMoons[0] >= "2028-03-01").toBe(true);
+        expect(later.newMoons.every((d) => d < "2029-04-01")).toBe(true);
     });
 
     it("年の変わる最初の日にだけ年を付ける", () => {
