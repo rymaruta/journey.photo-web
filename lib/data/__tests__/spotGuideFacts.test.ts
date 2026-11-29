@@ -1,0 +1,172 @@
+import { describe, it, expect } from "vitest";
+import { SPOTS, type Spot } from "@/lib/data/spots";
+import { visibleSpots } from "@/lib/utils/spotGuide";
+import { lightCalendar } from "@/lib/utils/lightCalendar";
+import {
+    COMMON_MIN_PAGES, commonGuideSentences, guideSentences, localizedGuides, replaceCommon, replaceableSentence,
+    seasonFact, seasonMonth, spotPageGuides, timeFact,
+} from "@/lib/data/spotGuideFacts";
+
+/**
+ * 撮影ガイドの決まり文句を、その場所で計算した事実に替える（2026-11-29 判断・集客の計画の案6）。
+ * 🔴 計算だけで、ビルドの日に依らないこと。決まり文句が頁に残らないこと
+ */
+const TOKYO = { lat: 35.8, lng: 139.47 };
+const spot = (slug: string, over: Partial<Spot> = {}): Spot => ({
+    spotId: `sp_${slug}`, slug, name: slug, status: "published", coords: TOKYO, region: { country: "日本" }, ...over,
+} as Spot);
+const COMMON = "春はやわらかい光で、全体を穏やかな明るさで写せます。";
+const COMMON2 = "日差しの強い日は明暗の差に気をつけます。";
+
+/** "05:11" → "5時11分"（光の表の値を、文の言い方に） */
+const ja = (hhmm: string) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    return m === 0 ? `${h}時` : `${h}時${m}分`;
+};
+
+describe("決まり文句を数える", () => {
+    it("文は「。」の後ろで切る", () => {
+        expect(guideSentences("朝です。昼です。夜")).toEqual(["朝です。", "昼です。", "夜"]);
+    });
+
+    it(`${COMMON_MIN_PAGES}頁以上に同じ文があれば決まり文句。4頁なら違う`, () => {
+        const many = Array.from({ length: COMMON_MIN_PAGES }, (_, i) => spot(`a${i}`, { seasonalGuide: [{ season: "spring", text: COMMON }] }));
+        expect(commonGuideSentences(many).has(COMMON)).toBe(true);
+        expect(commonGuideSentences(many.slice(1)).has(COMMON)).toBe(false);
+    });
+
+    it("同じ頁の中で2回出ても1頁と数える", () => {
+        const one = spot("one", { seasonalGuide: [{ season: "spring", text: COMMON }, { season: "summer", text: COMMON }] });
+        expect(commonGuideSentences([one, one, one, one].map((s, i) => ({ ...s, slug: `x${i}` }))).has(COMMON)).toBe(false);
+    });
+
+    it("光や時間の話でない文と、確かめを促す文は替えない", () => {
+        expect(replaceableSentence(COMMON)).toBe(true);
+        expect(replaceableSentence("日程は公式サイトで確認してください。")).toBe(false);
+        expect(replaceableSentence("人も少ない時間です。")).toBe(false);
+        expect(replaceableSentence("早春には野焼きが行われ、草地を守る営みを写せます。")).toBe(false);
+    });
+});
+
+describe("計算した事実の文", () => {
+    const table = lightCalendar(TOKYO, "日本")!;
+    const row = (m: number) => table.rows.find((r) => r.month === m)!;
+    const text = (c: { text?: string } | object) => ("text" in c ? (c as { text: string }).text : "");
+
+    it("季節は真ん中の月の15日で、光の表と同じ時刻を言う", () => {
+        const s = seasonFact("spring", TOKYO, "Asia/Tokyo")!;
+        expect(s).toContain("4月中ごろは");
+        expect(s).toContain(`日の出が${ja(text(row(4).sunrise))}`);
+        expect(s).toContain(`日の入りが${ja(text(row(4).sunset))}`);
+        expect(s).toMatch(/昼の長さは\d+時間(\d+分)?です。$/);
+    });
+
+    it("南半球は半年ずらす（その土地の季節）", () => {
+        expect(seasonMonth("summer", 35)).toBe(7);
+        expect(seasonMonth("summer", -33)).toBe(1);
+        expect(seasonMonth("winter", -33)).toBe(7);
+    });
+
+    it("白夜と極夜は時刻を作らず、そう言う", () => {
+        const tromso = { lat: 69.65, lng: 18.96 };
+        expect(seasonFact("summer", tromso, "Europe/Oslo")).toBe("7月中ごろは白夜で、一日中太陽が沈みません。");
+        // 夕方のゴールデンアワーが終わらない日がある所は、元の文のまま（null）
+        expect(timeFact("goldenHour", tromso, "Europe/Oslo")).toBeNull();
+    });
+
+    it("夕方のゴールデンアワーは、光の表の6月と12月と同じ", () => {
+        const g = (m: number) => text(row(m).eveningGolden).split("–").map(ja).join("から");
+        expect(timeFact("goldenHour", TOKYO, "Asia/Tokyo")).toBe(`夕方のゴールデンアワーは、6月中ごろが${g(6)}、12月中ごろが${g(12)}です。`);
+    });
+
+    it("朝は日の出の時刻と方角、日中は太陽がいちばん高い時刻と高さ、夜は天の川の月", () => {
+        expect(timeFact("morning", TOKYO, "Asia/Tokyo")).toMatch(/^日の出は、6月中ごろが\d+時\d*分?で東北東（6\d°）、12月中ごろが\d+時\d*分?で東南東（11\d°）です。$/);
+        expect(timeFact("day", TOKYO, "Asia/Tokyo")).toMatch(/^太陽がいちばん高くなるのは、6月中ごろが11時\d+分で高さ7\d°、12月中ごろが11時\d+分で高さ3\d°です。$/);
+        expect(timeFact("night", TOKYO, "Asia/Tokyo")).toMatch(/^天の川の中心が、暗い空で見える高さに来るのは\d+〜\d+月の夜です。$/);
+        expect(timeFact("unknown", TOKYO, "Asia/Tokyo")).toBeNull();
+    });
+
+    it("文に「・」の区切りと「撮りどき」を使わない", () => {
+        const all = [
+            ...(["spring", "summer", "autumn", "winter"] as const).map((s) => seasonFact(s, TOKYO, "Asia/Tokyo")),
+            ...["dawn", "morning", "day", "goldenHour", "dusk", "night"].map((t) => timeFact(t, TOKYO, "Asia/Tokyo")),
+        ].join("");
+        expect(all).not.toMatch(/[・·]/);
+        expect(all).not.toContain("撮りどき");
+    });
+
+    it("ビルドの日に依らない（同じ入力なら同じ文）", () => {
+        const a = seasonFact("winter", TOKYO, "Asia/Tokyo");
+        const realNow = Date.now;
+        Date.now = () => realNow() + 200 * 86_400_000;
+        try {
+            expect(seasonFact("winter", TOKYO, "Asia/Tokyo")).toBe(a);
+        } finally {
+            Date.now = realNow;
+        }
+    });
+});
+
+describe("項目の文を替える", () => {
+    it("最初の決まり文句を事実に替え、2つ目は落とし、その場所だけの文は残す", () => {
+        const common = new Set([COMMON, COMMON2]);
+        expect(replaceCommon(`${COMMON}桜並木が続きます。${COMMON2}`, common, "事実。")).toBe("事実。桜並木が続きます。");
+    });
+
+    it("事実が作れなければ元の文のまま", () => {
+        expect(replaceCommon(COMMON, new Set([COMMON]), null)).toBe(COMMON);
+    });
+
+    it("項目の数と並びは変えない。座標の無い行は元のまま", () => {
+        const common = new Set([COMMON]);
+        const s = spot("s", { seasonalGuide: [{ season: "spring", text: COMMON }, { season: "summer", text: "花火が上がります。" }] });
+        const out = localizedGuides(s, common);
+        expect(out.seasonalGuide!.map((g) => g.season)).toEqual(["spring", "summer"]);
+        expect(out.seasonalGuide![0].text).toBe(seasonFact("spring", TOKYO, "Asia/Tokyo"));
+        expect(out.seasonalGuide![1].text).toBe("花火が上がります。");
+        const noCoords = spot("n", { coords: undefined, seasonalGuide: s.seasonalGuide });
+        expect(localizedGuides(noCoords, common).seasonalGuide).toBe(noCoords.seasonalGuide);
+    });
+
+    it("同じ季節の項目が2つあっても、事実は1回だけ入れる", () => {
+        const s = spot("d", { seasonalGuide: [{ season: "spring", text: COMMON }, { season: "spring", text: `${COMMON}花が咲きます。` }] });
+        const out = localizedGuides(s, new Set([COMMON]));
+        expect(out.seasonalGuide!.map((g) => g.text)).toEqual([seasonFact("spring", TOKYO, "Asia/Tokyo"), "花が咲きます。"]);
+    });
+
+    it("無い鍵は返さない（RSC に \"$undefined\" を残さない）", () => {
+        expect(Object.keys(localizedGuides(spot("k"), new Set()))).toEqual([]);
+    });
+});
+
+describe("本物の台帳", () => {
+    const spots = visibleSpots(SPOTS);
+    const common = commonGuideSentences(spots);
+
+    it("替えてよい決まり文句は、頁に1つも残らない（時刻の計算できる頁）", () => {
+        const left: string[] = [];
+        for (const s of spots) {
+            const g = spotPageGuides(s);
+            for (const x of [...(g.seasonalGuide ?? []), ...(g.timeOfDayGuide ?? [])]) {
+                for (const p of guideSentences(x.text)) if (common.has(p.trim())) left.push(`${s.slug}: ${p}`);
+            }
+        }
+        expect(left).toEqual([]);
+    }, 60_000);
+});
+
+describe("頁への配線（SpotGuidePage を実際に呼ぶ）", () => {
+    type El = { type?: unknown; props?: Record<string, unknown> & { children?: unknown } };
+
+    it("画面には替えた文を渡す。台帳は書き換えない（題と説明は元の台帳から作る・12/21 まで変えない）", async () => {
+        const { default: SpotGuidePage } = await import("../../../app/components/SpotGuidePage");
+        const el = (await SpotGuidePage({ slug: "tokorozawa-aviation-museum" })) as El;
+        const client = (el.props?.children as El[]).filter(Boolean).find((c) => c.type !== "script")!;
+        const given = client.props!.spot as Spot;
+        const raw = SPOTS.find((s) => s.slug === "tokorozawa-aviation-museum")!;
+        expect(raw.seasonalGuide![0].text).toBe(COMMON);
+        expect(given.seasonalGuide![0].text).toBe(seasonFact("spring", raw.coords!, "Asia/Tokyo"));
+        // 台帳そのものは書き換えない（題と説明、アプリに配る本文は元の文を読む）
+        expect(raw.seasonalGuide![0].text).toBe(COMMON);
+    }, 60_000);
+});
