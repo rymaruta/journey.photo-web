@@ -5,8 +5,8 @@ import { useAuth } from "../auth/context";
 import { useToast } from "../../lib/hooks/useToast";
 import { track, type SignupFrom } from "../../lib/utils/analytics";
 import {
-    APPLE_SCRIPT_URL, GOOGLE_SCRIPT_URL, FEDERATED_FAIL_MESSAGE, FederatedCancelled, FederatedShownError,
-    exchangeWithServer, googleId, loadScript, loadWebIds, makeNonce, prepareApple, readCachedWebIds, runApple,
+    APPLE_SCRIPT_URL, GOOGLE_SCRIPT_URL, FederatedCancelled, FederatedShownError,
+    exchangeWithServer, federatedFailMessage, federatedMessageFor, googleId, loadScript, loadWebIds, makeNonce, prepareApple, readCachedWebIds, runApple,
     type ApplePrepared, type FederatedProvider, type WebIds,
 } from "../../lib/auth/federated";
 
@@ -42,7 +42,7 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
      * none: 線を出さない（メールの道は呼ぶ側が置く）
      */
     placement?: "top" | "bottom" | "none";
-    /** 英語の頁（Apple のボタンの字と Google の部品の言葉だけ） */
+    /** 英語の頁（Apple のボタンの字・Google の部品の言葉・知らせと失敗の文） */
     en?: boolean;
     /** 失敗の一文（空でもとに戻す）。頁のエラーの場所に出す */
     onError: (message: string) => void;
@@ -84,19 +84,19 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
         try {
             const t = await run();
             const signed = await loginWithTicket(t.username, t.challengeAnswer);
-            if (!signed.success) throw new FederatedShownError(signed.error || FEDERATED_FAIL_MESSAGE);
+            if (!signed.success) throw new FederatedShownError(signed.error || federatedFailMessage(en));
             if (t.created) track("sign_up", { method: provider, from });
             else track("login", { method: provider });
-            showToast(t.created ? "登録しました" : "ログインしました", "success");
+            showToast(t.created ? (en ? "Signed up" : "登録しました") : (en ? "Logged in" : "ログインしました"), "success");
             // 行き先へは頁の「ログイン済みなら戻り先へ」が運ぶ（メールのログインと同じ）。続きを持つ所はここで運ぶ
             onSignedInRef.current?.(t.created);
         } catch (e) {
-            // 画面に出すのは日本語の決まった文とサーバーの理由だけ（提供元の部品の英語の理由は出さない）
-            if (!(e instanceof FederatedCancelled)) onError(e instanceof FederatedShownError ? e.message : FEDERATED_FAIL_MESSAGE);
+            // 画面に出すのは決まった文とサーバーの理由だけ（提供元の部品の英語の理由は出さない）。英語の頁は英語にそろえる
+            if (!(e instanceof FederatedCancelled)) onError(e instanceof FederatedShownError ? federatedMessageFor(e.message, en) : federatedFailMessage(en));
         } finally {
             if (mounted.current) setBusy(null);
         }
-    }, [from, loginWithTicket, onError, showToast]);
+    }, [from, en, loginWithTicket, onError, showToast]);
 
     // ── Apple: 部品を読み、押す前に nonce を用意する（押した手の動きの中でポップアップを開くため）
     const readyApple = useCallback(async (clientId: string) => {
@@ -120,7 +120,7 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
         applePrep.current = null;
         setAppleReady(false);
         const clientId = ids.apple;
-        void finish("apple", async () => exchangeWithServer("apple", { ...(await opened), nonce: prep.nonce.raw }))
+        void finish("apple", async () => exchangeWithServer("apple", { ...(await opened), nonce: prep.nonce.raw }, en))
             // 次の1回のために作り直す（nonce は1回きり）
             .then(() => { if (mounted.current) void readyApple(clientId); });
     };
@@ -144,8 +144,8 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
             callback: (resp: { credential?: string }) => {
                 const raw = googleNonce.current;
                 googleNonce.current = null;
-                if (!resp?.credential || !raw) { onError(FEDERATED_FAIL_MESSAGE); return; }
-                void finishRef.current("google", () => exchangeWithServer("google", { idToken: resp.credential, nonce: raw }))
+                if (!resp?.credential || !raw) { onError(federatedFailMessage(en)); return; }
+                void finishRef.current("google", () => exchangeWithServer("google", { idToken: resp.credential, nonce: raw }, en))
                     .then(() => { if (mounted.current) void renderGoogle(clientId); });
             },
         });

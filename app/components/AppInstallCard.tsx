@@ -27,7 +27,7 @@ export const APP_STORE_URL = "https://apps.apple.com/jp/app/id6814335283";
 /** 札の文の差し替え（観光スポットの頁が、その頁の強みを言う・2026-11-29 判断） */
 export type AppCardCopy = { eyebrow: string; title: ReactNode; body: ReactNode };
 
-export default function AppInstallCard({ placement, className = "", compact = false, copy, openHref, openLabel }: {
+export default function AppInstallCard({ placement, className = "", compact = false, copy, openHref, openLabel, openPlacement }: {
     placement: AppStorePlacement;
     className?: string;
     /** 札の眉・題・副文。無ければ今の文（行きたい場所の保存と、観光スポットの地図） */
@@ -38,6 +38,8 @@ export default function AppInstallCard({ placement, className = "", compact = fa
      */
     openHref?: string;
     openLabel?: string;
+    /** アプリで開くリンクを押したときの数え方（App Store へ直に行った数と分ける）。無ければ `placement` */
+    openPlacement?: AppStorePlacement;
     /**
      * **スマホで小さくする**（2026-11-09 owner 承認・9人のレビュー: ホームの最初の画面でこの札が約190px を占め、
      * 価値の一文より先に出ていた）。電話の幅は「アイコン 40・文・ボタン」の1行（実測の高さ: 320・360px=128 / 375・390px=104 / 430px=88。320・360px は題が2行に折れる。従来は約190。ボタンは「入手」・読み上げは
@@ -86,12 +88,12 @@ export default function AppInstallCard({ placement, className = "", compact = fa
                         </p>
                     </div>
                 </div>
-                {/* アプリで開くリンクは同じタブで開く（`OpenInAppButton` と同じ。入っていない人は、開いた頁が App Store へ移す） */}
+                {/* アプリで開くリンクは同じタブで開く（入っていない人は、開いた頁が App Store へ移す・`openInApp.ts`） */}
                 <a
                     href={opens ? openHref : APP_STORE_URL}
                     {...(opens ? {} : { target: "_blank", rel: "noopener noreferrer" })}
                     data-testid="app-install-action"
-                    onClick={() => track("app_store_click", { placement })}
+                    onClick={() => track("app_store_click", { placement: opens && openPlacement ? openPlacement : placement })}
                     aria-label={compact && !opens ? storeLabel : undefined}
                     className={`inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent-fill py-3 font-semibold text-ink transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:w-auto md:shrink-0 md:px-6 ${compact ? "shrink-0 px-4" : "w-full px-6"}`}
                     style={{ fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" }}

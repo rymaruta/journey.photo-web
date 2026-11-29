@@ -33,9 +33,9 @@ describe("AppInstallCard", () => {
         }
     });
 
-    it("文の差し替えと「アプリで開く」（観光スポットの頁・2026-11-29 判断）: 開く先は同じタブ、押すと app_store_click", async () => {
+    it("文の差し替えと「アプリで開く」（観光スポットの頁・2026-11-29 判断）: 開く先は同じタブ、押すと app_store_click（openPlacement）", async () => {
         render(<AppInstallCard placement="spot_detail" copy={{ eyebrow: "アプリで撮る", title: "題", body: "副文" }}
-            openHref="https://www.journey-photo.com/spots/a?app=save" openLabel="アプリで開く" />);
+            openHref="https://www.journey-photo.com/spots/a?app=save" openLabel="アプリで開く" openPlacement="spot_open_app" />);
         const card = screen.getByTestId("app-install-card");
         expect(card.textContent).toContain("アプリで撮る");
         expect(card.textContent).toContain("題");
@@ -45,7 +45,8 @@ describe("AppInstallCard", () => {
         expect(link.getAttribute("target")).toBeNull();
         link.addEventListener("click", (e) => e.preventDefault());
         await userEvent.setup().click(link);
-        expect(clicks()).toEqual([expect.objectContaining({ placement: "spot_detail" })]);
+        // アプリで開いた数は分けて数える（App Store へ直に行った数は placement のまま）
+        expect(clicks()).toEqual([expect.objectContaining({ placement: "spot_open_app" })]);
     });
 
     it("Android には出さない（アプリが無い）。iPhone・Mac・PC には出す", () => {

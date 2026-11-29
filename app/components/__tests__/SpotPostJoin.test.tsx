@@ -99,11 +99,14 @@ describe("SpotPostJoin", () => {
         expect(await screen.findByRole("button", { name: "Apple で続ける" })).toBeTruthy();
         const join = screen.getByTestId("spot-post-join");
         expect(join.hidden).toBe(false);
-        expect(join.textContent).toContain("Apple か Google で登録すると、そのまま投稿の画面に進みます。");
+        expect(join.textContent).toContain("Apple か Google で続けると、そのまま投稿の画面に進みます。");
         expect(screen.queryByRole("link", { name: "ここで撮った写真を投稿する" })).toBeNull();
         // メールの道は登録の頁へ直に（戻り先は投稿の画面・来た理由は upload）
         expect(screen.getByRole("link", { name: "メールアドレスで登録" }).getAttribute("href"))
             .toBe(`/signup?next=${encodeURIComponent(UPLOAD)}&via=upload`);
+        // メールで登録済みの人の入口: ログインの頁へ（戻り先は同じ投稿の画面）
+        expect(screen.getByRole("link", { name: "ログイン" }).getAttribute("href"))
+            .toBe(`/login?next=${encodeURIComponent(UPLOAD)}&via=upload`);
     });
 
     it("🔴 Apple で入ったら、そのまま投稿の画面へ（スポットを運ぶ）", async () => {
@@ -141,7 +144,7 @@ describe("SpotPostJoin", () => {
         statusReply = { apple: { available: false }, google: { available: true, webClientId: GOOGLE_WEB } };
         view();
         await waitFor(() => expect(screen.getByTestId("spot-post-join").hidden).toBe(false));
-        expect(screen.getByTestId("spot-post-join").textContent).toContain("Google で登録すると、そのまま投稿の画面に進みます。");
+        expect(screen.getByTestId("spot-post-join").textContent).toContain("Google で続けると、そのまま投稿の画面に進みます。");
         expect(screen.queryByRole("button", { name: "Apple で続ける" })).toBeNull();
     });
 
@@ -179,5 +182,6 @@ describe("SpotPostJoin", () => {
         expect(await screen.findByRole("button", { name: "Continue with Apple" })).toBeTruthy();
         expect(screen.getByTestId("spot-post-join").textContent).toContain("Continue with Apple or Google to go straight to posting.");
         expect(screen.getByRole("link", { name: "Sign up with email" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe(`/login?next=${encodeURIComponent(UPLOAD)}&via=upload`);
     });
 });
