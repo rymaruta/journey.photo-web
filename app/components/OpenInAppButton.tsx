@@ -65,14 +65,22 @@ export function useAppFallback() {
     }, []);
 }
 
-export default function OpenInAppButton({ slug, isJa }: { slug: string; isJa: boolean }) {
-    useAppFallback();
-    // 端末とホストは水和のあとで読む（静的な HTML は全員に同じものを出す＝出すまで何も描かない）
-    const href = useSyncExternalStore(
+/**
+ * iPhone で見ているときの「アプリで開く」先（`appOpenHref`）。iPhone でなければ空。
+ * 端末とホストは水和のあとで読む（静的な HTML は全員に同じものを出す）。観光スポットの頁のアプリの札も使う（2026-11-29 判断）
+ */
+export function useAppOpenHref(slug: string): string {
+    return useSyncExternalStore(
         () => () => {},
         () => (isIPhone(navigator.userAgent) ? appOpenHref(window.location.hostname, slug) : ""),
         () => "",
     );
+}
+
+export default function OpenInAppButton({ slug, isJa }: { slug: string; isJa: boolean }) {
+    useAppFallback();
+    // 出すまで何も描かない（iPhone でなければ出さない）
+    const href = useAppOpenHref(slug);
     if (!href) return null;
 
     return (
