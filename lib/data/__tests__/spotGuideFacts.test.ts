@@ -58,17 +58,32 @@ describe("計算した事実の文", () => {
         expect(seasonFact("spring", TOKYO, "Asia/Tokyo")).toMatch(/^4月中ごろは昼の長さが13時間\d+分で、太陽は11時\d+分に、いちばん高い6\d°まで上がります。$/);
     });
 
-    it("表と「光の時刻」の欄が言う時刻（日の出、日の入り、夕方のゴールデンアワー）をくり返さない", () => {
-        const facts = [
-            ...(["spring", "summer", "autumn", "winter"] as const).map((s) => seasonFact(s, TOKYO, "Asia/Tokyo")!),
-            ...["dawn", "morning", "day", "goldenHour", "dusk"].map((t) => timeFact(t, TOKYO, "Asia/Tokyo")!),
-        ];
-        expect(facts.every((f) => f !== null)).toBe(true);
-        const clocks = [1, 4, 6, 7, 10, 12].flatMap((m) => [
-            text(row(m).sunrise), text(row(m).sunset), ...text(row(m).eveningGolden).split("–"),
-        ]).filter(Boolean).map(ja);
-        expect(clocks.length).toBeGreaterThan(20);
-        for (const f of facts) for (const c of clocks) expect(f, `${f} に ${c}`).not.toMatch(new RegExp(`(^|[^\\d])${c}(?![\\d分])`));
+    describe("表と「光の時刻」の欄の時刻は、夕方のゴールデンアワーの始まりのほかはくり返さない（2026-11-29 判断）", () => {
+        const months = [1, 4, 6, 7, 10, 12];
+        const shown = (f: string, c: string) => new RegExp(`(^|[^\\d])${c}(?![\\d分])`).test(f);
+        const golden = (m: number) => text(row(m).eveningGolden).split("–").map(ja);
+
+        it("夕方の文には、6月と12月の始まりの時刻がある（表と同じ）", () => {
+            const f = timeFact("goldenHour", TOKYO, "Asia/Tokyo")!;
+            expect(f).toContain(`6月中ごろが${golden(6)[0]}からの約`);
+            expect(f).toContain(`12月中ごろが${golden(12)[0]}からの約`);
+        });
+
+        it("夕方の文のほかの時刻と、ほかの文には、表の時刻が出ない", () => {
+            const tableClocks = months.flatMap((m) => [text(row(m).sunrise), text(row(m).sunset), ...text(row(m).eveningGolden).split("–")])
+                .filter(Boolean).map(ja);
+            expect(tableClocks.length).toBeGreaterThan(20);
+            const others = [
+                ...(["spring", "summer", "autumn", "winter"] as const).map((s) => seasonFact(s, TOKYO, "Asia/Tokyo")),
+                ...["dawn", "morning", "day", "dusk"].map((t) => timeFact(t, TOKYO, "Asia/Tokyo")),
+            ];
+            expect(others.every((f) => f !== null)).toBe(true);
+            for (const f of others) for (const c of tableClocks) expect(shown(f!, c), `${f} に ${c}`).toBe(false);
+            // 夕方の文も、始まりのほか（終わり、日の出、日の入り）は言わない
+            const starts = new Set([golden(6)[0], golden(12)[0]]);
+            const g = timeFact("goldenHour", TOKYO, "Asia/Tokyo")!;
+            for (const c of tableClocks.filter((c) => !starts.has(c))) expect(shown(g, c), `${g} に ${c}`).toBe(false);
+        });
     });
 
     it("南半球は半年ずらす（その土地の季節）", () => {
@@ -88,7 +103,7 @@ describe("計算した事実の文", () => {
         expect(timeFact("dawn", TOKYO, "Asia/Tokyo")).toMatch(/^日の出前のブルーアワーは、6月中ごろが3時\d+分からの約\d+分、12月中ごろが6時\d+分からの約\d+分です。$/);
         expect(timeFact("morning", TOKYO, "Asia/Tokyo")).toMatch(/^日の出の方角と、朝のゴールデンアワーが終わる時刻は、6月中ごろが東北東（6\d°）と\d+時\d*分?、12月中ごろが東南東（11\d°）と\d+時\d*分?です。$/);
         expect(timeFact("day", TOKYO, "Asia/Tokyo")).toMatch(/^太陽がいちばん高くなるのは、6月中ごろが11時\d+分で7\d°、12月中ごろが11時\d+分で3\d°です。$/);
-        expect(timeFact("goldenHour", TOKYO, "Asia/Tokyo")).toMatch(/^夕方のゴールデンアワーの長さと、日が沈む方角は、6月中ごろが約\d+分と西北西（30\d°）、12月中ごろが約\d+分と西南西（24\d°）です。$/);
+        expect(timeFact("goldenHour", TOKYO, "Asia/Tokyo")).toMatch(/^夕方のゴールデンアワーと、日が沈む方角は、6月中ごろが18時\d+分からの約\d+分と西北西（30\d°）、12月中ごろが15時\d+分からの約\d+分と西南西（24\d°）です。$/);
         expect(timeFact("dusk", TOKYO, "Asia/Tokyo")).toMatch(/^日の入りのあとのブルーアワーは、6月中ごろが19時\d+分までの約\d+分、12月中ごろが16時\d+分までの約\d+分です。$/);
         expect(timeFact("night", TOKYO, "Asia/Tokyo")).toMatch(/^天の川の中心が、暗い空で見える高さに来るのは\d+〜\d+月の夜です。$/);
         expect(timeFact("unknown", TOKYO, "Asia/Tokyo")).toBeNull();
