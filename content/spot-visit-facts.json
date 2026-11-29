@@ -3793,7 +3793,7 @@
    ],
    "fees": [
     {
-     "text": "塔の中に入るのは大人（高校生以上）720円、小中学生310円。ふつうは別に自然文化園と日本庭園の入園料が要る",
+     "text": "2026年11月29日の時点で、塔の中に入るのは大人（高校生以上）720円、小中学生310円。ふつうは別に自然文化園と日本庭園の入園料が要る",
      "url": "https://taiyounotou-expo70.jp/guide/fee/",
      "title": "入館料 – 「太陽の塔」オフィシャルサイト（大阪府日本万国博覧会記念公園事務所）",
      "readAt": "2026-11-29"
@@ -12239,7 +12239,7 @@
    },
    "hours": [
     {
-     "text": "一年中開いている。開いている時間は曜日と季節で変わる",
+     "text": "開いている時間は曜日で変わる",
      "url": "https://www.spaceneedle.com/plan-your-visit",
      "title": "Plan Your Visit | Space Needle",
      "readAt": "2026-11-29"
@@ -12253,7 +12253,7 @@
    ],
    "fees": [
     {
-     "text": "一般の入場券は35ドルから55ドル（日時で変わる）",
+     "text": "2026年11月29日の時点で、一般の入場券は35ドルから55ドル（日時で変わる）",
      "url": "https://www.spaceneedle.com/plan-your-visit",
      "title": "Plan Your Visit | Space Needle",
      "readAt": "2026-11-29"
@@ -12379,13 +12379,6 @@
    ],
    "access": [
     {
-     "text": "グリフィス天文台と、ハリウッド大通りとハイランド通りの角から、サインがよく見える",
-     "url": "https://www.hollywoodsign.org/viewpoints",
-     "title": "Experience the Best Views of the Hollywood Sign",
-     "readAt": "2026-11-29",
-     "mode": "other"
-    },
-    {
      "text": "地下鉄の Vermont/Sunset 駅から、DASH のバスがグリフィス天文台まで毎日走っている",
      "url": "https://www.hollywoodsign.org/transportation",
      "title": "The Best Transportation Options to the Hollywood Sign",
@@ -12418,6 +12411,12 @@
    ],
    "photoRules": {
     "notes": [
+     {
+      "text": "サインがよく見えるのは、グリフィス天文台と、ハリウッド大通りとハイランド通りの角",
+      "url": "https://www.hollywoodsign.org/viewpoints",
+      "title": "Experience the Best Views of the Hollywood Sign",
+      "readAt": "2026-11-29"
+     },
      {
       "text": "サインのまわりは立ち入り禁止で、近づくことも触ることもできない。いちばん近くで見られるのは、サインの後ろの上側から",
       "url": "https://www.hollywoodsign.org/faq",
@@ -12489,7 +12488,7 @@
    ],
    "bestSeasons": [
     {
-     "text": "山頂への登山は涼しい季節に。9月から4月の暑い時期は気温が40℃を超えることが多く、危険が大きい",
+     "text": "山頂への登山は涼しい季節に。山頂への道が一日中開いているのは5月から8月。9月から4月の暑い時期は、気温が40℃を超えることが多い",
      "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
      "title": "Burringurrah / Mount Augustus National Park",
      "readAt": "2026-11-29",
@@ -12507,7 +12506,19 @@
    ],
    "hours": [
     {
+     "text": "山頂への道は、5月から8月は開いている",
+     "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+     "title": "Burringurrah / Mount Augustus National Park",
+     "readAt": "2026-11-29"
+    },
+    {
      "text": "9月、10月、3月、4月は、山頂への道は朝7時を過ぎると閉まる。7時より前に歩き始める",
+     "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+     "title": "Burringurrah / Mount Augustus National Park",
+     "readAt": "2026-11-29"
+    },
+    {
+     "text": "11月から2月は、山頂への道は一日中閉まっている",
      "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
      "title": "Burringurrah / Mount Augustus National Park",
      "readAt": "2026-11-29"
@@ -12523,6 +12534,12 @@
    ],
    "photoRules": {
     "notes": [
+     {
+      "text": "山頂へ登るときは、届け出の紙（Summit Hiking Form）を書いて、車のダッシュボードに置いておく。紙は、近くの宿泊施設 Mount Augustus Tourist Park でももらえる",
+      "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+      "title": "Burringurrah / Mount Augustus National Park",
+      "readAt": "2026-11-29"
+     },
      {
       "text": "伝統的な所有者の願いで、夜は山を歩かない",
       "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
@@ -12611,13 +12628,13 @@
    ],
    "fees": [
     {
-     "text": "外国からの大人（18歳以上）は5ドル、10歳から17歳は3ドル（身分証が要る）。支払いは現金（リエルか米ドル）だけ",
+     "text": "2026年11月29日の時点で、外国からの大人（18歳以上）は5ドル、10歳から17歳は3ドル（身分証が要る）。支払いは現金（リエルか米ドル）だけ",
      "url": "https://tuolsleng.gov.kh/en/",
      "title": "Tuol Sleng Genocide Museum",
      "readAt": "2026-11-29"
     },
     {
-     "text": "音声ガイドは、外国の人は5ドル",
+     "text": "2026年11月29日の時点で、音声ガイドは、外国の人は5ドル",
      "url": "https://tuolsleng.gov.kh/en/",
      "title": "Tuol Sleng Genocide Museum",
      "readAt": "2026-11-29"

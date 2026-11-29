@@ -6,15 +6,20 @@
 // （「春はやわらかい光で、全体を穏やかな明るさで写せます。」が 42頁など。2026-11-29 に数えて、
 // 5頁以上に出る文が 192通り、それを含む頁が 1,039頁）。どこの頁にも言える文は、その場所の手がかりにならない。
 //
-// ここでは、そういう文を**その場所の座標から計算した事実**に替える:
+// ここでは、そういう文を**その場所の座標から計算した事実**に替える。
+// 日の出、日の入り、夕方のゴールデンアワーの時刻は、頁の月ごとの表と「光の時刻」の欄がもう言うので、
+// ここではくり返さない。表に無い事実（昼の長さ、太陽の高さ、方角、長さ、表に無い時刻）を言う（2026-11-29 確かめ役）:
 //
-//   季節     その季節の真ん中の月（15日）の日の出と日の入り、昼の長さ
-//   夜明け   6月と12月の朝のブルーアワー
-//   朝       6月と12月の日の出の時刻と方角
+//   季節     その季節の真ん中の月（15日）の昼の長さと、太陽がいちばん高くなる時刻と高さ
+//   夜明け   6月と12月の、日の出前のブルーアワーの始まりと長さ
+//   朝       6月と12月の、日の出の方角と、朝のゴールデンアワーが終わる時刻
 //   日中     6月と12月の、太陽がいちばん高くなる時刻と高さ
-//   夕方     6月と12月の夕方のゴールデンアワー
-//   日没後   6月と12月の夕方のブルーアワー
+//   夕方     6月と12月の、夕方のゴールデンアワーの長さと、日が沈む方角
+//   日没後   6月と12月の、日の入りのあとのブルーアワーの終わりと長さ
 //   夜       天の川の中心が暗い空で見える高さに来る月
+//
+//   方角と長さは緯度だけで決まるので、緯度の近い頁どうしで同じ文になることがある（夕方の文に多い）。
+//   作った言葉で散らさず、計算した事実のままにする
 //
 // ## 決まりごと
 //
@@ -34,7 +39,7 @@ import { SPOTS, type Spot, type SpotSeason } from "./spots";
 import { visibleSpots } from "../utils/spotGuide";
 import { LIGHT_DAY_OF_MONTH, LIGHT_REFERENCE_YEAR } from "../utils/lightCalendar";
 import { lightZone, compass } from "../utils/spotLight";
-import { clockIn, solarNoon, sunAltitudeRange, sunTimes, type SunEvent } from "../utils/sunTimes";
+import { clockIn, solarNoon, sunAltitudeRange, sunTimes, type SunEvent, type SunTimes } from "../utils/sunTimes";
 import { milkyWay, monthRanges } from "../utils/spotSky";
 
 /** 決まり文句とみなす頁の数（同じ文がこの頁数以上にある） */
@@ -81,14 +86,30 @@ export function commonGuideSentences(spots: readonly Spot[], minPages = COMMON_M
 
 // ── 計算した事実の文 ─────────────────────────
 
-/** "05:12" → "5時12分"、"17:00" → "17時"、"翌00:10" → "翌日の0時10分"。時刻が無ければ null */
-function jaClock(timeZone: string, t: SunEvent, earlier?: SunEvent): string | null {
+/** その時刻帯での暦日（"YYYY-MM-DD"） */
+function localDay(timeZone: string, t: Date): string | null {
+    try {
+        const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(t);
+        const get = (k: string) => parts.find((p) => p.type === k)?.value;
+        return `${get("year")}-${get("month")}-${get("day")}`;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * "05:12" → "5時12分"、"17:00" → "17時"。時刻が無ければ null。
+ * `noon`（その日の南中）を渡すと、南中と暦日の違う時刻に「翌日の」「前日の」を付ける
+ * （区切りの始まりの時刻と比べると、始まりがもう日付を越えていた時に付け落とす）
+ */
+export function jaClock(timeZone: string, t: SunEvent, noon?: SunEvent): string | null {
     const c = clockIn(timeZone, t);
-    if (!c) return null;
+    if (!c || !t) return null;
     const [h, m] = c.split(":").map(Number);
-    const e = earlier ? clockIn(timeZone, earlier) : null;
-    const next = e !== null && c < e;
-    return `${next ? "翌日の" : ""}${h}時${m === 0 ? "" : `${m}分`}`;
+    const day = noon ? localDay(timeZone, t) : null;
+    const base = noon ? localDay(timeZone, noon) : null;
+    const prefix = day && base && day !== base ? (day > base ? "翌日の" : "前日の") : "";
+    return `${prefix}${h}時${m === 0 ? "" : `${m}分`}`;
 }
 
 /** 方角「西北西（283°）」 */
@@ -101,12 +122,23 @@ export function seasonMonth(season: SpotSeason, lat: number): number {
     return lat < 0 ? ((m + 5) % 12) + 1 : m;
 }
 
-/** 昼の長さ「13時間1分」 */
-function dayLength(rise: Date, set: Date): string {
-    const minutes = Math.round((set.getTime() - rise.getTime()) / 60_000);
+/** 長さ「13時間1分」「32分」。区切りの片方が無い、または長さが0以下なら null */
+function lengthText(start: SunEvent, end: SunEvent): string | null {
+    if (!start || !end) return null;
+    const minutes = Math.round((end.getTime() - start.getTime()) / 60_000);
+    if (minutes <= 0) return null;
     const h = Math.floor(minutes / 60), m = minutes % 60;
     if (h === 0) return `${m}分`;
     return m === 0 ? `${h}時間` : `${h}時間${m}分`;
+}
+
+/** その日に太陽がいちばん高くなる時刻と高さ。日が昇らない日は null */
+function highestSun(month: number, coords: Coords, timeZone: string): { clock: string; degrees: number } | null {
+    const ymd = ymdOf(month);
+    const noon = solarNoon(ymd, coords.lng);
+    const alt = sunAltitudeRange(ymd, coords);
+    const clock = noon ? jaClock(timeZone, noon, noon) : null;
+    return clock && alt && alt.max > 0 ? { clock, degrees: Math.round(alt.max) } : null;
 }
 
 /** 季節の項目に入れる事実。計算できなければ null */
@@ -122,55 +154,62 @@ export function seasonFact(season: SpotSeason, coords: Coords, timeZone: string)
             ? `${month}月中ごろは白夜で、一日中太陽が沈みません。`
             : `${month}月中ごろは極夜で、一日中太陽が昇りません。`;
     }
-    const rise = jaClock(timeZone, t.sunrise);
-    const set = jaClock(timeZone, t.sunset, t.sunrise);
-    if (!rise || !set) return null;
-    // 1つの文にまとめる（文を分けると、時刻の無い後ろの文が近くの頁と同じになる）。方角は朝と夕方の項目と光の時刻の節が言う
-    return `${month}月中ごろは日の出が${rise}、日の入りが${set}で、昼の長さは${dayLength(t.sunrise, t.sunset)}です。`;
+    const length = lengthText(t.sunrise, t.sunset);
+    const high = highestSun(month, coords, timeZone);
+    if (!length || !high) return null;
+    // 1つの文にまとめる。日の出と日の入りの時刻は月ごとの表が言うので、ここでは言わない
+    return `${month}月中ごろは昼の長さが${length}で、太陽は${high.clock}に、いちばん高い${high.degrees}°まで上がります。`;
 }
 
 /** 6月と12月の2つの値を「6月中ごろが…、12月中ごろが…」と並べる。どちらかが null なら null */
-function twoMonths(make: (month: number) => string | null): string | null {
-    const june = make(6), dec = make(12);
+function twoMonths(make: (t: SunTimes, month: number) => string | null, coords: Coords): string | null {
+    const of = (month: number) => { const t = sunTimes(ymdOf(month), coords); return t ? make(t, month) : null; };
+    const june = of(6), dec = of(12);
     return june && dec ? `6月中ごろが${june}、12月中ごろが${dec}` : null;
 }
 
 /** 時間帯の項目に入れる事実。計算できなければ null */
 export function timeFact(time: string, coords: Coords, timeZone: string): string | null {
-    const at = (month: number) => sunTimes(ymdOf(month), coords);
-    const span = (start: SunEvent, end: SunEvent) => {
-        const a = jaClock(timeZone, start);
-        const b = jaClock(timeZone, end, start);
-        return a && b ? `${a}から${b}` : null;
-    };
+    // 「翌日の」は、その日の南中と暦日を比べて付ける（`jaClock`）
+    const noonOf = (month: number) => solarNoon(ymdOf(month), coords.lng);
+    const long = (span: { start: SunEvent; end: SunEvent }) => { const len = lengthText(span.start, span.end); return len ? `約${len}` : null; };
     switch (time) {
         case "dawn": {
-            const s = twoMonths((m) => { const t = at(m); return t ? span(t.morningBlue.start, t.morningBlue.end) : null; });
+            // 朝のブルーアワーの時刻は月ごとの表に無い。始まりの時刻と長さ
+            const s = twoMonths((t, m) => {
+                const from = jaClock(timeZone, t.morningBlue.start, noonOf(m));
+                const len = long(t.morningBlue);
+                return from && len ? `${from}からの${len}` : null;
+            }, coords);
             return s ? `日の出前のブルーアワーは、${s}です。` : null;
         }
         case "morning": {
-            const s = twoMonths((m) => {
-                const t = at(m);
-                const c = t ? jaClock(timeZone, t.sunrise) : null;
-                return t && c && t.sunriseAzimuth != null ? `${c}で${jaDirection(t.sunriseAzimuth)}` : null;
-            });
-            return s ? `日の出は、${s}です。` : null;
+            // 日の出の時刻は表にあるので言わない。方角と、表に無い朝のゴールデンアワーの終わり
+            const s = twoMonths((t, m) => {
+                const until = jaClock(timeZone, t.morningGolden.end, noonOf(m));
+                return t.sunriseAzimuth != null && until ? `${jaDirection(t.sunriseAzimuth)}と${until}` : null;
+            }, coords);
+            return s ? `日の出の方角と、朝のゴールデンアワーが終わる時刻は、${s}です。` : null;
         }
         case "day": {
-            const s = twoMonths((m) => {
-                const noon = solarNoon(ymdOf(m), coords.lng);
-                const alt = sunAltitudeRange(ymdOf(m), coords);
-                const c = noon ? jaClock(timeZone, noon) : null;
-                return c && alt && alt.max > 0 ? `${c}で高さ${Math.round(alt.max)}°` : null;
-            });
+            const s = twoMonths((_, m) => { const h = highestSun(m, coords, timeZone); return h ? `${h.clock}で${h.degrees}°` : null; }, coords);
             return s ? `太陽がいちばん高くなるのは、${s}です。` : null;
         }
         case "goldenHour": {
-            const s = twoMonths((m) => { const t = at(m); return t ? span(t.eveningGolden.start, t.eveningGolden.end) : null; });
-            return s ? `夕方のゴールデンアワーは、${s}です。` : null;
+            // 夕方のゴールデンアワーの時刻は月ごとの表にあるので言わない。長さと、日が沈む方角
+            const s = twoMonths((t) => {
+                const len = long(t.eveningGolden);
+                return len && t.sunsetAzimuth != null ? `${len}と${jaDirection(t.sunsetAzimuth)}` : null;
+            }, coords);
+            return s ? `夕方のゴールデンアワーの長さと、日が沈む方角は、${s}です。` : null;
         }
         case "dusk": {
-            const s = twoMonths((m) => { const t = at(m); return t ? span(t.eveningBlue.start, t.eveningBlue.end) : null; });
+            // 夕方のブルーアワーの時刻は月ごとの表に無い。終わりの時刻と長さ
+            const s = twoMonths((t, m) => {
+                const until = jaClock(timeZone, t.eveningBlue.end, noonOf(m));
+                const len = long(t.eveningBlue);
+                return until && len ? `${until}までの${len}` : null;
+            }, coords);
             return s ? `日の入りのあとのブルーアワーは、${s}です。` : null;
         }
         case "night": {
