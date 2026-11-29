@@ -136,6 +136,9 @@ async function addToUserGroup(
     }
 }
 
+/** 登録が済んだ回（グループに入れ、プロフィールの行を作る）。パスワードの再設定（`_ConfirmForgotPassword`）は入れない */
+const SIGNUP_CONFIRMATIONS = new Set(["PostConfirmation_ConfirmSignUp", "PostConfirmation_AdminConfirmSignUp"]);
+
 // Cognito PostConfirmation トリガー
 // メール確認完了後に "user" グループへ追加し、プロフィール行を作る
 export const postConfirmation = async (event: PostConfirmationEvent): Promise<PostConfirmationEvent> => {
@@ -146,15 +149,19 @@ export const postConfirmation = async (event: PostConfirmationEvent): Promise<Po
         if (sub) await markPasswordSet(sub);
         return event;
     }
-    // confirmSignUp 以外のトリガー（admin確認など）は対象外
-    if (event.triggerSource !== "PostConfirmation_ConfirmSignUp") {
+    // 本人がコードで確認した回と、管理者が確認した回（コンソールの「アカウントを確認」・`AdminConfirmSignUp`）。
+    // 2026-11-29 判断（札 #764）: 管理者の確認を対象外にしていたので、確認のメールが届かない人を運営が確認すると、
+    // その人はグループにもプロフィールの行にも入らなかった（ログインはできるのに投稿が開けない）。どちらも登録が済んだ回なので同じに扱う
+    if (!SIGNUP_CONFIRMATIONS.has(event.triggerSource)) {
         return event;
     }
 
-    // 登録の数（この回だけ＝パスワードの再設定 `PostConfirmation_ConfirmForgotPassword` は数えない）
-    try {
-        console.log(signupMetricLine(event.request?.clientMetadata));
-    } catch { /* 数えるのに失敗しても登録は止めない（下の注記） */ }
+    // 登録の数（本人が確認した回だけ。管理者の確認は運営の操作なので、登録までの数え方に混ぜない・`docs/signup-funnel.md`）
+    if (event.triggerSource === "PostConfirmation_ConfirmSignUp") {
+        try {
+            console.log(signupMetricLine(event.request?.clientMetadata));
+        } catch { /* 数えるのに失敗しても登録は止めない（下の注記） */ }
+    }
 
     // グループ追加もプロフィール作成も、失敗してもトリガーは成功させる。
     //
