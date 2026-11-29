@@ -138,6 +138,11 @@ function main() {
         }
     }
 
+    // サイトの CSS を名前の変わらない `public/styles/site.css` に作る（2026-11-29 判断・`scripts/build-site-css.js`）。
+    // `next build` が public/ を out/ に写すので、その前に置く。作れなければビルドを止める（CSS の無いサイトを配らない）
+    console.log("\n[build] サイトの CSS を作る...");
+    execFileSync(process.execPath, [path.join(__dirname, "build-site-css.js")], { stdio: "inherit", cwd: root });
+
     console.log("\n[build] app/api を一時退避...");
     move(apiDir, backupDir);
 
@@ -171,8 +176,12 @@ function main() {
 function stabilizeBuildId() {
     const { applyStableBuildId } = require("./lib/stableBuildId.js");
     const buildId = fs.readFileSync(path.join(root, ".next", "BUILD_ID"), "utf8").trim();
-    const { from, to, files } = applyStableBuildId(path.join(root, "out"), buildId);
-    console.log(`[build] ビルドIDを画面の JS の指紋にしました: ${from} → ${to}（${files} ファイル）`);
+    const r = applyStableBuildId(path.join(root, "out"), buildId, { nextDir: path.join(root, ".next") });
+    // 2026-11-29 判断: 1つの頁の型だけが読むモジュールは指紋から外す（`scripts/lib/routeChunks.js`）。迷ったときは全部の指紋に戻り、理由を出す
+    const how = r.mode === "route"
+        ? `2つ以上の頁の型が読むものだけ・1つの型だけのモジュール ${r.privateModules}/${r.modules} 個を外した`
+        : `全部の指紋（${r.reason}）`;
+    console.log(`[build] ビルドIDを画面の JS の指紋にしました: ${r.from} → ${r.to}（${r.files} ファイル・${how}）`);
 }
 
 if (require.main === module) main();

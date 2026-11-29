@@ -17,7 +17,7 @@
  *
  * つまりビルドIDは「この `.txt` は、いま動いている JS と同じビルドのものか」の合言葉。画面の JS が同じなら、
  * 同じ合言葉で困ることは無い（データだけが新しくなるのは、Next の ISR が同じビルドIDのまま新しいデータを配るのと同じ形）。
- * JS が1バイトでも変われば、ここでのビルドIDも変わり、今までどおり丸ごと読み直しになる。
+ * 2つ以上の頁の型が読む JS が1バイトでも変われば、ここでのビルドIDも変わり、今までどおり丸ごと読み直しになる（下の 2026-11-29 判断）。
  *
  * **起きうること（変えたあと）:**
  *  - JS が同じでデータだけ違う版に切り替わった直後、古い HTML を開いている端末は、新しい `.txt` をそのまま使って
@@ -25,30 +25,28 @@
  *  - JS が違う版なら、ビルドIDが違うので今までどおり丸ごと読み直す
  *  - `_next/static/<旧ID>/` は、ビルドから外れた素材として 30 日残してから消える（deploy-static-site.js）
  *
- * **やり方:** `next build` が終わってから、`out/_next/static/`（ビルドIDの置き場を除く）の
- * 「パスと中身の SHA-256」を並べたものの SHA-1（40 桁）を新しいビルドIDにし、`out/` の文字のファイルの中の
+ * **2026-11-29 判断: 1つの頁の型（route）だけが読むモジュール（と CSS・字の塊）は、指紋に入れない**（`routeChunks.js`）。
+ * 1頁のコードを変えただけで全頁（約3.5万件）が書き直されていた。その型だけのモジュールが変わっても、ほかの型の頁を開いているタブは
+ * そのモジュールを読んでいないので混ざらない。2つ以上の型が読む塊（モジュールの番号ごとに数える）が変わったら、今までどおり
+ * ビルドIDが変わって丸ごと読み直す。型に分けられない・迷うときは、今までどおり全部の指紋にする。
+ *  - **残る恐れ:** 同じタブで、デプロイの前にその型の頁を開いていて、デプロイのあとにもう一度その型へ画面を切り替えると、
+ *    モジュールは登録済みなので古い部品のまま新しい txt を描く（部品に渡す値の形を変えたときだけ食い違いうる）。
+ *    ほかの型を挟まずに同じ型の中を行き来しているだけなら、塊は読み直さないので今までと同じ
+ *
+ * **やり方:** `next build` が終わってから、`out/_next/static/`（ビルドIDの置き場を除く）のうち2つ以上の型が読むもの
+ * （`routeChunks.js` の `entries`。迷うときは全部の「パスと中身の SHA-256」）を並べたものの SHA-1（40 桁）を新しいビルドIDにし、`out/` の文字のファイルの中の
  * 旧ID（全桁と、頭のコメントの24文字）を置き換え、置き場の名前も変える。置き換えたあとに旧IDの24文字が
  * どこかに残っていたら、ビルドを止める（半端なビルドIDで配らない）。
  */
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { sharedFingerprintEntries, walk, TEXT_EXT } = require("./routeChunks.js");
 
 /** HTML の頭のコメントに入るのはビルドIDの先頭 24 文字（next の `MAX_BUILD_ID_LENGTH`） */
 const COMMENT_ID_LENGTH = 24;
-/** ビルドIDが入りうる、文字のファイル */
-const TEXT_EXT = new Set([".html", ".txt", ".js", ".json", ".css", ".xml", ".webmanifest", ".map", ".rsc", ".meta"]);
 
-function walk(dir, base = dir, out = []) {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, e.name);
-        if (e.isDirectory()) walk(full, base, out);
-        else out.push(path.relative(base, full).split(path.sep).join("/"));
-    }
-    return out;
-}
-
-/** 画面の JS の指紋（40 桁）。`_next/static/<buildId>/` は中身にビルドIDの名前が絡むので外す */
+/** 画面の JS の指紋（40 桁）。`_next/static/<buildId>/` は中身にビルドIDの名前が絡むので外す（全部の指紋・迷うときの形） */
 function clientBuildHash(outDir, buildId) {
     const staticDir = path.join(outDir, "_next", "static");
     const files = walk(staticDir).filter((f) => !f.startsWith(`${buildId}/`)).sort();
@@ -59,6 +57,27 @@ function clientBuildHash(outDir, buildId) {
         h.update(`${f}\0${sum}\n`);
     }
     return h.digest("hex");
+}
+
+/**
+ * ビルドIDの指紋を決める。`nextDir`（`.next` の場所）があれば、2つ以上の頁の型が読むものだけの指紋（`routeChunks.js`）。
+ * 無い・迷うときは全部の指紋。戻り値: `{ hash, mode: "route" | "all", reason?, privateModules?, modules? }`
+ */
+function buildFingerprint(outDir, buildId, nextDir) {
+    let result = { ok: false, reason: ".next の場所が渡されていない" };
+    if (nextDir) {
+        try {
+            result = sharedFingerprintEntries(outDir, { nextDir, buildId });
+        } catch (e) {
+            result = { ok: false, reason: `塊の参照を数えられない（${e.message}）` };
+        }
+    }
+    if (!result.ok) return { hash: clientBuildHash(outDir, buildId), mode: "all", reason: result.reason };
+    const h = crypto.createHash("sha1");
+    // 全部の指紋と同じ値にならないよう、形の名前を先に入れる
+    h.update("route-shared-v1\n");
+    for (const e of result.entries) h.update(`${e}\n`);
+    return { hash: h.digest("hex"), mode: "route", privateModules: result.privateModules, modules: result.modules };
 }
 
 /** 1つのファイルの中身を置き換える。変わったら true */
@@ -73,15 +92,17 @@ function replaceInBuffer(buf, pairs) {
 }
 
 /**
- * `out/` のビルドIDを、画面の JS の指紋に置き換える。戻り値は `{ from, to, files }`（置き換えたファイル数）。
+ * `out/` のビルドIDを、画面の JS の指紋に置き換える。戻り値は `{ from, to, files, mode, reason?, privateModules?, modules? }`
+ * （`files` は置き換えたファイル数、`mode` は `route`＝1つの型だけのモジュールを外した・`all`＝全部の指紋）。
+ * `options.nextDir`（`.next` の場所）を渡すと、1つの頁の型だけが読むモジュールを指紋から外す。
  * 指紋が今のIDと同じ（＝もう置き換え済み）なら何もしない。
  */
-function applyStableBuildId(outDir, buildId) {
+function applyStableBuildId(outDir, buildId, { nextDir } = {}) {
     if (!/^[0-9A-Za-z_-]{24,}$/.test(buildId ?? "")) {
         throw new Error(`[build] ビルドID（${buildId}）が想定の形ではありません（24 文字以上の英数字）。`);
     }
-    const to = clientBuildHash(outDir, buildId);
-    if (to === buildId) return { from: buildId, to, files: 0 };
+    const { hash: to, ...info } = buildFingerprint(outDir, buildId, nextDir);
+    if (to === buildId) return { from: buildId, to, files: 0, ...info };
     const fromHead = buildId.slice(0, COMMENT_ID_LENGTH);
     const pairs = [
         [buildId, to],
@@ -113,7 +134,7 @@ function applyStableBuildId(outDir, buildId) {
     if (leftovers.length > 0) {
         throw new Error(`[build] ビルドIDの置き換えのあとも旧ID（${fromHead}…）が残っています: ${leftovers.join(", ")}`);
     }
-    return { from: buildId, to, files: changed };
+    return { from: buildId, to, files: changed, ...info };
 }
 
-module.exports = { applyStableBuildId, clientBuildHash, COMMENT_ID_LENGTH };
+module.exports = { applyStableBuildId, clientBuildHash, buildFingerprint, COMMENT_ID_LENGTH };
