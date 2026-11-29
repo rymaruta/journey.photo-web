@@ -18,6 +18,7 @@ import urllib.request
 import urllib.robotparser
 
 import batchlib
+import dumpwp
 from batchlib import UA, load, save, wiki_api, work_dir
 
 work_dir()
@@ -163,10 +164,15 @@ print("todo", len(todo), flush=True)
 for i, t in enumerate(todo):
     m = {"wikipedia": None, "official": [], "skipped": []}
     try:
-        d = wiki_api({"action": "query", "prop": "extracts|revisions", "explaintext": 1, "rvprop": "ids", "titles": t["wpTitle"], "redirects": 1})
-        pg = d["query"]["pages"][0]
-        m["wikipedia"] = {"title": pg.get("title"), "url": t["wpUrl"], "revid": (pg.get("revisions") or [{}])[0].get("revid"),
-                          "text": pg.get("extract", ""), "readAt": datetime.date.today().isoformat()}
+        r = dumpwp.fetch(t["wpTitle"])
+        if r:
+            m["wikipedia"] = {"title": r["title"], "url": t["wpUrl"], "revid": r["revid"], "text": r["extract"],
+                              "readAt": datetime.date.today().isoformat()}
+        else:
+            d = wiki_api({"action": "query", "prop": "extracts|revisions", "explaintext": 1, "rvprop": "ids", "titles": t["wpTitle"], "redirects": 1})
+            pg = d["query"]["pages"][0]
+            m["wikipedia"] = {"title": pg.get("title"), "url": t["wpUrl"], "revid": (pg.get("revisions") or [{}])[0].get("revid"),
+                              "text": pg.get("extract", ""), "readAt": datetime.date.today().isoformat()}
     except Exception as e:
         m["skipped"].append(f"Wikipedia: {e}")
     site = t["site"]
