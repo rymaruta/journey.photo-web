@@ -21,7 +21,7 @@ vi.mock("../../lib/server/photos", async (orig) => ({
 
 import { generateMetadata as spotMetadata } from "../spots/[slug]/page";
 import { sitemapGroups } from "../../lib/server/sitemap";
-import { spotPageHasPhotos } from "../../lib/server/spotPagePhotos";
+import { spotPageHasPhotos, spotPageHasEditorialPhotos } from "../../lib/server/spotPagePhotos";
 import { resetSpotAutoLinkCache } from "../../lib/server/spotAutoLinks";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW_ROBOTS, siteConfig } from "../../lib/utils/seo";
 
@@ -123,5 +123,14 @@ describe("spotPageHasPhotos（頁とサイトマップが通る1つの判定）"
         expect(spotPageHasPhotos(spot("judge", withCover("judge")), [])).toBe(true);
         expect(spotPageHasPhotos(s, [userPhoto("x", s.spotId) as unknown as Photo])).toBe(true);
         expect(spotPageHasPhotos(s, [userPhoto("y", s.spotId, { published: false }) as unknown as Photo])).toBe(false);
+    });
+
+    it("spotPageHasEditorialPhotos は利用者の写真を数えない（アプリの索引の `pagePhotos`・2026-11-29）", () => {
+        const s = spot("judge");
+        expect(spotPageHasEditorialPhotos(s)).toBe(false);
+        expect(spotPageHasEditorialPhotos(spot("judge", withCover("judge")))).toBe(true);
+        // 利用者の写真だけの頁: 頁は写真あり、印は無し（アプリが自分で数える）
+        expect(spotPageHasPhotos(s, [userPhoto("x", s.spotId) as unknown as Photo])).toBe(true);
+        expect(spotPageHasEditorialPhotos(s)).toBe(false);
     });
 });
