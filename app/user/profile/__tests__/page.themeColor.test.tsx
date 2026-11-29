@@ -79,13 +79,16 @@ describe("プロフィールの色: 虹の丸と「なし」だけ", () => {
         const { picker, none } = await openWith(undefined);
         expect(none).toHaveAttribute("aria-pressed", "true");
         expect(picker.value).toBe("#38bdf8");
+        expect(screen.getByTestId("profile-theme-color-swatch").style.background, "虹で出ていない").toContain("conic-gradient");
     });
 
     it.each(FORMER_PRESETS)("前の見本の色 %s の人は、虹の丸がその色で選ばれた形（消えない・変わらない）", async (c) => {
         const { picker, none } = await openWith(c);
         expect(none).toHaveAttribute("aria-pressed", "false");
         expect(picker.value).toBe(c);
-        expect((picker.parentElement as HTMLElement).style.background).not.toContain("conic-gradient");
+        const swatch = screen.getByTestId("profile-theme-color-swatch");
+        expect(swatch.style.background).not.toContain("conic-gradient");
+        expect(swatch.className, "選んだ印が真鍮の輪でない（iOS とそろえる）").toContain("ring-accent");
     });
 
     it("前の見本の色の人が何も触らずに保存しても、色は送らない", async () => {
