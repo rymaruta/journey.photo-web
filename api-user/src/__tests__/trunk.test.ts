@@ -1425,13 +1425,13 @@ describe("ガチャ（POST /user/trunk/gacha）", () => {
     it("段を引いてから、その段の部品を等確率で（乱数を差し替えて）", async () => {
         const { PARTS_BY_RARITY } = await import("../trunkParts");
         const seq = (tierRoll: number, pick: number): import("../trunk").Rand => (a, b) => (b === 100 ? tierRoll : Math.min(pick, b - 1));
-        expect(T.rollGacha(seq(69, 0))).toEqual({ tier: 0, pick: 0 });
-        expect(T.rollGacha(seq(70, 3))).toEqual({ tier: 1, pick: 3 });
-        expect(T.rollGacha(seq(95, 99))).toEqual({ tier: 2, pick: PARTS_BY_RARITY[2].length - 1 });
-        // 部品を引く乱数の幅は、その段の部品の数（等確率）
+        expect(T.rollGacha(seq(69, 0))).toMatchObject({ tier: 0, pick: 0 });
+        expect(T.rollGacha(seq(70, 3))).toMatchObject({ tier: 1, pick: 3 });
+        expect(T.rollGacha(seq(95, 99))).toMatchObject({ tier: 2, pick: PARTS_BY_RARITY[2].length - 1 });
+        // 部品を引く乱数の幅は、その段の部品の数（等確率）。残りが少ないときの引き直しの数（w・k）も書く前に引く
         const widths: number[] = [];
         T.rollGacha((a, b) => { widths.push(b); return b === 100 ? 96 : 0; });
-        expect(widths).toEqual([100, PARTS_BY_RARITY[2].length]);
+        expect(widths).toEqual([100, PARTS_BY_RARITY[2].length, 1_000_000, 1_000_000]);
         expect(PARTS_BY_RARITY.map((l) => l.length)).toEqual([54, 42, 12]);
     });
 
@@ -1453,21 +1453,21 @@ describe("ガチャ（POST /user/trunk/gacha）", () => {
         const owned = PARTS_BY_RARITY[0][0].id;
         const doc = parseTrunk({ coins: 3, parts: [owned], fragments: 0 });
         const out: { result?: import("../trunk").GachaResult } = {};
-        const next = T.gachaMutation({ tier: 0, pick: 0 }, out)(doc, { pro: false, now: new Date() });
+        const next = T.gachaMutation({ tier: 0, pick: 0, w: 0, k: 0 }, out)(doc, { pro: false, now: new Date() });
         expect(next).toBeNull();
         expect(out.result).toMatchObject({ duplicate: true, refunded: true, fragments: 0, coins: 3 });
         expect(out.result?.part.id).toBe(owned);
         // 持っていない部品なら1枚使って部品箱へ（refunded: false）
-        const fresh = T.gachaMutation({ tier: 0, pick: 1 }, out)(doc, { pro: false, now: new Date() });
+        const fresh = T.gachaMutation({ tier: 0, pick: 1, w: 0, k: 0 }, out)(doc, { pro: false, now: new Date() });
         expect(fresh).toMatchObject({ coins: 2, parts: [PARTS_BY_RARITY[0][1].id, owned], fragments: 0 });
         expect(out.result).toMatchObject({ duplicate: false, refunded: false, fragments: 0, coins: 2 });
     });
 
     it("口から: 持っている部品が出ても硬貨は減らない", async () => {
         setProfile(FREE);
-        // 1つだけ持っていない形にして何度か回す（出た部品が持っている物なら硬貨はそのまま）
-        const missing = TRUNK_PARTS[0].id;
-        setTrunk({ pocket: [], stuck: [], coins: 5, parts: TRUNK_PARTS.map((p) => p.id).filter((id) => id !== missing) });
+        // 13 点だけ持っていない形にして何度か回す（今までどおり引く。出た部品が持っている物なら硬貨はそのまま）
+        const missing = new Set(TRUNK_PARTS.slice(0, 13).map((p) => p.id));
+        setTrunk({ pocket: [], stuck: [], coins: 5, parts: TRUNK_PARTS.map((p) => p.id).filter((id) => !missing.has(id)) });
         for (let i = 0; i < 5; i++) {
             const before = trunkRow()?.coins as number;
             const r = await call("POST /user/trunk/gacha");
@@ -1478,6 +1478,50 @@ describe("ガチャ（POST /user/trunk/gacha）", () => {
             expect(trunkRow()?.coins).toBe(r.json.coins);
             expect(trunkRow()?.fragments ?? 0).toBe(0);
         }
+    });
+
+    // 2026-11-29 判断（札 #763）: 持っていない部品が 12 点以下なら、持っていない部品だけから出す
+    it("残り 12 点: どんな乱数でも持っている部品は出ない。段の重みは持っていない部品のある段だけで引き直す", async () => {
+        const { PARTS_BY_RARITY } = await import("../trunkParts");
+        expect(T.LAST_PARTS_MISSING_ONLY).toBe(12);
+        // ふつう 10 点・とてもめずらしい 2 点が残っている（めずらしいは全部持っている）
+        const missing = [...PARTS_BY_RARITY[0].slice(0, 10), ...PARTS_BY_RARITY[2].slice(0, 2)].map((p) => p.id);
+        const owned = new Set(TRUNK_PARTS.map((p) => p.id).filter((id) => !missing.includes(id)));
+        const seen = new Set<string>();
+        for (let tier = 0; tier < 3; tier++) {
+            for (const pick of [0, 5, PARTS_BY_RARITY[tier].length - 1]) {
+                for (const w of [0, 250_000, 933_000, 934_000, 999_999]) {
+                    for (const k of [0, 1, 7, 999_999]) {
+                        const part = T.gachaPick({ tier, pick, w, k }, owned);
+                        expect(owned.has(part.id)).toBe(false);
+                        seen.add(part.id);
+                    }
+                }
+            }
+        }
+        // 重み 70 と 5 で引き直す: w が 70/75 未満ならふつう、以上ならとてもめずらしい
+        expect(T.gachaPick({ tier: 0, pick: 0, w: 933_000, k: 0 }, owned).rarity).toBe(0);
+        expect(T.gachaPick({ tier: 0, pick: 0, w: 934_000, k: 0 }, owned).rarity).toBe(2);
+        expect(seen.size).toBeGreaterThan(4);
+    });
+
+    it("残り 13 点: 今までどおり（段 → 段の中で等しく。持っている部品も出る）", async () => {
+        const { PARTS_BY_RARITY } = await import("../trunkParts");
+        const missing = PARTS_BY_RARITY[0].slice(0, 13).map((p) => p.id);
+        const owned = new Set(TRUNK_PARTS.map((p) => p.id).filter((id) => !missing.includes(id)));
+        const roll = { tier: 1, pick: 3, w: 0, k: 0 };
+        expect(T.gachaPick(roll, owned)).toBe(PARTS_BY_RARITY[1][3]);
+        expect(owned.has(T.gachaPick(roll, owned).id)).toBe(true);
+    });
+
+    it("口から: 残り 1 点なら、1回で必ずその部品が出て硬貨を1枚使う", async () => {
+        setProfile(FREE);
+        const last = TRUNK_PARTS[TRUNK_PARTS.length - 1].id;
+        setTrunk({ pocket: [], stuck: [], coins: 2, parts: TRUNK_PARTS.map((p) => p.id).filter((id) => id !== last) });
+        const r = await call("POST /user/trunk/gacha");
+        expect(r.status).toBe(200);
+        expect(r.json).toMatchObject({ duplicate: false, refunded: false, coins: 1, part: { id: last } });
+        expect((trunkRow()?.parts as string[]).length).toBe(108);
     });
 
     it("部品を全部持っていれば 409 allOwned（硬貨は減らない）", async () => {
