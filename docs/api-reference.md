@@ -372,7 +372,7 @@ export async function readApiError(res: Response, fallback: string): Promise<str
   season?: spring|summer|autumn|winter, timeslot?: dawn|dusk|night,
   milestone?: first|posts10|posts50|posts100|firstCountry, seed(整数), at, foil?, pos? }`。絵はアプリが `seed` と `kind` から描く
 - `GET` → `{ model, effectiveModel, pocket, stuck, limit, isPro, rerolls{left, month}, pendingReroll?, receiveLabels,
-  coins, parts, fragments, equipped, showTrunk, tagPicks, ticket, posts }`（`showTrunk`・`ticket` は 2026-10-18、`tagPicks` は 2026-11-08 に足した。下の「人のトランク」「手荷物タグの選び」）。
+  coins, parts, fragments, fragmentsConverted, equipped, showTrunk, tagPicks, ticket, posts }`（`showTrunk`・`ticket` は 2026-10-18、`tagPicks` は 2026-11-08 に足した。下の「人のトランク」「手荷物タグの選び」）。
   更新の口は同じ形から `posts` を除いたものを返す。失敗は `{ error, code }`
   （`notFound` / `full` / `storage` / `proOnly` / `pendingReroll` / `noRerollsLeft` / `noPending` / `badSeed` / `badModel` / `badRequest` / `busy` /
   `badPlace` / `notStuck` / `noCoins` / `badPart` / `owned` / `notEnoughFragments` / `badKind` / `notOwned`）
@@ -413,13 +413,17 @@ export async function readApiError(res: Response, fallback: string): Promise<str
     0 枚（もう使った）なら何もしない。硬貨は見分けが付かないので、「使ったか」は枚数で見る
 - **カプセル**: `POST /user/trunk/gacha` → 硬貨を1枚使い、段を引いてから、その段の部品を等確率で1つ。
   段の出やすさは ふつう 70%・めずらしい 25%・とてもめずらしい 5%（0〜99 の乱数で 0〜69 / 70〜94 / 95〜99）。
-  乱数は `crypto.randomInt`。持っていない部品なら `parts` へ、持っていれば `fragments` +1。
-  応答 `{ part: { id, kind, rarity, name }, duplicate, fragments, coins }`。硬貨が 0 なら 409 `noCoins`
+  乱数は `crypto.randomInt`。持っていない部品なら `parts` へ。**持っていれば使った硬貨を戻す**（何も書かない・
+  2026-11-29 判断・札 #763。かけらはやめた）。
+  応答 `{ part: { id, kind, rarity, name }, duplicate, refunded, fragments: 0, coins }`（`refunded` は硬貨を戻した印・
+  `fragments` は古いアプリのための欄でいつも 0）。部品を全部持っていれば 409 `allOwned`、硬貨が 0 なら 409 `noCoins`
   - 段ごとの部品の数（台帳から）: ふつう 54・めずらしい 42・とてもめずらしい 12。1点あたりの確率は段の確率 ÷ 段の数
     （例: とてもめずらしいの1点は 5% ÷ 12 ≈ 0.42%）
-- **交換**: `POST /user/trunk/parts/exchange { partId }` → かけら5つで、持っていない部品1つ。
-  応答は `GET` と同じ形（`posts` なし）＋ `part`。持っていれば 409 `owned`、足りなければ 409 `notEnoughFragments`、
-  知らない id は 400 `badPart`
+- **交換**（古いアプリのための口）: `POST /user/trunk/parts/exchange` → いつも 409 `notEnoughFragments`
+  （2026-11-29 判断・札 #763。かけらでの交換はやめた）
+- **かけらを硬貨に替える**（#763）: `GET /user/trunk` が、残っているかけらを5つごとに硬貨1枚へ替える（端数は切り上げ・
+  99 枚まで・rev 条件の書き込みで1回だけ）。応答の `fragmentsConverted` は `{ at, fragments, coins }`
+  （替えた時刻・替えたかけらの数・足せた枚数。替えていなければ `null`）。アプリは `at` ごとに1回だけ知らせる
 - **付ける**: `PUT /user/trunk/equip { handle?, corner?, lock?, lining?, tag?, charm?, key?, pins?: [最大3], patches?: [最大2] }`。
   本文に在る場所だけ変える。`null` で外す（`pins: null` は全部外す）。持っている部品だけ（無ければ 409 `notOwned`）、
   知らない id は 400 `badPart`、場所と kind が合わなければ 400 `badKind`、数の越え・同じ id の二度付けは 400 `badRequest`。
