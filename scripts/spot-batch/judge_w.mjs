@@ -66,7 +66,7 @@ for (const r of rows) {
     else {
         if (!(countriesOf.get(r.qid) ?? new Set([a.pref])).has(country)) p.push("国が候補と違う");
         if (!KNOWN.has(country)) p.push(`国「${country}」が台帳のテストの KNOWN_COUNTRIES に無い（テストと COUNTRY_TIME_ZONES へ先に足す）`);
-        if (!r.region?.prefecture?.trim()) p.push("州・県などの欄（prefecture）が空");
+        if (!r.region?.prefecture?.trim() && r.region?.country !== "シンガポール") p.push("州・県などの欄（prefecture）が空");
         const pref = r.region?.prefecture ?? "";
         const forms = [...(TABLE[country]?.aliases ?? [country]), pref, pref.replace(SUFFIX, "")].filter((s) => s && s.length >= 2);
         if (!REGION_OK.has(r.slug) && !forms.some((n) => text.includes(n))) p.push(`記事に国名・州や県の名が無い（${forms.join("・")}）`);
@@ -93,7 +93,7 @@ for (const r of rows) {
     const m = all.match(MONEY); if (m) p.push(`金額「${m[0]}」（金額は書かない）`);
     if (LATEST_TRIGGER.test(all) && !(r.description ?? "").includes("※最新の情報は")) p.push("最新の情報の注記が無い（説明の末尾に「※最新の情報は〇〇でご確認ください。」）");
     if (/[A-Za-z]/.test(all)) p.push("本文に英字");
-    if (/[一-鿿]/.test(all) && /[简体们这个来说时对为]/.test(all)) p.push("簡体字の疑い");
+    if (/[一-鿿]/.test(all) && /[简们这个说时对为]/.test(all)) p.push("簡体字の疑い");
     if (r.officialWebsiteUrl && !/^https:\/\//.test(r.officialWebsiteUrl)) p.push("公式サイトが https でない");
     if (/[぀-ヿ一-鿿]/.test(r.nameEn ?? "")) p.push("nameEn に日本語が混じる");
     out.push({ r, p });
