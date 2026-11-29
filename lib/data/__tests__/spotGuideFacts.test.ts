@@ -4,8 +4,9 @@ import { visibleSpots } from "@/lib/utils/spotGuide";
 import { lightCalendar } from "@/lib/utils/lightCalendar";
 import {
     COMMON_MIN_PAGES, commonGuideSentences, guideSentences, localizedGuides, replaceCommon, replaceableSentence,
-    seasonFact, seasonMonth, spotPageGuides, timeFact,
+    jaClock, seasonFact, seasonMonth, spotPageGuides, timeFact,
 } from "@/lib/data/spotGuideFacts";
+import { solarNoon, sunTimes } from "@/lib/utils/sunTimes";
 
 /**
  * 撮影ガイドの決まり文句を、その場所で計算した事実に替える（2026-11-29 判断・集客の計画の案6）。
@@ -53,12 +54,21 @@ describe("計算した事実の文", () => {
     const row = (m: number) => table.rows.find((r) => r.month === m)!;
     const text = (c: { text?: string } | object) => ("text" in c ? (c as { text: string }).text : "");
 
-    it("季節は真ん中の月の15日で、光の表と同じ時刻を言う", () => {
-        const s = seasonFact("spring", TOKYO, "Asia/Tokyo")!;
-        expect(s).toContain("4月中ごろは");
-        expect(s).toContain(`日の出が${ja(text(row(4).sunrise))}`);
-        expect(s).toContain(`日の入りが${ja(text(row(4).sunset))}`);
-        expect(s).toMatch(/昼の長さは\d+時間(\d+分)?です。$/);
+    it("季節は真ん中の月の15日の昼の長さと、太陽がいちばん高くなる時刻と高さ", () => {
+        expect(seasonFact("spring", TOKYO, "Asia/Tokyo")).toMatch(/^4月中ごろは昼の長さが13時間\d+分で、太陽は11時\d+分に、いちばん高い6\d°まで上がります。$/);
+    });
+
+    it("表と「光の時刻」の欄が言う時刻（日の出、日の入り、夕方のゴールデンアワー）をくり返さない", () => {
+        const facts = [
+            ...(["spring", "summer", "autumn", "winter"] as const).map((s) => seasonFact(s, TOKYO, "Asia/Tokyo")!),
+            ...["dawn", "morning", "day", "goldenHour", "dusk"].map((t) => timeFact(t, TOKYO, "Asia/Tokyo")!),
+        ];
+        expect(facts.every((f) => f !== null)).toBe(true);
+        const clocks = [1, 4, 6, 7, 10, 12].flatMap((m) => [
+            text(row(m).sunrise), text(row(m).sunset), ...text(row(m).eveningGolden).split("–"),
+        ]).filter(Boolean).map(ja);
+        expect(clocks.length).toBeGreaterThan(20);
+        for (const f of facts) for (const c of clocks) expect(f, `${f} に ${c}`).not.toMatch(new RegExp(`(^|[^\\d])${c}(?![\\d分])`));
     });
 
     it("南半球は半年ずらす（その土地の季節）", () => {
@@ -74,16 +84,35 @@ describe("計算した事実の文", () => {
         expect(timeFact("goldenHour", tromso, "Europe/Oslo")).toBeNull();
     });
 
-    it("夕方のゴールデンアワーは、光の表の6月と12月と同じ", () => {
-        const g = (m: number) => text(row(m).eveningGolden).split("–").map(ja).join("から");
-        expect(timeFact("goldenHour", TOKYO, "Asia/Tokyo")).toBe(`夕方のゴールデンアワーは、6月中ごろが${g(6)}、12月中ごろが${g(12)}です。`);
-    });
-
-    it("朝は日の出の時刻と方角、日中は太陽がいちばん高い時刻と高さ、夜は天の川の月", () => {
-        expect(timeFact("morning", TOKYO, "Asia/Tokyo")).toMatch(/^日の出は、6月中ごろが\d+時\d*分?で東北東（6\d°）、12月中ごろが\d+時\d*分?で東南東（11\d°）です。$/);
-        expect(timeFact("day", TOKYO, "Asia/Tokyo")).toMatch(/^太陽がいちばん高くなるのは、6月中ごろが11時\d+分で高さ7\d°、12月中ごろが11時\d+分で高さ3\d°です。$/);
+    it("時間帯は、表に無い事実（長さ、方角、高さ、表に無い時刻）を言う", () => {
+        expect(timeFact("dawn", TOKYO, "Asia/Tokyo")).toMatch(/^日の出前のブルーアワーは、6月中ごろが3時\d+分からの約\d+分、12月中ごろが6時\d+分からの約\d+分です。$/);
+        expect(timeFact("morning", TOKYO, "Asia/Tokyo")).toMatch(/^日の出の方角と、朝のゴールデンアワーが終わる時刻は、6月中ごろが東北東（6\d°）と\d+時\d*分?、12月中ごろが東南東（11\d°）と\d+時\d*分?です。$/);
+        expect(timeFact("day", TOKYO, "Asia/Tokyo")).toMatch(/^太陽がいちばん高くなるのは、6月中ごろが11時\d+分で7\d°、12月中ごろが11時\d+分で3\d°です。$/);
+        expect(timeFact("goldenHour", TOKYO, "Asia/Tokyo")).toMatch(/^夕方のゴールデンアワーの長さと、日が沈む方角は、6月中ごろが約\d+分と西北西（30\d°）、12月中ごろが約\d+分と西南西（24\d°）です。$/);
+        expect(timeFact("dusk", TOKYO, "Asia/Tokyo")).toMatch(/^日の入りのあとのブルーアワーは、6月中ごろが19時\d+分までの約\d+分、12月中ごろが16時\d+分までの約\d+分です。$/);
         expect(timeFact("night", TOKYO, "Asia/Tokyo")).toMatch(/^天の川の中心が、暗い空で見える高さに来るのは\d+〜\d+月の夜です。$/);
         expect(timeFact("unknown", TOKYO, "Asia/Tokyo")).toBeNull();
+    });
+
+    describe("「翌日の」は、その日の南中と暦日を比べて付ける（本物の頁: ケナイ・フィヨルド国立公園）", () => {
+        const kenai = SPOTS.find((s) => s.slug === "kenai-fjords-national-park")!;
+        const zone = "America/Anchorage";
+        const june = sunTimes("2026-06-15", kenai.coords!)!;
+        const noon = solarNoon("2026-06-15", kenai.coords!.lng);
+
+        it("夕方のゴールデンアワーは「22時6分から翌日の0時19分」", () => {
+            expect(`${jaClock(zone, june.eveningGolden.start, noon)}から${jaClock(zone, june.eveningGolden.end, noon)}`).toBe("22時6分から翌日の0時19分");
+        });
+
+        it("始まりがもう日付を越えた区切り（夕方のブルーアワーは0時19分から）でも、終わりに「翌日の」を付ける", () => {
+            expect(jaClock(zone, june.eveningBlue.start, noon)).toBe("翌日の0時19分");
+            expect(timeFact("dusk", kenai.coords!, zone)).toContain("6月中ごろが翌日の1時15分までの約56分");
+        });
+
+        it("同じ日の時刻には付けない", () => {
+            expect(jaClock(zone, june.sunrise, noon)).not.toContain("翌日");
+            expect(timeFact("dawn", kenai.coords!, zone)).not.toContain("翌日");
+        });
     });
 
     it("文に「・」の区切りと「撮りどき」を使わない", () => {
