@@ -40,8 +40,29 @@ const crypto = require("crypto");
 const TEXT_EXT = new Set([".html", ".txt", ".js", ".json", ".css", ".xml", ".webmanifest", ".map", ".rsc", ".meta"]);
 /** 型の分からない読み手（ここから読まれる塊は共通の扱い） */
 const UNKNOWN = "\0unknown";
-/** RSC のクライアント参照 `I[番号,[塊…],"export 名"…]`（txt はそのまま、HTML の中は `\"` に包まれている） */
-const CLIENT_REF = /I\[(\d+),\[[^\]]*\],\\?"([^"\\]+)\\?"/g;
+/**
+ * RSC のクライアント参照 `I[番号,[塊…],"export 名"…]`（txt はそのまま、HTML の中は `\"` に包まれている）。
+ * 番号は数字（今の turbopack の本番）か、引用符に包まれた文字（`I["abc",…]`・2026-11-29 判断で拾い漏れないように足した）。
+ * export 名は空（`""`・名前空間ごと）や、別の行を指す `"$37"` もある（本番の txt で見た）
+ */
+const CLIENT_REF = /I\[(\d+|\\?"[^"\\]+\\?"),\[[^\]]*\],\\?"([^"\\]*)\\?"/y;
+/** RSC の行の頭（`13:I[`）。txt は行の頭、HTML の中は `"` か `\n` のあと */
+const CLIENT_ROW = /(?:^|\n|\\n|")[0-9a-f]+:I\[/g;
+
+/**
+ * 文字の中のクライアント参照（番号と export 名）を全部拾う。番号の引用符は外す（`moduleReaders` の鍵とそろえる）。
+ * `13:I[` の行なのに形が読めない物があれば null（拾い漏れたまま指紋を作らない・呼び出し側が全部の指紋に倒す）
+ */
+function clientRefsIn(text) {
+    const refs = [];
+    for (const row of text.matchAll(CLIENT_ROW)) {
+        CLIENT_REF.lastIndex = row.index + row[0].length - 2; // `I[` の位置
+        const m = CLIENT_REF.exec(text);
+        if (!m) return null;
+        refs.push([m[1].replace(/^\\?"|\\?"$/g, ""), m[2]]);
+    }
+    return refs;
+}
 /** 塊のファイル名らしい文字の並び（前後は名前に使わない字で区切られている） */
 const NAME_TOKEN = /[A-Za-z0-9_~.-]+\.(?:js|css|woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|avif|ico|wasm|json|map|txt)/g;
 
@@ -231,7 +252,9 @@ function sharedFingerprintEntries(outDir, { nextDir, buildId }) {
             if (type) { reader = type; pages++; }
         }
         addDirect(reader, findRefs(text, new Set()));
-        for (const m of text.matchAll(CLIENT_REF)) clientRefs.add(`${m[1]}\0${m[2]}`);
+        const refs = clientRefsIn(text);
+        if (!refs) return { ok: false, reason: `クライアント参照の形が読めない（${rel}）` };
+        for (const [id, name] of refs) clientRefs.add(`${id}\0${name}`);
     }
     const knownRoutes = [...direct.keys()].filter((k) => k !== UNKNOWN);
     if (pages === 0) return { ok: false, reason: "頁を頁の型に分けられない" };
@@ -311,4 +334,4 @@ function safeDecode(s) {
     try { return decodeURIComponent(s); } catch { return s; }
 }
 
-module.exports = { sharedFingerprintEntries, chunkModules, canonicalSource, pageUrlOf, walk, TEXT_EXT };
+module.exports = { sharedFingerprintEntries, clientRefsIn, chunkModules, canonicalSource, pageUrlOf, walk, TEXT_EXT };
