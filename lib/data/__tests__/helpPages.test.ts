@@ -81,16 +81,19 @@ describe("頁の数字は実装の値と同じ", () => {
         expect(page("messages")).toContain(`（${reportLast}通まで）`);
     });
 
-    it("トランク: 1日3件まで、99枚まで、24時間以内の取り消し、かけら5つ（api-user/src/trunk.ts の決まり）", () => {
+    it("トランク: 1日3件まで、99枚まで、24時間以内の取り消し、持っている部品なら硬貨が戻る（api-user/src/trunk.ts の決まり・#763）", () => {
         const trunk = read("api-user/src/trunk.ts");
         expect(trunk).toContain("1日3枚まで");
         expect(trunk).toContain("上限 99 枚");
         expect(trunk).toContain("24時間以内の削除・非公開で取り消し");
-        expect(trunk).toContain("かけら5つで交換");
+        expect(trunk).toContain("持っていれば硬貨を戻す");
         const t = page("trunk");
         expect(t).toContain("1日3件まで");
         expect(t).toContain("99枚まで");
         expect(t).toContain("24時間以内");
-        expect(t).toContain("かけらが5つ");
+        expect(t).toContain("使った硬貨が戻ります");
+        expect(t).toContain("残りが12点以下になると、持っていない部品だけが出ます。");
+        expect(trunk).toContain("LAST_PARTS_MISSING_ONLY = 12;");
+        expect(t).not.toContain("かけら");
     });
 });
