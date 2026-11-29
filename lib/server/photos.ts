@@ -3,8 +3,7 @@
 // /photo/[id] と同じ方針: app/data/photos.json があればそれを、無ければバンドル済みデータを使う。
 // ※ fs を使うためサーバーコンポーネント／ルートからのみ import すること。
 
-import { readFile } from "fs/promises";
-import { existsSync } from "fs";
+import { readFileSync, statSync } from "fs";
 import path from "path";
 import RAW_PHOTOS from "@/lib/data/photos";
 import type { Photo } from "@/lib/data/photos";
@@ -43,16 +42,55 @@ export function stripPrivateFields(photos: Photo[]): Photo[] {
     });
 }
 
-export async function loadAllPhotos(): Promise<Photo[]> {
-    const photosDataPath = path.join(process.cwd(), "app", "data", "photos.json");
-    if (existsSync(photosDataPath)) {
+/**
+ * **ビルドの中で1回だけ読み、同じ配列を使い回す**（2026-11-29 判断・owner「変更があった箇所だけデプロイ」）。
+ *
+ * 前は呼ばれるたびに `await readFile` で読み直していた。1つの頁で `generateMetadata` と本文が並んで呼ぶので、
+ * **読み終わる順がその回の I/O で揺れ**、RSC の行の番号と並びが変わって、中身が同じ `.html`・`.txt` が
+ * 反映のたびに書き直されていた（run 46221557838 の前後で 14,461 件）。
+ * 同期で読めば、呼んだ順に答えが返る（読み込みの速さで並びが変わらない）。
+ *
+ * - 控えの鍵はファイルの更新時刻と大きさ。`next dev` で photos.json を書き換えたら読み直す（ビルドの中では変わらない）
+ * - 返す配列は凍らせる。全部の頁が同じ配列を見るので、どこかが `sort()` などで並べ替えると、ほかの頁の中身まで
+ *   変わってしまう——黙って変わるより、その場で落ちるほうがよい
+ * - 使うのは静的な書き出しだけ。API の Lambda（`api/`・`api-user/`）はこのファイルを読まない
+ *   （写真は DynamoDB から都度読む）ので、控えが古い写真を返すことはない
+ */
+let cached: { key: string; photos: readonly Photo[] } | null = null;
+
+const PHOTOS_JSON = () => path.join(process.cwd(), "app", "data", "photos.json");
+
+function readPhotosOnce(): readonly Photo[] {
+    const file = PHOTOS_JSON();
+    let key = "bundled";
+    try {
+        const st = statSync(file);
+        key = `${st.mtimeMs}:${st.size}`;
+    } catch {
+        // 無ければバンドル済み
+    }
+    if (cached && cached.key === key) return cached.photos;
+    let photos: Photo[] | null = null;
+    if (key !== "bundled") {
         try {
-            return stripPrivateFields(JSON.parse(await readFile(photosDataPath, "utf-8")) as Photo[]);
+            photos = stripPrivateFields(JSON.parse(readFileSync(file, "utf-8")) as Photo[]);
         } catch {
             // 破損時はバンドル済みへフォールバック
         }
     }
-    return stripPrivateFields(RAW_PHOTOS as Photo[]);
+    const out = Object.freeze(photos ?? stripPrivateFields(RAW_PHOTOS as Photo[]));
+    cached = { key, photos: out };
+    return out;
+}
+
+/** 公開してよい項目だけの写真の一覧（ビルドの中で1回だけ読む・上の注記） */
+export async function loadAllPhotos(): Promise<Photo[]> {
+    return readPhotosOnce() as Photo[];
+}
+
+/** 試験用: 控えを捨てる */
+export function resetPhotosCache(): void {
+    cached = null;
 }
 
 // `resolveOgImage`（一番新しい公開写真を共有カードに出す）は 2026-10-31 に外した。

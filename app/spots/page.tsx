@@ -75,6 +75,8 @@ export default function SpotIndexPage() {
     // 1回ずつ乗るが、これは App Router ではどちらの描き方でも同じ。**頁の下の「写真の出典」をサーバー側で描いて children で
     // 渡す形を試すと、/spots は重くなった**——HTML（gzip）50,493 → 53,307 B・RSC（gzip）21,902 → 24,856 B。水和用のデータが
     // 出典の値（66 件）ではなく、項目ごとの要素の木（li・p・span の class と style）を運ぶため。だから値を props で渡す今の形のまま
+    // 2026-11-29 判断: ビルドの日を渡すが、日で変わるのは「いまの季節」の札だけで、それも日本の年と月で決まる
+    // （`homeSeasonalSpots`）。同じ月の中の反映では HTML は変わらない
     const photos = spotIndexPhotos(new Date());
     return (
         <>

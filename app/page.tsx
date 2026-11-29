@@ -64,6 +64,8 @@ export default async function Page() {
             {/* Organization はルートのレイアウトが全ページに出す（2026-11-11・二重に出さない） */}
             {/* いまの季節の撮影スポット（数件）は**ビルド時に選んで焼く**（`homeSeasonalSpots`）。
                 台帳はクライアントへ渡さない——渡すのは名前・場所・写真の場所だけ */}
+            {/* 2026-11-29 判断: ビルドの日を渡すが、使うのは日本の年と月だけ（季節と並びは月で変わる・`homeSeasonalSpots`）。
+                同じ月の中の反映では HTML は変わらない */}
             <GalleryPageClient
                 seasonalSpots={homeSeasonalSpots(new Date())}
                 // 撮影スポットを地図から探す（2026-11-09）。**写真のタブより上**（札・アプリの案内の下）に出る。

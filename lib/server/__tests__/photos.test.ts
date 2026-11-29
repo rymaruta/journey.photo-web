@@ -1,7 +1,9 @@
-import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync } from "fs";
+import { describe, it, expect, vi } from "vitest";
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, utimesSync, rmSync } from "fs";
+import { tmpdir } from "os";
 import path from "path";
-import { loadAllPhotos, stripPrivateFields } from "../photos";
+import type { Photo } from "@/lib/data/photos";
+import { loadAllPhotos, resetPhotosCache, stripPrivateFields } from "../photos";
 
 // photos.json はビルドの入力であり、そのまま
 //   - クライアントのJSバンドル（lib/routes.ts・usePhotos・UserProfileClient が import）
@@ -72,5 +74,44 @@ describe("loadAllPhotos", () => {
     it("写真そのものは返る（フィルタで空にしていない）", async () => {
         const photos = await loadAllPhotos();
         for (const p of photos) expect(typeof p.src).toBe("string");
+    });
+});
+
+// 2026-11-29 判断: ビルドの中で1回だけ読み、同じ配列を使い回す（`lib/server/photos.ts` の注記）。
+// 頁ごとの読み込みの速さで RSC の並びが揺れないように。頁の HTML が揃うことは `app/__tests__/stableHtml.test.tsx` が見る
+describe("loadAllPhotos は1回だけ読む", () => {
+    it("何度呼んでも同じ配列を返す（読み直さない）", async () => {
+        const a = await loadAllPhotos();
+        const b = await loadAllPhotos();
+        expect(b).toBe(a);
+    });
+
+    it("返す配列は凍っている（どこかの頁が並べ替えて、ほかの頁の中身を変えない）", async () => {
+        const photos = await loadAllPhotos();
+        expect(Object.isFrozen(photos)).toBe(true);
+        expect(() => (photos as Photo[]).sort()).toThrow(TypeError);
+    });
+
+    it("ファイルが書き換わったら読み直す（`next dev` で古い写真を出し続けない）", async () => {
+        const dir = mkdtempSync(path.join(tmpdir(), "photos-once-"));
+        mkdirSync(path.join(dir, "app", "data"), { recursive: true });
+        const file = path.join(dir, "app", "data", "photos.json");
+        const cwd = vi.spyOn(process, "cwd").mockReturnValue(dir);
+        try {
+            writeFileSync(file, JSON.stringify([{ id: "a", src: "https://cdn/a.jpg" }]));
+            utimesSync(file, new Date("2026-11-01T00:00:00Z"), new Date("2026-11-01T00:00:00Z"));
+            const first = await loadAllPhotos();
+            expect(first.map((p) => p.id)).toEqual(["a"]);
+            writeFileSync(file, JSON.stringify([{ id: "a", src: "https://cdn/a.jpg" }, { id: "b", src: "https://cdn/b.jpg", srcOriginal: "x" }]));
+            utimesSync(file, new Date("2026-11-02T00:00:00Z"), new Date("2026-11-02T00:00:00Z"));
+            const second = await loadAllPhotos();
+            expect(second.map((p) => p.id)).toEqual(["a", "b"]);
+            // 読み直した分も非公開の項目を落とす
+            expect(Object.hasOwn(second[1], "srcOriginal")).toBe(false);
+        } finally {
+            cwd.mockRestore();
+            resetPhotosCache();
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 });
