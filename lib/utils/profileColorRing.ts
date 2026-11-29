@@ -73,13 +73,31 @@ export function isNearBrass(hex: string): boolean {
 }
 
 /**
+ * 顔の周りの色の輪に出ない色か（黒い地で見えにくい色と、真鍮に近い色・iOS の `ThemeColor.isHiddenFromRing`）。
+ * 「なし」・読めない値は false（輪は出ないが、一言は要らない）。編集画面の一言と輪の両方がこれを使う
+ */
+export function isHiddenFromRing(themeColor: unknown): boolean {
+    if (typeof themeColor !== "string") return false;
+    const hex = themeColor.trim().toLowerCase();
+    return isThemeColor(hex) && (isHardToSeeOnBlack(hex) || isNearBrass(hex));
+}
+
+/**
+ * 輪に出ない色を選んだときに、編集画面の色の欄の下に出す一言（iOS の `ThemeColor.ringHiddenNotice` と同じ文・2026-11-29）
+ */
+export const RING_HIDDEN_NOTICE = {
+    ja: "この色は顔の周りの輪には出ません。このままでも保存できます",
+    en: "This color won't show as a ring around your photo. You can still save it.",
+} as const;
+
+/**
  * 保存してある色から、輪に出す色（小文字の `#rrggbb`）を決める。
  * 「なし」（空・無い）・読めない値・黒い地で見えにくい色・真鍮に近い色は null（輪を出さない）
  */
 export function profileColorRing(themeColor: unknown): string | null {
     if (typeof themeColor !== "string") return null;
     const hex = themeColor.trim().toLowerCase();
-    if (!isThemeColor(hex) || isHardToSeeOnBlack(hex) || isNearBrass(hex)) return null;
+    if (!isThemeColor(hex) || isHiddenFromRing(hex)) return null;
     return hex;
 }
 

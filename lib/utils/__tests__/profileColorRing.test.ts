@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { profileColorRing, profileColorRingShadow, isHardToSeeOnBlack, isThemeColor, isNearBrass, colorDistance } from "../profileColorRing";
+import { profileColorRing, profileColorRingShadow, isHardToSeeOnBlack, isThemeColor, isNearBrass, colorDistance, isHiddenFromRing, RING_HIDDEN_NOTICE } from "../profileColorRing";
 
 // 顔の周りのプロフィールの色の輪（2026-11-29 判断・iOS の `ProfileColorRingTests` と同じ答え）
 describe("プロフィールの色の輪", () => {
@@ -38,6 +38,20 @@ describe("プロフィールの色の輪", () => {
         expect(colorDistance("#c9a66b", "#c9a66b")).toBeCloseTo(0, 4);
         expect(colorDistance("#000000", "#ffffff")).toBeCloseTo(100, 0);
         expect(Math.abs(colorDistance("#c9a66b", "#d4af37") - 28.1)).toBeLessThan(0.2);
+    });
+
+    it("一言は輪に出ない色（暗い色と真鍮に近い色）のときだけ。輪の線引きと割れない", () => {
+        for (const hex of ["#000000", "#1a1a2e", "#c9a66b", "#C9A66B", "#e0c38c", "#f2a66b"]) expect(isHiddenFromRing(hex), hex).toBe(true);
+        for (const v of ["", "garbage", undefined, null, "#34d399", "#ffffff", "#d4af37", "#38bdf8"]) expect(isHiddenFromRing(v), String(v)).toBe(false);
+        for (const hex of ["#000000", "#1a1a2e", "#3b0a0a", "#c9a66b", "#e0c38c", "#bfa77a", "#a0826d", "#34d399", "#ffffff", "#d4af37", "#fbbf24", "#f0565a", "#38bdf8"]) {
+            expect(profileColorRing(hex) === null, hex).toBe(isHiddenFromRing(hex));
+        }
+    });
+
+    it("一言の文（iOS の `ThemeColor.ringHiddenNotice` と同じ）。「・」で区切らない", () => {
+        expect(RING_HIDDEN_NOTICE.ja).toBe("この色は顔の周りの輪には出ません。このままでも保存できます");
+        expect(RING_HIDDEN_NOTICE.en).toBe("This color won't show as a ring around your photo. You can still save it.");
+        expect(RING_HIDDEN_NOTICE.ja).not.toContain("・");
     });
 
     it("線は写真の縁に直に 2px の一色", () => {

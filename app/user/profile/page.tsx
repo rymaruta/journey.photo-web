@@ -30,7 +30,7 @@ import { CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../../components/chipStyles";
 import { coverCandidates, type CoverCandidateRow, type CoverSort } from "../../../lib/utils/coverCandidates";
 import { fetchImageBytes } from "../../../lib/utils/imageBytes";
 import { claimProfileReward, rewardToast } from "../../../lib/utils/profileReward";
-import { isThemeColor } from "../../../lib/utils/profileColorRing";
+import { isThemeColor, isHiddenFromRing, RING_HIDDEN_NOTICE } from "../../../lib/utils/profileColorRing";
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
 
 type SongEntry = {
@@ -1030,10 +1030,17 @@ export default function ProfileEditPage() {
                                 </span>
                             </button>
                         </div>
+                        {/* 顔の周りの輪に出ない色（暗い色と真鍮に近い色・`isHiddenFromRing`）は、選べるまま一言だけ添える
+                            （iOS の `ThemeColorField` と同じ文・2026-11-29） */}
+                        {isHiddenFromRing(themeColor) && (
+                            <p data-testid="profile-theme-color-ring-hidden" role="status" className="text-xs text-white/70 mt-1.5">
+                                {locale === "en" ? RING_HIDDEN_NOTICE.en : RING_HIDDEN_NOTICE.ja}
+                            </p>
+                        )}
                         <p className="text-xs text-white/50 mt-1.5">
                             {locale === "en"
-                                ? "Tap the rainbow circle to choose any color. It colors the ring around your icon in user search."
-                                : "虹の丸を押すと、好きな色を選べます。ユーザー検索で、アイコンの周りの輪がこの色になります。"}
+                                ? "Tap the rainbow circle to choose any color. It colors the ring around your photo on your profile and in user search."
+                                : "虹の丸を押すと、好きな色を選べます。プロフィールとユーザー検索で、顔の周りの輪がこの色になります。"}
                         </p>
                     </div>
 
