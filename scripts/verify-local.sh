@@ -195,8 +195,11 @@ done
 build_site() { # build_site  — 本番と同じ環境変数で建てる
     rm -rf "$ROOT/out"
     [ -d "$ROOT/app/api" ] && mv "$ROOT/app/api" "$ROOT/_api_build_backup"
-    env "${PROD_BUILD_ENV[@]}" npx next build
-    local rc=$?
+    # サイトの CSS（名前を変えない `/styles/site.css`・2026-11-29 判断）。本番（`prepare-static-build.js`）と同じく
+    # app/api を退避したあとに作る（Tailwind が class を探す範囲をそろえる）。作れなければ next build に進まない
+    local rc=0
+    node "$ROOT/scripts/build-site-css.js" || rc=$?
+    [ $rc -eq 0 ] && { env "${PROD_BUILD_ENV[@]}" npx next build; rc=$?; }
     [ -d "$ROOT/_api_build_backup" ] && { rm -rf "$ROOT/app/api"; mv "$ROOT/_api_build_backup" "$ROOT/app/api"; }
     return $rc
 }

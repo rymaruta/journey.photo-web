@@ -368,10 +368,12 @@ describe("控えの上限", () => {
     /** 種類ごとに数える（この控えはページ・資産・受け皿が同居している） */
     const countKinds = async (cache: FakeCache) => {
         const urls = (await cache.keys()).map((k) => new URL(k.url).pathname);
+        // 受け皿（install で入れるもの）。2026-11-29 からサイトの CSS（`/styles/site.css`）も入る
+        const precached = new Set(["/offline.html", "/manifest.webmanifest", "/styles/site.css"]);
         return {
-            pages: urls.filter((u) => !u.startsWith("/_next/static/") && u !== "/offline.html" && u !== "/manifest.webmanifest"),
+            pages: urls.filter((u) => !u.startsWith("/_next/static/") && !precached.has(u)),
             assets: urls.filter((u) => u.startsWith("/_next/static/")),
-            precache: urls.filter((u) => u === "/offline.html" || u === "/manifest.webmanifest"),
+            precache: urls.filter((u) => precached.has(u)),
         };
     };
 
@@ -764,5 +766,48 @@ describe("写真の控え", () => {
         const e = makeEvent(imgRequest(`${CDN}/uploads/u1/a.jpg`));
         handlers.fetch(e);
         await expect(e.response).rejects.toThrow();
+    });
+});
+
+// 2026-11-29 判断: サイトの CSS は名前を変えない `/styles/site.css`（`scripts/build-site-css.js`）。
+// `_next/static` ではないので、SW が扱わないとオフラインの頁に CSS が当たらない
+describe("サイトの CSS（/styles/site.css）", () => {
+    const CSS = "https://journey-photo.com/styles/site.css";
+    const cssRequest = (url = CSS) => new Request(url, { method: "GET" });
+
+    it("最初に控えに入れておく（オフラインで開いた頁にも当たる）", async () => {
+        const cache = await installed();
+        expect(await cache.match(CSS)).toBeTruthy();
+    });
+
+    it("オンラインではネットワークを優先し、取れた中身で控えを書き直す（名前が同じまま中身が変わる）", async () => {
+        const cache = await installed();
+        await cache.put(CSS, new Response("ふるい", { status: 200 }));
+        fetchMock.mockResolvedValue(new Response("あたらしい", { status: 200 }));
+        const e = makeEvent(cssRequest(`${CSS}?v=abc123`));
+        handlers.fetch(e);
+        expect(await (await e.response!).text()).toBe("あたらしい");
+        await new Promise((r) => setTimeout(r, 0));
+        // キーはクエリを落とした形（`?v=` は版の付け直しだけ）
+        expect(await (await cache.match(CSS))!.text()).toBe("あたらしい");
+        expect(await cache.match(`${CSS}?v=abc123`)).toBeUndefined();
+    });
+
+    it("落ちたら控えを出す", async () => {
+        const cache = await installed();
+        await cache.put(CSS, new Response("控えの CSS", { status: 200 }));
+        fetchMock.mockRejectedValue(new TypeError("offline"));
+        const e = makeEvent(cssRequest());
+        handlers.fetch(e);
+        expect(await (await e.response!).text()).toBe("控えの CSS");
+    });
+
+    it("控えも無ければ、落ちたことをそのまま返す（偽の CSS を作らない）", async () => {
+        await installed();
+        caches_.clear();
+        fetchMock.mockRejectedValue(new TypeError("offline"));
+        const e = makeEvent(cssRequest());
+        handlers.fetch(e);
+        await expect(e.response!).rejects.toThrow("offline");
     });
 });
