@@ -1,5 +1,5 @@
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ToastProvider } from "../../../lib/hooks/useToast";
 import type { Spot } from "@/lib/data/spots";
@@ -54,6 +54,13 @@ const view = (spot: Spot, opts: { sky?: typeof SKY | null; samples?: SpotSample[
 
 beforeEach(() => {
     window.history.replaceState(null, "", "/spots/ginzan-onsen");
+    // 開いた日はビルドの日と同じにしておく（過ぎた新月を隠すのは下の試験が別に見る）
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+});
+
+afterEach(() => {
+    vi.useRealTimers();
 });
 
 describe("座標から計算した撮影の事実", () => {
@@ -65,7 +72,7 @@ describe("座標から計算した撮影の事実", () => {
         expect(june.textContent).toContain("西北西 300°");
     });
 
-    it("星空の暦: 天の川の月と時刻帯の表・今後12か月の新月・何日時点か", () => {
+    it("星空の暦: 天の川の月と時刻帯の表・新月の日・何月からか", () => {
         view(SPOT);
         const sec = screen.getByTestId("spot-night-sky");
         expect(screen.getByRole("heading", { name: "星空の暦" })).toBeTruthy();
@@ -74,9 +81,10 @@ describe("座標から計算した撮影の事実", () => {
         expect(rows.length).toBe(SKY.milkyWay.months.length);
         expect([...rows].map((r) => r.querySelector("th")!.textContent)).toContain("6月");
         const moons = screen.getByTestId("spot-new-moons");
-        expect(moons.textContent).toContain("今後12か月の新月（2026年10月11日時点）");
-        expect(moons.querySelectorAll("li")).toHaveLength(13);
+        expect(moons.textContent).toContain("2026年10月からの新月");
+        expect(moons.querySelectorAll("li")).toHaveLength(SKY.newMoons.length);
         expect(moons.querySelector("time")!.getAttribute("dateTime")).toBe("2026-10-11");
+        expect(sec.textContent).toContain("2026年10月から13か月分で、過ぎた日は表示しません。");
         expect(sec.querySelector("thead")!.textContent).toContain("天の川の中心が見える高さにある時刻");
         expect(sec.textContent).toContain("月明かり・天気・光害・山の影は含みません");
     });

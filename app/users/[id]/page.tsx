@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import { readFile } from "fs/promises";
-import { existsSync } from "fs";
-import path from "path";
-import type { Photo } from "@/lib/data/photos";
+import { loadAllPhotos } from "@/lib/server/photos";
 import { appItunes, siteConfig, INDEXABLE_ROBOTS, NOINDEX_FOLLOW_ROBOTS, publicImageUrl } from "@/lib/utils/seo";
 import { isSearchHidden } from "@/lib/utils/searchHidden";
 import UserProfileClient from "../UserProfileClient";
@@ -17,14 +14,9 @@ import { profileTitle, profileWho, safeUsername } from "@/lib/utils/profileTitle
 // 表示名・投稿数・最新作品を使ったユーザー個別の OGP カードを付ける。
 // ビルド後に登録された新規ユーザーは /users?id=<userId>（クエリ版）で表示される。
 
-async function loadPhotos(): Promise<Photo[]> {
-    const photosDataPath = path.join(process.cwd(), "app", "data", "photos.json");
-    if (existsSync(photosDataPath)) {
-        const data = await readFile(photosDataPath, "utf-8");
-        return JSON.parse(data) as Photo[];
-    }
-    return [];
-}
+// 写真は共通の口（`loadAllPhotos`）で読む。2026-11-29 判断: この頁だけ `await readFile` で毎回読み直していて、
+// `generateMetadata` と本文の読み終わる順で RSC の並びが揺れ、中身が同じ HTML が反映のたびに書き直されていた
+// （`lib/server/photos.ts` の注記）。共通の口は非公開の項目も落とす
 
 type UserSummary = {
     displayName: string;
@@ -33,7 +25,7 @@ type UserSummary = {
 };
 
 async function loadUserSummary(userId: string): Promise<UserSummary | null> {
-    const photos = await loadPhotos();
+    const photos = await loadAllPhotos();
     // **ここは「投稿が新しい順」で正しい。**
     //
     // 一度サイト全体の規則（撮影日 → 投稿日）に寄せたが、それは誤りだった
@@ -61,7 +53,7 @@ async function loadUserSummary(userId: string): Promise<UserSummary | null> {
 }
 
 export async function generateStaticParams() {
-    const photos = await loadPhotos();
+    const photos = await loadAllPhotos();
     const ids = new Set<string>();
     for (const p of photos) {
         // ここで作れるのは「公開写真が1枚以上ある人」のページだけ。

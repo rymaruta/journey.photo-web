@@ -94,7 +94,11 @@ export function hasSource(row: Partial<VisitFactSource> | null | undefined): row
         && typeof row!.readAt === "string" && ISO_DATE.test(row!.readAt);
 }
 
-/** 今日（ISO の日付・UTC）。ビルドの日に決まる */
+/**
+ * 今日（ISO の日付・UTC）。ビルドの日に決まる。
+ * 2026-11-29 判断: 月にはそろえない。期限（`validUntil`）を過ぎた事実はその日から出さないのが正しく、
+ * 変わるのは期限を迎えた行のある頁だけ（日付そのものは頁に書かない）
+ */
 export const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 /** 期限（`validUntil`）を過ぎた行か */
