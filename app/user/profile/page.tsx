@@ -990,16 +990,23 @@ export default function ProfileEditPage() {
                             {locale === "en" ? "Profile color" : "プロフィールの色"}
                         </p>
                         <div role="group" aria-labelledby="profile-theme-color" className="flex flex-wrap items-center gap-2.5">
-                            {/* 虹の丸。押すとパレットが開き、好きな色を選べる（iOS は端末の色選び） */}
+                            {/* 虹の丸。押すとパレットが開き、好きな色を選べる（iOS は端末の色選び）。
+                                丸は 36、押せる枠は 44（iOS の `ThemeColorLayout` と同じ）。選んだ印は真鍮の輪
+                                （iOS と同じ・2026-11-29 判断。前は白の輪で、アプリと選択の色が割れていた） */}
                             <label
-                                className={`relative w-9 h-9 rounded-full ring-2 ring-offset-2 ring-offset-bg active:scale-90 transition cursor-pointer overflow-hidden ${hasThemeColor ? "ring-white scale-110" : "ring-white/30"}`}
-                                style={{
-                                    background: hasThemeColor
-                                        ? themeColor
-                                        : "conic-gradient(#f87171, #fbbf24, #34d399, #38bdf8, #a78bfa, #f472b6, #f87171)",
-                                }}
-                                title={locale === "en" ? "Choose a color" : "色を選ぶ"}
+                                className="relative w-11 h-11 -m-1 flex items-center justify-center cursor-pointer group rounded-full has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+                                title={locale === "en" ? "Choose profile color" : "プロフィールの色を選ぶ"}
                             >
+                                <span
+                                    data-testid="profile-theme-color-swatch"
+                                    aria-hidden="true"
+                                    className={`w-9 h-9 rounded-full ring-2 ring-offset-2 ring-offset-bg group-active:scale-90 transition ${hasThemeColor ? "ring-accent" : "ring-white/30"}`}
+                                    style={{
+                                        background: hasThemeColor
+                                            ? themeColor
+                                            : "conic-gradient(#f87171, #fbbf24, #34d399, #38bdf8, #a78bfa, #f472b6, #f87171)",
+                                    }}
+                                />
                                 <input
                                     type="color"
                                     value={hasThemeColor ? themeColor : THEME_PICKER_START}
@@ -1009,14 +1016,19 @@ export default function ProfileEditPage() {
                                 />
                             </label>
 
-                            {/* 色を付けない。選んでいる間は押した形（iOS の「なし」と同じ） */}
+                            {/* 色を付けない。選んでいる間は真鍮の塗りに墨の字（iOS の「なし」と同じ）。
+                                札は小さいまま、押せる高さは 44 */}
                             <button
                                 type="button"
                                 onClick={() => setThemeColor("")}
                                 aria-pressed={!hasThemeColor}
-                                className={`px-3 py-2 rounded-full text-xs active:scale-95 transition ${hasThemeColor ? "text-white/60 hover:text-white bg-surface ring-1 ring-line" : "bg-white text-black"}`}
+                                className="min-h-11 flex items-center group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                             >
-                                {locale === "en" ? "None" : "なし"}
+                                <span
+                                    className={`px-3 py-1.5 rounded-full text-xs group-active:scale-95 transition ${hasThemeColor ? "text-white/60 group-hover:text-white bg-surface ring-1 ring-line" : "bg-accent-fill text-ink"}`}
+                                >
+                                    {locale === "en" ? "None" : "なし"}
+                                </span>
                             </button>
                         </div>
                         <p className="text-xs text-white/50 mt-1.5">
