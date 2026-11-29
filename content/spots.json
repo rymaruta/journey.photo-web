@@ -102177,8 +102177,7 @@
     ],
     "region": {
       "country": "台湾",
-      "prefecture": "高雄市",
-      "city": "苓雅区"
+      "prefecture": "高雄市"
     },
     "coords": {
       "lat": 22.61,
@@ -195719,8 +195718,6 @@
       ]
     },
     "officialWebsiteUrl": "https://www.mulathing.is/"
- 
- 
   },
   {
     "spotId": "sp_de63e4396508",
@@ -202179,10 +202176,6 @@
       ],
       "imageChecked": false
     }
- 
- 
- 
- 
   },
   {
     "spotId": "sp_80c45ceb84d7",
@@ -203900,7 +203893,6 @@
       ],
       "imageChecked": false
     }
- 
   },
   {
     "spotId": "sp_bdb5c312d070",
@@ -372344,8 +372336,7 @@
     "address": "台湾 高雄市 苓雅区",
     "region": {
       "country": "台湾",
-      "prefecture": "高雄市",
-      "city": "苓雅区"
+      "prefecture": "高雄市"
     },
     "coords": {
       "lat": 22.63,
@@ -372413,8 +372404,7 @@
     "address": "台湾 台北市 大安区",
     "region": {
       "country": "台湾",
-      "prefecture": "台北市",
-      "city": "大安区"
+      "prefecture": "台北市"
     },
     "coords": {
       "lat": 25.03,
@@ -372563,8 +372553,7 @@
     "address": "台湾 台北市 文山区",
     "region": {
       "country": "台湾",
-      "prefecture": "台北市",
-      "city": "文山区"
+      "prefecture": "台北市"
     },
     "coords": {
       "lat": 25.0,
@@ -372998,8 +372987,7 @@
     "address": "中国 チベット自治区 ラサ市",
     "region": {
       "country": "中国",
-      "prefecture": "チベット自治区",
-      "city": "ラサ市"
+      "prefecture": "チベット自治区"
     },
     "coords": {
       "lat": 29.66,
@@ -373211,8 +373199,7 @@
     "address": "中国 四川省 楽山市",
     "region": {
       "country": "中国",
-      "prefecture": "四川省",
-      "city": "楽山市"
+      "prefecture": "四川省"
     },
     "coords": {
       "lat": 29.55,
@@ -373281,8 +373268,7 @@
     "address": "中国 河南省 登封市",
     "region": {
       "country": "中国",
-      "prefecture": "河南省",
-      "city": "登封市"
+      "prefecture": "河南省"
     },
     "coords": {
       "lat": 34.5,
