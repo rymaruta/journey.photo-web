@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
 // **顔の周りのプロフィールの色の輪**（2026-11-29 判断・`profileColorRing`。iOS の `ProfileColorRing` と同じ形）。
-// 選んだ色の人だけ、写真の縁に直に一色の線。「なし」の人には出さない。黒い地で見えにくい色は白い線を添える。
+// 選んだ色の人だけ、写真の縁に直に一色の線。「なし」の人と、黒い地で見えにくい色の人には出さない。
 
 const mockUserFetch = vi.hoisted(() => vi.fn());
 const mockPublicFetch = vi.hoisted(() => vi.fn());
@@ -54,7 +54,7 @@ describe("顔の色の輪", () => {
         await screen.findByRole("heading", { level: 1 });
         await waitFor(() => expect(ring(container)).not.toBeNull());
         const el = ring(container)!;
-        expect(el.getAttribute("data-profile-color-ring")).toBe("plain");
+        expect(el.getAttribute("data-profile-color-ring")).toBe("#34d399");
         expect(el.getAttribute("aria-hidden")).toBe("true");
         // jsdom は色を rgb() に直すことがある
         expect(el.style.boxShadow).toMatch(/inset 0 0 0 2px (#34d399|rgb\(52, 211, 153\))/);
@@ -68,10 +68,11 @@ describe("顔の色の輪", () => {
         expect(ring(container)).toBeNull();
     });
 
-    it("黒い地で見えにくい色は、外に白い線を添える", async () => {
+    it("黒い地で見えにくい色の人には出さない（暗い線が「見た」のストーリーの輪のすき間に見える）", async () => {
         profileResponse({ userId: ME, displayName: "旅人", themeColor: "#1a1a2e" });
         const { container } = render(<UserProfileClient userId={ME} />);
         await screen.findByRole("heading", { level: 1 });
-        await waitFor(() => expect(ring(container)?.getAttribute("data-profile-color-ring")).toBe("outlined"));
+        await waitFor(() => expect(container.querySelector("[data-avatar-frame]")).not.toBeNull());
+        expect(ring(container)).toBeNull();
     });
 });

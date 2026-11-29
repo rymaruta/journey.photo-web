@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { profileColorRing, profileColorRingShadow, isHardToSeeOnBlack } from "../profileColorRing";
+import { profileColorRing, profileColorRingShadow, isHardToSeeOnBlack, isThemeColor, isNearBrass, colorDistance } from "../profileColorRing";
 
 // 顔の周りのプロフィールの色の輪（2026-11-29 判断・iOS の `ProfileColorRingTests` と同じ答え）
 describe("プロフィールの色の輪", () => {
@@ -10,24 +10,43 @@ describe("プロフィールの色の輪", () => {
     });
 
     it("選んだ色はそのまま（大文字・前後の空白は保存の形にそろえる）", () => {
-        expect(profileColorRing("#34D399")).toEqual({ hex: "#34d399", outlined: false });
-        expect(profileColorRing(" #38bdf8\n")).toEqual({ hex: "#38bdf8", outlined: false });
-        expect(profileColorRing("#c9a66b")).toEqual({ hex: "#c9a66b", outlined: false });
+        expect(profileColorRing("#34D399")).toBe("#34d399");
+        expect(profileColorRing(" #38bdf8\n")).toBe("#38bdf8");
+        expect(profileColorRing("#ffffff")).toBe("#ffffff");
+        expect(profileColorRing("#f0565a")).toBe("#f0565a");
     });
 
-    it("黒い地で見えにくい色は、色を変えずに白い線を添える", () => {
-        for (const hex of ["#000000", "#1a1a2e", "#202020", "#3b0a0a"]) {
-            expect(isHardToSeeOnBlack(hex), hex).toBe(true);
-            expect(profileColorRing(hex), hex).toEqual({ hex, outlined: true });
-        }
-        for (const hex of ["#ffffff", "#34d399", "#f0565a"]) {
-            expect(profileColorRing(hex)?.outlined, hex).toBe(false);
+    it("黒い地で見えにくい色は出さない（iOS の `isHardToSeeOnBlack` と同じ線引き）", () => {
+        for (const hex of ["#000000", "#1a1a2e", "#202020", "#3b0a0a", "#1A1A2E"]) {
+            expect(isHardToSeeOnBlack(hex.toLowerCase()), hex).toBe(true);
+            expect(profileColorRing(hex), hex).toBeNull();
         }
     });
 
-    it("線は写真の縁に直に 2px（見えにくい色は外に白 35% の 1px を添え、色は 2px のまま）", () => {
-        expect(profileColorRingShadow({ hex: "#34d399", outlined: false })).toBe("inset 0 0 0 2px #34d399");
-        expect(profileColorRingShadow({ hex: "#1a1a2e", outlined: true }))
-            .toBe("inset 0 0 0 1px rgba(255,255,255,0.35), inset 0 0 0 3px #1a1a2e");
+    it("真鍮に近い色は出さない（未見のストーリーの輪と見分けがつかない・iOS と同じ線引き）", () => {
+        for (const hex of ["#c9a66b", "#C9A66B", "#e0c38c", "#bfa77a", "#e5c07b", "#f2a66b", "#a0826d"]) {
+            expect(isNearBrass(hex.toLowerCase()), hex).toBe(true);
+            expect(profileColorRing(hex), hex).toBeNull();
+        }
+        for (const hex of ["#d4af37", "#b8860b", "#fbbf24", "#ffd700", "#c0c0c0", "#ffffff", "#34d399"]) {
+            expect(isNearBrass(hex), hex).toBe(false);
+            expect(profileColorRing(hex), hex).toBe(hex);
+        }
+    });
+
+    it("色の差の式（CIE76・iOS の `BrandPalette.colorDistance` と同じ値）", () => {
+        expect(colorDistance("#c9a66b", "#c9a66b")).toBeCloseTo(0, 4);
+        expect(colorDistance("#000000", "#ffffff")).toBeCloseTo(100, 0);
+        expect(Math.abs(colorDistance("#c9a66b", "#d4af37") - 28.1)).toBeLessThan(0.2);
+    });
+
+    it("線は写真の縁に直に 2px の一色", () => {
+        expect(profileColorRingShadow("#34d399")).toBe("inset 0 0 0 2px #34d399");
+    });
+
+    it("保存の形の判定（編集画面と同じ・大文字も読める）", () => {
+        expect(isThemeColor("#34d399")).toBe(true);
+        expect(isThemeColor("#34D399")).toBe(true);
+        for (const v of ["", "#12345", " #34d399", "34d399", null, 1]) expect(isThemeColor(v), String(v)).toBe(false);
     });
 });
