@@ -78,8 +78,16 @@ const MAX_IMAGE_ENTRIES = 80;
 // 直近: 2026-09-27 色を紺＋青 → 黒＋真鍮に（offline.html の地とボタン）
 const OFFLINE_URL = "/offline.html";
 
+/**
+ * サイトの CSS（名前を変えない・`no-cache` で配る・2026-11-29 判断・`scripts/build-site-css.js`）。
+ * `_next/static` ではないので、ここで扱わないとオフラインの頁に CSS が当たらない。
+ * **ネットワーク優先**（名前が同じまま中身が変わるので、控えを先に返すと古い CSS が残る）。落ちたときだけ控えを出す。
+ * 受け皿と同じく追い出さない（`PRECACHE_URLS` に入れる）。キーはクエリを落とす（`?v=` は版の付け直しだけ）
+ */
+const SITE_CSS_URL = "/styles/site.css";
+
 // 最初に必ず持っておくもの
-const PRECACHE_URLS = [OFFLINE_URL, "/manifest.webmanifest"];
+const PRECACHE_URLS = [OFFLINE_URL, "/manifest.webmanifest", SITE_CSS_URL];
 
 self.addEventListener("install", (e) => {
     e.waitUntil((async () => {
@@ -343,6 +351,23 @@ async function handleNavigate(request) {
     }
 }
 
+/** サイトの CSS（`SITE_CSS_URL` の注記）。ネットワーク優先・落ちたら控え */
+async function handleSiteCss(request) {
+    const key = new URL(SITE_CSS_URL, self.location.origin).href;
+    try {
+        const res = await fetch(request);
+        if (isStorable(res)) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(key, copy)).catch(() => undefined);
+        }
+        return res;
+    } catch (e) {
+        const cached = await caches.match(key, { cacheName: CACHE_NAME }).catch(() => undefined);
+        if (cached) return cached;
+        throw e;
+    }
+}
+
 /**
  * ハッシュ名の資産だけキャッシュ優先（古いものを返しようがない）。
  *
@@ -535,6 +560,10 @@ self.addEventListener("fetch", (event) => {
 
     if (event.request.mode === "navigate") {
         event.respondWith(handleNavigate(event.request));
+        return;
+    }
+    if (url.pathname === SITE_CSS_URL) {
+        event.respondWith(handleSiteCss(event.request));
         return;
     }
     if (isImmutableAsset(url)) {

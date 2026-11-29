@@ -273,6 +273,9 @@ function isHtmlOrTxt(filePath) {
     return filePath.endsWith(".html") || filePath.endsWith(".txt");
 }
 
+/** サイトの CSS の置き場（`public/styles/site.css`・`lib/utils/siteCss.ts` の `SITE_CSS_PATH`） */
+const SITE_CSS_KEY = "styles/site.css";
+
 // ハッシュ名でないため内容が変わりうるファイル。ブラウザに長期キャッシュさせない。
 // （sw.js が immutable だと Service Worker の更新が届かなくなる）
 // サイトマップは写真を追加するたびに変わるため、immutable だと検索エンジンに
@@ -286,6 +289,8 @@ const NO_CACHE_KEYS = new Set([
     // フィードも写真を追加するたびに変わる。入れないと 1時間 `max-age` で配られる
     // （この一覧は no-cache で配る＝`isRevalidatedEachTime`。2026-11-06 から、これらは無効化しない）
     "feed.xml",
+    // サイトの CSS（名前を変えない・2026-11-29 判断・`scripts/build-site-css.js`）。HTML と同じく開くたびに確かめさせる
+    SITE_CSS_KEY,
 ]);
 
 // 2026-11-09: サイトマップは種類別に分けた（`sitemap.xml` は索引、中身は `sitemap-<種類>.xml`・`lib/server/sitemap.ts`）。
@@ -317,6 +322,9 @@ function isInvalidatable(key) {
     // **古い HTML が残るのは最大 1 秒**。それなのにデプロイのたびに全ページ（約 245 パス）を消していて、
     // 月 1,000 パスの無料枠を約 4 回で使い切り、あとは 1 パス 0.005 ドル（今月 11/1〜11/6 で 4,167 パス・15.8 ドル）。
     // 消す意味があるのは、`max-age=3600` で配る固定名の資産（favicon・アイコン・images/ ・app/data の JSON など）だけ
+    // **サイトの CSS は `no-cache` でも、変わった回だけ消す**（2026-11-29 判断）。全頁が同じ1枚を読むので、エッジに古いのが
+    // 残ると全頁の見た目に効く。変わるのは class を足した回だけで、消すのは1パス（月 1,000 パスの無料枠の中）
+    if (key === SITE_CSS_KEY) return true;
     if (isRevalidatedEachTime(key)) return false;
     return true;
 }
