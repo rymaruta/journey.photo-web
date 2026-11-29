@@ -137,7 +137,7 @@ describe("見えているラベルは入力欄に結ばれている", () => {
         expect(orphanLabels(container)).toEqual([]);
         expect(unnamedFields(container)).toEqual([]);
         expect(danglingRefs(container)).toEqual([]);
-        // テーマカラー（見本ボタンの集まり）
+        // プロフィールの色（虹の丸と「なし」の集まり）
         expect(labelledGroups(container)).toBe(1);
         // **カバー写真の欄は 2026-09-22 に外した**（マイページが出さなくなったので）。
         // 名前を失うボタンはもう無い＝`unnamedFields` と下の `nameless` が見る

@@ -25,7 +25,8 @@ import SpotNext, { NEARBY_SECTION_ID } from "./SpotNext";
 import OpenInAppButton from "./OpenInAppButton";
 import { lightCellText, lightLegend, type LightCalendar } from "../../lib/utils/lightCalendar";
 import { LIGHT_MAX_OFFSET, direction, guideTimes, lightDateLabel, lightNote, lightSheet, lightZone, splitGuides, type LightBlock } from "../../lib/utils/spotLight";
-import { MILKY_WAY_MIN_ALTITUDE, directionSummary, milkyWaySummary, newMoonLabels, skyLead, type SpotSky } from "../../lib/utils/spotSky";
+import { MILKY_WAY_MIN_ALTITUDE, NEW_MOON_MONTHS, directionSummary, milkyWaySummary, newMoonLabels, skyLead, type SpotSky } from "../../lib/utils/spotSky";
+import { todayIn } from "../../lib/utils/sunTimes";
 import { takenMonthLine } from "../../lib/utils/takenMonth";
 import type { SpotVisitFactsView } from "@/lib/data/spotVisitFactsCore";
 import { VisitAccessRows, VisitHoursFees, VisitPhotoRules, VisitSeasons } from "./SpotVisitFacts";
@@ -233,16 +234,26 @@ function LightTable({ light, sky, isJa }: { light: LightCalendar; sky: SpotSky |
 
 const MONTH_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+/** 水和のあとに一度だけ読む値（`useSyncExternalStore` の購読は要らない） */
+const noSubscribe = () => () => {};
+
 /**
- * **星空の暦**（2026-10-11・`lib/utils/spotSky.ts`）。天の川（銀河中心）が見える月と時刻帯、今後12か月の新月。
+ * **星空の暦**（2026-10-11・`lib/utils/spotSky.ts`）。天の川（銀河中心）が見える月と時刻帯、新月の日。
  * どれもサーバーが計算した文字をそのまま出す（検索に読まれる・水和でずれない）。
- * 天の川は決めた年の各月15日、新月はページを作った日から1年分（作り直すたびに更新）
+ * 天の川は決めた年の各月15日、新月はページを作った月の1日から13か月分。
+ *
+ * 2026-11-29 判断: 新月の起点をビルドの日から月の初めにそろえた（同じ月の反映で HTML を変えない）。
+ * そのぶん過ぎた新月が HTML に入るので、**水和のあとに**その土地の今日より前を隠す。最初の描画は
+ * サーバーと同じ（全部の日付を出す）ので、水和でずれない
  */
 function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
     const mw = sky.milkyWay;
-    const moons = newMoonLabels(sky.newMoons, isJa);
-    const [y, m, d] = sky.asOf.split("-").map(Number);
-    const asOf = isJa ? `${y}年${m}月${d}日` : `${d} ${MONTH_SHORT_EN[m - 1]} ${y}`;
+    // その土地の今日。サーバーの描画と水和の間は null（全部の日付を出す）で、水和のあとに読む（`OpenInAppButton` と同じ形）
+    const today = React.useSyncExternalStore(noSubscribe, () => todayIn(sky.timeZone), () => null);
+    const dates = today ? sky.newMoons.filter((d) => d >= today) : sky.newMoons;
+    const moons = newMoonLabels(dates, isJa);
+    const [y, m] = sky.newMoonsFrom.split("-").map(Number);
+    const from = isJa ? `${y}年${m}月` : `${MONTH_SHORT_EN[m - 1]} ${y}`;
     const cell = "py-2 pr-3 whitespace-nowrap";
     return (
         <section className="pt-8" aria-labelledby="spot-night-sky" data-testid="spot-night-sky">
@@ -250,7 +261,7 @@ function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
             <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="spot-milky-way-summary">
                 {milkyWaySummary(sky, isJa)}
             </p>
-            <CalcDetails testId="spot-night-sky-calc" summary={isJa ? "月ごとの時刻・今後12か月の新月・計算の方法" : "Monthly times, new moons and how it is calculated"}>
+            <CalcDetails testId="spot-night-sky-calc" summary={isJa ? "月ごとの時刻・新月の日・計算の方法" : "Monthly times, new moons and how it is calculated"}>
             {mw.months.length > 0 && (
                 <div className="overflow-x-auto mb-2">
                     <table className="w-full border-collapse text-left" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="spot-milky-way">
@@ -287,17 +298,17 @@ function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
             {moons.length > 0 && (
                 <div className="mt-3" data-testid="spot-new-moons">
                     <p className="m-0 mb-1 text-white/60" style={{ fontSize: "12px" }}>
-                        {isJa ? `今後12か月の新月（${asOf}時点）` : `New moons in the next 12 months (as of ${asOf})`}
+                        {isJa ? `${from}からの新月` : `New moons from ${from}`}
                     </p>
                     <ul className="m-0 p-0 flex flex-wrap gap-x-3 gap-y-1 text-white/85 tabular-nums" style={{ fontSize: "13px", lineHeight: "20px", listStyle: "none" }}>
-                        {moons.map((label, i) => <li key={sky.newMoons[i]}><time dateTime={sky.newMoons[i]}>{label}</time></li>)}
+                        {moons.map((label, i) => <li key={dates[i]}><time dateTime={dates[i]}>{label}</time></li>)}
                     </ul>
                 </div>
             )}
             <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
                 {isJa
-                    ? `天の川は、太陽が −18° より下（天文薄明の外）で、銀河中心（J2000 赤経 17h45m40s・赤緯 −29°00′28″）が地平線から ${MILKY_WAY_MIN_ALTITUDE}° 以上にある時間（各月15日・${zoneLabel(sky.timeZone, true)}・30分以上の月だけ）。新月は月明かりの無い夜の目安で、日付は${zoneLabel(sky.timeZone, true)}。ページを作った日から1年分で、ページを作り直すたびに更新します。月明かり・天気・光害・山の影は含みません。`
-                    : `Milky Way: when the sun is below −18° (astronomical night) and the galactic centre (J2000 RA 17h45m40s, Dec −29°00′28″) is at least ${MILKY_WAY_MIN_ALTITUDE}° above the horizon (15th of each month, ${zoneLabel(sky.timeZone, false)}, months with 30 minutes or more). New-moon dates are in ${zoneLabel(sky.timeZone, false)}, for one year from when this page was built, and refresh each time it is rebuilt. Moonlight, weather, light pollution and terrain are not included.`}
+                    ? `天の川は、太陽が −18° より下（天文薄明の外）で、銀河中心（J2000 赤経 17h45m40s・赤緯 −29°00′28″）が地平線から ${MILKY_WAY_MIN_ALTITUDE}° 以上にある時間（各月15日・${zoneLabel(sky.timeZone, true)}・30分以上の月だけ）。新月は月明かりの無い夜の目安で、日付は${zoneLabel(sky.timeZone, true)}。${from}から${NEW_MOON_MONTHS}か月分で、過ぎた日は表示しません。月明かり・天気・光害・山の影は含みません。`
+                    : `Milky Way: when the sun is below −18° (astronomical night) and the galactic centre (J2000 RA 17h45m40s, Dec −29°00′28″) is at least ${MILKY_WAY_MIN_ALTITUDE}° above the horizon (15th of each month, ${zoneLabel(sky.timeZone, false)}, months with 30 minutes or more). New-moon dates are in ${zoneLabel(sky.timeZone, false)}, for ${NEW_MOON_MONTHS} months from ${from}; past dates are hidden. Moonlight, weather, light pollution and terrain are not included.`}
             </p>
             </CalcDetails>
         </section>

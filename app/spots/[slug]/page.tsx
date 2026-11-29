@@ -6,6 +6,7 @@ import { withPlaceholderParam } from "@/lib/server/staticParams";
 import { appItunes, siteConfig, pageRobots, shareOgImage } from "@/lib/utils/seo";
 import { spotLinkedPhoto } from "@/lib/data/spotSeo";
 import { loadAllPhotos } from "@/lib/server/photos";
+import { spotPageHasPhotos } from "@/lib/server/spotPagePhotos";
 import { spotCoverImage } from "@/lib/data/spotImages";
 import { spotSamples, spotSeoImage } from "@/lib/data/spotSamples";
 import { spotPageTitle, spotPageDescription } from "@/lib/data/spotPageMeta";
@@ -26,6 +27,7 @@ export const dynamicParams = false;
  * いまは建てない（`BUILD_DRAFT_SPOTS = false`・2026-09-25）。下の分岐はその設定に戻したときの描き方。
  * `noindex` ＋ サイトマップ外（`lib/server/sitemap.ts` は `publishableSpots`）。
  * 人が確かめて `published` に上げた行だけが検索に載る。
+ * 2026-11-29（札 #701）: 写真が0枚の頁は、建てるが検索には出さない（`noindex` ＋ サイトマップ外・`spotPageHasPhotos`）。
  */
 export function generateStaticParams() {
     const slugs = visibleSpots(SPOTS).map((s) => ({ slug: s.slug }));
@@ -55,7 +57,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     // 2026-10-22: OGP の1枚は**横 1,200px 以上を優先**（`spotSeoImage`）。代表写真の Commons の 1280px 版 →
     // 画面の作例の 1,200 以上 → 代表写真の 960px の順。幅・高さも申告する
     const seo = spotSeoImage(spot, samples);
-    const linked = seo ? undefined : spotLinkedPhoto(spot, await loadAllPhotos());
+    const photos = await loadAllPhotos();
+    const linked = seo ? undefined : spotLinkedPhoto(spot, photos);
     const ogImage = seo
         ? { url: seo.url, ...(seo.width && seo.height ? { width: seo.width, height: seo.height } : {}), alt: spot.name }
         : linked ?? shareOgImage();
@@ -77,8 +80,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         description,
         alternates: { canonical: url },
         itunes: appItunes(url),
-        // **下書きは検索に出さない**（リンクは辿らせる。確かめたら外れる）
-        robots: pageRobots(verified),
+        // **下書きは検索に出さない**（リンクは辿らせる。確かめたら外れる）。
+        // 2026-11-29 判断（札 #701）: **写真が0枚の頁も出さない**（写真が入れば次のビルドで戻る・`spotPageHasPhotos`）。
+        // サイトマップも同じ関数で外す。題・説明は変えない
+        robots: pageRobots(verified && spotPageHasPhotos(spot, photos)),
         openGraph: {
             type: "article",
             locale: siteConfig.locale.ja,

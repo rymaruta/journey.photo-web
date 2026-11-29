@@ -95,7 +95,14 @@ const CLOUDFRONT_URL = process.env.NEXT_PUBLIC_CLOUDFRONT_URL ?? "";
 // 送るならこの3つ一緒、送らないなら1つも送らない。
 const LINK_SONG_KEYS = ["songUrl", "songStart", "songEnd"] as const;
 
-const THEME_COLOR_PRESETS = ["#38bdf8", "#34d399", "#f472b6", "#a78bfa", "#fb7185", "#fbbf24", "#f97316", "#22d3ee"];
+/**
+ * プロフィールの色が空のときに、パレットを開いた最初の色（空色。iOS の `ThemeColor.pickerStart` と同じ）。
+ * 2026-11-29 判断（owner「虹色のとこだけ残してデフォルト色消そう」）: 見本の8色の丸は外し、
+ * 虹の丸（パレット）と「なし」だけにした。前に見本から選んだ色もふつうの #rrggbb なので、そのまま使える
+ */
+const THEME_PICKER_START = "#38bdf8";
+/** 保存の形（サーバーの `userProfile.ts` と同じ）。合わない値は「なし」と同じに扱う */
+const THEME_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** @名に使える形へ寄せる（英小文字・数字・`_` のみ）。入力欄の説明と対 */
 function cleanUsername(v: string): string {
@@ -123,8 +130,9 @@ export default function ProfileEditPage() {
     const [bio, setBio] = useState("");
     const [homeLocation, setHomeLocation] = useState("");
     const [themeColor, setThemeColor] = useState("");
-    // 見本に無い色＝パレットで選んだ色（右端の丸を選択中として見せる）
-    const isCustomTheme = !!themeColor && !THEME_COLOR_PRESETS.includes(themeColor);
+    // 色が入っている＝虹の丸をその色で塗って選択中に見せる（パレットで選んだ色も、前の見本の色も）。
+    // 入っていなければ「なし」が選択中。いつもどちらか1つだけが選ばれる
+    const hasThemeColor = THEME_COLOR_RE.test(themeColor);
     const [instagram, setInstagram] = useState("");
     const [website, setWebsite] = useState("");
     // マイBGMプレイリスト: アプリ内検索で選んだ曲（最大5曲・順に再生）
@@ -976,57 +984,57 @@ export default function ProfileEditPage() {
                     </div>
 
                     <div>
-                        {/* **ここは `<label>` にしない。** 中身は見本の丸ボタンの集まりで、
+                        {/* **ここは `<label>` にしない。** 中身は虹の丸（パレット）と「なし」の集まりで、
                             `<label>` は単一の部品にしか結べない。見出しとして結ぶ */}
                         <p className={labelClass} id="profile-theme-color">
-                            {locale === "en" ? "Theme color" : "テーマカラー"}
+                            {locale === "en" ? "Profile color" : "プロフィールの色"}
                         </p>
                         <div role="group" aria-labelledby="profile-theme-color" className="flex flex-wrap items-center gap-2.5">
-                            {THEME_COLOR_PRESETS.map((c) => (
-                                <button
-                                    key={c}
-                                    type="button"
-                                    onClick={() => setThemeColor(themeColor === c ? "" : c)}
-                                    aria-label={c}
-                                    aria-pressed={themeColor === c}
-                                    className={`w-9 h-9 rounded-full ring-2 ring-offset-2 ring-offset-bg active:scale-90 transition ${themeColor === c ? "ring-white scale-110" : "ring-transparent"}`}
-                                    style={{ backgroundColor: c }}
-                                />
-                            ))}
-
-                            {/* パレットから自由に選ぶ。見本の中に無い色もここで決められる */}
+                            {/* 虹の丸。押すとパレットが開き、好きな色を選べる（iOS は端末の色選び）。
+                                丸は 36、押せる枠は 44（iOS の `ThemeColorLayout` と同じ）。選んだ印は真鍮の輪
+                                （iOS と同じ・2026-11-29 判断。前は白の輪で、アプリと選択の色が割れていた） */}
                             <label
-                                className={`relative w-9 h-9 rounded-full ring-2 ring-offset-2 ring-offset-bg active:scale-90 transition cursor-pointer overflow-hidden ${isCustomTheme ? "ring-white scale-110" : "ring-white/30"}`}
-                                style={{
-                                    background: isCustomTheme
-                                        ? themeColor
-                                        : "conic-gradient(#f87171, #fbbf24, #34d399, #38bdf8, #a78bfa, #f472b6, #f87171)",
-                                }}
-                                title={locale === "en" ? "Pick any color" : "パレットから選ぶ"}
+                                className="relative w-11 h-11 -m-1 flex items-center justify-center cursor-pointer group rounded-full has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+                                title={locale === "en" ? "Choose profile color" : "プロフィールの色を選ぶ"}
                             >
+                                <span
+                                    data-testid="profile-theme-color-swatch"
+                                    aria-hidden="true"
+                                    className={`w-9 h-9 rounded-full ring-2 ring-offset-2 ring-offset-bg group-active:scale-90 transition ${hasThemeColor ? "ring-accent" : "ring-white/30"}`}
+                                    style={{
+                                        background: hasThemeColor
+                                            ? themeColor
+                                            : "conic-gradient(#f87171, #fbbf24, #34d399, #38bdf8, #a78bfa, #f472b6, #f87171)",
+                                    }}
+                                />
                                 <input
                                     type="color"
-                                    value={/^#[0-9a-fA-F]{6}$/.test(themeColor) ? themeColor : "#38bdf8"}
+                                    value={hasThemeColor ? themeColor : THEME_PICKER_START}
                                     onChange={(e) => setThemeColor(e.target.value.toLowerCase())}
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                    aria-label={locale === "en" ? "Pick any color" : "パレットから色を選ぶ"}
+                                    aria-label={locale === "en" ? "Choose profile color" : "プロフィールの色を選ぶ"}
                                 />
                             </label>
 
-                            {themeColor && (
-                                <button
-                                    type="button"
-                                    onClick={() => setThemeColor("")}
-                                    className="px-3 py-2 rounded-full text-xs text-white/60 hover:text-white bg-surface ring-1 ring-line active:scale-95 transition"
+                            {/* 色を付けない。選んでいる間は真鍮の塗りに墨の字（iOS の「なし」と同じ）。
+                                札は小さいまま、押せる高さは 44 */}
+                            <button
+                                type="button"
+                                onClick={() => setThemeColor("")}
+                                aria-pressed={!hasThemeColor}
+                                className="min-h-11 flex items-center group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                                <span
+                                    className={`px-3 py-1.5 rounded-full text-xs group-active:scale-95 transition ${hasThemeColor ? "text-white/60 group-hover:text-white bg-surface ring-1 ring-line" : "bg-accent-fill text-ink"}`}
                                 >
-                                    {locale === "en" ? "Reset" : "解除"}
-                                </button>
-                            )}
+                                    {locale === "en" ? "None" : "なし"}
+                                </span>
+                            </button>
                         </div>
                         <p className="text-xs text-white/50 mt-1.5">
                             {locale === "en"
-                                ? "Colors your avatar ring and accents. The last swatch opens a full color picker."
-                                : "アバターのリングなどの色になります。右端の丸を押すとパレットから自由に選べます。"}
+                                ? "Tap the rainbow circle to choose any color. It colors the ring around your icon in user search."
+                                : "虹の丸を押すと、好きな色を選べます。ユーザー検索で、アイコンの周りの輪がこの色になります。"}
                         </p>
                     </div>
 

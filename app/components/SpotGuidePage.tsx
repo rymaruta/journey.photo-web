@@ -6,6 +6,7 @@
 //
 //     /location/<スラッグ>   写真が0枚だと `notFound()`（ページごと存在しない）
 //     /spots/<slug>          **台帳に在れば存在する**。写真は0枚でよい
+//                            （ただし0枚の頁は検索に出さない・2026-11-29 札 #701・`spotPageHasPhotos`）
 //
 // owner:「ユーザーの投稿が0枚でも、その撮影地について十分な情報を得られ、
 // 実際に行って撮影したくなるページ」。**写真の枚数を完成条件にしない。**
@@ -101,7 +102,7 @@ export default async function SpotGuidePage({ slug }: { slug: string }) {
     const sameAreaName = sameAreaLabel(spot, area);
     // 撮影の光の月別の表。決めた年で計算してページに書き込む（ビルドの結果を日付で変えない）
     const light = lightCalendar(spot.coords, spot.region?.country, spot.timeZone);
-    // 方角の振れ幅・天の川・新月（2026-10-11）。新月だけはビルドの日から1年分（作り直すたびに更新）
+    // 方角の振れ幅・天の川・新月（2026-10-11）。新月はビルドした月の1日から13か月分（2026-11-29 判断・同じ月の反映で HTML を変えない）
     const sky = spotSky(spot.coords, spot.region?.country, spot.timeZone);
 
     return (
