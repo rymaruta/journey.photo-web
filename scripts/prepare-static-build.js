@@ -138,35 +138,60 @@ function main() {
         }
     }
 
-    // サイトの CSS を名前の変わらない `public/styles/site.css` に作る（2026-11-29 判断・`scripts/build-site-css.js`）。
-    // `next build` が public/ を out/ に写すので、その前に置く。作れなければビルドを止める（CSS の無いサイトを配らない）
-    console.log("\n[build] サイトの CSS を作る...");
-    execFileSync(process.execPath, [path.join(__dirname, "build-site-css.js")], { stdio: "inherit", cwd: root });
+    const exitCode = buildWithApiAside({
+        moveApiAside: () => {
+            console.log("\n[build] app/api を一時退避...");
+            move(apiDir, backupDir);
+        },
+        buildSiteCss: () => {
+            console.log("[build] サイトの CSS を作る...");
+            execFileSync(process.execPath, [path.join(__dirname, "build-site-css.js")], { stdio: "inherit", cwd: root });
+        },
+        nextBuild: () => {
+            console.log("[build] next build を実行...\n");
+            execSync("npx next build", { stdio: "inherit", cwd: root });
+        },
+        stabilizeBuildId,
+        restoreApi: () => {
+            console.log("\n[build] app/api を復元...");
+            restore();
+        },
+    });
 
-    console.log("\n[build] app/api を一時退避...");
-    move(apiDir, backupDir);
+    process.exit(exitCode);
+}
 
+/**
+ * ビルドの本体の順番（2026-11-29 判断で関数に分けた。順番を試験で動かして確かめるため）:
+ *  1. app/api を退避する
+ *  2. サイトの CSS（`public/styles/site.css`・`scripts/build-site-css.js`）を作る。**退避のあとに作る**——
+ *     turbopack は退避したあとのリポジトリから Tailwind の class を拾っていたので、同じ範囲にして「1バイトまで同じ」を守る。
+ *     `next build` が public/ を out/ に写すので、その前に置く。作れなければビルドを止める（CSS の無いサイトを配らない）
+ *  3. `next build`
+ *  4. ビルドIDを「画面の JS の中身」から決め直す（`scripts/lib/stableBuildId.js`）。
+ *     コミットの sha のままだと、データも JS も同じでも全ページが毎回「変わった」になり、S3 に全部を書き直す
+ *  5. 何があっても app/api を戻す
+ * 戻り値は終了コード。
+ */
+function buildWithApiAside(steps) {
+    steps.moveApiAside();
     let exitCode = 0;
     try {
-        console.log("[build] next build を実行...\n");
-        execSync("npx next build", { stdio: "inherit", cwd: root });
-        // ビルドIDを「画面の JS の中身」から決め直す（`scripts/lib/stableBuildId.js`）。
-        // コミットの sha のままだと、データも JS も同じでも全ページが毎回「変わった」になり、S3 に全部を書き直す
-        stabilizeBuildId();
+        steps.buildSiteCss();
+        steps.nextBuild();
+        steps.stabilizeBuildId();
     } catch (err) {
-        // next build の失敗（status あり）は自分で出力済み。それ以外（ビルドIDの置き換えなど）は理由を出す
+        // next build の失敗（status あり）は自分で出力済み。それ以外（CSS・ビルドIDの置き換えなど）は理由を出す
         if (err.status === undefined) console.error(err.message ?? err);
         exitCode = err.status ?? 1;
     } finally {
-        console.log("\n[build] app/api を復元...");
         try {
-            restore();
+            steps.restoreApi();
         } catch (restoreErr) {
             console.error("[build] app/api の復元に失敗しました:", restoreErr);
         }
     }
-
-    process.exit(exitCode);
+    return exitCode;
 }
 
 /**
@@ -185,3 +210,5 @@ function stabilizeBuildId() {
 }
 
 if (require.main === module) main();
+
+module.exports = { buildWithApiAside };

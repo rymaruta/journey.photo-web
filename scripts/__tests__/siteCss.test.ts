@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { describe, it, expect, vi } from "vitest";
+import { execFileSync } from "node:child_process";
 
 /**
  * **サイトの CSS は名前を変えない `/styles/site.css`**（2026-11-29 判断・料金を抑えるため）。
@@ -24,6 +24,12 @@ const build = require("../build-site-css.js") as {
     compileSiteCss: () => Promise<string>;
     withVersionMarker: (css: string) => { css: string; version: string };
     VERSION_PROPERTY: string;
+    nextBrowserTargets: (load?: () => unknown) => string[];
+    FALLBACK_TARGETS: string[];
+};
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { buildWithApiAside } = require("../prepare-static-build.js") as {
+    buildWithApiAside: (steps: Record<string, () => void>) => number;
 };
 
 describe("サイトの CSS の配り方", () => {
@@ -43,8 +49,9 @@ describe("サイトの CSS の配り方", () => {
         expect(deploy.deletesImmediately("styles/site.css")).toBe(false);
     });
 
-    it("作ったファイルはリポジトリに入れない（.gitignore）", () => {
-        expect(readFileSync(".gitignore", "utf8")).toMatch(/^\/public\/styles\/site\.css$/m);
+    it("作ったファイルはリポジトリに入れない（git が無視する）", () => {
+        // 無視されていれば終了コード 0（投げない）
+        expect(() => execFileSync("git", ["check-ignore", "-q", "public/styles/site.css"])).not.toThrow();
     });
 });
 
@@ -68,19 +75,49 @@ describe("サイトの CSS の作り方", () => {
         expect(css).toMatch(/\.bg-bg\{/);
     }, 30_000);
 
-    it("layout の `#site-styles` は、開発中だけ globals.css・本番では CSS の無いモジュールを指す（本番の HTML に Tailwind の塊を入れない）", () => {
-        const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { imports?: Record<string, Record<string, string>> };
-        expect(pkg.imports?.["#site-styles"]).toEqual({ development: "./app/globals.css", default: "./lib/noStyles.js" });
-        expect(readFileSync("lib/noStyles.js", "utf8")).not.toMatch(/^\s*(import|require)/m);
-        const layout = readFileSync("app/layout.tsx", "utf8");
-        expect(layout).toMatch(/^import "#site-styles";$/m);
-        expect(layout).not.toMatch(/^import "\.\/globals\.css";$/m);
+    it("Next の既定の対象ブラウザを読めなければ、控えの値に倒して警告を出す", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        expect(build.nextBrowserTargets(() => { throw new Error("Cannot find module"); })).toEqual(build.FALLBACK_TARGETS);
+        expect(build.nextBrowserTargets(() => ({ not: "a list" }))).toEqual(build.FALLBACK_TARGETS);
+        expect(warn).toHaveBeenCalledTimes(2);
+        warn.mockRestore();
+        // 今の Next からは読める（控えの値と同じ）
+        expect(build.nextBrowserTargets()).toEqual(build.FALLBACK_TARGETS);
     });
 
-    it("npm run build は next build の前に CSS を作る", () => {
-        const src = readFileSync("scripts/prepare-static-build.js", "utf8").replace(/^\s*\/\/.*$/gm, "");
-        const css = src.indexOf("build-site-css.js");
-        expect(css).toBeGreaterThan(-1);
-        expect(css).toBeLessThan(src.indexOf('execSync("npx next build"'));
+    it("`#site-styles` は、開発中（development の条件）だけ globals.css、本番では CSS の無いモジュールに解決される", () => {
+        const resolve = (args: string[]) =>
+            execFileSync(process.execPath, [...args, "-e", "process.stdout.write(require.resolve('#site-styles'))"], { encoding: "utf8" });
+        expect(resolve(["--conditions=development"])).toMatch(/app\/globals\.css$/);
+        const prod = resolve([]);
+        expect(prod).toMatch(/lib\/noStyles\.js$/);
+        // 本番の方は、読んでも何も持ち込まない
+        expect(execFileSync(process.execPath, ["-e", "const m=require('#site-styles');process.stdout.write(JSON.stringify(m))"], { encoding: "utf8" })).toBe("{}");
+    });
+});
+
+describe("npm run build の順番（prepare-static-build.js の buildWithApiAside）", () => {
+    const record = (fail?: string) => {
+        const calls: string[] = [];
+        const step = (name: string) => () => {
+            calls.push(name);
+            if (name === fail) throw Object.assign(new Error(`${name} failed`), { status: 3 });
+        };
+        const steps = Object.fromEntries(["moveApiAside", "buildSiteCss", "nextBuild", "stabilizeBuildId", "restoreApi"].map((n) => [n, step(n)]));
+        return { calls, steps };
+    };
+
+    it("app/api を退避してから CSS を作り、そのあとに next build・ビルドIDの置き換え・app/api を戻す", () => {
+        const { calls, steps } = record();
+        expect(buildWithApiAside(steps)).toBe(0);
+        expect(calls).toEqual(["moveApiAside", "buildSiteCss", "nextBuild", "stabilizeBuildId", "restoreApi"]);
+    });
+
+    it("CSS を作れなければ next build に進まず、app/api は戻して失敗で終わる", () => {
+        const { calls, steps } = record("buildSiteCss");
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        expect(buildWithApiAside(steps)).toBe(3);
+        expect(calls).toEqual(["moveApiAside", "buildSiteCss", "restoreApi"]);
+        vi.restoreAllMocks();
     });
 });

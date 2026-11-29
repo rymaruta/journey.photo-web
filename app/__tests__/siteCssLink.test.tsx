@@ -103,6 +103,32 @@ describe("SiteCssRefresh（開いたままのタブの CSS を新しくする）
         expect(added().map((l) => l.getAttribute("href"))).toEqual(["/styles/site.css?v=bbbbbbbbbbbbbbbb"]);
     });
 
+    it("頁の中のリンクを押し始めた時点で確かめる（新しい頁が描かれる前に新しい CSS を取りに行く）", async () => {
+        applyVersion("aaaaaaaaaaaaaaaa");
+        fetchMock.mockResolvedValue(new Response(`:root{--jp-site-css:"bbbbbbbbbbbbbbbb"}`, { status: 200 }));
+        await mount();
+        const link = (href: string) => {
+            const a = document.createElement("a");
+            a.href = href;
+            a.innerHTML = "<span>行き先</span>";
+            document.body.appendChild(a);
+            return a.firstElementChild!;
+        };
+        now += 61_000;
+        // 同じ頁・ほかのサイトへのリンクでは聞かない
+        link("/").dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        link("https://example.com/x").dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        expect(fetchMock).not.toHaveBeenCalled();
+        // 別の頁へのリンク（中の字を押しても）。URL はまだ変わっていない
+        await act(async () => {
+            link("/spots/a").dispatchEvent(new Event("pointerdown", { bubbles: true }));
+            await new Promise((r) => setTimeout(r, 0));
+        });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(added().map((l) => l.getAttribute("href"))).toEqual(["/styles/site.css?v=bbbbbbbbbbbbbbbb"]);
+        document.body.innerHTML = "";
+    });
+
     it("版が同じなら何も足さない", async () => {
         applyVersion("aaaaaaaaaaaaaaaa");
         fetchMock.mockResolvedValue(new Response(`:root{--jp-site-css:"aaaaaaaaaaaaaaaa"}`, { status: 200 }));

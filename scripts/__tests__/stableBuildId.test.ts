@@ -100,14 +100,6 @@ describe("applyStableBuildId（ビルドIDを画面の JS の指紋にする）"
     it("想定の形でないビルドIDは止める", () => {
         expect(() => applyStableBuildId(fakeOut("a", SHA_A), "short")).toThrow(/想定の形/);
     });
-
-    it("ビルドは next build のあとに置き換えを呼ぶ", () => {
-        const src = readFileSync(join(__dirname, "..", "prepare-static-build.js"), "utf8").replace(/^\s*\/\/.*$/gm, "");
-        const build = src.indexOf('execSync("npx next build"');
-        const stab = src.indexOf("stabilizeBuildId();");
-        expect(build).toBeGreaterThan(-1);
-        expect(stab).toBeGreaterThan(build);
-    });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -121,7 +113,7 @@ const chunk = (...mods: [number, string][]) =>
 
 type Site = {
     layout?: string; spot?: string; help?: string; shared3InSpot?: string; shared3InHelp?: string;
-    lazyRef?: boolean; lazy?: string; spotCss?: string; css2?: string; polyfill?: string; extraPage?: [string, string];
+    lazyRef?: boolean; lazy?: string; helpReadsLazy?: boolean; spotExport?: string; spotCss?: string; css2?: string; polyfill?: string; extraPage?: [string, string];
     manifest?: boolean;
 };
 
@@ -136,16 +128,18 @@ function site(name: string, sha: string, o: Site = {}) {
     const dir = join(root, name);
     const out = join(dir, "out");
     const head = sha.slice(0, 24);
-    const page = (rel: string, chunks: string[]) => {
+    // `ref`: 頁が指すクライアント参照（番号と export 名）。HTML の中では `\"` に包まれる
+    const page = (rel: string, chunks: string[], ref: [number, string] = [1, "default"]) => {
         const refs = chunks.map((c) => `"/_next/static/chunks/${c}"`).join(",");
-        put(out, `${rel}.html`, `<!DOCTYPE html><!--${head}--><html>${chunks.map((c) => `<script src="/_next/static/chunks/${c}"></script>`).join("")}<script>self.__next_f.push([1,"0:{\\"b\\":\\"${sha}\\"}"])</script></html>`);
-        put(out, `${rel}.txt`, `0:{"b":"${sha}"}\n1:I[9,[${refs}],"default"]\n:HL["/_next/static/chunks/common.css","style"]`);
+        const escaped = chunks.map((c) => `\\"/_next/static/chunks/${c}\\"`).join(",");
+        put(out, `${rel}.html`, `<!DOCTYPE html><!--${head}--><html>${chunks.map((c) => `<script src="/_next/static/chunks/${c}"></script>`).join("")}<script>self.__next_f.push([1,"0:{\\"b\\":\\"${sha}\\"}\\n1:I[${ref[0]},[${escaped}],\\"${ref[1]}\\",1]"])</script></html>`);
+        put(out, `${rel}.txt`, `0:{"b":"${sha}"}\n1:I[${ref[0]},[${refs}],"${ref[1]}",1]\n:HL["/_next/static/chunks/common.css","style"]`);
     };
     page("index", ["layout.js"]);
-    page("spots/a", ["layout.js", "spot.js", "spot.css"]);
-    page("spots/b", ["layout.js", "spot.js", "spot.css"]);
+    page("spots/a", ["layout.js", "spot.js", "spot.css"], [2, o.spotExport ?? "default"]);
+    page("spots/b", ["layout.js", "spot.js", "spot.css"], [2, o.spotExport ?? "default"]);
     put(out, "spots/a/__next.spots.$d$slug.__PAGE__.txt", `0:{"b":"${sha}"}\n1:I[9,["/_next/static/chunks/spot.js"],"default"]`);
-    page("help", ["layout.js", "help.js"]);
+    page("help", ["layout.js", "help.js", ...(o.helpReadsLazy ? ["lazy.js"] : [])]);
     if (o.extraPage) put(out, o.extraPage[0], o.extraPage[1]);
     const lazyRef = o.lazyRef ? `,e.l("static/chunks/lazy.js")` : "";
     put(out, "_next/static/chunks/layout.js", chunk([1, `e=>{${o.layout ?? "let t=1;e.v(t)"}${lazyRef}}`]));
@@ -220,6 +214,26 @@ describe("ビルドIDは、2つ以上の頁の型が読むものだけの指紋�
         expect(rx.to).not.toBe(ry.to);
     });
 
+    it("1つの型だけが直に読む塊でも、共通の塊から動的に読まれるなら共通として数える（塊から塊へたどる）", () => {
+        const { rx, ry } = ids({ lazyRef: true, helpReadsLazy: true }, { lazyRef: true, helpReadsLazy: true, lazy: "e.v(55)" });
+        expect(rx.to).not.toBe(ry.to);
+    });
+
+    it("1つの型だけのモジュールでも、頁が指す export 名が変わったらビルドIDが上がる（開いたままのタブが部品を見つけられずに落ちない）", () => {
+        const { rx, ry } = ids({}, { spotExport: "SpotCard" });
+        expect(rx.mode).toBe("route");
+        expect(rx.to).not.toBe(ry.to);
+    });
+
+    it("HTML の中の（\\\" に包まれた）クライアント参照も数える", () => {
+        const x = site("x", SHA_A);
+        const y = site("y", SHA_B);
+        // txt を消して、HTML だけに参照を残す
+        for (const out of [x.out, y.out]) for (const f of ["spots/a.txt", "spots/b.txt"]) rmSync(join(out, f));
+        put(y.out, "spots/b.html", readFileSync(join(y.out, "spots/b.html"), "utf8").replace('\\"default\\"', '\\"SpotCard\\"'));
+        expect(applyStableBuildId(x.out, SHA_A, { nextDir: x.nextDir }).to).not.toBe(applyStableBuildId(y.out, SHA_B, { nextDir: y.nextDir }).to);
+    });
+
     it("どこからも参照の見つからない塊は、共通として数える（迷うときは指紋に入れる）", () => {
         const { rx, ry } = ids({}, { lazy: "e.v(55)" });
         expect(rx.to).not.toBe(ry.to);
@@ -286,5 +300,8 @@ describe("routeChunks の部品", () => {
         // 略記: `{i}` はキー i、`{i:n}` と同じ
         expect(same("(e,i)=>({i})", "(e,n)=>({i:n})")).toBe(true);
         expect(same("(e,i)=>({i})", "(e,n)=>({n})")).toBe(false);
+        // 既定値つきの略記（分割代入）: `{a=1}` はキー a。`{b=1}` とは別物、`{a:t=1}` とは同じ
+        expect(same("e=>{let{a=1}=e;return a}", "e=>{let{b=1}=e;return b}")).toBe(false);
+        expect(same("e=>{let{a=1}=e;return a}", "e=>{let{a:t=1}=e;return t}")).toBe(true);
     });
 });
