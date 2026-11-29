@@ -30,6 +30,7 @@ import { CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../../components/chipStyles";
 import { coverCandidates, type CoverCandidateRow, type CoverSort } from "../../../lib/utils/coverCandidates";
 import { fetchImageBytes } from "../../../lib/utils/imageBytes";
 import { claimProfileReward, rewardToast } from "../../../lib/utils/profileReward";
+import { isThemeColor } from "../../../lib/utils/profileColorRing";
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
 
 type SongEntry = {
@@ -101,8 +102,6 @@ const LINK_SONG_KEYS = ["songUrl", "songStart", "songEnd"] as const;
  * 虹の丸（パレット）と「なし」だけにした。前に見本から選んだ色もふつうの #rrggbb なので、そのまま使える
  */
 const THEME_PICKER_START = "#38bdf8";
-/** 保存の形（サーバーの `userProfile.ts` と同じ）。合わない値は「なし」と同じに扱う */
-const THEME_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** @名に使える形へ寄せる（英小文字・数字・`_` のみ）。入力欄の説明と対 */
 function cleanUsername(v: string): string {
@@ -132,7 +131,7 @@ export default function ProfileEditPage() {
     const [themeColor, setThemeColor] = useState("");
     // 色が入っている＝虹の丸をその色で塗って選択中に見せる（パレットで選んだ色も、前の見本の色も）。
     // 入っていなければ「なし」が選択中。いつもどちらか1つだけが選ばれる
-    const hasThemeColor = THEME_COLOR_RE.test(themeColor);
+    const hasThemeColor = isThemeColor(themeColor);
     const [instagram, setInstagram] = useState("");
     const [website, setWebsite] = useState("");
     // マイBGMプレイリスト: アプリ内検索で選んだ曲（最大5曲・順に再生）
