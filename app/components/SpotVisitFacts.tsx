@@ -4,7 +4,8 @@
 // 見頃・アクセス・開いている時間と料金・撮影の決まり。データは `lib/data/spotVisitFacts.ts`。
 //
 // - どの段も、**出典の揃った行が1つも無ければ出さない**（`cleanVisitFacts` が落とした後の値を受ける）
-// - 段ごとに出典の行を付ける。「（公式サイトより・〇月〇日確認）」と書く（journey.photo-ios#535・2026-11-11）。
+// - 段ごとに出典の行を付ける。「（公式サイトより、〇月〇日確認）」と書く（journey.photo-ios#535・2026-11-11）。
+//   2026-11-29 判断: 区切りを「・」から「、」に替えた（owner の好み「・で区切らない」）
 //   人が確かめたとは書かない（「運営」「確認済み」を名乗らない）
 //   （台帳の `aiCheck` の出典の行と同じ言い方・`SpotGuideClient`）
 // - 見た目は撮影スポットの頁の既存の段（アクセスの `dl`・撮影時の注意の札）と同じ字・色・余白
@@ -38,7 +39,7 @@ export function VisitSources({ rows, isJa, testId }: { rows: ReadonlyArray<Visit
                        className="underline decoration-white/30 underline-offset-2 hover:text-white/80">
                         {s.title}
                     </a>
-                    <span>{isJa ? `（公式サイトより・${checkedDay(s.readAt, true)}確認）` : ` (from the official site, checked ${checkedDay(s.readAt, false)})`}</span>
+                    <span>{isJa ? `（公式サイトより、${checkedDay(s.readAt, true)}確認）` : ` (from the official site, checked ${checkedDay(s.readAt, false)})`}</span>
                 </React.Fragment>
             ))}
         </p>
