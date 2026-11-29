@@ -7,8 +7,11 @@
   robots.txt が禁じる頁は取らない。同じサイトへは2秒に1回。ログイン・予約・求人・お知らせなどは取らない
 - 出力: materials.json  {slug: {"wikipedia": {...}, "official": [{"url","title","text","readAt"}], "skipped": [理由]}}
 """
+import concurrent.futures
 import datetime
+import threading
 import html.parser
+import os
 import re
 import ssl
 import time
@@ -27,6 +30,17 @@ GOOD = re.compile(r"歴史|由緒|沿革|概要|紹介|見どころ|みどころ
 BAD = re.compile(r"予約|チケット|求人|採用|お問い?合わせ|問合せ|プライバシー|個人情報|サイトマップ|ニュース|お知らせ|イベント|blog|login|cart|shop|ショップ|通販|寄付|会員|アクセス|交通|駐車|English|ENGLISH|中文|한국|\.pdf|\.jpe?g|\.png|\.zip|mailto:|tel:|javascript:", re.I)
 SKIP_TAGS = {"script", "style", "noscript", "nav", "header", "footer", "form", "aside", "svg", "iframe", "button", "select"}
 _last = {}
+_locks = {}
+_locks_guard = threading.Lock()
+WP_LOCK = threading.Lock()  # ダンプ・API は1本ずつ
+SAVE_LOCK = threading.Lock()
+
+
+def _host_lock(host):
+    with _locks_guard:
+        return _locks.setdefault(host, threading.Lock())
+
+
 _robots = {}
 
 
@@ -109,10 +123,11 @@ def get_html(url):
     # 日本語のパス・クエリを含む URL は、符号化してから取る（urllib は ASCII しか送れない）
     url = urllib.parse.quote(url, safe=":/?&=%#+,;@~-._!$'()*")
     host = urllib.parse.urlsplit(url).netloc
-    w = _last.get(host, 0) + 2.0 - time.time()
-    if w > 0:
-        time.sleep(w)
-    _last[host] = time.time()
+    with _host_lock(host):  # 同じサイトへは2秒に1回（別のサイトは並べて取る）
+        w = _last.get(host, 0) + 2.0 - time.time()
+        if w > 0:
+            time.sleep(w)
+        _last[host] = time.time()
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html"})
     with urllib.request.urlopen(req, context=CTX, timeout=40) as r:
         ct = r.headers.get("content-type", "")
@@ -161,15 +176,17 @@ targets = load("targets.json")
 mats = load("materials.json", {})
 todo = [t for t in targets if t["slug"] not in mats]
 print("todo", len(todo), flush=True)
-for i, t in enumerate(todo):
+def work(i, t):
     m = {"wikipedia": None, "official": [], "skipped": []}
     try:
-        r = dumpwp.fetch(t["wpTitle"])
+        with WP_LOCK:
+            r = dumpwp.fetch(t["wpTitle"])
         if r:
             m["wikipedia"] = {"title": r["title"], "url": t["wpUrl"], "revid": r["revid"], "text": r["extract"],
                               "readAt": datetime.date.today().isoformat()}
         else:
-            d = wiki_api({"action": "query", "prop": "extracts|revisions", "explaintext": 1, "rvprop": "ids", "titles": t["wpTitle"], "redirects": 1})
+            with WP_LOCK:
+                d = wiki_api({"action": "query", "prop": "extracts|revisions", "explaintext": 1, "rvprop": "ids", "titles": t["wpTitle"], "redirects": 1})
             pg = d["query"]["pages"][0]
             m["wikipedia"] = {"title": pg.get("title"), "url": t["wpUrl"], "revid": (pg.get("revisions") or [{}])[0].get("revid"),
                               "text": pg.get("extract", ""), "readAt": datetime.date.today().isoformat()}
@@ -193,9 +210,15 @@ for i, t in enumerate(todo):
             m["skipped"].append(f"robots.txt が禁じる: {site}")
     except Exception as e:
         m["skipped"].append(f"{site}: {str(e)[:80]}")
-    mats[t["slug"]] = m
-    if i % 5 == 0:
-        save("materials.json", mats, indent=None)
-        print(i, t["slug"], "wp", len((m["wikipedia"] or {}).get("text", "")), "公式", [len(p["text"]) for p in m["official"]], batchlib.STATS, flush=True)
+    with SAVE_LOCK:
+        mats[t["slug"]] = m
+        if len(mats) % 5 == 0:
+            save("materials.json", mats, indent=None)
+            print(i, t["slug"], "wp", len((m["wikipedia"] or {}).get("text", "")), "公式", [len(p["text"]) for p in m["official"]], batchlib.STATS, flush=True)
+
+
+WORKERS = int(os.environ.get("E02_WORKERS", "8"))
+with concurrent.futures.ThreadPoolExecutor(WORKERS) as ex:
+    list(ex.map(lambda it: work(*it), enumerate(todo)))
 save("materials.json", mats, indent=None)
 print("done", len(mats), batchlib.STATS)
