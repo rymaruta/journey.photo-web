@@ -20,7 +20,7 @@ import { coordsOf, countryOfText, isCountablePhoto, seasonOf, yearMonthOf } from
 import { isPublicListPhoto } from "./feed";
 import { countPublicPosts, placeKey, placeOf, placeOkFor, placeOkMayChange } from "./trunkPlace";
 import type { Photo } from "./types";
-import { PARTS_BY_RARITY, partOf, rarityOfRoll, type PartKind, type TrunkPart } from "./trunkParts";
+import { PARTS_BY_RARITY, TRUNK_PARTS, partOf, rarityOfRoll, type PartKind, type TrunkPart } from "./trunkParts";
 import { goneIfDeleted } from "./liveCaller";
 
 /**
@@ -56,9 +56,12 @@ import { goneIfDeleted } from "./liveCaller";
  *     daily          { day: 日本時間の YYYY-MM-DD, count }（その日に配った投稿の数＝ラベルか硬貨を配った数）
  *     coins          硬貨の枚数（0〜99）。公開の投稿1件につき1枚（2026-10-17 次の版）
  *     coinLog[]      24時間以内に硬貨を配った投稿 { k: 写真の id か束の鍵, a: 秒, f?: 1 }（取り消し用・古いものは書くたびに落とす。
- *                    f は同じ投稿でかけらも配った印・#713）
+ *                    f は同じ投稿でかけらも配った印・#713。2026-11-29 からは付けない・#763）
  *     parts[]        持っている部品の id（`trunkParts.ts`・新しい順）
- *     fragments      かけらの数（ガチャで持っている部品が出たら +1・投稿のお礼で +1（#713）・5つで交換）
+ *     fragments      かけらの数。2026-11-29 判断（札 #763）: かけらはやめた。もう増えない。残っていれば
+ *                    `GET /user/trunk` が5つごとに硬貨1枚へ替えて 0 にする（`convertFragmentsInto`）
+ *     fragmentsConvertedAt / fragmentsConvertedFrom / fragmentsConvertedCoins
+ *                    かけらを硬貨に替えた時刻・替えたかけらの数・足せた硬貨の枚数（アプリが1回だけ知らせる・#763）
  *     equipped       付けている部品 { handle, corner, lock, lining, tag, charm, key, pins[≤3], patches[≤2] }
  *     tagPicks       手荷物タグの枠ごとに載せるラベルの id（2026-11-08 owner 承認・札 #501）。"" はおまかせ・"_" はタグを外した枠。
  *                    無ければ全部おまかせ（今までの行はそのまま）。はがした・無いラベルは読むときに無視する（`effectiveTagPicks`）
@@ -93,7 +96,8 @@ import { goneIfDeleted } from "./liveCaller";
  * - **硬貨**（2026-10-17 次の版）: ラベルと同じ歯止め（指紋・束・1日3件・notNew）を通った投稿に1枚。
  *   **手持ちがいっぱいでも・受け取らない設定でも配る**（受け取らない設定はラベルのこと）。上限 99 枚。
  *   お金では買えない。24時間以内の削除・非公開で取り消し（まだ持っていれば1枚減らす。0 枚なら何もしない）
- * - ガチャは硬貨1枚。段（70/25/5%）→ その段の部品から等確率。持っていれば「かけら」+1。かけら5つで交換
+ * - ガチャは硬貨1枚。段（70/25/5%）→ その段の部品から等確率。持っていれば硬貨を戻す（2026-11-29 判断・札 #763。
+ *   かけらはやめた）。部品を全部持っていれば回さない（`allOwned`）
  */
 
 const USERS_TABLE = requireEnv("USERS_TABLE");
@@ -199,8 +203,8 @@ export const REWARD_COINS = 3;
  * （run 39079109521・main）の完了時刻 `updated_at`（開始は 2026-10-17T23:27:39Z）
  */
 export const TRUNK_COINS_LAUNCHED_AT = "2026-10-17T23:32:10.000Z";
-/** 交換に要るかけらの数 */
-export const FRAGMENTS_PER_EXCHANGE = 5;
+/** 残っているかけらを硬貨1枚に替える数（2026-11-29 判断（札 #763）: 端数は切り上げ・`convertFragmentsInto`） */
+export const FRAGMENTS_PER_COIN = 5;
 /** 付けられる数（ピンバッジ・ワッペン） */
 export const PINS_MAX = 3;
 export const PATCHES_MAX = 2;
@@ -345,6 +349,10 @@ export type TrunkDoc = {
     rewardCoverAt?: string;
     /** カバーのお礼で足せた枚数 */
     rewardCoverAdded?: number;
+    /** かけらを硬貨に替えた時刻（#763・`convertFragmentsInto`）。From は替えたかけらの数、Coins は足せた枚数 */
+    fragmentsConvertedAt?: string;
+    fragmentsConvertedFrom?: number;
+    fragmentsConvertedCoins?: number;
     /**
      * とおまわり号の部品（`camper.ts`・2026-10-18 段1）。trunk# の `camper` と trunkledger# の `camper*` を1つに読む。
      * **何も持っていなければ undefined**（触れていない人の行は書き戻しても今までと同じ形）
@@ -497,6 +505,11 @@ export function parseTrunk(item: Record<string, unknown> | undefined, ledger?: R
         // #304 のお礼の印（最小限の足し・`TrunkDoc` の注記）
         ...(typeof item?.rewardAvatarAt === "string" ? { rewardAvatarAt: item.rewardAvatarAt, rewardAvatarAdded: count(item.rewardAvatarAdded) } : {}),
         ...(typeof item?.rewardCoverAt === "string" ? { rewardCoverAt: item.rewardCoverAt, rewardCoverAdded: count(item.rewardCoverAdded) } : {}),
+        ...(typeof item?.fragmentsConvertedAt === "string" ? {
+            fragmentsConvertedAt: item.fragmentsConvertedAt,
+            fragmentsConvertedFrom: count(item.fragmentsConvertedFrom),
+            fragmentsConvertedCoins: count(item.fragmentsConvertedCoins),
+        } : {}),
         // とおまわり号（段1: 読んでそのまま書き戻す。台帳の側は古い形なら trunk# の中から読む＝`lg`）
         ...camperField(item?.camper, lg),
         ...(item?.camperOnly === true ? { camperOnly: true as const } : {}),
@@ -666,6 +679,11 @@ function serializeRows(doc: TrunkDoc): { main: Record<string, unknown>; ledger: 
             // #304 のお礼の印（最小限の足し・`TrunkDoc` の注記）
             ...(doc.rewardAvatarAt ? { rewardAvatarAt: doc.rewardAvatarAt, rewardAvatarAdded: doc.rewardAvatarAdded ?? 0 } : {}),
             ...(doc.rewardCoverAt ? { rewardCoverAt: doc.rewardCoverAt, rewardCoverAdded: doc.rewardCoverAdded ?? 0 } : {}),
+            ...(doc.fragmentsConvertedAt ? {
+                fragmentsConvertedAt: doc.fragmentsConvertedAt,
+                fragmentsConvertedFrom: doc.fragmentsConvertedFrom ?? 0,
+                fragmentsConvertedCoins: doc.fragmentsConvertedCoins ?? 0,
+            } : {}),
             ...(camper.main ? { camper: camper.main } : {}),
             ...(doc.camperOnly ? { camperOnly: true } : {}),
         },
@@ -969,10 +987,10 @@ export type DealOutcome = {
     /** この投稿で配った硬貨の枚数（0 か 1）。savePhoto・写真の編集の応答にそのまま載る */
     coin: 0 | 1;
     /**
-     * この投稿で配ったかけらの数（0 か 1・#713）。硬貨と同じ歯止め（指紋・束・1日3件）を通った投稿に1つ。
-     * savePhoto・写真の編集の応答にそのまま載る（古いアプリは知らない項目として読み飛ばす）
+     * かけら（#713）の欄。2026-11-29 判断（札 #763）: かけらはやめたので**いつも 0**。
+     * 古いアプリ（1.2.x まで）が「かけら +1」を出さないように、欄は残して 0 を返す
      */
-    fragment: 0 | 1;
+    fragment: 0;
     /**
      * とおまわり号（`camper.ts`・2026-10-18 段2）: この投稿で新しく届いた部品の id（図鑑の並び）。
      * 届かなかった回は項目ごと無い。savePhoto・写真の編集の応答にそのまま載る
@@ -999,10 +1017,7 @@ const freshCoinLog = (log: TrunkDoc["coinLog"], now: Date) =>
  * - その日に3件配った → 配らない（`daily`）
  * ここまでがラベルと硬貨に共通の歯止め。通った投稿には:
  * - 硬貨を1枚（99 枚なら配らない）。**受け取らない設定・手持ちがいっぱいでも配る**
- * - かけらを1つ（#713・2026-11-23 owner「カケラはおすすめにしよう」）。硬貨と同じ歯止め・同じ日の数（`daily`）で
- *   1日3つまで。新しい欄は足さない（`fragments` に +1）。2026-11-23 判断: かけらは**硬貨と一緒にだけ**配る
- *   （硬貨が 99 枚で配れない回は配らない）。こうすると取り消しの控え（`coinLog`）がいつも在り、「99 枚で手持ちも
- *   いっぱいなら何も書かない」の決まりも今のまま。控えに `f: 1` を付け、取り消しのときにかけらも戻す
+ * - かけらは配らない（2026-11-29 判断（札 #763）。お礼はラベルと硬貨だけ。`fragment` はいつも 0）
  * - ラベルを1枚。受け取らない設定 → `off`・手持ちが上限 → `full`（貼ったものは数えない）
  * どちらか1つでも配れたら、指紋・束・日の数を台帳に載せる（2026-10-17 判断: 硬貨だけ配った投稿も
  * 「報いを受け取った投稿」として台帳に載せる。載せないと、受け取らない設定のまま消して上げ直すと
@@ -1037,8 +1052,7 @@ export function dealInto(
     if (todayCount >= DAILY_DEAL_MAX) return skip("daily");
 
     const coin: 0 | 1 = doc.coins < COINS_MAX ? 1 : 0;
-    // かけら（#713）: 硬貨と一緒に1つ（上の `daily` が1日3つの線・硬貨と同じ数え方）
-    const fragment: 0 | 1 = coin;
+    const fragment = 0 as const;
     let labelSkipped: DealOutcome["labelSkipped"] = !doc.receiveLabels ? "off"
         : doc.pocket.length >= limit ? "full" : undefined;
     if (labelSkipped && !coin) return { doc: null, outcome: noDeal(labelSkipped) };
@@ -1048,10 +1062,9 @@ export function dealInto(
         dealt: [fingerprint, ...doc.dealt],   // 上限（古い順に落とす）は serialize で切る
         daily: { day, count: todayCount + 1 },
         ...(label.groupId ? { groups: [label.groupId, ...doc.groups] } : {}),
-        fragments: doc.fragments + fragment,
         ...(coin ? {
             coins: doc.coins + 1,
-            coinLog: [{ k: coinKeyOf(label), a: Math.floor(now.getTime() / 1000), f: 1 as const }, ...freshCoinLog(doc.coinLog, now)],
+            coinLog: [{ k: coinKeyOf(label), a: Math.floor(now.getTime() / 1000) }, ...freshCoinLog(doc.coinLog, now)],
         } : {}),
     };
     if (!labelSkipped) {
@@ -1069,7 +1082,7 @@ export function dealInto(
         if (fitsBudget(next)) return { doc: next, outcome: { label: stripInternal(given), coin, fragment } };
         labelSkipped = "storage";
     }
-    // ラベルは配れない。硬貨とかけらだけ配る（1行に入らなければ何も配らない）
+    // ラベルは配れない。硬貨だけ配る（1行に入らなければ何も配らない）
     if (!coin || !fitsBudget(base)) return { doc: null, outcome: noDeal(labelSkipped) };
     return { doc: base, outcome: { label: null, labelSkipped, coin, fragment } };
 }
@@ -1598,7 +1611,12 @@ function view(doc: TrunkDoc, pro: boolean, now: Date) {
         receiveLabels: doc.receiveLabels,
         coins: doc.coins,
         parts: doc.parts,
+        // 古いアプリのための欄（#763 からは替えたあとの 0）
         fragments: doc.fragments,
+        // かけらを硬貨に替えた知らせ（#763）。アプリは `at` ごとに1回だけ出す。替えていなければ null
+        fragmentsConverted: doc.fragmentsConvertedAt
+            ? { at: doc.fragmentsConvertedAt, fragments: doc.fragmentsConvertedFrom ?? 0, coins: doc.fragmentsConvertedCoins ?? 0 }
+            : null,
         equipped: viewEquipped(doc.equipped),
         showTrunk: doc.showTrunk,
         tagPicks: effectiveTagPicks(doc),
@@ -1753,33 +1771,42 @@ export function rollGacha(rand: Rand = cryptoRand): GachaRoll {
     return { tier, pick: rand(0, PARTS_BY_RARITY[tier].length) };
 }
 
-export type GachaResult = { part: TrunkPart; duplicate: boolean; fragments: number; coins: number };
+/**
+ * `refunded` は持っている部品が出て硬貨を戻した印（#763）。`fragments` は古いアプリのための欄で、いつも 0
+ */
+export type GachaResult = { part: TrunkPart; duplicate: boolean; refunded: boolean; fragments: 0; coins: number };
 
 /**
- * 硬貨を1枚使って部品を1つ引く。持っていない部品なら部品箱へ、持っていれば「かけら」+1。
- * 硬貨が 0 なら 409 `noCoins`。結果は `out` に書く（最後に通った1回のもの）
+ * 硬貨を1枚使って部品を1つ引く。持っていない部品なら部品箱へ。
+ * 2026-11-29 判断（札 #763）: **持っている部品が出たら、使った硬貨をその場で戻す**（何も書かない・かけらは配らない）。
+ * 部品を全部持っていれば 409 `allOwned`、硬貨が 0 なら 409 `noCoins`。結果は `out` に書く（最後に通った1回のもの）
  */
 export const gachaMutation = (roll: GachaRoll, out: { result?: GachaResult }): Mutation => (doc) => {
+    if (TRUNK_PARTS.every((p) => doc.parts.includes(p.id))) throw new TrunkError(409, "部品が全部そろいました", "allOwned");
     if (doc.coins < 1) throw new TrunkError(409, "硬貨がありません", "noCoins");
     const part = PARTS_BY_RARITY[roll.tier][roll.pick];
     const duplicate = doc.parts.includes(part.id);
-    const next: TrunkDoc = {
-        ...doc,
-        coins: doc.coins - 1,
-        ...(duplicate ? { fragments: doc.fragments + 1 } : { parts: [part.id, ...doc.parts] }),
-    };
-    out.result = { part, duplicate, fragments: next.fragments, coins: next.coins };
-    return next;
+    out.result = { part, duplicate, refunded: duplicate, fragments: 0, coins: duplicate ? doc.coins : doc.coins - 1 };
+    return duplicate ? null : { ...doc, coins: doc.coins - 1, parts: [part.id, ...doc.parts] };
 };
 
-/** かけら5つで、持っていない部品1つと交換。持っていれば 409 `owned`・足りなければ 409 `notEnoughFragments` */
-export const exchangeMutation = (partId: unknown): Mutation => (doc) => {
-    const part = partOf(partId);
-    if (!part) throw new TrunkError(400, "部品が正しくありません", "badPart");
-    if (doc.parts.includes(part.id)) throw new TrunkError(409, "もう持っている部品です", "owned");
-    if (doc.fragments < FRAGMENTS_PER_EXCHANGE) throw new TrunkError(409, "かけらが足りません", "notEnoughFragments");
-    return { ...doc, parts: [part.id, ...doc.parts], fragments: doc.fragments - FRAGMENTS_PER_EXCHANGE };
-};
+/**
+ * かけらを硬貨に替える（#763・純関数）。5つごとに1枚・端数は切り上げ・硬貨は 99 枚まで。かけらが無ければ null。
+ * 替えた印（時刻・かけらの数・足せた枚数）を残し、アプリが1回だけ知らせる。`GET /user/trunk` が rev 条件の書き込みで
+ * 呼ぶので、並んだ2本でも二度は替えない（2本目は 0 のかけらを読んで null）
+ */
+export function convertFragmentsInto(doc: TrunkDoc, now: Date): TrunkDoc | null {
+    if (doc.fragments <= 0) return null;
+    const coins = Math.min(COINS_MAX, doc.coins + Math.ceil(doc.fragments / FRAGMENTS_PER_COIN));
+    return {
+        ...doc,
+        coins,
+        fragments: 0,
+        fragmentsConvertedAt: now.toISOString(),
+        fragmentsConvertedFrom: doc.fragments,
+        fragmentsConvertedCoins: Math.max(0, coins - doc.coins),
+    };
+}
 
 /**
  * 部品を付ける。本文に在る場所だけ変える（無い場所はそのまま）。null で外す。
@@ -1993,7 +2020,9 @@ export const settingsMutation = (b: Record<string, unknown>, ticketOk = true): M
  * - **硬貨**も同じ時刻の線で取り消す（`coinLog` に控えのある投稿だけ）。まだ持っていれば1枚減らし、
  *   0 枚（もう使った）なら何もしない。控えはどちらでも消す。2026-10-17 判断: 硬貨は見分けが付かないので
  *   「その投稿の硬貨を使ったか」は数で見る（1枚でも持っていれば、それを戻す）
- * - **かけら**（#713）も、控えに `f: 1` があれば同じ線で1つ減らす（0 なら何もしない・交換に使った分は戻さない）
+ * - **かけら**（#713）も、控えに `f: 1` があれば同じ線で1つ減らす（0 なら何もしない・交換に使った分は戻さない）。
+ *   2026-11-29 判断（札 #763）: 新しい控えには `f` を付けないので、2026-11-29 より前の控え（24時間で落ちる）のためだけに残す。
+ *   **2026-12-01 以降に消す**
  */
 export function revokeFrom(
     doc: TrunkDoc,
@@ -2447,8 +2476,8 @@ async function confirmStale(doc: TrunkDoc, candidates: Map<string, string[]>, ui
  *     PUT    /user/trunk/settings { receiveLabels } → view
  *     PUT    /user/trunk/labels/{id}/place { x, y, rot } → view
  *     POST   /user/trunk/labels/{id}/unstick     → view（本文 { slots?: { id: 番号 } }・ずれるラベルの番号を同じ1回で書く）
- *     POST   /user/trunk/gacha                   → { part, duplicate, fragments, coins }
- *     POST   /user/trunk/parts/exchange { partId } → view ＋ part
+ *     POST   /user/trunk/gacha                   → { part, duplicate, refunded, fragments: 0, coins }（持っている部品なら硬貨を戻す・#763）
+ *     POST   /user/trunk/parts/exchange { partId } → いつも 409 notEnoughFragments（かけらの交換はやめた・#763。古いアプリのための口）
  *     PUT    /user/trunk/equip { handle?, …, pins?, patches? } → view
  *     GET    /users/{uid}/trunk                  → 人のトランク（`readTheirTrunk`・見せないときは 404）
  *     POST   /user/trunk/welcome                 → { granted, added, coins }（はじめての硬貨・一度きり）
@@ -2459,7 +2488,7 @@ async function confirmStale(doc: TrunkDoc, candidates: Map<string, string[]>, ui
  *     POST   /users/{uid}/camper/firewood        → { added, count, part? }（`firewoodCamper`）
  *
  * 失敗は `{ error, code }`（`code` は英字の印: notFound / full / storage / proOnly / pendingReroll /
- * noRerollsLeft / rerollOrder / custom / noCustom / badCustom / notInPocket / noPending / badSeed / badModel / badRequest / badPlace / notStuck / noCoins /
+ * noRerollsLeft / rerollOrder / custom / noCustom / badCustom / notInPocket / noPending / badSeed / badModel / badRequest / badPlace / notStuck / noCoins / allOwned /
  * badPart / owned / notEnoughFragments / badKind / notOwned。とおまわり号: deleted / notLaunched / self / tombstone /
  * blocked / notFriend / newAccount / noPost / already / daily）。
  */
@@ -2520,6 +2549,17 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 listMyPhotos(uid),
             ]);
             let doc = parseTrunk(rows.main, rows.ledger);
+            // 2026-11-29 判断（札 #763）: 残っているかけらを硬貨に替える（一括の書き換えはしない・開いた人から順に）。
+            // rev 条件の書き込みなので二度は替えない。落ちたら替えずに画面を出す（次に開いたときにまた試す）
+            if (doc.fragments > 0) {
+                try {
+                    await updateTrunk(uid, (d) => convertFragmentsInto(d, now));
+                    const after = await readTrunkRows(uid);
+                    doc = parseTrunk(after.main, after.ledger);
+                } catch (e) {
+                    console.error(`trunk: かけらを硬貨に替えられませんでした（${uid}）:`, e);
+                }
+            }
             // 自分の口の posts は今までどおり（iOS の古び方・節目に使う）。控えに書くのは人の口に出す数
             // ＝誰にでも見える公開の投稿だけ（`countPublicPosts`）
             const posts = countPosts(photos);
@@ -2564,9 +2604,8 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             return ok(out.result);
         }
         if (route === "POST /user/trunk/parts/exchange") {
-            const partId = body(event).partId;
-            const doc = await mutateTrunk(uid, pro, now, exchangeMutation(partId));
-            return ok({ ...view(doc, pro, now), part: partOf(partId) });
+            // 2026-11-29 判断（札 #763）: かけらでの交換はやめた。古いアプリ（1.2.x まで）には「足りない」とだけ返す
+            return jsonError(409, "かけらが足りません", "notEnoughFragments");
         }
         if (route === "PUT /user/trunk/equip") {
             const doc = await mutateTrunk(uid, pro, now, equipMutation(body(event)));
