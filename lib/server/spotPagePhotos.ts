@@ -25,8 +25,19 @@ import { photosLinkedTo } from "@/lib/utils/spotAutoLink";
 import { autoLinksFor } from "./spotAutoLinks";
 
 export function spotPageHasPhotos(spot: Spot, photos: readonly Photo[]): boolean {
+    if (spotPageHasEditorialPhotos(spot)) return true;
+    return photosLinkedTo(photos, spot.spotId, autoLinksFor(photos)).photos.length > 0;
+}
+
+/**
+ * 頁に**代表写真か作例**があるか（利用者の写真を除いた `spotPageHasPhotos`）。
+ *
+ * 2026-11-29 判断（集客の計画の案3・journey.photo-ios の「最初の1枚」の誘い）: アプリは利用者の写真を自分で数える
+ * （公開の一覧と `spot-photo-links.json`）が、代表写真と作例は数えられない。索引の行の `pagePhotos` でこの答えを渡す
+ * （`spotFeedShards.ts`）。アプリは `pagePhotos` のある観光スポットを「写真あり」とし、写真の無い頁にだけ誘う
+ */
+export function spotPageHasEditorialPhotos(spot: Spot): boolean {
     const cover = spotCoverImage(spot);
     if (cover?.src) return true;
-    if (spotSamples(spot, { exclude: [cover?.sourceUrl] }).length > 0) return true;
-    return photosLinkedTo(photos, spot.spotId, autoLinksFor(photos)).photos.length > 0;
+    return spotSamples(spot, { exclude: [cover?.sourceUrl] }).length > 0;
 }
