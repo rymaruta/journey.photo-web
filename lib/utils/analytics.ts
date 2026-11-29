@@ -58,7 +58,7 @@ export const SHARE_METHODS = ["native", "copy", "x", "line"] as const;
 export const SHARE_CONTENT_TYPES = ["photo", "spot", "quiz", "trip"] as const;
 export const SELECT_CONTENT_TYPES = ["spot", "photo", "article"] as const;
 // `spot_detail` … 撮影スポット詳細の説明文の下の札（2026-11-09・入口の案C）
-// spot_open_app … 観光スポットの頁の「アプリで保存」（2026-11-18・札 journey.photo-ios#545）。押した先はアプリか App Store
+// spot_open_app … 観光スポットの頁の「アプリで開く」（2026-11-18・札 journey.photo-ios#545。2026-11-29 からアプリの札のボタン）。押した先はアプリか App Store
 // top_banner … iPhone の Safari 以外の頁のいちばん上の帯 / header … ヘッダーの「アプリ」（2026-11-20・札 journey.photo-ios#666）
 export const APP_STORE_PLACEMENTS = ["footer", "banner", "article", "home", "spot_detail", "spot_open_app", "top_banner", "header"] as const;
 /**

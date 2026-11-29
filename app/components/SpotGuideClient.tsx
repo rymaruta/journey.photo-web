@@ -22,7 +22,7 @@ import { CARD, ROW_TALL, ROW_ICON_BOX, ROW_ICON, ROW_TITLE, ROW_SUB, ROW_CHEVRON
 import SaveSpotButton, { TILE, TILE_OFF, TILE_TEXT, TILE_ICON, TILE_MIN_H } from "./SaveSpotButton";
 import { spotUploadHref } from "@/lib/utils/spotUpload";
 import SpotNext, { NEARBY_SECTION_ID } from "./SpotNext";
-import OpenInAppButton from "./OpenInAppButton";
+import SpotPostJoin from "./SpotPostJoin";
 import { lightCellText, lightLegend, type LightCalendar } from "../../lib/utils/lightCalendar";
 import { LIGHT_MAX_OFFSET, direction, guideTimes, lightDateLabel, lightNote, lightSheet, lightZone, splitGuides, type LightBlock } from "../../lib/utils/spotLight";
 import { MILKY_WAY_MIN_ALTITUDE, NEW_MOON_MONTHS, directionSummary, milkyWaySummary, newMoonLabels, skyLead, type SpotSky } from "../../lib/utils/spotSky";
@@ -248,7 +248,7 @@ const noSubscribe = () => () => {};
  */
 function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
     const mw = sky.milkyWay;
-    // その土地の今日。サーバーの描画と水和の間は null（全部の日付を出す）で、水和のあとに読む（`OpenInAppButton` と同じ形）
+    // その土地の今日。サーバーの描画と水和の間は null（全部の日付を出す）で、水和のあとに読む（`useAppOpenHref` と同じ形）
     const today = React.useSyncExternalStore(noSubscribe, () => todayIn(sky.timeZone), () => null);
     const dates = today ? sky.newMoons.filter((d) => d >= today) : sky.newMoons;
     const moons = newMoonLabels(dates, isJa);
@@ -690,13 +690,16 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                             ))}
                         </div>
                     )}
-                    {/* 写真がある場所にも投稿の入口を置く（0枚のときだけだと、2枚目以降が紐付かない） */}
+                    {/* 写真がある場所にも投稿の入口を置く（0枚のときだけだと、2枚目以降が紐付かない）。
+                        未ログインの人には Apple・Google ですぐ登録する形（2026-11-29 判断・`SpotPostJoin`） */}
                     <div className="mt-3 text-center">
-                        <Link href={uploadHref} prefetch={false}
-                              className="inline-flex items-center rounded-full ring-1 ring-line text-white hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                              style={{ fontSize: "14px", padding: "10px 18px", minHeight: "44px" }}>
-                            {isJa ? "ここで撮った写真を投稿する" : "Share a photo"}
-                        </Link>
+                        <SpotPostJoin uploadHref={uploadHref} isJa={isJa}>
+                            <Link href={uploadHref} prefetch={false}
+                                  className="inline-flex items-center rounded-full ring-1 ring-line text-white hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                  style={{ fontSize: "14px", padding: "10px 18px", minHeight: "44px" }}>
+                                {isJa ? "ここで撮った写真を投稿する" : "Share a photo"}
+                            </Link>
+                        </SpotPostJoin>
                     </div>
                 </>
             ) : (
@@ -706,11 +709,14 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                             ? "あなたの1枚が、この観光スポットの最初の写真になります。"
                             : "Your photo could be the first one here."}
                     </p>
-                    <Link href={uploadHref} prefetch={false}
-                          className="mt-3 inline-flex items-center rounded-full bg-accent-fill text-ink font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                          style={{ fontSize: "14px", padding: "10px 18px", minHeight: "44px" }}>
-                        {isJa ? "ここで撮った写真を投稿する" : "Share a photo"}
-                    </Link>
+                    {/* 未ログインの人には Apple・Google ですぐ登録する形（2026-11-29 判断・`SpotPostJoin`） */}
+                    <SpotPostJoin uploadHref={uploadHref} isJa={isJa} className="mt-3">
+                        <Link href={uploadHref} prefetch={false}
+                              className="mt-3 inline-flex items-center rounded-full bg-accent-fill text-ink font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                              style={{ fontSize: "14px", padding: "10px 18px", minHeight: "44px" }}>
+                            {isJa ? "ここで撮った写真を投稿する" : "Share a photo"}
+                        </Link>
+                    </SpotPostJoin>
                 </div>
             )}
         </section>
@@ -884,8 +890,6 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                         <span className={TILE_TEXT}>{isJa ? "シェア" : "Share"}</span>
                     </button>
                 </div>
-                {/* iPhone で見ている人だけ「アプリで保存」（2026-11-18・札 journey.photo-ios#545・`OpenInAppButton`） */}
-                <OpenInAppButton slug={spot.slug} isJa={isJa} />
                 </div>
 
                 {/* ── 3b. 次へ（2026-11-09・入口の案C）──────
@@ -893,6 +897,8 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                     元の置き場（右の柱）からは移した＝リンクは増えない（`SpotNext.tsx`） */}
                 <SpotNext
                     isJa={isJa}
+                    slug={spot.slug}
+                    hasSamples={samples.length > 0}
                     list={country ? { href: country.href, name: country.name, nameEn: country.nameEn } : area ? { href: ROUTES.SPOT_AREA(area.slug), name: area.name, nameEn: area.nameEn } : null}
                     hasNearby={nearby.length > 0}
                     topics={topics}

@@ -152,6 +152,28 @@ describe("索引と詳細（固定の台帳）", () => {
     });
 });
 
+describe("pagePhotos（頁に代表写真か作例がある・2026-11-29 アプリの「最初の1枚」の誘い）", () => {
+    it("頁の判定と同じ関数で付ける。代表写真のある行だけ true、無い行は鍵ごと出さない", () => {
+        const cover = spot("cover-a", {
+            coverImage: { src: "/images/spots/cover-a.jpg", alt: "a", credit: "運営", license: "owner", checkedAt: "2026-09-25", verifiedPlace: true },
+        } as Partial<Spot>);
+        const bare = spot("bare-b");
+        const built = buildSpotShardFeed([cover, bare], {});
+        const rows = built.index.shards.flatMap((s) => s.spots);
+        expect(rows.find((r) => r.slug === "cover-a")!.pagePhotos).toBe(true);
+        expect("pagePhotos" in rows.find((r) => r.slug === "bare-b")!, "写真の無い頁に有ると書いている").toBe(false);
+        // 詳細（区分のファイル）には載せない（索引だけの印）
+        expect([...built.shardJson.values()].join("")).not.toContain("pagePhotos");
+    });
+
+    it("本番の索引: 代表写真か作例のある公開行に付く（アプリが「古い索引」と見分けられる数）", () => {
+        const rows = spotShardFeed().index.shards.flatMap((s) => s.spots);
+        const marked = rows.filter((r) => r.pagePhotos).length;
+        expect(marked).toBeGreaterThan(100);
+        expect(marked).toBeLessThan(rows.length);
+    });
+});
+
 describe("指紋（iOS の ValidatorStore.fingerprint と同じ式）", () => {
     it("長さ + FNV-1a 64 ビットの16進", () => {
         // FNV-1a 64 の公開されている検査値
