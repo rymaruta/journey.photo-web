@@ -21,6 +21,7 @@ import { SPOTS, type Spot } from "./spots";
 import { SPOT_IMAGES, type SpotImage } from "./spotImages";
 import { buildSpotFeed, type SpotFeedItem } from "./spotFeed";
 import { prefectureByName } from "./prefectures";
+import { spotPageHasEditorialPhotos } from "@/lib/server/spotPagePhotos";
 
 /** 索引の形の版。**形を互換なしに変えるときだけ上げる**（アプリは知らない版なら古い `spots.json` に戻る） */
 export const SPOT_FEED_VERSION = 1;
@@ -141,6 +142,11 @@ export type SpotIndexRow = {
     times?: string[];
     /** 写真（`image`）が詳細にある */
     hasImage?: true;
+    /**
+     * 頁に代表写真か作例がある（`spotPageHasEditorialPhotos`・利用者の写真は数えない）。2026-11-29。
+     * アプリの「最初の1枚」の誘いが、写真の並ぶ頁に誘わないために読む。**頁の判定（`spotPageHasPhotos`）と同じ関数**
+     */
+    pagePhotos?: true;
 };
 
 /**
@@ -186,7 +192,7 @@ function compact<T extends object>(obj: T): T {
 }
 
 /** 詳細の行（`toSpotFeedItem`）と台帳の行から、索引の行 */
-export function toSpotIndexRow(item: SpotFeedItem, spot: Pick<Spot, "aliases"> | undefined): SpotIndexRow {
+export function toSpotIndexRow(item: SpotFeedItem, spot: Spot | undefined): SpotIndexRow {
     const aliases = (spot?.aliases ?? []).map((a) => a.trim()).filter((a) => a);
     return compact({
         spotId: item.spotId,
@@ -202,6 +208,7 @@ export function toSpotIndexRow(item: SpotFeedItem, spot: Pick<Spot, "aliases"> |
         seasons: item.seasonalGuide?.length ? item.seasonalGuide.map((g) => g.season) : undefined,
         times: item.timeOfDayGuide?.length ? item.timeOfDayGuide.map((g) => g.time) : undefined,
         hasImage: item.image ? (true as const) : undefined,
+        pagePhotos: spot && spotPageHasEditorialPhotos(spot) ? (true as const) : undefined,
     });
 }
 
