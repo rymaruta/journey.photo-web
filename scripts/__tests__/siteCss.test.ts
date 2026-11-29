@@ -50,8 +50,10 @@ describe("サイトの CSS の配り方", () => {
     });
 
     it("作ったファイルはリポジトリに入れない（git が無視する）", () => {
-        // 無視されていれば終了コード 0（投げない）
-        expect(() => execFileSync("git", ["check-ignore", "-q", "public/styles/site.css"])).not.toThrow();
+        // 無視されていれば終了コード 0（投げない）。
+        // 2026-11-29 判断: Deploy Site は container の中で流れ、作業場所の持ち主が違うので、git が
+        // 「dubious ownership」で止まった（run 46246166822）。この1回だけ safe.directory を渡す（グローバルの設定は変えない）
+        expect(() => execFileSync("git", ["-c", "safe.directory=*", "check-ignore", "-q", "public/styles/site.css"])).not.toThrow();
     });
 });
 
