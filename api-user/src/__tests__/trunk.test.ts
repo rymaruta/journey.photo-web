@@ -147,7 +147,7 @@ describe("配る（grantLabel）", () => {
         setProfile(FREE);
         setTrunk({ pocket: Array.from({ length: 30 }, (_, i) => label(`a${i}`)), stuck: [] });
         const out = await grantLabel(UID, photo("p1"));
-        expect(out).toEqual({ label: null, labelSkipped: "full", coin: 1, fragment: 1 });
+        expect(out).toEqual({ label: null, labelSkipped: "full", coin: 1, fragment: 0 });
         expect(pocketIds()).toHaveLength(30);
     });
 
@@ -816,7 +816,7 @@ describe("受け取らない設定（PUT /user/trunk/settings）", () => {
         const off = await call("PUT /user/trunk/settings", { body: { receiveLabels: false } });
         expect(off.status).toBe(200);
         expect(off.json.receiveLabels).toBe(false);
-        expect(await grantLabel(UID, photo("p1"))).toEqual({ label: null, labelSkipped: "off", coin: 1, fragment: 1 });
+        expect(await grantLabel(UID, photo("p1"))).toEqual({ label: null, labelSkipped: "off", coin: 1, fragment: 0 });
         await call("PUT /user/trunk/settings", { body: { receiveLabels: true } });
         const on = await call("GET /user/trunk");
         expect(on.json.receiveLabels).toBe(true);
@@ -1324,7 +1324,7 @@ describe("硬貨（公開の投稿1件につき1枚）", () => {
     it("手持ちがいっぱいでも配る（ラベルは full）", async () => {
         setProfile(FREE);
         setTrunk({ pocket: Array.from({ length: 30 }, (_, i) => label(`a${i}`)), stuck: [] });
-        expect(await grantLabel(UID, photo("p1"))).toEqual({ label: null, labelSkipped: "full", coin: 1, fragment: 1 });
+        expect(await grantLabel(UID, photo("p1"))).toEqual({ label: null, labelSkipped: "full", coin: 1, fragment: 0 });
         expect(coins()).toBe(1);
         expect(pocketIds()).toHaveLength(30);
         // 硬貨を配った投稿は台帳に載る（同じ写真の再送でもう1枚にならない）
@@ -1334,7 +1334,7 @@ describe("硬貨（公開の投稿1件につき1枚）", () => {
     it("受け取らない設定でも配る（受け取らない設定はラベルのこと）。上げ直しでは配らない", async () => {
         setProfile(FREE);
         await call("PUT /user/trunk/settings", { body: { receiveLabels: false } });
-        expect(await grantLabel(UID, photo("p1", exif("2026:02:02 00:00:00")))).toEqual({ label: null, labelSkipped: "off", coin: 1, fragment: 1 });
+        expect(await grantLabel(UID, photo("p1", exif("2026:02:02 00:00:00")))).toEqual({ label: null, labelSkipped: "off", coin: 1, fragment: 0 });
         expect(await grantLabel(UID, photo("p2", exif("2026:02:02 00:00:00")))).toEqual({ label: null, labelSkipped: "off", coin: 0, fragment: 0 });
         expect(pocketIds()).toEqual([]);
         expect(coins()).toBe(1);
@@ -1425,13 +1425,13 @@ describe("ガチャ（POST /user/trunk/gacha）", () => {
     it("段を引いてから、その段の部品を等確率で（乱数を差し替えて）", async () => {
         const { PARTS_BY_RARITY } = await import("../trunkParts");
         const seq = (tierRoll: number, pick: number): import("../trunk").Rand => (a, b) => (b === 100 ? tierRoll : Math.min(pick, b - 1));
-        expect(T.rollGacha(seq(69, 0))).toEqual({ tier: 0, pick: 0 });
-        expect(T.rollGacha(seq(70, 3))).toEqual({ tier: 1, pick: 3 });
-        expect(T.rollGacha(seq(95, 99))).toEqual({ tier: 2, pick: PARTS_BY_RARITY[2].length - 1 });
-        // 部品を引く乱数の幅は、その段の部品の数（等確率）
+        expect(T.rollGacha(seq(69, 0))).toMatchObject({ tier: 0, pick: 0 });
+        expect(T.rollGacha(seq(70, 3))).toMatchObject({ tier: 1, pick: 3 });
+        expect(T.rollGacha(seq(95, 99))).toMatchObject({ tier: 2, pick: PARTS_BY_RARITY[2].length - 1 });
+        // 部品を引く乱数の幅は、その段の部品の数（等確率）。残りが少ないときの引き直しの数（w・k）も書く前に引く
         const widths: number[] = [];
         T.rollGacha((a, b) => { widths.push(b); return b === 100 ? 96 : 0; });
-        expect(widths).toEqual([100, PARTS_BY_RARITY[2].length]);
+        expect(widths).toEqual([100, PARTS_BY_RARITY[2].length, 1_000_000, 1_000_000]);
         expect(PARTS_BY_RARITY.map((l) => l.length)).toEqual([54, 42, 12]);
     });
 
@@ -1447,13 +1447,92 @@ describe("ガチャ（POST /user/trunk/gacha）", () => {
         expect((await call("GET /user/trunk")).json).toMatchObject({ coins: 1, parts: [part.id], fragments: 0 });
     });
 
-    it("持っている部品が出たら「かけら」+1（部品箱は増えない）", async () => {
+    // 2026-11-29 判断（札 #763）: 持っている部品が出たら、使った硬貨をその場で戻す（かけらは配らない）
+    it("持っている部品が出たら硬貨を戻す（refunded・何も書かない・かけらは増えない）", async () => {
+        const { PARTS_BY_RARITY } = await import("../trunkParts");
+        const owned = PARTS_BY_RARITY[0][0].id;
+        const doc = parseTrunk({ coins: 3, parts: [owned], fragments: 0 });
+        const out: { result?: import("../trunk").GachaResult } = {};
+        const next = T.gachaMutation({ tier: 0, pick: 0, w: 0, k: 0 }, out)(doc, { pro: false, now: new Date() });
+        expect(next).toBeNull();
+        expect(out.result).toMatchObject({ duplicate: true, refunded: true, fragments: 0, coins: 3 });
+        expect(out.result?.part.id).toBe(owned);
+        // 持っていない部品なら1枚使って部品箱へ（refunded: false）
+        const fresh = T.gachaMutation({ tier: 0, pick: 1, w: 0, k: 0 }, out)(doc, { pro: false, now: new Date() });
+        expect(fresh).toMatchObject({ coins: 2, parts: [PARTS_BY_RARITY[0][1].id, owned], fragments: 0 });
+        expect(out.result).toMatchObject({ duplicate: false, refunded: false, fragments: 0, coins: 2 });
+    });
+
+    it("口から: 持っている部品が出ても硬貨は減らない", async () => {
         setProfile(FREE);
-        const all = TRUNK_PARTS.map((p) => p.id);
-        setTrunk({ pocket: [], stuck: [], coins: 1, parts: all, fragments: 2 });
+        // 13 点だけ持っていない形にして何度か回す（今までどおり引く。出た部品が持っている物なら硬貨はそのまま）
+        const missing = new Set(TRUNK_PARTS.slice(0, 13).map((p) => p.id));
+        setTrunk({ pocket: [], stuck: [], coins: 5, parts: TRUNK_PARTS.map((p) => p.id).filter((id) => !missing.has(id)) });
+        for (let i = 0; i < 5; i++) {
+            const before = trunkRow()?.coins as number;
+            const r = await call("POST /user/trunk/gacha");
+            if (r.status === 409) break;   // 引き当てて全部そろった
+            expect(r.status).toBe(200);
+            expect(r.json.fragments).toBe(0);
+            expect(r.json.coins).toBe(r.json.refunded ? before : before - 1);
+            expect(trunkRow()?.coins).toBe(r.json.coins);
+            expect(trunkRow()?.fragments ?? 0).toBe(0);
+        }
+    });
+
+    // 2026-11-29 判断（札 #763）: 持っていない部品が 12 点以下なら、持っていない部品だけから出す
+    it("残り 12 点: どんな乱数でも持っている部品は出ない。段の重みは持っていない部品のある段だけで引き直す", async () => {
+        const { PARTS_BY_RARITY } = await import("../trunkParts");
+        expect(T.LAST_PARTS_MISSING_ONLY).toBe(12);
+        // ふつう 10 点・とてもめずらしい 2 点が残っている（めずらしいは全部持っている）
+        const missing = [...PARTS_BY_RARITY[0].slice(0, 10), ...PARTS_BY_RARITY[2].slice(0, 2)].map((p) => p.id);
+        const owned = new Set(TRUNK_PARTS.map((p) => p.id).filter((id) => !missing.includes(id)));
+        const seen = new Set<string>();
+        for (let tier = 0; tier < 3; tier++) {
+            for (const pick of [0, 5, PARTS_BY_RARITY[tier].length - 1]) {
+                for (const w of [0, 250_000, 933_000, 934_000, 999_999]) {
+                    for (const k of [0, 1, 7, 999_999]) {
+                        const part = T.gachaPick({ tier, pick, w, k }, owned);
+                        expect(owned.has(part.id)).toBe(false);
+                        seen.add(part.id);
+                    }
+                }
+            }
+        }
+        // 重み 70 と 5 で引き直す: w が 70/75 未満ならふつう、以上ならとてもめずらしい
+        expect(T.gachaPick({ tier: 0, pick: 0, w: 933_000, k: 0 }, owned).rarity).toBe(0);
+        expect(T.gachaPick({ tier: 0, pick: 0, w: 934_000, k: 0 }, owned).rarity).toBe(2);
+        expect(seen.size).toBeGreaterThan(4);
+    });
+
+    it("残り 13 点: 今までどおり（段 → 段の中で等しく。持っている部品も出る）", async () => {
+        const { PARTS_BY_RARITY } = await import("../trunkParts");
+        const missing = PARTS_BY_RARITY[0].slice(0, 13).map((p) => p.id);
+        const owned = new Set(TRUNK_PARTS.map((p) => p.id).filter((id) => !missing.includes(id)));
+        const roll = { tier: 1, pick: 3, w: 0, k: 0 };
+        expect(T.gachaPick(roll, owned)).toBe(PARTS_BY_RARITY[1][3]);
+        expect(owned.has(T.gachaPick(roll, owned).id)).toBe(true);
+    });
+
+    it("口から: 残り 1 点なら、1回で必ずその部品が出て硬貨を1枚使う", async () => {
+        setProfile(FREE);
+        const last = TRUNK_PARTS[TRUNK_PARTS.length - 1].id;
+        setTrunk({ pocket: [], stuck: [], coins: 2, parts: TRUNK_PARTS.map((p) => p.id).filter((id) => id !== last) });
         const r = await call("POST /user/trunk/gacha");
-        expect(r.json).toMatchObject({ duplicate: true, fragments: 3, coins: 0 });
-        expect(trunkRow()?.parts).toHaveLength(108);
+        expect(r.status).toBe(200);
+        expect(r.json).toMatchObject({ duplicate: false, refunded: false, coins: 1, part: { id: last } });
+        expect((trunkRow()?.parts as string[]).length).toBe(108);
+    });
+
+    it("部品を全部持っていれば 409 allOwned（硬貨は減らない）", async () => {
+        setProfile(FREE);
+        setTrunk({ pocket: [], stuck: [], coins: 4, parts: TRUNK_PARTS.map((p) => p.id) });
+        const r = await call("POST /user/trunk/gacha");
+        expect([r.status, r.json.code]).toEqual([409, "allOwned"]);
+        expect(trunkRow()?.coins).toBe(4);
+        // 硬貨が 0 でも、全部そろっていれば allOwned を先に返す（アプリは「全部そろいました」を出す）
+        setTrunk({ pocket: [], stuck: [], coins: 0, parts: TRUNK_PARTS.map((p) => p.id) });
+        expect((await call("POST /user/trunk/gacha")).json.code).toBe("allOwned");
     });
 
     it("硬貨が 0 なら 409 noCoins（何も変えない）", async () => {
@@ -1485,29 +1564,17 @@ describe("部品の台帳（data/trunkParts.json）", () => {
     });
 });
 
-describe("交換（POST /user/trunk/parts/exchange）", () => {
-    it("かけら5つで持っていない部品1つ", async () => {
+// 2026-11-29 判断（札 #763）: かけらでの交換はやめた。古いアプリの口は残し、いつも「足りない」と返す
+describe("交換（POST /user/trunk/parts/exchange・古いアプリの口）", () => {
+    it("かけらが何個あっても 409 notEnoughFragments（部品も硬貨も変えない）", async () => {
         setProfile(FREE);
-        setTrunk({ pocket: [], stuck: [], fragments: 6 });
-        const r = await call("POST /user/trunk/parts/exchange", { body: { partId: "charm.12" } });
-        expect(r.status).toBe(200);
-        expect(r.json).toMatchObject({ fragments: 1, parts: ["charm.12"], part: { id: "charm.12", kind: "charm", rarity: 2 } });
-        expect(T.FRAGMENTS_PER_EXCHANGE).toBe(5);
-    });
-
-    it("4つでは 409 notEnoughFragments・持っていれば 409 owned・知らない id は 400 badPart", async () => {
-        setProfile(FREE);
-        setTrunk({ pocket: [], stuck: [], fragments: 4, parts: ["pin.1"] });
-        const few = await call("POST /user/trunk/parts/exchange", { body: { partId: "pin.2" } });
-        expect([few.status, few.json.code]).toEqual([409, "notEnoughFragments"]);
-        setTrunk({ pocket: [], stuck: [], fragments: 10, parts: ["pin.1"] });
-        const owned = await call("POST /user/trunk/parts/exchange", { body: { partId: "pin.1" } });
-        expect([owned.status, owned.json.code]).toEqual([409, "owned"]);
-        for (const partId of ["pin.13", "pin.0", "", 3, undefined]) {
-            const bad = await call("POST /user/trunk/parts/exchange", { body: { partId } });
-            expect([bad.status, bad.json.code]).toEqual([400, "badPart"]);
+        setTrunk({ pocket: [], stuck: [], coins: 2, fragments: 6, parts: ["pin.1"] });
+        for (const partId of ["charm.12", "pin.1", "pin.13", undefined]) {
+            const r = await call("POST /user/trunk/parts/exchange", { body: { partId } });
+            expect([r.status, r.json.code]).toEqual([409, "notEnoughFragments"]);
         }
-        expect(trunkRow()?.fragments).toBe(10);
+        expect(trunkRow()?.parts).toEqual(["pin.1"]);
+        expect(trunkRow()?.fragments).toBe(6);
     });
 });
 
@@ -1987,86 +2054,69 @@ describe("#706 の欄を落とさない（1段目）", () => {
 });
 
 /**
- * **投稿のお礼のかけら**（#713・2026-11-23 owner「カケラはおすすめにしよう」）。
- * 硬貨 +1 と一緒にかけら +1。1日3つまで（硬貨と同じ日の数 `daily`）。新しい欄は足さない
+ * **かけらをやめる**（2026-11-29 判断・札 #763）。投稿のお礼は硬貨だけ（かけらは配らない・控えに f を付けない）。
+ * 残っているかけらは `GET /user/trunk` が5つごとに硬貨1枚へ替える（端数は切り上げ・99 枚まで・1回だけ）
  */
-describe("かけら（投稿のお礼・#713）", () => {
-    const D1 = new Date("2026-11-23T03:00:00.000Z");   // 日本時間 11/23 12:00
-    const D2 = new Date("2026-11-24T03:00:00.000Z");   // 日本時間 11/24 12:00
+describe("かけら（#763 でやめた）", () => {
+    const D1 = new Date("2026-11-29T03:00:00.000Z");   // 日本時間 11/29 12:00
     const frags = () => trunkRow()?.fragments;
 
-    it("公開の投稿で1つ配る。応答に fragment: 1・行の fragments が +1・控えに f: 1", async () => {
+    it("公開の投稿で硬貨だけ配る。fragment: 0・行の fragments は増えない・控えに f を付けない", async () => {
         setProfile(FREE);
+        setTrunk({ pocket: [], stuck: [], coins: 0, fragments: 0 });
         const out = await grantLabel(UID, photo("p1"), D1);
-        expect(out.fragment).toBe(1);
-        expect(out.coin).toBe(1);
-        expect(frags()).toBe(1);
-        expect((ledgerRow()?.coinLog as { k: string; f?: number }[])[0]).toMatchObject({ k: "p1", f: 1 });
-        const got = await call("GET /user/trunk");
-        expect(got.json.fragments).toBe(1);
+        expect(out).toMatchObject({ coin: 1, fragment: 0 });
+        expect(frags()).toBe(0);
+        expect((ledgerRow()?.coinLog as { k: string; f?: number }[])[0]).toEqual({ k: "p1", a: Math.floor(D1.getTime() / 1000) });
     });
 
-    it("1日3つで止まる（硬貨と同じ数え方）。4件目は fragment: 0", async () => {
-        setProfile(FREE);
-        for (const id of ["p1", "p2", "p3"]) expect((await grantLabel(UID, photo(id), D1)).fragment).toBe(1);
-        const fourth = await grantLabel(UID, photo("p4"), D1);
-        expect(fourth).toMatchObject({ labelSkipped: "daily", coin: 0, fragment: 0 });
-        expect(frags()).toBe(3);
-    });
-
-    it("日が替わると戻る（日本時間の日の区切り）", async () => {
-        setProfile(FREE);
-        for (const id of ["p1", "p2", "p3", "p4"]) await grantLabel(UID, photo(id), D1);
-        expect(frags()).toBe(3);
-        expect((await grantLabel(UID, photo("q1"), D2)).fragment).toBe(1);
-        expect(frags()).toBe(4);
-    });
-
-    it("再送・同じ束には配らない。硬貨が 99 枚の回は配らない（硬貨と一緒にだけ）", async () => {
-        setProfile(FREE);
-        expect((await grantLabel(UID, photo("p1"), D1)).fragment).toBe(1);
-        expect((await grantLabel(UID, photo("p1"), D1)).fragment).toBe(0);   // 再送
-        expect((await grantLabel(UID, photo("g1", { groupId: "trip" }), D1)).fragment).toBe(1);
-        expect((await grantLabel(UID, photo("g2", { groupId: "trip" }), D1)).fragment).toBe(0);   // 同じ束
-        expect(frags()).toBe(2);
-        setTrunk({ pocket: [], stuck: [], coins: 99, fragments: 2 });
-        store.delete(`photos-test|${T.trunkLedgerId(UID)}`);
-        const out = await grantLabel(UID, photo("p9"), D2);
-        expect(out).toMatchObject({ coin: 0, fragment: 0 });
-        expect(frags()).toBe(2);
-    });
-
-    it("古い形の行（fragments の欄なし・台帳が trunk# の中・控えに f なし）でも壊れず配る", async () => {
-        setProfile(FREE);
-        const old = Math.floor(D1.getTime() / 1000) - 60;
-        setTrunk({ pocket: [], stuck: [], coins: 4, dealt: ["i:x"], coinLog: [{ k: "old", a: old }], daily: { day: "2026-11-23", count: 1 } });
-        const out = await grantLabel(UID, photo("p1"), D1);
-        expect(out).toMatchObject({ coin: 1, fragment: 1 });
-        expect(frags()).toBe(1);
-        expect(trunkRow()?.coins).toBe(5);
-        expect(ledgerRow()?.daily).toEqual({ day: "2026-11-23", count: 2 });
-        // 控えに f の無い古い投稿を取り消しても、かけらは減らさない（硬貨だけ戻す）
-        const doc = parseTrunk(trunkRow()!, ledgerRow());
+    it("2026-11-29 より前の控え（f: 1）を24時間以内に取り消すと、残っているかけらも1つ戻す（2026-12-01 以降に消す）", () => {
+        const a = Math.floor(D1.getTime() / 1000) - 60;
+        const doc = parseTrunk({ coins: 3, fragments: 2 }, { coinLog: [{ k: "old", a, f: 1 }] });
         const r = T.revokeFrom(doc, { photoId: "old" }, D1)!;
-        expect(r.coins).toBe(4);
-        expect(r.fragments).toBe(1);
-        // 新しい欄は足さない（かけらの数は前からある fragments・控えは前からある coinLog）
-        expect(Object.keys(trunkRow()!).filter((k) => /frag/i.test(k))).toEqual(["fragments"]);
-        expect(Object.keys(ledgerRow()!).filter((k) => /frag/i.test(k))).toEqual([]);
+        expect([r.coins, r.fragments]).toEqual([2, 1]);
     });
 
-    it("24時間以内に消したら、硬貨と一緒にかけらも戻す（0 なら何もしない）", async () => {
+    it("替え方: 5つごとに1枚・端数は切り上げ・99 枚まで", () => {
+        const at = (fragments: number, coins = 0) => T.convertFragmentsInto(parseTrunk({ coins, fragments }), D1);
+        expect(at(0)).toBeNull();
+        for (const [f, c] of [[1, 1], [5, 1], [6, 2], [7, 2], [10, 2], [11, 3]] as const) {
+            expect(at(f)).toMatchObject({ fragments: 0, coins: c, fragmentsConvertedFrom: f, fragmentsConvertedCoins: c });
+        }
+        expect(at(7, 98)).toMatchObject({ coins: 99, fragmentsConvertedCoins: 1 });
+        expect(at(7, 99)).toMatchObject({ coins: 99, fragmentsConvertedCoins: 0, fragments: 0 });
+        expect(T.FRAGMENTS_PER_COIN).toBe(5);
+    });
+
+    it("GET /user/trunk で替える。知らせ（fragmentsConverted）を返し、行にも印が残る。2回目は替えない", async () => {
         setProfile(FREE);
-        await grantLabel(UID, photo("p1"));
-        expect(frags()).toBe(1);
-        await T.revokeLabelQuietly(UID, { id: "p1", createdAt: new Date().toISOString() }, "test");
-        expect(frags()).toBe(0);
-        expect(trunkRow()?.coins).toBe(0);
-        // かけらを使い切っていたら何もしない
-        await grantLabel(UID, photo("p2"));
-        setTrunk({ ...trunkRow()!, fragments: 0 });
-        await T.revokeLabelQuietly(UID, { id: "p2", createdAt: new Date().toISOString() }, "test");
-        expect(frags()).toBe(0);
+        setTrunk({ pocket: [], stuck: [], coins: 3, fragments: 7 });
+        const first = await call("GET /user/trunk");
+        expect(first.status).toBe(200);
+        expect(first.json).toMatchObject({ coins: 5, fragments: 0 });
+        const note = first.json.fragmentsConverted as { at: string; fragments: number; coins: number };
+        expect(note).toMatchObject({ fragments: 7, coins: 2 });
+        expect(Number.isFinite(Date.parse(note.at))).toBe(true);
+        expect(trunkRow()).toMatchObject({ coins: 5, fragments: 0, fragmentsConvertedFrom: 7, fragmentsConvertedCoins: 2 });
+        const rev = trunkRow()?.rev;
+        const second = await call("GET /user/trunk");
+        expect(second.json).toMatchObject({ coins: 5, fragments: 0, fragmentsConverted: note });
+        expect(trunkRow()?.rev).toBe(rev);   // 2回目は書かない
+    });
+
+    it("かけらが無い人には知らせを出さない（null）・行も書かない", async () => {
+        setProfile(FREE);
+        setTrunk({ pocket: [], stuck: [], coins: 3 });
+        const r = await call("GET /user/trunk");
+        expect(r.json).toMatchObject({ coins: 3, fragments: 0, fragmentsConverted: null });
+        expect(Object.keys(trunkRow()!).filter((k) => /Converted/.test(k))).toEqual([]);
+    });
+
+    it("並んだ2本の GET でも二度は替えない（rev 条件）", async () => {
+        setProfile(FREE);
+        setTrunk({ pocket: [], stuck: [], coins: 0, fragments: 12 });
+        await Promise.all([call("GET /user/trunk"), call("GET /user/trunk")]);
+        expect(trunkRow()).toMatchObject({ coins: 3, fragments: 0, fragmentsConvertedFrom: 12, fragmentsConvertedCoins: 3 });
     });
 
     it("控えの f は読み書きで残る・1 以外は捨てる", () => {
