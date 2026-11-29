@@ -33,8 +33,8 @@ describe("事実のファイル（content/spot-visit-facts.json）", () => {
         expect(bad).toEqual([]);
     });
 
-    it("1 回目（国内 100 件）と 2 回目（Search Console の順位 8〜20 の頁 100 件）で 200 件", () => {
-        expect(visitFactSlugs().length).toBe(200);
+    it("1 回目（国内 100 件）と 2 回目（Search Console の順位 8〜20 の頁 100 件）で 200 件。3 回目（2026-11-29・表示が多く順位 8〜25 の頁）で 7 件足して 207 件", () => {
+        expect(visitFactSlugs().length).toBe(207);
     });
 
     it("題・文に HTML の実体参照（&#x27; &amp; &quot; &raquo; など）を残さない（#559 の確かめ・2026-11-11）", () => {
@@ -158,6 +158,46 @@ describe("年の決まった事実の期限（validUntil）", () => {
         }
         // 実際のファイルでも、期限を過ぎた日には出ない
         expect(visitFactsFor("kairakuen", FILE, "2027-01-01")).toBeNull();
+    });
+});
+
+/**
+ * 3 回目（2026-11-29 判断・集客の計画の案2）: Search Console（28日）で表示が多く、順位が 8〜25 位の観光スポットの頁。
+ * 13 頁すべてに、公式の頁で読んだ事実がある（一覧の頁 7 つは、この仕組みの外）
+ */
+const TOP_PAGES = [
+    "ashikaga-flower-park", "space-needle", "mount-augustus", "times-square", "mitsumine-jinja", "osorno-volcano",
+    "tuol-sleng-genocide-museum", "empire-state-building", "rokko-garden-terrace", "central-park", "hollywood-sign",
+    "hollywood-walk-of-fame", "taiyo-no-to",
+];
+
+describe("表示の多い頁の事実（3 回目・2026-11-29）", () => {
+    it("13 頁すべてに、12月1日の時点で出る事実がある", () => {
+        const missing = TOP_PAGES.filter((slug) => visitFactsFor(slug, FILE, "2026-12-01") === null);
+        expect(missing).toEqual([]);
+    });
+
+    it("新しく足した 7 頁は、行き方か時間か料金のどれかを持つ", () => {
+        const added = ["space-needle", "mount-augustus", "times-square", "osorno-volcano", "tuol-sleng-genocide-museum", "hollywood-sign", "hollywood-walk-of-fame"];
+        const thin = added.filter((slug) => {
+            const f = visitFactsFor(slug, FILE, "2026-12-01");
+            return !(f?.access || f?.hours || f?.fees);
+        });
+        expect(thin).toEqual([]);
+    });
+
+    it("この 13 頁の事実の文は「・」で区切らない（owner の好み）", () => {
+        const bad = TOP_PAGES.flatMap((slug) => {
+            const f = FILE.spots[slug];
+            const rows = [...(f.bestSeasons ?? []), ...(f.access ?? []), f.parking, ...(f.hours ?? []), ...(f.fees ?? []),
+                f.photoRules?.tripod, f.photoRules?.selfieStick, f.photoRules?.drone, ...(f.photoRules?.notes ?? [])];
+            return rows.filter((r) => r && /[・·]/.test(r.text)).map((r) => `${slug}: ${r!.text}`);
+        });
+        expect(bad).toEqual([]);
+    });
+
+    it("12月1日を過ぎても、エンパイア・ステート・ビルディングの開いている時間は出る（11月の期限つきの行を替えた）", () => {
+        expect(visitFactsFor("empire-state-building", FILE, "2026-12-01")!.hours).toHaveLength(2);
     });
 });
 
