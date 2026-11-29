@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { userGroupLines } = require("../diagnose-aws.js") as {
-    userGroupLines: (a: { groups: string[]; confirmed: string[]; inGroup: string[]; poolId: string }) => string[];
+    userGroupLines: (a: { groups: string[]; confirmed: string[]; inGroup: string[]; admins?: string[]; poolId: string }) => string[];
 };
 
 /**
@@ -52,6 +52,27 @@ describe("Cognito のグループの診断", () => {
         expect(out).toContain("グループに入っていない人: 14人");
         expect(out).toContain("…ほか 4人");
         expect(out.match(/--username /g) ?? []).toHaveLength(10);
+    });
+
+    // 2026-11-29（札 #764）: 運営の admin 1人を「投稿できない人」と出し続けていた。
+    // admin は `user` に入れない（`repair-user-groups` の `planRepair` と同じ）し、入っていなくても投稿できる
+    it("admin の人は抜けている人に数えない（repair-user-groups の下見と食い違わない）", () => {
+        const out = userGroupLines({
+            groups: ["admin", "user"], confirmed: ["a", "b", "boss"], inGroup: ["a", "b"], admins: ["boss"], poolId: POOL,
+        }).join("\n");
+        expect(out).toContain("`admin` グループ: 1人");
+        expect(out).toContain("✅ 全員がグループに入っています");
+        expect(out, "admin を投稿できない人と言っている").not.toContain("❌");
+        expect(out).not.toContain("--username boss");
+    });
+
+    it("admin を除いても、本当に抜けている人は名指しする", () => {
+        const out = userGroupLines({
+            groups: ["admin", "user"], confirmed: ["a", "c", "boss"], inGroup: ["a"], admins: ["boss"], poolId: POOL,
+        }).join("\n");
+        expect(out).toContain("グループに入っていない人: 1人");
+        expect(out).toContain("--username c");
+        expect(out).not.toContain("--username boss");
     });
 
     // 判定そのものが効いているか（空を渡して通らないこと）
