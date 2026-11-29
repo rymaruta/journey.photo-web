@@ -213,7 +213,18 @@ describe("観光スポット詳細の「次へ」", () => {
             expect(open.getAttribute("target")).toBeNull();
             open.addEventListener("click", (e) => e.preventDefault());
             fireEvent.click(open);
-            expect(events("app_store_click")).toEqual([expect.objectContaining({ placement: "spot_detail" })]);
+            // アプリで開いた数は App Store へ直に行った数（spot_detail）と分ける
+            expect(events("app_store_click")).toEqual([expect.objectContaining({ placement: "spot_open_app" })]);
+        } finally { ua.mockRestore(); }
+    });
+
+    it("🔴 iPhone で同じ行き先のボタンを2つ並べない（頁の上の「アプリで保存」は出さず、札の「アプリで開く」だけ）", () => {
+        const ua = vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1");
+        try {
+            view({ samples: [SAMPLE] });
+            expect(screen.queryByTestId("open-in-app")).toBeNull();
+            expect(screen.queryByText("アプリで保存")).toBeNull();
+            expect(screen.getAllByRole("link", { name: "アプリで開く" })).toHaveLength(1);
         } finally { ua.mockRestore(); }
     });
 

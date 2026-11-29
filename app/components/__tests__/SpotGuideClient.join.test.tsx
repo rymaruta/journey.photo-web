@@ -76,6 +76,8 @@ describe("観光スポットの頁の投稿の誘い（未ログイン）", () =
         expect(await within(invite).findByRole("button", { name: "Apple で続ける" })).toBeTruthy();
         expect(within(invite).getByRole("link", { name: "メールアドレスで登録" }).getAttribute("href"))
             .toBe(`/signup?next=${encodeURIComponent("/user/upload?spot=ginzan-onsen")}&via=upload`);
+        expect(within(invite).getByRole("link", { name: "ログイン" }).getAttribute("href"))
+            .toBe(`/login?next=${encodeURIComponent("/user/upload?spot=ginzan-onsen")}&via=upload`);
         expect(within(invite).queryByRole("link", { name: "ここで撮った写真を投稿する" })).toBeNull();
     });
 

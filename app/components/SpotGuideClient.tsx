@@ -22,7 +22,6 @@ import { CARD, ROW_TALL, ROW_ICON_BOX, ROW_ICON, ROW_TITLE, ROW_SUB, ROW_CHEVRON
 import SaveSpotButton, { TILE, TILE_OFF, TILE_TEXT, TILE_ICON, TILE_MIN_H } from "./SaveSpotButton";
 import { spotUploadHref } from "@/lib/utils/spotUpload";
 import SpotNext, { NEARBY_SECTION_ID } from "./SpotNext";
-import OpenInAppButton from "./OpenInAppButton";
 import SpotPostJoin from "./SpotPostJoin";
 import { lightCellText, lightLegend, type LightCalendar } from "../../lib/utils/lightCalendar";
 import { LIGHT_MAX_OFFSET, direction, guideTimes, lightDateLabel, lightNote, lightSheet, lightZone, splitGuides, type LightBlock } from "../../lib/utils/spotLight";
@@ -249,7 +248,7 @@ const noSubscribe = () => () => {};
  */
 function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
     const mw = sky.milkyWay;
-    // その土地の今日。サーバーの描画と水和の間は null（全部の日付を出す）で、水和のあとに読む（`OpenInAppButton` と同じ形）
+    // その土地の今日。サーバーの描画と水和の間は null（全部の日付を出す）で、水和のあとに読む（`useAppOpenHref` と同じ形）
     const today = React.useSyncExternalStore(noSubscribe, () => todayIn(sky.timeZone), () => null);
     const dates = today ? sky.newMoons.filter((d) => d >= today) : sky.newMoons;
     const moons = newMoonLabels(dates, isJa);
@@ -891,8 +890,6 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                         <span className={TILE_TEXT}>{isJa ? "シェア" : "Share"}</span>
                     </button>
                 </div>
-                {/* iPhone で見ている人だけ「アプリで保存」（2026-11-18・札 journey.photo-ios#545・`OpenInAppButton`） */}
-                <OpenInAppButton slug={spot.slug} isJa={isJa} />
                 </div>
 
                 {/* ── 3b. 次へ（2026-11-09・入口の案C）──────

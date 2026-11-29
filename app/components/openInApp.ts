@@ -2,14 +2,17 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { APP_STORE_URL } from "./AppInstallCard";
-import { track } from "../../lib/utils/analytics";
-import { TILE_OFF } from "./SaveSpotButton";
 
 /**
- * **「アプリで保存」**（2026-11-18・札 rymaruta/journey.photo-ios#545 の段2「Web に来た人をアプリへつなぐ」）。
+ * **観光スポットの頁から、アプリのその観光スポットの画面を開く**（2026-11-18・札 rymaruta/journey.photo-ios#545 の段2
+ * 「Web に来た人をアプリへつなぐ」）。
  *
- * 観光スポットの頁を iPhone で見ている人だけに出す。押すと、アプリが入っていればアプリのその観光スポットの画面、
- * 入っていなければ App Store の頁。
+ * iPhone で見ている人だけ。押すと、アプリが入っていればアプリのその観光スポットの画面、入っていなければ App Store の頁。
+ *
+ * 2026-11-29 判断: 押す所はアプリの札の「アプリで開く」（`SpotNext`）の1つだけにした。前は行動の札の下に「アプリで保存」の
+ * ボタンも出していたが、iPhone では同じ行き先のボタンが2つ並んでいた。アプリは開くだけで保存はしない（保存はアプリの
+ * 観光スポットの画面の「行きたい」）ので、押す前に分かる言葉の「アプリで開く」を残した。数えるのは今までどおり
+ * `app_store_click`（placement=spot_open_app）。App Store へ直に行く札のボタンは spot_detail
  *
  * ## しくみ（2026-11-18 判断）
  *
@@ -23,10 +26,7 @@ import { TILE_OFF } from "./SaveSpotButton";
  *  - 本番のホストでないとき（staging・手元）は、もう一方のホストが無いので App Store へ直に
  *
  * 押す回数（アプリの人が Web からこの観光スポットを「行きたい」に入れるまで）:
- * 今 4回以上（スマートバナーの「開く」→ アプリのホーム → 探して開く → 行きたい）→ 案 2回（これ → 行きたい）
- *
- * 形はスポットの行動の札（`TILE_OFF`・白 7% の地に白い字・角 12）を、印と字を横に並べた1行（高さ 48）にしたもの。真鍮は使わない
- * （主ボタンは「行きたい」。こちらは添え）
+ * 4回以上（スマートバナーの「開く」→ アプリのホーム → 探して開く → 行きたい）→ 2回（アプリで開く → 行きたい）
  */
 export const APP_PARAM = "app";
 export const APP_PARAM_SAVE = "save";
@@ -67,33 +67,12 @@ export function useAppFallback() {
 
 /**
  * iPhone で見ているときの「アプリで開く」先（`appOpenHref`）。iPhone でなければ空。
- * 端末とホストは水和のあとで読む（静的な HTML は全員に同じものを出す）。観光スポットの頁のアプリの札も使う（2026-11-29 判断）
+ * 端末とホストは水和のあとで読む（静的な HTML は全員に同じものを出す）。観光スポットの頁のアプリの札が使う
  */
 export function useAppOpenHref(slug: string): string {
     return useSyncExternalStore(
         () => () => {},
         () => (isIPhone(navigator.userAgent) ? appOpenHref(window.location.hostname, slug) : ""),
         () => "",
-    );
-}
-
-export default function OpenInAppButton({ slug, isJa }: { slug: string; isJa: boolean }) {
-    useAppFallback();
-    // 出すまで何も描かない（iPhone でなければ出さない）
-    const href = useAppOpenHref(slug);
-    if (!href) return null;
-
-    return (
-        <a
-            href={href}
-            data-testid="open-in-app"
-            onClick={() => track("app_store_click", { placement: "spot_open_app" })}
-            className={`mt-2.5 flex w-full max-w-xl items-center justify-center gap-2 rounded-xl px-3 font-semibold ${TILE_OFF} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-95 transition`}
-            style={{ minHeight: 48, touchAction: "manipulation" }}
-        >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-aperture.png" alt="" aria-hidden="true" width={20} height={20} className="h-5 w-5 shrink-0 rounded-[5px] object-contain" />
-            <span className="whitespace-nowrap text-[15px] leading-5">{isJa ? "アプリで保存" : "Save in the app"}</span>
-        </a>
     );
 }
