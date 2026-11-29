@@ -187,14 +187,31 @@ export async function runApple(prep: ApplePrepared): Promise<{ identityToken: st
 // ────────────────────────────── サーバー
 
 export const FEDERATED_FAIL_MESSAGE = "ログインできませんでした。もう一度お試しください";
+const FEDERATED_FAIL_MESSAGE_EN = "Couldn't sign in. Please try again.";
+const OFFLINE_MESSAGE = "ネットワークにつながりません。接続を確認してもう一度お試しください";
+const OFFLINE_MESSAGE_EN = "Can't connect to the network. Check your connection and try again.";
+
+/** 決まった失敗の一文（英語の頁は英語・2026-11-29） */
+export function federatedFailMessage(en = false): string {
+    return en ? FEDERATED_FAIL_MESSAGE_EN : FEDERATED_FAIL_MESSAGE;
+}
+
+/**
+ * 画面に出す失敗の一文を頁の言葉にそろえる。サーバーとログインの部品の理由は日本語だけなので、
+ * 英語の頁では日本語の文を決まった英語の文に替える（日本語の頁と、英語で返ってきた文はそのまま）
+ */
+export function federatedMessageFor(message: string, en = false): string {
+    return en && /[\u3040-\u30ff\u3400-\u9fff]/.test(message) ? FEDERATED_FAIL_MESSAGE_EN : message;
+}
 
 /**
  * サーバーに ID トークンと元の nonce を渡し、ユーザー名と券を受け取る。
- * 断られたらサーバーの日本語の一文を投げる（「ほかの端末でログイン中です」など）
+ * 断られたらサーバーの日本語の一文を投げる（「ほかの端末でログイン中です」など）。つながらないときの文は頁の言葉で
  */
 export async function exchangeWithServer(
     provider: FederatedProvider,
     body: { identityToken?: string; idToken?: string; nonce: string; authorizationCode?: string; displayName?: string },
+    en = false,
 ): Promise<{ username: string; challengeAnswer: string; created: boolean }> {
     let res: Response;
     try {
@@ -204,7 +221,7 @@ export async function exchangeWithServer(
             body: JSON.stringify(body),
         });
     } catch {
-        throw new FederatedShownError("ネットワークにつながりません。接続を確認してもう一度お試しください");
+        throw new FederatedShownError(en ? OFFLINE_MESSAGE_EN : OFFLINE_MESSAGE);
     }
     if (!res.ok) throw new FederatedShownError(await readApiError(res, FEDERATED_FAIL_MESSAGE));
     const data = await res.json() as { username?: unknown; challengeAnswer?: unknown; created?: unknown };

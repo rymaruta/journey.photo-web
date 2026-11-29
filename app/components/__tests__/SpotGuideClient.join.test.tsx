@@ -1,0 +1,89 @@
+import React from "react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { ToastProvider } from "../../../lib/hooks/useToast";
+import type { Spot } from "@/lib/data/spots";
+import type { Photo } from "@/lib/data/photos";
+
+/**
+ * 観光スポットの頁の投稿の誘いに、Apple・Google ですぐ登録する形が入っていること（2026-11-29 判断・`SpotPostJoin`）。
+ * 写真が0枚の誘いの札の中と、写真がある頁の一覧の下の両方。部品の動きは `SpotPostJoin.test.tsx` が見る
+ */
+const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as unknown as Response;
+vi.mock("../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: false, loading: false, loginWithTicket: vi.fn() }) }));
+vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("../../../lib/utils/api", async (orig) => ({
+    ...(await orig<typeof import("../../../lib/utils/api")>()),
+    userFetch: vi.fn(async () => json({ slugs: [] })),
+    userPublicFetch: vi.fn(async (path: string) => json(
+        path === "/auth/apple/status" ? { available: true, webClientId: "com.journeyphoto.web" } : { available: false },
+    )),
+}));
+vi.mock("../../../lib/auth/federated", async (orig) => ({
+    ...(await orig<typeof import("../../../lib/auth/federated")>()),
+    loadScript: () => Promise.resolve(),
+}));
+vi.mock("../GalleryGrid", () => ({ default: () => <div data-testid="grid" /> }));
+
+import SpotGuideClient from "../SpotGuideClient";
+
+const SPOT: Spot = {
+    spotId: "sp_92dc681b0f47",
+    slug: "ginzan-onsen",
+    name: "銀山温泉",
+    summary: "あ".repeat(40),
+    region: { country: "日本", prefecture: "山形県", city: "尾花沢市" },
+    coords: { lat: 38.58, lng: 140.53 },
+    highlights: ["木造多層の旅館"],
+    officialWebsiteUrl: "https://example.example/",
+    status: "published",
+    verifiedBy: "運営",
+    verifiedAt: "2026-09-23",
+    createdAt: "2026-09-23T00:00:00.000Z",
+    updatedAt: "2026-09-23T00:00:00.000Z",
+};
+
+const realIO = window.IntersectionObserver;
+class NearIO {
+    constructor(private cb: (e: Array<{ isIntersecting: boolean }>) => void, private opts?: { rootMargin?: string }) {}
+    observe() { if (this.opts?.rootMargin === "600px 0px") this.cb([{ isIntersecting: true }]); }
+    unobserve() {}
+    disconnect() {}
+    takeRecords() { return []; }
+}
+beforeEach(() => {
+    localStorage.clear();
+    window.history.replaceState(null, "", "/spots/ginzan-onsen");
+    (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = NearIO;
+    (window as unknown as { AppleID: unknown }).AppleID = { auth: { init: () => {}, signIn: async () => ({}) } };
+});
+afterEach(() => {
+    (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = realIO;
+    delete (window as unknown as { AppleID?: unknown }).AppleID;
+});
+
+const view = (photos: Photo[] = []) => render(
+    <ToastProvider>
+        <SpotGuideClient spot={SPOT} photos={photos} nearby={[]} locationPath={null} />
+    </ToastProvider>,
+);
+
+describe("観光スポットの頁の投稿の誘い（未ログイン）", () => {
+    it("🔴 写真が0枚: 誘いの札の中に「Apple で続ける」とメールの道。今の投稿のリンクは出さない", async () => {
+        view();
+        const invite = screen.getByTestId("spot-photos-invite");
+        expect(await within(invite).findByRole("button", { name: "Apple で続ける" })).toBeTruthy();
+        expect(within(invite).getByRole("link", { name: "メールアドレスで登録" }).getAttribute("href"))
+            .toBe(`/signup?next=${encodeURIComponent("/user/upload?spot=ginzan-onsen")}&via=upload`);
+        expect(within(invite).getByRole("link", { name: "ログイン" }).getAttribute("href"))
+            .toBe(`/login?next=${encodeURIComponent("/user/upload?spot=ginzan-onsen")}&via=upload`);
+        expect(within(invite).queryByRole("link", { name: "ここで撮った写真を投稿する" })).toBeNull();
+    });
+
+    it("写真がある頁: 一覧の下に同じ形", async () => {
+        view([{ id: "p1", src: "/uploads/a.jpg", title: "a", spotId: SPOT.spotId } as Photo]);
+        expect(await screen.findByRole("button", { name: "Apple で続ける" })).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "ここで撮った写真を投稿する" })).toBeNull();
+    });
+});
