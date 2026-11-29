@@ -397279,5 +397279,1748 @@
       ],
       "imageChecked": false
     }
+  },
+  {
+    "spotId": "sp_82cb84510ea2",
+    "slug": "noboribetsu-onsen",
+    "name": "登別温泉",
+    "nameEn": "Noboribetsu Onsen",
+    "reading": "のぼりべつおんせん",
+    "aliases": [],
+    "address": "北海道登別市",
+    "region": {
+      "country": "日本",
+      "prefecture": "北海道",
+      "city": "登別市"
+    },
+    "coords": {
+      "lat": 42.5,
+      "lng": 141.14
+    },
+    "category": "温泉",
+    "summary": "北海道登別市にある温泉地です。江戸時代から温泉の存在が知られ、明治時代に温泉宿が設けられてからは保養地や観光地となりました。",
+    "description": "9種類の泉質があり、「温泉のデパート」と呼ばれる温泉地です。中心的な観光名所の地獄谷は、日和山の噴火によって生じた爆裂火口跡で、小さな火口や噴気孔からガスと高温の温泉が湧き出しています。2016年（平成28年）の湯泥の噴出を受け、大正地獄は立入禁止になりました。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "地獄谷の爆裂火口跡と、湧き出す温泉のガス",
+      "日和山の噴火によって生じた湯沼の大湯沼",
+      "大湯沼から流れ出した温泉が大湯沼川に流れ込む天然の足湯",
+      "温泉街から四方嶺（クマ山）へ通じるロープウェイ"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "6月から8月は、地獄の谷の鬼花火が行われる時季です。"
+      },
+      {
+        "season": "autumn",
+        "text": "地獄谷は日本紅葉の名所100選に選ばれており、紅葉の時季の撮影が楽しめます。"
+      },
+      {
+        "season": "winter",
+        "text": "11月から3月は、泉源公園でイルミネーションが行われます。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、明るい光で湯けむりや地獄谷の様子を撮りやすい時間です。"
+      },
+      {
+        "time": "night",
+        "text": "泉源公園のイルミネーションが行われる時季は、夜の撮影も考えられます。"
+      }
+    ],
+    "compositionTips": [
+      "湯けむりと地獄谷の地表を一緒に入れて撮る",
+      "遊歩道から、地獄谷の小さな火口や噴気孔が上げる湯けむりを撮る",
+      "火山のガスが出る場所なので、現地の案内に従って撮影する"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%99%BB%E5%88%A5%E6%B8%A9%E6%B3%89",
+          "title": "Wikipedia「登別温泉」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q3888689",
+          "title": "Wikidata「Q3888689」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_21d636fa6422",
+    "slug": "hokkaido-museum-of-modern-art",
+    "name": "北海道立近代美術館",
+    "nameEn": "The Hokkaido Museum of Modern Art",
+    "reading": "ほっかいどうりつきんだいびじゅつかん",
+    "aliases": [],
+    "address": "北海道札幌市中央区",
+    "region": {
+      "country": "日本",
+      "prefecture": "北海道",
+      "city": "札幌市中央区"
+    },
+    "coords": {
+      "lat": 43.06,
+      "lng": 141.33
+    },
+    "category": "美術館",
+    "summary": "北海道札幌市中央区にある道立の美術館です。1977年（昭和52年）7月20日に開館し、北海道の美術に関する作品を収集しています。",
+    "description": "コレクションは、明治以降の北海道に関する美術品と、北海道の美術に関連した美術品が中心です。自館のコレクションを中心にテーマを設けて展示する常設展（これくしょんぎゃらりい）と、国内外の優れた作品を展示する特別展を数多く開催しています。学芸員による展示作品の解説（ギャラリートーク）も行われています。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "自館のコレクションを中心に展示する常設展（これくしょんぎゃらりい）",
+      "国内外の優れた作品を展示する特別展",
+      "学芸員による展示作品の解説（ギャラリートーク）",
+      "明治以降の北海道に関する美術品の収蔵"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は日差しが強いので、屋外から入る前に露出を確かめておくと安心です。"
+      },
+      {
+        "season": "winter",
+        "text": "冬の晴れた日は低い位置からの光で、屋外の撮影に陰影が出やすくなります。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "晴れた午前中は、斜めの光で建物の外観に陰影が出やすい時間です。"
+      },
+      {
+        "time": "day",
+        "text": "日中は展覧会のテーマに合わせて、じっくり鑑賞する時間にあてられます。"
+      }
+    ],
+    "compositionTips": [
+      "館内で撮影できるかどうかは、展示ごとに現地の案内で確かめる",
+      "外観は光の向きを見て、陰影が出る時間帯を選ぶ"
+    ],
+    "officialWebsiteUrl": "https://artmuseum.pref.hokkaido.lg.jp/knb",
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8C%97%E6%B5%B7%E9%81%93%E7%AB%8B%E8%BF%91%E4%BB%A3%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「北海道立近代美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11402992",
+          "title": "Wikidata「Q11402992」（座標・所在地）"
+        },
+        {
+          "url": "https://artmuseum.pref.hokkaido.lg.jp/knb",
+          "title": "公式サイト「北海道立近代美術館」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_254f637a1bf3",
+    "slug": "shiryokaku-hakodate",
+    "name": "四稜郭",
+    "nameEn": "Shiryokaku Fort",
+    "reading": "しりょうかく",
+    "aliases": [
+      "新台場",
+      "神山台場"
+    ],
+    "address": "北海道函館市陣川町",
+    "region": {
+      "country": "日本",
+      "prefecture": "北海道",
+      "city": "函館市"
+    },
+    "coords": {
+      "lat": 41.83,
+      "lng": 140.77
+    },
+    "category": "城跡",
+    "summary": "北海道函館市陣川町にある、箱館戦争で1869年（明治2年）に築造された台場です。五稜郭の北北東の段丘上にあり、国の史跡です。",
+    "description": "箱館戦争で蝦夷共和国（箱館政権）が築いた台場で、五稜郭の支城として築造されたと考えられています。東西約100メートル、南北約70メートルの範囲に土塁を盛り、その周囲に空堀を設けています。平面形は「蝶が四方に羽を広げたような形」と形容されます。5月には、付近一帯がスズランの花畑になります。",
+    "highlights": [
+      "蝶が四方に羽を広げたような形と形容される平面形",
+      "幅5.4メートル、高さ3メートルの土塁",
+      "各稜頂部に配置された砲座",
+      "5月に付近一帯を埋めるスズランの花畑"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "5月には、付近一帯がスズランの花畑になります。"
+      },
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、土塁や空堀に濃い影が落ちて立体感が出ます。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "晴れた朝は斜めの光で陰影が出やすく、土塁の立体感を写しやすい時間です。"
+      },
+      {
+        "time": "goldenHour",
+        "text": "晴れた夕方は斜めの光で、土塁の線がくっきり出やすい時間です。"
+      }
+    ],
+    "compositionTips": [
+      "稜堡の先端が見える位置から、土塁の線を入れて撮る",
+      "5月はスズランの花と史跡を組み合わせた構図を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%9B%9B%E7%A8%9C%E9%83%AD",
+          "title": "Wikipedia「四稜郭」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q2688247",
+          "title": "Wikidata「Q2688247」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_cbfb328295a3",
+    "slug": "upopoy",
+    "name": "ウポポイ",
+    "nameEn": "Upopoy",
+    "reading": "うぽぽい",
+    "aliases": [
+      "民族共生象徴空間"
+    ],
+    "address": "北海道白老郡白老町",
+    "region": {
+      "country": "日本",
+      "prefecture": "北海道",
+      "city": "白老郡白老町"
+    },
+    "coords": {
+      "lat": 42.56,
+      "lng": 141.37
+    },
+    "category": "博物館",
+    "summary": "北海道白老郡白老町にある「民族共生象徴空間」の愛称です。国立アイヌ民族博物館、国立民族共生公園、慰霊施設が整備されています。",
+    "description": "アイヌ文化の復興と創造、発展のための拠点となるナショナルセンターで、2020年（令和2年）に開業しました。国立アイヌ民族博物館は、アイヌの歴史と文化を主題とした日本国内初の国立博物館です。国立民族共生公園は体験型フィールドミュージアムで、体験交流ホール、体験学習館、工房、伝統的コタンなどがあります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "アイヌの歴史と文化を主題とした国立アイヌ民族博物館",
+      "五感でアイヌ文化を感じられる体験型フィールドミュージアムの国立民族共生公園",
+      "公園内の伝統的コタン"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏期は開園時間が長く設定されています。"
+      },
+      {
+        "season": "winter",
+        "text": "冬期は開園時間が短く設定されているので、屋外の撮影は早めの時間に組むと安心です。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "晴れた午前中は、屋外の園内を撮るのに向いた明るい光になります。"
+      },
+      {
+        "time": "day",
+        "text": "日中は博物館の展示や体験の見学にあてやすい時間です。"
+      }
+    ],
+    "compositionTips": [
+      "博物館や体験施設の中で撮影できるかは、現地の案内で確かめる",
+      "慰霊施設の墓所は外観のみ公開されているので、現地の案内に従う"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%82%A6%E3%83%9D%E3%83%9D%E3%82%A4",
+          "title": "Wikipedia「ウポポイ」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q116872384",
+          "title": "Wikidata「Q116872384」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_822d9753eead",
+    "slug": "inoue-yasushi-memorial-museum",
+    "name": "井上靖記念館",
+    "nameEn": "Inoue Yasushi Memorial Museum",
+    "reading": "いのうえやすしきねんかん",
+    "aliases": [],
+    "address": "北海道旭川市",
+    "region": {
+      "country": "日本",
+      "prefecture": "北海道",
+      "city": "旭川市"
+    },
+    "coords": {
+      "lat": 43.81,
+      "lng": 142.36
+    },
+    "category": "博物館",
+    "summary": "北海道旭川市にある、旭川市出身の作家、井上靖を記念して造られた博物館です。1993年7月24日に開館しました。",
+    "description": "館内には井上靖にまつわる作品が展示され、母親への思いと旭川市への想いをつづった自筆のノートや、文学作品の生原稿などを見ることができます。2012年5月からは、東京都世田谷区にあった井上靖邸の書斎と応接間を移転して公開しています。中原悌二郎記念旭川市彫刻美術館に隣接し、共通入場券が購入できます。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "井上靖の自筆のノートや生原稿",
+      "おろしや国酔夢譚、敦煌、孔子の取材ノートの所蔵（記事の2007年現在のリスト）",
+      "井上靖邸から移転した書斎と応接間",
+      "500冊を超える文学作品が読めるラウンジ"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は明るさの差が大きいので、屋外から入る前に露出を確かめておくと安心です。"
+      },
+      {
+        "season": "winter",
+        "text": "冬の晴れた日は低い位置からの光で、外観に陰影が出やすくなります。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "晴れた午前中は、斜めの光で建物の外観に陰影が出やすい時間です。"
+      },
+      {
+        "time": "day",
+        "text": "日中は隣の彫刻美術館とあわせて、展示をじっくり見る時間にあてられます。"
+      }
+    ],
+    "compositionTips": [
+      "館内で撮影できるかどうかは、現地の案内で確かめる",
+      "書斎と応接間の展示は、ガイダンスの内容も参考にして撮る場所を決める"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%BA%95%E4%B8%8A%E9%9D%96%E8%A8%98%E5%BF%B5%E9%A4%A8",
+          "title": "Wikipedia「井上靖記念館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11373285",
+          "title": "Wikidata「Q11373285」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_3de12e7b0216",
+    "slug": "karikachi-toge",
+    "name": "狩勝峠",
+    "nameEn": "Karikachi Pass",
+    "reading": "かりかちとうげ",
+    "aliases": [],
+    "address": "北海道空知郡南富良野町",
+    "region": {
+      "country": "日本",
+      "prefecture": "北海道",
+      "city": "空知郡南富良野町"
+    },
+    "coords": {
+      "lat": 43.14,
+      "lng": 142.76
+    },
+    "category": "展望台",
+    "summary": "北海道空知郡南富良野町と上川郡新得町の境界にある峠です。日本海側と太平洋側の分水界になっています。",
+    "description": "道路の峠の標高は644メートルで、西側は石狩川水系、東側は十勝川水系です。廃止された旧狩勝線では、狩勝隧道を抜けるとかつて眼下に雄大な十勝平野が一望できることから、日本三大車窓の1つとされ、1927年（昭和2年）には日本新八景にも選定されました。周辺には狩勝峠展望台や旧狩勝線ミュージアムがあります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "日本海側と太平洋側の分水界",
+      "旧狩勝線の狩勝隧道（廃止された線路のトンネル）と、かつて日本三大車窓の1つとされた十勝平野の眺め",
+      "旧狩勝線ミュージアムと、鉄道施設の遺構",
+      "狩勝峠展望台"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は日差しが強いので、明るさの差に気をつけて撮れます。"
+      },
+      {
+        "season": "winter",
+        "text": "冬の晴れた日は低い位置からの光で、景色に陰影が出やすくなります。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "晴れた朝は斜めの光で、遠くの景色に陰影が出やすい時間です。"
+      },
+      {
+        "time": "goldenHour",
+        "text": "晴れた夕方は斜めの光で、景色が柔らかい色合いで写る時間です。"
+      }
+    ],
+    "compositionTips": [
+      "旧狩勝線の遺構を撮るときは、近くの案内で立ち入れる範囲を確かめる",
+      "道路の峠なので、車の通行の妨げにならない場所で撮る"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%8B%A9%E5%8B%9D%E5%B3%A0",
+          "title": "Wikipedia「狩勝峠」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q6370511",
+          "title": "Wikidata「Q6370511」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_29fa77caaf51",
+    "slug": "kasagiyama-gifu",
+    "name": "笠置山",
+    "nameEn": "Mount Kasagi",
+    "reading": "かさぎやま",
+    "aliases": [],
+    "address": "岐阜県恵那市",
+    "region": {
+      "country": "日本",
+      "prefecture": "岐阜県",
+      "city": "恵那市"
+    },
+    "coords": {
+      "lat": 35.51,
+      "lng": 137.35
+    },
+    "category": "山岳",
+    "summary": "岐阜県恵那市と中津川市にまたがる標高1,128メートルの山で、山頂は恵那市中野方町にあります。恵那市の北部に位置する独立峰です。",
+    "description": "恵那市の北部に位置する独立峰で、この地方で最も高い山です。山頂からは恵那山、御嶽山、中央アルプスの山々が遠望でき、条件が良ければ白山や南アルプスの山々も望めます。山頂付近には物見岩や百丈岩などと名づけられた巨石がたくさんあります。山中には国の天然記念物ヒトツバタゴ（ナンジャモンジャ）自生地と、県指定天然記念物ヒカリゴケの自生地があります。登山道は南側ルートと北側ルートの2ルートがあり、北側ルートは山頂まで10分程度のところまで車で移動することもできます。",
+    "highlights": [
+      "山頂から恵那山、御嶽山、中央アルプスの山々への遠望",
+      "濃飛流紋岩の巨岩と、洞穴に自生するヒカリゴケ",
+      "国の天然記念物ヒトツバタゴ（ナンジャモンジャ）自生地"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "晴れた夏の日は、山頂から遠くの山並みを写しやすくなります"
+      },
+      {
+        "season": "autumn",
+        "text": "空気が澄んだ晴れの日は、遠望の山々をくっきり写しやすくなります"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝の斜めの光は、山頂付近の巨岩に陰影を出しやすくなります"
+      },
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、山頂から遠くの山並みを見渡して写せます"
+      }
+    ],
+    "compositionTips": [
+      "山頂からの遠望は、晴れた日に広く写します",
+      "巨岩の群れは、斜めの光で陰影を出して写します",
+      "洞穴の中は足元に注意し、撮影の決まりは現地で確かめます"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%AC%A0%E7%BD%AE%E5%B1%B1_%28%E5%B2%90%E9%98%9C%E7%9C%8C%29",
+          "title": "Wikipedia「笠置山 (岐阜県)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11599953",
+          "title": "Wikidata「Q11599953」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_6f01733ade08",
+    "slug": "shiramizu-no-taki",
+    "name": "白水滝",
+    "nameEn": "Shiramizu Falls",
+    "reading": "しらみずのたき",
+    "aliases": [],
+    "address": "岐阜県大野郡白川村",
+    "region": {
+      "country": "日本",
+      "prefecture": "岐阜県",
+      "city": "大野郡白川村"
+    },
+    "coords": {
+      "lat": 36.14,
+      "lng": 136.83
+    },
+    "category": "滝",
+    "summary": "岐阜県大野郡白川村の大白水谷にある、庄川水系大白川に属する滝です。白山国立公園内の原生林の中にあり、国の名勝に指定されています。",
+    "description": "高さ72メートル、幅8メートルで、深い森の谷から絶壁を水が垂直に落下する一筋の滝です。名は、落ちる水の色が乳白色に見えることに由来し、かつては日本三大名瀑の一つに数えられることもありました。1963年に隣の谷に大白川ダムが完成してから滝の水量は調節されており、すべての水をダムに向けて取水する冬季には滝が遮断されます。滝の姿を見られるのは、観光用に放流する夏から秋の間のみで、滝に向かう道路は冬季には通行止めとなります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "高さ72メートル、幅8メートルの一筋の滝",
+      "落ちる水の色が乳白色に見えること",
+      "白山国立公園内の原生林の中にある滝"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "観光用に放流される夏は、滝の姿を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "秋も放流の間は滝が見られます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光なら、乳白色の水の流れを白飛びしにくく写せます"
+      },
+      {
+        "time": "day",
+        "text": "曇りの日の日中は、水の白さと周りの森を同じ明るさで写しやすくなります"
+      }
+    ],
+    "compositionTips": [
+      "絶壁を落ちる一筋の水を、縦長の構図で写します",
+      "滝全体と周りの原生林を一緒に入れて、高さを伝えます",
+      "放流の時期と道路の通行は、事前に確かめます"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%99%BD%E6%B0%B4%E6%BB%9D",
+          "title": "Wikipedia「白水滝」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11579910",
+          "title": "Wikidata「Q11579910」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_782289403243",
+    "slug": "takayama-ankokuji",
+    "name": "高山 安国寺",
+    "nameEn": "Ankoku-ji Temple, Takayama",
+    "reading": "あんこくじ",
+    "aliases": [],
+    "address": "岐阜県高山市",
+    "region": {
+      "country": "日本",
+      "prefecture": "岐阜県",
+      "city": "高山市"
+    },
+    "coords": {
+      "lat": 36.22,
+      "lng": 137.25
+    },
+    "category": "寺社",
+    "summary": "岐阜県高山市にある臨済宗妙心寺派の寺院で、山号は太平山です。国宝に指定された経蔵があります。",
+    "description": "足利尊氏と直義が日本各地に建立した安国寺の1つで、貞和3年（1347年）に瑞巌和尚によって創建されました。経蔵は応永15年（1408年）の建築で、制作年代の明らかな輪蔵として日本最古とされ、国宝に指定されています。境内裏手の熊野神社本殿と、開山堂に安置される塑造瑞巌和尚坐像は重要文化財です。本堂は、寛永元年（1624年）に飛騨高山藩第三代藩主の金森重頼により再建されたものです。",
+    "highlights": [
+      "国宝に指定された経蔵",
+      "重要文化財の熊野神社本殿",
+      "開山堂の塑造瑞巌和尚坐像（重要文化財）"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の日差しの強い日は、軒下の陰影を生かして建物を写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "秋の晴れた日は、経蔵や本堂を穏やかな光で写しやすくなります"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "午前の斜めの光は、経蔵や本堂の屋根に陰影を出しやすくなります"
+      },
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、境内の建物ごとに明るく写せます"
+      }
+    ],
+    "compositionTips": [
+      "経蔵は全体と屋根や軒の細部の両方を写します",
+      "本堂、開山堂、熊野神社など、建物ごとに構図を変えます",
+      "境内での撮影の決まりは現地で確かめます"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%AE%89%E5%9B%BD%E5%AF%BA_%28%E9%AB%98%E5%B1%B1%E5%B8%82%29",
+          "title": "Wikipedia「安国寺 (高山市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11450452",
+          "title": "Wikidata「Q11450452」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_75dc992109e0",
+    "slug": "nangu-otabi-jinja",
+    "name": "南宮御旅神社",
+    "nameEn": "Nangu Otabi Shrine",
+    "reading": "なんぐうおたびじんじゃ",
+    "aliases": [
+      "国府之宮"
+    ],
+    "address": "岐阜県不破郡垂井町",
+    "region": {
+      "country": "日本",
+      "prefecture": "岐阜県",
+      "city": "不破郡垂井町"
+    },
+    "coords": {
+      "lat": 35.38,
+      "lng": 136.52
+    },
+    "category": "寺社",
+    "summary": "岐阜県不破郡垂井町に鎮座する神社で、かつての美濃国総社と伝えられています。南宮大社の摂社です。",
+    "description": "祭神は金山姫命、豊玉姫命、埴山姫命です。南宮大社の神輿は相川を禊ぎ川渡りしてこの宮に到る儀式があり、神輿のお旅所として南宮御旅神社と改称したといいます。1600年（慶長5年）に関ヶ原の戦いで焼失しましたが、1642年（寛永19年）に徳川家光が再建しました。境内には白鬚神社が遷座されており、社殿に向かって右手側が南宮御旅神社です。",
+    "highlights": [
+      "南宮大社の神輿が川を渡って到る宮",
+      "かつての美濃国総社と伝えられること",
+      "境内に遷座された白鬚神社"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、境内の木々と社殿を明るく写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "秋の晴れた日は、社殿と境内を穏やかな光で写しやすくなります"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "午前の斜めの光は、社殿の軒や柱に陰影を出しやすくなります"
+      },
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、境内全体を明るく写せます"
+      }
+    ],
+    "compositionTips": [
+      "社殿は正面と斜めの両方から写します",
+      "境内に遷座された白鬚神社も、並べて写します",
+      "境内での撮影の決まりは現地で確かめます"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8D%97%E5%AE%AE%E5%BE%A1%E6%97%85%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「南宮御旅神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11407720",
+          "title": "Wikidata「Q11407720」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_5004ef92a0ae",
+    "slug": "shimohara-hachiman-jinja",
+    "name": "下原八幡神社",
+    "nameEn": "Shimohara Hachiman Shrine",
+    "reading": "しもはらはちまんじんじゃ",
+    "aliases": [],
+    "address": "岐阜県下呂市金山町中津原",
+    "region": {
+      "country": "日本",
+      "prefecture": "岐阜県",
+      "city": "下呂市金山町"
+    },
+    "coords": {
+      "lat": 35.67,
+      "lng": 137.17
+    },
+    "category": "寺社",
+    "summary": "岐阜県下呂市金山町中津原にある神社で、祭神は応神天皇です。仁徳天皇の時代に創建されたと伝わります。",
+    "description": "起源は、両面宿儺の討伐のため飛騨を訪れた難波根子建振熊命が大岩に仮の斎場を設け、武神を祀ったこととされ、この岩は「根子岩」と呼ばれて現存します。1589年（天正17年）に再建され、境内の下原八幡神社社叢は天然記念物です。花笠踊りは市指定無形民俗文化財で、境内では高山本線の線路が参道を横断し、遮断機の無い第3種踏切が設置されています。",
+    "highlights": [
+      "現存する大岩「根子岩」",
+      "天然記念物の下原八幡神社社叢",
+      "市指定無形民俗文化財の花笠踊り"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "春の4月1日に近い土日には、例祭が行われます"
+      },
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、社叢の木々と境内を明るく写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "午前の斜めの光は、根子岩や社殿に陰影を出しやすくなります"
+      },
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、境内の社叢と社殿を明るく写せます"
+      }
+    ],
+    "compositionTips": [
+      "根子岩は全体を写します",
+      "参道を横断する線路は、列車の通過に注意して離れた位置から写します",
+      "境内での撮影の決まりは現地で確かめます"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%B8%8B%E5%8E%9F%E5%85%AB%E5%B9%A1%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「下原八幡神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11360668",
+          "title": "Wikidata「Q11360668」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_3caf4e798967",
+    "slug": "aqua-totto-gifu",
+    "name": "アクア・トトぎふ",
+    "nameEn": "Aqua Totto Gifu",
+    "reading": "あくあととぎふ",
+    "aliases": [
+      "世界淡水魚園水族館"
+    ],
+    "address": "岐阜県各務原市",
+    "region": {
+      "country": "日本",
+      "prefecture": "岐阜県",
+      "city": "各務原市"
+    },
+    "coords": {
+      "lat": 35.37,
+      "lng": 136.81
+    },
+    "category": "建築",
+    "summary": "岐阜県各務原市川島笠田町にある淡水魚に特化した水族館で、正式名称は世界淡水魚園水族館です。2004年（平成16年）7月14日に開業しました。",
+    "description": "淡水魚専門の水族館としては世界最大級とされ、長良川の源流から世界の淡水域までを、4階から1階まで階ごとのテーマで展示しています。展示している動物は約220種です。メコンオオナマズ、ピラルクー、コツメカワウソ、カピバラなどを展示しています。1階にはアマゾン川エリア、ゾウガメひろば、カピバラテラス、長良川の魚に直接触れられる清流ふれあいプールがあります。",
+    "highlights": [
+      "4階の長良川源流エリアから1階のアマゾン川エリアまで階ごとのテーマ展示",
+      "メコンオオナマズ、ピラルクー、コツメカワウソ、カピバラ",
+      "長良川の魚に触れられる清流ふれあいプール"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "日差しの強い夏の日も、水族館の中で生き物を撮影できます"
+      },
+      {
+        "season": "winter",
+        "text": "寒い冬の日も、水族館の中で生き物を撮影できます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "午前は、階ごとのテーマ展示を写せます"
+      },
+      {
+        "time": "day",
+        "text": "日中は、1階のカピバラテラスやゾウガメひろばも回って写せます"
+      }
+    ],
+    "compositionTips": [
+      "水槽のガラスへの映り込みは、レンズを近づけて抑えます",
+      "上流から下流、世界の淡水域へと、階ごとのテーマに沿って写します",
+      "撮影の決まりやフラッシュの可否は現地で確かめます"
+    ],
+    "officialWebsiteUrl": "https://aquatotto.com/",
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%82%AF%E3%82%A2%E3%83%BB%E3%83%88%E3%83%88%E3%81%8E%E3%81%B5",
+          "title": "Wikipedia「アクア・トトぎふ」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11282869",
+          "title": "Wikidata「Q11282869」（座標・所在地）"
+        },
+        {
+          "url": "https://aquatotto.com/",
+          "title": "公式サイト「世界淡水魚園水族館 アクア・トト ぎふ - 岐阜県各務原市の水族館」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_205bfb4d8cef",
+    "slug": "tsukahara-iseki-koen-tenjikan",
+    "name": "塚原遺跡公園展示館",
+    "nameEn": "Tsukahara Ruins Museum",
+    "reading": "つかはらいせきこうえんてんじかん",
+    "aliases": [
+      "塚原遺跡展示館"
+    ],
+    "address": "岐阜県関市",
+    "region": {
+      "country": "日本",
+      "prefecture": "岐阜県",
+      "city": "関市"
+    },
+    "coords": {
+      "lat": 35.5,
+      "lng": 136.87
+    },
+    "category": "史跡",
+    "summary": "岐阜県関市にある塚原遺跡公園内に建てられた、塚原遺跡に関する歴史資料館です。塚原遺跡公園は1992年（平成4年）に整備されました。",
+    "description": "塚原遺跡では3度の発掘調査によって、縄文時代早期の生活跡、縄文時代中期の竪穴建物跡、古墳時代後期の古墳群などが発見されました。その遺構を整備し、竪穴建物や掘立柱建物、古墳が復元されて公園になっています。2008年（平成20年）5月には、老朽化した竪穴建物と掘立柱建物を建て替え、リニューアルオープンしました。",
+    "highlights": [
+      "縄文時代の竪穴建物や掘立柱建物の復元",
+      "古墳時代後期の古墳16基",
+      "遺跡に関する展示館"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、復元された建物や古墳を明るく写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "秋の晴れた日は、公園の復元建物を穏やかな光で写しやすくなります"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "午前の斜めの光は、復元された建物や古墳に陰影を出しやすくなります"
+      },
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、公園の復元建物や古墳を明るく写せます"
+      }
+    ],
+    "compositionTips": [
+      "復元された竪穴建物や古墳は、斜めの光で形の陰影を出して写します",
+      "展示館の外観と復元された建物を、続けて写します",
+      "館内の撮影の決まりは現地で確かめます"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A1%9A%E5%8E%9F%E9%81%BA%E8%B7%A1%E5%85%AC%E5%9C%92%E5%B1%95%E7%A4%BA%E9%A4%A8",
+          "title": "Wikipedia「塚原遺跡公園展示館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11428424",
+          "title": "Wikidata「Q11428424」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_e576900486f4",
+    "slug": "ota-juku-nakasendo-kaikan",
+    "name": "太田宿中山道会館",
+    "nameEn": "Ota-juku Nakasendo Kaikan",
+    "reading": "おおたじゅくなかせんどうかいかん",
+    "aliases": [],
+    "address": "岐阜県美濃加茂市",
+    "region": {
+      "country": "日本",
+      "prefecture": "岐阜県",
+      "city": "美濃加茂市"
+    },
+    "coords": {
+      "lat": 35.44,
+      "lng": 137.01
+    },
+    "category": "史跡",
+    "summary": "岐阜県美濃加茂市にある博物館で、江戸時代に中山道の宿場町だった太田宿に関する資料を展示しています。事業主体は美濃加茂市です。",
+    "description": "2006年（平成18年）4月1日に開きました。旧太田脇本陣林家住宅（重要文化財）の西隣にあり、太田宿の様子、「太田の渡し」、御降嫁で太田宿に宿泊した和宮親子内親王などの資料を展示しています。展示室のゆかりの家「糸遊庵」は、1946年（昭和21年）から死去するまでの2年間を美濃加茂市下古井で過ごした岡本一平の居宅を再現したものです。",
+    "highlights": [
+      "中山道の宿場町だった太田宿の資料展示",
+      "和宮親子内親王が宿泊した御降嫁の資料",
+      "岡本一平の居宅を再現したゆかりの家「糸遊庵」"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、隣の旧太田脇本陣林家住宅と合わせて外観を写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "秋の晴れた日は、会館の外観を穏やかな光で写しやすくなります"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "午前の斜めの光は、会館の外観に陰影を出しやすくなります"
+      },
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、外観と隣の建物を明るく写せます"
+      }
+    ],
+    "compositionTips": [
+      "会館の外観と、隣の旧太田脇本陣林家住宅を一緒に写します",
+      "展示室では、資料の映り込みに注意して写します",
+      "館内の撮影の決まりは現地で確かめます"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%AA%E7%94%B0%E5%AE%BF%E4%B8%AD%E5%B1%B1%E9%81%93%E4%BC%9A%E9%A4%A8",
+          "title": "Wikipedia「太田宿中山道会館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q8081723",
+          "title": "Wikidata「Q8081723」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_c9dd1c0d6bb2",
+    "slug": "izena-island",
+    "name": "伊是名島",
+    "nameEn": "Izena Island",
+    "reading": "いぜなじま",
+    "aliases": [
+      "伊是那島"
+    ],
+    "address": "沖縄県島尻郡伊是名村",
+    "region": {
+      "country": "日本",
+      "prefecture": "沖縄県",
+      "city": "島尻郡伊是名村"
+    },
+    "coords": {
+      "lat": 26.93,
+      "lng": 127.94
+    },
+    "category": "島",
+    "summary": "沖縄本島北西部の伊平屋伊是名諸島に属する島で、沖縄県島尻郡伊是名村の主島です。伊是名村で唯一の有人島です。",
+    "description": "面積は14.12平方キロメートルで、近接する伊平屋島よりも標高は低く、海岸に面して平坦な地形が広がっています。島内最高峰は標高119.9メートルの大野山で、伊平屋島とは違いハブが生息していません。島には仲田港があり、島の南東部の東方沖約500メートルには降神島があります。島への船の便は事前に確かめてください。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "島内最高峰の大野山（別名チジン山）",
+      "ハブのいない島であることを知らせる仲田港の看板",
+      "かつて屋ノ下島と呼ばれる島があり、埋め立てと干拓で伊是名島と陸続きになった",
+      "南東部の東方沖にある降神島"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、明るい光で島の海岸の景色を写せます。"
+      },
+      {
+        "season": "winter",
+        "text": "冬の晴れた日は、澄んだ光で島の景色を写せます。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、明るい光で海岸の景色を写せます。"
+      },
+      {
+        "time": "morning",
+        "text": "島に滞在する場合は、朝の斜めの光で陰影のある写真が狙えます。"
+      }
+    ],
+    "compositionTips": [
+      "港の看板と港の風景を一緒に写す",
+      "降神島が見える場所からは、沖の景色も写せます"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%BC%8A%E6%98%AF%E5%90%8D%E5%B3%B6",
+          "title": "Wikipedia「伊是名島」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q1676132",
+          "title": "Wikidata「Q1676132」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_c8c04fae8444",
+    "slug": "mariyudu-falls",
+    "name": "マリユドゥの滝",
+    "nameEn": "Mariyudu Falls",
+    "reading": "まりゆどぅのたき",
+    "aliases": [
+      "マリユドの滝",
+      "マリウドゥの滝"
+    ],
+    "address": "沖縄県八重山郡竹富町",
+    "region": {
+      "country": "日本",
+      "prefecture": "沖縄県",
+      "city": "八重山郡竹富町"
+    },
+    "coords": {
+      "lat": 24.36,
+      "lng": 123.8
+    },
+    "category": "滝",
+    "summary": "沖縄県八重山郡竹富町の西表島を流れる浦内川にある滝です。日本の滝百選に選ばれています。",
+    "description": "浦内川の中上流部にあり、落差は約16メートルで2段に分かれ、長径130メートル、短径80メートルの楕円形の滝壺を持ちます。滝の周囲には木生シダが林立し、自然休養林に設定されています。浦内川河口から遊覧船で約8キロメートル上流の軍艦岩まで上り、そこから遊歩道を徒歩約40分で、途中にこの滝を望む展望台があります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "2段に分かれた落差約16メートルの滝",
+      "楕円形の滝壺",
+      "周囲に林立する木生シダ",
+      "上流にあるカンピレーの滝"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、明るい光で滝と木生シダを写せます。"
+      },
+      {
+        "season": "winter",
+        "text": "冬の晴れた日も、穏やかな光で滝の全景を写せます。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、明るい光で滝と滝壺を写しやすい時間です。"
+      },
+      {
+        "time": "morning",
+        "text": "朝の光で写したい場合は、遊覧船の運航時間を事前に確かめてください。"
+      }
+    ],
+    "compositionTips": [
+      "展望台から滝の全体を入れて撮る",
+      "滝と周囲の木生シダを一緒に入れて撮る",
+      "遊歩道の足元に気をつけて撮影する"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%83%9E%E3%83%AA%E3%83%A6%E3%83%89%E3%82%A5%E3%81%AE%E6%BB%9D",
+          "title": "Wikipedia「マリユドゥの滝」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11341090",
+          "title": "Wikidata「Q11341090」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_fd83c0d3a689",
+    "slug": "miyara-dunchi",
+    "name": "宮良殿内",
+    "nameEn": "Miyara Dunchi",
+    "reading": "みやらどぅんち",
+    "aliases": [
+      "メーラヤラドゥヌジィ"
+    ],
+    "address": "沖縄県石垣市大川",
+    "region": {
+      "country": "日本",
+      "prefecture": "沖縄県",
+      "city": "石垣市"
+    },
+    "coords": {
+      "lat": 24.34,
+      "lng": 124.16
+    },
+    "category": "建築",
+    "summary": "沖縄県石垣市にある琉球王国時代の邸宅です。建物は国の重要文化財に、庭園は国の名勝に指定されています。",
+    "description": "石垣港の北400メートルほどに位置し、宮良家8世の宮良当演が宮良間切の地頭職にあった1819年（文政2年）頃に建造されました。462坪の屋敷を石垣で囲い、南面には四脚門とヒンプンがあります。母屋はイヌマキを主材とした木造瓦葺の平屋建で、一番座の正面には首里の庭師・城間親雲上の作という和風の枯山水庭園があります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "石垣で囲まれた462坪の屋敷",
+      "南面の四脚門とヒンプン",
+      "12の部屋がある木造の母屋",
+      "国の名勝に指定された枯山水庭園"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、明るい光で瓦葺の母屋と庭園を写せます。"
+      },
+      {
+        "season": "winter",
+        "text": "冬の晴れた日は、穏やかな光で門や屋敷構えを写せます。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、明るい光で屋敷全体を写しやすい時間です。"
+      },
+      {
+        "time": "goldenHour",
+        "text": "見学できる時間は現地で確かめてください。夕方の斜めの光では、建物や石垣の陰影が出やすくなります。"
+      }
+    ],
+    "compositionTips": [
+      "南面の四脚門とヒンプンを一緒に入れて撮る",
+      "一番座の正面にある枯山水庭園を撮る（見られる範囲は現地で確かめる）",
+      "建物の中の撮影の可否は現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%AE%AE%E8%89%AF%E6%AE%BF%E5%86%85",
+          "title": "Wikipedia「宮良殿内」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q705909",
+          "title": "Wikidata「Q705909」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_bb174d947d10",
+    "slug": "naha-gokokuji",
+    "name": "那覇 護国寺",
+    "nameEn": "Gokokuji Temple, Naha",
+    "reading": "ごこくじ",
+    "aliases": [],
+    "address": "沖縄県那覇市",
+    "region": {
+      "country": "日本",
+      "prefecture": "沖縄県",
+      "city": "那覇市"
+    },
+    "coords": {
+      "lat": 26.22,
+      "lng": 127.67
+    },
+    "category": "寺社",
+    "summary": "沖縄県那覇市にある高野山真言宗の寺院です。琉球の真言宗総本山で、現存する沖縄の寺院では最も古い寺院です。",
+    "description": "山号は波上山、院号は三光院で、本尊は聖観世音菩薩です。中山王察度の時代、貞治7年（1368年）に波上宮の神宮寺として創建され、琉球国王の勅願寺でもありました。1945年の沖縄戦で艦砲射撃により破壊されましたが、1947年に再建され、1952年には元の場所に復興しました。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "琉球の真言宗総本山としての歴史",
+      "波上宮の神宮寺として創建された由緒",
+      "境内にあるベッテルハイム博士居住之趾",
+      "ベッテルハイム博士らの顕彰碑"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、明るい光で境内の様子を写せます。"
+      },
+      {
+        "season": "winter",
+        "text": "冬の晴れた日は、穏やかな光で境内の様子を写せます。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、明るい光で境内を写しやすい時間です。"
+      },
+      {
+        "time": "goldenHour",
+        "text": "境内に入れる時間は現地で確かめてください。夕方の斜めの光では、建物や碑の陰影が出やすくなります。"
+      }
+    ],
+    "compositionTips": [
+      "本堂と境内の全体が分かるように撮る",
+      "顕彰碑を境内の様子と一緒に撮る",
+      "参拝の妨げにならないよう配慮して撮影する"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E8%AD%B7%E5%9B%BD%E5%AF%BA_%28%E9%82%A3%E8%A6%87%E5%B8%82%29",
+          "title": "Wikipedia「護国寺 (那覇市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q3109955",
+          "title": "Wikidata「Q3109955」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_8148bc41aefe",
+    "slug": "gushikawa-island-izena",
+    "name": "伊是名 具志川島",
+    "nameEn": "Gushikawa Island, Izena",
+    "reading": "ぐしかわじま",
+    "aliases": [
+      "グシチャー"
+    ],
+    "address": "沖縄県島尻郡伊是名村字諸見",
+    "region": {
+      "country": "日本",
+      "prefecture": "沖縄県",
+      "city": "島尻郡伊是名村"
+    },
+    "coords": {
+      "lat": 26.98,
+      "lng": 127.95
+    },
+    "category": "島",
+    "summary": "沖縄県島尻郡伊是名村字諸見に属する無人島です。伊是名島の北西約2キロメートルに位置し、東西に細長い隆起サンゴ礁島です。",
+    "description": "面積0.47平方キロメートル、周囲約4.2キロメートル、標高28メートルで、島内は松林に覆われています。1970年に無人島になるまでは人が暮らし、集落跡や廃校となった分校が残るとされますが、集落跡は灌木や藪に覆われ、訪問を断念した例もあります。定期航路は存在せず、伊是名島の内花港から渡し船をチャーターして渡ります。島の周囲ではサンゴ礁がよく発達しています。無人島のため、上陸できる場所や島内の様子は変わりやすい点に注意してください。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "島の東側にある集落跡と分校の跡（灌木や藪に覆われている）",
+      "具志川島遺跡群",
+      "2016年に周辺の海で発見されたハナヤサイサンゴ属の大群落",
+      "東側の岬の東崎と西側の岬のユウギ崎"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は、明るい光でサンゴ礁の広がる海岸を写せます。"
+      },
+      {
+        "season": "winter",
+        "text": "冬の晴れた日は、澄んだ光で島の海岸を写せます。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、明るい光で海岸や松林を写しやすい時間です。"
+      },
+      {
+        "time": "morning",
+        "text": "チャーター船で早い時間に渡る場合は、朝の斜めの光も使えます。"
+      }
+    ],
+    "compositionTips": [
+      "集落跡や分校の跡は、無理に進まず安全な範囲で撮る",
+      "海岸と松林を一緒に入れて島の様子を撮る",
+      "船で渡る日の天候と足元に気をつけて撮影する"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%85%B7%E5%BF%97%E5%B7%9D%E5%B3%B6",
+          "title": "Wikipedia「具志川島」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q4519060",
+          "title": "Wikidata「Q4519060」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_18cceb086015",
+    "slug": "kuromoriyama-kazuno",
+    "name": "黒森山",
+    "nameEn": "Mount Kuromori (Kazuno)",
+    "reading": "くろもりやま",
+    "aliases": [],
+    "address": "秋田県鹿角市十和田大湯",
+    "region": {
+      "country": "日本",
+      "prefecture": "秋田県",
+      "city": "鹿角市"
+    },
+    "coords": {
+      "lat": 40.32,
+      "lng": 140.82
+    },
+    "category": "山岳",
+    "summary": "秋田県鹿角市十和田大湯地区にある標高546メートルの山で、大湯温泉郷を代表する山です。山麓一帯は黒森山公園になっています。",
+    "description": "山麓一帯は黒森山公園で、児童生徒の遠足に利用されています。山頂付近には黒森山神社があり、南側山麓にかけて大湯温泉スキー場があります。南側山麓には縄文時代の黒森山麓竪穴群遺跡や小黒森遺跡などの遺跡もあります。山内へは、大湯温泉スキー場の手前から分岐する作業道が設けられています。",
+    "highlights": [
+      "大湯温泉郷を代表する山",
+      "山麓一帯の黒森山公園",
+      "山頂付近の黒森山神社",
+      "南側山麓の縄文時代の遺跡"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、山麓の公園を写しやすい季節です"
+      },
+      {
+        "season": "winter",
+        "text": "大湯温泉スキー場のある南側山麓で、冬の景色を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の昼は明るい光で、黒森山神社や公園を写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は斜めの光で山の陰影が出て、立体感のある写真になります"
+      }
+    ],
+    "compositionTips": [
+      "山頂付近の黒森山神社を主役にした構図を探す",
+      "撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%BB%92%E6%A3%AE%E5%B1%B1_%28%E9%B9%BF%E8%A7%92%E5%B8%82%29",
+          "title": "Wikipedia「黒森山 (鹿角市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11678378",
+          "title": "Wikidata「Q11678378」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_4c913e46479e",
+    "slug": "bafunmoriyama",
+    "name": "馬糞森山",
+    "nameEn": "Mount Bafunmori",
+    "reading": "ばふんもりやま",
+    "aliases": [],
+    "address": "秋田県鹿角郡小坂町",
+    "region": {
+      "country": "日本",
+      "prefecture": "秋田県",
+      "city": "鹿角郡小坂町"
+    },
+    "coords": {
+      "lat": 40.42,
+      "lng": 140.72
+    },
+    "category": "山岳",
+    "summary": "青森県平川市と秋田県鹿角郡小坂町との県境にある標高785.6メートルの山です。馬糞や饅頭のような「こんもり」とした形状が特徴です。",
+    "description": "秋田県側では、米代川支流小坂川の上流域にあります。国道282号から古遠部川上流にある「中の又林道」へ入ると山を眺めることができ、登山路も設置されています。",
+    "highlights": [
+      "馬糞や饅頭のような形状",
+      "中の又林道から眺める山の姿",
+      "設置されている登山路"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、山の形を写しやすい季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "空気が澄んだ晴れた日は、山の形をはっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝は斜めの光で山の形に陰影が出て、輪郭が引き立ちます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は柔らかい斜めの光で、山の姿を写せます"
+      }
+    ],
+    "compositionTips": [
+      "中の又林道から山の全体が入る位置を探し、こんもりした形を写す",
+      "撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%A6%AC%E7%B3%9E%E6%A3%AE%E5%B1%B1",
+          "title": "Wikipedia「馬糞森山」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11668044",
+          "title": "Wikidata「Q11668044」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_cdf364d23fa8",
+    "slug": "nishikurabashi-nagaoka",
+    "name": "西倉橋",
+    "nameEn": "Nishikura Bridge",
+    "reading": "さいくらばし",
+    "aliases": [],
+    "address": "新潟県長岡市西川口",
+    "region": {
+      "country": "日本",
+      "prefecture": "新潟県",
+      "city": "長岡市"
+    },
+    "coords": {
+      "lat": 37.27,
+      "lng": 138.85
+    },
+    "category": "橋",
+    "summary": "新潟県長岡市川口地域の西川口で、信濃川に架かる橋です。新潟県道83号川口塩殿線の道路橋梁で、橋長は310.0メートルです。",
+    "description": "西川口の西倉集落では、架橋より前は江戸時代からの渡船に頼っていました。集落の交通の不便を解消するため架けられた橋で、1970年（昭和45年）4月に着工し、3億5500万円の工費で1975年（昭和50年）6月5日に供用されました。幅員は7.5メートルで、車道は6.0メートル、2車線です。",
+    "highlights": [
+      "橋長310.0メートルで信濃川に架かる道路橋",
+      "江戸時代からの渡船に代わって架けられた歴史",
+      "1975年（昭和50年）6月5日に供用された橋"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は日差しが強く、明暗がはっきり出やすい時季です。"
+      },
+      {
+        "season": "winter",
+        "text": "冬は空気が澄む晴れた日に、遠くまで見通しやすい時季です。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、明るい光で橋全体を写しやすい時間です。"
+      },
+      {
+        "time": "goldenHour",
+        "text": "晴れた日の夕方は、斜めの光で陰影が出て印象が変わります。"
+      }
+    ],
+    "compositionTips": [
+      "橋全体が入る位置を探して撮る",
+      "晴れた日の斜めの光で、橋の陰影を狙う"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E8%A5%BF%E5%80%89%E6%A9%8B",
+          "title": "Wikipedia「西倉橋」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q99516751",
+          "title": "Wikidata「Q99516751」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_5d22257a1589",
+    "slug": "chitose-ohashi-niigata",
+    "name": "千歳大橋",
+    "nameEn": "Chitose Ohashi Bridge",
+    "reading": "ちとせおおはし",
+    "aliases": [],
+    "address": "新潟県新潟市中央区",
+    "region": {
+      "country": "日本",
+      "prefecture": "新潟県",
+      "city": "新潟市中央区"
+    },
+    "coords": {
+      "lat": 37.91,
+      "lng": 139.02
+    },
+    "category": "橋",
+    "summary": "新潟県新潟市中央区の信濃川に架かる橋です。国道116号、国道289号、新潟県道16号新潟亀田内野線の道路橋梁で、全長は291.7メートルです。",
+    "description": "新潟市の市街地に架かる4径間連続箱桁橋で、信濃川の河口から道路橋としては数えて5番目に位置します。歩道に設けられた踊り場には、1947年（昭和22年）制定の新潟県民歌と、1969年（昭和44年）制定の新潟市民歌「砂浜で」のレリーフが設置されています。1985年（昭和60年）5月21日に下流側2車線が暫定2車線で開通し、1994年（平成6年）4月に4車線で完成しました。",
+    "highlights": [
+      "歩道の踊り場にある新潟県民歌と新潟市民歌のレリーフ",
+      "信濃川の河口から道路橋として数えて5番目に位置する橋",
+      "上流側に本川大橋、下流側に昭和大橋が架かる並び"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏の晴れた日は日差しが強く、明暗がはっきり出やすい時季です。"
+      },
+      {
+        "season": "winter",
+        "text": "冬は空気が澄む晴れた日に、遠くまで見通しやすい時季です。"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の日中は、明るい光で橋全体を写しやすい時間です。"
+      },
+      {
+        "time": "goldenHour",
+        "text": "晴れた日の夕方は、斜めの光で陰影が出て印象が変わります。"
+      }
+    ],
+    "compositionTips": [
+      "歩道の踊り場に近づいて、レリーフを主役に撮る",
+      "橋全体が入る位置を探して撮る"
+    ],
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8D%83%E6%AD%B3%E5%A4%A7%E6%A9%8B",
+          "title": "Wikipedia「千歳大橋」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11405635",
+          "title": "Wikidata「Q11405635」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_64031edd6092",
+    "slug": "takasaki-museum-of-art",
+    "name": "高崎市美術館",
+    "nameEn": "Takasaki Museum of Art",
+    "reading": "たかさきしびじゅつかん",
+    "aliases": [],
+    "address": "群馬県高崎市",
+    "region": {
+      "country": "日本",
+      "prefecture": "群馬県",
+      "city": "高崎市"
+    },
+    "coords": {
+      "lat": 36.32,
+      "lng": 139.01
+    },
+    "category": "建築",
+    "summary": "群馬県高崎市が運営する市立の美術館です。1991年7月に開館し、第4回たかさき都市景観賞を受賞しています。",
+    "description": "高崎市が運営する市立の美術館で、開館は1991年7月です。設計は高崎市建築住宅課および群馬県建築設計センターが手がけ、第4回たかさき都市景観賞を受賞しています。展覧会を見に訪ねる美術館です。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "1991年7月に開館した市立の美術館",
+      "第4回たかさき都市景観賞を受賞した建物",
+      "高崎市建築住宅課と群馬県建築設計センターによる設計"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "晴れた日は明るい光で、建物の外観を写しやすい季節です"
+      },
+      {
+        "season": "winter",
+        "text": "空気が澄んだ晴れた日は、建物の輪郭をくっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "晴れた日の昼は明るい光で、建物の外観を写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は斜めの光で建物に陰影が出て、立体感が出ます"
+      }
+    ],
+    "compositionTips": [
+      "建物の外観を主役にした構図を探す",
+      "館内の撮影の可否は現地で確かめる"
+    ],
+    "officialWebsiteUrl": "https://www.city.takasaki.gunma.jp/site/art-museum/",
+    "status": "published",
+    "draftedAt": "2026-11-29",
+    "draftedBy": "claude",
+    "createdAt": "2026-11-29T00:00:00.000Z",
+    "updatedAt": "2026-11-29T17:44:02.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-11-29",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%AB%98%E5%B4%8E%E5%B8%82%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「高崎市美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11669765",
+          "title": "Wikidata「Q11669765」（座標・所在地）"
+        },
+        {
+          "url": "https://www.city.takasaki.gunma.jp/site/art-museum/",
+          "title": "公式サイト「高崎市美術館 - 高崎市公式ホームページ」"
+        }
+      ],
+      "imageChecked": false
+    }
   }
 ]

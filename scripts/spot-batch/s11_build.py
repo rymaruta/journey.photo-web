@@ -48,7 +48,7 @@ def coords_for(a, doubt=False):
 rows = [r for f in sys.argv[1:] for r in load(f)["rows"] if r["slug"] not in drop]
 if not rows:
     raise SystemExit("行が無い（out/<組>.json を渡す）")
-subprocess.run(["git", "-C", PG, "checkout", "origin/develop", "--", "content/spots.json"], check=True)
+subprocess.run(["git", "-C", PG, "checkout", os.environ.get("SPOT_BASE_REF", "origin/develop"), "--", "content/spots.json"], check=True)
 IDS = load("ids.json", {})
 jst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
 # 日本時間の日付。ただし UTC の今日より先にしない（日本時間の 0〜9 時は UTC ではまだ前日で、
