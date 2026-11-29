@@ -92,6 +92,8 @@ describe("頁の数字は実装の値と同じ", () => {
         expect(t).toContain("99枚まで");
         expect(t).toContain("24時間以内");
         expect(t).toContain("使った硬貨が戻ります");
+        expect(t).toContain("残りが12点以下になると、持っていない部品だけが出ます。");
+        expect(trunk).toContain("LAST_PARTS_MISSING_ONLY = 12;");
         expect(t).not.toContain("かけら");
     });
 });

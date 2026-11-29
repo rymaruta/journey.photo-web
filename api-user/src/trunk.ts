@@ -20,7 +20,7 @@ import { coordsOf, countryOfText, isCountablePhoto, seasonOf, yearMonthOf } from
 import { isPublicListPhoto } from "./feed";
 import { countPublicPosts, placeKey, placeOf, placeOkFor, placeOkMayChange } from "./trunkPlace";
 import type { Photo } from "./types";
-import { PARTS_BY_RARITY, TRUNK_PARTS, partOf, rarityOfRoll, type PartKind, type TrunkPart } from "./trunkParts";
+import { PARTS_BY_RARITY, RARITY_WEIGHTS, TRUNK_PARTS, partOf, rarityOfRoll, type PartKind, type TrunkPart } from "./trunkParts";
 import { goneIfDeleted } from "./liveCaller";
 
 /**
@@ -97,7 +97,7 @@ import { goneIfDeleted } from "./liveCaller";
  *   **手持ちがいっぱいでも・受け取らない設定でも配る**（受け取らない設定はラベルのこと）。上限 99 枚。
  *   お金では買えない。24時間以内の削除・非公開で取り消し（まだ持っていれば1枚減らす。0 枚なら何もしない）
  * - ガチャは硬貨1枚。段（70/25/5%）→ その段の部品から等確率。持っていれば硬貨を戻す（2026-11-29 判断・札 #763。
- *   かけらはやめた）。部品を全部持っていれば回さない（`allOwned`）
+ *   かけらはやめた）。持っていない部品が 12 点以下なら、持っていない部品だけから出す。部品を全部持っていれば回さない（`allOwned`）
  */
 
 const USERS_TABLE = requireEnv("USERS_TABLE");
@@ -1763,12 +1763,43 @@ export const unstickMutation = (id: string, slots: Record<string, number> = {}):
     return fitsBudget(pinned) ? pinned : plain;
 };
 
-/** ガチャの乱数（書く前に引く。競合で読み直しても同じ1回にする） */
-export type GachaRoll = { tier: number; pick: number };
+/**
+ * ガチャの乱数（書く前に引く。競合で読み直しても同じ1回にする）。
+ * `w`・`k` は残りが少ないとき（`LAST_PARTS_MISSING_ONLY`）に、持っていない部品の中で引き直すための数（0〜999999）
+ */
+export type GachaRoll = { tier: number; pick: number; w: number; k: number };
+
+/** 乱数の幅（`w`・`k`） */
+const GACHA_FINE = 1_000_000;
 
 export function rollGacha(rand: Rand = cryptoRand): GachaRoll {
     const tier = rarityOfRoll(rand(0, 100));
-    return { tier, pick: rand(0, PARTS_BY_RARITY[tier].length) };
+    return { tier, pick: rand(0, PARTS_BY_RARITY[tier].length), w: rand(0, GACHA_FINE), k: rand(0, GACHA_FINE) };
+}
+
+/**
+ * 持っていない部品がこの数以下になったら、持っていない部品だけから出す（2026-11-29 判断（札 #763）。
+ * 最後の1点まで平均で数百回、にしない）
+ */
+export const LAST_PARTS_MISSING_ONLY = 12;
+
+/**
+ * 出る部品を決める（純関数）。持っていない部品が `LAST_PARTS_MISSING_ONLY` より多ければ今までどおり（段 → 段の中で等しく）。
+ * 以下なら、持っていない部品がある段だけで段の重み（`RARITY_WEIGHTS`）を引き直し、その段の持っていない部品から等しく選ぶ
+ */
+export function gachaPick(roll: GachaRoll, owned: ReadonlySet<string>): TrunkPart {
+    const missing = PARTS_BY_RARITY.map((tier) => tier.filter((p) => !owned.has(p.id)));
+    const left = missing.reduce((n, t) => n + t.length, 0);
+    if (left === 0 || left > LAST_PARTS_MISSING_ONLY) return PARTS_BY_RARITY[roll.tier][roll.pick];
+    const tiers = missing.map((t, i) => (t.length > 0 ? i : -1)).filter((i) => i >= 0);
+    const total = tiers.reduce((n, i) => n + RARITY_WEIGHTS[i], 0);
+    let x = (roll.w / GACHA_FINE) * total;
+    let tier = tiers[tiers.length - 1];
+    for (const i of tiers) {
+        if (x < RARITY_WEIGHTS[i]) { tier = i; break; }
+        x -= RARITY_WEIGHTS[i];
+    }
+    return missing[tier][roll.k % missing[tier].length];
 }
 
 /**
@@ -1779,13 +1810,15 @@ export type GachaResult = { part: TrunkPart; duplicate: boolean; refunded: boole
 /**
  * 硬貨を1枚使って部品を1つ引く。持っていない部品なら部品箱へ。
  * 2026-11-29 判断（札 #763）: **持っている部品が出たら、使った硬貨をその場で戻す**（何も書かない・かけらは配らない）。
+ * 持っていない部品が 12 点以下なら、持っていない部品だけから出す（`gachaPick`）。
  * 部品を全部持っていれば 409 `allOwned`、硬貨が 0 なら 409 `noCoins`。結果は `out` に書く（最後に通った1回のもの）
  */
 export const gachaMutation = (roll: GachaRoll, out: { result?: GachaResult }): Mutation => (doc) => {
-    if (TRUNK_PARTS.every((p) => doc.parts.includes(p.id))) throw new TrunkError(409, "部品が全部そろいました", "allOwned");
+    const owned = new Set(doc.parts);
+    if (TRUNK_PARTS.every((p) => owned.has(p.id))) throw new TrunkError(409, "部品が全部そろいました", "allOwned");
     if (doc.coins < 1) throw new TrunkError(409, "硬貨がありません", "noCoins");
-    const part = PARTS_BY_RARITY[roll.tier][roll.pick];
-    const duplicate = doc.parts.includes(part.id);
+    const part = gachaPick(roll, owned);
+    const duplicate = owned.has(part.id);
     out.result = { part, duplicate, refunded: duplicate, fragments: 0, coins: duplicate ? doc.coins : doc.coins - 1 };
     return duplicate ? null : { ...doc, coins: doc.coins - 1, parts: [part.id, ...doc.parts] };
 };
