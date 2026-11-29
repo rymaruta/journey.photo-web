@@ -1,5 +1,4 @@
 // app/layout.tsx
-import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import HeaderNav from "./components/HeaderNav";
@@ -7,6 +6,7 @@ import Footer from "./components/Footer";
 import ToastProvider from "./components/ToastProvider";
 import DisableSave from "./components/DisableSave";
 import AssetRecovery from "./components/AssetRecovery";
+import SiteCssRefresh from "./components/SiteCssRefresh";
 import ProfileSetupBanner from "./components/ProfileSetupBanner";
 import LegalGate from "./components/LegalGate";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -20,7 +20,23 @@ import BottomNav from "./components/BottomNav";
 import AppTopBanner from "./components/AppTopBanner";
 import { LocaleProvider } from "./i18n/context";
 import { ANDROID_FLAG_SCRIPT, ANDROID_HIDE_CSS } from "../lib/utils/androidHide";
+import { SITE_CSS_PATH } from "../lib/utils/siteCss";
 import { appItunes, siteConfig, generateWebSiteStructuredData, generateOrganizationStructuredData, INDEXABLE_ROBOTS, FEED_ALTERNATE, shareOgImage, shareImageUrl } from "../lib/utils/seo";
+
+/**
+ * **サイトの CSS は、本番のビルドでは名前の変わらない `/styles/site.css` を `<link>` で読む**（2026-11-29 判断）。
+ * `import "./globals.css"` のままだと turbopack が中身の指紋の名前で書き出し、その名前が全頁の HTML と txt に入る。
+ * Tailwind の CSS はサイトで1枚なので、新しい class を1つ足すだけで全頁（約3.5万件）が S3 に書き直されていた。
+ * 作るのは `scripts/build-site-css.js`（`npm run build` が `next build` の前に呼ぶ）。
+ *
+ * **`next dev` では今までどおり globals.css を import する**（書き換えがすぐ画面に出る）。`#site-styles` は
+ * package.json の `"imports"` で、開発中（`development` の条件）は `app/globals.css`、本番のビルドでは中身の無い
+ * `lib/noStyles.js` を指す。本番の turbopack は Tailwind の CSS の塊を作らない（ビルドの出力で確かめた）。
+ * `if (NODE_ENV) require("./globals.css")` の形は、本番では消えるが、開発中にも CSS が当たらなかった（server component の
+ * require は CSS として集められない）ので使わない。
+ */
+import "#site-styles";
+const USE_SITE_CSS_LINK = process.env.NODE_ENV === "production";
 
 // Instagram IAB / iOS Safari でブラウザUIを除いた実際の表示領域を使う
 // viewportFit=cover でノッチ・ホームインジケーター領域の safe-area-inset を有効化
@@ -136,6 +152,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // Next が一時的に切る。ページ内のなめらかなスクロールはそのまま。
     <html lang="ja" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        {/* サイトの CSS（上の注記）。head の先頭に置き、前の `_next/static` の CSS と同じく最初に読み始める。
+            head の中の `<link rel="stylesheet">` は HTML を読みながらすぐ取りに行くので、先読み（preload）は足さない */}
+        {USE_SITE_CSS_LINK && <link rel="stylesheet" href={SITE_CSS_PATH} />}
         {/*
           CSS が届かなかったときの最低限の下地。
           スタイルシートが 404/403 になると真っ白＋既定フォントで「壊れた」ページに
@@ -251,6 +270,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Analytics />
         <DisableSave />
         <AssetRecovery />
+        {USE_SITE_CSS_LINK && <SiteCssRefresh />}
         {/* ErrorBoundary の外に置く。
             data-hydrated="1" を立てているのはこの中の effect で、
             <head> の見張りはそれを「JSが動いた」の合図にしている。

@@ -66,3 +66,6 @@ __ztmp/
 
 # スタックの部品の数を数えるときの写し（scripts/check-stack-size.mjs が消すが、途中で止めたとき用）
 .stack-size-check-*
+
+# サイトの CSS（`npm run build` が作る・2026-11-29 `scripts/build-site-css.js`）
+/public/styles/site.css
