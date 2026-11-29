@@ -38,11 +38,25 @@ let googleRenders: Record<string, unknown>[] = [];
 let posts: { path: string; body: Record<string, unknown> }[] = [];
 let statusReply: Record<string, unknown>;
 let postReply: () => Response;
+// 合図を待つ（時間で区切って何度も見る `waitFor` は、負荷がかかると 1 秒を超えて落ちた。2026-11-29）
+let googleInitWaiters: Array<() => void> = [];
+/** Google の部品が n 回目の準備を終えるまで待つ */
+const googleInitsAt = async (n: number) => {
+    await new Promise<void>((resolve) => {
+        const check = () => { if (googleInits.length >= n) resolve(); else googleInitWaiters.push(check); };
+        check();
+    });
+    // 準備のあとの状態（ボタンが押せる）を画面に映す
+    await act(async () => {});
+};
+/** 次の知らせ（`showToast`）を待つ。呼ぶ前に作る */
+const nextToast = () => new Promise<unknown[]>((resolve) => { showToast.mockImplementationOnce((...a: unknown[]) => resolve(a)); });
 
 beforeEach(() => {
     localStorage.clear();
     appleInits = [];
     googleInits = [];
+    googleInitWaiters = [];
     googleRenders = [];
     posts = [];
     statusReply = { apple: { available: true, webClientId: APPLE_WEB }, google: { available: true, webClientId: GOOGLE_WEB } };
@@ -50,7 +64,7 @@ beforeEach(() => {
     appleSignIn = vi.fn(async (): Promise<unknown> => ({ authorization: { id_token: "apple.id.token", code: "c.1", state: appleInits.at(-1)!.state } }));
     (window as unknown as { AppleID: unknown }).AppleID = { auth: { init: (c: Init) => appleInits.push(c), signIn: () => appleSignIn() } };
     (window as unknown as { google: unknown }).google = {
-        accounts: { id: { initialize: (c: Init) => googleInits.push(c), renderButton: (el: HTMLElement, o: Record<string, unknown>) => { googleRenders.push(o); el.innerHTML = "<div role=button>Google でログイン</div>"; } } },
+        accounts: { id: { initialize: (c: Init) => { googleInits.push(c); for (const w of googleInitWaiters.splice(0)) w(); }, renderButton: (el: HTMLElement, o: Record<string, unknown>) => { googleRenders.push(o); el.innerHTML = "<div role=button>Google でログイン</div>"; } } },
     };
     fetchMock.mockReset().mockImplementation(async (path: string, init?: { body?: string }) => {
         const m = path.match(/^\/auth\/(apple|google)(\/status)?$/);
@@ -92,7 +106,7 @@ describe("FederatedSignIn", () => {
     it("宛先が返れば、Apple → Google → 「またはメールアドレスで」の順に出す。登録の頁は「Apple で登録」", async () => {
         const { rerender } = render(<FederatedSignIn mode="signin" onError={vi.fn()} />);
         const apple = await screen.findByRole("button", { name: "Apple でサインイン" });
-        await waitFor(() => expect(googleInits).toHaveLength(1));
+        await googleInitsAt(1);
         const box = screen.getByTestId("federated-signin");
         expect(box.textContent).toMatch(/Apple でサインイン.*Google でログイン.*またはメールアドレスで/);
         expect(apple).toBeTruthy();
@@ -142,7 +156,7 @@ describe("FederatedSignIn", () => {
 
     it("🔴 Google: initialize に SHA-256 の nonce、ボタンは Google の部品（黒・丸・日本語）。答えのトークンと元の nonce をサーバーへ", async () => {
         render(<FederatedSignIn mode="signin" onError={vi.fn()} />);
-        await waitFor(() => expect(googleInits).toHaveLength(1));
+        await googleInitsAt(1);
         const init = googleInits[0];
         expect(init).toMatchObject({ client_id: GOOGLE_WEB, ux_mode: "popup", auto_select: false });
         await act(async () => { init.callback!({ credential: "google.id.token" }); });
@@ -151,7 +165,7 @@ describe("FederatedSignIn", () => {
         expect(post.body.idToken).toBe("google.id.token");
         expect(sha(post.body.nonce as string)).toBe(init.nonce);
         // 次の1回のために作り直す
-        await waitFor(() => expect(googleInits).toHaveLength(2));
+        await googleInitsAt(2);
         expect(googleInits[1].nonce).not.toBe(init.nonce);
     });
 
@@ -159,7 +173,7 @@ describe("FederatedSignIn", () => {
         postReply = () => json(409, { error: "ログイン中です。少し待ってからお試しください" });
         const onError = vi.fn();
         render(<FederatedSignIn mode="signin" onError={onError} />);
-        await waitFor(() => expect(googleInits).toHaveLength(1));
+        await googleInitsAt(1);
         await act(async () => { googleInits[0].callback!({ credential: "t" }); });
         await waitFor(() => expect(onError).toHaveBeenCalledWith("ログイン中です。少し待ってからお試しください"));
         expect(loginWithTicket).not.toHaveBeenCalled();
@@ -168,9 +182,94 @@ describe("FederatedSignIn", () => {
     it("新しく作った回は「登録しました」", async () => {
         postReply = () => json(200, { username: "u-2", challengeAnswer: "a", created: true });
         render(<FederatedSignIn mode="signup" onError={vi.fn()} />);
-        await waitFor(() => expect(googleInits).toHaveLength(1));
+        await googleInitsAt(1);
+        const toast = nextToast();
         await act(async () => { googleInits[0].callback!({ credential: "t" }); });
-        await waitFor(() => expect(showToast).toHaveBeenCalledWith("登録しました", "success"));
+        expect(await toast).toEqual(["登録しました", "success"]);
+    });
+
+    // 英語の頁（2026-11-29）: 知らせと失敗の文も英語に。サーバーの日本語の理由は決まった英語の文に替える
+    it("英語の頁: 新しく作った回は「Signed up」", async () => {
+        postReply = () => json(200, { username: "u-2", challengeAnswer: "a", created: true });
+        render(<FederatedSignIn mode="continue" en onError={vi.fn()} />);
+        await googleInitsAt(1);
+        const signedUp = nextToast();
+        await act(async () => { googleInits[0].callback!({ credential: "t" }); });
+        expect(await signedUp).toEqual(["Signed up", "success"]);
+    });
+
+    it("英語の頁: 前からある人は「Logged in」", async () => {
+        render(<FederatedSignIn mode="continue" en onError={vi.fn()} />);
+        await googleInitsAt(1);
+        const loggedIn = nextToast();
+        await act(async () => { googleInits[0].callback!({ credential: "t" }); });
+        expect(await loggedIn).toEqual(["Logged in", "success"]);
+    });
+
+    it("英語の頁: 失敗の文も英語（サーバーの日本語の理由・つながらない・券で入れない）", async () => {
+        const onError = vi.fn();
+        const failed = () => new Promise<void>((resolve) => { onError.mockImplementation((m: string) => { if (m) resolve(); }); });
+        render(<FederatedSignIn mode="continue" en onError={onError} />);
+        await googleInitsAt(1);
+
+        postReply = () => json(409, { error: "ログイン中です。少し待ってからお試しください" });
+        let done = failed();
+        await act(async () => { googleInits.at(-1)!.callback!({ credential: "t" }); });
+        await done;
+        expect(onError).toHaveBeenLastCalledWith("Couldn't sign in. Please try again.");
+
+        await googleInitsAt(2);
+        fetchMock.mockImplementationOnce(async () => { throw new TypeError("Failed to fetch"); });
+        done = failed();
+        await act(async () => { googleInits.at(-1)!.callback!({ credential: "t" }); });
+        await done;
+        expect(onError).toHaveBeenLastCalledWith("Can't connect to the network. Check your connection and try again.");
+
+        await googleInitsAt(3);
+        postReply = () => json(200, { username: "u-1", challengeAnswer: "a", created: false });
+        loginWithTicket.mockResolvedValueOnce({ success: false, error: "コードが違います" });
+        done = failed();
+        await act(async () => { googleInits.at(-1)!.callback!({ credential: "t" }); });
+        await done;
+        expect(onError).toHaveBeenLastCalledWith("Couldn't sign in. Please try again.");
+        for (const [m] of onError.mock.calls) expect(m as string).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+    });
+
+    // 2026-11-29: 観光スポットの頁の投稿の誘い（`SpotPostJoin`）が使う形
+    it("「続ける」の形: Apple は「Apple で続ける」、Google は continue_with。線を出さない形（none）は「またはメールアドレスで」を出さない", async () => {
+        render(<FederatedSignIn mode="continue" placement="none" onError={vi.fn()} />);
+        expect(await screen.findByRole("button", { name: "Apple で続ける" })).toBeTruthy();
+        await waitFor(() => expect(googleRenders.length).toBeGreaterThan(0));
+        expect(googleRenders.at(-1)).toMatchObject({ text: "continue_with", locale: "ja" });
+        expect(googleInits.at(-1)).toMatchObject({ context: "use" });
+        expect(screen.queryByTestId("federated-or")).toBeNull();
+    });
+
+    it("英語の頁: Apple は「Continue with Apple」、Google の部品は英語", async () => {
+        render(<FederatedSignIn mode="continue" placement="none" en onError={vi.fn()} />);
+        expect(await screen.findByRole("button", { name: "Continue with Apple" })).toBeTruthy();
+        await waitFor(() => expect(googleRenders.length).toBeGreaterThan(0));
+        expect(googleRenders.at(-1)).toMatchObject({ locale: "en" });
+    });
+
+    it("🔴 入れたら続き（onSignedIn）を1回呼ぶ。作った回は true。失敗した回は呼ばない", async () => {
+        const onSignedIn = vi.fn();
+        const onIds = vi.fn();
+        postReply = () => json(200, { username: "u-3", challengeAnswer: "a", created: true });
+        render(<FederatedSignIn mode="continue" placement="none" onError={vi.fn()} onSignedIn={onSignedIn} onIds={onIds} />);
+        await googleInitsAt(1);
+        expect(onIds).toHaveBeenLastCalledWith({ apple: APPLE_WEB, google: GOOGLE_WEB });
+        await act(async () => { googleInits[0].callback!({ credential: "t" }); });
+        await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1));
+        expect(onSignedIn).toHaveBeenCalledWith(true);
+
+        onSignedIn.mockReset();
+        postReply = () => json(409, { error: "ログイン中です。少し待ってからお試しください" });
+        await googleInitsAt(2);
+        await act(async () => { googleInits[1].callback!({ credential: "t" }); });
+        await waitFor(() => expect(posts).toHaveLength(2));
+        await new Promise((r) => setTimeout(r, 0));
+        expect(onSignedIn).not.toHaveBeenCalled();
     });
 
     it("前に見た答えを覚え、次に開いたときは最初から出す。届かなかった回は控えを消さない", async () => {
