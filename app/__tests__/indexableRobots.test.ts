@@ -8,6 +8,9 @@ import { spotAreas } from "../../lib/data/spotLink";
 import { seasonTopics, themeTopics, countryTopics, seasonView, themeView, countryView, overseasView, topicMetadata } from "../../lib/data/spotTopics";
 import { collectionMetadata, collectionIndexMetadata } from "../../lib/server/collections";
 import { loadAllPhotos } from "../../lib/server/photos";
+import { spotPageHasPhotos } from "../../lib/server/spotPagePhotos";
+import { spotCoverImage } from "../../lib/data/spotImages";
+import { spotSamples } from "../../lib/data/spotSamples";
 import { collectEntries, isIndexableCollection, type CollectionType } from "../../lib/utils/collections";
 import { generateMetadata as spotMeta } from "../spots/[slug]/page";
 import { generateMetadata as areaMeta } from "../spots/area/[area]/page";
@@ -49,9 +52,22 @@ describe("pageRobots", () => {
 
 describe("検索に出すページの種類ごとに googlebot の指定が残る", () => {
     it("スポット（/spots/<slug>）", async () => {
-        const spot = visibleSpots(SPOTS).find(isPublished)!;
+        // 写真が0枚の頁は noindex（2026-11-29 札 journey.photo-ios#701）なので、写真のある頁を選ぶ
+        const photos = await loadAllPhotos();
+        const spot = visibleSpots(SPOTS).find((s) => isPublished(s) && spotPageHasPhotos(s, photos))!;
         expect(spot).toBeTruthy();
         expectIndexable(await spotMeta({ params: Promise.resolve({ slug: spot.slug }) }) as Meta, spot.slug);
+    });
+
+    it("写真が0枚のスポットは noindex, follow（実際の台帳。代表写真の無い、作例だけの頁は index）", async () => {
+        const photos = await loadAllPhotos();
+        const published = visibleSpots(SPOTS).filter(isPublished);
+        const none = published.find((s) => !spotPageHasPhotos(s, photos));
+        expect(none, "写真0枚の公開スポットが台帳に無い（この試験が何も確かめない）").toBeTruthy();
+        expect((await spotMeta({ params: Promise.resolve({ slug: none!.slug }) })).robots, none!.slug).toEqual(NOINDEX_FOLLOW_ROBOTS);
+        const samplesOnly = published.find((s) => !spotCoverImage(s) && spotSamples(s).length > 0);
+        expect(samplesOnly, "作例だけの公開スポットが台帳に無い（この試験が何も確かめない）").toBeTruthy();
+        expectIndexable(await spotMeta({ params: Promise.resolve({ slug: samplesOnly!.slug }) }) as Meta, samplesOnly!.slug);
     });
 
     it("観光スポットの一覧（/spots）", async () => {

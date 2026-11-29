@@ -36,7 +36,12 @@ function spot(slug: string, prefecture: string, over: Partial<Spot> = {}): Spot 
     };
 }
 
-const verified = { status: "published" as const, verifiedBy: "運営", verifiedAt: "2026-09-25" };
+/** 代表写真（写真が0枚の頁はサイトマップに載らないので、公開の行には1枚持たせる・2026-11-29 札 journey.photo-ios#701） */
+const cover = (slug: string): Pick<Spot, "coverImage"> => ({
+    coverImage: { src: `/images/spots/${slug}.jpg`, alt: slug, credit: "運営", license: "owner", checkedAt: "2026-09-25", verifiedPlace: true },
+});
+const published = { status: "published" as const, verifiedBy: "運営", verifiedAt: "2026-09-25" };
+const verified = { ...published, ...cover("verified") };
 
 describe("サイトマップ: 観光スポットは人が確かめた行だけ", () => {
     it("下書きの個別ページ・下書きしか無い県・確認1件の県は載らない", async () => {

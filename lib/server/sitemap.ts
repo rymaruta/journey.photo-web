@@ -1,8 +1,5 @@
 import type { MetadataRoute } from "next";
 import { esc } from "../utils/xmlEscape";
-import { readFile } from "fs/promises";
-import { existsSync } from "fs";
-import path from "path";
 import { siteConfig, publicImageUrl } from "../utils/seo";
 import { isSearchHidden } from "../utils/searchHidden";
 import { collectEntries, collectionPath, collectionIndexPath, isIndexableCollection, isIndexableCollectionIndex, photosInCollection, type CollectionType } from "../utils/collections";
@@ -10,8 +7,8 @@ import { SPOTS } from "../data/spots";
 import { spotAreas, visibleSpotsInArea } from "../data/spotLink";
 import { publishableSpots, visibleSpots } from "../utils/spotGuide";
 import { spotTopicSitemapEntries } from "../data/spotTopics";
-import RAW_PHOTOS from "@/lib/data/photos";
-import type { Photo } from "@/lib/data/photos";
+import { spotPageHasPhotos } from "./spotPagePhotos";
+import { loadAllPhotos } from "./photos";
 import { ROUTES } from "../routes";
 import { LEARN_ARTICLES } from "../data/learn/articles";
 import { HELP_PAGES, HELP_LAST_MODIFIED } from "../data/helpPages";
@@ -33,15 +30,6 @@ import { foodAreas, isFoodIndexable } from "../data/localFood";
  * 枠の都合で週1へ変えてある（CLAUDE.md）。写真の削除・非公開は API が
  * その場で再ビルドを頼むので、定期ビルド待ちにはならない。
  */
-
-async function loadPhotos(): Promise<Photo[]> {
-    const photosDataPath = path.join(process.cwd(), "app", "data", "photos.json");
-    if (existsSync(photosDataPath)) {
-        const data = await readFile(photosDataPath, "utf-8");
-        return JSON.parse(data) as Photo[];
-    }
-    return RAW_PHOTOS as Photo[];
-}
 
 // 出すURLはサイトのドメインに揃える（`publicImageUrl`）
 const toAbsolute = (src: string): string => publicImageUrl(src);
@@ -78,7 +66,9 @@ const isAreaLike = (url: string, baseUrl: string): boolean =>
 
 export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute.Sitemap>> {
     const baseUrl = siteConfig.url;
-    const photos = (await loadPhotos()).filter((p) => p.published !== false);
+    // 写真は頁と同じ口（`loadAllPhotos`）で読む。写真の有無で頁の noindex とサイトマップを決めるので、
+    // 別の読み方を持たない（2026-11-29 札 journey.photo-ios#701。それまでここに同じ読み込みの写しがあった）
+    const photos = (await loadAllPhotos()).filter((p) => p.published !== false);
 
     // 写真ページ: 画像サイトマップ付き（Google 画像検索への露出を強化）
     const photoUrls: MetadataRoute.Sitemap = photos.map((p) => ({
@@ -160,18 +150,21 @@ export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute
     /**
      * **公式撮影地ガイド。**
      *
-     * 🔴 **写真の枚数では絞らない。** 投稿0枚でも、公開の条件
-     * （`publishBlockers`）を満たすガイドは索引に出す——それが今回の設計の肝
+     * 投稿0枚でも、公開の条件（`publishBlockers`）を満たすガイドは頁を建てる
      * （owner:「写真件数を、公式撮影地ガイドの公開条件にしないでください」）。
      *
      * **未公開のスポットは載せない**（`publishableSpots` が下書きと情報不足を落とす）。
      * `lastModified` は**そのスポットの確認日**——中身は写真ではなく人が書いた
      * 文章なので、写真の更新に連動させると嘘になる。
+     *
+     * 2026-11-29 判断（札 journey.photo-ios#701 の案1・owner 承認）: ただし**写真が1枚も無い頁
+     * （代表写真・作例・利用者の写真のどれも無い）は載せない**（頁は `noindex`。どちらも `spotPageHasPhotos` で決める）。
+     * 写真が入れば次のビルドで戻る。県・テーマ・市区町村の一覧は今までどおり
      */
     const spots = publishableSpots(SPOTS);
     const latestUpdatedAt = (rows: readonly { updatedAt?: string }[]): string | undefined =>
         rows.map((r) => r.updatedAt).filter((t): t is string => !!t).sort().pop();
-    const spotUrls: MetadataRoute.Sitemap = spots.map((sp) => ({
+    const spotUrls: MetadataRoute.Sitemap = spots.filter((sp) => spotPageHasPhotos(sp, photos)).map((sp) => ({
         url: `${baseUrl}/spots/${sp.slug}`,
         ...lm(sp.updatedAt ? new Date(sp.updatedAt) : undefined),
         changeFrequency: "monthly" as const,
