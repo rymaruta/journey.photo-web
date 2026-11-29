@@ -152,7 +152,13 @@ async function cognito() {
  * 「問題なし」に見えるので、組み立てだけ切り出して直接見る
  * （`cdnLines` / `reportFunctions` と同じ判断）。
  */
-function userGroupLines({ groups, confirmed, inGroup, poolId }) {
+/**
+ * **admin の人は `user` に入れない**（`repair-user-groups.js` の `planRepair` と同じ判断。権限の判定は排他）。
+ * 入っていなくても投稿できる（`useMemberGate` は `user` か `admin` で通す）ので、抜けている人に数えない。
+ * 2026-11-29 判断（札 #764）: 数えていたので、運営の admin 1人を「投稿できない人」と出し続けていた
+ * （9/16 から 11/29 まで毎回。`repair-user-groups` の下見は「入れ直す人 0人」で、食い違っていた）
+ */
+function userGroupLines({ groups, confirmed, inGroup, admins = [], poolId }) {
     const out = [];
     out.push(`  グループ: ${groups.length ? groups.join(", ") : "**1つも無い**"}`);
     if (!groups.includes("user")) {
@@ -161,8 +167,8 @@ function userGroupLines({ groups, confirmed, inGroup, poolId }) {
         out.push(`     直すコマンド: aws cognito-idp create-group --user-pool-id ${poolId} --group-name user`);
         return out;
     }
-    const missing = confirmed.filter((u) => !inGroup.includes(u));
-    out.push(`  確認済みの利用者: ${confirmed.length}人 / \`user\` グループ: ${inGroup.length}人`);
+    const missing = confirmed.filter((u) => !inGroup.includes(u) && !admins.includes(u));
+    out.push(`  確認済みの利用者: ${confirmed.length}人 / \`user\` グループ: ${inGroup.length}人 / \`admin\` グループ: ${admins.length}人`);
     if (missing.length === 0) {
         out.push("  ✅ 全員がグループに入っています（投稿できない原因は別）");
         return out;
@@ -225,7 +231,23 @@ async function userGroups() {
         return;
     }
 
-    for (const l of userGroupLines({ groups, confirmed, inGroup, poolId })) line(l);
+    const admins = [];
+    if (groups.includes("admin")) {
+        try {
+            let token;
+            do {
+                const res = await idp.send(new ListUsersInGroupCommand({ UserPoolId: poolId, GroupName: "admin", Limit: 60, NextToken: token }));
+                for (const u of res.Users ?? []) admins.push(u.Username);
+                token = res.NextToken;
+            } while (token);
+        } catch (e) {
+            line(`  admin グループの中を読めませんでした（${e.name}）`);
+            line("  → **確認できていません**");
+            return;
+        }
+    }
+
+    for (const l of userGroupLines({ groups, confirmed, inGroup, admins, poolId })) line(l);
 }
 
 /**

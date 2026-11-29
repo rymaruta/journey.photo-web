@@ -106,8 +106,29 @@ describe("postConfirmation", () => {
         await expect(invoke(event())).resolves.toBeTruthy();
     });
 
-    it("確認以外のトリガー（管理者による確認など）では何もしない", async () => {
+    // 2026-11-29（札 #764）: 管理者が確認した人（コンソールの「アカウントを確認」）も、登録が済んだ人。
+    // 対象外にしていたので、グループにもプロフィールの行にも入らなかった
+    it("管理者による確認でも、グループに入れてプロフィールの行を作る", async () => {
         await invoke(event("PostConfirmation_AdminConfirmSignUp"));
+        expect(mockCognitoSend).toHaveBeenCalledTimes(1);
+        expect(mockDdbSend).toHaveBeenCalledTimes(1);
+        expect(inputOf(mockDdbSend).Item.userId).toBe("sub-1");
+    });
+
+    it("管理者による確認は、登録の数に数えない（本人が確認した回だけ数える）", async () => {
+        const logs: string[] = [];
+        const spy = vi.spyOn(console, "log").mockImplementation((m: unknown) => { logs.push(String(m)); });
+        try {
+            await invoke(event("PostConfirmation_AdminConfirmSignUp"));
+            await invoke(event("PostConfirmation_ConfirmSignUp"));
+        } finally {
+            spy.mockRestore();
+        }
+        expect(logs.filter((l) => l.includes(`"metric":"signup"`))).toHaveLength(1);
+    });
+
+    it("知らないトリガーでは何もしない", async () => {
+        await invoke(event("PostConfirmation_Unknown"));
         expect(mockCognitoSend).not.toHaveBeenCalled();
         expect(mockDdbSend).not.toHaveBeenCalled();
     });
