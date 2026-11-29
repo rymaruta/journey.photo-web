@@ -19,11 +19,12 @@
  *     「型の分からない読み手」として数え、そこから読まれる塊は共通の扱いにする
  *  2. 参照: 頁と塊の中の文字から、塊のファイル名（`0vubw9yw9a3vn.js` など）を全部拾い、塊から塊へもたどる
  *     （動的な import の `"static/chunks/….js"`、CSS の `url(../media/….woff2)`）。拾いすぎは「共通」に倒れるだけで安全
- *  3. モジュール: JS の塊を実行せずに読み（`vm` の中で `TURBOPACK.push` の引数だけを受け取る）、塊に入っている
+ *  3. モジュール: JS の塊を `vm` の中で動かし（`TURBOPACK.push` の引数だけを受け取り、モジュールを作る関数は呼ばない）、塊に入っている
  *     モジュールの番号を出す。**同じモジュールが別の塊に写されていても**、番号ごとに読む頁の型を合わせて数える
  *     縮めたときの短い名前は塊ごとに違うので、名前の付け方を除いた形でくらべる（`canonicalSource`）
  *  4. 指紋に入れるのは、2つ以上の型（か、型の分からない読み手）が読む**モジュールの番号と中身**と、
- *     読めない形の JS の塊・2つ以上の型が読む CSS と字の、塊の中身。
+ *     読めない形の JS の塊・2つ以上の型が読む CSS と字の、塊の中身と、
+ *     1つの型だけのモジュールを頁が指す「番号と export 名」の組（開いたままのタブが落ちないため・`stableBuildId.js`）。
  *     turbopack は共通のモジュールを頁ごとの塊に写すので（2026-11-29 の本番と同じ形のビルドで 570 個中 192 個が2つ以上の塊にあった）、
  *     塊ごとに数えると、頁の型だけの塊がほとんど無くなる。混ざるのはモジュールの番号の単位なので、番号の単位で数える
  *
@@ -39,6 +40,8 @@ const crypto = require("crypto");
 const TEXT_EXT = new Set([".html", ".txt", ".js", ".json", ".css", ".xml", ".webmanifest", ".map", ".rsc", ".meta"]);
 /** 型の分からない読み手（ここから読まれる塊は共通の扱い） */
 const UNKNOWN = "\0unknown";
+/** RSC のクライアント参照 `I[番号,[塊…],"export 名"…]`（txt はそのまま、HTML の中は `\"` に包まれている） */
+const CLIENT_REF = /I\[(\d+),\[[^\]]*\],\\?"([^"\\]+)\\?"/g;
 /** 塊のファイル名らしい文字の並び（前後は名前に使わない字で区切られている） */
 const NAME_TOKEN = /[A-Za-z0-9_~.-]+\.(?:js|css|woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|avif|ico|wasm|json|map|txt)/g;
 
@@ -124,7 +127,7 @@ function chunkModules(code) {
  * （2026-11-29 の本番と同じ形のビルドで、2つ以上の塊にあるモジュール 192 個のうち 174 個が、`n`/`a`/`s` のような
  * 名前だけ違っていた。塊の中の別のモジュールを変えると、同じ共通のモジュールの名前も変わりうる）。
  * 関数の中で宣言された名前（引数・変数・関数）だけを、出てくる順に `$0`, `$1`… へ置き換える。
- * 外の名前（`document` など）・プロパティの名前・文字列は変えない。`{i}` の略記は `{i:$5}` に開く（キーの名前は残す）。
+ * 外の名前（`document` など）・プロパティの名前・文字列は変えない。`{i}` の略記は `{i:$5}` に、`{i=1}` は `{i:$5=1}` に開く（キーの名前は残す）。
  * 読めない文は、そのまま返す（違いを見逃さない側）。
  */
 function canonicalSource(source) {
@@ -140,7 +143,11 @@ function canonicalSource(source) {
     const scopes = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: "script" }).scopes;
     const shorthand = new Set();
     (function visit(node) {
-        if (node.type === "Property" && node.shorthand && node.value.type === "Identifier") shorthand.add(node.value.range[0]);
+        if (node.type === "Property" && node.shorthand) {
+            // `{a}` と、既定値つきの `{a=1}`（分割代入。value は AssignmentPattern で、left が名前）
+            const id = node.value.type === "AssignmentPattern" ? node.value.left : node.value;
+            if (id.type === "Identifier") shorthand.add(id.range[0]);
+        }
         for (const key of Object.keys(node)) {
             const v = node[key];
             if (Array.isArray(v)) { for (const c of v) if (c && typeof c.type === "string") visit(c); }
@@ -210,6 +217,8 @@ function sharedFingerprintEntries(outDir, { nextDir, buildId }) {
         for (const r of refs) set.add(r);
     };
     let pages = 0;
+    /** 頁が指すクライアント参照（番号と export 名）。HTML の中では `\"` に包まれている */
+    const clientRefs = new Set();
     const staticSet = new Set(staticFiles.map((f) => `_next/static/${f}`));
     for (const rel of walk(outDir)) {
         if (staticSet.has(rel)) continue; // 塊どうしの参照は下でたどる
@@ -222,6 +231,7 @@ function sharedFingerprintEntries(outDir, { nextDir, buildId }) {
             if (type) { reader = type; pages++; }
         }
         addDirect(reader, findRefs(text, new Set()));
+        for (const m of text.matchAll(CLIENT_REF)) clientRefs.add(`${m[1]}\0${m[2]}`);
     }
     const knownRoutes = [...direct.keys()].filter((k) => k !== UNKNOWN);
     if (pages === 0) return { ok: false, reason: "頁を頁の型に分けられない" };
@@ -284,6 +294,11 @@ function sharedFingerprintEntries(outDir, { nextDir, buildId }) {
         if (modules) continue; // 読めた JS は、下でモジュールごとに入れる
         if (modules === undefined && onlyRouteOf(readers.get(f))) continue; // 1つの型だけが読む CSS・字
         entries.add(`file\0${f}\0${digest(fs.readFileSync(path.join(staticDir, f)))}`);
+    }
+    // 1つの型だけのモジュールは中身を入れない代わりに、頁が指す export 名を入れる（`stableBuildId.js` の「落ちる形は防ぐ」）
+    for (const ref of clientRefs) {
+        const [id] = ref.split("\0");
+        if (moduleReaders.has(id) && onlyRouteOf(moduleReaders.get(id))) entries.add(`export\0${ref}`);
     }
     for (const [id, set] of moduleReaders) {
         if (onlyRouteOf(set)) { privateModules++; continue; }
