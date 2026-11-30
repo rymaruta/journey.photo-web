@@ -34,7 +34,7 @@ vi.mock("amazon-cognito-identity-js", () => ({
 }));
 
 import { signInWithTicket } from "../cognito";
-import { appleDisplayName, appleRedirectUri, makeNonce, validWebClientId } from "../federated";
+import { appleDisplayName, appleRedirectUri, makeNonce, prepareApple, validWebClientId } from "../federated";
 
 beforeEach(() => {
     user.flow = "";
@@ -89,5 +89,20 @@ describe("小さな部品", () => {
         expect(a.raw).not.toBe(b.raw);
         expect(a.raw.length).toBeGreaterThanOrEqual(40);
         expect(a.hashed).toBe(createHash("sha256").update(a.raw).digest("hex"));
+    });
+
+    // 札 journey.photo-ios#784: Apple の部品は頁に1つで、最後の init が勝つ。外した画面・古い準備は渡さない
+    it("🔴 Apple の準備: nonce ができた時にもう要らなければ、Apple の部品に渡さず null", async () => {
+        const init = vi.fn();
+        vi.stubGlobal("window", { AppleID: { auth: { init, signIn: vi.fn() } } });
+        try {
+            expect(await prepareApple("com.journeyphoto.web", "https://journey.photo", () => false)).toBeNull();
+            expect(init).not.toHaveBeenCalled();
+            const prep = await prepareApple("com.journeyphoto.web", "https://journey.photo", () => true);
+            expect(init).toHaveBeenCalledTimes(1);
+            expect(init.mock.calls[0][0]).toMatchObject({ state: prep!.state, nonce: prep!.nonce.hashed, redirectURI: "https://journey.photo/login" });
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });
