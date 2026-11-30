@@ -1631,7 +1631,7 @@ export default function StoriesBar() {
                                 <div className="flex items-center justify-between gap-2 px-1">
                                     {/* **1行に収める。** 折り返すと右のボタンとぶつかる（実測） */}
                                     <p id="story-text-style-label" className="text-[12px] text-white/70 truncate">
-                                        {locale === "en" ? "Drag to move · tap to select" : "なぞって移動・触って選択"}
+                                        {locale === "en" ? "Drag to move, tap to select" : "なぞって移動、触って選択"}
                                     </p>
                                     <div className="flex gap-2 flex-shrink-0">
                                         {/* 消す。**選んでいるときだけ**（押しても効かない的を置かない）。
@@ -2047,7 +2047,7 @@ export default function StoriesBar() {
                                         value={songQuery}
                                         onChange={(e) => setSongQuery(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { e.preventDefault(); void searchDraftSongs(); } }}
-                                        placeholder={locale === "en" ? "Song or artist" : "曲名・アーティスト名"}
+                                        placeholder={locale === "en" ? "Song or artist" : "曲名かアーティスト名"}
                                         autoFocus
                                         className="flex-1 min-w-0 px-3 py-2 bg-white/10 rounded-full text-white text-sm placeholder:text-white/40 focus:outline-none focus:bg-white/15"
                                         style={{ fontSize: "16px" }}

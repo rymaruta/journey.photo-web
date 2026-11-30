@@ -126,7 +126,7 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
             return;
         }
         if (chosen.length >= STORIES_PER_HIGHLIGHT) {
-            showToast(isJa ? `1つのハイライトに入れられるのは${STORIES_PER_HIGHLIGHT}件までです` : `A highlight holds up to ${STORIES_PER_HIGHLIGHT} stories`, "error");
+            showToast(isJa ? `1つのハイライトに入れられるのは${STORIES_PER_HIGHLIGHT}本までです` : `A highlight holds up to ${STORIES_PER_HIGHLIGHT} stories`, "error");
             return;
         }
         setSelected([...selected, s.id]);
@@ -230,7 +230,7 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
 
                 {missing > 0 && (
                     <p className="text-xs text-white/60 mb-3">
-                        {isJa ? `${missing}件はアーカイブから消えているため、保存すると外れます` : `${missing} ${missing === 1 ? "story is" : "stories are"} no longer in your archive and will be dropped on save`}
+                        {isJa ? `${missing}本はアーカイブから消えているため、保存すると外れます` : `${missing} ${missing === 1 ? "story is" : "stories are"} no longer in your archive and will be dropped on save`}
                     </p>
                 )}
 

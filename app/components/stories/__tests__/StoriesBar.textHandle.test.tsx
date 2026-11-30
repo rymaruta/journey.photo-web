@@ -462,3 +462,12 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
         expect(voteButton()).toBeDisabled();
     });
 });
+
+describe("文字の欄の案内（2026-11-30・「・」で区切らない）", () => {
+    it("「なぞって移動、触って選択」と「、」で続ける", async () => {
+        await pickImage();
+        await type("朝");
+        const hint = document.getElementById("story-text-style-label");
+        expect(hint?.textContent).toBe("なぞって移動、触って選択");
+    });
+});
