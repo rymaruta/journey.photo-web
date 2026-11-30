@@ -76,7 +76,7 @@ describe("HomeMosaic", () => {
         expect(a.hasAttribute("aria-label"), "中身と違う名前を上書きしている").toBe(false);
         const name = nameOf(a);
         // 画面に見えている文字（撮影地・名前と時期・数）が、見えている順のまま名前に入る
-        const visible = ["パリ", "丸田 · 2日前", "3"];
+        const visible = ["パリ", "丸田 2日前", "3"];
         let at = 0;
         for (const v of visible) { const i = name.indexOf(v, at); expect(i, `${v} が名前に無い: ${name}`).toBeGreaterThanOrEqual(0); at = i + v.length; }
         expect(name.startsWith("題a")).toBe(true);        // 先頭は写真の説明（題）
@@ -112,12 +112,13 @@ describe("HomeMosaic", () => {
         expect(label).toMatch(/、いいね 3件$/);
     });
 
-    it("写真の上に撮影地（最初の区切りまで）と「名前 · ◯日前」を重ねる。2枚の段は名前だけ", () => {
+    it("写真の上に撮影地（最初の区切りまで）と「名前 ◯日前」を重ねる（「·」で区切らない）。2枚の段は名前だけ", () => {
         const { container } = render(<HomeMosaic photos={["a", "b", "c"].map((i) => photo(i))} locale="ja" />);
         const [hero, pair] = tiles(container);
         expect(hero.textContent).toContain("パリ");
         expect(hero.textContent).not.toContain("フランス");
-        expect(hero.textContent).toContain("丸田 · 2日前");
+        expect(hero.textContent).toContain("丸田 2日前");
+        expect(hero.textContent, "名前と時期を「·」で区切っている").not.toContain("·");
         expect(pair.textContent).toContain("丸田");
         expect(pair.textContent).not.toContain("日前");
     });

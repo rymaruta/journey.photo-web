@@ -6,7 +6,7 @@ import { HeartIcon, Square2StackIcon } from "@heroicons/react/24/outline";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
-import { timeAgo } from "@/lib/stories";
+import { relativeTime } from "@/lib/utils/relativeTime";
 import { editorialLargeIndexes, shortPlace } from "@/lib/utils/editorialLayout";
 import Thumb from "./Thumb";
 import { MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES } from "./gridSizes";
@@ -93,8 +93,8 @@ function HomeTile({ photo, locale, large = false, priority = false, lcp = false,
     const author = photo.displayName || (isJa ? "旅人" : "Traveler");
     const hydrated = useAfterHydration();
     // 投稿した時期は大きい段だけ（2枚の段は名前だけ・iOS と同じ）
-    const ago = large && hydrated && photo.createdAt ? timeAgo(photo.createdAt, isJa ? "ja" : "en") : "";
-    const byline = ago ? `${author} · ${ago}` : author;
+    // 2026-11-30 判断: 書き方はコメント・お知らせと同じ `relativeTime`（6日前までは「3日前」、それより前は日付・iOS と同じ）
+    const ago = large && hydrated && photo.createdAt ? relativeTime(photo.createdAt, isJa ? "ja" : "en") : "";
     const likes = photo.likes ?? 0;
     // 持ち主が選んだ見せたい位置（`CropFramePicker`）。16:9 の枠がいちばん大きく切り落とすので効く
     const objectPosition = photo.focalPoint
@@ -145,8 +145,11 @@ function HomeTile({ photo, locale, large = false, priority = false, lcp = false,
                        style={{ fontSize: large ? "22px" : "18px", lineHeight: 1.25, textShadow: "0 1px 4px rgba(0,0,0,0.4)" }}>
                         {place}
                     </p>
+                    {/* 名前と時期は「·」で区切らない（owner の好み・2026-11-12）。時期は薄い字と空きで分ける。
+                        読み上げは空白1つで続く（「丸田 2日前」） */}
                     <p className="m-0 text-white/80 truncate" style={{ fontSize: "12px", lineHeight: "14px", marginTop: 2 }}>
-                        {byline}
+                        {author}
+                        {ago && <>{" "}<span className="text-white/60" style={{ marginLeft: 4 }}>{ago}</span></>}
                     </p>
                 </div>
             ) : (
@@ -154,7 +157,7 @@ function HomeTile({ photo, locale, large = false, priority = false, lcp = false,
                     <div aria-hidden="true" className="absolute inset-x-0 bottom-0 pointer-events-none"
                          style={{ height: 56, background: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.55))" }} />
                     {/* 撮影地が無い写真は名前を重ねない（iOS と同じ）が、**誰の写真かは読ませる** */}
-                    <span className="sr-only">{byline}</span>
+                    <span className="sr-only">{author}</span>
                 </>
             )}
 

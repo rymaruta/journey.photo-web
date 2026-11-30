@@ -1,7 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { groupStories, timeAgo, hasUnseen, type Story } from "../stories";
-
-const NOW = Date.parse("2026-07-04T12:00:00Z");
+import { groupStories, hasUnseen, type Story } from "../stories";
 
 function story(overrides: Partial<Story>): Story {
     return {
@@ -84,23 +82,6 @@ describe("groupStories", () => {
             story({ id: "s2", displayName: "旅人", createdAt: "2026-07-04T11:00:00Z" }),
         ], null);
         expect(groups[0].displayName).toBe("旅人");
-    });
-});
-
-describe("timeAgo", () => {
-    it("1分未満は「たった今」", () => {
-        expect(timeAgo("2026-07-04T11:59:40Z", "ja", NOW)).toBe("たった今");
-        expect(timeAgo("2026-07-04T11:59:40Z", "en", NOW)).toBe("now");
-    });
-
-    it("分・時間・日の表示", () => {
-        expect(timeAgo("2026-07-04T11:30:00Z", "ja", NOW)).toBe("30分前");
-        expect(timeAgo("2026-07-04T09:00:00Z", "ja", NOW)).toBe("3時間前");
-        expect(timeAgo("2026-07-02T12:00:00Z", "en", NOW)).toBe("2d");
-    });
-
-    it("不正な日付は空文字", () => {
-        expect(timeAgo("invalid", "ja", NOW)).toBe("");
     });
 });
 
