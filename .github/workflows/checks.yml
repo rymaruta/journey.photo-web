@@ -3,6 +3,8 @@ name: Checks
 # PRの作成・更新時と develop への反映時に自動で型・lint・テストを確認する。
 # Actions使用量を抑えるため、変更対象を限定し、同じPRの古い実行をキャンセルする。
 # 手動実行も残す。デプロイはこのワークフローでは行わない。
+# 2026-11-30 判断: ワークフローのどれかが変わったら流す（前は checks.yml だけ）。試験がワークフローの中身を読む
+# （`scripts/__tests__/deployTargets.test.ts` など）ので、dependabot の Actions の上げが deploy-api.yml だけを変えても確かめる。
 permissions:
   contents: read
 
@@ -16,7 +18,7 @@ on:
       - "content/**"
       - "scripts/**"
       - "public/**"
-      - ".github/workflows/checks.yml"
+      - ".github/workflows/**"
       - "package.json"
       - "package-lock.json"
       - "api/package.json"
@@ -34,7 +36,7 @@ on:
       - "content/**"
       - "scripts/**"
       - "public/**"
-      - ".github/workflows/checks.yml"
+      - ".github/workflows/**"
       - "package.json"
       - "package-lock.json"
       - "api/package.json"
