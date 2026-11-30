@@ -10,6 +10,7 @@ import Link from "next/link";
 import { ChatBubbleOvalLeftIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useComments, type CommentItem } from "../../lib/hooks/useComments";
 import { threadComments } from "../../lib/utils/commentThreads";
+import { relativeTime } from "../../lib/utils/relativeTime";
 import { useAuth } from "../auth/context";
 import { useToast } from "../../lib/hooks/useToast";
 import { useGuestPrompt } from "../../lib/hooks/useGuestPrompt";
@@ -30,15 +31,6 @@ type Props = {
 function replyLabel(c: CommentItem, locale: "ja" | "en"): string {
     const who = c.name;
     return locale === "en" ? `Reply to ${who}` : `${who}さんに返信`;
-}
-
-function timeAgo(iso: string, locale: "ja" | "en"): string {
-    const t = Date.parse(iso);
-    if (isNaN(t)) return "";
-    const days = Math.floor((Date.now() - t) / 86400000);
-    if (days <= 0) return locale === "en" ? "today" : "今日";
-    if (days === 1) return locale === "en" ? "yesterday" : "昨日";
-    return locale === "en" ? `${days}d ago` : `${days}日前`;
 }
 
 /**
@@ -198,7 +190,7 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                                                 {c.name}
                                             </Link>
                                         )}
-                                        <span className="text-[12px] text-white/50 flex-shrink-0">{timeAgo(c.t, locale)}</span>
+                                        <span className="text-[12px] text-white/50 flex-shrink-0">{relativeTime(c.t, locale)}</span>
                                         {canDelete && (
                                             <button
                                                 onClick={() => void remove(c.id).then((ok) => {

@@ -19,6 +19,7 @@ import { HEADER_ICON_BTN, HEADER_ICON_BTN_STYLE, HEADER_ICON_STYLE } from "./hea
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import { lockBodyScroll, unlockBodyScroll } from "../../lib/utils/scrollLock";
 import { nextTabIndex } from "../../lib/utils/tabKeys";
+import { calendarDaysAgo, pastDay } from "../../lib/utils/relativeTime";
 import { EmptyState, ErrorState, LoadingState } from "./StateViews";
 import { badgeImage, badgeLabel, isBadgeKey } from "../../lib/data/badges";
 
@@ -69,8 +70,6 @@ type Notif = {
 
 /** 常駐ぶんの再取得の間隔。短くしすぎると人数×頻度でAPI が増える */
 const POLL_MS = 60_000;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * PC の境目。**1024px から別の形にする**（owner の指示 2026-09-22
@@ -197,22 +196,7 @@ const BUCKET_LABEL: Record<NotifBucket, { ja: string; en: string }> = {
     older: { ja: "それ以前", en: "Earlier" },
 };
 
-/**
- * 暦日の差（**転がる24時間ではなく、日付が何回変わったか**）。
- *
- * 🔴 `Math.floor((now - at) / DAY_MS)` だと、**午前0時を回った直後に
- * 「今日」の見出しの下に昨日の夜の通知が並ぶ**。しかも行は時刻だけを
- * 出す（下の `fmtTime`）ので、**午前1時に「今日 23:00」＝まだ来ていない
- * 時刻**に見える。見出しを暦日の言葉（今日・昨日）にした以上、判定も
- * 暦日にしないと表示が嘘になる。
- *
- * `Math.round` なのは夏時間のため（23時間・25時間の日がある）。
- */
-export function calendarDaysAgo(at: number, now: number): number {
-    const a = new Date(at); a.setHours(0, 0, 0, 0);
-    const b = new Date(now); b.setHours(0, 0, 0, 0);
-    return Math.round((b.getTime() - a.getTime()) / DAY_MS);
-}
+// 暦日の差は `lib/utils/relativeTime.ts`（コメントの「何分前」と共用・2026-11-30）
 
 /**
  * どの見出しの下に置くか。
@@ -531,8 +515,8 @@ export default function NotificationsBell() {
      *
      *     今日      → 時刻（14:32）      見出しが「今日」と言っているので繰り返さない
      *     昨日      → 時刻（23:10）      **同上**。「昨日」の見出しを足したので
-     *     1週間以内 → 「3日前」
-     *     それ以前  → 日付（8/22）       「45日前」より置き場所が分かる
+     *     6日前まで → 「3日前」
+     *     それ以前  → 日付（10月9日、去年より前は 2025年10月9日）「45日前」より置き場所が分かる。iOS と同じ書き方（`pastDay`）
      *
      * 以前は今日のぶんも「今日」と書いていた。見出しを足した以上、
      * そのままだと**同じ語が2つ並ぶ**。
@@ -570,9 +554,9 @@ export default function NotificationsBell() {
         if (bucket === "today" || bucket === "yesterday") return clock;
         // 先の時刻（端末の時計がずれている）も「今日」側に倒す
         if (days <= 0) return clock;
-        if (days === 1) return locale === "en" ? "yesterday" : "昨日";
-        if (days <= 7) return locale === "en" ? `${days}d ago` : `${days}日前`;
-        return `${d.getMonth() + 1}/${d.getDate()}`;
+        // 昨日より前は iOS と同じ書き方（2026-11-30 判断・`pastDay`）: 6日前までは「3日前」、それより前は
+        // 「10月9日」、去年より前は「2025年10月9日」。前は7日前まで「N日前」、それより前は年の無い「10/9」だった
+        return pastDay(t, days, locale, now);
     };
 
     /**
