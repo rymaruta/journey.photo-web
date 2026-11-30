@@ -30,6 +30,7 @@ import { CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../../components/chipStyles";
 import { coverCandidates, type CoverCandidateRow, type CoverSort } from "../../../lib/utils/coverCandidates";
 import { fetchImageBytes } from "../../../lib/utils/imageBytes";
 import { claimProfileReward, rewardToast } from "../../../lib/utils/profileReward";
+import { isThemeColor, isHiddenFromRing, RING_HIDDEN_NOTICE } from "../../../lib/utils/profileColorRing";
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
 
 type SongEntry = {
@@ -101,8 +102,6 @@ const LINK_SONG_KEYS = ["songUrl", "songStart", "songEnd"] as const;
  * 虹の丸（パレット）と「なし」だけにした。前に見本から選んだ色もふつうの #rrggbb なので、そのまま使える
  */
 const THEME_PICKER_START = "#38bdf8";
-/** 保存の形（サーバーの `userProfile.ts` と同じ）。合わない値は「なし」と同じに扱う */
-const THEME_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 /** @名に使える形へ寄せる（英小文字・数字・`_` のみ）。入力欄の説明と対 */
 function cleanUsername(v: string): string {
@@ -132,7 +131,7 @@ export default function ProfileEditPage() {
     const [themeColor, setThemeColor] = useState("");
     // 色が入っている＝虹の丸をその色で塗って選択中に見せる（パレットで選んだ色も、前の見本の色も）。
     // 入っていなければ「なし」が選択中。いつもどちらか1つだけが選ばれる
-    const hasThemeColor = THEME_COLOR_RE.test(themeColor);
+    const hasThemeColor = isThemeColor(themeColor);
     const [instagram, setInstagram] = useState("");
     const [website, setWebsite] = useState("");
     // マイBGMプレイリスト: アプリ内検索で選んだ曲（最大5曲・順に再生）
@@ -1031,10 +1030,17 @@ export default function ProfileEditPage() {
                                 </span>
                             </button>
                         </div>
+                        {/* 顔の周りの輪に出ない色（暗い色と真鍮に近い色・`isHiddenFromRing`）は、選べるまま一言だけ添える
+                            （iOS の `ThemeColorField` と同じ文・2026-11-29） */}
+                        {isHiddenFromRing(themeColor) && (
+                            <p data-testid="profile-theme-color-ring-hidden" role="status" className="text-xs text-white/70 mt-1.5">
+                                {locale === "en" ? RING_HIDDEN_NOTICE.en : RING_HIDDEN_NOTICE.ja}
+                            </p>
+                        )}
                         <p className="text-xs text-white/50 mt-1.5">
                             {locale === "en"
-                                ? "Tap the rainbow circle to choose any color. It colors the ring around your icon in user search."
-                                : "虹の丸を押すと、好きな色を選べます。ユーザー検索で、アイコンの周りの輪がこの色になります。"}
+                                ? "Tap the rainbow circle to choose any color. It colors the ring around your photo on your profile and in user search."
+                                : "虹の丸を押すと、好きな色を選べます。プロフィールとユーザー検索で、顔の周りの輪がこの色になります。"}
                         </p>
                     </div>
 
