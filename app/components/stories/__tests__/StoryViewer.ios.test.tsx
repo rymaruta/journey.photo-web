@@ -86,9 +86,9 @@ describe("#3 自動で次へ進んでも BGM が鳴る", () => {
             item("v1", { mediaType: "video", src: "https://cdn/x/v1.mp4" }),
             item("v2", { mediaType: "video", src: "https://cdn/x/v2.mp4" }),
         ]);
-        // 1本目で音をオンにする（シートの「ミュート解除」）
+        // 1本目で音をオンにする（シートの「音を出す」）
         fireEvent.click(screen.getByRole("button", { name: /その他|メニュー|操作/ }));
-        fireEvent.click(screen.getByRole("button", { name: "ミュート解除" }));
+        fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
         // 2本目へ（新しい <video> が音ありで自動再生を試みる → iOS は断る）
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
         const v2 = document.querySelector("video")!;
@@ -115,11 +115,11 @@ describe("#3 鳴らし直しの途中で止めた・送ったときは一時停�
         };
         view(twoVideos());
         fireEvent.click(screen.getByRole("button", { name: /その他|メニュー|操作/ }));
-        fireEvent.click(screen.getByRole("button", { name: "ミュート解除" }));
+        fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
         await act(async () => { fireEvent.loadedData(document.querySelector("video")!); });
         await act(async () => { for (let k = 0; k < 5; k++) await Promise.resolve(); });
-        expect(screen.queryByRole("button", { name: "再生" }), "中断を「断られた」と読んで止めた").toBeNull();
+        expect(screen.queryByRole("button", { name: "再開" }), "中断を「断られた」と読んで止めた").toBeNull();
     });
 
     it("消音でも断られて止めたのは、送ったら解く（先の画像まで止まったままにしない）", async () => {
@@ -131,9 +131,9 @@ describe("#3 鳴らし直しの途中で止めた・送ったときは一時停�
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
         await act(async () => { fireEvent.loadedData(document.querySelector("video")!); });
         await act(async () => { for (let k = 0; k < 5; k++) await Promise.resolve(); });
-        expect(screen.getByRole("button", { name: "再生" }), "低電力モードの前提が作れていない").toBeTruthy();
+        expect(screen.getByRole("button", { name: "再開" }), "低電力モードの前提が作れていない").toBeTruthy();
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
-        expect(screen.queryByRole("button", { name: "再生" }), "画像まで止まったまま").toBeNull();
+        expect(screen.queryByRole("button", { name: "再開" }), "画像まで止まったまま").toBeNull();
     });
 });
 
@@ -157,12 +157,12 @@ describe("#3 自動再生の一時停止の印（レビューで見張りが無�
         await act(async () => { for (let k = 0; k < 5; k++) await Promise.resolve(); });
         // 自動再生を断られて止まった → 同じストーリーで自分で再開 → 自分で止める → 送る
         unlocked = true;
-        await act(async () => { fireEvent.click(screen.getByRole("button", { name: "再生" })); });
-        expect(screen.queryByRole("button", { name: "再生" }), "再開できていない（前提）").toBeNull();
+        await act(async () => { fireEvent.click(screen.getByRole("button", { name: "再開" })); });
+        expect(screen.queryByRole("button", { name: "再開" }), "再開できていない（前提）").toBeNull();
         await act(async () => { fireEvent.keyDown(document, { key: " " }); });
-        expect(screen.getByRole("button", { name: "再生" }), "自分で止められていない（前提）").toBeTruthy();
+        expect(screen.getByRole("button", { name: "再開" }), "自分で止められていない（前提）").toBeTruthy();
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
-        expect(screen.queryByRole("button", { name: "再生" }), "自分で止めたのに、送ったら解かれた").toBeTruthy();
+        expect(screen.queryByRole("button", { name: "再開" }), "自分で止めたのに、送ったら解かれた").toBeTruthy();
     });
 
     it("曲付きの画像で消音の自動再生まで断られても、「音を出す」を押せばそのタップの中で鳴らす", async () => {
@@ -197,7 +197,7 @@ describe("#5 上下の払い", () => {
         fireEvent.pointerDown(zone, { clientX: 10, clientY: 300 });
         fireEvent.pointerCancel(zone);
         // 止まったままなら「再生」ボタンが出ている
-        expect(screen.queryByRole("button", { name: "再生" }), "長押しの一時停止が残った").toBeNull();
+        expect(screen.queryByRole("button", { name: "再開" }), "長押しの一時停止が残った").toBeNull();
     });
 });
 

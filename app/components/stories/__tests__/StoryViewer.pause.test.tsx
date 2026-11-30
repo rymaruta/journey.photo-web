@@ -73,14 +73,14 @@ describe("ストーリーの自動送りを止める", () => {
     it("操作シートの「一時停止」で止まり、中央の印を押すと再開する", () => {
         view();
         // 止まっている間は中央に印が出ていない
-        expect(screen.queryByLabelText("再生")).toBeNull();
+        expect(screen.queryByLabelText("再開")).toBeNull();
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
         fireEvent.click(screen.getByRole("button", { name: "一時停止" }));
         expect(playState()).toBe("paused");
         // モック09 の「一時停止状態」——止まっていることが画面で分かる
-        fireEvent.click(screen.getByLabelText("再生"));
+        fireEvent.click(screen.getByLabelText("再開"));
         expect(playState()).toBe("running");
-        expect(screen.queryByLabelText("再生")).toBeNull();
+        expect(screen.queryByLabelText("再開")).toBeNull();
     });
 
     // シートの下に印が透けると、押す対象が2つ見える。止めたあとに
@@ -89,9 +89,9 @@ describe("ストーリーの自動送りを止める", () => {
         view();
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
         fireEvent.click(screen.getByRole("button", { name: "一時停止" }));
-        expect(screen.getByLabelText("再生"), "止めたのに印が出ていない").toBeInTheDocument();
+        expect(screen.getByLabelText("再開"), "止めたのに印が出ていない").toBeInTheDocument();
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        expect(screen.queryByLabelText("再生"), "シートの下に印が重なっている").toBeNull();
+        expect(screen.queryByLabelText("再開"), "シートの下に印が重なっている").toBeNull();
     });
 
     it("スペースキーでも止まる（キーボードだけの人の唯一の手段）", () => {
@@ -104,7 +104,7 @@ describe("ストーリーの自動送りを止める", () => {
 
     /**
      * **止まっていることが読み上げにも届く**（板 `StoryViewerReply.dc.html` が
-     * `aria-label="4本中2本目・止まっています"` と書いている）。
+     * `aria-label="4本中2本目、止まっています"` と書いている）。
      *
      * 画面では中央に印が出るので目で見れば分かるが、読み上げだけの人には
      * 「進んでいるのか止まっているのか」を知る手がかりが1つも無かった。
@@ -114,7 +114,7 @@ describe("ストーリーの自動送りを止める", () => {
         const row = () => screen.getByRole("progressbar");
         expect(row().getAttribute("aria-label")).toBe("1本中1本目");
         fireEvent.keyDown(document, { key: " " });
-        expect(row().getAttribute("aria-label")).toBe("1本中1本目・止まっています");
+        expect(row().getAttribute("aria-label")).toBe("1本中1本目、止まっています");
         fireEvent.keyDown(document, { key: " " });
         expect(row().getAttribute("aria-label")).toBe("1本中1本目");
     });
@@ -149,7 +149,7 @@ describe("ストーリーの自動送りを止める", () => {
         view();
         expect(playState()).toBe("paused");
         // 進めなくなってはいけない: 押せば再開する
-        fireEvent.click(screen.getByLabelText("再生"));
+        fireEvent.click(screen.getByLabelText("再開"));
         expect(playState()).toBe("running");
     });
 

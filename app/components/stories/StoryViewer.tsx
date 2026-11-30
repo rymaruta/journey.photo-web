@@ -7,7 +7,7 @@ import { dropCachedPhoto } from "../../../lib/utils/photoCache";
 import { publicImageUrl } from "@/lib/utils/seo";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/utils/scrollLock";
-import { HeartIcon, PaperAirplaneIcon, XMarkIcon, EyeIcon, EyeSlashIcon, SpeakerWaveIcon, SpeakerXMarkIcon, TrashIcon, MusicalNoteIcon, PhotoIcon, ChatBubbleOvalLeftIcon, MapPinIcon, EllipsisHorizontalIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { HeartIcon, PaperAirplaneIcon, XMarkIcon, EyeIcon, NoSymbolIcon, SpeakerWaveIcon, SpeakerXMarkIcon, TrashIcon, MusicalNoteIcon, PhotoIcon, ChatBubbleOvalLeftIcon, MapPinIcon, EllipsisHorizontalIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
 import StoryActionSheet, { type StorySheetItem } from "./StoryActionSheet";
 import ReportDialog from "../ReportDialog";
@@ -183,13 +183,13 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     /**
-     * 「…」の操作シート（モック09 ⑦⑧）。一時停止・ミュート・テキストの
-     * 表示・このユーザーを非表示・報告を、右上の1つの入口にまとめる
+     * 「…」の操作シート（モック09 ⑦⑧）。一時停止、音、文字の出し入れ、
+     * 〇〇 をブロック、通報するを、右上の1つの入口にまとめる
      */
     const [menuOpen, setMenuOpen] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
     /**
-     * 写真の上の文字を伏せる（モック⑦「テキストを非表示」）。**写真そのものを
+     * 写真の上の文字を伏せる（モック⑦「テキストを非表示」。画面の名前は iOS と同じ「文字を隠す」）。**写真そのものを
      * 見たいとき**のための表示設定なので、ストーリーを送っても保ったままにする
      * （1枚ごとに戻すと、押し直しが要る）。端末には覚えさせない
      */
@@ -215,7 +215,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const [replies, setReplies] = useState<StoryReply[] | null>(null);
     const [repliesError, setRepliesError] = useState(false);
     const repliesOpen = insights === "reactions";
-    // ギャラリーに残す（このサイトにしかない向き。消えるもの → 検索に出るもの）
+    // 写真として残す（このサイトにしかない向き。消えるもの → 検索に出るもの）
     const [keeping, setKeeping] = useState(false);
     const [keptPhotoId, setKeptPhotoId] = useState<string | null>(null);
     const [keepError, setKeepError] = useState<string | null>(null);
@@ -383,7 +383,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     if (aborted) return;
                     const rows = usableRows<ViewerEntry>(data.viewers, "GET /stories/{id}/viewers");
                     if (!rows) {
-                        // **配列でない応答を「まだ閲覧者はいません」にしない**
+                        // **配列でない応答を「まだ見た人はいません」にしない**
                         // （下の else と同じ SW-b8）。`?? []` にしていたので
                         // 0人と同じ見た目になっていた。`viewers` は `null` の
                         // まま。**「取得中（…）」との区別は `viewersError` に持たせた**
@@ -397,7 +397,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     setViewers(rows);
                     setViewersError(false);
                 } else {
-                    // 失敗を「まだ閲覧者はいません」と混ぜない（SW-b8）
+                    // 失敗を「まだ見た人はいません」と混ぜない（SW-b8）
                     setViewersError(true);
                 }
             } catch (e) {
@@ -627,7 +627,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // 次へ送られると、書いた相手と違う人に届く（Instagram も入力中は止まる）。
     // **`replySending` を入れ忘れていた**——絵文字を押した時点で入力欄に
     // フォーカスは無いので `replyFocused` は効かず、応答が返るまでの間に
-    // 表示が次へ移ると「送信しました」が**次の人の画面**に出ていた。
+    // 表示が次へ移ると「送りました」が**次の人の画面**に出ていた。
     /**
      * 🔴 **絵が出るまで、時間を進めない。**
      *
@@ -789,7 +789,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
     // **ストーリーが変わったら返信の状態を捨てる。**
     // 打ちかけを持ち越すと、書いた相手と違う人に届く（送り先は `item.id`）。
-    // 「送信しました」の表示も持ち越さない——次のストーリーに、前の人へ
+    // 「送りました」の表示も持ち越さない——次のストーリーに、前の人へ
     // 送ったはずの手応えが出る。
     useEffect(() => {
         setReplyText("");
@@ -821,7 +821,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         // 応答を書き戻す相手を間違えない。
         // **書き戻す側も見る**（下の `stillHere`）——`frozen` は自動送りしか
         // 止めないので、手で矢印を押されれば表示は変わる。そのときに
-        // 「送信しました」を出すと、**送っていない人の画面に手応えが出る**
+        // 「送りました」を出すと、**送っていない人の画面に手応えが出る**
         const target = item.id;
         const stillHere = () => itemIdRef.current === target;
         try {
@@ -833,7 +833,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 body: JSON.stringify(payload),
             });
             if (!res.ok) {
-                const msg = await readApiError(res, locale === "en" ? "Couldn't send." : "送信できませんでした");
+                const msg = await readApiError(res, locale === "en" ? "Couldn't send" : "送れませんでした");
                 if (stillHere()) setReplyError(msg);
                 return;
             }
@@ -844,7 +844,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             setReplyOpen(false);
         } catch (e) {
             const { sessionErrorMessage } = await import("../../../lib/utils/api");
-            if (stillHere()) setReplyError(sessionErrorMessage(e) ?? (locale === "en" ? "Couldn't send." : "送信できませんでした"));
+            if (stillHere()) setReplyError(sessionErrorMessage(e) ?? (locale === "en" ? "Couldn't send" : "送れませんでした"));
         } finally {
             setReplySending(false);
         }
@@ -984,10 +984,10 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 // （実際 7ファイル・68件が落ちた）。同じファイルの
                 // `replyError` と同じ形——押したボタンの近くに1行出す
                 const { readApiError } = await import("../../../lib/utils/api");
-                setBlockError(await readApiError(res, locale === "en" ? "Couldn't do that." : "できませんでした"));
+                setBlockError(await readApiError(res, locale === "en" ? "Couldn't block" : "ブロックできませんでした"));
             }
         } catch {
-            setBlockError(locale === "en" ? "Couldn't do that." : "できませんでした");
+            setBlockError(locale === "en" ? "Couldn't block" : "ブロックできませんでした");
         } finally {
             setBlocking(null);
         }
@@ -995,7 +995,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     }, [blocking, onBlocked, locale]);
 
     /**
-     * 「このユーザーを非表示」（モック⑧）。ブロックと同じ操作で、
+     * 「〇〇 をブロック」（モック⑧。2026-11-30 に「このユーザーを非表示」から iOS の名前へ）。ブロックする操作で、
      * **効いたらこの画面を閉じる**——閉じないと、いま非表示にした相手の
      * ストーリーがそのまま目の前に残る（バーの取り直しは親がやる）。
      */
@@ -1145,7 +1145,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         {
             key: "pause",
             label: paused
-                ? (locale === "en" ? "Play" : "再生")
+                ? (locale === "en" ? "Resume" : "再開")
                 : (locale === "en" ? "Pause" : "一時停止"),
             icon: paused ? <PlayIcon className="w-5 h-5" /> : <PauseIcon className="w-5 h-5" />,
             onSelect: () => setPaused((v) => !v),
@@ -1153,29 +1153,30 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         ...(hasAudio ? [{
             key: "mute",
             label: muted
-                ? (locale === "en" ? "Unmute" : "ミュート解除")
-                : (locale === "en" ? "Mute" : "ミュート"),
+                ? (locale === "en" ? "Unmute" : "音を出す")
+                : (locale === "en" ? "Mute" : "音を消す"),
             icon: muted ? <SpeakerXMarkIcon className="w-5 h-5" /> : <SpeakerWaveIcon className="w-5 h-5" />,
             onSelect: toggleMuted,
         }] : []),
         ...(hasTexts ? [{
             key: "texts",
             label: textsHidden
-                ? (locale === "en" ? "Show text" : "テキストを表示")
-                : (locale === "en" ? "Hide text" : "テキストを非表示"),
+                ? (locale === "en" ? "Show text" : "文字を出す")
+                : (locale === "en" ? "Hide text" : "文字を隠す"),
             // モックの印はアイコンではなく「Aa」
             icon: <span className="text-[15px] font-semibold leading-none">Aa</span>,
             onSelect: () => setTextsHidden((v) => !v),
         }] : []),
         ...(!isOwnStory && isAuthenticated ? [{
             key: "hide",
-            label: locale === "en" ? "Hide this user" : "このユーザーを非表示",
-            icon: <EyeSlashIcon className="w-5 h-5" />,
+            // 押すとブロックする（`hideAuthor` → `blockSender`）。名前は動きどおり iOS と同じ「〇〇 をブロック」
+            label: blockLabel(locale, group.displayName),
+            icon: <NoSymbolIcon className="w-5 h-5" />,
             onSelect: () => { void hideAuthor(); },
             disabled: blocking === group.userId,
         }, {
             key: "report",
-            label: locale === "en" ? "Report story" : "ストーリーを報告",
+            label: locale === "en" ? "Report" : "通報する",
             icon: <ExclamationTriangleIcon className="w-5 h-5" />,
             onSelect: () => setReportOpen(true),
             danger: true,
@@ -1240,12 +1241,10 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                         onError={goNext}
                     />
                 ) : mediaError ? (
-                    // 日本語の文言は写真ページ・モーダルと揃える（言い回しを増やさない）。
-                    // **英語はここにしか無い**——あちらの2つは日本語ベタ書きで
-                    // locale 分岐を持たない（揃えるなら別コミットで向こうを直す）
+                    // 文言は iOS のストーリーの同じ所（`StoryViewerView` の「写真を読み込めませんでした」）と揃える（2026-11-30）
                     <div className="flex flex-col items-center justify-center text-white/60 gap-2 px-6 text-center">
                         <PhotoIcon className="w-10 h-10" />
-                        <p className="text-sm">{locale === "en" ? "Couldn't load image" : "画像を読み込めません"}</p>
+                        <p className="text-sm">{locale === "en" ? "Couldn't load the photo" : "写真を読み込めませんでした"}</p>
                     </div>
                 ) : (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -1329,8 +1328,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     渡らない**ため（板は div のままだが、それでは名前が届かない）。 */}
                 <div className="flex gap-[4px] mb-3 px-[3px]" role="progressbar"
                      aria-label={locale === "en"
-                         ? `${i + 1} of ${group.items.length}${frozen ? " · paused" : ""}`
-                         : `${group.items.length}本中${i + 1}本目${frozen ? "・止まっています" : ""}`}
+                         ? `${i + 1} of ${group.items.length}${frozen ? ", paused" : ""}`
+                         : `${group.items.length}本中${i + 1}本目${frozen ? "、止まっています" : ""}`}
                      style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
                     {group.items.map((s, idx) => {
                         const done = idx < i;
@@ -1393,8 +1392,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             {/* 閉じる / ミュート切り替え。**置いた文字・投票（z-25）より上**——
                 投稿者が右上に置いた投票の `<button>` に閉じるが覆われないように */}
             <div className="absolute top-3 right-2 z-[26] flex items-center gap-1" style={{ marginTop: "env(safe-area-inset-top, 0px)" }}>
-                {/* モック②⑦⑧: 右上は「…」と「✕」の2つだけ。一時停止・ミュート・
-                    テキストの表示・削除・このユーザーを非表示・報告は、この
+                {/* モック②⑦⑧: 右上は「…」と「✕」の2つだけ。一時停止、音、
+                    文字の出し入れ、削除、〇〇 をブロック、通報するは、この
                     1つの入口（操作シート）にまとめる——以前は最大4つの
                     アイコンが並び、置いた文字や投票と重なっていた */}
                 {sheetItems.length > 0 && (
@@ -1480,7 +1479,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             {/* 一時停止の印（モック09 の状態例「一時停止状態」）。**止まっている
                 ことが画面で分かる**——これまでは進行バーが止まるだけで、
                 長押しで止めたのか読み込みで止まっているのか見分けが付かなかった。
-                押すと再開する（読み上げは「再生」。絵はモックのとおり⏸）。
+                押すと再開する（読み上げは「再開」。操作シートと iOS に揃える。絵はモックのとおり⏸）。
                 出すのは**本当に一時停止しているときだけ**——読み込み中や
                 シートを開いている間（どちらも `frozen`）には出さない */}
             {paused && !menuOpen && !confirmDelete && !viewersOpen && !repliesOpen && !reportOpen && (
@@ -1493,7 +1492,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                             void videoRef.current?.play()?.catch?.(() => { /* 下の effect に任せる */ });
                             if (itemHasSongRef.current) void audioRef.current?.play()?.catch?.(() => { /* 同上 */ });
                         }}
-                        aria-label={locale === "en" ? "Resume" : "再生"}
+                        aria-label={locale === "en" ? "Resume" : "再開"}
                         className="pointer-events-auto w-16 h-16 rounded-full bg-black/45 backdrop-blur-sm ring-1 ring-white/20 text-white flex items-center justify-center active:scale-95 transition"
                         style={{ touchAction: "manipulation" }}
                     >
@@ -1541,13 +1540,13 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                         </span>
                     )}
                     {/* BGM のチップ。押すと音の入り切り（この画面で音を出せる唯一の
-                        一手。操作シートの「ミュート解除」と同じ状態を切り替える） */}
+                        一手。操作シートの「音を出す」「音を消す」と同じ状態を切り替える） */}
                     {item.song && (
                         <button
                             onClick={(e) => { e.stopPropagation(); toggleMuted(); }}
                             className="pointer-events-auto max-w-full inline-flex items-center gap-1.5 px-3 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-white/15 text-white/90 text-[12px] active:scale-95 transition"
                             style={{ touchAction: "manipulation", minHeight: "36px" }}
-                            aria-label={muted ? (locale === "en" ? "Turn sound on" : "音を出す") : (locale === "en" ? "Mute" : "ミュート")}
+                            aria-label={muted ? (locale === "en" ? "Unmute" : "音を出す") : (locale === "en" ? "Mute" : "音を消す")}
                         >
                             {muted
                                 ? <SpeakerXMarkIcon className="w-3.5 h-3.5 flex-shrink-0 text-white/60" />
@@ -1589,7 +1588,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     {isOwnStory && !item.archivedAt && (
                         <button
                             onClick={() => setInsights("viewers")}
-                            aria-label={locale === "en" ? "Viewers" : "閲覧者を見る"}
+                            aria-label={locale === "en" ? "Viewers" : "見た人の一覧"}
                             className="pointer-events-auto flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/60 text-white/80 hover:text-white text-xs backdrop-blur-sm"
                             style={{ touchAction: "manipulation" }}
                         >
@@ -1608,7 +1607,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                 ? "..."
                                 : locale === "en"
                                     ? `${viewers.length} viewer${viewers.length === 1 ? "" : "s"}`
-                                    : `閲覧 ${viewers.length}人`}
+                                    : `見た人 ${viewers.length}人`}
                         </button>
                     )}
                     {/* 届いたリアクション・返信（投稿者だけ）。数は `replyCount` が
@@ -1618,7 +1617,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     {isOwnStory && (item.replyCount ?? 0) > 0 && (
                         <button
                             onClick={() => setInsights("reactions")}
-                            aria-label={locale === "en" ? "Reactions and replies" : "届いたリアクション・返信を見る"}
+                            aria-label={locale === "en" ? "Reactions and replies" : "届いたリアクションと返信を見る"}
                             className="pointer-events-auto flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/60 text-white/80 hover:text-white text-xs backdrop-blur-sm"
                             style={{ touchAction: "manipulation" }}
                         >
@@ -1629,7 +1628,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                 「返信」と言うことになる */}
                             {locale === "en"
                                 ? `${item.replyCount} reaction${item.replyCount === 1 ? "" : "s"} & repl${item.replyCount === 1 ? "y" : "ies"}`
-                                : `リアクション・返信 ${item.replyCount}件`}
+                                : `リアクションと返信 ${item.replyCount}件`}
                         </button>
                     )}
                     {/* **消えるもの → 残るもの。** ストーリーは24時間で消えて
@@ -1659,7 +1658,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                             <button
                                 onClick={() => void keepToGallery()}
                                 disabled={keeping}
-                                aria-label={locale === "en" ? "Keep in gallery" : "ギャラリーに残す"}
+                                aria-label={locale === "en" ? "Keep as photo" : "写真として残す"}
                                 className="pointer-events-auto flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/60 text-white/80 hover:text-white text-xs backdrop-blur-sm disabled:opacity-50"
                                 style={{ touchAction: "manipulation" }}
                             >
@@ -1729,12 +1728,12 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 >
                     {replySent ? (
                         <p className="text-center text-white/80 text-xs py-2.5" role="status">
-                            {locale === "en" ? "Sent" : "送信しました"}
+                            {locale === "en" ? "Sent" : "送りました"}
                         </p>
                     ) : (
                         <>
                             {/* 絵文字の列。**入力に触れてから出す**——モック⑥ の帯は
-                                「メッセージを送る…」と ♡ と ➤ の1段で、絵文字は
+                                「返信する」と ♡ と ➤ の1段で、絵文字は
                                 出ていない。触れたら閉じないのは、**閉じる側に
                                 倒すと押せない**から（触った瞬間にフォーカスが
                                 外れて列ごと消える）。次のストーリーへ移るか、
@@ -1774,8 +1773,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     }}
                                     maxLength={STORY_REPLY_MAX}
                                     disabled={replySending}
-                                    placeholder={locale === "en" ? "Send a message…" : "メッセージを送る…"}
-                                    aria-label={locale === "en" ? "Reply to this story" : "このストーリーに返信"}
+                                    placeholder={locale === "en" ? "Reply" : "返信する"}
+                                    aria-label={replyLabel(locale, group.displayName)}
                                     className="min-w-0 flex-1 px-4 py-2.5 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-white/20 text-white text-[16px] placeholder:text-white/50 focus:outline-none focus:ring-white/40"
                                 />
                                 {/* ♡: いちばん多い反応をひと押しで送る（モック⑥
@@ -1833,16 +1832,16 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                             <span className="w-9 h-1 rounded-full bg-white/20" />
                         </div>
                         <div className="px-2 py-1 border-b border-line flex items-center justify-between gap-2">
-                            <div className="flex items-center" role="tablist" aria-label={locale === "en" ? "Story insights" : "ストーリーの閲覧者とリアクション・返信"}>
+                            <div className="flex items-center" role="tablist" aria-label={locale === "en" ? "Story insights" : "ストーリーの反応"}>
                                 {([
-                                    ["viewers", locale === "en" ? "Viewers" : "閲覧者",
+                                    ["viewers", locale === "en" ? "Viewers" : "見た人",
                                         // 取得中・失敗のときは数を出さない（ピルと同じ扱い）
                                         viewersError ? null : viewers === null ? "…" : String(viewers.length)],
                                     // **「リアクション」だけにしない。** ここに並ぶのは
                                     // 絵文字の反応と文字の返信の両方で、数
                                     // （`replyCount`）も両方の合計。名前を片方に
                                     // すると、開いた中身と食い違う
-                                    ["reactions", locale === "en" ? "Reactions & replies" : "リアクション・返信",
+                                    ["reactions", locale === "en" ? "Reactions & replies" : "リアクションと返信",
                                         // 数はサーバーが行に持っている（開かなくても分かる）
                                         repliesError ? null : String(item.replyCount ?? replies?.length ?? 0)],
                                 ] as const).map(([key, label, count]) => {
@@ -1875,10 +1874,10 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     {viewersError
                                         ? (locale === "en"
                                             ? "Couldn't load viewers."
-                                            : "閲覧者を読み込めませんでした")
+                                            : "見た人を読み込めませんでした")
                                         : (locale === "en"
                                             ? "No viewers yet."
-                                            : "まだ閲覧者はいません（ログインユーザーの閲覧のみ記録されます）")}
+                                            : "まだ見た人はいません（ログインしている人が見たときだけ記録されます）")}
                                 </p>
                             ) : (
                                 (viewers ?? []).map((v) => (
@@ -1899,7 +1898,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                             {(replies ?? []).length === 0 ? (
                                 <p className="text-xs text-white/50 text-center py-8">
                                     {repliesError
-                                        ? (locale === "en" ? "Couldn't load reactions and replies." : "リアクション・返信を読み込めませんでした")
+                                        ? (locale === "en" ? "Couldn't load reactions and replies." : "リアクションと返信を読み込めませんでした")
                                         : (locale === "en" ? "No reactions or replies yet." : "まだリアクションも返信もありません")}
                                 </p>
                             ) : (
@@ -2027,8 +2026,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     description={keptId
                         ? keptDeleteDescription(locale, keptCounts)
                         : locale === "en"
-                        ? "This story will be deleted. This can't be undone."
-                        : "このストーリーを削除します。この操作は取り消せません。"}
+                        ? STORY_DELETE_DESCRIPTION.en
+                        : STORY_DELETE_DESCRIPTION.ja}
                     onClose={() => { if (!deleting) setConfirmDelete(false); }}
                     cancelLabel={locale === "en" ? "Cancel" : "キャンセル"}
                     openerRef={menuBtnRef}
@@ -2038,6 +2037,29 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             </div>
         </div>
     );
+}
+
+/**
+ * ストーリーを消すときの説明（写真にしていない1本）。iOS の削除の確認と同じ文（2026-11-30）。
+ * 返信は相手とのメッセージに届いているので、ストーリーを消しても残る
+ */
+export const STORY_DELETE_DESCRIPTION = {
+    ja: "見た人の記録が消えます。届いた返信はメッセージに残ります。元に戻せません。",
+    en: "Viewer records are deleted. Replies you received stay in Messages. This can't be undone.",
+} as const;
+
+/** 操作シートの「〇〇 をブロック」。名前が無いときは「この人をブロック」（iOS と同じ） */
+export function blockLabel(locale: "ja" | "en", name: string | null | undefined): string {
+    const n = name?.trim();
+    if (locale === "en") return n ? `Block ${n}` : "Block this person";
+    return n ? `${n} をブロック` : "この人をブロック";
+}
+
+/** 返信欄の読み上げの名前「〇〇 さんに返信」（iOS と同じ） */
+export function replyLabel(locale: "ja" | "en", name: string | null | undefined): string {
+    const n = name?.trim();
+    if (locale === "en") return n ? `Reply to ${n}` : "Reply to this story";
+    return n ? `${n} さんに返信` : "このストーリーに返信";
 }
 
 /**
@@ -2052,7 +2074,7 @@ export function keptDeleteDescription(locale: "ja" | "en", counts: { likes: numb
     const parts = locale === "en"
         ? [counts.likes > 0 ? `${counts.likes} like${counts.likes === 1 ? "" : "s"}` : "", counts.comments > 0 ? `${counts.comments} comment${counts.comments === 1 ? "" : "s"}` : ""]
         : [counts.likes > 0 ? `いいね ${counts.likes}` : "", counts.comments > 0 ? `コメント ${counts.comments}` : ""];
-    const list = parts.filter(Boolean).join(locale === "en" ? " and " : "・");
+    const list = parts.filter(Boolean).join(locale === "en" ? " and " : "、");
     return locale === "en"
         ? `${head} Deleting the photo also removes its ${list}.`
         : `${head}写真を消すと、${list} も消えます。`;

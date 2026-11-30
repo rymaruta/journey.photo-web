@@ -247,7 +247,7 @@ describe("投票スタンプ（見る側）", () => {
                 : { ok: true, json: async () => ({}) }
         ));
         view(othersGroups({ allowReplies: false }));
-        expect(screen.queryByLabelText("このストーリーに返信"), "帯が出ている（前提が崩れている）").toBeNull();
+        expect(screen.queryByLabelText(/さんに返信$/), "帯が出ている（前提が崩れている）").toBeNull();
         await userEvent.click(screen.getByRole("button", { name: "「はい」に投票" }));
         const alert = await screen.findByRole("alert");
         expect(alert.style.bottom).toContain("4rem");
