@@ -17,11 +17,22 @@ const loginWithTicket = vi.hoisted(() => vi.fn());
 vi.mock("../../auth/context", () => ({ useAuth: () => ({ loginWithTicket }) }));
 const showToast = vi.hoisted(() => vi.fn());
 vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast }) }));
-vi.mock("../../../lib/auth/federated", async (orig) => ({
-    ...(await orig<typeof import("../../../lib/auth/federated")>()),
-    // 外のスクリプトは読まない（下で window に偽物を置く）
-    loadScript: () => Promise.resolve(),
-}));
+// nonce を作り終える時を試験が決める（外したあとに古い準備が終わる形を作る）
+const nonceHold = vi.hoisted(() => ({ gate: null as Promise<void> | null, onEnter: null as (() => void) | null, last: null as Promise<unknown> | null }));
+vi.mock("../../../lib/auth/federated", async (orig) => {
+    const real = await orig<typeof import("../../../lib/auth/federated")>();
+    return {
+        ...real,
+        // 外のスクリプトは読まない（下で window に偽物を置く）
+        loadScript: () => Promise.resolve(),
+        makeNonce: () => {
+            nonceHold.onEnter?.();
+            nonceHold.onEnter = null;
+            const gate = nonceHold.gate;
+            return (nonceHold.last = (gate ?? Promise.resolve()).then(() => real.makeNonce()));
+        },
+    };
+});
 
 import { FederatedSignIn } from "../FederatedSignIn";
 
@@ -41,6 +52,7 @@ let postReply: () => Response;
 
 beforeEach(() => {
     localStorage.clear();
+    Object.assign(nonceHold, { gate: null, onEnter: null, last: null });
     appleInits = [];
     googleInits = [];
     googleRenders = [];
@@ -153,6 +165,24 @@ describe("FederatedSignIn", () => {
         // 次の1回のために作り直す
         await waitFor(() => expect(googleInits).toHaveLength(2));
         expect(googleInits[1].nonce).not.toBe(init.nonce);
+    });
+
+    // 札 journey.photo-ios#784: 古い準備が外したあとに initialize を呼び、次の画面（と次の試験）の設定を上書きしていた
+    it("🔴 外したあとに nonce ができた古い準備は、Google の部品に渡さない（部品は頁に1つで、最後の initialize が勝つ）", async () => {
+        const { unmount } = render(<FederatedSignIn mode="signup" onError={vi.fn()} />);
+        await waitFor(() => expect(googleInits).toHaveLength(1));
+        let release!: () => void;
+        nonceHold.gate = new Promise<void>((r) => { release = r; });
+        const started = new Promise<void>((r) => { nonceHold.onEnter = r; });
+        // 入れたあとの作り直し（次の1回のための nonce）を始めさせ、nonce の所で止める
+        await act(async () => { googleInits[0].callback!({ credential: "t" }); });
+        await started;
+        unmount();
+        release();
+        await nonceHold.last;
+        await act(async () => {});
+        expect(googleInits).toHaveLength(1);
+        expect(googleRenders).toHaveLength(1);
     });
 
     it("サーバーが断ったら、サーバーの一文をそのまま出す（ほかの端末でログイン中、など）", async () => {

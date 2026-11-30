@@ -136,11 +136,16 @@ export function googleId(): GoogleId | null {
 /** 押す前の準備（nonce と state）。押すたびに作り直す */
 export type ApplePrepared = { nonce: { raw: string; hashed: string }; state: string };
 
-export async function prepareApple(clientId: string, origin: string): Promise<ApplePrepared | null> {
-    const auth = appleAuth();
-    if (!auth) return null;
+/**
+ * `stillWanted` は nonce を作り終えた所で見る。false なら Apple の部品に渡さず null を返す
+ * （Apple の部品は頁に1つだけで、最後に渡した設定が勝つ。外した画面・古い準備が新しい準備を上書きしないように）
+ */
+export async function prepareApple(clientId: string, origin: string, stillWanted: () => boolean = () => true): Promise<ApplePrepared | null> {
+    if (!appleAuth()) return null;
     const nonce = await makeNonce();
     const state = (await makeNonce()).raw;
+    const auth = appleAuth();
+    if (!auth || !stillWanted()) return null;
     auth.init({ clientId, scope: "name email", redirectURI: appleRedirectUri(origin), state, nonce: nonce.hashed, usePopup: true });
     return { nonce, state };
 }

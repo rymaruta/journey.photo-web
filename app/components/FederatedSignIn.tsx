@@ -50,6 +50,11 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
     const mounted = useRef(true);
     // 付け直したときに true へ戻す（開発の StrictMode は付けて外して付け直すので、戻さないとボタンが押せないままになる）
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+    // 準備の回の番号（Apple・Google）。nonce を作る間に外された・次の準備が始まった古い回は、提供元の部品に渡さない。
+    // 2026-11-30 判断（札 journey.photo-ios#784）: 部品は頁に1つだけで、最後の initialize・init が勝つ。古い回が後から渡すと、
+    // 今の画面の設定（言葉・登録かログインか・nonce）を外した画面のもので上書きし、押した答えが外した画面へ行っていた
+    const appleRound = useRef(0);
+    const googleRound = useRef(0);
 
     // 前に見た答えで先に出し、サーバーの今の答えで直す
     useEffect(() => {
@@ -80,9 +85,13 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
 
     // ── Apple: 部品を読み、押す前に nonce を用意する（押した手の動きの中でポップアップを開くため）
     const readyApple = useCallback(async (clientId: string) => {
+        const round = ++appleRound.current;
+        const current = () => mounted.current && round === appleRound.current;
         setAppleReady(false);
-        applePrep.current = await prepareApple(clientId, window.location.origin);
-        if (mounted.current) setAppleReady(!!applePrep.current);
+        const prep = await prepareApple(clientId, window.location.origin, current);
+        if (!current()) return;
+        applePrep.current = prep;
+        setAppleReady(!!prep);
     }, []);
     useEffect(() => {
         if (!ids.apple) return;
@@ -109,10 +118,12 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
     const finishRef = useRef(finish);
     useEffect(() => { finishRef.current = finish; }, [finish]);
     const renderGoogle = useCallback(async (clientId: string) => {
+        if (!googleId() || !googleBox.current) return;
+        const round = ++googleRound.current;
+        const nonce = await makeNonce();
         const gid = googleId();
         const box = googleBox.current;
-        if (!gid || !box) return;
-        const nonce = await makeNonce();
+        if (!gid || !box || !mounted.current || round !== googleRound.current) return;
         googleNonce.current = nonce.raw;
         gid.initialize({
             client_id: clientId,
@@ -136,7 +147,7 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
             logo_alignment: "center", locale: "ja",
             width: Math.max(200, Math.min(400, Math.round(box.getBoundingClientRect().width || 320))),
         });
-        if (mounted.current) setGoogleReady(true);
+        setGoogleReady(true);
     }, [mode, onError]);
     useEffect(() => {
         if (!ids.google) return;
