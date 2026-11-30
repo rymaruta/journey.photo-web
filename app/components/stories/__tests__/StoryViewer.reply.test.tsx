@@ -107,14 +107,14 @@ describe("ストーリーへの返信（見る側）", () => {
         const [url, init] = replyPosts()[0] as [string, { body: string }];
         expect(url).toBe("/stories/s1/replies");
         expect(JSON.parse(init.body)).toEqual({ emoji: STORY_REACTIONS[0] });
-        expect(await screen.findByText("送信しました")).toBeInTheDocument();
+        expect(await screen.findByText("送りました")).toBeInTheDocument();
     });
 
     // モック⑥ の帯は「メッセージを送る…」と ♡ と ➤ の1段。絵文字の列は
     // 入力に触れてから出す（触れた瞬間に消えると、その絵文字を押せない）
     it("絵文字の列は、入力に触れてから出る", async () => {
         view(othersGroups());
-        const input = await screen.findByLabelText("このストーリーに返信");
+        const input = await screen.findByLabelText(/さんに返信$/);
         expect(screen.queryByLabelText(`${STORY_REACTIONS[1]} で反応する`), "最初から出ている").toBeNull();
         await userEvent.click(input);
         expect(screen.getByLabelText(`${STORY_REACTIONS[1]} で反応する`)).toBeTruthy();
@@ -130,13 +130,13 @@ describe("ストーリーへの返信（見る側）", () => {
         view(othersGroups());
         const send = await screen.findByLabelText("送信");
         expect(send, "空なのに送信を押せる").toBeDisabled();
-        await userEvent.type(screen.getByLabelText("このストーリーに返信"), "きれい！");
+        await userEvent.type(screen.getByLabelText(/さんに返信$/), "きれい！");
         expect(send).toBeEnabled();
     });
 
     it("一言を打って送れる", async () => {
         view(othersGroups());
-        await userEvent.type(await screen.findByLabelText("このストーリーに返信"), "きれい！");
+        await userEvent.type(await screen.findByLabelText(/さんに返信$/), "きれい！");
         await userEvent.click(screen.getByLabelText("送信"));
 
         await waitFor(() => expect(replyPosts()).toHaveLength(1));
@@ -147,7 +147,7 @@ describe("ストーリーへの返信（見る側）", () => {
     // 飛ぶ（`lib/utils/ime.ts`。日本語で打つ人は必ず踏む）
     it("変換確定の Enter では送らない", async () => {
         view(othersGroups());
-        const input = await screen.findByLabelText("このストーリーに返信");
+        const input = await screen.findByLabelText(/さんに返信$/);
         await userEvent.type(input, "きょう");
         fireEvent.keyDown(input, { key: "Enter", keyCode: 13, isComposing: true });
         // **待ってから数える。** `sendReply` は `await import(...)` から始まるので、
@@ -164,32 +164,32 @@ describe("ストーリーへの返信（見る側）", () => {
     // 持ち越すと**書いた相手と違う人に届く**
     it("次のストーリーへ進むと、打ちかけを捨てる", async () => {
         view(othersGroups());
-        const input = await screen.findByLabelText("このストーリーに返信");
+        const input = await screen.findByLabelText(/さんに返信$/);
         await userEvent.type(input, "1枚目に書いた");
         fireEvent.blur(input);   // 入力中は進まないので、まず外す
         fireEvent.keyDown(document, { key: "ArrowRight" });
 
         await waitFor(() => expect(
-            (screen.getByLabelText("このストーリーに返信") as HTMLInputElement).value,
+            (screen.getByLabelText(/さんに返信$/) as HTMLInputElement).value,
             "前のストーリーに書いた文が残っている",
         ).toBe(""));
     });
 
-    it("送ったあとの「送信しました」も持ち越さない", async () => {
+    it("送ったあとの「送りました」も持ち越さない", async () => {
         view(othersGroups());
         await userEvent.click(await screen.findByLabelText("いいねを送る"));
-        expect(await screen.findByText("送信しました")).toBeInTheDocument();
+        expect(await screen.findByText("送りました")).toBeInTheDocument();
 
         fireEvent.keyDown(document, { key: "ArrowRight" });
         await waitFor(() => expect(
-            screen.queryByText("送信しました"), "次のストーリーに前の手応えが出ている").toBeNull());
+            screen.queryByText("送りました"), "次のストーリーに前の手応えが出ている").toBeNull());
     });
 
     // **入力中は進めない。** 打っている途中で次へ送られると、
     // 書いた相手と違う人に届く
     it("入力中は次へ進まない", async () => {
         view(othersGroups());
-        const input = await screen.findByLabelText("このストーリーに返信");
+        const input = await screen.findByLabelText(/さんに返信$/);
         await userEvent.type(input, "打っている途中");
         // **入力の中で押した矢印**（実ブラウザでは target が入力になる）。
         // 横取りされると、カーソルを動かしたつもりで次のストーリーへ飛び、
@@ -197,7 +197,7 @@ describe("ストーリーへの返信（見る側）", () => {
         fireEvent.keyDown(input, { key: "ArrowRight", keyCode: 39, isComposing: false });
 
         await new Promise((r) => setTimeout(r, 20));
-        expect((screen.getByLabelText("このストーリーに返信") as HTMLInputElement).value,
+        expect((screen.getByLabelText(/さんに返信$/) as HTMLInputElement).value,
             "入力中に次のストーリーへ送られた").toBe("打っている途中");
     });
 
@@ -205,7 +205,7 @@ describe("ストーリーへの返信（見る側）", () => {
     // そのままだと**空白が打てず、Escape で画面ごと消える**
     it("入力中のスペースはビューアに横取りされない", async () => {
         view(othersGroups());
-        const input = await screen.findByLabelText("このストーリーに返信") as HTMLInputElement;
+        const input = await screen.findByLabelText(/さんに返信$/) as HTMLInputElement;
         await userEvent.type(input, "あ い");
         expect(input.value, "スペースを横取りされている").toBe("あ い");
     });
@@ -213,7 +213,7 @@ describe("ストーリーへの返信（見る側）", () => {
     it("入力中の Escape はビューアを閉じない（入力から抜ける）", async () => {
         const onClose = vi.fn();
         view(othersGroups(), { onClose });
-        const input = await screen.findByLabelText("このストーリーに返信");
+        const input = await screen.findByLabelText(/さんに返信$/);
         fireEvent.keyDown(input, { key: "Escape", keyCode: 27, isComposing: false });
         expect(onClose, "入力中の Escape で画面ごと閉じている").not.toHaveBeenCalled();
     });
@@ -229,21 +229,21 @@ describe("ストーリーへの返信（見る側）", () => {
         await userEvent.click(await screen.findByLabelText("いいねを送る"));
 
         expect(await screen.findByRole("alert")).toBeInTheDocument();
-        expect(screen.queryByText("送信しました"), "失敗したのに成功と出ている").toBeNull();
+        expect(screen.queryByText("送りました"), "失敗したのに成功と出ている").toBeNull();
     });
 
     // 自分のストーリーには送れない（サーバーも 400 で断る）
     it("自分のストーリーには返信欄を出さない", async () => {
         view(ownGroups());
         await screen.findByLabelText("閉じる");
-        expect(screen.queryByLabelText("このストーリーに返信"), "自分のストーリーに返信欄が出ている").toBeNull();
+        expect(screen.queryByLabelText(/さんに返信$/), "自分のストーリーに返信欄が出ている").toBeNull();
     });
 
     // 押してから断るのがいちばん不親切。会員限定の操作は最初から出さない
     it("未ログインには返信欄を出さない", async () => {
         view(othersGroups(), { isAuthenticated: false, ownUserId: null });
         await screen.findByLabelText("閉じる");
-        expect(screen.queryByLabelText("このストーリーに返信")).toBeNull();
+        expect(screen.queryByLabelText(/さんに返信$/)).toBeNull();
     });
 });
 
@@ -258,19 +258,19 @@ describe("入力中・送信中は自動で進まない", () => {
 
     it("何もしていなければ進む", async () => {
         view(othersGroups());
-        await screen.findByLabelText("このストーリーに返信");
+        await screen.findByLabelText(/さんに返信$/);
         expect(playState()).toBe("running");
     });
 
     it("入力欄にフォーカスしている間は止まる", async () => {
         view(othersGroups());
-        const input = await screen.findByLabelText("このストーリーに返信");
+        const input = await screen.findByLabelText(/さんに返信$/);
         fireEvent.focus(input);
         await waitFor(() => expect(playState(), "打っている間も進んでいる").toBe("paused"));
     });
 
     // **絵文字を押した時点で入力欄にフォーカスは無い。**
-    // 送信中に表示が次へ移ると、「送信しました」が**次の人の画面**に出る
+    // 送信中に表示が次へ移ると、「送りました」が**次の人の画面**に出る
     it("送信中は止まる", async () => {
         let release!: () => void;
         const held = new Promise<void>((r) => { release = r; });
@@ -287,7 +287,7 @@ describe("入力中・送信中は自動で進まない", () => {
         release();
     });
 
-    // 手で矢印を押されれば表示は変わる。そのときに「送信しました」を出すと、
+    // 手で矢印を押されれば表示は変わる。そのときに「送りました」を出すと、
     // **送っていない人の画面に手応えが出る**
     it("送信中に手で次へ進めたら、次の人の画面に手応えを出さない", async () => {
         let release!: () => void;
@@ -309,8 +309,8 @@ describe("入力中・送信中は自動で進まない", () => {
         release();
         await new Promise((r) => setTimeout(r, 30));
 
-        expect(screen.queryByText("送信しました"), "送っていない人の画面に手応えが出ている").toBeNull();
-        expect(screen.getByLabelText("このストーリーに返信"), "返信欄が消えている").toBeInTheDocument();
+        expect(screen.queryByText("送りました"), "送っていない人の画面に手応えが出ている").toBeNull();
+        expect(screen.getByLabelText(/さんに返信$/), "返信欄が消えている").toBeInTheDocument();
     });
 });
 
@@ -326,7 +326,7 @@ describe("届いたリアクション・返信（投稿者側）", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         const fill = document.querySelector(".story-progress-fill") as HTMLElement | null;
         expect(fill?.style.animationPlayState, "シートを開いている間も進んでいる").toBe("paused");
     });
@@ -334,7 +334,7 @@ describe("届いたリアクション・返信（投稿者側）", () => {
     it("0件のときはボタンを出さない", async () => {
         view(ownGroups());
         await screen.findByLabelText("閉じる");
-        expect(screen.queryByLabelText("届いたリアクション・返信を見る"), "押しても何も無いボタンを出している").toBeNull();
+        expect(screen.queryByLabelText("届いたリアクションと返信を見る"), "押しても何も無いボタンを出している").toBeNull();
     });
 
     it("届いていれば数を出し、開くと中身を読みに行く", async () => {
@@ -348,7 +348,7 @@ describe("届いたリアクション・返信（投稿者側）", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(2));
-        const btn = await screen.findByLabelText("届いたリアクション・返信を見る");
+        const btn = await screen.findByLabelText("届いたリアクションと返信を見る");
         expect(btn.textContent).toContain("2");
 
         // **開くまでシートの中身は出ない。**
@@ -370,8 +370,8 @@ describe("届いたリアクション・返信（投稿者側）", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
-        expect(await screen.findByText("リアクション・返信を読み込めませんでした")).toBeInTheDocument();
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        expect(await screen.findByText("リアクションと返信を読み込めませんでした")).toBeInTheDocument();
         expect(screen.queryByText("まだリアクションも返信もありません"), "失敗を0件と言っている").toBeNull();
     });
 
@@ -384,8 +384,8 @@ describe("届いたリアクション・返信（投稿者側）", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
-        expect(await screen.findByText("リアクション・返信を読み込めませんでした")).toBeInTheDocument();
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        expect(await screen.findByText("リアクションと返信を読み込めませんでした")).toBeInTheDocument();
     });
 });
 
@@ -412,7 +412,7 @@ describe("届いたリアクション・返信から、その人をブロック�
     it("押すとその人をブロックする", async () => {
         withReply();
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
 
         await waitFor(() => expect(blockCalls()).toHaveLength(1));
@@ -434,7 +434,7 @@ describe("届いたリアクション・返信から、その人をブロック�
         const off = mod.subscribeFollowingSet(() => seen.push("changed"));
         try {
             view(ownGroups(1));
-            await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+            await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
             await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
             await waitFor(() => expect(blockCalls()).toHaveLength(1));
             await waitFor(() => expect(seen, "一覧が古いまま（写真が出続ける）").toHaveLength(1));
@@ -451,7 +451,7 @@ describe("届いたリアクション・返信から、その人をブロック�
         withReply();
         const onBlocked = vi.fn();
         view(ownGroups(1), { onBlocked });
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
         await waitFor(() => expect(blockCalls()).toHaveLength(1));
         await waitFor(() => expect(onBlocked, "リングが残ったままになる").toHaveBeenCalledWith("u2"));
@@ -474,7 +474,7 @@ describe("届いたリアクション・返信から、その人をブロック�
         });
         const onBlocked = vi.fn();
         view(ownGroups(1), { onBlocked });
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
         await waitFor(() => expect(blockCalls()).toHaveLength(1));
         // **その場に出す**（`replyError` と同じ形。トーストにすると
@@ -501,7 +501,7 @@ describe("届いたリアクション・返信から、その人をブロック�
         const off = mod.subscribeFollowingSet(() => seen.push("changed"));
         try {
             view(ownGroups(1));
-            await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+            await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
             await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
             await waitFor(() => expect(blockCalls()).toHaveLength(1));
             expect(seen, "効いていないのに一覧を捨てている").toHaveLength(0);
@@ -525,7 +525,7 @@ describe("届いたリアクション・返信から、その人をブロック�
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
         expect(await screen.findByRole("alert"), "押しても何も起きないように見える").toBeInTheDocument();
     });
@@ -555,14 +555,14 @@ describe("届いたリアクション・返信から、その人をブロック�
                 { id: "s2", src: "https://cdn/x/b.jpg", userId: "me", createdAt: "2026-07-04T11:00:00Z", expiresAt: "2099-07-05T11:00:00Z", replyCount: 1 },
             ],
         }]);
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
         await screen.findByRole("alert");
 
         // 返信シートを閉じて次のストーリーへ（他のテストと同じ矢印キー）
         await userEvent.click(screen.getAllByLabelText("閉じる").slice(-1)[0]);
         fireEvent.keyDown(document, { key: "ArrowRight" });
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
 
         expect(screen.queryByRole("alert"), "前のストーリーの失敗を持ち越している").toBeNull();
     });
@@ -583,7 +583,7 @@ describe("届いたリアクション・返信から、その人をブロック�
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
         await waitFor(() => expect(blockCalls()).toHaveLength(1));
 
@@ -598,7 +598,7 @@ describe("届いたリアクション・返信から、その人をブロック�
     it("押す前に、フォローも外れることと解除の場所を出す", async () => {
         withReply();
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         const note = await screen.findByText(/お互いのフォローも外れます/);
         expect(note.textContent, "解除の場所を言っていない").toContain("設定の「ブロックした人」");
     });
@@ -615,7 +615,7 @@ describe("届いたリアクション・返信から、その人をブロック�
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         await screen.findByText("退会したユーザー");
         expect(screen.queryByText(/お互いのフォローも外れます/)).toBeNull();
     });
@@ -624,7 +624,7 @@ describe("届いたリアクション・返信から、その人をブロック�
     it("全員ブロックし終えたら、その一文も消える", async () => {
         withReply();
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         await screen.findByText(/お互いのフォローも外れます/);
         await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
         await screen.findByText("ブロック済み");
@@ -643,7 +643,7 @@ describe("届いたリアクション・返信から、その人をブロック�
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクション・返信を見る"));
+        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         await screen.findByText("退会したユーザー");
         expect(screen.queryByLabelText(/さんをブロック/)).toBeNull();
     });

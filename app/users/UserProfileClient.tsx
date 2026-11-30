@@ -52,6 +52,7 @@ import type { BadgeKey, BadgeMap, ProMarkStyle } from "../../lib/data/badges";
 import { readAudience } from "../../lib/utils/audience";
 import { TAB_ON, TAB_OFF, TAB_BASE } from "../components/tabStyles";
 import { useSignedImageRefetch } from "../../lib/hooks/useSignedImageRefetch";
+import ProfileColorRing from "../components/ProfileColorRing";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "../components/buttonStyles";
 import { UGC_LINK_REL } from "@/lib/utils/linkRel";
 
@@ -1356,13 +1357,19 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         {/* 束 1 U2: 顔（88・黒 4 の縁）を左、フォロー（C8）を右に、下でそろえる（iOS の `header`）。
                             以前はフォローが名前の右にあった */}
                         <div className="flex items-end justify-between gap-3">
-                        {/* アバター（黒 4px の縁だけ・2026-10-15 iOS v2）。以前は回るオーロラの輪
+                        {/* アバター（黒 4px の縁・2026-10-15 iOS v2）。以前は回るオーロラの輪
                             （その人のテーマ色のグラデーション）だったが、輪は「未見のストーリー」の
                             合図の形なので、ここで回すと合図と紛れる。縁はカバーの写真の上で顔を切り出す。
+                            2026-11-29 判断: その人が選んだプロフィールの色を、写真の縁に直に 2px の一色の線で出す
+                            （回さない・すき間なし＝ストーリーの輪と形が違う。iOS の `ProfileColorRing` と同じ・`profileColorRing`）。
+                            なし・黒い地で見えにくい色は出さない。
                             本人には右下に「＋」（投稿する）——モックと同じ */}
                         <div className="relative w-fit rounded-full lg:flex-shrink-0">
                             <div className="rounded-full border-4 border-bg bg-bg" data-avatar-frame>
-                                <UserAvatar userId={userId} className={hasCover || showCoverFrame ? "w-[88px] h-[88px]" : "w-[72px] h-[72px]"} iconClassName="w-11 h-11" />
+                                <div className="relative rounded-full">
+                                    <UserAvatar userId={userId} className={hasCover || showCoverFrame ? "w-[88px] h-[88px]" : "w-[72px] h-[72px]"} iconClassName="w-11 h-11" />
+                                    <ProfileColorRing themeColor={userProfile?.themeColor} />
+                                </div>
                             </div>
                             {isOwner && (
                                 <button

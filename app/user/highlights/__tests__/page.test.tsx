@@ -240,7 +240,7 @@ describe("ハイライトの編集（?id=）", () => {
         });
         render(<Page />);
         await gridTiles();
-        expect(await screen.findByText(/1件はアーカイブから消えている/)).toBeInTheDocument();
+        expect(await screen.findByText(/1本はアーカイブから消えている/)).toBeInTheDocument();
         expect(screen.getByText("1/100")).toBeInTheDocument();
         await userEvent.click(screen.getByRole("button", { name: "保存" }));
         await waitFor(() => expect(sent("PUT")).toHaveLength(1));
