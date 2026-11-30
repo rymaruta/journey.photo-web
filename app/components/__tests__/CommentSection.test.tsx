@@ -329,6 +329,23 @@ describe("退会した人のコメント", () => {
     });
 });
 
+// コメントの時刻は iOS と同じ決まり（2026-11-30・`lib/utils/relativeTime.ts`）。
+// 前は「今日」「昨日」「N日前」で、1年前のコメントが「500日前」と出ていた
+describe("コメントの時刻", () => {
+    it("7日より前は日付で出す（去年なら年を付ける）", async () => {
+        mockUserPublicFetch.mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                items: [{ id: "c1", uid: "u1", name: "旅人", text: "きれい", t: "2025-06-15T12:00:00Z" }],
+                count: 1,
+            }),
+        });
+        render(<CommentSection photoId="p1" locale="ja" />);
+        expect(await screen.findByText("2025年6月15日")).toBeInTheDocument();
+        expect(screen.queryByText(/日前$/)).toBeNull();
+    });
+});
+
 // **Ctrl/Cmd+Enter に IME のガードは付けない**（一度付けて、外した）。
 //
 // 変換確定に使われるのは Enter 単体で、修飾キー付きは IME が消費しない。

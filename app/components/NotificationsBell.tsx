@@ -19,6 +19,7 @@ import { HEADER_ICON_BTN, HEADER_ICON_BTN_STYLE, HEADER_ICON_STYLE } from "./hea
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import { lockBodyScroll, unlockBodyScroll } from "../../lib/utils/scrollLock";
 import { nextTabIndex } from "../../lib/utils/tabKeys";
+import { calendarDaysAgo } from "../../lib/utils/relativeTime";
 import { EmptyState, ErrorState, LoadingState } from "./StateViews";
 import { badgeImage, badgeLabel, isBadgeKey } from "../../lib/data/badges";
 
@@ -69,8 +70,6 @@ type Notif = {
 
 /** 常駐ぶんの再取得の間隔。短くしすぎると人数×頻度でAPI が増える */
 const POLL_MS = 60_000;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * PC の境目。**1024px から別の形にする**（owner の指示 2026-09-22
@@ -197,22 +196,7 @@ const BUCKET_LABEL: Record<NotifBucket, { ja: string; en: string }> = {
     older: { ja: "それ以前", en: "Earlier" },
 };
 
-/**
- * 暦日の差（**転がる24時間ではなく、日付が何回変わったか**）。
- *
- * 🔴 `Math.floor((now - at) / DAY_MS)` だと、**午前0時を回った直後に
- * 「今日」の見出しの下に昨日の夜の通知が並ぶ**。しかも行は時刻だけを
- * 出す（下の `fmtTime`）ので、**午前1時に「今日 23:00」＝まだ来ていない
- * 時刻**に見える。見出しを暦日の言葉（今日・昨日）にした以上、判定も
- * 暦日にしないと表示が嘘になる。
- *
- * `Math.round` なのは夏時間のため（23時間・25時間の日がある）。
- */
-export function calendarDaysAgo(at: number, now: number): number {
-    const a = new Date(at); a.setHours(0, 0, 0, 0);
-    const b = new Date(now); b.setHours(0, 0, 0, 0);
-    return Math.round((b.getTime() - a.getTime()) / DAY_MS);
-}
+// 暦日の差は `lib/utils/relativeTime.ts`（コメントの「何分前」と共用・2026-11-30）
 
 /**
  * どの見出しの下に置くか。
