@@ -15,7 +15,8 @@ import Link from "next/link";
 import { ROUTES } from "@/lib/routes";
 import UserAvatar from "../UserAvatar";
 import type { StoryGroup, StoryViewer as ViewerEntry } from "@/lib/stories";
-import { timeAgo, isStoryShelved } from "@/lib/stories";
+import { isStoryShelved } from "@/lib/stories";
+import { timeSince } from "@/lib/utils/relativeTime";
 import { log } from "@/lib/utils/log";
 import { hasStoryTextItem, type StoryVoteChoice, type StoryVoteState } from "@/lib/utils/storyText";
 import { useMusic } from "../../music/MusicContext";
@@ -1384,7 +1385,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                             押せる方（④・チップ）に寄せる。 */}
                         <div className="text-[14px] font-semibold text-white drop-shadow truncate">{group.displayName}</div>
                         <p className="text-[12px] text-white/[0.82] drop-shadow truncate max-w-full">
-                            {timeAgo(item.createdAt, locale)}
+                            {timeSince(item.createdAt, locale)}
                         </p>
                     </div>
                 </div>
@@ -1888,7 +1889,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                         <span className={`text-sm flex-1 truncate ${v.deleted ? "text-white/60" : "text-white/90"}`}>
                                             {v.displayName || (locale === "en" ? "User" : "ユーザー")}
                                         </span>
-                                        {v.at && <span className="text-[12px] text-white/50">{timeAgo(v.at, locale)}</span>}
+                                        {v.at && <span className="text-[12px] text-white/50">{timeSince(v.at, locale)}</span>}
                                     </div>
                                 ))
                             )}
@@ -1915,7 +1916,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                             </p>
                                         </div>
                                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                                            <span className="text-[12px] text-white/50">{timeAgo(r.t, locale)}</span>
+                                            <span className="text-[12px] text-white/50">{timeSince(r.t, locale)}</span>
                                             {/* 退会した人には出さない（もう届かない）。
                                                 濃さは `/50`——黒地で 4.5:1 に届く最小
                                                 （`/40` は 3.66:1。既存の走査が捕まえた） */}

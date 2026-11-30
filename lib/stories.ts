@@ -213,23 +213,10 @@ export function groupStories(stories: Story[], ownUserId?: string | null): Story
 
 /**
  * 投稿した日（見ている人の時計）。アーカイブのタイルとハイライトの作成画面が
- * 同じ文字を出す。**期限の時刻ではない**——ビューアの見出し（`timeAgo`）と同じ元
+ * 同じ文字を出す。**期限の時刻ではない**——ビューアの見出し（`timeSince`）と同じ元
  */
 export function storyDayLabel(createdAt: string, locale: "ja" | "en"): string {
     return new Date(createdAt).toLocaleDateString(locale === "ja" ? "ja-JP" : "en-US");
-}
-
-// 「3時間前」形式の経過時間表示
-export function timeAgo(iso: string, locale: "ja" | "en", now: number = Date.now()): string {
-    const t = Date.parse(iso);
-    if (isNaN(t)) return "";
-    const diffMin = Math.max(0, Math.floor((now - t) / 60000));
-    if (diffMin < 1) return locale === "en" ? "now" : "たった今";
-    if (diffMin < 60) return locale === "en" ? `${diffMin}m` : `${diffMin}分前`;
-    const diffHour = Math.floor(diffMin / 60);
-    if (diffHour < 24) return locale === "en" ? `${diffHour}h` : `${diffHour}時間前`;
-    const diffDay = Math.floor(diffHour / 24);
-    return locale === "en" ? `${diffDay}d` : `${diffDay}日前`;
 }
 
 // 既読管理（localStorage）。期限切れ分は掃除する。
