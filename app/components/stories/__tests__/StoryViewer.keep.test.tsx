@@ -103,7 +103,7 @@ afterEach(async () => {
     expect(late, "テストが終わったあとに要求が着地している（次のテストの件数に入る）").toEqual([]);
 });
 
-describe("ストーリーをギャラリーに残す", () => {
+describe("ストーリーを写真として残す", () => {
     it("押すと、そのストーリーを残しにいく", async () => {
         mockUserFetch.mockImplementation((url: string, init?: { method?: string }) => {
             if (String(url).includes("/keep") && init?.method === "POST") {
@@ -112,7 +112,7 @@ describe("ストーリーをギャラリーに残す", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         expect(keepPosts()[0][0]).toBe("/stories/s1/keep");
     });
@@ -127,7 +127,7 @@ describe("ストーリーをギャラリーに残す", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         const link = await screen.findByText("写真にしました");
         expect(link.closest("a")?.getAttribute("href")).toBe("/user/edit?id=p-1");
     });
@@ -137,21 +137,21 @@ describe("ストーリーをギャラリーに残す", () => {
         view(own({ keptAs: "p-9" }));
         const link = await screen.findByText("写真にしました");
         expect(link.closest("a")?.getAttribute("href")).toBe("/user/edit?id=p-9");
-        expect(screen.queryByLabelText("ギャラリーに残す"), "残してあるのに押させている").toBeNull();
+        expect(screen.queryByLabelText("写真として残す"), "残してあるのに押させている").toBeNull();
     });
 
     // 写真の行は画像が前提（サムネも AVIF も sharp が作る）
     it("動画には出さない", async () => {
         view(own({ mediaType: "video" }));
         await screen.findByLabelText("閉じる");
-        expect(screen.queryByLabelText("ギャラリーに残す")).toBeNull();
+        expect(screen.queryByLabelText("写真として残す")).toBeNull();
     });
 
     it("他人のストーリーには出さない", async () => {
         view(others());
         // 段そのものは出ている（キャプションがある）ことを先に確かめる
         expect(await screen.findByText("友人のキャプション")).toBeInTheDocument();
-        expect(screen.queryByLabelText("ギャラリーに残す"), "他人の写真を自分のギャラリーに入れられる").toBeNull();
+        expect(screen.queryByLabelText("写真として残す"), "他人の写真を自分のギャラリーに入れられる").toBeNull();
     });
 
     it("失敗したら理由を出す（残したことにしない）", async () => {
@@ -162,7 +162,7 @@ describe("ストーリーをギャラリーに残す", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         expect(await screen.findByRole("alert")).toBeInTheDocument();
         expect(screen.queryByText("写真にしました"), "失敗したのに残したと出ている").toBeNull();
     });
@@ -179,7 +179,7 @@ describe("ストーリーをギャラリーに残す", () => {
             return { ok: true, json: async () => ({}) };
         });
         view(own());
-        fireEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        fireEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(
             (document.querySelector(".story-progress-fill") as HTMLElement | null)?.style.animationPlayState,
             "応答を待っている間も進んでいる",
@@ -217,7 +217,7 @@ describe("ストーリーをギャラリーに残す", () => {
             return { ok: true, json: async () => ({}) };
         });
         view(own());
-        fireEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        fireEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
 
         fireEvent.keyDown(document, { key: "ArrowRight" });
@@ -295,7 +295,7 @@ describe("残すときに、一覧用のサムネも作って送る", () => {
     it("サムネ・代表色・ぼかしを一緒に送る", async () => {
         withUpload();
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         const body = JSON.parse((keepPosts()[0][1] as { body: string }).body);
         expect(body.thumbUrl, "一覧が原寸を読む").toBe("https://cdn/uploads/me/t.webp");
@@ -311,7 +311,7 @@ describe("残すときに、一覧用のサムネも作って送る", () => {
             ? { ok: false, status: 403 }
             : { ok: true, status: 200, blob: async () => new Blob(["x"], { type: "image/jpeg" }) })));
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         const body = JSON.parse((keepPosts()[0][1] as { body: string }).body);
         expect("thumbUrl" in body, "存在しないファイルを指している").toBe(false);
@@ -322,7 +322,7 @@ describe("残すときに、一覧用のサムネも作って送る", () => {
         withUpload();
         mockThumb.mockResolvedValue(null as unknown as File);
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         expect(await screen.findByText("写真にしました")).toBeInTheDocument();
     });
@@ -359,7 +359,7 @@ describe("画像のバイト列は、まず同一オリジンから取り直す"
         const f = vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(["x"], { type: "image/jpeg" }) }));
         vi.stubGlobal("fetch", f);
         view(cdnStory());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         expect(imageFetches(f)[0], "別オリジンのまま取りに行っている（CORS で必ず落ちる）")
             .toBe("/uploads/me/a.jpg");
@@ -381,7 +381,7 @@ describe("画像のバイト列は、まず同一オリジンから取り直す"
             : { ok: true, status: 200, blob: async () => new Blob(["x"], { type: "image/jpeg" }) }));
         vi.stubGlobal("fetch", f);
         view(cdnStory());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         expect(imageFetches(f)).toEqual(["/uploads/me/a.jpg", "https://cdn.example.com/uploads/me/a.jpg"]);
         const body = JSON.parse((keepPosts()[0][1] as { body: string }).body);
@@ -412,7 +412,7 @@ describe("残せなかったら、上げたサムネを捨てる", () => {
     it("`/keep` が失敗したら捨てる", async () => {
         withKeepResult(async () => ({ ok: false, status: 403, json: async () => ({}) }));
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(discards()).toHaveLength(1));
         expect(JSON.parse((discards()[0][1] as { body: string }).body).key).toBe("uploads/me/t.webp");
     });
@@ -422,7 +422,7 @@ describe("残せなかったら、上げたサムネを捨てる", () => {
     it("通信が落ちても捨てる", async () => {
         withKeepResult(async () => { throw new Error("offline"); });
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(discards()).toHaveLength(1));
     });
 
@@ -431,14 +431,14 @@ describe("残せなかったら、上げたサムネを捨てる", () => {
     it("既に残してあった（already）ときも捨てる", async () => {
         withKeepResult(async () => ({ ok: true, json: async () => ({ photoId: "p-1", already: true }) }));
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(discards()).toHaveLength(1));
     });
 
     it("残せたときは捨てない（使われている実体を消さない）", async () => {
         withKeepResult(async () => ({ ok: true, json: async () => ({ photoId: "p-1" }) }));
         view(own());
-        await userEvent.click(await screen.findByLabelText("ギャラリーに残す"));
+        await userEvent.click(await screen.findByLabelText("写真として残す"));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         await screen.findByText("写真にしました");
         expect(discards(), "使われているサムネを消している").toHaveLength(0);

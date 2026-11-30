@@ -289,7 +289,7 @@ describe("通知の時刻", () => {
         // 今日と昨日はどちらも正午（`dayAt` の既定）なので 12:00 が2つ出る。
         // **`getByText` だと「複数見つかった」で落ちる**ので数で見る
         expect(screen.getAllByText("12:00"), "今日・昨日の行が時刻を出していない").toHaveLength(2);
-        // 2〜7日前は行側（見出しは「今週」）
+        // 2日前より前は行側（見出しは「今週」）
         expect(screen.getByText("今週", { selector: "h3" })).toBeInTheDocument();
         expect(screen.getByText("3日前")).toBeInTheDocument();
         // **「昨日」と書いた行は作らない**（見出しが言っているので繰り返さない）
@@ -1033,16 +1033,25 @@ describe("「新着」の境界（レビューで出た穴）", () => {
         }
     });
 
-    // 8日以上前は「45日前」ではなく日付。分岐が1つもテストされていなかった
-    it("1週間より前は日付で出す", async () => {
+    // 「45日前」ではなく日付。2026-11-30 判断: iOS と同じ書き方（6日前までは「N日前」、それより前は「8月22日」、
+    // 去年より前は「2025年10月9日」）。前は7日前まで「N日前」、それより前は年の無い「8/22」だった
+    it("6日前までは「N日前」、それより前は日付で出す（去年より前は年を付ける）", async () => {
         vi.useFakeTimers();
         try {
             const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
             vi.setSystemTime(new Date(2026, 8, 21, 12, 0, 0));       // 9/21
             const old = new Date(2026, 7, 22, 9, 30, 0);             // 8/22
+            const six = new Date(2026, 8, 15, 9, 30, 0);             // 9/15（6日前）
+            const seven = new Date(2026, 8, 14, 9, 30, 0);           // 9/14（7日前・見出しは「今週」）
+            const lastYear = new Date(2025, 9, 9, 9, 30, 0);         // 2025/10/9
 
             mockUserFetch.mockResolvedValue(fetchOk({
-                items: [{ type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "昔の人", t: old.toISOString() }],
+                items: [
+                    { type: "like", photoId: "p2", photoSrc: "https://c/p2.webp", byName: "6日前の人", t: six.toISOString() },
+                    { type: "like", photoId: "p3", photoSrc: "https://c/p3.webp", byName: "7日前の人", t: seven.toISOString() },
+                    { type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "昔の人", t: old.toISOString() },
+                    { type: "like", photoId: "p4", photoSrc: "https://c/p4.webp", byName: "去年の人", t: lastYear.toISOString() },
+                ],
                 unread: 0,
             }));
             render(<NotificationsBell />);
@@ -1051,7 +1060,12 @@ describe("「新着」の境界（レビューで出た穴）", () => {
             await tick();
 
             expect(screen.getByRole("heading", { name: "それ以前" })).toBeInTheDocument();
-            expect(screen.getByText("8/22")).toBeInTheDocument();
+            expect(screen.getByText("6日前")).toBeInTheDocument();
+            expect(screen.getByText("9月14日")).toBeInTheDocument();
+            expect(screen.getByText("8月22日")).toBeInTheDocument();
+            expect(screen.getByText("2025年10月9日")).toBeInTheDocument();
+            expect(screen.queryByText("7日前"), "7日前を「N日前」で出している").toBeNull();
+            expect(screen.queryByText("8/22"), "年の無い「8/22」の形が残っている").toBeNull();
         } finally {
             vi.useRealTimers();
         }

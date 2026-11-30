@@ -174,6 +174,60 @@ describe("観光スポット詳細の「次へ」", () => {
         expect(events("app_store_click")).toEqual([expect.objectContaining({ placement: "spot_detail" })]);
     });
 
+    // 2026-11-29 判断（集客の計画の案4）: アプリの札はこの頁の強み（作例を重ねて撮るカメラ）を言い、iPhone は「アプリで開く」
+    const SAMPLE = {
+        src: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/A.jpg/1280px-A.jpg", width: 1280, height: 853,
+        author: "Romain Pontida", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0",
+        sourceUrl: "https://commons.wikimedia.org/wiki/File:A.jpg", title: "A",
+    };
+    it("🔴 作例のある頁: アプリの札は「作例を重ねて、同じ構図で撮れます」。作例の無い頁は今の文", () => {
+        const { unmount } = view({ samples: [SAMPLE] });
+        const card = within(screen.getByTestId("spot-next")).getByTestId("app-install-card");
+        expect(card.textContent).toContain("アプリで撮る");
+        expect(card.textContent).toContain("作例を重ねて、同じ構図で撮れます");
+        expect(card.textContent).toContain("この観光スポットの作例を、アプリのカメラに薄く重ねます。無料です。");
+        expect(card.textContent).not.toContain("行きたい場所の保存と");
+        // 作例の絵は札に載せない（作者とライセンスの表示は作例の節が持つ）
+        expect(card.querySelector("img")!.getAttribute("src")).toBe("/logo-aperture.png");
+        unmount();
+        view();
+        const plain = within(screen.getByTestId("spot-next")).getByTestId("app-install-card");
+        expect(plain.textContent).toContain("行きたい場所の保存と、観光スポットの地図。");
+        expect(plain.textContent).not.toContain("作例を重ねて");
+    });
+
+    it("🔴 iPhone で見ている人のボタンは「アプリで開く」（もう一方のホストのこの頁へ・同じタブ）。ほかは App Store", () => {
+        const pc = view({ samples: [SAMPLE] });
+        const store = within(screen.getByTestId("spot-next")).getByTestId("app-install-action");
+        expect(store.textContent).toBe("App Storeで入手");
+        expect(store.getAttribute("href")).toBe("https://apps.apple.com/jp/app/id6814335283");
+        expect(store.getAttribute("target")).toBe("_blank");
+        pc.unmount();
+        const ua = vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1");
+        try {
+            view({ samples: [SAMPLE] });
+            const open = within(screen.getByTestId("spot-next")).getByTestId("app-install-action");
+            expect(open.textContent).toBe("アプリで開く");
+            // テストの頁のホストは本番ではないので、App Store へ直に（本番のホストは `appOpenHref` の試験が見る）
+            expect(open.getAttribute("href")).toBe("https://apps.apple.com/jp/app/id6814335283");
+            expect(open.getAttribute("target")).toBeNull();
+            open.addEventListener("click", (e) => e.preventDefault());
+            fireEvent.click(open);
+            // アプリで開いた数は App Store へ直に行った数（spot_detail）と分ける
+            expect(events("app_store_click")).toEqual([expect.objectContaining({ placement: "spot_open_app" })]);
+        } finally { ua.mockRestore(); }
+    });
+
+    it("🔴 iPhone で同じ行き先のボタンを2つ並べない（頁の上の「アプリで保存」は出さず、札の「アプリで開く」だけ）", () => {
+        const ua = vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1");
+        try {
+            view({ samples: [SAMPLE] });
+            expect(screen.queryByTestId("open-in-app")).toBeNull();
+            expect(screen.queryByText("アプリで保存")).toBeNull();
+            expect(screen.getAllByRole("link", { name: "アプリで開く" })).toHaveLength(1);
+        } finally { ua.mockRestore(); }
+    });
+
     it("新しい文に禁止語（撮りどき・この場所・注目スポット）を使わない", () => {
         view();
         const text = screen.getByTestId("spot-next").textContent!;

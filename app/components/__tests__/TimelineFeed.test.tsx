@@ -121,9 +121,10 @@ describe("TimelineFeed", () => {
             render(<Feed />);
             await waitFor(() => expect(cardIds()).toEqual(["a-new", "a-old"]));
             const bylines = ["a-new", "a-old"].map((id) => document.querySelector(`[data-photo-id="${id}"]`)!.textContent);
-            // a-new: 上げたのは 09-10（撮影は 2019）→ 3日前。a-old: 上げたのは 09-01（撮影 09-09）→ 12日前
-            expect(bylines[0]).toContain("Aさん · 3日前");
-            expect(bylines[1]).toContain("Aさん · 12日前");
+            // a-new: 上げたのは 09-10（撮影は 2019）→ 3日前。a-old: 上げたのは 09-01（撮影 09-09）→ 7日より前なので日付
+            // （2026-11-30 判断: `relativeTime`・iOS と同じ。名前と時期は「·」で区切らない）
+            expect(bylines[0]).toContain("Aさん 3日前");
+            expect(bylines[1]).toContain("Aさん 9月1日");
         } finally {
             vi.useRealTimers();
         }

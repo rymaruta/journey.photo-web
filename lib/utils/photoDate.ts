@@ -53,8 +53,11 @@ export function formatStoredDateTime(value: unknown, locale: "ja" | "en"): strin
 }
 
 /**
- * 撮影日時の短い1行「2026.09.23 · 14:29」（iOS の `PhotoMetaLine.stamp`・2026-10-21）。
- * 写真ページの題の下に出す。数字は等幅の数字で組む（呼ぶ側が `tabular-nums`）。
+ * 撮影日時の短い1行「9月12日 17:42」（今年）か「2025年9月12日 17:42」（iOS の `PhotoMetaLine.stamp`）。
+ * 英語は「September 12 17:42」「September 12, 2025 17:42」。数字は等幅の数字で組む（呼ぶ側が `tabular-nums`）。
+ *
+ * 2026-11-30 判断: 日付は iOS と同じ書き方（`TakenDay.label`・今年なら年を省く）。前は板 02 の「2026.09.23 · 14:29」で、
+ * 「·」で区切っていた（画面の文は「·」で区切らない・owner の好み）。日付と時刻の間は iOS と同じ半角より広い空き（U+2002）
  *
  * **日付は `date`（撮影日）。時刻はカメラが書いた撮影時刻（EXIF）を先に見る。**
  * EXIF に時刻が無い写真だけ、`date` に付いている時刻で出す（直す前の画面はこれを出していた・
@@ -67,22 +70,29 @@ export function formatStoredDateTime(value: unknown, locale: "ja" | "en"): strin
  * EXIF の値は3通り来る: 保存済みの `2024-10-12T09:00:00`、アプリが送る生の
  * `2024:10:12 09:00:00`、画面で抜いた `Date`（exifr はカメラの壁時計を
  * 端末の時刻として読むので、端末の時刻の部品で読み戻す）。
- * 読めなければ null（＝その行を出さない）。言語で書式は変えない（iOS と同じ）
+ * 読めなければ null（＝その行を出さない）
  */
-export function formatPhotoStamp(date: unknown, exifDateTime: unknown): string | null {
+export function formatPhotoStamp(date: unknown, exifDateTime: unknown, locale: "ja" | "en",
+                                 now: number = Date.now()): string | null {
     const exif = splitExifDateTime(exifDateTime);
     const day = splitStoredDate(date) ?? exif;
     if (!day) return null;
     const pad = (n: number) => String(n).padStart(2, "0");
-    let line = `${day.y}.${pad(day.m)}.${pad(day.d)}`;
+    const sameYear = day.y === new Date(now).getFullYear();
+    let line = locale === "en"
+        ? (sameYear ? `${EN_MONTHS[day.m - 1]} ${day.d}` : `${EN_MONTHS[day.m - 1]} ${day.d}, ${day.y}`)
+        : (sameYear ? `${day.m}月${day.d}日` : `${day.y}年${day.m}月${day.d}日`);
     const sameDay = !!exif && exif.y === day.y && exif.m === day.m && exif.d === day.d;
     // EXIF が別の日を言うなら、どちらの時刻も添えない
     const clock = exif && exif.hh !== undefined
         ? (sameDay ? exif : null)
         : (exif && !sameDay ? null : day);
-    if (clock && clock.hh !== undefined) line += ` · ${pad(clock.hh)}:${pad(clock.mm ?? 0)}`;
+    if (clock && clock.hh !== undefined) line += `${STAMP_SEPARATOR}${pad(clock.hh)}:${pad(clock.mm ?? 0)}`;
     return line;
 }
+
+/** 日付と時刻の間の空き（iOS の `PhotoMetaLine.separator` と同じ U+2002） */
+export const STAMP_SEPARATOR = "\u2002";
 
 /** EXIF の撮影日時（文字列2通りか `Date`）を成分へ。読めなければ null */
 export function splitExifDateTime(value: unknown): Parts | null {

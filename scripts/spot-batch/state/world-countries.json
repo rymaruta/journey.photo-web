@@ -1,0 +1,714 @@
+[
+ {
+  "name": "台湾",
+  "qid": "Q865",
+  "area": "東アジア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "台湾",
+   "中華民国"
+  ]
+ },
+ {
+  "name": "韓国",
+  "qid": "Q884",
+  "area": "東アジア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "韓国",
+   "大韓民国"
+  ]
+ },
+ {
+  "name": "中国",
+  "qid": "Q148",
+  "area": "東アジア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "中国",
+   "中華人民共和国"
+  ],
+  "excludeBoxes": [
+   [
+    22.1,
+    113.5,
+    22.6,
+    114.5
+   ]
+  ]
+ },
+ {
+  "name": "モンゴル",
+  "qid": "Q711",
+  "area": "東アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "モンゴル"
+  ]
+ },
+ {
+  "name": "香港",
+  "qid": "Q8646",
+  "area": "東アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "香港"
+  ],
+  "within": true
+ },
+ {
+  "name": "マカオ",
+  "qid": "Q14773",
+  "area": "東アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "マカオ"
+  ],
+  "within": true
+ },
+ {
+  "name": "タイ",
+  "qid": "Q869",
+  "area": "東南アジア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "タイ"
+  ]
+ },
+ {
+  "name": "ベトナム",
+  "qid": "Q881",
+  "area": "東南アジア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ベトナム"
+  ]
+ },
+ {
+  "name": "シンガポール",
+  "qid": "Q334",
+  "area": "東南アジア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "シンガポール"
+  ]
+ },
+ {
+  "name": "マレーシア",
+  "qid": "Q833",
+  "area": "東南アジア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "マレーシア"
+  ]
+ },
+ {
+  "name": "インドネシア",
+  "qid": "Q252",
+  "area": "東南アジア",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "インドネシア"
+  ]
+ },
+ {
+  "name": "フィリピン",
+  "qid": "Q928",
+  "area": "東南アジア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "フィリピン"
+  ]
+ },
+ {
+  "name": "カンボジア",
+  "qid": "Q424",
+  "area": "東南アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "カンボジア"
+  ]
+ },
+ {
+  "name": "ラオス",
+  "qid": "Q819",
+  "area": "東南アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ラオス"
+  ]
+ },
+ {
+  "name": "ミャンマー",
+  "qid": "Q836",
+  "area": "東南アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ミャンマー",
+   "ビルマ"
+  ]
+ },
+ {
+  "name": "インド",
+  "qid": "Q668",
+  "area": "南アジア",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "インド"
+  ]
+ },
+ {
+  "name": "ネパール",
+  "qid": "Q837",
+  "area": "南アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ネパール"
+  ]
+ },
+ {
+  "name": "スリランカ",
+  "qid": "Q854",
+  "area": "南アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "スリランカ"
+  ]
+ },
+ {
+  "name": "トルコ",
+  "qid": "Q43",
+  "area": "中央・西アジア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "トルコ"
+  ]
+ },
+ {
+  "name": "ヨルダン",
+  "qid": "Q810",
+  "area": "中央・西アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ヨルダン"
+  ]
+ },
+ {
+  "name": "アラブ首長国連邦",
+  "qid": "Q878",
+  "area": "中央・西アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "アラブ首長国連邦",
+   "ドバイ",
+   "アブダビ"
+  ]
+ },
+ {
+  "name": "イラン",
+  "qid": "Q794",
+  "area": "中央・西アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "イラン"
+  ]
+ },
+ {
+  "name": "ウズベキスタン",
+  "qid": "Q265",
+  "area": "中央・西アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ウズベキスタン"
+  ]
+ },
+ {
+  "name": "ジョージア",
+  "qid": "Q230",
+  "area": "中央・西アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ジョージア",
+   "グルジア"
+  ]
+ },
+ {
+  "name": "エジプト",
+  "qid": "Q79",
+  "area": "アフリカ",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "エジプト"
+  ]
+ },
+ {
+  "name": "モロッコ",
+  "qid": "Q1028",
+  "area": "アフリカ",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "モロッコ"
+  ]
+ },
+ {
+  "name": "南アフリカ",
+  "qid": "Q258",
+  "area": "アフリカ",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "南アフリカ"
+  ]
+ },
+ {
+  "name": "ケニア",
+  "qid": "Q114",
+  "area": "アフリカ",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ケニア"
+  ]
+ },
+ {
+  "name": "タンザニア",
+  "qid": "Q924",
+  "area": "アフリカ",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "タンザニア"
+  ]
+ },
+ {
+  "name": "ジンバブエ",
+  "qid": "Q954",
+  "area": "アフリカ",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ジンバブエ"
+  ]
+ },
+ {
+  "name": "フランス",
+  "qid": "Q142",
+  "area": "欧州",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "フランス"
+  ]
+ },
+ {
+  "name": "イギリス",
+  "qid": "Q145",
+  "area": "欧州",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "イギリス",
+   "英国",
+   "連合王国",
+   "イングランド",
+   "スコットランド",
+   "ウェールズ",
+   "北アイルランド"
+  ]
+ },
+ {
+  "name": "アイルランド",
+  "qid": "Q27",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "アイルランド"
+  ]
+ },
+ {
+  "name": "イタリア",
+  "qid": "Q38",
+  "area": "欧州",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "イタリア"
+  ]
+ },
+ {
+  "name": "バチカン市国",
+  "qid": "Q237",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "バチカン",
+   "ヴァチカン"
+  ]
+ },
+ {
+  "name": "スペイン",
+  "qid": "Q29",
+  "area": "欧州",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "スペイン"
+  ]
+ },
+ {
+  "name": "ポルトガル",
+  "qid": "Q45",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ポルトガル"
+  ]
+ },
+ {
+  "name": "ドイツ",
+  "qid": "Q183",
+  "area": "欧州",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "ドイツ"
+  ]
+ },
+ {
+  "name": "オーストリア",
+  "qid": "Q40",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "オーストリア"
+  ]
+ },
+ {
+  "name": "スイス",
+  "qid": "Q39",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "スイス"
+  ]
+ },
+ {
+  "name": "オランダ",
+  "qid": "Q55",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "オランダ",
+   "ネーデルラント"
+  ]
+ },
+ {
+  "name": "ベルギー",
+  "qid": "Q31",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ベルギー"
+  ]
+ },
+ {
+  "name": "チェコ",
+  "qid": "Q213",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "チェコ",
+   "ボヘミア",
+   "モラヴィア"
+  ]
+ },
+ {
+  "name": "ポーランド",
+  "qid": "Q36",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ポーランド"
+  ]
+ },
+ {
+  "name": "ハンガリー",
+  "qid": "Q28",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ハンガリー"
+  ]
+ },
+ {
+  "name": "クロアチア",
+  "qid": "Q224",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "クロアチア"
+  ]
+ },
+ {
+  "name": "スロベニア",
+  "qid": "Q215",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "スロベニア"
+  ]
+ },
+ {
+  "name": "ギリシャ",
+  "qid": "Q41",
+  "area": "欧州",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ギリシャ"
+  ]
+ },
+ {
+  "name": "ノルウェー",
+  "qid": "Q20",
+  "area": "北欧",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ノルウェー"
+  ]
+ },
+ {
+  "name": "スウェーデン",
+  "qid": "Q34",
+  "area": "北欧",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "スウェーデン"
+  ]
+ },
+ {
+  "name": "デンマーク",
+  "qid": "Q35",
+  "area": "北欧",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "デンマーク"
+  ]
+ },
+ {
+  "name": "フィンランド",
+  "qid": "Q33",
+  "area": "北欧",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "フィンランド"
+  ]
+ },
+ {
+  "name": "アイスランド",
+  "qid": "Q189",
+  "area": "北欧",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "アイスランド"
+  ]
+ },
+ {
+  "name": "アメリカ",
+  "qid": "Q30",
+  "area": "北米",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "アメリカ",
+   "米国",
+   "合衆国"
+  ]
+ },
+ {
+  "name": "カナダ",
+  "qid": "Q16",
+  "area": "北米",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "カナダ"
+  ]
+ },
+ {
+  "name": "メキシコ",
+  "qid": "Q96",
+  "area": "北米",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "メキシコ"
+  ]
+ },
+ {
+  "name": "ブラジル",
+  "qid": "Q155",
+  "area": "中南米",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "ブラジル"
+  ]
+ },
+ {
+  "name": "ペルー",
+  "qid": "Q419",
+  "area": "中南米",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ペルー"
+  ]
+ },
+ {
+  "name": "アルゼンチン",
+  "qid": "Q414",
+  "area": "中南米",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "アルゼンチン"
+  ]
+ },
+ {
+  "name": "チリ",
+  "qid": "Q298",
+  "area": "中南米",
+  "tier": 2,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "チリ"
+  ]
+ },
+ {
+  "name": "オーストラリア",
+  "qid": "Q408",
+  "area": "オセアニア",
+  "tier": 1,
+  "split": true,
+  "minLinks": 15,
+  "aliases": [
+   "オーストラリア",
+   "豪州"
+  ]
+ },
+ {
+  "name": "ニュージーランド",
+  "qid": "Q664",
+  "area": "オセアニア",
+  "tier": 1,
+  "split": false,
+  "minLinks": 8,
+  "aliases": [
+   "ニュージーランド"
+  ]
+ }
+]

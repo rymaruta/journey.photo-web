@@ -105,6 +105,24 @@ describe("プロフィールの色: 虹の丸と「なし」だけ", () => {
         expect(JSON.parse(puts()[0][1].body as string)).toEqual({ themeColor: "#c0ffee" });
     });
 
+    it.each(["#1a1a2e", "#c9a66b"])("輪に出ない色 %s のときは、色の欄の下に一言を出す（選べるまま・保存もできる）", async (c) => {
+        const { picker } = await openWith("#34d399");
+        expect(screen.queryByTestId("profile-theme-color-ring-hidden")).toBeNull();
+        fireEvent.change(picker, { target: { value: c } });
+        expect(screen.getByTestId("profile-theme-color-ring-hidden").textContent).toBe("この色は顔の周りの輪には出ません。このままでも保存できます");
+        await save();
+        expect(JSON.parse(puts()[0][1].body as string)).toEqual({ themeColor: c });
+    });
+
+    it("ふつうの色と「なし」には一言を出さない", async () => {
+        const { picker, none } = await openWith("#1a1a2e");
+        expect(screen.getByTestId("profile-theme-color-ring-hidden")).toBeInTheDocument();
+        fireEvent.change(picker, { target: { value: "#38bdf8" } });
+        expect(screen.queryByTestId("profile-theme-color-ring-hidden")).toBeNull();
+        await userEvent.click(none);
+        expect(screen.queryByTestId("profile-theme-color-ring-hidden")).toBeNull();
+    });
+
     it("「なし」で空にして送る（＝色を消す）", async () => {
         const { none } = await openWith("#a78bfa");
         await userEvent.click(none);

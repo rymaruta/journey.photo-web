@@ -77,14 +77,14 @@ describe("StoryViewer: アーカイブ（archivedAt あり）では閲覧者を�
         view(own({ archive: true, archivedAt: "2026-07-05T10:00:00Z" }));
         await new Promise((r) => setTimeout(r, 20));
         expect(mockUserFetch.mock.calls.some((c) => String(c[0]).includes("/viewers")), "閲覧者を取りにいっている").toBe(false);
-        expect(screen.queryByLabelText("閲覧者を見る"), "0人のボタンを出している").toBeNull();
+        expect(screen.queryByLabelText("見た人の一覧"), "0人のボタンを出している").toBeNull();
     });
 
     it("生きている自分のストーリーでは今までどおり取りにいく", async () => {
         view(own());
         await new Promise((r) => setTimeout(r, 20));
         expect(mockUserFetch.mock.calls.some((c) => String(c[0]).includes("/viewers"))).toBe(true);
-        expect(screen.getByLabelText("閲覧者を見る")).toBeTruthy();
+        expect(screen.getByLabelText("見た人の一覧")).toBeTruthy();
     });
 });
 
@@ -115,11 +115,11 @@ describe("StoryViewer: 「アーカイブに自動保存」の投稿にも「残
     // 今はサーバーが画像を写して切り離す（`api-user/src/storyKeptMedia.ts`）
     it("印のある自分の写真にも出る", () => {
         view(own({ archive: true }));
-        expect(screen.getByLabelText("ギャラリーに残す"), "自分用に残すストーリーを写真にできない").toBeTruthy();
+        expect(screen.getByLabelText("写真として残す"), "自分用に残すストーリーを写真にできない").toBeTruthy();
     });
 
     it("印の無い自分の写真には今までどおり出る", () => {
         view(own());
-        expect(screen.getByLabelText("ギャラリーに残す")).toBeTruthy();
+        expect(screen.getByLabelText("写真として残す")).toBeTruthy();
     });
 });

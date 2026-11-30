@@ -2265,7 +2265,7 @@
     {
      "url": "https://www.mitsuminejinja.or.jp/koutsu/",
      "title": "交通案内 | 三峯神社",
-     "readAt": "2026-11-11"
+     "readAt": "2026-11-29"
     },
     {
      "url": "https://www.mitsuminejinja.or.jp/info/",
@@ -2299,6 +2299,20 @@
      "url": "https://www.mitsuminejinja.or.jp/koutsu/",
      "title": "交通案内 | 三峯神社",
      "readAt": "2026-11-11",
+     "mode": "bus"
+    },
+    {
+     "text": "関越自動車道の花園ICから、国道140号線と皆野寄居バイパスを通って約2時間",
+     "url": "https://www.mitsuminejinja.or.jp/koutsu/",
+     "title": "交通案内 | 三峯神社",
+     "readAt": "2026-11-29",
+     "mode": "car"
+    },
+    {
+     "text": "秩父鉄道の終点の三峰口駅から、西武観光バスでも行ける",
+     "url": "https://www.mitsuminejinja.or.jp/koutsu/",
+     "title": "交通案内 | 三峯神社",
+     "readAt": "2026-11-29",
      "mode": "bus"
     }
    ],
@@ -3731,12 +3745,12 @@
     {
      "url": "https://taiyounotou-expo70.jp/guide/hours/",
      "title": "開館時間・休館日・アクセス – 「太陽の塔」オフィシャルサイト（大阪府日本万国博覧会記念公園事務所）",
-     "readAt": "2026-11-11"
+     "readAt": "2026-11-29"
     },
     {
      "url": "https://taiyounotou-expo70.jp/guide/fee/",
      "title": "入館料 – 「太陽の塔」オフィシャルサイト（大阪府日本万国博覧会記念公園事務所）",
-     "readAt": "2026-11-11"
+     "readAt": "2026-11-29"
     },
     {
      "url": "https://taiyounotou-expo70.jp/reserve/",
@@ -3759,9 +3773,35 @@
      "readAt": "2026-11-11"
     }
    ],
+   "access": [
+    {
+     "text": "万博記念公園駅の改札を出て左のスロープを下り、公園の中央口から入る",
+     "url": "https://taiyounotou-expo70.jp/guide/hours/",
+     "title": "開館時間・休館日・アクセス – 「太陽の塔」オフィシャルサイト（大阪府日本万国博覧会記念公園事務所）",
+     "readAt": "2026-11-29",
+     "mode": "train"
+    }
+   ],
+   "hours": [
+    {
+     "text": "2026年12月は10時から17時。2日、9日、16日、23日と31日は休み",
+     "url": "https://taiyounotou-expo70.jp/guide/hours/",
+     "title": "開館時間・休館日・アクセス – 「太陽の塔」オフィシャルサイト（大阪府日本万国博覧会記念公園事務所）",
+     "readAt": "2026-11-29",
+     "validUntil": "2026-12-31"
+    }
+   ],
+   "fees": [
+    {
+     "text": "2026年11月29日の時点で、塔の中に入るのは大人（高校生以上）720円、小中学生310円。ふつうは別に自然文化園と日本庭園の入園料が要る",
+     "url": "https://taiyounotou-expo70.jp/guide/fee/",
+     "title": "入館料 – 「太陽の塔」オフィシャルサイト（大阪府日本万国博覧会記念公園事務所）",
+     "readAt": "2026-11-29"
+    }
+   ],
    "photoRules": {
     "tripod": {
-     "text": "塔の中では、一脚（自撮り棒を含む）・三脚などの補助機材は使えない",
+     "text": "塔の中では、一脚（自撮り棒を含む）や三脚などの補助機材は使えない",
      "url": "https://taiyounotou-expo70.jp/guide/",
      "title": "ご利用案内 – 「太陽の塔」オフィシャルサイト（大阪府日本万国博覧会記念公園事務所）",
      "readAt": "2026-11-11",
@@ -6632,7 +6672,7 @@
     {
      "url": "https://www.ashikaga.co.jp/fee.html",
      "title": "入園料・開園時間 | あしかがフラワーパーク",
-     "readAt": "2026-11-11"
+     "readAt": "2026-11-29"
     },
     {
      "url": "https://www.ashikaga.co.jp/guide/index.html",
@@ -6642,7 +6682,7 @@
     {
      "url": "https://www.ashikaga.co.jp/access.html",
      "title": "交通・アクセス | あしかがフラワーパーク",
-     "readAt": "2026-11-11"
+     "readAt": "2026-11-29"
     },
     {
      "url": "https://www.ashikaga.co.jp/guide/food.html",
@@ -6667,25 +6707,42 @@
    ],
    "bestSeasons": [
     {
-     "text": "藤・ツツジ・シャクナゲは4月中旬〜5月中旬",
+     "text": "藤、ツツジ、シャクナゲは4月中旬〜5月中旬",
      "url": "https://www.ashikaga.co.jp/",
      "title": "【公式】花と光の楽園 あしかがフラワーパーク",
      "readAt": "2026-11-11",
      "subject": "藤"
     },
     {
-     "text": "チューリップ・雪柳・桜は3月上旬〜4月中旬",
+     "text": "チューリップ、雪柳、桜は3月上旬〜4月中旬",
      "url": "https://www.ashikaga.co.jp/",
      "title": "【公式】花と光の楽園 あしかがフラワーパーク",
      "readAt": "2026-11-11",
      "subject": "チューリップ・桜"
     },
     {
-     "text": "花菖蒲・アジサイは6月上旬〜7月上旬",
+     "text": "花菖蒲、アジサイは6月上旬〜7月上旬",
      "url": "https://www.ashikaga.co.jp/",
      "title": "【公式】花と光の楽園 あしかがフラワーパーク",
      "readAt": "2026-11-11",
      "subject": "花菖蒲・アジサイ"
+    },
+    {
+     "text": "光の花の庭（イルミネーション）は2026年10月17日から2027年2月14日の予定。点灯は16時30分から17時ごろ",
+     "url": "https://www.ashikaga.co.jp/fee.html",
+     "title": "入園料・開園時間 | あしかがフラワーパーク",
+     "readAt": "2026-11-29",
+     "validUntil": "2027-02-14",
+     "subject": "イルミネーション"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR両毛線のあしかがフラワーパーク駅で降りる",
+     "url": "https://www.ashikaga.co.jp/access.html",
+     "title": "交通・アクセス | あしかがフラワーパーク",
+     "readAt": "2026-11-29",
+     "mode": "train"
     }
    ],
    "parking": {
@@ -6701,6 +6758,15 @@
      "url": "https://www.ashikaga.co.jp/",
      "title": "【公式】花と光の楽園 あしかがフラワーパーク",
      "readAt": "2026-11-11"
+    }
+   ],
+   "fees": [
+    {
+     "text": "光の花の庭の夜の部は、大人1,500円、子ども（4歳から小学生）800円",
+     "url": "https://www.ashikaga.co.jp/fee.html",
+     "title": "入園料・開園時間 | あしかがフラワーパーク",
+     "readAt": "2026-11-29",
+     "validUntil": "2027-02-14"
     }
    ],
    "photoRules": {
@@ -6720,7 +6786,7 @@
     },
     "notes": [
      {
-      "text": "照明器具・レフ板・脚立は持ち込めない。園内からのライブ配信も禁止",
+      "text": "照明器具、レフ板、脚立は持ち込めない。園内からのライブ配信も禁止",
       "url": "https://www.ashikaga.co.jp/faq.html",
       "title": "お問い合せ・よくある質問 | あしかがフラワーパーク",
       "readAt": "2026-11-11"
@@ -7274,7 +7340,7 @@
     {
      "url": "https://www.esbnyc.com/visit/hours-of-operation",
      "title": "Where Is the Empire State Building? Hours & Directions",
-     "readAt": "2026-11-11"
+     "readAt": "2026-11-29"
     },
     {
      "url": "https://www.esbnyc.com/buy-tickets/premium-experience",
@@ -7294,15 +7360,27 @@
      "title": "Where Is the Empire State Building? Hours & Directions",
      "readAt": "2026-11-11",
      "mode": "walk"
+    },
+    {
+     "text": "地下鉄の1、2、3線かA、C、E線で34丁目ペン駅へ。駅から入口まで歩いて5分",
+     "url": "https://www.esbnyc.com/visit/hours-of-operation",
+     "title": "Where Is the Empire State Building? Hours & Directions",
+     "readAt": "2026-11-29",
+     "mode": "train"
     }
    ],
    "hours": [
     {
-     "text": "展望台は一年365日開いている。開く時刻は日によって9時か10時で、閉まるのは22時（2026年11月の案内）",
+     "text": "展望台は一年365日開いている。開く時刻と閉まる時刻は日によって変わる",
      "url": "https://www.esbnyc.com/visit/hours-of-operation",
      "title": "Where Is the Empire State Building? Hours & Directions",
-     "readAt": "2026-11-11",
-     "validUntil": "2026-11-30"
+     "readAt": "2026-11-29"
+    },
+    {
+     "text": "日の入りのころの入場は売り切れやすい",
+     "url": "https://www.esbnyc.com/visit/hours-of-operation",
+     "title": "Where Is the Empire State Building? Hours & Directions",
+     "readAt": "2026-11-29"
     }
    ],
    "fees": [
@@ -8130,7 +8208,7 @@
     {
      "url": "https://www.centralparknyc.org/visit",
      "title": "Planning a Visit | Central Park Conservancy",
-     "readAt": "2026-11-11"
+     "readAt": "2026-11-29"
     },
     {
      "url": "https://www.centralparknyc.org/activities/guides",
@@ -8166,6 +8244,22 @@
      "url": "https://www.centralparknyc.org/activities/guides/fall-foliage-tracker",
      "title": "Fall Guide & Foliage Tracker | Central Park Conservancy",
      "readAt": "2026-11-11"
+    }
+   ],
+   "access": [
+    {
+     "text": "グランドセントラル駅から歩いて19分、ペン駅から歩いて29分",
+     "url": "https://www.centralparknyc.org/visit",
+     "title": "Planning a Visit | Central Park Conservancy",
+     "readAt": "2026-11-29",
+     "mode": "walk"
+    },
+    {
+     "text": "M1、M2、M3のバスが、公園の1本東のマディソン街を走る",
+     "url": "https://www.centralparknyc.org/visit",
+     "title": "Planning a Visit | Central Park Conservancy",
+     "readAt": "2026-11-29",
+     "mode": "bus"
     }
    ],
    "hours": [
@@ -12107,6 +12201,445 @@
     "readAt": "2026-11-11",
     "available": true
    }
+  },
+  "space-needle": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.spaceneedle.com/",
+     "title": "Space Needle",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.spaceneedle.com/plan-your-visit",
+     "title": "Plan Your Visit | Space Needle",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.spaceneedle.com/faq",
+     "title": "Frequently Asked Questions | Space Needle",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "シアトル中心街から、モノレール（Seattle Center Monorail）で行ける",
+     "url": "https://www.spaceneedle.com/plan-your-visit",
+     "title": "Plan Your Visit | Space Needle",
+     "readAt": "2026-11-29",
+     "mode": "train"
+    }
+   ],
+   "parking": {
+    "text": "敷地の駐車場は少ない。近くのシアトルセンターの駐車場を使うよう案内している",
+    "url": "https://www.spaceneedle.com/plan-your-visit",
+    "title": "Plan Your Visit | Space Needle",
+    "readAt": "2026-11-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "開いている時間は曜日で変わる",
+     "url": "https://www.spaceneedle.com/plan-your-visit",
+     "title": "Plan Your Visit | Space Needle",
+     "readAt": "2026-11-29"
+    },
+    {
+     "text": "入場は時間指定。入口から展望階まで、検査と展示とエレベーターでおおむね30分かかる",
+     "url": "https://www.spaceneedle.com/plan-your-visit",
+     "title": "Plan Your Visit | Space Needle",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "2026年11月29日の時点で、一般の入場券は35ドルから55ドル（日時で変わる）",
+     "url": "https://www.spaceneedle.com/plan-your-visit",
+     "title": "Plan Your Visit | Space Needle",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "三脚は使ってよい。通路をふさいだり、ほかの人の眺めをさえぎったりしない",
+     "url": "https://www.spaceneedle.com/faq",
+     "title": "Frequently Asked Questions | Space Needle",
+     "readAt": "2026-11-29",
+     "status": "allowed"
+    },
+    "notes": [
+     {
+      "text": "個人で使う以外の撮影（業務用の機材や仕事の撮影）は、広報の承認が要る",
+      "url": "https://www.spaceneedle.com/faq",
+      "title": "Frequently Asked Questions | Space Needle",
+      "readAt": "2026-11-29"
+     },
+     {
+      "text": "大きな荷物は持ち込めない。小さなリュックやかばんはよく、荷物の預かりは2時間まで無料",
+      "url": "https://www.spaceneedle.com/plan-your-visit",
+      "title": "Plan Your Visit | Space Needle",
+      "readAt": "2026-11-29"
+     }
+    ]
+   }
+  },
+  "times-square": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.timessquarenyc.org/",
+     "title": "Times Square NYC",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.timessquarenyc.org/explore/getting-around-and-parking",
+     "title": "Getting Around & Parking | Times Square NYC",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.timessquarenyc.org/times-square-alliance/visitor-faq",
+     "title": "Visitor FAQ | Times Square NYC",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.timessquarenyc.org/nye/nye-landing",
+     "title": "Times Square NYE | Times Square NYC",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "毎年12月31日の真夜中に、ワンタイムズスクエアの上からボールが降りる年越しの催しがある",
+     "url": "https://www.timessquarenyc.org/nye/nye-landing",
+     "title": "Times Square NYE | Times Square NYC",
+     "readAt": "2026-11-29",
+     "subject": "年越し"
+    }
+   ],
+   "access": [
+    {
+     "text": "地下鉄のタイムズスクエア42丁目駅（1、2、3、7、N、Q、R、W線）と、42丁目ポートオーソリティ駅（A、C、E線）が最寄り",
+     "url": "https://www.timessquarenyc.org/explore/getting-around-and-parking",
+     "title": "Getting Around & Parking | Times Square NYC",
+     "readAt": "2026-11-29",
+     "mode": "train"
+    }
+   ],
+   "parking": {
+    "text": "周りに駐車場がいくつもある（公式の案内に一覧がある）",
+    "url": "https://www.timessquarenyc.org/explore/getting-around-and-parking",
+    "title": "Getting Around & Parking | Times Square NYC",
+    "readAt": "2026-11-29",
+    "available": true
+   },
+   "photoRules": {
+    "notes": [
+     {
+      "text": "着ぐるみのキャラクターと写真を撮ると、チップを求められる（払う決まりはない）",
+      "url": "https://www.timessquarenyc.org/times-square-alliance/visitor-faq",
+      "title": "Visitor FAQ | Times Square NYC",
+      "readAt": "2026-11-29"
+     }
+    ]
+   }
+  },
+  "hollywood-sign": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.hollywoodsign.org/",
+     "title": "Hollywood Sign",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.hollywoodsign.org/faq",
+     "title": "FAQ | Answers to Your Questions About The Hollywood Sign",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.hollywoodsign.org/viewpoints",
+     "title": "Experience the Best Views of the Hollywood Sign",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.hollywoodsign.org/hiking",
+     "title": "Discover The Best Hiking Paths Around the Hollywood Sign",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.hollywoodsign.org/transportation",
+     "title": "The Best Transportation Options to the Hollywood Sign",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://www.hollywoodsign.org/permits-filming",
+     "title": "Filming Permits for the Hollywood Sign | Info On Applying",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "地下鉄の Vermont/Sunset 駅から、DASH のバスがグリフィス天文台まで毎日走っている",
+     "url": "https://www.hollywoodsign.org/transportation",
+     "title": "The Best Transportation Options to the Hollywood Sign",
+     "readAt": "2026-11-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "公園の中に無料の駐車場があるハイキングコースもある。近くの住宅地には、許可証が無いと停められない所がある",
+    "url": "https://www.hollywoodsign.org/faq",
+    "title": "FAQ | Answers to Your Questions About The Hollywood Sign",
+    "readAt": "2026-11-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "公認のハイキングコースは、グリフィス公園と同じく日の出から日の入りまで、一年中開いている",
+     "url": "https://www.hollywoodsign.org/hiking",
+     "title": "Discover The Best Hiking Paths Around the Hollywood Sign",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "サインを見るのは無料。公式のツアーは無い",
+     "url": "https://www.hollywoodsign.org/faq",
+     "title": "FAQ | Answers to Your Questions About The Hollywood Sign",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "photoRules": {
+    "notes": [
+     {
+      "text": "サインがよく見えるのは、グリフィス天文台と、ハリウッド大通りとハイランド通りの角",
+      "url": "https://www.hollywoodsign.org/viewpoints",
+      "title": "Experience the Best Views of the Hollywood Sign",
+      "readAt": "2026-11-29"
+     },
+     {
+      "text": "サインのまわりは立ち入り禁止で、近づくことも触ることもできない。いちばん近くで見られるのは、サインの後ろの上側から",
+      "url": "https://www.hollywoodsign.org/faq",
+      "title": "FAQ | Answers to Your Questions About The Hollywood Sign",
+      "readAt": "2026-11-29"
+     },
+     {
+      "text": "仕事で撮影するときは、ロサンゼルス市の許可（FilmLA）が要る。撮影は明るい時間だけ",
+      "url": "https://www.hollywoodsign.org/permits-filming",
+      "title": "Filming Permits for the Hollywood Sign | Info On Applying",
+      "readAt": "2026-11-29"
+     },
+     {
+      "text": "公園の中では火を使えない（たばこも）",
+      "url": "https://www.hollywoodsign.org/faq",
+      "title": "FAQ | Answers to Your Questions About The Hollywood Sign",
+      "readAt": "2026-11-29"
+     }
+    ]
+   }
+  },
+  "hollywood-walk-of-fame": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://walkoffame.com/",
+     "title": "Walk Of Fame - Hollywood Walk of Fame",
+     "readAt": "2026-11-29"
+    },
+    {
+     "url": "https://walkoffame.com/generalfaqs/",
+     "title": "Frequently Asked Questions - Hollywood Walk of Fame",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "ハリウッド大通り（ガワー通りからラブレア通りまで）と、ヴァイン通り（サンセット大通りからユッカ通りまで）の歩道にある",
+     "url": "https://walkoffame.com/generalfaqs/",
+     "title": "Frequently Asked Questions - Hollywood Walk of Fame",
+     "readAt": "2026-11-29",
+     "mode": "walk"
+    },
+    {
+     "text": "ロサンゼルス国際空港から約12マイル（約19km）で、車で30分から1時間",
+     "url": "https://walkoffame.com/generalfaqs/",
+     "title": "Frequently Asked Questions - Hollywood Walk of Fame",
+     "readAt": "2026-11-29",
+     "mode": "car"
+    }
+   ],
+   "fees": [
+    {
+     "text": "星の授与式は誰でも無料で見られる（日程は変わることがある）",
+     "url": "https://walkoffame.com/generalfaqs/",
+     "title": "Frequently Asked Questions - Hollywood Walk of Fame",
+     "readAt": "2026-11-29"
+    }
+   ]
+  },
+  "mount-augustus": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+     "title": "Burringurrah / Mount Augustus National Park",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "山頂への登山は涼しい季節に。山頂への道が一日中開いているのは5月から8月。9月から4月の暑い時期は、気温が40℃を超えることが多い",
+     "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+     "title": "Burringurrah / Mount Augustus National Park",
+     "readAt": "2026-11-29",
+     "subject": "山頂への登山"
+    }
+   ],
+   "access": [
+    {
+     "text": "山のふもとを一周する45kmの道は、二輪駆動の車でも走れる。この道から園内の見どころへ行ける",
+     "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+     "title": "Burringurrah / Mount Augustus National Park",
+     "readAt": "2026-11-29",
+     "mode": "car"
+    }
+   ],
+   "hours": [
+    {
+     "text": "山頂への道は、5月から8月は開いている",
+     "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+     "title": "Burringurrah / Mount Augustus National Park",
+     "readAt": "2026-11-29"
+    },
+    {
+     "text": "9月、10月、3月、4月は、山頂への道は朝7時を過ぎると閉まる。7時より前に歩き始める",
+     "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+     "title": "Burringurrah / Mount Augustus National Park",
+     "readAt": "2026-11-29"
+    },
+    {
+     "text": "11月から2月は、山頂への道は一日中閉まっている",
+     "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+     "title": "Burringurrah / Mount Augustus National Park",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "国立公園に入るのは無料",
+     "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+     "title": "Burringurrah / Mount Augustus National Park",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "photoRules": {
+    "notes": [
+     {
+      "text": "山頂へ登るときは、届け出の紙（Summit Hiking Form）を書いて、車のダッシュボードに置いておく。紙は、近くの宿泊施設 Mount Augustus Tourist Park でももらえる",
+      "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+      "title": "Burringurrah / Mount Augustus National Park",
+      "readAt": "2026-11-29"
+     },
+     {
+      "text": "伝統的な所有者の願いで、夜は山を歩かない",
+      "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+      "title": "Burringurrah / Mount Augustus National Park",
+      "readAt": "2026-11-29"
+     },
+     {
+      "text": "園内に飲み水は無い",
+      "url": "https://exploreparks.dbca.wa.gov.au/park/burringurrah-mount-augustus-national-park",
+      "title": "Burringurrah / Mount Augustus National Park",
+      "readAt": "2026-11-29"
+     }
+    ]
+   }
+  },
+  "osorno-volcano": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.conaf.cl/parque_nacionales/parque-nacional-vicente-perez-rosales/",
+     "title": "Parque Nacional Vicente Pérez Rosales - CONAF",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "プエルトバラスからエンセナダを通ってペトロウエへ向かう国道225号で行ける",
+     "url": "https://www.conaf.cl/parque_nacionales/parque-nacional-vicente-perez-rosales/",
+     "title": "Parque Nacional Vicente Pérez Rosales - CONAF",
+     "readAt": "2026-11-29",
+     "mode": "car"
+    },
+    {
+     "text": "火山へ上る道は、普通の車で行けるか、チェーンや四輪駆動が要るかを、上る前に問い合わせる",
+     "url": "https://www.conaf.cl/parque_nacionales/parque-nacional-vicente-perez-rosales/",
+     "title": "Parque Nacional Vicente Pérez Rosales - CONAF",
+     "readAt": "2026-11-29",
+     "mode": "car"
+    }
+   ],
+   "photoRules": {
+    "drone": {
+     "text": "公園の中ではドローンを使えない。研究や仕事の撮影は、CONAF の許可が要る",
+     "url": "https://www.conaf.cl/parque_nacionales/parque-nacional-vicente-perez-rosales/",
+     "title": "Parque Nacional Vicente Pérez Rosales - CONAF",
+     "readAt": "2026-11-29",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "火山に登るときは、エンセナダか、火山のスキー場の脇にある CONAF の詰所で登録する",
+      "url": "https://www.conaf.cl/parque_nacionales/parque-nacional-vicente-perez-rosales/",
+      "title": "Parque Nacional Vicente Pérez Rosales - CONAF",
+      "readAt": "2026-11-29"
+     }
+    ]
+   }
+  },
+  "tuol-sleng-genocide-museum": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://tuolsleng.gov.kh/en/",
+     "title": "Tuol Sleng Genocide Museum",
+     "readAt": "2026-11-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "プノンペンの中心部、113通り（ボンケンコン地区）にある",
+     "url": "https://tuolsleng.gov.kh/en/",
+     "title": "Tuol Sleng Genocide Museum",
+     "readAt": "2026-11-29",
+     "mode": "other"
+    }
+   ],
+   "hours": [
+    {
+     "text": "毎日（祝日も）8時から17時まで開いている",
+     "url": "https://tuolsleng.gov.kh/en/",
+     "title": "Tuol Sleng Genocide Museum",
+     "readAt": "2026-11-29",
+     "opens": "08:00",
+     "closes": "17:00"
+    }
+   ],
+   "fees": [
+    {
+     "text": "2026年11月29日の時点で、外国からの大人（18歳以上）は5ドル、10歳から17歳は3ドル（身分証が要る）。支払いは現金（リエルか米ドル）だけ",
+     "url": "https://tuolsleng.gov.kh/en/",
+     "title": "Tuol Sleng Genocide Museum",
+     "readAt": "2026-11-29"
+    },
+    {
+     "text": "2026年11月29日の時点で、音声ガイドは、外国の人は5ドル",
+     "url": "https://tuolsleng.gov.kh/en/",
+     "title": "Tuol Sleng Genocide Museum",
+     "readAt": "2026-11-29"
+    }
+   ]
   }
  }
 }

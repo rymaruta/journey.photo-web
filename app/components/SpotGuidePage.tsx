@@ -30,6 +30,7 @@ import { lightCalendar } from "@/lib/utils/lightCalendar";
 import { spotSky } from "@/lib/utils/spotSky";
 import { topicLinksForSpot, spotCountryRef } from "@/lib/data/spotTopics";
 import { visitFactsFor, visitFactsStructuredData, visitView } from "@/lib/data/spotVisitFacts";
+import { spotPageGuides } from "@/lib/data/spotGuideFacts";
 
 /** JSON-LD を `<script>` に埋める形（`SpotPage.tsx` と同じ。`</script>` で閉じられないように） */
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -68,7 +69,10 @@ export default async function SpotGuidePage({ slug }: { slug: string }) {
     void _omitted;
     // 代表写真。台帳に無ければ Commons の写真（サイト内に置いた縮小版）で埋める
     const cover = spotCoverImage(spot);
-    const spotForClient = cover ? { ...rest, coverImage: cover } : rest;
+    // 2026-11-29 判断（集客の計画の案6）: 多くの頁で同じ季節と時間帯の文は、その場所の座標から計算した事実に替える
+    // （`spotPageGuides`）。替えるのは本文だけで、題と説明（`generateMetadata`）は元の台帳を読む
+    const guides = spotPageGuides(rest);
+    const spotForClient = { ...rest, ...guides, ...(cover ? { coverImage: cover } : {}) };
 
     // 検索に読ませる形（観光地・パンくず）と、同じ県のほかのスポット
     const area = spotAreaOf(spot);

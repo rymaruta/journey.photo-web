@@ -5,8 +5,8 @@ import { useAuth } from "../auth/context";
 import { useToast } from "../../lib/hooks/useToast";
 import { track, type SignupFrom } from "../../lib/utils/analytics";
 import {
-    APPLE_SCRIPT_URL, GOOGLE_SCRIPT_URL, FEDERATED_FAIL_MESSAGE, FederatedCancelled, FederatedShownError,
-    exchangeWithServer, googleId, loadScript, loadWebIds, makeNonce, prepareApple, readCachedWebIds, runApple,
+    APPLE_SCRIPT_URL, GOOGLE_SCRIPT_URL, FederatedCancelled, FederatedShownError,
+    exchangeWithServer, federatedFailMessage, federatedMessageFor, googleId, loadScript, loadWebIds, makeNonce, prepareApple, readCachedWebIds, runApple,
     type ApplePrepared, type FederatedProvider, type WebIds,
 } from "../../lib/auth/federated";
 
@@ -29,14 +29,27 @@ import {
  *
  * サーバーが Web の宛先（`webClientId`）を返した提供元のボタンだけを出す。どちらも無ければ何も出さない（今の画面のまま）。
  * 押す回数: Apple 2回（ボタン → Apple の画面で続ける）、Google 2〜3回（ボタン → アカウントを選ぶ（→ 続ける））
+ *
+ * 2026-11-29 判断: 観光スポットの頁の投稿の誘い（`SpotPostJoin`）でも使う。登録とログインを分けない
+ * 「続ける」（`mode="continue"`）と、区切りの線を出さない形（`placement="none"`）、入ったあとの続き（`onSignedIn`）を足した
  */
-export function FederatedSignIn({ mode, from = "other", placement = "top", onError }: {
-    mode: "signin" | "signup";
+export function FederatedSignIn({ mode, from = "other", placement = "top", en = false, onError, onSignedIn, onIds }: {
+    /** signin: ログインの頁。signup: 登録の頁。continue: 登録かログインかを分けない所（観光スポットの頁） */
+    mode: "signin" | "signup" | "continue";
     from?: SignupFrom;
-    /** top: ボタン → 「またはメールアドレスで」（欄の上）。bottom: 「または」→ ボタン（欄の下・「行きたい」から来た登録） */
-    placement?: "top" | "bottom";
+    /**
+     * top: ボタン → 「またはメールアドレスで」（欄の上）。bottom: 「または」→ ボタン（欄の下・「行きたい」から来た登録）。
+     * none: 線を出さない（メールの道は呼ぶ側が置く）
+     */
+    placement?: "top" | "bottom" | "none";
+    /** 英語の頁（Apple のボタンの字・Google の部品の言葉・知らせと失敗の文） */
+    en?: boolean;
     /** 失敗の一文（空でもとに戻す）。頁のエラーの場所に出す */
     onError: (message: string) => void;
+    /** 入れたあとの続き（投稿の画面へ、など）。無ければ頁の「ログイン済みなら戻り先へ」が運ぶ */
+    onSignedIn?: (created: boolean) => void;
+    /** 出せる提供元が分かったとき（呼ぶ側が、ボタンの有る無しで並びを変えるため） */
+    onIds?: (ids: WebIds) => void;
 }) {
     const { loginWithTicket } = useAuth();
     const { showToast } = useToast();
@@ -56,6 +69,12 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
     const appleRound = useRef(0);
     const googleRound = useRef(0);
 
+    // 続きと知らせは最新のものを呼ぶ（呼ぶ側が毎回作る関数でも、準備をやり直さない）
+    const onSignedInRef = useRef(onSignedIn);
+    const onIdsRef = useRef(onIds);
+    useEffect(() => { onSignedInRef.current = onSignedIn; onIdsRef.current = onIds; }, [onSignedIn, onIds]);
+    useEffect(() => { onIdsRef.current?.(ids); }, [ids]);
+
     // 前に見た答えで先に出し、サーバーの今の答えで直す
     useEffect(() => {
         setIds(readCachedWebIds());
@@ -70,18 +89,19 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
         try {
             const t = await run();
             const signed = await loginWithTicket(t.username, t.challengeAnswer);
-            if (!signed.success) throw new FederatedShownError(signed.error || FEDERATED_FAIL_MESSAGE);
+            if (!signed.success) throw new FederatedShownError(signed.error || federatedFailMessage(en));
             if (t.created) track("sign_up", { method: provider, from });
             else track("login", { method: provider });
-            showToast(t.created ? "登録しました" : "ログインしました", "success");
-            // 行き先へは頁の「ログイン済みなら戻り先へ」が運ぶ（メールのログインと同じ）
+            showToast(t.created ? (en ? "Signed up" : "登録しました") : (en ? "Logged in" : "ログインしました"), "success");
+            // 行き先へは頁の「ログイン済みなら戻り先へ」が運ぶ（メールのログインと同じ）。続きを持つ所はここで運ぶ
+            onSignedInRef.current?.(t.created);
         } catch (e) {
-            // 画面に出すのは日本語の決まった文とサーバーの理由だけ（提供元の部品の英語の理由は出さない）
-            if (!(e instanceof FederatedCancelled)) onError(e instanceof FederatedShownError ? e.message : FEDERATED_FAIL_MESSAGE);
+            // 画面に出すのは決まった文とサーバーの理由だけ（提供元の部品の英語の理由は出さない）。英語の頁は英語にそろえる
+            if (!(e instanceof FederatedCancelled)) onError(e instanceof FederatedShownError ? federatedMessageFor(e.message, en) : federatedFailMessage(en));
         } finally {
             if (mounted.current) setBusy(null);
         }
-    }, [from, loginWithTicket, onError, showToast]);
+    }, [from, en, loginWithTicket, onError, showToast]);
 
     // ── Apple: 部品を読み、押す前に nonce を用意する（押した手の動きの中でポップアップを開くため）
     const readyApple = useCallback(async (clientId: string) => {
@@ -109,7 +129,7 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
         applePrep.current = null;
         setAppleReady(false);
         const clientId = ids.apple;
-        void finish("apple", async () => exchangeWithServer("apple", { ...(await opened), nonce: prep.nonce.raw }))
+        void finish("apple", async () => exchangeWithServer("apple", { ...(await opened), nonce: prep.nonce.raw }, en))
             // 次の1回のために作り直す（nonce は1回きり）
             .then(() => { if (mounted.current) void readyApple(clientId); });
     };
@@ -129,26 +149,26 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
             client_id: clientId,
             nonce: nonce.hashed,
             ux_mode: "popup",
-            context: mode === "signup" ? "signup" : "signin",
+            context: mode === "signup" ? "signup" : mode === "continue" ? "use" : "signin",
             auto_select: false,
             itp_support: true,
             callback: (resp: { credential?: string }) => {
                 const raw = googleNonce.current;
                 googleNonce.current = null;
-                if (!resp?.credential || !raw) { onError(FEDERATED_FAIL_MESSAGE); return; }
-                void finishRef.current("google", () => exchangeWithServer("google", { idToken: resp.credential, nonce: raw }))
+                if (!resp?.credential || !raw) { onError(federatedFailMessage(en)); return; }
+                void finishRef.current("google", () => exchangeWithServer("google", { idToken: resp.credential, nonce: raw }, en))
                     .then(() => { if (mounted.current) void renderGoogle(clientId); });
             },
         });
         box.replaceChildren();
         gid.renderButton(box, {
             type: "standard", theme: "outline", size: "large", shape: "pill",
-            text: mode === "signup" ? "signup_with" : "signin_with",
-            logo_alignment: "center", locale: "ja",
+            text: mode === "signup" ? "signup_with" : mode === "continue" ? "continue_with" : "signin_with",
+            logo_alignment: "center", locale: en ? "en" : "ja",
             width: Math.max(200, Math.min(400, Math.round(box.getBoundingClientRect().width || 320))),
         });
         setGoogleReady(true);
-    }, [mode, onError]);
+    }, [mode, en, onError]);
     useEffect(() => {
         if (!ids.google) return;
         const clientId = ids.google;
@@ -178,7 +198,7 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
                     style={{ touchAction: "manipulation" }}>
                     <span className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-white text-black text-[14px] font-medium tracking-[0.25px] ring-1 ring-inset ring-[#DADCE0] transition group-active:scale-[0.98] group-disabled:opacity-60 group-focus-visible:ring-2 group-focus-visible:ring-accent group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-black">
                         {busy === "apple" ? spinner : <AppleMark />}
-                        {mode === "signup" ? "Apple で登録" : "Apple でサインイン"}
+                        {appleLabel(mode, en)}
                     </span>
                 </button>
             )}
@@ -194,6 +214,13 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", onErr
             {placement === "top" && divider}
         </div>
     );
+}
+
+/** Apple のボタンの字（Apple の決まりの3つ: サインイン・登録・続ける） */
+export function appleLabel(mode: "signin" | "signup" | "continue", en: boolean): string {
+    if (mode === "signup") return en ? "Sign up with Apple" : "Apple で登録";
+    if (mode === "continue") return en ? "Continue with Apple" : "Apple で続ける";
+    return en ? "Sign in with Apple" : "Apple でサインイン";
 }
 
 /** Apple の印（黒）。Apple の決まりどおり、字の左に置き、字と同じ高さにそろえる */

@@ -59,3 +59,29 @@ describe("利用者検索の結果1行", () => {
         expect(link.getAttribute("href")).toContain("u2");
     });
 });
+
+// 顔の周りのプロフィールの色の輪（2026-11-29 判断・人のページと同じ `ProfileColorRing`）。
+// 以前は「色 → 黒いすき間 → 写真」と、色の無い人にも白 12% の輪で、ストーリーの輪と同じ形だった
+describe("利用者検索の顔の色の輪", () => {
+    const ringOf = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-profile-color-ring]");
+
+    it("選んだ色の人は、写真の縁に直にその色の 2px の線", () => {
+        rows.users = [{ userId: "u6", displayName: "旅人F", themeColor: "#34D399" }];
+        const { container } = render(<UserSearchPage />);
+        const ring = ringOf(container);
+        expect(ring?.getAttribute("data-profile-color-ring")).toBe("#34d399");
+        expect(ring?.style.boxShadow).toMatch(/inset 0 0 0 2px (#34d399|rgb\(52, 211, 153\))/);
+    });
+
+    it("「なし」・読めない値・黒い地で見えにくい色の人には、輪を描かない（白い輪にも化かさない）", () => {
+        rows.users = [
+            { userId: "u7", displayName: "なし" },
+            { userId: "u8", displayName: "読めない", themeColor: "red" },
+            { userId: "u9", displayName: "暗い", themeColor: "#1a1a2e" },
+        ];
+        const { container } = render(<UserSearchPage />);
+        expect(ringOf(container)).toBeNull();
+        expect(container.innerHTML).not.toContain("rgba(255,255,255,0.12)");
+        expect(container.innerHTML).not.toContain("rgba(255, 255, 255, 0.12)");
+    });
+});

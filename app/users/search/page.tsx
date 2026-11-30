@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeftIcon, MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import UserAvatar from "../../components/UserAvatar";
+import ProfileColorRing from "../../components/ProfileColorRing";
 import { FollowAction } from "../../components/FollowButton";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
@@ -153,13 +154,12 @@ export default function UserSearchPage() {
                             className="flex items-center gap-3 min-w-0 flex-1 group"
                             style={{ touchAction: "manipulation" }}
                         >
-                            <div
-                                className="rounded-full p-[2px] flex-shrink-0"
-                                style={{ background: u.themeColor || "rgba(255,255,255,0.12)" }}
-                            >
-                                <div className="rounded-full p-[2px] bg-bg">
-                                    <UserAvatar userId={u.userId} className="w-12 h-12" iconClassName="w-7 h-7" />
-                                </div>
+                            {/* 顔の周りのプロフィールの色の輪（人のページと同じ部品・2026-11-29 判断）。
+                                以前は「色 2px → 黒いすき間 2px → 写真」で、ストーリーの輪と同じ形だった。
+                                色の無い人の白 12% の輪も「見た」のストーリーの輪に見えるのでやめた */}
+                            <div className="relative rounded-full flex-shrink-0">
+                                <UserAvatar userId={u.userId} className="w-12 h-12" iconClassName="w-7 h-7" />
+                                <ProfileColorRing themeColor={u.themeColor} />
                             </div>
                             <div className="min-w-0">
                                 <p className="text-sm text-white truncate group-hover:underline">
