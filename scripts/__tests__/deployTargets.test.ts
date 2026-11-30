@@ -150,7 +150,8 @@ describe("ワークフローに配線されている", () => {
     });
 
     // **差分が引けないと節約が1回も効かない**（安全側に外れるので気づきにくい）
+    // 2026-11-30 判断: checkout の版は見ない（`@v4` に決め打ちすると、dependabot が Actions を上げる PR が毎回ここで落ちる。#763）
     it("履歴を全部取っている（差分に要る）", () => {
-        expect(config).toMatch(/uses: actions\/checkout@v4\n\s+with:\n\s+fetch-depth: 0/);
+        expect(config).toMatch(/uses: actions\/checkout@v\d+\n\s+with:\n\s+fetch-depth: 0/);
     });
 });
