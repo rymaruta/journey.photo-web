@@ -68,7 +68,7 @@ describe("曲検索: 打ち消した結果を出さない", () => {
             .mockResolvedValueOnce([song("あたらしい")]);          // 2回目（速い）
 
         await openSongPicker();
-        const box = screen.getByPlaceholderText("曲名・アーティスト名");
+        const box = screen.getByPlaceholderText("曲名かアーティスト名");
 
         // 1回目。**検索ボタンは保留中スピナーになって押せなくなる**ので、
         // 実際に2回目を撃てるのは Enter（onKeyDown は songSearching を見ていない）。
@@ -93,7 +93,7 @@ describe("曲検索: 失敗を伝える", () => {
     it("失敗したら理由を出す（無反応にしない）", async () => {
         mockSearchSongs.mockRejectedValue(new Error("network down"));
         await openSongPicker();
-        const box = screen.getByPlaceholderText("曲名・アーティスト名");
+        const box = screen.getByPlaceholderText("曲名かアーティスト名");
         await userEvent.type(box, "なにか{Enter}");
         expect(await screen.findByText(/検索に失敗しました/)).toBeInTheDocument();
     });
@@ -106,7 +106,7 @@ describe("曲検索: 閉じたら結果を捨てる", () => {
     it("ピッカーを閉じて開き直すと、前回の結果が残っていない", async () => {
         mockSearchSongs.mockResolvedValue([song("まえのけっか")]);
         await openSongPicker();
-        const box = screen.getByPlaceholderText("曲名・アーティスト名");
+        const box = screen.getByPlaceholderText("曲名かアーティスト名");
         await userEvent.type(box, "たび{Enter}");
         await waitFor(() => expect(screen.getByText("まえのけっか")).toBeInTheDocument());
 
@@ -126,7 +126,7 @@ describe("曲検索: 空の語", () => {
     it("空欄の Enter では検索に行かない", async () => {
         mockSearchSongs.mockResolvedValue([song("なにか")]);
         await openSongPicker();
-        const box = screen.getByPlaceholderText("曲名・アーティスト名");
+        const box = screen.getByPlaceholderText("曲名かアーティスト名");
         await userEvent.type(box, "   {Enter}");
         expect(mockSearchSongs, "空の語で引きに行っている").not.toHaveBeenCalled();
     });
@@ -144,7 +144,7 @@ describe("曲検索: 空の語", () => {
         try {
         mockSearchSongs.mockResolvedValue([song("なにか")]);
         await openSongPicker();
-        const box = screen.getByPlaceholderText("曲名・アーティスト名");
+        const box = screen.getByPlaceholderText("曲名かアーティスト名");
         await userEvent.type(box, "たび{Enter}");
         await waitFor(() => expect(screen.getByText("なにか")).toBeInTheDocument());
 

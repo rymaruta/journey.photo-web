@@ -9,13 +9,13 @@ import type { StoryGroup } from "@/lib/stories";
  * 「プライバシー・報告オプション」（⑧）。
  *
  * **右上は「…」と「✕」の2つだけ。** 一時停止・ミュート・テキストの表示・
- * 削除・このユーザーを非表示・報告は、その「…」の1つの入口にまとめる
+ * 削除・〇〇 をブロック・報告は、その「…」の1つの入口にまとめる
  * （以前は最大4つのアイコンが並び、投稿者が右上に置いた文字や投票と
  * 重なっていた）。
  *
  * 押しても何も起きない項目は出さない——音の無い写真に「ミュート」、
- * 文字の無い写真に「テキストを非表示」、自分のストーリーに
- * 「このユーザーを非表示」は置かない。
+ * 文字の無い写真に「文字を隠す」、自分のストーリーに
+ * 「〇〇 をブロック」は置かない。
  */
 
 const mockUserFetch = vi.hoisted(() => vi.fn());
@@ -68,28 +68,28 @@ describe("右上の並び（モック②）", () => {
 });
 
 describe("操作シート（モック⑦⑧）", () => {
-    it("他人のストーリー: 一時停止・このユーザーを非表示・報告が並ぶ", async () => {
+    it("他人のストーリー: 一時停止・〇〇 をブロック・報告が並ぶ", async () => {
         view(theirs());
         await openMenu();
-        for (const name of ["一時停止", "このユーザーを非表示", "ストーリーを報告", "キャンセル"]) {
+        for (const name of ["一時停止", /をブロック$/, "通報する", "キャンセル"]) {
             expect(screen.getByRole("button", { name }), `${name} が無い`).toBeInTheDocument();
         }
     });
 
-    it("自分のストーリーには「このユーザーを非表示」も「報告」も出ない", async () => {
+    it("自分のストーリーには「〇〇 をブロック」も「報告」も出ない", async () => {
         view(mine(), { onDelete: vi.fn() });
         await openMenu();
-        expect(screen.queryByRole("button", { name: "このユーザーを非表示" })).toBeNull();
-        expect(screen.queryByRole("button", { name: "ストーリーを報告" })).toBeNull();
+        expect(screen.queryByRole("button", { name: /をブロック$/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: "通報する" })).toBeNull();
         expect(screen.getByRole("button", { name: "ストーリーを削除" })).toBeInTheDocument();
     });
 
     // 押してから断られる形にしない（このリポジトリの決まり）
-    it("未ログインには「このユーザーを非表示」も「報告」も出ない", async () => {
+    it("未ログインには「〇〇 をブロック」も「報告」も出ない", async () => {
         view(theirs(), { isAuthenticated: false, ownUserId: null });
         await openMenu();
-        expect(screen.queryByRole("button", { name: "このユーザーを非表示" })).toBeNull();
-        expect(screen.queryByRole("button", { name: "ストーリーを報告" })).toBeNull();
+        expect(screen.queryByRole("button", { name: /をブロック$/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: "通報する" })).toBeNull();
         expect(screen.getByRole("button", { name: "一時停止" })).toBeInTheDocument();
     });
 
@@ -101,7 +101,7 @@ describe("操作シート（モック⑦⑧）", () => {
     });
 });
 
-describe("テキストを非表示（モック⑦）", () => {
+describe("文字を隠す（モック⑦）", () => {
     const withText = () => theirs({
         texts: [{ id: "t1", text: "この景色の前では、", x: 0.5, y: 0.4, size: 1, font: "sans", color: "white", bg: "none" }],
     });
@@ -110,10 +110,10 @@ describe("テキストを非表示（モック⑦）", () => {
         view(withText());
         expect(await screen.findByText("この景色の前では、")).toBeInTheDocument();
         await openMenu();
-        await userEvent.click(screen.getByRole("button", { name: "テキストを非表示" }));
+        await userEvent.click(screen.getByRole("button", { name: "文字を隠す" }));
         await waitFor(() => expect(screen.queryByText("この景色の前では、")).toBeNull());
         await openMenu();
-        await userEvent.click(screen.getByRole("button", { name: "テキストを表示" }));
+        await userEvent.click(screen.getByRole("button", { name: "文字を出す" }));
         expect(await screen.findByText("この景色の前では、")).toBeInTheDocument();
     });
 
@@ -121,7 +121,7 @@ describe("テキストを非表示（モック⑦）", () => {
         view(theirs({ caption: "夕暮れの港" }));
         expect(await screen.findByText("夕暮れの港")).toBeInTheDocument();
         await openMenu();
-        await userEvent.click(screen.getByRole("button", { name: "テキストを非表示" }));
+        await userEvent.click(screen.getByRole("button", { name: "文字を隠す" }));
         await waitFor(() => expect(screen.queryByText("夕暮れの港")).toBeNull());
     });
 
@@ -132,11 +132,11 @@ describe("テキストを非表示（モック⑦）", () => {
     });
 });
 
-describe("このユーザーを非表示（モック⑧）", () => {
+describe("〇〇 をブロック（モック⑧）", () => {
     it("ブロックして、効いたらこの画面を閉じる", async () => {
         const { onClose } = view(theirs());
         await openMenu();
-        await userEvent.click(screen.getByRole("button", { name: "このユーザーを非表示" }));
+        await userEvent.click(screen.getByRole("button", { name: /をブロック$/ }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/users/friend/block", { method: "POST" }));
         await waitFor(() => expect(onClose, "非表示にした相手のストーリーが目の前に残る").toHaveBeenCalled());
     });
@@ -146,18 +146,18 @@ describe("このユーザーを非表示（モック⑧）", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         const { onClose } = view(theirs());
         await openMenu();
-        await userEvent.click(screen.getByRole("button", { name: "このユーザーを非表示" }));
+        await userEvent.click(screen.getByRole("button", { name: /をブロック$/ }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         await new Promise((r) => setTimeout(r, 20));
         expect(onClose).not.toHaveBeenCalled();
     });
 });
 
-describe("ストーリーを報告（モック⑧）", () => {
+describe("通報する（モック⑧）", () => {
     it("写真ページと同じ報告のダイアログを、そのストーリーの id で開く", async () => {
         view(theirs());
         await openMenu();
-        await userEvent.click(screen.getByRole("button", { name: "ストーリーを報告" }));
+        await userEvent.click(screen.getByRole("button", { name: "通報する" }));
         // 理由の一覧（`REPORT_REASON_LABELS`）が出る
         expect(await screen.findByText("広告・勧誘・スパム")).toBeInTheDocument();
         await userEvent.click(screen.getByText("広告・勧誘・スパム"));

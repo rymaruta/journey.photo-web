@@ -55,7 +55,7 @@ describe("ストーリーの写真が取れなかったとき", () => {
         expect(imgs.length).toBeGreaterThan(0);
         fireEvent.error(imgs[imgs.length - 1]);
 
-        expect(screen.getByText("画像を読み込めません")).toBeInTheDocument();
+        expect(screen.getByText("写真を読み込めませんでした")).toBeInTheDocument();
         // 勝手に飛ばさない・閉じない（1枚しか無い人のリングが「無反応」に見える）
         expect(props.onClose).not.toHaveBeenCalled();
     });
@@ -85,10 +85,10 @@ describe("ストーリーの写真が取れなかったとき", () => {
     it("次のストーリーへ進むと元に戻る（1枚の失敗を持ち越さない）", () => {
         setup();
         fireEvent.error(mainImage("a.jpg").at(-1)!);
-        expect(screen.getByText("画像を読み込めません")).toBeInTheDocument();
+        expect(screen.getByText("写真を読み込めませんでした")).toBeInTheDocument();
 
         fireEvent.keyDown(document, { key: "ArrowRight" });
-        expect(screen.queryByText("画像を読み込めません"),
+        expect(screen.queryByText("写真を読み込めませんでした"),
             "1枚失敗しただけで、以降が全部「読み込めません」になっている").toBeNull();
         expect(mainImage("b.jpg").length).toBeGreaterThan(0);
     });
@@ -99,7 +99,7 @@ describe("ストーリーの写真が取れなかったとき", () => {
     it("左タップで読み直すと、失敗表示が消えて画像に戻る", () => {
         setup();
         fireEvent.error(mainImage("a.jpg").at(-1)!);
-        expect(screen.getByText("画像を読み込めません")).toBeInTheDocument();
+        expect(screen.getByText("写真を読み込めませんでした")).toBeInTheDocument();
 
         // 「始まってから 0.8 秒以内の左タップ」は前へ戻るので、時間を進めて
         // から押す（`restart` の側に入れる）
@@ -111,7 +111,7 @@ describe("ストーリーの写真が取れなかったとき", () => {
             spy.mockRestore();
         }
 
-        expect(screen.queryByText("画像を読み込めません"),
+        expect(screen.queryByText("写真を読み込めませんでした"),
             "左タップで読み直せない（同じ1枚に張り付いたまま）").toBeNull();
         expect(mainImage("a.jpg").length).toBeGreaterThan(0);
     });
@@ -141,7 +141,7 @@ describe("ストーリーの写真が取れなかったとき", () => {
     // 正常系: 出せる写真はこれまでどおり
     it("読み込める写真では何も出さない", () => {
         setup();
-        expect(screen.queryByText("画像を読み込めません")).toBeNull();
+        expect(screen.queryByText("写真を読み込めませんでした")).toBeNull();
         expect(mainImage("a.jpg").length).toBeGreaterThan(0);
     });
 });

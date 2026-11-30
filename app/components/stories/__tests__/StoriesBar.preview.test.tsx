@@ -68,7 +68,7 @@ async function openSongPicker() {
 describe("ストーリー作成の曲試聴", () => {
     it("試聴を始める前に、鳴っている BGM を止める", async () => {
         await openSongPicker();
-        await userEvent.type(screen.getByPlaceholderText("曲名・アーティスト名"), "なにか{Enter}");
+        await userEvent.type(screen.getByPlaceholderText("曲名かアーティスト名"), "なにか{Enter}");
         await screen.findByText("ある曲");
         expect(mockStop).not.toHaveBeenCalled();   // 検索しただけでは止めない
 
@@ -91,14 +91,14 @@ describe("ストーリー作成の曲試聴", () => {
         });
 
         await openSongPicker();
-        await userEvent.type(screen.getByPlaceholderText("曲名・アーティスト名"), "あ{Enter}");
+        await userEvent.type(screen.getByPlaceholderText("曲名かアーティスト名"), "あ{Enter}");
         await screen.findByText("ある曲");
         await userEvent.click(await screen.findByRole("button", { name: /試聴|停止/ }));
         paused.mockClear();
 
         // 別の語で引き直す（結果が入れ替わる）
         mockSearchSongs.mockResolvedValue([song("べつの曲")]);
-        await userEvent.type(screen.getByPlaceholderText("曲名・アーティスト名"), "い{Enter}");
+        await userEvent.type(screen.getByPlaceholderText("曲名かアーティスト名"), "い{Enter}");
         await screen.findByText("べつの曲");
 
         expect(paused, "結果が入れ替わったのに鳴り続けている").toHaveBeenCalled();
@@ -114,13 +114,13 @@ describe("ストーリー作成の曲試聴", () => {
         });
 
         await openSongPicker();
-        await userEvent.type(screen.getByPlaceholderText("曲名・アーティスト名"), "あ{Enter}");
+        await userEvent.type(screen.getByPlaceholderText("曲名かアーティスト名"), "あ{Enter}");
         await screen.findByText("ある曲");
         await userEvent.click(await screen.findByRole("button", { name: /試聴|停止/ }));
         paused.mockClear();
 
         mockSearchSongs.mockRejectedValue(new Error("network"));
-        await userEvent.type(screen.getByPlaceholderText("曲名・アーティスト名"), "い{Enter}");
+        await userEvent.type(screen.getByPlaceholderText("曲名かアーティスト名"), "い{Enter}");
         await screen.findByText(/検索に失敗/);
 
         expect(paused, "検索が落ちたのに鳴り続けている").toHaveBeenCalled();

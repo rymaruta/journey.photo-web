@@ -97,7 +97,7 @@ describe("StoryViewer", () => {
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
         fireEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
         // 確認ダイアログ
-        const dialog = await screen.findByText(/この操作は取り消せません/);
+        const dialog = await screen.findByText(/元に戻せません/);
         expect(dialog).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "削除" }));
         await waitFor(() => expect(onDelete).toHaveBeenCalledWith("s1"));
@@ -112,15 +112,15 @@ describe("StoryViewer", () => {
 
     it("自分のストーリーには閲覧者ピルを表示する", () => {
         setup();
-        expect(screen.getByLabelText("閲覧者を見る")).toBeInTheDocument();
+        expect(screen.getByLabelText("見た人の一覧")).toBeInTheDocument();
     });
 
     it("他人のストーリーには閲覧者ピルを出さない", () => {
         setup({ initialGroupIndex: 1 });
-        expect(screen.queryByLabelText("閲覧者を見る")).toBeNull();
+        expect(screen.queryByLabelText("見た人の一覧")).toBeNull();
     });
 
-    it("動画ストーリーではミュート切り替えボタンを表示する", () => {
+    it("動画ストーリーでは音の切り替えボタンを表示する", () => {
         const groups: StoryGroup[] = [{
             userId: "owner",
             displayName: "丸田",
@@ -128,14 +128,14 @@ describe("StoryViewer", () => {
         }];
         setup({ groups });
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        expect(screen.getByRole("button", { name: /ミュート/ })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /音を(消す|出す)/ })).toBeInTheDocument();
     });
 
-    // 音の無い写真に「ミュート」を置かない（押しても何も起きない項目を出さない）
-    it("音の無いストーリーの操作シートにミュートは出ない", () => {
+    // 音の無い写真に「音を消す」を置かない（押しても何も起きない項目を出さない）
+    it("音の無いストーリーの操作シートに「音を消す」は出ない", () => {
         setup();
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        expect(screen.queryByRole("button", { name: /ミュート/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: /音を(消す|出す)/ })).toBeNull();
     });
 
     it("削除確認をキャンセルすると onDelete は呼ばれない", async () => {
@@ -143,7 +143,7 @@ describe("StoryViewer", () => {
         setup({ onDelete });
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
         fireEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
-        await screen.findByText(/この操作は取り消せません/);
+        await screen.findByText(/元に戻せません/);
         fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
         expect(onDelete).not.toHaveBeenCalled();
     });
