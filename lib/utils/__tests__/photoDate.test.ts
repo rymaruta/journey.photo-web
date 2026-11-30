@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { splitStoredDate, formatStoredDateTime, formatPhotoStamp, EN_MONTHS } from "../photoDate";
+import { splitStoredDate, formatStoredDateTime, formatPhotoStamp, EN_MONTHS, STAMP_SEPARATOR } from "../photoDate";
 
 // 写真ページの「撮影日時」は描画中に toLocaleString を呼んでいた。
 // 2つ壊れていた:
@@ -59,44 +59,56 @@ describe("formatStoredDateTime", () => {
 });
 
 // 写真ページの題の下の1行（iOS の `PhotoMetaLine.stamp` と同じ決まり）
+// 2026-11-30 判断: iOS の `PhotoMetaLine.stamp` と同じ「9月23日 14:29」（今年は年を省く・「·」で区切らない）
 describe("formatPhotoStamp", () => {
-    it("撮影日だけなら「2026.09.23」（月日は2桁）", () => {
-        expect(formatPhotoStamp("2026-09-23", undefined)).toBe("2026.09.23");
-        expect(formatPhotoStamp("2024-05-02", null)).toBe("2024.05.02");
+    const NOW = new Date(2026, 10, 30, 12, 0).getTime();
+    const S = STAMP_SEPARATOR;
+    const ja = (date: unknown, exif: unknown) => formatPhotoStamp(date, exif, "ja", NOW);
+
+    it("撮影日だけなら「9月23日」。去年より前は年を付ける", () => {
+        expect(ja("2026-09-23", undefined)).toBe("9月23日");
+        expect(ja("2024-05-02", null)).toBe("2024年5月2日");
     });
 
-    it("EXIF の撮影時刻が同じ日なら「 · 14:29」を足す（3通りの形）", () => {
-        expect(formatPhotoStamp("2026-09-23", "2026-09-23T14:29:10")).toBe("2026.09.23 · 14:29");
-        expect(formatPhotoStamp("2026-09-23", "2026:09:23 14:29:10")).toBe("2026.09.23 · 14:29");
-        expect(formatPhotoStamp("2026-09-23", new Date(2026, 8, 23, 14, 29))).toBe("2026.09.23 · 14:29");
+    it("英語は月の名前（iOS の TakenDay と同じ）", () => {
+        expect(formatPhotoStamp("2026-09-12", "2026:09:12 17:42:00", "en", NOW)).toBe(`September 12${S}17:42`);
+        expect(formatPhotoStamp("2025-09-12", undefined, "en", NOW)).toBe("September 12, 2025");
+    });
+
+    it("EXIF の撮影時刻が同じ日なら時刻を足す（3通りの形）。「·」で区切らない", () => {
+        expect(ja("2026-09-12", "2026-09-12T17:42:10")).toBe(`9月12日${S}17:42`);
+        expect(ja("2026-09-23", "2026:09:23 14:29:10")).toBe(`9月23日${S}14:29`);
+        expect(ja("2026-09-23", new Date(2026, 8, 23, 14, 29))).toBe(`9月23日${S}14:29`);
+        expect(S).toBe("\u2002");
+        expect(ja("2026-09-23", "2026:09:23 14:29:10")).not.toMatch(/[·・]/);
     });
 
     it("EXIF に時刻が無ければ、撮影日に付いた時刻で出す（直す前の画面と同じ）", () => {
-        expect(formatPhotoStamp("2026-09-23T09:05:00", undefined)).toBe("2026.09.23 · 09:05");
-        expect(formatPhotoStamp("2026-09-23T09:05:00", "2026:09:23")).toBe("2026.09.23 · 09:05");
+        expect(ja("2026-09-23T09:05:00", undefined)).toBe(`9月23日${S}09:05`);
+        expect(ja("2026-09-23T09:05:00", "2026:09:23")).toBe(`9月23日${S}09:05`);
     });
 
     it("EXIF の時刻があればそちらを先に使う", () => {
-        expect(formatPhotoStamp("2026-09-23T09:05:00", "2026:09:23 14:29:00")).toBe("2026.09.23 · 14:29");
+        expect(ja("2026-09-23T09:05:00", "2026:09:23 14:29:00")).toBe(`9月23日${S}14:29`);
     });
 
     it("EXIF の日付が食い違えば、撮影日の時刻にも落とさない", () => {
-        expect(formatPhotoStamp("2026-09-23T09:05:00", "2026:09:22 23:59:00")).toBe("2026.09.23");
-        expect(formatPhotoStamp("2026-09-23T09:05:00", "2026:09:22")).toBe("2026.09.23");
+        expect(ja("2026-09-23T09:05:00", "2026:09:22 23:59:00")).toBe("9月23日");
+        expect(ja("2026-09-23T09:05:00", "2026:09:22")).toBe("9月23日");
     });
 
     it("EXIF の日付が撮影日と食い違えば時刻を出さない（持ち主が日付を直した写真）", () => {
-        expect(formatPhotoStamp("2026-09-23", "2026:09:22 23:59:00")).toBe("2026.09.23");
+        expect(ja("2026-09-23", "2026:09:22 23:59:00")).toBe("9月23日");
     });
 
     it("撮影日が無ければ EXIF の日付で出す", () => {
-        expect(formatPhotoStamp(undefined, "2024:10:12 09:05:00")).toBe("2024.10.12 · 09:05");
+        expect(ja(undefined, "2024:10:12 09:05:00")).toBe(`2024年10月12日${S}09:05`);
     });
 
     it("どちらも読めなければ null（行ごと出さない）", () => {
-        expect(formatPhotoStamp(undefined, undefined)).toBeNull();
-        expect(formatPhotoStamp("きのう", "x")).toBeNull();
-        expect(formatPhotoStamp(undefined, new Date(Number.NaN))).toBeNull();
+        expect(ja(undefined, undefined)).toBeNull();
+        expect(ja("きのう", "x")).toBeNull();
+        expect(ja(undefined, new Date(Number.NaN))).toBeNull();
     });
 });
 

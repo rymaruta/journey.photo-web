@@ -20,6 +20,34 @@ export function calendarDaysAgo(at: number, now: number): number {
 }
 
 /**
+ * 経った時間「たった今」「12分前」「3時間前」「2日前」（iOS の `NotificationText.elapsed` と同じ）。
+ * **「何分前」を作るのはここだけ**（2026-11-30 判断）。`relativeTime` の今日の分と、`timeSince` が使う。
+ * 先の時刻（端末の時計がずれている）は0として「たった今」
+ */
+export function elapsedTime(ms: number, locale: "ja" | "en"): string {
+    const en = locale === "en";
+    const minutes = Math.floor(Math.max(0, ms) / 60_000);
+    if (minutes < 1) return en ? "just now" : "たった今";
+    if (minutes < 60) return en ? `${minutes}m ago` : `${minutes}分前`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return en ? `${hours}h ago` : `${hours}時間前`;
+    const days = Math.floor(hours / 24);
+    return en ? `${days}d ago` : `${days}日前`;
+}
+
+/**
+ * ストーリーの時刻（ビューアの見出し・見た人・返信）。**転がる時間で数える**——24時間で消えるので、
+ * 暦の日をまたいでも「昨日」ではなく「20時間前」（iOS の `StoryPlayback.ago` → `NotificationText.elapsed`）。
+ * 2026-11-30 判断: 前は `lib/stories.ts` の `timeAgo` が別に作っていて、英語が「now」「3h」「2d」と iOS と割れていた。
+ * 読めない値は空の文字列（何も出さない）
+ */
+export function timeSince(iso: string, locale: "ja" | "en", now: number = Date.now()): string {
+    const t = Date.parse(iso);
+    if (Number.isNaN(t)) return "";
+    return elapsedTime(now - t, locale);
+}
+
+/**
  * 「何分前」の書き方（2026-11-30 判断・iOS の `NotificationText.ago` と同じ決まり）。
  *
  *     今日         たった今 / 12分前 / 3時間前
@@ -33,17 +61,19 @@ export function calendarDaysAgo(at: number, now: number): number {
 export function relativeTime(iso: string, locale: "ja" | "en", now: number = Date.now()): string {
     const t = Date.parse(iso);
     if (Number.isNaN(t)) return "";
-    const en = locale === "en";
-    if (t > now) return en ? "just now" : "たった今";
+    if (t > now) return elapsedTime(0, locale);
     const days = calendarDaysAgo(t, now);
-    if (days <= 0) {
-        const minutes = Math.floor((now - t) / 60_000);
-        if (minutes < 1) return en ? "just now" : "たった今";
-        if (minutes < 60) return en ? `${minutes}m ago` : `${minutes}分前`;
-        const hours = Math.floor(minutes / 60);
-        return en ? `${hours}h ago` : `${hours}時間前`;
-    }
-    if (days === 1) return en ? "yesterday" : "昨日";
+    if (days <= 0) return elapsedTime(now - t, locale);
+    return pastDay(t, days, locale, now);
+}
+
+/**
+ * 昨日より前の書き方（`days` は暦の日の差・1以上）。「昨日」、6日前までは「3日前」、それより前は日付
+ * （「9月12日」・去年より前は「2025年9月12日」）。`relativeTime` と、行の時刻を見出しに合わせるお知らせの鈴が使う
+ */
+export function pastDay(t: number, days: number, locale: "ja" | "en", now: number = Date.now()): string {
+    const en = locale === "en";
+    if (days <= 1) return en ? "yesterday" : "昨日";
     if (days <= 6) return en ? `${days}d ago` : `${days}日前`;
     const d = new Date(t);
     const sameYear = d.getFullYear() === new Date(now).getFullYear();

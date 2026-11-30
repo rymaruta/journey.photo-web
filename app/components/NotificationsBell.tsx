@@ -19,7 +19,7 @@ import { HEADER_ICON_BTN, HEADER_ICON_BTN_STYLE, HEADER_ICON_STYLE } from "./hea
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import { lockBodyScroll, unlockBodyScroll } from "../../lib/utils/scrollLock";
 import { nextTabIndex } from "../../lib/utils/tabKeys";
-import { calendarDaysAgo } from "../../lib/utils/relativeTime";
+import { calendarDaysAgo, pastDay } from "../../lib/utils/relativeTime";
 import { EmptyState, ErrorState, LoadingState } from "./StateViews";
 import { badgeImage, badgeLabel, isBadgeKey } from "../../lib/data/badges";
 
@@ -515,8 +515,8 @@ export default function NotificationsBell() {
      *
      *     今日      → 時刻（14:32）      見出しが「今日」と言っているので繰り返さない
      *     昨日      → 時刻（23:10）      **同上**。「昨日」の見出しを足したので
-     *     1週間以内 → 「3日前」
-     *     それ以前  → 日付（8/22）       「45日前」より置き場所が分かる
+     *     6日前まで → 「3日前」
+     *     それ以前  → 日付（10月9日、去年より前は 2025年10月9日）「45日前」より置き場所が分かる。iOS と同じ書き方（`pastDay`）
      *
      * 以前は今日のぶんも「今日」と書いていた。見出しを足した以上、
      * そのままだと**同じ語が2つ並ぶ**。
@@ -554,9 +554,9 @@ export default function NotificationsBell() {
         if (bucket === "today" || bucket === "yesterday") return clock;
         // 先の時刻（端末の時計がずれている）も「今日」側に倒す
         if (days <= 0) return clock;
-        if (days === 1) return locale === "en" ? "yesterday" : "昨日";
-        if (days <= 7) return locale === "en" ? `${days}d ago` : `${days}日前`;
-        return `${d.getMonth() + 1}/${d.getDate()}`;
+        // 昨日より前は iOS と同じ書き方（2026-11-30 判断・`pastDay`）: 6日前までは「3日前」、それより前は
+        // 「10月9日」、去年より前は「2025年10月9日」。前は7日前まで「N日前」、それより前は年の無い「10/9」だった
+        return pastDay(t, days, locale, now);
     };
 
     /**
