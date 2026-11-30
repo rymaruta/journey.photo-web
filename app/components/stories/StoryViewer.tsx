@@ -177,6 +177,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * 分ける必要が出たら**サーバーの形から**変えること（種類で数を割るには
      * `replyCount` を2つにするか、一覧を読んでから数えることになる。
      * 後者は「開かないと数が出ない」＝バッジが出せない）。
+     * 2026-11-30: iOS は「見た人」と「リアクション N」（数はリアクションだけ）に分けているが、
+     * サーバーの応答はまだ合計の `replyCount` しか持たないので、Web はこの形のまま置いている。
      */
     const [insights, setInsights] = useState<null | "viewers" | "reactions">(null);
     const viewersOpen = insights !== null;
@@ -201,6 +203,11 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const [replySending, setReplySending] = useState(false);
     const [replySent, setReplySent] = useState(false);
     const [replyError, setReplyError] = useState<string | null>(null);
+    /**
+     * 送れなかった中身。「もう一度送る」で同じものを送り直す（iOS と同じ形）。
+     * 打った文は欄に残してある（消すのは送れたときだけ）
+     */
+    const [replyRetry, setReplyRetry] = useState<{ text?: string; emoji?: string } | null>(null);
     /** ブロックが効かなかった理由（`replyError` と同じ形でその場に出す） */
     const [blockError, setBlockError] = useState<string | null>(null);
     /** 入力中は進めない（打っている間に次のストーリーへ送られない） */
@@ -795,6 +802,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setReplyText("");
         setReplySent(false);
         setReplyError(null);
+        setReplyRetry(null);
         setReplySending(false);
         setReplyFocused(false);
         setReplyOpen(false);
@@ -817,6 +825,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         if (!item || replySending) return;
         setReplySending(true);
         setReplyError(null);
+        setReplyRetry(null);
         // **送り先を先に控える。** 送っている間に次へ送られても、
         // 応答を書き戻す相手を間違えない。
         // **書き戻す側も見る**（下の `stillHere`）——`frozen` は自動送りしか
@@ -833,8 +842,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 body: JSON.stringify(payload),
             });
             if (!res.ok) {
-                const msg = await readApiError(res, locale === "en" ? "Couldn't send" : "送れませんでした");
-                if (stillHere()) setReplyError(msg);
+                const msg = await readApiError(res, replyFailedMessage(locale));
+                if (stillHere()) { setReplyError(msg); setReplyRetry(payload); }
                 return;
             }
             if (!stillHere()) return;
@@ -844,7 +853,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             setReplyOpen(false);
         } catch (e) {
             const { sessionErrorMessage } = await import("../../../lib/utils/api");
-            if (stillHere()) setReplyError(sessionErrorMessage(e) ?? (locale === "en" ? "Couldn't send" : "送れませんでした"));
+            if (stillHere()) { setReplyError(sessionErrorMessage(e) ?? replyFailedMessage(locale)); setReplyRetry(payload); }
         } finally {
             setReplySending(false);
         }
@@ -1754,6 +1763,23 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     ))}
                                 </div>
                             )}
+                            {/* **送れなかったら、欄のすぐ上に理由と「もう一度送る」。**
+                                打った文は欄に残っている（iOS と同じ形）。色は危険の色 */}
+                            {replyError && (
+                                <div className="flex items-center justify-center gap-3 pb-1.5" role="alert">
+                                    <p className="text-[12px] text-danger">{replyError}</p>
+                                    {replyRetry && (
+                                        <button
+                                            onClick={() => void sendReply(replyRetry)}
+                                            disabled={replySending}
+                                            className="text-[12px] font-semibold text-danger underline underline-offset-2 disabled:opacity-40 active:scale-95 transition"
+                                            style={{ touchAction: "manipulation", minHeight: "44px" }}
+                                        >
+                                            {locale === "en" ? "Try again" : "もう一度送る"}
+                                        </button>
+                                    )}
+                                </div>
+                            )}
                             <div className="flex items-center gap-2">
                                 <input
                                     type="text"
@@ -1805,9 +1831,6 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     <PaperAirplaneIcon className="w-6 h-6" />
                                 </button>
                             </div>
-                            {replyError && (
-                                <p className="pt-1.5 text-center text-[12px] text-white" role="alert">{replyError}</p>
-                            )}
                         </>
                     )}
                 </div>
@@ -2041,12 +2064,17 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
 /**
  * ストーリーを消すときの説明（写真にしていない1本）。iOS の削除の確認と同じ文（2026-11-30）。
- * 返信は相手とのメッセージに届いているので、ストーリーを消しても残る
+ * 見た人と絵文字のリアクションは消える。文字の返信は相手とのメッセージに届いているので残る
  */
 export const STORY_DELETE_DESCRIPTION = {
-    ja: "見た人の記録が消えます。届いた返信はメッセージに残ります。元に戻せません。",
-    en: "Viewer records are deleted. Replies you received stay in Messages. This can't be undone.",
+    ja: "見た人とリアクションの記録が消えます。文字の返信はメッセージに残ります。元に戻せません。",
+    en: "Your viewers and reactions will be deleted. Text replies stay in Messages. This can't be undone.",
 } as const;
+
+/** 返信を送れなかったときの文（iOS と同じ）。横に「もう一度送る」を出す */
+export function replyFailedMessage(locale: "ja" | "en"): string {
+    return locale === "en" ? "Couldn't send your reply" : "返信を送れませんでした";
+}
 
 /** 操作シートの「〇〇 をブロック」。名前が無いときは「この人をブロック」（iOS と同じ） */
 export function blockLabel(locale: "ja" | "en", name: string | null | undefined): string {

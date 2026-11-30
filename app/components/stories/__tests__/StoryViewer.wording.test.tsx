@@ -26,7 +26,7 @@ vi.mock("../../../../lib/utils/api", () => ({
 }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
-import StoryViewer, { STORY_DELETE_DESCRIPTION, blockLabel, keptDeleteDescription, replyLabel } from "../StoryViewer";
+import StoryViewer, { STORY_DELETE_DESCRIPTION, blockLabel, keptDeleteDescription, replyFailedMessage, replyLabel } from "../StoryViewer";
 
 const ME = "me";
 const story = (extra: Record<string, unknown> = {}) => ({
@@ -104,11 +104,46 @@ describe("ストーリーの言葉: 他人のストーリー", () => {
         expect(await screen.findByText("送りました")).toBeInTheDocument();
     });
 
-    it("返信を送れなかったら「送れませんでした」", async () => {
-        mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+    it("返信を送れなかったら「返信を送れませんでした」と「もう一度送る」。打った文は残る", async () => {
+        const posts: unknown[] = [];
+        let fail = true;
+        mockUserFetch.mockImplementation((path: string, init?: { method?: string; body?: string }) => {
+            if (init?.method === "POST" && String(path).endsWith("/replies")) {
+                posts.push(JSON.parse(init.body ?? "{}"));
+                return Promise.resolve(fail ? { ok: false, status: 500, json: async () => ({}) } : { ok: true, json: async () => ({}) });
+            }
+            return Promise.resolve({ ok: true, json: async () => ({ items: [] }) });
+        });
+        view(theirs());
+        const input = await screen.findByLabelText("旅子 さんに返信");
+        await userEvent.type(input, "すてき");
+        await userEvent.click(screen.getByLabelText("送信"));
+        const alert = await screen.findByRole("alert");
+        expect(within(alert).getByText("返信を送れませんでした")).toHaveClass("text-danger");
+        const retry = within(alert).getByRole("button", { name: "もう一度送る" });
+        expect(retry).toHaveClass("text-danger");
+        // 欄のすぐ上に置く（欄より前に並ぶ）
+        expect(alert.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect((input as HTMLInputElement).value).toBe("すてき");
+        // もう一度送ると、同じ中身を送る。送れたら文が消えて「送りました」
+        fail = false;
+        await userEvent.click(retry);
+        expect(await screen.findByText("送りました")).toBeInTheDocument();
+        expect(posts).toEqual([{ text: "すてき" }, { text: "すてき" }]);
+    });
+
+    it("絵文字が送れなかったときも、もう一度送るで同じ絵文字を送る", async () => {
+        const posts: unknown[] = [];
+        mockUserFetch.mockImplementation((path: string, init?: { method?: string; body?: string }) => {
+            if (init?.method === "POST" && String(path).endsWith("/replies")) posts.push(JSON.parse(init.body ?? "{}"));
+            return Promise.resolve({ ok: false, status: 500, json: async () => ({}) });
+        });
         view(theirs());
         await userEvent.click(await screen.findByLabelText("いいねを送る"));
-        expect(await screen.findByText("送れませんでした")).toBeInTheDocument();
+        await userEvent.click(await screen.findByRole("button", { name: "もう一度送る" }));
+        await screen.findByText("返信を送れませんでした");
+        expect(posts).toHaveLength(2);
+        expect(posts[1]).toEqual(posts[0]);
     });
 
     it("画面に「・」も古い言い方も出ない", async () => {
@@ -150,11 +185,11 @@ describe("ストーリーの言葉: 自分のストーリー", () => {
         expect(await screen.findByLabelText("写真として残す")).toBeInTheDocument();
     });
 
-    it("削除の確認は、見た人の記録が消えて返信はメッセージに残ると書く", async () => {
+    it("削除の確認は、見た人とリアクションの記録が消えて文字の返信はメッセージに残ると書く", async () => {
         view(mine(), "ja", { onDelete: vi.fn() });
         await userEvent.click(await screen.findByLabelText("ストーリーの操作"));
         await userEvent.click(screen.getByRole("button", { name: "ストーリーを削除" }));
-        expect(await screen.findByText("見た人の記録が消えます。届いた返信はメッセージに残ります。元に戻せません。")).toBeInTheDocument();
+        expect(await screen.findByText("見た人とリアクションの記録が消えます。文字の返信はメッセージに残ります。元に戻せません。")).toBeInTheDocument();
     });
 
     it("画面に「・」も古い言い方も出ない", async () => {
@@ -171,8 +206,13 @@ describe("ストーリーの言葉: 自分のストーリー", () => {
 
 describe("ストーリーの言葉: 文を作る関数", () => {
     it("削除の確認の文（日本語と英語）", () => {
-        expect(STORY_DELETE_DESCRIPTION.ja).toBe("見た人の記録が消えます。届いた返信はメッセージに残ります。元に戻せません。");
-        expect(STORY_DELETE_DESCRIPTION.en).toBe("Viewer records are deleted. Replies you received stay in Messages. This can't be undone.");
+        expect(STORY_DELETE_DESCRIPTION.ja).toBe("見た人とリアクションの記録が消えます。文字の返信はメッセージに残ります。元に戻せません。");
+        expect(STORY_DELETE_DESCRIPTION.en).toBe("Your viewers and reactions will be deleted. Text replies stay in Messages. This can't be undone.");
+    });
+
+    it("返信を送れなかったときの文（日本語と英語）", () => {
+        expect(replyFailedMessage("ja")).toBe("返信を送れませんでした");
+        expect(replyFailedMessage("en")).toBe("Couldn't send your reply");
     });
 
     it("ブロックの名前。名前が無ければ「この人をブロック」", () => {
