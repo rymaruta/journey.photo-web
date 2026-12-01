@@ -85,17 +85,27 @@ export default function UserAvatar({ userId, className = "w-10 h-10", iconClassN
                     onError={() => setError(true)}
                 />
             ) : initial ? (
-                // 字は `::before` で描く（ページの字としては持たない。読み上げ、ページ内検索、画面の試験の字探しに
-                // 1字の頭文字が紛れない。今の人型と同じ飾り）
-                <span
-                    aria-hidden="true"
-                    data-face-initial={initial}
-                    className="font-serif font-bold text-white leading-none select-none whitespace-nowrap before:content-[attr(data-face-initial)]"
-                    style={{ fontSize: `${FACE_INITIAL_SIZE_RATIO * 100}cqw` }}
-                />
+                <FaceInitialMark initial={initial} />
             ) : (
                 <UserCircleIcon className={`${iconClassName} text-white/40`} />
             )}
         </div>
+    );
+}
+
+/**
+ * 頭文字の字（顔の丸の中に置く）。**外枠に `containerType: "size"` を付けて使う**（字の大きさを丸の幅から決める `cqw`）。
+ * 顔の部品と、プロフィールの編集の顔（`app/user/profile/page.tsx`）で同じものを使う。
+ * 字は `::before` で描く（ページの字としては持たない。読み上げ、ページ内検索、画面の試験の字探しに
+ * 1字の頭文字が紛れない。今の人型と同じ飾り）
+ */
+export function FaceInitialMark({ initial }: { initial: string }) {
+    return (
+        <span
+            aria-hidden="true"
+            data-face-initial={initial}
+            className="font-serif font-bold text-white leading-none select-none whitespace-nowrap before:content-[attr(data-face-initial)]"
+            style={{ fontSize: `${FACE_INITIAL_SIZE_RATIO * 100}cqw` }}
+        />
     );
 }

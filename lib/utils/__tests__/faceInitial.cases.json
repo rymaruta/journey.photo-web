@@ -56,6 +56,42 @@
       "expect": "A"
     },
     {
+      "why": "表示名の頭の @ は飛ばす",
+      "displayName": "@hana_trip",
+      "username": "x",
+      "expect": "H"
+    },
+    {
+      "why": "表示名の頭の全角の ＠ も飛ばす",
+      "displayName": "＠みなと",
+      "username": "x",
+      "expect": "み"
+    },
+    {
+      "why": "ユーザー名の頭の全角の ＠ も飛ばす",
+      "displayName": null,
+      "username": "＠sora",
+      "expect": "S"
+    },
+    {
+      "why": "@ だけの表示名はユーザー名",
+      "displayName": "@",
+      "username": "kai",
+      "expect": "K"
+    },
+    {
+      "why": "濁点が分かれた字は1字にまとめる（か＋濁点 → が）",
+      "displayName": "がもめ",
+      "username": null,
+      "expect": "が"
+    },
+    {
+      "why": "肌の色付きの絵文字も1字",
+      "displayName": "👍🏽さん",
+      "username": null,
+      "expect": "👍🏽"
+    },
+    {
       "why": "前の空白は飛ばす",
       "displayName": "  さくら",
       "username": null,
@@ -92,10 +128,10 @@
       "expect": "1"
     },
     {
-      "why": "合成の印つきの字も1字で大文字",
+      "why": "合成の印つきの字も1字で大文字（1字にまとめる）",
       "displayName": "émi",
       "username": null,
-      "expect": "É"
+      "expect": "É"
     },
     {
       "why": "大文字で2字になる字はそのまま",

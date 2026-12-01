@@ -7,6 +7,7 @@ import { PlusIcon, XMarkIcon, MusicalNoteIcon, TrashIcon, ChevronDoubleUpIcon, E
 import { onStoryFileHandoff, takeHandedStoryFile } from "@/lib/utils/storyHandoff";
 import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
 import UserAvatar from "../UserAvatar";
+import { useOwnName } from "../../../lib/utils/ownName";
 import SongArtwork from "../SongArtwork";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
@@ -161,6 +162,8 @@ const STORY_TOOLS: ReadonlyArray<{
 
 export default function StoriesBar() {
     const { isAuthenticated, userId } = useAuth();
+    // 読んである自分の名前（自分の顔の頭文字・`ownName`）。**フックなので、早く返す所より前で呼ぶ**
+    const ownName = useOwnName(userId);
     const { locale } = useLocale();
     const { showToast } = useToast();
     const { stop: stopGlobalMusic } = useMusic();
@@ -1166,6 +1169,8 @@ export default function StoriesBar() {
 
     // 自分のストーリーは「あなた」の枠に統合して表示する（同じ人が2つ並ばないように）
     const ownGroupIdx = userId ? groups.findIndex((g) => g.userId === userId) : -1;
+    // 自分の顔の頭文字（顔写真が無いとき）。ストーリーがあればその名前、無ければ読んである自分の名前（`ownName`）
+    const ownDisplayName = ownGroupIdx >= 0 ? groups[ownGroupIdx].displayName : ownName?.displayName;
     const ownUnseen = ownGroupIdx >= 0 && hasUnseen(groups[ownGroupIdx], seen);
 
     return (
@@ -1201,7 +1206,7 @@ export default function StoriesBar() {
                                 style={{ background: ownGroupIdx >= 0 ? (ownUnseen ? RING_UNSEEN : RING_SEEN) : "rgba(255,255,255,0.1)" }}
                             >
                                 <div className="rounded-full p-[2.5px] bg-bg">
-                                    <UserAvatar userId={userId} className="w-[64px] h-[64px]" iconClassName="w-8 h-8" />
+                                    <UserAvatar userId={userId} name={ownDisplayName} username={ownName?.username} className="w-[64px] h-[64px]" iconClassName="w-8 h-8" />
                                 </div>
                             </div>
                         </button>

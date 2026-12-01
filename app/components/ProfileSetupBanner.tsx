@@ -7,6 +7,7 @@ import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
 import { userFetch } from "../../lib/utils/api";
 import { ROUTES } from "../../lib/routes";
+import { setOwnName } from "../../lib/utils/ownName";
 
 /**
  * 表示名が未設定のログインユーザーに、名前を決めてもらうよう促す。
@@ -45,8 +46,12 @@ export default function ProfileSetupBanner() {
             try {
                 const res = await userFetch("/user/profile");
                 if (!res.ok) return;
-                const data = await res.json() as { displayName?: string };
-                const hasName = !!data.displayName?.trim();
+                const data = await res.json() as { displayName?: unknown; username?: unknown } | null;
+                const displayName = typeof data?.displayName === "string" ? data.displayName : null;
+                const username = typeof data?.username === "string" ? data.username : null;
+                const hasName = !!displayName?.trim();
+                // 自分の顔の頭文字に使う（ストーリーの列。名前のためだけに読み直さない・`ownName`）
+                setOwnName({ userId, displayName, username });
                 if (!aborted) {
                     if (hasName) verifiedUserRef.current = userId;
                     setNameState({ userId, needsName: !hasName });
