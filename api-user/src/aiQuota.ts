@@ -10,6 +10,7 @@
  *         ask            … AI に頼むの今月の回数
  *         askDay<DD>     … AI に頼むのその日の回数
  *         costMilliYen   … その人のサーバーの AI の今月の推定金額（1/1000 円）
+ *         askMiss<DD>    … その日に、答えを取り出せず回数だけ戻した回の数（`forgiveMiss`。1日 `ASK_MISS_FREE_PER_DAY` 回まで）
  *         tripHeld<DD> / askHeld<DD> … その日に `reserve`（via: server）で先に取って、まだ AI を呼んでいない回の数。
  *                        日をまたいだら使えない（期限切れは数を戻さずに捨てる。1日の上限を2日分使う道を閉じる・2026-11-20 確かめ役の指摘）
  *         updatedAt
@@ -29,7 +30,7 @@
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import {
-    AI_LIMITS, GLOBAL_MONTH_COST_CAP, TRIP_AI_LIMITS, USER_MONTH_COST_CAP, reserveCost,
+    AI_LIMITS, ASK_MISS_FREE_PER_DAY, GLOBAL_MONTH_COST_CAP, TRIP_AI_LIMITS, USER_MONTH_COST_CAP, reserveCost,
     type AiKind, type TripAiTier,
 } from "./tripAiConfig";
 import { aiUseAllDayKey, aiUseAllMonthKey, aiUseKey, jstDate, jstDayOfMonth, jstMonth, resetsOn } from "./tripAiKeys";
@@ -55,6 +56,7 @@ const dd = (now: number) => String(jstDayOfMonth(now).day).padStart(2, "0");
 const monthField = (kind: AiKind) => (kind === "trip" ? "count" : "ask");
 const dayField = (kind: AiKind, now: number) => `${kind}Day${dd(now)}`;
 const heldField = (kind: AiKind, now: number) => `${kind}Held${dd(now)}`;
+const missField = (kind: AiKind, now: number) => `${kind}Miss${dd(now)}`;
 const COST = "costMilliYen";
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -240,6 +242,26 @@ async function releaseUser(uid: string, kind: AiKind, now: number, cost: number,
 export async function releaseUse(uid: string, kind: AiKind, now: number, reservedCost: number): Promise<void> {
     await releaseUser(uid, kind, now, reservedCost, false);
     if (reservedCost > 0) await adjustGlobal(-reservedCost, 0, now, false);
+}
+
+/**
+ * AI を呼んだが答えを取り出せなかった回の、**回数だけ**を戻す（金額は `settleUse` の実際の額のまま残す）。
+ * 1日 `ASK_MISS_FREE_PER_DAY` 回まで。越えたら戻さない（数える）。戻せたら true（2026-12-01 判断）
+ */
+export async function forgiveMiss(uid: string, kind: AiKind, now: number): Promise<boolean> {
+    try {
+        await ddb.send(new UpdateCommand({
+            TableName: PHOTOS_TABLE, Key: { id: aiUseKey(uid, jstMonth(now)) },
+            UpdateExpression: "SET #x = if_not_exists(#x, :zero) + :one, #m = #m - :one, #d = #d - :one",
+            ConditionExpression: "(attribute_not_exists(#x) OR #x < :free) AND #m > :zero AND #d > :zero",
+            ExpressionAttributeNames: { "#x": missField(kind, now), "#m": monthField(kind), "#d": dayField(kind, now) },
+            ExpressionAttributeValues: { ":zero": 0, ":one": 1, ":free": ASK_MISS_FREE_PER_DAY },
+        }));
+        return true;
+    } catch (e) {
+        if (!isCcf(e)) console.error("aiQuota: 回数を戻せませんでした", (e as Error)?.name);
+        return false;
+    }
 }
 
 /**

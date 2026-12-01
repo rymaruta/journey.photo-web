@@ -67,6 +67,11 @@ export const ASK_MAX_SOURCES = 8;
 export const ASK_MAX_ANSWER = 600;
 /** 出力の上限（トークン） */
 export const ASK_MAX_OUTPUT_TOKENS = 500;
+/**
+ * 答えを取り出せなかった回（「いまは答えられませんでした」）を、回数に数えずに戻すのは1日何回まで（2026-12-01 判断）。
+ * 端末の AI の失敗と同じく数えないが、わざと失敗させて上限を越えて呼ぶ道を閉じるため、日ごとに数を限る。金額はいつも残す
+ */
+export const ASK_MISS_FREE_PER_DAY = 2;
 
 // ---------- 費用（推定金額） ----------
 

@@ -76,11 +76,11 @@ describe("よくある質問（呼ぶ前の断り → 答えの読み方 → 答
 
 describe("答えの読み方（parseAnswer）", () => {
     it("閉じた JSON", () => {
-        expect(parseAnswer(json("- 雨具\n- 靴", { general: true }), true)).toEqual({ answer: "- 雨具\n- 靴", general: true, refuse: false });
+        expect(parseAnswer(json("- 雨具\n- 靴", { general: true }), true)).toEqual({ answer: "- 雨具\n- 靴", general: true, refuse: false, unreadable: false });
     });
     it("出力の上限で切れた JSON は、言い切った所（文・行の終わり）まで", () => {
         const cut = '{"answer": "朝の8時ごろが空いています。夕方は団体のバスが来るので混みます。夜は灯りがともり、写真に向';
-        expect(parseAnswer(cut, true)).toEqual({ answer: "朝の8時ごろが空いています。夕方は団体のバスが来るので混みます。", general: false, refuse: false });
+        expect(parseAnswer(cut, true)).toEqual({ answer: "朝の8時ごろが空いています。夕方は団体のバスが来るので混みます。", general: false, refuse: false, unreadable: false });
     });
     it("箇条の途中で切れたら、最後の行を外す", () => {
         const cut = '{"answer": "- 雨具\\n- 歩きやすい靴\\n- モバイルバッ';
@@ -96,8 +96,8 @@ describe("答えの読み方（parseAnswer）", () => {
         expect(readAnswerField('{"answer": "\\u91d1\\u6ca2\\"x\\"\\\\"}')).toEqual({ text: '金沢"x"\\', closed: true });
     });
     it("答えを取り出せない JSON は、決まった「答えられませんでした」の文", () => {
-        expect(parseAnswer('{"general": true, "refuse": fal', true)).toEqual({ answer: ASK_UNREADABLE, general: true, refuse: false });
-        expect(parseAnswer('{"answer": ""}', true)?.answer).toBe(ASK_UNREADABLE);
+        expect(parseAnswer('{"general": true, "refuse": fal', true)).toEqual({ answer: ASK_UNREADABLE, general: true, refuse: false, unreadable: true });
+        expect(parseAnswer('{"answer": ""}', true)).toMatchObject({ answer: ASK_UNREADABLE, unreadable: true });
         expect(parseAnswer('{"answer": 3}', true)?.answer).toBe(ASK_UNREADABLE);
         expect(parseAnswer('{"answer": "', true)?.answer).toBe(ASK_UNREADABLE);
     });
@@ -108,7 +108,7 @@ describe("答えの読み方（parseAnswer）", () => {
         }
     });
     it("JSON の形の無い文は、文のまま使う", () => {
-        expect(parseAnswer("三脚を使い、日の入りの前から撮ります。", false)).toEqual({ answer: "三脚を使い、日の入りの前から撮ります。", general: true, refuse: false });
+        expect(parseAnswer("三脚を使い、日の入りの前から撮ります。", false)).toEqual({ answer: "三脚を使い、日の入りの前から撮ります。", general: true, refuse: false, unreadable: false });
     });
     it("refuse と general は切れていても読む", () => {
         expect(parseAnswer('{"refuse": true, "general": true, "answer": "それは', true)).toMatchObject({ refuse: true, general: true });
