@@ -55,6 +55,20 @@ function routesOf(yml: string): string[] {
     return [...a, ...b];
 }
 
+
+/**
+ * user API の段より**後**に配ってよい別スタックの経路（2026-12-01）。
+ *
+ * Apple でサインインのスタックは、11-29 から本番で反映が毎回止まり、後ろの user API とほかのスタックを3日止めたので、
+ * ジョブの最後の段へ移した。経路（`POST /auth/apple`・「サインインの方法」の2つ）は本番にも staging にも前から在るので、user API の段の
+ * 流量の設定（RouteSettings）は先に付けられる。🔴 ここに**新しい経路**を足さない——まだ無い経路に設定を付けると
+ * user API の段が落ちる。新しい経路を足すときは、先にその段だけを一度通す（`deploy-api.yml` の Apple の段の注記）
+ */
+const AFTER_USER_EXISTING = new Map<string, string[]>([
+    // どれも 11-29 07:05 の本番の反映（と staging）で在ることを確かめた経路
+    ["serverless.apple-signin.yml", ["POST /auth/apple", "GET /user/signin-methods", "DELETE /user/signin-methods/{provider}"]],
+]);
+
 describe("流量の上限（すべての口）", () => {
     it("user API の段に、すべての口にかかる既定の上限がある（秒 20・瞬間 40）", () => {
         const { rate, burst } = defaultLimits(USER_YML);
@@ -120,7 +134,22 @@ describe("流量の上限（すべての口）", () => {
             expect(f, `${r} を持つスタックが無い`).toBeDefined();
             const at = job.indexOf(`--config ${f} `);
             expect(at, `${f} を配る段が無い`).toBeGreaterThan(0);
+            if (AFTER_USER_EXISTING.get(f!)?.includes(r)) {
+                // 前から在る経路だけ。ジョブの最後の段で配る（下の決まり）
+                expect(at, `${f}（${r}）はジョブの最後の段で配る`).toBeGreaterThan(userStep);
+                continue;
+            }
             expect(at, `${f}（${r}）は user API より先に配る`).toBeLessThan(userStep);
+        }
+    });
+
+    it("user API の後に配るスタックの経路は、決めた経路だけ（新しい経路は先に配る段が要る）", () => {
+        const routes = new Set(routeSettings(USER_YML).map((r) => r.route));
+        for (const [f, rs] of AFTER_USER_EXISTING) {
+            for (const r of rs) {
+                expect(routes, `${r} に設定が無いなら、この例外も消す`).toContain(r);
+                expect(routesOf(read("api-user", f)), `${f} に ${r} が無い`).toContain(r);
+            }
         }
     });
 });

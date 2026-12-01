@@ -34,6 +34,7 @@ on:
           - attach-post-confirmation # プールに PostConfirmation トリガーと呼び出し許可を ID 指名で付け直す（既定は読むだけ・apply で実行）
           - attach-custom-message # 確認コードのメールを新しい文面（新規登録と再設定で別）にする。プールに CustomMessage トリガーを付ける（本番・既定は読むだけ・apply で付ける・remove で外して今の文面に戻す）
           - purge-unconfirmed-users # 確認が終わっていない（UNCONFIRMED）利用者を消す（既定は読むだけ・apply で実行）
+          - stack-status       # CloudFormation のスタックの状態・最近のイベント（理由つき）・Lambda の更新の状態を読むだけ（書き込まない。stack_name で選ぶ）
           - monitoring-check   # 知らせ（SNS）・アラーム・予算・API の呼ばれ方を読むだけ（本番・書き込まない。AWS の見直し 2・3）
           - align-alerts       # 手で作った予算に知らせの宛先（SNS）と「実績 100%」を足し、古い関数ごとのアラームを消す（本番・既定は下見・apply で変える）
           - unused-resources   # AWS に在るものと、このリポジトリが使っているものを突き合わせる（読み取りのみ・消さない）
@@ -82,6 +83,10 @@ on:
         description: "allow-custom-auth で ALLOW_CUSTOM_AUTH を外すとき、attach-custom-message で CustomMessage を外すとき true（戻すとき）"
         type: boolean
         default: false
+      stack_name:
+        description: "stack-status で読むスタックの名前（空白かカンマ区切り）。空なら本番の Apple でサインイン・Google でログイン・user API"
+        type: string
+        default: ""
       purge_older_than_days:
         description: "purge-unconfirmed-users で「これより古いものだけ消す」日数。既定7。**0 にすると たった今 登録した人も対象になる**"
         type: string
@@ -440,6 +445,17 @@ jobs:
         if: inputs.task == 'unused-resources'
         run: node scripts/unused-resources.js
         timeout-minutes: 10
+
+      # CloudFormation のスタックが何を待っているかを**読むだけ**（2026-12-01・Deploy API Lambdas が
+      # apple-signin のスタックで毎回 20 分止まった件）。状態・終わっていない部品・最近のイベント（理由つき）・
+      # Lambda の更新の状態・カスタムリソースの失敗のログを出す。🔴 apply は受け取らない（書き込む道が無い）。
+      # 名前は env で渡す（入力を run: に直に埋めない）。台本は名前の形を確かめてから読む
+      - name: スタックの状態を読む（読むだけ）
+        if: inputs.task == 'stack-status'
+        run: bash scripts/stack-status.sh
+        timeout-minutes: 10
+        env:
+          STACKS: ${{ inputs.stack_name != '' && inputs.stack_name || 'photo-gallery-apple-signin-prod photo-gallery-google-signin-prod photo-gallery-user-api-prod' }}
 
       # 知らせの宛先（SNS）・アラーム・AWS Budgets が在るか、API がどれだけ呼ばれているかを**読むだけ**
       # （2026-11-25・AWS の見直し 2・3）。流量の上限の根拠と、知らせの反映（`api/monitoring.yml`）の確かめに使う。

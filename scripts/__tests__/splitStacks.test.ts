@@ -57,9 +57,15 @@ const MOVED: Record<string, string[]> = {
 
 /**
  * user API より**先に**配るスタック。user API の段（`HttpApiStage` の RouteSettings）がこれらの経路に
- * 流量の設定を付けるので、経路が先に要る。AI の口（trip-ai）は 2026-11-25 に足した（AWS の見直し 2・ほかより厳しくする）
+ * 流量の設定を付けるので、経路が先に要る。AI の口（trip-ai）は 2026-11-25 に足した（AWS の見直し 2・ほかより厳しくする）。
+ *
+ * 🔴 Apple でサインイン（apple-signin）は 2026-12-01 に外し、ジョブの最後へ移した（`LAST_IN_JOB`）。11-29 から本番で
+ * この段が毎回止まり、後ろの user API とほかのスタックが3日出なかった。経路は前から在る（`apiProtection.test.ts` の `AFTER_USER_EXISTING`）
  */
-const BEFORE_USER = ["serverless.spot-wants.yml", "serverless.apple-signin.yml", "serverless.google-signin.yml", "serverless.trip-ai.yml"];
+const BEFORE_USER = ["serverless.spot-wants.yml", "serverless.google-signin.yml", "serverless.trip-ai.yml"];
+
+/** ジョブの最後に配るスタック（止まっても、ほかのスタックは先に出ている） */
+const LAST_IN_JOB = "serverless.apple-signin.yml";
 
 const AUTH_IMPORT = "Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId";
 
@@ -203,5 +209,40 @@ describe("別のスタック（api-user/serverless.*.yml）", () => {
                 expect(theirs.has(h), `${h} が ${file} に無い`).toBe(true);
             }
         }
+    });
+});
+
+describe("反映が1つの段で止まっても、ほかのスタックは出る（2026-12-01・apple-signin で 3 日止まった件）", () => {
+    const wf = readFileSync(join(ROOT, ".github/workflows/deploy-api.yml"), "utf8");
+    const job = wf.slice(wf.indexOf("\n  deploy-user-api:"));
+    const steps = job.split(/\n {6}- (?=name: |uses: )/).slice(1);
+    const deploySteps = steps.filter((st) => /npx serverless@3 deploy/.test(st));
+
+    it("段を読めている", () => {
+        expect(deploySteps.length).toBeGreaterThanOrEqual(8);
+    });
+
+    it("Apple でサインインの段はジョブの最後", () => {
+        const last = steps[steps.length - 1];
+        expect(last).toMatch(/^name: Serverless deploy（Apple でサインイン・別スタック）/);
+        expect(last).toContain(`--config ${LAST_IN_JOB} `);
+    });
+
+    it("serverless で配る段は、どれも段ごとの時間の上限を持ち、ジョブの上限より短い", () => {
+        const jobLimit = Number(/^ {4}timeout-minutes: (\d+)$/m.exec(job)![1]);
+        expect(jobLimit).toBeGreaterThan(0);
+        for (const st of deploySteps) {
+            const name = st.split("\n")[0];
+            const m = /^ {8}timeout-minutes: (\d+)$/m.exec(st);
+            expect(m, `${name} に timeout-minutes が無い`).not.toBeNull();
+            expect(Number(m![1]), name).toBeLessThan(jobLimit);
+        }
+    });
+
+    it("Apple でサインインの段の上限は、ほかの段を全部ふだんどおり配ったあとでもジョブの上限に収まる", () => {
+        const jobLimit = Number(/^ {4}timeout-minutes: (\d+)$/m.exec(job)![1]);
+        const apple = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(steps[steps.length - 1])![1]);
+        // ふだんの1回は全部で 7 分前後（11-29 07:05 の成功の回・12-01 の staging の回）
+        expect(apple + 8).toBeLessThanOrEqual(jobLimit);
     });
 });
