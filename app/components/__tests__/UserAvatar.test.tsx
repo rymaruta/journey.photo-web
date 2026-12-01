@@ -108,6 +108,63 @@ describe("UserAvatar", () => {
         } finally { restore(); }
     });
 
+    describe("顔写真の無い人は名前の頭文字（2026-12-01 案A）", () => {
+        const initialOf = (container: HTMLElement) => container.querySelector("[data-face-initial]");
+
+        it("画像を読めなければ、表示名の頭文字を明朝の白で出す（真鍮にしない）", () => {
+            const { container } = render(<UserAvatar userId="u1" name="みなと" username="minato_trip" />);
+            fireEvent.error(container.querySelector("img")!);
+            const mark = initialOf(container)!;
+            expect(mark, "頭文字が出ていない").not.toBeNull();
+            expect(mark.getAttribute("data-face-initial")).toBe("み");
+            // 字は `::before` で描く（ページの字に紛れない）
+            expect(mark.className).toContain("before:content-[attr(data-face-initial)]");
+            expect(mark.textContent).toBe("");
+            expect(mark.className).toContain("font-serif");
+            expect(mark.className).toContain("text-white");
+            expect(mark.className).not.toMatch(/accent|brass/);
+            expect(mark.getAttribute("aria-hidden")).toBe("true");
+            expect(container.querySelector("svg"), "人型と頭文字が両方出ている").toBeNull();
+            // 字の大きさは丸の幅から（文字の大きさの設定で丸からはみ出さない）
+            expect((mark as HTMLElement).style.fontSize).toBe("42cqw");
+            expect((container.firstElementChild as HTMLElement).style.containerType).toBe("size");
+        });
+
+        it("表示名が無ければ @ユーザー名の頭文字を大文字で", () => {
+            const { container } = render(<UserAvatar userId="u1" username="yuu_photo" />);
+            fireEvent.error(container.querySelector("img")!);
+            expect(initialOf(container)!.getAttribute("data-face-initial")).toBe("Y");
+        });
+
+        it("退会した人（userId も名前も無い）と名前の分からない人は人型のまま", () => {
+            const gone = render(<UserAvatar userId="" />);
+            expect(initialOf(gone.container)).toBeNull();
+            expect(gone.container.querySelector("svg")).not.toBeNull();
+            const unknown = render(<UserAvatar userId="u1" name="名前未設定さん" />);
+            fireEvent.error(unknown.container.querySelector("img")!);
+            expect(initialOf(unknown.container)).toBeNull();
+            expect(unknown.container.querySelector("svg")).not.toBeNull();
+        });
+
+        it("読み込み中は頭文字を出さない（写真のある人で頭文字から写真に替わってちらつかない）", () => {
+            const restore = stubImage(false, 0);
+            try {
+                const { container } = render(<UserAvatar userId="u1" name="みなと" />);
+                expect(container.querySelector("img")).not.toBeNull();
+                expect(initialOf(container), "読み込み中に頭文字を出している").toBeNull();
+            } finally { restore(); }
+        });
+
+        it("React が付く前に失敗し終えていた画像も頭文字に落ちる", () => {
+            const restore = stubImage(true, 0);
+            try {
+                const { container } = render(<UserAvatar userId="u1" name="Ken" />);
+                expect(container.querySelector("img")).toBeNull();
+                expect(initialOf(container)!.getAttribute("data-face-initial")).toBe("K");
+            } finally { restore(); }
+        });
+    });
+
     it("サイズクラスが外枠に適用される", () => {
         const { container } = render(<UserAvatar userId="u1" className="w-14 h-14" />);
         const wrapper = container.firstElementChild!;

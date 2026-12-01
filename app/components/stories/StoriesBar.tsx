@@ -1238,7 +1238,7 @@ export default function StoriesBar() {
                                 style={{ background: unseen ? RING_UNSEEN : RING_SEEN }}
                             >
                                 <div className="rounded-full p-[2.5px] bg-bg">
-                                    <UserAvatar userId={group.userId} className="w-[64px] h-[64px]" iconClassName="w-8 h-8" />
+                                    <UserAvatar userId={group.userId} name={group.displayName} className="w-[64px] h-[64px]" iconClassName="w-8 h-8" />
                                 </div>
                             </div>
                             <span className={`text-[12px] max-w-[68px] truncate leading-none ${unseen ? "text-white/90" : "text-white/50"}`}>

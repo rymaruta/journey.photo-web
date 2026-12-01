@@ -43,7 +43,7 @@ export default function StoryAuthorAvatar({ userId, name, locale }: {
     const groupIndex = isAuthenticated && loadedFor === requestKey ? groups.findIndex(group => group.userId === userId) : -1;
     const group = groupIndex >= 0 ? groups[groupIndex] : undefined;
     const unseen = group ? hasUnseen(group, seen) : false;
-    const face = <UserAvatar userId={userId} className="w-10 h-10" iconClassName="w-6 h-6" />;
+    const face = <UserAvatar userId={userId} name={name} className="w-10 h-10" iconClassName="w-6 h-6" />;
     const label = locale === "en" ? `${name}'s stories` : `${name} のストーリー`;
     return (
         <>

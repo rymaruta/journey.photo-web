@@ -1378,7 +1378,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 </div>
                 <div className="flex items-start gap-2 px-1 pr-24">
                     {/* 板（StoryViewer.dc.html）は 34px。`w-8` は 640px 未満で 28px に縮むので px で書く */}
-                    <UserAvatar userId={group.userId} className="w-[34px] h-[34px]" iconClassName="w-[22px] h-[22px]" />
+                    <UserAvatar userId={group.userId} name={group.displayName} className="w-[34px] h-[34px]" iconClassName="w-[22px] h-[22px]" />
                     <div className="min-w-0">
                         {/* モック② のヘッダー: 1段目が名前、2段目が細い字の1行。
                             時刻を名前の隣から2段目へ移した——モックの並びで、
@@ -1907,7 +1907,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                 (viewers ?? []).map((v) => (
                                     <div key={v.userId} className="flex items-center gap-3 px-3 py-2.5">
                                         {/* 退会した人はアバターも出さない（返信一覧・コメント欄と同じ扱い） */}
-                                        <UserAvatar userId={v.deleted ? "" : v.userId} className="w-9 h-9" iconClassName="w-5 h-5" />
+                                        <UserAvatar userId={v.deleted ? "" : v.userId} name={v.deleted ? null : v.displayName} className="w-9 h-9" iconClassName="w-5 h-5" />
                                         <span className={`text-sm flex-1 truncate ${v.deleted ? "text-white/60" : "text-white/90"}`}>
                                             {v.displayName || (locale === "en" ? "User" : "ユーザー")}
                                         </span>
@@ -1930,7 +1930,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     <div key={r.id} className="flex items-start gap-3 px-3 py-2.5">
                                         {/* 退会した人はプロフィールへ飛ばさない
                                             （開いても墓石。コメント欄と同じ扱い） */}
-                                        <UserAvatar userId={r.deleted ? "" : r.uid} className="w-9 h-9 flex-shrink-0" iconClassName="w-5 h-5" />
+                                        <UserAvatar userId={r.deleted ? "" : r.uid} name={r.deleted ? null : r.name} className="w-9 h-9 flex-shrink-0" iconClassName="w-5 h-5" />
                                         <div className="min-w-0 flex-1">
                                             <p className="text-[13px] text-white/90 truncate">{r.name}</p>
                                             <p className="text-sm text-white leading-snug break-words">
