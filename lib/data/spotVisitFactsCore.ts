@@ -21,6 +21,13 @@
 // 三脚・自撮り棒・ドローンは、公式の頁に書いていなければ**書かない**（画面にもその道具の行を出さない。
 // 読んだ頁に無いことは、サイト全体に無いことではない・確かめ役の指摘 2026-11-11）。
 // 可否を推して埋めない。
+//
+// 🔴 **期限のある事実は書かない**（2026-12-01 owner「11/29 まで、こういう具体的すぎるのは今後もメンテナンス必要になるのでだめ」）。
+// 今年の紅葉ライトアップの期間、その年の営業期間、「2027年から入山料」の予告、ある月だけの時間の案内、
+// 今年だけの特別拝観、期間限定の催しは、日付が過ぎると古くなり、手で出し直すまで頁に残る。
+// 書くのは毎年変わらない事実（「例年11月下旬が見頃」、ふだんの開館時間、料金、アクセス）だけ。
+// 期限の欄（以前の `validUntil`）は持たない。知らない欄を持つ行や、年・年月日の書かれた文は
+// `visitFactProblems` が拾い、試験が落ちる。
 
 
 /** 事実の出どころ。**読んだ頁の URL と、読んだ日** */
@@ -35,13 +42,8 @@ export type VisitFactSource = {
 
 /** 事実の1行。**文と出典は対** */
 export type VisitFactRow = VisitFactSource & {
-    /** 画面に出す文（公式の頁の写しではなく、自分の言葉で短く） */
+    /** 画面に出す文（公式の頁の写しではなく、自分の言葉で短く）。**年・年月日を書かない**（毎年変わらない事実だけ） */
     text: string;
-    /**
-     * この日（ISO の日付）を過ぎたら出さない。**年の決まった事実だけ**に付ける
-     * （「2026年の紅葉まつりは11月14日〜29日」など）。判定はビルドの日（`cleanVisitFacts` の `today`）
-     */
-    validUntil?: string;
 };
 
 /** 撮影の決まりの可否。**公式の頁に書いてあるときだけ** */
@@ -94,28 +96,32 @@ export function hasSource(row: Partial<VisitFactSource> | null | undefined): row
         && typeof row!.readAt === "string" && ISO_DATE.test(row!.readAt);
 }
 
-/**
- * 今日（ISO の日付・UTC）。ビルドの日に決まる。
- * 2026-11-29 判断: 月にはそろえない。期限（`validUntil`）を過ぎた事実はその日から出さないのが正しく、
- * 変わるのは期限を迎えた行のある頁だけ（日付そのものは頁に書かない）
- */
-export const todayIso = (): string => new Date().toISOString().slice(0, 10);
+/** 行が持ってよい欄。**これ以外の欄（期限の `validUntil`・`until`・`expires` など）は持たない** */
+const ROW_KEYS = new Set(["url", "title", "readAt", "text", "subject", "mode", "available", "opens", "closes", "status"]);
 
-/** 期限（`validUntil`）を過ぎた行か */
-export const expired = (r: Partial<VisitFactRow> | null | undefined, today: string): boolean =>
-    Boolean(r && typeof r.validUntil === "string" && r.validUntil < today);
+/**
+ * 日付が過ぎると古くなる書き方（年・和暦の年・年月日・「今年」など）。**事実の文に書かない**（2026-12-01 owner）。
+ * 年をまたいで同じ「12月30日〜1月6日は休み」「例年11月下旬」のような月日は拾わない
+ */
+export const DATED_TEXT = /(1[89]|20)\d\d年|(令和|平成)[元\d０-９]+年|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|今年|来年|昨年|今季|今シーズン|期間限定/;
+
+/** 期限のある事実か（年や年月日の書かれた文・知らない欄を持つ行）。読み込みでも落とす */
+const isDated = (r: object & { text?: string }): boolean =>
+    DATED_TEXT.test(r.text ?? "") || Object.keys(r).some((k) => !ROW_KEYS.has(k));
 
 const nonEmpty = <T,>(xs: T[] | undefined): T[] | undefined => (xs && xs.length > 0 ? xs : undefined);
 
 /**
  * **出典の揃った行だけを残す。** 1行も残らなければ `null`（＝頁に段を出さない）。
  *
- * ファイルは試験が見張るが、ここでも落とす（二重の守り）——出典の無い事実が画面に出るのは、
+ * 期限のある事実（年や年月日の書かれた文・期限の欄を持つ行）も落とす。日付では判定しない（期限の仕組みは持たない）。
+ *
+ * ファイルは試験が見張るが、ここでも落とす（二重の守り）——出典の無い事実や古くなった事実が画面に出るのは、
  * 誰も気づかない壊れ方なので
  */
-export function cleanVisitFacts(f: SpotVisitFacts | null | undefined, today: string = todayIso()): SpotVisitFacts | null {
+export function cleanVisitFacts(f: SpotVisitFacts | null | undefined): SpotVisitFacts | null {
     const okRow = <T extends Partial<VisitFactRow>>(r: T | null | undefined): r is T & VisitFactRow =>
-        hasSource(r) && typeof r!.text === "string" && r!.text.trim().length > 0 && !expired(r, today);
+        hasSource(r) && typeof r!.text === "string" && r!.text.trim().length > 0 && !isDated(r!);
     const okRule = (r: PhotoRule | undefined): PhotoRule | undefined =>
         okRow(r) && (r.status === "allowed" || r.status === "prohibited" || r.status === "conditional") ? r : undefined;
     if (!f || typeof f.delegatedBy !== "string" || !f.delegatedBy.trim()) return null;
@@ -160,7 +166,7 @@ const AI_NAME_RE = /^(ai|claude|chatgpt|gpt(-?[\d.]+)?|copilot|assistant|llm|gem
  * ファイルの問題の一覧（**空なら良い**）。試験がこれを本物のファイルに掛ける。
  *
  * 出典（https の URL・題・読んだ日）の無い行・読んだ頁の一覧に無い URL・公式でない頁・未来の日付・
- * 委任者に AI の名前・中身の無い可否、を拾う。`today` は ISO の日付（読んだ日がそれより後なら落とす）
+ * 委任者に AI の名前・中身の無い可否・**期限のある事実**（知らない欄を持つ行、年や年月日の書かれた文）、を拾う。`today` は ISO の日付（読んだ日がそれより後なら落とす）
  */
 export function visitFactProblems(file: FactsFile, today: string): string[] {
     const out: string[] = [];
@@ -183,10 +189,11 @@ export function visitFactProblems(file: FactsFile, today: string): string[] {
         for (const [field, r] of rows) {
             if (r === undefined) continue;
             if (!hasSource(r)) { out.push(`${slug}.${field}: 出典（https の URL・題・読んだ日）が無い「${r?.text ?? ""}」`); continue; }
-            if (!(r as Partial<VisitFactRow>).text?.trim()) out.push(`${slug}.${field}: 文が空`);
+            const text = (r as Partial<VisitFactRow>).text;
+            if (!text?.trim()) out.push(`${slug}.${field}: 文が空`);
+            else if (DATED_TEXT.test(text)) out.push(`${slug}.${field}: 期限のある事実（年や年月日の書かれた文）は書かない「${text}」`);
+            for (const k of Object.keys(r)) if (!ROW_KEYS.has(k)) out.push(`${slug}.${field}: 知らない欄 ${k}（期限のある事実は書かない）`);
             if (r.readAt > today) out.push(`${slug}.${field}: 読んだ日が未来 ${r.readAt}`);
-            const until = (r as Partial<VisitFactRow>).validUntil;
-            if (until !== undefined && !ISO_DATE.test(until)) out.push(`${slug}.${field}: validUntil の形 ${until}`);
             if (!read.has(r.url)) out.push(`${slug}.${field}: readPages に無い頁 ${r.url}`);
             const host = new URL(r.url).host;
             if (NOT_OFFICIAL_HOSTS.some((h) => host.includes(h))) out.push(`${slug}.${field}: 公式でない頁 ${host}`);

@@ -33,8 +33,8 @@ describe("事実のファイル（content/spot-visit-facts.json）", () => {
         expect(bad).toEqual([]);
     });
 
-    it("1 回目（国内 100 件）と 2 回目（Search Console の順位 8〜20 の頁 100 件）で 200 件。3 回目（2026-11-29・表示が多く順位 8〜25 の頁）で 7 件足して 207 件", () => {
-        expect(visitFactSlugs().length).toBe(207);
+    it("1 回目（国内 100 件）と 2 回目（Search Console の順位 8〜20 の頁 100 件）で 200 件。3 回目（2026-11-29・表示が多く順位 8〜25 の頁）で 7 件足して 207 件。期限のある事実を消して（2026-12-01）事実の無くなった 5 件を外し 202 件", () => {
+        expect(visitFactSlugs().length).toBe(202);
     });
 
     it("題・文に HTML の実体参照（&#x27; &amp; &quot; &raquo; など）を残さない（#559 の確かめ・2026-11-11）", () => {
@@ -129,35 +129,53 @@ describe("読み込み（cleanVisitFacts・visitFactsFor）", () => {
     });
 });
 
-describe("年の決まった事実の期限（validUntil）", () => {
-    const row = { ...SRC, subject: "紅葉", text: "紅葉まつりは2026年11月14日〜29日", validUntil: "2026-11-29" };
+describe("期限のある事実は書かない（2026-12-01 owner）", () => {
+    // owner「11/29 まで、こういう具体的すぎるのは今後もメンテナンス必要になるのでだめ」
+    const problems = (over: Partial<SpotVisitFacts>) => visitFactProblems({ spots: { x: sample(over) } }, TODAY).join("\n");
 
-    it("期限の日までは出し、過ぎたら落とす（ビルドの日で判定）", () => {
-        expect(cleanVisitFacts(sample({ bestSeasons: [row] }), "2026-11-29")!.bestSeasons).toHaveLength(1);
-        const after = cleanVisitFacts(sample({ bestSeasons: [row] }), "2026-11-30")!;
-        expect(after.bestSeasons).toBeUndefined();
-        expect(after.access).toHaveLength(1);
-    });
-
-    it("期限が過ぎて何も残らなければ null", () => {
-        expect(cleanVisitFacts({ delegatedBy: "rymaruta", readPages: [SRC], bestSeasons: [row] }, "2027-01-01")).toBeNull();
-    });
-
-    it("期限の形が崩れていれば拾う", () => {
-        const f = sample({ bestSeasons: [{ ...row, validUntil: "11月29日" }] });
-        expect(visitFactProblems({ spots: { x: f } }, TODAY).join("\n")).toContain("validUntil");
-    });
-
-    it("年の決まった行には期限が付いている（紅葉まつり・ライトアップ・2026年の拝観時間）", () => {
-        const dated = ["naritasan", "tanzan-jinja", "kifune-jinja", "ishiyamadera", "kairakuen", "kiyomizudera"];
-        for (const slug of dated) {
-            const f = FILE.spots[slug];
-            const rows = [...(f.bestSeasons ?? []), ...(f.hours ?? [])].filter((r) => /20\d\d年/.test(r.text));
-            expect(rows.length, slug).toBeGreaterThan(0);
-            for (const r of rows) expect(r.validUntil, `${slug}: ${r.text}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    it("期限の欄（validUntil・until・expires など）を持つ行を拾う", () => {
+        for (const key of ["validUntil", "until", "expires", "expiresAt"]) {
+            const p = problems({ fees: [{ ...SRC, text: "大人500円", [key]: "2026-11-29" } as never] });
+            expect(p, key).toContain(`知らない欄 ${key}`);
         }
-        // 実際のファイルでも、期限を過ぎた日には出ない
-        expect(visitFactsFor("kairakuen", FILE, "2027-01-01")).toBeNull();
+    });
+
+    it("年や年月日の書かれた文を拾う（今年の紅葉ライトアップ・その年の営業期間・来年からの料金の予告・ある時点の料金）", () => {
+        const dated = [
+            "紅葉のライトアップは2026年11月7日〜24日",
+            "2027年からは入山料が1,000円になる",
+            "2026年12月は10時から17時",
+            "大人700円（2026年4月1日からの料金）",
+            "令和8年11月1日から冬の時間",
+            "冬は2026-11-01から9時から16時",
+            "今年の特別拝観は秋だけ",
+            "期間限定のイルミネーションがある",
+        ];
+        for (const text of dated) expect(problems({ hours: [{ ...SRC, text }] }), text).toContain("期限のある事実");
+    });
+
+    it("毎年変わらない事実（例年の見頃・ふだんの時間・年をまたぐ休み）は通す", () => {
+        const p = problems({
+            bestSeasons: [{ ...SRC, subject: "紅葉", text: "例年11月下旬が見頃" }],
+            hours: [{ ...SRC, text: "9:00〜17:00。12月30日〜1月6日は休み" }],
+        });
+        expect(p).toBe("");
+    });
+
+    it("本物のファイルに、期限の欄を持つ行も、年や年月日の書かれた文も無い", () => {
+        const bad = visitFactProblems(FILE, TODAY).filter((p) => /期限のある事実|知らない欄/.test(p));
+        expect(bad).toEqual([]);
+        expect(JSON.stringify(FILE.spots)).not.toMatch(/"(validUntil|until|expires|expiresAt|validFrom)"/);
+    });
+
+    it("読み込みでも、期限のある行は日付によらず落とす（二重の守り）", () => {
+        const c = cleanVisitFacts(sample({
+            bestSeasons: [{ ...SRC, subject: "紅葉", text: "紅葉まつりは2099年11月14日〜29日" }],
+            fees: [{ ...SRC, text: "大人500円", validUntil: "2999-12-31" } as never, { ...SRC, text: "子ども200円" }],
+        }))!;
+        expect(c.bestSeasons).toBeUndefined();
+        expect(c.fees!.map((x) => x.text)).toEqual(["子ども200円"]);
+        expect(c.access).toHaveLength(1);
     });
 });
 
@@ -172,15 +190,15 @@ const TOP_PAGES = [
 ];
 
 describe("表示の多い頁の事実（3 回目・2026-11-29）", () => {
-    it("13 頁すべてに、12月1日の時点で出る事実がある", () => {
-        const missing = TOP_PAGES.filter((slug) => visitFactsFor(slug, FILE, "2026-12-01") === null);
+    it("13 頁すべてに、出る事実がある", () => {
+        const missing = TOP_PAGES.filter((slug) => visitFactsFor(slug) === null);
         expect(missing).toEqual([]);
     });
 
     it("新しく足した 7 頁は、行き方か時間か料金のどれかを持つ", () => {
         const added = ["space-needle", "mount-augustus", "times-square", "osorno-volcano", "tuol-sleng-genocide-museum", "hollywood-sign", "hollywood-walk-of-fame"];
         const thin = added.filter((slug) => {
-            const f = visitFactsFor(slug, FILE, "2026-12-01");
+            const f = visitFactsFor(slug);
             return !(f?.access || f?.hours || f?.fees);
         });
         expect(thin).toEqual([]);
@@ -196,8 +214,8 @@ describe("表示の多い頁の事実（3 回目・2026-11-29）", () => {
         expect(bad).toEqual([]);
     });
 
-    it("12月1日を過ぎても、エンパイア・ステート・ビルディングの開いている時間は出る（11月の期限つきの行を替えた）", () => {
-        expect(visitFactsFor("empire-state-building", FILE, "2026-12-01")!.hours).toHaveLength(2);
+    it("エンパイア・ステート・ビルディングの開いている時間は出る（11月の期限つきの行を、ふだんの時間に替えた）", () => {
+        expect(visitFactsFor("empire-state-building")!.hours).toHaveLength(2);
     });
 });
 
