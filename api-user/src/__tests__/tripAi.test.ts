@@ -544,12 +544,12 @@ describe("ask（サーバーの AI で答える）", () => {
         expect(bedrockSend).toHaveBeenCalledTimes(20);
     });
 
-    it("AI が何も返さなければ 422。回数は戻し、金額は残す", async () => {
+    it("AI が何も返さなければ 422。AI を呼んだ回なので、回数も金額も残す", async () => {
         live.result = PRO;
         modelSays("", { inputTokens: 1500, outputTokens: 0 });
         const r = await call(ev({ action: "ask", text: "おすすめを教えて" }));
         expect(r.statusCode).toBe(422);
-        expect(userRow()).toMatchObject({ ask: 0, askDay20: 0, askMiss20: 1, costMilliYen: estimateCost(1500, 0) });
+        expect(userRow()).toMatchObject({ ask: 1, askDay20: 1, costMilliYen: estimateCost(1500, 0) });
     });
 
     it("答えの文が空の JSON は「答えられませんでした」の文と unreadable:true（生の JSON を出さない）", async () => {
@@ -557,14 +557,15 @@ describe("ask（サーバーの AI で答える）", () => {
         answer("");
         const r = await call(ev({ action: "ask", text: "おすすめを教えて" }));
         expect(r.statusCode).toBe(200);
-        expect(json(r)).toMatchObject({ answer: ASK_UNREADABLE, unreadable: true, refused: false, quota: { day: { used: 0 } } });
+        expect(json(r)).toMatchObject({ answer: ASK_UNREADABLE, unreadable: true, refused: false, quota: { day: { used: 1 } } });
     });
 
-    it("答えられなかった回は数えない。ただし1日2回まで。金額はいつも残す（止めは金額で効く）", async () => {
+    it("答えられなかった回も1回と数え、金額も残す（上限を緩めない）", async () => {
         live.result = PRO;
         for (let i = 0; i < 3; i++) answer("");
         for (let i = 0; i < 3; i++) expect(json(await call(ev({ action: "ask", text: "おすすめを教えて" }))).unreadable).toBe(true);
-        expect(userRow()).toMatchObject({ ask: 1, askDay20: 1, askMiss20: 2, costMilliYen: 3 * estimateCost(1500, 200) });
+        expect(userRow()).toMatchObject({ ask: 3, askDay20: 3, costMilliYen: 3 * estimateCost(1500, 200) });
+        expect(Object.keys(userRow()).filter((k) => /Miss/.test(k))).toEqual([]);
         expect(allMonth().costMilliYen).toBe(3 * estimateCost(1500, 200));
         // 答えられた回は unreadable を付けない
         answer("はい");
