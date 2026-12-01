@@ -11,10 +11,13 @@
 #    このスタックが持つのは関数と、Cognito からその関数を呼べる許可（`AppleAuthChallengeCognitoInvoke`）だけ。
 #    もとは serverless の `cognitoUserPool`（`existing: true`）で付けていたが、それはカスタムリソース（zip を作り、
 #    nodejs18.x の関数を配る）を使う。11-26 から、このカスタムリソースを持つスタック（ここと api の PostConfirmation）の
-#    反映だけが止まるようになった（持たないスタックは1度も止まっていない）。カスタムリソースをやめて止まる道を消した。
+#    反映だけが止まるようになった（持たないスタックは1度も止まっていない）。原因は見立てで、確かめられていない
+#    （手元では再現しない）。このスタックからは外した。api の PostConfirmation には残っている（札 #790）。
 #    外し方は2段（止まる時間を作らない）: 1段目（3c6b502）でカスタムリソースに `DeletionPolicy: Retain` を付けて配り、
 #    この2段目で `events` と、その `extensions` を外した。Retain なので CloudFormation は消す処理を呼ばず、トリガー3つと
 #    カスタムリソースが付けた呼び出し許可はプールと関数に残る（カスタムリソースの部品は雛形から外れるだけ）。
+#    1段目が配られていないまま2段目を配らないよう、`deploy-api.yml` の Apple の段は頭で今のスタックの雛形を読み、
+#    Retain が無ければ止まる（`scripts/apple-retain-guard.js`）。
 #    `deploy-api.yml` は**リポジトリの変数 `APPLE_SIGNIN_ENABLED` が `true` のときだけ**このスタックを配る（既定は配らない）。
 #    もう1つ、アプリのクライアントに `ALLOW_CUSTOM_AUTH` を足す変更も CloudFormation の外にある
 #    （Maintenance の `allow-custom-auth`）。手順は iOS の `docs/APPLE_SIGNIN.md`。

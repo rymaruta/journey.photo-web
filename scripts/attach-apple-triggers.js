@@ -6,7 +6,8 @@
  *
  * 2026-12-01 まで、付けるのは `api-user/serverless.apple-signin.yml` の `cognitoUserPool`（`existing: true`）だった。
  * それは serverless のカスタムリソース（zip を作り、nodejs18.x の関数を配る）を使い、11-26 からそれを持つスタックの
- * 反映だけが止まるようになったので、やめてこの道具に移した（`attach-post-confirmation.js` と同じ形）。
+ * 反映だけが止まるようになった（原因は見立てで、確かめられていない）ので、やめてこの道具に移した
+ * （`attach-post-confirmation.js` と同じ形。api の PostConfirmation には残っている・札 #790）。
  * スタックが持つのは関数と、Cognito から呼べる許可（`AppleAuthChallengeCognitoInvoke`）だけ。
  * 外すときは2段にした（`serverless.apple-signin.yml` の注記）ので、2段目を配ったあともトリガーは付いたまま。
  * そのあと下見（apply なし）で「変えるトリガー: 無し」を確かめる。
@@ -72,14 +73,19 @@ function lambdaConfigMismatches(before, after, changes) {
     return bad.sort();
 }
 
-async function main() {
-    const apply = process.argv.includes("--apply");
-    const remove = process.argv.includes("--remove");
+/**
+ * @param {{ argv?: string[], idp?: { send: Function }, lambda?: { send: Function } }} [deps]
+ *   試験で AWS の口を差し替えるためのもの（ふだんは渡さない）
+ */
+async function main(deps = {}) {
+    const argv = deps.argv ?? process.argv;
+    const apply = argv.includes("--apply");
+    const remove = argv.includes("--remove");
     const stage = assertStage(requireEnv("STAGE", "prod か staging。プール名と一致しなければ止まる"));
     const poolId = requireEnv("COGNITO_USER_POOL_ID");
     const region = process.env.AWS_REGION ?? "ap-northeast-1";
-    const idp = new CognitoIdentityProviderClient({ region });
-    const lambda = new LambdaClient({ region });
+    const idp = deps.idp ?? new CognitoIdentityProviderClient({ region });
+    const lambda = deps.lambda ?? new LambdaClient({ region });
     const fnName = triggerFunctionForStage(stage);
 
     console.log(`[apple-triggers] ${stage} pool=${poolId} function=${fnName} ${remove ? "外す" : "付ける"}${apply ? "（実行）" : "（読むだけ。apply で実行）"}`);
@@ -122,14 +128,20 @@ async function main() {
         return;
     }
     if (!remove && !policyOk) {
-        await lambda.send(new AddPermissionCommand({
-            Action: "lambda:InvokeFunction",
-            FunctionName: fnName,
-            Principal: "cognito-idp.amazonaws.com",
-            StatementId: `cognito-${poolId}`.replace(/[^A-Za-z0-9_-]/g, "-"),
-            SourceArn: pool.Arn,
-        }));
-        console.log("[apple-triggers] 呼び出し許可を付けました");
+        try {
+            await lambda.send(new AddPermissionCommand({
+                Action: "lambda:InvokeFunction",
+                FunctionName: fnName,
+                Principal: "cognito-idp.amazonaws.com",
+                StatementId: `cognito-${poolId}`.replace(/[^A-Za-z0-9_-]/g, "-"),
+                SourceArn: pool.Arn,
+            }));
+            console.log("[apple-triggers] 呼び出し許可を付けました");
+        } catch (e) {
+            // 同じ StatementId の文がもうある（前の回で付けた・条件が違って上の判定で拾えなかった）。付け直さずに進む
+            if (e.name !== "ResourceConflictException") throw e;
+            console.log("[apple-triggers] 呼び出し許可（同じ名前の文）はもうあるので、そのまま");
+        }
     }
     if (!names.length) {
         console.log("[apple-triggers] トリガーは変えるものが無いので、そのまま");
@@ -153,7 +165,7 @@ async function main() {
         : "[apple-triggers] 付けました（読み直して確認済み・ほかの設定は変わっていない）。次は signin-readiness で確かめる");
 }
 
-module.exports = { planAppleTriggers, lambdaConfigMismatches };
+module.exports = { planAppleTriggers, lambdaConfigMismatches, main };
 if (require.main === module) {
     main().catch((e) => {
         console.error(`::error::${e.message}`);
