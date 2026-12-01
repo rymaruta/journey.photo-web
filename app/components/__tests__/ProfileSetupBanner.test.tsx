@@ -134,3 +134,14 @@ describe("切替直後・確認前に前の人の判定で描かない", () => {
         expect(screen.queryByText("名前を決めましょう")).toBeNull();
     });
 });
+
+// 🔴 読んだ自分の名前を、ストーリーの列の自分の顔の頭文字に渡す（名前のためだけに読み直さない・`ownName`。2026-12-01）
+describe("読んだ自分の名前を顔の頭文字に渡す", () => {
+    it("表示名と @ユーザー名を、誰の名前かと一緒に置く", async () => {
+        const { getOwnName, setOwnName } = await import("../../../lib/utils/ownName");
+        setOwnName(null);
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ displayName: "みなと", username: "minato" }) });
+        render(<ProfileSetupBanner />);
+        await waitFor(() => expect(getOwnName()).toEqual({ userId: "user-a", displayName: "みなと", username: "minato" }));
+    });
+});

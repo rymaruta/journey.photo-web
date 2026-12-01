@@ -6,7 +6,8 @@
  * - 表示名の最初の1字（書記素で1字。絵文字や記号で始まる名前は、その1字をそのまま）
  * - 表示名が無ければ、@ユーザー名の最初の1字
  * - どちらも、ラテン文字などは大文字にする（大文字にすると2字になる字は、そのまま）
- * - 前の空白と見えない字（ゼロ幅の空白など）は飛ばす
+ * - 前の空白と見えない字（ゼロ幅の空白など）と、頭の「@」「＠」は飛ばす（表示名に @ を付ける人がいる）
+ * - 濁点が分かれた字（か＋U+3099）は1字にまとめて返す（NFC。分かれたままだと崩れて出る）
  * - 名前の代わりに入る言葉（`PLACEHOLDER_NAMES`）は名前として扱わない
  * - どちらも無ければ null（今の人型のまま）。**退会した人は呼ぶ側が名前を渡さない**
  */
@@ -35,21 +36,22 @@ function graphemes(text: string): string[] {
 /** 書記素の中が空白と見えない字（書式の字、制御の字）だけか */
 const INVISIBLE = /^[\s\p{Cf}\p{Cc}]+$/u;
 
-function firstCharacter(text: string, droppingAt = false): string | null {
+/** 頭に付いていても飛ばす字（半角と全角の @） */
+const AT_SIGNS: ReadonlySet<string> = new Set(["@", "＠"]);
+
+/** 前の空白、見えない字、頭の @ を飛ばした、最初の1字（書記素） */
+function firstCharacter(text: string): string | null {
     const chars = graphemes(text);
     let i = 0;
-    while (i < chars.length && INVISIBLE.test(chars[i])) i++;
-    if (droppingAt && chars[i] === "@") {
-        i++;
-        while (i < chars.length && INVISIBLE.test(chars[i])) i++;
-    }
+    while (i < chars.length && (INVISIBLE.test(chars[i]) || AT_SIGNS.has(chars[i]))) i++;
     return chars[i] ?? null;
 }
 
-/** 大文字にする。**1字のままのときだけ**（「ß」は「SS」の2字になるので、そのまま） */
+/** 大文字にする。**1字のままのときだけ**（「ß」は「SS」の2字になるので、そのまま）。返す字は NFC にまとめる */
 function upper(c: string): string {
-    const up = c.toUpperCase();
-    return graphemes(up).length === 1 ? up : c;
+    const one = c.normalize("NFC");
+    const up = one.toUpperCase();
+    return graphemes(up).length === 1 ? up : one;
 }
 
 export function faceInitial(displayName?: string | null, username?: string | null): string | null {
@@ -58,7 +60,7 @@ export function faceInitial(displayName?: string | null, username?: string | nul
         if (first) return upper(first);
     }
     if (username != null) {
-        const first = firstCharacter(username, true);
+        const first = firstCharacter(username);
         if (first) return upper(first);
     }
     return null;
