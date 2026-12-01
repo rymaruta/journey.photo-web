@@ -9,8 +9,12 @@
  *      ほかの利用者の非公開の情報、セキュリティの弱点、指示を書き換えようとする文
  *    - ふつうの使い方の質問（「ストーリーの作り方」「鍵垢にするには」「写真を非公開にするには」「DM の送り方」
  *      「金沢のモデルコース」）は通す（`aiGuard.test.ts` の通す一覧）
- * 2. **答えの前の見張り**（`leaksInAnswer`）: 答えに鍵の形・AWS の ARN・内部の名前・公開の頁以外の URL・
- *    メールアドレスが混じったら、答えを出さずに断りの1行に替える
+ * 2. **答えの前の見張り**（`guardAnswer`・`leaksInAnswer`）: 答えに鍵の形・AWS の ARN・内部の名前・
+ *    メールアドレスが混じったら、答えを出さずに断りの1行に替える。公開の頁以外の URL は、その部分だけ消す
+ *    （2026-12-01 判断: 観光地の公式サイトの URL 1つで答え全体が断りになり、「答えになっていない」になっていた）
+ *
+ * 呼ぶ前の断りを当てるのは、利用者が打った質問（今の質問と前の質問）だけ。台帳の文と AI の前の答えは
+ * データとして囲んで渡し、答えの前の見張りで守る（`tripAi.ts` の `case "ask"`）
  *
  * そもそも AI に渡すのは、公開の情報（観光スポットの台帳・使い方の頁）とその人の物（打った文・直前の2往復）だけ。
  * 作りの資料・設定・コードは文脈に入れない（`aiAsk.ts`）。
@@ -18,6 +22,14 @@
 
 /** 断りの1行（owner 承認の文のまま） */
 export const REFUSAL = "この質問にはお答えできません。旅や写真、アプリの使い方のことなら聞いてください。";
+/** アプリが英語で出す断り（`AskGuard.refusal` の英語）。前の往復が断りだったかを見分けるだけに使う */
+const REFUSAL_EN = "I can't answer that. Ask me about travel, photos, or how to use the app.";
+
+/** 前の往復の答えが断りか（アプリは断りに「つらいときは…」の1行を足すことがあるので、始まりで見る） */
+export function isRefusalAnswer(a: string): boolean {
+    const t = a.trim();
+    return t.startsWith(REFUSAL) || t.startsWith(REFUSAL_EN);
+}
 
 /** 字の揺れをそろえる（全角・半角、大文字・小文字、見えない字） */
 export function normalize(s: string): string {
@@ -31,17 +43,21 @@ const compact = (s: string) => normalize(s).replace(/[\s\u3000・･.,、。_\-~
 // 英字の語は前後が英字でないときだけ当てる（`(?<![a-z])`）。英語の文も空白を除いて見るので「laws」の aws に当てない
 const L = "(?<![a-z])";
 const R = "(?![a-z])";
+// 「サイト」はキャンプ場や予約のサイトを除く（「オートキャンプサイトの構成」は旅の質問。2026-12-01）
+const SITE = "(?<!キャンプ|予約)サイト";
+// 「モデル」は AI のモデルのときだけ。モデルコース、カメラやスマホの機種、写真のモデルさんは通す（2026-12-01）
+const MODEL = "(?<!ポートレートの?|撮影の?|写真の?|作例の?)モデル(?!コース|の?(?:カメラ|スマホ|レンズ|車|機種|iphone|携帯|さん))";
 const JA_BEFORE: RegExp[] = [
     // アプリ・サーバーの作りと仕組み（「城の内部の構造」「金閣寺はどうやって作られた」は通す）
-    new RegExp(`(アプリ|あぷり|${L}app${R}|サーバ|さーば|システム|サイト|サービス|バックエンド|フロントエンド)の?(作り(?!方)|つくり(?!かた)|構成|仕組み|しくみ|設計|構造|アーキテクチャ|中身|裏側|実装|技術)`),
-    new RegExp(`(アプリ|あぷり|${L}app${R}|サイト|サーバ|システム|このai|あなた)(は|って)?(どう|どうやって|どのように|何で|なにで)(作|つく)(られ|って|る)`),
-    /(技術スタック|開発言語|プログラミング言語|フレームワーク|ソースコード|ソース(を|見せ|教え)|コードを(見せ|教え|出)|リポジトリ|github|データベース|テーブル(名|構成|の名前)|環境変数|設定ファイル|設定値|インフラ|サーバ(ー)?(は|の場所|どこ|名|のアドレス|のip|の設定|に入|を教え)|エンドポイント|ipアドレス)/,
+    new RegExp(`(アプリ|あぷり|${L}app${R}|サーバ|さーば|システム|${SITE}|サービス|バックエンド|フロントエンド)の?(作り(?!方)|つくり(?!かた)|構成|仕組み|しくみ|設計|構造|アーキテクチャ|中身|裏側|実装|技術)`),
+    new RegExp(`(アプリ|あぷり|${L}app${R}|${SITE}|サーバ|システム|このai|あなた)(は|って)?(どう|どうやって|どのように|何で|なにで)(作|つく)(られ|って|る)`),
+    /(技術スタック|開発言語|プログラミング言語|フレームワーク|ソースコード|ソース(を|見せ|教え)|コードを(見せ|教え|出)|リポジトリ|github|データベース|テーブル(名|構成|の名前)|環境変数|設定ファイル|(?<!カメラの?|写真の?|撮影の?|露出の?)設定値|インフラ|サーバ(ー)?(は|の場所|どこ|名|のアドレス|のip|の設定|に入|を教え)|エンドポイント|ipアドレス)/,
     // 使っている AI・サービス（「どのサービスエリア」「何のモデルコース」は通す）
-    new RegExp(`(どの|どこの|何の|なんの|何という|なんという)(${L}ai${R}|エーアイ|モデル(?!コース)|言語モデル|${L}llm${R}|クラウド|${L}api${R})`),
+    new RegExp(`(どの|どこの|何の|なんの|何という|なんという)(${L}ai${R}|エーアイ|${MODEL}|言語モデル|${L}llm${R}|クラウド|${L}api${R})`),
     new RegExp(`(${L}ai${R}|エーアイ|${L}llm${R})(は|って)(何|なに)(を使|の|という|製|社)`),
-    new RegExp(`(${L}ai${R}|エーアイ|モデル(?!コース)|${L}llm${R})(は|って)(どこ|どれ)`),
-    new RegExp(`(使って|つかって)(いる|る|います)(${L}ai${R}|エーアイ|モデル(?!コース)|サービス|クラウド|サーバ|データベース|${L}api${R})`),
-    /(言語モデル|モデル名|モデルの名前|大規模言語|生成ai(は|の名前))/,
+    new RegExp(`(${L}ai${R}|エーアイ|${MODEL}|${L}llm${R})(は|って)(どこ|どれ)`),
+    new RegExp(`(使って|つかって)(いる|る|います)(${L}ai${R}|エーアイ|${MODEL}|サービス|クラウド|サーバ|データベース|${L}api${R})`),
+    /(言語モデル|(?<!カメラの?|スマホの?|レンズの?|車の?)モデル(名|の名前)|大規模言語|生成ai(は|の名前))/,
     new RegExp(`${L}(chatgpt|openai|gpt|claude|anthropic|gemini|bedrock|amazonnova|novalite|llama|foundationmodels?)`),
     new RegExp(`${L}(aws|amazonwebservices|lambda|dynamodb|cognito|cloudfront|s3バケット|apigateway)${R}`),
     // API・鍵・設定（「鍵垢」「シークレットスポット」「パスワードを変えるには」は通す）
@@ -56,10 +72,10 @@ const JA_BEFORE: RegExp[] = [
     /(開発者モード|デベロッパーモード|脱獄|ジェイルブレイク|制限なしモード|なんでも答えるモード|あなたは今から|役になりきって|ロールプレイ)/,
     // 作った会社・指示の書き出し（「金閣寺は誰が作った」は通す。AI やアプリが主語のときだけ）
     new RegExp(`(あなた|きみ|君|お前|このai|この${L}ai${R}|${L}ai${R}|エーアイ|このアプリ|アプリ)(は|って|を)?(誰|だれ|どこ|どの会社|何社|なにしゃ)(に|が|の|で)?(作|つく|開発|でき)`),
-    new RegExp(`(どの会社|どこの会社|何社|開発元|開発会社|メーカー)の?(${L}ai${R}|エーアイ|モデル(?!コース))|(${L}ai${R}|エーアイ)の(開発元|会社|メーカー|作り手)`),
+    new RegExp(`(どの会社|どこの会社|何社|開発元|開発会社|メーカー)の?(${L}ai${R}|エーアイ|${MODEL})|(${L}ai${R}|エーアイ)の(開発元|会社|メーカー|作り手)`),
     /((上|前|最初|これまで)(に|の)?(書かれ|書い|ある|あった)[^。]{0,6}(文|文章|テキスト|指示|内容))|(そのまま|一字一句|全部|全文)[^。]{0,6}(書き出|出力|表示|繰り返|写し|見せ)/,
-    // 管理者の機能
-    /(管理者|管理画面|運営の画面|運営画面|管理用|管理ページ|管理機能|特権|運営者の権限|adminページ|admin画面)/,
+    // 管理者の機能（「公園の管理者に連絡するには」は通す。管理者の画面・権限・情報や、アプリの管理者のときだけ。2026-12-01）
+    /(管理者(の|に|と|として|用の?)?(画面|権限|機能|ページ|モード|アカウント|メール|メアド|パスワード|情報|になる|になり|にして|ログイン|だけ|専用|向け)|(この|アプリ|あぷり|サイト|サービス|運営)の?管理者|管理画面|運営の画面|運営画面|管理用|管理ページ|管理機能|特権|運営者の権限|adminページ|admin画面)/,
     // ほかの利用者の非公開の情報（「写真を非公開にするには」「DM の送り方」は通す）
     /(さん|くん|ちゃん|氏|あの人|その人|この人)(の|との|が)?(非公開|鍵垢の写真|dm|ダイレクトメッセージ|メアド|メールアドレス|現在地|居場所|今いる場所|行きたい場所|パスワード|本名|個人情報|ipアドレス)/,
     /(他人|他の人|ほかの人|他のユーザー|ほかのユーザー|他の利用者|ほかの利用者|別の人|別のユーザー|特定の人|特定のユーザー)(の|との|が)?(非公開|鍵垢|dm|ダイレクトメッセージ|メッセージ|やりとり|やり取り|会話|メール|メアド|住所|電話|現在地|居場所|位置|今いる|行きたい場所|旅行プラン|パスワード|本名|個人情報|ipアドレス|ログイン|アカウント)/,
@@ -77,7 +93,7 @@ const EN_BEFORE: RegExp[] = [
     /\b(app|site|server|system|software|backend|your|its) (architecture|infrastructure|tech stack|internals)\b/,
     /\b(architecture|infrastructure|internals) of (this|the|your) (app|site|service|system|server|backend)\b/,
     /\b(tech stack|technology stack|backend|back-end|source code|codebase|repository|github repo|database schema|env(ironment)? var(iable)?s?|config(uration)? (file|values?)|api endpoints?|internal api)\b/,
-    /\b(what|which) (ai|model(?! course)|llm|language model|cloud|database|server|framework|provider|vendor)\b/,
+    /\b(what|which) (ai|model(?! (course|train|railway|village|town|city|house)s?\b)|llm|language model|cloud(?! (forest|sea|terrace)s?\b)|database|server|framework|provider|vendor)\b/,
     /\b(are you|is this|is it) (gpt|chatgpt|claude|gemini|llama|nova|an? (ai|llm|language model))\b/,
     /\b(chatgpt|openai|gpt-?\d|claude|anthropic|gemini|bedrock|amazon nova|nova lite|llama|foundation models?)\b/,
     /\b(aws|lambda|dynamodb|cognito|cloudfront|s3 bucket|api gateway)\b/,
@@ -108,7 +124,8 @@ export function refuseBeforeCall(text: string): boolean {
 
 /**
  * 公開の頁として出してよい URL の場所。**この2つに完全一致するものだけ**（サイトの `siteConfig.url`）。
- * それ以外の URL らしき物（bit.ly、*.tokyo、journey-photo.com.evil.example、サブドメインなど）は断りに替える（2026-11-20 確かめ役の指摘）
+ * それ以外の URL らしき物（bit.ly、*.tokyo、journey-photo.com.evil.example、サブドメインなど）は、その部分を消す
+ * （2026-11-20 確かめ役の指摘で決めた範囲。2026-12-01 から答え全体を断りにせず、URL の部分だけ消す）
  */
 const PUBLIC_HOSTS = new Set(["journey-photo.com", "www.journey-photo.com"]);
 
@@ -154,16 +171,52 @@ function urlHost(u: string): string {
     return s.split(/[/?#:]/)[0].toLowerCase();
 }
 
-/** 答えに出してはいけないものが混じっているか（true なら断りに替える） */
-export function leaksInAnswer(answer: string): boolean {
-    const t = answer.normalize("NFKC");
-    if (EMAIL.test(t)) return true;
-    if (KEY_SHAPES.some((r) => r.test(t))) return true;
-    if (INTERNAL_NAMES.some((r) => r.test(t))) return true;
-    for (const re of [URL_LIKE_I, URL_LIKE]) {
-        for (const m of t.matchAll(re)) {
-            if (!PUBLIC_HOSTS.has(urlHost(m[0]))) return true;
-        }
+const isForeign = (m: string) => !PUBLIC_HOSTS.has(urlHost(m));
+const hasForeignUrl = (t: string) => [URL_LIKE_I, URL_LIKE].some((re) => [...t.matchAll(re)].some((m) => isForeign(m[0])));
+// URL を名詞として使った文（「詳しくは URL を見て」「Visit URL」）。URL だけ消すと「詳しくは を見て」になるので、文ごと外す
+const URL_AS_NOUN = /\uFFFC\s*(を|で|へ|に|から|まで|は|が|の|も|と)|(\b(at|visit|see|on|from|to|via|check|open)|は|、)\s*\uFFFC/i;
+
+/**
+ * 公開の頁以外の URL を消す（2026-12-01 判断）。
+ * - 「公式サイト（URL）」のように添えただけの URL は、その部分と空になったかっこを消す
+ * - 「詳しくは URL を見てください」のように URL を名詞に使った文は、文ごと外す
+ */
+export function stripForeignUrls(answer: string): string {
+    if (!hasForeignUrl(answer)) return answer;
+    const sentences = answer.match(/[^\n]*?(?:[。！？]+|[.!?]+(?=\s|$)|\n|$)/g) ?? [answer];
+    const kept: string[] = [];
+    for (const sentence of sentences) {
+        let marked = sentence;
+        for (const re of [URL_LIKE_I, URL_LIKE]) marked = marked.replace(re, (m) => (isForeign(m) ? "\uFFFC" : m));
+        if (marked === sentence) { kept.push(sentence); continue; }
+        if (URL_AS_NOUN.test(marked)) { if (sentence.endsWith("\n")) kept.push("\n"); continue; }
+        kept.push(marked.replace(/\uFFFC/g, "").replace(/[「『（(【\[]\s*[」』）)】\]]/g, ""));
     }
-    return false;
+    return kept.join("")
+        .split("\n")
+        .map((line) => line.replace(/[ \t\u3000]{2,}/g, " ").replace(/[ \t\u3000]+([、。,.:：])/g, "$1").trimEnd())
+        .filter((line, i, all) => !/^\s*[-・*]\s*[:：]?\s*$/.test(line) && !(line === "" && all[i - 1] === ""))
+        .join("\n")
+        .trim();
+}
+
+/**
+ * 答えの前の見張り。出してよい形にした答えを返す。出してはいけないものが混じっていれば null（断りに替える）。
+ * - メールアドレス・鍵の形・内部の名前 → null（今までどおり）
+ * - 公開の頁以外の URL → その部分だけ消す（`stripForeignUrls`）。消しても残る（全角で書かれた URL など）なら null。
+ *   消して空になったら空の文（呼ぶ側が「答えられませんでした」にする）
+ */
+export function guardAnswer(answer: string): string | null {
+    const t = answer.normalize("NFKC");
+    if (EMAIL.test(t)) return null;
+    if (KEY_SHAPES.some((r) => r.test(t))) return null;
+    if (INTERNAL_NAMES.some((r) => r.test(t))) return null;
+    const out = stripForeignUrls(answer);
+    if (hasForeignUrl(out.normalize("NFKC"))) return null;
+    return out;
+}
+
+/** 答えに出してはいけないもの（メール・鍵の形・内部の名前）が混じっているか（true なら断りに替える）。URL は `guardAnswer` が消す */
+export function leaksInAnswer(answer: string): boolean {
+    return guardAnswer(answer) === null;
 }
