@@ -34,6 +34,21 @@ function triggerFunctionForStage(stage) {
     return `photo-gallery-apple-signin-${assertStage(stage)}-appleAuthChallenge`;
 }
 
+/** CUSTOM_AUTH のトリガー3つ（どれも `triggerFunctionForStage` の1つの関数に付ける） */
+const CUSTOM_TRIGGERS = ["DefineAuthChallenge", "CreateAuthChallenge", "VerifyAuthChallengeResponse"];
+
+/**
+ * プールの LambdaConfig に CUSTOM_AUTH のトリガー3つが、決まった1つの関数で付いているか（純関数）。
+ * @returns {"none" | "ok" | "partial" | "other"}
+ */
+function triggerState(lambdaConfig, functionArn) {
+    const got = CUSTOM_TRIGGERS.map((t) => lambdaConfig?.[t] ?? "");
+    if (got.every((a) => !a)) return "none";
+    if (functionArn && got.every((a) => a === functionArn)) return "ok";
+    if (got.some((a) => !a)) return "partial";
+    return "other";
+}
+
 /** 渡された表の名前がその環境のものか（違えば止める） */
 function assertUsersTable(stage, table) {
     const want = usersTableForStage(stage);
@@ -49,5 +64,5 @@ function assertPoolName(stage, poolId, name) {
 
 module.exports = {
     STAGES, assertStage, poolNameForStage, usersTableForStage, keyParamForStage, triggerFunctionForStage,
-    assertUsersTable, assertPoolName,
+    assertUsersTable, assertPoolName, CUSTOM_TRIGGERS, triggerState,
 };

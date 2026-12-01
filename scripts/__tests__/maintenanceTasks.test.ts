@@ -185,7 +185,7 @@ describe("運用タスクの配線", () => {
             staging: { COGNITO_USER_POOL_ID: "ap-northeast-1_DSQ16c6vO", COGNITO_CLIENT_ID: "1qjl9c8gmqidigps55jhv4foi", USERS_TABLE: "staging-photo-gallery-users" },
         } as const;
         const bad: string[] = [];
-        for (const base of ["signin-readiness", "apple-signin-key", "allow-custom-auth", "users-ttl"]) {
+        for (const base of ["signin-readiness", "apple-signin-key", "allow-custom-auth", "attach-apple-triggers", "users-ttl"]) {
             for (const st of ["prod", "staging"] as const) {
                 const t = st === "prod" ? base : `${base}-staging`;
                 const env = stepEnvValues(t);
