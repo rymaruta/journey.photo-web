@@ -28,6 +28,8 @@ const {
     LambdaClient, GetFunctionConfigurationCommand, GetPolicyCommand, AddPermissionCommand,
 } = require("@aws-sdk/client-lambda");
 const { requireEnv } = require("./lib/env");
+// 🔴 ログはこの2つだけで出す（アカウント番号を伏せる。公開のリポジトリなので Actions のログは誰でも読める）
+const { say, sayError } = require("./lib/maskAccount");
 const {
     assertStage, assertPoolName, triggerFunctionForStage, CUSTOM_TRIGGERS, triggerState,
 } = require("./lib/signinStage");
@@ -88,7 +90,7 @@ async function main(deps = {}) {
     const lambda = deps.lambda ?? new LambdaClient({ region });
     const fnName = triggerFunctionForStage(stage);
 
-    console.log(`[apple-triggers] ${stage} pool=${poolId} function=${fnName} ${remove ? "外す" : "付ける"}${apply ? "（実行）" : "（読むだけ。apply で実行）"}`);
+    say(`[apple-triggers] ${stage} pool=${poolId} function=${fnName} ${remove ? "外す" : "付ける"}${apply ? "（実行）" : "（読むだけ。apply で実行）"}`);
 
     const pool = (await idp.send(new DescribeUserPoolCommand({ UserPoolId: poolId }))).UserPool;
     if (!pool) throw new Error(`プール ${poolId} を読めませんでした`);
@@ -115,16 +117,16 @@ async function main(deps = {}) {
     const state = triggerState(pool.LambdaConfig, functionArn);
     const { changes, warnings } = planAppleTriggers({ lambdaConfig: pool.LambdaConfig, functionArn, remove });
     const label = { none: "付いていない", ok: "3つとも付いている", partial: "一部だけ付いている", other: "別の関数を指している" }[state];
-    console.log(`[apple-triggers] いまのトリガー: ${label}`);
-    for (const t of CUSTOM_TRIGGERS) console.log(`[apple-triggers]   ${t}: ${pool.LambdaConfig?.[t] ?? "（無し）"}`);
-    console.log(`[apple-triggers] Cognito からこの関数を呼べる許可（SourceArn=このプール）: ${policyOk ? "あり" : "**無し**"}`);
-    for (const w of warnings) console.log(`[apple-triggers] ⚠️ ${w}`);
+    say(`[apple-triggers] いまのトリガー: ${label}`);
+    for (const t of CUSTOM_TRIGGERS) say(`[apple-triggers]   ${t}: ${pool.LambdaConfig?.[t] ?? "（無し）"}`);
+    say(`[apple-triggers] Cognito からこの関数を呼べる許可（SourceArn=このプール）: ${policyOk ? "あり" : "**無し**"}`);
+    for (const w of warnings) say(`[apple-triggers] ⚠️ ${w}`);
     const names = Object.keys(changes);
-    console.log(`[apple-triggers] 変えるトリガー: ${names.length ? names.join(", ") : "無し（何もしない）"}`);
-    if (!remove && !policyOk) console.log("[apple-triggers] 呼び出し許可: 付ける");
+    say(`[apple-triggers] 変えるトリガー: ${names.length ? names.join(", ") : "無し（何もしない）"}`);
+    if (!remove && !policyOk) say("[apple-triggers] 呼び出し許可: 付ける");
 
     if (!apply) {
-        console.log("[apple-triggers] 読むだけで終わります（apply で実行）");
+        say("[apple-triggers] 読むだけで終わります（apply で実行）");
         return;
     }
     if (!remove && !policyOk) {
@@ -136,15 +138,15 @@ async function main(deps = {}) {
                 StatementId: `cognito-${poolId}`.replace(/[^A-Za-z0-9_-]/g, "-"),
                 SourceArn: pool.Arn,
             }));
-            console.log("[apple-triggers] 呼び出し許可を付けました");
+            say("[apple-triggers] 呼び出し許可を付けました");
         } catch (e) {
             // 同じ StatementId の文がもうある（前の回で付けた・条件が違って上の判定で拾えなかった）。付け直さずに進む
             if (e.name !== "ResourceConflictException") throw e;
-            console.log("[apple-triggers] 呼び出し許可（同じ名前の文）はもうあるので、そのまま");
+            say("[apple-triggers] 呼び出し許可（同じ名前の文）はもうあるので、そのまま");
         }
     }
     if (!names.length) {
-        console.log("[apple-triggers] トリガーは変えるものが無いので、そのまま");
+        say("[apple-triggers] トリガーは変えるものが無いので、そのまま");
         return;
     }
 
@@ -153,14 +155,14 @@ async function main(deps = {}) {
     const lcBad = lambdaConfigMismatches(pool.LambdaConfig, after.LambdaConfig, changes);
     const changed = changedKeys(pool, after);
     if (lcBad.length || changed.length) {
-        console.error(`[apple-triggers] ❌ 狙いと違う所があります: ${[...changed, ...lcBad.map((k) => `LambdaConfig.${k}`)].join(", ")}`);
-        console.error("[apple-triggers]    更新前の値（この出力から手で戻せます）:");
-        for (const k of changed) console.error(`[apple-triggers]    ${k}: ${JSON.stringify(pool[k])} → ${JSON.stringify(after[k])}`);
-        for (const k of lcBad) console.error(`[apple-triggers]    LambdaConfig.${k}: ${JSON.stringify(pool.LambdaConfig?.[k])} → ${JSON.stringify(after.LambdaConfig?.[k])}`);
+        sayError(`[apple-triggers] ❌ 狙いと違う所があります: ${[...changed, ...lcBad.map((k) => `LambdaConfig.${k}`)].join(", ")}`);
+        sayError("[apple-triggers]    更新前の値（この出力から手で戻せます）:");
+        for (const k of changed) sayError(`[apple-triggers]    ${k}: ${JSON.stringify(pool[k])} → ${JSON.stringify(after[k])}`);
+        for (const k of lcBad) sayError(`[apple-triggers]    LambdaConfig.${k}: ${JSON.stringify(pool.LambdaConfig?.[k])} → ${JSON.stringify(after.LambdaConfig?.[k])}`);
         process.exitCode = 1;
         return;
     }
-    console.log(remove
+    say(remove
         ? "[apple-triggers] 外しました（読み直して確認済み・ほかの設定は変わっていない）。Apple と Google では入れません"
         : "[apple-triggers] 付けました（読み直して確認済み・ほかの設定は変わっていない）。次は signin-readiness で確かめる");
 }
@@ -168,7 +170,7 @@ async function main(deps = {}) {
 module.exports = { planAppleTriggers, lambdaConfigMismatches, main };
 if (require.main === module) {
     main().catch((e) => {
-        console.error(`::error::${e.message}`);
+        sayError(`::error::${e.message}`);
         process.exit(1);
     });
 }
