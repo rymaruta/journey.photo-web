@@ -107,15 +107,22 @@ describe("ひどい言葉は保存せずに 400 content_rejected", () => {
             const r = await run(bad);
             expect(r.statusCode, r.body).toBe(400);
             expect(codeOf(r)).toBe("content_rejected");
+            // 当たった言葉を返す（アプリが見せて、利用者が直せるように）
+            expect((JSON.parse(r.body) as { matched?: string }).matched).toBe(bad === BAD ? "死ね" : "kill yourself");
             expect(writes()).toHaveLength(0);
         }
     });
 });
 
+/** 2026-12-01「投稿できない」: 語のつなぎ目にまたがって当たっていた文 */
+const GOOD_NEAR = ["とてもキレイ プールが最高", "昼と夜で雰囲気違いすぎ", "滞在中出してもらった料理", "寒すぎて死ねる"];
+
 describe("ふつうの文は content_rejected にならない", () => {
     it.each(cases)("$name", async ({ run }) => {
-        const r = await run(GOOD);
-        expect(codeOf(r)).not.toBe("content_rejected");
+        for (const good of [GOOD, ...GOOD_NEAR]) {
+            const r = await run(good);
+            expect(codeOf(r), good).not.toBe("content_rejected");
+        }
     });
 });
 

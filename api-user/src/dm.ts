@@ -1,4 +1,4 @@
-import { containsBlockedText, CONTENT_REJECTED_CODE, CONTENT_REJECTED_MESSAGE } from "./contentFilter";
+import { findBlockedText, CONTENT_REJECTED_CODE, CONTENT_REJECTED_MESSAGE } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, PutCommand, UpdateCommand, DeleteCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
@@ -339,7 +339,8 @@ export type SendInput = {
     push: boolean;
     myName: string;
 };
-export type SendFail = { ok: false; status: number; message: string; code?: string };
+/** `matched` は言葉の判定で当たった言葉（`content_rejected` のときだけ） */
+export type SendFail = { ok: false; status: number; message: string; code?: string; matched?: string };
 export type SendOk = {
     ok: true; convId: string; message: DmMessage; state: DmEntryState;
     /**
@@ -375,7 +376,8 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
     if (photoId === null) return fail(400, "不正なリクエスト", "badRequest");
     if (!text && !photoId) return fail(400, "メッセージを入力してください", "empty");
     // ひどい言葉は送らない（App Store 1.2・`contentFilter.ts`）。ストーリー返信の写しも同じ門を通る
-    if (text && containsBlockedText(text)) return fail(400, CONTENT_REJECTED_MESSAGE, CONTENT_REJECTED_CODE);
+    const matched = text ? findBlockedText(text) : null;
+    if (matched !== null) return { ...fail(400, CONTENT_REJECTED_MESSAGE, CONTENT_REJECTED_CODE), matched };
     const msgId = typeof inp.id === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(inp.id) ? inp.id : uuidv4();
 
     // **ブロックされていたら 404**（ブロックと分かる応答は返さない）。自分がブロックした相手には、
@@ -1297,7 +1299,7 @@ const readBody = (event: { body?: string | null }): Record<string, unknown> | nu
 
 const sendResult = (r: SendOk | SendFail) => r.ok
     ? okJson({ success: true, conversationId: r.convId, state: r.state, message: shapeMessage(r.message, r.message.from) })
-    : jsonError(r.status, r.message, r.code);
+    : jsonError(r.status, r.message, r.code, r.matched === undefined ? undefined : { matched: r.matched });
 
 /**
  * DM の全部の口。**関数を増やさない**（部品の数が上限 500 に近い——`trunk.handler` と同じ理由）。
