@@ -727,7 +727,10 @@ jobs:
           else
             echo "知らせの宛先がまだ無いので、取り消しのアラームは宛先なしのまま"
           fi
-          npx serverless@3 deploy --config serverless.apple-signin.yml --stage ${{ needs.config.outputs.envName }} \
+          # `--verbose`: どの段（包む・上げる・スタックの更新・後片付け）で止まるかをログに出す（2026-12-01）。
+          # 11-29 14:29 の本番の回は、スタックの更新が 20 秒で済んだ（UPDATE_COMPLETE）のに、serverless が終わらず 18 分止まった。
+          # その後の回はスタックの更新まで行かずに止まった（stack-status のイベントに何も無い）。止まる場所はまだ分かっていない
+          npx serverless@3 deploy --verbose --config serverless.apple-signin.yml --stage ${{ needs.config.outputs.envName }} \
             --param "photosTable=${{ needs.config.outputs.photosTable }}" \
             --param "usersTable=${{ needs.config.outputs.usersTable }}" \
             --param "cognitoUserPoolId=${{ needs.config.outputs.cognitoUserPoolId }}" \
