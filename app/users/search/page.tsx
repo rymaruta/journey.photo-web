@@ -158,7 +158,7 @@ export default function UserSearchPage() {
                                 以前は「色 2px → 黒いすき間 2px → 写真」で、ストーリーの輪と同じ形だった。
                                 色の無い人の白 12% の輪も「見た」のストーリーの輪に見えるのでやめた */}
                             <div className="relative rounded-full flex-shrink-0">
-                                <UserAvatar userId={u.userId} className="w-12 h-12" iconClassName="w-7 h-7" />
+                                <UserAvatar userId={u.userId} name={u.displayName} username={u.username} className="w-12 h-12" iconClassName="w-7 h-7" />
                                 <ProfileColorRing themeColor={u.themeColor} />
                             </div>
                             <div className="min-w-0">

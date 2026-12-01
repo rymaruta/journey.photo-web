@@ -986,7 +986,7 @@ export default function NotificationsBell() {
                                             className="flex-shrink-0 rounded-full active:scale-95 transition"
                                             style={{ touchAction: "manipulation" }}
                                         >
-                                            <UserAvatar userId={byUser} className={M.avatar} iconClassName={M.avatarIcon} />
+                                            <UserAvatar userId={byUser} name={n.byName} className={M.avatar} iconClassName={M.avatarIcon} />
                                         </Link>
                                     ) : n.photoSrc ? (
                                         // eslint-disable-next-line @next/next/no-img-element

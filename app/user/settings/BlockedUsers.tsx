@@ -118,7 +118,8 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
                     <li key={u.id} className="flex items-center gap-3 min-h-[64px] border-b border-line">
                         {/* **プロフィールへは飛ばさない**（iOS と同じ。プロフィールはブロック中を見ておらず、
                             「フォローする」が出て押すとサーバーに断られる） */}
-                        <UserAvatar userId={u.deleted ? "" : u.id} className="w-11 h-11 flex-shrink-0" iconClassName="w-6 h-6" />
+                        <UserAvatar userId={u.deleted ? "" : u.id} name={u.deleted ? null : u.name} username={u.deleted ? null : u.username}
+                            className="w-11 h-11 flex-shrink-0" iconClassName="w-6 h-6" />
                         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                             {/* **退会した人はここで出し分ける。** サーバーが返す `name` は日本語固定なので、
                                 そのまま出すと英語表示の人にも「退会したユーザー」が出る。解除は押せるままにする
