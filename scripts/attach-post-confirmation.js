@@ -133,13 +133,16 @@ function planAttach({ attachedArn, expectedArn, sameNamePoolIds }) {
  * UpdateUserPool に渡す本文を組む（純関数・テスト可能）。
  *
  * DescribeUserPool の `UserPool` を丸ごと写し、読み取り専用の項目を落とし、
- * `LambdaConfig` の PostConfirmation だけ差し替える。**他のトリガーは残す。**
+ * `LambdaConfig` のうち `changes` に挙げたトリガーだけ差し替える（値が null なら外す）。**他のトリガーは残す。**
+ * 「Apple でサインイン」のトリガー3つ（`attach-apple-triggers.js`）も、これで1回の更新にまとめて付ける。
  *
  * `UnusedAccountValidityDays`（旧）と `TemporaryPasswordValidityDays`（新）は
  * 両方送ると API が断るので、旧が返ってきたときだけ新へ写して旧を落とす
  * （serverless と同じ。無いときは触らない——`undefined` を書くと既定値に戻る）。
+ *
+ * @param {Record<string, string | null>} changes トリガー → 関数の ARN（null は外す）
  */
-function buildUpdateParams(userPool, expectedArn, trigger = TRIGGER) {
+function buildLambdaConfigUpdate(userPool, changes) {
     const p = { ...userPool };
     for (const k of READ_ONLY) delete p[k];
     const admin = { ...(p.AdminCreateUserConfig ?? {}) };
@@ -150,10 +153,18 @@ function buildUpdateParams(userPool, expectedArn, trigger = TRIGGER) {
         delete admin.UnusedAccountValidityDays;
         p.AdminCreateUserConfig = admin;
     }
-    p.LambdaConfig = { ...(userPool.LambdaConfig ?? {}), [trigger]: expectedArn };
-    if (expectedArn === null) delete p.LambdaConfig[trigger];
+    p.LambdaConfig = { ...(userPool.LambdaConfig ?? {}) };
+    for (const [trigger, arn] of Object.entries(changes)) {
+        if (arn === null) delete p.LambdaConfig[trigger];
+        else p.LambdaConfig[trigger] = arn;
+    }
     p.UserPoolId = userPool.Id;
     return p;
+}
+
+/** 1つのトリガーだけ差し替える本文（`expectedArn` が null なら外す） */
+function buildUpdateParams(userPool, expectedArn, trigger = TRIGGER) {
+    return buildLambdaConfigUpdate(userPool, { [trigger]: expectedArn });
 }
 
 /** 外すときの本文（そのトリガーだけ消し、他は全部送り返す）。外してよいもの以外は止める */
@@ -297,7 +308,7 @@ async function main() {
         : "[attach] 完了。次に新規登録した人から user グループとプロフィール行に入ります");
 }
 
-module.exports = { planAttach, buildUpdateParams, buildDetachParams, triggerFromArgs, policyAllowsPool, changedKeys, expectedFunctionName, poolNameForStage, READ_ONLY, TRIGGER, TRIGGERS };
+module.exports = { planAttach, buildLambdaConfigUpdate, buildUpdateParams, buildDetachParams, listPoolsNamed, triggerFromArgs, policyAllowsPool, changedKeys, expectedFunctionName, poolNameForStage, READ_ONLY, TRIGGER, TRIGGERS };
 if (require.main === module) {
     main().catch((e) => { console.error(e); process.exit(1); });
 }

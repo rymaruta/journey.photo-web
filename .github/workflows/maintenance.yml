@@ -62,6 +62,8 @@ on:
           - apple-signin-key-staging # 同じことを **staging** に
           - allow-custom-auth # アプリのクライアントに ALLOW_CUSTOM_AUTH を足す（本番・既定は下見・apply で足す・remove で外す）
           - allow-custom-auth-staging # 同じことを **staging** に
+          - attach-apple-triggers # Apple でサインインのトリガー3つ（Define・Create・Verify）をプールに付ける（本番・既定は下見・apply で付ける・remove で外す）
+          - attach-apple-triggers-staging # 同じことを **staging** に
           - users-ttl # users 表の TTL（欄 ttl）を有効にする（本番・既定は下見・apply で有効に。札 #295）
           - users-ttl-staging # 同じことを **staging** に
         required: true
@@ -86,7 +88,7 @@ on:
         type: string
         default: ""
       remove:
-        description: "allow-custom-auth で ALLOW_CUSTOM_AUTH を外すとき、attach-custom-message で CustomMessage を外すとき true（戻すとき）"
+        description: "allow-custom-auth で ALLOW_CUSTOM_AUTH を外すとき、attach-custom-message で CustomMessage を外すとき、attach-apple-triggers でトリガー3つを外すとき true（戻すとき）"
         type: boolean
         default: false
       stack_name:
@@ -559,7 +561,7 @@ jobs:
       # 環境はステップの env で明示する（ワークフロー全体の env は本番）。台本は STAGE とプール名・表の名前の組が
       # 合わなければ止まる（`scripts/lib/signinStage.js`）。
       #
-      # 準備がどこまで済んだか（読むだけ）。Deploy API Lambdas でプールにトリガーを付ける**前と後**に流し、
+      # 準備がどこまで済んだか（読むだけ）。`attach-apple-triggers` でプールにトリガーを付ける**前と後**に流し、
       # 「プールの設定の指紋」が LambdaConfig のほかに変わっていないことを見る
       - name: サインインの準備を読む（本番）
         if: inputs.task == 'signin-readiness'
@@ -620,6 +622,27 @@ jobs:
           STAGE: staging
           COGNITO_USER_POOL_ID: ap-northeast-1_DSQ16c6vO
           COGNITO_CLIENT_ID: 1qjl9c8gmqidigps55jhv4foi
+
+      # CUSTOM_AUTH のトリガー3つ（Define・Create・Verify・1つの関数 `photo-gallery-apple-signin-<環境>-appleAuthChallenge`）を
+      # プールに付ける。2026-12-01 まではスタックの `existing: true`（serverless のカスタムリソース）で付けていたが、
+      # その反映が止まるので、ここへ移した（`api-user/serverless.apple-signin.yml` の注記）。
+      # 🔴 UpdateUserPool は渡さなかった項目を既定に戻すので、台本は今の設定を丸ごと送り返し、付けたあと読み直して
+      # 3つのほか（PostConfirmation などほかのトリガーを含む）が変わっていないことまで確かめる。remove=true で外す
+      - name: Apple でサインインのトリガーを付ける（本番）
+        if: inputs.task == 'attach-apple-triggers'
+        run: node scripts/attach-apple-triggers.js ${{ inputs.apply && '--apply' || '' }} ${{ inputs.remove && '--remove' || '' }}
+        timeout-minutes: 5
+        env:
+          STAGE: prod
+          COGNITO_USER_POOL_ID: ap-northeast-1_ZbuhDQsWz
+
+      - name: Apple でサインインのトリガーを付ける（staging）
+        if: inputs.task == 'attach-apple-triggers-staging'
+        run: node scripts/attach-apple-triggers.js ${{ inputs.apply && '--apply' || '' }} ${{ inputs.remove && '--remove' || '' }}
+        timeout-minutes: 5
+        env:
+          STAGE: staging
+          COGNITO_USER_POOL_ID: ap-northeast-1_DSQ16c6vO
 
       # users 表の TTL を有効にする（使った nonce・墓石・残した結び付けが期限で消える）。
       # 🔴 30 日以内に期限が来る墓石があれば断る（先に scrub-deleted-names・docs/tombstone-ttl.md）
