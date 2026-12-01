@@ -51,6 +51,8 @@ const {
     LambdaClient, GetFunctionConfigurationCommand, GetPolicyCommand, AddPermissionCommand,
 } = require("@aws-sdk/client-lambda");
 const { requireEnv } = require("./lib/env");
+// 🔴 ログはこの2つだけで出す（アカウント番号を伏せる。公開のリポジトリなので Actions のログは誰でも読める）
+const { say, sayError } = require("./lib/maskAccount");
 
 const TRIGGER = "PostConfirmation";
 
@@ -198,20 +200,25 @@ async function listPoolsNamed(idp, name) {
     return ids;
 }
 
-async function main() {
-    const apply = process.argv.includes("--apply");
-    const detach = process.argv.includes("--detach");
-    const TRIGGER = triggerFromArgs(process.argv);
+/**
+ * @param {{ argv?: string[], idp?: { send: Function }, lambda?: { send: Function } }} [deps]
+ *   試験で AWS の口を差し替えるためのもの（ふだんは渡さない）
+ */
+async function main(deps = {}) {
+    const argv = deps.argv ?? process.argv;
+    const apply = argv.includes("--apply");
+    const detach = argv.includes("--detach");
+    const TRIGGER = triggerFromArgs(argv);
     if (detach && !DETACHABLE.includes(TRIGGER)) throw new Error(`${TRIGGER} は外せません`);
     const poolId = requireEnv("COGNITO_USER_POOL_ID");
     // 本番値の既定は置かない（書く側。STAGE とプールの組はこの下で突き合わせる）
     const stage = requireEnv("STAGE", "prod か staging。プール名と一致しなければ止まる");
     const region = process.env.AWS_REGION ?? "ap-northeast-1";
-    const idp = new CognitoIdentityProviderClient({ region });
-    const lambda = new LambdaClient({ region });
+    const idp = deps.idp ?? new CognitoIdentityProviderClient({ region });
+    const lambda = deps.lambda ?? new LambdaClient({ region });
     const fnName = expectedFunctionName(stage, TRIGGER);
 
-    console.log(`[attach] pool=${poolId} function=${fnName} ${apply ? "（実行）" : "（読むだけ。--apply で実行）"}`);
+    say(`[attach] pool=${poolId} function=${fnName} ${apply ? "（実行）" : "（読むだけ。--apply で実行）"}`);
 
     const pool = (await idp.send(new DescribeUserPoolCommand({ UserPoolId: poolId }))).UserPool;
     if (!pool) throw new Error(`プール ${poolId} を読めませんでした`);
@@ -240,35 +247,35 @@ async function main() {
     }
 
     if (detach) {
-        console.log(`[attach] プール名: ${pool.Name} / いま付いている ${TRIGGER}: ${attachedArn || "（無し）"}`);
-        if (!attachedArn) { console.log("[attach] 付いていないので、何もしない"); return; }
-        console.log(`[attach] ${TRIGGER} を外す${apply ? "" : "（読むだけ。--apply で実行）"}`);
+        say(`[attach] プール名: ${pool.Name} / いま付いている ${TRIGGER}: ${attachedArn || "（無し）"}`);
+        if (!attachedArn) { say("[attach] 付いていないので、何もしない"); return; }
+        say(`[attach] ${TRIGGER} を外す${apply ? "" : "（読むだけ。--apply で実行）"}`);
         if (!apply) return;
         await idp.send(new UpdateUserPoolCommand(buildDetachParams(pool, TRIGGER)));
         const after = (await idp.send(new DescribeUserPoolCommand({ UserPoolId: poolId }))).UserPool ?? {};
         if (after.LambdaConfig?.[TRIGGER]) throw new Error(`外したあとに読み直しても ${TRIGGER} が付いています`);
         const changed = changedKeys(pool, after);
         if (changed.length) {
-            console.error(`[attach] ❌ トリガー以外の設定が変わっています: ${changed.join(", ")}`);
-            for (const k of changed) console.error(`[attach]    ${k}: ${JSON.stringify(pool[k])} → ${JSON.stringify(after[k])}`);
+            sayError(`[attach] ❌ トリガー以外の設定が変わっています: ${changed.join(", ")}`);
+            for (const k of changed) sayError(`[attach]    ${k}: ${JSON.stringify(pool[k])} → ${JSON.stringify(after[k])}`);
             process.exitCode = 1;
             return;
         }
-        console.log(`[attach] ${TRIGGER} を外しました（プールの今の文面に戻ります）`);
+        say(`[attach] ${TRIGGER} を外しました（プールの今の文面に戻ります）`);
         return;
     }
 
     const plan = planAttach({ attachedArn, expectedArn, sameNamePoolIds });
-    console.log(`[attach] プール名: ${pool.Name} / いま付いている ${TRIGGER}: ${attachedArn || "（無し）"}`);
-    console.log(`[attach] 期待する関数: ${expectedArn}`);
-    console.log(`[attach] Cognito からこの関数を呼べる許可（SourceArn=このプール）: ${policyOk ? "あり" : "**無し**"}`);
-    for (const w of plan.warnings) console.log(`[attach] ⚠️ ${w}`);
+    say(`[attach] プール名: ${pool.Name} / いま付いている ${TRIGGER}: ${attachedArn || "（無し）"}`);
+    say(`[attach] 期待する関数: ${expectedArn}`);
+    say(`[attach] Cognito からこの関数を呼べる許可（SourceArn=このプール）: ${policyOk ? "あり" : "**無し**"}`);
+    for (const w of plan.warnings) say(`[attach] ⚠️ ${w}`);
     const label = { none: "何もしない（既に付いている）", attach: "付ける", replace: "別の関数から付け替える" }[plan.action];
-    console.log(`[attach] トリガー: ${label}`);
-    console.log(`[attach] 呼び出し許可: ${policyOk ? "何もしない" : "付ける"}`);
+    say(`[attach] トリガー: ${label}`);
+    say(`[attach] 呼び出し許可: ${policyOk ? "何もしない" : "付ける"}`);
 
     if (!apply) {
-        console.log("[attach] 読むだけで終わります（--apply で実行）");
+        say("[attach] 読むだけで終わります（--apply で実行）");
         return;
     }
     if (!policyOk) {
@@ -282,7 +289,7 @@ async function main() {
             StatementId: `cognito-${poolId}`.replace(/[^A-Za-z0-9_-]/g, "-"),
             SourceArn: pool.Arn,
         }));
-        console.log("[attach] 呼び出し許可を付けました");
+        say("[attach] 呼び出し許可を付けました");
     }
     if (plan.action !== "none") {
         await idp.send(new UpdateUserPoolCommand(buildUpdateParams(pool, expectedArn, TRIGGER)));
@@ -294,21 +301,21 @@ async function main() {
         const lostTriggers = otherTriggers.filter((k) => JSON.stringify(after.LambdaConfig?.[k]) !== JSON.stringify(pool.LambdaConfig[k]));
         const changed = changedKeys(pool, after);
         if (changed.length || lostTriggers.length) {
-            console.error(`[attach] ❌ トリガー以外の設定が変わっています: ${[...changed, ...lostTriggers.map((k) => `LambdaConfig.${k}`)].join(", ")}`);
-            console.error("[attach]    更新前の値（この出力から手で戻せます）:");
-            for (const k of changed) console.error(`[attach]    ${k}: ${JSON.stringify(pool[k])} → ${JSON.stringify(after[k])}`);
-            for (const k of lostTriggers) console.error(`[attach]    LambdaConfig.${k}: ${JSON.stringify(pool.LambdaConfig[k])} → ${JSON.stringify(after.LambdaConfig?.[k])}`);
+            sayError(`[attach] ❌ トリガー以外の設定が変わっています: ${[...changed, ...lostTriggers.map((k) => `LambdaConfig.${k}`)].join(", ")}`);
+            sayError("[attach]    更新前の値（この出力から手で戻せます）:");
+            for (const k of changed) sayError(`[attach]    ${k}: ${JSON.stringify(pool[k])} → ${JSON.stringify(after[k])}`);
+            for (const k of lostTriggers) sayError(`[attach]    LambdaConfig.${k}: ${JSON.stringify(pool.LambdaConfig[k])} → ${JSON.stringify(after.LambdaConfig?.[k])}`);
             process.exitCode = 1;
             return;
         }
-        console.log(`[attach] ${TRIGGER} を付けました（読み直して確認済み・トリガー以外の設定は変わっていない）`);
+        say(`[attach] ${TRIGGER} を付けました（読み直して確認済み・トリガー以外の設定は変わっていない）`);
     }
-    console.log(TRIGGER === "CustomMessage"
+    say(TRIGGER === "CustomMessage"
         ? "[attach] 完了。次に送る確認コードのメールから、新規登録と再設定で文面が分かれます"
         : "[attach] 完了。次に新規登録した人から user グループとプロフィール行に入ります");
 }
 
-module.exports = { planAttach, buildLambdaConfigUpdate, buildUpdateParams, buildDetachParams, triggerFromArgs, policyAllowsPool, changedKeys, expectedFunctionName, poolNameForStage, READ_ONLY, TRIGGER, TRIGGERS };
+module.exports = { main, planAttach, buildLambdaConfigUpdate, buildUpdateParams, buildDetachParams, triggerFromArgs, policyAllowsPool, changedKeys, expectedFunctionName, poolNameForStage, READ_ONLY, TRIGGER, TRIGGERS };
 if (require.main === module) {
-    main().catch((e) => { console.error(e); process.exit(1); });
+    main().catch((e) => { sayError(e); process.exit(1); });
 }
