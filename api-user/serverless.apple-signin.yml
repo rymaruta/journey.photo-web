@@ -5,30 +5,28 @@
 # 作りは `serverless.profile-qr.yml` と同じ:
 #   - 新しい HTTP API は作らず、user API が書き出す HttpApiId を取り込んで**経路だけ**足す（URL は user API と同じ）
 #
-# 🔴 **このスタックを配ると、本番の Cognito のプールが変わる**（トリガー3つ: Define・Create・Verify）。
-#    owner の承認が要る設定変更。`deploy-api.yml` は**リポジトリの変数 `APPLE_SIGNIN_ENABLED` が `true` のときだけ**
-#    このスタックを配る（既定は配らない）。鍵（APNs の鍵に Sign in with Apple を足したもの・2026-11-23 owner）は
-#    もうあるので、鍵の有無では決めない。
-#    もう1つ、アプリのクライアントに `ALLOW_CUSTOM_AUTH` を足す変更は CloudFormation の外にある
-#    （クライアントはこの仕組みで作っていない）。手順は iOS の `docs/APPLE_SIGNIN.md`。
+# 🔴 **プールにトリガー3つ（Define・Create・Verify）を付けるのは、このスタックではない**（2026-12-01）。
+#    付け外しは Maintenance の `attach-apple-triggers`（本番）・`attach-apple-triggers-staging`（`scripts/attach-apple-triggers.js`。
+#    プールを ID で指名し、付けたあと読み直してトリガーのほかの設定が変わっていないことまで確かめる）。
+#    このスタックが持つのは関数と、Cognito からその関数を呼べる許可（`AppleAuthChallengeCognitoInvoke`）だけ。
+#    もとは serverless の `cognitoUserPool`（`existing: true`）で付けていたが、それはカスタムリソース（zip を作り、
+#    nodejs18.x の関数を配る）を使う。11-26 から、このカスタムリソースを持つスタック（ここと api の PostConfirmation）の
+#    反映だけが止まるようになった（持たないスタックは1度も止まっていない）。原因は見立てで、確かめられていない
+#    （手元では再現しない）。このスタックからは外した。api の PostConfirmation には残っている（札 #790）。
+#    外し方は2段（止まる時間を作らない）: 1段目（3c6b502）でカスタムリソースに `DeletionPolicy: Retain` を付けて配り、
+#    この2段目で `events` と、その `extensions` を外した。Retain なので CloudFormation は消す処理を呼ばず、トリガー3つと
+#    カスタムリソースが付けた呼び出し許可はプールと関数に残る（カスタムリソースの部品は雛形から外れるだけ）。
+#    1段目が配られていないまま2段目を配らないよう、`deploy-api.yml` の Apple の段は頭で今のスタックの雛形を読み、
+#    Retain が無ければ止まる（`scripts/apple-retain-guard.js`）。
+#    `deploy-api.yml` は**リポジトリの変数 `APPLE_SIGNIN_ENABLED` が `true` のときだけ**このスタックを配る（既定は配らない）。
+#    もう1つ、アプリのクライアントに `ALLOW_CUSTOM_AUTH` を足す変更も CloudFormation の外にある
+#    （Maintenance の `allow-custom-auth`）。手順は iOS の `docs/APPLE_SIGNIN.md`。
 #
-# 🔴 トリガーは**1つの関数**で3つ受ける（`src/appleAuthTrigger.ts` の注記）。serverless の
-#    `existing: true` は関数ごとにプールを `UpdateUserPool` で書き換え、**ほかの関数のトリガー
-#    （PostConfirmation・photo-gallery-api）は残す**（その関数の ARN の項目だけ入れ替える）。
-#    それでもプールのほかの設定が戻らないかは、付ける前後に `describe-user-pool` を比べる（手順書）。
+# 🔴 トリガーは**1つの関数**で3つ受ける（`src/appleAuthTrigger.ts` の注記）。
 #
-# 🔴 **トリガーをスタックで付けるのをやめる途中（2026-12-01・2段）。** `existing: true` のカスタムリソース（zip を作り、
-#    nodejs18.x の関数を配る）を持つスタックだけ、11-26 から反映が止まるようになったので、外す。ただし、そのまま外すと
-#    CloudFormation がカスタムリソースを消すときに serverless の消す処理が走り、プールからトリガー3つと呼び出し許可を外す
-#    （Apple と Google で入れなくなる）。そこで:
-#      1段目（この形）: カスタムリソースに `DeletionPolicy: Retain`・`UpdateReplacePolicy: Retain` を付け（下の `extensions`）、
-#        Cognito から呼べる許可をスタックでも持つ（`AppleAuthChallengeCognitoInvoke`）。トリガーと許可は今のまま
-#      2段目: `events` を外す。Retain なので消す処理は走らず、トリガーはプールに残る。以後の付け外しは Maintenance の
-#        `attach-apple-triggers`
-#
-# 戻すとき（順番を守る・手順書）: アプリのクライアントから `ALLOW_CUSTOM_AUTH` を外す →
-#    `APPLE_SIGNIN_ENABLED` を false に → `aws cloudformation delete-stack --stack-name photo-gallery-apple-signin-<stage>` →
-#    `aws cognito-idp describe-user-pool` で LambdaConfig を見て、Define・Create・Verify が残っていたら外す（PostConfirmation は残す）。
+# 戻すとき（順番を守る・手順書）: アプリのクライアントから `ALLOW_CUSTOM_AUTH` を外す（`allow-custom-auth` の remove）→
+#    トリガー3つを外す（`attach-apple-triggers` の remove。PostConfirmation は残る）→ `APPLE_SIGNIN_ENABLED` を false に →
+#    `aws cloudformation delete-stack --stack-name photo-gallery-apple-signin-<stage>`。
 service: photo-gallery-apple-signin
 
 frameworkVersion: '3'
@@ -176,25 +174,12 @@ functions:
             id:
               Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
 
-  # CUSTOM_AUTH のトリガー3つ（1つの関数）。鍵は持たない（券を照らして消すだけ）
+  # CUSTOM_AUTH のトリガー3つ（1つの関数）。鍵は持たない（券を照らして消すだけ）。
+  # 🔴 `events` は書かない。プールに付けるのは Maintenance の `attach-apple-triggers`（上の注記）
   appleAuthChallenge:
     handler: src/appleAuthTrigger.handler
     role: AppleTriggerRole
     timeout: 10
-    events:
-      # ⚠️ existing: true は「既にあるプールを書き換える」。プール名を間違えると別環境のプールを書き換える。既定値は置かない
-      - cognitoUserPool:
-          pool: ${param:cognitoPoolName}
-          trigger: DefineAuthChallenge
-          existing: true
-      - cognitoUserPool:
-          pool: ${param:cognitoPoolName}
-          trigger: CreateAuthChallenge
-          existing: true
-      - cognitoUserPool:
-          pool: ${param:cognitoPoolName}
-          trigger: VerifyAuthChallengeResponse
-          existing: true
 
 resources:
   Conditions:
@@ -513,8 +498,8 @@ resources:
                     - cognito-idp:AdminDeleteUser
                   Resource: arn:aws:cognito-idp:${aws:region}:${aws:accountId}:userpool/${param:cognitoUserPoolId}
 
-    # Cognito（この環境のプールだけ）がトリガーの関数を呼べる許可。今はカスタムリソースも CloudFormation の外で付けているが、
-    # 2段目でカスタムリソースを外したあとも残るよう、1段目からスタックで持つ（同じ許可が2つあっても害は無い）
+    # Cognito（この環境のプールだけ）がトリガーの関数を呼べる許可。もとはカスタムリソースが CloudFormation の外で付けていた。
+    # プールにトリガーを付けるのは Maintenance の `attach-apple-triggers`（許可が無ければそこでも足す）
     AppleAuthChallengeCognitoInvoke:
       Type: AWS::Lambda::Permission
       Properties:
@@ -558,11 +543,3 @@ resources:
                       dynamodb:LeadingKeys:
                         - apple#*
                         - google#*
-
-  # 1段目（上の注記）。serverless が作るカスタムリソース（関数 appleAuthChallenge の `Custom::CognitoUserPool`。
-  # 名前は serverless の決まり `<関数名の頭を大文字>CustomCognitoUserPool1`）を、雛形から外しても消さない。
-  # 🔴 2段目で `events` を外すときは、この `extensions` も外す（無い部品を伸ばすと serverless がエラーで止める）
-  extensions:
-    AppleAuthChallengeCustomCognitoUserPool1:
-      DeletionPolicy: Retain
-      UpdateReplacePolicy: Retain

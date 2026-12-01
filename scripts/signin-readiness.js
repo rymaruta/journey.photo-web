@@ -9,8 +9,8 @@
  *   3. Apple のスタックのトリガーの関数があるか・プールの LambdaConfig にトリガー3つが付いているか
  *   4. `/auth/apple/status`・`/auth/google/status` の答え
  *   5. users 表の TTL
- * それと、**プールとクライアントの設定の指紋**（項目ごとの SHA-256 の頭）。Deploy API Lambdas でトリガーを付ける
- * 前と後にこれを流し、LambdaConfig のほかに指紋の変わった項目が無いことを見る（`UpdateUserPool` は渡さなかった項目を
+ * それと、**プールとクライアントの設定の指紋**（項目ごとの SHA-256 の頭）。Maintenance の `attach-apple-triggers` で
+ * トリガーを付ける前と後にこれを流し、LambdaConfig のほかに指紋の変わった項目が無いことを見る（`UpdateUserPool` は渡さなかった項目を
  * 既定に戻すことがあるため・手順書の 2）。
  *
  *   STAGE=staging COGNITO_USER_POOL_ID=... COGNITO_CLIENT_ID=... USERS_TABLE=... API_URL=... node scripts/signin-readiness.js
@@ -23,9 +23,12 @@ const { SSMClient, DescribeParametersCommand } = require("@aws-sdk/client-ssm");
 const { LambdaClient, GetFunctionConfigurationCommand } = require("@aws-sdk/client-lambda");
 const { DynamoDBClient, DescribeTimeToLiveCommand } = require("@aws-sdk/client-dynamodb");
 const { requireEnv } = require("./lib/env");
-const { assertStage, assertPoolName, assertUsersTable, keyParamForStage, triggerFunctionForStage } = require("./lib/signinStage");
+// 🔴 ログはこの2つだけで出す（アカウント番号を伏せる。公開のリポジトリなので Actions のログは誰でも読める）
+const { say, sayError } = require("./lib/maskAccount");
+const {
+    assertStage, assertPoolName, assertUsersTable, keyParamForStage, triggerFunctionForStage, CUSTOM_TRIGGERS, triggerState,
+} = require("./lib/signinStage");
 
-const CUSTOM_TRIGGERS = ["DefineAuthChallenge", "CreateAuthChallenge", "VerifyAuthChallengeResponse"];
 /** 指紋から外す項目（読むたびに変わるもの・秘密・狙って変えるもの） */
 const POOL_SKIP = ["LastModifiedDate", "EstimatedNumberOfUsers", "LambdaConfig"];
 const CLIENT_SKIP = ["LastModifiedDate", "ClientSecret", "ExplicitAuthFlows"];
@@ -45,18 +48,6 @@ function fingerprints(obj, skip) {
         out[k] = crypto.createHash("sha256").update(stableJson(obj[k])).digest("hex").slice(0, 8);
     }
     return out;
-}
-
-/**
- * プールの LambdaConfig に CUSTOM_AUTH のトリガー3つが、決まった1つの関数で付いているか（純関数）。
- * @returns {"none" | "ok" | "partial" | "other"}
- */
-function triggerState(lambdaConfig, functionArn) {
-    const got = CUSTOM_TRIGGERS.map((t) => lambdaConfig?.[t] ?? "");
-    if (got.every((a) => !a)) return "none";
-    if (functionArn && got.every((a) => a === functionArn)) return "ok";
-    if (got.some((a) => !a)) return "partial";
-    return "other";
 }
 
 async function getStatus(url) {
@@ -102,23 +93,23 @@ async function main() {
     const google = await getStatus(`${apiUrl}/auth/google/status`);
 
     const mark = (b) => (b ? "済" : "まだ");
-    console.log(`[readiness] ${stage} pool=${poolId}（${pool.Name}） client=${clientId}（${client?.ClientName}）`);
-    console.log(`1. 鍵（SSM ${keyName}）: ${mark(!!key)}${key ? `（${key.Type}・版 ${key.Version}）` : ""}`);
-    console.log(`2. クライアントの ALLOW_CUSTOM_AUTH: ${mark(flows.includes("ALLOW_CUSTOM_AUTH"))}（${flows.join(", ")}）`);
-    console.log(`3. トリガーの関数 ${fnName}: ${mark(!!fnArn)}・プールのトリガー3つ: ${{ none: "まだ", ok: "済", partial: "一部だけ（要確認）", other: "別の関数を指している（要確認）" }[trig]}`);
-    console.log(`   LambdaConfig: ${stableJson(pool.LambdaConfig ?? {})}`);
-    console.log(`4. GET /auth/apple/status: ${apple}`);
-    console.log(`   GET /auth/google/status: ${google}`);
-    console.log(`5. users 表の TTL: ${ttl?.TimeToLiveStatus ?? "DISABLED"}${ttl?.AttributeName ? `（欄 ${ttl.AttributeName}）` : ""}`);
-    console.log("--- プールの設定の指紋（LambdaConfig・更新日時・人数は除く。トリガーを付ける前後で同じなのが正しい）");
-    for (const [k, v] of Object.entries(fingerprints(pool, POOL_SKIP))) console.log(`pool.${k} ${v}`);
-    console.log("--- クライアントの設定の指紋（ExplicitAuthFlows・更新日時・秘密は除く）");
-    for (const [k, v] of Object.entries(fingerprints(client, CLIENT_SKIP))) console.log(`client.${k} ${v}`);
+    say(`[readiness] ${stage} pool=${poolId}（${pool.Name}） client=${clientId}（${client?.ClientName}）`);
+    say(`1. 鍵（SSM ${keyName}）: ${mark(!!key)}${key ? `（${key.Type}・版 ${key.Version}）` : ""}`);
+    say(`2. クライアントの ALLOW_CUSTOM_AUTH: ${mark(flows.includes("ALLOW_CUSTOM_AUTH"))}（${flows.join(", ")}）`);
+    say(`3. トリガーの関数 ${fnName}: ${mark(!!fnArn)}・プールのトリガー3つ: ${{ none: "まだ", ok: "済", partial: "一部だけ（要確認）", other: "別の関数を指している（要確認）" }[trig]}`);
+    say(`   LambdaConfig: ${stableJson(pool.LambdaConfig ?? {})}`);
+    say(`4. GET /auth/apple/status: ${apple}`);
+    say(`   GET /auth/google/status: ${google}`);
+    say(`5. users 表の TTL: ${ttl?.TimeToLiveStatus ?? "DISABLED"}${ttl?.AttributeName ? `（欄 ${ttl.AttributeName}）` : ""}`);
+    say("--- プールの設定の指紋（LambdaConfig・更新日時・人数は除く。トリガーを付ける前後で同じなのが正しい）");
+    for (const [k, v] of Object.entries(fingerprints(pool, POOL_SKIP))) say(`pool.${k} ${v}`);
+    say("--- クライアントの設定の指紋（ExplicitAuthFlows・更新日時・秘密は除く）");
+    for (const [k, v] of Object.entries(fingerprints(client, CLIENT_SKIP))) say(`client.${k} ${v}`);
 }
 
 if (require.main === module) {
     main().catch((e) => {
-        console.error(`::error::${e.message}`);
+        sayError(`::error::${e.message}`);
         process.exit(1);
     });
 }
