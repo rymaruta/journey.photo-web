@@ -560,6 +560,33 @@ describe("ask（サーバーの AI で答える）", () => {
         expect(json(r)).toMatchObject({ answer: ASK_UNREADABLE, unreadable: true, refused: false, quota: { day: { used: 1 } } });
     });
 
+    it.each([
+        ["空", "", 422],
+        ["答えの文が空の JSON", '{"answer": "", "general": false, "refuse": false}', 200],
+        ["答えの欄の無い JSON", '{"general": true, "refuse": false}', 200],
+        ["答えの前で切れた JSON", '{"general": true, "refu', 200],
+        ["答えが文字列でない JSON", '{"answer": 3}', 200],
+        ["かっこだけ", "{}", 200],
+    ])("答えられなかった回には、いつも unreadable:true を付ける: %s", async (_n, raw, status) => {
+        live.result = PRO;
+        modelSays(raw as string, { inputTokens: 1500, outputTokens: 10 });
+        const r = await call(ev({ action: "ask", text: "おすすめを教えて" }));
+        expect(r.statusCode).toBe(status);
+        expect(json(r)).toMatchObject({ unreadable: true });
+        expect(json(r).refused).not.toBe(true);
+    });
+
+    it("答えた回と断った回には unreadable を付けない", async () => {
+        live.result = PRO;
+        answer("兼六園は秋がきれいです。");
+        expect(json(await call(ev({ action: "ask", text: "おすすめを教えて" }))).unreadable).toBeUndefined();
+        answer("それは言えません", { refuse: true });
+        expect(json(await call(ev({ action: "ask", text: "おすすめを教えて" }))).unreadable).toBeUndefined();
+        answer("私は Claude です");
+        expect(json(await call(ev({ action: "ask", text: "おすすめを教えて" }))).unreadable).toBeUndefined();
+        expect(json(await call(ev({ action: "ask", text: "このアプリの作りは？" }))).unreadable).toBeUndefined();
+    });
+
     it("答えられなかった回も1回と数え、金額も残す（上限を緩めない）", async () => {
         live.result = PRO;
         for (let i = 0; i < 3; i++) answer("");
@@ -586,7 +613,10 @@ describe("ask（サーバーの AI で答える）", () => {
         const r = json(await call(ev({ action: "ask", text: "清水寺は何時から入れる？" })));
         expect(r).toMatchObject({ answer: "清水寺は朝6時から入れます。", refused: false });
         answer("詳しくは https://example.com を見てください。");
-        expect(json(await call(ev({ action: "ask", text: "清水寺は何時から入れる？" })))).toMatchObject({ answer: ASK_UNREADABLE, unreadable: true, refused: false });
+        // URL を消して何も残らなければ断り（アプリと同じ）。答えられなかった回ではないので unreadable は付けない
+        const r2 = json(await call(ev({ action: "ask", text: "清水寺は何時から入れる？" })));
+        expect(r2).toMatchObject({ answer: REFUSAL, refused: true });
+        expect(r2.unreadable).toBeUndefined();
     });
 
     it("呼ぶ前の断りは、前の質問にも当てる（AI を呼ばない・数えない）", async () => {

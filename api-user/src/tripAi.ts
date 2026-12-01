@@ -29,7 +29,8 @@
  *     { "action": "ask", "text": "...", "history"?: [{ "q", "a" }]（直前の2往復まで）,
  *       "sources"?: [{ "kind"?: "spot", "name", "area"?, "category"?, "seasons"?, "times"?, "note"? } | { "kind": "help", "title", "body" }] }
  *         → { answer, general, refused, quota }   （Pro と管理者だけ。reserve(via: server) 済みならそれを使い、無ければここで取る）
- *         答えを取り出せなかった回: { answer: 「いまは答えられませんでした…」, unreadable: true, … }（AI を呼んだ回なので1回と数える）
+ *         答えを取り出せなかった回: { answer: 「いまは答えられませんでした…」, unreadable: true, … }。AI が何も返さなければ 422 { code: "unreadable", unreadable: true }
+ *           （どちらも AI を呼んだ回なので1回と数える）
  *     { "action": "count" }        → 端末の AI で旅行プランを作った回を数える（前の版のアプリの口。無料の人だけ数える。返事は `usage`）
  *     { "action": "plan", "request": "...", "days"?: 2,
  *       "candidates": [{ "name", "area"?, "category"?, "seasons"?: [...], "times"?: [...] }],
@@ -375,14 +376,14 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 // AI を呼んだ回なので、回数は戻さない（2026-11-20 確かめ役の指摘）
                 const shown = parsed && !parsed.refuse ? guardAnswer(parsed.answer) : null;
                 const refused = !!parsed && (parsed.refuse || shown === null);
-                // 答えを取り出せなかった回（空・JSON に答えが無い・URL を消して何も残らない）
-                const unreadable = !parsed || (!refused && (parsed.unreadable || !shown));
+                // 答えを取り出せなかった回（空・JSON に答えが無い）。断った回には付けない
+                const unreadable = !parsed || (!refused && parsed.unreadable);
                 console.log(JSON.stringify({ tripAi: "ask", tier, model: TRIP_AI_MODEL_ID, in: out.inputTokens, out: out.outputTokens, cost: spent, refused: refused ? "after" : null, unreadable, general: parsed?.general ?? null }));
                 // 答えを取り出せなかった回も、AI を呼んだ回なので1回と数え、金額も残す（上限を緩めない・2026-12-01 判断）。
                 // アプリは unreadable を見て失敗の帯と「もう一度」にし、控えに残さない
                 await settleUse(userId, now, got.cost, spent);
                 const q = await readQuota(userId, tier, now);
-                if (!parsed) return reply(422, { error: "うまく答えられませんでした", code: "unreadable", quota: q.ask });
+                if (!parsed) return reply(422, { error: "うまく答えられませんでした", code: "unreadable", unreadable: true, quota: q.ask });
                 if (refused) return ok({ answer: REFUSAL, general: false, refused: true, quota: q.ask });
                 if (unreadable) return ok({ answer: ASK_UNREADABLE, general: true, refused: false, unreadable: true, quota: q.ask });
                 return ok({ answer: shown, general: parsed.general, refused: false, quota: q.ask });

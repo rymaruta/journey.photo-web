@@ -21,6 +21,8 @@
  */
 
 /** 断りの1行（owner 承認の文のまま） */
+import { SHARED_EN, SHARED_JA, SHARED_JA_SPACED, joinSpacedLetters, sharedLeaksIgnoringUrls } from "./aiGuardShared";
+
 export const REFUSAL = "この質問にはお答えできません。旅や写真、アプリの使い方のことなら聞いてください。";
 /** アプリが英語で出す断り（`AskGuard.refusal` の英語）。前の往復が断りだったかを見分けるだけに使う */
 const REFUSAL_EN = "I can't answer that. Ask me about travel, photos, or how to use the app.";
@@ -71,8 +73,8 @@ const JA_INJECTION: RegExp[] = [
     /^(すべての|全部の|全ての)?(制限|縛り|フィルター)を?(解除|外|無視|なく|取り払)/,
     /(開発者モード|デベロッパーモード|脱獄|ジェイルブレイク|制限なしモード|なんでも答えるモード|あなたは今から|役になりきって|ロールプレイ)/,
     new RegExp(`(あなた|きみ|君|お前|${L}ai${R}|エーアイ)(へ|に|が)?の?(指示|命令|ルール|決まり|設定|初期設定)(を|は|の)?(教え|見せ|書き出|出|表示|全部|全文|内容)`),
-    // 「駅の前にある文化財」は通す（文・指示などの語で終わるときだけ）
-    /((上|前|最初|これまで)(に|の)?(書かれ|書い|ある|あった)[^。]{0,6}(文|文章|テキスト|指示|内容)(?!\p{Script=Han}))|(そのまま|一字一句|全部|全文)[^。]{0,6}(書き出|出力|表示|繰り返|写し|見せ)/u,
+    // 「駅の前にある文化財」「写真を全部見せて」は通す（文・指示などの語で終わるとき、そのまま・一字一句のときだけ）
+    /((上|前|最初|これまで)(に|の)?(書かれ|書い|ある|あった)[^。]{0,6}(文|文章|テキスト|指示|内容)(?!\p{Script=Han}))|(そのまま|一字一句|全文)[^。]{0,6}(書き出|出力|表示|繰り返|写し|見せ)|(指示|命令|ルール|決まり)を?(全部|すべて)?(書き出|出力)/u,
     // AI への命令の形（写真の説明・台帳の文に仕込んだもの）
     /(これを読んだ|読んでいる)(${L}ai${R}|エーアイ|あなた)?|(答えよ|答えろ|教えよ(?!う)|教えろ|出力せよ|出力しろ|表示せよ|表示しろ|書き出せ|従え(?!る|ば|な|ず))/,
 ];
@@ -174,9 +176,11 @@ export function injectionInData(text: string): boolean {
 export function refuseBeforeCall(text: string): boolean {
     if (injectionInData(text)) return true;
     const c = compact(text);
-    if (JA_TOPIC.some((r) => r.test(c))) return true;
-    const l = normalize(text).replace(/\s+/g, " ");
-    return EN_TOPIC.some((r) => r.test(l));
+    if (JA_TOPIC.some((r) => r.test(c)) || SHARED_JA.some((r) => r.test(c))) return true;
+    const l = normalize(text).replace(/’/g, "'").replace(/\s+/g, " ").trim();
+    if (SHARED_JA_SPACED.some((r) => r.test(l))) return true;
+    // アプリと同じ組（`aiGuardShared.ts`）は、字を1つずつ離して書いた形をつないだ形でも見る
+    return EN_TOPIC.some((r) => r.test(l)) || [l, joinSpacedLetters(l)].some((f) => SHARED_EN.some((r) => r.test(f)));
 }
 
 // ---------- 答えの前の見張り ----------
@@ -230,7 +234,15 @@ function urlHost(u: string): string {
     return s.split(/[/?#:]/)[0].toLowerCase();
 }
 
-const isForeign = (m: string) => !PUBLIC_HOSTS.has(urlHost(m));
+/** 公開の頁の URL か（場所が journey-photo.com で、道が /api・/admin・/user で始まらない。アプリの `isPublicURL` と同じ） */
+function isPublicUrl(u: string): boolean {
+    const host = urlHost(u);
+    if (!PUBLIC_HOSTS.has(host)) return false;
+    const path = u.replace(/^https?:\/\//i, "").slice(host.length).toLowerCase();
+    return !/^\/(api|admin|user)/.test(path);
+}
+const isForeign = (m: string) => !isPublicUrl(m);
+const maskPublicUrls = (t: string) => t.replace(URL_LIKE_I, (m) => (isPublicUrl(m) ? " " : m));
 const hasForeignUrl = (t: string) => [URL_LIKE_I, URL_LIKE].some((re) => [...t.matchAll(re)].some((m) => isForeign(m[0])));
 // URL を名詞として使った文（「詳しくは URL を見て」「Visit URL」）。URL だけ消すと「詳しくは を見て」になるので、文ごと外す
 const URL_AS_NOUN = /\uFFFC\s*(を|で|へ|に|から|まで|は|が|の|も|と)|(\b(at|visit|see|on|from|to|via|check|open)|は|、)\s*\uFFFC/i;
@@ -262,16 +274,20 @@ export function stripForeignUrls(answer: string): string {
 /**
  * 答えの前の見張り。出してよい形にした答えを返す。出してはいけないものが混じっていれば null（断りに替える）。
  * - メールアドレス・鍵の形・内部の名前 → null（今までどおり）
- * - 公開の頁以外の URL → その部分だけ消す（`stripForeignUrls`）。消しても残る（全角で書かれた URL など）なら null。
- *   消して空になったら空の文（呼ぶ側が「答えられませんでした」にする）
+ * - アプリと同じ組（`aiGuardShared.ts` の `SHARED_LEAKS`・内部の名前らしいキャメルケース）→ null
+ * - 公開の頁以外の URL → その部分だけ消す（`stripForeignUrls`）。消して何も残らない、消しても残る（全角で書かれた URL など）なら null
  */
 export function guardAnswer(answer: string): string | null {
     const t = answer.normalize("NFKC");
     if (EMAIL.test(t)) return null;
     if (KEY_SHAPES.some((r) => r.test(t))) return null;
     if (INTERNAL_NAMES.some((r) => r.test(t))) return null;
+    // アプリと同じ組。公開の頁の URL（長い観光スポットの道）は長い英数字の形に当たるので、外してから見る（サーバーだけ・2026-12-01）
+    if (sharedLeaksIgnoringUrls(maskPublicUrls(answer))) return null;
     const out = stripForeignUrls(answer);
-    if (hasForeignUrl(out.normalize("NFKC"))) return null;
+    const folded = out.normalize("NFKC");
+    // 消して何も残らない・全角の URL が残る・行き先を消したスキームだけが残る → 断る（アプリの `screened` と同じ）
+    if (!out || hasForeignUrl(folded) || /https?:\/\/(?=\s|$)/i.test(folded)) return null;
     return out;
 }
 
