@@ -17,6 +17,15 @@
 #    （PostConfirmation・photo-gallery-api）は残す**（その関数の ARN の項目だけ入れ替える）。
 #    それでもプールのほかの設定が戻らないかは、付ける前後に `describe-user-pool` を比べる（手順書）。
 #
+# 🔴 **トリガーをスタックで付けるのをやめる途中（2026-12-01・2段）。** `existing: true` のカスタムリソース（zip を作り、
+#    nodejs18.x の関数を配る）を持つスタックだけ、11-26 から反映が止まるようになったので、外す。ただし、そのまま外すと
+#    CloudFormation がカスタムリソースを消すときに serverless の消す処理が走り、プールからトリガー3つと呼び出し許可を外す
+#    （Apple と Google で入れなくなる）。そこで:
+#      1段目（この形）: カスタムリソースに `DeletionPolicy: Retain`・`UpdateReplacePolicy: Retain` を付け（下の `extensions`）、
+#        Cognito から呼べる許可をスタックでも持つ（`AppleAuthChallengeCognitoInvoke`）。トリガーと許可は今のまま
+#      2段目: `events` を外す。Retain なので消す処理は走らず、トリガーはプールに残る。以後の付け外しは Maintenance の
+#        `attach-apple-triggers`
+#
 # 戻すとき（順番を守る・手順書）: アプリのクライアントから `ALLOW_CUSTOM_AUTH` を外す →
 #    `APPLE_SIGNIN_ENABLED` を false に → `aws cloudformation delete-stack --stack-name photo-gallery-apple-signin-<stage>` →
 #    `aws cognito-idp describe-user-pool` で LambdaConfig を見て、Define・Create・Verify が残っていたら外す（PostConfirmation は残す）。
@@ -504,6 +513,17 @@ resources:
                     - cognito-idp:AdminDeleteUser
                   Resource: arn:aws:cognito-idp:${aws:region}:${aws:accountId}:userpool/${param:cognitoUserPoolId}
 
+    # Cognito（この環境のプールだけ）がトリガーの関数を呼べる許可。今はカスタムリソースも CloudFormation の外で付けているが、
+    # 2段目でカスタムリソースを外したあとも残るよう、1段目からスタックで持つ（同じ許可が2つあっても害は無い）
+    AppleAuthChallengeCognitoInvoke:
+      Type: AWS::Lambda::Permission
+      Properties:
+        Action: lambda:InvokeFunction
+        FunctionName:
+          Fn::GetAtt: [AppleAuthChallengeLambdaFunction, Arn]
+        Principal: cognito-idp.amazonaws.com
+        SourceArn: arn:aws:cognito-idp:${aws:region}:${aws:accountId}:userpool/${param:cognitoUserPoolId}
+
     # トリガー。`apple#<sub>`・`google#<sub>` の行の券を読んで消すだけ（Google でログイン・#715 も同じトリガー）
     AppleTriggerRole:
       Type: AWS::IAM::Role
@@ -538,3 +558,11 @@ resources:
                       dynamodb:LeadingKeys:
                         - apple#*
                         - google#*
+
+  # 1段目（上の注記）。serverless が作るカスタムリソース（関数 appleAuthChallenge の `Custom::CognitoUserPool`。
+  # 名前は serverless の決まり `<関数名の頭を大文字>CustomCognitoUserPool1`）を、雛形から外しても消さない。
+  # 🔴 2段目で `events` を外すときは、この `extensions` も外す（無い部品を伸ばすと serverless がエラーで止める）
+  extensions:
+    AppleAuthChallengeCustomCognitoUserPool1:
+      DeletionPolicy: Retain
+      UpdateReplacePolicy: Retain
