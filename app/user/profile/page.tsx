@@ -34,7 +34,7 @@ import { isThemeColor, isHiddenFromRing, RING_HIDDEN_NOTICE } from "../../../lib
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
 import { faceInitial } from "../../../lib/utils/faceInitial";
 import { setOwnName } from "../../../lib/utils/ownName";
-import { FaceInitialMark } from "../../components/UserAvatar";
+import { FACE_INITIAL_RIM, FaceInitialMark } from "../../components/UserAvatar";
 
 type SongEntry = {
     title: string;
@@ -124,8 +124,6 @@ export default function ProfileEditPage() {
     useEffect(() => {
         if (userId && profile) setOwnName({ userId, displayName: profile.displayName ?? null, username: profile.username ?? null });
     }, [userId, profile]);
-    // 顔写真が無いときの頭文字（保存してある名前から。打ちかけの名前では変えない）
-    const avatarInitial = faceInitial(profile?.displayName, profile?.username);
     const [fetching, setFetching] = useState(true);
     const [saving, setSaving] = useState(false);
     const [avatarUploading, setAvatarUploading] = useState(false);
@@ -135,6 +133,8 @@ export default function ProfileEditPage() {
     // 変換中かどうか（IME-8。下の入力欄のコメントを見よ）
     const usernameComposing = useRef(false);
     const [displayName, setDisplayName] = useState("");
+    // 顔写真が無いときの頭文字。**打ちかけの名前ですぐ変わる**（アプリのプロフィールの編集と同じ）
+    const avatarInitial = faceInitial(displayName, username);
     const [bio, setBio] = useState("");
     const [homeLocation, setHomeLocation] = useState("");
     const [themeColor, setThemeColor] = useState("");
@@ -833,7 +833,7 @@ export default function ProfileEditPage() {
                                 />
                             ) : (
                                 <div
-                                    className="w-full h-full flex items-center justify-center"
+                                    className={`w-full h-full rounded-full flex items-center justify-center${avatarInitial ? ` ${FACE_INITIAL_RIM}` : ""}`}
                                     style={avatarInitial ? { containerType: "size" } : undefined}
                                 >
                                     {avatarInitial

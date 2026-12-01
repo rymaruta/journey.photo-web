@@ -21,6 +21,7 @@ import { forgetFeedbackDrafts } from "../../lib/feedback";
 import { clearSeenStories, setSeenStoriesUser, removeSeenStoriesUserData } from "../../lib/stories";
 import { setFavoritesUser, removeFavoritesUserData } from "../../lib/hooks/useFavorites";
 import { removeStoryArchiveUserData } from "../../lib/utils/storyArchivePref";
+import { setOwnName } from "../../lib/utils/ownName";
 
 /**
  * アカウントを離れるとき（ログアウト・退会）に、端末に残る
@@ -48,6 +49,8 @@ function clearAccountLocalState(): void {
     // 前の人の既読が次の人に見えることはもう無く、消していたせいで
     // 同じ人がログインし直すと一度見たストーリーが新着に戻っていた
     clearSeenStories();
+    // 読んであった自分の名前（自分の顔の頭文字・`ownName`）も次の人に残さない
+    setOwnName(null);
 }
 
 type AuthContextType = {
