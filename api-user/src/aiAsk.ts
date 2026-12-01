@@ -86,6 +86,11 @@ export function parseSources(v: unknown): AskSource[] | null {
     return out;
 }
 
+/** 引いた行のうち、AI に渡す文（指示の書き換えの組だけを当てる。`injectionInData`） */
+export function sourceTexts(s: AskSource): string[] {
+    return s.kind === "help" ? [s.title, s.body] : [s.name, s.area, s.category, s.note];
+}
+
 export const cleanQuestion = (v: unknown) => cleanLine(v, ASK_MAX_TEXT);
 
 /** 答えを取り出せなかったときの文（AI を呼んだ回。何が起きたかと、どうすればよいかを書く） */
@@ -129,7 +134,8 @@ export function askMessage(text: string, history: AskTurn[], sources: AskSource[
     return lines.join("\n");
 }
 
-export type ParsedAnswer = { answer: string; general: boolean; refuse: boolean };
+/** `unreadable` は答えを取り出せず `ASK_UNREADABLE` に替えた回（アプリは失敗の帯と「もう一度」にし、控えに残さない） */
+export type ParsedAnswer = { answer: string; general: boolean; refuse: boolean; unreadable: boolean };
 
 /**
  * `"answer":"` のあとの JSON の文字列を読む。**閉じていなくても**（出力の上限で切れても）そこまでを返す。
@@ -177,7 +183,7 @@ function trimCut(text: string): string {
  */
 export function parseAnswer(raw: string, hadSources: boolean): ParsedAnswer | null {
     if (!raw.trim()) return null;
-    let general = !hadSources || /"general"\s*:\s*true/.test(raw);
+    const general = !hadSources || /"general"\s*:\s*true/.test(raw);
     const refuse = /"refuse"\s*:\s*true/.test(raw);
     let answer: string;
     const field = readAnswerField(raw);
@@ -191,8 +197,7 @@ export function parseAnswer(raw: string, hadSources: boolean): ParsedAnswer | nu
     // 改行は残す（箇条書き）。そのほかの制御文字は除く
     answer = answer.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, ASK_MAX_ANSWER);
     if (!answer && !refuse) {
-        answer = ASK_UNREADABLE;
-        general = true;
+        return { answer: ASK_UNREADABLE, general: true, refuse: false, unreadable: true };
     }
-    return { answer, general, refuse };
+    return { answer, general, refuse, unreadable: false };
 }

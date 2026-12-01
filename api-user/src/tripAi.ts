@@ -29,6 +29,7 @@
  *     { "action": "ask", "text": "...", "history"?: [{ "q", "a" }]（直前の2往復まで）,
  *       "sources"?: [{ "kind"?: "spot", "name", "area"?, "category"?, "seasons"?, "times"?, "note"? } | { "kind": "help", "title", "body" }] }
  *         → { answer, general, refused, quota }   （Pro と管理者だけ。reserve(via: server) 済みならそれを使い、無ければここで取る）
+ *         答えを取り出せなかった回: { answer: 「いまは答えられませんでした…」, unreadable: true, … }（回数は1日2回まで戻す。金額は残す）
  *     { "action": "count" }        → 端末の AI で旅行プランを作った回を数える（前の版のアプリの口。無料の人だけ数える。返事は `usage`）
  *     { "action": "plan", "request": "...", "days"?: 2,
  *       "candidates": [{ "name", "area"?, "category"?, "seasons"?: [...], "times"?: [...] }],
@@ -41,7 +42,7 @@
  * ## 何を数えるか（2026-11-20 から）
  *
  * - 端末の AI の回もサーバーの AI の回も、だれでも同じ上限で数える（新しいアプリは reserve。前の版の count は無料の人だけ）（CLAUDE.md「AI の機能には必ず回数の上限を付ける」）
- * - 呼ぶ前に断った回と、AI が答えなかった回（502）は数えない（先に1つ取り、戻す）。
+ * - 呼ぶ前に断った回と、AI が答えなかった回（502）は数えない（先に1つ取り、戻す）。答えを取り出せなかった回は回数だけ戻す（1日2回まで。金額は残す）。
  *   AI を呼んだ回は、断っても読み取れなくても数える（2026-11-20 確かめ役の指摘。戻すと上限が効かない）
  * - 管理者（Cognito の admin。`isAdmin`。アプリの `auth.isAdmin` と同じ `cognito:groups` を見る）は Pro と同じ上限
  *
@@ -58,11 +59,11 @@ import {
     TRIP_AI_MODEL_ID, TRIP_AI_REGION, estimateCost, reserveCost, type AiKind, type TripAiTier,
 } from "./tripAiConfig";
 import {
-    readQuota, releaseUse, reserveUse, serverTier, settleUse, takeHeld, usageOf, viewOf,
+    forgiveMiss, readQuota, releaseUse, reserveUse, serverTier, settleUse, takeHeld, usageOf, viewOf,
     type LimitReason, type QuotaView, type Via,
 } from "./aiQuota";
-import { REFUSAL, guardAnswer, refuseBeforeCall } from "./aiGuard";
-import { ASK_SYSTEM_PROMPT, ASK_UNREADABLE, askMessage, cleanQuestion, parseAnswer, parseHistory, parseSources } from "./aiAsk";
+import { REFUSAL, guardAnswer, injectionInData, refuseBeforeCall } from "./aiGuard";
+import { ASK_SYSTEM_PROMPT, ASK_UNREADABLE, askMessage, cleanQuestion, parseAnswer, parseHistory, parseSources, sourceTexts } from "./aiAsk";
 
 const bedrock = new BedrockRuntimeClient({ region: TRIP_AI_REGION });
 
@@ -346,9 +347,12 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 if (!text || !history || !sources) return jsonError(400, "質問の形が正しくありません", "bad_request");
 
                 // 呼ぶ前の断り（費用0円・回数も使わない。reserve で先に取った回は戻す）。
-                // 当てるのは利用者が打った質問（今の質問と前の質問）だけ。台帳の文と AI の前の答えはデータとして
-                // 札で囲んで渡し、答えの前の見張りで守る（2026-12-01 判断: 台帳の案内の文の言葉で、関係の無い質問まで断っていた）
-                if ([text, ...history.map((h) => h.q)].some(refuseBeforeCall)) {
+                // - 打った質問（今の質問と前の質問）: 話題の組と、指示の書き換えの組の両方（`refuseBeforeCall`）
+                // - 前の答えと引いた行: アプリから届く自由な文なので、指示の書き換え・指示文を出させる組だけ（`injectionInData`）。
+                //   話題の組は当てない（台帳の案内の文の言葉で、関係の無い質問まで断っていた。2026-12-01 判断と確かめ役の指摘）
+                const asked = [text, ...history.map((h) => h.q)];
+                const data = [...history.map((h) => h.a), ...sources.flatMap(sourceTexts)];
+                if (asked.some(refuseBeforeCall) || data.some(injectionInData)) {
                     if (await takeHeld(userId, "ask", now)) await releaseUse(userId, "ask", now, reserveCost("ask"));
                     console.log(JSON.stringify({ tripAi: "ask", tier, refused: "before" }));
                     const q = await readQuota(userId, tier, now);
@@ -370,17 +374,20 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 // 答えの前の見張り: AI が断った・鍵の形や内部の名前やメールが混じった → 断りに替える。URL はその部分だけ消す。
                 // AI を呼んだ回なので、回数は戻さない（2026-11-20 確かめ役の指摘）
                 const shown = parsed && !parsed.refuse ? guardAnswer(parsed.answer) : null;
-                const refused = !parsed || parsed.refuse || shown === null;
-                console.log(JSON.stringify({ tripAi: "ask", tier, model: TRIP_AI_MODEL_ID, in: out.inputTokens, out: out.outputTokens, cost: spent, refused: refused ? (parsed ? "after" : "empty") : null, general: parsed?.general ?? null }));
+                const refused = !!parsed && (parsed.refuse || shown === null);
+                // 答えを取り出せなかった回（空・JSON に答えが無い・URL を消して何も残らない）
+                const unreadable = !parsed || (!refused && (parsed.unreadable || !shown));
+                console.log(JSON.stringify({ tripAi: "ask", tier, model: TRIP_AI_MODEL_ID, in: out.inputTokens, out: out.outputTokens, cost: spent, refused: refused ? "after" : null, unreadable, general: parsed?.general ?? null }));
+                // 金額はいつも実際の額で残す（1人の月の止めと全体の止めは、この額で効く）
                 await settleUse(userId, now, got.cost, spent);
-                if (refused) {
-                    const q = await readQuota(userId, tier, now);
-                    if (!parsed) return reply(422, { error: "うまく答えられませんでした", code: "unreadable", quota: q.ask });
-                    return ok({ answer: REFUSAL, general: false, refused: true, quota: q.ask });
-                }
+                // 答えを取り出せなかった回は、回数だけ戻す（端末の AI の失敗と同じく数えない。1日 ASK_MISS_FREE_PER_DAY 回まで）。
+                // 金額は戻さないので、わざと失敗させる繰り返しでも1人の月の止め（90円）と全体の止めで止まる
+                if (unreadable) await forgiveMiss(userId, "ask", now);
                 const q = await readQuota(userId, tier, now);
-                // URL を消して何も残らなければ「答えられませんでした」（断りではない）
-                return ok({ answer: shown || ASK_UNREADABLE, general: parsed.general, refused: false, quota: q.ask });
+                if (!parsed) return reply(422, { error: "うまく答えられませんでした", code: "unreadable", quota: q.ask });
+                if (refused) return ok({ answer: REFUSAL, general: false, refused: true, quota: q.ask });
+                if (unreadable) return ok({ answer: ASK_UNREADABLE, general: true, refused: false, unreadable: true, quota: q.ask });
+                return ok({ answer: shown, general: parsed.general, refused: false, quota: q.ask });
             }
 
             default:
