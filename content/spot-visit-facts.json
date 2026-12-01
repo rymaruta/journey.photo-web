@@ -1,5 +1,5 @@
 {
- "_about": "観光スポットの頁の「行く前に知りたい事実」（見頃・アクセス・開いている時間と料金・撮影の決まり）。札 rymaruta/journey.photo-ios#527 の案 2（2026-11-11）。AI が公式サイト（施設・自治体・観光協会）の頁を読み、事実の1行ごとに読んだ頁の URL・題・読んだ日（readAt）を付けた。出典の揃わない行は試験が落とし、画面も描かない。三脚・自撮り棒・ドローンは公式の頁に書いてあるときだけ（書いていない道具は行ごと出さず、可否を推さない）。readPages は読んだ頁の全部。形と規則は lib/data/spotVisitFacts.ts",
+ "_about": "観光スポットの頁の「行く前に知りたい事実」（見頃・アクセス・開いている時間と料金・撮影の決まり）。札 rymaruta/journey.photo-ios#527 の案 2（2026-11-11）。AI が公式サイト（施設・自治体・観光協会）の頁を読み、事実の1行ごとに読んだ頁の URL・題・読んだ日（readAt）を付けた。出典の揃わない行は試験が落とし、画面も描かない。三脚・自撮り棒・ドローンは公式の頁に書いてあるときだけ（書いていない道具は行ごと出さず、可否を推さない）。期限のある事実（今年の紅葉ライトアップや催しの期間、その年の営業期間、来年からの料金の予告など）は書かない。毎年変わらない事実だけを、年を入れずに書く（2026-12-01 owner。年や年月日の書かれた文と、期限の欄を持つ行は試験が落とす）。readPages は読んだ頁の全部。形と規則は lib/data/spotVisitFacts.ts",
  "spots": {
   "fushimi-inari-taisha": {
    "delegatedBy": "rymaruta",
@@ -501,7 +501,7 @@
    ],
    "fees": [
     {
-     "text": "彦根城（玄宮園を含む）は一般1,000円、小・中学生300円（2024年10月1日から）",
+     "text": "彦根城（玄宮園を含む）は一般1,000円、小・中学生300円",
      "url": "https://hikonecastle.com/information.html",
      "title": "観覧案内 | 国宝 彦根城",
      "readAt": "2026-11-11"
@@ -933,11 +933,10 @@
    },
    "hours": [
     {
-     "text": "開門は一年を通して6:00。閉門は18:00（7月〜8月は18:30）。春（3月27日〜4月5日）・夏（8月14日〜16日）・秋（11月21日〜30日）の夜間特別拝観の間は21:30（2026年の案内）",
+     "text": "開門は一年を通して6:00。閉門は18:00（7月〜8月は18:30）。春、夏、秋の夜間特別拝観の間は21:30（期間は年ごとに変わる）",
      "url": "https://www.kiyomizudera.or.jp/access.php",
      "title": "交通 | 音羽山 清水寺",
-     "readAt": "2026-11-11",
-     "validUntil": "2026-12-31"
+     "readAt": "2026-11-11"
     }
    ],
    "photoRules": {
@@ -1158,22 +1157,6 @@
      "url": "https://www.azuchi-nobunaga.com/guide",
      "title": "拝観案内 – 織田信長の安土城址と摠見寺",
      "readAt": "2026-11-11"
-    }
-   ],
-   "fees": [
-    {
-     "text": "大人700円、高校生以下200円",
-     "url": "https://www.azuchi-nobunaga.com/guide",
-     "title": "拝観案内 – 織田信長の安土城址と摠見寺",
-     "readAt": "2026-11-11",
-     "validUntil": "2026-12-31"
-    },
-    {
-     "text": "2027年からは、城址めぐりの入山料が1人1,000円になると案内している",
-     "url": "https://www.azuchi-nobunaga.com/archives/news/%e6%8b%9d%e8%a6%b3%e6%96%99%e6%94%b9%e5%ae%9a%e3%81%a8%e5%b1%b1%e5%86%85%e3%83%88%e3%82%a4%e3%83%ac%e6%96%b0%e8%a8%ad%e3%81%ae%e3%81%8a%e7%9f%a5%e3%82%89%e3%81%9b",
-     "title": "城址めぐり入山料改定と山内トイレ新設のお知らせ – 織田信長の安土城址と摠見寺",
-     "readAt": "2026-11-11",
-     "validUntil": "2026-12-31"
     }
    ]
   },
@@ -1961,7 +1944,7 @@
    ],
    "fees": [
     {
-     "text": "天守の入場料は大人1,200円。小・中学生は無料（2026年7月1日の改定から）",
+     "text": "天守の入場料は大人1,200円。小・中学生は無料",
      "url": "https://www.matsue-castle.jp/userguide/index",
      "title": "料金・営業時間｜国宝 松江城ホームページ",
      "readAt": "2026-11-11"
@@ -2675,17 +2658,7 @@
      "readAt": "2026-11-11",
      "mode": "car"
     }
-   ],
-   "photoRules": {
-    "notes": [
-     {
-      "text": "登山道の一部が閉鎖されている。西登山道・南登山道（タクシーやバスが通る道）を使うよう案内している",
-      "url": "https://www.city.asago.hyogo.jp/site/takeda/27510.html",
-      "title": "一部登山道の閉鎖継続およびご来城時の注意について - 竹田城跡公式ホームページ - 朝来市公式ホームページ",
-      "readAt": "2026-11-11"
-     }
-    ]
-   }
+   ]
   },
   "matsuyama-castle": {
    "delegatedBy": "rymaruta",
@@ -3365,7 +3338,7 @@
    ],
    "fees": [
     {
-     "text": "大人1,100円、小・中学生・高校生550円（2026年4月1日からの料金）",
+     "text": "大人1,100円、小・中学生・高校生550円",
      "url": "https://nagasakidejima.jp/",
      "title": "【公式】出島〜dejima〜",
      "readAt": "2026-11-11"
@@ -3782,18 +3755,9 @@
      "mode": "train"
     }
    ],
-   "hours": [
-    {
-     "text": "2026年12月は10時から17時。2日、9日、16日、23日と31日は休み",
-     "url": "https://taiyounotou-expo70.jp/guide/hours/",
-     "title": "開館時間・休館日・アクセス – 「太陽の塔」オフィシャルサイト（大阪府日本万国博覧会記念公園事務所）",
-     "readAt": "2026-11-29",
-     "validUntil": "2026-12-31"
-    }
-   ],
    "fees": [
     {
-     "text": "2026年11月29日の時点で、塔の中に入るのは大人（高校生以上）720円、小中学生310円。ふつうは別に自然文化園と日本庭園の入園料が要る",
+     "text": "塔の中に入るのは大人（高校生以上）720円、小中学生310円。ふつうは別に自然文化園と日本庭園の入園料が要る",
      "url": "https://taiyounotou-expo70.jp/guide/fee/",
      "title": "入館料 – 「太陽の塔」オフィシャルサイト（大阪府日本万国博覧会記念公園事務所）",
      "readAt": "2026-11-29"
@@ -3953,16 +3917,6 @@
      "url": "https://www.naritasan.or.jp/tour/other/",
      "title": "成田山公園・書道美術館のご案内 | 大本山成田山新勝寺",
      "readAt": "2026-11-11"
-    }
-   ],
-   "bestSeasons": [
-    {
-     "text": "成田山公園の紅葉まつりは11月14日〜29日（2026年）",
-     "url": "https://www.naritasan.or.jp/",
-     "title": "大本山成田山新勝寺",
-     "readAt": "2026-11-11",
-     "subject": "紅葉",
-     "validUntil": "2026-11-29"
     }
    ],
    "hours": [
@@ -4775,16 +4729,6 @@
      "readAt": "2026-11-11"
     }
    ],
-   "bestSeasons": [
-    {
-     "text": "紅葉まつりは2026年10月1日〜12月6日",
-     "url": "https://www.tanzan.or.jp/",
-     "title": "【公式】談山神社｜大和多武峰鎮座",
-     "readAt": "2026-11-11",
-     "subject": "紅葉",
-     "validUntil": "2026-12-06"
-    }
-   ],
    "hours": [
     {
      "text": "受付は8:30〜16:00、拝観は16:30まで",
@@ -4795,7 +4739,7 @@
    ],
    "fees": [
     {
-     "text": "大人700円、小学生300円（2026年4月1日からの料金）",
+     "text": "大人700円、小学生300円",
      "url": "https://www.tanzan.or.jp/haikan.html",
      "title": "拝観案内｜談山神社【公式】大和多武峰鎮座",
      "readAt": "2026-11-11"
@@ -5523,7 +5467,7 @@
    ],
    "fees": [
     {
-     "text": "入園料は市外在住の大人（15歳以上）500円、小・中学生250円（2026年4月1日改定。船代は別）",
+     "text": "入園料は市外在住の大人（15歳以上）500円、小・中学生250円（船代は別）",
      "url": "https://www.city.yokosuka.kanagawa.jp/5560/sisetu/fc00000431.html",
      "title": "猿島公園｜横須賀市",
      "readAt": "2026-11-11"
@@ -6011,16 +5955,6 @@
      "readAt": "2026-11-11"
     }
    ],
-   "bestSeasons": [
-    {
-     "text": "紅葉のライトアップは2026年11月7日〜24日、日の入りから20:30まで",
-     "url": "https://kifunejinja.jp/",
-     "title": "貴布禰総本宮 貴船神社",
-     "readAt": "2026-11-11",
-     "subject": "紅葉",
-     "validUntil": "2026-11-24"
-    }
-   ],
    "access": [
     {
      "text": "叡山電車の貴船口駅で京都バス（33系統）に乗り換え「貴船」へ。降りて歩いて約5分（貴船口駅から歩くと約30分・2km）",
@@ -6093,16 +6027,6 @@
      "url": "https://www.ishiyamadera.or.jp/about/shooting",
      "title": "撮影申請について | 大本山 石山寺 公式ホームページ",
      "readAt": "2026-11-11"
-    }
-   ],
-   "bestSeasons": [
-    {
-     "text": "紅葉のライトアップ「あたら夜もみじ」は2026年11月13日〜29日",
-     "url": "https://www.ishiyamadera.or.jp/",
-     "title": "大本山 石山寺 公式ホームページ",
-     "readAt": "2026-11-11",
-     "subject": "紅葉",
-     "validUntil": "2026-11-29"
     }
    ],
    "access": [
@@ -6245,66 +6169,6 @@
      "url": "https://www.kodaiji.com/haikan.html",
      "title": "鷲峰山 高台寺：拝観",
      "readAt": "2026-11-11"
-    }
-   ]
-  },
-  "kairakuen": {
-   "delegatedBy": "rymaruta",
-   "readPages": [
-    {
-     "url": "https://ibaraki-kairakuen.jp/",
-     "title": "日本三名園 偕楽園",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://ibaraki-kairakuen.jp/guide/",
-     "title": "ご利用案内｜日本三名園 偕楽園",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://ibaraki-kairakuen.jp/access/",
-     "title": "アクセス｜日本三名園 偕楽園",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://ibaraki-kairakuen.jp/extension/",
-     "title": "偕楽園周辺施設のご案内｜日本三名園 偕楽園",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://ibaraki-kairakuen.jp/news/detail?id=5827",
-     "title": "新着情報｜日本三名園 偕楽園",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://ibaraki-kairakuen.jp/news/detail?id=6022",
-     "title": "新着情報｜日本三名園 偕楽園",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://ibaraki-kairakuen.jp/news/detail?id=6095",
-     "title": "新着情報｜日本三名園 偕楽園",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://ibaraki-kairakuen.jp/news/detail?id=6069",
-     "title": "新着情報｜日本三名園 偕楽園",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://ibaraki-kairakuen.jp/news/detail?id=6053",
-     "title": "新着情報｜日本三名園 偕楽園",
-     "readAt": "2026-11-11"
-    }
-   ],
-   "bestSeasons": [
-    {
-     "text": "拡張部の「もみじ谷」は紅葉の名所で、2026年11月7日〜29日にライトアップを行う",
-     "url": "https://ibaraki-kairakuen.jp/",
-     "title": "日本三名園 偕楽園",
-     "readAt": "2026-11-11",
-     "subject": "紅葉",
-     "validUntil": "2026-11-29"
     }
    ]
   },
@@ -6649,7 +6513,7 @@
    ],
    "fees": [
     {
-     "text": "観瀑施設の利用料は大人（15歳以上・中学生を除く）500円、子ども（小・中学生）300円（2025年7月1日から）",
+     "text": "観瀑施設の利用料は大人（15歳以上・中学生を除く）500円、子ども（小・中学生）300円",
      "url": "https://www.town.daigo.ibaraki.jp/page/page001474.html",
      "title": "【国名勝】袋田の滝・生瀬滝 | 大子町公式ホームページ",
      "readAt": "2026-11-11"
@@ -6726,14 +6590,6 @@
      "title": "【公式】花と光の楽園 あしかがフラワーパーク",
      "readAt": "2026-11-11",
      "subject": "花菖蒲・アジサイ"
-    },
-    {
-     "text": "光の花の庭（イルミネーション）は2026年10月17日から2027年2月14日の予定。点灯は16時30分から17時ごろ",
-     "url": "https://www.ashikaga.co.jp/fee.html",
-     "title": "入園料・開園時間 | あしかがフラワーパーク",
-     "readAt": "2026-11-29",
-     "validUntil": "2027-02-14",
-     "subject": "イルミネーション"
     }
    ],
    "access": [
@@ -6758,15 +6614,6 @@
      "url": "https://www.ashikaga.co.jp/",
      "title": "【公式】花と光の楽園 あしかがフラワーパーク",
      "readAt": "2026-11-11"
-    }
-   ],
-   "fees": [
-    {
-     "text": "光の花の庭の夜の部は、大人1,500円、子ども（4歳から小学生）800円",
-     "url": "https://www.ashikaga.co.jp/fee.html",
-     "title": "入園料・開園時間 | あしかがフラワーパーク",
-     "readAt": "2026-11-29",
-     "validUntil": "2027-02-14"
     }
    ],
    "photoRules": {
@@ -6902,15 +6749,6 @@
     "readAt": "2026-11-11",
     "available": true
    },
-   "hours": [
-    {
-     "text": "展望台「六甲枝垂れ」は2026年3月20日〜11月29日が10:00〜21:00（最終受付20:30）",
-     "url": "https://www.rokkosan.com/gt/operation/",
-     "title": "ご利用案内 | 六甲ガーデンテラス・ 自然体感展望台 六甲枝垂れ",
-     "readAt": "2026-11-11",
-     "validUntil": "2026-11-29"
-    }
-   ],
    "fees": [
     {
      "text": "六甲ガーデンテラスのエリアは入場無料。展望台「六甲枝垂れ」は大人（中学生以上）1,000円、4歳〜小学生500円",
@@ -7543,7 +7381,7 @@
      "mode": "walk"
     },
     {
-     "text": "エコ電気バスの01番グリーン循環バスで行ける（観光バスの乗り入れは2021年8月から制限）",
+     "text": "エコ電気バスの01番グリーン循環バスで行ける（観光バスは乗り入れが制限されている）",
      "url": "https://www.seoultower.co.kr/jp/intro/faq",
      "title": "YTNソウルタワー",
      "readAt": "2026-11-11",
@@ -7656,16 +7494,7 @@
     "title": "The White Cliffs of Dover | Kent | National Trust",
     "readAt": "2026-11-11",
     "available": true
-   },
-   "hours": [
-    {
-     "text": "ファン・ベイの地下壕と砲台跡は2027年3月まで閉鎖",
-     "url": "https://www.nationaltrust.org.uk/visit/kent/the-white-cliffs-of-dover",
-     "title": "The White Cliffs of Dover | Kent | National Trust",
-     "readAt": "2026-11-11",
-     "validUntil": "2027-03-31"
-    }
-   ]
+   }
   },
   "omiwa-jinja": {
    "delegatedBy": "rymaruta",
@@ -7718,7 +7547,7 @@
    ],
    "access": [
     {
-     "text": "大神神社と桜井駅を結ぶ路線バスは2026年3月末で運行を終えた（臨時バスを除く）",
+     "text": "大神神社と桜井駅を結ぶ路線バスは運行を終えている（臨時バスを除く）",
      "url": "https://oomiwa.or.jp/",
      "title": "【公式】三輪明神 大神神社 (おおみわじんじゃ)",
      "readAt": "2026-11-11",
@@ -8464,7 +8293,7 @@
    ],
    "fees": [
     {
-     "text": "2026年11月15日から、外国人の入園料は100,000キープ（ラオス人は20,000キープ、12歳以下は無料）",
+     "text": "外国人の入園料は100,000キープ（ラオス人は20,000キープ、12歳以下は無料）",
      "url": "https://tourismluangprabang.org/ja/things-to-do-2/nature/kuang-si-waterfall/",
      "title": "クアンシーの滝 – 観光ルアンパバーンの公式ウェブサイト",
      "readAt": "2026-11-11"
@@ -9279,70 +9108,10 @@
    ],
    "fees": [
     {
-     "text": "大人1,000円（2026年4月から）、小・中学生400円、未就学児は無料。現金払いのみ",
+     "text": "大人1,000円、小・中学生400円、未就学児は無料。現金払いのみ",
      "url": "https://www.oya909.co.jp/access/",
      "title": "アクセス情報 - 大谷資料館",
      "readAt": "2026-11-11"
-    }
-   ]
-  },
-  "arches-national-park": {
-   "delegatedBy": "rymaruta",
-   "readPages": [
-    {
-     "url": "https://www.nps.gov/arch/index.htm",
-     "title": "Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nps.gov/arch/planyourvisit/index.htm",
-     "title": "Plan Your Visit - Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nps.gov/arch/planyourvisit/basicinfo.htm",
-     "title": "Basic Information - Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nps.gov/arch/planyourvisit/conditions.htm",
-     "title": "Alerts & Conditions - Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nps.gov/arch/planyourvisit/maps.htm",
-     "title": "Maps - Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nps.gov/arch/planyourvisit/calendar.htm",
-     "title": "Calendar - Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nps.gov/arch/planyourvisit/fees.htm",
-     "title": "Fees & Passes - Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nps.gov/arch/planyourvisit/regulations.htm",
-     "title": "Regulations - Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nps.gov/arch/planyourvisit/nearbyattractions.htm",
-     "title": "Nearby Attractions - Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11"
-    }
-   ],
-   "access": [
-    {
-     "text": "2026年は時間指定の入園予約は要らない。営業時間内ならいつでも入れるが、混むと入口で車を回されることがある（デビルズ・ガーデンのキャンプ場とファイアリー・ファーネスのハイキングは予約が要る）",
-     "url": "https://www.nps.gov/arch/planyourvisit/index.htm",
-     "title": "Plan Your Visit - Arches National Park (U.S. National Park Service)",
-     "readAt": "2026-11-11",
-     "mode": "car",
-     "validUntil": "2026-12-31"
     }
    ]
   },
@@ -9706,65 +9475,6 @@
     }
    ]
   },
-  "mount-washington-new-hampshire": {
-   "delegatedBy": "rymaruta",
-   "readPages": [
-    {
-     "url": "https://www.nhstateparks.org/find-parks-trails/mt-washington-state-park/",
-     "title": "NH State Parks - Mt. Washington State Park",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nhstateparks.org/find-parks-trails/find-trails-maps-clubs",
-     "title": "NH State Parks - Trail Information",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nhstateparks.org/about-nh-parks/who-we-are/park-accessibility",
-     "title": "NH State Parks - Park Accessibility",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nhstateparks.org/find-parks-trails/pet-friendly-parks-trails",
-     "title": "NH State Parks - Visiting With Your Pets",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nhstateparks.org/fees-reservations",
-     "title": "NH State Parks - Fees and Reservation",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nhstateparks.org/fees-reservations/make-an-online-reservation",
-     "title": "NH State Parks - Day -Use Reservations",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nhstateparks.org/fees-reservations/camping-rates-reservations",
-     "title": "NH State Parks - Camping Rates and Reservations",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nhstateparks.org/fees-reservations/parking-entry-parking-fees",
-     "title": "NH State Parks - Entry and Parking Fees",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.nhstateparks.org/fees-reservations/operating-schedules",
-     "title": "NH State Parks - Operating Schedules",
-     "readAt": "2026-11-11"
-    }
-   ],
-   "hours": [
-    {
-     "text": "山頂のシャーマン・アダムズ・サミット・ビルは2026年10月16日から閉館。2027年5月（日は未定）に再開する",
-     "url": "https://www.nhstateparks.org/find-parks-trails/mt-washington-state-park/",
-     "title": "NH State Parks - Mt. Washington State Park",
-     "readAt": "2026-11-11",
-     "validUntil": "2027-05-31"
-    }
-   ]
-  },
   "tonami-tulip": {
    "delegatedBy": "rymaruta",
    "readPages": [
@@ -9834,13 +9544,6 @@
      "url": "https://www.hasedera.jp/guide/",
      "title": "拝観のご案内 | 鎌倉 長谷寺",
      "readAt": "2026-11-11"
-    },
-    {
-     "text": "秋の夜間特別拝観は2026年11月21日〜12月6日、日没から19:00閉門（19:30閉山）",
-     "url": "https://www.hasedera.jp/2026/11/24185/",
-     "title": "【秋の夜間特別拝観】 | 鎌倉 長谷寺",
-     "readAt": "2026-11-11",
-     "validUntil": "2026-12-06"
     }
    ],
    "fees": [
@@ -9850,17 +9553,7 @@
      "title": "拝観のご案内 | 鎌倉 長谷寺",
      "readAt": "2026-11-11"
     }
-   ],
-   "photoRules": {
-    "tripod": {
-     "text": "秋の夜間特別拝観の間は、三脚・一脚は使えない",
-     "url": "https://www.hasedera.jp/2026/11/24185/",
-     "title": "【秋の夜間特別拝観】 | 鎌倉 長谷寺",
-     "readAt": "2026-11-11",
-     "status": "conditional",
-     "validUntil": "2026-12-06"
-    }
-   }
+   ]
   },
   "skellig-michael": {
    "delegatedBy": "rymaruta",
@@ -9909,15 +9602,6 @@
      "url": "https://heritageireland.ie/visit/places-to-visit/ardfert-cathedral/",
      "title": "Ardfert Cathedral | Heritage Ireland",
      "readAt": "2026-11-11"
-    }
-   ],
-   "hours": [
-    {
-     "text": "2026年の公開は終わり、島は閉鎖中。2027年に再開する",
-     "url": "https://heritageireland.ie/places-to-visit/sceilg-mhichil/",
-     "title": "Sceilg Mhichíl UNESCO World Heritage Property | Heritage Ireland",
-     "readAt": "2026-11-11",
-     "validUntil": "2026-12-31"
     }
    ],
    "fees": [
@@ -9999,15 +9683,6 @@
      "title": "Visit_The Palace Museum_Visit",
      "readAt": "2026-11-11"
     }
-   ],
-   "fees": [
-    {
-     "text": "入場料は1人40元（2026年11月の案内）",
-     "url": "https://intl.dpm.org.cn/?l=jp",
-     "title": "故宮博物院",
-     "readAt": "2026-11-11",
-     "validUntil": "2027-03-31"
-    }
    ]
   },
   "aizu-yanaizu": {
@@ -10084,40 +9759,6 @@
      "url": "https://www.etizen-daibutu.com/%E6%8B%9D%E8%A6%B3%E3%81%AE%E3%81%94%E6%A1%88%E5%86%85/",
      "title": "清大寺越前大仏-拝観のご案内 - 【公式】臨済宗妙心寺派 大師山清大寺 越前大仏",
      "readAt": "2026-11-11"
-    }
-   ]
-  },
-  "shiroishi-castle": {
-   "delegatedBy": "rymaruta",
-   "readPages": [
-    {
-     "url": "https://www.shiro-f.jp/shiroishijo",
-     "title": "白石城 – 白石市文化体育振興財団",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.shiro-f.jp/shiroishijo/info",
-     "title": "入場案内 – 白石市文化体育振興財団",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.shiro-f.jp/shiroishijo/info/access",
-     "title": "アクセス – 白石市文化体育振興財団",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.shiro-f.jp/shiroishijo-news/post-2559/",
-     "title": "白石城関連施設 冬季営業期間のお知らせ – 白石市文化体育振興財団",
-     "readAt": "2026-11-11"
-    }
-   ],
-   "hours": [
-    {
-     "text": "天守と武家屋敷は、冬季（2026年11月1日〜2027年3月31日）は9:00〜16:00（最終入館15:30）",
-     "url": "https://www.shiro-f.jp/shiroishijo",
-     "title": "白石城 – 白石市文化体育振興財団",
-     "readAt": "2026-11-11",
-     "validUntil": "2027-03-31"
     }
    ]
   },
@@ -10225,7 +9866,7 @@
    },
    "fees": [
     {
-     "text": "日帰り入浴は大人1,000円、小人500円（2026年4月16日から）",
+     "text": "日帰り入浴は大人1,000円、小人500円",
      "url": "https://www.tamagawa-onsen.jp/",
      "title": "【公式】玉川温泉 秋田県 田沢湖 効能溢れる癒しの湯治宿",
      "readAt": "2026-11-11"
@@ -10313,16 +9954,6 @@
      "url": "https://toji.or.jp/guide/shoshibo/",
      "title": "小子房｜境内のご案内｜東寺 – 世界遺産 真言宗総本山 教王護国寺",
      "readAt": "2026-11-11"
-    }
-   ],
-   "bestSeasons": [
-    {
-     "text": "紅葉のライトアップと金堂・講堂の夜間特別拝観は2026年10月31日〜12月13日",
-     "url": "https://toji.or.jp/",
-     "title": "東寺 – 世界遺産 真言宗総本山 教王護国寺",
-     "readAt": "2026-11-11",
-     "subject": "紅葉",
-     "validUntil": "2026-12-13"
     }
    ],
    "hours": [
@@ -11806,41 +11437,6 @@
     }
    ]
   },
-  "entsuin-matsushima": {
-   "delegatedBy": "rymaruta",
-   "readPages": [
-    {
-     "url": "https://www.entuuin.or.jp/",
-     "title": "円通院 臨済宗妙心寺派",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.entuuin.or.jp/news/article03.html",
-     "title": "来年度（令和5年4月1日）から拝観料が変わります。 | お知らせ | 円通院 臨済宗妙心寺派",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.entuuin.or.jp/news/article02.html",
-     "title": "拝観時間の変更について。 | お知らせ | 円通院 臨済宗妙心寺派",
-     "readAt": "2026-11-11"
-    },
-    {
-     "url": "https://www.entuuin.or.jp/news/article01.html",
-     "title": "商業目的とした写真撮影は禁止となっております。 | お知らせ | 円通院 臨済宗妙心寺派",
-     "readAt": "2026-11-11"
-    }
-   ],
-   "bestSeasons": [
-    {
-     "text": "紅葉のライトアップは2026年10月24日〜11月23日",
-     "url": "https://www.entuuin.or.jp/",
-     "title": "円通院 臨済宗妙心寺派",
-     "readAt": "2026-11-11",
-     "subject": "紅葉",
-     "validUntil": "2026-11-23"
-    }
-   ]
-  },
   "getty-center": {
    "delegatedBy": "rymaruta",
    "readPages": [
@@ -12253,7 +11849,7 @@
    ],
    "fees": [
     {
-     "text": "2026年11月29日の時点で、一般の入場券は35ドルから55ドル（日時で変わる）",
+     "text": "一般の入場券は35ドルから55ドル（日時で変わる）",
      "url": "https://www.spaceneedle.com/plan-your-visit",
      "title": "Plan Your Visit | Space Needle",
      "readAt": "2026-11-29"
@@ -12628,13 +12224,13 @@
    ],
    "fees": [
     {
-     "text": "2026年11月29日の時点で、外国からの大人（18歳以上）は5ドル、10歳から17歳は3ドル（身分証が要る）。支払いは現金（リエルか米ドル）だけ",
+     "text": "外国からの大人（18歳以上）は5ドル、10歳から17歳は3ドル（身分証が要る）。支払いは現金（リエルか米ドル）だけ",
      "url": "https://tuolsleng.gov.kh/en/",
      "title": "Tuol Sleng Genocide Museum",
      "readAt": "2026-11-29"
     },
     {
-     "text": "2026年11月29日の時点で、音声ガイドは、外国の人は5ドル",
+     "text": "音声ガイドは、外国の人は5ドル",
      "url": "https://tuolsleng.gov.kh/en/",
      "title": "Tuol Sleng Genocide Museum",
      "readAt": "2026-11-29"
