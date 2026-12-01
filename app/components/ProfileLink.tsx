@@ -32,7 +32,7 @@ export default function ProfileLink({ userId, displayName, size = "md", onClick 
         >
             {/* アバター */}
             <div className="rounded-full ring-1 ring-white/20 group-hover:ring-white/50 transition-all flex-shrink-0">
-                <UserAvatar userId={userId} className={dim} iconClassName="w-4 h-4" />
+                <UserAvatar userId={userId} name={displayName} className={dim} iconClassName="w-4 h-4" />
             </div>
             {/* 名前。
                 **`min-w-0` と `break-words` を落とさない。** 表示名はサーバーが

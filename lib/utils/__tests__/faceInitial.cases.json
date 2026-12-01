@@ -1,0 +1,197 @@
+{
+  "note": "顔写真の無い人の頭文字の答えの表。iOS（Tests/Fixtures/face-initials.json）と Web（lib/utils/__tests__/faceInitial.cases.json）に同じものを置く。片方だけ変えない",
+  "cases": [
+    {
+      "why": "表示名の最初の1字",
+      "displayName": "みなと",
+      "username": "minato_trip",
+      "expect": "み"
+    },
+    {
+      "why": "漢字",
+      "displayName": "東京太郎",
+      "username": null,
+      "expect": "東"
+    },
+    {
+      "why": "ラテン文字は大文字",
+      "displayName": "ken",
+      "username": null,
+      "expect": "K"
+    },
+    {
+      "why": "大文字のまま",
+      "displayName": "Ken",
+      "username": "ken_trip",
+      "expect": "K"
+    },
+    {
+      "why": "全角のラテン文字も大文字",
+      "displayName": "ｋｅｎ",
+      "username": null,
+      "expect": "Ｋ"
+    },
+    {
+      "why": "表示名が無ければユーザー名を大文字で",
+      "displayName": null,
+      "username": "yuu_photo",
+      "expect": "Y"
+    },
+    {
+      "why": "空の表示名はユーザー名",
+      "displayName": "",
+      "username": "yuu_photo",
+      "expect": "Y"
+    },
+    {
+      "why": "空白だけの表示名はユーザー名",
+      "displayName": "   ",
+      "username": "mika_go",
+      "expect": "M"
+    },
+    {
+      "why": "ユーザー名の頭の @ は飛ばす",
+      "displayName": null,
+      "username": "@aoi_camera",
+      "expect": "A"
+    },
+    {
+      "why": "表示名の頭の @ は飛ばす",
+      "displayName": "@hana_trip",
+      "username": "x",
+      "expect": "H"
+    },
+    {
+      "why": "表示名の頭の全角の ＠ も飛ばす",
+      "displayName": "＠みなと",
+      "username": "x",
+      "expect": "み"
+    },
+    {
+      "why": "ユーザー名の頭の全角の ＠ も飛ばす",
+      "displayName": null,
+      "username": "＠sora",
+      "expect": "S"
+    },
+    {
+      "why": "@ だけの表示名はユーザー名",
+      "displayName": "@",
+      "username": "kai",
+      "expect": "K"
+    },
+    {
+      "why": "濁点が分かれた字は1字にまとめる（か＋濁点 → が）",
+      "displayName": "がもめ",
+      "username": null,
+      "expect": "が"
+    },
+    {
+      "why": "肌の色付きの絵文字も1字",
+      "displayName": "👍🏽さん",
+      "username": null,
+      "expect": "👍🏽"
+    },
+    {
+      "why": "前の空白は飛ばす",
+      "displayName": "  さくら",
+      "username": null,
+      "expect": "さ"
+    },
+    {
+      "why": "ゼロ幅の空白は飛ばす",
+      "displayName": "​あい",
+      "username": null,
+      "expect": "あ"
+    },
+    {
+      "why": "絵文字はそのまま（つないだ絵文字も1字）",
+      "displayName": "👨‍👩‍👧 family",
+      "username": null,
+      "expect": "👨‍👩‍👧"
+    },
+    {
+      "why": "国旗も1字",
+      "displayName": "🇯🇵たび",
+      "username": null,
+      "expect": "🇯🇵"
+    },
+    {
+      "why": "記号はそのまま",
+      "displayName": "★ほし",
+      "username": null,
+      "expect": "★"
+    },
+    {
+      "why": "数字はそのまま",
+      "displayName": "1st trip",
+      "username": null,
+      "expect": "1"
+    },
+    {
+      "why": "合成の印つきの字も1字で大文字（1字にまとめる）",
+      "displayName": "émi",
+      "username": null,
+      "expect": "É"
+    },
+    {
+      "why": "大文字で2字になる字はそのまま",
+      "displayName": "ßtraße",
+      "username": null,
+      "expect": "ß"
+    },
+    {
+      "why": "合字も大文字で2字になるのでそのまま",
+      "displayName": "ﬁsh",
+      "username": null,
+      "expect": "ﬁ"
+    },
+    {
+      "why": "サーバーの名前の代わりはユーザー名",
+      "displayName": "名前未設定さん",
+      "username": "haruto",
+      "expect": "H"
+    },
+    {
+      "why": "サーバーの名前の代わりだけなら無し",
+      "displayName": "名前未設定さん",
+      "username": null,
+      "expect": null
+    },
+    {
+      "why": "退会した人の言い換えは無し",
+      "displayName": "退会したユーザー",
+      "username": null,
+      "expect": null
+    },
+    {
+      "why": "名前の無い人の言い換えは無し",
+      "displayName": "ユーザー",
+      "username": null,
+      "expect": null
+    },
+    {
+      "why": "英語の言い換えも無し",
+      "displayName": "User",
+      "username": null,
+      "expect": null
+    },
+    {
+      "why": "どちらも無ければ無し",
+      "displayName": null,
+      "username": null,
+      "expect": null
+    },
+    {
+      "why": "@ だけのユーザー名は無し",
+      "displayName": null,
+      "username": "@",
+      "expect": null
+    },
+    {
+      "why": "空白だけなら無し",
+      "displayName": " ",
+      "username": "  ",
+      "expect": null
+    }
+  ]
+}

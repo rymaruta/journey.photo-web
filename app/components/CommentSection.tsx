@@ -175,7 +175,7 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                                     </span>
                                 ) : (
                                     <Link href={ROUTES.USER_PROFILE(c.uid)} prefetch={false} className={`flex-shrink-0 mt-0.5 ${HIT_44}`}>
-                                        <UserAvatar userId={c.uid} className="w-7 h-7" iconClassName="w-4 h-4" />
+                                        <UserAvatar userId={c.uid} name={c.name} className="w-7 h-7" iconClassName="w-4 h-4" />
                                     </Link>
                                 )}
                                 <div className="min-w-0 flex-1">
