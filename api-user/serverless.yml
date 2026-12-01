@@ -1267,7 +1267,9 @@ resources:
   # 「Apple でサインイン」の口（ログイン不要・札 journey.photo-ios#601）も同じく絞る（2026-11-23 確かめ役の指摘 2）。
   # 経路 `POST /auth/apple` は別のスタック（`serverless.apple-signin.yml`）が足し、**そのスタックを配る環境でだけ**
   # 在る（`deploy-api.yml` の `APPLE_SIGNIN_ENABLED`）。無い経路に設定を付けると反映が落ちるので、
-  # `appleSigninEnabled` が true のときだけ足す（`AppleSigninOn`）
+  # `appleSigninEnabled` が true のときだけ足す（`AppleSigninOn`）。
+  # 🔴 Apple のスタックは 2026-12-01 から user API の**後**（ジョブの最後）に配る。ここで設定を付ける Apple の経路は
+  #    前から在るものだけにする（新しく足すなら、先に Apple の段を一度通す・`apiProtection.test.ts` の `AFTER_USER_EXISTING`）
   #
   # 「サインインの方法」の口（`GET /user/signin-methods`・`DELETE /user/signin-methods/{provider}`）も Apple のスタックが足すので、
   # 同じ `AppleSigninOn` のときだけ絞る（2026-11-23 owner「サインインの方法」）

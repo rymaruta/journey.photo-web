@@ -413,91 +413,19 @@ jobs:
       #    このスタックは user API のスタックが書き出す HttpApiId を取り込むので、user API のスタックは前から在ること
       - name: Serverless deploy（みんなの「行きたい」・別スタック）
         working-directory: api-user
+        # ふだんは 40 秒前後。止まったら切る（段ごとの上限・2026-12-01）
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           npx serverless@3 deploy --config serverless.spot-wants.yml --stage ${{ needs.config.outputs.envName }} \
             --param "photosTable=${{ needs.config.outputs.photosTable }}" \
             --param "siteBucket=${{ needs.config.outputs.siteBucket }}"
 
-      # 「Apple でサインイン」の口と Cognito のトリガー（札 journey.photo-ios#601・`api-user/serverless.apple-signin.yml`）は**別のスタック**。
-      # 🔴 **リポジトリの変数 `APPLE_SIGNIN_ENABLED` が `true` のときだけ配る（既定は配らない）。** このスタックは
-      #    Cognito のプールにトリガー3つを付ける（本番のログイン全体に関わる・owner の承認が要る変更）。
-      #    鍵（APNs の鍵に Sign in with Apple を足したもの・2026-11-23 owner）はもうあるので、鍵の有無では決めない。
-      #    owner の OK のあとに変数を true にする（手順は iOS の `docs/APPLE_SIGNIN.md`。`ALLOW_CUSTOM_AUTH` の手順もそこ）。
-      #    配らない環境のアプリはボタンを出さない（`GET /auth/apple/status` が無い＝404）。
-      # 🔴 **user API より先に配る。** user API の段は経路 `POST /auth/apple` に流量の設定を付ける（`appleSigninEnabled`）ので、
-      #    経路が先に要る（みんなの「行きたい」と同じ）。このスタックは user API が書き出す HttpApiId を取り込むので、
-      #    user API のスタックは前から在ること
-      # 宛先（Bundle ID）は APNs の topic と同じ値。staging の App ID は無い（staging の束はシミュレーターだけ）
-      - name: Serverless deploy（Apple でサインイン・別スタック）
-        if: ${{ vars.APPLE_SIGNIN_ENABLED == 'true' }}
-        working-directory: api-user
-        env:
-          APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
-          APNS_KEY_ID: ${{ needs.config.outputs.apnsKeyId }}
-          APNS_TEAM_ID: ${{ needs.config.outputs.apnsTeamId }}
-          APNS_TOPIC: ${{ needs.config.outputs.apnsTopic }}
-          APNS_HOST: ${{ needs.config.outputs.apnsHost }}
-          # メールで知らせる（SES・2026-11-23 owner）。🔴 リポジトリの変数 `SIGNIN_EMAIL_ENABLED` が true のときだけ、
-          # SES の資格（ドメイン・DKIM）と送る権限を作り、メールを送る（既定は送らない）。送り元は `SIGNIN_EMAIL_FROM`（無ければ no-reply@journey-photo.com）。
-          # 準備（DNS の DKIM・送れる宛先の制限を外す申請）は iOS の `docs/APPLE_SIGNIN.md`
-          SIGNIN_EMAIL_ENABLED: ${{ vars.SIGNIN_EMAIL_ENABLED }}
-          SIGNIN_EMAIL_FROM: ${{ vars.SIGNIN_EMAIL_FROM }}
-          # Web の「Apple でサインイン」の宛先（Services ID・公開の値・札 journey.photo-ios#730）。owner が 2026-11-25 に
-          # Apple Developer で登録した（主の App ID は com.journeyphoto.JourneyPhoto・ドメインは journey-photo.com と www・
-          # 戻り先は https://journey-photo.com/login と https://www.journey-photo.com/login）。
-          # 戻り先は本番のドメインだけなので、**本番だけに渡す**（空の環境は Web のボタンが出ない）
-          APPLE_SIGNIN_WEB_CLIENT_ID: ${{ needs.config.outputs.envName == 'prod' && 'com.journeyphoto.web' || '' }}
-        run: |
-          set -euo pipefail
-          extra=()
-          ready=false
-          if [ "${SIGNIN_EMAIL_ENABLED:-}" = "true" ]; then
-            from="${SIGNIN_EMAIL_FROM:-no-reply@journey-photo.com}"
-            extra+=(--param "signinEmailEnabled=true" --param "signinEmailFrom=$from" --param "signinEmailDomain=${from#*@}")
-          fi
-          # 空の値は渡さない（`${param:…, ''}` の既定に任せる）
-          if [ -n "${APPLE_SIGNIN_WEB_CLIENT_ID:-}" ]; then extra+=(--param "appleSigninWebClientId=$APPLE_SIGNIN_WEB_CLIENT_ID"); fi
-          # 鍵の置き場は、このジョブの `APPLE_SIGNIN_KEY_SOURCE`（1か所）で決まる
-          if [ "$APPLE_SIGNIN_KEY_SOURCE" = "ssm" ]; then
-            extra+=(--param "appleSigninKeyParam=/journey-photo/${{ needs.config.outputs.envName }}/apple-signin/private-key")
-          elif [ "$APPLE_SIGNIN_KEY_SOURCE" = "env" ] && [ -n "${APNS_PRIVATE_KEY:-}" ]; then
-            # 改行のまま渡すと1行目しか届かない（札 journey.photo-ios#585）。`\n` にして渡し、`appleIdToken.ts` が戻す
-            apns_key="$(bash ../scripts/apns-key-param.sh)"
-            # 🔴 1行にした値は Secrets の元の値と形が違い、Actions が自動で伏せない。ログに出ないよう伏せる
-            echo "::add-mask::$apns_key"
-            extra+=(--param "apnsPrivateKey=$apns_key")
-            ready=true
-          fi
-          echo "Apple でサインイン: 鍵の置き場 $APPLE_SIGNIN_KEY_SOURCE（環境変数の鍵 $([ "$ready" = true ] && echo 'あり' || echo 'なし')）"
-          # 取り消しのアラーム（`AppleRevokeErrorsAlarm`）の知らせ先。知らせの宛先（`api/monitoring.yml`・管理 API のジョブが作る）が
-          # 在るときだけ渡す（無い回は今までどおり宛先なし。次の反映で付く）。ARN にはアカウントの番号が入るので伏せる
-          acct="$(aws sts get-caller-identity --query Account --output text)"
-          echo "::add-mask::$acct"
-          alarm_topic="arn:aws:sns:${AWS_REGION}:${acct}:journey-photo-alerts-${{ needs.config.outputs.envName }}"
-          if aws sns get-topic-attributes --topic-arn "$alarm_topic" >/dev/null 2>&1; then
-            extra+=(--param "alarmTopicArn=$alarm_topic")
-            echo "取り消しのアラームの知らせ先: journey-photo-alerts-${{ needs.config.outputs.envName }}"
-          else
-            echo "知らせの宛先がまだ無いので、取り消しのアラームは宛先なしのまま"
-          fi
-          npx serverless@3 deploy --config serverless.apple-signin.yml --stage ${{ needs.config.outputs.envName }} \
-            --param "photosTable=${{ needs.config.outputs.photosTable }}" \
-            --param "usersTable=${{ needs.config.outputs.usersTable }}" \
-            --param "cognitoUserPoolId=${{ needs.config.outputs.cognitoUserPoolId }}" \
-            --param "cognitoPoolName=${{ needs.config.outputs.cognitoPoolName }}" \
-            --param "appleSigninClientId=$APNS_TOPIC" \
-            --param "appleSigninReady=$ready" \
-            --param "apnsKeyId=$APNS_KEY_ID" \
-            --param "apnsTeamId=$APNS_TEAM_ID" \
-            --param "apnsTopic=$APNS_TOPIC" \
-            --param "apnsHost=$APNS_HOST" \
-            ${extra[@]+"${extra[@]}"}
-
       # 「Google でログイン」の口（札 journey.photo-ios#715・`api-user/serverless.google-signin.yml`）も**別のスタック**。
       # 🔴 **`GOOGLE_SIGNIN_ENABLED` と `APPLE_SIGNIN_ENABLED` の両方が true のときだけ配る（既定は配らない）。**
       #    CUSTOM_AUTH のトリガーは Apple のスタックだけにあり（プールを書き換えるのはあちらだけ）、審査指針 4.8 でも
-      #    Google を置くなら Apple でサインインも置く。user API の段が `POST /auth/google` に流量の設定を付けるので、user API より先に配る
+      #    Google を置くなら Apple でサインインも置く。user API の段が `POST /auth/google` に流量の設定を付けるので、user API より先に配る。
+      #    Apple のスタックを配り終えるのは待たない（トリガーはもうプールに付いている。Apple の段はジョブの最後）
       # 宛先は iOS の OAuth クライアント ID（公開の値・owner が 2026-11-23 に作った・札 #715 のコメント）
       - name: Serverless deploy（Google でログイン・別スタック）
         if: ${{ vars.GOOGLE_SIGNIN_ENABLED == 'true' && vars.APPLE_SIGNIN_ENABLED == 'true' }}
@@ -509,6 +437,8 @@ jobs:
           # （staging の Web で出すと、押しても Google が生成元の違いで断る。staging に出すなら生成元に staging のドメインを足してから）
           GOOGLE_SIGNIN_WEB_CLIENT_ID: ${{ needs.config.outputs.envName == 'prod' && '280167931666-00gh6an2dpgg2rsmrdn8phgapgcpsrv1.apps.googleusercontent.com' || '' }}
         # 🔴 鍵は渡さない（Google の口は鍵を持たない。メールで結んだときの知らせは Apple のスタックの `linkNotice` に頼む）
+        # ふだんは 40 秒前後
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           extra=()
@@ -529,6 +459,8 @@ jobs:
         working-directory: api-user
         env:
           APPSTORE_ENVIRONMENTS: ${{ needs.config.outputs.appStoreEnvironments }}
+        # ふだんは 40 秒前後
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           extra=()
@@ -577,6 +509,8 @@ jobs:
           # 「Apple でサインイン」「Google でログイン」のスタックを配る環境か（上の段）。true なら段の流量の設定に経路を足す
           APPLE_SIGNIN_ENABLED: ${{ vars.APPLE_SIGNIN_ENABLED }}
           GOOGLE_SIGNIN_ENABLED: ${{ vars.GOOGLE_SIGNIN_ENABLED }}
+        # ふだんは 2 分前後（部品が多い）
+        timeout-minutes: 10
         run: |
           set -euo pipefail
           extra=()
@@ -643,6 +577,8 @@ jobs:
           APNS_TEAM_ID: ${{ needs.config.outputs.apnsTeamId }}
           APNS_TOPIC: ${{ needs.config.outputs.apnsTopic }}
           APNS_HOST: ${{ needs.config.outputs.apnsHost }}
+        # 7 つで 5 分前後
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           extra=()
@@ -685,6 +621,8 @@ jobs:
           APNS_TEAM_ID: ${{ needs.config.outputs.apnsTeamId }}
           APNS_TOPIC: ${{ needs.config.outputs.apnsTopic }}
           APNS_HOST: ${{ needs.config.outputs.apnsHost }}
+        # ふだんは 40 秒前後
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           extra=()
@@ -711,9 +649,96 @@ jobs:
       # 取り込んで経路を足すだけで、user API の側はこのスタックの何も参照しない
       - name: Serverless deploy（プロフィールの QR・別スタック）
         working-directory: api-user
+        # ふだんは 40 秒前後
+        timeout-minutes: 5
         run: |
           set -euo pipefail
           npx serverless@3 deploy --config serverless.profile-qr.yml --stage ${{ needs.config.outputs.envName }} \
             --param "photosTable=${{ needs.config.outputs.photosTable }}" \
             --param "usersTable=${{ needs.config.outputs.usersTable }}"
 
+      # 「Apple でサインイン」の口と Cognito のトリガー（札 journey.photo-ios#601・`api-user/serverless.apple-signin.yml`）は**別のスタック**。
+      # 🔴 **リポジトリの変数 `APPLE_SIGNIN_ENABLED` が `true` のときだけ配る（既定は配らない）。** このスタックは
+      #    Cognito のプールにトリガー3つを付ける（本番のログイン全体に関わる・owner の承認が要る変更）。
+      #    鍵（APNs の鍵に Sign in with Apple を足したもの・2026-11-23 owner）はもうあるので、鍵の有無では決めない。
+      #    owner の OK のあとに変数を true にする（手順は iOS の `docs/APPLE_SIGNIN.md`。`ALLOW_CUSTOM_AUTH` の手順もそこ）。
+      #    配らない環境のアプリはボタンを出さない（`GET /auth/apple/status` が無い＝404）。
+      # 🔴 **このジョブの最後に配り、時間の上限を付ける（2026-12-01）。** もとは user API より先に配っていたが、
+      #    11-29 14:25 から本番でこの段が毎回 19 分止まり、ジョブの上限（20 分）で取り消され、後ろの user API と
+      #    ほかのスタックが3日出なかった（投稿の言葉の判定の直し・6497c00 が出せなかった）。今はこの段が止まっても、
+      #    ほかのスタックは先に出ている。止まった理由は Maintenance の `stack-status`（読むだけ）で見る。
+      #    経路（`POST /auth/apple`・`GET`/`DELETE /user/signin-methods`）は本番にも staging にも前から在るので、
+      #    user API の段の流量の設定はこの段を待たない（`scripts/__tests__/apiProtection.test.ts` の `AFTER_USER_EXISTING`）。
+      #    🔴 新しい環境に初めて配るときや、user API が流量の設定を付ける**新しい経路**をこのスタックに足すときは、
+      #    先にこの段だけを一度通す（経路が無いと user API の段が落ちる）。
+      #    このスタックは user API が書き出す HttpApiId を取り込むので、user API のスタックは前から在ること
+      # 宛先（Bundle ID）は APNs の topic と同じ値。staging の App ID は無い（staging の束はシミュレーターだけ）
+      - name: Serverless deploy（Apple でサインイン・別スタック）
+        if: ${{ vars.APPLE_SIGNIN_ENABLED == 'true' }}
+        working-directory: api-user
+        # ふだんは1分かからない（45 秒前後）。止まったらここで切り、ジョブの上限まで待たない
+        timeout-minutes: 6
+        env:
+          APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
+          APNS_KEY_ID: ${{ needs.config.outputs.apnsKeyId }}
+          APNS_TEAM_ID: ${{ needs.config.outputs.apnsTeamId }}
+          APNS_TOPIC: ${{ needs.config.outputs.apnsTopic }}
+          APNS_HOST: ${{ needs.config.outputs.apnsHost }}
+          # メールで知らせる（SES・2026-11-23 owner）。🔴 リポジトリの変数 `SIGNIN_EMAIL_ENABLED` が true のときだけ、
+          # SES の資格（ドメイン・DKIM）と送る権限を作り、メールを送る（既定は送らない）。送り元は `SIGNIN_EMAIL_FROM`（無ければ no-reply@journey-photo.com）。
+          # 準備（DNS の DKIM・送れる宛先の制限を外す申請）は iOS の `docs/APPLE_SIGNIN.md`
+          SIGNIN_EMAIL_ENABLED: ${{ vars.SIGNIN_EMAIL_ENABLED }}
+          SIGNIN_EMAIL_FROM: ${{ vars.SIGNIN_EMAIL_FROM }}
+          # Web の「Apple でサインイン」の宛先（Services ID・公開の値・札 journey.photo-ios#730）。owner が 2026-11-25 に
+          # Apple Developer で登録した（主の App ID は com.journeyphoto.JourneyPhoto・ドメインは journey-photo.com と www・
+          # 戻り先は https://journey-photo.com/login と https://www.journey-photo.com/login）。
+          # 戻り先は本番のドメインだけなので、**本番だけに渡す**（空の環境は Web のボタンが出ない）
+          APPLE_SIGNIN_WEB_CLIENT_ID: ${{ needs.config.outputs.envName == 'prod' && 'com.journeyphoto.web' || '' }}
+        run: |
+          set -euo pipefail
+          extra=()
+          ready=false
+          if [ "${SIGNIN_EMAIL_ENABLED:-}" = "true" ]; then
+            from="${SIGNIN_EMAIL_FROM:-no-reply@journey-photo.com}"
+            extra+=(--param "signinEmailEnabled=true" --param "signinEmailFrom=$from" --param "signinEmailDomain=${from#*@}")
+          fi
+          # 空の値は渡さない（`${param:…, ''}` の既定に任せる）
+          if [ -n "${APPLE_SIGNIN_WEB_CLIENT_ID:-}" ]; then extra+=(--param "appleSigninWebClientId=$APPLE_SIGNIN_WEB_CLIENT_ID"); fi
+          # 鍵の置き場は、このジョブの `APPLE_SIGNIN_KEY_SOURCE`（1か所）で決まる
+          if [ "$APPLE_SIGNIN_KEY_SOURCE" = "ssm" ]; then
+            extra+=(--param "appleSigninKeyParam=/journey-photo/${{ needs.config.outputs.envName }}/apple-signin/private-key")
+          elif [ "$APPLE_SIGNIN_KEY_SOURCE" = "env" ] && [ -n "${APNS_PRIVATE_KEY:-}" ]; then
+            # 改行のまま渡すと1行目しか届かない（札 journey.photo-ios#585）。`\n` にして渡し、`appleIdToken.ts` が戻す
+            apns_key="$(bash ../scripts/apns-key-param.sh)"
+            # 🔴 1行にした値は Secrets の元の値と形が違い、Actions が自動で伏せない。ログに出ないよう伏せる
+            echo "::add-mask::$apns_key"
+            extra+=(--param "apnsPrivateKey=$apns_key")
+            ready=true
+          fi
+          echo "Apple でサインイン: 鍵の置き場 $APPLE_SIGNIN_KEY_SOURCE（環境変数の鍵 $([ "$ready" = true ] && echo 'あり' || echo 'なし')）"
+          # 取り消しのアラーム（`AppleRevokeErrorsAlarm`）の知らせ先。知らせの宛先（`api/monitoring.yml`・管理 API のジョブが作る）が
+          # 在るときだけ渡す（無い回は今までどおり宛先なし。次の反映で付く）。ARN にはアカウントの番号が入るので伏せる
+          acct="$(aws sts get-caller-identity --query Account --output text)"
+          echo "::add-mask::$acct"
+          alarm_topic="arn:aws:sns:${AWS_REGION}:${acct}:journey-photo-alerts-${{ needs.config.outputs.envName }}"
+          if aws sns get-topic-attributes --topic-arn "$alarm_topic" >/dev/null 2>&1; then
+            extra+=(--param "alarmTopicArn=$alarm_topic")
+            echo "取り消しのアラームの知らせ先: journey-photo-alerts-${{ needs.config.outputs.envName }}"
+          else
+            echo "知らせの宛先がまだ無いので、取り消しのアラームは宛先なしのまま"
+          fi
+          # `--verbose`: どの段（包む・上げる・スタックの更新・後片付け）で止まるかをログに出す（2026-12-01）。
+          # 11-29 14:29 の本番の回は、スタックの更新が 20 秒で済んだ（UPDATE_COMPLETE）のに、serverless が終わらず 18 分止まった。
+          # その後の回はスタックの更新まで行かずに止まった（stack-status のイベントに何も無い）。止まる場所はまだ分かっていない
+          npx serverless@3 deploy --verbose --config serverless.apple-signin.yml --stage ${{ needs.config.outputs.envName }} \
+            --param "photosTable=${{ needs.config.outputs.photosTable }}" \
+            --param "usersTable=${{ needs.config.outputs.usersTable }}" \
+            --param "cognitoUserPoolId=${{ needs.config.outputs.cognitoUserPoolId }}" \
+            --param "cognitoPoolName=${{ needs.config.outputs.cognitoPoolName }}" \
+            --param "appleSigninClientId=$APNS_TOPIC" \
+            --param "appleSigninReady=$ready" \
+            --param "apnsKeyId=$APNS_KEY_ID" \
+            --param "apnsTeamId=$APNS_TEAM_ID" \
+            --param "apnsTopic=$APNS_TOPIC" \
+            --param "apnsHost=$APNS_HOST" \
+            ${extra[@]+"${extra[@]}"}
