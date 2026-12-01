@@ -32,6 +32,9 @@ import { fetchImageBytes } from "../../../lib/utils/imageBytes";
 import { claimProfileReward, rewardToast } from "../../../lib/utils/profileReward";
 import { isThemeColor, isHiddenFromRing, RING_HIDDEN_NOTICE } from "../../../lib/utils/profileColorRing";
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
+import { faceInitial } from "../../../lib/utils/faceInitial";
+import { setOwnName } from "../../../lib/utils/ownName";
+import { FACE_INITIAL_RIM, FaceInitialMark } from "../../components/UserAvatar";
 
 type SongEntry = {
     title: string;
@@ -109,7 +112,7 @@ function cleanUsername(v: string): string {
 }
 
 export default function ProfileEditPage() {
-    const { isAuthenticated, loading } = useAuth();
+    const { isAuthenticated, loading, userId } = useAuth();
     const { locale } = useLocale();
     const { showToast } = useToast();
     const { stop: stopGlobalMusic } = useMusic();
@@ -117,6 +120,10 @@ export default function ProfileEditPage() {
     const coverInputRef = useRef<HTMLInputElement>(null);
 
     const [profile, setProfile] = useState<UserProfile | null>(null);
+    // 保存してある名前を、ほかの所の自分の顔（ストーリーの列）の頭文字にも渡す（`ownName`）
+    useEffect(() => {
+        if (userId && profile) setOwnName({ userId, displayName: profile.displayName ?? null, username: profile.username ?? null });
+    }, [userId, profile]);
     const [fetching, setFetching] = useState(true);
     const [saving, setSaving] = useState(false);
     const [avatarUploading, setAvatarUploading] = useState(false);
@@ -126,6 +133,8 @@ export default function ProfileEditPage() {
     // 変換中かどうか（IME-8。下の入力欄のコメントを見よ）
     const usernameComposing = useRef(false);
     const [displayName, setDisplayName] = useState("");
+    // 顔写真が無いときの頭文字。**打ちかけの名前ですぐ変わる**（アプリのプロフィールの編集と同じ）
+    const avatarInitial = faceInitial(displayName, username);
     const [bio, setBio] = useState("");
     const [homeLocation, setHomeLocation] = useState("");
     const [themeColor, setThemeColor] = useState("");
@@ -823,8 +832,13 @@ export default function ProfileEditPage() {
                                     onError={() => setAvatarError(true)}
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                    <UserCircleIcon className="w-10 h-10 text-white/30" />
+                                <div
+                                    className={`w-full h-full rounded-full flex items-center justify-center${avatarInitial ? ` ${FACE_INITIAL_RIM}` : ""}`}
+                                    style={avatarInitial ? { containerType: "size" } : undefined}
+                                >
+                                    {avatarInitial
+                                        ? <FaceInitialMark initial={avatarInitial} />
+                                        : <UserCircleIcon className="w-10 h-10 text-white/30" />}
                                 </div>
                             )}
                         </div>

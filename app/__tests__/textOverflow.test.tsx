@@ -42,7 +42,9 @@ describe("長い文字列で横に流れない", () => {
         ["app/components/ProfileLink.tsx", "{displayName}"],
     ])("%s の %s", (rel, needle) => {
         const src = read(rel);
-        const idx = src.indexOf(needle);
+        // 属性の値（`name={displayName}`）は字として描いていないので飛ばす（2026-12-01・顔の頭文字に名前を渡した）
+        let idx = src.indexOf(needle);
+        while (idx > 0 && src[idx - 1] === "=") idx = src.indexOf(needle, idx + 1);
         expect(idx, `${needle} が見つからない`).toBeGreaterThan(-1);
         // その要素（直前の開始タグ）に break-words があること
         const openTag = src.lastIndexOf("<", idx);

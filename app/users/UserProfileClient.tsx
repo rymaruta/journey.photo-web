@@ -1367,7 +1367,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         <div className="relative w-fit rounded-full lg:flex-shrink-0">
                             <div className="rounded-full border-4 border-bg bg-bg" data-avatar-frame>
                                 <div className="relative rounded-full">
-                                    <UserAvatar userId={userId} className={hasCover || showCoverFrame ? "w-[88px] h-[88px]" : "w-[72px] h-[72px]"} iconClassName="w-11 h-11" />
+                                    <UserAvatar userId={userId} name={displayName} username={shownUsername} className={hasCover || showCoverFrame ? "w-[88px] h-[88px]" : "w-[72px] h-[72px]"} iconClassName="w-11 h-11" />
                                     <ProfileColorRing themeColor={userProfile?.themeColor} />
                                 </div>
                             </div>

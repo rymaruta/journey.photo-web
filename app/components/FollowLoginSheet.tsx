@@ -103,7 +103,7 @@ export default function FollowLoginSheet({ targetUserId, targetName, targetHandl
                     </button>
                 </div>
                 <div className="px-[20px] pt-[8px] flex flex-col items-center text-center">
-                    <UserAvatar userId={targetUserId} className="w-16 h-16 ring-1 ring-line" iconClassName="w-8 h-8" />
+                    <UserAvatar userId={targetUserId} name={targetName} username={targetHandle} className="w-16 h-16 ring-1 ring-line" iconClassName="w-8 h-8" />
                     <h2 id={titleId} className="font-serif font-bold text-white m-0 mt-[12px] break-words" style={{ fontSize: "20px", lineHeight: 1.4 }}>
                         {title}
                     </h2>

@@ -200,15 +200,24 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
 /**
  * 目印の行を**すべて**探す。**コメント行は数えない**（「最終更新日」は
  * 注意書きにも出てくる）。同じ形が2か所にある画面（写真0枚の案内は
- * 投稿タブと年表タブの2つ）で、片方だけ直すのを防ぐ
+ * 投稿タブと年表タブの2つ）で、片方だけ直すのを防ぐ。
+ * **属性の値（`name={c.name}`）は字として描いていないので数えない**（2026-12-01・顔の頭文字に名前を渡した）
  */
 function findLines(file: string, needle: string): { src: string[]; hits: number[] } {
     const src = readFileSync(join(ROOT, file), "utf8").split("\n");
     const hits: number[] = [];
     src.forEach((l, i) => {
-        if (l.includes(needle) && !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l)) hits.push(i);
+        if (drawsAsText(l, needle) && !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l)) hits.push(i);
     });
     return { src, hits };
+}
+
+/** 行の中に、属性の値（`=` の直後）でない形で目印があるか */
+function drawsAsText(line: string, needle: string): boolean {
+    for (let at = line.indexOf(needle); at >= 0; at = line.indexOf(needle, at + 1)) {
+        if (line[at - 1] !== "=") return true;
+    }
+    return false;
 }
 
 /**
