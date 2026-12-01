@@ -38,8 +38,10 @@ export function isAdmin(event: AuthedEvent): boolean {
 
 /**
  * JSON エラーレスポンスの短縮形。
- * `code` はアプリが見分けるための**変わらない英字の印**（`error` は画面に出す日本語で、変わりうる）
+ * `code` はアプリが見分けるための**変わらない英字の印**（`error` は画面に出す日本語で、変わりうる）。
+ * `extra` は本文に足す欄（`error`・`code` は上書きしない）
  */
-export function jsonError(statusCode: number, message: string, code?: string) {
-    return { statusCode, headers: JSON_HEADERS, body: JSON.stringify(code ? { error: message, code } : { error: message }) };
+export function jsonError(statusCode: number, message: string, code?: string, extra?: Record<string, unknown>) {
+    const body = code ? { ...extra, error: message, code } : { ...extra, error: message };
+    return { statusCode, headers: JSON_HEADERS, body: JSON.stringify(body) };
 }
