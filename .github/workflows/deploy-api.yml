@@ -659,14 +659,16 @@ jobs:
 
       # 「Apple でサインイン」の口と Cognito のトリガー（札 journey.photo-ios#601・`api-user/serverless.apple-signin.yml`）は**別のスタック**。
       # 🔴 **リポジトリの変数 `APPLE_SIGNIN_ENABLED` が `true` のときだけ配る（既定は配らない）。** このスタックは
-      #    Cognito のプールにトリガー3つを付ける（本番のログイン全体に関わる・owner の承認が要る変更）。
+      #    Cognito のプールに付けるトリガー3つの関数を持つ（付けるのは Maintenance の `attach-apple-triggers`・owner が押す）。
       #    鍵（APNs の鍵に Sign in with Apple を足したもの・2026-11-23 owner）はもうあるので、鍵の有無では決めない。
       #    owner の OK のあとに変数を true にする（手順は iOS の `docs/APPLE_SIGNIN.md`。`ALLOW_CUSTOM_AUTH` の手順もそこ）。
       #    配らない環境のアプリはボタンを出さない（`GET /auth/apple/status` が無い＝404）。
       # 🔴 **このジョブの最後に配り、時間の上限を付ける（2026-12-01）。** もとは user API より先に配っていたが、
       #    11-29 14:25 から本番でこの段が毎回 19 分止まり、ジョブの上限（20 分）で取り消され、後ろの user API と
       #    ほかのスタックが3日出なかった（投稿の言葉の判定の直し・6497c00 が出せなかった）。今はこの段が止まっても、
-      #    ほかのスタックは先に出ている。止まった理由は Maintenance の `stack-status`（読むだけ）で見る。
+      #    ほかのスタックは先に出ている。止まる元と見ている serverless のカスタムリソース（`existing: true`）は、Apple のスタックからは
+      #    外した。api の PostConfirmation には残っている（札 #790）。止まる原因は見立てで、確かめられていない（下の `--verbose` の注記）。
+      #    また止まったら、Maintenance の `stack-status`（読むだけ）で見る。
       #    経路（`POST /auth/apple`・`GET`/`DELETE /user/signin-methods`）は本番にも staging にも前から在るので、
       #    user API の段の流量の設定はこの段を待たない（`scripts/__tests__/apiProtection.test.ts` の `AFTER_USER_EXISTING`）。
       #    🔴 新しい環境に初めて配るときや、user API が流量の設定を付ける**新しい経路**をこのスタックに足すときは、
@@ -696,6 +698,20 @@ jobs:
           APPLE_SIGNIN_WEB_CLIENT_ID: ${{ needs.config.outputs.envName == 'prod' && 'com.journeyphoto.web' || '' }}
         run: |
           set -euo pipefail
+          # 🔴 配る前の確かめ（読むだけ・`scripts/apple-retain-guard.js`）。今のスタックのカスタムリソース
+          # `AppleAuthChallengeCustomCognitoUserPool1` に `DeletionPolicy: Retain` が無いまま配ると、serverless の消す処理が
+          # プールからトリガー3つを外す（Apple と Google で入れなくなる）。無い（外し済み）か Retain なら進み、ほかは止める。
+          # スタックがまだ無い環境（初めて配る）だけは、雛形を読めなくても進む
+          stack="photo-gallery-apple-signin-${{ needs.config.outputs.envName }}"
+          if tpl="$(aws cloudformation get-template --stack-name "$stack" --query TemplateBody --output json 2>"$RUNNER_TEMP/apple-get-template.err")"; then
+            printf '%s' "$tpl" | node ../scripts/apple-retain-guard.js
+          elif grep -q "does not exist" "$RUNNER_TEMP/apple-get-template.err"; then
+            echo "スタック $stack はまだ無いので、確かめずに進みます（初めて配る）"
+          else
+            cat "$RUNNER_TEMP/apple-get-template.err" >&2
+            echo "::error::スタック $stack の雛形を読めませんでした。トリガーを外さないよう、ここで止めます"
+            exit 1
+          fi
           extra=()
           ready=false
           if [ "${SIGNIN_EMAIL_ENABLED:-}" = "true" ]; then
@@ -727,14 +743,15 @@ jobs:
           else
             echo "知らせの宛先がまだ無いので、取り消しのアラームは宛先なしのまま"
           fi
-          # `--verbose`: どの段（包む・上げる・スタックの更新・後片付け）で止まるかをログに出す（2026-12-01）。
-          # 11-29 14:29 の本番の回は、スタックの更新が 20 秒で済んだ（UPDATE_COMPLETE）のに、serverless が終わらず 18 分止まった。
-          # その後の回はスタックの更新まで行かずに止まった（stack-status のイベントに何も無い）。止まる場所はまだ分かっていない
+          # `--verbose`: どの段（包む・上げる・スタックの更新・後片付け）まで進んだかをログに出す（2026-12-01）。
+          # 11-26 から、カスタムリソース（`existing: true` の Cognito のトリガー）を持つこの段と api の段だけが止まっていた。
+          # 止まる原因は見立てで、確かめられていない（手元では再現しない）。Apple のスタックからは外し、トリガーは Maintenance の
+          # `attach-apple-triggers` で付ける（`api-user/serverless.apple-signin.yml` の注記）。api の PostConfirmation には残っている
+          # （札 #790）。プール名（`cognitoPoolName`）はもう渡さない
           npx serverless@3 deploy --verbose --config serverless.apple-signin.yml --stage ${{ needs.config.outputs.envName }} \
             --param "photosTable=${{ needs.config.outputs.photosTable }}" \
             --param "usersTable=${{ needs.config.outputs.usersTable }}" \
             --param "cognitoUserPoolId=${{ needs.config.outputs.cognitoUserPoolId }}" \
-            --param "cognitoPoolName=${{ needs.config.outputs.cognitoPoolName }}" \
             --param "appleSigninClientId=$APNS_TOPIC" \
             --param "appleSigninReady=$ready" \
             --param "apnsKeyId=$APNS_KEY_ID" \

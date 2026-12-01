@@ -195,7 +195,7 @@ describe("運用タスクの配線", () => {
             staging: { COGNITO_USER_POOL_ID: "ap-northeast-1_DSQ16c6vO", COGNITO_CLIENT_ID: "1qjl9c8gmqidigps55jhv4foi", USERS_TABLE: "staging-photo-gallery-users" },
         } as const;
         const bad: string[] = [];
-        for (const base of ["signin-readiness", "apple-signin-key", "allow-custom-auth", "users-ttl"]) {
+        for (const base of ["signin-readiness", "apple-signin-key", "allow-custom-auth", "attach-apple-triggers", "users-ttl"]) {
             for (const st of ["prod", "staging"] as const) {
                 const t = st === "prod" ? base : `${base}-staging`;
                 const env = stepEnvValues(t);
@@ -218,5 +218,27 @@ describe("運用タスクの配線", () => {
         for (const t of ["diagnose", "geocode-locations", "public-feed-index", "normalize-image-urls"]) {
             expect(opt.has(t), `${t} が選択肢から消えている`).toBe(true);
         }
+    });
+});
+
+// 書く作業は「下見が既定」。apply を付けるのは画面で apply を選んだときだけ（2026-12-01・確かめ役の指摘）。
+// `--apply` を素で書いたり、`inputs.apply || ...` のような別の形にすると、owner が下見のつもりで押した回が本番を書く
+describe("apply は選んだときだけ", () => {
+    it("apply の入力の既定は false", () => {
+        expect(src).toMatch(/\n {6}apply:\n {8}description: [^\n]*\n {8}type: boolean\n {8}default: false\n/);
+    });
+
+    it("run の中の --apply は、どれも `${{ inputs.apply && '--apply' || '' }}` の形だけ", () => {
+        const CANON = "${{ inputs.apply && '--apply' || '' }}";
+        const bad: string[] = [];
+        let seen = 0;
+        src.split("\n").forEach((line, i) => {
+            if (line.trimStart().startsWith("#") || !line.includes("--apply")) return;
+            const rest = line.split(CANON);
+            seen += rest.length - 1;
+            if (rest.some((part) => part.includes("--apply"))) bad.push(`${i + 1}: ${line.trim()}`);
+        });
+        expect(seen).toBeGreaterThan(10);
+        expect(bad, `下見が既定でない run: ${bad.join(" / ")}`).toEqual([]);
     });
 });
