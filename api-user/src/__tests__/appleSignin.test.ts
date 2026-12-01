@@ -527,7 +527,15 @@ describe("配り方（serverless.apple-signin.yml・deploy-api.yml・serverless.
     const userYml = readFileSync(join(root, "api-user", "serverless.yml"), "utf8");
     const wf = readFileSync(join(root, ".github", "workflows", "deploy-api.yml"), "utf8");
     const fnBlock = (name: string) => yml.slice(yml.indexOf(`  ${name}:`), yml.indexOf("\n  # ", yml.indexOf(`  ${name}:`) + 5));
-    const step = wf.slice(wf.indexOf("- name: Serverless deploy（Apple でサインイン"), wf.indexOf("- name: Serverless deploy\n", wf.indexOf("Apple でサインイン・別スタック")));
+    // Apple の段はジョブの最後（2026-12-01）。次の段（無ければファイルの終わり）まで
+    const stepAt = wf.indexOf("- name: Serverless deploy（Apple でサインイン");
+    const nextStep = wf.indexOf("\n      - name: ", stepAt + 1);
+    const step = wf.slice(stepAt, nextStep === -1 ? undefined : nextStep);
+
+    it("段を読めている（空の文字列で緑にしない）", () => {
+        expect(stepAt).toBeGreaterThan(0);
+        expect(step).toContain("--config serverless.apple-signin.yml");
+    });
 
     it("🔴 スタックは明示の切り替え（変数 APPLE_SIGNIN_ENABLED が true）のときだけ配る。既定は配らない", () => {
         expect(step).toContain("if: ${{ vars.APPLE_SIGNIN_ENABLED == 'true' }}");
