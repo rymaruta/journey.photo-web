@@ -5,6 +5,7 @@
 #
 # スタックごとに出すもの:
 #   1. スタックの状態（StackStatus・理由・最後の更新の時刻）
+#      🔴 --query の鍵は ASCII だけ（JMESPath は日本語の鍵を読めず、1回目の本番の回で全部空振りした）
 #   2. 終わっていない部品（*_IN_PROGRESS・*_FAILED）と、その理由
 #   3. 最近のイベント（新しい順・理由つき）
 #   4. スタックの Lambda の状態（ランタイム・State・LastUpdateStatus・理由・最後の更新の時刻）
@@ -40,7 +41,7 @@ for stack in ${STACKS//,/ }; do
 
     section "$stack"
     if ! aws cloudformation describe-stacks --region "$REGION" --stack-name "$stack" \
-        --query 'Stacks[0].{状態:StackStatus,理由:StackStatusReason,作成:CreationTime,最後の更新:LastUpdatedTime,DriftStatus:DriftInformation.StackDriftStatus}' \
+        --query 'Stacks[0].{Status:StackStatus,Reason:StackStatusReason,Created:CreationTime,LastUpdated:LastUpdatedTime,Drift:DriftInformation.StackDriftStatus}' \
         --output table; then
         echo "（スタックが読めません。名前か権限を確かめてください）"
         continue

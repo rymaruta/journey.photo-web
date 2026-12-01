@@ -38,6 +38,13 @@ describe("stack-status は読むだけ", () => {
         expect(code).not.toMatch(/Environment/);
     });
 
+    // 2026-12-01 の1回目の本番の回は、鍵を日本語にした --query が JMESPath で弾かれ、何も読めずに緑で終わった
+    it("--query の中は ASCII だけ（JMESPath は日本語の鍵を読めない）", () => {
+        const queries = [...code.matchAll(/--query\s+(['"])([\s\S]*?)\1/g)].map((m) => m[2]);
+        expect(queries.length).toBeGreaterThanOrEqual(5);
+        for (const q of queries) expect(q, q).toMatch(/^[\x20-\x7e]*$/);
+    });
+
     it("アカウントの番号を伏せる", () => {
         expect(code).toMatch(/echo "::add-mask::\$account"/);
     });
