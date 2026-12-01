@@ -308,7 +308,7 @@ async function main() {
         : "[attach] 完了。次に新規登録した人から user グループとプロフィール行に入ります");
 }
 
-module.exports = { planAttach, buildLambdaConfigUpdate, buildUpdateParams, buildDetachParams, listPoolsNamed, triggerFromArgs, policyAllowsPool, changedKeys, expectedFunctionName, poolNameForStage, READ_ONLY, TRIGGER, TRIGGERS };
+module.exports = { planAttach, buildLambdaConfigUpdate, buildUpdateParams, buildDetachParams, triggerFromArgs, policyAllowsPool, changedKeys, expectedFunctionName, poolNameForStage, READ_ONLY, TRIGGER, TRIGGERS };
 if (require.main === module) {
     main().catch((e) => { console.error(e); process.exit(1); });
 }
