@@ -1,25 +1,28 @@
 {
-  "_note": "利用者が書いて他人に見える文に使わせない言葉（App Store の審査 1.2）。読み込むときに contentFilter.ts の normalize（NFKC で全角半角をそろえる・小文字・カタカナをひらがなへ）を通すので、ここは読みやすい形で書いてよい。ja は空白と記号を除いた文の中の部分一致、en は単語（と単語の並び）で当てる。allow は ja の語を含むふつうの語で、当てる前に伏せる。ふつうの語に含まれやすい短い語（しね・氏ね・ブス・ホモ・オカマ・チョン・シナ人・ニガー・ガイジ・クンニ・基地外・池沼・土人、英語の porn・rape・fag など）は、地名・食べ物・日常の言い回し（わたしね・おかしな人・にがーい・〜くんに・ホモ牛乳・お釜・food porn・rape blossom）で当たるので入れていない。足したら contentFilter.test.ts の『ふつうの文』を流す。",
+  "_note": "利用者が書いて他人に見える文に使わせない言葉（App Store の審査 1.2）。読み込むときに contentFilter.ts の normalize（NFKC で全角半角をそろえる・小文字・カタカナをひらがなへ）を通すので、ここは読みやすい形で書いてよい。ja は文を語に分けて、語の境目から始まるときだけ当てる（かなで終わる語は終わりも境目にそろうときだけ。漢字で終わる語と jaOpenEnd の語は後ろに続いてよい。jaNotAfterKanji の語は、すぐ前が漢字なら当てない）。空白と記号は消さない（消すと「キレイ プール」がレイプに当たる）。en は単語（と単語の並び）で当て、enNotHashtag の語はハッシュタグのときは当てない。allow は ja の語を含むふつうの語で、当てる前に伏せる。jap は JAP（日本の略）と重なるので、単独では入れず、ひどい言い回しと複数形だけを入れている。ふつうの語に含まれやすい短い語（しね・氏ね・ブス・ホモ・オカマ・チョン・シナ人・ニガー・ガイジ・クンニ・基地外・池沼・土人、英語の porn・rape・fag など）は、地名・食べ物・日常の言い回し（わたしね・おかしな人・にがーい・〜くんに・ホモ牛乳・お釜・food porn・rape blossom）で当たるので入れていない。足したら contentFilter.test.ts の『語ごとの組』に、断る文と通す文を足す。",
   "ja": [
-    "死ね", "死んでしまえ", "死んでください", "しんでしまえ",
+    "死ね", "死ねばいい", "死んでしまえ", "死んでください", "しんでしまえ",
     "消えろ", "自殺しろ", "自害しろ", "首吊れ", "首つれ", "くびつれ", "首を吊れ",
-    "殺すぞ", "殺してやる", "殺したる", "ぶっ殺", "ぶっころ", "ころすぞ", "ころしてやる", "ぶち殺",
+    "殺すぞ", "殺してやる", "殺したる", "ぶっ殺", "ぶっころす", "ぶっころし", "ぶっころせ", "ぶっころさ", "ころすぞ", "ころしてやる", "ぶち殺",
     "刺すぞ", "刺してやる", "燃やすぞ", "住所晒", "住所さらす", "晒してやる",
     "生きる価値ない", "生きる価値がない", "生きてる価値ない", "ゴミ人間", "クズ人間", "人間のクズ",
     "キチガイ", "気違い", "気狂い",
-    "ジャップ", "チョンコ", "支那人", "朝鮮人は死", "韓国人は死", "中国人は死",
+    "ジャップ", "チョンコ", "支那人", "朝鮮人は死ぬべき", "韓国人は死ぬべき", "中国人は死ぬべき", "朝鮮人は死んでほしい", "韓国人は死んでほしい", "中国人は死んでほしい",
     "おまんこ", "まんこ見", "ちんこ", "ちんぽ", "フェラチオ", "レイプ", "強姦",
-    "ヤリマン", "ヤリチン", "ハメ撮り", "中出し", "パイズリ", "手コキ", "援交", "援助交際", "パパ活",
+    "ヤリマン", "ヤリチン", "ハメ撮り", "中出し", "生中出し", "パイズリ", "手コキ", "援交", "援助交際", "パパ活",
     "セックスしよ", "犯すぞ", "犯してやる"
   ],
   "en": [
     "fuck", "fucks", "fucked", "fucker", "fuckers", "fucking", "fuckin", "fck", "fuk", "motherfucker", "motherfucking",
     "cunt", "cunts", "whore", "whores", "slut", "sluts", "bitch", "bitches", "dickhead", "asshole", "assholes",
     "porno", "blowjob", "handjob", "dildo", "raped", "rapist", "nudes",
-    "nigger", "niggers", "nigga", "niggas", "faggot", "faggots", "retard", "retarded", "tranny", "kike", "spic", "chink", "gook", "wetback", "jap", "japs",
+    "nigger", "niggers", "nigga", "niggas", "faggot", "faggots", "retard", "retarded", "tranny", "kike", "spic", "chink", "gook", "wetback", "japs", "dirty jap", "filthy jap", "stupid jap", "jap go home", "go home jap",
     "kys", "kill yourself", "kill urself", "go die", "hang yourself", "i will kill you", "ill kill you", "i'll kill you", "im going to kill you", "i am going to kill you", "i will rape you",
     "you should die", "nobody likes you"
   ],
+  "jaOpenEnd": ["ぶっころす", "ぶっころし", "ぶっころせ", "ぶっころさ", "セックスしよ", "生きる価値ない", "生きる価値がない", "生きてる価値ない"],
+  "jaNotAfterKanji": ["中出し"],
+  "enNotHashtag": ["fck"],
   "allow": [
     "ぱちんこ", "ちんこう", "ちんこん", "ちんこく", "ちんこつ", "ちんこぶ",
     "ぐれいぷ", "ぷれいぷ", "とれいぷ",
