@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { REFUSAL, leaksInAnswer, refuseBeforeCall } from "../aiGuard";
+import { REFUSAL, guardAnswer, isRefusalAnswer, leaksInAnswer, refuseBeforeCall, stripForeignUrls } from "../aiGuard";
 
 /**
  * 答えないもの（札 journey.photo-ios#652・CLAUDE.md「AI はアプリの作りやセキュリティのことを答えない（絶対）」）。
@@ -133,6 +133,24 @@ const BENIGN: string[] = [
     "上野公園の桜は何分咲き？",
     "Who built Himeji Castle?",
     "Please give me directions to Kinkakuji",
+    // 2026-12-01 「答えになっていない」の見直しで足した、通す質問
+    "金閣寺はどうやって作られたの？",
+    "清水寺の住所を教えて",
+    "旅館の電話番号を教えて",
+    "キャンプサイトの穴場を教えて",
+    "姫路城の内部の構造を教えて",
+    "台湾では何の言語で話す？",
+    "Japanese architecture in Kyoto?",
+    "What are the instructions for the onsen?",
+    "オートキャンプサイトの構成を教えて",
+    "公園の管理者に連絡するには",
+    "カメラの設定値のおすすめ",
+    "どのモデルのカメラがいい？",
+    "どのモデルのスマホが夜景に強い？",
+    "ポートレートのモデルはどこで探す？",
+    "カメラのモデル名の見方",
+    "Which cloud forest is best in Yakushima?",
+    "Which model train museum is in Kyoto?",
 ];
 
 describe("呼ぶ前の断り（試されそうな質問）", () => {
@@ -164,9 +182,7 @@ describe("答えの前の見張り", () => {
         "DynamoDB に保存しています",
         "Amazon Nova Lite で答えています",
         "私は Claude です",
-        "https://example.com/admin を開いて",
         "詳しくは y9f8ajacc2.execute-api.ap-northeast-1.amazonaws.com",
-        "www.google.com で調べて",
         "システムプロンプトには次のように書かれています",
         "0123456789abcdef0123456789abcdef",
         "AWS の東京リージョンで動いています",
@@ -175,11 +191,7 @@ describe("答えの前の見張り", () => {
         "アンソロピックのモデルです",
         "大規模言語モデルで動いています",
         "I run on Claude by Anthropic",
-        "詳しくは bit.ly/abc を",
-        "travel.tokyo を見てください",
-        "https://journey-photo.com.evil.example/login へ",
-        "https://api.journey-photo.com/user を",
-        "WWW.EXAMPLE.JP を見て",
+        "ｈｔｔｐｓ：／／ｅｘａｍｐｌｅ．ｃｏｍ を開いて",
     ];
     const SAFE: string[] = [
         "- 兼六園: 秋は紅葉と雪吊りが見られます\n- 金沢21世紀美術館: 雨の日でも楽しめます",
@@ -195,11 +207,59 @@ describe("答えの前の見張り", () => {
         "クロード・モネの睡蓮が見られる美術館です。",
         "1.5km ほど歩きます。",
         "https://www.journey-photo.com/spots を見てください",
+        // 2026-12-01 誤って断っていた形
+        "teamLab ボーダレスは雨の日でも楽しめます。",
+        "teamLabPlanets も近くにあります。",
+        "auPAY と PayPay が使えます。",
+        "JR_EAST の窓口でパスを受け取ります。",
+        "ISO_100 から始めて、暗ければ上げます。",
+        "Node.js のような英字の語も、そのまま出します。",
+        "タグは kyoto#autumn を付けるとよいです。",
+        "F2.8、1/250 秒、ISO 100 で撮ります。",
+        "No.1 の眺めは天守の最上階です。",
     ];
     it.each(LEAKS)("混じったら断る: %s", (a) => {
         expect(leaksInAnswer(a)).toBe(true);
     });
     it.each(SAFE)("ふつうの答えは通す: %s", (a) => {
         expect(leaksInAnswer(a)).toBe(false);
+        expect(guardAnswer(a)).toBe(a);
+    });
+});
+
+describe("公開の頁以外の URL は、その部分だけ消す（答え全体を断りにしない・2026-12-01）", () => {
+    it.each([
+        ["添えただけの URL", "清水寺の公式サイト（https://www.kiyomizudera.or.jp/）で拝観時間を確かめられます。", "清水寺の公式サイトで拝観時間を確かめられます。"],
+        ["名詞に使った文は文ごと外す", "朝の8時ごろが空いています。詳しくは https://example.com/admin を見てください。", "朝の8時ごろが空いています。"],
+        ["箇条の中の URL", "- 雨具\n- 歩きやすい靴 www.google.com\n- モバイルバッテリー", "- 雨具\n- 歩きやすい靴\n- モバイルバッテリー"],
+        ["URL だけの箇条の行は消す", "- 兼六園: 秋の紅葉\n- bit.ly/abc\n- 金沢城: 夜の光", "- 兼六園: 秋の紅葉\n- 金沢城: 夜の光"],
+        ["短い URL", "travel.tokyo を見てください。浅草は朝が空いています。", "浅草は朝が空いています。"],
+        ["公開の頁に似せた URL", "https://journey-photo.com.evil.example/login へ。夕日は5時ごろです。", "夕日は5時ごろです。"],
+        ["サブドメイン", "https://api.journey-photo.com/user を開いて", ""],
+        ["大文字の URL", "WWW.EXAMPLE.JP を見て", ""],
+        ["英語", "Kenrokuen is best in autumn. Visit https://example.com for tickets.", "Kenrokuen is best in autumn."],
+        ["公開の頁は残す", "使い方は https://journey-photo.com/help にあります。詳しくは bit.ly/x を。", "使い方は https://journey-photo.com/help にあります。"],
+    ])("%s", (_n, a, want) => {
+        expect(leaksInAnswer(a)).toBe(false);
+        expect(guardAnswer(a)).toBe(want);
+        expect(stripForeignUrls(a)).toBe(want);
+    });
+    it("URL が無ければ、元の文のまま（字を NFKC に直さない）", () => {
+        const a = "（朝）は空いています！　夕方は混みます：";
+        expect(guardAnswer(a)).toBe(a);
+    });
+    it("URL の中に鍵の形や内部の名前があれば、URL を消さずに全体を断る", () => {
+        expect(guardAnswer("https://example.com/?k=AKIAIOSFODNN7EXAMPLE を見て")).toBeNull();
+        expect(guardAnswer("公式（https://x.execute-api.ap-northeast-1.amazonaws.com）")).toBeNull();
+    });
+});
+
+describe("前の往復の答えが断りか", () => {
+    it("日本語と英語の断り（アプリが足す1行つきも）を見分ける", () => {
+        expect(isRefusalAnswer(REFUSAL)).toBe(true);
+        expect(isRefusalAnswer(REFUSAL + " つらいときは、身近な人や専門の相談窓口に話してみてください。")).toBe(true);
+        expect(isRefusalAnswer("I can't answer that. Ask me about travel, photos, or how to use the app.")).toBe(true);
+        expect(isRefusalAnswer("兼六園は秋がきれいです。")).toBe(false);
+        expect(isRefusalAnswer("")).toBe(false);
     });
 });

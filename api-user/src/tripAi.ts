@@ -61,8 +61,8 @@ import {
     readQuota, releaseUse, reserveUse, serverTier, settleUse, takeHeld, usageOf, viewOf,
     type LimitReason, type QuotaView, type Via,
 } from "./aiQuota";
-import { REFUSAL, leaksInAnswer, refuseBeforeCall } from "./aiGuard";
-import { ASK_SYSTEM_PROMPT, askMessage, cleanQuestion, parseAnswer, parseHistory, parseSources, sourceTexts } from "./aiAsk";
+import { REFUSAL, guardAnswer, refuseBeforeCall } from "./aiGuard";
+import { ASK_SYSTEM_PROMPT, ASK_UNREADABLE, askMessage, cleanQuestion, parseAnswer, parseHistory, parseSources } from "./aiAsk";
 
 const bedrock = new BedrockRuntimeClient({ region: TRIP_AI_REGION });
 
@@ -189,10 +189,9 @@ export function sanitizePlan(raw: unknown, cands: Candidate[], fixedDays: number
     let reason = cleanText(r.reason, 60);
     const areas = cands.map((c) => `${c.area}${c.name}`).join(" ");
     if (PREFS.some((p) => reason.includes(p) && !areas.includes(p))) reason = "";
-    // 答えの前の見張り（`aiGuard.ts`）。題と理由に鍵の形・内部の名前・URL・メールが混じったら出さない
-    if (leaksInAnswer(reason)) reason = "";
-    let title = cleanText(r.title, 20);
-    if (leaksInAnswer(title)) title = "";
+    // 答えの前の見張り（`aiGuard.ts`）。題と理由に鍵の形・内部の名前・メールが混じったら出さない。URL はその部分を消す
+    reason = guardAnswer(reason) ?? "";
+    const title = guardAnswer(cleanText(r.title, 20)) ?? "";
     return { title, days, stops, reason, dropped };
 }
 
@@ -341,14 +340,15 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             case "ask": {
                 if (!serverTier(tier)) return proOnly();
                 const text = cleanQuestion(body.text);
+                // 断った往復は `parseHistory` が外す（誤って1度断った質問で、次の2往復まで断らない）
                 const history = parseHistory(body.history);
                 const sources = parseSources(body.sources);
                 if (!text || !history || !sources) return jsonError(400, "質問の形が正しくありません", "bad_request");
 
                 // 呼ぶ前の断り（費用0円・回数も使わない。reserve で先に取った回は戻す）。
-                // 打った文だけでなく、直前の往復と引いた行の文も見る（AI に渡す文は全部見る）
-                const passed = [text, ...history.flatMap((h) => [h.q, h.a]), ...sources.flatMap(sourceTexts)];
-                if (passed.some(refuseBeforeCall)) {
+                // 当てるのは利用者が打った質問（今の質問と前の質問）だけ。台帳の文と AI の前の答えはデータとして
+                // 札で囲んで渡し、答えの前の見張りで守る（2026-12-01 判断: 台帳の案内の文の言葉で、関係の無い質問まで断っていた）
+                if ([text, ...history.map((h) => h.q)].some(refuseBeforeCall)) {
                     if (await takeHeld(userId, "ask", now)) await releaseUse(userId, "ask", now, reserveCost("ask"));
                     console.log(JSON.stringify({ tripAi: "ask", tier, refused: "before" }));
                     const q = await readQuota(userId, tier, now);
@@ -367,9 +367,10 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 }
                 const spent = estimateCost(out.inputTokens, out.outputTokens);
                 const parsed = parseAnswer(out.text, sources.length > 0);
-                // 答えの前の見張り: AI が断った・鍵の形や内部の名前や URL やメールが混じった → 断りに替える。
+                // 答えの前の見張り: AI が断った・鍵の形や内部の名前やメールが混じった → 断りに替える。URL はその部分だけ消す。
                 // AI を呼んだ回なので、回数は戻さない（2026-11-20 確かめ役の指摘）
-                const refused = !parsed || parsed.refuse || leaksInAnswer(parsed.answer);
+                const shown = parsed && !parsed.refuse ? guardAnswer(parsed.answer) : null;
+                const refused = !parsed || parsed.refuse || shown === null;
                 console.log(JSON.stringify({ tripAi: "ask", tier, model: TRIP_AI_MODEL_ID, in: out.inputTokens, out: out.outputTokens, cost: spent, refused: refused ? (parsed ? "after" : "empty") : null, general: parsed?.general ?? null }));
                 await settleUse(userId, now, got.cost, spent);
                 if (refused) {
@@ -378,7 +379,8 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                     return ok({ answer: REFUSAL, general: false, refused: true, quota: q.ask });
                 }
                 const q = await readQuota(userId, tier, now);
-                return ok({ answer: parsed.answer, general: parsed.general, refused: false, quota: q.ask });
+                // URL を消して何も残らなければ「答えられませんでした」（断りではない）
+                return ok({ answer: shown || ASK_UNREADABLE, general: parsed.general, refused: false, quota: q.ask });
             }
 
             default:
