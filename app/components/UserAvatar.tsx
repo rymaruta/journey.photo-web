@@ -68,10 +68,12 @@ export default function UserAvatar({ userId, className = "w-10 h-10", iconClassN
         : "";
 
     const initial = faceInitial(name, username);
+    // 頭文字を出すときは、地の丸の内側に 1px の縁（白 12%・アプリの `FaceInitialMark` と同じ）
+    const showsInitial = !!initial && !(url && !error);
 
     return (
         <div
-            className={`${className} rounded-full overflow-hidden bg-white/10 flex items-center justify-center flex-shrink-0`}
+            className={`${className} rounded-full overflow-hidden bg-white/10 flex items-center justify-center flex-shrink-0${showsInitial ? ` ${FACE_INITIAL_RIM}` : ""}`}
             // 頭文字の大きさを丸の幅から決める（`cqw`）。外枠の大きさはクラスで決まっているので、中身で変わらない
             style={initial ? { containerType: "size" } : undefined}
         >
@@ -92,6 +94,9 @@ export default function UserAvatar({ userId, className = "w-10 h-10", iconClassN
         </div>
     );
 }
+
+/** 頭文字の地の丸の内側の縁（白 12%・1px。アプリの `FaceInitialMark.rimOpacity` と同じ） */
+export const FACE_INITIAL_RIM = "ring-1 ring-inset ring-white/12";
 
 /**
  * 頭文字の字（顔の丸の中に置く）。**外枠に `containerType: "size"` を付けて使う**（字の大きさを丸の幅から決める `cqw`）。

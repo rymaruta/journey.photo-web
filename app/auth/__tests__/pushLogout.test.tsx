@@ -135,3 +135,13 @@ describe("ログアウトとプッシュの宛先", () => {
         expect(localStorage.getItem("jp_feedback_draft:anon")).toBeNull();
     });
 });
+
+// 読んであった自分の名前（自分の顔の頭文字・`ownName`）も、ログアウトで捨てる（2026-12-01）
+describe("ログアウトと自分の名前", () => {
+    it("自分の名前を捨てる", async () => {
+        const { getOwnName, setOwnName } = await import("../../../lib/utils/ownName");
+        setOwnName({ userId: "u1", displayName: "みなと", username: "minato" });
+        await loginThenLogout();
+        expect(getOwnName(), "ログアウトしても前の人の名前が残っている").toBeNull();
+    });
+});

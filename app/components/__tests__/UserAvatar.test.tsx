@@ -11,6 +11,16 @@ vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://site.test");
 const { default: UserAvatar } = await import("../UserAvatar");
 
 describe("UserAvatar", () => {
+    // 頭文字の地の丸の内側に 1px の縁（白 12%・アプリの `FaceInitialMark` と同じ）。写真を出すときは付けない（2026-12-01）
+    it("頭文字を出すときだけ、地の丸の内側に縁を付ける", () => {
+        const { container } = render(<UserAvatar userId="" name="みなと" />);
+        expect(container.querySelector("[data-face-initial]")).not.toBeNull();
+        expect((container.firstChild as HTMLElement).className).toContain("ring-white/12");
+        const photo = render(<UserAvatar userId="u1" name="みなと" />);
+        expect(photo.container.querySelector("img")).not.toBeNull();
+        expect((photo.container.firstChild as HTMLElement).className).not.toContain("ring-white/12");
+    });
+
     // **出すのは配信の既定ドメインではなくサイトのドメイン。**
     // どちらも同じ配信の別名だが、1ページの中でホストが割れると
     // 接続がもう1本増え、Service Worker の控えも二重になる

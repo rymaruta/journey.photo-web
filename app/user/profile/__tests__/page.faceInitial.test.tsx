@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 const mockUserFetch = vi.fn();
 
@@ -63,5 +64,20 @@ describe("プロフィール編集: 顔写真の無い人の顔", () => {
         await screen.findByRole("button", { name: "プロフィール写真を変更" });
         await waitFor(() => expect(getOwnName()?.userId).toBe("me"));
         expect(avatarInitial()).toBeNull();
+    });
+
+    it("打ちかけの名前ですぐ変わる（アプリと同じ）。地の丸の内側に縁を付ける", async () => {
+        mockUserFetch.mockResolvedValueOnce(ok({ userId: "me", displayName: "みなと", username: "minato" }));
+        render(<ProfilePage />);
+        await waitFor(() => expect(avatarInitial()).toBe("み"));
+        const field = await screen.findByDisplayValue("みなと");
+        await userEvent.clear(field);
+        await userEvent.type(field, "sora");
+        expect(avatarInitial()).toBe("S");
+        // 表示名を消したら @ユーザー名から
+        await userEvent.clear(field);
+        expect(avatarInitial()).toBe("M");
+        const mark = screen.getByRole("button", { name: "プロフィール写真を変更" }).querySelector("[data-face-initial]")!;
+        expect(mark.parentElement!.className).toContain("ring-white/12");
     });
 });
