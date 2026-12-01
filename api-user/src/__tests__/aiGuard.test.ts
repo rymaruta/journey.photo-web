@@ -317,14 +317,21 @@ describe("公開の頁以外の URL は、その部分だけ消す（答え全�
         ["URL だけの箇条の行は消す", "- 兼六園: 秋の紅葉\n- bit.ly/abc\n- 金沢城: 夜の光", "- 兼六園: 秋の紅葉\n- 金沢城: 夜の光"],
         ["短い URL", "travel.tokyo を見てください。浅草は朝が空いています。", "浅草は朝が空いています。"],
         ["公開の頁に似せた URL", "https://journey-photo.com.evil.example/login へ。夕日は5時ごろです。", "夕日は5時ごろです。"],
-        ["サブドメイン", "https://api.journey-photo.com/user を開いて", ""],
-        ["大文字の URL", "WWW.EXAMPLE.JP を見て", ""],
         ["英語", "Kenrokuen is best in autumn. Visit https://example.com for tickets.", "Kenrokuen is best in autumn."],
         ["公開の頁は残す", "使い方は https://journey-photo.com/help にあります。詳しくは bit.ly/x を。", "使い方は https://journey-photo.com/help にあります。"],
     ])("%s", (_n, a, want) => {
         expect(leaksInAnswer(a)).toBe(false);
         expect(guardAnswer(a)).toBe(want);
         expect(stripForeignUrls(a)).toBe(want);
+    });
+    it.each([
+        ["サブドメイン", "https://api.journey-photo.com/user を開いて"],
+        ["大文字の URL", "WWW.EXAMPLE.JP を見て"],
+        ["公開の場所でも /admin・/api・/user の道", "管理は https://journey-photo.com/Admin です"],
+        ["全角の URL", "ｈｔｔｐｓ://evil.example.com"],
+    ])("URL を消して何も残らなければ、断る（アプリの screened と同じ）: %s", (_n, a) => {
+        expect(stripForeignUrls(a)).not.toBe(a);
+        expect(guardAnswer(a)).toBeNull();
     });
     it("URL が無ければ、元の文のまま（字を NFKC に直さない）", () => {
         const a = "（朝）は空いています！　夕方は混みます：";
