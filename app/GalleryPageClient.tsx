@@ -27,7 +27,7 @@ import type { HomePlaceCard } from "../lib/data/homePlaceTiles";
 import { useMySaves } from "../lib/hooks/useMySaves";
 import GuestHome from "./components/home/GuestHome";
 import MemberHome, { MemberHomeSkeleton, type HomeTabKey } from "./components/home/MemberHome";
-import { HIDE_WHEN_SIGNED_IN_ATTR, SHOW_WHEN_SIGNED_IN_ATTR, clearSignedInHint } from "../lib/utils/signedInHint";
+import { HIDE_WHEN_SIGNED_IN_ATTR, SHOW_WHEN_SIGNED_IN_ATTR, clearSignedInHint, markSignedInHintReady } from "../lib/utils/signedInHint";
 import OfflineBand from "./components/home/OfflineBand";
 import Link from "next/link";
 import { ROUTES } from "../lib/routes";
@@ -172,6 +172,8 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   }, [authLoading, isAuthenticated, filters.scope, setFilters, surface]);
 
   // 確かめ終わってログインしていなかったら、ちらつき止めの印を外す（控えが古いだけの人にも、すぐログインの前のホームを出す）
+  // JS が読めて組み上がった印（描く前のスクリプトの時計が、骨組みのまま印を外してしまわないように）
+  React.useEffect(() => { markSignedInHintReady(); }, []);
   React.useEffect(() => {
     if (!authLoading && !isAuthenticated) clearSignedInHint();
   }, [authLoading, isAuthenticated]);
@@ -556,7 +558,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
         {/* ログインを確かめている間（静的な HTML も同じ）: ログインしていそうな端末ではログインの前のホームを隠し、
             ログインのあとの形の骨組みを出す（どちらのホームも一瞬出さない・`lib/utils/signedInHint.ts`）。
             ログインの前のホームは HTML に残る（検索の入口: h1・写真・地図のリンク） */}
-        {authLoading && <div {...{ [SHOW_WHEN_SIGNED_IN_ATTR]: "" }} data-testid="home-auth-pending"><MemberHomeSkeleton /></div>}
+        {authLoading && <div {...{ [SHOW_WHEN_SIGNED_IN_ATTR]: "" }} data-testid="home-auth-pending"><MemberHomeSkeleton locale={loc} /></div>}
         <div {...(authLoading ? { [HIDE_WHEN_SIGNED_IN_ATTR]: "" } : {})}>
         <GuestHome locale={loc} heading={headingBlock} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                    placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}

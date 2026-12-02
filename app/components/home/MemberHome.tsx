@@ -160,14 +160,18 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
  * **ログインを確かめている間の骨組み**（ログインしていそうな端末だけに出る・`lib/utils/signedInHint.ts`）。
  * ログインのあとのホームと同じ並び（輪の列 → タブの行 → 投稿の形）で高さを取り、確かめ終わって中身に替わっても位置が飛ばない
  */
-export function MemberHomeSkeleton() {
+export function MemberHomeSkeleton({ locale }: { locale: "ja" | "en" }) {
+    // 本物（`MemberHome`）と同じグリッドと真ん中の段の幅。確かめ終わって中身に替わっても横へ跳ばない
     return (
-        <div className="w-full max-w-xl mx-auto lg:max-w-[520px] lg:mx-0" aria-busy="true">
-            <div aria-hidden="true" className="flex gap-4 py-2" style={{ minHeight: 96 }}>
-                {[0, 1, 2, 3].map((k) => <span key={k} className="rounded-full bg-surface-4" style={{ width: 66, height: 66 }} />)}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:items-start" aria-busy="true">
+            <div className="w-full max-w-xl mx-auto lg:max-w-[520px]">
+                {/* 輪は自分の1つ（ログインした人の輪の列はまず自分から） */}
+                <div aria-hidden="true" className="flex py-2" style={{ minHeight: 96 }}>
+                    <span className="rounded-full bg-surface-4" style={{ width: 66, height: 66 }} />
+                </div>
+                <div aria-hidden="true" className="border-b border-line mb-1" style={{ height: 45 }} />
+                <div className="-mx-4 sm:mx-0"><FeedSkeleton locale={locale} /></div>
             </div>
-            <div aria-hidden="true" className="border-b border-line mb-1" style={{ height: 45 }} />
-            <div className="-mx-4 sm:mx-0"><FeedSkeleton locale="ja" /></div>
         </div>
     );
 }
