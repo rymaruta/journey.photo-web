@@ -3,8 +3,6 @@
 import { flushSpotWants, queueSpotWant } from "../../lib/utils/spotWants";
 import React from "react";
 import Link from "next/link";
-import { BookmarkIcon as BookmarkOutline } from "@heroicons/react/24/outline";
-import { BookmarkIcon as BookmarkSolid } from "@heroicons/react/24/solid";
 import WantFlagIcon from "./WantFlagIcon";
 import { useAuth } from "../auth/context";
 import { useSavedSpots, type SavedSpots } from "../../lib/hooks/useSavedSpots";
@@ -41,7 +39,8 @@ import { track, WISH_VIA } from "../../lib/utils/analytics";
  *
  * ## 形は2つ（`variant`）
  *
- *  - `pill` … 撮影地ページ（これまでの形・しおりの印）
+ *  - `pill` … 丸い札（今日の一問の答え・地図のスポットの札）。印は板の旗（`WantFlagIcon`）。
+ *    2026-12-02（札 journey.photo-ios#799）まで、ここだけ heroicons のしおりで、同じ「行きたい」の印が画面ごとに割れていた
  *  - `tile` … 観光スポットのページの行動の札。**高さ 44・角 12・旗の印を字の左**、
  *    入れたあとは真鍮 16% の地と塗った旗（2026-12-02 判断・下の `TILE`）。
  *    **並べる親は `grid grid-cols-3`**（`flex-1` だと、外箱で包んだ側だけ
@@ -107,16 +106,16 @@ export default function SaveSpotButton({
     const trip = variant === "trip";
     const tile = variant === "tile" || trip;
     const base = trip ? TRIP_TILE : tile ? TILE : BTN;
-    // 印: 撮影地の丸い札はしおり、観光スポットの札と写真の「次の旅へ」は板の旗（`WantFlagIcon`・2026-12-02 判断。以前の札はハート）
-    const IconOff = tile ? WantFlag : BookmarkOutline;
-    const IconOn = tile ? WantFlagFilled : BookmarkSolid;
+    // 印: どの形も板の旗（`WantFlagIcon`・2026-12-02 判断・札 journey.photo-ios#799）。以前は観光スポットの札がハート、丸い札がしおりだった。
+    // 丸い札は入れたあと白い塗りなので、旗は墨（`currentColor`・真鍮は黒地の上だけ）
     // タイルの印は縮ませない（狭い列で字に押されて幅0まで潰れた・英語の 320px）
     const iconClass = trip ? TRIP_ICON : tile ? TILE_WANT_ICON : "w-5 h-5";
     const tileOff = trip ? TRIP_OFF : TILE_OFF;
     const tileOn = trip ? TRIP_ON : TILE_ON;
     const tileText = trip ? TRIP_TEXT : TILE_TEXT;
     const tileMinH = trip ? TRIP_MIN_H : TILE_MIN_H;
-    const wantLabel = tile ? (en ? "Want to go" : "行きたい") : (en ? "Save to want-to-go" : "行きたい");
+    // 英語も形によらず「Want to go」（アプリと同じ・2026-12-02。以前の丸い札は「Save to want-to-go」だった）
+    const wantLabel = en ? "Want to go" : "行きたい";
 
     // 未ログインで押したとき、登録のあとで1回だけ保存するための合言葉（`wishAfterLogin.ts`・#432）
     const [nonce] = React.useState(newWishNonce);
@@ -163,7 +162,7 @@ export default function SaveSpotButton({
                 style={variant === "icon" ? { touchAction: "manipulation", minWidth: 44, minHeight: 44 } : { touchAction: "manipulation", minHeight: tile ? tileMinH : 44 }}
             >
                 {variant === "icon" ? <WantFlagIcon className="text-accent" style={ICON_STYLE} /> : <>
-                <IconOff className={iconClass} aria-hidden />
+                <WantFlagIcon className={iconClass} />
                 {tile ? <span className={tileText}>{wantLabel}</span> : wantLabel}
                 </>}
             </Link>
@@ -232,9 +231,7 @@ export default function SaveSpotButton({
                     : `${base} ${saved ? "bg-primary ring-primary text-ink hover:brightness-110" : "bg-white/10 ring-white/20 text-white hover:bg-white/20"} disabled:opacity-60`}
                 style={{ touchAction: "manipulation", minHeight: tile ? tileMinH : 44 }}
             >
-                {saved
-                    ? <IconOn className={iconClass} aria-hidden />
-                    : <IconOff className={iconClass} aria-hidden />}
+                <WantFlagIcon filled={saved === true} className={iconClass} />
                 {tile ? (
                     <span className={tileText}>{trip ? wantLabel : saved ? (en ? "Saved" : "保存済み") : wantLabel}</span>
                 ) : saved === undefined
@@ -267,10 +264,6 @@ export default function SaveSpotButton({
         </div>
     );
 }
-
-/** 札の旗（線）と、入れたあとの旗（塗り）。heroicons と同じ形で渡せるように包む */
-const WantFlag = ({ className }: { className?: string }) => <WantFlagIcon className={className} />;
-const WantFlagFilled = ({ className }: { className?: string }) => <WantFlagIcon filled className={className} />;
 
 /** 印だけの旗（`icon`）。見た目 24・当たり 44（板 03「押せるものは 44」）。写真の下の黒地なので真鍮。形は札と同じ板の旗（`WantFlagIcon`） */
 const ICON_BTN = "inline-flex items-center justify-center rounded-full disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-95 transition";

@@ -90,7 +90,7 @@ describe("人のページの旅の記録", () => {
         // 線は畳んで始める（束 1 U5）。開いてから数える
         fireEvent.click(screen.getByTestId("travel-route-toggle"));
         // フォロワー限定（アメリカ）は国に入らない
-        expect(screen.getByTestId("travel-countries").textContent).toBe("2の国と地域フランス、スペイン");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("2国と地域フランス/スペイン");
         // パリ → バルセロナの1区間（ニューヨークへの線は無い）
         expect(screen.getByTestId("travel-route").querySelectorAll("[data-seg]")).toHaveLength(1);
     });

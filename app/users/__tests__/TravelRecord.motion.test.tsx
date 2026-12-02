@@ -80,8 +80,27 @@ describe("旅の記録の線", () => {
 
     it("距離は 3 桁区切り・国は3つまで「ほか N」・年は「年から」", () => {
         renderIt();
-        expect(screen.getByTestId("travel-distance").textContent).toBe("12,346km写真をつないだ距離");
-        expect(screen.getByTestId("travel-countries").textContent).toBe("4の国と地域日本、台湾、フランスほか1");
+        expect(screen.getByTestId("travel-distance").textContent).toBe("12,346km旅した距離撮影地を直線で結んだ合計");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("4国と地域日本/台湾/フランス ほか1");
         expect(screen.getByTestId("travel-record").textContent).toContain("2023 年から");
+    });
+
+    // 2026-12-02 札 journey.photo-ios#806: 呼び方をアプリ（`TravelRecordView`・`TravelRecordScreenText`・`ProfileTravelRecord.distanceNote`）にそろえる
+    it("🔴 言葉はアプリと同じ: 「旅した距離」と「撮影地を直線で結んだ合計」、国は「国と地域」。実際の移動距離ではないと言う", () => {
+        renderIt();
+        const record = screen.getByTestId("travel-record");
+        expect(record.textContent).not.toContain("写真をつないだ距離");
+        expect(record.textContent).not.toContain("の国と地域");
+        expect(screen.getByTestId("travel-distance-caption").textContent).toBe("撮影地を直線で結んだ合計");
+        expect(screen.getByTestId("travel-distance").getAttribute("title")).toBe("撮影地を直線で結んだ合計で、実際に歩いた、乗った距離ではありません");
+        expect(record.querySelector("a")!.getAttribute("aria-label"))
+            .toBe("旅の記録。旅した距離 12,346 キロメートル、撮影地を直線で結んだ合計で、実際に歩いた、乗った距離ではありません。訪れた国と地域 4、日本、台湾、フランス、ペルー。撮影地マップを開く");
+        expect(record.textContent).not.toMatch(/[・·]/);
+    });
+
+    it("英語の表示もアプリと同じ短い語（Distance・Countries）", () => {
+        render(<TravelRecord distanceKm={10} countries={["France", "Spain"]} coordinates={COORDS} firstYear={2023} href="/map" locale="en" />);
+        expect(screen.getByTestId("travel-distance").textContent).toBe("10kmDistanceStraight lines between photo locations");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("2CountriesFrance/Spain");
     });
 });

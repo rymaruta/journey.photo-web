@@ -58,10 +58,61 @@ describe("/spots の静的 HTML", () => {
         for (const img of withPhoto) expect(img.getAttribute("loading")).toBe("lazy");
     });
 
-    it("北海道は東北と同じ節（「北海道と東北」）", () => {
-        const hk = root.querySelector('a[href="/spots/area/hokkaido"]')!.closest("section")!;
-        expect(hk.querySelector('a[href="/spots/area/aomori"]')).not.toBeNull();
-        expect(hk.querySelector("h2")!.textContent).toMatch(/^北海道と東北/);
+    // 2026-12-02 判断（札 journey.photo-ios#797・アプリの `PrefectureAreas`）: 地方は9つ。中部は北陸、甲信越、東海の小見出し。
+    // 北海道と沖縄は見出しの無い横長の札1枚。以前は北海道を東北の節に、沖縄を九州の節にまとめていた
+    it("🔴 地方はアプリと同じ9つ（北海道、東北、関東、中部、近畿、中国、四国、九州、沖縄）", () => {
+        const heads = [...root.querySelectorAll("h2[id^='spots-region-']")].map((h) => h.id.replace("spots-region-", ""));
+        expect(heads).toEqual(["東北", "関東", "中部", "近畿", "中国", "四国", "九州", "overseas"]);
+        const solo = [...root.querySelectorAll('[data-testid="spots-solo-area"]')].map((s) => s.id);
+        expect(solo).toEqual(["spots-region-北海道", "spots-region-沖縄"]);
+        const jumps = [...root.querySelectorAll('[data-testid="spots-jump-band"] a')].map((a) => a.textContent);
+        expect(jumps.slice(0, 10)).toEqual(["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州", "沖縄", "海外"]);
+        for (const a of root.querySelectorAll('[data-testid="spots-jump-band"] a')) {
+            const id = decodeURIComponent(a.getAttribute("href")!.slice(1));
+            expect(root.querySelector(`[id="${id}"]`), `飛び先が無い: ${id}`).not.toBeNull();
+        }
+        // 県の一覧の見出しと近道に、8地方の鍵の名前（「北海道と東北」「九州と沖縄」）を出さない。
+        // 季節やテーマの地方別の頁（URL が `kyushu-okinawa` の頁）は URL と検索の入口なので、名前もそのまま
+        const listWords = [...root.querySelectorAll("h2[id^='spots-region-'], [data-testid='spots-jump-band']")].map((e) => e.textContent).join("");
+        expect(listWords).not.toContain("北海道と東北");
+        expect(listWords).not.toContain("九州と沖縄");
+    });
+
+    it("🔴 北海道と沖縄は見出しの無い横長の札1枚。沖縄は九州の節に入らない", () => {
+        for (const slug of ["hokkaido", "okinawa"]) {
+            const tile = root.querySelector(`a[href="/spots/area/${slug}"]`)!;
+            expect(tile.getAttribute("data-wide"), slug).toBe("1");
+            // 板とアプリの横長の札（`PlaceTile.Shape.wide`）: 縦横 2.6:1、角 14、名前は明朝 22。電話は1段まるごと
+            expect(tile.getAttribute("class"), slug).toContain("aspect-[2.6/1]");
+            expect(tile.getAttribute("class"), slug).toContain("rounded-xl");
+            expect(tile.closest("li")!.getAttribute("class"), slug).toBe("col-span-3 sm:col-span-2");
+            const name = tile.querySelector(".font-serif")!;
+            expect(name.getAttribute("style"), slug).toMatch(/font-size:\s*22px/);
+            const section = tile.closest("section")!;
+            expect(section.querySelector("h2"), slug).toBeNull();
+            expect(section.querySelectorAll("a[data-testid='spots-area-tile']"), slug).toHaveLength(1);
+        }
+        const kyushu = root.querySelector("#spots-region-九州")!.closest("section")!;
+        expect(kyushu.querySelector('a[href="/spots/area/okinawa"]')).toBeNull();
+        expect(kyushu.querySelector('a[href="/spots/area/kagoshima"]')).not.toBeNull();
+        const aomori = root.querySelector('a[href="/spots/area/aomori"]')!;
+        expect(aomori.getAttribute("data-wide")).toBeNull();
+        // 正方形の札も角は板の 14（JPRadius.m「写真の札」・段の名前 rounded-xl＝14px）
+        expect(aomori.getAttribute("class")).toContain("aspect-square");
+        expect(aomori.getAttribute("class")).toContain("rounded-xl");
+    });
+
+    it("🔴 中部は北陸、甲信越、東海の小見出し。三重県は近畿のまま", () => {
+        const chubu = root.querySelector("#spots-region-中部")!.closest("section")!;
+        const subs = [...chubu.querySelectorAll('[data-testid="spots-subarea"]')];
+        expect(subs.map((h) => h.textContent)).toEqual(["北陸", "甲信越", "東海"]);
+        const under = (h: Element) => [...h.nextElementSibling!.querySelectorAll("a[data-testid='spots-area-tile']")].map((a) => a.getAttribute("href")!.split("/").pop());
+        expect(under(subs[0])).toEqual(["toyama", "ishikawa", "fukui"]);
+        expect(under(subs[1])).toEqual(["niigata", "nagano", "yamanashi"]);
+        expect(under(subs[2])).toEqual(["gifu", "shizuoka", "aichi"]);
+        const kinki = root.querySelector("#spots-region-近畿")!.closest("section")!;
+        expect(kinki.querySelector('a[href="/spots/area/mie"]')).not.toBeNull();
+        expect(kinki.querySelector('[data-testid="spots-subarea"]')).toBeNull();
     });
 
     it(`海外は件数の多い ${COUNTRY_TILES} か国の札と、「すべての国と地域（N）」の札`, () => {
@@ -269,8 +320,9 @@ describe("写真が無い・読めない札", () => {
         expect(hk.getAttribute("data-photo")).toBe("1");
         // 写真の無い県は最初から名前だけ
         expect(tile("aomori").getAttribute("data-photo")).toBe("0");
-        // 北海道と青森県は同じ節
-        expect(hk.closest("section")).toBe(tile("aomori").closest("section"));
+        // 北海道は1県だけの地方なので、横長の札1枚の節（青森県は東北の節）
+        expect(hk.closest("section")).not.toBe(tile("aomori").closest("section"));
+        expect(hk.getAttribute("data-wide")).toBe("1");
         // 🔴 読み上げは名前と件数だけ（写真の代替文「阿寒湖」を混ぜない）。© は写っているスポット（県）
         expect(screen.getByRole("link", { name: /^北海道\s*41$/ })).toBe(hk);
         // 棚の札は「阿寒湖 北海道 釧路市」（名前を2回読まない）

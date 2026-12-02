@@ -87,12 +87,12 @@ describe("描いた画面の文（日本語の表示）", async () => {
         expect(container.querySelector("p.eyebrow")?.textContent).toBe("テーマ");
     });
 
-    it("観光スポットの一覧: 地方の名前は「北海道と東北」「九州と沖縄」・英字の眉が無い・中黒が無い", async () => {
+    it("観光スポットの一覧: 地方の名前はアプリと同じ9地方（「九州」と「沖縄」は別）・英字の眉が無い・中黒が無い", async () => {
         const el = await SpotIndexPage();
         const { container } = render(<ToastProvider>{el}</ToastProvider>);
         const heads = [...container.querySelectorAll("h2")].map((h) => textOf(h));
-        expect(heads.some((h) => h.startsWith("北海道と東北"))).toBe(true);
-        expect(heads.some((h) => h.startsWith("九州と沖縄"))).toBe(true);
+        expect(heads.some((h) => h.startsWith("九州"))).toBe(true);
+        expect(heads.some((h) => h.startsWith("九州と沖縄") || h.startsWith("北海道と東北"))).toBe(false);
         for (const e of container.querySelectorAll(".eyebrow")) expect(textOf(e).trim()).not.toMatch(ENGLISH_EYEBROW);
         expect(dotsIn(ownWords(container))).toEqual([]);
         expect(textOf(container)).not.toMatch(OLD_WORDS);
@@ -126,7 +126,7 @@ describe("文を作る関数", async () => {
     const { placeLine } = await import("@/lib/utils/placeName");
     const { countriesLine } = await import("@/lib/utils/travelRoute");
     const { takenMonthLine } = await import("@/lib/utils/takenMonth");
-    const { regionLabel, REGIONS } = await import("@/lib/data/prefectures");
+    const { REGIONS, PREFECTURE_AREAS } = await import("@/lib/data/prefectures");
     const { collectionCopy } = await import("@/lib/utils/collections");
     const { exifSettingsParts } = await import("@/lib/utils/exifDisplay");
     const SpacedParts = (await import("../components/SpacedParts")).default;
@@ -161,17 +161,17 @@ describe("文を作る関数", async () => {
     });
 
     it("人の頁の国の並び: 「、」で並べ、残りは「ほかN」（台湾や香港などの地域も数えるので「か国」は付けない・iOS と同じ）", () => {
-        expect(countriesLine(["フランス", "スペイン", "日本", "イタリア"])).toBe("フランス、スペイン、日本ほか1");
+        expect(countriesLine(["フランス", "スペイン", "日本", "イタリア"])).toBe("フランス/スペイン/日本 ほか1");
     });
 
     it("作例の月: 「、」で並べる", () => {
         expect(takenMonthLine([{ takenAt: "2024-03-01" }, { takenAt: "2024-11-02" }])).toBe("作例が撮られた月（撮影日の分かる2枚）: 3月 1枚、11月 1枚");
     });
 
-    it("地方の名前: 鍵は「九州・沖縄」のまま、画面は「九州と沖縄」", () => {
+    it("地方の名前: 鍵（URL）は「九州・沖縄」のまま、画面の地方（9地方）と小見出しに中黒が無い", () => {
         expect(REGIONS).toContain("九州・沖縄");
-        expect(REGIONS.map(regionLabel).join("")).not.toMatch(DOTS);
-        expect(regionLabel("九州・沖縄")).toBe("九州と沖縄");
+        const names = PREFECTURE_AREAS.flatMap((a) => [a.name, ...a.subareas.map((s) => s.name)]);
+        expect(names.join("")).not.toMatch(DOTS);
     });
 
     it("撮影地の頁の説明: 「EXIF」の専門用語と中黒を使わない", () => {
@@ -205,8 +205,8 @@ const SKIP_FILES = new Set([
     "lib/utils/spotGuide.ts", // 台帳の検査の文（ビルドの失敗の文）
     "lib/data/spotVisitFactsCore.ts", // 同上
 ]);
-/** 鍵のまま持つ文字列（画面には `regionLabel` で出す） */
-const ALLOWED = new Set(["九州・沖縄", "北海道・東北"]);
+/** 鍵のまま持つ文字列（URL と頁の鍵。画面は9地方の `PREFECTURE_AREAS` の名前を出す） */
+const ALLOWED = new Set(["九州・沖縄"]);
 
 type Hit = { file: string; line: number; text: string };
 

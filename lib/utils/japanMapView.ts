@@ -11,27 +11,24 @@
 
 import { MAP_H, MAP_W, OKINAWA_FRAME, PREFECTURE_SHAPES } from "../data/prefectureShapes";
 import { geoOf } from "./japanMapGeo";
-import { PREFECTURES } from "../data/prefectures";
+import { PREFECTURE_AREAS, areaOf, type AreaName } from "../data/prefectures";
 
-export type RegionName = "北海道" | "東北" | "関東" | "中部" | "近畿" | "中国" | "四国" | "九州" | "沖縄";
+/** 地図の地方は、画面の地方の表（`PREFECTURE_AREAS`・9地方・アプリと同じ）と同じもの（2026-12-02 に表を1つにした） */
+export type RegionName = AreaName;
 
 /** 地方チップ・一覧の並び（北から南） */
-export const REGION_ORDER: readonly RegionName[] = ["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州", "沖縄"];
+export const REGION_ORDER: readonly RegionName[] = PREFECTURE_AREAS.map((a) => a.name);
 
 /** 地方を拡大して開く地方（北海道・沖縄は拡大せず直接県を選ぶ） */
 export const ZOOM_REGIONS: readonly RegionName[] = ["東北", "関東", "中部", "近畿", "中国", "四国", "九州"];
 
-const REGION_OF = new Map<string, RegionName>(
-    PREFECTURES.map((p) => [p.slug, p.slug === "okinawa" ? "沖縄" : p.region === "九州・沖縄" ? "九州" : (p.region as RegionName)]),
-);
-
 export function regionOf(slug: string): RegionName {
-    return REGION_OF.get(slug) ?? "中部";
+    return areaOf(slug)?.name ?? "中部";
 }
 
 /** その地方の県（`PREFECTURE_SHAPES` の並び＝北から南） */
 export function membersOf(region: RegionName): string[] {
-    return PREFECTURE_SHAPES.filter((s) => REGION_OF.get(s[0]) === region).map((s) => s[0]);
+    return PREFECTURE_SHAPES.filter((s) => areaOf(s[0])?.name === region).map((s) => s[0]);
 }
 
 /** 北海道・沖縄は拡大せず直接県を選ぶ */
