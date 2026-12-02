@@ -10,7 +10,8 @@ import SpotListSearch from "./SpotListSearch";
 import SectionHead from "./SectionHead";
 import type { SpotIndexPhotos } from "@/lib/data/spotIndexPhotos";
 import { ROUTES } from "@/lib/routes";
-import { PhotoTileLink, PHOTO_TILE_GRID, SeasonShelf } from "./SpotPhotoTiles";
+import { PhotoTileLink, PHOTO_TILE_GRID, PHOTO_TILE_RADIUS, SeasonShelf } from "./SpotPhotoTiles";
+import AreaSubhead from "./AreaSubhead";
 import { PhotoCredits } from "./SpotPhotoParts";
 
 /**
@@ -46,16 +47,13 @@ type Props = {
 };
 
 /**
- * 1県だけの地方（北海道、沖縄）の横長の札。電話（3列）は1段をまるごと、sm 以上は2列ぶん（札の形は `PhotoTileLink` の `wide`）。
- * 広い画面で1段まるごとにしないのは、札の写真がサムネ（短い辺 240px）なので 1,000px を越えて引き伸ばすとぼけるため
+ * 1県だけの地方（北海道、沖縄）の横長の札（縦横 2.6:1・`PhotoTileLink` の `wide`）。電話（3列）は1段をまるごと（アプリと同じ幅いっぱい）、
+ * sm 以上は2列ぶん。広い画面で1段まるごとにしないのは、札の写真がサムネ（短い辺 240px）なので 1,000px を越えて引き伸ばすとぼけるため
  */
 const SOLO_ROW = "col-span-3 sm:col-span-2";
 
-/** 中部の小見出し（北陸、甲信越、東海）。節の見出し（明朝 22）より1段下の 13・600・text-2（`PrefChips` の地方名と同じ形） */
 /** 節の飛び先（id）。地方は名前（`spots-region-北海道`）、海外は `spots-region-overseas` */
 const anchorOf = (key: string): string => `spots-region-${key}`;
-
-const SUBHEAD = "m-0 mt-4 mb-2 font-semibold text-text-2";
 
 export default function SpotAreaIndexClient({ areas, total, draftCount, children, jumps = [], photos }: Props) {
     const { locale } = useLocale();
@@ -156,7 +154,7 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
                                 ))}
                                 <li>
                                     <Link href={ROUTES.SPOT_AREA(items[0].slug)} prefetch={false} data-testid="spots-all-countries"
-                                          className="flex flex-col justify-end w-full aspect-square rounded-xl bg-surface-3 ring-1 ring-inset ring-line-strong hover:bg-white/10 transition-colors px-2 pb-1.5 text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+                                          className={`flex flex-col justify-end w-full aspect-square ${PHOTO_TILE_RADIUS} bg-surface-3 ring-1 ring-inset ring-line-strong hover:bg-white/10 transition-colors px-2 pb-1.5 text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}>
                                         <span className="font-semibold" style={{ fontSize: "15px", lineHeight: "20px" }}>
                                             {isJa ? <>すべての国と<wbr />地域<span className="tabular-nums">（{photos?.countryTotal ?? countries.length}）</span></> : `All countries (${photos?.countryTotal ?? countries.length})`}
                                             <span aria-hidden="true" className="ml-0.5 text-text-2">›</span>
@@ -164,13 +162,11 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
                                     </Link>
                                 </li>
                             </ul>
-                        ) : parts.map(({ subarea, items: partItems }) => (
+                        ) : parts.map(({ subarea, items: partItems }, i) => (
                             // 中部だけ小見出し（北陸、甲信越、東海）を置く。ほかの地方は小見出しなしの1つの並び
                             <React.Fragment key={subarea?.name ?? "all"}>
                                 {subarea && (
-                                    <h3 className={SUBHEAD} style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="spots-subarea">
-                                        {isJa ? subarea.name : subarea.nameEn}
-                                    </h3>
+                                    <AreaSubhead as="h3" first={i === 0} testId="spots-subarea">{isJa ? subarea.name : subarea.nameEn}</AreaSubhead>
                                 )}
                                 <ul className={PHOTO_TILE_GRID} style={{ listStyle: "none" }}>{partItems.map((a) => areaTile(a))}</ul>
                             </React.Fragment>

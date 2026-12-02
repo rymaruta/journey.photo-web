@@ -18,9 +18,17 @@ import { CreditMark, SpotPhoto, usePhotoFailed } from "./SpotPhotoParts";
 /** 県・国の札の並び: 電話 3 列・タブレット 4 列・PC 6 列 */
 export const PHOTO_TILE_GRID = "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 m-0 p-0";
 
-const TILE = "relative block w-full overflow-hidden rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
-/** 横長の札（1県だけの地方。電話は3列ぶん、sm 以上は2列ぶん）。高さが正方形の札とほぼ同じになる比 */
-const WIDE = "aspect-[3/1] sm:aspect-[2/1]";
+/**
+ * 写真の札の角は 14（板 `DesignSystem.dc.html` 02b の JPRadius.m「写真の札」・アプリの `PlaceTile.corner`）。
+ * 2026-12-02 に 12（rounded-xl）から板の値にそろえた
+ */
+export const PHOTO_TILE_RADIUS = "rounded-[14px]";
+const TILE = `relative block w-full overflow-hidden ${PHOTO_TILE_RADIUS} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`;
+/**
+ * 横長の札（1県だけの地方・アプリの `PlaceTile.Shape.wide`）: 縦横 2.6:1、名前は明朝 22（板の Title 2 cardTitle「カードの題」）。
+ * 幅は呼ぶ側の格子で決める（電話は1段まるごと、sm 以上は2列ぶん。写真はサムネ＝短い辺 240px なので広い画面で引き伸ばさない）
+ */
+const WIDE = "aspect-[2.6/1]";
 const SCRIM = "linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.35) 55%, rgba(0,0,0,0) 100%)";
 
 /**
@@ -45,7 +53,9 @@ export function PhotoTileLink({ href, label, count, cover, testId, wide = false 
                     </>
                 )}
                 <span className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 px-2 pb-1.5 ${photo ? "text-white" : ""}`}>
-                    <span className="min-w-0 truncate font-semibold text-white" style={{ fontSize: "15px", lineHeight: "20px" }}>{label}</span>
+                    {wide
+                        ? <span className="min-w-0 truncate font-serif font-semibold text-white" style={{ fontSize: "22px", lineHeight: "28px" }}>{label}</span>
+                        : <span className="min-w-0 truncate font-semibold text-white" style={{ fontSize: "15px", lineHeight: "20px" }}>{label}</span>}
                     <span className={`shrink-0 tabular-nums ${photo ? "text-white/72" : "text-text-2"}`} style={{ fontSize: "12px", lineHeight: "18px" }}>{count}</span>
                 </span>
             </Link>
@@ -68,8 +78,8 @@ function ShelfCard({ s }: { s: NonNullable<SpotIndexPhotos["seasonal"]>["spots"]
     return (
         <div className="relative">
             <Link href={`/spots/${s.slug}`} prefetch={false} data-testid="season-shelf-card" data-photo={failed ? "0" : "1"}
-                  className="group block rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
-                <span className={`relative block w-full overflow-hidden rounded-xl ${failed ? "bg-surface-3 ring-1 ring-inset ring-line-strong" : "bg-surface-2"}`}
+                  className={`group block ${PHOTO_TILE_RADIUS} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}>
+                <span className={`relative block w-full overflow-hidden ${PHOTO_TILE_RADIUS} ${failed ? "bg-surface-3 ring-1 ring-inset ring-line-strong" : "bg-surface-2"}`}
                       style={{ aspectRatio: "4 / 5" }}>
                     {failed ? (
                         <span className="absolute inset-0 flex items-center justify-center px-3 text-center font-serif font-bold text-white/80"
