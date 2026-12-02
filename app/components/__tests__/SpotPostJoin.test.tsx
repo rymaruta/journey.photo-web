@@ -25,9 +25,14 @@ vi.mock("../../auth/context", () => ({ useAuth: () => auth }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+/** 提供元のスクリプトの読み込み。既定はすぐ終わる。遅い読み込みを試すときは `hold()` で止め、`release()` で終える */
+const script = vi.hoisted(() => {
+    const s = { gate: Promise.resolve() as Promise<void>, release: () => {}, hold() { s.gate = new Promise<void>((r) => { s.release = r; }); } };
+    return s;
+});
 vi.mock("../../../lib/auth/federated", async (orig) => ({
     ...(await orig<typeof import("../../../lib/auth/federated")>()),
-    loadScript: () => Promise.resolve(),
+    loadScript: () => script.gate,
 }));
 
 import SpotPostJoin from "../SpotPostJoin";
@@ -57,6 +62,7 @@ class FakeIO {
     takeRecords() { return []; }
 }
 beforeEach(() => {
+    script.gate = Promise.resolve();
     autoFire = true;
     fire = null;
     (window as unknown as { IntersectionObserver: unknown }).IntersectionObserver = FakeIO;
@@ -235,6 +241,20 @@ describe("SpotPostJoin の1行の形", () => {
         const second = new MouseEvent("click", { bubbles: true, cancelable: true });
         link.dispatchEvent(second);
         expect(second.defaultPrevented).toBe(false);
+    });
+
+    it("Apple の部品の読み込みが段を開いたあとに終わっても、終わった時点で止まり先を「Apple で続ける」へ移す", async () => {
+        // 2026-12-02: 開いた瞬間はまだ押せない（disabled）ので止まり先を移せず、body に残っていた（CI で時々落ちた）
+        script.hold();
+        row();
+        const link = screen.getByRole("link", { name: "最初の1枚を載せる" });
+        await waitFor(() => expect(link.getAttribute("aria-expanded")).toBe("false"));
+        act(() => { link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); });
+        const apple = screen.getByRole("button", { name: "Apple で続ける" }) as HTMLButtonElement;
+        expect(apple.disabled).toBe(true);
+        expect(document.activeElement).not.toBe(apple);
+        await act(async () => { script.release(); await script.gate; });
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Apple で続ける" })));
     });
 
     it("段を出せない間（Web の宛先が無い）は、押せばそのまま投稿の画面へ", async () => {

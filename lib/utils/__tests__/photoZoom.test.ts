@@ -319,3 +319,21 @@ describe("戻るを続けて押したとき・始められなかったとき", (
         expect(nameOf(target)).toBe("");
     });
 });
+
+describe("窓の写真を待つ間", () => {
+    it("窓の写真が出なければ、待つのは決まった間だけで終わる（試験や頁のあとに続きを残さない）", async () => {
+        installViewTransitions();
+        setReducedMotion(false);
+        vi.useFakeTimers();
+        const source = placeBox(SOURCE_ATTR, "p1");
+        press(source);
+        const update = vi.fn();
+        runPhotoZoom("p1", "open", update);
+        const done = (vtCalls[0].update as unknown as () => Promise<void>)();
+        expect(update).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(1000);
+        await expect(done).resolves.toBeUndefined();
+        expect(vi.getTimerCount()).toBe(0);
+        expect(nameOf(source)).toBe("");
+    });
+});

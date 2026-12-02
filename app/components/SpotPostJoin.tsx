@@ -68,10 +68,26 @@ export default function SpotPostJoin({ uploadHref, isJa, className = "", lead, c
     // 1行の形: 行は動かさず、押したときにだけ段を開く。開いたら「Apple で続ける」へ止まり先を移す（印が見える所・読み上げにも伝わる）
     const [open, setOpen] = useState(false);
     const panel = useRef<HTMLDivElement | null>(null);
+    // 2026-12-02 判断: 「Apple で続ける」は Apple の部品を読み込むまで押せない（`disabled`）。押せない間は止まり先を
+    // 移せないので、開いた瞬間に読み込みが終わっていないと止まり先が body に残っていた（CI で時々落ちた試験）。
+    // 押せるようになるまで段を見張り、なったら移す。ただし、その間に利用者がほかへ止まり先を移していたら奪わない
     useEffect(() => {
         if (!open) return;
-        const buttons = Array.from(panel.current?.querySelectorAll<HTMLElement>("button, [role=button], a[href]") ?? []);
-        (buttons.find((b) => /Apple/.test(b.textContent ?? "")) ?? buttons[0])?.focus();
+        const root = panel.current;
+        if (!root) return;
+        const tryFocus = (): boolean => {
+            const buttons = Array.from(root.querySelectorAll<HTMLElement>("button, [role=button], a[href]"));
+            const target = buttons.find((b) => /Apple/.test(b.textContent ?? "")) ?? buttons[0];
+            if (!target || (target as HTMLButtonElement).disabled) return false;
+            const active = document.activeElement;
+            if (active && active !== document.body && !box.current?.contains(active)) return true;   // 利用者が移した
+            target.focus();
+            return true;
+        };
+        if (tryFocus()) return;
+        const watch = new MutationObserver(() => { if (tryFocus()) watch.disconnect(); });
+        watch.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["disabled"] });
+        return () => watch.disconnect();
     }, [open]);
     if (lead !== undefined) {
         const shown = ready && open;
