@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { generateKeyPairSync, createPublicKey, verify } from "node:crypto";
 import {
     getMapkitToken, issueMapkitToken, mapkitConfigFromEnv, mapkitJwt, mapkitKeyDeps, mapkitDayKey,
-    resetMapkitCaches, takeIpSlot, APPLE_FREE_MAP_VIEWS_PER_DAY, MAPKIT_KEEP_DAYS, type MapkitConfig,
+    resetMapkitCaches, takeIpSlot, APPLE_FREE_MAP_VIEWS_PER_DAY, MAX_DAILY_CAP, MAPKIT_KEEP_DAYS, type MapkitConfig,
 } from "../mapkitToken";
 
 const mockSend = vi.hoisted(() => vi.fn());
@@ -107,9 +107,32 @@ describe("1日の上限（課金されない守り）", () => {
         expect(mockSend).not.toHaveBeenCalled();
     });
 
-    it("設定を間違えても Apple の無料の範囲（250,000）を越えない", () => {
-        expect(mapkitConfigFromEnv({ MAPKIT_DAILY_TOKEN_CAP: "9999999" }).dailyCap).toBe(APPLE_FREE_MAP_VIEWS_PER_DAY);
+    // 日本時間の日で数えるので、Apple の1日に2日がまたがると上限の2倍まで出しうる（確かめ役の指摘 A）
+    it("設定を間違えても、2倍して無料の範囲（250,000）に収まる 125,000 で止める", () => {
+        expect(mapkitConfigFromEnv({ MAPKIT_DAILY_TOKEN_CAP: "9999999" }).dailyCap).toBe(125_000);
+        expect(mapkitConfigFromEnv({ MAPKIT_DAILY_TOKEN_CAP: "200000" }).dailyCap).toBe(125_000);
+        expect(MAX_DAILY_CAP * 2).toBeLessThanOrEqual(APPLE_FREE_MAP_VIEWS_PER_DAY);
         expect(APPLE_FREE_MAP_VIEWS_PER_DAY).toBe(250_000);
+    });
+
+    it("上限に届いたら、その日のうちは表を読み書きしない（日が替われば数え直す）", async () => {
+        mockSend.mockRejectedValueOnce(ccf());
+        expect(await issueMapkitToken({ origin: ORIGIN }, cfg(), NOW)).toEqual({ mapkit: false, reason: "daily_limit" });
+        expect(mockSend).toHaveBeenCalledTimes(1);
+        for (let i = 0; i < 5; i++) {
+            expect(await issueMapkitToken({ origin: ORIGIN }, cfg(), NOW + i * 60_000)).toEqual({ mapkit: false, reason: "daily_limit" });
+        }
+        expect(mockSend, "届いたあとも表を叩いている").toHaveBeenCalledTimes(1);
+        const tomorrow = NOW + 86400_000;
+        expect((await issueMapkitToken({ origin: ORIGIN }, cfg(), tomorrow)).mapkit).toBe(true);
+        expect(inputs()[1].Key).toEqual({ id: "mapkit#2026-12-03" });
+    });
+
+    it("上限の 2倍（日の区切りがずれたときの最大）でも無料の範囲の 1 割に満たない（今の 10,000）", async () => {
+        const { readFileSync } = await import("node:fs");
+        const yml = readFileSync(new URL("../../serverless.mapkit.yml", import.meta.url), "utf8");
+        const cap = Number(/mapkitDailyTokenCap: '(\d+)'/.exec(yml)?.[1]);
+        expect(cap * 2).toBeLessThan(APPLE_FREE_MAP_VIEWS_PER_DAY / 10);
     });
 
     it("serverless.mapkit.yml の上限は 10,000（無料の 4%・2026-12-02 owner）", async () => {

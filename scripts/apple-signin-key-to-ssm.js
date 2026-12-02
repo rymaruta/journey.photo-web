@@ -19,6 +19,8 @@ const crypto = require("node:crypto");
 const { SSMClient, GetParameterCommand, PutParameterCommand } = require("@aws-sdk/client-ssm");
 const { requireEnv } = require("./lib/env");
 const { assertStage, keyParamForStage } = require("./lib/signinStage");
+// 失敗の文に AWS のアカウント番号（ARN など）が出ても伏せる（Actions のログは公開・`lib/maskAccount.js`）
+const { sayError } = require("./lib/maskAccount");
 
 /**
  * Secrets の値を PEM に整える（純関数）。`label` は断りの文に出す Secrets の名前（Apple の地図の鍵 `mapkit-key-to-ssm.js` も使う）。CR を落とし、1行にした形（`\n` の2文字）も戻す
@@ -103,7 +105,7 @@ async function main() {
 
 if (require.main === module) {
     main().catch((e) => {
-        console.error(`::error::${e.message}`);
+        sayError(`::error::${e.message}`);
         process.exit(1);
     });
 }

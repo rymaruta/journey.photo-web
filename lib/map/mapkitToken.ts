@@ -7,6 +7,11 @@
  *
  * 取れなければ `null`（口が無い・上限に届いた・鍵が無い・時間切れ・通信の失敗のどれでも）。画面は予備の地図で描く。
  * 🔴 トークンは画面にも控え（localStorage など）にも残さない。この読み込みの間だけ持つ
+ *
+ * 2026-12-02 判断（確かめ役の指摘・上限に届いたあと）: 口が「今日はもう上限」（`daily_limit`）と答えたら、その日（日本時間）の
+ * うちは**取りに行かず**すぐ予備の地図にする。控えるのはその日付だけ（localStorage・`MAPKIT_FALLBACK_DAY_KEY`）。
+ * 届いたあとに開くたびに口と関数を動かさない。ほかの答え（鍵がまだ無い・混んでいる・時間切れ）は控えない——
+ * 鍵を置いたあとすぐ Apple の地図に替わるように。控えが読めない・書けない環境では、毎回取りに行くだけ
  */
 
 import { userPublicFetch } from "../utils/api";
@@ -20,20 +25,49 @@ const EXPIRY_MARGIN_MS = 60_000;
 
 let current: MapkitToken | null = null;
 
+/** 上限に届いた日の控えの鍵（値は日本時間の `YYYY-MM-DD`） */
+export const MAPKIT_FALLBACK_DAY_KEY = "mapkit:fallback-day";
+/** 日本時間の日付（サーバーの数え方と同じ区切り） */
+export const jstDay = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
+
 /** 試験で差し替える */
 export const mapkitTokenDeps = {
     fetch: (path: string, init: RequestInit & { timeoutMs?: number }) => userPublicFetch(path, init),
     now: () => Date.now(),
+    storage: (): Storage | null => {
+        try {
+            return typeof localStorage !== "undefined" ? localStorage : null;
+        } catch {
+            return null;
+        }
+    },
 };
+
+function readFallbackDay(): string {
+    try {
+        return mapkitTokenDeps.storage()?.getItem(MAPKIT_FALLBACK_DAY_KEY) ?? "";
+    } catch {
+        return "";
+    }
+}
+function writeFallbackDay(day: string): void {
+    try {
+        mapkitTokenDeps.storage()?.setItem(MAPKIT_FALLBACK_DAY_KEY, day);
+    } catch {
+        /* 書けない環境。次も取りに行くだけ */
+    }
+}
 
 /** 口へ取りに行く（1回＝サーバーの1日の数の1つ） */
 export async function requestMapkitToken(): Promise<MapkitToken | null> {
+    if (readFallbackDay() === jstDay(mapkitTokenDeps.now())) return null;
     try {
         const res = await mapkitTokenDeps.fetch("/mapkit/token", {
             method: "GET", cache: "no-store", credentials: "omit", timeoutMs: MAPKIT_TOKEN_TIMEOUT_MS,
         });
         if (!res.ok) return null;
-        const body = (await res.json()) as { mapkit?: unknown; token?: unknown; expiresAt?: unknown };
+        const body = (await res.json()) as { mapkit?: unknown; reason?: unknown; token?: unknown; expiresAt?: unknown };
+        if (body?.mapkit === false && body.reason === "daily_limit") writeFallbackDay(jstDay(mapkitTokenDeps.now()));
         if (body?.mapkit !== true || typeof body.token !== "string" || typeof body.expiresAt !== "number") return null;
         if (body.expiresAt - EXPIRY_MARGIN_MS <= mapkitTokenDeps.now()) return null;
         current = { token: body.token, expiresAt: body.expiresAt };

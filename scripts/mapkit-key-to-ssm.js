@@ -23,6 +23,8 @@ const crypto = require("node:crypto");
 const { SSMClient, GetParameterCommand, PutParameterCommand } = require("@aws-sdk/client-ssm");
 const { requireEnv } = require("./lib/env");
 const { assertStage } = require("./lib/signinStage");
+// 失敗の文に AWS のアカウント番号（ARN など）が出ても伏せる（Actions のログは公開・`lib/maskAccount.js`）
+const { sayError } = require("./lib/maskAccount");
 const { normalizePem, planPut } = require("./apple-signin-key-to-ssm");
 
 /** 置き場（`serverless.mapkit.yml` の `MAPKIT_KEY_PARAM`・`MAPKIT_KEY_ID_PARAM` と同じ規則） */
@@ -100,7 +102,7 @@ async function main() {
 
 if (require.main === module) {
     main().catch((e) => {
-        console.error(`::error::${e.message}`);
+        sayError(`::error::${e.message}`);
         process.exit(1);
     });
 }
