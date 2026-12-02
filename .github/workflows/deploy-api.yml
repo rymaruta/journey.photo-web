@@ -41,6 +41,14 @@ on:
 
 env:
   AWS_REGION: ap-northeast-1
+  # 🔴 serverless 3（中は aws-sdk v2）が AWS に1回問い合わせて、返事を待つ長さ（ミリ秒）。2026-12-02 判断。
+  #    既定は2分で、そのあと SDK が自分で数回やり直すので、返事の来ない接続が1本あると、何もログに出ないまま
+  #    段の上限まで待ってしまう（run 46857721323: staging の Apple の段が、S3 の一覧の所で2回続けて6分止まった。
+  #    スタックの更新は1回目で終わっていた）。20 秒で切ると、serverless が自分でやり直して通り、
+  #    `--verbose` の段には「Recoverable error occurred」とやり直したことが残る。
+  #    serverless を使う段（config の部品の数え・管理 API・user API と別スタック）すべてに効くよう、ここに置く。
+  #    外す条件: aws-sdk v3 を使う後継（serverless 3 の次）へ移したら外す
+  AWS_CLIENT_TIMEOUT: "20000"
 
 # Lambda デプロイを同時に走らせない（serverless deploy の競合を防ぐ）。
 # 環境ごとに分ける（本番の反映を staging の反映が待たされないように）。
@@ -377,7 +385,9 @@ jobs:
     needs: [config]
     if: ${{ needs.config.outputs.deployUser == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 最後の Apple の段は、ジョブの頭から 11 分ほどで始まる（12-02 の本番 run 46857711234）。その段が流し直しまで
+    # 使い切っても（最大9分）ジョブの上限で切られないよう、25 分にする（2026-12-02 判断。もとは 20 分）
+    timeout-minutes: 25
     env:
       # 🔴 **「Apple でサインイン」の鍵の置き場を決めるのはここ1か所**（札 journey.photo-ios#601・2026-11-23 確かめ役の指摘）。
       #   ssm … SSM パラメータストアの SecureString `/journey-photo/<環境>/apple-signin/private-key` を実行時に読む（本線）。
@@ -692,8 +702,9 @@ jobs:
       - name: Serverless deploy（Apple でサインイン・別スタック）
         if: ${{ vars.APPLE_SIGNIN_ENABLED == 'true' }}
         working-directory: api-user
-        # ふだんは1分かからない（45 秒前後）。止まったらここで切り、ジョブの上限まで待たない
-        timeout-minutes: 6
+        # ふだんは1分かからない（45 秒前後）。止まったらここで切り、ジョブの上限まで待たない。
+        # 中で serverless を4分で切って1回だけ流し直す（下の注記・2026-12-02 判断）ので、2回分と前の確かめが入る長さ
+        timeout-minutes: 9
         env:
           APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
           APNS_KEY_ID: ${{ needs.config.outputs.apnsKeyId }}
@@ -762,14 +773,33 @@ jobs:
           # 止まる原因は見立てで、確かめられていない（手元では再現しない）。Apple のスタックからは外し、トリガーは Maintenance の
           # `attach-apple-triggers` で付ける（`api-user/serverless.apple-signin.yml` の注記）。api の PostConfirmation には残っている
           # （札 #790）。プール名（`cognitoPoolName`）はもう渡さない
-          npx serverless@3 deploy --verbose --config serverless.apple-signin.yml --stage ${{ needs.config.outputs.envName }} \
-            --param "photosTable=${{ needs.config.outputs.photosTable }}" \
-            --param "usersTable=${{ needs.config.outputs.usersTable }}" \
-            --param "cognitoUserPoolId=${{ needs.config.outputs.cognitoUserPoolId }}" \
-            --param "appleSigninClientId=$APNS_TOPIC" \
-            --param "appleSigninReady=$ready" \
-            --param "apnsKeyId=$APNS_KEY_ID" \
-            --param "apnsTeamId=$APNS_TEAM_ID" \
-            --param "apnsTopic=$APNS_TOPIC" \
-            --param "apnsHost=$APNS_HOST" \
-            ${extra[@]+"${extra[@]}"}
+          deploy_apple() {
+            timeout 240 npx serverless@3 deploy --verbose --config serverless.apple-signin.yml --stage ${{ needs.config.outputs.envName }} \
+              --param "photosTable=${{ needs.config.outputs.photosTable }}" \
+              --param "usersTable=${{ needs.config.outputs.usersTable }}" \
+              --param "cognitoUserPoolId=${{ needs.config.outputs.cognitoUserPoolId }}" \
+              --param "appleSigninClientId=$APNS_TOPIC" \
+              --param "appleSigninReady=$ready" \
+              --param "apnsKeyId=$APNS_KEY_ID" \
+              --param "apnsTeamId=$APNS_TEAM_ID" \
+              --param "apnsTopic=$APNS_TOPIC" \
+              --param "apnsHost=$APNS_HOST" \
+              ${extra[@]+"${extra[@]}"}
+          }
+          # 🔴 4分（`timeout 240`）で切り、時間切れ（終了コード 124）のときだけ1回だけ流し直す（2026-12-02 判断）。
+          # run 46857721323 で、この段が2回続けて6分止まった。1回目はスタックの更新まで終わってから S3 の後片付けで、
+          # 2回目は配る前の「変更があるか」（S3 の一覧）で、どちらも何もログに出ないまま止まっていた。12-01 の本番と staging も同じ所。
+          # カスタムリソースを外した後も止まったので、止まる元は serverless 3（aws-sdk v2）の、返事の来ない問い合わせと見ている
+          # （上の `AWS_CLIENT_TIMEOUT` の注記）。流し直しても害は無い: 前の回で配り終わっていれば「No changes」で飛ばすか、
+          # 後片付けだけを終える。ほかの失敗（124 以外）は流し直さずにそのまま落とす。
+          # ふだんは1分かからないので、4分は止まったときだけ効く。ほかの段は止まった記録が無く、user API のように
+          # 2分を超えることがある段もあるので、この形は Apple の段だけに置く。
+          # 外す条件: aws-sdk v3 を使う後継（serverless 3 の次）へ移したら外す
+          rc=0
+          deploy_apple || rc=$?
+          if [ "$rc" -eq 124 ]; then
+            echo "::warning::Apple でサインインの反映が4分で終わらなかったので、1回だけ流し直します（run 46857721323 と同じ止まり方の見込み）"
+            deploy_apple
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
