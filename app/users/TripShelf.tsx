@@ -8,6 +8,7 @@ import { shortPlace } from "../../lib/utils/editorialLayout";
 import {
     coverOf, tripBookPath, tripLine, tripTitle, tripDays, daysLabel, photoCountLabel, type Trip,
 } from "../../lib/utils/tripBook";
+import { GAP, spaced } from "@/lib/utils/textGap";
 
 /**
  * **旅の棚**（iOS の `Features/Trips/TripShelf.swift`・板 Trips / UserProfile F33・2026-10-21 に Web へ）。
@@ -129,9 +130,9 @@ export function ProfileTripsLine({ trips, userId, isJa, onShowAll }: {
     if (!latest) return null;
     const cover = coverOf(latest);
     const title = tripName(latest, isJa);
-    const facts = `${daysLabel(tripDays(latest), isJa)} · ${photoCountLabel(latest.photos.length, isJa)}`;
+    const facts = spaced([daysLabel(tripDays(latest), isJa), photoCountLabel(latest.photos.length, isJa)]);
     // 2026-10-31 束 1 U7（iOS の `ProfileTripsLine`）: 静かな見出し「旅」（12・白60%）、その下に幅いっぱいの札 1 枚
-    // （44・角 12・地 surface・白8% の縁（色の段の決まり `designTokens.test.ts`）・左に 44 の表紙・題は明朝 18・日数と枚数 12 白72%・›）、2冊以上なら「すべての旅 · N冊 ›」。
+    // （44・角 12・地 surface・白8% の縁（色の段の決まり `designTokens.test.ts`）・左に 44 の表紙・題は明朝 18・日数と枚数 12 白72%・›）、2冊以上なら「すべての旅 N冊 ›」（区切りは余白・2026-12-02）。
     // 以前は真鍮の眉「旅の一冊」と、字の大きさ 14 の小さな札を横に並べていた
     return (
         <section aria-labelledby="profile-trips-heading" className="mb-4 flex flex-col gap-2" data-testid="profile-trips">
@@ -159,7 +160,7 @@ export function ProfileTripsLine({ trips, userId, isJa, onShowAll }: {
                     className="self-start inline-flex items-center gap-1.5 text-text-2 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                     style={{ minHeight: "44px", fontSize: "13px", touchAction: "manipulation" }}
                 >
-                    <span className="tabular-nums">{isJa ? `すべての旅 · ${trips.length}冊` : `All trips · ${trips.length}`}</span>
+                    <span className="tabular-nums">{isJa ? `すべての旅${GAP}${trips.length}冊` : `All trips${GAP}${trips.length}`}</span>
                     <ChevronRightIcon aria-hidden="true" className="text-text-3" style={{ width: "11px", height: "11px", strokeWidth: 2 }} />
                 </button>
             )}

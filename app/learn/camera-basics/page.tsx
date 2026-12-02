@@ -111,7 +111,7 @@ export default async function CameraBasicsPage() {
                 ))}
 
                 <section id="chapter-summary" aria-labelledby="basics-summary-title" className="py-10 border-t border-line scroll-mt-24">
-                    <p aria-hidden="true" className="m-0 eyebrow text-accent">SUMMARY</p>
+                    <p aria-hidden="true" className="m-0 eyebrow text-accent">まとめ</p>
                     <h2 id="basics-summary-title" className="m-0 mt-1.5 font-serif font-bold text-white" style={{ fontSize: "26px", lineHeight: 1.4 }}>この章のまとめ</h2>
                     <ul className="m-0 mt-4 pl-5 flex flex-col gap-3 text-chip-text marker:text-accent" style={{ fontSize: "16px", lineHeight: "28px" }}>
                         {BASICS_SUMMARY.map((t) => <li key={t}>{t}</li>)}

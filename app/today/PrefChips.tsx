@@ -4,7 +4,7 @@
 // JavaScript が無くても辿れる（位置情報が断られたときの行き先でもある）。
 
 import Link from "next/link";
-import { PREFECTURES, REGIONS } from "@/lib/data/prefectures";
+import { PREFECTURES, REGIONS, regionLabel } from "@/lib/data/prefectures";
 import { ROUTES } from "@/lib/routes";
 import { shortPrefName } from "@/lib/data/todayPlaces";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "@/app/components/chipStyles";
@@ -18,7 +18,7 @@ export default function PrefChips({ currentSlug, headingLevel = 3 }: { currentSl
                 if (prefs.length === 0) return null;
                 return (
                     <div key={region} className="mb-4">
-                        <H className="m-0 mb-2 font-semibold text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{region}</H>
+                        <H className="m-0 mb-2 font-semibold text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{regionLabel(region)}</H>
                         <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
                             {prefs.map((p) => (
                                 <li key={p.slug}>

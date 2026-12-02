@@ -53,7 +53,7 @@ export default function AddToHomeScreenHint() {
                     （このヒントが出るのはログイン中の投稿画面） */}
                 {locale === "en"
                     ? "Tip: tap Share → “Add to Home Screen” to open this like an app (full-screen, one tap). You'll need to log in once more there."
-                    : "ヒント: 共有 →「ホーム画面に追加」で、アプリのように全画面・1タップで開けます。追加したアプリでは、もう一度ログインが必要です。"}
+                    : "ヒント: 共有 →「ホーム画面に追加」で、アプリのように1タップで、全画面で開けます。追加したアプリでは、もう一度ログインが必要です。"}
             </p>
             <button
                 onClick={dismiss}

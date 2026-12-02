@@ -34,7 +34,7 @@ const BASE_ARTICLES: LearnArticle[] = [
         href: ROUTES.LEARN_CAMERA_BASICS,
         eyebrow: "第1章 はじめてのカメラ",
         title: "カメラの使い方 完全入門",
-        description: "F値・シャッタースピード・ISO感度を「写真がどう変わるか」から理解する。露出補正、ピント、ホワイトバランス、RAW、スマートフォンでの撮り方まで。",
+        description: "F値、シャッタースピード、ISO感度を「写真がどう変わるか」から理解する。露出補正、ピント、ホワイトバランス、RAW、スマートフォンでの撮り方まで。",
         published: "2026-11-04",
         modified: "2026-11-04",
     },
@@ -44,7 +44,7 @@ const BASE_ARTICLES: LearnArticle[] = [
         href: ROUTES.LEARN_CAMERA_BRANDS,
         eyebrow: "第11章 カメラ選び",
         title: "カメラメーカーの特徴を比較",
-        description: "SONY・Canon・Nikon・FUJIFILM・Leica・Hasselblad・OM SYSTEM・Panasonic・RICOH/PENTAX。マウントとセンサーの大きさ、向く人、気をつけたい点。",
+        description: "SONY、Canon、Nikon、FUJIFILM、Leica、Hasselblad、OM SYSTEM、Panasonic、RICOH/PENTAX。マウントとセンサーの大きさ、向く人、気をつけたい点。",
         published: "2026-11-04",
         modified: "2026-11-04",
     },
@@ -54,7 +54,7 @@ const BASE_ARTICLES: LearnArticle[] = [
         href: ROUTES.COMPOSITION,
         eyebrow: "第6章 構図",
         title: "構図ガイド",
-        description: "三分割・日の丸・対角線・シンメトリーなど。ガイド線を自分の写真に重ねて確かめられる。",
+        description: "三分割、日の丸、対角線、シンメトリーなど。ガイド線を自分の写真に重ねて確かめられる。",
     },
 ];
 

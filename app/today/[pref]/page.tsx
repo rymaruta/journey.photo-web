@@ -1,6 +1,6 @@
 // app/today/[pref]/page.tsx（サーバーコンポーネント）
 //
-// **県ごとの「今日の日の出・日の入り時刻」**（2026-11-07・47頁）。県庁所在地の市付近の座標で計算する。
+// **県ごとの「今日の日の出と日の入り時刻」**（2026-11-07・47頁）。県庁所在地の市付近の座標で計算する。
 //
 // 書き出す（ビルド時）もの: 月ごとの表・近くの撮影スポット・説明。検索の入口で、JavaScript が無くても読める。
 // 書き出さないもの: **今日の値**。ブラウザの今日の日付でクライアントが計算する（`TodayLightPanel.tsx`）。
@@ -25,6 +25,7 @@ import { withPlaceholderParam } from "@/lib/server/staticParams";
 import { Breadcrumbs, JsonLd, LearnHeader, breadcrumbData } from "@/app/learn/_parts/LearnParts";
 import TodayLightPanel from "../TodayLightPanel";
 import PrefChips from "../PrefChips";
+import { spaced } from "@/lib/utils/textGap";
 
 // 静的エクスポート: 列挙した県のみ生成し、それ以外は 404
 export const dynamicParams = false;
@@ -61,7 +62,7 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
 
     const crumbs = [
         { name: "ホーム", href: ROUTES.HOME },
-        { name: "今日の日の出・日の入り", href: ROUTES.TODAY },
+        { name: "今日の日の出と日の入り", href: ROUTES.TODAY },
         { name: place.shortName, href: ROUTES.TODAY_PREF(pref) },
     ];
     const itemList = near.items.length > 0
@@ -79,9 +80,9 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
             <main className="min-h-screen bg-bg text-white px-4 sm:px-6 md:px-8 pt-6 pb-24 mx-auto w-full max-w-5xl" data-testid="today-pref" data-pref={pref}>
                 <Breadcrumbs crumbs={crumbs} />
                 <LearnHeader
-                    eyebrow="TODAY · 日の出・日の入り"
-                    title={`${place.shortName}の今日の日の出・日の入り時刻`}
-                    lead={`${place.pref.name}（${place.capital}付近）の今日の日の出、日の入りの時刻と方位、朝夕のゴールデンアワー・ブルーアワー、月ごとの時刻表、近くの観光スポットをまとめました。`}
+                    eyebrow="日の出と日の入り"
+                    title={`${place.shortName}の今日の日の出と日の入り時刻`}
+                    lead={`${place.pref.name}（${place.capital}付近）の今日の日の出、日の入りの時刻と方位、朝夕のゴールデンアワーとブルーアワー、月ごとの時刻表、近くの観光スポットをまとめました。`}
                 />
 
                 <section aria-labelledby="today-now-heading" className="mb-10" data-testid="today-now">
@@ -91,10 +92,10 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
 
                 {calendar && (
                     <section aria-labelledby="today-months-heading" className="mb-10" data-testid="today-months">
-                        <h2 id="today-months-heading" className={H2} style={H2_STYLE}>{place.shortName}の月ごとの日の出・日の入り</h2>
+                        <h2 id="today-months-heading" className={H2} style={H2_STYLE}>{place.shortName}の月ごとの日の出と日の入り</h2>
                         <div className="overflow-x-auto">
                             <table className="w-full border-collapse text-left" style={{ fontSize: "13px", lineHeight: "18px" }}>
-                                <caption className="sr-only">{place.shortName}の各月15日の日の出・日の入り（時刻と方位）、昼の長さ、夕方のゴールデンアワー</caption>
+                                <caption className="sr-only">{place.shortName}の各月15日の日の出と日の入り（時刻と方位）、昼の長さ、夕方のゴールデンアワー</caption>
                                 <thead>
                                     <tr className="text-text-2 border-b border-line align-bottom" style={{ fontSize: "12px" }}>
                                         <th scope="col" className="py-2 pr-3 font-normal whitespace-nowrap">月</th>
@@ -124,7 +125,7 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                             </table>
                         </div>
                         <p className="m-0 mt-2 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                            各月15日の計算値（日本時間）。方位は北から時計回り。天気や山・建物の影は含みません。
+                            各月15日の計算値（日本時間）。方位は北から時計回り。天気や、山と建物の影は含みません。
                         </p>
                     </section>
                 )}
@@ -146,7 +147,7 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                                         <span className="min-w-0">
                                             <span className="block wrap-anywhere">{s.name}</span>
                                             <span className="block text-text-2" style={{ fontSize: "12px", lineHeight: "16px" }}>
-                                                {[s.kind, s.prefName !== place.pref.name ? s.prefName : ""].filter(Boolean).join("・")}
+                                                {spaced([s.kind, s.prefName !== place.pref.name ? s.prefName : ""])}
                                             </span>
                                         </span>
                                         <span className="flex-shrink-0 font-sans tabular-nums text-text-2" style={{ fontSize: "13px" }}>{distanceLabel(s.km, true)}</span>
@@ -167,7 +168,7 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                 <section aria-labelledby="today-about-heading" className="mb-10" data-testid="today-about">
                     <h2 id="today-about-heading" className={H2} style={H2_STYLE}>ゴールデンアワーとブルーアワー</h2>
                     <p className="m-0 mb-3 max-w-3xl text-text-2" style={BODY}>
-                        このサイトでは、太陽の高さ（高度）で時間帯を決めています。日の出・日の入りは、太陽の上端が地平線にかかる時刻（高度 −0.833°）です。
+                        このサイトでは、太陽の高さ（高度）で時間帯を決めています。日の出と日の入りは、太陽の上端が地平線にかかる時刻（高度 −0.833°）です。
                     </p>
                     <ul className="m-0 mb-3 max-w-3xl pl-5 text-text-2" style={BODY}>
                         <li><strong className="font-semibold text-white">ゴールデンアワー</strong>: 太陽の高度が +6° から −4° の間。朝は日の出をはさんで −4° から +6° へ、夕方は +6° から −4° へ。低い太陽の光が横から差し、影が長く、色が暖かくなります。</li>
@@ -181,23 +182,23 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                 <section aria-labelledby="today-method-heading" className="mb-10" data-testid="today-method">
                     <h2 id="today-method-heading" className={H2} style={H2_STYLE}>計算の方法と誤差</h2>
                     <p className="m-0 mb-3 max-w-3xl text-text-2" style={BODY}>
-                        日の出・日の入りは、座標と日付から「日の出の方程式」（NOAA の簡略式）で計算しています。誤差はおおむね1〜2分で、
+                        日の出と日の入りは、座標と日付から「日の出の方程式」（NOAA の簡略式）で計算しています。誤差はおおむね1〜2分で、
                         東京の国立天文台の暦の値と1分以内で合うことを試験で確かめています。方位も同じ式で出し、暦の値と 0.5° 以内で合うことを試験で確かめています。
                         これは目安で、国立天文台などの公式の暦ではありません。
                     </p>
                     <p className="m-0 mb-3 max-w-3xl text-text-2" style={BODY}>
                         {basisNote}
                         スポットの座標は約1km に丸めてあり、平均した点から使ったスポットのいちばん遠い点までは約{place.spreadKm}km あるため、県庁や市役所の位置とは数 km ずれることがあります。
-                        経度が 0.1° ずれると日の出・日の入りは約0.4分動くので、時刻への影響は小さい範囲です。
+                        経度が 0.1° ずれると日の出と日の入りは約0.4分動くので、時刻への影響は小さい範囲です。
                     </p>
                     <p className="m-0 max-w-3xl text-text-2" style={BODY}>
-                        海抜や、山・建物で隠れる地平線、天気（雲・霧）、大気の状態による見え方の違いは含みません。時刻は日本時間（{TODAY_TIME_ZONE}）です。
+                        海抜や、山や建物で隠れる地平線、天気（雲や霧）、大気の状態による見え方の違いは含みません。時刻は日本時間（{TODAY_TIME_ZONE}）です。
                         今日の値は、頁を開いたブラウザの今日の日付で計算しています。
                     </p>
                 </section>
 
                 <section aria-labelledby="today-others-heading">
-                    <h2 id="today-others-heading" className={H2} style={H2_STYLE}>ほかの県の日の出・日の入り</h2>
+                    <h2 id="today-others-heading" className={H2} style={H2_STYLE}>ほかの県の日の出と日の入り</h2>
                     <PrefChips currentSlug={pref} />
                     <p className="m-0 mt-2">
                         <Link href={ROUTES.TODAY} prefetch={false} className="inline-flex min-h-[44px] items-center text-text-2 hover:text-white" style={{ fontSize: "13px" }}>

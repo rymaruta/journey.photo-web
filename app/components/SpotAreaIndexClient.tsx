@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import type { SpotArea } from "@/lib/data/spotLink";
-import { REGIONS, REGION_EN, type RegionName } from "@/lib/data/prefectures";
+import { REGIONS, REGION_EN, regionLabel, type RegionName } from "@/lib/data/prefectures";
 import { useLocale } from "@/app/i18n/context";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 import SpotListSearch from "./SpotListSearch";
@@ -45,7 +45,7 @@ type Props = {
     photos?: SpotIndexPhotos;
 };
 
-/** 地方の節。**北海道は東北と同じ節**（2026-11-10 案A: 札 1 枚だけの節を作らない） */
+/** 地方の節。**北海道は東北と同じ節**（2026-11-10 案A: 札 1 枚だけの節を作らない）。鍵と頁の中の飛び先（id）は「北海道・東北」のまま、画面には `regionLabel` で「北海道と東北」と出す */
 const sectionOf = (r: RegionName): string => (r === "北海道" || r === "東北" ? "北海道・東北" : r);
 
 export default function SpotAreaIndexClient({ areas, total, draftCount, children, jumps = [], photos }: Props) {
@@ -81,7 +81,7 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
     const jumpItems = [
         ...groups.map((g) => ({
             id: `spots-region-${g.key === "overseas" ? "overseas" : g.label}`,
-            label: isJa ? g.label : g.labelEn,
+            label: isJa ? regionLabel(g.label) : g.labelEn,
         })),
         ...jumps.map((j) => ({ id: j.id, label: isJa ? j.label : j.labelEn })),
     ];
@@ -120,7 +120,7 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
                         {/* 地方の見出しは節の見出し（明朝 22・`SectionHead`・2026-10-31 束 2 P3）。以前は明朝 17 */}
                         <SectionHead id={`spots-region-${overseas ? "overseas" : label}`}
                             title={<>
-                                {isJa ? label : labelEn}
+                                {isJa ? regionLabel(label) : labelEn}
                                 {/* 地方の件数（2026-11-09・見出しだけだと中身の多さが分からない）。12 以上・text-2（黒の上 10.6:1 の定義値） */}
                                 <span aria-hidden="true" className="ml-2 align-baseline font-sans font-normal tabular-nums text-text-2" style={{ fontSize: "13px" }}>
                                     {isJa ? `${sum.toLocaleString("ja-JP")}件` : `${sum.toLocaleString("en-US")}`}
@@ -139,7 +139,7 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
                                         <Link href={ROUTES.SPOT_AREA(items[0].slug)} prefetch={false} data-testid="spots-all-countries"
                                               className="flex flex-col justify-end w-full aspect-square rounded-xl bg-surface-3 ring-1 ring-inset ring-line-strong hover:bg-white/10 transition-colors px-2 pb-1.5 text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
                                             <span className="font-semibold" style={{ fontSize: "15px", lineHeight: "20px" }}>
-                                                {isJa ? <>すべての国・<wbr />地域<span className="tabular-nums">（{photos?.countryTotal ?? countries.length}）</span></> : `All countries (${photos?.countryTotal ?? countries.length})`}
+                                                {isJa ? <>すべての国と<wbr />地域<span className="tabular-nums">（{photos?.countryTotal ?? countries.length}）</span></> : `All countries (${photos?.countryTotal ?? countries.length})`}
                                                 <span aria-hidden="true" className="ml-0.5 text-text-2">›</span>
                                             </span>
                                         </Link>
@@ -165,7 +165,7 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
     return (
         <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg mx-auto w-full max-w-5xl lg:max-w-6xl">
             <h1 className="font-serif text-4xl font-bold m-0 wrap-anywhere" data-testid="spots-title">
-                {isJa ? "観光スポットをさがす" : "Find a place to shoot"}
+                {isJa ? "観光スポットを探す" : "Find a place to shoot"}
             </h1>
             {/* 0件のときは下の「まだありません」だけを出す（「0件の下書きです」と並べない） */}
             {total > 0 && (
@@ -176,10 +176,10 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
                     言い過ぎなので外した（確かめ方は各ページの出典の行と、索引の description が書く） */}
                 {draftCount >= total
                     ? (isJa
-                        ? `観光スポットの下書きです（${total}件・運営未確認）。地域を選ぶと、その中のスポットが出ます。`
+                        ? `観光スポットの下書きです（${total}件、運営未確認）。地域を選ぶと、その中のスポットが出ます。`
                         : `Draft guides, not checked by us yet (${total}). Pick an area to see the spots in it.`)
                     : (isJa
-                        ? `観光スポットの案内です（${total}件${draftCount > 0 ? `・うち下書き${draftCount}件` : ""}）。地域を選ぶと、その中のスポットが出ます。`
+                        ? `観光スポットの案内です（${total}件${draftCount > 0 ? `、うち下書き${draftCount}件` : ""}）。地域を選ぶと、その中のスポットが出ます。`
                         : `Photo spot guides (${total}${draftCount > 0 ? `, ${draftCount} drafts` : ""}). Pick an area to see the spots in it.`)}
             </p>
             )}

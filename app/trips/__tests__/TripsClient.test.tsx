@@ -210,7 +210,7 @@ describe("日程の編集", () => {
      */
     it("🔴 日の見出しの日付も年月日の形で出す", () => {
         open({ days: [{ date: "2026-12-24", items: [] }] });
-        expect(screen.getByText("1 日目・2026年12月24日")).toBeTruthy();
+        expect(screen.getByText("1 日目 2026年12月24日")).toBeTruthy();
         expect(screen.queryByText(/2026-12-24/), "保存されている生の値がそのまま出ている").toBeNull();
     });
 

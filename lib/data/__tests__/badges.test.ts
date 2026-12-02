@@ -24,7 +24,7 @@ describe("メダルの表（画面）", () => {
 
     it("日本語の名前はデザインの板の表記どおり", () => {
         expect(Object.fromEntries(BADGE_KEYS.map((k) => [k, BADGE_NAMES[k].ja]))).toEqual({
-            first: "最初の一枚", prefectures: "都道府県", countries: "国・地域", seasons: "四季",
+            first: "最初の一枚", prefectures: "都道府県", countries: "国と地域", seasons: "四季",
             morning: "朝の光", night: "夜の光", books: "旅の一冊", wish: "行けた場所", earlyUser: "初期ユーザー",
             // 板 71「Pro 限定の章」の「すでにあるもの」の表記
             supporter: "サポーター章", supporterYear: "続けた年",
@@ -61,7 +61,7 @@ describe("メダルの表（画面）", () => {
 
     it("段つきの名前（1段だけのメダルは段を書かない）", () => {
         expect(badgeLabel("prefectures", 3, "ja")).toBe("都道府県（白金）");
-        expect(badgeLabel("prefectures", 1, "en")).toBe("Prefectures · Bronze");
+        expect(badgeLabel("prefectures", 1, "en")).toBe("Prefectures (Bronze)");
         expect(badgeLabel("first", 1, "ja")).toBe("最初の一枚");
         expect(badgeLabel("earlyUser", 1, "en")).toBe("Early member");
     });
@@ -135,8 +135,8 @@ describe("Pro のメダル（第2段階）", () => {
         expect(badgeLabel("proAutumn2026", 1, "ja")).toBe(badgeDisplayNameJa("proAutumn2026", 1));
         expect(badgeLabel("supporterYear", 2, "ja")).toBe(badgeDisplayNameJa("supporterYear", 2));
         expect(badgeLabel("supporter", 1, "ja")).toBe(badgeDisplayNameJa("supporter", 1));
-        expect(badgeLabel("proWinter2026", 1, "en")).toBe("Winter · 2026");
-        expect(badgeLabel("supporterYear", 1, "en")).toBe("Years of support · Year 1");
+        expect(badgeLabel("proWinter2026", 1, "en")).toBe("Winter 2026");
+        expect(badgeLabel("supporterYear", 1, "en")).toBe("Years of support (Year 1)");
         expect(badgeDescription("proWinter2026", 1, "ja")).toBe("2026年の冬（12〜2月）を Pro で過ごした");
         SUPPORTER_YEAR_THRESHOLDS.forEach((n, i) => expect(badgeDescription("supporterYear", i + 1, "ja")).toContain(String(n)));
     });

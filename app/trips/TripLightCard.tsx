@@ -8,6 +8,7 @@ import { spotBodyUrl } from "../../lib/utils/spotUpload";
 import { spotTimeZone, todayIn } from "../../lib/utils/sunTimes";
 import { dayLightCells, lightCellText, type DayLight } from "../../lib/utils/lightCalendar";
 import { parseTripSpotBody, seasonOfMonth, tripLightCandidates } from "../../lib/utils/tripLight";
+import { spaced } from "@/lib/utils/textGap";
 
 /**
  * 旅行プランの**当日モード**（前日から最終日まで・`lib/utils/tripLight.ts`）。
@@ -114,7 +115,7 @@ export default function TripLightCard({ plans, spots, en }: { plans: readonly Tr
     return (
         <section className="mb-4 rounded-2xl bg-surface p-4" aria-labelledby="trip-light-title" data-testid="trip-light">
             <p className="m-0 eyebrow text-accent">
-                {en ? `${when} · Day ${shown.dayNumber} · ${m}/${d}` : `${when} · ${shown.dayNumber}日目 · ${m}/${d}`}
+                {en ? spaced([when, `Day ${shown.dayNumber}`, `${m}/${d}`]) : spaced([when, `${shown.dayNumber}日目`, `${m}/${d}`])}
             </p>
             <h2 id="trip-light-title" className="m-0 mt-1 font-serif font-bold text-white" style={{ fontSize: "18px", lineHeight: "24px" }}>
                 {/* リンクは真鍮・下線（押せると分かる）。的は 44px——上下の余白 10px を同じだけの負の余白で
@@ -140,7 +141,7 @@ export default function TripLightCard({ plans, spots, en }: { plans: readonly Tr
             )}
             <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
                 {en ? "Calculated in local time. Weather and shadows from terrain are not included."
-                    : "現地時刻の計算値。天気や山・建物の影は含みません。"}
+                    : "現地時刻の計算値。天気や、山と建物の影は含みません。"}
             </p>
         </section>
     );

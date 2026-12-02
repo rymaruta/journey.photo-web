@@ -7,20 +7,20 @@ import { useLocale } from "../i18n/context";
 
 /** iOS CompositionCatalogView に対応する撮影ガイドの第一段階。画像は端末内のみで使用する。 */
 const GUIDES = [
-  { id: "thirds", ja: "三分割", en: "Rule of thirds", sceneJa: "風景・人物・街並み", sceneEn: "Landscapes, portraits and streets", tipJa: "被写体を縦横の交点に置くと、余白に視線の流れが生まれます。", tipEn: "Place your subject at an intersection to create visual flow." },
-  { id: "hinomaru", ja: "日の丸", en: "Centered (Hinomaru)", sceneJa: "人物・花・印象的な建築", sceneEn: "Portraits, flowers and architecture", tipJa: "主役を中央に置き、周囲の背景をシンプルに整えます。", tipEn: "Center the subject and simplify the background." },
-  { id: "diagonals", ja: "対角線", en: "Diagonals", sceneJa: "道路・橋・山並み", sceneEn: "Roads, bridges and ridgelines", tipJa: "斜めの線を意識すると、奥行きや動きを表現できます。", tipEn: "Use diagonal lines to emphasize depth and movement." },
-  { id: "halves", ja: "二分割・十字", en: "Halves / cross", sceneJa: "水平線・建築", sceneEn: "Horizons and architecture", tipJa: "中央で上下左右を分け、形の対比を意識します。", tipEn: "Divide the frame in half to emphasize contrast." },
-  { id: "symmetry", ja: "シンメトリー", en: "Symmetry", sceneJa: "反射・建物・回廊", sceneEn: "Reflections and architecture", tipJa: "左右の形が釣り合う位置を探します。", tipEn: "Align matching shapes across the center." },
-  { id: "horizon", ja: "水平線", en: "Horizon", sceneJa: "海・湖・夕景", sceneEn: "Seascapes, lakes and sunsets", tipJa: "水平を保ち、空と地面の比率を調整します。", tipEn: "Keep the horizon level and balance sky and ground." },
-  { id: "grid4", ja: "4×4", en: "4×4 grid", sceneJa: "建築・細かな配置", sceneEn: "Architecture and precise framing", tipJa: "細かい格子を使って要素の位置と間隔を揃えます。", tipEn: "Use the grid to align objects and spacing." },
-  { id: "squareGrid", ja: "方眼", en: "Square grid", sceneJa: "建築・パターン", sceneEn: "Architecture and patterns", tipJa: "縦横の反復を確認し、歪みを抑えます。", tipEn: "Check repeating lines and minimize distortion." },
-  { id: "tianzige", ja: "田字格", en: "Tian grid", sceneJa: "建築・静物", sceneEn: "Architecture and still life", tipJa: "中央の縦横線を基準に四隅のバランスを整えます。", tipEn: "Balance the four quadrants around the center." },
-  { id: "mizige", ja: "米字格", en: "Mi grid", sceneJa: "建築・放射状の被写体", sceneEn: "Architecture and radiating subjects", tipJa: "中心から四隅への対角線を使って視線を導きます。", tipEn: "Guide the eye with lines from the center to each corner." },
-  { id: "phiGrid", ja: "ファイグリッド", en: "Phi grid", sceneJa: "風景・人物", sceneEn: "Landscapes and portraits", tipJa: "黄金比に近い位置に被写体を置いて余白を整えます。", tipEn: "Use golden-ratio divisions to balance the frame." },
-  { id: "thirdsDiagonals", ja: "3×3＋対角", en: "Thirds + diagonals", sceneJa: "街並み・道路", sceneEn: "Streets and roads", tipJa: "三分割と対角線の交点を意識します。", tipEn: "Use intersections of thirds and diagonals." },
-  { id: "triangle", ja: "三角", en: "Triangle", sceneJa: "山・人物の配置", sceneEn: "Mountains and subject groups", tipJa: "三角形の頂点に視線を集めて安定感を出します。", tipEn: "Arrange subjects around a triangle for stability." },
-  { id: "radial", ja: "放射線", en: "Radial lines", sceneJa: "建築・トンネル", sceneEn: "Architecture and tunnels", tipJa: "線が集まる一点に主役を置きます。", tipEn: "Place the focal point where the lines converge." },
+  { id: "thirds", ja: "三分割", en: "Rule of thirds", sceneJa: "風景、人物、街並み", sceneEn: "Landscapes, portraits and streets", tipJa: "被写体を縦横の交点に置くと、余白に視線の流れが生まれます。", tipEn: "Place your subject at an intersection to create visual flow." },
+  { id: "hinomaru", ja: "日の丸", en: "Centered (Hinomaru)", sceneJa: "人物、花、印象的な建築", sceneEn: "Portraits, flowers and architecture", tipJa: "主役を中央に置き、周囲の背景をシンプルに整えます。", tipEn: "Center the subject and simplify the background." },
+  { id: "diagonals", ja: "対角線", en: "Diagonals", sceneJa: "道路、橋、山並み", sceneEn: "Roads, bridges and ridgelines", tipJa: "斜めの線を意識すると、奥行きや動きを表現できます。", tipEn: "Use diagonal lines to emphasize depth and movement." },
+  { id: "halves", ja: "二分割と十字", en: "Halves / cross", sceneJa: "水平線、建築", sceneEn: "Horizons and architecture", tipJa: "中央で上下左右を分け、形の対比を意識します。", tipEn: "Divide the frame in half to emphasize contrast." },
+  { id: "symmetry", ja: "シンメトリー", en: "Symmetry", sceneJa: "反射、建物、回廊", sceneEn: "Reflections and architecture", tipJa: "左右の形が釣り合う位置を探します。", tipEn: "Align matching shapes across the center." },
+  { id: "horizon", ja: "水平線", en: "Horizon", sceneJa: "海、湖、夕景", sceneEn: "Seascapes, lakes and sunsets", tipJa: "水平を保ち、空と地面の比率を調整します。", tipEn: "Keep the horizon level and balance sky and ground." },
+  { id: "grid4", ja: "4×4", en: "4×4 grid", sceneJa: "建築、細かな配置", sceneEn: "Architecture and precise framing", tipJa: "細かい格子を使って要素の位置と間隔を揃えます。", tipEn: "Use the grid to align objects and spacing." },
+  { id: "squareGrid", ja: "方眼", en: "Square grid", sceneJa: "建築、パターン", sceneEn: "Architecture and patterns", tipJa: "縦横の反復を確認し、歪みを抑えます。", tipEn: "Check repeating lines and minimize distortion." },
+  { id: "tianzige", ja: "田字格", en: "Tian grid", sceneJa: "建築、静物", sceneEn: "Architecture and still life", tipJa: "中央の縦横線を基準に四隅のバランスを整えます。", tipEn: "Balance the four quadrants around the center." },
+  { id: "mizige", ja: "米字格", en: "Mi grid", sceneJa: "建築、放射状の被写体", sceneEn: "Architecture and radiating subjects", tipJa: "中心から四隅への対角線を使って視線を導きます。", tipEn: "Guide the eye with lines from the center to each corner." },
+  { id: "phiGrid", ja: "ファイグリッド", en: "Phi grid", sceneJa: "風景、人物", sceneEn: "Landscapes and portraits", tipJa: "黄金比に近い位置に被写体を置いて余白を整えます。", tipEn: "Use golden-ratio divisions to balance the frame." },
+  { id: "thirdsDiagonals", ja: "3×3＋対角", en: "Thirds + diagonals", sceneJa: "街並み、道路", sceneEn: "Streets and roads", tipJa: "三分割と対角線の交点を意識します。", tipEn: "Use intersections of thirds and diagonals." },
+  { id: "triangle", ja: "三角", en: "Triangle", sceneJa: "山、人物の配置", sceneEn: "Mountains and subject groups", tipJa: "三角形の頂点に視線を集めて安定感を出します。", tipEn: "Arrange subjects around a triangle for stability." },
+  { id: "radial", ja: "放射線", en: "Radial lines", sceneJa: "建築、トンネル", sceneEn: "Architecture and tunnels", tipJa: "線が集まる一点に主役を置きます。", tipEn: "Place the focal point where the lines converge." },
   { id: "square", ja: "1:1", en: "1:1", sceneJa: "正方形の切り取り", sceneEn: "Square crop", tipJa: "正方形の枠内で主役の位置を整えます。", tipEn: "Compose within the square crop." },
   { id: "ratio4x5", ja: "4:5", en: "4:5", sceneJa: "縦長の人物写真", sceneEn: "Vertical portraits", tipJa: "4:5の枠に収まるように配置します。", tipEn: "Compose within a 4:5 crop." },
   { id: "ratio9x16", ja: "9:16", en: "9:16", sceneJa: "縦長の風景", sceneEn: "Vertical landscapes", tipJa: "9:16の縦長の余白を生かします。", tipEn: "Use the tall frame to emphasize vertical space." },
@@ -40,7 +40,7 @@ const GUIDES = [
   { id: "zShape", ja: "Z字", en: "Z shape", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
   { id: "sCurve", ja: "S字", en: "S curve", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
   { id: "cCurve", ja: "C字", en: "C curve", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "otherRatios", ja: "3:2・2:1・XPan・√2", en: "3:2 · 2:1 · XPan · √2", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
+  { id: "otherRatios", ja: "3:2、2:1、XPan、√2", en: "3:2, 2:1, XPan, √2", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
   { id: "grid6x4", ja: "6×4", en: "6×4 grid", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
   { id: "iphone", ja: "iPhone 標準", en: "iPhone default", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
   { id: "level", ja: "水準器", en: "Level", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
@@ -71,7 +71,7 @@ export default function CompositionGuidePage() {
           <p className="eyebrow text-accent">{isJa ? "撮影ガイド" : "SHOOTING GUIDE"}</p>
           <h1 className="text-3xl font-semibold">{isJa ? "構図一覧" : "Composition guide"}</h1>
           <p className="text-sm leading-relaxed text-white/70">{isJa ? "構図を選び、自分の写真にガイド線を重ねて確認できます。" : "Choose a composition and preview guide lines over your own photo."}</p>
-          <p className="text-sm leading-relaxed text-white/70">{isJa ? `三分割・日の丸・黄金螺旋・対角線など、${GUIDES.length}種類の構図を並べています。それぞれに向いている被写体と、構えるときのコツを添えました。` : `${GUIDES.length} compositions, each with the subjects it suits and a tip for framing.`}</p>
+          <p className="text-sm leading-relaxed text-white/70">{isJa ? `三分割、日の丸、黄金螺旋、対角線など、${GUIDES.length}種類の構図を並べています。それぞれに向いている被写体と、構えるときのコツを添えました。` : `${GUIDES.length} compositions, each with the subjects it suits and a tip for framing.`}</p>
           <p className="text-sm font-medium text-white">{isJa ? "写真は端末内だけで表示し、アップロードしません。" : "Your photo stays on this device and is not uploaded."}</p>
         </header>
         <div className="space-y-2" aria-label={isJa ? "構図を選ぶ" : "Choose a composition"}>
@@ -82,7 +82,7 @@ export default function CompositionGuidePage() {
         <section className="space-y-4" aria-label={isJa ? "構図の確認" : "Composition preview"}>
           <h2 className="text-xl font-semibold">{isJa ? guide.ja : guide.en}</h2>
           {variants && <fieldset className="space-y-2">
-            <legend className="text-sm text-white/75">{isJa ? "構図の向き・比率" : "Guide variant"}</legend>
+            <legend className="text-sm text-white/75">{isJa ? "構図の向きと比率" : "Guide variant"}</legend>
             <div className="flex flex-wrap gap-2">{variants.map((name, index) => <button key={name} type="button" onClick={() => setVariant(index)} aria-pressed={variant === index} className={`min-h-11 rounded-xl border px-3 text-sm ${variant === index ? "border-[#C9A66B] text-[#C9A66B]" : "border-white/20"}`}>{name}</button>)}</div>
           </fieldset>}
           <div className="relative mx-auto aspect-[3/4] w-full max-w-[270px] overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-slate-600 to-slate-900">
@@ -146,7 +146,7 @@ export default function CompositionGuidePage() {
           </label>
           {photoUrl && <button type="button" onClick={() => setPhotoUrl(null)} className="min-h-11 rounded-xl border border-white/20 px-4 text-sm">{isJa ? "写真を取り除く" : "Remove photo"}</button>}
           <p className="text-sm leading-relaxed text-white/75">{isJa ? guide.tipJa : guide.tipEn}</p>
-          <p className="text-xs text-white/50">{isJa ? "iOS版と同じ37種類を選択できます。ガイド線はWEB用の簡易表示で、回転・反転は簡易プレビューで、iOS版との形状・操作の完全一致は未検証です。" : "All 37 compositions are selectable. The web overlays are simplified and are not yet verified for exact iOS parity."}</p>
+          <p className="text-xs text-white/50">{isJa ? "iOS版と同じ37種類を選択できます。ガイド線はWEB用の簡易表示で、回転と反転は簡易プレビューで、iOS版との形状や操作の完全一致は未検証です。" : "All 37 compositions are selectable. The web overlays are simplified and are not yet verified for exact iOS parity."}</p>
         </section>
       </div>
     </main>

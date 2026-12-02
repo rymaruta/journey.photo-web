@@ -36,6 +36,15 @@ export const REGIONS = [
 ] as const;
 export type RegionName = (typeof REGIONS)[number];
 
+/**
+ * 画面に出す地方の名前（2026-12-02 判断・iOS の `PrefectureRegions.displayName` と同じ）。
+ * 地方の名前は台帳・頁の中の飛び先の鍵なので「九州・沖縄」のまま持ち、出すときだけ「九州と沖縄」にする
+ * （画面の文は「・」で区切らない・owner の好み。2つで1つの地方なので「、」ではなく「と」）
+ */
+export function regionLabel(name: string): string {
+    return name.replace(/・/g, "と");
+}
+
 export const REGION_EN: Record<RegionName, string> = {
     "北海道": "Hokkaido",
     "東北": "Tohoku",

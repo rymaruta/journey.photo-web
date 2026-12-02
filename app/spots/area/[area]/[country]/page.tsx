@@ -33,5 +33,5 @@ export default async function SpotCountryPage({ params }: { params: Promise<{ ar
     const { area, country } = await params;
     const view = area === OVERSEAS_SLUG ? countryView(country) : null;
     if (!view) notFound();
-    return <SpotTopicPage view={view} eyebrow="Photo spots · Country" />;
+    return <SpotTopicPage view={view} eyebrow={{ ja: "国と地域", en: "Country" }} />;
 }

@@ -26,8 +26,8 @@ export function SpotWantsLine({ slug }: { slug: string }) {
             <span>{en ? "Want to go this month" : "今月の行きたい"}</span>
             <span className="text-white font-semibold tabular-nums">{wantCount(hit.n, en)}</span>
             {/* 順位は日本の撮影スポットだけ（海外は数だけ・2026-11-11 判断） */}
+            {/* 区切りの「·」は置かない（2026-12-02）。行の隙間（gap-2）と色で分かれる */}
             {hit.rank !== undefined && <>
-                <span aria-hidden="true">·</span>
                 <span className="text-accent tabular-nums">{en ? `#${hit.rank} in Japan` : `全国${hit.rank}位`}</span>
             </>}
         </p>

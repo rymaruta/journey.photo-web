@@ -174,7 +174,7 @@ export function VisitPhotoRules({ facts, isJa, head, inJapan = true }: { facts: 
                             ? "ドローンは、施設の決まりとは別に、航空法と小型無人機等飛行禁止法の決まりがあります。"
                             : "Apart from the site's own rules, drones are regulated in Japan by the Civil Aeronautics Act and the Small Unmanned Aircraft Flight Prohibition Act."
                         : isJa
-                          ? "ドローンは、施設の決まりとは別に、その国・地域の法律の決まりがあります。"
+                          ? "ドローンは、施設の決まりとは別に、その国や地域の法律の決まりがあります。"
                           : "Apart from the site's own rules, drones are also subject to the laws of the country or region."}
                 </p>
                 <VisitSources rows={[r.tripod, r.selfieStick, r.drone, ...notes]} isJa={isJa} testId="spot-photo-rules-sources" />

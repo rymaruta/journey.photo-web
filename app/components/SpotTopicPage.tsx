@@ -24,7 +24,10 @@ import SectionHead from "./SectionHead";
 /** JSON-LD を `<script>` に埋める形（`SpotGuidePage.tsx` と同じ。`</script>` で閉じられないように） */
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
 
-export default function SpotTopicPage({ view, eyebrow }: { view: TopicView; eyebrow: string }) {
+/**
+ * 眉は日本語と英語の組（2026-12-02 判断: 日本語の表示で英字の眉を出さない。以前は「Photo spots · Autumn foliage」を大文字で出していた）
+ */
+export default function SpotTopicPage({ view, eyebrow }: { view: TopicView; eyebrow: string | { ja: string; en: string } }) {
     const { breadcrumb, itemList } = topicStructuredData(view);
     return (
         <>
@@ -43,7 +46,7 @@ export default function SpotTopicPage({ view, eyebrow }: { view: TopicView; eyeb
                         </React.Fragment>
                     ))}
                 </nav>
-                <p aria-hidden className="m-0 mb-1.5 eyebrow text-accent">{eyebrow}</p>
+                <p aria-hidden className="m-0 mb-1.5 eyebrow text-accent">{typeof eyebrow === "string" ? eyebrow : <Lang ja={eyebrow.ja} en={eyebrow.en} />}</p>
                 <h1 className="font-serif text-4xl font-bold m-0 wrap-anywhere" data-testid="spots-title"><Lang ja={view.heading} en={view.headingEn} /></h1>
                 {view.intro && (
                     <p className={`m-0 mt-2 ${view.placeLink ? "mb-1" : "mb-6"} text-text-2 max-w-3xl`} style={{ fontSize: "15px", lineHeight: "24px" }}>{view.intro}</p>

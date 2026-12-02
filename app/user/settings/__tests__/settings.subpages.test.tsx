@@ -40,7 +40,7 @@ describe("設定の下の画面", () => {
     it.each([
         ["blocked", "ブロックした人"],
         ["closeFriends", "親しい友達"],
-        ["legal", "利用規約・プライバシーポリシー"],
+        ["legal", "利用規約、プライバシーポリシー"],
         ["email", "メールアドレスを変える"],
         ["password", "パスワードを変える"],
     ] as const)("%s: 明朝 30 の大見出し「%s」と、設定へ戻るリンク", async (key, title) => {
@@ -54,7 +54,7 @@ describe("設定の下の画面", () => {
 
     it("ブロックした人: iOS と同じ説明を題の下に出し、一覧の部品を描く", async () => {
         render(<pages.blocked />);
-        expect(await screen.findByText("ブロックすると、おたがいの投稿・ストーリー・通知が見えなくなります。")).toBeInTheDocument();
+        expect(await screen.findByText("ブロックすると、おたがいの投稿、ストーリー、通知が見えなくなります。")).toBeInTheDocument();
         expect(screen.getByTestId("blocked-body")).toBeInTheDocument();
     });
 
@@ -63,7 +63,7 @@ describe("設定の下の画面", () => {
         expect((await screen.findByTestId("close-friends-body")).textContent).toBe("me");
     });
 
-    it("利用規約・プライバシーポリシー: 2つの頁へ真鍮のリンク", async () => {
+    it("利用規約、プライバシーポリシー: 2つの頁へ真鍮のリンク", async () => {
         render(<pages.legal />);
         const terms = await screen.findByRole("link", { name: /^利用規約/ });
         const privacy = screen.getByRole("link", { name: /^プライバシーポリシー/ });

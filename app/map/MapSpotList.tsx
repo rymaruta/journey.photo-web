@@ -8,6 +8,7 @@ import type { SpotPin } from "../../lib/data/spotLink";
 import { ROUTES } from "../../lib/routes";
 import { spotRowThumbPath } from "../../lib/utils/spotThumbPath";
 import SpotThumbMark from "../components/SpotThumbMark";
+import { GAP } from "@/lib/utils/textGap";
 
 /**
  * 地図に出ている**公式撮影スポット**の一覧。
@@ -117,7 +118,7 @@ export default function MapSpotList({ spots, total = spots.length, categoryActiv
                                     {s.stage === "published"
                                         ? (en ? "Photo spot" : "観光スポット")
                                         : (en ? "Photo spot (draft)" : "観光スポット（下書き）")}
-                                    {s.region ? ` ・ ${s.region}` : ""}
+                                    {s.region ? `${GAP}${s.region}` : ""}
                                 </span>
                             </span>
                             <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: "14px", height: "14px", strokeWidth: 2 }} />

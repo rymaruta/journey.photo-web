@@ -22,7 +22,7 @@
 
 import React from "react";
 import type { HomeSpotEntryData } from "@/lib/data/homeSpotEntry";
-import { PREFECTURES, REGIONS } from "@/lib/data/prefectures";
+import { PREFECTURES, REGIONS, regionLabel } from "@/lib/data/prefectures";
 import { ROUTES } from "@/lib/routes";
 import SectionHead from "./SectionHead";
 import TrackedLink from "./TrackedLink";
@@ -71,7 +71,7 @@ export default function HomeSpotEntry({ data }: { data: HomeSpotEntryData }) {
     })).filter((g) => g.items.length > 0);
     return (
         <section aria-labelledby={HEADING_ID} className="mx-auto w-full max-w-5xl lg:max-w-6xl px-4 sm:px-6 md:px-8 pt-8 pb-10 text-white" data-testid="home-spot-entry">
-            <SectionHead id={HEADING_ID} eyebrow="PHOTO SPOTS" title="観光スポットを県から探す" className="mb-0" testId="home-spot-entry-head" />
+            <SectionHead id={HEADING_ID} eyebrow="観光スポット" title="観光スポットを県から探す" className="mb-0" testId="home-spot-entry-head" />
             <p className="m-0 mt-2 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>
                 県や国を選ぶと、その観光スポットが一覧で見られます。右の数字は掲載している件数です。
             </p>
@@ -79,7 +79,7 @@ export default function HomeSpotEntry({ data }: { data: HomeSpotEntryData }) {
             <nav aria-labelledby={HEADING_ID} id="home-spot-entry-list" className="scroll-mt-20">
                 <h3 className="m-0 mt-7 pt-4 border-t border-line font-semibold text-white" style={SUBHEAD_STYLE}>国内（{data.areas.length}都道府県）</h3>
                 {regions.map((g) => (
-                    <Group key={g.name} name={g.name} sub={g.name === "北海道" ? "1道" : `${g.items.length}都道府県`}>
+                    <Group key={g.name} name={regionLabel(g.name)} sub={g.name === "北海道" ? "1道" : `${g.items.length}都道府県`}>
                         {g.items.map((p) => <Row key={p.slug} href={ROUTES.SPOT_AREA(p.slug)} name={p.name} count={areaCount.get(p.slug) ?? 0} />)}
                     </Group>
                 ))}

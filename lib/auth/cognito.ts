@@ -388,7 +388,7 @@ export async function confirmForgotPassword(
  * （「8文字以上、英大・小文字・数字・記号を含む」）と矛盾していた。
  */
 export const PASSWORD_RULE_MESSAGE =
-    "パスワードは8文字以上で、英大文字・小文字・数字・記号（!@#$%など）をそれぞれ1文字以上含める必要があります";
+    "パスワードは8文字以上で、英大文字、小文字、数字、記号（!@#$%など）をそれぞれ1文字以上含める必要があります";
 
 // 新規ユーザー登録
 // このプールは AliasAttributes:email なので username は UUID、email は属性として渡す

@@ -39,6 +39,7 @@ import { getLocalized } from "../../../lib/data/photos";
 import { publicImageUrl } from "../../../lib/utils/seo";
 // 上限は lib/utils/uploadLimits.ts に置く（api-user 側と対。理由はあちらに書いた）
 import { PHOTO_LIMIT_PER_USER, PHOTO_IMAGES_MAX } from "../../../lib/utils/uploadLimits";
+import { GAP } from "@/lib/utils/textGap";
 
 /**
  * **最終版モック（`docs/mockups/07-post-create.jpg`）から測った寸法。**
@@ -1621,7 +1622,7 @@ function UploadPageInner() {
             return isJa ? `${linked}枚をスポットに紐付けます` : `${linked} photo(s) will be linked`;
         }
         return isJa
-            ? `${waiting.length}枚中${linked}枚を紐付けます（離れた場所の写真・撮影地にスポット名が無い写真は紐付けません）`
+            ? `${waiting.length}枚中${linked}枚を紐付けます（離れた場所の写真と、撮影地に観光スポットの名前が無い写真は紐付けません）`
             : `${linked} of ${waiting.length} will be linked (photos far away or without the spot name in the place are not)`;
     };
 
@@ -1817,7 +1818,7 @@ function UploadPageInner() {
                             {(inspired.location || inspired.displayName) && (
                                 <p className="m-0 text-white/70 truncate" style={{ fontSize: "12px", lineHeight: "18px" }}>
                                     {[inspired.location, inspired.displayName && (isJa ? `${inspired.displayName} さんの写真` : `by ${inspired.displayName}`)]
-                                        .filter(Boolean).join(" · ")}
+                                        .filter(Boolean).join(GAP)}
                                 </p>
                             )}
                         </div>
@@ -1983,7 +1984,7 @@ function UploadPageInner() {
                                 {isJa ? "タップして写真を選ぶ" : "Tap to choose photos"}
                             </p>
                             <p className="text-white/50 mt-1" style={{ fontSize: "12px" }}>
-                                {isJa ? "複数選択OK・各50MBまで" : "Multiple selection supported (max 50MB each)"}
+                                {isJa ? "複数選択OK、1枚50MBまで" : "Multiple selection supported (max 50MB each)"}
                             </p>
                             <input
                                 id="files-input"
@@ -2064,7 +2065,7 @@ function UploadPageInner() {
                                         : `One post can hold up to ${PHOTO_IMAGES_MAX} photos (${pendingCount} selected).`)
                                     : (asOnePost
                                         ? (isJa
-                                            ? "題・説明・撮影地は1枚目のものを使います。"
+                                            ? "題、説明、撮影地は1枚目のものを使います。"
                                             : "Title, description and location come from the first photo.")
                                         : (isJa
                                             ? "オフのときは、1枚ずつ別々の投稿になります。"

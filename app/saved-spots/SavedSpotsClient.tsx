@@ -15,6 +15,7 @@ import { collectEntries, collectionPath } from "../../lib/utils/collections";
 import type { SpotLink } from "../../lib/data/spotLink";
 import { parseSavedKey, dedupeSavedKeys } from "../../lib/utils/savedSpotKey";
 import { loadSpotSearchIndex } from "../../lib/hooks/useSpotSearchIndex";
+import { GAP } from "@/lib/utils/textGap";
 
 /**
  * 行きたい場所（保存した撮影スポット）の一覧。
@@ -273,7 +274,7 @@ function Shell({ locale, count, children, embedded = false }: { locale: "ja" | "
     const mapRow = known && count > 0 && (
         <div className="flex items-center gap-2 mb-2" data-testid="saved-spots-maprow">
             <p className="m-0 eyebrow text-accent eyebrow-line flex-1 min-w-0">
-                {en ? `All places · ${count}` : `すべての行きたい場所 · ${count}`}
+                {en ? `All places${GAP}${count}` : `すべての行きたい場所${GAP}${count}`}
             </p>
             <Link
                 href={ROUTES.SAVED_SPOTS_MAP}
@@ -291,7 +292,7 @@ function Shell({ locale, count, children, embedded = false }: { locale: "ja" | "
         <Root className={embedded ? "w-full text-white" : "p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full pb-28"}>
             {!embedded && (
                 <ListPageHeader
-                    eyebrow="WANT TO GO"
+                    eyebrow={en ? "WANT TO GO" : "行きたい場所"}
                     title={en ? "Want to go" : "行きたい場所"}
                     description={en ? "Spots you saved." : "保存した観光スポット。"}
                 />

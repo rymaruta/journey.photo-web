@@ -32,5 +32,5 @@ export default async function SpotCityPage({ params }: { params: Promise<{ pref:
     const { pref, city } = await params;
     const view = cityView(pref, safeDecode(city));
     if (!view) notFound();
-    return <SpotTopicPage view={view} eyebrow="Photo spots · City" />;
+    return <SpotTopicPage view={view} eyebrow={{ ja: "市区町村", en: "City" }} />;
 }

@@ -136,7 +136,7 @@ export default function ModalCaption({
 
             <div className="mt-3 text-xs text-white/50">
                 {photo.photographer && <span>{photo.photographer}</span>}
-                {photo.photographer && photo.license && <span className="mx-2">·</span>}
+                {photo.photographer && photo.license && <span className="mx-2" aria-hidden="true" />}
                 {photo.license && <span>{photo.license}</span>}
             </div>
 

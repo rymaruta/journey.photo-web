@@ -14,6 +14,7 @@ import { formatStoredDateTime } from "@/lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
 import { publicImageUrl } from "@/lib/utils/seo";
+import { spaced } from "@/lib/utils/textGap";
 
 export default function DraftsPage() {
     const { isAuthenticated, isAdminUser, isGeneralUser, loading } = useAuth();
@@ -179,7 +180,7 @@ export default function DraftsPage() {
                                         </p>
                                         {(p.location || dateText) && (
                                             <p className="text-[12px] text-white/50 truncate">
-                                                {[p.location, dateText].filter(Boolean).join(" · ")}
+                                                {spaced([p.location, dateText])}
                                             </p>
                                         )}
                                     </div>

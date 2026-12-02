@@ -43,9 +43,9 @@ const related = (nearby: Photo[]) => ({ author: [], location: [], prev: null, ne
 
 // 2026-10-31 束 1 P8: iOS の `ExifRow`。札で囲まない1行（要約つき）、開くと 4 つの升とカメラ・レンズの行
 describe("写真ページ: 撮影情報（iOS の形）", () => {
-    it("閉じた行に「24mm · f/8 · 1/125 s · ISO 100」。札（角 16 の地）で囲まない", async () => {
+    it("閉じた行に「24mm\u2002f/8\u20021/125 s\u2002ISO 100」。札（角 16 の地）で囲まない", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={{ ...BASE, exif: EXIF } as Photo} />);
-        expect((await screen.findByTestId("exif-settings-line")).textContent).toBe("24mm · f/8 · 1/125 s · ISO 100");
+        expect((await screen.findByTestId("exif-settings-line")).textContent).toBe("24mm\u2002f/8\u20021/125 s\u2002ISO 100");
         const row = screen.getByTestId("photo-exif");
         expect(row.className).not.toMatch(/rounded-2xl|bg-surface/);
         expect(screen.getByRole("button", { name: /^撮影情報/ }).style.minHeight).toBe("44px");

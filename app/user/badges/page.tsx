@@ -172,7 +172,7 @@ export default function BadgesPage() {
                                 <span className="text-[12px] text-accent">
                                     {pickerProfile.displayBadge && current
                                         ? (en ? "Shown next to your name" : "名前の横に出ています")
-                                        : (en ? "Choose one, and the Pro and official marks" : "選ぶ・Pro と公式の印を変える")}
+                                        : (en ? "Choose one, and the Pro and official marks" : "メダルを選ぶ、Pro と公式の印を変える")}
                                 </span>
                             </span>
                             <span aria-hidden="true" className="text-white/50">›</span>

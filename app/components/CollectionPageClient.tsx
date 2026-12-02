@@ -35,13 +35,13 @@ const RELATED_HEADING: Record<CollectionType, { ja: string; en: string }> = {
 
 /**
  * 題の上の眉（iOS の `CollectionScreen.eyebrow(for:)`・板 TagPhotos の「TAG」）。**何で集めた一覧か**を先に読ませる。
- * 英字の飾りなので読み上げには出さない（題が同じことを日本語で言う）
+ * 飾りなので読み上げには出さない（題が同じことを言う）。2026-12-02 判断: 日本語の表示では日本語の眉（英語の表示は英字のまま）
  */
-export const COLLECTION_EYEBROW: Record<CollectionType, string> = {
-    tag: "TAG",
-    location: "PLACE",
-    category: "CATEGORY",
-    camera: "CAMERA",
+export const COLLECTION_EYEBROW: Record<CollectionType, { ja: string; en: string }> = {
+    tag: { ja: "タグ", en: "TAG" },
+    location: { ja: "撮影地", en: "PLACE" },
+    category: { ja: "カテゴリ", en: "CATEGORY" },
+    camera: { ja: "カメラ", en: "CAMERA" },
 };
 
 /** 並べ替えのチップの名前（iOS の `GallerySort.chipLabel`） */
@@ -80,7 +80,7 @@ export default function CollectionPageClient({ photos, heading, description, bre
 
             {/* 見出し（iOS の `heading`: 眉 → 題 → 枚数。間 4） */}
             <header className="flex flex-col gap-1 mb-3" data-testid="collection-heading">
-                <p aria-hidden="true" className="m-0 eyebrow text-accent">{COLLECTION_EYEBROW[type]}</p>
+                <p aria-hidden="true" className="m-0 eyebrow text-accent">{en ? COLLECTION_EYEBROW[type].en : COLLECTION_EYEBROW[type].ja}</p>
                 <h1 className="m-0 font-serif font-bold text-white line-clamp-2" style={{ fontSize: "32px", lineHeight: 1.25 }}>{heading}</h1>
                 <p className="m-0 text-text-2 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="collection-count">
                     {en ? `${count} ${count === 1 ? "photo" : "photos"}` : `${count}枚`}

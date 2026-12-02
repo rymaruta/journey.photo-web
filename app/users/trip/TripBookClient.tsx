@@ -23,6 +23,7 @@ import {
     routeStops, sampledStops, shareText, shelfTrips, tripDays, tripDistanceKm, type RouteStop, type Trip, type TripPhoto,
 } from "../../../lib/utils/tripBook";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "../../components/buttonStyles";
+import { GAP } from "@/lib/utils/textGap";
 
 /**
  * **旅の一冊**（iOS の `Features/Trips/TripBookView.swift`・板 TripBook・2026-10-21 に Web へ）。
@@ -167,15 +168,15 @@ function Book({ trip, isJa, ownerName, profileHref, showToast, canShare }: {
                 </Link>
                 <div className="absolute left-5 right-5 bottom-[18px] flex flex-col gap-1.5">
                     {/* 眉ラベル。**写真の上なので白**（真鍮は夕日の写真の上で読めない・iOS と同じ） */}
-                    {/* 読み上げは「旅の一冊」（「トリップブック」と英語で読ませない）。<p> の aria-label は読まれないので、見た目の字を隠して別に置く */}
+                    {/* 読み上げは「旅の一冊」（英語の表示でも「トリップブック」と読ませない）。<p> の aria-label は読まれないので、見た目の字を隠して別に置く */}
                     <p className="m-0 eyebrow" style={{ color: "rgb(255 255 255 / 0.88)" }} data-testid="trip-book-eyebrow">
-                        <span aria-hidden="true">{isJa ? "TRIP BOOK · 自動でまとまった旅" : "TRIP BOOK · Put together for you"}</span>
-                        <span className="sr-only">{isJa ? "旅の一冊・自動でまとまった旅" : "Trip book, put together for you"}</span>
+                        <span aria-hidden="true">{isJa ? `旅の一冊${GAP}自動でまとまった旅` : `TRIP BOOK${GAP}Put together for you`}</span>
+                        <span className="sr-only">{isJa ? "旅の一冊、自動でまとまった旅" : "Trip book, put together for you"}</span>
                     </p>
                     <h1 className="m-0 font-serif font-bold text-white break-words"
                         style={{ fontSize: "32px", lineHeight: 1.2, textShadow: "0 2px 14px rgb(0 0 0 / 0.5)" }}>{title}</h1>
                     <p className="m-0 tabular-nums" style={{ fontSize: "13px", color: "rgb(255 255 255 / 0.78)" }}>
-                        {dateRange(trip.start, trip.end)} · {daysLabel(tripDays(trip), isJa)}
+                        {dateRange(trip.start, trip.end)}{GAP}{daysLabel(tripDays(trip), isJa)}
                     </p>
                 </div>
             </header>
@@ -202,7 +203,7 @@ function Book({ trip, isJa, ownerName, profileHref, showToast, canShare }: {
                     {days.map((d) => (
                         <section key={d.number} aria-labelledby={`trip-day-${d.number}`} className="flex flex-col gap-5" data-testid="trip-book-day">
                             <div className="flex flex-col gap-1.5">
-                                <p aria-hidden="true" className="m-0 eyebrow eyebrow-line text-accent">DAY {d.number} · {monthDay(d.day)}</p>
+                                <p aria-hidden="true" className="m-0 eyebrow eyebrow-line text-accent">{isJa ? `${d.number}日目${GAP}${monthDay(d.day)}` : `DAY ${d.number}${GAP}${monthDay(d.day)}`}</p>
                                 <h2 id={`trip-day-${d.number}`} className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: 1.3 }}>
                                     <span className="sr-only">{isJa ? `${d.number}日目 ${monthDay(d.day)} ` : `Day ${d.number}, ${monthDay(d.day)} `}</span>
                                     {d.place ? display(d.place) : <span aria-hidden="true">{monthDay(d.day)}</span>}
@@ -256,7 +257,7 @@ function Route({ stops, distance, isJa }: { stops: RouteStop[]; distance: number
             <h2 id="trip-route-heading" className="m-0 eyebrow eyebrow-line text-accent">{isJa ? "たどった場所" : "WHERE THEY WENT"}</h2>
             <div className="rounded-xl px-3.5 pt-2 pb-4" style={{ background: "#0B0C0E" }} data-testid="trip-book-route">
                 <p className="m-0 text-text-3 tabular-nums" style={{ fontSize: "12px", letterSpacing: "0.12em" }} aria-hidden="true">
-                    ROUTE · {distanceText(distance)}{distance === null ? "" : " km"}
+                    {isJa ? "移動（直線）" : "ROUTE"}{GAP}{distanceText(distance)}{distance === null ? "" : " km"}
                 </p>
                 {/* 1枚の図として読ませる（`role="img"` の子は読まれない。`ol` に付けると並びの意味と食い違う） */}
                 <div role="img" aria-label={spoken} className="relative m-0 mt-3 p-0 flex">

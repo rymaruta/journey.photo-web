@@ -122,7 +122,7 @@ describe("/today/<県>", () => {
         const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
             .map((m) => JSON.parse(m[1].replace(/\\u003c/g, "<").replace(/\\u003e/g, ">")));
         const bc = ld.find((d) => d["@type"] === "BreadcrumbList")!;
-        expect(bc.itemListElement.map((i: { name: string }) => i.name)).toEqual(["ホーム", "今日の日の出・日の入り", "京都"]);
+        expect(bc.itemListElement.map((i: { name: string }) => i.name)).toEqual(["ホーム", "今日の日の出と日の入り", "京都"]);
         const list = ld.find((d) => d["@type"] === "ItemList")!;
         expect(list.numberOfItems).toBeGreaterThan(0);
         expect(list.itemListElement[0].url).toMatch(new RegExp(`^${siteConfig.url}/spots/`));

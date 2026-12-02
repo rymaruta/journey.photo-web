@@ -115,8 +115,8 @@ export default function MapControls({
                         if (e.key === "Enter" && !isImeKey(e.nativeEvent)) e.currentTarget.blur();
                     }}
                     enterKeyHint="search"
-                    placeholder={en ? "Search places, spots and titles" : "撮影地・スポット・写真の題で検索"}
-                    aria-label={en ? "Search places, spots and titles" : "撮影地・スポット・写真の題で検索"}
+                    placeholder={en ? "Search places, spots and titles" : "撮影地、観光スポット、写真の題で検索"}
+                    aria-label={en ? "Search places, spots and titles" : "撮影地、観光スポット、写真の題で検索"}
                     // 共通の検索欄（2026-10-30 束 0b C6・44・角 12・白8%の縁）。地図の上なので地だけ 90% に透かす
                     className={`${SEARCH_FIELD} !bg-surface-2/90`}
                     style={{ ...SEARCH_FIELD_STYLE, height: "44px", paddingRight: local ? "44px" : "14px" }}

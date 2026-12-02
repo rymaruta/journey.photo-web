@@ -104,7 +104,7 @@ export default function UserSearchPage() {
                         if (e.key === "Enter" && !isImeKey(e.nativeEvent)) e.currentTarget.blur();
                     }}
                     enterKeyHint="search"
-                    placeholder={isJa ? "名前・@ユーザー名" : "Name or @username"}
+                    placeholder={isJa ? "名前、@ユーザー名" : "Name or @username"}
                     aria-label={isJa ? "ユーザーを検索" : "Search people"}
                     // 共通の検索欄（2026-10-30 束 0b C6）
                     className={SEARCH_FIELD}

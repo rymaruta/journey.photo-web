@@ -92,7 +92,7 @@ export const REGION_LABEL: Record<RegionName, string> = {
     "近畿": "近畿地方（関西）",
     "中国": "中国地方",
     "四国": "四国地方",
-    "九州・沖縄": "九州・沖縄",
+    "九州・沖縄": "九州と沖縄",
 };
 
 /** 地方の英語名（英語表示の枠だけに使う） */
@@ -462,7 +462,8 @@ type FeatureDef = {
     headEn: string;
     /** 導入文で数える台帳の語（`SEASON_KEYWORD` と同じ） */
     keyword: string;
-    eyebrow: string;
+    /** 頁の眉（日本語は季節の見どころの名前だけ・英語は英字） */
+    eyebrow: { ja: string; en: string };
     /** 題の名詞（「京都府の紅葉の名所7選」）。検索で打たれる「〇〇 紅葉 名所」「桜 名所」に合わせる（2026-11-18） */
     titleNoun: string;
     /** まとめの頁の題の頭（「紅葉の見頃に行きたい名所170か所」）。「紅葉 見頃」「桜 見頃」で探す人に合わせる */
@@ -479,17 +480,17 @@ type FeatureDef = {
 };
 export const FEATURES: Record<FeatureKey, FeatureDef> = {
     momiji: {
-        season: "autumn", noun: "紅葉", nounEn: "Autumn foliage", headEn: "Autumn foliage photo spots", keyword: "紅葉", eyebrow: "Photo spots · Autumn foliage",
+        season: "autumn", noun: "紅葉", nounEn: "Autumn foliage", headEn: "Autumn foliage photo spots", keyword: "紅葉", eyebrow: { ja: "紅葉", en: "Autumn foliage" },
         titleNoun: "紅葉の名所", hubLead: "紅葉の見頃に行きたい名所", titleTail: "見頃に行きたい観光スポット",
         descLead: (where) => `秋の紅葉の見頃に行きたい${where ? `${where}の` : ""}名所`, peakNote: "紅葉の見頃は年や場所で前後します。",
     },
     sakura: {
-        season: "spring", noun: "桜", nounEn: "Cherry blossoms", headEn: "Cherry blossom photo spots", keyword: "桜", eyebrow: "Photo spots · Cherry blossoms",
+        season: "spring", noun: "桜", nounEn: "Cherry blossoms", headEn: "Cherry blossom photo spots", keyword: "桜", eyebrow: { ja: "桜", en: "Cherry blossoms" },
         titleNoun: "桜の名所", hubLead: "桜の見頃に行きたい名所", titleTail: "見頃に行きたい観光スポット",
         descLead: (where) => `春の桜の見頃に行きたい${where ? `${where}の` : ""}名所`, peakNote: "桜の見頃は年や場所で前後します。",
     },
     snow: {
-        season: "winter", noun: "雪景色", nounEn: "Snow scenery", headEn: "Snow scenery photo spots", keyword: "雪", eyebrow: "Photo spots · Snow scenery",
+        season: "winter", noun: "雪景色", nounEn: "Snow scenery", headEn: "Snow scenery photo spots", keyword: "雪", eyebrow: { ja: "雪景色", en: "Snow scenery" },
         titleNoun: "雪景色の名所", hubLead: "冬の雪景色を見に行きたい名所", titleTail: "冬に行きたい観光スポット",
         descLead: (where) => `冬の雪景色を見に行きたい${where ? `${where}の` : ""}名所`, peakNote: "雪の量や見頃は年や場所で変わります。",
     },
@@ -671,12 +672,12 @@ function timeGuideNote(spots: readonly Spot[]): string | undefined {
 
 const names = (cards: readonly TopicCard[], n = 3) => cards.slice(0, n).map((c) => c.name).join("、");
 
-/** カテゴリの内訳（多い順に `n` 個・「寺院14件・山岳12件」） */
+/** カテゴリの内訳（多い順に `n` 個・「寺院14件、山岳12件」） */
 function categoryBreakdown(spots: readonly Spot[], n = 3): string {
     const m = new Map<string, number>();
     for (const s of spots) if (s.category) m.set(s.category, (m.get(s.category) ?? 0) + 1);
     return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja")).slice(0, n)
-        .map(([c, k]) => `${c}${k}件`).join("・");
+        .map(([c, k]) => `${c}${k}件`).join("、");
 }
 
 const seasonalCount = (spots: readonly Spot[]) => spots.filter((s) => (s.seasonalGuide ?? []).length > 0).length;
@@ -723,7 +724,7 @@ function seasonFacts(spots: readonly Spot[]): string {
         const k = kw ? spots.filter((s) => hasSeasonKeyword(s, se)).length : 0;
         return kw && k > 0 ? [[kw, k] as const] : [];
     }).map(([kw, k], i) => i === 0 ? `「${kw}」の記述があるのは${k}件` : `「${kw}」は${k}件`);
-    return (seasons.length > 0 ? `季節ごとの撮影の案内があるのは${seasons.map(([se, k]) => `${SEASON_JA[se]}${k}件`).join("・")}です。` : "")
+    return (seasons.length > 0 ? `季節ごとの撮影の案内があるのは${seasons.map(([se, k]) => `${SEASON_JA[se]}${k}件`).join("、")}です。` : "")
         + (keywords.length > 0 ? `季節の案内に${keywords.join("、")}です。` : "");
 }
 
@@ -745,7 +746,7 @@ export function themeIntro(t: ThemeTopic, cards: readonly TopicCard[]): string {
     const time = timeCount(t.spots);
     const heritage = heritageCount(t.spots);
     return `${t.place.name}にある${t.category}の観光スポットを${n}件まとめました。${names(cards)}など。`
-        + (b.length > 0 ? `多いのは${b.map(([x, k]) => `${x}${k}件`).join("・")}です。` : "")
+        + (b.length > 0 ? `多いのは${b.map(([x, k]) => `${x}${k}件`).join("、")}です。` : "")
         + seasonFacts(t.spots)
         + (time > 0 ? `時間帯ごとの撮影の案内は${time}件にあります。` : "")
         + (tips > 0 ? `撮り方のこつは${tips === n ? "全件" : `${tips}件`}に載せています。` : "")
@@ -859,7 +860,7 @@ export function themeDescription(t: ThemeTopic, cards: readonly TopicCard[]): st
  */
 export const REGION_TITLE: Record<RegionName, string> = {
     "北海道": "北海道", "東北": "東北", "関東": "関東", "中部": "中部",
-    "近畿": "関西", "中国": "中国地方", "四国": "四国", "九州・沖縄": "九州・沖縄",
+    "近畿": "関西", "中国": "中国地方", "四国": "四国", "九州・沖縄": "九州と沖縄",
 };
 
 /** 季節 → その季節の見どころの頁（秋は紅葉・春は桜・冬は雪景色。夏は無い） */
@@ -1014,7 +1015,7 @@ export function seasonIntro(t: SeasonTopic, cards: readonly TopicCard[]): string
             const key = r ? REGION_LABEL[r] : OVERSEAS_NAME;
             m.set(key, (m.get(key) ?? 0) + 1);
         }
-        const top = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([r, k]) => `${r}${k}件`).join("・");
+        const top = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([r, k]) => `${r}${k}件`).join("、");
         if (top) text += `多いのは${top}です。`;
     }
     return text;
@@ -1054,18 +1055,18 @@ const OVERSEAS_CRUMB = () => ({ name: OVERSEAS_NAME, nameEn: "Outside Japan", hr
 export function overseasView(spots: readonly Spot[] = SPOTS): TopicView {
     const countries = countryTopics(spots);
     const total = countries.reduce((n, c) => n + c.spots.length, 0);
-    const top = countries.slice(0, 3).map((c) => `${c.name}${c.spots.length}件`).join("・");
+    const top = countries.slice(0, 3).map((c) => `${c.name}${c.spots.length}件`).join("、");
     return {
         path: ROUTES.SPOT_AREA(OVERSEAS_SLUG),
         heading: `${OVERSEAS_NAME}の観光スポット`,
         headingEn: "Photo spots outside Japan",
         intro: total > 0
-            ? `海外の観光スポット${total}件を、${countries.length}の国・地域に分けています。多いのは${top}です。`
+            ? `海外の観光スポット${total}件を、${countries.length}の国と地域に分けています。多いのは${top}です。`
             : "",
         crumbs: [],
         cards: [],
         related: [
-            { heading: "国・地域でさがす", headingEn: "By country or region", links: countries.map(countryLink) },
+            { heading: "国と地域で探す", headingEn: "By country or region", links: countries.map(countryLink) },
             {
                 heading: "海外のテーマ", headingEn: "Themes outside Japan",
                 links: themeTopics(spots).filter((t) => t.place.kind === "country").map(themeLink),
@@ -1093,7 +1094,7 @@ export function countryView(code: string, spots: readonly Spot[] = SPOTS): Topic
         cards,
         related: [
             { heading: `${t.name}のテーマ`, headingEn: `Themes in ${countryEn(code)}`, links: themes.map(themeLink) },
-            { heading: "ほかの国・地域", headingEn: "Other countries and regions", links: countryTopics(spots).filter((c) => c.code !== code).slice(0, 12).map(countryLink) },
+            { heading: "ほかの国と地域", headingEn: "Other countries and regions", links: countryTopics(spots).filter((c) => c.code !== code).slice(0, 12).map(countryLink) },
         ].filter((g) => g.links.length > 0),
         indexable: t.spots.length >= MIN_INDEXABLE_COUNTRY,
         descriptionExtra: timeGuideNote(t.spots),
@@ -1131,7 +1132,7 @@ export function themeView(categorySlug: string, place: string, spots: readonly S
             { heading: `${t.place.name}のほかのテーマ`, headingEn: `Other themes in ${placeEn(t.place)}`, links: samePlace.map(themeLink) },
             { heading: `ほかの地域の${t.category}`, headingEn: `${categoryEn(t.categorySlug)} in other areas`, links: sameCategory.map(themeLink) },
             {
-                heading: `季節でさがす（${t.category}）`, headingEn: `${categoryEn(t.categorySlug)} by season`,
+                heading: `季節で探す（${t.category}）`, headingEn: `${categoryEn(t.categorySlug)} by season`,
                 links: seasonThemeTopics(spots).filter((x) => x.categorySlug === t.categorySlug).map(seasonThemeLink),
             },
         ].filter((g) => g.links.length > 0),
@@ -1213,13 +1214,13 @@ export function seasonView(season: string, area: string | null, spots: readonly 
         cards,
         related: [
             {
-                heading: t.area ? `ほかの地方の${SEASON_JA[t.season]}` : "地方でさがす",
+                heading: t.area ? `ほかの地方の${SEASON_JA[t.season]}` : "地方で探す",
                 headingEn: t.area ? `${SEASON_EN[t.season]} in other regions` : "By region",
                 links: subs.filter((x) => x !== t).map(seasonLink),
             },
             { heading: "ほかの季節", headingEn: "Other seasons", links: otherSeasons.map(seasonLink) },
             {
-                heading: `${SEASON_JA[t.season]}の観光スポットを種類でさがす`, headingEn: `${SEASON_EN[t.season]} by type`,
+                heading: `${SEASON_JA[t.season]}の観光スポットを種類で探す`, headingEn: `${SEASON_EN[t.season]} by type`,
                 links: t.area ? [] : seasonThemeTopics(spots).filter((x) => x.season === t.season).map(seasonThemeLink),
             },
         ].filter((g) => g.links.length > 0),
@@ -1241,7 +1242,7 @@ const seasonThemeLink = (t: SeasonThemeTopic): TopicLink => ({
     labelEn: `${SEASON_EN[t.season]} ${categoryEn(t.categorySlug)}`,
 });
 
-/** 県の頁に並べる「市区町村でさがす」（その県の市区町村の頁・件数の多い順） */
+/** 県の頁に並べる「市区町村で探す」（その県の市区町村の頁・件数の多い順） */
 export function cityLinksForPrefecture(prefSlug: string, spots: readonly Spot[] = SPOTS): TopicLink[] {
     return cityTopics(spots).filter((t) => t.prefSlug === prefSlug).map((t) => ({ ...link(cityPath(t), t.city, t.spots.length), labelEn: t.city }));
 }
@@ -1260,21 +1261,38 @@ export function cityIntro(t: CityTopic, cards: readonly TopicCard[]): string {
  * **県の頁（`/spots/area/<県>`）の導入文**（2026-11-11・札 rymaruta/journey.photo-ios#527）。
  * 以前は件数の1文（「撮影スポットの案内です（57件）」）だけで、47頁が同じ形だった。
  * **その県の台帳から数えた事実だけ**を書く（決まり文句を足さない・`topicDescription` の注記と同じ線）:
- * 種類の内訳・多い市区町村・季節の案内がある件数・「桜」「紅葉」「雪」の記述がある件数。
- * 数が無い項目は文ごと省く。2件未満の県は空（並べる中身と同じことしか言えない）
+ * 多い種類・多い市区町村・撮影の案内の多い季節。
+ * 2026-12-02 判断（owner「言葉を揃えるをしよう」）: 「種類は寺社47件・寺院15件など。多いのは京都市28件・…」のように
+ * 数を「・」で並べただけの文をやめ、1〜2文のふつうの文にした。**数はチップと一覧に任せて、文には書かない。**
+ * 年や期限の入った文は作らない（CLAUDE.md「手入れの要る事実は書かない」）。数が無い項目は文ごと省く。2件未満の県は空
  */
 export function areaIntro(spots: readonly Spot[]): string {
     if (spots.length < 2) return "";
-    const kinds = categoryBreakdown(spots);
-    const cities = new Map<string, number>();
-    for (const s of spots) if (s.region?.city) cities.set(s.region.city, (cities.get(s.region.city) ?? 0) + 1);
+    const top = (key: (s: Spot) => string | undefined, n: number, min: number) => {
+        const m = new Map<string, number>();
+        for (const s of spots) {
+            const k = key(s)?.trim();
+            if (k) m.set(k, (m.get(k) ?? 0) + 1);
+        }
+        return [...m.entries()].filter(([, k]) => k >= min)
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja")).slice(0, n).map(([x]) => x);
+    };
+    const kinds = top((s) => s.category, 3, 1);
     // 1件ずつしか無い市区町村は「多い」と言えないので、2件以上の所だけ
-    const topCities = [...cities.entries()].filter(([, k]) => k >= 2)
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja")).slice(0, 3)
-        .map(([c, k]) => `${c}${k}件`).join("・");
-    return (kinds ? `種類は${kinds}など。` : "")
-        + (topCities ? `多いのは${topCities}です。` : "")
-        + seasonFacts(spots);
+    const cities = top((s) => s.region?.city, 2, 2);
+    const seasons = SEASONS.map((se) => [se, spots.filter((s) => hasSeason(s, se)).length] as const)
+        .filter(([, k]) => k > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([se]) => SEASON_JA[se]);
+    const where = `${spots[0].region?.prefecture ?? "この地域"}の観光スポットは`;
+    const first = kinds.length > 0 && cities.length > 0
+        ? `${where}${joinWords(kinds)}が中心で、${joinWords(cities)}に多く集まっています。`
+        : kinds.length > 0 ? `${where}${joinWords(kinds)}が中心です。`
+            : cities.length > 0 ? `${where}${joinWords(cities)}に多く集まっています。` : "";
+    return first + (seasons.length > 0 ? `${joinWords(seasons)}の撮影の案内もあります。` : "");
+}
+
+/** 文の中で名前を並べる（2つは「と」、3つからは「、」。2026-12-02） */
+function joinWords(words: readonly string[]): string {
+    return words.length === 2 ? `${words[0]}と${words[1]}` : words.join("、");
 }
 
 export function seasonThemeIntro(t: SeasonThemeTopic, cards: readonly TopicCard[]): string {
@@ -1360,7 +1378,7 @@ export function featureIntro(feature: FeatureKey, t: FeatureTopic, cards: readon
     const lead = cards.length < n
         ? `${where}${SEASON_JA[def.season]}の撮影の案内に「${def.keyword}」の記述があるスポットは${n}件あります。`
             + (kinds ? `種類は${kinds}など。` : "")
-            + `この頁には${names(cards)}など${cards.length}件を載せ、ほかは地方・県の頁にあります。`
+            + `この頁には${names(cards)}など${cards.length}件を載せ、ほかは地方と県の頁にあります。`
         : `${where}${SEASON_JA[def.season]}の撮影の案内に「${def.keyword}」の記述があるスポットを${n}件まとめました。`
             + (kinds ? `種類は${kinds}など。` : "")
             + `${names(cards)}など。`;
@@ -1415,15 +1433,15 @@ export function featureView(feature: FeatureKey, place: string | null, spots: re
         crumbs: t.place ? [{ name: `${def.noun}の観光スポット`, nameEn: def.headEn, href: featurePath(feature, hub) }] : [],
         cards,
         related: [
-            { heading: "地方でさがす", headingEn: "By region", links: t.place ? [] : subs.filter((x) => x.place!.kind === "region").map(lk) },
-            { heading: "県でさがす", headingEn: "By prefecture", links: t.place ? prefsInRegion.map(lk) : subs.filter((x) => x.place!.kind === "prefecture").map(lk) },
+            { heading: "地方で探す", headingEn: "By region", links: t.place ? [] : subs.filter((x) => x.place!.kind === "region").map(lk) },
+            { heading: "県で探す", headingEn: "By prefecture", links: t.place ? prefsInRegion.map(lk) : subs.filter((x) => x.place!.kind === "prefecture").map(lk) },
             {
-                heading: `ほかの地方・県の${def.noun}`, headingEn: "Other areas",
+                heading: `ほかの地方と県の${def.noun}`, headingEn: "Other areas",
                 links: t.place ? subs.filter((x) => x !== t && !prefsInRegion.includes(x)).slice(0, 12).map(lk) : [],
             },
             { heading: `${sj}の観光スポット`, headingEn: `${se} photo spots`, links: seasonTop ? [seasonLink(seasonTop)] : [] },
             {
-                heading: `${sj}の観光スポットを種類でさがす`, headingEn: `${se} by type`,
+                heading: `${sj}の観光スポットを種類で探す`, headingEn: `${se} by type`,
                 links: seasonThemeTopics(spots).filter((x) => x.season === def.season).map(seasonThemeLink),
             },
             // ほかの見どころ（桜・紅葉・雪景色の行き来）。まとめの頁だけ

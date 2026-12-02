@@ -33,8 +33,8 @@ export function displayWhiteBalance(v: string | undefined, locale: "ja" | "en" =
 
 // ── v2 の撮影情報の1行（板 `PhotoDetail.dc.html`・アプリの `PhotoMetaLine`）──────────
 
-/** 板の区切り（` · `） */
-const SEP = " · ";
+/** 区切りは余白（iOS の `PhotoMetaLine.separator` と同じ en space・`textGap.ts` の `GAP` と同じ値。このファイルは何も import しない（試験の決まり）ので直に書く。2026-12-02 判断: 板の「 · 」から替えた・owner の好み「・で区切らない」） */
+const SEP = "\u2002";
 
 type ExifLineSource = {
     camera?: string;
