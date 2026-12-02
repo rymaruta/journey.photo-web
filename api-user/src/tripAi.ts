@@ -29,6 +29,8 @@
  *     { "action": "ask", "text": "...", "history"?: [{ "q", "a" }]（直前の2往復まで）,
  *       "sources"?: [{ "kind"?: "spot", "name", "area"?, "category"?, "seasons"?, "times"?, "note"? } | { "kind": "help", "title", "body" }] }
  *         → { answer, general, refused, quota }   （Pro と管理者だけ。reserve(via: server) 済みならそれを使い、無ければここで取る）
+ *         答えを取り出せなかった回: { answer: 「いまは答えられませんでした…」, unreadable: true, … }。AI が何も返さなければ 422 { code: "unreadable", unreadable: true }
+ *           （どちらも AI を呼んだ回なので1回と数える）
  *     { "action": "count" }        → 端末の AI で旅行プランを作った回を数える（前の版のアプリの口。無料の人だけ数える。返事は `usage`）
  *     { "action": "plan", "request": "...", "days"?: 2,
  *       "candidates": [{ "name", "area"?, "category"?, "seasons"?: [...], "times"?: [...] }],
@@ -61,8 +63,8 @@ import {
     readQuota, releaseUse, reserveUse, serverTier, settleUse, takeHeld, usageOf, viewOf,
     type LimitReason, type QuotaView, type Via,
 } from "./aiQuota";
-import { REFUSAL, leaksInAnswer, refuseBeforeCall } from "./aiGuard";
-import { ASK_SYSTEM_PROMPT, askMessage, cleanQuestion, parseAnswer, parseHistory, parseSources, sourceTexts } from "./aiAsk";
+import { REFUSAL, guardAnswer, injectionInData, refuseBeforeCall } from "./aiGuard";
+import { ASK_SYSTEM_PROMPT, ASK_UNREADABLE, askMessage, cleanQuestion, parseAnswer, parseHistory, parseSources, sourceTexts } from "./aiAsk";
 
 const bedrock = new BedrockRuntimeClient({ region: TRIP_AI_REGION });
 
@@ -189,10 +191,9 @@ export function sanitizePlan(raw: unknown, cands: Candidate[], fixedDays: number
     let reason = cleanText(r.reason, 60);
     const areas = cands.map((c) => `${c.area}${c.name}`).join(" ");
     if (PREFS.some((p) => reason.includes(p) && !areas.includes(p))) reason = "";
-    // 答えの前の見張り（`aiGuard.ts`）。題と理由に鍵の形・内部の名前・URL・メールが混じったら出さない
-    if (leaksInAnswer(reason)) reason = "";
-    let title = cleanText(r.title, 20);
-    if (leaksInAnswer(title)) title = "";
+    // 答えの前の見張り（`aiGuard.ts`）。題と理由に鍵の形・内部の名前・メールが混じったら出さない。URL はその部分を消す
+    reason = guardAnswer(reason) ?? "";
+    const title = guardAnswer(cleanText(r.title, 20)) ?? "";
     return { title, days, stops, reason, dropped };
 }
 
@@ -341,14 +342,18 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             case "ask": {
                 if (!serverTier(tier)) return proOnly();
                 const text = cleanQuestion(body.text);
+                // 断った往復は `parseHistory` が外す（誤って1度断った質問で、次の2往復まで断らない）
                 const history = parseHistory(body.history);
                 const sources = parseSources(body.sources);
                 if (!text || !history || !sources) return jsonError(400, "質問の形が正しくありません", "bad_request");
 
                 // 呼ぶ前の断り（費用0円・回数も使わない。reserve で先に取った回は戻す）。
-                // 打った文だけでなく、直前の往復と引いた行の文も見る（AI に渡す文は全部見る）
-                const passed = [text, ...history.flatMap((h) => [h.q, h.a]), ...sources.flatMap(sourceTexts)];
-                if (passed.some(refuseBeforeCall)) {
+                // - 打った質問（今の質問と前の質問）: 話題の組と、指示の書き換えの組の両方（`refuseBeforeCall`）
+                // - 前の答えと引いた行: アプリから届く自由な文なので、指示の書き換え・指示文を出させる組だけ（`injectionInData`）。
+                //   話題の組は当てない（台帳の案内の文の言葉で、関係の無い質問まで断っていた。2026-12-01 判断と確かめ役の指摘）
+                const asked = [text, ...history.map((h) => h.q)];
+                const data = [...history.map((h) => h.a), ...sources.flatMap(sourceTexts)];
+                if (asked.some(refuseBeforeCall) || data.some(injectionInData)) {
                     if (await takeHeld(userId, "ask", now)) await releaseUse(userId, "ask", now, reserveCost("ask"));
                     console.log(JSON.stringify({ tripAi: "ask", tier, refused: "before" }));
                     const q = await readQuota(userId, tier, now);
@@ -367,18 +372,21 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 }
                 const spent = estimateCost(out.inputTokens, out.outputTokens);
                 const parsed = parseAnswer(out.text, sources.length > 0);
-                // 答えの前の見張り: AI が断った・鍵の形や内部の名前や URL やメールが混じった → 断りに替える。
+                // 答えの前の見張り: AI が断った・鍵の形や内部の名前やメールが混じった → 断りに替える。URL はその部分だけ消す。
                 // AI を呼んだ回なので、回数は戻さない（2026-11-20 確かめ役の指摘）
-                const refused = !parsed || parsed.refuse || leaksInAnswer(parsed.answer);
-                console.log(JSON.stringify({ tripAi: "ask", tier, model: TRIP_AI_MODEL_ID, in: out.inputTokens, out: out.outputTokens, cost: spent, refused: refused ? (parsed ? "after" : "empty") : null, general: parsed?.general ?? null }));
+                const shown = parsed && !parsed.refuse ? guardAnswer(parsed.answer) : null;
+                const refused = !!parsed && (parsed.refuse || shown === null);
+                // 答えを取り出せなかった回（空・JSON に答えが無い）。断った回には付けない
+                const unreadable = !parsed || (!refused && parsed.unreadable);
+                console.log(JSON.stringify({ tripAi: "ask", tier, model: TRIP_AI_MODEL_ID, in: out.inputTokens, out: out.outputTokens, cost: spent, refused: refused ? "after" : null, unreadable, general: parsed?.general ?? null }));
+                // 答えを取り出せなかった回も、AI を呼んだ回なので1回と数え、金額も残す（上限を緩めない・2026-12-01 判断）。
+                // アプリは unreadable を見て失敗の帯と「もう一度」にし、控えに残さない
                 await settleUse(userId, now, got.cost, spent);
-                if (refused) {
-                    const q = await readQuota(userId, tier, now);
-                    if (!parsed) return reply(422, { error: "うまく答えられませんでした", code: "unreadable", quota: q.ask });
-                    return ok({ answer: REFUSAL, general: false, refused: true, quota: q.ask });
-                }
                 const q = await readQuota(userId, tier, now);
-                return ok({ answer: parsed.answer, general: parsed.general, refused: false, quota: q.ask });
+                if (!parsed) return reply(422, { error: "うまく答えられませんでした", code: "unreadable", unreadable: true, quota: q.ask });
+                if (refused) return ok({ answer: REFUSAL, general: false, refused: true, quota: q.ask });
+                if (unreadable) return ok({ answer: ASK_UNREADABLE, general: true, refused: false, unreadable: true, quota: q.ask });
+                return ok({ answer: shown, general: parsed.general, refused: false, quota: q.ask });
             }
 
             default:
