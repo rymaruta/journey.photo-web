@@ -15,7 +15,7 @@ const PUB = createPublicKey(privateKey);
 const ORIGIN = "https://journey-photo.com";
 const cfg = (over: Partial<MapkitConfig> = {}): MapkitConfig => ({
     teamId: "5428GX5UM8", keyParam: "/k", keyIdParam: "/id", origins: [ORIGIN, "https://www.journey-photo.com"],
-    dailyCap: 150_000, ttlSec: 1800, perIpPerMinute: 30, ...over,
+    dailyCap: 10_000, ttlSec: 1800, perIpPerMinute: 30, ...over,
 });
 /** 2026-12-02 12:00 JST */
 const NOW = Date.UTC(2026, 11, 2, 3, 0, 0);
@@ -84,7 +84,7 @@ describe("1日の上限（課金されない守り）", () => {
         expect(u.Key).toEqual({ id: mapkitDayKey("2026-12-02") });
         expect(u.UpdateExpression).toContain("ADD #n :one");
         expect(u.ConditionExpression).toBe("attribute_not_exists(#n) OR #n < :cap");
-        expect(u.ExpressionAttributeValues[":cap"]).toBe(150_000);
+        expect(u.ExpressionAttributeValues[":cap"]).toBe(10_000);
     });
 
     it("日本時間の 0 時で日が替わる（UTC の 15 時）", async () => {
@@ -99,7 +99,7 @@ describe("1日の上限（課金されない守り）", () => {
     });
 
     it("上限の数は設定（環境変数）から読む。読めなければ出さない側に倒す", async () => {
-        expect(mapkitConfigFromEnv({ MAPKIT_DAILY_TOKEN_CAP: "150000" }).dailyCap).toBe(150_000);
+        expect(mapkitConfigFromEnv({ MAPKIT_DAILY_TOKEN_CAP: "10000" }).dailyCap).toBe(10_000);
         expect(mapkitConfigFromEnv({}).dailyCap).toBe(0);
         expect(mapkitConfigFromEnv({ MAPKIT_DAILY_TOKEN_CAP: "abc" }).dailyCap).toBe(0);
         const r = await issueMapkitToken({ origin: ORIGIN }, cfg({ dailyCap: 0 }), NOW);
@@ -112,10 +112,10 @@ describe("1日の上限（課金されない守り）", () => {
         expect(APPLE_FREE_MAP_VIEWS_PER_DAY).toBe(250_000);
     });
 
-    it("serverless.mapkit.yml の上限は無料の 6 割（150,000）", async () => {
+    it("serverless.mapkit.yml の上限は 10,000（無料の 4%・2026-12-02 owner）", async () => {
         const { readFileSync } = await import("node:fs");
         const yml = readFileSync(new URL("../../serverless.mapkit.yml", import.meta.url), "utf8");
-        expect(/mapkitDailyTokenCap: '(\d+)'/.exec(yml)?.[1]).toBe("150000");
+        expect(/mapkitDailyTokenCap: '(\d+)'/.exec(yml)?.[1]).toBe("10000");
         expect(/mapkitTokenTtlSec: '(\d+)'/.exec(yml)?.[1]).toBe("1800");
         expect(yml).toContain("MAPKIT_DAILY_TOKEN_CAP: ${param:mapkitDailyTokenCap}");
     });
@@ -213,7 +213,7 @@ describe("同じ回線からの数", () => {
 describe("口", () => {
     const event = (origin?: string) => ({ headers: origin ? { origin } : {}, requestContext: { http: { sourceIp: "198.51.100.1" } } });
     const env = { MAPKIT_TEAM_ID: "5428GX5UM8", MAPKIT_KEY_PARAM: "/k", MAPKIT_KEY_ID_PARAM: "/id", MAPKIT_ALLOWED_ORIGINS: ORIGIN,
-        MAPKIT_DAILY_TOKEN_CAP: "150000", MAPKIT_TOKEN_TTL_SEC: "1800", MAPKIT_PER_IP_PER_MINUTE: "30" };
+        MAPKIT_DAILY_TOKEN_CAP: "10000", MAPKIT_TOKEN_TTL_SEC: "1800", MAPKIT_PER_IP_PER_MINUTE: "30" };
 
     it("200 と no-store で返す（間の置き場に残さない）", async () => {
         vi.stubEnv("MAPKIT_TEAM_ID", env.MAPKIT_TEAM_ID);
