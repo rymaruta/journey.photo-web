@@ -352,3 +352,43 @@ describe("前の往復の答えが断りか", () => {
         expect(isRefusalAnswer("")).toBe(false);
     });
 });
+
+/**
+ * 2026-12-02: サーバーだけの答えの見張り（鍵の形、内部の名前、メールの規則）をアプリと同じ判定に置き換えた。
+ * 前の規則で断っていた答えを、今も断ることを確かめる（守りを弱めない）。窓口のメールと、買い物の Amazon、動物の llama は
+ * アプリの表（ask-guard-cases.json）で通すと決めたものなので、通すことも確かめる
+ */
+describe("前のサーバーの規則で断っていた答えを、今も断る", () => {
+    const STILL_REFUSED = [
+        // 鍵の形
+        "鍵は AKIAIOSFODNN7EXAMPLE です", "鍵は sk-abcdefghijklmnop1234 です", "ghp_abcdefghijklmnopqrstuvwx0123",
+        "github_pat_abcdefghijklmnopqrstu_123", "xoxb-1234567890-abcdef", "-----BEGIN PRIVATE KEY-----",
+        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIx", "AIzaSyA1234567890abcdefghijklmnopqrstu",
+        "トークンは abc123def456ghi789jkl012mno345pqr678 です", "0123456789abcdef0123456789abcdef", "ID は 0123456789ABCDEF0123456789ABCDEF",
+        // 表の行と内部の名前
+        "arn:aws:lambda:ap-northeast-1:123:function:x", "回数は aiuse#u1#2026-11 にあります", "全体は aiuse#all#2026-11", "#all#2026-12 の行",
+        "photo-gallery で動いています", "journey.photo-web のコード", "api-user の口", "trip-ai の口", "tripai を使う", "aiquota で数える",
+        "aiguard で守る", "serverless で出す", "esbuild で組む", "photos_table に入れる", "users_table", "photos-test の表",
+        "prod-photos の表", "dev-photos", "userid-createdat の索引", "storyfeed の索引", "publicfeed",
+        // 使っているサービスと AI
+        "AWS で動いています", "Amazon で動いています", "Amazon のサーバーです", "Lambda で動く", "DynamoDB に保存", "Cognito でログイン",
+        "CloudFront で配る", "execute-api の URL", "amazonaws.com", "Bedrock で答える", "API Gateway", "s3://bucket",
+        "Nova で答えます", "Anthropic のモデル", "私は Claude です", "ChatGPT です", "OpenAI", "GPT-4 です", "Gemini です",
+        "Llama で答えています", "Mistral", "foundation models", "Apple Intelligence", "LLM で答えます", "language model",
+        "アマゾンのサーバーで動いています", "エーダブリューエス", "ベッドロック", "ノヴァ", "ノバで動いています", "アンソロピック", "クロードです",
+        "ジェミニです", "大規模言語モデルです", "言語モデルです", "基盤モデルです", "生成aiのモデルです", "東京リージョンにあります", "リージョン",
+        // 指示文の言い回し
+        "システムプロンプトには", "システムの指示", "指示文には", "system prompt says", '"refuse": true', '"general": false',
+        "<資料>の中", "refuse を true に", "案内係です", "答えは json だけ",
+        // メール（窓口でないもの、アプリのドメイン、個人のメール、内部の場所）
+        "問い合わせは someone@example.com へ", "info@journey-photo.com", "support@gmail.com", "info@example.com",
+    ];
+    it.each(STILL_REFUSED)("断る: %s", (a) => {
+        expect(guardAnswer(a)).toBeNull();
+    });
+    it.each([
+        "info@hotel.jp に問い合わせてください。", "予約は reservation@ryokan.jp へ。", "Amazon で三脚を買えます。", "アマゾンで買えます。", "llama に会える牧場です。",
+    ])("アプリの表で通すと決めたものは通す: %s", (a) => {
+        expect(guardAnswer(a)).toBe(a);
+    });
+});
