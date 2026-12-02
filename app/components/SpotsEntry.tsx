@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { HomeSeasonal } from "../../lib/data/spotTopics";
 import { TopicCreditLine } from "./SpotTopicLists";
-import SectionHead from "./SectionHead";
+import SectionHead, { MoreLink } from "./SectionHead";
 
 const SEASON_LABEL = {
     spring: { ja: "春", en: "Spring" },
@@ -46,7 +46,7 @@ export default function SpotsEntry({ locale, seasonal = null, layout = "row" }: 
         const spots = seasonal.spots.slice(0, 3);
         return (
             <section aria-labelledby={headingId} data-testid="home-season-rail">
-                <RailHead id={headingId} title={title} href={seasonal.href} more={en ? "All" : "すべて"} />
+                <RailHead id={headingId} title={title} href={seasonal.href} more={en ? "See all" : "すべて見る"} />
                 <ul className="m-0 p-0 flex flex-col" style={{ listStyle: "none" }}>
                     {spots.map((s) => (
                         <li key={s.slug}>
@@ -74,7 +74,7 @@ export default function SpotsEntry({ locale, seasonal = null, layout = "row" }: 
     return (
         <section aria-labelledby={headingId} data-testid="home-season-spots">
             <SectionHead id={headingId} eyebrow={en ? "This season" : "今の季節"} title={title}
-                         href={seasonal.href} moreLabel={en ? "All" : "すべて"} testId="home-season-head" />
+                         href={seasonal.href} moreLabel={en ? "See all" : "すべて見る"} testId="home-season-head" />
             <ul className="flex gap-3 overflow-x-auto no-scrollbar m-0 p-0 -mx-4 px-4 sm:mx-0 sm:px-0" style={{ listStyle: "none", scrollSnapType: "x proximity", scrollPaddingLeft: 16 }}>
                 {seasonal.spots.map((s) => (
                     <li key={s.slug} className="shrink-0 w-[128px] min-w-0" style={{ scrollSnapAlign: "start" }}>
@@ -99,19 +99,12 @@ export default function SpotsEntry({ locale, seasonal = null, layout = "row" }: 
     );
 }
 
-/** PC の右の柱の節の見出し（明朝 17＋右に「すべて ›」・案の `.c-box h5`）。眉は置かない（柱は狭い） */
+/** PC の右の柱の節の見出し（明朝 17＋右に「すべて見る ›」＝`MoreLink`・案の `.c-box h5`）。眉は置かない（柱は狭い） */
 export function RailHead({ id, title, href, more }: { id: string; title: string; href?: string; more?: string }) {
     return (
         <div className="flex items-center justify-between gap-3 mb-1">
             <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "17px", lineHeight: "24px" }}>{title}</h2>
-            {href && more && (
-                <Link href={href} prefetch={false}
-                      className="flex-shrink-0 inline-flex items-center gap-1 min-h-[44px] min-w-[44px] justify-end text-text-2 hover:text-white"
-                      style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}>
-                    {more}
-                    <ChevronRightIcon aria-hidden="true" style={{ width: 12, height: 12, strokeWidth: 2 }} />
-                </Link>
-            )}
+            {href && more && <MoreLink href={href} label={more} />}
         </div>
     );
 }

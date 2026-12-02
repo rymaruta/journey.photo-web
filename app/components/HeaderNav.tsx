@@ -157,24 +157,27 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
 
     return (
         <nav aria-label={locale === "en" ? "Site header" : "ヘッダー"}
-             className={`site-header__nav flex items-center ${appIPhone ? "gap-1" : "gap-2"} flex-shrink-0 ${className}`}>
+             className={`site-header__nav flex items-center ${appIPhone || isAuthenticated ? "gap-1" : "gap-2"} ${isAuthenticated ? "max-[359px]:gap-0" : ""} flex-shrink-0 ${className}`}>
             {/* **右はお知らせ（ログイン中）とメニューの2つだけ・地を持たない**（2026-10-30 判断・束 0b C2・
                 iOS のホームのバーと同じ）。以前は左に「ユーザーを探す」の虫眼鏡を置き、お知らせとメニューを
                 地の付いたガラスの丸い札（`.header-glass`）に入れていた。探すは下の札（`BottomNav`）に任せる。
                 「ユーザーを探す」の行き先は消さず、メニューの1行に移した（下） */}
             {/* **iPhone だけ「アプリ」**（2026-11-20 owner 判断・札 journey.photo-ios#666）。Safari にも出す。
                 上の帯を × で閉じた後も、ここから App Store へ行ける。並びの左端（お知らせ・メニューの前） */}
-            <HeaderAppLink />
+            {/* 2026-12-02（札 journey.photo-ios#796）: ログイン中はメッセージが増えたので、狭い電話（400px 未満）では「アプリ」を出さない。
+                ログインの前は 360px 未満（第1世代 SE など）だけ出さない。実測（Chromium・iPhone の UA・ロゴの字 130px）:
+                ログイン中 375px で「アプリ・メッセージ・お知らせ・☰」だと 15px、320px で 59px 切れた。隙間もログイン中は 4（360px 未満は 0。当たり 44 は保つ）に詰める */}
+            <HeaderAppLink className={isAuthenticated ? "max-[399px]:hidden" : "max-[359px]:hidden"} />
             {/* メッセージ（ふきだし・2026-12-02 札 journey.photo-ios#796）。iOS のホームのバーと同じ「メッセージ → お知らせ → メニュー」。
                 Web に会話の画面ができるまでは行き先が使い方の頁（`HeaderMessagesLink` の注記） */}
             {isAuthenticated && <HeaderMessagesLink />}
             {/* 通知ベル: 「あなたの写真が誰かを旅立たせました」が届く */}
             {isAuthenticated && <NotificationsBell />}
-            {/* **未ログインの人にだけ「ログイン」の文字リンクと「登録」**（ログインは 2026-11-09 owner「任せる」・入口の案A の最小。
+            {/* **未ログインの人にだけ「ログイン」の文字リンクと「新規登録」（2026-12-02 に「登録」から。ほかのお願いと同じ字）**（ログインは 2026-11-09 owner「任せる」・入口の案A の最小。
                 登録は同日 owner 承認「はい」・9人のレビュー: 登録の入口が ☰ の6項目目だけだった）。
                 どちらも `next/link` の文字リンク。**最初の HTML にも初回の描画にも出ない**——`AuthProvider` の初期値が `loading: true` で、
                 判定中は出さない（ログイン済みの人に一瞬出ないように・☰ の中の行と同じ判断）ので、認証が確定したあとにクライアントで出る。
-                出る瞬間にロゴの幅が動かないよう、ロゴの切れ方は「登録」だけが並んだ幅でも切れないことを実測している（下のログインの注記）。ログイン・登録の画面そのものでは出さない。
+                出る瞬間にロゴの幅が動かないよう、ロゴの切れ方は「新規登録」だけが並んだ幅でも切れないことを実測している（下のログインの注記）。ログイン・登録の画面そのものでは出さない。
                 ログインは地の無い文字（高さ 44px・字 14px・輪は他のヘッダーの押し面と同じ白60%）。
                 登録は**白の塗りに墨の字**（板 05・写真を持つ画面の主ボタン＝白。ホームの「参加する」と同じ。見た目 36・当たり 44・字 13）。
                 2つ目の真鍮の塗りは置かない */}
@@ -199,10 +202,10 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                     data-testid="header-signup"
                     onClick={() => track("nav_click", { area: "header", dest: "signup" })}
                     // 見た目 36・当たりは上下 4 ずつ広げて 44（ホームの「参加する」と同じ形）
-                    className="relative inline-flex items-center justify-center rounded-full bg-primary text-ink font-semibold whitespace-nowrap px-[14px] hover:brightness-110 transition before:absolute before:inset-x-0 before:-inset-y-[4px] before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                    className="relative inline-flex items-center justify-center rounded-full bg-primary text-ink font-semibold whitespace-nowrap px-[10px] min-[400px]:px-[14px] hover:brightness-110 transition before:absolute before:inset-x-0 before:-inset-y-[4px] before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                     style={{ minHeight: "36px", minWidth: "44px", fontSize: "13px", lineHeight: "18px", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                 >
-                    {locale === "en" ? "Sign up" : "登録"}
+                    {locale === "en" ? "Sign up" : "新規登録"}
                 </Link>
                 </>
             )}

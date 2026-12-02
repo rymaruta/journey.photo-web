@@ -6,6 +6,7 @@ import type { Photo } from "@/lib/data/photos";
 import type { HomePlaceCard } from "@/lib/data/homePlaceTiles";
 import type { HomeSeasonal } from "@/lib/data/spotTopics";
 import { ROUTES } from "@/lib/routes";
+import { SIGNUP_BENEFITS_SIGNUP } from "@/lib/auth/signupBenefits";
 import { track } from "@/lib/utils/analytics";
 import { HIDE_ON_ANDROID_ATTR } from "@/lib/utils/androidHide";
 import HomeMosaic from "../HomeMosaic";
@@ -43,10 +44,10 @@ export function MosaicSkeleton() {
  *
  * ひと目で「旅の写真の SNS で、観光スポットも探せる」と分かる形（案の模型 `guestHome`）:
  *
- *     見出し（h1・変えない）と一言 → 「登録する」（白）「アプリで開く」（線）
+ *     見出し（h1・変えない）と一言 → 「新規登録」（白）「アプリで開く」（線）
  *     → 新着「みんなの写真」（大きく1枚 → 2枚 → 2枚）
  *     → 場所「場所から探す」（6県の札）→ 今の季節の観光スポット
- *     → 「登録すると、できること」→ 新着「ほかの新しい写真」（3列）→ 日本地図・スワイプ・今週のお題の行
+ *     → 「登録するとできること」→ 新着「ほかの新しい写真」（3列）→ 日本地図・スワイプ・今週のお題の行
  *
  * 以前は上段の札3枚・アプリの札・日本地図が先で、写真は上から約1,240px（スマホで約1.5画面）だった。
  * 押す回数: 写真を見る 送って1回 → 開いてすぐ／県の観光スポットの一覧 地図で2回 → 札で1回。
@@ -57,7 +58,7 @@ export function MosaicSkeleton() {
  * 写真が届く前（ビルド時の控えも空）は骨組み、取れなかったら「もう一度」、0枚なら空の知らせ。
  * 写真が少ない（ひと回りに満たない）ときは「新しい写真は、今はこの N 枚です」と言い、観光スポットの節へ続ける
  */
-export default function GuestHome({ locale, heading, photos, loaded, failed, onRetry, placeCards, seasonal, map, firstPostIds, offlineBand, discover = null }: {
+export default function GuestHome({ locale, heading, photos, loaded, failed, onRetry, placeCards, seasonal, map, firstPostIds, offlineBand, discover = null, checking = false }: {
     locale: "ja" | "en";
     /** 見出し（h1）と一言。描くのは親（見出しは HTML に1つだけ） */
     heading: React.ReactNode;
@@ -73,6 +74,8 @@ export default function GuestHome({ locale, heading, photos, loaded, failed, onR
     offlineBand: React.ReactNode;
     /** PC の柱の下のカテゴリ・撮影地・機材・タグの入口（`DiscoverRail`。トップから集約ページへのリンクはここだけ） */
     discover?: React.ReactNode;
+    /** ログインを確かめている間（静的な HTML も同じ）。登録のボタンは見せない（ログインしている人に一瞬出さない）。高さは取ったまま */
+    checking?: boolean;
 }) {
     const en = locale === "en";
     const first = photos.slice(0, GUEST_FIRST_RING) as Photo[];
@@ -105,11 +108,11 @@ export default function GuestHome({ locale, heading, photos, loaded, failed, onR
                 {offlineBand}
                 {heading}
                 {/* 登録する（白・主）とアプリで開く（線）。どちらも押す回数 1回 */}
-                <div className="flex gap-2 mt-3" data-testid="home-cta">
+                <div className="flex gap-2 mt-3" data-testid="home-cta" aria-hidden={checking || undefined} style={checking ? { visibility: "hidden" } : undefined}>
                     {/* 押された数は数えない（新しい計測は owner の承認が要る・報告に書いた）。アプリの方は前のホームのアプリの札と同じ数え方 */}
                     <Link href={ROUTES.SIGNUP} prefetch={false} data-testid="home-cta-signup"
                           className={`${HOME_BTN} bg-primary text-ink hover:brightness-110`} style={HOME_BTN_STYLE}>
-                        {en ? "Sign up" : "登録する"}
+                        {en ? SIGNUP_BENEFITS_SIGNUP.en : SIGNUP_BENEFITS_SIGNUP.ja}
                     </Link>
                     {/* アプリは iPhone 用。Android には出さない（`AppInstallCard` と同じ） */}
                     <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" data-testid="home-cta-app"
@@ -143,7 +146,7 @@ export default function GuestHome({ locale, heading, photos, loaded, failed, onR
                 )}
 
                 <div className="pt-7">
-                    <HomeMoreRows map={map} signedIn={false} />
+                    <HomeMoreRows map={map} signedIn={false} locale={locale} />
                 </div>
             </div>
 

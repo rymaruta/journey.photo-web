@@ -35,7 +35,7 @@ export default function PlaceTiles({ cards, locale, layout = "grid" }: {
                 {cards.map((c) => (
                     <li key={c.pref} className="m-0 p-0 min-w-0">
                         <Link href={ROUTES.SPOT_AREA(c.pref)} prefetch={false} data-testid="home-place-tile"
-                              aria-label={en ? `${c.prefName}, ${c.count} spots` : `${c.prefName} 観光スポット ${c.count}件`}
+                              aria-label={en ? `${c.labelEn}, ${c.count} spots` : `${c.prefName} 観光スポット ${c.count}件`}
                               className="relative block overflow-hidden rounded-xl bg-surface-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                               style={{ aspectRatio: "1 / 1", touchAction: "manipulation" }}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -43,7 +43,7 @@ export default function PlaceTiles({ cards, locale, layout = "grid" }: {
                                  className="absolute inset-0 w-full h-full object-cover" />
                             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 flex flex-col px-2.5 pb-2 pt-6"
                                   style={{ background: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.78))" }}>
-                                <span className="font-serif font-bold text-white truncate" style={{ fontSize: layout === "rail" ? "15px" : "17px", lineHeight: 1.25, textShadow: "0 1px 8px rgba(0,0,0,0.6)" }}>{c.label}</span>
+                                <span className="font-serif font-bold text-white truncate" style={{ fontSize: layout === "rail" ? "15px" : "17px", lineHeight: 1.25, textShadow: "0 1px 8px rgba(0,0,0,0.6)" }}>{en ? c.labelEn : c.label}</span>
                                 <span className="text-white/72 tabular-nums" style={{ fontSize: "12px", lineHeight: "16px" }}>{en ? `${c.count}` : `${c.count}件`}</span>
                             </span>
                         </Link>
@@ -51,7 +51,7 @@ export default function PlaceTiles({ cards, locale, layout = "grid" }: {
                 ))}
             </ul>
             <PhotoCredits en={en} testId={`home-places-credits-${layout}`}
-                          credits={cards.map((c) => ({ key: c.pref, name: `${c.prefName}（${c.spot}）`, credit: c.credit }))} />
+                          credits={cards.map((c) => ({ key: c.pref, name: en ? `${c.labelEn} (${c.spot})` : `${c.prefName}（${c.spot}）`, credit: c.credit }))} />
         </section>
     );
 }

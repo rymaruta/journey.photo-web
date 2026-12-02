@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
 // **「さがす」の今日の一問の札**（`QuizCard`）と、ホームの下の行（スワイプ・今週のお題）・はじめての投稿の印。
 // 2026-12-02（札 journey.photo-ios#796）: ホームの上段の札（`HomeTopCards`）をやめ、スワイプと今週のお題はホームの下のほうの行

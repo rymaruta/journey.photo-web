@@ -11,12 +11,10 @@ const pathname = vi.hoisted(() => ({ current: "/photo/abc" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 
 import SignUpBenefits from "../SignUpBenefits";
-import HomeMosaic from "../HomeMosaic";
 import {
     SIGNUP_BENEFITS, SIGNUP_BENEFITS_HEADING,
     showsSignupBenefits, signupBenefitsSignupHref, signupBenefitsLoginHref,
 } from "@/lib/auth/signupBenefits";
-import type { Photo } from "@/lib/data/photos";
 
 const root = path.resolve(__dirname, "../../..");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
@@ -88,8 +86,6 @@ describe("SignUpBenefits（画面）", () => {
 });
 
 describe("置き場所", () => {
-    const photos = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, src: `/p${i}.jpg`, title: `t${i}` })) as unknown as Photo[];
-
     it("ログインの前のホーム（1枚の札）と写真の頁に配線し、登録とログインの頁は変えない", () => {
         // 2026-12-02（札 journey.photo-ios#796）: ホームは写真のひと回り・場所の札・季節の後ろに1枚の札（`variant="card"`）
         expect(read("app/components/home/GuestHome.tsx")).toContain('<SignUpBenefits locale={locale} variant="card" />');

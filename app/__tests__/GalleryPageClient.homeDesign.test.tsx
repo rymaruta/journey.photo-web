@@ -7,7 +7,7 @@ import { render, screen, within, fireEvent, waitFor } from "@testing-library/rea
  * **ホームの作り替え**（札 journey.photo-ios#796・2026-12-02 owner「ホームの案いいね！」）。
  *
  * 描いた結果で確かめる:
- *   - ログインの前とあとで出る物（前: 見出しと一言・登録する／アプリで開く・みんなの写真・場所の札・季節・登録の札・格子・下の行。
+ *   - ログインの前とあとで出る物（前: 見出しと一言・新規登録／アプリで開く・みんなの写真・場所の札・季節・登録の札・格子・下の行。
  *     あと: タブ「フォロー中」「おすすめ」・フォロー中で開く・PC の柱に自分と投稿とメッセージ）
  *   - タブの既定（フォロー中）と URL の指定の尊重
  *   - 状態（読み込み中の骨組み・圏外の帯と「もう一度」・新着が少ない）
@@ -29,16 +29,18 @@ vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: 
 vi.mock("../components/HomeMosaic", () => ({
     default: (p: { photos: { id: string }[] }) => <ol data-testid="mosaic">{p.photos.map((ph) => <li key={ph.id}><a href={`/photo/${ph.id}`} data-photo-id={ph.id}>{ph.id}</a></li>)}</ol>,
 }));
+const followSpy = vi.hoisted(() => ({ calls: 0 }));
 vi.mock("../../lib/hooks/useFollow", () => ({
-    useFollow: () => ({ followers: 41, following: 3, countsKnown: true, isFollowing: false, pending: false, resolved: true, toggle: vi.fn() }),
+    useFollow: () => (followSpy.calls++, { followers: 41, following: 3, countsKnown: true, isFollowing: false, pending: false, resolved: true, toggle: vi.fn() }),
     fetchFollowingSet: () => Promise.resolve(new Set()),
     subscribeFollowingSet: () => () => {},
 }));
-const api = vi.hoisted(() => ({ calls: [] as string[] }));
+const api = vi.hoisted(() => ({ calls: [] as string[], dmFail: false }));
 vi.mock("@/lib/utils/api", async (orig) => {
     const real = await orig<typeof import("@/lib/utils/api")>();
     const handle = async (path: string) => {
         api.calls.push(path);
+        if (path === "/dm" && api.dmFail) return new Response("{}", { status: 500 });
         const body = path === "/dm"
             ? { unread: 1, items: [{ id: "c1", name: "京都の秋", excerpt: "おすすめのお店は？", unread: 1, state: "accepted" }] }
             : path === "/user/spots" ? { slugs: [] } : {};
@@ -70,25 +72,33 @@ const MAP = (
         <Link href="/spots/area/okinawa">沖縄県</Link>
     </div>
 );
+/** PC の幅にする（jsdom は `matchMedia` を持たない＝スマホの形） */
+function setWide(wide: boolean) {
+    const mq = { matches: wide, addEventListener: () => {}, removeEventListener: () => {} };
+    if (wide) Object.defineProperty(window, "matchMedia", { configurable: true, writable: true, value: () => mq });
+    else delete (window as { matchMedia?: unknown }).matchMedia;
+}
 const Home = () => <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} />;
 
 beforeEach(() => {
     authState.current = { isAuthenticated: false, userId: null, loading: false };
     photosState.current = { photos: PHOTOS, loaded: true, failed: false, retry: vi.fn() };
     api.calls.length = 0;
+    followSpy.calls = 0;
     resetDmInbox();
+    setWide(false);
     window.history.replaceState(null, "", "/");
 });
 
 describe("ログインしていない人のホーム", () => {
-    it("見出し（h1 は変えない）と一言、その下に「登録する」（白）と「アプリで開く」（線）", () => {
+    it("見出し（h1 は変えない）と一言、その下に「新規登録」（白）と「アプリで開く」（線）", () => {
         render(<Home />);
         const h1 = screen.getByRole("heading", { level: 1 });
         expect(h1.textContent).toBe("みんなの旅の写真");
         expect(h1.closest(".sr-only")).toBeNull();
         expect(screen.getByText("旅先の写真を見て、行きたい観光スポットを探せます。")).toBeTruthy();
         const signup = screen.getByTestId("home-cta-signup");
-        expect(signup.textContent).toBe("登録する");
+        expect(signup.textContent).toBe("新規登録");
         expect(signup.getAttribute("href")).toBe("/signup");
         expect(signup.className).toContain("bg-primary");
         const app = screen.getByTestId("home-cta-app");
@@ -130,12 +140,12 @@ describe("ログインしていない人のホーム", () => {
         expect(credits.textContent).toContain("CC BY-SA 3.0");
     });
 
-    it("登録すると、できること（4つ・登録する／ログイン）", () => {
+    it("登録するとできること（4つ・新規登録／ログイン。写真の頁の札・ほかのお願いと同じ言葉）", () => {
         render(<Home />);
         const card = screen.getByTestId("signup-benefits");
-        expect(within(card).getByRole("heading").textContent).toBe("登録すると、できること");
+        expect(within(card).getByRole("heading").textContent).toBe("登録するとできること");
         expect(within(card).getAllByRole("listitem")).toHaveLength(4);
-        expect(within(card).getByRole("link", { name: "登録する" }).getAttribute("href")).toMatch(/^\/signup/);
+        expect(within(card).getByRole("link", { name: "新規登録" }).getAttribute("href")).toMatch(/^\/signup/);
         expect(within(card).getByRole("link", { name: "ログイン" }).getAttribute("href")).toMatch(/^\/login/);
     });
 
@@ -174,6 +184,16 @@ describe("ログインしていない人のホーム", () => {
         expect(within(rail).getByTestId("home-season-rail")).toBeTruthy();
         // 集約ページへの入口はホームから消さない（検索の入口）
         expect(within(rail).getByRole("link", { name: "カテゴリ" })).toBeTruthy();
+    });
+
+    it("?scope=featured で来ても「新着 みんなの写真」は新しい順（見出しと並びをずらさない）", async () => {
+        photosState.current = { photos: [{ ...PHOTOS[0], likes: 99 }, ...PHOTOS.slice(1)], loaded: true, failed: false, retry: vi.fn() };
+        window.history.replaceState(null, "", "/?scope=featured");
+        render(<Home />);
+        const ids = () => within(screen.getByTestId("home-latest")).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
+        await waitFor(() => expect(ids()[0], "おすすめの順（いいねの多い順）のまま").toBe("p12"));
+        expect(ids()).not.toContain("p1");
+        expect(ids()).toEqual(["p12", "p11", "p10", "p9", "p8"]);
     });
 
     it("古い共有リンクの ?scope=following で来ても、みんなの写真を出す", async () => {
@@ -269,7 +289,17 @@ describe("ログインしている人のホーム", () => {
         await waitFor(() => expect(screen.getByRole("tab", { name: "おすすめ" }).getAttribute("aria-selected")).toBe("true"));
     });
 
+    // 🔴 確かめ役（2026-12-02）: スマホでも見えない柱を組んで、フォローの数（`GET /users/{自分}/follow`）と行きたい場所を引いていた
+    it("スマホでは PC の柱を組まない（フォローの数も行きたい場所の札も引かない）", async () => {
+        render(<Home />);
+        await waitFor(() => expect(screen.getByRole("tab", { name: "フォロー中" }).getAttribute("aria-selected")).toBe("true"));
+        expect(screen.queryByTestId("member-rail")).toBeNull();
+        expect(screen.queryByTestId("home-rail")).toBeNull();
+        expect(followSpy.calls, "スマホでフォローの数を引いている").toBe(0);
+    });
+
     it("PC の右の柱: 自分・写真を投稿する・メッセージ（未読の点）・行きたい場所", async () => {
+        setWide(true);
         render(<Home />);
         const rail = await screen.findByTestId("member-rail");
         expect(within(rail).getByTestId("member-rail-me").textContent).toContain("写真 6枚、フォロワー 41人");
@@ -279,5 +309,46 @@ describe("ログインしている人のホーム", () => {
         expect(within(messages).getByText("未読")).toBeTruthy();
         // 受信箱は1回だけ引く
         expect(api.calls.filter((p) => p === "/dm")).toHaveLength(1);
+    });
+
+    it("メッセージが読めなかったら、その場に「もう一度」。押すと引き直す", async () => {
+        setWide(true);
+        api.dmFail = true;
+        try {
+            render(<Home />);
+            const err = await screen.findByTestId("member-rail-messages-error");
+            expect(err.textContent).toContain("メッセージを読み込めませんでした。");
+            api.dmFail = false;
+            fireEvent.click(within(err).getByRole("button", { name: "もう一度" }));
+            await waitFor(() => expect(within(screen.getByTestId("member-rail-messages")).getByText("京都の秋")).toBeTruthy());
+            expect(api.calls.filter((p) => p === "/dm")).toHaveLength(2);
+        } finally { api.dmFail = false; }
+    });
+});
+
+describe("ログインを確かめている間（静的な HTML と同じ）", () => {
+    beforeEach(() => { authState.current = { isAuthenticated: false, userId: null, loading: true }; });
+
+    it("ログインの前のホームは HTML に残す（h1・写真・地図のリンク）が、ログインしていそうな端末では隠す印を付け、骨組みを並べる", () => {
+        render(<Home />);
+        const guest = screen.getByTestId("home-guest");
+        expect(guest.closest("[data-hide-when-signed-in]")).not.toBeNull();
+        expect(screen.getByTestId("home-auth-pending").hasAttribute("data-show-when-signed-in")).toBe(true);
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("みんなの旅の写真");
+        expect(document.querySelectorAll("a[data-photo-id]").length).toBe(PHOTOS.length);
+        expect(within(screen.getByTestId("home-map-details")).getByRole("link", { name: "北海道", hidden: true })).toBeTruthy();
+        expect(screen.queryByRole("tablist")).toBeNull();
+    });
+
+    it("「新規登録」のボタンは見せない（高さは取ったまま）。確かめ終わってログインしていなければ出し、印も外す", async () => {
+        document.documentElement.setAttribute("data-signed-in-hint", "");
+        const { rerender } = render(<Home />);
+        expect(screen.getByTestId("home-cta").style.visibility).toBe("hidden");
+        authState.current = { isAuthenticated: false, userId: null, loading: false };
+        rerender(<Home />);
+        await waitFor(() => expect(document.documentElement.hasAttribute("data-signed-in-hint")).toBe(false));
+        expect(screen.getByTestId("home-cta").style.visibility).toBe("");
+        expect(screen.queryByTestId("home-auth-pending")).toBeNull();
+        expect(screen.getByTestId("home-guest").closest("[data-hide-when-signed-in]")).toBeNull();
     });
 });

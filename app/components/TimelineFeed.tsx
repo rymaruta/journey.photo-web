@@ -13,6 +13,7 @@ import { firstPostPhotoIds, recommendedOrder, suggestedPeople } from "../../lib/
 import { ROUTES } from "../../lib/routes";
 import HomeMosaic from "./HomeMosaic";
 import FeedPost from "./home/FeedPost";
+import FeedSkeleton from "./home/FeedSkeleton";
 import SavedSpotsShelf, { useSavedSpotCards } from "./home/SavedSpotsShelf";
 import SectionHead from "./SectionHead";
 import { FollowAction } from "./FollowButton";
@@ -29,6 +30,17 @@ type Props = {
 export const FEED_PAGE = 20;
 /** フォロー中の写真がこれより少なければ「ここまで」のあとに、おすすめの写真を続ける */
 export const FEED_FEW = 5;
+/** 「さらに表示」で広げた数の覚え（タブを閉じれば消える） */
+export const FEED_SHOWN_KEY = "jp-home-following-shown";
+function readShown(): number {
+    try {
+        const v = Number(window.sessionStorage.getItem(FEED_SHOWN_KEY));
+        return Number.isFinite(v) && v > FEED_PAGE ? Math.floor(v) : FEED_PAGE;
+    } catch { return FEED_PAGE; }
+}
+function writeShown(n: number): void {
+    try { window.sessionStorage.setItem(FEED_SHOWN_KEY, String(n)); } catch { /* 書けなければ覚えない */ }
+}
 /** 「ここまで」のあとに続けるおすすめの写真の数 */
 const FEED_MORE_RECOMMENDED = 3;
 
@@ -59,7 +71,11 @@ export default function TimelineFeed({ locale, spots: spotsProp }: Props) {
     const [following, setFollowing] = React.useState<Set<string> | null>(null);
     const [followingError, setFollowingError] = React.useState(false);
     const [reloadKey, setReloadKey] = React.useState(0);
-    const [shown, setShown] = React.useState(FEED_PAGE);
+    // 「さらに表示」で広げた数は、写真を開いて戻ったとき・頁を移って戻ったときにも残す（このタブの間だけ・`sessionStorage`）
+    const [shown, setShownState] = React.useState(readShown);
+    const setShown = React.useCallback((next: (n: number) => number) => {
+        setShownState((n) => { const v = next(n); writeShown(v); return v; });
+    }, []);
     const likes = useMyServerLikes(isAuthenticated, authLoading);
     // 渡されたときは自分では引かない（未ログインとして呼ぶと、聞きに行かずに空を返す）
     const ownSpots = useSavedSpots(isAuthenticated && !spotsProp, authLoading);
@@ -93,7 +109,7 @@ export default function TimelineFeed({ locale, spots: spotsProp }: Props) {
         [photos, following, notFollowed],
     );
     const likedSet = React.useMemo(() => (likes.pending || likes.failed ? null : new Set(likes.photoIds)), [likes.pending, likes.failed, likes.photoIds]);
-    const shelfCards = useSavedSpotCards(spots.pending || spots.failed ? EMPTY : spots.slugs, photos);
+    const shelfCards = useSavedSpotCards(spots.pending || spots.failed ? EMPTY : spots.slugs, photos, locale === "en" ? "en" : "ja");
 
     const isJa = locale !== "en";
     const loc = isJa ? "ja" : "en";
@@ -187,7 +203,7 @@ export default function TimelineFeed({ locale, spots: spotsProp }: Props) {
                     </div>
                     {recommended.length > 0 && (
                         <section aria-labelledby="feed-more-recommended" data-testid="feed-recommended">
-                            <div className="px-4 lg:px-0"><SectionHead id="feed-more-recommended" eyebrow={isJa ? "おすすめ" : "For you"} title={isJa ? "おすすめの写真" : "Photos for you"} /></div>
+                            <div className="px-4 sm:px-0"><SectionHead id="feed-more-recommended" eyebrow={isJa ? "おすすめ" : "For you"} title={isJa ? "おすすめの写真" : "Photos for you"} /></div>
                             {recommended.slice(0, FEED_MORE_RECOMMENDED).map((p, i) => post(p, i + 1))}
                         </section>
                     )}
@@ -213,36 +229,16 @@ function SuggestedPeople({ photos, exclude, locale }: { photos: readonly Photo[]
                           style={{ width: 44, height: 44, fontSize: "16px" }}>{Array.from(u.name)[0]}</span>
                     <Link href={ROUTES.USER_PROFILE(u.userId)} prefetch={false} className="flex-1 min-w-0 flex flex-col no-underline">
                         <span className="font-semibold text-white truncate" style={{ fontSize: "14px", lineHeight: "20px" }}>{u.name}</span>
-                        <span className="text-text-3 truncate tabular-nums" style={{ fontSize: "12px", lineHeight: "16px" }}>{isJa ? `写真 ${u.count}枚` : `${u.count} photos`}</span>
+                        <span className="flex min-w-0 gap-2 text-text-3 tabular-nums" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                            {/* 同じ表示名の人が並んでも見分けられるよう @ の名前を添える（中黒で区切らず、空きで分ける） */}
+                            {u.handle && <span className="truncate min-w-0">@{u.handle}</span>}
+                            <span className="flex-shrink-0">{isJa ? `写真 ${u.count}枚` : `${u.count} ${u.count === 1 ? "photo" : "photos"}`}</span>
+                        </span>
                     </Link>
                     <FollowAction targetUserId={u.userId} isOwner={false} isAuthenticated locale={locale} variant="outline"
                                   ariaLabel={isJa ? `${u.name}をフォロー` : `Follow ${u.name}`} targetName={u.name} />
                 </li>
             ))}
         </ul>
-    );
-}
-
-/** 読み込み中の骨組み（投稿の形。高さを先に取り、中身が来ても位置が飛ばない） */
-export function FeedSkeleton({ locale }: { locale: "ja" | "en" }) {
-    return (
-        <div aria-busy="true" aria-label={locale === "en" ? "Loading" : "読み込み中"} data-testid="feed-loading">
-            {[0, 1].map((k) => (
-                <div key={k} aria-hidden="true" className="pb-3">
-                    <div className="flex items-center gap-2.5 px-4 lg:px-0" style={{ minHeight: 56 }}>
-                        <span className="rounded-full bg-surface-4" style={{ width: 36, height: 36 }} />
-                        <span className="flex flex-col gap-1.5">
-                            <span className="rounded bg-surface-4" style={{ width: 110, height: 12 }} />
-                            <span className="rounded bg-surface-4" style={{ width: 160, height: 10 }} />
-                        </span>
-                    </div>
-                    <div className="bg-surface-4" style={{ aspectRatio: "4 / 3" }} />
-                    <div className="flex flex-col gap-2 px-4 lg:px-0 pt-3" style={{ minHeight: 88 }}>
-                        <span className="rounded bg-surface-4" style={{ width: 90, height: 12 }} />
-                        <span className="rounded bg-surface-4" style={{ width: 240, height: 12 }} />
-                    </div>
-                </div>
-            ))}
-        </div>
     );
 }

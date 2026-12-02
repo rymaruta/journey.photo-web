@@ -20,8 +20,6 @@ export const SIGNUP_BENEFITS: ReadonlyArray<{ id: SignUpBenefitId; ja: string; e
 ];
 
 export const SIGNUP_BENEFITS_HEADING = { ja: "登録するとできること", en: "What you can do with an account" } as const;
-/** ホームの1枚の札の題（案の `.p-join`・2026-12-02 札 journey.photo-ios#796）。札の題なので読点で区切る */
-export const SIGNUP_BENEFITS_CARD_HEADING = { ja: "登録すると、できること", en: "What you can do with an account" } as const;
 /** 札の下の2つ（押した先は今の登録の頁とログインの頁） */
 export const SIGNUP_BENEFITS_SIGNUP = { ja: "新規登録", en: "Sign up" } as const;
 export const SIGNUP_BENEFITS_LOGIN = { ja: "ログイン", en: "Log in" } as const;

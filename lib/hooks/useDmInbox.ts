@@ -69,10 +69,20 @@ async function load(userId: string) {
 /** 試験が前の答えを捨てるための口 */
 export function resetDmInbox() { state = { userId: null, value: IDLE }; }
 
+/** もう一度引く（読めなかったときの「もう一度」）。引いている最中は重ねない */
+export function retryDmInbox(userId: string | null | undefined): void {
+    if (!userId || (state.userId === userId && state.value.status === "pending")) return;
+    void load(userId);
+}
+
+/**
+ * 受信箱の要約。**読めなかったあとは、次に部品が組まれたとき（頁を移って戻った・柱が出た）にもう一度引く**。
+ * 読めた答え・引いている最中は使い回す（頁ごとに1回）。その場の「もう一度」は `retryDmInbox`
+ */
 export function useDmInbox(userId: string | null | undefined): DmInbox {
     useEffect(() => {
         if (!userId) return;
-        if (state.userId === userId && state.value.status !== "idle") return;
+        if (state.userId === userId && (state.value.status === "ready" || state.value.status === "pending")) return;
         void load(userId);
     }, [userId]);
     const value = useSyncExternalStore(subscribe, () => state, () => null);

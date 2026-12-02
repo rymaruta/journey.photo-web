@@ -6,7 +6,7 @@ import type { Photo } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { useOwnName } from "@/lib/utils/ownName";
 import { useFollow } from "@/lib/hooks/useFollow";
-import { useDmInbox } from "@/lib/hooks/useDmInbox";
+import { useDmInbox, retryDmInbox } from "@/lib/hooks/useDmInbox";
 import type { SavedSpots } from "@/lib/hooks/useSavedSpots";
 import { RailHead } from "../SpotsEntry";
 import SavedSpotsShelf, { useSavedSpotCards } from "./SavedSpotsShelf";
@@ -35,7 +35,7 @@ export default function MemberRail({ userId, locale, photos, spots }: {
     const { followers, countsKnown } = useFollow(userId, true);
     const myCount = React.useMemo(() => photos.filter((p) => p.userId === userId).length, [photos, userId]);
     const inbox = useDmInbox(userId);
-    const wantCards = useSavedSpotCards(spots.pending || spots.failed ? NONE : spots.slugs, photos);
+    const wantCards = useSavedSpotCards(spots.pending || spots.failed ? NONE : spots.slugs, photos, locale);
     const messages = ROUTES.HELP_PAGE("messages");
 
     return (
@@ -60,7 +60,7 @@ export default function MemberRail({ userId, locale, photos, spots }: {
             </Link>
 
             <section aria-labelledby="member-rail-messages" data-testid="member-rail-messages">
-                <RailHead id="member-rail-messages" title={en ? "Messages" : "メッセージ"} href={messages} more={en ? "All" : "すべて"} />
+                <RailHead id="member-rail-messages" title={en ? "Messages" : "メッセージ"} href={messages} more={en ? "See all" : "すべて見る"} />
                 {inbox.status === "ready" && inbox.items.length > 0 ? (
                     <ul className="m-0 p-0 flex flex-col" style={{ listStyle: "none" }}>
                         {inbox.items.slice(0, 2).map((c) => {
@@ -88,13 +88,25 @@ export default function MemberRail({ userId, locale, photos, spots }: {
                         })}
                     </ul>
                 ) : (
-                    <p className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="member-rail-messages-note">
-                        {inbox.status === "pending" || inbox.status === "idle"
-                            ? " "
-                            : inbox.status === "failed"
-                                ? (en ? "Couldn't load your messages." : "メッセージを読み込めませんでした。")
-                                : (en ? "No messages yet. You can send them in the iPhone app." : "まだメッセージはありません。iPhone のアプリから送れます。")}
-                    </p>
+                    inbox.status === "failed" ? (
+                        // 読めなかったら、その場で「もう一度」（板 06 の失敗: 何が起きたか → 押せる一手）
+                        <div className="flex items-center justify-between gap-3" data-testid="member-rail-messages-error">
+                            <p className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
+                                {en ? "Couldn't load your messages." : "メッセージを読み込めませんでした。"}
+                            </p>
+                            <button type="button" onClick={() => retryDmInbox(userId)}
+                                    className="flex-shrink-0 inline-flex items-center justify-center rounded-full border border-line-strong text-white px-4 font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                    style={{ minHeight: 44, fontSize: "13px", touchAction: "manipulation" }}>
+                                {en ? "Try again" : "もう一度"}
+                            </button>
+                        </div>
+                    ) : (
+                        <p className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "18px", minHeight: 18 }} data-testid="member-rail-messages-note">
+                            {inbox.status === "ready"
+                                ? (en ? "No messages yet. You can send them in the iPhone app." : "まだメッセージはありません。iPhone のアプリから送れます。")
+                                : null}
+                        </p>
+                    )
                 )}
             </section>
 
