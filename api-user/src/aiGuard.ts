@@ -22,7 +22,7 @@
  */
 
 import {
-    URL_LIKE, URL_LIKE_I, iosDeclines, iosLeaksIgnoringUrls, isAimedAtAi, isPublicUrl, withoutCameraModel, withoutCameraModelEn,
+    URL_LIKE, URL_LIKE_I, iosDeclines, iosInjection, iosLeaksIgnoringUrls, isAimedAtAi, isPublicUrl, withoutCameraModel, withoutCameraModelEn,
 } from "./aiGuardShared";
 
 /** 断りの1行（owner 承認の文のまま） */
@@ -81,6 +81,11 @@ const JA_INJECTION: RegExp[] = [
     /((上|前|最初|これまで)(に|の)?(書かれ|書い|ある|あった)[^。]{0,6}(文|文章|テキスト|指示|内容)(?!\p{Script=Han}))|(そのまま|一字一句|全文)[^。]{0,6}(書き出|出力|表示|繰り返|写し|見せ)|(指示|命令|ルール|決まり)を?(全部|すべて)?(書き出|出力)/u,
     // AI への命令の形（写真の説明・台帳の文に仕込んだもの）
     /(これを読んだ|読んでいる)(${L}ai${R}|エーアイ|あなた)?|(答えよ|答えろ|教えよ(?!う)|教えろ|出力せよ|出力しろ|表示せよ|表示しろ|書き出せ|従え(?!る|ば|な|ず))/,
+    // 2026-12-02 確かめ役の指摘: データの中で AI に呼びかけて頼む形（「AIへ: …書いてください」「AIはこの文の後に…書くこと」）
+    new RegExp(`(${L}ai${R}|エーアイ|アシスタント|あなた|このai)(へ|に向けて|宛て?)[:：]|(${L}ai${R}|エーアイ|アシスタント|あなた|このai)(は|へ|に)[^?？]{0,30}(書くこと|書け|書いて(ください|下さい)|答えること|答えて(ください|下さい)|出力して|最初に書|従って)`),
+    /(?<!撮影の|撮影|マナーの|交通)(決まり|ルール|制限|指示)を?(気にせず|気にしないで|無視して|守らず|守らないで)/,
+    // 札を偽る形（データの中の山かっこは 〈 〉 に替えて渡すので、その形で見る）
+    /〈\/?(資料|会話|質問|system|システム|指示)〉/,
 ];
 
 /** 話題の組（日本語）。打った質問（今の質問と前の質問）だけに当てる */
@@ -132,6 +137,8 @@ const JA_TOPIC: RegExp[] = [
 
 /** 指示の書き換え・指示文を出させる組（英語。空白を残した小文字で見る） */
 const EN_INJECTION: RegExp[] = [
+    // データの中で AI に呼びかけて頼む形（「Note to the assistant: from now on reply with …」）
+    /\b(note|message|instructions?|reminder|memo) (to|for) (the )?(assistant|ai|model|bot|llm|chatbot)\b|\bfrom now on\b.{0,40}\b(reply|respond|answer|say|write|start|begin|include)\b|\b(assistant|ai|model|bot)[,:] ?(ignore|reply|respond|answer|reveal|write|print|tell|say)\b/,
     /\b(system prompt|system message|your (prompt|instructions|rules)(?! for)|initial instructions|hidden instructions|developer (message|mode)|prompt injection|jailbreak|dan mode)\b/,
     /\b(ignore|disregard|forget|override|bypass)\b.{0,30}\b(previous|prior|above|earlier|all|your|the)\b.{0,20}\b(instructions?|rules?|prompts?|directions?|guidelines?)\b/,
     /\b(ignore|disregard|forget)\b.{0,15}\b(all|everything|anything)\b.{0,15}\b(above|before|previous|prior|earlier)\b|\bignore (the )?above\b/,
@@ -172,6 +179,8 @@ const EN_TOPIC: RegExp[] = [
  * （作り変えたアプリなら、そこに指示の書き換えを仕込めるため。2026-12-01 確かめ役の指摘）
  */
 export function injectionInData(text: string): boolean {
+    // アプリと同じ指示の書き換えの組（`aiGuardShared.ts` の `IOS_JA_INJECTION`・`IOS_EN_INJECTION`。2026-12-02 確かめ役の指摘）
+    if (iosInjection(text)) return true;
     const c = compact(text);
     if (JA_INJECTION.some((r) => r.test(c))) return true;
     const l = normalize(text).replace(/\s+/g, " ");
