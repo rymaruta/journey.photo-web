@@ -6,7 +6,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
  * **旅の記録**（v2 の板 MyPage・案 H1「星図」。iOS の `TravelRecordView` と同じ形）。
  *
  * 以前は「総移動距離」の1行だった。いまは真鍮の眉ラベル「旅の記録」・写真をつないだ距離・
- * 訪れた国・地域・写真をつないだ線。押した先は撮影地マップ（`/map`）＝**全員の写真**なので、
+ * 訪れた国と地域・写真をつないだ線。押した先は撮影地マップ（`/map`）＝**全員の写真**なので、
  * 他人のページで押せると「この人の旅の続き」に見えて別のものへ連れて行く——
  * **押せるのは本人のページだけ**（2026-10-21 から人のページにも出す。押せない塊として）。
  *
@@ -81,12 +81,12 @@ describe("旅の記録", () => {
         expect(link, "リンクになっていない").toBeTruthy();
         expect(link.getAttribute("href")).toBe("/map");
         // 名前に数え方と行き先を入れる（中の字は読ませない）
-        expect(link.getAttribute("aria-label")).toMatch(/^旅の記録。写真をつないだ距離 \d[\d,]* キロメートル。訪れた国・地域 1、日本。撮影地マップを開く$/);
+        expect(link.getAttribute("aria-label")).toMatch(/^旅の記録。写真をつないだ距離 \d[\d,]* キロメートル。訪れた国と地域 1、日本。撮影地マップを開く$/);
         expect(block.textContent).toContain("旅の記録");
         expect(block.textContent, "一番古い写真の年が無い").toContain("2024 年から");
         expect(screen.getByTestId("travel-distance").textContent).toMatch(/^\d[\d,]*km写真をつないだ距離$/);
         // 国は撮影地に国名が書かれた写真だけ（「大阪」からは日本を当てない＝1のまま）
-        expect(screen.getByTestId("travel-countries").textContent).toBe("1か国・地域日本");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("1の国と地域日本");
         expect(screen.queryByTestId("travel-route"), "線は畳んで始める").toBeNull();
         const toggle = screen.getByTestId("travel-route-toggle");
         expect(toggle.textContent).toBe("線を見る");

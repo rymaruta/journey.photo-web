@@ -69,7 +69,7 @@ import { useLocale } from "../../i18n/context";
 import { log } from "../../../lib/utils/log";
 import { isImageReady } from "../../../lib/utils/imageReady";
 import { ExifRow, buildExifSpecs } from "../../components/ExifSpecs";
-import { exifSettingsLine, exifSettingsCells } from "../../../lib/utils/exifDisplay";
+import { exifSettingsParts, exifSettingsCells } from "../../../lib/utils/exifDisplay";
 import { isImeKey } from "../../../lib/utils/ime";
 import { useSongSearch } from "../../../lib/hooks/useSongSearch";
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
@@ -93,6 +93,7 @@ import { MoreLink } from "@/app/components/SectionHead";
 import { ROW_TALL, CARD, ROW_TITLE, ROW_SUB, ROW_CHEVRON } from "@/app/components/rowStyles";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "@/app/components/buttonStyles";
 import SignUpBenefits from "@/app/components/SignUpBenefits";
+import SpacedParts from "@/app/components/SpacedParts";
 
 /** 写真を押した／引いたの境目（px）。これより動いたら「送った」で、全画面は開かない */
 const HERO_TAP_SLOP = 10;
@@ -1300,9 +1301,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 {/* 撮影者とライセンス（Web だけ・残す） */}
                 {(photo.photographer || photo.license) && (
                     <div className="text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
-                        {photo.photographer && <span>{photo.photographer}</span>}
-                        {photo.photographer && photo.license && <span className="mx-2">·</span>}
-                        {photo.license && <span>{photo.license}</span>}
+                        <SpacedParts parts={[photo.photographer, photo.license]} />
                     </div>
                 )}
 
@@ -1462,7 +1461,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     <ExifRow
                         cells={exifSettingsCells(mergedExif, locale === "en" ? "en" : "ja")}
                         specs={buildExifSpecs(mergedExif, locale, cameraHref)}
-                        settings={exifSettingsLine(mergedExif)}
+                        settings={exifSettingsParts(mergedExif)}
                         locale={locale}
                     />
                 );
@@ -1538,7 +1537,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                                         value={songQuery}
                                         onChange={(e) => setSongQuery(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { e.preventDefault(); void searchPhotoSongs(); } }}
-                                        placeholder={locale === "en" ? "Song or artist" : "曲名・アーティスト名"}
+                                        placeholder={locale === "en" ? "Song or artist" : "曲名、アーティスト名"}
                                         autoFocus
                                         className="flex-1 min-w-0 bg-surface-2 border border-line rounded-field px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-white/30 transition-colors"
                                     />
@@ -1616,7 +1615,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                             className="inline-flex items-center gap-1.5 self-start px-3 py-1.5 rounded-full bg-surface ring-1 ring-line text-xs text-white/60 hover:bg-surface-2 hover:text-white transition-colors"
                             style={{ touchAction: "manipulation" }}
                         >
-                            {locale === "en" ? "Edit or delete this photo" : "この写真を編集・削除"}
+                            {locale === "en" ? "Edit or delete this photo" : "この写真を編集または削除"}
                         </Link>
                     )}
 

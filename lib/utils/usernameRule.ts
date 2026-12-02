@@ -29,6 +29,6 @@ export function usernameLengthError(raw: string, isJa: boolean): string | null {
     if (!u) return null;
     if (u.length >= USERNAME_MIN && u.length <= USERNAME_MAX) return null;
     return isJa
-        ? `ユーザー名は英小文字・数字・_ の${USERNAME_MIN}〜${USERNAME_MAX}文字で入力してください`
+        ? `ユーザー名は英小文字、数字、_ の${USERNAME_MIN}〜${USERNAME_MAX}文字で入力してください`
         : `Username must be ${USERNAME_MIN}-${USERNAME_MAX} lowercase letters, numbers or _`;
 }

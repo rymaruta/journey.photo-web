@@ -121,7 +121,9 @@ describe("さがす: 発見の節", () => {
         expect((tiles[0] as HTMLElement).style.width).toBe("120px");
         expect((tiles[0] as HTMLElement).style.height).toBe("160px");
         expect(screen.getByRole("heading", { name: "おすすめ" })).toBeTruthy();
-        expect(document.body.textContent).toContain("PICKS · 風景");
+        // 日本語の表示の眉はカテゴリの名前だけ（英字の PICKS を出さない・2026-12-02）
+        expect(document.body.textContent).toContain("風景おすすめ");
+        expect(document.body.textContent).not.toContain("PICKS");
     });
 
     it("色から探す（S8）: 写真の丸 62＋題材の名前。押すとその色の写真が開き、押し直すと閉じる", () => {
@@ -132,7 +134,7 @@ describe("さがす: 発見の節", () => {
         ]);
         const colors = screen.getByTestId("discover-colors");
         const btns = [...colors.querySelectorAll("button")];
-        expect(btns.map((b) => b.getAttribute("aria-label"))).toEqual(["青（空・海）・1枚", "オレンジ（夕日）・1枚"]);
+        expect(btns.map((b) => b.getAttribute("aria-label"))).toEqual(["青（空と海）、1枚", "オレンジ（夕日）、1枚"]);
         expect((btns[0].querySelector("span") as HTMLElement).style.width).toBe("62px");
         expect(colors.className, "5 等分の位置に左から").toContain("grid-cols-5");
         fireEvent.click(btns[1]);

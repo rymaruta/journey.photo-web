@@ -200,7 +200,7 @@ describe("いいね・曲検索の失敗が画面に出る", () => {
         mockSearchSongs.mockRejectedValue(new Error("down"));
         render(<PhotoPageClient photoId="p1" initialPhoto={photo} />);
         await userEvent.click(await screen.findByRole("button", { name: /BGM/ }));
-        const box = await screen.findByPlaceholderText("曲名・アーティスト名");
+        const box = await screen.findByPlaceholderText("曲名、アーティスト名");
         await userEvent.type(box, "なにか{Enter}");
         expect(await screen.findByText(/検索に失敗しました/)).toBeInTheDocument();
     });
@@ -217,7 +217,7 @@ describe("曲検索: 閉じたら結果を捨てる", () => {
         ]);
         render(<PhotoPageClient photoId="p1" initialPhoto={photo} />);
         await userEvent.click(await screen.findByRole("button", { name: /BGM/ }));
-        const box = await screen.findByPlaceholderText("曲名・アーティスト名");
+        const box = await screen.findByPlaceholderText("曲名、アーティスト名");
         await userEvent.type(box, "たび{Enter}");
         expect(await screen.findByText("まえのけっか")).toBeInTheDocument();
 

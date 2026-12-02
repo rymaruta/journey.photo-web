@@ -714,7 +714,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         const full = NAME.get(hov.slug) ?? hov.slug;
         if (hov.k === "switch") return { n: full, sub: `${regionOf(hov.slug)}へ移る`, cancel: false };
         const r = regionOf(hov.slug);
-        const pre = stage !== null && !isDirectRegion(r) ? `${r} · ` : "";
+        const pre = stage !== null && !isDirectRegion(r) ? `${r}、` : "";
         return { n: full, sub: `${pre}${counts.get(hov.slug) ?? 0}件`, cancel: false };
     })();
 
@@ -906,7 +906,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
                         </div>
                         {selCount === 0 && <p className="m-0 mt-1 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>この県の観光スポットは、まだ登録がありません。近くの県を見る</p>}
                         {selTops.length > 0 && (
-                            <p className="jm-names-line m-0 mt-1 truncate text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{selTops.map((t) => t[1]).join("・")} ほか</p>
+                            <p className="jm-names-line m-0 mt-1 truncate text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{selTops.map((t) => t[1]).join("、")}ほか</p>
                         )}
                         {selTops.length > 0 && (
                             <ul className="jm-spots m-0 mt-2 p-0 list-none" data-testid="home-japan-map-spots">

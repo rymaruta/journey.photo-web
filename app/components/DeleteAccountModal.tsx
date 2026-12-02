@@ -88,7 +88,7 @@ function DeleteAccountModalInner({ onClose, onConfirm, locale, deleting, openerR
                 <p className="text-white/50 text-[13px] mb-5 leading-relaxed text-center">
                     {locale === "en"
                         ? "Your photos, stories, profile, and account will be permanently deleted. This can't be undone."
-                        : "あなたの写真・ストーリー・プロフィール・アカウントがすべて完全に削除されます。この操作は取り消せません。"}
+                        : "あなたの写真、ストーリー、プロフィール、アカウントがすべて完全に削除されます。この操作は取り消せません。"}
                 </p>
 
                 {/* type-to-confirm */}

@@ -7,6 +7,7 @@ import { ROUTES } from "@/lib/routes";
 import { searchSpotRows } from "@/lib/utils/spots";
 import { useSpotSearchIndex } from "@/lib/hooks/useSpotSearchIndex";
 import { TopicCreditLine } from "../components/SpotTopicLists";
+import SpacedParts from "@/app/components/SpacedParts";
 
 /**
  * **「さがす」の撮影スポットの結果。** 写真の結果とは別の節で、件数も混ぜない。
@@ -76,7 +77,7 @@ export default function SpotSearchResults({ query, locale }: { query: string; lo
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate font-semibold text-white" style={{ fontSize: "15px", lineHeight: "22px" }}>{s.n}</span>
                                 <span className="block truncate text-white/70" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                    {en ? "Photo spot" : "観光スポット"}{s.g ? ` ・ ${s.g}` : ""}
+                                    <SpacedParts parts={[en ? "Photo spot" : "観光スポット", s.g]} />
                                 </span>
                             </span>
                             <ChevronRightIcon aria-hidden="true" className="shrink-0 text-white/50" style={{ width: "18px", height: "18px" }} />

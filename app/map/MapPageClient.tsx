@@ -226,7 +226,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             >
                                 <span>
                                     {en
-                                        ? `This area · ${filtered.length} photo${filtered.length === 1 ? "" : "s"}${spots.length > 0 ? ` · ${shownSpots.length} spot${shownSpots.length === 1 ? "" : "s"}` : ""}`
+                                        ? `This area: ${filtered.length} photo${filtered.length === 1 ? "" : "s"}${spots.length > 0 ? `, ${shownSpots.length} spot${shownSpots.length === 1 ? "" : "s"}` : ""}`
                                         : `このエリアの写真 ${filtered.length}件${spots.length > 0 ? `、観光スポット ${shownSpots.length}か所` : ""}`}
                                 </span>
                                 <button

@@ -5,7 +5,7 @@ import { render, screen, within, fireEvent, waitFor } from "@testing-library/rea
 /**
  * **旅の一冊のページ**（`/users/trip?id=<userId>&p=<写真の id>`・iOS の `TripBookView`）。
  *
- * 表紙（写真が全面・白の眉ラベル「TRIP BOOK」・明朝の題・期間）→ 数（枚・撮影地・km）→
+ * 表紙（写真が全面・白の眉ラベル「旅の一冊」・明朝の題・期間）→ 数（枚・撮影地・km）→
  * たどった場所 → 日ごとのページ。その人の**公開写真だけ**から、棚と同じ規則でまとめる。
  * 「この一冊を送る」は共有の口（`shareUrl`）・**本人の一冊だけ**。ブロックの関係なら出さない。
  */
@@ -56,9 +56,10 @@ describe("旅の一冊", () => {
         expect(h1.textContent).toBe("金沢の旅");
         expect(h1.className).toContain("font-serif");
         const eyebrow = screen.getByTestId("trip-book-eyebrow");
-        expect(eyebrow.textContent).toContain("TRIP BOOK");
+        expect(eyebrow.textContent).toContain("旅の一冊");
+        expect(eyebrow.textContent).not.toContain("TRIP BOOK");
         expect(eyebrow.className).not.toContain("text-accent");
-        expect(book.textContent).toContain("2026.09.12 — 09.14 · 3日間");
+        expect(book.textContent).toContain("2026.09.12 — 09.143日間");
         // 表紙はいいねがいちばん多い1枚
         expect(book.querySelector("header img")?.getAttribute("src")).toContain("2.jpg");
         // 数: 3枚・2撮影地・約 67km（下書き・限定は入らない）
@@ -69,10 +70,10 @@ describe("旅の一冊", () => {
         // たどった場所: 金沢 → 福井（読み上げは「1日目 金沢、3日目 福井」）
         const route = screen.getByTestId("trip-book-route");
         expect(within(route).getByRole("img").getAttribute("aria-label")).toBe("1日目 金沢、3日目 福井");
-        // 日ごとの段: DAY 1（2枚）と DAY 3（1枚）。撮っていない日は段を作らない
+        // 日ごとの段: 1日目（2枚）と3日目（1枚）。撮っていない日は段を作らない
         const days = screen.getAllByTestId("trip-book-day");
         expect(days.map((d) => d.querySelectorAll("article").length)).toEqual([2, 1]);
-        expect(days[1].textContent).toContain("DAY 3 · 09.14");
+        expect(days[1].textContent).toContain("3日目09.14");
         expect(days[1].textContent).toContain("帰りに寄った。");
         // 写真は写真のページへ
         expect(within(days[0]).getAllByRole("link")[0].getAttribute("href")).toContain("kz1");
@@ -86,7 +87,7 @@ describe("旅の一冊", () => {
         const [url, title, text] = mockShare.mock.calls[0] as string[];
         expect(url).toBe(window.location.href);
         expect(title).toBe("金沢の旅");
-        expect(text).toBe("金沢の旅\n2026.09.12 — 09.14 · 3日間 · 3枚\n撮影: 旅人");
+        expect(text).toBe("金沢の旅\n2026.09.12 — 09.14、3日間、3枚\n撮影: 旅人");
     });
 
     it("人の一冊・ログインしていない人には「この一冊を送る」を出さない（2026-10-21 判断: iOS にそろえる）", async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { displayWhiteBalance, exifSettingsLine, exifGearLine } from "../exifDisplay";
+import { displayWhiteBalance, exifSettingsParts, exifGearParts } from "../exifDisplay";
 import { readFileSync } from "node:fs";
 
 /**
@@ -51,22 +51,22 @@ describe("ホワイトバランスの表示", () => {
 });
 
 describe("v2 の撮影情報の1行", () => {
-    it("「24mm · f/8 · 1/125 s · ISO 100」（板の書き方）", () => {
-        expect(exifSettingsLine({ focalLength: "24mm", aperture: "f/8", exposure: "1/125s", iso: 100 }))
-            .toBe("24mm · f/8 · 1/125 s · ISO 100");
+    it("撮影設定の項目「24mm」「f/8」「1/125 s」「ISO 100」（描く側が余白で並べる・2026-12-02）", () => {
+        expect(exifSettingsParts({ focalLength: "24mm", aperture: "f/8", exposure: "1/125s", iso: 100 }))
+            .toEqual(["24mm", "f/8", "1/125 s", "ISO 100"]);
     });
     it("アプリの書き方（f/ も s も無い）も同じ形にする", () => {
-        expect(exifSettingsLine({ aperture: "8", exposure: "1/125", iso: "100" })).toBe("f/8 · 1/125 s · ISO 100");
+        expect(exifSettingsParts({ aperture: "8", exposure: "1/125", iso: "100" })).toEqual(["f/8", "1/125 s", "ISO 100"]);
     });
     it("持っているものだけを繋ぐ（区切りだけ残さない）・ISO 0 は出さない", () => {
-        expect(exifSettingsLine({ exposure: "2s", iso: 0 })).toBe("2 s");
-        expect(exifSettingsLine({})).toBeUndefined();
-        expect(exifSettingsLine(undefined)).toBeUndefined();
+        expect(exifSettingsParts({ exposure: "2s", iso: 0 })).toEqual(["2 s"]);
+        expect(exifSettingsParts({})).toBeUndefined();
+        expect(exifSettingsParts(undefined)).toBeUndefined();
     });
-    it("機材の1行は 機種 · レンズ", () => {
-        expect(exifGearLine({ camera: "Hasselblad X2D II 100C", lens: "XCD 35-100E" }))
-            .toBe("Hasselblad X2D II 100C · XCD 35-100E");
-        expect(exifGearLine({ camera: "SONY ILCE-7M3" })).toBe("SONY ILCE-7M3");
-        expect(exifGearLine({ lens: " " })).toBeUndefined();
+    it("機材の1行の項目は 機種とレンズ", () => {
+        expect(exifGearParts({ camera: "Hasselblad X2D II 100C", lens: "XCD 35-100E" }))
+            .toEqual(["Hasselblad X2D II 100C", "XCD 35-100E"]);
+        expect(exifGearParts({ camera: "SONY ILCE-7M3" })).toEqual(["SONY ILCE-7M3"]);
+        expect(exifGearParts({ lens: " " })).toBeUndefined();
     });
 });

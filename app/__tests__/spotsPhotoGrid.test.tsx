@@ -58,13 +58,13 @@ describe("/spots の静的 HTML", () => {
         for (const img of withPhoto) expect(img.getAttribute("loading")).toBe("lazy");
     });
 
-    it("北海道は東北と同じ節（「北海道・東北」）", () => {
+    it("北海道は東北と同じ節（「北海道と東北」）", () => {
         const hk = root.querySelector('a[href="/spots/area/hokkaido"]')!.closest("section")!;
         expect(hk.querySelector('a[href="/spots/area/aomori"]')).not.toBeNull();
-        expect(hk.querySelector("h2")!.textContent).toMatch(/^北海道・東北/);
+        expect(hk.querySelector("h2")!.textContent).toMatch(/^北海道と東北/);
     });
 
-    it(`海外は件数の多い ${COUNTRY_TILES} か国の札と、「すべての国・地域（N）」の札`, () => {
+    it(`海外は件数の多い ${COUNTRY_TILES} か国の札と、「すべての国と地域（N）」の札`, () => {
         const top = countryTopics().slice(0, COUNTRY_TILES);
         const tiles = [...root.querySelectorAll('a[data-testid="spots-country-tile"]')];
         expect(tiles.map((a) => a.getAttribute("href"))).toEqual(top.map((c) => `/spots/area/overseas/${c.code}`));
@@ -74,7 +74,7 @@ describe("/spots の静的 HTML", () => {
         });
         const all = root.querySelector('a[data-testid="spots-all-countries"]')!;
         expect(all.getAttribute("href")).toBe("/spots/area/overseas");
-        expect(all.textContent).toContain(`すべての国・地域（${countryTopics().length}）`);
+        expect(all.textContent).toContain(`すべての国と地域（${countryTopics().length}）`);
     });
 
     it("いまの季節の棚はホームと同じ選び方（homeSeasonalSpots）", () => {
@@ -290,6 +290,6 @@ describe("写真が無い・読めない札", () => {
         expect(screen.queryAllByTestId("credit-mark")).toHaveLength(0);
         // 出典の一覧は残る
         expect(screen.getByTestId("photo-credit-item").id).toBe("photo-credit-akan");
-        expect(screen.getByTestId("spots-all-countries").textContent).toContain("すべての国・地域（60）");
+        expect(screen.getByTestId("spots-all-countries").textContent).toContain("すべての国と地域（60）");
     });
 });

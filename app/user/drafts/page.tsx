@@ -15,6 +15,7 @@ import { useMemberGate } from "../../../lib/hooks/useMemberGate";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
 import { publicImageUrl } from "@/lib/utils/seo";
 import { useSignedImageRefetch } from "@/lib/hooks/useSignedImageRefetch";
+import SpacedParts from "@/app/components/SpacedParts";
 
 export default function DraftsPage() {
     const { isAuthenticated, isAdminUser, isGeneralUser, loading } = useAuth();
@@ -185,7 +186,7 @@ export default function DraftsPage() {
                                         </p>
                                         {(p.location || dateText) && (
                                             <p className="text-[12px] text-white/50 truncate">
-                                                {[p.location, dateText].filter(Boolean).join(" · ")}
+                                                <SpacedParts parts={[p.location, dateText]} />
                                             </p>
                                         )}
                                     </div>

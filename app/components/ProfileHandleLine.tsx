@@ -22,8 +22,8 @@ export default function ProfileHandleLine({ username, homeLocation, locale, clas
     const handle = username?.trim() ? `@${username.trim()}` : "";
     const home = homeLocation?.trim() ?? "";
     if (!handle && !home) return null;
-    // 行の頭の「·」を隠すための、項目の頭の区切り（幅 0.75rem）。読み上げには出さない（`/ ''` の代わりの文）
-    const SEP = "before:content-['·'_/_''] before:inline-block before:w-3 before:text-center";
+    // 項目の頭の余白（幅 0.75rem）。行の頭の余白は -ml-3 で隠す。2026-12-02 判断: 中黒「·」の字は置かず、余白だけで区切る（owner の好み）
+    const SEP = "before:content-[''] before:inline-block before:w-3";
     return (
         <div className={`overflow-hidden ${className}`}>
             <p className="-ml-3 flex flex-wrap text-sm text-white/50" data-testid="profile-handle-line">

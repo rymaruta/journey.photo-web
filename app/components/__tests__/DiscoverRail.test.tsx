@@ -92,9 +92,12 @@ describe("柱の中身", () => {
         const park = tiles.find((a) => (a.textContent ?? "").includes("海浜公園"))!;
         const spans = [...park.querySelectorAll("span")].map((s) => s.textContent);
         expect(spans).toContain("国営ひたち海浜公園");
-        expect(spans).toContain("茨城県 ひたちなか市・1枚");
+        // 地域と枚数は「・」で区切らず、別の字のかたまり（間は余白）にする（2026-12-02）
+        expect(spans).toContain("茨城県 ひたちなか市");
+        expect(spans).toContain("1枚");
+        expect(spans.join("")).not.toMatch(/[・·]/);
         const paris = tiles.find((a) => (a.textContent ?? "").includes("パリ"))!;
-        expect([...paris.querySelectorAll("span")].map((s) => s.textContent)).toContain("地域・1枚");
+        expect([...paris.querySelectorAll("span")].map((s) => s.textContent)).toEqual(expect.arrayContaining(["地域", "1枚"]));
     });
 
     it("カテゴリ・撮影地・機材の3つの節を出す", () => {
@@ -103,9 +106,9 @@ describe("柱の中身", () => {
             photo("b", { category: "landscape", location: "パリ", exif: { camera: "SONY ILCE-7M3" } }),
         ]);
         const text = container.textContent ?? "";
-        expect(text).toContain("撮影地からさがす");
-        expect(text).toContain("カテゴリからさがす");
-        expect(text).toContain("機材からさがす");
+        expect(text).toContain("撮影地から探す");
+        expect(text).toContain("カテゴリから探す");
+        expect(text).toContain("機材から探す");
     });
 
     it("🔴 件数を絞る（柱が画面の高さを超えると貼り付きが効かない）", () => {
@@ -159,7 +162,7 @@ describe("柱の中身", () => {
 
     it("写真が1枚も無ければ、節ごと出さない（空の枠を置かない）", () => {
         const { container } = draw([]);
-        expect(container.textContent ?? "", "中身が無いのに見出しだけ出ている").not.toContain("撮影地からさがす");
+        expect(container.textContent ?? "", "中身が無いのに見出しだけ出ている").not.toContain("撮影地から探す");
     });
 });
 
@@ -170,7 +173,7 @@ describe("タグの節（検索に載るタグページへの内部リンク・2
 
     it("検索に載るタグ（3枚以上）だけを、タグページそのものへのリンクで出す", () => {
         const { container } = draw([...tagged("sauna", 3), ...tagged("igloo", 2)]);
-        expect(container.textContent).toContain("タグからさがす");
+        expect(container.textContent).toContain("タグから探す");
         const hrefs = [...container.querySelectorAll('section[aria-labelledby="rail-tags"] a')].map((a) => a.getAttribute("href"));
         expect(hrefs).toContain("/tag/sauna");
         expect(hrefs.some((h) => h?.includes("igloo")), "載らないタグ（2枚）へリンクしている").toBe(false);

@@ -608,7 +608,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
    * カテゴリ・撮影地・機材と、その**実際の枚数**だけ。
    */
   const discoverRail = (
-    <nav aria-label={locale === "en" ? "Browse photos" : "写真をさがす"}>
+    <nav aria-label={locale === "en" ? "Browse photos" : "写真を探す"}>
       <DiscoverRail
         photos={PHOTOS}
         locale={locale}
@@ -668,7 +668,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   /** 季節の段を出すか（「おすすめ」で写真が1枚以上・数件が選ばれているとき。写真が0枚の日は出さない＝iOS と同じ） */
   const seasonalShelfShown = !!seasonalSpots && seasonalSpots.spots.length > 0;
   const heading = isSearch
-    ? (labels.search?.heading ?? (locale === "en" ? "Find photos" : "写真をさがす"))
+    ? (labels.search?.heading ?? (locale === "en" ? "Find photos" : "写真を探す"))
     : (labels.site?.title ?? "Gallery");
 
   /**

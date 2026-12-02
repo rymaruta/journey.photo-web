@@ -58,11 +58,11 @@ export const COLOR_FAMILIES: readonly ColorFamily[] = ["blue", "green", "orange"
 
 /** 色味の名前と、丸の下に出す括弧の中（「空・海」） */
 export const COLOR_TEXT: Record<ColorFamily, { label: { ja: string; en: string }; note: { ja: string; en: string } }> = {
-    blue: { label: { ja: "青", en: "Blue" }, note: { ja: "空・海", en: "Sky & sea" } },
-    green: { label: { ja: "緑", en: "Green" }, note: { ja: "森・自然", en: "Forest & nature" } },
+    blue: { label: { ja: "青", en: "Blue" }, note: { ja: "空と海", en: "Sky & sea" } },
+    green: { label: { ja: "緑", en: "Green" }, note: { ja: "森と自然", en: "Forest & nature" } },
     orange: { label: { ja: "オレンジ", en: "Orange" }, note: { ja: "夕日", en: "Sunset" } },
-    pink: { label: { ja: "ピンク", en: "Pink" }, note: { ja: "桜・花", en: "Blossom" } },
-    white: { label: { ja: "白", en: "White" }, note: { ja: "雪・冬景色", en: "Snow & winter" } },
+    pink: { label: { ja: "ピンク", en: "Pink" }, note: { ja: "桜と花", en: "Blossom" } },
+    white: { label: { ja: "白", en: "White" }, note: { ja: "雪と冬景色", en: "Snow & winter" } },
 };
 
 /** `#rrggbb` の色味。**決められなければ null**（暗すぎる・彩度の低い暗い色は振らない）。iOS の `family(ofHex:)` */

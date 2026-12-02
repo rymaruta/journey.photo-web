@@ -55,6 +55,7 @@ import { useSignedImageRefetch } from "../../lib/hooks/useSignedImageRefetch";
 import ProfileColorRing from "../components/ProfileColorRing";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "../components/buttonStyles";
 import { UGC_LINK_REL } from "@/lib/utils/linkRel";
+import SpacedParts from "@/app/components/SpacedParts";
 
 type SongEntry = {
     title: string;
@@ -801,7 +802,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         // ——コミットに「他の2か所は場所まで言っている」と
                         // 書いたが、1か所だけだった（レビューの指摘）
                         // 行き先は**設定**（2026-09-21 に移設）
-                        : "この人をブロック中です。返信・コメント・フォローができなくなり、お互いのフォローは外れます。解除は設定の「ブロックした人」からできます。")
+                        : "この人をブロック中です。返信、コメント、フォローができなくなり、お互いのフォローは外れます。解除は設定の「ブロックした人」からできます。")
                     : (locale === "en" ? "Unblocked." : "ブロックを解除しました。"), "success");
             } else {
                 showToast(await readApiError(res, locale === "en" ? "Couldn't do that." : "できませんでした"), "error");
@@ -1207,7 +1208,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         {loadError === "ownPhotos"
                             ? (locale === "en"
                                 ? "Couldn't load your photo list. Drafts and private photos are not shown. "
-                                : "自分の写真一覧を読み込めませんでした。下書き・非公開は表示されていません。")
+                                : "自分の写真一覧を読み込めませんでした。下書きと非公開の写真は表示されていません。")
                             : loadError === "photos"
                                 ? (locale === "en"
                                     ? "Couldn't load the latest photos. "
@@ -1256,7 +1257,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                 aria-expanded={shareOpen}
                                 className={`${GLASS_BTN} ${shareOpen ? "!bg-primary !text-ink" : ""}`}
                                 title={locale === "en" ? "More" : "その他"}
-                                aria-label={locale === "en" ? "Share and more" : "共有・その他の操作"}
+                                aria-label={locale === "en" ? "Share and more" : "共有とその他の操作"}
                             >
                                 <EllipsisHorizontalIcon aria-hidden="true" style={GLASS_ICON_STYLE} />
                             </button>
@@ -1823,7 +1824,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                          className="pt-4 pb-8" data-testid="profile-trips-panel">
                         {!tabOrder.includes("trips") && (
                             <SectionTitle id="profile-trips-all-heading" className="mb-3">
-                                {locale === "en" ? `All trips · ${trips.length}` : `すべての旅 · ${trips.length}冊`}
+                                <SpacedParts parts={locale === "en" ? ["All trips", trips.length] : ["すべての旅", `${trips.length}冊`]} />
                             </SectionTitle>
                         )}
                         {photosResolved

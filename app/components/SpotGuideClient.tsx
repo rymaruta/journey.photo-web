@@ -132,7 +132,7 @@ const TIME_LABEL: Record<string, string> = {
 
 /**
  * 節の見出し（iOS の `SpotDetailParts.sectionHeader`＝`JPSectionHeading`: 眉＋明朝 22・2026-10-31 束 2）。
- * 眉は iOS が付けている節だけ（光の時刻 LIGHT・作例 EXAMPLES・魅力 ABOUT・撮影ガイド GUIDE）。
+ * 眉は iOS が付けている節だけ（光の時刻・作例・魅力・撮影ガイド）。2026-12-02 判断: 日本語の表示では眉も日本語（光、作例、概要、撮り方。「概要」は iOS の読み上げと同じ）。英語の表示は英字のまま。
  * 以前は明朝 18 の題だけだった。部品は共通の `SectionHead`
  */
 function Head({ id, eyebrow, children }: { id: string; eyebrow?: string; children: string }) {
@@ -164,7 +164,7 @@ function CalcDetails({ summary, testId, children }: { summary: string; testId: s
 function zoneLabel(timeZone: string, isJa: boolean): string {
     if (timeZone === "Asia/Tokyo") return isJa ? "日本時間" : "Japan time";
     const city = timeZone.split("/").pop()?.replace(/_/g, " ") ?? timeZone;
-    return isJa ? `現地時刻・${city}` : `local time, ${city}`;
+    return isJa ? `${city}の現地時刻` : `local time, ${city}`;
 }
 
 /**
@@ -185,15 +185,15 @@ function LightTable({ light, sky, isJa }: { light: LightCalendar; sky: SpotSky |
     };
     return (
         <section className="pt-8" aria-labelledby="spot-light" data-testid="spot-light">
-            <Head id="spot-light" eyebrow="LIGHT">{isJa ? "撮影の光" : "Light through the year"}</Head>
+            <Head id="spot-light" eyebrow={isJa ? "光" : "LIGHT"}>{isJa ? "撮影の光" : "Light through the year"}</Head>
             {swing && (
                 <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="spot-light-swing">{swing}</p>
             )}
-            <CalcDetails testId="spot-light-calc" summary={isJa ? "月ごとの日の出・日の入りの表（各月15日）" : "Monthly sunrise and sunset table (15th of each month)"}>
+            <CalcDetails testId="spot-light-calc" summary={isJa ? "月ごとの日の出と日の入りの表（各月15日）" : "Monthly sunrise and sunset table (15th of each month)"}>
             <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left" style={{ fontSize: "13px", lineHeight: "18px" }}>
                     <caption className="sr-only">
-                        {isJa ? "各月15日の日の出・日の入り（時刻と方角）・夕方のゴールデンアワー" : "Sunrise, sunset (time and direction) and evening golden hour on the 15th of each month"}
+                        {isJa ? "各月15日の日の出と日の入り（時刻と方角）、夕方のゴールデンアワー" : "Sunrise, sunset (time and direction) and evening golden hour on the 15th of each month"}
                     </caption>
                     <thead>
                         <tr className="text-white/60 border-b border-line align-bottom" style={{ fontSize: "12px" }}>
@@ -219,7 +219,7 @@ function LightTable({ light, sky, isJa }: { light: LightCalendar; sky: SpotSky |
             </div>
             <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
                 {isJa
-                    ? `各月15日の計算値（${zoneLabel(light.timeZone, true)}）。方角は北から時計回り。ゴールデンアワーは太陽の高さが6°から−4°の間。天気や山・建物の影は含みません。`
+                    ? `各月15日の計算値（${zoneLabel(light.timeZone, true)}）。方角は北から時計回り。ゴールデンアワーは太陽の高さが6°から−4°の間。天気や、山と建物の影は含みません。`
                     : `Calculated for the 15th of each month (${zoneLabel(light.timeZone, false)}). Directions are measured clockwise from north. Golden hour is when the sun is between 6° and −4°. Weather and shadows from terrain or buildings are not included.`}
             </p>
             {legend.length > 0 && (
@@ -261,7 +261,7 @@ function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
             <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="spot-milky-way-summary">
                 {milkyWaySummary(sky, isJa)}
             </p>
-            <CalcDetails testId="spot-night-sky-calc" summary={isJa ? "月ごとの時刻・新月の日・計算の方法" : "Monthly times, new moons and how it is calculated"}>
+            <CalcDetails testId="spot-night-sky-calc" summary={isJa ? "月ごとの時刻、新月の日、計算の方法" : "Monthly times, new moons and how it is calculated"}>
             {mw.months.length > 0 && (
                 <div className="overflow-x-auto mb-2">
                     <table className="w-full border-collapse text-left" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="spot-milky-way">
@@ -307,7 +307,7 @@ function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
             )}
             <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
                 {isJa
-                    ? `天の川は、太陽が −18° より下（天文薄明の外）で、銀河中心（J2000 赤経 17h45m40s・赤緯 −29°00′28″）が地平線から ${MILKY_WAY_MIN_ALTITUDE}° 以上にある時間（各月15日・${zoneLabel(sky.timeZone, true)}・30分以上の月だけ）。新月は月明かりの無い夜の目安で、日付は${zoneLabel(sky.timeZone, true)}。${from}から${NEW_MOON_MONTHS}か月分で、過ぎた日は表示しません。月明かり・天気・光害・山の影は含みません。`
+                    ? `天の川は、太陽が −18° より下（天文薄明の外）で、銀河中心（J2000 赤経 17h45m40s、赤緯 −29°00′28″）が地平線から ${MILKY_WAY_MIN_ALTITUDE}° 以上にある時間（各月15日、${zoneLabel(sky.timeZone, true)}、30分以上の月だけ）。新月は月明かりの無い夜の目安で、日付は${zoneLabel(sky.timeZone, true)}。${from}から${NEW_MOON_MONTHS}か月分で、過ぎた日は表示しません。月明かり、天気、光害、山の影は含みません。`
                     : `Milky Way: when the sun is below −18° (astronomical night) and the galactic centre (J2000 RA 17h45m40s, Dec −29°00′28″) is at least ${MILKY_WAY_MIN_ALTITUDE}° above the horizon (15th of each month, ${zoneLabel(sky.timeZone, false)}, months with 30 minutes or more). New-moon dates are in ${zoneLabel(sky.timeZone, false)}, for ${NEW_MOON_MONTHS} months from ${from}; past dates are hidden. Moonlight, weather, light pollution and terrain are not included.`}
             </p>
             </CalcDetails>
@@ -365,7 +365,7 @@ function LightToday({ spot, zone, isJa }: { spot: Spot; zone: string; isJa: bool
     };
     return (
         <section className="pt-8" aria-labelledby="spot-today-light" data-testid="spot-today-light">
-            <Head id="spot-today-light" eyebrow="LIGHT">{isJa ? "光の時刻" : "Light"}</Head>
+            <Head id="spot-today-light" eyebrow={isJa ? "光" : "LIGHT"}>{isJa ? "光の時刻" : "Light"}</Head>
             {/* 日付の帯の高さ（矢印 44px）を水和の前から取っておく */}
             {!sheet && <div className="h-11 mb-2" aria-hidden data-testid="spot-today-light-date-placeholder" />}
             {sheet && (
@@ -449,7 +449,7 @@ const sampleSourceName = (s: SpotSample) => s.source?.name ?? "Wikimedia Commons
  */
 export function sampleAlt(spot: { name: string; nameEn?: string }, s: Pick<SpotSample, "author" | "credit">, isJa: boolean): string {
     if (!isJa) return `Example photo of ${spot.nameEn || spot.name} by ${s.author}`;
-    return `${spot.name}の写真（作例・${s.credit ?? `撮影: ${s.author}`}）`;
+    return `${spot.name}の写真（作例、${s.credit ?? `撮影: ${s.author}`}）`;
 }
 
 function Samples({ samples, isJa, spot }: { samples: SpotSample[]; isJa: boolean; spot: { name: string; nameEn?: string } }) {
@@ -468,7 +468,7 @@ function Samples({ samples, isJa, spot }: { samples: SpotSample[]; isJa: boolean
     const hosted = sources.filter((n) => !free.includes(n));
     return (
         <section className="pt-8" aria-labelledby="spot-samples" data-testid="spot-samples">
-            <Head id="spot-samples" eyebrow="EXAMPLES">{isJa ? `作例（${from} より）` : `Example photos (from ${from})`}</Head>
+            <Head id="spot-samples" eyebrow={isJa ? "作例" : "EXAMPLES"}>{isJa ? `作例（${from} より）` : `Example photos (from ${from})`}</Head>
             <p className="m-0 mb-3 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
                 {isJa
                     ? [
@@ -821,7 +821,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                         「下書き・未確認」は意味を持つので読ませる */}
                     <p aria-hidden={verified ? true : undefined}
                        className={`m-0 mb-1.5 eyebrow ${verified ? "text-accent" : "text-white/60"}`}>
-                        {verified ? (isJa ? "観光スポット" : "Photo spot") : (isJa ? "下書き・未確認" : "Draft · Unreviewed")}
+                        {verified ? (isJa ? "観光スポット" : "Photo spot") : (isJa ? "下書き（未確認）" : "Draft (unreviewed)")}
                     </p>
                     {/* 題は iOS の `JPFont.photoTitle`（明朝 32・どの幅でも同じ＝PC の幅の決まり W2）。以前は clamp(24〜38) */}
                     <h1 className="m-0 font-serif font-bold text-white wrap-anywhere"
@@ -852,7 +852,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                     {!verified && (
                         <p role="note" className="m-0 mt-3 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
                             {isJa
-                                ? "下書き（運営未確認）：この内容は運営がまだ公式サイト・現地で確かめていません。行く前に公式サイトで確認してください。"
+                                ? "下書き（運営未確認）：この内容は運営がまだ公式サイトや現地で確かめていません。行く前に公式サイトで確認してください。"
                                 : "Draft — not checked by us yet. We have not verified this against the official site or on location. Please check the official site before you go."}
                             {spot.draftedAt && (isJa ? ` 下書き作成: ${spot.draftedAt}` : ` Drafted: ${spot.draftedAt}`)}
                         </p>
@@ -916,7 +916,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                         {/* ── 4. この場所の魅力 ───────────────── */}
                         {(spot.description || (spot.highlights ?? []).length > 0) && (
                             <section className="pt-6" aria-labelledby="spot-charm">
-                                <Head id="spot-charm" eyebrow="ABOUT">{isJa ? "この観光スポットの魅力" : "What makes it special"}</Head>
+                                <Head id="spot-charm" eyebrow={isJa ? "概要" : "ABOUT"}>{isJa ? "この観光スポットの魅力" : "What makes it special"}</Head>
                                 {spot.description && (
                                     <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "26px" }}>
                                         {spot.description}
@@ -955,7 +955,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                             || (spot.compositionTips ?? []).length > 0
                             || showsField(spot, "safetyNotes")) && (
                             <section className="pt-8" aria-labelledby="spot-guide">
-                                <Head id="spot-guide" eyebrow="GUIDE">{isJa ? "撮影ガイド" : "Shooting guide"}</Head>
+                                <Head id="spot-guide" eyebrow={isJa ? "撮り方" : "GUIDE"}>{isJa ? "撮影ガイド" : "Shooting guide"}</Head>
 
                                 {guideLead && (
                                     <p className="m-0 mb-5 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="spot-guide-lead">
@@ -1042,7 +1042,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                                 <Link href={ROUTES.TODAY_PREF(area.slug)} prefetch={false}
                                       className="inline-flex min-h-[44px] items-center text-white/60 hover:text-white transition-colors"
                                       style={{ fontSize: "13px" }}>
-                                    {isJa ? `${area.name.replace(/[都府県]$/, "")}の今日の日の出・日の入り時刻` : `Today's sunrise and sunset in ${area.nameEn}`}
+                                    {isJa ? `${area.name.replace(/[都府県]$/, "")}の今日の日の出と日の入りの時刻` : `Today's sunrise and sunset in ${area.nameEn}`}
                                     <span aria-hidden="true" className="ml-1">›</span>
                                 </Link>
                             </p>

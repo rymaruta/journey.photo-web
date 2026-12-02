@@ -52,7 +52,7 @@ describe("通報のダイアログ", () => {
         open();
         const send = screen.getByRole("button", { name: "通報する" });
         expect(send, "理由なしで押せる").toBeDisabled();
-        await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+        await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
         expect(send).toBeEnabled();
     });
 
@@ -85,7 +85,7 @@ describe("通報のダイアログ", () => {
     /** **「対応しました」とは言わない。** 読むのは人で、すぐには終わらない */
     it("受け付けたことだけ伝えて閉じる", async () => {
         open();
-        await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+        await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
         await userEvent.click(screen.getByRole("button", { name: "通報する" }));
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         const msg = String(mockToast.mock.calls[0][0]);
@@ -96,7 +96,7 @@ describe("通報のダイアログ", () => {
     it("断られたら理由を出して閉じない", async () => {
         mockUserFetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error: "x" }) });
         open();
-        await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+        await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
         await userEvent.click(screen.getByRole("button", { name: "通報する" }));
         await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.any(String), "error"));
         expect(onClose, "失敗したのに閉じている").not.toHaveBeenCalled();
@@ -125,7 +125,7 @@ describe("通報のダイアログ", () => {
         it("既定は外れていて、外したままならブロックしない", async () => {
             openWithTarget();
             expect(screen.getByRole("checkbox", { name: /ブロックする/ })).not.toBeChecked();
-            await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+            await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
             await waitFor(() => expect(onClose).toHaveBeenCalled());
             expect(urls()).toEqual(["/photos/p1/report"]);
@@ -133,7 +133,7 @@ describe("通報のダイアログ", () => {
 
         it("入れて送ると、通報のあとで相手をブロックし、フォローの表示も直す", async () => {
             openWithTarget();
-            await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+            await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
             await userEvent.click(screen.getByRole("checkbox", { name: /ブロックする/ }));
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
             await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -146,7 +146,7 @@ describe("通報のダイアログ", () => {
         it("通報が断られたらブロックしない", async () => {
             mockUserFetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error: "x" }) });
             openWithTarget();
-            await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+            await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
             await userEvent.click(screen.getByRole("checkbox", { name: /ブロックする/ }));
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
             await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.any(String), "error"));
@@ -158,7 +158,7 @@ describe("通報のダイアログ", () => {
                 .mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) })
                 .mockResolvedValueOnce({ ok: false, json: async () => ({ error: "x" }) });
             openWithTarget();
-            await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+            await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
             await userEvent.click(screen.getByRole("checkbox", { name: /ブロックする/ }));
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
             await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -171,7 +171,7 @@ describe("通報のダイアログ", () => {
         it("ブロックが効いたら onBlocked を呼び、失敗したら呼ばない", async () => {
             const onBlocked = vi.fn();
             const { unmount } = render(<ReportDialog photoId="p1" blockTargetId="u9" onBlocked={onBlocked} locale="ja" onClose={onClose} />);
-            await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+            await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
             await userEvent.click(screen.getByRole("checkbox", { name: /ブロックする/ }));
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
             await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -183,7 +183,7 @@ describe("通報のダイアログ", () => {
                 .mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) })
                 .mockResolvedValueOnce({ ok: false, json: async () => ({ error: "x" }) });
             render(<ReportDialog photoId="p1" blockTargetId="u9" onBlocked={onBlocked} locale="ja" onClose={onClose} />);
-            await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+            await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
             await userEvent.click(screen.getByRole("checkbox", { name: /ブロックする/ }));
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
             await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -195,7 +195,7 @@ describe("通報のダイアログ", () => {
             let release: (v: unknown) => void = () => {};
             mockUserFetch.mockReturnValueOnce(new Promise((r) => { release = r; }));
             openWithTarget();
-            await userEvent.click(screen.getByLabelText("広告・勧誘・スパム"));
+            await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
             await userEvent.click(screen.getByRole("checkbox", { name: /ブロックする/ }));
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
             expect(screen.getByRole("button", { name: "キャンセル" })).toBeDisabled();

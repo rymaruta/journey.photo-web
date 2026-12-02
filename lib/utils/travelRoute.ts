@@ -248,10 +248,10 @@ export function countriesInOrder(photos: ReadonlyArray<Photo>): string[] {
     return out;
 }
 
-/** 名前の並びを1行に。3つまで、あとは「ほか N」 */
+/** 名前の並びを1行に。3つまで、あとは「ほかN」（2026-12-02: 区切りは「、」。台湾や香港などの地域も数えるので「か国」は付けない・iOS と同じ） */
 export function countriesLine(names: ReadonlyArray<string>, isJa = true, limit = 3): string {
-    const sep = isJa ? "・" : ", ";
+    const sep = isJa ? "、" : ", ";
     if (names.length <= limit) return names.join(sep);
     const rest = names.length - limit;
-    return names.slice(0, limit).join(sep) + (isJa ? ` ほか${rest}` : ` +${rest}`);
+    return names.slice(0, limit).join(sep) + (isJa ? `ほか${rest}` : ` +${rest}`);
 }

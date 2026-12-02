@@ -23,6 +23,7 @@ import { useState } from "react";
 import { dedupeCameraName } from "../../lib/utils/cameraName";
 import { formatStoredDateTime } from "../../lib/utils/photoDate";
 import { displayWhiteBalance } from "../../lib/utils/exifDisplay";
+import SpacedParts from "./SpacedParts";
 
 export type ExifSpec = { label: string; value: string; wide?: boolean; href?: string };
 
@@ -89,13 +90,13 @@ export function buildExifSpecs(exif: ExifLike, locale: string, cameraHref?: stri
  */
 /**
  * @param summary v2 の板（`PhotoDetail.dc.html`）の要約。畳んだ見出しの右に撮影設定の1行
- *   （「24mm · f/8 · 1/125 s · ISO 100」・`exifSettingsLine`）、見出しの下に機材の1行
- *   （「機種 · レンズ」・`exifGearLine`）。**機材の行は畳んでいる間だけ**——開くと下の升目が
+ *   （「24mm f/8 1/125 s ISO 100」を余白で並べる・`exifSettingsParts`）、見出しの下に機材の1行
+ *   （機種とレンズ・`exifGearParts`）。**機材の行は畳んでいる間だけ**——開くと下の升目が
  *   同じ機種・レンズを出すので、二度言わない。渡さなければ今までどおり（モーダル）
  */
 export default function ExifSpecs({ specs, locale, className = "", collapsible = false, summary }: {
     specs: ExifSpec[]; locale: string; className?: string; collapsible?: boolean;
-    summary?: { settings?: string; gear?: string };
+    summary?: { settings?: string[]; gear?: string[] };
 }) {
     const [open, setOpen] = useState(false);
     if (specs.length === 0) return null;
@@ -112,7 +113,7 @@ export default function ExifSpecs({ specs, locale, className = "", collapsible =
                     <span className="ml-auto min-w-0 truncate text-right text-white/60 tabular-nums"
                           data-testid="exif-settings-line"
                           style={{ fontSize: "13px", lineHeight: "18px" }}>
-                        {summary.settings}
+                        <SpacedParts parts={summary.settings} />
                     </span>
                 )}
                 {collapsible && (
@@ -133,7 +134,7 @@ export default function ExifSpecs({ specs, locale, className = "", collapsible =
             {!expanded && summary?.gear && (
                 <p className="m-0 mt-1 text-white/60 break-words" data-testid="exif-gear-line"
                    style={{ fontSize: "12px", lineHeight: "16px" }}>
-                    {summary.gear}
+                    <SpacedParts parts={summary.gear} />
                 </p>
             )}
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3" hidden={!expanded}>
@@ -171,8 +172,8 @@ export function ExifRow({ cells, specs, settings, locale }: {
     cells: { label: string; value: string }[];
     /** 行に出す項目（`buildExifSpecs` の結果。升と同じ項目は呼ぶ側で落とさなくてよい——ここで落とす） */
     specs: ExifSpec[];
-    /** 閉じている間も出す要約（`exifSettingsLine`） */
-    settings?: string;
+    /** 閉じている間も出す要約（`exifSettingsParts`。項目を余白で並べる） */
+    settings?: string[];
     locale: string;
 }) {
     const [open, setOpen] = useState(false);
@@ -199,7 +200,7 @@ export function ExifRow({ cells, specs, settings, locale }: {
                     <span className="ml-auto min-w-0 truncate text-right text-text-3 tabular-nums"
                           data-testid="exif-settings-line"
                           style={{ fontSize: "13px", lineHeight: "18px" }}>
-                        {settings}
+                        <SpacedParts parts={settings} />
                     </span>
                 )}
                 <ChevronDownIcon aria-hidden="true" className={`${settings ? "" : "ml-auto "}flex-shrink-0 text-text-3 transition-transform ${open ? "rotate-180" : ""}`}

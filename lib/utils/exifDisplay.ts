@@ -33,9 +33,6 @@ export function displayWhiteBalance(v: string | undefined, locale: "ja" | "en" =
 
 // ── v2 の撮影情報の1行（板 `PhotoDetail.dc.html`・アプリの `PhotoMetaLine`）──────────
 
-/** 板の区切り（` · `） */
-const SEP = " · ";
-
 type ExifLineSource = {
     camera?: string;
     lens?: string;
@@ -78,27 +75,28 @@ function isoText(v: unknown): string | undefined {
 }
 
 /**
- * 撮影設定の1行「24mm · f/8 · 1/125 s · ISO 100」（焦点距離 → 絞り → シャッター → ISO）。
- * **持っているものだけを繋ぐ**——空の欠片に区切りだけが残る行を作らない。何も無ければ `undefined`
+ * 撮影設定の1行の項目（焦点距離 → 絞り → シャッター → ISO。「24mm」「f/8」「1/125 s」「ISO 100」）。
+ * 2026-12-02 判断: 区切りの字（板の「 · 」）は置かず、描く側が項目ごとに余白で並べる（`SpacedParts`・「1/125 s」のように中身に空白があるので字の空白では分けられない）。
+ * **持っているものだけ**——何も無ければ `undefined`
  */
-export function exifSettingsLine(exif: ExifLineSource): string | undefined {
+export function exifSettingsParts(exif: ExifLineSource): string[] | undefined {
     if (!exif) return undefined;
     const items = [trimmed(exif.focalLength), apertureText(exif.aperture), exposureText(exif.exposure), isoText(exif.iso)]
         .filter((s): s is string => !!s);
-    return items.length > 0 ? items.join(SEP) : undefined;
+    return items.length > 0 ? items : undefined;
 }
 
 /**
- * 機材の1行「SONY ILCE-7M3 · E 28-200mm」（機種 · レンズ）。何も無ければ `undefined`。
+ * 機材の1行の項目（機種、レンズ。描く側が余白で並べる）。何も無ければ `undefined`。
  *
  * **機種の二重のメーカー名は呼ぶ側で畳んで渡す**（`dedupeCameraName`）。このファイルは
  * 何も import しない決まり（`exifr` を写真ページの初期バンドルに戻さないための見張りが
  * `__tests__/exifDisplay.test.ts` にある）
  */
-export function exifGearLine(exif: ExifLineSource): string | undefined {
+export function exifGearParts(exif: ExifLineSource): string[] | undefined {
     if (!exif) return undefined;
     const items = [trimmed(exif.camera), trimmed(exif.lens)].filter((s): s is string => !!s);
-    return items.length > 0 ? items.join(SEP) : undefined;
+    return items.length > 0 ? items : undefined;
 }
 
 /**

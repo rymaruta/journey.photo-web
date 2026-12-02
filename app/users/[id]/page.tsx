@@ -120,7 +120,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     const bio = metaText(rawBioOf(id));
     const generated = `${who}さんが Journey Photo で旅の写真を${summary.photoCount}枚公開中。旅先の風景やスナップをお楽しみください。`;
     const description = bio.length >= 10 && bio.length <= 120
-        ? `${bio}（${who}・Journey Photo で旅の写真を${summary.photoCount}枚公開中）`
+        ? `${bio}（${who}、Journey Photo で旅の写真を${summary.photoCount}枚公開中）`
         : generated;
     const url = `${siteConfig.url}/users/${id}`;
     const images = summary.latestPhotoSrc

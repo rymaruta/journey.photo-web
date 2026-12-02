@@ -83,7 +83,7 @@ export default function MapSpotSheet({
                         <p className="m-0 eyebrow text-white/70">
                             {spot.stage === "published"
                                 ? (en ? "Photo spot" : "観光スポット")
-                                : (en ? "Draft · Unreviewed" : "下書き・未確認")}
+                                : (en ? "Draft (unreviewed)" : "下書き（未確認）")}
                         </p>
                         <p className="m-0 mt-1 font-serif font-bold text-white wrap-anywhere line-clamp-2"
                            style={{ fontSize: "22px", lineHeight: "1.3" }}>

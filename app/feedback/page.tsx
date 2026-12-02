@@ -179,7 +179,7 @@ export default function FeedbackPage() {
                                     onChange={(e) => { setText(e.target.value); keepDraft(e.target.value); }}
                                     disabled={sending}
                                     placeholder={en ? "Anything you noticed, got stuck on, or would like to see"
-                                        : "使ってみて思ったこと・困ったこと・欲しい機能など、自由に書いてください"}
+                                        : "使ってみて思ったこと、困ったこと、欲しい機能など、自由に書いてください"}
                                     className="w-full bg-surface-2 border border-line-strong rounded-field px-[14px] py-3 text-[15px] leading-[1.5] text-white placeholder-white/50 focus:outline-none focus:border-white/30 transition-colors disabled:opacity-60 resize-none"
                                     data-testid="feedback-text"
                                 />
