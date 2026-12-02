@@ -20,7 +20,7 @@ import type { LoginVia } from "../auth/loginVia";
  * 会員登録もそこに出したい」。リンクを「新規登録」（主・真鍮）と「ログイン」（隣）の2つにした。どちらも戻り先と via を運ぶ。
  * 新規登録を主にするのは、本番の会員が約7人（Cognito の見積もり）で、押した人の多くはまだ登録していないため
  */
-export const GUEST_PROMPT_COPY: Record<Exclude<LoginPromptTrigger, "following_tab">, { ja: string; en: string }> = {
+export const GUEST_PROMPT_COPY: Record<LoginPromptTrigger, { ja: string; en: string }> = {
     like: { ja: "いいねするにはログインしてください", en: "Log in to like" },
     save: { ja: "写真を保存するにはログインしてください", en: "Log in to save photos." },
     follow: { ja: "フォローするにはログインしてください", en: "Log in to follow" },
