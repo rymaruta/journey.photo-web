@@ -22,7 +22,7 @@
 
 import React from "react";
 import type { HomeSpotEntryData } from "@/lib/data/homeSpotEntry";
-import { PREFECTURES, REGIONS, regionLabel } from "@/lib/data/prefectures";
+import { PREFECTURES, groupByArea, type PrefectureArea } from "@/lib/data/prefectures";
 import { ROUTES } from "@/lib/routes";
 import SectionHead from "./SectionHead";
 import TrackedLink from "./TrackedLink";
@@ -46,17 +46,43 @@ function Row({ href, name, count }: { href: string; name: string; count: number 
     );
 }
 
-/** 地方・大陸ごとのひとまとまり。lg は左に見出し・右にリンク */
-function Group({ name, sub, children }: { name: string; sub: string; children: React.ReactNode }) {
+const LIST = "list-none m-0 p-0 grid grid-cols-3 gap-x-2 sm:gap-x-4 xl:grid-cols-4";
+
+/**
+ * 地方・大陸ごとのひとまとまり。lg は左に見出し・右にリンク。
+ * `parts` は中部の小見出し（北陸、甲信越、東海）ごとの並び。小見出しの無い地方・大陸は `children` の1つの並び
+ */
+function Group({ name, sub, parts, children }: {
+    name: string; sub: string; parts?: Array<{ name: string; rows: React.ReactNode }>; children?: React.ReactNode;
+}) {
     return (
         <div className="lg:grid lg:grid-cols-[150px_minmax(0,1fr)] lg:gap-x-6 lg:items-start" data-testid="home-spot-group">
             <h4 className="m-0 mt-[18px] mb-0.5 lg:mt-3.5 lg:mb-0 font-semibold text-text-3" style={{ fontSize: "12px", lineHeight: "16px", letterSpacing: "0.06em" }}>
                 {name}
                 <span className="ml-2 font-normal lg:block lg:ml-0 lg:mt-0.5">{sub}</span>
             </h4>
-            <ul className="list-none m-0 p-0 grid grid-cols-3 gap-x-2 sm:gap-x-4 xl:grid-cols-4">{children}</ul>
+            {parts ? (
+                <div>
+                    {parts.map((part) => (
+                        <div key={part.name} data-testid="home-spot-subarea">
+                            {/* 小見出しは地方の見出しと同じ 12・text-3 で、太さだけ1段下げる（地方の名前が上に立つ） */}
+                            <h5 className="m-0 mt-2.5 lg:mt-3.5 font-normal text-text-3" style={{ fontSize: "12px", lineHeight: "16px", letterSpacing: "0.06em" }}>{part.name}</h5>
+                            <ul className={LIST}>{part.rows}</ul>
+                        </div>
+                    ))}
+                </div>
+            ) : (
+                <ul className={LIST}>{children}</ul>
+            )}
         </div>
     );
+}
+
+/** 地方の見出しの横の数（「1道」「1県」「7都道府県」） */
+function areaSub(area: PrefectureArea, count: number): string {
+    if (area.name === "北海道") return "1道";
+    if (area.name === "沖縄") return "1県";
+    return `${count}都道府県`;
 }
 
 const SUBHEAD_STYLE: React.CSSProperties = { fontSize: "15px", lineHeight: "20px" };
@@ -64,11 +90,10 @@ const SUBHEAD_STYLE: React.CSSProperties = { fontSize: "15px", lineHeight: "20px
 export default function HomeSpotEntry({ data }: { data: HomeSpotEntryData }) {
     const areaCount = new Map(data.areas);
     const countries = data.continents.reduce((n, c) => n + c.countries.length, 0);
-    // 地方ごと（北から南）。0件の県は `data.areas` に無いので出ない・空の地方も作らない
-    const regions = REGIONS.map((r) => ({
-        name: r,
-        items: PREFECTURES.filter((p) => p.region === r && areaCount.has(p.slug)),
-    })).filter((g) => g.items.length > 0);
+    // 地方ごと（北から南）。0件の県は `data.areas` に無いので出ない・空の地方も作らない。
+    // 2026-12-02 判断（札 journey.photo-ios#797）: 地方はアプリと同じ9つ（`PREFECTURE_AREAS`）。中部は北陸、甲信越、東海の小見出しに分ける
+    const regions = groupByArea(PREFECTURES.filter((p) => areaCount.has(p.slug)), (p) => p.slug);
+    const row = (p: (typeof PREFECTURES)[number]) => <Row key={p.slug} href={ROUTES.SPOT_AREA(p.slug)} name={p.name} count={areaCount.get(p.slug) ?? 0} />;
     return (
         <section aria-labelledby={HEADING_ID} className="mx-auto w-full max-w-5xl lg:max-w-6xl px-4 sm:px-6 md:px-8 pt-8 pb-10 text-white" data-testid="home-spot-entry">
             <SectionHead id={HEADING_ID} eyebrow="観光スポット" title="観光スポットを県から探す" className="mb-0" testId="home-spot-entry-head" />
@@ -78,11 +103,15 @@ export default function HomeSpotEntry({ data }: { data: HomeSpotEntryData }) {
             {/* id はホームの日本地図（`HomeJapanMap`）の「地図を飛ばして文字の一覧へ」「すべての県を文字で見る」の行き先 */}
             <nav aria-labelledby={HEADING_ID} id="home-spot-entry-list" className="scroll-mt-20">
                 <h3 className="m-0 mt-7 pt-4 border-t border-line font-semibold text-white" style={SUBHEAD_STYLE}>国内（{data.areas.length}都道府県）</h3>
-                {regions.map((g) => (
-                    <Group key={g.name} name={regionLabel(g.name)} sub={g.name === "北海道" ? "1道" : `${g.items.length}都道府県`}>
-                        {g.items.map((p) => <Row key={p.slug} href={ROUTES.SPOT_AREA(p.slug)} name={p.name} count={areaCount.get(p.slug) ?? 0} />)}
-                    </Group>
-                ))}
+                {regions.map(({ area, parts }) => {
+                    const count = parts.reduce((n, part) => n + part.items.length, 0);
+                    return area.subareas.length > 0 ? (
+                        <Group key={area.name} name={area.name} sub={areaSub(area, count)}
+                               parts={parts.map((part) => ({ name: part.subarea?.name ?? area.name, rows: part.items.map(row) }))} />
+                    ) : (
+                        <Group key={area.name} name={area.name} sub={areaSub(area, count)}>{parts[0].items.map(row)}</Group>
+                    );
+                })}
 
                 <h3 className="m-0 mt-7 pt-4 border-t border-line font-semibold text-white" style={SUBHEAD_STYLE}>海外（{countries}か国）</h3>
                 {data.continents.map((c) => (

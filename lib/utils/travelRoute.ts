@@ -11,7 +11,8 @@ import { countryIn } from "./visitedCountries";
 // 地図は描かず、正距円筒（経度＝横・緯度＝縦）で線の通る範囲だけを枠いっぱいに広げる。
 //
 // 距離は**実際に移動した距離ではない**（写真の座標を古い順に直線でつないだ合計）。
-// だから画面では「写真をつないだ距離」と呼ぶ。
+// 画面の名前はアプリと同じ「旅した距離」（2026-12-02 札 journey.photo-ios#806）。直線で結んだ数であることは、
+// 名前のすぐ下の1行と読み上げで書く（`TRAVEL_WORDS`）。
 
 export type LatLng = { lat: number; lng: number };
 export type Pt = { x: number; y: number };
@@ -248,10 +249,30 @@ export function countriesInOrder(photos: ReadonlyArray<Photo>): string[] {
     return out;
 }
 
-/** 名前の並びを1行に。3つまで、あとは「ほかN」（2026-12-02: 区切りは「、」。台湾や香港などの地域も数えるので「か国」は付けない・iOS と同じ） */
+/**
+ * 旅の記録の言葉（2026-12-02 判断・札 journey.photo-ios#806）。**アプリと同じ字**:
+ * iOS の `TravelRecordView`（「旅した距離」）・`TravelRecordScreenText`（`distanceCaption`・`countriesLabel`）・
+ * `ProfileTravelRecord.distanceNote`（「実際に歩いた、乗った距離ではありません」）。
+ * 以前の Web は「写真をつないだ距離」「の国と地域」で、アプリと呼び方が割れていた
+ */
+export const TRAVEL_WORDS = {
+    distance: { ja: "旅した距離", en: "Distance" },
+    /** 距離の名前のすぐ下の1行（押さなくても数え方が分かる） */
+    distanceCaption: { ja: "撮影地を直線で結んだ合計", en: "Straight lines between photo locations" },
+    /** 数え方の続き（読み上げと、触ったときの説明） */
+    distanceNotTravelled: { ja: "実際に歩いた、乗った距離ではありません", en: "Not the distance actually travelled" },
+    countries: { ja: "国と地域", en: "Countries" },
+} as const;
+
+/**
+ * 国の並びの区切り。**owner が 2026-10-24 に選んだ「/」**（「フランス/スペイン/イギリス」・iOS の `TravelRoute.countriesSeparator`）。
+ * 前後に空きを入れない。英語も同じ「/」。2026-12-02 に Web だけ「、」にしていたのを戻した（アプリの `WebWordingAlignmentTests`）
+ */
+export const COUNTRIES_SEPARATOR = "/";
+
+/** 名前の並びを1行に。3つまで、あとは「 ほかN」（台湾や香港などの地域も数えるので「か国」は付けない・iOS の `TravelRoute.countriesLine` と同じ字） */
 export function countriesLine(names: ReadonlyArray<string>, isJa = true, limit = 3): string {
-    const sep = isJa ? "、" : ", ";
-    if (names.length <= limit) return names.join(sep);
+    if (names.length <= limit) return names.join(COUNTRIES_SEPARATOR);
     const rest = names.length - limit;
-    return names.slice(0, limit).join(sep) + (isJa ? `ほか${rest}` : ` +${rest}`);
+    return names.slice(0, limit).join(COUNTRIES_SEPARATOR) + (isJa ? ` ほか${rest}` : ` +${rest}`);
 }

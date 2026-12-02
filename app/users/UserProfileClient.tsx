@@ -1057,7 +1057,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         return [...pinned, ...rest];
     }, [visiblePhotos, pinnedPhotoIds]);
 
-    // 旅の記録（案 H1「星図」）: 写真をつないだ距離・その線・訪れた国・地域。
+    // 旅の記録（案 H1「星図」）: 旅した距離、その線、訪れた国と地域。
     //
     // **距離と線は同じ写真・同じ順**（`routeCoordinates`）。並べ方は年表と同じ規則
     // （`compareOldest`）——`Date.parse` で並べていた頃は、ゾーン無しの `T` 形式

@@ -135,6 +135,27 @@ describe("ホームの県から探す: 作り・見た目の決まり", () => {
         expect(h4).toContain("ヨーロッパ" + `${data.continents[0].countries.length}か国`);
     });
 
+    // 2026-12-02 判断（札 journey.photo-ios#797・アプリの `PrefectureAreas`）
+    it("🔴 地方はアプリと同じ9つ。中部は北陸、甲信越、東海の小見出し。沖縄は九州と別の地方", () => {
+        const h4 = [...html.matchAll(/<h4[^>]*>(.*?)<\/h4>/g)].map((m) => m[1].replace(/<span[^>]*>.*?<\/span>/g, ""));
+        expect(h4.slice(0, 9)).toEqual(["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州", "沖縄"]);
+        expect(html).toContain(">沖縄<span");
+        expect(html).not.toContain("九州と沖縄");
+        expect(html).toMatch(/>沖縄<span[^>]*>1県<\/span>/);
+        const h5 = [...html.matchAll(/<h5[^>]*>(.*?)<\/h5>/g)].map((m) => m[1]);
+        expect(h5).toEqual(["北陸", "甲信越", "東海"]);
+        // 小見出しのすぐ後の並びが、その県だけ（三重は近畿のまま）
+        const after = (name: string) => {
+            const at = html.indexOf(`>${name}</h5>`);
+            const ul = html.slice(at, html.indexOf("</ul>", at));
+            return [...ul.matchAll(/href="\/spots\/area\/([a-z-]+)"/g)].map((m) => m[1]);
+        };
+        expect(after("北陸")).toEqual(["toyama", "ishikawa", "fukui"]);
+        expect(after("甲信越")).toEqual(["niigata", "nagano", "yamanashi"]);
+        expect(after("東海")).toEqual(["gifu", "shizuoka", "aichi"]);
+        expect(html.indexOf('href="/spots/area/mie"')).toBeGreaterThan(html.indexOf(">近畿<"));
+    });
+
     /** `globals.css` の `@utility <name> { ... }` の中身（入れ子の `@media` を含む） */
     const css = readFileSync(join(__dirname, "../../../app/globals.css"), "utf8");
     const utility = (name: string) => {

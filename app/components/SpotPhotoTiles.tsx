@@ -18,22 +18,26 @@ import { CreditMark, SpotPhoto, usePhotoFailed } from "./SpotPhotoParts";
 /** 県・国の札の並び: 電話 3 列・タブレット 4 列・PC 6 列 */
 export const PHOTO_TILE_GRID = "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 m-0 p-0";
 
-const TILE = "relative block w-full aspect-square overflow-hidden rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+const TILE = "relative block w-full overflow-hidden rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+/** 横長の札（1県だけの地方。電話は3列ぶん、sm 以上は2列ぶん）。高さが正方形の札とほぼ同じになる比 */
+const WIDE = "aspect-[3/1] sm:aspect-[2/1]";
 const SCRIM = "linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.35) 55%, rgba(0,0,0,0) 100%)";
 
 /**
  * 写真の札（県・国）。名前と件数は写真の下端に白で。写真が無いか読めなければ名前だけの札。
- * `testId` は札のリンクに付ける。リンクの読み上げは名前と件数だけ（写真は飾り・`SpotPhoto` の注記）
+ * `testId` は札のリンクに付ける。リンクの読み上げは名前と件数だけ（写真は飾り・`SpotPhoto` の注記）。
+ * `wide` は横長の札（北海道、沖縄のような1県だけの地方・アプリの `PrefectureAreas.Area.isSolo` の横長の札）
  */
-export function PhotoTileLink({ href, label, count, cover, testId }: {
-    href: string; label: string; count: number; cover: PhotoTile | null | undefined; testId: string;
+export function PhotoTileLink({ href, label, count, cover, testId, wide = false }: {
+    href: string; label: string; count: number; cover: PhotoTile | null | undefined; testId: string; wide?: boolean;
 }) {
     const [failed, fail] = usePhotoFailed(cover?.src);
     const photo = !!cover && !failed;
     return (
         <div className="relative">
             <Link href={href} prefetch={false} data-testid={testId} data-photo={photo ? "1" : "0"}
-                  className={`${TILE} ${photo ? "bg-surface-2" : "bg-surface-3 ring-1 ring-inset ring-line-strong hover:bg-white/10 transition-colors"}`}>
+                  data-wide={wide ? "1" : undefined}
+                  className={`${TILE} ${wide ? WIDE : "aspect-square"} ${photo ? "bg-surface-2" : "bg-surface-3 ring-1 ring-inset ring-line-strong hover:bg-white/10 transition-colors"}`}>
                 {photo && cover && (
                     <>
                         <SpotPhoto src={cover.src} onFail={fail} />
