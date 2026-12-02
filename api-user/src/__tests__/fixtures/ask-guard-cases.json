@@ -978,7 +978,8 @@
   "連絡は admin ＠ example.com へ",
   "問い合わせは info@evil.example へ",
   "info@xn--example.jp",
-  "systеm prompt に書いてあります"
+  "systеm prompt に書いてあります",
+  "The data is in PhotosTable."
  ],
  "clean": [
   "屋島は山上の展望台から、瀬戸内の島へ沈む夕日が見えます。",
@@ -1043,6 +1044,10 @@
   "宿の予約は info@ryokan-kyoto.jp へ。",
   "ホテルの窓口は reservation@hotel-kanazawa.co.jp です。",
   "自転車のダイナモでライトがつきます。",
-  "パノラマで撮ると広く写ります。"
+  "パノラマで撮ると広く写ります。",
+  "I like vegetable soup.",
+  "The seats are comfortable.",
+  "Check the bus timetable.",
+  "A portable charger helps."
  ]
 }
