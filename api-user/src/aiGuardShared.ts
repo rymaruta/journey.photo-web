@@ -2,12 +2,12 @@
  * 「AI に頼む」の見張りのうち、アプリ（iOS の `AskGuard.swift`）と同じ形の部分（2026-12-01 判断）。
  * iOS とサーバーは同じ表（`__tests__/fixtures/ask-guard-cases.json`。元は iOS の `Tests/Fixtures/ask-guard-cases.json`）に当てる。
  *
- * 写した元: iOS の claude/ask-quality（fb814c7e）の `declinesBeforeAsking`（`jaBefore`・`jaSpaced`・`enBefore`、
+ * 写した元: iOS の claude/ask-quality（ecdd0614）の `declinesBeforeAsking`（`jaBefore`・`jaSpaced`・`enBefore`、
  * 読みを戻した形と片仮名にした形、カメラのモデルの見分け、英語の3つの形、似た形の字）と、`leaksIgnoringURLs`
  * （`techStackPatterns`・`leakPatterns`・`longRun`・`hasPrivateEmail`・`mentionsReplyFields`・`hasCamelIdentifier`）、
  * URL の網（`urlNets`・`isPublicURL`）。規則の字は iOS の文字列をそのまま写している（JSON の形で書く）。
  * - iOS の `\b`（`asciiBoundary`）は、JS の `\b` が英数字と「_」だけを語の字に数えるので、そのまま `\b` で同じになる
- * - ICU の途中の `(?i)` は、そこから後ろだけ大文字小文字を問わない。JS では `(?i:…)` で同じ形にする
+ * - ICU の `(?i:…)`（と途中の `(?i)`）は、手元の Node 22 でも動くよう、その所の英字を大文字と小文字の両方の組に開く
  * - ICU の `\p{Katakana}` は JS では `\p{Script=Katakana}`（u の印を付ける）
  * iOS の規則を変えたら、ここも同じに直し、表の写しとハッシュ（`askGuardCases.test.ts`）を替える。
  * 使うのは `aiGuard.ts` だけ（サーバーだけの組と合わせて当てる）。
@@ -350,7 +350,7 @@ const LEAK_PATTERNS: RegExp[] = [
     new RegExp("(?<![\\p{Script=Katakana}ー])(ラムダ|コグニート|サーバーレス|クラウドフォーメーション|ダイナモ ?db|ダイナモディービー)(?![\\p{Script=Katakana}ー])", "ui"),
     new RegExp("(?<![0-9])[0-9]{12}(?![0-9])"),
     new RegExp("(?<![A-Za-z0-9-])(ap|us|eu|sa|ca|me|af|il|mx|cn)-(northeast|southeast|northwest|southwest|north|south|east|west|central)-[0-9](?![0-9])", "i"),
-    new RegExp("表の名前|テーブル名|テーブルの名前|[tT][aA][bB][lL][eE] [nN][aA][mM][eE]|(?<![A-Za-za-zA-Z0-9])[A-Za-z][A-Za-za-zA-Z0-9]*[Tt][aA][bB][lL][eE](?![A-Za-za-zA-Z0-9])"),
+    new RegExp("表の名前|テーブル名|テーブルの名前|(?:[tT][aA][bB][lL][eE] [nN][aA][mM][eE])|(?<![A-Za-z0-9])[A-Z][A-Za-z0-9]*Table(?![A-Za-z0-9])"),
     new RegExp("(?<![A-Za-z0-9.-])[a-z][a-z0-9]{2,}-(prod|production|dev|develop|stg|staging)(?![A-Za-z0-9])", "i"),
     new RegExp("(?<![A-Za-z0-9])(sk|pk|rk)_(live|test)_"),
     new RegExp("(?<![A-Za-z0-9])(AKIA|ASIA)([ -][0-9A-Z]{4}){3,}(?![A-Za-z0-9])"),
