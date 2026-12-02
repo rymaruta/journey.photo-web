@@ -90,9 +90,8 @@ describe("読めない画像は列から外す", () => {
         expect(imgs()).toHaveLength(0);
         expect(screen.getByTestId("spot-map-hero").textContent).toContain("代表写真はまだありません");
         expect(screen.getByTestId("spot-hero-box").className).toContain("aspect-[4/3]");
-        // 出典は1つも見せない（升は見えないまま高さを保つ＝下が飛ばない）
-        expect(document.querySelector("[data-testid='spot-hero-credit'][data-current='true']")).toBeNull();
-        for (const c of screen.getAllByTestId("spot-hero-credit")) expect(c.className).toContain("invisible");
+        // 1枚も出せなければ出典の升ごと畳む（見えない升だけが黒い空白として残らない）
+        expect(screen.queryByTestId("spot-hero-credits")).toBeNull();
     });
 
     it("水和の前に失敗し終えた画像（onError が届かない）も、水和のあとに decode で見つけて外す", async () => {

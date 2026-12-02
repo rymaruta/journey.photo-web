@@ -275,7 +275,8 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
             </div>
             {/* 出典の行（写真の箱の外・下）。左右は本文の列にそろえる（最大幅まで同じ箱）。
                 全部の出典を同じ升に重ね、今の1枚だけ見せる（高さは一番長い出典で決まる＝送っても、読めない写真を外しても下が動かない） */}
-            {credits.length > 0 && (
+            {/* 1枚も出せなかった頁（地図の形）は升ごと畳む（見えない升だけが黒い空白として残らないように） */}
+            {credits.length > 0 && shown.length > 0 && (
                 <div className="mt-1.5 mx-auto w-full max-w-5xl lg:max-w-6xl px-4 sm:px-6 md:px-8 grid text-white/60 wrap-anywhere"
                      style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="spot-hero-credits">
                     {credits.map((x) => {
