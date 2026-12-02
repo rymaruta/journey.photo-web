@@ -18,18 +18,19 @@ import { ROUTES } from "../routes";
 import { haversineKm, kmForLabel } from "../utils/journey";
 import { sampleImageObject, type SpotSample, type coverImageObject } from "./spotSamples";
 import { COUNTRY_SHARD_KEYS } from "./spotFeedShards";
+import { inAreaOrder } from "./prefectures";
 
 /**
  * `/spots`（地域の索引）の一覧の構造化データ（ItemList）。
  *
  * 画面に並べている**地域のリンク**（`/spots/area/<slug>`）と同じものを渡す——
- * 個々のスポットは画面に無いので載せない。並びは `spotAreas()` のまま
- * （県の順・海外が最後。画面の地方ごとのまとめと同じ順になる）。
+ * 個々のスポットは画面に無いので載せない。並びは**画面と同じ**（2026-12-02: 9地方の表 `groupByArea` を平らにした順・
+ * 中部は北陸、甲信越、東海の順。海外が最後）。以前は `spotAreas()` の県の順（JIS の順）のままで、中部の中が画面と食い違った
  */
-export function spotAreaItemList(areas: readonly Pick<SpotArea, "slug" | "name">[]) {
+export function spotAreaItemList(areas: readonly Pick<SpotArea, "slug" | "name" | "region">[]) {
     return generateItemListStructuredData(
         "観光スポットの地域",
-        areas.map((a) => ({ name: `${a.name}の観光スポット`, url: `${siteConfig.url}${ROUTES.SPOT_AREA(a.slug)}` })),
+        inAreaOrder(areas, (a) => (a.region === null ? null : a.slug)).map((a) => ({ name: `${a.name}の観光スポット`, url: `${siteConfig.url}${ROUTES.SPOT_AREA(a.slug)}` })),
     );
 }
 

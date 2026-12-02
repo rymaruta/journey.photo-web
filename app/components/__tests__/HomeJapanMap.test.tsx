@@ -731,7 +731,9 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
             fireEvent.click(screen.getAllByRole("button", { name: /県の一覧から選ぶ/ })[0]);
             const list = screen.getByTestId("home-japan-map-list");
             expect(list.querySelectorAll("button[data-pick]")).toHaveLength(47);
-            expect(list.querySelectorAll('[role="group"]')).toHaveLength(9);
+            // 地方の囲み 9 と、中部の中の小見出しの囲み 3（北陸、甲信越、東海・2026-12-02）
+            expect(list.querySelectorAll(':scope > [role="group"]')).toHaveLength(9);
+            expect(list.querySelectorAll('[role="group"] [role="group"]')).toHaveLength(3);
             const kana = list.querySelector<HTMLButtonElement>('button[data-pick="kanagawa"]')!;
             expect(kana.getAttribute("aria-label")).toMatch(/^神奈川県、\d+件$/);
             fireEvent.click(kana);
@@ -1073,5 +1075,38 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
         for (const w of ["撮りどき", "この場所", "注目スポット", "捨て"]) expect(text, w).not.toContain(w);
         expect(section.textContent).not.toContain("PHOTO SPOTS");
         expect(section.textContent).toContain("日本地図");
+    });
+});
+
+/**
+ * 地図の「県の一覧から選ぶ」も、中部を北陸、甲信越、東海の小見出しに分ける（2026-12-02・`/spots`、ホームの文字の一覧、
+ * 今日の頁と同じ `AreaSubhead`）
+ */
+describe("日本地図: 県の一覧の中部の小見出し", () => {
+    const el = document.createElement("div");
+    el.innerHTML = html;
+    const list = el.querySelector('[data-testid="home-japan-map-list"]')!;
+
+    it("🔴 中部の中は北陸、甲信越、東海。それぞれの中の県のチップはその3県", () => {
+        const subs = [...list.querySelectorAll('[data-testid="home-japan-map-subarea"]')];
+        expect(subs.map((s) => s.getAttribute("aria-label"))).toEqual(["北陸", "甲信越", "東海"]);
+        const picks = (s: Element) => [...s.querySelectorAll("[data-pick]")].map((b) => b.getAttribute("data-pick"));
+        expect(picks(subs[0])).toEqual(["toyama", "ishikawa", "fukui"]);
+        expect(picks(subs[1])).toEqual(["niigata", "nagano", "yamanashi"]);
+        expect(picks(subs[2])).toEqual(["gifu", "shizuoka", "aichi"]);
+        expect(subs[0].closest('[role="group"][aria-label="中部"]')).not.toBeNull();
+        // 三重は近畿のまま
+        expect(list.querySelector('[role="group"][aria-label="近畿"] [data-pick="mie"]')).not.toBeNull();
+    });
+
+    it("小見出しの形はほかの画面と同じ部品（AreaSubhead）で、読み上げは囲みの名前が言う", () => {
+        const heads = [...list.querySelectorAll("[data-area-subhead]")];
+        expect(heads.map((h) => h.textContent)).toEqual(["北陸", "甲信越", "東海"]);
+        for (const h of heads) {
+            expect(h.getAttribute("class")).toContain("font-semibold text-text-3");
+            expect(h.getAttribute("aria-hidden")).toBe("true");
+        }
+        // 47県のチップは落とさない
+        expect(list.querySelectorAll("[data-pick]").length).toBe(data.areas.length);
     });
 });

@@ -216,3 +216,13 @@ export function groupByArea<T>(items: readonly T[], slugOf: (item: T) => string 
     }
     return out;
 }
+
+/**
+ * 画面に並ぶ順（`groupByArea` を平らにした順）。県でないもの（海外など）は最後に、もとの順のまま置く。
+ * 構造化データ（`spotAreaItemList`）を画面と同じ順にするのに使う
+ */
+export function inAreaOrder<T>(items: readonly T[], slugOf: (item: T) => string | null | undefined): T[] {
+    const ordered = groupByArea(items, slugOf).flatMap((g) => g.parts.flatMap((p) => p.items));
+    const rest = items.filter((item) => { const slug = slugOf(item); return !slug || !AREA_OF.has(slug); });
+    return [...ordered, ...rest];
+}

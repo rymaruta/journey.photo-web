@@ -80,6 +80,22 @@ describe("/spots の一覧の構造化データ（ItemList）", () => {
         expect(container.querySelector('[data-testid="area-index"]')).toBeTruthy();
     });
 
+    // 2026-12-02: 画面は9地方の表（`groupByArea`）の順。中部は北陸、甲信越、東海の順なので、県の JIS の順（富山 → 山梨 → 長野）とは違う
+    it("🔴 並びは画面と同じ9地方の順（中部の中は北陸 → 甲信越 → 東海。山梨より長野が先）", async () => {
+        ledger.spots = [
+            spot("y", { region: { country: "日本", prefecture: "山梨県" } }),
+            spot("n", { region: { country: "日本", prefecture: "長野県" } }),
+            spot("t", { region: { country: "日本", prefecture: "富山県" } }),
+            spot("o", { region: { country: "日本", prefecture: "沖縄県" } }),
+            spot("f", { region: { country: "フランス" } }),
+        ];
+        const { container } = render(SpotIndexPage());
+        const names = itemListOf(container)[0].itemListElement.map((i: { name: string }) => i.name);
+        expect(names.slice(0, 4)).toEqual(["富山県の観光スポット", "長野県の観光スポット", "山梨県の観光スポット", "沖縄県の観光スポット"]);
+        expect(names).toHaveLength(5);
+        expect(names[4]).not.toMatch(/県の観光スポット$/);
+    });
+
     it("地域が0件なら ItemList を出さない（空の一覧を申告しない）", () => {
         const { container } = render(SpotIndexPage());
         expect(itemListOf(container)).toHaveLength(0);

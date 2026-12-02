@@ -932,3 +932,25 @@ describe("市区町村・季節×種類・国の頁の検索の題（2026-11-24�
         }
     });
 });
+
+/**
+ * 地方の英語名（2026-12-02）: 近畿は「Kinki」。アプリの `PrefectureAreas`（英語の表示）と `/spots` の9地方の表に合わせた
+ * （以前は「Kansai」で、同じ地方の英語名が画面ごとに割れていた）。「九州・沖縄」の頁は8地方の鍵なので「Kyushu & Okinawa」のまま
+ */
+describe("地方の英語名", async () => {
+    const { REGION_EN, placeEn, seasonHeadingEn } = await import("../spotTopics");
+    const { PREFECTURE_AREAS } = await import("../prefectures");
+
+    it("🔴 近畿は Kinki（アプリと /spots の表と同じ）", () => {
+        expect(REGION_EN["近畿"]).toBe("Kinki");
+        expect(REGION_EN["近畿"]).toBe(PREFECTURE_AREAS.find((a) => a.name === "近畿")!.nameEn);
+        expect(REGION_EN["九州・沖縄"]).toBe("Kyushu & Okinawa");
+        expect(Object.values(REGION_EN).join(" ")).not.toContain("Kansai");
+    });
+
+    it("🔴 英語の題も Kinki（地方の切り口と季節の地方別）", () => {
+        expect(placeEn({ kind: "region", region: "近畿", name: "近畿地方（関西）", slug: "kinki" })).toBe("Kinki");
+        expect(seasonHeadingEn({ season: "autumn", area: "kinki" })).toBe("Autumn photo spots in Kinki");
+        expect(themeView("temples-shrines", "kinki")!.headingEn).toBe("Temples & shrines photo spots in Kinki");
+    });
+});
