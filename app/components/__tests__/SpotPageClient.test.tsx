@@ -58,7 +58,8 @@ vi.mock("../GalleryModal", () => ({
         photos: Array<{ id: string }>; currentIndex: number;
         onClose: () => void; onNext: () => void; onPrev: () => void;
     }) => (
-        <div data-testid="modal" data-current={photos[currentIndex]?.id}>
+        // 本物の窓と同じく、写真の箱に写真を開く動きの印を持たせる（無いと動きが窓の写真を待つ）
+        <div data-testid="modal" data-current={photos[currentIndex]?.id} data-photo-zoom-target={photos[currentIndex]?.id}>
             <button type="button" onClick={onPrev}>前へ</button>
             <button type="button" onClick={onNext}>次へ</button>
             <button type="button" onClick={onClose}>閉じる</button>
@@ -712,7 +713,7 @@ describe("観光スポット詳細: 写真を開く動き", () => {
         expect(hero?.getAttribute("data-photo-zoom-source")).toBe("p1");
     });
 
-    it("帯の写真を押すと、startViewTransition の中で窓が開く", () => {
+    it("帯の写真を押すと、startViewTransition の中で窓が開く", async () => {
         const calls: Array<() => unknown> = [];
         (document as unknown as { startViewTransition: (u: () => unknown) => unknown }).startViewTransition = (u) => {
             calls.push(u);
@@ -725,7 +726,8 @@ describe("観光スポット詳細: 写真を開く動き", () => {
         act(() => { fireEvent.click(link); });
         expect(calls).toHaveLength(1);
         expect(screen.queryByTestId("modal")).toBeNull();          // 今の画面を写してから開く
-        act(() => { void calls[0](); });
+        // 更新（窓の写真を待つところまで）が終わるのを待つ。待たないと、試験のあとに続きが走る
+        await act(async () => { await calls[0](); });
         expect(screen.getByTestId("modal").getAttribute("data-current")).toBe("p2");
     });
 });

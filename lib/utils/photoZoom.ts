@@ -79,10 +79,14 @@ export function photoZoomTargetProps(photoId: string): Record<string, string> {
 
 const escapeAttr = (v: string) => (typeof CSS !== "undefined" && CSS.escape ? CSS.escape(v) : v.replace(/["\\]/g, "\\$&"));
 
+// 文書が無いとき（頁を離れたあと・試験の片付けのあと）は何も無いと答える。窓の写真を待つ間（`OPEN_WAIT_MS`）に
+// 文書が消えると、ここで ReferenceError になっていた（2026-12-02、CI の試験の片付けのあとに走った）
 function sourcesOf(photoId: string): HTMLElement[] {
+    if (typeof document === "undefined") return [];
     return Array.from(document.querySelectorAll<HTMLElement>(`[${SOURCE_ATTR}="${escapeAttr(photoId)}"]`));
 }
 function findTargetElement(photoId: string): HTMLElement | null {
+    if (typeof document === "undefined") return null;
     return document.querySelector<HTMLElement>(`[${TARGET_ATTR}="${escapeAttr(photoId)}"]`);
 }
 
@@ -350,7 +354,7 @@ export function runPhotoZoom(photoId: string, direction: "open" | "close", updat
             // 窓は後から読み込む部品のことがある（観光スポットの頁の `dynamic(() => import("./GalleryModal"))`）。
             // 初めて開くときは、窓の写真が出るまで少しだけ待つ（待つ間は前の絵のまま止まる）
             to = findTo();
-            for (let waited = 0; !to && waited < OPEN_WAIT_MS; waited += 16) {
+            for (let waited = 0; !to && waited < OPEN_WAIT_MS && typeof document !== "undefined"; waited += 16) {
                 await new Promise((r) => setTimeout(r, 16));
                 to = findTo();
             }
