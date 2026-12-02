@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createMapkitEngine } from "../mapkitEngine";
+import { createMapkitEngine, LEGAL_ZONE } from "../mapkitEngine";
 import { initMapkit, resetMapkitLoader, type MapkitGlobal } from "../mapkitLoader";
 import type { EngineOptions, MarkerSpec } from "../engine";
 import { mapkitTokenDeps, resetMapkitToken } from "../mapkitToken";
@@ -23,6 +23,10 @@ function fakeMapkit(): MapkitGlobal {
         region: CoordinateRegion;
         destroyed = false;
         static ColorSchemes = { Dark: "dark", Light: "light" };
+        static MapTypes = { Standard: "standard", MutedStandard: "mutedStandard" };
+        colorScheme = "";
+        /** 偽物の画面の座標: 経度 135 が左端（x=0）、1 度で 10px。緯度 30 が下端（y=600）、1 度で 10px 上へ */
+        convertCoordinateToPointOnPage(c: Coordinate) { return { x: (c.longitude - 135) * 10, y: 600 - (c.latitude - 30) * 10 }; }
         constructor(public el: HTMLElement, public options: any) { this.region = options.region; maps.push(this); }
         addEventListener(t: string, fn: (e: any) => void) { (this.events[t] ||= []).push(fn); }
         removeEventListener(t: string, fn: (e: any) => void) { this.events[t] = (this.events[t] ?? []).filter((f) => f !== fn); }
@@ -40,6 +44,7 @@ function fakeMapkit(): MapkitGlobal {
         removeEventListener: () => {},
         Map: FakeMap, Coordinate, CoordinateSpan, CoordinateRegion, Annotation,
         FeatureVisibility: { Hidden: "hidden", Visible: "visible", Adaptive: "adaptive" },
+        PointOfInterestFilter: { excludingAllCategories: "no-poi" },
     };
 }
 
@@ -53,7 +58,12 @@ const container = () => {
 const opts = (over: Partial<EngineOptions> = {}): EngineOptions => ({
     initial: { view: { lat: 35.68, lng: 139.76, zoom: 10 } }, locale: "ja", reduceMotion: false, minZoom: 2, maxZoom: 18, events: events(), ...over,
 });
-const spec = (key: string, onActivate?: () => void): MarkerSpec => ({ key, lat: 35, lng: 139, el: document.createElement("div"), anchor: "bottom", z: 1, onActivate });
+const spec = (key: string, onActivate?: () => void, at = { lat: 35, lng: 139 }): MarkerSpec => {
+    const el = document.createElement("div");
+    el.style.width = "44px";
+    el.style.height = "44px";
+    return { key, ...at, el, anchor: "bottom", z: 1, priority: "high", onActivate };
+};
 
 beforeEach(() => { maps = []; mkEvents = {}; initOpts = null; resetMapkitLoader(); resetMapkitToken(); });
 
@@ -62,7 +72,8 @@ describe("Apple の地図を作る", () => {
         createMapkitEngine(fakeMapkit(), container(), opts());
         expect(maps).toHaveLength(1);
         expect(maps[0].options).toMatchObject({
-            colorScheme: "dark", isRotationEnabled: false, showsCompass: "hidden", showsZoomControl: false,
+            colorScheme: "dark", mapType: "standard", pointOfInterestFilter: "no-poi",
+            isRotationEnabled: false, showsCompass: "hidden", showsZoomControl: false,
             showsMapTypeControl: false, showsUserLocationControl: false, showsUserLocation: false,
         });
     });
@@ -81,7 +92,7 @@ describe("Apple の地図を作る", () => {
         const hit = vi.fn();
         e.setMarkers([spec("a", hit)]);
         const a = maps[0].annotations[0];
-        expect(a.options).toMatchObject({ calloutEnabled: false, enabled: true, displayPriority: 1000 });
+        expect(a.options).toMatchObject({ calloutEnabled: false, enabled: true, displayPriority: 750, collisionMode: "circle" });
         maps[0].selectedAnnotation = a;
         maps[0].fire("select", { annotation: a });
         expect(hit).toHaveBeenCalledTimes(1);
@@ -97,13 +108,50 @@ describe("Apple の地図を作る", () => {
         expect(maps[0].annotations).toEqual([first]);
     });
 
-    it("人が動かしたときだけ「動かし始めた」を知らせる（こちらが動かした回は知らせない）", () => {
+    // 本番の画面写真（2026-12-02）: 開いたときから「このエリアを検索」が出ていた。Apple の地図は作った直後にも
+    // region-change-start を出すので、指・ホイール・キーの入力があったときだけ人の操作とみなす
+    it("人が動かしたときだけ「動かし始めた」を知らせる（作った直後・こちらが動かした回は知らせない）", () => {
         const o = opts();
-        const e = createMapkitEngine(fakeMapkit(), container(), o);
+        const el = container();
+        const e = createMapkitEngine(fakeMapkit(), el, o);
+        maps[0].fire("region-change-start");
+        maps[0].fire("region-change-end");
         e.setView({ lat: 34, lng: 135, zoom: 8 });
+        e.fitBounds({ south: 30, west: 130, north: 40, east: 140 }, { padding: 8, maxZoom: 12 });
         expect(o.events.onUserMoveStart).not.toHaveBeenCalled();
+        el.dispatchEvent(new Event("pointerdown"));
         maps[0].fire("region-change-start");
         expect(o.events.onUserMoveStart).toHaveBeenCalledTimes(1);
+        window.dispatchEvent(new Event("pointerup"));
+        el.dispatchEvent(new Event("wheel"));
+        maps[0].fire("region-change-start");
+        expect(o.events.onUserMoveStart).toHaveBeenCalledTimes(2);
+    });
+
+    it("重なったときに残す順を Apple の地図に渡す（写真 ＞ スポット ＞ スポットの束・必ず出すもの）", () => {
+        const e = createMapkitEngine(fakeMapkit(), container(), opts());
+        const mkSpec = (key: string, priority: MarkerSpec["priority"]) => ({ ...spec(key), priority });
+        e.setMarkers([mkSpec("r", "required"), mkSpec("h", "high"), mkSpec("n", "normal"), mkSpec("l", "low")]);
+        expect(maps[0].annotations.map((a: any) => a.options.displayPriority)).toEqual([1000, 750, 500, 250]);
+    });
+
+    // 本番の画面写真（2026-12-02・1280px）: 「リーガル」の上にピンの塊が重なっていた
+    it("Apple のロゴと「リーガル」の場所（左下）にかかる印は、かかっている間だけ隠す", () => {
+        const el = container();
+        Object.defineProperty(el, "getBoundingClientRect", { value: () => ({ left: 0, top: 0, width: 400, height: 600, right: 400, bottom: 600 }) });
+        const e = createMapkitEngine(fakeMapkit(), el, opts());
+        // 左下（x=20・下端）にかかる印と、離れた印
+        const onLegal = spec("legal", undefined, { lat: 30.1, lng: 137 });
+        const away = spec("away", undefined, { lat: 50, lng: 150 });
+        e.setMarkers([onLegal, away]);
+        const [a, b] = maps[0].annotations;
+        expect(a.visible).toBe(false);
+        expect(b.visible).toBe(true);
+        // 動いて外れたら出す
+        onLegal.lat = 40;
+        maps[0].fire("region-change-end");
+        expect(a.visible).toBe(true);
+        expect(LEGAL_ZONE.width).toBeGreaterThanOrEqual(120);
     });
 
     it("余白を押したら閉じる。印の上の押しは余白に数えない", () => {
