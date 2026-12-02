@@ -131,7 +131,10 @@ const EXEMPT: Array<[string, string, string]> = [
      + "サーバー側（`lib/data/spotLink.ts` の `spotIndexItemsForArea`・`lib/data/spotIndexPhotos.ts`）で解いた形から受け取る"],
     ["app/components/SpotPhotoParts.tsx", "img.currentSrc || img.src",
      "上の札の写真が水和の前に壊れて見えたときの読み直し（2026-11-10）。いま描いている `<img>` と同じ場所をもう1回読むだけで、新しい URL は作らない"],
-    ["app/components/PhotoMap.tsx", "coverSrc",
+    ["lib/map/mapkitLoader.ts", "MAPKIT_SCRIPT_URL",
+     "画像ではなく、Apple の地図（MapKit JS）の読み込みの札（`<script>` の src・札 journey.photo-ios#798）。"
+     + "Apple の決まった置き場（cdn.apple-mapkit.com）から読むもので、利用者が上げた写真ではない"],
+    ["app/components/map/mapPins.ts", "coverSrc",
      "地図の観光スポットのピンの写真の丸（iOS の `SpotMapMarker`・2026-10-31 束 2）。`MapSpotList` の行と同じ値"
      + "（`SpotPin.cover.src`）で、利用者が上げた写真ではない。サーバー側（`lib/data/spotLink.ts` の `spotPins`）で解いた形から受け取る"],
     ["app/components/SpotTopicLists.tsx", "c.cover.src",

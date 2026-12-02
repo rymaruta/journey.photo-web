@@ -21,21 +21,21 @@ const { requireEnv } = require("./lib/env");
 const { assertStage, keyParamForStage } = require("./lib/signinStage");
 
 /**
- * Secrets の値を PEM に整える（純関数）。CR を落とし、1行にした形（`\n` の2文字）も戻す
+ * Secrets の値を PEM に整える（純関数）。`label` は断りの文に出す Secrets の名前（Apple の地図の鍵 `mapkit-key-to-ssm.js` も使う）。CR を落とし、1行にした形（`\n` の2文字）も戻す
  * （`appleIdToken.ts` の読み方と同じ）。EC の P-256 の秘密鍵でなければ止める（Apple の鍵は必ずこの形）。
  *
  * @returns {{ pem: string, info: { length: number, lines: number, curve: string, publicFingerprint: string } }}
  */
-function normalizePem(raw) {
+function normalizePem(raw, label = "secrets.APNS_PRIVATE_KEY") {
     const pem = String(raw ?? "").replace(/\r/g, "").replace(/\\n/g, "\n").trim();
     if (pem.length < 200 || !pem.includes("-----BEGIN PRIVATE KEY-----") || !pem.includes("-----END PRIVATE KEY-----")) {
-        throw new Error("鍵（secrets.APNS_PRIVATE_KEY）の形が違います（200 文字未満か、BEGIN PRIVATE KEY と END PRIVATE KEY の両方がない）");
+        throw new Error(`鍵（${label}）の形が違います（200 文字未満か、BEGIN PRIVATE KEY と END PRIVATE KEY の両方がない）`);
     }
     let key;
     try {
         key = crypto.createPrivateKey({ key: pem, format: "pem" });
     } catch {
-        throw new Error("鍵（secrets.APNS_PRIVATE_KEY）を秘密鍵として読めません");
+        throw new Error(`鍵（${label}）を秘密鍵として読めません`);
     }
     const curve = key.asymmetricKeyDetails?.namedCurve ?? "";
     if (key.asymmetricKeyType !== "ec" || curve !== "prime256v1") {

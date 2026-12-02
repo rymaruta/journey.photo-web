@@ -1,7 +1,7 @@
 /**
  * 撮影地マップ（/map）の絞り込み。**純関数だけ**を置く。
  *
- * 地図は Leaflet（`window` が要る）なので jsdom では描けない。絞り込みの
+ * 地図（Apple の地図・予備の MapLibre）は jsdom では描けない。絞り込みの
  * 規則をここに出しておけば、「打った語で何が残るか」「チップに何が出るか」を
  * 地図を建てずにテストできる（`lib/utils/mapClusters.ts` と同じ理由）。
  *
@@ -17,7 +17,7 @@ import { getLocalized } from "../data/photos";
 import { normalizeForSearch, slugify } from "./collections";
 import { normalizeSpotName } from "./spots";
 
-/** 地図の表示範囲（Leaflet の `getBounds()` を素の数で受ける） */
+/** 地図の表示範囲（地図の `getBounds()` を素の数で受ける） */
 export type MapBounds = { south: number; west: number; north: number; east: number };
 
 /** 座標を持つ写真（`PhotoMap` の `MapPhoto` と同じ形。循環 import を避けて再掲） */
@@ -94,7 +94,7 @@ export function filterMapPhotos<T extends Photo>(
 /**
  * その範囲の中にあるか。
  *
- * **経度は日付変更線をまたぐ形を通す。** Leaflet は `worldCopyJump` で
+ * **経度は日付変更線をまたぐ形を通す。** 地図を横に回すと
  * 中心が ±180 を越えうるので、`west > east` のとき（例: west=170・east=-170）は
  * 「170 以上 **または** -170 以下」で見る。素直に `west <= lng <= east` と
  * 書くと、太平洋を見ているときだけ 0 件になる。
@@ -108,9 +108,9 @@ export function isInBounds(point: { lat: number; lng: number }, b: MapBounds): b
 }
 
 /**
- * Leaflet の `getBounds()` を、`isInBounds` が読める形に直す。
+ * 地図の `getBounds()` を、`isInBounds` が読める形に直す。
  *
- * **Leaflet は経度を ±180 に丸めない。** `worldCopyJump` で世界を跨いで
+ * **地図は経度を ±180 に丸めない**（MapLibre も、もとの Leaflet も）。世界を跨いで
  * 動かすと `west=169 / east=189` のような値が返る。そのまま渡すと
  * `west <= east` の枝に入り、`east > 180` の側にある写真（日付変更線の
  * west 寄り）が落ちる——**太平洋を見ているときだけ 0 件**になる。
@@ -167,4 +167,31 @@ export function filterMapSpots<T extends MapSpotLike>(
             || !!indexMatches?.has(s.slug);
         return hit && (!area || isInBounds({ lat: s.lat, lng: s.lng }, area));
     });
+}
+
+/** 地図がいま見ている所（中心と範囲）。一覧の並びに使う */
+export type MapViewport = { center: { lat: number; lng: number }; bounds: MapBounds };
+
+/**
+ * **一覧を、地図の見えている範囲の中を近い順に並べる**（2026-12-02 owner「左の一覧はあいうえお順ではなく、
+ * 見えている範囲の中を近い順に」）。
+ *
+ * 見えている範囲の中のものを先に、中心から近い順。範囲の外のものは消さずに後ろへ（近い順）——消すと件数の行
+ * （「位置情報のある写真 N枚」）と一覧の数が合わなくなり、地図を操作できない人の経路も細る。
+ * 地図をまだ作っていない（`viewport` が無い）間は渡された順のまま。距離は経度を緯度で縮めた近似で足りる
+ * （並べるだけ。日付変更線は回り込んで測る）
+ */
+export function sortByViewport<T>(items: readonly T[], at: (item: T) => { lat: number; lng: number }, viewport: MapViewport | null): T[] {
+    if (!viewport) return [...items];
+    const { lat: cLat, lng: cLng } = viewport.center;
+    const k = Math.cos((cLat * Math.PI) / 180);
+    const keyed = items.map((item, i) => {
+        const p = at(item);
+        let dLng = Math.abs(p.lng - cLng) % 360;
+        if (dLng > 180) dLng = 360 - dLng;
+        const d = (p.lat - cLat) ** 2 + (dLng * k) ** 2;
+        return { item, i, inView: isInBounds(p, viewport.bounds), d: Number.isFinite(d) ? d : Infinity };
+    });
+    keyed.sort((a, b) => (Number(b.inView) - Number(a.inView)) || (a.d - b.d) || (a.i - b.i));
+    return keyed.map((x) => x.item);
 }
