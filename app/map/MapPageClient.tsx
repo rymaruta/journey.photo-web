@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useLocale } from "../i18n/context";
@@ -166,6 +166,24 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     // いまは絞るだけ——上の断り（「このエリアの写真 N件」）が出て、
     // 一覧で見たければ「リスト」を押す
     const onSearchArea = useCallback((b: MapBounds | null) => setArea(b), []);
+
+    /**
+     * 地図の列の上端（頁の上からの px）を `--map-top` に出す。スマホの地図の高さは「画面の高さ − これ − 下のタブ」で決める
+     * （Apple のロゴと「リーガル」をタブの裏に入れない）。上に並ぶもの（チップ・断り・数の行）で上端が変わるので、
+     * それらが変わったときと、画面の大きさが変わったときに測り直す
+     */
+    const mapColRef = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const el = mapColRef.current;
+        if (!el) return;
+        const measure = () => {
+            const top = el.getBoundingClientRect().top + window.scrollY;
+            if (Number.isFinite(top) && top > 0) el.style.setProperty("--map-top", `${Math.round(top)}px`);
+        };
+        measure();
+        window.addEventListener("resize", measure);
+        return () => window.removeEventListener("resize", measure);
+    }, [area, categories.length, loaded, approxCount, spots.length, view]);
 
     const emptyHint = !loaded && geo.length === 0
         ? (en ? "Loading photos…" : "写真を読み込み中…")
@@ -363,7 +381,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                     </div>
 
                     {/* 右（PC）／下（スマホ）: 地図 */}
-                    <div className={`${view === "map" ? "" : "hidden lg:block"} lg:flex-1 lg:min-w-0`} style={{ marginTop: "12px" }}>
+                    <div ref={mapColRef} className={`${view === "map" ? "" : "hidden lg:block"} lg:flex-1 lg:min-w-0`} style={{ marginTop: "12px" }}>
                         {/* **スマホの下限は「画面に見えている高さ」を超えない。** 固定の 320px
                             だと、横向きの iPhone（高さ 390px）ではヘッダーとタブバーを引いた
                             見える高さ（約240px）より高くなり、地図の上の1本指はページでなく
@@ -380,9 +398,11 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             onSelectSpot={onSelectSpot}
                             selectedSpotSlug={spotSheet?.slug ?? null}
                             onViewportChange={setViewport}
-                            // スマホは 56vh（地図の下端と出所の表示を、下のタブより上に収める。62vh だと 390x844 で下端が 759、タブの上端が 760 で、
-                            // 注記の行を地図の上へ移した分だけタブの裏に入る）
-                            className="h-[56vh] min-h-[min(320px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_24px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
+                            // スマホは「画面の高さ − 地図の上端 − 下のタブ（安全域込み）− 12」（2026-12-02 判断・本番の画面写真）。
+                            // 地図の左下の Apple のロゴと「リーガル」を、下のタブより上に出す（利用の決まり）。56vh の固定では、
+                            // 絞り込みのチップと注記の2行が地図の上に増えた本番の 390x844 で、地図が 320〜793 になりタブ（760〜）の裏に入った。
+                            // 地図の上端は `--map-top`（下の `useLayoutEffect` が測る）。下限 280px（低い画面では頁を送って見る）
+                            className="h-[max(280px,calc(100dvh_-_var(--map-top,320px)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_12px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
                         />
                     </div>
                 </div>
