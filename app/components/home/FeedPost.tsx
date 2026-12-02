@@ -19,6 +19,7 @@ import { useAuth } from "../../auth/context";
 import type { SavedSpots } from "@/lib/hooks/useSavedSpots";
 import SaveSpotButton from "../SaveSpotButton";
 import Thumb from "../Thumb";
+import { PhotoZoomSource } from "../PhotoZoom";
 
 /** 写真の縦横の比は 4:5（縦長）〜 1.91:1（横長）に収める（インスタと同じ幅。高さは先に取り、読み込みのあとに飛ばない） */
 export function feedAspect(photo: Pick<Photo, "width" | "height" | "aspectRatio">): number {
@@ -129,8 +130,11 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
             <Link href={href} prefetch={false} data-photo-id={photo.id}
                   className="relative block overflow-hidden sm:rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                   style={{ aspectRatio: String(feedAspect(photo)), backgroundColor: photo.dominantColor ?? "var(--color-surface)", touchAction: "manipulation" }}>
-                <Thumb photo={photo} alt={alt} sizes="(min-width: 1024px) 520px, 100vw" cellAspect={feedAspect(photo)}
-                       priority={priority} highPriority={priority} />
+                {/* 押すと、ここから写真が広がって開く（`PhotoZoomSource`） */}
+                <PhotoZoomSource photoId={photo.id}>
+                    <Thumb photo={photo} alt={alt} sizes="(min-width: 1024px) 520px, 100vw" cellAspect={feedAspect(photo)}
+                           priority={priority} highPriority={priority} />
+                </PhotoZoomSource>
             </Link>
 
             {/* 操作の行（いいね・コメント・送る　…　行きたい） */}

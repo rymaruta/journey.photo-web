@@ -34,6 +34,7 @@ import { ProMark, NameBadge } from "../../components/ProfileNameMarks";
 import type { BadgeMap, BadgeKey } from "../../../lib/data/badges";
 import { sanitizeProfile } from "../../../lib/utils/profileShape";
 import MoreMenu from "../../components/MoreMenu";
+import { PhotoZoomTarget } from "../../components/PhotoZoom";
 import type { Photo } from "@/lib/data/photos";
 import { getLocalizedParagraphs, getPreferredMapLink, makeGoogleSearch } from "@/lib/data/photos";
 import { usePhotoLikes } from "../../../lib/hooks/usePhotoLikes";
@@ -1139,6 +1140,9 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     style={{ touchAction: images.length > 1 ? "pan-y" : "manipulation", WebkitTapHighlightColor: "transparent" }}
                     data-testid="photo-hero-open"
                 >
+                {/* 格子で押した写真が、ここへ広がって開く（`PhotoZoomTarget`・2026-12-02 owner「写真を開く動きも推奨で」）。
+                    戻るでは、ここから格子のその場所へ縮んで戻る */}
+                <PhotoZoomTarget photoId={photo.id}>
                 <PhotoImage
                     key={shown}
                     src={current.src}
@@ -1154,6 +1158,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     onExifLoaded={setExtractedExif}
                     onImageError={() => setFailedSrc(current.src)}
                 />
+                </PhotoZoomTarget>
                 {failedSrc !== current.src && (
                     <span className="sr-only">{locale === "en" ? " (view full screen)" : "（全画面で見る）"}</span>
                 )}

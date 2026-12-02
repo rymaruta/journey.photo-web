@@ -266,6 +266,12 @@ async function expectMenuWorks(page, label) {
  * 頁の戻る（ホームへ）が覆われずに押せることを見る。メニューそのものは PC の幅（下のデスクトップ）で見る
  */
 async function expectChromelessPhone(page, label, backSelector) {
+    // 一覧から来たときは、写真が広がる動き（View Transitions・`lib/utils/photoZoom.ts`）の間、
+    // 当たりは頁の根（<html>）に向く。動き終わってから当たりを見る（動きは 380ms）
+    await page.waitForFunction(
+        () => !document.getAnimations().some((a) => String(a.effect?.pseudoElement ?? "").startsWith("::view-transition")),
+        null, { timeout: 3000 },
+    ).catch(() => {});
     const r = await page.evaluate((sel) => {
         const header = document.querySelector("[data-site-header]");
         const back = document.querySelector(sel);

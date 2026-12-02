@@ -198,7 +198,11 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   // 「見つかりません」を同じ写真について2回言わないための記録。
   // 上の dismissedRef とは**別物**（あちらは開くのを止めるゲート）
   const notFoundRef = React.useRef<string | null>(null);
+  /** 前に読んだ `?photo=`。値から null に変わったときだけ閉じるために覚える（下の効果の注記） */
+  const prevPhotoParamRef = React.useRef<string | null>(null);
   React.useEffect(() => {
+    const prevPhotoParam = prevPhotoParamRef.current;
+    prevPhotoParamRef.current = photoParam;
     // ?photo= が外れたら「閉じた覚え」も捨てる。
     // 捨てないと、同じ写真へもう一度遷移しても永久に開かなくなる
     // （通知からその写真を2回開こうとすると2回目が無反応になっていた）。
@@ -218,7 +222,12 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
       // いるから。** 開けなかった `?photo=` は必ず `setPendingPhoto` に
       // 預けるので、同期がそれを落とすことは無い。ここに null が来るのは
       // 「開いていない」か「外から消された」ときだけ。
-      close();
+      //
+      // 🔴 **閉じるのは、値から null に変わったときだけ**（2026-12-02 判断）。この効果は一覧・絞り込み・
+      // 読み込みの状態が変わるたびにも走る。格子からその場で開いた直後は ?photo= の値がまだ届いていない
+      // （`SearchParamWatcher` は描いたあとに知らせる）ので、そのあいだに走ると開いたばかりの窓を閉じていた
+      // （静的な頁の無い写真を開くと窓がすぐ閉じる。本番でも再現）
+      if (prevPhotoParam) close();
       return;
     }
     if (photoParam === dismissedRef.current) return;

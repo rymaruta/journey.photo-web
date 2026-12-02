@@ -9,6 +9,7 @@ import { HeartIcon } from "@heroicons/react/24/solid";
 import { HeartIcon as HeartOutlineIcon, Square2StackIcon } from "@heroicons/react/24/outline";
 import { ROUTES } from "../../lib/routes";
 import Thumb from "./Thumb";
+import { PhotoZoomSource } from "./PhotoZoom";
 import { photoAltText } from "../../lib/utils/photoAlt";
 import { photoOwnTitle } from "../../lib/utils/photoTitle";
 import { editorialLargeIndexes, shortPlace } from "../../lib/utils/editorialLayout";
@@ -376,16 +377,19 @@ const GalleryItem = React.memo(function GalleryItem({
                 >
                     <div className="absolute inset-0" aria-hidden={true} />
 
-                    {/* AVIF/WebP・256/512 を <picture> で出し分け（派生が無ければ従来サムネにフォールバック）。blur-up 内包 */}
-                    <Thumb
-                        photo={photo}
-                        alt={localizedAlt}
-                        sizes={sizes}
-                        priority={isPriority}
-                        objectPosition={objectPosition}
-                        // マスは 4:3（上の paddingTop: 75%）
-                        cellAspect={searchTiles ? 3 / 4 : 4 / 3}
-                    />
+                    {/* AVIF/WebP・256/512 を <picture> で出し分け（派生が無ければ従来サムネにフォールバック）。blur-up 内包。
+                        押すと、この場所から写真が広がって開く（`PhotoZoomSource`） */}
+                    <PhotoZoomSource photoId={photo.id}>
+                        <Thumb
+                            photo={photo}
+                            alt={localizedAlt}
+                            sizes={sizes}
+                            priority={isPriority}
+                            objectPosition={objectPosition}
+                            // マスは 4:3（上の paddingTop: 75%）
+                            cellAspect={searchTiles ? 3 / 4 : 4 / 3}
+                        />
+                    </PhotoZoomSource>
 
                                 {/* お気に入りアイコン */}
                                 {isFav && (
@@ -497,8 +501,10 @@ function EditorialTile({
                 style={{ borderRadius: EDITORIAL_RADIUS, backgroundColor: placeholderColor, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" } as React.CSSProperties}
                 data-photo-id={photo.id}
             >
-                <Thumb photo={photo} alt={localizedAlt} sizes={sizes} priority={isPriority}
-                       objectPosition={objectPosition} cellAspect={hero ? HERO_CELL_ASPECT : 1} />
+                <PhotoZoomSource photoId={photo.id}>
+                    <Thumb photo={photo} alt={localizedAlt} sizes={sizes} priority={isPriority}
+                           objectPosition={objectPosition} cellAspect={hero ? HERO_CELL_ASPECT : 1} />
+                </PhotoZoomSource>
                 {/* 白8%の縁（iOS の `strokeBorder(white 0.08)`）。写真の上に内側で描く */}
                 <span aria-hidden="true" className="absolute inset-0 ring-1 ring-inset ring-line pointer-events-none" style={{ borderRadius: EDITORIAL_RADIUS }} />
 

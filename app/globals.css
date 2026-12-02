@@ -917,3 +917,19 @@ video {
   -webkit-touch-callout: default;
   -webkit-user-drag: auto;
 }
+
+/* **写真を開く動き**（2026-12-02 owner「写真を開く動きも推奨で」・`lib/utils/photoZoom.ts`）。
+   押した札の写真が、その場所から広がって開く。長さと曲線は案の模型（開く 380ms）と同じ。
+   札（4:3 などで切り抜き）と開いた先（写真の元の比）で形が違うので、動く間は両方の絵を箱いっぱいに切り抜いて重ねる
+   （既定の「幅に合わせて高さは成り行き」だと、絵が箱からはみ出して上に寄る）。
+   名前は動きの間だけ、動かす2つの箱に付く。動きを減らす設定と対応しないブラウザでは付かない（すぐ切り替わる） */
+::view-transition-group(.photo-zoom) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+::view-transition-old(.photo-zoom),
+::view-transition-new(.photo-zoom) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 380ms;
+}

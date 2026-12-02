@@ -1,6 +1,7 @@
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render as rtlRender, screen, fireEvent, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render as rtlRender, screen, fireEvent, within, act } from "@testing-library/react";
+import { resetPhotoZoomState } from "@/lib/utils/photoZoom";
 import { ToastProvider } from "../../../lib/hooks/useToast";
 
 /**
@@ -57,7 +58,8 @@ vi.mock("../GalleryModal", () => ({
         photos: Array<{ id: string }>; currentIndex: number;
         onClose: () => void; onNext: () => void; onPrev: () => void;
     }) => (
-        <div data-testid="modal" data-current={photos[currentIndex]?.id}>
+        // 本物の窓と同じく、写真の箱に写真を開く動きの印を持たせる（無いと動きが窓の写真を待つ）
+        <div data-testid="modal" data-current={photos[currentIndex]?.id} data-photo-zoom-target={photos[currentIndex]?.id}>
             <button type="button" onClick={onPrev}>前へ</button>
             <button type="button" onClick={onNext}>次へ</button>
             <button type="button" onClick={onClose}>閉じる</button>
@@ -691,5 +693,41 @@ describe("撮影地の頁: 帯のリンクと絵の数", () => {
         } finally {
             vi.unstubAllGlobals();
         }
+    });
+});
+
+describe("観光スポット詳細: 写真を開く動き", () => {
+    const rect = { top: 100, left: 10, width: 118, height: 157, right: 128, bottom: 257, x: 10, y: 100, toJSON: () => ({}) } as DOMRect;
+    afterEach(() => {
+        delete (document as unknown as { startViewTransition?: unknown }).startViewTransition;
+        (window as unknown as { matchMedia?: unknown }).matchMedia = undefined;
+        vi.restoreAllMocks();
+        resetPhotoZoomState();
+    });
+
+    it("大きい1枚と写真の帯の写真を PhotoZoomSource で包む（写真の印を持つ）", () => {
+        render(<SpotPageClient {...base} />);
+        const strip = screen.getByTestId("spot-photo-strip");
+        expect(Array.from(strip.querySelectorAll("[data-photo-zoom-source]")).map((e) => e.getAttribute("data-photo-zoom-source"))).toEqual(["p1", "p2"]);
+        const hero = document.querySelector("section [data-photo-zoom-source]");
+        expect(hero?.getAttribute("data-photo-zoom-source")).toBe("p1");
+    });
+
+    it("帯の写真を押すと、startViewTransition の中で窓が開く", async () => {
+        const calls: Array<() => unknown> = [];
+        (document as unknown as { startViewTransition: (u: () => unknown) => unknown }).startViewTransition = (u) => {
+            calls.push(u);
+            return { finished: Promise.resolve() };
+        };
+        window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(rect);
+        render(<SpotPageClient {...base} />);
+        const link = screen.getByTestId("spot-photo-strip").querySelectorAll("a")[1];
+        act(() => { fireEvent.click(link); });
+        expect(calls).toHaveLength(1);
+        expect(screen.queryByTestId("modal")).toBeNull();          // 今の画面を写してから開く
+        // 更新（窓の写真を待つところまで）が終わるのを待つ。待たないと、試験のあとに続きが走る
+        await act(async () => { await calls[0](); });
+        expect(screen.getByTestId("modal").getAttribute("data-current")).toBe("p2");
     });
 });
