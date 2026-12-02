@@ -1,10 +1,10 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
-// **ホームの上段のめくる札**（`HomeTopCards`・2026-10-31 束 1 H2・iOS の `HomeTopCardView`）。
-// 今日のテーマ → 今日の一問 → 撮影スポット の札を、ホームの3つのタブのどれでも同じ位置（タブの直下）に
-// 1列で出し、「さがす」の面には出さない。以前は文字だけの帯 3 本（`QuizEntry`・`SpotsEntry`・`ThemeEntry`）
+// **「さがす」の今日の一問の札**（`QuizCard`）と、ホームの下の行（スワイプ・今週のお題）・はじめての投稿の印。
+// 2026-12-02（札 journey.photo-ios#796）: ホームの上段の札（`HomeTopCards`）をやめ、スワイプと今週のお題はホームの下のほうの行
+// （`HomeMoreRows`）へ、観光スポットの札は場所の札へ移した（並びの検査は `GalleryPageClient.homeDesign.test.tsx`）
 const mockUserFetch = vi.hoisted(() => vi.fn());
 
 const authState = vi.hoisted(() => ({
@@ -52,75 +52,6 @@ beforeEach(async () => {
     resetFollowingCache();
 });
 
-const cards = () => screen.getByTestId("home-top-cards");
-const order = () => [...cards().querySelectorAll("li")].map((li) =>
-    (li.querySelector("[data-testid=home-swipe-entry],[data-testid=home-theme-card],[data-testid=home-quiz-entry],[data-testid=home-spots-entry],[data-testid=home-learn-entry]") as HTMLElement).dataset.testid);
-
-describe("ホームの上段の札の眉（2026-11-09・9人のレビュー）", () => {
-    it("日本語の画面は日本語の眉（THIS WEEK 等の英字を出さない）", () => {
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        const text = cards().textContent ?? "";
-        // カメラ講座の札は 2026-11-12 に外した（≡ にある）
-        for (const w of ["スワイプで探す", "今週のお題", "観光スポット"]) expect(text, w).toContain(w);
-        expect(text, "カメラ講座の札が戻った").not.toContain("カメラ講座");
-        // 今日の一問は 2026-11-12 に「さがす」の先頭へ移した（ホームの札は最大3枚）
-        expect(text, "今日の一問の札がホームに戻った").not.toContain("今日の一問");
-        for (const w of ["WHERE TO NEXT", "THIS WEEK", "DAILY QUIZ", "PHOTO SPOTS", "PHOTO GUIDES"]) expect(text, w).not.toContain(w);
-    });
-});
-
-describe("ホームの上段の札", () => {
-    // 2026-11-04: iOS と同じく「輪 → 上の札 → 切り替え」（`GalleryView.feed`）。以前はタブの直下だった
-    it("切り替えのすぐ上に札の並び（今週のお題 → 今日の一問 → 観光スポット）", async () => {
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        await screen.findByTestId("home-top-cards");
-        // 札の次は、切り替えの行の元の位置の目印（`StickyTabRow`）→ 留まる行
-        // 札のすぐ下にアプリのご案内の札（2026-11-06・Web だけ）を置く。そのあとに切り替え。
-        // 札の並び（今日のテーマ → 今日の一問 → 撮影スポット）の順序そのものは変えない
-        const next = cards().nextElementSibling as HTMLElement;
-        expect(next.getAttribute("data-testid")).toBe("app-install-card");
-        // 入口の帯（2026-11-09）は 2026-11-12 に外した（案 第10章・すぐ下の日本地図と重なる）。案内のすぐ下が切り替え
-        expect(screen.queryByTestId("home-entry-band")).toBeNull();
-        expect(next.nextElementSibling).toBe(screen.getByTestId("home-feed-row-mark"));
-        expect(screen.getByTestId("home-feed-row")).toContainElement(screen.getByRole("tablist"));
-        // 2026-11-11: 撮影スポットを払う入口がいつも1枚目（iOS と同じ）
-        // 2026-11-12（案 第10章）: 札は最大3枚。教科書の札は外し（≡ にある）、今日の一問は「さがす」の先頭へ
-        expect(order()).toEqual(["home-swipe-entry", "home-theme-card", "home-spots-entry"]);
-        expect(screen.queryByTestId("home-quiz-entry")).toBeNull();
-    });
-
-    it("札の形は iOS と同じ（背 116・角 16・地 surface・白8% の縁・明朝 18 の題・眉は真鍮）", async () => {
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        const quiz = await screen.findByTestId("home-spots-entry");
-        // 背はどれも 116（iOS #422・2行に伸びて並びの背が 156 にならない）
-        for (const c of ["h-[116px]", "rounded-2xl", "bg-surface", "ring-line"]) expect(quiz.className.split(/\s+/)).toContain(c);
-        // 「以上 116」ではなく「116」（min-h だと2行に伸びて並びの背が上がる）
-        expect(screen.getByTestId("home-theme-card").className.split(/\s+/)).toContain("h-[116px]");
-        expect(quiz.className).not.toContain("min-h-[116px]");
-        const title = quiz.querySelector(".font-serif") as HTMLElement;
-        expect(title.style.fontSize).toBe("18px");
-        expect(title.className, "題は1行").toContain("truncate");
-        expect(quiz.querySelector(".eyebrow")!.className).toContain("text-accent");
-    });
-
-    it("PC は 3 枚を1段に並べ、電話は横にめくる（PC の幅の決まり W4）", async () => {
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        const ul = (await screen.findByTestId("home-top-cards")).querySelector("ul")!;
-        expect(ul.className).toContain("overflow-x-auto");
-        expect(ul.className).toContain("lg:grid-cols-3");
-        expect(ul.querySelectorAll(":scope > li").length, "札は最大3枚").toBeLessThanOrEqual(3);
-        expect(ul.style.scrollSnapType).toBe("x mandatory");
-        // 読み上げ用の字（sr-only・絶対配置）が並びの切り取りの外へ出て頁を横に広げない
-        expect(ul.className.split(/\s+/)).toContain("relative");
-    });
-
-    it("「さがす」の面には出さない", async () => {
-        render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
-        await waitFor(() => expect(screen.queryByRole("tablist")).toBeNull());
-        expect(screen.queryByTestId("home-top-cards")).toBeNull();
-    });
-});
-
 describe("「さがす」の今日の一問の札（2026-11-12・ホームの札から移した）", () => {
     it("何も探していない間、さがすの先頭に出る。行き先は /q・先読みしない", async () => {
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
@@ -131,48 +62,6 @@ describe("「さがす」の今日の一問の札（2026-11-12・ホームの札
         expect(entry.getAttribute("href")).toBe("/q");
         expect(entry.textContent).toContain("この写真はどこ？");
         expect(entry.textContent).toContain("今日の一問");
-    });
-});
-
-describe("ホームの観光スポットの札", () => {
-    it("行き先は /spots", async () => {
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        const entry = await screen.findByTestId("home-spots-entry");
-        expect(entry.getAttribute("href")).toBe("/spots");
-        expect(entry.textContent).toContain("観光スポット");
-    });
-
-    it("どのタブでも出る（タブを切り替えても位置が動かない）", async () => {
-        authState.current = { isAuthenticated: true, userId: "me", loading: false };
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        for (const tab of screen.getAllByRole("tab")) {
-            fireEvent.click(tab);
-            await waitFor(() => expect(tab.getAttribute("aria-selected")).toBe("true"));
-            expect(screen.getByTestId("home-spots-entry")).toBeTruthy();
-        }
-    });
-});
-
-// アプリの「今週のお題」（`WeeklyThemeCard`・札 journey.photo-ios#537 案2）: 眉の右に #タグ・題・一言・「参加する →」でタグ入りの投稿画面へ
-describe("ホームの今週のお題の札", () => {
-    it("「参加する」はお題のタグを入れた投稿画面へ", async () => {
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        const entry = await screen.findByTestId("home-theme-entry");
-        const { weeklyThemeFor } = await import("@/lib/utils/weeklyTheme");
-        const tag = weeklyThemeFor().tag;
-        await waitFor(() => expect(entry.getAttribute("href")).toBe(`/user/upload?tag=${encodeURIComponent(tag)}`));
-        expect(entry.textContent).toContain("参加する");
-        // 題の右の小さいボタン（見た目 36・当たりは上下 4 ずつ広げて 44）
-        expect(entry.style.minHeight).toBe("36px");
-        expect(entry.className).toContain("before:-inset-y-[4px]");
-        const title = screen.getByTestId("home-theme-card").querySelector(".font-serif")!;
-        expect(title.parentElement!.contains(entry), "参加するは題の右（同じ行）").toBe(true);
-        const card = screen.getByTestId("home-theme-card");
-        expect(card.textContent).toContain(`#${tag}`);
-        expect(card.textContent).toContain("今週のお題");
-        // 今週の参加が無い週は一言のまま（みんなの参加の行は出さない）
-        expect(screen.queryByTestId("home-theme-participants")).toBeNull();
-        expect(entry.getAttribute("data-prefetch") ?? "").not.toBe("true");
     });
 });
 
@@ -205,50 +94,6 @@ describe("今日の一問の札の写真と出典（その日のファイルが�
     });
 });
 
-describe("今週のお題の参加済み・みんなの参加（iOS の `WeeklyTheme.hasJoined`・`participants`）", () => {
-    it("今週お題のタグで投稿した人には、押せない「参加済み」を出す", async () => {
-        const { weeklyThemeFor } = await import("@/lib/utils/weeklyTheme");
-        const tag = weeklyThemeFor().tag;
-        authState.current = { isAuthenticated: true, userId: "me", loading: false };
-        photosState.current = [{ id: "m1", src: "https://cdn/m.jpg", userId: "me", tags: [tag], createdAt: new Date().toISOString(), date: "2026-10-31" }];
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        const joined = await screen.findByTestId("home-theme-joined");
-        expect(joined.textContent).toContain("参加済み");
-        expect(joined.tagName, "押せない印").toBe("SPAN");
-        expect(screen.queryByTestId("home-theme-entry")).toBeNull();
-    });
-
-    it("先週の投稿・ほかのタグでは参加済みにしない", async () => {
-        const { weeklyThemeFor, hasJoinedTheme } = await import("@/lib/utils/weeklyTheme");
-        const { tagKey } = await import("@/lib/utils/collections");
-        const theme = weeklyThemeFor();
-        const lastWeek = new Date(Date.now() - 8 * 86_400_000).toISOString();
-        expect(hasJoinedTheme(theme, [{ tags: [theme.tag], createdAt: lastWeek }], tagKey)).toBe(false);
-        expect(hasJoinedTheme(theme, [{ tags: ["別のタグ"], createdAt: new Date().toISOString() }], tagKey)).toBe(false);
-        expect(hasJoinedTheme(theme, [{ tags: [theme.tag], createdAt: new Date().toISOString() }], tagKey)).toBe(true);
-    });
-
-    it("今週ほかの人がお題で載せたら、一言の行を「みんなの参加」の行に替える（押すとお題のタグで絞ったさがす）", async () => {
-        const { weeklyThemeFor } = await import("@/lib/utils/weeklyTheme");
-        const tag = weeklyThemeFor().tag;
-        photosState.current = [{ id: "o1", src: "https://cdn/o.jpg", userId: "other", tags: [tag], createdAt: new Date().toISOString(), date: "2026-10-31" }];
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        const row = await screen.findByTestId("home-theme-participants");
-        expect(row.getAttribute("href")).toBe(`/search?tags=${encodeURIComponent(tag)}`);
-        expect(row.textContent).toContain("今週 1件の投稿");
-        expect(row.textContent).toContain("みんなの参加");
-        // 見た目 24・当たりは下だけ 20 広げて 44（上は「参加する」の当たり〈下に 4〉と行の間 4 で接するので広げない）
-        expect(row.style.height).toBe("24px");
-        expect(row.className).toContain("before:top-0");
-        expect(row.className).toContain("before:-bottom-[20px]");
-        expect(row.className).not.toContain("-inset-y-");
-        const join = screen.queryByTestId("home-theme-entry");
-        if (join) expect(join.className).toContain("before:-inset-y-[4px]");
-    });
-});
-
-// 🔴 **ホームの写真の並びに「はじめての投稿」の印を渡す**（札 journey.photo-ios#537 の確かめ役）。
-// `GalleryPageClient` が `HomeMosaic` に印の写真を渡し忘れると、印の部品は試験が通っても画面には出ない
 describe("ホームの写真のはじめての投稿の印", () => {
     it("持ち主の公開の 1 枚目が 72 時間以内なら、その写真に印が出る", async () => {
         photosState.current = [
@@ -261,25 +106,28 @@ describe("ホームの写真のはじめての投稿の印", () => {
     });
 });
 
-describe("ホームの観光スポットを払う札（2026-11-11）", () => {
-    it("行き先は /swipe・未ログインは「ログインなしではじめる」・2回目から「続きから」", async () => {
-        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        const entry = await screen.findByTestId("home-swipe-entry");
-        expect(entry.getAttribute("href")).toBe("/swipe");
-        expect(entry.textContent).toContain("行きたい場所を探す");
-        expect(entry.textContent).toContain("ログインなしではじめる");
-    });
-
-    it("一度開いた端末は「行きたい場所 nか所、続きから」", async () => {
+describe("ホームの下の行のスワイプ（2026-11-11 の札から 2026-12-02 に行へ）", () => {
+    it("行き先は /swipe・未ログインは「ログインなしで始められます」・一度始めた端末は「続きから選ぶ」", async () => {
+        const { unmount } = render(<ToastProvider><GalleryPageClient /></ToastProvider>);
+        const row = await screen.findByTestId("home-swipe-row");
+        expect(row.getAttribute("href")).toBe("/swipe");
+        await waitFor(() => expect(row.textContent).toContain("ログインなしで始められます"));
+        unmount();
         window.localStorage.setItem("jp-swipe-started", "1");
-        window.localStorage.setItem("jp-swipe-wants", JSON.stringify(["SPOT-a", "SPOT-b"]));
         try {
             render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-            const entry = await screen.findByTestId("home-swipe-entry");
-            await waitFor(() => expect(entry.textContent).toContain("行きたい場所 2か所、続きから"));
+            await waitFor(() => expect(screen.getByTestId("home-swipe-row").textContent).toContain("続きから選ぶ"));
         } finally {
             window.localStorage.removeItem("jp-swipe-started");
-            window.localStorage.removeItem("jp-swipe-wants");
         }
+    });
+
+    it("今週のお題の行は、今週のお題のタグの写真（さがす）へ", async () => {
+        const { weeklyThemeFor } = await import("@/lib/utils/weeklyTheme");
+        const theme = weeklyThemeFor();
+        render(<ToastProvider><GalleryPageClient /></ToastProvider>);
+        const row = await screen.findByTestId("home-theme-row");
+        await waitFor(() => expect(row.getAttribute("href")).toBe(`/search?tags=${encodeURIComponent(theme.tag)}`));
+        expect(row.textContent).toContain(`今週のお題「${theme.title.ja}」`);
     });
 });

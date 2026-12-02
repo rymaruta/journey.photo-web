@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useLocale } from "../i18n/context";
@@ -11,7 +11,7 @@ import MapControls, { type MapView } from "./MapControls";
 import MapPhotoList from "./MapPhotoList";
 import { collectionPath, slugify } from "../../lib/utils/collections";
 import {
-    filterMapPhotos, filterMapSpots, mapCategories, photosInBounds, type MapBounds,
+    filterMapPhotos, filterMapSpots, mapCategories, photosInBounds, sortByViewport, type MapBounds, type MapViewport,
 } from "../../lib/utils/mapFilter";
 import type { SpotPin } from "../../lib/data/spotLink";
 import MapSpotSheet from "./MapSpotSheet";
@@ -49,6 +49,8 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     const [view, setView] = useState<MapView>("map");
     /** 「このエリアを検索」で決めた範囲。`null` は指定なし */
     const [area, setArea] = useState<MapBounds | null>(null);
+    /** 地図がいま見ている所（動き終わるたび・一覧を近い順に並べる） */
+    const [viewport, setViewport] = useState<MapViewport | null>(null);
 
     // チップは**いま地図に在るカテゴリだけ**（決め打ちで並べない）。
     // 数えるのは語と範囲で絞る前——絞るたびにチップが消えると、
@@ -131,6 +133,13 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
         [spotSlug, spots],
     );
 
+    /**
+     * **一覧は、地図の見えている範囲の中を近い順**（2026-12-02 owner「あいうえお順ではなく」）。範囲の外は消さずに後ろへ
+     * （`sortByViewport`）。地図のピンには並びは関係ないので、一覧にだけ使う（ピンの配列を変えると全部描き直しになる）
+     */
+    const listPhotos = useMemo(() => sortByViewport(filtered, (p) => p.coords, viewport), [filtered, viewport]);
+    const listSpots = useMemo(() => sortByViewport(shownSpots, (s) => s, viewport), [shownSpots, viewport]);
+
     // シートに出す「同じ撮影地の別の写真」と「この場所の写真を見る」の行き先。
     // **撮影地の文字列が完全に同じものだけ**を同じ場所とみなす（集約ページの
     // 「緩い一致」はここでは使わない——「パリ」と「パリ, フランス」を寄せると、
@@ -157,6 +166,24 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     // いまは絞るだけ——上の断り（「このエリアの写真 N件」）が出て、
     // 一覧で見たければ「リスト」を押す
     const onSearchArea = useCallback((b: MapBounds | null) => setArea(b), []);
+
+    /**
+     * 地図の列の上端（頁の上からの px）を `--map-top` に出す。スマホの地図の高さは「画面の高さ − これ − 下のタブ」で決める
+     * （Apple のロゴと「リーガル」をタブの裏に入れない）。上に並ぶもの（チップ・断り・数の行）で上端が変わるので、
+     * それらが変わったときと、画面の大きさが変わったときに測り直す
+     */
+    const mapColRef = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const el = mapColRef.current;
+        if (!el) return;
+        const measure = () => {
+            const top = el.getBoundingClientRect().top + window.scrollY;
+            if (Number.isFinite(top) && top > 0) el.style.setProperty("--map-top", `${Math.round(top)}px`);
+        };
+        measure();
+        window.addEventListener("resize", measure);
+        return () => window.removeEventListener("resize", measure);
+    }, [area, categories.length, loaded, approxCount, spots.length, view]);
 
     const emptyHint = !loaded && geo.length === 0
         ? (en ? "Loading photos…" : "写真を読み込み中…")
@@ -298,6 +325,15 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                                 </span>
                             )}
                         </p>
+                        {/* 位置の出どころの断り。**一覧の上の数の行に置く**（2026-12-02 owner「下の注記が下のタブに隠れない」）。
+                            地図の下に置いていた頃は、スマホでも PC でも下のタブの裏に入っていた（390x844 で注記の上端 771・タブの上端 760、
+                            1280x900 で 812 と 816・Playwright で測った）。**小さい字なので色は薄くしない** */}
+                        <p className="text-white/60" style={{ marginTop: "2px", fontSize: "12px" }} data-testid="map-approx-note">
+                            {en ? "Pins are rounded to about 1 km. " : "ピンの位置は約1km の粒度に丸めています。"}
+                            {approxCount > 0 && (en
+                                ? `${approxCount} pin${approxCount === 1 ? "" : "s"} are approximate (from place names).`
+                                : `${approxCount}枚は地名から引いたおおよその位置です。`)}
+                        </p>
 
                         {/* 公式撮影スポットの一覧。**タブで写真と分けない**
                             ——地図は1つで、公式スポットのピンと写真のピンが
@@ -310,7 +346,8 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             届かなかった。PC は左の列に常に出す（地図は右にある） */}
                         <div className={view === "list" ? "" : "hidden lg:block"}>
                             <MapSpotList
-                                spots={shownSpots}
+                                spots={listSpots}
+                                pageKey={shownSpots}
                                 total={spots.length}
                                 categoryActive={category !== "all"}
                                 searching={spotIndexPending}
@@ -339,12 +376,12 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             className={`${view === "list" ? "" : "hidden lg:block"} lg:overflow-y-auto lg:max-h-[calc(100vh-300px)] lg:pr-1`}
                             style={{ marginTop: "8px" }}
                         >
-                            <MapPhotoList photos={filtered} locale={locale} emptyHint={emptyHint} />
+                            <MapPhotoList photos={listPhotos} locale={locale} emptyHint={emptyHint} />
                         </div>
                     </div>
 
                     {/* 右（PC）／下（スマホ）: 地図 */}
-                    <div className={`${view === "map" ? "" : "hidden lg:block"} lg:flex-1 lg:min-w-0`} style={{ marginTop: "12px" }}>
+                    <div ref={mapColRef} className={`${view === "map" ? "" : "hidden lg:block"} lg:flex-1 lg:min-w-0`} style={{ marginTop: "12px" }}>
                         {/* **スマホの下限は「画面に見えている高さ」を超えない。** 固定の 320px
                             だと、横向きの iPhone（高さ 390px）ではヘッダーとタブバーを引いた
                             見える高さ（約240px）より高くなり、地図の上の1本指はページでなく
@@ -360,20 +397,15 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             spots={pinSpots}
                             onSelectSpot={onSelectSpot}
                             selectedSpotSlug={spotSheet?.slug ?? null}
-                            className="h-[62vh] min-h-[min(320px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_24px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
+                            onViewportChange={setViewport}
+                            // スマホは「画面の高さ − 地図の上端 − 下のタブ（安全域込み）− 12」（2026-12-02 判断・本番の画面写真）。
+                            // 地図の左下の Apple のロゴと「リーガル」を、下のタブより上に出す（利用の決まり）。56vh の固定では、
+                            // 絞り込みのチップと注記の2行が地図の上に増えた本番の 390x844 で、地図が 320〜793 になりタブ（760〜）の裏に入った。
+                            // 地図の上端は `--map-top`（下の `useLayoutEffect` が測る）。下限は 280px と「見えている高さ（画面 − ヘッダー −
+                            // タブ − 24）」の小さい方——横向きの iPhone（高さ 390px）で、下限が見えている高さを超えて地図の下へ抜けにくく
+                            // ならないように（`iosSafeArea.test.ts` が値で確かめる）
+                            className="h-[max(min(280px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_24px)),calc(100dvh_-_var(--map-top,320px)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_12px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
                         />
-
-                        {/* 位置の出どころの断り。**小さい字なので色は薄くしない**
-                            （white/40 は紺地で約3.7:1 ＝ 小さい文字の基準 4.5:1 に届かない） */}
-                        <p className="mt-3 text-xs text-white/60">
-                            {en
-                                ? "Pins are rounded to about 1 km. "
-                                : "ピンの位置は約1km の粒度に丸めています。"}
-                            {approxCount > 0 && (en
-                                ? `${approxCount} pin${approxCount === 1 ? "" : "s"} are approximate (from place names).`
-                                : `${approxCount}枚は地名から引いたおおよその位置です。`)}
-                        </p>
-
                     </div>
                 </div>
             )}

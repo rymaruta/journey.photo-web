@@ -28,7 +28,7 @@ export function useAppIPhone(): boolean {
  * 線の枠は付けない——電話の幅（375〜402）で枠の分だけロゴ「Journey Photo」が切れる（実測は `HeaderNav` の注記）。
  * iPad・PC・Android と、アプリの入らない iOS 17 未満には出さない（PC にはフッターの札がある）
  */
-export default function HeaderAppLink() {
+export default function HeaderAppLink({ className = "" }: { className?: string }) {
     const { locale } = useLocale();
     const en = locale === "en";
     if (!useAppIPhone()) return null;
@@ -40,7 +40,7 @@ export default function HeaderAppLink() {
             onClick={() => track("app_store_click", { placement: "header" })}
             // 見えている字（アプリ）を読み上げの名前の頭に入れる（WCAG 2.5.3）
             aria-label={en ? "App on the App Store" : "アプリをApp Storeで入手"}
-            className="inline-flex shrink-0 items-center justify-center rounded-full px-1 font-semibold text-accent whitespace-nowrap transition-colors hover:text-accent-strong active:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className={`${className} inline-flex shrink-0 items-center justify-center rounded-full px-1 font-semibold text-accent whitespace-nowrap transition-colors hover:text-accent-strong active:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
             style={{ minHeight: 44, minWidth: 44, fontSize: "13px", lineHeight: "18px", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
         >
             <span aria-hidden="true">{en ? "App" : "アプリ"}</span>

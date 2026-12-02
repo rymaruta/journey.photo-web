@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 
 /**
  * user API の HTTP API に経路を足す**別のスタック**（`api-user/serverless.*.yml`）の決まり
@@ -58,11 +59,12 @@ const MOVED: Record<string, string[]> = {
 /**
  * user API より**先に**配るスタック。user API の段（`HttpApiStage` の RouteSettings）がこれらの経路に
  * 流量の設定を付けるので、経路が先に要る。AI の口（trip-ai）は 2026-11-25 に足した（AWS の見直し 2・ほかより厳しくする）。
+ * Apple の地図のトークンの口（mapkit）は 2026-12-02 に足した（札 journey.photo-ios#798・秒 2）。
  *
  * 🔴 Apple でサインイン（apple-signin）は 2026-12-01 に外し、ジョブの最後へ移した（`LAST_IN_JOB`）。11-29 から本番で
  * この段が毎回止まり、後ろの user API とほかのスタックが3日出なかった。経路は前から在る（`apiProtection.test.ts` の `AFTER_USER_EXISTING`）
  */
-const BEFORE_USER = ["serverless.spot-wants.yml", "serverless.google-signin.yml", "serverless.trip-ai.yml"];
+const BEFORE_USER = ["serverless.spot-wants.yml", "serverless.google-signin.yml", "serverless.trip-ai.yml", "serverless.mapkit.yml"];
 
 /** ジョブの最後に配るスタック（止まっても、ほかのスタックは先に出ている） */
 const LAST_IN_JOB = "serverless.apple-signin.yml";
@@ -244,5 +246,82 @@ describe("反映が1つの段で止まっても、ほかのスタックは出る
         const apple = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(steps[steps.length - 1])![1]);
         // ふだんの1回は全部で 7 分前後（11-29 07:05 の成功の回・12-01 の staging の回）
         expect(apple + 8).toBeLessThanOrEqual(jobLimit);
+    });
+});
+
+/**
+ * serverless 3（aws-sdk v2）の問い合わせが返事を待ち続けて、Apple の段が何も出さずに6分止まった件（2026-12-02 判断・
+ * run 46857721323）。(1) 問い合わせを 20 秒で切る `AWS_CLIENT_TIMEOUT` がワークフロー全体にある
+ * (2) Apple の段は4分で切り、時間切れ（124）のときだけ1回だけ流し直す、を見る。
+ * 外す条件: aws-sdk v3 を使う後継へ移したら、この試験ごと外す
+ */
+describe("serverless の問い合わせが止まっても、段の上限まで待たない（2026-12-02 判断・run 46857721323）", () => {
+    const wf = readFileSync(join(ROOT, ".github/workflows/deploy-api.yml"), "utf8");
+    const job = wf.slice(wf.indexOf("\n  deploy-user-api:"));
+    const steps = job.split(/\n {6}- (?=name: |uses: )/).slice(1);
+    const apple = steps.find((st) => st.startsWith("name: Serverless deploy（Apple でサインイン・別スタック）"))!;
+    /** コメント行を落とす（注記に書いてあるだけで緑にしない） */
+    const code = (src: string) => src.split("\n").filter((l) => !l.trimStart().startsWith("#")).join("\n");
+
+    it("AWS_CLIENT_TIMEOUT はワークフロー全体の env にあり、SDK の既定（2分）より十分短い", () => {
+        const top = code(wf.slice(0, wf.indexOf("\njobs:")));
+        const env = top.slice(top.indexOf("\nenv:"));
+        const m = /^ {2}AWS_CLIENT_TIMEOUT: "(\d+)"$/m.exec(env);
+        expect(m, "ワークフローの env に AWS_CLIENT_TIMEOUT が無い").not.toBeNull();
+        const ms = Number(m![1]);
+        expect(ms).toBeGreaterThanOrEqual(10_000);
+        expect(ms).toBeLessThanOrEqual(30_000);
+        // ジョブや段で上書きして外していない
+        expect(code(wf.slice(wf.indexOf("\njobs:")))).not.toMatch(/AWS_CLIENT_TIMEOUT/);
+    });
+
+    it("Apple の段は serverless を 240 秒で切って配り、段の上限は2回分より長い", () => {
+        expect(apple).toBeDefined();
+        const run = code(apple);
+        expect(run).toMatch(/\n {12}timeout 240 npx serverless@3 deploy --verbose --config serverless\.apple-signin\.yml /);
+        expect(run.match(/npx serverless@3 deploy/g)).toHaveLength(1);
+        const limit = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(apple)![1]);
+        expect(limit * 60).toBeGreaterThanOrEqual(2 * 240 + 30);
+    });
+
+    /** 段の中の「流し直す」所だけを取り出し、serverless を差し替えて本当に流す */
+    const retryBlock = (() => {
+        const run = code(apple);
+        const start = run.indexOf("\n          rc=0\n");
+        const end = run.indexOf("\n          fi", start);
+        return start > 0 && end > start ? run.slice(start, end + "\n          fi".length) : "";
+    })();
+    const runWith = (codes: number[]) => {
+        const script = [
+            "set -euo pipefail",
+            `codes=(${codes.join(" ")}); n=0`,
+            'deploy_apple() { n=$((n+1)); echo "call $n" >&2; return "${codes[$((n-1))]}"; }',
+            retryBlock,
+            'echo "calls=$n"',
+        ].join("\n");
+        const r = spawnSync("bash", ["-c", script], { encoding: "utf8" });
+        const calls = (r.stderr.match(/^call \d+$/gm) ?? []).length;
+        return { status: r.status, calls, stdout: r.stdout };
+    };
+
+    it("流し直す所を取り出せる", () => {
+        expect(retryBlock).toContain("deploy_apple");
+    });
+
+    it("時間切れ（124）のときだけ1回だけ流し直し、2回目が通れば段は通る", () => {
+        expect(runWith([124, 0])).toMatchObject({ status: 0, calls: 2 });
+        expect(runWith([124, 0]).stdout).toContain("::warning::");
+    });
+
+    it("2回目も時間切れなら、3回目は流さずに落とす", () => {
+        expect(runWith([124, 124, 0])).toMatchObject({ status: 124, calls: 2 });
+    });
+
+    it("124 以外の失敗は流し直さずにそのまま落とす", () => {
+        expect(runWith([1, 0])).toMatchObject({ status: 1, calls: 1 });
+    });
+
+    it("1回目で通れば流し直さない", () => {
+        expect(runWith([0, 0])).toMatchObject({ status: 0, calls: 1 });
     });
 });

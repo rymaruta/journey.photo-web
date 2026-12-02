@@ -15,6 +15,8 @@ import dynamic from "next/dynamic";
 import { HEADER_ICON_BTN, HEADER_ICON_BTN_STYLE, HEADER_ICON_STYLE } from "./headerIcon";
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import HeaderAppLink, { useAppIPhone } from "./HeaderAppLink";
+import HeaderMessagesLink from "./HeaderMessagesLink";
+import { useDmInbox } from "../../lib/hooks/useDmInbox";
 
 /**
  * **お知らせのベルは、ログインしている人のときだけ読み込む**（2026-11-11 判断・札 journey.photo-ios#527）。
@@ -30,7 +32,7 @@ const NotificationsBell = dynamic(() => import("./NotificationsBell"), {
 
 export default function HeaderNav({ className = "" }: { className?: string }) {
     const router = useRouter();
-    const { isAuthenticated, isAdminUser, isGeneralUser, logout, loading } = useAuth();
+    const { isAuthenticated, isAdminUser, isGeneralUser, logout, loading, userId } = useAuth();
     const { locale, labels } = useLocale();
 
     useEffect(() => {
@@ -150,29 +152,40 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
 
     // **アプリを入れられる iPhone では「アプリ」が1つ増える**（2026-11-20 札 journey.photo-ios#666）。ロゴ「Journey Photo」を切らないよう、
     // 並びの隙間を 8 → 4 に詰め、「ログイン」の字リンクは下のタブに任せる（どれも当たりは 44 のまま）。
-    // 実測（390px の容れ物・2026-11-20）: 右の並び「アプリ・登録・☰」は 153px。375〜440px で切れない（「Journey Photo」は
+    // 実測（390px の容れ物・2026-11-20。字は当時の「登録」）: 右の並び「アプリ・登録・☰」は 153px。375〜440px で切れない（「Journey Photo」は
     // 容れ物の serif で 130・Charter でも切れない。幅の広い DejaVu Serif の太字 22px（168）だけ 375px で 14px 切れる。実機の New York はその間で、実機では見ていない）
     const appIPhone = useAppIPhone();
+    // メッセージの未読（ヘッダーのふきだしと同じ1回の答え）。360px 未満はふきだしを ☰ の中へ移すので、☰ に点で出す
+    const inbox = useDmInbox(isAuthenticated ? userId : null);
+    const dmUnread = inbox.status === "ready" ? inbox.unread : 0;
 
     return (
         <nav aria-label={locale === "en" ? "Site header" : "ヘッダー"}
-             className={`site-header__nav flex items-center ${appIPhone ? "gap-1" : "gap-2"} flex-shrink-0 ${className}`}>
+             className={`site-header__nav flex items-center ${appIPhone && !isAuthenticated ? "gap-1" : "gap-2"} flex-shrink-0 ${className}`}>
             {/* **右はお知らせ（ログイン中）とメニューの2つだけ・地を持たない**（2026-10-30 判断・束 0b C2・
                 iOS のホームのバーと同じ）。以前は左に「ユーザーを探す」の虫眼鏡を置き、お知らせとメニューを
                 地の付いたガラスの丸い札（`.header-glass`）に入れていた。探すは下の札（`BottomNav`）に任せる。
                 「ユーザーを探す」の行き先は消さず、メニューの1行に移した（下） */}
             {/* **iPhone だけ「アプリ」**（2026-11-20 owner 判断・札 journey.photo-ios#666）。Safari にも出す。
                 上の帯を × で閉じた後も、ここから App Store へ行ける。並びの左端（お知らせ・メニューの前） */}
-            <HeaderAppLink />
+            {/* 2026-12-02（札 journey.photo-ios#796）: ログイン中はメッセージが増えたので、狭い電話（400px 未満）では「アプリ」を出さない。
+                ログインの前は 375px 未満だけ出さない（「新規登録」の字が長く、360px でロゴが 10px 切れた）。**ログイン中の隙間は 8**（44 の押し面の中心どうしを 52 空ける・
+                人間工学の「必ず」3）。360px 未満はそれでも入らないので、ふきだしを ☰ の中へ移す（未読は ☰ に点）。
+                実測（Chromium・iPhone の UA・ロゴの字 119〜130px）: 320・360・375・390px でロゴが切れない（`scripts/e2e-smoke.mjs` の上のバーの節が見張る） */}
+            <HeaderAppLink className={isAuthenticated ? "max-[399px]:hidden" : "max-[374px]:hidden"} />
+            {/* メッセージ（ふきだし・2026-12-02 札 journey.photo-ios#796）。iOS のホームのバーと同じ「メッセージ → お知らせ → メニュー」。
+                Web に会話の画面ができるまでは行き先が使い方の頁（`HeaderMessagesLink` の注記） */}
+            {isAuthenticated && <HeaderMessagesLink className="max-[359px]:hidden" />}
             {/* 通知ベル: 「あなたの写真が誰かを旅立たせました」が届く */}
             {isAuthenticated && <NotificationsBell />}
-            {/* **未ログインの人にだけ「ログイン」の文字リンクと「登録」**（ログインは 2026-11-09 owner「任せる」・入口の案A の最小。
-                登録は同日 owner 承認「はい」・9人のレビュー: 登録の入口が ☰ の6項目目だけだった）。
+            {/* **未ログインの人にだけ「ログイン」の文字リンクと「新規登録」**（ログインは 2026-11-09 owner「任せる」・入口の案A の最小。
+                登録は同日 owner 承認「はい」・9人のレビュー: 登録の入口が ☰ の6項目目だけだった。字は 2026-12-02 に「登録」から
+                「新規登録」へ。ホーム・☰・ログインのお願いと同じ呼び名・札 journey.photo-ios#796）。
                 どちらも `next/link` の文字リンク。**最初の HTML にも初回の描画にも出ない**——`AuthProvider` の初期値が `loading: true` で、
                 判定中は出さない（ログイン済みの人に一瞬出ないように・☰ の中の行と同じ判断）ので、認証が確定したあとにクライアントで出る。
-                出る瞬間にロゴの幅が動かないよう、ロゴの切れ方は「登録」だけが並んだ幅でも切れないことを実測している（下のログインの注記）。ログイン・登録の画面そのものでは出さない。
+                出る瞬間にロゴの幅が動かないよう、ロゴの切れ方は「新規登録」だけが並んだ幅でも切れないことを実測している（下のログインの注記）。ログイン・登録の画面そのものでは出さない。
                 ログインは地の無い文字（高さ 44px・字 14px・輪は他のヘッダーの押し面と同じ白60%）。
-                登録は**白の塗りに墨の字**（板 05・写真を持つ画面の主ボタン＝白。ホームの「参加する」と同じ。見た目 36・当たり 44・字 13）。
+                登録は**白の塗りに墨の字**（板 05・写真を持つ画面の主ボタン＝白。見た目 36・当たり 44・字 13。左右の余白は 400px 未満で 10、以上で 14）。
                 2つ目の真鍮の塗りは置かない */}
             {!loading && !isAuthenticated && !(pathname ?? "").startsWith(ROUTES.LOGIN) && !(pathname ?? "").startsWith(ROUTES.SIGNUP) && (
                 <>
@@ -181,10 +194,10 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                     prefetch={false}
                     data-testid="header-login"
                     onClick={() => track("nav_click", { area: "header", dest: "login" })}
-                    // **414px 未満では出さない**（2026-11-09）: 右側が「ログイン・登録・☰」で約194px になり、ロゴ「Journey Photo」が
-                    // 320〜375px で切れた（実測）。ログインは下のタブにある。登録は常に残す。414px 以上は両方（実測: 400px は余白16px で薄いので 414 にした）
+                    // **440px 未満では出さない**（2026-11-09 は 414px。2026-12-02 に「新規登録」へ替えて 414px でロゴが 5px 切れたので 440 に上げた・実測）。
+                    // ログインは下のタブにある。登録は常に残す
                     // アプリを入れられる iPhone では出さない（右に「アプリ」が入るので・2026-11-20 札 #666。ログインは下のタブにある）
-                    className={`${appIPhone ? "hidden" : "hidden min-[414px]:inline-flex"} items-center justify-center rounded-full px-3 text-white/85 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60`}
+                    className={`${appIPhone ? "hidden" : "hidden min-[440px]:inline-flex"} items-center justify-center rounded-full px-3 text-white/85 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60`}
                     style={{ minHeight: "44px", minWidth: "44px", fontSize: "14px", lineHeight: "20px", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                 >
                     {locale === "en" ? "Log in" : "ログイン"}
@@ -194,11 +207,11 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                     prefetch={false}
                     data-testid="header-signup"
                     onClick={() => track("nav_click", { area: "header", dest: "signup" })}
-                    // 見た目 36・当たりは上下 4 ずつ広げて 44（ホームの「参加する」と同じ形）
-                    className="relative inline-flex items-center justify-center rounded-full bg-primary text-ink font-semibold whitespace-nowrap px-[14px] hover:brightness-110 transition before:absolute before:inset-x-0 before:-inset-y-[4px] before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                    // 見た目 36・当たりは上下 4 ずつ広げて 44（`INLINE_BTN` と同じ形）
+                    className="relative inline-flex items-center justify-center rounded-full bg-primary text-ink font-semibold whitespace-nowrap px-[10px] min-[400px]:px-[14px] hover:brightness-110 transition before:absolute before:inset-x-0 before:-inset-y-[4px] before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                     style={{ minHeight: "36px", minWidth: "44px", fontSize: "13px", lineHeight: "18px", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                 >
-                    {locale === "en" ? "Sign up" : "登録"}
+                    {locale === "en" ? "Sign up" : "新規登録"}
                 </Link>
                 </>
             )}
@@ -227,6 +240,11 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                 className={HEADER_ICON_BTN}
             >
                 {open ? <XMarkIcon aria-hidden="true" style={HEADER_ICON_STYLE} /> : <Bars3Icon aria-hidden="true" style={HEADER_ICON_STYLE} />}
+                {/* 360px 未満はメッセージが ☰ の中にあるので、未読を ☰ に真鍮の点で出す（お知らせのベルと同じ 8px・黒 2px の縁） */}
+                {!open && dmUnread > 0 && (
+                    <span aria-hidden="true" data-testid="menu-unread-dot" className="absolute rounded-full bg-accent min-[360px]:hidden"
+                          style={{ top: 10, right: 10, width: 8, height: 8, boxShadow: "0 0 0 2px var(--color-bar)" }} />
+                )}
             </button>
 
             {/* メニューは body へポータルする。以前ヘッダーが backdrop-blur を持っていた頃、
@@ -288,6 +306,16 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                         {locale === "en" ? "Photography guides" : "写真とカメラの教科書"}
                                     </button>
                                 </li>
+                                {/* メッセージ: 360px 未満だけ（上のバーに入りきらないふきだしをここへ移す・2026-12-02 札 #796）。未読は数で言う */}
+                                {isAuthenticated && (
+                                    <li className="min-[360px]:hidden" style={{ margin: 0, padding: 0 }}>
+                                        <button onClick={() => handleNavigation(ROUTES.HELP_PAGE("messages"))} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}
+                                                data-testid="menu-messages">
+                                            {locale === "en" ? "Messages" : "メッセージ"}
+                                            {dmUnread > 0 && <span className="ml-2 text-accent tabular-nums" style={{ fontSize: "13px" }}>{locale === "en" ? `${dmUnread} unread` : `未読 ${dmUnread}件`}</span>}
+                                        </button>
+                                    </li>
+                                )}
                                 {/* いいねした写真: **ログイン中だけ**（2026-11-09 から。未ログインのいいねは端末に溜めない・
                                     以前に端末へ残ったお気に入りも出さない＝空の頁にしかならない） */}
                                 {isAuthenticated && (

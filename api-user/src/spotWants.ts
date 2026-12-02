@@ -6,6 +6,10 @@ import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { JSON_HEADERS, jsonError } from "./http";
 import { requireEnv } from "./env";
 import LEDGER from "./data/lightLedger.json";
+import { ipBucket } from "./ipBucket";
+
+// 回線のまとまり（IPv6 は /64）。Apple の地図のトークンの口（`mapkitToken.ts`）も使うので分けた
+export { ipBucket };
 
 /**
  * **みんなの「行きたい」を数える**（2026-11-11 owner「撮影スポットを払う」の②・設計は案の資料の第7章「詳しく」）。
@@ -174,25 +178,6 @@ async function daySalt(day: string): Promise<string> {
 
 export function hashIp(ip: string, salt: string): string {
     return createHash("sha256").update(`${salt}:${ipBucket(ip)}`).digest("base64url").slice(0, 22);
-}
-
-/**
- * 回線のまとまり。IPv4 はそのまま、**IPv6 は先頭の /64 にまとめる**（2026-11-11 確かめ役の指摘 B3）。
- * IPv6 は1つの回線（家・携帯の1台）に /64 がまるごと配られ、下の 64 ビットは端末が自由に替えられる——
- * そのまま数えると、アドレスを替えるだけで回線の上限を越えられる
- */
-export function ipBucket(ip: string): string {
-    const v = ip.trim().toLowerCase();
-    if (!v.includes(":")) return v;
-    // "::ffff:1.2.3.4"（IPv4 を IPv6 で書いた形）は IPv4 として数える
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v);
-    if (mapped) return mapped[1];
-    const [head, tail = ""] = v.split("::");
-    const left = head ? head.split(":") : [];
-    const right = tail ? tail.split(":") : [];
-    const fill = v.includes("::") ? Array(Math.max(0, 8 - left.length - right.length)).fill("0") : [];
-    const groups = [...left, ...fill, ...right].map((g) => (parseInt(g || "0", 16) || 0).toString(16));
-    return `${groups.slice(0, 4).join(":")}::/64`;
 }
 
 /** 同じ端末・同じ撮影スポットはその月1回。初めてなら true（印を付ける） */

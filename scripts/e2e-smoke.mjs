@@ -470,7 +470,7 @@ async function runChecks(browser, eng) {
     // 撮影地マップ（`/map`）。**このスモークが一度も開いていなかった**のに、
     // 台帳には実在の不具合が記録されている画面——`2922526f` で
     // 「**地図が固定ヘッダーを覆い、メニューボタンが見えないまま押せた**」を
-    // 直している（Leaflet のペインがページ全体の重なり順に出ていた）。
+    // 直している（当時の Leaflet のペインがページ全体の重なり順に出ていた）。
     // `expectMenuWorks` は覆いを `elementFromPoint` で見るので、まさに
     // その形を捕まえる。
     //
@@ -804,11 +804,11 @@ async function runChecks(browser, eng) {
         if (fs.existsSync(path.join(OUT, "map.html"))) {
             await gotoSettled(page, `http://localhost:${PORT}/map`);
             await waitForHydration(page);
-            // 地図（Leaflet）は後から読み込まれる
-            await page.waitForSelector(".leaflet-container", { timeout: 10000 }).catch(() => {});
+            // 地図（Apple の地図か予備の MapLibre）は後から読み込まれる
+            await page.waitForSelector(".photo-map-shell", { timeout: 10000 }).catch(() => {});
             const layout = await page.evaluate(() => {
                 const list = document.querySelector("[data-testid='map-spot-list']");
-                const map = document.querySelector(".leaflet-container");
+                const map = document.querySelector(".photo-map-shell");
                 return {
                     listShown: !!list && list.offsetParent !== null,
                     mapTop: map ? Math.round(map.getBoundingClientRect().top + window.scrollY) : -1,
@@ -1236,6 +1236,92 @@ async function waitZoomStill(page, timeout = 5000) {
     return page.waitForFunction(() => document.querySelector('[data-testid="home-japan-map-wrap"]')?.getAttribute("data-zoom") === "still", null, { timeout }).then(() => true).catch(() => false);
 }
 
+/**
+ * ホームの日本地図は 2026-12-02（札 journey.photo-ios#796）から下のほうの行「日本地図から探す」に畳んである
+ * （`HomeMoreRows`・`<details>`）。閉じていたら行を押して開く（地図から県へ行って戻った `#pref=` のときは開いて出る）
+ */
+async function openHomeMap(page) {
+    await page.evaluate(() => {
+        const d = document.querySelector('[data-testid="home-map-details"]');
+        if (d && !d.open) d.querySelector("summary")?.click();
+    });
+    await page.waitForFunction(() => document.querySelector('[data-testid="home-map-details"]')?.open === true, null, { timeout: 5000 }).catch(() => {});
+}
+
+/**
+ * **上のバーの幅ごとの形**（2026-12-02 札 journey.photo-ios#796 の確かめ役）。jsdom は幅を測れないので、実ブラウザで幅ごとに見る:
+ *  - ロゴ「Journey Photo」が切れない（字の `scrollWidth` が箱に収まる）
+ *  - ログイン中は、iPhone でも 400px 未満では「アプリ」を出さない。360px 未満はふきだしを ☰ の中へ移す
+ *  - 見えている押せるものの中心どうしが 50px 以上離れている（人間工学の「必ず」3）
+ * `SMOKE_ONLY=header` でこの節だけ回す
+ */
+async function runHeaderWidthChecks(browser, eng) {
+    console.log(`\n[${eng}][1h] 上のバーの幅ごとの形`);
+    if (!SIGNED_IN_CLIENT_ID) { check(`[${eng}] 上のバー: Client ID が渡っている`, false, "NEXT_PUBLIC_COGNITO_CLIENT_ID が空"); return; }
+    const sub = "00000000-0000-4000-8000-00000000beef";
+    const now = Math.floor(Date.now() / 1000);
+    const common = { sub, exp: now + 3600, iat: now, "cognito:groups": ["user"] };
+    const idToken = fakeJwt({ ...common, aud: SIGNED_IN_CLIENT_ID, token_use: "id", "cognito:username": sub, email: "smoke@example.com", email_verified: true });
+    const accessToken = fakeJwt({ ...common, client_id: SIGNED_IN_CLIENT_ID, token_use: "access", username: sub, scope: "aws.cognito.signin.user.admin" });
+    const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+    for (const signedIn of [false, true]) {
+        for (const w of [320, 360, 375, 390, 414, 440]) {
+            const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, hasTouch: true, isMobile: true, userAgent: IPHONE_UA, serviceWorkers: "block" });
+            await sealContext(ctx);
+            if (signedIn) {
+                await ctx.route("**://*.execute-api.*.amazonaws.com/**", (route) => route.fulfill({
+                    status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+                    body: JSON.stringify(signedInApiBody(route.request().url(), route.request().method(), [])),
+                }));
+                await ctx.addInitScript(({ cid, s, id, at, version }) => {
+                    try {
+                        const k = `CognitoIdentityServiceProvider.${cid}`;
+                        localStorage.setItem(`${k}.LastAuthUser`, s);
+                        localStorage.setItem(`${k}.${s}.idToken`, id);
+                        localStorage.setItem(`${k}.${s}.accessToken`, at);
+                        localStorage.setItem(`${k}.${s}.refreshToken`, "smoke");
+                        localStorage.setItem(`${k}.${s}.clockDrift`, "0");
+                        // 同意の版は `lib/utils/legalConsent.ts` から読んだ値（上の `LEGAL_CONSENT_VERSION`）を書く
+                        localStorage.setItem("legal.consent.version", version);
+                    } catch { /* 無ければそのまま */ }
+                }, { cid: SIGNED_IN_CLIENT_ID, s: sub, id: idToken, at: accessToken, version: LEGAL_CONSENT_VERSION });
+            }
+            const page = await ctx.newPage();
+            const tag = `[${eng}] 上のバー ${signedIn ? "ログイン中" : "ログインの前"} ${w}px`;
+            try {
+                await gotoSettled(page, `http://localhost:${PORT}/`);
+                await waitForHydration(page);
+                if (signedIn) await page.waitForSelector('[data-e2e="menu-toggle"]', { timeout: 10000 }).catch(() => {});
+                await page.waitForTimeout(800);
+                const m = await page.evaluate(() => {
+                    const nav = document.querySelector("nav.site-header__nav");
+                    const header = nav?.closest("header");
+                    const logo = header ? [...header.querySelectorAll("a")].find((a) => /Journey Photo/.test(a.textContent || "")) : null;
+                    const text = logo ? [...logo.querySelectorAll("*")].find((e) => e.children.length === 0 && /Journey Photo/.test(e.textContent || "")) ?? logo : null;
+                    const shown = nav ? [...nav.querySelectorAll(":scope > a, :scope > button, :scope > div > button")]
+                        .filter((e) => e.checkVisibility?.() ?? (e.getClientRects().length > 0)) : [];
+                    const centers = shown.map((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }).sort((a, b) => a - b);
+                    const gaps = centers.slice(1).map((c, i) => Math.round(c - centers[i]));
+                    const vis = (sel) => { const e = document.querySelector(sel); return !!e && (e.checkVisibility?.() ?? e.getClientRects().length > 0); };
+                    return { cut: text ? text.scrollWidth - text.clientWidth : -1, gaps, app: vis('[data-testid="header-app"]'), msg: vis('[data-testid="header-messages"]') };
+                });
+                check(`${tag}: ロゴが切れない`, m.cut === 0, `はみ出し ${m.cut}px`);
+                check(`${tag}: 押せるものの中心どうしが 50px 以上`, m.gaps.every((g) => g >= 50), JSON.stringify(m.gaps));
+                if (signedIn) {
+                    check(`${tag}: 「アプリ」は 400px 以上だけ`, m.app === (w >= 400), `出ている: ${m.app}`);
+                    check(`${tag}: ふきだしは 360px 以上だけ（未満は ☰ の中）`, m.msg === (w >= 360), `出ている: ${m.msg}`);
+                } else {
+                    check(`${tag}: 「アプリ」は 375px 以上だけ`, m.app === (w >= 375), `出ている: ${m.app}`);
+                }
+            } catch (e) {
+                check(`${tag}: 測れた`, false, String(e?.message ?? e));
+            } finally {
+                await ctx.close();
+            }
+        }
+    }
+}
+
 async function runHomeMapChecks(browser, eng) {
     const shots = process.env.SMOKE_HOME_MAP_SHOTS || "";
     const shot = async (page, name, clip) => {
@@ -1253,6 +1339,7 @@ async function runHomeMapChecks(browser, eng) {
     await gotoSettled(page, home);
     const hydrated = await waitForHydration(page);
     check(`[${eng}] 地図: Reactがハイドレーションを完了する`, hydrated);
+    await openHomeMap(page);
     const map = page.locator('[data-testid="home-japan-map"]');
     await map.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector("a[data-s][tabindex]"), null, { timeout: 10000 }).catch(() => {});
@@ -1513,6 +1600,7 @@ async function runHomeMapChecks(browser, eng) {
     const dbag = attachDiagnostics(dpage);
     await gotoSettled(dpage, home);
     await waitForHydration(dpage);
+    await openHomeMap(dpage);
     await dpage.locator('[data-testid="home-japan-map"]').scrollIntoViewIfNeeded();
     await dpage.waitForFunction(() => document.querySelector("a[data-s][tabindex]"), null, { timeout: 10000 }).catch(() => {});
     const dsheet = dpage.locator('[data-testid="home-japan-map-panel"]');
@@ -1756,10 +1844,11 @@ async function main() {
             ranEngines.push(eng);
             console.log(`\n===== エンジン: ${eng} =====`);
             try {
-                // `SMOKE_ONLY` は手元の確認用（homemap・signupfold・federated のどれか1つだけ回す）
+                // `SMOKE_ONLY` は手元の確認用（homemap・header・signupfold・federated のどれか1つだけ回す）
                 const only = process.env.SMOKE_ONLY;
                 if (!only) await runChecks(browser, eng);
                 if (!only || only === "homemap") await runHomeMapChecks(browser, eng);
+                if (!only || only === "header") await runHeaderWidthChecks(browser, eng);
                 if (!only || only === "signupfold") await runSignupFoldChecks(browser, eng);
                 if (!only || only === "federated") await runFederatedChecks(browser, eng);
             } finally {
