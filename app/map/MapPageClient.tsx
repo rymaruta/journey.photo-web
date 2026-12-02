@@ -401,8 +401,10 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             // スマホは「画面の高さ − 地図の上端 − 下のタブ（安全域込み）− 12」（2026-12-02 判断・本番の画面写真）。
                             // 地図の左下の Apple のロゴと「リーガル」を、下のタブより上に出す（利用の決まり）。56vh の固定では、
                             // 絞り込みのチップと注記の2行が地図の上に増えた本番の 390x844 で、地図が 320〜793 になりタブ（760〜）の裏に入った。
-                            // 地図の上端は `--map-top`（下の `useLayoutEffect` が測る）。下限 280px（低い画面では頁を送って見る）
-                            className="h-[max(280px,calc(100dvh_-_var(--map-top,320px)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_12px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
+                            // 地図の上端は `--map-top`（下の `useLayoutEffect` が測る）。下限は 280px と「見えている高さ（画面 − ヘッダー −
+                            // タブ − 24）」の小さい方——横向きの iPhone（高さ 390px）で、下限が見えている高さを超えて地図の下へ抜けにくく
+                            // ならないように（`iosSafeArea.test.ts` が値で確かめる）
+                            className="h-[max(min(280px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_24px)),calc(100dvh_-_var(--map-top,320px)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_12px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
                         />
                     </div>
                 </div>
