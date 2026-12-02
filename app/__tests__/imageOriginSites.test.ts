@@ -153,11 +153,15 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/SpotsEntry.tsx", "s.src",
      "ホームの「いまの季節の観光スポット」の写真。上と同じ値（`homeSeasonalSpots`）で、"
      + "ビルド時にサーバーが選んで props で渡す。利用者が上げた写真ではない"],
-    ["app/components/SpotGuideClient.tsx", "cover!.src",
-     "公式撮影地ガイドの代表写真。**利用者が上げた写真ではない**——運営が台帳"
+    ["app/components/SpotHero.tsx", "x.src",
+     "観光スポットの頁の上の写真の列（2026-12-02・代表写真と作例）。**利用者が上げた写真ではない**。代表写真は運営が台帳"
      + "（`content/spots.json`）に書いたサイト内のパス（`/spots/x.jpg`）で、"
      + "CloudFront の写真URLではないので `publicImageUrl` を通す対象ではない。"
-     + "外部へのホットリンクは型の規約で禁じている（`SpotCoverImage.src`）"],
+     + "外部へのホットリンクは型の規約で禁じている（`SpotCoverImage.src`）。"
+     + "作例は Wikimedia Commons のサムネイル（upload.wikimedia.org）、Flickr の画像（live.staticflickr.com）、"
+     + "サイトに置いた環境省・県の観光協会などの写真（サーバー側で `publicImageUrl` を通したこのサイトの URL）。"
+     + "読み込み元がこの3つ（`SAMPLE_IMAGE_ORIGINS`）であることはサーバー側（`lib/data/spotSamples.ts` の `toSpotSample`）で確かめてある。"
+     + "こちらで複製しない（元画像の位置情報を配らない）ため、直接読む（`docs/spot-samples-commons.md`）"],
     ["app/swipe/SwipeClient.tsx", "current.src",
      "観光スポットを払う画面（2026-11-11）の写真。`/app/data/swipe.json`（`lib/data/swipeDeck.ts`）の `src`＝"
      + "`spotCoverImage` の値（サイトに置いた `/images/spots/…`）。**利用者が上げた写真ではない**"],
@@ -167,13 +171,7 @@ const EXEMPT: Array<[string, string, string]> = [
      + "サイトの `/images/spots/<slug>.jpg`）。**利用者が上げた写真ではない**ので"
      + "`publicImageUrl` を通す対象ではない。日ごとのファイル（`quizFeed.ts`）から受け取る"],
     // (a) 自分の配信ではない
-    ["app/components/SpotGuideClient.tsx", "small ?? s.src",
-     "撮影地の作例（Wikimedia Commons のサムネイル・upload.wikimedia.org、Flickr の画像・live.staticflickr.com、"
-     + "サイトに置いた環境省・県の観光協会などの写真＝サーバー側で `publicImageUrl` を通したこのサイトの URL）。"
-     + "**利用者が上げた写真ではない**。"
-     + "読み込み元がこの3つ（`SAMPLE_IMAGE_ORIGINS`）であることはサーバー側（`lib/data/spotSamples.ts` の `toSpotSample`）で確かめてある。"
-     + "こちらで複製しない（元画像の位置情報を配らない）ため、直接読む（`docs/spot-samples-commons.md`）"],
-    ["app/components/SpotGuideClient.tsx", "srcSet",
+    ["app/components/SpotHero.tsx", "x.srcSet",
      "上と同じ作例の縮小版（`lib/utils/commonsThumb.ts` が Commons の標準の幅の URL を作る）"],
     ["app/components/MiniPlayer.tsx", "artwork", "曲のアートワーク（`safeSongArtworkUrl` を通した別オリジン）"],
     ["app/components/MusicCard.tsx", "artwork", "曲のアートワーク（MiniPlayer と同じ値）"],

@@ -273,3 +273,15 @@ describe("払ったあとの札（動きあり）", () => {
         expect(now.getAttribute("src")).not.toBe(nextSlug);
     });
 });
+
+// 2026-12-02 判断: Web の「行きたい」は、観光スポットの頁と同じ板の旗（以前はハート＝写真の「いいね」と紛れた）
+describe("「行きたい」の印", () => {
+    it("ボタンの印は旗（白い塗りの上なので墨のまま）。ハートは使わない", async () => {
+        show();
+        await screen.findByTestId("swipe-card");
+        const svg = screen.getByTestId("swipe-want").querySelector("svg")!;
+        expect(svg.getAttribute("data-icon")).toBe("want-flag");
+        expect(svg.getAttribute("stroke")).toBe("currentColor");
+        expect(svg.getAttribute("class") ?? "").not.toContain("text-accent");
+    });
+});

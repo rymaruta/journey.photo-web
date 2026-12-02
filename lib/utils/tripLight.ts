@@ -10,7 +10,7 @@
 //   - 日付は `planDayDate`（その日の日付 → 無ければ出発日から数える・帰着日を越えない）。推測はしない。
 //     アプリの `TripPlanText.dayDate` と同じ
 //   - スポットは台帳の撮影スポット（`kind: "spot"`）だけ。座標と時刻帯は本文（`/app/data/spots/<slug>.json`）から
-//   - 時刻は**旅先の時計**、言い分けは撮影の光の表と同じ（`dayLightCells`）。天気は含まない
+//   - 時刻は**旅先の時計**、言い分けは観光スポットの頁の月別の光の表と同じ（`dayLightCells`）。天気は含まない
 
 import type { TripPlan, TripDay } from "../hooks/useTripPlans";
 

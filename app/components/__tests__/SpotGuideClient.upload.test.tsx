@@ -6,7 +6,7 @@ import type { Spot } from "@/lib/data/spots";
 import type { Photo } from "@/lib/data/photos";
 
 /**
- * **スポットの画面の「ここで撮った写真を投稿する」は、スポットを運ぶ。**
+ * **スポットの画面の「ここで撮った写真を載せる」は、スポットを運ぶ。**
  * 運ばないと、投稿画面は `spotId` を送れず、その写真はこの一覧に並ばない。
  * 戻ってきたとき（`?posted=1`）は、まだ並んでいないことを言う（静的なページなので）。
  */
@@ -46,13 +46,13 @@ beforeEach(() => {
 describe("スポットの画面から投稿へ", () => {
     it("写真が0枚: 投稿のリンクがスポットを運ぶ", () => {
         view();
-        const link = screen.getByRole("link", { name: "ここで撮った写真を投稿する" });
+        const link = screen.getByRole("link", { name: "最初の1枚を載せる" });
         expect(link.getAttribute("href")).toBe("/user/upload?spot=ginzan-onsen");
     });
 
     it("写真がある場所にも、スポットを運ぶ投稿のリンクがある", () => {
         view([{ id: "p1", src: "/uploads/a.jpg", title: "a", spotId: SPOT.spotId } as Photo]);
-        const link = screen.getByRole("link", { name: "ここで撮った写真を投稿する" });
+        const link = screen.getByRole("link", { name: "ここで撮った写真を載せる" });
         expect(link.getAttribute("href")).toBe("/user/upload?spot=ginzan-onsen");
     });
 
@@ -71,7 +71,7 @@ describe("スポットの画面から投稿へ", () => {
                                  photos={[]} nearby={[]} locationPath={null} />
             </ToastProvider>,
         );
-        const link = screen.getByRole("link", { name: "ここで撮った写真を投稿する" });
+        const link = screen.getByRole("link", { name: "最初の1枚を載せる" });
         expect(link.getAttribute("href")).toBe("/user/upload");
     });
 
