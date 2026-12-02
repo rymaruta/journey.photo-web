@@ -4,6 +4,7 @@ import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import Thumb from "../Thumb";
+import { PhotoZoomSource } from "../PhotoZoom";
 
 /**
  * **ほかの新しい写真**（ログインの前のホームの、ひと回りの写真の後ろ・札 journey.photo-ios#796・2026-12-02）。
@@ -13,7 +14,7 @@ import Thumb from "../Thumb";
  * （撮影地は読み上げの名前＝`alt` が持つ）。
  *
  * 2026-12-02 判断: さがすの格子（`GalleryGrid`）は使い回さない。あちらは並べ替え・題・件数の札まで持つ「さがす」の部品で、
- * 同じ時期に別の担当が写真を開く動きを直している。ホームは写真の頁へのリンクを並べるだけなので、ここで小さく持つ
+ * ホームは写真の頁へのリンクを並べるだけなので、ここで小さく持つ。写真を開く動きの札（`PhotoZoomSource`）は同じ部品を使う
  */
 export default function HomePhotoGrid({ photos, locale }: { photos: readonly Photo[]; locale: Locale }) {
     if (photos.length === 0) return null;
@@ -24,7 +25,10 @@ export default function HomePhotoGrid({ photos, locale }: { photos: readonly Pho
                     <Link href={ROUTES.PHOTO(p.id)} prefetch={false} data-photo-id={p.id}
                           className="relative block overflow-hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                           style={{ aspectRatio: "1 / 1", backgroundColor: p.dominantColor ?? "var(--color-surface)", touchAction: "manipulation" }}>
-                        <Thumb photo={p} alt={photoAltText(p, locale)} sizes="(min-width: 1024px) 213px, 33vw" cellAspect={1} />
+                        {/* 押すと、ここから写真が広がって開く（`PhotoZoomSource`） */}
+                        <PhotoZoomSource photoId={p.id}>
+                            <Thumb photo={p} alt={photoAltText(p, locale)} sizes="(min-width: 1024px) 213px, 33vw" cellAspect={1} />
+                        </PhotoZoomSource>
                     </Link>
                 </li>
             ))}
