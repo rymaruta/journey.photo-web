@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import type { SpotArea } from "@/lib/data/spotLink";
-import { REGIONS, REGION_EN, regionLabel, type RegionName } from "@/lib/data/prefectures";
+import { groupByArea, isSoloArea, type AreaPart } from "@/lib/data/prefectures";
 import { useLocale } from "@/app/i18n/context";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 import SpotListSearch from "./SpotListSearch";
@@ -45,30 +45,35 @@ type Props = {
     photos?: SpotIndexPhotos;
 };
 
-/** 地方の節。**北海道は東北と同じ節**（2026-11-10 案A: 札 1 枚だけの節を作らない）。鍵と頁の中の飛び先（id）は「北海道・東北」のまま、画面には `regionLabel` で「北海道と東北」と出す */
-const sectionOf = (r: RegionName): string => (r === "北海道" || r === "東北" ? "北海道・東北" : r);
+/**
+ * 1県だけの地方（北海道、沖縄）の横長の札。電話（3列）は1段をまるごと、sm 以上は2列ぶん（札の形は `PhotoTileLink` の `wide`）。
+ * 広い画面で1段まるごとにしないのは、札の写真がサムネ（短い辺 240px）なので 1,000px を越えて引き伸ばすとぼけるため
+ */
+const SOLO_ROW = "col-span-3 sm:col-span-2";
+
+/** 中部の小見出し（北陸、甲信越、東海）。節の見出し（明朝 22）より1段下の 13・600・text-2（`PrefChips` の地方名と同じ形） */
+/** 節の飛び先（id）。地方は名前（`spots-region-北海道`）、海外は `spots-region-overseas` */
+const anchorOf = (key: string): string => `spots-region-${key}`;
+
+const SUBHEAD = "m-0 mt-4 mb-2 font-semibold text-text-2";
 
 export default function SpotAreaIndexClient({ areas, total, draftCount, children, jumps = [], photos }: Props) {
     const { locale } = useLocale();
     const isJa = locale !== "en";
 
-    /** 地方ごとにまとめる。**0件の地方は作らない**。北海道と東北は1つの節（両方あるときだけ「北海道・東北」と名乗る） */
+    /**
+     * 地方ごとにまとめる。**0件の地方は作らない**。
+     * 2026-12-02 判断（札 journey.photo-ios#797・アプリの `PrefectureAreas` と同じ9地方）: 地方は9つで、中部は北陸、甲信越、東海の小見出しに分ける。
+     * 北海道と沖縄は1県だけなので見出しを置かず、横長の札1枚（`solo`）。以前は北海道を東北の節にまとめ（2026-11-10 案A）、九州と沖縄も1つの節だった。
+     * 飛び先（id）は `anchorOf`
+     */
     const groups = React.useMemo(() => {
-        const out: Array<{ key: string; label: string; labelEn: string; items: SpotArea[] }> = [];
-        for (const r of REGIONS) {
-            const items = areas.filter((a) => a.region === r);
-            if (items.length === 0) continue;
-            const prev = out[out.length - 1];
-            if (prev && prev.key === sectionOf(r)) {
-                prev.items.push(...items);
-                prev.label = sectionOf(r);
-                prev.labelEn = "Hokkaido & Tohoku";
-            } else {
-                out.push({ key: sectionOf(r), label: r, labelEn: REGION_EN[r], items });
-            }
+        const out: Array<{ key: string; label: string; labelEn: string; parts: AreaPart<SpotArea>[]; solo: boolean }> = [];
+        for (const g of groupByArea(areas, (a) => (a.region === null ? null : a.slug))) {
+            out.push({ key: g.area.name, label: g.area.name, labelEn: g.area.nameEn, parts: g.parts, solo: isSoloArea(g.area) });
         }
         const overseas = areas.filter((a) => a.region === null);
-        if (overseas.length > 0) out.push({ key: "overseas", label: "海外", labelEn: "Outside Japan", items: overseas });
+        if (overseas.length > 0) out.push({ key: "overseas", label: "海外", labelEn: "Outside Japan", parts: [{ subarea: null, items: overseas }], solo: false });
         return out;
     }, [areas]);
 
@@ -80,8 +85,8 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
      */
     const jumpItems = [
         ...groups.map((g) => ({
-            id: `spots-region-${g.key === "overseas" ? "overseas" : g.label}`,
-            label: isJa ? regionLabel(g.label) : g.labelEn,
+            id: anchorOf(g.key),
+            label: isJa ? g.label : g.labelEn,
         })),
         ...jumps.map((j) => ({ id: j.id, label: isJa ? j.label : j.labelEn })),
     ];
@@ -111,47 +116,65 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
                     {isJa ? "公開中の観光スポットはまだありません。" : "No published spots yet."}
                 </p>
             ) : (
-                groups.map(({ key, label, labelEn, items }) => {
+                groups.map(({ key, label, labelEn, parts, solo }) => {
                     const overseas = key === "overseas";
+                    const items = parts.flatMap((p) => p.items);
                     const sum = items.reduce((n, a) => n + a.count, 0);
                     const countries = overseas ? photos?.countries ?? [] : [];
+                    const areaTile = (a: SpotArea, wide = false) => (
+                        <li key={a.slug} className={wide ? SOLO_ROW : undefined}>
+                            <PhotoTileLink href={ROUTES.SPOT_AREA(a.slug)} label={isJa ? a.name : a.nameEn} count={a.count}
+                                           cover={photos?.areaCovers[a.slug]} testId="spots-area-tile" wide={wide} />
+                        </li>
+                    );
+                    if (solo) {
+                        // 1県だけの地方: 見出しを置かず、横長の札1枚（札が地方の名前と件数を言う）。近道の飛び先は節に付ける
+                        return (
+                            <section key={key} id={anchorOf(key)} aria-label={isJa ? label : labelEn} className="mb-7" data-testid="spots-solo-area">
+                                <ul className={PHOTO_TILE_GRID} style={{ listStyle: "none" }}>{items.map((a) => areaTile(a, true))}</ul>
+                            </section>
+                        );
+                    }
                     return (
                     <section key={key} className="mb-7">
                         {/* 地方の見出しは節の見出し（明朝 22・`SectionHead`・2026-10-31 束 2 P3）。以前は明朝 17 */}
-                        <SectionHead id={`spots-region-${overseas ? "overseas" : label}`}
+                        <SectionHead id={anchorOf(key)}
                             title={<>
-                                {isJa ? regionLabel(label) : labelEn}
+                                {isJa ? label : labelEn}
                                 {/* 地方の件数（2026-11-09・見出しだけだと中身の多さが分からない）。12 以上・text-2（黒の上 10.6:1 の定義値） */}
                                 <span aria-hidden="true" className="ml-2 align-baseline font-sans font-normal tabular-nums text-text-2" style={{ fontSize: "13px" }}>
                                     {isJa ? `${sum.toLocaleString("ja-JP")}件` : `${sum.toLocaleString("en-US")}`}
                                 </span>
                             </>} />
                         {/* 県・国は写真の札（2026-11-10 案A）。海外は件数の多い国を札にし、最後の札で国の一覧へ */}
-                        <ul className={PHOTO_TILE_GRID} style={{ listStyle: "none" }}>
-                            {overseas && countries.length > 0 ? (
-                                <>
-                                    {countries.map((c) => (
-                                        <li key={c.code}>
-                                            <PhotoTileLink href={c.href} label={isJa ? c.name : c.nameEn} count={c.count} cover={c.cover} testId="spots-country-tile" />
-                                        </li>
-                                    ))}
-                                    <li>
-                                        <Link href={ROUTES.SPOT_AREA(items[0].slug)} prefetch={false} data-testid="spots-all-countries"
-                                              className="flex flex-col justify-end w-full aspect-square rounded-xl bg-surface-3 ring-1 ring-inset ring-line-strong hover:bg-white/10 transition-colors px-2 pb-1.5 text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
-                                            <span className="font-semibold" style={{ fontSize: "15px", lineHeight: "20px" }}>
-                                                {isJa ? <>すべての国と<wbr />地域<span className="tabular-nums">（{photos?.countryTotal ?? countries.length}）</span></> : `All countries (${photos?.countryTotal ?? countries.length})`}
-                                                <span aria-hidden="true" className="ml-0.5 text-text-2">›</span>
-                                            </span>
-                                        </Link>
+                        {overseas && countries.length > 0 ? (
+                            <ul className={PHOTO_TILE_GRID} style={{ listStyle: "none" }}>
+                                {countries.map((c) => (
+                                    <li key={c.code}>
+                                        <PhotoTileLink href={c.href} label={isJa ? c.name : c.nameEn} count={c.count} cover={c.cover} testId="spots-country-tile" />
                                     </li>
-                                </>
-                            ) : items.map((a) => (
-                                <li key={a.slug}>
-                                    <PhotoTileLink href={ROUTES.SPOT_AREA(a.slug)} label={isJa ? a.name : a.nameEn} count={a.count}
-                                                   cover={photos?.areaCovers[a.slug]} testId="spots-area-tile" />
+                                ))}
+                                <li>
+                                    <Link href={ROUTES.SPOT_AREA(items[0].slug)} prefetch={false} data-testid="spots-all-countries"
+                                          className="flex flex-col justify-end w-full aspect-square rounded-xl bg-surface-3 ring-1 ring-inset ring-line-strong hover:bg-white/10 transition-colors px-2 pb-1.5 text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+                                        <span className="font-semibold" style={{ fontSize: "15px", lineHeight: "20px" }}>
+                                            {isJa ? <>すべての国と<wbr />地域<span className="tabular-nums">（{photos?.countryTotal ?? countries.length}）</span></> : `All countries (${photos?.countryTotal ?? countries.length})`}
+                                            <span aria-hidden="true" className="ml-0.5 text-text-2">›</span>
+                                        </span>
+                                    </Link>
                                 </li>
-                            ))}
-                        </ul>
+                            </ul>
+                        ) : parts.map(({ subarea, items: partItems }) => (
+                            // 中部だけ小見出し（北陸、甲信越、東海）を置く。ほかの地方は小見出しなしの1つの並び
+                            <React.Fragment key={subarea?.name ?? "all"}>
+                                {subarea && (
+                                    <h3 className={SUBHEAD} style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="spots-subarea">
+                                        {isJa ? subarea.name : subarea.nameEn}
+                                    </h3>
+                                )}
+                                <ul className={PHOTO_TILE_GRID} style={{ listStyle: "none" }}>{partItems.map((a) => areaTile(a))}</ul>
+                            </React.Fragment>
+                        ))}
                     </section>
                     );
                 })

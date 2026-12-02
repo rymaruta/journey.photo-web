@@ -3,14 +3,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { arcControls, countriesLine, routeShape, type LatLng } from "../../lib/utils/travelRoute";
+import { arcControls, countriesLine, routeShape, TRAVEL_WORDS, type LatLng } from "../../lib/utils/travelRoute";
 import { STAT_FIGURE_LARGE_PX } from "../components/statCellStyle";
 
 /**
  * マイページの「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。
  *
  * - 真鍮の眉ラベル「旅の記録」と、右へ消えていく真鍮の細線。右端に一番古い写真の年
- * - **数字が主**: 距離は SF の等幅数字（数の段と同じ semibold）に小さな灰の km、国・地域は右
+ * - **数字が主**: 距離は SF の等幅数字（数の段と同じ semibold）に小さな灰の km、国と地域は右
+ * - **言葉はアプリと同じ**（2026-12-02 札 journey.photo-ios#806・`TRAVEL_WORDS`）: 「旅した距離」の下に「撮影地を直線で結んだ合計」、
+ *   国は「国と地域」。「実際に歩いた、乗った距離ではありません」は読み上げと、触れたときの説明（`title`）で言う
+ *   （アプリは数字を押すと出る説明。Web の数字の塊は撮影地マップへのリンクなので、押して説明を出す形は取らない）
  * - **写真をつないだ線**（`lib/utils/travelRoute.ts`）: 距離と同じ写真・同じ順に撮影地を結んだ形を、
  *   ごく薄い経度・緯度の格子の上に。古い区間ほど薄い真鍮、一番新しい点だけ明るい真鍮
  * - 画面に出たとき**一度だけ**古い順に線を引く。`prefers-reduced-motion` の人には動かさない
@@ -173,7 +176,7 @@ function TravelRoute({ coordinates }: { coordinates: LatLng[] }) {
 }
 
 export default function TravelRecord({ distanceKm, countries, coordinates, firstYear, href, isMine = true, locale }: {
-    /** 写真をつないだ距離（km）。null なら距離と線を出さない */
+    /** 旅した距離（km・撮影地を直線で結んだ合計）。null なら距離と線を出さない */
     distanceKm: number | null;
     /** 訪れた国・地域（初めて訪れた順）。空なら国を出さない */
     countries: string[];
@@ -188,9 +191,14 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
 }) {
     const isJa = locale !== "en";
     const km = distanceKm !== null ? Math.round(distanceKm).toLocaleString("ja-JP") : null;
+    const w = (key: keyof typeof TRAVEL_WORDS) => (isJa ? TRAVEL_WORDS[key].ja : TRAVEL_WORDS[key].en);
+    /** 数え方（直線で結んだ合計で、実際に移動した距離ではない） */
+    const distanceNote = isJa
+        ? `${w("distanceCaption")}で、${w("distanceNotTravelled")}`
+        : `${w("distanceCaption")}. ${w("distanceNotTravelled")}`;
     const label = [
         isJa ? (isMine ? "旅の記録" : "旅の記録（公開写真から）") : (isMine ? "Travel log" : "Travel log (from public photos)"),
-        km !== null ? (isJa ? `写真をつないだ距離 ${km} キロメートル` : `Distance between photos, ${km} kilometers`) : null,
+        km !== null ? (isJa ? `${w("distance")} ${km} キロメートル、${distanceNote}` : `${w("distance")}, ${km} kilometers. ${distanceNote}`) : null,
         countries.length > 0
             ? (isJa ? `訪れた国と地域 ${countries.length}、${countries.join("、")}` : `Countries and regions visited, ${countries.length}: ${countries.join(", ")}`)
             : null,
@@ -234,21 +242,20 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
     const figures = (
         <span className="mt-1 flex items-start justify-between gap-3">
             {km !== null ? (
-                <span className="min-w-0" data-testid="travel-distance">
+                <span className="min-w-0" data-testid="travel-distance" title={distanceNote}>
                     <span className="block leading-none whitespace-nowrap">
                         <span className="tabular-nums" style={{ fontSize: `${STAT_FIGURE_LARGE_PX}px`, fontWeight: 600, letterSpacing: "-0.02em" }}>{km}</span>
                         <span className="text-text-2" style={{ fontSize: "13px", marginLeft: "3px" }}>km</span>
                     </span>
-                    <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>
-                        {isJa ? "写真をつないだ距離" : "Distance between photos"}
-                    </span>
+                    <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>{w("distance")}</span>
+                    <span className="block text-text-3" style={{ fontSize: "12px" }} data-testid="travel-distance-caption">{w("distanceCaption")}</span>
                 </span>
             ) : <span />}
             {countries.length > 0 && (
                 <span className="min-w-0 text-right" data-testid="travel-countries">
                     <span className="block leading-none tabular-nums" style={{ fontSize: "20px", fontWeight: 600, paddingTop: "8px" }}>{countries.length}</span>
                     <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>
-                        {isJa ? "の国と地域" : countries.length === 1 ? "country or region" : "countries & regions"}
+                        {w("countries")}
                     </span>
                     <span className="block truncate text-text-3" style={{ fontSize: "12px", maxWidth: "12rem" }}>
                         {countriesLine(countries, isJa)}

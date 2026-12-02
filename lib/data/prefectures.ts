@@ -30,31 +30,14 @@
 // `lib/data/__tests__/spotsLedger.test.ts`（台帳側）と
 // `lib/data/__tests__/prefectures.test.ts`（この表そのもの）。
 
-/** 地方。並び順はこの配列のとおり（北から南） */
+/**
+ * 地方の**鍵**（8地方区分・北から南）。台帳と頁の中の鍵、季節やテーマの地方別の頁の URL（`spotTopics.ts` の `REGION_SLUGS`）が読む。
+ * **画面で県を地方に分けて並べるときは、これではなく `PREFECTURE_AREAS`（9地方）を使う**（2026-12-02）
+ */
 export const REGIONS = [
     "北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州・沖縄",
 ] as const;
 export type RegionName = (typeof REGIONS)[number];
-
-/**
- * 画面に出す地方の名前（2026-12-02 判断・iOS の `PrefectureRegions.displayName` と同じ）。
- * 地方の名前は台帳・頁の中の飛び先の鍵なので「九州・沖縄」のまま持ち、出すときだけ「九州と沖縄」にする
- * （画面の文は「・」で区切らない・owner の好み。2つで1つの地方なので「、」ではなく「と」）
- */
-export function regionLabel(name: string): string {
-    return name.replace(/・/g, "と");
-}
-
-export const REGION_EN: Record<RegionName, string> = {
-    "北海道": "Hokkaido",
-    "東北": "Tohoku",
-    "関東": "Kanto",
-    "中部": "Chubu",
-    "近畿": "Kansai",
-    "中国": "Chugoku",
-    "四国": "Shikoku",
-    "九州・沖縄": "Kyushu & Okinawa",
-};
 
 export type Prefecture = {
     /** 台帳（`content/spots.json`）の `region.prefecture` と**完全に同じ綴り** */
@@ -138,4 +121,98 @@ export function prefectureBySlug(slug: string): Prefecture | null {
 
 export function prefectureByName(name: string | undefined | null): Prefecture | null {
     return name ? (BY_NAME.get(name) ?? null) : null;
+}
+
+// ---------------------------------------------------------------------------
+// 画面の地方（9地方）
+
+/** 画面の地方の名前。8地方区分の「九州・沖縄」から沖縄を分けた9つ */
+export type AreaName = "北海道" | "東北" | "関東" | "中部" | "近畿" | "中国" | "四国" | "九州" | "沖縄";
+
+/** 中部の中の小見出し */
+export type Subarea = { name: string; nameEn: string; slugs: readonly string[] };
+
+export type PrefectureArea = {
+    name: AreaName;
+    nameEn: string;
+    /** 地方の県（スラッグ・画面に並べる順） */
+    slugs: readonly string[];
+    /** 小見出し（中部だけ）。空なら県を北から並べる */
+    subareas: readonly Subarea[];
+};
+
+/**
+ * **画面の地方の表**（2026-12-02 判断・札 journey.photo-ios#797 の owner 決定・アプリの `PrefectureAreas.all` と同じ）。
+ * 観光スポットの一覧（`/spots`）、ホームの「観光スポットを県から探す」、今日の頁の県のリンク、ホームの日本地図が読む。
+ *
+ * - 地方は9つ: 北海道、東北、関東、中部、近畿、中国、四国、九州、沖縄。8地方区分の「九州・沖縄」から沖縄を分けた形
+ * - 中部（9県）は小見出しで3つに分ける: 北陸（富山、石川、福井）、甲信越（新潟、長野、山梨）、東海（岐阜、静岡、愛知）。
+ *   旅行では北陸、甲信越、東海で考える人が多い。三重県は8地方区分どおり近畿のまま
+ * - 北海道と沖縄は1県だけの地方（`isSoloArea`）。画面は見出しを置かず、横長の札1枚にする（アプリの `isSolo`）
+ *
+ * 以前の Web は8地方の鍵（`REGIONS`）をそのまま画面に出し、`/spots` では北海道と東北を1つの節にまとめていた
+ * （アプリと分け方が割れていた）。**URL と頁の鍵は変えない**: 地方別の頁（`/spots/season/.../kyushu-okinawa` など）は `REGIONS` のまま
+ */
+export const PREFECTURE_AREAS: readonly PrefectureArea[] = (() => {
+    const of = (name: AreaName) => PREFECTURES.filter((p) =>
+        name === "沖縄" ? p.slug === "okinawa" : name === "九州" ? p.region === "九州・沖縄" && p.slug !== "okinawa" : p.region === name,
+    ).map((p) => p.slug);
+    const chubu: Subarea[] = [
+        { name: "北陸", nameEn: "Hokuriku", slugs: ["toyama", "ishikawa", "fukui"] },
+        { name: "甲信越", nameEn: "Koshinetsu", slugs: ["niigata", "nagano", "yamanashi"] },
+        { name: "東海", nameEn: "Tokai", slugs: ["gifu", "shizuoka", "aichi"] },
+    ];
+    const area = (name: AreaName, nameEn: string, subareas: Subarea[] = []): PrefectureArea => ({
+        name, nameEn, subareas, slugs: subareas.length > 0 ? subareas.flatMap((s) => s.slugs) : of(name),
+    });
+    return [
+        area("北海道", "Hokkaido"),
+        area("東北", "Tohoku"),
+        area("関東", "Kanto"),
+        area("中部", "Chubu", chubu),
+        area("近畿", "Kinki"),
+        area("中国", "Chugoku"),
+        area("四国", "Shikoku"),
+        area("九州", "Kyushu"),
+        area("沖縄", "Okinawa"),
+    ];
+})();
+
+const AREA_OF = new Map<string, PrefectureArea>(PREFECTURE_AREAS.flatMap((a) => a.slugs.map((slug) => [slug, a] as const)));
+
+/** 県（スラッグ）の画面の地方。日本の県でなければ null */
+export function areaOf(slug: string): PrefectureArea | null {
+    return AREA_OF.get(slug) ?? null;
+}
+
+/** 1県だけの地方（北海道、沖縄） */
+export function isSoloArea(area: PrefectureArea): boolean {
+    return area.slugs.length === 1;
+}
+
+/** 地方の中のひとまとまり。`subarea` は中部の小見出し（無ければ null） */
+export type AreaPart<T> = { subarea: Subarea | null; items: T[] };
+export type AreaGroup<T> = { area: PrefectureArea; parts: AreaPart<T>[] };
+
+/**
+ * 県の並び（県・件数の札など）を画面の地方に分ける。**空の地方と空の小見出しは作らない**。
+ * 並びは地方の表の順（北から、中部は小見出しの順）。県でないもの（`slugOf` が null・海外）は入れない
+ */
+export function groupByArea<T>(items: readonly T[], slugOf: (item: T) => string | null | undefined): AreaGroup<T>[] {
+    const bySlug = new Map<string, T[]>();
+    for (const item of items) {
+        const slug = slugOf(item);
+        if (!slug || !AREA_OF.has(slug)) continue;
+        bySlug.set(slug, [...(bySlug.get(slug) ?? []), item]);
+    }
+    const pick = (slugs: readonly string[]) => slugs.flatMap((slug) => bySlug.get(slug) ?? []);
+    const out: AreaGroup<T>[] = [];
+    for (const area of PREFECTURE_AREAS) {
+        const parts: AreaPart<T>[] = (area.subareas.length > 0
+            ? area.subareas.map((sub) => ({ subarea: sub, items: pick(sub.slugs) }))
+            : [{ subarea: null, items: pick(area.slugs) }]
+        ).filter((part) => part.items.length > 0);
+        if (parts.length > 0) out.push({ area, parts });
+    }
+    return out;
 }
