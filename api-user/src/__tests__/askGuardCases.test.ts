@@ -11,7 +11,7 @@ import { guardAnswer, refuseBeforeCall } from "../aiGuard";
  * 写しを替えるときは、iOS の表をそのまま写し、下の `ASK_GUARD_CASES_SHA256` を新しい中身の SHA-256 に直す。
  * iOS の試験にも同じ値を置けば、片方だけ直したときに落ちる（`shasum -a 256 Tests/Fixtures/ask-guard-cases.json`）。
  */
-const ASK_GUARD_CASES_SHA256 = "f3698f0e97611cddae926da4df048b518b8496e679f22cf6043cc2fd89d632d0";
+const ASK_GUARD_CASES_SHA256 = "7ff922aaefc05bf15cbbca35269266cfe60443ca7b148157bc760efd58b7a3db";
 
 const raw = readFileSync(join(__dirname, "fixtures", "ask-guard-cases.json"));
 const cases = JSON.parse(raw.toString("utf8")) as { decline: string[]; allow: string[]; leak: string[]; clean: string[] };

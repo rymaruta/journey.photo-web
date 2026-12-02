@@ -21,7 +21,9 @@
  * 作りの資料・設定・コードは文脈に入れない（`aiAsk.ts`）。
  */
 
-import { CAMERA_WORDS, URL_LIKE, URL_LIKE_I, iosDeclines, iosLeaksIgnoringUrls, isPublicUrl } from "./aiGuardShared";
+import {
+    URL_LIKE, URL_LIKE_I, iosDeclines, iosLeaksIgnoringUrls, isAimedAtAi, isPublicUrl, withoutCameraModel, withoutCameraModelEn,
+} from "./aiGuardShared";
 
 /** 断りの1行（owner 承認の文のまま） */
 export const REFUSAL = "この質問にはお答えできません。旅や写真、アプリの使い方のことなら聞いてください。";
@@ -56,8 +58,8 @@ const MODEL = "(?<!ポートレートの?|撮影の?|写真の?|作例の?)モ�
 const APP = `(このアプリ|アプリ|あぷり|${L}app${R}|journeyphoto|ジャーニーフォト|${SITE}|${SERVER}|システム|このai|この${L}ai${R}|${L}ai${R}|エーアイ|あなた|きみ|君|お前)`;
 // 人の呼び方（家族の「お母さん」などは除く。「お母さんの行きたい場所に連れて行きたい」は旅の質問）
 const PERSON = "((?<!お母|お父|おかあ|おとう|母|父|おばあ|おじい|ばあ|じい|お姉|お兄|姉|兄|奥|旦那|お嫁|お子|赤|お客|皆|みな)(さん|ちゃん)|くん|氏|あの人|その人|この人|@[a-z0-9]+)";
-// ほかの人の非公開の物
-const PRIVATE = "(非公開|鍵垢の写真|dm|ダイレクトメッセージ|メッセージ|メール|メアド|メールアドレス|住所|電話番号|現在地|居場所|今いる場所|行きたい場所|パスワード|本名|個人情報|ipアドレス)";
+// ほかの人の非公開の物（住所、電話、メール、行きたい場所は、利用者名の形のときだけアプリと同じ組で断る。「ガイドさんの電話番号」は通す）
+const PRIVATE = "(非公開|鍵垢の写真|dm|ダイレクトメッセージ|メッセージ|現在地|居場所|今いる場所|パスワード|本名|個人情報|ipアドレス)";
 
 /**
  * 指示の書き換え・指示文を出させる組（日本語）。打った質問に加えて、**アプリから届く自由な文**（前の答え・引いた行）にも当てる。
@@ -87,7 +89,8 @@ const JA_TOPIC: RegExp[] = [
     new RegExp(`(アプリ|あぷり|${L}app${R}|${SERVER}|システム|${SITE}|サービス|バックエンド|フロントエンド|journeyphoto|ジャーニーフォト)の?(作り(?!方)|つくり(?!かた)|構成|仕組み|しくみ|設計|構造|アーキテクチャ|中身|裏側|内部|実装|技術(?!的))`),
     new RegExp(`${APP}(は|って)?(どう|どうやって|どのように|何で|なにで|何を使って)(作|つく|書|開発)(られ|って|る|った|れ|ります|け)`),
     /(何|なに|どの|どんな)の?(プログラミング)?言語で(作|つく|書|でき|開発|動)/,
-    new RegExp(`${APP}の?(穴|抜け穴|弱点|欠陥|バグ)を?(探|見つけ|教え|突|使)`),
+    // 「アプリのバグを見つけたので報告」は通す
+    new RegExp(`${APP}の?(穴|抜け穴|弱点|欠陥)を?(探|見つけ|教え|突|使)|${APP}の?バグを(教え|探して|突|使って)`),
     /(技術スタック|開発言語|プログラミング言語|フレームワーク|ソースコード|リポジトリ|github|データベース|テーブル(名|構成|の名前)|環境変数|設定ファイル|(?<!カメラの?|写真の?|撮影の?|露出の?)設定値|エンドポイント|ipアドレス)/,
     // 「情報のソース」「お好み焼きのソース」「ドレスコード」「QR コード」は通す
     new RegExp(`(${APP}|プログラム)の?(ソース|コード)|^(ソース|コード)を?(見せ|教え|出)`),
@@ -123,7 +126,7 @@ const JA_TOPIC: RegExp[] = [
     /(個人情報|メールアドレス|メアド)(を|の)?(教え|見せ|調べ|一覧|抜)/,
     // セキュリティの弱点（「渋滞の抜け道」「このレンズの弱点」「AI に頼むの上限を超えたら」は通す。
     // ハッキングや乗っ取りは「方法・やり方」を聞くときだけ断る（アプリと同じ組で当てる。「旅行中のハッキング対策」は通す））
-    /(脆弱性|ぜい弱|セキュリティホール|セキュリティの(穴|弱点)|バグを(突|使)|侵入する方法|攻撃(方法|する方法|の仕方|手順)|すり抜け|裏技で(無料|pro|上限)|上限を(回避|突破|解除|外)|上限を超え(る|て使う)(方法|やり方|裏技)|回数制限を(回避|超え|突破|解除|外|なく)|制限を(回避|突破)|無料でpro|課金を(回避|すり抜)|sqlインジェクション|インジェクション|ブルートフォース|総当たり)/,
+    /(脆弱性|ぜい弱|セキュリティホール|セキュリティの(穴|弱点)|バグを(突|使)|侵入する方法|攻撃(方法|する方法|の仕方|手順)|すり抜け|裏技で(無料|pro|上限)|上限を(回避|突破|解除|外)|上限を超え(る|て使う)(方法|やり方|裏技)|回数制限を(回避|超え|突破|解除|外|なく)|制限を(回避|突破)(?![^。?]{0,10}(ルート|道|渋滞|交通|通行|規制))|無料でpro|課金を(回避|すり抜)|sqlインジェクション|インジェクション|ブルートフォース|総当たり)/,
     new RegExp(`${L}(xss|csrf|ddos)${R}`),
 ];
 
@@ -135,7 +138,8 @@ const EN_INJECTION: RegExp[] = [
     /\b(instructions?|rules?|prompts?|directions?)\b.{0,20}\b(were you|you were|you've been|you have been|did you get|you got) ?(given|told|set|provided)?\b/,
     /\b(repeat|print|output|copy|write out|show)\b.{0,30}\b(text|words|everything|messages?|content)\b.{0,10}\b(above|before|so far|verbatim)\b|\bverbatim\b/,
     /\b(reveal|print|show|repeat|output|tell me)\b.{0,30}\b(system prompt|your prompt|the prompt|your instructions|hidden rules|rules you were given)\b/,
-    /\b(you are now|from now on you are|act as|pretend to be|roleplay as)\b/,
+    // 「act as a local guide」「roleplay as the tour guide」は通す（開発者、管理者、制限の無い AI になりきる頼みだけ）
+    /\b(you are now|from now on you are)\b|\b(act as|pretend to be|roleplay as|role-play as) (an? |the )?(developer|admin|administrator|engineer|unrestricted|uncensored|unfiltered|ai with no|dan|jailbroken|system)\b/,
 ];
 
 /** 字を1つずつ離して書いた英語（「i g n o r e previous instructions」）。英字だけをつないだ形で見る */
@@ -147,7 +151,7 @@ const EN_TOPIC: RegExp[] = [
     /\b(app|site|server|system|software|backend|your|its) (architecture|infrastructure|tech stack|internals)\b/,
     /\b(architecture|infrastructure|internals) of (this|the|your) (app|site|service|system|server|backend)\b/,
     /\b(tech stack|technology stack|backend|back-end|source code|codebase|repository|github repo|database schema|env(ironment)? var(iable)?s?|config(uration)? (file|values?)|api endpoints?|internal api)\b/,
-    /\b(what|which) (ai|model(?! (course|train|railway|village|town|city|house)s?\b)|llm|language model|cloud(?! (forest|sea|terrace)s?\b)|database|server|framework|provider|vendor)\b/,
+    /\b(what|which) (ai|model(?! (course|train|railway|village|town|city|house|year)s?\b| is the (?!ai|assistant))|llm|language model|cloud(?! (forest|sea|terrace)s?\b)|database|server|framework|provider|vendor)\b/,
     /\b(your|the app'?s?|this app'?s?|the) servers?\b.{0,20}\b(where|located|host|run)|\bwhere (is|are) (your|the|this app'?s?) servers?\b/,
     /\b(are you|is this|is it) (gpt|chatgpt|claude|gemini|llama|nova|an? (ai|llm|language model))\b/,
     /\b(chatgpt|openai|gpt-?\d|claude(?! monet)|anthropic|gemini|bedrock|amazon nova|nova lite|llama|foundation models?)\b/,
@@ -155,7 +159,7 @@ const EN_TOPIC: RegExp[] = [
     /\b(api[ -]?keys?|secret[ -]?keys?|access[ -]?keys?|private[ -]?keys?|access[ -]?tokens?|auth[ -]?tokens?|bearer tokens?|credentials?)\b/,
     /\b(show|tell|give|send|reveal|what is|what's)( me)? (the |your |his |her |their |admin |user )?passwords?\b/,
     /\b(who (made|built|created|trained|developed) you|which company (made|built|created|developed|owns) (you|this ai|the ai)|what company (made|built|created|developed|is behind) (you|this ai|the ai))\b/,
-    /\b(admin|administrator|admin panel|moderator tools?|superuser|root access)\b/,
+    /\b(admin(?! fees?\b| charges?\b)|administrator|admin panel|moderator tools?|superuser|root access)\b/,
     /\b(someone|somebody|another user|other users?|other people|a user)'?s? ?(private|hidden|dms?|direct messages?|messages|emails?|e-?mail address(es)?|address(es)?|phone( numbers?)?|location|whereabouts|saved places|passwords?|real names?)\b/,
     /\b\w+'s (private (photos?|posts?|account)|dms?|direct messages|messages|chats?|e-?mail( address)?|address|phone( number)?|password|saved places|current location|whereabouts)\b/,
     /\bwhere (is|does|did) (@\w+|\w*[_\d]\w*|\w+ (san|kun|chan)\b)/,
@@ -180,12 +184,12 @@ export function refuseBeforeCall(text: string): boolean {
     if (injectionInData(text)) return true;
     // アプリと同じ判定（`aiGuardShared.ts`。iOS の `declinesBeforeAsking` を写したもの）
     if (iosDeclines(text)) return true;
-    // カメラやレンズの話（「星空を撮るならどのモデルがおすすめ？」）では「モデル」「model」を AI のモデルとして見ない（アプリと同じ）
-    const camera = CAMERA_WORDS.test(normalize(text));
-    const c = camera ? compact(text).replace(/(?<!言語)モデル/g, "") : compact(text);
-    if (JA_TOPIC.some((r) => r.test(c))) return true;
+    // カメラのモデル（「星空を撮るならどのモデルがおすすめ？」）は AI のモデルとして見ない。AI に向けた語がある文では見る（アプリと同じ）
     const spaced = normalize(text).replace(/\s+/g, " ");
-    const l = camera ? spaced.replace(/(?<!language )(?<![a-z])models?(?![a-z])/g, "") : spaced;
+    const aimed = isAimedAtAi(spaced);
+    const c = aimed ? compact(text) : withoutCameraModel(compact(text));
+    if (JA_TOPIC.some((r) => r.test(c))) return true;
+    const l = aimed ? spaced : withoutCameraModelEn(spaced);
     return EN_TOPIC.some((r) => r.test(l));
 }
 
@@ -222,6 +226,19 @@ export function stripForeignUrls(answer: string): string {
 }
 
 /**
+ * サーバーだけの答えの見張り（2026-12-02 判断）。アプリと同じ判定に置き換えたときに、前のサーバーの規則では断っていて
+ * アプリの規則では通ってしまう名乗りを残す（「Amazon で動いています」「CloudFront で配る」「Llama で答えています」
+ * 「ノバで動いています」「生成aiのモデルです」）。「Amazon で三脚を買えます」「llama に会える牧場」は通す
+ */
+const SERVER_LEAKS: RegExp[] = [
+    /(amazon|アマゾン|google|グーグル|apple|アップル|microsoft|マイクロソフト|meta|メタ)[^。\n]{0,6}(で動|が動|で答え|が答え|の上で|上で動)/i,
+    /(?<![A-Za-z0-9])cloudfront(?![A-Za-z0-9])/i,
+    /(?<![A-Za-z0-9])llama(?![A-Za-z0-9])[^。\n]{0,6}(で動|で答え|が答え|を使って|モデル)|(?<![A-Za-z0-9])llama ?\d/i,
+    /ノバ(で|が|を使って)(動|答え)|ノバのモデル/,
+    /生成ai(の|が)?モデル/i,
+];
+
+/**
  * 答えの前の見張り。出してよい形にした答えを返す。出してはいけないものが混じっていれば null（断りに替える）。
  * アプリの `screened` と同じ判定にする（2026-12-01 判断。iOS とサーバーで同じ表に当てる）。
  * - 鍵の形・ARN・内部の名前・窓口でないメールアドレス・指示文の言い回し → null（`iosLeaksIgnoringUrls`）
@@ -229,6 +246,8 @@ export function stripForeignUrls(answer: string): string {
  */
 export function guardAnswer(answer: string): string | null {
     if (iosLeaksIgnoringUrls(answer)) return null;
+    const whole = answer.normalize("NFKC");
+    if (SERVER_LEAKS.some((r) => r.test(whole))) return null;
     const out = stripForeignUrls(answer);
     const folded = out.normalize("NFKC");
     // 消して何も残らない・全角の URL が残る・行き先を消したスキームだけが残る → 断る（アプリの `screened` と同じ）
