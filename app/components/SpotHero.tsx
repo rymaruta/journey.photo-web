@@ -6,6 +6,7 @@ import type { SpotCoverImage } from "@/lib/data/spots";
 import type { SpotSample } from "@/lib/data/spotSamples";
 import { commonsThumbAt, commonsSrcSet } from "@/lib/utils/commonsThumb";
 import { takenMonthLine } from "../../lib/utils/takenMonth";
+import { COMMONS_SOURCE_NAME, sourceNameOf } from "@/lib/data/spotSampleSource";
 
 /**
  * **観光スポットの頁の上の写真**（`/spots/<slug>`・2026-12-02 判断。owner「Web の観光スポットの頁は推奨で」、
@@ -46,8 +47,6 @@ import { takenMonthLine } from "../../lib/utils/takenMonth";
  */
 export const COVER_CROP_NOTE = { ja: "一部を切り抜いて表示", en: "cropped for display" } as const;
 
-/** 作例の出どころの名前（`source` が無ければ Wikimedia Commons・2026-10-04 から Flickr と環境省・県の観光協会なども） */
-export const sampleSourceName = (s: SpotSample) => s.source?.name ?? "Wikimedia Commons";
 
 /**
  * 作例の画像の alt（2026-10-22）。**場所の名前を入れる**——画像検索は alt で写真の中身を読むので、
@@ -62,6 +61,19 @@ export function sampleAlt(spot: { name: string; nameEn?: string }, s: Pick<SpotS
 /** 右の端にのぞかせる次の写真の幅（模型どおり 36px）と、写真の間（4px） */
 const PEEK = 36;
 const GAP = 4;
+/**
+ * 作例の画像の幅の目安（`srcset` から選ばせる）。スマホは 320px と申告して、3倍の画面でも 960px の版を選ばせる
+ * （写真は箱に収める＝枠の幅 354px より小さく出ることが多い。以前は 100vw−36px で、3倍の iPhone が 1,280px の元の版を取っていた）。
+ * 640px 以上は枠の幅どおり
+ */
+const SAMPLE_SIZES = `(min-width: 640px) calc(100vw - ${PEEK}px), 320px`;
+/**
+ * 先に読む枚数（2026-12-02 確かめ役の指摘）。1枚目は頁の LCP なので高い優先度、2枚目は右の端にのぞくので低い優先度で先に読む。
+ * 3枚目から後は遅れて読む（`loading="lazy"`・送って近づいたら読む）。以前は全部を先に読み、送らない人にも4〜6枚を読ませていた
+ */
+const EAGER = 2;
+/** 列の1枚の鍵の頭（作例は出典の URL を続ける） */
+const SAMPLE_KEY = "sample:";
 /** 写真の上のガラス（数の札と前後のボタン・`HomeMosaic` の札と同じ） */
 const GLASS = "bg-black/55 backdrop-blur-[18px] ring-1 ring-inset ring-glass-line text-white";
 const LINK = "text-white/60 underline underline-offset-2 hover:text-white";
@@ -90,7 +102,7 @@ function CoverCredit({ cover, isJa }: { cover: SpotCoverImage; isJa: boolean }) 
                 ? <a href={cover.licenseUrl} target="_blank" rel="noopener noreferrer license" className={LINK}>{cover.licenseLabel}</a>
                 : cover.licenseLabel}
             {cover.sourceUrl && (
-                <>{" / "}<a href={cover.sourceUrl} target="_blank" rel="noopener noreferrer" className={LINK}>Wikimedia Commons</a></>
+                <>{" / "}<a href={cover.sourceUrl} target="_blank" rel="noopener noreferrer" className={LINK}>{COMMONS_SOURCE_NAME}</a></>
             )}
             {isJa ? `（${COVER_CROP_NOTE.ja}）` : ` (${COVER_CROP_NOTE.en})`}
         </>
@@ -113,7 +125,7 @@ function SampleCredit({ s, isJa }: { s: SpotSample; isJa: boolean }) {
                     ? <a href={s.licenseUrl} target="_blank" rel="noopener noreferrer license" className={LINK}>{s.license}</a>
                     : s.license}
                 {" / "}
-                <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer" className={LINK}>{sampleSourceName(s)}</a>
+                <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer" className={LINK}>{sourceNameOf(s)}</a>
                 {s.modified && <>{" / "}{s.modified}</>}
             </span>
         </>
@@ -137,7 +149,7 @@ function MapHero({ name, region, isJa }: { name: string; region: string; isJa: b
 const prefersReducedMotion = () =>
     typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export default function SpotHero({ spot, region, cover, showCoverCredit, samples, isJa }: {
+export default function SpotHero({ spot, region, cover, showCoverCredit, samples, isJa, onSamplesGone }: {
     spot: { name: string; nameEn?: string };
     region: string;
     /** 出してよい代表写真（`usesMapHero` が false のときだけ渡す） */
@@ -146,6 +158,8 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
     showCoverCredit: boolean;
     samples: SpotSample[];
     isJa: boolean;
+    /** 読めずに外した作例（出典の URL）を親へ知らせる（頁の最後の「作例について」を出せた写真だけで書くため） */
+    onSamplesGone?: (sourceUrls: string[]) => void;
 }) {
     const slides: Slide[] = [];
     if (cover) {
@@ -157,7 +171,7 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
     }
     for (const s of samples) {
         slides.push({
-            key: `sample:${s.sourceUrl}`, kind: "sample",
+            key: `${SAMPLE_KEY}${s.sourceUrl}`, kind: "sample",
             src: commonsThumbAt(s.src, 960) ?? s.src, srcSet: commonsSrcSet(s.src, s.width),
             width: s.width, height: s.height, alt: sampleAlt(spot, s, isJa),
             credit: <SampleCredit s={s} isJa={isJa} />,
@@ -173,14 +187,20 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
     const scroller = React.useRef<HTMLDivElement | null>(null);
     const imgs = React.useRef(new Map<string, HTMLImageElement>());
     const markBroken = (keys: string[]) => {
-        if (keys.length > 0) setBroken((prev) => new Set([...prev, ...keys]));
+        if (keys.length === 0) return;
+        setBroken((prev) => new Set([...prev, ...keys]));
+        const gone = keys.filter((k) => k.startsWith(SAMPLE_KEY)).map((k) => k.slice(SAMPLE_KEY.length));
+        if (gone.length > 0) onSamplesGone?.(gone);
     };
 
-    // 水和の前に読み終わって失敗した画像は `onError` が届かない。水和のあとに一度だけ `decode()` で確かめる
-    // （壊れた画像は断られる。まだ読んでいる画像は読み終わるまで待つ）。断られても、幅が出ている（描けている）画像は外さない
+    // 水和の前に読み終わって失敗した画像は `onError` が届かない。水和のあとに一度だけ、**読もうとし終えた画像**
+    // （`complete`）を `decode()` で確かめる（壊れた画像は断られる）。断られても、幅が出ている（描けている）画像は外さない。
+    // まだ読んでいない画像（遅れて読む3枚目から後）は触らない——読もうとした時点の `onError` で外し、そのとき数も直る
+    const markBrokenLater = React.useEffectEvent((key: string) => markBroken([key]));
     React.useEffect(() => {
         for (const [key, el] of imgs.current) {
-            el.decode?.().catch(() => { if (el.naturalWidth === 0) markBroken([key]); });
+            if (!el.complete) continue;
+            el.decode?.().catch(() => { if (el.naturalWidth === 0) markBrokenLater(key); });
         }
     }, []);
 
@@ -221,27 +241,30 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
     const credits = slides.filter((x) => x.credit);
 
     return (
-        <section aria-label={isJa ? `${spot.name}の写真` : `Photos of ${spot.nameEn || spot.name}`} data-testid="spot-hero">
+        <section data-testid="spot-hero">
             <div className={`relative w-full overflow-hidden ${mapOnly ? "aspect-[2/1] sm:aspect-[16/5]" : "aspect-[4/3] sm:aspect-[12/5]"}`}
                  style={{ maxHeight: "min(62vh, 520px)" }} data-testid="spot-hero-box">
                 {shown.length === 0 ? <MapHero name={spot.name} region={region} isJa={isJa} /> : (
                     <>
-                        {/* 写真の列。キーで送れるように止まり先にする（1枚なら止まらない） */}
+                        {/* 写真の列（読み上げの区切り「〈名前〉の写真」）。キーで送れるように止まり先にする（1枚なら止まらない）。
+                            止まったときの輪は白（写真の上は白・真鍮は黒地の上だけ） */}
                         <div ref={scroller} onScroll={many ? onScroll : undefined} onKeyDown={onKeyDown}
-                             tabIndex={many ? 0 : undefined}
-                             className="absolute inset-0 flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-accent"
+                             tabIndex={many ? 0 : undefined} role="region"
+                             aria-label={isJa ? `${spot.name}の写真` : `Photos of ${spot.nameEn || spot.name}`}
+                             className="absolute inset-0 flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-white"
                              style={{ gap: `${GAP}px` }} data-testid="spot-hero-track">
                             {shown.map((x, i) => (
-                                <div key={x.key} role="group" aria-roledescription={isJa ? "写真" : "slide"} aria-label={many ? label(i) : undefined}
-                                     className={`relative h-full flex-none snap-start snap-always ${x.kind === "sample" ? "bg-bg" : ""}`}
+                                <div key={x.key} role="group" aria-label={many ? label(i) : undefined}
+                                     className={`relative h-full flex-none snap-start snap-always ${x.kind === "sample" ? "bg-bg" : ""} ${i < EAGER ? "" : "[content-visibility:auto]"}`}
                                      style={{ width: many ? `calc(100% - ${PEEK}px)` : "100%" }} data-testid="spot-hero-slide">
-                                    {/* 一番上の写真は頁の LCP（本番の実測・2026-11-11 札 #527）。先に取らせる。2枚目からも先に読む（優先度は低）——
-                                        読めない画像を早く見つけて、数を正しく出すため */}
+                                    {/* 一番上の写真は頁の LCP（本番の実測・2026-11-11 札 #527）。先に取らせる。2枚目は低い優先度で先に、
+                                        3枚目から後は遅れて読む（上の `EAGER`）。どれも HTML には入る（検索に読ませる） */}
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? `calc(100vw - ${PEEK}px)` : undefined}
+                                    <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? SAMPLE_SIZES : undefined}
                                          width={x.width} height={x.height} alt={x.alt}
                                          ref={(el) => { if (el) imgs.current.set(x.key, el); else imgs.current.delete(x.key); }}
-                                         fetchPriority={i === 0 ? "high" : "low"} loading="eager" decoding={i === 0 ? undefined : "async"}
+                                         fetchPriority={i === 0 ? "high" : i < EAGER ? "low" : undefined}
+                                         loading={i < EAGER ? "eager" : "lazy"} decoding={i === 0 ? undefined : "async"}
                                          draggable={false}
                                          onError={() => markBroken([x.key])}
                                          className={`absolute inset-0 w-full h-full select-none ${x.kind === "cover" ? "object-cover" : "object-contain"}`} />
@@ -254,20 +277,21 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
                                    style={{ fontSize: "13px", lineHeight: "18px" }} aria-live="polite" data-testid="spot-hero-count">
                                     <span className="sr-only">{isJa ? "写真 " : "Photo "}</span>{at + 1} / {shown.length}
                                 </p>
-                                {/* 前と次（PC）。指で送る幅では出さない。端では出さない */}
-                                {at > 0 && (
-                                    <button type="button" onClick={() => go(at - 1)} aria-label={isJa ? "前の写真" : "Previous photo"} data-testid="spot-hero-prev"
-                                            className={`hidden sm:inline-flex absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full hover:bg-black/70 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${GLASS}`}>
-                                        <ChevronLeftIcon className="w-5 h-5" aria-hidden />
-                                    </button>
-                                )}
-                                {at < shown.length - 1 && (
-                                    <button type="button" onClick={() => go(at + 1)} aria-label={isJa ? "次の写真" : "Next photo"} data-testid="spot-hero-next"
-                                            className={`hidden sm:inline-flex absolute top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full hover:bg-black/70 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${GLASS}`}
-                                            style={{ right: `${PEEK + 12}px` }}>
-                                        <ChevronRightIcon className="w-5 h-5" aria-hidden />
-                                    </button>
-                                )}
+                                {/* 前と次（PC）。指で送る幅では出さない。端では消さずに押せない形にする（`aria-disabled`・
+                                    押していたキーの止まり先が飛ばない）。輪は白（写真の上） */}
+                                {([-1, 1] as const).map((d) => {
+                                    const edge = d < 0 ? at === 0 : at === shown.length - 1;
+                                    const Icon = d < 0 ? ChevronLeftIcon : ChevronRightIcon;
+                                    return (
+                                        <button key={d} type="button" onClick={() => { if (!edge) go(at + d); }} aria-disabled={edge || undefined}
+                                                aria-label={d < 0 ? (isJa ? "前の写真" : "Previous photo") : (isJa ? "次の写真" : "Next photo")}
+                                                data-testid={d < 0 ? "spot-hero-prev" : "spot-hero-next"}
+                                                className={`hidden sm:inline-flex absolute top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white transition-opacity motion-reduce:transition-none ${edge ? "opacity-30 cursor-default" : "hover:bg-black/70"} ${GLASS}`}
+                                                style={d < 0 ? { left: "12px" } : { right: `${PEEK + 12}px` }}>
+                                            <Icon className="w-5 h-5" aria-hidden />
+                                        </button>
+                                    );
+                                })}
                             </>
                         )}
                     </>
@@ -278,7 +302,7 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
             {/* 1枚も出せなかった頁（地図の形）は升ごと畳む（見えない升だけが黒い空白として残らないように） */}
             {credits.length > 0 && shown.length > 0 && (
                 <div className="mt-1.5 mx-auto w-full max-w-5xl lg:max-w-6xl px-4 sm:px-6 md:px-8 grid text-white/60 wrap-anywhere"
-                     style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="spot-hero-credits">
+                     style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="spot-hero-credits">
                     {credits.map((x) => {
                         const on = shown.length > 0 && x === shown[at];
                         return (
@@ -296,14 +320,15 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
 
 /**
  * **作例について**（本文の終わりに小さく）。上の写真の列に混ぜた作例が、どこの写真か・誰の写真かを言う。
- * 以前は作例の節の前書きだった。作例が撮られた月（撮影日の分かる分だけ・2026-10-11）もここ
+ * 以前は作例の節の前書きだった。作例が撮られた月（撮影日の分かる分だけ・2026-10-11）もここ。
+ * 渡すのは**上の列に出せた作例だけ**（読めずに外した写真は数えない・全部外れたら出さない。`SpotHero` の `onSamplesGone`）
  */
 export function SampleNote({ samples, isJa }: { samples: SpotSample[]; isJa: boolean }) {
     if (samples.length === 0) return null;
-    const sources = [...new Set(samples.map(sampleSourceName))]
-        .sort((a, b) => Number(b === "Wikimedia Commons") - Number(a === "Wikimedia Commons"));
+    const sources = [...new Set(samples.map(sourceNameOf))]
+        .sort((a, b) => Number(b === COMMONS_SOURCE_NAME) - Number(a === COMMONS_SOURCE_NAME));
     // 自由なライセンスの出どころ（Commons・Flickr）と、規約に従って載せる提供元（環境省・県の観光協会など）を分けて書く
-    const free: string[] = sources.filter((n) => n === "Wikimedia Commons" || n === "Flickr");
+    const free: string[] = sources.filter((n) => n === COMMONS_SOURCE_NAME || n === "Flickr");
     const hosted = sources.filter((n) => !free.includes(n));
     const months = takenMonthLine(samples, isJa);
     return (

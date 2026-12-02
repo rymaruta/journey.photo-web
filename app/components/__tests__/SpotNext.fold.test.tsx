@@ -67,6 +67,25 @@ describe("一覧のチップを2行で畳む", () => {
         await waitFor(() => expect(screen.getByTestId("spot-topics-list").dataset.folded).toBeUndefined());
         expect(visible()).toHaveLength(6);
         expect(screen.queryByRole("button", { name: "ほかの一覧" })).toBeNull();
+        // 🔴 場所は取ったまま見えなくするだけ（出し入れで下が動かない）。押せず、止まり先にもならない
+        const more = screen.getByTestId("spot-topics-more");
+        expect(more.className).toContain("invisible");
+        expect(more.getAttribute("tabindex")).toBe("-1");
+    });
+
+    it("🔴 測る前（水和の前）から「ほかの一覧」の場所を取っておき、測ってから見せる（中身が動かない）", async () => {
+        layoutRowsOf(3);
+        const { renderToString } = await import("react-dom/server");
+        const html = renderToString(<SpotNext isJa slug="goryokaku" hasSamples={false} list={null} hasNearby={false} topics={topics(8)} />);
+        // 水和の前の HTML にもボタンの場所がある（見えない形）
+        expect(html).toMatch(/data-testid="spot-topics-more"[^>]*class="invisible /);
+        view(8);
+        await waitFor(() => expect(screen.getByTestId("spot-topics-more").className).not.toContain("invisible"));
+    });
+
+    it("チップが2つ以下なら場所も取らない（2つは2行を超えない）", () => {
+        view(2);
+        expect(screen.queryByTestId("spot-topics-more")).toBeNull();
     });
 
     it("一覧が無ければチップの段ごと出さない", () => {

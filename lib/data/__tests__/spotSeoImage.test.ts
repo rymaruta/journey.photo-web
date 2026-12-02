@@ -297,8 +297,10 @@ describe("実データ（2026-10-22）", () => {
         expect(og.url).not.toContain("wikimedia.org");
     });
 
-    // 2026-12-02: ソースの文字列ではなく、頁が画面に渡す代表写真と、上の写真の列が最初に読む画像で見る
-    it("🔴 ページの <img>（代表写真）はサイトに置いた 960px のまま（外の画像を LCP に載せない）", async () => {
+    // 2026-12-02: ソースの文字列ではなく、頁が画面に渡す代表写真と、上の写真の列が最初に読む画像で見る。
+    // 代表写真の無い頁は、作例（Commons の画像）が列の1枚目＝最初に目立つ写真になる。案どおりで、受け入れた（確かめ役・2026-12-02）。
+    // ここが守るのは「代表写真のある頁では、1枚目はサイトに置いた 960px の版（Commons の 1,280px の版を取りに行かない）」こと
+    it("🔴 代表写真のある頁は、上の写真の列の1枚目がサイトに置いた 960px の版（Commons の大きい版を最初に読まない）", async () => {
         const hit = withCover.find((p) => spotCoverSeoSource(p)!.large)!;
         const el = await SpotGuidePage({ slug: hit.slug });
         type El = { type?: unknown; props?: { spot?: Spot; children?: unknown } };

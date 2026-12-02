@@ -169,6 +169,8 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
         } catch { /* ignore */ }
     }, []);
     const mapHero = usesMapHero(spot);
+    // 上の写真の列で読めずに外した作例（頁の最後の「作例について」から外す）
+    const [goneSamples, setGoneSamples] = React.useState<ReadonlySet<string>>(() => new Set());
     /**
      * 投稿の行き先。**スポットを運ぶのは公開済みの場所だけ**——投稿画面が読む本文 JSON
      * （`/app/data/spots/<slug>.json`）は公開済みの分しか書き出さない（`toSpotBody`）。
@@ -235,7 +237,8 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                 代表写真が無く作例も無ければ、名前と地域を主役にした地図の形（owner「無関係な写真で埋めない」）。
                 🔴 PC は 12:5・上限 min(62vh, 520px)（スマホの形を横に引き伸ばさない・owner）。出典は写真の箱の下 */}
             <SpotHero spot={spot} region={region} isJa={isJa} samples={samples}
-                      cover={mapHero ? undefined : cover} showCoverCredit={!mapHero && needsVisibleCredit(spot)} />
+                      cover={mapHero ? undefined : cover} showCoverCredit={!mapHero && needsVisibleCredit(spot)}
+                      onSamplesGone={(urls) => setGoneSamples((prev) => new Set([...prev, ...urls]))} />
 
             <div className="mx-auto w-full max-w-5xl lg:max-w-6xl px-4 sm:px-6 md:px-8 pb-10">
                 {/* ── 2. 基本情報 ─────────────────────────────── */}
@@ -483,8 +486,8 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
 
                         {officialSite}
 
-                        {/* 上の写真の列に混ぜた作例が、どこの誰の写真か（以前は作例の節の前書き） */}
-                        <SampleNote samples={samples} isJa={isJa} />
+                        {/* 上の写真の列に混ぜた作例が、どこの誰の写真か（以前は作例の節の前書き）。出せた作例だけで書く */}
+                        <SampleNote samples={samples.filter((x) => !goneSamples.has(x.sourceUrl))} isJa={isJa} />
                     </div>
 
                     {/* ── 右カラム（PC）＝所在地・地図・アクセス・周辺 ──────

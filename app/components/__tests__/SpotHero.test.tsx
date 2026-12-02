@@ -164,16 +164,34 @@ describe("送り方", () => {
         expect(count()).toBe("写真 2 / 3");
     });
 
-    it("前と次のボタン（PC の幅だけ・当たり 44）。端のボタンは出さない", () => {
+    it("前と次のボタン（PC の幅だけ・当たり 44）。端では消さずに押せない形（止まり先が飛ばない）。輪は白", () => {
         view({ cover: COVER, samples: [sample(1)] });
-        expect(screen.queryByRole("button", { name: "前の写真" })).toBeNull();
+        const prev = screen.getByRole("button", { name: "前の写真" });
         const next = screen.getByRole("button", { name: "次の写真" });
-        expect(next.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "sm:inline-flex", "w-11", "h-11"]));
+        expect(prev.getAttribute("aria-disabled")).toBe("true");
+        expect(next.hasAttribute("aria-disabled")).toBe(false);
+        expect(next.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "sm:inline-flex", "w-11", "h-11", "focus-visible:ring-white"]));
+        next.focus();
         fireEvent.click(next);
         expect(count()).toBe("写真 2 / 2");
-        expect(screen.queryByRole("button", { name: "次の写真" })).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "前の写真" }));
+        // 端に来ても同じボタンのまま（消えない）で、止まり先も残る
+        expect(screen.getByRole("button", { name: "次の写真" })).toBe(next);
+        expect(next.getAttribute("aria-disabled")).toBe("true");
+        expect(document.activeElement).toBe(next);
+        fireEvent.click(next);
+        expect(count()).toBe("写真 2 / 2");
+        fireEvent.click(prev);
         expect(count()).toBe("写真 1 / 2");
+    });
+
+    it("列は読み上げの区切り（「〈名前〉の写真」）。1枚ずつは「写真 n / N」で、「写真」を2度言わない。止まったときの輪は白", () => {
+        view({ cover: COVER, samples: [sample(1)] });
+        const track = screen.getByRole("region", { name: "豊川稲荷の写真" });
+        expect(track).toBe(screen.getByTestId("spot-hero-track"));
+        expect(track.className).toContain("focus-visible:ring-white");
+        expect(track.className).not.toContain("ring-accent");
+        for (const s of screen.getAllByTestId("spot-hero-slide")) expect(s.hasAttribute("aria-roledescription")).toBe(false);
+        expect(screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual(["写真 1 / 2", "写真 2 / 2"]);
     });
 
     it("指で送ったら（スクロール）、いちばん左に寄った写真の番号になる", async () => {
@@ -214,12 +232,50 @@ describe("送り方", () => {
 });
 
 describe("検索と読み込み", () => {
-    it("最初の1枚は先に読む（fetchpriority=high）。どの写真も HTML に出て、作例の alt は場所の名前つき", () => {
-        view({ cover: COVER, samples: [sample(1)] });
-        expect(imgs()[0].getAttribute("fetchpriority")).toBe("high");
-        expect(imgs()[0].getAttribute("loading")).not.toBe("lazy");
-        expect(imgs()[1].getAttribute("fetchpriority")).toBe("low");
-        expect(imgs()[1].getAttribute("alt")).toBe("豊川稲荷の写真（作例、撮影: 作者1）");
+    it("🔴 1枚目は先に高い優先度、2枚目は先に低い優先度、3枚目から後は遅れて読む。どの写真も HTML に出る", () => {
+        view({ cover: COVER, samples: [sample(1), sample(2), sample(3)] });
+        const [a, b, c, d] = imgs();
+        expect([a, b, c, d].map((i) => i.getAttribute("loading"))).toEqual(["eager", "eager", "lazy", "lazy"]);
+        expect(a.getAttribute("fetchpriority")).toBe("high");
+        expect(b.getAttribute("fetchpriority")).toBe("low");
+        expect(c.hasAttribute("fetchpriority")).toBe(false);
+        expect(b.getAttribute("alt")).toBe("豊川稲荷の写真（作例、撮影: 作者1）");
+        expect(d.getAttribute("src")).toContain("S3");
+    });
+
+    it("🔴 スマホでは 960px の版を選ばせる（申告は 320px）。640px 以上は枠の幅", () => {
+        view({ samples: [sample(1)] });
+        const img = imgs()[0];
+        expect(img.getAttribute("sizes")).toBe("(min-width: 640px) calc(100vw - 36px), 320px");
+        expect(img.getAttribute("srcset")).toContain("500px-S1.jpg 500w");
+        expect(img.getAttribute("srcset")).toContain("960px-S1.jpg 960w");
+        expect(img.getAttribute("src")).toContain("960px-S1.jpg");
+    });
+
+    it("遅れて読む画像は、読もうとして失敗した時点で外れ、そのとき数も直る（まだ読んでいない画像は触らない）", async () => {
+        // 3枚目（S2）はまだ読んでいない（complete でない）。decode を呼ぶと断られる作りにして、呼ばれないことを見る
+        const decode = vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(function (this: HTMLImageElement) {
+            return this.src.includes("S2") ? Promise.reject(new Error("not loaded")) : Promise.resolve();
+        });
+        vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockImplementation(function (this: HTMLImageElement) {
+            return !this.src.includes("S2");
+        });
+        view({ cover: COVER, samples: [sample(1), sample(2)] });
+        await new Promise((r) => setTimeout(r, 0));
+        expect(count()).toBe("写真 1 / 3");
+        expect(decode.mock.contexts.some((c) => (c as HTMLImageElement).src.includes("S2"))).toBe(false);
+        // 送って近づき、読もうとして失敗した
+        fireEvent.error(imgs().find((i) => i.src.includes("S2"))!);
+        expect(count()).toBe("写真 1 / 2");
+    });
+
+    it("読めずに外した作例を親へ知らせる（頁の最後の注記を出せた写真だけで書くため）", () => {
+        const gone = vi.fn();
+        render(<SpotHero spot={{ name: "豊川稲荷" }} region="" isJa cover={COVER} showCoverCredit samples={[sample(1), sample(2)]} onSamplesGone={gone} />);
+        fireEvent.error(imgs()[0]); // 代表写真は知らせない
+        expect(gone).not.toHaveBeenCalled();
+        fireEvent.error(imgs()[0]);
+        expect(gone).toHaveBeenCalledWith(["https://commons.wikimedia.org/wiki/File:S1.jpg"]);
     });
 
     it("画像を保存させる道（ダウンロード・元画像への直リンク）を作らない", () => {

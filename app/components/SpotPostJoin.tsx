@@ -12,7 +12,7 @@ import type { WebIds } from "../../lib/auth/federated";
  * **観光スポットの頁の投稿の誘いで、Apple か Google ですぐ登録する**（2026-11-29 判断・owner「1〜3、全部進めて」・
  * 集客の計画の「Web の頁で、アプリの強みを見せる」の次の段）。
  *
- * ログインしていない人が「ここで撮った写真を投稿する」を押すと、ログインの頁 →「アカウントを作る」→ 入力して送る →
+ * ログインしていない人が投稿の誘い（「ここで撮った写真を載せる」「最初の1枚を載せる」）を押すと、ログインの頁 →「アカウントを作る」→ 入力して送る →
  * 確認コード、と4回以上かかっていた。Apple と Google のボタンを誘いの中に置き、入ったらそのまま投稿の画面へ進む。
  *
  *     押す回数（未ログインの人が投稿の画面に着くまで）
@@ -26,15 +26,22 @@ import type { WebIds } from "../../lib/auth/federated";
  * - **外のスクリプト（Apple・Google）は、誘いが画面に近づいてから読む**（上下 600px）。検索から来て本文だけ読む人に、
  *   読み込みと Google への通信を負わせない
  * - ログインの途中（`loginWithTicket` が読み込み中を立てる）でもボタンを外さない。外すと続き（投稿の画面へ）が切れる
+ * - **1行の形（`lead` を渡す・2026-12-02 判断）。** 「みんなの写真」が0枚のときの「まだ写真がありません ｜ 最初の1枚を載せる」の行は、
+ *   説明のすぐ下（最初の画面の中）にある。ここでボタンを読み込みのあとに自動で差し替えると、行が崩れて下が押し下げられる
+ *   （確かめ役の指摘）。だから行はいつも同じ形のまま置き、未ログインの人が押したときに、その下へ Apple・Google の段を開く。
+ *   押す回数は Apple で 3回（最初の1枚を載せる → Apple で続ける → Apple の画面で続ける）。1回増えるのは、読み込みのあとに
+ *   中身を動かさないため。ボタンを出せない間（提供元の設定が無い・まだ読めていない）は、押せばそのまま投稿の画面へ行く
  */
-export default function SpotPostJoin({ uploadHref, isJa, className = "", children }: {
+export default function SpotPostJoin({ uploadHref, isJa, className = "", lead, children }: {
     /** 投稿の画面（スポットを運ぶ `spotUploadHref`）。入ったあとの行き先と、メールの登録の戻り先 */
     uploadHref: string;
     isJa: boolean;
     /** ボタンのまとまりの外の余白（今のリンクの余白に合わせる） */
     className?: string;
-    /** 今の「ここで撮った写真を投稿する」のリンク */
+    /** 投稿の誘いのリンク（「ここで撮った写真を載せる」など） */
     children: React.ReactNode;
+    /** 1行の形にするときの左の文（上の注記）。渡すと、ボタンは押したときにだけ開く */
+    lead?: React.ReactNode;
 }) {
     const { isAuthenticated, loading } = useAuth();
     // 未ログインと分かったか。読み込み中は前の値のまま（ログインの途中で外さない）。描く途中で合わせる（React の「前の値から決める状態」の形）
@@ -57,6 +64,30 @@ export default function SpotPostJoin({ uploadHref, isJa, className = "", childre
 
     const [ids, setIds] = useState<WebIds>({ apple: null, google: null });
     const ready = guest && near && Boolean(ids.apple || ids.google);
+
+    // 1行の形: 行は動かさず、押したときにだけ段を開く。開いたら段へ止まり先を移す（読み上げにも伝わる）
+    const [open, setOpen] = useState(false);
+    const panel = useRef<HTMLDivElement | null>(null);
+    useEffect(() => { if (open) panel.current?.focus(); }, [open]);
+    if (lead !== undefined) {
+        return (
+            <div ref={box}>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
+                    {lead}
+                    {/* 押す前に段を出せるときだけ、移動を止めて段を開く（`Link` は止めた押下では移らない） */}
+                    <span className="contents" data-testid="spot-post-join-trigger"
+                          onClickCapture={(e) => { if (ready && !open) { e.preventDefault(); setOpen(true); } }}>
+                        {children}
+                    </span>
+                </div>
+                {guest && near && (
+                    <div ref={panel} tabIndex={-1} className="outline-none">
+                        <JoinButtons uploadHref={uploadHref} isJa={isJa} ids={ids} onIds={setIds} hidden={!(ready && open)} className={`mt-3 ${className}`} />
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div ref={box}>

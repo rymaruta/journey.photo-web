@@ -19,7 +19,8 @@ import SpotPostJoin from "./SpotPostJoin";
  * 0枚のときは「まだ写真がありません」と「最初の1枚を載せる」の1行（以前は大きな誘いの札）。
  *
  * - みんなの写真は**開くだけ**（`GalleryGrid`。保存・ダウンロードの道は作らない・CLAUDE.md「他人の写真は、その人のもの」）
- * - 未ログインの人には Apple・Google ですぐ登録する形（2026-11-29 判断・`SpotPostJoin`）
+ * - 未ログインの人には Apple・Google ですぐ登録する形（2026-11-29 判断・`SpotPostJoin`）。0枚の1行は、押したときに段を開く
+ *   （読み込みのあとに行を差し替えない・2026-12-02）
  * - 投稿から戻ってきた（`?posted=1`）ときは、この一覧が建てたときの写真だと断る（並んだとは言わない）
  */
 export default function SpotPhotosSection({ photos, creators, autoNote, uploadHref, justPosted, locale }: {
@@ -88,12 +89,11 @@ export default function SpotPhotosSection({ photos, creators, autoNote, uploadHr
                     </div>
                 </>
             ) : (
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3" data-testid="spot-photos-invite">
-                    <p className="m-0 text-text-2" style={{ fontSize: "13px", lineHeight: "20px" }}>
-                        {isJa ? "まだ写真がありません" : "No photos yet"}
-                    </p>
-                    {/* 見た目 36・当たり 44（板の「行の中の小ボタン」）。白 10% の地 */}
-                    <SpotPostJoin uploadHref={uploadHref} isJa={isJa}>
+                <div data-testid="spot-photos-invite">
+                    {/* いつも1行の形（未ログインの人の Apple・Google の段は、押したときに行の下へ開く・`SpotPostJoin` の `lead`）。
+                        ボタンは見た目 36・当たり 44（板の「行の中の小ボタン」）。白 10% の地 */}
+                    <SpotPostJoin uploadHref={uploadHref} isJa={isJa}
+                                  lead={<p className="m-0 text-text-2" style={{ fontSize: "13px", lineHeight: "20px" }}>{isJa ? "まだ写真がありません" : "No photos yet"}</p>}>
                         <Link href={uploadHref} prefetch={false} data-testid="spot-photos-first"
                               className="relative inline-flex items-center h-9 px-4 rounded-full bg-white/10 text-white font-semibold hover:bg-white/15 before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                               style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}>

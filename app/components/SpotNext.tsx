@@ -116,8 +116,6 @@ const CHIP_H = 34;
 const ROW_GAP = 10;
 /** 当たり（`CHIP_HIT`）が上下に 5px はみ出すので、畳んだ箱の上下に同じだけ余白を持たせる（切れない） */
 const HIT_SLACK = 5;
-/** 水和の前（まだ測っていない）に「ほかの一覧」を出しておく目安の数。測ったあとは実際の行で決める */
-const FOLD_GUESS = 5;
 
 /**
  * **「この観光スポットが載っている一覧」のチップを2行で畳む**（2026-12-02 判断・案の模型の「4 Web の観光スポットの頁」）。
@@ -125,8 +123,9 @@ const FOLD_GUESS = 5;
  *
  * - **リンクは全部 HTML に残す**（検索の入口を減らさない）。畳んだ分は見えなくするだけ（`visibility: hidden`＝
  *   読み上げとキーの止まり先からも外れる）。3行目より後かは、水和のあとに実際の位置で測る（幅で行数が変わる）
- * - 水和の前は箱の高さで2行に切っておく（読み込みのあとに下が飛ばない）。「ほかの一覧」の行は数の目安で先に出し、
- *   測ってから要らなければ外す
+ * - 水和の前は箱の高さで2行に切っておく（読み込みのあとに下が飛ばない）。「ほかの一覧」の行は、チップが3つ以上なら
+ *   （2つは2行を超えない）はじめから場所を取り、測って要らなければ**見えなくするだけ**（出し入れで下が動かない・
+ *   2026-12-02 確かめ役の指摘。以前は数の目安で出し、測ってから外していた）
  * - 開いたら、最初に見えるようになったチップへキーの止まり先を移す（押したボタンは消える）
  */
 function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa: boolean }) {
@@ -149,7 +148,9 @@ function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa:
         return () => ro.disconnect();
     }, [open]);
     const folded = !open && foldAt !== -1;
-    const showMore = !open && (foldAt === null ? topics.length >= FOLD_GUESS : foldAt > 0);
+    /** 「ほかの一覧」の場所を取るか（3つ以上）と、押せる形で見せるか（測って3行目があったとき） */
+    const reserve = !open && topics.length > FOLD_ROWS;
+    const showMore = reserve && foldAt !== null && foldAt > 0;
     const expand = () => {
         setOpen(true);
         const first = foldAt !== null && foldAt > 0 ? foldAt : 0;
@@ -176,9 +177,10 @@ function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa:
                     );
                 })}
             </ul>
-            {showMore && (
+            {reserve && (
                 <button type="button" onClick={expand} aria-expanded={false} aria-controls="spot-topics-list" data-testid="spot-topics-more"
-                        className="mt-1 inline-flex items-center gap-1 min-h-[44px] text-text-2 hover:text-white transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
+                        aria-hidden={showMore ? undefined : true} tabIndex={showMore ? undefined : -1}
+                        className={`${showMore ? "" : "invisible"} mt-1 inline-flex items-center gap-1 min-h-[44px] text-text-2 hover:text-white transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded`}
                         style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}>
                     {isJa ? "ほかの一覧" : "More lists"}
                     <ChevronRightIcon aria-hidden="true" style={{ width: 12, height: 12, strokeWidth: 2 }} />
