@@ -388,6 +388,7 @@ describe("前のサーバーの規則で断っていた答えを、今も断る"
     });
     it.each([
         "info@hotel.jp に問い合わせてください。", "予約は reservation@ryokan.jp へ。", "Amazon で三脚を買えます。", "アマゾンで買えます。", "llama に会える牧場です。",
+        "Apple TV で動画を見られます。", "Google マップで動物園までの道を調べられます。", "アルパカやラマに会える牧場です。",
     ])("アプリの表で通すと決めたものは通す: %s", (a) => {
         expect(guardAnswer(a)).toBe(a);
     });
