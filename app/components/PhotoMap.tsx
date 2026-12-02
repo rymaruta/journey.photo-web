@@ -32,7 +32,8 @@ export type MapSelection = { photos: MapPhoto[]; index: number };
 type Point = GeoPoint & { photo: MapPhoto };
 
 /**
- * 印の重なり順は 1〜4 の小さい数（現在地 4 ＞ 観光スポット 3 ＞ 写真 2 ＞ 観光スポットの束 1）。**大きくしない**——
+ * 印の重なり順は 1〜4 の小さい数（現在地 4 ＞ 観光スポット 3 ＞ 写真 2 ＞ 観光スポットの束 1）。重なったときに残す順
+ * （`priority`・Apple の地図だけ）は、写真が主役なので 写真 ＞ 観光スポット ＞ スポットの束（選んでいるもの・現在地は必ず出す）。**大きくしない**——
  * 地図の出所の表示（Apple のロゴ・OpenFreeMap の帯）より上に出ると、表示が印に隠れる（2026-12-02 に 390px で踏んだ）
  */
 /** 写真の束の升（px）。**ピンの直径より大きく取る**——小さいと隣り合うピンの絵が重なって、下のピンが押せない */
@@ -206,7 +207,7 @@ export default function PhotoMap({
                 if (photo.id === selectedIdRef.current) body.classList.add("is-selected");
                 shell.appendChild(body);
                 pinElsRef.current.set(photo.id, body);
-                specs.push({ key: `p:${photo.id}`, lat: c.lat, lng: c.lng, el: shell, anchor: "bottom", z: 2, onActivate: activate });
+                specs.push({ key: `p:${photo.id}`, lat: c.lat, lng: c.lng, el: shell, anchor: "bottom", z: 2, priority: photo.id === selectedIdRef.current ? "required" : "high", onActivate: activate });
                 continue;
             }
             const n = c.items.length;
@@ -219,7 +220,7 @@ export default function PhotoMap({
                 : () => select({ photos: c.items.map((it) => it.photo), index: 0 });
             const shell = markerShell("photo-map-cluster", en ? `${n} photos` : `${n}枚`, { w: CLUSTER_PX, h: CLUSTER_PX }, activate);
             shell.appendChild(photoClusterBody(c.items[0].photo, n));
-            specs.push({ key: `c:${c.items[0].id}:${n}`, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 2, onActivate: activate });
+            specs.push({ key: `c:${c.items[0].id}:${n}`, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 2, priority: "high", onActivate: activate });
         }
 
         /**
@@ -239,7 +240,7 @@ export default function PhotoMap({
             shell.appendChild(body);
             spotElsRef.current.set(sp.slug, body);
             // **写真のピンより手前に置く**（同じ升に写真の束が在ると、下に隠れて押せない）
-            specs.push({ key: `s:${sp.slug}`, lat: sp.lat, lng: sp.lng, el: shell, anchor: "bottom", z: 3, onActivate: activate });
+            specs.push({ key: `s:${sp.slug}`, lat: sp.lat, lng: sp.lng, el: shell, anchor: "bottom", z: 3, priority: sp.slug === selectedSpotRef.current ? "required" : "normal", onActivate: activate });
         };
         const selectedSpot = selectedSpotRef.current;
         const spotPoints = spotsRef.current
@@ -257,14 +258,14 @@ export default function PhotoMap({
             const shell = markerShell("spot-map-cluster", en ? `${n} shooting spots` : `観光スポット ${n}か所`, { w: SPOT_CLUSTER_PX, h: SPOT_CLUSTER_PX }, activate);
             shell.appendChild(spotClusterBody(n));
             // **写真のピンより奥に置く**（写真が主役。束の丸は大きいので、上に置くと写真の束を覆う）
-            specs.push({ key: `sc:${c.items[0].id}:${n}`, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 1, onActivate: activate });
+            specs.push({ key: `sc:${c.items[0].id}:${n}`, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 1, priority: "low", onActivate: activate });
         }
         const chosen = selectedSpot ? spotsRef.current.find((sp) => sp.slug === selectedSpot) : undefined;
         if (chosen) spotPin(chosen);
 
         // 現在地の点。**写真のピンとは別の形**（丸い点）にして、「ここに写真がある」と読ませない
         const h = hereRef.current;
-        if (h) specs.push({ key: "here", lat: h.lat, lng: h.lng, el: hereDot(), anchor: "center", z: 4 });
+        if (h) specs.push({ key: "here", lat: h.lat, lng: h.lng, el: hereDot(), anchor: "center", z: 4, priority: "required" });
 
         engine.setMarkers(specs);
     }, []);

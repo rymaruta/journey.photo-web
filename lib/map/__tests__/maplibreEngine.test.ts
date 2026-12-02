@@ -55,7 +55,7 @@ const opts = (over: Partial<EngineOptions> = {}): EngineOptions => ({
 const spec = (key: string, onActivate?: () => void): MarkerSpec => {
     const el = document.createElement("div");
     el.setAttribute("data-map-marker", "");
-    return { key, lat: 35, lng: 139, el, anchor: "center", z: 7, onActivate };
+    return { key, lat: 35, lng: 139, el, anchor: "center", z: 7, priority: "high", onActivate };
 };
 
 beforeEach(() => { ml.maps.length = 0; ml.markers.length = 0; });

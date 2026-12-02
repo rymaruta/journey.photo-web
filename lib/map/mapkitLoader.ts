@@ -33,6 +33,7 @@ export type MapkitGlobal = {
     CoordinateRegion: any;
     Annotation: any;
     FeatureVisibility: { Hidden: string; Visible: string; Adaptive: string };
+    PointOfInterestFilter?: { excludingAllCategories: unknown };
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
