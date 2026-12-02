@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Photo } from "@/lib/data/photos";
 import { collectEntries, collectionPath, collectionIndexPath, slugify, type CollectionEntry } from "@/lib/utils/collections";
 import Thumb from "../components/Thumb";
+import { PhotoZoomSource } from "../components/PhotoZoom";
 import SharedSectionHead from "../components/SectionHead";
 import { placeParts } from "@/lib/utils/placeName";
 import { CameraIcon } from "@heroicons/react/24/outline";
@@ -276,7 +277,9 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                                 <ItemLink href={ROUTES.PHOTO(p.id)}
                                       className="relative block rounded-lg overflow-hidden bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                                       style={{ width: "120px", height: "160px", touchAction: "manipulation" }}>
-                                    <Thumb photo={p} alt={photoAltText(p, isJa ? "ja" : "en")} sizes="120px" cellAspect={3 / 4} />
+                                    <PhotoZoomSource photoId={p.id}>
+                                        <Thumb photo={p} alt={photoAltText(p, isJa ? "ja" : "en")} sizes="120px" cellAspect={3 / 4} />
+                                    </PhotoZoomSource>
                                 </ItemLink>
                             </li>
                         ))}
