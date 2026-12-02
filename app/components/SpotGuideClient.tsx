@@ -132,7 +132,7 @@ const TIME_LABEL: Record<string, string> = {
 
 /**
  * 節の見出し（iOS の `SpotDetailParts.sectionHeader`＝`JPSectionHeading`: 眉＋明朝 22・2026-10-31 束 2）。
- * 眉は iOS が付けている節だけ（光の時刻・作例・魅力・撮影ガイド）。2026-12-02 判断: 日本語の表示では眉も日本語（光、作例、この観光スポットについて、撮り方）。英語の表示は英字のまま。
+ * 眉は iOS が付けている節だけ（光の時刻・作例・魅力・撮影ガイド）。2026-12-02 判断: 日本語の表示では眉も日本語（光、作例、概要、撮り方。「概要」は iOS の読み上げと同じ）。英語の表示は英字のまま。
  * 以前は明朝 18 の題だけだった。部品は共通の `SectionHead`
  */
 function Head({ id, eyebrow, children }: { id: string; eyebrow?: string; children: string }) {
@@ -916,7 +916,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                         {/* ── 4. この場所の魅力 ───────────────── */}
                         {(spot.description || (spot.highlights ?? []).length > 0) && (
                             <section className="pt-6" aria-labelledby="spot-charm">
-                                <Head id="spot-charm" eyebrow={isJa ? "この観光スポットについて" : "ABOUT"}>{isJa ? "この観光スポットの魅力" : "What makes it special"}</Head>
+                                <Head id="spot-charm" eyebrow={isJa ? "概要" : "ABOUT"}>{isJa ? "この観光スポットの魅力" : "What makes it special"}</Head>
                                 {spot.description && (
                                     <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "26px" }}>
                                         {spot.description}

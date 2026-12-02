@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import type { SpotLink } from "@/lib/data/spotLink";
 import { ROUTES } from "@/lib/routes";
-import { GAP } from "@/lib/utils/textGap";
 
 /**
  * 写真詳細に出す**公式撮影地ガイドへのカード**。
@@ -85,8 +84,7 @@ export default function SpotLinkCard({ spot, locale, heading, headingId = "photo
                             <span className="block mt-0.5 text-white/60" style={{ fontSize: "12px", lineHeight: "16px" }}>
                                 {/* 運営未確認の下書きはそう名乗る（「公式」の語はここに無いが、印も無いと確認済みに見える） */}
                                 {spot.stage === "review" && (isJa ? "下書き" : "Draft")}
-                                {spot.stage === "review" && where ? GAP : ""}
-                                {where}
+                                {where && <span className={spot.stage === "review" ? "ml-1.5" : undefined}>{where}</span>}
                             </span>
                         )}
                         {spot.summary && (

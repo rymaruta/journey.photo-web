@@ -14,7 +14,6 @@ import { ROUTES } from "../../lib/routes";
 import { signInAskActions } from "../../lib/auth/signupBenefits";
 import { useLocale } from "../i18n/context";
 import { photoCategoryMap } from "../../lib/utils/categoryMap";
-import { GAP } from "@/lib/utils/textGap";
 
 export default function FavoritesPage() {
     const { locale, labels } = useLocale();
@@ -64,7 +63,7 @@ export default function FavoritesPage() {
                 眉の件数は聞けたときだけ（「まだ」と「0件」を混ぜない） */}
             <ListPageHeader
                 titleId="site-title"
-                eyebrow={serverLikes.pending || n === 0 ? (en ? "LIKED" : "いいね") : en ? `LIKED${GAP}${n}` : `いいね${GAP}${n}枚`}
+                eyebrow={serverLikes.pending || n === 0 ? (en ? "LIKED" : "いいね") : en ? `LIKED ${n}` : `いいね ${n}枚`}
                 title={en ? "Liked Photos" : "いいねした写真"}
                 description={en
                     ? "Photos you liked. The photographer is notified, and the same list appears on your other devices and the web. Bookmarked photos are under Saved on your page."

@@ -205,7 +205,7 @@ describe("文字と数（TripBookFactsTests）", () => {
         expect(text.startsWith("金沢の旅")).toBe(true);
         expect(text).toContain("2026.09.12 — 09.14");
         expect(text).not.toContain("http");
-        expect(tripLine(t[0])).toBe("2026.09.12 — 09.14\u20023日間\u20022枚");
+        expect(tripLine(t[0])).toBe("2026.09.12 — 09.14、3日間、2枚");
     });
 });
 
@@ -348,8 +348,8 @@ describe("実データ（app/data/photos.json の撮影日のある8枚）と同
     it("山中湖の旅（1日・2枚）と パリの旅（2日・2枚）", () => {
         const shelf = shelfTrips(REAL, TOKYO);
         expect(shelf.map((t) => [tripTitle(t), tripLine(t)])).toEqual([
-            ["山中湖の旅", "2026.04.29\u20021日間\u20022枚"],
-            ["パリの旅", "2024.10.11 — 10.12\u20022日間\u20022枚"],
+            ["山中湖の旅", "2026.04.29、1日間、2枚"],
+            ["パリの旅", "2024.10.11 — 10.12、2日間、2枚"],
         ]);
     });
 });

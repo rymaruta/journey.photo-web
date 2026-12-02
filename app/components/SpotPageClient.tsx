@@ -29,7 +29,6 @@ import type { SpotCoords, SpotFacts } from "@/lib/utils/spot";
 import type { SpotLink as GuideLink } from "@/lib/data/spotLink";
 import SpotLinkCard from "./SpotLinkCard";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "./buttonStyles";
-import { GAP } from "@/lib/utils/textGap";
 
 /**
  * **ビューアは後ろへ回す**（レビューの指摘6）。
@@ -666,8 +665,8 @@ export default function SpotPageClient({
                                                 丸めてあるので、小数第1位までしか出さない。
                                                 推定に基づくぶんは「約」を付ける */}
                                             {n.approx && (en ? "~" : "約")}{n.km < 10 ? n.km.toFixed(1) : Math.round(n.km)}km
-                                            <span aria-hidden>{GAP}</span>
-                                            {en ? `${n.count} photo${n.count === 1 ? "" : "s"}` : `${n.count}枚`}
+                                            {/* 距離と枚数は余白で分ける（「·」で区切らない・2026-12-02） */}
+                                            <span className="ml-1.5">{en ? `${n.count} photo${n.count === 1 ? "" : "s"}` : `${n.count}枚`}</span>
                                         </p>
                                     </div>
                                 </Link>

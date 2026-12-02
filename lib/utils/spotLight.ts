@@ -19,7 +19,6 @@
 //     （日中・夜は撮影ガイドの時間帯に残す）。節を出さないときは全部を撮影ガイドに残す
 
 import { clockIn, spotTimeZone, sunAltitudeRange, sunTimes, todayIn, type SunEvent, type SunTimes } from "./sunTimes";
-import { GAP } from "./textGap";
 
 type Span = { start: SunEvent; end: SunEvent };
 
@@ -106,9 +105,9 @@ export function lightDateLabel(ymd: string, offset: number, todayYMD: string, is
     let label = sameYear
         ? (isJa ? `${mo}月${d}日（${WEEK_JA[w]}）` : `${WEEK_EN[w]}, ${MONTH_EN[mo - 1]} ${d}`)
         : (isJa ? `${y}年${mo}月${d}日（${WEEK_JA[w]}）` : `${WEEK_EN[w]}, ${MONTH_EN[mo - 1]} ${d}, ${y}`);
-    if (offset === 0) label += isJa ? "　今日" : `${GAP}Today`;
-    else if (offset === 1) label += isJa ? "　明日" : `${GAP}Tomorrow`;
-    else if (offset === -1) label += isJa ? "　昨日" : `${GAP}Yesterday`;
+    if (offset === 0) label += isJa ? "　今日" : " (today)";
+    else if (offset === 1) label += isJa ? "　明日" : " (tomorrow)";
+    else if (offset === -1) label += isJa ? "　昨日" : " (yesterday)";
     return label;
 }
 

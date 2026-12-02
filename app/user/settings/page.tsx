@@ -142,7 +142,7 @@ export default function SettingsPage() {
             </SettingsGroup>
 
             <SettingsGroup title={en ? "Help & terms" : "ヘルプと規約"}>
-                <SettingsRowLink href={SETTINGS_SUBPAGES.legal} title={en ? "Terms & Privacy" : "利用規約、プライバシーポリシー"} />
+                <SettingsRowLink href={SETTINGS_SUBPAGES.legal} title={en ? "Terms & Privacy" : "利用規約とプライバシーポリシー"} />
                 {/* 意見を送る（2026-11-11 札 #546・iOS の設定と同じ位置） */}
                 <SettingsRowLink href={ROUTES.FEEDBACK("settings")} title={en ? "Send feedback" : "意見を送る"} testId="settings-feedback" />
                 {/* **宛先が空なら行を描かない。** `NEXT_PUBLIC_CONTACT_EMAIL` は `deploy.yml` が直書きで渡していて

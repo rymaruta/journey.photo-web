@@ -10,6 +10,7 @@ import { shareToTwitter, shareToLine } from "../../../lib/utils/share";
 import { ROUTES, hasPhotoPage } from "../../../lib/routes";
 import ProfileLink from "../ProfileLink";
 import ExifSpecs, { buildExifSpecs } from "../ExifSpecs";
+import SpacedParts from "../SpacedParts";
 
 type Props = {
     photo: Photo;
@@ -135,9 +136,7 @@ export default function ModalCaption({
             )}
 
             <div className="mt-3 text-xs text-white/50">
-                {photo.photographer && <span>{photo.photographer}</span>}
-                {photo.photographer && photo.license && <span className="mx-2" aria-hidden="true" />}
-                {photo.license && <span>{photo.license}</span>}
+                <SpacedParts parts={[photo.photographer, photo.license]} />
             </div>
 
             {/* 撮影者リンク */}

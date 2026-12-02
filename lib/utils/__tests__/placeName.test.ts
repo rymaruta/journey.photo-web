@@ -45,7 +45,7 @@ describe("placeParts", () => {
     it("カードの2行目: 地域でも「どこの」を残す（「パリ」と「パリ, フランス」を見分ける）", () => {
         // 枚数との区切りは描く側の余白（「・」で終わらない・2026-12-02）
         expect(placeLine("パリ")).toBe("地域");
-        expect(placeLine("パリ, フランス")).toBe("フランス\u2002地域");
+        expect(placeLine("パリ, フランス")).toBe("フランスの地域");
         expect(placeLine("香川県 観音寺市 高屋神社")).toBe("香川県 観音寺市");
         expect(placeLine("山中湖")).toBe("");
     });

@@ -14,7 +14,6 @@ import { useLocale } from "../i18n/context";
 import { photoCategoryMap } from "../../lib/utils/categoryMap";
 import { ROUTES } from "../../lib/routes";
 import { signInAskActions } from "../../lib/auth/signupBenefits";
-import { GAP } from "@/lib/utils/textGap";
 
 /**
  * 保存した写真（/saves）。**`/favorites`（いいねした写真）とは別のページ。**
@@ -98,7 +97,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
             {!embedded && (
                 <ListPageHeader
                     titleId="site-title"
-                    eyebrow={pending || failed || n === 0 ? (en ? "SAVED" : "保存") : en ? `SAVED${GAP}${n}` : `保存${GAP}${n}枚`}
+                    eyebrow={pending || failed || n === 0 ? (en ? "SAVED" : "保存") : en ? `SAVED ${n}` : `保存 ${n}枚`}
                     title={en ? "Saved Photos" : "保存した写真"}
                     description={note}
                 />

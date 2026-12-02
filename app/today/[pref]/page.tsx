@@ -25,7 +25,7 @@ import { withPlaceholderParam } from "@/lib/server/staticParams";
 import { Breadcrumbs, JsonLd, LearnHeader, breadcrumbData } from "@/app/learn/_parts/LearnParts";
 import TodayLightPanel from "../TodayLightPanel";
 import PrefChips from "../PrefChips";
-import { spaced } from "@/lib/utils/textGap";
+import SpacedParts from "@/app/components/SpacedParts";
 
 // 静的エクスポート: 列挙した県のみ生成し、それ以外は 404
 export const dynamicParams = false;
@@ -147,7 +147,7 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                                         <span className="min-w-0">
                                             <span className="block wrap-anywhere">{s.name}</span>
                                             <span className="block text-text-2" style={{ fontSize: "12px", lineHeight: "16px" }}>
-                                                {spaced([s.kind, s.prefName !== place.pref.name ? s.prefName : ""])}
+                                                <SpacedParts parts={[s.kind, s.prefName !== place.pref.name ? s.prefName : ""]} />
                                             </span>
                                         </span>
                                         <span className="flex-shrink-0 font-sans tabular-nums text-text-2" style={{ fontSize: "13px" }}>{distanceLabel(s.km, true)}</span>

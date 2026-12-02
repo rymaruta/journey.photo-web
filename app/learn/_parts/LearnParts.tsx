@@ -18,9 +18,10 @@ import { ROUTES } from "@/lib/routes";
 import { siteConfig, generateBreadcrumbStructuredData } from "@/lib/utils/seo";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { photoTitleFor } from "@/lib/utils/photoTitle";
-import { exifSettingsLine } from "@/lib/utils/exifDisplay";
+import { exifSettingsParts } from "@/lib/utils/exifDisplay";
 import { cameraOf } from "@/lib/learn/examples";
 import { LEARN_TITLE } from "@/lib/data/learn/articles";
+import SpacedParts from "@/app/components/SpacedParts";
 
 /** JSON-LD を `<script>` に埋める形（`</script>` で閉じられないように。`SpotTopicPage` と同じ） */
 export const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -82,7 +83,7 @@ export function LearnHeader({ eyebrow, title, lead, testId }: { eyebrow: string;
 /** 実例の1枚（サムネ・題・撮影設定・機種）。押すと写真の頁へ */
 export function PhotoExampleCard({ photo, sizes }: { photo: Photo; sizes: string }) {
     const title = photoTitleFor(photo, "ja").text;
-    const settings = exifSettingsLine(photo.exif);
+    const settings = exifSettingsParts(photo.exif);
     const camera = cameraOf(photo);
     return (
         <TrackedLink
@@ -100,7 +101,7 @@ export function PhotoExampleCard({ photo, sizes }: { photo: Photo; sizes: string
                 <span className="block text-white font-medium truncate" style={{ fontSize: "14px", lineHeight: "20px" }}>{title}</span>
                 {settings && (
                     <span className="block mt-1 text-text-2 tabular-nums" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="learn-example-settings">
-                        {settings}
+                        <SpacedParts parts={settings} />
                     </span>
                 )}
                 {camera && <span className="block text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "18px" }}>{camera}</span>}

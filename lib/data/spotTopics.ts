@@ -1277,17 +1277,54 @@ export function areaIntro(spots: readonly Spot[]): string {
         return [...m.entries()].filter(([, k]) => k >= min)
             .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja")).slice(0, n).map(([x]) => x);
     };
-    const kinds = top((s) => s.category, 3, 1);
-    // 1件ずつしか無い市区町村は「多い」と言えないので、2件以上の所だけ
-    const cities = top((s) => s.region?.city, 2, 2);
-    const seasons = SEASONS.map((se) => [se, spots.filter((s) => hasSeason(s, se)).length] as const)
-        .filter(([, k]) => k > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([se]) => SEASON_JA[se]);
-    const where = `${spots[0].region?.prefecture ?? "この地域"}の観光スポットは`;
+    // 重なる種類は1つにまとめて数える（「寺社、寺院、神社」と並べない・確かめ役の指摘 2026-12-02）
+    const kinds = top((s) => (s.category ? INTRO_KIND[s.category] ?? s.category : undefined), 3, 1);
+    // 政令市の区は市にまとめる（「京都市と京都市左京区」と並べない）。郡の名前は落とす（「吾妻郡中之条町」→「中之条町」）。1件ずつしか無い所は「多い」と言えないので2件以上だけ
+    const cities = top((s) => s.region?.city?.replace(/^(.+?市).+区$/, "$1").replace(/^.+?郡/, ""), 2, 2);
+    const pref = spots[0].region?.prefecture ?? "この地域";
+    // 文の形は県ごとに2〜3通り（47頁が同じ型に見えないように。名前から決めるので、頁を作り直しても同じ文になる）
+    const pick = [...pref].reduce((n, c) => n + c.charCodeAt(0), 0);
     const first = kinds.length > 0 && cities.length > 0
-        ? `${where}${joinWords(kinds)}が中心で、${joinWords(cities)}に多く集まっています。`
-        : kinds.length > 0 ? `${where}${joinWords(kinds)}が中心です。`
-            : cities.length > 0 ? `${where}${joinWords(cities)}に多く集まっています。` : "";
-    return first + (seasons.length > 0 ? `${joinWords(seasons)}の撮影の案内もあります。` : "");
+        ? [
+            `${pref}の観光スポットは${joinWords(kinds)}が中心で、${joinWords(cities)}に多く集まっています。`,
+            `${pref}では、${joinWords(cities)}を中心に、${joinWords(kinds)}などの観光スポットを紹介しています。`,
+            `${pref}で多いのは${joinWords(kinds)}の観光スポットで、${joinWords(cities)}によく集まっています。`,
+        ][pick % 3]
+        : kinds.length > 0 ? `${pref}の観光スポットは${joinWords(kinds)}が中心です。`
+            : cities.length > 0 ? `${pref}の観光スポットは${joinWords(cities)}に多く集まっています。` : "";
+    return first + introSeasons(spots, pick);
+}
+
+/** 導入文でまとめて呼ぶ種類（重なる呼び名を1つに） */
+const INTRO_KIND: Record<string, string> = { 寺院: "寺社", 神社: "寺社", 城跡: "城", 湖: "湖沼", 峡谷: "渓谷", 渓流: "渓谷", 街並み: "町並み", 街: "町並み" };
+
+/** 国内の観光スポットのうち、季節ごとの案内がある割合（全国の平均。県の偏りを見る物差し） */
+let nationalSeasonShare: Map<SpotSeason, number> | null = null;
+function seasonShareInJapan(): Map<SpotSeason, number> {
+    if (!nationalSeasonShare) {
+        const jp = SPOTS.filter((s) => s.region?.country === "日本");
+        nationalSeasonShare = new Map(SEASONS.map((se) => [se, jp.filter((s) => hasSeason(s, se)).length / Math.max(1, jp.length)]));
+    }
+    return nationalSeasonShare;
+}
+
+/**
+ * 導入文の季節の1文（数は書かない）。どの県も夏の案内が多いので、件数ではなく**全国の平均より多い季節**を2つまで、
+ * **春夏秋冬の順**で言う（全県が「夏と◯」にならないように・確かめ役の指摘 2026-12-02）。
+ * どの季節も平均と変わらなければ、この文は置かない（決まり文句を足さない）
+ */
+function introSeasons(spots: readonly Spot[], pick: number): string {
+    const share = seasonShareInJapan();
+    const lift = SEASONS.map((se) => [se, spots.filter((s) => hasSeason(s, se)).length / spots.length / Math.max(1e-9, share.get(se) ?? 0)] as const)
+        .filter(([, r]) => r >= 1.05);
+    if (lift.length === 0) return "";
+    const strong = [...lift].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([se]) => se);
+    const words = SEASONS.filter((se) => strong.includes(se)).map((se) => SEASON_JA[se]);
+    return [
+        `${joinWords(words)}の撮影の案内が多めです。`,
+        `季節の撮影の案内は、${joinWords(words)}がほかの県より多めです。`,
+        `${joinWords(words)}に訪れるときの撮り方を多く載せています。`,
+    ][pick % 3];
 }
 
 /** 文の中で名前を並べる（2つは「と」、3つからは「、」。2026-12-02） */

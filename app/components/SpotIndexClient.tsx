@@ -7,7 +7,6 @@ import type { SpotIndexItem } from "@/lib/data/spotLink";
 import { useLocale } from "@/app/i18n/context";
 import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "./chipStyles";
 import { CreditMark, PhotoCredits, SpotPhoto, usePhotoFailed } from "./SpotPhotoParts";
-import { GAP } from "@/lib/utils/textGap";
 
 /**
  * **公式撮影地ガイドの索引**（`/spots`）。
@@ -68,8 +67,7 @@ function SpotCard({ s, areaName, isJa }: { s: SpotIndexItem; areaName?: string; 
                 {(where || s.stage === "review") && (
                     <span className="block mt-0.5 truncate text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
                         {s.stage === "review" && (isJa ? "下書き" : "Draft")}
-                        {s.stage === "review" && where ? GAP : ""}
-                        {where}
+                        {where && <span className={s.stage === "review" ? "ml-1.5" : undefined}>{where}</span>}
                     </span>
                 )}
                 {s.summary && (

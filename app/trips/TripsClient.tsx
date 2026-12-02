@@ -14,7 +14,6 @@ import { parseSavedKey, dedupeSavedKeys } from "../../lib/utils/savedSpotKey";
 import type { SpotRef } from "../../lib/data/spotLink";
 import { formatStoredDateTime } from "../../lib/utils/photoDate";
 import TripLightCard from "./TripLightCard";
-import { GAP } from "@/lib/utils/textGap";
 
 /**
  * 旅行プラン——**行きたい場所を「いつ・どの順で回るか」に並べる**画面。
@@ -349,8 +348,8 @@ function PlanEditor({ en, plan, spots, busy, onUpdate }: {
                                     {en ? `Day ${di + 1}` : `${di + 1} 日目`}
                                     {/* 日付もサイトの形で（上の `period` と同じ理由） */}
                                     {formatStoredDateTime(day.date, en ? "en" : "ja")
-                                        ? `${GAP}${formatStoredDateTime(day.date, en ? "en" : "ja")}`
-                                        : ""}
+                                        ? <span className="ml-1.5">{formatStoredDateTime(day.date, en ? "en" : "ja")}</span>
+                                        : null}
                                 </span>
                                 <button
                                     type="button"

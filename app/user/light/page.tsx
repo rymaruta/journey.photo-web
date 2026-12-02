@@ -33,7 +33,7 @@ import {
     type LightFailure, type LightForecast, type LightLocale, type WeatherLogo,
 } from "../../../lib/utils/lightForecast";
 import { BTN_LINE } from "../../components/buttonStyles";
-import { GAP } from "@/lib/utils/textGap";
+import SpacedParts from "@/app/components/SpacedParts";
 
 type Phase =
     | { kind: "loading" }
@@ -243,8 +243,8 @@ export default function LightForecastPage() {
                                             {en ? "Other data sources" : "ほかのデータの出典"}
                                         </>
                                     ) : en
-                                        ? `Weather: ${forecast.attribution.serviceName}${GAP}Data sources`
-                                        : `天気: ${forecast.attribution.serviceName}${GAP}データの出典`}
+                                        ? <SpacedParts parts={[`Weather: ${forecast.attribution.serviceName}`, "Data sources"]} />
+                                        : <SpacedParts parts={[`天気: ${forecast.attribution.serviceName}`, "データの出典"]} />}
                                 </a>
                             </div>
                         </>

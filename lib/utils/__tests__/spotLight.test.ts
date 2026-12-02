@@ -131,7 +131,7 @@ describe("日付", () => {
         expect(lightDateLabel("2026-10-03", 0, "2026-10-03", true)).toBe("10月3日（土）　今日");
         expect(lightDateLabel("2026-10-04", 1, "2026-10-03", true)).toBe("10月4日（日）　明日");
         expect(lightDateLabel("2027-01-05", 94, "2026-10-03", true)).toBe("2027年1月5日（火）");
-        expect(lightDateLabel("2026-10-03", 0, "2026-10-03", false)).toBe("Sat, Oct 3\u2002Today");
+        expect(lightDateLabel("2026-10-03", 0, "2026-10-03", false)).toBe("Sat, Oct 3 (today)");
     });
 
     it("節: 表に無い国・読めない座標は null、送れる幅の外は端で止める", () => {

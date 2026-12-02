@@ -15,7 +15,7 @@ export default function LegalLinksPage() {
     const en = locale === "en";
     return (
         <SettingsShell
-            title={en ? "Terms & Privacy" : "利用規約、プライバシーポリシー"}
+            title={en ? "Terms & Privacy" : "利用規約とプライバシーポリシー"}
             back={{ href: ROUTES.SETTINGS, label: en ? "Settings" : "設定" }}
         >
             <SettingsGroup>

@@ -39,7 +39,7 @@ import { getLocalized } from "../../../lib/data/photos";
 import { publicImageUrl } from "../../../lib/utils/seo";
 // 上限は lib/utils/uploadLimits.ts に置く（api-user 側と対。理由はあちらに書いた）
 import { PHOTO_LIMIT_PER_USER, PHOTO_IMAGES_MAX } from "../../../lib/utils/uploadLimits";
-import { GAP } from "@/lib/utils/textGap";
+import SpacedParts from "@/app/components/SpacedParts";
 
 /**
  * **最終版モック（`docs/mockups/07-post-create.jpg`）から測った寸法。**
@@ -1817,8 +1817,7 @@ function UploadPageInner() {
                             </p>
                             {(inspired.location || inspired.displayName) && (
                                 <p className="m-0 text-white/70 truncate" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                    {[inspired.location, inspired.displayName && (isJa ? `${inspired.displayName} さんの写真` : `by ${inspired.displayName}`)]
-                                        .filter(Boolean).join(GAP)}
+                                    <SpacedParts parts={[inspired.location, inspired.displayName && (isJa ? `${inspired.displayName} さんの写真` : `by ${inspired.displayName}`)]} />
                                 </p>
                             )}
                         </div>

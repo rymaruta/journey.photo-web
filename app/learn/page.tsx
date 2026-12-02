@@ -15,7 +15,7 @@ import { learnMetadata } from "@/lib/learn/seo";
 import Thumb from "@/app/components/Thumb";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { Breadcrumbs, JsonLd, LearnHeader, breadcrumbData, learnCrumbs } from "./_parts/LearnParts";
-import { GAP } from "@/lib/utils/textGap";
+import SpacedParts from "@/app/components/SpacedParts";
 
 const DESCRIPTION = "F値、シャッタースピード、ISO感度の基本から、カメラメーカーの選び方、構図まで。このサイトの写真の撮影設定を実例に、写真の「なぜ？」をやさしく解説します。";
 
@@ -81,7 +81,7 @@ export default async function LearnPage() {
                                         <span className="eyebrow text-accent">{a.eyebrow}</span>
                                         {(a.level || a.minutes) && (
                                             <span className="block mt-1 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                                {[a.level, a.minutes ? `約${a.minutes}分` : null].filter(Boolean).join(GAP)}
+                                                <SpacedParts parts={[a.level, a.minutes ? `約${a.minutes}分` : null]} />
                                             </span>
                                         )}
                                         <span className="block mt-2 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "30px" }}>{a.title}</span>
