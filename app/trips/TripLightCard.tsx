@@ -16,7 +16,7 @@ import SpacedParts from "@/app/components/SpacedParts";
  *
  *  - 本文（`/app/data/spots/<slug>.json`）は**当たった候補だけ**読む（索引の 865KB は読まない）
  *  - 読めない・当たらない間は**何も出さない**（おまけの札なので、断りで画面を埋めない）
- *  - 言い分け（白夜・終日・翌…）は撮影の光の表と同じ（`dayLightCells`）。天気は含まないと書く
+ *  - 言い分け（白夜・終日・翌…）は観光スポットの頁の月別の光の表と同じ（`dayLightCells`）。天気は含まないと書く
  */
 type Shown = {
     planId: string;
