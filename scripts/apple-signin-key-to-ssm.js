@@ -19,23 +19,25 @@ const crypto = require("node:crypto");
 const { SSMClient, GetParameterCommand, PutParameterCommand } = require("@aws-sdk/client-ssm");
 const { requireEnv } = require("./lib/env");
 const { assertStage, keyParamForStage } = require("./lib/signinStage");
+// 失敗の文に AWS のアカウント番号（ARN など）が出ても伏せる（Actions のログは公開・`lib/maskAccount.js`）
+const { sayError } = require("./lib/maskAccount");
 
 /**
- * Secrets の値を PEM に整える（純関数）。CR を落とし、1行にした形（`\n` の2文字）も戻す
+ * Secrets の値を PEM に整える（純関数）。`label` は断りの文に出す Secrets の名前（Apple の地図の鍵 `mapkit-key-to-ssm.js` も使う）。CR を落とし、1行にした形（`\n` の2文字）も戻す
  * （`appleIdToken.ts` の読み方と同じ）。EC の P-256 の秘密鍵でなければ止める（Apple の鍵は必ずこの形）。
  *
  * @returns {{ pem: string, info: { length: number, lines: number, curve: string, publicFingerprint: string } }}
  */
-function normalizePem(raw) {
+function normalizePem(raw, label = "secrets.APNS_PRIVATE_KEY") {
     const pem = String(raw ?? "").replace(/\r/g, "").replace(/\\n/g, "\n").trim();
     if (pem.length < 200 || !pem.includes("-----BEGIN PRIVATE KEY-----") || !pem.includes("-----END PRIVATE KEY-----")) {
-        throw new Error("鍵（secrets.APNS_PRIVATE_KEY）の形が違います（200 文字未満か、BEGIN PRIVATE KEY と END PRIVATE KEY の両方がない）");
+        throw new Error(`鍵（${label}）の形が違います（200 文字未満か、BEGIN PRIVATE KEY と END PRIVATE KEY の両方がない）`);
     }
     let key;
     try {
         key = crypto.createPrivateKey({ key: pem, format: "pem" });
     } catch {
-        throw new Error("鍵（secrets.APNS_PRIVATE_KEY）を秘密鍵として読めません");
+        throw new Error(`鍵（${label}）を秘密鍵として読めません`);
     }
     const curve = key.asymmetricKeyDetails?.namedCurve ?? "";
     if (key.asymmetricKeyType !== "ec" || curve !== "prime256v1") {
@@ -54,12 +56,12 @@ function planPut({ existingSha, newSha }) {
 
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
-async function main() {
+async function main({ ssm: injected } = {}) {
     const apply = process.argv.includes("--apply");
     const stage = assertStage(requireEnv("STAGE", "prod か staging"));
     const raw = requireEnv("APNS_PRIVATE_KEY", "Secrets の APNS_PRIVATE_KEY をステップの env で渡す");
     const name = keyParamForStage(stage);
-    const ssm = new SSMClient({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
+    const ssm = injected ?? new SSMClient({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 
     const { pem, info } = normalizePem(raw);
     console.log(`[key] ${stage} 置き場 ${name}`);
@@ -101,11 +103,19 @@ async function main() {
     console.log(`[key] 置きました（版 ${back.Version}）。読み直して同じ中身なのを確かめました`);
 }
 
-if (require.main === module) {
-    main().catch((e) => {
-        console.error(`::error::${e.message}`);
-        process.exit(1);
-    });
+/**
+ * 台本として流す。失敗の文（SSM の AccessDenied などはロールの ARN＝AWS のアカウント番号を含む）は
+ * `sayError` で番号を伏せて出す（Actions のログは公開）。`ssm` は試験で差し替える
+ */
+async function cli({ ssm } = {}) {
+    try {
+        await main({ ssm });
+    } catch (e) {
+        sayError(`::error::${e.message}`);
+        process.exitCode = 1;
+    }
 }
 
-module.exports = { normalizePem, planPut };
+if (require.main === module) void cli();
+
+module.exports = { normalizePem, planPut, cli };

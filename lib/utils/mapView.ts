@@ -10,8 +10,8 @@
  *   開いたとき同じ場所を出す。写真を開いて戻るたびに全体表示へ戻される
  *   のを止める（実測: ズーム 6 まで寄って写真を開き、戻ると 1 に戻っていた）
  *
- * どちらも純関数にしてあるのは、Leaflet を jsdom で動かさずに決め方を
- * テストするため。
+ * どちらも純関数にしてあるのは、地図を jsdom で動かさずに決め方を
+ * テストするため。ズームは 256px のタイルの物差し（`mapClusters.ts` の冒頭）。
  */
 
 export type MapView = { lat: number; lng: number; zoom: number };
@@ -20,11 +20,17 @@ export type MapView = { lat: number; lng: number; zoom: number };
  *  （70vh ≒ 590px）でも上下に下地が出ない。1 だと 512px で 39px、
  *  0 だと 211px の黒帯が上に出ていた（実測 390x844） */
 export const MAP_MIN_ZOOM = 2;
-/** タイルの最大ズーム（OSM の標準タイルは 19 まであるが 18 で十分） */
+/** 一番寄れるズーム（256px の物差し）。写真の座標は約1km に丸めてあるので 18 で十分 */
 export const MAP_MAX_ZOOM = 18;
 /** 写真ページから飛んできたときのズーム。約1km に丸めた座標なので、
  *  これ以上寄ってもピンの位置に意味が無い */
 export const PHOTO_LINK_ZOOM = 12;
+
+/**
+ * 開いたときに合わせる範囲（日本全体・2026-12-02 owner「世界全体ではなく日本全体に合わせる」）。
+ * 沖縄の西の端（与那国島）から北海道の東の端まで。小笠原は入れない（入れると本州が小さくなる）
+ */
+export const JAPAN_BOUNDS = { south: 24.0, west: 122.9, north: 45.6, east: 146.0 } as const;
 
 const LAT_MAX = 85.05112878;   // メルカトルの定義域
 
@@ -33,7 +39,7 @@ export const MAP_VIEW_KEY = "photo-map:view";
 
 function clampView(v: MapView): MapView | null {
     if (![v.lat, v.lng, v.zoom].every(Number.isFinite)) return null;
-    // 経度は世界を跨いだぶんを戻す（`worldCopyJump` で中心が ±180 を越えうる）。
+    // 経度は世界を跨いだぶんを戻す（`地図を横に回すと中心が ±180 を越えうる）。
     // 範囲内の値は触らない（剰余を通すと 2.18 が 2.1800000000000637 になる）
     const lng = v.lng >= -180 && v.lng <= 180 ? v.lng : ((((v.lng + 180) % 360) + 360) % 360) - 180;
     return {

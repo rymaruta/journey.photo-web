@@ -31,11 +31,11 @@ describe("フッターのアプリの札", () => {
         }
     });
 
-    // 2026-11-10 札 #515: ホームは本文（上段の札の下）に自分の札（placement=home）がある
-    it("ホーム（/）では出さない", () => {
+    // 2026-12-02 札 journey.photo-ios#796: ホームは本文の札をやめた（ログインの前は「アプリで開く」のボタン）。フッターの札を出す
+    it("ホーム（/）でも出す", () => {
         path.current = "/";
         render(<Footer />);
-        expect(screen.queryByTestId("app-install-card")).toBeNull();
+        expect(screen.getByTestId("app-install-card").getAttribute("data-placement")).toBe("banner");
     });
 
     // 2026-11-10 秘書室の判断: 教科書の章は読み終えた所に自分の札（placement=article）がある

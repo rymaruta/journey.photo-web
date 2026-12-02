@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Photo } from "@/lib/data/photos";
 import {
+    sortByViewport,
     matchesMapQuery,
     mapCategories,
     matchesMapCategory,
@@ -153,7 +154,7 @@ describe("photosInBounds", () => {
     });
 });
 
-// **Leaflet は経度を ±180 に丸めない。** `worldCopyJump` で世界を跨ぐと
+// **地図は経度を ±180 に丸めない。** 世界を跨ぐと
 // `west=169 / east=189` のような値が返る。そのまま `isInBounds` に渡すと
 // `west <= east` の枝に入り、日付変更線の west 寄りの写真が落ちる
 // ——太平洋を見ているときだけ 0 件になる
@@ -192,5 +193,31 @@ describe("normalizeBounds", () => {
     it("読めない値なら世界全部に倒す（0件にしない）", () => {
         expect(normalizeBounds({ south: 0, west: Number.NaN, north: 1, east: 10 }))
             .toEqual({ south: 0, west: -180, north: 1, east: 180 });
+    });
+});
+
+// 2026-12-02 owner「左の一覧はあいうえお順ではなく、見えている範囲の中を近い順に」
+describe("sortByViewport（一覧を地図の近い順に）", () => {
+    const at = (p: { lat: number; lng: number }) => p;
+    const tokyo = { name: "東京", lat: 35.68, lng: 139.76 };
+    const yokohama = { name: "横浜", lat: 35.44, lng: 139.64 };
+    const osaka = { name: "大阪", lat: 34.69, lng: 135.5 };
+    const sapporo = { name: "札幌", lat: 43.06, lng: 141.35 };
+    const vp = { center: { lat: 35.6, lng: 139.7 }, bounds: { south: 34, west: 134, north: 37, east: 141 } };
+
+    it("見えている範囲の中を近い順、外は後ろ（消さない）", () => {
+        expect(sortByViewport([sapporo, osaka, yokohama, tokyo], at, vp).map((x) => x.name)).toEqual(["東京", "横浜", "大阪", "札幌"]);
+    });
+
+    it("地図をまだ作っていなければ、渡された順のまま", () => {
+        expect(sortByViewport([sapporo, osaka], at, null).map((x) => x.name)).toEqual(["札幌", "大阪"]);
+    });
+
+    it("日付変更線をまたいで近さを測る", () => {
+        const fiji = { name: "フィジー", lat: -17, lng: 179 };
+        const samoa = { name: "サモア", lat: -14, lng: -172 };
+        const far = { name: "遠く", lat: -17, lng: 100 };
+        const pacific = { center: { lat: -16, lng: -178 }, bounds: { south: -30, west: 170, north: 0, east: -160 } };
+        expect(sortByViewport([far, samoa, fiji], at, pacific).map((x) => x.name)).toEqual(["フィジー", "サモア", "遠く"]);
     });
 });

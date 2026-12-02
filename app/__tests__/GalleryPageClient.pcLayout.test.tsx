@@ -81,7 +81,7 @@ describe("PC の設計（指示書 4・11・17）", () => {
             const { container } = render(<GalleryPageClient surface="home" />);
             const aside = container.querySelector("main aside")!;
             expect(aside.className, "狭い画面にも柱が出る").toContain("hidden");
-            expect(aside.className, "PC で柱が出ない").toContain("lg:block");
+            expect(aside.className, "PC で柱が出ない").toMatch(/\blg:(block|flex)\b/);
         });
 
         it("🔴 柱の高さは画面に収める（貼り付いたまま画面より高いと、下の節に届く手段が無い）", () => {
@@ -107,7 +107,8 @@ describe("PC の設計（指示書 4・11・17）", () => {
             const all = [...container.querySelectorAll("main aside a")].map((a) => a.getAttribute("href") ?? "");
             expect(all.length, "柱にリンクが無い").toBeGreaterThan(0);
             for (const href of all) {
-                expect(href, `想定外の行き先: ${href}`).toMatch(/^\/(search\?|(category|location|camera|tag)(\/[^/]+)?$)/);
+                // 2026-12-02（札 journey.photo-ios#796）: 柱の頭に場所の札（県の観光スポット）と今の季節の観光スポットが加わった
+                expect(href, `想定外の行き先: ${href}`).toMatch(/^\/(search\?|(category|location|camera|tag)(\/[^/]+)?$|spots(\/[^?#]+)?$)/);
             }
         });
 

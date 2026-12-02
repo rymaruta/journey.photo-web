@@ -11,12 +11,10 @@ const pathname = vi.hoisted(() => ({ current: "/photo/abc" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 
 import SignUpBenefits from "../SignUpBenefits";
-import HomeMosaic from "../HomeMosaic";
 import {
-    SIGNUP_BENEFITS, SIGNUP_BENEFITS_HEADING, SIGNUP_BENEFITS_AFTER_INDEX,
+    SIGNUP_BENEFITS, SIGNUP_BENEFITS_HEADING,
     showsSignupBenefits, signupBenefitsSignupHref, signupBenefitsLoginHref,
 } from "@/lib/auth/signupBenefits";
-import type { Photo } from "@/lib/data/photos";
 
 const root = path.resolve(__dirname, "../../..");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
@@ -88,32 +86,9 @@ describe("SignUpBenefits（画面）", () => {
 });
 
 describe("置き場所", () => {
-    const photos = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, src: `/p${i}.jpg`, title: `t${i}` })) as unknown as Photo[];
-
-    it("トップの並び: ひと回り（5枚）の後ろに1つだけ挟む", () => {
-        const { container } = render(<HomeMosaic photos={photos} locale="ja"
-            insert={{ afterIndex: SIGNUP_BENEFITS_AFTER_INDEX, node: <span>挟む段</span> }} />);
-        const items = Array.from(container.querySelectorAll("ol > li"));
-        const at = items.findIndex((li) => li.getAttribute("data-testid") === "home-mosaic-insert");
-        expect(at).toBe(SIGNUP_BENEFITS_AFTER_INDEX + 1);
-        expect(container.querySelectorAll("[data-testid=home-mosaic-insert]")).toHaveLength(1);
-    });
-
-    it("写真が少ない日は最後に置く。挟まない回は今の並びのまま", () => {
-        const few = render(<HomeMosaic photos={photos.slice(0, 2)} locale="ja" insert={{ afterIndex: 4, node: <span>x</span> }} />);
-        const items = Array.from(few.container.querySelectorAll("ol > li"));
-        expect(items[items.length - 1].getAttribute("data-testid")).toBe("home-mosaic-insert");
-        const none = render(<HomeMosaic photos={photos} locale="ja" />);
-        expect(none.container.querySelectorAll("[data-testid=home-mosaic-insert]")).toHaveLength(0);
-    });
-
-    it("トップの新着とおすすめ、写真の頁に配線し、登録とログインの頁は変えない", () => {
-        const gallery = read("app/GalleryPageClient.tsx");
-        // 新着は並びに挟む（insert）。おすすめは季節の段で並びを割っている枝では、段の後ろに置く（benefitsShown）
-        const inserted = (gallery.match(/insert=\{benefitsInsert\(filteredPhotos\)\}/g) ?? []).length;
-        const afterShelf = (gallery.match(/\{benefitsShown && \(/g) ?? []).length;
-        expect(inserted + afterShelf).toBe(2);
-        expect(gallery).toContain("showsSignupBenefits({ loading: authLoading, isAuthenticated })");
+    it("ログインの前のホーム（1枚の札）と写真の頁に配線し、登録とログインの頁は変えない", () => {
+        // 2026-12-02（札 journey.photo-ios#796）: ホームは写真のひと回り・場所の札・季節の後ろに1枚の札（`variant="card"`）
+        expect(read("app/components/home/GuestHome.tsx")).toContain('<SignUpBenefits locale={locale} variant="card" />');
         expect(read("app/photo/[id]/PhotoPageClient.tsx")).toContain("<SignUpBenefits locale=");
         expect(read("app/signup/page.tsx")).not.toContain("SignUpBenefits");
         expect(read("app/login/page.tsx")).not.toContain("SignUpBenefits");

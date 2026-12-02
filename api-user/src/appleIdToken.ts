@@ -16,9 +16,10 @@
  *    （`loadAppleConfig`。置き換えの手順は iOS の `docs/APPLE_SIGNIN.md`）。
  *    鍵が無い環境では「使えない」を返し、口は 503・アプリはボタンを出さない
  */
-import { createPrivateKey, sign } from "node:crypto";
+import { createPrivateKey } from "node:crypto";
 import { defaultFetch, KeyStore, PROVIDER_TIMEOUT_MS, truthy, verifyRs256IdToken, type FetchLike } from "./oidcToken";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import { signEs256Jwt } from "./es256Jwt";
 
 export const APPLE_ISSUER = "https://appleid.apple.com";
 export const APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys";
@@ -205,14 +206,7 @@ export async function loadSigningKeyPem(env: Env = process.env, now: number = Da
  */
 export function appleClientSecret(cfg: AppleKeyConfig, nowMs: number = Date.now()): string {
     const iat = Math.floor(nowMs / 1000);
-    const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
-    const head = enc({ alg: "ES256", kid: cfg.keyId });
-    const body = enc({ iss: cfg.teamId, iat, exp: iat + 300, aud: APPLE_ISSUER, sub: cfg.clientId });
-    const sig = sign("sha256", Buffer.from(`${head}.${body}`), {
-        key: createPrivateKey(cfg.privateKey),
-        dsaEncoding: "ieee-p1363",
-    });
-    return `${head}.${body}.${sig.toString("base64url")}`;
+    return signEs256Jwt({ kid: cfg.keyId }, { iss: cfg.teamId, iat, exp: iat + 300, aud: APPLE_ISSUER, sub: cfg.clientId }, cfg.privateKey);
 }
 
 function form(fields: Record<string, string>): string {

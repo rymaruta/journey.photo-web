@@ -24,9 +24,6 @@ export const SIGNUP_BENEFITS_HEADING = { ja: "登録するとできること", e
 export const SIGNUP_BENEFITS_SIGNUP = { ja: "新規登録", en: "Sign up" } as const;
 export const SIGNUP_BENEFITS_LOGIN = { ja: "ログイン", en: "Log in" } as const;
 
-/** トップの並びで、ひと回り（大きく1枚 → 2枚 → 2枚 ＝ 5枚）の後ろに出す（iOS と同じ位置） */
-export const SIGNUP_BENEFITS_AFTER_INDEX = 4;
-
 type Via = Parameters<typeof loginWithNext>[1];
 
 /**

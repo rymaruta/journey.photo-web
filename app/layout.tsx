@@ -155,8 +155,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* サイトの CSS（上の注記）。head の中の `<link rel="stylesheet">` は HTML を読みながらすぐ取りに行くので、
             先読み（preload）は足さない。
             **実際の並び（2026-11-29 に本番と同じビルドで見た）:** React が上げるロゴの先読みのあとにこれが来る。
-            頁ごとの CSS の塊（地図の頁の leaflet など・Next が並べる）は**これより前**に入る（前は Tailwind の CSS が先だった）。
-            Tailwind の規則は層（@layer）の中なので、層の外の leaflet には並びに関係なく負ける。層の外に書いた地図の規則は
+            頁ごとの CSS の塊（地図を作るときに読む maplibre-gl.css など・Next が並べる）は**これより前**に入る（前は Tailwind の CSS が先だった）。
+            Tailwind の規則は層（@layer）の中なので、層の外の地図の部品の CSS には並びに関係なく負ける。層の外に書いた地図の規則は
             2つの class で詳細度を上げてあり、並びに頼らない（`mapClusterStyle.test.ts`） */}
         {USE_SITE_CSS_LINK && <link rel="stylesheet" href={SITE_CSS_PATH} />}
         {/*
