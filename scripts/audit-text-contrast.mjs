@@ -105,7 +105,8 @@ for (const [name, url, prep] of [
 ]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "ja-JP" });
     await page.route(/cloudfront\.net|\/uploads\//, r => r.fulfill({ status:200, contentType:"image/jpeg", body: jpg }));
-    await page.route(/tile\.openstreetmap\.org/, r => r.fulfill({ status:200, contentType:"image/png", body: jpg }));
+    // 地図の絵（予備の地図・Apple の地図）は外へ取りに行かない
+    await page.route(/tiles\.openfreemap\.org|apple-mapkit\.com/, r => r.abort());
     await page.route(/\/api\//, r => r.fulfill({ status:404, contentType:"application/json", body:"{}" }));
     await page.route("**/api/photos", r => r.fulfill({ status:200, contentType:"application/json", body: JSON.stringify(real) }));
     await page.goto(`http://localhost:${PORT}${url}`, { waitUntil: "load" });

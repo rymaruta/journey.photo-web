@@ -48,7 +48,7 @@ photo-gallery/
 │   │   ├── GalleryModal/       写真の拡大（ディレクトリ。index・ModalImage・ModalCaption …）
 │   │   ├── FilterBar.tsx       絞り込み（検索・タグ・カテゴリ・並び）
 │   │   ├── HeaderNav.tsx       ヘッダー ／ Footer.tsx ／ Toast.tsx
-│   │   ├── PhotoMap.tsx        撮影地マップ（Leaflet）
+│   │   ├── PhotoMap.tsx        撮影地マップ（Apple の地図・予備は MapLibre。描き手は lib/map/）
 │   │   └── stories/            ストーリー（StoriesBar・StoryViewer）
 │   ├── data/photos.json        写真データ（**ビルド時に DynamoDB から生成**）
 │   ├── i18n/                   labels.ts ／ context.tsx（locale は ja 固定）

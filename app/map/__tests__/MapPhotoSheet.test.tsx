@@ -207,18 +207,18 @@ describe("撮影地マップのボトムシート", () => {
         pin.remove();
     });
 
-    // 地図を押した直後は Leaflet が地図の容器にフォーカスを移していて、
-    // その間の矢印は Leaflet の `Keyboard` が document の keydown で受けて
+    // 地図を押した直後は地図の容器にフォーカスが移っていて、
+    // その間の矢印は地図の部品のキーの受け手が document の keydown で受けて
     // `stop(e)` する。bubble で張るとここへ届かない
     it("document で止められる矢印でも送れる（capture で拾う）", () => {
-        const leafletLike = (e: KeyboardEvent) => { e.stopPropagation(); };
-        document.addEventListener("keydown", leafletLike);
+        const mapKeyLike = (e: KeyboardEvent) => { e.stopPropagation(); };
+        document.addEventListener("keydown", mapKeyLike);
         try {
             const { onIndexChange } = setup(["a", "b"].map((id) => photo(id)), 0);
             fireEvent.keyDown(document.body, { key: "ArrowRight" });
             expect(onIndexChange).toHaveBeenLastCalledWith(1);
         } finally {
-            document.removeEventListener("keydown", leafletLike);
+            document.removeEventListener("keydown", mapKeyLike);
         }
     });
 

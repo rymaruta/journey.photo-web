@@ -38,7 +38,7 @@ const SKIP_DIR = /(^|\/)(node_modules|\.next|dist|out|coverage|__ztmp|\.git)(\/|
 const TEST_RE = /\.test\.(ts|tsx|js|mjs)$/;
 
 /** 読み込むだけで DOM が要るパッケージ */
-const DOM_PKG = /^(?:react$|react\/|react-dom|@testing-library\/|next$|next\/|leaflet|react-leaflet|framer-motion|@vitejs\/)/;
+const DOM_PKG = /^(?:react$|react\/|react-dom|@testing-library\/|next$|next\/|maplibre-gl|framer-motion|@vitejs\/)/;
 
 /**
  * DOM を使っている印。**語として**出てくるものだけ拾う（`\b`）。

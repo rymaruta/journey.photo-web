@@ -470,7 +470,7 @@ async function runChecks(browser, eng) {
     // 撮影地マップ（`/map`）。**このスモークが一度も開いていなかった**のに、
     // 台帳には実在の不具合が記録されている画面——`2922526f` で
     // 「**地図が固定ヘッダーを覆い、メニューボタンが見えないまま押せた**」を
-    // 直している（Leaflet のペインがページ全体の重なり順に出ていた）。
+    // 直している（当時の Leaflet のペインがページ全体の重なり順に出ていた）。
     // `expectMenuWorks` は覆いを `elementFromPoint` で見るので、まさに
     // その形を捕まえる。
     //
@@ -804,11 +804,11 @@ async function runChecks(browser, eng) {
         if (fs.existsSync(path.join(OUT, "map.html"))) {
             await gotoSettled(page, `http://localhost:${PORT}/map`);
             await waitForHydration(page);
-            // 地図（Leaflet）は後から読み込まれる
-            await page.waitForSelector(".leaflet-container", { timeout: 10000 }).catch(() => {});
+            // 地図（Apple の地図か予備の MapLibre）は後から読み込まれる
+            await page.waitForSelector(".photo-map-shell", { timeout: 10000 }).catch(() => {});
             const layout = await page.evaluate(() => {
                 const list = document.querySelector("[data-testid='map-spot-list']");
-                const map = document.querySelector(".leaflet-container");
+                const map = document.querySelector(".photo-map-shell");
                 return {
                     listShown: !!list && list.offsetParent !== null,
                     mapTop: map ? Math.round(map.getBoundingClientRect().top + window.scrollY) : -1,
