@@ -127,3 +127,30 @@ export function firstPostPhotoIds(photos: readonly Photo[], now: Date = new Date
     if (keys.size === 0) return new Set();
     return new Set(photos.filter((p) => keys.has(groupKey(p))).map((p) => String(p.id)));
 }
+
+/** おすすめの人（フォローが0人のときにホームへ出す人・札 journey.photo-ios#796・2026-12-02） */
+export type SuggestedPerson = { userId: string; name: string; count: number };
+
+/**
+ * **フォローが0人の人に出す「おすすめの人」**。公開の写真を、撮った人ごとに数えて多い順に `limit` 人。
+ * 自分と、もうフォローしている人は出さない。名前の無い人は出さない（「旅人」が並ぶと誰か分からない）。
+ * 同数は新しく投稿した人を先に（`comparePosted`）、それも同じなら id の順（並びが毎回変わらない）。
+ * 端末の中で数えるだけ（新しい口・費用は無し）
+ */
+export function suggestedPeople(photos: readonly Photo[], exclude: ReadonlySet<string>, limit = 3): SuggestedPerson[] {
+    const byUser = new Map<string, { name: string; count: number; latest: Photo }>();
+    for (const p of photos) {
+        if (p.published === false || !p.userId || exclude.has(p.userId)) continue;
+        const name = (p.displayName ?? "").trim();
+        const cur = byUser.get(p.userId);
+        if (!cur) { byUser.set(p.userId, { name, count: 1, latest: p }); continue; }
+        cur.count += 1;
+        if (!cur.name && name) cur.name = name;
+        if (comparePosted(p, cur.latest) < 0) cur.latest = p;
+    }
+    return [...byUser.entries()]
+        .filter(([, v]) => v.name !== "")
+        .sort(([ia, a], [ib, b]) => (b.count - a.count) || comparePosted(a.latest, b.latest) || ia.localeCompare(ib))
+        .slice(0, limit)
+        .map(([userId, v]) => ({ userId, name: v.name, count: v.count }));
+}

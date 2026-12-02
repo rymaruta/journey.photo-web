@@ -28,7 +28,7 @@ describe("C4 切り替え（文字の札）", () => {
         expect(src).not.toContain("flex-1 pb-2.5");
     });
     it("ホームと人のページの札も共通の字（TAB_BASE）を使う", () => {
-        expect(read("app/GalleryPageClient.tsx")).toContain("${TAB_BASE} ${active ? TAB_ON : TAB_OFF}");
+        expect(read("app/components/home/MemberHome.tsx")).toContain("${TAB_BASE} ${on ? TAB_ON : TAB_OFF}");
         expect(read("app/users/UserProfileClient.tsx")).toContain("${TAB_BASE} ${active ? TAB_ON : TAB_OFF}");
     });
 });
@@ -148,7 +148,6 @@ describe("C11 札と行", () => {
     });
     it.each([
         ["app/components/SpotRows.tsx", "className={ROW_TALL}"],
-        ["app/components/HomeEntryRow.tsx", "${ROW_CARD}"],
         ["app/photo/[id]/PhotoTripSection.tsx", "${ROW_CARD}"],
     ])("%s は共通の行を使う", (f, needle) => {
         expect(read(f)).toContain(needle);

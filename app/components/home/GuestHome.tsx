@@ -1,0 +1,158 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import type { Photo } from "@/lib/data/photos";
+import type { HomePlaceCard } from "@/lib/data/homePlaceTiles";
+import type { HomeSeasonal } from "@/lib/data/spotTopics";
+import { ROUTES } from "@/lib/routes";
+import { track } from "@/lib/utils/analytics";
+import { HIDE_ON_ANDROID_ATTR } from "@/lib/utils/androidHide";
+import HomeMosaic from "../HomeMosaic";
+import SectionHead from "../SectionHead";
+import SpotsEntry from "../SpotsEntry";
+import SignUpBenefits from "../SignUpBenefits";
+import { APP_STORE_URL } from "../AppInstallCard";
+import { EmptyState, ErrorState } from "../StateViews";
+import PlaceTiles from "./PlaceTiles";
+import HomePhotoGrid from "./HomePhotoGrid";
+import HomeMoreRows from "./HomeMoreRows";
+
+/** 最初の写真のひと回り（大きく1枚 → 2枚 → 2枚）。この後ろに場所の札が来る */
+export const GUEST_FIRST_RING = 5;
+/** 最初に読む写真の数（大きい1枚＋最初の2枚の段・`HomeMosaic` と同じ） */
+const PRIORITY = 3;
+
+/** 白の主ボタンと線のボタン（板 03: 主 白・副 線。高さ 44） */
+export const HOME_BTN = "flex-1 lg:flex-none inline-flex items-center justify-center rounded-full font-semibold no-underline whitespace-nowrap px-[18px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+export const HOME_BTN_STYLE: React.CSSProperties = { minHeight: 44, fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" };
+
+/** 読み込み中の写真のひと回りの骨組み。**高さを先に取る**（大 16:9・2枚 1:1。中身が来ても下が飛ばない） */
+export function MosaicSkeleton() {
+    return (
+        <div aria-hidden="true" data-testid="home-mosaic-skeleton" className="-mx-4 sm:mx-0 grid grid-cols-2" style={{ gap: 4 }}>
+            <div className="col-span-2 bg-surface-4" style={{ aspectRatio: "16 / 9" }} />
+            <div className="bg-surface-4" style={{ aspectRatio: "1 / 1" }} />
+            <div className="bg-surface-4" style={{ aspectRatio: "1 / 1" }} />
+        </div>
+    );
+}
+
+/**
+ * **ログインしていない人のホーム**（札 journey.photo-ios#796・2026-12-02 owner「ホームの案いいね！」）。
+ *
+ * ひと目で「旅の写真の SNS で、観光スポットも探せる」と分かる形（案の模型 `guestHome`）:
+ *
+ *     見出し（h1・変えない）と一言 → 「登録する」（白）「アプリで開く」（線）
+ *     → 新着「みんなの写真」（大きく1枚 → 2枚 → 2枚）
+ *     → 場所「場所から探す」（6県の札）→ 今の季節の観光スポット
+ *     → 「登録すると、できること」→ 新着「ほかの新しい写真」（3列）→ 日本地図・スワイプ・今週のお題の行
+ *
+ * 以前は上段の札3枚・アプリの札・日本地図が先で、写真は上から約1,240px（スマホで約1.5画面）だった。
+ * 押す回数: 写真を見る 送って1回 → 開いてすぐ／県の観光スポットの一覧 地図で2回 → 札で1回。
+ *
+ * **PC（1024px 以上）は左に写真、右の柱に場所の札と季節の観光スポット**。左の幅は 40rem まで（写真の派生は 512w まで。
+ * 引き伸ばさない・前の `HomeColumns` と同じ線）。柱は送っても留まる。
+ *
+ * 写真が届く前（ビルド時の控えも空）は骨組み、取れなかったら「もう一度」、0枚なら空の知らせ。
+ * 写真が少ない（ひと回りに満たない）ときは「新しい写真は、今はこの N 枚です」と言い、観光スポットの節へ続ける
+ */
+export default function GuestHome({ locale, heading, photos, loaded, failed, onRetry, placeCards, seasonal, map, firstPostIds, offlineBand, discover = null }: {
+    locale: "ja" | "en";
+    /** 見出し（h1）と一言。描くのは親（見出しは HTML に1つだけ） */
+    heading: React.ReactNode;
+    /** 並べる写真（新着の順） */
+    photos: readonly Photo[];
+    loaded: boolean;
+    failed: boolean;
+    onRetry: () => void;
+    placeCards: readonly HomePlaceCard[];
+    seasonal: HomeSeasonal | null;
+    map: React.ReactNode;
+    firstPostIds: ReadonlySet<string>;
+    offlineBand: React.ReactNode;
+    /** PC の柱の下のカテゴリ・撮影地・機材・タグの入口（`DiscoverRail`。トップから集約ページへのリンクはここだけ） */
+    discover?: React.ReactNode;
+}) {
+    const en = locale === "en";
+    const first = photos.slice(0, GUEST_FIRST_RING) as Photo[];
+    const rest = photos.slice(GUEST_FIRST_RING);
+    const few = photos.length > 0 && photos.length < GUEST_FIRST_RING;
+
+    const latest = photos.length > 0 ? (
+        <>
+            <HomeMosaic photos={first} locale={locale} priorityCount={PRIORITY} firstPostIds={firstPostIds} />
+            {few && (
+                <p className="m-0 mt-2 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="home-few">
+                    {en ? `${photos.length} new ${photos.length === 1 ? "photo" : "photos"} for now. You can also see photos of tourist spots.`
+                        : `新しい写真は、今はこの${photos.length}枚です。観光スポットの写真も見られます。`}
+                </p>
+            )}
+        </>
+    ) : !loaded && !failed ? (
+        <MosaicSkeleton />
+    ) : !loaded && failed ? (
+        <ErrorState className="py-12" locale={locale} testId="home-error" message={en ? "Couldn't load" : "読み込めませんでした"} onRetry={onRetry} />
+    ) : (
+        // 文言と一手は iOS のホームと同じ（`GalleryView.feedEmptyState`・`Labels.Gallery.empty`）
+        <EmptyState className="py-12" testId="gallery-empty" message={en ? "No photos found." : "該当する写真がありません。"}
+                    action={{ label: en ? "Explore shooting places" : "撮影地を地図で探す", href: ROUTES.MAP }} />
+    );
+
+    return (
+        <div className="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-8 lg:items-start" data-testid="home-guest">
+            <div className="max-w-xl mx-auto w-full lg:mx-0 lg:max-w-none">
+                {offlineBand}
+                {heading}
+                {/* 登録する（白・主）とアプリで開く（線）。どちらも押す回数 1回 */}
+                <div className="flex gap-2 mt-3" data-testid="home-cta">
+                    {/* 押された数は数えない（新しい計測は owner の承認が要る・報告に書いた）。アプリの方は前のホームのアプリの札と同じ数え方 */}
+                    <Link href={ROUTES.SIGNUP} prefetch={false} data-testid="home-cta-signup"
+                          className={`${HOME_BTN} bg-primary text-ink hover:brightness-110`} style={HOME_BTN_STYLE}>
+                        {en ? "Sign up" : "登録する"}
+                    </Link>
+                    {/* アプリは iPhone 用。Android には出さない（`AppInstallCard` と同じ） */}
+                    <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" data-testid="home-cta-app"
+                       {...{ [HIDE_ON_ANDROID_ATTR]: "" }}
+                       onClick={() => track("app_store_click", { placement: "home" })}
+                       className={`${HOME_BTN} border border-line-strong text-white hover:bg-white/5`} style={HOME_BTN_STYLE}>
+                        {en ? "Open in the app" : "アプリで開く"}
+                    </a>
+                </div>
+
+                <section aria-labelledby="home-latest" className="pt-6" data-testid="home-latest">
+                    <SectionHead id="home-latest" eyebrow={en ? "New" : "新着"} title={en ? "Everyone's photos" : "みんなの写真"} testId="home-latest-head" />
+                    {latest}
+                </section>
+
+                {/* スマホは写真の後ろに場所の札と季節（PC は右の柱） */}
+                <div className="lg:hidden flex flex-col gap-7 pt-7">
+                    <PlaceTiles cards={placeCards} locale={locale} />
+                    <SpotsEntry locale={locale} seasonal={seasonal} />
+                </div>
+
+                <div className="pt-7">
+                    <SignUpBenefits locale={locale} variant="card" />
+                </div>
+
+                {rest.length > 0 && (
+                    <section aria-labelledby="home-more-photos" className="pt-7" data-testid="home-more-photos">
+                        <SectionHead id="home-more-photos" eyebrow={en ? "New" : "新着"} title={en ? "More new photos" : "ほかの新しい写真"} testId="home-more-head" />
+                        <HomePhotoGrid photos={rest} locale={locale} />
+                    </section>
+                )}
+
+                <div className="pt-7">
+                    <HomeMoreRows map={map} signedIn={false} />
+                </div>
+            </div>
+
+            <aside className="hidden lg:flex lg:flex-col lg:gap-6 lg:sticky lg:top-[calc(var(--header-h)_+_16px)] lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)] lg:overflow-y-auto no-scrollbar"
+                   data-testid="home-rail" aria-label={en ? "Find places" : "場所から探す"}>
+                <PlaceTiles cards={placeCards} locale={locale} layout="rail" />
+                <SpotsEntry locale={locale} seasonal={seasonal} layout="rail" />
+                {discover}
+            </aside>
+        </div>
+    );
+}

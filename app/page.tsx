@@ -6,6 +6,7 @@ import HomeSpotEntry from "./components/HomeSpotEntry";
 import HomeJapanMap from "./components/HomeJapanMap";
 import { homeSeasonalSpots } from "../lib/data/spotTopics";
 import { homeSpotEntryData, homeMapTopSpots } from "../lib/data/homeSpotEntry";
+import { homePlaceCards } from "../lib/data/homePlaceTiles";
 
 // OGP 画像は**固定の代表画像**（`SHARE_IMAGE`・2026-10-31 #432）。利用者の最新の投稿
 // （2026-10-31 はスーパーのぶどう）が共有カードと Google の検索結果に出ていた
@@ -54,6 +55,7 @@ export default async function Page() {
     const photos = await loadAllPhotos();
     // 代表の1枚（`primaryImageOfPage`・`image` の先頭）は固定の代表画像。ギャラリーの並びはそのあと
     const structuredData = generateHomeStructuredData(photos.filter((p) => p.published !== false));
+    const entry = homeSpotEntryData();
 
     return (
         <>
@@ -68,14 +70,16 @@ export default async function Page() {
                 同じ月の中の反映では HTML は変わらない */}
             <GalleryPageClient
                 seasonalSpots={homeSeasonalSpots(new Date())}
-                // 撮影スポットを地図から探す（2026-11-09）。**写真のタブより上**（札・アプリの案内の下）に出る。
-                // 県のスラッグと件数だけを渡す（下の文字リンクの一覧と同じ値）
-                entryMap={<HomeJapanMap areas={homeSpotEntryData().areas} tops={homeMapTopSpots()} />}
+                // 観光スポットを地図から探す（2026-11-09）。2026-12-02（札 journey.photo-ios#796）からホームの下のほうの行
+                // 「日本地図から探す」の中に畳む（閉じていても HTML に在る）。県のスラッグと件数だけを渡す（下の文字リンクの一覧と同じ値）
+                entryMap={<HomeJapanMap areas={entry.areas} tops={homeMapTopSpots()} />}
+                // 場所から探す（6県の札・2026-12-02）。写真と出典は台帳、件数は上と同じ値
+                placeCards={homePlaceCards(entry.areas)}
             />
             {/* 撮影スポットを県から探す（2026-11-09・SEO の入口）。写真の並びの下・フッターの上。県・国の頁への文字リンクを
                 最初から HTML に出す（ホーム → 県・国 → スポットの2クリック）。ホームの上部は変えない。
                 渡すのは県のスラッグ・件数と国の2文字・名前・件数だけ（台帳はクライアントへ渡さない） */}
-            <HomeSpotEntry data={homeSpotEntryData()} />
+            <HomeSpotEntry data={entry} />
         </>
     );
 }
