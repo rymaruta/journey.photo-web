@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { generateKeyPairSync } from "node:crypto";
 
 /**
  * Maintenance の台本のログに AWS のアカウント番号（12桁）を出さない（2026-12-01）。
@@ -9,6 +10,9 @@ import { join } from "node:path";
  */
 /* eslint-disable @typescript-eslint/no-require-imports */
 const mask = require("../lib/maskAccount.js") as { maskAccount: (s: string) => string };
+type Cli = { cli: (o: { ssm: unknown }) => Promise<void> };
+const appleKey = require("../apple-signin-key-to-ssm.js") as Cli;
+const mapkitKey = require("../mapkit-key-to-ssm.js") as Cli;
 type Send = { send: (c: unknown) => Promise<unknown> };
 type Main = (deps: { argv?: string[]; idp?: Send; lambda?: Send }) => Promise<void>;
 const apple = require("../attach-apple-triggers.js") as { main: Main };
@@ -101,14 +105,36 @@ describe("ログにアカウント番号を出さない", () => {
         expect(out).not.toContain(ACCT);
     });
 
-    // 鍵を SSM に置く台本（2026-12-02・地図の確かめ役の指摘 B）。失敗の文（SSM の AccessDenied など）には
-    // ロールの ARN＝アカウント番号が入るので、失敗は伏せる sayError で出す
-    it("鍵の台本（apple-signin-key・mapkit-key）は、失敗の文を伏せて出す", () => {
-        for (const f of ["apple-signin-key-to-ssm.js", "mapkit-key-to-ssm.js"]) {
-            const src = readFileSync(join(process.cwd(), "scripts", f), "utf8");
-            expect(src, f).not.toMatch(/console\.error\(/);
-            expect(src, f).toMatch(/sayError\(`::error::\$\{e\.message\}`\)/);
-            expect(src, f).toContain('require("./lib/maskAccount")');
+    // 鍵を SSM に置く台本（2026-12-02・地図の確かめ役の指摘 B）。SSM の失敗の文（AccessDenied など）には
+    // ロールの ARN＝アカウント番号が入る。台本を、番号を含むエラーで実際に落として、出力に番号が出ないことを見る
+    describe("鍵の台本（apple-signin-key・mapkit-key）は、失敗の文の番号を伏せる", () => {
+        const PEM = generateKeyPairSync("ec", { namedCurve: "prime256v1" }).privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+        const denied = {
+            send: async () => {
+                throw Object.assign(new Error(`User: arn:aws:sts::${ACCT}:assumed-role/github-actions/x is not authorized to perform: ssm:GetParameter on resource: arn:aws:ssm:ap-northeast-1:${ACCT}:parameter/journey-photo/prod/x`), { name: "AccessDeniedException" });
+            },
+        };
+        const cases: Array<[string, Cli, Record<string, string>]> = [
+            ["apple-signin-key-to-ssm", appleKey, { APNS_PRIVATE_KEY: PEM }],
+            ["mapkit-key-to-ssm", mapkitKey, { MAPKIT_PRIVATE_KEY: PEM, MAPKIT_KEY_ID: "ABC123DEFG" }],
+        ];
+        for (const [name, mod, env] of cases) {
+            it(name, async () => {
+                const lines = capture();
+                const saved = { ...process.env };
+                const savedCode = process.exitCode;
+                Object.assign(process.env, { STAGE: "prod", ...env });
+                try {
+                    await mod.cli({ ssm: denied });
+                    const out = lines.join("\n");
+                    expect(out).toContain("::error::User: arn:aws:sts::***:assumed-role/github-actions/x is not authorized");
+                    expect(out).not.toContain(ACCT);
+                    expect(process.exitCode).toBe(1);
+                } finally {
+                    process.env = saved;
+                    process.exitCode = savedCode;
+                }
+            });
         }
     });
 

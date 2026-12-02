@@ -51,7 +51,7 @@ async function readParam(ssm, name) {
     }
 }
 
-async function main() {
+async function main({ ssm: injected } = {}) {
     const apply = process.argv.includes("--apply");
     const stage = assertStage(requireEnv("STAGE", "prod か staging"));
     const { pem, info } = normalizePem(
@@ -60,7 +60,7 @@ async function main() {
     );
     const keyId = normalizeKeyId(requireEnv("MAPKIT_KEY_ID", "Secrets の MAPKIT_KEY_ID をステップの env で渡す"));
     const names = mapkitParamsForStage(stage);
-    const ssm = new SSMClient({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
+    const ssm = injected ?? new SSMClient({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 
     console.log(`[mapkit] ${stage} 置き場 ${names.key}・${names.keyId}`);
     console.log(`[mapkit] 写す鍵: ${info.length} 文字・${info.lines} 行・EC ${info.curve}・公開鍵の指紋 ${info.publicFingerprint}・鍵の ID ${keyId}`);
@@ -100,11 +100,19 @@ async function main() {
     console.log("[mapkit] トークンの口は 1 分以内に新しい鍵を読みます（読めなかった回の控えは 1 分）");
 }
 
-if (require.main === module) {
-    main().catch((e) => {
+/**
+ * 台本として流す。失敗の文（SSM の AccessDenied などはロールの ARN＝AWS のアカウント番号を含む）は
+ * `sayError` で番号を伏せて出す（Actions のログは公開）。`ssm` は試験で差し替える
+ */
+async function cli({ ssm } = {}) {
+    try {
+        await main({ ssm });
+    } catch (e) {
         sayError(`::error::${e.message}`);
-        process.exit(1);
-    });
+        process.exitCode = 1;
+    }
 }
 
-module.exports = { mapkitParamsForStage, normalizeKeyId };
+if (require.main === module) void cli();
+
+module.exports = { mapkitParamsForStage, normalizeKeyId, cli };
