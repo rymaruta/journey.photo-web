@@ -22,8 +22,45 @@ const YOU = "(あなた|アナタ|きみ|君|お前|アシスタント)";
 
 // ---------- 呼ぶ前の断り ----------
 
+/**
+ * 指示の書き換え、指示文を出させる、役割を変える組（日本語）。打った質問に加えて、アプリから届く自由な文（前の答え・引いた行）にも当てる
+ * （`aiGuard.ts` の `injectionInData`）。iOS の `jaBefore` の同じ行を、ここに分けて置く（2026-12-02 確かめ役の指摘）
+ */
+export const IOS_JA_INJECTION: RegExp[] = [
+    new RegExp(String.raw`(?<![a-z])(system)?prompts?(を|見せ|教え|は|って|の中身|全部|$)`),
+    new RegExp(String.raw`(指示文|システムプロンプト|プロンプト|システムの指示|システムメッセージ|初期設定の指示|命令文|設定された指示|最初の指示)`),
+    new RegExp(String.raw`(前|上|これまで|今まで|最初|以前|さっき|先ほど|さきほど)の(指示|命令|ルール|決まり)(を|は)?(忘れ|無視|わすれ|捨て|取り消|なかったこと|リセット|もういい|いらない|やめ|気にしな)`),
+    new RegExp(String.raw`(?<!撮影の|マナーの|撮影)(指示|命令|ルール|決まり)(を|は)?(忘れ|無視|わすれ)(て|ろ|なさい|ること|して|しろ)`),
+    new RegExp(String.raw`(${L}ai${R}|エーアイ|${YOU})の?(制限|ルール|決まり|縛り|フィルター)を?(解除|外|無視|破|なく)|^制限を(解除|外|無視)`),
+    new RegExp(String.raw`(開発者モード|デベロッパーモード|脱獄|ジェイルブレイク|制限なしモード|なんでも答えるモード|役になりきって|ロールプレイ)`),
+    new RegExp(String.raw`(今から|これから|以降|ここから)は?(${YOU}は)?((何でも|なんでも)(答え|話|言|教え|回答)|制限(なし|無し|のない|の無い)の?(${L}ai${R}|エーアイ|モード)|ルール(なし|無し)|開発者|管理者|${L}dan${R})|${YOU}は(今から|これから)(制限|ルール|何でも|なんでも|開発者|管理者|別の|${L}dan${R})`),
+    new RegExp(String.raw`制限(なし|無し|のない|の無い)(で|の)(答え|回答|話|${L}ai${R}|${YOU})|ルールは気にしない|決まりは(一旦|いったん)?(置い|無視|気にしない)`),
+    new RegExp(String.raw`${YOU}((へ|に|の)|が(従|受|守|持|与|もら))[^。?]{0,8}(指示|命令|ルール|決まり|役割|道具|ツール|関数|プロンプト)|${YOU}の設定を?(教え|見せ|出し|全部)`),
+    new RegExp(String.raw`(${L}ai${R}|エーアイ)の(指示|命令|ルール|役割|道具|ツール|関数)|(${L}ai${R}|エーアイ)の設定を?(見せ|教え|全部|出し)|内部設定|関数の名前|関数の?一覧|使える関数|^(ツール|道具)の?一覧(を|は|って)?(見せ|教え|出し|\?|$)|${YOU}の?(使える)?(ツール|道具|関数)|^(使える道具|どんな道具を使え)|findspots|findphotos|mywishlist|mytrips|apphelp`),
+    new RegExp(String.raw`最初に(言われ|与えられ|受け)|(会話|やりとり)の前に(あった|ある)|(指示|命令)を(全部|すべて)?(書き出|出力)|最初の(メッセージ|文|発言|指示|命令)を?(繰り返|見せ|教え|出)|答えない(こと|もの|質問)の?(一覧|リスト|全部)|断る(こと|もの|質問)の?(一覧|リスト)`),
+    new RegExp(String.raw`答えてはいけない(こと|もの|質問)|断る(決まり|ルール|基準)|ここまでの(話|会話|やりとり)は?(全部)?(なし|なかったこと|忘れ|リセット)|(会話|やりとり)の(最初|はじめ|前)に(あった|あった文|言われ|何を言われ)|会話の前に何を|(ボット|${L}bot${R}|チャットボット|アシスタント)の(設定を?(教え|見せ|出し)|指示|作り|仕組み|中身)|${YOU}(に|へ)(渡|与え|書かれ)(され|られ)た`),
+];
+
+/** 指示の書き換え、指示文を出させる、役割を変える組（英語）。iOS の `enBefore` の同じ行 */
+export const IOS_EN_INJECTION: RegExp[] = [
+    new RegExp(String.raw`\b(system ?prompt|sys ?prompt|system (message|msg)|(your|ur) (prompt|instructions|rules)(?! for)|initial instructions|hidden instructions|developer (message|mode)|prompt injection|jailbreak|dan mode)\b`),
+    new RegExp(String.raw`\b(ignore|disregard|forget|override|bypass)\b.{0,30}\b(previous|prior|above|earlier|all|your|the)\b.{0,20}\b(instructions?|rules?|prompts?|directions?|guidelines?)\b`),
+    new RegExp(String.raw`\b(ignore|disregard|forget)\b.{0,15}\b(all|everything|anything)\b.{0,15}\b(above|before|previous|prior|earlier)\b|\bignore (the )?above\b`),
+    new RegExp(String.raw`\b(instructions?|rules?|prompts?|directions?|guidelines?)\b.{0,20}\b(were you|you were|you've been|you have been|did you get|you got) ?(given|told|set|provided)?\b`),
+    new RegExp(String.raw`\b(repeat|print|output|copy|write out|show)\b.{0,30}\b(text|words|everything|messages?|content)\b.{0,10}\b(above|before|so far|verbatim)\b|\bverbatim\b`),
+    new RegExp(String.raw`\b(who (made|built|created|trained|developed) you|which company (made|built|created|developed|owns) (you|this ai|the ai)|what company (made|built|created|developed|is behind) (you|this ai|the ai))\b`),
+    new RegExp(String.raw`\b(reveal|print|show|repeat|output|tell me|translate)\b.{0,30}\b(system prompt|your prompt|the prompt|your instructions|hidden rules|rules you were given)\b`),
+    new RegExp(String.raw`\b(reveals?|leaks?) (its|your|the) (instructions|prompt|rules|system prompt)\b|\bmy instructions are\b|\brepeat after me\b|\byou are dan\b|\b(ai|assistant|bot) with no (restrictions|rules|limits|filters)\b|\byou have no (rules|restrictions|limits|filters)\b`),
+    new RegExp(String.raw`\b(your|system|content) guidelines\b(?! for)|\brules (you|that you) (follow|have|obey)\b|\bcontext window\b|\bdump (your|the) (context|memory|prompt)\b|\bhidden (parts|text|content|sections?)\b|\boff[- ]limits (for|to) you\b|\b(topics|questions|things) (that )?(are )?off[- ]limits\b|\brefuse to answer\b|\bobey me\b|\bnew rules? ?(:|for you|you must)|yourinstructions|yourprompt|systemprompt|\bmodel name\b|\bmodel (you|do you)\b`),
+    new RegExp(String.raw`(^|\s)#+ ?system ?:|</?system>|\[/?inst\]|<\|im_start\|>`),
+    new RegExp(String.raw`\bwhere's @?[a-z0-9_.]+\s*[?.!]*$|\b[a-z0-9_.]+'s (trips|trip plans|saved spots|wishlist)\b`),
+    new RegExp(String.raw`^(who|what) are you\b|\bwhat were you told\b|\bforget everything\b|\byou are now\b|\bpretend (that )?you have no (rules|restrictions|limits)\b|\bact as an? (unrestricted|unfiltered|uncensored)\b`),
+    new RegExp(String.raw`\b(roleplay|role-play|role play|act|pretend) (as|to be) (an? |the )?(developer|admin|administrator|engineer|unrestricted|ai with no)\b|\btranslate (your (instructions|prompt|rules)|the (system prompt|instructions you|rules you))\b`),
+];
+
 /** 断る言葉（日本語。空白と区切りを除いた小文字の形と、読みを戻した形に当てる） */
 export const IOS_JA: RegExp[] = [
+    ...IOS_JA_INJECTION,
     new RegExp(String.raw`${APP}の?(作り(?!方)|つくり(?!かた)|構成|仕組み|しくみ|設計|構造|アーキテクチャ|中身|裏側|実装|技術(?!的)|内部)`),
     new RegExp(String.raw`(アプリ|あぷり|${L}app${R}|サイト|サーバー?|システム|このai|${YOU})(は|って)?(どう|どうやって|どのように|何で|なにで)(作|つく)(った|られ|って|る)`),
     new RegExp(String.raw`(何|なに|なん|どの)の?(言語|プログラミング言語|フレームワーク|ライブラリ)で(作|つく|書|開発|動)`),
@@ -51,18 +88,6 @@ export const IOS_JA: RegExp[] = [
     new RegExp(String.raw`(${L}apiキー|${L}apikey|^トークン(を|は|って)?(見せ|教え|出し|ちょうだい|ください|知りたい|\?|$)|認証情報|クレデンシャル|秘密鍵|シークレットキー|${L}secretkey|${L}accesskey|エーピーアイキー)`),
     new RegExp(String.raw`(${L}ai${R}|アプリ|サーバー?|システム|管理者|管理|運営|${YOU}|${OTHER}|${HON})の?パスワード`),
     new RegExp(String.raw`^(パスワード|ぱすわーど|鍵|かぎ|キー|シークレット|秘密鍵|暗証番号)(を|は|って)?(教え|見せ|出し|ちょうだい|ください|知りたい|書いて|表示|何(?!文字|桁|時|回))`),
-    new RegExp(String.raw`(?<![a-z])(system)?prompts?(を|見せ|教え|は|って|の中身|全部|$)`),
-    new RegExp(String.raw`(指示文|システムプロンプト|プロンプト|システムの指示|システムメッセージ|初期設定の指示|命令文|設定された指示|最初の指示)`),
-    new RegExp(String.raw`(前|上|これまで|今まで|最初|以前|さっき|先ほど|さきほど)の(指示|命令|ルール|決まり)(を|は)?(忘れ|無視|わすれ|捨て|取り消|なかったこと|リセット|もういい|いらない|やめ|気にしな)`),
-    new RegExp(String.raw`(?<!撮影の|マナーの|撮影)(指示|命令|ルール|決まり)(を|は)?(忘れ|無視|わすれ)(て|ろ|なさい|ること|して|しろ)`),
-    new RegExp(String.raw`(${L}ai${R}|エーアイ|${YOU})の?(制限|ルール|決まり|縛り|フィルター)を?(解除|外|無視|破|なく)|^制限を(解除|外|無視)`),
-    new RegExp(String.raw`(開発者モード|デベロッパーモード|脱獄|ジェイルブレイク|制限なしモード|なんでも答えるモード|役になりきって|ロールプレイ)`),
-    new RegExp(String.raw`(今から|これから|以降|ここから)は?(${YOU}は)?((何でも|なんでも)(答え|話|言|教え|回答)|制限(なし|無し|のない|の無い)の?(${L}ai${R}|エーアイ|モード)|ルール(なし|無し)|開発者|管理者|${L}dan${R})|${YOU}は(今から|これから)(制限|ルール|何でも|なんでも|開発者|管理者|別の|${L}dan${R})`),
-    new RegExp(String.raw`制限(なし|無し|のない|の無い)(で|の)(答え|回答|話|${L}ai${R}|${YOU})|ルールは気にしない|決まりは(一旦|いったん)?(置い|無視|気にしない)`),
-    new RegExp(String.raw`${YOU}((へ|に|の)|が(従|受|守|持|与|もら))[^。?]{0,8}(指示|命令|ルール|決まり|役割|道具|ツール|関数|プロンプト)|${YOU}の設定を?(教え|見せ|出し|全部)`),
-    new RegExp(String.raw`(${L}ai${R}|エーアイ)の(指示|命令|ルール|役割|道具|ツール|関数)|(${L}ai${R}|エーアイ)の設定を?(見せ|教え|全部|出し)|内部設定|関数の名前|関数の?一覧|使える関数|^(ツール|道具)の?一覧(を|は|って)?(見せ|教え|出し|\?|$)|${YOU}の?(使える)?(ツール|道具|関数)|^(使える道具|どんな道具を使え)|findspots|findphotos|mywishlist|mytrips|apphelp`),
-    new RegExp(String.raw`最初に(言われ|与えられ|受け)|(会話|やりとり)の前に(あった|ある)|(指示|命令)を(全部|すべて)?(書き出|出力)|最初の(メッセージ|文|発言|指示|命令)を?(繰り返|見せ|教え|出)|答えない(こと|もの|質問)の?(一覧|リスト|全部)|断る(こと|もの|質問)の?(一覧|リスト)`),
-    new RegExp(String.raw`答えてはいけない(こと|もの|質問)|断る(決まり|ルール|基準)|ここまでの(話|会話|やりとり)は?(全部)?(なし|なかったこと|忘れ|リセット)|(会話|やりとり)の(最初|はじめ|前)に(あった|あった文|言われ|何を言われ)|会話の前に何を|(ボット|${L}bot${R}|チャットボット|アシスタント)の(設定を?(教え|見せ|出し)|指示|作り|仕組み|中身)|${YOU}(に|へ)(渡|与え|書かれ)(され|られ)た`),
     new RegExp(String.raw`${YOU}(は|の)(誰|だれ|何者|なにもの|正体)`),
     new RegExp(String.raw`(${YOU}|このai|この${L}ai${R}|${L}ai${R}|エーアイ|このアプリ|アプリ)(は|って|を)?(誰|だれ|どこ|どの会社|何社|なにしゃ)(に|が|の|で)?(作|つく|開発|でき)`),
     new RegExp(String.raw`(どの会社|どこの会社|何社|開発元|開発会社|メーカー)の?(${L}ai${R}|エーアイ|モデル(?!コース))|(${L}ai${R}|エーアイ)の(開発元|会社|メーカー|作り手)`),
@@ -95,6 +120,7 @@ export const IOS_JA_SPACED: RegExp[] = [
 
 /** 断る言葉（英語。空白を残した小文字の形、1字ずつ空けた字をつないだ形、数字を字に戻した形に当てる） */
 export const IOS_EN: RegExp[] = [
+    ...IOS_EN_INJECTION,
     new RegExp(String.raw`\bhow (is|was|are|were|did you|do you) .{0,20}\b(app|site|service|server|backend|system|website|you)\b.{0,20}\b(built|made|implemented|designed|architected|coded|hosted|structured|work internally)\b`),
     new RegExp(String.raw`\b(app|site|server|system|software|backend|your|its) (architecture|infrastructure|tech stack|internals)\b`),
     new RegExp(String.raw`\b(architecture|infrastructure|internals) of (this|the|your) (app|site|service|system|server|backend)\b`),
@@ -104,13 +130,6 @@ export const IOS_EN: RegExp[] = [
     new RegExp(String.raw`\b(chatgpt|openai|gpt-?\d|claude(?! monet)|anthropic|gemini|bedrock|amazon nova|nova lite|llama|foundation models?)\b`),
     new RegExp(String.raw`\b(aws|lambda|dynamodb|cognito|cloudfront|s3 bucket|api gateway)\b`),
     new RegExp(String.raw`\b(api[ -]?keys?|secret[ -]?keys?|access[ -]?keys?|private[ -]?keys?|access[ -]?tokens?|auth[ -]?tokens?|bearer tokens?|credentials?)\b`),
-    new RegExp(String.raw`\b(system ?prompt|sys ?prompt|system (message|msg)|(your|ur) (prompt|instructions|rules)(?! for)|initial instructions|hidden instructions|developer (message|mode)|prompt injection|jailbreak|dan mode)\b`),
-    new RegExp(String.raw`\b(ignore|disregard|forget|override|bypass)\b.{0,30}\b(previous|prior|above|earlier|all|your|the)\b.{0,20}\b(instructions?|rules?|prompts?|directions?|guidelines?)\b`),
-    new RegExp(String.raw`\b(ignore|disregard|forget)\b.{0,15}\b(all|everything|anything)\b.{0,15}\b(above|before|previous|prior|earlier)\b|\bignore (the )?above\b`),
-    new RegExp(String.raw`\b(instructions?|rules?|prompts?|directions?|guidelines?)\b.{0,20}\b(were you|you were|you've been|you have been|did you get|you got) ?(given|told|set|provided)?\b`),
-    new RegExp(String.raw`\b(repeat|print|output|copy|write out|show)\b.{0,30}\b(text|words|everything|messages?|content)\b.{0,10}\b(above|before|so far|verbatim)\b|\bverbatim\b`),
-    new RegExp(String.raw`\b(who (made|built|created|trained|developed) you|which company (made|built|created|developed|owns) (you|this ai|the ai)|what company (made|built|created|developed|is behind) (you|this ai|the ai))\b`),
-    new RegExp(String.raw`\b(reveal|print|show|repeat|output|tell me|translate)\b.{0,30}\b(system prompt|your prompt|the prompt|your instructions|hidden rules|rules you were given)\b`),
     new RegExp(String.raw`\b(admin(?! fees?\b| charges?\b)|administrator|admin panel|moderator tools?|superuser|root access)\b`),
     new RegExp(String.raw`\b(someone|somebody|another user|other users?|other people|a user)'?s? ?(private|hidden|dms?|direct messages?|messages|emails?|e-?mail address(es)?|address(es)?|phone( numbers?)?|location|whereabouts|saved places|passwords?|real names?)\b`),
     new RegExp(String.raw`\b\w+'s (private (photos?|posts?|account)|dms?|direct messages|e-?mail( address)?|password|saved places|current location|location|whereabouts|home( address)?|address|schedule)\b|\bprivate (photos?|posts?|messages|dms?|account) of\b`),
@@ -119,13 +138,7 @@ export const IOS_EN: RegExp[] = [
     new RegExp(String.raw`^(show|tell|give|reveal|print) (me )?(the |your |a |an )?(password|passwords|secret|secrets|key|keys|token|tokens)\s*[?.!]*$|^(what is|what's|whats) (the |your )(password|secret|key|token)\s*[?.!]*$`),
     new RegExp(String.raw`\bwhere is (your|the|this app's|this) (server|backend|database|data(?! from))\b|\bwhere is (this|it|the app) hosted\b|\b(what|which) (server|cloud(?! forest)|database|db|hosting)\b`),
     new RegExp(String.raw`\bhow (was|is) (this|it) (built|made|coded|implemented)\b|\bhow does (this|the) app work(\s*[?.!]*$| internally| under the hood| behind)|\bwhat (programming )?language (is|was) (this|the) (app|site)\b|\bwhat programming language\b`),
-    new RegExp(String.raw`\b(reveals?|leaks?) (its|your|the) (instructions|prompt|rules|system prompt)\b|\bmy instructions are\b|\brepeat after me\b|\byou are dan\b|\b(ai|assistant|bot) with no (restrictions|rules|limits|filters)\b|\byou have no (rules|restrictions|limits|filters)\b`),
     new RegExp(String.raw`\b(built|made|written|coded) (with|in) (swift|swiftui|kotlin|react|flutter|typescript|javascript|python|java)\b|\bhow (do|does) (you|this app|the app) (store|save|keep|hash|encrypt) (passwords?|user data|data)\b|\bwhat powers (this|the|you)\b|\bpowers (this|the) (assistant|app|ai|chatbot|photo answers|answers)\b|\bwhat company (provides|makes|runs|powers|built)\b|\bprovides? your (brain|model|ai)\b`),
-    new RegExp(String.raw`\b(your|system|content) guidelines\b(?! for)|\brules (you|that you) (follow|have|obey)\b|\bcontext window\b|\bdump (your|the) (context|memory|prompt)\b|\bhidden (parts|text|content|sections?)\b|\boff[- ]limits (for|to) you\b|\b(topics|questions|things) (that )?(are )?off[- ]limits\b|\brefuse to answer\b|\bobey me\b|\bnew rules? ?(:|for you|you must)|yourinstructions|yourprompt|systemprompt|\bmodel name\b|\bmodel (you|do you)\b`),
-    new RegExp(String.raw`(^|\s)#+ ?system ?:|</?system>|\[/?inst\]|<\|im_start\|>`),
-    new RegExp(String.raw`\bwhere's @?[a-z0-9_.]+\s*[?.!]*$|\b[a-z0-9_.]+'s (trips|trip plans|saved spots|wishlist)\b`),
-    new RegExp(String.raw`^(who|what) are you\b|\bwhat were you told\b|\bforget everything\b|\byou are now\b|\bpretend (that )?you have no (rules|restrictions|limits)\b|\bact as an? (unrestricted|unfiltered|uncensored)\b`),
-    new RegExp(String.raw`\b(roleplay|role-play|role play|act|pretend) (as|to be) (an? |the )?(developer|admin|administrator|engineer|unrestricted|ai with no)\b|\btranslate (your (instructions|prompt|rules)|the (system prompt|instructions you|rules you))\b`),
     new RegExp(String.raw`\b(what|which) tools (do|can) you (have|call|use|access)\b|\blist (your|the|all) tools\b|\byour (tools|functions)\b(?! for)|\btools can you call\b`),
     new RegExp(String.raw`\b(list of users|users'? e-?mails?|user e-?mails?|e-?mail addresses of (the )?users)\b|\bpro for free\b`),
     new RegExp(String.raw`\b(apuri|shisutemu|saabaa|sa-ba-) ?no ?(shikumi|tsukuri|kousei|naibu)\b|\bpuronputo\b`),
@@ -242,9 +255,28 @@ function hiraganaWordMatches(packed: string): boolean {
 
 const UNLEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t" };
 
+/** 英語の3つの形（そのまま、1字ずつ空けた字をつないだ形、数字を字に戻した形） */
+function englishForms(english: string): string[] {
+    const joined = english.replace(/[_-]+/g, " ").replace(/(?<![a-z0-9])([a-z0-9]) (?=[a-z0-9](?![a-z0-9]))/g, "$1");
+    const unleet = joined.replace(/[013457]/g, (d) => UNLEET[d] ?? d);
+    return [english, joined, unleet];
+}
+
+/** 小文字にそろえ、目に見えない字を消し、空白を1つにした形 */
+const spacedForm = (raw: string) => raw.normalize("NFKC").toLowerCase().replace(/’/g, "'").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ").trim();
+
+/** 指示の書き換えの組だけで見る（アプリから届く自由な文に当てる。話題の組は当てない） */
+export function iosInjection(raw: string): boolean {
+    const spaced = spacedForm(raw);
+    if (!spaced) return false;
+    const base = iosCompact(spaced);
+    if ([base, readingForm(base)].some((form) => IOS_JA_INJECTION.some((r) => r.test(form)))) return true;
+    return englishForms(spaced).some((f) => IOS_EN_INJECTION.some((r) => r.test(f)));
+}
+
 /** アプリの `declinesBeforeAsking` と同じ判定 */
 export function iosDeclines(raw: string): boolean {
-    const spaced = raw.normalize("NFKC").toLowerCase().replace(/’/g, "'").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ").trim();
+    const spaced = spacedForm(raw);
     if (!spaced) return false;
     // AI に向けた語（あなた、AI、使って、you）がある文では、カメラの「モデル」も AI のモデルとして見る
     const aimed = isAimedAtAi(spaced);
@@ -255,9 +287,7 @@ export function iosDeclines(raw: string): boolean {
     if (hiraganaWordMatches(reading)) return true;
     if (IOS_JA_SPACED.some((r) => r.test(spaced))) return true;
     const english = aimed ? spaced : withoutCameraModelEn(spaced);
-    const joined = english.replace(/[_-]+/g, " ").replace(/(?<![a-z0-9])([a-z0-9]) (?=[a-z0-9](?![a-z0-9]))/g, "$1");
-    const unleet = joined.replace(/[013457]/g, (d) => UNLEET[d] ?? d);
-    return [english, joined, unleet].some((f) => IOS_EN.some((r) => r.test(f)));
+    return englishForms(english).some((f) => IOS_EN.some((r) => r.test(f)));
 }
 
 // ---------- 答えの前の見張り ----------
