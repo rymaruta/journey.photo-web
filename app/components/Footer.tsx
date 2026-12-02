@@ -45,7 +45,7 @@ export default function Footer() {
     const learnLinks = [
         { href: ROUTES.LEARN, label: en ? "Photography guides" : "写真とカメラの教科書" },
         { href: ROUTES.COMPOSITION, label: en ? "Composition guide" : "構図ガイド" },
-        { href: ROUTES.TODAY, label: en ? "Today's sunrise & sunset" : "今日の日の出・日の入り" },
+        { href: ROUTES.TODAY, label: en ? "Today's sunrise & sunset" : "今日の日の出と日の入り" },
     ];
     const legalLinks = [
         { href: ROUTES.TERMS, label: en ? "Terms" : "利用規約" },
@@ -65,7 +65,7 @@ export default function Footer() {
     return (
         <footer className="border-t border-line bg-bg" style={{ paddingBottom: "var(--page-bar-h, 0px)" }}>
             {/* **左揃え**（2026-11-06 owner「フッターの左揃えなどの整列感大事にして」）。
-                ご案内の札 → ブランド（左）｜さがす・まなぶ（右）→ © と規約の1行。どの行も同じ左端から始まる */}
+                ご案内の札 → ブランド（左）｜探す・学ぶ（右）→ © と規約の1行。どの行も同じ左端から始まる */}
             <div className="mx-auto max-w-5xl px-6 py-10 text-left md:px-8 md:py-12">
                 {/* 電話の幅は 11-09 承認の小さい形（PC は今までの大きさ） */}
                 {showBanner && <AppInstallCard placement="banner" compact />}
@@ -83,10 +83,10 @@ export default function Footer() {
                         </p>
                     </div>
 
-                    {/* PC は さがす（2列）｜まなぶ（1列）を横に。見出しは同じ高さ */}
+                    {/* PC は 探す（2列）｜学ぶ（1列）を横に。見出しは同じ高さ */}
                     <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-6">
-                        <nav aria-label={en ? "Find" : "さがす"} className="flex flex-col" data-testid="footer-spot-links">
-                            <p className={headingClass} style={headingStyle}>{en ? "Find" : "さがす"}</p>
+                        <nav aria-label={en ? "Find" : "探す"} className="flex flex-col" data-testid="footer-spot-links">
+                            <p className={headingClass} style={headingStyle}>{en ? "Find" : "探す"}</p>
                             <div className={columnsClass}>
                                 {findLinks.map(({ href, label, dest }) => dest
                                     ? <TrackedLink key={href} href={href} navArea="footer" navDest={dest} className={linkClass} style={linkStyle}>{label}</TrackedLink>
@@ -94,8 +94,8 @@ export default function Footer() {
                             </div>
                         </nav>
 
-                        <nav aria-label={en ? "Learn" : "まなぶ"} className="flex flex-col">
-                            <p className={headingClass} style={headingStyle}>{en ? "Learn" : "まなぶ"}</p>
+                        <nav aria-label={en ? "Learn" : "学ぶ"} className="flex flex-col">
+                            <p className={headingClass} style={headingStyle}>{en ? "Learn" : "学ぶ"}</p>
                             <div className={`${columnsClass} md:grid-cols-1`}>
                                 {/* 2列で1本だけ余る最後の行は2列ぶんの幅を使う（2026-11-10 判断）。320px で列の幅（128px）に
                                     「今日の日の出・日の入り」が入らず「り」だけ次の行に落ちていた（実測の画面写真）。PC は1列なので外す */}

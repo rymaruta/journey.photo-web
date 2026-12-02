@@ -102,7 +102,7 @@ describe("曲検索の追い越し", () => {
     it("古い応答は捨てる", async () => {
         render(<ProfilePage />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        const box = await screen.findByPlaceholderText("曲名・アーティスト名");
+        const box = await screen.findByPlaceholderText("曲名、アーティスト名");
 
         // 1回目は遅く返る（あとで解決する）
         let resolveOld: (v: unknown) => void = () => { };
@@ -144,7 +144,7 @@ describe("曲検索: 空の語", () => {
             ]);
             render(<ProfilePage />);
             await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-            const box = await screen.findByPlaceholderText("曲名・アーティスト名");
+            const box = await screen.findByPlaceholderText("曲名、アーティスト名");
             fireEvent.change(box, { target: { value: "たび" } });
             fireEvent.keyDown(box, { key: "Enter", keyCode: 13, isComposing: false });
             await waitFor(() => expect(screen.getByText("なにか")).toBeInTheDocument());

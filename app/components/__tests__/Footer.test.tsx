@@ -30,7 +30,7 @@ describe("フッターの導線", () => {
             // まなぶ（3本）
             ["写真とカメラの教科書", ROUTES.LEARN],
             ["構図ガイド", ROUTES.COMPOSITION],
-            ["今日の日の出・日の入り", ROUTES.TODAY],
+            ["今日の日の出と日の入り", ROUTES.TODAY],
             // 最後の1行（© と同じ行）
             ["利用規約", ROUTES.TERMS],
             ["プライバシーポリシー", ROUTES.PRIVACY],
@@ -64,7 +64,7 @@ describe("フッターのリンクの押す的と字", () => {
         expect(links.length).toBeGreaterThan(3);
         for (const a of links) expect(a.className.split(/\s+/), a.textContent!).toEqual(expect.arrayContaining(["inline-flex", "min-h-[44px]"]));
         // 行の間隔は的の高さで取る（行の隙間を足すと、的どうしの間が空きすぎる・フッターが伸びる）
-        for (const name of ["さがす", "まなぶ"]) {
+        for (const name of ["探す", "学ぶ"]) {
             const nav = screen.getByRole("navigation", { name });
             expect(nav.querySelectorAll("a").length).toBeGreaterThan(2);
             expect(nav.outerHTML, `${name}: 行の隙間を重ねて足している`).not.toMatch(/(\s|")gap-y-|(\s|")gap-[0-9]/);
@@ -83,7 +83,7 @@ describe("フッターのリンクの押す的と字", () => {
         render(<Footer />);
         // ナビは3つ（さがす・まなぶ・規約）。どれも同じ字の大きさ
         const navs = screen.getAllByRole("navigation");
-        expect(navs.map((n) => n.getAttribute("aria-label"))).toEqual(["さがす", "まなぶ", "規約"]);
+        expect(navs.map((n) => n.getAttribute("aria-label"))).toEqual(["探す", "学ぶ", "規約"]);
         for (const nav of navs) {
             for (const a of Array.from(nav.querySelectorAll("a"))) {
                 expect((a as HTMLElement).style.fontSize, a.textContent!).toBe("13px");
@@ -115,7 +115,7 @@ describe("フッターの整列", () => {
 
     it("さがす・まなぶは電話の幅でも2列（開け閉めなし）。列の幅と隙間は2つの組で同じ（左端が縦にそろう）", () => {
         render(<Footer />);
-        const grids = ["さがす", "まなぶ"].map((name) => {
+        const grids = ["探す", "学ぶ"].map((name) => {
             const nav = screen.getByRole("navigation", { name });
             // 開け閉めの部品を使わない（中身は最初から全部見えている）
             expect(nav.querySelector("details, summary, [aria-expanded]"), name).toBeNull();
@@ -127,13 +127,13 @@ describe("フッターの整列", () => {
         });
         expect(grids[0]).toBe(grids[1]);
         // PC はまなぶを1列（さがすの2列の右）
-        const learnGrid = screen.getByRole("navigation", { name: "まなぶ" }).querySelector("a")!.parentElement as HTMLElement;
+        const learnGrid = screen.getByRole("navigation", { name: "学ぶ" }).querySelector("a")!.parentElement as HTMLElement;
         expect(learnGrid.className).toContain("md:grid-cols-1");
     });
 
-    it("2列で1本だけ余る最後のリンク（今日の日の出・日の入り）は2列ぶんの幅（320px で「り」だけ折れていた）", () => {
+    it("2列で1本だけ余る最後のリンク（今日の日の出と日の入り）は2列ぶんの幅（320px で「り」だけ折れていた）", () => {
         render(<Footer />);
-        const last = screen.getByRole("link", { name: "今日の日の出・日の入り" });
+        const last = screen.getByRole("link", { name: "今日の日の出と日の入り" });
         expect(last.className.split(/\s+/)).toEqual(expect.arrayContaining(["col-span-2", "md:col-span-1"]));
         // 対になっている行のリンクは1列のまま
         expect(screen.getByRole("link", { name: "構図ガイド" }).className).not.toContain("col-span-2");
@@ -141,7 +141,7 @@ describe("フッターの整列", () => {
 
     it("組の見出しは 12px 以上（本文の最小）", () => {
         render(<Footer />);
-        for (const name of ["さがす", "まなぶ"]) {
+        for (const name of ["探す", "学ぶ"]) {
             const nav = screen.getByRole("navigation", { name });
             const h = nav.querySelector("p") as HTMLElement;
             expect(h.textContent).toBe(name);

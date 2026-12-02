@@ -90,7 +90,7 @@ describe("人のページの旅の記録", () => {
         // 線は畳んで始める（束 1 U5）。開いてから数える
         fireEvent.click(screen.getByTestId("travel-route-toggle"));
         // フォロワー限定（アメリカ）は国に入らない
-        expect(screen.getByTestId("travel-countries").textContent).toBe("2か国・地域フランス・スペイン");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("2の国と地域フランス、スペイン");
         // パリ → バルセロナの1区間（ニューヨークへの線は無い）
         expect(screen.getByTestId("travel-route").querySelectorAll("[data-seg]")).toHaveLength(1);
     });
@@ -107,18 +107,18 @@ describe("人のページの旅の記録", () => {
 
 describe("旅の一冊", () => {
     // 2026-10-31 束 1 U7・U9: 人のページに旅の札は無く、「すべての旅」で棚を開く（iOS の `ProfileTripsScreen`）
-    it("見出しに一番新しい一冊の札と「すべての旅 · 2冊」・押すと旅の棚", async () => {
+    it("見出しに一番新しい一冊の札と「すべての旅\u20022冊」・押すと旅の棚", async () => {
         await show(null);
         const line = await screen.findByTestId("profile-trips");
         const card = within(line).getByTestId("profile-trip");
         expect(card.getAttribute("href")).toBe(`/users/trip?id=${OWNER}&p=tokyo`);
         expect(card.textContent).toContain("東京の旅");
-        expect(card.textContent).toContain("2日間 · 2枚");
+        expect(card.textContent).toContain("2日間\u20022枚");
         expect(card.querySelector(".font-serif")!.textContent, "題は明朝 18").toBe("東京の旅");
         expect(line.querySelector("h2")!.textContent).toBe("旅");
         fireEvent.click(within(line).getByTestId("profile-trips-all"));
         expect(screen.queryByRole("tab", { name: "旅" }), "人のページに旅の札は並べない").toBeNull();
-        const panel = screen.getByRole("region", { name: "すべての旅 · 2冊" });
+        const panel = screen.getByRole("region", { name: "すべての旅\u20022冊" });
         const shelf = within(panel).getByTestId("trip-shelf");
         // 新しい一冊が大きな表紙の札、2冊目からは行
         expect(within(shelf).getByTestId("trip-shelf-cover").textContent).toContain("東京の旅");
@@ -126,7 +126,7 @@ describe("旅の一冊", () => {
         expect(rows).toHaveLength(1);
         // 題は短い形（「パリ, フランス」→「パリ」）・数字の1行
         expect(rows[0].textContent).toContain("パリの旅");
-        expect(rows[0].textContent).toContain("2024.10.11 — 10.12 · 2日間 · 2枚");
+        expect(rows[0].textContent).toContain("2024.10.11 — 10.12\u20022日間\u20022枚");
         expect(rows[0].getAttribute("href")).toBe(`/users/trip?id=${OWNER}&p=paris`);
     });
 

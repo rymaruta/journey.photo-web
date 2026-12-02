@@ -11,6 +11,7 @@ import { MusicalNoteIcon } from "@heroicons/react/24/outline";
 import { useMusic, type SongEntry } from "../music/MusicContext";
 import SmoothProgress from "./SmoothProgress";
 import { UGC_LINK_REL } from "@/lib/utils/linkRel";
+import { GAP } from "@/lib/utils/textGap";
 
 type Props = {
     /** 再生キューの識別子（例: "bgm:<userId>" / "trip:<tripId>"） */
@@ -59,7 +60,7 @@ export default function MusicCard({ queueKey, songs, label, locale, autoPlay = f
                 trackUrl={cur.trackUrl ? safeSongTrackUrl(cur.trackUrl) : undefined}
                 artist={cur.artist ?? ""}
                 artwork={artwork}
-                eyebrow={`${label}${songs.length > 1 ? ` · ${index + 1}/${songs.length}` : ""}`}
+                eyebrow={`${label}${songs.length > 1 ? `${GAP}${index + 1}/${songs.length}` : ""}`}
                 many={songs.length > 1}
                 playing={playing}
                 locale={locale}

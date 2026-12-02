@@ -159,8 +159,8 @@ describe("通報する（モック⑧）", () => {
         await openMenu();
         await userEvent.click(screen.getByRole("button", { name: "通報する" }));
         // 理由の一覧（`REPORT_REASON_LABELS`）が出る
-        expect(await screen.findByText("広告・勧誘・スパム")).toBeInTheDocument();
-        await userEvent.click(screen.getByText("広告・勧誘・スパム"));
+        expect(await screen.findByText("広告、勧誘、スパム")).toBeInTheDocument();
+        await userEvent.click(screen.getByText("広告、勧誘、スパム"));
         await userEvent.click(screen.getByRole("button", { name: "通報する" }));
         await waitFor(() => expect(
             mockUserFetch.mock.calls.some((c) => String(c[0]) === "/photos/s1/report"),

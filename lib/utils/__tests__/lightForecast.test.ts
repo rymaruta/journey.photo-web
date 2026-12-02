@@ -23,7 +23,7 @@ describe("札", () => {
         ]), NOW, "ja");
         expect(cards.map((x) => x.key)).toEqual(["near-mid", "near-high", "far-high"]);
         expect(cards.map((x) => x.isBest)).toEqual([false, true, false]);
-        expect(cards[0]).toMatchObject({ when: "明日 · 日の入り 17:21", weather: "くもり時々晴れ", kind: "夕焼け 見込み中", tone: "evening" });
+        expect(cards[0]).toMatchObject({ when: "明日\u2002日の入り 17:21", weather: "くもり時々晴れ", kind: "夕焼け 見込み中", tone: "evening" });
         expect(cards[1].kind).toBe("朝焼け 見込み高");
     });
 
@@ -41,7 +41,7 @@ describe("札", () => {
                 sunset: c("2026-10-11T08:23:00Z", "17:23"), evening: { weather: "cloudy", chance: "mid" },
             })]),
         ]), NOW, "ja");
-        expect(cards[0]).toMatchObject({ when: "今日 · 日の入り 17:23", kind: "夕焼け 見込み中", isBest: false });
+        expect(cards[0]).toMatchObject({ when: "今日\u2002日の入り 17:23", kind: "夕焼け 見込み中", isBest: false });
     });
 
     it("予報の無い場所は光の時刻だけで後ろに回す", () => {
@@ -50,7 +50,7 @@ describe("札", () => {
             place("fc", [d("2026-10-15", { sunrise: c("2026-10-14T20:45:00Z", "05:45"), morning: { weather: "clear", chance: "mid" } })]),
         ]), NOW, "en");
         expect(cards.map((x) => x.key)).toEqual(["fc", "nofc"]);
-        expect(cards[1]).toMatchObject({ weather: "No forecast", kind: "Sun times only", tone: "none", when: "Tomorrow · Sunrise 5:42" });
+        expect(cards[1]).toMatchObject({ weather: "No forecast", kind: "Sun times only", tone: "none", when: "Tomorrow\u2002Sunrise 5:42" });
     });
 
     it("7日の行は日ごとに朝・夕・夜（予報の無い時間帯は「予報なし」）", () => {
@@ -60,7 +60,7 @@ describe("札", () => {
         ]), NOW, "ja");
         expect(lines[0].title).toBe("明日");
         expect(lines[0].items).toEqual([
-            { event: "日の出 5:42", outlook: "朝焼け 見込み高 · 晴れ", chance: "high" },
+            { event: "日の出 5:42", outlook: "朝焼け 見込み高\u2002晴れ", chance: "high" },
             { event: "日の入り 17:21", outlook: "夕焼け 予報なし", chance: null },
         ]);
         expect(lines[1].title).toBe("10月15日（木）");

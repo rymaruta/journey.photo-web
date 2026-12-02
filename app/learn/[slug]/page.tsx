@@ -14,6 +14,7 @@ import { pickExamples } from "@/lib/learn/examples";
 import { articleStructuredData, learnMetadata } from "@/lib/learn/seo";
 import { Breadcrumbs, JsonLd, LearnHeader, breadcrumbData, learnCrumbs } from "../_parts/LearnParts";
 import ChapterBody from "../_parts/ChapterBody";
+import { GAP } from "@/lib/utils/textGap";
 
 // 静的エクスポート: 書き終えた章だけを作り、それ以外は 404
 export const dynamicParams = false;
@@ -48,7 +49,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
             })} />
             <main className="min-h-screen bg-bg text-white px-4 sm:px-6 md:px-8 pt-6 pb-24 mx-auto w-full max-w-3xl" data-testid="learn-chapter">
                 <Breadcrumbs crumbs={crumbs} />
-                <LearnHeader eyebrow={`${chapter.eyebrow}・${chapter.level}`} title={chapter.title} lead={chapter.lead} />
+                <LearnHeader eyebrow={`${chapter.eyebrow}${GAP}${chapter.level}`} title={chapter.title} lead={chapter.lead} />
                 <ChapterBody chapter={chapter} examples={examples} />
             </main>
         </>

@@ -1301,7 +1301,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 {(photo.photographer || photo.license) && (
                     <div className="text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
                         {photo.photographer && <span>{photo.photographer}</span>}
-                        {photo.photographer && photo.license && <span className="mx-2">·</span>}
+                        {photo.photographer && photo.license && <span className="mx-2" aria-hidden="true" />}
                         {photo.license && <span>{photo.license}</span>}
                     </div>
                 )}
@@ -1538,7 +1538,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                                         value={songQuery}
                                         onChange={(e) => setSongQuery(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { e.preventDefault(); void searchPhotoSongs(); } }}
-                                        placeholder={locale === "en" ? "Song or artist" : "曲名・アーティスト名"}
+                                        placeholder={locale === "en" ? "Song or artist" : "曲名、アーティスト名"}
                                         autoFocus
                                         className="flex-1 min-w-0 bg-surface-2 border border-line rounded-field px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-white/30 transition-colors"
                                     />
@@ -1616,7 +1616,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                             className="inline-flex items-center gap-1.5 self-start px-3 py-1.5 rounded-full bg-surface ring-1 ring-line text-xs text-white/60 hover:bg-surface-2 hover:text-white transition-colors"
                             style={{ touchAction: "manipulation" }}
                         >
-                            {locale === "en" ? "Edit or delete this photo" : "この写真を編集・削除"}
+                            {locale === "en" ? "Edit or delete this photo" : "この写真を編集、削除"}
                         </Link>
                     )}
 

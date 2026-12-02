@@ -155,7 +155,7 @@ function LocationGroups({ entries }: { entries: { slug: string; label: string; c
     return (
         <>
             {group("loc-places", "場所", "撮影した場所の名前で集めた写真", places)}
-            {group("loc-areas", "地域", "国・都道府県・市区町村の名前で集めた写真（その地域の中のいろいろな場所を含みます）", areas)}
+            {group("loc-areas", "地域", "国、都道府県、市区町村の名前で集めた写真（その地域の中のいろいろな場所を含みます）", areas)}
         </>
     );
 }

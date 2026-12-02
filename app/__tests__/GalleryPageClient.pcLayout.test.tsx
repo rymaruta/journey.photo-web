@@ -39,7 +39,7 @@ vi.mock("../components/GalleryGrid", () => ({
     },
 }));
 
-// **機材も入れておく。** 入れないと柱の「機材からさがす」の節が
+// **機材も入れておく。** 入れないと柱の「機材から探す」の節が
 // 丸ごと出ず（データが無い節は描かない）、その節の見出しのリンクも
 // 一緒に消える＝見張りが空回りする
 const PHOTOS = [
@@ -70,10 +70,10 @@ describe("PC の設計（指示書 4・11・17）", () => {
             // 2つの性質が1つのテストに混ざる。
             //
             // ⚠️ 目印は 2026-09-23 に更新した（節の名前が「写真の多い撮影地」→
-            // 「撮影地からさがす」に変わったため）。**更新後もこの判定が効くこと**
+            // 「撮影地から探す」に変わったため）。**更新後もこの判定が効くこと**
             // ——柱を空にすると落ちる——を変異で確かめてある。
-            expect(aside!.textContent, "柱に発見の節が入っていない").toContain("撮影地からさがす");
-            expect(aside!.textContent, "カテゴリの節が入っていない").toContain("カテゴリからさがす");
+            expect(aside!.textContent, "柱に発見の節が入っていない").toContain("撮影地から探す");
+            expect(aside!.textContent, "カテゴリの節が入っていない").toContain("カテゴリから探す");
             expect(aside!.querySelectorAll("a").length, "柱にリンクが無い").toBeGreaterThan(0);
         });
 
@@ -177,7 +177,7 @@ describe("PC の設計（指示書 4・11・17）", () => {
             render(<GalleryPageClient surface="search" />);
             const searchH1 = [...screen.getAllByRole("heading", { level: 1 })].map((h) => h.textContent);
             expect(searchH1[0], "トップと同じ見出しを名乗っている").not.toBe(homeH1[0]);
-            expect(searchH1[0]).toBe("写真をさがす");
+            expect(searchH1[0]).toBe("写真を探す");
         });
 
         it("サイトの一言（`subtitle`）はトップにだけ置く", () => {

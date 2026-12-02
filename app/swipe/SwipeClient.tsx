@@ -21,7 +21,7 @@ import { queueSpotWant, unqueueSpotWant, useFlushSpotWantsOnLeave } from "../../
 import { BTN_FILL, BTN_LINE } from "../components/buttonStyles";
 
 /**
- * **撮影スポットを払う**（`/swipe`・2026-11-11 owner の要望の①・iOS の `SpotSwipeView`／`TripPickerView`）。
+ * **観光スポットをスワイプで選ぶ**（`/swipe`・2026-11-11 owner の要望の①・iOS の `SpotSwipeView`／`TripPickerView`）。
  *
  * 写真を1枚ずつ大きく出し、右へ払う＝行きたい・左へ払う＝見送る。下のボタン（見送る・ひとつ戻す・行きたい）、
  * キーボードの ← →、読み上げ（ボタンの名前と、結果を知らせる `role="status"`）でも同じことができる。
@@ -306,11 +306,11 @@ export default function SwipeClient() {
     const stamp = (dir: 1 | -1) => Math.max(0, Math.min(1, (dx * dir) / THRESHOLD));
 
     return (
-        <section aria-label={en ? "Swipe photo spots" : "観光スポットを払う"} className="mt-4" data-testid="swipe">
+        <section aria-label={en ? "Swipe photo spots" : "観光スポットをスワイプで選ぶ"} className="mt-4" data-testid="swipe">
             {moved !== null && (
                 <div className="mb-4 rounded-2xl bg-accent-soft px-4 py-3 flex items-center gap-3" role="status" data-testid="swipe-moved">
                     <p className="m-0 flex-1 text-white" style={{ fontSize: "14px", lineHeight: "20px" }}>
-                        {en ? `Moved ${moved} place${moved === 1 ? "" : "s"} to your saved places.` : `払った ${moved} か所を、行きたい場所に移しました`}
+                        {en ? `Moved ${moved} place${moved === 1 ? "" : "s"} to your saved places.` : `選んだ ${moved} か所を、行きたい場所に移しました`}
                     </p>
                     <Link href={ROUTES.SAVED_SPOTS_MAP} prefetch={false} className="flex-shrink-0 inline-flex items-center gap-1 min-h-[44px] text-accent font-semibold" style={{ fontSize: "14px" }}>
                         {en ? "See on map" : "地図で見る"}
@@ -334,7 +334,7 @@ export default function SwipeClient() {
             ) : !current ? (
                 <div className="rounded-2xl bg-surface py-12 px-6 flex flex-col items-center text-center gap-3" data-testid="swipe-done">
                     <p className="m-0 font-serif font-bold text-white" style={{ fontSize: "20px" }}>{en ? "That's all for now" : "ここまでで全部です"}</p>
-                    <p className="m-0 text-text-2" style={{ fontSize: "14px" }}>{en ? "Come back later for more." : "また開くと、続きから払えます。"}</p>
+                    <p className="m-0 text-text-2" style={{ fontSize: "14px" }}>{en ? "Come back later for more." : "また開くと、続きから選べます。"}</p>
                     {decisions.length > 0 && (
                         <button type="button" onClick={() => void undo()} className={`${BTN_LINE} inline-flex items-center gap-2`}>
                             <ArrowUturnLeftIcon aria-hidden="true" style={{ width: 16, height: 16 }} />
@@ -390,7 +390,7 @@ export default function SwipeClient() {
                                 {isAuthenticated ? (en ? "See on map" : "地図で見る") : (en ? "Sign up to see" : "新規登録して見る")}
                             </Link>
                             <button type="button" onClick={() => choose("skip")} className={BTN_LINE} data-testid="swipe-continue">
-                                {en ? "Keep swiping" : "続けて払う"}
+                                {en ? "Keep swiping" : "続けて選ぶ"}
                             </button>
                             {!isAuthenticated && (
                                 <Link href={mapHref} prefetch={false} data-testid="swipe-pause-login"

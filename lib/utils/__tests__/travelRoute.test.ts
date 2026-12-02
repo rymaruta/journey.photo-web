@@ -130,8 +130,8 @@ describe("弧", () => {
     });
 });
 
-describe("国・地域と年", () => {
-    it("国・地域は初めて訪れた順で、数は visitedCountryCount と同じ", () => {
+describe("国と地域と年", () => {
+    it("国と地域は初めて訪れた順で、数は visitedCountryCount と同じ", () => {
         const photos = [
             photo("p", "2026-03-01", null, null, "パリ, フランス"),
             photo("t", "2026-01-01", null, null, "東京, 日本"),
@@ -142,8 +142,8 @@ describe("国・地域と年", () => {
         expect(names).toEqual(["日本", "台湾", "フランス"]);
         expect(names).toHaveLength(visitedCountryCount(photos));
         expect(names[0]).toBe(countryIn("東京, 日本"));
-        expect(countriesLine(["日本", "台湾", "フランス"])).toBe("日本・台湾・フランス");
-        expect(countriesLine(["a", "b", "c", "d", "e"]).endsWith(" ほか2")).toBe(true);
+        expect(countriesLine(["日本", "台湾", "フランス"])).toBe("日本、台湾、フランス");
+        expect(countriesLine(["a", "b", "c", "d", "e"]).endsWith("ほか2か国")).toBe(true);
     });
 
     it("一番古い写真の年", () => {

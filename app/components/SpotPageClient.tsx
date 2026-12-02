@@ -29,6 +29,7 @@ import type { SpotCoords, SpotFacts } from "@/lib/utils/spot";
 import type { SpotLink as GuideLink } from "@/lib/data/spotLink";
 import SpotLinkCard from "./SpotLinkCard";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "./buttonStyles";
+import { GAP } from "@/lib/utils/textGap";
 
 /**
  * **ビューアは後ろへ回す**（レビューの指摘6）。
@@ -430,9 +431,9 @@ export default function SpotPageClient({
                 <p className="m-0 mt-1 mb-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-text-2" style={{ fontSize: "15px", lineHeight: "22px" }} data-testid="spot-place-line">
                     <MapPinIcon className="w-4 h-4 shrink-0 text-white/50" aria-hidden />
                     <span className="sr-only">{en ? "Part of" : "この撮影地を含む広い撮影地"}</span>
-                    {broader.map((b, i) => (
+                    {/* 区切りの「・」は置かない（2026-12-02・owner の好み）。下線と行の隙間（gap-x-1.5）で分かれる */}
+                    {broader.map((b) => (
                         <React.Fragment key={b.path}>
-                            {i > 0 && <span aria-hidden="true">・</span>}
                             <Link
                                 href={b.path}
                                 prefetch={false}
@@ -665,7 +666,7 @@ export default function SpotPageClient({
                                                 丸めてあるので、小数第1位までしか出さない。
                                                 推定に基づくぶんは「約」を付ける */}
                                             {n.approx && (en ? "~" : "約")}{n.km < 10 ? n.km.toFixed(1) : Math.round(n.km)}km
-                                            <span aria-hidden> · </span>
+                                            <span aria-hidden>{GAP}</span>
                                             {en ? `${n.count} photo${n.count === 1 ? "" : "s"}` : `${n.count}枚`}
                                         </p>
                                     </div>

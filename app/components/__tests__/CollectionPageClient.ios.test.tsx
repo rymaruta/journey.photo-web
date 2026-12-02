@@ -37,7 +37,7 @@ describe("集約の頁の見出し（iOS の板 12）", () => {
         render(<CollectionPageClient photos={photos} heading="#森 の写真" description="説明" breadcrumb="タグ: 森" type="tag" />);
         const head = screen.getByTestId("collection-heading");
         const eyebrow = head.querySelector("p.eyebrow")!;
-        expect(eyebrow.textContent).toBe("TAG");
+        expect(eyebrow.textContent).toBe("タグ");
         expect(eyebrow.className).toContain("text-accent");
         expect(eyebrow.getAttribute("aria-hidden")).toBe("true");
         const h1 = within(head).getByRole("heading", { level: 1 });
@@ -50,11 +50,11 @@ describe("集約の頁の見出し（iOS の板 12）", () => {
         expect(screen.getByText("説明")).toBeTruthy();
     });
 
-    it("種類ごとの眉（PLACE・CATEGORY・CAMERA）", () => {
+    it("種類ごとの眉（日本語の表示は日本語: カメラ、カテゴリ。2026-12-02）", () => {
         const { rerender } = render(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" type="camera" />);
-        expect(screen.getByTestId("collection-heading").querySelector("p.eyebrow")!.textContent).toBe("CAMERA");
+        expect(screen.getByTestId("collection-heading").querySelector("p.eyebrow")!.textContent).toBe("カメラ");
         rerender(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" type="category" />);
-        expect(screen.getByTestId("collection-heading").querySelector("p.eyebrow")!.textContent).toBe("CATEGORY");
+        expect(screen.getByTestId("collection-heading").querySelector("p.eyebrow")!.textContent).toBe("カテゴリ");
     });
 });
 

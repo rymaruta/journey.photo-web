@@ -173,7 +173,7 @@ export const ja: Labels = {
     },
     tags: { title: "タグ" },
     actions: { clearTags: "選択を解除" },
-    search: { placeholder: "写真を検索（タイトル・説明・タグなど）", clear: "クリア", heading: "写真をさがす" },
+    search: { placeholder: "写真を検索（タイトル、説明、タグなど）", clear: "クリア", heading: "写真を探す" },
     gallery: {
         emptyMessage: "該当する写真がありません。",
         resultsCount: "結果",

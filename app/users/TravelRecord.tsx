@@ -192,7 +192,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
         isJa ? (isMine ? "旅の記録" : "旅の記録（公開写真から）") : (isMine ? "Travel log" : "Travel log (from public photos)"),
         km !== null ? (isJa ? `写真をつないだ距離 ${km} キロメートル` : `Distance between photos, ${km} kilometers`) : null,
         countries.length > 0
-            ? (isJa ? `訪れた国・地域 ${countries.length}、${countries.join("、")}` : `Countries and regions visited, ${countries.length}: ${countries.join(", ")}`)
+            ? (isJa ? `訪れた国と地域 ${countries.length}、${countries.join("、")}` : `Countries and regions visited, ${countries.length}: ${countries.join(", ")}`)
             : null,
         href ? (isJa ? "撮影地マップを開く" : "Open the photo map") : null,
     ].filter(Boolean).join(isJa ? "。" : ". ");
@@ -248,7 +248,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
                 <span className="min-w-0 text-right" data-testid="travel-countries">
                     <span className="block leading-none tabular-nums" style={{ fontSize: "20px", fontWeight: 600, paddingTop: "8px" }}>{countries.length}</span>
                     <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>
-                        {isJa ? "か国・地域" : countries.length === 1 ? "country or region" : "countries & regions"}
+                        {isJa ? "の国と地域" : countries.length === 1 ? "country or region" : "countries & regions"}
                     </span>
                     <span className="block truncate text-text-3" style={{ fontSize: "12px", maxWidth: "12rem" }}>
                         {countriesLine(countries, isJa)}

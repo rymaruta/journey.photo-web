@@ -6,7 +6,7 @@ import type { Spot } from "@/lib/data/spots";
 import { lightCalendar } from "@/lib/utils/lightCalendar";
 
 /**
- * スポットの頁から、その県の「今日の日の出・日の入り」（/today/<県>）へ（2026-11-07）。
+ * スポットの頁から、その県の「今日の日の出と日の入り」（/today/<県>）へ（2026-11-07）。
  * 光の表の下に1本。海外・光の表が無いスポットには出さない（県の頁が無い・表が無い）
  */
 vi.mock("../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
@@ -40,12 +40,12 @@ const view = (props: Partial<React.ComponentProps<typeof SpotGuideClient>>, spot
     </ToastProvider>,
 );
 
-describe("スポットの頁 → その県の今日の日の出・日の入り", () => {
+describe("スポットの頁 → その県の今日の日の出と日の入り", () => {
     it("国内のスポットは /today/<県> へのリンクを1本出す", () => {
         view({});
         const link = screen.getByTestId("spot-today-link").querySelector("a")!;
         expect(link.getAttribute("href")).toBe("/today/yamagata");
-        expect(link.textContent).toContain("山形の今日の日の出・日の入り時刻");
+        expect(link.textContent).toContain("山形の今日の日の出と日の入りの時刻");
     });
 
     it("光の表が無いときは出さない", () => {

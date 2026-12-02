@@ -653,18 +653,18 @@ export function collectionIndexCopy(type: CollectionType, count: number): Collec
     const kindJa = type === "tag" ? "タグ" : type === "location" ? "撮影地"
         : type === "camera" ? "カメラ" : "カテゴリ";
     const heading =
-        type === "location" ? "撮影地から写真をさがす"
-            : type === "camera" ? "カメラから写真をさがす"
-                : type === "category" ? "カテゴリから写真をさがす"
-                    : "タグから写真をさがす";
+        type === "location" ? "撮影地から写真を探す"
+            : type === "camera" ? "カメラから写真を探す"
+                : type === "category" ? "カテゴリから写真を探す"
+                    : "タグから写真を探す";
     const title = `${heading}${count ? `（${count}件）` : ""}`;
     const description =
         type === "location"
             ? `このサイトに写真がある撮影地${count ? `${count}か所` : ""}の一覧です。地名から、その場所で撮られた旅の写真をまとめて見られます。`
             : type === "camera"
-                ? `このサイトに作例があるカメラ${count ? `${count}機種` : ""}の一覧です。機種名から、そのカメラで撮られた写真と撮影設定（EXIF）を見られます。`
+                ? `このサイトに作例があるカメラ${count ? `${count}機種` : ""}の一覧です。機種名から、そのカメラで撮られた写真と撮影設定を見られます。`
                 : type === "category"
-                    ? `このサイトの写真のカテゴリ${count ? `${count}件` : ""}の一覧です。風景・街・食べ物などの分類から旅の写真をたどれます。`
+                    ? `このサイトの写真のカテゴリ${count ? `${count}件` : ""}の一覧です。風景、街、食べ物などの分類から旅の写真をたどれます。`
                     : `このサイトで使われているタグ${count ? `${count}件` : ""}の一覧です。`;
     return { title, description, heading, breadcrumb: `${kindJa}の一覧` };
 }
@@ -700,12 +700,12 @@ export function collectionCopy(type: CollectionType, label: string, count: numbe
         type === "camera"
             // 機材名で検索する人に向けた文。作例・設定（絞り・シャッター速度・ISO）が
             // このページの中身なので、それを名指しする
-            ? `${label} で撮影した旅の写真${count ? `${count}枚` : ""}を掲載。絞り・シャッター速度・ISO・レンズ（EXIF）と撮影地つきで、実際の作例をまとめています。${label} の作例をお探しの方へ。`
+            ? `${label} で撮影した旅の写真${count ? `${count}枚` : ""}を掲載。絞り、シャッター速度、ISO、レンズなどの撮影設定と撮影地つきで、実際の作例をまとめています。${label} の作例をお探しの方へ。`
             : type === "location"
-            ? `${label}で撮影した旅の写真${count ? `${count}枚` : ""}を掲載。現地で切り取った風景やスナップを、撮影地・カメラ情報（EXIF）付きで紹介します。${label}への旅の参考にどうぞ。`
+            ? `${label}で撮影した旅の写真${count ? `${count}枚` : ""}を掲載。現地で切り取った風景やスナップを、撮った場所とカメラが分かる形で紹介します。${label}への旅の参考にどうぞ。`
             : type === "category"
-                ? `${label}カテゴリの旅写真${count ? `${count}枚` : ""}を掲載。国内外の旅先で撮影した${label}の作品を、撮影地やカメラ情報（EXIF）と合わせて閲覧できます。`
-                : `「${label}」に関する旅の写真${count ? `${count}枚` : ""}を掲載。${label}のタグが付いた作品を、撮影地・カメラ情報（EXIF）付きでまとめています。`;
+                ? `${label}カテゴリの旅写真${count ? `${count}枚` : ""}を掲載。国内外の旅先で撮影した${label}の作品を、撮った場所やカメラと合わせて見られます。`
+                : `「${label}」に関する旅の写真${count ? `${count}枚` : ""}を掲載。${label}のタグが付いた作品を、撮った場所とカメラが分かる形でまとめています。`;
     return { title, description, heading, breadcrumb: `${kindJa}: ${label}` };
 }
 

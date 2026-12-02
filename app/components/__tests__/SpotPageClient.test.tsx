@@ -611,7 +611,9 @@ describe("撮影地の頁: iOS の形", () => {
         expect(h1.style.fontSize).toBe("32px");
         const line = screen.getByTestId("spot-place-line");
         expect(line.style.fontSize).toBe("15px");
-        expect(line.textContent).toContain("フランス・ヨーロッパ");
+        // 広い撮影地は「・」で区切らず、リンクを並べる（2026-12-02）
+        expect(line.textContent).toContain("フランスヨーロッパ");
+        expect(line.textContent).not.toMatch(/[・·]/);
     });
 
     it("L4 行動の札は「行きたい・シェア・地図で見る」の3枚（高さ 64）", () => {

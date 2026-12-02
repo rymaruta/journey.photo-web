@@ -58,7 +58,7 @@ export default function ExposureLab() {
     const sceneLabel = SCENES.find((s) => s.id === scene)!.label;
     const reading = offsetText(offset);
     const pegged = Math.abs(offset) > METER_LIMIT + 1 / 6;
-    const summary = `${aperture.label}・${shutter.label}・${iso.label}（${sceneLabel}）：${reading}${pegged ? "（露出計が振り切れている）" : ""}。${describe(fx)}。`;
+    const summary = `${aperture.label}、${shutter.label}、${iso.label}（${sceneLabel}）：${reading}${pegged ? "（露出計が振り切れている）" : ""}。${describe(fx)}。`;
 
     const switchMode = (next: Mode) => {
         // A → M に切り替えたときは、カメラが選んでいたシャッターから始める（いきなり明るさが飛ばない）
@@ -79,7 +79,7 @@ export default function ExposureLab() {
                 数字を動かして、写真の変わり方を見る
             </h2>
             <p className="m-0 mt-2 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                絵で表した概念図です。実際の写真の明るさ・ぼけ・ぶれを正確に再現するものではありません。場面の明るさは一般的な目安です。
+                絵で表した概念図です。実際の写真の明るさ、ぼけ、ぶれを正確に再現するものではありません。場面の明るさは一般的な目安です。
             </p>
 
             {/* 撮影モード（設定の選択＝独立した丸チップの radiogroup。選んだ側は白塗り＋チェック） */}

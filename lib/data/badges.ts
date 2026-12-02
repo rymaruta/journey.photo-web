@@ -92,7 +92,7 @@ export const PRO_SEASON_ART: Record<ProSeason, readonly number[]> = {
 export const BADGE_NAMES: Record<FixedBadgeKey, { ja: string; en: string }> = {
     first: { ja: "最初の一枚", en: "First photo" },
     prefectures: { ja: "都道府県", en: "Prefectures" },
-    countries: { ja: "国・地域", en: "Countries" },
+    countries: { ja: "国と地域", en: "Countries" },
     seasons: { ja: "四季", en: "Four seasons" },
     morning: { ja: "朝の光", en: "Morning light" },
     night: { ja: "夜の光", en: "Night light" },
@@ -120,7 +120,7 @@ export const TIER_NAMES: Record<number, { ja: string; en: string }> = {
 /** 段の中身（一覧の説明に出す）。サーバーの BADGE_THRESHOLDS と同じ線 */
 const BADGE_RULES: Record<Exclude<FixedBadgeKey, "earlyUser" | "first" | "supporter">, { lines: [number, number, number]; ja: string; en: string }> = {
     prefectures: { lines: [10, 30, 47], ja: "{n}の都道府県で撮った", en: "Photos in {n} prefectures" },
-    countries: { lines: [3, 10, 30], ja: "{n}の国・地域で撮った", en: "Photos in {n} countries" },
+    countries: { lines: [3, 10, 30], ja: "{n}の国と地域で撮った", en: "Photos in {n} countries" },
     seasons: { lines: [1, 2, 3], ja: "春夏秋冬を撮った年が{n}年", en: "All four seasons in {n} year(s)" },
     morning: { lines: [10, 50, 200], ja: "日の出の前後に{n}枚", en: "{n} photos around sunrise" },
     night: { lines: [10, 50, 200], ja: "日の入りのあとに{n}枚", en: "{n} photos after sunset" },
@@ -159,7 +159,7 @@ export function badgeLabel(key: BadgeKey, tier: number, locale: "ja" | "en"): st
     const season = parseProSeasonKey(key);
     if (season) {
         const n = SEASON_NAMES[season.season];
-        return locale === "en" ? `${n.en} · ${season.year}` : `${n.ja}の章（${season.year}）`;
+        return locale === "en" ? `${n.en} ${season.year}` : `${n.ja}の章（${season.year}）`;
     }
     const fixed = key as FixedBadgeKey;
     const name = BADGE_NAMES[fixed][locale];
@@ -167,7 +167,7 @@ export function badgeLabel(key: BadgeKey, tier: number, locale: "ja" | "en"): st
         ? YEAR_TIER_NAMES[tier]?.[locale]
         : BADGE_MAX_TIER[fixed] > 1 ? TIER_NAMES[tier]?.[locale] : undefined;
     if (!t) return name;
-    return locale === "en" ? `${name} · ${t}` : `${name}（${t}）`;
+    return locale === "en" ? `${name} (${t})` : `${name}（${t}）`;
 }
 
 /**

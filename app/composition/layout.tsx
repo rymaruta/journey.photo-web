@@ -8,7 +8,7 @@ import { appItunes, INDEXABLE_ROBOTS, generateBreadcrumbStructuredData, shareIma
 export const COMPOSITION_PATH = "/composition";
 const TITLE = "構図ガイド｜ガイド線を自分の写真に重ねて試せる";
 const DESCRIPTION =
-    "三分割・日の丸・黄金螺旋・対角線など37種類の構図を、ガイド線として自分の写真に重ねて試せます。写真は端末内だけで表示し、アップロードしません。";
+    "三分割、日の丸、黄金螺旋、対角線など37種類の構図を、ガイド線として自分の写真に重ねて試せます。写真は端末内だけで表示し、アップロードしません。";
 const URL = `${siteConfig.url}${COMPOSITION_PATH}`;
 
 export const metadata: Metadata = {

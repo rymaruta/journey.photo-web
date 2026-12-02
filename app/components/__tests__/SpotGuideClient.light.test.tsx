@@ -53,13 +53,13 @@ describe("撮影の光", () => {
         expect(rows[9].textContent).toMatch(/\d{2}:\d{2}–\d{2}:\d{2}/);
         expect(section.textContent).toContain("各月15日の計算値（日本時間）");
         expect(screen.queryByTestId("spot-light-legend")).toBeNull();
-        expect(section.textContent).toContain("天気や山・建物の影は含みません");
+        expect(section.textContent).toContain("天気や、山と建物の影は含みません");
     });
 
     it("北極圏は理由の言葉と凡例（「—」だけにしない）", () => {
         view(lightCalendar({ lat: 66.5436, lng: 25.8473 }, "フィンランド"));
         const rows = screen.getByTestId("spot-light").querySelectorAll("tbody tr");
-        // 2026-10-11: 日の出・日の入りの時刻の下に方角（冬の北極圏は南寄り）
+        // 2026-10-11: 日の出と日の入りの時刻の下に方角（冬の北極圏は南寄り）
         expect(rows[0].textContent).toBe("1月10:21南南東 151°14:32南南西 209°終日");
         expect(rows[5].textContent).toContain("白夜");
         expect(rows[6].textContent).toContain("翌00:10");
@@ -73,7 +73,7 @@ describe("撮影の光", () => {
 
     it("海外は現地の都市名で時刻帯を書く", () => {
         view(lightCalendar({ lat: 48.8584, lng: 2.2945 }, "フランス"));
-        expect(screen.getByTestId("spot-light").textContent).toContain("現地時刻・Paris");
+        expect(screen.getByTestId("spot-light").textContent).toContain("Parisの現地時刻");
     });
 });
 

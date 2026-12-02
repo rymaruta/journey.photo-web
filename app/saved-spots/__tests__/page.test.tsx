@@ -124,7 +124,7 @@ describe("行きたい場所の一覧", () => {
         render(<SavedSpotsPage />);
         await screen.findByRole("alert");
         expect(screen.queryByText("行きたい場所はまだありません")).toBeNull();
-        expect(screen.queryByText(/すべての行きたい場所 · 0/)).toBeNull();
+        expect(screen.queryByText(/すべての行きたい場所\u20020/)).toBeNull();
     });
 
     it("未ログインなら、聞きに行かずログインへ誘う", () => {
@@ -287,14 +287,14 @@ describe("行きたい場所の一覧", () => {
             expect(items).toHaveLength(2);
             expect(items[0].textContent).toContain("SPOT-");
             expect(within(items[0]).getByRole("button", { name: "「SPOT-」を外す" })).toBeTruthy();
-            expect(screen.getByText("すべての行きたい場所 · 2")).toBeTruthy();
+            expect(screen.getByText("すべての行きたい場所 2")).toBeTruthy();
         });
 
         /// 件数は**描く一覧そのもの**で数える（畳んだぶんと行数が食い違わない）
         it("同じ鍵が2つ来ても、件数と行数は一致する", async () => {
             fetchMock.mockResolvedValue(ok(["パリ", "パリ", "山中湖"]));
             render(<SavedSpotsPage />);
-            expect(await screen.findByText("すべての行きたい場所 · 2")).toBeTruthy();
+            expect(await screen.findByText("すべての行きたい場所 2")).toBeTruthy();
             expect(screen.getAllByRole("listitem")).toHaveLength(2);
         });
     });
@@ -314,12 +314,12 @@ describe("行きたい場所の一覧", () => {
 
     // 2026-11-04（札 #478・iOS `MyPageView.wishlistArea`）
     describe("見出しと地図の入口（iOS の型）", () => {
-        it("単独の頁: 眉 → 明朝の題 → 一行。件数は眉の行（すべての行きたい場所 · N）", async () => {
+        it("単独の頁: 眉 → 明朝の題 → 一行。件数は眉の行（すべての行きたい場所\u2002N）", async () => {
             fetchMock.mockResolvedValue(ok(["山中湖", "パリ"]));
             render(<SavedSpotsPage />);
             const h1 = await screen.findByRole("heading", { level: 1, name: "行きたい場所" });
             expect(h1.className).toContain("font-serif");
-            expect(await screen.findByText("すべての行きたい場所 · 2")).toBeTruthy();
+            expect(await screen.findByText("すべての行きたい場所 2")).toBeTruthy();
         });
 
         it("「地図で見る」が /saved-spots/map へ入口になる（1件以上あるとき）", async () => {
@@ -348,7 +348,7 @@ describe("行きたい場所の一覧", () => {
             fetchMock.mockResolvedValue(ok(["山中湖"]));
             const { default: Client } = await import("../SavedSpotsClient");
             render(<Client spots={{}} embedded />);
-            expect(await screen.findByText("すべての行きたい場所 · 1")).toBeTruthy();
+            expect(await screen.findByText("すべての行きたい場所 1")).toBeTruthy();
             expect(screen.queryByRole("heading", { name: "行きたい場所" })).toBeNull();
             expect(screen.getByRole("link", { name: "行きたい場所を地図で見る" })).toBeTruthy();
         });

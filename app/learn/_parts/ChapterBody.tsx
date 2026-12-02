@@ -92,7 +92,7 @@ export default function ChapterBody({ chapter, examples }: { chapter: Chapter; e
                             </Link>
                         </li>
                     ))}
-                    <li><Link href="#chapter-summary" prefetch={false} className="flex items-center gap-2 min-h-[44px] text-text-2 hover:text-white" style={{ fontSize: "14px" }}><span className="text-text-3" style={{ fontSize: "12px" }}>∑</span>まとめ・練習・クイズ</Link></li>
+                    <li><Link href="#chapter-summary" prefetch={false} className="flex items-center gap-2 min-h-[44px] text-text-2 hover:text-white" style={{ fontSize: "14px" }}><span className="text-text-3" style={{ fontSize: "12px" }}>∑</span>まとめ、練習、クイズ</Link></li>
                 </ol>
             </nav>
 
@@ -118,7 +118,7 @@ export default function ChapterBody({ chapter, examples }: { chapter: Chapter; e
             </article>
 
             <section id="chapter-summary" aria-labelledby="chapter-summary-title" className="py-10 border-t border-line scroll-mt-24">
-                <p aria-hidden="true" className="m-0 eyebrow text-accent">SUMMARY</p>
+                <p aria-hidden="true" className="m-0 eyebrow text-accent">まとめ</p>
                 <h2 id="chapter-summary-title" className="m-0 mt-1.5 font-serif font-bold text-white" style={{ fontSize: "26px", lineHeight: 1.4 }}>この章のまとめ</h2>
                 <ul className="m-0 mt-4 pl-5 flex flex-col gap-3 text-chip-text marker:text-accent" style={{ fontSize: "16px", lineHeight: "28px" }}>
                     {chapter.summary.map((s) => <li key={s}>{s}</li>)}
@@ -148,7 +148,7 @@ export default function ChapterBody({ chapter, examples }: { chapter: Chapter; e
             )}
 
             {(prev || following) && (
-                <nav aria-label="前の章・次の章" className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3" data-testid="learn-prevnext">
+                <nav aria-label="前の章、次の章" className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3" data-testid="learn-prevnext">
                     {prev ? (
                         <TrackedLink contentType="article" href={prev.href} prefetch={false} className="rounded-2xl bg-surface ring-1 ring-line hover:ring-line-strong p-4 min-h-[72px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
                             <span className="block text-text-3" style={{ fontSize: "12px" }}>‹ 前</span>

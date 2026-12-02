@@ -6,7 +6,7 @@ import CompositionGuidePage from "../page";
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("next/link", () => ({ default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a href={href} {...props}>{children}</a> }));
 
-const names = ["三分割", "二分割・十字", "シンメトリー", "日の丸", "水平線", "4×4", "方眼", "田字格", "米字格", "ファイグリッド", "黄金螺旋", "フィボナッチ格子", "黄金三角形", "対角線", "3×3＋対角", "45°の対角", "斜めの三分割", "ダイナミックシンメトリー", "アーマチュア", "ルート長方形", "三角", "放射線", "トンネル", "額縁", "余白", "L字", "Z字", "S字", "C字", "1:1", "4:5", "9:16", "16:9", "3:2・2:1・XPan・√2", "6×4", "iPhone 標準", "水準器"];
+const names = ["三分割", "二分割と十字", "シンメトリー", "日の丸", "水平線", "4×4", "方眼", "田字格", "米字格", "ファイグリッド", "黄金螺旋", "フィボナッチ格子", "黄金三角形", "対角線", "3×3＋対角", "45°の対角", "斜めの三分割", "ダイナミックシンメトリー", "アーマチュア", "ルート長方形", "三角", "放射線", "トンネル", "額縁", "余白", "L字", "Z字", "S字", "C字", "1:1", "4:5", "9:16", "16:9", "3:2、2:1、XPan、√2", "6×4", "iPhone 標準", "水準器"];
 
 describe("撮影ガイド", () => {
   it("iOS版と同じ37構図を選択できる", () => {
@@ -57,7 +57,7 @@ describe("撮影ガイド", () => {
     const vertical = screen.getByRole("button", { name: "上下" });
     fireEvent.click(vertical);
     expect(vertical).toHaveAttribute("aria-pressed", "true");
-    const ratios = screen.getAllByRole("button").find((item) => item.querySelector("strong")?.textContent === "3:2・2:1・XPan・√2");
+    const ratios = screen.getAllByRole("button").find((item) => item.querySelector("strong")?.textContent === "3:2、2:1、XPan、√2");
     fireEvent.click(ratios!);
     const xpan = screen.getByRole("button", { name: "XPan 65:24" });
     fireEvent.click(xpan);

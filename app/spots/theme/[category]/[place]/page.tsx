@@ -31,5 +31,5 @@ export default async function SpotThemePage({ params }: { params: Promise<{ cate
     const { category, place } = await params;
     const view = themeView(category, place);
     if (!view) notFound();
-    return <SpotTopicPage view={view} eyebrow="Photo spots · Theme" />;
+    return <SpotTopicPage view={view} eyebrow={{ ja: "テーマ", en: "Theme" }} />;
 }

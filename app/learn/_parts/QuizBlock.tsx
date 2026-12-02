@@ -47,7 +47,7 @@ export default function QuizBlock({ items }: { items: QuizItem[] }) {
                                             <span className="inline-block w-5 text-accent font-semibold" aria-hidden="true">{mark}</span>
                                             {c}
                                             {revealed && isAnswer && <span className="sr-only">（正解）</span>}
-                                            {revealed && isPicked && !isAnswer && <span className="sr-only">（選んだ答え・不正解）</span>}
+                                            {revealed && isPicked && !isAnswer && <span className="sr-only">（選んだ答え、不正解）</span>}
                                         </button>
                                     </li>
                                 );

@@ -22,7 +22,7 @@ export default function BlockedUsersPage() {
             // 板の説明。iOS のほかの入口（通報・プロフィール）と同じ言い方
             intro={en
                 ? "Blocking hides each other's posts, stories and notifications."
-                : "ブロックすると、おたがいの投稿・ストーリー・通知が見えなくなります。"}
+                : "ブロックすると、おたがいの投稿、ストーリー、通知が見えなくなります。"}
         >
             <BlockedUsers locale={en ? "en" : "ja"} />
         </SettingsShell>

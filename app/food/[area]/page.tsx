@@ -112,7 +112,7 @@ export default async function FoodAreaPage({ params }: { params: Promise<{ area:
                     <span className="mx-1.5" aria-hidden>/</span>
                     <Link href={ROUTES.SPOT_AREA(a.area)} prefetch={false} className="hover:text-white/90">{name}</Link>
                 </nav>
-                <p aria-hidden className="m-0 mb-1.5 eyebrow text-accent">Local food · {v.nameEn}</p>
+                <p aria-hidden className="m-0 mb-1.5 eyebrow text-accent">郷土料理とお土産</p>
                 <h1 className="font-serif text-4xl font-bold m-0 wrap-anywhere" data-testid="food-title">{foodHeading(name, a)}</h1>
                 <p className="m-0 mt-2 mb-2 text-text-2 max-w-3xl" style={{ fontSize: "15px", lineHeight: "24px" }}>{a.intro}</p>
                 <p className="m-0 mb-6 text-white/60" style={{ fontSize: "13px" }}>
@@ -145,7 +145,7 @@ export default async function FoodAreaPage({ params }: { params: Promise<{ area:
 
                 <footer className="border-t border-line pt-4 text-white/55 max-w-3xl" style={{ fontSize: "12px", lineHeight: "20px" }} data-testid="food-credit">
                     <p className="m-0">
-                        出典: 農林水産省「うちの郷土料理」（各品目の出典のリンク先）。journey.photo が内容を要約・編集して作成しました。
+                        出典: 農林水産省「うちの郷土料理」（各品目の出典のリンク先）。journey.photo が内容を要約し、編集して作成しました。
                         農林水産省が作成したものではありません。
                     </p>
                     {a.aiCheck && (

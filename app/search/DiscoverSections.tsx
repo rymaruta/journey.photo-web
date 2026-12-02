@@ -15,6 +15,7 @@ import { ROUTES } from "@/lib/routes";
 
 import GalleryGrid from "../components/GalleryGrid";
 import { GRID_SIZES_SEARCH, GRID_COLUMNS_SEARCH } from "../components/gridSizes";
+import { GAP } from "@/lib/utils/textGap";
 
 /**
  * 「さがす」の発見の面（最終版モックの中段・owner の指示書 7）。
@@ -225,7 +226,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
             {spots.length > 0 && (
                 <section aria-labelledby="discover-spots">
                     {/* **「人気」とは呼ばない。** 数えているのは投稿の枚数だけで、閲覧数も保存数も持っていない（指示書 7） */}
-                    <SectionHead id="discover-spots" eyebrow="PLACES" title={isJa ? "写真の多い撮影地" : "Places with the most photos"}
+                    <SectionHead id="discover-spots" eyebrow={isJa ? "撮影地" : "PLACES"} title={isJa ? "写真の多い撮影地" : "Places with the most photos"}
                                  href={ROUTES.MAP} moreLabel={isJa ? "地図で見る" : "View on map"} />
                     <ul className={`${row} m-0`} style={{ listStyle: "none" }}>
                         {spots.map((s) => {
@@ -253,7 +254,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
 
             {spots.length > 0 && (
                 <section aria-labelledby="discover-seasons" data-testid="discover-seasons">
-                    <SectionHead id="discover-seasons" eyebrow="SEASON" title={isJa ? "季節から探す" : "Browse by season"} />
+                    <SectionHead id="discover-seasons" eyebrow={isJa ? "季節" : "SEASON"} title={isJa ? "季節から探す" : "Browse by season"} />
                     <ul className="grid grid-cols-4 gap-2 m-0 p-0" style={{ listStyle: "none" }}>
                         {SEASON_LINKS.map((season) => (
                             <li key={season.slug}>
@@ -268,7 +269,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
             )}
             {featured && (
                 <section aria-labelledby="discover-picks">
-                    <SectionHead id="discover-picks" eyebrow={`PICKS · ${featured.label}`} title={isJa ? "おすすめ" : "Picks"}
+                    <SectionHead id="discover-picks" eyebrow={isJa ? featured.label : `PICKS${GAP}${featured.label}`} title={isJa ? "おすすめ" : "Picks"}
                                  href={linkTo("category", featured.slug)} moreLabel={more} />
                     <ul className={`${row} m-0`} style={{ listStyle: "none" }} data-testid="discover-picks">
                         {featured.photos.map((p) => (
@@ -286,7 +287,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
 
             {colors.length > 0 && (
                 <section aria-labelledby="discover-colors">
-                    <SharedSectionHead id="discover-colors" eyebrow="COLORS" title={isJa ? "色から探す" : "Browse by color"} testId="discover-section-head" />
+                    <SharedSectionHead id="discover-colors" eyebrow={isJa ? "色" : "COLORS"} title={isJa ? "色から探す" : "Browse by color"} testId="discover-section-head" />
                     {/* 5 等分の位置に左から詰める（色が 3 つでも丸が左右に離れて浮かない・iOS #419 ③） */}
                     <ul className="grid grid-cols-5 lg:flex lg:gap-6 gap-y-3 m-0 p-0 -mx-2 lg:mx-0" style={{ listStyle: "none" }} data-testid="discover-colors">
                         {colors.map((c) => {
@@ -296,7 +297,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                             return (
                                 <li key={c.family} className="flex justify-center lg:block">
                                     <button type="button" onClick={() => setOpen(on ? null : key)} aria-pressed={on}
-                                            aria-label={isJa ? `${t.label.ja}（${t.note.ja}）・${c.count}枚` : `${t.label.en} (${t.note.en}), ${c.count} photos`}
+                                            aria-label={isJa ? `${t.label.ja}（${t.note.ja}）、${c.count}枚` : `${t.label.en} (${t.note.en}), ${c.count} photos`}
                                             className="flex flex-col items-center gap-1.5 w-[68px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-lg"
                                             style={{ touchAction: "manipulation" }}>
                                         <span className={`relative block rounded-full overflow-hidden bg-surface ${on ? "ring-[2.5px] ring-white" : "ring-1 ring-line"}`}
@@ -317,7 +318,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
             {gear.length > 0 && (
                 <section aria-labelledby="discover-gear">
                     {/* 機種名で探す（`/camera/*`）は索引へ（Web だけ・内部リンク） */}
-                    <SectionHead id="discover-gear" eyebrow="GEAR" title={isJa ? "機材から探す" : "Browse by gear"}
+                    <SectionHead id="discover-gear" eyebrow={isJa ? "機材" : "GEAR"} title={isJa ? "機材から探す" : "Browse by gear"}
                                  href={collectionIndexPath("camera")} moreLabel={isJa ? "機種で見る" : "By camera"} />
                     <ul className="grid grid-cols-3 gap-2 m-0 p-0" style={{ listStyle: "none" }} data-testid="discover-gear">
                         {gear.map((g) => {

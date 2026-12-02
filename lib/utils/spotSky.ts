@@ -311,7 +311,7 @@ export function monthRanges(months: readonly number[], isJa = true): string {
     const one = (a: number, b: number) => isJa
         ? (a === b ? `${a}月` : `${a}〜${b}月`)
         : (a === b ? MONTH_EN[a - 1] : `${MONTH_EN[a - 1]}–${MONTH_EN[b - 1]}`);
-    return runs.map(([a, b]) => one(a, b)).join(isJa ? "・" : ", ");
+    return runs.map(([a, b]) => one(a, b)).join(isJa ? "、" : ", ");
 }
 
 const dir = (deg: number, isJa: boolean) => `${compass(deg, isJa)} ${Math.round(deg) % 360}°`;
@@ -333,7 +333,7 @@ export function directionSummary(sky: SpotSky, isJa = true): string {
     const part = (s: SolsticeDirections["june"], when: string, extreme: string) => {
         if (s.sunrise !== null && s.sunset !== null) {
             return isJa
-                ? `${when}は日の出が${dir(s.sunrise, true)}・日の入りが${dir(s.sunset, true)}（${extreme}）`
+                ? `${when}は日の出が${dir(s.sunrise, true)}、日の入りが${dir(s.sunset, true)}（${extreme}）`
                 : `around ${when} the sun rises at ${dir(s.sunrise, false)} and sets at ${dir(s.sunset, false)} (${extreme})`;
         }
         if (s.noSun === "midnightSun") return isJa ? `${when}は白夜で日が沈まない` : `around ${when} the sun does not set (midnight sun)`;
@@ -344,7 +344,7 @@ export function directionSummary(sky: SpotSky, isJa = true): string {
     const d = part(sky.solstices.december, isJa ? "12月21日ごろ" : "21 December", isJa ? "いちばん南寄り" : "furthest south");
     const body = [j, d].filter(Boolean);
     if (body.length === 0) return "";
-    if (isJa) return `日の出・日の入りの方角は季節で動く。${body.join("、")}。`;
+    if (isJa) return `日の出と日の入りの方角は季節で動く。${body.join("、")}。`;
     const s = body.join("; ");
     return `Sunrise and sunset move with the seasons: ${s}.`;
 }

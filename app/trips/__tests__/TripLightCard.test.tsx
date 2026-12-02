@@ -48,13 +48,13 @@ describe("旅行プランの当日モード", () => {
         vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
         render(<TripLightCard plans={[plan("2026-10-10", "2026-10-11", [["sp_g"], []])]} spots={SPOTS} en={false} />);
         const card = await screen.findByTestId("trip-light");
-        expect(card.textContent).toContain("明日 · 1日目 · 10/10");
+        expect(card.textContent).toContain("明日\u20021日目\u200210/10");
         expect(screen.getByRole("link", { name: "銀山温泉" }).getAttribute("href")).toBe("/spots/ginzan-onsen");
         // Web の sunTimes.test.ts と同じ値（銀山温泉 2026-10-10）
         expect(card.textContent).toContain("16:34–17:26");
         expect(card.textContent).toContain("17:09");
         expect(card.textContent).toContain("秋: 滝のまわりが紅葉する。");
-        expect(card.textContent).toContain("天気や山・建物の影は含みません");
+        expect(card.textContent).toContain("天気や、山と建物の影は含みません");
         expect(fetchMock).toHaveBeenCalledWith("/app/data/spots/ginzan-onsen.json");
     });
 
@@ -62,7 +62,7 @@ describe("旅行プランの当日モード", () => {
         vi.setSystemTime(new Date("2026-07-15T03:00:00Z"));
         render(<TripLightCard plans={[plan("2026-07-15", "2026-07-15", [["sp_s"]])]} spots={SPOTS} en={false} />);
         const card = await screen.findByTestId("trip-light");
-        expect(card.textContent).toContain("今日 · 1日目 · 7/15");
+        expect(card.textContent).toContain("今日\u20021日目\u20027/15");
         expect(card.textContent).toContain("翌00:10");
         expect(card.textContent).toContain("21:59–（明け方まで）");
     });
@@ -89,17 +89,17 @@ describe("旅行プランの当日モード", () => {
         const todayTrip = { ...plan("2026-10-09", "2026-10-10", [[], ["sp_g"]]), planId: "a" };
         render(<TripLightCard plans={[tomorrowTrip, todayTrip]} spots={SPOTS} en={false} />);
         const card = await screen.findByTestId("trip-light");
-        expect(card.textContent).toContain("今日 · 2日目");
+        expect(card.textContent).toContain("今日\u20022日目");
         expect(card.textContent).toContain("銀山温泉");
     });
 
     it("開いたまま日付が変わって戻ってきたら、今日に切り替わる", async () => {
         vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
         render(<TripLightCard plans={[plan("2026-10-10", "2026-10-11", [["sp_g"], []])]} spots={SPOTS} en={false} />);
-        expect((await screen.findByTestId("trip-light")).textContent).toContain("明日 · 1日目");
+        expect((await screen.findByTestId("trip-light")).textContent).toContain("明日\u20021日目");
         vi.setSystemTime(new Date("2026-10-10T03:00:00Z"));
         document.dispatchEvent(new Event("visibilitychange"));
-        await waitFor(() => expect(screen.getByTestId("trip-light").textContent).toContain("今日 · 1日目"));
+        await waitFor(() => expect(screen.getByTestId("trip-light").textContent).toContain("今日\u20021日目"));
     });
 
     it("スポット名はリンクと分かる形（真鍮・下線）で、的は 44px", async () => {

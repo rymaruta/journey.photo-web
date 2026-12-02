@@ -297,7 +297,7 @@ describe("説明（description）", () => {
         const { generateMetadata } = await import("../../../app/spots/area/[area]/page");
         const m = await generateMetadata({ params: Promise.resolve({ area: "overseas" }) });
         expect(m.title).toBe("海外の観光スポット");
-        expect(String(m.description)).toContain("の国・地域に分けています");
+        expect(String(m.description)).toContain("の国と地域に分けています");
     });
 });
 
@@ -710,18 +710,16 @@ describe("見どころの頁の題と説明が食い違わない（#527）", () 
 });
 
 describe("県の頁の導入文（areaIntro・#527）", () => {
-    it("台帳から数えた種類・市区町村・季節の件数を書く（京都府）", () => {
+    // 2026-12-02（owner「言葉を揃えるをしよう」）: 数を「・」で並べた文をやめ、1〜2文のふつうの文に。数はチップに任せる
+    it("台帳から多い種類・市区町村・季節を、数を並べずにふつうの文で書く（京都府）", () => {
         const spots = shown.filter((s) => s.region?.prefecture === "京都府");
         const intro = areaIntro(spots);
-        const temples = spots.filter((s) => s.category === "寺社").length;
-        expect(temples).toBeGreaterThan(0);
-        expect(intro).toContain(`寺社${temples}件`);
-        const sakyo = spots.filter((s) => s.region?.city === "京都市左京区").length;
-        expect(intro).toContain(`京都市左京区${sakyo}件`);
-        const autumn = spots.filter((s) => (s.seasonalGuide ?? []).some((g) => g.season === "autumn")).length;
-        expect(intro).toContain(`秋${autumn}件`);
-        const momiji = spots.filter((s) => hasSeasonKeyword(s, "autumn")).length;
-        if (momiji > 0) expect(intro).toContain(`「紅葉」は${momiji}件`);
+        expect(intro.startsWith("京都府の観光スポットは")).toBe(true);
+        expect(intro).toContain("寺社");
+        expect(intro).toContain("京都市左京区");
+        expect(intro).toContain("撮影の案内もあります。");
+        expect(intro).not.toMatch(/\d+件|[・·]/);
+        expect(intro.split("。").filter(Boolean).length).toBeLessThanOrEqual(2);
         expect(intro).not.toMatch(/撮りどき|見頃|例年|撮影地ガイド/);
     });
 
@@ -741,8 +739,9 @@ describe("県の頁の導入文（areaIntro・#527）", () => {
         const a = clone(kyotoBase, { region: { ...kyotoBase.region!, city: "テスト市" }, category: "寺社" });
         const b = clone(kyotoBase, { region: { ...kyotoBase.region!, city: "テスト町" }, category: "寺社" });
         const intro = areaIntro([a, b]);
-        expect(intro).not.toContain("多いのは");
-        expect(intro).toContain("寺社2件");
+        expect(intro).not.toContain("テスト市");
+        expect(intro).not.toContain("多く集まって");
+        expect(intro).toContain("寺社が中心です。");
     });
 });
 
@@ -887,7 +886,7 @@ describe("県とテーマの頁の題に「写真と」（2026-11-23・#701）",
             expect(title, a.slug).toBe(areaTitle(a.name, a.publishedCount, cards));
             expect(title, a.slug).not.toMatch(/Journey Photo/);
             expect(String(m.description).startsWith(areaDescriptionLead(a.name, a.publishedCount, cards)), a.slug).toBe(true);
-            expect(String(m.description), a.slug).not.toContain("日の出・日の入り");
+            expect(String(m.description), a.slug).not.toContain("日の出と日の入り");
             if (cards.some((c) => c.cover)) {
                 withPhoto++;
                 expect(title, a.slug).toContain(`${a.name}の写真と観光スポット${a.publishedCount}選`);
