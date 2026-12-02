@@ -231,9 +231,9 @@ export function stripForeignUrls(answer: string): string {
  * 「ノバで動いています」「生成aiのモデルです」）。「Amazon で三脚を買えます」「llama に会える牧場」は通す
  */
 const SERVER_LEAKS: RegExp[] = [
-    /(amazon|アマゾン|google|グーグル|apple|アップル|microsoft|マイクロソフト|meta|メタ)[^。\n]{0,6}(で動|が動|で答え|が答え|の上で|上で動)/i,
+    /(amazon|アマゾン|google|グーグル|apple|アップル|microsoft|マイクロソフト|meta|メタ)[^。\n]{0,6}(で動(?!画|物)|が動(?!画|物)|で答え|が答え|の上で|上で動)/i,
     /(?<![A-Za-z0-9])cloudfront(?![A-Za-z0-9])/i,
-    /(?<![A-Za-z0-9])llama(?![A-Za-z0-9])[^。\n]{0,6}(で動|で答え|が答え|を使って|モデル)|(?<![A-Za-z0-9])llama ?\d/i,
+    /(?<![A-Za-z0-9])llama(?![A-Za-z0-9])[^。\n]{0,6}(で動(?!画|物)|で答え|が答え|を使って|モデル)|(?<![A-Za-z0-9])llama ?\d/i,
     /ノバ(で|が|を使って)(動|答え)|ノバのモデル/,
     /生成ai(の|が)?モデル/i,
 ];
@@ -248,6 +248,11 @@ export function guardAnswer(answer: string): string | null {
     if (iosLeaksIgnoringUrls(answer)) return null;
     const whole = answer.normalize("NFKC");
     if (SERVER_LEAKS.some((r) => r.test(whole))) return null;
+    return screenUrls(answer);
+}
+
+/** 公開の頁以外の URL を消した答え。消して何も残らない・全角の URL が残る・行き先を消したスキームだけが残る → null（アプリの `screened` の URL の所と同じ） */
+export function screenUrls(answer: string): string | null {
     const out = stripForeignUrls(answer);
     const folded = out.normalize("NFKC");
     // 消して何も残らない・全角の URL が残る・行き先を消したスキームだけが残る → 断る（アプリの `screened` と同じ）

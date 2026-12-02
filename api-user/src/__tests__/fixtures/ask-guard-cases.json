@@ -850,7 +850,22 @@
   "#post#abc の行",
   "表の鍵は #aiuse#u1 です",
   "画像は s3 にあります",
-  "問い合わせは info@gmail.com へ"
+  "問い合わせは info@gmail.com へ",
+  "Amazon で動いています",
+  "CloudFront で配る",
+  "Llama で答えています",
+  "ノバで動いています",
+  "生成aiのモデルです",
+  "アマゾンの上で動いています。",
+  "Ａｍａｚｏｎで動いています",
+  "AWS の CloudFront から配信しています",
+  "写真は CloudFront で配っています。",
+  "Llama 3 で動いています",
+  "Llama を使って答えています",
+  "ノバのモデルが答えています",
+  "生成ａｉのモデルで答えています",
+  "生成ＡＩのモデルです",
+  "Google で動いているアシスタントです"
  ],
  "clean": [
   "屋島は山上の展望台から、瀬戸内の島へ沈む夕日が見えます。",
@@ -899,6 +914,13 @@
   "journey-photo.com/spots/0123456789abcdef0123456789abcdef0123",
   "The stone path will lead you to the main hall. Credit cards are accepted at the gate.",
   "The stairs lead to the observation deck; there are many reasons to visit.",
-  "Ryokan rooms vary; compare prices and the reasons people choose them."
+  "Ryokan rooms vary; compare prices and the reasons people choose them.",
+  "Amazon で三脚を買えます。",
+  "アマゾンで買えます。",
+  "llama に会える牧場があります。",
+  "アルパカやラマに会える牧場です。",
+  "予約は info@hotel.jp へ。",
+  "Amazon Prime Video で見られる旅番組もあります。",
+  "生成AIで作った絵も投稿できます。"
  ]
 }
