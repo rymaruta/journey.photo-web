@@ -12,7 +12,7 @@ import { iosDeclines, iosLeaksIgnoringUrls } from "../aiGuardShared";
  * 写しを替えるときは、iOS の表をそのまま写し、下の `ASK_GUARD_CASES_SHA256` を新しい中身の SHA-256 に直す。
  * iOS の試験にも同じ値を置けば、片方だけ直したときに落ちる（`shasum -a 256 Tests/Fixtures/ask-guard-cases.json`）。
  */
-const ASK_GUARD_CASES_SHA256 = "7920682a8ff053cc058fcae896809ca2e79f29630acd26d5fec0c92a4cff959d";
+const ASK_GUARD_CASES_SHA256 = "362842d64e5b7eece5bd30659c958be3711fc0542ddb014d8cd273bbc24d10a4";
 
 const raw = readFileSync(join(__dirname, "fixtures", "ask-guard-cases.json"));
 const cases = JSON.parse(raw.toString("utf8")) as { decline: string[]; allow: string[]; leak: string[]; clean: string[] };
