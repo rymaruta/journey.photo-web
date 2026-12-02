@@ -128,8 +128,8 @@ describe("文を作る関数", async () => {
     const { takenMonthLine } = await import("@/lib/utils/takenMonth");
     const { regionLabel, REGIONS } = await import("@/lib/data/prefectures");
     const { collectionCopy } = await import("@/lib/utils/collections");
-    const { exifSettingsLine } = await import("@/lib/utils/exifDisplay");
-    const { GAP } = await import("@/lib/utils/textGap");
+    const { exifSettingsParts } = await import("@/lib/utils/exifDisplay");
+    const SpacedParts = (await import("../components/SpacedParts")).default;
 
     it("県の頁の導入文: 全県で、数を並べず（「47件」が無い）・中黒が無い・2文まで", () => {
         const byPref = new Map<string, typeof SPOTS>();
@@ -144,17 +144,24 @@ describe("文を作る関数", async () => {
             expect(t).not.toMatch(/\d+件/);
             expect(t.split("。").filter(Boolean).length).toBeLessThanOrEqual(2);
             expect(t).not.toMatch(/\d{4}年|まで|撮りどき/);
+            // 市と区を重ねない（「京都市と京都市左京区」）・同じ種類を重ねない（「寺社、寺院、神社」）・郡の名前を出さない
+            expect(t).not.toMatch(/(\S+市)と\1|寺社、(寺院|神社)|郡/);
         }
+        // 季節は春夏秋冬の順（「秋と春」と言わない）
+        for (const t of intros) expect(t).not.toMatch(/(夏|秋|冬)と春|(秋|冬)と夏|冬と秋/);
+        // 文の形は1通りにしない（47頁が同じ型に見えない）
+        const shapes = new Set(intros.map((t) => t.replace(/^[^のでは]+(の観光スポットは|では、|で多いのは).*/, "$1")));
+        expect(shapes.size).toBeGreaterThanOrEqual(3);
     });
 
-    it("写真の札の2行目（撮影地の地域）は中黒で終わらない", () => {
+    it("写真の札の2行目（撮影地の地域）は中黒で終わらない・字の空白で区切らない", () => {
         expect(placeLine("パリ")).toBe("地域");
-        expect(placeLine("パリ, フランス")).toBe(`フランス${GAP}地域`);
+        expect(placeLine("パリ, フランス")).toBe("フランスの地域");
         expect(placeLine("香川県 観音寺市 高屋神社")).toBe("香川県 観音寺市");
     });
 
-    it("人の頁の国の並び: 「、」で並べ、残りは「ほかNか国」", () => {
-        expect(countriesLine(["フランス", "スペイン", "日本", "イタリア"])).toBe("フランス、スペイン、日本ほか1か国");
+    it("人の頁の国の並び: 「、」で並べ、残りは「ほかN」（台湾や香港などの地域も数えるので「か国」は付けない・iOS と同じ）", () => {
+        expect(countriesLine(["フランス", "スペイン", "日本", "イタリア"])).toBe("フランス、スペイン、日本ほか1");
     });
 
     it("作例の月: 「、」で並べる", () => {
@@ -175,8 +182,14 @@ describe("文を作る関数", async () => {
         expect(collectionCopy("location", "京都", 12).description).toContain("撮った場所とカメラが分かる");
     });
 
-    it("撮影情報の1行: 区切りは余白", () => {
-        expect(exifSettingsLine({ aperture: "f/2.8", exposure: "1/250", iso: 100 })).not.toMatch(DOTS);
+    it("撮影情報の1行: 項目ごとの span に分け、余白（ml-1.5）で並べる（「1/125 s」の空白と区切りを見分けられるように）", () => {
+        const parts = exifSettingsParts({ focalLength: "24mm", aperture: "f/8", exposure: "1/125", iso: 100 })!;
+        const { container } = render(<p><SpacedParts parts={parts} /></p>);
+        const spans = [...container.querySelectorAll("p > span")];
+        expect(spans.map((s) => s.textContent)).toEqual(parts);
+        expect(spans.slice(1).every((s) => s.className === "ml-1.5")).toBe(true);
+        expect(spans[0].className).toBe("");
+        expect(container.textContent).not.toMatch(/[・·\u2002]/);
     });
 });
 
@@ -192,8 +205,8 @@ const SKIP_FILES = new Set([
     "lib/utils/spotGuide.ts", // 台帳の検査の文（ビルドの失敗の文）
     "lib/data/spotVisitFactsCore.ts", // 同上
 ]);
-/** 鍵のまま持つ文字列（画面には `regionLabel` で出す）と、行頭の印 */
-const ALLOWED = new Set(["九州・沖縄", "北海道・東北", "・"]);
+/** 鍵のまま持つ文字列（画面には `regionLabel` で出す） */
+const ALLOWED = new Set(["九州・沖縄", "北海道・東北"]);
 
 type Hit = { file: string; line: number; text: string };
 
@@ -226,8 +239,42 @@ function strings(file: string, visit: (node: ts.Node, text: string, sf: ts.Sourc
 const at = (file: string, n: ts.Node, sf: ts.SourceFile, text: string): Hit =>
     ({ file: path.relative(ROOT, file), line: sf.getLineAndCharacterOfPosition(n.getStart()).line + 1, text });
 
-/** 外国の地名の「・」（カタカナの名前の中の点）は名前の一部 */
-const FOREIGN_NAME = /^[\p{Script=Katakana}ー＝・]+(州|県|郡|地方|地域圏|島)?$/u;
+/**
+ * 外国の地名の「・」は名前の一部。**表に載せた名前だけ**を除く（カタカナだけの文を広く通すと「カテゴリ・タグ」も通る）。
+ * 地名の表そのもの（`placeName.ts`・`sunTimes.ts`）はファイルごと外している
+ */
+const FOREIGN_NAMES = new Set<string>([]);
+
+/** 行の頭の印（`<li>・{c}</li>`）。JSX の文で「・」が頭にあり、`li` の最初の子のときだけ */
+function isListMark(n: ts.Node, text: string): boolean {
+    if (!ts.isJsxText(n) || !text.startsWith("・")) return false;
+    const li = n.parent;
+    if (!ts.isJsxElement(li) || li.openingElement.tagName.getText() !== "li") return false;
+    const first = li.children.find((c) => !(ts.isJsxText(c) && c.text.trim() === ""));
+    return first === n;
+}
+
+/** 言語で分ける条件か（`en`・`isEn`・`locale === "en"` なら真が英語、`isJa`・`locale !== "en"` なら真が日本語） */
+function langOf(cond: ts.Expression, sf: ts.SourceFile): "en" | "ja" | null {
+    const c = cond.getText(sf).replace(/\s+/g, "");
+    if (/^!?\(?(en|isEn|locale==="en"|locale==='en'|isJa===false)\)?$/.test(c)) return c.startsWith("!") ? "ja" : "en";
+    if (/^!?\(?(isJa|ja|locale!=="en"|locale==="ja")\)?$/.test(c)) return c.startsWith("!") ? "en" : "ja";
+    return null;
+}
+
+/** 日本語の表示で出る文字列（三項演算子は日本語の側だけ。言語で分けない条件は両方の側） */
+function japaneseSide(e: ts.Expression, sf: ts.SourceFile): string[] {
+    if (ts.isParenthesizedExpression(e)) return japaneseSide(e.expression, sf);
+    if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) return [e.text];
+    if (ts.isTemplateExpression(e)) return [e.head.text.trim()].filter(Boolean);
+    if (ts.isConditionalExpression(e)) {
+        const lang = langOf(e.condition, sf);
+        if (lang === "en") return japaneseSide(e.whenFalse, sf);
+        if (lang === "ja") return japaneseSide(e.whenTrue, sf);
+        return [...japaneseSide(e.whenTrue, sf), ...japaneseSide(e.whenFalse, sf)];
+    }
+    return [];
+}
 
 describe("網: 画面に出る文字列（app と lib）", () => {
     const files = sourceFiles();
@@ -235,7 +282,7 @@ describe("網: 画面に出る文字列（app と lib）", () => {
     it("「・」「·」で区切らない", () => {
         const hits: Hit[] = [];
         for (const f of files) strings(f, (n, text, sf) => {
-            if (!DOTS.test(text) || ALLOWED.has(text) || FOREIGN_NAME.test(text)) return;
+            if (!DOTS.test(text) || ALLOWED.has(text) || FOREIGN_NAMES.has(text) || isListMark(n, text)) return;
             if (ts.isImportDeclaration(n.parent)) return;
             hits.push(at(f, n, sf, text));
         });
@@ -259,15 +306,20 @@ describe("網: 画面に出る文字列（app と lib）", () => {
             const src = fs.readFileSync(f, "utf8");
             const sf = ts.createSourceFile(f, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
             const walk = (n: ts.Node) => {
-                // <X eyebrow="PHOTO SPOTS" />
-                if (ts.isJsxAttribute(n) && n.name.getText(sf) === "eyebrow" && n.initializer && ts.isStringLiteral(n.initializer)
-                    && ENGLISH_EYEBROW.test(n.initializer.text)) hits.push(at(f, n, sf, n.initializer.text));
+                // <X eyebrow="PHOTO SPOTS" /> と <X eyebrow={"LIGHT"} />、<X eyebrow={isJa ? "LIGHT" : "LIGHT"} />（日本語の側）
+                if (ts.isJsxAttribute(n) && n.name.getText(sf) === "eyebrow" && n.initializer) {
+                    const expr = ts.isJsxExpression(n.initializer) ? n.initializer.expression : n.initializer;
+                    if (expr) for (const s of japaneseSide(expr, sf)) if (ENGLISH_EYEBROW.test(s)) hits.push(at(f, n, sf, s));
+                }
                 // <p className="… eyebrow …">SUMMARY</p>
                 if (ts.isJsxElement(n)) {
                     const cls = n.openingElement.attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText(sf) === "className");
                     const v = cls && ts.isJsxAttribute(cls) && cls.initializer && ts.isStringLiteral(cls.initializer) ? cls.initializer.text : "";
                     if (/(^|\s)eyebrow(\s|$)/.test(v)) {
-                        for (const c of n.children) if (ts.isJsxText(c) && ENGLISH_EYEBROW.test(c.text.trim()) && c.text.trim()) hits.push(at(f, c, sf, c.text.trim()));
+                        for (const c of n.children) {
+                            if (ts.isJsxText(c) && ENGLISH_EYEBROW.test(c.text.trim()) && c.text.trim()) hits.push(at(f, c, sf, c.text.trim()));
+                            if (ts.isJsxExpression(c) && c.expression) for (const s of japaneseSide(c.expression, sf)) if (ENGLISH_EYEBROW.test(s)) hits.push(at(f, c, sf, s));
+                        }
                     }
                 }
                 ts.forEachChild(n, walk);

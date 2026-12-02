@@ -186,8 +186,8 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
                                             <span className="flex text-white/80"
                                                   style={{ fontSize: "12px", lineHeight: "15px" }}>
                                                 {/* 地域と枚数の間は余白（「・」で区切らない・2026-12-02） */}
-                                                {placeLine(s.label, isJa) && <span className="truncate min-w-0 mr-1.5">{placeLine(s.label, isJa)}</span>}
-                                                <span className="shrink-0">{isJa ? `${s.count}枚` : `${s.count} photos`}</span>
+                                                {placeLine(s.label, isJa) && <span className="truncate min-w-0">{placeLine(s.label, isJa)}</span>}
+                                                <span className={`shrink-0${placeLine(s.label, isJa) ? " ml-1.5" : ""}`}>{isJa ? `${s.count}枚` : `${s.count} photos`}</span>
                                             </span>
                                         </span>
                                     </Link>

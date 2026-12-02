@@ -59,7 +59,7 @@ describe("旅の一冊", () => {
         expect(eyebrow.textContent).toContain("旅の一冊");
         expect(eyebrow.textContent).not.toContain("TRIP BOOK");
         expect(eyebrow.className).not.toContain("text-accent");
-        expect(book.textContent).toContain("2026.09.12 — 09.14\u20023日間");
+        expect(book.textContent).toContain("2026.09.12 — 09.143日間");
         // 表紙はいいねがいちばん多い1枚
         expect(book.querySelector("header img")?.getAttribute("src")).toContain("2.jpg");
         // 数: 3枚・2撮影地・約 67km（下書き・限定は入らない）
@@ -73,7 +73,7 @@ describe("旅の一冊", () => {
         // 日ごとの段: 1日目（2枚）と3日目（1枚）。撮っていない日は段を作らない
         const days = screen.getAllByTestId("trip-book-day");
         expect(days.map((d) => d.querySelectorAll("article").length)).toEqual([2, 1]);
-        expect(days[1].textContent).toContain("3日目\u200209.14");
+        expect(days[1].textContent).toContain("3日目09.14");
         expect(days[1].textContent).toContain("帰りに寄った。");
         // 写真は写真のページへ
         expect(within(days[0]).getAllByRole("link")[0].getAttribute("href")).toContain("kz1");
@@ -87,7 +87,7 @@ describe("旅の一冊", () => {
         const [url, title, text] = mockShare.mock.calls[0] as string[];
         expect(url).toBe(window.location.href);
         expect(title).toBe("金沢の旅");
-        expect(text).toBe("金沢の旅\n2026.09.12 — 09.14\u20023日間\u20023枚\n撮影: 旅人");
+        expect(text).toBe("金沢の旅\n2026.09.12 — 09.14、3日間、3枚\n撮影: 旅人");
     });
 
     it("人の一冊・ログインしていない人には「この一冊を送る」を出さない（2026-10-21 判断: iOS にそろえる）", async () => {

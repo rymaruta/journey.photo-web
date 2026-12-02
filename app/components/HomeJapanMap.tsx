@@ -67,7 +67,6 @@ import { ROUTES } from "@/lib/routes";
 import SectionHead from "./SectionHead";
 import TrackedLink from "./TrackedLink";
 import { track } from "@/lib/utils/analytics";
-import { GAP } from "@/lib/utils/textGap";
 
 const HEADING_ID = "home-japan-map-h";
 const SHEET_ID = "home-japan-map-sheet";
@@ -715,7 +714,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         const full = NAME.get(hov.slug) ?? hov.slug;
         if (hov.k === "switch") return { n: full, sub: `${regionOf(hov.slug)}へ移る`, cancel: false };
         const r = regionOf(hov.slug);
-        const pre = stage !== null && !isDirectRegion(r) ? `${r}${GAP}` : "";
+        const pre = stage !== null && !isDirectRegion(r) ? `${r}、` : "";
         return { n: full, sub: `${pre}${counts.get(hov.slug) ?? 0}件`, cancel: false };
     })();
 

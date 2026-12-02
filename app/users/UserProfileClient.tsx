@@ -54,7 +54,7 @@ import { TAB_ON, TAB_OFF, TAB_BASE } from "../components/tabStyles";
 import ProfileColorRing from "../components/ProfileColorRing";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "../components/buttonStyles";
 import { UGC_LINK_REL } from "@/lib/utils/linkRel";
-import { GAP } from "@/lib/utils/textGap";
+import SpacedParts from "@/app/components/SpacedParts";
 
 type SongEntry = {
     title: string;
@@ -1817,7 +1817,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                          className="pt-4 pb-8" data-testid="profile-trips-panel">
                         {!tabOrder.includes("trips") && (
                             <SectionTitle id="profile-trips-all-heading" className="mb-3">
-                                {locale === "en" ? `All trips${GAP}${trips.length}` : `すべての旅${GAP}${trips.length}冊`}
+                                <SpacedParts parts={locale === "en" ? ["All trips", trips.length] : ["すべての旅", `${trips.length}冊`]} />
                             </SectionTitle>
                         )}
                         {photosResolved

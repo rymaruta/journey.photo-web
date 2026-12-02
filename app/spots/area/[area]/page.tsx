@@ -14,7 +14,6 @@ import TopicFold from "@/app/components/TopicFold";
 import Link from "next/link";
 import { foodArea, foodHeading } from "@/lib/data/localFood";
 import { ROUTES } from "@/lib/routes";
-import { GAP } from "@/lib/utils/textGap";
 
 /** JSON-LD を `<script>` に埋める形（`SpotTopicPage.tsx` と同じ。`</script>` で閉じられないように） */
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -160,7 +159,7 @@ export default async function SpotAreaPage({ params }: { params: Promise<{ area:
                                   className="mt-3 flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 hover:border-line-strong min-h-[44px]">
                                 <span className="font-serif font-bold text-white" style={{ fontSize: "17px" }}>{foodHeading(found.name, food)}</span>
                                 <span className="text-text-2" style={{ fontSize: "13px", lineHeight: "20px" }}>
-                                    {food.dishes.slice(0, 4).map((d) => d.name).join("、")}など{GAP}郷土料理 {food.dishes.length}{food.souvenirs.length > 0 && `${GAP}お土産 ${food.souvenirs.length}`}
+                                    {food.dishes.slice(0, 4).map((d) => d.name).join("、")}など。郷土料理{food.dishes.length}品{food.souvenirs.length > 0 && `、お土産${food.souvenirs.length}品`}
                                 </span>
                             </Link>
                         </div>

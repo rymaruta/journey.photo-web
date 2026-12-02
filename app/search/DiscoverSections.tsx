@@ -15,7 +15,6 @@ import { ROUTES } from "@/lib/routes";
 
 import GalleryGrid from "../components/GalleryGrid";
 import { GRID_SIZES_SEARCH, GRID_COLUMNS_SEARCH } from "../components/gridSizes";
-import { GAP } from "@/lib/utils/textGap";
 
 /**
  * 「さがす」の発見の面（最終版モックの中段・owner の指示書 7）。
@@ -269,7 +268,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
             )}
             {featured && (
                 <section aria-labelledby="discover-picks">
-                    <SectionHead id="discover-picks" eyebrow={isJa ? featured.label : `PICKS${GAP}${featured.label}`} title={isJa ? "おすすめ" : "Picks"}
+                    <SectionHead id="discover-picks" eyebrow={isJa ? featured.label : `PICKS: ${featured.label}`} title={isJa ? "おすすめ" : "Picks"}
                                  href={linkTo("category", featured.slug)} moreLabel={more} />
                     <ul className={`${row} m-0`} style={{ listStyle: "none" }} data-testid="discover-picks">
                         {featured.photos.map((p) => (

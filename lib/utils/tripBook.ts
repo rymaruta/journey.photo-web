@@ -22,7 +22,6 @@
 
 import type { Photo } from "../data/photos";
 import { haversineKm } from "./journey";
-import { spaced } from "./textGap";
 
 /** 旅にまとめる写真。公開の口が返す `groupId`（1つの投稿にまとめた束）と公開範囲も読む */
 export type TripPhoto = Photo & { groupId?: unknown; audience?: unknown };
@@ -333,9 +332,14 @@ export function photoCountLabel(count: number, isJa = true): string {
     return isJa ? `${count}枚` : count === 1 ? "1 photo" : `${count} photos`;
 }
 
-/** 棚の札の下の1行（「2026.09.12 — 09.14 3日間 24枚」・区切りは余白） */
+/** 棚の札の下の1行の項目（期間・日数・枚数）。画面では余白で分けて並べる（`SpacedParts`・2026-12-02） */
+export function tripLineParts(trip: Trip, isJa = true): string[] {
+    return [dateRange(trip.start, trip.end), daysLabel(tripDays(trip), isJa), photoCountLabel(trip.photos.length, isJa)];
+}
+
+/** 同じ1行を文で（読み上げ・共有の文。「2026.09.12 — 09.14、3日間、24枚」） */
 export function tripLine(trip: Trip, isJa = true): string {
-    return spaced([dateRange(trip.start, trip.end), daysLabel(tripDays(trip), isJa), photoCountLabel(trip.photos.length, isJa)]);
+    return tripLineParts(trip, isJa).join(isJa ? "、" : ", ");
 }
 
 /** 撮影地の数（同じ名前は1つ・前後の空白は無視） */
@@ -414,7 +418,7 @@ export function sampledStops(stops: ReadonlyArray<RouteStop>, limit = 4): RouteS
 
 /** 共有で配る文（題・期間・日数・枚数）。URL は共有の口が別に添える */
 export function shareText(trip: Trip, isJa = true, display?: (s: string) => string): string {
-    return `${tripTitle(trip, isJa, display)}\n${spaced([dateRange(trip.start, trip.end), daysLabel(tripDays(trip), isJa), photoCountLabel(trip.photos.length, isJa)])}`;
+    return `${tripTitle(trip, isJa, display)}\n${tripLine(trip, isJa)}`;
 }
 
 /** 一冊の URL（静的書き出しで作れるクエリの形）。写真の id で一冊を指す（増えても同じ一冊に着く） */

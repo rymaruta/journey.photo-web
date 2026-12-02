@@ -716,8 +716,9 @@ describe("県の頁の導入文（areaIntro・#527）", () => {
         const intro = areaIntro(spots);
         expect(intro.startsWith("京都府の観光スポットは")).toBe(true);
         expect(intro).toContain("寺社");
-        expect(intro).toContain("京都市左京区");
-        expect(intro).toContain("撮影の案内もあります。");
+        // 区は市にまとめる（「京都市と京都市左京区」と並べない）
+        expect(intro).toContain("京都市");
+        expect(intro).not.toContain("左京区");
         expect(intro).not.toMatch(/\d+件|[・·]/);
         expect(intro.split("。").filter(Boolean).length).toBeLessThanOrEqual(2);
         expect(intro).not.toMatch(/撮りどき|見頃|例年|撮影地ガイド/);

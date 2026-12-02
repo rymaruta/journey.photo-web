@@ -1,4 +1,3 @@
-import { GAP } from "./textGap";
 /**
  * 光と天気の知らせ（Pro・デザインの板 LightAlert）の**画面に出すものを決める純粋な部分**。
  * 画面は `app/user/light/page.tsx`、入口は設定（`app/user/settings/LightAlertSettings.tsx`）。
@@ -361,7 +360,7 @@ export function placeName(place: LightPlace, locale: LightLocale): string {
 function whenLine(p: Pick, today: string, locale: LightLocale): string {
     const clock = clockIn(p.moment, p.day)?.clock;
     const event = EVENT[p.moment][locale] + (clock ? ` ${shortClock(clock)}` : "");
-    return `${dayWord(p.day.date, today, locale)}${GAP}${event}`;
+    return `${dayWord(p.day.date, today, locale)}${locale === "en" ? ", " : "、"}${event}`;
 }
 
 function cardFor(place: LightPlace, now: Date, locale: LightLocale): { card: LightCard; sort: [number, number, number] } {
@@ -385,7 +384,7 @@ function cardFor(place: LightPlace, now: Date, locale: LightLocale): { card: Lig
     const { chance, weather } = pick.outlook;
     const kind = chance === "low"
         ? chanceWord("low", locale)
-        : `${WORD[pick.moment][locale]}${en ? GAP : " "}${chanceWord(chance, locale)}`;
+        : `${WORD[pick.moment][locale]}${en ? ", " : " "}${chanceWord(chance, locale)}`;
     return {
         card: { key: place.key, name, when, weather: weatherWord(weather, locale), kind, tone: chance === "low" ? "low" : pick.moment, chance, isBest: false },
         sort,
@@ -424,7 +423,7 @@ export function weekLines(place: LightPlace, now: Date, locale: LightLocale): Li
             if (!clock && !o) return [];
             const event = EVENT[m][locale] + (clock ? ` ${shortClock(clock.clock)}` : "");
             const outlook = o
-                ? `${WORD[m][locale]} ${chanceWord(o.chance, locale)}${GAP}${weatherWord(o.weather, locale)}`
+                ? `${WORD[m][locale]} ${chanceWord(o.chance, locale)}${locale === "en" ? ", " : "、"}${weatherWord(o.weather, locale)}`
                 : `${WORD[m][locale]} ${locale === "en" ? "no forecast" : "予報なし"}`;
             return [{ event, outlook, chance: o?.chance ?? null }];
         });

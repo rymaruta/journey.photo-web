@@ -1,4 +1,3 @@
-import { spaced } from "./textGap";
 // lib/utils/placeName.ts
 //
 // **撮影地の文字列を「見出し」と「どこの」に分け、地域か具体的な場所かを見分ける**（表示専用）。
@@ -227,12 +226,12 @@ export function isAreaPlace(label: string): boolean {
 }
 
 /**
- * カードの2行目の頭（枚数の前）。地域なら「地域」、場所で地域が分かれば「香川県 観音寺市」。
+ * カードの2行目の頭（枚数の前）。地域なら「地域」か「フランスの地域」、場所で地域が分かれば「香川県 観音寺市」。
  * 分からなければ空（枚数だけ）。2026-12-02: 枚数との区切りは「・」ではなく余白（描く側が隙間を置く）
  */
 export function placeLine(label: string, isJa = true): string {
     const p = placeParts(label);
     // 地域でも「どこの」は残す（「パリ」と「パリ, フランス」が同じ見た目の2枚にならない）
-    if (p.kind !== "place") return spaced([p.context, isJa ? "地域" : "Area"]);
+    if (p.kind !== "place") return p.context ? (isJa ? `${p.context}の地域` : `Area in ${p.context}`) : (isJa ? "地域" : "Area");
     return p.context;
 }

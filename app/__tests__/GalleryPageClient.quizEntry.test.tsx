@@ -270,13 +270,13 @@ describe("ホームの観光スポットを払う札（2026-11-11）", () => {
         expect(entry.textContent).toContain("ログインなしではじめる");
     });
 
-    it("一度開いた端末は「行きたい n か所\u2002続きから」", async () => {
+    it("一度開いた端末は「行きたい場所 nか所、続きから」", async () => {
         window.localStorage.setItem("jp-swipe-started", "1");
         window.localStorage.setItem("jp-swipe-wants", JSON.stringify(["SPOT-a", "SPOT-b"]));
         try {
             render(<ToastProvider><GalleryPageClient /></ToastProvider>);
             const entry = await screen.findByTestId("home-swipe-entry");
-            await waitFor(() => expect(entry.textContent).toContain("行きたい 2 か所\u2002続きから"));
+            await waitFor(() => expect(entry.textContent).toContain("行きたい場所 2か所、続きから"));
         } finally {
             window.localStorage.removeItem("jp-swipe-started");
             window.localStorage.removeItem("jp-swipe-wants");

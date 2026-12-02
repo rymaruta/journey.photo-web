@@ -284,7 +284,7 @@ describe("観光スポットの頁の字と節（束 2）", () => {
         const about = screen.getByRole("heading", { level: 2, name: "この観光スポットの魅力" });
         expect(about.style.fontSize).toBe("22px");
         const head = screen.getByTestId("head-spot-charm");
-        expect(head.querySelector("p.eyebrow")!.textContent).toBe("この観光スポットについて");
+        expect(head.querySelector("p.eyebrow")!.textContent).toBe("概要");
         // 地図の節は眉なし
         expect(screen.getByTestId("head-spot-map").querySelector("p.eyebrow")).toBeNull();
     });

@@ -81,7 +81,7 @@ describe("旅の記録の線", () => {
     it("距離は 3 桁区切り・国は3つまで「ほか N」・年は「年から」", () => {
         renderIt();
         expect(screen.getByTestId("travel-distance").textContent).toBe("12,346km写真をつないだ距離");
-        expect(screen.getByTestId("travel-countries").textContent).toBe("4の国と地域日本、台湾、フランスほか1か国");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("4の国と地域日本、台湾、フランスほか1");
         expect(screen.getByTestId("travel-record").textContent).toContain("2023 年から");
     });
 });

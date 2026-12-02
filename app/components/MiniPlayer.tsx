@@ -16,7 +16,7 @@ import { useMusic } from "../music/MusicContext";
 import SmoothProgress from "./SmoothProgress";
 import { clampMiniPlayerPos } from "../../lib/utils/miniPlayerPos";
 import { MINI_PLAYER_GAP_PX, useMiniPlayerHeight } from "../../lib/hooks/useBottomBarHeight";
-import { GAP } from "@/lib/utils/textGap";
+import SpacedParts from "./SpacedParts";
 
 // 画面下に固定の操作バーがあるページでは、その上へ逃がす。
 // **高さは決め打ちしない。** 以前は「`p-4` + ボタン44px + 枠線 ≒ 80px」と
@@ -185,7 +185,7 @@ export default function MiniPlayer() {
                         <div className="min-w-0 flex-1">
                             <p className="text-xs font-semibold text-white truncate">{current.title}</p>
                             <p className="text-[12px] text-white/50 truncate">
-                                {current.artist ?? ""}{label ? `${current.artist ? GAP : ""}${label}` : ""}
+                                <SpacedParts parts={[current.artist, label]} />
                             </p>
                         </div>
                     </div>

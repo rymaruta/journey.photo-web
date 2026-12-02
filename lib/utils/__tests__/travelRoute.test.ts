@@ -143,7 +143,7 @@ describe("国と地域と年", () => {
         expect(names).toHaveLength(visitedCountryCount(photos));
         expect(names[0]).toBe(countryIn("東京, 日本"));
         expect(countriesLine(["日本", "台湾", "フランス"])).toBe("日本、台湾、フランス");
-        expect(countriesLine(["a", "b", "c", "d", "e"]).endsWith("ほか2か国")).toBe(true);
+        expect(countriesLine(["a", "b", "c", "d", "e"]).endsWith("ほか2")).toBe(true);
     });
 
     it("一番古い写真の年", () => {

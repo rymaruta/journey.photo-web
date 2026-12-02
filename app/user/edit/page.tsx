@@ -36,7 +36,7 @@ import { extractExifFromFile, extractCameraExif } from "../../../lib/utils/exif"
 import { publicImageUrl } from "@/lib/utils/seo";
 import { BTN_FILL } from "../../components/buttonStyles";
 import { isPlaceholderTitle } from "../../../lib/utils/photoTitle";
-import { GAP } from "@/lib/utils/textGap";
+import SpacedParts from "@/app/components/SpacedParts";
 
 const inputCls = "w-full bg-surface-2 border border-line-strong rounded-field px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/30 focus:bg-white/[0.08] transition-colors";
 const labelCls = "block text-sm text-white/60 mb-1";
@@ -820,7 +820,7 @@ function EditContent() {
     // **入力欄には当てない**——落とした値が保存の差分の比較先に入る）
     const exifSummary = [dedupeCameraName(ex.camera), ex.lens,
         formatStoredDateTime(ex.dateTimeOriginal, locale === "en" ? "en" : "ja")]
-        .filter(Boolean).join(GAP);
+        .filter(Boolean) as string[];
 
     return (
         <main className="min-h-screen bg-bg text-white">
@@ -913,8 +913,8 @@ function EditContent() {
                         {isJa ? "中央に戻す" : "Reset to center"}
                     </button>
                 )}
-                {exifSummary && (
-                    <p className="text-xs text-white/50 mb-2">{isJa ? "撮影情報（自動）: " : "EXIF (auto): "}{exifSummary}</p>
+                {exifSummary.length > 0 && (
+                    <p className="text-xs text-white/50 mb-2">{isJa ? "撮影情報（自動）: " : "EXIF (auto): "}<SpacedParts parts={exifSummary} /></p>
                 )}
 
                 {/* **写真の差し替え。** 撮影情報だけのために消して投稿し直すと、

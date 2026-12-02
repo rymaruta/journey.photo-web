@@ -14,7 +14,6 @@ import type { HomeSeasonal } from "../../lib/data/spotTopics";
 import type { Photo } from "@/lib/data/photos";
 import Thumb from "./Thumb";
 import { readSwipeStarted, readSwipeWants } from "../../lib/utils/spotSwipe";
-import { GAP } from "@/lib/utils/textGap";
 
 /**
  * **ホームの上段のめくる札**（iOS の `HomeTopCardView`・`DailyThemeCard`・2026-10-31 束 1 H2）。
@@ -104,9 +103,9 @@ export default function HomeTopCards({ locale, photos, seasonal = null }: {
                         line={swipe.started
                             ? (userId
                                 ? (en ? "Continue" : "続きから選ぶ")
-                                : (en ? `${swipe.wants} saved${GAP}Continue` : `行きたい ${swipe.wants} か所${GAP}続きから`))
+                                : (en ? `${swipe.wants} saved, continue` : `行きたい場所 ${swipe.wants}か所、続きから`))
                             : (userId
-                                ? (en ? "Swipe right to save" : "右へスワイプで保存")
+                                ? (en ? "Swipe right to save" : "右へスワイプで行きたい場所に")
                                 : (en ? "No sign-in needed" : "ログインなしではじめる"))}
                         detail={swipeSpot ? credit(swipeSpot.credit) : undefined}
                         imageUrl={swipeSpot?.src}
@@ -179,7 +178,7 @@ export function QuizCard({ locale, testId = "search-quiz-entry" }: { locale: "ja
             spoken={en ? "Daily quiz" : "今日の一問"}
             title={en ? "Where is this?" : "この写真はどこ？"}
             line={quiz?.answered
-                ? (en ? `Answered${GAP}A new photo tomorrow` : `答えました${GAP}明日また新しい写真`)
+                ? (en ? "Answered. A new photo tomorrow" : "答えました。明日また新しい写真")
                 : (en ? "Guess the spot from four choices" : "4つの中から撮影地を当てる")}
             detail={quiz ? creditOf({ author: quiz.quiz.photo.author, license: quiz.quiz.photo.license }, en) : undefined}
             imageUrl={quiz ? (quiz.quiz.photo.thumbUrl || quiz.quiz.photo.url) : undefined}
