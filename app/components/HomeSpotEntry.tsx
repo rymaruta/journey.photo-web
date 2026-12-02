@@ -25,6 +25,7 @@ import type { HomeSpotEntryData } from "@/lib/data/homeSpotEntry";
 import { PREFECTURES, groupByArea, type PrefectureArea } from "@/lib/data/prefectures";
 import { ROUTES } from "@/lib/routes";
 import SectionHead from "./SectionHead";
+import AreaSubhead from "./AreaSubhead";
 import TrackedLink from "./TrackedLink";
 
 const HEADING_ID = "home-spot-entry-h";
@@ -63,10 +64,10 @@ function Group({ name, sub, parts, children }: {
             </h4>
             {parts ? (
                 <div>
-                    {parts.map((part) => (
+                    {parts.map((part, i) => (
                         <div key={part.name} data-testid="home-spot-subarea">
-                            {/* 小見出しは地方の見出しと同じ 12・text-3 で、太さだけ1段下げる（地方の名前が上に立つ） */}
-                            <h5 className="m-0 mt-2.5 lg:mt-3.5 font-normal text-text-3" style={{ fontSize: "12px", lineHeight: "16px", letterSpacing: "0.06em" }}>{part.name}</h5>
+                            {/* 小見出しは3つの画面で同じ形（`AreaSubhead`） */}
+                            <AreaSubhead as="h5" first={i === 0}>{part.name}</AreaSubhead>
                             <ul className={LIST}>{part.rows}</ul>
                         </div>
                     ))}

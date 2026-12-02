@@ -82,6 +82,12 @@ describe("/spots の静的 HTML", () => {
         for (const slug of ["hokkaido", "okinawa"]) {
             const tile = root.querySelector(`a[href="/spots/area/${slug}"]`)!;
             expect(tile.getAttribute("data-wide"), slug).toBe("1");
+            // 板とアプリの横長の札（`PlaceTile.Shape.wide`）: 縦横 2.6:1、角 14、名前は明朝 22。電話は1段まるごと
+            expect(tile.getAttribute("class"), slug).toContain("aspect-[2.6/1]");
+            expect(tile.getAttribute("class"), slug).toContain("rounded-[14px]");
+            expect(tile.closest("li")!.getAttribute("class"), slug).toBe("col-span-3 sm:col-span-2");
+            const name = tile.querySelector(".font-serif")!;
+            expect(name.getAttribute("style"), slug).toMatch(/font-size:\s*22px/);
             const section = tile.closest("section")!;
             expect(section.querySelector("h2"), slug).toBeNull();
             expect(section.querySelectorAll("a[data-testid='spots-area-tile']"), slug).toHaveLength(1);
@@ -89,7 +95,12 @@ describe("/spots の静的 HTML", () => {
         const kyushu = root.querySelector("#spots-region-九州")!.closest("section")!;
         expect(kyushu.querySelector('a[href="/spots/area/okinawa"]')).toBeNull();
         expect(kyushu.querySelector('a[href="/spots/area/kagoshima"]')).not.toBeNull();
-        expect(root.querySelector('a[href="/spots/area/aomori"]')!.getAttribute("data-wide")).toBeNull();
+        const aomori = root.querySelector('a[href="/spots/area/aomori"]')!;
+        expect(aomori.getAttribute("data-wide")).toBeNull();
+        // 正方形の札も角は板の 14（JPRadius.m「写真の札」）
+        expect(aomori.getAttribute("class")).toContain("aspect-square");
+        expect(aomori.getAttribute("class")).toContain("rounded-[14px]");
+        expect(aomori.getAttribute("class")).not.toContain("rounded-xl");
     });
 
     it("🔴 中部は北陸、甲信越、東海の小見出し。三重県は近畿のまま", () => {

@@ -96,7 +96,8 @@ describe("行きたいボタン", () => {
     it("既定は丸い札・板の旗の印・高さ44・外箱あり", async () => {
         fetchMock.mockResolvedValue(ok([]));
         const { container } = render(<SaveSpotButton slug="パリ" name="パリ" locale="en" />);
-        const btn = await screen.findByRole("button", { name: "Save to want-to-go" });
+        // 英語の字はアプリ、観光スポットの札と同じ「Want to go」（2026-12-02。以前は「Save to want-to-go」）
+        const btn = await screen.findByRole("button", { name: "Want to go" });
         expect(btn.className).toContain("rounded-full");
         expect(btn.className).not.toContain("rounded-field");
         expect(btn.style.minHeight).toBe("44px");

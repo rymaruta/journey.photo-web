@@ -114,7 +114,8 @@ export default function SaveSpotButton({
     const tileOn = trip ? TRIP_ON : TILE_ON;
     const tileText = trip ? TRIP_TEXT : TILE_TEXT;
     const tileMinH = trip ? TRIP_MIN_H : TILE_MIN_H;
-    const wantLabel = tile ? (en ? "Want to go" : "行きたい") : (en ? "Save to want-to-go" : "行きたい");
+    // 英語も形によらず「Want to go」（アプリと同じ・2026-12-02。以前の丸い札は「Save to want-to-go」だった）
+    const wantLabel = en ? "Want to go" : "行きたい";
 
     // 未ログインで押したとき、登録のあとで1回だけ保存するための合言葉（`wishAfterLogin.ts`・#432）
     const [nonce] = React.useState(newWishNonce);
