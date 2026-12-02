@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUturnLeftIcon, ChevronRightIcon, HeartIcon, MapIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowUturnLeftIcon, ChevronRightIcon, MapIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import WantFlagIcon from "../components/WantFlagIcon";
 import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
 import { useToast } from "../../lib/hooks/useToast";
@@ -421,10 +422,11 @@ export default function SwipeClient() {
                                         className="flex-shrink-0 w-[52px] h-[52px] rounded-full ring-1 ring-inset ring-outline text-white inline-flex items-center justify-center disabled:opacity-40">
                                     <ArrowUturnLeftIcon aria-hidden="true" style={{ width: 18, height: 18, strokeWidth: 2 }} />
                                 </button>
-                                {/* 写真のある画面の主ボタン＝白の塗りに墨 */}
+                                {/* 写真のある画面の主ボタン＝白の塗りに墨。印は「行きたい」の旗（2026-12-02 判断・Web の「行きたい」をそろえる。
+                                    白い塗りの上なので墨のまま。真鍮は黒地の上だけ） */}
                                 <button type="button" onClick={() => choose("want")} data-testid="swipe-want"
                                         className={`${BTN_FILL} flex-1 bg-primary text-ink inline-flex items-center justify-center gap-2 min-h-[52px]`}>
-                                    <HeartIcon aria-hidden="true" style={{ width: 18, height: 18, strokeWidth: 2 }} />
+                                    <WantFlagIcon style={{ width: 18, height: 18 }} />
                                     {en ? "Want to go" : "行きたい"}
                                 </button>
                             </div>

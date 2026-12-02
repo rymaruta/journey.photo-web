@@ -475,7 +475,8 @@ export default function SpotPageClient({
                   - **シェア** … ヘッダー行に在る（2つ置かない）
                   - ~~保存~~ … **置かない。** 場所に対する「保存」の実体が無く、
                     「行きたい」と同じものが2つ並ぶだけになる */}
-            {/* iOS の行動の札（`SpotDetailParts.actionLabel`: 同じ幅の札を 8 の隙間で・高さ 64・角 14・印 18 の下に 13 の字）。
+            {/* 行動の札（同じ幅の札を 8 の隙間で・高さ 44・角 12・印 18 を 14 の字の左。観光スポットの頁と同じ `TILE`・2026-12-02 判断。
+                以前は iOS の `actionLabel` の 64・印を字の上）。
                 並びも iOS と同じ「行きたい・シェア・地図で見る」（2026-10-31 束 2 L4）。以前は丸い札が2つ（行きたい・撮影地マップを開く）。
                 PC は本文の列の幅（36rem）で止める——撮影スポットの頁と同じ */}
             <div className={`mb-3 grid ${coords ? "grid-cols-3" : "grid-cols-2"} gap-2 max-w-xl`} data-testid="spot-actions">

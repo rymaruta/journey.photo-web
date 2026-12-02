@@ -6,37 +6,29 @@ import Link from "next/link";
 import type { Spot } from "@/lib/data/spots";
 import type { Photo } from "@/lib/data/photos";
 import type { SpotSample } from "@/lib/data/spotSamples";
-import { commonsThumbAt, commonsSrcSet } from "@/lib/utils/commonsThumb";
 import { showsField, sourcesFor, needsVisibleCredit, usesMapHero, isVerified, isPublished, hasAiCheck } from "@/lib/utils/spotGuide";
 import { useLocale } from "@/app/i18n/context";
 import { ROUTES } from "@/lib/routes";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
-import { MapIcon, ArrowUpOnSquareIcon, ChevronRightIcon, ChevronLeftIcon } from "@heroicons/react/24/outline";
+import { MapIcon, ArrowUpOnSquareIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useToast } from "@/lib/hooks/useToast";
 import { shareUrl } from "@/lib/utils/share";
-import GalleryGrid from "./GalleryGrid";
 import type { PhotoCreator } from "@/lib/utils/photoCreators";
 import SpotRows, { type SpotRow } from "./SpotRows";
-import SectionHead from "./SectionHead";
 import { CARD, ROW_TALL, ROW_ICON_BOX, ROW_ICON, ROW_TITLE, ROW_SUB, ROW_CHEVRON } from "./rowStyles";
 import SaveSpotButton, { TILE, TILE_OFF, TILE_TEXT, TILE_ICON, TILE_MIN_H } from "./SaveSpotButton";
 import { spotUploadHref } from "@/lib/utils/spotUpload";
 import SpotNext, { NEARBY_SECTION_ID } from "./SpotNext";
-import SpotPostJoin from "./SpotPostJoin";
-import { lightCellText, lightLegend, type LightCalendar } from "../../lib/utils/lightCalendar";
-import { LIGHT_MAX_OFFSET, direction, guideTimes, lightDateLabel, lightNote, lightSheet, lightZone, splitGuides, type LightBlock } from "../../lib/utils/spotLight";
-import { MILKY_WAY_MIN_ALTITUDE, NEW_MOON_MONTHS, directionSummary, milkyWaySummary, newMoonLabels, skyLead, type SpotSky } from "../../lib/utils/spotSky";
-import { todayIn } from "../../lib/utils/sunTimes";
-import { takenMonthLine } from "../../lib/utils/takenMonth";
+import SpotPhotosSection from "./SpotPhotosSection";
+import SpotHero, { SampleNote } from "./SpotHero";
+import { Head, NightSky, SpotLightSection, TIME_LABEL } from "./SpotGuideLight";
+import type { LightCalendar } from "../../lib/utils/lightCalendar";
+import { guideTimes, lightZone } from "../../lib/utils/spotLight";
+import { skyLead, type SpotSky } from "../../lib/utils/spotSky";
 import type { SpotVisitFactsView } from "@/lib/data/spotVisitFactsCore";
 import { VisitAccessRows, VisitHoursFees, VisitPhotoRules, VisitSeasons } from "./SpotVisitFacts";
 
 
-/**
- * 代表写真を枠に合わせて切り抜いて出している（`object-cover`）ことの表示（2026-10-11 レビュー）。
- * CC BY / BY-SA 4.0 は「変更したかどうかの表示」を求める。Commons の代表写真の出典の行に添える
- */
-export const COVER_CROP_NOTE = { ja: "一部を切り抜いて表示", en: "cropped for display" } as const;
 /**
  * **公式撮影地ガイドの画面**（`/spots/<slug>`）。
  *
@@ -45,9 +37,16 @@ export const COVER_CROP_NOTE = { ja: "一部を切り抜いて表示", en: "crop
  * owner:「**ユーザーの投稿が0枚でも、その撮影地について十分な情報を得られ、
  * 実際に行って撮影したくなるページ**」。
  *
- * だから**ユーザー投稿に触れるのは1つの節だけ**（「この場所の写真（N）」）。
- * 代表写真・魅力・撮影ガイド・アクセス・地図は、投稿が0枚でも出る。
+ * だから**ユーザー投稿に触れるのは1つの節だけ**（「みんなの写真」・`SpotPhotosSection`）。
+ * 上の写真（代表写真と作例・`SpotHero`）・魅力・撮影ガイド・アクセス・地図は、投稿が0枚でも出る。
  * 空になるのはその1節だけで、**ページ全体が寂しくならない**。
+ *
+ * ## 頁の並び（2026-12-02 判断・owner「Web の観光スポットの頁は推奨で」・案の模型の「4 Web の観光スポットの頁」）
+ *
+ *     上の写真（横に送れる列・1 / N）→ 出典 → 名前 → 行動の札（44）→ 説明 → みんなの写真 → 次へ（一覧・アプリ）
+ *     → 本文の2段組（光の時刻 → 魅力 → 見頃 → 撮影ガイド → 撮影の決まり → 星空の暦 ｜ 右の柱）
+ *
+ * 光・星空の節は `SpotGuideLight.tsx` に分けた（1ファイルが 1,100 行を超えていた）
  *
  * ## 出さない判断は `lib/utils/spotGuide.ts` が持つ
  *
@@ -90,7 +89,7 @@ type Props = {
     /** このページの URL（canonical と同じ形・サーバーが組む）。「シェア」で配る */
     pageUrl?: string;
     /**
-     * 撮影の光の月別の表（サーバーが計算した文字だけ・`lib/utils/lightCalendar.ts`）。
+     * 光の時刻の節の月別の表（サーバーが計算した文字だけ・`lib/utils/lightCalendar.ts`）。
      * 座標が無い・時刻帯が引けない場所は `null`（節ごと出さない）
      */
     light?: LightCalendar | null;
@@ -100,7 +99,7 @@ type Props = {
      */
     sky?: SpotSky | null;
     /**
-     * 作例（Wikimedia Commons の自由に使える写真・最大6枚・`lib/data/spotSamples.ts`）。
+     * 作例（Wikimedia Commons の自由に使える写真・最大6枚・`lib/data/spotSamples.ts`）。上の写真の列に入る（`SpotHero`）。
      * どれも作者・ライセンス・出典を持つ（持たない1枚はサーバー側で落としてある）
      */
     samples?: SpotSample[];
@@ -126,408 +125,6 @@ type Props = {
 const SEASON_LABEL: Record<string, string> = {
     spring: "春", summer: "夏", autumn: "秋", winter: "冬",
 };
-const TIME_LABEL: Record<string, string> = {
-    dawn: "夜明け", morning: "朝", day: "日中", goldenHour: "夕方の斜光", dusk: "日没後", night: "夜",
-};
-
-/**
- * 節の見出し（iOS の `SpotDetailParts.sectionHeader`＝`JPSectionHeading`: 眉＋明朝 22・2026-10-31 束 2）。
- * 眉は iOS が付けている節だけ（光の時刻・作例・魅力・撮影ガイド）。2026-12-02 判断: 日本語の表示では眉も日本語（光、作例、概要、撮り方。「概要」は iOS の読み上げと同じ）。英語の表示は英字のまま。
- * 以前は明朝 18 の題だけだった。部品は共通の `SectionHead`
- */
-function Head({ id, eyebrow, children }: { id: string; eyebrow?: string; children: string }) {
-    return <SectionHead id={id} eyebrow={eyebrow} title={children} testId={`head-${id}`} />;
-}
-
-/**
- * **全ページ共通の計算表を畳む**（2026-11-09・Web 入口ページ監査の案A）。
- * 日の出・日の入り・天の川・新月の表と、その計算の注記は、どのスポットのページも同じ骨組みで、
- * 約3,500ページで「他のページと重ならない文」が全体の約25%しか無かった（標本110の中央値）。
- * 表は**消さず `<details>` に入れる**——閉じていても HTML に残るので検索には読まれ、リンク・構造化データも変わらない。
- * 見えるのは、そのページ固有の要約（方角の振れ幅・天の川の見頃）と、開く行だけ。
- * 開く行は押せる所の決まりで高さ 44（`min-h-[44px]`）。JS 無しで開く
- */
-function CalcDetails({ summary, testId, children }: { summary: string; testId: string; children: React.ReactNode }) {
-    return (
-        <details className="group mt-1" data-testid={testId}>
-            <summary className="flex items-center gap-1.5 min-h-[44px] cursor-pointer list-none text-white/70 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
-                     style={{ fontSize: "14px", lineHeight: "20px" }}>
-                <span aria-hidden="true" className="inline-block text-white/60 transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
-                <span>{summary}</span>
-            </summary>
-            {children}
-        </details>
-    );
-}
-
-/** 時刻帯の短い言い方（表の注記）。日本は「日本時間」、ほかは都市名 */
-function zoneLabel(timeZone: string, isJa: boolean): string {
-    if (timeZone === "Asia/Tokyo") return isJa ? "日本時間" : "Japan time";
-    const city = timeZone.split("/").pop()?.replace(/_/g, " ") ?? timeZone;
-    return isJa ? `${city}の現地時刻` : `local time, ${city}`;
-}
-
-/**
- * 撮影の光の月別の表（各月15日の計算値）。**天気・山の影は含まない**と書く。
- * 時刻が出ない欄は理由の言葉（白夜・極夜・終日・沈まない・明け方まで）、日付をまたぐ時刻は「翌」。出てくる言葉だけ凡例に出す。
- * 狭い画面では表だけ横に流す（ページは横に溢れさせない）。数字は等幅でそろえる
- */
-function LightTable({ light, sky, isJa }: { light: LightCalendar; sky: SpotSky | null; isJa: boolean }) {
-    // 320px の画面でも右端の列が隠れない幅（余白 12・見出しは折り返す・9d7ba04e のレビュー）
-    const cell = "py-2 pr-3 whitespace-nowrap";
-    const legend = lightLegend(light.rows, isJa);
-    // 方角の振れ幅の要約（6月21日ごろ・12月21日ごろ。計算から作る・2026-10-11）
-    const swing = sky ? directionSummary(sky, isJa) : "";
-    /** 時刻の下に方角（「東北東 60°」）。時刻の無い日（白夜・極夜）は出さない */
-    const withDirection = (text: string, deg: number | null | undefined) => {
-        const d = direction(deg, isJa);
-        return d ? <>{text}<span className="block font-sans text-white/60" style={{ fontSize: "12px", lineHeight: "16px" }}>{d}</span></> : text;
-    };
-    return (
-        <section className="pt-8" aria-labelledby="spot-light" data-testid="spot-light">
-            <Head id="spot-light" eyebrow={isJa ? "光" : "LIGHT"}>{isJa ? "撮影の光" : "Light through the year"}</Head>
-            {swing && (
-                <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="spot-light-swing">{swing}</p>
-            )}
-            <CalcDetails testId="spot-light-calc" summary={isJa ? "月ごとの日の出と日の入りの表（各月15日）" : "Monthly sunrise and sunset table (15th of each month)"}>
-            <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left" style={{ fontSize: "13px", lineHeight: "18px" }}>
-                    <caption className="sr-only">
-                        {isJa ? "各月15日の日の出と日の入り（時刻と方角）、夕方のゴールデンアワー" : "Sunrise, sunset (time and direction) and evening golden hour on the 15th of each month"}
-                    </caption>
-                    <thead>
-                        <tr className="text-white/60 border-b border-line align-bottom" style={{ fontSize: "12px" }}>
-                            <th scope="col" className={`${cell} font-normal`}>{isJa ? "月" : "Month"}</th>
-                            <th scope="col" className={`${cell} font-normal`}>{isJa ? "日の出" : "Sunrise"}</th>
-                            <th scope="col" className={`${cell} font-normal`}>{isJa ? "日の入り" : "Sunset"}</th>
-                            <th scope="col" className="py-2 font-normal">{isJa ? "夕方のゴールデンアワー" : "Evening golden hour"}</th>
-                        </tr>
-                    </thead>
-                    <tbody className="font-sans tabular-nums text-white/85">
-                        {light.rows.map((r) => (
-                            <tr key={r.month} className="border-b border-line/60">
-                                <th scope="row" className={`${cell} font-normal font-sans text-white/60`}>
-                                    {isJa ? `${r.month}月` : new Date(Date.UTC(2000, r.month - 1, 1)).toLocaleString("en", { month: "short", timeZone: "UTC" })}
-                                </th>
-                                <td className={cell}>{withDirection(lightCellText(r.sunrise, isJa), r.sunriseAzimuth)}</td>
-                                <td className={cell}>{withDirection(lightCellText(r.sunset, isJa), r.sunsetAzimuth)}</td>
-                                <td className="py-2 whitespace-nowrap">{lightCellText(r.eveningGolden, isJa)}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                {isJa
-                    ? `各月15日の計算値（${zoneLabel(light.timeZone, true)}）。方角は北から時計回り。ゴールデンアワーは太陽の高さが6°から−4°の間。天気や、山と建物の影は含みません。`
-                    : `Calculated for the 15th of each month (${zoneLabel(light.timeZone, false)}). Directions are measured clockwise from north. Golden hour is when the sun is between 6° and −4°. Weather and shadows from terrain or buildings are not included.`}
-            </p>
-            {legend.length > 0 && (
-                <ul className="m-0 mt-1 p-0 text-white/60" style={{ fontSize: "12px", lineHeight: "18px", listStyle: "none" }} data-testid="spot-light-legend">
-                    {legend.map((l) => <li key={l}>{l}</li>)}
-                </ul>
-            )}
-            </CalcDetails>
-        </section>
-    );
-}
-
-const MONTH_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** 水和のあとに一度だけ読む値（`useSyncExternalStore` の購読は要らない） */
-const noSubscribe = () => () => {};
-
-/**
- * **星空の暦**（2026-10-11・`lib/utils/spotSky.ts`）。天の川（銀河中心）が見える月と時刻帯、新月の日。
- * どれもサーバーが計算した文字をそのまま出す（検索に読まれる・水和でずれない）。
- * 天の川は決めた年の各月15日、新月はページを作った月の1日から13か月分。
- *
- * 2026-11-29 判断: 新月の起点をビルドの日から月の初めにそろえた（同じ月の反映で HTML を変えない）。
- * そのぶん過ぎた新月が HTML に入るので、**水和のあとに**その土地の今日より前を隠す。最初の描画は
- * サーバーと同じ（全部の日付を出す）ので、水和でずれない
- */
-function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
-    const mw = sky.milkyWay;
-    // その土地の今日。サーバーの描画と水和の間は null（全部の日付を出す）で、水和のあとに読む（`useAppOpenHref` と同じ形）
-    const today = React.useSyncExternalStore(noSubscribe, () => todayIn(sky.timeZone), () => null);
-    const dates = today ? sky.newMoons.filter((d) => d >= today) : sky.newMoons;
-    const moons = newMoonLabels(dates, isJa);
-    const [y, m] = sky.newMoonsFrom.split("-").map(Number);
-    const from = isJa ? `${y}年${m}月` : `${MONTH_SHORT_EN[m - 1]} ${y}`;
-    const cell = "py-2 pr-3 whitespace-nowrap";
-    return (
-        <section className="pt-8" aria-labelledby="spot-night-sky" data-testid="spot-night-sky">
-            <Head id="spot-night-sky">{isJa ? "星空の暦" : "Night sky"}</Head>
-            <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="spot-milky-way-summary">
-                {milkyWaySummary(sky, isJa)}
-            </p>
-            <CalcDetails testId="spot-night-sky-calc" summary={isJa ? "月ごとの時刻、新月の日、計算の方法" : "Monthly times, new moons and how it is calculated"}>
-            {mw.months.length > 0 && (
-                <div className="overflow-x-auto mb-2">
-                    <table className="w-full border-collapse text-left" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="spot-milky-way">
-                        <caption className="sr-only">
-                            {isJa ? "天の川の中心が見える高さにある時刻帯（各月15日）" : "When the Milky Way core is above 10° in darkness (15th of each month)"}
-                        </caption>
-                        <thead>
-                            <tr className="text-white/60 border-b border-line align-bottom" style={{ fontSize: "12px" }}>
-                                <th scope="col" className={`${cell} font-normal`}>{isJa ? "月" : "Month"}</th>
-                                <th scope="col" className={`${cell} font-normal`}>{isJa ? "天の川の中心が見える高さにある時刻" : "Core above 10° in darkness"}</th>
-                                <th scope="col" className="py-2 font-normal">{isJa ? "長さ" : "Length"}</th>
-                            </tr>
-                        </thead>
-                        <tbody className="font-sans tabular-nums text-white/85">
-                            {mw.months.map((r) => {
-                                const h = Math.floor(r.minutes / 60), min = r.minutes % 60;
-                                const len = isJa
-                                    ? `${h > 0 ? `${h}時間` : ""}${min > 0 || h === 0 ? `${min}分` : ""}`
-                                    : `${h > 0 ? `${h} h ` : ""}${min > 0 || h === 0 ? `${min} min` : ""}`.trim();
-                                return (
-                                    <tr key={r.month} className="border-b border-line/60">
-                                        <th scope="row" className={`${cell} font-normal font-sans text-white/60`}>
-                                            {isJa ? `${r.month}月` : MONTH_SHORT_EN[r.month - 1]}
-                                        </th>
-                                        <td className={cell}>{lightCellText(r.window, isJa)}</td>
-                                        <td className="py-2 whitespace-nowrap">{len}</td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-            {moons.length > 0 && (
-                <div className="mt-3" data-testid="spot-new-moons">
-                    <p className="m-0 mb-1 text-white/60" style={{ fontSize: "12px" }}>
-                        {isJa ? `${from}からの新月` : `New moons from ${from}`}
-                    </p>
-                    <ul className="m-0 p-0 flex flex-wrap gap-x-3 gap-y-1 text-white/85 tabular-nums" style={{ fontSize: "13px", lineHeight: "20px", listStyle: "none" }}>
-                        {moons.map((label, i) => <li key={dates[i]}><time dateTime={dates[i]}>{label}</time></li>)}
-                    </ul>
-                </div>
-            )}
-            <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                {isJa
-                    ? `天の川は、太陽が −18° より下（天文薄明の外）で、銀河中心（J2000 赤経 17h45m40s、赤緯 −29°00′28″）が地平線から ${MILKY_WAY_MIN_ALTITUDE}° 以上にある時間（各月15日、${zoneLabel(sky.timeZone, true)}、30分以上の月だけ）。新月は月明かりの無い夜の目安で、日付は${zoneLabel(sky.timeZone, true)}。${from}から${NEW_MOON_MONTHS}か月分で、過ぎた日は表示しません。月明かり、天気、光害、山の影は含みません。`
-                    : `Milky Way: when the sun is below −18° (astronomical night) and the galactic centre (J2000 RA 17h45m40s, Dec −29°00′28″) is at least ${MILKY_WAY_MIN_ALTITUDE}° above the horizon (15th of each month, ${zoneLabel(sky.timeZone, false)}, months with 30 minutes or more). New-moon dates are in ${zoneLabel(sky.timeZone, false)}, for ${NEW_MOON_MONTHS} months from ${from}; past dates are hidden. Moonlight, weather, light pollution and terrain are not included.`}
-            </p>
-            </CalcDetails>
-        </section>
-    );
-}
-
-/**
- * **光の時刻**（その日の日の出・日の入りと方角、ゴールデンアワー・ブルーアワー・`lib/utils/spotLight.ts`）。
- * アプリの撮影スポットの画面（`OfficialSpotView` の光の時刻）と同じ段・同じ文。日付は前後に送れる。
- *
- * **今日はブラウザで決まる**（静的なページなので、ビルドの日の時刻を書き込まない）。最初の描画は
- * サーバーと同じにするため、時刻の行と日付の帯は水和のあとに出す（それまでは見えない仮の行で高さを取る）。
- * 節を出すかどうか・台帳の時間帯の文・注記は日付に依らないので、サーバーの HTML にも入る（検索にも読まれる）。
- * 水和のずれが無いことは `__tests__/SpotGuideClient.hydration.test.tsx` が見る
- */
-/**
- * 水和の前の仮の段（ふつうの日の3行ずつ）。値は空白だけ——数字を HTML に書くと、見えなくても
- * 検索や読み上げに「00:00」が拾われうる
- */
-function placeholderBlocks(isJa: boolean): LightBlock[] {
-    const blue = isJa ? "ブルーアワー" : "Blue hour";
-    const golden = isJa ? "ゴールデンアワー" : "Golden hour";
-    const v = "\u00a0";
-    return [
-        { title: isJa ? "朝" : "Morning", isMorning: true, rows: [
-            { label: blue, value: v }, { label: isJa ? "日の出" : "Sunrise", value: v }, { label: golden, value: v }] },
-        { title: isJa ? "夕" : "Evening", isMorning: false, rows: [
-            { label: golden, value: v }, { label: isJa ? "日の入り" : "Sunset", value: v }, { label: blue, value: v }] },
-    ];
-}
-
-function LightToday({ spot, zone, isJa }: { spot: Spot; zone: string; isJa: boolean }) {
-    const [now, setNow] = React.useState<Date | null>(null);
-    const [offset, setOffset] = React.useState(0);
-    React.useEffect(() => { setNow(new Date()); }, []);
-    const sheet = now && spot.coords ? lightSheet(spot.region?.country, spot.coords, offset, now, isJa, spot.timeZone) : null;
-    const guides = splitGuides(spot.timeOfDayGuide ?? []);
-    // 水和の前は、ふつうの日と同じ段・同じ行数の**見えない仮の行**で高さを先に取っておく
-    // （読み込み後に時刻の行が出て、下の節が押し下げられないように）。時刻は作らない＝仮の値は見せない
-    const blocks: LightBlock[] = sheet?.blocks ?? placeholderBlocks(isJa);
-    const placeholder = !sheet;
-    const step = (d: number) => setOffset((o) => Math.min(Math.max(o + d, -LIGHT_MAX_OFFSET), LIGHT_MAX_OFFSET));
-    const stepButton = (d: -1 | 1) => {
-        const atEdge = d < 0 ? offset <= -LIGHT_MAX_OFFSET : offset >= LIGHT_MAX_OFFSET;
-        const Icon = d < 0 ? ChevronLeftIcon : ChevronRightIcon;
-        return (
-            <button type="button" onClick={() => step(d)} disabled={atEdge}
-                    aria-label={d < 0 ? (isJa ? "前の日" : "Previous day") : (isJa ? "次の日" : "Next day")}
-                    data-testid={d < 0 ? "spot-today-light-prev" : "spot-today-light-next"}
-                    className="flex-shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-full text-white hover:bg-surface-2 disabled:opacity-30 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
-                <Icon className="w-4 h-4" aria-hidden />
-            </button>
-        );
-    };
-    return (
-        <section className="pt-8" aria-labelledby="spot-today-light" data-testid="spot-today-light">
-            <Head id="spot-today-light" eyebrow={isJa ? "光" : "LIGHT"}>{isJa ? "光の時刻" : "Light"}</Head>
-            {/* 日付の帯の高さ（矢印 44px）を水和の前から取っておく */}
-            {!sheet && <div className="h-11 mb-2" aria-hidden data-testid="spot-today-light-date-placeholder" />}
-            {sheet && (
-                <div className="flex items-center gap-1 mb-2">
-                    {stepButton(-1)}
-                    <span className="min-w-0 text-white tabular-nums" style={{ fontSize: "15px", lineHeight: "20px", fontWeight: 500 }}
-                          aria-live="polite" data-testid="spot-today-light-date">
-                        {lightDateLabel(sheet.ymd, offset, sheet.todayYMD, isJa)}
-                    </span>
-                    {stepButton(1)}
-                    <span className="flex-1" />
-                    {offset !== 0 && (
-                        <button type="button" onClick={() => setOffset(0)} aria-label={isJa ? "今日に戻す" : "Back to today"}
-                                className="flex-shrink-0 min-w-11 h-11 px-2 font-semibold text-accent hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
-                                style={{ fontSize: "14px" }}>
-                            {isJa ? "今日" : "Today"}
-                        </button>
-                    )}
-                </div>
-            )}
-            {blocks.length > 0 && (
-                <div className="rounded-2xl bg-surface ring-1 ring-line overflow-hidden">
-                    {blocks.map((b, i) => {
-                        const texts = b.isMorning ? guides.morning : guides.evening;
-                        return (
-                            <div key={b.title} className={`p-3.5 ${i > 0 ? "border-t border-line" : ""}`} data-testid="spot-today-light-block">
-                                <p className="m-0 mb-2 eyebrow text-accent">{b.title}</p>
-                                {b.rows.length > 0 && (
-                                    <dl className={`m-0 flex flex-col gap-1.5 ${placeholder ? "invisible" : ""}`} aria-hidden={placeholder || undefined}>
-                                        {b.rows.map((r) => (
-                                            <div key={r.label} className="flex items-baseline gap-2.5" data-testid={placeholder ? undefined : "spot-today-light-row"}>
-                                                <dt className="text-white/70" style={{ fontSize: "14px", lineHeight: "20px" }}>{r.label}</dt>
-                                                <dd className="m-0 ml-auto flex items-baseline gap-2.5 text-right">
-                                                    {r.detail && <span className="tabular-nums text-white/55" style={{ fontSize: "13px" }}>{r.detail}</span>}
-                                                    <span className="tabular-nums text-white" style={{ fontSize: "15px", fontWeight: 500 }}>{r.value}</span>
-                                                </dd>
-                                            </div>
-                                        ))}
-                                    </dl>
-                                )}
-                                {texts.length > 0 && (
-                                    <ul className={`m-0 p-0 flex flex-col gap-2 ${b.rows.length > 0 ? "mt-3" : ""}`} style={{ listStyle: "none" }}>
-                                        {texts.map((t) => (
-                                            <li key={t.time} className="flex gap-2.5">
-                                                <span className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-chip text-chip-text"
-                                                      style={{ fontSize: "12px", padding: "2px 10px", height: "22px" }}>
-                                                    {TIME_LABEL[t.time] ?? t.time}
-                                                </span>
-                                                <span className="text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }}>{t.text}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-            <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>{lightNote(zone, isJa)}</p>
-        </section>
-    );
-}
-
-/**
- * **作例（Wikimedia Commons より）。** 利用者の投稿とは別の節で、投稿だとは名乗らない。
- *
- * 🔴 **1枚ごとに、写真のすぐ下へ「題 / 写真: 作者 / ライセンス（文面へ）/ Wikimedia Commons（出典へ）」。**
- * Flickr の1枚（2026-10-04）は最後が「Flickr」で、リンク先は Flickr の写真のページ。
- * サイトに置いた写真（環境省・県の観光協会など・2026-10-04）は「題 / 規約が求める出典の文 / 規約の名前（文面へ）/
- * 提供元の名前（写真のページへ）/ 加工の表記（縮小したとき）」。
- * CC BY・CC BY-SA の表示条件（作者・ライセンスの URI・出典）。代表写真の出典と同じ書き方。
- * 写真は**切り抜かない**（元の縦横比のまま・改変と受け取られる余地を作らない）
- */
-/** 作例の出どころの名前（`source` が無ければ Wikimedia Commons・2026-10-04 から Flickr と環境省・県の観光協会なども） */
-const sampleSourceName = (s: SpotSample) => s.source?.name ?? "Wikimedia Commons";
-
-/**
- * 作例の画像の alt（2026-10-22）。**場所の名前を入れる**——画像検索は alt で写真の中身を読むので、
- * 「作例の写真（撮影: Σ64）」では何の写真か伝わらない。例「あぶくま洞の写真（作例・撮影: Σ64）」。
- * 題（Commons のファイル名）は英語や番号まじりが多いので使わない。出典の文（`credit`）はそのまま
- */
-export function sampleAlt(spot: { name: string; nameEn?: string }, s: Pick<SpotSample, "author" | "credit">, isJa: boolean): string {
-    if (!isJa) return `Example photo of ${spot.nameEn || spot.name} by ${s.author}`;
-    return `${spot.name}の写真（作例、${s.credit ?? `撮影: ${s.author}`}）`;
-}
-
-function Samples({ samples, isJa, spot }: { samples: SpotSample[]; isJa: boolean; spot: { name: string; nameEn?: string } }) {
-    // 読み込めなかった1枚（Commons 側で消えた・差し替わった）は、出典ごと隠す。
-    // 全部読めなければ節ごと隠す（割れた画像の枠と出典だけが並ばないように）
-    const [broken, setBroken] = React.useState<ReadonlySet<string>>(() => new Set());
-    const shown = samples.filter((s) => !broken.has(s.sourceUrl));
-    if (shown.length === 0) return null;
-    // 見出しと前書きで名乗る出どころ（Commons が先・出ている写真の分だけ）
-    const sources = [...new Set(shown.map(sampleSourceName))]
-        .sort((a, b) => Number(b === "Wikimedia Commons") - Number(a === "Wikimedia Commons"));
-    const from = sources.join(isJa ? "、" : " and ");
-    // 自由なライセンスの出どころ（Commons・Flickr）と、規約に従って載せる提供元（環境省・県の観光協会など・
-    // 2026-10-04）を分けて書く。後者は「自由なライセンス」ではない
-    const free: string[] = sources.filter((n) => n === "Wikimedia Commons" || n === "Flickr");
-    const hosted = sources.filter((n) => !free.includes(n));
-    return (
-        <section className="pt-8" aria-labelledby="spot-samples" data-testid="spot-samples">
-            <Head id="spot-samples" eyebrow={isJa ? "作例" : "EXAMPLES"}>{isJa ? `作例（${from} より）` : `Example photos (from ${from})`}</Head>
-            <p className="m-0 mb-3 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                {isJa
-                    ? [
-                        free.length > 0 ? `この観光スポットの近くで撮られ、${free.join("、")} で自由なライセンスのもと公開されている写真です。` : "",
-                        hosted.length > 0 ? `${hosted.join("、")}の写真は、提供元の利用規約に従って掲載しています。` : "",
-                        "撮影者はこのサイトの利用者ではありません。",
-                    ].join("")
-                    : [
-                        free.length > 0 ? `Photos taken near this spot and published under free licenses on ${free.join(" and ")}. ` : "",
-                        hosted.length > 0 ? `Photos from ${hosted.join(" and ")} are shown under the provider's terms of use. ` : "",
-                        "The photographers are not members of this site.",
-                    ].join("")}
-            </p>
-            <ul className="m-0 p-0 grid grid-cols-2 sm:grid-cols-3 gap-3 items-start" style={{ listStyle: "none" }}>
-                {shown.map((s) => {
-                    const small = commonsThumbAt(s.src, 500);
-                    const srcSet = commonsSrcSet(s.src, s.width);
-                    return (
-                        <li key={s.sourceUrl} className="min-w-0">
-                            <figure className="m-0">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={small ?? s.src} srcSet={srcSet}
-                                     sizes="(min-width:1024px) 240px, (min-width:640px) 30vw, 46vw"
-                                     width={s.width} height={s.height} loading="lazy" decoding="async"
-                                     alt={sampleAlt(spot, s, isJa)}
-                                     onError={() => setBroken((prev) => new Set(prev).add(s.sourceUrl))}
-                                     className="block w-full h-auto rounded-lg bg-surface" />
-                                <figcaption className="mt-1.5 text-white/60 wrap-anywhere" style={{ fontSize: "12px", lineHeight: "15px" }}
-                                            data-testid="spot-sample-credit">
-                                    {/* TASL（題・作者・出典・ライセンス）。題は Commons のファイル名から（Flickr は写真の題）。
-                                        出典のリンクは写真のページ（Flickr の決まり: 写真のページへ張る） */}
-                                    <cite className="not-italic">{s.title}</cite>{" / "}
-                                    {/* サイトに置いた写真（環境省・県の観光協会など）は、規約が求める出典の文をそのまま */}
-                                    {s.credit ?? <>{isJa ? "写真: " : "Photo: "}{s.author}</>}{" / "}
-                                    {s.licenseUrl ? (
-                                        <a href={s.licenseUrl} target="_blank" rel="noopener noreferrer license"
-                                           className="text-white/60 underline underline-offset-2 hover:text-white">{s.license}</a>
-                                    ) : s.license}
-                                    {" / "}
-                                    <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer"
-                                       className="text-white/60 underline underline-offset-2 hover:text-white">{sampleSourceName(s)}</a>
-                                    {s.modified && <>{" / "}{s.modified}</>}
-                                </figcaption>
-                            </figure>
-                        </li>
-                    );
-                })}
-            </ul>
-            {/* 作例が撮られた月（撮影日の分かる分だけ・2026-10-11）。事実の数だけで、見ごろとは名乗らない */}
-            {(() => {
-                const line = takenMonthLine(shown, isJa);
-                return line ? (
-                    <p className="m-0 mt-3 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="spot-sample-months">{line}</p>
-                ) : null;
-            })()}
-        </section>
-    );
-}
-
 /** 出典の1行。**変わりやすい情報には必ず付く** */
 function Sources({ spot, field }: { spot: Spot; field: string }) {
     const list = sourcesFor(spot, field);
@@ -547,6 +144,12 @@ function Sources({ spot, field }: { spot: Spot; field: string }) {
             ))}
         </p>
     );
+}
+
+/** 集合に足す。新しいものが無ければ前の集合をそのまま返す（描き直しを起こさない） */
+export function addNew(prev: ReadonlySet<string>, items: readonly string[]): ReadonlySet<string> {
+    const fresh = items.filter((x) => !prev.has(x));
+    return fresh.length === 0 ? prev : new Set([...prev, ...fresh]);
 }
 
 /** パンくずのリンク。**高さ 44px の押せる面**（以前は字の高さ約15px・2026-11-09 入口の案C） */
@@ -572,6 +175,8 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
         } catch { /* ignore */ }
     }, []);
     const mapHero = usesMapHero(spot);
+    // 上の写真の列で読めずに外した作例（頁の最後の「作例について」から外す）
+    const [goneSamples, setGoneSamples] = React.useState<ReadonlySet<string>>(() => new Set());
     /**
      * 投稿の行き先。**スポットを運ぶのは公開済みの場所だけ**——投稿画面が読む本文 JSON
      * （`/app/data/spots/<slug>.json`）は公開済みの分しか書き出さない（`toSpotBody`）。
@@ -599,17 +204,9 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
     const visitAccess = Boolean(visit && (visit.access || visit.parking)
         && !(showsField(spot, "access") && spot.access) && !(showsField(spot, "parking") && spot.parking?.note));
     const mapHref = spot.coords ? `${ROUTES.MAP}#14/${spot.coords.lat}/${spot.coords.lng}` : ROUTES.MAP;
-    // 「[都道府県] [市区町村] · N枚の写真」（iOS の `SpotScreen.subtitle`）。N は数えた値。
-    // **0枚のときは「0枚の写真」と言わない**（2026-11-09・Web 入口ページ監査の案A。標本の96%が「0枚」で、
-    // 入口の画面の最初に「無い」が出ていた）。代わりに、あるもの（作例の枚数）を言う。作例も無ければ地域だけ。
-    // 数字の見せ方は Web だけ（iOS の副題は枚数のまま・iOS の板と割らない判断は報告に書いた）
-    const photoCountLabel = photos.length > 0
-        ? (isJa ? `${photos.length}枚の写真` : (photos.length === 1 ? "1 photo" : `${photos.length} photos`))
-        : samples.length > 0
-            ? (isJa ? `作例${samples.length}枚` : (samples.length === 1 ? "1 example photo" : `${samples.length} example photos`))
-            : "";
-    // 2026-11-24（owner の好み・2026-11-12）: 「・」「·」で区切らない。地域と枚数は別の字の塊にし、余白で分ける
-    const subtitleParts = [region, photoCountLabel].filter(Boolean);
+    // 見出しの下は地域と種類だけ（模型どおり）。2026-12-02 判断: 写真の数は「みんなの写真」の見出しが、作例の数は上の写真の
+    // 「1 / 2」が言う（以前はここに「N枚の写真」「作例N枚」を出していて、読めない作例も数えていた）
+    const subtitleParts = region ? [region] : [];
 
     // 「シェア」: 共有シートが使えなければリンクをコピー（`SpotPageClient` と同じ扱い）。
     // 配るのは**サーバーが組んだ canonical**（`window.location` だとクエリが付いたまま配られる）
@@ -640,153 +237,14 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
         </div>
     ) : null;
 
-    /* ── この場所の写真 ─────────────────────────
-       **ここだけがユーザー投稿に触れる節。** 0枚でも上は完成している。
-       iOS と同じく**写真がある場所は本文より先**（写真が主役）。
-       **0枚の場所は、短い誘いを「魅力」の節の直後に1か所だけ**置く（2026-11-09・Web 入口ページ監査の案A）。
-       以前は本文・計算表・夜空の暦の後ろ（ページの終盤）に「（0）」「まだ投稿されていません」を出していて、
-       「載せる」への道が計算表の向こうにあった。最初の h2 が誘いにならないよう、本文（魅力）より前には置かない。
-       0枚のときは数字を出さず、「あなたの1枚が最初になる」と前向きに言う */
-    const photosSection = (
-        <section className="pt-6" aria-labelledby="spot-photos">
-            <Head id="spot-photos">
-                {photos.length > 0
-                    ? (isJa ? `この観光スポットの写真（${photos.length}）` : `Photos here (${photos.length})`)
-                    : (isJa ? "最初の1枚を投稿しませんか" : "Be the first to share a photo here")}
-            </Head>
-            {/* 投稿から戻ってきた（`?posted=1`）。**この一覧はビルド時の写真**なので、
-                いま上げた写真はサイトの更新が終わるまで並ばない——並んだとは言わない */}
-            {justPosted && (
-                <p role="status" className="m-0 mb-3 rounded-xl bg-surface ring-1 ring-line px-4 py-3 text-white/80"
-                   style={{ fontSize: "13px", lineHeight: "20px" }} data-testid="spot-posted-note">
-                    {isJa
-                        ? "投稿しました。この一覧に並ぶのは、サイトの更新が終わってからです。"
-                        : "Posted. It will appear here after the site is updated."}
-                </p>
-            )}
-            {photos.length > 0 ? (
-                <>
-                    {/* 自動で結んだ写真を含むときだけ（板 SpotWeb の注記・13px の灰） */}
-                    {autoNote && (
-                        <p className="m-0 mb-3 text-white/60" style={{ fontSize: "13px", lineHeight: "20px" }} data-testid="spot-auto-note">
-                            {isJa
-                                ? "撮影地の名前と位置から自動で結んだ写真を含みます。"
-                                : "Includes photos linked automatically by place name and location."}
-                        </p>
-                    )}
-                    <GalleryGrid photos={photos} locale={locale} sizes="(min-width:1024px) 300px, 50vw"
-                                  columnsClassName="grid-cols-2 sm:grid-cols-3" />
-                    {/* 写真を載せた人（2026-11-11 判断 journey.photo-ios#525）。黒地の上のリンクなので真鍮＋下線
-                        （板「リンク・@名・#タグ（下線つき）」）。名前は押せる高さ 44px を持たせる */}
-                    {creators.length > 0 && (
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 text-white/60" style={{ fontSize: "13px", lineHeight: "20px" }}
-                             data-testid="spot-photo-creators">
-                            <span>{isJa ? "写真を載せた人" : "Photos by"}</span>
-                            {creators.map((c) => (
-                                <Link key={c.id} href={ROUTES.USER_PROFILE(c.id)} prefetch={false}
-                                      className="inline-flex items-center min-h-11 text-accent underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded">
-                                    {c.name}
-                                </Link>
-                            ))}
-                        </div>
-                    )}
-                    {/* 写真がある場所にも投稿の入口を置く（0枚のときだけだと、2枚目以降が紐付かない）。
-                        未ログインの人には Apple・Google ですぐ登録する形（2026-11-29 判断・`SpotPostJoin`） */}
-                    <div className="mt-3 text-center">
-                        <SpotPostJoin uploadHref={uploadHref} isJa={isJa}>
-                            <Link href={uploadHref} prefetch={false}
-                                  className="inline-flex items-center rounded-full ring-1 ring-line text-white hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                                  style={{ fontSize: "14px", padding: "10px 18px", minHeight: "44px" }}>
-                                {isJa ? "ここで撮った写真を投稿する" : "Share a photo"}
-                            </Link>
-                        </SpotPostJoin>
-                    </div>
-                </>
-            ) : (
-                <div className="rounded-xl bg-surface ring-1 ring-line p-5 text-center" data-testid="spot-photos-invite">
-                    <p className="m-0 text-white/80" style={{ fontSize: "15px", lineHeight: "24px" }}>
-                        {isJa
-                            ? "あなたの1枚が、この観光スポットの最初の写真になります。"
-                            : "Your photo could be the first one here."}
-                    </p>
-                    {/* 未ログインの人には Apple・Google ですぐ登録する形（2026-11-29 判断・`SpotPostJoin`） */}
-                    <SpotPostJoin uploadHref={uploadHref} isJa={isJa} className="mt-3">
-                        <Link href={uploadHref} prefetch={false}
-                              className="mt-3 inline-flex items-center rounded-full bg-accent-fill text-ink font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                              style={{ fontSize: "14px", padding: "10px 18px", minHeight: "44px" }}>
-                            {isJa ? "ここで撮った写真を投稿する" : "Share a photo"}
-                        </Link>
-                    </SpotPostJoin>
-                </div>
-            )}
-        </section>
-    );
-
     return (
         <main className="min-h-screen text-white bg-bg">
-            {/* ── 1. 代表写真（無ければ地図を主役に）───────────────────
-                owner:「適切な代表写真が存在しない場合は、無関係な写真で埋めず、
-                撮影地名と地図を中心とした代替レイアウトを表示してください」 */}
-            {/* 🔴 **PC で縦横比を変える。** スマホの 3:2 のまま横に伸ばすと、
-                1280px では高さが 853px になって**画面を丸ごと占め、下の情報が
-                全部押し出される**（実測してから直した）。owner:「スマートフォンを
-                単純に横へ引き伸ばさないでください」。
-                さらに `max-height` で上限を切る——縦に長い画面でも、
-                スクロールせずに見出しと概要が見えるようにする */}
-            {/* 写真があるときは **スマホは 4:3**（iOS の `heroPhoto`）・PC は 12:5 のまま。
-                **出典は写真の下に右寄せ**（iOS と同じ）——以前は写真の上に重ね、読ませるために
-                下を黒く暗くしていた。CC BY・CC BY-SA の表示条件は写真と一緒に出ることで満たす */}
-            <section>
-            <div className={`relative w-full overflow-hidden ${
-                mapHero ? "aspect-[2/1] sm:aspect-[16/5]" : "aspect-[4/3] sm:aspect-[12/5]"
-            }`} style={{ maxHeight: "min(62vh, 520px)" }}>
-                {mapHero ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface">
-                        <p className="m-0 font-serif font-bold text-white text-center px-6"
-                           style={{ fontSize: "32px", lineHeight: "1.25" }}>{spot.name}</p>
-                        {region && <p className="m-0 text-white/60" style={{ fontSize: "13px" }}>{region}</p>}
-                        <p className="m-0 mt-1 text-white/60" style={{ fontSize: "12px" }}>
-                            {isJa ? "代表写真はまだありません" : "No guide photo yet"}
-                        </p>
-                    </div>
-                ) : (
-                    /* 一番上の写真は撮影スポットの頁の LCP（本番の実測で LCP の要素がこの画像・2026-11-11 札 #527）。
-                       先に取らせる（fetchpriority）。寸法は箱（aspect と max-height）が決めるので、画像が届いても動かない */
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={cover!.src} alt={cover!.alt} fetchPriority="high"
-                         className="absolute inset-0 w-full h-full object-cover" />
-                )}
-            </div>
-            {!mapHero && needsVisibleCredit(spot) && (
-                /* 左右は本文の列にそろえる（最大幅まで同じ箱。余白だけ合わせると
-                   1152px を超える画面で右端が本文から外れた・実測 1440px で 144px） */
-                <p className="m-0 mt-1.5 mx-auto w-full max-w-5xl lg:max-w-6xl px-4 sm:px-6 md:px-8 text-white/60 text-right"
-                   style={{ fontSize: "12px", lineHeight: "15px" }}>
-                    {/* Commons の写真は「写真: 作者 / ライセンス（文面へ）/ Wikimedia Commons（出典へ）」
-                        ——CC BY・CC BY-SA の表示条件（作者・ライセンスの URI・出典） */}
-                    {/* 2026-10-11 レビュー: 題（CC BY / BY-SA 1.0〜3.0 の表示条件）を頭に、
-                        切り抜いて出していること（CC 4.0 の「変更の表示」）を最後に添える */}
-                    {cover!.licenseLabel ? (
-                        <>
-                            {cover!.title ? `${cover!.title} / ` : ""}
-                            {isJa ? "写真: " : "Photo: "}{cover!.credit}{" / "}
-                            {cover!.licenseUrl ? (
-                                <a href={cover!.licenseUrl} target="_blank" rel="noopener noreferrer license"
-                                   className="text-white/60 underline underline-offset-2 hover:text-white">{cover!.licenseLabel}</a>
-                            ) : cover!.licenseLabel}
-                            {cover!.sourceUrl && (
-                                <>
-                                    {" / "}
-                                    <a href={cover!.sourceUrl} target="_blank" rel="noopener noreferrer"
-                                       className="text-white/60 underline underline-offset-2 hover:text-white">Wikimedia Commons</a>
-                                </>
-                            )}
-                            {isJa ? `（${COVER_CROP_NOTE.ja}）` : ` (${COVER_CROP_NOTE.en})`}
-                        </>
-                    ) : (cover!.requiredCreditText || `Photo: ${cover!.credit}`)}
-                </p>
-            )}
-            </section>
+            {/* ── 1. 上の写真（代表写真と作例を横に送れる列・2026-12-02 判断・`SpotHero`）───────────
+                代表写真が無く作例も無ければ、名前と地域を主役にした地図の形（owner「無関係な写真で埋めない」）。
+                🔴 PC は 12:5・上限 min(62vh, 520px)（スマホの形を横に引き伸ばさない・owner）。出典は写真の箱の下 */}
+            <SpotHero spot={spot} region={region} isJa={isJa} samples={samples}
+                      cover={mapHero ? undefined : cover} showCoverCredit={!mapHero && needsVisibleCredit(spot)}
+                      onSamplesGone={(urls) => setGoneSamples((prev) => addNew(prev, urls))} />
 
             <div className="mx-auto w-full max-w-5xl lg:max-w-6xl px-4 sm:px-6 md:px-8 pb-10">
                 {/* ── 2. 基本情報 ─────────────────────────────── */}
@@ -823,28 +281,30 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                        className={`m-0 mb-1.5 eyebrow ${verified ? "text-accent" : "text-white/60"}`}>
                         {verified ? (isJa ? "観光スポット" : "Photo spot") : (isJa ? "下書き（未確認）" : "Draft (unreviewed)")}
                     </p>
-                    {/* 題は iOS の `JPFont.photoTitle`（明朝 32・どの幅でも同じ＝PC の幅の決まり W2）。以前は clamp(24〜38) */}
+                    {/* 題は明朝 36（どの幅でも同じ＝PC の幅の決まり W2）。2026-12-02 判断: 案の模型の寸法（以前は 32） */}
                     <h1 className="m-0 font-serif font-bold text-white wrap-anywhere"
-                        style={{ fontSize: "32px", lineHeight: "1.25" }}>
+                        style={{ fontSize: "36px", lineHeight: "1.3" }}>
                         {spot.name}
                     </h1>
                     {/* みんなの「行きたい」（2026-11-11・撮影スポットを払うの②）。今月の数が10以上のときだけ */}
                     {verified && <SpotWantsLine slug={spot.slug} />}
                     {(spot.reading || spot.nameEn) && (
-                        <p className="m-0 mt-1 text-white/55" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                        <p className="m-0 mt-1 text-white/60" style={{ fontSize: "14px", lineHeight: "20px" }}>
                             {[spot.reading, spot.nameEn].filter(Boolean).map((x, i) => (
                                 <span key={i} className={i > 0 ? "ml-2" : undefined}>{x}</span>
                             ))}
                         </p>
                     )}
-                    <p className="m-0 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-white/70"
-                       style={{ fontSize: "13px", lineHeight: "18px" }}>
-                        {subtitleParts.map((x, i) => <span key={i} data-testid="spot-subtitle-part">{x}</span>)}
-                        {spot.category && (
-                            <span className="inline-flex items-center rounded-full bg-chip text-chip-text"
-                                  style={{ fontSize: "12px", padding: "2px 8px" }}>{spot.category}</span>
-                        )}
-                    </p>
+                    {(subtitleParts.length > 0 || spot.category) && (
+                        <p className="m-0 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-white/70"
+                           style={{ fontSize: "14px", lineHeight: "20px" }}>
+                            {subtitleParts.map((x, i) => <span key={i} data-testid="spot-subtitle-part">{x}</span>)}
+                            {spot.category && (
+                                <span className="inline-flex items-center h-[26px] px-2.5 rounded-full bg-chip ring-1 ring-inset ring-line text-chip-text"
+                                      style={{ fontSize: "12px" }}>{spot.category}</span>
+                            )}
+                        </p>
+                    )}
                     {/* 🔴 **下書き（運営未確認）の帯。** 2026-09-24 の台帳は AI が1日で書き、
                         誰も確かめていないのに「確認済み」を名乗っていた。人が確かめて
                         `published` に上げるまで、読む人にそう伝える（文字と rel だけ。
@@ -857,24 +317,15 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                             {spot.draftedAt && (isJa ? ` 下書き作成: ${spot.draftedAt}` : ` Drafted: ${spot.draftedAt}`)}
                         </p>
                     )}
-                    {spot.summary && (
-                        <p className="m-0 mt-3 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }}>
-                            {spot.summary}
-                        </p>
-                    )}
                 </header>
 
-                {/* ── 3. 主な操作（iOS の行動3つ: 行きたい・地図で見る・シェア）──────
-                    **横に等分・高さ48・角12**（`SpotDetailParts.actionLabel`）。
-                    「行きたい」は**本物**（`spots#<uid>` に入る・上の注記）。
-                    部品は撮影地ページと同じ `SaveSpotButton`（形だけ `tile`）——
-                    同じ3状態の扱いを2つ作らない。
-                    「地図で見る」は iOS では端末の地図アプリ（英語 Open in Maps）、Web はサイトの
-                    撮影地マップなので英語は Map（端末の地図アプリとは名乗らない）。
-                    **格子で3等分**（`flex-1` だと包んだ側だけ狭くなる）。PC は本文の列の幅
-                    （36rem）で止める——スマホの形を横に引き伸ばさない（owner の指示） */}
-                <div className="pb-6 border-b border-line">
-                <div className="grid grid-cols-3 gap-2.5 max-w-xl">
+                {/* ── 3. 主な操作（行きたい・地図で見る・シェア）──────
+                    **横に3等分・高さ 44・角 12・印を字の左**（2026-12-02 判断・`SaveSpotButton` の `TILE`）。
+                    「行きたい」は**本物**（`spots#<uid>` に入る・上の注記）で、旗の印は真鍮。部品は撮影地ページと同じ
+                    `SaveSpotButton`（形だけ `tile`）——同じ3状態の扱いを2つ作らない。
+                    「地図で見る」は Web ではサイトの撮影地マップなので英語は Map（端末の地図アプリとは名乗らない）。
+                    **格子で3等分**（`flex-1` だと包んだ側だけ狭くなる）。PC は 36rem で止める（スマホの形を横に引き伸ばさない） */}
+                <div className="grid grid-cols-3 gap-2 max-w-xl" data-testid="spot-actions">
                     <SaveSpotButton slug={spot.slug} name={spot.name} locale={isJa ? "ja" : "en"} kind="spot" variant="tile"
                         image={cover?.src} place={region || undefined} />
                     <Link href={mapHref} prefetch={false}
@@ -890,11 +341,22 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                         <span className={TILE_TEXT}>{isJa ? "シェア" : "Share"}</span>
                     </button>
                 </div>
+
+                {/* 説明（模型どおり行動の札の下・17）。h1 の近くに置く本文で、検索の説明と同じ事実 */}
+                {spot.summary && (
+                    <p className="m-0 mt-4 text-white/95" style={{ fontSize: "17px", lineHeight: "1.45" }} data-testid="spot-summary">
+                        {spot.summary}
+                    </p>
+                )}
+
+                {/* ── 3a. みんなの写真（説明のすぐ下・写真の数によらず同じ場所・2026-12-02 判断）── */}
+                <div className="pb-6 border-b border-line">
+                    <SpotPhotosSection photos={photos} creators={creators} autoNote={autoNote} uploadHref={uploadHref}
+                                       justPosted={justPosted} locale={locale} />
                 </div>
 
                 {/* ── 3b. 次へ（2026-11-09・入口の案C）──────
-                    説明文のすぐ下に、県・近く・季節の一覧への文字リンクとアプリの札を引き上げる。
-                    元の置き場（右の柱）からは移した＝リンクは増えない（`SpotNext.tsx`） */}
+                    県・近く・季節の一覧への文字リンクとアプリの札。元の置き場（右の柱）から移した＝リンクは増えない（`SpotNext.tsx`） */}
                 <SpotNext
                     isJa={isJa}
                     slug={spot.slug}
@@ -907,11 +369,9 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                 {/* PC は2段組。スマホは1列（スマホを横に引き伸ばさない） */}
                 <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-10 lg:items-start">
                     <div className="min-w-0">
-                        {photos.length > 0 && photosSection}
-
-                        {/* ── 光の時刻（その日・計算値）──────────
-                            iOS の OfficialSpotView と同じ並び: 写真（あれば）→ 光の時刻 → 魅力 → 撮影ガイド */}
-                        {lightTz && <LightToday spot={spot} zone={lightTz} isJa={isJa} />}
+                        {/* ── 光の時刻（その日の時刻と月別の表を1つの節に・2026-12-02 判断・`SpotGuideLight`）── */}
+                        <SpotLightSection spot={spot} zone={lightTz} light={light} sky={sky} isJa={isJa}
+                            todayPref={light && area && spot.region?.country === "日本" && area.slug !== OVERSEAS_SLUG ? area : null} />
 
                         {/* ── 4. この場所の魅力 ───────────────── */}
                         {(spot.description || (spot.highlights ?? []).length > 0) && (
@@ -935,13 +395,6 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                                 )}
                             </section>
                         )}
-
-                        {/* 0枚の場所の誘い（2026-11-09）: **魅力の節の直後**。計算表より前で、h2 が本文より先に出ない */}
-                        {photos.length === 0 && photosSection}
-
-                        {/* ── 作例（Wikimedia Commons）──────────
-                            投稿が0枚の場所でも、どんな写真が撮れるかが分かるように。撮影ガイドの前 */}
-                        {samples.length > 0 && <Samples samples={samples} isJa={isJa} spot={spot} />}
 
                         {/* ── 見頃（公式の頁の事実・出典つき）── 撮影ガイド（運営のアドバイス）の前 */}
                         {visit && <VisitSeasons facts={visit} isJa={isJa} head={headOf} />}
@@ -1035,21 +488,12 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                         {/* ── 撮影の決まり（三脚・自撮り棒・ドローン・撮影禁止の範囲）。公式の頁に書いてあることだけ ── */}
                         {visit && <VisitPhotoRules facts={visit} isJa={isJa} head={headOf} inJapan={spot.region?.country === "日本"} />}
 
-                        {light && <LightTable light={light} sky={sky} isJa={isJa} />}
-                        {/* 日本のスポットは、その県の「今日の日の出・日の入り」へ（2026-11-07）。海外は県の頁が無い */}
-                        {light && area && spot.region?.country === "日本" && area.slug !== OVERSEAS_SLUG && (
-                            <p className="m-0 mt-2" data-testid="spot-today-link">
-                                <Link href={ROUTES.TODAY_PREF(area.slug)} prefetch={false}
-                                      className="inline-flex min-h-[44px] items-center text-white/60 hover:text-white transition-colors"
-                                      style={{ fontSize: "13px" }}>
-                                    {isJa ? `${area.name.replace(/[都府県]$/, "")}の今日の日の出と日の入りの時刻` : `Today's sunrise and sunset in ${area.nameEn}`}
-                                    <span aria-hidden="true" className="ml-1">›</span>
-                                </Link>
-                            </p>
-                        )}
                         {sky && <NightSky sky={sky} isJa={isJa} />}
 
                         {officialSite}
+
+                        {/* 上の写真の列に混ぜた作例が、どこの誰の写真か（以前は作例の節の前書き）。出せた作例だけで書く */}
+                        <SampleNote samples={samples.filter((x) => !goneSamples.has(x.sourceUrl))} isJa={isJa} />
                     </div>
 
                     {/* ── 右カラム（PC）＝所在地・地図・アクセス・周辺 ──────

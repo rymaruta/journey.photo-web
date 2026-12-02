@@ -104,13 +104,14 @@ describe("C7 ボタン（主 50・副 44）と行動の札", () => {
         expect(STATE_RETRY_CLASS).toContain("min-h-[44px]");
         expect(STATE_RETRY_CLASS).toContain("ring-line-strong");
     });
-    it("観光スポットの行動の札は iOS の actionLabel（64・角 14・印を字の上・13 semibold・白7%）", () => {
-        expect(TILE_MIN_H).toBe(64);
-        expect(TILE).toContain("flex-col");
-        expect(TILE).not.toMatch(/min-\[390px\]:flex-row/);
+    // 2026-12-02 判断（案の模型の「4 Web の観光スポットの頁」）: 64・印を字の上 → 44・印を字の左。描いた形は
+    // `SpotGuideClient.iosParity.test.tsx` の行動の札の試験が見る
+    it("観光スポットの行動の札は副ボタンの 44（角 12・印を字の左・14 semibold・白8%）", () => {
+        expect(TILE_MIN_H).toBe(44);
+        expect(TILE).not.toContain("flex-col");
         expect(TILE).toContain("rounded-xl");
-        expect(TILE_TEXT).toContain("text-[13px]");
-        expect(TILE_OFF).toContain("bg-chip");
+        expect(TILE_TEXT).toContain("text-[14px]");
+        expect(TILE_OFF).toContain("bg-white/8");
     });
 });
 
