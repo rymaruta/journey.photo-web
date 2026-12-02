@@ -272,3 +272,50 @@ describe("道 2: 写真の頁から戻るで格子へ", () => {
         expect(ghost()).toBeNull();
     });
 });
+
+describe("戻るを続けて押したとき・始められなかったとき", () => {
+    it("1秒以内に2回戻っても（500ms あけて）、なめらかなスクロールと錨は元の書き方に戻る", () => {
+        installViewTransitions();
+        setReducedMotion(false);
+        vi.useFakeTimers();
+        const html = document.documentElement;
+        html.style.scrollBehavior = "smooth";
+        html.style.overflowAnchor = "";
+        holdPhotoZoomReturn("p1", placeBox(TARGET_ATTR, "p1", FULL));
+        expect(html.style.scrollBehavior).toBe("auto");
+        expect(html.style.overflowAnchor).toBe("none");
+        vi.advanceTimersByTime(500);
+        holdPhotoZoomReturn("p2", placeBox(TARGET_ATTR, "p2", FULL));
+        // 1回目の 1秒では戻さない（2回目から 1秒延ばす）
+        vi.advanceTimersByTime(600);
+        expect(html.style.scrollBehavior).toBe("auto");
+        vi.advanceTimersByTime(500);
+        expect(html.style.scrollBehavior).toBe("smooth");
+        expect(html.style.overflowAnchor).toBe("");
+        html.style.scrollBehavior = "";
+    });
+
+    it("startViewTransition が投げたら、窓はそのまま開き、名前は残らない", () => {
+        setReducedMotion(false);
+        (document as unknown as { startViewTransition: () => never }).startViewTransition = () => { throw new Error("InvalidStateError"); };
+        const source = placeBox(SOURCE_ATTR, "p1");
+        press(source);
+        const update = vi.fn();
+        expect(() => runPhotoZoom("p1", "open", update)).not.toThrow();
+        expect(update).toHaveBeenCalledTimes(1);
+        expect(nameOf(source)).toBe("");
+    });
+
+    it("写しから広げるときに投げたら、写しを消し、頁の写真を見せ、名前を外す", () => {
+        setReducedMotion(false);
+        (document as unknown as { startViewTransition: () => never }).startViewTransition = () => { throw new Error("InvalidStateError"); };
+        const source = placeBox(SOURCE_ATTR, "p1");
+        press(source);
+        source.remove();
+        const target = placeBox(TARGET_ATTR, "p1", FULL);
+        expect(() => arriveAtPhotoPage("p1", target)).not.toThrow();
+        expect(ghost()).toBeNull();
+        expect(target.style.visibility).toBe("");
+        expect(nameOf(target)).toBe("");
+    });
+});
