@@ -6,7 +6,30 @@
  * Apple の操作の部品（ズーム・方位・地図の種類・現在地）は出さず、画面の自前のボタンを使う（予備の地図と同じ操作）。
  *
  * 🔴 **`new mapkit.Map` は描き手1つにつき1回**（地図の表示1回＝トークン1回・`mapkitToken.ts`）。
+ *
+ * 2026-12-02 判断（本番の画面写真で見つかったもの・札 journey.photo-ios#798）:
+ *   - 地図は `colorScheme: Dark`・`mapType: Standard`（iOS のアプリの地図と同じ）。店などの印は出さない
+ *     （`PointOfInterestFilter.excludingAllCategories`。写真とスポットの印が主役）。日本全体くらいまで引くと、
+ *     暗い表示でも陸は緑・海は青の絵になる（Apple の地図の作り・iOS も同じ。東京まで寄ると暗い灰色の街の地図）
+ *   - **Apple のロゴと「リーガル」の上に印を載せない**（利用の決まり・ロゴと法律の表示は見えていること）。
+ *     Apple の地図は印をロゴより手前に描くので、左下のロゴの場所（`LEGAL_ZONE`）にかかる印は、かかっている間だけ隠す
+ *   - **人が動かしたときだけ「動かし始めた」と知らせる。** Apple の地図は作った直後や、こちらが動かしたときにも
+ *     `region-change-start` を出すので、指・ホイール・キーの入力があったかで見分ける（開いたときから「このエリアを
+ *     検索」が出ていた）
+ *   - 印どうしの重なりは `collisionMode: Circle` と `displayPriority`（写真 ＞ 観光スポット ＞ スポットの束）で減らす。
+ *     束ねはこちら（`mapClusters.ts`）で済ませているので、Apple の `clusteringIdentifier` は使わない
+ *     （使うと、こちらの束と Apple の束が二重になり、数の丸が2種類出る）
  */
+
+/**
+ * Apple のロゴと「リーガル」が出る場所（地図の左下・CSS px）。本番の 1280px と 390px の画面で測った大きさに余白を足した
+ * （「マップ」のロゴ＋「リーガル」で幅 約 115・高さ 約 22）。Apple は形を公開していないので、少し広めに取る
+ */
+export const LEGAL_ZONE = { width: 140, height: 34 };
+/** 印の残す順 → Apple の地図の `displayPriority`（Required 1000・High 750・Low 250） */
+const PRIORITY = { required: 1000, high: 750, normal: 500, low: 250 } as const;
+/** 人の入力のあと、この間に始まった動きは人の操作とみなす（ホイール・キーは押しっぱなしにならないので） */
+const USER_INPUT_WINDOW_MS = 800;
 
 import type { EngineOptions, MapEngine, MarkerSpec } from "./engine";
 import { isOnMarker } from "./engine";
@@ -28,6 +51,8 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
     const hidden = mk.FeatureVisibility.Hidden;
     const map = new mk.Map(container, {
         colorScheme: mk.Map.ColorSchemes?.Dark ?? "dark",
+        mapType: mk.Map.MapTypes?.Standard ?? "standard",
+        pointOfInterestFilter: mk.PointOfInterestFilter?.excludingAllCategories,
         isRotationEnabled: false,
         showsCompass: hidden,
         showsZoomControl: false,
@@ -38,14 +63,26 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         region: toRegion(regionForView({ ...startView, zoom: clampZoom(startView.zoom) }, size())),
     });
 
+    // 作るときの指定が効かない版があっても暗い表示にする（後から入れ直す）
+    map.colorScheme = mk.Map.ColorSchemes?.Dark ?? "dark";
+
     let destroyed = false;
     let lastZoom = startView.zoom;
-    /**
-     * プログラムで動かしている数（人の操作と分ける）。同じ所へ動かすと Apple の地図は知らせを出さないので、
-     * 数が残ったままにならないよう、動かしてから 2 秒で 0 に戻す
-     */
-    let programmatic = 0;
-    let programmaticTimer: ReturnType<typeof setTimeout> | null = null;
+    /** 人の入力（指・ホイール・キー）。押している間と、最後の入力から少しの間は「人が動かした」とみなす */
+    let pointerDown = false;
+    let lastInputAt = -Infinity;
+    const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const onPointerDown = () => { pointerDown = true; lastInputAt = now(); };
+    const onPointerUp = () => { pointerDown = false; lastInputAt = now(); };
+    const onInput = () => { lastInputAt = now(); };
+    const onKey = (e: KeyboardEvent) => { if (!isOnMarker(e.target)) lastInputAt = now(); };
+    container.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
+    container.addEventListener("touchstart", onPointerDown, { capture: true, passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("touchend", onPointerUp, { passive: true });
+    container.addEventListener("wheel", onInput, { capture: true, passive: true });
+    container.addEventListener("keydown", onKey, { capture: true });
+    const userIsMoving = () => pointerDown || now() - lastInputAt < USER_INPUT_WINDOW_MS;
     const annotations = new Map<string, { a: any; spec: MarkerSpec }>();
     const byAnnotation = new Map<any, MarkerSpec>();
 
@@ -54,15 +91,32 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         return viewForRegion({ lat: r.center.latitude, lng: r.center.longitude, latDelta: r.span.latitudeDelta, lngDelta: r.span.longitudeDelta }, size());
     };
     const go = (v: MapView) => {
-        programmatic++;
-        if (programmaticTimer) clearTimeout(programmaticTimer);
-        programmaticTimer = setTimeout(() => { programmatic = 0; }, 2000);
         map.setRegionAnimated(toRegion(regionForView({ ...v, zoom: clampZoom(v.zoom) }, size())), !opts.reduceMotion);
     };
 
-    const onStart = () => { if (programmatic === 0) opts.events.onUserMoveStart(); };
+    /** ロゴの場所にかかる印を隠す（動き終わるたび・印を入れ替えるたび） */
+    const keepLegalClear = () => {
+        const rect = container.getBoundingClientRect();
+        const zoneTop = rect.height - LEGAL_ZONE.height;
+        for (const { a, spec } of annotations.values()) {
+            let p: { x: number; y: number };
+            try {
+                p = map.convertCoordinateToPointOnPage(new mk.Coordinate(spec.lat, spec.lng));
+            } catch {
+                continue;
+            }
+            const w = spec.el.offsetWidth || Number.parseFloat(spec.el.style.width) || 0;
+            const h = spec.el.offsetHeight || Number.parseFloat(spec.el.style.height) || 0;
+            const x = p.x - rect.left;
+            const bottom = (p.y - rect.top) + (spec.anchor === "center" ? h / 2 : 0);
+            const overLegal = x - w / 2 < LEGAL_ZONE.width && bottom > zoneTop;
+            a.visible = !overLegal;
+        }
+    };
+
+    const onStart = () => { if (userIsMoving()) opts.events.onUserMoveStart(); };
     const onEnd = () => {
-        if (programmatic > 0) programmatic--;
+        keepLegalClear();
         opts.events.onMoveEnd();
         const z = view().zoom;
         if (Math.abs(z - lastZoom) > 0.01) { lastZoom = z; opts.events.onZoomEnd(); }
@@ -127,14 +181,16 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
                     enabled: !!spec.onActivate,
                     // 既定は下端の真ん中が座標。`center` の印は高さの半分だけ下げる
                     anchorOffset: new DOMPoint(0, spec.anchor === "center" ? h / 2 : 0),
-                    // Apple の地図が重なった印を勝手に隠さない（1000 は「必ず出す」。束ねるのはこちら）
-                    displayPriority: 1000,
+                    // 重なったら、残す順の低い方を Apple の地図が隠す（寄れば出る）
+                    displayPriority: PRIORITY[spec.priority],
+                    collisionMode: mk.Annotation?.CollisionMode?.Circle ?? "circle",
                 });
                 annotations.set(spec.key, { a, spec });
                 byAnnotation.set(a, spec);
                 fresh.push(a);
             }
             if (fresh.length) map.addAnnotations(fresh);
+            keepLegalClear();
         },
         setLocale(locale) {
             (mk as { language: string }).language = locale;
@@ -144,8 +200,13 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         },
         destroy() {
             destroyed = true;
-            if (programmaticTimer) clearTimeout(programmaticTimer);
             offFatal();
+            container.removeEventListener("pointerdown", onPointerDown, { capture: true });
+            container.removeEventListener("touchstart", onPointerDown, { capture: true });
+            window.removeEventListener("pointerup", onPointerUp);
+            window.removeEventListener("touchend", onPointerUp);
+            container.removeEventListener("wheel", onInput, { capture: true });
+            container.removeEventListener("keydown", onKey, { capture: true });
             map.removeEventListener("region-change-start", onStart);
             map.removeEventListener("region-change-end", onEnd);
             map.removeEventListener("select", onSelect);

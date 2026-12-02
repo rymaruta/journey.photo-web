@@ -192,9 +192,38 @@ describe("高さとスクロール", () => {
         expect(src).toContain("my-auto");
     });
 
+    /**
+     * 地図の高さ（スマホ）の CSS の式を、画面の大きさを入れて実際に計算して確かめる（2026-12-02・札 journey.photo-ios#798）。
+     * 高さは「画面 − 地図の上端 − 下のタブ − 12」（Apple のロゴと「リーガル」をタブの裏に入れない）で、下限は
+     * 280px と「見えている高さ（画面 − ヘッダー − タブ − 24）」の小さい方
+     */
     it("地図の下限は、スマホでは見えている高さを超えない", () => {
         const src = code("app/map/MapPageClient.tsx");
         expect(src).not.toMatch(/(?<![\w:-])min-h-\[320px\]/);
-        expect(src).toContain("min-h-[min(320px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_24px))]");
+        const m = /className="h-\[([^\]]+)\] lg:h-/.exec(src);
+        expect(m, "地図の高さの class が見つからない").not.toBeNull();
+        /** class の式を px の数に直して計算する（`var()` は与えた値、`env()` は 0） */
+        const heightOf = (vars: { vh: number; header: number; top: number; bar: number }) => {
+            const js = m![1]
+                .replace(/_/g, " ")
+                .replace(/var\(--bottom-bar-h,calc\(max\(22px,env\(safe-area-inset-bottom,0px\)\) \+ 62px\)\)/g, String(vars.bar))
+                .replace(/var\(--header-h\)/g, String(vars.header))
+                .replace(/var\(--map-top,320px\)/g, String(vars.top))
+                .replace(/100dvh/g, String(vars.vh))
+                .replace(/(\d+)px/g, "$1")
+                .replace(/\bmax\(/g, "Math.max(").replace(/\bmin\(/g, "Math.min(").replace(/\bcalc\(/g, "(");
+            expect(js, "式に読めない所が残っている").toMatch(/^[\d\s+\-*/().,Mathminax]+$/);
+            return Function(`"use strict"; return (${js});`)() as number;
+        };
+        // 横向きの iPhone（高さ 390）: 見えている高さ 390 − 64 − 84 = 242。下限がこれを超えない
+        const landscape = { vh: 390, header: 64, top: 300, bar: 84 };
+        expect(heightOf(landscape)).toBeLessThanOrEqual(390 - 64 - 84);
+        expect(heightOf(landscape)).toBeGreaterThan(150);
+        // 縦の 390x844（本番の画面写真の形・地図の上端 320）: 地図の下端がタブ（844 − 84 = 760）より上
+        const portrait = { vh: 844, header: 64, top: 320, bar: 84 };
+        expect(320 + heightOf(portrait)).toBeLessThanOrEqual(844 - 84);
+        expect(heightOf(portrait)).toBeGreaterThan(400);
+        // 上端が下がっても（チップ・断りが増えた）、下端はタブより上のまま
+        expect(380 + heightOf({ ...portrait, top: 380 })).toBeLessThanOrEqual(844 - 84);
     });
 });

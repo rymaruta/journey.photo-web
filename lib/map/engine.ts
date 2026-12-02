@@ -29,6 +29,11 @@ export type MarkerSpec = {
     anchor: "bottom" | "center";
     /** 重なり順（大きいほど手前） */
     z: number;
+    /**
+     * 印どうしが重なったときに残す順（Apple の地図だけ。予備の地図は重ねて出す）。`required` は必ず出す。
+     * 低いものは、重なっている間だけ Apple の地図が隠す（寄れば出る）
+     */
+    priority: "required" | "high" | "normal" | "low";
     /** 押された（無ければ押せない印＝現在地の点） */
     onActivate?: () => void;
 };
