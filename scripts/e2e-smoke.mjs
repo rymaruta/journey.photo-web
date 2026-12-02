@@ -1273,7 +1273,7 @@ async function runHeaderWidthChecks(browser, eng) {
                     status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
                     body: JSON.stringify(signedInApiBody(route.request().url(), route.request().method(), [])),
                 }));
-                await ctx.addInitScript(({ cid, s, id, at }) => {
+                await ctx.addInitScript(({ cid, s, id, at, version }) => {
                     try {
                         const k = `CognitoIdentityServiceProvider.${cid}`;
                         localStorage.setItem(`${k}.LastAuthUser`, s);
@@ -1281,9 +1281,10 @@ async function runHeaderWidthChecks(browser, eng) {
                         localStorage.setItem(`${k}.${s}.accessToken`, at);
                         localStorage.setItem(`${k}.${s}.refreshToken`, "smoke");
                         localStorage.setItem(`${k}.${s}.clockDrift`, "0");
-                        localStorage.setItem("legal.consent.version", "99");
+                        // 同意の版は `lib/utils/legalConsent.ts` から読んだ値（上の `LEGAL_CONSENT_VERSION`）を書く
+                        localStorage.setItem("legal.consent.version", version);
                     } catch { /* 無ければそのまま */ }
-                }, { cid: SIGNED_IN_CLIENT_ID, s: sub, id: idToken, at: accessToken });
+                }, { cid: SIGNED_IN_CLIENT_ID, s: sub, id: idToken, at: accessToken, version: LEGAL_CONSENT_VERSION });
             }
             const page = await ctx.newPage();
             const tag = `[${eng}] 上のバー ${signedIn ? "ログイン中" : "ログインの前"} ${w}px`;
