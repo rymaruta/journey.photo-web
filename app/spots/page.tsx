@@ -32,13 +32,13 @@ export async function generateMetadata(): Promise<Metadata> {
     const n = visibleSpots(SPOTS).length;
     const verified = publishableSpots(SPOTS).length;
     const areas = spotAreas().length;
-    const title = "観光スポットをさがす";
+    const title = "観光スポットを探す";
     const og = firstSpotOgImage(publishableSpots(SPOTS), title);
     // 件数に「運営が調べた」と読める形で数えるのは、人が確かめた行だけ
     const description = n > 0
         ? (verified >= MIN_INDEXABLE_SPOTS
-            ? `写真を撮りに行ける場所のガイド（${areas}地域・${verified}件${n > verified ? `・ほかに下書き${n - verified}件` : ""}）。見どころと、月ごとの日の出・日の入りなど撮影の光まで。${spotCheckedClaim(visibleSpots(SPOTS))}`
-            : `写真を撮りに行ける場所のガイドの下書き（${areas}地域・${n}件）。運営がまだ確認していない情報を含みます。`)
+            ? `写真を撮りに行ける場所のガイド（${areas}地域、${verified}件${n > verified ? `、ほかに下書き${n - verified}件` : ""}）。見どころと、月ごとの日の出と日の入りなど撮影の光まで。${spotCheckedClaim(visibleSpots(SPOTS))}`
+            : `写真を撮りに行ける場所のガイドの下書き（${areas}地域、${n}件）。運営がまだ確認していない情報を含みます。`)
         : "写真を撮りに行ける場所のガイド。";
     return {
         title,
@@ -116,7 +116,7 @@ function SpotIndexTopicSections() {
     const featureCount = features.reduce((n, f) => n + f.links.length, 0);
     return (
         <section className="mb-7" data-testid="spots-topic-index">
-            <SectionHead id="spots-more" eyebrow="MORE" title={<Lang ja="ほかの切り口でさがす" en="More ways to find spots" />} />
+            <SectionHead id="spots-more" eyebrow={<Lang ja="もっと探す" en="MORE" />} title={<Lang ja="ほかの切り口で探す" en="More ways to find spots" />} />
             <div className="border-t border-line">
                 {seasons.length > 0 && (
                     <TopicFold id="spots-by-season" title={<Lang ja="季節" en="Season" />} count={seasons.length}>
@@ -124,7 +124,7 @@ function SpotIndexTopicSections() {
                     </TopicFold>
                 )}
                 {features.length > 0 && (
-                    <TopicFold id="spots-features" title={<Lang ja="桜・紅葉・雪景色" en="Cherry blossoms, foliage, snow" />} count={featureCount}>
+                    <TopicFold id="spots-features" title={<Lang ja="桜、紅葉、雪景色" en="Cherry blossoms, foliage, snow" />} count={featureCount}>
                         {features.map((f) => (
                             <div key={f.id} className="mb-3">
                                 <SectionTitle as="h3" id={f.id}>{f.title}</SectionTitle>
@@ -170,7 +170,7 @@ function SpotIndexTodayEntry() {
               className="flex items-center justify-between gap-3 min-h-[52px] border-b border-line text-white hover:bg-white/5 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
               style={{ fontSize: "15px", lineHeight: "20px" }}>
             <span className="min-w-0">
-                <Lang ja="今日の日の出・日の入り" en="Today's sunrise and sunset" />
+                <Lang ja="今日の日の出と日の入り" en="Today's sunrise and sunset" />
                 <span className="block text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
                     <Lang ja="朝夕のゴールデンアワーも。現在地か県を選んで調べられます" en="With golden hours. Pick your location or a prefecture" />
                 </span>

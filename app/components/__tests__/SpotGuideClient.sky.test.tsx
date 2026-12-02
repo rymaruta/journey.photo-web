@@ -66,7 +66,7 @@ afterEach(() => {
 describe("座標から計算した撮影の事実", () => {
     it("撮影の光: 方角の振れ幅の文と、時刻の下の方角", () => {
         view(SPOT);
-        expect(screen.getByTestId("spot-light-swing").textContent).toContain("6月21日ごろは日の出が東北東 60°・日の入りが西北西 300°");
+        expect(screen.getByTestId("spot-light-swing").textContent).toContain("6月21日ごろは日の出が東北東 60°、日の入りが西北西 300°");
         const june = screen.getByTestId("spot-light").querySelectorAll("tbody tr")[5];
         expect(june.textContent).toContain("東北東");
         expect(june.textContent).toContain("西北西 300°");
@@ -86,7 +86,7 @@ describe("座標から計算した撮影の事実", () => {
         expect(moons.querySelector("time")!.getAttribute("dateTime")).toBe("2026-10-11");
         expect(sec.textContent).toContain("2026年10月から13か月分で、過ぎた日は表示しません。");
         expect(sec.querySelector("thead")!.textContent).toContain("天の川の中心が見える高さにある時刻");
-        expect(sec.textContent).toContain("月明かり・天気・光害・山の影は含みません");
+        expect(sec.textContent).toContain("月明かり、天気、光害、山の影は含みません");
     });
 
     // 2026-11-09（Web 入口ページ監査の案A）: 全ページ共通の計算表・注記は畳む。消さない（閉じていても HTML に残る＝検索に読まれる）。
@@ -102,12 +102,12 @@ describe("座標から計算した撮影の事実", () => {
         }
         const light = screen.getByTestId("spot-light-calc");
         expect(light.querySelectorAll("tbody tr")).toHaveLength(12);
-        expect(light.textContent).toContain("天気や山・建物の影は含みません");
+        expect(light.textContent).toContain("天気や、山と建物の影は含みません");
         expect(screen.getByTestId("spot-light-swing").closest("details")).toBeNull();
         const sky = screen.getByTestId("spot-night-sky-calc");
         expect(sky.contains(screen.getByTestId("spot-milky-way"))).toBe(true);
         expect(sky.contains(screen.getByTestId("spot-new-moons"))).toBe(true);
-        expect(sky.textContent).toContain("月明かり・天気・光害・山の影は含みません");
+        expect(sky.textContent).toContain("月明かり、天気、光害、山の影は含みません");
         expect(screen.getByTestId("spot-milky-way-summary").closest("details")).toBeNull();
     });
 
@@ -153,7 +153,7 @@ describe("座標から計算した撮影の事実", () => {
 
     it("作例が撮られた月（撮影日の分かる分だけ）", () => {
         view(SPOT, { samples: [sample(1, "2016-10-14 13:41:43"), sample(2, "Taken on 2 October 2010"), sample(3, "2011年4月1日"), sample(4, "2003"), sample(5)] });
-        expect(screen.getByTestId("spot-sample-months").textContent).toBe("作例が撮られた月（撮影日の分かる3枚）: 4月 1枚・10月 2枚");
+        expect(screen.getByTestId("spot-sample-months").textContent).toBe("作例が撮られた月（撮影日の分かる3枚）: 4月 1枚、10月 2枚");
     });
 
     it("撮影日の分かる作例が無ければ行を出さない", () => {

@@ -28,10 +28,10 @@ export const REPORT_REASON_LABELS: ReadonlyArray<{ value: string; ja: string; en
     { value: "copyright", ja: "自分の写真を無断で使われている", en: "My photo is used without permission" },
     { value: "privacy", ja: "写っている人や場所の権利を害している", en: "Violates someone's privacy" },
     { value: "sexual", ja: "わいせつな内容", en: "Sexual content" },
-    { value: "violence", ja: "暴力的・残虐な内容", en: "Violent content" },
-    { value: "harassment", ja: "特定の人への攻撃・いやがらせ", en: "Harassment" },
-    { value: "spam", ja: "広告・勧誘・スパム", en: "Spam" },
-    { value: "minor", ja: "未成年へのいやな接触・誘い出し", en: "Inappropriate contact with a minor" },
+    { value: "violence", ja: "暴力的、残虐な内容", en: "Violent content" },
+    { value: "harassment", ja: "特定の人への攻撃、いやがらせ", en: "Harassment" },
+    { value: "spam", ja: "広告、勧誘、スパム", en: "Spam" },
+    { value: "minor", ja: "未成年へのいやな接触、誘い出し", en: "Inappropriate contact with a minor" },
     { value: "other", ja: "その他", en: "Other" },
 ];
 
@@ -196,7 +196,7 @@ export default function ReportDialog({ photoId, blockTargetId, onBlocked, locale
                             <span className="block text-sm text-white/85">{isJa ? "この人をブロックする" : "Block this user"}</span>
                             <span className="block text-xs text-white/60 mt-0.5">
                                 {isJa
-                                    ? "返信・コメント・フォローができなくなり、お互いのフォローは外れます。"
+                                    ? "返信、コメント、フォローができなくなり、お互いのフォローは外れます。"
                                     : "They can't reply, comment, or follow you, and follows in both directions are removed."}
                             </span>
                         </span>

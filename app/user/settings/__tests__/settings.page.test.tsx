@@ -105,7 +105,7 @@ describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () =>
         ["親しい友達", "/user/settings/close-friends"],
         ["いいねした写真", "/favorites"],
         ["構図一覧", "/composition"],
-        ["利用規約・プライバシーポリシー", "/user/settings/legal"],
+        ["利用規約とプライバシーポリシー", "/user/settings/legal"],
         ["メールアドレスを変える", "/user/settings/email"],
         ["パスワードを変える", "/user/settings/password"],
     ])("「%s」の行は %s へ行く", async (name, href) => {

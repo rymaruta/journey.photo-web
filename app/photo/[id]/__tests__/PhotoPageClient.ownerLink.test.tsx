@@ -59,7 +59,7 @@ const photo = {
     song: { title: "曲", previewUrl: "https://audio.example/a.m4a" },
 } as unknown as Photo;
 
-const LINK = /この写真を編集・削除/;
+const LINK = /この写真を編集または削除/;
 
 beforeEach(() => {
     mockShowToast.mockReset();

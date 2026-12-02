@@ -97,7 +97,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
             {!embedded && (
                 <ListPageHeader
                     titleId="site-title"
-                    eyebrow={pending || failed || n === 0 ? "SAVED" : en ? `SAVED · ${n}` : `SAVED · ${n}枚`}
+                    eyebrow={pending || failed || n === 0 ? (en ? "SAVED" : "保存") : en ? `SAVED ${n}` : `保存 ${n}枚`}
                     title={en ? "Saved Photos" : "保存した写真"}
                     description={note}
                 />

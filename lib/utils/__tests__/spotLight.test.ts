@@ -114,7 +114,7 @@ describe("段", () => {
         const blocks = lightBlocksFor("2026-12-21", { lat: 63.0, lng: 10.4 }, "Europe/Oslo");
         const golden = blocks.flatMap((b) => b.rows).filter((r) => r.label === "ゴールデンアワー");
         expect(golden).toHaveLength(1);
-        expect(golden[0].value.endsWith("（一日中・太陽が 6° より上がらない）")).toBe(true);
+        expect(golden[0].value.endsWith("（一日中、太陽が 6° より上がらない）")).toBe(true);
         expect(golden[0].value).toMatch(/^\d{2}:\d{2}–\d{2}:\d{2}/);
         expect(blocks[0].rows.find((r) => r.label === "日の出")?.detail).toBeTruthy();
     });
@@ -131,7 +131,7 @@ describe("日付", () => {
         expect(lightDateLabel("2026-10-03", 0, "2026-10-03", true)).toBe("10月3日（土）　今日");
         expect(lightDateLabel("2026-10-04", 1, "2026-10-03", true)).toBe("10月4日（日）　明日");
         expect(lightDateLabel("2027-01-05", 94, "2026-10-03", true)).toBe("2027年1月5日（火）");
-        expect(lightDateLabel("2026-10-03", 0, "2026-10-03", false)).toBe("Sat, Oct 3 · Today");
+        expect(lightDateLabel("2026-10-03", 0, "2026-10-03", false)).toBe("Sat, Oct 3 (today)");
     });
 
     it("節: 表に無い国・読めない座標は null、送れる幅の外は端で止める", () => {

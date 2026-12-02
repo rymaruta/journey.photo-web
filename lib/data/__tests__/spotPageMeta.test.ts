@@ -80,7 +80,7 @@ describe("description（名前の次に紹介文の最初の1文・押す理由�
         const d = spotPageDescription(plain, { light: true, samples: 5, cover: true });
         // 2026-11-09: 約120字に収める。紹介文は文ごとに入れ、収まらない文は入れない（途中で切らない）
         const [s1, s2] = base.summary!.split("。");
-        expect(d).toBe(`姫路城の写真と撮影の案内。${s1}。作例5枚、月ごとの日の出・日の入り・ゴールデンアワー。${s2}。`);
+        expect(d).toBe(`姫路城の写真と撮影の案内。${s1}。作例5枚、月ごとの日の出と日の入り、ゴールデンアワー。${s2}。`);
         // 🔴 2026-11-11（#527）: 「〈名所〉とは」「〈名所〉 場所」に、検索結果の頭（約100字）で答える
         expect(d.indexOf(s1)).toBe("姫路城の写真と撮影の案内。".length);
         expect(d.indexOf(s1)).toBeLessThan(d.indexOf("作例5枚"));
@@ -101,7 +101,7 @@ describe("description（名前の次に紹介文の最初の1文・押す理由�
             { samples: 1, computed: "日の入りは6月が西北西寄り、12月が西南西寄り" },
         );
         const [s1, s2] = base.summary!.split("。");
-        expect(d).toBe(`姫路城の写真と撮影の案内。${s1}。作例1枚、季節ごとの景色（春・冬）、時間帯ごとの撮り方。日の入りは6月が西北西寄り、12月が西南西寄り。${s2}。`);
+        expect(d).toBe(`姫路城の写真と撮影の案内。${s1}。作例1枚、季節ごとの景色（春、冬）、時間帯ごとの撮り方。日の入りは6月が西北西寄り、12月が西南西寄り。${s2}。`);
     });
 
     it("🔴 閉鎖・運休・見学できない季節は並べない（公開中の台帳の実例で）", () => {
@@ -127,7 +127,7 @@ describe("description（名前の次に紹介文の最初の1文・押す理由�
     });
 
     it("下書きは頭でそう名乗る", () => {
-        expect(spotPageDescription({ ...base, status: "review" }, {}).startsWith("【下書き・運営未確認】")).toBe(true);
+        expect(spotPageDescription({ ...base, status: "review" }, {}).startsWith("【下書き、運営未確認】")).toBe(true);
     });
 });
 
@@ -135,7 +135,7 @@ describe("description の長さ（2026-11-09: 約120字・文の途中で切ら�
     const len = (t: string) => [...t].length;
     const plain = { ...base, seasonalGuide: undefined, timeOfDayGuide: undefined };
     // 短い紹介文に差し替えた行は公開の条件を外れて下書きの印が付くので、本文だけを比べる
-    const body = (d: string) => d.replace(/^【下書き・運営未確認】/, "");
+    const body = (d: string) => d.replace(/^【下書き、運営未確認】/, "");
     const full = { samples: 5, cover: true, light: true, computed: "日の入りは6月が西北西寄り、12月が西南西寄り。天の川の中心は2〜10月の夜。" };
 
     it("公開中の全行で、上限（140字）を超えず、文の終わりで終わる", () => {

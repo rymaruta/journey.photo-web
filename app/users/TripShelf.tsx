@@ -6,8 +6,9 @@ import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import Thumb from "../components/Thumb";
 import { shortPlace } from "../../lib/utils/editorialLayout";
 import {
-    coverOf, tripBookPath, tripLine, tripTitle, tripDays, daysLabel, photoCountLabel, type Trip,
+    coverOf, tripBookPath, tripLine, tripLineParts, tripTitle, tripDays, daysLabel, photoCountLabel, type Trip,
 } from "../../lib/utils/tripBook";
+import SpacedParts from "@/app/components/SpacedParts";
 
 /**
  * **旅の棚**（iOS の `Features/Trips/TripShelf.swift`・板 Trips / UserProfile F33・2026-10-21 に Web へ）。
@@ -64,7 +65,7 @@ function CoverCard({ trip, userId, isJa }: { trip: Trip; userId: string; isJa: b
                   style={{ background: "linear-gradient(to top, rgb(0 0 0 / 0.72) 0%, rgb(0 0 0 / 0) 65%)" }} />
             <span className="absolute left-4 right-4 bottom-[14px] flex flex-col gap-0.5">
                 <span className="font-serif font-bold text-white line-clamp-2" style={{ fontSize: "24px", lineHeight: 1.25 }}>{title}</span>
-                <span className="tabular-nums truncate" style={{ fontSize: "13px", color: "rgb(255 255 255 / 0.78)" }}>{line}</span>
+                <span className="tabular-nums truncate" style={{ fontSize: "13px", color: "rgb(255 255 255 / 0.78)" }}><SpacedParts parts={tripLineParts(trip, isJa)} /></span>
             </span>
         </Link>
     );
@@ -88,7 +89,7 @@ function Row({ trip, userId, isJa }: { trip: Trip; userId: string; isJa: boolean
             </span>
             <span className="min-w-0 flex-1 flex flex-col gap-0.5">
                 <span className="font-serif font-bold text-white line-clamp-2" style={{ fontSize: "18px", lineHeight: 1.3 }}>{title}</span>
-                <span className="text-text-3 tabular-nums truncate" style={{ fontSize: "12px" }}>{line}</span>
+                <span className="text-text-3 tabular-nums truncate" style={{ fontSize: "12px" }}><SpacedParts parts={tripLineParts(trip, isJa)} /></span>
             </span>
         </Link>
     );
@@ -129,9 +130,9 @@ export function ProfileTripsLine({ trips, userId, isJa, onShowAll }: {
     if (!latest) return null;
     const cover = coverOf(latest);
     const title = tripName(latest, isJa);
-    const facts = `${daysLabel(tripDays(latest), isJa)} · ${photoCountLabel(latest.photos.length, isJa)}`;
+    const facts = [daysLabel(tripDays(latest), isJa), photoCountLabel(latest.photos.length, isJa)];
     // 2026-10-31 束 1 U7（iOS の `ProfileTripsLine`）: 静かな見出し「旅」（12・白60%）、その下に幅いっぱいの札 1 枚
-    // （44・角 12・地 surface・白8% の縁（色の段の決まり `designTokens.test.ts`）・左に 44 の表紙・題は明朝 18・日数と枚数 12 白72%・›）、2冊以上なら「すべての旅 · N冊 ›」。
+    // （44・角 12・地 surface・白8% の縁（色の段の決まり `designTokens.test.ts`）・左に 44 の表紙・題は明朝 18・日数と枚数 12 白72%・›）、2冊以上なら「すべての旅 N冊 ›」（区切りは余白・2026-12-02）。
     // 以前は真鍮の眉「旅の一冊」と、字の大きさ 14 の小さな札を横に並べていた
     return (
         <section aria-labelledby="profile-trips-heading" className="mb-4 flex flex-col gap-2" data-testid="profile-trips">
@@ -140,7 +141,7 @@ export function ProfileTripsLine({ trips, userId, isJa, onShowAll }: {
                 href={tripBookPath(userId, latest)}
                 prefetch={false}
                 data-testid="profile-trip"
-                aria-label={isJa ? `旅 ${title}、${facts}` : `Trip ${title}, ${facts}`}
+                aria-label={isJa ? `旅 ${title}、${facts.join("、")}` : `Trip ${title}, ${facts.join(", ")}`}
                 className="flex items-center gap-2.5 w-full rounded-field bg-surface ring-1 ring-inset ring-line overflow-hidden pr-3 hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 style={{ minHeight: "44px", touchAction: "manipulation" }}
             >
@@ -148,7 +149,7 @@ export function ProfileTripsLine({ trips, userId, isJa, onShowAll }: {
                     {cover && <Thumb photo={cover} alt="" sizes="44px" cellAspect={1} />}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-serif font-bold text-white" style={{ fontSize: "18px", lineHeight: "24px" }}>{title}</span>
-                <span className="flex-shrink-0 text-white/72 tabular-nums" style={{ fontSize: "12px" }}>{facts}</span>
+                <span className="flex-shrink-0 text-white/72 tabular-nums" style={{ fontSize: "12px" }}><SpacedParts parts={facts} /></span>
                 <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: "13px", height: "13px", strokeWidth: 2 }} />
             </Link>
             {trips.length > 1 && (
@@ -159,7 +160,7 @@ export function ProfileTripsLine({ trips, userId, isJa, onShowAll }: {
                     className="self-start inline-flex items-center gap-1.5 text-text-2 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                     style={{ minHeight: "44px", fontSize: "13px", touchAction: "manipulation" }}
                 >
-                    <span className="tabular-nums">{isJa ? `すべての旅 · ${trips.length}冊` : `All trips · ${trips.length}`}</span>
+                    <span className="tabular-nums"><SpacedParts parts={isJa ? ["すべての旅", `${trips.length}冊`] : ["All trips", trips.length]} /></span>
                     <ChevronRightIcon aria-hidden="true" className="text-text-3" style={{ width: "11px", height: "11px", strokeWidth: 2 }} />
                 </button>
             )}

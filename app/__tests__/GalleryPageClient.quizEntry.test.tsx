@@ -61,7 +61,7 @@ describe("ホームの上段の札の眉（2026-11-09・9人のレビュー）",
         render(<ToastProvider><GalleryPageClient /></ToastProvider>);
         const text = cards().textContent ?? "";
         // カメラ講座の札は 2026-11-12 に外した（≡ にある）
-        for (const w of ["写真を払う", "今週のお題", "観光スポット"]) expect(text, w).toContain(w);
+        for (const w of ["スワイプで探す", "今週のお題", "観光スポット"]) expect(text, w).toContain(w);
         expect(text, "カメラ講座の札が戻った").not.toContain("カメラ講座");
         // 今日の一問は 2026-11-12 に「さがす」の先頭へ移した（ホームの札は最大3枚）
         expect(text, "今日の一問の札がホームに戻った").not.toContain("今日の一問");
@@ -270,13 +270,13 @@ describe("ホームの観光スポットを払う札（2026-11-11）", () => {
         expect(entry.textContent).toContain("ログインなしではじめる");
     });
 
-    it("一度開いた端末は「行きたい n か所 · 続きから」", async () => {
+    it("一度開いた端末は「行きたい場所 nか所、続きから」", async () => {
         window.localStorage.setItem("jp-swipe-started", "1");
         window.localStorage.setItem("jp-swipe-wants", JSON.stringify(["SPOT-a", "SPOT-b"]));
         try {
             render(<ToastProvider><GalleryPageClient /></ToastProvider>);
             const entry = await screen.findByTestId("home-swipe-entry");
-            await waitFor(() => expect(entry.textContent).toContain("行きたい 2 か所 · 続きから"));
+            await waitFor(() => expect(entry.textContent).toContain("行きたい場所 2か所、続きから"));
         } finally {
             window.localStorage.removeItem("jp-swipe-started");
             window.localStorage.removeItem("jp-swipe-wants");

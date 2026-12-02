@@ -25,8 +25,9 @@ describe("ProfileHandleLine: 居住地は切らずに次の行へ回す", () => 
             expect(el.className).toContain("max-w-full");
             expect(el.className).toContain("truncate");
         }
-        // 区切りの「·」は読み上げに出さない（CSS の代わりの文を空に）
-        expect(home.className).toContain("before:content-['·'_/_'']");
+        // 区切りは余白だけ（「·」の字は置かない・2026-12-02 owner の好み）
+        expect(home.className).toContain("before:content-['']");
+        expect(home.className).not.toContain("·");
         // 行の頭に来た区切りを隠す枠
         expect(getByTestId("profile-handle-line").parentElement?.className).toContain("overflow-hidden");
     });

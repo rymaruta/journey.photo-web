@@ -13,6 +13,7 @@ import {
     parseDailyQuiz, quizStorageKey, regionLine, QUIZ_TIME_ZONE, type DailyQuiz,
 } from "../../lib/utils/dailyQuiz";
 import { BTN_LINE } from "../components/buttonStyles";
+import SpacedParts from "@/app/components/SpacedParts";
 
 /**
  * 今日の一問「この写真はどこ？」。
@@ -172,7 +173,7 @@ export default function DailyQuizClient() {
     const share = async () => {
         const url = `${window.location.origin}${ROUTES.QUIZ}`;
         const text = en
-            ? `Journey Photo · Where is this? ${shortDate(quiz.date)} ${correct ? "✓" : "✗"}`
+            ? `Journey Photo: Where is this? ${shortDate(quiz.date)} ${correct ? "✓" : "✗"}`
             : `Journey Photo 今日の一問 ${shortDate(quiz.date)} ${correct ? "✓ 正解" : "✗"}`;
         // 共有シートが無い端末（PC の多く）は、**結果の文ごと**写す（URL だけだと結果が伝わらない）
         if (typeof navigator.share !== "function") {
@@ -310,7 +311,7 @@ function Shell({ en, date, children }: { en: boolean; date: string | null; child
     return (
         <main className="px-4 sm:px-6 pt-5 pb-28 min-h-screen text-white bg-bg max-w-xl mx-auto w-full">
             <p className="m-0 eyebrow text-accent">
-                {en ? "Today's question" : "今日の一問"}{date ? ` · ${date.replaceAll("-", ".")}` : ""}
+                <SpacedParts parts={[en ? "Today's question" : "今日の一問", date?.replaceAll("-", ".")]} />
             </p>
             <h1 className="sr-only">{en ? "Today's question" : "今日の一問"}</h1>
             <div className="mt-3">{children}</div>

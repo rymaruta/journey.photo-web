@@ -165,7 +165,7 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
             {spots.length > 0 && (
                 <section aria-labelledby="rail-spots">
                     {/* **「人気」とは呼ばない。** 数えているのは投稿の枚数だけ */}
-                    <RailHead id="rail-spots" title={isJa ? "撮影地からさがす" : "By place"}
+                    <RailHead id="rail-spots" title={isJa ? "撮影地から探す" : "By place"}
                               href={collectionIndexPath("location")} more={more} />
                     <ul className="grid grid-cols-2 gap-2 m-0 p-0" style={{ listStyle: "none" }}>
                         {spots.map((s) => {
@@ -185,8 +185,9 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
                                             {/* 地域が長くても**枚数は切らない** */}
                                             <span className="flex text-white/80"
                                                   style={{ fontSize: "12px", lineHeight: "15px" }}>
-                                                <span className="truncate min-w-0">{placeLine(s.label, isJa)}</span>
-                                                <span className="shrink-0">{isJa ? `${s.count}枚` : `${s.count} photos`}</span>
+                                                {/* 地域と枚数の間は余白（「・」で区切らない・2026-12-02） */}
+                                                {placeLine(s.label, isJa) && <span className="truncate min-w-0">{placeLine(s.label, isJa)}</span>}
+                                                <span className={`shrink-0${placeLine(s.label, isJa) ? " ml-1.5" : ""}`}>{isJa ? `${s.count}枚` : `${s.count} photos`}</span>
                                             </span>
                                         </span>
                                     </Link>
@@ -200,7 +201,7 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
             {/* ── カテゴリ: 丸い写真 ─────────────────────────────── */}
             {categories.length > 0 && (
                 <section aria-labelledby="rail-categories">
-                    <RailHead id="rail-categories" title={isJa ? "カテゴリからさがす" : "By category"}
+                    <RailHead id="rail-categories" title={isJa ? "カテゴリから探す" : "By category"}
                               href={collectionIndexPath("category")} more={more} />
                     <ul className="grid grid-cols-4 gap-2 m-0 p-0" style={{ listStyle: "none" }}>
                         {categories.map((c) => {
@@ -232,7 +233,7 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
                 カテゴリと同じ重さに見えて、写真の意味が3種類に割れる */}
             {cameras.length > 0 && (
                 <section aria-labelledby="rail-cameras">
-                    <RailHead id="rail-cameras" title={isJa ? "機材からさがす" : "By camera"}
+                    <RailHead id="rail-cameras" title={isJa ? "機材から探す" : "By camera"}
                               href={collectionIndexPath("camera")} more={more} />
                     <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
                         {cameras.map((c) => (
@@ -252,7 +253,7 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
             {/* ── タグ: 検索に載るタグページへ（機材と同じ文字のチップ） ── */}
             {tags.length > 0 && (
                 <section aria-labelledby="rail-tags">
-                    <RailHead id="rail-tags" title={isJa ? "タグからさがす" : "By tag"} more={more} />
+                    <RailHead id="rail-tags" title={isJa ? "タグから探す" : "By tag"} more={more} />
                     <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
                         {tags.map((t) => (
                             <li key={t.slug}>

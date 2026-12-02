@@ -159,7 +159,7 @@ function Result({ coords, hits }: { coords: { lat: number; lng: number }; hits: 
                 <p className="m-0 mt-4" style={{ fontSize: "13px", lineHeight: "20px" }}>
                     <Link href={ROUTES.TODAY_PREF(nearestPref.slug)} prefetch={false}
                           className="inline-flex min-h-[44px] items-center text-text-2 hover:text-white">
-                        {nearestPref.name}の月ごとの日の出・日の入りの表を見る
+                        {nearestPref.name}の月ごとの日の出と日の入りの表を見る
                         <span aria-hidden="true" className="ml-1">›</span>
                     </Link>
                 </p>

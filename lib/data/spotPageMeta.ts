@@ -156,7 +156,7 @@ export function spotPageDescription(
     spot: Pick<Spot, "name" | "summary" | "seasonalGuide" | "timeOfDayGuide"> & Partial<Spot>,
     facts: SpotPageFacts = {},
 ): string {
-    const draft = isPublished(spot as Spot) ? "" : "【下書き・運営未確認】";
+    const draft = isPublished(spot as Spot) ? "" : "【下書き、運営未確認】";
     // 2026-11-09（Web 入口ページ監査の案A）: 頭の言い方から「撮影地ガイド」を外した（`PlaceTermWordingTests`）。URL・識別子は変えない
     // 2026-11-23（#701）: 写真のある頁の頭は題と同じ「〇〇の写真と撮影の案内。」（`spotPageTitle` の注記）
     const lead = `${draft}${spotHasPhotos(facts) ? `${spot.name}の写真と撮影の案内。` : `${spot.name}の観光スポット情報。`}`;
@@ -165,9 +165,9 @@ export function spotPageDescription(
     if (n > 0) parts.push(`作例${n}枚`);
     const seasons = SEASON_ORDER.filter((k) =>
         spot.seasonalGuide?.some((g) => g.season === k && !isClosureSeasonText(g.text ?? "")));
-    if (seasons.length) parts.push(`季節ごとの景色（${seasons.map((k) => SEASON_JA[k]).join("・")}）`);
+    if (seasons.length) parts.push(`季節ごとの景色（${seasons.map((k) => SEASON_JA[k]).join("、")}）`);
     if (spot.timeOfDayGuide?.length) parts.push("時間帯ごとの撮り方");
-    if (facts.light) parts.push("月ごとの日の出・日の入り・ゴールデンアワー");
+    if (facts.light) parts.push("月ごとの日の出と日の入り、ゴールデンアワー");
     const list = parts.length ? `${parts.join("、")}。` : "";
     const computedRaw = facts.computed?.trim();
     const computed = computedRaw ? closeSentence(computedRaw) : "";

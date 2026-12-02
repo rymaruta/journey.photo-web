@@ -272,7 +272,7 @@ describe("観光スポットの一覧の頁の字と節（束 2）", () => {
         const { areaIntro } = await import("@/lib/data/spotTopics");
         const { visibleSpotsInArea } = await import("@/lib/data/spotLink");
         const intro = areaIntro(visibleSpotsInArea("kyoto"));
-        expect(intro).toContain("種類は");
+        expect(intro).toContain("京都府の観光スポットは");
         const el = await SpotAreaPage({ params: Promise.resolve({ area: "kyoto" }) });
         render(el);
         const p = screen.getByText((_, node) => node?.tagName === "P" && (node.textContent ?? "").includes(intro));
@@ -287,11 +287,11 @@ describe("観光スポットの一覧の頁の字と節（束 2）", () => {
         expect(screen.queryByText("← 観光スポットをさがす")).toBeNull();
     });
 
-    // 2026-11-10 案A: 季節・テーマなどの切り口は「ほかの切り口でさがす」の節の開け閉めの段に畳んだ
+    // 2026-11-10 案A: 季節・テーマなどの切り口は「ほかの切り口で探す」の節の開け閉めの段に畳んだ
     it("P1・P3 入口（/spots）: 題は明朝 32、地方・いまの季節・ほかの切り口・写真の出典の節は明朝 22", () => {
         render(SpotIndexPage());
         expect(screen.getByRole("heading", { level: 1 }).className).toContain("text-4xl");
-        for (const name of [/^近畿/, /の観光スポット$/, "ほかの切り口でさがす", /^写真の出典/]) {
+        for (const name of [/^近畿/, /の観光スポット$/, "ほかの切り口で探す", /^写真の出典/]) {
             expect(screen.getByRole("heading", { level: 2, name }).style.fontSize, String(name)).toBe("22px");
         }
     });

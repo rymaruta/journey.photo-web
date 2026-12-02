@@ -104,7 +104,7 @@ describe("スポットのページの OGP 画像", () => {
         // 台帳の座標（北緯34°・東経134°・香川県）。2026-11-11（#527）: 名前の次に紹介文の最初の1文、
         // 押す理由（ページに在るもの）と計算の要約はその後ろ（`spotPageDescription`）
         // 写真が1枚も無いスポットなので「写真」と名乗らない
-        expect(m.description).toBe(`skyの観光スポット情報。${summary}月ごとの日の出・日の入り・ゴールデンアワー。`
+        expect(m.description).toBe(`skyの観光スポット情報。${summary}月ごとの日の出と日の入り、ゴールデンアワー。`
             + "日の入りは6月が西北西寄り、12月が西南西寄り。天の川の中心は2〜10月の夜。");
         expect((m.openGraph as { description?: string }).description).toBe(m.description);
     });

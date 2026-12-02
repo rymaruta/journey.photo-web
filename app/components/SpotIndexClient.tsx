@@ -67,8 +67,7 @@ function SpotCard({ s, areaName, isJa }: { s: SpotIndexItem; areaName?: string; 
                 {(where || s.stage === "review") && (
                     <span className="block mt-0.5 truncate text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
                         {s.stage === "review" && (isJa ? "下書き" : "Draft")}
-                        {s.stage === "review" && where ? " ・ " : ""}
-                        {where}
+                        {where && <span className={s.stage === "review" ? "ml-1.5" : undefined}>{where}</span>}
                     </span>
                 )}
                 {s.summary && (
@@ -109,7 +108,7 @@ export default function SpotIndexClient({ spots, area, children, intro }: Props)
             <h1 className="font-serif text-4xl font-bold m-0 wrap-anywhere" data-testid="spots-title">
                 {area
                     ? (isJa ? `${area.name}の観光スポット` : `Photo spots in ${area.nameEn}`)
-                    : (isJa ? "観光スポットをさがす" : "Find a place to shoot")}
+                    : (isJa ? "観光スポットを探す" : "Find a place to shoot")}
             </h1>
             {spots.length > 0 && (
             <p className="m-0 mt-2 mb-5 text-text-2" style={{ fontSize: "15px", lineHeight: "24px" }}>
@@ -119,10 +118,10 @@ export default function SpotIndexClient({ spots, area, children, intro }: Props)
                     言い過ぎなので外した（確かめ方は各ページの出典の行と、索引の description が書く） */}
                 {draftCount >= spots.length
                     ? (isJa
-                        ? `観光スポットの下書きです（${spots.length}件・運営未確認）。写真の投稿がまだ無い場所も載っています。`
+                        ? `観光スポットの下書きです（${spots.length}件、運営未確認）。写真の投稿がまだ無い場所も載っています。`
                         : `Draft guides, not checked by us yet (${spots.length}). Places with no photos yet are listed too.`)
                     : (isJa
-                        ? `観光スポットの案内です（${spots.length}件${draftCount > 0 ? `・うち下書き${draftCount}件` : ""}）。写真の投稿がまだ無い場所も載っています。`
+                        ? `観光スポットの案内です（${spots.length}件${draftCount > 0 ? `、うち下書き${draftCount}件` : ""}）。写真の投稿がまだ無い場所も載っています。`
                         : `Photo spot guides (${spots.length}${draftCount > 0 ? `, ${draftCount} drafts` : ""}). Places with no photos yet are listed too.`)}
                 {isJa && intro}
             </p>

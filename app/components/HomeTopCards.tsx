@@ -90,22 +90,22 @@ export default function HomeTopCards({ locale, photos, seasonal = null }: {
                 // `relative`: 札の中の読み上げ用の字（`sr-only`・絶対配置）の基準をこの並びにする。無いと横に流れる並びの
                 // 切り取りの外に出て、電話の幅で頁ごと 796px に広がった（2026-10-31 実測）
                 style={{ listStyle: "none", scrollSnapType: "x mandatory", scrollPaddingLeft: "16px" }}>
-                {/* 撮影スポットを払う（2026-11-11 owner の要望・iOS の札の1枚目と同じ）。**いつも1枚目**・新しい段は足さない。
-                    未ログインでも払える。2回目からは「続きから」 */}
+                {/* 観光スポットをスワイプで選ぶ（2026-11-11 owner の要望・iOS の札の1枚目と同じ。2026-12-02 に「払う」から「スワイプ」へ）。**いつも1枚目**・新しい段は足さない。
+                    未ログインでも選べる。2回目からは「続きから」 */}
                 <li className={CARD_LI} style={CARD_LI_STYLE}>
                     <TopCard
                         href={ROUTES.SWIPE}
                         testId="home-swipe-entry"
-                        eyebrow={en ? "WHERE TO NEXT" : "写真を払う"}
-                        spoken={en ? "Swipe photos" : "写真を払う"}
-                        // 題・一行は札の幅で1行に収まる長さ（2026-11-11 Playwright・390 幅で「写真を払って、…」と切れた）
+                        eyebrow={en ? "WHERE TO NEXT" : "スワイプで探す"}
+                        spoken={en ? "Swipe photos" : "スワイプで探す"}
+                        // 題・一行は札の幅で1行に収まる長さ（2026-11-11 Playwright・390 幅で長い題が切れた）
                         title={en ? "Find where to go" : "行きたい場所を探す"}
                         line={swipe.started
                             ? (userId
-                                ? (en ? "Continue" : "続きから払う")
-                                : (en ? `${swipe.wants} saved · Continue` : `行きたい ${swipe.wants} か所 · 続きから`))
+                                ? (en ? "Continue" : "続きから選ぶ")
+                                : (en ? `${swipe.wants} saved, continue` : `行きたい場所 ${swipe.wants}か所、続きから`))
                             : (userId
-                                ? (en ? "Swipe right to save" : "右へ払うと行きたい")
+                                ? (en ? "Swipe right to save" : "右へスワイプで行きたい場所に")
                                 : (en ? "No sign-in needed" : "ログインなしではじめる"))}
                         detail={swipeSpot ? credit(swipeSpot.credit) : undefined}
                         imageUrl={swipeSpot?.src}
@@ -178,7 +178,7 @@ export function QuizCard({ locale, testId = "search-quiz-entry" }: { locale: "ja
             spoken={en ? "Daily quiz" : "今日の一問"}
             title={en ? "Where is this?" : "この写真はどこ？"}
             line={quiz?.answered
-                ? (en ? "Answered · A new photo tomorrow" : "答えました · 明日また新しい写真")
+                ? (en ? "Answered. A new photo tomorrow" : "答えました。明日また新しい写真")
                 : (en ? "Guess the spot from four choices" : "4つの中から撮影地を当てる")}
             detail={quiz ? creditOf({ author: quiz.quiz.photo.author, license: quiz.quiz.photo.license }, en) : undefined}
             imageUrl={quiz ? (quiz.quiz.photo.thumbUrl || quiz.quiz.photo.url) : undefined}

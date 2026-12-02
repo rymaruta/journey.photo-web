@@ -8,7 +8,7 @@ import type { Photo } from "@/lib/data/photos";
 /**
  * 撮影スポットのページを iOS の `OfficialSpotView`（板 13）に揃えたところ（2026-09-29）。
  *
- *  - 小見出し（公開は「撮影スポット」・下書きは「下書き・未確認」）
+ *  - 小見出し（公開は「撮影スポット」・下書きは「下書き（未確認）」）
  *  - 「[地域] · N枚の写真」（0枚のときは枚数を出さない・2026-11-09）
  *  - 行動3つ（行きたい・地図で見る・シェア）が横に等分
  *  - 写真の節（0枚の場所は「最初の1枚」の誘い）が本文より先（2026-11-09 から 0枚も前）
@@ -68,17 +68,17 @@ beforeEach(() => {
 const eyebrow = () => document.querySelector("header p.eyebrow")?.textContent;
 
 describe("観光スポットのページ（iOS の板 13 に揃えた形）", () => {
-    it("小見出しは公開なら「観光スポット」、下書きなら「下書き・未確認」（下書きを観光スポットと名乗らない）", () => {
+    it("小見出しは公開なら「観光スポット」、下書きなら「下書き（未確認）」（下書きを観光スポットと名乗らない）", () => {
         const { unmount } = view();
         expect(eyebrow()).toBe("観光スポット");
         expect(document.querySelector("header p.eyebrow")!.className).toContain("text-accent");
         unmount();
         view({ ...SPOT, status: "review", verifiedBy: undefined, verifiedAt: undefined } as Spot);
-        expect(eyebrow()).toBe("下書き・未確認");
+        expect(eyebrow()).toBe("下書き（未確認）");
         expect(document.querySelector("header p.eyebrow")!.className).not.toContain("text-accent");
     });
 
-    it("公開の小見出しは読み上げから外し（パンくずと同じ語）、下書きの「下書き・未確認」は読ませる", () => {
+    it("公開の小見出しは読み上げから外し（パンくずと同じ語）、下書きの「下書き（未確認）」は読ませる", () => {
         const { unmount } = view();
         expect(document.querySelector("header p.eyebrow")!.getAttribute("aria-hidden")).toBe("true");
         unmount();
@@ -284,7 +284,7 @@ describe("観光スポットの頁の字と節（束 2）", () => {
         const about = screen.getByRole("heading", { level: 2, name: "この観光スポットの魅力" });
         expect(about.style.fontSize).toBe("22px");
         const head = screen.getByTestId("head-spot-charm");
-        expect(head.querySelector("p.eyebrow")!.textContent).toBe("ABOUT");
+        expect(head.querySelector("p.eyebrow")!.textContent).toBe("概要");
         // 地図の節は眉なし
         expect(screen.getByTestId("head-spot-map").querySelector("p.eyebrow")).toBeNull();
     });

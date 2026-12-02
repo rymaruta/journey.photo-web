@@ -117,7 +117,7 @@ export default function MapSpotList({ spots, total = spots.length, categoryActiv
                                     {s.stage === "published"
                                         ? (en ? "Photo spot" : "観光スポット")
                                         : (en ? "Photo spot (draft)" : "観光スポット（下書き）")}
-                                    {s.region ? ` ・ ${s.region}` : ""}
+                                    {s.region ? <span className="ml-1.5">{s.region}</span> : null}
                                 </span>
                             </span>
                             <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: "14px", height: "14px", strokeWidth: 2 }} />

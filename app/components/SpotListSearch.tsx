@@ -130,7 +130,7 @@ export default function SpotListSearch({ areas, isJa, children }: {
         : failed
             ? (isJa ? "検索の準備ができませんでした。通信を確かめて、もう一度入力してください。" : "Couldn't load the search data. Check your connection and try typing again.")
             : !rows
-                ? (isJa ? "さがしています…" : "Searching…")
+                ? (isJa ? "探しています…" : "Searching…")
                 : empty
                     ? (isJa ? `「${q}」の観光スポットは見つかりません。` : `No photo spots found for "${q}".`)
                     : (isJa ? `公開中の観光スポットのうち ${hits.length}件が当たりました。` : `${hits.length} of the published photo spots matched.`);
@@ -180,7 +180,7 @@ export default function SpotListSearch({ areas, isJa, children }: {
                         autoCapitalize="off"
                         autoCorrect="off"
                         spellCheck={false}
-                        placeholder={isJa ? "スポット名・県・エリア" : "Spot, prefecture or area"}
+                        placeholder={isJa ? "観光スポット名、県、エリア" : "Spot, prefecture or area"}
                         className={SEARCH_FIELD}
                         style={SEARCH_FIELD_STYLE}
                     />
@@ -235,7 +235,7 @@ export default function SpotListSearch({ areas, isJa, children }: {
                     )}
                     {empty && (
                         <p className="m-0 mt-2 text-text-2" style={{ fontSize: "13px", lineHeight: "20px" }}>
-                            {isJa ? "県名・市区町村名・ひらがなでもお試しください。下の地域の一覧からも探せます。" : "Try a prefecture, a city or the reading in kana. You can also browse the areas below."}
+                            {isJa ? "県名や市区町村名、ひらがなでもお試しください。下の地域の一覧からも探せます。" : "Try a prefecture, a city or the reading in kana. You can also browse the areas below."}
                         </p>
                     )}
                 </div>

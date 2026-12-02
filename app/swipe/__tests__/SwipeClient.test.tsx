@@ -147,7 +147,7 @@ describe("ログインして戻った", () => {
         authState.current = { isAuthenticated: true, userId: "me", loading: false };
         show();
         const moved = await screen.findByTestId("swipe-moved");
-        expect(moved.textContent).toContain("払った 2 か所を、行きたい場所に移しました");
+        expect(moved.textContent).toContain("選んだ 2 か所を、行きたい場所に移しました");
         expect(moved.querySelector("a")!.getAttribute("href")).toBe("/saved-spots/map");
         const posts = mockUserFetch.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "POST");
         expect(posts.map(([path, init]) => [path, JSON.parse(String((init as RequestInit).body)).slug]))

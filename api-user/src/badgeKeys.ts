@@ -260,7 +260,7 @@ const SEASON_JA: Record<ProSeason, string> = { Spring: "春", Summer: "夏", Aut
 export const BADGE_NAME_JA: Record<FixedBadgeKey, string> = {
     first: "最初の一枚",
     prefectures: "都道府県",
-    countries: "国・地域",
+    countries: "国と地域",
     seasons: "四季",
     morning: "朝の光",
     night: "夜の光",

@@ -22,7 +22,7 @@ describe("MusicCard の札の行（row）", () => {
         render(<MusicCard queueKey="bgm:u1" songs={SONGS} label="マイBGM" locale="ja" row />);
         const r = screen.getByTestId("music-row");
         expect(r.className).toContain("min-h-[64px]");
-        expect(r.textContent).toContain("マイBGM · 1/2");
+        expect(r.textContent).toContain("マイBGM 1/2");
         expect(screen.getByText("LADY").style.fontSize).toBe("15px");
         expect(screen.getByText("米津玄師").style.fontSize).toBe("12px");
         const btn = screen.getByRole("button", { name: "再生" });

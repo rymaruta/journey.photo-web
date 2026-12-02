@@ -48,7 +48,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
             })} />
             <main className="min-h-screen bg-bg text-white px-4 sm:px-6 md:px-8 pt-6 pb-24 mx-auto w-full max-w-3xl" data-testid="learn-chapter">
                 <Breadcrumbs crumbs={crumbs} />
-                <LearnHeader eyebrow={`${chapter.eyebrow}・${chapter.level}`} title={chapter.title} lead={chapter.lead} />
+                <LearnHeader eyebrow={`${chapter.eyebrow}（${chapter.level}）`} title={chapter.title} lead={chapter.lead} />
                 <ChapterBody chapter={chapter} examples={examples} />
             </main>
         </>

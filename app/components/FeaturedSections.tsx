@@ -40,7 +40,7 @@ export default function FeaturedSections({ photos, categoryNames, locale, onOpen
         <section className="mb-8" aria-labelledby="featured-heading">
             {/* 節の見出しは「さがす」と同じ形（眉＋消える線 → 明朝 22・iOS の `JPSectionHeading`）。
                 以前は 14px のゴシックの太字で、同じアプリの中で節の声が割れていた */}
-            <SectionHead id="featured-heading" eyebrow="FEATURED" title={isJa ? "おすすめ" : "Featured"} />
+            <SectionHead id="featured-heading" eyebrow={isJa ? "ピックアップ" : "FEATURED"} title={isJa ? "おすすめ" : "Featured"} />
             <div className="space-y-6">
                 {groups.map((g) => (
                     <div key={g.slug}>

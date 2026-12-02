@@ -131,7 +131,7 @@ export default async function CameraBrandsPage() {
                     })}
                 </div>
                 <p className="m-0 mt-4 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                    このページは各メーカーの一般的な傾向をまとめたものです。仕様・互換性・価格・発売状況は、各メーカーの公式情報で確かめてください。
+                    このページは各メーカーの一般的な傾向をまとめたものです。仕様、互換性、価格、発売状況は、各メーカーの公式情報で確かめてください。
                 </p>
 
                 <section aria-labelledby="brands-phone" className="mt-12 py-10 border-t border-line">
@@ -165,7 +165,7 @@ export default async function CameraBrandsPage() {
                 <aside aria-labelledby="brands-next" className="mt-6 rounded-2xl bg-accent-soft ring-1 ring-line p-5">
                     <h2 id="brands-next" className="m-0 text-white font-semibold" style={{ fontSize: "15px" }}>次に読む</h2>
                     <Link href={ROUTES.LEARN_CAMERA_BASICS} prefetch={false} className="inline-flex items-center min-h-[44px] text-accent underline underline-offset-4 hover:text-accent-strong" style={{ fontSize: "15px" }}>
-                        カメラの使い方 完全入門（F値・シャッター・ISO）
+                        カメラの使い方 完全入門（F値、シャッター、ISO）
                     </Link>
                 </aside>
             </main>

@@ -105,9 +105,9 @@ export function lightDateLabel(ymd: string, offset: number, todayYMD: string, is
     let label = sameYear
         ? (isJa ? `${mo}月${d}日（${WEEK_JA[w]}）` : `${WEEK_EN[w]}, ${MONTH_EN[mo - 1]} ${d}`)
         : (isJa ? `${y}年${mo}月${d}日（${WEEK_JA[w]}）` : `${WEEK_EN[w]}, ${MONTH_EN[mo - 1]} ${d}, ${y}`);
-    if (offset === 0) label += isJa ? "　今日" : " · Today";
-    else if (offset === 1) label += isJa ? "　明日" : " · Tomorrow";
-    else if (offset === -1) label += isJa ? "　昨日" : " · Yesterday";
+    if (offset === 0) label += isJa ? "　今日" : " (today)";
+    else if (offset === 1) label += isJa ? "　明日" : " (tomorrow)";
+    else if (offset === -1) label += isJa ? "　昨日" : " (yesterday)";
     return label;
 }
 
@@ -195,7 +195,7 @@ export function lightBlocks(
     }
     if (goldenJoined) {
         const s = spanText(goldenJoined, timeZone, isJa);
-        if (s) morning.push({ label: golden, value: s + (isJa ? "（一日中・太陽が 6° より上がらない）" : " (all day · sun stays below 6°)") });
+        if (s) morning.push({ label: golden, value: s + (isJa ? "（一日中、太陽が 6° より上がらない）" : " (all day, sun stays below 6°)") });
     } else if (!polarNight) {
         const s = spanText(times.morningGolden, timeZone, isJa);
         if (s) morning.push({ label: golden, value: s });
@@ -274,6 +274,6 @@ export function lightNote(timeZone: string, isJa = true): string {
         ? (isJa ? "時刻は日本時間。" : "Times in Japan Standard Time.")
         : (isJa ? `時刻は現地時間（${timeZone}）。` : `Times in local time (${timeZone}).`);
     return clock + (isJa
-        ? "端末で計算した値です。ゴールデンアワーは太陽の高さが 6° から −4°、ブルーアワーは −4° から −6° の間。方角は北から時計回り。天気や山・建物の影は含みません。"
+        ? "端末で計算した値です。ゴールデンアワーは太陽の高さが 6° から −4°、ブルーアワーは −4° から −6° の間。方角は北から時計回り。天気や、山と建物の影は含みません。"
         : " Calculated on this device. Golden hour is when the sun is between 6° and −4°, blue hour between −4° and −6°. Directions are measured clockwise from north. Weather and shadows from terrain or buildings are not included.");
 }

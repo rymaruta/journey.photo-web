@@ -88,10 +88,10 @@ describe("スポットの頁の事実の段", () => {
         expect(screen.getByTestId("photo-rule-drone-law").textContent).toContain("小型無人機等飛行禁止法");
     });
 
-    it("海外のスポットには日本の法律名を出さない（その国・地域の法律と言う）。英語でも \"in Japan\" を出さない", () => {
+    it("海外のスポットには日本の法律名を出さない（その国や地域の法律と言う）。英語でも \"in Japan\" を出さない", () => {
         view(FACTS, { ...SPOT, region: { country: "アメリカ", prefecture: "テキサス州", city: "サンアントニオ" } });
         const law = screen.getByTestId("photo-rule-drone-law").textContent ?? "";
-        expect(law).toContain("その国・地域の法律");
+        expect(law).toContain("その国や地域の法律");
         expect(law).not.toContain("航空法");
         expect(law).not.toContain("小型無人機等飛行禁止法");
         cleanup();

@@ -787,7 +787,7 @@ describe("公式撮影地ガイドのピン", () => {
         render(<MapPage />);
         await act(async () => { mapProps.selectSpot?.("takaya-jinja"); });
         const sheet = screen.getByTestId("map-spot-sheet");
-        expect(within(sheet).getByText("下書き・未確認")).toBeTruthy();
+        expect(within(sheet).getByText("下書き（未確認）")).toBeTruthy();
         expect(within(sheet).queryByText("観光スポット")).toBeNull();
         expect(screen.queryByText("公式観光スポット")).toBeNull();
         // 一覧の行も同じ名乗り（2026-10-30・束 0a で「撮影地ガイド（下書き）」から札とそろえた）

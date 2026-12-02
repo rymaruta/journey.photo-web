@@ -88,7 +88,7 @@ describe("フッターのアプリの札", () => {
         for (const name of spots) fireEvent.click(screen.getByRole("link", { name }));
         expect(gtag.mock.calls.filter((c) => c[1] === "nav_click")).toHaveLength(spots.length);
         gtag.mockReset();
-        for (const name of ["撮影地マップ", "写真とカメラの教科書", "構図ガイド", "今日の日の出・日の入り"]) fireEvent.click(screen.getByRole("link", { name }));
+        for (const name of ["撮影地マップ", "写真とカメラの教科書", "構図ガイド", "今日の日の出と日の入り"]) fireEvent.click(screen.getByRole("link", { name }));
         expect(gtag.mock.calls.filter((c) => c[1] === "nav_click")).toHaveLength(0);
         document.removeEventListener("click", stop);
     });

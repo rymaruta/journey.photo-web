@@ -921,7 +921,7 @@ export default function ProfileEditPage() {
                         <p id="profile-username-rule" className="text-[12px] text-white/50 mt-1">
                             {locale === "en"
                                 ? "Lowercase letters, numbers and _ (3-20). Shown under your name."
-                                : "英小文字・数字・_ の3〜20文字。プロフィールの名前の下に表示されます。"}
+                                : "英小文字、数字、_ の3〜20文字。プロフィールの名前の下に表示されます。"}
                         </p>
                     </div>
 
@@ -1110,7 +1110,7 @@ export default function ProfileEditPage() {
                                             value={songQuery}
                                             onChange={e => setSongQuery(e.target.value)}
                                             onKeyDown={e => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { e.preventDefault(); void handleSongSearch(); } }}
-                                            placeholder={locale === "en" ? "Song or artist" : "曲名・アーティスト名"}
+                                            placeholder={locale === "en" ? "Song or artist" : "曲名、アーティスト名"}
                                             className={`${inputClass} pl-9`}
                                         />
                                     </div>
@@ -1178,7 +1178,7 @@ export default function ProfileEditPage() {
                                 onClick={() => setShowUrlMethod(v => !v)}
                                 className="w-full flex items-center justify-between text-xs text-white/50 hover:text-white/70 transition pt-2"
                             >
-                                <span>{locale === "en" ? "Or paste a link (full song / pick a section)" : "またはリンクを貼る（フル尺・区間指定）"}</span>
+                                <span>{locale === "en" ? "Or paste a link (full song / pick a section)" : "またはリンクを貼る（全部か、区間を指定）"}</span>
                                 <ChevronDownIcon className={`w-4 h-4 transition-transform ${showUrlMethod ? "rotate-180" : ""}`} />
                             </button>
 
@@ -1240,7 +1240,7 @@ export default function ProfileEditPage() {
                                                     </div>
                                                     <p className="text-[12px] text-white/50">
                                                         {isYouTubePreview
-                                                            ? (locale === "en" ? "Set a start/end to play your favorite part." : "開始・終了を指定すると好きな部分だけ再生できます。")
+                                                            ? (locale === "en" ? "Set a start/end to play your favorite part." : "開始と終了を指定すると、好きな部分だけ再生できます。")
                                                             : (locale === "en" ? `Section trim works with YouTube only (${musicServiceLabel(songPreview.service)} plays from the start).` : `区間指定は YouTube のみ対応（${musicServiceLabel(songPreview.service)} は先頭から再生）。`)}
                                                     </p>
                                                     <div className="rounded-xl overflow-hidden ring-1 ring-line bg-black">
@@ -1306,7 +1306,7 @@ export default function ProfileEditPage() {
                             <span>
                                 {locale === "en"
                                     ? "Settings (email, password, privacy)"
-                                    : "設定（メールアドレス・パスワード・プライバシー）"}
+                                    : "設定（メールアドレス、パスワード、プライバシー）"}
                             </span>
                             <span aria-hidden="true" className="text-white/50">›</span>
                         </Link>

@@ -348,8 +348,8 @@ function PlanEditor({ en, plan, spots, busy, onUpdate }: {
                                     {en ? `Day ${di + 1}` : `${di + 1} 日目`}
                                     {/* 日付もサイトの形で（上の `period` と同じ理由） */}
                                     {formatStoredDateTime(day.date, en ? "en" : "ja")
-                                        ? `・${formatStoredDateTime(day.date, en ? "en" : "ja")}`
-                                        : ""}
+                                        ? <span className="ml-1.5">{formatStoredDateTime(day.date, en ? "en" : "ja")}</span>
+                                        : null}
                                 </span>
                                 <button
                                     type="button"
@@ -487,7 +487,7 @@ function Shell({ en, count, children }: { en: boolean; count?: number | null; ch
                 <h1 className="text-2xl sm:text-3xl font-bold">{en ? "Trip plans" : "旅行プラン"}</h1>
                 <p className="text-sm text-white/60 mt-1">
                     {count === null || count === undefined
-                        ? (en ? "Plan where to go, and when." : "行きたい場所を、いつ・どの順で回るかに並べる。")
+                        ? (en ? "Plan where to go, and when." : "行きたい場所を、いつ、どの順で回るかに並べる。")
                         : en
                             ? `${count} trip${count !== 1 ? "s" : ""}`
                             : `旅行プラン ${count} 件`}

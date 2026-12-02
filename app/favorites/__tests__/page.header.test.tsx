@@ -6,7 +6,7 @@ import { ja } from "@/app/i18n/labels";
 
 /**
  * いいねした写真の頁の見出しの型と状態（2026-11-04・札 #478・iOS `FavoritesView`）。
- * 眉「LIKED · N枚」→ 明朝の題 → 一行 → 先頭が大きな1枚。読み込み中は灰の骨格、失敗は失敗の形。
+ * 眉「いいね N枚」（2026-12-02 から日本語）→ 明朝の題 → 一行 → 先頭が大きな1枚。読み込み中は灰の骨格、失敗は失敗の形。
  */
 const photos = [
     { id: "a", src: "https://cdn.example.com/uploads/a.jpg", title: { ja: "写真A" }, tags: [] },
@@ -28,7 +28,7 @@ describe("いいねした写真: 見出しの型", () => {
     it("眉に枚数・明朝の題・iOS と同じ一行", () => {
         local.ids = ["a", "b"];
         render(<FavoritesPage />);
-        expect(screen.getByText("LIKED · 2枚")).toBeTruthy();
+        expect(screen.getByText("いいね 2枚")).toBeTruthy();
         const h1 = screen.getByRole("heading", { level: 1, name: "いいねした写真" });
         expect(h1.className).toContain("font-serif");
         expect(screen.getByText(/ハートを押した写真。作者に届き/)).toBeTruthy();
@@ -38,7 +38,7 @@ describe("いいねした写真: 見出しの型", () => {
     it("聞いている間は枚数を言わない（眉は数なし）。灰の骨格を出す", () => {
         likes.pending = true;
         render(<FavoritesPage />);
-        expect(screen.getByText("LIKED")).toBeTruthy();
+        expect(screen.getByText("いいね")).toBeTruthy();
         expect(screen.getByRole("status").textContent).toContain("読み込み中");
     });
 

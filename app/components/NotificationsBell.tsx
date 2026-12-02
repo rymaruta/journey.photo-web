@@ -779,7 +779,7 @@ export default function NotificationsBell() {
                     title={locale === "en" ? "No notifications yet" : "まだ通知はありません"}
                     message={locale === "en"
                         ? "Likes, comments, story replies, and new followers will show up here."
-                        : "いいね・コメント・ストーリーへの返信・フォローがここに届きます。"}
+                        : "いいね、コメント、ストーリーへの返信、フォローがここに届きます。"}
                     // モックの「空の状態」にある「写真を投稿する」。
                     // **実在する画面へ送る**（`ROUTES.UPLOAD` = `/user/upload`）。絵だけのボタンは置かない
                     action={{ label: locale === "en" ? "Post a photo" : "写真を投稿する", href: ROUTES.UPLOAD, onClick: closePanel }}

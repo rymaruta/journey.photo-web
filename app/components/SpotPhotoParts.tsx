@@ -104,7 +104,7 @@ export function PhotoCredits({ items }: { items: PhotoCreditItem[] }) {
     if (items.length === 0) return null;
     return (
         <section className="mt-10 mb-7" aria-labelledby="photo-credits" data-testid="photo-credits">
-            <SectionHead id="photo-credits" eyebrow="CREDITS"
+            <SectionHead id="photo-credits" eyebrow={en ? "CREDITS" : "クレジット"}
                 title={<>{en ? "Photo credits" : "写真の出典"}
                     <span aria-hidden="true" className="ml-2 align-baseline font-sans font-normal tabular-nums text-text-2" style={{ fontSize: "13px" }}>
                         {en ? `${items.length}` : `${items.length}枚`}

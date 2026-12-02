@@ -36,6 +36,7 @@ import { extractExifFromFile, extractCameraExif } from "../../../lib/utils/exif"
 import { publicImageUrl } from "@/lib/utils/seo";
 import { BTN_FILL } from "../../components/buttonStyles";
 import { isPlaceholderTitle } from "../../../lib/utils/photoTitle";
+import SpacedParts from "@/app/components/SpacedParts";
 
 const inputCls = "w-full bg-surface-2 border border-line-strong rounded-field px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/30 focus:bg-white/[0.08] transition-colors";
 const labelCls = "block text-sm text-white/60 mb-1";
@@ -819,7 +820,7 @@ function EditContent() {
     // **入力欄には当てない**——落とした値が保存の差分の比較先に入る）
     const exifSummary = [dedupeCameraName(ex.camera), ex.lens,
         formatStoredDateTime(ex.dateTimeOriginal, locale === "en" ? "en" : "ja")]
-        .filter(Boolean).join(" · ");
+        .filter(Boolean) as string[];
 
     return (
         <main className="min-h-screen bg-bg text-white">
@@ -912,8 +913,8 @@ function EditContent() {
                         {isJa ? "中央に戻す" : "Reset to center"}
                     </button>
                 )}
-                {exifSummary && (
-                    <p className="text-xs text-white/50 mb-2">{isJa ? "撮影情報（自動）: " : "EXIF (auto): "}{exifSummary}</p>
+                {exifSummary.length > 0 && (
+                    <p className="text-xs text-white/50 mb-2">{isJa ? "撮影情報（自動）: " : "EXIF (auto): "}<SpacedParts parts={exifSummary} /></p>
                 )}
 
                 {/* **写真の差し替え。** 撮影情報だけのために消して投稿し直すと、
@@ -954,7 +955,7 @@ function EditContent() {
                         </label>
                         <p className="mt-1.5 text-[12px] text-white/50">
                             {isJa
-                                ? "タイトル・説明・いいね・コメントはそのまま。撮影情報と撮影日は新しい写真から読み直します。位置情報は上げる前に端末で取り除きます。"
+                                ? "タイトル、説明、いいね、コメントはそのまま。撮影情報と撮影日は新しい写真から読み直します。位置情報は上げる前に端末で取り除きます。"
                                 : "Title, description, likes and comments are kept. EXIF and the date are re-read from the new photo. Location data is stripped on your device before upload."}
                         </p>
                     </div>
@@ -1134,8 +1135,8 @@ function EditContent() {
                                 {coords
                                     ? (isJa
                                         // 本人が触ったあとは「おおよそ」ではない（保存でサーバーが印を落とす）
-                                        ? `設定済み（${coords.lat}, ${coords.lng}）${photo?.geoApprox && !coordsTouched ? "・地名から引いたおおよその位置" : ""}`
-                                        : `Set (${coords.lat}, ${coords.lng})${photo?.geoApprox && !coordsTouched ? " · approximate, from the place name" : ""}`)
+                                        ? `設定済み（${coords.lat}, ${coords.lng}）${photo?.geoApprox && !coordsTouched ? "、地名から引いたおおよその位置" : ""}`
+                                        : `Set (${coords.lat}, ${coords.lng})${photo?.geoApprox && !coordsTouched ? ", approximate, from the place name" : ""}`)
                                     : (isJa ? "未設定（地図には出ません）" : "Not set (not shown on the map)")}
                             </p>
                             <div className="flex flex-wrap gap-2">

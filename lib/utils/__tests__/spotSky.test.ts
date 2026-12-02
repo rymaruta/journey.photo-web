@@ -10,7 +10,7 @@ import { lightCalendar } from "../lightCalendar";
  * 座標から計算する撮影の事実（2026-10-11）。式は既知の値と突き合わせる:
  *   - 恒星時・新月は Meeus『Astronomical Algorithms』の例題
  *   - 2026 年の新月は日食の時刻（2/17 金環・8/12 皆既）
- *   - 日の出・日の入りの方位は国立天文台の暦（東京の夏至の日の入り ≈300°・冬至 ≈242°）
+ *   - 日の出と日の入りの方位は国立天文台の暦（東京の夏至の日の入り ≈300°・冬至 ≈242°）
  */
 const TOKYO = { lat: 35.6895, lng: 139.6917 };
 const NOW = new Date("2026-10-11T03:00:00Z");
@@ -60,7 +60,7 @@ describe("天文の式（既知の値）", () => {
 });
 
 describe("月別の表の方角", () => {
-    it("各月の日の出・日の入りの方位を持つ（白夜・極夜の月は null）", () => {
+    it("各月の日の出と日の入りの方位を持つ（白夜・極夜の月は null）", () => {
         const c = lightCalendar(TOKYO, "日本")!;
         expect(Math.round(c.rows[5].sunsetAzimuth!)).toBe(300);
         expect(Math.round(c.rows[5].sunriseAzimuth!)).toBe(60);
@@ -148,7 +148,7 @@ describe("月の幅の言い方", () => {
     it("続いた月は「〜」・12月→1月もつながる・全部は「一年中」", () => {
         expect(monthRanges([4, 5, 6, 7, 8, 9])).toBe("4〜9月");
         expect(monthRanges([11, 12, 1, 2])).toBe("11〜2月");
-        expect(monthRanges([3, 5, 6])).toBe("3月・5〜6月");
+        expect(monthRanges([3, 5, 6])).toBe("3月、5〜6月");
         expect(monthRanges([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])).toBe("一年中");
         expect(monthRanges([12, 1], false)).toBe("Dec–Jan");
         expect(monthRanges([])).toBe("");
@@ -222,8 +222,8 @@ describe("要約の文（作り話を入れない＝計算の値だけ）", () =
 
     it("撮影の光の頭: 6月21日ごろ・12月21日ごろの日の出と日の入りの方角", () => {
         expect(directionSummary(tok)).toBe(
-            "日の出・日の入りの方角は季節で動く。6月21日ごろは日の出が東北東 60°・日の入りが西北西 300°（1年でいちばん北寄り）、"
-            + "12月21日ごろは日の出が東南東 119°・日の入りが西南西 241°（いちばん南寄り）。");
+            "日の出と日の入りの方角は季節で動く。6月21日ごろは日の出が東北東 60°、日の入りが西北西 300°（1年でいちばん北寄り）、"
+            + "12月21日ごろは日の出が東南東 119°、日の入りが西南西 241°（いちばん南寄り）。");
     });
 
     it("撮影ガイドの頭と検索の説明", () => {
@@ -239,7 +239,7 @@ describe("要約の文（作り話を入れない＝計算の値だけ）", () =
 
     it("北極圏は方角の代わりに白夜・極夜と言う", () => {
         const sval = spotSky({ lat: 78.2, lng: 15.6 }, "ノルウェー", null, NOW)!;
-        expect(directionSummary(sval)).toBe("日の出・日の入りの方角は季節で動く。6月21日ごろは白夜で日が沈まない、12月21日ごろは極夜で日が昇らない。");
+        expect(directionSummary(sval)).toBe("日の出と日の入りの方角は季節で動く。6月21日ごろは白夜で日が沈まない、12月21日ごろは極夜で日が昇らない。");
         expect(skyDescription(sval)).toBe("6月21日ごろは白夜で日が沈まない、12月21日ごろは極夜で日が昇らない。");
     });
 

@@ -25,5 +25,5 @@ export default async function SpotSeasonRegionPage({ params }: { params: Promise
     const { season, region } = await params;
     const view = seasonView(season, region);
     if (!view) notFound();
-    return <SpotTopicPage view={view} eyebrow="Photo spots · Season" />;
+    return <SpotTopicPage view={view} eyebrow={{ ja: "季節", en: "Season" }} />;
 }

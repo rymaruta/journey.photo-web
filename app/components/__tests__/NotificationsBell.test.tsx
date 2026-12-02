@@ -248,7 +248,7 @@ describe("NotificationsBell", () => {
         // **実際に届く種類だけを案内する。** 以前ここは「行きたいリスト追加」
         // 「旅立ちの報告」という**存在しない機能**を案内していた。
         // 種類を足したらこの文にも足す（ストーリーへの返信を追加）
-        expect(screen.getByText(/いいね・コメント・ストーリーへの返信・フォローがここに届きます/)).toBeInTheDocument();
+        expect(screen.getByText(/いいね、コメント、ストーリーへの返信、フォローがここに届きます/)).toBeInTheDocument();
     });
 });
 

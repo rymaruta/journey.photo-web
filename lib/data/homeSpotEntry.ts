@@ -19,7 +19,7 @@
 import { spotAreas, topSpotsByArea, type AreaTopSpot } from "./spotLink";
 import { countryTopics } from "./spotTopics";
 
-/** 大陸の分け。並びはこの順（国は件数の多い順のまま）。表に無い国は最後の「その他の国・地域」に落とす */
+/** 大陸の分け。並びはこの順（国は件数の多い順のまま）。表に無い国は最後の「その他の国と地域」に落とす */
 export const CONTINENTS: ReadonlyArray<{ key: string; name: string; codes: readonly string[] }> = [
     { key: "europe", name: "ヨーロッパ", codes: [
         "fr", "es", "fi", "it", "de", "cz", "ch", "gr", "gb", "nl", "pt", "hr", "va", "at",
@@ -28,13 +28,13 @@ export const CONTINENTS: ReadonlyArray<{ key: string; name: string; codes: reado
     { key: "asia", name: "アジア", codes: [
         "tw", "kr", "th", "vn", "sg", "hk", "mo", "cn", "id", "my", "in", "lk", "kh", "ph", "la", "mm", "mn", "uz", "np",
     ] },
-    { key: "americas", name: "北米・中南米", codes: ["us", "ca", "mx", "pe", "ar", "br", "cl"] },
+    { key: "americas", name: "北米と中南米", codes: ["us", "ca", "mx", "pe", "ar", "br", "cl"] },
     { key: "oceania", name: "オセアニア", codes: ["au", "nz"] },
-    { key: "mea", name: "中東・アフリカ", codes: ["tr", "jo", "ae", "ma", "eg", "ir", "zw", "za", "ke", "tz"] },
+    { key: "mea", name: "中東とアフリカ", codes: ["tr", "jo", "ae", "ma", "eg", "ir", "zw", "za", "ke", "tz"] },
 ];
 
 /** 表に無い国が出たときの置き場（リンクを落とさない。`homeSpotEntry.test.ts` が空であることを見張る） */
-export const OTHER_CONTINENT_NAME = "その他の国・地域";
+export const OTHER_CONTINENT_NAME = "その他の国と地域";
 
 /** 県のスラッグと件数（国内・北から南） */
 export type HomeAreaRow = readonly [slug: string, count: number];
