@@ -56,12 +56,12 @@ function planPut({ existingSha, newSha }) {
 
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
-async function main() {
+async function main({ ssm: injected } = {}) {
     const apply = process.argv.includes("--apply");
     const stage = assertStage(requireEnv("STAGE", "prod か staging"));
     const raw = requireEnv("APNS_PRIVATE_KEY", "Secrets の APNS_PRIVATE_KEY をステップの env で渡す");
     const name = keyParamForStage(stage);
-    const ssm = new SSMClient({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
+    const ssm = injected ?? new SSMClient({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 
     const { pem, info } = normalizePem(raw);
     console.log(`[key] ${stage} 置き場 ${name}`);
@@ -103,11 +103,19 @@ async function main() {
     console.log(`[key] 置きました（版 ${back.Version}）。読み直して同じ中身なのを確かめました`);
 }
 
-if (require.main === module) {
-    main().catch((e) => {
+/**
+ * 台本として流す。失敗の文（SSM の AccessDenied などはロールの ARN＝AWS のアカウント番号を含む）は
+ * `sayError` で番号を伏せて出す（Actions のログは公開）。`ssm` は試験で差し替える
+ */
+async function cli({ ssm } = {}) {
+    try {
+        await main({ ssm });
+    } catch (e) {
         sayError(`::error::${e.message}`);
-        process.exit(1);
-    });
+        process.exitCode = 1;
+    }
 }
 
-module.exports = { normalizePem, planPut };
+if (require.main === module) void cli();
+
+module.exports = { normalizePem, planPut, cli };

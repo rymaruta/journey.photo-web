@@ -12,7 +12,12 @@
 #    置くのは Maintenance の `mapkit-key`（本番）・`mapkit-key-staging`（owner が押す・`scripts/mapkit-key-to-ssm.js`）。
 #    置く前は口が「予備の地図」を返し、Web は予備の地図（MapLibre と OpenFreeMap）で描く。
 #
-# 戻すとき: `deploy-api.yml` の段を外してから `aws cloudformation delete-stack --stack-name photo-gallery-mapkit-<stage>`。
+# 戻すとき（順番を守る）:
+#    1. `serverless.yml` の `RouteSettings` の3か所から `"GET /mapkit/token"` を外し、`deploy-api.yml` の mapkit の段も外して、
+#       user API を配る（段の流量の設定が経路を指したままスタックを消すと、次の user API の反映が「経路が無い」で落ちる）
+#    2. そのあとで `aws cloudformation delete-stack --stack-name photo-gallery-mapkit-<stage>`
+#    🔴 CLAUDE.md の「先に別スタックを消してから user API に戻す」は、user API へ口を移し戻すときの話で、この口には当てはまらない
+#       （この口は user API に戻さない。user API が流量の設定でこの経路を指しているので、user API を先に直す）。
 #    Web は口が無い（404）と予備の地図で描くので、Web を先に戻す必要は無い。
 service: photo-gallery-mapkit
 
