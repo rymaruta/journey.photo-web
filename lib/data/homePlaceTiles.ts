@@ -29,6 +29,8 @@ export type HomePlaceTile = {
     label: string;
     /** 読み上げと出典に出す県の正式な名前 */
     prefName: string;
+    /** 英語の表示（`lib/data/prefectures.ts` の `nameEn` と同じ） */
+    labelEn: string;
     /** 写っている観光スポットの名前（出典の行に出す） */
     spot: string;
     /** サイトの中の画像（横 480・高さ 360） */
@@ -40,32 +42,32 @@ export type HomePlaceTile = {
 /** 並びは案のとおり（北海道・京都・沖縄・東京・長野・石川） */
 export const HOME_PLACE_TILES: readonly HomePlaceTile[] = [
     {
-        pref: "hokkaido", label: "北海道", prefName: "北海道", spot: "四季彩の丘", src: "/images/home-places/hokkaido.jpg",
+        pref: "hokkaido", label: "北海道", prefName: "北海道", labelEn: "Hokkaido", spot: "四季彩の丘", src: "/images/home-places/hokkaido.jpg",
         credit: { author: "Captain76", license: "Public domain",
             sourceUrl: "https://commons.wikimedia.org/wiki/File:%E5%9B%9B%E5%AD%A3%E5%BD%A9%E3%81%AE%E4%B8%98-01.JPG" },
     },
     {
-        pref: "kyoto", label: "京都", prefName: "京都府", spot: "神護寺", src: "/images/home-places/kyoto.jpg",
+        pref: "kyoto", label: "京都", prefName: "京都府", labelEn: "Kyoto", spot: "神護寺", src: "/images/home-places/kyoto.jpg",
         credit: { author: "663highland", license: "CC BY 2.5", licenseUrl: "https://creativecommons.org/licenses/by/2.5",
             sourceUrl: "https://commons.wikimedia.org/wiki/File:Jingoji_Kyoto_Kyoto15s3s4500.jpg" },
     },
     {
-        pref: "okinawa", label: "沖縄", prefName: "沖縄県", spot: "川平湾", src: "/images/home-places/okinawa.jpg",
+        pref: "okinawa", label: "沖縄", prefName: "沖縄県", labelEn: "Okinawa", spot: "川平湾", src: "/images/home-places/okinawa.jpg",
         credit: { author: "Tokyo-Good", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
             sourceUrl: "https://commons.wikimedia.org/wiki/File:Kabira-Bay-Kabira-park-2019.jpg" },
     },
     {
-        pref: "tokyo", label: "東京", prefName: "東京都", spot: "千鳥ヶ淵", src: "/images/home-places/tokyo.jpg",
+        pref: "tokyo", label: "東京", prefName: "東京都", labelEn: "Tokyo", spot: "千鳥ヶ淵", src: "/images/home-places/tokyo.jpg",
         credit: { author: "Aimaimyi", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0",
             sourceUrl: "https://commons.wikimedia.org/wiki/File:Chidorigafuchi_-01.jpg" },
     },
     {
-        pref: "nagano", label: "長野", prefName: "長野県", spot: "御射鹿池", src: "/images/home-places/nagano.jpg",
+        pref: "nagano", label: "長野", prefName: "長野県", labelEn: "Nagano", spot: "御射鹿池", src: "/images/home-places/nagano.jpg",
         credit: { author: "TAKAO_Tsushima", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0",
             sourceUrl: "https://commons.wikimedia.org/wiki/File:Mishaka_pond.jpg" },
     },
     {
-        pref: "ishikawa", label: "石川", prefName: "石川県", spot: "兼六園", src: "/images/home-places/ishikawa.jpg",
+        pref: "ishikawa", label: "石川", prefName: "石川県", labelEn: "Ishikawa", spot: "兼六園", src: "/images/home-places/ishikawa.jpg",
         credit: { author: "Raita Futo from Tokyo, Japan", license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0",
             sourceUrl: "https://commons.wikimedia.org/wiki/File:Kenroku-en_Garden_(50154363381).jpg" },
     },

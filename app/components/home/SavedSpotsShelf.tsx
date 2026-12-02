@@ -34,7 +34,7 @@ type ShelfCard = {
  * - 観光スポット（`SPOT-<スラッグ>`）… 名前と絵はスポットの検索の索引（`loadSpotSearchIndex`・代表写真と出典）から。
  *   **索引は観光スポットが1件でもあるときだけ読む**（`SavedSpotsClient` の埋め込みと同じ）
  */
-export function useSavedSpotCards(slugs: readonly string[], photos: readonly Photo[]): ShelfCard[] {
+export function useSavedSpotCards(slugs: readonly string[], photos: readonly Photo[], locale: "ja" | "en" = "ja"): ShelfCard[] {
     const needsIndex = slugs.some((k) => parseSavedKey(k).kind === "spot");
     const [rows, setRows] = React.useState<Map<string, SpotSearchRow> | null>(null);
     React.useEffect(() => {
@@ -64,11 +64,11 @@ export function useSavedSpotCards(slugs: readonly string[], photos: readonly Pho
                 : null;
             return {
                 key, href: collectionPath("location", parsed.slug),
-                name: entry?.label ?? decodeSavedSlug(parsed.slug), note: entry ? `${entry.count}枚` : "",
+                name: entry?.label ?? decodeSavedSlug(parsed.slug), note: entry ? (locale === "en" ? `${entry.count} ${entry.count === 1 ? "photo" : "photos"}` : `${entry.count}枚`) : "",
                 photo: cover, src: null, credit: null,
             };
         });
-    }, [slugs, photos, rows]);
+    }, [slugs, photos, rows, locale]);
 }
 
 function CardImage({ card, sizes }: { card: ShelfCard; sizes: string }) {
@@ -94,7 +94,7 @@ export default function SavedSpotsShelf({ cards, locale, layout = "row" }: {
     if (cards.length === 0) return null;
     const en = locale === "en";
     const title = en ? "Places to go" : "行きたい場所";
-    const more = en ? "All" : "すべて";
+    const more = en ? "See all" : "すべて見る";
     const credits = cards.flatMap((c) => (c.src && c.credit ? [{ key: c.key, name: c.name, credit: c.credit }] : []));
 
     if (layout === "rail") {
@@ -115,9 +115,9 @@ export default function SavedSpotsShelf({ cards, locale, layout = "row" }: {
     }
 
     return (
-        <section aria-labelledby="home-wants" data-testid="home-wants" className="py-4 px-4 lg:hidden border-b border-line">
-            <SectionHead id="home-wants" eyebrow={title} title={title} href={ROUTES.SAVED_SPOTS} moreLabel={more} testId="home-wants-head" />
-            <ul className="flex gap-3 overflow-x-auto no-scrollbar m-0 p-0 -mx-4 px-4 lg:mx-0 lg:px-0" style={{ listStyle: "none", scrollSnapType: "x proximity", scrollPaddingLeft: 16 }}>
+        <section aria-labelledby="home-wants" data-testid="home-wants" className="py-4 px-4 sm:px-0 lg:hidden border-b border-line">
+            <SectionHead id="home-wants" eyebrow={en ? "Next trip" : "次の旅へ"} title={title} href={ROUTES.SAVED_SPOTS} moreLabel={more} testId="home-wants-head" />
+            <ul className="flex gap-3 overflow-x-auto no-scrollbar m-0 p-0 -mx-4 px-4 sm:mx-0 sm:px-0" style={{ listStyle: "none", scrollSnapType: "x proximity", scrollPaddingLeft: 16 }}>
                 {cards.map((c) => {
                     const inner = (
                         <>

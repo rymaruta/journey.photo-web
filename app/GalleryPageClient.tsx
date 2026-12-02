@@ -26,7 +26,8 @@ import type { HomeSeasonal } from "../lib/data/spotTopics";
 import type { HomePlaceCard } from "../lib/data/homePlaceTiles";
 import { useMySaves } from "../lib/hooks/useMySaves";
 import GuestHome from "./components/home/GuestHome";
-import MemberHome, { type HomeTabKey } from "./components/home/MemberHome";
+import MemberHome, { MemberHomeSkeleton, type HomeTabKey } from "./components/home/MemberHome";
+import { HIDE_WHEN_SIGNED_IN_ATTR, SHOW_WHEN_SIGNED_IN_ATTR, clearSignedInHint } from "../lib/utils/signedInHint";
 import OfflineBand from "./components/home/OfflineBand";
 import Link from "next/link";
 import { ROUTES } from "../lib/routes";
@@ -149,15 +150,17 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
    * 確定すると、`?photo=` はマウント後に付いている。倒すと開いている写真の下で一覧が入れ替わる）。
    * 「さがす」では倒さない（タブはホームにしか無く、戻す手段の無い絞り込みになる）。
    *
-   * **ログインしていない人のホームにタブは無い**（`GuestHome`）。古い共有リンクの `?scope=following` で来たら
-   * 「すべて」へ戻す（フォロー中は本人がいないと空になる）
+   * **ログインしていない人のホームにタブは無い**（`GuestHome`）。古い共有リンクの `?scope=following`・`?scope=featured` で来たら
+   * 「すべて」（新しい順）へ戻す（フォロー中は本人がいないと空になる。おすすめの順だと「新着」の見出しとずれる）
    */
   const scopeDecidedRef = React.useRef(false);
   React.useEffect(() => {
     if (authLoading || surface !== "home") return;
     if (!isAuthenticated) {
       scopeDecidedRef.current = false;
-      if (filters.scope === "following") setFilters({ scope: "all" });
+      // ログインの前のホームは「新着 みんなの写真」（新しい順）だけ。古いリンクの `?scope=featured`・`following` で来ても新しい順に戻す
+      // （見出しと並び順をずらさない）
+      if (filters.scope && filters.scope !== "all") setFilters({ scope: "all" });
       return;
     }
     // 決めるのは確定した1回だけ（利用者が別のタブを押したあとに戻さない）
@@ -167,6 +170,11 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     if (q.has("scope") || q.has("photo")) return;
     setFilters({ scope: "following" });
   }, [authLoading, isAuthenticated, filters.scope, setFilters, surface]);
+
+  // 確かめ終わってログインしていなかったら、ちらつき止めの印を外す（控えが古いだけの人にも、すぐログインの前のホームを出す）
+  React.useEffect(() => {
+    if (!authLoading && !isAuthenticated) clearSignedInHint();
+  }, [authLoading, isAuthenticated]);
 
   const onHomeScope = React.useCallback((next: HomeTabKey) => setFilters({ scope: next }), [setFilters]);
 
@@ -544,9 +552,17 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
           前は写真と「場所から探す」を最初の画面に（`GuestHome`）、あとはフォロー中の新着と投稿・メッセージ・行きたい場所を近くに（`MemberHome`）。
           `?photo=` の扱い（下）と写真の一覧・絞り込みの状態はどちらも同じものを見る */}
       {surface === "home" && !member ? (
+        <>
+        {/* ログインを確かめている間（静的な HTML も同じ）: ログインしていそうな端末ではログインの前のホームを隠し、
+            ログインのあとの形の骨組みを出す（どちらのホームも一瞬出さない・`lib/utils/signedInHint.ts`）。
+            ログインの前のホームは HTML に残る（検索の入口: h1・写真・地図のリンク） */}
+        {authLoading && <div {...{ [SHOW_WHEN_SIGNED_IN_ATTR]: "" }} data-testid="home-auth-pending"><MemberHomeSkeleton /></div>}
+        <div {...(authLoading ? { [HIDE_WHEN_SIGNED_IN_ATTR]: "" } : {})}>
         <GuestHome locale={loc} heading={headingBlock} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                    placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
-                   discover={discoverRail} />
+                   discover={discoverRail} checking={authLoading} />
+        </div>
+        </>
       ) : surface === "home" ? (
         <>
           {headingBlock}

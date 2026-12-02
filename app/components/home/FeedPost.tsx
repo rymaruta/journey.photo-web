@@ -78,6 +78,8 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
     const { isAuthenticated, loading: authLoading } = useAuth();
     const { showToast } = useToast();
     const { liked, count, pending, toggle } = usePhotoLikes(photo.id, photo.likes ?? 0, isAuthenticated, authLoading, { knownLiked: likedKnown });
+    // いいね済みなのに「0件」と出さない（一覧の数は前に引いた控えで、本人のいいねが入る前のことがある）
+    const likeCount = liked ? Math.max(count, 1) : count;
     const hydrated = useAfterHydration();
     const name = photo.displayName || (isJa ? "旅人" : "Traveler");
     const place = (photo.location ?? "").trim();
@@ -109,7 +111,7 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
         <article className="border-b border-line pb-3" data-testid="feed-post" data-photo-id={photo.id}
                  aria-label={isJa ? `${name}の写真` : `Photo by ${name}`}>
             {/* 撮った人の行 */}
-            <div className="flex items-center gap-2.5 px-4 lg:px-0" style={{ minHeight: 56 }}>
+            <div className="flex items-center gap-2.5 px-4 sm:px-0" style={{ minHeight: 56 }}>
                 <span aria-hidden="true" className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-surface-3 text-white font-semibold"
                       style={{ width: 36, height: 36, fontSize: "14px" }}>
                     {Array.from(name)[0]}
@@ -125,7 +127,7 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
 
             {/* 写真（押すと写真の頁）。高さは比で先に取る */}
             <Link href={href} prefetch={false} data-photo-id={photo.id}
-                  className="relative block overflow-hidden lg:rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                  className="relative block overflow-hidden sm:rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                   style={{ aspectRatio: String(feedAspect(photo)), backgroundColor: photo.dominantColor ?? "var(--color-surface)", touchAction: "manipulation" }}>
                 <Thumb photo={photo} alt={alt} sizes="(min-width: 1024px) 520px, 100vw" cellAspect={feedAspect(photo)}
                        priority={priority} highPriority={priority} />
@@ -133,9 +135,9 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
 
             {/* 操作の行（いいね・コメント・送る　…　行きたい） */}
             {/* 当たりは 44・隣の中心は 50 以上離す（人間工学の「必ず」3） */}
-            <div className="flex items-center gap-1.5 px-2 lg:-mx-2.5" style={{ minHeight: 48 }}>
+            <div className="flex items-center gap-1.5 px-2 sm:px-0 sm:-mx-2.5" style={{ minHeight: 48 }}>
                 <button type="button" onClick={() => void onLike()} disabled={pending}
-                        aria-pressed={liked} aria-label={isJa ? `いいね ${count}件` : `Like, ${count}`}
+                        aria-pressed={liked} aria-label={isJa ? `いいね ${likeCount}件` : `Like, ${likeCount}`}
                         data-testid="feed-like" className={iconBtn} style={iconBox}>
                     {liked ? <HeartSolid aria-hidden="true" style={icon} /> : <HeartIcon aria-hidden="true" style={icon} />}
                 </button>
@@ -155,9 +157,9 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
             </div>
 
             {/* いいねの数・説明・コメント */}
-            <div className="flex flex-col gap-1 px-4 lg:px-0">
+            <div className="flex flex-col gap-1 px-4 sm:px-0">
                 <p className="m-0 font-semibold text-white tabular-nums" style={{ fontSize: "14px", lineHeight: "20px" }}>
-                    {isJa ? `いいね ${count.toLocaleString()}件` : `${count.toLocaleString()} ${count === 1 ? "like" : "likes"}`}
+                    {isJa ? `いいね ${likeCount.toLocaleString()}件` : `${likeCount.toLocaleString()} ${likeCount === 1 ? "like" : "likes"}`}
                 </p>
                 {caption && (
                     <p className="m-0 text-white line-clamp-2 wrap-anywhere" style={{ fontSize: "14px", lineHeight: "20px" }}>

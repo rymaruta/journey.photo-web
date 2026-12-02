@@ -7,6 +7,8 @@ import HomeJapanMap from "./components/HomeJapanMap";
 import { homeSeasonalSpots } from "../lib/data/spotTopics";
 import { homeSpotEntryData, homeMapTopSpots } from "../lib/data/homeSpotEntry";
 import { homePlaceCards } from "../lib/data/homePlaceTiles";
+import { cognitoConfig } from "../lib/auth/config";
+import { SIGNED_IN_HINT_CSS, signedInHintScript } from "../lib/utils/signedInHint";
 
 // OGP 画像は**固定の代表画像**（`SHARE_IMAGE`・2026-10-31 #432）。利用者の最新の投稿
 // （2026-10-31 はスーパーのぶどう）が共有カードと Google の検索結果に出ていた
@@ -57,8 +59,13 @@ export default async function Page() {
     const structuredData = generateHomeStructuredData(photos.filter((p) => p.published !== false));
     const entry = homeSpotEntryData();
 
+    const hint = signedInHintScript(cognitoConfig.clientId);
     return (
         <>
+            {/* ログインしていそうな端末では、描く前にログインの前のホームを隠して骨組みを出す（ちらつき止め・`lib/utils/signedInHint.ts`）。
+                クローラーには控えが無いので、下の HTML はそのまま見える */}
+            <style dangerouslySetInnerHTML={{ __html: SIGNED_IN_HINT_CSS }} />
+            {hint && <script dangerouslySetInnerHTML={{ __html: hint }} />}
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c").replace(/>/g, "\\u003e") }}

@@ -49,6 +49,17 @@ describe("HeaderMessagesLink", () => {
         expect(screen.queryByTestId("header-messages-badge")).toBeNull();
     });
 
+    it("読めなかったあとは、組み直したときにもう一度引く（失敗の答えを使い回さない）", async () => {
+        dm.status = 500;
+        const first = render(<HeaderMessagesLink />);
+        await waitFor(() => expect(dm.calls).toBe(1));
+        first.unmount();
+        dm.status = 200;
+        render(<HeaderMessagesLink />);
+        await screen.findByRole("link", { name: "メッセージ 未読 2件" });
+        expect(dm.calls).toBe(2);
+    });
+
     it("ログインしていなければ出さない・引かない", () => {
         authState.current = { isAuthenticated: false, userId: null };
         const { container } = render(<HeaderMessagesLink />);

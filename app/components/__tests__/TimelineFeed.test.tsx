@@ -69,6 +69,7 @@ beforeEach(() => {
     api.calls.length = 0;
     api.likes = [];
     api.spots = [];
+    sessionStorage.clear();
 });
 
 describe("TimelineFeed（フォロー中を1枚ずつ）", () => {
@@ -219,6 +220,48 @@ describe("TimelineFeed（フォロー中を1枚ずつ）", () => {
         act(() => { follow.listeners.forEach((fn) => fn()); });
         await waitFor(() => expect(screen.getByTestId("feed-loading")).toBeTruthy());
         expect(screen.queryByTestId("following-zero")).toBeNull();
+    });
+
+    it("いいね済みなら件数は1以上（控えの数が 0 でも「いいね 0件」と出さない）", async () => {
+        api.likes = ["c0"];
+        photosState.current = { photos: [{ id: "c0", src: "https://cdn/c0.jpg", userId: "A", displayName: "Aさん", createdAt: "2026-09-10T10:00:00Z", likes: 0 }], loading: false, loaded: true, failed: false };
+        follow.fetch.mockResolvedValue(new Set(["A"]));
+        render(<Feed />);
+        await waitFor(() => expect(within(postOf("c0")).getByTestId("feed-like").getAttribute("aria-pressed")).toBe("true"));
+        expect(within(postOf("c0")).getByText("いいね 1件")).toBeTruthy();
+    });
+
+    it("「さらに表示」で広げた数は、戻ったとき（組み直し）にも残す", async () => {
+        photosState.current = {
+            photos: Array.from({ length: 45 }, (_, i) => ({ id: `m${i}`, src: `https://cdn/m${i}.jpg`, userId: "A", displayName: "Aさん", createdAt: new Date(Date.UTC(2026, 8, 1, 0, 0, 0) + i * 60_000).toISOString() })),
+            loading: false, loaded: true, failed: false,
+        };
+        follow.fetch.mockResolvedValue(new Set(["A"]));
+        const { unmount } = render(<Feed />);
+        await waitFor(() => expect(postIds()).toHaveLength(20));
+        fireEvent.click(screen.getByTestId("feed-more"));
+        await waitFor(() => expect(postIds()).toHaveLength(40));
+        unmount();
+        render(<Feed />);
+        await waitFor(() => expect(postIds()).toHaveLength(40));
+    });
+
+    it("おすすめの人に同じ表示名が並んでも、@ の名前で見分けられる（同じ人は1人）", async () => {
+        photosState.current = {
+            photos: [
+                { id: "x1", src: "https://cdn/x1.jpg", userId: "X", displayName: "旅人", uploaderUsername: "tabi_x", createdAt: "2026-09-10T10:00:00Z" },
+                { id: "x2", src: "https://cdn/x2.jpg", userId: "X", displayName: "旅人", uploaderUsername: "tabi_x", createdAt: "2026-09-09T10:00:00Z" },
+                { id: "y1", src: "https://cdn/y1.jpg", userId: "Y", displayName: "旅人", uploaderUsername: "tabi_y", createdAt: "2026-09-08T10:00:00Z" },
+            ],
+            loading: false, loaded: true, failed: false,
+        };
+        follow.fetch.mockResolvedValue(new Set());
+        render(<Feed />);
+        const people = await screen.findByTestId("suggested-people");
+        const rows = within(people).getAllByRole("listitem").map((li) => li.textContent ?? "");
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toContain("@tabi_x");
+        expect(rows[1]).toContain("@tabi_y");
     });
 
     it("ログインしていなければ何も描かず、一覧も取りに行かない（ログインの前のホームにこのタブは無い）", () => {

@@ -6,12 +6,14 @@ import type { Photo } from "@/lib/data/photos";
 import type { HomePlaceCard } from "@/lib/data/homePlaceTiles";
 import type { HomeSeasonal } from "@/lib/data/spotTopics";
 import { useSavedSpots } from "@/lib/hooks/useSavedSpots";
+import { useIsWide } from "@/lib/hooks/useIsWide";
 import { nextTabIndex } from "@/lib/utils/tabKeys";
 import { ROUTES } from "@/lib/routes";
 import HomeMosaic from "../HomeMosaic";
 import SpotsEntry from "../SpotsEntry";
 import StickyTabRow from "../StickyTabRow";
 import TimelineFeed from "../TimelineFeed";
+import FeedSkeleton from "./FeedSkeleton";
 import { TAB_ON, TAB_OFF, TAB_BASE, TAB_ROW } from "../tabStyles";
 import { EmptyState, ErrorState } from "../StateViews";
 import PlaceTiles from "./PlaceTiles";
@@ -80,6 +82,7 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
 }) {
     const en = locale === "en";
     const spots = useSavedSpots(true, false);
+    const wide = useIsWide();
     const active: HomeTabKey = scope === "following" ? "following" : "featured";
 
     const onKeyDown = React.useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -110,7 +113,7 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
             {recommended.length > GUEST_FIRST_RING && (
                 <HomeMosaic photos={recommended.slice(GUEST_FIRST_RING) as Photo[]} locale={locale} priorityCount={0} firstPostIds={firstPostIds} />
             )}
-            <div className="pt-7"><HomeMoreRows map={map} signedIn /></div>
+            <div className="pt-7"><HomeMoreRows map={map} signedIn locale={locale} /></div>
         </>
     );
 
@@ -141,10 +144,31 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
                         : recommendedPanel}
                 </div>
             </div>
-            <aside className="hidden lg:block lg:sticky lg:top-[calc(var(--header-h)_+_16px)] lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)] lg:overflow-y-auto no-scrollbar pt-2"
-                   data-testid="home-rail" aria-label={en ? "You" : "あなた"}>
-                <MemberRail userId={userId} locale={locale} photos={allPhotos} spots={spots} />
-            </aside>
+            {/* **PC のときだけ組む**（2026-12-02 確かめ役）。CSS で隠すだけだと、スマホでも見えない柱がフォローの数（`GET /users/{自分}/follow`）と
+                行きたい場所の札を引いていた。幅は `useIsWide`（静的な HTML と最初の描画はスマホの形） */}
+            {wide && (
+                <aside className="hidden lg:block lg:sticky lg:top-[calc(var(--header-h)_+_16px)] lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)] lg:overflow-y-auto no-scrollbar pt-2"
+                       data-testid="home-rail" aria-label={en ? "You" : "あなた"}>
+                    <MemberRail userId={userId} locale={locale} photos={allPhotos} spots={spots} />
+                </aside>
+            )}
         </div>
     );
 }
+
+/**
+ * **ログインを確かめている間の骨組み**（ログインしていそうな端末だけに出る・`lib/utils/signedInHint.ts`）。
+ * ログインのあとのホームと同じ並び（輪の列 → タブの行 → 投稿の形）で高さを取り、確かめ終わって中身に替わっても位置が飛ばない
+ */
+export function MemberHomeSkeleton() {
+    return (
+        <div className="w-full max-w-xl mx-auto lg:max-w-[520px] lg:mx-0" aria-busy="true">
+            <div aria-hidden="true" className="flex gap-4 py-2" style={{ minHeight: 96 }}>
+                {[0, 1, 2, 3].map((k) => <span key={k} className="rounded-full bg-surface-4" style={{ width: 66, height: 66 }} />)}
+            </div>
+            <div aria-hidden="true" className="border-b border-line mb-1" style={{ height: 45 }} />
+            <div className="-mx-4 sm:mx-0"><FeedSkeleton locale="ja" /></div>
+        </div>
+    );
+}
+

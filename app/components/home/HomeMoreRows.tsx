@@ -27,7 +27,8 @@ const subscribeHash = (fn: () => void) => {
  * - **スワイプで探す** … 観光スポットを写真のスワイプで選ぶ画面（`/swipe`）。一度始めた端末は「続きから選ぶ」
  * - **今週のお題** … 今週のお題のタグの写真（さがす）。お題は描いたあとに決める（静的な HTML はさがすの頁へ）
  */
-export default function HomeMoreRows({ map, signedIn }: { map: React.ReactNode; signedIn: boolean }) {
+export default function HomeMoreRows({ map, signedIn, locale = "ja" }: { map: React.ReactNode; signedIn: boolean; locale?: "ja" | "en" }) {
+    const en = locale === "en";
     // 今週のお題と「一度スワイプを始めたか」は見ている端末の日付と覚えで決まるので、描いたあとに読む（静的な HTML には焼かない）。
     // お題は決まった一覧の1つを返す（同じ週なら同じもの）
     const theme = React.useSyncExternalStore(subscribeNone, () => weeklyThemeFor(), () => null);
@@ -40,14 +41,14 @@ export default function HomeMoreRows({ map, signedIn }: { map: React.ReactNode; 
     const isOpen = open;
 
     return (
-        <nav aria-label="ほかの探し方" className="flex flex-col gap-3" data-testid="home-more-rows">
+        <nav aria-label={en ? "More ways to explore" : "ほかの探し方"} className="flex flex-col gap-3" data-testid="home-more-rows">
             <details className={CARD} open={isOpen} data-testid="home-map-details"
                      onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
                 <summary className={`${ROW_TALL} cursor-pointer list-none [&::-webkit-details-marker]:hidden`} data-testid="home-map-row">
                     <span className={ROW_ICON_BOX}><MapIcon aria-hidden="true" className={ROW_ICON} /></span>
                     <span className="flex-1 min-w-0">
-                        <span className={ROW_TITLE}>日本地図から探す</span>
-                        <span className={ROW_SUB}>地方と県を地図で選ぶ</span>
+                        <span className={ROW_TITLE}>{en ? "Find on the map of Japan" : "日本地図から探す"}</span>
+                        <span className={ROW_SUB}>{en ? "Pick a region and prefecture on the map" : "地方と県を地図で選ぶ"}</span>
                     </span>
                     <ChevronRightIcon aria-hidden="true" className={`${ROW_CHEVRON} transition-transform ${isOpen ? "rotate-90" : ""}`} />
                 </summary>
@@ -58,8 +59,8 @@ export default function HomeMoreRows({ map, signedIn }: { map: React.ReactNode; 
                     <Link href={ROUTES.SWIPE} prefetch={false} className={ROW_TALL} data-testid="home-swipe-row">
                         <span className={ROW_ICON_BOX}><ArrowsRightLeftIcon aria-hidden="true" className={ROW_ICON} /></span>
                         <span className="flex-1 min-w-0">
-                            <span className={ROW_TITLE}>スワイプで探す</span>
-                            <span className={ROW_SUB}>{swipeStarted ? "続きから選ぶ" : signedIn ? "右へスワイプで行きたい場所に" : "ログインなしで始められます"}</span>
+                            <span className={ROW_TITLE}>{en ? "Swipe to explore" : "スワイプで探す"}</span>
+                            <span className={ROW_SUB}>{swipeStarted ? (en ? "Continue" : "続きから選ぶ") : signedIn ? (en ? "Swipe right to save" : "右へスワイプで行きたい場所に") : (en ? "No sign-in needed" : "ログインなしで始められます")}</span>
                         </span>
                         <ChevronRightIcon aria-hidden="true" className={ROW_CHEVRON} />
                     </Link>
@@ -69,8 +70,8 @@ export default function HomeMoreRows({ map, signedIn }: { map: React.ReactNode; 
                           className={ROW_TALL} data-testid="home-theme-row">
                         <span className={ROW_ICON_BOX}><HashtagIcon aria-hidden="true" className={ROW_ICON} /></span>
                         <span className="flex-1 min-w-0">
-                            <span className={ROW_TITLE}>今週のお題{theme ? `「${theme.title.ja}」` : ""}</span>
-                            <span className={ROW_SUB}>みんなで同じテーマを撮る</span>
+                            <span className={ROW_TITLE}>{en ? `This week's theme${theme ? `: ${theme.title.en}` : ""}` : `今週のお題${theme ? `「${theme.title.ja}」` : ""}`}</span>
+                            <span className={ROW_SUB}>{en ? "Everyone shoots the same theme" : "みんなで同じテーマを撮る"}</span>
                         </span>
                         <ChevronRightIcon aria-hidden="true" className={ROW_CHEVRON} />
                     </Link>

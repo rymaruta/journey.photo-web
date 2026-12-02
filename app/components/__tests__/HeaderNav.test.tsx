@@ -169,7 +169,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         render(<HeaderNav />);
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
         const controls = Array.from(nav.querySelectorAll("a, button"));
-        expect(controls.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["ログイン", "登録", "メニューを開く"]);
+        expect(controls.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["ログイン", "新規登録", "メニューを開く"]);
     });
 });
 
@@ -195,7 +195,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
     it("「登録」: 未ログインだけ・文字リンク（next/link）・行き先は /signup・当たり 44px（見た目 36 + 上下 4 の広げ）・白の塗りに墨", () => {
         setRole("anonymous");
         render(<HeaderNav />);
-        const link = screen.getByRole("link", { name: "登録" });
+        const link = screen.getByRole("link", { name: "新規登録" });
         expect(link.getAttribute("href")).toBe("/signup");
         expect(link.tagName).toBe("A");
         expect(link.className, "当たりを 44px に広げる指定").toContain("before:-inset-y-[4px]");
@@ -245,9 +245,9 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
         expect(screen.getByRole("navigation", { name: "ヘッダー" }).className.split(/\s+/)).toContain("gap-2");
     });
 
-    it("☰ の中の行は「登録」（ヘッダーと同じ呼び名・labels.ja）", async () => {
+    it("☰ の中の行は「新規登録」（ヘッダーと同じ呼び名・labels.ja）", async () => {
         const { ja } = await import("../../i18n/labels");
-        expect(ja.navigation?.signup).toBe("登録");
+        expect(ja.navigation?.signup).toBe("新規登録");
     });
 
     it("ログイン済みには出さない（ログイン済みの見え方は今のまま）", () => {
@@ -255,7 +255,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
             setRole(role);
             const { unmount } = render(<HeaderNav />);
             expect(screen.queryByRole("link", { name: "ログイン" })).toBeNull();
-            expect(screen.queryByRole("link", { name: "登録" })).toBeNull();
+            expect(screen.queryByRole("link", { name: "新規登録" })).toBeNull();
             unmount();
         }
     });
@@ -265,7 +265,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
         authState.current = { ...authState.current, loading: true };
         render(<HeaderNav />);
         expect(screen.queryByRole("link", { name: "ログイン" })).toBeNull();
-        expect(screen.queryByRole("link", { name: "登録" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "新規登録" })).toBeNull();
     });
 
     it("ログイン・新規登録の画面そのものでは出さない", () => {
@@ -274,7 +274,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
             pathname.current = p;
             const { unmount } = render(<HeaderNav />);
             expect(screen.queryByRole("link", { name: "ログイン" })).toBeNull();
-            expect(screen.queryByRole("link", { name: "登録" })).toBeNull();
+            expect(screen.queryByRole("link", { name: "新規登録" })).toBeNull();
             unmount();
         }
     });
@@ -282,7 +282,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
     it("押すと nav_click（area=header・dest=signup）", () => {
         setRole("anonymous");
         render(<HeaderNav />);
-        const link = screen.getByRole("link", { name: "登録" });
+        const link = screen.getByRole("link", { name: "新規登録" });
         link.addEventListener("click", (e) => e.preventDefault());
         fireEvent.click(link);
         expect(gtag.mock.calls.filter((c) => c[1] === "nav_click").map((c) => c[2])).toEqual([
