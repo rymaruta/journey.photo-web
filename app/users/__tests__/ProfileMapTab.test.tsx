@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import type { Photo } from "@/lib/data/photos";
 
-// 地図（Leaflet）は描かない。渡されたピンと、押したときの選択だけ見る
+// 地図は描かない。渡されたピンと、押したときの選択だけ見る
 vi.mock("next/dynamic", () => ({
     default: () => function FakeMap({ photos, onSelect }: { photos: { id: string }[]; onSelect: (s: unknown) => void }) {
         return (

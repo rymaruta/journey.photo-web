@@ -82,7 +82,7 @@ describe("E2E スモークが見る範囲", () => {
     it("一問の札は /search の search-quiz-entry で引き、実装がその目印を持つ", () => {
         expect(script, "トップで一問の札を引いている").not.toContain("[data-testid='home-quiz-entry'][href='/q']");
         expect(script).toContain("[data-testid='search-quiz-entry'][href='/q']");
-        const cards = read("app/components/HomeTopCards.tsx");
+        const cards = read("app/components/QuizCard.tsx");
         expect(cards).toContain('testId = "search-quiz-entry"');
         expect(cards, "ホームの札に一問が戻った").not.toContain('testId="home-quiz-entry"');
         expect(read("app/GalleryPageClient.tsx")).toContain("<QuizCard ");

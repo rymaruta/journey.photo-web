@@ -108,7 +108,7 @@ type UserProfile = {
 };
 
 
-// Leaflet は window 依存のため SSG では読み込まない
+// 地図は window 依存のため SSG では読み込まない
 
 /**
  * ストーリーの一覧（24時間で消える投稿）。owner:「ストーリー見れる場所も
@@ -683,6 +683,12 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // 内訳を添えて**食い違いの理由が分かるようにする。
     const hiddenCount = isOwner ? postCount - publishedPhotos.length : 0;
     const [tab, setTab] = useState<TabKey>("posts");
+    /**
+     * マップの札を一度でも開いたか。**開いたら、札を替えても地図を消さずに隠すだけにする**（札 journey.photo-ios#798）。
+     * 札を行き来するたびに地図を作り直すと、Apple の地図の表示（とトークン）がその回数だけ増える
+     */
+    const [mapOpened, setMapOpened] = useState(false);
+    if (tab === "map" && !mapOpened) setMapOpened(true);
     // 札の並び（本人と人で違う）。スワイプの callback が古い並びを掴まないよう ref でも持つ
     const tabOrder = isOwner ? OWNER_TABS : VISITOR_TABS;
     const tabOrderRef = useRef(tabOrder);
@@ -854,7 +860,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const swallowClickRef = useRef(false);
     const onTabPointerDown = useCallback((e: React.PointerEvent) => {
         // **地図（マップの札）の中で始まる操作は拾わない**——地図を横に動かすたびに札が替わる
-        if ((e.target as Element | null)?.closest?.(".leaflet-container")) { swipeStartRef.current = null; return; }
+        if ((e.target as Element | null)?.closest?.(".photo-map-shell")) { swipeStartRef.current = null; return; }
         swipeStartRef.current = { x: e.clientX, y: e.clientY };
         // **新しい指が触れたら、前回の「食う札」は捨てる。**
         // 札を下ろす経路が click と pointercancel しか無かったので、
@@ -1752,7 +1758,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 )}
                 </div>
 
-                {/* タブ内容: 横スワイプでタブ切替。Leaflet 地図内で始まる操作だけ除外
+                {/* タブ内容: 横スワイプでタブ切替。地図の中で始まる操作だけ除外
                      */}
                 <div
                     data-testid="tab-swipe-area"
@@ -1803,9 +1809,10 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     </div>
                 )}
 
-                {/* マップの札（人のページ・束 1 U6）: この人の公開写真の地図 */}
-                {tab === "map" && (
-                    <div role="tabpanel" id="profile-panel-map" aria-labelledby="profile-tab-map" className="pt-2 pb-8 -mx-4 sm:mx-0">
+                {/* マップの札（人のページ・束 1 U6）: この人の公開写真の地図。一度開いたら隠すだけ（上の `mapOpened`） */}
+                {mapOpened && (
+                    <div role="tabpanel" id="profile-panel-map" aria-labelledby="profile-tab-map" className="pt-2 pb-8 -mx-4 sm:mx-0"
+                         hidden={tab !== "map"}>
                         {photosResolved
                             ? <ProfileMapTab photos={visiblePhotos} locale={locale === "en" ? "en" : "ja"} />
                             : <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="profile-map-loading" />}

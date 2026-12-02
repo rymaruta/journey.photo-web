@@ -131,17 +131,25 @@ const EXEMPT: Array<[string, string, string]> = [
      + "サーバー側（`lib/data/spotLink.ts` の `spotIndexItemsForArea`・`lib/data/spotIndexPhotos.ts`）で解いた形から受け取る"],
     ["app/components/SpotPhotoParts.tsx", "img.currentSrc || img.src",
      "上の札の写真が水和の前に壊れて見えたときの読み直し（2026-11-10）。いま描いている `<img>` と同じ場所をもう1回読むだけで、新しい URL は作らない"],
-    ["app/components/PhotoMap.tsx", "coverSrc",
+    ["lib/map/mapkitLoader.ts", "MAPKIT_SCRIPT_URL",
+     "画像ではなく、Apple の地図（MapKit JS）の読み込みの札（`<script>` の src・札 journey.photo-ios#798）。"
+     + "Apple の決まった置き場（cdn.apple-mapkit.com）から読むもので、利用者が上げた写真ではない"],
+    ["app/components/map/mapPins.ts", "coverSrc",
      "地図の観光スポットのピンの写真の丸（iOS の `SpotMapMarker`・2026-10-31 束 2）。`MapSpotList` の行と同じ値"
      + "（`SpotPin.cover.src`）で、利用者が上げた写真ではない。サーバー側（`lib/data/spotLink.ts` の `spotPins`）で解いた形から受け取る"],
     ["app/components/SpotTopicLists.tsx", "c.cover.src",
      "切り口の頁（国・テーマ・季節・2026-10-11）のカードの代表写真。`SpotGuideClient` と同じ値"
      + "（`spotCoverImage`）のサイト内のパスかそのサムネ（`/images/spots/thumb/…`）。"
      + "利用者が上げた写真ではない。サーバー側（`lib/data/spotTopics.ts`）で解いた形から受け取る"],
-    ["app/components/HomeTopCards.tsx", "imageUrl",
-     "ホームの上段の札（2026-10-31 束 1 H2）の写真。今日の一問の写真（`quiz.photo.thumbUrl`／`url`＝下の "
-     + "`DailyQuizClient` と同じ値）と、いまの季節の観光スポットの1件目（`SpotsEntry` の `s.src` と同じ値）だけ。"
-     + "**利用者が上げた写真ではない**（テーマの札の写真は `Thumb` を通す）"],
+    ["app/components/QuizCard.tsx", "imageUrl",
+     "「さがす」の先頭の今日の一問の札（2026-12-02 にホームの上段の札 `HomeTopCards` から切り出した）の写真。"
+     + "今日の一問の写真（`quiz.photo.thumbUrl`／`url`＝下の `DailyQuizClient` と同じ値）だけ。**利用者が上げた写真ではない**"],
+    ["app/components/home/PlaceTiles.tsx", "c.src",
+     "ホームの「場所から探す」の札（2026-12-02 札 journey.photo-ios#796）の写真。台帳 `lib/data/homePlaceTiles.ts` に書いた"
+     + "サイトの中の縮小版（`/images/home-places/<県>.jpg`）。**利用者が上げた写真ではない**"],
+    ["app/components/home/SavedSpotsShelf.tsx", "card.src",
+     "ホームの行きたい場所の棚（2026-12-02）の観光スポットの代表写真。スポットの検索の索引（`spotSearchFeed.ts` の `image.src`＝"
+     + "`spotCoverImage` のサイト内のパスかそのサムネ）。**利用者が上げた写真ではない**（撮影地の写真は `Thumb` を通す）"],
     ["app/components/SpotsEntry.tsx", "s.src",
      "ホームの「いまの季節の観光スポット」の写真。上と同じ値（`homeSeasonalSpots`）で、"
      + "ビルド時にサーバーが選んで props で渡す。利用者が上げた写真ではない"],

@@ -6,7 +6,7 @@ import { render, screen, within, act, fireEvent } from "@testing-library/react";
 import type { Photo } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 
-// 撮影地マップ（/map）。地図そのもの（Leaflet）は jsdom で描けないので
+// 撮影地マップ（/map）。地図そのもの（Apple の地図・予備の MapLibre）は jsdom で描けないので
 // 差し替え、**何を地図に渡したか**と、地図の外側の文言・一覧を見る。
 
 const photosState = vi.hoisted(() => ({ current: [] as Photo[], loaded: true, failed: false }));
@@ -40,7 +40,7 @@ vi.mock("../../components/PhotoMap", async (importOriginal) => {
             selectedSpotSlug?: string | null;
         }) => {
             mapProps.last = { ids: photos.map((p) => p.id) };
-            // ピンを押したことにする口（本物の Leaflet は jsdom で描けない）
+            // ピンを押したことにする口（本物の地図は jsdom で描けない）
             mapProps.select = onSelect ?? null;
             mapProps.searchArea = onSearchArea ?? null;
             mapProps.areaActive = !!areaActive;

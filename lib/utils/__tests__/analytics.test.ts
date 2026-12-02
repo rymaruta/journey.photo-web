@@ -197,12 +197,14 @@ describe("uploadErrorReason", () => {
 describe("login_prompt", () => {
     it("決まった trigger だけ送る。範囲外はイベントごと送らない", () => {
         const calls = capture();
-        for (const t of ["like", "save", "follow", "comment", "following_tab"] as const) track("login_prompt", { trigger: t });
-        expect(calls.map((c) => (c[2] as { trigger: string }).trigger)).toEqual(["like", "save", "follow", "comment", "following_tab"]);
+        for (const t of ["like", "save", "follow", "comment"] as const) track("login_prompt", { trigger: t });
+        expect(calls.map((c) => (c[2] as { trigger: string }).trigger)).toEqual(["like", "save", "follow", "comment"]);
         track("login_prompt", { trigger: "https://evil.example/x" } as never);
         track("login_prompt", { trigger: "photo-id-123" } as never);
         track("login_prompt", {} as never);
-        expect(calls).toHaveLength(5);
+        // 外した following_tab（2026-12-02）も送らない
+        track("login_prompt", { trigger: "following_tab" } as never);
+        expect(calls).toHaveLength(4);
         expect(sanitizeParams("login_prompt", { trigger: "like", url: "/photo/secret" })).toEqual({ trigger: "like" });
         expect(Object.keys(EVENT_SPEC.login_prompt)).toEqual(["trigger"]);
     });

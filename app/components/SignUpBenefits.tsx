@@ -9,7 +9,8 @@ import { useAuth } from "../auth/context";
 import Thumb from "./Thumb";
 import SignUpLoginLinks from "./SignUpLoginLinks";
 import {
-    SIGNUP_BENEFITS, SIGNUP_BENEFITS_HEADING, signupBenefitsSignupHref, showsSignupBenefits, type SignUpBenefitId,
+    SIGNUP_BENEFITS, SIGNUP_BENEFITS_HEADING, SIGNUP_BENEFITS_SIGNUP, SIGNUP_BENEFITS_LOGIN, signupBenefitsSignupHref, signupBenefitsLoginHref,
+    showsSignupBenefits, type SignUpBenefitId,
 } from "@/lib/auth/signupBenefits";
 
 const ICONS: Record<SignUpBenefitId, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
@@ -29,11 +30,17 @@ const ICONS: Record<SignUpBenefitId, React.ComponentType<React.SVGProps<SVGSVGEl
  * 押した先は今の登録の頁とログインの頁のまま（owner「アカウント登録画面は何も変えたくない」）。
  * 札は飾りではなく登録の頁へのリンク（押す回数 1回）。写真の上の印は白、真鍮は黒地の上の眉ラベルだけ。押せるものは 44px 以上。
  */
-export default function SignUpBenefits({ locale, photos = [], className = "" }: {
+export default function SignUpBenefits({ locale, photos = [], className = "", variant = "tiles" }: {
     locale: Locale;
     /** 札の絵の地に敷く写真（読めなければ地の色のまま） */
     photos?: ReadonlyArray<Photo>;
     className?: string;
+    /**
+     * 形。`tiles` は写真の地の札4枚（写真の頁）。`card` はホームの1枚の札（札 journey.photo-ios#796 の案の `.p-join`・2026-12-02）:
+     * 地 surface・縁 白8%・角 16 の札に、明朝 18 の題「登録するとできること」（写真の頁の札・iOS と同じ字）、丸い印と字の4行（2列）、
+     * 下に「新規登録」（白）と「ログイン」（線）を同じ幅で並べる。言葉と行き先はほかのログインのお願いと同じ（`SignUpLoginLinks`）
+     */
+    variant?: "tiles" | "card";
 }) {
     const auth = useAuth();
     const pathname = usePathname();
@@ -41,6 +48,41 @@ export default function SignUpBenefits({ locale, photos = [], className = "" }: 
     const isJa = locale !== "en";
     const signupHref = signupBenefitsSignupHref(pathname);
     const headingId = "signup-benefits-heading";
+    if (variant === "card") {
+        return (
+            <section aria-labelledby={headingId} data-testid="signup-benefits"
+                     className={`flex flex-col gap-3 p-4 rounded-2xl bg-surface border border-line ${className}`}>
+                <h2 id={headingId} className="m-0 font-serif font-bold text-white" style={{ fontSize: "18px", lineHeight: 1.3 }}>
+                    {isJa ? SIGNUP_BENEFITS_HEADING.ja : SIGNUP_BENEFITS_HEADING.en}
+                </h2>
+                <ul className="m-0 p-0 grid grid-cols-2 gap-x-3 gap-y-2.5" style={{ listStyle: "none" }}>
+                    {SIGNUP_BENEFITS.map((b) => {
+                        const Icon = ICONS[b.id];
+                        return (
+                            <li key={b.id} className="flex items-center gap-2 text-text-2" style={{ fontSize: "13px", lineHeight: 1.35 }}>
+                                <span aria-hidden="true" className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-surface-8" style={{ width: 30, height: 30 }}>
+                                    <Icon className="text-white" style={{ width: 16, height: 16 }} strokeWidth={2} />
+                                </span>
+                                {isJa ? b.ja : b.en}
+                            </li>
+                        );
+                    })}
+                </ul>
+                <div className="flex gap-2">
+                    <Link href={signupHref} prefetch={false} data-testid="signup-benefits-signup"
+                          className="flex-1 inline-flex items-center justify-center rounded-full bg-primary text-ink font-semibold no-underline hover:brightness-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                          style={{ minHeight: 44, fontSize: "15px", touchAction: "manipulation" }}>
+                        {isJa ? SIGNUP_BENEFITS_SIGNUP.ja : SIGNUP_BENEFITS_SIGNUP.en}
+                    </Link>
+                    <Link href={signupBenefitsLoginHref(pathname)} prefetch={false} data-testid="signup-benefits-login"
+                          className="flex-1 inline-flex items-center justify-center rounded-full border border-line-strong text-white font-semibold no-underline hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                          style={{ minHeight: 44, fontSize: "15px", touchAction: "manipulation" }}>
+                        {isJa ? SIGNUP_BENEFITS_LOGIN.ja : SIGNUP_BENEFITS_LOGIN.en}
+                    </Link>
+                </div>
+            </section>
+        );
+    }
     return (
         <section aria-labelledby={headingId} data-testid="signup-benefits"
                  className={`flex flex-col gap-3 ${className}`}>

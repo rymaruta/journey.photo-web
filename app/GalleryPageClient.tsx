@@ -6,8 +6,8 @@ import { categoryChipMap } from "@/lib/utils/categoryMap";
 import FilterBar from "./components/FilterBar";
 import DiscoverSections from "./search/DiscoverSections";
 import SpotSearchResults from "./search/SpotSearchResults";
-import DiscoverRail from "./components/DiscoverRail";
 import FeaturedSections from "./components/FeaturedSections";
+import DiscoverRail from "./components/DiscoverRail";
 import { useLocale } from "./i18n/context";
 import useGallery from "../lib/hooks/useGallery";
 import { useSearchTracking } from "../lib/hooks/useSearchTracking";
@@ -20,97 +20,22 @@ import { firstPostPhotoIds } from "@/lib/utils/homeFeed";
 import { usePhotos } from "../lib/hooks/usePhotos";
 import { useToast } from "../lib/hooks/useToast";
 import { useAuth } from "./auth/context";
-import TimelineFeed from "./components/TimelineFeed";
-import HomeMosaic from "./components/HomeMosaic";
-import { EmptyState, ErrorState, LoadingState } from "./components/StateViews";
-import SignUpBenefits from "./components/SignUpBenefits";
-import type { Photo } from "@/lib/data/photos";
-import { SIGNUP_BENEFITS_AFTER_INDEX, showsSignupBenefits } from "../lib/auth/signupBenefits";
-import HomeTopCards, { QuizCard } from "./components/HomeTopCards";
-import AppInstallCard from "./components/AppInstallCard";
-import SpotsEntry from "./components/SpotsEntry";
-import dynamic from "next/dynamic";
-import StickyTabRow from "./components/StickyTabRow";
+import { EmptyState } from "./components/StateViews";
+import { QuizCard } from "./components/QuizCard";
 import type { HomeSeasonal } from "../lib/data/spotTopics";
+import type { HomePlaceCard } from "../lib/data/homePlaceTiles";
 import { useMySaves } from "../lib/hooks/useMySaves";
-import { nextTabIndex } from "../lib/utils/tabKeys";
-import { TAB_ON, TAB_OFF, TAB_BASE, TAB_ROW } from "./components/tabStyles";
+import GuestHome from "./components/home/GuestHome";
+import MemberHome, { MemberHomeSkeleton, type HomeTabKey } from "./components/home/MemberHome";
+import { HIDE_WHEN_SIGNED_IN_ATTR, SHOW_WHEN_SIGNED_IN_ATTR, clearSignedInHint, markSignedInHintReady } from "../lib/utils/signedInHint";
+import OfflineBand from "./components/home/OfflineBand";
 import Link from "next/link";
 import { ROUTES } from "../lib/routes";
 import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "./components/chipStyles";
 
-/**
- * ストーリーの輪の列。**ホームの最初の JS に載せない**（マイページと同じ遅延読み込み・`UserProfileClient`）。
- * 投稿の下ごしらえ・ビューアまで抱える大きな部品で、未ログインでは何も描かない（静的書き出しの HTML にも出ない）。
- * CLAUDE.md の優先度「表示速度 > アプリ化」
- */
-const StoriesBar = dynamic(() => import("./components/stories/StoriesBar"), { ssr: false });
-
 // フィルタバーに出すタグ数の上限（枚数の多い順）。残りは検索で辿る
 const POPULAR_TAG_LIMIT = 10;
 
-/** ホームで優先して読む枚数。**大きい1枚＋最初の2枚の段＝3枚**（`HomeMosaic`）。
- *  2枚だと同じ段の右だけ遅れて出る */
-const HOME_PRIORITY_COUNT = 3;
-
-/**
- * ホームのタブ（おすすめ／フォロー中／新着）。**順番が矢印キーの順番**。
- * 3つとも同じ1つの面を入れ替えるので、`aria-controls` の行き先も1つ
- * （`role="tabpanel"` はその面に付ける）。
- */
-const HOME_TABS = [
-    { key: "featured", ja: "おすすめ", en: "For you" },
-    { key: "following", ja: "フォロー中", en: "Following" },
-    // 英語の名前は iOS の `HomeFeed.latest`（「Latest」）と同じ
-    { key: "all", ja: "新着", en: "Latest" },
-] as const;
-const HOME_PANEL_ID = "home-tabpanel";
-
-/**
- * 「おすすめ」で、いまの季節の撮影スポットの段の前に置く写真の数（iOS の `HomeFeed.seasonShelfAfter`・#417 ④）。
- * **大1→2→2 のひと回り**の切れ目なので、段の後ろの写真も大きい1枚から始まり、並びのリズムは変わらない
- */
-export const SEASON_SHELF_AFTER = 5;
-
-/**
- * **ホームの PC は「左に写真の並び（`HomeMosaic`）＋右の柱」**（owner の指示書 4・11・17:
- * 「PCではスマートフォン画面をそのまま横に引き伸ばすのではなく、
- * Webサイトとして最適なレイアウトを設計してください」）。
- *
- *   < 1024px … 写真の並びだけ（iOS の `HomeMosaic`・大きく1枚 → 2枚 → 2枚）
- *   ≥ 1024px … 左にフィード（**40rem＝640px**）／右に**発見の柱**（余りぜんぶ）
- *
- * **空いた横を埋めるのは別の中身。** スマホでは下部タブの「さがす」で
- * 辿る面を、PC では同じ画面に出す（柱の行き先も「さがす」の検索結果）。
- *
- * ## 余白の詰め方（2026-09-22・owner の指示）
- *
- * owner:「ホームの本文が 576px に制限され、1280px 幅で左右に大きな余白が
- * 残る問題を解消すること。ただし**無理に画面幅いっぱいへ引き伸ばさない**。
- * 中央フィードと右サイドバーのバランスを整える」。
- *
- *     画面   容器            フィード ＋ 隙間 ＋ 柱      画面に対して
- *     1024   1024−64=960     640 + 32 + 288 = 960        94%（余白 0）
- *     1152   1152−64=1088    640 + 32 + 416 = 1088       94%
- *     1280   1152 で頭打ち   同上                        85%（前は 72.5%）
- *     1920   同上            同上                        57%
- *
- * ⚠️ **フィードを 640px より広げない。** `Thumb` の派生は 512w までなので、
- * 箱を広げるほど引き伸ばしになる（`MOSAIC_HERO_SIZES` と `SPOT_HERO_SIZES` の
- * doc に同じ線が引いてある）。**「引き伸ばさない」は owner の言葉でもある。**
- *
- * **柱は `1fr`（余りぜんぶ）にする。** 固定幅にして `justify-center` で
- * 寄せると、見出し・タブと本文の左端が 16px ずれる
- * （実測: 見出し x=160 / カード x=176）。余りを柱に渡せば両端が揃う。
- */
-/**
- * タブが入れ替える面。**`aria-controls` の行き先**（`role="tab"` が
- * 指す先が無いと、読み上げがタブから中身へ飛べない）。
- *
- * **3つの枝それぞれを包む**（同時に描かれるのは1つだけなので id は重複しない）。
- * 外側をまとめて包まないのは、`surface === "search"` の枝まで
- * 「ホームのタブの面」にしてしまうため。
- */
 type SearchScopeKey = "all" | "photos" | "tags" | "places";
 /** 「さがす」の対象のチップ（iOS の `SearchScope.allCases` の順） */
 const SEARCH_SCOPES: ReadonlyArray<{ key: SearchScopeKey | "people"; ja: string; en: string }> = [
@@ -121,43 +46,6 @@ const SEARCH_SCOPES: ReadonlyArray<{ key: SearchScopeKey | "people"; ja: string;
   { key: "places", ja: "撮影地", en: "Places" },
 ];
 
-/**
- * タブの面の最低の高さ＝「見えている高さ − 見出し − 切り替えの行（44＋線 1＋下の間 12）」（iOS の `ProfileTabScroll.minPageHeight`）。
- * 短い一覧（0件の「フォロー中」など）へ替えても頁が縮んで送りの位置が詰められず、留まった行の真下から
- * 新しい一覧（または空の知らせ）が始まる（`StickyTabRow` の `resetKey` が行を上端へ戻す先が、いつも在る）
- */
-export const HOME_PANEL_MIN_HEIGHT = "calc(100dvh - var(--header-h) - 57px)";
-
-function HomePanel({ scope, children }: { scope: string; children: React.ReactNode }) {
-  return <div id={HOME_PANEL_ID} role="tabpanel" aria-labelledby={`home-tab-${scope}`} style={{ minHeight: HOME_PANEL_MIN_HEIGHT }}>{children}</div>;
-}
-
-function HomeColumns({ rail, children }: { rail: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-8 lg:items-start">
-      <div className="max-w-xl mx-auto lg:mx-0 lg:max-w-none">{children}</div>
-      {/* **狭い画面には出さない。** スマホの「さがす」は下部タブの別の面で、
-          ここに足すとモックに無いものが1画面に増える。
-
-          **高さを画面に収める。** 貼り付いたまま画面より高くなると、
-          下の節（機材）が**どうやっても読めない**——本文を送っても柱は
-          動かないので、届く手段が1つも無い（レビューが 1280×600 で計測）。
-          引くのはヘッダー ＋ 上の余白 16 ＋ 下部タブ（`--bottom-bar-h`・浮いた
-          カプセル62＋下の隙間22、safe-area 込みの実寸）＋ 下の余白 16。
-          下部タブを決め打ちの数で引くと、形が変わったとき柱がタブの裏に潜る
-          （57px の頃の「96px」のままカプセルにしたら 4px 潜った）。
-          **`overflow-y-auto` を付けられるのはこちらだけ**——「さがす」の
-          柱は並び替えの一覧が `absolute` で吊り下がるので、切り取る箱を
-          作ると隠れる。
-
-          **留まる位置は、留まった切り替えの行（44＋線 1＝45）の下。** 2026-11-04 に切り替えを留めた
-          （`StickyTabRow`）とき、柱は見出しの下 16 に留まったままで、上の 29px が行の裏に隠れた
-          （1280×900 の実測: 行の下端 117・柱の上端 88） */}
-      <aside className="hidden lg:block lg:sticky lg:top-[calc(var(--header-h)_+_45px_+_16px)] lg:max-h-[calc(100vh_-_var(--header-h)_-_45px_-_var(--bottom-bar-h,84px)_-_32px)] lg:overflow-y-auto" data-testid="home-rail">{rail}</aside>
-    </div>
-  );
-}
-
 type Props = {
   /**
    * どの面として描くか。
@@ -166,7 +54,7 @@ type Props = {
    * 写真・届く前・絞り込みの解除・トースト。この画面でいちばん手を入れた
    * 100行）を複製することになる。違うのは見せ方だけで、写真の一覧・
    * 絞り込みの状態・集約の数え上げは同じものを見ている。
-   *   `home`   … タブ（おすすめ／フォロー中／新着）＋写真の並び（新着は `HomeMosaic`）
+   *   `home`   … ログインの前は `GuestHome`、あとは `MemberHome`（タブ「フォロー中」「おすすめ」・2026-12-02 札 journey.photo-ios#796）
    *   `search` … 絞り込み＋件数＋サムネのグリッド
    */
   surface?: "home" | "search";
@@ -176,26 +64,22 @@ type Props = {
    */
   seasonalSpots?: HomeSeasonal | null;
   /**
-   * ホームの「撮影スポットを地図から探す」（`HomeJapanMap`・2026-11-09・owner の置き場の指示）。
-   * **写真のタブの面より上**（札・アプリの案内の下）に出す——写真の並びが長く、地図に辿り着く前に離れるのを避ける。
+   * ホームの「日本地図から探す」（`HomeJapanMap`）。2026-12-02（札 journey.photo-ios#796）から**ホームの下のほうの行**
+   * （`HomeMoreRows`）の中に畳んで置く。閉じていても HTML に在る（県のリンクは検索の入口）。
    * `app/page.tsx` が作って渡す（台帳を読むのはサーバー側）。ホームの `surface="home"` だけ
    */
   entryMap?: React.ReactNode;
+  /** ホームの「場所から探す」の札（6県・台帳 `lib/data/homePlaceTiles.ts` に件数を添えたもの。サーバーが渡す） */
+  placeCards?: readonly HomePlaceCard[];
 };
 
-export default function GalleryPageClient({ surface = "home", seasonalSpots = null, entryMap = null }: Props) {
+const NO_CARDS: readonly HomePlaceCard[] = [];
+
+export default function GalleryPageClient({ surface = "home", seasonalSpots = null, entryMap = null, placeCards = NO_CARDS }: Props) {
   const { locale, labels } = useLocale();
   const { showToast } = useToast();
   const { photos, loaded: photosLoaded, failed: photosFailed, retry: retryPhotos } = usePhotos();
   const { isAuthenticated, userId, loading: authLoading } = useAuth();
-  // 「登録するとできること」（札 journey.photo-ios#618 の案1・2026-11-15 判断で案C）: ログインしていない人にだけ、
-  // トップの並びのひと回り（5枚）の後ろに1回。登録とログインの頁は変えない。絵の地はその後ろに並ぶ写真から
-  const benefitsShown = showsSignupBenefits({ loading: authLoading, isAuthenticated });
-  const benefitsInsert = (list: ReadonlyArray<Photo>) =>
-    benefitsShown
-      ? { afterIndex: SIGNUP_BENEFITS_AFTER_INDEX,
-          node: <SignUpBenefits locale={locale === "en" ? "en" : "ja"} photos={list.slice(SIGNUP_BENEFITS_AFTER_INDEX + 1, SIGNUP_BENEFITS_AFTER_INDEX + 5)} /> }
-      : undefined;
   const ownUserId = isAuthenticated ? userId : null;
   // 保存した写真の id を**1回で**引いてカードに配る（写真ごとに聞きに行かせない）
   const saves = useMySaves(isAuthenticated, authLoading);
@@ -236,22 +120,8 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   useSearchTracking(filters.query, scopedPhotos.length);
 
   /**
-   * **ログイン中の既定は「自分」**（owner:「デフォルトは自分のみがいい」）。
-   *
-   * 静的HTMLと未ログインは「すべて」（検索の着地点はみんなの写真）。セッションが
-   * 確定してログイン中と分かった時点で、**URL がタブを指定していなければ**一度だけ
-   * 「自分」へ倒す。指定があればそれを尊重（開いて戻った）。**`?photo=` で来た
-   * 人も倒さない**——写真を名指しした共有リンク・通知で、その1枚が「自分」に
-   * 無ければ絞りを外す往復（トースト付き）になる。最初から「すべて」で開く。
-   * ログアウトしたら「すべて」に戻す（`mine` は本人の id が無いと意味を持たない）。
-   */
-  /**
-   * **おすすめに出せる写真が1枚でもあるか。**
-   *
-   * 「おすすめ」は運営が選んだ写真（`featured`）を先に、残りをいいねの多い順に並べる
-   * （iOS の `HomeFeed`・空にならない）。**既定にするのは選ばれた写真があるときだけ**
-   * ——無ければ運営の選んだものが1枚も無いタブになるので、新着を既定のままにする
-   * （静的HTML も新着のまま）。
+   * **おすすめに出せる写真が1枚でもあるか**（運営が選んだ写真・`featured`）。あれば「おすすめ」の頭に
+   * カテゴリごとの段（`FeaturedSections`）を出す。本番は 0 枚（2026-12-02 時点）
    */
   const hasFeatured = React.useMemo(() => PHOTOS.some((p) => p.featured === true), [PHOTOS]);
 
@@ -262,60 +132,53 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   /**
    * いま絞り込んでいるか（タブ以外の条件）。
    *
-   * **絞り込み中は「おすすめ」を出さない。** 絞った結果と関係ない写真が
+   * **絞り込み中は「おすすめ」の段を出さない。** 絞った結果と関係ない写真が
    * 並ぶと何を見ているか分からなくなる。ホームに絞り込みの欄は無いが、
    * `?q=` `?tags=` `?category=` は URL から来うる（古いリンク）。
    */
   const narrowedNow = filters.category !== "all" || filters.selectedTags.length > 0
     || filters.query.trim() !== "";
 
+  /**
+   * **ログインしている人のホームは「フォロー中」で開く**（2026-12-02 札 journey.photo-ios#796・owner「ホームの案いいね！」。
+   * インスタの Web と同じく、開いたらフォロー中の新着）。
+   *
+   * 静的 HTML と未ログインは「すべて」（新しい順・検索の着地点はみんなの写真）。ログイン中と分かった時点で、
+   * **URL がタブを指定していなければ**一度だけ「フォロー中」へ倒す。指定があればそれを尊重（開いて戻った）。
+   * **`?photo=` で来た人も倒さない**——写真を名指しした共有リンク・通知で、その1枚がフォロー中に無ければ
+   * 絞りを外す往復（トースト付き）になる。**URL はその時点で読む**（ハイドレーション直後に写真を開いたあとで認証が
+   * 確定すると、`?photo=` はマウント後に付いている。倒すと開いている写真の下で一覧が入れ替わる）。
+   * 「さがす」では倒さない（タブはホームにしか無く、戻す手段の無い絞り込みになる）。
+   *
+   * **ログインしていない人のホームにタブは無い**（`GuestHome`）。古い共有リンクの `?scope=following`・`?scope=featured` で来たら
+   * 「すべて」（新しい順）へ戻す（フォロー中は本人がいないと空になる。おすすめの順だと「新着」の見出しとずれる）
+   */
   const scopeDecidedRef = React.useRef(false);
   React.useEffect(() => {
-    if (authLoading) return;
-    // **未ログインでは何も決めない・「フォロー中」を戻さない**（2026-11-09 owner 承認「未ログインの反応を登録の入口にする」）。
-    // 以前は「フォロー中」だけ「新着」へ戻していた——押しても無反応に見え、共有リンク `/?scope=following` も
-    // 黙って別のタブになった。今は `TimelineFeed` が未ログインに「ログインすると、フォロー中の人の写真が見られます」＋
-    // [ログイン] を出す。自分の写真などの既定のタブへ倒すのはログイン済みだけ（下）
-    if (!isAuthenticated) return;
+    if (authLoading || surface !== "home") return;
+    if (!isAuthenticated) {
+      scopeDecidedRef.current = false;
+      // ログインの前のホームは「新着 みんなの写真」（新しい順）だけ。古いリンクの `?scope=featured`・`following` で来ても新しい順に戻す
+      // （見出しと並び順をずらさない）
+      if (filters.scope && filters.scope !== "all") setFilters({ scope: "all" });
+      return;
+    }
     // 決めるのは確定した1回だけ（利用者が別のタブを押したあとに戻さない）
     if (scopeDecidedRef.current) return;
     scopeDecidedRef.current = true;
-    // **URL はその時点で読む**（マウント時の控えではなく）。ハイドレーション直後に
-    // 一覧の写真を押して開いたあとで認証が確定すると、`?photo=` はマウント後に
-    // 付いている。ここで「自分」へ倒すと**開いている写真の下で一覧が入れ替わる**
-    // （`setFilters` は `currentIndex` を触らない＝別の写真になるか、外れて閉じる。
-    // レビューが指摘）。開いている写真は `?photo=` として URL に**必ず**載っている
-    // （`useGallery` の URL 同期はこの effect より先に定義されているので先に走る）
-    // ——`currentIndex` を重ねて見ない（二重の守りは変異で観測できない）
     const q = new URLSearchParams(window.location.search);
     if (q.has("scope") || q.has("photo")) return;
-    // **「さがす」では倒さない。** タブ（おすすめ／フォロー中／新着）はホームに
-    // しか無いので、ここで「おすすめ」へ倒すと**戻す手段の無い絞り込み**になる
-    // ——結果の件数・グリッド・色の内訳が全部おすすめだけになり、FilterBar には
-    // 何も絞っていないように見える（レビューで指摘）
-    if (surface !== "home") return;
-    // **選ばれた写真があるときだけ「おすすめ」を既定にする**（実データは featured 0枚）。
-    // 無ければ既定は「新着」のまま（静的HTML も新着）。おすすめは空にはならないが、
-    // 選ばれた写真が無い間は「いいね順＝ほぼ投稿の新しい順」でしかない
-    if (hasFeatured) setFilters({ scope: "featured" });
-  }, [authLoading, isAuthenticated, filters.scope, setFilters, hasFeatured, surface]);
+    setFilters({ scope: "following" });
+  }, [authLoading, isAuthenticated, filters.scope, setFilters, surface]);
 
-  /**
-   * ホームのタブの矢印キー（WAI-ARIA の tabs の作法）。
-   * 計算は `nextTabIndex` に寄せてある（マイページ・通知・スポット詳細と同じ1本）。
-   */
-  const onHomeTabKeyDown = React.useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
-    const order = HOME_TABS.map((t) => t.key as string);
-    const to = nextTabIndex(e.key, order.indexOf(filters.scope ?? ""), order.length);
-    if (to === null) return;
-    e.preventDefault();          // 矢印での横スクロールを起こさない
-    const next = HOME_TABS[to].key;
-    setFilters({ scope: next });
-    // roving tabindex なので、選んだタブへフォーカスも移す
-    // （移さないと次の Tab が一覧を飛ばす）
-    document.getElementById(`home-tab-${next}`)?.focus();
-  }, [filters.scope, setFilters]);
+  // 確かめ終わってログインしていなかったら、ちらつき止めの印を外す（控えが古いだけの人にも、すぐログインの前のホームを出す）
+  // JS が読めて組み上がった印（描く前のスクリプトの時計が、骨組みのまま印を外してしまわないように）
+  React.useEffect(() => { markSignedInHintReady(); }, []);
+  React.useEffect(() => {
+    if (!authLoading && !isAuthenticated) clearSignedInHint();
+  }, [authLoading, isAuthenticated]);
 
+  const onHomeScope = React.useCallback((next: HomeTabKey) => setFilters({ scope: next }), [setFilters]);
 
   // URLパラメータ(?photo=)で写真モーダルを開く。
   // 一覧タップは個別ページへ直接遷移するが、ビルド前の新着写真は
@@ -598,22 +461,16 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   );
 
   /**
-   * ホームの PC の右の柱（`HomeColumns`）に置く中身。
+   * ログインの前のホームの PC の右の柱の下（場所の札と季節の観光スポットの後ろ）に置く、カテゴリ・撮影地・機材・タグの入口。
    *
-   * **同じものを二度作らない**——「さがす」の発見の節（`DiscoverSections`）を
-   * 柱の形で出すだけ。数え方も行き先も1か所（`collectEntries`）のままなので、
-   * 柱の数字と飛んだ先の枚数が食い違わない。
-   *
-   * **架空の数字は出さない**（owner の指示書）。ここに出るのは
-   * カテゴリ・撮影地・機材と、その**実際の枚数**だけ。
+   * **同じものを二度作らない**——「さがす」の発見の節（`DiscoverSections`）を柱の形で出すだけ。
+   * 2026-12-02（札 journey.photo-ios#796）: 案の柱には無いが残した。**トップから集約ページ（`/tag/*`・索引の頁）へ渡す
+   * リンクはここだけ**（`lib/server/sitemap.ts`・`collectionIndexPath` の注記）で、ホームのリンクの数を減らさない（検索の入口）。
+   * **架空の数字は出さない**（owner の指示書）。出るのはカテゴリ・撮影地・機材と、その実際の枚数だけ
    */
   const discoverRail = (
     <nav aria-label={locale === "en" ? "Browse photos" : "写真を探す"}>
-      <DiscoverRail
-        photos={PHOTOS}
-        locale={locale}
-        categoryDisplayMap={categoryDisplayMap}
-      />
+      <DiscoverRail photos={PHOTOS} locale={locale} categoryDisplayMap={categoryDisplayMap} />
     </nav>
   );
 
@@ -647,26 +504,6 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
    * 一言（`subtitle`）はサイトの看板なのでトップにだけ置く。
    */
   const isSearch = surface !== "home";
-  /**
-   * 「おすすめ」「新着」が0枚のときの形（iOS の `GalleryView` の `JPLoadingState`・`ErrorBanner`・`feedEmptyState`）。
-   * **0件・読み込み中・失敗を同じ形にしない**（板 Components 06・`StateViews`）:
-   *   読み込み中 … 写真の格子の灰の骨組み（文字だけの「読み込み中…」にしない）
-   *   失敗       … 三角と「読み込めませんでした」と「もう一度試す」
-   *   0件        … 「該当する写真がありません。」と主ボタン「撮影地を地図で探す」（iOS の `Labels.Gallery.empty`）
-   * 手元の控え（ビルド時の写真）がある間は、一覧が届く前でもそちらを出す（ここに来るのは控えも空のときだけ）
-   */
-  const homeEmpty = !photosLoaded && !photosFailed ? (
-    <LoadingState kind="grid" locale={locale === "en" ? "en" : "ja"} testId="home-loading" />
-  ) : !photosLoaded && photosFailed ? (
-    <ErrorState className="py-16" locale={locale === "en" ? "en" : "ja"} testId="home-error"
-                message={locale === "en" ? "Couldn't load" : "読み込めませんでした"} onRetry={retryPhotos} />
-  ) : (
-    <EmptyState className="py-16" testId="gallery-empty"
-                message={locale === "en" ? "No photos found." : "該当する写真がありません。"}
-                action={{ label: locale === "en" ? "Explore shooting places" : "撮影地を地図で探す", href: ROUTES.MAP }} />
-  );
-  /** 季節の段を出すか（「おすすめ」で写真が1枚以上・数件が選ばれているとき。写真が0枚の日は出さない＝iOS と同じ） */
-  const seasonalShelfShown = !!seasonalSpots && seasonalSpots.spots.length > 0;
   const heading = isSearch
     ? (labels.search?.heading ?? (locale === "en" ? "Find photos" : "写真を探す"))
     : (labels.site?.title ?? "Gallery");
@@ -680,194 +517,65 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
    * 7xl にするとヘッダー（`max-w-5xl`）とロゴの左端が片側128px ずれる。
    * 狭い画面（< 1024px）は今までどおり `max-w-5xl`。
    */
+  const loc = locale === "en" ? "en" : "ja";
+  /** ホームをログインしている人の形で描くか（確かめ中と静的 HTML はログインの前の形＝検索から来た人に出す形） */
+  const member = surface === "home" && !authLoading && isAuthenticated && !!userId;
+  /**
+   * 見出し（h1）と一言。**見出しは HTML に1つだけ**（検索から見える数は変えない）。
+   * ログインの前は最上部に見せる（明朝 26・一言は副文の text-2）。ログインのあとは読み上げだけ
+   * （上のバーとストーリーの輪が頭。案の模型どおり）。文言は変えない（一言だけ 2026-12-02 に「何ができるか」へ）
+   */
+  const headingBlock = (
+    <div className={member ? "sr-only" : isSearch ? "sm:mb-4" : ""}>
+      {/* 探すは明朝 32（アプリ v2 の探すの題・板 Search の h1）。トップは 26（画面の題・Title 1）、パソコンは 30 */}
+      <h1 id="site-title" className={isSearch
+          ? "font-serif font-bold m-0 mb-3 sm:mb-0 text-[32px] leading-[1.25]" /* 束 1: iOS の探すの題（`JPFont.photoTitle` 32） */
+          : "font-serif font-bold m-0 text-[26px] leading-[1.25] sm:text-3xl"}>
+        {heading}
+      </h1>
+      {!isSearch && renderSubtitle(labels.site?.subtitle)}
+    </div>
+  );
+  /** 一覧が取れなかったときの帯（下には前に見た写真をそのまま出す・空のときは各面の「もう一度」） */
+  const offlineBand = photosFailed && !photosLoaded && PHOTOS.length > 0
+    ? <OfflineBand locale={loc} onRetry={retryPhotos} />
+    : null;
+
+  /**
+   * **PC は 6xl に広げる**（指示書 4・11・17「スマホ画面をそのまま横に引き伸ばさない」／owner 2026-09-22
+   * 「1280px 幅で左右に大きな余白が残る問題を解消する。ただし無理に画面幅いっぱいへ引き伸ばさない」）。
+   * **上限は 6xl**——写真ページ（`lg:max-w-6xl`）・集約ページと同じ箱。狭い画面（< 1024px）は `max-w-5xl`。
+   */
   return (
     <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg mx-auto w-full max-w-5xl lg:max-w-6xl">
-      {/* **見出しは1つだけ。スマホでも見せる**（2026-11-09 owner 承認「はい」・9人のレビュー）。
-          以前は狭い画面で見出し（`sr-only`・画面の外）と一言（`hidden`）を見せず、最初の画面に
-          「ここで何ができるか」の文が無かった（お題の札・アプリの札・チップが先で、写真は約1,365px 下）。
-          いまは **スマホもパソコンも同じ文**（見出し＋一言）を最上部に出す。明朝（板 02 の screenTitle 26・
-          Web の h1 は Shippori）・一言は副文の text-2。見出しは HTML に1つだけ（検索から見える数は変えない）。
-          文言は現行のまま（SNS でもあるので旅だけに狭めない一言。変更案は報告に出した） */}
-      <div className={`${isSearch ? "" : "mb-4"} sm:mb-4 sm:flex sm:flex-row sm:items-start sm:justify-between sm:gap-4`}>
-        <div className="sm:flex-1">
-          {/* 探すは明朝 32（アプリ v2 の探すの題・板 Search の h1）。トップは 26（画面の題・Title 1）、パソコンは 30 のまま */}
-          <h1 id="site-title" className={isSearch
-              ? "font-serif font-bold m-0 mb-3 sm:mb-0 text-[32px] leading-[1.25]" /* 束 1: iOS の探すの題（`JPFont.photoTitle` 32） */
-              : "font-serif font-bold m-0 text-[26px] leading-[1.25] sm:text-3xl"}>
-            {heading}
-          </h1>
-          {!isSearch && renderSubtitle(labels.site?.subtitle)}
+      {surface !== "home" ? headingBlock : null}
+
+      {/* **ホーム**（2026-12-02 札 journey.photo-ios#796・owner「ホームの案いいね！」）。ログインの前とあとで役目を分ける:
+          前は写真と「場所から探す」を最初の画面に（`GuestHome`）、あとはフォロー中の新着と投稿・メッセージ・行きたい場所を近くに（`MemberHome`）。
+          `?photo=` の扱い（下）と写真の一覧・絞り込みの状態はどちらも同じものを見る */}
+      {surface === "home" && !member ? (
+        <>
+        {/* ログインを確かめている間（静的な HTML も同じ）: ログインしていそうな端末ではログインの前のホームを隠し、
+            ログインのあとの形の骨組みを出す（どちらのホームも一瞬出さない・`lib/utils/signedInHint.ts`）。
+            ログインの前のホームは HTML に残る（検索の入口: h1・写真・地図のリンク） */}
+        {authLoading && <div {...{ [SHOW_WHEN_SIGNED_IN_ATTR]: "" }} data-testid="home-auth-pending"><MemberHomeSkeleton locale={loc} /></div>}
+        <div {...(authLoading ? { [HIDE_WHEN_SIGNED_IN_ATTR]: "" } : {})}>
+        <GuestHome locale={loc} heading={headingBlock} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
+                   placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
+                   discover={discoverRail} checking={authLoading} />
         </div>
-      </div>
-
-      {/* 誰の写真を見るか（ログイン中だけ）。owner:「この画面は、タブで切り替えて、
-          自分の写真かフォロー中の人の写真みれるようにしたい」。
-          「すべて」は未ログインの人が見るのと同じ一覧。既定は「自分」（上の effect） */}
-      {/* 🔴 **`aria-pressed` ではなく、本物のタブ。**
-          `aria-pressed` は「押して入り切りする」という意味だが、この3つは
-          **押し直しても外れない**（必ずどれか1つが選ばれている）ので、
-          読み上げの「押されています／押されていません」が嘘になる。
-          マイページのタブを同じ理由で直したのと同じ形に揃える
-          （`app/users/UserProfileClient.tsx`・2026-09-22）。
-          矢印キーの計算は `lib/utils/tabKeys.ts` を使い回す——**同じ計算を
-          もう1つ書かない**（あちらのコメントが名指ししている形） */}
-      {/* 板（`Main.dc.html`）のタブ。**丸薬から下線へ。**
-         採った数値: 間隔 24px ／ 1つの高さ 44px ／ 字 15px ／
-         選択中だけ太字＋下線（v2 で白 → 真鍮・`tabStyles.ts`）／
-         列の下に 1px の細い線。
-         🔴 **高さ 28px はタップ領域の基準（44px）に届いていなかった。**
-         見た目の話の前に、指で押す的が小さすぎた。
-         **px で書く**——以前は 640px 未満の root が 14px で `gap-6` も
-         `text-sm` も縮んでいた（`gap-6` は 21px・2026-10-30 束 0a で外した）。 */}
-      {/* **ホームの並びは iOS と同じ: ストーリーの輪 → 上の札 → 切り替え → 中身**（`GalleryView.feed`・2026-11-04）。
-          以前の Web は「切り替え → 上の札 → 季節の段 → 中身」で、ストーリーはマイページにだけあった
-          （2026-09-20 に移したが、iOS はその後ホームの一番上に戻している——「いま誰が旅に出ているか」は開いた瞬間に見たいもの）。
-          輪の列は未ログインでは何も描かない（`StoriesBar`・iOS の `StoriesRow` も同じ） */}
-      {surface === "home" && <StoriesBar />}
-
-      {/* **上段のめくる札**（今週のお題・今日の一問・撮影スポット・2026-10-31 束 1 H2・iOS の `HomeTopCardView`）。
-          輪の列の下・切り替えの上（iOS と同じ）＝どのタブでも同じ位置。以前は文字だけの帯 3 本（`QuizEntry`・`SpotsEntry`・`ThemeEntry`） */}
-      {surface === "home" && <HomeTopCards locale={locale === "en" ? "en" : "ja"} photos={PHOTOS} seasonal={seasonalSpots} />}
-      {/* アプリのご案内（2026-11-06 owner「目立つところに」）。上段の札のすぐ下＝最初の画面の続きで目に入る位置 */}
-      {surface === "home" && <AppInstallCard placement="home" compact className="mb-4" />}
-      {/* **入口の帯**（2026-11-09 owner「任せる」・提案書 4b の(a)）。アプリの札の下・切り替えの上に文字リンクを1行。写真の並びは動かさない */}
-      {/* 入口の帯（撮影スポット・行きたい場所・2026-11-09）は 2026-11-12 に外した（デザインの案 第10章「どこに何を置くか」）。
-          すぐ下の日本地図と「撮影スポット」が重なり、行きたい場所は ≡ と払う札にある */}
-      {/* 撮影スポットを地図から探す（2026-11-09）。写真のタブより上＝タブと写真の並びはこの下にそのまま残る */}
-      {surface === "home" && entryMap}
-
-      {/* 切り替えは写真の一覧の頭。**下へ送ると見出しの下に留まる**（iOS の #417 ⑧ `pinnedFeedRow`・`StickyTabRow`）。
-          留まっていればタブを替えるのに上まで戻らなくてよい */}
-      {surface === "home" && (
-        <StickyTabRow className="mb-3" resetKey={filters.scope}>
-        <div role="tablist" aria-label={locale === "en" ? "Which photos" : "どの写真を見るか"}
-             // 下の線は留める行（`StickyTabRow`）が引く（スマホは画面の端から端まで・留まったら白 12%）
-             className={TAB_ROW} style={{ borderBottomWidth: 0 }}>
-          {HOME_TABS.map((t) => {
-            const active = filters.scope === t.key;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                id={`home-tab-${t.key}`}
-                aria-selected={active}
-                aria-controls={HOME_PANEL_ID}
-                // roving tabindex（選んでいるタブだけが Tab の止まり先）
-                tabIndex={active ? 0 : -1}
-                onClick={() => setFilters({ scope: t.key })}
-                onKeyDown={onHomeTabKeyDown}
-                // 選んでいるタブは真鍮＋太字＋2px の下線（`tabStyles.ts`。以前は白の下線）
-                className={`${TAB_BASE} ${active ? TAB_ON : TAB_OFF}`}
-                style={{ touchAction: "manipulation" }}
-              >
-                {locale === "en" ? t.en : t.ja}
-              </button>
-            );
-          })}
-        </div>
-        </StickyTabRow>
-      )}
-
-      {/* フォロー中: 絞り込み・件数・グリッドは出さず、新着と同じ並び（`HomeMosaic`）で
-          投稿順に流れる。撮った人の名前は撮影地と一緒に写真に重ねる（撮影地が無い写真は
-          重ねない・iOS と同じ・2026-09-29）。
-          `useGallery` はこのタブで一覧を空にするので、`?photo=` が来たら上の effect が
-          「すべて」へ外して開く（フィードの上にモーダルを重ねない） */}
-      {surface === "home" && filters.scope === "following" ? (
-        <HomePanel scope="following">
-          <HomeColumns rail={discoverRail}>
-            <TimelineFeed locale={locale} />
-          </HomeColumns>
-        </HomePanel>
-      ) : surface === "home" && filters.scope === "featured" ? (
-        /* **おすすめ＝iOS の `HomeFeed.recommended`**（2026-09-29 に揃えた）。
-           1. 運営が選んだ写真があれば、カテゴリごとの段（`FeaturedSections`）
-           2. その下に**全部の写真**を「選ばれた写真を先に、残りはいいねの多い順」で
-              （並べるのは `useGallery`＝モーダルの前後も同じ順）＝**空にならない**
-           🔴 **このタブは PC の右の柱を付けない**（owner の指示 2026-09-22:「おすすめは
-           右側サイドバーを表示していません。これは現在の意図的な実装です。3タブすべてに
-           機械的に同じサイドバーを追加しないでください」・`docs/owner-instructions-2026-09-22.md`）。
-           段（`FeaturedSections`）は中で `GRID_SIZES_HOME_6XL` を使う＝容器いっぱいの前提。
-           並びの方は**新着と同じ位置・同じ幅**（PC は左寄せの 40rem・`MOSAIC_*_SIZES` の申告と合わせる）。
-           中央に置くと、タブを切り替えたときに並びが横へ 160〜224px 跳ねる
-           （owner の指示の確認事項「タブを切り替えても見出し位置が不自然に移動しないか」）。
-           ⚠️ 柱を付けない理由（広い段）は、選ばれた写真が0枚の本番では成り立っていない
-           ——付けるかどうかは owner の判断（`docs/ios-alignment-2026-09-27.md` §3 のホームのカードの行）
-           並び: いいねが全部 0 なら「投稿の新しい順」。新着も投稿の新しい順（2026-10-30 から） */
-        <HomePanel scope="featured">
-          {hasFeatured && !narrowedNow && (
-            <FeaturedSections
-              photos={PHOTOS}
-              categoryNames={labels.category?.names ?? {}}
-              locale={locale}
-              categoryDisplayMap={categoryDisplayMap}
-              onOpenPhoto={openById}
-            />
-          )}
-          {/* 選ばれた写真のカテゴリの段の下に、**全部の写真を「おすすめ」の並びで**
-              （選ばれた写真を先に、残りはいいねの多い順・`useGallery` が並べる）。
-              iOS の `GalleryView` と同じ——段は選ばれた写真があるときだけ、並びは必ず出る */}
-          <div className="max-w-xl mx-auto lg:mx-0 lg:max-w-[40rem]">
-            {filteredPhotos.length === 0 ? (
-              homeEmpty
-            ) : (
-              <>
-                {/* **いまの季節の撮影スポットの段は「おすすめ」の中だけ、写真 5 枚（大1→2→2）の後ろ**
-                    （iOS の #417 ④ `HomeFeed.showsSeasonShelf`・`splitForSeasonShelf`）。以前はどのタブでも上の札の直下。
-                    段の有無に関係なくいつも 5 枚で割る（段の中身で並びの組み方を変えない・iOS と同じ）。
-                    間は iOS と同じ: 写真 → 段が 16、段 → 写真が 12（`SpotsEntry` の下の 12）。段が無ければ写真の隙間 4 */}
-                <HomeMosaic
-                  photos={filteredPhotos.slice(0, SEASON_SHELF_AFTER)}
-                  locale={locale === "en" ? "en" : "ja"}
-                  priorityCount={hasFeatured && !narrowedNow ? 0 : HOME_PRIORITY_COUNT}
-                  firstPostIds={firstPostIds}
-                />
-                {seasonalShelfShown && (
-                  <div className="mt-4">
-                    <SpotsEntry locale={locale === "en" ? "en" : "ja"} seasonal={seasonalSpots} showRow={false} />
-                  </div>
-                )}
-                {/* 「登録するとできること」（札 journey.photo-ios#618 の案1・2026-11-15 判断で案C）: ログインしていない人にだけ、
-                    写真 5 枚と季節の段の後ろに1回（iOS のホームと同じ位置）。登録とログインの頁は変えない */}
-                {benefitsShown && (
-                  <div className="py-5">
-                    <SignUpBenefits locale={locale === "en" ? "en" : "ja"}
-                                    photos={filteredPhotos.slice(SEASON_SHELF_AFTER, SEASON_SHELF_AFTER + 4)} />
-                  </div>
-                )}
-                {filteredPhotos.length > SEASON_SHELF_AFTER && (
-                  <div style={{ marginTop: seasonalShelfShown ? 0 : 4 }}>
-                    <HomeMosaic
-                      photos={filteredPhotos.slice(SEASON_SHELF_AFTER)}
-                      locale={locale === "en" ? "en" : "ja"}
-                      priorityCount={0}
-                      firstPostIds={firstPostIds}
-                    />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </HomePanel>
+        </>
       ) : surface === "home" ? (
-        /* **新着は iOS と同じ写真の並び**（`HomeMosaic`・大きく1枚 → 2枚 → 2枚・2026-09-29）。
-           以前は縦1列の札（題・説明・タグ・4つの操作）だった。題・説明・タグ・保存・共有は
-           写真ページにある。サムネを並べる格子は「さがす」の持ち場のまま。
-           並びは**投稿日の新しい順**（`useGallery` の `postedOrderOnNew`・2026-10-30） */
-        <HomePanel scope="all"><HomeColumns rail={discoverRail}>
-          {filteredPhotos.length === 0 ? (
-            homeEmpty
-          ) : (
-            <HomeMosaic
-              photos={filteredPhotos}
-              locale={locale === "en" ? "en" : "ja"}
-              priorityCount={HOME_PRIORITY_COUNT}
-              firstPostIds={firstPostIds}
-              insert={benefitsInsert(filteredPhotos)}
-            />
-          )}
-        </HomeColumns></HomePanel>
+        <>
+          {headingBlock}
+          <MemberHome locale={loc} userId={userId!} scope={filters.scope ?? "all"} onScope={onHomeScope}
+                      recommended={filteredPhotos} allPhotos={PHOTOS} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
+                      placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
+                      featured={hasFeatured && !narrowedNow && filters.scope === "featured" ? (
+                        <FeaturedSections photos={PHOTOS} categoryNames={labels.category?.names ?? {}} locale={locale}
+                                          categoryDisplayMap={categoryDisplayMap} onOpenPhoto={openById} />
+                      ) : null} />
+        </>
       ) : (
       /**
        * **「さがす」は電話と同じ 1 列の順**（2026-10-31 束 1 S1・S2・S9・W7・iOS の `SearchView`）:

@@ -1,101 +1,137 @@
 import React from "react";
 import Link from "next/link";
-import HomeEntryRow from "./HomeEntryRow";
-import { ROUTES } from "../../lib/routes";
+import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { HomeSeasonal } from "../../lib/data/spotTopics";
 import { TopicCreditLine } from "./SpotTopicLists";
-
-/**
- * 写真の札の高さ（2026-10-11 見直し）。最初の形（見出しの行 44px＋縦長のカード 166px）は
- * ホームの写真の並びを約210px 押し下げた。見出しの行をやめ（先頭の札が兼ねる）、札を 80px にして、
- * クレジットの2行（あるときだけ）を足しても約120px に収める
- */
-const CARD_H = 80;
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+import SectionHead, { MoreLink } from "./SectionHead";
 
 const SEASON_LABEL = {
-    spring: { ja: "春", en: "spring" },
-    summer: { ja: "夏", en: "summer" },
-    autumn: { ja: "秋", en: "autumn" },
-    winter: { ja: "冬", en: "winter" },
+    spring: { ja: "春", en: "Spring" },
+    summer: { ja: "夏", en: "Summer" },
+    autumn: { ja: "秋", en: "Autumn" },
+    winter: { ja: "冬", en: "Winter" },
 } as const;
 
+/** 札に出すのは県（または国）だけ（「北海道 上川郡美瑛町」→「北海道」）。案の札と同じ */
+const prefOf = (region: string) => region.split(/\s+/)[0] ?? region;
+
 /**
- * ホームから撮影スポットのガイド（`/spots`）への入口。1行（形は `HomeEntryRow`）＋
- * **いまの季節の撮影スポット**（写真つき・横に流す・2026-10-11）。
+ * ホームの**今の季節の観光スポット**（札 journey.photo-ios#796・2026-12-02 owner「ホームの案いいね！」）。
  *
- * それまでトップから `/spots` へ行く道はフッターの1本しか無かった。
- * 今日の一問の行のすぐ下（どのタブでも同じ位置）に置く。
+ * 形は案の模型（`seasonRow` と PC の `c-rows`）:
+ *   - `row`（スマホ）… 節の見出し（眉「今の季節」→ 明朝 22「冬の観光スポット」→ 右に「すべて」）、
+ *     その下に横へ流す札（写真 4:3・角 14、名前 14 の太字、県 12）。CC BY は作者とライセンスが条件なので、
+ *     札の下に出典の行（`TopicCreditLine` の `compact`）を必ず置く
+ *   - `rail`（PC の右の柱）… 小さい写真 44 と名前・県・› の行を3件。出典は節の下の「写真の出典」に畳む
  *
- * 2026-10-11 判断（owner の「検索で見つけてもらう」）: 1行だけだった入口に、季節に合うスポットを
- * 写真つきで数件並べる。`HomeEntryRow` の「写真の並びより前に大きな札を足さない」に合わせ、
- * **高さを抑えた横一列**（縦に積まない）にした。
+ * 2026-12-02 判断: 以前の「見出しの行を置かず、80px の札に先頭の札が見出しを兼ねる」形（写真の並びを押し下げない工夫）は、
+ * 案で節を写真の後ろへ移したので要らなくなった。見出しは他の節と同じ `SectionHead` にそろえる。
+ * 以前の1行の入口（`HomeEntryRow`）は、上段の札をやめて使う所が無くなったので消した。
  *
- * 🔴 **台帳（`SPOTS`）をここで読まない。** この部品はクライアント側で描かれるので、
- * 読めば数千件の JSON がトップの JS に乗る。並べる数件は**ビルド時にサーバーが選んで**
- * （`homeSeasonalSpots`・`app/page.tsx`）名前・場所・写真の場所だけを props で渡す。
+ * 🔴 **台帳（`SPOTS`）をここで読まない。** 並べる数件は**ビルド時にサーバーが選んで**（`homeSeasonalSpots`・`app/page.tsx`）
+ * 名前・場所・写真の場所だけを props で渡す（読めば数千件の JSON がトップの JS に乗る）。
  */
-export default function SpotsEntry({ locale, seasonal = null, showRow = true }: {
+export default function SpotsEntry({ locale, seasonal = null, layout = "row" }: {
     locale: "ja" | "en";
     seasonal?: HomeSeasonal | null;
-    /** 入口の行を出すか。ホームは上段の札（`HomeTopCards`）が撮影スポットの入口を持つので false（2026-10-31 束 1 H2） */
-    showRow?: boolean;
+    layout?: "row" | "rail";
 }) {
+    if (!seasonal || seasonal.spots.length === 0) return null;
     const en = locale === "en";
-    return (
-        <>
-            {showRow && <HomeEntryRow
-                href={ROUTES.SPOTS}
-                testId="home-spots-entry"
-                eyebrow={en ? "Photo spots" : "観光スポット"}
-                text={en ? "Guides to places worth shooting" : "撮りに行ける場所のガイド"}
-            />}
-            {seasonal && seasonal.spots.length > 0 && (
-                <section className="mb-3" aria-labelledby="home-season-spots" data-testid="home-season-spots">
-                    {/* 見出しの行は置かない（高さを食う）。見出しは読み上げ用に残し、見た目は並びの先頭の札が兼ねる */}
-                    <h2 id="home-season-spots" className="sr-only">
-                        {en ? `Photo spots for ${SEASON_LABEL[seasonal.season].en}` : `いまの季節（${SEASON_LABEL[seasonal.season].ja}）の観光スポット`}
-                    </h2>
-                    <ul className="flex gap-2 overflow-x-auto m-0 p-0 pb-1 -mx-1 px-1" style={{ listStyle: "none", scrollSnapType: "x proximity" }}>
-                        <li className="shrink-0 w-[112px]" style={{ scrollSnapAlign: "start" }}>
-                            {/* 先頭の札＝季節の頁への入口（「すべて見る」）。黒地なので眉ラベルは真鍮 */}
-                            <Link href={seasonal.href} prefetch={false} data-testid="home-season-all"
-                                  className="flex flex-col justify-between w-full rounded-xl bg-surface hover:bg-surface-2 transition-colors p-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                                  style={{ height: `${CARD_H}px` }}>
-                                <span className="eyebrow text-accent">
-                                    {en ? "This season" : "いまの季節"}
+    const label = SEASON_LABEL[seasonal.season];
+    const title = en ? `${label.en} spots` : `${label.ja}の観光スポット`;
+    const headingId = `home-season-spots-${layout}`;
+
+    if (layout === "rail") {
+        const spots = seasonal.spots.slice(0, 3);
+        return (
+            <section aria-labelledby={headingId} data-testid="home-season-rail">
+                <RailHead id={headingId} title={title} href={seasonal.href} more={en ? "See all" : "すべて見る"} />
+                <ul className="m-0 p-0 flex flex-col" style={{ listStyle: "none" }}>
+                    {spots.map((s) => (
+                        <li key={s.slug}>
+                            <Link href={`/spots/${s.slug}`} prefetch={false}
+                                  className="flex items-center gap-3 rounded-lg py-1.5 hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                  style={{ minHeight: 56, touchAction: "manipulation" }}>
+                                <span className="relative flex-shrink-0 overflow-hidden rounded-lg bg-surface-2" style={{ width: 44, height: 44 }}>
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={s.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
                                 </span>
-                                {/* 「秋の／撮影スポット」で折る（語の途中で折らない） */}
-                                <span className="font-serif font-bold text-white" style={{ fontSize: "13px", lineHeight: "16px", wordBreak: "keep-all" }}>
-                                    {en ? `${cap(SEASON_LABEL[seasonal.season].en)} spots` : <>{SEASON_LABEL[seasonal.season].ja}の<wbr />観光スポット</>}
+                                <span className="flex-1 min-w-0 flex flex-col">
+                                    <span className="font-serif font-bold text-white truncate" style={{ fontSize: "15px", lineHeight: "20px" }}>{s.name}</span>
+                                    <span className="text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}>{prefOf(s.region)}</span>
                                 </span>
-                                <span className="text-white/60 whitespace-nowrap" style={{ fontSize: "12px", lineHeight: "16px" }}>
-                                    {en ? `All ${seasonal.total}` : `すべて ${seasonal.total}件`}<span aria-hidden="true" className="ml-0.5">›</span>
-                                </span>
+                                <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: 14, height: 14, strokeWidth: 2 }} />
                             </Link>
                         </li>
-                        {seasonal.spots.map((s) => (
-                            <li key={s.slug} className="shrink-0 w-[120px] overflow-hidden" style={{ scrollSnapAlign: "start" }}>
-                                <Link href={`/spots/${s.slug}`} prefetch={false}
-                                      className="relative block w-full rounded-xl overflow-hidden bg-surface-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                                      style={{ height: `${CARD_H}px` }}>
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={s.src} alt="" loading="lazy" decoding="async"
-                                         className="absolute inset-0 w-full h-full object-cover" />
-                                    {/* 名前は写真の上（白・下に暗いぼかし）。写真の上に真鍮は置かない */}
-                                    <span className="absolute inset-x-0 bottom-0 px-2 pt-4 pb-1.5 text-white font-semibold truncate"
-                                          style={{ fontSize: "12px", lineHeight: "16px", background: "linear-gradient(to top, rgba(0,0,0,.75), rgba(0,0,0,0))" }}>
-                                        {s.name}
-                                    </span>
-                                </Link>
-                                {/* CC BY・CC BY-SA は作者とライセンスの表示が条件。ライセンスの行を先に・切らない */}
-                                {/* 行を 24px にしたぶん（`COMPACT_CREDIT_LINE`）、上の隙間は消す——1行目の字の位置は以前と同じ */}
-                                {s.credit && <div><TopicCreditLine credit={s.credit} compact /></div>}
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-        </>
+                    ))}
+                </ul>
+                <PhotoCredits credits={spots.flatMap((s) => (s.credit ? [{ key: s.slug, name: s.name, credit: s.credit }] : []))} en={en} />
+            </section>
+        );
+    }
+
+    return (
+        <section aria-labelledby={headingId} data-testid="home-season-spots">
+            <SectionHead id={headingId} eyebrow={en ? "This season" : "今の季節"} title={title}
+                         href={seasonal.href} moreLabel={en ? "See all" : "すべて見る"} testId="home-season-head" />
+            <ul className="flex gap-3 overflow-x-auto no-scrollbar m-0 p-0 -mx-4 px-4 sm:mx-0 sm:px-0" style={{ listStyle: "none", scrollSnapType: "x proximity", scrollPaddingLeft: 16 }}>
+                {seasonal.spots.map((s) => (
+                    <li key={s.slug} className="shrink-0 w-[128px] min-w-0" style={{ scrollSnapAlign: "start" }}>
+                        <Link href={`/spots/${s.slug}`} prefetch={false}
+                              className="flex flex-col gap-1.5 rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                              style={{ touchAction: "manipulation" }}>
+                            <span className="relative block w-full overflow-hidden rounded-xl bg-surface-2" style={{ aspectRatio: "4 / 3" }}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={s.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+                            </span>
+                            <span className="flex flex-col">
+                                <span className="font-semibold text-white truncate" style={{ fontSize: "14px", lineHeight: "20px" }}>{s.name}</span>
+                                <span className="text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}>{prefOf(s.region)}</span>
+                            </span>
+                        </Link>
+                        {/* CC BY・CC BY-SA は作者とライセンスの表示が条件。札の外（リンクの外）に置く */}
+                        {s.credit && <div className="mt-1"><TopicCreditLine credit={s.credit} compact /></div>}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+/** PC の右の柱の節の見出し（明朝 17＋右に「すべて見る ›」＝`MoreLink`・案の `.c-box h5`）。眉は置かない（柱は狭い） */
+export function RailHead({ id, title, href, more }: { id: string; title: string; href?: string; more?: string }) {
+    return (
+        <div className="flex items-center justify-between gap-3 mb-1">
+            <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "17px", lineHeight: "24px" }}>{title}</h2>
+            {href && more && <MoreLink href={href} label={more} />}
+        </div>
+    );
+}
+
+/**
+ * **写真の出典を畳んだ行**（狭い札の中に作者とライセンスを入れられない所・2026-12-02 判断）。
+ * 「写真の出典」を押すと、写真ごとに「名前　写真: 作者 / ライセンス / Wikimedia Commons」を出す（`TopicCreditLine` の `inline`）。
+ * 中身は最初から HTML にある（畳むだけ）
+ */
+export function PhotoCredits({ credits, en, testId = "home-photo-credits" }: {
+    credits: ReadonlyArray<{ key: string; name: string; credit: React.ComponentProps<typeof TopicCreditLine>["credit"] }>;
+    en: boolean;
+    testId?: string;
+}) {
+    if (credits.length === 0) return null;
+    return (
+        <details className="mt-1" data-testid={testId}>
+            <summary className="inline-flex items-center min-h-[44px] cursor-pointer text-text-3 hover:text-white" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                {en ? "Photo credits" : "写真の出典"}
+            </summary>
+            <ul className="m-0 p-0 flex flex-col gap-1 pb-2" style={{ listStyle: "none" }}>
+                {credits.map((c) => (
+                    <li key={c.key} className="text-white/60" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                        <span className="text-white/80 mr-2">{c.name}</span><TopicCreditLine credit={c.credit} inline />
+                    </li>
+                ))}
+            </ul>
+        </details>
     );
 }

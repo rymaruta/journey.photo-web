@@ -2,6 +2,7 @@
 
 import { usableRows } from "../../lib/utils/apiRows";
 import React, { useEffect, useState, useCallback, useRef, useId } from "react";
+import { useIsWide } from "../../lib/hooks/useIsWide";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { BellIcon, ChatBubbleOvalLeftIcon, UserPlusIcon, XMarkIcon, CheckIcon, CameraIcon, PhotoIcon } from "@heroicons/react/24/outline";
@@ -80,35 +81,7 @@ const POLL_MS = 60_000;
  * 640px（`sm`）ではなく 1024px（`lg`）なのは、タブレットの縦（768px）が
  * まだ「1画面の一覧」の方が読みやすい幅だから。
  */
-const WIDE_QUERY = "(min-width: 1024px)";
 
-/**
- * PC 幅か。
- *
- * **CSS だけでは切り替えられない。** 全画面のシートは `position: fixed` で
- * body へポータルする必要があり（ヘッダーが `backdrop-blur` を持つと、
- * CSS 仕様により固定配置の**包含ブロックがヘッダーになる**——いまのヘッダーは
- * ぼかしを持たないが、戻しても壊れないよう `HeaderNav` のメニューと同じく出したまま）、PC の板はベルに吊るので
- * ポータルできない。**置き場所そのものが違う**ので、両方を描いて
- * `lg:hidden` で隠す形は採れない——id（`notif-tab-*`）と読み上げの中身が
- * 二重になる。
- *
- * jsdom は `matchMedia` を持たないので、テストでは常に false ＝
- * **スマホの形**になる（モックに忠実な側が既定で試験される）。
- * 同じ守り方を `MiniPlayer` がしている。
- */
-function useWidePanel(): boolean {
-    const [wide, setWide] = useState(false);
-    useEffect(() => {
-        if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-        const mq = window.matchMedia(WIDE_QUERY);
-        const apply = () => setWide(mq.matches);
-        apply();
-        mq.addEventListener("change", apply);
-        return () => mq.removeEventListener("change", apply);
-    }, []);
-    return wide;
-}
 
 /**
  * 通知のタブ。**モックのタブとは中身が違う**（理由は下の `tabs` を見よ
@@ -243,7 +216,9 @@ export default function NotificationsBell() {
     // 常に true だが、**そこに寄りかかって true を直書きしない**
     // ——置き場所が変わった日に黙って嘘になる。
     const { isAuthenticated, userId: myId } = useAuth();
-    const wide = useWidePanel();
+    // PC 幅か（`useIsWide`）。**CSS だけでは切り替えられない**——全画面のシートは body へポータルし、PC の板はベルに吊る。
+    // 置き場所そのものが違うので、両方を描いて `lg:hidden` で隠す形は採れない（id と読み上げの中身が二重になる）
+    const wide = useIsWide();
     const [open, setOpen] = useState(false);
     const [items, setItems] = useState<Notif[]>([]);
     // **「まだ」「0件」「取れなかった」を分ける。**

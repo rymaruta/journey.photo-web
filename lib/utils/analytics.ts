@@ -80,10 +80,10 @@ export const NAV_DESTS = [
 
 /**
  * `login_prompt`（未ログインの反応を登録の入口に変える・2026-11-09 owner 承認）。
- * 未ログインでいいね・保存・フォロー・コメントを押して「ログインしてください」の案内が出た回、
- * 未ログインで「フォロー中」のタブを開いて案内が出た回。`trigger` は何を押したか（URL・写真の id は送らない）
+ * 未ログインでいいね・保存・フォロー・コメントを押して「ログインしてください」の案内が出た回。`trigger` は何を押したか（URL・写真の id は送らない）。
+ * 2026-12-02（札 journey.photo-ios#796）: ログインの前のホームにタブが無くなったので、`following_tab`（「フォロー中」のタブの案内）を外した
  */
-export const LOGIN_PROMPT_TRIGGERS = ["like", "save", "follow", "comment", "following_tab"] as const;
+export const LOGIN_PROMPT_TRIGGERS = ["like", "save", "follow", "comment"] as const;
 
 export const EVENT_SPEC = {
     // 既存（名前と欄は変えない）
