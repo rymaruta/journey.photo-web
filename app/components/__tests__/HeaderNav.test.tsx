@@ -24,6 +24,9 @@ vi.mock("../../i18n/context", () => ({
 
 const mockPush = vi.hoisted(() => vi.fn());
 const pathname = vi.hoisted(() => ({ current: "/" }));
+// メッセージの受信箱（`GET /dm`）は引かない（ふきだしの数は `HeaderMessagesLink.test.tsx` が見る）
+const dmState = vi.hoisted(() => ({ current: { status: "idle" } as { status: string; unread?: number; items?: unknown[] } }));
+vi.mock("../../../lib/hooks/useDmInbox", () => ({ useDmInbox: () => dmState.current }));
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: mockPush }),
     usePathname: () => pathname.current,
@@ -57,6 +60,7 @@ function menuItems(): string[] {
 }
 
 beforeEach(() => {
+    dmState.current = { status: "idle" };
     mockPush.mockReset();
 });
 
@@ -104,7 +108,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
-    it("ログイン中もヘッダーは お知らせ・メニュー の2つだけ（アバター・探すの虫眼鏡を出さない・束 0b C2）", async () => {
+    it("ログイン中のヘッダーは メッセージ・お知らせ・メニュー の3つだけ（アバター・探すの虫眼鏡を出さない・束 0b C2・2026-12-02 #796 でメッセージ）", async () => {
         // ラベルで引くと、別のラベルで戻ったアバターが素通りする。**並びごと**見る
         setRole("general");
         render(<HeaderNav />);
@@ -113,7 +117,30 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
         // `<a>`（Link）で戻ったアバターも数えるよう、リンクとボタンの両方を見る
         const controls = Array.from(nav.querySelectorAll("a, button"));
-        expect(controls.map((b) => b.getAttribute("aria-label"))).toEqual(["通知", "メニューを開く"]);
+        expect(controls.map((b) => b.getAttribute("aria-label"))).toEqual(["メッセージ", "通知", "メニューを開く"]);
+    });
+
+    // 2026-12-02（札 #796 の確かめ役）: 押せるものの中心を 50 以上空ける（隙間 8）。360px 未満は入りきらないので、ふきだしを ☰ の中へ移し、
+    // 未読は ☰ に点で出す。幅ごとに見える・見えないは実ブラウザで測る（`scripts/e2e-smoke.mjs` の上のバーの節）。ここは中身と文言を見る
+    it("ログイン中: 隙間は 8。☰ の中にメッセージの行（狭い幅のときだけ見せる）と、未読の数・☰ の点", async () => {
+        setRole("general");
+        dmState.current = { status: "ready", unread: 2, items: [] };
+        render(<HeaderNav />);
+        const nav = screen.getByRole("navigation", { name: "ヘッダー" });
+        expect(nav.className.split(/\s+/)).toContain("gap-2");
+        expect(screen.getByTestId("menu-unread-dot")).toBeTruthy();
+        await openMenu();
+        const row = screen.getByTestId("menu-messages");
+        expect(row.textContent).toBe("メッセージ未読 2件");
+        expect(row.closest("li")!.className).toContain("min-[360px]:hidden");
+        expect(screen.queryByTestId("menu-unread-dot"), "開いている間（×）に点を残している").toBeNull();
+    });
+
+    it("未読が無ければ ☰ に点を出さない", () => {
+        setRole("general");
+        dmState.current = { status: "ready", unread: 0, items: [] };
+        render(<HeaderNav />);
+        expect(screen.queryByTestId("menu-unread-dot")).toBeNull();
     });
 
     it("ヘッダーの押せるものはどれも箱を持たない丸い面（iOS v2: 44px 固定・アイコン17px・線1.6）", async () => {
@@ -122,7 +149,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         await screen.findByRole("button", { name: "通知" }, { timeout: BELL_WAIT_MS });
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
         const buttons = Array.from(nav.querySelectorAll("a, button")) as HTMLElement[];
-        expect(buttons).toHaveLength(2);
+        expect(buttons).toHaveLength(3);
         for (const b of buttons) {
             const cls = b.className.split(/\s+/);
             expect(cls, b.getAttribute("aria-label") ?? "").toContain("rounded-full");
@@ -167,7 +194,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         render(<HeaderNav />);
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
         const controls = Array.from(nav.querySelectorAll("a, button"));
-        expect(controls.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["ログイン", "登録", "メニューを開く"]);
+        expect(controls.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["ログイン", "新規登録", "メニューを開く"]);
     });
 });
 
@@ -193,7 +220,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
     it("「登録」: 未ログインだけ・文字リンク（next/link）・行き先は /signup・当たり 44px（見た目 36 + 上下 4 の広げ）・白の塗りに墨", () => {
         setRole("anonymous");
         render(<HeaderNav />);
-        const link = screen.getByRole("link", { name: "登録" });
+        const link = screen.getByRole("link", { name: "新規登録" });
         expect(link.getAttribute("href")).toBe("/signup");
         expect(link.tagName).toBe("A");
         expect(link.className, "当たりを 44px に広げる指定").toContain("before:-inset-y-[4px]");
@@ -204,13 +231,13 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
     });
 
     // 幅の衝突を守る（2026-11-09・実測: 右側が「ログイン・登録・☰」だと約194px で、320〜375px でロゴ「Journey Photo」が切れた。
-    // owner 2026-09-23「Journey Photo を最後まで出す」）。414px 未満は「登録」だけ・ログインは下のタブにある
-    it("幅の衝突: 「ログイン」は 414px 未満では隠す（hidden + min-[414px]:inline-flex）。「登録」は常に出す（隠す指定を持たない）", () => {
+    // owner 2026-09-23「Journey Photo を最後まで出す」）。440px 未満は「新規登録」だけ（2026-12-02 に 414 から上げた・字が長くなった）・ログインは下のタブにある
+    it("幅の衝突: 「ログイン」は 440px 未満では隠す（hidden + min-[440px]:inline-flex）。「新規登録」は常に出す（隠す指定を持たない）", () => {
         setRole("anonymous");
         render(<HeaderNav />);
         const login = screen.getByTestId("header-login").className.split(/\s+/);
         expect(login, "狭い画面でログインを隠す指定が無い（ロゴが切れる）").toContain("hidden");
-        expect(login).toContain("min-[414px]:inline-flex");
+        expect(login).toContain("min-[440px]:inline-flex");
         expect(login, "隠したあと広い画面で戻す指定のほかに inline-flex を素で持つと隠れない").not.toContain("inline-flex");
         const signup = screen.getByTestId("header-signup").className.split(/\s+/);
         expect(signup).not.toContain("hidden");
@@ -227,7 +254,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
             expect(screen.getByTestId("header-app").textContent).toBe("アプリ");
             const login = screen.getByTestId("header-login").className.split(/\s+/);
             expect(login).toContain("hidden");
-            expect(login).not.toContain("min-[414px]:inline-flex");
+            expect(login).not.toContain("min-[440px]:inline-flex");
             expect(screen.getByTestId("header-signup")).toBeTruthy();
             const nav = screen.getByRole("navigation", { name: "ヘッダー" });
             expect(nav.className.split(/\s+/)).toContain("gap-1");
@@ -243,9 +270,9 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
         expect(screen.getByRole("navigation", { name: "ヘッダー" }).className.split(/\s+/)).toContain("gap-2");
     });
 
-    it("☰ の中の行は「登録」（ヘッダーと同じ呼び名・labels.ja）", async () => {
+    it("☰ の中の行は「新規登録」（ヘッダーと同じ呼び名・labels.ja）", async () => {
         const { ja } = await import("../../i18n/labels");
-        expect(ja.navigation?.signup).toBe("登録");
+        expect(ja.navigation?.signup).toBe("新規登録");
     });
 
     it("ログイン済みには出さない（ログイン済みの見え方は今のまま）", () => {
@@ -253,7 +280,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
             setRole(role);
             const { unmount } = render(<HeaderNav />);
             expect(screen.queryByRole("link", { name: "ログイン" })).toBeNull();
-            expect(screen.queryByRole("link", { name: "登録" })).toBeNull();
+            expect(screen.queryByRole("link", { name: "新規登録" })).toBeNull();
             unmount();
         }
     });
@@ -263,7 +290,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
         authState.current = { ...authState.current, loading: true };
         render(<HeaderNav />);
         expect(screen.queryByRole("link", { name: "ログイン" })).toBeNull();
-        expect(screen.queryByRole("link", { name: "登録" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "新規登録" })).toBeNull();
     });
 
     it("ログイン・新規登録の画面そのものでは出さない", () => {
@@ -272,7 +299,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
             pathname.current = p;
             const { unmount } = render(<HeaderNav />);
             expect(screen.queryByRole("link", { name: "ログイン" })).toBeNull();
-            expect(screen.queryByRole("link", { name: "登録" })).toBeNull();
+            expect(screen.queryByRole("link", { name: "新規登録" })).toBeNull();
             unmount();
         }
     });
@@ -280,7 +307,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
     it("押すと nav_click（area=header・dest=signup）", () => {
         setRole("anonymous");
         render(<HeaderNav />);
-        const link = screen.getByRole("link", { name: "登録" });
+        const link = screen.getByRole("link", { name: "新規登録" });
         link.addEventListener("click", (e) => e.preventDefault());
         fireEvent.click(link);
         expect(gtag.mock.calls.filter((c) => c[1] === "nav_click").map((c) => c[2])).toEqual([

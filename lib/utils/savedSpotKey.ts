@@ -109,3 +109,11 @@ export function dedupeSavedKeys(keys: readonly string[]): string[] {
     }
     return out;
 }
+
+/**
+ * 鍵のスラッグを画面に出せる字へ（`%E4%BA%AC…` → 「京…」）。壊れた符号はそのまま返す。
+ * 名前が引けないときの見出しに使う（行きたい場所の一覧とホームの棚で同じ1本）
+ */
+export function decodeSavedSlug(slug: string): string {
+    try { return decodeURIComponent(slug); } catch { return slug; }
+}

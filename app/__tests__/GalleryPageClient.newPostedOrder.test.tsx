@@ -36,8 +36,9 @@ beforeEach(() => { window.history.replaceState({}, "", "/"); });
 describe("ホームの「新着」", () => {
     it("撮影日が古くても、いちばん新しく投稿した写真が先頭（画面まで配線されている）", () => {
         render(<GalleryPageClient />);
-        const panel = document.querySelector('[role="tabpanel"][aria-labelledby="home-tab-all"]')!;
-        expect(panel, "新着の面が出ていない").not.toBeNull();
+        // ログインの前のホームの「みんなの写真」（2026-12-02 札 journey.photo-ios#796。前は「新着」のタブ）
+        const panel = document.querySelector('[data-testid="home-guest"]')!;
+        expect(panel, "ログインの前のホームが出ていない").not.toBeNull();
         const ids = [...panel.querySelectorAll("a[data-photo-id]")].map((a) => a.getAttribute("data-photo-id"));
         expect(ids, "撮影日で並べていて、今日の投稿が沈んでいる").toEqual(["old-shot-new-post", "recent-shot", "mid"]);
     });

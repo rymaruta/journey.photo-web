@@ -82,8 +82,7 @@ const enLabels: Labels = {
         title: "Works",
         // English subtitle も段落配列に揃える
         subtitle: [
-            "A quiet place to appreciate the works.",
-            "Please enjoy freely.",
+            "Browse travel photos and find places you want to visit.",
         ],
     },
     ui: {
@@ -146,8 +145,10 @@ export const ja: Labels = {
         // ための静かな場」をやめた——一人の作品集の看板で、いまは何人も投稿する
         // サイト。見出しはサイトの実態と検索語（旅の写真）を両方持つ語に
         title: "みんなの旅の写真",
+        // 2026-12-02（札 journey.photo-ios#796・owner「ホームの案いいね！」）: 一言を「何ができるか」の文に替えた。
+        // 初めて来た人が最初の画面で「旅の写真の SNS で、観光スポットも探せる」と分かるように（見出しは変えない）
         subtitle: [
-            "ふらっと眺めて、気が向いたら、あなたの1枚も。",
+            "旅先の写真を見て、行きたい観光スポットを探せます。",
         ],
     },
     category: {
@@ -195,7 +196,7 @@ export const ja: Labels = {
         admin: "管理",
         login: "ログイン",
         logout: "ログアウト",
-        signup: "登録", // ヘッダーの「登録」と同じ呼び方（2026-11-09・同じ行き先の呼び名をそろえた）
+        signup: "新規登録", // ヘッダー・ホーム・ログインのお願いと同じ呼び方（2026-12-02 に「登録」から。同じ行き先の呼び名をそろえた）
     },
 };
 

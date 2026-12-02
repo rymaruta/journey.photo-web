@@ -195,7 +195,7 @@ describe("ホームの県から探す: ホームへの置き場", () => {
     it("`app/page.tsx` で、写真の並び（GalleryPageClient）の後ろ・同じ Page の中に置く", () => {
         const src = readFileSync(join(__dirname, "../../../app/page.tsx"), "utf8");
         const gallery = src.indexOf("<GalleryPageClient");
-        const entry = src.indexOf("<HomeSpotEntry data={homeSpotEntryData()}");
+        const entry = src.indexOf("<HomeSpotEntry data={entry}");
         expect(gallery).toBeGreaterThan(-1);
         expect(entry).toBeGreaterThan(gallery);
     });
