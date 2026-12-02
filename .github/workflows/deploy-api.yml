@@ -657,6 +657,19 @@ jobs:
             --param "photosTable=${{ needs.config.outputs.photosTable }}" \
             --param "usersTable=${{ needs.config.outputs.usersTable }}"
 
+      # Apple の地図（MapKit JS）のトークンの口（札 journey.photo-ios#798・`api-user/serverless.mapkit.yml`）は**別のスタック**。
+      # **user API の後に配る。** user API が書き出す HttpApiId を取り込んで経路を足すだけ。経路ごとの流量の設定は付けない
+      # （段の既定がかかる）ので、先に配る理由は無い。🔴 鍵は渡さない（Lambda が SSM から読む。置くのは Maintenance の `mapkit-key`）。
+      # 数（1日の上限・期限）と許す origin は、そのスタックの `params` に書いてある
+      - name: Serverless deploy（Apple の地図のトークン・別スタック）
+        working-directory: api-user
+        # ふだんは 40 秒前後
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          npx serverless@3 deploy --config serverless.mapkit.yml --stage ${{ needs.config.outputs.envName }} \
+            --param "photosTable=${{ needs.config.outputs.photosTable }}"
+
       # 「Apple でサインイン」の口と Cognito のトリガー（札 journey.photo-ios#601・`api-user/serverless.apple-signin.yml`）は**別のスタック**。
       # 🔴 **リポジトリの変数 `APPLE_SIGNIN_ENABLED` が `true` のときだけ配る（既定は配らない）。** このスタックは
       #    Cognito のプールに付けるトリガー3つの関数を持つ（付けるのは Maintenance の `attach-apple-triggers`・owner が押す）。

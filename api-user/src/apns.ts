@@ -1,5 +1,5 @@
 import http2 from "node:http2";
-import { createPrivateKey, sign } from "node:crypto";
+import { signEs256Jwt } from "./es256Jwt";
 
 /**
  * APNs（Apple のプッシュ通知）へ送る。
@@ -70,23 +70,10 @@ export function apnsConfigured(): boolean {
 const TOKEN_TTL_MS = 50 * 60 * 1000;
 let cachedToken: { value: string; at: number } | null = null;
 
-function base64url(input: Buffer | string): string {
-    return Buffer.from(input).toString("base64")
-        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
 export function providerToken(now = Date.now()): string {
     if (cachedToken && now - cachedToken.at < TOKEN_TTL_MS) return cachedToken.value;
-    const header = base64url(JSON.stringify({ alg: "ES256", kid: KEY_ID }));
-    const payload = base64url(JSON.stringify({ iss: TEAM_ID, iat: Math.floor(now / 1000) }));
-    // **ES256 の署名は R||S の生の形**（`ieee-p1363`）。既定の DER で送ると
-    // APNs は 403 `InvalidProviderToken` を返す——「鍵が違う」に見えて
-    // 実際は形式違い、といういちばん分かりにくい落ち方をする
-    const signature = sign("sha256", Buffer.from(`${header}.${payload}`), {
-        key: createPrivateKey(PRIVATE_KEY),
-        dsaEncoding: "ieee-p1363",
-    });
-    const value = `${header}.${payload}.${base64url(signature)}`;
+    // 作り方（R||S の生の形で署名する）は `es256Jwt.ts`
+    const value = signEs256Jwt({ kid: KEY_ID }, { iss: TEAM_ID, iat: Math.floor(now / 1000) }, PRIVATE_KEY);
     cachedToken = { value, at: now };
     return value;
 }

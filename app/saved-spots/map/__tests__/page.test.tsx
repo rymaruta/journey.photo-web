@@ -17,7 +17,7 @@ vi.mock("../../../../lib/hooks/usePhotos", () => ({ usePhotos: () => photosState
 const saved = vi.hoisted(() => ({ slugs: [] as string[], pending: false, failed: false, retry: vi.fn() }));
 vi.mock("../../../../lib/hooks/useSavedSpots", () => ({ useSavedSpots: () => saved }));
 
-// 地図本体（Leaflet）は jsdom で描けない。渡された値だけ見る
+// 地図本体は jsdom で描けない。渡された値だけ見る
 const mapProps = vi.hoisted(() => ({ last: null as null | { spots: { slug: string }[]; photos: { id: string }[] } }));
 vi.mock("../../../components/PhotoMap", () => ({
     default: (p: { spots: { slug: string }[]; photos: { id: string }[] }) => { mapProps.last = p; return <div data-testid="photo-map" />; },

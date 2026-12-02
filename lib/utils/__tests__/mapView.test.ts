@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { chooseInitialView, formatMapHash, parseMapHash, readSavedView, saveView, MAP_VIEW_KEY, MAP_MIN_ZOOM, MAP_MAX_ZOOM } from "../mapView";
 
-// 撮影地マップの「どこを見ているか」の受け渡し。Leaflet 無しで決め方だけを見る
+// 撮影地マップの「どこを見ているか」の受け渡し。地図無しで決め方だけを見る
 
 class MemStorage implements Storage {
     private m = new Map<string, string>();

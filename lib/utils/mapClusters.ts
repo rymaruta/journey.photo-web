@@ -2,13 +2,17 @@
  * 地図ページ（/map）のピンの束ね方。**ライブラリを足さずに**格子で束ねる。
  *
  * 写真は数十枚で、束ねの目的は「同じ街の写真が重なって押せない」を
- * 防ぐことだけ。`leaflet.markercluster` を足すと依存が1つ増えるうえ、
+ * 防ぐことだけ。束ねるライブラリを足すと依存が1つ増えるうえ、
  * その挙動（アニメーション・蜘蛛の巣状の展開）は今のサイトには過剰。
  * ズームごとに Web メルカトルのピクセル座標へ写し、`cellPx` 四方の格子で
  * 同じ升に入ったものを1つにする——それだけ。
  *
- * **純関数**にしてあるのは、Leaflet を jsdom で動かさずに束ね方だけを
- * テストするため（Leaflet は `window` に依存し、描画側は別に見る）。
+ * **純関数**にしてあるのは、地図（Apple の地図・予備の MapLibre）を jsdom で動かさずに
+ * 束ね方だけをテストするため（描画側は別に見る）。
+ *
+ * **ズームは 256px のタイルの物差し**（Leaflet・OSM と同じ数）。予備の MapLibre は 512px の
+ * タイルなので 1 小さい数を使い、Apple の地図はズームを持たないので見える範囲から読み替える
+ * （`lib/map/viewMath.ts`）。束ね方・URL の `#z/緯度/経度`・控えは、どちらで描いてもこの物差し。
  */
 
 export type GeoPoint = { id: string; lat: number; lng: number };
@@ -31,6 +35,15 @@ export function project(lat: number, lng: number, zoom: number): { x: number; y:
     const x = ((lng + 180) / 360) * scale;
     const y = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale;
     return { x, y };
+}
+
+/** `project` の逆（そのズームのピクセル座標 → 緯度経度）。Apple の地図の見える範囲とズームの読み替えに使う */
+export function unproject(x: number, y: number, zoom: number): { lat: number; lng: number } {
+    const scale = TILE_PX * 2 ** zoom;
+    const lng = (x / scale) * 360 - 180;
+    const n = Math.PI - (2 * Math.PI * y) / scale;
+    const lat = (180 / Math.PI) * Math.atan(Math.sinh(n));
+    return { lat, lng };
 }
 
 /**

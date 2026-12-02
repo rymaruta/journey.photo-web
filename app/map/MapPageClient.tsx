@@ -11,7 +11,7 @@ import MapControls, { type MapView } from "./MapControls";
 import MapPhotoList from "./MapPhotoList";
 import { collectionPath, slugify } from "../../lib/utils/collections";
 import {
-    filterMapPhotos, filterMapSpots, mapCategories, photosInBounds, type MapBounds,
+    filterMapPhotos, filterMapSpots, mapCategories, photosInBounds, sortByViewport, type MapBounds, type MapViewport,
 } from "../../lib/utils/mapFilter";
 import type { SpotPin } from "../../lib/data/spotLink";
 import MapSpotSheet from "./MapSpotSheet";
@@ -49,6 +49,8 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     const [view, setView] = useState<MapView>("map");
     /** 「このエリアを検索」で決めた範囲。`null` は指定なし */
     const [area, setArea] = useState<MapBounds | null>(null);
+    /** 地図がいま見ている所（動き終わるたび・一覧を近い順に並べる） */
+    const [viewport, setViewport] = useState<MapViewport | null>(null);
 
     // チップは**いま地図に在るカテゴリだけ**（決め打ちで並べない）。
     // 数えるのは語と範囲で絞る前——絞るたびにチップが消えると、
@@ -130,6 +132,13 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
         () => (spotSlug ? spots.find((sp) => sp.slug === spotSlug) ?? null : null),
         [spotSlug, spots],
     );
+
+    /**
+     * **一覧は、地図の見えている範囲の中を近い順**（2026-12-02 owner「あいうえお順ではなく」）。範囲の外は消さずに後ろへ
+     * （`sortByViewport`）。地図のピンには並びは関係ないので、一覧にだけ使う（ピンの配列を変えると全部描き直しになる）
+     */
+    const listPhotos = useMemo(() => sortByViewport(filtered, (p) => p.coords, viewport), [filtered, viewport]);
+    const listSpots = useMemo(() => sortByViewport(shownSpots, (s) => s, viewport), [shownSpots, viewport]);
 
     // シートに出す「同じ撮影地の別の写真」と「この場所の写真を見る」の行き先。
     // **撮影地の文字列が完全に同じものだけ**を同じ場所とみなす（集約ページの
@@ -298,6 +307,15 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                                 </span>
                             )}
                         </p>
+                        {/* 位置の出どころの断り。**一覧の上の数の行に置く**（2026-12-02 owner「下の注記が下のタブに隠れない」）。
+                            地図の下に置いていた頃は、スマホでも PC でも下のタブの裏に入っていた（390x844 で注記の上端 771・タブの上端 760、
+                            1280x900 で 812 と 816・Playwright で測った）。**小さい字なので色は薄くしない** */}
+                        <p className="text-white/60" style={{ marginTop: "2px", fontSize: "12px" }} data-testid="map-approx-note">
+                            {en ? "Pins are rounded to about 1 km. " : "ピンの位置は約1km の粒度に丸めています。"}
+                            {approxCount > 0 && (en
+                                ? `${approxCount} pin${approxCount === 1 ? "" : "s"} are approximate (from place names).`
+                                : `${approxCount}枚は地名から引いたおおよその位置です。`)}
+                        </p>
 
                         {/* 公式撮影スポットの一覧。**タブで写真と分けない**
                             ——地図は1つで、公式スポットのピンと写真のピンが
@@ -310,7 +328,8 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             届かなかった。PC は左の列に常に出す（地図は右にある） */}
                         <div className={view === "list" ? "" : "hidden lg:block"}>
                             <MapSpotList
-                                spots={shownSpots}
+                                spots={listSpots}
+                                pageKey={shownSpots}
                                 total={spots.length}
                                 categoryActive={category !== "all"}
                                 searching={spotIndexPending}
@@ -339,7 +358,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             className={`${view === "list" ? "" : "hidden lg:block"} lg:overflow-y-auto lg:max-h-[calc(100vh-300px)] lg:pr-1`}
                             style={{ marginTop: "8px" }}
                         >
-                            <MapPhotoList photos={filtered} locale={locale} emptyHint={emptyHint} />
+                            <MapPhotoList photos={listPhotos} locale={locale} emptyHint={emptyHint} />
                         </div>
                     </div>
 
@@ -360,20 +379,11 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             spots={pinSpots}
                             onSelectSpot={onSelectSpot}
                             selectedSpotSlug={spotSheet?.slug ?? null}
-                            className="h-[62vh] min-h-[min(320px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_24px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
+                            onViewportChange={setViewport}
+                            // スマホは 56vh（地図の下端と出所の表示を、下のタブより上に収める。62vh だと 390x844 で下端が 759、タブの上端が 760 で、
+                            // 注記の行を地図の上へ移した分だけタブの裏に入る）
+                            className="h-[56vh] min-h-[min(320px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_24px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
                         />
-
-                        {/* 位置の出どころの断り。**小さい字なので色は薄くしない**
-                            （white/40 は紺地で約3.7:1 ＝ 小さい文字の基準 4.5:1 に届かない） */}
-                        <p className="mt-3 text-xs text-white/60">
-                            {en
-                                ? "Pins are rounded to about 1 km. "
-                                : "ピンの位置は約1km の粒度に丸めています。"}
-                            {approxCount > 0 && (en
-                                ? `${approxCount} pin${approxCount === 1 ? "" : "s"} are approximate (from place names).`
-                                : `${approxCount}枚は地名から引いたおおよその位置です。`)}
-                        </p>
-
                     </div>
                 </div>
             )}
