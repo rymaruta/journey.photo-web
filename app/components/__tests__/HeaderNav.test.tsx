@@ -24,6 +24,8 @@ vi.mock("../../i18n/context", () => ({
 
 const mockPush = vi.hoisted(() => vi.fn());
 const pathname = vi.hoisted(() => ({ current: "/" }));
+// メッセージの受信箱（`GET /dm`）は引かない（ふきだしの数は `HeaderMessagesLink.test.tsx` が見る）
+vi.mock("../../../lib/hooks/useDmInbox", () => ({ useDmInbox: () => ({ status: "idle" }) }));
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: mockPush }),
     usePathname: () => pathname.current,
@@ -104,7 +106,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
-    it("ログイン中もヘッダーは お知らせ・メニュー の2つだけ（アバター・探すの虫眼鏡を出さない・束 0b C2）", async () => {
+    it("ログイン中のヘッダーは メッセージ・お知らせ・メニュー の3つだけ（アバター・探すの虫眼鏡を出さない・束 0b C2・2026-12-02 #796 でメッセージ）", async () => {
         // ラベルで引くと、別のラベルで戻ったアバターが素通りする。**並びごと**見る
         setRole("general");
         render(<HeaderNav />);
@@ -113,7 +115,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
         // `<a>`（Link）で戻ったアバターも数えるよう、リンクとボタンの両方を見る
         const controls = Array.from(nav.querySelectorAll("a, button"));
-        expect(controls.map((b) => b.getAttribute("aria-label"))).toEqual(["通知", "メニューを開く"]);
+        expect(controls.map((b) => b.getAttribute("aria-label"))).toEqual(["メッセージ", "通知", "メニューを開く"]);
     });
 
     it("ヘッダーの押せるものはどれも箱を持たない丸い面（iOS v2: 44px 固定・アイコン17px・線1.6）", async () => {
@@ -122,7 +124,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         await screen.findByRole("button", { name: "通知" }, { timeout: BELL_WAIT_MS });
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
         const buttons = Array.from(nav.querySelectorAll("a, button")) as HTMLElement[];
-        expect(buttons).toHaveLength(2);
+        expect(buttons).toHaveLength(3);
         for (const b of buttons) {
             const cls = b.className.split(/\s+/);
             expect(cls, b.getAttribute("aria-label") ?? "").toContain("rounded-full");

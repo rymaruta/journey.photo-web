@@ -77,16 +77,13 @@ function routesWithCard(): string[] {
  * `false` は「部品は読むが本文に札を出さない」道で、理由を書いて試験で確かめる。
  */
 const EXPECTED: Record<string, boolean> = {
-    "/": true, // ホーム（`GalleryPageClient` の surface="home"）
     "/learn/[slug]": true, // 教科書の章（`ChapterBody`・placement=article）
-    "/search": false, // 同じ `GalleryPageClient` を surface="search" で使う。札は surface="home" のときだけ（下で確かめる）
     "/spots/[slug]": true, // 撮影スポット詳細（`SpotNext`・placement=spot_detail）
 };
 
 describe("本文にアプリの札がある頁 ＝ pageHasOwnAppCard", () => {
     it("札を描く部品が見つかる（見張りが空振りしていない）", () => {
         expect(renderers.map((f) => relative(ROOT, f)).sort()).toEqual([
-            "app/GalleryPageClient.tsx",
             "app/components/SpotNext.tsx",
             "app/learn/_parts/ChapterBody.tsx",
         ]);
@@ -104,12 +101,12 @@ describe("本文にアプリの札がある頁 ＝ pageHasOwnAppCard", () => {
         }
     });
 
-    it("/search で札を出さない理由がソースのとおり（札は surface=\"home\" のときだけ・検索は surface=\"search\"）", () => {
-        const gallery = sources.get(join(ROOT, "app/GalleryPageClient.tsx"))!;
-        const cardLines = gallery.split("\n").filter((l) => /<AppInstallCard[\s/>]/.test(l));
-        expect(cardLines.length).toBeGreaterThan(0);
-        for (const l of cardLines) expect(l, l.trim()).toMatch(/surface === "home" && <AppInstallCard/);
-        expect(sources.get(join(ROOT, "app/search/page.tsx"))).toMatch(/surface="search"/);
+    // 2026-12-02（札 journey.photo-ios#796）: ホームの本文のアプリの札をやめた（ログインの前のホームは「アプリで開く」のボタン）。
+    // ホームの下にはフッターの札が出る
+    it("ホーム（/）と検索（/search）は本文に札を持たない＝フッターの札を出す", () => {
+        expect(pageHasOwnAppCard("/")).toBe(false);
+        expect(pageHasOwnAppCard("/search")).toBe(false);
+        expect(sources.get(join(ROOT, "app/GalleryPageClient.tsx"))).not.toMatch(/<AppInstallCard[\s/>]/);
     });
 
     it("教科書の予約語は app/learn の下の静的な道と一致し、そこでは札を出す側（章ではない）", () => {

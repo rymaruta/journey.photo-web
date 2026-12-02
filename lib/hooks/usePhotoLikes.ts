@@ -30,12 +30,26 @@ export type LikeResult = {
     requiresAuth?: boolean;
 };
 
+/**
+ * 一覧（ホームのフォロー中）から使うときの形（札 journey.photo-ios#796・2026-12-02）。
+ *
+ * **写真ごとに聞きに行かない。** 一覧は「自分がいいねした写真」を `GET /user/likes` で**1回だけ**引いて
+ * （`useMyServerLikes`）、その答えを `knownLiked` で渡す。渡されたら、この写真の
+ * `GET /photos/{id}/like`（件数）と `GET /user/likes/{id}`（いいね済みか）は投げない——件数は一覧の写真が持つ値を使う。
+ * `knownLiked` が `null` は「一覧をまだ引けていない／引けなかった」。そのあいだは未いいねとして描く（押せば付ける側が飛ぶ。
+ * サーバーの付ける口は同じ人の2回目を数えない）
+ */
+export type PhotoLikesFromList = { knownLiked: boolean | null };
+
 export function usePhotoLikes(
     photoId: string,
     initialLikes: number,
     isAuthenticated: boolean,
     authLoading = false,
+    fromList?: PhotoLikesFromList,
 ) {
+    const listMode = fromList !== undefined;
+    const knownLiked = fromList?.knownLiked ?? null;
     const { isFavorite, toggleFavorite } = useFavorites();
     // サーバー側の「いいね済みか」。ログイン中だけ引く（未ログインは端末のみ）。
     //
@@ -62,7 +76,7 @@ export function usePhotoLikes(
     // `serverLiked ?? isFavorite`（サーバーの答えが無いときは端末の控えで決める）は残る
     // （実害は小さい見込み・未確認）。
     const guest = authLoading || !isAuthenticated;
-    const liked = guest ? false : (serverLiked ?? isFavorite(photoId));
+    const liked = guest ? false : (serverLiked ?? (listMode ? knownLiked === true : isFavorite(photoId)));
     const [count, setCount] = useState(initialLikes);
     // 写真が変わったときに戻す先。props をそのまま effect の依存に入れると
     // 親の再レンダーごとに件数が巻き戻るので、ref で持つ。
@@ -71,8 +85,9 @@ export function usePhotoLikes(
     const [pending, setPending] = useState(false);
     const busyRef = useRef(false);
 
-    // 最新のサーバーカウントを取得（表示のため）
+    // 最新のサーバーカウントを取得（表示のため）。一覧から使うときは聞かない（上の `PhotoLikesFromList`）
     useEffect(() => {
+        if (listMode) return;
         let aborted = false;
         const controller = new AbortController();
         void (async () => {
@@ -91,7 +106,7 @@ export function usePhotoLikes(
             } catch { /* 初期値のまま */ }
         })();
         return () => { aborted = true; controller.abort(); };
-    }, [photoId]);
+    }, [photoId, listMode]);
 
     // 写真が変わったら状態を捨てる。
     // モーダルは同じフックのまま次の写真へ進む（コンポーネントを作り直さない）ので、
@@ -111,6 +126,8 @@ export function usePhotoLikes(
     // ログイン中は自分のいいね状態をサーバーに聞く
     useEffect(() => {
         if (!isAuthenticated || authLoading || !photoId) { setServerLiked(null); return; }
+        // 一覧から使うときは、一覧が1回で引いた答え（`knownLiked`）を使う
+        if (listMode) return;
         let aborted = false;
         const controller = new AbortController();
         void (async () => {
@@ -130,7 +147,7 @@ export function usePhotoLikes(
             } catch { /* 端末のお気に入りのまま */ }
         })();
         return () => { aborted = true; controller.abort(); };
-    }, [photoId, isAuthenticated, authLoading]);
+    }, [photoId, isAuthenticated, authLoading, listMode]);
 
     /**
      * ハートを押す。**失敗したら `{ ok: false }`**（呼び出し元が伝える）。

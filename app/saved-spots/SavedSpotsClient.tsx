@@ -13,7 +13,7 @@ import { ROUTES } from "../../lib/routes";
 import { signInAskActions } from "../../lib/auth/signupBenefits";
 import { collectEntries, collectionPath } from "../../lib/utils/collections";
 import type { SpotLink } from "../../lib/data/spotLink";
-import { parseSavedKey, dedupeSavedKeys } from "../../lib/utils/savedSpotKey";
+import { parseSavedKey, dedupeSavedKeys, decodeSavedSlug } from "../../lib/utils/savedSpotKey";
 import { loadSpotSearchIndex } from "../../lib/hooks/useSpotSearchIndex";
 import SpacedParts from "@/app/components/SpacedParts";
 
@@ -105,7 +105,7 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
                     // **名前が作れないときは鍵そのものを出す。** スラッグの無い
                     // 壊れた鍵（`SPOT-`）でも行が消えないようにする——消すと
                     // サーバーには残ったまま、本人が外す手段を失う
-                    label: sp?.name || decodeSlug(parsed.slug) || key,
+                    label: sp?.name || decodeSavedSlug(parsed.slug) || key,
                     href: sp ? `${ROUTES.SPOTS}/${parsed.slug}` : null,
                     note: sp ? sp.region : "",
                     // 「公式」と名乗るのは人が確かめた行だけ。下書きは「下書き」
@@ -116,7 +116,7 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
             return {
                 key,
                 kind: "location" as const,
-                label: entry?.label ?? decodeSlug(parsed.slug),
+                label: entry?.label ?? decodeSavedSlug(parsed.slug),
                 href: collectionPath("location", parsed.slug),
                 // 一覧がまだ届いていない間は「0枚」と言い切らない
                 note: entry ? `${entry.count}${en ? "" : "枚"}` : (loaded ? "" : "…"),
@@ -248,15 +248,6 @@ function Row({ href, label, note, badge }: { href: string | null; label: string;
             {inner}
         </Link>
     );
-}
-
-/** 表示用にデコードする（不正な % は素のまま出す。ここで落とさない） */
-function decodeSlug(slug: string): string {
-    try {
-        return decodeURIComponent(slug);
-    } catch {
-        return slug;
-    }
 }
 
 /**

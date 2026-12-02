@@ -94,25 +94,29 @@ describe("日本地図: HTML が太らない", () => {
     });
 });
 
-describe("日本地図: 置き場（写真のタブより上）と文字の一覧の保持", () => {
+// 2026-12-02（札 journey.photo-ios#796）: 地図はホームの下のほうの行「日本地図から探す」に畳んだ（`HomeMoreRows`）。
+// 閉じていても HTML に在ること・開く動きは `GalleryPageClient.homeDesign.test.tsx` が描いた結果で見る
+describe("日本地図: 置き場（ホームの下の行に畳む）と文字の一覧の保持", () => {
     const gallery = read("app/GalleryPageClient.tsx");
     const page = read("app/page.tsx");
+    const rows = read("app/components/home/HomeMoreRows.tsx");
 
-    it("GalleryPageClient: 地図はアプリの案内の下・写真のタブ（StickyTabRow）より上に出る", () => {
-        const at = gallery.indexOf('surface === "home" && entryMap');
-        expect(at).toBeGreaterThan(gallery.indexOf('<AppInstallCard placement="home"'));
-        expect(at).toBeLessThan(gallery.indexOf("<StickyTabRow"));
-        expect(at).toBeLessThan(gallery.indexOf('role="tablist"'));
+    it("GalleryPageClient: 地図はログインの前とあとのホームに渡し、下の行（<details>）の中に置く", () => {
+        expect(gallery.match(/map=\{entryMap\}/g)).toHaveLength(2);
+        expect(rows).toContain("<details");
+        expect(rows.indexOf("{map}")).toBeGreaterThan(rows.indexOf("<details"));
+        expect(rows.indexOf("{map}")).toBeLessThan(rows.indexOf("</details>"));
     });
 
     it("page.tsx: 地図は1か所だけ組み込み、文字リンクの一覧（HomeSpotEntry）は今の位置（GalleryPageClient の後）に残る", () => {
         expect(page.match(/<HomeJapanMap /g)).toHaveLength(1);
-        expect(page).toContain("entryMap={<HomeJapanMap areas={homeSpotEntryData().areas} tops={homeMapTopSpots()} />}");
-        expect(page.indexOf("<HomeSpotEntry data={homeSpotEntryData()} />")).toBeGreaterThan(page.indexOf("<GalleryPageClient"));
+        expect(page).toContain("entryMap={<HomeJapanMap areas={entry.areas} tops={homeMapTopSpots()} />}");
+        expect(page.indexOf("<HomeSpotEntry data={entry} />")).toBeGreaterThan(page.indexOf("<GalleryPageClient"));
     });
 
     it("検索には search 面（surface=search）に地図を出さない: 出すのは home だけ", () => {
-        expect(gallery).toContain('surface === "home" && entryMap');
+        expect(gallery).toContain('surface === "home" && !member ? (');
+        expect(gallery.match(/entryMap/g)!.length).toBeLessThanOrEqual(5);
     });
 });
 

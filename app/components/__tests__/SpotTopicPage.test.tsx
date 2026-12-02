@@ -151,40 +151,37 @@ describe("SpotsEntry（ホーム）", () => {
         }],
     };
 
-    it("1行の入口のあとに、いまの季節のスポットを写真つきで並べる", () => {
+    it("節の見出し（眉「今の季節」・明朝の題・右に「すべて」）のあとに、いまの季節のスポットを写真つきで並べる", () => {
         render(<SpotsEntry locale="ja" seasonal={seasonal} />);
-        expect(screen.getByTestId("home-spots-entry").getAttribute("href")).toBe("/spots");
         const sec = within(screen.getByTestId("home-season-spots"));
-        expect(sec.getByRole("heading").textContent).toBe("いまの季節（秋）の観光スポット");
-        expect(sec.getByRole("link", { name: /すべて 194件/ }).getAttribute("href")).toBe("/spots/season/autumn");
+        expect(sec.getByRole("heading").textContent).toBe("秋の観光スポット");
+        expect(sec.getByText("今の季節")).toBeTruthy();
+        expect(sec.getByRole("link", { name: /すべて/ }).getAttribute("href")).toBe("/spots/season/autumn");
         const card = sec.getByRole("link", { name: /A寺/ });
         expect(card.getAttribute("href")).toBe("/spots/a");
         expect(card.querySelector("img")?.getAttribute("src")).toBe("/images/spots/thumb/a.jpg");
+        // 札に出すのは県だけ（案の札と同じ）
+        expect(within(card).getByText("京都府")).toBeTruthy();
         // ライセンスの行が先で切らない・文面へのリンク。作者の行だけ切る（全文は title）
         const credit = sec.getByTestId("topic-credit");
         const [licLine, authorLine] = Array.from(credit.querySelectorAll("p"));
         expect(licLine.className).not.toContain("truncate");
         expect(within(licLine).getByRole("link", { name: "CC BY-SA 4.0" }).getAttribute("href")).toBe("https://creativecommons.org/licenses/by-sa/4.0");
-        // 出典（Commons のページ）へは作者の行がリンクする
         expect(within(authorLine).getByRole("link").getAttribute("href")).toBe("https://commons.wikimedia.org/wiki/File:A.jpg");
         expect(authorLine.textContent).toBe("写真: Someone with a very long name indeed");
-        expect(authorLine.getAttribute("title")).toBe("Someone with a very long name indeed");
         expect(credit.closest("a")).toBeNull();
     });
 
-    it("🔴 ホームを押し下げすぎない: 見出しの行を置かず、写真の札は 80px", () => {
-        const { container } = render(<SpotsEntry locale="ja" seasonal={seasonal} />);
-        const sec = screen.getByTestId("home-season-spots");
-        expect(sec.querySelector("h2")?.className).toContain("sr-only");
-        const cards = Array.from(sec.querySelectorAll("li > a")) as HTMLElement[];
-        for (const a of cards) expect(a.style.height).toBe("80px");
-        void container;
+    it("PC の柱は3件までの行。出典は「写真の出典」に畳む（HTML には在る）", () => {
+        render(<SpotsEntry locale="ja" seasonal={seasonal} layout="rail" />);
+        const rail = within(screen.getByTestId("home-season-rail"));
+        expect(rail.getByRole("link", { name: /A寺/ }).getAttribute("href")).toBe("/spots/a");
+        expect(rail.getByTestId("home-photo-credits").textContent).toContain("Someone with a very long name indeed");
     });
 
-    it("選べるスポットが無ければ1行だけ", () => {
-        render(<SpotsEntry locale="ja" seasonal={null} />);
-        expect(screen.getByTestId("home-spots-entry")).toBeTruthy();
-        expect(screen.queryByTestId("home-season-spots")).toBeNull();
+    it("選べるスポットが無ければ何も出さない", () => {
+        const { container } = render(<SpotsEntry locale="ja" seasonal={null} />);
+        expect(container.innerHTML).toBe("");
     });
 });
 

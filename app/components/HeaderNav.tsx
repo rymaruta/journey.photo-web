@@ -15,6 +15,7 @@ import dynamic from "next/dynamic";
 import { HEADER_ICON_BTN, HEADER_ICON_BTN_STYLE, HEADER_ICON_STYLE } from "./headerIcon";
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import HeaderAppLink, { useAppIPhone } from "./HeaderAppLink";
+import HeaderMessagesLink from "./HeaderMessagesLink";
 
 /**
  * **お知らせのベルは、ログインしている人のときだけ読み込む**（2026-11-11 判断・札 journey.photo-ios#527）。
@@ -164,6 +165,9 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
             {/* **iPhone だけ「アプリ」**（2026-11-20 owner 判断・札 journey.photo-ios#666）。Safari にも出す。
                 上の帯を × で閉じた後も、ここから App Store へ行ける。並びの左端（お知らせ・メニューの前） */}
             <HeaderAppLink />
+            {/* メッセージ（ふきだし・2026-12-02 札 journey.photo-ios#796）。iOS のホームのバーと同じ「メッセージ → お知らせ → メニュー」。
+                Web に会話の画面ができるまでは行き先が使い方の頁（`HeaderMessagesLink` の注記） */}
+            {isAuthenticated && <HeaderMessagesLink />}
             {/* 通知ベル: 「あなたの写真が誰かを旅立たせました」が届く */}
             {isAuthenticated && <NotificationsBell />}
             {/* **未ログインの人にだけ「ログイン」の文字リンクと「登録」**（ログインは 2026-11-09 owner「任せる」・入口の案A の最小。

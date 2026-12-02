@@ -1236,6 +1236,18 @@ async function waitZoomStill(page, timeout = 5000) {
     return page.waitForFunction(() => document.querySelector('[data-testid="home-japan-map-wrap"]')?.getAttribute("data-zoom") === "still", null, { timeout }).then(() => true).catch(() => false);
 }
 
+/**
+ * ホームの日本地図は 2026-12-02（札 journey.photo-ios#796）から下のほうの行「日本地図から探す」に畳んである
+ * （`HomeMoreRows`・`<details>`）。閉じていたら行を押して開く（地図から県へ行って戻った `#pref=` のときは開いて出る）
+ */
+async function openHomeMap(page) {
+    await page.evaluate(() => {
+        const d = document.querySelector('[data-testid="home-map-details"]');
+        if (d && !d.open) d.querySelector("summary")?.click();
+    });
+    await page.waitForFunction(() => document.querySelector('[data-testid="home-map-details"]')?.open === true, null, { timeout: 5000 }).catch(() => {});
+}
+
 async function runHomeMapChecks(browser, eng) {
     const shots = process.env.SMOKE_HOME_MAP_SHOTS || "";
     const shot = async (page, name, clip) => {
@@ -1253,6 +1265,7 @@ async function runHomeMapChecks(browser, eng) {
     await gotoSettled(page, home);
     const hydrated = await waitForHydration(page);
     check(`[${eng}] 地図: Reactがハイドレーションを完了する`, hydrated);
+    await openHomeMap(page);
     const map = page.locator('[data-testid="home-japan-map"]');
     await map.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector("a[data-s][tabindex]"), null, { timeout: 10000 }).catch(() => {});
@@ -1513,6 +1526,7 @@ async function runHomeMapChecks(browser, eng) {
     const dbag = attachDiagnostics(dpage);
     await gotoSettled(dpage, home);
     await waitForHydration(dpage);
+    await openHomeMap(dpage);
     await dpage.locator('[data-testid="home-japan-map"]').scrollIntoViewIfNeeded();
     await dpage.waitForFunction(() => document.querySelector("a[data-s][tabindex]"), null, { timeout: 10000 }).catch(() => {});
     const dsheet = dpage.locator('[data-testid="home-japan-map-panel"]');

@@ -2,24 +2,21 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 
-/** 読み上げの名前（`getByRole` と同じ計算）。関数で照合すると計算した名前を受け取れる */
-const nameOf = (a: HTMLElement) => {
-    let got = "";
-    within(a.parentElement!).getByRole("link", { name: (n, el) => { if (el === a) got = n; return el === a; } });
-    return got;
-};
-
 /**
- * `TimelineFeed` — フォローしている人の写真が投稿順に流れる面（トップの「フォロー中」タブ）。
+ * `TimelineFeed` — ホームの「フォロー中」（ログインしている人の既定のタブ・札 journey.photo-ios#796・2026-12-02）。
  *
- * 見ているのは**状態の出し分け**（まだ／未ログイン／失敗／0人／0枚／並ぶ）と、
- * 共有のフォロー一覧が変わったら取り直すこと。中身の決め方は
- * `lib/utils/__tests__/timeline.test.ts`。
+ * 見ているのは:
+ *   - フォローしている人の写真が**1枚ずつ**投稿の新しい順に並び、写真を開かずにいいね・コメント・送る・行きたいが押せること
+ *   - **いいね済みかは `GET /user/likes` の1回だけ**で、写真ごとに聞きに行かないこと
+ *   - 1枚目の下の行きたい場所の棚（0件なら出さない）
+ *   - 状態（読み込み中の骨組み・失敗・フォローが0人・新着が少ない）
+ * 中身の決め方は `lib/utils/__tests__/timeline.test.ts`。
  */
 const authState = vi.hoisted(() => ({ current: { isAuthenticated: true, userId: "me", loading: false } }));
 vi.mock("../../auth/context", () => ({ useAuth: () => authState.current }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
 type PhotosState = { photos: unknown[]; loading: boolean; loaded: boolean; failed: boolean; retry?: () => void };
 const photosState = vi.hoisted(() => ({ current: { photos: [], loading: false, loaded: true, failed: false } as PhotosState }));
@@ -32,267 +29,202 @@ const follow = vi.hoisted(() => ({
 vi.mock("../../../lib/hooks/useFollow", () => ({
     fetchFollowingSet: () => follow.fetch(),
     subscribeFollowingSet: (fn: () => void) => { follow.listeners.add(fn); return () => follow.listeners.delete(fn); },
+    useFollow: () => ({ isFollowing: false, pending: false, resolved: true, toggle: vi.fn(), followers: 0, following: 0, countsKnown: true }),
 }));
-const feedMod = await import("../TimelineFeed");
-const TimelineFeed = feedMod.default;
+
+/** API に飛んだ道を全部覚える（いいねの状態を写真ごとに聞きに行っていないかを見る） */
+const api = vi.hoisted(() => ({ calls: [] as string[], likes: [] as string[], spots: [] as string[] }));
+const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+vi.mock("@/lib/utils/api", async (orig) => {
+    const real = await orig<typeof import("@/lib/utils/api")>();
+    const handle = async (path: string) => {
+        api.calls.push(path);
+        if (path === "/user/likes") return ok({ photoIds: api.likes });
+        if (path === "/user/spots") return ok({ slugs: api.spots });
+        return ok({});
+    };
+    return { ...real, userFetch: vi.fn(handle), userPublicFetch: vi.fn(handle) };
+});
+
+const TimelineFeed = (await import("../TimelineFeed")).default;
 const Feed = () => <TimelineFeed locale="ja" />;
 
 const PHOTOS = [
-    { id: "a-new", src: "https://cdn/a-new.jpg", userId: "A", displayName: "Aさん", title: "新しい方", createdAt: "2026-09-10T10:00:00Z", date: "2019-01-01", location: "京都" },
-    { id: "a-old", src: "https://cdn/a-old.jpg", userId: "A", displayName: "Aさん", title: "古い方", createdAt: "2026-09-01T10:00:00Z", date: "2026-09-09", location: "パリ" },
-    { id: "b1", src: "https://cdn/b1.jpg", userId: "B", displayName: "Bさん", title: "Bの写真", createdAt: "2026-09-05T10:00:00Z" },
+    { id: "a-new", src: "https://cdn/a-new.jpg", userId: "A", displayName: "Aさん", title: "新しい方", createdAt: "2026-09-10T10:00:00Z", date: "2019-01-01", location: "京都", likes: 4 },
+    { id: "a-old", src: "https://cdn/a-old.jpg", userId: "A", displayName: "Aさん", title: "古い方", createdAt: "2026-09-01T10:00:00Z", date: "2026-09-09", location: "パリ", likes: 1 },
+    { id: "b1", src: "https://cdn/b1.jpg", userId: "B", displayName: "Bさん", title: "Bの写真", createdAt: "2026-09-05T10:00:00Z", likes: 9 },
     { id: "me1", src: "https://cdn/me1.jpg", userId: "me", displayName: "自分", title: "自分の写真", createdAt: "2026-09-12T10:00:00Z" },
 ];
 
-const cardIds = () => Array.from(document.querySelectorAll("[data-photo-id]")).map((el) => el.getAttribute("data-photo-id"));
+/** フォロー中の投稿（「ここまで」のあとに続けるおすすめは数えない） */
+const postIds = () => Array.from(document.querySelectorAll("[data-testid='feed-post']"))
+    .filter((el) => !el.closest("[data-testid='feed-recommended']")).map((el) => el.getAttribute("data-photo-id"));
+const postOf = (id: string) => document.querySelector<HTMLElement>(`[data-testid='following-feed'] > [data-testid='feed-post'][data-photo-id='${id}']`)!;
 
 beforeEach(() => {
     authState.current = { isAuthenticated: true, userId: "me", loading: false };
     photosState.current = { photos: PHOTOS, loading: false, loaded: true, failed: false };
     follow.fetch.mockReset();
     follow.listeners.clear();
-    feedMod.resetGuestPromptCounted();
+    api.calls.length = 0;
+    api.likes = [];
+    api.spots = [];
 });
 
-describe("TimelineFeed", () => {
-    // 🔴 **フォロー中でも「はじめての投稿」の印を出す**（札 journey.photo-ios#537 の確かめ役・iOS と同じ）。
-    // `HomeMosaic` に印の写真を渡し忘れると、ほかのタブでは出るのにここだけ出ない
-    it("はじめての投稿の印（持ち主の公開の 1 枚目が 72 時間以内）", async () => {
-        photosState.current = {
-            photos: [{ id: "n1", src: "https://cdn/n1.jpg", userId: "N", displayName: "Nさん", title: "初めて", createdAt: new Date(Date.now() - 3_600_000).toISOString(), location: "京都" }],
-            loading: false, loaded: true, failed: false,
-        };
-        follow.fetch.mockResolvedValue(new Set(["N"]));
-        render(<Feed />);
-        await waitFor(() => expect(cardIds()).toEqual(["n1"]));
-        expect(document.querySelector('[data-photo-id="n1"] [data-testid="home-first-post"]')).not.toBeNull();
-    });
-
-    it("フォローしている人の写真だけが、投稿の新しい順に並ぶ（自分のは混ざらない）", async () => {
+describe("TimelineFeed（フォロー中を1枚ずつ）", () => {
+    it("フォローしている人の写真だけが、1枚ずつ投稿の新しい順に並ぶ（自分のは混ざらない）", async () => {
         follow.fetch.mockResolvedValue(new Set(["A"]));
         render(<Feed />);
-        await waitFor(() => expect(cardIds()).toEqual(["a-new", "a-old"]));
-        // 誰が上げたかが写真に重なって出る（一覧のグリッドには無かったもの）。
-        expect(screen.getAllByText(/^Aさん/).length).toBe(2);
-        for (const id of ["a-new", "a-old"]) {
-            expect(nameOf(document.querySelector<HTMLElement>(`[data-photo-id="${id}"]`)!)).toContain("Aさん");
-        }
-        expect(screen.queryByText("自分の写真"), "自分の写真が混ざっている").toBeNull();
-        expect(screen.queryByText("Bの写真"), "フォローしていない人の写真が混ざっている").toBeNull();
-        expect(screen.getByText("パリ")).toBeInTheDocument();
-        // 写真ページへ（先読みはしない）
-        const link = document.querySelector('[data-photo-id="a-new"]') as HTMLAnchorElement;
-        expect(link.getAttribute("href")).toMatch(/a-new/);
+        await waitFor(() => expect(postIds()).toEqual(["a-new", "a-old"]));
+        const first = within(postOf("a-new"));
+        expect(first.getByText("京都")).toBeTruthy();
+        expect(first.getByText("いいね 4件")).toBeTruthy();
+        // 写真は写真の頁へ（開かずに押せる操作は写真の下）
+        expect(first.getAllByRole("link").some((a) => /a-new/.test(a.getAttribute("href") ?? ""))).toBe(true);
+        expect(screen.queryByText("自分の写真")).toBeNull();
     });
 
-    // 新着・おすすめと同じ並び（iOS の3つのタブと同じ）。**1つの並びの中で**
-    // 大きく1枚 → 2枚 → 2枚。1枚ずつ別の並びに割ると全部が大きい1枚になる
-    it("新着と同じ並び（大きく1枚 → 2枚 → 2枚）で描く・撮影地が無い写真は名前を重ねない", async () => {
-        photosState.current = {
-            photos: ["1", "2", "3", "4", "5"].map((n) => ({
-                id: `c${n}`, src: `https://cdn/c${n}.jpg`, userId: "C", displayName: "Cさん", title: `題${n}`,
-                createdAt: `2026-09-0${n}T10:00:00Z`, location: n === "5" ? "" : "那覇",
-            })),
-            loading: false, loaded: true, failed: false,
-        };
-        follow.fetch.mockResolvedValue(new Set(["C"]));
+    it("写真の下に、いいね・コメント・送る・行きたい（撮影地のある写真だけ）", async () => {
+        follow.fetch.mockResolvedValue(new Set(["A", "B"]));
         render(<Feed />);
-        await waitFor(() => expect(cardIds()).toEqual(["c5", "c4", "c3", "c2", "c1"]));
-        const lists = document.querySelectorAll("ol");
-        expect(lists, "1つの並びになっていない").toHaveLength(1);
-        const spans = Array.from(lists[0].children).map((li) => li.className.includes("col-span-2"));
-        expect(spans).toEqual([true, false, false, false, false]);
-        // 撮影地の無い c5 は文字を重ねない（iOS と同じ）。誰の写真かは読み上げに残る
-        const c5 = document.querySelector('[data-photo-id="c5"]')!;
-        // 目に見える文字（読み上げ専用の .sr-only を除く）に名前が無い
-        const seen = Array.from(c5.querySelectorAll("p, span:not(.sr-only)")).map((e) => e.textContent).join(" ");
-        expect(seen).not.toContain("Cさん");
-        expect(nameOf(c5 as HTMLElement)).toContain("Cさん");
-        expect(document.querySelector('[data-photo-id="c4"]')!.textContent).toContain("Cさん");
+        await waitFor(() => expect(postIds()).toEqual(["a-new", "b1", "a-old"]));
+        const a = within(postOf("a-new"));
+        expect(a.getByTestId("feed-like")).toBeTruthy();
+        expect(a.getByTestId("feed-comment").getAttribute("href")).toMatch(/a-new/);
+        expect(a.getByTestId("feed-send").getAttribute("aria-label")).toBe("写真へのリンクを送る");
+        await waitFor(() => expect(a.getByTestId("feed-wish").getAttribute("aria-label")).toBe("行きたい（京都）"));
+        // 撮影地の無い写真には旗を出さない（行きたい場所に入れる先が無い）
+        expect(within(postOf("b1")).queryByTestId("feed-wish")).toBeNull();
+        // 他人の写真の画像を手にできる道は置かない（保存・ダウンロード）
+        expect(document.querySelector("[download]")).toBeNull();
+        expect(screen.queryByRole("button", { name: /保存|ダウンロード/ })).toBeNull();
     });
 
-    // 🔴 レビューが発見: `createdAt` は UTC の瞬間なのに、書かれた数字をそのまま出す
-    // `formatStoredDateTime` に通していた（JST では9時間前・深夜は前日）。
-    // 相対表記なら閲覧者のゾーンで正しい。**撮影日ではなく上げた日**で数える
-    it("上げた日を相対で出す（撮影日ではない・ゾーンに依らない）", async () => {
-        vi.useFakeTimers({ now: new Date("2026-09-13T10:00:00Z"), toFake: ["Date"] });
-        try {
-            follow.fetch.mockResolvedValue(new Set(["A"]));
-            render(<Feed />);
-            await waitFor(() => expect(cardIds()).toEqual(["a-new", "a-old"]));
-            const bylines = ["a-new", "a-old"].map((id) => document.querySelector(`[data-photo-id="${id}"]`)!.textContent);
-            // a-new: 上げたのは 09-10（撮影は 2019）→ 3日前。a-old: 上げたのは 09-01（撮影 09-09）→ 7日より前なので日付
-            // （2026-11-30 判断: `relativeTime`・iOS と同じ。名前と時期は「·」で区切らない）
-            expect(bylines[0]).toContain("Aさん 3日前");
-            expect(bylines[1]).toContain("Aさん 9月1日");
-        } finally {
-            vi.useRealTimers();
-        }
+    // 🔴 **写真ごとに聞きに行かない**（`GET /user/likes` を1回で引いて配る）
+    it("いいね済みかは GET /user/likes の1回だけで決め、写真ごとに聞かない", async () => {
+        api.likes = ["b1"];
+        follow.fetch.mockResolvedValue(new Set(["A", "B"]));
+        render(<Feed />);
+        await waitFor(() => expect(postIds()).toHaveLength(3));
+        await waitFor(() => expect(within(postOf("b1")).getByTestId("feed-like").getAttribute("aria-pressed")).toBe("true"));
+        expect(within(postOf("a-new")).getByTestId("feed-like").getAttribute("aria-pressed")).toBe("false");
+        expect(api.calls.filter((p) => p === "/user/likes")).toHaveLength(1);
+        expect(api.calls.filter((p) => /^\/user\/likes\/./.test(p)), "写真ごとにいいねの状態を聞いている").toEqual([]);
+        expect(api.calls.filter((p) => /^\/photos\/.+\/like$/.test(p)), "写真ごとにいいねの数を聞いている").toEqual([]);
+        // 行きたい場所も1回だけ（旗が写真ごとに引かない）
+        expect(api.calls.filter((p) => p === "/user/spots")).toHaveLength(1);
     });
 
-    it("未ログインは送り返さず、ログインへの導線を出す", () => {
-        authState.current = { isAuthenticated: false, userId: "", loading: false };
+    it("その場でいいねを付けられる（付けたら数が増える）", async () => {
         follow.fetch.mockResolvedValue(new Set(["A"]));
         render(<Feed />);
-        const login = screen.getByRole("link", { name: "ログイン" });
-        expect(login.getAttribute("href")).toMatch(/^\/login\?next=.*&via=follow$/);
-        // 新規登録も同じ所に1回で（札 journey.photo-ios#630、2026-11-15）
-        expect(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")).toMatch(/^\/signup\?next=.*&via=follow$/);
-        // 2026-11-09: 何も起きないように見えないよう、タブの中で「見られる」条件を言う
-        expect(screen.getByText("ログインすると、フォロー中の人の写真が見られます")).toBeTruthy();
-        expect(follow.fetch, "未ログインなのに一覧を取りに行っている").not.toHaveBeenCalled();
-        expect(cardIds()).toEqual([]);
+        await waitFor(() => expect(postIds()).toEqual(["a-new", "a-old"]));
+        const post = within(postOf("a-new"));
+        await waitFor(() => expect(post.getByTestId("feed-like")).not.toBeDisabled());
+        fireEvent.click(post.getByTestId("feed-like"));
+        await waitFor(() => expect(post.getByTestId("feed-like").getAttribute("aria-pressed")).toBe("true"));
+        expect(post.getByText("いいね 5件")).toBeTruthy();
     });
 
-    it("判定中は「読み込み中」だけ（0人とも未ログインとも言わない）", () => {
-        authState.current = { isAuthenticated: false, userId: "", loading: true };
+    it("1枚目の写真の下に行きたい場所の棚。0件なら棚を出さない", async () => {
+        follow.fetch.mockResolvedValue(new Set(["A"]));
+        const { unmount } = render(<Feed />);
+        await waitFor(() => expect(postIds()).toEqual(["a-new", "a-old"]));
+        await waitFor(() => expect(api.calls).toContain("/user/spots"));
+        expect(screen.queryByTestId("home-wants")).toBeNull();
+        unmount();
+
+        api.spots = ["京都"];
         render(<Feed />);
-        expect(screen.getByRole("status")).toHaveTextContent("読み込み中");
-        expect(screen.queryByRole("link", { name: "ログイン" })).toBeNull();
-        expect(follow.fetch).not.toHaveBeenCalled();
+        const shelf = await screen.findByTestId("home-wants");
+        // 1枚目の投稿のすぐ後ろ
+        expect(postOf("a-new").nextElementSibling).toBe(shelf);
+        expect(within(shelf).getByRole("link", { name: /すべて/ }).getAttribute("href")).toBe("/saved-spots");
+        expect(within(shelf).getAllByText("京都").length).toBeGreaterThan(0);
     });
 
-    // 2026-11-04: iOS のホームと同じ形（`GalleryView.feedEmptyState`）。明朝の見出し → 一文 → 主ボタン（真鍮の塗り）
-    it("誰もフォローしていなければ、iOS と同じ空の知らせ（見出し・一文・「写真や人を探す」）", async () => {
-        follow.fetch.mockResolvedValue(new Set());
-        render(<Feed />);
-        expect(await screen.findByRole("heading", { name: "フォロー中の人の写真はまだありません" })).toBeInTheDocument();
-        expect(screen.getByText("気になる作者をフォローすると、新しい写真がここに並びます。")).toBeInTheDocument();
-        const action = screen.getByRole("link", { name: "写真や人を探す" });
-        expect(action.getAttribute("href")).toBe("/search");
-        expect(action.className.split(/\s+/)).toEqual(expect.arrayContaining(["bg-accent-fill", "text-ink"]));
-        // 以前の文言は出さない
-        expect(screen.queryByText("まだ誰もフォローしていません。")).toBeNull();
-    });
-
-    // **0人の答えは確定しているので、写真を待たない**（待つと0人の人にだけ
-    // 無意味な「読み込み中…」が出る。トップから移した守り）
-    it("フォローが0人なら、写真の一覧を待たずに案内を出す", async () => {
-        photosState.current = { photos: [], loading: true, loaded: false, failed: false };
-        follow.fetch.mockResolvedValue(new Set());
-        render(<Feed />);
-        expect(await screen.findByRole("heading", { name: "フォロー中の人の写真はまだありません" })).toBeInTheDocument();
-        expect(screen.queryByRole("status")).toBeNull();
-    });
-
-    // **取得中に「0人」と言わない**（トップのフォロー中フィードが踏んだ穴）
-    it("一覧が届くまでは「読み込み中」で、「0人」の画面は出さない", () => {
+    it("読み込み中は投稿の形の骨組み（高さを先に取る）。0人とも言わない", () => {
         follow.fetch.mockReturnValue(new Promise(() => {}));
         render(<Feed />);
-        expect(screen.getByRole("status")).toHaveTextContent("読み込み中");
-        expect(screen.queryByTestId("following-empty")).toBeNull();
+        const bones = screen.getByTestId("feed-loading");
+        expect(bones.getAttribute("aria-busy")).toBe("true");
+        // 写真の箱は比で高さを持つ（中身が来ても下が飛ばない）
+        expect(bones.querySelector("[style*='aspect-ratio']")).not.toBeNull();
+        expect(screen.queryByTestId("following-zero")).toBeNull();
+    });
+
+    it("フォローが0人なら空にせず、おすすめの人と写真を出す（写真の一覧を待たない）", async () => {
+        follow.fetch.mockResolvedValue(new Set());
+        render(<Feed />);
+        expect(await screen.findByRole("heading", { name: "まだ誰もフォローしていません" })).toBeTruthy();
+        const people = screen.getByTestId("suggested-people");
+        // 公開の写真の多い人の順（自分は出さない）
+        const rows = within(people).getAllByRole("listitem").map((li) => li.textContent ?? "");
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toContain("Aさん");
+        expect(rows[1]).toContain("Bさん");
+        expect(within(people).getByText("写真 2枚")).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "おすすめの写真" })).toBeTruthy();
+    });
+
+    it("新着が少ないときは「ここまで」と言って、おすすめの写真へ続ける", async () => {
+        follow.fetch.mockResolvedValue(new Set(["B"]));
+        render(<Feed />);
+        await waitFor(() => expect(postIds()[0]).toBe("b1"));
+        expect(screen.getByText("フォロー中の新しい写真は、ここまでです")).toBeTruthy();
+        const more = screen.getByTestId("feed-recommended");
+        // おすすめにはフォロー中の人と自分の写真を混ぜない
+        const ids = Array.from(more.querySelectorAll("[data-testid='feed-post']")).map((e) => e.getAttribute("data-photo-id"));
+        expect(ids).toEqual(expect.arrayContaining(["a-new", "a-old"]));
+        expect(ids).not.toContain("b1");
+        expect(ids).not.toContain("me1");
     });
 
     it("一覧の取得に失敗したら、そう言って取り直せる", async () => {
         follow.fetch.mockRejectedValueOnce(new Error("500")).mockResolvedValueOnce(new Set(["A"]));
         render(<Feed />);
-        expect(await screen.findByText("フォロー中の人を読み込めませんでした。")).toBeInTheDocument();
-        expect(screen.getByTestId("state-error")).toBeInTheDocument();
-        expect(cardIds()).toEqual([]);
+        expect(await screen.findByText("フォロー中の人を読み込めませんでした。")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "もう一度試す" }));
-        await waitFor(() => expect(cardIds()).toEqual(["a-new", "a-old"]));
-        expect(follow.fetch).toHaveBeenCalledTimes(2);
+        await waitFor(() => expect(postIds()).toEqual(["a-new", "a-old"]));
     });
 
-    it("フォロー先が1枚も上げていなければ、空の知らせ（一覧が届いた回だけ）", async () => {
-        follow.fetch.mockResolvedValue(new Set(["C"]));
-        render(<Feed />);
-        expect(await screen.findByRole("heading", { name: "フォロー中の人の写真はまだありません" })).toBeInTheDocument();
-    });
-
-    it("写真の一覧がまだなら「まだ投稿していません」と言い切らない", async () => {
+    it("写真の一覧がまだなら「まだありません」と言い切らない。落ちた回は取り直せる", async () => {
         photosState.current = { photos: [], loading: true, loaded: false, failed: false };
         follow.fetch.mockResolvedValue(new Set(["A"]));
-        render(<Feed />);
+        const { unmount } = render(<Feed />);
         await waitFor(() => expect(follow.fetch).toHaveBeenCalled());
-        await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("読み込み中"));
+        expect(screen.getByTestId("feed-loading")).toBeTruthy();
         expect(screen.queryByTestId("following-empty")).toBeNull();
-    });
+        unmount();
 
-    // 文字だけの「読み込み中…」にしない（板 Components 06・iOS の `JPLoadingState(kind: .grid)`）
-    it("読み込み中は写真の格子の灰の骨組み", async () => {
-        follow.fetch.mockReturnValue(new Promise(() => {}));
-        render(<Feed />);
-        expect(screen.getByTestId("state-loading")).toBeInTheDocument();
-        expect(await screen.findByTestId("state-loading-bones")).toBeInTheDocument();
-        expect(screen.queryByText("読み込み中…")).toBeNull();
-    });
-
-    it("写真の一覧が落ちた回は、投稿が無いとは言わず、取り直せる", async () => {
         const retry = vi.fn();
         photosState.current = { photos: [], loading: false, loaded: false, failed: true, retry };
-        follow.fetch.mockResolvedValue(new Set(["A"]));
         render(<Feed />);
-        expect(await screen.findByText("読み込めませんでした")).toBeInTheDocument();
-        expect(screen.queryByTestId("following-empty")).toBeNull();
+        expect(await screen.findByText("読み込めませんでした")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "もう一度試す" }));
         expect(retry).toHaveBeenCalledTimes(1);
     });
 
-    // フォロー解除・ブロックはこの画面の外（プロフィール・ストーリー）で起きる。
-    // 共有の一覧が変わったら取り直さないと、外した相手の写真が出続ける
-    it("共有のフォロー一覧が変わったら取り直す", async () => {
-        follow.fetch.mockResolvedValueOnce(new Set(["A", "B"])).mockResolvedValueOnce(new Set(["B"]));
+    it("フォロー先が1枚も上げていなければ、空の知らせ", async () => {
+        follow.fetch.mockResolvedValue(new Set(["C"]));
         render(<Feed />);
-        await waitFor(() => expect(cardIds()).toEqual(["a-new", "b1", "a-old"]));
+        expect(await screen.findByRole("heading", { name: "フォロー中の人の写真はまだありません" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "写真や人を探す" }).getAttribute("href")).toBe("/search");
+    });
+
+    it("共有のフォロー一覧が変わったら取り直す。取り直しの途中で「0人」が復活しない", async () => {
+        follow.fetch.mockResolvedValueOnce(new Set(["A", "B"])).mockReturnValueOnce(new Promise(() => {}));
+        render(<Feed />);
+        await waitFor(() => expect(postIds()).toEqual(["a-new", "b1", "a-old"]));
         act(() => { follow.listeners.forEach((fn) => fn()); });
-        await waitFor(() => expect(cardIds()).toEqual(["b1"]));
+        await waitFor(() => expect(screen.getByTestId("feed-loading")).toBeTruthy());
+        expect(screen.queryByTestId("following-zero")).toBeNull();
     });
 
-    // 取り直している間、前の集合でも空集合でも描かない（「0人」が一瞬復活しない。
-    // トップから移した守り）
-    it("取り直しの途中で「0人」が復活しない", async () => {
-        follow.fetch.mockResolvedValueOnce(new Set(["A"])).mockReturnValueOnce(new Promise(() => {}));
-        render(<Feed />);
-        await waitFor(() => expect(cardIds()).toEqual(["a-new", "a-old"]));
-        act(() => { follow.listeners.forEach((fn) => fn()); });
-        await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("読み込み中"));
-        expect(screen.queryByTestId("following-empty"), "取り直し中に0人と言っている").toBeNull();
-        expect(cardIds()).toEqual([]);
-    });
-});
-
-// 2026-11-09: 未ログインの「フォロー中」の案内が**実際に出た回だけ**・ページを開いている間に1回数える（login_prompt）
-describe("TimelineFeed: login_prompt{following_tab}", () => {
-    const gtag = vi.fn();
-    const counted = () => gtag.mock.calls.filter((c) => c[1] === "login_prompt");
-    beforeEach(() => {
-        gtag.mockReset();
-        sessionStorage.clear();
-        (window as unknown as { gtag?: unknown }).gtag = gtag;
+    it("ログインしていなければ何も描かず、一覧も取りに行かない（ログインの前のホームにこのタブは無い）", () => {
         authState.current = { isAuthenticated: false, userId: "", loading: false };
-    });
-
-    it("案内が出た回に1回。trigger だけ", () => {
-        render(<Feed />);
-        expect(counted()).toHaveLength(1);
-        expect(counted()[0][2].trigger).toBe("following_tab");
-        expect(Object.keys(counted()[0][2]).sort()).toEqual(["landing_type", "trigger"]);
-    });
-
-    it("再描画・再マウント（タブを替えて戻る）でも1回だけ", () => {
-        const { rerender, unmount } = render(<Feed />);
-        rerender(<Feed />);
-        rerender(<Feed />);
-        unmount();
-        render(<Feed />);
-        expect(counted()).toHaveLength(1);
-    });
-
-    it("判定中は数えない（案内が出ていない）。確定して未ログインなら数える", () => {
-        authState.current = { isAuthenticated: false, userId: "", loading: true };
-        const { rerender } = render(<Feed />);
-        expect(counted()).toHaveLength(0);
-        authState.current = { isAuthenticated: false, userId: "", loading: false };
-        rerender(<Feed />);
-        expect(counted()).toHaveLength(1);
-    });
-
-    it("ログイン済みは数えない", async () => {
-        authState.current = { isAuthenticated: true, userId: "me", loading: false };
-        follow.fetch.mockResolvedValue(new Set(["A"]));
-        render(<Feed />);
-        await waitFor(() => expect(cardIds().length).toBeGreaterThan(0));
-        expect(counted()).toHaveLength(0);
+        const { container } = render(<Feed />);
+        expect(container.textContent).toBe("");
+        expect(follow.fetch).not.toHaveBeenCalled();
     });
 });

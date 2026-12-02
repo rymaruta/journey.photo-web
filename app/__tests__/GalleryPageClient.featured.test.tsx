@@ -6,12 +6,16 @@ import { ja } from "../i18n/labels";
 /**
  * **運営が選んだ「おすすめ」**（owner の要望）。
  *
- * owner の新デザインで**トップのタブ**になった（おすすめ／フォロー中／新着）。
+ * ログインしている人のホームの「おすすめ」のタブの頭に出す（2026-12-02 札 journey.photo-ios#796 から、タブは
+ * フォロー中／おすすめの2つ。ログインの前のホームにタブは無い）。
  * 見ている性質は変わらない——`PHOTOS` を渡しているか、絞り込み中に
  * 出していないか。まとめ方そのものは `lib/utils/__tests__/featured.test.ts`。
  * 純関数だけ見ていると、画面が呼んでいない変異が素通りする。
  */
-vi.mock("../auth/context", () => ({ useAuth: () => ({ isAuthenticated: false, userId: null, loading: false }) }));
+vi.mock("../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, userId: "me", loading: false }) }));
+vi.mock("../components/TimelineFeed", () => ({ default: () => null }));
+vi.mock("../components/stories/StoriesBar", () => ({ default: () => null }));
+vi.mock("../components/home/MemberRail", () => ({ default: () => null }));
 vi.mock("../i18n/context", () => ({
     useLocale: () => ({ locale: "ja", labels: { ...ja, site: { title: "Gallery" } } }),
 }));
@@ -32,9 +36,8 @@ vi.mock("../../lib/hooks/usePhotos", () => ({ usePhotos: () => ({ photos: photos
 
 const GalleryPageClient = (await import("../GalleryPageClient")).default;
 
-/** 「おすすめ」タブを開く（未ログインの既定は「新着」） */
+/** 「おすすめ」タブを開く（ログインしている人の既定は「フォロー中」） */
 function openFeatured() {
-    // タブは `role="tab"`（2026-09-22 に `aria-pressed` のボタンから直した）
     fireEvent.click(screen.getByRole("tab", { name: "おすすめ" }));
 }
 
@@ -66,21 +69,6 @@ describe("トップの「おすすめ」", () => {
         openFeatured();
         const ids = [...document.querySelectorAll("a[data-photo-id]")].map((a) => a.getAttribute("data-photo-id"));
         expect(ids).toEqual(["f2", "f1", "n1"]);
-    });
-
-    it("「おすすめ」には PC の右の柱を付けない（owner の指示 2026-09-22・意図的な実装）", () => {
-        render(<GalleryPageClient />);
-        openFeatured();
-        expect(document.querySelector("main aside"), "おすすめに柱が付いている").toBeNull();
-    });
-
-    // 柱が無いぶん中央に置くと、タブを切り替えたときに並びが横へ 160〜224px 跳ねる。
-    // 新着（`HomeColumns` の1本目＝PC は左端から 40rem）と同じ位置・同じ幅に置く
-    it("「おすすめ」の並びは PC で新着と同じ位置（左寄せ・40rem）", () => {
-        render(<GalleryPageClient />);
-        openFeatured();
-        const box = document.querySelector("a[data-photo-id]")!.closest("ol")!.parentElement!;
-        expect(box.className.split(/\s+/)).toEqual(expect.arrayContaining(["lg:mx-0", "lg:max-w-[40rem]"]));
     });
 
     /** 空の見出しだけが残る形は「準備中」と同じ */

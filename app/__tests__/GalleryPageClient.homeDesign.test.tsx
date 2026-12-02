@@ -1,0 +1,283 @@
+import React from "react";
+import Link from "next/link";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within, fireEvent, waitFor } from "@testing-library/react";
+
+/**
+ * **ホームの作り替え**（札 journey.photo-ios#796・2026-12-02 owner「ホームの案いいね！」）。
+ *
+ * 描いた結果で確かめる:
+ *   - ログインの前とあとで出る物（前: 見出しと一言・登録する／アプリで開く・みんなの写真・場所の札・季節・登録の札・格子・下の行。
+ *     あと: タブ「フォロー中」「おすすめ」・フォロー中で開く・PC の柱に自分と投稿とメッセージ）
+ *   - タブの既定（フォロー中）と URL の指定の尊重
+ *   - 状態（読み込み中の骨組み・圏外の帯と「もう一度」・新着が少ない）
+ *   - 日本地図（県のリンク）は畳んでも HTML に残る。写真のリンクの数は減らない
+ */
+const authState = vi.hoisted(() => ({ current: { isAuthenticated: false, userId: null as string | null, loading: false } }));
+vi.mock("../auth/context", () => ({ useAuth: () => authState.current }));
+vi.mock("../i18n/context", () => ({
+    useLocale: () => ({ locale: "ja", labels: { category: { all: "すべて", names: {} }, site: { title: "みんなの旅の写真", subtitle: ["旅先の写真を見て、行きたい観光スポットを探せます。"] } } }),
+}));
+vi.mock("../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+vi.mock("../components/FilterBar", () => ({ default: () => <div data-testid="filter-bar" /> }));
+vi.mock("../components/GalleryModal", () => ({ default: () => null }));
+vi.mock("../components/SearchParamWatcher", () => ({ default: () => null }));
+vi.mock("../components/TimelineFeed", () => ({ default: () => <div data-testid="timeline-feed" /> }));
+vi.mock("../components/stories/StoriesBar", () => ({ default: () => <div data-testid="stories-bar" /> }));
+vi.mock("../components/DiscoverRail", () => ({ default: () => <Link href="/category">カテゴリ</Link> }));
+vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock("../components/HomeMosaic", () => ({
+    default: (p: { photos: { id: string }[] }) => <ol data-testid="mosaic">{p.photos.map((ph) => <li key={ph.id}><a href={`/photo/${ph.id}`} data-photo-id={ph.id}>{ph.id}</a></li>)}</ol>,
+}));
+vi.mock("../../lib/hooks/useFollow", () => ({
+    useFollow: () => ({ followers: 41, following: 3, countsKnown: true, isFollowing: false, pending: false, resolved: true, toggle: vi.fn() }),
+    fetchFollowingSet: () => Promise.resolve(new Set()),
+    subscribeFollowingSet: () => () => {},
+}));
+const api = vi.hoisted(() => ({ calls: [] as string[] }));
+vi.mock("@/lib/utils/api", async (orig) => {
+    const real = await orig<typeof import("@/lib/utils/api")>();
+    const handle = async (path: string) => {
+        api.calls.push(path);
+        const body = path === "/dm"
+            ? { unread: 1, items: [{ id: "c1", name: "京都の秋", excerpt: "おすすめのお店は？", unread: 1, state: "accepted" }] }
+            : path === "/user/spots" ? { slugs: [] } : {};
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    };
+    return { ...real, userFetch: vi.fn(handle), userPublicFetch: vi.fn(handle) };
+});
+
+const photosState = vi.hoisted(() => ({ current: { photos: [] as unknown[], loaded: true, failed: false, retry: () => {} } }));
+vi.mock("../../lib/hooks/usePhotos", () => ({ usePhotos: () => photosState.current }));
+
+const { resetDmInbox } = await import("../../lib/hooks/useDmInbox");
+const GalleryPageClient = (await import("../GalleryPageClient")).default;
+const { homePlaceCards } = await import("../../lib/data/homePlaceTiles");
+
+const photo = (n: number) => ({
+    id: `p${n}`, src: `https://cdn/p${n}.jpg`, userId: n % 2 ? "u1" : "me", displayName: n % 2 ? "旅人A" : "自分",
+    title: `題${n}`, createdAt: `2026-11-${String(10 + n).padStart(2, "0")}T10:00:00Z`, location: "京都",
+});
+const PHOTOS = Array.from({ length: 12 }, (_, i) => photo(i + 1));
+const CARDS = homePlaceCards([["hokkaido", 75], ["kyoto", 93], ["okinawa", 76], ["tokyo", 89], ["nagano", 78], ["ishikawa", 50]]);
+const SEASONAL = {
+    season: "winter" as const, href: "/spots/season/winter", total: 30,
+    spots: [{ slug: "kenrokuen", name: "兼六園", region: "石川県 金沢市", src: "/images/spots/kenrokuen.jpg", alt: "兼六園", credit: { author: "663highland", license: "CC BY 2.5" } }],
+};
+const MAP = (
+    <div data-testid="japan-map">
+        <Link href="/spots/area/hokkaido">北海道</Link>
+        <Link href="/spots/area/okinawa">沖縄県</Link>
+    </div>
+);
+const Home = () => <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} />;
+
+beforeEach(() => {
+    authState.current = { isAuthenticated: false, userId: null, loading: false };
+    photosState.current = { photos: PHOTOS, loaded: true, failed: false, retry: vi.fn() };
+    api.calls.length = 0;
+    resetDmInbox();
+    window.history.replaceState(null, "", "/");
+});
+
+describe("ログインしていない人のホーム", () => {
+    it("見出し（h1 は変えない）と一言、その下に「登録する」（白）と「アプリで開く」（線）", () => {
+        render(<Home />);
+        const h1 = screen.getByRole("heading", { level: 1 });
+        expect(h1.textContent).toBe("みんなの旅の写真");
+        expect(h1.closest(".sr-only")).toBeNull();
+        expect(screen.getByText("旅先の写真を見て、行きたい観光スポットを探せます。")).toBeTruthy();
+        const signup = screen.getByTestId("home-cta-signup");
+        expect(signup.textContent).toBe("登録する");
+        expect(signup.getAttribute("href")).toBe("/signup");
+        expect(signup.className).toContain("bg-primary");
+        const app = screen.getByTestId("home-cta-app");
+        expect(app.textContent).toBe("アプリで開く");
+        expect(app.className).toContain("border");
+        // 見出しは HTML に1つだけ
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    });
+
+    it("上から: 一言とボタン → みんなの写真（5枚）→ 場所の札 → 季節 → 登録の札 → ほかの新しい写真 → 下の行", () => {
+        render(<Home />);
+        const order = ["home-cta", "home-latest", "home-places", "home-season-spots", "signup-benefits", "home-more-photos", "home-more-rows"]
+            .map((id) => screen.getByTestId(id));
+        for (let i = 1; i < order.length; i++) {
+            expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `${i} 番目の順`).toBeTruthy();
+        }
+        expect(within(screen.getByTestId("home-latest")).getAllByRole("listitem")).toHaveLength(5);
+        // タブは無い（ログインしている人だけ）
+        expect(screen.queryByRole("tablist")).toBeNull();
+        // 上段の札とアプリの札は無くなった
+        expect(screen.queryByTestId("home-top-cards")).toBeNull();
+        expect(screen.queryByTestId("app-install-card")).toBeNull();
+    });
+
+    it("場所の札は6県。押すと県の観光スポットの一覧（1回）、「すべての県」は観光スポットの頁", () => {
+        render(<Home />);
+        const places = screen.getByTestId("home-places");
+        const tiles = within(places).getAllByTestId("home-place-tile");
+        expect(tiles.map((t) => t.getAttribute("href"))).toEqual([
+            "/spots/area/hokkaido", "/spots/area/kyoto", "/spots/area/okinawa", "/spots/area/tokyo", "/spots/area/nagano", "/spots/area/ishikawa",
+        ]);
+        expect(tiles[0].getAttribute("aria-label")).toBe("北海道 観光スポット 75件");
+        // 画像はサイトの中の縮小版（Wikimedia へ直にリンクしない）
+        for (const t of tiles) expect(t.querySelector("img")!.getAttribute("src")).toMatch(/^\/images\/home-places\/[a-z]+\.jpg$/);
+        expect(within(places).getByRole("link", { name: /すべての県/ }).getAttribute("href")).toBe("/spots");
+        // 作者とライセンスを出す（CC BY の条件）
+        const credits = within(places).getByTestId("home-places-credits-grid");
+        expect(credits.textContent).toContain("Captain76");
+        expect(credits.textContent).toContain("CC BY-SA 3.0");
+    });
+
+    it("登録すると、できること（4つ・登録する／ログイン）", () => {
+        render(<Home />);
+        const card = screen.getByTestId("signup-benefits");
+        expect(within(card).getByRole("heading").textContent).toBe("登録すると、できること");
+        expect(within(card).getAllByRole("listitem")).toHaveLength(4);
+        expect(within(card).getByRole("link", { name: "登録する" }).getAttribute("href")).toMatch(/^\/signup/);
+        expect(within(card).getByRole("link", { name: "ログイン" }).getAttribute("href")).toMatch(/^\/login/);
+    });
+
+    it("写真のリンクは全部 HTML に出す（ひと回りの5枚＋格子の残り＝全部）", () => {
+        render(<Home />);
+        const ids = new Set(Array.from(document.querySelectorAll("a[data-photo-id]")).map((a) => a.getAttribute("data-photo-id")));
+        expect(ids.size).toBe(PHOTOS.length);
+        expect(within(screen.getByTestId("home-photo-grid")).getAllByRole("link")).toHaveLength(PHOTOS.length - 5);
+    });
+
+    it("日本地図は下の行に畳むが、県のリンクは HTML に残る。スワイプとお題も1行", () => {
+        render(<Home />);
+        const details = screen.getByTestId("home-map-details") as HTMLDetailsElement;
+        expect(details.open).toBe(false);
+        expect(within(details).getByRole("link", { name: "北海道", hidden: true }).getAttribute("href")).toBe("/spots/area/hokkaido");
+        expect(within(details).getByText("日本地図から探す")).toBeTruthy();
+        expect(screen.getByTestId("home-swipe-row").getAttribute("href")).toBe("/swipe");
+        expect(screen.getByTestId("home-swipe-row").textContent).toContain("スワイプで探す");
+        expect(screen.getByTestId("home-theme-row").textContent).toContain("今週のお題");
+        // 中黒で区切らない
+        expect(screen.getByTestId("home-more-rows").textContent).not.toMatch(/[・·]/);
+    });
+
+    it("県の頁から地図へ戻って来た（`#pref=`）ときは地図を開いて出す", () => {
+        window.history.replaceState(null, "", "/#pref=hokkaido");
+        render(<Home />);
+        expect((screen.getByTestId("home-map-details") as HTMLDetailsElement).open).toBe(true);
+    });
+
+    it("PC の右の柱に場所の札と季節（狭い画面には出さない）", () => {
+        render(<Home />);
+        const rail = screen.getByTestId("home-rail");
+        expect(rail.className).toContain("hidden");
+        expect(rail.className).toContain("lg:flex");
+        expect(within(rail).getByTestId("home-places-rail")).toBeTruthy();
+        expect(within(rail).getByTestId("home-season-rail")).toBeTruthy();
+        // 集約ページへの入口はホームから消さない（検索の入口）
+        expect(within(rail).getByRole("link", { name: "カテゴリ" })).toBeTruthy();
+    });
+
+    it("古い共有リンクの ?scope=following で来ても、みんなの写真を出す", async () => {
+        window.history.replaceState(null, "", "/?scope=following");
+        render(<Home />);
+        await waitFor(() => expect(within(screen.getByTestId("home-latest")).getAllByRole("listitem")).toHaveLength(5));
+    });
+});
+
+describe("ログインの前のホームの状態", () => {
+    it("読み込み中は写真のひと回りの骨組み（高さを先に取る）", () => {
+        photosState.current = { photos: [], loaded: false, failed: false, retry: vi.fn() };
+        render(<Home />);
+        const sk = screen.getByTestId("home-mosaic-skeleton");
+        expect(sk.querySelectorAll("[style*='aspect-ratio']").length).toBe(3);
+    });
+
+    it("圏外（一覧が取れない）ときは帯を出し、前に見た写真はそのまま。「もう一度」で取り直す", () => {
+        const retry = vi.fn();
+        photosState.current = { photos: PHOTOS, loaded: false, failed: true, retry };
+        render(<Home />);
+        const band = screen.getByTestId("home-offline");
+        expect(band.textContent).toContain("前に見た写真を出しています");
+        fireEvent.click(within(band).getByRole("button", { name: "もう一度" }));
+        expect(retry).toHaveBeenCalledTimes(1);
+        expect(within(screen.getByTestId("home-latest")).getAllByRole("listitem")).toHaveLength(5);
+    });
+
+    it("控えも無く取れなかったら、三角と「もう一度試す」", () => {
+        const retry = vi.fn();
+        photosState.current = { photos: [], loaded: false, failed: true, retry };
+        render(<Home />);
+        fireEvent.click(within(screen.getByTestId("home-error")).getByRole("button", { name: "もう一度試す" }));
+        expect(retry).toHaveBeenCalled();
+    });
+
+    it("新着が少ないときは「今はこの N 枚です」と言い、格子は出さない", () => {
+        photosState.current = { photos: PHOTOS.slice(0, 2), loaded: true, failed: false, retry: vi.fn() };
+        render(<Home />);
+        expect(screen.getByTestId("home-few").textContent).toBe("新しい写真は、今はこの2枚です。観光スポットの写真も見られます。");
+        expect(screen.queryByTestId("home-more-photos")).toBeNull();
+    });
+});
+
+describe("ログインしている人のホーム", () => {
+    beforeEach(() => { authState.current = { isAuthenticated: true, userId: "me", loading: false }; });
+
+    it("ストーリーの輪 → タブ「フォロー中」「おすすめ」。開いたときはフォロー中", async () => {
+        render(<Home />);
+        await waitFor(() => expect(screen.getByRole("tab", { name: "フォロー中" }).getAttribute("aria-selected")).toBe("true"));
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["フォロー中", "おすすめ"]);
+        expect(screen.getByTestId("timeline-feed")).toBeTruthy();
+        const stories = screen.getByTestId("stories-bar");
+        expect(stories.compareDocumentPosition(screen.getByRole("tablist")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // 見出しは読み上げだけ（上のバーと輪が頭）
+        expect(screen.getByRole("heading", { level: 1 }).closest(".sr-only")).not.toBeNull();
+        // ログインの前の形は出さない
+        expect(screen.queryByTestId("home-cta")).toBeNull();
+        expect(screen.queryByTestId("signup-benefits")).toBeNull();
+    });
+
+    it("おすすめには写真のひと回り、場所の札、季節、残りの写真", async () => {
+        render(<Home />);
+        fireEvent.click(await screen.findByRole("tab", { name: "おすすめ" }));
+        const panel = screen.getByRole("tabpanel");
+        expect(within(panel).getByTestId("home-places")).toBeTruthy();
+        expect(within(panel).getByTestId("home-season-spots")).toBeTruthy();
+        expect(within(panel).getAllByTestId("mosaic")).toHaveLength(2);
+        expect(screen.queryByTestId("timeline-feed")).toBeNull();
+    });
+
+    it("URL がタブを指定していれば既定で上書きしない（?scope=featured）", async () => {
+        window.history.replaceState(null, "", "/?scope=featured");
+        render(<Home />);
+        await waitFor(() => expect(screen.getByRole("tab", { name: "おすすめ" }).getAttribute("aria-selected")).toBe("true"));
+    });
+
+    it("判定中はログインの前の形（静的な HTML と同じ）。確定してからフォロー中にする", async () => {
+        authState.current = { isAuthenticated: false, userId: null, loading: true };
+        const { rerender } = render(<Home />);
+        expect(screen.queryByRole("tablist")).toBeNull();
+        expect(screen.getByTestId("home-guest")).toBeTruthy();
+        authState.current = { isAuthenticated: true, userId: "me", loading: false };
+        rerender(<Home />);
+        await waitFor(() => expect(screen.getByRole("tab", { name: "フォロー中" }).getAttribute("aria-selected")).toBe("true"));
+    });
+
+    it("矢印キーで隣のタブへ動く（roving tabindex）", async () => {
+        render(<Home />);
+        const following = await screen.findByRole("tab", { name: "フォロー中" });
+        await waitFor(() => expect(following.getAttribute("tabindex")).toBe("0"));
+        fireEvent.keyDown(following, { key: "ArrowRight" });
+        await waitFor(() => expect(screen.getByRole("tab", { name: "おすすめ" }).getAttribute("aria-selected")).toBe("true"));
+    });
+
+    it("PC の右の柱: 自分・写真を投稿する・メッセージ（未読の点）・行きたい場所", async () => {
+        render(<Home />);
+        const rail = await screen.findByTestId("member-rail");
+        expect(within(rail).getByTestId("member-rail-me").textContent).toContain("写真 6枚、フォロワー 41人");
+        expect(within(rail).getByTestId("member-rail-post").getAttribute("href")).toBe("/user/upload");
+        const messages = within(rail).getByTestId("member-rail-messages");
+        await waitFor(() => expect(within(messages).getByText("京都の秋")).toBeTruthy());
+        expect(within(messages).getByText("未読")).toBeTruthy();
+        // 受信箱は1回だけ引く
+        expect(api.calls.filter((p) => p === "/dm")).toHaveLength(1);
+    });
+});
