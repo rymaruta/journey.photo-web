@@ -35,6 +35,7 @@ import { isPublished } from "@/lib/utils/spotGuide";
 import {
     UNKNOWN_AUTHOR_LABEL, isPlaceholderAuthor, isUnusablePublicDomain, EVENT_OR_PERSON, isEventSpot, standardThumbOf, hasPdBasis, isOrganizationName,
 } from "@/lib/utils/commonsAttribution.mjs";
+import { COMMONS_SOURCE_NAME, sourceNameOf } from "./spotSampleSource";
 
 /**
  * 作例の出どころ（2026-10-04）。**無ければ Wikimedia Commons**（既存の行はこの鍵を持たない）。
@@ -152,8 +153,8 @@ export const SAMPLE_IMAGE_ORIGINS: readonly string[] = [
     "https://upload.wikimedia.org", "https://live.staticflickr.com", new URL(siteConfig.url).origin,
 ];
 
-/** 出どころが書かれていないときの名前（既存の行はみな Commons） */
-export const COMMONS_SOURCE_NAME = "Wikimedia Commons";
+// 出どころの名前（`COMMONS_SOURCE_NAME`・`sourceNameOf`）は画面からも読むので `spotSampleSource.ts` に置いた（2026-12-02）
+export { COMMONS_SOURCE_NAME, sourceNameOf };
 
 /** 確定ファイルの1枚（手で書く形） */
 export type SpotSampleRecord = {
@@ -255,11 +256,6 @@ export function sampleSourceName(r: Pick<SpotSampleRecord, "source">): SpotSampl
     if (r.source == null) return COMMONS_SOURCE_NAME;
     const name = String(r.source.name ?? "").trim();
     return name === "Flickr" || name === COMMONS_SOURCE_NAME || isHostedSourceName(name) ? name : undefined;
-}
-
-/** 表示の形の1枚の出どころの名前（`source` が無ければ Wikimedia Commons） */
-export function sourceNameOf(s: Pick<SpotSample, "source">): SpotSampleSourceName {
-    return s.source?.name ?? COMMONS_SOURCE_NAME;
 }
 
 /**

@@ -89,7 +89,7 @@ afterEach(() => {
 
 const view = () => render(
     <SpotPostJoin uploadHref={UPLOAD} isJa>
-        <a href={UPLOAD}>ここで撮った写真を投稿する</a>
+        <a href={UPLOAD}>ここで撮った写真を載せる</a>
     </SpotPostJoin>,
 );
 
@@ -100,7 +100,7 @@ describe("SpotPostJoin", () => {
         const join = screen.getByTestId("spot-post-join");
         expect(join.hidden).toBe(false);
         expect(join.textContent).toContain("Apple か Google で続けると、そのまま投稿の画面に進みます。");
-        expect(screen.queryByRole("link", { name: "ここで撮った写真を投稿する" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "ここで撮った写真を載せる" })).toBeNull();
         // メールの道は登録の頁へ直に（戻り先は投稿の画面・来た理由は upload）
         expect(screen.getByRole("link", { name: "メールアドレスで登録" }).getAttribute("href"))
             .toBe(`/signup?next=${encodeURIComponent(UPLOAD)}&via=upload`);
@@ -121,13 +121,13 @@ describe("SpotPostJoin", () => {
     it("ログインしている人と、状態がまだ分からない間は、今のリンクのまま（提供元の口も読まない）", async () => {
         auth.isAuthenticated = true;
         const { unmount } = view();
-        expect(screen.getByRole("link", { name: "ここで撮った写真を投稿する" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "ここで撮った写真を載せる" })).toBeTruthy();
         expect(screen.queryByTestId("spot-post-join")).toBeNull();
         unmount();
         auth.isAuthenticated = false;
         auth.loading = true;
         view();
-        expect(screen.getByRole("link", { name: "ここで撮った写真を投稿する" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "ここで撮った写真を載せる" })).toBeTruthy();
         expect(screen.queryByTestId("spot-post-join")).toBeNull();
         expect(fetchMock).not.toHaveBeenCalled();
     });
@@ -136,7 +136,7 @@ describe("SpotPostJoin", () => {
         statusReply = { apple: { available: true }, google: { available: false } };
         view();
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-        expect(screen.getByRole("link", { name: "ここで撮った写真を投稿する" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "ここで撮った写真を載せる" })).toBeTruthy();
         expect(screen.getByTestId("spot-post-join").hidden).toBe(true);
     });
 
@@ -154,11 +154,11 @@ describe("SpotPostJoin", () => {
         auth.loading = true;
         rerender(
             <SpotPostJoin uploadHref={UPLOAD} isJa>
-                <a href={UPLOAD}>ここで撮った写真を投稿する</a>
+                <a href={UPLOAD}>ここで撮った写真を載せる</a>
             </SpotPostJoin>,
         );
         expect(screen.getByRole("button", { name: "Apple で続ける" })).toBeTruthy();
-        expect(screen.queryByRole("link", { name: "ここで撮った写真を投稿する" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "ここで撮った写真を載せる" })).toBeNull();
     });
 
     it("🔴 誘いが画面に近づくまで、提供元の口もスクリプトも読まない（近づいたら読む）", async () => {
@@ -166,7 +166,7 @@ describe("SpotPostJoin", () => {
         view();
         await new Promise((r) => setTimeout(r, 0));
         expect(fetchMock).not.toHaveBeenCalled();
-        expect(screen.getByRole("link", { name: "ここで撮った写真を投稿する" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "ここで撮った写真を載せる" })).toBeTruthy();
         expect(fire).not.toBeNull();
         act(() => { fire!([{ isIntersecting: true }]); });
         expect(await screen.findByRole("button", { name: "Apple で続ける" })).toBeTruthy();
@@ -183,5 +183,53 @@ describe("SpotPostJoin", () => {
         expect(screen.getByTestId("spot-post-join").textContent).toContain("Continue with Apple or Google to go straight to posting.");
         expect(screen.getByRole("link", { name: "Sign up with email" })).toBeTruthy();
         expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe(`/login?next=${encodeURIComponent(UPLOAD)}&via=upload`);
+    });
+});
+
+/**
+ * **1行の形（`lead`・2026-12-02 判断）。** 「みんなの写真」が0枚の行は、説明のすぐ下（最初の画面の中）にある。
+ * Apple・Google の段を読み込みのあとに自動で差し替えると、行が崩れて下が押し下げられる。行はいつも同じ形にし、押したときだけ段を開く
+ */
+describe("SpotPostJoin の1行の形", () => {
+    const row = () => render(
+        <SpotPostJoin uploadHref={UPLOAD} isJa lead={<p>まだ写真がありません</p>}>
+            <a href={UPLOAD}>最初の1枚を載せる</a>
+        </SpotPostJoin>,
+    );
+
+    it("🔴 Apple と Google の設定があっても、行（文とボタン）は差し替えず、段は押すまで見せない", async () => {
+        row();
+        // 設定を読み終え、段の中身（Apple のボタン）が描かれるまで待つ
+        await waitFor(() => expect(screen.getByTestId("spot-post-join").querySelector("button")).toBeTruthy());
+        expect(screen.getByRole("link", { name: "最初の1枚を載せる" })).toBeTruthy();
+        expect(screen.getByText("まだ写真がありません")).toBeTruthy();
+        expect(screen.getByTestId("spot-post-join").hidden).toBe(true);
+    });
+
+    it("押すと移らずに行の下へ段を開き、止まり先を段へ移す。もう一度押せば投稿の画面へ", async () => {
+        row();
+        await waitFor(() => expect(screen.getByTestId("spot-post-join").querySelector("button")).toBeTruthy());
+        const link = screen.getByRole("link", { name: "最初の1枚を載せる" });
+        // 段の中身が描けたあと、出せる宛先（ids）が親へ届くまで1つ待つ
+        await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+        const first = new MouseEvent("click", { bubbles: true, cancelable: true });
+        act(() => { link.dispatchEvent(first); });
+        expect(first.defaultPrevented).toBe(true);
+        expect(screen.getByTestId("spot-post-join").hidden).toBe(false);
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("spot-post-join").parentElement));
+        // 行はそのまま（ボタンを消さない）
+        expect(screen.getByRole("link", { name: "最初の1枚を載せる" })).toBe(link);
+        const second = new MouseEvent("click", { bubbles: true, cancelable: true });
+        link.dispatchEvent(second);
+        expect(second.defaultPrevented).toBe(false);
+    });
+
+    it("段を出せない間（Web の宛先が無い）は、押せばそのまま投稿の画面へ", async () => {
+        statusReply = { apple: { available: false }, google: { available: false } };
+        row();
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+        const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+        screen.getByRole("link", { name: "最初の1枚を載せる" }).dispatchEvent(click);
+        expect(click.defaultPrevented).toBe(false);
     });
 });

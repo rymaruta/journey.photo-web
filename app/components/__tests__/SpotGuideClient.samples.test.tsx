@@ -127,6 +127,18 @@ describe("作例（Wikimedia Commons より）", () => {
     });
 });
 
+describe("頁の最後の「作例について」は出せた写真だけで書く（2026-12-02 確かめ役の指摘）", () => {
+    it("🔴 読めずに外した作例は数えず、全部外れたら注記ごと出さない", () => {
+        view([SAMPLES[0], { ...SAMPLES[1], takenAt: "2016-10-14 13:41:43" }]);
+        expect(screen.getByTestId("spot-sample-months").textContent).toContain("撮影日の分かる1枚");
+        fireEvent.error(heroImgs()[1]);
+        expect(screen.queryByTestId("spot-sample-months")).toBeNull();
+        expect(screen.getByTestId("spot-samples-note")).toBeTruthy();
+        fireEvent.error(heroImgs()[0]);
+        expect(screen.queryByTestId("spot-samples-note")).toBeNull();
+    });
+});
+
 describe("作例の出どころ: Flickr（2026-10-04）", () => {
     const FLICKR: SpotSample = {
         src: "https://live.staticflickr.com/65535/53212345678_0a1b2c3d4e_b.jpg", width: 1024, height: 683,
