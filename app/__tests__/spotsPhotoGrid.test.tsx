@@ -84,7 +84,7 @@ describe("/spots の静的 HTML", () => {
             expect(tile.getAttribute("data-wide"), slug).toBe("1");
             // 板とアプリの横長の札（`PlaceTile.Shape.wide`）: 縦横 2.6:1、角 14、名前は明朝 22。電話は1段まるごと
             expect(tile.getAttribute("class"), slug).toContain("aspect-[2.6/1]");
-            expect(tile.getAttribute("class"), slug).toContain("rounded-[14px]");
+            expect(tile.getAttribute("class"), slug).toContain("rounded-xl");
             expect(tile.closest("li")!.getAttribute("class"), slug).toBe("col-span-3 sm:col-span-2");
             const name = tile.querySelector(".font-serif")!;
             expect(name.getAttribute("style"), slug).toMatch(/font-size:\s*22px/);
@@ -97,10 +97,9 @@ describe("/spots の静的 HTML", () => {
         expect(kyushu.querySelector('a[href="/spots/area/kagoshima"]')).not.toBeNull();
         const aomori = root.querySelector('a[href="/spots/area/aomori"]')!;
         expect(aomori.getAttribute("data-wide")).toBeNull();
-        // 正方形の札も角は板の 14（JPRadius.m「写真の札」）
+        // 正方形の札も角は板の 14（JPRadius.m「写真の札」・段の名前 rounded-xl＝14px）
         expect(aomori.getAttribute("class")).toContain("aspect-square");
-        expect(aomori.getAttribute("class")).toContain("rounded-[14px]");
-        expect(aomori.getAttribute("class")).not.toContain("rounded-xl");
+        expect(aomori.getAttribute("class")).toContain("rounded-xl");
     });
 
     it("🔴 中部は北陸、甲信越、東海の小見出し。三重県は近畿のまま", () => {

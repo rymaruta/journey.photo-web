@@ -20,9 +20,9 @@ export const PHOTO_TILE_GRID = "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 g
 
 /**
  * 写真の札の角は 14（板 `DesignSystem.dc.html` 02b の JPRadius.m「写真の札」・アプリの `PlaceTile.corner`）。
- * 2026-12-02 に 12（rounded-xl）から板の値にそろえた
+ * 段の名前 `rounded-xl`（`globals.css` の `--radius-xl: 14px`）で書く。角の値を直に書かない（`typeScale.test.ts`）
  */
-export const PHOTO_TILE_RADIUS = "rounded-[14px]";
+export const PHOTO_TILE_RADIUS = "rounded-xl";
 const TILE = `relative block w-full overflow-hidden ${PHOTO_TILE_RADIUS} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`;
 /**
  * 横長の札（1県だけの地方・アプリの `PlaceTile.Shape.wide`）: 縦横 2.6:1、名前は明朝 22（板の Title 2 cardTitle「カードの題」）。
