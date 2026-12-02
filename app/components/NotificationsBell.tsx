@@ -82,14 +82,6 @@ const POLL_MS = 60_000;
  * まだ「1画面の一覧」の方が読みやすい幅だから。
  */
 
-/**
- * PC 幅か（`useIsWide`・2026-12-02 にホームの柱と1つにまとめた）。
- *
- * **CSS だけでは切り替えられない。** 全画面のシートは `position: fixed` で body へポータルする必要があり、
- * PC の板はベルに吊るのでポータルできない。**置き場所そのものが違う**ので、両方を描いて `lg:hidden` で隠す形は採れない
- * ——id（`notif-tab-*`）と読み上げの中身が二重になる。jsdom は `matchMedia` を持たないので、テストでは常にスマホの形
- */
-const useWidePanel = useIsWide;
 
 /**
  * 通知のタブ。**モックのタブとは中身が違う**（理由は下の `tabs` を見よ
@@ -224,7 +216,9 @@ export default function NotificationsBell() {
     // 常に true だが、**そこに寄りかかって true を直書きしない**
     // ——置き場所が変わった日に黙って嘘になる。
     const { isAuthenticated, userId: myId } = useAuth();
-    const wide = useWidePanel();
+    // PC 幅か（`useIsWide`）。**CSS だけでは切り替えられない**——全画面のシートは body へポータルし、PC の板はベルに吊る。
+    // 置き場所そのものが違うので、両方を描いて `lg:hidden` で隠す形は採れない（id と読み上げの中身が二重になる）
+    const wide = useIsWide();
     const [open, setOpen] = useState(false);
     const [items, setItems] = useState<Notif[]>([]);
     // **「まだ」「0件」「取れなかった」を分ける。**

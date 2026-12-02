@@ -25,7 +25,8 @@ vi.mock("../../i18n/context", () => ({
 const mockPush = vi.hoisted(() => vi.fn());
 const pathname = vi.hoisted(() => ({ current: "/" }));
 // メッセージの受信箱（`GET /dm`）は引かない（ふきだしの数は `HeaderMessagesLink.test.tsx` が見る）
-vi.mock("../../../lib/hooks/useDmInbox", () => ({ useDmInbox: () => ({ status: "idle" }) }));
+const dmState = vi.hoisted(() => ({ current: { status: "idle" } as { status: string; unread?: number; items?: unknown[] } }));
+vi.mock("../../../lib/hooks/useDmInbox", () => ({ useDmInbox: () => dmState.current }));
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: mockPush }),
     usePathname: () => pathname.current,
@@ -59,6 +60,7 @@ function menuItems(): string[] {
 }
 
 beforeEach(() => {
+    dmState.current = { status: "idle" };
     mockPush.mockReset();
 });
 
@@ -116,6 +118,29 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         // `<a>`（Link）で戻ったアバターも数えるよう、リンクとボタンの両方を見る
         const controls = Array.from(nav.querySelectorAll("a, button"));
         expect(controls.map((b) => b.getAttribute("aria-label"))).toEqual(["メッセージ", "通知", "メニューを開く"]);
+    });
+
+    // 2026-12-02（札 #796 の確かめ役）: 押せるものの中心を 50 以上空ける（隙間 8）。360px 未満は入りきらないので、ふきだしを ☰ の中へ移し、
+    // 未読は ☰ に点で出す。幅ごとに見える・見えないは実ブラウザで測る（`scripts/e2e-smoke.mjs` の上のバーの節）。ここは中身と文言を見る
+    it("ログイン中: 隙間は 8。☰ の中にメッセージの行（狭い幅のときだけ見せる）と、未読の数・☰ の点", async () => {
+        setRole("general");
+        dmState.current = { status: "ready", unread: 2, items: [] };
+        render(<HeaderNav />);
+        const nav = screen.getByRole("navigation", { name: "ヘッダー" });
+        expect(nav.className.split(/\s+/)).toContain("gap-2");
+        expect(screen.getByTestId("menu-unread-dot")).toBeTruthy();
+        await openMenu();
+        const row = screen.getByTestId("menu-messages");
+        expect(row.textContent).toBe("メッセージ未読 2件");
+        expect(row.closest("li")!.className).toContain("min-[360px]:hidden");
+        expect(screen.queryByTestId("menu-unread-dot"), "開いている間（×）に点を残している").toBeNull();
+    });
+
+    it("未読が無ければ ☰ に点を出さない", () => {
+        setRole("general");
+        dmState.current = { status: "ready", unread: 0, items: [] };
+        render(<HeaderNav />);
+        expect(screen.queryByTestId("menu-unread-dot")).toBeNull();
     });
 
     it("ヘッダーの押せるものはどれも箱を持たない丸い面（iOS v2: 44px 固定・アイコン17px・線1.6）", async () => {
@@ -206,13 +231,13 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
     });
 
     // 幅の衝突を守る（2026-11-09・実測: 右側が「ログイン・登録・☰」だと約194px で、320〜375px でロゴ「Journey Photo」が切れた。
-    // owner 2026-09-23「Journey Photo を最後まで出す」）。414px 未満は「登録」だけ・ログインは下のタブにある
-    it("幅の衝突: 「ログイン」は 414px 未満では隠す（hidden + min-[414px]:inline-flex）。「登録」は常に出す（隠す指定を持たない）", () => {
+    // owner 2026-09-23「Journey Photo を最後まで出す」）。440px 未満は「新規登録」だけ（2026-12-02 に 414 から上げた・字が長くなった）・ログインは下のタブにある
+    it("幅の衝突: 「ログイン」は 440px 未満では隠す（hidden + min-[440px]:inline-flex）。「新規登録」は常に出す（隠す指定を持たない）", () => {
         setRole("anonymous");
         render(<HeaderNav />);
         const login = screen.getByTestId("header-login").className.split(/\s+/);
         expect(login, "狭い画面でログインを隠す指定が無い（ロゴが切れる）").toContain("hidden");
-        expect(login).toContain("min-[414px]:inline-flex");
+        expect(login).toContain("min-[440px]:inline-flex");
         expect(login, "隠したあと広い画面で戻す指定のほかに inline-flex を素で持つと隠れない").not.toContain("inline-flex");
         const signup = screen.getByTestId("header-signup").className.split(/\s+/);
         expect(signup).not.toContain("hidden");
@@ -229,7 +254,7 @@ describe("HeaderNav - 未ログインの「ログイン」", () => {
             expect(screen.getByTestId("header-app").textContent).toBe("アプリ");
             const login = screen.getByTestId("header-login").className.split(/\s+/);
             expect(login).toContain("hidden");
-            expect(login).not.toContain("min-[414px]:inline-flex");
+            expect(login).not.toContain("min-[440px]:inline-flex");
             expect(screen.getByTestId("header-signup")).toBeTruthy();
             const nav = screen.getByRole("navigation", { name: "ヘッダー" });
             expect(nav.className.split(/\s+/)).toContain("gap-1");
