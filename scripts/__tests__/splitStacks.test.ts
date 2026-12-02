@@ -58,11 +58,12 @@ const MOVED: Record<string, string[]> = {
 /**
  * user API より**先に**配るスタック。user API の段（`HttpApiStage` の RouteSettings）がこれらの経路に
  * 流量の設定を付けるので、経路が先に要る。AI の口（trip-ai）は 2026-11-25 に足した（AWS の見直し 2・ほかより厳しくする）。
+ * Apple の地図のトークンの口（mapkit）は 2026-12-02 に足した（札 journey.photo-ios#798・秒 2）。
  *
  * 🔴 Apple でサインイン（apple-signin）は 2026-12-01 に外し、ジョブの最後へ移した（`LAST_IN_JOB`）。11-29 から本番で
  * この段が毎回止まり、後ろの user API とほかのスタックが3日出なかった。経路は前から在る（`apiProtection.test.ts` の `AFTER_USER_EXISTING`）
  */
-const BEFORE_USER = ["serverless.spot-wants.yml", "serverless.google-signin.yml", "serverless.trip-ai.yml"];
+const BEFORE_USER = ["serverless.spot-wants.yml", "serverless.google-signin.yml", "serverless.trip-ai.yml", "serverless.mapkit.yml"];
 
 /** ジョブの最後に配るスタック（止まっても、ほかのスタックは先に出ている） */
 const LAST_IN_JOB = "serverless.apple-signin.yml";

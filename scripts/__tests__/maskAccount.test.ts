@@ -101,6 +101,17 @@ describe("ログにアカウント番号を出さない", () => {
         expect(out).not.toContain(ACCT);
     });
 
+    // 鍵を SSM に置く台本（2026-12-02・地図の確かめ役の指摘 B）。失敗の文（SSM の AccessDenied など）には
+    // ロールの ARN＝アカウント番号が入るので、失敗は伏せる sayError で出す
+    it("鍵の台本（apple-signin-key・mapkit-key）は、失敗の文を伏せて出す", () => {
+        for (const f of ["apple-signin-key-to-ssm.js", "mapkit-key-to-ssm.js"]) {
+            const src = readFileSync(join(process.cwd(), "scripts", f), "utf8");
+            expect(src, f).not.toMatch(/console\.error\(/);
+            expect(src, f).toMatch(/sayError\(`::error::\$\{e\.message\}`\)/);
+            expect(src, f).toContain('require("./lib/maskAccount")');
+        }
+    });
+
     // signin-readiness は SSM・DynamoDB・HTTP も読むので、出し方の決まり（console を直に呼ばない）で守る
     it("3つの台本は console を直に呼ばず、伏せる say・sayError だけで出す", () => {
         for (const f of ["attach-apple-triggers.js", "attach-post-confirmation.js", "signin-readiness.js"]) {
