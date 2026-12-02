@@ -135,22 +135,29 @@ describe("Apple の地図を作る", () => {
         expect(maps[0].annotations.map((a: any) => a.options.displayPriority)).toEqual([1000, 750, 500, 250]);
     });
 
-    // 本番の画面写真（2026-12-02・1280px）: 「リーガル」の上にピンの塊が重なっていた
-    it("Apple のロゴと「リーガル」の場所（左下）にかかる印は、かかっている間だけ隠す", () => {
+    // 本番の画面写真（2026-12-02・1280px）: 「リーガル」の上にピンの塊（観光スポットの束）が重なっていた。
+    // Apple の `annotation.visible = false` は自前の要素の印には効かなかったので、要素そのものを隠す。
+    // **開いた直後**（動き終わりの知らせが来る前）に入れた印でも隠れること
+    it("Apple のロゴと「リーガル」の場所（左下）にかかる印は、開いた直後から隠す（要素そのものを隠す）", () => {
         const el = container();
         Object.defineProperty(el, "getBoundingClientRect", { value: () => ({ left: 0, top: 0, width: 400, height: 600, right: 400, bottom: 600 }) });
         const e = createMapkitEngine(fakeMapkit(), el, opts());
-        // 左下（x=20・下端）にかかる印と、離れた印
+        // 左下（x=20・下端）にかかる束（真ん中が座標・36 の丸）と、写真のピン、離れた印
+        const cluster = { ...spec("cluster", () => {}, { lat: 30.5, lng: 137 }), anchor: "center" as const };
+        cluster.el.style.width = "36px";
+        cluster.el.style.height = "36px";
         const onLegal = spec("legal", undefined, { lat: 30.1, lng: 137 });
         const away = spec("away", undefined, { lat: 50, lng: 150 });
-        e.setMarkers([onLegal, away]);
-        const [a, b] = maps[0].annotations;
-        expect(a.visible).toBe(false);
-        expect(b.visible).toBe(true);
+        e.setMarkers([cluster, onLegal, away]);
+        // 動き終わりの知らせが来る前（開いた直後）に、もう隠れている
+        expect(cluster.el.style.visibility).toBe("hidden");
+        expect(onLegal.el.style.visibility).toBe("hidden");
+        expect(away.el.style.visibility).toBe("");
         // 動いて外れたら出す
         onLegal.lat = 40;
         maps[0].fire("region-change-end");
-        expect(a.visible).toBe(true);
+        expect(onLegal.el.style.visibility).toBe("");
+        expect(cluster.el.style.visibility).toBe("hidden");
         expect(LEGAL_ZONE.width).toBeGreaterThanOrEqual(120);
     });
 
