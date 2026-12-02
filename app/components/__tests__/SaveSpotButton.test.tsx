@@ -253,3 +253,25 @@ describe("行きたいボタンの数え方（wish_tap）", () => {
         expect(gtag).not.toHaveBeenCalled();
     });
 });
+
+// 2026-12-02 判断: 「行きたい」の印は板の旗に1つ（観光スポットの札・写真の「次の旅へ」・スワイプ）。ハートは写真の「いいね」と紛れる
+describe("「行きたい」の印", () => {
+    it("観光スポットの札と写真の「次の旅へ」は真鍮の旗。入れたら塗った旗。撮影地の丸い札はしおりのまま", async () => {
+        fetchMock.mockResolvedValue(ok([]));
+        const { unmount } = render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" variant="tile" />);
+        const tile = await screen.findByRole("button", { name: "行きたい" });
+        expect(tile.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag");
+        expect(tile.querySelector("svg")!.getAttribute("class")).toContain("text-accent");
+        unmount();
+        const trip = render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" variant="trip" />);
+        expect((await screen.findByRole("button", { name: "行きたい" })).querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag");
+        trip.unmount();
+        fetchMock.mockResolvedValue(ok(["SPOT-a"]));
+        const on = render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" variant="tile" />);
+        expect((await screen.findByRole("button", { name: "保存済み" })).querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag-filled");
+        on.unmount();
+        fetchMock.mockResolvedValue(ok([]));
+        render(<SaveSpotButton slug="a" name="a" locale="ja" />);
+        expect((await screen.findByRole("button", { name: "行きたい" })).querySelector("svg")!.hasAttribute("data-icon")).toBe(false);
+    });
+});

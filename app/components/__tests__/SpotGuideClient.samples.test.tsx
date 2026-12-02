@@ -1,15 +1,16 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import { render, screen, within, fireEvent, cleanup } from "@testing-library/react";
 import { ToastProvider } from "../../../lib/hooks/useToast";
 import type { Spot } from "@/lib/data/spots";
 import type { SpotSample } from "@/lib/data/spotSamples";
 
 /**
- * **撮影地ページの作例（Wikimedia Commons より）。**
+ * **観光スポットの頁の作例（Wikimedia Commons など）。**
  *
- * 🔴 1枚ごとに、写真のすぐ下へ作者・ライセンス（文面へのリンク）・出典（Commons のページへの
- * リンク）が必ず出る。CC BY・CC BY-SA の表示条件で、欠けたら使えない。
+ * 2026-12-02 から、作例は頁の上の写真の列（`SpotHero`）に入る。
+ * 🔴 1枚ごとに、作者・ライセンス（文面へのリンク）・出典（写真のページへのリンク）が写真の下に必ず出る。
+ * CC BY・CC BY-SA の表示条件で、欠けたら使えない。
  */
 vi.mock("../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: false, loading: false }) }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
@@ -38,6 +39,11 @@ const SAMPLES: SpotSample[] = [
     },
 ];
 
+/** 写真の列の画像（作例だけ。代表写真の無いスポットなので全部が作例） */
+const heroImgs = () => Array.from(screen.getByTestId("spot-hero").querySelectorAll("img"));
+/** 作例の出典の行（全部 HTML に入っている。今の1枚だけ見える） */
+const credits = () => screen.getAllByTestId("spot-sample-credit");
+
 const view = (samples?: SpotSample[]) => render(
     <ToastProvider>
         <SpotGuideClient spot={SPOT} photos={[]} nearby={[]} locationPath={null} samples={samples} />
@@ -47,7 +53,7 @@ const view = (samples?: SpotSample[]) => render(
 describe("作例の alt に場所の名前（2026-10-22）", () => {
     it("「〈場所〉の写真（作例、撮影: 作者）」。出典の文がある写真はそれをそのまま", () => {
         view([...SAMPLES, { ...SAMPLES[0], sourceUrl: "https://example.go.jp/a", credit: "出典：「タデ原の写真」（環境省）" }]);
-        const alts = Array.from(screen.getByTestId("spot-samples").querySelectorAll("img")).map((i) => i.getAttribute("alt"));
+        const alts = heroImgs().map((i) => i.getAttribute("alt"));
         expect(alts).toEqual([
             "鹿苑寺（金閣寺）の写真（作例、撮影: Romain Pontida）",
             "鹿苑寺（金閣寺）の写真（作例、撮影: 作者不明）",
@@ -57,23 +63,23 @@ describe("作例の alt に場所の名前（2026-10-22）", () => {
 });
 
 describe("作例（Wikimedia Commons より）", () => {
-    it("見出しで Wikimedia Commons からと名乗り、利用者の投稿とは別だと書く", () => {
+    it("作例は頁の上の写真の列に入り、作例の節は無い。頁の終わりに、利用者の投稿とは別だと書く", () => {
         view(SAMPLES);
-        expect(screen.getByRole("heading", { name: "作例（Wikimedia Commons より）" })).toBeTruthy();
-        expect(screen.getByTestId("spot-samples").textContent).toContain("撮影者はこのサイトの利用者ではありません");
-        // 投稿の節は0枚のまま（作例を投稿の枚数に数えない）。0枚は数字でなく誘いで言う（2026-11-09）
-        expect(screen.getByRole("heading", { name: "最初の1枚を投稿しませんか" })).toBeTruthy();
-        expect(screen.queryByRole("heading", { name: /この観光スポットの写真/ })).toBeNull();
+        expect(screen.queryByTestId("spot-samples")).toBeNull();
+        expect(screen.queryByRole("heading", { name: /^作例/ })).toBeNull();
+        expect(heroImgs()).toHaveLength(2);
+        const note = screen.getByTestId("spot-samples-note").textContent!;
+        expect(note).toContain("Wikimedia Commons で自由なライセンスのもと公開されている写真です。");
+        expect(note).toContain("撮影者はこのサイトの利用者ではありません");
+        // みんなの写真は0枚のまま（作例を投稿の枚数に数えない）
+        expect(screen.getByTestId("spot-photos-invite").textContent).toContain("まだ写真がありません");
     });
 
-    it("🔴 1枚ごとに作者・ライセンス（文面へ）・出典（Commons のページへ）が写真のすぐ下に出る", () => {
+    it("🔴 1枚ごとに作者・ライセンス（文面へ）・出典（Commons のページへ）が出る。頭に「作例」", () => {
         view(SAMPLES);
-        const figures = screen.getByTestId("spot-samples").querySelectorAll("figure");
-        expect(figures).toHaveLength(2);
-        const [a, b] = Array.from(figures);
-
-        const capA = within(a as HTMLElement).getByTestId("spot-sample-credit");
+        const [capA, capB] = credits();
         expect(capA.textContent).toBe("Kinkaku-ji 金閣寺 / 写真: Romain Pontida / CC BY-SA 2.0 / Wikimedia Commons");
+        expect(capA.parentElement!.textContent).toBe("作例Kinkaku-ji 金閣寺 / 写真: Romain Pontida / CC BY-SA 2.0 / Wikimedia Commons");
         // 題（TASL の T）を出す
         expect(capA.querySelector("cite")?.textContent).toBe("Kinkaku-ji 金閣寺");
         expect(within(capA).getByRole("link", { name: "CC BY-SA 2.0" }).getAttribute("href")).toBe("https://creativecommons.org/licenses/by-sa/2.0");
@@ -81,39 +87,55 @@ describe("作例（Wikimedia Commons より）", () => {
         expect(within(capA).getByRole("link", { name: "Wikimedia Commons" }).getAttribute("href")).toBe("https://commons.wikimedia.org/wiki/File:A.jpg");
 
         // パブリックドメイン（文面の URL が無い）は名前を文字で出し、出典のリンクは必ず出す
-        const capB = within(b as HTMLElement).getByTestId("spot-sample-credit");
         expect(capB.textContent).toBe("B / 写真: 作者不明 / Public domain / Wikimedia Commons");
-        expect(within(capB).queryByRole("link", { name: "Public domain" })).toBeNull();
-        expect(within(capB).getByRole("link", { name: "Wikimedia Commons" }).getAttribute("href")).toBe("https://commons.wikimedia.org/wiki/File:B.jpg");
+        expect(capB.querySelector('a[href="https://commons.wikimedia.org/wiki/File:B.jpg"]')).toBeTruthy();
+        expect(Array.from(capB.querySelectorAll("a")).map((x) => x.textContent)).toEqual(["Wikimedia Commons"]);
     });
 
-    it("画像は Commons のサムネイル（縮小版の srcset つき・切り抜かない・遅れて読む）", () => {
+    it("画像は Commons の縮小版（srcset つき）・切り抜かない（元の縦横比のまま箱に収める）・先に読む", () => {
         view(SAMPLES);
-        const img = screen.getByTestId("spot-samples").querySelector("img")!;
-        expect(img.getAttribute("src")).toBe("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/A.jpg/500px-A.jpg");
+        const img = heroImgs()[0];
+        expect(img.getAttribute("src")).toBe("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/A.jpg/960px-A.jpg");
         expect(img.getAttribute("srcset")).toContain("1280px-A.jpg 1280w");
-        expect(img.getAttribute("loading")).toBe("lazy");
+        expect(img.getAttribute("loading")).toBe("eager");
         expect(img.getAttribute("width")).toBe("1280");
         expect(img.getAttribute("height")).toBe("853");
+        expect(img.className).toContain("object-contain");
         expect(img.className).not.toContain("object-cover");
         expect(img.getAttribute("alt")).toContain("Romain Pontida");
     });
 
-    it("読み込めなかった1枚は出典ごと隠し、全部読めなければ節ごと隠す", () => {
+    it("読み込めなかった1枚は出典ごと外し、全部読めなければ地図の形（箱の高さはそのまま）", () => {
         view(SAMPLES);
-        const imgs = () => screen.getByTestId("spot-samples").querySelectorAll("img");
-        fireEvent.error(imgs()[0]);
-        expect(imgs()).toHaveLength(1);
-        expect(screen.getByTestId("spot-samples").textContent).not.toContain("Romain Pontida");
-        fireEvent.error(imgs()[0]);
-        expect(screen.queryByTestId("spot-samples")).toBeNull();
+        fireEvent.error(heroImgs()[0]);
+        expect(heroImgs()).toHaveLength(1);
+        const gone = credits().find((c) => c.textContent!.includes("Romain Pontida"))!;
+        expect(gone.closest("[data-testid='spot-hero-credit']")!.className).toContain("invisible");
+        fireEvent.error(heroImgs()[0]);
+        expect(heroImgs()).toHaveLength(0);
+        expect(screen.getByTestId("spot-map-hero")).toBeTruthy();
+        expect(screen.getByTestId("spot-hero-box").className).toContain("aspect-[4/3]");
     });
 
-    it("作例が無ければ節ごと出さない", () => {
+    it("作例が無ければ写真の列も注記も出さない（代表写真も無ければ地図の形）", () => {
         view([]);
-        expect(screen.queryByTestId("spot-samples")).toBeNull();
+        expect(screen.queryByTestId("spot-samples-note")).toBeNull();
+        expect(screen.getByTestId("spot-map-hero")).toBeTruthy();
+        cleanup();
         view(undefined);
-        expect(screen.queryByTestId("spot-samples")).toBeNull();
+        expect(screen.queryByTestId("spot-samples-note")).toBeNull();
+    });
+});
+
+describe("頁の最後の「作例について」は出せた写真だけで書く（2026-12-02 確かめ役の指摘）", () => {
+    it("🔴 読めずに外した作例は数えず、全部外れたら注記ごと出さない", () => {
+        view([SAMPLES[0], { ...SAMPLES[1], takenAt: "2016-10-14 13:41:43" }]);
+        expect(screen.getByTestId("spot-sample-months").textContent).toContain("撮影日の分かる1枚");
+        fireEvent.error(heroImgs()[1]);
+        expect(screen.queryByTestId("spot-sample-months")).toBeNull();
+        expect(screen.getByTestId("spot-samples-note")).toBeTruthy();
+        fireEvent.error(heroImgs()[0]);
+        expect(screen.queryByTestId("spot-samples-note")).toBeNull();
     });
 });
 
@@ -127,22 +149,23 @@ describe("作例の出どころ: Flickr（2026-10-04）", () => {
 
     it("出典の最後は Flickr で、リンク先は写真のページ（Flickr の決まり）", () => {
         view([SAMPLES[0], FLICKR]);
-        const caps = screen.getAllByTestId("spot-sample-credit");
+        const caps = credits();
         expect(caps[1].textContent).toBe("Kinkaku-ji in autumn / 写真: Taro Example / CC BY 2.0 / Flickr");
-        expect(within(caps[1]).getByRole("link", { name: "Flickr" }).getAttribute("href")).toBe(FLICKR.sourceUrl);
-        expect(within(caps[1]).getByRole("link", { name: "CC BY 2.0" }).getAttribute("href")).toBe(FLICKR.licenseUrl);
+        // 2枚目の出典は見えない（今の1枚ではない）ので、読み上げの木ではなく HTML で見る
+        const links = Array.from(caps[1].querySelectorAll("a")).map((x) => [x.textContent, x.getAttribute("href")]);
+        expect(links).toEqual([["CC BY 2.0", FLICKR.licenseUrl], ["Flickr", FLICKR.sourceUrl]]);
         // Commons の1枚は今まで通り
         expect(within(caps[0]).getByRole("link", { name: "Wikimedia Commons" })).toBeTruthy();
-        // 見出しは出ている写真の出どころを全部名乗る（Commons が先）
-        expect(screen.getByRole("heading", { name: "作例（Wikimedia Commons、Flickr より）" })).toBeTruthy();
+        // 注記は出ている写真の出どころを全部名乗る（Commons が先）
+        expect(screen.getByTestId("spot-samples-note").textContent).toContain("Wikimedia Commons、Flickr で自由なライセンス");
     });
 
     it("Flickr の画像はそのまま読む（Commons の縮小版の URL を作らない）", () => {
         view([FLICKR]);
-        const img = screen.getByTestId("spot-samples").querySelector("img")!;
+        const img = heroImgs()[0];
         expect(img.getAttribute("src")).toBe(FLICKR.src);
         expect(img.getAttribute("srcset")).toBeNull();
-        expect(screen.getByRole("heading", { name: "作例（Flickr より）" })).toBeTruthy();
+        expect(screen.getByTestId("spot-samples-note").textContent).toContain("Flickr で自由なライセンス");
     });
 });
 
@@ -166,7 +189,7 @@ describe("作例: サイトに置いた写真（環境省・県の観光協会�
 
     it("🔴 規約が求める出典の文をそのまま出す（「写真: 作者」の代わり）・規約の名前は文面へ・提供元は写真のページへ", () => {
         view([ENV, PREF]);
-        const caps = screen.getAllByTestId("spot-sample-credit");
+        const caps = credits();
         expect(caps[0].textContent).toBe("タデ原 / 出典：「タデ原の写真」（環境省） / PDL1.0 / 環境省");
         expect(within(caps[0]).getByRole("link", { name: "PDL1.0" }).getAttribute("href")).toBe(ENV.licenseUrl);
         expect(within(caps[0]).getByRole("link", { name: "環境省" }).getAttribute("href")).toBe(ENV.sourceUrl);
@@ -174,25 +197,37 @@ describe("作例: サイトに置いた写真（環境省・県の観光協会�
         expect(caps[1].textContent).toBe("芥屋大門 / 写真提供：福岡県観光連盟 / クロスロードふくおか フォトダウンロード利用規約 / 福岡県観光連盟 / journey.photo が縮小して掲載");
     });
 
-    it("見出しは提供元を名乗り、前書きは「自由なライセンス」と言わない（規約に従って掲載と書く）", () => {
+    it("注記は提供元を名乗り、「自由なライセンス」と言わない（規約に従って掲載と書く）", () => {
         view([ENV, PREF]);
-        expect(screen.getByRole("heading", { name: "作例（環境省、福岡県観光連盟 より）" })).toBeTruthy();
-        const text = screen.getByTestId("spot-samples").textContent!;
+        const text = screen.getByTestId("spot-samples-note").textContent!;
+        expect(text).toContain("上の写真のうち「作例」は、環境省、福岡県観光連盟の写真です。");
         expect(text).toContain("環境省、福岡県観光連盟の写真は、提供元の利用規約に従って掲載しています。");
         expect(text).not.toContain("自由なライセンス");
     });
 
     it("Commons と混ざるときは、両方の説明を書く", () => {
         view([SAMPLES[0], ENV]);
-        const text = screen.getByTestId("spot-samples").textContent!;
+        const text = screen.getByTestId("spot-samples-note").textContent!;
         expect(text).toContain("Wikimedia Commons で自由なライセンスのもと公開されている写真です。");
         expect(text).toContain("環境省の写真は、提供元の利用規約に従って掲載しています。");
     });
 
     it("画像はサイトの URL をそのまま読む（Commons の縮小版の URL を作らない）", () => {
         view([ENV]);
-        const img = screen.getByTestId("spot-samples").querySelector("img")!;
+        const img = heroImgs()[0];
         expect(img.getAttribute("src")).toBe(ENV.src);
         expect(img.getAttribute("srcset")).toBeNull();
+    });
+});
+
+describe("外した作例の集合（addNew）", () => {
+    it("新しい URL が無いときは前の集合をそのまま返す（描き直しを起こさない）。あれば足した新しい集合", async () => {
+        const { addNew } = await import("../SpotGuideClient");
+        const prev: ReadonlySet<string> = new Set(["a"]);
+        expect(addNew(prev, ["a"])).toBe(prev);
+        expect(addNew(prev, [])).toBe(prev);
+        const next = addNew(prev, ["a", "b"]);
+        expect(next).not.toBe(prev);
+        expect([...next]).toEqual(["a", "b"]);
     });
 });

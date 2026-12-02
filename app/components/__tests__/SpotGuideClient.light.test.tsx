@@ -42,11 +42,15 @@ beforeEach(() => {
     window.history.replaceState(null, "", "/spots/ginzan-onsen");
 });
 
-describe("撮影の光", () => {
+describe("光の時刻: 月別の表（2026-12-02 から「光の時刻」の節の中）", () => {
     it("12か月の行・日本時間・天気や影は含まないと書く", () => {
         view(lightCalendar(SPOT.coords, undefined));
         const section = screen.getByTestId("spot-light");
-        expect(screen.getByRole("heading", { name: "撮影の光" })).toBeTruthy();
+        // 「撮影の光」という別の節は無い（その日の時刻と同じ節にまとめた）
+        expect(screen.getByRole("heading", { name: "光の時刻" })).toBeTruthy();
+        expect(screen.queryByRole("heading", { name: "撮影の光" })).toBeNull();
+        expect(screen.getAllByRole("heading", { name: "光の時刻" })).toHaveLength(1);
+        expect(section.querySelector("[data-testid='spot-today-light']")).toBeTruthy();
         const rows = section.querySelectorAll("tbody tr");
         expect(rows).toHaveLength(12);
         expect(rows[9].textContent).toContain("10月");
@@ -66,9 +70,10 @@ describe("撮影の光", () => {
         expect(screen.getByTestId("spot-light-legend").textContent).toContain("終日＝太陽が一日中低く");
     });
 
-    it("表が無い場所は節ごと出さない", () => {
+    it("表が無い場所は表を出さない（その日の時刻は同じ節に残る）", () => {
         view(null);
-        expect(screen.queryByTestId("spot-light")).toBeNull();
+        expect(screen.queryByTestId("spot-light-year")).toBeNull();
+        expect(screen.getByTestId("spot-light").querySelector("[data-testid='spot-today-light']")).toBeTruthy();
     });
 
     it("海外は現地の都市名で時刻帯を書く", () => {
@@ -133,6 +138,8 @@ describe("光の時刻", () => {
     it("時刻帯が引けない国は節を出さず、台帳の文は全部撮影ガイドに残す", () => {
         viewSpot({ ...GUIDED, region: { country: "アメリカ" }, coords: { lat: 40.7, lng: -74.0 } } as Spot);
         expect(screen.queryByTestId("spot-today-light")).toBeNull();
+        // 表も無ければ「光の時刻」の節ごと出さない
+        expect(screen.queryByTestId("spot-light")).toBeNull();
         const guide = screen.getByRole("heading", { name: "撮影ガイド" }).closest("section")!.textContent;
         expect(guide).toContain("朝霧の川");
         expect(guide).toContain("日没後の残照");

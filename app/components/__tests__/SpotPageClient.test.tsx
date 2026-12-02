@@ -617,13 +617,13 @@ describe("撮影地の頁: iOS の形", () => {
         expect(line.textContent).not.toMatch(/[・·]/);
     });
 
-    it("L4 行動の札は「行きたい・シェア・地図で見る」の3枚（高さ 64）", () => {
+    it("L4 行動の札は「行きたい・シェア・地図で見る」の3枚（高さ 44・観光スポットの頁と同じ札・2026-12-02）", () => {
         render(<SpotPageClient {...base} coords={{ lat: 48.86, lng: 2.34, approx: false }} />);
         const row = screen.getByTestId("spot-actions");
         expect(row.className).toContain("grid-cols-3");
         const items = Array.from(row.children) as HTMLElement[];
         expect(items.map((el) => el.textContent)).toEqual(["行きたい", "シェア", "地図で見る"]);
-        for (const el of items) expect(el.style.minHeight).toBe("64px");
+        for (const el of items) expect(el.style.minHeight).toBe("44px");
     });
 
     it("L4 座標が無ければ地図の札を置かず2枚", () => {
