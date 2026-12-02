@@ -255,7 +255,7 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
                              style={{ gap: `${GAP}px` }} data-testid="spot-hero-track">
                             {shown.map((x, i) => (
                                 <div key={x.key} role="group" aria-label={many ? label(i) : undefined}
-                                     className={`relative h-full flex-none snap-start snap-always ${x.kind === "sample" ? "bg-bg" : ""} ${i < EAGER ? "" : "[content-visibility:auto]"}`}
+                                     className={["relative h-full flex-none snap-start snap-always", x.kind === "sample" && "bg-bg", i >= EAGER && "[content-visibility:auto]"].filter(Boolean).join(" ")}
                                      style={{ width: many ? `calc(100% - ${PEEK}px)` : "100%" }} data-testid="spot-hero-slide">
                                     {/* 一番上の写真は頁の LCP（本番の実測・2026-11-11 札 #527）。先に取らせる。2枚目は低い優先度で先に、
                                         3枚目から後は遅れて読む（上の `EAGER`）。どれも HTML には入る（検索に読ませる） */}

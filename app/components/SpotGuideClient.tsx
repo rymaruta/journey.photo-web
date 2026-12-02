@@ -146,6 +146,12 @@ function Sources({ spot, field }: { spot: Spot; field: string }) {
     );
 }
 
+/** 集合に足す。新しいものが無ければ前の集合をそのまま返す（描き直しを起こさない） */
+export function addNew(prev: ReadonlySet<string>, items: readonly string[]): ReadonlySet<string> {
+    const fresh = items.filter((x) => !prev.has(x));
+    return fresh.length === 0 ? prev : new Set([...prev, ...fresh]);
+}
+
 /** パンくずのリンク。**高さ 44px の押せる面**（以前は字の高さ約15px・2026-11-09 入口の案C） */
 const CRUMB = "inline-flex min-h-[44px] items-center hover:text-white/90";
 
@@ -238,7 +244,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                 🔴 PC は 12:5・上限 min(62vh, 520px)（スマホの形を横に引き伸ばさない・owner）。出典は写真の箱の下 */}
             <SpotHero spot={spot} region={region} isJa={isJa} samples={samples}
                       cover={mapHero ? undefined : cover} showCoverCredit={!mapHero && needsVisibleCredit(spot)}
-                      onSamplesGone={(urls) => setGoneSamples((prev) => new Set([...prev, ...urls]))} />
+                      onSamplesGone={(urls) => setGoneSamples((prev) => addNew(prev, urls))} />
 
             <div className="mx-auto w-full max-w-5xl lg:max-w-6xl px-4 sm:px-6 md:px-8 pb-10">
                 {/* ── 2. 基本情報 ─────────────────────────────── */}

@@ -199,24 +199,37 @@ describe("SpotPostJoin の1行の形", () => {
 
     it("🔴 Apple と Google の設定があっても、行（文とボタン）は差し替えず、段は押すまで見せない", async () => {
         row();
-        // 設定を読み終え、段の中身（Apple のボタン）が描かれるまで待つ
         await waitFor(() => expect(screen.getByTestId("spot-post-join").querySelector("button")).toBeTruthy());
         expect(screen.getByRole("link", { name: "最初の1枚を載せる" })).toBeTruthy();
         expect(screen.getByText("まだ写真がありません")).toBeTruthy();
-        expect(screen.getByTestId("spot-post-join").hidden).toBe(true);
+        const panel = screen.getByTestId("spot-post-join-panel");
+        expect(panel.dataset.open).toBeUndefined();
+        // 🔴 display:none（hidden）にしない。高さ 0・はみ出しを隠す・見えない形で、Google の部品が幅を測れるようにする
+        expect(screen.getByTestId("spot-post-join").hidden).toBe(false);
+        expect(panel.hasAttribute("hidden")).toBe(false);
+        expect(panel.className.split(/\s+/)).toEqual(expect.arrayContaining(["h-0", "overflow-hidden", "invisible"]));
+        // 隠れている間は、読み上げにもキーの順にも入らない
+        expect(panel.hasAttribute("inert")).toBe(true);
+        expect(panel.getAttribute("aria-hidden")).toBe("true");
+        expect(screen.queryByRole("button", { name: "Apple で続ける" })).toBeNull();
     });
 
-    it("押すと移らずに行の下へ段を開き、止まり先を段へ移す。もう一度押せば投稿の画面へ", async () => {
+    it("押すと移らずに行の下へ段を開き、止まり先を「Apple で続ける」へ移す。行のボタンは aria-expanded。もう一度押せば投稿の画面へ", async () => {
         row();
         await waitFor(() => expect(screen.getByTestId("spot-post-join").querySelector("button")).toBeTruthy());
         const link = screen.getByRole("link", { name: "最初の1枚を載せる" });
-        // 段の中身が描けたあと、出せる宛先（ids）が親へ届くまで1つ待つ
-        await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+        // 出せる宛先（ids）が親へ届くと、行のボタンが「開く」ボタンとして名乗る（それまで待つ）
+        await waitFor(() => expect(link.getAttribute("aria-expanded")).toBe("false"));
+        expect(link.getAttribute("aria-controls")).toBe("spot-post-join-panel");
         const first = new MouseEvent("click", { bubbles: true, cancelable: true });
         act(() => { link.dispatchEvent(first); });
         expect(first.defaultPrevented).toBe(true);
-        expect(screen.getByTestId("spot-post-join").hidden).toBe(false);
-        await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("spot-post-join").parentElement));
+        const panel = screen.getByTestId("spot-post-join-panel");
+        expect(panel.dataset.open).toBe("true");
+        expect(panel.hasAttribute("inert")).toBe(false);
+        expect(panel.className).not.toContain("invisible");
+        expect(link.getAttribute("aria-expanded")).toBe("true");
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Apple で続ける" })));
         // 行はそのまま（ボタンを消さない）
         expect(screen.getByRole("link", { name: "最初の1枚を載せる" })).toBe(link);
         const second = new MouseEvent("click", { bubbles: true, cancelable: true });
@@ -229,7 +242,10 @@ describe("SpotPostJoin の1行の形", () => {
         row();
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
         const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-        screen.getByRole("link", { name: "最初の1枚を載せる" }).dispatchEvent(click);
+        const link = screen.getByRole("link", { name: "最初の1枚を載せる" });
+        // 開くものが無いので、開くボタンとは名乗らない
+        expect(link.hasAttribute("aria-expanded")).toBe(false);
+        link.dispatchEvent(click);
         expect(click.defaultPrevented).toBe(false);
     });
 });

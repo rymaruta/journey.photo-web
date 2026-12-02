@@ -65,11 +65,20 @@ export default function SpotPostJoin({ uploadHref, isJa, className = "", lead, c
     const [ids, setIds] = useState<WebIds>({ apple: null, google: null });
     const ready = guest && near && Boolean(ids.apple || ids.google);
 
-    // 1行の形: 行は動かさず、押したときにだけ段を開く。開いたら段へ止まり先を移す（読み上げにも伝わる）
+    // 1行の形: 行は動かさず、押したときにだけ段を開く。開いたら「Apple で続ける」へ止まり先を移す（印が見える所・読み上げにも伝わる）
     const [open, setOpen] = useState(false);
     const panel = useRef<HTMLDivElement | null>(null);
-    useEffect(() => { if (open) panel.current?.focus(); }, [open]);
+    useEffect(() => {
+        if (!open) return;
+        const buttons = Array.from(panel.current?.querySelectorAll<HTMLElement>("button, [role=button], a[href]") ?? []);
+        (buttons.find((b) => /Apple/.test(b.textContent ?? "")) ?? buttons[0])?.focus();
+    }, [open]);
     if (lead !== undefined) {
+        const shown = ready && open;
+        // 行のボタンは、段を開ける間だけ「開く」ボタンとして名乗る（aria-expanded）。出せない間はただのリンク
+        const trigger = ready && React.isValidElement<Record<string, unknown>>(children)
+            ? React.cloneElement(children, { "aria-expanded": open, "aria-controls": PANEL_ID })
+            : children;
         return (
             <div ref={box}>
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
@@ -77,12 +86,17 @@ export default function SpotPostJoin({ uploadHref, isJa, className = "", lead, c
                     {/* 押す前に段を出せるときだけ、移動を止めて段を開く（`Link` は止めた押下では移らない） */}
                     <span className="contents" data-testid="spot-post-join-trigger"
                           onClickCapture={(e) => { if (ready && !open) { e.preventDefault(); setOpen(true); } }}>
-                        {children}
+                        {trigger}
                     </span>
                 </div>
+                {/* 開くまでは display:none にせず、高さ 0・はみ出しを隠す・見えない・inert で隠す。
+                    幅は保つので、Google の部品が隠れたまま正しい幅で描ける（display:none だと幅 0 で測り、320 に落ちて Apple とそろわなかった）。
+                    inert と visibility で、隠れている間は読み上げにもキーの順にも入らない */}
                 {guest && near && (
-                    <div ref={panel} tabIndex={-1} className="outline-none">
-                        <JoinButtons uploadHref={uploadHref} isJa={isJa} ids={ids} onIds={setIds} hidden={!(ready && open)} className={`mt-3 ${className}`} />
+                    <div ref={panel} id={PANEL_ID} data-testid="spot-post-join-panel" data-open={shown ? "true" : undefined}
+                         inert={!shown} aria-hidden={shown ? undefined : true}
+                         className={shown ? "" : "h-0 overflow-hidden invisible"}>
+                        <JoinButtons uploadHref={uploadHref} isJa={isJa} ids={ids} onIds={setIds} hidden={false} className={`mt-3 ${className}`} />
                     </div>
                 )}
             </div>
@@ -96,6 +110,9 @@ export default function SpotPostJoin({ uploadHref, isJa, className = "", lead, c
         </div>
     );
 }
+
+/** 1行の形で開く段の ID（行のボタンの aria-controls の行き先） */
+const PANEL_ID = "spot-post-join-panel";
 
 /** メールの道の文字のリンク（当たり 44px） */
 const TEXT_LINK = "inline-flex min-h-11 items-center px-2 text-white/80 underline underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded";
