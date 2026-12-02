@@ -72,30 +72,34 @@ const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Nod
 const BASELINE_HREFS: string[] = ["/", "/location/hakodate", "/map#14/41.79/140.75", "/spots", "/spots/area/hokkaido", "/spots/hakodate-yama", "/spots/komagatake", "/spots/otaru-unga", "/spots/season/spring", "/spots/season/winter", "/spots/theme/castle/hokkaido", "/user/upload"];
 
 describe("観光スポット詳細の「次へ」", () => {
-    it("説明文（summary）の下・行動3つの下・写真・魅力・近くの節より前にある", () => {
+    it("説明文（summary）・行動3つ・みんなの写真の下で、魅力・近くの節より前にある", () => {
         const { container } = view();
         const next = screen.getByTestId("spot-next");
         const summary = screen.getByText(SPOT.summary!);
         const mapTile = screen.getByRole("link", { name: "地図で見る" });
         expect(before(summary, next)).toBe(true);
         expect(before(mapTile, next)).toBe(true);
-        for (const id of ["spot-photos", "spot-charm", "spot-nearby", "spot-same-area", "spot-map"]) {
+        expect(before(container.querySelector("#spot-photos")!, next)).toBe(true);
+        for (const id of ["spot-charm", "spot-nearby", "spot-same-area", "spot-map"]) {
             const el = container.querySelector(`#${id}`);
             expect(el, id).not.toBeNull();
             expect(before(next, el!), `${id} より前`).toBe(true);
         }
     });
 
-    it("兄弟の並びで見る: 基本情報（summary）→ 行動3つ → 次へ → 本文の2段組（写真・魅力・右の柱）", () => {
+    // 2026-12-02 判断（案の模型）: 基本情報 → 行動3つ → 説明 → みんなの写真 → 次へ → 本文の2段組
+    it("兄弟の並びで見る: 基本情報 → 行動3つ → 説明（summary）→ みんなの写真 → 次へ → 本文の2段組（魅力・右の柱）", () => {
         const { container } = view({ photos: [{ id: "p1", src: "https://cdn/p1.jpg", title: "t" } as never] });
         const next = screen.getByTestId("spot-next");
         const siblings = Array.from(next.parentElement!.children);
         const i = siblings.indexOf(next);
-        expect(siblings[i - 2].tagName).toBe("HEADER");
-        expect(siblings[i - 2].textContent).toContain(SPOT.summary!);
-        expect(siblings[i - 1].contains(screen.getByRole("link", { name: "地図で見る" }))).toBe(true);
+        expect(siblings[i - 4].tagName).toBe("HEADER");
+        expect(siblings[i - 4].textContent).not.toContain(SPOT.summary!);
+        expect(siblings[i - 3].contains(screen.getByRole("link", { name: "地図で見る" }))).toBe(true);
+        expect(siblings[i - 2].textContent).toBe(SPOT.summary!);
+        expect(siblings[i - 1].contains(container.querySelector("#spot-photos"))).toBe(true);
         const grid = siblings[i + 1];
-        for (const id of ["spot-photos", "spot-charm", "spot-nearby"]) expect(grid.contains(container.querySelector(`#${id}`)), id).toBe(true);
+        for (const id of ["spot-charm", "spot-nearby"]) expect(grid.contains(container.querySelector(`#${id}`)), id).toBe(true);
     });
 
     it("県の一覧・近くの節への行き・季節などの一覧・アプリの札が、すべてこの中にある", () => {

@@ -4,7 +4,8 @@
 //
 // **撮影スポット詳細の「次へ」**（2026-11-09 owner「任せる」・デザイナーの提案書の案C）。
 // 検索から入った人（入口の約52%）は1頁だけ見て帰りやすい。いま約5,300px 下にある「同じ県の一覧・近く・季節の一覧」と
-// アプリの案内の札を、説明文のすぐ下（行きたい・地図で見る・シェアの下）へ引き上げる。
+// アプリの案内の札を、頁の上の方へ引き上げる（2026-12-02 から、説明と「みんなの写真」のすぐ下）。
+// 一覧のチップは2行で畳み、残りは「ほかの一覧 ›」で開く（`FoldedTopics`・2026-12-02 判断）。
 //
 // - **リンクを増やさない・節を複製しない。** 一覧（県・国）への「すべて見る」と「この撮影スポットが載っている一覧」
 //   （国・テーマ・季節）は、元の置き場（右の柱）から**ここへ移した**。「近くの撮影スポット」は絵つきの行を右の柱に残し、
@@ -17,7 +18,7 @@
 //   （アプリの観光スポットの画面から開ける・無料。アプリは作例が1枚以上あるときだけ入口を出す＝`ComposeGuide.showsEntry`）。
 //   iPhone で見ている人のボタンは「アプリで開く」（この観光スポットの画面がアプリで開く。入っていなければ App Store）。
 //   頁の上の「アプリで保存」は外した（同じ行き先のボタンが2つ並ぶため・2026-11-29 判断・`openInApp.ts`）。
-//   作例の絵は札に載せない（載せると作者とライセンスの表示が札にも要る。作例の節が表示を持つ）
+//   作例の絵は札に載せない（載せると作者とライセンスの表示が札にも要る。上の写真の列が表示を持つ）
 
 import React from "react";
 import Link from "next/link";
@@ -97,18 +98,7 @@ export default function SpotNext({ isJa, slug, hasSamples, list, hasNearby, topi
                     {topics.length > 0 && (
                         <div className={hasRows ? "mt-4" : ""} data-testid="spot-topics">
                             <SectionTitle id="spot-topics">{isJa ? "この観光スポットが載っている一覧" : "Lists with this spot"}</SectionTitle>
-                            <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
-                                {topics.map((t) => (
-                                    <li key={t.href}>
-                                        <TrackedLink href={t.href} navArea="spot_next" navDest="topic"
-                                                     className={`${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full ${CHIP_OFF} transition-colors`}
-                                                     style={CHIP_SIZE}>
-                                            {!isJa && t.labelEn ? t.labelEn : t.label}
-                                            <span className="text-white/60" style={{ fontSize: "12px" }}>{t.count}</span>
-                                        </TrackedLink>
-                                    </li>
-                                ))}
-                            </ul>
+                            <FoldedTopics topics={topics} isJa={isJa} />
                         </div>
                     )}
                 </nav>
@@ -117,5 +107,83 @@ export default function SpotNext({ isJa, slug, hasSamples, list, hasNearby, topi
                 copy={hasSamples ? CAMERA_COPY[isJa ? "ja" : "en"] : undefined}
                 openHref={openHref || undefined} openLabel={isJa ? "アプリで開く" : "Open in the app"} openPlacement="spot_open_app" />
         </section>
+    );
+}
+
+/** 畳んだときに見せるチップの行数と、1行の高さ（`CHIP_SIZE` の 34）・行の間（`CHIP_ROW` の 10） */
+const FOLD_ROWS = 2;
+const CHIP_H = 34;
+const ROW_GAP = 10;
+/** 当たり（`CHIP_HIT`）が上下に 5px はみ出すので、畳んだ箱の上下に同じだけ余白を持たせる（切れない） */
+const HIT_SLACK = 5;
+/** 水和の前（まだ測っていない）に「ほかの一覧」を出しておく目安の数。測ったあとは実際の行で決める */
+const FOLD_GUESS = 5;
+
+/**
+ * **「この観光スポットが載っている一覧」のチップを2行で畳む**（2026-12-02 判断・案の模型の「4 Web の観光スポットの頁」）。
+ * 多い頁では7行ほど縦に並び、本文が下へ押し出されていた。2行を超えた分は「ほかの一覧 ›」で開く。
+ *
+ * - **リンクは全部 HTML に残す**（検索の入口を減らさない）。畳んだ分は見えなくするだけ（`visibility: hidden`＝
+ *   読み上げとキーの止まり先からも外れる）。3行目より後かは、水和のあとに実際の位置で測る（幅で行数が変わる）
+ * - 水和の前は箱の高さで2行に切っておく（読み込みのあとに下が飛ばない）。「ほかの一覧」の行は数の目安で先に出し、
+ *   測ってから要らなければ外す
+ * - 開いたら、最初に見えるようになったチップへキーの止まり先を移す（押したボタンは消える）
+ */
+function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa: boolean }) {
+    const list = React.useRef<HTMLUListElement | null>(null);
+    const [open, setOpen] = React.useState(false);
+    /** 3行目の最初のチップの番号。null はまだ測っていない、-1 は2行に収まった */
+    const [foldAt, setFoldAt] = React.useState<number | null>(null);
+    React.useEffect(() => {
+        const el = list.current;
+        if (!el || open) return;
+        const measure = () => {
+            const items = Array.from(el.children) as HTMLElement[];
+            const tops = [...new Set(items.map((li) => li.offsetTop))].sort((a, b) => a - b);
+            setFoldAt(tops.length <= FOLD_ROWS ? -1 : items.findIndex((li) => li.offsetTop >= tops[FOLD_ROWS]));
+        };
+        measure();
+        if (typeof ResizeObserver === "undefined") return;
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [open]);
+    const folded = !open && foldAt !== -1;
+    const showMore = !open && (foldAt === null ? topics.length >= FOLD_GUESS : foldAt > 0);
+    const expand = () => {
+        setOpen(true);
+        const first = foldAt !== null && foldAt > 0 ? foldAt : 0;
+        requestAnimationFrame(() => list.current?.querySelectorAll("a")[first]?.focus());
+    };
+    return (
+        <>
+            <ul ref={list} id="spot-topics-list" className={CHIP_ROW} data-testid="spot-topics-list" data-folded={folded ? "true" : undefined}
+                style={{
+                    listStyle: "none", paddingBlock: HIT_SLACK, marginBlock: -HIT_SLACK,
+                    ...(folded ? { maxHeight: CHIP_H * FOLD_ROWS + ROW_GAP * (FOLD_ROWS - 1) + HIT_SLACK * 2, overflow: "hidden" } : {}),
+                }}>
+                {topics.map((t, i) => {
+                    const hidden = !open && foldAt !== null && foldAt > 0 && i >= foldAt;
+                    return (
+                        <li key={t.href} className={hidden ? "invisible" : undefined} data-testid="spot-topic-chip">
+                            <TrackedLink href={t.href} navArea="spot_next" navDest="topic"
+                                         className={`${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full ${CHIP_OFF} transition-colors`}
+                                         style={CHIP_SIZE}>
+                                {!isJa && t.labelEn ? t.labelEn : t.label}
+                                <span className="text-white/60" style={{ fontSize: "12px" }}>{t.count}</span>
+                            </TrackedLink>
+                        </li>
+                    );
+                })}
+            </ul>
+            {showMore && (
+                <button type="button" onClick={expand} aria-expanded={false} aria-controls="spot-topics-list" data-testid="spot-topics-more"
+                        className="mt-1 inline-flex items-center gap-1 min-h-[44px] text-text-2 hover:text-white transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
+                        style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}>
+                    {isJa ? "ほかの一覧" : "More lists"}
+                    <ChevronRightIcon aria-hidden="true" style={{ width: 12, height: 12, strokeWidth: 2 }} />
+                </button>
+            )}
+        </>
     );
 }
