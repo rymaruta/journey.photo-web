@@ -94,11 +94,21 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         map.setRegionAnimated(toRegion(regionForView({ ...v, zoom: clampZoom(v.zoom) }, size())), !opts.reduceMotion);
     };
 
-    /** ロゴの場所にかかる印を隠す（動き終わるたび・印を入れ替えるたび） */
+    /**
+     * ロゴの場所にかかる印を隠す（動き終わるたび・印を入れ替えるたび・作った直後）。
+     *
+     * 2026-12-02 判断（本番の 1280px で「リーガル」の上に束が残っていた）: **印の要素そのものを `visibility: hidden` にする。**
+     * 最初は Apple の `annotation.visible = false` で隠していたが、自前の要素を渡した印（`new Annotation(座標, () => 要素)`）には
+     * 効かない（MapKit JS 5.81.72 の本番の頁で、`visible` は false になるが要素は出たままだった・Playwright で確かめた）。
+     * 隠した印は Tab でも届かない（visibility: hidden は読み上げと Tab の順から外れる）。地図を動かして外れたら戻す
+     */
     const keepLegalClear = () => {
         const rect = container.getBoundingClientRect();
+        // `convertCoordinateToPointOnPage` は頁の座標（送った分を含む）。枠の位置もそろえる
+        const left = rect.left + (typeof window !== "undefined" ? window.scrollX : 0);
+        const top = rect.top + (typeof window !== "undefined" ? window.scrollY : 0);
         const zoneTop = rect.height - LEGAL_ZONE.height;
-        for (const { a, spec } of annotations.values()) {
+        for (const { spec } of annotations.values()) {
             let p: { x: number; y: number };
             try {
                 p = map.convertCoordinateToPointOnPage(new mk.Coordinate(spec.lat, spec.lng));
@@ -107,10 +117,10 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
             }
             const w = spec.el.offsetWidth || Number.parseFloat(spec.el.style.width) || 0;
             const h = spec.el.offsetHeight || Number.parseFloat(spec.el.style.height) || 0;
-            const x = p.x - rect.left;
-            const bottom = (p.y - rect.top) + (spec.anchor === "center" ? h / 2 : 0);
+            const x = p.x - left;
+            const bottom = (p.y - top) + (spec.anchor === "center" ? h / 2 : 0);
             const overLegal = x - w / 2 < LEGAL_ZONE.width && bottom > zoneTop;
-            a.visible = !overLegal;
+            spec.el.style.visibility = overLegal ? "hidden" : "";
         }
     };
 
@@ -132,6 +142,8 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         const target = e?.domEvents?.[0]?.target;
         if (!isOnMarker(target)) opts.events.onEmptyTap();
     };
+    // 作った直後は、枠の大きさが決まりきる前に印を入れることがある。少しあとにもう一度見る
+    const settleTimer = setTimeout(() => keepLegalClear(), 500);
     map.addEventListener("region-change-start", onStart);
     map.addEventListener("region-change-end", onEnd);
     map.addEventListener("select", onSelect);
@@ -200,6 +212,7 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         },
         destroy() {
             destroyed = true;
+            clearTimeout(settleTimer);
             offFatal();
             container.removeEventListener("pointerdown", onPointerDown, { capture: true });
             container.removeEventListener("touchstart", onPointerDown, { capture: true });
