@@ -142,8 +142,11 @@ describe("国と地域と年", () => {
         expect(names).toEqual(["日本", "台湾", "フランス"]);
         expect(names).toHaveLength(visitedCountryCount(photos));
         expect(names[0]).toBe(countryIn("東京, 日本"));
-        expect(countriesLine(["日本", "台湾", "フランス"])).toBe("日本、台湾、フランス");
-        expect(countriesLine(["a", "b", "c", "d", "e"]).endsWith("ほか2")).toBe(true);
+        // 🔴 区切りは owner が 2026-10-24 に選んだ「/」（iOS の `TravelRoute.countriesLine` と同じ字・2026-12-02）
+        expect(countriesLine(["日本", "台湾", "フランス"])).toBe("日本/台湾/フランス");
+        expect(countriesLine(["日本", "台湾", "フランス", "スペイン"])).toBe("日本/台湾/フランス ほか1");
+        expect(countriesLine(["a", "b", "c", "d", "e"]).endsWith(" ほか2")).toBe(true);
+        expect(countriesLine(["France", "Spain", "UK", "Italy"], false)).toBe("France/Spain/UK +1");
     });
 
     it("一番古い写真の年", () => {

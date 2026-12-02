@@ -98,7 +98,7 @@ export const REGION_LABEL: Record<RegionName, string> = {
 /** 地方の英語名（英語表示の枠だけに使う） */
 export const REGION_EN: Record<RegionName, string> = {
     "北海道": "Hokkaido", "東北": "Tohoku", "関東": "Kanto", "中部": "Chubu",
-    "近畿": "Kansai", "中国": "Chugoku", "四国": "Shikoku", "九州・沖縄": "Kyushu & Okinawa",
+    "近畿": "Kinki", "中国": "Chugoku", "四国": "Shikoku", "九州・沖縄": "Kyushu & Okinawa",
 };
 
 /** カテゴリの英語名。綴り（`CATEGORY_SLUGS`）から作り、読みにくいものだけ手で書く */

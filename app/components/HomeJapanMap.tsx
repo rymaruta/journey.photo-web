@@ -49,7 +49,7 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { HomeAreaRow } from "@/lib/data/homeSpotEntry";
-import { PREFECTURES } from "@/lib/data/prefectures";
+import { PREFECTURES, PREFECTURE_AREAS } from "@/lib/data/prefectures";
 import { MAP_H, MAP_W, OKINAWA_FRAME, PREFECTURE_SHAPES } from "@/lib/data/prefectureShapes";
 import { REGION_LABELS, REGION_LABEL_PX } from "@/lib/data/prefectureRegionLabels";
 import type { AreaTopSpot } from "@/lib/data/spotLink";
@@ -65,6 +65,7 @@ import { withNextHistoryState } from "@/lib/utils/historyState";
 import { clearMapReturn, readMapReturn, saveMapReturn } from "@/lib/utils/mapReturn";
 import { ROUTES } from "@/lib/routes";
 import SectionHead from "./SectionHead";
+import AreaSubhead from "./AreaSubhead";
 import TrackedLink from "./TrackedLink";
 import { track } from "@/lib/utils/analytics";
 
@@ -954,11 +955,12 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
                         県の一覧から選ぶ <span aria-hidden="true">{listOpen ? "‹" : "›"}</span>
                     </button>
                     <div id={LIST_ID} className="jm-list" hidden={!listOpen} data-testid="home-japan-map-list" onMouseLeave={() => { if (hovRef.current && !tracingRef.current) setHov(null); }}>
-                        {REGION_ORDER.map((r) => (
-                            <div key={r} role="group" aria-label={r} className="jm-list-g">
-                                <p className="m-0 jm-list-h" aria-hidden="true">{r}</p>
+                        {REGION_ORDER.map((r) => {
+                            // 2026-12-02: 中部は北陸、甲信越、東海の小見出しに分ける（`/spots`、ホームの文字の一覧、今日の頁と同じ `AreaSubhead`）
+                            const subareas = PREFECTURE_AREAS.find((a) => a.name === r)?.subareas ?? [];
+                            const chips = (slugs: readonly string[]) => (
                                 <div className="flex flex-wrap gap-1.5">
-                                    {membersOf(r).filter((x) => among.has(x)).map((slug) => (
+                                    {slugs.filter((x) => among.has(x)).map((slug) => (
                                         <button
                                             key={slug}
                                             type="button"
@@ -975,8 +977,20 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
                                         </button>
                                     ))}
                                 </div>
-                            </div>
-                        ))}
+                            );
+                            const parts = subareas.filter((sub) => sub.slugs.some((x) => among.has(x)));
+                            return (
+                                <div key={r} role="group" aria-label={r} className="jm-list-g">
+                                    <p className="m-0 jm-list-h" aria-hidden="true">{r}</p>
+                                    {subareas.length === 0 ? chips(membersOf(r)) : parts.map((sub, i) => (
+                                        <div key={sub.name} role="group" aria-label={sub.name} data-testid="home-japan-map-subarea">
+                                            <AreaSubhead as="p" hidden first={i === 0}>{sub.name}</AreaSubhead>
+                                            {chips(sub.slugs)}
+                                        </div>
+                                    ))}
+                                </div>
+                            );
+                        })}
                     </div>
                     <Link href={`#${SPOT_LIST_ID}`} prefetch={false} className="jm-link" data-testid="home-japan-map-textlink">すべての県を文字で見る ›</Link>
                     <label className="jm-dens-label flex items-center gap-2 min-h-[44px] text-text-2" style={{ fontSize: "13px" }}>
