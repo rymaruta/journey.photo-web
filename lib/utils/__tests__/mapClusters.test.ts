@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { clusterPoints, boundsOf, project } from "../mapClusters";
 
-// 地図ページのピンの束ね方（格子）。Leaflet は jsdom で動かさないので、
+// 地図ページのピンの束ね方（格子）。地図は jsdom で動かさないので、
 // 束ねの規則だけをここで縛る。
 
 const tokyo = { id: "t", lat: 35.68, lng: 139.77 };

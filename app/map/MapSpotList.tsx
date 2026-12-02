@@ -25,8 +25,9 @@ import SpotThumbMark from "../components/SpotThumbMark";
  * 数を持っていないし、並べると順位の表に見える（owner の指示 2026-09-22）。
  * 出すのは台帳が実際に持っている値（代表写真・名前・地域）だけ。
  *
- * **並べ替えない。** 渡された順（台帳の順）のまま。枚数順や近い順にすると、
- * 写真が1枚増えるたび・現在地が動くたびに並びが変わる。
+ * **並びは渡された順。** `/map` は地図の見えている範囲の中を近い順に並べて渡す（2026-12-02 owner・`sortByViewport`）。
+ * 枚数順・人気順にはしない（順位の表に見える）。地図を動かして並びが変わっても、「もっと見る」で広げた件数は保つ
+ * （`pageKey`＝絞り込みの結果が同じ間は、並びが変わっても同じ一覧とみなす）。
  *
  * **寸法は px。** 以前は 640px 未満で root が 14px に落ちていた（2026-10-30 束 0a で外した）。
  */
@@ -34,7 +35,7 @@ import SpotThumbMark from "../components/SpotThumbMark";
  *  写真の一覧に届かない。絞り込み（語・範囲）で減らすのが本筋で、残りは押して足す */
 const PAGE = 30;
 
-export default function MapSpotList({ spots, total = spots.length, categoryActive = false, searching = false, locale }: {
+export default function MapSpotList({ spots, total = spots.length, categoryActive = false, searching = false, locale, pageKey = spots }: {
     /** 絞り込み（語・カテゴリ・範囲）を通したあとのスポット */
     spots: readonly SpotPin[];
     /** 絞る前の件数（0 なら台帳が空＝節ごと出さない） */
@@ -44,12 +45,14 @@ export default function MapSpotList({ spots, total = spots.length, categoryActiv
     /** 名前の索引を待っている（読み・英語名で当たるかまだ分からない） */
     searching?: boolean;
     locale: "ja" | "en";
+    /** 「もっと見る」の件数を先頭に戻す合図（変わったら30件に戻す）。並べ替えただけの配列を渡すときは、並べる前の配列を渡す */
+    pageKey?: unknown;
 }) {
     const en = locale === "en";
     // 何件まで出すか。**絞り込みが変わったら（配列が変わったら）先頭の30件に戻る**
     // ——どの配列に対する件数かを一緒に持つ（effect で戻さない）
-    const [pager, setPager] = useState<{ of: readonly SpotPin[]; n: number }>({ of: spots, n: PAGE });
-    const limit = pager.of === spots ? pager.n : PAGE;
+    const [pager, setPager] = useState<{ of: unknown; n: number }>({ of: pageKey, n: PAGE });
+    const limit = pager.of === pageKey ? pager.n : PAGE;
     if (total === 0) return null;
     // **絞った結果が0件でも節は消さない**——消すと「スポットが無い」のか「絞りで消えた」のか
     // 分からない。理由を1行で言う
@@ -126,7 +129,7 @@ export default function MapSpotList({ spots, total = spots.length, categoryActiv
                 ))}
             </ul>
             {spots.length > limit && (
-                <button type="button" onClick={() => setPager({ of: spots, n: limit + PAGE })}
+                <button type="button" onClick={() => setPager({ of: pageKey, n: limit + PAGE })}
                         className="rounded-full px-4 text-white/80 ring-1 ring-line hover:bg-white/10"
                         style={{ minHeight: "44px", fontSize: "13px" }}
                         data-testid="map-spot-more">

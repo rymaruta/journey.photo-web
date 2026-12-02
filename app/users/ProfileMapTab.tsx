@@ -7,7 +7,7 @@ import MapPhotoSheet from "../map/MapPhotoSheet";
 import { EmptyState } from "../components/StateViews";
 import type { Photo } from "@/lib/data/photos";
 
-// 地図（Leaflet）は押して開いたときだけ読む。人のページの最初の JS に載せない
+// 地図は押して開いたときだけ読む。人のページの最初の JS に載せない（Apple の地図・予備の地図のコードは、さらに地図を作るときに読む）
 const PhotoMap = dynamic(() => import("../components/PhotoMap"), { ssr: false });
 
 /**
@@ -38,6 +38,7 @@ export default function ProfileMapTab({ photos, locale }: { photos: readonly Pho
                 onSelect={onSelect}
                 selectedId={sheet ? sheet.photos[sheet.index]?.id ?? null : null}
                 sheetOpen={!!sheet}
+                initialFit="pins"
                 className="h-[62vh] min-h-[320px] lg:h-[560px]"
             />
             {sheet && (
