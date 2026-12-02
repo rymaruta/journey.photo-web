@@ -206,3 +206,14 @@ describe("HomeMosaic", () => {
         expect(mark.textContent).toBe("、はじめての投稿");
     });
 });
+
+describe("HomeMosaic: 写真を開く動きの印", () => {
+    it("どの札も写真の箱を PhotoZoomSource で包み、その写真の印を持つ", () => {
+        const { container } = render(<HomeMosaic photos={["a", "b", "c"].map((i) => photo(i))} locale="ja" />);
+        for (const a of tiles(container)) {
+            const box = a.querySelector("[data-photo-zoom-source]");
+            expect(box?.getAttribute("data-photo-zoom-source"), a.dataset.photoId).toBe(a.dataset.photoId);
+            expect(box?.querySelector("img")).not.toBeNull();
+        }
+    });
+});

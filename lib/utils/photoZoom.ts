@@ -154,6 +154,12 @@ export function resetPhotoZoomState(): void {
     pressedGhost = null;
     held = null;
     viewerSource = null;
+    if (scrollPause) {
+        clearTimeout(scrollPause.timer);
+        document.documentElement.style.scrollBehavior = scrollPause.behavior;
+        document.documentElement.style.overflowAnchor = scrollPause.anchor;
+        scrollPause = null;
+    }
 }
 
 /* ── 写しから広げる・縮める（道 1 と 2） ──────────────────────────────── */
@@ -190,13 +196,21 @@ function zoomFromGhost(photoId: string, ghost: HTMLElement, to: HTMLElement): vo
         const reveal = () => to.style.removeProperty("visibility");
         if (!ghost.isConnected || !to.isConnected) { ghost.remove(); reveal(); return; }
         setName(ghost, name);
-        const vt = (document as DocWithVT).startViewTransition!(() => {
-            ghost.remove();
-            reveal();
-            // 行き先が見えていれば動かす。見えていなければ写しが消えるだけ
-            if (inViewport(to)) setName(to, name);
-        });
-        vt.finished.catch(() => {}).finally(() => { ghost.remove(); reveal(); clearName(to); });
+        const restore = () => { ghost.remove(); reveal(); clearName(to); };
+        let vt: ViewTransitionLike;
+        try {
+            vt = (document as DocWithVT).startViewTransition!(() => {
+                ghost.remove();
+                reveal();
+                // 行き先が見えていれば動かす。見えていなければ写しが消えるだけ
+                if (inViewport(to)) setName(to, name);
+            });
+        } catch {
+            // 始められなかった（文書が隠れている・ほかの移り変わりの途中など）。動かさずに元へ戻す
+            restore();
+            return;
+        }
+        vt.finished.catch(() => {}).finally(restore);
     });
 }
 
@@ -210,6 +224,27 @@ export function arriveAtPhotoPage(photoId: string, target: HTMLElement): void {
     pressedGhost = null;
     if (!ghost || !canPhotoZoom()) return;
     zoomFromGhost(photoId, ghost, target);
+}
+
+/** なめらかなスクロールと錨を止めている間の、元の書き方と、戻すタイマー */
+let scrollPause: { behavior: string; anchor: string; timer: ReturnType<typeof setTimeout> } | null = null;
+const SCROLL_PAUSE_MS = 1000;
+
+function pauseSmoothScroll(): void {
+    const html = document.documentElement;
+    if (scrollPause) {
+        clearTimeout(scrollPause.timer);
+    } else {
+        scrollPause = { behavior: html.style.scrollBehavior, anchor: html.style.overflowAnchor, timer: 0 as unknown as ReturnType<typeof setTimeout> };
+        html.style.scrollBehavior = "auto";
+        html.style.overflowAnchor = "none";
+    }
+    scrollPause.timer = setTimeout(() => {
+        if (!scrollPause) return;
+        html.style.scrollBehavior = scrollPause.behavior;
+        html.style.overflowAnchor = scrollPause.anchor;
+        scrollPause = null;
+    }, SCROLL_PAUSE_MS);
 }
 
 type Held = { photoId: string; ghost: HTMLElement; ordinal: number };
@@ -233,14 +268,9 @@ export function holdPhotoZoomReturn(photoId: string, target: HTMLElement): void 
     // （人のページの旅の記録）、錨がその分だけ位置を押し下げ、見ていた位置からずれた（500 → 804 を実測）。
     // なめらかに戻していた今までは、流れ終わりの位置が 500 に決まっていたので、ずれなかった。
     // 1秒たったら元の書き方に戻す（今までの流れる長さより長く取る）
-    const html = document.documentElement;
-    const prev = { behavior: html.style.scrollBehavior, anchor: html.style.overflowAnchor };
-    html.style.scrollBehavior = "auto";
-    html.style.overflowAnchor = "none";
-    setTimeout(() => {
-        html.style.scrollBehavior = prev.behavior;
-        html.style.overflowAnchor = prev.anchor;
-    }, 1000);
+    // 1秒以内にもう一度戻ったときは、元の書き方を取り直さない（取り直すと上書きした値を「元」と覚え、ずっと残る）。
+    // 戻すまでの時間だけ延ばす
+    pauseSmoothScroll();
     // 同じ描画の中で札が受け取らなければ捨てる（札の layout の効果は、この片付けと同じ描画の中で走る）
     queueMicrotask(() => { if (held === mine) held = null; });
 }
@@ -310,17 +340,28 @@ export function runPhotoZoom(photoId: string, direction: "open" | "close", updat
     setName(from, name);
     let to: HTMLElement | null = null;
     const findTo = () => (direction === "open" ? findTargetElement(photoId) : findVisibleSource(photoId));
-    const vt = (document as DocWithVT).startViewTransition!(async () => {
-        clearName(from);
-        flushSync(update);
-        // 窓は後から読み込む部品のことがある（観光スポットの頁の `dynamic(() => import("./GalleryModal"))`）。
-        // 初めて開くときは、窓の写真が出るまで少しだけ待つ（待つ間は前の絵のまま止まる）
-        to = findTo();
-        for (let waited = 0; !to && waited < OPEN_WAIT_MS; waited += 16) {
-            await new Promise((r) => setTimeout(r, 16));
+    let updated = false;
+    const runUpdate = () => { if (!updated) { updated = true; flushSync(update); } };
+    let vt: ViewTransitionLike;
+    try {
+        vt = (document as DocWithVT).startViewTransition!(async () => {
+            clearName(from);
+            runUpdate();
+            // 窓は後から読み込む部品のことがある（観光スポットの頁の `dynamic(() => import("./GalleryModal"))`）。
+            // 初めて開くときは、窓の写真が出るまで少しだけ待つ（待つ間は前の絵のまま止まる）
             to = findTo();
-        }
-        if (to) setName(to, name);
-    });
+            for (let waited = 0; !to && waited < OPEN_WAIT_MS; waited += 16) {
+                await new Promise((r) => setTimeout(r, 16));
+                to = findTo();
+            }
+            if (to) setName(to, name);
+        });
+    } catch {
+        // 始められなかった。名前を外して、動かさずに開く・閉じる（状態の更新は必ず1回）
+        clearName(from);
+        clearName(to);
+        if (!updated) { updated = true; update(); }
+        return;
+    }
     vt.finished.catch(() => {}).finally(() => { clearName(from); clearName(to); });
 }

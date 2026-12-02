@@ -180,3 +180,12 @@ describe("GalleryModal: 同意画面の裏では、キー操作を受けない",
         expect(onNext).toHaveBeenCalled();
     });
 });
+
+describe("GalleryModal: 写真を開く動きの印", () => {
+    it("窓の写真の箱が、いま見ている写真の印（data-photo-zoom-target）を持つ（格子の札から広がる先）", () => {
+        const { container } = setup();
+        const target = container.ownerDocument.querySelector("[data-photo-zoom-target]");
+        expect(target?.getAttribute("data-photo-zoom-target")).toBe("p1");
+        expect(target?.getAttribute("data-testid")).toBe("gallery-modal-image-area");
+    });
+});

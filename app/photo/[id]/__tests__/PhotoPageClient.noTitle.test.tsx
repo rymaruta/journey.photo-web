@@ -166,3 +166,13 @@ describe("写真ページ: 近くの写真の alt", () => {
         expect(container.innerHTML).not.toMatch(/無題|Untitled/);
     });
 });
+
+describe("写真ページ: 写真を開く動きの印", () => {
+    it("大きい写真が PhotoZoomTarget に包まれ、この写真の印を持つ（格子の札から広がる先）", () => {
+        const { container } = render(<PhotoPageClient photoId="p1" initialPhoto={{ ...NO_TITLE, title: "朝の湖" } as unknown as Photo} />);
+        const targets = container.querySelectorAll("[data-photo-zoom-target]");
+        expect(targets).toHaveLength(1);
+        expect(targets[0].getAttribute("data-photo-zoom-target")).toBe("p1");
+        expect(targets[0].closest("[data-testid='photo-hero-open']")).not.toBeNull();
+    });
+});
