@@ -20,6 +20,7 @@ import { lockBodyScroll, unlockBodyScroll } from "@/lib/utils/scrollLock";
 import { hapticTap } from "../../../lib/utils/haptics";
 import { HeartIcon } from "@heroicons/react/24/solid";
 import ModalImage from "./ModalImage";
+import { photoZoomTargetProps } from "@/lib/utils/photoZoom";
 import ModalControls from "./ModalControls";
 import ModalCaption from "./ModalCaption";
 import ModalKeyboardHelp from "./ModalKeyboardHelp";
@@ -330,6 +331,8 @@ export default function GalleryModal({
                     className="relative w-full flex-shrink-0 bg-black sm:bg-transparent h-[var(--gm-img-h)] sm:h-[60dvh]"
                     style={{ ["--gm-img-h" as string]: phoneImageHeight(p.width, p.height), fontSize: 0, lineHeight: 0, position: "relative", display: "flex", alignItems: "center", justifyContent: "center" } as React.CSSProperties}
                     data-testid="gallery-modal-image-area"
+                    // 格子の札から、ここへ広がって開く（閉じると札へ縮む・`runPhotoZoom`）
+                    {...photoZoomTargetProps(p.id)}
                 >
                     <div className="relative w-full h-full" {...swipeHandlers} onClick={handleImageTap}>
                         <ModalImage key={p.id} src={p.src} srcAvif={p.srcAvif} alt={altText} focalPoint={p.focalPoint} />

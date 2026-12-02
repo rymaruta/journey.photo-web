@@ -9,6 +9,7 @@ import { photoAltText } from "@/lib/utils/photoAlt";
 import { relativeTime } from "@/lib/utils/relativeTime";
 import { editorialLargeIndexes, shortPlace } from "@/lib/utils/editorialLayout";
 import Thumb from "./Thumb";
+import { PhotoZoomSource } from "./PhotoZoom";
 import { MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES } from "./gridSizes";
 
 /**
@@ -123,11 +124,14 @@ function HomeTile({ photo, locale, large = false, priority = false, lcp = false,
                 WebkitTapHighlightColor: "transparent",
             } as React.CSSProperties}
         >
-            <Thumb photo={photo} alt={alt} sizes={large ? MOSAIC_HERO_SIZES : MOSAIC_PAIR_SIZES}
-                   cellAspect={large ? 16 / 9 : 1} priority={priority} objectPosition={objectPosition}
-                   // **high と先読みは先頭の1枚だけ**（2026-10-28）。以前は最初の3枚が全部 high で、
-                   // 大きい1枚（LCP）と同じ段の2枚が帯域を取り合っていた。2・3枚目も `eager` のまま
-                   highPriority={lcp} preloadImage={lcp} />
+            {/* 押すと、この場所から写真が広がって開く（`PhotoZoomSource`） */}
+            <PhotoZoomSource photoId={photo.id}>
+                <Thumb photo={photo} alt={alt} sizes={large ? MOSAIC_HERO_SIZES : MOSAIC_PAIR_SIZES}
+                       cellAspect={large ? 16 / 9 : 1} priority={priority} objectPosition={objectPosition}
+                       // **high と先読みは先頭の1枚だけ**（2026-10-28）。以前は最初の3枚が全部 high で、
+                       // 大きい1枚（LCP）と同じ段の2枚が帯域を取り合っていた。2・3枚目も `eager` のまま
+                       highPriority={lcp} preloadImage={lcp} />
+            </PhotoZoomSource>
 
             {/* 撮影地と撮った人（板: 明朝の撮影地、その下に小さく）。
                 **撮影地が無い写真は文字を重ねず、下を薄く暗くするだけ**（いいねの丸を読ませる） */}

@@ -9,6 +9,8 @@ import GalleryGrid from "./GalleryGrid";
 import dynamic from "next/dynamic";
 import MoreMenu from "./MoreMenu";
 import Thumb from "./Thumb";
+import { PhotoZoomSource } from "./PhotoZoom";
+import { runPhotoZoom } from "@/lib/utils/photoZoom";
 import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES, SPOT_HERO_SIZES, SPOT_NEARBY_SIZES, SPOT_STRIP_SIZES } from "./gridSizes";
 import SaveSpotButton, { TILE, TILE_OFF, TILE_TEXT, TILE_ICON, TILE_MIN_H } from "./SaveSpotButton";
 import SectionHead, { SectionTitle } from "./SectionHead";
@@ -192,7 +194,15 @@ export default function SpotPageClient({
     const mapHref = `${ROUTES.MAP}${mapHash}`;
 
     const [openIndex, setOpenIndex] = React.useState<number | null>(null);
-    const closeViewer = React.useCallback(() => setOpenIndex(null), []);
+    // 開く・閉じるは写真を開く動きで包む（`runPhotoZoom`・ホームの窓と同じ。2026-12-02）
+    const openPhotoId = openIndex === null ? undefined : photos[openIndex]?.id;
+    const openPhotoIdRef = React.useRef(openPhotoId);
+    React.useEffect(() => { openPhotoIdRef.current = openPhotoId; }, [openPhotoId]);
+    const closeViewer = React.useCallback(() => {
+        const id = openPhotoIdRef.current;
+        if (id) runPhotoZoom(id, "close", () => setOpenIndex(null));
+        else setOpenIndex(null);
+    }, []);
     /**
      * **端末の「戻る」でビューアを閉じる**（履歴を1件積む）。
      *
@@ -207,7 +217,7 @@ export default function SpotPageClient({
         // 「遷移を止めるか」を決めるので、開けないのに止めると**タップが
         // 無反応**になる（写真ページへ行く方が、何も起きないよりずっと良い）
         if (i < 0) return false;
-        setOpenIndex(i);
+        runPhotoZoom(photoId, "open", () => setOpenIndex(i));
         return true;
     }, [photos]);
 
@@ -342,16 +352,18 @@ export default function SpotPageClient({
                                 lineHeight: 0,
                             }}
                         >
-                            <Thumb
-                                // **送るたびに新しい `<img>` にする。** 使い回すと
-                                // 前の写真が出たまま次が届くのを待つ
-                                key={hero.id}
-                                photo={hero}
-                                alt={photoAltText(hero, locale)}
-                                sizes={SPOT_HERO_SIZES}
-                                // 検索の着地点で、これが画面の一番上の絵になる
-                                priority
-                            />
+                            {/* 押すと、ここから写真が広がって開く（`PhotoZoomSource`）。
+                                **送るたびに新しい `<img>` にする（`key`）。** 使い回すと
+                                前の写真が出たまま次が届くのを待つ */}
+                            <PhotoZoomSource key={hero.id} photoId={hero.id}>
+                                <Thumb
+                                    photo={hero}
+                                    alt={photoAltText(hero, locale)}
+                                    sizes={SPOT_HERO_SIZES}
+                                    // 検索の着地点で、これが画面の一番上の絵になる
+                                    priority
+                                />
+                            </PhotoZoomSource>
                         </div>
                     </Link>
 
@@ -613,7 +625,7 @@ export default function SpotPageClient({
                                 style={{ aspectRatio: "3 / 4", backgroundColor: p.dominantColor ?? "var(--color-surface)", touchAction: "manipulation" }}
                             >
                                 {i < stripShown
-                                    ? <Thumb photo={p} alt={photoAltText(p, locale)} sizes={SPOT_STRIP_SIZES} cellAspect={3 / 4} />
+                                    ? <PhotoZoomSource photoId={p.id}><Thumb photo={p} alt={photoAltText(p, locale)} sizes={SPOT_STRIP_SIZES} cellAspect={3 / 4} /></PhotoZoomSource>
                                     // まだ絵を読まない札。リンクの名前だけ持たせる（読み上げ・検索のリンクは減らさない）
                                     : <span className="sr-only">{photoAltText(p, locale)}</span>}
                             </Link>
