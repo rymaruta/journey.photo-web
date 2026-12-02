@@ -1,6 +1,4 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import type { Spot } from "../spots";
 import { SPOTS } from "../spots";
 import { SPOT_IMAGES, SEO_IMAGE_MIN_WIDTH, spotCoverLarge, type SpotImage } from "../spotImages";
@@ -16,6 +14,9 @@ import { spotImageEntries } from "../../../app/sitemap-images.xml/route";
 import { firstSpotOgImage, seasonView, topicMetadata, areaStructuredData, TOPIC_OG_MIN_WIDTH } from "../spotTopics";
 import { spotAreas, visibleSpotsInArea } from "../spotLink";
 import SpotGuidePage from "../../../app/components/SpotGuidePage";
+import SpotHero from "../../../app/components/SpotHero";
+import { createElement } from "react";
+import { render } from "@testing-library/react";
 import { usableLarge, knownSizes, normalizeLarge, applyLarge } from "../../../scripts/spot-cover-large.mjs";
 
 /**
@@ -296,10 +297,19 @@ describe("実データ（2026-10-22）", () => {
         expect(og.url).not.toContain("wikimedia.org");
     });
 
-    it("🔴 ページの <img>（代表写真）はサイトに置いた 960px のまま（外の画像を LCP に載せない）", () => {
-        const client = fs.readFileSync(path.join(__dirname, "../../../app/components/SpotGuideClient.tsx"), "utf8");
-        expect(client).toMatch(/<img src=\{cover!\.src\}/);
-        expect(client).not.toMatch(/large/);
+    // 2026-12-02: ソースの文字列ではなく、頁が画面に渡す代表写真と、上の写真の列が最初に読む画像で見る
+    it("🔴 ページの <img>（代表写真）はサイトに置いた 960px のまま（外の画像を LCP に載せない）", async () => {
+        const hit = withCover.find((p) => spotCoverSeoSource(p)!.large)!;
+        const el = await SpotGuidePage({ slug: hit.slug });
+        type El = { type?: unknown; props?: { spot?: Spot; children?: unknown } };
+        const client = ((el as El).props?.children as El[]).find((c) => c && c.props?.spot)!;
+        const cover = client.props!.spot!.coverImage!;
+        expect(cover.src).toBe(`/images/spots/${hit.slug}.jpg`);
+        expect(cover.src).not.toBe(SPOT_IMAGES[hit.slug].large!.src);
+        const { container } = render(createElement(SpotHero, { spot: hit, region: "", cover, showCoverCredit: true, samples: [], isJa: true }));
+        const first = container.querySelector("img")!;
+        expect(first.getAttribute("src")).toBe(cover.src);
+        expect(first.getAttribute("fetchpriority")).toBe("high");
     });
 });
 

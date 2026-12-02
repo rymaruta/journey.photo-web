@@ -158,7 +158,7 @@ describe("座標から計算した撮影の事実", () => {
 
     it("撮影日の分かる作例が無ければ行を出さない", () => {
         view(SPOT, { samples: [sample(1, "Unknown date"), sample(2)] });
-        expect(screen.getByTestId("spot-samples")).toBeTruthy();
+        expect(screen.getByTestId("spot-samples-note")).toBeTruthy();
         expect(screen.queryByTestId("spot-sample-months")).toBeNull();
     });
 });

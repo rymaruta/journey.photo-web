@@ -4,9 +4,8 @@ import { flushSpotWants, queueSpotWant } from "../../lib/utils/spotWants";
 import React from "react";
 import Link from "next/link";
 import { BookmarkIcon as BookmarkOutline } from "@heroicons/react/24/outline";
-import { BookmarkIcon as BookmarkSolid, HeartIcon as HeartSolid } from "@heroicons/react/24/solid";
-import { HeartIcon as HeartOutline, FlagIcon as FlagOutline } from "@heroicons/react/24/outline";
-import { FlagIcon as FlagSolid } from "@heroicons/react/24/solid";
+import { BookmarkIcon as BookmarkSolid } from "@heroicons/react/24/solid";
+import WantFlagIcon from "./WantFlagIcon";
 import { useAuth } from "../auth/context";
 import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
 import { useToast } from "../../lib/hooks/useToast";
@@ -43,8 +42,8 @@ import { track, WISH_VIA } from "../../lib/utils/analytics";
  * ## 形は2つ（`variant`）
  *
  *  - `pill` … 撮影地ページ（これまでの形・しおりの印）
- *  - `tile` … 撮影スポットのページ。iOS の `SpotDetailParts.actionLabel` と同じ
- *    **高さ48・角12・ハートの印**、押した状態は白地（2026-09-29）。
+ *  - `tile` … 観光スポットのページの行動の札。**高さ 44・角 12・旗の印を字の左**、
+ *    入れたあとは真鍮 16% の地と塗った旗（2026-12-02 判断・下の `TILE`）。
  *    **並べる親は `grid grid-cols-3`**（`flex-1` だと、外箱で包んだ側だけ
  *    内側の余白ぶん狭くなる——実測 82 / 96 / 96px）。外箱は作らず、失敗の断りは
  *    行の下に1段ぶち抜きで出す（`col-span-full`＝格子の列数によらず全幅・細い列に押し込まない。写真の詳細は2列で並べる）。
@@ -95,11 +94,11 @@ export default function SaveSpotButton({
     const trip = variant === "trip";
     const tile = variant === "tile" || trip;
     const base = trip ? TRIP_TILE : tile ? TILE : BTN;
-    // 印: 札はしおり、スポットのタイルはハート、写真の「次の旅へ」は旗（iOS と同じ）
-    const IconOff = trip ? FlagOutline : tile ? HeartOutline : BookmarkOutline;
-    const IconOn = trip ? FlagSolid : tile ? HeartSolid : BookmarkSolid;
+    // 印: 撮影地の丸い札はしおり、観光スポットの札と写真の「次の旅へ」は板の旗（`WantFlagIcon`・2026-12-02 判断。以前の札はハート）
+    const IconOff = tile ? WantFlag : BookmarkOutline;
+    const IconOn = tile ? WantFlagFilled : BookmarkSolid;
     // タイルの印は縮ませない（狭い列で字に押されて幅0まで潰れた・英語の 320px）
-    const iconClass = trip ? TRIP_ICON : tile ? `${TILE_ICON}` : "w-5 h-5";
+    const iconClass = trip ? TRIP_ICON : tile ? TILE_WANT_ICON : "w-5 h-5";
     const tileOff = trip ? TRIP_OFF : TILE_OFF;
     const tileOn = trip ? TRIP_ON : TILE_ON;
     const tileText = trip ? TRIP_TEXT : TILE_TEXT;
@@ -229,6 +228,10 @@ export default function SaveSpotButton({
     );
 }
 
+/** 札の旗（線）と、入れたあとの旗（塗り）。heroicons と同じ形で渡せるように包む */
+const WantFlag = ({ className }: { className?: string }) => <WantFlagIcon className={className} />;
+const WantFlagFilled = ({ className }: { className?: string }) => <WantFlagIcon filled className={className} />;
+
 const BTN =
     "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold " +
     // **面と枠は状態ごとに付ける。** ここに `bg-white/10 ring-white/20` を置くと、
@@ -238,31 +241,34 @@ const BTN =
     "ring-1 active:scale-95 transition";
 
 /**
- * スポットのページの行動の札（iOS の `SpotDetailParts.actionLabel`: **高さ 64・角 14・印 18 を字の上に積む・
- * 字 13 semibold・地は白 7%**）。2026-10-30 束 0b C7 で iOS の実装の値に直した（以前は 48・角 12・
- * 390px 以上で横並び・字 14・地 #0E0E0F）。高さは `TILE_MIN_H`（呼ぶ側の style に渡す）。
- * 面は状態ごとに付ける（上の `BTN` と同じ理由）
+ * **観光スポットのページの行動の札**（行きたい・地図で見る・シェア）。2026-12-02 判断（owner「Web の観光スポットの頁は推奨で」・
+ * 案の模型の「4 Web の観光スポットの頁」）: **高さ 44・角 12・印 18 を字の左・字 14 semibold**。地は白 8%（白 8% の縁）で、
+ * 「行きたい」を入れたあとは真鍮 16% の地（板 Components 01「行動の札 白 8% の地、印だけ真鍮」）。
+ * 以前は iOS の `actionLabel` に合わせた 64・印を字の上に積む形で、頁の頭の高さを取っていた。
+ * 高さは `TILE_MIN_H`（呼ぶ側の style に渡す）。面は状態ごとに付ける（上の `BTN` と同じ理由）
  */
 export const TILE =
-    "inline-flex flex-col items-center justify-center gap-1 " +
-    "rounded-xl px-1.5 font-semibold " +
-    "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-95 transition";
-/** 行動の札の高さ（iOS `actionHeight` = `JPHeight.tallRow` 64） */
-export const TILE_MIN_H = 64;
-/** 札の字（13 semibold・折らない） */
-export const TILE_TEXT = "whitespace-nowrap text-[13px] leading-[18px]";
-/** タイルの印（縮ませない） */
+    "inline-flex items-center justify-center gap-1.5 " +
+    "rounded-xl px-1.5 font-semibold ring-1 ring-inset ring-line " +
+    "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition";
+/** 行動の札の高さ（板の副ボタン 44） */
+export const TILE_MIN_H = 44;
+/** 札の字（14 semibold・折らない） */
+export const TILE_TEXT = "whitespace-nowrap text-[14px] leading-[20px]";
+/** タイルの印（18・縮ませない）。「行きたい」の旗は真鍮（`TILE_WANT_ICON`） */
 export const TILE_ICON = "w-[18px] h-[18px] flex-shrink-0";
-/** 押していない: 白 7% の地（iOS `WebTheme.surface`）に白い字 */
-export const TILE_OFF = "bg-chip text-white hover:bg-white/15";
-/** 押した: 白地に墨の字（iOS の `filled`） */
-export const TILE_ON = "bg-primary text-ink hover:brightness-110";
+/** 「行きたい」の旗（真鍮。黒地の札の上だけ） */
+export const TILE_WANT_ICON = `${TILE_ICON} text-accent`;
+/** 押していない: 白 8% の地に白い字 */
+export const TILE_OFF = "bg-white/8 text-white hover:bg-white/15";
+/** 入れたあと: 真鍮 16% の地に白い字（旗は塗りの真鍮） */
+export const TILE_ON = "bg-accent/16 text-white hover:bg-accent/24";
 
 /**
  * **写真の詳細の「次の旅へ」の札**（iOS の `PhotoTripSection.chip`・2026-10-31 束 1 P7）。
  * 高さ 48（`JPHeight.field`）・角 14・地 白7%＋白8%の縁・**印は真鍮を左に、字は白 15 semibold を右に**。
  * 選んだら縁が真鍮（地は変えない）・印が塗りの旗。字は「行きたい」のまま（iOS も選んだ印と縁で見せる）。
- * 撮影スポットの頁の行動の札（`TILE`・64・印を字の上に積む）とは別の形——iOS も別の部品
+ * 観光スポットの頁の行動の札（`TILE`・44・字 14）とは別の形——iOS も別の部品
  */
 export const TRIP_TILE =
     "inline-flex items-center justify-center gap-2 rounded-xl px-4 bg-chip " +
