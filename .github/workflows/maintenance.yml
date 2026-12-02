@@ -60,6 +60,8 @@ on:
           - signin-readiness-staging # 同じことを **staging** に
           - apple-signin-key # Apple でサインインの鍵を Secrets の APNS_PRIVATE_KEY から SSM に写す（本番・既定は下見・apply で置く）
           - apple-signin-key-staging # 同じことを **staging** に
+          - mapkit-key # Apple の地図（MapKit JS）の鍵を Secrets の MAPKIT_PRIVATE_KEY・MAPKIT_KEY_ID から SSM に写す（本番・既定は下見・apply で置く。札 #798）
+          - mapkit-key-staging # 同じことを **staging** に
           - allow-custom-auth # アプリのクライアントに ALLOW_CUSTOM_AUTH を足す（本番・既定は下見・apply で足す・remove で外す）
           - allow-custom-auth-staging # 同じことを **staging** に
           - attach-apple-triggers # Apple でサインインのトリガー3つ（Define・Create・Verify）をプールに付ける（本番・既定は下見・apply で付ける・remove で外す）
@@ -602,6 +604,27 @@ jobs:
         env:
           STAGE: staging
           APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
+
+      # Apple の地図（MapKit JS）の鍵を SSM に置く（札 journey.photo-ios#798・`scripts/mapkit-key-to-ssm.js`・手順は `docs/MAPKIT_JS.md`）。
+      # 既定は読むだけ（長さ・形・公開鍵の指紋・今の SSM と同じかだけを出す。🔴 鍵の中身は出さない）。apply で置く。
+      # 置くまでトークンの口は「予備の地図」を返し、Web は予備の地図（MapLibre と OpenFreeMap）で描く
+      - name: Apple の地図の鍵を SSM に置く（本番）
+        if: inputs.task == 'mapkit-key'
+        run: node scripts/mapkit-key-to-ssm.js ${{ inputs.apply && '--apply' || '' }}
+        timeout-minutes: 5
+        env:
+          STAGE: prod
+          MAPKIT_PRIVATE_KEY: ${{ secrets.MAPKIT_PRIVATE_KEY }}
+          MAPKIT_KEY_ID: ${{ secrets.MAPKIT_KEY_ID }}
+
+      - name: Apple の地図の鍵を SSM に置く（staging）
+        if: inputs.task == 'mapkit-key-staging'
+        run: node scripts/mapkit-key-to-ssm.js ${{ inputs.apply && '--apply' || '' }}
+        timeout-minutes: 5
+        env:
+          STAGE: staging
+          MAPKIT_PRIVATE_KEY: ${{ secrets.MAPKIT_PRIVATE_KEY }}
+          MAPKIT_KEY_ID: ${{ secrets.MAPKIT_KEY_ID }}
 
       # アプリのクライアントに ALLOW_CUSTOM_AUTH を足す。🔴 UpdateUserPoolClient は渡さなかった項目を既定に戻すので、
       # 台本は今の設定を丸ごと送り返し、変えたあと読み直して ExplicitAuthFlows のほかが変わっていないことまで確かめる

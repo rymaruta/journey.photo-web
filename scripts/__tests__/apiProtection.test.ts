@@ -109,6 +109,16 @@ describe("流量の上限（すべての口）", () => {
         }
     });
 
+    // 札 journey.photo-ios#798（2026-12-02・確かめ役の指摘 3）: ログインなしで呼べ、1回ごとに表を書くので絞る
+    it("Apple の地図のトークンの口（GET /mapkit/token）は、どの枝でも秒 2・瞬間 5", () => {
+        const mk = routeSettings(USER_YML).filter((r) => r.route === "GET /mapkit/token");
+        expect(mk).toHaveLength(3);
+        for (const r of mk) {
+            expect(r.rate).toBe(2);
+            expect(r.burst).toBe(5);
+        }
+    });
+
     it("ログインの口（Apple・Google）も既定より厳しい", () => {
         const def = defaultLimits(USER_YML);
         const auth = routeSettings(USER_YML).filter((r) => r.route.startsWith("POST /auth/"));

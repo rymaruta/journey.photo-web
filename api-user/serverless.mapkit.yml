@@ -1,0 +1,137 @@
+# Apple の地図（MapKit JS）のトークンの口（札 journey.photo-ios#798・2026-12-02 owner「Web でも Apple の地図を使う」
+# 「無料の範囲のみで絶対に課金されないように制御したい」・`src/mapkitToken.ts`）を、user API とは**別のスタック**で配る
+# （CLAUDE.md「サーバーの口は機能ごとのスタックに足す」・札 #552）。
+#
+# 作りは `serverless.profile-qr.yml` と同じ:
+#   - 新しい HTTP API は作らず、user API が書き出す HttpApiId を取り込んで**経路だけ**足す（URL は user API と同じ）
+#   - **ログインしていない人にも出す口**なので、認可は付けない
+#   - 流量はこの口だけ秒 2・瞬間 5（user API の段の RouteSettings・`serverless.yml`）。段は user API のスタックの部品なので、
+#     このスタックからは付けられない。🔴 経路が先に要るので、`deploy-api.yml` は**このスタックを user API より先に配る**
+#
+# 🔴 鍵は SSM（`/journey-photo/<stage>/mapkit/private-key`・SecureString、鍵の ID は `…/mapkit/key-id`）から読む。
+#    置くのは Maintenance の `mapkit-key`（本番）・`mapkit-key-staging`（owner が押す・`scripts/mapkit-key-to-ssm.js`）。
+#    置く前は口が「予備の地図」を返し、Web は予備の地図（MapLibre と OpenFreeMap）で描く。
+#
+# 戻すとき（順番を守る）:
+#    1. `serverless.yml` の `RouteSettings` の3か所から `"GET /mapkit/token"` を外し、`deploy-api.yml` の mapkit の段も外して、
+#       user API を配る（段の流量の設定が経路を指したままスタックを消すと、次の user API の反映が「経路が無い」で落ちる）
+#    2. そのあとで `aws cloudformation delete-stack --stack-name photo-gallery-mapkit-<stage>`
+#    🔴 CLAUDE.md の「先に別スタックを消してから user API に戻す」は、user API へ口を移し戻すときの話で、この口には当てはまらない
+#       （この口は user API に戻さない。user API が流量の設定でこの経路を指しているので、user API を先に直す）。
+#    Web は口が無い（404）と予備の地図で描くので、Web を先に戻す必要は無い。
+service: photo-gallery-mapkit
+
+frameworkVersion: '3'
+
+plugins:
+  - serverless-esbuild
+
+# 環境ごとの値（どれも公開の値）。数は全部ここで決める（コードに書かない）
+params:
+  default:
+    # Apple のチームの ID（APNs の鍵と同じチーム・`deploy-api.yml` の apnsTeamId と同じ値）
+    mapkitTeamId: 5428GX5UM8
+    # 1日に出すトークンの数の上限。2026-12-02 判断: 10,000（owner「上限今は1万とかでいいかも」）。
+    # Apple の無料の範囲（地図の表示 250,000 回／日）の 4%。こちらの費用（数える書き込み・関数・口の呼び出し）を小さく保つため。
+    # 届いた日は残りを予備の地図で出す。上げるのは owner が決める。
+    # 数えるのは日本時間の日。Apple の1日の区切りとずれると、Apple の1日に最大で上限の2倍（20,000）出しうるが、
+    # 無料の範囲の 8% に収まる。コードの最後の止めも、2倍して無料の範囲に収まる 125,000（`src/mapkitToken.ts` の MAX_DAILY_CAP）
+    mapkitDailyTokenCap: '10000'
+    # トークンの期限（秒）。30 分（切れたら MapKit JS が取り直す）
+    mapkitTokenTtlSec: '1800'
+    # 同じ回線（IPv6 は /64）から 1 分に取れる数（温まった関数ごとの目安）
+    mapkitPerIpPerMinute: '30'
+  prod:
+    mapkitAllowedOrigins: https://journey-photo.com,https://www.journey-photo.com
+  staging:
+    # staging の Web（`deploy.yml` の siteUrl）
+    mapkitAllowedOrigins: https://d15fn3rcaiymu9.cloudfront.net
+
+provider:
+  name: aws
+  runtime: nodejs26.x
+  region: ap-northeast-1
+  # user API と同じ（`scripts/__tests__/logRetention.test.ts`）
+  logRetentionInDays: 90
+  versionFunctions: false
+  environment:
+    PHOTOS_TABLE: ${param:photosTable}
+  httpApi:
+    # user API の HTTP API に経路を足す（新しい API は作らない）
+    id:
+      Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-HttpApiId
+
+custom:
+  esbuild:
+    bundle: true
+    minify: true
+    sourcemap: false
+    target: node26
+    platform: node
+    exclude:
+      - '@aws-sdk/*'
+
+functions:
+  # トークンを出す（無ければ「予備の地図」の印）。**未認証で呼べる口。**
+  # 守りは origin の照らし・回線ごとの数・1日の上限（photos 表の `mapkit#<日付>` の1行）
+  mapkitToken:
+    handler: src/mapkitToken.getMapkitToken
+    role: MapkitTokenRole
+    # SSM と表の1回ずつ。ふだんは 100ms 前後
+    timeout: 6
+    memorySize: 256
+    environment:
+      MAPKIT_TEAM_ID: ${param:mapkitTeamId}
+      MAPKIT_KEY_PARAM: /journey-photo/${sls:stage}/mapkit/private-key
+      MAPKIT_KEY_ID_PARAM: /journey-photo/${sls:stage}/mapkit/key-id
+      MAPKIT_ALLOWED_ORIGINS: ${param:mapkitAllowedOrigins}
+      MAPKIT_DAILY_TOKEN_CAP: ${param:mapkitDailyTokenCap}
+      MAPKIT_TOKEN_TTL_SEC: ${param:mapkitTokenTtlSec}
+      MAPKIT_PER_IP_PER_MINUTE: ${param:mapkitPerIpPerMinute}
+    events:
+      - httpApi:
+          path: /mapkit/token
+          method: GET
+
+resources:
+  Resources:
+    # 数える行（`mapkit#<日付>`）の読み書きと、鍵を読むだけ。写真の行には触れない
+    MapkitTokenRole:
+      Type: AWS::IAM::Role
+      Properties:
+        RoleName: ${self:service}-${sls:stage}-mapkitToken
+        AssumeRolePolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: lambda.amazonaws.com
+              Action: sts:AssumeRole
+        Policies:
+          - PolicyName: mapkitToken
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action:
+                    - logs:CreateLogStream
+                    - logs:PutLogEvents
+                  Resource:
+                    - arn:aws:logs:${aws:region}:${aws:accountId}:log-group:/aws/lambda/${self:service}-${sls:stage}*:*
+                # 鍵の頭 `mapkit#` の行だけ
+                - Effect: Allow
+                  Action:
+                    - dynamodb:UpdateItem
+                    - dynamodb:DeleteItem
+                  Resource:
+                    - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:photosTable}
+                  Condition:
+                    ForAllValues:StringLike:
+                      dynamodb:LeadingKeys:
+                        - mapkit#*
+                # 鍵（SecureString は AWS の既定の鍵 `aws/ssm` で暗号化。その復号は SSM を通すので KMS の許可は要らない）
+                - Effect: Allow
+                  Action:
+                    - ssm:GetParameters
+                  Resource:
+                    - arn:aws:ssm:${aws:region}:${aws:accountId}:parameter/journey-photo/${sls:stage}/mapkit/*

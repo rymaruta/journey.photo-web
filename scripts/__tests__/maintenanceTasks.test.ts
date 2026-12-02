@@ -195,7 +195,7 @@ describe("運用タスクの配線", () => {
             staging: { COGNITO_USER_POOL_ID: "ap-northeast-1_DSQ16c6vO", COGNITO_CLIENT_ID: "1qjl9c8gmqidigps55jhv4foi", USERS_TABLE: "staging-photo-gallery-users" },
         } as const;
         const bad: string[] = [];
-        for (const base of ["signin-readiness", "apple-signin-key", "allow-custom-auth", "attach-apple-triggers", "users-ttl"]) {
+        for (const base of ["signin-readiness", "apple-signin-key", "allow-custom-auth", "attach-apple-triggers", "users-ttl", "mapkit-key"]) {
             for (const st of ["prod", "staging"] as const) {
                 const t = st === "prod" ? base : `${base}-staging`;
                 const env = stepEnvValues(t);
@@ -208,6 +208,12 @@ describe("運用タスクの配線", () => {
         // 鍵は Secrets から渡す（値をワークフローに書かない）
         for (const t of ["apple-signin-key", "apple-signin-key-staging"]) {
             if (stepEnvValues(t).get("APNS_PRIVATE_KEY") !== "${{ secrets.APNS_PRIVATE_KEY }}") bad.push(`${t} の鍵が Secrets からでない`);
+        }
+        // Apple の地図の鍵（札 journey.photo-ios#798）も同じ
+        for (const t of ["mapkit-key", "mapkit-key-staging"]) {
+            for (const k of ["MAPKIT_PRIVATE_KEY", "MAPKIT_KEY_ID"]) {
+                if (stepEnvValues(t).get(k) !== `\${{ secrets.${k} }}`) bad.push(`${t} の ${k} が Secrets からでない`);
+            }
         }
         expect(bad, bad.join(" / ")).toEqual([]);
     });

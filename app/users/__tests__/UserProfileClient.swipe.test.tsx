@@ -112,7 +112,7 @@ describe("UserProfileClient - タブの横スワイプ（タッチ操作の保�
         const { container } = render(<UserProfileClient userId="nobody" />);
         const area = screen.getByTestId("tab-swipe-area");
         const fake = document.createElement("div");
-        fake.className = "leaflet-container";
+        fake.className = "photo-map-shell";
         area.appendChild(fake);
         fireEvent.pointerDown(fake, { clientX: 240, clientY: 100 });
         fireEvent.pointerUp(fake, { clientX: 60, clientY: 108 });

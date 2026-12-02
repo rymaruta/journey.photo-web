@@ -105,6 +105,7 @@ export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin
                     spots={pins}
                     onSelectSpot={onSelectSpot}
                     selectedSpotSlug={spotSheet?.slug ?? null}
+                    initialFit="pins"
                     className="h-[62vh] min-h-[320px] lg:h-[calc(100vh-260px)] lg:min-h-[480px]"
                 />
                 {spotSheet && <MapSpotSheet spot={spotSheet} onClose={() => setSpotSlug(null)} locale={L} />}

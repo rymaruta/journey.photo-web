@@ -8,7 +8,7 @@ import { BookmarkIcon as BookmarkSolid, HeartIcon as HeartSolid } from "@heroico
 import { HeartIcon as HeartOutline, FlagIcon as FlagOutline } from "@heroicons/react/24/outline";
 import { FlagIcon as FlagSolid } from "@heroicons/react/24/solid";
 import { useAuth } from "../auth/context";
-import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
+import { useSavedSpots, type SavedSpots } from "../../lib/hooks/useSavedSpots";
 import { useToast } from "../../lib/hooks/useToast";
 import { signupWithNext } from "../../lib/routes";
 import { newWishNonce, rememberWishAfterLogin, withWishMark, hasWishAfterLogin, clearWishAfterLogin } from "../../lib/utils/wishAfterLogin";
@@ -57,6 +57,14 @@ import { track, WISH_VIA } from "../../lib/utils/analytics";
  *    字は iOS と同じ短い文言（`Want to go`）で、読み込み中も字を変えない
  *    （「読み込み中…」は狭い列で溢れる。まだ分からないことは押せない＋`aria-busy` で伝える）
  *
+ *  - `icon` … ホームのフォロー中の写真の下の印だけの旗（札 journey.photo-ios#796・2026-12-02）。見た目 24・当たり 44、
+ *    真鍮の線の旗、入れたら真鍮の塗りの旗（板 05「行きたいを選んだ縁」と同じ真鍮）。名前は読み上げ（`aria-label`）が持つ
+ *
+ * ## 一覧に何個も並べるときは `spots` を渡す
+ *
+ * このボタンは自分で `useSavedSpots`（`GET /user/spots`）を引く。ホームのフォロー中のように**写真ごとに並べる**と、
+ * 1枚ごとに同じ一覧を引きに行く。並べる側が1回だけ引いた `useSavedSpots` の答えを `spots` で渡すと、ボタンは引かない
+ *
  * ## 大きさは px で書く
  *
  * 以前は 640px 未満で root が 14px になり、`w-11` が 38.5px に縮んでいた（2026-10-30 束 0a で外した）
@@ -70,6 +78,7 @@ export default function SaveSpotButton({
     variant = "pill",
     image,
     place,
+    spots,
 }: {
     slug: string;
     name: string;
@@ -77,14 +86,18 @@ export default function SaveSpotButton({
     /** 既定は撮影地（これまでの形）。公式ガイドのスポットは `"spot"` */
     kind?: "location" | "spot";
     /** 見た目。既定は撮影地ページの丸い札（上の注記） */
-    variant?: "pill" | "tile" | "trip";
+    variant?: "pill" | "tile" | "trip" | "icon";
+    /** 並べる側が1回だけ引いた行きたい場所（上の「一覧に何個も並べるとき」）。渡すとこのボタンは引かない */
+    spots?: SavedSpots;
     /** 登録の頁の上に載せるスポットの絵（小さい版）と地名（2026-11-24・#432）。無ければ名前だけ */
     image?: string;
     place?: string;
 }) {
     const en = locale === "en";
     const { isAuthenticated, loading: authLoading } = useAuth();
-    const { isSaved, toggle, busy, failed, retry } = useSavedSpots(isAuthenticated, authLoading);
+    // 渡されたときは自分では引かない（未ログインとして呼ぶと、聞きに行かずに空を返す）
+    const own = useSavedSpots(isAuthenticated && !spots, authLoading);
+    const { isSaved, toggle, busy, failed, retry } = spots ?? own;
     const { showToast } = useToast();
 
     // **保存の鍵。** 撮影地はスラッグそのまま、公式スポットは頭を付ける
@@ -146,11 +159,14 @@ export default function SaveSpotButton({
                     // 登録までの数え方（#432）: 未ログインで押した＝登録の入口に来た
                     track("wish_tap", { signed_in: 0, kind });
                 }}
-                className={tile ? `${base} min-w-0 ${tileOff}` : base}
-                style={{ touchAction: "manipulation", minHeight: tile ? tileMinH : 44 }}
+                aria-label={variant === "icon" ? (en ? `Want to go: ${name}` : `行きたい（${name}）`) : undefined}
+                className={variant === "icon" ? ICON_BTN : tile ? `${base} min-w-0 ${tileOff}` : base}
+                style={variant === "icon" ? { touchAction: "manipulation", minWidth: 44, minHeight: 44 } : { touchAction: "manipulation", minHeight: tile ? tileMinH : 44 }}
             >
+                {variant === "icon" ? <FlagOutline className="text-accent" style={ICON_STYLE} aria-hidden /> : <>
                 <IconOff className={iconClass} aria-hidden />
                 {tile ? <span className={tileText}>{wantLabel}</span> : wantLabel}
+                </>}
             </Link>
         );
     }
@@ -177,6 +193,30 @@ export default function SaveSpotButton({
             "success",
         );
     };
+
+    if (variant === "icon") {
+        // 印だけの旗（ホームのフォロー中の写真の下）。失敗した回は押せない形にして、読み上げで理由を言う
+        const unknown = saved === undefined;
+        return (
+            <button
+                type="button"
+                onClick={failed ? retry : onClick}
+                disabled={(unknown && !failed) || working}
+                aria-pressed={unknown ? undefined : saved}
+                aria-busy={(unknown && !failed) || working}
+                aria-label={failed
+                    ? (en ? `Couldn't load your saved spots. Retry (${name})` : `行きたい場所を読み込めませんでした。もう一度（${name}）`)
+                    : (en ? `Want to go: ${name}` : `行きたい（${name}）`)}
+                data-testid="feed-wish"
+                className={ICON_BTN}
+                style={{ touchAction: "manipulation", minWidth: 44, minHeight: 44 }}
+            >
+                {saved
+                    ? <FlagSolid className="text-accent" style={ICON_STYLE} aria-hidden />
+                    : <FlagOutline className="text-accent" style={ICON_STYLE} aria-hidden />}
+            </button>
+        );
+    }
 
     const button = (
             <button
@@ -228,6 +268,10 @@ export default function SaveSpotButton({
         </div>
     );
 }
+
+/** 印だけの旗（`icon`）。見た目 24・当たり 44（板 03「押せるものは 44」）。写真の下の黒地なので真鍮 */
+const ICON_BTN = "inline-flex items-center justify-center rounded-full disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-95 transition";
+const ICON_STYLE = { width: 24, height: 24, strokeWidth: 1.8 } as const;
 
 const BTN =
     "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold " +

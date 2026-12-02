@@ -506,33 +506,42 @@ body {
    見出しの大きさは各見出しのクラスか style が決める（上の `@theme` の字の段）。
    眉ラベルを守る `h2.eyebrow` の上書きも、勝つ相手が無くなったので要らない（`typeScale.test.ts` が縛る） */
 
-/* 撮影地マップ（/map）の束（複数枚が重なった升）。数字だけを丸で出す */
-/* 地図の下地。タイルが来ていない間（読み込み中・機内モード）に見える色。
-   Leaflet の `.leaflet-container { background: #ddd }` に勝つ必要がある。
-   **Tailwind の `bg-white/5` では勝てない**——あれは `@layer utilities` の中に
-   あり、レイヤーの外の規則には詳細度に関係なく負ける（実測: leaflet.css より
-   後ろに置いても `#ddd` のまま。順序の問題ではない）。ここはレイヤーの外なので
-   詳細度で決まるが、クラス1つ同士だと後から読まれる leaflet.css が勝つので
-   **2クラスで書く**。真っ黒な画面に明るい灰色の板が出るのを防ぐ */
-.photo-map-shell.leaflet-container,
+/* ───────── 撮影地の地図（`PhotoMap`・札 journey.photo-ios#798・2026-12-02 から Apple の地図と予備の MapLibre） ─────────
+
+   印（ピン・束・現在地）は**画面が組んだ DOM**を、どちらの描き手にもそのまま渡す（`app/components/map/mapPins.ts`）。
+   ここに描き手ごとの規則は書かない（同じ形・同じ操作）。
+   🔴 **Apple の地図の部品（`.mk-` で始まるもの）には触らない。** 著作の表示とロゴを隠す・変えるのは利用の決まりに反する
+   （`app/__tests__/mapAttribution.test.ts` が守る）。 */
+
+/* 地図の下地。地図の絵が来ていない間（読み込み中・圏外）に見える色。予備の地図の陸（`lib/map/darkStyle.ts` の land）と同じ */
 .photo-map-shell {
-  background: rgb(255 255 255 / 0.05);
+  background: #1c1c1e;
 }
 
-/* 束（同じ升にまとまった写真）。iOS の束の形（2026-10-31 束 2 M3）: 後ろに白55%の札をもう1枚ずらして重ね、
-   前の札に先頭の1枚、右上に件数のバッジ。以前は真鍮の丸に白い数字だけだった。
-   **2クラスで書く。** Leaflet の `.leaflet-marker-icon { display: block }` と
-   同じ強さ（クラス1つ）なので、読み込み順で負けると `display: flex` が効かず、
-   中身が左上に寄って欠ける（Chromium で実測: 数字の箱が円の左端・
-   上から2px の位置に出た）。素のクラスも残しておく */
-.photo-map-cluster.leaflet-marker-icon,
-.photo-map-cluster {
+/* 押せる印の外枠（読み上げの名前・Tab・Enter は `markerShell`）。中身を真ん中に置く。押せる範囲は外枠の大きさ */
+.photo-map-pin-icon,
+.photo-map-cluster,
+.spot-map-pin-icon,
+.spot-map-cluster {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
+[data-map-marker]:focus {
+  outline: none;
+}
+[data-map-marker]:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+
+/* 束（同じ升にまとまった写真）。iOS の束の形（2026-10-31 束 2 M3）: 後ろに白55%の札をもう1枚ずらして重ね、
+   前の札に先頭の1枚、右上に件数のバッジ */
 .photo-map-cluster__stack {
   position: relative;
   display: block;
@@ -580,17 +589,7 @@ body {
 /* ───────── 写真のピン（iOS の板 Map の `.pin`・2026-10-31 束 2 M3） ─────────
 
    **44 の角丸 12 の白い札に、2 の余白で写真（角 10）。** 影は付けない（iOS 2026-10-28 の判断・白い札の縁で
-   地図から浮く）。尖りは無く、下端が座標（`PhotoMap.tsx` の `iconAnchor`）。
-   以前は丸 40 に白い尖りの付いたピンだった（最終版モック 06-map.jpg の②）。
-
-   **`leaflet-div-icon` の既定を持ち込まない。** `L.divIcon` の `className` を
-   渡すと既定の `leaflet-div-icon`（白背景・1px の灰色枠）は付かないので、
-   枠を消す指定は要らない。 */
-.photo-map-pin-icon.leaflet-marker-icon,
-.photo-map-pin-icon {
-  background: transparent;
-  border: 0;
-}
+   地図から浮く）。尖りは無く、下端が座標（`PhotoMap.tsx` の `anchor: "bottom"`）。 */
 
 .photo-map-pin {
   display: block;
@@ -603,13 +602,8 @@ body {
   background: #fff;
 }
 
-/* **Leaflet の `width: auto` に勝つために3クラスで書く。**
-   `.leaflet-container .leaflet-marker-pane img`（詳細度 0,2,1）が
-   `max-width: none !important` ＋ `width: auto` を当ててくるので、
-   Tailwind の preflight（`img { max-width: 100%; height: auto }`）ごと潰される。
-   ここが負けると、読み込み前は幅0・読み込み後は元画像の幅（256px）になり、
-   ピンが地図いっぱいに広がる。`!important` ではなく詳細度で勝つ */
-.photo-map-shell .leaflet-marker-pane .photo-map-pin__img,
+/* 幅と高さは px で決める（Tailwind の preflight の `img { height: auto }` と、地図の部品の画像の規則に負けない2クラス）。
+   負けると、読み込み前は幅0・読み込み後は元画像の幅（256px）になり、ピンが地図いっぱいに広がる */
 .photo-map-pin .photo-map-pin__img {
   display: block;
   width: 40px;
@@ -621,7 +615,7 @@ body {
 }
 
 /* 選んだピン。**大きくして真鍮の光の輪**（撮影スポットのピンと同じ作法）。
-   `iconAnchor` は下端（44x44 基準）なので、横は増えた分の半分、**縦は増えた分だけ**引き上げる
+   座標は下端（44x44 の外枠）なので、横は増えた分の半分、**縦は増えた分だけ**引き上げる
    （下端の座標を動かさない） */
 .photo-map-pin.is-selected {
   width: 64px;
@@ -632,7 +626,6 @@ body {
   margin-top: -20px;
   box-shadow: 0 0 0 8px rgb(201 166 107 / 0.35);
 }
-.photo-map-shell .leaflet-marker-pane .photo-map-pin.is-selected .photo-map-pin__img,
 .photo-map-pin.is-selected .photo-map-pin__img {
   width: 58px;
   height: 58px;
@@ -683,24 +676,45 @@ body {
   }
 }
 
-/* **地図の地を暗くする**（PC の幅の決まり W10・台帳 04「地図の地が明るい（iOS は暗い画面の地図）」・2026-10-31 束 2 M4）。
-   タイルはそのまま OpenStreetMap（別の地図の提供元・費用は増やさない）で、絵だけを反転して暗い地図にする。
-   ピン・束・操作のボタンはタイルの層の外なので色は変わらない */
-.photo-map-shell .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.55);
+/* 予備の地図（MapLibre）の出所の帯（OpenFreeMap・© OpenMapTiles・OpenStreetMap）。**消さない・隠さない**。
+   黒地の画面に白い帯が出ないよう、色だけ暗くする（2クラスで maplibre-gl.css に勝つ）。
+   狭い画面では「i」の丸に畳まれ、押すと開く（MapLibre の `compact`） */
+.photo-map-shell .maplibregl-ctrl-attrib,
+.photo-map-shell .maplibregl-ctrl-attrib-inner {
+  background: rgb(0 0 0 / 0.72);
+  color: rgb(255 255 255 / 0.7);
+  font-size: 11px;
+}
+/* 帯は印より上（印の重なり順は 1〜4・`PhotoMap.tsx`） */
+.photo-map-shell .maplibregl-ctrl-bottom-right,
+.photo-map-shell .maplibregl-ctrl-bottom-left {
+  z-index: 10;
+}
+.photo-map-shell .maplibregl-ctrl-attrib a {
+  color: rgb(255 255 255 / 0.8);
+}
+.photo-map-shell .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: rgb(0 0 0 / 0.72);
+}
+.photo-map-shell .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }
 
-/* 地図の中の帯（OpenStreetMap の表記）。黒地の画面に白い帯が出るのを防ぐ。
-   **2クラスで書く**（leaflet.css の `.leaflet-control-attribution` に勝つ） */
-.photo-map-shell .leaflet-control-attribution,
-.photo-map-frame .leaflet-control-attribution {
-  background: rgb(0 0 0 / 0.72);
-  color: rgb(255 255 255 / 0.6);
-  font-size: 10px;
+/* 現在地の点（写真のピンとは別の形・押せない）。色は現在地だけの色＋黒 2px の縁（iOS と同じ） */
+.map-here {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 }
-.photo-map-shell .leaflet-control-attribution a,
-.photo-map-frame .leaflet-control-attribution a {
-  color: rgb(255 255 255 / 0.75);
+.map-here-dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #9cc3e6;
+  border: 2px solid #000;
+  box-sizing: border-box;
 }
 
 /* ───────── 公式撮影地ガイドのピン（`/map`） ─────────
@@ -708,26 +722,12 @@ body {
    **写真のピンと形を分ける。** 写真入りの丸（`.photo-map-pin`）と同じ見た目に
    すると「ここに写真がある」と読める。こちらは**運営が台帳に書いた地点**で、
    投稿が0枚でも立つ。現在地を丸い点にしてあるのと同じ判断。
-
-   `.photo-map-pin-icon` と同じく、`L.divIcon` に `className` を渡しているので
-   `leaflet-div-icon` の既定（白背景・灰色の枠）は付かない。 */
-.spot-map-pin-icon.leaflet-marker-icon,
-.spot-map-pin-icon {
-  background: transparent;
-  border: 0;
-  /* 押せる範囲 44 の枠の真ん中に、見た目の丸（32／40）を置く（2026-10-31 束 2 の確かめ）。
-     2クラスで書く理由は `.photo-map-cluster` と同じ（Leaflet の display: block に負けない） */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+   押せる範囲 44 の外枠（`.spot-map-pin-icon`）の真ん中に、見た目の丸（32／40）を置く（2026-10-31 束 2 の確かめ） */
 
 /* 公式スポットの束（広く見ているとき）。**写真の束（真鍮の地に白い字）と逆に組む**
    ——白地に真鍮（`--color-accent-deep`）の枠と字。スポットのピンと同じ配色なので
-   「スポットがまとまっている」と読める。字は #796440 on #fff で 5.66:1。
-   2クラスで書く理由は `.photo-map-cluster` と同じ（leaflet.css との強さ負け） */
-.spot-map-cluster.leaflet-marker-icon,
-.spot-map-cluster {
+   「スポットがまとまっている」と読める。字は #796440 on #fff で 5.66:1。外枠は `.spot-map-cluster`（36 の丸） */
+.spot-map-cluster__badge {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -770,7 +770,6 @@ body {
   border: 3px solid #C9A66B;
   overflow: hidden;
 }
-.photo-map-shell .leaflet-marker-pane .spot-map-pin__img,
 .spot-map-pin .spot-map-pin__img {
   display: block;
   width: 100%;

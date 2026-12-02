@@ -31,7 +31,7 @@ import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 // 期限が付いていないので、「全部が90日」とは書かない（`scripts/__tests__/logRetention.test.ts` の注記）。
 // （2026-11-25・journey.photo-ios #601・#696: Apple でサインインと Google でログインで受け取る情報。owner 承認 2026-11-25「いいよ」。
 //   承認された文なので、言い回しは変えないこと）
-const LAST_UPDATED = "2026年11月25日";
+const LAST_UPDATED = "2026年12月2日";
 
 export const metadata: Metadata = {
     // サイト名は `app/layout.tsx` の `template` が付ける。ここでも足すと
@@ -476,7 +476,8 @@ export default function PrivacyPage() {
                     </ul>
                     <p>次のものは、当サイトのサーバーを通さず、閲覧している方のブラウザが直接つなぎます。そのため、閲覧している方の IP アドレスなどが各社に届きます。</p>
                     <ul className="list-disc pl-5 space-y-1">
-                        <li><strong className="text-white/90">OpenStreetMap の地図タイル</strong>（tile.openstreetmap.org） — ウェブサイトの地図の表示</li>
+                        <li><strong className="text-white/90">Apple の地図（MapKit JS）</strong>（cdn.apple-mapkit.com など） — ウェブサイトの地図の表示</li>
+                        <li><strong className="text-white/90">OpenFreeMap</strong>（tiles.openfreemap.org） — Apple の地図を使えないときに出す、予備の地図の表示（地図のデータは OpenStreetMap）</li>
                         <li><strong className="text-white/90">YouTube・Spotify・Apple Music</strong> — プロフィールなどに貼られた曲の埋め込み（YouTube は通常の埋め込み（youtube.com）を使い、Cookie を使うことがあります）</li>
                         <li><strong className="text-white/90">Apple（曲の試聴とジャケット画像）</strong> — 検索で選んだ曲の試聴の音声とジャケット画像（audio-ssl.itunes.apple.com・mzstatic.com）。ウェブサイトのブラウザも iPhone アプリも、Apple に直接つなぎます</li>
                     </ul>

@@ -1,0 +1,48 @@
+/**
+ * どちらの描き手で描くかを決めて作る（`engine.ts`）。
+ *
+ *   1. トークンの口へ1回取りに行く（地図1つにつき1回＝Apple の地図の表示1回・`mapkitToken.ts`）
+ *   2. 取れたら MapKit JS を読み込み（`map` と `annotations` の部品だけ・`mapkitLoader.ts`）、Apple の地図で描く
+ *   3. 取れない（口が無い・上限・鍵が無い・時間切れ）／読み込めない／作れないときは、予備の地図（MapLibre）で描く
+ *
+ * 途中で Apple に断られたときの切り替えは画面（`PhotoMap`）が `createFallbackEngine` で行う（見ている所を保つ）。
+ * どちらの描き手のコードも、**地図の要る画面に入ってから**読み込む（ここ自体も `PhotoMap` が動的に読み込む）。
+ */
+
+import type { EngineOptions, MapEngine } from "./engine";
+import { requestMapkitToken } from "./mapkitToken";
+
+/** 試験で差し替える */
+export const engineDeps = {
+    requestToken: requestMapkitToken,
+    mapkit: async (container: HTMLElement, opts: EngineOptions): Promise<MapEngine> => {
+        const { loadMapkit, initMapkit } = await import("./mapkitLoader");
+        const { createMapkitEngine } = await import("./mapkitEngine");
+        const mk = await loadMapkit();
+        initMapkit(mk, opts.locale);
+        return createMapkitEngine(mk, container, opts);
+    },
+    maplibre: async (container: HTMLElement, opts: EngineOptions): Promise<MapEngine> => {
+        const { createMaplibreEngine } = await import("./maplibreEngine");
+        return createMaplibreEngine(container, opts);
+    },
+};
+
+export async function createMapEngine(container: HTMLElement, opts: EngineOptions): Promise<MapEngine> {
+    const token = await engineDeps.requestToken();
+    if (token) {
+        try {
+            return await engineDeps.mapkit(container, opts);
+        } catch {
+            // 読み込めない・作れない。作りかけの中身を消してから予備で描く
+            container.replaceChildren();
+        }
+    }
+    return engineDeps.maplibre(container, opts);
+}
+
+/** 予備の地図で描く（Apple に途中で断られたとき） */
+export function createFallbackEngine(container: HTMLElement, opts: EngineOptions): Promise<MapEngine> {
+    container.replaceChildren();
+    return engineDeps.maplibre(container, opts);
+}
