@@ -83,6 +83,28 @@ describe("一覧のチップを2行で畳む", () => {
         await waitFor(() => expect(screen.getByTestId("spot-topics-more").className).not.toContain("invisible"));
     });
 
+    it("🔴 2行に収まり、測った時点で「ほかの一覧」の段が画面の外（下）なら、場所ごと外す（見えない空白を残さない）", async () => {
+        layoutRowsOf(3);
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+            const top = this.dataset.testid === "spot-topics-more" ? window.innerHeight + 200 : 0;
+            return { top, bottom: top + 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+        });
+        view(6);
+        await waitFor(() => expect(screen.queryByTestId("spot-topics-more")).toBeNull());
+        expect(visible()).toHaveLength(6);
+    });
+
+    it("2行に収まっても、段が画面の中なら場所は残して見えなくするだけ（目の前の中身を動かさない）", async () => {
+        layoutRowsOf(3);
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+            const top = this.dataset.testid === "spot-topics-more" ? 300 : 0;
+            return { top, bottom: top + 44, left: 0, right: 100, width: 100, height: 44, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+        });
+        view(6);
+        await waitFor(() => expect(screen.getByTestId("spot-topics-list").dataset.folded).toBeUndefined());
+        expect(screen.getByTestId("spot-topics-more").className).toContain("invisible");
+    });
+
     it("チップが2つ以下なら場所も取らない（2つは2行を超えない）", () => {
         view(2);
         expect(screen.queryByTestId("spot-topics-more")).toBeNull();

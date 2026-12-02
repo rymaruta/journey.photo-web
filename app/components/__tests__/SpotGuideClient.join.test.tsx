@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within, waitFor, fireEvent, act } from "@testing-library/react";
+import { render, screen, within, waitFor, fireEvent } from "@testing-library/react";
 import { ToastProvider } from "../../../lib/hooks/useToast";
 import type { Spot } from "@/lib/data/spots";
 import type { Photo } from "@/lib/data/photos";
@@ -74,18 +74,17 @@ describe("観光スポットの頁の投稿の誘い（未ログイン）", () =
     it("🔴 写真が0枚: 「まだ写真がありません ｜ 最初の1枚を載せる」の1行は崩さず、押すと行の下に「Apple で続ける」とメールの道", async () => {
         view();
         const invite = screen.getByTestId("spot-photos-invite");
-        const panel = await waitFor(() => {
-            const el = within(invite).getByTestId("spot-post-join");
-            expect(el.querySelector("button")).toBeTruthy();
-            return el;
-        });
-        // 設定を読み終えても、行はそのまま・段は見せない
-        expect(panel.hidden).toBe(true);
+        await waitFor(() => expect(within(invite).getByTestId("spot-post-join").querySelector("button")).toBeTruthy());
+        const panel = within(invite).getByTestId("spot-post-join-panel");
+        // 設定を読み終えても、行はそのまま・段は見せない（高さ 0 で隠す）
+        expect(panel.dataset.open).toBeUndefined();
+        expect(panel.hasAttribute("inert")).toBe(true);
         const link = within(invite).getByRole("link", { name: "最初の1枚を載せる" });
         expect(within(invite).getByText("まだ写真がありません")).toBeTruthy();
-        await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+        // 出せる宛先が届くと、行のボタンが「開く」ボタンとして名乗る（それまで待つ）
+        await waitFor(() => expect(link.getAttribute("aria-expanded")).toBe("false"));
         fireEvent.click(link);
-        expect(panel.hidden).toBe(false);
+        expect(panel.dataset.open).toBe("true");
         expect(within(invite).getByRole("button", { name: "Apple で続ける" })).toBeTruthy();
         expect(within(invite).getByRole("link", { name: "メールアドレスで登録" }).getAttribute("href"))
             .toBe(`/signup?next=${encodeURIComponent("/user/upload?spot=ginzan-onsen")}&via=upload`);

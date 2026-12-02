@@ -219,3 +219,15 @@ describe("作例: サイトに置いた写真（環境省・県の観光協会�
         expect(img.getAttribute("srcset")).toBeNull();
     });
 });
+
+describe("外した作例の集合（addNew）", () => {
+    it("新しい URL が無いときは前の集合をそのまま返す（描き直しを起こさない）。あれば足した新しい集合", async () => {
+        const { addNew } = await import("../SpotGuideClient");
+        const prev: ReadonlySet<string> = new Set(["a"]);
+        expect(addNew(prev, ["a"])).toBe(prev);
+        expect(addNew(prev, [])).toBe(prev);
+        const next = addNew(prev, ["a", "b"]);
+        expect(next).not.toBe(prev);
+        expect([...next]).toEqual(["a", "b"]);
+    });
+});

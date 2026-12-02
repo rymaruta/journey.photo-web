@@ -125,7 +125,8 @@ const HIT_SLACK = 5;
  *   読み上げとキーの止まり先からも外れる）。3行目より後かは、水和のあとに実際の位置で測る（幅で行数が変わる）
  * - 水和の前は箱の高さで2行に切っておく（読み込みのあとに下が飛ばない）。「ほかの一覧」の行は、チップが3つ以上なら
  *   （2つは2行を超えない）はじめから場所を取り、測って要らなければ**見えなくするだけ**（出し入れで下が動かない・
- *   2026-12-02 確かめ役の指摘。以前は数の目安で出し、測ってから外していた）
+ *   2026-12-02 確かめ役の指摘。以前は数の目安で出し、測ってから外していた）。測った時点で段が画面の外なら、場所ごと外す
+ *   （見えている所は動かない・PC で残っていた見えない空白をなくす）
  * - 開いたら、最初に見えるようになったチップへキーの止まり先を移す（押したボタンは消える）
  */
 function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa: boolean }) {
@@ -133,13 +134,22 @@ function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa:
     const [open, setOpen] = React.useState(false);
     /** 3行目の最初のチップの番号。null はまだ測っていない、-1 は2行に収まった */
     const [foldAt, setFoldAt] = React.useState<number | null>(null);
+    /**
+     * 2行に収まったとき、「ほかの一覧」の場所を外したか。**測った時点でその段が画面の外なら外す**（見えている所は動かない）。
+     * 画面の中なら、見えなくするだけ（外すと目の前の中身が動く）。PC は2行に収まることが多く、見えない空白が残っていた
+     */
+    const [dropped, setDropped] = React.useState(false);
+    const more = React.useRef<HTMLButtonElement | null>(null);
     React.useEffect(() => {
         const el = list.current;
         if (!el || open) return;
         const measure = () => {
             const items = Array.from(el.children) as HTMLElement[];
             const tops = [...new Set(items.map((li) => li.offsetTop))].sort((a, b) => a - b);
-            setFoldAt(tops.length <= FOLD_ROWS ? -1 : items.findIndex((li) => li.offsetTop >= tops[FOLD_ROWS]));
+            const fits = tops.length <= FOLD_ROWS;
+            setFoldAt(fits ? -1 : items.findIndex((li) => li.offsetTop >= tops[FOLD_ROWS]));
+            const r = more.current?.getBoundingClientRect();
+            if (fits && r && r.height > 0 && (r.top >= window.innerHeight || r.bottom <= 0)) setDropped(true);
         };
         measure();
         if (typeof ResizeObserver === "undefined") return;
@@ -149,7 +159,7 @@ function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa:
     }, [open]);
     const folded = !open && foldAt !== -1;
     /** 「ほかの一覧」の場所を取るか（3つ以上）と、押せる形で見せるか（測って3行目があったとき） */
-    const reserve = !open && topics.length > FOLD_ROWS;
+    const reserve = !open && topics.length > FOLD_ROWS && !(dropped && foldAt === -1);
     const showMore = reserve && foldAt !== null && foldAt > 0;
     const expand = () => {
         setOpen(true);
@@ -178,7 +188,7 @@ function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa:
                 })}
             </ul>
             {reserve && (
-                <button type="button" onClick={expand} aria-expanded={false} aria-controls="spot-topics-list" data-testid="spot-topics-more"
+                <button ref={more} type="button" onClick={expand} aria-expanded={false} aria-controls="spot-topics-list" data-testid="spot-topics-more"
                         aria-hidden={showMore ? undefined : true} tabIndex={showMore ? undefined : -1}
                         className={`${showMore ? "" : "invisible"} mt-1 inline-flex items-center gap-1 min-h-[44px] text-text-2 hover:text-white transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded`}
                         style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}>

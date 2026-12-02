@@ -288,3 +288,16 @@ describe("検索と読み込み", () => {
         for (const img of imgs()) expect(img.getAttribute("draggable")).toBe("false");
     });
 });
+
+describe("class の書き方", () => {
+    it("写真の枠の class に余分な空白が無い（代表写真・作例・遅れて読む写真のどれも）", () => {
+        view({ cover: COVER, samples: [sample(1), sample(2)] });
+        for (const s of screen.getAllByTestId("spot-hero-slide")) {
+            const c = s.getAttribute("class")!;
+            expect(c, c).not.toMatch(/\s{2,}|^\s|\s$/);
+        }
+        const [cover, , third] = screen.getAllByTestId("spot-hero-slide");
+        expect(cover.className).not.toContain("bg-bg");
+        expect(third.className).toContain("[content-visibility:auto]");
+    });
+});
