@@ -9,6 +9,7 @@ import { compareNewest, compareOldest, comparePosted } from "../utils/photoOrder
 // 撮影スポット詳細のビューアも同じものが要るので、ここから出した
 import { withNextHistoryState } from "../utils/historyState";
 import { recommendedOrder } from "../utils/homeFeed";
+import { runPhotoZoom } from "../utils/photoZoom";
 // URL のクエリを読む部品（`subscribeToUrl` の注記はあちらにある）
 import { subscribeToUrl, readSearch, readSearchOnServer } from "./useUrlSearch";
 
@@ -510,20 +511,34 @@ export default function useGallery(
         window.history.replaceState(withNextHistoryState({}), "", url);
     }, [filters, openPhotoId, clientRender, urlSearch]);
 
-    // 依存配列なし → 参照が変わらない安定したコールバック
+    /** 開いている写真の id（閉じるときに、どの札へ縮めるかを決める。コールバックを安定させるため ref） */
+    const openPhotoIdRef = useRef(openPhotoId);
+    useEffect(() => {
+        openPhotoIdRef.current = openPhotoId;
+    }, [openPhotoId]);
+
+    // 依存配列なし → 参照が変わらない安定したコールバック。
+    // 開く・閉じるは `runPhotoZoom` で包む（2026-12-02 owner「写真を開く動きも推奨で」）。格子で押した写真は
+    // その場所から広がって開き、閉じると元の札へ縮む。動かすときは状態が1コマ遅れて替わるので、
+    // 戻り値は状態ではなく一覧から決める
     const open = useCallback((i: number) => {
-        const len = filteredPhotosRef.current.length;
-        setCurrentIndex(i >= 0 && i < len ? i : null);
+        const photo = filteredPhotosRef.current[i];
+        if (!photo) { setCurrentIndex(null); return; }
+        runPhotoZoom(photo.id, "open", () => setCurrentIndex(i));
     }, []);
 
-    /** 写真IDでモーダルを開く（見つからなければ何もしない）。URL の ?photo= 用 */
+    /** 写真IDでモーダルを開く（見つからなければ何もしない）。格子の札と URL の ?photo= から */
     const openById = useCallback((id: string) => {
         const i = filteredPhotosRef.current.findIndex((p) => p.id === id);
-        if (i !== -1) setCurrentIndex(i);
+        if (i !== -1) runPhotoZoom(id, "open", () => setCurrentIndex(i));
         return i !== -1;
     }, []);
 
-    const close = useCallback(() => setCurrentIndex(null), []);
+    const close = useCallback(() => {
+        const id = openPhotoIdRef.current;
+        if (!id) { setCurrentIndex(null); return; }
+        runPhotoZoom(id, "close", () => setCurrentIndex(null));
+    }, []);
 
     const next = useCallback(() =>
         setCurrentIndex((i) => {

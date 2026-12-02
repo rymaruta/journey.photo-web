@@ -4,6 +4,7 @@ import { usablePhotoRows } from "../../lib/utils/apiRows";
 import { sanitizeProfile } from "../../lib/utils/profileShape";
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import Thumb from "../components/Thumb";
+import { PhotoZoomSource } from "../components/PhotoZoom";
 import Link from "next/link";
 import { ChevronLeftIcon, EllipsisHorizontalIcon, GlobeAltIcon, EyeSlashIcon, LinkIcon, PencilSquareIcon, PlusIcon, PhotoIcon as PhotoStackIcon, ChatBubbleOvalLeftIcon, MusicalNoteIcon, ChevronDownIcon, QrCodeIcon, NoSymbolIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { parseMusicEmbed, musicServiceLabel } from "../../lib/utils/music";
@@ -212,14 +213,16 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                 className={`absolute inset-0 overflow-hidden bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${isHidden ? "opacity-40" : ""}`}
                 style={photo.dominantColor ? { backgroundColor: photo.dominantColor } : undefined}
             >
-                {/* Thumb が AVIF/256・blur-up・エラー表示まで内包する */}
-                <Thumb
-                    photo={photo}
-                    alt={title}
-                    sizes="(max-width:640px) 33vw, (max-width:1024px) 33vw, 340px"
-                    priority={priority}
-                    className="transition-transform duration-300 group-hover:scale-[1.04]"
-                />
+                {/* Thumb が AVIF/256・blur-up・エラー表示まで内包する。押すと、この場所から写真が広がって開く */}
+                <PhotoZoomSource photoId={photo.id}>
+                    <Thumb
+                        photo={photo}
+                        alt={title}
+                        sizes="(max-width:640px) 33vw, (max-width:1024px) 33vw, 340px"
+                        priority={priority}
+                        className="transition-transform duration-300 group-hover:scale-[1.04]"
+                    />
+                </PhotoZoomSource>
                 {/* 複数枚の印（モック）。**壊れた要素は数えない**
                     （「1/3」と出して開くと2枚、を作らない） */}
                 {extraCount > 0 && (
