@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { marshall } from "@aws-sdk/util-dynamodb";
+import { evalCondition } from "./appleTestKit";
 
 // プロフィールの保存は「読む → 全置換 Put」だった。書き手は2つある——
 // プロフィール編集画面（app/user/profile/page.tsx）と、ピン留め・旅アルバムの
@@ -99,7 +100,7 @@ describe("同時保存で先の変更が消えない", () => {
         expect((await invoke({ displayName: "旅人2" })).statusCode).toBe(200);
 
         const put = profilePuts().at(-1)!;
-        expect(put.ConditionExpression).toBe("rev = :rev");
+        expect(put.ConditionExpression).toBe("rev = :rev AND attribute_not_exists(deletedAt)");
         expect((put.ExpressionAttributeValues as Record<string, { N?: string }>)[":rev"].N).toBe("7");
         expect((put.Item as Record<string, { N?: string }>).rev.N).toBe("8");
     });
@@ -286,5 +287,45 @@ describe("行が無い人の保存は createdAt を書く（2026-10-18・はじ�
         mockSend.mockReset().mockResolvedValueOnce(profileItem({ rev: 1 })).mockResolvedValueOnce({});
         await invoke({ displayName: "b" });
         expect((profilePuts().at(-1)!.Item as Record<string, unknown>).createdAt).toBeUndefined();
+    });
+});
+
+/**
+ * 🔴 **退会の墓石を、同時のプロフィールの保存で上書きしない**（2026-12-04・札 journey.photo-ios#831）。
+ * 墓石（`account.ts`）は rev を持たない Put で置かれる。保存の条件が rev だけだと、rev の無い行を読んだ保存は
+ * `attribute_not_exists(rev)` で、rev=1 の行を読んだ保存は部分更新が墓石の rev を 1 にしたとき、墓石の上を通って
+ * **生きたプロフィールで墓石を上書きし、退会を取り消していた**
+ */
+describe("保存の途中で退会しても、墓石を上書きしない", () => {
+    const tomb = { userId: "u1", deletedAt: "2026-12-04T00:00:00.000Z" };
+
+    it("置き直しの条件は、rev の有無どちらでも墓石の上を通らない", async () => {
+        for (const rev of [undefined, 1, 7]) {
+            commands.length = 0;
+            mockSend.mockReset()
+                .mockResolvedValueOnce(profileItem(rev === undefined ? {} : { rev }))
+                .mockResolvedValueOnce({});
+            expect((await invoke({ displayName: "旅人2" })).statusCode).toBe(200);
+            const put = profilePuts().at(-1)!;
+            const values = { ":rev": rev ?? 0 };
+            // 読んだときの生きた行なら通る・墓石（同じ rev を持たせても）なら通らない
+            expect(evalCondition(put.ConditionExpression as string, { userId: "u1", rev }, {}, values), `${rev}`).toBe(true);
+            expect(evalCondition(put.ConditionExpression as string, tomb, {}, values), `${rev}`).toBe(false);
+            expect(evalCondition(put.ConditionExpression as string, { ...tomb, rev: rev ?? 0 }, {}, values), `${rev}`).toBe(false);
+        }
+    });
+
+    it("競合のあとの読み直しで墓石を見たら、410 で止めて置き直さない（読み直しは強い読み）", async () => {
+        mockSend
+            .mockResolvedValueOnce(profileItem({ rev: 1 }))
+            .mockImplementationOnce(() => Promise.reject(condFail()))
+            .mockResolvedValueOnce({ Item: marshall(tomb) });
+        const res = await invoke({ displayName: "旅人2" });
+        expect(res.statusCode).toBe(410);
+        expect(profilePuts()).toHaveLength(1);
+        const gets = commands.filter((c) => c.type === "Get");
+        expect(gets).toHaveLength(2);
+        expect(gets[0].input.ConsistentRead).toBeUndefined();
+        expect(gets[1].input.ConsistentRead, "読み直しが結果整合だと古い rev を読んで外れ続ける").toBe(true);
     });
 });

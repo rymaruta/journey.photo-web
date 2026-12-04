@@ -902,7 +902,7 @@ describe("deleteAccount: 消し残しを作らない", () => {
             // 墓石には一度書き（落ちたときのやり直しの手がかり）、片付けたら消す
             expect(tombPut()!.appleSub).toBe("001.apple");
             const removed = sent().find((c) => c.constructor.name === "UpdateCommand" && c.input.Key?.userId === "me"
-                && c.input.UpdateExpression.startsWith("REMOVE #f"));
+                && c.input.UpdateExpression === "REMOVE #f");
             expect(removed?.input.ExpressionAttributeNames).toEqual({ "#f": "appleSub" });
         });
 
@@ -946,7 +946,7 @@ describe("deleteAccount: 消し残しを作らない", () => {
             setupApple({ userId: "me", appleSub: "001.apple" }, { cognitoSub: "me", cognitoUsername: "u-me", refreshToken: "r.1" });
             expect((await invoke(deleteAccount, ev("me"))).statusCode).toBe(200);
             expect(users.get("apple#001.apple")).toMatchObject({ refreshToken: "r.1", ttl: tombPut()!.ttl });
-            expect(sent().some((c) => String(c.input.UpdateExpression ?? "").startsWith("REMOVE #f"))).toBe(false);
+            expect(sent().some((c) => c.input.UpdateExpression === "REMOVE #f")).toBe(false);
         });
 
         it("🔴 行が別の人のものなら触らない。Apple で入っていない人は何もしない", async () => {

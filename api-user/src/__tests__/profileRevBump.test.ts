@@ -50,12 +50,27 @@ describe("部分更新は rev を上げる", () => {
         expect(users.table.get("u1")).toMatchObject({ appleSub: "別の番号", rev: 2 });
     });
 
-    it("退会の後半で墓石から番号を消す（unlinkAfterDelete）", async () => {
-        users.table.set("u1", { userId: "u1", deletedAt: "2026-12-01T00:00:00.000Z", googleSub: "g1", rev: 7 });
+    it("同じ番号で、名前も入っているなら書かない（サインインのたびに版を上げない）", async () => {
+        users.table.set("u1", { userId: "u1", appleSub: "001.apple", displayName: "旅人", rev: 4 });
+        await markProfile("apple", "u1", "001.apple", "旅人");
+        await markProfile("apple", "u1", "001.apple", undefined);
+        expect(users.table.get("u1")).toMatchObject({ appleSub: "001.apple", displayName: "旅人", rev: 4 });
+    });
+
+    it("同じ番号で名前がまだ無ければ、名前だけ入れて版を上げる", async () => {
+        users.table.set("u1", { userId: "u1", appleSub: "001.apple", rev: 4 });
+        await markProfile("apple", "u1", "001.apple", "旅人");
+        expect(users.table.get("u1")).toMatchObject({ appleSub: "001.apple", displayName: "旅人", rev: 5 });
+    });
+
+    // 🔴 墓石は rev を持たない Put で置かれる。ここで上げると rev=1 になり、rev=1 の生きた行を読んでいた
+    // 保存の条件（`rev = :rev`）を通してしまう（2026-12-04 確かめ役の指摘）
+    it("墓石から番号を消すとき（unlinkAfterDelete）は版を上げない", async () => {
+        users.table.set("u1", { userId: "u1", deletedAt: "2026-12-01T00:00:00.000Z", googleSub: "g1" });
         await unlinkAfterDelete("u1", { googleSub: "g1" }, 1);
         const row = users.table.get("u1")!;
         expect(row.googleSub).toBeUndefined();
-        expect(row.rev).toBe(8);
+        expect(row).not.toHaveProperty("rev");
     });
 });
 
@@ -84,7 +99,8 @@ describe("同時の置き直しに消されない", () => {
 
 /**
  * **新しく足した部分更新も見張る。** users 表への `UpdateCommand` のうち、鍵がプロフィールの行
- * （`{ userId: uid }`・`{ userId: sub }`・`{ userId }`）のものは、`BUMP_REV` を使っていること。
+ * （`{ userId: uid }`・`{ userId: sub }`・`{ userId }`）のものは、`BUMP_REV` を使っていること
+ * （墓石だけを書くものは逆に使わないこと）。
  * 鍵が別の行（`federatedKey(...)`・`username#…`・`key` など）のものは対象外。
  * 知らない鍵の形が出たら、どちらかに分けるまで落とす
  */
@@ -97,7 +113,7 @@ describe("users 表への部分更新を全部見る", () => {
         const text = readFileSync(join(SRC, file), "utf8");
         const out: { where: string; key: string; body: string }[] = [];
         for (const m of text.matchAll(/new Update(?:Item)?Command\(\{/g)) {
-            const body = text.slice(m.index!, m.index! + 900).split(/\}\)\)/)[0];
+            const body = text.slice(m.index!, m.index! + 2000).split(/\}\)\)/)[0];
             if (!/TableName:\s*USERS_TABLE/.test(body)) continue;
             const key = body.match(/Key:\s*(\{[^}]*\})/)?.[1] ?? "";
             out.push({ where: `${file}:${text.slice(0, m.index!).split("\n").length}`, key, body });
@@ -116,7 +132,10 @@ describe("users 表への部分更新を全部見る", () => {
             const isProfile = PROFILE_KEYS.some((r) => r.test(u.key));
             const isOther = OTHER_KEYS.some((r) => r.test(u.key));
             expect(isProfile || isOther, `${u.where} の鍵 ${u.key} がプロフィールの行か分からない（どちらかの一覧に足す）`).toBe(true);
-            if (isProfile) {
+            // 墓石だけを書く更新（条件が `attribute_exists(deletedAt)`）は、逆に版を上げてはいけない
+            if (isProfile && /attribute_exists\(deletedAt\)/.test(u.body)) {
+                expect(u.body, `${u.where} が墓石の版を上げている`).not.toContain("BUMP_REV");
+            } else if (isProfile) {
                 expect(u.body, `${u.where} が rev を上げていない`).toContain("BUMP_REV}");
                 expect(u.body, `${u.where} の値に BUMP_REV_VALUES が無い`).toContain("...BUMP_REV_VALUES");
             }
