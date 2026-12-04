@@ -24,6 +24,7 @@ import { requireEnv } from "./env";
 import { getUserId, jsonError, JSON_HEADERS } from "./http";
 import { isUserId } from "./userId";
 import { assertLiveCaller } from "./liveCaller";
+import { BUMP_REV, BUMP_REV_VALUES } from "./profileRev";
 import {
     federatedDeps, federatedKey, filterValue, isProvider, linkedSubs, passwordKey, readFederatedRow, subField, unlinkedField, unlinkedSubField,
     FEDERATED_SIGNUP_FIELD, PROVIDERS, type FederatedRow, type Provider, type Revoker,
@@ -184,10 +185,11 @@ export const removeSigninMethod: APIGatewayProxyHandlerV2WithJWTAuthorizer = asy
         try {
             await ddb.send(new UpdateCommand({
                 TableName: USERS_TABLE, Key: { userId: uid },
-                UpdateExpression: `${update} REMOVE #f`,
+                // 版を上げる（`profileRev.ts`）。上げないと、同時の保存（行をまるごと置き直す側）に消される
+                UpdateExpression: `${update}, ${BUMP_REV} REMOVE #f`,
                 ConditionExpression: cond,
                 ExpressionAttributeNames: names,
-                ExpressionAttributeValues: values,
+                ExpressionAttributeValues: { ...values, ...BUMP_REV_VALUES },
             }));
         } catch (e) {
             if (errName(e) !== "ConditionalCheckFailedException") throw e;
@@ -202,10 +204,10 @@ export const removeSigninMethod: APIGatewayProxyHandlerV2WithJWTAuthorizer = asy
             if (revokeResult === "failed") {
                 await ddb.send(new UpdateCommand({
                     TableName: USERS_TABLE, Key: { userId: uid },
-                    UpdateExpression: "SET #f = :s REMOVE #u",
+                    UpdateExpression: `SET #f = :s, ${BUMP_REV} REMOVE #u`,
                     ConditionExpression: "attribute_not_exists(#f) AND attribute_not_exists(deletedAt)",
                     ExpressionAttributeNames: { "#f": subField(provider), "#u": unlinkedField(provider) },
-                    ExpressionAttributeValues: { ":s": target.sub },
+                    ExpressionAttributeValues: { ":s": target.sub, ...BUMP_REV_VALUES },
                 })).catch((e) => console.error("removeSigninMethod: 戻せませんでした", errName(e)));
                 return jsonError(503, REVOKE_FAILED_MESSAGE, "revoke_failed");
             }
@@ -230,10 +232,10 @@ export const removeSigninMethod: APIGatewayProxyHandlerV2WithJWTAuthorizer = asy
             // 残した行の番号をプロフィールに控える。退会のときに取り消しと掃除がこの行も扱う（`cleanupSubs`）
             await ddb.send(new UpdateCommand({
                 TableName: USERS_TABLE, Key: { userId: uid },
-                UpdateExpression: "SET #k = :s",
+                UpdateExpression: `SET #k = :s, ${BUMP_REV}`,
                 ConditionExpression: "attribute_not_exists(deletedAt)",
                 ExpressionAttributeNames: { "#k": unlinkedSubField(provider) },
-                ExpressionAttributeValues: { ":s": target.sub },
+                ExpressionAttributeValues: { ":s": target.sub, ...BUMP_REV_VALUES },
             })).catch((e) => {
                 // 控えが書けなくても解除は済んでいる（行には解除の印がある）。投げずに見張りに出すだけ（人の情報は出さない）
                 if (errName(e) !== "ConditionalCheckFailedException") {

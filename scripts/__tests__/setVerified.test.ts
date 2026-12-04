@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { createRequire } from "node:module";
+import { applyUpdate } from "../../api-user/src/__tests__/appleTestKit";
+import * as profileRev from "../../api-user/src/profileRev";
 
 const require = createRequire(import.meta.url);
-const { parseTarget, describeRow } = require("../set-verified.js");
+const { parseTarget, describeRow, verifiedUpdate, BUMP_REV, BUMP_REV_VALUES } = require("../set-verified.js");
 
 /**
  * 認証の印を運営が付ける道具の、書きにいく前の判定。
@@ -31,5 +33,24 @@ describe("書いてよい行か", () => {
     it("🔴 行が無い・退会済み（墓石）の行には書かない", () => {
         expect(describeRow(undefined).ok).toBe(false);
         expect(describeRow({ userId: "u", deletedAt: "2026-09-26T00:00:00Z" }).ok).toBe(false);
+    });
+});
+
+// 札 journey.photo-ios#828: 印を付ける・外す更新も版（rev）を上げる。上げないと、同時のプロフィールの保存
+// （読んだ版のまま行を置き直す `userProfile.ts`）が古い姿で上書きして、付けた印が黙って消える
+describe("印の更新は版を上げる", () => {
+    it("付ける・外すのどちらも rev を1つ上げる（rev の無い行は 0 から）", () => {
+        const on = verifiedUpdate(true, "2026-12-04T00:00:00.000Z");
+        expect(applyUpdate({ userId: "u", rev: 3 }, on.UpdateExpression, {}, on.ExpressionAttributeValues))
+            .toMatchObject({ verified: true, updatedAt: "2026-12-04T00:00:00.000Z", rev: 4 });
+        const off = verifiedUpdate(false, "2026-12-04T00:00:00.000Z");
+        const row = applyUpdate({ userId: "u", verified: true }, off.UpdateExpression, {}, off.ExpressionAttributeValues);
+        expect(row.verified).toBeUndefined();
+        expect(row.rev).toBe(1);
+    });
+
+    it("写しは api-user/src/profileRev.ts と同じ（台本は TypeScript を読めない）", () => {
+        expect(BUMP_REV).toBe(profileRev.BUMP_REV);
+        expect(BUMP_REV_VALUES).toEqual(profileRev.BUMP_REV_VALUES);
     });
 });

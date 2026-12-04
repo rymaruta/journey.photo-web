@@ -24,6 +24,7 @@ import {
 import { DeleteCommand, GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
 import { requireEnv } from "./env";
+import { BUMP_REV, BUMP_REV_VALUES } from "./profileRev";
 import { requestLinkNotice } from "./federatedNoticeClient";
 
 const USERS_TABLE = requireEnv("USERS_TABLE");
@@ -361,10 +362,13 @@ export async function markProfile(provider: Provider, sub: string, providerSub: 
     await ddb.send(new UpdateCommand({
         TableName: USERS_TABLE,
         Key: { userId: sub },
-        UpdateExpression: displayName ? "SET #f = :a, displayName = if_not_exists(displayName, :n)" : "SET #f = :a",
+        // 版を上げる（`profileRev.ts`）。上げないと、同時のプロフィールの保存が古い姿で置き直して番号が消える
+        UpdateExpression: displayName
+            ? `SET #f = :a, displayName = if_not_exists(displayName, :n), ${BUMP_REV}`
+            : `SET #f = :a, ${BUMP_REV}`,
         ConditionExpression: "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(#f) OR #f = :a)",
         ExpressionAttributeNames: { "#f": field },
-        ExpressionAttributeValues: { ":a": providerSub, ...(displayName ? { ":n": displayName } : {}) },
+        ExpressionAttributeValues: { ":a": providerSub, ...(displayName ? { ":n": displayName } : {}), ...BUMP_REV_VALUES },
     })).catch((e) => {
         if (errName(e) !== "ConditionalCheckFailedException") throw e;
     });
@@ -653,10 +657,11 @@ export async function unlinkAfterDelete(uid: string, profile: ProfileLike, ttl: 
             // 墓石から番号を消す（#295: 墓石に残すのは要るものだけ。取り消しが済めば要らない）
             await ddb.send(new UpdateCommand({
                 TableName: USERS_TABLE, Key: { userId: uid },
-                UpdateExpression: "REMOVE #f",
+                // 墓石でも版は上げる（`profileRev.ts`・プロフィールの行の部分更新はすべて上げる）
+                UpdateExpression: `REMOVE #f SET ${BUMP_REV}`,
                 ConditionExpression: "attribute_exists(deletedAt) AND #f = :s",
                 ExpressionAttributeNames: { "#f": field },
-                ExpressionAttributeValues: { ":s": sub },
+                ExpressionAttributeValues: { ":s": sub, ...BUMP_REV_VALUES },
             }));
         } catch (e) {
             if (errName(e) !== "ConditionalCheckFailedException") {

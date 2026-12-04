@@ -148,6 +148,28 @@ describe("DELETE /user/signin-methods/{provider}", () => {
         expect(method(r, "apple")).toEqual({ id: "apple", linked: false, removable: false });
     });
 
+    // 札 journey.photo-ios#828: プロフィールの行の部分更新は版を上げる（`profileRev.ts`）。上げないと、同時の
+    // プロフィールの保存（読んだ版のまま置き直す）が古い姿で書き戻し、外したはずの番号が戻る・印が消える
+    it("🔴 プロフィールの行を書くたびに版（rev）を上げる（解除・控え・戻し）", async () => {
+        seed({ appleSub: "001.apple", rev: 2 }, { "apple#001.apple": appleRow() });
+        expect((await call(removeSigninMethod, ev("apple"))).statusCode).toBe(200);
+        expect(users.table.get(ME)!.rev, "解除").toBe(3);
+
+        users = fakeUsersTable();
+        db.send.mockReset().mockImplementation(users.send);
+        seed({ appleSub: "001.apple", rev: 2 }, { "apple#001.apple": appleRow() });
+        revokeResult = "rejected";
+        expect((await call(removeSigninMethod, ev("apple"))).statusCode).toBe(200);
+        expect(users.table.get(ME)!.rev, "解除と控え").toBe(4);
+
+        users = fakeUsersTable();
+        db.send.mockReset().mockImplementation(users.send);
+        seed({ appleSub: "001.apple" }, { "apple#001.apple": appleRow() });
+        revokeResult = "failed";
+        expect((await call(removeSigninMethod, ev("apple"))).statusCode).toBe(503);
+        expect(users.table.get(ME)!.rev, "解除と戻し（rev の無い行は 0 から）").toBe(2);
+    });
+
     it("Google: 取り消しはせず、行と googleSub を消す", async () => {
         seed({ googleSub: "g-1" }, { "google#g-1": googleRow() });
         expect((await call(removeSigninMethod, ev("google"))).statusCode).toBe(200);
@@ -244,7 +266,7 @@ describe("DELETE /user/signin-methods/{provider}", () => {
         seed({ appleSub: "001.apple" }, { "apple#001.apple": appleRow() });
         revokeResult = "rejected";
         db.send.mockImplementation(async (c: any) => {
-            if (c.constructor.name === "UpdateCommand" && c.input.Key.userId === ME && c.input.UpdateExpression === "SET #k = :s") {
+            if (c.constructor.name === "UpdateCommand" && c.input.Key.userId === ME && c.input.UpdateExpression.startsWith("SET #k = :s")) {
                 throw Object.assign(new Error("t"), { name: "ProvisionedThroughputExceededException" });
             }
             return users.send(c);

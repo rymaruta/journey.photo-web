@@ -96,16 +96,29 @@ export function evalCondition(expr: string | undefined, row: Row | undefined, na
     return or();
 }
 
-/** 更新式（SET a = :v, b = if_not_exists(b, :n) / REMOVE a, b）を当てる */
+/**
+ * 更新式（SET a = :v, b = if_not_exists(b, :n), c = if_not_exists(c, :z) + :one / REMOVE a, b）を当てる。
+ * 右辺は1つの値か、2つの値の足し算・引き算（版番号を上げる `profileRev.ts` の形）。
+ * 右辺は**書く前の行**で読む（DynamoDB と同じ）
+ */
 export function applyUpdate(row: Row, expr: string, names: Input = {}, values: Input = {}): Row {
     const out = { ...row };
     const name = (t: string) => (t.startsWith("#") ? names[t] : t);
+    const term = (t: string): unknown => {
+        const ine = t.match(/^if_not_exists\(([#\w]+),\s*(:\w+)\)$/);
+        if (ine) return row[name(ine[1])] ?? values[ine[2]];
+        return t.startsWith(":") ? values[t] : row[name(t)];
+    };
     for (const m of expr.matchAll(/(SET|REMOVE)\s+(.*?)(?=\s+(?:SET|REMOVE)\s+|$)/g)) {
         for (const part of m[2].split(/,(?![^(]*\))/).map((p) => p.trim()).filter(Boolean)) {
             if (m[1] === "REMOVE") { delete out[name(part)]; continue; }
-            const [lhs, rhs] = part.split("=").map((p) => p.trim());
-            const ine = rhs.match(/^if_not_exists\(([#\w]+),\s*(:\w+)\)$/);
-            out[name(lhs)] = ine ? (out[name(ine[1])] ?? values[ine[2]]) : values[rhs];
+            const eq = part.indexOf("=");
+            const lhs = part.slice(0, eq).trim();
+            const rhs = part.slice(eq + 1).trim();
+            const arith = rhs.match(/^(.+?)\s*([+-])\s*(:\w+)$/);
+            out[name(lhs)] = arith
+                ? (term(arith[1].trim()) as number) + (arith[2] === "+" ? 1 : -1) * (term(arith[3]) as number)
+                : term(rhs);
         }
     }
     return out;
