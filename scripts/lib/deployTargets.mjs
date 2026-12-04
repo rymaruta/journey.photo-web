@@ -42,6 +42,11 @@
 export const SHARED = [
     ".github/workflows/deploy-api.yml",
     "scripts/lib/deployTargets.mjs",
+    // **管理APIも読む言葉の判定**（`api/src/photosMutate.ts` が import する・札 journey.photo-ios#827）。
+    // 語を足したのに管理APIだけ古い一覧のまま、を作らない
+    "api-user/src/contentFilter.ts",
+    "api-user/src/data/blockedTerms.json",
+    "api-user/src/http.ts",
 ];
 
 /**
