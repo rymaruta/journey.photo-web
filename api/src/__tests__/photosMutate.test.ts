@@ -125,3 +125,18 @@ describe("pickEditableFields: 値も整える", () => {
         expect((out.description as { ja: string[] }).ja.length).toBe(50);
     });
 });
+
+// 札 journey.photo-ios#827: この口は持ち主も通るので、おすすめ（運営が選ぶ）は管理者だけ
+describe("pickEditableFields: featured は管理者だけ", () => {
+    it("既定（持ち主）では捨てる", () => {
+        expect("featured" in pickEditableFields({ featured: true })).toBe(false);
+        expect("featured" in pickEditableFields({ featured: false })).toBe(false);
+    });
+    it("管理者なら通す（false は属性ごと落とす）", () => {
+        expect(pickEditableFields({ featured: true }, { admin: true }).featured).toBe(true);
+        const off = pickEditableFields({ featured: false }, { admin: true });
+        expect("featured" in off).toBe(true);
+        expect(off.featured).toBeUndefined();
+        expect("featured" in pickEditableFields({ featured: "true" }, { admin: true })).toBe(false);
+    });
+});

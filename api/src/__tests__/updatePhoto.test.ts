@@ -542,3 +542,80 @@ describe("updatePhoto: おおよその座標（geoApprox）の扱い", () => {
         expect("coords" in sent()).toBe(false);
     });
 });
+
+/**
+ * **おすすめは管理者だけ・言葉の判定は api-user と同じ**（2026-12-04・札 journey.photo-ios#827）。
+ * この口は「管理者 **または** 持ち主」なので、持ち主が自分の写真に `featured` を立てられ、
+ * ひどい言葉の題も素通りしていた（api-user の `PUT /photos/{id}` は断っていた＝緩い方が実際の仕様）
+ */
+describe("updatePhoto: おすすめは管理者だけ", () => {
+    it("持ち主が featured を送っても付かない（黙って捨てる）", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", published: true });
+        const res = await invoke(ev("p1", { featured: true, location: "京都" }));
+        expect(res.statusCode).toBe(200);
+        const updates = mockUpdatePhotoFields.mock.calls[0][1] as Record<string, unknown>;
+        expect("featured" in updates, "持ち主がおすすめに載せられる").toBe(false);
+        expect(updates.location).toBe("京都");
+    });
+
+    it("持ち主は featured を外すこともできない（触らない）", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", published: true, featured: true });
+        await invoke(ev("p1", { featured: false }));
+        const updates = mockUpdatePhotoFields.mock.calls[0][1] as Record<string, unknown>;
+        expect("featured" in updates).toBe(false);
+    });
+
+    it("管理者は付けられ、外すと属性ごと落とす", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "someone", published: true });
+        await invoke(ev("p1", { featured: true }, "admin-sub", "[admin]"));
+        expect((mockUpdatePhotoFields.mock.calls[0][1] as Record<string, unknown>).featured).toBe(true);
+        mockUpdatePhotoFields.mockClear();
+        await invoke(ev("p1", { featured: false }, "admin-sub", "[admin]"));
+        const updates = mockUpdatePhotoFields.mock.calls[0][1] as Record<string, unknown>;
+        expect("featured" in updates, "外していない").toBe(true);
+        expect(updates.featured).toBeUndefined();
+    });
+});
+
+describe("updatePhoto: ひどい言葉は保存しない（api-user と同じ判定）", () => {
+    const bad = "死ね";
+    const cases: Array<[string, unknown]> = [
+        ["title", { ja: bad, en: "" }],
+        ["description", { ja: ["きれいな夕日", bad] }],
+        ["location", bad],
+        ["category", bad],
+        ["tags", ["夕日", bad]],
+    ];
+
+    it.each(cases)("持ち主の %s は 400 content_rejected で、書かない", async (key, value) => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", published: true });
+        const res = await invoke(ev("p1", { [key]: value }));
+        expect(res.statusCode).toBe(400);
+        const body = JSON.parse(res.body) as { code?: string; matched?: string };
+        expect(body.code).toBe("content_rejected");
+        expect(body.matched).toBeTruthy();
+        expect(mockUpdatePhotoFields).not.toHaveBeenCalled();
+    });
+
+    it("管理者も断る（api-user は管理者を言葉の判定から外していない）", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "someone", published: true });
+        const res = await invoke(ev("p1", { title: { ja: bad, en: "" } }, "admin-sub", "[admin]"));
+        expect(res.statusCode).toBe(400);
+        expect(mockUpdatePhotoFields).not.toHaveBeenCalled();
+    });
+
+    it("保存済みの文は見ない（非公開にする保存を止めない）", async () => {
+        mockGetPhotoById.mockResolvedValue({
+            id: "p1", userId: "owner", published: true, title: { ja: bad },
+        });
+        const res = await invoke(ev("p1", { published: false, title: { ja: bad, en: "" } }));
+        expect(res.statusCode).toBe(200);
+        expect(mockUpdatePhotoFields).toHaveBeenCalled();
+    });
+
+    it("ふつうの言葉は通す", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", published: true });
+        const res = await invoke(ev("p1", { title: { ja: "キレイ プールの夕日", en: "" }, tags: ["雰囲気", "滞在中"] }));
+        expect(res.statusCode).toBe(200);
+    });
+});
