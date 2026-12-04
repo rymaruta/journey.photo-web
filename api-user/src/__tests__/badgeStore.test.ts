@@ -113,6 +113,10 @@ describe("refreshBadges", () => {
         expect(all).toHaveLength(2);
         expect(all[1].input.Item).toMatchObject({ bio: "新しい自己紹介", rev: 3 });
         expect(pushNotification).toHaveBeenCalledTimes(1);
+        // 読み直しは強い読み（`supporterStore.ts` と同じ・2026-12-04 判断）
+        const gets = send.mock.calls.map((c) => c[0]).filter((c) => c.constructor.name === "GetCommand");
+        expect(gets[0].input.ConsistentRead).toBeUndefined();
+        expect(gets[1].input.ConsistentRead).toBe(true);
     });
 
     it("rev の無い古い行も通す（rev を持たない・rev = 0 を許す条件）", async () => {

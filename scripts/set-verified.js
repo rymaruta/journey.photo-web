@@ -38,6 +38,26 @@ function parseTarget(input) {
     return null;
 }
 
+/**
+ * 版番号を上げる SET の1節（`api-user/src/profileRev.ts` と同じ文。台本は TypeScript を読めないので写す。
+ * ずれは `scripts/__tests__/setVerified.test.ts` が見張る・札 journey.photo-ios#828）
+ */
+const BUMP_REV = "rev = if_not_exists(rev, :revZero) + :revOne";
+const BUMP_REV_VALUES = { ":revZero": 0, ":revOne": 1 };
+
+/**
+ * 印を付ける・外す更新の式。**版番号（rev）を上げる。** 上げないと、同時のプロフィールの保存
+ * （行をまるごと置き直す `userProfile.ts`）が古い姿で上書きして、付けた印が黙って消える
+ */
+function verifiedUpdate(next, nowIso) {
+    return {
+        UpdateExpression: next
+            ? `SET verified = :v, updatedAt = :now, ${BUMP_REV}`
+            : `REMOVE verified SET updatedAt = :now, ${BUMP_REV}`,
+        ExpressionAttributeValues: { ...(next ? { ":v": true } : {}), ":now": nowIso, ...BUMP_REV_VALUES },
+    };
+}
+
 /** 行を読んで、付けてよい状態か（生きている行か）を言葉にする */
 function describeRow(row) {
     if (!row) return { ok: false, reason: "プロフィールの行が無い（別の ID か、まだ一度もプロフィールを開いていない）" };
@@ -85,14 +105,13 @@ async function main() {
     await ddb.send(new UpdateCommand({
         TableName: USERS_TABLE,
         Key: { userId },
-        UpdateExpression: next ? "SET verified = :v, updatedAt = :now" : "REMOVE verified SET updatedAt = :now",
+        ...verifiedUpdate(next, new Date().toISOString()),
         ConditionExpression: "attribute_exists(userId) AND attribute_not_exists(deletedAt)",
-        ExpressionAttributeValues: next ? { ":v": true, ":now": new Date().toISOString() } : { ":now": new Date().toISOString() },
     }));
     console.log(`  印を${next ? "付けました" : "外しました"}。サイトの静的ページには次の再ビルドで出ます（アプリは開き直すと出ます）。`);
 }
 
-module.exports = { parseTarget, describeRow };
+module.exports = { parseTarget, describeRow, verifiedUpdate, BUMP_REV, BUMP_REV_VALUES };
 
 if (require.main === module) {
     main().catch((e) => {

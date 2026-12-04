@@ -69,7 +69,9 @@ export async function refreshBadges(
         const res = await ddb.send(new GetCommand({
             TableName: USERS_TABLE,
             Key: { userId },
-            // 置き直すので行をまるごと読む（射影を付けない）
+            // 置き直すので行をまるごと読む（射影を付けない）。競合のあとは強い読み（`supporterStore.ts` と同じ・
+            // 結果整合だと古い rev を読み直して外れ続ける・2026-12-04 判断）
+            ...(attempt > 0 ? { ConsistentRead: true } : {}),
         }));
         const row = res.Item as ({ badges?: unknown; rev?: unknown; deletedAt?: unknown; supporter?: unknown } & Record<string, unknown>) | undefined;
         // 墓石（退会済み）→ 何も渡さない・書かない

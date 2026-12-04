@@ -383,6 +383,13 @@ describe("removePinnedPhoto", () => {
             .mockResolvedValueOnce({});
         expect(await removePinnedPhoto("u1", "p1")).toBe(true);
         expect(savedProfile().pinnedPhotoIds).toEqual(["z"]);
+        // 読み直しは強い読み（結果整合だと古い rev を読んで外れ続ける・2026-12-04 判断）
+        const gets = commands.filter((c) => c.type === "Get" && c.input.TableName !== process.env.PHOTOS_TABLE);
+        expect(gets[0].input.ConsistentRead).toBeUndefined();
+        expect(gets[1].input.ConsistentRead).toBe(true);
+        // 墓石の上は通らない（札 journey.photo-ios#831）
+        const puts = commands.filter((c) => c.type === "Put");
+        expect(puts.every((c) => String(c.input.ConditionExpression).includes("attribute_not_exists(deletedAt)"))).toBe(true);
     });
 
     // 落ちたことを黙って飲むと、呼び出し側が「外せた」と思って行を消し、

@@ -436,10 +436,31 @@ async function releaseUsername(username: string, ownerId: string): Promise<void>
     }
 }
 
-async function getProfile(userId: string): Promise<UserProfile | null> {
+/**
+ * @param consistent 強い読み（競合したあとの読み直し。`supporterStore.ts` と同じ。結果整合の読みだと
+ *   古い rev を読み直して同じ条件で外れ続け、やり直しの回数を使い切る・2026-12-04 判断・札 journey.photo-ios#828）
+ */
+/**
+ * 行をまるごと置き直すときの条件: 読んだときから誰も書いていない、**かつ墓石でない**。
+ *
+ * rev を持たない既存データ（この仕組みを入れる前の item）も通す。DynamoDB は値どうしの比較を
+ * 許さないので、分岐は JS 側で作る。
+ *
+ * 🔴 **墓石を条件で弾く**（2026-12-04 判断・札 journey.photo-ios#831）。墓石（`account.ts` の退会）は
+ * rev を持たない Put で置かれる。rev の無い（0 の）行を読んだ保存は `attribute_not_exists(rev)` で
+ * 墓石の上も通り、**生きたプロフィールで墓石を上書きして退会を取り消していた**
+ */
+function profileGuard(rev: number): string {
+    return rev === 0
+        ? "(attribute_not_exists(userId) OR attribute_not_exists(rev) OR rev = :rev) AND attribute_not_exists(deletedAt)"
+        : "rev = :rev AND attribute_not_exists(deletedAt)";
+}
+
+async function getProfile(userId: string, consistent = false): Promise<UserProfile | null> {
     const res = await ddb.send(new GetItemCommand({
         TableName: USERS_TABLE,
         Key: marshall({ userId }),
+        ...(consistent ? { ConsistentRead: true } : {}),
     }));
     if (!res.Item) return null;
     return unmarshall(res.Item) as UserProfile;
@@ -489,7 +510,7 @@ async function createProfileIfMissing(userId: string): Promise<void> {
 export async function removePinnedPhoto(userId: string, photoId: string): Promise<boolean> {
     try {
         for (let attempt = 0; attempt <= PROFILE_WRITE_RETRIES; attempt++) {
-            const base = await getProfile(userId);
+            const base = await getProfile(userId, attempt > 0);
             // 行が無い / 墓石 / そもそも留めていない → やることが無い
             if (!base || isDeletedProfile(base)) return true;
             const cur = Array.isArray(base.pinnedPhotoIds)
@@ -499,9 +520,7 @@ export async function removePinnedPhoto(userId: string, photoId: string): Promis
             const next = cur.filter((id) => id !== photoId);
             const rev = typeof (base as { rev?: unknown }).rev === "number"
                 ? (base as unknown as { rev: number }).rev : 0;
-            const guard = rev === 0
-                ? "attribute_not_exists(userId) OR attribute_not_exists(rev) OR rev = :rev"
-                : "rev = :rev";
+            const guard = profileGuard(rev);
             const profile = {
                 ...mergeProfile(base, userId, { pinnedPhotoIds: next.length > 0 ? next : undefined }),
                 rev: rev + 1,
@@ -1063,6 +1082,8 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         let pinLimitCurrent: string[] = [];
         // 選んだメダルを持っていなかった（そのとき読んだ行で見る）
         let badgeNotOwned = false;
+        // 読み直したら墓石だった（保存の途中で退会した）
+        let deletedMidway = false;
         for (let attempt = 0; attempt <= PROFILE_WRITE_RETRIES; attempt++) {
             if (displayBadge && !ownsBadge((base as { badges?: unknown } | null)?.badges, displayBadge)) {
                 badgeNotOwned = true;
@@ -1093,11 +1114,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             }
             const rev = typeof (base as { rev?: unknown } | null)?.rev === "number"
                 ? (base as unknown as { rev: number }).rev : 0;
-            // rev を持たない既存データ（この仕組みを入れる前の item）も通す。
-            // DynamoDB は値どうしの比較を許さないので、分岐は JS 側で作る。
-            const guard = rev === 0
-                ? "attribute_not_exists(userId) OR attribute_not_exists(rev) OR rev = :rev"
-                : "rev = :rev";
+            const guard = profileGuard(rev);
             profile = {
                 ...mergeProfile(base, userId, changes),
                 // **行が無い人の行を作るときは、作った時刻を書く**（`createProfileIfMissing` と同じ）。
@@ -1118,8 +1135,16 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
                 break;
             } catch (e) {
                 if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
-                base = await getProfile(userId);   // 競合。読み直して重ね直す
+                base = await getProfile(userId, true);   // 競合。読み直して重ね直す
+                // 途中で退会していたら止める（重ね直すと墓石の上に生きた行を組む。条件でも弾くが、回数を使い切らせない）
+                if (isDeletedProfile(base)) { deletedMidway = true; break; }
             }
+        }
+        if (deletedMidway) {
+            if (hasUsernameKey && username && username !== prev?.username) {
+                await releaseUsername(username, userId);
+            }
+            return { statusCode: 410, headers: JSON_HEADERS, body: JSON.stringify({ error: "このアカウントは削除されています" }) };
         }
         if (badgeNotOwned) {
             if (usernameReserved) { await releaseUsername(usernameReserved, userId); }
