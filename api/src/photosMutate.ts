@@ -8,6 +8,10 @@ import { requestSiteRebuild } from "./rebuild";
 import { invalidateUploads } from "./cdnInvalidate";
 import { requireEnv } from "./env";
 import { dropTrunkPlaceOkQuietly } from "./trunkLabelPlaceDrop";
+// **言葉の判定は api-user のものを読む**（2026-12-04 判断・札 journey.photo-ios#827）。写すと語の一覧と
+// 当て方が2つに割れ、緩い方の口が実際の仕様になる（この口は持ち主も叩ける）。esbuild が束ねるので配る物に入る。
+// あちらを直したら両方を配る（`scripts/lib/deployTargets.mjs` の `SHARED`）
+import { rejectBlockedText } from "../../api-user/src/contentFilter";
 import {
     sanitizeExif, sanitizeText, sanitizeDate, dateWasRejected, sanitizeTags,
     sanitizeTitle, sanitizeDescription, sameStoredValue,
@@ -41,7 +45,10 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
  *     （sanitizeExif は既知のキーだけを通し、GPS を明示的に落とす）
  *   - tags を数千件、title を深くネストしたオブジェクト、なども通った
  */
-export function pickEditableFields(body: Record<string, unknown>): Record<string, unknown> {
+export function pickEditableFields(
+    body: Record<string, unknown>,
+    { admin = false }: { admin?: boolean } = {},
+): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     const put = (key: string, value: unknown) => {
         // キーが body にあるときだけ触る。値が空になった場合も
@@ -62,9 +69,12 @@ export function pickEditableFields(body: Record<string, unknown>): Record<string
     put("exif", sanitizeExif(body.exif));
     // 公開状態は真偽値だけ。文字列の "false" などを通さない
     if (typeof body.published === "boolean") out.published = body.published;
-    // **おすすめ（運営が選ぶ）。** 真偽値だけ。`false` は属性ごと落とす
-    // ——「印が無い」と「印が false」の2通りを作らない（タグで一度踏んだ型）
-    if (typeof body.featured === "boolean") out.featured = body.featured ? true : undefined;
+    // **おすすめ（運営が選ぶ）は管理者だけ。** 真偽値だけ。`false` は属性ごと落とす
+    // ——「印が無い」と「印が false」の2通りを作らない（タグで一度踏んだ型）。
+    // 持ち主の回は黙って捨てる（2026-12-04 判断・札 journey.photo-ios#827）。この口は持ち主も通るので、
+    // 管理者に限っていなかった頃は、自分の写真に `{"featured": true}` を送るだけでホームの
+    // 「おすすめ」の先頭に載せられた。断らずに捨てるのは、ほかの受け付けない項目（userId など）と同じ扱い
+    if (admin && typeof body.featured === "boolean") out.featured = body.featured ? true : undefined;
     return out;
 }
 
@@ -120,7 +130,16 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
         }
 
-        const fields = pickEditableFields(body);
+        // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。対の `api-user/src/photoUpdate.ts` と同じ線:
+        //   - **変えた項目だけを見る**——保存済みの文で断ると、その写真を非公開にする保存まで止まる
+        //   - 見るのは保存する形（整えたあと）。題・説明・撮影地・カテゴリ・タグ
+        //   - **管理者も見る**（api-user は管理者を言葉の判定から外していない。外すのは枚数の上限だけ）
+        const fields = pickEditableFields(body, { admin: isAdmin(event) });
+        const changedText = ["title", "description", "location", "category", "tags"]
+            .filter((k) => k in fields && !sameStoredValue(fields[k], (photo as Record<string, unknown>)[k]))
+            .map((k) => fields[k]);
+        const rejectedText = rejectBlockedText(...changedText);
+        if (rejectedText) return rejectedText;
         const updates: Record<string, unknown> = { ...fields, updatedAt: new Date().toISOString() };
         // 公開一覧用 GSI の印（対の api-user/src/photoUpdate.ts と同じ）。
         // `updatePhotoFields` は undefined を REMOVE に倒すので、

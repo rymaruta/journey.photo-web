@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pickDeployTargets, SHARED } from "../lib/deployTargets.mjs";
 
@@ -153,5 +153,55 @@ describe("ワークフローに配線されている", () => {
     // 2026-11-30 判断: checkout の版は見ない（`@v4` に決め打ちすると、dependabot が Actions を上げる PR が毎回ここで落ちる。#763）
     it("履歴を全部取っている（差分に要る）", () => {
         expect(config).toMatch(/uses: actions\/checkout@v\d+\n\s+with:\n\s+fetch-depth: 0/);
+    });
+});
+
+/**
+ * **管理API（`api/`）が読む `api-user/` のファイルは、変えたら両方配る**（2026-12-04 判断・札 journey.photo-ios#827）。
+ *
+ * `api/src/photosMutate.ts` は言葉の判定を `api-user/src/contentFilter.ts` から読む（写さない）。
+ * esbuild が束ねるので配る物には入るが、`api-user/` だけの変更は「user だけ配る」に落ちる
+ * ——語を足したのに管理APIだけ古い一覧のまま、になる。だから `SHARED` に入れてある。
+ * 一覧を手で持つとずれるので、**import を辿って**突き合わせる。
+ */
+describe("管理APIが読む api-user/ のファイルは SHARED に在る", () => {
+    const ROOT = join(__dirname, "..", "..");
+    const IMPORT = /^\s*import\s+(?!type\b)[^;]*?from\s+["']([^"']+)["']/gm;
+
+    /** `api/src` の本体（試験を除く）から `api-user/` へ出る import を辿り、着いたファイルを集める */
+    const reached = (() => {
+        const seen = new Set<string>();
+        const visit = (file: string) => {
+            const rel = file.slice(ROOT.length + 1).replace(/\\/g, "/");
+            if (seen.has(rel)) return;
+            seen.add(rel);
+            if (!file.endsWith(".ts")) return;
+            for (const m of readFileSync(file, "utf8").matchAll(IMPORT)) {
+                if (!m[1].startsWith(".")) continue;
+                const base = join(file, "..", m[1]);
+                const target = [base, `${base}.ts`].find((p) => {
+                    try { return readFileSync(p) && true; } catch { return false; }
+                });
+                if (target) visit(target);
+            }
+        };
+        const apiSrc = join(ROOT, "api", "src");
+        for (const name of readdirSync(apiSrc)) {
+            if (name.endsWith(".ts")) visit(join(apiSrc, name));
+        }
+        return [...seen].filter((p) => p.startsWith("api-user/"));
+    })();
+
+    it("辿れている（photosMutate が contentFilter を読む）", () => {
+        expect(reached).toContain("api-user/src/contentFilter.ts");
+    });
+
+    it("着いたファイルはすべて SHARED に在る", () => {
+        for (const p of reached) expect(SHARED, `${p} が SHARED に入っていない`).toContain(p);
+    });
+
+    it("変えたら両方配る", () => {
+        expect(pickDeployTargets({ eventName: "push", changed: ["api-user/src/data/blockedTerms.json"] }))
+            .toMatchObject({ admin: true, user: true });
     });
 });
