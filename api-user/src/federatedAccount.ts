@@ -24,6 +24,7 @@ import {
 import { DeleteCommand, GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
 import { requireEnv } from "./env";
+import { BUMP_REV, BUMP_REV_VALUES } from "./profileRev";
 import { requestLinkNotice } from "./federatedNoticeClient";
 
 const USERS_TABLE = requireEnv("USERS_TABLE");
@@ -354,17 +355,24 @@ async function createProfile(sub: string, displayName: string | undefined, signu
 
 /**
  * プロフィールに提供元の番号を書く。名前は**無いときだけ**入れる。
- * 🔴 別の ID と結び済みの番号は上書きしない（条件で止める）
+ * 🔴 別の ID と結び済みの番号は上書きしない（条件で止める）。同じ番号で書き足すものが無いときも書かない
  */
 export async function markProfile(provider: Provider, sub: string, providerSub: string, displayName: string | undefined): Promise<void> {
     const field = subField(provider);
     await ddb.send(new UpdateCommand({
         TableName: USERS_TABLE,
         Key: { userId: sub },
-        UpdateExpression: displayName ? "SET #f = :a, displayName = if_not_exists(displayName, :n)" : "SET #f = :a",
-        ConditionExpression: "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(#f) OR #f = :a)",
+        // 版を上げる（`profileRev.ts`）。上げないと、同時のプロフィールの保存が古い姿で置き直して番号が消える
+        UpdateExpression: displayName
+            ? `SET #f = :a, displayName = if_not_exists(displayName, :n), ${BUMP_REV}`
+            : `SET #f = :a, ${BUMP_REV}`,
+        // **書くものが無ければ書かない**（2026-12-04 判断）。同じ番号が既にあり、名前も入っている（か渡されない）なら
+        // 条件で外す——サインインのたびに版が上がり、その間の保存が無駄に読み直しになるのを防ぐ
+        ConditionExpression: displayName
+            ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(#f) OR (#f = :a AND attribute_not_exists(displayName)))"
+            : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND attribute_not_exists(#f)",
         ExpressionAttributeNames: { "#f": field },
-        ExpressionAttributeValues: { ":a": providerSub, ...(displayName ? { ":n": displayName } : {}) },
+        ExpressionAttributeValues: { ":a": providerSub, ...(displayName ? { ":n": displayName } : {}), ...BUMP_REV_VALUES },
     })).catch((e) => {
         if (errName(e) !== "ConditionalCheckFailedException") throw e;
     });
@@ -653,6 +661,8 @@ export async function unlinkAfterDelete(uid: string, profile: ProfileLike, ttl: 
             // 墓石から番号を消す（#295: 墓石に残すのは要るものだけ。取り消しが済めば要らない）
             await ddb.send(new UpdateCommand({
                 TableName: USERS_TABLE, Key: { userId: uid },
+                // 🔴 **墓石の版は上げない**（2026-12-04 確かめ役の指摘）。墓石は rev を持たない Put で置かれるので、
+                // ここで上げると rev が 1 になり、rev=1 の生きた行を読んでいた保存の条件（`rev = :rev`）を通してしまう
                 UpdateExpression: "REMOVE #f",
                 ConditionExpression: "attribute_exists(deletedAt) AND #f = :s",
                 ExpressionAttributeNames: { "#f": field },
