@@ -65,7 +65,7 @@ describe("placeParts", () => {
             if (g.country === "日本") {
                 if (g.prefecture && !PREFECTURES.includes(g.prefecture)) missing.add(g.prefecture);
             } else {
-                for (const v of [g.prefecture, g.city]) if (v && !OVERSEAS_AREAS.includes(v) && !OVERSEAS_AREAS_IN_CONTEXT.includes(v)) missing.add(v);
+                for (const v of [g.prefecture, g.city]) if (v && !COUNTRIES.includes(v) && !OVERSEAS_AREAS.includes(v) && !OVERSEAS_AREAS_IN_CONTEXT.includes(v)) missing.add(v);
             }
         }
         expect([...missing], "placeName.ts の表に足すこと").toEqual([]);
@@ -86,10 +86,11 @@ describe("placeParts", () => {
 
     it("短い名前・方角だけの名前は OVERSEAS_AREAS に入れない（OVERSEAS_AREAS_IN_CONTEXT へ）", () => {
         const generic = /^(北|南|東|西|中|中央|北西|北東|南西|南東|中部|北部|南部|東部|西部)(部)?(州|県|地方|区|地域|郡)$/;
+        // 2026-12-04: 「市」で終わる名前は1語でも市区町村と読まれる（`areaKind` の CITY）ので、短くても足してよい（フエ市・南京市）
         // 2026-10-11 より前に入っていた名前（北区・南区・中区など）は対象外——今回の範囲で増やさない見張り
         const added = OVERSEAS_AREAS.slice(OVERSEAS_AREAS.indexOf("ラージャスターン州"));
         expect(added.length).toBeGreaterThan(0);
-        expect(added.filter((n) => [...n].length <= 3 || generic.test(n))).toEqual([]);
+        expect(added.filter((n) => ([...n].length <= 3 && !/市$/.test(n)) || generic.test(n))).toEqual([]);
         expect(OVERSEAS_AREAS_IN_CONTEXT.filter((n) => OVERSEAS_AREAS.includes(n))).toEqual([]);
     });
 });
