@@ -35,8 +35,8 @@ describe("作例の撮影日時から月を読む", () => {
     it("月ごとの枚数と、節の末尾の1行（日付の無い作例は数に入れない）", () => {
         const list = [{ takenAt: "2016-10-14" }, { takenAt: "Taken on 2 October 2010" }, { takenAt: "2011年4月1日" }, { takenAt: "2003" }, {}];
         expect(takenMonthCounts(list)).toEqual({ counts: [{ month: 4, count: 1 }, { month: 10, count: 2 }], dated: 3 });
-        expect(takenMonthLine(list, true)).toBe("作例が撮られた月（撮影日の分かる3枚）: 4月 1枚、10月 2枚");
-        expect(takenMonthLine(list, false)).toBe("Months the example photos were taken (3 with a known date): Apr 1, Oct 2");
+        expect(takenMonthLine(list, true)).toBe("写真が撮られた月（撮影日の分かる3枚）: 4月 1枚、10月 2枚");
+        expect(takenMonthLine(list, false)).toBe("Months the photos were taken (3 with a known date): Apr 1, Oct 2");
         expect(takenMonthLine([{ takenAt: "2003" }], true)).toBeNull();
     });
 });

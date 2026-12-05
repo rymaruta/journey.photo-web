@@ -3,11 +3,12 @@ import type { Spot } from "../../lib/data/spots";
 import type { Photo } from "../../lib/data/photos";
 
 /**
- * 🔴 **写真が0枚の観光スポットの頁は検索に出さない**（2026-11-29 判断・札 journey.photo-ios#701 の案1・owner 承認）。
+ * 🔴 **質の基準に届かない観光スポットの頁は検索に出さない**（2026-11-29 判断・札 journey.photo-ios#701 の案1で
+ * 「写真0枚」、2026-12-05 判断で「質の基準」に上げた・`spotPageIndexable`）。
  *
- * - 写真0枚: `noindex, follow` で、`sitemap-spots.xml` に載らない（頁は建てる）
- * - 写真1枚以上（代表写真・作例・結ばれた利用者の公開写真のどれか）: index で、サイトマップに載る
- * - 写真が入れば次のビルドで戻る（手で戻す印は無い）。題・説明は写真の有無で変えない（案2「4週間変えない」）
+ * - 基準に届かない: `noindex, follow` で、`sitemap-spots.xml` に載らない（頁は建てる）
+ * - 基準に届く（結ばれた利用者の公開写真が1枚以上、または写真と固有の文が十分）: index で、サイトマップに載る
+ * - 届けば次のビルドで戻る（手で戻す印は無い）。題・説明は基準の判定で変えない
  *
  * 台帳と写真を差し替えて、頁の `generateMetadata` とサイトマップを同じ入力で見る。
  */
@@ -21,7 +22,7 @@ vi.mock("../../lib/server/photos", async (orig) => ({
 
 import { generateMetadata as spotMetadata } from "../spots/[slug]/page";
 import { sitemapGroups } from "../../lib/server/sitemap";
-import { spotPageHasPhotos, spotPageHasEditorialPhotos } from "../../lib/server/spotPagePhotos";
+import { spotPageIndexable, spotPageHasEditorialPhotos, SPOT_INDEX_RULE } from "../../lib/server/spotPagePhotos";
 import { resetSpotAutoLinkCache } from "../../lib/server/spotAutoLinks";
 import { INDEXABLE_ROBOTS, NOINDEX_FOLLOW_ROBOTS, siteConfig } from "../../lib/utils/seo";
 
@@ -47,6 +48,12 @@ function spot(slug: string, over: Partial<Spot> = {}): Spot {
 const withCover = (slug: string): Partial<Spot> => ({
     coverImage: { src: `/images/spots/${slug}.jpg`, alt: slug, credit: "運営", license: "owner", checkedAt: "2026-09-25", verifiedPlace: true },
 });
+/** 代表写真1枚と、固有の文が長い頁（写真1〜2枚でも載る形・`SPOT_INDEX_RULE.longText`） */
+const withCoverAndText = (slug: string, chars: number = SPOT_INDEX_RULE.longText): Partial<Spot> => ({
+    ...withCover(slug),
+    // 見どころ（「見どころ」4字）と合わせて chars 字にする
+    description: "い".repeat(chars - 4),
+});
 
 const userPhoto = (id: string, spotId: string, over: Record<string, unknown> = {}) => ({
     id, src: `https://journey-photo.com/uploads/u1/${id}.jpg`, published: true, spotId,
@@ -64,16 +71,42 @@ beforeEach(() => {
     resetSpotAutoLinkCache();
 });
 
-describe("写真0枚の観光スポットの頁は noindex で、サイトマップに無い（札 #701）", () => {
-    it("写真0枚の頁は noindex, follow・サイトマップに無い。写真のある頁は index・サイトマップに有る", async () => {
-        ledger.spots = [spot("nophoto"), spot("hascover", withCover("hascover"))];
+describe("質の基準に届かない観光スポットの頁は noindex で、サイトマップに無い（札 #701・2026-12-05）", () => {
+    it("写真0枚の頁は noindex, follow・サイトマップに無い。基準に届く頁は index・サイトマップに有る", async () => {
+        ledger.spots = [spot("nophoto"), spot("hascover", withCoverAndText("hascover"))];
 
         expect(await robotsOf("nophoto"), "写真0枚の頁が検索に出る").toEqual(NOINDEX_FOLLOW_ROBOTS);
-        expect(await robotsOf("hascover"), "写真のある頁が検索から消えた").toEqual(INDEXABLE_ROBOTS);
+        expect(await robotsOf("hascover"), "基準に届く頁が検索から消えた").toEqual(INDEXABLE_ROBOTS);
 
         const urls = await sitemapSpotUrls();
         expect(urls, "写真0枚の頁がサイトマップに有る").not.toContain(url("nophoto"));
-        expect(urls, "写真のある頁がサイトマップから消えた").toContain(url("hascover"));
+        expect(urls, "基準に届く頁がサイトマップから消えた").toContain(url("hascover"));
+    });
+
+    it("🔴 写真が1枚あっても、固有の文が短い頁は noindex, follow・サイトマップに無い（頁は建ち、canonical も残る）", async () => {
+        ledger.spots = [
+            spot("thin", withCover("thin")),
+            spot("justunder", withCoverAndText("justunder", SPOT_INDEX_RULE.longText - 1)),
+            spot("justat", withCoverAndText("justat", SPOT_INDEX_RULE.longText)),
+        ];
+        expect(await robotsOf("thin"), "薄い頁が検索に出る").toEqual(NOINDEX_FOLLOW_ROBOTS);
+        expect(await robotsOf("justunder"), "基準の1字手前で検索に出る").toEqual(NOINDEX_FOLLOW_ROBOTS);
+        expect(await robotsOf("justat"), "基準ちょうどで検索から消えた").toEqual(INDEXABLE_ROBOTS);
+        expect((await meta("thin")).alternates?.canonical).toBe(url("thin"));
+        const urls = await sitemapSpotUrls();
+        expect(urls).not.toContain(url("thin"));
+        expect(urls).not.toContain(url("justunder"));
+        expect(urls).toContain(url("justat"));
+    });
+
+    it("薄い頁でも、利用者の公開写真が1枚結ばれれば次のビルドで index・サイトマップに戻る", async () => {
+        const s = spot("thinuser", withCover("thinuser"));
+        ledger.spots = [s];
+        expect(await robotsOf("thinuser")).toEqual(NOINDEX_FOLLOW_ROBOTS);
+        store.photos = [userPhoto("u", s.spotId)];
+        resetSpotAutoLinkCache();
+        expect(await robotsOf("thinuser")).toEqual(INDEXABLE_ROBOTS);
+        expect(await sitemapSpotUrls()).toContain(url("thinuser"));
     });
 
     it("代表写真が無くても、スポットに結ばれた利用者の公開写真が1枚あれば index・サイトマップに有る（写真が入れば戻る）", async () => {
@@ -116,21 +149,24 @@ describe("写真0枚の観光スポットの頁は noindex で、サイトマッ
     });
 });
 
-describe("spotPageHasPhotos（頁とサイトマップが通る1つの判定）", () => {
-    it("代表写真・結ばれた公開写真のどれかがあれば true。どれも無ければ false", () => {
+describe("spotPageIndexable（頁とサイトマップが通る1つの判定）", () => {
+    it("結ばれた公開写真があれば true。代表写真だけで文が短ければ false。文が長ければ true", () => {
         const s = spot("judge");
-        expect(spotPageHasPhotos(s, [])).toBe(false);
-        expect(spotPageHasPhotos(spot("judge", withCover("judge")), [])).toBe(true);
-        expect(spotPageHasPhotos(s, [userPhoto("x", s.spotId) as unknown as Photo])).toBe(true);
-        expect(spotPageHasPhotos(s, [userPhoto("y", s.spotId, { published: false }) as unknown as Photo])).toBe(false);
+        expect(spotPageIndexable(s, [])).toBe(false);
+        expect(spotPageIndexable(spot("judge", withCover("judge")), [])).toBe(false);
+        expect(spotPageIndexable(spot("judge", withCoverAndText("judge")), [])).toBe(true);
+        // 写真が無ければ文が長くても載せない
+        expect(spotPageIndexable(spot("judge", { description: "い".repeat(2000) }), [])).toBe(false);
+        expect(spotPageIndexable(s, [userPhoto("x", s.spotId) as unknown as Photo])).toBe(true);
+        expect(spotPageIndexable(s, [userPhoto("y", s.spotId, { published: false }) as unknown as Photo])).toBe(false);
     });
 
     it("spotPageHasEditorialPhotos は利用者の写真を数えない（アプリの索引の `pagePhotos`・2026-11-29）", () => {
         const s = spot("judge");
         expect(spotPageHasEditorialPhotos(s)).toBe(false);
         expect(spotPageHasEditorialPhotos(spot("judge", withCover("judge")))).toBe(true);
-        // 利用者の写真だけの頁: 頁は写真あり、印は無し（アプリが自分で数える）
-        expect(spotPageHasPhotos(s, [userPhoto("x", s.spotId) as unknown as Photo])).toBe(true);
+        // 利用者の写真だけの頁: 頁は載る、印は無し（アプリが自分で数える）
+        expect(spotPageIndexable(s, [userPhoto("x", s.spotId) as unknown as Photo])).toBe(true);
         expect(spotPageHasEditorialPhotos(s)).toBe(false);
     });
 });

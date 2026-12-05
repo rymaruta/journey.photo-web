@@ -4,8 +4,8 @@
 //
 // owner の方針（2026-10-11）「検索で見つけてもらう」「写真が無くても役立つ撮影ガイド」。
 // 2026-10-22: GSC で実際に検索されている型（「〈名所〉 写真」「〈名所〉 撮影」「〈名所〉 撮影地」）に合わせ、
-// title は名前＋「の写真・撮影スポット」＋押す理由（作例の節の枚数）、description は押す理由を頭に、
-// 紹介文（`summary`・Wikipedia 由来）を後ろに置く。
+// title は名前＋「の写真と撮影の案内」＋地域、description は紹介文（`summary`・Wikipedia 由来）と押す理由（写真の枚数など）。
+// 2026-12-05 判断: 「作例」は中の言葉なので、題にも説明にも出さない（CLAUDE.md「内部の言葉を利用者に見せない」）。
 //
 // 🔴 **書くのは事実だけ。** 載っていないもの（アクセス・駐車場は出典つきで数件しか無い）や、
 // していない確認（「運営が調べた」——人が確かめたのは数件で、多くは AI 照合）を宣伝文に書かない。
@@ -41,9 +41,9 @@ export { titleWidth };
 export type SpotPageFacts = {
     /** 「光の時刻」の節に月ごとの表がある（`lightCalendar` が値を返した） */
     light?: boolean;
-    /** 作例の枚数（**上の写真の列に入れる作例の枚数**・代表写真と同じ写真は除いたもの）。「作例N枚」はこの数だけ */
+    /** 作例の枚数（**上の写真の列に入れる作例の枚数**・代表写真と同じ写真は除いたもの） */
     samples?: number;
-    /** 代表写真がある（作例の数には入れない。「写真」と名乗れるかの判断にだけ使う） */
+    /** 代表写真がある。「写真N枚」（`spotPhotoCount`）は作例の数にこの1枚を足す */
     cover?: boolean;
     /**
      * 計算の撮影情報の要約（日の入りの方角・天の川の月）。撮影地ページが `spotSkyDescription(spot)` を渡す
@@ -51,14 +51,18 @@ export type SpotPageFacts = {
     computed?: string;
 };
 
-/** 作例の節に並ぶ枚数（2026-10-22 レビュー: 代表写真を足すと節の枚数と食い違った） */
-export function spotSampleCount(facts: SpotPageFacts): number {
-    return Math.max(0, facts.samples ?? 0);
+/**
+ * 頁の上の写真の列に並ぶ枚数（代表写真＋作例）。説明の「写真N枚」はこの数（画面の「1 / N」と同じ）。
+ * 2026-12-05 判断: それまでは作例だけを「作例N枚」と数えていた（代表写真を足すと作例の節の枚数と食い違ったため・
+ * 2026-10-22）。作例の節は上の写真の列にまとめ済みで、「作例」の語も出さなくなったので、列の枚数にそろえた
+ */
+export function spotPhotoCount(facts: SpotPageFacts): number {
+    return Math.max(0, facts.samples ?? 0) + (facts.cover ? 1 : 0);
 }
 
 /** ページに写真が1枚でもあるか（作例か代表写真）。無ければ title・description で「写真」と名乗らない */
 export function spotHasPhotos(facts: SpotPageFacts): boolean {
-    return spotSampleCount(facts) > 0 || Boolean(facts.cover);
+    return spotPhotoCount(facts) > 0;
 }
 
 /**
@@ -66,16 +70,15 @@ export function spotHasPhotos(facts: SpotPageFacts): boolean {
  *
  * 2026-10-22 判断（GSC で実際に検索されている型に合わせた）: 「〈名所〉 写真」「〈名所〉 撮影」
  * 「〈名所〉 撮影地」。名前のすぐ後に「の写真と撮影の案内」（2026-11-23・#701。それまでは
- * 「の写真と観光スポット情報」）、押す理由（作例の実数）を「｜」の後ろに置く。
+ * 「の写真と観光スポット情報」）、後ろに地域。
+ * 2026-12-05 判断: 「｜作例6枚」を外した。「作例」は中の言葉で、「写真6枚」に替えると題に「写真」が2度出る。
+ * 枚数は説明（`spotPageDescription`）の「写真N枚」で言う。
  *
  * **短くする規則**（全角 33 を超えたら上から順に試す。検索される語「の写真」は最後まで落とさない）:
- *   1. 〇〇の写真と撮影の案内｜作例6枚（県 市）
- *   2. 〇〇の写真と撮影の案内｜作例6枚        … 地域を落とす
- *   3. 〇〇の写真と撮影の案内（県 市）         … 作例を落とし地域を戻す
- *   4. 〇〇の写真と撮影の案内
- *   5. 〇〇の写真                             … 名前そのものが長いとき（33 を超えてもこれ）
+ *   1. 〇〇の写真と撮影の案内（県 市）
+ *   2. 〇〇の写真と撮影の案内                 … 地域を落とす
+ *   3. 〇〇の写真                             … 名前そのものが長いとき（33 を超えてもこれ）
  * 写真が1枚も無いスポットは「写真」「撮影の案内」と名乗らない: 〇〇の観光スポット情報（県 市）→ 〇〇の観光スポット情報
- * 🔴 作例が0枚なら「作例」を書かない（無いものを title で約束しない）。
  * 🔴 「撮りどき」は使わない（2026-10-22 owner: 検索語としてはよいが、ページの文章に出ると腹が立つ）
  */
 export function spotPageTitle(
@@ -83,21 +86,17 @@ export function spotPageTitle(
     facts: SpotPageFacts = {},
 ): string {
     const where = spotWhere(spot);
-    const n = spotSampleCount(facts);
     const fit = (cands: string[], last: string) => cands.find((t) => titleWidth(t) <= SPOT_TITLE_MAX) ?? last;
     if (!spotHasPhotos(facts)) {
         const head = `${spot.name}の観光スポット情報`;
         return fit([...(where ? [`${head}（${where}）`] : []), head], head);
     }
-    const pitch = n > 0 ? `作例${n}枚` : "";
     // 2026-11-23（#701）: 「観光スポット情報」→「撮影の案内」。題の「撮影スポット」を「観光スポット」に替えた
     // 11-13 から順位が約11位 → 20〜22位に落ちた。検索語の約17%（表示）が「写真」「撮影」を含み「観光」は約3%。
     // 「撮影スポット」には戻さず、本文で使っている「撮影の案内」にする（「撮影地ガイド」は使わない語）。
     // 写真の無い頁は「撮影の案内」と名乗らず今のまま（上の分岐）
     const head = `${spot.name}の写真と撮影の案内`;
     return fit([
-        ...(pitch && where ? [`${head}｜${pitch}（${where}）`] : []),
-        ...(pitch ? [`${head}｜${pitch}`] : []),
         ...(where ? [`${head}（${where}）`] : []),
         head,
     ], `${spot.name}の写真`);
@@ -141,14 +140,14 @@ function clipAtComma(sentence: string, room: number): string {
 
 /**
  * 撮影地ページの description。頭に「〇〇の写真と撮影の案内。」（写真が無ければ「〇〇の観光スポット情報。」）、続けて**紹介文（`summary`）の最初の1文**、
- * 押す理由（作例の数・季節ごとの景色・光の表）、計算の要約、紹介文の残り（2026-11-11・#527 で順を変えた。
+ * 押す理由（写真の枚数・季節ごとの景色・光の表）、計算の要約、紹介文の残り（2026-11-11・#527 で順を変えた。
  * それまでは 2026-10-22 判断で押す理由を紹介文より前に置いていた）。
  * 季節は価値判断を含まない「季節ごとの景色」と言い、閉鎖・運休を書いた季節は並べない。
  * 写真が1枚も無いスポットは「写真」と名乗らない。
  * 下書きは頭に「【下書き・運営未確認】」（共有のプレビューで確認済みに見せない）
  *
  * **長さ（2026-11-09）**: 約120字（`SPOT_DESCRIPTION_TARGET`）。入れる優先は
- * 頭の1文 → 作例・案内の列挙 → 紹介文の最初の1文（必ず）→ 計算の要約（日の入りの方角・天の川）→ 紹介文の2文目以降。
+ * 頭の1文 → 写真の枚数・案内の列挙 → 紹介文の最初の1文（必ず）→ 計算の要約（日の入りの方角・天の川）→ 紹介文の2文目以降。
  * 収まらない文は入れない（**文の途中で切らない**）。説明が薄い頁を水増しせず、無いものは書かない。
  * 書く順は 頭 → 紹介文の最初の1文 → 列挙 → 計算の要約 → 紹介文の残り（2026-11-11）
  */
@@ -161,8 +160,8 @@ export function spotPageDescription(
     // 2026-11-23（#701）: 写真のある頁の頭は題と同じ「〇〇の写真と撮影の案内。」（`spotPageTitle` の注記）
     const lead = `${draft}${spotHasPhotos(facts) ? `${spot.name}の写真と撮影の案内。` : `${spot.name}の観光スポット情報。`}`;
     const parts: string[] = [];
-    const n = spotSampleCount(facts);
-    if (n > 0) parts.push(`作例${n}枚`);
+    const n = spotPhotoCount(facts);
+    if (n > 0) parts.push(`写真${n}枚`);
     const seasons = SEASON_ORDER.filter((k) =>
         spot.seasonalGuide?.some((g) => g.season === k && !isClosureSeasonText(g.text ?? "")));
     if (seasons.length) parts.push(`季節ごとの景色（${seasons.map((k) => SEASON_JA[k]).join("、")}）`);
@@ -180,7 +179,7 @@ export function spotPageDescription(
     const first = sums[0] ?? "";
     if (listOut && first && used + len(listOut) + len(first) > SPOT_DESCRIPTION_MAX) {
         // 列挙と紹介の最初の1文が両方は入らない。件数・光の表だけの短い形に落とす
-        const short = parts.filter((x) => x.startsWith("作例") || x.startsWith("月ごと"));
+        const short = parts.filter((x) => x.startsWith("写真") || x.startsWith("月ごと"));
         listOut = short.length ? `${short.join("、")}。` : "";
         if (used + len(listOut) + len(first) > SPOT_DESCRIPTION_MAX) listOut = "";
     }

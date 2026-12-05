@@ -144,7 +144,7 @@ export type SpotIndexRow = {
     hasImage?: true;
     /**
      * 頁に代表写真か作例がある（`spotPageHasEditorialPhotos`・利用者の写真は数えない）。2026-11-29。
-     * アプリの「最初の1枚」の誘いが、写真の並ぶ頁に誘わないために読む。**頁の判定（`spotPageHasPhotos`）と同じ関数**
+     * アプリの「最初の1枚」の誘いが、写真の並ぶ頁に誘わないために読む。**頁の写真の数え方（`spotPageEditorialPhotoCount`）と同じ関数**
      */
     pagePhotos?: true;
 };

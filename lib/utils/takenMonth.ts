@@ -52,7 +52,8 @@ export function takenMonthCounts(list: readonly { takenAt?: string }[]): { count
 const MONTH_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
- * 節の末尾の1行。「作例が撮られた月（撮影日の分かる5枚）: 4月 2枚、8月 1枚、10月 2枚」。
+ * 節の末尾の1行。「写真が撮られた月（撮影日の分かる5枚）: 4月 2枚、8月 1枚、10月 2枚」。
+ * 2026-12-05 判断: 「作例」は中の言葉なので「写真」と言う。
  * 月の読める作例が無ければ null（行ごと出さない）
  */
 export function takenMonthLine(list: readonly { takenAt?: string }[], isJa = true): string | null {
@@ -60,6 +61,6 @@ export function takenMonthLine(list: readonly { takenAt?: string }[], isJa = tru
     if (dated === 0) return null;
     const items = counts.map((c) => isJa ? `${c.month}月 ${c.count}枚` : `${MONTH_SHORT_EN[c.month - 1]} ${c.count}`);
     return isJa
-        ? `作例が撮られた月（撮影日の分かる${dated}枚）: ${items.join("、")}`
-        : `Months the example photos were taken (${dated} with a known date): ${items.join(", ")}`;
+        ? `写真が撮られた月（撮影日の分かる${dated}枚）: ${items.join("、")}`
+        : `Months the photos were taken (${dated} with a known date): ${items.join(", ")}`;
 }

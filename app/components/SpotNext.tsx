@@ -54,13 +54,14 @@ export const CAMERA_COPY: Record<"ja" | "en", AppCardCopy> = {
     ja: {
         eyebrow: "アプリで撮る",
         // 文節ごとにまとめる（狭い幅で「撮れます」だけが次の行に落ちない）
-        title: <><span className="inline-block">作例を重ねて、</span><span className="inline-block">同じ構図で撮れます</span></>,
-        body: <><span className="inline-block">この観光スポットの作例を、</span><span className="inline-block">アプリのカメラに薄く重ねます。</span><span className="inline-block">無料です。</span></>,
+        // 2026-12-05 判断: 「作例」は中の言葉なので「写真」と言う
+        title: <><span className="inline-block">写真を重ねて、</span><span className="inline-block">同じ構図で撮れます</span></>,
+        body: <><span className="inline-block">この観光スポットの写真を、</span><span className="inline-block">アプリのカメラに薄く重ねます。</span><span className="inline-block">無料です。</span></>,
     },
     en: {
         eyebrow: "SHOOT IN THE APP",
-        title: "Overlay an example and match the shot",
-        body: "The app's camera shows an example photo of this spot as a faint overlay. Free.",
+        title: "Overlay a photo and match the shot",
+        body: "The app's camera shows a photo of this spot as a faint overlay. Free.",
     },
 };
 
