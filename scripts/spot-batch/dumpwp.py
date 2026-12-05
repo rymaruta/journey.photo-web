@@ -6,6 +6,7 @@ DUMP_DIR（既定 /home/user/spot-batch/dump）に idx.bz2（索引）と idx.pk
 """
 import bisect
 import bz2
+import time
 import os
 import pickle
 import re
@@ -42,7 +43,9 @@ def _stream(off, nxt):
     if off in _cache:
         return _cache[off]
     last = None
-    for _ in range(4):
+    for attempt in range(6):
+        if attempt:
+            time.sleep(3 * attempt)  # 接続を切られたときは間をあけて取り直す（2026-12-05: 連続で切られて止まった）
         try:
             r = urllib.request.Request(BIG, headers={"Range": f"bytes={off}-{nxt - 1}", "User-Agent": UA})
             x = bz2.decompress(urllib.request.urlopen(r, timeout=120).read()).decode("utf8")
