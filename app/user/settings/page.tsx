@@ -137,7 +137,7 @@ export default function SettingsPage() {
                 <SettingsRowLink
                     href={ROUTES.COMPOSITION}
                     title={en ? "Composition guide" : "構図一覧"}
-                    detail={en ? "Explore compositions and illustrated examples" : "構図の説明と作例の配置図を見る"}
+                    detail={en ? "Explore compositions and illustrated examples" : "構図の説明と線の配置図を見る"}
                 />
             </SettingsGroup>
 

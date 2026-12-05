@@ -51,13 +51,13 @@ const view = (samples?: SpotSample[]) => render(
 );
 
 describe("作例の alt に場所の名前（2026-10-22）", () => {
-    it("「〈場所〉の写真（作例、撮影: 作者）」。出典の文がある写真はそれをそのまま", () => {
+    it("「〈場所〉の写真（撮影: 作者）」。出典の文がある写真はそれをそのまま。「作例」は出さない（2026-12-05）", () => {
         view([...SAMPLES, { ...SAMPLES[0], sourceUrl: "https://example.go.jp/a", credit: "出典：「タデ原の写真」（環境省）" }]);
         const alts = heroImgs().map((i) => i.getAttribute("alt"));
         expect(alts).toEqual([
-            "鹿苑寺（金閣寺）の写真（作例、撮影: Romain Pontida）",
-            "鹿苑寺（金閣寺）の写真（作例、撮影: 作者不明）",
-            "鹿苑寺（金閣寺）の写真（作例、出典：「タデ原の写真」（環境省））",
+            "鹿苑寺（金閣寺）の写真（撮影: Romain Pontida）",
+            "鹿苑寺（金閣寺）の写真（撮影: 作者不明）",
+            "鹿苑寺（金閣寺）の写真（出典：「タデ原の写真」（環境省））",
         ]);
     });
 });
@@ -69,17 +69,18 @@ describe("作例（Wikimedia Commons より）", () => {
         expect(screen.queryByRole("heading", { name: /^作例/ })).toBeNull();
         expect(heroImgs()).toHaveLength(2);
         const note = screen.getByTestId("spot-samples-note").textContent!;
-        expect(note).toContain("Wikimedia Commons で自由なライセンスのもと公開されている写真です。");
+        expect(note).toContain("上の写真のうち、出典が Wikimedia Commons のものは、この観光スポットの近くで撮られ、自由なライセンスのもと公開されている写真です。");
         expect(note).toContain("撮影者はこのサイトの利用者ではありません");
+        expect(note).not.toContain("作例");
         // みんなの写真は0枚のまま（作例を投稿の枚数に数えない）
         expect(screen.getByTestId("spot-photos-invite").textContent).toContain("まだ写真がありません");
     });
 
-    it("🔴 1枚ごとに作者・ライセンス（文面へ）・出典（Commons のページへ）が出る。頭に「作例」", () => {
+    it("🔴 1枚ごとに作者・ライセンス（文面へ）・出典（Commons のページへ）が出る。頭に「作例」の札は付けない（2026-12-05）", () => {
         view(SAMPLES);
         const [capA, capB] = credits();
         expect(capA.textContent).toBe("Kinkaku-ji 金閣寺 / 写真: Romain Pontida / CC BY-SA 2.0 / Wikimedia Commons");
-        expect(capA.parentElement!.textContent).toBe("作例Kinkaku-ji 金閣寺 / 写真: Romain Pontida / CC BY-SA 2.0 / Wikimedia Commons");
+        expect(capA.parentElement!.textContent).toBe("Kinkaku-ji 金閣寺 / 写真: Romain Pontida / CC BY-SA 2.0 / Wikimedia Commons");
         // 題（TASL の T）を出す
         expect(capA.querySelector("cite")?.textContent).toBe("Kinkaku-ji 金閣寺");
         expect(within(capA).getByRole("link", { name: "CC BY-SA 2.0" }).getAttribute("href")).toBe("https://creativecommons.org/licenses/by-sa/2.0");
@@ -157,7 +158,7 @@ describe("作例の出どころ: Flickr（2026-10-04）", () => {
         // Commons の1枚は今まで通り
         expect(within(caps[0]).getByRole("link", { name: "Wikimedia Commons" })).toBeTruthy();
         // 注記は出ている写真の出どころを全部名乗る（Commons が先）
-        expect(screen.getByTestId("spot-samples-note").textContent).toContain("Wikimedia Commons、Flickr で自由なライセンス");
+        expect(screen.getByTestId("spot-samples-note").textContent).toContain("出典が Wikimedia Commons、Flickr のものは");
     });
 
     it("Flickr の画像はそのまま読む（Commons の縮小版の URL を作らない）", () => {
@@ -165,7 +166,7 @@ describe("作例の出どころ: Flickr（2026-10-04）", () => {
         const img = heroImgs()[0];
         expect(img.getAttribute("src")).toBe(FLICKR.src);
         expect(img.getAttribute("srcset")).toBeNull();
-        expect(screen.getByTestId("spot-samples-note").textContent).toContain("Flickr で自由なライセンス");
+        expect(screen.getByTestId("spot-samples-note").textContent).toContain("出典が Flickr のものは、この観光スポットの近くで撮られ、自由なライセンスのもと公開されている写真です。");
     });
 });
 
@@ -200,15 +201,15 @@ describe("作例: サイトに置いた写真（環境省・県の観光協会�
     it("注記は提供元を名乗り、「自由なライセンス」と言わない（規約に従って掲載と書く）", () => {
         view([ENV, PREF]);
         const text = screen.getByTestId("spot-samples-note").textContent!;
-        expect(text).toContain("上の写真のうち「作例」は、環境省、福岡県観光連盟の写真です。");
         expect(text).toContain("環境省、福岡県観光連盟の写真は、提供元の利用規約に従って掲載しています。");
+        expect(text).not.toContain("作例");
         expect(text).not.toContain("自由なライセンス");
     });
 
     it("Commons と混ざるときは、両方の説明を書く", () => {
         view([SAMPLES[0], ENV]);
         const text = screen.getByTestId("spot-samples-note").textContent!;
-        expect(text).toContain("Wikimedia Commons で自由なライセンスのもと公開されている写真です。");
+        expect(text).toContain("出典が Wikimedia Commons のものは、この観光スポットの近くで撮られ、自由なライセンスのもと公開されている写真です。");
         expect(text).toContain("環境省の写真は、提供元の利用規約に従って掲載しています。");
     });
 

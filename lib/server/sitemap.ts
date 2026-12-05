@@ -7,7 +7,7 @@ import { SPOTS } from "../data/spots";
 import { spotAreas, visibleSpotsInArea } from "../data/spotLink";
 import { publishableSpots, visibleSpots } from "../utils/spotGuide";
 import { spotTopicSitemapEntries } from "../data/spotTopics";
-import { spotPageHasPhotos } from "./spotPagePhotos";
+import { spotPageIndexable } from "./spotPagePhotos";
 import { loadAllPhotos } from "./photos";
 import { ROUTES } from "../routes";
 import { LEARN_ARTICLES } from "../data/learn/articles";
@@ -158,13 +158,14 @@ export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute
      * 文章なので、写真の更新に連動させると嘘になる。
      *
      * 2026-11-29 判断（札 journey.photo-ios#701 の案1・owner 承認）: ただし**写真が1枚も無い頁
-     * （代表写真・作例・利用者の写真のどれも無い）は載せない**（頁は `noindex`。どちらも `spotPageHasPhotos` で決める）。
+     * （代表写真・作例・利用者の写真のどれも無い）は載せない**（頁は `noindex`）。
+     * 2026-12-05 判断: 基準を「質の基準」に上げた（写真と固有の文の量）。頁もサイトマップも `spotPageIndexable` で決める。
      * 写真が入れば次のビルドで戻る。県・テーマ・市区町村の一覧は今までどおり
      */
     const spots = publishableSpots(SPOTS);
     const latestUpdatedAt = (rows: readonly { updatedAt?: string }[]): string | undefined =>
         rows.map((r) => r.updatedAt).filter((t): t is string => !!t).sort().pop();
-    const spotUrls: MetadataRoute.Sitemap = spots.filter((sp) => spotPageHasPhotos(sp, photos)).map((sp) => ({
+    const spotUrls: MetadataRoute.Sitemap = spots.filter((sp) => spotPageIndexable(sp, photos)).map((sp) => ({
         url: `${baseUrl}/spots/${sp.slug}`,
         ...lm(sp.updatedAt ? new Date(sp.updatedAt) : undefined),
         changeFrequency: "monthly" as const,

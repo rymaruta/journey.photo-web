@@ -6,7 +6,7 @@ import { withPlaceholderParam } from "@/lib/server/staticParams";
 import { appItunes, siteConfig, pageRobots, shareOgImage } from "@/lib/utils/seo";
 import { spotLinkedPhoto } from "@/lib/data/spotSeo";
 import { loadAllPhotos } from "@/lib/server/photos";
-import { spotPageHasPhotos } from "@/lib/server/spotPagePhotos";
+import { spotPageIndexable } from "@/lib/server/spotPagePhotos";
 import { spotCoverImage } from "@/lib/data/spotImages";
 import { spotSamples, spotSeoImage } from "@/lib/data/spotSamples";
 import { spotPageTitle, spotPageDescription } from "@/lib/data/spotPageMeta";
@@ -27,7 +27,8 @@ export const dynamicParams = false;
  * いまは建てない（`BUILD_DRAFT_SPOTS = false`・2026-09-25）。下の分岐はその設定に戻したときの描き方。
  * `noindex` ＋ サイトマップ外（`lib/server/sitemap.ts` は `publishableSpots`）。
  * 人が確かめて `published` に上げた行だけが検索に載る。
- * 2026-11-29（札 #701）: 写真が0枚の頁は、建てるが検索には出さない（`noindex` ＋ サイトマップ外・`spotPageHasPhotos`）。
+ * 2026-11-29（札 #701）: 写真が0枚の頁は、建てるが検索には出さない（`noindex` ＋ サイトマップ外）。
+ * 2026-12-05: 基準を「質の基準」に上げた（写真と固有の文の量・`spotPageIndexable`）。
  */
 export function generateStaticParams() {
     const slugs = visibleSpots(SPOTS).map((s) => ({ slug: s.slug }));
@@ -81,9 +82,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         alternates: { canonical: url },
         itunes: appItunes(url),
         // **下書きは検索に出さない**（リンクは辿らせる。確かめたら外れる）。
-        // 2026-11-29 判断（札 #701）: **写真が0枚の頁も出さない**（写真が入れば次のビルドで戻る・`spotPageHasPhotos`）。
+        // 2026-11-29 判断（札 #701）: **写真が0枚の頁も出さない**。2026-12-05 判断: さらに**質の基準に届かない頁も出さない**
+        // （写真と固有の文の量・`spotPageIndexable`。届けば次のビルドで戻る）。
         // サイトマップも同じ関数で外す。題・説明は変えない
-        robots: pageRobots(verified && spotPageHasPhotos(spot, photos)),
+        robots: pageRobots(verified && spotPageIndexable(spot, photos)),
         openGraph: {
             type: "article",
             locale: siteConfig.locale.ja,

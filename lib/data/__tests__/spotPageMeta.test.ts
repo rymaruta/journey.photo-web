@@ -15,27 +15,27 @@ const base = ledger.find((s) => s.slug === "himeji-castle")!;
 describe("title（2026-10-22: 検索される型「〈名所〉 写真／撮影／撮影地」に合わせる）", () => {
     const himeji = { name: "姫路城", region: { country: "日本", prefecture: "兵庫県", city: "姫路市" } };
 
-    it("名前のすぐ後に「の写真と撮影の案内」、押す理由（作例の節の枚数）、収まれば地名。サイト名は付けない", () => {
+    it("名前のすぐ後に「の写真と撮影の案内」、収まれば地名。枚数とサイト名は付けない", () => {
         const t = spotPageTitle(himeji, { samples: 5, cover: true, light: true });
-        // 🔴 作例は節に並ぶ5枚だけ（代表写真は数えない・2026-10-22 レビュー）
-        expect(t).toBe("姫路城の写真と撮影の案内｜作例5枚（兵庫県 姫路市）");
+        // 🔴 2026-12-05: 「作例」は中の言葉なので題に出さない（枚数は説明の「写真N枚」）
+        expect(t).toBe("姫路城の写真と撮影の案内（兵庫県 姫路市）");
         expect(t).not.toContain("Journey Photo");
         expect(titleWidth(t)).toBeLessThanOrEqual(SPOT_TITLE_MAX);
     });
 
-    it("🔴 作例が0枚なら「作例」を書かない・写真が1枚も無ければ「写真」と名乗らない", () => {
+    it("🔴 題に「作例」を書かない・写真が1枚も無ければ「写真」と名乗らない", () => {
         expect(spotPageTitle(himeji, { samples: 0, cover: true, light: true })).toBe("姫路城の写真と撮影の案内（兵庫県 姫路市）");
-        expect(spotPageTitle(himeji, { samples: 2, cover: false })).toBe("姫路城の写真と撮影の案内｜作例2枚（兵庫県 姫路市）");
+        expect(spotPageTitle(himeji, { samples: 2, cover: false })).toBe("姫路城の写真と撮影の案内（兵庫県 姫路市）");
         expect(spotPageTitle(himeji, { samples: 0, cover: false, light: true })).toBe("姫路城の観光スポット情報（兵庫県 姫路市）");
         expect(spotPageTitle(himeji, {})).toBe("姫路城の観光スポット情報（兵庫県 姫路市）");
     });
 
-    it("短くする規則: 地域 → 作例の順に落とし、「の写真」は最後まで残す", () => {
+    it("短くする規則: 地域を落とし、「の写真」は最後まで残す", () => {
         const abukuma = { name: "あぶくま洞", region: { country: "日本", prefecture: "福島県", city: "田村市" } };
-        expect(spotPageTitle(abukuma, { samples: 5, cover: true })).toBe("あぶくま洞の写真と撮影の案内｜作例5枚（福島県 田村市）");
+        expect(spotPageTitle(abukuma, { samples: 5, cover: true })).toBe("あぶくま洞の写真と撮影の案内（福島県 田村市）");
         const longer = { name: "国営ひたち海浜公園 みはらしの丘", region: { country: "日本", prefecture: "茨城県", city: "ひたちなか市" } };
-        // 地名まで入れると 33 を超える → 地名を落とし、作例は残す
-        expect(spotPageTitle(longer, { samples: 5, cover: true })).toBe("国営ひたち海浜公園 みはらしの丘の写真と撮影の案内｜作例5枚");
+        // 地名まで入れると 33 を超える → 地名を落とす
+        expect(spotPageTitle(longer, { samples: 5, cover: true })).toBe("国営ひたち海浜公園 みはらしの丘の写真と撮影の案内");
         const opera = { name: "オペラ・ガルニエ（パレ・ガルニエ）", region: { country: "フランス", prefecture: "イル・ド・フランス", city: "パリ" } };
         expect(spotPageTitle(opera, { cover: true })).toBe("オペラ・ガルニエ（パレ・ガルニエ）の写真と撮影の案内");
         // 名前そのものが長い → 「〇〇の写真」（写真は落とさない）
@@ -76,20 +76,22 @@ describe("title（2026-10-22: 検索される型「〈名所〉 写真／撮影�
 describe("description（名前の次に紹介文の最初の1文・押す理由はその後ろ・2026-11-11 #527）", () => {
     const plain = { ...base, seasonalGuide: undefined, timeOfDayGuide: undefined };
 
-    it("頭に「〇〇の写真と撮影の案内。」、すぐ後に紹介文の最初の1文（何か・どこか）、作例の節の枚数・光の表はその後ろ", () => {
+    it("頭に「〇〇の写真と撮影の案内。」、すぐ後に紹介文の最初の1文（何か・どこか）、写真の枚数・光の表はその後ろ", () => {
         const d = spotPageDescription(plain, { light: true, samples: 5, cover: true });
         // 2026-11-09: 約120字に収める。紹介文は文ごとに入れ、収まらない文は入れない（途中で切らない）
+        // 2026-12-05: 枚数は頁の上の写真の列の枚数（代表写真1枚＋作例5枚）を「写真N枚」で言う
         const [s1, s2] = base.summary!.split("。");
-        expect(d).toBe(`姫路城の写真と撮影の案内。${s1}。作例5枚、月ごとの日の出と日の入り、ゴールデンアワー。${s2}。`);
+        expect(d).toBe(`姫路城の写真と撮影の案内。${s1}。写真6枚、月ごとの日の出と日の入り、ゴールデンアワー。${s2}。`);
         // 🔴 2026-11-11（#527）: 「〈名所〉とは」「〈名所〉 場所」に、検索結果の頭（約100字）で答える
         expect(d.indexOf(s1)).toBe("姫路城の写真と撮影の案内。".length);
-        expect(d.indexOf(s1)).toBeLessThan(d.indexOf("作例5枚"));
+        expect(d.indexOf(s1)).toBeLessThan(d.indexOf("写真6枚"));
+        expect(d).not.toContain("作例");
     });
 
-    it("無いものは書かない（作例0枚なら作例を書かない・写真が無ければ「写真」と名乗らない）", () => {
+    it("無いものは書かない（写真が無ければ枚数も「写真」の名乗りも書かない）", () => {
         const [s1, s2, s3] = base.summary!.split("。");
-        // 列挙が無いぶん紹介文が3文とも入る（それでも約120字以内）
-        expect(spotPageDescription(plain, { samples: 0, cover: true })).toBe(`姫路城の写真と撮影の案内。${s1}。${s2}。${s3}。`);
+        // 代表写真だけの頁は「写真1枚」
+        expect(spotPageDescription(plain, { samples: 0, cover: true })).toBe(`姫路城の写真と撮影の案内。${s1}。写真1枚。${s2}。${s3}。`);
         const none = spotPageDescription(plain, { samples: 0, cover: false });
         expect(none).toBe(`姫路城の観光スポット情報。${s1}。${s2}。${s3}。`);
         expect(none).not.toContain("作例");
@@ -101,7 +103,7 @@ describe("description（名前の次に紹介文の最初の1文・押す理由�
             { samples: 1, computed: "日の入りは6月が西北西寄り、12月が西南西寄り" },
         );
         const [s1, s2] = base.summary!.split("。");
-        expect(d).toBe(`姫路城の写真と撮影の案内。${s1}。作例1枚、季節ごとの景色（春、冬）、時間帯ごとの撮り方。日の入りは6月が西北西寄り、12月が西南西寄り。${s2}。`);
+        expect(d).toBe(`姫路城の写真と撮影の案内。${s1}。写真1枚、季節ごとの景色（春、冬）、時間帯ごとの撮り方。日の入りは6月が西北西寄り、12月が西南西寄り。${s2}。`);
     });
 
     it("🔴 閉鎖・運休・見学できない季節は並べない（公開中の台帳の実例で）", () => {
@@ -176,7 +178,7 @@ describe("description の長さ（2026-11-09: 約120字・文の途中で切ら�
     it("🔴 水増ししない: 紹介文も列挙も無ければ頭の1文だけ・紹介文が短ければ短いまま", () => {
         expect(body(spotPageDescription({ ...plain, summary: undefined }, {}))).toBe("姫路城の観光スポット情報。");
         const d = body(spotPageDescription({ ...plain, summary: "城です。" }, { samples: 1, cover: true }));
-        expect(d).toBe("姫路城の写真と撮影の案内。城です。作例1枚。");
+        expect(d).toBe("姫路城の写真と撮影の案内。城です。写真2枚。");
     });
 
     it("計算の要約は、収まるときだけ入る（紹介文の最初の1文より後）", () => {
@@ -191,6 +193,19 @@ describe("🔴 文章に「撮りどき」を使わない（2026-10-22 owner）"
             const facts = { samples: 5, cover: true, light: true, computed: "日の入りは6月が西北西寄り" };
             expect(spotPageTitle(s, facts), s.slug).not.toContain("撮りどき");
             expect(spotPageDescription(s, facts), s.slug).not.toContain("撮りどき");
+        }
+    });
+});
+
+describe("🔴 題と説明に「作例」を出さない（中の言葉・2026-12-05）", () => {
+    it("公開中の全行で、写真がそろった形でも title・description に「作例」が無い", () => {
+        const rows = ledger.filter(isPublished);
+        expect(rows.length).toBeGreaterThan(100);
+        for (const s of rows) {
+            const facts = { samples: 5, cover: true, light: true };
+            expect(spotPageTitle(s, facts), s.slug).not.toContain("作例");
+            // 紹介文（出典の文）は「最古の作例」のような美術の言い方を含みうるので、紹介文を差し替えて組み立てだけを見る
+            expect(spotPageDescription({ ...s, summary: "紹介文です。" }, facts), s.slug).not.toContain("作例");
         }
     });
 });
