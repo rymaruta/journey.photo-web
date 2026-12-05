@@ -48,7 +48,7 @@ import { SPOTS } from "@/lib/data/spots";
 import { visibleSpots, isPublished } from "@/lib/utils/spotGuide";
 import { ToastProvider } from "@/lib/hooks/useToast";
 import { resetPhotosCache } from "@/lib/server/photos";
-import { spotPageHasPhotos } from "@/lib/server/spotPagePhotos";
+import { spotPageIndexable } from "@/lib/server/spotPagePhotos";
 import { spotSky } from "@/lib/utils/spotSky";
 import SpotGuidePage from "@/app/components/SpotGuidePage";
 import * as spotRoute from "@/app/spots/[slug]/page";
@@ -96,10 +96,10 @@ function pickSpot() {
     return spot;
 }
 
-/** 写真が1枚も無い（代表写真も作例も無い）公開スポット。写真が入ると noindex が外れる */
+/** 検索の質の基準に届かない公開スポット。利用者の写真が結ばれると noindex が外れる（`spotPageIndexable`） */
 function pickBareSpot() {
-    const spot = visibleSpots(SPOTS).find((s) => isPublished(s) && s.coords && !spotPageHasPhotos(s, []));
-    if (!spot) throw new Error("写真の無い公開スポットが無い（noindex の見張りが空回りする）");
+    const spot = visibleSpots(SPOTS).find((s) => isPublished(s) && s.coords && !spotPageIndexable(s, []));
+    if (!spot) throw new Error("質の基準に届かない公開スポットが無い（noindex の見張りが空回りする）");
     return spot;
 }
 
