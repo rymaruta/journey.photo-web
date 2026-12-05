@@ -184,12 +184,13 @@ describe("観光スポット詳細の「次へ」", () => {
         author: "Romain Pontida", license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0",
         sourceUrl: "https://commons.wikimedia.org/wiki/File:A.jpg", title: "A",
     };
-    it("🔴 作例のある頁: アプリの札は「作例を重ねて、同じ構図で撮れます」。作例の無い頁は今の文", () => {
+    it("🔴 作例のある頁: アプリの札は「写真を重ねて、同じ構図で撮れます」（「作例」は出さない・2026-12-05）。作例の無い頁は今の文", () => {
         const { unmount } = view({ samples: [SAMPLE] });
         const card = within(screen.getByTestId("spot-next")).getByTestId("app-install-card");
         expect(card.textContent).toContain("アプリで撮る");
-        expect(card.textContent).toContain("作例を重ねて、同じ構図で撮れます");
-        expect(card.textContent).toContain("この観光スポットの作例を、アプリのカメラに薄く重ねます。無料です。");
+        expect(card.textContent).toContain("写真を重ねて、同じ構図で撮れます");
+        expect(card.textContent).toContain("この観光スポットの写真を、アプリのカメラに薄く重ねます。無料です。");
+        expect(card.textContent).not.toContain("作例");
         expect(card.textContent).not.toContain("行きたい場所の保存と");
         // 作例の絵は札に載せない（作者とライセンスの表示は作例の節が持つ）
         expect(card.querySelector("img")!.getAttribute("src")).toBe("/logo-aperture.png");
@@ -197,7 +198,7 @@ describe("観光スポット詳細の「次へ」", () => {
         view();
         const plain = within(screen.getByTestId("spot-next")).getByTestId("app-install-card");
         expect(plain.textContent).toContain("行きたい場所の保存と、観光スポットの地図。");
-        expect(plain.textContent).not.toContain("作例を重ねて");
+        expect(plain.textContent).not.toContain("写真を重ねて");
     });
 
     it("🔴 iPhone で見ている人のボタンは「アプリで開く」（もう一方のホストのこの頁へ・同じタブ）。ほかは App Store", () => {

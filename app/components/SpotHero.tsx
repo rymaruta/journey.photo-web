@@ -50,12 +50,13 @@ export const COVER_CROP_NOTE = { ja: "一部を切り抜いて表示", en: "crop
 
 /**
  * 作例の画像の alt（2026-10-22）。**場所の名前を入れる**——画像検索は alt で写真の中身を読むので、
- * 「作例の写真（撮影: Σ64）」では何の写真か伝わらない。例「あぶくま洞の写真（作例、撮影: Σ64）」。
- * 題（Commons のファイル名）は英語や番号まじりが多いので使わない。出典の文（`credit`）はそのまま
+ * 「写真（撮影: Σ64）」では何の写真か伝わらない。例「あぶくま洞の写真（撮影: Σ64）」。
+ * 題（Commons のファイル名）は英語や番号まじりが多いので使わない。出典の文（`credit`）はそのまま。
+ * 2026-12-05 判断: 「作例」は中の言葉なので alt にも出さない（CLAUDE.md「内部の言葉を利用者に見せない」）
  */
 export function sampleAlt(spot: { name: string; nameEn?: string }, s: Pick<SpotSample, "author" | "credit">, isJa: boolean): string {
-    if (!isJa) return `Example photo of ${spot.nameEn || spot.name} by ${s.author}`;
-    return `${spot.name}の写真（作例、${s.credit ?? `撮影: ${s.author}`}）`;
+    if (!isJa) return `Photo of ${spot.nameEn || spot.name} by ${s.author}`;
+    return `${spot.name}の写真（${s.credit ?? `撮影: ${s.author}`}）`;
 }
 
 /** 右の端にのぞかせる次の写真の幅（模型どおり 36px）と、写真の間（4px） */
@@ -112,12 +113,11 @@ function CoverCredit({ cover, isJa }: { cover: SpotCoverImage; isJa: boolean }) 
 /**
  * 作例の出典（TASL: 題 / 写真: 作者 / ライセンス（文面へ）/ 出どころ（写真のページへ）/ 加工の表記）。
  * Flickr は写真のページへ張る（Flickr の決まり）。サイトに置いた写真は規約が求める出典の文をそのまま。
- * 頭の「作例」は、利用者の投稿ではないことの印（眉と同じ真鍮・黒地の上）
+ * 2026-12-05 判断: 頭の「作例」の札は外した（中の言葉。利用者の投稿ではないことは、出典の行と本文の終わりの注記で分かる）
  */
 function SampleCredit({ s, isJa }: { s: SpotSample; isJa: boolean }) {
     return (
         <>
-            <span className="mr-2 font-semibold text-accent">{isJa ? "作例" : "Example"}</span>
             <span data-testid="spot-sample-credit">
                 <cite className="not-italic">{s.title}</cite>{" / "}
                 {s.credit ?? <>{isJa ? "写真: " : "Photo: "}{s.author}</>}{" / "}
@@ -337,15 +337,15 @@ export function SampleNote({ samples, isJa }: { samples: SpotSample[]; isJa: boo
                 {isJa
                     ? [
                         free.length > 0
-                            ? `上の写真のうち「作例」は、この観光スポットの近くで撮られ、${free.join("、")} で自由なライセンスのもと公開されている写真です。`
-                            : `上の写真のうち「作例」は、${hosted.join("、")}の写真です。`,
+                            ? `上の写真のうち、出典が ${free.join("、")} のものは、この観光スポットの近くで撮られ、自由なライセンスのもと公開されている写真です。`
+                            : "",
                         hosted.length > 0 ? `${hosted.join("、")}の写真は、提供元の利用規約に従って掲載しています。` : "",
                         "撮影者はこのサイトの利用者ではありません。",
                     ].join("")
                     : [
                         free.length > 0
-                            ? `Photos marked "Example" above were taken near this spot and published under free licenses on ${free.join(" and ")}. `
-                            : `Photos marked "Example" above are from ${hosted.join(" and ")}. `,
+                            ? `Photos above credited to ${free.join(" and ")} were taken near this spot and published there under free licenses. `
+                            : "",
                         hosted.length > 0 ? `Photos from ${hosted.join(" and ")} are shown under the provider's terms of use. ` : "",
                         "The photographers are not members of this site.",
                     ].join("")}

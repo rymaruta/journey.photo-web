@@ -281,18 +281,18 @@ describe("レビューの直し（2026-10-11）", () => {
         expect(checked).toBeGreaterThan(100);
     });
 
-    it("🔴 title・description の「作例N枚」は作例の節に並ぶ枚数（代表写真と同じ作例を除き、代表写真は足さない）", async () => {
+    it("🔴 description の「写真N枚」は上の写真の列の枚数（代表写真と同じ作例を除き、代表写真を1枚足す・2026-12-05）", async () => {
         // 作例が6枚未満のスポット（除かないと1枚多く数える）
         const hit = promoted.find(({ spot }) => spotSamples(spot).length < 6 && spotSamples(spot).length > 0)!;
         expect(hit).toBeDefined();
         // 節に並ぶのは `SpotGuidePage` が渡す `spotSamples(spot, { exclude: [cover.sourceUrl] })`
         const n = spotSamples(hit.spot, { exclude: [hit.image.pageUrl] }).length;
         const meta = await generateMetadata({ params: Promise.resolve({ slug: hit.spot.slug }) });
-        if (n > 0) {
-            expect(String(meta.description)).toContain(`作例${n}枚、`);
-            expect(String((meta.title as { absolute?: string })?.absolute ?? "")).toMatch(new RegExp(`作例${n}枚|の写真と撮影の案内`));
-        }
-        expect(String(meta.description)).not.toContain(`作例${n + 1}枚`);
+        // 代表写真（同じ写真の作例は除いた）＋作例 n 枚
+        expect(String(meta.description)).toContain(`写真${n + 1}枚`);
+        expect(String((meta.title as { absolute?: string })?.absolute ?? "")).toContain("の写真と撮影の案内");
+        expect(String(meta.description)).not.toContain(`写真${n + 2}枚`);
+        expect(`${String(meta.description)}${String((meta.title as { absolute?: string })?.absolute)}`).not.toContain("作例");
         const fs = await import("node:fs");
         const path = await import("node:path");
         const page = fs.readFileSync(path.join(__dirname, "../../../app/components/SpotGuidePage.tsx"), "utf8");

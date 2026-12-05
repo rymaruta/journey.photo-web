@@ -133,7 +133,7 @@ describe("出典の行は今見ている写真の分", () => {
 
         fireEvent.keyDown(screen.getByTestId("spot-hero-track"), { key: "ArrowRight" });
         expect(count()).toBe("写真 2 / 2");
-        expect(currentCredit()).toBe("作例S1 / 写真: 作者1 / CC BY-SA 4.0 / Wikimedia Commons");
+        expect(currentCredit()).toBe("S1 / 写真: 作者1 / CC BY-SA 4.0 / Wikimedia Commons");
         expect(all[0].className).toContain("invisible");
     });
 
@@ -239,7 +239,7 @@ describe("検索と読み込み", () => {
         expect(a.getAttribute("fetchpriority")).toBe("high");
         expect(b.getAttribute("fetchpriority")).toBe("low");
         expect(c.hasAttribute("fetchpriority")).toBe(false);
-        expect(b.getAttribute("alt")).toBe("豊川稲荷の写真（作例、撮影: 作者1）");
+        expect(b.getAttribute("alt")).toBe("豊川稲荷の写真（撮影: 作者1）");
         expect(d.getAttribute("src")).toContain("S3");
     });
 

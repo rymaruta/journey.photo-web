@@ -36,9 +36,13 @@ function spot(slug: string, prefecture: string, over: Partial<Spot> = {}): Spot 
     };
 }
 
-/** 代表写真（写真が0枚の頁はサイトマップに載らないので、公開の行には1枚持たせる・2026-11-29 札 journey.photo-ios#701） */
-const cover = (slug: string): Pick<Spot, "coverImage"> => ({
+/**
+ * 代表写真と長い詳しい概要（質の基準に届かない頁はサイトマップに載らないので、公開の行は基準に届かせる。
+ * 写真1枚＋固有の文 500 字・`spotPageIndexable`・2026-12-05）
+ */
+const cover = (slug: string): Pick<Spot, "coverImage" | "description"> => ({
     coverImage: { src: `/images/spots/${slug}.jpg`, alt: slug, credit: "運営", license: "owner", checkedAt: "2026-09-25", verifiedPlace: true },
+    description: "い".repeat(500),
 });
 const published = { status: "published" as const, verifiedBy: "運営", verifiedAt: "2026-09-25" };
 const verified = { ...published, ...cover("verified") };

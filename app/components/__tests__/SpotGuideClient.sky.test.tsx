@@ -153,7 +153,7 @@ describe("座標から計算した撮影の事実", () => {
 
     it("作例が撮られた月（撮影日の分かる分だけ）", () => {
         view(SPOT, { samples: [sample(1, "2016-10-14 13:41:43"), sample(2, "Taken on 2 October 2010"), sample(3, "2011年4月1日"), sample(4, "2003"), sample(5)] });
-        expect(screen.getByTestId("spot-sample-months").textContent).toBe("作例が撮られた月（撮影日の分かる3枚）: 4月 1枚、10月 2枚");
+        expect(screen.getByTestId("spot-sample-months").textContent).toBe("写真が撮られた月（撮影日の分かる3枚）: 4月 1枚、10月 2枚");
     });
 
     it("撮影日の分かる作例が無ければ行を出さない", () => {

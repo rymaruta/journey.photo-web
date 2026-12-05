@@ -15,6 +15,7 @@ import { SPOTS, type Spot } from "@/lib/data/spots";
 import { publishableSpots } from "@/lib/utils/spotGuide";
 import { spotCoverImage } from "@/lib/data/spotImages";
 import { spotSamples, spotCoverSeoSource, spotSeoImage } from "@/lib/data/spotSamples";
+import { spotPageIndexable } from "@/lib/server/spotPagePhotos";
 
 export const dynamic = "force-static";
 
@@ -35,7 +36,7 @@ export type SpotImageEntry = { loc: string; images: { src: string }[] };
  * **撮影地ページ（`/spots/<slug>`）の画像**（2026-10-11・owner「検索で見つけてもらう」）。
  * 以前は投稿写真だけで、撮影地ページの代表写真・作例は1枚も載っていなかった。
  *
- * - 載せるページはサイトマップ（`lib/server/sitemap.ts`）と同じ `publishableSpots`（下書きは載せない）
+ * - 載せるページはサイトマップ（`lib/server/sitemap.ts`）と同じ（下書きは載せない。2026-12-05 から質の基準 `spotPageIndexable` に届く頁だけ・`GET` で絞る）
  * - 載せる画像は**画面に出しているものだけ**: 代表写真（`spotCoverImage`・サイト内に置いた縮小版）と
  *   作例（`spotSamples`・代表写真と同じ1枚は除く）。数え方は `SpotGuidePage` と同じ
  * - ライセンス・題・説明は書かない（`image:loc` だけ。上の注記）。作者・ライセンスはページの JSON-LD の `ImageObject` が持つ
@@ -113,8 +114,12 @@ export function buildImageSitemap(photos: readonly Photo[], spots: readonly Spot
 }
 
 export async function GET() {
-    const photos = (await loadAllPhotos()).filter((p) => p.published !== false && p.src);
-    return new Response(buildImageSitemap(photos, spotImageEntries()), {
+    const published = (await loadAllPhotos()).filter((p) => p.published !== false);
+    const photos = published.filter((p) => p.src);
+    // 2026-12-05 判断: 観光スポットの頁は、サイトマップと同じく**検索に載せる頁だけ**（`spotPageIndexable`）。
+    // noindex の頁の画像を並べると「見に来い」と呼んで「載せるな」と言う形になる
+    const spots = publishableSpots(SPOTS).filter((sp) => spotPageIndexable(sp, published));
+    return new Response(buildImageSitemap(photos, spotImageEntries(spots)), {
         headers: { "Content-Type": "application/xml; charset=utf-8" },
     });
 }
