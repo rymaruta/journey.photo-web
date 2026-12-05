@@ -22,10 +22,12 @@ ids = sorted(set(open("new_ids.txt").read().split()))
 S = load("samples_before_visual.json")
 st = {"req": 0, "429": 0, "ok": 0, "err": 0}
 last = 0.0
+GAP = float(os.environ.get('DL_GAP', '14'))  # 1枚ごとの間隔（秒）。2秒では Commons の画像サーバーに429で断られ続けた（2026-12-05）
 
 
 def ok(p):
-    return os.path.exists(p) and os.path.getsize(p) > 3000
+    # 3,000 バイト超でも HTML のエラーページが保存されることがある（2026-12-05）ので、先頭の印（JPEG・PNG）も見る
+    return os.path.exists(p) and os.path.getsize(p) > 3000 and open(p, "rb").read(2) in (b"\xff\xd8", b"\x89P")
 
 
 for i in range(a.max_index):
@@ -39,7 +41,7 @@ for i in range(a.max_index):
             continue
         u = e["samples"][i]["thumbUrl"]
         for attempt in range(40):
-            w = last + 2 - time.time()
+            w = last + GAP - time.time()
             if w > 0:
                 time.sleep(w)
             last = time.time()
@@ -48,13 +50,17 @@ for i in range(a.max_index):
                                capture_output=True, text=True)
             code = r.stdout.strip()
             if code == "200":
+                if not ok(p):
+                    st["err"] += 1
+                    time.sleep(10)
+                    continue
                 st["ok"] += 1
                 break
             if code == "429" or code.startswith("5"):
                 h = open("dl_headers.txt").read().lower()
                 m = re.search(r"retry-after:\s*(\d+)", h)
                 st["429"] += 1
-                time.sleep((int(m.group(1)) if m else 10) + 1)
+                time.sleep((int(m.group(1)) if m else 10) + 20)  # 続けて叩くと制限が解けない（2026-12-05: 2秒間隔だと429が続いて進まなかった）
                 continue
             st["err"] += 1
             print("err", sid, i, code, flush=True)
