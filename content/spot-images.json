@@ -102487,5 +102487,1295 @@
       "width": 500,
       "height": 669
     }
+  },
+  "museum-of-innocence-istanbul": {
+    "wikidata": "",
+    "file": "File:The Museum of Innocence.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:The_Museum_of_Innocence.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/The_Museum_of_Innocence.jpg/1280px-The_Museum_of_Innocence.jpg",
+    "author": "Fuzheado",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/museum-of-innocence-istanbul.jpg",
+      "width": 960,
+      "height": 1280
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/The_Museum_of_Innocence.jpg/1280px-The_Museum_of_Innocence.jpg",
+      "width": 1280,
+      "height": 1707
+    }
+  },
+  "tyana-ancient-city": {
+    "wikidata": "",
+    "file": "File:Tuwanuwa - Tyana - Kemerhisar.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Tuwanuwa_-_Tyana_-_Kemerhisar.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Tuwanuwa_-_Tyana_-_Kemerhisar.jpg/1280px-Tuwanuwa_-_Tyana_-_Kemerhisar.jpg",
+    "author": "Htkava",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tyana-ancient-city.jpg",
+      "width": 960,
+      "height": 1280
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Tuwanuwa_-_Tyana_-_Kemerhisar.jpg/1280px-Tuwanuwa_-_Tyana_-_Kemerhisar.jpg",
+      "width": 1280,
+      "height": 1707
+    }
+  },
+  "lake-aksehir": {
+    "wikidata": "",
+    "file": "File:Gökyüzünün Aynası.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:G%C3%B6ky%C3%BCz%C3%BCn%C3%BCn_Aynas%C4%B1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/G%C3%B6ky%C3%BCz%C3%BCn%C3%BCn_Aynas%C4%B1.jpg/1280px-G%C3%B6ky%C3%BCz%C3%BCn%C3%BCn_Aynas%C4%B1.jpg",
+    "author": "MehmetUysal14",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lake-aksehir.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/G%C3%B6ky%C3%BCz%C3%BCn%C3%BCn_Aynas%C4%B1.jpg/1280px-G%C3%B6ky%C3%BCz%C3%BCn%C3%BCn_Aynas%C4%B1.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "ugam-chatkal-national-park": {
+    "wikidata": "",
+    "file": "File:Chatkalskiy nature reserve.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Chatkalskiy_nature_reserve.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Chatkalskiy_nature_reserve.jpg/1280px-Chatkalskiy_nature_reserve.jpg",
+    "author": "Carpodacus",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ugam-chatkal-national-park.jpg",
+      "width": 960,
+      "height": 1280
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Chatkalskiy_nature_reserve.jpg/1280px-Chatkalskiy_nature_reserve.jpg",
+      "width": 1280,
+      "height": 1707
+    }
+  },
+  "tsalka-reservoir": {
+    "wikidata": "",
+    "file": "File:Mount Arjevani (view from Tsalka Reservoir).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mount_Arjevani_(view_from_Tsalka_Reservoir).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Mount_Arjevani_%28view_from_Tsalka_Reservoir%29.jpg/1280px-Mount_Arjevani_%28view_from_Tsalka_Reservoir%29.jpg",
+    "author": "Yasuhiro Kojima",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tsalka-reservoir.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Mount_Arjevani_%28view_from_Tsalka_Reservoir%29.jpg/1280px-Mount_Arjevani_%28view_from_Tsalka_Reservoir%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "ras-muhammad-national-park": {
+    "wikidata": "",
+    "file": "File:Coral reef in Ras Muhammad nature park.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Coral_reef_in_Ras_Muhammad_nature_park.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Coral_reef_in_Ras_Muhammad_nature_park.JPG/960px-Coral_reef_in_Ras_Muhammad_nature_park.JPG",
+    "author": "ssr",
+    "license": "Public domain (PD-user-at-project)",
+    "licenseCode": "PD-user-at-project",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ras-muhammad-national-park.jpg",
+      "width": 960,
+      "height": 720
+    }
+  },
+  "johannesburg-art-gallery": {
+    "wikidata": "",
+    "file": "File:9 2 228 0069-Art Gallery2-Johannesburg-s.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:9_2_228_0069-Art_Gallery2-Johannesburg-s.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/9_2_228_0069-Art_Gallery2-Johannesburg-s.jpg/1280px-9_2_228_0069-Art_Gallery2-Johannesburg-s.jpg",
+    "author": "Janek Szymanowski",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/johannesburg-art-gallery.jpg",
+      "width": 960,
+      "height": 902
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/9_2_228_0069-Art_Gallery2-Johannesburg-s.jpg/1280px-9_2_228_0069-Art_Gallery2-Johannesburg-s.jpg",
+      "width": 1280,
+      "height": 1202
+    }
+  },
+  "mfangano-island": {
+    "wikidata": "",
+    "file": "File:Mfangano Island.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mfangano_Island.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Mfangano_Island.jpg/1280px-Mfangano_Island.jpg",
+    "author": "Ronsenseii",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mfangano-island.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Mfangano_Island.jpg/1280px-Mfangano_Island.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "kondoa-rock-art-sites": {
+    "wikidata": "",
+    "file": "File:Kondoa mchoro mwambani 2012 Tamino.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kondoa_mchoro_mwambani_2012_Tamino.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Kondoa_mchoro_mwambani_2012_Tamino.jpg/500px-Kondoa_mchoro_mwambani_2012_Tamino.jpg",
+    "author": "by D. Tamino Boehm",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kondoa-rock-art-sites.jpg",
+      "width": 500,
+      "height": 750
+    }
+  },
+  "lake-manyara": {
+    "wikidata": "",
+    "file": "File:Lake Manyara.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Lake_Manyara.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Lake_Manyara.jpg/1280px-Lake_Manyara.jpg",
+    "author": "Clem23",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lake-manyara.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Lake_Manyara.jpg/1280px-Lake_Manyara.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "arusha-national-park": {
+    "wikidata": "",
+    "file": "File:Giraffes Arusha Tanzania.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Giraffes_Arusha_Tanzania.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Giraffes_Arusha_Tanzania.jpg/1280px-Giraffes_Arusha_Tanzania.jpg",
+    "author": "Geir Kiste",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/arusha-national-park.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Giraffes_Arusha_Tanzania.jpg/1280px-Giraffes_Arusha_Tanzania.jpg",
+      "width": 1280,
+      "height": 855
+    }
+  },
+  "ruaha-national-park": {
+    "wikidata": "",
+    "file": "File:Ruaha River, Ruaha National Park (9) (29028717505).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ruaha_River,_Ruaha_National_Park_(9)_(29028717505).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Ruaha_River%2C_Ruaha_National_Park_%289%29_%2829028717505%29.jpg/1280px-Ruaha_River%2C_Ruaha_National_Park_%289%29_%2829028717505%29.jpg",
+    "author": "Richard Mortel from Riyadh, Saudi Arabia",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ruaha-national-park.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Ruaha_River%2C_Ruaha_National_Park_%289%29_%2829028717505%29.jpg/1280px-Ruaha_River%2C_Ruaha_National_Park_%289%29_%2829028717505%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "theatre-des-champs-elysees": {
+    "wikidata": "",
+    "file": "File:Le théâtre des Champs-Élysées à Paris, 2022.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Le_th%C3%A9%C3%A2tre_des_Champs-%C3%89lys%C3%A9es_%C3%A0_Paris,_2022.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Le_th%C3%A9%C3%A2tre_des_Champs-%C3%89lys%C3%A9es_%C3%A0_Paris%2C_2022.jpg/1280px-Le_th%C3%A9%C3%A2tre_des_Champs-%C3%89lys%C3%A9es_%C3%A0_Paris%2C_2022.jpg",
+    "author": "Jean-Pierre Dalbéra",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/theatre-des-champs-elysees.jpg",
+      "width": 960,
+      "height": 765
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Le_th%C3%A9%C3%A2tre_des_Champs-%C3%89lys%C3%A9es_%C3%A0_Paris%2C_2022.jpg/1280px-Le_th%C3%A9%C3%A2tre_des_Champs-%C3%89lys%C3%A9es_%C3%A0_Paris%2C_2022.jpg",
+      "width": 1280,
+      "height": 1020
+    }
+  },
+  "new-forest-hampshire": {
+    "wikidata": "",
+    "file": "File:Fog in the New Forest.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Fog_in_the_New_Forest.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Fog_in_the_New_Forest.jpg/1280px-Fog_in_the_New_Forest.jpg",
+    "author": "Joana Kruse joanaimages.com",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/new-forest-hampshire.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Fog_in_the_New_Forest.jpg/1280px-Fog_in_the_New_Forest.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "pembroke-castle": {
+    "wikidata": "",
+    "file": "File:PembrokeCastle 2007.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:PembrokeCastle_2007.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/PembrokeCastle_2007.jpg/1280px-PembrokeCastle_2007.jpg",
+    "author": "Monkeyrustler at English Wikipedia",
+    "license": "Public domain (PD-user-at-project)",
+    "licenseCode": "PD-user-at-project",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/pembroke-castle.jpg",
+      "width": 960,
+      "height": 600
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/PembrokeCastle_2007.jpg/1280px-PembrokeCastle_2007.jpg",
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "national-museum-of-scotland": {
+    "wikidata": "",
+    "file": "File:2. National Museum of Scotland, Edinburgh, Scotland, UK. Entrance.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2._National_Museum_of_Scotland,_Edinburgh,_Scotland,_UK._Entrance.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/2._National_Museum_of_Scotland%2C_Edinburgh%2C_Scotland%2C_UK._Entrance.jpg/1280px-2._National_Museum_of_Scotland%2C_Edinburgh%2C_Scotland%2C_UK._Entrance.jpg",
+    "author": "Osama Shukir Muhammed Amin FRCP(Glasg)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/national-museum-of-scotland.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/2._National_Museum_of_Scotland%2C_Edinburgh%2C_Scotland%2C_UK._Entrance.jpg/1280px-2._National_Museum_of_Scotland%2C_Edinburgh%2C_Scotland%2C_UK._Entrance.jpg",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "ailsa-craig": {
+    "wikidata": "",
+    "file": "File:Ailsa Craig Scotland 2022.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ailsa_Craig_Scotland_2022.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Ailsa_Craig_Scotland_2022.jpg/1280px-Ailsa_Craig_Scotland_2022.jpg",
+    "author": "Niels Johannes",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ailsa-craig.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Ailsa_Craig_Scotland_2022.jpg/1280px-Ailsa_Craig_Scotland_2022.jpg",
+      "width": 1280,
+      "height": 851
+    }
+  },
+  "mausoleum-of-theodoric": {
+    "wikidata": "",
+    "file": "File:Mausoleum of Theodoric (Ravenna) - Exterior.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mausoleum_of_Theodoric_(Ravenna)_-_Exterior.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Mausoleum_of_Theodoric_%28Ravenna%29_-_Exterior.jpg/1280px-Mausoleum_of_Theodoric_%28Ravenna%29_-_Exterior.jpg",
+    "author": "ThePhotografer",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mausoleum-of-theodoric.jpg",
+      "width": 960,
+      "height": 1025
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Mausoleum_of_Theodoric_%28Ravenna%29_-_Exterior.jpg/1280px-Mausoleum_of_Theodoric_%28Ravenna%29_-_Exterior.jpg",
+      "width": 1280,
+      "height": 1366
+    }
+  },
+  "vitra-design-museum": {
+    "wikidata": "",
+    "file": "File:Vitra Design Museum.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Vitra_Design_Museum.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Vitra_Design_Museum.JPG/1280px-Vitra_Design_Museum.JPG",
+    "author": "Wladyslaw",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/vitra-design-museum.jpg",
+      "width": 960,
+      "height": 667
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Vitra_Design_Museum.JPG/1280px-Vitra_Design_Museum.JPG",
+      "width": 1280,
+      "height": 889
+    }
+  },
+  "wasserkuppe": {
+    "wikidata": "",
+    "file": "File:Wasserkuppe von Süden.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wasserkuppe_von_S%C3%BCden.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Wasserkuppe_von_S%C3%BCden.jpg/1280px-Wasserkuppe_von_S%C3%BCden.jpg",
+    "author": "Jörg Braukmann",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wasserkuppe.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Wasserkuppe_von_S%C3%BCden.jpg/1280px-Wasserkuppe_von_S%C3%BCden.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "kunsthalle-bremen": {
+    "wikidata": "",
+    "file": "File:Bremen, die Kunsthalle.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bremen,_die_Kunsthalle.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Bremen%2C_die_Kunsthalle.JPG/1280px-Bremen%2C_die_Kunsthalle.JPG",
+    "author": "Dguendel",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kunsthalle-bremen.jpg",
+      "width": 960,
+      "height": 699
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Bremen%2C_die_Kunsthalle.JPG/1280px-Bremen%2C_die_Kunsthalle.JPG",
+      "width": 1280,
+      "height": 932
+    }
+  },
+  "lenbachhaus-munich": {
+    "wikidata": "",
+    "file": "File:Lenbachhaus, 2023.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Lenbachhaus,_2023.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Lenbachhaus%2C_2023.jpg/1280px-Lenbachhaus%2C_2023.jpg",
+    "author": "Burkhard Mücke",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lenbachhaus-munich.jpg",
+      "width": 960,
+      "height": 439
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Lenbachhaus%2C_2023.jpg/1280px-Lenbachhaus%2C_2023.jpg",
+      "width": 1280,
+      "height": 585
+    }
+  },
+  "technik-museum-sinsheim": {
+    "wikidata": "",
+    "file": "File:Technik Museum Sinsheim, Tu-144, Concorde.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Technik_Museum_Sinsheim,_Tu-144,_Concorde.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Technik_Museum_Sinsheim%2C_Tu-144%2C_Concorde.jpg/1280px-Technik_Museum_Sinsheim%2C_Tu-144%2C_Concorde.jpg",
+    "author": "Dr. Thomas Liptak",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/technik-museum-sinsheim.jpg",
+      "width": 960,
+      "height": 393
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Technik_Museum_Sinsheim%2C_Tu-144%2C_Concorde.jpg/1280px-Technik_Museum_Sinsheim%2C_Tu-144%2C_Concorde.jpg",
+      "width": 1280,
+      "height": 524
+    }
+  },
+  "lund-university-botanical-garden": {
+    "wikidata": "",
+    "file": "File:Tulips at Lund's Botanical Garden.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Tulips_at_Lund%27s_Botanical_Garden.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Tulips_at_Lund%27s_Botanical_Garden.JPG/1280px-Tulips_at_Lund%27s_Botanical_Garden.JPG",
+    "author": "Adbar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lund-university-botanical-garden.jpg",
+      "width": 960,
+      "height": 643
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Tulips_at_Lund%27s_Botanical_Garden.JPG/1280px-Tulips_at_Lund%27s_Botanical_Garden.JPG",
+      "width": 1280,
+      "height": 857
+    }
+  },
+  "fjallsarlon": {
+    "wikidata": "",
+    "file": "File:Fjallsárlón panoramic 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Fjalls%C3%A1rl%C3%B3n_panoramic_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Fjalls%C3%A1rl%C3%B3n_panoramic_1.jpg/1280px-Fjalls%C3%A1rl%C3%B3n_panoramic_1.jpg",
+    "author": "Borvan53",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/fjallsarlon.jpg",
+      "width": 960,
+      "height": 320
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Fjalls%C3%A1rl%C3%B3n_panoramic_1.jpg/1280px-Fjalls%C3%A1rl%C3%B3n_panoramic_1.jpg",
+      "width": 1280,
+      "height": 427
+    }
+  },
+  "culebra-island": {
+    "wikidata": "",
+    "file": "File:Cayo Luis Pena.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Cayo_Luis_Pena.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Cayo_Luis_Pena.jpg/960px-Cayo_Luis_Pena.jpg",
+    "author": "Joelmaners",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/culebra-island.jpg",
+      "width": 960,
+      "height": 638
+    }
+  },
+  "mount-logan": {
+    "wikidata": "",
+    "file": "File:Mount Logan Knife ridge, east ridge by Christian Stangl (flickr).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mount_Logan_Knife_ridge,_east_ridge_by_Christian_Stangl_(flickr).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Mount_Logan_Knife_ridge%2C_east_ridge_by_Christian_Stangl_%28flickr%29.jpg/1280px-Mount_Logan_Knife_ridge%2C_east_ridge_by_Christian_Stangl_%28flickr%29.jpg",
+    "author": "Christian Stangl",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mount-logan.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Mount_Logan_Knife_ridge%2C_east_ridge_by_Christian_Stangl_%28flickr%29.jpg/1280px-Mount_Logan_Knife_ridge%2C_east_ridge_by_Christian_Stangl_%28flickr%29.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "llullaillaco-national-park": {
+    "wikidata": "",
+    "file": "File:Llullaillaco 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Llullaillaco_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Llullaillaco_1.jpg/1280px-Llullaillaco_1.jpg",
+    "author": "Lion Hirth (User:Prissantenbär)",
+    "license": "Public domain (PD-self)",
+    "licenseCode": "PD-self",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/llullaillaco-national-park.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Llullaillaco_1.jpg/1280px-Llullaillaco_1.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "springbrook-national-park": {
+    "wikidata": "",
+    "file": "File:IMAG0310.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:IMAG0310.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/IMAG0310.jpg/1280px-IMAG0310.jpg",
+    "author": "Knödelbaum",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/springbrook-national-park.jpg",
+      "width": 960,
+      "height": 575
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/IMAG0310.jpg/1280px-IMAG0310.jpg",
+      "width": 1280,
+      "height": 766
+    }
+  },
+  "gwanaksan-mountain": {
+    "wikidata": "",
+    "file": "File:Gwanaksan Seoul KR.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Gwanaksan_Seoul_KR.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Gwanaksan_Seoul_KR.jpg/1280px-Gwanaksan_Seoul_KR.jpg",
+    "author": "Wolfgang Schaefer (photographer)",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/gwanaksan-mountain.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Gwanaksan_Seoul_KR.jpg/1280px-Gwanaksan_Seoul_KR.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "chengde-mountain-resort": {
+    "wikidata": "",
+    "file": "File:Chengde Mountain Resort 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Chengde_Mountain_Resort_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Chengde_Mountain_Resort_1.jpg/1280px-Chengde_Mountain_Resort_1.jpg",
+    "author": "takwing.kwong",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/chengde-mountain-resort.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Chengde_Mountain_Resort_1.jpg/1280px-Chengde_Mountain_Resort_1.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "xuankong-temple": {
+    "wikidata": "",
+    "file": "File:Xuankongsi.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Xuankongsi.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Xuankongsi.jpg/1280px-Xuankongsi.jpg",
+    "author": "BRUNNER Emmanuel ( Manu25 )",
+    "license": "Public domain (PD-self)",
+    "licenseCode": "PD-self",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/xuankong-temple.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Xuankongsi.jpg/1280px-Xuankongsi.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "merdeka-palace-jakarta": {
+    "wikidata": "",
+    "file": "File:Merdeka Palace Changing Guard 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Merdeka_Palace_Changing_Guard_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Merdeka_Palace_Changing_Guard_1.jpg/1280px-Merdeka_Palace_Changing_Guard_1.jpg",
+    "author": "Gunkarta Gunawan Kartapranata",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/merdeka-palace-jakarta.jpg",
+      "width": 960,
+      "height": 425
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Merdeka_Palace_Changing_Guard_1.jpg/1280px-Merdeka_Palace_Changing_Guard_1.jpg",
+      "width": 1280,
+      "height": 567
+    }
+  },
+  "bantayan-island": {
+    "wikidata": "",
+    "file": "File:Bantigue shore.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bantigue_shore.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Bantigue_shore.jpg/1280px-Bantigue_shore.jpg",
+    "author": "John Martin PERRY",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bantayan-island.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Bantigue_shore.jpg/1280px-Bantigue_shore.jpg",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "batan-island": {
+    "wikidata": "",
+    "file": "File:Batanes Hills.png",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Batanes_Hills.png",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Batanes_Hills.png/960px-Batanes_Hills.png",
+    "author": "bingbing",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/batan-island.jpg",
+      "width": 960,
+      "height": 649
+    }
+  },
+  "akbar-tomb": {
+    "wikidata": "",
+    "file": "File:AkbarTombExterior.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:AkbarTombExterior.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/AkbarTombExterior.JPG/1280px-AkbarTombExterior.JPG",
+    "author": "Adrianne Wadewitz",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/akbar-tomb.jpg",
+      "width": 960,
+      "height": 581
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/AkbarTombExterior.JPG/1280px-AkbarTombExterior.JPG",
+      "width": 1280,
+      "height": 775
+    }
+  },
+  "edirne-grand-synagogue": {
+    "wikidata": "",
+    "file": "File:GrandSynagogueEdirne (2).JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:GrandSynagogueEdirne_(2).JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/GrandSynagogueEdirne_%282%29.JPG/1280px-GrandSynagogueEdirne_%282%29.JPG",
+    "author": "CeeGee",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/edirne-grand-synagogue.jpg",
+      "width": 960,
+      "height": 618
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/GrandSynagogueEdirne_%282%29.JPG/1280px-GrandSynagogueEdirne_%282%29.JPG",
+      "width": 1280,
+      "height": 824
+    }
+  },
+  "little-saint-bernard-pass": {
+    "wikidata": "",
+    "file": "File:Route et hospice du col du Petit-Saint-Bernard en été (août 2019).JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Route_et_hospice_du_col_du_Petit-Saint-Bernard_en_%C3%A9t%C3%A9_(ao%C3%BBt_2019).JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Route_et_hospice_du_col_du_Petit-Saint-Bernard_en_%C3%A9t%C3%A9_%28ao%C3%BBt_2019%29.JPG/1280px-Route_et_hospice_du_col_du_Petit-Saint-Bernard_en_%C3%A9t%C3%A9_%28ao%C3%BBt_2019%29.JPG",
+    "author": "Florian Pépellin",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/little-saint-bernard-pass.jpg",
+      "width": 960,
+      "height": 710
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Route_et_hospice_du_col_du_Petit-Saint-Bernard_en_%C3%A9t%C3%A9_%28ao%C3%BBt_2019%29.JPG/1280px-Route_et_hospice_du_col_du_Petit-Saint-Bernard_en_%C3%A9t%C3%A9_%28ao%C3%BBt_2019%29.JPG",
+      "width": 1280,
+      "height": 947
+    }
+  },
+  "col-du-galibier": {
+    "wikidata": "",
+    "file": "File:Col du Galibier et massif du Galibier.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Col_du_Galibier_et_massif_du_Galibier.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Col_du_Galibier_et_massif_du_Galibier.JPG/1280px-Col_du_Galibier_et_massif_du_Galibier.JPG",
+    "author": "MOSSOT",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/col-du-galibier.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Col_du_Galibier_et_massif_du_Galibier.JPG/1280px-Col_du_Galibier_et_massif_du_Galibier.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "colonsay": {
+    "wikidata": "",
+    "file": "File:Colonsay Harbour (Scalasaig) (6141140997).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Colonsay_Harbour_(Scalasaig)_(6141140997).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Colonsay_Harbour_%28Scalasaig%29_%286141140997%29.jpg/1280px-Colonsay_Harbour_%28Scalasaig%29_%286141140997%29.jpg",
+    "author": "dun_deagh",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/colonsay.jpg",
+      "width": 960,
+      "height": 545
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Colonsay_Harbour_%28Scalasaig%29_%286141140997%29.jpg/1280px-Colonsay_Harbour_%28Scalasaig%29_%286141140997%29.jpg",
+      "width": 1280,
+      "height": 726
+    }
+  },
+  "st-marys-isles-of-scilly": {
+    "wikidata": "",
+    "file": "File:Bant's Carn entrance grave - geograph.org.uk - 4463605.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bant%27s_Carn_entrance_grave_-_geograph.org.uk_-_4463605.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Bant%27s_Carn_entrance_grave_-_geograph.org.uk_-_4463605.jpg/1280px-Bant%27s_Carn_entrance_grave_-_geograph.org.uk_-_4463605.jpg",
+    "author": "Bant's Carn entrance grave by Mark Percy",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/st-marys-isles-of-scilly.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Bant%27s_Carn_entrance_grave_-_geograph.org.uk_-_4463605.jpg/1280px-Bant%27s_Carn_entrance_grave_-_geograph.org.uk_-_4463605.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "baths-of-trajan": {
+    "wikidata": "",
+    "file": "File:Trajansthermen.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Trajansthermen.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Trajansthermen.jpg/1280px-Trajansthermen.jpg",
+    "author": "Rabax63",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/baths-of-trajan.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Trajansthermen.jpg/1280px-Trajansthermen.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "porta-pia": {
+    "wikidata": "",
+    "file": "File:Porta Pia - internal side.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Porta_Pia_-_internal_side.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Porta_Pia_-_internal_side.jpg/1280px-Porta_Pia_-_internal_side.jpg",
+    "author": "Monticiano",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/porta-pia.jpg",
+      "width": 960,
+      "height": 884
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Porta_Pia_-_internal_side.jpg/1280px-Porta_Pia_-_internal_side.jpg",
+      "width": 1280,
+      "height": 1179
+    }
+  },
+  "magdalena-palace": {
+    "wikidata": "",
+    "file": "File:Palacio de la Magdalena.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Palacio_de_la_Magdalena.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Palacio_de_la_Magdalena.jpg/1280px-Palacio_de_la_Magdalena.jpg",
+    "author": "Fernandopascullo",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/magdalena-palace.jpg",
+      "width": 960,
+      "height": 694
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Palacio_de_la_Magdalena.jpg/1280px-Palacio_de_la_Magdalena.jpg",
+      "width": 1280,
+      "height": 925
+    }
+  },
+  "anboto": {
+    "wikidata": "",
+    "file": "File:Anboto eta Mariren koba.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Anboto_eta_Mariren_koba.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Anboto_eta_Mariren_koba.JPG/1280px-Anboto_eta_Mariren_koba.JPG",
+    "author": "Iñaki LLM",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/anboto.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Anboto_eta_Mariren_koba.JPG/1280px-Anboto_eta_Mariren_koba.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "beethoven-house-bonn": {
+    "wikidata": "",
+    "file": "File:Beethoven-Haus.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Beethoven-Haus.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Beethoven-Haus.jpg/1280px-Beethoven-Haus.jpg",
+    "author": "Thomas Wolf, www.foto-tw.de",
+    "license": "CC BY-SA 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+    "licenseCode": "cc-by-sa-3.0-de",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/beethoven-house-bonn.jpg",
+      "width": 960,
+      "height": 1407
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Beethoven-Haus.jpg/1280px-Beethoven-Haus.jpg",
+      "width": 1280,
+      "height": 1876
+    }
+  },
+  "stanserhorn": {
+    "wikidata": "",
+    "file": "File:Stanserhorn Aussicht.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Stanserhorn_Aussicht.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Stanserhorn_Aussicht.jpg/1280px-Stanserhorn_Aussicht.jpg",
+    "author": "Ikiwaner",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/stanserhorn.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Stanserhorn_Aussicht.jpg/1280px-Stanserhorn_Aussicht.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "burgenstock": {
+    "wikidata": "",
+    "file": "File:Prise de vue de Vitznau 01 - Bürgenstock.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Prise_de_vue_de_Vitznau_01_-_B%C3%BCrgenstock.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Prise_de_vue_de_Vitznau_01_-_B%C3%BCrgenstock.jpg/1280px-Prise_de_vue_de_Vitznau_01_-_B%C3%BCrgenstock.jpg",
+    "author": "Oblic",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/burgenstock.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Prise_de_vue_de_Vitznau_01_-_B%C3%BCrgenstock.jpg/1280px-Prise_de_vue_de_Vitznau_01_-_B%C3%BCrgenstock.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "kameiros": {
+    "wikidata": "",
+    "file": "File:Ph.Kamiros 04.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ph.Kamiros_04.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Ph.Kamiros_04.jpg/500px-Ph.Kamiros_04.jpg",
+    "author": "Thanasis Christodoulou",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kameiros.jpg",
+      "width": 500,
+      "height": 736
+    }
+  },
+  "tzistarakis-mosque": {
+    "wikidata": "",
+    "file": "File:Tzistarakis Mosque on March 7, 2020.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Tzistarakis_Mosque_on_March_7,_2020.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Tzistarakis_Mosque_on_March_7%2C_2020.jpg/1280px-Tzistarakis_Mosque_on_March_7%2C_2020.jpg",
+    "author": "George E. Koronaios",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tzistarakis-mosque.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Tzistarakis_Mosque_on_March_7%2C_2020.jpg/1280px-Tzistarakis_Mosque_on_March_7%2C_2020.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "cape-breton-island": {
+    "wikidata": "",
+    "file": "File:Cape Breton 03.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Cape_Breton_03.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Cape_Breton_03.jpg/1280px-Cape_Breton_03.jpg",
+    "author": "Aconcagua",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/cape-breton-island.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Cape_Breton_03.jpg/1280px-Cape_Breton_03.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "spotted-lake": {
+    "wikidata": "",
+    "file": "File:Spotted Lake close-up.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Spotted_Lake_close-up.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Spotted_Lake_close-up.jpg/1280px-Spotted_Lake_close-up.jpg",
+    "author": "AndrewEnns",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/spotted-lake.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Spotted_Lake_close-up.jpg/1280px-Spotted_Lake_close-up.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "crazy-horse-memorial": {
+    "wikidata": "",
+    "file": "File:Crazy Horse Memorial from Visitors Center.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Crazy_Horse_Memorial_from_Visitors_Center.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Crazy_Horse_Memorial_from_Visitors_Center.jpg/1280px-Crazy_Horse_Memorial_from_Visitors_Center.jpg",
+    "author": "Jeffreylcooke",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/crazy-horse-memorial.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Crazy_Horse_Memorial_from_Visitors_Center.jpg/1280px-Crazy_Horse_Memorial_from_Visitors_Center.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "isabella-stewart-gardner-museum": {
+    "wikidata": "",
+    "file": "File:ISGardnerMuseum.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:ISGardnerMuseum.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/ISGardnerMuseum.JPG/1280px-ISGardnerMuseum.JPG",
+    "author": "Biruitorul",
+    "license": "Public domain (PD-self)",
+    "licenseCode": "PD-self",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/isabella-stewart-gardner-museum.jpg",
+      "width": 960,
+      "height": 600
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/ISGardnerMuseum.JPG/1280px-ISGardnerMuseum.JPG",
+      "width": 1280,
+      "height": 800
+    }
+  },
+  "computer-history-museum": {
+    "wikidata": "",
+    "file": "File:CHM Computer History Museum, MV, California 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:CHM_Computer_History_Museum,_MV,_California_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/CHM_Computer_History_Museum%2C_MV%2C_California_01.jpg/1280px-CHM_Computer_History_Museum%2C_MV%2C_California_01.jpg",
+    "author": "GualdimG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-06",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/computer-history-museum.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/CHM_Computer_History_Museum%2C_MV%2C_California_01.jpg/1280px-CHM_Computer_History_Museum%2C_MV%2C_California_01.jpg",
+      "width": 1280,
+      "height": 960
+    }
   }
 }

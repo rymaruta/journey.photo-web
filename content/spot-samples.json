@@ -171020,6 +171020,25 @@
       }
     ]
   },
+  "sp_a87e1744130a": {
+    "slug": "cerro-castor",
+    "name": "セロ・カストール",
+    "samples": [
+      {
+        "file": "File:Ushuaia,Cerro Castor.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ushuaia,Cerro_Castor.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Ushuaia%2CCerro_Castor.jpg/1280px-Ushuaia%2CCerro_Castor.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "Equinteros",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2010-09-17 14:35:35",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_a88cc4f61396": {
     "slug": "katsuura-kakurinji",
     "name": "鶴林寺",
@@ -171731,6 +171750,25 @@
       }
     ]
   },
+  "sp_a95f454e69e2": {
+    "slug": "stanserhorn",
+    "name": "シュタンザーホルン",
+    "samples": [
+      {
+        "file": "File:Stanserhorn Aussicht.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Stanserhorn_Aussicht.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Stanserhorn_Aussicht.jpg/1280px-Stanserhorn_Aussicht.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "Ikiwaner",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2006-10-14",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_a970fa65828e": {
     "slug": "dewa-sanzan",
     "name": "出羽三山神社",
@@ -172089,6 +172127,25 @@
         "dateTimeOriginal": "Taken on 4 April 2010",
         "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_a9e32438b3d8": {
+    "slug": "lenbachhaus-munich",
+    "name": "レンバッハハウス美術館",
+    "samples": [
+      {
+        "file": "File:Lenbachhaus, 2023.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Lenbachhaus,_2023.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Lenbachhaus%2C_2023.jpg/1280px-Lenbachhaus%2C_2023.jpg",
+        "width": 1280,
+        "height": 585,
+        "author": "Burkhard Mücke",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2023-04-10 08:59:56",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -172550,6 +172607,23 @@
       }
     ]
   },
+  "sp_aa4ab9fb020e": {
+    "slug": "pembroke-castle",
+    "name": "ペンブルック城",
+    "samples": [
+      {
+        "file": "File:PembrokeCastle 2007.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:PembrokeCastle_2007.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/PembrokeCastle_2007.jpg/1280px-PembrokeCastle_2007.jpg",
+        "width": 1280,
+        "height": 800,
+        "author": "Monkeyrustler at English Wikipedia",
+        "license": "Public domain",
+        "licenseCode": "PD-user-at-project",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_aa506a7d2421": {
     "slug": "ambras-castle",
     "name": "アンブラス城",
@@ -172778,6 +172852,25 @@
         "dateTimeOriginal": "2014-12-28 11:52:12",
         "licenseCode": "cc0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_aa846bafee91": {
+    "slug": "ugam-chatkal-national-park",
+    "name": "ウガム・チャトカル国立公園",
+    "samples": [
+      {
+        "file": "File:Chatkalskiy nature reserve.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Chatkalskiy_nature_reserve.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Chatkalskiy_nature_reserve.jpg/1280px-Chatkalskiy_nature_reserve.jpg",
+        "width": 1280,
+        "height": 1707,
+        "author": "Carpodacus",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2015-09-27 15:36:24",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -173102,6 +173195,25 @@
       }
     ]
   },
+  "sp_ab216db11c58": {
+    "slug": "akbar-tomb",
+    "name": "アクバル廟",
+    "samples": [
+      {
+        "file": "File:AkbarTombExterior.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:AkbarTombExterior.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/AkbarTombExterior.JPG/1280px-AkbarTombExterior.JPG",
+        "width": 1280,
+        "height": 775,
+        "author": "Adrianne Wadewitz",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2008-09",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ab26b49824a2": {
     "slug": "frauenkirche-dresden",
     "name": "ドレスデン聖母教会（聖母教会）",
@@ -173324,6 +173436,25 @@
         "dateTimeOriginal": "2023-05-05",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_ab4ccb6bf17a": {
+    "slug": "magdalena-palace",
+    "name": "マグダレーナ宮殿",
+    "samples": [
+      {
+        "file": "File:Palacio de la Magdalena.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Palacio_de_la_Magdalena.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Palacio_de_la_Magdalena.jpg/1280px-Palacio_de_la_Magdalena.jpg",
+        "width": 1280,
+        "height": 925,
+        "author": "Fernandopascullo",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2007",
+        "licenseCode": "cc-by-3.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -174290,6 +174421,44 @@
       }
     ]
   },
+  "sp_ac3412433931": {
+    "slug": "computer-history-museum",
+    "name": "コンピュータ歴史博物館",
+    "samples": [
+      {
+        "file": "File:CHM Computer History Museum, MV, California 01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:CHM_Computer_History_Museum,_MV,_California_01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/CHM_Computer_History_Museum%2C_MV%2C_California_01.jpg/1280px-CHM_Computer_History_Museum%2C_MV%2C_California_01.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "GualdimG",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2025-04-04 10:58:40",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_ac3f965f5af3": {
+    "slug": "theatre-des-champs-elysees",
+    "name": "シャンゼリゼ劇場",
+    "samples": [
+      {
+        "file": "File:Le théâtre des Champs-Élysées à Paris, 2022.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Le_th%C3%A9%C3%A2tre_des_Champs-%C3%89lys%C3%A9es_%C3%A0_Paris,_2022.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Le_th%C3%A9%C3%A2tre_des_Champs-%C3%89lys%C3%A9es_%C3%A0_Paris%2C_2022.jpg/1280px-Le_th%C3%A9%C3%A2tre_des_Champs-%C3%89lys%C3%A9es_%C3%A0_Paris%2C_2022.jpg",
+        "width": 1280,
+        "height": 1020,
+        "author": "Jean-Pierre Dalbéra",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "2022-01-29 11:30",
+        "licenseCode": "cc-by-2.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ac4bc4f75734": {
     "slug": "banshoin",
     "name": "万松院",
@@ -174536,6 +174705,43 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2026-01-30 15:31:10",
         "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_acd9d5dcbc79": {
+    "slug": "bilbao-fine-arts-museum",
+    "name": "ビルバオ美術館",
+    "samples": [
+      {
+        "file": "File:Ampliación del Museo de Bellas Artes de Bilbao (2026) 7.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ampliaci%C3%B3n_del_Museo_de_Bellas_Artes_de_Bilbao_(2026)_7.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Ampliaci%C3%B3n_del_Museo_de_Bellas_Artes_de_Bilbao_%282026%29_7.jpg/1280px-Ampliaci%C3%B3n_del_Museo_de_Bellas_Artes_de_Bilbao_%282026%29_7.jpg",
+        "width": 1280,
+        "height": 2274,
+        "author": "Xabier",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2026-10-07 11:38:52",
+        "licenseCode": "cc0",
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_acf28182bc03": {
+    "slug": "white-desert-national-park",
+    "name": "白砂漠国立公園",
+    "samples": [
+      {
+        "file": "File:Desert blanc.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Desert_blanc.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Desert_blanc.jpg/1280px-Desert_blanc.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "Daniel Fafard",
+        "license": "Public domain",
+        "dateTimeOriginal": "2008-02-13",
+        "licenseCode": "mixed:PD-self,GFDL",
         "pickedBy": "visual-review"
       }
     ]
@@ -175633,6 +175839,25 @@
       }
     ]
   },
+  "sp_adc0c19b589a": {
+    "slug": "mount-logan",
+    "name": "ローガン山",
+    "samples": [
+      {
+        "file": "File:Mount Logan Knife ridge, east ridge by Christian Stangl (flickr).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Mount_Logan_Knife_ridge,_east_ridge_by_Christian_Stangl_(flickr).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Mount_Logan_Knife_ridge%2C_east_ridge_by_Christian_Stangl_%28flickr%29.jpg/1280px-Mount_Logan_Knife_ridge%2C_east_ridge_by_Christian_Stangl_%28flickr%29.jpg",
+        "width": 1280,
+        "height": 720,
+        "author": "Christian Stangl",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "dateTimeOriginal": "2009-05-05 09:46:39",
+        "licenseCode": "cc-by-sa-2.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_addd7f74b7e4": {
     "slug": "hongfa-temple-shenzhen",
     "name": "弘法寺",
@@ -175979,6 +176204,24 @@
       }
     ]
   },
+  "sp_ae4d02f00eb3": {
+    "slug": "isabella-stewart-gardner-museum",
+    "name": "イザベラ・スチュワート・ガードナー美術館",
+    "samples": [
+      {
+        "file": "File:ISGardnerMuseum.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:ISGardnerMuseum.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/ISGardnerMuseum.JPG/1280px-ISGardnerMuseum.JPG",
+        "width": 1280,
+        "height": 800,
+        "author": "Biruitorul",
+        "license": "Public domain",
+        "dateTimeOriginal": "2008-04",
+        "licenseCode": "PD-self",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ae5614176511": {
     "slug": "hirakiki-jinja",
     "name": "枚聞神社",
@@ -176047,6 +176290,25 @@
         "dateTimeOriginal": "2011-08-07 08:27:32",
         "licenseCode": "cc-by-3.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_ae61e66d0856": {
+    "slug": "national-museum-of-scotland",
+    "name": "スコットランド博物館",
+    "samples": [
+      {
+        "file": "File:2. National Museum of Scotland, Edinburgh, Scotland, UK. Entrance.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:2._National_Museum_of_Scotland,_Edinburgh,_Scotland,_UK._Entrance.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/2._National_Museum_of_Scotland%2C_Edinburgh%2C_Scotland%2C_UK._Entrance.jpg/1280px-2._National_Museum_of_Scotland%2C_Edinburgh%2C_Scotland%2C_UK._Entrance.jpg",
+        "width": 1280,
+        "height": 854,
+        "author": "Osama Shukir Muhammed Amin FRCP(Glasg)",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2015-11-11 13:48:19",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -177602,6 +177864,25 @@
       }
     ]
   },
+  "sp_afe3cb79c8b3": {
+    "slug": "technik-museum-sinsheim",
+    "name": "ジンスハイム自動車・技術博物館",
+    "samples": [
+      {
+        "file": "File:Technik Museum Sinsheim, Tu-144, Concorde.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Technik_Museum_Sinsheim,_Tu-144,_Concorde.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Technik_Museum_Sinsheim%2C_Tu-144%2C_Concorde.jpg/1280px-Technik_Museum_Sinsheim%2C_Tu-144%2C_Concorde.jpg",
+        "width": 1280,
+        "height": 524,
+        "author": "Dr. Thomas Liptak",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2024-08-16 09:09:39",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_afe4207e153c": {
     "slug": "grampians-national-park",
     "name": "グランピアンズ国立公園",
@@ -178218,6 +178499,25 @@
       }
     ]
   },
+  "sp_b10734731641": {
+    "slug": "lake-manyara",
+    "name": "マニャラ湖",
+    "samples": [
+      {
+        "file": "File:Lake Manyara.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Lake_Manyara.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Lake_Manyara.jpg/1280px-Lake_Manyara.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "Clem23",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2006-06-07",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_b11bc8f72160": {
     "slug": "gomadanzan",
     "name": "護摩壇山",
@@ -178631,6 +178931,25 @@
       }
     ]
   },
+  "sp_b1661bd6360d": {
+    "slug": "kameiros",
+    "name": "カメイロス",
+    "samples": [
+      {
+        "file": "File:Ph.Kamiros 04.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ph.Kamiros_04.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Ph.Kamiros_04.jpg/500px-Ph.Kamiros_04.jpg",
+        "width": 500,
+        "height": 736,
+        "author": "Thanasis Christodoulou",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2015-12-02",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_b176a3c12429": {
     "slug": "megijima",
     "name": "女木島",
@@ -179019,6 +179338,25 @@
       }
     ]
   },
+  "sp_b21432c3f826": {
+    "slug": "crazy-horse-memorial",
+    "name": "クレイジー・ホース記念碑",
+    "samples": [
+      {
+        "file": "File:Crazy Horse Memorial from Visitors Center.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Crazy_Horse_Memorial_from_Visitors_Center.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Crazy_Horse_Memorial_from_Visitors_Center.jpg/1280px-Crazy_Horse_Memorial_from_Visitors_Center.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "Jeffreylcooke",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2018-06-09",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_b219da21d697": {
     "slug": "shichishu-castle",
     "name": "七州城",
@@ -179182,6 +179520,44 @@
       }
     ]
   },
+  "sp_b236b04edb2f": {
+    "slug": "lake-aksehir",
+    "name": "アクシェヒル湖",
+    "samples": [
+      {
+        "file": "File:Gökyüzünün Aynası.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:G%C3%B6ky%C3%BCz%C3%BCn%C3%BCn_Aynas%C4%B1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/G%C3%B6ky%C3%BCz%C3%BCn%C3%BCn_Aynas%C4%B1.jpg/1280px-G%C3%B6ky%C3%BCz%C3%BCn%C3%BCn_Aynas%C4%B1.jpg",
+        "width": 1280,
+        "height": 720,
+        "author": "MehmetUysal14",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2020-06-14 11:46:33",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_b2611b6160ac": {
+    "slug": "ailsa-craig",
+    "name": "アルサクレイグ島",
+    "samples": [
+      {
+        "file": "File:Ailsa Craig Scotland 2022.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ailsa_Craig_Scotland_2022.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Ailsa_Craig_Scotland_2022.jpg/1280px-Ailsa_Craig_Scotland_2022.jpg",
+        "width": 1280,
+        "height": 851,
+        "author": "Niels Johannes",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-10-14 11:05:14",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_b2704ce1a935": {
     "slug": "arakurayama-sengen-park",
     "name": "新倉山浅間公園（忠霊塔）",
@@ -179323,6 +179699,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2014-10-11",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_b283b5566547": {
+    "slug": "colonsay",
+    "name": "コロンゼー島",
+    "samples": [
+      {
+        "file": "File:Colonsay Harbour (Scalasaig) (6141140997).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Colonsay_Harbour_(Scalasaig)_(6141140997).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Colonsay_Harbour_%28Scalasaig%29_%286141140997%29.jpg/1280px-Colonsay_Harbour_%28Scalasaig%29_%286141140997%29.jpg",
+        "width": 1280,
+        "height": 726,
+        "author": "dun_deagh",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "dateTimeOriginal": "2011-09-08 12:04:07",
+        "licenseCode": "cc-by-sa-2.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -179871,6 +180266,25 @@
       }
     ]
   },
+  "sp_b31e37f34e8c": {
+    "slug": "porta-pia",
+    "name": "ピア門",
+    "samples": [
+      {
+        "file": "File:Porta Pia - internal side.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Porta_Pia_-_internal_side.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Porta_Pia_-_internal_side.jpg/1280px-Porta_Pia_-_internal_side.jpg",
+        "width": 1280,
+        "height": 1179,
+        "author": "Monticiano",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2023-01-14 14:40:53",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_b33111107199": {
     "slug": "kogane-jinja",
     "name": "金神社",
@@ -180410,6 +180824,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
         "dateTimeOriginal": "2013年10月10日",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_b3795562fbcc": {
+    "slug": "mausoleum-of-theodoric",
+    "name": "テオドリック廟",
+    "samples": [
+      {
+        "file": "File:Mausoleum of Theodoric (Ravenna) - Exterior.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Mausoleum_of_Theodoric_(Ravenna)_-_Exterior.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Mausoleum_of_Theodoric_%28Ravenna%29_-_Exterior.jpg/1280px-Mausoleum_of_Theodoric_%28Ravenna%29_-_Exterior.jpg",
+        "width": 1280,
+        "height": 1366,
+        "author": "ThePhotografer",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-05-15",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -181793,6 +182226,25 @@
       }
     ]
   },
+  "sp_b4c54e2c564d": {
+    "slug": "arusha-national-park",
+    "name": "アルーシャ国立公園",
+    "samples": [
+      {
+        "file": "File:Giraffes Arusha Tanzania.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Giraffes_Arusha_Tanzania.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Giraffes_Arusha_Tanzania.jpg/1280px-Giraffes_Arusha_Tanzania.jpg",
+        "width": 1280,
+        "height": 855,
+        "author": "Geir Kiste",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2007-07-24",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_b4d55b3575e7": {
     "slug": "shimane-art-museum",
     "name": "島根県立美術館",
@@ -181808,6 +182260,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
         "dateTimeOriginal": "2008-07-20",
         "licenseCode": "cc-by-2.5",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_b4f753be0732": {
+    "slug": "johannesburg-art-gallery",
+    "name": "ヨハネスブルグ美術館",
+    "samples": [
+      {
+        "file": "File:9 2 228 0069-Art Gallery2-Johannesburg-s.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:9_2_228_0069-Art_Gallery2-Johannesburg-s.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/9_2_228_0069-Art_Gallery2-Johannesburg-s.jpg/1280px-9_2_228_0069-Art_Gallery2-Johannesburg-s.jpg",
+        "width": 1280,
+        "height": 1202,
+        "author": "Janek Szymanowski",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "1988",
+        "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "visual-review"
       }
     ]
@@ -182801,6 +183272,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2011-04",
         "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_b650d2c7a615": {
+    "slug": "wasserkuppe",
+    "name": "ヴァッサークッペ",
+    "samples": [
+      {
+        "file": "File:Wasserkuppe von Süden.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Wasserkuppe_von_S%C3%BCden.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Wasserkuppe_von_S%C3%BCden.jpg/1280px-Wasserkuppe_von_S%C3%BCden.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "Jörg Braukmann",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2015-02-07",
+        "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "visual-review"
       }
     ]
@@ -186298,6 +186788,25 @@
       }
     ]
   },
+  "sp_b922c286fd52": {
+    "slug": "vitra-design-museum",
+    "name": "ヴィトラ・デザイン・ミュージアム",
+    "samples": [
+      {
+        "file": "File:Vitra Design Museum.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Vitra_Design_Museum.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Vitra_Design_Museum.JPG/1280px-Vitra_Design_Museum.JPG",
+        "width": 1280,
+        "height": 889,
+        "author": "Wladyslaw",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2006-10-22",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_b9280ab06c96": {
     "slug": "kirishima-jingu",
     "name": "霧島神宮",
@@ -188348,6 +188857,25 @@
       }
     ]
   },
+  "sp_bb64e1128737": {
+    "slug": "batan-island",
+    "name": "バタン島",
+    "samples": [
+      {
+        "file": "File:Batanes Hills.png",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Batanes_Hills.png",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Batanes_Hills.png/960px-Batanes_Hills.png",
+        "width": 960,
+        "height": 649,
+        "author": "bingbing",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "2006-04-05",
+        "licenseCode": "cc-by-2.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_bb65c411f5e3": {
     "slug": "akita-omoriyama-zoo",
     "name": "秋田市大森山動物園",
@@ -188621,6 +189149,25 @@
       }
     ]
   },
+  "sp_bbaf3f8625ed": {
+    "slug": "ruaha-national-park",
+    "name": "ルアハ国立公園",
+    "samples": [
+      {
+        "file": "File:Ruaha River, Ruaha National Park (9) (29028717505).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ruaha_River,_Ruaha_National_Park_(9)_(29028717505).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Ruaha_River%2C_Ruaha_National_Park_%289%29_%2829028717505%29.jpg/1280px-Ruaha_River%2C_Ruaha_National_Park_%289%29_%2829028717505%29.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "Richard Mortel from Riyadh, Saudi Arabia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "Taken on 19 June 2016, 11:24",
+        "licenseCode": "cc-by-2.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_bbc29e31dbdd": {
     "slug": "hane-yama",
     "name": "万年山",
@@ -188795,6 +189342,25 @@
       }
     ]
   },
+  "sp_bbcc12cfd615": {
+    "slug": "lund-university-botanical-garden",
+    "name": "ルンド大学植物園",
+    "samples": [
+      {
+        "file": "File:Tulips at Lund's Botanical Garden.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tulips_at_Lund%27s_Botanical_Garden.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Tulips_at_Lund%27s_Botanical_Garden.JPG/1280px-Tulips_at_Lund%27s_Botanical_Garden.JPG",
+        "width": 1280,
+        "height": 857,
+        "author": "Adbar",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2014-04-28 17:05:49",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_bbe145d7a804": {
     "slug": "takayasuyama",
     "name": "高安山",
@@ -188856,6 +189422,24 @@
         "dateTimeOriginal": "2016-08-01 19:05:26",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_bbfedcd7664e": {
+    "slug": "xuankong-temple",
+    "name": "懸空寺",
+    "samples": [
+      {
+        "file": "File:Xuankongsi.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Xuankongsi.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Xuankongsi.jpg/1280px-Xuankongsi.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "BRUNNER Emmanuel ( Manu25 )",
+        "license": "Public domain",
+        "dateTimeOriginal": "2007-07",
+        "licenseCode": "PD-self",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -189009,6 +189593,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2023-02-24",
         "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_bc29dbcbeed0": {
+    "slug": "burgenstock",
+    "name": "ビュルゲンシュトック",
+    "samples": [
+      {
+        "file": "File:Prise de vue de Vitznau 01 - Bürgenstock.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Prise_de_vue_de_Vitznau_01_-_B%C3%BCrgenstock.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Prise_de_vue_de_Vitznau_01_-_B%C3%BCrgenstock.jpg/1280px-Prise_de_vue_de_Vitznau_01_-_B%C3%BCrgenstock.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "Oblic",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2007-10-08",
+        "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "visual-review"
       }
     ]
@@ -189249,6 +189852,25 @@
         "dateTimeOriginal": "2016-06-06",
         "licenseCode": "cc0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_bc73017520c9": {
+    "slug": "spotted-lake",
+    "name": "スポッテッドレイク",
+    "samples": [
+      {
+        "file": "File:Spotted Lake close-up.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Spotted_Lake_close-up.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Spotted_Lake_close-up.jpg/1280px-Spotted_Lake_close-up.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "AndrewEnns",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2009-07-24",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -189811,6 +190433,25 @@
       }
     ]
   },
+  "sp_bd39ea72805f": {
+    "slug": "bosco-verticale",
+    "name": "ボスコ・ヴェルティカーレ",
+    "samples": [
+      {
+        "file": "File:Milan skyline with Unicredit Tower and Bosco Verticale.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Milan_skyline_with_Unicredit_Tower_and_Bosco_Verticale.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Milan_skyline_with_Unicredit_Tower_and_Bosco_Verticale.jpg/1280px-Milan_skyline_with_Unicredit_Tower_and_Bosco_Verticale.jpg",
+        "width": 1280,
+        "height": 875,
+        "author": "Daniel Case",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2016-06-22",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_bd48100b6844": {
     "slug": "fudoin-hiroshima",
     "name": "不動院",
@@ -190073,6 +190714,25 @@
         "dateTimeOriginal": "2017-02-14",
         "licenseCode": "cc-by-sa-2.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_bd6a78f5a5f9": {
+    "slug": "baths-of-trajan",
+    "name": "トラヤヌス浴場",
+    "samples": [
+      {
+        "file": "File:Trajansthermen.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Trajansthermen.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Trajansthermen.jpg/1280px-Trajansthermen.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "Rabax63",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2018-11-16 12:31:47",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -190397,6 +191057,25 @@
       }
     ]
   },
+  "sp_bde030055387": {
+    "slug": "bantayan-island",
+    "name": "バンタヤン島",
+    "samples": [
+      {
+        "file": "File:Bantigue shore.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Bantigue_shore.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Bantigue_shore.jpg/1280px-Bantigue_shore.jpg",
+        "width": 1280,
+        "height": 854,
+        "author": "John Martin PERRY",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2012-01-26 09:52:17",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_bde57d449139": {
     "slug": "al-maghtas-baptism-site",
     "name": "アル＝マグタス",
@@ -190593,6 +191272,24 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2025-08-25",
         "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_bdf9a211e4ae": {
+    "slug": "ras-muhammad-national-park",
+    "name": "ラスムハンマド国立公園",
+    "samples": [
+      {
+        "file": "File:Coral reef in Ras Muhammad nature park.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Coral_reef_in_Ras_Muhammad_nature_park.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Coral_reef_in_Ras_Muhammad_nature_park.JPG/960px-Coral_reef_in_Ras_Muhammad_nature_park.JPG",
+        "width": 960,
+        "height": 720,
+        "author": "ssr",
+        "license": "Public domain",
+        "dateTimeOriginal": "2004-10-15",
+        "licenseCode": "PD-user-at-project",
         "pickedBy": "visual-review"
       }
     ]
@@ -193135,6 +193832,25 @@
       }
     ]
   },
+  "sp_c0bfec6336d0": {
+    "slug": "col-du-galibier",
+    "name": "ガリビエ峠",
+    "samples": [
+      {
+        "file": "File:Col du Galibier et massif du Galibier.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Col_du_Galibier_et_massif_du_Galibier.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Col_du_Galibier_et_massif_du_Galibier.JPG/1280px-Col_du_Galibier_et_massif_du_Galibier.JPG",
+        "width": 1280,
+        "height": 960,
+        "author": "MOSSOT",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2012-06-21 16:40:49",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_c0d1c95676e9": {
     "slug": "harder-kulm",
     "name": "ハーダー・クルム",
@@ -194202,6 +194918,25 @@
       }
     ]
   },
+  "sp_c1d696f69c6b": {
+    "slug": "tsalka-reservoir",
+    "name": "ツァルカ貯水池",
+    "samples": [
+      {
+        "file": "File:Mount Arjevani (view from Tsalka Reservoir).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Mount_Arjevani_(view_from_Tsalka_Reservoir).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Mount_Arjevani_%28view_from_Tsalka_Reservoir%29.jpg/1280px-Mount_Arjevani_%28view_from_Tsalka_Reservoir%29.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "Yasuhiro Kojima",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-07-17 10:56:37",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_c1dc35acf3db": {
     "slug": "sand-museum",
     "name": "砂の美術館",
@@ -194343,6 +195078,25 @@
         "dateTimeOriginal": "2023-05-05",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_c1ead93521d8": {
+    "slug": "st-marys-isles-of-scilly",
+    "name": "セント・メアリーズ島",
+    "samples": [
+      {
+        "file": "File:Bant's Carn entrance grave - geograph.org.uk - 4463605.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Bant%27s_Carn_entrance_grave_-_geograph.org.uk_-_4463605.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Bant%27s_Carn_entrance_grave_-_geograph.org.uk_-_4463605.jpg/1280px-Bant%27s_Carn_entrance_grave_-_geograph.org.uk_-_4463605.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "Bant's Carn entrance grave by Mark Percy",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "dateTimeOriginal": "2015-04-11",
+        "licenseCode": "cc-by-sa-2.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -199518,6 +200272,25 @@
       }
     ]
   },
+  "sp_c6b0128a9593": {
+    "slug": "lago-bianco",
+    "name": "ラーゴ・ビアンコ",
+    "samples": [
+      {
+        "file": "File:Bernina-Berninabahn-Lago Bianco-view from the dam south-01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Bernina-Berninabahn-Lago_Bianco-view_from_the_dam_south-01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Bernina-Berninabahn-Lago_Bianco-view_from_the_dam_south-01.jpg/1280px-Bernina-Berninabahn-Lago_Bianco-view_from_the_dam_south-01.jpg",
+        "width": 1280,
+        "height": 718,
+        "author": "Asurnipal",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2018-08-04",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_c6b995c571a7": {
     "slug": "bandagamori",
     "name": "蟠蛇森",
@@ -199746,6 +200519,25 @@
         "dateTimeOriginal": "Taken on 11 June 2012",
         "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_c6d2840ad09f": {
+    "slug": "springbrook-national-park",
+    "name": "スプリングブルック国立公園",
+    "samples": [
+      {
+        "file": "File:IMAG0310.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:IMAG0310.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/IMAG0310.jpg/1280px-IMAG0310.jpg",
+        "width": 1280,
+        "height": 766,
+        "author": "Knödelbaum",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2011-09-13 13:09:23",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -200023,6 +200815,25 @@
         "dateTimeOriginal": "Taken on 3 January 2014",
         "licenseCode": "cc-by-3.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_c70eecad3840": {
+    "slug": "little-saint-bernard-pass",
+    "name": "プチ・サン・ベルナール峠",
+    "samples": [
+      {
+        "file": "File:Route et hospice du col du Petit-Saint-Bernard en été (août 2019).JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Route_et_hospice_du_col_du_Petit-Saint-Bernard_en_%C3%A9t%C3%A9_(ao%C3%BBt_2019).JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Route_et_hospice_du_col_du_Petit-Saint-Bernard_en_%C3%A9t%C3%A9_%28ao%C3%BBt_2019%29.JPG/1280px-Route_et_hospice_du_col_du_Petit-Saint-Bernard_en_%C3%A9t%C3%A9_%28ao%C3%BBt_2019%29.JPG",
+        "width": 1280,
+        "height": 947,
+        "author": "Florian Pépellin",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2019-08-09",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -202320,6 +203131,25 @@
       }
     ]
   },
+  "sp_ca2120c8f51e": {
+    "slug": "gwanaksan-mountain",
+    "name": "冠岳山",
+    "samples": [
+      {
+        "file": "File:Gwanaksan Seoul KR.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Gwanaksan_Seoul_KR.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Gwanaksan_Seoul_KR.jpg/1280px-Gwanaksan_Seoul_KR.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "Wolfgang Schaefer (photographer)",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2005-05-07 11:30",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ca6db338c368": {
     "slug": "tama-zoological-park",
     "name": "多摩動物公園",
@@ -204263,6 +205093,25 @@
       }
     ]
   },
+  "sp_cc582710a2b6": {
+    "slug": "new-forest-hampshire",
+    "name": "ニュー・フォレスト",
+    "samples": [
+      {
+        "file": "File:Fog in the New Forest.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Fog_in_the_New_Forest.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Fog_in_the_New_Forest.jpg/1280px-Fog_in_the_New_Forest.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "Joana Kruse joanaimages.com",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2019-02-22 09:00:56",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_cc6d71966978": {
     "slug": "seki-museum-of-art",
     "name": "セキ美術館",
@@ -204746,6 +205595,24 @@
       }
     ]
   },
+  "sp_ccd037b28f08": {
+    "slug": "llullaillaco-national-park",
+    "name": "ユーヤイヤコ国立公園",
+    "samples": [
+      {
+        "file": "File:Llullaillaco 1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Llullaillaco_1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Llullaillaco_1.jpg/1280px-Llullaillaco_1.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "Lion Hirth (User:Prissantenbär)",
+        "license": "Public domain",
+        "dateTimeOriginal": "2006-07-19",
+        "licenseCode": "PD-self",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ccd34516f2f4": {
     "slug": "matsukura-castle-uozu",
     "name": "松倉城",
@@ -204792,6 +205659,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
         "dateTimeOriginal": "2002-11-18 12:06:56",
         "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_cceb9f00451a": {
+    "slug": "kondoa-rock-art-sites",
+    "name": "コンドアの岩絵遺跡群",
+    "samples": [
+      {
+        "file": "File:Kondoa mchoro mwambani 2012 Tamino.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kondoa_mchoro_mwambani_2012_Tamino.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Kondoa_mchoro_mwambani_2012_Tamino.jpg/500px-Kondoa_mchoro_mwambani_2012_Tamino.jpg",
+        "width": 500,
+        "height": 750,
+        "author": "by D. Tamino Boehm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "6 December 2011, 10:41:46",
+        "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "visual-review"
       }
     ]
@@ -206686,6 +207572,25 @@
       }
     ]
   },
+  "sp_ce6d89e03bcb": {
+    "slug": "mfangano-island",
+    "name": "ムファンガノ島",
+    "samples": [
+      {
+        "file": "File:Mfangano Island.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Mfangano_Island.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Mfangano_Island.jpg/1280px-Mfangano_Island.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "Ronsenseii",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2019-12-18 15:47:32",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ce70ce149bbd": {
     "slug": "aquileia",
     "name": "アクイレイア",
@@ -207256,6 +208161,25 @@
         "license": "CC BY 3.0",
         "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_cf251acbccdd": {
+    "slug": "chengde-mountain-resort",
+    "name": "承徳避暑山荘と外八廟",
+    "samples": [
+      {
+        "file": "File:Chengde Mountain Resort 1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Chengde_Mountain_Resort_1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Chengde_Mountain_Resort_1.jpg/1280px-Chengde_Mountain_Resort_1.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "takwing.kwong",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "dateTimeOriginal": "2010-07-02",
+        "licenseCode": "cc-by-sa-2.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -208430,6 +209354,25 @@
       }
     ]
   },
+  "sp_d096095819c5": {
+    "slug": "edirne-grand-synagogue",
+    "name": "エディルネの大シナゴーグ",
+    "samples": [
+      {
+        "file": "File:GrandSynagogueEdirne (2).JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:GrandSynagogueEdirne_(2).JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/GrandSynagogueEdirne_%282%29.JPG/1280px-GrandSynagogueEdirne_%282%29.JPG",
+        "width": 1280,
+        "height": 824,
+        "author": "CeeGee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2015-05-05 12:52:33",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_d0a0129de29b": {
     "slug": "seto-ohashi-park",
     "name": "瀬戸大橋記念公園",
@@ -209232,6 +210175,25 @@
       }
     ]
   },
+  "sp_d1384dbd0fff": {
+    "slug": "kunsthalle-bremen",
+    "name": "ブレーメン美術館",
+    "samples": [
+      {
+        "file": "File:Bremen, die Kunsthalle.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Bremen,_die_Kunsthalle.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Bremen%2C_die_Kunsthalle.JPG/1280px-Bremen%2C_die_Kunsthalle.JPG",
+        "width": 1280,
+        "height": 932,
+        "author": "Dguendel",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "dateTimeOriginal": "2012-11-02",
+        "licenseCode": "cc-by-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_d13a2f8ebc41": {
     "slug": "gamla-uppsala",
     "name": "ガムラ・ウプサラ",
@@ -209523,6 +210485,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2011年11月2日",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_d1a057f8d70a": {
+    "slug": "tyana-ancient-city",
+    "name": "ティアナ",
+    "samples": [
+      {
+        "file": "File:Tuwanuwa - Tyana - Kemerhisar.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tuwanuwa_-_Tyana_-_Kemerhisar.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Tuwanuwa_-_Tyana_-_Kemerhisar.jpg/1280px-Tuwanuwa_-_Tyana_-_Kemerhisar.jpg",
+        "width": 1280,
+        "height": 1707,
+        "author": "Htkava",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2006-01-15",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -210331,6 +211312,25 @@
       }
     ]
   },
+  "sp_d27ce4dd3912": {
+    "slug": "tzistarakis-mosque",
+    "name": "ツィスタラキス・モスク",
+    "samples": [
+      {
+        "file": "File:Tzistarakis Mosque on March 7, 2020.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tzistarakis_Mosque_on_March_7,_2020.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Tzistarakis_Mosque_on_March_7%2C_2020.jpg/1280px-Tzistarakis_Mosque_on_March_7%2C_2020.jpg",
+        "width": 1280,
+        "height": 853,
+        "author": "George E. Koronaios",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2020-03-07 14:38:45",
+        "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_d29ca819b271": {
     "slug": "bayon",
     "name": "バイヨン",
@@ -211080,6 +212080,25 @@
       }
     ]
   },
+  "sp_d34ad2dd7c64": {
+    "slug": "beethoven-house-bonn",
+    "name": "ベートーヴェン・ハウス",
+    "samples": [
+      {
+        "file": "File:Beethoven-Haus.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Beethoven-Haus.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Beethoven-Haus.jpg/1280px-Beethoven-Haus.jpg",
+        "width": 1280,
+        "height": 1876,
+        "author": "Thomas Wolf, www.foto-tw.de",
+        "license": "CC BY-SA 3.0 de",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+        "dateTimeOriginal": "2013-04-25",
+        "licenseCode": "cc-by-sa-3.0-de",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_d353e2597b0c": {
     "slug": "yagigahana",
     "name": "八木ヶ鼻",
@@ -211231,6 +212250,43 @@
         "dateTimeOriginal": "2026-03-05",
         "licenseCode": "cc0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_d3742a57ce84": {
+    "slug": "fjallsarlon",
+    "name": "フィヤトルスアゥルロゥン",
+    "samples": [
+      {
+        "file": "File:Fjallsárlón panoramic 1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Fjalls%C3%A1rl%C3%B3n_panoramic_1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Fjalls%C3%A1rl%C3%B3n_panoramic_1.jpg/1280px-Fjalls%C3%A1rl%C3%B3n_panoramic_1.jpg",
+        "width": 1280,
+        "height": 427,
+        "author": "Borvan53",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2012-07-19 16:32:53",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_d3824272f45d": {
+    "slug": "culebra-island",
+    "name": "クレブラ島",
+    "samples": [
+      {
+        "file": "File:Cayo Luis Pena.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Cayo_Luis_Pena.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Cayo_Luis_Pena.jpg/960px-Cayo_Luis_Pena.jpg",
+        "width": 960,
+        "height": 638,
+        "author": "Joelmaners",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "licenseCode": "cc-by-3.0",
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -211961,6 +213017,25 @@
       }
     ]
   },
+  "sp_d42b77af00f1": {
+    "slug": "merdeka-palace-jakarta",
+    "name": "ムルデカ宮殿",
+    "samples": [
+      {
+        "file": "File:Merdeka Palace Changing Guard 1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Merdeka_Palace_Changing_Guard_1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Merdeka_Palace_Changing_Guard_1.jpg/1280px-Merdeka_Palace_Changing_Guard_1.jpg",
+        "width": 1280,
+        "height": 567,
+        "author": "Gunkarta Gunawan Kartapranata",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2010-05-23",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_d4320c7987ab": {
     "slug": "asukadera",
     "name": "飛鳥寺",
@@ -212099,6 +213174,25 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
         "dateTimeOriginal": "2025-01-13 17:50:45",
         "licenseCode": "cc0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_d45339aea1b0": {
+    "slug": "cape-breton-island",
+    "name": "ケープ・ブレトン島",
+    "samples": [
+      {
+        "file": "File:Cape Breton 03.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Cape_Breton_03.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Cape_Breton_03.jpg/1280px-Cape_Breton_03.jpg",
+        "width": 1280,
+        "height": 960,
+        "author": "Aconcagua",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2005-08-07",
+        "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "visual-review"
       }
     ]
@@ -212292,6 +213386,24 @@
         "license": "CC BY-SA 3.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2009",
+        "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_d4a266b310c3": {
+    "slug": "museum-of-innocence-istanbul",
+    "name": "無垢の博物館",
+    "samples": [
+      {
+        "file": "File:The Museum of Innocence.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:The_Museum_of_Innocence.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/The_Museum_of_Innocence.jpg/1280px-The_Museum_of_Innocence.jpg",
+        "width": 1280,
+        "height": 1707,
+        "author": "Fuzheado",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "visual-review"
       }
@@ -212559,6 +213671,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
         "dateTimeOriginal": "21 December 2017, 00:16 (according to Exif data)",
         "licenseCode": "cc-by-2.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_d4d00631f655": {
+    "slug": "anboto",
+    "name": "アンボト",
+    "samples": [
+      {
+        "file": "File:Anboto eta Mariren koba.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Anboto_eta_Mariren_koba.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Anboto_eta_Mariren_koba.JPG/1280px-Anboto_eta_Mariren_koba.JPG",
+        "width": 1280,
+        "height": 960,
+        "author": "Iñaki LLM",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2 April 2006, 10:12:56 (according to Exif data)",
+        "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "visual-review"
       }
     ]
