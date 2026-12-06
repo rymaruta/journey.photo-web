@@ -3,11 +3,12 @@ import { esc } from "../utils/xmlEscape";
 import { siteConfig, publicImageUrl } from "../utils/seo";
 import { isSearchHidden } from "../utils/searchHidden";
 import { collectEntries, collectionPath, collectionIndexPath, isIndexableCollection, isIndexableCollectionIndex, photosInCollection, type CollectionType } from "../utils/collections";
-import { SPOTS } from "../data/spots";
+import { SPOTS, type Spot } from "../data/spots";
 import { spotAreas, visibleSpotsInArea } from "../data/spotLink";
 import { publishableSpots, visibleSpots } from "../utils/spotGuide";
 import { spotTopicSitemapEntries } from "../data/spotTopics";
 import { spotPageIndexable } from "./spotPagePhotos";
+import { spotListIndexable, areaListMembers } from "./spotListIndexable";
 import { loadAllPhotos } from "./photos";
 import { ROUTES } from "../routes";
 import { LEARN_ARTICLES } from "../data/learn/articles";
@@ -160,7 +161,9 @@ export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute
      * 2026-11-29 判断（札 journey.photo-ios#701 の案1・owner 承認）: ただし**写真が1枚も無い頁
      * （代表写真・作例・利用者の写真のどれも無い）は載せない**（頁は `noindex`）。
      * 2026-12-05 判断: 基準を「質の基準」に上げた（写真と固有の文の量）。頁もサイトマップも `spotPageIndexable` で決める。
-     * 写真が入れば次のビルドで戻る。県・テーマ・市区町村の一覧は今までどおり
+     * 写真が入れば次のビルドで戻る。
+     * 2026-12-06 判断: 県・テーマ・季節・市区町村などの一覧の頁も、質の基準に届く観光スポットが3件以上並ぶ頁だけ載せる
+     * （`spotListIndexable`。下の索引・県・切り口の頁）
      */
     const spots = publishableSpots(SPOTS);
     const latestUpdatedAt = (rows: readonly { updatedAt?: string }[]): string | undefined =>
@@ -172,8 +175,10 @@ export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute
         priority: 0.7,
     }));
     /** 索引は**中身が3件以上あるときだけ**（`/location` と同じ判断） */
+    // 2026-12-06 判断: 一覧の頁は、質の基準に届く観光スポットが3件以上並ぶときだけ（`spotListIndexable`・頁の robots と同じ関数）
     // lastmod は索引が並べる行（`visibleSpots`）の更新日の最大（ビルド時刻にしない）
-    const spotIndexUrls: MetadataRoute.Sitemap = spots.length >= 3 ? [{
+    const listIndexable = (members: readonly Spot[]) => spotListIndexable(members, photos);
+    const spotIndexUrls: MetadataRoute.Sitemap = listIndexable(visibleSpots(SPOTS)) ? [{
         url: `${baseUrl}/spots`,
         ...lm(latestUpdatedAt(visibleSpots(SPOTS))),
         changeFrequency: "weekly" as const,
@@ -189,8 +194,9 @@ export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute
      */
     // **人が確かめた件数で見る**（`count` は下書きを含む。下書きしか無い県を
     // 検索の着地点にしない。ページ側の `robots` も `publishedCount` で判断）
+    // 2026-12-06 判断: 載せるのは質の基準に届く観光スポットが3件以上の県だけ（`spotListIndexable`。公開2件以上の線を含む）
     const spotAreaUrls: MetadataRoute.Sitemap = spotAreas()
-        .filter((a) => a.publishedCount >= 2)
+        .filter((a) => listIndexable(areaListMembers(a.slug)))
         .map((a) => ({
             url: `${baseUrl}/spots/area/${a.slug}`,
             // その県の頁が並べる行（`visibleSpotsInArea`）の更新日の最大。ビルド時刻にしない（2026-11-09）
@@ -206,7 +212,8 @@ export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute
         ...PREFECTURES.map((p) => ({ url: `${baseUrl}${ROUTES.TODAY_PREF(p.slug)}`, changeFrequency: "monthly" as const, priority: 0.5 })),
     ];
 
-    const topicUrls = spotTopicSitemapEntries(baseUrl); // 国・テーマ・季節の切り口の頁（2026-10-11・`lib/data/spotTopics.ts`）
+    // 国・テーマ・季節の切り口の頁（2026-10-11・`lib/data/spotTopics.ts`）。2026-12-06 から `spotListIndexable` に届く頁だけ
+    const topicUrls = spotTopicSitemapEntries(baseUrl, SPOTS, listIndexable);
 
     const fixedPages: MetadataRoute.Sitemap = [
         {

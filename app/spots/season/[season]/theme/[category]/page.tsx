@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SpotTopicPage from "@/app/components/SpotTopicPage";
-import { seasonThemeTopics, seasonThemeView, topicMetadata } from "@/lib/data/spotTopics";
+import { seasonThemeTopics, seasonThemeView } from "@/lib/data/spotTopics";
+import { topicPageMetadata } from "@/lib/server/spotListIndexable";
 import { EMPTY_PARAM_PLACEHOLDER } from "@/lib/server/staticParams";
 
 // 静的エクスポート: 列挙した組のみ生成し、それ以外は 404
@@ -20,7 +21,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ season: string; category: string }> }): Promise<Metadata> {
     const { season, category } = await params;
-    return topicMetadata(seasonThemeView(season, category));
+    return topicPageMetadata(seasonThemeView(season, category));
 }
 
 export default async function SpotSeasonThemePage({ params }: { params: Promise<{ season: string; category: string }> }) {

@@ -55,6 +55,9 @@ describe("サイトマップ: 観光スポットは人が確かめた行だけ",
             spot("kagawa-c", "香川県"),
             spot("hokkaido-a", "北海道", verified),
             spot("hokkaido-b", "北海道", verified),
+            spot("hokkaido-c", "北海道", verified),
+            spot("aomori-a", "青森県", verified),
+            spot("aomori-b", "青森県", verified),
             spot("tokyo-a", "東京都", verified),
             spot("tokyo-b", "東京都"),
         ];
@@ -63,11 +66,14 @@ describe("サイトマップ: 観光スポットは人が確かめた行だけ",
 
         const spotUrls = [...urls].filter((u) => u.startsWith(`${base}/spots/`) && !u.includes("/spots/area/"));
         expect(spotUrls.sort()).toEqual([
-            `${base}/spots/hokkaido-a`, `${base}/spots/hokkaido-b`, `${base}/spots/tokyo-a`,
+            `${base}/spots/aomori-a`, `${base}/spots/aomori-b`,
+            `${base}/spots/hokkaido-a`, `${base}/spots/hokkaido-b`, `${base}/spots/hokkaido-c`, `${base}/spots/tokyo-a`,
         ]);
 
         const area = (name: string) => `${base}/spots/area/${prefectureByName(name)?.slug}`;
-        expect(urls.has(area("北海道")), "確認2件の県は載る").toBe(true);
+        // 2026-12-06 判断: 県の一覧は、質の基準に届く観光スポットが3件以上の県だけ（`spotListIndexable`）
+        expect(urls.has(area("北海道")), "確認3件の県は載る").toBe(true);
+        expect(urls.has(area("青森県")), "確認2件の県が載っている（3件に届かない）").toBe(false);
         expect(urls.has(area("香川県")), "下書き3件だけの県が載っている").toBe(false);
         expect(urls.has(area("東京都")), "確認1件（＋下書き1件）の県が載っている").toBe(false);
         // 索引は確認済みが3件以上あるので載る
@@ -95,6 +101,9 @@ describe("サイトマップ: 県の一覧と /spots の lastmod は中身の更
                 spot("hokkaido-b", "北海道", { ...verified, updatedAt: "2026-11-02T00:00:00.000Z" }),
                 spot("aomori-a", "青森県", { ...verified, updatedAt: "2026-09-30T00:00:00.000Z" }),
                 spot("aomori-b", "青森県", { ...verified, updatedAt: "2026-09-29T00:00:00.000Z" }),
+                // 県の一覧は3件以上で載る（2026-12-06・`spotListIndexable`）。最大を変えない古い行を足す
+                spot("hokkaido-c", "北海道", { ...verified, updatedAt: "2026-01-01T00:00:00.000Z" }),
+                spot("aomori-c", "青森県", { ...verified, updatedAt: "2026-01-01T00:00:00.000Z" }),
             ];
             const entries = await sitemap();
             const base = siteConfig.url;

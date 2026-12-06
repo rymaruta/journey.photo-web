@@ -5,10 +5,11 @@ import { spotAreas, spotIndexItemsForArea, visibleSpotsInArea } from "@/lib/data
 import { isPublished } from "@/lib/utils/spotGuide";
 import { spotCheckedClaim } from "@/lib/data/spotPageMeta";
 import { withPlaceholderParam } from "@/lib/server/staticParams";
-import { appItunes, siteConfig, pageRobots, shareOgImage } from "@/lib/utils/seo";
+import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 import SpotTopicPage from "@/app/components/SpotTopicPage";
 import { TopicChips, Lang } from "@/app/components/SpotTopicLists";
-import { overseasView, topicMetadata, areaStructuredData, spotTwitterMeta, cityLinksForPrefecture, areaIntro, topicCards, areaTitle, areaDescriptionLead } from "@/lib/data/spotTopics";
+import { overseasView, areaStructuredData, spotTwitterMeta, cityLinksForPrefecture, areaIntro, topicCards, areaTitle, areaDescriptionLead } from "@/lib/data/spotTopics";
+import { topicPageMetadata, spotListRobots, areaListMembers } from "@/lib/server/spotListIndexable";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
 import TopicFold from "@/app/components/TopicFold";
 import Link from "next/link";
@@ -47,6 +48,9 @@ export function generateStaticParams() {
  * **1件しか無い県は検索に出さない。** そのページは中身がスポット1件の
  * 紹介と同じになり、個別ページ（固有の本文を持つ側）と食い合う。
  * `CLAUDE.md` の撮影地の線（`MIN_INDEXABLE_LOCATION` ＝ 2枚）と同じ考え方。
+ *
+ * 2026-12-06 判断: robots とサイトマップは、さらに狭い線（質の基準に届く観光スポットが3件以上・`spotListIndexable`）で決める。
+ * この数は題と説明の言い方（「N選」と名乗るか）だけに使う
  */
 const MIN_INDEXABLE_AREA = 2;
 
@@ -54,7 +58,7 @@ export async function generateMetadata({ params }: { params: Promise<{ area: str
     const { area } = await params;
     // 海外は国の一覧の頁になった（2026-10-11）ので、題・説明・OGP も国の一覧の中身から作る
     // （「海外の撮影スポット814選」と名乗ると、スポットの並ばない頁と食い違う）
-    if (area === OVERSEAS_SLUG) return topicMetadata(overseasView());
+    if (area === OVERSEAS_SLUG) return topicPageMetadata(overseasView());
     const found = spotAreas().find((a) => a.slug === area);
     if (!found) return { robots: { index: false, follow: true } };
 
@@ -100,7 +104,9 @@ export async function generateMetadata({ params }: { params: Promise<{ area: str
         description,
         alternates: { canonical: url },
         itunes: appItunes(url),
-        robots: pageRobots(indexable),
+        // 2026-12-06 判断: 検索に載せるかは、質の基準に届く観光スポットが3件以上並ぶかで決める（`spotListIndexable`。
+        // サイトマップも同じ関数）。上の `indexable`（公開2件以上）は題と説明の言い方だけに使う
+        robots: await spotListRobots(areaListMembers(found.slug)),
         openGraph: {
             type: "website", url, siteName: siteConfig.name,
             locale: siteConfig.locale.ja, title, description,
