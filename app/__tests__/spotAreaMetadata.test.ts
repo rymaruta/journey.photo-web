@@ -51,15 +51,29 @@ describe("県ページの題と説明", () => {
         expect(m.robots).toEqual({ index: false, follow: true });
     });
 
-    it("公開済み2件の県: 「N選」で検索に出す", async () => {
+    it("公開済み2件の県: 題は「N選」。検索には、質の基準に届く観光スポットが3件並ぶまで出さない", async () => {
         ledger.spots = [spot("a"), spot("b")];
         const m = await meta();
-        // 2026-11-23（#701）: 検索に出す県の題はサイト名を付けない完全な形・名所の名前を添える。
+        // 2026-11-23（#701）: 公開2件以上の県の題はサイト名を付けない完全な形・名所の名前を添える。
         // この2件は写真が無いので「写真と」は付けない（`withPhotoWord`）
         expect(m.title).toEqual({ absolute: "香川県の観光スポット2選｜a、b" });
         expect(String(m.description).startsWith("香川県の観光スポット2か所。a、b。")).toBe(true);
+        // 2026-12-06 判断: robots は `spotListIndexable`（質の基準に届く観光スポットが3件以上）で決める
+        expect(m.robots).toEqual({ index: false, follow: true });
+    });
+
+    it("質の基準に届く観光スポットが3件の県は検索に出す。写真の無い3件は出さない（2026-12-06）", async () => {
+        const good = (slug: string) => spot(slug, {
+            coverImage: { src: `/images/spots/${slug}.jpg`, alt: slug, credit: "運営", license: "owner", checkedAt: "2026-09-25", verifiedPlace: true },
+            description: "い".repeat(500),
+        });
+        ledger.spots = [good("a"), good("b"), good("c")];
         // 2026-10-22: undefined はレイアウトの googlebot の指定（max-image-preview: large）を消す
-        expect(m.robots).toEqual(INDEXABLE_ROBOTS);
+        expect((await meta()).robots).toEqual(INDEXABLE_ROBOTS);
+        ledger.spots = [good("a"), good("b"), spot("c")];
+        expect((await meta()).robots).toEqual({ index: false, follow: true });
+        ledger.spots = [spot("a"), spot("b"), spot("c")];
+        expect((await meta()).robots).toEqual({ index: false, follow: true });
     });
 
     it("下書きは建てないので、下書きだけの県はページが無い", async () => {

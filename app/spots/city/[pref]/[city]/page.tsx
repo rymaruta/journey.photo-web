@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SpotTopicPage from "@/app/components/SpotTopicPage";
-import { cityTopics, cityView, topicMetadata } from "@/lib/data/spotTopics";
+import { cityTopics, cityView } from "@/lib/data/spotTopics";
+import { topicPageMetadata } from "@/lib/server/spotListIndexable";
 import { EMPTY_PARAM_PLACEHOLDER } from "@/lib/server/staticParams";
 
 /** 日本語の綴りは、ブラウザ経由だと %エンコードのまま届くことがある（`SpotPage` の `decodeURIComponent` と同じ判断） */
@@ -25,7 +26,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ pref: string; city: string }> }): Promise<Metadata> {
     const { pref, city } = await params;
-    return topicMetadata(cityView(pref, safeDecode(city)));
+    return topicPageMetadata(cityView(pref, safeDecode(city)));
 }
 
 export default async function SpotCityPage({ params }: { params: Promise<{ pref: string; city: string }> }) {

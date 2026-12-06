@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SpotTopicPage from "@/app/components/SpotTopicPage";
-import { featureTopics, featureView, FEATURES, topicMetadata } from "@/lib/data/spotTopics";
+import { featureTopics, featureView, FEATURES } from "@/lib/data/spotTopics";
+import { topicPageMetadata } from "@/lib/server/spotListIndexable";
 import { EMPTY_PARAM_PLACEHOLDER } from "@/lib/server/staticParams";
 
 // 静的エクスポート: 列挙した組のみ生成し、それ以外は 404
@@ -18,7 +19,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ place: string }> }): Promise<Metadata> {
     const { place } = await params;
-    return topicMetadata(featureView("sakura", place));
+    return topicPageMetadata(featureView("sakura", place));
 }
 
 export default async function SpotSakuraPlacePage({ params }: { params: Promise<{ place: string }> }) {

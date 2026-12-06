@@ -4,7 +4,7 @@ import SpotAreaIndexClient from "@/app/components/SpotAreaIndexClient";
 import { SPOTS } from "@/lib/data/spots";
 import { spotAreas } from "@/lib/data/spotLink";
 import { visibleSpots, publishableSpots } from "@/lib/utils/spotGuide";
-import { appItunes, siteConfig, pageRobots, shareOgImage } from "@/lib/utils/seo";
+import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 import { spotAreaItemList } from "@/lib/data/spotSeo";
 import { spotCheckedClaim } from "@/lib/data/spotPageMeta";
 import { spotIndexTopics, firstSpotOgImage, spotTwitterMeta } from "@/lib/data/spotTopics";
@@ -12,6 +12,7 @@ import { TopicChips, Lang } from "@/app/components/SpotTopicLists";
 import SectionHead, { SectionTitle } from "@/app/components/SectionHead";
 import { ROUTES } from "@/lib/routes";
 import { spotIndexPhotos } from "@/lib/data/spotIndexPhotos";
+import { spotListRobots } from "@/lib/server/spotListIndexable";
 import type { TopicLink } from "@/lib/data/spotTopics";
 import type { ReactNode } from "react";
 import TopicFold from "@/app/components/TopicFold";
@@ -25,6 +26,9 @@ import TopicFold from "@/app/components/TopicFold";
  * ページを検索に出しても、見た人の役に立たない（`/location` の索引が
  * `isIndexableCollectionIndex` で同じ判断をしている）。**下書き（review）は
  * 件数に数えない**——運営未確認の一覧を検索の着地点にしない。
+ *
+ * 2026-12-06 判断: robots とサイトマップは、質の基準に届く観光スポットの件数で決める（`spotListIndexable`）。
+ * この数は説明の言い方（下書きと名乗るか）だけに使う
  */
 const MIN_INDEXABLE_SPOTS = 3;
 
@@ -45,7 +49,8 @@ export async function generateMetadata(): Promise<Metadata> {
         description,
         alternates: { canonical: `${siteConfig.url}/spots` },
         itunes: appItunes(`${siteConfig.url}/spots`),
-        robots: pageRobots(verified >= MIN_INDEXABLE_SPOTS),
+        // 2026-12-06 判断: 検索に載せるかは、質の基準に届く観光スポットが3件以上かで決める（`spotListIndexable`・サイトマップも同じ関数）
+        robots: await spotListRobots(visibleSpots(SPOTS)),
         openGraph: {
             type: "website", url: `${siteConfig.url}/spots`, siteName: siteConfig.name, title, description,
             // 子の `openGraph` は親（レイアウト）の画像ごと置き換えるので、ここで渡す（2026-10-16・絵が無かった）
