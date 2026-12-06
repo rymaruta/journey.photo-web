@@ -39,7 +39,13 @@ for i in range(a.max_index):
         os.makedirs(f"thumbs/{sid}", exist_ok=True)
         if ok(p):
             continue
-        u = e["samples"][i]["thumbUrl"]
+        smp = e["samples"][i]
+        # 2026-12-06: upload.wikimedia.org の画像サーバーは 429 で約8割断る（1時間に十数枚）。
+        # commons.wikimedia.org/w/thumb.php は別の口で、同じ 1280px の縮小版が約1秒で返る（429 なし）。こちらを先に使う
+        u = smp["thumbUrl"]
+        if os.environ.get("DL_MODE", "thumbphp") == "thumbphp" and smp.get("file", "").startswith("File:"):
+            import urllib.parse
+            u = "https://commons.wikimedia.org/w/thumb.php?f=" + urllib.parse.quote(smp["file"][5:].replace(" ", "_")) + "&w=1280"
         for attempt in range(40):
             w = last + GAP - time.time()
             if w > 0:
