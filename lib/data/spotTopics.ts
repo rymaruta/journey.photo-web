@@ -136,7 +136,7 @@ export const CATEGORY_SLUGS: Readonly<Record<string, string>> = {
     道路: "scenic-roads", 劇場: "theaters", 博物館: "museums", 美術館: "art-museums", アート: "art",
     水族館: "aquariums", 動物園: "zoos", 植物園: "botanical-gardens", 庭園: "gardens", 公園: "parks",
     花畑: "flower-fields", 花園: "flower-gardens", 並木道: "tree-lined-avenues", 樹木: "notable-trees",
-    棚田: "rice-terraces", 農場: "farms", 祭り: "festivals", 夜景: "night-views", 温泉: "hot-springs",
+    棚田: "rice-terraces", 農場: "farms", 遊園地: "amusement-parks", 祭り: "festivals", 夜景: "night-views", 温泉: "hot-springs",
     山岳: "mountains", 火山: "volcanoes", 高原: "highlands", 草原: "grasslands", 森林: "forests",
     渓谷: "gorges", 峡谷: "canyons", 渓流: "mountain-streams", 滝: "waterfalls", 湧水: "springs",
     湖沼: "lakes-ponds", 湖: "lakes", 池: "ponds", 火口湖: "crater-lakes", 湿原: "wetlands",
