@@ -207,8 +207,14 @@ export type TopicView = {
     placeLink?: TopicLink;
     /** OGP の画像（**元の大きさ**の代表写真・サムネではない）。クライアントへは渡さない */
     ogImage?: { src: string; alt: string; width?: number; height?: number };
-    /** 検索に出すか */
+    /** 検索に出すか（件数の線。国は `MIN_INDEXABLE_COUNTRY` 件以上）。頁の robots とサイトマップは、さらに `spotListIndexable` を通す */
     indexable: boolean;
+    /**
+     * 頁に並ぶ観光スポット（切り口に入る公開の行の全部）。2026-12-06 判断: 一覧の頁を検索に載せるかは、
+     * このうち質の基準（`spotPageIndexable`）に届く行の件数で決める（`lib/server/spotListIndexable.ts`）。
+     * サーバーの中だけで読む。クライアントへは渡さない
+     */
+    members: readonly Spot[];
     /** 中身の最終更新（載せたスポットの `updatedAt` の最大） */
     lastModified?: string;
 };
@@ -1073,6 +1079,7 @@ export function overseasView(spots: readonly Spot[] = SPOTS): TopicView {
             },
         ].filter((g) => g.links.length > 0),
         indexable: true,
+        members: countries.flatMap((c) => c.spots),
         descriptionExtra: timeGuideNote(countries.flatMap((c) => c.spots)),
         lastModified: latest(countries.flatMap((c) => c.spots)),
     };
@@ -1097,6 +1104,7 @@ export function countryView(code: string, spots: readonly Spot[] = SPOTS): Topic
             { heading: "ほかの国と地域", headingEn: "Other countries and regions", links: countryTopics(spots).filter((c) => c.code !== code).slice(0, 12).map(countryLink) },
         ].filter((g) => g.links.length > 0),
         indexable: t.spots.length >= MIN_INDEXABLE_COUNTRY,
+        members: t.spots,
         descriptionExtra: timeGuideNote(t.spots),
         ogImage: ogImageOf(t.spots, cards),
         lastModified: latest(t.spots),
@@ -1137,6 +1145,7 @@ export function themeView(categorySlug: string, place: string, spots: readonly S
             },
         ].filter((g) => g.links.length > 0),
         indexable: true,
+        members: t.spots,
         title: themeTitle(themeHeading(t), cards),
         description: themeDescription(t, cards),
         placeLink: themePlaceLink(t, spots),
@@ -1225,6 +1234,7 @@ export function seasonView(season: string, area: string | null, spots: readonly 
             },
         ].filter((g) => g.links.length > 0),
         indexable: true,
+        members: t.spots,
         // 題・説明は検索で打たれる語に合わせて頁ごとに組む（2026-11-18・`seasonTitle`）
         title: seasonTitle(t, cards),
         description: seasonDescription(t, cards),
@@ -1365,6 +1375,7 @@ export function cityView(prefSlug: string, city: string, spots: readonly Spot[] 
             { heading: `${t.prefName}のテーマ`, headingEn: `Themes in ${t.prefNameEn}`, links: themes.map(themeLink) },
         ].filter((g) => g.links.length > 0),
         indexable: true,
+        members: t.spots,
         descriptionExtra: timeGuideNote(t.spots),
         ogImage: ogImageOf(t.spots, cards),
         lastModified: latest(t.spots),
@@ -1391,6 +1402,7 @@ export function seasonThemeView(season: string, categorySlug: string, spots: rea
             { heading: `ほかの季節の${t.category}`, headingEn: `${categoryEn(t.categorySlug)} in other seasons`, links: all.filter((x) => x.categorySlug === t.categorySlug && x !== t).map(seasonThemeLink) },
         ].filter((g) => g.links.length > 0),
         indexable: true,
+        members: t.spots,
         descriptionExtra: timeGuideNote(t.spots),
         ogImage: ogImageOf(t.spots, cards),
         lastModified: latest(t.spots),
@@ -1491,6 +1503,7 @@ export function featureView(feature: FeatureKey, place: string | null, spots: re
             },
         ].filter((g) => g.links.length > 0),
         indexable: true,
+        members: t.spots,
         // 題・説明は「紅葉 見頃」「〇〇 紅葉 名所」に合わせて頁ごとに組む（2026-11-18・`featureTitle`）
         title: featureTitle(feature, t, cards),
         description: featureDescription(feature, t, cards),
@@ -1730,24 +1743,32 @@ type SitemapEntry = { url: string; lastModified?: string | Date; changeFrequency
 
 /**
  * 切り口の頁のうち**検索に出すもの**（国は `MIN_INDEXABLE_COUNTRY` 件以上・テーマ・季節は全部）。
- * `lastModified` は**載せたスポットの更新日の最大**（ビルドの時刻にしない）
+ * `lastModified` は**載せたスポットの更新日の最大**（ビルドの時刻にしない）。
+ *
+ * 2026-12-06 判断: さらに `keep`（並ぶ観光スポットを受け取る）が真の頁だけを返す。サイトマップ（`lib/server/sitemap.ts`）は
+ * `spotListIndexable`（質の基準に届く観光スポットが3件以上）を渡す。頁の robots（`topicPageMetadata`）と同じ判定。
+ * `keep` を省くと、建っている頁を全部返す（内部リンクの試験などが「頁が在るか」を見る用）
  */
-export function spotTopicSitemapEntries(baseUrl: string = siteConfig.url, spots: readonly Spot[] = SPOTS): SitemapEntry[] {
+export function spotTopicSitemapEntries(
+    baseUrl: string = siteConfig.url,
+    spots: readonly Spot[] = SPOTS,
+    keep: (members: readonly Spot[]) => boolean = () => true,
+): SitemapEntry[] {
     // 日付が取れない行は lastModified を書かない（ビルドの時刻を「更新日」と申告しない・2026-11-09）
-    const entry = (path: string, members: readonly Spot[], priority: number): SitemapEntry => ({
+    const entry = (path: string, members: readonly Spot[], priority: number): SitemapEntry[] => keep(members) ? [{
         url: `${baseUrl}${path}`,
         ...(latest(members) ? { lastModified: latest(members) } : {}),
         changeFrequency: "weekly",
         priority,
-    });
+    }] : [];
     return [
-        ...countryTopics(spots).filter((c) => c.spots.length >= MIN_INDEXABLE_COUNTRY).map((c) => entry(ROUTES.SPOT_COUNTRY(c.code), c.spots, 0.6)),
-        ...themeTopics(spots).map((t) => entry(themePath(t), t.spots, 0.5)),
-        ...seasonTopics(spots).map((t) => entry(seasonPath(t), t.spots, t.area ? 0.5 : 0.6)),
-        ...cityTopics(spots).map((t) => entry(cityPath(t), t.spots, 0.5)),
-        ...seasonThemeTopics(spots).map((t) => entry(seasonThemePath(t), t.spots, 0.5)),
+        ...countryTopics(spots).filter((c) => c.spots.length >= MIN_INDEXABLE_COUNTRY).flatMap((c) => entry(ROUTES.SPOT_COUNTRY(c.code), c.spots, 0.6)),
+        ...themeTopics(spots).flatMap((t) => entry(themePath(t), t.spots, 0.5)),
+        ...seasonTopics(spots).flatMap((t) => entry(seasonPath(t), t.spots, t.area ? 0.5 : 0.6)),
+        ...cityTopics(spots).flatMap((t) => entry(cityPath(t), t.spots, 0.5)),
+        ...seasonThemeTopics(spots).flatMap((t) => entry(seasonThemePath(t), t.spots, 0.5)),
         // 紅葉・桜・雪景色（まとめは季節の全体と同じ 0.6・季節の需要が大きい）
-        ...FEATURE_KEYS.flatMap((f) => featureTopics(f, spots).map((t) => entry(featurePath(f, t), t.spots, t.place ? 0.5 : 0.6))),
+        ...FEATURE_KEYS.flatMap((f) => featureTopics(f, spots).flatMap((t) => entry(featurePath(f, t), t.spots, t.place ? 0.5 : 0.6))),
     ];
 }
 
@@ -1757,9 +1778,12 @@ export function spotTopicSitemapEntries(baseUrl: string = siteConfig.url, spots:
 
 /**
  * 題・説明・canonical・robots・OGP。**県の頁（`/spots/area/<x>`）と同じ形。**
- * 検索に出さない頁（1件の国）は `noindex, follow`（リンクは辿らせる）
+ * 検索に出さない頁（1件の国）は `noindex, follow`（リンクは辿らせる）。
+ *
+ * 2026-12-06 判断: 頁（route）は `indexable` に `spotListIndexable` の答えを渡す（`lib/server/spotListIndexable.ts` の
+ * `topicPageMetadata`）。ここは写真を読めない（サーバー専用の判定を持たない）ので、省くと件数の線（`view.indexable`）だけで決める
  */
-export function topicMetadata(view: TopicView | null) {
+export function topicMetadata(view: TopicView | null, indexable: boolean = view?.indexable ?? false) {
     if (!view) return { robots: { index: false, follow: true } };
     const title = topicTitle(view);
     const description = topicDescription(view);
@@ -1773,7 +1797,7 @@ export function topicMetadata(view: TopicView | null) {
         description,
         alternates: { canonical: url },
         itunes: appItunes(url),
-        robots: pageRobots(view.indexable),
+        robots: pageRobots(indexable),
         openGraph: {
             type: "website" as const, url, siteName: siteConfig.name,
             locale: siteConfig.locale.ja, title, description,
