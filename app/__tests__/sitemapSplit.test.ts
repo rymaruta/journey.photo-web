@@ -7,8 +7,9 @@ import {
 import { siteConfig } from "../../lib/utils/seo";
 import { collectEntries, isIndexableCollection, isIndexableCollectionIndex, type CollectionType } from "../../lib/utils/collections";
 import { SPOTS } from "../../lib/data/spots";
-import { publishableSpots } from "../../lib/utils/spotGuide";
+import { publishableSpots, visibleSpots } from "../../lib/utils/spotGuide";
 import { spotPageIndexable } from "../../lib/server/spotPagePhotos";
+import { spotListIndexable, areaListMembers } from "../../lib/server/spotListIndexable";
 import { spotAreas } from "../../lib/data/spotLink";
 import { spotTopicSitemapEntries } from "../../lib/data/spotTopics";
 import { PREFECTURES } from "../../lib/data/prefectures";
@@ -63,8 +64,11 @@ describe("サイトマップを種類別に分ける", () => {
             5 /* トップ・privacy・terms・map・swipe（2026-11-11） */ + users +
             photos.length + collections + indexes +
             // 詳細は質の基準に届く頁だけ（2026-11-29 札 journey.photo-ios#701・2026-12-05）。/spots の索引は公開の件数で見る
-            spots.filter((sp) => spotPageIndexable(sp, photos)).length + (spots.length >= 3 ? 1 : 0) + spotAreas().filter((a) => a.publishedCount >= 2).length +
-            spotTopicSitemapEntries(base).length +
+            spots.filter((sp) => spotPageIndexable(sp, photos)).length +
+            // 一覧の頁（/spots の索引・県・切り口）は質の基準に届く観光スポットが3件以上並ぶ頁だけ（2026-12-06・`spotListIndexable`）
+            (spotListIndexable(visibleSpots(SPOTS), photos) ? 1 : 0) +
+            spotAreas().filter((a) => spotListIndexable(areaListMembers(a.slug), photos)).length +
+            spotTopicSitemapEntries(base, SPOTS, (m) => spotListIndexable(m, photos)).length +
             1 + LEARN_ARTICLES.filter((a) => a.modified).length + 1 /* 教科書の一覧 と 構図ガイド */ +
             1 + PREFECTURES.length /* 今日の日の出 */ +
             1 + HELP_PAGES.length /* 使い方の目次と各頁（2026-11-12） */ +

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SpotTopicPage from "@/app/components/SpotTopicPage";
-import { countryTopics, countryView, topicMetadata } from "@/lib/data/spotTopics";
+import { countryTopics, countryView } from "@/lib/data/spotTopics";
+import { topicPageMetadata } from "@/lib/server/spotListIndexable";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
 import { EMPTY_PARAM_PLACEHOLDER } from "@/lib/server/staticParams";
 import { notFound } from "next/navigation";
@@ -26,7 +27,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ area: string; country: string }> }): Promise<Metadata> {
     const { area, country } = await params;
-    return topicMetadata(area === OVERSEAS_SLUG ? countryView(country) : null);
+    return topicPageMetadata(area === OVERSEAS_SLUG ? countryView(country) : null);
 }
 
 export default async function SpotCountryPage({ params }: { params: Promise<{ area: string; country: string }> }) {
