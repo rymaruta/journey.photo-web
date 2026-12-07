@@ -23,6 +23,9 @@ ids = set(open("new_ids.txt").read().split())
 
 
 def show(p):
+    # 2026-12-07: 続けて2つの作業用フォルダ（p1 と p2）を流すときは S16_BASE=work で、作業ツリーの今の確定ファイルを土台にする
+    if os.environ.get("S16_BASE") == "work":
+        return json.load(open(os.path.join(PG, p), encoding="utf-8"))
     return json.loads(subprocess.run(["git", "-C", PG, "show", "origin/develop:" + p], capture_output=True, text=True, check=True).stdout)
 
 
