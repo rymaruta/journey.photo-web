@@ -42,7 +42,7 @@ vi.mock("../blockCheck", async (importActual) => ({
     hiddenUserIds: (...a: unknown[]) => mockHidden(...(a as [])),
 }));
 
-const { postStoryReply, getStoryReplies, overBudgetCount, REACTIONS, storyRepliesId, REPLIES_MAX } =
+const { postStoryReply, getStoryReplies, overBudgetCount, REACTIONS, storyRepliesId, REPLIES_MAX, reportStoryReply, reportReplyKey } =
     await import("../storyReplies");
 
 type Result = { statusCode: number; body: string };
@@ -647,6 +647,90 @@ describe("getStoryReplies", () => {
         world(STORY, []);
         const r = await invoke(getStoryReplies, ev("owner", "story-1")) as Result & { headers: Record<string, string> };
         expect(r.headers["Cache-Control"]).toContain("no-store");
+    });
+});
+
+// 返信1件の通報（札 journey.photo-ios#782・2026-12-07）。前はアプリがメールを開いていた。
+// 質問スタンプの答えの通報（`reportStoryAnswer`）と同じ形・写真の通報と同じ `report#` の行
+describe("reportStoryReply", () => {
+    const REPLY = { id: "r1", uid: "u1", name: "A", text: "いやな返信", t: "2026-01-01T00:00:00.000Z" };
+    const report = (sub: string | undefined, replyId: string, body: unknown = { reason: "harassment", note: " ひどい " }, id = "story-1") =>
+        invoke(reportStoryReply, {
+            requestContext: { authorizer: { jwt: { claims: { sub } } } },
+            pathParameters: { id, replyId },
+            body: typeof body === "string" ? body : JSON.stringify(body),
+        });
+    const puts = () => mockDdbSend.mock.calls.map((c) => c[0] as { constructor: { name: string }; input: { Item?: Record<string, unknown> } })
+        .filter((c) => c.constructor.name === "PutCommand").map((c) => c.input.Item!);
+
+    it("投稿者は通報できる。**返信の本文と返した人を行に写す**（24時間で消えたあとも運営が読める）", async () => {
+        world(STORY, [REPLY]);
+        const r = await report("owner", "r1");
+        expect(r.statusCode).toBe(200);
+        expect(puts()).toHaveLength(1);
+        expect(puts()[0]).toMatchObject({
+            id: reportReplyKey("story-1", "r1", "owner"),
+            photoId: "story-1", replyId: "r1", reporterId: "owner", ownerId: "u1",
+            reason: "harassment", note: "ひどい", story: true, storyReply: true, replyText: "いやな返信", replyName: "A",
+        });
+        expect(puts()[0].createdAt).toBeTruthy();
+    });
+
+    it("行は写真の通報と同じ `report#` の頭で、1人1返信につき1件（押し直しは同じキー）", () => {
+        expect(reportReplyKey("story-1", "r1", "owner").startsWith("report#")).toBe(true);
+        expect(reportReplyKey("story-1", "r1", "owner")).toBe(reportReplyKey("story-1", "r1", "owner"));
+        expect(reportReplyKey("story-1", "r1", "owner")).not.toBe(reportReplyKey("story-1", "r2", "owner"));
+    });
+
+    it("絵文字だけの返信も写す（本文の欄を持たない）", async () => {
+        world(STORY, [{ id: "r1", uid: "u1", name: "A", emoji: "😂", t: "t" }]);
+        expect((await report("owner", "r1")).statusCode).toBe(200);
+        expect(puts()[0]).toMatchObject({ replyEmoji: "😂" });
+        expect("replyText" in puts()[0]).toBe(false);
+    });
+
+    it("投稿者以外は 404（返信の実在を探らせない）・書き込み0", async () => {
+        world(STORY, [REPLY]);
+        for (const who of ["u1", "stranger"]) expect((await report(who, "r1")).statusCode, who).toBe(404);
+        expect(puts()).toHaveLength(0);
+    });
+
+    it("自分の返信は通報できない（400）", async () => {
+        world(STORY, [{ ...REPLY, uid: "owner" }]);
+        expect((await report("owner", "r1")).statusCode).toBe(400);
+        expect(puts()).toHaveLength(0);
+    });
+
+    it("無い返信・無いストーリー・`#` を含む id は 404", async () => {
+        world(STORY, [REPLY]);
+        expect((await report("owner", "nope")).statusCode).toBe(404);
+        expect((await report("owner", "r1#x")).statusCode).toBe(404);
+        world(undefined, [REPLY]);
+        expect((await report("owner", "r1")).statusCode).toBe(404);
+        expect(puts()).toHaveLength(0);
+    });
+
+    it("理由が一覧に無い・壊れた JSON・未認証は 400（書かない）", async () => {
+        world(STORY, [REPLY]);
+        expect((await report("owner", "r1", { reason: "なんでも" })).statusCode).toBe(400);
+        expect((await report("owner", "r1", "{broken")).statusCode).toBe(400);
+        expect((await report(undefined, "r1")).statusCode).toBe(400);
+        expect(puts()).toHaveLength(0);
+    });
+
+    /** ブロックした直後に通報するのがふつう（写真の通報と同じ）。一覧では隠れていても受け付ける */
+    it("ブロックした相手の返信も通報できる", async () => {
+        world(STORY, [REPLY]);
+        mockHidden.mockResolvedValue(new Set(["u1"]));
+        expect((await report("owner", "r1")).statusCode).toBe(200);
+    });
+
+    it("書き込みが落ちたら 500（受け付けたと嘘をつかない）", async () => {
+        world(STORY, [REPLY]);
+        const base = mockDdbSend.getMockImplementation()!;
+        mockDdbSend.mockImplementation((cmd: { constructor: { name: string } }) =>
+            cmd.constructor.name === "PutCommand" ? Promise.reject(new Error("boom")) : base(cmd));
+        expect((await report("owner", "r1")).statusCode).toBe(500);
     });
 });
 

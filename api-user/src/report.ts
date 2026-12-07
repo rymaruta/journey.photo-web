@@ -1,9 +1,12 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { requireEnv } from "./env";
 import { JSON_HEADERS, getUserId, jsonError } from "./http";
 import { sanitizeText } from "./sanitize";
 import { assertLiveCaller } from "./liveCaller";
+import { isUserId } from "./userId";
+import { isDeletedProfile } from "./types";
 
 /**
  * **不適切な投稿の通報。**
@@ -111,6 +114,102 @@ export const reportPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true }) };
     } catch (e) {
         console.error("reportPhoto failed:", (e as Error)?.name);
+        return jsonError(500, "通報を受け付けられませんでした");
+    }
+};
+
+/**
+ * 人の通報の行のキー。**1人1相手につき1件**（写真の通報と同じ。押し直しは上書き）。
+ *
+ * 置き場は写真の通報と同じ `report#` の頭（2026-12-07 判断・札 journey.photo-ios#782）。新しい表・GSI は作らない。
+ * 写真の通報 `report#<写真ID>#<通報者>`（区切り2つ）・質問の答え `report#<ID>#answer#…` と、
+ * 区切りの数と2つ目の語でぶつからない（写真 ID は `#` を含まない）
+ */
+export const reportUserKey = (targetId: string, reporterId: string) => `report#user#${targetId}#${reporterId}`;
+
+/** 通報の行に写すプロフィールの字の上限（自己紹介・ひとこと）。証拠として読める長さだけ */
+export const REPORT_PROFILE_TEXT_MAX = 500;
+
+const USERS_TABLE = requireEnv("USERS_TABLE");
+
+const profileText = (v: unknown) => sanitizeText(v, REPORT_PROFILE_TEXT_MAX);
+
+/**
+ * POST /users/{id}/report — 人（プロフィール）を通報する（札 journey.photo-ios#782・2026-12-07）。
+ *
+ * 前はアプリがメールのアプリを開いていた（人を通報する口が無かった）。写真の通報（`reportPhoto`）と同じ決まりにそろえる:
+ *   - **ログインが要る**・退会した本人は書けない（`assertLiveCaller`）
+ *   - 理由は同じ許可リスト（`REPORT_REASONS`）、補足は 500 字まで
+ *   - **自分は通報できない**（400）
+ *   - **ブロックの関係（どちら向きでも）・非公開のアカウントでも受け付ける**。写真の通報が公開範囲を問わないのと
+ *     同じ理由——嫌がらせの相手ほど先にブロックや非公開で隠れる。通報した人には相手の中身を何も返さない
+ *   - **1日の回数の上限は置かない**（写真の通報にも無い）。行は「1人1相手に1件」で上書きなので、押し直しで増えない
+ *   - 受け付けたことだけ返す。自動で何かを消す仕組みは作らない
+ *
+ * **実在する人か確かめる。** 形（`isUserId`）だけだと、でたらめな UUID ごとに行を作れる。users の行が無い人・
+ * 退会した人（墓石）は 404。プロフィールは後から書き換えられるので、**通報の時点の名前・自己紹介・ひとことを
+ * 行に写す**（ストーリーの答えの通報が本文を写すのと同じ理由。運営が読む前に消えると通報が成り立たない）
+ */
+export const reportUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
+    const me = getUserId(event);
+    const target = event.pathParameters?.id;
+    if (!me || !target) return jsonError(400, "不正なリクエスト");
+    // 形を見る（`#` を含む内部の行や、でたらめな文字列を相手に見立てさせない）
+    if (!isUserId(target)) return jsonError(404, "ユーザーが見つかりません");
+    if (target === me) return jsonError(400, "自分は通報できません");
+    // 退会した本人（期限内のトークン）に書かせない（`liveCaller.ts`）
+    const gone = await assertLiveCaller(me);
+    if (gone) return gone;
+
+    let body: { reason?: unknown; note?: unknown };
+    try {
+        body = JSON.parse(event.body ?? "{}");
+    } catch {
+        return jsonError(400, "不正なリクエスト");
+    }
+    if (!isReportReason(body.reason)) return jsonError(400, "理由を選んでください");
+
+    try {
+        // 🔴 射影に `deletedAt` を入れる（入れないと墓石を見分けられない・`liveCaller.ts` の注記）
+        const res = await ddb.send(new GetCommand({
+            TableName: USERS_TABLE,
+            Key: { userId: target },
+            // 予約語に当たっても壊れないよう、属性名は全部置き換えて渡す（`liveCaller.ts` と同じ）
+            ProjectionExpression: "#u, #d, #n, #h, #b, #s",
+            ExpressionAttributeNames: {
+                "#u": "userId", "#d": "deletedAt", "#n": "displayName", "#h": "username", "#b": "bio", "#s": "statusText",
+            },
+        }));
+        const row = res.Item as Record<string, unknown> | undefined;
+        if (!row || isDeletedProfile(row)) return jsonError(404, "ユーザーが見つかりません");
+
+        const note = sanitizeText(body.note, REPORT_NOTE_MAX);
+        const name = profileText(row.displayName);
+        const username = profileText(row.username);
+        const bio = profileText(row.bio);
+        const status = profileText(row.statusText);
+        await ddb.send(new PutCommand({
+            TableName: PHOTOS_TABLE,
+            Item: {
+                id: reportUserKey(target, me),
+                reporterId: me,
+                // **通報された人**（写真の通報の `ownerId`＝中身の持ち主と同じ意味。DM の通報の `reportedId` とも合わせる）
+                ownerId: target,
+                reportedId: target,
+                userReport: true,
+                reason: body.reason,
+                ...(note ? { note } : {}),
+                ...(name ? { reportedName: name } : {}),
+                ...(username ? { reportedUsername: username } : {}),
+                ...(bio ? { reportedBio: bio } : {}),
+                ...(status ? { reportedStatus: status } : {}),
+                createdAt: new Date().toISOString(),
+            },
+            // 条件なし。押し直しは上書き（1人1相手につき1件に保たれる）
+        }));
+        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true }) };
+    } catch (e) {
+        console.error("reportUser failed:", (e as Error)?.name);
         return jsonError(500, "通報を受け付けられませんでした");
     }
 };

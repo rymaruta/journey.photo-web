@@ -43,13 +43,14 @@ const MOVED: Record<string, string[]> = {
     "serverless.trunk.yml": ["src/trunk.handler"],
     "serverless.stories.yml": [
         "src/stories.getStories", "src/stories.createStory", "src/stories.deleteStory", "src/stories.viewStory", "src/stories.getStoryViewers",
-        "src/storyReplies.postStoryReply", "src/storyReplies.getStoryReplies", "src/storyVotes.voteStory",
+        "src/storyReplies.postStoryReply", "src/storyReplies.getStoryReplies", "src/storyReplies.reportStoryReply", "src/storyVotes.voteStory",
         "src/storyAnswers.answerStory", "src/storyAnswers.getStoryAnswers", "src/storyAnswers.reportStoryAnswer",
         "src/storyKeep.keepStory", "src/storyArchive.getStoryArchive", "src/stories.cleanupExpiredStories",
         "src/highlights.createHighlight", "src/highlights.updateHighlight", "src/highlights.deleteHighlight",
         "src/highlights.getUserHighlights", "src/highlights.getHighlight",
     ],
-    "serverless.dm.yml": ["src/dm.handler"],
+    // 人の通報（`src/report.reportUser`）は移したのではなく新しい口（札 journey.photo-ios#782）
+    "serverless.dm.yml": ["src/dm.handler", "src/report.reportUser"],
     // 移したのではなく新しい口（札 journey.photo-ios#621）。同じ段で配り、provider をそろえる決まりに乗せる
     "serverless.trip-ai.yml": ["src/tripAi.handler"],
     // 移したのではなく新しい口（グループの DM・札 journey.photo-ios#582）。同じ段で配り、provider をそろえる決まりに乗せる

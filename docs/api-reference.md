@@ -268,11 +268,17 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 
 **フォロー・ブロック**
 `POST,DELETE /users/{uid}/follow` / `GET /users/{uid}/following` /
-`GET /users/{uid}/followers` / `POST,DELETE /users/{id}/block`
+`GET /users/{uid}/followers` / `POST,DELETE /users/{id}/block` /
+`POST /users/{id}/report`（人の通報・2026-12-07 札 journey.photo-ios#782。置き場は DM のスタック `serverless.dm.yml`。
+行は `report#user#<相手>#<通報者>`（`ownerId`・`reportedId`＝相手、`userReport: true`、通報の時点の名前・ユーザー名・自己紹介・ひとことを写す）。
+理由と補足は写真の通報と同じ。自分は 400、居ない人・退会した人は 404。ブロックと公開範囲は問わない）
 
 **ストーリー**
 `GET,POST /stories` / `DELETE /stories/{id}` / `POST /stories/{id}/view` /
 `GET /stories/{id}/viewers` / `GET,POST /stories/{id}/replies` /
+`POST /stories/{id}/replies/{replyId}/report`（返信1件の通報・投稿者だけ・2026-12-07 札 journey.photo-ios#782。
+行は `report#<ストーリー>#reply#<返信>#<通報者>`（`photoId`＝ストーリー、`ownerId`＝返した人、`storyReply: true`、本文・絵文字・名前を写す）。
+ほかの人は 404、自分の返信は 400）/
 `POST /stories/{id}/vote` / `POST /stories/{id}/keep` / `GET /stories/archive`
 
 **DM（メッセージ）** ※2026-11-09 追加・**本番未反映**（第1段・札 journey.photo-ios #505・`api-user/src/dm.ts` / `dmInbox.ts`。

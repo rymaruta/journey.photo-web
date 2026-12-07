@@ -1,4 +1,5 @@
 # DM（1対1の会話・リクエスト・既読・報告・送信取り消し。`src/dm.ts`。口は 10 でも関数は 1 つ・道は `event.routeKey` で分ける）の口を、user API とは**別のスタック**で配る（札 journey.photo-ios#552 ②・owner 承認 2026-11-12「推奨で」）。
+# 2026-12-07: 人（プロフィール）の通報の口（`src/report.reportUser`・札 journey.photo-ios#782）もここに置く（下の `reportUser` の注記）。
 #
 # 🔴 なぜ分けたか: user API のスタック（`serverless.yml`）の CloudFormation の部品が上限 500 に近かった（488）。
 #    機能のまとまりごとに別のスタックへ移す（1つ目は共同アルバム `serverless.albums.yml`）。
@@ -221,6 +222,22 @@ functions:
       - httpApi:
           path: /dm/requests
           method: DELETE
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 人（プロフィール）の通報（札 journey.photo-ios#782・2026-12-07）。前はアプリがメールを開いていた。
+  # **置き場の判断**: user API（`serverless.yml`）には口を足さない決まり（CLAUDE.md・札 #552）。人どうしの連絡と
+  # その通報（`/dm/{id}/report`）を持つこのスタックに置く。DM の束ねた関数（`dm.handler`）には混ぜず、写真の通報と
+  # 同じファイル（`src/report.ts`）の関数にする。行は写真の通報と同じ `report#` の頭（新しい表・GSI は作らない）。
+  # 認証必要・`PublicReadRole` には載せない（書き込み）
+  reportUser:
+    handler: src/report.reportUser
+    events:
+      - httpApi:
+          path: /users/{id}/report
+          method: POST
           authorizer:
             type: jwt
             id:
