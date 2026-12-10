@@ -83,7 +83,7 @@ describe("一覧（GET /user/trips）", () => {
     it("共有キャッシュに載せない", async () => {
         mockDdbSend.mockResolvedValueOnce({});
         const res = await run(getMyTrips, ev("u1"));
-        expect(res.headers?.["Cache-Control"]).toBe("private, no-store");
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
     });
 
     it("形の壊れた行は落とす（画面ごと落とさない）", async () => {
@@ -268,6 +268,7 @@ describe("直す（PUT /user/trips/{planId}）", () => {
         mockDdbSend.mockResolvedValueOnce({ Item: { list: [existing()], rev: 1 } }).mockResolvedValueOnce({});
         const res = await run(updateTrip, ev("u1", { pathParameters: { planId: "p1" }, body: JSON.stringify({ title: "新しい題" }) }));
         expect(res.statusCode).toBe(200);
+        expect(res.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
         const saved = (input(1).Item as { list: Record<string, unknown>[] }).list[0];
         expect(saved.title).toBe("新しい題");
         expect(saved.days).toEqual(existing().days);

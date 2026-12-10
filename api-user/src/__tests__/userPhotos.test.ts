@@ -12,7 +12,7 @@ vi.mock("../dynamodb", () => ({
 import { listMyPhotos, countUserPhotos } from "../ddb-photos";
 import { getMyPhotos } from "../userPhotos";
 
-type LambdaResult = { statusCode: number; body: string };
+type LambdaResult = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (event: unknown): Promise<LambdaResult> => (getMyPhotos as any)(event);
 const event = (sub: string) => ({ requestContext: { authorizer: { jwt: { claims: { sub } } } } });
@@ -68,6 +68,7 @@ describe("getMyPhotos handler", () => {
         mockDdbSend.mockResolvedValueOnce({ Items: [{ id: "d1", src: "s", published: false }], LastEvaluatedKey: undefined });
         const res = await invoke(event("u1"));
         expect(res.statusCode).toBe(200);
+        expect(res.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json" });
         expect(JSON.parse(res.body)).toEqual([{ id: "d1", src: "s", published: false }]);
     });
 

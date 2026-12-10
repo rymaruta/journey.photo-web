@@ -36,7 +36,7 @@ const ev = (body: unknown, ip = "203.0.113.7") => ({
     body: typeof body === "string" ? body : JSON.stringify(body),
     requestContext: { http: { method: "POST", sourceIp: ip } },
 }) as never;
-const run = async (e: never) => (await W.recordSpotWants(e, {} as never, () => undefined)) as { statusCode: number; body: string };
+const run = async (e: never) => (await W.recordSpotWants(e, {} as never, () => undefined)) as { statusCode: number; headers?: Record<string, string>; body: string };
 const condFail = () => Object.assign(new Error("x"), { name: "ConditionalCheckFailedException" });
 
 beforeEach(() => {
@@ -82,6 +82,7 @@ describe("数える", () => {
         ddbWith();
         const res = await run(ev({ device: DEVICE, slugs: [SLUG] }));
         expect(res.statusCode).toBe(200);
+        expect(res.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json" });
         expect(JSON.parse(res.body)).toEqual({ counted: 1 });
         const ups = calls().filter((c) => c.constructor.name === "UpdateCommand").map(idOf);
         const { month, day } = W.jstParts(new Date());
@@ -90,6 +91,16 @@ describe("数える", () => {
         expect(ups[2]).toBe(`wantday#${day}#${DEVICE}`);
         expect(ups[3]).toBe(`wantby#${month}#${DEVICE}`);
         expect(ups[4]).toBe(`spotwant#${month}#${SLUG}`);
+    });
+
+    // API Gateway が本文を base64 で渡すことがある（`isBase64Encoded`）。戻してから読む（2026-12-10）
+    it("base64 の本文も戻して数える", async () => {
+        ddbWith();
+        const raw = JSON.stringify({ device: DEVICE, slugs: [SLUG] });
+        const e = { body: Buffer.from(raw, "utf8").toString("base64"), isBase64Encoded: true, requestContext: { http: { method: "POST", sourceIp: "203.0.113.7" } } } as never;
+        const res = await run(e);
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res.body)).toEqual({ counted: 1 });
     });
 
     it("同じ端末・同じ観光スポットはその月1回（数を進めない）", async () => {
@@ -137,6 +148,7 @@ describe("数える", () => {
         ddbWith();
         const res = await run(ev({ device: DEVICE, slugs: ["no-such-spot-xyz"] }));
         expect(res.statusCode).toBe(200);
+        expect(res.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json" });
         expect(JSON.parse(res.body)).toEqual({ counted: 0 });
         expect(mockDdbSend).not.toHaveBeenCalled();
     });

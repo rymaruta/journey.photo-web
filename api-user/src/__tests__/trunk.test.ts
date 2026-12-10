@@ -606,6 +606,19 @@ describe("好きなデザインで作る（#706）", () => {
 });
 
 describe("型（PUT /user/trunk/model）と Pro をやめたとき", () => {
+    // 付け忘れの見張りと、base64 の本文（`isBase64Encoded`）を戻して読むこと（2026-12-10）
+    it("base64 の本文も戻して読み、答えは本人向け（private, no-store）", async () => {
+        setProfile(FREE);
+        const res = await (handler as unknown as (e: unknown) => Promise<Res>)({
+            routeKey: "PUT /user/trunk/model",
+            body: Buffer.from(JSON.stringify({ model: "canvas" }), "utf8").toString("base64"),
+            isBase64Encoded: true,
+            requestContext: { authorizer: { jwt: { claims: { sub: UID } } }, http: { method: "PUT" } },
+        });
+        expect(res.statusCode).toBe(200);
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+    });
+
     it("無料の型は誰でも・Pro の型は Pro だけ", async () => {
         setProfile(FREE);
         expect((await call("PUT /user/trunk/model", { body: { model: "canvas" } })).status).toBe(200);

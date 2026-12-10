@@ -52,7 +52,7 @@
 
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
-import { JSON_HEADERS, getUserId, isAdmin, jsonError } from "./http";
+import { getUserId, isAdmin, jsonError, json, NO_STORE_ANYWHERE, parseJsonObject } from "./http";
 import { readLiveCaller } from "./liveCaller";
 import { isPro } from "./badgeKeys";
 import {
@@ -217,8 +217,7 @@ async function callModel(system: string, message: string, maxTokens: number): Pr
 
 // ---------- 口 ----------
 
-const NO_STORE = { ...JSON_HEADERS, "Cache-Control": "no-store" };
-const reply = (statusCode: number, body: unknown) => ({ statusCode, headers: NO_STORE, body: JSON.stringify(body) });
+const reply = (statusCode: number, body: unknown) => json(statusCode, body, NO_STORE_ANYWHERE);
 const ok = (body: unknown) => reply(200, body);
 
 const LIMIT_TEXT: Record<LimitReason, string> = {
@@ -247,13 +246,8 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
     const live = await readLiveCaller(userId, ["supporter"]);
     if ("gone" in live) return live.gone;
 
-    let body: Record<string, unknown>;
-    try {
-        body = JSON.parse(event.body ?? "{}") as Record<string, unknown>;
-        if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("not object");
-    } catch {
-        return jsonError(400, "形が正しくありません", "bad_request");
-    }
+    const body = parseJsonObject(event.body);
+    if (!body) return jsonError(400, "形が正しくありません", "bad_request");
 
     const now = Date.now();
     const tier: TripAiTier = isAdmin(event) ? "admin" : isPro(live.row, now) ? "pro" : "free";

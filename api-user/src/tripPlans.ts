@@ -1,7 +1,7 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { randomUUID } from "crypto";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { GetCommand, BatchGetCommand, DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { updateUserList, updateUserRow, readUserRows, readUserList, UserListError } from "./userList";
@@ -262,12 +262,8 @@ export const getMyTrips: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
             readUserRows(tripsId(userId), isStoredTripPlan, `trips#${userId}`),
             listSharedTrips(userId),
         ]);
-        return {
-            statusCode: 200,
-            // **本人だけの答え。共有キャッシュには載せない**
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ plans: mergeTrips(plans, shared) }),
-        };
+        // **本人だけの答え。共有キャッシュには載せない**
+        return json(200, { plans: mergeTrips(plans, shared) }, NO_STORE);
     } catch (e) {
         console.error("getMyTrips error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -275,15 +271,6 @@ export const getMyTrips: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
 };
 
 /** 本文を読む。壊れていれば `null` */
-export function parseBody(event: { body?: string | null }): Record<string, unknown> | null {
-    try {
-        const v = JSON.parse(event.body ?? "{}") as unknown;
-        return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-    } catch {
-        return null;
-    }
-}
-
 /** POST /user/trips — プランを作る */
 export const createTrip: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const userId = getUserId(event);
@@ -291,7 +278,7 @@ export const createTrip: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     // 退会した本人（期限内のトークン）に書かせない（`liveCaller.ts`）
     const gone = await assertLiveCaller(userId);
     if (gone) return gone;
-    const body = parseBody(event);
+    const body = parseJsonObject(event.body);
     if (!body) return jsonError(400, "不正なリクエスト");
 
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。題と日程のメモ（共有すると仲間に見える）
@@ -338,7 +325,7 @@ export const updateTrip: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     if (gone) return gone;
     const planId = event.pathParameters?.planId ?? "";
     if (!planId) return jsonError(400, "プランの指定が不正です");
-    const body = parseBody(event);
+    const body = parseJsonObject(event.body);
     if (!body) return jsonError(400, "不正なリクエスト");
 
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。共有したプランの直しもこの口を通る
@@ -451,11 +438,7 @@ async function listResponse(userId: string, own: TripPlan[]) {
         console.error(`listResponse: 共有したプランを読めませんでした（${userId}）:`, (e as { name?: string })?.name);
         sharedFailed = true;
     }
-    return {
-        statusCode: 200,
-        headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-        body: JSON.stringify({ plans: mergeTrips(own, shared), ...(sharedFailed ? { sharedFailed: true } : {}) }),
-    };
+    return json(200, { plans: mergeTrips(own, shared), ...(sharedFailed ? { sharedFailed: true } : {}) }, NO_STORE);
 }
 
 /** 共有したプランの書き込みの結果を応答に（`PUT /user/trips/{planId}` と `PUT /trip-share/{planId}` で同じ） */
@@ -469,26 +452,18 @@ export async function sharedWriteResponse(userId: string, r: SharedWrite) {
             // 「読み直してください」と言わず、アプリを新しくすれば直せることを言う。古いアプリ（main の iOS）は
             // 409 の本文（`error`）を日本語の画面にそのまま出す（`APIError.description` の `displayableServerText`）。
             // 新しいアプリは 409 を読み直して版を添えて送り直す（`TripAutosave.afterSave`）。今の姿も添える
-            return {
-                statusCode: 409,
-                headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-                body: JSON.stringify({
-                    error: "このプランは仲間と共有しています。アプリを新しくすると日程を直せます（題と日付はこのまま直せます）",
-                    code: "revRequired",
-                    plan: sharedTripView(r.row),
-                }),
-            };
+            return json(409, {
+                error: "このプランは仲間と共有しています。アプリを新しくすると日程を直せます（題と日付はこのまま直せます）",
+                code: "revRequired",
+                plan: sharedTripView(r.row),
+            }, NO_STORE);
         case "conflict":
             // **ぶつかった時は今の姿を添える**（画面が読み直さずに重ね直せる）
-            return {
-                statusCode: 409,
-                headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-                body: JSON.stringify({
-                    error: "ほかの仲間がこのプランを変えました。読み直してください",
-                    code: "conflict",
-                    plan: sharedTripView(r.row),
-                }),
-            };
+            return json(409, {
+                error: "ほかの仲間がこのプランを変えました。読み直してください",
+                code: "conflict",
+                plan: sharedTripView(r.row),
+            }, NO_STORE);
         case "ok": return listResponse(userId, await readUserRows(tripsId(userId), isStoredTripPlan, `trips#${userId}`, true));
     }
 }
