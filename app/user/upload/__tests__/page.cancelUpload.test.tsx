@@ -421,6 +421,32 @@ describe("アップロード中にやめる", () => {
         expect(mockPush, "離れたあとに画面を移した").not.toHaveBeenCalled();
     });
 
+    // 2026-12-10 点検（確かめ役の指摘）。全部上がった直後の 1.5 秒に写真を足して押し直すと、
+    // 前の回のタイマーが2回目の途中で画面を移していた
+    it("🔴 上げ終わった直後に足して押し直したら、前の回の移動は止まる", async () => {
+        let hang = false;
+        vi.stubGlobal("fetch", vi.fn((url: string) => {
+            if (url !== "https://s3/put") return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
+            if (!hang) return Promise.resolve({ ok: true, status: 200 });
+            return new Promise(() => { /* 2回目は返らない */ });
+        }));
+        const { container } = render(<UploadPage />);
+        const publish = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(publish).not.toBeDisabled());
+        await userEvent.click(publish);
+        await waitFor(() => expect(toasts().some((t) => t.includes("アップロードしました"))).toBe(true));
+
+        // 移る前に1枚足して押し直す（今度の PUT は返らない）
+        hang = true;
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        await userEvent.upload(input, new File(["y"], "more.jpg", { type: "image/jpeg" }));
+        const again = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(again).not.toBeDisabled());
+        await userEvent.click(again);
+        await new Promise((r) => setTimeout(r, 1800));
+        expect(mockPush, "2回目の途中で、前の回のタイマーが画面を移した").not.toHaveBeenCalled();
+    });
+
     // 🔴 **本体の実体を孤児にしない**（2026-12-10 点検）。本体の PUT が通ると
     // `reservedKey` を下ろすのに、控える（`item.uploaded`）のはサムネの後だった。
     // サムネの途中でやめると本体の鍵がどこにも残らず、押し直すと**新しい鍵で
@@ -429,7 +455,8 @@ describe("アップロード中にやめる", () => {
         mockCreateThumbnail.mockResolvedValue(new File(["t"], "t.webp", { type: "image/webp" }));
         let n = 0;
         let hang = true;
-        vi.stubGlobal("fetch", vi.fn((_url: string, init?: { signal?: AbortSignal }) => {
+        vi.stubGlobal("fetch", vi.fn((url: string, init?: { signal?: AbortSignal }) => {
+            if (url !== "https://s3/put") return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
             if (init?.signal?.aborted) return Promise.reject(new DOMException("cancelled", "AbortError"));
             if (n++ === 0 || !hang) return Promise.resolve({ ok: true, status: 200 });   // 本体は通る
             return new Promise((_res, reject) => {                                          // 1回目のサムネは返らない

@@ -1080,11 +1080,24 @@ function UploadPageInner() {
                 // 保存まで通った項目のキーは写真が使っているので触らない
                 if (it.status !== "done") void discardUploaded(it.uploaded);
             }
-            return prev.filter((x) => x.id !== id);
+            const rest = prev.filter((x) => x.id !== id);
+            // **まとめる回に表紙を外したら、書いた題と説明を次の表紙へ引き継ぐ**（2026-12-10）。
+            // 欄は表紙（まだ上げていない写真の先頭）に結んであるので、引き継がないと、
+            // 表紙が上げられなかったときに案内どおり「外してから投稿」すると、書いた文が
+            // 黙って消えていた。次の表紙に自分の文があるときは上書きしない。
+            // 撮影地は写真ごとの GPS から入るので引き継がない（別の場所の名前になりうる）
+            const isOpen = (x: Item) => x.status === "pending" || x.status === "error";
+            if (asOnePost && it && prev.find(isOpen)?.id === id) {
+                const next = rest.find(isOpen);
+                if (next && !next.title && !next.description && (it.title || it.description)) {
+                    return rest.map((x) => (x.id === next.id ? { ...x, title: it.title, description: it.description } : x));
+                }
+            }
+            return rest;
         });
         // 元の写真を載せる1枚を外したなら、次の写真に引き継ぐ（届いていても `saved` 済みなら何もしない）
         inspiredCarrierRef.current.notDelivered(id);
-    }, [discardUploaded]);
+    }, [discardUploaded, asOnePost]);
 
     /**
      * 元の写真を送ったのに付かなかった（元の写真が非公開・削除・ブロックになった）ことを言う。
