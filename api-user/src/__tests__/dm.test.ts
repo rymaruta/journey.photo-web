@@ -940,6 +940,34 @@ describe("通報（POST /dm/{id}/report）", () => {
         });
     });
 
+    it("🔴 後から新しい通が来て通報し直したら、前の写しの通を残して新しい通を足し、もう一度知らせる（2026-12-10 判断）", async () => {
+        const { reportNoticeDeps } = await import("../reportNotice");
+        const orig = { ...reportNoticeDeps };
+        const sent: string[] = [];
+        Object.assign(reportNoticeDeps, { to: () => "ops@example.test", from: () => "no-reply@example.test", send: async (_f: string, m: { text: string }) => { sent.push(m.text); } });
+        try {
+            const post = (reason = "harassment") => invoke(handler, ev("POST /dm/{id}/report", ME, { id: CONV, body: { reason } }));
+            expect((await post()).statusCode).toBe(200);
+            // 理由だけ選び直しても送らない
+            expect((await post("spam")).statusCode).toBe(200);
+            expect(sent).toHaveLength(1);
+            // 相手が新しい通を送った（前の写しの最古の通は、会話から流れて消えた）
+            rows[KEY] = convRow([...many().slice(10), msg(PEER, "あとの通", "2026-11-09T00:01:00.000Z", "rep-9999")]);
+            expect((await post()).statusCode).toBe(200);
+            expect(sent, "指す通が変わったのに送っていない").toHaveLength(2);
+            const copy = rows[`dmreport#${CONV}#${ME}`] as { messages: { id: string; text: string }[] };
+            const ids = copy.messages.map((m) => m.id);
+            expect(ids, "前の写しの通が消えた").toContain("rep-0005");
+            expect(ids.at(-1)).toBe("rep-9999");
+            expect(sent[1]).not.toContain("あとの通");
+            // 同じ通のまま押し直しても送らない
+            await post();
+            expect(sent).toHaveLength(2);
+        } finally {
+            Object.assign(reportNoticeDeps, orig);
+        }
+    });
+
     it("「未成年へのいやな接触・誘い出し」の理由を受ける・知らない理由は 400", async () => {
         expect((await invoke(handler, ev("POST /dm/{id}/report", ME, { id: CONV, body: { reason: "minor" } }))).statusCode).toBe(200);
         calls = [];

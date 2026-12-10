@@ -47,19 +47,34 @@ export const reportId = (photoId: string, reporterId: string) => `report#${photo
 export const REPORT_NOTE_MAX = 500;
 
 /**
+ * 会話の通報の行が指す通の id（DM・グループ・旅行プランの会話）。通を選んだ通報はその通（`messageId`）、
+ * 選ばない通報は写した通のうち最新の通。無ければ undefined
+ */
+export function reportedMessageId(row: Record<string, unknown>): string | undefined {
+    if (typeof row.messageId === "string") return row.messageId;
+    const messages = Array.isArray(row.messages) ? row.messages as { id?: unknown }[] : [];
+    const last = messages.at(-1)?.id;
+    return typeof last === "string" ? last : undefined;
+}
+
+/**
  * 通報の行を書き、**初めての通報なら**運営の窓口へメールで知らせる（札 journey.photo-ios#850・2026-12-10）。
  * 写真・人・ストーリーの返信・ストーリーの答え・DM・グループ・旅行プランの会話の通報が、みなここを通る。
  *
  * - 行は条件なしで上書きする（押し直しで理由を選び直せる。1人1相手に1件）。上書きの前の行があったら
  *   （`ReturnValues: ALL_OLD`）、**同じ人が同じ相手を押し直しただけなので知らせない**。新しい表・GSI は使わない
+ * - 会話の通報（`byMessage: true`）は、前の行と**指す通の id（`reportedMessageId`）が変わったら、もう一度知らせる**
+ *   （2026-12-10 判断: 同じ相手の後の別の通の通報を運営が見落とさないように。時間で送り直す形にはせず、通の id で決める。
+ *   理由だけを選び直した押し直しは、写真や人の通報と同じく送らない）
  * - 知らせは送れなくても投げない（`notifyReport`）。通報そのものは成功にする
  */
 export async function saveReport(
     item: Record<string, unknown> & { id: string; reason: ReportReason },
-    notice: { kind: ReportKind; targetId: string },
+    notice: { kind: ReportKind; targetId: string; byMessage?: boolean },
 ): Promise<void> {
     const res = await ddb.send(new PutCommand({ TableName: PHOTOS_TABLE, Item: item, ReturnValues: "ALL_OLD" }));
-    if (res?.Attributes) return;
+    const old = res?.Attributes as Record<string, unknown> | undefined;
+    if (old && !(notice.byMessage && reportedMessageId(old) !== reportedMessageId(item))) return;
     await notifyReport({ kind: notice.kind, reason: item.reason, targetId: notice.targetId, reportKey: item.id });
 }
 

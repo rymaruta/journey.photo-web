@@ -1011,7 +1011,7 @@ async function reportConversation(uid: string, convId: string | undefined, body:
     for (const m of fresh) byId.set(m.id, m);
     const messages = [...byId.values()].sort((a, b) => a.t.localeCompare(b.t)).slice(-DM_REPORT_KEEP_MAX);
     // 条件は付けない。同じ人が押し直したら理由・補足は上書き、写しは前の通を残して直近を足す（上の `messages`）。
-    // 運営への知らせは初めの1回だけ（`saveReport`・札 journey.photo-ios#850）
+    // 運営への知らせは初めの1回と、指す通が変わったときだけ（`saveReport`・札 journey.photo-ios#850）
     await saveReport({
         id: dmReportKey(convId!, uid),
         convId, reporterId: uid, reportedId: peer,
@@ -1019,7 +1019,7 @@ async function reportConversation(uid: string, convId: string | undefined, body:
         ...(note ? { note } : {}),
         messages,
         createdAt: new Date().toISOString(),
-    }, { kind: "dm", targetId: peer });
+    }, { kind: "dm", targetId: peer, byMessage: true });
     // 受け付けたことだけ返す
     return okJson({ success: true });
 }

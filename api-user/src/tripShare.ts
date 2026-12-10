@@ -365,7 +365,7 @@ async function reportChat(me: string, planId: string, body: Record<string, unkno
     if (!messages.some((m) => m.id === target.id)) messages = [copy(target), ...messages.slice(1)];
     const note = sanitizeText(body.note, REPORT_NOTE_MAX);
     // 条件は付けない。同じ人が同じ通を押し直したら理由・補足は上書き、写しは前の通を残して直近を足す（上の `messages`）。
-    // 運営への知らせは初めの1回だけ（`saveReport`・札 journey.photo-ios#850）
+    // 運営への知らせは初めの1回と、指す通が変わったときだけ（`saveReport`・札 journey.photo-ios#850）
     await saveReport({
         id: key,
         planId, messageId: target.id, reporterId: me, reportedId: target.from,
@@ -373,7 +373,7 @@ async function reportChat(me: string, planId: string, body: Record<string, unkno
         ...(note ? { note } : {}),
         messages,
         createdAt: new Date().toISOString(),
-    }, { kind: "tripChat", targetId: target.from });
+    }, { kind: "tripChat", targetId: target.from, byMessage: true });
     return ok({ success: true });
 }
 

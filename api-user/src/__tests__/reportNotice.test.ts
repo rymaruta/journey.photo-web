@@ -122,6 +122,15 @@ describe("通報を受けたら運営の窓口へメールで知らせる", () =
                 expect(db.get(c.key())).toMatchObject({ note: SECRET.note });
             });
 
+            it("送れたときのログは種類だけ。宛先・送り元・id・行の名前を出さない", async () => {
+                const log = vi.spyOn(console, "log").mockImplementation(() => {});
+                await c.call();
+                const logged = JSON.stringify(log.mock.calls);
+                expect(logged).toContain("report_notice_email");
+                for (const s of [TO, FROM, c.target, c.key()]) expect(logged, s).not.toContain(s);
+                expect(logged).not.toMatch(/@/);
+            });
+
             it("同じ人が同じ相手を何度押しても、メールは1通だけ（行は上書きで1件）", async () => {
                 for (let i = 0; i < 3; i++) expect((await c.call()).statusCode).toBe(200);
                 expect(sent).toHaveLength(1);

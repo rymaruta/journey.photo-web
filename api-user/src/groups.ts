@@ -1242,7 +1242,7 @@ async function report(me: string, groupId: string, body: Record<string, unknown>
     let messages = [...byId.values()].sort((a, b) => a.t.localeCompare(b.t)).slice(-GROUP_REPORT_KEEP_MAX);
     if (target && !messages.some((m) => m.id === target!.id)) messages = [copy(target), ...messages.slice(1)];
     const note = sanitizeText(body.note, REPORT_NOTE_MAX);
-    // 押し直しは上書き。運営への知らせは初めの1回だけ（`saveReport`・札 journey.photo-ios#850）。
+    // 押し直しは上書き。運営への知らせは初めの1回と、指す通が変わったときだけ（`saveReport`・札 journey.photo-ios#850）。
     // 相手の id は通を選んだときは書いた人、選ばないときはグループ
     await saveReport({
         id: key, groupId, reporterId: me, reason: body.reason,
@@ -1252,7 +1252,7 @@ async function report(me: string, groupId: string, body: Record<string, unknown>
         ...(note ? { note } : {}),
         messages,
         createdAt: new Date().toISOString(),
-    }, { kind: "group", targetId: target ? target.from : groupId });
+    }, { kind: "group", targetId: target ? target.from : groupId, byMessage: true });
     return ok({ success: true });
 }
 

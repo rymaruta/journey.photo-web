@@ -647,6 +647,30 @@ describe("名前・写真・通報・退会", () => {
         });
     });
 
+    it("🔴 同じ人が後から別の通を通報し直したら、もう一度知らせる。同じ通の押し直しは送らない（2026-12-10 判断）", async () => {
+        mutual(A, B); mutual(A, C);
+        const g = await createBy(A, [B, C]);
+        await say(B, g, "1つめ");
+        await say(B, g, "2つめ");
+        const ids = (json(await read(A, g)).messages as Array<{ id: string; text?: string }>);
+        const first = ids.find((m) => m.text === "1つめ")!.id;
+        const second = ids.find((m) => m.text === "2つめ")!.id;
+        const { reportNoticeDeps } = await import("../reportNotice");
+        const orig = { ...reportNoticeDeps };
+        let sent = 0;
+        Object.assign(reportNoticeDeps, { to: () => "ops@example.test", from: () => "no-reply@example.test", send: async () => { sent++; } });
+        try {
+            const post = (messageId: string, reason = "harassment") => api(A, "POST /groups/{groupId}/report", { groupId: g }, { reason, messageId });
+            await post(first);
+            await post(first, "spam");
+            expect(sent).toBe(1);
+            await post(second);
+            expect(sent).toBe(2);
+        } finally {
+            Object.assign(reportNoticeDeps, orig);
+        }
+    });
+
     it("退会: 入っていたグループから抜け、本人の通を外す（作った人なら次の人へ渡す）", async () => {
         mutual(A, B); mutual(A, C);
         const g = await createBy(A, [B, C]);

@@ -61,6 +61,8 @@ describe("report-notice-params.sh", () => {
                 const r = run({ SIGNIN_EMAIL_ENABLED: "true" }, "prod", join(dir, "scripts/report-notice-params.sh"));
                 expect(r.status, yml).not.toBe(0);
                 expect(r.stdout, yml).toBe("");
+                // 止めるときも、読んだ値（宛先になるはずだったもの）を stderr に出さない
+                for (const v of ["not-an-address", "a@b.jp", "c@d.jp"]) expect(r.stderr, yml).not.toContain(v);
             }
         } finally {
             rmSync(dir, { recursive: true, force: true });

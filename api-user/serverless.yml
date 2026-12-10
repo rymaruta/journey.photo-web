@@ -143,7 +143,8 @@ provider:
           Resource:
             - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:usersTable}
         # 通報の知らせのメール（SES・札 journey.photo-ios#850）。🔴 決めた送り元から、運営の窓口へだけ送れる
-        # （送り元と宛先を条件で縛る。値の無い環境は空の値になり、何も送れない）
+        # （送り元と宛先を条件で縛る。値の無い環境は空の値になり、何も送れない）。通報の口があるスタックだけに置く
+        # （`scripts/__tests__/splitStacks.test.ts` の `REPORT_NOTICE_STACKS`・2026-12-10）
         - Effect: Allow
           Action:
             - ses:SendEmail
