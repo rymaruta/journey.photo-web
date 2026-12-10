@@ -256,7 +256,7 @@ describe("deleteMyPhoto", () => {
         mockRemovePin.mockResolvedValue(false);
         const res = await invoke(ME, "p1");
 
-        expect(res.statusCode).toBe(500);
+        expect(res).toStrictEqual({ statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "削除に失敗しました。時間をおいてもう一度お試しください" }) });
         expect(deletedIds()).not.toContain("p1");
     });
 
@@ -280,9 +280,10 @@ describe("deleteMyPhoto", () => {
             }
             return Promise.resolve({});
         });
-        const res = await invoke(ME, "p1");
+        const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const res = await invoke(ME, "p1").finally(() => quiet.mockRestore());
 
-        expect(res.statusCode).toBe(500);
+        expect(res).toStrictEqual({ statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "削除に失敗しました。時間をおいてもう一度お試しください" }) });
         expect(deletedIds()).not.toContain("p1");
     });
 

@@ -1890,7 +1890,7 @@ describe("公開範囲を絞ったら、実体も動かす", () => {
         mockCopyAll.mockResolvedValue(false);
         mockDdbSend.mockReset().mockResolvedValueOnce(publicRow()).mockResolvedValueOnce({});
         const res = await invoke(event("u1", "p1", { audience: "followers" }));
-        expect(res.statusCode).toBe(500);
+        expect(res).toStrictEqual({ statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "画像を移せませんでした。公開範囲は変えていません" }) });
         expect(update(), "行を1つも書き換えていないこと").toBeUndefined();
         expect(mockDropOld, "元を消していないこと").not.toHaveBeenCalled();
     });
