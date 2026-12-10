@@ -102,3 +102,11 @@ export function parseJsonObject(raw: string | null | undefined): Record<string, 
         return null;
     }
 }
+
+/**
+ * 本文の文字列。API Gateway が base64 にして渡したとき（`isBase64Encoded`）だけ戻す。
+ * 本文が無い・空なら、そのまま返す（読み方は呼ぶ側が決める）
+ */
+export function decodeBody(event: { body?: string | null; isBase64Encoded?: boolean }): string | null | undefined {
+    return event.isBase64Encoded && event.body ? Buffer.from(event.body, "base64").toString("utf8") : event.body;
+}
