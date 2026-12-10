@@ -22,7 +22,7 @@
  * （Web や古いアプリから退会しても漏れない）。
  */
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { jsonError, json, readJsonBody } from "./http";
+import { jsonError, json, readJsonBody, NO_STORE_ANYWHERE } from "./http";
 import {
     appleWebClientIdsFromEnv, exchangeAppleCode, loadAppleConfig, revokeAppleToken, verifyAppleIdentityToken,
     AppleTokenError, type AppleClaims, type AppleKeyConfig, type FetchLike,
@@ -57,7 +57,7 @@ function acceptedClientIds(cfg: AppleKeyConfig): string[] {
     return [cfg.clientId, ...appleDeps.webClientIds().filter((id) => id !== cfg.clientId)];
 }
 
-const ok = (body: unknown) => json(200, body, { "Cache-Control": "no-store" });
+const ok = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
 
 const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 

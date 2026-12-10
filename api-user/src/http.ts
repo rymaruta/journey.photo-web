@@ -49,6 +49,9 @@ export function jsonError(statusCode: number, message: string, code?: string, ex
 /** 本人向けの答え（共有キャッシュに載せない）に足すヘッダー */
 export const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
+/** 端末にも途中の置き場にも残させない答え（トークン、取り消せる合図など）に足すヘッダー */
+export const NO_STORE_ANYWHERE = { "Cache-Control": "no-store" } as const;
+
 /** JSON の応答の形（`json`・`jsonError`・`readJsonBody` が返す） */
 export type JsonResponse = { statusCode: number; headers: Record<string, string>; body: string };
 

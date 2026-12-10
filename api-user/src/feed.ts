@@ -3,7 +3,7 @@ import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { requireEnv } from "./env";
 import { PUBLIC_INDEX, PUBLIC_FEED_KEY } from "./publicFeed";
-import { JSON_HEADERS, jsonError } from "./http";
+import { jsonError, json } from "./http";
 import { stripForPublicList } from "./privateFields";
 import { isRestrictedRow } from "./sanitize";
 
@@ -211,12 +211,8 @@ export const getFeed: APIGatewayProxyHandlerV2 = async (event) => {
     try {
         const { items, lastKey } = await readPage(limit, startKey);
         const named = await withCurrentDisplayNames(items.map(stripForPublicList));
-        return {
-            statusCode: 200,
-            // 誰が来ても同じ答え（公開写真だけ）。`getLikeCount` と同じ約束
-            headers: { ...JSON_HEADERS, "Cache-Control": "public, s-maxage=30" },
-            body: JSON.stringify({ items: named, nextCursor: lastKey ? encodeCursor(lastKey) : null }),
-        };
+        // 誰が来ても同じ答え（公開写真だけ）。`getLikeCount` と同じ約束
+        return json(200, { items: named, nextCursor: lastKey ? encodeCursor(lastKey) : null }, { "Cache-Control": "public, s-maxage=30" });
     } catch (e) {
         // カーソルの形の検査（decodeCursor）を通っても、DynamoDB がキーとして
         // 受け付けないことはある。カーソル付きの呼び出しでの ValidationException は

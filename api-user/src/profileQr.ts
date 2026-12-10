@@ -27,7 +27,7 @@
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { JSON_HEADERS, getUserId, jsonError, json, NO_STORE_ANYWHERE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { isValidInviteToken, newInviteToken } from "./invite";
 
@@ -54,8 +54,8 @@ type QrOfRow = { id: string; token?: unknown; issuedAt?: unknown };
  * **返事は控えさせない**（`Cache-Control: no-store`・2026-11-12 確かめ役の指摘）。合図は更新で替わり、前の合図は
  * すぐ使えなくなる。端末や途中の控えが前の合図・前の答え（使える／使えない）を返すと、更新が効いて見えない
  */
-export const NO_STORE_HEADERS = { ...JSON_HEADERS, "Cache-Control": "no-store" };
-const ok = (body: unknown) => ({ statusCode: 200, headers: NO_STORE_HEADERS, body: JSON.stringify(body) });
+export const NO_STORE_HEADERS = { ...JSON_HEADERS, ...NO_STORE_ANYWHERE };
+const ok = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
 const noStore = <T extends { headers?: Record<string, string> }>(res: T): T => ({ ...res, headers: { ...res.headers, ...NO_STORE_HEADERS } });
 
 async function readCurrent(userId: string): Promise<{ token: string; issuedAt: string } | null> {
