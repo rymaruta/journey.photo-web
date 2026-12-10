@@ -101,7 +101,7 @@ const D = uid(0xd4);
 const E = uid(0xe5);
 const X = uid(0xf6);   // 関係の無い人
 
-type Res = { statusCode: number; body: string };
+type Res = { statusCode: number; headers?: Record<string, string>; body: string };
 const ev = (sub: string | null, routeKey: string, path: Record<string, string> = {}, body?: unknown) =>
     ({
         routeKey,
@@ -169,6 +169,23 @@ beforeEach(() => {
     mockSend.mockReset();
     mockSend.mockImplementation(async (cmd) => fakeSend(cmd));
     mockPush.mockClear();
+});
+
+describe("応答の形（付け忘れの見張り、2026-12-10）", () => {
+    it("答えは本人向け（private, no-store）", async () => {
+        const res = await api(A, "GET /groups");
+        expect(res.statusCode).toBe(200);
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+    });
+
+    it("本文が JSON として壊れていたら 400（code: badRequest）", async () => {
+        const res = await call({ ...(ev(A, "POST /groups") as object), body: "{" });
+        expect({ statusCode: res.statusCode, headers: res.headers, body: JSON.parse(res.body) }).toStrictEqual({
+            statusCode: 400,
+            headers: { "Content-Type": "application/json" },
+            body: { error: "不正なリクエスト", code: "badRequest" },
+        });
+    });
 });
 
 describe("作る（POST /groups）", () => {
