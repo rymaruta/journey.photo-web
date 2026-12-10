@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
 
 // **今は見えない写真の ID を、誰にでも返していた。**
 //
@@ -32,7 +33,7 @@ const { getPublicProfile } = await import("../userProfile");
 const OWNER = "11111111-1111-4111-8111-111111111111";
 type Result = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (userId: string): Promise<Result> => (getPublicProfile as any)({ pathParameters: { userId } });
+const invoke = (userId: string): Promise<Result> => (shaped(getPublicProfile, PROFILE_RULES) as any)({ pathParameters: { userId } });
 
 /** DynamoDB の生の形（`GetItemCommand` は marshall 済みで返る） */
 const marshalled = (obj: Record<string, unknown>): Record<string, unknown> => {

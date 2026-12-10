@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
 
 // DynamoDB は使わない純関数だけを検証する
 vi.mock("@aws-sdk/client-dynamodb", () => ({
@@ -87,7 +88,7 @@ describe("USERNAME_RE / RESERVED_USERNAMES", () => {
 // 公開エンドポイントから引けると内部IDの一覧化に使える。
 describe("getPublicProfile: 予約アイテムを引かせない", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const invokePublic = (event: unknown) => (getPublicProfile as any)(event) as Promise<{ statusCode: number }>;
+    const invokePublic = (event: unknown) => (shaped(getPublicProfile, PROFILE_RULES) as any)(event) as Promise<{ statusCode: number }>;
 
     it("username# を含む userId は 404", async () => {
         const res = await invokePublic({ pathParameters: { userId: "username#alice" } });
@@ -209,7 +210,7 @@ describe("mergeProfile: 送られていない項目は触らない", () => {
 // それらが全部 400 になる。実際にピン留めが本番で全滅した。
 describe("updateMyProfile: username を送らないリクエストを弾かない", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const invoke = (body: unknown) => (updateMyProfile as any)({
+    const invoke = (body: unknown) => (shaped(updateMyProfile, PROFILE_RULES) as any)({
         requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
         body: JSON.stringify(body),
     }) as Promise<{ statusCode: number; body: string }>;

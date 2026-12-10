@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { expectShape, JSON_ONLY } from "./fixtures/responseShape";
 
 // DynamoDB / S3 をモック
 const mockDdbSend = vi.hoisted(() => vi.fn());
@@ -57,7 +58,12 @@ const { getStories, createStory, deleteStory, viewStory, getStoryViewers, cleanu
 type LambdaResult = { statusCode: number; headers?: Record<string, string>; body: string };
 // テストでは最小限のイベントだけ渡すため any 経由で呼び出す
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (handler: unknown, event: unknown): Promise<LambdaResult> => (handler as any)(event);
+const invokeRaw = (handler: unknown, event: unknown): Promise<LambdaResult> => (handler as any)(event);
+// 返った応答の形を毎回照らす（`fixtures/responseShape.ts`）。一覧は本人向けなので private, no-store
+const invoke = async (handler: unknown, event: unknown): Promise<LambdaResult> => expectShape(await invokeRaw(handler, event), {
+    ok: handler === getStories ? { ...JSON_ONLY, "Cache-Control": "private, no-store" } : JSON_ONLY,
+    allowed: { content_rejected: ["matched"] },
+});
 
 function authedEvent(sub: string | undefined, overrides: Record<string, unknown> = {}) {
     return {
@@ -1601,5 +1607,66 @@ describe("ストーリー: 退会した本人と users の読み", () => {
         mockDdbSend.mockResolvedValueOnce({});
         expect((await view()).statusCode).toBe(404);
         expect(userReads()).toEqual([]);
+    });
+});
+
+// 応答そのものを照らす（共通の関数に寄せたときの付け忘れの見張り、2026-12-10）。
+// 既存の試験が通らない道だけをここで通す（ほかの道は `invoke` が形を毎回照らす）
+describe("応答の形", () => {
+    const err = (statusCode: number, error: string) => ({ statusCode, headers: JSON_ONLY, body: JSON.stringify({ error }) });
+    const OWN = "https://cdn.test/uploads/u1/a.jpg";
+    const withQuietLog = async <T>(fn: () => Promise<T>): Promise<T> => {
+        const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        try { return await fn(); } finally { quiet.mockRestore(); }
+    };
+
+    it("createStory: 壊れた本文・公開範囲の誤り・共有元の誤りは 400 で、何も読み書きしない", async () => {
+        expect(await invoke(createStory, authedEvent("u1", { body: "{" }))).toStrictEqual(err(400, "不正なリクエスト"));
+        expect(await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: OWN, audience: "nope" }) })))
+            .toStrictEqual(err(400, "不正なリクエスト"));
+        expect(await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: OWN, sharedPhotoId: "story-x" }) })))
+            .toStrictEqual(err(400, "不正なリクエスト"));
+        expect(mockDdbSend).not.toHaveBeenCalled();
+    });
+
+    it("createStory: 保存に失敗したら 500", async () => {
+        mockDdbSend.mockImplementation(async (cmd: { constructor: { name: string } }) => {
+            if (cmd.constructor.name === "PutCommand") throw new Error("boom");
+            return cmd.constructor.name === "QueryCommand" ? { Count: 0 } : {};
+        });
+        const res = await withQuietLog(() => invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: OWN }) })));
+        expect(res).toStrictEqual(err(500, "投稿に失敗しました"));
+    });
+
+    it("viewStory: フォローしていない人・親しい友達の外の人は 404、読めなければ 500", async () => {
+        const ev = (sub: string) => authedEvent(sub, { pathParameters: { id: "story-1" }, body: "{}" });
+        mockDdbSend
+            .mockResolvedValueOnce({ Item: { id: "story-1", story: true, userId: "owner" } })
+            .mockResolvedValueOnce({});   // フォローの印が無い
+        expect(await invoke(viewStory, ev("viewer-1"))).toStrictEqual(err(404, "ストーリーが見つかりません"));
+
+        mockDdbSend.mockReset().mockImplementation(async (cmd: { input: { Key?: { id?: string } } }) => {
+            const id = String(cmd.input.Key?.id ?? "");
+            if (id === "story-1") return { Item: { id: "story-1", story: true, userId: "owner", audience: "closeFriends" } };
+            if (id.startsWith("follow#")) return { Item: { id } };
+            return {};   // 親しい友達の名簿に居ない
+        });
+        expect(await invoke(viewStory, ev("viewer-1"))).toStrictEqual(err(404, "ストーリーが見つかりません"));
+
+        mockDdbSend.mockReset().mockRejectedValue(new Error("boom"));
+        expect(await withQuietLog(() => invoke(viewStory, ev("viewer-1")))).toStrictEqual(err(500, "記録に失敗しました"));
+    });
+
+    it("getStoryViewers: id なしは 400、ストーリーでなければ 404、期限切れは空、読めなければ 500", async () => {
+        expect(await invoke(getStoryViewers, authedEvent("owner", {}))).toStrictEqual(err(400, "不正なリクエスト"));
+        const ev = authedEvent("owner", { pathParameters: { id: "story-1" } });
+        mockDdbSend.mockResolvedValueOnce({ Item: { id: "story-1", story: undefined } });
+        expect(await invoke(getStoryViewers, ev)).toStrictEqual(err(404, "ストーリーが見つかりません"));
+        mockDdbSend.mockResolvedValueOnce({
+            Item: { id: "story-1", story: true, userId: "owner", expiresAt: new Date(Date.now() - 60_000).toISOString(), viewers: { a: { at: "2026-07-04T10:00:00Z" } } },
+        });
+        expect(await invoke(getStoryViewers, ev)).toStrictEqual({ statusCode: 200, headers: JSON_ONLY, body: '{"viewers":[],"count":0}' });
+        mockDdbSend.mockRejectedValueOnce(new Error("boom"));
+        expect(await withQuietLog(() => invoke(getStoryViewers, ev))).toStrictEqual(err(500, "取得に失敗しました"));
     });
 });
