@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, readJsonBody } from "./http";
 import { sanitizeText } from "./sanitize";
 import { assertLiveCaller } from "./liveCaller";
 
@@ -59,12 +59,9 @@ export const reportPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const gone = await assertLiveCaller(me);
     if (gone) return gone;
 
-    let body: { reason?: unknown; note?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}");
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ reason?: unknown; note?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     if (!isReportReason(body.reason)) return jsonError(400, "理由を選んでください");
 
     try {
@@ -108,7 +105,7 @@ export const reportPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
 
         // **受け付けたことだけ返す。** 「対応しました」とは言わない
         // ——読むのは人で、すぐには終わらない
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true }) };
+        return json(200, { success: true });
     } catch (e) {
         console.error("reportPhoto failed:", (e as Error)?.name);
         return jsonError(500, "通報を受け付けられませんでした");

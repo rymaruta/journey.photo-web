@@ -40,7 +40,7 @@ function listCalls() {
     });
 }
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (h: unknown, e: unknown): Promise<Result> => (h as any)(e);
 
@@ -83,6 +83,14 @@ describe("getMySave", () => {
 });
 
 describe("getMySaves", () => {
+    // 共通の関数に寄せたとき、Cache-Control の付け忘れを見張る（2026-12-10）
+    it("応答は本人向け（共有キャッシュに載せない）", async () => {
+        mockReadUserList.mockResolvedValue(["p1"]);
+        const res = await invoke(getMySaves, ev("u1", undefined));
+        expect(res.statusCode).toBe(200);
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+    });
+
     it("`saves#<uid>` の一覧をそのまま返す", async () => {
         mockReadUserList.mockResolvedValue(["p3", "p2", "p1"]);
         const res = await invoke(getMySaves, ev("u1", undefined));

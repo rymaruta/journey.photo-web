@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isUserId } from "./userId";
 import { unfollowQuietly } from "./follow";
 import { blockMarkerId, blocksId, blockedById, ids } from "./blockCheck";
@@ -149,7 +149,7 @@ export const blockUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             unfollowQuietly(target, me).catch((e) => console.error("blockUser: 解除に失敗:", e)),
             unfollowQuietly(me, target).catch((e) => console.error("blockUser: 解除に失敗:", e)),
         ]);
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ blocked: true }) };
+        return json(200, { blocked: true });
     } catch (e) {
         console.error("blockUser error:", e);
         return jsonError(500, "ブロックできませんでした");
@@ -174,7 +174,7 @@ export const unblockUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         await editList(blockedById(target), "blockerIds", null, me);
         await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: blockMarkerId(me, target) } }));
         await editList(blocksId(me), "blockedIds", null, target);
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ blocked: false }) };
+        return json(200, { blocked: false });
     } catch (e) {
         console.error("unblockUser error:", e);
         return jsonError(500, "解除できませんでした");
@@ -283,12 +283,8 @@ export const listBlocks: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         for (const id of blockedIds.slice(BLOCK_NAMES_MAX)) {
             users.push(gone.has(id) ? { id, name: DELETED_USER_NAME, deleted: true } : { id });
         }
-        return {
-            statusCode: 200,
-            // 本人向け。共有キャッシュに載せない
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ blockedIds, users }),
-        };
+        // 本人向け。共有キャッシュに載せない
+        return json(200, { blockedIds, users }, NO_STORE);
     } catch (e) {
         console.error("listBlocks error:", e);
         return jsonError(500, "取得に失敗しました");

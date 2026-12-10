@@ -53,7 +53,7 @@ vi.mock("../blockCheck", async (importActual) => ({
 vi.stubEnv("USERS_TABLE", "users-test");
 const { followUser, unfollowUser, getFollowStats, getMyFollowing, getUserFollowing, getUserFollowers } = await import("../follow");
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (h: unknown, e: unknown): Promise<Result> => (h as any)(e);
 
@@ -656,6 +656,14 @@ describe("撃ち直しの間隔", () => {
 });
 
 describe("getFollowStats / getMyFollowing", () => {
+    // 共通の関数に寄せたとき、Cache-Control の付け忘れを見張る（2026-12-10）
+    it("getFollowStats の応答のヘッダーは公開のキャッシュ（30秒）", async () => {
+        mockDdbSend.mockResolvedValueOnce({ Item: { followers: 5, following: 2 } });
+        const res = await invoke(getFollowStats, ev(undefined, OTHER));
+        expect(res.statusCode).toBe(200);
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "public, s-maxage=30" });
+    });
+
     it("公開の数を返す（未設定・負値は0）", async () => {
         mockDdbSend.mockResolvedValueOnce({ Item: { followers: 5, following: 2 } });
         expect(JSON.parse((await invoke(getFollowStats, ev(undefined, OTHER))).body)).toEqual({ followers: 5, following: 2 });
@@ -893,6 +901,15 @@ describe("フォロー一覧のブロックのふるい", () => {
         expect(JSON.parse(res.body).users.map((u: { id: string }) => u.id),
             "ブロックした相手が一覧に残っている").toEqual([OTHER]);
         expect(mockHidden, "呼び手ではなく相手のブロック一覧を見ている").toHaveBeenCalledWith(ME);
+    });
+
+    // 共通の関数に寄せたとき、Cache-Control の付け忘れを見張る（2026-12-10）
+    it("getUserFollowers の応答は本人向け（共有キャッシュに載せない）", async () => {
+        mockDdbSend.mockImplementation(listOf([OTHER]));
+        mockHidden.mockResolvedValue(new Set());
+        const res = await invoke(getUserFollowers, evUid(ME, THIRD));
+        expect(res.statusCode).toBe(200);
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
     });
 
     it("フォロワーからも同じように落とす（片側だけの防御を作らない）", async () => {
