@@ -45,9 +45,9 @@ describe("設定: 光と天気の知らせ（Pro だけ）", () => {
     it("Pro の人には一覧への行と入切（今の値）を出す", async () => {
         profile({ userId: "u1", pro: true, lightAlert: false });
         render(<LightAlertSettings locale="ja" />);
-        const link = await screen.findByRole("link", { name: /光と天気の知らせ/ });
+        const link = await screen.findByRole("link", { name: /行きたい場所の光と天気/ });
         expect(link.getAttribute("href")).toBe("/user/light");
-        const sw = screen.getByRole("switch", { name: "前の晩に知らせる" });
+        const sw = screen.getByRole("switch", { name: "朝焼けの前の晩に知らせる" });
         expect(sw.getAttribute("aria-checked")).toBe("false");
         expect(sw.style.minHeight).toBe("44px");
     });
@@ -55,7 +55,7 @@ describe("設定: 光と天気の知らせ（Pro だけ）", () => {
     it("入切を押すと lightAlert だけを送る", async () => {
         profile({ userId: "u1", pro: true, lightAlert: true });
         render(<LightAlertSettings locale="ja" />);
-        const sw = await screen.findByRole("switch", { name: "前の晩に知らせる" });
+        const sw = await screen.findByRole("switch", { name: "朝焼けの前の晩に知らせる" });
         expect(sw.getAttribute("aria-checked")).toBe("true");
         await userEvent.click(sw);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/user/profile", { method: "PUT", body: JSON.stringify({ lightAlert: false }) }));
@@ -65,7 +65,7 @@ describe("設定: 光と天気の知らせ（Pro だけ）", () => {
     it("送れなければ元に戻して理由を出す", async () => {
         profile({ userId: "u1", pro: true, lightAlert: true }, { ok: false, status: 500 });
         render(<LightAlertSettings locale="ja" />);
-        const sw = await screen.findByRole("switch", { name: "前の晩に知らせる" });
+        const sw = await screen.findByRole("switch", { name: "朝焼けの前の晩に知らせる" });
         await userEvent.click(sw);
         expect(await screen.findByRole("alert")).toBeTruthy();
         expect(sw.getAttribute("aria-checked")).toBe("true");
@@ -75,11 +75,11 @@ describe("設定: 光と天気の知らせ（Pro だけ）", () => {
     it("行に絵を出さず、2行とも札の左右 14 から書き出す", async () => {
         profile({ userId: "u1", pro: true, lightAlert: true });
         render(<LightAlertSettings locale="ja" />);
-        const link = await screen.findByRole("link", { name: /光と天気の知らせ/ });
+        const link = await screen.findByRole("link", { name: /行きたい場所の光と天気/ });
         expect(link.querySelector("svg:not([aria-hidden])")).toBeNull();
         expect(link.firstElementChild?.tagName).toBe("SPAN");
         expect(screen.queryByTestId("light-alert-indent")).toBeNull();
-        const row = screen.getByRole("switch", { name: "前の晩に知らせる" }).parentElement!;
+        const row = screen.getByRole("switch", { name: "朝焼けの前の晩に知らせる" }).parentElement!;
         expect(link.className).toMatch(/px-\[14px\]/);
         expect(row.className).toMatch(/px-\[14px\]/);
     });
