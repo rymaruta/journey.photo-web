@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { maskDeletedMentions } from "./storyMentions";
 
 /**
@@ -80,12 +80,8 @@ export const getStoryArchive: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         }
 
         await maskDeletedMentions(items);
-        return {
-            // 本人向けの内容。共有キャッシュに載せない
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify(items),
-        };
+        // 本人向けの内容。共有キャッシュに載せない
+        return json(200, items, NO_STORE);
     } catch (e) {
         console.error("getStoryArchive error:", e);
         return jsonError(500, "取得に失敗しました");

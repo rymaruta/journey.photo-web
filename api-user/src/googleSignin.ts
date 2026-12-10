@@ -17,7 +17,7 @@
  * 退会: Google の更新トークンは受け取らないので、取り消すものは無い（行と墓石の番号は `unlinkAfterDelete` が消す）。
  */
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { jsonError, json, readJsonBody } from "./http";
+import { jsonError, json, readJsonBody, NO_STORE_ANYWHERE } from "./http";
 import type { FetchLike } from "./oidcToken";
 import { googleClientIdsFromEnv, googleWebClientIdsFromEnv, verifyGoogleIdToken, GoogleTokenError, type GoogleClaims } from "./googleIdToken";
 import { cleanDisplayName, federatedDeps, issueTicket, linkOrCreate, useNonce as claimNonce, LinkBusyError, UnlinkedProviderError, unlinkedMessage } from "./federatedAccount";
@@ -34,7 +34,7 @@ export const googleDeps: { fetchImpl?: FetchLike; clientIds: () => string[]; web
     webClientIds: () => googleWebClientIdsFromEnv(),
 };
 
-const ok = (body: unknown) => json(200, body, { "Cache-Control": "no-store" });
+const ok = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
 
 const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 

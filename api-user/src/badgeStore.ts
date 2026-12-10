@@ -28,7 +28,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
 import { requireEnv } from "./env";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isDeletedProfile } from "./types";
 import { listMyPhotos } from "./ddb-photos";
 import type { Photo } from "./types";
@@ -154,12 +154,8 @@ export const getMyBadges: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     if (!userId) return jsonError(401, "認証が必要です");
     try {
         const result = await refreshBadges(userId);
-        return {
-            statusCode: 200,
-            // 本人だけの答え。共有キャッシュに載せない
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify(result),
-        };
+        // 本人だけの答え。共有キャッシュに載せない
+        return json(200, result, NO_STORE);
     } catch (e) {
         console.error("getMyBadges error:", e);
         return jsonError(500, "取得に失敗しました");

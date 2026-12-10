@@ -93,7 +93,7 @@ beforeEach(() => {
     mockHidden.mockReset().mockResolvedValue(new Set());
 });
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (h: unknown, e: unknown): Promise<Result> => (h as any)(e);
 const ev = (route: string, sub: string | undefined, o: { id?: string; body?: unknown; since?: string } = {}) => ({
@@ -139,6 +139,15 @@ describe("会話 ID と本文の整え", () => {
 });
 
 describe("送信: 入口の門", () => {
+    // 本文の読みを共通の関数に寄せたとき、400 の配線を見張る（2026-12-10）
+    it.each(["{", "[1,2]", "null"])("本文 %j（壊れている・オブジェクトでない）は 400 で、何も書かない", async (raw) => {
+        const res = await invoke(handler, { ...ev("POST /dm", ME), body: raw });
+        expect({ statusCode: res.statusCode, headers: res.headers, body: bodyOf(res) }).toStrictEqual({
+            statusCode: 400, headers: { "Content-Type": "application/json" }, body: { error: "不正なリクエスト" },
+        });
+        expect(writes()).toEqual([]);
+    });
+
     it("未認証は 401・何も書かない", async () => {
         const r = await invoke(handler, ev("POST /dm", undefined, { body: { to: PEER, text: "こんにちは" } }));
         expect(r.statusCode).toBe(401);

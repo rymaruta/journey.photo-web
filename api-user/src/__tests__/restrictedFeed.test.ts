@@ -153,6 +153,14 @@ describe("GET /feed/restricted の応答", () => {
         return JSON.parse(http.body) as Record<string, unknown>[];
     }
 
+    // 付け忘れの見張り（2026-12-10）。見える写真は人で違うので、共有キャッシュに載せない
+    it("応答は本人向け（private, no-store）", async () => {
+        wireDdb();
+        const res = await getRestrictedFeed(EVENT as never, {} as never, (() => {}) as never) as { statusCode: number; headers?: Record<string, string> };
+        expect(res.statusCode).toBe(200);
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+    });
+
     it("見える写真は返す（この判定が空回りしていないこと）", async () => {
         const body = await callFeed();
         expect(body).toHaveLength(1);
