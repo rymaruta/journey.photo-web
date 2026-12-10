@@ -2,7 +2,7 @@ import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
 import { isUserId } from "./userId";
@@ -57,23 +57,10 @@ import {
  *     **本文は載せない**（DM と同じ）。バッジは変えない
  */
 
-const ok = (body: unknown, status = 200) => ({
-    statusCode: status,
-    // 本人向けの答え。共有キャッシュに載せない
-    headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-    body: JSON.stringify(body),
-});
+// 本人向けの答え。共有キャッシュに載せない
+const ok = (body: unknown, status = 200) => json(status, body, NO_STORE);
 const notFound = () => jsonError(404, "プランが見つかりません", "notFound");
 const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
-
-function parseJson(body: string | null | undefined): Record<string, unknown> | null {
-    try {
-        const v = JSON.parse(body ?? "{}") as unknown;
-        return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-    } catch {
-        return null;
-    }
-}
 
 /** 仲間の名前（表示のたびに引く・名前は持たない）。退会した人は「退会したユーザー」 */
 async function membersOf(row: SharedTrip) {
@@ -509,7 +496,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         // ここから下は書く道
         const gone = await assertLiveCaller(me);
         if (gone) return gone;
-        const body = parseJson(event.body);
+        const body = parseJsonObject(event.body);
         if (!body) return jsonError(400, "不正なリクエスト");
         if (route === "POST /trip-share/{planId}") return await share(me, planId, body);
         if (route === "POST /trip-share/{planId}/invite") return await invite(me, planId);
@@ -550,20 +537,16 @@ export const getTripInvite: APIGatewayProxyHandlerV2 = async (event) => {
             const r = inviteRejection("notfound");
             return jsonError(r.statusCode, r.error);
         }
-        return {
-            statusCode: 200,
-            // **キャッシュさせない**（取り消しが効かなくなる）
-            headers: { ...JSON_HEADERS, "Cache-Control": "no-store" },
-            body: JSON.stringify({
-                trip: {
-                    title: row.title,
-                    ...(row.startDate ? { startDate: row.startDate } : {}),
-                    ...(row.endDate ? { endDate: row.endDate } : {}),
-                    memberCount: memberIdsOf(row).length,
-                    spotCount: row.days.reduce((n, d) => n + (Array.isArray(d.items) ? d.items.length : 0), 0),
-                },
-            }),
-        };
+        // **キャッシュさせない**（取り消しが効かなくなる）
+        return json(200, {
+            trip: {
+                title: row.title,
+                ...(row.startDate ? { startDate: row.startDate } : {}),
+                ...(row.endDate ? { endDate: row.endDate } : {}),
+                memberCount: memberIdsOf(row).length,
+                spotCount: row.days.reduce((n, d) => n + (Array.isArray(d.items) ? d.items.length : 0), 0),
+            },
+        }, { "Cache-Control": "no-store" });
     } catch (e) {
         console.error("getTripInvite error:", errName(e));
         return jsonError(500, "読み込めませんでした");

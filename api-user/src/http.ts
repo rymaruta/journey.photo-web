@@ -86,3 +86,16 @@ export function readJsonBody<T>(
         return { ok: false, response: jsonError(400, BAD_REQUEST_MESSAGE) };
     }
 }
+
+/**
+ * 本文を JSON の**オブジェクト**として読む。本文が無ければ `{}`。
+ * 読めない、またはオブジェクトでない（配列、null、数、文字列）ときは null（何を返すかは呼ぶ側が決める）
+ */
+export function parseJsonObject(raw: string | null | undefined): Record<string, unknown> | null {
+    try {
+        const v = JSON.parse(raw ?? "{}") as unknown;
+        return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+    } catch {
+        return null;
+    }
+}

@@ -3,7 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "node:crypto";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { blocksId, hiddenUserIds, ids as idsOf } from "./blockCheck";
 import { isFollowing } from "./followCheck";
@@ -125,21 +125,8 @@ const isMessageId = (v: unknown): v is string => typeof v === "string" && /^[A-Z
 /** JST の日付（`dm.ts` の `dayOf` と同じ。日の区切りは日本の0時） */
 const dayOf = (ms = Date.now()) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
-const ok = (body: unknown, status = 200) => ({
-    statusCode: status,
-    headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-    body: JSON.stringify(body),
-});
+const ok = (body: unknown, status = 200) => json(status, body, NO_STORE);
 const notFound = () => jsonError(404, "グループが見つかりません", "notFound");
-
-function parseJson(body: string | null | undefined): Record<string, unknown> | null {
-    try {
-        const v = JSON.parse(body ?? "{}") as unknown;
-        return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-    } catch {
-        return null;
-    }
-}
 
 // ---------------------------------------------------------------------------
 // 行の形
@@ -1287,7 +1274,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         // ここから下は書く道
         const gone = await assertLiveCaller(me);
         if (gone) return gone;
-        const body = parseJson(event.body);
+        const body = parseJsonObject(event.body);
         if (!body) return jsonError(400, "不正なリクエスト", "badRequest");
         if (route === "POST /groups") return await create(me, body);
         if (route === "PUT /groups/{groupId}") return await update(me, groupId, body);
