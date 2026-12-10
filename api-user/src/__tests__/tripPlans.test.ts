@@ -83,7 +83,7 @@ describe("一覧（GET /user/trips）", () => {
     it("共有キャッシュに載せない", async () => {
         mockDdbSend.mockResolvedValueOnce({});
         const res = await run(getMyTrips, ev("u1"));
-        expect(res.headers?.["Cache-Control"]).toBe("private, no-store");
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
     });
 
     it("形の壊れた行は落とす（画面ごと落とさない）", async () => {
@@ -127,6 +127,19 @@ describe("作る（POST /user/trips）", () => {
         mockDdbSend.mockResolvedValueOnce({}).mockResolvedValueOnce({});
         await run(createTrip, ev("u1", { body: JSON.stringify({ title: "旅", ownerId: "u2" }) }));
         expect((input(1).Item as { list: { ownerId: string }[] }).list[0].ownerId).toBe("u1");
+    });
+
+    // 本文の読み（`parseJsonObject`）の配線を見張る（2026-12-10）
+    it.each([
+        ["createTrip", createTrip, {}],
+        ["updateTrip", updateTrip, { pathParameters: { planId: "p1" } }],
+    ] as const)("%s: 配列・壊れた本文は 400 で、何も読まず書かない", async (_name, h, extra) => {
+        for (const body of ["[1,2]", "{", "null"]) {
+            mockDdbSend.mockClear();
+            const res = await run(h, ev("u1", { ...extra, body }));
+            expect({ body, res }).toStrictEqual({ body, res: { statusCode: 400, headers: { "Content-Type": "application/json" }, body: '{"error":"不正なリクエスト"}' } });
+            expect(mockDdbSend).not.toHaveBeenCalled();
+        }
     });
 
     it("題が無ければ 400（無題の行を作らない）", async () => {
@@ -268,6 +281,7 @@ describe("直す（PUT /user/trips/{planId}）", () => {
         mockDdbSend.mockResolvedValueOnce({ Item: { list: [existing()], rev: 1 } }).mockResolvedValueOnce({});
         const res = await run(updateTrip, ev("u1", { pathParameters: { planId: "p1" }, body: JSON.stringify({ title: "新しい題" }) }));
         expect(res.statusCode).toBe(200);
+        expect(res.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
         const saved = (input(1).Item as { list: Record<string, unknown>[] }).list[0];
         expect(saved.title).toBe("新しい題");
         expect(saved.days).toEqual(existing().days);

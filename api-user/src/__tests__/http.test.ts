@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getUserId, isAdmin, parseGroupsClaim, jsonError, JSON_HEADERS, json, NO_STORE, readJsonBody, BAD_REQUEST_MESSAGE, parseJsonObject } from "../http";
+import { getUserId, isAdmin, parseGroupsClaim, jsonError, JSON_HEADERS, json, NO_STORE, readJsonBody, BAD_REQUEST_MESSAGE, parseJsonObject, decodeBody } from "../http";
 
 // これは api/src/auth.ts の**複製**で、あちらにだけテストがある
 // （api/src/__tests__/auth.test.ts）。2つが食い違っても気づけない状態だった。
@@ -148,5 +148,20 @@ describe("parseJsonObject", () => {
 
     it.each(["", "{", "not json", "null", "[1,2]", "3", '"s"', "true"])("読めない、またはオブジェクトでない %j は null", (raw) => {
         expect(parseJsonObject(raw)).toBeNull();
+    });
+});
+
+describe("decodeBody", () => {
+    it("base64 のときだけ戻す", () => {
+        const raw = '{"a":"日本"}';
+        expect(decodeBody({ body: Buffer.from(raw, "utf8").toString("base64"), isBase64Encoded: true })).toBe(raw);
+        expect(decodeBody({ body: raw })).toBe(raw);
+        expect(decodeBody({ body: raw, isBase64Encoded: false })).toBe(raw);
+    });
+
+    it("本文が無い・空ならそのまま返す（読み方は呼ぶ側が決める）", () => {
+        expect(decodeBody({})).toBeUndefined();
+        expect(decodeBody({ body: null, isBase64Encoded: true })).toBeNull();
+        expect(decodeBody({ body: "", isBase64Encoded: true })).toBe("");
     });
 });

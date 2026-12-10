@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isBlocked } from "./blockCheck";
 import { isPublicListPhoto } from "./feed";
 import { canViewPhoto } from "./restrictedFeed";
@@ -269,13 +269,12 @@ export const getInspiredSource: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
         if (photo.published === false && owner !== uid) return jsonError(404, "写真が見つかりません");
         if (!await canViewPhoto(photo, uid)) return jsonError(404, "写真が見つかりません");
 
-        const headers = { ...JSON_HEADERS, "Cache-Control": "private, no-store" };
         const sourceId = sanitizeInspiredBy(photo.inspiredBy);
-        if (!sourceId) return { statusCode: 200, headers, body: JSON.stringify({ inspiredBy: null }) };
+        if (!sourceId) return json(200, { inspiredBy: null }, NO_STORE);
         const source = await readVisibleSource(sourceId, [uid, owner]);
-        if (!source) return { statusCode: 200, headers, body: JSON.stringify({ inspiredBy: null }) };
+        if (!source) return json(200, { inspiredBy: null }, NO_STORE);
         const identity = await lookupListIdentity(ownerOf(source));
-        return { statusCode: 200, headers, body: JSON.stringify({ inspiredBy: summarizeSource(source, identity) }) };
+        return json(200, { inspiredBy: summarizeSource(source, identity) }, NO_STORE);
     } catch (e) {
         console.error("getInspiredSource error:", e);
         return jsonError(500, "取得に失敗しました");

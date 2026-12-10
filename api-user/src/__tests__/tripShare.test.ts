@@ -279,7 +279,9 @@ describe("日程を仲間で直す（PUT /user/trips/{planId}）", () => {
         expect((await putTrip(A, { rev, title: "金沢と能登" })).statusCode).toBe(200);
         const r = await putTrip(B, { rev, days: [] });
         expect(r.statusCode).toBe(409);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
         expect(json(r).code).toBe("conflict");
+        expect(Object.keys(json(r)), "本文の欄の順（2026-12-10）").toEqual(["error", "code", "plan"]);
         expect(json(r).plan.title).toBe("金沢と能登");
         expect((store.get(`trip#${P}`)!.days as unknown[])).toHaveLength(1);
     });
@@ -614,7 +616,9 @@ describe("rev を送らない古いアプリへの断り（見直し1）", () =>
         await sharedWithB();
         const r = await putTrip(B, { days: [] });
         expect(r.statusCode).toBe(409);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
         expect(json(r).code).toBe("revRequired");
+        expect(Object.keys(json(r)), "本文の欄の順（2026-12-10）").toEqual(["error", "code", "plan"]);
         expect(json(r).error).toContain("アプリを新しく");
         expect(json(r).plan.planId).toBe(P);
     });

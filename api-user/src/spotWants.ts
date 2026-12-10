@@ -3,7 +3,7 @@ import type { APIGatewayProxyHandlerV2, ScheduledHandler } from "aws-lambda";
 import { BatchGetCommand, BatchWriteCommand, GetCommand, PutCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, jsonError } from "./http";
+import { jsonError, json, decodeBody } from "./http";
 import { requireEnv } from "./env";
 import LEDGER from "./data/lightLedger.json";
 import { ipBucket } from "./ipBucket";
@@ -203,13 +203,13 @@ async function firstThisMonth(month: string, device: string, slug: string): Prom
  * 1件ごとに: 端末の日の上限 → 回線の日の上限 → 月1回 → 数を進める
  */
 export const recordSpotWants: APIGatewayProxyHandlerV2 = async (event) => {
-    const raw = event.isBase64Encoded && event.body ? Buffer.from(event.body, "base64").toString("utf8") : event.body;
+    const raw = decodeBody(event);
     // 大きな本文は読む前に断る（JSON.parse に数 MB を渡さない）
     if (raw && Buffer.byteLength(raw, "utf8") > MAX_BODY_BYTES) return jsonError(413, "too large");
     const parsed = parseWants(raw);
     if (!parsed) return jsonError(400, "invalid request");
     // 数える撮影スポットが無ければ、塩も読まずにすぐ返す（台帳に無い鍵だけの要求で DB を叩かない・指摘 B4）
-    if (parsed.slugs.length === 0) return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ counted: 0 }) };
+    if (parsed.slugs.length === 0) return json(200, { counted: 0 });
     const { month, day } = jstParts(new Date());
     const ip = event.requestContext?.http?.sourceIp ?? "";
     let counted = 0;
@@ -235,7 +235,7 @@ export const recordSpotWants: APIGatewayProxyHandlerV2 = async (event) => {
         console.error("spotWants: record failed", (e as Error)?.name);
         return jsonError(500, "could not record");
     }
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ counted }) };
+    return json(200, { counted });
 };
 
 // ─────────────────────────────────────────────────────────────

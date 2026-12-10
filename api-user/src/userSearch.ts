@@ -6,7 +6,7 @@
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { DynamoDBClient, GetItemCommand, ScanCommand, type AttributeValue } from "@aws-sdk/client-dynamodb";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
-import { JSON_HEADERS } from "./http";
+import { json, jsonError } from "./http";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
 import { USERNAME_RE } from "./userProfile";
@@ -121,7 +121,7 @@ export const searchUsers: APIGatewayProxyHandlerV2 = async (event) => {
     // 英数字は2文字から（1文字では候補が多すぎる）。
     // 日本語などASCII外を含む場合は1文字でも十分絞り込めるので許可する。
     if (!isSearchableQuery(q)) {
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ users: [] }) };
+        return json(200, { users: [] });
     }
 
     try {
@@ -207,14 +207,10 @@ export const searchUsers: APIGatewayProxyHandlerV2 = async (event) => {
             .slice(0, MAX_RESULTS)
             .map((x) => x.hit);
 
-        return {
-            statusCode: 200,
-            // 同じ検索語なら短時間キャッシュしてよい（プロフィール更新の反映は1分以内）
-            headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=60" },
-            body: JSON.stringify({ users }),
-        };
+        // 同じ検索語なら短時間キャッシュしてよい（プロフィール更新の反映は1分以内）
+        return json(200, { users }, { "Cache-Control": "public, max-age=60" });
     } catch (e) {
         console.error("searchUsers error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "検索に失敗しました" }) };
+        return jsonError(500, "検索に失敗しました");
     }
 };
