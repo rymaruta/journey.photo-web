@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { shaped } from "./fixtures/responseShape";
 
 const mockDdbSend = vi.hoisted(() => vi.fn());
 const mockRebuild = vi.hoisted(() => vi.fn());
@@ -70,6 +71,9 @@ vi.mock("../inspired", async (importActual) => ({
 
 import { updatePhotoVisibility, isValidYouTubeUrl } from "../photoUpdate";
 
+// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）だけ
+const UPLOAD_RULES = { allowed: { content_rejected: ["matched"] } };
+
 // 退会の確かめ（`liveCaller.ts`）は生きている本人として通す。ここで見たいのは口の中身で、
 // 墓石の 410 は `liveCaller.test.ts`・`liveCallerGuard.test.ts` が見る
 vi.mock("../liveCaller", async (orig) => ({
@@ -84,7 +88,7 @@ const mine = (p: string) => `${CDN}/uploads/${UID}/${p}`;
 
 type LambdaResult = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (event: unknown): Promise<LambdaResult> => (updatePhotoVisibility as any)(event);
+const invoke = (event: unknown): Promise<LambdaResult> => (shaped(updatePhotoVisibility, UPLOAD_RULES) as any)(event);
 
 function event(sub: string, id: string | undefined, body: unknown) {
     return {
@@ -2097,5 +2101,19 @@ describe("updatePhotoVisibility: 下書き → 公開で旅のトランクのラ
         mockDdbSend.mockReset().mockResolvedValueOnce({ Item: { id: "p1", userId: "u1", published: true } }).mockResolvedValue({});
         await invoke(event("u1", "p1", { published: false }));
         expect(mockGrantForPhoto).not.toHaveBeenCalled();
+    });
+});
+
+// 応答そのものを照らす（付け忘れの見張り、2026-12-10）。ほかの道は `invoke` が形を毎回照らす
+describe("updatePhotoVisibility: 曲の形の誤りの応答", () => {
+    it.each([
+        ["文字列", "曲"],
+        ["配列", [1]],
+        ["題が無い", { previewUrl: "https://audio-ssl.itunes.apple.com/x.m4a" }],
+        ["知らないホスト", { title: "曲", previewUrl: "https://evil.example.com/x.m4a" }],
+    ])("%s は 400", async (_label, song) => {
+        expect(await invoke(event(UID, "p1", { song }))).toStrictEqual({
+            statusCode: 400, headers: { "Content-Type": "application/json" }, body: '{"error":"不正な曲データです"}',
+        });
     });
 });

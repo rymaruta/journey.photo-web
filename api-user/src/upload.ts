@@ -5,7 +5,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { v4 as uuidv4 } from "uuid";
 import { putPhoto, getPhotoById, overwriteOwnPhoto, listMyMediaItems, markStaticStale, listMyPhotos } from "./ddb-photos";
 import type { Photo } from "./types";
-import { JSON_HEADERS, getUserId, isAdmin } from "./http";
+import { getUserId, isAdmin, json, jsonError, readJsonBody } from "./http";
 import { displayNameOf } from "./notify";
 import { sanitizeExif, sanitizeCoords, sanitizeBlurDataURL, sanitizeDate, sanitizeTitle, sanitizeDescription, sanitizeText, sanitizeTags, sanitizeFocalPoint, sanitizeGroupId, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
 import { extForType, uploadPrefix, canonicalUploadUrl, idFromUploadKey, isOwnUploadUrlFromEnv as isOwnUploadUrl } from "./uploadPolicy";
@@ -63,7 +63,7 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     const userId = getUserId(event);
     // sub が取れないと領域を切れない（uploads// になって全員が同じ場所を共有する）
     if (!userId) {
-        return { statusCode: 401, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証が必要です" }) };
+        return jsonError(401, "認証が必要です");
     }
     // 退会した本人（期限内のトークン）に書かせない（`liveCaller.ts`）
     const gone = await assertLiveCaller(userId);
@@ -73,16 +73,13 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     const limitError = await photoLimitError(userId, isAdmin(event));
     if (limitError) return limitError;
 
-    let body: { fileName?: string; fileType?: string; fileSize?: number };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    const parsed = readJsonBody<{ fileName?: string; fileType?: string; fileSize?: number }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     const { fileName, fileType, fileSize } = body;
     if (!fileName || !fileType) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "ファイル名とファイルタイプが必要です" }) };
+        return jsonError(400, "ファイル名とファイルタイプが必要です");
     }
     // **必須にする。** 任意のままだと、省くだけで下の上限判定も
     // `ContentLength` の署名も両方飛ぶ（＝好きなだけ入れられる）。
@@ -90,10 +87,10 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     // `"1234.5"` で署名され、ブラウザは整数しか送れないので**絶対に使えない
     // presign** ができる（叩いた本人しか困らないが、避けられる足元の穴）。
     if (typeof fileSize !== "number" || !Number.isInteger(fileSize) || fileSize <= 0) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "ファイルサイズが必要です" }) };
+        return jsonError(400, "ファイルサイズが必要です");
     }
     if (fileSize > MAX_UPLOAD_BYTES) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "ファイルサイズが大きすぎます（最大50MB）" }) };
+        return jsonError(400, "ファイルサイズが大きすぎます（最大50MB）");
     }
     // 画像に加えて動画も許可（ストーリー用。mp4 / webm / QuickTime）。
     // 許可リストで判定する（"image/" で始まるかどうかでは svg が通ってしまう）。
@@ -101,7 +98,7 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     // "a.svg" のような名前がそのまま S3 のキーになっていた。
     const ext = extForType(fileType, true);
     if (!ext) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "対応していない形式です（JPEG・PNG・WebP・AVIF・HEIC・GIF、動画は MP4・WebM・MOV）" }) };
+        return jsonError(400, "対応していない形式です（JPEG・PNG・WebP・AVIF・HEIC・GIF、動画は MP4・WebM・MOV）");
     }
 
     const safeContentType = fileType.split(";")[0].trim().toLowerCase();
@@ -161,14 +158,10 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
         ? `${CLOUDFRONT_URL}/${key}`
         : `https://${UPLOAD_BUCKET}.s3.${process.env.AWS_REGION ?? "ap-northeast-1"}.amazonaws.com/${key}`;
 
-    return {
-        statusCode: 200,
-        headers: JSON_HEADERS,
-        // **署名した種別をそのまま返す。** `content-type` を署名対象に戻したので、
-        // クライアントは**同じ文字列**で PUT しないと 403 になる。自分で
-        // `file.type` を組み立てさせると、大文字やパラメータ付きの差で落ちる
-        body: JSON.stringify({ presignedUrl: presigned, key, publicUrl, photoId, contentType: safeContentType }),
-    };
+    // **署名した種別をそのまま返す。** `content-type` を署名対象に戻したので、
+    // クライアントは**同じ文字列**で PUT しないと 403 になる。自分で
+    // `file.type` を組み立てさせると、大文字やパラメータ付きの差で落ちる
+    return json(200, { presignedUrl: presigned, key, publicUrl, photoId, contentType: safeContentType });
 };
 
 const sourcesOf = (moves: Move[]) => moves.map((m) => m.from);
@@ -270,10 +263,10 @@ async function requestRebuildForNewPhoto(id: string, isPublished: boolean): Prom
 export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const userId = getUserId(event);
     if (!userId) {
-        return { statusCode: 401, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証が必要です" }) };
+        return jsonError(401, "認証が必要です");
     }
 
-    let body: {
+    const parsed = readJsonBody<{
         key?: string;
         publicUrl?: string;
         photoId?: string;
@@ -308,12 +301,9 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
          * 候補の撮影スポットを本人が外したとき。書かないと、あとで静的な生成が同じ決まりで結び直す
          */
         spotAuto?: unknown;
-    };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     const { key, publicUrl, title, description, location, category, tags, exif, coords, dominantColor, thumbUrl, blurDataURL } = body;
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。下書きも見る（あとで公開に切り替えられる）
@@ -325,12 +315,12 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     const albumId = typeof body.albumId === "string" && body.albumId ? body.albumId : undefined;
     if (albumId && !await isAlbumMember(albumId, userId)) {
         // **403 ではなく 404。** そのアルバムが実在することを教えない
-        return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "アルバムが見つかりません" }) };
+        return jsonError(404, "アルバムが見つかりません");
     }
     // 下書き保存: published === false のときだけ非公開。既定（未指定/true）は従来通り公開。
     const isPublished = body.published !== false;
     if (!key || !publicUrl) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "ファイル情報が必要です" }) };
+        return jsonError(400, "ファイル情報が必要です");
     }
     // 「自分のアップロード領域」を指すURLだけを受け付ける。
     //
@@ -339,20 +329,20 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     // 相手の実ファイルが S3 から消えた（削除は src のパスをそのまま
     // キーとして使うため。元に戻せない）。投稿者ごとの接頭辞まで確かめる。
     if (!isOwnUploadUrl(publicUrl, userId)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正な画像URLです" }) };
+        return jsonError(400, "不正な画像URLです");
     }
     // `..` を弾くのは discardUpload と揃えるため（あちらは最初から弾いている）。
     // 接頭辞だけ見ていると `uploads/<自分>/../<他人>/x.webp` が通り、
     // 「自分の領域の鍵」という前提が崩れる。
     if (!String(key).startsWith(uploadPrefix(userId)) || String(key).includes("..")) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なキーです" }) };
+        return jsonError(400, "不正なキーです");
     }
 
     // **「この写真を見て撮影」の形が違えば断る**（外すのは null・空文字だけ。
     // 読めない値を黙って捨てると、付けたつもりの人が気づけない）。
     // 形が合っていても**見られない元の写真は黙って付けない**（下）
     if (body.inspiredBy !== undefined && !isInspiredByClear(body.inspiredBy) && !sanitizeInspiredBy(body.inspiredBy)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "元の写真の指定が正しくありません" }) };
+        return jsonError(400, "元の写真の指定が正しくありません");
     }
 
     // 100枚制限の二重チェック（adminは除外）
@@ -529,9 +519,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // コピーは失敗する。行があれば下の putPhoto が重複で落ち、再送の経路で扱う
             const already = await getPhotoById(photo.id);
             if (!already) {
-                return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({
-                    error: "画像を移せませんでした。投稿は保存していません",
-                }) };
+                return jsonError(500, "画像を移せませんでした。投稿は保存していません");
             }
             moves = [];
         }
@@ -577,7 +565,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         if (typeof photo.inspiredBy === "string" && onStaticSite(photo)) {
             await notifyInspiredOnce(photo, photo.inspiredBy, userId, inspiredSource);
         }
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true, photo, ...dealt }) };
+        return json(200, { success: true, photo, ...dealt });
     } catch (e) {
         if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
             // 既にその ID がある。**前回の保存が通っていた再送なら成功を返す。**
@@ -590,12 +578,10 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 && existing.src !== photo.src && sameUpload(existing.src, photo.src)) {
                 // **上でコピーした分も片づけない。** 別タブの写真の編集が同じ
                 // `private/` の鍵へ移している最中かもしれない（鍵は機械的に決まる）
-                return { statusCode: 409, headers: JSON_HEADERS, body: JSON.stringify({
-                    error: "この写真は保存済みです。公開範囲は、写真の編集から変えられます",
-                }) };
+                return jsonError(409, "この写真は保存済みです。公開範囲は、写真の編集から変えられます");
             }
             if (!existing || (existing.userId ?? existing.uploadedBy) !== userId || existing.src !== photo.src) {
-                return { statusCode: 409, headers: JSON_HEADERS, body: JSON.stringify({ error: "この画像はすでに登録されています" }) };
+                return jsonError(409, "この画像はすでに登録されています");
             }
             // **保存済みの行をそのまま返してはいけない。** 再送は「下書き保存で
             // 落ちたあと公開を押す」ことがあり、その回の published とメタデータが
@@ -612,7 +598,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 console.log(`savePhoto: 再送を受け取りましたが、あとから直されているので書き直しません（${photo.id}）`);
                 // ラベルは写真の id で1枚だけ（`trunk.ts`）。配り済みならその1枚を返す
                 const dealt = await grantLabelQuietly(userId, existing, `savePhoto(${photo.id})`, { requireNew: true });
-                return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true, photo: existing, ...dealt }) };
+                return json(200, { success: true, photo: existing, ...dealt });
             }
             // **サーバー側で書かれた項目は引き継ぐ。**
             //
@@ -714,9 +700,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                     // **コピーは片づけない。** 再送の経路は「同時にもう1本が書いている」
                     // ことがあり、使用中かの一覧（結果整合）は直前の書き込みを見落とす
                     // ——片づけると表示中の写真の本体を消しうる。孤児が残る側に倒す
-                    return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({
-                        error: "画像を移せませんでした。前回の保存はそのまま残っています",
-                    }) };
+                    return jsonError(500, "画像を移せませんでした。前回の保存はそのまま残っています");
                 }
                 resendMoves = [...moves, ...missing];
             }
@@ -782,20 +766,20 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 // （配る側は下書きでは何もしないので、ここで外す。変わっていなければ写真を1回読むだけ）
                 await refreshLabelPlaceQuietly(userId, photo.id, existing as unknown as Record<string, unknown>, `savePhoto(${photo.id})`);
                 console.log(`savePhoto: 同じ写真の再送を受け取り、今回の内容で書き直しました（${photo.id}）`);
-                return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true, photo: rewritten, ...dealt }) };
+                return json(200, { success: true, photo: rewritten, ...dealt });
             }
             // **書き直せなかった**（あいだで誰かが書いた）。元もコピーも触らない
             // ——今の行がどちらを指しているか分からず、使用中かの一覧（結果整合）は
             // その直前の書き込みを見落としうる。消すと割れうるので、孤児が残る側に倒す
             console.log(`savePhoto: 同じ写真の再送を受け取りました（${photo.id}）`);
             const dealt = await grantLabelQuietly(userId, existing, `savePhoto(${photo.id})`, { requireNew: true });
-            return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true, photo: existing, ...dealt }) };
+            return json(200, { success: true, photo: existing, ...dealt });
         }
         console.error("savePhoto error:", e);
         // **上で作ったコピーは片づけない。** 同じ写真の本送信が同時に走っていれば、
         // 同じ `private/` の鍵を指す行をこれから書く（鍵は機械的に決まる）
         // ——一覧で確かめても、まだ書かれていない行は見えない。孤児が残る側に倒す
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "保存に失敗しました" }) };
+        return jsonError(500, "保存に失敗しました");
     }
 };
 
@@ -816,22 +800,19 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
 export const discardUpload: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const userId = getUserId(event);
     if (!userId) {
-        return { statusCode: 401, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証が必要です" }) };
+        return jsonError(401, "認証が必要です");
     }
 
-    let body: { key?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    const parsed = readJsonBody<{ key?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     const key = typeof body.key === "string" ? body.key : "";
     // 自分の領域のキーだけ。".." は扱わない（S3 のキーとしては正当だが、
     // 別の場所を指す形になっていないかを確かめる術が無い）。
     // 前置きの判定は uploadPolicy.uploadPrefix に寄せる（保存側と同じ根拠）。
     if (!key || !key.startsWith(uploadPrefix(userId)) || key.includes("..")) {
-        return { statusCode: 403, headers: JSON_HEADERS, body: JSON.stringify({ error: "このファイルは削除できません" }) };
+        return jsonError(403, "このファイルは削除できません");
     }
 
     // 保存済みの写真**とストーリー**が使っているキーは消さない。
@@ -845,18 +826,18 @@ export const discardUpload: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         mine = await listMyMediaItems(userId);
     } catch (e) {
         console.error("discardUpload: listMyMediaItems failed:", e);
-        return { statusCode: 503, headers: JSON_HEADERS, body: JSON.stringify({ error: "確認できませんでした。時間をおいてもう一度お試しください" }) };
+        return jsonError(503, "確認できませんでした。時間をおいてもう一度お試しください");
     }
     const inUse = mine.some((p) => mediaKeys(p as unknown as Record<string, unknown>).includes(key));
     if (inUse) {
-        return { statusCode: 409, headers: JSON_HEADERS, body: JSON.stringify({ error: "この画像は保存済みの写真で使われています" }) };
+        return jsonError(409, "この画像は保存済みの写真で使われています");
     }
 
     try {
         await s3.send(new DeleteObjectCommand({ Bucket: UPLOAD_BUCKET, Key: key }));
     } catch (e) {
         console.error("discardUpload: S3 delete failed:", e);
-        return { statusCode: 503, headers: JSON_HEADERS, body: JSON.stringify({ error: "削除に失敗しました" }) };
+        return jsonError(503, "削除に失敗しました");
     }
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true }) };
+    return json(200, { success: true });
 };

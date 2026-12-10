@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped } from "./fixtures/responseShape";
 
 const mockPutPhoto = vi.hoisted(() => vi.fn());
 const mockCountUserPhotos = vi.hoisted(() => vi.fn());
@@ -96,11 +97,14 @@ const { savePhoto, presignedUrl, discardUpload, PHOTO_LIMIT_PER_USER } = await i
 import type { Photo } from "../types";
 import { idFromUploadKey } from "../uploadPolicy";
 
+// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）だけ
+const UPLOAD_RULES = { allowed: { content_rejected: ["matched"] } };
+
 type LambdaResult = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (event: unknown): Promise<LambdaResult> => (savePhoto as any)(event);
+const invoke = (event: unknown): Promise<LambdaResult> => (shaped(savePhoto, UPLOAD_RULES) as any)(event);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invokePresign = (event: unknown): Promise<LambdaResult> => (presignedUrl as any)(event);
+const invokePresign = (event: unknown): Promise<LambdaResult> => (shaped(presignedUrl, UPLOAD_RULES) as any)(event);
 
 function event(sub: string, body: unknown) {
     return {
@@ -1259,7 +1263,7 @@ describe("枚数の上限: 数えられなければ通さない", () => {
 // 公開URLで取れる）。それを消すための口。
 describe("discardUpload", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const discard = (e: unknown): Promise<LambdaResult> => (discardUpload as any)(e);
+    const discard = (e: unknown): Promise<LambdaResult> => (shaped(discardUpload, UPLOAD_RULES) as any)(e);
     const ME = "11111111-1111-4111-8111-111111111111";
     const OTHER = "22222222-2222-4222-8222-222222222222";
     const MY_KEY = `uploads/${ME}/abc.jpg`;
@@ -2102,5 +2106,14 @@ describe("退会した人（墓石）", () => {
         });
         expect(res.statusCode).toBe(200);
         expect(mockGetSignedUrl).toHaveBeenCalledTimes(1);
+    });
+});
+
+// 応答そのものを照らす（付け忘れの見張り、2026-12-10）。ほかの道は `invoke` が形を毎回照らす
+describe("savePhoto: 認証の無い応答", () => {
+    it("sub が無ければ 401", async () => {
+        expect(await invoke({ requestContext: { authorizer: { jwt: { claims: {} } } }, body: "{}" })).toStrictEqual({
+            statusCode: 401, headers: { "Content-Type": "application/json" }, body: '{"error":"認証が必要です"}',
+        });
     });
 });

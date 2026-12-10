@@ -4,7 +4,7 @@ import { UpdateCommand, GetCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb"
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
 import { removePhotoFromAlbum, addPhotoToAlbum, isAlbumMember } from "./albums";
-import { JSON_HEADERS, getUserId } from "./http";
+import { getUserId, json, jsonError, readJsonBody } from "./http";
 import { sanitizeText, sanitizeTags, sanitizeTitle, sanitizeDescription, sanitizeCoords, sanitizeFocalPoint, sanitizeDate, dateWasRejected, sameStoredValue, truncate, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
 import { requestSiteRebuild } from "./rebuild";
 import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl } from "./mediaHosts";
@@ -117,7 +117,7 @@ const PLACE_INPUTS = ["published", "audience", "location", "coords", "spotId", "
 export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const id = event.pathParameters?.id;
     if (!id) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "IDが必要です" }) };
+        return jsonError(400, "IDが必要です");
     }
     // 写真以外は触らせない（読み側・削除側・管理API と同じ）。
     //
@@ -128,21 +128,18 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
     // という**暗黙の約束1本**で持っている状態だった。次に誰かが内部文書に
     // `userId` を書いた瞬間に開くので、他の入口と同じ守りをここにも置く。
     if (id.includes("#")) {
-        return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+        return jsonError(404, "写真が見つかりません");
     }
 
-    let body: {
+    const parsed = readJsonBody<{
         published?: boolean; song?: unknown; songYoutubeUrl?: unknown;
         title?: unknown; description?: unknown; location?: unknown;
         category?: unknown; tags?: unknown; date?: unknown; coords?: unknown; focalPoint?: unknown;
         audience?: unknown; spotId?: unknown; inspiredBy?: unknown; spotAuto?: unknown;
         replace?: ReplaceBody;
-    };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     const hasPublished = typeof body.published === "boolean";
     const hasAudience = "audience" in body;
@@ -159,7 +156,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
     // ——画面が `published` を毎回同梱しているので表に出ていなかっただけ。
     // 上の `hasReplace` のコメントが名指しで警告している罠と同じ形
     if (!hasPublished && !hasAudience && !hasSong && !hasYoutube && !hasMeta && !hasReplace) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "更新項目がありません" }) };
+        return jsonError(400, "更新項目がありません");
     }
 
     // 🔴 **知らない公開範囲は断る。「全体に公開」へ倒さない。**
@@ -176,8 +173,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         const raw = body.audience;
         const blank = raw == null || (typeof raw === "string" && raw.trim() === "");
         if (!blank && !sanitizeAudience(raw)) {
-            return { statusCode: 400, headers: JSON_HEADERS,
-                body: JSON.stringify({ error: "公開範囲の指定が不正です" }) };
+            return jsonError(400, "公開範囲の指定が不正です");
         }
     }
 
@@ -190,7 +186,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         } else {
             youtubeUrl = isValidYouTubeUrl(body.songYoutubeUrl);
             if (!youtubeUrl) {
-                return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なYouTube URLです" }) };
+                return jsonError(400, "不正なYouTube URLです");
             }
         }
     }
@@ -209,7 +205,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
             const previewUrl = safeSongPreviewUrl(o.previewUrl);
             const title = typeof o.title === "string" ? truncate(o.title.trim(), 200) : "";
             if (!previewUrl || !title) {
-                return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正な曲データです" }) };
+                return jsonError(400, "不正な曲データです");
             }
             const artist = typeof o.artist === "string" ? truncate(o.artist.trim(), 200) : "";
             const artwork = safeSongArtworkUrl(o.artwork);
@@ -222,7 +218,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
                 ...(trackUrl ? { trackUrl } : {}),
             };
         } else {
-            return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正な曲データです" }) };
+            return jsonError(400, "不正な曲データです");
         }
     }
 
@@ -232,7 +228,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
     // ——画面は「保存しました」と出す。フィルムの取り込みなど 1990年より前の
     // 日付は実在するのに、黙って落ちていた（実測: `1985-06-01` → undefined）
     if (dateWasRejected(body.date)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "撮影日が正しくありません（日付として読み取れないか、1990年より前・未来の日付です）" }) };
+        return jsonError(400, "撮影日が正しくありません（日付として読み取れないか、1990年より前・未来の日付です）");
     }
 
     // **形の違うスポットは断る**（外すのは null か空文字だけ）。読めない値を REMOVE に倒すと、
@@ -241,7 +237,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
     if ("spotId" in body && body.spotId !== null
         && !(typeof body.spotId === "string" && body.spotId.trim() === "")
         && !sanitizeSpotId(body.spotId)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "観光スポットの指定が正しくありません" }) };
+        return jsonError(400, "観光スポットの指定が正しくありません");
     }
 
     // **自動の結びを外した印も同じ。** 書けるのは `"off"`、戻すのは null・空文字だけ。形の違う値は断る
@@ -249,7 +245,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
     const hasSpotAuto = "spotAuto" in body;
     const spotAutoValue = hasSpotAuto ? sanitizeSpotAuto(body.spotAuto) : undefined;
     if (hasSpotAuto && spotAutoValue === undefined) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "観光スポットの自動の結びつけの指定が正しくありません" }) };
+        return jsonError(400, "観光スポットの自動の結びつけの指定が正しくありません");
     }
 
     // **「この写真を見て撮影」も同じ。** 外すのは null・空文字だけ。形の違う値は断る
@@ -257,19 +253,19 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
     const inspiredClear = hasInspired && isInspiredByClear(body.inspiredBy);
     const inspiredValue = hasInspired && !inspiredClear ? sanitizeInspiredBy(body.inspiredBy) : undefined;
     if (hasInspired && !inspiredClear && !inspiredValue) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "元の写真の指定が正しくありません" }) };
+        return jsonError(400, "元の写真の指定が正しくありません");
     }
 
     try {
         // 所有権チェック
         const existing = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
         if (!existing.Item) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
         const callerId = getUserId(event);
         const ownerId = (existing.Item.userId ?? existing.Item.uploadedBy) as string | undefined;
         if (!ownerId || ownerId !== callerId) {
-            return { statusCode: 403, headers: JSON_HEADERS, body: JSON.stringify({ error: "権限がありません" }) };
+            return jsonError(403, "権限がありません");
         }
         // 退会した本人（期限内のトークン）に書かせない（`liveCaller.ts`）
         const gone = await assertLiveCaller(callerId);
@@ -278,7 +274,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         // 永久の写真ページになり、24時間後の期限切れ掃除が実体だけ消して
         // 壊れたページが残る。いいね・コメントと同じ扱いにする。
         if (existing.Item.story === true) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
 
         // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。**変えた項目だけを見る**——画面は保存の
@@ -310,9 +306,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
             const source = inspiredValue === id ? null : await readVisibleSource(inspiredValue, [callerId]);
             inspiredSource = source;
             if (!source) {
-                return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({
-                    error: "元の写真が見つからないか、付けられません",
-                }) };
+                return jsonError(400, "元の写真が見つからないか、付けられません");
             }
         }
 
@@ -352,12 +346,10 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
                 storyAlive = !!(await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: keptFrom } })))?.Item;
             } catch (e) {
                 console.warn(`photoUpdate(${id}): 元のストーリーを読めませんでした`, (e as Error)?.name);
-                return { statusCode: 503, headers: JSON_HEADERS, body: JSON.stringify({ error: "確認できませんでした。時間をおいてもう一度お試しください" }) };
+                return jsonError(503, "確認できませんでした。時間をおいてもう一度お試しください");
             }
             if (storyAlive) {
-                return { statusCode: 409, headers: JSON_HEADERS, body: JSON.stringify({
-                    error: "元のストーリーが出ている間（最大25時間）は、公開範囲の変更と写真の差し替えはできません。ストーリーを削除すれば、すぐに変えられます",
-                }) };
+                return jsonError(409, "元のストーリーが出ている間（最大25時間）は、公開範囲の変更と写真の差し替えはできません。ストーリーを削除すれば、すぐに変えられます");
             }
         }
 
@@ -426,7 +418,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         if (body.replace) {
             const why = replaceRefusal(body.replace, callerId);
             if (why) {
-                return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: why }) };
+                return jsonError(400, why);
             }
             // **読めない撮影日は 400 で断る**（本文直下の `date` と同じ関門）。
             // `sanitizeDate` が undefined を返すと「触らない」に落ちるので、
@@ -435,7 +427,7 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
             // フィルム取り込みの1985年が黙って落ちていた反省（`4416c99c`）が、
             // 隣の入口で復活していた
             if (dateWasRejected(body.replace.date)) {
-                return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "撮影日は1990年以降の日付にしてください" }) };
+                return jsonError(400, "撮影日は1990年以降の日付にしてください");
             }
 
             const built = buildReplace(body.replace, callerId, cdnUrl());
@@ -616,11 +608,9 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
             const existingKeys = new Set(mediaKeys(existing.Item));
             const pending = plan.moves.filter((m) => !existingKeys.has(m.to));
             if (pending.length > 0 && !await copyAll(pending, `photoUpdate(${id})`)) {
-                return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({
-                    error: audienceChanged
-                        ? "画像を移せませんでした。公開範囲は変えていません"
-                        : "画像を移せませんでした。写真は差し替えていません",
-                }) };
+                return jsonError(500, audienceChanged
+                    ? "画像を移せませんでした。公開範囲は変えていません"
+                    : "画像を移せませんでした。写真は差し替えていません");
             }
             if (Object.keys(plan.rewritten).length > 0) {
                 // 新しい URL を**同じ更新で**書き込む（別の更新にすると、
@@ -936,32 +926,28 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
                 finalInspired === inspiredValue ? inspiredSource : undefined);
         }
 
-        return {
-            statusCode: 200,
-            headers: JSON_HEADERS,
-            // **順番がそのまま規則。** 非公開にしながら項目も消した場合は両方
-            // 立つので、強い方——「隠したはずのページがまだ取れる」——を出す
-            // （消した内容の話はその中に含まれる）。
-            // 一度「2つは排他だから順番に意味は無い」と書いたが、それは
-            // `staticOutdated` に「公開のままか」を要求していたときの話で、
-            // その条件は上のとおり外した
-            // 公開にした回だけ `label`・`labelSkipped` を足す（既存の形はそのまま）
-            body: JSON.stringify({
-                ...(staticStale ? { success: true, staticStale: true }
-                    : staticOutdated ? { success: true, staticOutdated: true }
-                        : { success: true }),
-                ...(dealt ?? {}),
-            }),
-        };
+        // **順番がそのまま規則。** 非公開にしながら項目も消した場合は両方
+        // 立つので、強い方——「隠したはずのページがまだ取れる」——を出す
+        // （消した内容の話はその中に含まれる）。
+        // 一度「2つは排他だから順番に意味は無い」と書いたが、それは
+        // `staticOutdated` に「公開のままか」を要求していたときの話で、
+        // その条件は上のとおり外した
+        // 公開にした回だけ `label`・`labelSkipped` を足す（既存の形はそのまま）
+        return json(200, {
+            ...(staticStale ? { success: true, staticStale: true }
+                : staticOutdated ? { success: true, staticOutdated: true }
+                    : { success: true }),
+            ...(dealt ?? {}),
+        });
     } catch (e) {
         // 条件が外れた＝Get と Update の間に写真が消えた。作り直さずに
         // 「見つかりません」と返す（stories.ts の viewStory と同じ扱い）。
         // 500 のままだと、利用者は「失敗したので再試行」と読んで押し直す。
         if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
         console.error("updatePhotoVisibility error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "更新に失敗しました" }) };
+        return jsonError(500, "更新に失敗しました");
     }
 };
 
@@ -990,34 +976,34 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
 export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const id = event.pathParameters?.id;
     if (!id) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "IDが必要です" }) };
+        return jsonError(400, "IDが必要です");
     }
     // このテーブルには通知 notifs# / コメント comments# / フォロー関係も
     // 同じキー空間に入っている。写真以外は触らせない（読み側・更新側と同じ）。
     if (id.includes("#")) {
-        return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+        return jsonError(404, "写真が見つかりません");
     }
     const callerId = getUserId(event);
     if (!callerId) {
-        return { statusCode: 401, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証が必要です" }) };
+        return jsonError(401, "認証が必要です");
     }
 
     try {
         const existing = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
         if (!existing.Item) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
         const item = existing.Item as Record<string, unknown>;
         const ownerId = (item.userId ?? item.uploadedBy) as string | undefined;
         // !ownerId まで見る（updatePhotoVisibility と同じ）。無いと
         // 「持ち主が空の行 × sub の無いトークン」で "" === "" が成立する。
         if (!ownerId || ownerId !== callerId) {
-            return { statusCode: 403, headers: JSON_HEADERS, body: JSON.stringify({ error: "権限がありません" }) };
+            return jsonError(403, "権限がありません");
         }
         // ストーリーは deleteStory の担当。ここで消すと期限切れ掃除と
         // 二重管理になる（updatePhotoVisibility と同じ扱い）。
         if (item.story === true) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
 
         // 1. S3 の実体（本体・原本・派生すべて）。mediaKeys は退会と共通。
@@ -1049,7 +1035,7 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         if (s3Failures > 0) {
             // 行は S3 キーの唯一の手がかり。消し残したまま行を消すと、
             // GPS 入りの原本が公開URLに孤児で残る（誰も辿れない）。
-            return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "画像の削除を完了できませんでした。時間をおいてもう一度お試しください" }) };
+            return jsonError(500, "画像の削除を完了できませんでした。時間をおいてもう一度お試しください");
         }
 
         // 1a. **写真だけ消す（共有）**: ストーリーの「写真にした」印を外して、画像をストーリーに渡す。
@@ -1062,10 +1048,10 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
             } catch (e) {
                 // 外せたか分からない。写真の行を残して 500（押し直せば続きから）
                 console.error(`deleteMyPhoto: ストーリーの印を外せませんでした（${sharedStoryId}）:`, e);
-                return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "削除に失敗しました。時間をおいてもう一度お試しください" }) };
+                return jsonError(500, "削除に失敗しました。時間をおいてもう一度お試しください");
             }
             if (!handed && await s3DeleteMany([...handOverKeys], `deleteMyPhoto(${id})`) > 0) {
-                return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "画像の削除を完了できませんでした。時間をおいてもう一度お試しください" }) };
+                return jsonError(500, "画像の削除を完了できませんでした。時間をおいてもう一度お試しください");
             }
         }
 
@@ -1077,7 +1063,7 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
                 const own = story && (story.userId ?? story.uploadedBy) === callerId;
                 if (withStory === "together" && story && own) {
                     if (!await deleteStoryTogether(story, `deleteMyPhoto(${id})`)) {
-                        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "ストーリーの画像の削除を完了できませんでした。時間をおいてもう一度お試しください" }) };
+                        return jsonError(500, "ストーリーの画像の削除を完了できませんでした。時間をおいてもう一度お試しください");
                     }
                 } else if (story && story.keptAs === id) {
                     await unmarkKept(copiedStoryId, id);
@@ -1085,7 +1071,7 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
             } catch (e) {
                 // 写真の行を残して 500（押し直せば続きから。消せた画像は S3 に無いので再実行も通る）
                 console.error(`deleteMyPhoto: 元のストーリーを片づけられませんでした（${copiedStoryId}）:`, e);
-                return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "削除に失敗しました。時間をおいてもう一度お試しください" }) };
+                return jsonError(500, "削除に失敗しました。時間をおいてもう一度お試しください");
             }
         }
 
@@ -1130,7 +1116,7 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         //    解除ボタンは表示された写真にしか無く、増減方式なので外せない）。
         //    行を消したあとでは、どのピンが宙に浮いたか分からなくなる。
         if (!await removePinnedPhoto(callerId, id)) {
-            return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "削除に失敗しました。時間をおいてもう一度お試しください" }) };
+            return jsonError(500, "削除に失敗しました。時間をおいてもう一度お試しください");
         }
 
         // 3. その写真に付いたコメント（行より先）
@@ -1138,7 +1124,7 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `comments#${id}` } }));
         } catch (e) {
             console.error(`deleteMyPhoto: comments delete failed for ${id}:`, e);
-            return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "削除に失敗しました。時間をおいてもう一度お試しください" }) };
+            return jsonError(500, "削除に失敗しました。時間をおいてもう一度お試しください");
         }
 
         // 4. 写真の行
@@ -1178,13 +1164,9 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
             staticStale = !await requestSiteRebuild(`photo deleted: ${id}`);
         }
 
-        return {
-            statusCode: 200,
-            headers: JSON_HEADERS,
-            body: JSON.stringify(staticStale ? { success: true, staticStale: true } : { success: true }),
-        };
+        return json(200, staticStale ? { success: true, staticStale: true } : { success: true });
     } catch (e) {
         console.error("deleteMyPhoto error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "削除に失敗しました" }) };
+        return jsonError(500, "削除に失敗しました");
     }
 };
