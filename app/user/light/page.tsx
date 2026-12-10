@@ -112,7 +112,7 @@ export default function LightForecastPage() {
                     {en ? "Settings" : "設定"}
                 </Link>
 
-                <h1 className="text-xl font-bold mb-6">{en ? "Light & weather alerts" : "光と天気の知らせ"}</h1>
+                <h1 className="text-xl font-bold mb-6">{en ? "Light & weather at wishlist places" : "行きたい場所の光と天気"}</h1>
 
                 {/* 眉ラベル（真鍮は黒地の上の合図） */}
                 <p className="eyebrow eyebrow-line text-accent mb-4">

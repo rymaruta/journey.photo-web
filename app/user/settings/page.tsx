@@ -3,14 +3,19 @@
 /**
  * 設定（iOS `SettingsView`・板 `Settings.dc.html`。2026-11-04 に iOS の今の並びと形へそろえた）。
  *
- * ## 並び（iOS `SettingsOutline` と同じ順・Web に在るものだけ）
+ * ## 並び（2026-11-04 の iOS の並び・Web に在るものだけ）
  *
- *     Pro                   名前の横のバッジと Pro マーク（/user/badges）・光と天気の知らせ（Pro の人だけ）
- *     旅の道具              共同アルバム・旅行プラン
- *     公開範囲とプライバシー ブロックした人 → 下の画面・親しい友達 → 下の画面
- *     写真と撮影            いいねした写真・構図一覧
- *     ヘルプと規約          利用規約・プライバシーポリシー → 下の画面・意見を送る（/feedback）・問い合わせ（宛先があるときだけ）
+ *     Pro                   名前の横のバッジと Pro マーク（/user/badges）・行きたい場所の光と天気（Pro の人だけ）
+ *     旅の準備              共同アルバム・旅行プラン
+ *     見せる相手            親しい友達 → 下の画面・ブロックした人 → 下の画面
+ *     プライバシー          Google などの検索に出さない（読めたときだけ節ごと出す・`SearchHiddenSetting`）
+ *     旅と写真              いいねした写真・構図一覧
+ *     ヘルプ                利用規約・プライバシーポリシー → 下の画面・意見を送る（/feedback）・問い合わせ（宛先があるときだけ）
  *     アカウント           メールアドレスを変える（Web だけ）・パスワードを変える → 下の画面
+ *
+ * 2026-12-10 判断: 節と行の呼び名は iOS の新しい設定（アカウント → 通知 → Pro → 見せる相手 → プライバシー →
+ * 旅と写真 → ヘルプ）と同じにした。並びは変えていない。共同アルバムと旅行プランは、iOS では ≡ メニューの
+ * 「旅の準備」にあるので、その呼び名にした
  *     （見出しなし）         ログアウト
  *     （見出しなし）         アカウントの削除（名前ごと danger・退会の窓を開く）
  *
@@ -111,7 +116,7 @@ export default function SettingsPage() {
                 <LightAlertSettings locale={en ? "en" : "ja"} />
             </SettingsGroup>
 
-            <SettingsGroup title={en ? "Travel tools" : "旅の道具"}>
+            <SettingsGroup title={en ? "Plan a trip" : "旅の準備"}>
                 <SettingsRowLink
                     href={ROUTES.ALBUMS}
                     title={en ? "Shared albums" : "共同アルバム"}
@@ -124,24 +129,25 @@ export default function SettingsPage() {
                 />
             </SettingsGroup>
 
-            <SettingsGroup title={en ? "Sharing & privacy" : "公開範囲とプライバシー"}>
+            <SettingsGroup title={en ? "Who can see" : "見せる相手"}>
+                <SettingsRowLink href={SETTINGS_SUBPAGES.closeFriends} title={en ? "Close friends" : "親しい友達"} />
                 {/* **解除できる場所がここしか無い**——ストーリーの返信からブロックできるぶん、戻す口が要る */}
                 <SettingsRowLink href={SETTINGS_SUBPAGES.blocked} title={en ? "Blocked people" : "ブロックした人"} />
-                <SettingsRowLink href={SETTINGS_SUBPAGES.closeFriends} title={en ? "Close friends" : "親しい友達"} />
-                {/* 2026-11-11 owner 承認（journey.photo-ios#526）。既定はオフ＝表示する */}
-                <SearchHiddenSetting locale={en ? "en" : "ja"} />
             </SettingsGroup>
 
-            <SettingsGroup title={en ? "Photos & shooting" : "写真と撮影"}>
+            {/* プライバシーの節（2026-11-11 owner 承認 journey.photo-ios#526）。読めたときだけ節ごと描く */}
+            <SearchHiddenSetting locale={en ? "en" : "ja"} />
+
+            <SettingsGroup title={en ? "Trips & photos" : "旅と写真"}>
                 <SettingsRowLink href={ROUTES.FAVORITES} title={en ? "Liked photos" : "いいねした写真"} />
                 <SettingsRowLink
                     href={ROUTES.COMPOSITION}
                     title={en ? "Composition guide" : "構図一覧"}
-                    detail={en ? "Explore compositions and illustrated examples" : "構図の説明と線の配置図を見る"}
+                    detail={en ? "Compositions and layouts" : "構図の説明と配置図を見る"}
                 />
             </SettingsGroup>
 
-            <SettingsGroup title={en ? "Help & terms" : "ヘルプと規約"}>
+            <SettingsGroup title={en ? "Help" : "ヘルプ"}>
                 <SettingsRowLink href={SETTINGS_SUBPAGES.legal} title={en ? "Terms & Privacy" : "利用規約とプライバシーポリシー"} />
                 {/* 意見を送る（2026-11-11 札 #546・iOS の設定と同じ位置） */}
                 <SettingsRowLink href={ROUTES.FEEDBACK("settings")} title={en ? "Send feedback" : "意見を送る"} testId="settings-feedback" />
