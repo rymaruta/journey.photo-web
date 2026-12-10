@@ -1,6 +1,6 @@
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
-import { JSON_HEADERS } from "./http";
+import { json, jsonError } from "./http";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 
 // 撮影地の位置さがし。OpenStreetMap の Nominatim（無料・キー不要）を
@@ -157,11 +157,11 @@ async function waitForSlot(): Promise<void> {
 export const geocodeSearch: APIGatewayProxyHandlerV2 = async (event) => {
     const q = (event.queryStringParameters?.q ?? "").trim().slice(0, QUERY_MAX);
     if (!q) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "地名を入力してください" }) };
+        return jsonError(400, "地名を入力してください");
     }
     const cached = await readCache(q);
     if (cached) {
-        return { statusCode: 200, headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=600" }, body: JSON.stringify({ results: cached }) };
+        return json(200, { results: cached }, { "Cache-Control": "public, max-age=600" });
     }
     try {
         await waitForSlot();
@@ -174,20 +174,16 @@ export const geocodeSearch: APIGatewayProxyHandlerV2 = async (event) => {
             signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         });
         if (!res.ok) {
-            return { statusCode: 502, headers: JSON_HEADERS, body: JSON.stringify({ error: "位置を探せませんでした" }) };
+            return jsonError(502, "位置を探せませんでした");
         }
         const results = mapNominatimResults(await res.json());
         await writeCache(q, results);
-        return {
-            statusCode: 200,
-            // 同じ地名の連打を抑える（相手の負荷も減る）
-            headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=600" },
-            body: JSON.stringify({ results }),
-        };
+        // 同じ地名の連打を抑える（相手の負荷も減る）
+        return json(200, { results }, { "Cache-Control": "public, max-age=600" });
     } catch (e) {
         const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
         console.error(timedOut ? `geocodeSearch timeout (${FETCH_TIMEOUT_MS}ms):` : "geocodeSearch error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "位置を探せませんでした" }) };
+        return jsonError(500, "位置を探せませんでした");
     }
 };
 
@@ -219,7 +215,7 @@ export const geocodeReverse: APIGatewayProxyHandlerV2 = async (event) => {
     const lng = Number(event.queryStringParameters?.lng);
     const locale = event.queryStringParameters?.locale === "en" ? "en" : "ja";
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "座標が不正です" }) };
+        return jsonError(400, "座標が不正です");
     }
     const rlat = Math.round(lat * 100) / 100;
     const rlng = Math.round(lng * 100) / 100;
@@ -230,7 +226,7 @@ export const geocodeReverse: APIGatewayProxyHandlerV2 = async (event) => {
         const item = res.Item as { place?: unknown; cachedAt?: unknown } | undefined;
         const at = Number(item?.cachedAt);
         if (item && (typeof item.place === "string" || item.place === null) && Number.isFinite(at) && Date.now() - at <= CACHE_TTL_MS && Date.now() >= at) {
-            return { statusCode: 200, headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=600" }, body: JSON.stringify({ place: item.place }) };
+            return json(200, { place: item.place }, { "Cache-Control": "public, max-age=600" });
         }
     } catch (e) {
         console.warn("geocodeReverse cache read failed:", e);
@@ -243,7 +239,7 @@ export const geocodeReverse: APIGatewayProxyHandlerV2 = async (event) => {
             signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         });
         if (!res.ok) {
-            return { statusCode: 502, headers: JSON_HEADERS, body: JSON.stringify({ error: "地名を引けませんでした" }) };
+            return jsonError(502, "地名を引けませんでした");
         }
         const place = placeNameFromReverse(await res.json());
         try {
@@ -251,10 +247,10 @@ export const geocodeReverse: APIGatewayProxyHandlerV2 = async (event) => {
         } catch (e) {
             console.warn("geocodeReverse cache write failed:", e);
         }
-        return { statusCode: 200, headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=600" }, body: JSON.stringify({ place }) };
+        return json(200, { place }, { "Cache-Control": "public, max-age=600" });
     } catch (e) {
         const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
         console.error(timedOut ? `geocodeReverse timeout (${FETCH_TIMEOUT_MS}ms):` : "geocodeReverse error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "地名を引けませんでした" }) };
+        return jsonError(500, "地名を引けませんでした");
     }
 };

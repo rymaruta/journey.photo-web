@@ -3,7 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { randomUUID } from "node:crypto";
 import { GetCommand, PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { sanitizeText } from "./sanitize";
 import { isUserId } from "./userId";
 import { readUserList, updateUserList } from "./userList";
@@ -353,7 +353,7 @@ export const createHighlight: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         return jsonError(500, "ハイライトを作れませんでした。もう一度お試しください");
     }
 
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ highlight: { id: hid, title, storyIds: checked.ids, coverStoryId: cover, createdAt: now } }) };
+    return json(200, { highlight: { id: hid, title, storyIds: checked.ids, coverStoryId: cover, createdAt: now } });
 };
 
 /** PUT /highlights/{id} — 名前・中身・表紙を置き換える（作る画面をそのまま編集に使う） */
@@ -403,7 +403,7 @@ export const updateHighlight: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         if ((e as { name?: string }).name === "ConditionalCheckFailedException") return jsonError(404, "ハイライトが見つかりません");
         throw e;
     }
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ highlight: { id: hid, title, storyIds: checked.ids, coverStoryId: cover, createdAt: current.createdAt ?? now } }) };
+    return json(200, { highlight: { id: hid, title, storyIds: checked.ids, coverStoryId: cover, createdAt: current.createdAt ?? now } });
 };
 
 /** DELETE /highlights/{id} — ハイライトを消す（中のストーリーは消えない） */
@@ -440,7 +440,7 @@ export const deleteHighlight: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
     // DELETE を呼べば上の分岐が外す
     await removeFromList(userId, hid);
 
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+    return json(200, { ok: true });
 };
 
 /** 自分の一覧から ID を外す（無ければ書かない・失敗は記録して飲む） */
@@ -500,7 +500,7 @@ export const getUserHighlights: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
         // だけで、あとでフォローすれば出る。画面は0件と失敗を分けて扱うので、
         // ここを 403 にすると訪問者のプロフィールに赤い1行が出る
         if (!await canSeeHighlights(userId, me)) {
-            return { statusCode: 200, headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" }, body: JSON.stringify({ highlights: [] }) };
+            return json(200, { highlights: [] }, NO_STORE);
         }
         const ids = (await readUserList(highlightsOfUserKey(userId), isHighlightId, "getUserHighlights")).slice(0, HIGHLIGHTS_PER_USER);
         const rows = await Promise.all(ids.map((hid) => getHighlightRow(hid)));
@@ -526,15 +526,11 @@ export const getUserHighlights: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
                 cover,
             });
         }
-        return {
-            statusCode: 200,
-            // 🔴 **共有キャッシュに載せない。** 中身は**見る人によって変わる**
-            // （追っていなければ0件）。`s-maxage` を付けると、フォロワーが
-            // 受け取った輪を CloudFront が持ち、**追っていない人の要求に同じ
-            // 応答を返す**ことになる
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ highlights }),
-        };
+        // 🔴 **共有キャッシュに載せない。** 中身は**見る人によって変わる**
+        // （追っていなければ0件）。`s-maxage` を付けると、フォロワーが
+        // 受け取った輪を CloudFront が持ち、**追っていない人の要求に同じ
+        // 応答を返す**ことになる
+        return json(200, { highlights }, NO_STORE);
     } catch (e) {
         console.error("getUserHighlights error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -575,18 +571,14 @@ export const getHighlight: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
         const items = shown.map((row) => publicStoryShape(row!));
         // 退会した人のメンションの名前は伏せる（`maskDeletedMentions`）
         await maskDeletedMentions(items);
-        return {
-            statusCode: 200,
-            // 見る人によって 200 と 404 が割れるので共有キャッシュに載せない（上と同じ）
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({
-                id: hid,
-                title: typeof h.title === "string" ? h.title : "",
-                // 見せない行（名簿の外の人にとっての親しい友達向け）の id は返さない
-                coverStoryId: typeof h.coverStoryId === "string" && shown.some((r) => r!.id === h.coverStoryId) ? h.coverStoryId : undefined,
-                items,
-            }),
-        };
+        // 見る人によって 200 と 404 が割れるので共有キャッシュに載せない（上と同じ）
+        return json(200, {
+            id: hid,
+            title: typeof h.title === "string" ? h.title : "",
+            // 見せない行（名簿の外の人にとっての親しい友達向け）の id は返さない
+            coverStoryId: typeof h.coverStoryId === "string" && shown.some((r) => r!.id === h.coverStoryId) ? h.coverStoryId : undefined,
+            items,
+        }, NO_STORE);
     } catch (e) {
         console.error("getHighlight error:", e);
         return jsonError(500, "取得に失敗しました");

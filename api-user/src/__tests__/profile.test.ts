@@ -27,7 +27,7 @@ vi.stubEnv("UPLOAD_BUCKET", "bucket-test");
 vi.stubEnv("CLOUDFRONT_URL", "https://cdn.example.com");
 const { profileAvatarPresignedUrl } = await import("../profile");
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (event: unknown): Promise<Result> => (profileAvatarPresignedUrl as any)(event);
 
@@ -89,6 +89,33 @@ describe("profileAvatarPresignedUrl: 受け付ける形式", () => {
 
     it("壊れた JSON は 400", async () => {
         expect((await invoke(ev("u1", "{"))).statusCode).toBe(400);
+    });
+});
+
+// 応答そのものを照らす（共通の関数に寄せたときの付け忘れの見張り、2026-12-10）
+describe("profileAvatarPresignedUrl: 応答の形", () => {
+    const J = { "Content-Type": "application/json" };
+    const err = (statusCode: number, error: string) => ({ statusCode, headers: J, body: JSON.stringify({ error }) });
+
+    it("成功は Content-Type だけで、署名した URL と公開 URL と種別を返す", async () => {
+        expect(await invoke(ev("u1", { fileType: "image/jpeg" }))).toStrictEqual({
+            statusCode: 200,
+            headers: J,
+            body: JSON.stringify({ presignedUrl: "https://s3.example/presigned", publicUrl: "https://cdn.example.com/profiles/u1", contentType: "image/jpeg" }),
+        });
+    });
+
+    it("失敗は {\"error\"} だけ（401、400、503）", async () => {
+        expect(await invoke(ev(undefined, { fileType: "image/jpeg" }))).toStrictEqual(err(401, "認証が必要です"));
+        expect(await invoke(ev("u1", "{"))).toStrictEqual(err(400, "不正なリクエスト"));
+        expect(await invoke(ev("u1", { fileType: "image/svg+xml" }))).toStrictEqual(err(400, "対応していない形式です（JPEG・PNG・WebP・AVIF・HEIC・GIF）"));
+        const logged = vi.spyOn(console, "error").mockImplementation(() => { /* 想定内 */ });
+        mockGetSignedUrl.mockImplementationOnce(() => Promise.reject(new Error("kms down")));
+        try {
+            expect(await invoke(ev("u1", { fileType: "image/jpeg" }))).toStrictEqual(err(503, "アップロードの準備に失敗しました。しばらくしてからお試しください"));
+        } finally {
+            logged.mockRestore();
+        }
     });
 });
 
