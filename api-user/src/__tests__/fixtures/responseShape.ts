@@ -5,14 +5,18 @@ import { expect } from "vitest";
  *
  * - 成功（2xx）のヘッダーは `ok` と完全に同じ（既定は Content-Type だけ）
  * - 失敗（4xx・5xx）のヘッダーは Content-Type だけで、本文は `{ error }` だけ。
- *   `code` やほかの欄を持ってよいのは `allowed` に書いた組み合わせだけ
+ *   `code` やほかの欄を持ってよいのは `allowed` に書いた組み合わせだけ。
+ *   `allowed` に書いた code を持つ失敗は、そこに書いた欄を**ちょうど**持つ（足りなくても多くても落ちる）
  *
  * 試験の `invoke` をこれで包むと、既存の試験が通る道すべてで形を見張れる。
  */
 export type ShapeRules = {
     /** 成功のときのヘッダー（既定は Content-Type だけ） */
     ok?: Record<string, string>;
-    /** 失敗の本文に `error` のほかに持ってよい欄（`code` の値ごと。`""` は code なし） */
+    /**
+     * 失敗の本文に `error` のほかに持つ欄（`code` の値ごと。`""` は code なし）。
+     * その code を持つ失敗は、この欄を**ちょうど**持つ（足りなくても多くても落ちる）
+     */
     allowed?: Record<string, string[]>;
 };
 
