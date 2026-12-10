@@ -490,6 +490,17 @@ describe("質問スタンプの答え", () => {
 
     beforeEach(() => { addStory(SID, { texts: [QUESTION] }); });
 
+    // 共通の関数に寄せたとき、Cache-Control の付け忘れを見張る（2026-12-10）
+    it("答えを送る口と読む口の応答は本人向け（共有キャッシュに載せない）", async () => {
+        const noStore = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
+        const sent = await answer(CF, "朝の海");
+        expect(sent.statusCode).toBe(200);
+        expect(sent.headers).toStrictEqual(noStore);
+        const read = await answers(OWNER);
+        expect(read.statusCode).toBe(200);
+        expect(read.headers).toStrictEqual(noStore);
+    });
+
     it("答えは保存され、読めるのは投稿者だけ（他人は 403）", async () => {
         const r = await answer(CF, "朝の海");
         expect(r.statusCode).toBe(200);

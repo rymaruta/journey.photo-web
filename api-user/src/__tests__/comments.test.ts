@@ -49,7 +49,7 @@ vi.mock("../blockCheck", () => ({
 const { getComments, postComment, deleteComment, overBudgetCount } = await import("../comments");
 type Comment = { id: string; uid: string; name: string; text: string; t: string };
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (h: unknown, e: unknown): Promise<Result> => (h as any)(e);
 
@@ -122,6 +122,14 @@ describe("getComments", () => {
 });
 
 describe("postComment", () => {
+    // 本文の読みを共通の関数に寄せたとき、400 の配線を見張る（2026-12-10）
+    it("本文が JSON として壊れていたら 400", async () => {
+        const res = await invoke(postComment, ev("u1", { id: "p1" }, "{not json"));
+        expect({ statusCode: res.statusCode, headers: res.headers, body: JSON.parse(res.body) }).toStrictEqual({
+            statusCode: 400, headers: { "Content-Type": "application/json" }, body: { error: "不正なリクエスト" },
+        });
+    });
+
     it("認証・id なしは 400", async () => {
         expect((await invoke(postComment, ev(undefined, { id: "p1" }, { text: "hi" }))).statusCode).toBe(400);
     });

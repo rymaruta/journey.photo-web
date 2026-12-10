@@ -71,6 +71,11 @@ export const BAD_REQUEST_MESSAGE = "不正なリクエスト";
  * リクエストの本文を JSON として読む。本文が無ければ `{}` として読む。
  * 読めなければ `{ ok: false, response }`（400「不正なリクエスト」）を返すので、呼ぶ側はそのまま返す。
  * 型は呼ぶ側の宣言（中身は確かめない。欄ごとに `typeof` で確かめること）
+ *
+ * **base64 は戻さない（`isBase64Encoded` を見ない）。読めなければ必ず 400。**
+ * base64 を戻してから読む口（`spotWants.ts`）や、読めなくても 400 にしない口
+ * （`trunk.ts` の `body()`、`purchases.ts` の `readBody()`）は、ここへ寄せると動きが変わる。
+ * 寄せるときは引数か別の関数で、今の動きを変えない
  */
 export function readJsonBody<T>(
     event: { body?: string | null },
