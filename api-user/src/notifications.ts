@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { UpdateCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json } from "./http";
 import { notifsId, NOTIFS_MAX, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, visibleUnread } from "./notify";
 import { hiddenUserIds } from "./blockCheck";
 import { assertLiveCaller } from "./liveCaller";
@@ -96,7 +96,7 @@ export const getNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
                     ? { ...(n as Record<string, unknown>), byName: DELETED_USER_NAME, deleted: true }
                     : n;
             });
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ items: safeItems, unread, unreadExcludingDm }) };
+        return json(200, { items: safeItems, unread, unreadExcludingDm });
     } catch (e) {
         console.error("getNotifications error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -120,7 +120,7 @@ export const readNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
         })).catch((e) => {
             if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
         });
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+        return json(200, { ok: true });
     } catch (e) {
         console.error("readNotifications error:", e);
         return jsonError(500, "更新に失敗しました");

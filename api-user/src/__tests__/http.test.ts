@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getUserId, isAdmin, parseGroupsClaim, jsonError, JSON_HEADERS, json, NO_STORE, readJsonBody, BAD_REQUEST_MESSAGE } from "../http";
+import { getUserId, isAdmin, parseGroupsClaim, jsonError, JSON_HEADERS, json, NO_STORE, readJsonBody, BAD_REQUEST_MESSAGE, parseJsonObject } from "../http";
 
 // これは api/src/auth.ts の**複製**で、あちらにだけテストがある
 // （api/src/__tests__/auth.test.ts）。2つが食い違っても気づけない状態だった。
@@ -136,5 +136,17 @@ describe("readJsonBody", () => {
     it("中身の形は確かめない（JSON として読めれば通す。欄ごとの確かめは呼ぶ側）", () => {
         expect(readJsonBody({ body: "[1,2]" })).toStrictEqual({ ok: true, body: [1, 2] });
         expect(readJsonBody({ body: "null" })).toStrictEqual({ ok: true, body: null });
+    });
+});
+
+describe("parseJsonObject", () => {
+    it("オブジェクトの本文を読む。本文が無ければ {}", () => {
+        expect(parseJsonObject('{"a":1}')).toStrictEqual({ a: 1 });
+        expect(parseJsonObject(undefined)).toStrictEqual({});
+        expect(parseJsonObject(null)).toStrictEqual({});
+    });
+
+    it.each(["", "{", "not json", "null", "[1,2]", "3", '"s"', "true"])("読めない、またはオブジェクトでない %j は null", (raw) => {
+        expect(parseJsonObject(raw)).toBeNull();
     });
 });
