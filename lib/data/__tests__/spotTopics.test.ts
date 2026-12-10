@@ -330,9 +330,16 @@ describe("内部リンク（スポットの頁 → 切り口）", () => {
     it("リンク先の頁は、そのスポットを本当に載せている", () => {
         const sample = shown.filter((_, i) => i % 37 === 0);
         let total = 0;
+        // 同じ頁へのリンクは何度も出る（約 960 本のうち別の頁は約 390）。頁ごとに1回だけ組む（2026-12-10:
+        // 毎回組んでいて CI で 5 秒の上限を越えた）。照らす中身は同じ
+        const cardsOf = new Map<string, string[] | undefined>();
         for (const spot of sample) {
             for (const l of topicLinksForSpot(spot)) {
                 total++;
+                if (cardsOf.has(l.href)) {
+                    expect(cardsOf.get(l.href), `${spot.slug} → ${l.href}`).toContain(spot.slug);
+                    continue;
+                }
                 const m = /^\/spots\/(?:area\/overseas\/([a-z]+)|theme\/([a-z0-9-]+)\/([a-z0-9-]+)|city\/([a-z0-9-]+)\/([^/]+)|season\/([a-z]+)\/theme\/([a-z0-9-]+)|season\/([a-z]+)(?:\/([a-z0-9-]+))?|(momiji|sakura|snow)(?:\/([a-z0-9-]+))?)$/.exec(l.href);
                 expect(m, l.href).toBeTruthy();
                 const view = m![10] ? featureView(m![10] as FeatureKey, m![11] ?? null)
@@ -341,7 +348,8 @@ describe("内部リンク（スポットの頁 → 切り口）", () => {
                         : m![4] ? cityView(m![4], decodeURIComponent(m![5]))
                             : m![6] ? seasonThemeView(m![6], m![7])
                                 : seasonView(m![8], m![9] ?? null);
-                expect(view?.cards.map((c) => c.slug), `${spot.slug} → ${l.href}`).toContain(spot.slug);
+                cardsOf.set(l.href, view?.cards.map((c) => c.slug));
+                expect(cardsOf.get(l.href), `${spot.slug} → ${l.href}`).toContain(spot.slug);
             }
         }
         expect(total).toBeGreaterThan(20);

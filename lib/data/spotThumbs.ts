@@ -29,9 +29,28 @@ export function spotThumbSrc(localSrc: string): string | undefined {
     return m ? `/images/spots/${SPOT_THUMB_DIR}/${m[1]}` : undefined;
 }
 
-/** サムネのファイルが `public/` に在るか */
-export function spotThumbExists(src: string, publicDir: string = path.join(process.cwd(), "public")): boolean {
-    return fs.existsSync(path.join(publicDir, src));
+/** 既定の `public/` のサムネの置き場にあるファイルの名前（読み込みごとに1回だけ数える） */
+let defaultThumbNames: { dir: string; names: Set<string> } | null = null;
+
+/**
+ * サムネのファイルが `public/` に在るか。
+ *
+ * 既定の `public/` のサムネ（`/images/spots/thumb/<名前>`）は、置き場の一覧を**1回だけ**読んで覚える
+ * （2026-12-10: 一覧の頁のカードごとに `existsSync` を呼んでいて、切り口の頁を組むだけで1秒を越えた）。
+ * サムネはビルドの前に別の手順（`scripts/spot-thumbs.mjs`）が作るので、ビルドの最中には増えない。
+ * `next dev` の最中に作ったサムネは、開き直すまで出ない。`publicDir` を渡したときは毎回見る（試験用）
+ */
+export function spotThumbExists(src: string, publicDir?: string): boolean {
+    if (publicDir !== undefined) return fs.existsSync(path.join(publicDir, src));
+    const dir = path.join(process.cwd(), "public");
+    const m = new RegExp(`^/images/spots/${SPOT_THUMB_DIR}/([^/]+)$`).exec(src);
+    if (!m) return fs.existsSync(path.join(dir, src));
+    if (!defaultThumbNames || defaultThumbNames.dir !== dir) {
+        let names: string[] = [];
+        try { names = fs.readdirSync(path.join(dir, "images", "spots", SPOT_THUMB_DIR)); } catch { /* 置き場が無い＝どれも無い */ }
+        defaultThumbNames = { dir, names: new Set(names) };
+    }
+    return defaultThumbNames.names.has(m[1]);
 }
 
 /**
