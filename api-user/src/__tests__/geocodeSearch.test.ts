@@ -312,8 +312,6 @@ describe("結果の控え（Nominatim の規約: キャッシュせよ）", () =
     });
 });
 
-// 座標 → 地名（アップロード時の自動入力）。これまで**ブラウザから直接**
-// Nominatim に撮影地の座標を送っていた。地名さがしと同じ理由でサーバー越しに
 // 応答そのものを照らす（共通の関数に寄せたときの付け忘れの見張り、2026-12-10）。
 // 成功は同じ地名の連打を抑える 10 分のキャッシュ、失敗は {"error"} だけ
 describe("位置さがしの応答の形", () => {
@@ -371,6 +369,9 @@ describe("位置さがしの応答の形", () => {
     });
 });
 
+// 座標 → 地名（アップロード時の自動入力）。これまで**ブラウザから直接**
+// Nominatim に撮影地の座標を送っていた。地名さがしと同じ理由でサーバー越しに引く
+// （利用者の IP を相手に渡さず、規約が求める User-Agent をこちらで名乗る）
 describe("geocodeReverse", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rev = (qs?: Record<string, string>): Promise<Result> => (geocodeReverse as any)({ queryStringParameters: qs });
