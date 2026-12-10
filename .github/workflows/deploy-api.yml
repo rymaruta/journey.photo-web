@@ -323,6 +323,8 @@ jobs:
 
       - name: Serverless deploy
         working-directory: api
+        # ふだんは1分かからない（48〜54 秒）。中で serverless を4分で切って1回だけ流し直すので、2回分の長さ
+        timeout-minutes: 10
         env:
           # 秘密はコマンドラインに載せない（ps で見える）。
           # 空のまま渡すのも駄目——serverless v3 は --param "k=" を
@@ -340,16 +342,36 @@ jobs:
           if [ -n "${REBUILD_MONTHLY_MAX:-}" ]; then extra+=(--param "rebuildMonthlyMax=$REBUILD_MONTHLY_MAX"); fi
           echo "再ビルド依頼: repo=$([ -n "$REBUILD_REPO" ] && echo "$REBUILD_REPO" || echo '(なし)')" \
                "token=$([ -n "$REBUILD_TOKEN" ] && echo '設定あり' || echo '(なし)')"
-          npx serverless@3 deploy --stage ${{ needs.config.outputs.envName }} \
-            --param "photosTable=${{ needs.config.outputs.photosTable }}" \
-            --param "usersTable=${{ needs.config.outputs.usersTable }}" \
-            --param "uploadBucket=${{ needs.config.outputs.uploadBucket }}" \
-            --param "cloudfrontUrl=${{ needs.config.outputs.cloudfrontUrl }}" \
-            --param "cloudfrontDistributionId=${{ needs.config.outputs.cloudfrontDistributionId }}" \
-            --param "cognitoUserPoolId=${{ needs.config.outputs.cognitoUserPoolId }}" \
-            --param "cognitoClientId=${{ needs.config.outputs.cognitoClientId }}" \
-            --param "cognitoPoolName=${{ needs.config.outputs.cognitoPoolName }}" \
-            ${extra[@]+"${extra[@]}"}
+          # 🔴 Apple の段と同じ形にする（2026-12-10 判断）: `--verbose` で、どこまで進んだか（包む・上げる・スタックの更新・
+          #    後片付け）をログに出し、4分（`timeout 240`）で切って、時間切れ（124）のときだけ1回だけ流し直す。
+          #    run 48656554953 の本番で、この段が2回続けて「Deploying photo-gallery-api」のあと何も出ないままジョブの上限（20 分）
+          #    まで止まった。同じ回の1回目では、Apple の段も配る前と S3 の後片付けで止まっている。esbuild の束ねは手元で
+          #    本番と同じ形（api だけ npm ci・Node 26）に流して1秒かからずに終わり、止まる所ではなかった（取り消しのときの
+          #    「esbuild」の残りは、serverless が生きている間ずっと居る esbuild の常駐の処理で、どの段で止まっても残る）。
+          #    止まる元は serverless 3（aws-sdk v2）の AWS への問い合わせと見ている（上の `AWS_CLIENT_TIMEOUT`、札 #790）。
+          #    流し直しても害は無い: 前の回で配り終わっていれば「No changes」で飛ばすか、後片付けだけを終える。
+          #    ほかの失敗（124 以外）は流し直さずにそのまま落とす。
+          #    外す条件: aws-sdk v3 を使う後継（serverless 3 の次）へ移したら外す
+          deploy_admin() {
+            timeout 240 npx serverless@3 deploy --verbose --stage ${{ needs.config.outputs.envName }} \
+              --param "photosTable=${{ needs.config.outputs.photosTable }}" \
+              --param "usersTable=${{ needs.config.outputs.usersTable }}" \
+              --param "uploadBucket=${{ needs.config.outputs.uploadBucket }}" \
+              --param "cloudfrontUrl=${{ needs.config.outputs.cloudfrontUrl }}" \
+              --param "cloudfrontDistributionId=${{ needs.config.outputs.cloudfrontDistributionId }}" \
+              --param "cognitoUserPoolId=${{ needs.config.outputs.cognitoUserPoolId }}" \
+              --param "cognitoClientId=${{ needs.config.outputs.cognitoClientId }}" \
+              --param "cognitoPoolName=${{ needs.config.outputs.cognitoPoolName }}" \
+              ${extra[@]+"${extra[@]}"}
+          }
+          rc=0
+          deploy_admin || rc=$?
+          if [ "$rc" -eq 124 ]; then
+            echo "::warning::管理 API の反映が4分で終わらなかったので、1回だけ流し直します（run 48656554953 と同じ止まり方の見込み）"
+            deploy_admin
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
 
       # 知らせの宛先（SNS）とアラーム（`api/monitoring.yml`・2026-11-25・AWS の見直し 3）。serverless ではなく
       # CloudFormation をそのまま配る（関数を持たない）。アラームは本番だけ、staging は宛先だけ（テンプレートの `IsProd`）。
@@ -812,8 +834,8 @@ jobs:
           # カスタムリソースを外した後も止まったので、止まる元は serverless 3（aws-sdk v2）の、返事の来ない問い合わせと見ている
           # （上の `AWS_CLIENT_TIMEOUT` の注記）。流し直しても害は無い: 前の回で配り終わっていれば「No changes」で飛ばすか、
           # 後片付けだけを終える。ほかの失敗（124 以外）は流し直さずにそのまま落とす。
-          # ふだんは1分かからないので、4分は止まったときだけ効く。ほかの段は止まった記録が無く、user API のように
-          # 2分を超えることがある段もあるので、この形は Apple の段だけに置く。
+          # ふだんは1分かからないので、4分は止まったときだけ効く。この形は、止まった記録のある段（ここと管理 API の段・
+          # 2026-12-10 run 48656554953）だけに置く。user API のように2分を超えることがある段には置かない。
           # 外す条件: aws-sdk v3 を使う後継（serverless 3 の次）へ移したら外す
           rc=0
           deploy_apple || rc=$?

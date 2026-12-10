@@ -361,3 +361,68 @@ describe("serverless の問い合わせが止まっても、段の上限まで�
         expect(runWith([0, 0])).toMatchObject({ status: 0, calls: 1 });
     });
 });
+
+/**
+ * 管理 API の段も、Apple の段と同じ形で止まった（2026-12-10・run 48656554953。本番で2回続けて、
+ * 「Deploying photo-gallery-api」のあと何も出ないまま、ジョブの上限の 20 分まで止まった）。
+ * 同じ形（`--verbose`・4分で切る・124 のときだけ1回だけ流し直す）を、本当に流して確かめる。
+ * 外す条件: aws-sdk v3 を使う後継へ移したら、この試験ごと外す
+ */
+describe("管理 API の段も、serverless が止まったら4分で切って1回だけ流し直す（2026-12-10・run 48656554953）", () => {
+    const wf = readFileSync(join(ROOT, ".github/workflows/deploy-api.yml"), "utf8");
+    const job = wf.slice(wf.indexOf("\n  deploy-admin-api:"), wf.indexOf("\n  deploy-user-api:"));
+    const steps = job.split(/\n {6}- (?=name: |uses: )/).slice(1);
+    const admin = steps.find((st) => st.startsWith("name: Serverless deploy\n"))!;
+    const code = (src: string) => src.split("\n").filter((l) => !l.trimStart().startsWith("#")).join("\n");
+
+    it("serverless を 240 秒で切り、--verbose で配る。段の上限は2回分より長く、ジョブの上限より短い", () => {
+        expect(admin).toBeDefined();
+        const run = code(admin);
+        expect(run).toMatch(/\n {12}timeout 240 npx serverless@3 deploy --verbose --stage /);
+        expect(run.match(/npx serverless@3 deploy/g)).toHaveLength(1);
+        const limit = Number(/^ {8}timeout-minutes: (\d+)$/m.exec(admin)![1]);
+        const jobLimit = Number(/^ {4}timeout-minutes: (\d+)$/m.exec(job)![1]);
+        expect(limit * 60).toBeGreaterThanOrEqual(2 * 240 + 30);
+        expect(limit).toBeLessThan(jobLimit);
+    });
+
+    const retryBlock = (() => {
+        const run = code(admin);
+        const start = run.indexOf("\n          rc=0\n");
+        const end = run.indexOf("\n          fi", start);
+        return start > 0 && end > start ? run.slice(start, end + "\n          fi".length) : "";
+    })();
+    const runWith = (codes: number[]) => {
+        const script = [
+            "set -euo pipefail",
+            `codes=(${codes.join(" ")}); n=0`,
+            'deploy_admin() { n=$((n+1)); echo "call $n" >&2; return "${codes[$((n-1))]}"; }',
+            retryBlock,
+            'echo "calls=$n"',
+        ].join("\n");
+        const r = spawnSync("bash", ["-c", script], { encoding: "utf8" });
+        const calls = (r.stderr.match(/^call \d+$/gm) ?? []).length;
+        return { status: r.status, calls, stdout: r.stdout };
+    };
+
+    it("流し直す所を取り出せる", () => {
+        expect(retryBlock).toContain("deploy_admin");
+    });
+
+    it("時間切れ（124）のときだけ1回だけ流し直し、2回目が通れば段は通る", () => {
+        expect(runWith([124, 0])).toMatchObject({ status: 0, calls: 2 });
+        expect(runWith([124, 0]).stdout).toContain("::warning::");
+    });
+
+    it("2回目も時間切れなら、3回目は流さずに落とす", () => {
+        expect(runWith([124, 124, 0])).toMatchObject({ status: 124, calls: 2 });
+    });
+
+    it("124 以外の失敗は流し直さずにそのまま落とす", () => {
+        expect(runWith([1, 0])).toMatchObject({ status: 1, calls: 1 });
+    });
+
+    it("1回目で通れば流し直さない", () => {
+        expect(runWith([0, 0])).toMatchObject({ status: 0, calls: 1 });
+    });
+});
