@@ -19,7 +19,7 @@ vi.mock("../dynamodb", () => ({
 const { registerDevice, unregisterDevice, deviceTokens, forgetTokens, devicesId, deviceOwnerId,
     isDeviceToken, normalizeDeviceToken, DEVICES_MAX } = await import("../devices");
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (h: unknown, e: unknown): Promise<Result> => (h as any)(e);
 
@@ -176,6 +176,15 @@ describe("持ち主の付け替え", () => {
 });
 
 describe("解除", () => {
+    // 本文の読みを共通の関数に寄せたとき、400 の配線を見張る（2026-12-10）
+    it("本文が JSON として壊れていたら 400（ログアウトの後始末でも、読めない本文は断る）", async () => {
+        const res = await invoke(unregisterDevice, ev("u1", "{not json"));
+        expect({ statusCode: res.statusCode, headers: res.headers, body: JSON.parse(res.body) }).toStrictEqual({
+            statusCode: 400, headers: { "Content-Type": "application/json" }, body: { error: "不正なリクエスト" },
+        });
+        expect(mockDdbSend).not.toHaveBeenCalled();
+    });
+
     it("外す（DELETE で Set から抜く）", async () => {
         mockDdbSend.mockResolvedValueOnce({});
         const res = await invoke(unregisterDevice, ev("u1", { token: TOKEN }));

@@ -3,7 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
 import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME } from "./notify";
 import { truncate } from "./sanitize";
 import { isBlocked, hiddenUserIds } from "./blockCheck";
@@ -174,12 +174,9 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
     const storyId = event.pathParameters?.id;
     if (!uid || !storyId) return jsonError(400, "不正なリクエスト");
 
-    let body: { text?: unknown; emoji?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ text?: unknown; emoji?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     // 一覧に無い絵文字は本文として扱う（上限と切り詰めを必ず通す）
     const emoji = typeof body.emoji === "string" && REACTION_SET.has(body.emoji) ? body.emoji : undefined;
     // 一覧に無い絵文字は本文として扱う（上限と切り詰めを必ず通す）。
@@ -446,7 +443,7 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
         const dmFields = mirror?.mirrored
             ? { dm: { conversationId: mirror.convId } }
             : { dm: null, dmSkipped: mirror ? mirror.code : (reply.text ? "error" : "reaction") };
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true, reply, ...dmFields }) };
+        return json(200, { success: true, reply, ...dmFields });
     } catch (e) {
         console.error("postStoryReply error:", e);
         return jsonError(500, "送信に失敗しました");
@@ -470,11 +467,7 @@ export const getStoryReplies: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         // その間もここで出さない。返信は相手が「24時間で消える」つもりで
         // 送った文章——期限を過ぎて本人が読める窓を作らない
         if (isStoryExpired(story)) {
-            return {
-                statusCode: 200,
-                headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-                body: JSON.stringify({ items: [], count: 0 }),
-            };
+            return json(200, { items: [], count: 0 }, NO_STORE);
         }
 
         const all = await readReplies(storyId);
@@ -511,13 +504,9 @@ export const getStoryReplies: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         const safeItems = gone.size === 0
             ? items
             : items.map((r) => (gone.has(r.uid) ? { ...r, name: DELETED_USER_NAME, deleted: true } : r));
-        return {
-            // 本人向けの内容。共有キャッシュに載せない
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            // `count` も落としたあとの数（この応答の中で食い違わせない）
-            body: JSON.stringify({ items: safeItems, count: visible.length }),
-        };
+        // 本人向けの内容。共有キャッシュに載せない
+        // `count` も落としたあとの数（この応答の中で食い違わせない）
+        return json(200, { items: safeItems, count: visible.length }, NO_STORE);
     } catch (e) {
         console.error("getStoryReplies error:", e);
         return jsonError(500, "取得に失敗しました");

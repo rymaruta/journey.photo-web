@@ -22,7 +22,7 @@
  * （Web や古いアプリから退会しても漏れない）。
  */
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { jsonError, JSON_HEADERS } from "./http";
+import { jsonError, json, readJsonBody, NO_STORE_ANYWHERE } from "./http";
 import {
     appleWebClientIdsFromEnv, exchangeAppleCode, loadAppleConfig, revokeAppleToken, verifyAppleIdentityToken,
     AppleTokenError, type AppleClaims, type AppleKeyConfig, type FetchLike,
@@ -57,11 +57,7 @@ function acceptedClientIds(cfg: AppleKeyConfig): string[] {
     return [cfg.clientId, ...appleDeps.webClientIds().filter((id) => id !== cfg.clientId)];
 }
 
-const ok = (body: unknown) => ({
-    statusCode: 200,
-    headers: { ...JSON_HEADERS, "Cache-Control": "no-store" },
-    body: JSON.stringify(body),
-});
+const ok = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
 
 const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 
@@ -88,12 +84,9 @@ export const startAppleSignin: APIGatewayProxyHandlerV2 = async (event) => {
     const cfg = await appleDeps.config();
     if (!cfg || !federatedDeps.poolId()) return jsonError(503, UNAVAILABLE_MESSAGE, "apple_signin_unavailable");
 
-    let body: StartBody;
-    try {
-        body = JSON.parse(event.body ?? "{}") as StartBody;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<StartBody>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     if (!body || typeof body !== "object") return jsonError(400, "不正なリクエスト");
 
     let claims: AppleClaims;

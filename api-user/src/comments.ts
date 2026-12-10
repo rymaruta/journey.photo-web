@@ -3,7 +3,7 @@ import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorize
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, readJsonBody } from "./http";
 import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, scrubCommentNotifText } from "./notify";
 import { commentExcerpt } from "./commentExcerpt";
 import { truncate } from "./sanitize";
@@ -165,16 +165,11 @@ async function commentsResponse(photoId: string, viewerId: string | undefined, l
                 const base = replyTo === c.replyTo ? c : { ...c, replyTo };
                 return gone.has(c.uid) ? { ...base, name: DELETED_USER_NAME, deleted: true } : base;
             });
-        return {
-            statusCode: 200,
-            // 未認証の口は誰に対しても同じ答えなので共有キャッシュに載せてよい。
-            // 認証つきの口は**利用者ごとの答え**（絞った写真を読めるかが人で違う）
-            headers: {
-                ...JSON_HEADERS,
-                "Cache-Control": viewerId === undefined ? "public, s-maxage=15" : "private, no-store",
-            },
-            body: JSON.stringify({ items: safeItems, count: all.length }),
-        };
+        // 未認証の口は誰に対しても同じ答えなので共有キャッシュに載せてよい。
+        // 認証つきの口は**利用者ごとの答え**（絞った写真を読めるかが人で違う）
+        return json(200, { items: safeItems, count: all.length }, {
+            "Cache-Control": viewerId === undefined ? "public, s-maxage=15" : "private, no-store",
+        });
     } catch (e) {
         console.error(`${label} error:`, e);
         return jsonError(500, "取得に失敗しました");
@@ -210,12 +205,9 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const photoId = event.pathParameters?.id;
     if (!uid || !photoId) return jsonError(400, "不正なリクエスト");
 
-    let body: { text?: unknown; replyTo?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ text?: unknown; replyTo?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     const text = typeof body.text === "string" ? truncate(body.text.trim(), TEXT_MAX) : "";
     if (!text) return jsonError(400, "コメントを入力してください");
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）
@@ -515,7 +507,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             });
         }
 
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ comment }) };
+        return json(200, { comment });
     } catch (e) {
         console.error("postComment error:", e);
         return jsonError(500, "投稿に失敗しました");
@@ -603,7 +595,7 @@ export const deleteComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         }
         if (!removed && !gone) return jsonError(409, "混み合っています。もう一度お試しください");
         // 他で消えていた場合は数を動かさない（二重に減らさないため）
-        if (gone) return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+        if (gone) return json(200, { ok: true });
 
         // commentCount −1（0未満ガード）
         await ddb.send(new UpdateCommand({
@@ -618,7 +610,7 @@ export const deleteComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         // 積まれる。best-effort（中で握りつぶす）
         if (ownerId && ownerId !== removedBy) await scrubCommentNotifText(ownerId, commentId);
 
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+        return json(200, { ok: true });
     } catch (e) {
         console.error("deleteComment error:", e);
         return jsonError(500, "削除に失敗しました");

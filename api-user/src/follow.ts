@@ -3,7 +3,7 @@ import { hasAnyUserItem } from "./ddb-photos";
 import { UpdateCommand, GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { updateUserList } from "./userList";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { pushNotification, lookupDisplayName, lookupListIdentity, deletedAmong } from "./notify";
 import { requireEnv } from "./env";
 import { isUserId } from "./userId";
@@ -487,9 +487,9 @@ export const followUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         // 触らないので、順番を入れ替えても返す数は変わらない
         // （「ここが落ちても数は守られる」と書いていたが、守っているのは
         //  この順番ではなくトランザクションの方）
-        const body = JSON.stringify({ following: true, followers: (await readStats(target)).followers });
+        const payload = { following: true, followers: (await readStats(target)).followers };
         await updateFollowersQuietly(target, me, true);
-        return { statusCode: 200, headers: JSON_HEADERS, body };
+        return json(200, payload);
     } catch (e) {
         console.error("followUser error:", e);
         return jsonError(500, "フォローに失敗しました");
@@ -581,9 +581,9 @@ export const unfollowUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
             return jsonError(500, "フォロー解除に失敗しました。もう一度お試しください");
         }
 
-        const body = JSON.stringify({ following: false, followers: (await readStats(target)).followers });
+        const payload = { following: false, followers: (await readStats(target)).followers };
         await updateFollowersQuietly(target, me, false);
-        return { statusCode: 200, headers: JSON_HEADERS, body };
+        return json(200, payload);
     } catch (e) {
         console.error("unfollowUser error:", e);
         return jsonError(500, "フォロー解除に失敗しました");
@@ -595,11 +595,7 @@ export const getFollowStats: APIGatewayProxyHandlerV2 = async (event) => {
     const uid = event.pathParameters?.uid;
     if (!uid) return jsonError(400, "IDが必要です");
     try {
-        return {
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "public, s-maxage=30" },
-            body: JSON.stringify(await readStats(uid)),
-        };
+        return json(200, await readStats(uid), { "Cache-Control": "public, s-maxage=30" });
     } catch (e) {
         console.error("getFollowStats error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -723,27 +719,23 @@ export const getUserFollowing: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
             // 名前と @ユーザー名（アプリの板 34 の2行目）を1回の読みで
             return { id, ...(await lookupListIdentity(id)) };
         }));
-        return {
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            // **`total` は数（`followstats#`）、`listed` は一覧の長さ。**
-            // 一度どちらも一覧の長さにして「形を揃えた」と書いたが、揃って
-            // いたのは名前だけだった。ピル（`useFollow`）は `followstats#`
-            // から出るので、上限（2000）で溢れた場合や `undoFollow` が
-            // 落ちた回に**見出しの数字とピルの数字が食い違う**。
-            // `following#` が空で数が 0 でないと、シートは
-            // 「まだ誰もフォローしていません」——`followers#` 側で直した
-            // 矛盾がそのまま残っていた
-            // `listed` は**落としたあとの長さ**（呼び手に見せない相手を
-            // 数えても意味がない）。
-            // **ただし、これで `total - listed` の原因は3つになった**
-            // ——50人で切ったぶん／一覧が追いついていないぶん／ブロックで
-            // 落としたぶん。もともと「前の2つを外から区別する値」として
-            // 置いたものなので、**その役目はもう果たせない**。読み手は
-            // 今のところテストだけ（画面は `total` と描いた行数で見分ける）
-            // なので残すが、使う前にこの注記を読むこと
-            body: JSON.stringify({ users, total: stats?.following ?? list.length, listed: visible.length }),
-        };
+        // **`total` は数（`followstats#`）、`listed` は一覧の長さ。**
+        // 一度どちらも一覧の長さにして「形を揃えた」と書いたが、揃って
+        // いたのは名前だけだった。ピル（`useFollow`）は `followstats#`
+        // から出るので、上限（2000）で溢れた場合や `undoFollow` が
+        // 落ちた回に**見出しの数字とピルの数字が食い違う**。
+        // `following#` が空で数が 0 でないと、シートは
+        // 「まだ誰もフォローしていません」——`followers#` 側で直した
+        // 矛盾がそのまま残っていた
+        // `listed` は**落としたあとの長さ**（呼び手に見せない相手を
+        // 数えても意味がない）。
+        // **ただし、これで `total - listed` の原因は3つになった**
+        // ——50人で切ったぶん／一覧が追いついていないぶん／ブロックで
+        // 落としたぶん。もともと「前の2つを外から区別する値」として
+        // 置いたものなので、**その役目はもう果たせない**。読み手は
+        // 今のところテストだけ（画面は `total` と描いた行数で見分ける）
+        // なので残すが、使う前にこの注記を読むこと
+        return json(200, { users, total: stats?.following ?? list.length, listed: visible.length }, NO_STORE);
     } catch (e) {
         console.error("getUserFollowing error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -795,13 +787,9 @@ export const getUserFollowers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
             // 名前と @ユーザー名（アプリの板 34 の2行目）を1回の読みで
             return { id, ...(await lookupListIdentity(id)) };
         }));
-        return {
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            // `total` は**数（`followstats#`）**。`listed` は落としたあとの
-            // 一覧の長さ（`getUserFollowing` と揃える）
-            body: JSON.stringify({ users, total: stats?.followers ?? list.length, listed: visible.length }),
-        };
+        // `total` は**数（`followstats#`）**。`listed` は落としたあとの
+        // 一覧の長さ（`getUserFollowing` と揃える）
+        return json(200, { users, total: stats?.followers ?? list.length, listed: visible.length }, NO_STORE);
     } catch (e) {
         console.error("getUserFollowers error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -833,7 +821,7 @@ export const getMyFollowing: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
     const me = getUserId(event);
     if (!me) return jsonError(400, "不正なリクエスト");
     try {
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ userIds: await readFollowing(me) }) };
+        return json(200, { userIds: await readFollowing(me) });
     } catch (e) {
         console.error("getMyFollowing error:", e);
         return jsonError(500, "取得に失敗しました");

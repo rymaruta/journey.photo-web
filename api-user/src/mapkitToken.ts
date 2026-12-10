@@ -55,7 +55,7 @@ import { DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { createPrivateKey, type KeyObject } from "node:crypto";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS } from "./http";
+import { json, NO_STORE_ANYWHERE } from "./http";
 import { signEs256Jwt } from "./es256Jwt";
 import { ipBucket } from "./ipBucket";
 import { jstDate } from "./tripAiKeys";
@@ -250,12 +250,8 @@ export async function takeDailyToken(now: number, cap: number): Promise<boolean>
 // 口
 // ─────────────────────────────────────────────────────────────
 
-const reply = (body: TokenBody): APIGatewayProxyStructuredResultV2 => ({
-    statusCode: 200,
-    // 🔴 間の置き場に残さない（トークンは頁ごと・数えるのは取りに来た回）
-    headers: { ...JSON_HEADERS, "Cache-Control": "no-store" },
-    body: JSON.stringify(body),
-});
+// 🔴 間の置き場に残さない（トークンは頁ごと・数えるのは取りに来た回）
+const reply = (body: TokenBody): APIGatewayProxyStructuredResultV2 => json(200, body, NO_STORE_ANYWHERE);
 
 export async function issueMapkitToken(
     input: { origin?: string; ip?: string },

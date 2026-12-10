@@ -54,7 +54,7 @@ const { postStoryReply } = await import("../storyReplies");
 const { voteStory } = await import("../storyVotes");
 const { answerStory, getStoryAnswers, reportStoryAnswer } = await import("../storyAnswers");
 const { getHighlight, getUserHighlights } = await import("../highlights");
-const { setCloseFriend } = await import("../closeFriends");
+const { setCloseFriend, getCloseFriends } = await import("../closeFriends");
 const { keepStory } = await import("../storyKeep");
 const { getStoryArchive } = await import("../storyArchive");
 const { parseStoryAudience, storyAudienceOf } = await import("../storyAudience");
@@ -490,6 +490,17 @@ describe("質問スタンプの答え", () => {
 
     beforeEach(() => { addStory(SID, { texts: [QUESTION] }); });
 
+    // 共通の関数に寄せたとき、Cache-Control の付け忘れを見張る（2026-12-10）
+    it("答えを送る口と読む口の応答は本人向け（共有キャッシュに載せない）", async () => {
+        const noStore = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
+        const sent = await answer(CF, "朝の海");
+        expect(sent.statusCode).toBe(200);
+        expect(sent.headers).toStrictEqual(noStore);
+        const read = await answers(OWNER);
+        expect(read.statusCode).toBe(200);
+        expect(read.headers).toStrictEqual(noStore);
+    });
+
     it("答えは保存され、読めるのは投稿者だけ（他人は 403）", async () => {
         const r = await answer(CF, "朝の海");
         expect(r.statusCode).toBe(200);
@@ -638,6 +649,17 @@ describe("親しい友達の名簿は上限なら追加を断る", () => {
     const put = (sub: string, target: string, method = "PUT") =>
         invoke(setCloseFriend, { requestContext: { authorizer: { jwt: { claims: { sub } } }, http: { method } }, pathParameters: { id: target } });
     const full = () => Array.from({ length: 200 }, (_, i) => `f${String(i).padStart(8, "0")}`);
+
+    // 付け忘れの見張り（2026-12-10）。名簿は本人だけの答え
+    it("名簿を読む口と変える口の応答は private, no-store", async () => {
+        const noStore = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
+        const set = await put(OWNER, STRANGER);
+        expect(set.statusCode).toBe(200);
+        expect(set.headers).toStrictEqual(noStore);
+        const got = await invoke(getCloseFriends, { requestContext: { authorizer: { jwt: { claims: { sub: OWNER } } }, http: { method: "GET" } } });
+        expect(got.statusCode).toBe(200);
+        expect(got.headers).toStrictEqual(noStore);
+    });
 
     it("200人のとき追加は 400（code: close_friends_limit）で、何も書かず、誰も外れない", async () => {
         db.set(`closefriends#${OWNER}`, { id: `closefriends#${OWNER}`, list: full() });

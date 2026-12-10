@@ -1,5 +1,5 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { readUserList, updateUserList, UserListError } from "./userList";
 import { assertLiveCaller } from "./liveCaller";
 
@@ -41,12 +41,8 @@ export const getCloseFriends: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
     if (!userId) return jsonError(401, "認証が必要です");
     try {
         const userIds = await readUserList(closeFriendsId(userId), isUserId, `closefriends#${userId}`);
-        return {
-            statusCode: 200,
-            // 利用者ごとの答えなので共有キャッシュには載せない
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ userIds }),
-        };
+        // 利用者ごとの答えなので共有キャッシュには載せない
+        return json(200, { userIds }, NO_STORE);
     } catch (e) {
         console.error("getCloseFriends error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -89,11 +85,7 @@ export const setCloseFriend: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
                 return [targetId, ...list];
             },
         );
-        return {
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ userId: targetId, closeFriend: wanted }),
-        };
+        return json(200, { userId: targetId, closeFriend: wanted }, NO_STORE);
     } catch (e) {
         // 400（既存の画面が分かる `{ error, code }` の形）。何も書いていない
         if (e instanceof CloseFriendsFull) {

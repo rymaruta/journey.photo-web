@@ -1,5 +1,5 @@
 import { countUserPhotos } from "./ddb-photos";
-import { JSON_HEADERS } from "./http";
+import { jsonError } from "./http";
 
 /**
  * 1人あたりのアップロード上限。**lib/utils/uploadLimits.ts と対**
@@ -31,18 +31,10 @@ export async function photoLimitError(userId: string, admin: boolean) {
         count = await countUserPhotos(userId);
     } catch (e) {
         console.error("photo count check error:", e);
-        return {
-            statusCode: 503,
-            headers: JSON_HEADERS,
-            body: JSON.stringify({ error: "枚数を確認できませんでした。時間をおいてもう一度お試しください" }),
-        };
+        return jsonError(503, "枚数を確認できませんでした。時間をおいてもう一度お試しください");
     }
     if (count >= PHOTO_LIMIT_PER_USER) {
-        return {
-            statusCode: 403,
-            headers: JSON_HEADERS,
-            body: JSON.stringify({ error: `アップロード上限（${PHOTO_LIMIT_PER_USER}枚）に達しています` }),
-        };
+        return jsonError(403, `アップロード上限（${PHOTO_LIMIT_PER_USER}枚）に達しています`);
     }
     return null;
 }

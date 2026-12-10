@@ -2,7 +2,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { requireEnv } from "./env";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json } from "./http";
 import { isPro } from "./badgeKeys";
 import { isDeletedProfile } from "./types";
 import { readUserList } from "./userList";
@@ -131,12 +131,8 @@ export const getLightForecast: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
             forecast: wx[i] !== null,
             days: weekLight(s, wx[i], new Date(now)),
         }));
-        return {
-            statusCode: 200,
-            // **本人だけの答え。共有キャッシュには載せない**。予報は1時間控えるので、端末は10分持ってよい
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, max-age=600" },
-            body: JSON.stringify({ places, note: LIGHT_NOTE, attribution: WEATHER_ATTRIBUTION }),
-        };
+        // **本人だけの答え。共有キャッシュには載せない**。予報は1時間控えるので、端末は10分持ってよい
+        return json(200, { places, note: LIGHT_NOTE, attribution: WEATHER_ATTRIBUTION }, { "Cache-Control": "private, max-age=600" });
     } catch (e) {
         console.error("getLightForecast error:", e);
         return jsonError(500, "取得に失敗しました");
