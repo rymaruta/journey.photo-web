@@ -1,9 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { getUserId, isAdmin, parseGroupsClaim, jsonError, JSON_HEADERS, json, NO_STORE, readJsonBody, BAD_REQUEST_MESSAGE, parseJsonObject, decodeBody } from "../http";
 
-// これは api/src/auth.ts の**複製**で、あちらにだけテストがある
-// （api/src/__tests__/auth.test.ts）。2つが食い違っても気づけない状態だった。
-// 同じ入力を当てて、対であることをテストでも示す。
+// api/src/auth.ts にあった写しは、2026-12-10 にこちらを読む形に替えた（1つにした）。
+// あちらの試験（api/src/__tests__/auth.test.ts）も、同じ関数を通して同じ入力を当てている。
 //
 // parseGroupsClaim が要るのは、API Gateway (HTTP API) の JWT オーソライザーが
 // 配列クレームを "[admin user]"（引用符なし・スペース区切り）という
@@ -51,6 +50,20 @@ describe("isAdmin", () => {
         expect(isAdmin(ev({ "cognito:groups": "[admin user]" }))).toBe(true);
         expect(isAdmin(ev({ "cognito:groups": "[user]" }))).toBe(false);
         expect(isAdmin(ev({}))).toBe(false);
+    });
+
+    // 管理者の判定は api と api-user で1つ（`api/src/auth.ts` もこれを読む）。
+    // **大文字小文字を区別し、前後の空白は削ってから比べる**（2026-12-10、表で固定）
+    it.each([
+        ["Admin"], ["ADMIN"], [["Admin"]], ["[Admin]"], ["administrator"], ["admin-x"], ["x,admin2"],
+    ])("%j は管理者と見ない", (groups) => {
+        expect(isAdmin(ev({ "cognito:groups": groups }))).toBe(false);
+    });
+
+    it.each([
+        [" admin "], ["user, admin"], ["admin"], [["user", "admin"]], ['["admin"]'], ["[user admin]"], [" [user admin] "],
+    ])("%j は管理者と見る", (groups) => {
+        expect(isAdmin(ev({ "cognito:groups": groups }))).toBe(true);
     });
 
     it("紛らわしい名前を admin と誤認しない", () => {
