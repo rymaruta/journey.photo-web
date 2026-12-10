@@ -97,7 +97,7 @@ const P = "11111111-2222-4333-8444-555555555555";
 const SPOT1 = "sp_0123456789ab";
 const SPOT2 = "sp_0123456789ac";
 
-type Res = { statusCode: number; body: string };
+type Res = { statusCode: number; headers?: Record<string, string>; body: string };
 const ev = (sub: string | null, routeKey: string, path: Record<string, string> = {}, body?: unknown) =>
     ({
         routeKey,
@@ -292,6 +292,18 @@ describe("日程を仲間で直す（PUT /user/trips/{planId}）", () => {
 });
 
 describe("招待リンク", () => {
+    // 付け忘れの見張り（2026-12-10）。下見は取り消しが効くよう**どこにもキャッシュさせない**。
+    // 仲間の口（`ok`）は本人向けの答え
+    it("下見の応答は no-store、仲間の口の応答は private, no-store", async () => {
+        await sharedWithB();
+        const inv = await api(B, "POST /trip-share/{planId}/invite");
+        expect(inv.statusCode).toBe(200);
+        expect(inv.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+        const preview = await call(getTripInvite, ev(null, "GET /trip-invites/{token}", { token: json(inv).token }));
+        expect(preview.statusCode).toBe(200);
+        expect(preview.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "no-store" });
+    });
+
     it("作る → 未認証の下見は題・日付・人数・場所の数だけ → 参加すると仲間 → 2回目は already", async () => {
         await sharedWithB();
         const inv = json(await api(B, "POST /trip-share/{planId}/invite"));

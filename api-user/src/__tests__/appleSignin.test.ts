@@ -20,7 +20,7 @@ import {
     revokeLinkedTokens, markProfile, USER_GROUP, TICKET_TTL_MS, CLAIM_STALE_MS,
 } from "../federatedAccount";
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const call = (fn: unknown, event: unknown): Promise<Result> => (fn as any)(event, {}, () => undefined);
 const bodyOf = (r: Result) => JSON.parse(r.body);
@@ -148,6 +148,8 @@ describe("nonce と使い回し（2026-11-23 確かめ役の指摘 1）", () => 
     it("元の nonce の SHA-256 が token の nonce と同じなら通り、使い捨ての券を返す", async () => {
         const res = await signIn({ is_private_email: "true" });
         expect(res.statusCode).toBe(200);
+        // トークンを返す応答なので、どこにもキャッシュさせない（付け忘れの見張り、2026-12-10）
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "no-store" });
         const b = bodyOf(res);
         expect(b.username).toMatch(/^[0-9a-f-]{36}$/);
         expect(parseTicketAnswer(b.challengeAnswer)).toMatchObject({ provider: "apple", sub: "001234.apple" });
