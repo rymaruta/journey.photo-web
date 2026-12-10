@@ -3,8 +3,8 @@
 /**
  * 設定の **Pro の節**: 光と天気の知らせ（iOS の `LightAlertSettingsRows`・2026-10-11 owner）。
  *
- * 1. 「光と天気の知らせ」の行 → 一覧（`/user/light`）
- * 2. 「前の晩に知らせる」の入切 → `PUT /user/profile` の `lightAlert`（既定 受け取る）
+ * 1. 「行きたい場所の光と天気」の行 → 一覧（`/user/light`）
+ * 2. 「朝焼けの前の晩に知らせる」の入切 → `PUT /user/profile` の `lightAlert`（既定 受け取る）
  *
  * **Pro でない人には行を出さない**（節「Pro」は設定の画面が組む・2026-11-04）。 Web では何も売らない（購入へ案内しない）ので、
  * iOS の「Pro でなければ案内を開く」は持ってこない。Pro かどうかは自分のプロフィールの
@@ -71,15 +71,16 @@ export default function LightAlertSettings({ locale }: { locale: "ja" | "en" }) 
         }
     };
 
-    const label = en ? "Alert me the evening before" : "前の晩に知らせる";
+    // 2026-12-10: 呼び名を iOS の新しい設定（`LightForecastText.screenTitle`・`LightAlertSettingsRows`）とそろえた
+    const label = en ? "Sunrise alert" : "朝焼けの前の晩に知らせる";
     // 2026-11-04: 設定の「Pro」の札（`page.tsx`）の中の2行として描く（iOS `LightAlertSettingsRows`）。
     // 板 v2 は行の絵を外した（Pro の行の Pro マークだけ）ので、光の絵と2行目の字下げもやめた
     return (
         <>
             <SettingsRowLink
                 href={ROUTES.LIGHT_FORECAST}
-                title={en ? "Light & weather alerts" : "光と天気の知らせ"}
-                detail={en ? "This week's light and weather at your wishlist places" : "行きたい場所の、今週の光と天気"}
+                title={en ? "Light & weather at wishlist places" : "行きたい場所の光と天気"}
+                detail={en ? "See this week's forecast" : "今週の予報を見る"}
                 testId="settings-light"
             />
             <SettingsToggleRow
