@@ -399,6 +399,74 @@ describe("アップロード中にやめる", () => {
         expect(discarded, "サムネの実体を捨てていない").toContain(THUMB_KEY);
     });
 
+    // 🔴 2026-12-10 点検。上げる処理は画面を閉じても続く。終わったときに、もう別の
+    // 画面を見ている人をトップへ連れて行っていた（離れたときの後片付けは済んでいて、
+    // あとから仕掛けたタイマーを誰も止めない）
+    it("🔴 上げている途中で画面を離れたら、終わっても勝手に画面を移さない", async () => {
+        let finishPut: (() => void) | undefined;
+        vi.stubGlobal("fetch", vi.fn((url: string) => {
+            if (url !== "https://s3/put") return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
+            return new Promise((res) => { finishPut = () => res({ ok: true, status: 200 }); });
+        }));
+        const { unmount } = render(<UploadPage />);
+        const publish = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(publish).not.toBeDisabled());
+        await userEvent.click(publish);
+        await waitFor(() => expect(finishPut, "PUT まで進んでいない").toBeDefined());
+
+        unmount();          // 戻る・タブバーで別の画面へ
+        finishPut!();       // そのあとで上げ終わる
+        await waitFor(() => expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/save")).toBe(true));
+        await new Promise((r) => setTimeout(r, 1800));   // 移すタイマー（1.5秒）を過ぎるまで待つ
+        expect(mockPush, "離れたあとに画面を移した").not.toHaveBeenCalled();
+    });
+
+    // 🔴 **本体の実体を孤児にしない**（2026-12-10 点検）。本体の PUT が通ると
+    // `reservedKey` を下ろすのに、控える（`item.uploaded`）のはサムネの後だった。
+    // サムネの途中でやめると本体の鍵がどこにも残らず、押し直すと**新しい鍵で
+    // 上げ直す**——先に上げた本体は誰にも辿れなくなる。押し直しで使い回せば残らない
+    it("🔴 サムネの途中でやめても、上がった本体は控えて、押し直すと使い回す", async () => {
+        mockCreateThumbnail.mockResolvedValue(new File(["t"], "t.webp", { type: "image/webp" }));
+        let n = 0;
+        let hang = true;
+        vi.stubGlobal("fetch", vi.fn((_url: string, init?: { signal?: AbortSignal }) => {
+            if (init?.signal?.aborted) return Promise.reject(new DOMException("cancelled", "AbortError"));
+            if (n++ === 0 || !hang) return Promise.resolve({ ok: true, status: 200 });   // 本体は通る
+            return new Promise((_res, reject) => {                                          // 1回目のサムネは返らない
+                init?.signal?.addEventListener("abort", () => reject(new DOMException("cancelled", "AbortError")));
+            });
+        }));
+        const base = mockUserFetch.getMockImplementation()!;
+        let presigns = 0;
+        mockUserFetch.mockImplementation((url: string, init?: unknown) => {
+            if (url === "/upload/presigned-url") {
+                // 呼ばれるたびに別のキー。本体を上げ直したら保存のキーが変わる
+                const key = presigns++ === 0 ? KEY : `uploads/me/other${presigns}.jpg`;
+                return Promise.resolve({ ok: true, json: async () => ({ presignedUrl: "https://s3/put", publicUrl: `https://cdn/${key}`, key }) });
+            }
+            return base(url, init);
+        });
+
+        render(<UploadPage />);
+        const publish = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(publish).not.toBeDisabled());
+        await userEvent.click(publish);
+        await waitFor(() => expect(n, "サムネの PUT まで進んでいない").toBe(2));
+        await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
+        await waitFor(() => expect(toasts()).toContain("info:アップロードをやめました"));
+
+        // 押し直す（今度は全部通る）
+        hang = false;
+        const again = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(again).not.toBeDisabled());
+        await userEvent.click(again);
+        await waitFor(() => expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/save")).toBe(true));
+        const saved = mockUserFetch.mock.calls.filter((c) => c[0] === "/upload/save")
+            .map((c) => JSON.parse(String((c[1] as { body: string }).body)));
+        expect(saved).toHaveLength(1);
+        expect(saved[0].key, "本体を上げ直した＝先に上げた本体が孤児になる").toBe(KEY);
+    });
+
     // **中断は `AbortError` とは限らない。** 本文の途中で切れた回は素の
     // `TypeError` で終わる。`|| signal.aborted` を落とす変異が2か所とも
     // 素通りしていた（どちらも「やめたのに失敗にしない」を守る対の判定）

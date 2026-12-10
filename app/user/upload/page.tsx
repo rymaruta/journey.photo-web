@@ -1109,6 +1109,9 @@ function UploadPageInner() {
             return;
         }
 
+        // 前の回が仕掛けた移動を止める。全部上がった直後の 1.5 秒に写真を足して
+        // 押し直すと、2回目の途中で前の回のタイマーが画面を移していた
+        if (redirectTimerRef.current) { clearTimeout(redirectTimerRef.current); redirectTimerRef.current = null; }
         setUploading(true);
         track("upload_start", { photo_count: pending.length });
         abortedBySwitchRef.current = false;
@@ -1228,6 +1231,13 @@ function UploadPageInner() {
                         });
                         key = put.key;
                         publicUrl = put.publicUrl;
+                        // **上がった時点で控える。** `onUploaded` で `reservedKey` を
+                        // 下ろしたあと、控えるのがサムネの後（下の 85%）だけだと、
+                        // サムネの途中で「やめる」と本体の鍵がどこにも残らず、押し直すと
+                        // 新しい鍵で上げ直す＝本体が誰にも辿れない実体になっていた
+                        // （2026-12-10 点検）。控えておけば、押し直しは使い回し、
+                        // 写真を外せば `removeItem` が消す
+                        updateItem(item.id, { uploaded: { key, publicUrl } });
                     }
                     updateItem(item.id, { progress: 70 });
 
@@ -1425,7 +1435,21 @@ function UploadPageInner() {
             // **途中でやめた回は保存しない**——半端な枚数で1件できてしまうと、
             // 「やめた」のに投稿が世に出る。上げ終わったぶんは `item.uploaded` に
             // 残るので、押し直せば使い回せる（1枚ずつの経路と同じ）。
-            if (groupMode && group.length > 0 && !cancelled && !signal.aborted) {
+            //
+            // **1枚でも落ちた回も保存しない**（2026-12-10 点検）。以前は上がったぶんだけで
+            // 1件にしていたので、1枚目が落ちると2枚目が表紙になり、**1枚目に書いた題・
+            // 説明・撮影地を捨てて**公開していた（欄は1枚目に結んである）。しかも押し直すと
+            // 残りの1枚が別の投稿になり、2件に割れた。
+            //
+            // **保存しない回は、上げ終わったぶんを「待ち」に戻す。** 戻さないと
+            // 「アップロード中」のまま、外すことも数えることもできずに固まり、
+            // 押し直すと黙って投稿から抜けていた（やめた回も同じ）。`uploaded` は
+            // 残っているので、押し直せば使い回す（表紙も1枚目のまま）
+            const groupIncomplete = groupMode && (cancelled || signal.aborted || failCount > 0);
+            if (groupIncomplete) {
+                for (const g of group) updateItem(g.item.id, { status: "pending", progress: 0 });
+            }
+            if (groupMode && group.length > 0 && !groupIncomplete) {
                 const [cover, ...rest] = group;
                 const c = cover.item;
                 try {
@@ -1514,6 +1538,15 @@ function UploadPageInner() {
                 return;
             }
             if (failCount > 0) track("upload_error", { reason: failReason ?? "other" });
+            // まとめる回で落ちた写真があった＝**まだ何も投稿していない**。下の
+            // 「N 件失敗しました」（N＝選んだ全部）だと、上がった写真まで失敗に見え、
+            // 何をすればよいかも分からない
+            if (groupIncomplete) {
+                showToast(locale === "en"
+                    ? `${failCount} photo(s) couldn't be uploaded, so nothing was posted yet. Try again, or remove those photos and post.`
+                    : `${failCount}枚を上げられなかったため、まだ投稿していません。もう一度押すか、上げられなかった写真を外してから投稿してください`, "error");
+                return;
+            }
             if (successCount > 0 && published) track("upload_complete", { photo_count: successCount });
             if (successCount > 0) {
                 // **まとめた回は「1件の投稿」と言う。** 「5枚アップロード
@@ -1564,7 +1597,16 @@ function UploadPageInner() {
                         : restricted ? (userId ? ROUTES.USER_PROFILE(userId) : "/")
                         : spot && spotPostedRef.current ? `/spots/${spot.slug}?posted=1`
                         : "/";
-                    redirectTimerRef.current = setTimeout(() => router.push(dest), 1500);
+                    // **画面を離れていたら移さない**（2026-12-10 点検）。上げる処理は画面を
+                    // 閉じても続くので、終わったときに別の画面を見ている人を、トップや
+                    // 下書き一覧へ勝手に連れて行っていた（離れたときの後片付けはもう
+                    // 済んでいて、このタイマーを誰も止めない）。待つ間に離れた回も見る
+                    if (!leftPageRef.current) {
+                        redirectTimerRef.current = setTimeout(() => {
+                            redirectTimerRef.current = null;
+                            if (!leftPageRef.current) router.push(dest);
+                        }, 1500);
+                    }
                 }
             }
             if (successCount < pending.length) {
