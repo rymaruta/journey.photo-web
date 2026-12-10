@@ -196,6 +196,134 @@ describe("1件の投稿にまとめる", () => {
         expect(savedBodies(), "やめたのに投稿が1件できている").toHaveLength(0);
     });
 
+    // 🔴 2026-12-10 点検。やめた回、上げ終わった1枚目が「アップロード中」のまま
+    // 固まり（外せない・数えない）、押し直すと**表紙が2枚目になって1枚目が黙って抜けた**
+    it("🔴 途中でやめてから押し直すと、全部の写真で1件になり、表紙は1枚目のまま", async () => {
+        let puts = 0;
+        let hang = true;
+        vi.stubGlobal("fetch", vi.fn((u: string, init?: { signal?: AbortSignal }) => {
+            if (u !== "https://s3/put") return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
+            if (init?.signal?.aborted) return Promise.reject(new DOMException("cancelled", "AbortError"));
+            if (puts++ === 0 || !hang) return Promise.resolve({ ok: true, status: 200 });
+            return new Promise((_res, reject) => {
+                init?.signal?.addEventListener("abort", () => reject(new DOMException("cancelled", "AbortError")));
+            });
+        }));
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        await userEvent.click(groupBox()!);
+        const btn = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(btn).not.toBeDisabled());
+        await userEvent.click(btn);
+        await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
+        await waitFor(() => expect(screen.getByRole("button", { name: /投稿する/ })).not.toBeDisabled());
+        // 1枚目は外せる（固まっていない）
+        expect(screen.getByRole("button", { name: "1枚目を削除" }), "1枚目が「アップロード中」のまま固まっている").not.toBeDisabled();
+
+        hang = false;
+        await publish();
+        await waitFor(() => expect(savedBodies()).toHaveLength(1));
+        const b = savedBodies()[0];
+        expect(b.key, "表紙が1枚目でない（1枚目が投稿から抜けた）").toBe("uploads/me/p0.jpg");
+        expect((b.extraImages as unknown[]).length, "3枚のうち抜けた写真がある").toBe(2);
+    });
+
+    // 🔴 2026-12-10 点検（ブラウザで再現）。1枚目が落ちると2枚目が表紙になり、
+    // **1枚目に書いた題を捨てて**残りだけで公開していた。押し直すと残りの1枚が
+    // 別の投稿になり、2件に割れた
+    it("🔴 1枚でも上げられなかったら投稿せず、押し直すと書いた題のまま全部で1件になる", async () => {
+        let puts = 0;
+        let failFirst = true;
+        vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+            // 画面は S3 への PUT 以外にも fetch を使うので、PUT だけを数える
+            if (url !== "https://s3/put") return { ok: true, status: 200, json: async () => ({}) };
+            const n = puts++;
+            if (failFirst && n === 0) return { ok: false, status: 403 };   // 1枚目の PUT だけ落ちる
+            return { ok: true, status: 200 };
+        }));
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        await userEvent.click(groupBox()!);
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "1枚目に書いた題");
+        const btn = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(btn).not.toBeDisabled());
+        await userEvent.click(btn);
+        await waitFor(() => expect(
+            mockShowToast.mock.calls.some(([m]) => typeof m === "string" && m.includes("まだ投稿していません")),
+        ).toBe(true));
+        expect(savedBodies(), "1枚落ちたのに、残りだけで投稿した").toHaveLength(0);
+
+        failFirst = false;
+        await publish();
+        await waitFor(() => expect(savedBodies()).toHaveLength(1));
+        const b = savedBodies()[0];
+        expect(b.title, "1枚目に書いた題が載っていない").toBe("1枚目に書いた題");
+        expect((b.extraImages as unknown[]).length, "全部で1件になっていない").toBe(2);
+        // 上がった2・3枚目は使い回す（上げ直さない）
+        expect((b.extraImages as Array<{ key: string }>).map((i) => i.key)).toEqual(["uploads/me/p1.jpg", "uploads/me/p2.jpg"]);
+    });
+
+    // 2026-12-10（確かめ役の指摘）。表紙が毎回落ちる写真だと、案内どおり「外してから
+    // 投稿」すると表紙が2枚目に替わり、1枚目に書いた題と説明が黙って消えていた
+    it("🔴 まとめる回に表紙を外したら、書いた題と説明は次の表紙へ移る", async () => {
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        await userEvent.click(groupBox()!);
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "残したい題");
+        await userEvent.type(screen.getByPlaceholderText("キャプション（任意）"), "残したい説明");
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await publish();
+        await waitFor(() => expect(savedBodies()).toHaveLength(1));
+        expect(savedBodies()[0].title, "表紙を外したら題が消えた").toBe("残したい題");
+        expect(savedBodies()[0].description).toBe("残したい説明");
+    });
+
+    // 0d8be425 のレビュー（再現済み）。上限超えで実際はまとめない回にも引き継いでいて、
+    // 1枚目のために書いた題が、2枚目の単独投稿に黙って付いた
+    it("🔴 上限超えでまとめない回は、外した写真の題を別の写真へ移さない", async () => {
+        const { container } = render(<UploadPage />);
+        await pick(container, 2);
+        await userEvent.click(groupBox()!);
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        // 上限+1枚（外すとちょうど上限になり、まとめた1件に戻る——外す**前**で数えないと捕まえられない境界）
+        await userEvent.upload(input, Array.from({ length: PHOTO_IMAGES_MAX - 1 },
+            (_, i) => new File(["x"], `more${i}.jpg`, { type: "image/jpeg" })));
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を選ぶ" }));
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "1枚目だけの題");
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await publish();
+        await waitFor(() => expect(savedBodies().length).toBeGreaterThan(0));
+        expect(savedBodies().map((b) => b.title), "外した写真の題が別の投稿に付いた").not.toContain("1枚目だけの題");
+    });
+
+    it("🔴 2枚まとめて表紙を外したら、残った1枚の投稿に書いた題が付く（境界: まとめていたのは2枚）", async () => {
+        const { container } = render(<UploadPage />);
+        await pick(container, 2);
+        await userEvent.click(groupBox()!);
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "2枚のときの題");
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await publish();
+        await waitFor(() => expect(savedBodies()).toHaveLength(1));
+        expect(savedBodies()[0].title).toBe("2枚のときの題");
+    });
+
+    it("🔴 次の表紙に自分の題があれば上書きせず、空いている説明にだけ移す", async () => {
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        // まとめる前に、2枚目に自分の題を書いておく
+        await userEvent.click(screen.getByRole("button", { name: "2枚目を選ぶ" }));
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "2枚目の題");
+        await userEvent.click(groupBox()!);
+        // まとめた欄（表紙＝1枚目）に書く
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "表紙の題");
+        await userEvent.type(screen.getByPlaceholderText("キャプション（任意）"), "表紙の説明");
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await publish();
+        await waitFor(() => expect(savedBodies()).toHaveLength(1));
+        expect(savedBodies()[0].title, "2枚目が自分で書いた題を上書きした").toBe("2枚目の題");
+        expect(savedBodies()[0].description, "空いていた説明に移っていない").toBe("表紙の説明");
+    });
+
     // 🔴 投稿が1件なら、枠（1000枚）も1件ぶんしか減らない。枚数ぶん引くと
     // 「あと N 枚」が実際より少なく出て、まだ上げられるのに諦めさせる
     it("🔴 まとめた回は、残り枚数が1件ぶんしか減らない", async () => {
