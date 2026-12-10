@@ -16,7 +16,7 @@ import { verifyGoogleIdToken, resetGoogleKeysCache, GoogleTokenError, googleWebC
 import { KEYS_REFETCH_MIN_MS } from "../oidcToken";
 import { consumeTicket, federatedDeps, parseTicketAnswer, unlinkAfterDelete, revokeLinkedTokens } from "../federatedAccount";
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const call = (fn: unknown, event: unknown): Promise<Result> => (fn as any)(event, {}, () => undefined);
 const bodyOf = (r: Result) => JSON.parse(r.body);
@@ -104,9 +104,18 @@ describe("ログイン（POST /auth/google）", () => {
         expect((await signIn()).statusCode).toBe(503);
     });
 
+    it("壊れた本文は 400（Google に話しかけない）", async () => {
+        const res = await call(startGoogleSignin, { body: "{" });
+        expect({ statusCode: res.statusCode, headers: res.headers, body: JSON.parse(res.body) }).toStrictEqual({
+            statusCode: 400, headers: { "Content-Type": "application/json" }, body: { error: "不正なリクエスト" },
+        });
+    });
+
     it("元の nonce を照らして通り、券を返す。券は Cognito のトリガーで1回だけ通る", async () => {
         const res = await signIn({ email: "x@example.com" });
         expect(res.statusCode).toBe(200);
+        // トークンを返す応答なので、どこにもキャッシュさせない（付け忘れの見張り、2026-12-10）
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "no-store" });
         const b = bodyOf(res);
         expect(parseTicketAnswer(b.challengeAnswer)).toMatchObject({ provider: "google", sub: "1098765432101234567890" });
         expect(await consumeTicket(b.challengeAnswer, b.username, "sub-new")).toBe(true);
