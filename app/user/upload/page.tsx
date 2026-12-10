@@ -1085,12 +1085,27 @@ function UploadPageInner() {
             // 欄は表紙（まだ上げていない写真の先頭）に結んであるので、引き継がないと、
             // 表紙が上げられなかったときに案内どおり「外してから投稿」すると、書いた文が
             // 黙って消えていた。次の表紙に自分の文があるときは上書きしない。
-            // 撮影地は写真ごとの GPS から入るので引き継がない（別の場所の名前になりうる）
+            // 撮影地は写真ごとの GPS から入るので引き継がない（別の場所の名前になりうる）。
+            //
+            // **引き継ぐのは、外す時点で欄が本当に表紙に結ばれていた回だけ**——画面の
+            // `groupMode` と同じ条件（未投稿が2枚以上・上限以内）。`asOnePost` だけで見ると、
+            // 上限超えで実際はまとめない回（1枚ずつの投稿）に、1枚目のために書いた題が
+            // 2枚目の単独投稿へ黙って付いた（0d8be425 のレビューで再現）。
+            // **欄ごとに見る**——共有シートから来た写真は説明（共有の文）を持つので、
+            // 「両方空なら」だと書いた題が引き継がれずに消えた
             const isOpen = (x: Item) => x.status === "pending" || x.status === "error";
-            if (asOnePost && it && prev.find(isOpen)?.id === id) {
+            const openBefore = prev.filter(isOpen).length;
+            const wasGrouped = asOnePost && openBefore > 1 && openBefore <= PHOTO_IMAGES_MAX;
+            if (wasGrouped && it && prev.find(isOpen)?.id === id) {
                 const next = rest.find(isOpen);
-                if (next && !next.title && !next.description && (it.title || it.description)) {
-                    return rest.map((x) => (x.id === next.id ? { ...x, title: it.title, description: it.description } : x));
+                const title = next && !next.title ? it.title : "";
+                const description = next && !next.description ? it.description : "";
+                if (next && (title || description)) {
+                    return rest.map((x) => (x.id === next.id ? {
+                        ...x,
+                        ...(title ? { title } : {}),
+                        ...(description ? { description } : {}),
+                    } : x));
                 }
             }
             return rest;

@@ -278,6 +278,40 @@ describe("1件の投稿にまとめる", () => {
         expect(savedBodies()[0].description).toBe("残したい説明");
     });
 
+    // 0d8be425 のレビュー（再現済み）。上限超えで実際はまとめない回にも引き継いでいて、
+    // 1枚目のために書いた題が、2枚目の単独投稿に黙って付いた
+    it("🔴 上限超えでまとめない回は、外した写真の題を別の写真へ移さない", async () => {
+        const { container } = render(<UploadPage />);
+        await pick(container, 2);
+        await userEvent.click(groupBox()!);
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        await userEvent.upload(input, Array.from({ length: PHOTO_IMAGES_MAX },
+            (_, i) => new File(["x"], `more${i}.jpg`, { type: "image/jpeg" })));
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を選ぶ" }));
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "1枚目だけの題");
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await publish();
+        await waitFor(() => expect(savedBodies().length).toBe(PHOTO_IMAGES_MAX + 1));
+        expect(savedBodies().map((b) => b.title), "外した写真の題が別の投稿に付いた").not.toContain("1枚目だけの題");
+    });
+
+    it("🔴 次の表紙に自分の題があれば上書きせず、空いている説明にだけ移す", async () => {
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        // まとめる前に、2枚目に自分の題を書いておく
+        await userEvent.click(screen.getByRole("button", { name: "2枚目を選ぶ" }));
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "2枚目の題");
+        await userEvent.click(groupBox()!);
+        // まとめた欄（表紙＝1枚目）に書く
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "表紙の題");
+        await userEvent.type(screen.getByPlaceholderText("キャプション（任意）"), "表紙の説明");
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await publish();
+        await waitFor(() => expect(savedBodies()).toHaveLength(1));
+        expect(savedBodies()[0].title, "2枚目が自分で書いた題を上書きした").toBe("2枚目の題");
+        expect(savedBodies()[0].description, "空いていた説明に移っていない").toBe("表紙の説明");
+    });
+
     // 🔴 投稿が1件なら、枠（1000枚）も1件ぶんしか減らない。枚数ぶん引くと
     // 「あと N 枚」が実際より少なく出て、まだ上げられるのに諦めさせる
     it("🔴 まとめた回は、残り枚数が1件ぶんしか減らない", async () => {
