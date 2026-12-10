@@ -1,12 +1,11 @@
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { listPhotos, listPhotosByUser, getPhotoById, listAllPhotosForAdmin } from "./ddb-photos";
 import { isAdmin } from "./auth";
+import { JSON_HEADERS, NO_STORE, json, jsonError } from "../../api-user/src/http";
 import type { Photo } from "./types";
 
-const JSON_HEADERS = {
-    "Content-Type": "application/json",
-    "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
-};
+/** 公開の一覧と1枚の答えに付ける共有キャッシュ（`json` の3つ目に渡す） */
+const PUBLIC_CACHE = { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" };
 
 /**
  * 公開一覧の使い回し（同じ Lambda インスタンス内だけ）。
@@ -121,8 +120,7 @@ export const getPhotos: APIGatewayProxyHandlerV2 = async (event) => {
             const photos = await listPhotosByUser(userId);
             // 1人ぶんの一覧では元の写真が公開か分からないので、`inspiredBy` は載せない
             // （空の集合で絞る＝全部落ちる）
-            return { statusCode: 200, headers: JSON_HEADERS,
-                body: JSON.stringify(pruneInspiredBy(photos.filter((p) => !isRestricted(p)).map(stripPrivate), new Set())) };
+            return json(200, pruneInspiredBy(photos.filter((p) => !isRestricted(p)).map(stripPrivate), new Set()), PUBLIC_CACHE);
         }
         const now = Date.now();
         if (!listCache || now - listCache.at >= LIST_CACHE_TTL_MS) {
@@ -130,24 +128,25 @@ export const getPhotos: APIGatewayProxyHandlerV2 = async (event) => {
             listCache = { at: now, json: JSON.stringify(
                 pruneInspiredBy(visible, new Set(visible.map((p) => p.id)))) };
         }
-        return { statusCode: 200, headers: JSON_HEADERS, body: listCache.json };
+        // 本文は控えた JSON の文字列をそのまま返す（`json` に渡すと二重に文字列にしてしまう）
+        return { statusCode: 200, headers: { ...JSON_HEADERS, ...PUBLIC_CACHE }, body: listCache.json };
     } catch (e) {
         console.error("getPhotos error:", e);
-        return { statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "写真の取得に失敗しました" }) };
+        return jsonError(500, "写真の取得に失敗しました");
     }
 };
 
 export const getPhoto: APIGatewayProxyHandlerV2 = async (event) => {
     const id = event.pathParameters?.id;
     if (!id) {
-        return { statusCode: 400, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "IDが必要です" }) };
+        return jsonError(400, "IDが必要です");
     }
     // このテーブルには写真以外（通知 notifs#... / コメント comments#... /
     // フォロー関係 following#... など）も同じキー空間に入っている。
     // それらは published を持たないため、published のチェックだけでは素通りし、
     // 認証なしで他人の通知やフォロー関係が読めてしまう。
     if (id.includes("#")) {
-        return { statusCode: 404, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "写真が見つかりません" }) };
+        return jsonError(404, "写真が見つかりません");
     }
     try {
         const photo = await getPhotoById(id);
@@ -176,12 +175,12 @@ export const getPhoto: APIGatewayProxyHandlerV2 = async (event) => {
         // **ここに2つ目の判定を書かない。**
         if (!photo || !photo.src || photo.published === false || photo.story === true
             || isRestricted(photo)) {
-            return { statusCode: 404, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify(stripPrivate(photo)) };
+        return json(200, stripPrivate(photo), PUBLIC_CACHE);
     } catch (e) {
         console.error("getPhoto error:", e);
-        return { statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "写真の取得に失敗しました" }) };
+        return jsonError(500, "写真の取得に失敗しました");
     }
 };
 
@@ -194,18 +193,14 @@ export const getPhoto: APIGatewayProxyHandlerV2 = async (event) => {
  */
 export const getPhotosForAdmin: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event): Promise<APIGatewayProxyStructuredResultV2> => {
     if (!isAdmin(event)) {
-        return { statusCode: 403, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "権限がありません" }) };
+        return jsonError(403, "権限がありません");
     }
     try {
         const photos = await listAllPhotosForAdmin();
-        return {
-            statusCode: 200,
-            // 管理者個別のレスポンス。下書きが混ざるので共有キャッシュには載せない
-            headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" },
-            body: JSON.stringify(photos),
-        };
+        // 管理者個別のレスポンス。下書きが混ざるので共有キャッシュには載せない
+        return json(200, photos, NO_STORE);
     } catch (e) {
         console.error("getPhotosForAdmin error:", e);
-        return { statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "写真の取得に失敗しました" }) };
+        return jsonError(500, "写真の取得に失敗しました");
     }
 };

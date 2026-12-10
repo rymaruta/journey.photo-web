@@ -1,24 +1,29 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped } from "../../../api-user/src/__tests__/fixtures/responseShape";
+
+// 返った応答の形を毎回照らす（`api-user/src/__tests__/fixtures/responseShape.ts`）。公開の答えは共有キャッシュつき
+const PUBLIC_RULES = { ok: { "Content-Type": "application/json", "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } };
 
 const mockListPhotos = vi.hoisted(() => vi.fn());
 const mockListPhotosByUser = vi.hoisted(() => vi.fn());
 
 const mockGetPhotoById = vi.hoisted(() => vi.fn());
+const mockListAll = vi.hoisted(() => vi.fn());
 vi.mock("../ddb-photos", () => ({
     listPhotos: mockListPhotos,
     listPhotosByUser: mockListPhotosByUser,
     getPhotoById: mockGetPhotoById,
-    listAllPhotosForAdmin: vi.fn(),
+    listAllPhotosForAdmin: mockListAll,
 }));
 
 vi.stubEnv("PHOTOS_TABLE", "photos-test");
-const { getPhotos, getPhoto, resetPhotosCache, stripPrivate, PRIVATE_FIELDS } = await import("../photos");
+const { getPhotos, getPhoto, getPhotosForAdmin, resetPhotosCache, stripPrivate, PRIVATE_FIELDS } = await import("../photos");
 
 type Result = { statusCode: number; body: string; headers?: Record<string, string> };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (event: unknown): Promise<Result> => (getPhotos as any)(event);
+const invoke = (event: unknown): Promise<Result> => (shaped(getPhotos, PUBLIC_RULES) as any)(event);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invokeOne = (event: unknown): Promise<Result> => (getPhoto as any)(event);
+const invokeOne = (event: unknown): Promise<Result> => (shaped(getPhoto, PUBLIC_RULES) as any)(event);
 
 beforeEach(() => {
     resetPhotosCache();
@@ -288,5 +293,47 @@ describe("getPhotos: inspiredBy は元の写真が一覧に居るときだけ", 
         mockListPhotosByUser.mockResolvedValue([{ id: "a", src: "s", inspiredBy: "src-1" }]);
         const rows = JSON.parse((await invoke({ queryStringParameters: { userId: "u1" } })).body) as Record<string, unknown>[];
         expect("inspiredBy" in rows[0]).toBe(false);
+    });
+});
+
+// 応答そのものを照らす（付け忘れの見張り、2026-12-10）
+describe("応答の形", () => {
+    const J = { "Content-Type": "application/json" };
+    const err = (statusCode: number, error: string) => ({ statusCode, headers: J, body: JSON.stringify({ error }) });
+    const admin = (groups: string) => ({ requestContext: { authorizer: { jwt: { claims: { sub: "a", "cognito:groups": groups } } } } });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const forAdmin = (e: unknown): Promise<Result> => (getPhotosForAdmin as any)(e);
+    const quietly = async <T>(fn: () => Promise<T>): Promise<T> => {
+        const q = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        try { return await fn(); } finally { q.mockRestore(); }
+    };
+
+    it("getPhotosForAdmin: 管理者でなければ 403、管理者には下書きごと本人向けで、読めなければ 500", async () => {
+        expect(await forAdmin(admin("[user]"))).toStrictEqual(err(403, "権限がありません"));
+        mockListAll.mockResolvedValueOnce([{ id: "d1", published: false }]);
+        expect(await forAdmin(admin("[admin]"))).toStrictEqual({
+            statusCode: 200, headers: { ...J, "Cache-Control": "private, no-store" }, body: '[{"id":"d1","published":false}]',
+        });
+        mockListAll.mockRejectedValueOnce(new Error("boom"));
+        expect(await quietly(() => forAdmin(admin("[admin]")))).toStrictEqual(err(500, "写真の取得に失敗しました"));
+    });
+
+    it("getPhotos と getPhoto の失敗は {\"error\"} だけ", async () => {
+        mockListPhotos.mockRejectedValueOnce(new Error("boom"));
+        expect(await quietly(() => invoke({}))).toStrictEqual(err(500, "写真の取得に失敗しました"));
+        expect(await invokeOne({})).toStrictEqual(err(400, "IDが必要です"));
+        expect(await invokeOne({ pathParameters: { id: "notifs#a" } })).toStrictEqual(err(404, "写真が見つかりません"));
+        mockGetPhotoById.mockResolvedValueOnce(undefined);
+        expect(await invokeOne({ pathParameters: { id: "p9" } })).toStrictEqual(err(404, "写真が見つかりません"));
+        mockGetPhotoById.mockRejectedValueOnce(new Error("boom"));
+        expect(await quietly(() => invokeOne({ pathParameters: { id: "p9" } }))).toStrictEqual(err(500, "写真の取得に失敗しました"));
+    });
+
+    it("一覧は控えから返した回も、同じ共有キャッシュのヘッダー", async () => {
+        const first = await invoke({});
+        const second = await invoke({});
+        expect(second).toStrictEqual(first);
+        expect(second.headers).toStrictEqual(PUBLIC_RULES.ok);
+        expect((await invoke({ queryStringParameters: { userId: "u2" } })).headers).toStrictEqual(PUBLIC_RULES.ok);
     });
 });

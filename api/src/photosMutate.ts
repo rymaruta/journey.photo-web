@@ -16,6 +16,7 @@ import {
     sanitizeExif, sanitizeText, sanitizeDate, dateWasRejected, sanitizeTags,
     sanitizeTitle, sanitizeDescription, sameStoredValue,
 } from "./sanitize";
+import { json, jsonError, readJsonBody } from "../../api-user/src/http";
 
 const s3 = new S3Client({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 // **未設定なら起動時に止める。** `?? ""` / `!` にしていた頃は、環境変数が
@@ -25,7 +26,6 @@ const s3 = new S3Client({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 // 取り返しのつかない削除なので「分からないなら止める」に倒す
 // （profile.ts と同じ扱い。CLAUDE.md の方針）。
 const UPLOAD_BUCKET = requireEnv("UPLOAD_BUCKET");
-const JSON_HEADERS = { "Content-Type": "application/json" };
 
 /**
  * body から書き換えてよい項目だけを取り出し、**値も整える**（undefined は「触らない」）。
@@ -81,7 +81,7 @@ export function pickEditableFields(
 export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const id = event.pathParameters?.id;
     if (!id) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "IDが必要です" }) };
+        return jsonError(400, "IDが必要です");
     }
     // このテーブルには写真以外（通知 notifs#... / コメント comments#... /
     // フォロー関係 following#... など）も同じキー空間に入っている。
@@ -90,27 +90,24 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     // なので、**管理者だけ**が `PUT /photos/notifs%23<sub>` で他人の通知文書に
     // title を生やしたり、`DELETE` で丸ごと消したりできた（元に戻せない）。
     if (id.includes("#")) {
-        return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+        return jsonError(404, "写真が見つかりません");
     }
 
-    let body: Record<string, unknown>;
-    try {
-        body = JSON.parse(event.body ?? "{}") as Record<string, unknown>;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    const parsed = readJsonBody<Record<string, unknown>>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     // 読めない撮影日は断る（ユーザーAPI側と同じ。理由はあちらのコメント）。
     // **写真を読みに行く前**——api-user と位置を揃える（片方だけ後ろだと、
     // 同じリクエストが 400 と 404/403 に割れる）
     if (dateWasRejected(body.date)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "撮影日が正しくありません（日付として読み取れないか、1990年より前・未来の日付です）" }) };
+        return jsonError(400, "撮影日が正しくありません（日付として読み取れないか、1990年より前・未来の日付です）");
     }
 
     try {
         const photo = await getPhotoById(id);
         if (!photo) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
 
         const callerId = getCallerUserId(event);
@@ -119,7 +116,7 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 無いと「持ち主が空の行 × sub の無いトークン」で "" === "" が
         // 成立して所有チェックを通過する（callerId の "" 化で薄くなった一枚）
         if (!isAdmin(event) && (!ownerId || ownerId !== callerId)) {
-            return { statusCode: 403, headers: JSON_HEADERS, body: JSON.stringify({ error: "編集権限がありません" }) };
+            return jsonError(403, "編集権限がありません");
         }
         // ストーリーはこのAPIの対象外。published:true を書き込むと
         // 永久の写真ページになり、24時間後の期限切れ掃除が実体だけ消して
@@ -127,7 +124,7 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 許しているので、写真ギャラリーに動画を差し込む経路にもなる。
         // ユーザーAPI側（api-user/src/photoUpdate.ts）と同じ扱いにする。
         if (photo.story === true) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
 
         // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。対の `api-user/src/photoUpdate.ts` と同じ線:
@@ -236,14 +233,10 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // （両方立つときは強い方＝隠せていない方を出す）。
         const staticPageExists = stored.published !== false || stored.staticStale === true;
         const staticOutdated = metaRemoved && staticPageExists && !dispatched;
-        return {
-            statusCode: 200,
-            headers: JSON_HEADERS,
-            body: JSON.stringify(
-                hiding && !dispatched ? { success: true, photo: updated, staticStale: true }
-                    : staticOutdated ? { success: true, photo: updated, staticOutdated: true }
-                        : { success: true, photo: updated }),
-        };
+        return json(200,
+            hiding && !dispatched ? { success: true, photo: updated, staticStale: true }
+                : staticOutdated ? { success: true, photo: updated, staticOutdated: true }
+                    : { success: true, photo: updated });
     } catch (e) {
         // 条件が外れた＝Get と Update の間に写真が消えた。
         // 対の api-user/src/photoUpdate.ts と同じく 404 で返す
@@ -251,17 +244,17 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 条件（attribute_exists(id)）は揃えてあったのに、エラーの
         // 読み替えだけ揃っていなかった（調査ラウンド2の指摘）。
         if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
         console.error("updatePhoto error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "更新に失敗しました" }) };
+        return jsonError(500, "更新に失敗しました");
     }
 };
 
 export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const id = event.pathParameters?.id;
     if (!id) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "IDが必要です" }) };
+        return jsonError(400, "IDが必要です");
     }
     // このテーブルには写真以外（通知 notifs#... / コメント comments#... /
     // フォロー関係 following#... など）も同じキー空間に入っている。
@@ -270,13 +263,13 @@ export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     // なので、**管理者だけ**が `PUT /photos/notifs%23<sub>` で他人の通知文書に
     // title を生やしたり、`DELETE` で丸ごと消したりできた（元に戻せない）。
     if (id.includes("#")) {
-        return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+        return jsonError(404, "写真が見つかりません");
     }
 
     try {
         const photo = await getPhotoById(id);
         if (!photo) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "写真が見つかりません" }) };
+            return jsonError(404, "写真が見つかりません");
         }
 
         const callerId = getCallerUserId(event);
@@ -285,7 +278,7 @@ export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 無いと「持ち主が空の行 × sub の無いトークン」で "" === "" が
         // 成立して所有チェックを通過する（callerId の "" 化で薄くなった一枚）
         if (!isAdmin(event) && (!ownerId || ownerId !== callerId)) {
-            return { statusCode: 403, headers: JSON_HEADERS, body: JSON.stringify({ error: "削除権限がありません" }) };
+            return jsonError(403, "削除権限がありません");
         }
 
         // S3 から画像ファイルを削除する。**消せなければ行も消さない。**
@@ -403,7 +396,7 @@ export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 失敗しても削除は成功として扱う（`invalidateUploads` は投げない）。
         await invalidateUploads(deleted, `deletePhoto(${id})`);
         if (s3Failures > 0) {
-            return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "画像の削除を完了できませんでした。時間をおいてもう一度お試しください" }) };
+            return jsonError(500, "画像の削除を完了できませんでした。時間をおいてもう一度お試しください");
         }
 
         // 元のストーリーも消す（返信の文書を先に。`deleteMyPhoto` と同じ順序）。
@@ -470,15 +463,9 @@ export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             staticStale = !await requestSiteRebuild(`photo deleted: ${id}`);
         }
 
-        return {
-            statusCode: 200,
-            headers: JSON_HEADERS,
-            body: JSON.stringify(staticStale
-                ? { success: true, staticStale: true }
-                : { success: true }),
-        };
+        return json(200, staticStale ? { success: true, staticStale: true } : { success: true });
     } catch (e) {
         console.error("deletePhoto error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "削除に失敗しました" }) };
+        return jsonError(500, "削除に失敗しました");
     }
 };
