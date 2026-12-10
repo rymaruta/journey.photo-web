@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getUserId, isAdmin, parseGroupsClaim, jsonError, JSON_HEADERS } from "../http";
+import { getUserId, isAdmin, parseGroupsClaim, jsonError, JSON_HEADERS, json, NO_STORE, readJsonBody, BAD_REQUEST_MESSAGE } from "../http";
 
 // これは api/src/auth.ts の**複製**で、あちらにだけテストがある
 // （api/src/__tests__/auth.test.ts）。2つが食い違っても気づけない状態だった。
@@ -77,5 +77,64 @@ describe("jsonError", () => {
         expect(res.statusCode).toBe(404);
         expect(res.headers).toEqual(JSON_HEADERS);
         expect(JSON.parse(res.body)).toEqual({ error: "写真が見つかりません" });
+    });
+});
+
+describe("json", () => {
+    it("手で書いていた形と1文字も違わない（ヘッダーなし）", () => {
+        const payload = { ok: true, items: [1, "二"], nested: { a: null } };
+        expect(json(200, payload)).toStrictEqual({
+            statusCode: 200,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+    });
+
+    it("足すヘッダーは Content-Type のあとに並ぶ（手書きの `{ ...JSON_HEADERS, ... }` と同じ順）", () => {
+        const res = json(200, { photoIds: [] }, NO_STORE);
+        expect(res.headers).toStrictEqual({ ...JSON_HEADERS, "Cache-Control": "private, no-store" });
+        expect(Object.keys(res.headers)).toEqual(["Content-Type", "Cache-Control"]);
+        expect(res.body).toBe('{"photoIds":[]}');
+    });
+
+    it("CORS のヘッダーは足さない（API Gateway が付ける）", () => {
+        const res = json(404, { error: "x" }, { "Cache-Control": "public, s-maxage=30" });
+        expect(Object.keys(res.headers).some((k) => k.toLowerCase().startsWith("access-control-"))).toBe(false);
+        expect(Object.keys(jsonError(400, "x").headers).some((k) => k.toLowerCase().startsWith("access-control-"))).toBe(false);
+    });
+
+    it("足すヘッダーで JSON_HEADERS を書き換えない", () => {
+        json(200, {}, NO_STORE);
+        expect(JSON_HEADERS).toStrictEqual({ "Content-Type": "application/json" });
+    });
+});
+
+describe("readJsonBody", () => {
+    it("JSON の本文を読む", () => {
+        const r = readJsonBody<{ token?: unknown }>({ body: '{"token":"abc"}' });
+        expect(r).toStrictEqual({ ok: true, body: { token: "abc" } });
+    });
+
+    it("本文が無い（undefined・null）ときは {} として読む", () => {
+        expect(readJsonBody({})).toStrictEqual({ ok: true, body: {} });
+        expect(readJsonBody({ body: null })).toStrictEqual({ ok: true, body: {} });
+    });
+
+    it.each(["", "{", "not json", '{"a":1,}', "{'a':1}"])("壊れた本文 %j は 400「不正なリクエスト」", (raw) => {
+        const r = readJsonBody({ body: raw });
+        expect(r.ok).toBe(false);
+        if (r.ok) return;
+        // 手で書いていた `jsonError(400, "不正なリクエスト")` と同じ応答
+        expect(r.response).toStrictEqual(jsonError(400, BAD_REQUEST_MESSAGE));
+        expect(r.response).toStrictEqual({
+            statusCode: 400,
+            headers: { "Content-Type": "application/json" },
+            body: '{"error":"不正なリクエスト"}',
+        });
+    });
+
+    it("中身の形は確かめない（JSON として読めれば通す。欄ごとの確かめは呼ぶ側）", () => {
+        expect(readJsonBody({ body: "[1,2]" })).toStrictEqual({ ok: true, body: [1, 2] });
+        expect(readJsonBody({ body: "null" })).toStrictEqual({ ok: true, body: null });
     });
 });

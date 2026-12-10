@@ -1,6 +1,6 @@
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { getUserId, jsonError, JSON_HEADERS, type AuthedEvent } from "./http";
+import { getUserId, jsonError, json, readJsonBody, type AuthedEvent } from "./http";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { assertLiveCaller } from "./liveCaller";
 
@@ -149,12 +149,9 @@ export const registerDevice: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
     const gone = await assertLiveCaller(userId);
     if (gone) return gone;
 
-    let body: { token?: unknown; pushKeys?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ token?: unknown; pushKeys?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     const token = typeof body.token === "string" ? normalizeDeviceToken(body.token) : "";
     if (!isDeviceToken(token)) return jsonError(400, "端末のトークンが不正です");
     // 文言の段（`PUSH_KEYS_LATEST`）。数でなければ段 1（古いアプリは送らない）
@@ -189,7 +186,7 @@ export const registerDevice: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
         console.error(`registerDevice error（${userId}）:`, e);
         return jsonError(500, "登録できませんでした");
     }
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+    return json(200, { ok: true });
 };
 
 /**
@@ -255,18 +252,15 @@ export const unregisterDevice: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
     const userId = getUserId(event as AuthedEvent);
     if (!userId) return jsonError(401, "認証が必要です");
 
-    let body: { token?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ token?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     const token = typeof body.token === "string" ? normalizeDeviceToken(body.token) : "";
     // **無いトークンを外せと言われても 200。** ログアウトの後始末なので、
     // ここで止めると「ログアウトできない」になる
     if (!isDeviceToken(token)) {
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+        return json(200, { ok: true });
     }
     await forgetTokens(userId, [token]);
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+    return json(200, { ok: true });
 };
