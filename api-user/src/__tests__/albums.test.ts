@@ -33,6 +33,7 @@ const authed = (sub: string, body?: unknown, path?: Record<string, string>) => (
 /** 送られた各コマンドの入力（コンストラクタが持っている） */
 const inputs = () => mockSend.mock.calls.map((c) => (c[0] as { input: Record<string, unknown> }).input);
 const bodyOf = (r: Result) => JSON.parse(r.body);
+const J = { "Content-Type": "application/json" };
 
 beforeEach(() => { mockSend.mockReset().mockResolvedValue({}); });
 
@@ -59,6 +60,7 @@ describe("createAlbum", () => {
         mockSend.mockResolvedValueOnce({ Item: { albumIds: [] } });   // 既存の一覧
         const r = await call(createAlbum, authed("u1", { title: "北欧の冬" }));
         expect(r.statusCode).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
         const ins = inputs();
         const album = ins.find((i) => String((i.Item as { id?: string })?.id ?? "").startsWith("album#"));
         const member = ins.find((i) => String((i.Item as { id?: string })?.id ?? "").startsWith("albummember#"));
@@ -126,6 +128,7 @@ describe("listAlbums", () => {
             .mockResolvedValueOnce({ Item: { id: "album#a2", ownerId: "other", title: "他人の" } });
         const r = await call(listAlbums, authed("u1"));
         expect(bodyOf(r).albums.map((a: { id: string }) => a.id)).toEqual(["a1"]);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
     });
 
     // 消えたアルバムの ID が一覧に残っていても、開けない何かを画面に出さない
@@ -162,6 +165,7 @@ describe("createInvite", () => {
         mockSend.mockResolvedValueOnce({ Item: { id: "album#a1", ownerId: "u1" } });
         const r = await call(createInvite, authed("u1", undefined, { id: "a1" }));
         expect(r.statusCode).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
         const { token, expiresAt } = bodyOf(r);
         expect(isValidInviteToken(token), "形が招待トークンになっていない").toBe(true);
         expect(Date.parse(expiresAt)).toBeGreaterThan(Date.now());
@@ -219,6 +223,7 @@ describe("revokeInvite", () => {
         mockSend.mockResolvedValueOnce({ Item: { id: "album#a1", ownerId: "u1", inviteToken: tok } });
         const r = await call(revokeInvite, authed("u1", undefined, { id: "a1" }));
         expect(r.statusCode).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
         expect(inputs().some((i) => String((i.Key as { id?: string })?.id ?? "") === `invite#${tok}`)).toBe(true);
         expect(inputs().some((i) => String(i.UpdateExpression ?? "").includes("REMOVE inviteToken"))).toBe(true);
     });
@@ -226,7 +231,8 @@ describe("revokeInvite", () => {
     // 押し直しても同じ結果になる（既に無いものを消してもエラーにしない）
     it("リンクが無くても成功で返す", async () => {
         mockSend.mockResolvedValueOnce({ Item: { id: "album#a1", ownerId: "u1" } });
-        expect((await call(revokeInvite, authed("u1", undefined, { id: "a1" }))).statusCode).toBe(200);
+        const r = await call(revokeInvite, authed("u1", undefined, { id: "a1" }));
+        expect(r).toStrictEqual({ statusCode: 200, headers: J, body: '{"ok":true}' });
     });
 });
 
@@ -316,6 +322,7 @@ describe("joinAlbum（参加はログインが要る）", () => {
             .mockResolvedValueOnce({});                       // まだメンバーでない
         const r = await call(joinAlbum, authed("u1", undefined, { token: "a".repeat(32) }));
         expect(r.statusCode).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
         const put = inputs().find((i) => String((i.Item as { id?: string })?.id ?? "") === "albummember#a1#u1");
         expect(put, "参加の印を書いていない").toBeTruthy();
         // **二重に入れない**（同時に2回押されても印は1つ）
@@ -337,6 +344,7 @@ describe("joinAlbum（参加はログインが要る）", () => {
         const r = await call(joinAlbum, authed("u1", undefined, { token: "a".repeat(32) }));
         expect(r.statusCode).toBe(200);
         expect(bodyOf(r).already).toBe(true);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
         expect(inputs().some((i) => i.Item), "何か書いている").toBe(false);
     });
 
@@ -594,6 +602,13 @@ describe("renameAlbum", () => {
         expect(r.statusCode).toBe(401);
     });
 
+    // 本文の読みを共通の関数に寄せたとき、400 の配線を見張る（2026-12-10）
+    it("壊れた JSON は 400（書きに行かない）", async () => {
+        const r = await call(albumsModule.renameAlbum, authed("u1", "{", { id: "a1" }));
+        expect(r).toStrictEqual({ statusCode: 400, headers: J, body: '{"error":"不正なリクエスト"}' });
+        expect(mockSend).not.toHaveBeenCalled();
+    });
+
     it("名前が空なら 400（書きに行かない）", async () => {
         const r = await call(albumsModule.renameAlbum, authed("u1", { title: "  " }, { id: "a1" }));
         expect(r.statusCode).toBe(400);
@@ -603,6 +618,7 @@ describe("renameAlbum", () => {
     it("持ち主だけが変えられる（条件に ownerId が入る）", async () => {
         const r = await call(albumsModule.renameAlbum, authed("u1", { title: "夏の旅" }, { id: "a1" }));
         expect(r.statusCode).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
         const i = inputs()[0];
         expect(String(i.UpdateExpression)).toContain("title = :t");
         // **Get してから Update だと、その間に持ち主が変わる筋が残る**
@@ -642,6 +658,7 @@ describe("deleteAlbum", () => {
         });
         const r = await call(albumsModule.deleteAlbum, authed("u1", undefined, { id: "a1" }));
         expect(r.statusCode).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
         const del = deletedIds();
         expect(del, "本体を消していない").toContain("album#a1");
         // **参加の印は一覧からしか辿れない**（前方一致で列挙できないテーブル）
@@ -705,6 +722,7 @@ describe("deleteAlbum: 途中で切れたあと、押し直して直せる", () 
         });
         const r = await call(albumsModule.deleteAlbum, authed("u1", undefined, { id: "a1" }));
         expect(r.statusCode, "押し直しても直らない").toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
         const fix = inputs().find((i) => String(i.UpdateExpression ?? "").includes("albumIds = :next"));
         expect(fix, "一覧を掃除していない").toBeTruthy();
         expect((fix!.ExpressionAttributeValues as Record<string, unknown>)[":next"]).toEqual(["a2"]);
@@ -750,6 +768,7 @@ describe("deleteAlbum / listAlbums: 結果整合の読み損ねで消さない",
         mockSend.mockImplementation(staleThenFound("a1", { id: "album#a1", ownerId: "u1", title: "北欧", memberIds: ["u1"] }));
         const r = await call(albumsModule.deleteAlbum, authed("u1", undefined, { id: "a1" }));
         expect(r.statusCode).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
         // **コマンドの種類まで見る。** 「album#a1 を触った」だけだと
         // 最初の GetCommand が当たって、何も検証しない判定になる
         const del = mockSend.mock.calls.some((c) => {
@@ -849,6 +868,7 @@ describe("deleteAlbum / listAlbums: 結果整合の読み損ねで消さない",
         });
         const r = await call(albumsModule.deleteAlbum, authed("u1", undefined, { id: "a1" }));
         expect(r.statusCode, "消えているのに失敗と言っている").toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual(J);
     });
 
     it("強整合で見つかった ID は外さない（作った直後を消さない）", async () => {

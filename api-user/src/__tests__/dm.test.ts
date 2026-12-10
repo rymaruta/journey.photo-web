@@ -84,6 +84,12 @@ beforeEach(() => {
             return { Responses: { [USERS]: keys.map((k) => users[k]).filter(Boolean) } };
         }
         if (cmd === "UpdateCommand" && c.input.ReturnValues === "ALL_NEW") return { Attributes: rows[c.input.Key.id] };
+        // 通報の行は DynamoDB と同じく上書きし、`ALL_OLD` なら前の行を返す（通報の知らせの1回だけ・`saveReport`）
+        if (cmd === "PutCommand" && String(c.input.Item?.id).startsWith("dmreport#")) {
+            const old = rows[c.input.Item.id];
+            rows[c.input.Item.id] = c.input.Item;
+            return c.input.ReturnValues === "ALL_OLD" && old ? { Attributes: old } : {};
+        }
         return {};
     });
     mockReadLive.mockReset().mockImplementation(async (uid: string) => ({ row: { userId: uid, displayName: "旅人A" } }));
@@ -922,6 +928,44 @@ describe("通報（POST /dm/{id}/report）", () => {
         expect(put.Item.messages[0].text).toBe("本文5");
         expect(put.Item.messages.at(-1).text).toBe("本文24");
         expect(put.ConditionExpression, "押し直しは上書き").toBeUndefined();
+    });
+
+    it("🔴 運営の窓口へ1回だけ知らせる。本文に通の中身を入れず、送れなくても成功（札 journey.photo-ios#850）", async () => {
+        const { expectReportNotice } = await import("./fixtures/reportNoticeCheck");
+        await expectReportNotice({
+            call: () => invoke(handler, ev("POST /dm/{id}/report", ME, { id: CONV, body: { reason: "harassment", note: "補足の秘密" } })),
+            kind: "メッセージ（DM）", target: PEER, key: `dmreport#${CONV}#${ME}`,
+            secrets: ["補足の秘密", "本文24", "本文5", "旅人B", "tabi_b"],
+            reset: () => { delete rows[`dmreport#${CONV}#${ME}`]; },
+        });
+    });
+
+    it("🔴 後から新しい通が来て通報し直したら、前の写しの通を残して新しい通を足し、もう一度知らせる（2026-12-10 判断）", async () => {
+        const { reportNoticeDeps } = await import("../reportNotice");
+        const orig = { ...reportNoticeDeps };
+        const sent: string[] = [];
+        Object.assign(reportNoticeDeps, { to: () => "ops@example.test", from: () => "no-reply@example.test", send: async (_f: string, m: { text: string }) => { sent.push(m.text); } });
+        try {
+            const post = (reason = "harassment") => invoke(handler, ev("POST /dm/{id}/report", ME, { id: CONV, body: { reason } }));
+            expect((await post()).statusCode).toBe(200);
+            // 理由だけ選び直しても送らない
+            expect((await post("spam")).statusCode).toBe(200);
+            expect(sent).toHaveLength(1);
+            // 相手が新しい通を送った（前の写しの最古の通は、会話から流れて消えた）
+            rows[KEY] = convRow([...many().slice(10), msg(PEER, "あとの通", "2026-11-09T00:01:00.000Z", "rep-9999")]);
+            expect((await post()).statusCode).toBe(200);
+            expect(sent, "指す通が変わったのに送っていない").toHaveLength(2);
+            const copy = rows[`dmreport#${CONV}#${ME}`] as { messages: { id: string; text: string }[] };
+            const ids = copy.messages.map((m) => m.id);
+            expect(ids, "前の写しの通が消えた").toContain("rep-0005");
+            expect(ids.at(-1)).toBe("rep-9999");
+            expect(sent[1]).not.toContain("あとの通");
+            // 同じ通のまま押し直しても送らない
+            await post();
+            expect(sent).toHaveLength(2);
+        } finally {
+            Object.assign(reportNoticeDeps, orig);
+        }
     });
 
     it("「未成年へのいやな接触・誘い出し」の理由を受ける・知らない理由は 400", async () => {

@@ -357,7 +357,7 @@ describe("GET /user/inspired/{id}: 読むときにも確かめる", () => {
     it("元の写真が見られれば要約を返す（全項目は返さない・いまの名前）", async () => {
         const res = await get("carol", MINE);
         expect(res.statusCode).toBe(200);
-        expect(res.headers?.["Cache-Control"]).toBe("private, no-store");
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
         const body = JSON.parse(res.body);
         expect(body.inspiredBy).toEqual({
             id: SRC, title: { ja: "朝の湖" }, src: "https://cdn/uploads/alice/a.webp",
@@ -369,7 +369,9 @@ describe("GET /user/inspired/{id}: 読むときにも確かめる", () => {
 
     it("付いていなければ null", async () => {
         table.set(MINE, { ...table.get(MINE)!, inspiredBy: undefined });
-        expect(JSON.parse((await get("carol", MINE)).body)).toEqual({ inspiredBy: null });
+        const res = await get("carol", MINE);
+        expect(res.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+        expect(JSON.parse(res.body)).toEqual({ inspiredBy: null });
     });
 
     it.each([
@@ -384,7 +386,9 @@ describe("GET /user/inspired/{id}: 読むときにも確かめる", () => {
 
     it("元の写真が削除された → null", async () => {
         table.delete(SRC);
-        expect(JSON.parse((await get("carol", MINE)).body)).toEqual({ inspiredBy: null });
+        const res = await get("carol", MINE);
+        expect(res.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
+        expect(JSON.parse(res.body)).toEqual({ inspiredBy: null });
     });
 
     it("閲覧者と元の作者がブロックの関係（どちら向きも）→ null", async () => {

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
 
 // プロフィールを**返すとき**の曲URLの確認。
 //
@@ -125,7 +126,7 @@ describe("updateMyProfile: 旧ホストの曲が残っている人の保存", ()
             DeleteItemCommand: class { input: unknown; constructor(i: unknown) { this.input = i; } },
         }));
         const { updateMyProfile } = await import("../userProfile");
-        return (updateMyProfile as unknown as (e: unknown) => Promise<{ statusCode: number; body: string }>)({
+        return (shaped(updateMyProfile, PROFILE_RULES) as unknown as (e: unknown) => Promise<{ statusCode: number; body: string }>)({
             requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
             body: JSON.stringify({ songs: sent }),
         });
@@ -255,7 +256,7 @@ describe("updateMyProfile: 旅アルバムのBGM", () => {
             DeleteItemCommand: class { input: unknown; constructor(i: unknown) { this.input = i; } },
         }));
         const { updateMyProfile } = await import("../userProfile");
-        return (updateMyProfile as unknown as (e: unknown) => Promise<{ statusCode: number; body: string }>)({
+        return (shaped(updateMyProfile, PROFILE_RULES) as unknown as (e: unknown) => Promise<{ statusCode: number; body: string }>)({
             requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
             body: JSON.stringify({ tripSongs: sent }),
         });

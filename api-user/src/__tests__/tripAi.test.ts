@@ -32,7 +32,7 @@ vi.mock("@aws-sdk/client-bedrock-runtime", () => ({
     ConverseCommand: class { constructor(public input: unknown) {} },
 }));
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const call = (event: unknown): Promise<Result> => (handler as any)(event);
 const ev = (body: unknown, claims: Record<string, unknown> = { sub: "u1" }) => ({
@@ -127,6 +127,14 @@ describe("入口", () => {
         live.result = { gone: { statusCode: 410, body: "{}" } };
         expect((await call(ev({ action: "status" }))).statusCode).toBe(410);
     });
+    // 本文の読みを共通の関数に寄せたとき、400 の配線を見張る（2026-12-10）
+    it.each(["{", "null", "[1,2]", "3"])("本文 %j（壊れている・オブジェクトでない）は 400（code: bad_request）", async (raw) => {
+        const res = await call({ ...ev({}), body: raw });
+        expect({ statusCode: res.statusCode, headers: res.headers, body: json(res) }).toStrictEqual({
+            statusCode: 400, headers: { "Content-Type": "application/json" }, body: { error: "形が正しくありません", code: "bad_request" },
+        });
+    });
+
     it("知らない action・形の違う体は 400", async () => {
         expect((await call(ev({ action: "x" }))).statusCode).toBe(400);
         expect((await call(ev([1, 2]))).statusCode).toBe(400);
@@ -138,7 +146,10 @@ describe("入口", () => {
 describe("status", () => {
     it("無料の人: 前からの usage（旅行プランの月）と、旅行プラン・頼むの日と月", async () => {
         seedUser({ count: 4, tripDay20: 2, ask: 7, askDay20: 1 });
-        const r = json(await call(ev({ action: "status" })));
+        const res = await call(ev({ action: "status" }));
+        // 回数の答えはどこにも残させない（付け忘れの見張り、2026-12-10）
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "no-store" });
+        const r = json(res);
         expect(r.usage).toMatchObject({ tier: "free", used: 4, limit: 30, remaining: 26, countsDevice: true, resetsOn: "2026-12-01" });
         expect(r.trip).toMatchObject({ kind: "trip", day: { used: 2, limit: 5, remaining: 3 }, month: { used: 4, limit: 30 }, serverAllowed: false });
         expect(r.ask).toEqual({

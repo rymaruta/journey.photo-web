@@ -140,6 +140,9 @@ jobs:
           # 失敗して投稿権限が付かなかった人が必ず着く画面で、
           # `useMemberGate` 自身が「グループを入れ直す経路はアプリのどこにも
           # 無い。再ログインでも直らない」と書いている。**そこで唯一の出口**
+          #
+          # 🔴 API の配る段（`deploy-api.yml`）も、通報の知らせの宛先としてこの行を読む
+          # （`scripts/report-notice-params.sh`・札 journey.photo-ios#850）。`contactEmail=` の1行の形のまま保つ
           contactEmail=journey.photo.official@gmail.com
           # 打ち間違いで静かに壊れたリンクを配らない（PLACEHOLDER の検査と同じ趣旨）
           case "$contactEmail" in

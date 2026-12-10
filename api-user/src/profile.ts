@@ -2,7 +2,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-import { JSON_HEADERS, getUserId } from "./http";
+import { getUserId, json, jsonError, readJsonBody } from "./http";
 import { extForType } from "./uploadPolicy";
 import { requireEnv } from "./env";
 import { assertLiveCaller } from "./liveCaller";
@@ -20,18 +20,15 @@ const CLOUDFRONT_URL = (process.env.CLOUDFRONT_URL ?? "").replace(/\/$/, "");
 export const profileAvatarPresignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const userId = getUserId(event);
     if (!userId) {
-        return { statusCode: 401, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証が必要です" }) };
+        return jsonError(401, "認証が必要です");
     }
     // 退会した本人（期限内のトークン）に書かせない（`liveCaller.ts`）
     const gone = await assertLiveCaller(userId);
     if (gone) return gone;
 
-    let body: { fileType?: string; type?: string };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    const parsed = readJsonBody<{ fileType?: string; type?: string }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     const { fileType, type } = body;
     // 許可リストで判定する。"image/" で始まるかどうかだけだと image/svg+xml が通り、
@@ -39,7 +36,7 @@ export const profileAvatarPresignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorize
     // CloudFront ディストリビューション）。しかもアイコンのキーは
     // profiles/{userId} 固定なので、保存の一手すら要らなかった。
     if (!extForType(fileType, false)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "対応していない形式です（JPEG・PNG・WebP・AVIF・HEIC・GIF）" }) };
+        return jsonError(400, "対応していない形式です（JPEG・PNG・WebP・AVIF・HEIC・GIF）");
     }
     const safeContentType = String(fileType).split(";")[0].trim().toLowerCase();
 
@@ -77,17 +74,13 @@ export const profileAvatarPresignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorize
         );
     } catch (e) {
         console.error("profileAvatarPresignedUrl: getSignedUrl failed:", e);
-        return { statusCode: 503, headers: JSON_HEADERS, body: JSON.stringify({ error: "アップロードの準備に失敗しました。しばらくしてからお試しください" }) };
+        return jsonError(503, "アップロードの準備に失敗しました。しばらくしてからお試しください");
     }
 
     const publicUrl = CLOUDFRONT_URL
         ? `${CLOUDFRONT_URL}/${key}`
         : `https://${UPLOAD_BUCKET}.s3.${process.env.AWS_REGION ?? "ap-northeast-1"}.amazonaws.com/${key}`;
 
-    return {
-        statusCode: 200,
-        headers: JSON_HEADERS,
-        // 署名した種別をそのまま返す（理由は upload.ts の同じ箇所）
-        body: JSON.stringify({ presignedUrl: presigned, publicUrl, contentType: safeContentType }),
-    };
+    // 署名した種別をそのまま返す（理由は upload.ts の同じ箇所）
+    return json(200, { presignedUrl: presigned, publicUrl, contentType: safeContentType });
 };

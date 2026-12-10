@@ -1,4 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped } from "../../../api-user/src/__tests__/fixtures/responseShape";
+
+// 返った応答の形を毎回照らす（`api-user/src/__tests__/fixtures/responseShape.ts`）。
+// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）だけ
+const API_RULES = { allowed: { content_rejected: ["matched"] } };
 
 // **管理APIの非公開化だけ、掃除の依頼が届かなくても印を残していなかった。**
 //
@@ -30,7 +35,7 @@ const { updatePhoto } = await import("../photosMutate");
 type Result = { statusCode: number; body: string };
 const invoke = (body: unknown): Promise<Result> =>
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (updatePhoto as any)({
+    (shaped(updatePhoto, API_RULES) as any)({
         requestContext: { authorizer: { jwt: { claims: { sub: "admin-sub", "cognito:groups": "admin" } } } },
         pathParameters: { id: "p1" },
         body: JSON.stringify(body),

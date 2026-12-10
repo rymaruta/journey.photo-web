@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
 import { marshall } from "@aws-sdk/util-dynamodb";
 // vi.mock は巻き上げられるので、静的な import でもモックが先に効く
 import { updateMyProfile, getMyProfile, getPublicProfile, toPublicProfile } from "../userProfile";
@@ -29,11 +30,11 @@ const event = (body?: unknown) => ({
     body: body === undefined ? undefined : JSON.stringify(body),
 });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const getMine = (): Promise<Result> => (getMyProfile as any)(event());
+const getMine = (): Promise<Result> => (shaped(getMyProfile, PROFILE_RULES) as any)(event());
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const update = (body: unknown): Promise<Result> => (updateMyProfile as any)(event(body));
+const update = (body: unknown): Promise<Result> => (shaped(updateMyProfile, PROFILE_RULES) as any)(event(body));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const getPublic = (userId: string): Promise<Result> => (getPublicProfile as any)({ pathParameters: { userId } });
+const getPublic = (userId: string): Promise<Result> => (shaped(getPublicProfile, PROFILE_RULES) as any)({ pathParameters: { userId } });
 
 const FUTURE = new Date(Date.now() + 30 * 86_400_000).toISOString();
 const SINCE = "2026-10-10T03:00:00.000Z";

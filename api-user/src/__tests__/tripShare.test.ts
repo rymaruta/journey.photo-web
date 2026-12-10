@@ -41,7 +41,7 @@ vi.mock("../devices", async (orig) => ({
 function fakeSend(cmd: { constructor: { name: string }; input: Record<string, unknown> }) {
     const name = cmd.constructor.name;
     const i = cmd.input as {
-        TableName?: string; Key?: { id?: string; userId?: string }; Item?: Row; ConditionExpression?: string;
+        TableName?: string; Key?: { id?: string; userId?: string }; Item?: Row; ConditionExpression?: string; ReturnValues?: string;
         ExpressionAttributeValues?: Record<string, unknown>; RequestItems?: Record<string, { Keys: Array<{ id?: string; userId?: string }> }>;
     };
     const clone = <T,>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
@@ -58,7 +58,8 @@ function fakeSend(cmd: { constructor: { name: string }; input: Record<string, un
         if (c?.startsWith("attribute_not_exists(id) OR attribute_not_exists(rev)") && cur && cur.rev !== undefined
             && cur.rev !== i.ExpressionAttributeValues![":rev"]) throw condFail();
         store.set(id, clone(i.Item!));
-        return {};
+        // DynamoDB と同じく、`ReturnValues: ALL_OLD` なら上書きの前の行を返す（通報の知らせの1回だけ・`saveReport`）
+        return i.ReturnValues === "ALL_OLD" && cur ? { Attributes: clone(cur) } : {};
     }
     if (name === "DeleteCommand") { store.delete(i.Key!.id!); return {}; }
     if (name === "BatchGetCommand") {
@@ -279,7 +280,9 @@ describe("日程を仲間で直す（PUT /user/trips/{planId}）", () => {
         expect((await putTrip(A, { rev, title: "金沢と能登" })).statusCode).toBe(200);
         const r = await putTrip(B, { rev, days: [] });
         expect(r.statusCode).toBe(409);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
         expect(json(r).code).toBe("conflict");
+        expect(Object.keys(json(r)), "本文の欄の順（2026-12-10）").toEqual(["error", "code", "plan"]);
         expect(json(r).plan.title).toBe("金沢と能登");
         expect((store.get(`trip#${P}`)!.days as unknown[])).toHaveLength(1);
     });
@@ -614,7 +617,9 @@ describe("rev を送らない古いアプリへの断り（見直し1）", () =>
         await sharedWithB();
         const r = await putTrip(B, { days: [] });
         expect(r.statusCode).toBe(409);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
         expect(json(r).code).toBe("revRequired");
+        expect(Object.keys(json(r)), "本文の欄の順（2026-12-10）").toEqual(["error", "code", "plan"]);
         expect(json(r).error).toContain("アプリを新しく");
         expect(json(r).plan.planId).toBe(P);
     });
@@ -692,6 +697,19 @@ describe("会話の通報（POST /trip-share/{planId}/report）", () => {
         expect(reportRows()).toHaveLength(1);
         expect(reportRows()[0][1]).toMatchObject({ reason: "spam" });
         expect(reportRows()[0][1]).not.toHaveProperty("note");
+    });
+
+    it("🔴 運営の窓口へ1回だけ知らせる。本文に通の中身を入れず、送れなくても成功（札 journey.photo-ios#850）", async () => {
+        await sharedWithB();
+        await api(B, "POST /trip-share/{planId}/chat", {}, { text: "会話の秘密の文" });
+        const target = messagesOf().find((m) => m.text === "会話の秘密の文")!;
+        const { expectReportNotice } = await import("./fixtures/reportNoticeCheck");
+        await expectReportNotice({
+            call: () => report(A, { messageId: target.id, reason: "harassment", note: "補足の秘密" }),
+            kind: "旅行プランの会話", target: B, key: `tripreport#${P}#${target.id}#${A}`,
+            secrets: ["会話の秘密の文", "補足の秘密"],
+            reset: () => { store.delete(`tripreport#${P}#${target.id}#${A}`); },
+        });
     });
 
     it("ブロックした後でも通報できる（写しはブロックした相手の通も入れる）", async () => {

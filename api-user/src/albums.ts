@@ -27,7 +27,7 @@ import { GetCommand, PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/l
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 // **公開範囲を絞った写真を、招待リンクの下見に出さない**（下の `getInvite`）
 import { isRestrictedRow } from "./sanitize";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, readJsonBody, NO_STORE_ANYWHERE } from "./http";
 import { sanitizeText } from "./sanitize";
 import {
     newInviteToken, isValidInviteToken, inviteState, inviteRejection,
@@ -138,12 +138,9 @@ export const createAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const gone = await assertLiveCaller(userId);
     if (gone) return gone;
 
-    let body: { title?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ title?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     const title = sanitizeText(body.title, ALBUM_TITLE_MAX);
     if (!title) return jsonError(400, "アルバムの名前を入れてください");
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）
@@ -192,7 +189,7 @@ export const createAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         return jsonError(500, "アルバムを作れませんでした。もう一度お試しください");
     }
 
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ album: { id: albumId, title, createdAt: now, memberCount: 1 } }) };
+    return json(200, { album: { id: albumId, title, createdAt: now, memberCount: 1 } });
 };
 
 /** GET /albums — 自分が作ったアルバム */
@@ -231,7 +228,7 @@ export const listAlbums: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         await pruneMissingAlbumIds(userId, ids, missing)
             .catch((e) => console.error(`listAlbums: 一覧の掃除に失敗（${userId}）:`, e));
     }
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ albums }) };
+    return json(200, { albums });
 };
 
 /** POST /albums/{id}/invite — 招待リンクを発行する（前のリンクは取り消す） */
@@ -295,7 +292,7 @@ export const createInvite: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
         return jsonError(500, "招待リンクを作れませんでした。もう一度お試しください");
     }
 
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ token, expiresAt }) };
+    return json(200, { token, expiresAt });
 };
 
 /** DELETE /albums/{id}/invite — 招待リンクを取り消す */
@@ -308,7 +305,7 @@ export const revokeInvite: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     const album = await getAlbum(albumId);
     if (!album || album.ownerId !== userId) return jsonError(404, "アルバムが見つかりません");
     // 既に無い場合も成功で返す（押し直しても同じ結果になる）
-    if (!album.inviteToken) return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+    if (!album.inviteToken) return json(200, { ok: true });
 
     if (isValidInviteToken(album.inviteToken)) {
         await ddb.send(new UpdateCommand({
@@ -326,7 +323,7 @@ export const revokeInvite: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
         ConditionExpression: "attribute_exists(id) AND ownerId = :me",
         ExpressionAttributeValues: { ":me": userId },
     }));
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+    return json(200, { ok: true });
 };
 
 /** 写真の行の持ち主（`userId`、古い行は `uploadedBy`）。どちらも無ければ undefined */
@@ -434,22 +431,18 @@ export const getInvite: APIGatewayProxyHandlerV2 = async (event) => {
         });
     }
 
-    return {
-        statusCode: 200,
-        // **キャッシュさせない。** 取り消しが効かなくなる
-        headers: { ...JSON_HEADERS, "Cache-Control": "no-store" },
-        body: JSON.stringify({
-            album: {
-                id: invite!.albumId,
-                title: album.title ?? "",
-                memberCount: memberCountOf(album),
-                // **枚数は返さない。** `photoIds` は消された写真の ID を
-                // 持ち続けるので、数えると嘘になる（「写真5枚」なのに2枚しか
-                // 出ない）。出すなら全件引くことになり、未認証の口では引けない。
-            },
-            photos,
-        }),
-    };
+    // **キャッシュさせない。** 取り消しが効かなくなる
+    return json(200, {
+        album: {
+            id: invite!.albumId,
+            title: album.title ?? "",
+            memberCount: memberCountOf(album),
+            // **枚数は返さない。** `photoIds` は消された写真の ID を
+            // 持ち続けるので、数えると嘘になる（「写真5枚」なのに2枚しか
+            // 出ない）。出すなら全件引くことになり、未認証の口では引けない。
+        },
+        photos,
+    }, NO_STORE_ANYWHERE);
 };
 
 
@@ -496,7 +489,7 @@ export const joinAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         TableName: PHOTOS_TABLE, Key: { id: albumMemberKey(albumId, userId) },
     }));
     if (already.Item) {
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ albumId, joined: true, already: true }) };
+        return json(200, { albumId, joined: true, already: true });
     }
 
     // **人数の上限は「入れる前」に見る。** 超えたら断る（黙って切り捨てない
@@ -529,7 +522,7 @@ export const joinAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         console.error(`joinAlbum: 参加者の一覧に足せませんでした（${albumId}/${userId}）:`, e);
     });
 
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ albumId, joined: true }) };
+    return json(200, { albumId, joined: true });
 };
 
 /**
@@ -586,12 +579,9 @@ export const renameAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const albumId = event.pathParameters?.id;
     if (!albumId) return jsonError(400, "アルバムが指定されていません");
 
-    let body: { title?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ title?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     const title = sanitizeText(body.title, ALBUM_TITLE_MAX);
     if (!title) return jsonError(400, "アルバムの名前を入れてください");
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）
@@ -615,7 +605,7 @@ export const renameAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         }
         throw e;
     }
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true, title }) };
+    return json(200, { ok: true, title });
 };
 
 /**
@@ -673,12 +663,12 @@ export const deleteAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             // もう一覧に無ければ目的は達している
             if ((e as { name?: string }).name === "ConditionalCheckFailedException"
                 && !(await listOwnAlbumIds(userId, true)).includes(albumId)) {
-                return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+                return json(200, { ok: true });
             }
             console.error(`deleteAlbum: 一覧の掃除に失敗（${albumId}）:`, e);
             return jsonError(500, "アルバムを消せませんでした。もう一度お試しください");
         }
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+        return json(200, { ok: true });
     }
     if (album.ownerId !== userId) return jsonError(404, "アルバムが見つかりません");
 
@@ -723,5 +713,5 @@ export const deleteAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         });
     }
 
-    return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) };
+    return json(200, { ok: true });
 };

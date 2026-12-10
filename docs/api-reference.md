@@ -266,13 +266,23 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 `DELETE /photos/{id}/comments/{commentId}`）/ `POST /photos/{id}/report` /
 `GET /user/inspired/{id}`（「この写真を見て撮影」の元の写真の要約。決まりと形は `docs/inspired-by.md`）※2026-10-14 追加・**本番未反映**
 
+**通報の知らせ**（2026-12-10 札 journey.photo-ios#850・`api-user/src/reportNotice.ts`）: 写真・人・ストーリーの返信・ストーリーの答え・DM・グループ・旅行プランの会話の通報は、
+初めての通報（行の上書きでないとき）に、運営の窓口へ SES でメールを1通送る。DM・グループ・旅行プランの会話は、指す通の id が変わった押し直しでも送る（2026-12-10 判断）。本文は種類・理由・相手の id・通報の行の名前だけ。
+宛先は `deploy.yml` の `contactEmail`（`scripts/report-notice-params.sh` が本番だけ渡す）。送れなくても通報は 200
+
 **フォロー・ブロック**
 `POST,DELETE /users/{uid}/follow` / `GET /users/{uid}/following` /
-`GET /users/{uid}/followers` / `POST,DELETE /users/{id}/block`
+`GET /users/{uid}/followers` / `POST,DELETE /users/{id}/block` /
+`POST /users/{id}/report`（人の通報・2026-12-07 札 journey.photo-ios#782。置き場は DM のスタック `serverless.dm.yml`。
+行は `report#user#<相手>#<通報者>`（`ownerId`・`reportedId`＝相手、`userReport: true`、通報の時点の名前・ユーザー名・自己紹介・ひとことを写す）。
+理由と補足は写真の通報と同じ。自分は 400、居ない人・退会した人は 404。ブロックと公開範囲は問わない）
 
 **ストーリー**
 `GET,POST /stories` / `DELETE /stories/{id}` / `POST /stories/{id}/view` /
 `GET /stories/{id}/viewers` / `GET,POST /stories/{id}/replies` /
+`POST /stories/{id}/replies/{replyId}/report`（返信1件の通報・投稿者だけ・2026-12-07 札 journey.photo-ios#782。
+行は `report#<ストーリー>#reply#<返信>#<通報者>`（`photoId`＝ストーリー、`ownerId`＝返した人、`storyReply: true`、本文・絵文字・名前を写す）。
+ほかの人は 404、自分の返信は 400）/
 `POST /stories/{id}/vote` / `POST /stories/{id}/keep` / `GET /stories/archive`
 
 **DM（メッセージ）** ※2026-11-09 追加・**本番未反映**（第1段・札 journey.photo-ios #505・`api-user/src/dm.ts` / `dmInbox.ts`。
