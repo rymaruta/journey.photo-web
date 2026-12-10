@@ -202,7 +202,8 @@ describe("savePhoto", () => {
             requestContext: { authorizer: { jwt: { claims: { "cognito:groups": "admin" } } } },
             body: JSON.stringify({}),
         };
-        expect((await invoke(savePhoto, noSub)).statusCode).toBe(401);
+        expect(await invoke(savePhoto, noSub))
+            .toStrictEqual({ statusCode: 401, headers: { "Content-Type": "application/json" }, body: '{"error":"認証が必要です"}' });
         expect(mockPutPhoto).not.toHaveBeenCalled();
     });
 

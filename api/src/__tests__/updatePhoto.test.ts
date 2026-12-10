@@ -148,7 +148,8 @@ describe("updatePhoto", () => {
 
     it("他人の写真は編集できない（403）", async () => {
         mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "someone-else", src: "https://cdn/p1.jpg" });
-        expect((await invoke(ev("p1", { location: "北海道" }))).statusCode).toBe(403);
+        expect(await invoke(ev("p1", { location: "北海道" })))
+            .toStrictEqual({ statusCode: 403, headers: { "Content-Type": "application/json" }, body: '{"error":"編集権限がありません"}' });
         expect(mockUpdatePhotoFields).not.toHaveBeenCalled();
     });
 
@@ -289,7 +290,8 @@ describe("deletePhoto（ハンドラ）", () => {
 
     it("他人の写真は消せない（403）", async () => {
         mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "someone-else", src: "https://cdn/uploads/p1.jpg" });
-        expect((await invokeDelete(del("p1"))).statusCode).toBe(403);
+        expect(await invokeDelete(del("p1")))
+            .toStrictEqual({ statusCode: 403, headers: { "Content-Type": "application/json" }, body: '{"error":"削除権限がありません"}' });
         expect(mockDeletePhotoById).not.toHaveBeenCalled();
         expect(mockS3Send).not.toHaveBeenCalled();
     });

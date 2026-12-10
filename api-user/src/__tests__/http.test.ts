@@ -52,6 +52,20 @@ describe("isAdmin", () => {
         expect(isAdmin(ev({}))).toBe(false);
     });
 
+    // 管理者の判定は api と api-user で1つ（`api/src/auth.ts` もこれを読む）。
+    // **大文字小文字を区別し、前後の空白は削ってから比べる**（2026-12-10、表で固定）
+    it.each([
+        ["Admin"], ["ADMIN"], [["Admin"]], ["[Admin]"], ["administrator"], ["admin-x"], ["x,admin2"],
+    ])("%j は管理者と見ない", (groups) => {
+        expect(isAdmin(ev({ "cognito:groups": groups }))).toBe(false);
+    });
+
+    it.each([
+        [" admin "], ["user, admin"], ["admin"], [["user", "admin"]], ['["admin"]'], ["[user admin]"], [" [user admin] "],
+    ])("%j は管理者と見る", (groups) => {
+        expect(isAdmin(ev({ "cognito:groups": groups }))).toBe(true);
+    });
+
     it("紛らわしい名前を admin と誤認しない", () => {
         expect(isAdmin(ev({ "cognito:groups": "[administrator]" }))).toBe(false);
         expect(isAdmin(ev({ "cognito:groups": "[not-admin]" }))).toBe(false);
