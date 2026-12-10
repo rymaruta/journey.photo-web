@@ -1,4 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped } from "../../../api-user/src/__tests__/fixtures/responseShape";
+
+// 返った応答の形を毎回照らす（`api-user/src/__tests__/fixtures/responseShape.ts`）。
+// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）だけ
+const API_RULES = { allowed: { content_rejected: ["matched"] } };
 
 // **管理APIの削除だけ、エッジの掃除が抜けていた。**
 //
@@ -45,7 +50,7 @@ const PHOTO = {
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (): Promise<{ statusCode: number; body: string }> => (deletePhoto as any)({
+const invoke = (): Promise<{ statusCode: number; body: string }> => (shaped(deletePhoto, API_RULES) as any)({
     pathParameters: { id: "p1" },
     requestContext: { authorizer: { jwt: { claims: { sub: "admin" } } } },
 });

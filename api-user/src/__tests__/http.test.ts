@@ -1,9 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { getUserId, isAdmin, parseGroupsClaim, jsonError, JSON_HEADERS, json, NO_STORE, readJsonBody, BAD_REQUEST_MESSAGE, parseJsonObject, decodeBody } from "../http";
 
-// これは api/src/auth.ts の**複製**で、あちらにだけテストがある
-// （api/src/__tests__/auth.test.ts）。2つが食い違っても気づけない状態だった。
-// 同じ入力を当てて、対であることをテストでも示す。
+// api/src/auth.ts にあった写しは、2026-12-10 にこちらを読む形に替えた（1つにした）。
+// あちらの試験（api/src/__tests__/auth.test.ts）も、同じ関数を通して同じ入力を当てている。
 //
 // parseGroupsClaim が要るのは、API Gateway (HTTP API) の JWT オーソライザーが
 // 配列クレームを "[admin user]"（引用符なし・スペース区切り）という

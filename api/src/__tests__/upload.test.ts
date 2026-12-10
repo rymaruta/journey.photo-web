@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped } from "../../../api-user/src/__tests__/fixtures/responseShape";
 import { readFileSync } from "fs";
 import path from "path";
+
+// 返った応答の形を毎回照らす（`api-user/src/__tests__/fixtures/responseShape.ts`）。
+// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）だけ
+const API_RULES = { allowed: { content_rejected: ["matched"] } };
 
 // 管理APIのアップロード。**このファイルにはテストが1本も無かった。**
 //
@@ -32,7 +37,7 @@ const { presignedUrl, savePhoto, isOwnUploadUrl } = await import("../upload");
 
 type Result = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (h: unknown, e: unknown): Promise<Result> => (h as any)(e);
+const invoke = (h: unknown, e: unknown): Promise<Result> => (shaped(h, API_RULES) as any)(e);
 
 /**
  * `fileSize` は既定で入れる。**必須にした**ので（省くと `ContentLength` の
@@ -310,5 +315,20 @@ describe("管理APIの presign もサイズを縛る", () => {
         const res = await invoke(presignedUrl, ev(JSON.stringify({ fileName: "a.jpg", fileType: "image/jpeg" })));
         expect(res.statusCode).toBe(400);
         expect(mockGetSignedUrl).not.toHaveBeenCalled();
+    });
+});
+
+// 応答そのものを照らす（付け忘れの見張り、2026-12-10）。ほかの道は `invoke` が形を毎回照らす
+describe("応答の形", () => {
+    const err = (statusCode: number, error: string) => ({ statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error }) });
+
+    it("壊れた本文は、署名も保存も 400", async () => {
+        expect(await invoke(presignedUrl, ev("{"))).toStrictEqual(err(400, "不正なリクエスト"));
+        expect(await invoke(savePhoto, ev("{"))).toStrictEqual(err(400, "不正なリクエスト"));
+        expect(mockPutPhoto).not.toHaveBeenCalled();
+    });
+
+    it("管理者でなければ 403", async () => {
+        expect(await invoke(presignedUrl, ev({ fileName: "a.jpg", fileType: "image/jpeg" }, "user"))).toStrictEqual(err(403, "管理者権限が必要です"));
     });
 });

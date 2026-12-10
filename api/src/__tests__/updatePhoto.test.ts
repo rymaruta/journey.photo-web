@@ -1,4 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped } from "../../../api-user/src/__tests__/fixtures/responseShape";
+
+// 返った応答の形を毎回照らす（`api-user/src/__tests__/fixtures/responseShape.ts`）。
+// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）だけ
+const API_RULES = { allowed: { content_rejected: ["matched"] } };
 
 const mockGetPhotoById = vi.hoisted(() => vi.fn());
 const mockUpdatePhotoFields = vi.hoisted(() => vi.fn());
@@ -25,7 +30,7 @@ const { updatePhoto, deletePhoto } = await import("../photosMutate");
 
 type Result = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (event: unknown): Promise<Result> => (updatePhoto as any)(event);
+const invoke = (event: unknown): Promise<Result> => (shaped(updatePhoto, API_RULES) as any)(event);
 
 const ev = (id: string, body: unknown, sub = "owner", groups = "") => ({
     pathParameters: { id },
@@ -275,7 +280,7 @@ describe("deletePhoto（ハンドラ）", () => {
         requestContext: { authorizer: { jwt: { claims: { sub, "cognito:groups": groups } } } },
     });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const invokeDelete = (e: unknown): Promise<Result> => (deletePhoto as any)(e);
+    const invokeDelete = (e: unknown): Promise<Result> => (shaped(deletePhoto, API_RULES) as any)(e);
 
     beforeEach(() => {
         mockS3Send.mockReset().mockResolvedValue({});
@@ -454,7 +459,7 @@ describe("写真以外の文書を書き換えさせない", () => {
         for (const id of DOCS) {
             mockGetPhotoById.mockResolvedValue({ id, uid: "victim", items: [] });
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const res = await (deletePhoto as any)(ev(id, {}, "admin-sub", "admin")) as Result;
+            const res = await (shaped(deletePhoto, API_RULES) as any)(ev(id, {}, "admin-sub", "admin")) as Result;
             expect(res.statusCode).toBe(404);
         }
         expect(mockDeletePhotoById).not.toHaveBeenCalled();
@@ -497,7 +502,7 @@ describe("持ち主が空の写真 × sub の無いトークンは通さない",
     it("updatePhoto は 403", async () => {
         mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "" });
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expect((await (updatePhoto as any)(noSubEv("p1", "PUT"))).statusCode).toBe(403);
+        expect((await (shaped(updatePhoto, API_RULES) as any)(noSubEv("p1", "PUT"))).statusCode).toBe(403);
         expect(mockUpdatePhotoFields).not.toHaveBeenCalled();
     });
 
@@ -507,7 +512,7 @@ describe("持ち主が空の写真 × sub の無いトークンは通さない",
         mockS3Send.mockReset().mockResolvedValue({});
         mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "", src: "https://cdn/uploads/p1.jpg" });
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expect((await (deletePhoto as any)(noSubEv("p1", "DELETE"))).statusCode).toBe(403);
+        expect((await (shaped(deletePhoto, API_RULES) as any)(noSubEv("p1", "DELETE"))).statusCode).toBe(403);
         expect(mockDeletePhotoById).not.toHaveBeenCalled();
         expect(mockS3Send).not.toHaveBeenCalled();
     });
@@ -617,5 +622,33 @@ describe("updatePhoto: ひどい言葉は保存しない（api-user と同じ判
         mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", published: true });
         const res = await invoke(ev("p1", { title: { ja: "キレイ プールの夕日", en: "" }, tags: ["雰囲気", "滞在中"] }));
         expect(res.statusCode).toBe(200);
+    });
+});
+
+// 応答そのものを照らす（付け忘れの見張り、2026-12-10）。ほかの道は `invoke` が形を毎回照らす
+describe("updatePhoto / deletePhoto: 失敗の応答", () => {
+    const err = (statusCode: number, error: string) => ({ statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error }) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const del = (e: unknown): Promise<Result> => (shaped(deletePhoto, API_RULES) as any)(e);
+    const noId = { requestContext: { authorizer: { jwt: { claims: { sub: "owner", "cognito:groups": "" } } } }, body: "{}" };
+    const quietly = async <T>(fn: () => Promise<T>): Promise<T> => {
+        const q = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        try { return await fn(); } finally { q.mockRestore(); }
+    };
+
+    it("updatePhoto: id なし 400、壊れた本文 400、写真が無ければ 404、読めなければ 500", async () => {
+        expect(await invoke(noId)).toStrictEqual(err(400, "IDが必要です"));
+        expect(await invoke({ ...ev("p1", {}), body: "{" })).toStrictEqual(err(400, "不正なリクエスト"));
+        mockGetPhotoById.mockResolvedValueOnce(undefined);
+        expect(await invoke(ev("p1", { title: "x" }))).toStrictEqual(err(404, "写真が見つかりません"));
+        mockGetPhotoById.mockRejectedValueOnce(new Error("boom"));
+        expect(await quietly(() => invoke(ev("p1", { title: "x" })))).toStrictEqual(err(500, "更新に失敗しました"));
+        expect(mockUpdatePhotoFields).not.toHaveBeenCalled();
+    });
+
+    it("deletePhoto: id なし 400、読めなければ 500", async () => {
+        expect(await del(noId)).toStrictEqual(err(400, "IDが必要です"));
+        mockGetPhotoById.mockRejectedValueOnce(new Error("boom"));
+        expect(await quietly(() => del(ev("p1", {})))).toStrictEqual(err(500, "削除に失敗しました"));
     });
 });
