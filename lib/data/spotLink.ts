@@ -372,6 +372,22 @@ export function visibleSpotsInArea(slug: string): Spot[] {
     return visibleSpots(SPOTS).filter((s) => areaSlugOf(s) === slug);
 }
 
+/**
+ * 区画ごとの見える行（`visibleSpotsInArea` を区画の数だけ呼んだのと同じ中身・同じ並び）。
+ * 見えるかの判定（`publishBlockers`）を台帳に**1回だけ**かける。全部の区画を回す所（サイトマップ）が使う
+ * （2026-12-10: 区画ごとに台帳全体を数え直していて、サイトマップを1回組むのに1秒近くかかっていた）
+ */
+export function visibleSpotsByArea(): Map<string, Spot[]> {
+    const out = new Map<string, Spot[]>();
+    for (const s of visibleSpots(SPOTS)) {
+        const slug = areaSlugOf(s);
+        if (slug === null) continue;
+        const list = out.get(slug);
+        if (list) list.push(s); else out.set(slug, [s]);
+    }
+    return out;
+}
+
 /** ホームの地図のシートに出す1件（スラッグ・名前・市区町村だけ。台帳はクライアントへ渡さない） */
 export type AreaTopSpot = readonly [slug: string, name: string, city: string];
 

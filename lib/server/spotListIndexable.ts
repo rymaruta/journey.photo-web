@@ -33,7 +33,8 @@ export const MIN_INDEXABLE_LIST_SPOTS = 3;
  * 何枚もの一覧に並ぶので、毎回 `spotPageIndexable`（写真の結びを全件見る）をやり直さない
  */
 const memo = new WeakMap<readonly Photo[], WeakMap<Spot, boolean>>();
-function indexableSpot(spot: Spot, photos: readonly Photo[]): boolean {
+/** 観光スポットの頁を検索に載せるか（公開済みで、質の基準 `spotPageIndexable` に届く）。写真の読み込みごとに覚える */
+export function indexableSpot(spot: Spot, photos: readonly Photo[]): boolean {
     let bySpot = memo.get(photos);
     if (!bySpot) memo.set(photos, (bySpot = new WeakMap()));
     let v = bySpot.get(spot);
@@ -64,8 +65,8 @@ export function spotListIndexable(members: readonly Spot[], photos: readonly Pho
  * 県の頁（`/spots/area/<県>`）に並ぶ観光スポット。海外（`/spots/area/overseas`）は国の一覧の頁なので、
  * その頁の中身（`overseasView`）と同じ行を返す（頁の robots とサイトマップで同じ集合を数える）
  */
-export function areaListMembers(slug: string): readonly Spot[] {
-    return slug === OVERSEAS_SLUG ? overseasView().members : visibleSpotsInArea(slug);
+export function areaListMembers(slug: string, inArea: (slug: string) => readonly Spot[] = visibleSpotsInArea): readonly Spot[] {
+    return slug === OVERSEAS_SLUG ? overseasView().members : inArea(slug);
 }
 
 /** 切り口の頁（テーマ、季節、市区町村、国、紅葉・桜・雪景色、海外の一覧）の metadata。robots は `spotListIndexable` で決める */
