@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped } from "./fixtures/responseShape";
+
+// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）だけ
+const UPLOAD_RULES = { allowed: { content_rejected: ["matched"] } };
 
 // 一般ユーザーには自分の写真を消す手段が無かった。写真削除は管理API
 // （admin 限定）にしか無く、api-user には deleteStory / deleteComment /
@@ -38,7 +42,7 @@ const { deleteMyPhoto } = await import("../photoUpdate");
 type Result = { statusCode: number; body: string };
 const invoke = (sub: string | undefined, id: string | undefined): Promise<Result> =>
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (deleteMyPhoto as any)({
+    (shaped(deleteMyPhoto, UPLOAD_RULES) as any)({
         requestContext: { authorizer: { jwt: { claims: { sub } } } },
         pathParameters: id === undefined ? undefined : { id },
     });
@@ -252,7 +256,7 @@ describe("deleteMyPhoto", () => {
         mockRemovePin.mockResolvedValue(false);
         const res = await invoke(ME, "p1");
 
-        expect(res.statusCode).toBe(500);
+        expect(res).toStrictEqual({ statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "削除に失敗しました。時間をおいてもう一度お試しください" }) });
         expect(deletedIds()).not.toContain("p1");
     });
 
@@ -276,9 +280,10 @@ describe("deleteMyPhoto", () => {
             }
             return Promise.resolve({});
         });
-        const res = await invoke(ME, "p1");
+        const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const res = await invoke(ME, "p1").finally(() => quiet.mockRestore());
 
-        expect(res.statusCode).toBe(500);
+        expect(res).toStrictEqual({ statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "削除に失敗しました。時間をおいてもう一度お試しください" }) });
         expect(deletedIds()).not.toContain("p1");
     });
 
@@ -417,5 +422,24 @@ describe("deleteMyPhoto: ストーリーから残した写真", () => {
             return Promise.resolve({});
         });
         expect((await invoke(ME, "p1")).statusCode).toBe(200);
+    });
+});
+
+// 応答そのものを照らす（付け忘れの見張り、2026-12-10）。ほかの道は `invoke` が形を毎回照らす
+describe("deleteMyPhoto: 失敗の応答", () => {
+    const err = (statusCode: number, error: string) => ({ statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error }) });
+
+    it("id が無ければ 400", async () => {
+        expect(await invoke(ME, undefined)).toStrictEqual(err(400, "IDが必要です"));
+    });
+
+    it("行を読めなければ 500", async () => {
+        const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        mockDdbSend.mockRejectedValue(new Error("boom"));
+        try {
+            expect(await invoke(ME, "p1")).toStrictEqual(err(500, "削除に失敗しました"));
+        } finally {
+            quiet.mockRestore();
+        }
     });
 });
