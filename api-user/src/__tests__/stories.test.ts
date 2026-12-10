@@ -1061,7 +1061,7 @@ describe("getStoryViewers", () => {
     it("投稿者以外は 403", async () => {
         mockDdbSend.mockResolvedValueOnce({ Item: { id: "story-1", story: true, userId: "owner" } });
         const res = await invoke(getStoryViewers, authedEvent("stranger", { pathParameters: { id: "story-1" } }));
-        expect(res.statusCode).toBe(403);
+        expect(res).toStrictEqual({ statusCode: 403, headers: JSON_ONLY, body: '{"error":"権限がありません"}' });
     });
 
     it("投稿者本人には閲覧時刻の新しい順でリストを返す", async () => {

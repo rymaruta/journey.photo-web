@@ -92,7 +92,7 @@ describe("getPublicProfile: 予約アイテムを引かせない", () => {
 
     it("username# を含む userId は 404", async () => {
         const res = await invokePublic({ pathParameters: { userId: "username#alice" } });
-        expect(res.statusCode).toBe(404);
+        expect(res).toStrictEqual({ statusCode: 404, headers: { "Content-Type": "application/json" }, body: '{"error":"見つかりません"}' });
     });
 
     it("通常の userId は引ける", async () => {

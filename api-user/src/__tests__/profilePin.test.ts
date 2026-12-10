@@ -218,6 +218,8 @@ describe("ピン留めは増減で受け取る", () => {
 
         expect(res.statusCode).toBe(409);
         expect(JSON.parse(res.body).pinnedPhotoIds).toEqual(["a", "c", "e"]);   // b は落ちている
+        // 本文そのもの（欄の順も。付け忘れの見張り、2026-12-10）
+        expect(res.body).toBe(JSON.stringify({ error: "ピン留めは3枚までです", pinnedPhotoIds: ["a", "c", "e"] }));
         expect(commands.filter((c) => c.type === "Put")).toHaveLength(0);
     });
 
