@@ -85,7 +85,7 @@ describe("getMyPhotos handler", () => {
     it("DynamoDB エラーは 500", async () => {
         mockDdbSend.mockRejectedValueOnce(new Error("boom"));
         const res = await invoke(event("u1"));
-        expect(res.statusCode).toBe(500);
+        expect(res).toStrictEqual({ statusCode: 500, headers: { "Content-Type": "application/json" }, body: '{"error":"取得に失敗しました"}' });
     });
 
     // 🔴 **自分の写真を自分で見られなくなる穴。**

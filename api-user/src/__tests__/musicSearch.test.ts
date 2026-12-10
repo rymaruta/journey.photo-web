@@ -116,13 +116,13 @@ describe("正常系（打ち切りを足しても壊れていない）", () => {
     it("検索語が無ければ 400（外向き通信もしない）", async () => {
         const spy = vi.spyOn(globalThis, "fetch");
         const res = await call("   ");
-        expect(res.statusCode).toBe(400);
+        expect(res).toStrictEqual({ statusCode: 400, headers: { "Content-Type": "application/json" }, body: '{"error":"検索語が必要です"}' });
         expect(spy).not.toHaveBeenCalled();
     });
 
     it("iTunes が 5xx なら 502", async () => {
         vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, status: 503 } as unknown as Response);
-        expect((await call("yoasobi")).statusCode).toBe(502);
+        expect(await call("yoasobi")).toStrictEqual({ statusCode: 502, headers: { "Content-Type": "application/json" }, body: '{"error":"検索に失敗しました"}' });
     });
 
     // 長い検索語をそのまま投げない（外向き通信を長引かせる側の入口）

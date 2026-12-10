@@ -129,6 +129,19 @@ describe("作る（POST /user/trips）", () => {
         expect((input(1).Item as { list: { ownerId: string }[] }).list[0].ownerId).toBe("u1");
     });
 
+    // 本文の読み（`parseJsonObject`）の配線を見張る（2026-12-10）
+    it.each([
+        ["createTrip", createTrip, {}],
+        ["updateTrip", updateTrip, { pathParameters: { planId: "p1" } }],
+    ] as const)("%s: 配列・壊れた本文は 400 で、何も読まず書かない", async (_name, h, extra) => {
+        for (const body of ["[1,2]", "{", "null"]) {
+            mockDdbSend.mockClear();
+            const res = await run(h, ev("u1", { ...extra, body }));
+            expect({ body, res }).toStrictEqual({ body, res: { statusCode: 400, headers: { "Content-Type": "application/json" }, body: '{"error":"不正なリクエスト"}' } });
+            expect(mockDdbSend).not.toHaveBeenCalled();
+        }
+    });
+
     it("題が無ければ 400（無題の行を作らない）", async () => {
         const res = await run(createTrip, ev("u1", { body: JSON.stringify({ days: [] }) }));
         expect(res.statusCode).toBe(400);

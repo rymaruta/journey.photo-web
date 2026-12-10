@@ -123,7 +123,7 @@ describe("searchUsers", () => {
     it("DynamoDBが落ちたら500", async () => {
         mockSend.mockRejectedValue(new Error("boom"));
         const res = await invoke(searchUsers, ev("さくら"));
-        expect(res.statusCode).toBe(500);
+        expect(res).toStrictEqual({ statusCode: 500, headers: { "Content-Type": "application/json" }, body: '{"error":"検索に失敗しました"}' });
     });
 });
 

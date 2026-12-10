@@ -270,7 +270,6 @@ export const getMyTrips: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     }
 };
 
-/** 本文を読む。壊れていれば `null` */
 /** POST /user/trips — プランを作る */
 export const createTrip: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const userId = getUserId(event);

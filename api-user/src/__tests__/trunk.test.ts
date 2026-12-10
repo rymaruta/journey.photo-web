@@ -605,6 +605,45 @@ describe("好きなデザインで作る（#706）", () => {
     });
 });
 
+// trunk の本文の読み分け（`body()`）。**読めなければ 400、オブジェクトでなければ `{}`**。
+// 硬貨を配る口（reward）も通るので、壊れた本文で何も書かないことまで見る（2026-12-10）
+describe("本文の読み分け", () => {
+    const raw = (routeKey: string, body: string) => (handler as unknown as (e: unknown) => Promise<Res>)({
+        routeKey,
+        body,
+        requestContext: { authorizer: { jwt: { claims: { sub: UID } } }, http: { method: routeKey.split(" ")[0] } },
+    });
+    const ROUTES = ["POST /user/trunk/reward", "PUT /user/trunk/model", "PUT /user/trunk/settings"];
+    const snapshot = () => JSON.stringify([...store.entries()]);
+
+    it("壊れた本文は 400（code: badRequest）で、何も書かない", async () => {
+        setProfile(FREE);
+        const before = snapshot();
+        for (const route of ROUTES) {
+            const res = await raw(route, "{");
+            expect({ route, statusCode: res.statusCode, headers: res.headers, body: JSON.parse(res.body) }).toStrictEqual({
+                route, statusCode: 400, headers: { "Content-Type": "application/json" }, body: { error: "不正なリクエスト", code: "badRequest" },
+            });
+        }
+        expect(snapshot(), "壊れた本文で何かを書いた").toBe(before);
+    });
+
+    it("オブジェクトでない本文（配列、null、数、文字列）は {} と同じ答えで、何も書かない", async () => {
+        setProfile(FREE);
+        for (const route of ROUTES) {
+            const before = snapshot();
+            const empty = await raw(route, "{}");
+            expect(snapshot(), `${route}: {} で何かを書いた`).toBe(before);
+            for (const body of ["[1,2]", "null", "3", '"s"']) {
+                const res = await raw(route, body);
+                expect({ route, body, statusCode: res.statusCode, headers: res.headers, json: JSON.parse(res.body) })
+                    .toStrictEqual({ route, body, statusCode: empty.statusCode, headers: empty.headers, json: JSON.parse(empty.body) });
+                expect(snapshot(), `${route}: ${body} で何かを書いた`).toBe(before);
+            }
+        }
+    });
+});
+
 describe("型（PUT /user/trunk/model）と Pro をやめたとき", () => {
     // 付け忘れの見張りと、base64 の本文（`isBase64Encoded`）を戻して読むこと（2026-12-10）
     it("base64 の本文も戻して読み、答えは本人向け（private, no-store）", async () => {

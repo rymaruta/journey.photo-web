@@ -231,7 +231,8 @@ describe("POST /user/purchases", () => {
             tx: tokenTx("u2", { transactionId: "2000000000000010", purchaseDate: T0 + 71 * DAY, expiresDate: T0 + 102 * DAY, signedDate: T0 + 71 * DAY }),
         });
         vi.setSystemTime(T0 + 71 * DAY + 60_000);
-        expect((await notify({ signedPayload: renew })).statusCode).toBe(200);
+        // Apple への答えは Content-Type だけの { ok: true }（付け忘れの見張り、2026-12-10）
+        expect(await notify({ signedPayload: renew })).toStrictEqual({ statusCode: 200, headers: { "Content-Type": "application/json" }, body: '{"ok":true}' });
         expect(db.get("u2")).toMatchObject({ supporter: { expiresAt: new Date(T0 + 102 * DAY).toISOString() } });
     });
 
