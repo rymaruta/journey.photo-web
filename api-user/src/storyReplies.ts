@@ -5,14 +5,15 @@ import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
 import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME } from "./notify";
-import { truncate } from "./sanitize";
+import { truncate, sanitizeText } from "./sanitize";
 import { isBlocked, hiddenUserIds } from "./blockCheck";
 import { isFollowing } from "./followCheck";
 import { storyAllowsReplies } from "./storyVisibility";
 import { canViewStoryAudience } from "./storyAudience";
 import { isStoryExpired } from "./storyExpiry";
-import { readLiveCaller } from "./liveCaller";
+import { readLiveCaller, assertLiveCaller } from "./liveCaller";
 import { mirrorStoryReplyToDm, type StoryMirror } from "./dm";
+import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 
 /**
  * ストーリーへの返信とリアクション。
@@ -510,5 +511,76 @@ export const getStoryReplies: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
     } catch (e) {
         console.error("getStoryReplies error:", e);
         return jsonError(500, "取得に失敗しました");
+    }
+};
+
+/**
+ * 返信の通報の行のキー。**1人1つの返信につき1件**（押し直しは上書き）。
+ *
+ * 置き場は写真の通報と同じ `report#` の頭（2026-12-07 判断・札 journey.photo-ios#782）。新しい表・GSI は作らない。
+ * 質問スタンプの答えの通報（`report#<ID>#answer#…`・`storyAnswers.ts`）と同じ形で、語だけ `reply` にする
+ */
+export const reportReplyKey = (storyId: string, replyId: string, reporterId: string) =>
+    `report#${storyId}#reply#${replyId}#${reporterId}`;
+
+/**
+ * POST /stories/{id}/replies/{replyId}/report — 届いた返信1件を通報する（**投稿者だけ**・札 journey.photo-ios#782）。
+ *
+ * 前はアプリがメールのアプリを開いていた（返信を通報する口が無かった）。質問スタンプの答えの通報
+ * （`reportStoryAnswer`）と同じ形にそろえる:
+ *   - 返信を読めるのは投稿者だけ（`getStoryReplies`）なので、通報できるのも投稿者だけ。ほかの人には 404（在るかを教えない）
+ *   - 理由は写真の通報と同じ許可リスト、補足は 500 字まで。退会した本人は書けない
+ *   - **自分の返信は通報できない**（自分のストーリーには返信できないので、ふつうは来ない。来たら 400）
+ *   - **ブロックした相手の返信も受け付ける**（ブロックした直後に通報するのがふつう。写真の通報と同じ）
+ *   - **1日の回数の上限は置かない**（写真の通報にも無い）。行は「1人1返信に1件」で、返信は1本 200 件まで
+ *   - ストーリーも返信も24時間で消えるので、**返信の本文・絵文字・返した人の uid と名前を行に写す**
+ *     （消えたあとに運営が読めないと通報が成り立たない）。受け付けたことだけ返す
+ */
+export const reportStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
+    const me = getUserId(event);
+    const storyId = event.pathParameters?.id;
+    const replyId = event.pathParameters?.replyId;
+    if (!me || !storyId || !replyId) return jsonError(400, "不正なリクエスト");
+    // 行 ID の区切りを混ぜない（`report.ts`・`reportStoryAnswer` と同じ線）
+    if (storyId.includes("#") || replyId.includes("#")) return jsonError(404, "返信が見つかりません");
+
+    const parsed = readJsonBody<{ reason?: unknown; note?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
+    if (!isReportReason(body.reason)) return jsonError(400, "理由を選んでください");
+    // 退会した本人（期限内のトークン）に書かせない（`report.ts` と同じ）
+    const gone = await assertLiveCaller(me);
+    if (gone) return gone;
+
+    try {
+        const story = await loadStory(storyId);
+        // 投稿者以外には「無い」（返信の実在を探らせない）
+        if (!story || (story.userId ?? story.uploadedBy) !== me) return jsonError(404, "返信が見つかりません");
+        const reply = (await readReplies(storyId, true)).find((r) => r.id === replyId);
+        if (!reply) return jsonError(404, "返信が見つかりません");
+        if (reply.uid === me) return jsonError(400, "自分の返信は通報できません");
+
+        const note = sanitizeText(body.note, REPORT_NOTE_MAX);
+        // 条件なし。押し直しは上書き（1人1つの返信につき1件に保たれ、知らせは初めの1回だけ・`saveReport`）
+        await saveReport({
+            id: reportReplyKey(storyId, replyId, me),
+            photoId: storyId,
+            replyId,
+            reporterId: me,
+            // **通報された中身の持ち主は返した人**（`report.ts` の `ownerId` と同じ意味）
+            ownerId: reply.uid,
+            reason: body.reason,
+            ...(note ? { note } : {}),
+            story: true,
+            storyReply: true,
+            ...(reply.text ? { replyText: reply.text } : {}),
+            ...(reply.emoji ? { replyEmoji: reply.emoji } : {}),
+            ...(reply.name ? { replyName: reply.name } : {}),
+            createdAt: new Date().toISOString(),
+        }, { kind: "storyReply", targetId: reply.uid });
+        return json(200, { success: true });
+    } catch (e) {
+        console.error("reportStoryReply failed:", (e as Error)?.name);
+        return jsonError(500, "通報を受け付けられませんでした");
     }
 };

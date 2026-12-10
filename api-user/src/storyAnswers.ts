@@ -1,6 +1,6 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
@@ -13,7 +13,7 @@ import { isStoryExpired } from "./storyExpiry";
 import { readLiveCaller, assertLiveCaller } from "./liveCaller";
 import { storyVotesId } from "./storyVotes";
 import { isStoryQuestion, STORY_ANSWER_LEN_MAX, type StoryText } from "./storyText";
-import { isReportReason, REPORT_NOTE_MAX } from "./report";
+import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 
 /**
  * ストーリーの**質問スタンプ**への答え。札 #505・2026-11-09。
@@ -288,25 +288,22 @@ export const reportStoryAnswer: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
             ? ((story.texts as StoryText[]).find((t) => t && typeof t === "object" && isStoryQuestion(t)) as { prompt?: string } | undefined)?.prompt
             : undefined;
         const note = sanitizeText(body.note, REPORT_NOTE_MAX);
-        await ddb.send(new PutCommand({
-            TableName: PHOTOS_TABLE,
-            Item: {
-                id: reportAnswerId(storyId, answerId, me),
-                photoId: storyId,
-                answerId,
-                reporterId: me,
-                // **通報された中身の持ち主は答えた人**（`report.ts` の `ownerId` と同じ意味）
-                ownerId: answer.uid,
-                reason: body.reason,
-                ...(note ? { note } : {}),
-                story: true,
-                storyAnswer: true,
-                answerText: answer.text,
-                ...(question ? { question } : {}),
-                createdAt: new Date().toISOString(),
-            },
-            // 条件なし。押し直しは上書き（1人1つの答えにつき1件に保たれる）
-        }));
+        // 条件なし。押し直しは上書き（1人1つの答えにつき1件に保たれ、知らせは初めの1回だけ・`saveReport`）
+        await saveReport({
+            id: reportAnswerId(storyId, answerId, me),
+            photoId: storyId,
+            answerId,
+            reporterId: me,
+            // **通報された中身の持ち主は答えた人**（`report.ts` の `ownerId` と同じ意味）
+            ownerId: answer.uid,
+            reason: body.reason,
+            ...(note ? { note } : {}),
+            story: true,
+            storyAnswer: true,
+            answerText: answer.text,
+            ...(question ? { question } : {}),
+            createdAt: new Date().toISOString(),
+        }, { kind: "storyAnswer", targetId: answer.uid });
         return json(200, { success: true });
     } catch (e) {
         console.error("reportStoryAnswer failed:", (e as Error)?.name);

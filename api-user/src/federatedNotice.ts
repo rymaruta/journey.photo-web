@@ -13,7 +13,7 @@
  *    Apple でサインインと同じ（SSM の形では実行時に読む・`appleIdToken.ts` の `loadSigningKeyPem`）
  */
 import { ListUsersCommand, type AttributeType } from "@aws-sdk/client-cognito-identity-provider";
-import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { sendEmail, fromHeader, FROM_NAME, type EmailMessage } from "./mail";
 import { apnsConfigured, sendPush, useApnsPrivateKey as setApnsPrivateKey } from "./apns";
 import { deviceTokens } from "./devices";
 import { loadSigningKeyPem } from "./appleIdToken";
@@ -25,14 +25,10 @@ const PROVIDER_LABEL: Record<Provider, string> = { apple: "Apple", google: "Goog
 export const SIGNIN_METHODS_URL = "https://journey-photo.com/signin-methods";
 /** 送り元の既定（変数 `SIGNIN_EMAIL_FROM` で変えられる。SES でドメインを確かめてから使う） */
 export const DEFAULT_FROM = "no-reply@journey-photo.com";
-/** 差出人の名前 */
-export const FROM_NAME = "journey.photo";
 /** プッシュの中身の種類（アプリが「サインインの方法」を開く印・iOS の `AppDelegate.swift`） */
 export const PUSH_TYPE = "signin_methods";
 
-type EmailMessage = { to: string; subject: string; text: string; html: string };
-
-let ses: SESv2Client | null = null;
+export { fromHeader };
 
 export const noticeDeps: {
     tokens: (uid: string) => Promise<string[]>;
@@ -56,19 +52,8 @@ export const noticeDeps: {
         if (attrs?.find((a) => a.Name === "email_verified")?.Value !== "true") return undefined;
         return attrs.find((a) => a.Name === "email")?.Value || undefined;
     },
-    sendEmail: async (from, msg) => {
-        ses ??= new SESv2Client({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
-        await ses.send(new SendEmailCommand({
-            FromEmailAddress: from,
-            Destination: { ToAddresses: [msg.to] },
-            Content: {
-                Simple: {
-                    Subject: { Data: msg.subject, Charset: "UTF-8" },
-                    Body: { Text: { Data: msg.text, Charset: "UTF-8" }, Html: { Data: msg.html, Charset: "UTF-8" } },
-                },
-            },
-        }));
-    },
+    // 送る部品は通報の知らせと同じ（`mail.ts`）
+    sendEmail,
     emailEnabled: () => process.env.SIGNIN_EMAIL_ENABLED === "true",
     from: () => (process.env.SIGNIN_EMAIL_FROM ?? "").trim() || DEFAULT_FROM,
 };
@@ -88,9 +73,6 @@ export const LINK_NOTICE_BODY = "心当たりが無ければ、こちらから�
 export function linkNoticeMessage(provider: Provider): { title: string; body: string; data: Record<string, string> } {
     return { title: linkNoticeTitle(provider), body: LINK_NOTICE_BODY, data: { type: PUSH_TYPE } };
 }
-
-/** 差出人（`"journey.photo" <no-reply@…>`） */
-export const fromHeader = (address: string) => `"${FROM_NAME}" <${address}>`;
 
 /** メールの文（HTML とテキストの両方）。中身は決まった文とリンクだけ（利用者の入れた文字は入れない） */
 export function linkNoticeEmail(provider: Provider, to: string): EmailMessage {

@@ -43,13 +43,14 @@ const MOVED: Record<string, string[]> = {
     "serverless.trunk.yml": ["src/trunk.handler"],
     "serverless.stories.yml": [
         "src/stories.getStories", "src/stories.createStory", "src/stories.deleteStory", "src/stories.viewStory", "src/stories.getStoryViewers",
-        "src/storyReplies.postStoryReply", "src/storyReplies.getStoryReplies", "src/storyVotes.voteStory",
+        "src/storyReplies.postStoryReply", "src/storyReplies.getStoryReplies", "src/storyReplies.reportStoryReply", "src/storyVotes.voteStory",
         "src/storyAnswers.answerStory", "src/storyAnswers.getStoryAnswers", "src/storyAnswers.reportStoryAnswer",
         "src/storyKeep.keepStory", "src/storyArchive.getStoryArchive", "src/stories.cleanupExpiredStories",
         "src/highlights.createHighlight", "src/highlights.updateHighlight", "src/highlights.deleteHighlight",
         "src/highlights.getUserHighlights", "src/highlights.getHighlight",
     ],
-    "serverless.dm.yml": ["src/dm.handler"],
+    // 人の通報（`src/report.reportUser`）は移したのではなく新しい口（札 journey.photo-ios#782）
+    "serverless.dm.yml": ["src/dm.handler", "src/report.reportUser"],
     // 移したのではなく新しい口（札 journey.photo-ios#621）。同じ段で配り、provider をそろえる決まりに乗せる
     "serverless.trip-ai.yml": ["src/tripAi.handler"],
     // 移したのではなく新しい口（グループの DM・札 journey.photo-ios#582）。同じ段で配り、provider をそろえる決まりに乗せる
@@ -68,6 +69,22 @@ const BEFORE_USER = ["serverless.spot-wants.yml", "serverless.google-signin.yml"
 
 /** ジョブの最後に配るスタック（止まっても、ほかのスタックは先に出ている） */
 const LAST_IN_JOB = "serverless.apple-signin.yml";
+
+/**
+ * 通報の口があり、通報を運営の窓口へメールで知らせる（SES の送る権限と、宛先と送り元の環境変数を持つ）別のスタック
+ * （札 journey.photo-ios#850・2026-12-10）。provider を user API とそろえる決まりの例外は、この権限だけ。
+ * 口の無いスタックには送る権限を置かない
+ */
+const REPORT_NOTICE_STACKS = ["serverless.stories.yml", "serverless.dm.yml", "serverless.groups.yml"];
+
+/** 通報の知らせの権限の文（行で数える。`- Effect` から宛先の行まで） */
+const REPORT_NOTICE_STATEMENT_LINES = 11;
+function withoutNoticeStatement(iam: string[]): string[] {
+    const at = iam.indexOf("- ses:SendEmail");
+    if (at < 2) return iam;
+    // `- Effect: Allow` と `Action:` の2行前から、宛先の行まで
+    return [...iam.slice(0, at - 2), ...iam.slice(at - 2 + REPORT_NOTICE_STATEMENT_LINES)];
+}
 
 const AUTH_IMPORT = "Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId";
 
@@ -187,10 +204,29 @@ describe("別のスタック（api-user/serverless.*.yml）", () => {
         const iamOf = (src: string) => providerOf(src).split(/\n {6}statements:\n/)[1].split(/\n {0,2}\w/)[0];
         const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
         expect(lines(iamOf(USER_YML)).length).toBeGreaterThan(30);
+        // 例外は通報の知らせ（SES の送る権限と、宛先と送り元の環境変数）だけ。通報の口が無いスタックには置かない
+        const userEnv = lines(envOf(USER_YML));
+        const userIam = lines(iamOf(USER_YML));
+        const noticeEnv = userEnv.filter((l) => l.startsWith("REPORT_NOTICE_"));
+        expect(noticeEnv, "user API に通報の知らせの環境変数が無い").toHaveLength(2);
+        const iamWithoutNotice = withoutNoticeStatement(userIam);
+        expect(iamWithoutNotice.length, "user API に通報の知らせの権限が無い").toBe(userIam.length - REPORT_NOTICE_STATEMENT_LINES);
         for (const file of Object.keys(MOVED)) {
             const src = read(file);
-            expect(lines(envOf(src)).sort(), file).toEqual(lines(envOf(USER_YML)).sort());
-            expect(lines(iamOf(src)), file).toEqual(lines(iamOf(USER_YML)));
+            const withNotice = REPORT_NOTICE_STACKS.includes(file);
+            const env = withNotice ? userEnv : userEnv.filter((l) => !noticeEnv.includes(l));
+            expect(lines(envOf(src)).sort(), file).toEqual([...env].sort());
+            expect(lines(iamOf(src)), file).toEqual(withNotice ? userIam : iamWithoutNotice);
+        }
+    });
+
+    it("通報の知らせ（ses:SendEmail）は、通報の口があるスタックだけが持つ", () => {
+        const routes = (src: string) => allRoutes(src).filter((r) => /\/report$/.test(r));
+        for (const file of [...Object.keys(MOVED), "serverless.yml"]) {
+            const src = noComments(read(file));
+            const hasReport = routes(src).length > 0;
+            expect(src.includes("ses:SendEmail"), `${file}: 通報の口 ${hasReport ? "あり" : "なし"}`).toBe(hasReport);
+            if (file !== "serverless.yml") expect(REPORT_NOTICE_STACKS.includes(file), file).toBe(hasReport);
         }
     });
 

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const mockDdbSend = vi.hoisted(() => vi.fn());
 vi.mock("../dynamodb", () => ({ ddb: { send: mockDdbSend }, PHOTOS_TABLE: "photos-test", USER_INDEX: "userId-createdAt-index" }));
 
-import { reportPhoto, REPORT_REASONS, isReportReason, reportId, REPORT_NOTE_MAX } from "../report";
+import { reportPhoto, reportUser, reportUserKey, REPORT_REASONS, isReportReason, reportId, REPORT_NOTE_MAX, REPORT_PROFILE_TEXT_MAX } from "../report";
 
 // 退会の確かめ（`liveCaller.ts`）は生きている本人として通す。ここで見たいのは口の中身で、
 // 墓石の 410 は `liveCaller.test.ts`・`liveCallerGuard.test.ts` が見る
@@ -143,5 +143,94 @@ describe("POST /photos/{id}/report", () => {
     it("ログインしていなければ断る", async () => {
         expect((await invoke(event(undefined, "p1", { reason: "spam" }))).statusCode).toBe(400);
         expect(mockDdbSend).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * POST /users/{id}/report — 人（プロフィール）の通報（札 journey.photo-ios#782・2026-12-07）。
+ * 前はアプリがメールのアプリを開いていた。写真の通報と同じ決まり・同じ `report#` の頭の行
+ */
+describe("POST /users/{id}/report", () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const invokeUser = (e: unknown): Promise<LambdaResult> => (reportUser as any)(e);
+    const PROFILE = { userId: OWNER, displayName: "霧の人", username: "kiri", bio: "ひどい自己紹介", statusText: "いま京都" };
+    type Cmd = { constructor: { name: string }; input: Record<string, unknown> };
+    const calls = () => mockDdbSend.mock.calls.map((c) => c[0] as Cmd);
+    const puts = () => calls().filter((c) => c.constructor.name === "PutCommand").map((c) => c.input.Item as Record<string, unknown>);
+
+    it("受け付けたら、誰が・誰を・なぜ と、その時点のプロフィールを残す", async () => {
+        mockDdbSend.mockResolvedValueOnce({ Item: PROFILE }).mockResolvedValueOnce({});
+        const res = await invokeUser(event(ME, OWNER, { reason: "harassment", note: " 何度も " }));
+        expect(res.statusCode).toBe(200);
+        // 1回目は users の行（墓石の印まで射影に入れて読む）
+        const get = calls()[0];
+        expect(get.constructor.name).toBe("GetCommand");
+        expect(get.input.TableName).toBe(process.env.USERS_TABLE);
+        expect(Object.values(get.input.ExpressionAttributeNames as Record<string, string>)).toContain("deletedAt");
+        const item = puts()[0];
+        expect(item).toMatchObject({
+            id: reportUserKey(OWNER, ME), reporterId: ME, ownerId: OWNER, reportedId: OWNER, userReport: true,
+            reason: "harassment", note: "何度も",
+            reportedName: "霧の人", reportedUsername: "kiri", reportedBio: "ひどい自己紹介", reportedStatus: "いま京都",
+        });
+        expect(item.createdAt).toBeTruthy();
+    });
+
+    it("行は写真の通報と同じ `report#` の頭で、写真の通報のキーとぶつからない。1人1相手に1件", () => {
+        expect(reportUserKey(OWNER, ME).startsWith("report#")).toBe(true);
+        expect(reportUserKey(OWNER, ME)).toBe(reportUserKey(OWNER, ME));
+        expect(reportUserKey(OWNER, ME)).not.toBe(reportId(OWNER, ME));
+        expect(reportUserKey(OWNER, ME)).not.toBe(reportUserKey(ME, OWNER));
+    });
+
+    it("自分は通報できない（400・読み書きしない）", async () => {
+        expect((await invokeUser(event(ME, ME, { reason: "spam" }))).statusCode).toBe(400);
+        expect(mockDdbSend).not.toHaveBeenCalled();
+    });
+
+    it("人の id の形でなければ 404（任意の文字列を相手に見立てさせない）", async () => {
+        for (const id of ["u2", "user#x", `${OWNER}#x`]) {
+            expect((await invokeUser(event(ME, id, { reason: "spam" }))).statusCode, id).toBe(404);
+        }
+        expect(mockDdbSend).not.toHaveBeenCalled();
+    });
+
+    it("居ない人・退会した人は 404（行を作らない）", async () => {
+        mockDdbSend.mockResolvedValueOnce({});
+        expect((await invokeUser(event(ME, OWNER, { reason: "spam" }))).statusCode).toBe(404);
+        mockDdbSend.mockResolvedValueOnce({ Item: { userId: OWNER, deletedAt: "2026-12-01T00:00:00.000Z" } });
+        expect((await invokeUser(event(ME, OWNER, { reason: "spam" }))).statusCode).toBe(404);
+        expect(puts()).toHaveLength(0);
+    });
+
+    it("理由が無い・一覧に無い・壊れた JSON・未認証は 400（読み書きしない）", async () => {
+        expect((await invokeUser(event(ME, OWNER, {}))).statusCode).toBe(400);
+        expect((await invokeUser(event(ME, OWNER, { reason: "きらい" }))).statusCode).toBe(400);
+        expect((await invokeUser(event(ME, OWNER, "{broken"))).statusCode).toBe(400);
+        expect((await invokeUser(event(undefined, OWNER, { reason: "spam" }))).statusCode).toBe(400);
+        expect(mockDdbSend).not.toHaveBeenCalled();
+    });
+
+    it("補足と写すプロフィールの字は上限で切る。無い欄は持たない形で書く", async () => {
+        mockDdbSend.mockResolvedValueOnce({ Item: { userId: OWNER, bio: "あ".repeat(REPORT_PROFILE_TEXT_MAX + 50) } })
+            .mockResolvedValueOnce({});
+        await invokeUser(event(ME, OWNER, { reason: "other", note: "い".repeat(REPORT_NOTE_MAX + 50) }));
+        const item = puts()[0];
+        expect((item.note as string).length).toBeLessThanOrEqual(REPORT_NOTE_MAX);
+        expect((item.reportedBio as string).length).toBeLessThanOrEqual(REPORT_PROFILE_TEXT_MAX);
+        expect("reportedName" in item).toBe(false);
+        expect("reportedStatus" in item).toBe(false);
+    });
+
+    /** 写真の通報と同じ: ブロックの関係・公開範囲を問わない（ブロックの印も公開範囲も読まない） */
+    it("ブロックや非公開を見ない（users の1行を読んで書くだけ）", async () => {
+        mockDdbSend.mockResolvedValueOnce({ Item: { ...PROFILE, isPrivate: true } }).mockResolvedValueOnce({});
+        expect((await invokeUser(event(ME, OWNER, { reason: "spam" }))).statusCode).toBe(200);
+        expect(calls().map((c) => c.constructor.name)).toEqual(["GetCommand", "PutCommand"]);
+    });
+
+    it("書き込みが落ちたら 500（受け付けたと嘘をつかない）", async () => {
+        mockDdbSend.mockResolvedValueOnce({ Item: PROFILE }).mockRejectedValueOnce(new Error("boom"));
+        expect((await invokeUser(event(ME, OWNER, { reason: "spam" }))).statusCode).toBe(500);
     });
 });
