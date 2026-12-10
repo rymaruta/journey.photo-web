@@ -775,7 +775,7 @@ describe("savePhoto: 公開範囲を絞った写真は private/ へ移す", () =
             createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
         });
         const res = await invoke(event("u1", { ...BASE, audience: "followers", thumbUrl: "https://cdn.example.com/uploads/u1/p1_thumb.webp" }));
-        expect(res.statusCode).toBe(500);
+        expect(res).toStrictEqual({ statusCode: 500, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ error: "画像を移せませんでした。前回の保存はそのまま残っています" }) });
         expect(mockOverwriteOwnPhoto).not.toHaveBeenCalled();
         expect(droppedFrom()).toEqual([]);
     });
@@ -1765,6 +1765,14 @@ describe("presign が Content-Type を縛る", () => {
         expect(signed, "正規化していない文字列を焼き付けている").toBe("image/jpeg");
         // **署名したものと応答が同じ**であることが要点（片方だけ直しても意味が無い）
         expect(JSON.parse(res.body).contentType, "署名した種別を返していない").toBe(signed);
+        // 本文まるごと（欄と順。key と photoId は作るたびに変わるので、応答から取って組み立てる。2026-12-10）
+        const { key, photoId } = JSON.parse(res.body) as { key: string; photoId: string };
+        expect(key).toBe(`uploads/u1/${photoId}.jpg`);
+        expect(res).toStrictEqual({
+            statusCode: 200,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ presignedUrl: "https://s3.example/put", key, publicUrl: `https://cdn.example.com/${key}`, photoId, contentType: "image/jpeg" }),
+        });
     });
 });
 
