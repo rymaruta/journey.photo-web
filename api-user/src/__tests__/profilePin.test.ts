@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
 
 // ピン留めは配列まるごとを PUT していた。rev（楽観ロック）が守れるのは
@@ -55,7 +56,7 @@ const { updateMyProfile, removePinnedPhoto } = await import("../userProfile");
 
 type Result = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (body: unknown): Promise<Result> => (updateMyProfile as any)({
+const invoke = (body: unknown): Promise<Result> => (shaped(updateMyProfile, PROFILE_RULES) as any)({
     requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
     body: JSON.stringify(body),
 });
@@ -217,6 +218,8 @@ describe("ピン留めは増減で受け取る", () => {
 
         expect(res.statusCode).toBe(409);
         expect(JSON.parse(res.body).pinnedPhotoIds).toEqual(["a", "c", "e"]);   // b は落ちている
+        // 本文そのもの（欄の順も。付け忘れの見張り、2026-12-10）
+        expect(res.body).toBe(JSON.stringify({ error: "ピン留めは3枚までです", pinnedPhotoIds: ["a", "c", "e"] }));
         expect(commands.filter((c) => c.type === "Put")).toHaveLength(0);
     });
 

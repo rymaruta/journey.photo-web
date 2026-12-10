@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
 import { marshall } from "@aws-sdk/util-dynamodb";
 import { evalCondition } from "./appleTestKit";
 
@@ -31,7 +32,7 @@ const { updateMyProfile, getMyProfile } = await import("../userProfile");
 
 type Result = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (body: unknown): Promise<Result> => (updateMyProfile as any)({
+const invoke = (body: unknown): Promise<Result> => (shaped(updateMyProfile, PROFILE_RULES) as any)({
     requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
     body: JSON.stringify(body),
 });
@@ -62,9 +63,9 @@ describe("sub の無い呼び出しは 401", () => {
             body: JSON.stringify({}),
         };
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expect((await (getMyProfile as any)(noSub)).statusCode).toBe(401);
+        expect((await (shaped(getMyProfile, PROFILE_RULES) as any)(noSub)).statusCode).toBe(401);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expect((await (updateMyProfile as any)(noSub)).statusCode).toBe(401);
+        expect((await (shaped(updateMyProfile, PROFILE_RULES) as any)(noSub)).statusCode).toBe(401);
         expect(mockSend).not.toHaveBeenCalled();
     });
 });
@@ -236,7 +237,7 @@ describe("getMyProfile: 行が無ければ作る（トリガー失敗からの�
             .mockResolvedValueOnce({})    // getProfile: 行なし
             .mockResolvedValueOnce({});   // createProfileIfMissing の Put
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const res = await (getMyProfile as any)({
+        const res = await (shaped(getMyProfile, PROFILE_RULES) as any)({
             requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
         });
         expect(res.statusCode).toBe(200);
@@ -248,7 +249,7 @@ describe("getMyProfile: 行が無ければ作る（トリガー失敗からの�
     it("行があれば書かない（毎回の遷移で無駄な書き込みをしない）", async () => {
         mockSend.mockResolvedValueOnce(profileItem({ displayName: "旅人" }));
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await (getMyProfile as any)({
+        await (shaped(getMyProfile, PROFILE_RULES) as any)({
             requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
         });
         expect(putsToUsers()).toHaveLength(0);
@@ -259,7 +260,7 @@ describe("getMyProfile: 行が無ければ作る（トリガー失敗からの�
             .mockResolvedValueOnce({})
             .mockImplementationOnce(() => Promise.reject(condFail()));
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const res = await (getMyProfile as any)({
+        const res = await (shaped(getMyProfile, PROFILE_RULES) as any)({
             requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
         });
         expect(res.statusCode).toBe(200);

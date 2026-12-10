@@ -2,7 +2,7 @@ import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { DynamoDBClient, GetItemCommand, PutItemCommand, DeleteItemCommand } from "@aws-sdk/client-dynamodb";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
-import { JSON_HEADERS, getUserId } from "./http";
+import { getUserId, json, jsonError, readJsonBody } from "./http";
 import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, SONG_URL_MAX } from "./mediaHosts";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
@@ -551,14 +551,14 @@ export const getMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     // sub 欠落の "" で進むと userId="" のプロフィールを読み書きする
     // （notifications.ts と同じ話。E-5 の横展開でここだけ漏れていた）
     if (!userId) {
-        return { statusCode: 401, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証が必要です" }) };
+        return jsonError(401, "認証が必要です");
     }
     try {
         const profile = await getProfile(userId);
         if (isDeletedProfile(profile)) {
             // 退会済み。行を作り直さない（作ると退会が取り消される）。
             // 410 Gone——「もう無い」であって、通信の失敗でも権限でもない。
-            return { statusCode: 410, headers: JSON_HEADERS, body: JSON.stringify({ error: "このアカウントは削除されています" }) };
+            return jsonError(410, "このアカウントは削除されています");
         }
         if (!profile) {
             // 行が無いまま放置しない。PostConfirmation トリガー
@@ -569,10 +569,10 @@ export const getMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
             // ベストエフォート——失敗しても取得自体は返す。
             await createProfileIfMissing(userId);
         }
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify(withBadgeFields(profile ?? { userId })) };
+        return json(200, withBadgeFields(profile ?? { userId }));
     } catch (e) {
         console.error("getMyProfile error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "取得に失敗しました" }) };
+        return jsonError(500, "取得に失敗しました");
     }
 };
 
@@ -609,10 +609,10 @@ export function mergeProfile(
 export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const userId = getUserId(event);
     if (!userId) {
-        return { statusCode: 401, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証が必要です" }) };
+        return jsonError(401, "認証が必要です");
     }
 
-    let body: {
+    const parsed = readJsonBody<{
         username?: unknown;
         displayName?: string; bio?: string; instagram?: string; website?: string;
         songUrl?: string; songStart?: number; songEnd?: number;
@@ -628,12 +628,9 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         searchHidden?: unknown;
         verifiedMarkOff?: unknown;
         earlyMarkOn?: unknown;
-    };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     const displayName = truncate(body.displayName?.trim() ?? "", 100) || undefined;
     const bio = truncate(body.bio?.trim() ?? "", 300) || undefined;
@@ -664,9 +661,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         let parsed: URL | null = null;
         try { parsed = new URL(website); } catch { parsed = null; }
         if (parsed && parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-            return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({
-                error: "ウェブサイトは http:// か https:// で始まるリンクを入れてください",
-            }) };
+            return jsonError(400, "ウェブサイトは http:// か https:// で始まるリンクを入れてください");
         }
     }
 
@@ -681,7 +676,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         ? normalizeUsername(body.username)
         : {};
     if (usernameError) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: usernameError }) };
+        return jsonError(400, usernameError);
     }
     const songUrl = body.songUrl?.trim().slice(0, 500) || undefined;
     // 開始・終了位置は 0〜24時間(秒)の範囲に丸める。songUrl が無ければ無視。
@@ -793,7 +788,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         ? body.pinPhotoId.trim().slice(0, 64)
         : undefined;
     if (pinPhotoId && typeof body.pin !== "boolean") {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
+        return jsonError(400, "不正なリクエスト");
     }
     const pinOp = pinPhotoId ? { id: pinPhotoId, pin: body.pin === true } : undefined;
 
@@ -809,13 +804,13 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
     const hasDisplayBadgeKey = "displayBadge" in body;
     const clearDisplayBadge = body.displayBadge === null || body.displayBadge === "";
     if (hasDisplayBadgeKey && !clearDisplayBadge && !isBadgeKey(body.displayBadge)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "そのメダルは選べません" }) };
+        return jsonError(400, "そのメダルは選べません");
     }
     const displayBadge: BadgeKey | undefined = hasDisplayBadgeKey && !clearDisplayBadge && isBadgeKey(body.displayBadge)
         ? body.displayBadge : undefined;
     const hasProMarkStyleKey = "proMarkStyle" in body;
     if (hasProMarkStyleKey && body.proMarkStyle !== null && body.proMarkStyle !== "" && !isProMarkStyle(body.proMarkStyle)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "Pro の印の形が不正です" }) };
+        return jsonError(400, "Pro の印の形が不正です");
     }
     const proMarkStyle = isProMarkStyle(body.proMarkStyle) ? body.proMarkStyle : undefined;
     /**
@@ -825,7 +820,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
      */
     const hasLightAlertKey = "lightAlert" in body;
     if (hasLightAlertKey && typeof body.lightAlert !== "boolean") {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "知らせの設定が不正です" }) };
+        return jsonError(400, "知らせの設定が不正です");
     }
     /**
      * 検索エンジンにプロフィールを表示しない（`searchHidden`・#526）。**真偽だけ受ける**
@@ -834,7 +829,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
      */
     const hasSearchHiddenKey = "searchHidden" in body;
     if (hasSearchHiddenKey && typeof body.searchHidden !== "boolean") {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "検索エンジンの設定が不正です" }) };
+        return jsonError(400, "検索エンジンの設定が不正です");
     }
     /**
      * 認証済みの印を外す（`verifiedMarkOff`）。**真偽だけ受ける**（`lightAlert` と同じく、文字の
@@ -843,7 +838,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
      */
     const hasVerifiedMarkOffKey = "verifiedMarkOff" in body;
     if (hasVerifiedMarkOffKey && typeof body.verifiedMarkOff !== "boolean") {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証済みの印の設定が不正です" }) };
+        return jsonError(400, "認証済みの印の設定が不正です");
     }
     /**
      * 初期メンバーの印の本人の設定（`earlyMarkOn`）。**真偽と `null` だけ受ける**（`null` は既定に戻す
@@ -852,7 +847,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
      */
     const hasEarlyMarkKey = "earlyMarkOn" in body;
     if (hasEarlyMarkKey && body.earlyMarkOn !== null && typeof body.earlyMarkOn !== "boolean") {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "初期メンバーの印の設定が不正です" }) };
+        return jsonError(400, "初期メンバーの印の設定が不正です");
     }
     const PIN_MAX = 3;
     /** 保存済みの配列に増減を重ねる。上限超過は null（呼び出し側が 409） */
@@ -996,7 +991,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         if (isDeletedProfile(prev)) {
             // 読みだけでなく書きも塞ぐ。mergeProfile は prev が無ければ
             // 新しい姿を組むので、ここを通すと保存で行が生き返る。
-            return { statusCode: 410, headers: JSON_HEADERS, body: JSON.stringify({ error: "このアカウントは削除されています" }) };
+            return jsonError(410, "このアカウントは削除されています");
         }
 
         // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。名前・@ユーザー名・自己紹介・ひとこと・拠点・旅の題。
@@ -1042,7 +1037,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         if (hasUsernameKey && username && username !== prev?.username) {
             const ok = await reserveUsername(username, userId);
             if (!ok) {
-                return { statusCode: 409, headers: JSON_HEADERS, body: JSON.stringify({ error: "そのユーザー名は既に使われています" }) };
+                return jsonError(409, "そのユーザー名は既に使われています");
             }
             usernameReserved = username;
         }
@@ -1067,11 +1062,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         // 外す側は確かめない——消えた写真を外せなくなると、詰みが直せない。
         if (pinOp?.pin && !await isLivePhotoOf(pinOp.id, userId)) {
             if (usernameReserved) { await releaseUsername(usernameReserved, userId); }
-            return {
-                statusCode: 404,
-                headers: JSON_HEADERS,
-                body: JSON.stringify({ error: "その写真は見つかりません。すでに削除された可能性があります" }),
-            };
+            return jsonError(404, "その写真は見つかりません。すでに削除された可能性があります");
         }
         let profile = mergeProfile(prev, userId, changes);
         let base = prev;
@@ -1144,22 +1135,18 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             if (hasUsernameKey && username && username !== prev?.username) {
                 await releaseUsername(username, userId);
             }
-            return { statusCode: 410, headers: JSON_HEADERS, body: JSON.stringify({ error: "このアカウントは削除されています" }) };
+            return jsonError(410, "このアカウントは削除されています");
         }
         if (badgeNotOwned) {
             if (usernameReserved) { await releaseUsername(usernameReserved, userId); }
-            return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "まだ手に入れていないメダルは選べません" }) };
+            return jsonError(400, "まだ手に入れていないメダルは選べません");
         }
         if (pinLimitHit) {
             // 黙って落とさない。落とすと「ピン留めしました」と出て元どおりになる。
             // 予約だけ残さないのは下の !saved と同じ理由。
             if (usernameReserved) { await releaseUsername(usernameReserved, userId); }
             // 現在の一覧を添える。手元が古いまま断られ続けるのを断ち切る。
-            return {
-                statusCode: 409,
-                headers: JSON_HEADERS,
-                body: JSON.stringify({ error: "ピン留めは3枚までです", pinnedPhotoIds: pinLimitCurrent }),
-            };
+            return json(409, { error: "ピン留めは3枚までです", pinnedPhotoIds: pinLimitCurrent });
         }
         if (!saved) {
             // **諦めたことを黙って飲み込まない。** ここで 200 を返すと
@@ -1168,7 +1155,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             if (hasUsernameKey && username && username !== prev?.username) {
                 await releaseUsername(username, userId);
             }
-            return { statusCode: 409, headers: JSON_HEADERS, body: JSON.stringify({ error: "他の変更と重なりました。もう一度お試しください" }) };
+            return jsonError(409, "他の変更と重なりました。もう一度お試しください");
         }
 
         // 保存できたら古いユーザー名の予約を解放する（付け替え・クリア時）
@@ -1209,7 +1196,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         // 残るのは実行時 API（`GET /photos`）が返す写しで、モーダルと写真
         // ページの投稿者リンクに出る。プロフィール画面の見出しは API の
         // プロフィールを優先するので既に新しい名前。
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify(withBadgeFields(profile)) };
+        return json(200, withBadgeFields(profile));
     } catch (e) {
         // **予約だけ残さない。**
         //
@@ -1223,7 +1210,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             await releaseUsername(usernameReserved, userId);
         }
         console.error("updateMyProfile error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "更新に失敗しました" }) };
+        return jsonError(500, "更新に失敗しました");
     }
 };
 
@@ -1384,7 +1371,7 @@ function withoutRemovedMarks(p: UserProfile): Partial<UserProfile> {
 export const getPublicProfile: APIGatewayProxyHandlerV2 = async (event) => {
     const userId = event.pathParameters?.userId;
     if (!userId) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "userIdが必要です" }) };
+        return jsonError(400, "userIdが必要です");
     }
     // ユーザー名の予約アイテム（username#<handle>）は引かせない。
     // 予約行の中身（ownerId・作成時刻）を公開APIから読ませないため。
@@ -1397,7 +1384,7 @@ export const getPublicProfile: APIGatewayProxyHandlerV2 = async (event) => {
     //   このコメントを信じて「ハンドルから sub は辿れない」を前提に何かを
     //   設計すると誤る。
     if (userId.includes("#")) {
-        return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "見つかりません" }) };
+        return jsonError(404, "見つかりません");
     }
     try {
         const profile = await getProfile(userId);
@@ -1405,7 +1392,7 @@ export const getPublicProfile: APIGatewayProxyHandlerV2 = async (event) => {
         // 通しても今は何も漏れないが、項目が増えたときに漏れうるので
         // ここで止める。
         if (!profile || isDeletedProfile(profile)) {
-            return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ userId }) };
+            return json(200, { userId });
         }
         const pub = toPublicProfile(profile);
         // 今は見えない写真の ID を返さない（上の publicPinnedIds を見よ）
@@ -1416,9 +1403,9 @@ export const getPublicProfile: APIGatewayProxyHandlerV2 = async (event) => {
             const visible = await publicPinnedIds(pins, userId);
             pub.pinnedPhotoIds = visible.length > 0 ? visible : undefined;
         }
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify(pub) };
+        return json(200, pub);
     } catch (e) {
         console.error("getPublicProfile error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "取得に失敗しました" }) };
+        return jsonError(500, "取得に失敗しました");
     }
 };
