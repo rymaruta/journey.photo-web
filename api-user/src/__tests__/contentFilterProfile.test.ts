@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
 import { marshall } from "@aws-sdk/util-dynamodb";
 
 /**
@@ -31,7 +32,7 @@ const { updateMyProfile } = await import("../userProfile");
 
 type Result = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (body: unknown): Promise<Result> => (updateMyProfile as any)({
+const invoke = (body: unknown): Promise<Result> => (shaped(updateMyProfile, PROFILE_RULES) as any)({
     requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
     body: JSON.stringify(body),
 });
