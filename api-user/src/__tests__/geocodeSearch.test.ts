@@ -312,8 +312,66 @@ describe("結果の控え（Nominatim の規約: キャッシュせよ）", () =
     });
 });
 
+// 応答そのものを照らす（共通の関数に寄せたときの付け忘れの見張り、2026-12-10）。
+// 成功は同じ地名の連打を抑える 10 分のキャッシュ、失敗は {"error"} だけ
+describe("位置さがしの応答の形", () => {
+    const J = { "Content-Type": "application/json" };
+    const CACHED = { ...J, "Cache-Control": "public, max-age=600" };
+    const err = (statusCode: number, error: string) => ({ statusCode, headers: J, body: JSON.stringify({ error }) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rev = (qs?: Record<string, string>): Promise<Result> => (geocodeReverse as any)({ queryStringParameters: qs });
+    const quiet = () => vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    it("geocodeSearch: 投げた答えも控えの答えも 10 分のキャッシュ", async () => {
+        fetchMock.mockResolvedValue(ok([{ lat: "33.59", lon: "130.40", display_name: "福岡市, 福岡県" }]));
+        const results = [{ label: "福岡市, 福岡県", lat: 33.59, lng: 130.4 }];
+        expect(await invoke("福岡")).toStrictEqual({ statusCode: 200, headers: CACHED, body: JSON.stringify({ results }) });
+        mockDdbSend.mockImplementation(async (cmd: { constructor: { name: string } }) =>
+            cmd.constructor.name === "GetCommand" ? { Item: { id: "geocache#福岡", results, cachedAt: Date.now() - 1000 } } : {});
+        expect(await invoke("福岡")).toStrictEqual({ statusCode: 200, headers: CACHED, body: JSON.stringify({ results }) });
+    });
+
+    it("geocodeSearch: 失敗は {\"error\"} だけ（400、502、500）", async () => {
+        expect(await invoke("   ")).toStrictEqual(err(400, "地名を入力してください"));
+        fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
+        expect(await invoke("福岡")).toStrictEqual(err(502, "位置を探せませんでした"));
+        const q = quiet();
+        fetchMock.mockRejectedValueOnce(new Error("down"));
+        try {
+            expect(await invoke("札幌")).toStrictEqual(err(500, "位置を探せませんでした"));
+        } finally {
+            q.mockRestore();
+        }
+    });
+
+    it("geocodeReverse: 投げた答えも控えの答えも 10 分のキャッシュ", async () => {
+        fetchMock.mockResolvedValue(ok({ address: { city: "京都市", state: "京都府", country: "日本" } }));
+        const body = JSON.stringify({ place: "京都市, 京都府, 日本" });
+        expect(await rev({ lat: "35.01", lng: "135.77" })).toStrictEqual({ statusCode: 200, headers: CACHED, body });
+        mockDdbSend.mockImplementation(async (cmd: { constructor: { name: string } }) =>
+            cmd.constructor.name === "GetCommand"
+                ? { Item: { id: "geocache#rev:ja:35.01,135.77", place: "京都市, 京都府, 日本", cachedAt: Date.now() - 1000 } }
+                : {});
+        expect(await rev({ lat: "35.01", lng: "135.77" })).toStrictEqual({ statusCode: 200, headers: CACHED, body });
+    });
+
+    it("geocodeReverse: 失敗は {\"error\"} だけ（400、502、500）", async () => {
+        expect(await rev({ lat: "abc", lng: "1" })).toStrictEqual(err(400, "座標が不正です"));
+        fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
+        expect(await rev({ lat: "35", lng: "135" })).toStrictEqual(err(502, "地名を引けませんでした"));
+        const q = quiet();
+        fetchMock.mockRejectedValueOnce(new Error("down"));
+        try {
+            expect(await rev({ lat: "36", lng: "136" })).toStrictEqual(err(500, "地名を引けませんでした"));
+        } finally {
+            q.mockRestore();
+        }
+    });
+});
+
 // 座標 → 地名（アップロード時の自動入力）。これまで**ブラウザから直接**
-// Nominatim に撮影地の座標を送っていた。地名さがしと同じ理由でサーバー越しに
+// Nominatim に撮影地の座標を送っていた。地名さがしと同じ理由でサーバー越しに引く
+// （利用者の IP を相手に渡さず、規約が求める User-Agent をこちらで名乗る）
 describe("geocodeReverse", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rev = (qs?: Record<string, string>): Promise<Result> => (geocodeReverse as any)({ queryStringParameters: qs });

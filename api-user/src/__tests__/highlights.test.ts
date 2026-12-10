@@ -102,6 +102,7 @@ describe("createHighlight", () => {
         serve({ [sid(1)]: archived(1), [sid(2)]: archived(2) });
         const r = await create({ title: "  北海道  ", storyIds: [sid(2), sid(1), sid(2)] });
         expect(r.statusCode, r.body).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json" });
         const body = bodyOf(r).highlight;
         // 並びは保つ・重複は落とす・表紙は先頭
         expect(body.storyIds).toEqual([sid(2), sid(1)]);
@@ -266,6 +267,7 @@ describe("updateHighlight / deleteHighlight", () => {
         serve({ [highlightKey(HID)]: mine, [sid(1)]: archived(1), [sid(2)]: archived(2) });
         const r = await call(updateHighlight, authed(ME, { title: "新", storyIds: [sid(1), sid(2)], coverStoryId: sid(2) }, { id: HID }));
         expect(r.statusCode, r.body).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json" });
         const upd = ofKind("UpdateCommand")[0]!;
         expect(String(upd.input.ConditionExpression)).toContain("ownerId = :me");
         expect((upd.input.ExpressionAttributeValues as Record<string, unknown>)[":ids"]).toEqual([sid(1), sid(2)]);
@@ -294,6 +296,7 @@ describe("updateHighlight / deleteHighlight", () => {
         });
         const r = await call(deleteHighlight, authed(ME, undefined, { id: HID }));
         expect(r.statusCode, r.body).toBe(200);
+        expect(r.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json" });
         const del = ofKind("DeleteCommand");
         expect(del.map((c) => (c.input.Key as { id: string }).id)).toEqual([highlightKey(HID)]);
         expect(String(del[0].input.ConditionExpression)).toContain("ownerId = :me");
