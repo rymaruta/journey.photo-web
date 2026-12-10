@@ -31,7 +31,13 @@ import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 // 期限が付いていないので、「全部が90日」とは書かない（`scripts/__tests__/logRetention.test.ts` の注記）。
 // （2026-11-25・journey.photo-ios #601・#696: Apple でサインインと Google でログインで受け取る情報。owner 承認 2026-11-25「いいよ」。
 //   承認された文なので、言い回しは変えないこと）
-const LAST_UPDATED = "2026年12月2日";
+// （2026-12-10・owner 承認「いいよ、両方進めて」: AI の答えの報告、すれちがいの届く時刻、端末の下書きを足した。
+//   AI の答えの報告は iOS の `AIAnswerReport`（`FeedbackService` で `POST /user/feedback` に送る）と
+//   `api-user/src/feedback.ts`（`feedback#<id>` の行。消す期限なし）。下書きの7日は iOS の `DraftLibrary.storyLifetime`）
+//
+// 節の見出しには `id="section-<番号>"` が付く（`Section` が題の番号から作る）。iPhone アプリの「くわしく ›」が
+// `/privacy#section-5` のように直接飛ぶので、**節の番号を変えたらアプリの飛び先も直すこと**（`page.anchors.test.tsx`）
+const LAST_UPDATED = "2026年12月10日";
 
 export const metadata: Metadata = {
     // サイト名は `app/layout.tsx` の `template` が付ける。ここでも足すと
@@ -55,10 +61,17 @@ export const metadata: Metadata = {
     },
 };
 
+/** 題の頭の番号（「5. 機能ごとの…」の 5）から、見出しの印 `section-5` を作る */
+function sectionAnchor(title: string): string | undefined {
+    const n = /^(\d+)\. /.exec(title)?.[1];
+    return n ? `section-${n}` : undefined;
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <section className="pt-6 mt-6 border-t border-line first:mt-0 first:pt-0 first:border-t-0">
-            <h2 className="text-base font-semibold mb-2.5">{title}</h2>
+            {/* 上に固定の帯があるので、飛んだときに見出しが帯の下に隠れないよう余白を取る */}
+            <h2 id={sectionAnchor(title)} className="text-base font-semibold mb-2.5 scroll-mt-20">{title}</h2>
             <div className="text-sm text-white/75 leading-relaxed space-y-2.5">{children}</div>
         </section>
     );
@@ -297,6 +310,7 @@ export default function PrivacyPage() {
                         </li>
                         <li>受け取ったカードの写真と持ち主の名前・アイコン・居住地は、当サイトの公開中の写真の一覧と公開プロフィールから取得して表示します。</li>
                         <li>カードに「ありがとう」を送ると、相手の写真にあなたの名前でいいねが届きます。</li>
+                        <li>乗車券が届いた時刻から、あなたが少し前に近くにいたことが、受け取った方に分かることがあります（受け取る方の設定によっては、すれちがってすぐに届きます）。</li>
                     </ul>
 
                     <Feature
@@ -377,6 +391,11 @@ export default function PrivacyPage() {
                             荒らしを防ぐため、1日に送れる数を数えます。ログインしていない方は、IP アドレスと日付から作った目印で数えます（IP アドレスそのものは保存せず、日が変わると目印も変わります）。
                         </li>
                         <li>意見は運営だけが読み、サービスの改善に使います。公開しません。</li>
+                        <li>
+                            iPhone アプリで AI の答えを「この答えを報告」で報告すると、あなたが頼んだ文と AI の答え（合わせて1,000字まで）、選んだ理由を、意見と同じ形で運営に送り、保存します。
+                            一緒に保存するのは、どの AI の答えか、アプリの版、OS の版、送った日時、ログインしている場合は利用者IDです。ほかの方の情報や写真は送りません。
+                            意見と同じく、自動で消す期限は設けていません。報告した答えは、その iPhone の画面から隠します（隠した答えの印は、その iPhone の中にだけ残します）。
+                        </li>
                     </ul>
 
                     <Feature
@@ -412,6 +431,7 @@ export default function PrivacyPage() {
                         <li>端末の写真から旅を見つける機能: 許可した場合、写真ライブラリの撮影日時と位置を端末の中で読んで旅を見つけます。旅の名前を調べるときだけ、約1kmに丸めた位置を Apple の地図サービスに渡します。</li>
                         <li>写真を重ねて撮るカメラ（構図ガイド）: 端末の中だけで動き、撮った写真に位置情報を付けません。</li>
                         <li>行った県の記録: 日本地図に塗った都道府県と回数は、その iPhone の中にだけ保存し、当サイトのサーバーへは送りません。他の方には見えません。退会すると消えます。</li>
+                        <li>下書き: 投稿とストーリーの下書き（写真の写しと書いた文）は、その iPhone の中にだけ保存し、当サイトのサーバーへは送りません。ストーリーの下書きは、保存してから7日で消えます。ログアウトしても消えませんが、退会したときやアプリを削除したときに消えます。</li>
                     </ul>
                 </Section>
 
@@ -467,6 +487,7 @@ export default function PrivacyPage() {
                             「探す」で送るのは、入力した文と、その直前の2往復（質問と答え）、答えに使う観光スポットや使い方の頁の公開の内容だけです。
                             どちらも、お名前・メールアドレス・現在地などの位置は送りません。送った文と答えは当サイトのサーバーに残しません
                             （残すのは、日と月の利用回数と、利用料金の見積もりの数字だけです）。
+                            ただし、答えを「この答えを報告」で報告したときは、頼んだ文と答えを運営に送って保存します（「5. 機能ごとの情報の扱い」の「意見を送る」）。
                             端末の中の AI（Apple Intelligence）を使える iPhone では、端末の中で処理し、文を送りません（利用回数だけを数えます）
                         </li>
                         <li><strong className="text-white/90">Google</strong> — Google でログイン</li>
@@ -489,7 +510,8 @@ export default function PrivacyPage() {
                         公開範囲を「フォロワーだけ」「親しい友達だけ」に絞った写真は、ウェブサイトの公開ページや検索エンジンには載らず、
                         iPhone アプリで、ログインしている対象の方にだけ表示されます（ウェブサイトには表示されません）。
                         ただし、画像のアドレスを知っている人は、そのアドレスから画像を開けることがあります。
-                        「下書き」として保存した写真は非公開で、ご本人以外は閲覧できず、検索エンジンにも公開されません。
+                        公開せずに保存した写真（ウェブサイトの「下書き」、アプリの「非公開」）は、ご本人以外は閲覧できず、検索エンジンにも公開されません。
+                        iPhone の中だけに残る投稿の下書きとは別のものです（「5. 機能ごとの情報の扱い」の「端末の中だけで動く機能」）。
                     </p>
                 </Section>
 
