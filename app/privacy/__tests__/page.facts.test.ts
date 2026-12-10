@@ -413,3 +413,30 @@ describe("観光スポットを払う画面（/swipe・2026-11-11）", () => {
         expect(page).toContain("「行きたい」の数を数えるための端末ごとの番号を除きます");
     });
 });
+
+// 2026-12-10 owner 承認（「いいよ、両方進めて」）: AI の答えの報告、すれちがいの届く時刻、端末の下書き
+describe("2026-12-10 に足した文", () => {
+    it("9節: AI の文と答えを残さないと言い切らず、報告したときは残すと書いてある", () => {
+        const s9 = sectionOf(9);
+        expect(s9).toContain("送った文と答えは当サイトのサーバーに残しません");
+        expect(s9, "報告したときの例外が無い（報告は意見の口で残る）").toContain("「この答えを報告」で報告したときは、頼んだ文と答えを運営に送って保存します");
+    });
+
+    it("5節: AI の答えの報告は意見と同じ口で残り、1,000字まで（FEEDBACK_TEXT_MAX）", () => {
+        const s5 = sectionOf(5);
+        const max = constOf("api-user/src/feedback.ts", "FEEDBACK_TEXT_MAX");
+        expect(s5).toContain(`あなたが頼んだ文と AI の答え（合わせて${max.toLocaleString("en-US")}字まで）`);
+        expect(s5).toContain("意見と同じ形で運営に送り、保存します");
+        expect(s5).toContain("自動で消す期限は設けていません");
+    });
+
+    it("5節: すれちがいの届く時刻から、近くにいたことが分かると書いてある", () => {
+        expect(sectionOf(5)).toContain("乗車券が届いた時刻から、あなたが少し前に近くにいたことが、受け取った方に分かることがあります");
+    });
+
+    it("5節: 端末の下書きはサーバーへ送らず、ストーリーの下書きは7日で消えると書いてある", () => {
+        const s5 = sectionOf(5);
+        expect(s5).toContain("投稿とストーリーの下書き（写真の写しと書いた文）は、その iPhone の中にだけ保存し、当サイトのサーバーへは送りません");
+        expect(s5).toContain("ストーリーの下書きは、保存してから7日で消えます");
+    });
+});
