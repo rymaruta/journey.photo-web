@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { shaped, JSON_ONLY } from "./fixtures/responseShape";
 
 /**
  * ストーリーとそこから作った写真の**消すときの約束**（2026-11-11 判断・`storyKeptMedia.ts`・`storyKeptDelete.ts`）。
@@ -18,6 +19,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const table = vi.hoisted(() => new Map<string, Record<string, unknown>>());
 const bucket = vi.hoisted(() => new Set<string>());
 const s3Fail = vi.hoisted(() => ({ copy: false }));
+/** 失敗を起こす（応答の形の試験だけで使う）: 消せない S3 の鍵、読めない行、印を外すときの失敗 */
+const fail = vi.hoisted(() => ({ s3Keys: new Set<string>(), getIds: new Set<string>(), removeKept: "" as "" | "error" | "cond" }));
 
 type Cmd = { constructor: { name: string }; input: Record<string, unknown> };
 
@@ -27,6 +30,7 @@ const fakeDdb = vi.hoisted(() => async (cmd: { constructor: { name: string }; in
     const id = String((input.Key as { id?: string } | undefined)?.id ?? "");
     const vals = (input.ExpressionAttributeValues ?? {}) as Record<string, unknown>;
     if (name === "GetCommand") {
+        if (fail.getIds.has(id)) throw new Error("read failed");
         const row = table.get(id);
         return { Item: row ? { ...row } : undefined };
     }
@@ -51,6 +55,8 @@ const fakeDdb = vi.hoisted(() => async (cmd: { constructor: { name: string }; in
             return {};
         }
         if (expr.startsWith("REMOVE keptAs")) {
+            if (fail.removeKept === "error") throw new Error("update failed");
+            if (fail.removeKept === "cond") throw (Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" }));
             if (!row || (cond.includes("keptAs = :p") && row.keptAs !== vals[":p"])) {
                 throw (Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" }));
             }
@@ -81,8 +87,9 @@ vi.mock("@aws-sdk/client-s3", () => ({
                 return {};
             }
             if (cmd.kind === "delete") {
-                for (const o of ((cmd.input.Delete as { Objects: { Key: string }[] }).Objects)) bucket.delete(o.Key);
-                return { Errors: [] };
+                const objects = (cmd.input.Delete as { Objects: { Key: string }[] }).Objects;
+                for (const o of objects) if (!fail.s3Keys.has(o.Key)) bucket.delete(o.Key);
+                return { Errors: objects.filter((o) => fail.s3Keys.has(o.Key)).map((o) => ({ Key: o.Key })) };
             }
             return {};
         }
@@ -130,7 +137,9 @@ const { keptCopyKey, sharesKeptMedia } = await import("../storyKeptMedia");
 
 type Result = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const call = (h: unknown, e: unknown): Promise<Result> => (h as any)(e);
+const callRaw = (h: unknown, e: unknown): Promise<Result> => (h as any)(e);
+// 写真を消す口は、返った応答の形を毎回照らす（`fixtures/responseShape.ts`）
+const call = (h: unknown, e: unknown): Promise<Result> => callRaw(h === deleteMyPhoto ? shaped(deleteMyPhoto) : h, e);
 const ME = "me";
 const ev = (id: string, query?: Record<string, string>) => ({
     requestContext: { authorizer: { jwt: { claims: { sub: ME } } } },
@@ -161,6 +170,9 @@ beforeEach(() => {
     table.clear();
     bucket.clear();
     s3Fail.copy = false;
+    fail.s3Keys.clear();
+    fail.getIds.clear();
+    fail.removeKept = "";
 });
 
 describe("自分用に残すストーリーを写真にする（写して切り離す）", () => {
@@ -360,5 +372,54 @@ describe("消すときの約束（共有のとき・生きている普通のス�
         await call(deleteStory, ev("story-1"));
         expect(table.has(photoId)).toBe(true);
         expect(bucket.has(KEY)).toBe(true);
+    });
+});
+
+// 写真を消す口の失敗の応答（付け忘れの見張り、2026-12-10）。どれも写真の行を残して 500
+describe("写真を消せなかったときの応答", () => {
+    const err = (error: string) => ({ statusCode: 500, headers: JSON_ONLY, body: JSON.stringify({ error }) });
+    const quietly = async <T>(fn: () => Promise<T>): Promise<T> => {
+        const q = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        try { return await fn(); } finally { q.mockRestore(); }
+    };
+    /** 共有している写真（前の作り: `keptFrom`。画像はストーリーと同じ鍵）。写真だけ消す（withStory=0）とき画像をストーリーに渡す */
+    function shared() {
+        putStory({ archive: true, keptAs: "p-old" });
+        table.set("p-old", { id: "p-old", userId: ME, src: `https://cdn.test/${KEY}`, key: KEY, keptFrom: "story-1" });
+    }
+
+    it("一緒に消すで、ストーリーの画像を消せなかった", async () => {
+        putStory({ archive: true });
+        const photoId = await keep();
+        fail.s3Keys.add(KEY);
+        expect(await quietly(() => call(deleteMyPhoto, ev(photoId, { withStory: "1" }))))
+            .toStrictEqual(err("ストーリーの画像の削除を完了できませんでした。時間をおいてもう一度お試しください"));
+        expect(table.has(photoId), "写真の行を消した").toBe(true);
+    });
+
+    it("元のストーリーを読めなかった", async () => {
+        putStory({ archive: true });
+        const photoId = await keep();
+        fail.getIds.add("story-1");
+        expect(await quietly(() => call(deleteMyPhoto, ev(photoId, { withStory: "0" }))))
+            .toStrictEqual(err("削除に失敗しました。時間をおいてもう一度お試しください"));
+        expect(table.has(photoId)).toBe(true);
+    });
+
+    it("共有している写真で、ストーリーの印を外せたか分からない", async () => {
+        shared();
+        fail.removeKept = "error";
+        expect(await quietly(() => call(deleteMyPhoto, ev("p-old", { withStory: "0" }))))
+            .toStrictEqual(err("削除に失敗しました。時間をおいてもう一度お試しください"));
+        expect(table.has("p-old")).toBe(true);
+    });
+
+    it("共有している写真で、渡す先が無く、画像も消せなかった", async () => {
+        shared();
+        fail.removeKept = "cond";
+        fail.s3Keys.add(KEY);
+        expect(await quietly(() => call(deleteMyPhoto, ev("p-old", { withStory: "0" }))))
+            .toStrictEqual(err("画像の削除を完了できませんでした。時間をおいてもう一度お試しください"));
+        expect(table.has("p-old")).toBe(true);
     });
 });
