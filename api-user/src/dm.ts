@@ -14,7 +14,7 @@ import { readUserList } from "./userList";
 import { closeFriendsId, isUserId as isCloseFriendId } from "./closeFriends";
 import { isUserId } from "./userId";
 import { readLiveCaller } from "./liveCaller";
-import { isReportReason, REPORT_NOTE_MAX } from "./report";
+import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 import { isDeletedProfile } from "./types";
 import { storyQuotesFor, type StoryQuote } from "./dmStoryQuote";
 import { photoQuotesFor, type PhotoQuote } from "./dmPhotoQuote";
@@ -1010,18 +1010,16 @@ async function reportConversation(uid: string, convId: string | undefined, body:
     const byId = new Map<string, ReportCopy>(kept.map((m) => [m.id, m]));
     for (const m of fresh) byId.set(m.id, m);
     const messages = [...byId.values()].sort((a, b) => a.t.localeCompare(b.t)).slice(-DM_REPORT_KEEP_MAX);
-    await ddb.send(new PutCommand({
-        TableName: PHOTOS_TABLE,
-        Item: {
-            id: dmReportKey(convId!, uid),
-            convId, reporterId: uid, reportedId: peer,
-            reason: body.reason,
-            ...(note ? { note } : {}),
-            messages,
-            createdAt: new Date().toISOString(),
-        },
-        // 条件は付けない。同じ人が押し直したら理由・補足は上書き、写しは前の通を残して直近を足す（上の `messages`）
-    }));
+    // 条件は付けない。同じ人が押し直したら理由・補足は上書き、写しは前の通を残して直近を足す（上の `messages`）。
+    // 運営への知らせは初めの1回だけ（`saveReport`・札 journey.photo-ios#850）
+    await saveReport({
+        id: dmReportKey(convId!, uid),
+        convId, reporterId: uid, reportedId: peer,
+        reason: body.reason,
+        ...(note ? { note } : {}),
+        messages,
+        createdAt: new Date().toISOString(),
+    }, { kind: "dm", targetId: peer });
     // 受け付けたことだけ返す
     return okJson({ success: true });
 }

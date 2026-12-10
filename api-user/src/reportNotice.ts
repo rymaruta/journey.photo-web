@@ -2,7 +2,7 @@
  * 通報を受けたことを、運営の窓口へメールで知らせる（札 journey.photo-ios#850・2026-12-10 owner が推奨を選んだ）。
  *
  * 前は、写真の通報は表に `report#…` の行を書くだけで、運営が気づく道が無かった（人と返信の通報は、アプリがメールのアプリを
- * 開いて窓口へ送っていた）。アプリの中の通報（写真・人・ストーリーの返信・ストーリーの答え）を、ここで1つの形で知らせる。
+ * 開いて窓口へ送っていた）。アプリの中の通報（写真・人・ストーリーの返信・ストーリーの答え・DM・グループ・旅行プランの会話）を、ここで1つの形で知らせる。
  *
  * - 宛先は運営の窓口（規約とプライバシーの頁の連絡先と同じ）。**コードとリポジトリには書かない。** 環境変数
  *   `REPORT_NOTICE_TO` で受ける（配るときに `deploy-api.yml` が、Web の配る設定の `contactEmail` から読んで渡す）
@@ -16,20 +16,23 @@
 import { sendEmail, fromHeader, type EmailMessage } from "./mail";
 
 /** 通報の種類（メールの題と本文に出す） */
-export type ReportKind = "photo" | "user" | "storyReply" | "storyAnswer";
+export type ReportKind = "photo" | "user" | "storyReply" | "storyAnswer" | "dm" | "group" | "tripChat";
 
 export const REPORT_KIND_LABEL: Record<ReportKind, string> = {
     photo: "写真",
     user: "人（プロフィール）",
     storyReply: "ストーリーの返信",
     storyAnswer: "ストーリーの質問の答え",
+    dm: "メッセージ（DM）",
+    group: "グループのメッセージ",
+    tripChat: "旅行プランの会話",
 };
 
 export type ReportNotice = {
     kind: ReportKind;
     /** 理由の決まった語（`REPORT_REASONS` の1つ。画面の言葉は Web の `REPORT_REASON_LABELS` とアプリが持つので、ここでは写さない） */
     reason: string;
-    /** 通報された相手の id（写真は写真の id、人・返信・答えは書いた人の id） */
+    /** 通報された相手の id（写真は写真の id、人・返信・答え・DM・会話の通は書いた人の id、通を選ばないグループの通報はグループの id） */
     targetId: string;
     /** 通報の行の名前（表の `id`） */
     reportKey: string;

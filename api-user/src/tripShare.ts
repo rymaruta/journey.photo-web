@@ -9,7 +9,7 @@ import { isUserId } from "./userId";
 import { UserListError, updateUserRow } from "./userList";
 import { convIdOf, dmConvKey, parseConvId, peerInfos, reserveTripChatDaily } from "./dm";
 import { cleanMultilineText } from "./textClean";
-import { isReportReason, REPORT_NOTE_MAX } from "./report";
+import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 import { sanitizeText } from "./sanitize";
 import { deviceTokens, forgetTokens } from "./devices";
 import { apnsConfigured, sendPush } from "./apns";
@@ -364,18 +364,16 @@ async function reportChat(me: string, planId: string, body: Record<string, unkno
     let messages = [...byId.values()].sort((a, b) => a.t.localeCompare(b.t)).slice(-TRIP_REPORT_KEEP_MAX);
     if (!messages.some((m) => m.id === target.id)) messages = [copy(target), ...messages.slice(1)];
     const note = sanitizeText(body.note, REPORT_NOTE_MAX);
-    await ddb.send(new PutCommand({
-        TableName: PHOTOS_TABLE,
-        Item: {
-            id: key,
-            planId, messageId: target.id, reporterId: me, reportedId: target.from,
-            reason: body.reason,
-            ...(note ? { note } : {}),
-            messages,
-            createdAt: new Date().toISOString(),
-        },
-        // 条件は付けない。同じ人が同じ通を押し直したら理由・補足は上書き、写しは前の通を残して直近を足す（上の `messages`）
-    }));
+    // 条件は付けない。同じ人が同じ通を押し直したら理由・補足は上書き、写しは前の通を残して直近を足す（上の `messages`）。
+    // 運営への知らせは初めの1回だけ（`saveReport`・札 journey.photo-ios#850）
+    await saveReport({
+        id: key,
+        planId, messageId: target.id, reporterId: me, reportedId: target.from,
+        reason: body.reason,
+        ...(note ? { note } : {}),
+        messages,
+        createdAt: new Date().toISOString(),
+    }, { kind: "tripChat", targetId: target.from });
     return ok({ success: true });
 }
 

@@ -659,11 +659,17 @@ jobs:
           APNS_TEAM_ID: ${{ needs.config.outputs.apnsTeamId }}
           APNS_TOPIC: ${{ needs.config.outputs.apnsTopic }}
           APNS_HOST: ${{ needs.config.outputs.apnsHost }}
+          # 通報を運営の窓口へメールで知らせる（SES・札 journey.photo-ios#850）。会話の通報もここで受ける
+          SIGNIN_EMAIL_ENABLED: ${{ vars.SIGNIN_EMAIL_ENABLED }}
+          SIGNIN_EMAIL_FROM: ${{ vars.SIGNIN_EMAIL_FROM }}
         # ふだんは 40 秒前後
         timeout-minutes: 5
         run: |
           set -euo pipefail
           extra=()
+          # 通報の知らせの宛先と送り元（無ければ何も足さない＝送らない）
+          notice="$(bash ../scripts/report-notice-params.sh "${{ needs.config.outputs.envName }}")"
+          if [ -n "$notice" ]; then mapfile -t notice_params <<< "$notice"; extra+=("${notice_params[@]}"); fi
           if [ -n "${APNS_PRIVATE_KEY:-}" ]; then
             # 🔴 **改行のまま渡さない。** serverless v3 の --param は1行目しか読まず、
             # 鍵が `-----BEGIN PRIVATE KEY-----`（27文字）で切れていた（札 journey.photo-ios#585）。

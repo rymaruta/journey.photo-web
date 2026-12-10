@@ -33,6 +33,9 @@ provider:
   environment:
     PHOTOS_TABLE: ${param:photosTable}
     USERS_TABLE: ${param:usersTable}
+    # 通報を運営の窓口へメールで知らせる（札 journey.photo-ios#850・`src/reportNotice.ts`）。user API の provider と同じ
+    REPORT_NOTICE_TO: ${param:reportNoticeTo, ''}
+    REPORT_NOTICE_FROM: ${param:reportNoticeFrom, ''}
   httpApi:
     # user API の HTTP API に経路を足す（新しい API は作らない）
     id:
@@ -105,6 +108,19 @@ provider:
             - dynamodb:BatchGetItem
           Resource:
             - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:usersTable}
+        # 通報の知らせのメール（SES・札 journey.photo-ios#850）。🔴 決めた送り元から、運営の窓口へだけ送れる
+        # （送り元と宛先を条件で縛る。値の無い環境は空の値になり、何も送れない。user API の provider と同じ）
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+          Resource:
+            - arn:aws:ses:${aws:region}:${aws:accountId}:identity/${param:reportNoticeDomain, 'journey-photo.com'}
+          Condition:
+            StringEquals:
+              ses:FromAddress: ${param:reportNoticeFrom, ''}
+            ForAllValues:StringEquals:
+              ses:Recipients:
+                - ${param:reportNoticeTo, ''}
 
 custom:
   esbuild:

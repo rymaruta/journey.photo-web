@@ -45,7 +45,7 @@ const clone = <T,>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(
 function fakeSend(cmd: { constructor: { name: string }; input: Record<string, unknown> }) {
     const name = cmd.constructor.name;
     const i = cmd.input as {
-        TableName?: string; Key?: { id?: string; userId?: string }; Item?: Row; ConditionExpression?: string; UpdateExpression?: string;
+        TableName?: string; Key?: { id?: string; userId?: string }; Item?: Row; ConditionExpression?: string; ReturnValues?: string; UpdateExpression?: string;
         ExpressionAttributeNames?: Record<string, string>; ExpressionAttributeValues?: Record<string, unknown>;
         RequestItems?: Record<string, { Keys: Array<{ id?: string; userId?: string }> }>;
     };
@@ -62,7 +62,8 @@ function fakeSend(cmd: { constructor: { name: string }; input: Record<string, un
         if (c?.startsWith("attribute_not_exists(id) OR attribute_not_exists(rev)") && cur && cur.rev !== undefined
             && cur.rev !== i.ExpressionAttributeValues![":rev"]) throw condFail();
         store.set(id, clone(i.Item!));
-        return {};
+        // DynamoDB と同じく、`ReturnValues: ALL_OLD` なら上書きの前の行を返す（通報の知らせの1回だけ・`saveReport`）
+        return i.ReturnValues === "ALL_OLD" && cur ? { Attributes: clone(cur) } : {};
     }
     if (name === "DeleteCommand") { store.delete(i.Key!.id!); return {}; }
     if (name === "BatchGetCommand") {
@@ -630,6 +631,20 @@ describe("名前・写真・通報・退会", () => {
         const copy = store.get(`groupreport#${g}#${A}`)!;
         expect(copy.reportedId).toBe(B);
         expect((copy.messages as Array<{ text?: string }>).map((m) => m.text)).toContain("いやな言葉");
+    });
+
+    it("🔴 通報は運営の窓口へ1回だけ知らせる。本文に通の中身を入れず、送れなくても成功（札 journey.photo-ios#850）", async () => {
+        mutual(A, B); mutual(A, C);
+        const g = await createBy(A, [B, C]);
+        await say(B, g, "グループの秘密の言葉");
+        const msg = (json(await read(A, g)).messages as Array<{ id: string; text?: string }>).find((m) => m.text === "グループの秘密の言葉")!;
+        const { expectReportNotice } = await import("./fixtures/reportNoticeCheck");
+        await expectReportNotice({
+            call: () => api(A, "POST /groups/{groupId}/report", { groupId: g }, { reason: "harassment", messageId: msg.id, note: "補足の秘密" }),
+            kind: "グループのメッセージ", target: B, key: `groupreport#${g}#${A}`,
+            secrets: ["グループの秘密の言葉", "補足の秘密"],
+            reset: () => { store.delete(`groupreport#${g}#${A}`); },
+        });
     });
 
     it("退会: 入っていたグループから抜け、本人の通を外す（作った人なら次の人へ渡す）", async () => {

@@ -67,10 +67,10 @@ describe("report-notice-params.sh", () => {
         }
     });
 
-    it("deploy-api.yml は、user API と別スタックの段でこの台本を通して渡す（宛先を直に書かない）", () => {
-        expect(DEPLOY_API_YML.match(/bash \.\.\/scripts\/report-notice-params\.sh/g)).toHaveLength(2);
+    it("deploy-api.yml は、user API、別スタック、旅行プランの会話の段でこの台本を通して渡す（宛先を直に書かない）", () => {
+        expect(DEPLOY_API_YML.match(/bash \.\.\/scripts\/report-notice-params\.sh/g)).toHaveLength(3);
         expect(DEPLOY_API_YML).not.toContain(CONTACT);
-        for (const f of ["serverless.yml", "serverless.dm.yml", "serverless.stories.yml"]) {
+        for (const f of ["serverless.yml", "serverless.dm.yml", "serverless.stories.yml", "serverless.groups.yml", "serverless.trip-share.yml"]) {
             const yml = readFileSync(join(ROOT, "api-user", f), "utf8");
             expect(yml, f).not.toContain(CONTACT);
             expect(yml, f).toContain("REPORT_NOTICE_TO: ${param:reportNoticeTo, ''}");
