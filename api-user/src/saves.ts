@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, DeleteCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { updateUserList, readUserList } from "./userList";
 import { readVisiblePhoto, isPhotoId } from "./photoVisibility";
 import { assertLiveCaller } from "./liveCaller";
@@ -132,12 +132,8 @@ export const getMySaves: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     if (!userId) return jsonError(400, "不正なリクエスト");
     try {
         const photoIds = await readUserList(savesId(userId), isPhotoId, `saves#${userId}`);
-        return {
-            statusCode: 200,
-            // 利用者ごとの答えなので共有キャッシュには載せない
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ photoIds }),
-        };
+        // 利用者ごとの答えなので共有キャッシュには載せない
+        return json(200, { photoIds }, NO_STORE);
     } catch (e) {
         console.error("getMySaves error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -153,12 +149,8 @@ export const getMySave: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     const photoId = event.pathParameters?.id;
     if (!userId || !photoId) return jsonError(400, "不正なリクエスト");
     try {
-        return {
-            statusCode: 200,
-            // 利用者ごとの答えなので共有キャッシュには載せない
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ saved: await hasMarker(photoId, userId) }),
-        };
+        // 利用者ごとの答えなので共有キャッシュには載せない
+        return json(200, { saved: await hasMarker(photoId, userId) }, NO_STORE);
     } catch (e) {
         console.error("getMySave error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -183,11 +175,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // （解除の DELETE 自体は通るのに、未保存表示では押しようがない）。
             // `likes.ts` が同じ形で `liked: true` を添えている。
             const saved = await hasMarker(photoId, userId);
-            return {
-                statusCode: 404,
-                headers: JSON_HEADERS,
-                body: JSON.stringify({ error: "写真が見つかりません", ...(saved ? { saved: true } : {}) }),
-            };
+            return json(404, { error: "写真が見つかりません", ...(saved ? { saved: true } : {}) });
         }
 
         // **条件を付けない Put。** いいねは「初回だけ通知を鳴らす」ために
@@ -202,7 +190,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // **落ちても保存は成功**——索引1行のために保存を落とさない
         await noteSaved(userId, photoId, true);
 
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ saved: true }) };
+        return json(200, { saved: true });
     } catch (e) {
         console.error("savePhoto error:", e);
         return jsonError(500, "保存に失敗しました");
@@ -243,7 +231,7 @@ export const unsavePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             return jsonError(500, "保存の解除に失敗しました");
         }
 
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ saved: false }) };
+        return json(200, { saved: false });
     } catch (e) {
         console.error("unsavePhoto error:", e);
         return jsonError(500, "保存の解除に失敗しました");

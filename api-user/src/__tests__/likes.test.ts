@@ -50,7 +50,7 @@ function listCalls() {
     });
 }
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (h: unknown, e: unknown): Promise<Result> => (h as any)(e);
 
@@ -71,6 +71,14 @@ function condFail() {
 beforeEach(() => { mockDdbSend.mockReset(); mockUpdateUserList.mockReset(); mockReadUserList.mockReset().mockResolvedValue([]); });
 
 describe("getLikeCount", () => {
+    // 共通の関数に寄せたとき、Cache-Control の付け忘れを見張る（2026-12-10）
+    it("応答のヘッダーは公開のキャッシュ（30秒）", async () => {
+        mockDdbSend.mockResolvedValueOnce({ Item: { src: "https://cdn/x.jpg", likes: 5 } });
+        const res = await invoke(getLikeCount, ev(undefined, "p1"));
+        expect(res.statusCode).toBe(200);
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "public, s-maxage=30" });
+    });
+
     it("id なしは 400", async () => {
         expect((await invoke(getLikeCount, ev("u1", undefined))).statusCode).toBe(400);
     });

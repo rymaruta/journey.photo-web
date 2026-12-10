@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json } from "./http";
 import { putPhoto } from "./ddb-photos";
 import { photoLimitError } from "./photoLimit";
 import { idFromUploadKey, keyFromUploadUrl, isOwnUploadUrlFromEnv as isOwnUploadUrl, canonicalUploadUrl } from "./uploadPolicy";
@@ -107,7 +107,7 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // **既に残してあれば、そのまま返す（冪等）。** 二度押しても2枚に
         // ならない。押した側からは1回目と同じ結果に見える
         if (typeof story.keptAs === "string" && story.keptAs) {
-            return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ photoId: story.keptAs, already: true }) };
+            return json(200, { photoId: story.keptAs, already: true });
         }
 
         // **「アーカイブに自動保存」の投稿は、画像を写して切り離す**（2026-11-11 判断・owner 承認）。
@@ -253,7 +253,7 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             throw e;
         });
 
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ photoId }) };
+        return json(200, { photoId });
     } catch (e) {
         console.error("keepStory error:", e);
         return jsonError(500, "残せませんでした。もう一度お試しください");

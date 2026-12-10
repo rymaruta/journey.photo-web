@@ -1,6 +1,6 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { listMyPhotos } from "./ddb-photos";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json } from "./http";
 // **画像の URL に期限を付ける。** 鍵が無い環境では何もしない（`signedUrl.ts`）
 import { signPhotoImages } from "./signedUrl";
 
@@ -24,13 +24,9 @@ export const getMyPhotos: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // **行を `/private/` に書き換える経路がある以上、その行を配る口は
         // すべて署名する**のが筋で、残り（ハイライト・アルバム・保存）は
         // 別の PR で塞ぐ。
-        return {
-            statusCode: 200,
-            headers: JSON_HEADERS,
-            body: JSON.stringify(photos.map((p) => signPhotoImages(p as unknown as Record<string, unknown>))),
-        };
+        return json(200, photos.map((p) => signPhotoImages(p as unknown as Record<string, unknown>)));
     } catch (e) {
         console.error("getMyPhotos error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "取得に失敗しました" }) };
+        return jsonError(500, "取得に失敗しました");
     }
 };

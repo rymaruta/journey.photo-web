@@ -1,5 +1,5 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
 import { updateUserList, readUserList, UserListError } from "./userList";
 import { assertLiveCaller } from "./liveCaller";
 
@@ -99,13 +99,9 @@ export const getMySavedSpots: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
     if (!userId) return jsonError(400, "不正なリクエスト");
     try {
         const slugs = await readUserList(spotsId(userId), isStoredSpotSlug, `spots#${userId}`);
-        return {
-            statusCode: 200,
-            // **本人だけの答え。共有キャッシュには載せない**
-            // （載せると、次に来た別の人へ配られる）
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ slugs }),
-        };
+        // **本人だけの答え。共有キャッシュには載せない**
+        // （載せると、次に来た別の人へ配られる）
+        return json(200, { slugs }, NO_STORE);
     } catch (e) {
         console.error("getMySavedSpots error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -125,12 +121,9 @@ export const saveSpot: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event)
     const gone = await assertLiveCaller(userId);
     if (gone) return gone;
 
-    let body: { slug?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as { slug?: unknown };
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ slug?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     const slug = typeof body.slug === "string" ? body.slug : "";
     if (!isNewSpotSlug(slug)) return jsonError(400, "場所の指定が不正です");
 
@@ -182,14 +175,10 @@ async function writeSpot(userId: string, slug: string, add: boolean, failMessage
             after = next.slice(0, SAVED_SPOTS_MAX);
             return next.length === list.length ? null : next;
         });
-        return {
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            // **GET と同じふるいを通す。** ここだけ生の一覧を返していたので、
-            // 「GET には出ないが POST の応答には出る」値がありえた。
-            // 3つの口が同じものを見せる形にする
-            body: JSON.stringify({ saved: add, slugs: after.filter(isStoredSpotSlug) }),
-        };
+        // **GET と同じふるいを通す。** ここだけ生の一覧を返していたので、
+        // 「GET には出ないが POST の応答には出る」値がありえた。
+        // 3つの口が同じものを見せる形にする
+        return json(200, { saved: add, slugs: after.filter(isStoredSpotSlug) }, NO_STORE);
     } catch (e) {
         // **黙って 200 を返さない。** この一覧が唯一の状態なので、
         // 飲み込むと画面だけが「保存した」と言い続ける（上の docstring 参照）。

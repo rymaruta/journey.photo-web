@@ -23,7 +23,7 @@ vi.mock("../BlockedUsers", () => ({ default: () => <div data-testid="blocked-lis
 vi.mock("../CloseFriends", () => ({ default: () => <div data-testid="close-friends-inline" /> }));
 // 光と天気の知らせは `LightAlertSettings.test.tsx` が見る
 vi.mock("../LightAlertSettings", () => ({ default: () => null }));
-// 検索エンジンの入切は `SearchHiddenSetting.test.tsx` が見る。ここでは置き場所だけ（印を出す）
+// プライバシーの節（Google などの検索に出さない）は `SearchHiddenSetting.test.tsx` が見る。ここでは置き場所だけ（印を出す）
 vi.mock("../SearchHiddenSetting", () => ({ default: () => <div data-testid="search-hidden-inline" /> }));
 vi.mock("../../../components/DeleteAccountModal", () => ({
     default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div data-testid="delete-modal-open" /> : null),
@@ -66,18 +66,29 @@ const open = async (contactEmail = CONTACT) => {
 
 describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () => {
     // 🔴 iOS の `SettingsOutline.Part` と同じ順（Web に中身の在る節だけ）。お知らせ（プッシュ）は Web に無い
-    it("節は Pro → 旅の道具 → 公開範囲とプライバシー → 写真と撮影 → ヘルプと規約 → アカウント の順", async () => {
+    // 2026-12-10: 呼び名は iOS の新しい設定と同じ（見せる相手・プライバシー・旅と写真・ヘルプ）。
+    // プライバシーの節は `SearchHiddenSetting` が読めたときだけ描く（ここでは印に差し替えている）
+    it("節は Pro → 旅の準備 → 見せる相手 → (プライバシー) → 旅と写真 → ヘルプ → アカウント の順", async () => {
         await open();
         expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent))
-            .toEqual(["Pro", "旅の道具", "公開範囲とプライバシー", "写真と撮影", "ヘルプと規約", "アカウント"]);
+            .toEqual(["Pro", "旅の準備", "見せる相手", "旅と写真", "ヘルプ", "アカウント"]);
     });
 
-    // 2026-11-11 owner 承認（journey.photo-ios#526）: 「公開範囲とプライバシー」の節に置く
-    it("「検索エンジンにプロフィールを表示しない」は 公開範囲とプライバシー の節にある", async () => {
+    // 2026-11-11 owner 承認（journey.photo-ios#526）: 見せる相手 の次、旅と写真 の前に置く
+    it("「Google などの検索に出さない」の節は 見せる相手 と 旅と写真 の間にある", async () => {
         await open();
-        const row = screen.getByTestId("search-hidden-inline");
-        const section = row.closest("section");
-        expect(section?.querySelector("h2")?.textContent).toBe("公開範囲とプライバシー");
+        const privacy = screen.getByTestId("search-hidden-inline");
+        expect(privacy.closest("section"), "ほかの節の中に入っている").toBeNull();
+        const audience = screen.getByRole("heading", { name: "見せる相手" }).closest("section")!;
+        const trips = screen.getByRole("heading", { name: "旅と写真" }).closest("section")!;
+        expect(audience.nextElementSibling).toBe(privacy);
+        expect(privacy.nextElementSibling).toBe(trips);
+    });
+
+    it("見せる相手 は 親しい友達 → ブロックした人 の順（iOS と同じ）", async () => {
+        await open();
+        const section = screen.getByRole("heading", { name: "見せる相手" }).closest("section")!;
+        expect([...section.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["親しい友達", "ブロックした人"]);
     });
 
     it("節の見出しは真鍮の眉ラベル（白50%の小見出しではない）", async () => {
@@ -187,7 +198,7 @@ describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () =>
         expect(screen.queryByRole("link", { name: /問い合わせ/ })).toBeNull();
         expect(document.querySelectorAll('a[href^="mailto:"]')).toHaveLength(0);
         // 節は規約の行で残る
-        expect(screen.getByRole("heading", { name: "ヘルプと規約" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "ヘルプ" })).toBeInTheDocument();
     });
 
     // プロフィールの編集項目は**移していない**（あちらに残っている）

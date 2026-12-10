@@ -56,7 +56,7 @@
  * - 持ち主（か token の無い）の、効いている、より新しい取引の知らせは、行の鍵を進める
  */
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, parseJsonObject, decodeBody } from "./http";
 import {
     AppStoreSignatureError, appAccountTokenFor, proProductIds, readAppStoreConfig, renewalFacts,
     transactionFacts, verifyNotificationPayload, verifySignedTransaction,
@@ -74,12 +74,9 @@ import type { UserProfile } from "./userProfile";
 const MAX_JWS_LENGTH = 32_000;
 const AUTO_RENEWABLE = "Auto-Renewable Subscription";
 
-const profileResponse = (row: Record<string, unknown>) => ({
-    statusCode: 200,
-    headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-    // 買った本人への応答: 本人が外した印があっても資格はそのまま返す（`toPublicProfile` の注記）
-    body: JSON.stringify(toPublicProfile(row as unknown as UserProfile, { owner: true })),
-});
+// 買った本人への応答: 本人が外した印があっても資格はそのまま返す（`toPublicProfile` の注記）
+const profileResponse = (row: Record<string, unknown>) =>
+    json(200, toPublicProfile(row as unknown as UserProfile, { owner: true }), NO_STORE);
 
 /**
  * ファミリー共有で受け取った取引か。**Pro・サポーター番号・メダルは買った本人だけ**
@@ -90,13 +87,8 @@ const profileResponse = (row: Record<string, unknown>) => ({
 const isFamilyShared = (t: { inAppOwnershipType?: unknown }) => t.inAppOwnershipType === "FAMILY_SHARED";
 
 function readBody(event: { body?: string; isBase64Encoded?: boolean }): Record<string, unknown> | null {
-    try {
-        const raw = event.isBase64Encoded ? Buffer.from(event.body ?? "", "base64").toString("utf8") : (event.body ?? "");
-        const v = JSON.parse(raw || "{}");
-        return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : null;
-    } catch {
-        return null;
-    }
+    // 空の本文は `{}` として読む（`parseJsonObject` は空の文字列を読めないものとして null にする）
+    return parseJsonObject(decodeBody(event) || null);
 }
 
 const isJws = (v: unknown): v is string =>
@@ -183,7 +175,7 @@ export const recordPurchase: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
     }
 };
 
-const ok = () => ({ statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ ok: true }) });
+const ok = () => json(200, { ok: true });
 
 export const appStoreNotification: APIGatewayProxyHandlerV2 = async (event) => {
     const cfg = readAppStoreConfig();

@@ -3,7 +3,7 @@ import { GetCommand, PutCommand, QueryCommand, TransactWriteCommand } from "@aws
 import { createHash, randomInt } from "crypto";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
 import { requireEnv } from "./env";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, decodeBody } from "./http";
 import { listMyPhotos } from "./ddb-photos";
 import { UserListError } from "./userList";
 import { isPro, publicSupporter, sanitizeBadges } from "./badgeKeys";
@@ -1591,8 +1591,6 @@ export async function rewardCoins(uid: string, kind: RewardKind, now: Date = new
 
 // ─── 口 ─────────────────────────────────────────────────────
 
-const NO_STORE = { ...JSON_HEADERS, "Cache-Control": "private, no-store" };
-
 function view(doc: TrunkDoc, pro: boolean, now: Date) {
     return {
         model: doc.model,
@@ -1663,8 +1661,8 @@ async function mutateTrunk(uid: string, pro: boolean, now: Date, fn: Mutation): 
 function body(event: { body?: string | null; isBase64Encoded?: boolean }): Record<string, unknown> {
     if (!event.body) return {};
     try {
-        const raw = event.isBase64Encoded ? Buffer.from(event.body, "base64").toString("utf8") : event.body;
-        const v = JSON.parse(raw);
+        // **読めなければ 400、オブジェクトでなければ {}**（`readJsonBody` と動きが違うので寄せない）
+        const v = JSON.parse(decodeBody(event) ?? "");
         return v && typeof v === "object" && !Array.isArray(v) ? v : {};
     } catch {
         throw new TrunkError(400, "不正なリクエスト", "badRequest");
@@ -3074,5 +3072,5 @@ export async function firewoodCamper(me: string, target: string, now: Date = new
 export const updateTrunksForTest = updateTrunks;
 
 function ok(payload: unknown) {
-    return { statusCode: 200, headers: NO_STORE, body: JSON.stringify(payload) };
+    return json(200, payload, NO_STORE);
 }

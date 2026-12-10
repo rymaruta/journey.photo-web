@@ -266,6 +266,10 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 `DELETE /photos/{id}/comments/{commentId}`）/ `POST /photos/{id}/report` /
 `GET /user/inspired/{id}`（「この写真を見て撮影」の元の写真の要約。決まりと形は `docs/inspired-by.md`）※2026-10-14 追加・**本番未反映**
 
+**通報の知らせ**（2026-12-10 札 journey.photo-ios#850・`api-user/src/reportNotice.ts`）: 写真・人・ストーリーの返信・ストーリーの答えの通報は、
+初めての通報（行の上書きでないとき）に、運営の窓口へ SES でメールを1通送る。本文は種類・理由・相手の id・通報の行の名前だけ。
+宛先は `deploy.yml` の `contactEmail`（`scripts/report-notice-params.sh` が本番だけ渡す）。送れなくても通報は 200
+
 **フォロー・ブロック**
 `POST,DELETE /users/{uid}/follow` / `GET /users/{uid}/following` /
 `GET /users/{uid}/followers` / `POST,DELETE /users/{id}/block` /

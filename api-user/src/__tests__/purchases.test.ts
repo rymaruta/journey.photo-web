@@ -28,7 +28,7 @@ import {
     BUNDLE, MONTHLY, TEST_ROOT_DER, YEARLY, notificationJws, signJws, txPayload,
 } from "./fixtures/appstore/signing";
 
-type Result = { statusCode: number; body: string };
+type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 let db: FakeUsersTable;
 
 const DAY = 86_400_000;
@@ -69,10 +69,26 @@ const tokenTx = (userId: string, over: Record<string, unknown> = {}) =>
     txPayload({ appAccountToken: appAccountTokenFor(userId), ...over });
 
 describe("POST /user/purchases", () => {
+    // API Gateway が本文を base64 で渡すことがある（`isBase64Encoded`）。戻してから読む（2026-12-10）
+    it("base64 の本文も戻して読む", async () => {
+        db.set({ userId: "u1", displayName: "旅人", rev: 2 });
+        const raw = JSON.stringify({ signedTransaction: signJws(tokenTx("u1")) });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const res: Result = await (recordPurchase as any)({
+            requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } },
+            body: Buffer.from(raw, "utf8").toString("base64"),
+            isBase64Encoded: true,
+        });
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res.body).pro).toBe(true);
+    });
+
     it("確かめて有効にし、番号を振り、公開プロフィールの形で返す（取引の番号は出さない）", async () => {
         db.set({ userId: "u1", displayName: "旅人", rev: 2 });
         const res = await purchase("u1", { signedTransaction: signJws(tokenTx("u1")) });
         expect(res.statusCode).toBe(200);
+        // 本人向けの答え。共有キャッシュに載せない（付け忘れの見張り、2026-12-10）
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
         const body = JSON.parse(res.body);
         expect(body.pro).toBe(true);
         expect(body.supporter).toEqual({ number: 1, since: new Date(T0).toISOString(), months: 0 });
@@ -215,7 +231,8 @@ describe("POST /user/purchases", () => {
             tx: tokenTx("u2", { transactionId: "2000000000000010", purchaseDate: T0 + 71 * DAY, expiresDate: T0 + 102 * DAY, signedDate: T0 + 71 * DAY }),
         });
         vi.setSystemTime(T0 + 71 * DAY + 60_000);
-        expect((await notify({ signedPayload: renew })).statusCode).toBe(200);
+        // Apple への答えは Content-Type だけの { ok: true }（付け忘れの見張り、2026-12-10）
+        expect(await notify({ signedPayload: renew })).toStrictEqual({ statusCode: 200, headers: { "Content-Type": "application/json" }, body: '{"ok":true}' });
         expect(db.get("u2")).toMatchObject({ supporter: { expiresAt: new Date(T0 + 102 * DAY).toISOString() } });
     });
 

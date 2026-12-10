@@ -12,7 +12,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 const {searchUsers, scoreUser, normalizeQuery, isSearchableQuery, resetUserCache } = await import("../userSearch");
 
-type LambdaResult = { statusCode: number; body: string };
+type LambdaResult = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (handler: unknown, event: unknown): Promise<LambdaResult> => (handler as any)(event);
 
@@ -76,12 +76,15 @@ describe("searchUsers", () => {
 
     it("qが無くても200で空を返す", async () => {
         const res = await invoke(searchUsers, ev());
+        expect(res.headers, "付け忘れの見張り（2026-12-10）").toStrictEqual({ "Content-Type": "application/json" });
         expect(JSON.parse(res.body).users).toEqual([]);
     });
 
     it("表示名の部分一致で見つかる", async () => {
         mockScanOnly();
         const res = await invoke(searchUsers, ev("さくら"));
+        // 同じ検索語なら短時間キャッシュしてよい（付け忘れの見張り、2026-12-10）
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "public, max-age=60" });
         const { users } = JSON.parse(res.body) as { users: Array<{ userId: string }> };
         expect(users.map((u) => u.userId)).toEqual(["u2"]);
     });
@@ -120,7 +123,7 @@ describe("searchUsers", () => {
     it("DynamoDBが落ちたら500", async () => {
         mockSend.mockRejectedValue(new Error("boom"));
         const res = await invoke(searchUsers, ev("さくら"));
-        expect(res.statusCode).toBe(500);
+        expect(res).toStrictEqual({ statusCode: 500, headers: { "Content-Type": "application/json" }, body: '{"error":"検索に失敗しました"}' });
     });
 });
 

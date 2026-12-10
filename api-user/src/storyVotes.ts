@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, DeleteCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
 import { isBlocked } from "./blockCheck";
 import { isFollowing } from "./followCheck";
 import { canViewStoryAudience } from "./storyAudience";
@@ -158,12 +158,9 @@ export const voteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     const gone = await assertLiveCaller(uid);
     if (gone) return gone;
 
-    let body: { choice?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ choice?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     const choice = body.choice === "a" || body.choice === "b" ? body.choice : null;
     if (!choice) return jsonError(400, "選択肢を選んでください");
 
@@ -247,11 +244,7 @@ export const voteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                     // 409 にすると「押したのに失敗した」と読まれる。
                     // （SDK 自身の再送は `ClientRequestToken` で冪等に成功するので
                     //   ここには来ない）
-                    return {
-                        statusCode: 200,
-                        headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-                        body: JSON.stringify({ success: true, ...stateOf(row, uid, false) }),
-                    };
+                    return json(200, { success: true, ...stateOf(row, uid, false) }, NO_STORE);
                 }
                 return jsonError(429, `この投票は${VOTES_MAX}票までです`);
             }
@@ -265,11 +258,7 @@ export const voteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         });
         // 読めなかった回も**票は入っている**。`myVote` だけ返し、数は次の一覧で
         const state: StoryVoteState = row ? stateOf(row, uid, false) : { myVote: choice };
-        return {
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ success: true, ...state }),
-        };
+        return json(200, { success: true, ...state }, NO_STORE);
     } catch (e) {
         console.error("voteStory error:", e);
         return jsonError(500, "送信に失敗しました");

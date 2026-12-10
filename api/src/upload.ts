@@ -10,6 +10,7 @@ import {
     sanitizeCoords as sanitizeCoordsFn, sanitizeExif, sanitizeTags,
     sanitizeTitle, sanitizeDescription, sanitizeText,
 } from "./sanitize";
+import { json, jsonError, readJsonBody } from "../../api-user/src/http";
 
 const s3 = new S3Client({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 /** アップロードを許す最大バイト数（api-user 側と同じ。片方だけ直さない） */
@@ -17,7 +18,6 @@ const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 const UPLOAD_BUCKET = process.env.UPLOAD_BUCKET!;
 const CLOUDFRONT_URL = process.env.CLOUDFRONT_URL ?? "";
-const JSON_HEADERS = { "Content-Type": "application/json" };
 
 /**
  * 受け付ける画像の MIME タイプ → 拡張子。
@@ -72,16 +72,13 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     const authError = requireAdmin(event);
     if (authError) return authError;
 
-    let body: { fileName?: string; fileType?: string; fileSize?: number };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    const parsed = readJsonBody<{ fileName?: string; fileType?: string; fileSize?: number }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     const { fileName, fileType, fileSize } = body;
     if (!fileName || !fileType) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "ファイル名とファイルタイプが必要です" }) };
+        return jsonError(400, "ファイル名とファイルタイプが必要です");
     }
     // **必須にする**（api-user 側と同じ。任意のままだと省くだけで
     // 上限判定も `ContentLength` の署名も両方飛ぶ）
@@ -89,10 +86,10 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     // `"1234.5"` で署名され、ブラウザは整数しか送れないので**絶対に使えない
     // presign** ができる（叩いた本人しか困らないが、避けられる足元の穴）。
     if (typeof fileSize !== "number" || !Number.isInteger(fileSize) || fileSize <= 0) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "ファイルサイズが必要です" }) };
+        return jsonError(400, "ファイルサイズが必要です");
     }
     if (fileSize > MAX_UPLOAD_BYTES) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "ファイルサイズが大きすぎます（最大50MB）" }) };
+        return jsonError(400, "ファイルサイズが大きすぎます（最大50MB）");
     }
     // 許可リストで判定する。"image/" で始まるかどうかだけだと image/svg+xml が通り、
     // presigned PUT がその Content-Type をオブジェクトに焼き付けるので、
@@ -100,7 +97,7 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     // 拡張子もファイル名ではなく種別から決める（api-user/src/uploadPolicy.ts と対）。
     const ext = ALLOWED_IMAGE_TYPES.get(fileType.split(";")[0].trim().toLowerCase());
     if (!ext) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "対応していない形式です（JPEG・PNG・WebP・AVIF・HEIC・GIF）" }) };
+        return jsonError(400, "対応していない形式です（JPEG・PNG・WebP・AVIF・HEIC・GIF）");
     }
 
     const photoId = uuidv4();
@@ -138,11 +135,7 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
         ? `${CLOUDFRONT_URL}/${key}`
         : `https://${UPLOAD_BUCKET}.s3.${process.env.AWS_REGION ?? "ap-northeast-1"}.amazonaws.com/${key}`;
 
-    return {
-        statusCode: 200,
-        headers: JSON_HEADERS,
-        body: JSON.stringify({ presignedUrl: presigned, key, publicUrl, photoId }),
-    };
+    return json(200, { presignedUrl: presigned, key, publicUrl, photoId });
 };
 
 export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
@@ -152,13 +145,13 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     // sub の無いトークンで進むと userId が空の写真ができる（持ち主のいない
     // 行は本人画面から消せない）。api-user 側の全ハンドラと同じ扱いで止める
     if (!uploaderId) {
-        return { statusCode: 401, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証が必要です" }) };
+        return jsonError(401, "認証が必要です");
     }
 
     // photoId は受け取らない。ID をリクエストで指定できると、既存の写真や
     // 通知・コメントの文書を同じIDで丸ごと置き換えられる（api-user 側は
     // 同じ理由で既にサーバー採番にしてある）。
-    let body: {
+    const parsed = readJsonBody<{
         key?: string;
         publicUrl?: string;
         title?: Photo["title"];
@@ -168,24 +161,21 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         tags?: string[];
         exif?: Photo["exif"];
         coords?: unknown;
-    };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     const { key, publicUrl, title, description, location, category, tags, exif, coords } = body;
     if (!key || !publicUrl) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "ファイル情報が必要です" }) };
+        return jsonError(400, "ファイル情報が必要です");
     }
     // 保存する src は削除時にそのまま S3 のキーになる。
     // ここが無検証だと、外部URLや profiles/<他人のID> を src にできた。
     if (!isOwnUploadUrl(publicUrl)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正な画像URLです" }) };
+        return jsonError(400, "不正な画像URLです");
     }
     if (!String(key).startsWith("uploads/")) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なキーです" }) };
+        return jsonError(400, "不正なキーです");
     }
 
     // 保存する値も整える。ここも素通しだったので、GPS 入りの exif や
@@ -249,9 +239,9 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
 
     try {
         await putPhoto(photo);
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true, photo }) };
+        return json(200, { success: true, photo });
     } catch (e) {
         console.error("savePhoto error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "保存に失敗しました" }) };
+        return jsonError(500, "保存に失敗しました");
     }
 };

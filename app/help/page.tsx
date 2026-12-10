@@ -1,7 +1,7 @@
 // app/help/page.tsx（サーバーコンポーネント）
 //
 // **使い方の目次**（2026-11-12・札 journey.photo-ios#517）。台帳（`lib/data/helpPages.ts`）の全頁へ札で行ける。
-// iPhone のアプリの入口は 設定 → ヘルプと規約 → 使い方 の1か所（ここを開く）。
+// iPhone のアプリの入口は 設定 → ヘルプ → 使い方 の1か所（ここを開く）。
 
 import React from "react";
 import Link from "next/link";

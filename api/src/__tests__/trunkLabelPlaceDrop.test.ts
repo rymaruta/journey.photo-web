@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { shaped } from "../../../api-user/src/__tests__/fixtures/responseShape";
 import { createHash } from "crypto";
+
+// 返った応答の形を毎回照らす（`api-user/src/__tests__/fixtures/responseShape.ts`）。
+// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）だけ
+const API_RULES = { allowed: { content_rejected: ["matched"] } };
 
 /**
  * 管理 API から写真を消した・非公開にした・撮影地を変えたときに、旅のトランクのラベルの
@@ -131,7 +136,7 @@ describe("dropTrunkPlaceOkQuietly（管理 API）", () => {
 describe("管理 API の口から外す", () => {
     it("deletePhoto: 写真を消したら印を外す", async () => {
         mockGetPhotoById.mockResolvedValue({ id: "p1", userId: OWNER, src: "https://cdn.example.com/uploads/a.webp" });
-        const res = await (deletePhoto as unknown as (e: unknown) => Promise<{ statusCode: number }>)(ev("p1"));
+        const res = await (shaped(deletePhoto, API_RULES) as unknown as (e: unknown) => Promise<{ statusCode: number }>)(ev("p1"));
         expect(res.statusCode).toBe(200);
         expect(oOf("pocket")).toEqual([null, 1]);
     });
@@ -140,7 +145,7 @@ describe("管理 API の口から外す", () => {
         const run = async (photo: Item, body: Item) => {
             store.set(`trunk#${OWNER}`, { ...trunk(), pocket: [{ i: "p1", n: "京都", d: 1, o: 1 }] });
             mockGetPhotoById.mockResolvedValue({ id: "p1", userId: OWNER, published: true, location: "京都", ...photo });
-            await (updatePhoto as unknown as (e: unknown) => Promise<unknown>)(ev("p1", body));
+            await (shaped(updatePhoto, API_RULES) as unknown as (e: unknown) => Promise<unknown>)(ev("p1", body));
             return oOf("pocket")[0];
         };
         expect(await run({}, { published: false })).toBeNull();

@@ -3,7 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { ScanCommand, QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
 import { ddb, PHOTOS_TABLE, USER_INDEX, STORY_INDEX, STORY_FEED_KEY } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError, isAdmin } from "./http";
+import { getUserId, jsonError, isAdmin, json, NO_STORE, readJsonBody } from "./http";
 import { displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, pushNotification } from "./notify";
 import { isOwnUploadUrlFromEnv as isOwnUploadUrl, keyFromUploadUrl, canonicalUploadUrl } from "./uploadPolicy";
 import { s3DeleteMany } from "./s3Delete";
@@ -334,12 +334,8 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         // 読めなければ（`deletedAmong` は投げない）伏せる側
         await maskDeletedMentions(visible);
         visible.sort((a, b) => String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? "")));
-        return {
-            // 認証済みユーザー個別のレスポンスなので共有キャッシュには載せない
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify(visible),
-        };
+        // 認証済みユーザー個別のレスポンスなので共有キャッシュには載せない
+        return json(200, visible, NO_STORE);
     } catch (e) {
         console.error("getStories error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -351,24 +347,21 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
 export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const userId = getUserId(event);
     if (!userId) {
-        return { statusCode: 401, headers: JSON_HEADERS, body: JSON.stringify({ error: "認証が必要です" }) };
+        return jsonError(401, "認証が必要です");
     }
 
     // displayName は受け取らない（なりすまし防止のためサーバーで引く）。
     // key も受け取らない（publicUrl から導く。下のコメント参照）。
-    let body: {
+    const parsed = readJsonBody<{
         publicUrl?: string; caption?: string; mediaType?: string; song?: unknown; durationSec?: unknown;
         songOnPhoto?: unknown; locationOnPhoto?: unknown;
         location?: unknown; coords?: unknown; texts?: unknown;
         visibility?: unknown; allowReplies?: unknown; archive?: unknown;
         audience?: unknown;
         sharedPhotoId?: unknown;
-    };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
-    }
+    }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。写真の上の文字・投票・質問・ひとこと・撮影地
     const rejectedText = rejectBlockedText(body.texts, body.caption, body.location);
@@ -376,13 +369,13 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
 
     const publicUrl = (body.publicUrl ?? "").trim();
     if (!publicUrl) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "画像URLが必要です" }) };
+        return jsonError(400, "画像URLが必要です");
     }
     // 自分のアップロード領域を指すURLだけを受け付ける。
     // 判定は uploadPolicy.ts の isOwnUploadUrlFromEnv に寄せる（未設定なら通さない）。
     // userId を渡して「他人の領域」を弾くのが要（下の key の話と対になる）。
     if (!isOwnUploadUrl(publicUrl, userId)) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正な画像URLです" }) };
+        return jsonError(400, "不正な画像URLです");
     }
 
     // 削除用のキーはクライアントから受け取らず、検証済みの publicUrl から導く。
@@ -397,7 +390,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     // 既定（無い・`"everyone"`）は**行に書かない**＝これまでの投稿と1バイトも変わらない
     const audienceIn = parseStoryAudience(body.audience);
     if (!audienceIn.ok) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
+        return jsonError(400, "不正なリクエスト");
     }
     const audience = audienceIn.audience === "closeFriends" ? "closeFriends" as const : undefined;
 
@@ -405,7 +398,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     // 化けさせない）。紹介してよいかは、まだ何も書いていないうちに確かめる（下）
     const sharedIn = parseSharedPhotoId(body.sharedPhotoId);
     if (!sharedIn.ok) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
+        return jsonError(400, "不正なリクエスト");
     }
 
     const mediaType = body.mediaType === "video" ? "video" : "image";
@@ -618,10 +611,10 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         }
         // 持ち主への知らせ（`storyshare`）は出さない: 紹介できるのは自分の写真だけになった
         // （2026-11-12・`storyPhotoShare.ts`）。種類は前に届いた知らせを出すために画面に残す
-        return { statusCode: 201, headers: JSON_HEADERS, body: JSON.stringify({ success: true, story }) };
+        return json(201, { success: true, story });
     } catch (e) {
         console.error("createStory error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "投稿に失敗しました" }) };
+        return jsonError(500, "投稿に失敗しました");
     }
 };
 
@@ -630,16 +623,16 @@ export const viewStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     const viewerId = getUserId(event);
     const storyId = event.pathParameters?.id;
     if (!viewerId || !storyId) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
+        return jsonError(400, "不正なリクエスト");
     }
     try {
         const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
         const item = res.Item as Record<string, unknown> | undefined;
         if (!item || item.story !== true) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "ストーリーが見つかりません" }) };
+            return jsonError(404, "ストーリーが見つかりません");
         }
         if (item.userId === viewerId) {
-            return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true, self: true }) };
+            return json(200, { success: true, self: true });
         }
         // **期限切れは「もう無い」。** 誰にとっても無いので、ブロックや
         // フォローを引く前にここで切る（読み取りを1〜2回減らす）。
@@ -652,14 +645,14 @@ export const viewStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // 判定は `queryStories` と同じ ISO 文字列の比較。`expiresAt` を
         // 持たない古い行は有効扱い（無い理由で締め出さない）。
         if (isStoryExpired(item)) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "ストーリーが見つかりません" }) };
+            return jsonError(404, "ストーリーが見つかりません");
         }
         // **ブロックした相手の閲覧は記録しない。** 一覧（`getStories`）からは
         // 隠しているが、期限をまたいで開きっぱなしのタブや直接叩く経路では
         // ここに来る（この関数のコメント自身がそう書いている）。記録すると、
         // 所有者の閲覧者一覧に**相手が付けた任意の表示名**がそのまま出る
         if (await isBlocked(String(item.userId ?? ""), viewerId)) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "ストーリーが見つかりません" }) };
+            return jsonError(404, "ストーリーが見つかりません");
         }
         // **「フォロワーのみ」を、フォローしていない人には記録しない。**
         //
@@ -674,13 +667,13 @@ export const viewStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // **読めなければ例外が下の catch に落ちて 500**＝記録しない側に倒れる。
         if (String(item.userId ?? "") !== viewerId
             && !await isFollowing(String(item.userId ?? ""), viewerId)) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "ストーリーが見つかりません" }) };
+            return jsonError(404, "ストーリーが見つかりません");
         }
         // 🔴 **「親しい友達だけ」は名簿に居ない人の足あとを残さない**
         // （`storyAudience.ts`。足あと＝所有者の閲覧者一覧に名前が並ぶ。
         // **読めなければ 404**＝記録しない側に倒れる）
         if (!await canViewStoryAudience(item, viewerId)) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "ストーリーが見つかりません" }) };
+            return jsonError(404, "ストーリーが見つかりません");
         }
         // 表示名はサーバーで引く。クライアント申告を保存すると、改造したクライアントから
         // 任意の名前で閲覧履歴に載れてしまう（notify.ts も同じ理由で申告を信用していない）。
@@ -729,14 +722,14 @@ export const viewStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // 読んだあとに消された。記録するものが無いだけなので 404 で返す
             // （上の存在チェックと同じ扱い）。
             if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
-                return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "ストーリーが見つかりません" }) };
+                return jsonError(404, "ストーリーが見つかりません");
             }
             throw e;
         }
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true }) };
+        return json(200, { success: true });
     } catch (e) {
         console.error("viewStory error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "記録に失敗しました" }) };
+        return jsonError(500, "記録に失敗しました");
     }
 };
 
@@ -745,24 +738,24 @@ export const getStoryViewers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
     const callerId = getUserId(event);
     const storyId = event.pathParameters?.id;
     if (!callerId || !storyId) {
-        return { statusCode: 400, headers: JSON_HEADERS, body: JSON.stringify({ error: "不正なリクエスト" }) };
+        return jsonError(400, "不正なリクエスト");
     }
 
     try {
         const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
         const item = res.Item as Record<string, unknown> | undefined;
         if (!item || item.story !== true) {
-            return { statusCode: 404, headers: JSON_HEADERS, body: JSON.stringify({ error: "ストーリーが見つかりません" }) };
+            return jsonError(404, "ストーリーが見つかりません");
         }
         if (item.userId !== callerId) {
-            return { statusCode: 403, headers: JSON_HEADERS, body: JSON.stringify({ error: "権限がありません" }) };
+            return jsonError(403, "権限がありません");
         }
         // **期限が切れたら、誰が見たかも消える。** 行の `viewers` を掃除が
         // 外すのは最長およそ1時間後（アーカイブへ移すとき）なので、その間も
         // ここで出さない。閲覧者の名前は本人のものではなく、期限とともに
         // 消える側（返信と同じ）。アーカイブの画面から開いても 0 人
         if (isStoryExpired(item)) {
-            return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ viewers: [], count: 0 }) };
+            return json(200, { viewers: [], count: 0 });
         }
 
         // **退会した人の名前を出さない。**
@@ -806,10 +799,10 @@ export const getStoryViewers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
                 ? { userId, displayName: DELETED_USER_NAME, deleted: true, at: v?.at }
                 : { userId, displayName: v?.displayName, at: v?.at }))
             .sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ viewers, count: viewers.length }) };
+        return json(200, { viewers, count: viewers.length });
     } catch (e) {
         console.error("getStoryViewers error:", e);
-        return { statusCode: 500, headers: JSON_HEADERS, body: JSON.stringify({ error: "取得に失敗しました" }) };
+        return jsonError(500, "取得に失敗しました");
     }
 };
 
@@ -913,7 +906,7 @@ export const deleteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
         // 行が消えたあとにもう一度（文書 → 行 の間に通った票の文書。`storyVotes.ts`）
         await sweepStoryVotes(storyId);
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true }) };
+        return json(200, { success: true });
     } catch (e) {
         console.error("deleteStory error:", e);
         return jsonError(500, "削除に失敗しました");

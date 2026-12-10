@@ -533,6 +533,10 @@ jobs:
           # 「Apple でサインイン」「Google でログイン」のスタックを配る環境か（上の段）。true なら段の流量の設定に経路を足す
           APPLE_SIGNIN_ENABLED: ${{ vars.APPLE_SIGNIN_ENABLED }}
           GOOGLE_SIGNIN_ENABLED: ${{ vars.GOOGLE_SIGNIN_ENABLED }}
+          # 通報を運営の窓口へメールで知らせる（SES・札 journey.photo-ios#850）。送り元はサインインの知らせと同じ。
+          # 宛先は `deploy.yml` の `contactEmail` から読む（`scripts/report-notice-params.sh`・本番だけ）
+          SIGNIN_EMAIL_ENABLED: ${{ vars.SIGNIN_EMAIL_ENABLED }}
+          SIGNIN_EMAIL_FROM: ${{ vars.SIGNIN_EMAIL_FROM }}
         # ふだんは 2 分前後（部品が多い）
         timeout-minutes: 10
         run: |
@@ -544,6 +548,9 @@ jobs:
           if [ -n "$REBUILD_TOKEN" ]; then extra+=(--param "rebuildToken=$REBUILD_TOKEN"); fi
           if [ -n "${REBUILD_MONTHLY_MAX:-}" ]; then extra+=(--param "rebuildMonthlyMax=$REBUILD_MONTHLY_MAX"); fi
           if [ -n "$MUSIC_SEARCH_RESERVED" ]; then extra+=(--param "musicSearchReserved=$MUSIC_SEARCH_RESERVED"); fi
+          # 通報の知らせの宛先と送り元（無ければ何も足さない＝送らない）
+          notice="$(bash ../scripts/report-notice-params.sh "${{ needs.config.outputs.envName }}")"
+          if [ -n "$notice" ]; then mapfile -t notice_params <<< "$notice"; extra+=("${notice_params[@]}"); fi
           # **鍵が無いときは APNs の旗を1つも渡さない。** 中途半端に
           # Key ID だけ入ると「設定済みのつもりで送れない」になる
           if [ -n "${APNS_PRIVATE_KEY:-}" ]; then
@@ -601,6 +608,10 @@ jobs:
           APNS_TEAM_ID: ${{ needs.config.outputs.apnsTeamId }}
           APNS_TOPIC: ${{ needs.config.outputs.apnsTopic }}
           APNS_HOST: ${{ needs.config.outputs.apnsHost }}
+          # 通報を運営の窓口へメールで知らせる（SES・札 journey.photo-ios#850）。送り元はサインインの知らせと同じ。
+          # 宛先は `deploy.yml` の `contactEmail` から読む（`scripts/report-notice-params.sh`・本番だけ）
+          SIGNIN_EMAIL_ENABLED: ${{ vars.SIGNIN_EMAIL_ENABLED }}
+          SIGNIN_EMAIL_FROM: ${{ vars.SIGNIN_EMAIL_FROM }}
         # 7 つで 5 分前後
         timeout-minutes: 12
         run: |
@@ -608,6 +619,9 @@ jobs:
           extra=()
           # 空なら旗ごと渡さない（serverless v3 は `--param "k="` を弾く。user API の段の注記と同じ）
           if [ -n "${APPSTORE_ENVIRONMENTS:-}" ]; then extra+=(--param "appStoreEnvironments=$APPSTORE_ENVIRONMENTS"); fi
+          # 通報の知らせ（provider は user API と同じ。人の通報は DM、返信と答えの通報はストーリーのスタック）
+          notice="$(bash ../scripts/report-notice-params.sh "${{ needs.config.outputs.envName }}")"
+          if [ -n "$notice" ]; then mapfile -t notice_params <<< "$notice"; extra+=("${notice_params[@]}"); fi
           # プッシュの鍵は user API と同じ渡し方（無ければ旗ごと渡さない＝知らせは送らないだけ）。
           # 鍵を読むのは、そのスタックで関数ごとに `${param:apns…}` を書いた関数だけ
           if [ -n "${APNS_PRIVATE_KEY:-}" ]; then

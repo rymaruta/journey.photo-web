@@ -1,9 +1,9 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
 import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME } from "./notify";
 import { truncate, sanitizeText } from "./sanitize";
 import { isBlocked, hiddenUserIds } from "./blockCheck";
@@ -13,7 +13,7 @@ import { isStoryExpired } from "./storyExpiry";
 import { readLiveCaller, assertLiveCaller } from "./liveCaller";
 import { storyVotesId } from "./storyVotes";
 import { isStoryQuestion, STORY_ANSWER_LEN_MAX, type StoryText } from "./storyText";
-import { isReportReason, REPORT_NOTE_MAX } from "./report";
+import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 
 /**
  * ストーリーの**質問スタンプ**への答え。札 #505・2026-11-09。
@@ -123,12 +123,9 @@ export const answerStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const storyId = event.pathParameters?.id;
     if (!uid || !storyId) return jsonError(400, "不正なリクエスト");
 
-    let body: { text?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}") as typeof body;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ text?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     // 文字列のときだけ（`{"text":{"a":1}}` を `[object Object]` にしない）
     const text = typeof body.text === "string" ? truncate(body.text.trim(), STORY_ANSWER_LEN_MAX) : "";
     if (!text) return jsonError(400, "答えを入力してください");
@@ -214,12 +211,8 @@ export const answerStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                 byName: answer.name, byId: uid, t: answer.t,
             });
         }
-        return {
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            // **答えの中身は返さない**（`id` だけ。本人にも読み返させない——読めるのは投稿者だけ）
-            body: JSON.stringify({ success: true, id: answer.id }),
-        };
+        // **答えの中身は返さない**（`id` だけ。本人にも読み返させない——読めるのは投稿者だけ）
+        return json(200, { success: true, id: answer.id }, NO_STORE);
     } catch (e) {
         console.error("answerStory error:", e);
         return jsonError(500, "送信に失敗しました");
@@ -238,7 +231,7 @@ export const getStoryAnswers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         if ((story.userId ?? story.uploadedBy) !== callerId) return jsonError(403, "権限がありません");
         // 期限が切れたら答えも読めない（掃除が文書を消すまでの間も出さない）
         if (isStoryExpired(story)) {
-            return { statusCode: 200, headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" }, body: JSON.stringify({ items: [], count: 0 }) };
+            return json(200, { items: [], count: 0 }, NO_STORE);
         }
         const all = await readAnswers(storyId);
         // ブロックした相手の答えは出さない（両向き。`getStoryReplies` と同じ。読めなければ出す側）
@@ -253,11 +246,7 @@ export const getStoryAnswers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         // 退会した人の名前は出さない（読めなければ伏せる）
         const gone = items.length === 0 ? new Set<string>() : withUnreadAsDeleted(await deletedAmong(items.map((a) => a.uid)));
         const safe = gone.size === 0 ? items : items.map((a) => (gone.has(a.uid) ? { ...a, name: DELETED_USER_NAME, deleted: true } : a));
-        return {
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ items: safe, count: visible.length }),
-        };
+        return json(200, { items: safe, count: visible.length }, NO_STORE);
     } catch (e) {
         console.error("getStoryAnswers error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -280,12 +269,9 @@ export const reportStoryAnswer: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
     // 行 ID の区切りを混ぜない（`report.ts` が写真 ID に置いているのと同じ線）
     if (storyId.includes("#") || answerId.includes("#")) return jsonError(404, "答えが見つかりません");
 
-    let body: { reason?: unknown; note?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}");
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ reason?: unknown; note?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     if (!isReportReason(body.reason)) return jsonError(400, "理由を選んでください");
     // 退会した本人（期限内のトークン）に書かせない（`report.ts` と同じ）
     const gone = await assertLiveCaller(me);
@@ -302,26 +288,23 @@ export const reportStoryAnswer: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
             ? ((story.texts as StoryText[]).find((t) => t && typeof t === "object" && isStoryQuestion(t)) as { prompt?: string } | undefined)?.prompt
             : undefined;
         const note = sanitizeText(body.note, REPORT_NOTE_MAX);
-        await ddb.send(new PutCommand({
-            TableName: PHOTOS_TABLE,
-            Item: {
-                id: reportAnswerId(storyId, answerId, me),
-                photoId: storyId,
-                answerId,
-                reporterId: me,
-                // **通報された中身の持ち主は答えた人**（`report.ts` の `ownerId` と同じ意味）
-                ownerId: answer.uid,
-                reason: body.reason,
-                ...(note ? { note } : {}),
-                story: true,
-                storyAnswer: true,
-                answerText: answer.text,
-                ...(question ? { question } : {}),
-                createdAt: new Date().toISOString(),
-            },
-            // 条件なし。押し直しは上書き（1人1つの答えにつき1件に保たれる）
-        }));
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true }) };
+        // 条件なし。押し直しは上書き（1人1つの答えにつき1件に保たれ、知らせは初めの1回だけ・`saveReport`）
+        await saveReport({
+            id: reportAnswerId(storyId, answerId, me),
+            photoId: storyId,
+            answerId,
+            reporterId: me,
+            // **通報された中身の持ち主は答えた人**（`report.ts` の `ownerId` と同じ意味）
+            ownerId: answer.uid,
+            reason: body.reason,
+            ...(note ? { note } : {}),
+            story: true,
+            storyAnswer: true,
+            answerText: answer.text,
+            ...(question ? { question } : {}),
+            createdAt: new Date().toISOString(),
+        }, { kind: "storyAnswer", targetId: answer.uid });
+        return json(200, { success: true });
     } catch (e) {
         console.error("reportStoryAnswer failed:", (e as Error)?.name);
         return jsonError(500, "通報を受け付けられませんでした");

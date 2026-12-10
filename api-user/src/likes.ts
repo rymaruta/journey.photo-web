@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, DeleteCommand, UpdateCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { pushNotification, lookupDisplayName } from "./notify";
 import { updateUserList, readUserList } from "./userList";
 import { canViewPhoto } from "./restrictedFeed";
@@ -146,11 +146,7 @@ export const getLikeCount: APIGatewayProxyHandlerV2 = async (event) => {
         // **存在も人気度も返さない。** `getComments` と同じ文言・同じ番号に
         // 揃える（「非公開だから断った」と「そもそも無い」を区別させない）
         if (likes === null) return jsonError(404, "写真が見つかりません");
-        return {
-            statusCode: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "public, s-maxage=30" },
-            body: JSON.stringify({ likes }),
-        };
+        return json(200, { likes }, { "Cache-Control": "public, s-maxage=30" });
     } catch (e) {
         console.error("getLikeCount error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -185,12 +181,8 @@ export const getMyLikes: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     if (!userId) return jsonError(400, "不正なリクエスト");
     try {
         const photoIds = await readUserList(likesId(userId), isPhotoId, `likes#${userId}`);
-        return {
-            statusCode: 200,
-            // 利用者ごとの答えなので共有キャッシュには載せない
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            body: JSON.stringify({ photoIds }),
-        };
+        // 利用者ごとの答えなので共有キャッシュには載せない
+        return json(200, { photoIds }, NO_STORE);
     } catch (e) {
         console.error("getMyLikes error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -218,15 +210,11 @@ export const getMyLike: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 return null;
             }),
         ]);
-        return {
-            statusCode: 200,
-            // 利用者ごとの答えなので共有キャッシュには載せない
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            // 見せない相手（絞った写真で判定を通らない・下書き・ストーリー・不在）には
-            // **`count` を含めない**。404 にはしない——`liked` は見えなくなった写真でも
-            // 本人が解除の導線を出すのに要る（`likePhoto` の 404 + `liked: true` と同じ考え）
-            body: JSON.stringify({ liked: !!res.Item, ...(count === null ? {} : { count }) }),
-        };
+        // 利用者ごとの答えなので共有キャッシュには載せない
+        // 見せない相手（絞った写真で判定を通らない・下書き・ストーリー・不在）には
+        // **`count` を含めない**。404 にはしない——`liked` は見えなくなった写真でも
+        // 本人が解除の導線を出すのに要る（`likePhoto` の 404 + `liked: true` と同じ考え）
+        return json(200, { liked: !!res.Item, ...(count === null ? {} : { count }) }, NO_STORE);
     } catch (e) {
         console.error("getMyLike error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -348,13 +336,9 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                     // 画面を未いいねに戻す——サーバーにはマーカーがあるので、
                     // 押し直しても同じ 404 で**永久に外せなくなる**
                     // （解除の DELETE は通るのに、画面がその導線を出さない）。
-                    return {
-                        statusCode: 404,
-                        headers: JSON_HEADERS,
-                        body: JSON.stringify({ error: "写真が見つかりません", liked: true }),
-                    };
+                    return json(404, { error: "写真が見つかりません", liked: true });
                 }
-                return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ liked: true, likes: cur }) };
+                return json(200, { liked: true, likes: cur });
             }
             throw e;
         }
@@ -429,7 +413,7 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 });
             }
 
-            return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ liked: true, likes }) };
+            return json(200, { liked: true, likes });
         } catch (e) {
             // カウンタを増やせなかったら、先に書いたマーカーを戻す。
             //
@@ -475,7 +459,7 @@ export const unlikePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
                 const cur = await readLikeCount(photoId, userId);
                 if (cur === null) return jsonError(404, "写真が見つかりません");
-                return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ liked: false, likes: cur }) };
+                return json(200, { liked: false, likes: cur });
             }
             throw e;
         }
@@ -511,7 +495,7 @@ export const unlikePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             // **数だけは、見せてよい相手にしか返さない**（S-1・`readLikeCount` と同じ）
             if (!await canViewPhoto(after, userId)) return jsonError(404, "写真が見つかりません");
             const likes = (after.likes as number | undefined) ?? 0;
-            return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ liked: false, likes }) };
+            return json(200, { liked: false, likes });
         } catch (e) {
             // likes が既に0 or 写真なし → 現在数（0）を返す。
             // この場合は「減らすものが無かった」だけなので、マーカーは戻さない。
@@ -519,7 +503,7 @@ export const unlikePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                 const cur = await readLikeCount(photoId, userId);
                 // 非公開・写真でない → 数字を返さない（上の経路と揃える）
                 if (cur === null) return jsonError(404, "写真が見つかりません");
-                return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ liked: false, likes: cur }) };
+                return json(200, { liked: false, likes: cur });
             }
             // 減っていないと言い切れる失敗（スロットリング等）ならマーカーを戻す。
             // 戻さないと「マーカーは消えたのにカウンタは減っていない」状態が

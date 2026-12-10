@@ -108,7 +108,7 @@ const EXCLUDED: Array<{ route: string; reason: string; stillChecks?: [file: stri
     { route: "DELETE /dm/requests", reason: "削除の系統（受け取ったリクエストを全部断る）。同上" },
     {
         route: "PUT /user/profile", reason: "前から自分の読み（getProfile）で墓石を見て 410（読みを増やさない）",
-        stillChecks: ["userProfile.ts", "updateMyProfile", /isDeletedProfile\(prev\)[\s\S]{0,200}statusCode: 410/],
+        stillChecks: ["userProfile.ts", "updateMyProfile", /isDeletedProfile\(prev\)[\s\S]{0,200}jsonError\(410/],
     },
     {
         route: "POST /user/purchases", reason: "前から自分の読みで墓石を見て 410。退会済みなら結び付けも消す（先に止めると消せない）",

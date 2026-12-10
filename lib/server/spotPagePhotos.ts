@@ -26,7 +26,7 @@ import type { Photo } from "@/lib/data/photos";
 import type { Spot } from "@/lib/data/spots";
 import { spotCoverImage } from "@/lib/data/spotImages";
 import { spotSamples } from "@/lib/data/spotSamples";
-import { photosLinkedTo } from "@/lib/utils/spotAutoLink";
+import { effectiveSpotId } from "@/lib/utils/spotAutoLink";
 import { autoLinksFor } from "./spotAutoLinks";
 
 /** 質の基準の数（`spotPageIndexable`）。試験と注記が同じ値を読む */
@@ -64,6 +64,30 @@ export function spotPageEditorialPhotoCount(spot: Spot): number {
     return (cover?.src ? 1 : 0) + spotSamples(spot, { exclude: [cover?.sourceUrl] }).length;
 }
 
+const linkedByLoad = new WeakMap<readonly Photo[], Set<string>>();
+
+/**
+ * 利用者の公開写真が1枚以上結ばれた撮影スポットの id（`photosLinkedTo` と同じ数え方: 公開の写真の、
+ * 本人が選んだ `spotId`、無ければ自動の結び）。**読み込みごとに1回だけ作る。**
+ *
+ * 2026-12-10: 観光スポットごとに `photosLinkedTo` で写真を全件なめていたので、サイトマップを1回組むだけで
+ * 観光スポット（約 6,500）× 写真（約 1,000）を2回ずつ回していた（手元で1回 1.3 秒、CI で 5 秒の上限を越えた）。
+ * 写真を1回だけなめて集合にする。答えは同じ
+ */
+function spotIdsWithPhotos(photos: readonly Photo[]): Set<string> {
+    const known = linkedByLoad.get(photos);
+    if (known) return known;
+    const table = autoLinksFor(photos);
+    const ids = new Set<string>();
+    for (const p of photos) {
+        if (p.published === false) continue;
+        const id = effectiveSpotId(p, table);
+        if (id) ids.add(id);
+    }
+    linkedByLoad.set(photos, ids);
+    return ids;
+}
+
 /**
  * 🔴 **観光スポットの頁を検索に載せるか**（`index` とサイトマップ）。頁とサイトマップの両方がこの1つを通す。
  *
@@ -79,7 +103,7 @@ export function spotPageEditorialPhotoCount(spot: Spot): number {
  * 固有の文は中央値が約 360 字で、写真1〜2枚で文も短い頁が外れる多くを占める
  */
 export function spotPageIndexable(spot: Spot, photos: readonly Photo[]): boolean {
-    if (photosLinkedTo(photos, spot.spotId, autoLinksFor(photos)).photos.length > 0) return true;
+    if (spotIdsWithPhotos(photos).has(spot.spotId)) return true;
     const pics = spotPageEditorialPhotoCount(spot);
     if (pics === 0) return false;
     const text = spotPageOwnTextLength(spot);

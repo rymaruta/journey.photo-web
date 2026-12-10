@@ -43,6 +43,10 @@ provider:
     # Sandbox（TestFlight・審査）のサポーター番号を公開せず、メダルにしない（`supporter.ts` の
     # `isPrivateSandbox`）。購入の2関数だけに置くと、ほかの関数は Sandbox だけのサーバーと見なして公開する
     APPSTORE_ENVIRONMENTS: ${param:appStoreEnvironments, ''}
+    # 通報を運営の窓口へメールで知らせる（札 journey.photo-ios#850・`src/reportNotice.ts`）。宛先と送り元は `deploy-api.yml` が
+    # 渡す（宛先は Web の配る設定の `contactEmail` から読む。リポジトリのこのファイルには書かない）。空の環境は送らない
+    REPORT_NOTICE_TO: ${param:reportNoticeTo, ''}
+    REPORT_NOTICE_FROM: ${param:reportNoticeFrom, ''}
     # 再ビルド依頼の設定（REBUILD_*）はここには置かない。**GitHub の書き込み
     # トークンなので、provider に置くと全関数の環境変数に入る**（IAM-2）。
     # 実際に頼むのは api-user で3つ・api で2つだけなので、その関数にだけ配る。
@@ -138,6 +142,19 @@ provider:
             - dynamodb:BatchGetItem
           Resource:
             - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:usersTable}
+        # 通報の知らせのメール（SES・札 journey.photo-ios#850）。🔴 決めた送り元から、運営の窓口へだけ送れる
+        # （送り元と宛先を条件で縛る。値の無い環境は空の値になり、何も送れない）
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+          Resource:
+            - arn:aws:ses:${aws:region}:${aws:accountId}:identity/${param:reportNoticeDomain, 'journey-photo.com'}
+          Condition:
+            StringEquals:
+              ses:FromAddress: ${param:reportNoticeFrom, ''}
+            ForAllValues:StringEquals:
+              ses:Recipients:
+                - ${param:reportNoticeTo, ''}
 
 custom:
   esbuild:

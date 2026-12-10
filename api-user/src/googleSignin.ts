@@ -17,7 +17,7 @@
  * 退会: Google の更新トークンは受け取らないので、取り消すものは無い（行と墓石の番号は `unlinkAfterDelete` が消す）。
  */
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { jsonError, JSON_HEADERS } from "./http";
+import { jsonError, json, readJsonBody, NO_STORE_ANYWHERE } from "./http";
 import type { FetchLike } from "./oidcToken";
 import { googleClientIdsFromEnv, googleWebClientIdsFromEnv, verifyGoogleIdToken, GoogleTokenError, type GoogleClaims } from "./googleIdToken";
 import { cleanDisplayName, federatedDeps, issueTicket, linkOrCreate, useNonce as claimNonce, LinkBusyError, UnlinkedProviderError, unlinkedMessage } from "./federatedAccount";
@@ -34,11 +34,7 @@ export const googleDeps: { fetchImpl?: FetchLike; clientIds: () => string[]; web
     webClientIds: () => googleWebClientIdsFromEnv(),
 };
 
-const ok = (body: unknown) => ({
-    statusCode: 200,
-    headers: { ...JSON_HEADERS, "Cache-Control": "no-store" },
-    body: JSON.stringify(body),
-});
+const ok = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
 
 const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 
@@ -61,12 +57,9 @@ export const startGoogleSignin: APIGatewayProxyHandlerV2 = async (event) => {
     const clientIds = [...iosIds, ...webIds];
     if (clientIds.length === 0 || !federatedDeps.poolId()) return jsonError(503, UNAVAILABLE_MESSAGE, "google_signin_unavailable");
 
-    let body: StartBody;
-    try {
-        body = JSON.parse(event.body ?? "{}") as StartBody;
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<StartBody>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     if (!body || typeof body !== "object") return jsonError(400, "不正なリクエスト");
 
     let claims: GoogleClaims;

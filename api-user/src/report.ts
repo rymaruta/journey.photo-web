@@ -2,11 +2,12 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { requireEnv } from "./env";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, readJsonBody } from "./http";
 import { sanitizeText } from "./sanitize";
 import { assertLiveCaller } from "./liveCaller";
 import { isUserId } from "./userId";
 import { isDeletedProfile } from "./types";
+import { notifyReport, type ReportKind } from "./reportNotice";
 
 /**
  * **不適切な投稿の通報。**
@@ -46,6 +47,23 @@ export const reportId = (photoId: string, reporterId: string) => `report#${photo
 export const REPORT_NOTE_MAX = 500;
 
 /**
+ * 通報の行を書き、**初めての通報なら**運営の窓口へメールで知らせる（札 journey.photo-ios#850・2026-12-10）。
+ * 写真・人・ストーリーの返信・ストーリーの答えの通報が、みなここを通る。
+ *
+ * - 行は条件なしで上書きする（押し直しで理由を選び直せる。1人1相手に1件）。上書きの前の行があったら
+ *   （`ReturnValues: ALL_OLD`）、**同じ人が同じ相手を押し直しただけなので知らせない**。新しい表・GSI は使わない
+ * - 知らせは送れなくても投げない（`notifyReport`）。通報そのものは成功にする
+ */
+export async function saveReport(
+    item: Record<string, unknown> & { id: string; reason: ReportReason },
+    notice: { kind: ReportKind; targetId: string },
+): Promise<void> {
+    const res = await ddb.send(new PutCommand({ TableName: PHOTOS_TABLE, Item: item, ReturnValues: "ALL_OLD" }));
+    if (res?.Attributes) return;
+    await notifyReport({ kind: notice.kind, reason: item.reason, targetId: notice.targetId, reportKey: item.id });
+}
+
+/**
  * POST /photos/{id}/report
  *
  * **ログインが要る。** 未認証で受けると、誰でも無限に行を作れる
@@ -62,12 +80,9 @@ export const reportPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const gone = await assertLiveCaller(me);
     if (gone) return gone;
 
-    let body: { reason?: unknown; note?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}");
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ reason?: unknown; note?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     if (!isReportReason(body.reason)) return jsonError(400, "理由を選んでください");
 
     try {
@@ -93,25 +108,22 @@ export const reportPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // **自分の投稿は通報できない。** 通す意味が無く、運営の手間だけ増える
         if (ownerId && ownerId === me) return jsonError(400, "自分の投稿は通報できません");
 
-        await ddb.send(new PutCommand({
-            TableName: PHOTOS_TABLE,
-            Item: {
-                id: reportId(photoId, me),
-                photoId,
-                reporterId: me,
-                ...(ownerId ? { ownerId } : {}),
-                reason: body.reason,
-                ...(() => { const n = sanitizeText(body.note, REPORT_NOTE_MAX); return n ? { note: n } : {}; })(),
-                ...(photo.Item.story === true ? { story: true } : {}),
-                createdAt: new Date().toISOString(),
-            },
-            // 条件は付けない。**同じ人が押し直したら上書き**でよい
-            // （理由を選び直したいことがある）。1人1件に保たれる
-        }));
+        // 条件は付けない。**同じ人が押し直したら上書き**でよい
+        // （理由を選び直したいことがある）。1人1件に保たれ、知らせは初めの1回だけ（`saveReport`）
+        await saveReport({
+            id: reportId(photoId, me),
+            photoId,
+            reporterId: me,
+            ...(ownerId ? { ownerId } : {}),
+            reason: body.reason,
+            ...(() => { const n = sanitizeText(body.note, REPORT_NOTE_MAX); return n ? { note: n } : {}; })(),
+            ...(photo.Item.story === true ? { story: true } : {}),
+            createdAt: new Date().toISOString(),
+        }, { kind: "photo", targetId: photoId });
 
         // **受け付けたことだけ返す。** 「対応しました」とは言わない
         // ——読むのは人で、すぐには終わらない
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true }) };
+        return json(200, { success: true });
     } catch (e) {
         console.error("reportPhoto failed:", (e as Error)?.name);
         return jsonError(500, "通報を受け付けられませんでした");
@@ -161,12 +173,9 @@ export const reportUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     const gone = await assertLiveCaller(me);
     if (gone) return gone;
 
-    let body: { reason?: unknown; note?: unknown };
-    try {
-        body = JSON.parse(event.body ?? "{}");
-    } catch {
-        return jsonError(400, "不正なリクエスト");
-    }
+    const parsed = readJsonBody<{ reason?: unknown; note?: unknown }>(event);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
     if (!isReportReason(body.reason)) return jsonError(400, "理由を選んでください");
 
     try {
@@ -188,26 +197,23 @@ export const reportUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         const username = profileText(row.username);
         const bio = profileText(row.bio);
         const status = profileText(row.statusText);
-        await ddb.send(new PutCommand({
-            TableName: PHOTOS_TABLE,
-            Item: {
-                id: reportUserKey(target, me),
-                reporterId: me,
-                // **通報された人**（写真の通報の `ownerId`＝中身の持ち主と同じ意味。DM の通報の `reportedId` とも合わせる）
-                ownerId: target,
-                reportedId: target,
-                userReport: true,
-                reason: body.reason,
-                ...(note ? { note } : {}),
-                ...(name ? { reportedName: name } : {}),
-                ...(username ? { reportedUsername: username } : {}),
-                ...(bio ? { reportedBio: bio } : {}),
-                ...(status ? { reportedStatus: status } : {}),
-                createdAt: new Date().toISOString(),
-            },
-            // 条件なし。押し直しは上書き（1人1相手につき1件に保たれる）
-        }));
-        return { statusCode: 200, headers: JSON_HEADERS, body: JSON.stringify({ success: true }) };
+        // 条件なし。押し直しは上書き（1人1相手につき1件に保たれ、知らせは初めの1回だけ）
+        await saveReport({
+            id: reportUserKey(target, me),
+            reporterId: me,
+            // **通報された人**（写真の通報の `ownerId`＝中身の持ち主と同じ意味。DM の通報の `reportedId` とも合わせる）
+            ownerId: target,
+            reportedId: target,
+            userReport: true,
+            reason: body.reason,
+            ...(note ? { note } : {}),
+            ...(name ? { reportedName: name } : {}),
+            ...(username ? { reportedUsername: username } : {}),
+            ...(bio ? { reportedBio: bio } : {}),
+            ...(status ? { reportedStatus: status } : {}),
+            createdAt: new Date().toISOString(),
+        }, { kind: "user", targetId: target });
+        return json(200, { success: true });
     } catch (e) {
         console.error("reportUser failed:", (e as Error)?.name);
         return jsonError(500, "通報を受け付けられませんでした");

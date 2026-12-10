@@ -2,7 +2,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { PUBLIC_INDEX, RESTRICTED_FEED_KEY } from "./publicFeed";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { readUserList } from "./userList";
 import { closeFriendsId, isUserId } from "./closeFriends";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
@@ -75,27 +75,23 @@ export const getRestrictedFeed: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
         const closeFriendOf = closeOwners.size === 0 ? closeOf : await closeFriendsAmong(userId, closeOwners);
 
         const visible = notBlocked.filter((i) => isVisiblePhoto(i, userId, followingSet, closeFriendOf));
-        return {
-            statusCode: 200,
-            // 利用者ごとの答えなので共有キャッシュには載せない
-            headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-            // 🔴 **落としてから、署名する。順番に意味がある。**
-            //
-            // この1行を2つの PR が別々に書き換えていた（#134 が
-            // `stripPrivate`・#136 が `signPhotoImages`）。**機械任せに
-            // すると片方が黙って消える**——`stripPrivate` が消えれば
-            // GPS 入り原本の URL が戻り、`signPhotoImages` が消えれば
-            // 署名が効かない。**要るのは両方。**
-            //
-            // 先に落とすのは、これから捨てる項目（`srcOriginal`）に
-            // 署名しないため。署名してから落としても結果は同じだが、
-            // **捨てるものに鍵をかける**のは読む人を迷わせる。
-            //
-            //  - `stripPrivate`   … 原本・S3 のキー・内部の印を外に出さない
-            //  - `signPhotoImages`… 残った画像の URL に期限を付ける
-            //                       （鍵が無い環境では何もしない）
-            body: JSON.stringify(visible.map((p) => signPhotoImages(stripPrivate(p)))),
-        };
+        // 利用者ごとの答えなので共有キャッシュには載せない
+        // 🔴 **落としてから、署名する。順番に意味がある。**
+        //
+        // この1行を2つの PR が別々に書き換えていた（#134 が
+        // `stripPrivate`・#136 が `signPhotoImages`）。**機械任せに
+        // すると片方が黙って消える**——`stripPrivate` が消えれば
+        // GPS 入り原本の URL が戻り、`signPhotoImages` が消えれば
+        // 署名が効かない。**要るのは両方。**
+        //
+        // 先に落とすのは、これから捨てる項目（`srcOriginal`）に
+        // 署名しないため。署名してから落としても結果は同じだが、
+        // **捨てるものに鍵をかける**のは読む人を迷わせる。
+        //
+        //  - `stripPrivate`   … 原本・S3 のキー・内部の印を外に出さない
+        //  - `signPhotoImages`… 残った画像の URL に期限を付ける
+        //                       （鍵が無い環境では何もしない）
+        return json(200, visible.map((p) => signPhotoImages(stripPrivate(p))), NO_STORE);
     } catch (e) {
         console.error("getRestrictedFeed error:", e);
         return jsonError(500, "取得に失敗しました");

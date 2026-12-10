@@ -22,7 +22,7 @@ import { musicSearch, mapItunesResults, FETCH_TIMEOUT_MS } from "../musicSearch"
 const ev = (q?: string) => ({ queryStringParameters: q === undefined ? undefined : { q } }) as never;
 const ctx = {} as never;
 const cb = (() => { }) as never;
-const call = (q?: string) => musicSearch(ev(q), ctx, cb) as Promise<{ statusCode: number; body: string }>;
+const call = (q?: string) => musicSearch(ev(q), ctx, cb) as Promise<{ statusCode: number; headers?: Record<string, string>; body: string }>;
 
 beforeEach(() => { vi.restoreAllMocks(); });
 afterEach(() => { vi.restoreAllMocks(); });
@@ -104,6 +104,8 @@ describe("正常系（打ち切りを足しても壊れていない）", () => {
 
         const res = await call("yoasobi");
         expect(res.statusCode).toBe(200);
+        // 同じ検索の連打を抑える短時間のキャッシュ（付け忘れの見張り、2026-12-10）
+        expect(res.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "public, max-age=300" });
         const { results } = JSON.parse(res.body);
         expect(results).toEqual([{
             id: "1", title: "夜に駆ける", artist: "YOASOBI",
@@ -114,13 +116,13 @@ describe("正常系（打ち切りを足しても壊れていない）", () => {
     it("検索語が無ければ 400（外向き通信もしない）", async () => {
         const spy = vi.spyOn(globalThis, "fetch");
         const res = await call("   ");
-        expect(res.statusCode).toBe(400);
+        expect(res).toStrictEqual({ statusCode: 400, headers: { "Content-Type": "application/json" }, body: '{"error":"検索語が必要です"}' });
         expect(spy).not.toHaveBeenCalled();
     });
 
     it("iTunes が 5xx なら 502", async () => {
         vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, status: 503 } as unknown as Response);
-        expect((await call("yoasobi")).statusCode).toBe(502);
+        expect(await call("yoasobi")).toStrictEqual({ statusCode: 502, headers: { "Content-Type": "application/json" }, body: '{"error":"検索に失敗しました"}' });
     });
 
     // 長い検索語をそのまま投げない（外向き通信を長引かせる側の入口）

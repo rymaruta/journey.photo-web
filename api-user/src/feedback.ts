@@ -5,7 +5,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { cleanMultilineText } from "./textClean";
 import { extForType } from "./uploadPolicy";
@@ -211,11 +211,8 @@ async function reserve(id: string, who: Who, day: string): Promise<boolean> {
     }
 }
 
-const ok = (id: string, uploadUrl?: string, contentType?: string): APIGatewayProxyStructuredResultV2 => ({
-    statusCode: 200,
-    headers: JSON_HEADERS,
-    body: JSON.stringify(uploadUrl ? { ok: true, id, upload: { url: uploadUrl, contentType } } : { ok: true, id }),
-});
+const ok = (id: string, uploadUrl?: string, contentType?: string): APIGatewayProxyStructuredResultV2 =>
+    json(200, uploadUrl ? { ok: true, id, upload: { url: uploadUrl, contentType } } : { ok: true, id });
 
 /**
  * 受け取りの本体（ログインの有無で `who` だけが違う）。
