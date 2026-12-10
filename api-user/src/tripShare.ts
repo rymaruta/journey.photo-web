@@ -2,7 +2,7 @@ import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
+import { getUserId, jsonError, json, NO_STORE, parseJsonObject, NO_STORE_ANYWHERE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
 import { isUserId } from "./userId";
@@ -546,7 +546,7 @@ export const getTripInvite: APIGatewayProxyHandlerV2 = async (event) => {
                 memberCount: memberIdsOf(row).length,
                 spotCount: row.days.reduce((n, d) => n + (Array.isArray(d.items) ? d.items.length : 0), 0),
             },
-        }, { "Cache-Control": "no-store" });
+        }, NO_STORE_ANYWHERE);
     } catch (e) {
         console.error("getTripInvite error:", errName(e));
         return jsonError(500, "読み込めませんでした");

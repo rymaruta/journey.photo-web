@@ -4,7 +4,7 @@ import { GetCommand, PutCommand, UpdateCommand, DeleteCommand, BatchGetCommand }
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { requireEnv } from "./env";
-import { JSON_HEADERS, getUserId, jsonError } from "./http";
+import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { displayNameOf, DEFAULT_NAME, DELETED_USER_NAME, deletedAmong, pushDmMessage } from "./notify";
 import { truncate, sanitizeText } from "./sanitize";
 import { cleanMultilineText, INVISIBLE } from "./textClean";
@@ -710,12 +710,8 @@ export async function peerInfos(ids: readonly string[]): Promise<Map<string, Pee
 
 const fallbackPeer = (): PeerInfo => ({ name: DEFAULT_NAME });
 
-const okJson = (body: unknown) => ({
-    statusCode: 200,
-    // 本人向けの内容。共有キャッシュに載せない
-    headers: { ...JSON_HEADERS, "Cache-Control": "private, no-store" },
-    body: JSON.stringify(body),
-});
+// 本人向けの内容。共有キャッシュに載せない
+const okJson = (body: unknown) => json(200, body, NO_STORE);
 
 /**
  * API に出す1通。`storyId` を持つ通には、読む人から見た引用札（`story`・`dmStoryQuote.ts`）を
@@ -1288,15 +1284,6 @@ export async function purgeDmFor(uid: string, budgetMs = 8000): Promise<void> {
 // ハンドラ（1関数・道筋は `event.routeKey` で分ける）
 // ---------------------------------------------------------------------------
 
-const readBody = (event: { body?: string | null }): Record<string, unknown> | null => {
-    try {
-        const b = JSON.parse(event.body ?? "{}") as unknown;
-        return b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : null;
-    } catch {
-        return null;
-    }
-};
-
 const sendResult = (r: SendOk | SendFail) => r.ok
     ? okJson({ success: true, conversationId: r.convId, state: r.state, message: shapeMessage(r.message, r.message.from) })
     : jsonError(r.status, r.message, r.code, r.matched === undefined ? undefined : { matched: r.matched });
@@ -1342,7 +1329,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             return r.status === 200 ? okJson({ ok: true }) : jsonError(r.status, r.error ?? "失敗しました");
         }
 
-        const body = readBody(event);
+        const body = parseJsonObject(event.body);
         if (!body) return jsonError(400, "不正なリクエスト");
 
         if (route === "POST /dm/{id}/report") return await reportConversation(uid, id, body);

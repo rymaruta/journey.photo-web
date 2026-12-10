@@ -21,7 +21,7 @@ import { ListUsersCommand, type AttributeType } from "@aws-sdk/client-cognito-id
 import { DeleteCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
 import { requireEnv } from "./env";
-import { getUserId, jsonError, JSON_HEADERS } from "./http";
+import { getUserId, jsonError, json, NO_STORE_ANYWHERE } from "./http";
 import { isUserId } from "./userId";
 import { assertLiveCaller } from "./liveCaller";
 import { BUMP_REV, BUMP_REV_VALUES } from "./profileRev";
@@ -72,11 +72,7 @@ type State = {
 };
 
 const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
-const noStore = (body: unknown) => ({
-    statusCode: 200,
-    headers: { ...JSON_HEADERS, "Cache-Control": "no-store" },
-    body: JSON.stringify(body),
-});
+const noStore = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
 
 async function getRow(userId: string): Promise<Profile | undefined> {
     const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId }, ConsistentRead: true }));
