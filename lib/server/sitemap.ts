@@ -4,11 +4,10 @@ import { siteConfig, publicImageUrl } from "../utils/seo";
 import { isSearchHidden } from "../utils/searchHidden";
 import { collectEntries, collectionPath, collectionIndexPath, isIndexableCollection, isIndexableCollectionIndex, photosInCollection, type CollectionType } from "../utils/collections";
 import { SPOTS, type Spot } from "../data/spots";
-import { spotAreas, visibleSpotsInArea } from "../data/spotLink";
+import { spotAreas, visibleSpotsByArea } from "../data/spotLink";
 import { publishableSpots, visibleSpots } from "../utils/spotGuide";
 import { spotTopicSitemapEntries } from "../data/spotTopics";
-import { spotPageIndexable } from "./spotPagePhotos";
-import { spotListIndexable, areaListMembers } from "./spotListIndexable";
+import { spotListIndexable, areaListMembers, indexableSpot } from "./spotListIndexable";
 import { loadAllPhotos } from "./photos";
 import { ROUTES } from "../routes";
 import { LEARN_ARTICLES } from "../data/learn/articles";
@@ -168,7 +167,9 @@ export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute
     const spots = publishableSpots(SPOTS);
     const latestUpdatedAt = (rows: readonly { updatedAt?: string }[]): string | undefined =>
         rows.map((r) => r.updatedAt).filter((t): t is string => !!t).sort().pop();
-    const spotUrls: MetadataRoute.Sitemap = spots.filter((sp) => spotPageIndexable(sp, photos)).map((sp) => ({
+    // 頁の robots と同じ判定（`indexableSpot` は公開済みかつ `spotPageIndexable`。`publishableSpots` は公開済みだけなので同じ答え）。
+    // 一覧の判定と答えを共有する（観光スポットごとに2回数えない）
+    const spotUrls: MetadataRoute.Sitemap = spots.filter((sp) => indexableSpot(sp, photos)).map((sp) => ({
         url: `${baseUrl}/spots/${sp.slug}`,
         ...lm(sp.updatedAt ? new Date(sp.updatedAt) : undefined),
         changeFrequency: "monthly" as const,
@@ -195,12 +196,15 @@ export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute
     // **人が確かめた件数で見る**（`count` は下書きを含む。下書きしか無い県を
     // 検索の着地点にしない。ページ側の `robots` も `publishedCount` で判断）
     // 2026-12-06 判断: 載せるのは質の基準に届く観光スポットが3件以上の県だけ（`spotListIndexable`。公開2件以上の線を含む）
+    // 区画ごとの行は台帳を1回だけ数えて作る（`visibleSpotsInArea` を区画ごとに呼ぶと、その数だけ台帳を数え直す）
+    const byArea = visibleSpotsByArea();
+    const inArea = (slug: string): readonly Spot[] => byArea.get(slug) ?? [];
     const spotAreaUrls: MetadataRoute.Sitemap = spotAreas()
-        .filter((a) => listIndexable(areaListMembers(a.slug)))
+        .filter((a) => listIndexable(areaListMembers(a.slug, inArea)))
         .map((a) => ({
             url: `${baseUrl}/spots/area/${a.slug}`,
             // その県の頁が並べる行（`visibleSpotsInArea`）の更新日の最大。ビルド時刻にしない（2026-11-09）
-            ...lm(latestUpdatedAt(visibleSpotsInArea(a.slug))),
+            ...lm(latestUpdatedAt(inArea(a.slug))),
             changeFrequency: "weekly" as const,
             priority: 0.6,
         }));
