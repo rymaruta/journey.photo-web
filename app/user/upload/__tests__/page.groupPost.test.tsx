@@ -201,7 +201,8 @@ describe("1件の投稿にまとめる", () => {
     it("🔴 途中でやめてから押し直すと、全部の写真で1件になり、表紙は1枚目のまま", async () => {
         let puts = 0;
         let hang = true;
-        vi.stubGlobal("fetch", vi.fn((_u: string, init?: { signal?: AbortSignal }) => {
+        vi.stubGlobal("fetch", vi.fn((u: string, init?: { signal?: AbortSignal }) => {
+            if (u !== "https://s3/put") return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
             if (init?.signal?.aborted) return Promise.reject(new DOMException("cancelled", "AbortError"));
             if (puts++ === 0 || !hang) return Promise.resolve({ ok: true, status: 200 });
             return new Promise((_res, reject) => {
@@ -260,6 +261,21 @@ describe("1件の投稿にまとめる", () => {
         expect((b.extraImages as unknown[]).length, "全部で1件になっていない").toBe(2);
         // 上がった2・3枚目は使い回す（上げ直さない）
         expect((b.extraImages as Array<{ key: string }>).map((i) => i.key)).toEqual(["uploads/me/p1.jpg", "uploads/me/p2.jpg"]);
+    });
+
+    // 2026-12-10（確かめ役の指摘）。表紙が毎回落ちる写真だと、案内どおり「外してから
+    // 投稿」すると表紙が2枚目に替わり、1枚目に書いた題と説明が黙って消えていた
+    it("🔴 まとめる回に表紙を外したら、書いた題と説明は次の表紙へ移る", async () => {
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        await userEvent.click(groupBox()!);
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "残したい題");
+        await userEvent.type(screen.getByPlaceholderText("キャプション（任意）"), "残したい説明");
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await publish();
+        await waitFor(() => expect(savedBodies()).toHaveLength(1));
+        expect(savedBodies()[0].title, "表紙を外したら題が消えた").toBe("残したい題");
+        expect(savedBodies()[0].description).toBe("残したい説明");
     });
 
     // 🔴 投稿が1件なら、枠（1000枚）も1件ぶんしか減らない。枚数ぶん引くと
