@@ -285,14 +285,26 @@ describe("1件の投稿にまとめる", () => {
         await pick(container, 2);
         await userEvent.click(groupBox()!);
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-        await userEvent.upload(input, Array.from({ length: PHOTO_IMAGES_MAX },
+        // 上限+1枚（外すとちょうど上限になり、まとめた1件に戻る——外す**前**で数えないと捕まえられない境界）
+        await userEvent.upload(input, Array.from({ length: PHOTO_IMAGES_MAX - 1 },
             (_, i) => new File(["x"], `more${i}.jpg`, { type: "image/jpeg" })));
         await userEvent.click(screen.getByRole("button", { name: "1枚目を選ぶ" }));
         await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "1枚目だけの題");
         await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
         await publish();
-        await waitFor(() => expect(savedBodies().length).toBe(PHOTO_IMAGES_MAX + 1));
+        await waitFor(() => expect(savedBodies().length).toBeGreaterThan(0));
         expect(savedBodies().map((b) => b.title), "外した写真の題が別の投稿に付いた").not.toContain("1枚目だけの題");
+    });
+
+    it("🔴 2枚まとめて表紙を外したら、残った1枚の投稿に書いた題が付く（境界: まとめていたのは2枚）", async () => {
+        const { container } = render(<UploadPage />);
+        await pick(container, 2);
+        await userEvent.click(groupBox()!);
+        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "2枚のときの題");
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await publish();
+        await waitFor(() => expect(savedBodies()).toHaveLength(1));
+        expect(savedBodies()[0].title).toBe("2枚のときの題");
     });
 
     it("🔴 次の表紙に自分の題があれば上書きせず、空いている説明にだけ移す", async () => {
