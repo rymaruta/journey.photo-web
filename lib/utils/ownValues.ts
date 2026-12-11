@@ -90,6 +90,27 @@ export function splitTags(input: string): string[] {
 }
 
 /**
+ * タグ欄の文字列をタグに分け、**同じタグ（`tagKey` が同じ）は1つに畳む**。
+ * 残すのは最初に打った綴り。
+ *
+ * `splitTags` のままだと `自然, nature` は2つのまま保存される——画面の
+ * チップ（`chosenTags`）は畳んで1つしか出さず、`appendTag` も既にあれば
+ * 足さないのに、**保存だけが2つ持つ**。2つは同じ `/tag/*` に寄るので
+ * 写真のタグ欄に同じタグが2つ並び、上限（30個）の数えも1つ多くなる。
+ */
+export function uniqueTags(input: string): string[] {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const t of splitTags(input)) {
+        const key = tagKey(t) || t;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(t);
+    }
+    return out;
+}
+
+/**
  * タグの欄の文字列を組み直す。**末尾に区切りを残す。**
  *
  * 残さないと、**チップを押した直後に打つと前のタグに繋がる**
