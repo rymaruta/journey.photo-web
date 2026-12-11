@@ -83,10 +83,11 @@ const ledgerRow = () => store.get(`photos-test|${T.trunkLedgerId(UID)}`) as Item
 const pocketIds = () => ((trunkRow()?.pocket ?? []) as { i?: string; id?: string }[]).map((l) => l.i ?? l.id);
 
 type Res = { statusCode: number; body: string; headers?: Record<string, string> };
-async function call(routeKey: string, opts: { id?: string; body?: unknown; sub?: string } = {}): Promise<{ status: number; json: Record<string, unknown> }> {
+async function call(routeKey: string, opts: { id?: string; body?: unknown; sub?: string; query?: Record<string, string> } = {}): Promise<{ status: number; json: Record<string, unknown> }> {
     const ev = {
         routeKey,
         pathParameters: opts.id ? { id: opts.id } : undefined,
+        queryStringParameters: opts.query,
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
         requestContext: { authorizer: { jwt: { claims: { sub: opts.sub ?? UID } } }, http: { method: routeKey.split(" ")[0] } },
     };
@@ -1165,6 +1166,97 @@ describe("置き場（貼る・置き直す）", () => {
         const p = await call("PUT /user/trunk/labels/{id}/place", { id: "a", body: { x: 0.5, y: 0.5, rot: 0 } });
         expect([p.status, p.json.code]).toEqual([409, "notStuck"]);
         expect((await call("PUT /user/trunk/labels/{id}/place", { id: "zz", body: { x: 0.5, y: 0.5, rot: 0 } })).status).toBe(404);
+    });
+});
+
+describe("背面に貼る（side・2026-12-11 トランクの裏側にもラベルを貼る）", () => {
+    const SIDES = { sides: "1" };
+    const ids = (r: { json: Record<string, unknown> }) => (r.json.stuck as Item[]).map((l) => l.id);
+    const find = (r: { json: Record<string, unknown> }, id: string) => (r.json.stuck as Item[]).find((l) => l.id === id);
+
+    it("side: back で貼ると背面の置き場を持つ。保存は p と b:1。読み直しても背面", async () => {
+        setProfile(FREE);
+        setTrunk({ pocket: [label("a")], stuck: [] });
+        const r = await call("POST /user/trunk/labels/{id}/stick", { id: "a", body: { x: 0.3, y: 0.6, rot: 4, side: "back" }, query: SIDES });
+        expect(r.status).toBe(200);
+        expect(find(r, "a")?.pos).toEqual({ x: 0.3, y: 0.6, rot: 4, side: "back" });
+        expect(stuckRaw()[0]).toMatchObject({ p: [300, 600, 40], b: 1 });
+        expect(find(await call("GET /user/trunk", { query: SIDES }), "a")?.pos).toEqual({ x: 0.3, y: 0.6, rot: 4, side: "back" });
+    });
+
+    it("正面のラベルは b を持たない。side: front は正面（今までの行も正面のまま）", async () => {
+        setProfile(FREE);
+        setTrunk({ pocket: [label("a")], stuck: [{ i: "old", k: "p", n: "京都", d: 1, a: 1, p: [100, 200, 0] }] });
+        const r = await call("POST /user/trunk/labels/{id}/stick", { id: "a", body: { x: 0.5, y: 0.5, rot: 0, side: "front" }, query: SIDES });
+        expect(find(r, "a")?.pos).toEqual({ x: 0.5, y: 0.5, rot: 0 });
+        expect(find(r, "old")?.pos).toEqual({ x: 0.1, y: 0.2, rot: 0 });
+        expect(stuckRaw().every((l) => l.b === undefined)).toBe(true);
+    });
+
+    it("背面は置き場が要る（おまかせは正面だけ）。知らない面は 400 badPlace", async () => {
+        setProfile(FREE);
+        setTrunk({ pocket: [label("a")], stuck: [label("s")] });
+        for (const b of [{ side: "back" }, { side: "back", slot: 3 }, { x: 0.5, y: 0.5, rot: 0, side: "top" }, { x: 0.5, y: 0.5, rot: 0, side: 1 }]) {
+            const st = await call("POST /user/trunk/labels/{id}/stick", { id: "a", body: b, query: SIDES });
+            expect([st.status, st.json.code, b]).toEqual([400, "badPlace", b]);
+            const pl = await call("PUT /user/trunk/labels/{id}/place", { id: "s", body: b, query: SIDES });
+            expect([pl.status, pl.json.code, b]).toEqual([400, "badPlace", b]);
+        }
+        expect(pocketIds()).toEqual(["a"]);
+        // 背面に置き場つきで貼るとき、おまかせの番号は付けない
+        await call("POST /user/trunk/labels/{id}/stick", { id: "a", body: { x: 0.5, y: 0.5, rot: 0, side: "back", slot: 3 }, query: SIDES });
+        expect(stuckRaw()[0].q).toBeUndefined();
+    });
+
+    it("置き直しで面を移せる（正面 → 背面 → 正面）。同じ x・y・rot でも面が違えば書く", async () => {
+        setProfile(FREE);
+        setTrunk({ pocket: [], stuck: [label("s", { pos: { x: 0.5, y: 0.5, rot: 2 } }), label("t", { slot: 4 })] });
+        const toBack = await call("PUT /user/trunk/labels/{id}/place", { id: "s", body: { x: 0.5, y: 0.5, rot: 2, side: "back" }, query: SIDES });
+        expect(find(toBack, "s")?.pos).toEqual({ x: 0.5, y: 0.5, rot: 2, side: "back" });
+        expect(stuckRaw().find((l) => l.i === "s")?.b).toBe(1);
+        // ほかのおまかせのラベルの番号は書き換えない
+        expect(stuckRaw().find((l) => l.i === "t")?.q).toBe(4);
+        const rev = trunkRow()?.rev;
+        // 同じ面・同じ置き場はもう一度送っても書かない
+        await call("PUT /user/trunk/labels/{id}/place", { id: "s", body: { x: 0.5, y: 0.5, rot: 2, side: "back" }, query: SIDES });
+        expect(trunkRow()?.rev).toBe(rev);
+        const toFront = await call("PUT /user/trunk/labels/{id}/place", { id: "s", body: { x: 0.5, y: 0.5, rot: 2 }, query: SIDES });
+        expect(find(toFront, "s")?.pos).toEqual({ x: 0.5, y: 0.5, rot: 2 });
+        expect(stuckRaw().find((l) => l.i === "s")?.b).toBeUndefined();
+        // おまかせのラベルを背面へ移すと、番号は消えて置き場を持つ
+        await call("PUT /user/trunk/labels/{id}/place", { id: "t", body: { x: 0.2, y: 0.2, rot: 0, side: "back" }, query: SIDES });
+        expect(stuckRaw().find((l) => l.i === "t")).toMatchObject({ p: [200, 200, 0], b: 1 });
+        expect(stuckRaw().find((l) => l.i === "t")?.q).toBeUndefined();
+    });
+
+    it("背面を知らないアプリ（?sides=1 なし）には背面のラベルを返さない。保存は消さない", async () => {
+        setProfile(FREE);
+        setTrunk({
+            pocket: [label("a")],
+            stuck: [label("b1", { pos: { x: 0.5, y: 0.5, rot: 0, side: "back" } }), label("f1", { pos: { x: 0.2, y: 0.2, rot: 0 } }), label("f2")],
+        });
+        const old = await call("GET /user/trunk");
+        expect(ids(old)).toEqual(["f1", "f2"]);
+        expect(old.json.sides).toBe(true);
+        const fresh = await call("GET /user/trunk", { query: SIDES });
+        expect(ids(fresh)).toEqual(["b1", "f1", "f2"]);
+        // 書く口の応答も同じ（古いアプリが貼った・はがした直後に背面のラベルを正面に描かない）
+        const st = await call("POST /user/trunk/labels/{id}/stick", { id: "a" });
+        expect(ids(st)).toEqual(["a", "f1", "f2"]);
+        expect(stuckRaw().map((l) => l.i)).toEqual(["a", "b1", "f1", "f2"]);
+        expect(stuckRaw().find((l) => l.i === "b1")?.b).toBe(1);
+        const un = await call("POST /user/trunk/labels/{id}/unstick", { id: "f2" });
+        expect(ids(un)).toEqual(["a", "f1"]);
+        expect(stuckRaw().find((l) => l.i === "b1")?.b).toBe(1);
+    });
+
+    it("背面のラベルをはがすと、置き場も面も消えて手持ちに戻る", async () => {
+        setProfile(FREE);
+        setTrunk({ pocket: [], stuck: [label("b1", { pos: { x: 0.5, y: 0.5, rot: 0, side: "back" } })] });
+        const r = await call("POST /user/trunk/labels/{id}/unstick", { id: "b1", query: SIDES });
+        expect((r.json.pocket as Item[])[0].pos).toBeUndefined();
+        expect((trunkRow()?.pocket as Item[])[0]).not.toHaveProperty("b");
+        expect((trunkRow()?.pocket as Item[])[0]).not.toHaveProperty("p");
     });
 });
 

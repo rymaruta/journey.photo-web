@@ -286,7 +286,28 @@ export type TrunkLabel = {
 /** 好きなデザインの番号（形 0〜9・色 0〜11・絵 0〜11） */
 export type TrunkCustom = { shape: number; palette: number; art: number };
 
-export type TrunkPos = { x: number; y: number; rot: number };
+/**
+ * 貼った置き場。x・y は**その面の胴（360×268）**の 0〜1、rot は傾き（度）。
+ * `side: "back"` は背面に貼ったラベル（2026-12-11 判断・トランクの背面にも貼る）。無ければ正面。
+ * 背面のラベルは必ず置き場を持つ（おまかせの置き場・番号は正面だけ）。保存は `stored` の `b`
+ */
+export type TrunkPos = { x: number; y: number; rot: number; side?: "back" };
+
+/** 背面に貼ったラベルか */
+export const isBackLabel = (l: { pos?: TrunkPos }) => l.pos?.side === "back";
+
+/**
+ * 背面のラベルを応答に入れてよいか（2026-12-11 判断）。背面を知らない古いアプリは `side` を読まないので、
+ * 背面のラベルを正面の同じ所に描いてしまう。**背面を描けるアプリは口に `?sides=1` を付け**、付けない口には
+ * 背面のラベルを返さない（保存はそのまま。新しいアプリで開けば背面に在る）
+ */
+export type SideView = { sides: boolean };
+const FRONT_ONLY: SideView = { sides: false };
+
+/** 口の `?sides=1`（背面のラベルを描けるアプリ） */
+export function sideViewOf(event: { queryStringParameters?: Record<string, string | undefined> | null }): SideView {
+    return { sides: event.queryStringParameters?.sides === "1" };
+}
 
 /** おまかせの置き場の数（アプリの `TrunkSlots.slots`） */
 export const SLOT_COUNT = 11;
@@ -715,7 +736,7 @@ function compactEquipped(e: Equipped): Record<string, unknown> {
  *
  *     i id ・ k kind(m/t/s/p) ・ n 地名 ・ l latin ・ c 国 ・ s 季節(0-3) ・ t 時刻(0-2) ・
  *     m 節目 ・ d seed ・ a 時刻(秒) ・ f foil(1) ・ g 束の鍵 ・ o 地名を人に見せてよい(1) ・
- *     p 置き場 [x×1000, y×1000, rot×10]（整数）・ rr 作り直した回数 ・ cs 候補の種 ・ cu 好きなデザイン（形×144＋色×12＋絵・1つの数）
+ *     p 置き場 [x×1000, y×1000, rot×10]（整数）・ b 背面に貼った(1・`p` と一緒のときだけ)・ rr 作り直した回数 ・ cs 候補の種 ・ cu 好きなデザイン（形×144＋色×12＋絵・1つの数）
  */
 const KIND_CODE: Record<LabelKind, string> = { milestone: "m", timeslot: "t", season: "s", place: "p" };
 const KIND_BY_CODE: Record<string, LabelKind> = { m: "milestone", t: "timeslot", s: "season", p: "place" };
@@ -737,6 +758,7 @@ function stored(l: TrunkLabel): Record<string, unknown> {
         ...(l.groupId ? { g: l.groupId } : {}),
         ...(l.placeOk ? { o: 1 } : {}),
         ...(l.pos ? { p: [Math.round(l.pos.x * 1000), Math.round(l.pos.y * 1000), Math.round(l.pos.rot * 10)] } : {}),
+        ...(l.pos?.side === "back" ? { b: 1 } : {}),
         ...(!l.pos && isSlot(l.slot) ? { q: l.slot } : {}),
         ...(l.rr ? { rr: l.rr } : {}),
         ...(l.cs && l.cs.length ? { cs: l.cs } : {}),
@@ -766,7 +788,7 @@ function decodeLabel(v: unknown): unknown {
         ...(r.f === 1 ? { foil: true } : {}),
         ...(typeof r.g === "string" ? { groupId: r.g } : {}),
         ...(r.o === 1 ? { placeOk: true } : {}),
-        ...(posOfStored(r.p) ? { pos: posOfStored(r.p) } : {}),
+        ...(posOfStored(r.p, r.b) ? { pos: posOfStored(r.p, r.b) } : {}),
         ...(!posOfStored(r.p) && isSlot(r.q) ? { slot: r.q } : {}),
         ...(isRerollCount(r.rr) && r.rr > 0 ? { rr: r.rr } : {}),
         ...(Array.isArray(r.cs) && r.cs.length > 0 && r.cs.length <= REROLLS_PER_LABEL + 1 && r.cs.every(isSeed) ? { cs: r.cs } : {}),
@@ -800,26 +822,39 @@ export function parseCustom(b: Record<string, unknown>): TrunkCustom {
     return { shape, palette, art };
 }
 
-function posOfStored(v: unknown): TrunkPos | undefined {
+function posOfStored(v: unknown, back?: unknown): TrunkPos | undefined {
     if (!Array.isArray(v) || v.length !== 3 || !v.every((n) => typeof n === "number" && Number.isFinite(n))) return undefined;
     const pos = { x: v[0] / 1000, y: v[1] / 1000, rot: v[2] / 10 };
-    return isPos(pos) ? pos : undefined;
+    if (!isPos(pos)) return undefined;
+    return back === 1 ? { ...pos, side: "back" } : pos;
 }
 
 const isPos = (p: TrunkPos) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && p.rot >= -ROT_MAX && p.rot <= ROT_MAX;
 
 /**
  * 本文の置き場を読む。x・y・rot のどれも無ければ undefined（おまかせ）。
- * 1つでもあれば3つとも要る（数で・範囲の内）。違えば 400 `badPlace`。保存の細かさに丸めて返す
+ * 1つでもあれば3つとも要る（数で・範囲の内）。違えば 400 `badPlace`。保存の細かさに丸めて返す。
+ * 面は `side`（"back" で背面・無いか "front" で正面）。**背面は置き場が要る**（おまかせは正面だけ）。違えば 400 `badPlace`
  */
 export function parsePos(b: Record<string, unknown>): TrunkPos | undefined {
-    if (b.x === undefined && b.y === undefined && b.rot === undefined) return undefined;
+    if (b.side !== undefined && b.side !== "front" && b.side !== "back") {
+        throw new TrunkError(400, "置き場が正しくありません", "badPlace");
+    }
+    if (b.x === undefined && b.y === undefined && b.rot === undefined) {
+        if (b.side === "back") throw new TrunkError(400, "置き場が正しくありません", "badPlace");
+        return undefined;
+    }
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : NaN);
     const pos = { x: num(b.x), y: num(b.y), rot: num(b.rot) };
     if (![pos.x, pos.y, pos.rot].every(Number.isFinite) || !isPos(pos)) {
         throw new TrunkError(400, "置き場が正しくありません", "badPlace");
     }
-    return { x: Math.round(pos.x * 1000) / 1000, y: Math.round(pos.y * 1000) / 1000, rot: Math.round(pos.rot * 10) / 10 };
+    return {
+        x: Math.round(pos.x * 1000) / 1000,
+        y: Math.round(pos.y * 1000) / 1000,
+        rot: Math.round(pos.rot * 10) / 10,
+        ...(b.side === "back" ? { side: "back" as const } : {}),
+    };
 }
 
 /**
@@ -1591,12 +1626,15 @@ export async function rewardCoins(uid: string, kind: RewardKind, now: Date = new
 
 // ─── 口 ─────────────────────────────────────────────────────
 
-function view(doc: TrunkDoc, pro: boolean, now: Date) {
+function view(doc: TrunkDoc, pro: boolean, now: Date, side: SideView = FRONT_ONLY) {
     return {
         model: doc.model,
         effectiveModel: effectiveModel(doc, pro),
         pocket: doc.pocket.map(stripInternal),
-        stuck: doc.stuck.map(stripInternal),
+        // 背面のラベルは `?sides=1` の口だけ（古いアプリは背面を正面に描いてしまう・`SideView`）
+        stuck: (side.sides ? doc.stuck : doc.stuck.filter((l) => !isBackLabel(l))).map(stripInternal),
+        // **この欄があることが背面に貼れるサーバーの印**（アプリは欄の無いサーバーでは面の切り替えを出さない）
+        sides: true,
         limit: pocketLimit(pro),
         isPro: pro,
         // 古いアプリ（1.1.x の Pro の月3回の画面）のための欄。2026-11-23 判断（#706）: 月では数えなくなったので、
@@ -1717,8 +1755,10 @@ export const placeMutation = (id: string, pos: TrunkPos | undefined): Mutation =
         if (doc.pocket.some((l) => l.id === id)) throw new TrunkError(409, "まだ貼っていないラベルです", "notStuck");
         throw new TrunkError(404, "ラベルが見つかりません", "notFound");
     }
+    // 面を移すのも置き直し（2026-12-11）。背面へ移したラベルは正面の番号の数え方では置き場つきと同じに数える
+    // （アプリの `TrunkPlacement.layout`）ので、ほかのおまかせのラベルは動かない＝番号を書き直さない
     const cur = label.pos;
-    if (cur && cur.x === pos.x && cur.y === pos.y && cur.rot === pos.rot) return null;
+    if (cur && cur.x === pos.x && cur.y === pos.y && cur.rot === pos.rot && isBackLabel(label) === (pos.side === "back")) return null;
     const { slot: _s, ...plain } = label;
     void _s;
     return { ...doc, stuck: doc.stuck.map((l) => (l.id === id ? { ...plain, pos } : l)) };
@@ -2326,10 +2366,12 @@ export function theirLabel(index: number, l: TrunkLabel): TheirLabel {
  * 人の口の手荷物タグの選び。ラベルは**この返答の中の番号**（`theirLabel` の id）で指す。地名を見せてよいと確かめていない
  * ラベル（`placeOk` なし）を選んでいた枠は "" （おまかせ）——選んだ事実から伏せたラベルの在りかを漏らさない
  */
-export function theirTagPicks(doc: TrunkDoc): string[] {
+export function theirTagPicks(doc: TrunkDoc, side: SideView = FRONT_ONLY): string[] {
     const picks = effectiveTagPicks(doc).map((pick) => {
         if (pick === "" || pick === TAG_PICK_NONE) return pick;
         const i = doc.stuck.findIndex((l) => l.id === pick);
+        // 背面のラベルを返さない口（古いアプリ）では、そのラベルを指す枠もおまかせにする（指す先が応答に無い）
+        if (i >= 0 && !side.sides && isBackLabel(doc.stuck[i])) return "";
         return i >= 0 && doc.stuck[i].placeOk ? `s${doc.stuck.length - 1 - i}` : "";
     });
     return trimPicks(picks) ?? [];
@@ -2357,7 +2399,7 @@ class HiddenTrunk extends Error {}
  * 出さない物: 硬貨・手持ち・上限・作り直し・受け取りの設定・部品箱・かけら・受け取った乗車券（端末の中だけ）・
  * ラベルの写真の id
  */
-export async function readTheirTrunk(viewer: string, target: string, now: Date = new Date()) {
+export async function readTheirTrunk(viewer: string, target: string, now: Date = new Date(), side: SideView = FRONT_ONLY) {
     const self = viewer === target;
     const [profileRes, trunkRes, blocked] = await Promise.all([
         ddb.send(new GetCommand({
@@ -2390,14 +2432,20 @@ export async function readTheirTrunk(viewer: string, target: string, now: Date =
             ticket = { ...doc.ticket, face: pro ? doc.ticket.face : 0 };
         }
     }
+    // 番号は古い順（`stuck` は新しい順なので後ろから数える）。**番号は背面のラベルも数える**（返す口でも返さない口でも
+    // 同じラベルが同じ番号）。背面のラベルは `?sides=1` の口だけ（`SideView`）
+    const stuck = doc.stuck
+        .map((l, i) => ({ l, n: doc.stuck.length - 1 - i }))
+        .filter(({ l }) => side.sides || !isBackLabel(l))
+        .map(({ l, n }) => theirLabel(n, l));
     return {
         userId: target,
         model: effectiveModel(doc, pro),
-        // 番号は古い順（`stuck` は新しい順なので後ろから数える）
-        stuck: doc.stuck.map((l, i) => theirLabel(doc.stuck.length - 1 - i, l)),
+        stuck,
+        sides: true,
         equipped: viewEquipped(doc.equipped),
         ...(doc.posts !== undefined ? { posts: doc.posts } : {}),
-        tagPicks: theirTagPicks(doc),
+        tagPicks: theirTagPicks(doc, side),
         inside: {
             badges: sanitizeBadges(profile.badges) ?? {},
             card: publicSupporter(profile, now.getTime()) ? { pro } : null,
@@ -2535,7 +2583,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             const target = event.pathParameters?.uid;
             if (typeof target !== "string" || !isUserId(target)) return jsonError(404, "見つかりません", "notFound");
             try {
-                return ok(await readTheirTrunk(uid, target, now));
+                return ok(await readTheirTrunk(uid, target, now, sideViewOf(event)));
             } catch (e) {
                 if (e instanceof HiddenTrunk) return jsonError(404, "見つかりません", "notFound");
                 throw e;
@@ -2574,6 +2622,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             if (gone) return gone;
         }
         const pro = isPro(me, now.getTime());
+        const side = sideViewOf(event);
         if (route === "GET /user/trunk") {
             const [rows, photos] = await Promise.all([
                 readTrunkRows(uid),
@@ -2609,11 +2658,11 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 await noteTrunkQuietly(uid, publicPosts, stale);
                 if (stale.size > 0) doc = setPlaceOk(doc, (l) => stale.has(l.id), () => false) ?? doc;
             }
-            return ok({ ...view(doc, pro, now), posts });
+            return ok({ ...view(doc, pro, now, side), posts });
         }
         if (route === "PUT /user/trunk/model") {
             const doc = await mutateTrunk(uid, pro, now, modelMutation(body(event).model));
-            return ok(view(doc, pro, now));
+            return ok(view(doc, pro, now, side));
         }
         if (route === "PUT /user/trunk/settings") {
             const b = body(event);
@@ -2627,7 +2676,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 }
             }
             const doc = await mutateTrunk(uid, pro, now, settingsMutation(b, ticketOk));
-            return ok(view(doc, pro, now));
+            return ok(view(doc, pro, now, side));
         }
         if (route === "POST /user/trunk/gacha") {
             const out: { result?: GachaResult } = {};
@@ -2640,7 +2689,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         }
         if (route === "PUT /user/trunk/equip") {
             const doc = await mutateTrunk(uid, pro, now, equipMutation(body(event)));
-            return ok(view(doc, pro, now));
+            return ok(view(doc, pro, now, side));
         }
         if (typeof id !== "string" || !LABEL_ID_RE.test(id)) return jsonError(400, "不正なリクエスト", "badRequest");
         let fn: Mutation;
@@ -2665,7 +2714,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             default: return jsonError(404, "見つかりません", "notFound");
         }
         const doc = await mutateTrunk(uid, pro, now, fn);
-        return ok(view(doc, pro, now));
+        return ok(view(doc, pro, now, side));
     } catch (e) {
         if (e instanceof TrunkError) return jsonError(e.status, e.message, e.code);
         if (e instanceof UserListError) return jsonError(503, "混み合っています。もう一度お試しください", "busy");
