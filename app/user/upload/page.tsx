@@ -1233,6 +1233,8 @@ function UploadPageInner() {
             let failCount = 0;
             let failReason: UploadErrorReason | undefined;   // 計測用（最初の失敗の理由）
             let cancelled = false;
+            /** まとめた保存の要求を送ったあとにやめた（サーバーで保存が通っているかもしれない） */
+            let stoppedDuringGroupSave = false;
             for (const item of pending) {
                 // **1枚ごとに見る。** 5枚選んで2枚目でやめたとき、残りを上げ始めない
                 if (signal.aborted) { cancelled = true; break; }
@@ -1569,12 +1571,16 @@ function UploadPageInner() {
                     // **保存の最中に「やめる」を押した回は、失敗にしない。** 1枚ずつの経路と
                     // 同じく「待ち」に戻し、やめた扱いにする。以前は全部を「エラー」にして
                     // 「N 件失敗しました」まで出していた（やめただけなのに）。
-                    // 要求がサーバーに届いて保存まで通っていても、押し直しは重複にならない
-                    // ——写真の ID は表紙の鍵から決まり（`idFromUploadKey`）、同じ鍵の再送は
-                    // サーバーが「保存済み」として成功で返す（`api-user/src/upload.ts`）
+                    //
+                    // ただし**要求がサーバーに届いて保存まで通っていることがある**（画面からは
+                    // 分からない）。同じ表紙のまま押し直せば重複にならない——写真の ID は
+                    // 表紙の鍵から決まり（`idFromUploadKey`）、同じ鍵の再送はサーバーが
+                    // 成功で返す（`api-user/src/upload.ts`）。**表紙を外したり「まとめる」を
+                    // 切ったりしてから押すと、2件目ができうる**ので、やめた文でそう言う
                     if ((err as { name?: string } | null)?.name === "AbortError" || signal.aborted) {
                         for (const g of group) updateItem(g.item.id, { status: "pending", progress: 0, error: undefined });
                         cancelled = true;
+                        stoppedDuringGroupSave = true;
                     } else {
                         const msg = userFacingUploadError(err);
                         for (const g of group) updateItem(g.item.id, { status: "error", error: msg });
@@ -1592,9 +1598,15 @@ function UploadPageInner() {
                 if (abortedBySwitchRef.current) { abortedBySwitchRef.current = false; return; }
                 // 上げ終わったぶんは残る（画面にも「完了」で出ている）。
                 // やめたことだけ伝えて、この画面に留まる（遷移しない）
-                showToast(locale === "en"
-                    ? (successCount > 0 ? `Stopped. ${successCount} uploaded.` : "Stopped uploading")
-                    : (successCount > 0 ? `やめました（${successCount}枚は完了）` : "アップロードをやめました"), "info");
+                if (stoppedDuringGroupSave) {
+                    showToast(locale === "en"
+                        ? "Stopped while saving. The post may already have been saved — check your profile before posting again."
+                        : "保存の途中でやめました。投稿がすでに保存されていることがあります。押し直す前にプロフィールで確かめてください", "info", 6000);
+                } else {
+                    showToast(locale === "en"
+                        ? (successCount > 0 ? `Stopped. ${successCount} uploaded.` : "Stopped uploading")
+                        : (successCount > 0 ? `やめました（${successCount}枚は完了）` : "アップロードをやめました"), "info");
+                }
                 // **失敗したことは、やめても伝える。** ここは `return` で抜けるので、
                 // 下の「N 件失敗しました」に届かない——本当に落ちた写真が
                 // あった回だけ、その通知が静かに消えていた
