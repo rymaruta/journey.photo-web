@@ -16,7 +16,7 @@ import { track, uploadErrorReason, type UploadErrorReason } from "../../../lib/u
 import { createThumbnail, toUploadSafeFile, UnstrippableFileError, extractDominantColor, createBlurPlaceholder } from "../../../lib/utils/image";
 import { extractExifFromFile, extractCameraExif, reverseGeocode } from "../../../lib/utils/exif";
 import { readSharedResult, clearSharedPayload } from "../../../lib/utils/shareStore";
-import { saveUploadDraft, readUploadDraft, clearUploadDraft, allowUploadDraft } from "../../../lib/utils/uploadDraft";
+import { saveUploadDraft, readUploadDraft, clearUploadDraft, allowUploadDraft, draftSlot, type DraftDest } from "../../../lib/utils/uploadDraft";
 import { ROUTES } from "../../../lib/routes";
 import { formatStoredDateTime } from "../../../lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
@@ -604,7 +604,7 @@ function UploadPageInner() {
      * （失敗した写真）で書き直す。上げている最中に画面を離れたら消す
      * （上げる処理は画面が閉じても続くので、残すと二重に上がる）。
      */
-    const draftSourceRef = useRef({ items: [] as Item[], category: "", tags: "", asOnePost: false, audience: "everyone" as Audience, uploading: false, userId: null as string | null });
+    const draftSourceRef = useRef({ items: [] as Item[], category: "", tags: "", asOnePost: false, audience: "everyone" as Audience, uploading: false, userId: null as string | null, albumId: "", inspiredBy: "" });
     // **最後に分かっていた持ち主を覚えておく。** セッションが切れると userId は
     // null になるが、画面は写真を守ったまま「別のタブでログインし直して」と
     // 案内する（holdingWork）。その案内どおりに離れた瞬間に控えを消すと、
@@ -615,16 +615,22 @@ function UploadPageInner() {
     const ownerGenRef = useRef(0);
     /**
      * **このタブが控えを書いた・読んだ持ち主。** 控えを消してよいのは、その人の
-     * 控えだと分かっているときだけ。置き場は1つで、入れ替わったあと（凍っていた
+     * 控えだと分かっているときだけ。置き場は行き先ごとに1つで、入れ替わったあと（凍っていた
      * タブが戻ってきた場合など）は別の人の控えが入っていることがある——写真0枚で
      * 隠れた・上げ始めた、のたびに無条件に消すと、それを消してしまう
      */
     const draftOwnedByRef = useRef<string | null>(null);
+    /**
+     * このタブの控えが入っている置き場（行き先ごとに分かれている・`draftSlot`）。消すのは
+     * この置き場だけ——別の行き先の控えは触らない。「この写真を見て撮影」を外すなど、
+     * 画面の途中で行き先が変わっても、前に書いた置き場を消せるように覚えておく
+     */
+    const draftOwnedDestRef = useRef<DraftDest>({});
     const clearOwnDraft = useCallback(() => {
         const owner = draftSourceRef.current.userId;
         if (!owner || draftOwnedByRef.current !== owner) return;
         draftOwnedByRef.current = null;
-        void clearUploadDraft();
+        void clearUploadDraft(draftOwnedDestRef.current);
     }, []);
     /** 入れ替わりで上げるのを止めた（新しい人に「やめました」を出さない） */
     const abortedBySwitchRef = useRef(false);
@@ -659,7 +665,7 @@ function UploadPageInner() {
             setCategory("");
             setTags("");
             setAudience("everyone");
-            // 控えは消さない: 置き場は1つだけで、いま入っているのが新しい人の
+            // 控えは消さない: 置き場は行き先ごとに1つだけで、いま入っているのが新しい人の
             // 控えのこともある（凍っていたタブが戻ってきた場合）。前の人の控えは
             // 読むときに持ち主の違いで捨てられる（readUploadDraft）
         }
@@ -670,7 +676,7 @@ function UploadPageInner() {
     const draftOwner = userId
         ? (lastUserIdRef.current === null || lastUserIdRef.current === userId ? userId : null)
         : lastUserIdRef.current;
-    draftSourceRef.current = { items, category, tags, asOnePost, audience, uploading, userId: draftOwner };
+    draftSourceRef.current = { items, category, tags, asOnePost, audience, uploading, userId: draftOwner, albumId, inspiredBy: inspiredParam ?? "" };
     /**
      * 控えを戻す判断が済んだか。**済むまでは書かない・消さない**——ログインの
      * 確認中（写真0枚に見える）に画面が隠れると、戻す前の控えを消してしまう
@@ -702,7 +708,14 @@ function UploadPageInner() {
             if (!src.userId) return;
             const keep = src.items.filter((i) => i.status !== "done");
             if (keep.length === 0) { clearOwnDraft(); return; }
+            const dest: DraftDest = { albumId: src.albumId || undefined, inspiredBy: src.inspiredBy || undefined };
+            // 行き先が変わったら（「この写真を見て撮影」を外した など）、前の置き場の控えを消す。
+            // 残すと、前の行き先の画面を開いたときに、もう投稿した写真が戻る
+            if (draftOwnedByRef.current === src.userId && draftSlot(draftOwnedDestRef.current) !== draftSlot(dest)) {
+                void clearUploadDraft(draftOwnedDestRef.current);
+            }
             draftOwnedByRef.current = src.userId;
+            draftOwnedDestRef.current = dest;
             void saveUploadDraft({
                 t: Date.now(),
                 userId: src.userId,
@@ -710,6 +723,9 @@ function UploadPageInner() {
                 tags: src.tags,
                 asOnePost: src.asOnePost,
                 audience: src.audience,
+                // 行き先も控える（同じ行き先の画面にだけ戻す・`restoreDraft`）
+                ...(src.albumId ? { albumId: src.albumId } : {}),
+                ...(src.inspiredBy ? { inspiredBy: src.inspiredBy } : {}),
                 items: keep.map((i) => ({
                     file: i.file, title: i.title, description: i.description, location: i.location,
                     focalPoint: i.focalPoint, dateTimeOriginal: i.dateTimeOriginal,
@@ -739,12 +755,22 @@ function UploadPageInner() {
         const uid = draftSourceRef.current.userId;
         if (!uid) return;
         const gen = ownerGenRef.current;
-        const d = await readUploadDraft(uid);
+        // **今の画面の行き先の置き場だけ読む**（2026-12-10 点検）。普通の画面で書いた写真を
+        // 共同アルバム（`?album=`）や「この写真を見て撮影」（`?inspiredBy=`）の画面に戻すと、
+        // アルバムに入って仲間に見え、元の写真の作者に通知が届いた（逆向きも同じ取り違え）
+        const dest: DraftDest = {
+            albumId: draftSourceRef.current.albumId || undefined,
+            inspiredBy: draftSourceRef.current.inspiredBy || undefined,
+        };
+        const d = await readUploadDraft(uid, Date.now(), dest);
         if (!d) return;
         // 読んでいる間に別の人へ入れ替わったら、戻さない
         if (gen !== ownerGenRef.current) return;
+        // 中身の行き先が今の画面と食い違う控えは戻さない（置き場で分けてあるが、念のため取り違えない側へ）
+        if (draftSlot(d) !== draftSlot(dest)) return;
         // この人の控えがある（戻さなかったとしても、あとで消してよい）
         draftOwnedByRef.current = uid;
+        draftOwnedDestRef.current = dest;
         // 読み込み中に選び直していたら、その写真を上書きしない（反映前の一瞬も
         // 下の関数形の setItems で守る）
         const restored: Item[] = d.items.map((it) => ({
@@ -759,6 +785,8 @@ function UploadPageInner() {
             latitude: it.latitude,
             longitude: it.longitude,
             uploaded: it.uploaded,
+            // 控えには読み終えた撮影日・座標が入っている（読み直さない）
+            metaRead: true,
             status: "pending",
             progress: 0,
         }));
@@ -769,7 +797,9 @@ function UploadPageInner() {
         }
         setItems((prev) => (prev.length > 0 ? prev : restored));
         setCategory(d.category);
-        setTags(d.tags);
+        // **お題のタグは残す**（2026-12-10 点検）。お題から開いた画面（`?tag=`）で控えを戻すと、
+        // 控えのタグで丸ごと上書きしてお題のタグが消え、お題に数えられなかった
+        setTags(themeTag && !hasTag(d.tags, themeTag) ? toggleTag(d.tags, themeTag) : d.tags);
         setAsOnePost(d.asOnePost);
         // 古い控え（公開範囲を持たない）は全体に公開＝控えた当時の既定と同じ。
         // **広げる方向には当てない**: 控えを読んでいる間に絞った人の選択を、
@@ -779,7 +809,7 @@ function UploadPageInner() {
         showToast(locale === "en"
             ? `Restored what you were writing (${restored.length} photo(s)).`
             : `書きかけを戻しました（${restored.length}枚）`, "info");
-    }, [locale, showToast]);
+    }, [locale, showToast, themeTag]);
 
     const shareImportedRef = useRef(false);
     useEffect(() => {
@@ -789,7 +819,7 @@ function UploadPageInner() {
             try {
                 await importSharedOrDraft();
             } finally {
-                // ここから先の「隠れた・離れた」で控えを書いてよい
+                // ここから先の「隠れた・離れた」で控えを書いてよい（行き先ごとの置き場へ）
                 draftReadyRef.current = true;
             }
         })();
@@ -1667,6 +1697,8 @@ function UploadPageInner() {
 
     const doneCount = items.filter((i) => i.status === "done").length;
     const pendingCount = items.filter((i) => i.status === "pending" || i.status === "error").length;
+    /** 撮影日と座標（EXIF）をまだ読んでいる写真がある（下書き保存はこれを待つ） */
+    const exifPending = items.some((i) => (i.status === "pending" || i.status === "error") && !i.metaRead);
     /**
      * 1件にまとめるには多すぎるか。**まとめずに1枚ずつへ倒す**——
      * ここで黙って先頭10枚だけにすると、11枚目以降が消えたことに
@@ -1807,11 +1839,14 @@ function UploadPageInner() {
                     {/* 下書き保存: 必須項目なしで非公開保存。あとで編集して公開できる。
                         **地名の引き当てを待たない**——下書きは公開ではないので、
                         場所は後から編集画面で足せる。公開だけが待つ
-                        （場所の無いまま公開される事故を過去に踏んでいるため） */}
+                        （場所の無いまま公開される事故を過去に踏んでいるため）。
+                        **ただし写真の撮影日と座標（EXIF）の読み取りは待つ**（2026-12-10 点検）——
+                        読む前に押すと日付と座標を送らずに保存し、あとで画面にだけ撮影日が出て
+                        保存された中身と食い違った（年表が投稿日で並ぶ）。読むのは一瞬で、外へは聞かない */}
                     <button
                         type="button"
                         onClick={() => handleUploadAll(false)}
-                        disabled={uploading || pendingCount === 0}
+                        disabled={uploading || pendingCount === 0 || exifPending}
                         className="justify-self-end px-4 rounded-full bg-accent-fill text-ink font-semibold hover:brightness-110 transition disabled:opacity-40 disabled:cursor-not-allowed"
                         style={{ minHeight: "32px", fontSize: "13px", touchAction: "manipulation" }}
                     >
