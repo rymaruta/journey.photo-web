@@ -309,7 +309,9 @@ function returnedTheirTrunkFields(): Set<string> {
 const THEIR_TRUNK_PHRASE: Record<string, string> = {
     userId: "あなたのプロフィールからトランクを見られます",
     model: "見えるのは、トランクの型",
-    stuck: "貼ったラベル（図案と貼った位置）",
+    stuck: "貼ったラベル（図案と貼った位置。",
+    // 背面のラベルも返す口だという印（2026-12-11）。背面に貼ったラベルも見えることを書く
+    sides: "トランクの背面に貼ったものも含みます",
     equipped: "付けている部品、公開している投稿の数",
     posts: "公開している投稿の数",
     inside: "トランクの中の",
