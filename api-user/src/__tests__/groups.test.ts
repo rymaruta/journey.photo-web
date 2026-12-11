@@ -106,7 +106,7 @@ function fakeSend(cmd: { constructor: { name: string }; input: Record<string, un
 
 const { handler, purgeGroupsFor, GROUP_MEMBERS_MAX } = await import("../groups");
 const albums = await import("../albums");
-const { syncGroupAlbumMembers, GROUP_ALBUM_PAGE } = await import("../groupAlbum");
+const { syncGroupAlbumMembers, GROUP_ALBUM_PAGE, GROUP_ALBUM_SCAN } = await import("../groupAlbum");
 const { newInviteToken } = await import("../invite");
 const { pushPayload } = await import("../apns");
 
@@ -1107,18 +1107,90 @@ describe("グループの写真（共同アルバム・2026-12-11・札 journey.
         expect(photoIdsOf(await readAlbum(C, g))).toEqual(["cf"]);
     });
 
-    it("読む口は頁に分ける（新しい順・next で続き）", async () => {
+    const readPage = async (sub: string, g: string, before?: string) => json(await call({
+        ...(ev(sub, "GET /groups/{groupId}/album", { groupId: g }) as object), ...(before ? { queryStringParameters: { before } } : {}),
+    }));
+
+    it("読む口は頁に分ける（新しい順・next は写真の id で、その写真より古いものから）", async () => {
         const { g, albumId } = await threeOf();
         for (let k = 0; k <= GROUP_ALBUM_PAGE; k++) putPhoto(`p${k}`, A, albumId);
-        const first = json(await readAlbum(A, g));
+        const first = await readPage(A, g);
         expect(first.photos).toHaveLength(GROUP_ALBUM_PAGE);
         expect(first.photos[0].id).toBe(`p${GROUP_ALBUM_PAGE}`);
-        expect(first.next).toBe(GROUP_ALBUM_PAGE);
-        const rest = json(await call({
-            ...(ev(A, "GET /groups/{groupId}/album", { groupId: g }) as object), queryStringParameters: { cursor: String(first.next) },
-        }));
+        expect(first.next).toBe("p1");
+        const rest = await readPage(A, g, first.next);
         expect(rest.photos.map((p: { id: string }) => p.id)).toEqual(["p0"]);
         expect(rest.next).toBeNull();
+    });
+
+    it("🔴 頁の境目はずれない: 1頁目を読んだあとに写真が外れても、2頁目で抜けも重なりも無い", async () => {
+        const { g, albumId } = await threeOf();
+        for (let k = 0; k <= GROUP_ALBUM_PAGE + 1; k++) putPhoto(`p${k}`, A, albumId);
+        const first = await readPage(A, g);
+        // 1頁目の中の写真が外れる（消された・持ち主が抜けた）
+        const album = store.get(`album#${albumId}`)!;
+        store.set(`album#${albumId}`, { ...album, photoIds: (album.photoIds as string[]).filter((id) => id !== "p30") });
+        const second = await readPage(A, g, first.next);
+        expect(second.photos.map((p: { id: string }) => p.id)).toEqual(["p1", "p0"]);
+    });
+
+    it("🔴 見せられない写真が続いても空の頁で止まらない: 1頁を埋めるまで読み進め、読む上限で止めたら next を返す", async () => {
+        const { g, albumId } = await threeOf();
+        putPhoto("old", A, albumId);
+        for (let k = 0; k < GROUP_ALBUM_PAGE + 10; k++) putPhoto(`x${k}`, X, albumId);
+        expect((await readPage(A, g)).photos.map((p: { id: string }) => p.id)).toEqual(["old"]);
+        // 上限より多く続くと、1回目は空で next を返し、続きで見つかる
+        for (let k = GROUP_ALBUM_PAGE + 10; k < GROUP_ALBUM_SCAN + 10; k++) putPhoto(`x${k}`, X, albumId);
+        const first = await readPage(A, g);
+        expect(first.photos).toEqual([]);
+        expect(first.next).not.toBeNull();
+        const second = await readPage(A, g, first.next);
+        expect(second.photos.map((p: { id: string }) => p.id)).toEqual(["old"]);
+        expect(second.next).toBeNull();
+    });
+
+    it("🔴 グループの写真に投稿してよいかは memberIds で決める（参加の印が残っていても、抜けた人は通さない）", async () => {
+        const { albumId } = await threeOf();
+        const album = store.get(`album#${albumId}`)!;
+        store.set(`album#${albumId}`, { ...album, memberIds: [A, B] });
+        expect(store.get(`albummember#${albumId}#${C}`)).toBeDefined();
+        expect(await albums.isAlbumMember(albumId, C)).toBe(false);
+        expect(await albums.isAlbumMember(albumId, B)).toBe(true);
+    });
+
+    it("🔴 出入りの口から: 抜ける同期が書く前に別の人が足されても、最後は今のメンバー（足した人を落とさない・抜けた人を戻さない）", async () => {
+        const { g, albumId } = await threeOf();
+        mutual(A, D);
+        let hook: (() => Promise<unknown>) | null = async () => {
+            const r = await api(A, "POST /groups/{groupId}/members", { groupId: g }, { userIds: [D] });
+            expect(r.statusCode, r.body).toBe(200);
+        };
+        mockSend.mockImplementation(async (cmd: { constructor: { name: string }; input: { Key?: { id?: string }; UpdateExpression?: string } }) => {
+            if (hook && cmd.constructor.name === "UpdateCommand" && cmd.input.Key?.id === `album#${albumId}`
+                && cmd.input.UpdateExpression === "SET memberIds = :next") {
+                const h = hook;
+                hook = null;
+                await h();
+            }
+            return fakeSend(cmd as never);
+        });
+        const left = await api(C, "DELETE /groups/{groupId}/members/{uid}", { groupId: g, uid: C });
+        expect(left.statusCode).toBe(200);
+        expect(hook).toBeNull();
+        expect(store.get(`album#${albumId}`)!.memberIds).toEqual([A, B, D]);
+        expect(await albums.isAlbumMember(albumId, C)).toBe(false);
+        expect(await albums.isAlbumMember(albumId, D)).toBe(true);
+    });
+
+    it("🔴 同じ写真で同時に2回知らせても、会話の1行は1つ", async () => {
+        const { g, albumId } = await threeOf();
+        putPhoto("mine1", B, albumId);
+        const [r1, r2] = await Promise.all([openAlbum(B, g, { photoIds: ["mine1"] }), openAlbum(B, g, { photoIds: ["mine1"] })]);
+        expect(json(r1).announcedCount + json(r2).announcedCount).toBe(1);
+        const events = (json(await read(A, g)).messages as Array<{ event?: { type: string } }>).filter((m) => m.event?.type === "photos");
+        expect(events).toHaveLength(1);
+        // 書かなかった方の1日の数は戻す
+        expect(store.get(`dmday#${B}#${today()}`)?.groupSent).toBe(1);
     });
 
     it("photoIds の形が違えば 400", async () => {

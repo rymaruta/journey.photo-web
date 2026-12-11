@@ -533,6 +533,15 @@ export const joinAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
  */
 export async function isAlbumMember(albumId: string, userId: string): Promise<boolean> {
     if (!albumId || !userId) return false;
+    // 🔴 グループの写真は、アルバムの行の `memberIds` で決める（グループの出入りを写した一覧が正。
+    // 参加の印は同時の同期で書き消しが入れ違いうるので使わない・`groupAlbum.ts`・2026-12-11 確かめ役）
+    const album = await ddb.send(new GetCommand({
+        TableName: PHOTOS_TABLE, Key: { id: albumKey(albumId) }, ConsistentRead: true,
+        ProjectionExpression: "groupId, memberIds",
+    }));
+    if (isGroupAlbum((album.Item as AlbumItem | undefined) ?? null)) {
+        return memberIdsOf((album.Item as AlbumItem | undefined) ?? null).includes(userId);
+    }
     const res = await ddb.send(new GetCommand({
         TableName: PHOTOS_TABLE, Key: { id: albumMemberKey(albumId, userId) },
     }));

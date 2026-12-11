@@ -23,7 +23,7 @@ import {
 } from "./groupAlbum";
 import { PHOTOS_PER_ALBUM } from "./invite";
 import {
-    appendGroupChat, draftEvent, draftText, groupChatKey, lastOfGroupMessage, readGroupChat, stripGroupChatFrom,
+    appendGroupChat, appendPhotosEvent, draftEvent, draftText, groupChatKey, lastOfGroupMessage, readGroupChat, stripGroupChatFrom,
     GROUP_TEXT_MAX, type DraftMessage, type GroupEvent, type GroupLast, type GroupMessage,
 } from "./groupChat";
 
@@ -1264,33 +1264,23 @@ async function linkedAlbum(groupId: string, s: Summary): Promise<GroupAlbumRow |
     return album && album.groupId === groupId ? album : null;
 }
 
-/** 頁の位置（`?cursor=`）。形が違えば 0 から */
-const cursorOf = (raw: unknown): number => {
-    const n = typeof raw === "string" && /^\d{1,4}$/.test(raw) ? Number(raw) : 0;
-    return Math.min(n, PHOTOS_PER_ALBUM);
-};
+/** 続きの位置（`?before=<写真の id>`）。形が違えば最初から */
+const beforeOf = (raw: unknown): string | undefined => (isPhotoId(raw) ? raw : undefined);
 
-async function albumBody(me: string, r: MembersRow, album: GroupAlbumRow | null, cursor = 0, extra: Record<string, unknown> = {}) {
+async function albumBody(me: string, r: MembersRow, album: GroupAlbumRow | null, before?: string, extra: Record<string, unknown> = {}) {
     if (!album) return ok({ album: null, photos: [], next: null, ...extra });
-    const page = await groupAlbumPhotos(album, me, r.members.map((m) => m.id), cursor);
+    const page = await groupAlbumPhotos(album, me, r.members.map((m) => m.id), before);
     return ok({ album: { id: album.albumId, photosMax: PHOTOS_PER_ALBUM }, photos: page.photos, next: page.next, ...extra });
 }
 
 /**
- * GET /groups/{groupId}/album?cursor= — グループの写真の1頁（メンバーだけ・新しい順・`next` があれば続き）。
+ * GET /groups/{groupId}/album?before= — グループの写真の1頁（メンバーだけ・新しい順・`next`（写真の id）があれば続き）。
  * まだ作っていなければ `album: null`（**読む口では作らない**）
  */
-async function readAlbum(me: string, groupId: string, cursor: number) {
+async function readAlbum(me: string, groupId: string, before: string | undefined) {
     const [r, s] = await Promise.all([readMembers(groupId), readSummary(groupId)]);
     if (!r || !s || !memberOf(r, me)) return notFound();
-    return albumBody(me, r, await linkedAlbum(groupId, s), cursor);
-}
-
-/** 会話の写真の1行で、もう知らせた自分の写真（会話の輪に残っている分。二度「足しました」を出さない） */
-async function announcedBy(me: string, groupId: string): Promise<Set<string>> {
-    const chat = await readGroupChat(groupId);
-    return new Set(chat.items.filter((m) => m.from === me && m.event?.type === "photos")
-        .flatMap((m) => m.event?.photoIds ?? []));
+    return albumBody(me, r, await linkedAlbum(groupId, s), before);
 }
 
 /**
@@ -1301,6 +1291,7 @@ async function announcedBy(me: string, groupId: string): Promise<Set<string>> {
  * - 開くたびにメンバーを写し直す（出入りの写し損ねを直す）。一覧は同期の中で読み直す
  * - `photoIds`（投稿の画面が全部送り終えたときに1回送る、今の投稿で足した写真）があれば、会話に「◯◯が写真を N 枚足しました」の
  *   1行を出す。数えるのはアルバムに入っていて本人の写真で、まだ知らせていないものだけ（数は `announcedCount`・0 なら出さない）。
+ *   まだ知らせていないかは、追記と同じ CAS の中で見る（`groupChat.ts` の `appendPhotosEvent`）。
  *   送る 1 日 300 通（`groupSent`）に1通として数え、越えたら1行は出さない（写真は足せている）
  */
 async function openAlbum(me: string, groupId: string, body: Record<string, unknown>) {
@@ -1334,16 +1325,22 @@ async function openAlbum(me: string, groupId: string, body: Record<string, unkno
     const asked = Array.isArray(body.photoIds) ? body.photoIds as string[] : [];
     const fresh = await readGroupAlbum(album.albumId) ?? album;
     if (asked.length > 0) {
-        const told = await announcedBy(me, groupId);
-        const mine = (await ownPhotosInAlbum(fresh, me, asked)).filter((id) => !told.has(id));
+        const mine = await ownPhotosInAlbum(fresh, me, asked);
         if (mine.length > 0 && await reserveGroupDaily(me, "groupSent", GROUP_DAILY_SENT)) {
-            // 自分の1行は自分には未読にしない（`join` と同じ）
-            await markRead(me, groupId, await postEvent(groupId, draftEvent(me, { type: "photos", count: mine.length, photoIds: mine })));
-            announcedCount = mine.length;
+            // もう知らせた写真を除くのと書くのは、会話の行の CAS の中で一度に（同じ写真で同時に送っても1行だけ）
+            const { seq, message } = await appendPhotosEvent(groupId, me, mine);
+            if (message) {
+                await bumpSummary(groupId, seq, lastOfGroupMessage(message));
+                // 自分の1行は自分には未読にしない（`join` と同じ）
+                await markRead(me, groupId, seq);
+                announcedCount = message.event?.count ?? 0;
+            } else {
+                await releaseGroupDaily(me, "groupSent");
+            }
         }
     }
     const latest = await readMembers(groupId);
-    return albumBody(me, latest ?? r, fresh, 0, { announcedCount });
+    return albumBody(me, latest ?? r, fresh, undefined, { announcedCount });
 }
 
 /**
@@ -1407,7 +1404,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         if (route !== "POST /groups" && !isGroupId(groupId)) return notFound();
         if (route === "GET /groups/{groupId}") return await detail(me, groupId);
         if (route === "GET /groups/{groupId}/messages") return await readMessages(me, groupId);
-        if (route === "GET /groups/{groupId}/album") return await readAlbum(me, groupId, cursorOf(event.queryStringParameters?.cursor));
+        if (route === "GET /groups/{groupId}/album") return await readAlbum(me, groupId, beforeOf(event.queryStringParameters?.before));
         // ここから下は書く道
         const gone = await assertLiveCaller(me);
         if (gone) return gone;

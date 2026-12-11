@@ -122,6 +122,31 @@ export async function appendGroupChat(groupId: string, drafts: DraftMessage[]):
     return { seq, messages: written, duplicate, items: all };
 }
 
+/**
+ * 「写真を N 枚足しました」の1行を足す（2026-12-11・札 journey.photo-ios#875 の 6）。**同じ人がもう知らせた写真は数えない**。
+ * 確かめと追記を同じ CAS の中で行うので、同じ写真で同時に2回送っても1行だけ（読んでから書く形だと2行出た・確かめ役）。
+ * 知らせる写真が無ければ書かずに `message: null`
+ */
+export async function appendPhotosEvent(groupId: string, from: string, photoIds: readonly string[]):
+    Promise<{ seq: number; message: GroupMessage | null }> {
+    let seq = 0;
+    let message: GroupMessage | null = null;
+    await updateUserRow(groupChatKey(groupId), groupId, (item) => {
+        const items = groupChatItemsOf(item);
+        const base = seqOf(item);
+        seq = base;
+        message = null;
+        const told = new Set(items.filter((m) => m.from === from && m.event?.type === "photos").flatMap((m) => m.event?.photoIds ?? []));
+        const fresh = [...new Set(photoIds)].filter((id) => !told.has(id));
+        if (fresh.length === 0) return null;
+        const written: GroupMessage = { ...draftEvent(from, { type: "photos", count: fresh.length, photoIds: fresh }), n: base + 1 };
+        message = written;
+        seq = base + 1;
+        return { groupId, items: trimGroupChat([...items, written]), seq, last: lastOfGroupMessage(written) };
+    });
+    return { seq, message };
+}
+
 export async function readGroupChat(groupId: string): Promise<{ items: GroupMessage[]; seq: number }> {
     const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: groupChatKey(groupId) }, ConsistentRead: true }));
     const item = res.Item as Record<string, unknown> | undefined;

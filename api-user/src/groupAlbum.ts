@@ -28,7 +28,10 @@ import { isRestrictedRow } from "./sanitize";
  *   - **メンバーの出入りを `memberIds` と参加の印に写す**（`syncGroupAlbumMembers`。`groups.ts` の `refreshSummary` から）。
  *     🔴 写す一覧は呼んだ側の手元の値を使わず、**書く直前にメンバーの行を強整合で読み直す**（確かめ役の指摘・2026-12-11）。
  *     出入りが同時に起きたとき、古い一覧で上書きして抜けた人の参加の印を戻さない（戻ると投稿の口を通ってしまう）
- *   - 読む口は頁に分ける（`GROUP_ALBUM_PAGE` 件ずつ・公開範囲の確かめは頁の中で同時に走らせる）
+ *   - 読む口は頁に分ける（`GROUP_ALBUM_PAGE` 件ずつ・続きは写真の id で指す・公開範囲の確かめはまとめて同時に）
+ *   - 🔴 **投稿してよいか（`albums.ts` の `isAlbumMember`）は、グループのアルバムではアルバムの行の `memberIds` で決める。**
+ *     参加の印（`albummember#`）は、今の共同アルバムの形に合わせて書くが、判定には使わない（同時の同期で印の書き消しが
+ *     入れ違っても、投稿の口を通さない・2026-12-11 確かめ役）
  *   - 🔴 **抜けた人・外された人の写真は、アルバムから外す（写真そのものは消さない）。** 今の共同アルバムには
  *     「抜ける」口が無く、決まりが無かった（2026-12-11 判断）。写真は持ち主のもの（CLAUDE.md「他人の写真は、
  *     その人のもの」）——抜けた人の写真を、その人が居ないまとまりに残して見せ続けない。写真は本人のページに残り、
@@ -72,6 +75,8 @@ const SYNC_RETRIES = 4;
 const BATCH = 100;
 /** 読む口の1頁で見る写真の数（新しい順）。見せられない写真は落とすので、返る枚数はこれ以下 */
 export const GROUP_ALBUM_PAGE = 60;
+/** 1回の読む口で見る写真の上限（見せられない写真が続いても、ここで止めて `next` を返す） */
+export const GROUP_ALBUM_SCAN = 240;
 
 export async function readGroupAlbum(albumId: string): Promise<GroupAlbumRow | null> {
     if (!isAlbumId(albumId)) return null;
@@ -215,44 +220,63 @@ async function settleMarks(albumId: string, uids: readonly string[]): Promise<vo
 }
 
 /**
- * 見る人に今見せてよい、アルバムの写真（新しい順・1頁）。`cursor` は新しい方から数えた位置（最初は 0）。
- * 続きがあれば `next` に次の位置を返す。**今のメンバーの写真だけ**（抜けた人の写真を外し損ねても出さない）。
- * 消された写真・下書き・ストーリーは出さない。公開範囲を絞った写真は `canViewPhoto`（頁の中で同時に確かめる）、
- * ブロックの間柄の人の写真は出さない
+ * 見る人に今見せてよい、アルバムの写真（新しい順・1頁）。`before` は前の頁の `next`（**写真の id**・この写真より古いものから）。
+ * 位置を数で持たないのは、読み直しや出入り（写真が外れる）で頁の境目がずれないため（2026-12-11 確かめ役）。
+ *
+ * **1頁を埋めるまで先へ読み進める**（見せられない写真が続いても空の頁で止まらない）。読む数には上限
+ * （`GROUP_ALBUM_SCAN`・`getInvite` の `INVITE_LOOKUP_BUDGET` と同じ形）があり、上限で止めたら `next` を返す。
+ * `before` の写真がもう無ければ（外れた・消えた）、最初から読む（アプリが id で重ねを除く）。
+ *
+ * **今のメンバーの写真だけ**（抜けた人の写真を外し損ねても出さない）。消された写真・下書き・ストーリーは出さない。
+ * 公開範囲を絞った写真は `canViewPhoto`（まとめて同時に確かめる）、ブロックの間柄の人の写真は出さない
  */
 export async function groupAlbumPhotos(
-    album: GroupAlbumRow, viewer: string, members: readonly string[], cursor = 0,
-): Promise<{ photos: GroupAlbumPhoto[]; next: number | null }> {
+    album: GroupAlbumRow, viewer: string, members: readonly string[], before?: string,
+): Promise<{ photos: GroupAlbumPhoto[]; next: string | null }> {
     const all = album.photoIds.slice(-PHOTOS_PER_ALBUM).reverse();
-    const from = Math.max(0, Math.min(cursor, all.length));
-    const ids = all.slice(from, from + GROUP_ALBUM_PAGE);
-    const next = from + GROUP_ALBUM_PAGE < all.length ? from + GROUP_ALBUM_PAGE : null;
-    if (ids.length === 0) return { photos: [], next: null };
-    const [rows, hidden] = await Promise.all([
-        readPhotoRows(ids, "#id, src, thumbSrc, width, height, blurDataURL, published, story, userId, uploadedBy, audience, title, createdAt"),
-        hiddenUserIds(viewer),
-    ]);
-    const checked = await Promise.all(ids.map(async (id): Promise<GroupAlbumPhoto | null> => {
-        const p = rows.get(id);
-        if (!p || typeof p.src !== "string" || !p.src) return null;
-        if (p.published === false || p.story === true) return null;
-        const owner = photoOwnerOf(p);
-        if (!owner || !members.includes(owner)) return null;
-        if (owner !== viewer && hidden.has(owner)) return null;
-        if (isRestrictedRow(p) && !await canViewPhoto({ ...p, userId: owner }, viewer)) return null;
-        return {
-            id,
-            src: p.src,
-            ...(typeof p.thumbSrc === "string" ? { thumbSrc: p.thumbSrc } : {}),
-            ...(typeof p.width === "number" ? { width: p.width } : {}),
-            ...(typeof p.height === "number" ? { height: p.height } : {}),
-            ...(typeof p.blurDataURL === "string" ? { blurDataURL: p.blurDataURL } : {}),
-            userId: owner,
-            ...(typeof p.title === "string" && p.title ? { title: p.title } : {}),
-            ...(typeof p.createdAt === "string" ? { createdAt: p.createdAt } : {}),
-        };
-    }));
-    return { photos: checked.filter((x): x is GroupAlbumPhoto => x !== null), next };
+    const at = before ? all.indexOf(before) : -1;
+    let pos = at >= 0 ? at + 1 : 0;
+    const out: GroupAlbumPhoto[] = [];
+    let last: string | undefined;
+    let scanned = 0;
+    const hidden = await hiddenUserIds(viewer);
+    while (out.length < GROUP_ALBUM_PAGE && pos < all.length && scanned < GROUP_ALBUM_SCAN) {
+        const ids = all.slice(pos, pos + Math.min(GROUP_ALBUM_PAGE, GROUP_ALBUM_SCAN - scanned));
+        const rows = await readPhotoRows(ids, "#id, src, thumbSrc, width, height, blurDataURL, published, story, userId, uploadedBy, audience, title, createdAt");
+        const checked = await Promise.all(ids.map((id) => visiblePhoto(id, rows.get(id), viewer, members, hidden)));
+        for (let i = 0; i < ids.length; i++) {
+            pos++;
+            scanned++;
+            last = ids[i];
+            const p = checked[i];
+            if (p) out.push(p);
+            if (out.length >= GROUP_ALBUM_PAGE) break;
+        }
+    }
+    return { photos: out, next: pos < all.length && last ? last : null };
+}
+
+/** 1枚を見る人に見せてよいか（よければ返す形にして返す） */
+async function visiblePhoto(
+    id: string, p: Record<string, unknown> | undefined, viewer: string, members: readonly string[], hidden: Set<string>,
+): Promise<GroupAlbumPhoto | null> {
+    if (!p || typeof p.src !== "string" || !p.src) return null;
+    if (p.published === false || p.story === true) return null;
+    const owner = photoOwnerOf(p);
+    if (!owner || !members.includes(owner)) return null;
+    if (owner !== viewer && hidden.has(owner)) return null;
+    if (isRestrictedRow(p) && !await canViewPhoto({ ...p, userId: owner }, viewer)) return null;
+    return {
+        id,
+        src: p.src,
+        ...(typeof p.thumbSrc === "string" ? { thumbSrc: p.thumbSrc } : {}),
+        ...(typeof p.width === "number" ? { width: p.width } : {}),
+        ...(typeof p.height === "number" ? { height: p.height } : {}),
+        ...(typeof p.blurDataURL === "string" ? { blurDataURL: p.blurDataURL } : {}),
+        userId: owner,
+        ...(typeof p.title === "string" && p.title ? { title: p.title } : {}),
+        ...(typeof p.createdAt === "string" ? { createdAt: p.createdAt } : {}),
+    };
 }
 
 /**
