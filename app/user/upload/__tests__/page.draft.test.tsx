@@ -13,12 +13,13 @@ const auth = vi.hoisted(() => ({ loading: false, userId: "me" as string | null }
 const draft = vi.hoisted(() => ({
     save: vi.fn<(d: unknown) => Promise<undefined>>(async () => undefined),
     read: vi.fn<(uid: string, now?: number, dest?: unknown) => Promise<unknown>>(async () => null),
-    clear: vi.fn(async () => undefined),
+    clear: vi.fn(async (_dest?: unknown) => undefined),
 }));
 vi.mock("../../../../lib/utils/uploadDraft", () => ({
     saveUploadDraft: (d: unknown) => draft.save(d),
     readUploadDraft: (...a: unknown[]) => (draft.read as (...x: unknown[]) => Promise<unknown>)(...a),
-    clearUploadDraft: () => draft.clear(),
+    // **渡された置き場まで見る**（捨てると、どの置き場を消したか試験で見分けられない）
+    clearUploadDraft: (dest?: unknown) => draft.clear(dest),
     allowUploadDraft: () => undefined,
     // 置き場の鍵は本物と同じ決め方（行き先ごと・`lib/utils/uploadDraft.ts`）
     draftSlot: (d: { albumId?: string; inspiredBy?: string }) => (d.albumId || d.inspiredBy ? `current:${d.albumId ?? ""}:${d.inspiredBy ?? ""}` : "current"),
@@ -499,5 +500,22 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         expect(written, "普通の画面で控えを書いていない（iOS がページを捨てると消える）").toBeTruthy();
         expect(written?.albumId, "普通の画面の写真をアルバムの置き場に書いた").toBeUndefined();
         expect(draft.clear, "アルバムの控えを消した").not.toHaveBeenCalled();
+    });
+
+    // 17492df2 のレビュー: 「消すのは自分の置き場だけ」を守る試験が無かった。引数なし（全部の置き場）に
+    // 戻しても全部通り、普通の画面で上げ始めると、アルバムの画面の控えまで巻き込んで消せた
+    it("🔴 上げ始めて控えを消すときは、この画面の置き場だけを消す（全部は消さない）", async () => {
+        q.search = "album=a1";
+        const { container } = render(<UploadPage />);
+        await ready();
+        await ownDraft(container);
+        const publish = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(publish).not.toBeDisabled());
+        await userEvent.click(publish);
+        await waitFor(() => expect(draft.clear).toHaveBeenCalled());
+        for (const [dest] of draft.clear.mock.calls) {
+            expect(dest, "置き場を渡さずに消した（全部の置き場が消える）").toBeTruthy();
+            expect((dest as { albumId?: string }).albumId, "別の置き場を消した").toBe("a1");
+        }
     });
 });

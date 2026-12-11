@@ -7,7 +7,7 @@
 //
 // 画面が隠れる瞬間（visibilitychange → hidden / pagehide）に、まだ上げていない
 // 写真と入力を IndexedDB に控え、開き直したときに戻す。写真（File）ごと控える
-// ので sessionStorage では足りない。控えは1つだけ（上書き）。
+// ので sessionStorage では足りない。控えは**行き先ごとに1つ**（上書き・`draftSlot`）。
 
 const DRAFT_DB = "journey-photo-draft";
 const DRAFT_STORE = "draft";
@@ -137,6 +137,11 @@ export async function readUploadDraft(userId: string, now = Date.now(), dest: Dr
     if (typeof indexedDB === "undefined") return null;
     try {
         const d = await run<UploadDraft | undefined>("readonly", (s) => s.get(draftSlot(dest)));
+        // ついでに、ほかの行き先の古い控え・別の人の控えを片付ける（読んだ置き場以外は、同じ画面を
+        // 開き直さない限り消える機会が無い。原本の写真を抱えたまま端末に溜まり、容量で断られると
+        // 普通の画面の控えまで書けなくなる）。**終わるまで待つ**——待たないと、片付けがあとから
+        // 走って、その間に書いた控えと交差する。失敗しても戻す処理は止めない（中で握る）
+        await sweepStaleDrafts(userId, now);
         if (!d || !Array.isArray(d.items) || d.items.length === 0) return null;
         if (!isDraftFresh(d, now) || !userId || d.userId !== userId) { await clearUploadDraft(dest); return null; }
         // 置き場の鍵と中身の行き先が食い違う控えは戻さない（念のため・取り違えない側へ倒す）
@@ -145,6 +150,23 @@ export async function readUploadDraft(userId: string, now = Date.now(), dest: Dr
     } catch {
         return null;
     }
+}
+
+/**
+ * **ほかの行き先の古い控え・別の人の控えを消す**（2026-12-10 点検・17492df2 のレビュー）。
+ * 置き場を行き先ごとに分けたので、「この写真を見て撮影」の画面のように開き直さない置き場の
+ * 控えは、ログアウトまで消えなかった。今の人の新しい控えは残す
+ */
+export async function sweepStaleDrafts(userId: string, now = Date.now()): Promise<void> {
+    if (typeof indexedDB === "undefined") return;
+    try {
+        const keys = await run<IDBValidKey[]>("readonly", (s) => s.getAllKeys());
+        for (const key of keys) {
+            const d = await run<UploadDraft | undefined>("readonly", (s) => s.get(key));
+            const stale = !d || !isDraftFresh(d, now) || !userId || d.userId !== userId;
+            if (stale) await run("readwrite", (s) => s.delete(key));
+        }
+    } catch { /* 片付けられなくても続ける */ }
 }
 
 /**
