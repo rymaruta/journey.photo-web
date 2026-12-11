@@ -1672,6 +1672,44 @@ function UploadPageInner() {
         }
     }, [items, category, tags, gpsAutofill, locale, router, showToast, updateItem, discardKeys, albumId, asOnePost, clearOwnDraft, audience, userId, spot, inspired, noteInspiredDropped, autoIndex, autoChoice, dismissal]);
 
+    /**
+     * **押したボタンが消える・押せなくなるとき、フォーカスを次の操作へ渡す。**
+     *
+     * 渡さないと実ブラウザはフォーカスを `<body>` に落とし、キーボードや読み上げの
+     * 人は先頭から Tab で探し直すことになる。起きる所は3つ:
+     * - サムネの ✕: 要素ごと消える → 隣の写真の ✕、無ければ写真を選ぶ入口へ
+     * - ヒーローの ✕ で最後の1枚を外す: 空の状態に置き換わる → 写真を選ぶ入口へ
+     * - 「投稿する」: 押した瞬間に disabled になる → 現れる「やめる」へ。
+     *   止め終えて「やめる」が消えたら「投稿する」へ戻す
+     *
+     * **フォーカスがまだ生きた要素にあるなら動かさない**（ヒーローの ✕ は残る・
+     * 別の欄へ移った人を引き戻さない）。
+     */
+    const focusAfterRemoveRef = useRef<string | null>(null);
+    const stopBtnRef = useRef<HTMLButtonElement | null>(null);
+    const postBtnRef = useRef<HTMLButtonElement | null>(null);
+    const focusIsLost = () => {
+        const a = document.activeElement as (HTMLElement & { disabled?: boolean }) | null;
+        return !a || a === document.body || !a.isConnected || a.disabled === true;
+    };
+    useEffect(() => {
+        const target = focusAfterRemoveRef.current;
+        if (!target) return;
+        focusAfterRemoveRef.current = null;
+        if (!focusIsLost()) return;
+        const el = document.querySelector<HTMLElement>(
+            target === "files" ? "#files-input" : `[data-remove-for="${CSS.escape(target)}"]`);
+        el?.focus({ preventScroll: true });
+    }, [items]);
+    const focusWasUploadingRef = useRef(false);
+    useEffect(() => {
+        const was = focusWasUploadingRef.current;
+        focusWasUploadingRef.current = uploading;
+        if (uploading === was || !focusIsLost()) return;
+        const el = uploading ? stopBtnRef.current : postBtnRef.current;
+        if (el && !el.disabled) el.focus({ preventScroll: true });
+    }, [uploading]);
+
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
     if (gate === "no-group") return <MemberOnlyNotice locale={locale} />;
     // **送り返さないと決めた回は、画面も出す。** ここでスピナーに落とすと
@@ -1983,7 +2021,10 @@ function UploadPageInner() {
                                 )}
                                 <button
                                     type="button"
-                                    onClick={() => removeItem(selected.id)}
+                                    onClick={() => {
+                                        if (items.length === 1) focusAfterRemoveRef.current = "files";
+                                        removeItem(selected.id);
+                                    }}
                                     disabled={uploading || selected.status === "uploading"}
                                     className="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white transition-colors disabled:opacity-30 z-10"
                                     aria-label={isJa ? "表示中の写真を外す" : "Remove the photo shown above"}
@@ -2011,7 +2052,11 @@ function UploadPageInner() {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => removeItem(it.id)}
+                                            onClick={() => {
+                                                focusAfterRemoveRef.current = (items[i + 1] ?? items[i - 1])?.id ?? "files";
+                                                removeItem(it.id);
+                                            }}
+                                            data-remove-for={it.id}
                                             disabled={uploading || it.status === "uploading"}
                                             // **語は変えない**（元から「削除」）。足すのは何枚目かだけ
                                             aria-label={isJa ? `${i + 1}枚目を削除` : `Remove photo ${i + 1}`}
@@ -2541,6 +2586,7 @@ function UploadPageInner() {
                             上げ終わったぶんはそのまま残す（画面にも「完了」で出ている） */}
                         {uploading && (
                             <button
+                                ref={stopBtnRef}
                                 onClick={() => {
                                     if (stopping) return;
                                     setStopping(true);
@@ -2561,6 +2607,7 @@ function UploadPageInner() {
                             </button>
                         )}
                         <button
+                            ref={postBtnRef}
                             onClick={() => handleUploadAll(true)}
                             disabled={uploading || metaLoading || pendingCount === 0}
                             className="flex-1 lg:flex-none lg:w-[420px] lg:ml-auto inline-flex items-center justify-center gap-2 bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
