@@ -27,8 +27,7 @@ import { usablePhotoRows } from "../../../lib/utils/apiRows";
 import type { Photo } from "../../../lib/data/photos";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
 import { readThemeTag } from "../../../lib/utils/weeklyTheme";
-import { collectOwnValues, toggleTag, hasTag, suggestTags, dropFragment, splitTags, TAG_SEPARATOR, type OwnValues } from "../../../lib/utils/ownValues";
-import { tagKey } from "../../../lib/utils/collections";
+import { collectOwnValues, toggleTag, hasTag, suggestTags, dropFragment, uniqueTags, type OwnValues } from "../../../lib/utils/ownValues";
 import { presignAndPut } from "../../../lib/utils/uploadToS3";
 import { readSpotParam, spotBodyUrl, parseSpotBody, coversSpot, spotIdToSend, type SpotUploadTarget } from "../../../lib/utils/spotUpload";
 import { SPOT_MATCH_URL, parseSpotMatchIndex, uploadSpotIndex, autoUploadSpot, uploadSpotFields, autoOffFor, type UploadSpotIndex, type BannerDismissal } from "../../../lib/utils/spotUploadAuto";
@@ -513,18 +512,9 @@ function UploadPageInner() {
         // **`tagKey` で畳む。** 生の綴りで並べると `桜, 桜` が React の
         // 同じ key で2つ並び（開発ビルドで警告・並び替えで壊れる）、
         // `自然, nature` は**2つ出るのに ✕ が両方消す**（`toggleTag` は
-        // キーで外すため）。畳んだ結果は**最初に打った綴り**を残す
-        const seen = new Set<string>();
-        const out: string[] = [];
-        for (const raw of tags.split(TAG_SEPARATOR)) {
-            const t = raw.trim();
-            if (!t) continue;
-            const key = tagKey(t) || t;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            out.push(t);
-        }
-        return out;
+        // キーで外すため）。畳んだ結果は**最初に打った綴り**を残す。
+        // 保存（`handleUploadAll` の `tagList`）も同じ関数で畳む
+        return uniqueTags(tags);
     }, [tags]);
 
     useEffect(() => {
@@ -1188,7 +1178,7 @@ function UploadPageInner() {
             const { userFetch, readApiError } = await import("../../../lib/utils/api");
             const apiFetch = userFetch;
 
-            const tagList = tags ? splitTags(tags) : undefined;
+            const tagList = tags ? uniqueTags(tags) : undefined;
             // 編集画面と同じ理由（`app/user/edit/page.tsx` を見よ）。
             // 上限は画面に対応物が無く、超えた分は 200 のまま消える
             if (tagList && tagList.length > TAGS_MAX) {
@@ -2259,9 +2249,12 @@ function UploadPageInner() {
                                 {isJa ? "カテゴリとタグは全写真に適用されます" : "Category and tags are applied to all photos"}
                             </p>
 
-                            <p className={labelCls} style={labelStyle}>
+                            {/* **見出しを欄の `<label>` にする。** `<p>` のままだと、下の自由入力の
+                                欄は placeholder しか名前を持たず、文字を打つと名前が消える
+                                読み上げがある。チップの集まりは `aria-label` で別に名乗る */}
+                            <label htmlFor="post-category" className={labelCls} style={labelStyle}>
                                 {isJa ? "カテゴリ（テーマ）" : "Category (theme)"}
-                            </p>
+                            </label>
                             {/* **カテゴリは決まった選択肢から選ぶ**（owner の
                                 「風景、建築、人物、動物など狭めた選択肢にしたい」）。
                                 すぐ下のタグのチップと同じ形（`role="switch"`・選択中は
@@ -2295,6 +2288,7 @@ function UploadPageInner() {
                                 })}
                             </div>
                             <input
+                                id="post-category"
                                 type="text"
                                 value={category}
                                 onChange={(e) => setCategory(e.target.value)}
@@ -2306,9 +2300,9 @@ function UploadPageInner() {
                                 disabled={uploading}
                             />
 
-                            <p className={`${labelCls} mt-4`} style={labelStyle}>
+                            <label htmlFor="post-tags" className={`${labelCls} mt-4`} style={labelStyle}>
                                 {isJa ? `タグ（最大${TAGS_MAX}個）` : `Tags (up to ${TAGS_MAX})`}
-                            </p>
+                            </label>
                             {/* 選んでいるタグ（モック④の「#サントリーニ ✕」）。
                                 **押すと外れる**（`toggleTag` は入っていれば外す） */}
                             {chosenTags.length > 0 && (
@@ -2336,6 +2330,7 @@ function UploadPageInner() {
                                 拾う（`app/__tests__/imeEnterGuard.test.ts` の題材）ので、
                                 **入力の仕組みは変えずに見た目だけモックに寄せた** */}
                             <input
+                                id="post-tags"
                                 type="text"
                                 value={tags}
                                 onChange={(e) => setTags(e.target.value)}
