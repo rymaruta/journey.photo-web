@@ -253,6 +253,13 @@ function UploadPageInner() {
      * 「外す」で `null` に戻し、URL からも消す（再読込で戻ってこないように）
      */
     const inspiredParam = normalizeInspiredId(searchParams?.get("inspiredBy"));
+    /**
+     * **行き先の決まった画面か**（共同アルバム・「この写真を見て撮影」から開いた）。
+     * 書きかけの控えはこの2つを覚えていないので、この画面では控えを戻さず、書きもしない
+     * （`restoreDraft`・`draftReadyRef`）。描画の中で ref に書かず、effect で写す
+     */
+    const purposeBoundRef = useRef(false);
+    useEffect(() => { purposeBoundRef.current = !!albumId || !!inspiredParam; }, [albumId, inspiredParam]);
     const [inspired, setInspired] = useState<InspiredPick | null>(null);
     const inspiredCarrierRef = useRef(new InspiredCarrier());
     /** 外した ID（URL を消す前に読み直しが走っても戻さない） */
@@ -738,6 +745,11 @@ function UploadPageInner() {
     const restoreDraft = useCallback(async () => {
         const uid = draftSourceRef.current.userId;
         if (!uid) return;
+        // **行き先の決まった画面では戻さない**（2026-12-10 点検）。共同アルバム（`?album=`）や
+        // 「この写真を見て撮影」（`?inspiredBy=`）から開いた画面に、前に普通の画面で書いた写真を
+        // 戻すと、その写真が**アルバムに入り（仲間に見える）**、元の写真の作者に通知が届いた。
+        // 控えはアルバムも元の写真も覚えていないので、ここでは戻さず、次の普通の画面で戻す
+        if (purposeBoundRef.current) return;
         const gen = ownerGenRef.current;
         const d = await readUploadDraft(uid);
         if (!d) return;
@@ -759,6 +771,8 @@ function UploadPageInner() {
             latitude: it.latitude,
             longitude: it.longitude,
             uploaded: it.uploaded,
+            // 控えには読み終えた撮影日・座標が入っている（読み直さない）
+            metaRead: true,
             status: "pending",
             progress: 0,
         }));
@@ -769,7 +783,9 @@ function UploadPageInner() {
         }
         setItems((prev) => (prev.length > 0 ? prev : restored));
         setCategory(d.category);
-        setTags(d.tags);
+        // **お題のタグは残す**（2026-12-10 点検）。お題から開いた画面（`?tag=`）で控えを戻すと、
+        // 控えのタグで丸ごと上書きしてお題のタグが消え、お題に数えられなかった
+        setTags(themeTag && !hasTag(d.tags, themeTag) ? toggleTag(d.tags, themeTag) : d.tags);
         setAsOnePost(d.asOnePost);
         // 古い控え（公開範囲を持たない）は全体に公開＝控えた当時の既定と同じ。
         // **広げる方向には当てない**: 控えを読んでいる間に絞った人の選択を、
@@ -779,7 +795,7 @@ function UploadPageInner() {
         showToast(locale === "en"
             ? `Restored what you were writing (${restored.length} photo(s)).`
             : `書きかけを戻しました（${restored.length}枚）`, "info");
-    }, [locale, showToast]);
+    }, [locale, showToast, themeTag]);
 
     const shareImportedRef = useRef(false);
     useEffect(() => {
@@ -789,8 +805,11 @@ function UploadPageInner() {
             try {
                 await importSharedOrDraft();
             } finally {
-                // ここから先の「隠れた・離れた」で控えを書いてよい
-                draftReadyRef.current = true;
+                // ここから先の「隠れた・離れた」で控えを書いてよい。
+                // **行き先の決まった画面では書かない**——控えはアルバムも元の写真も覚えないので、
+                // 書くと、次に普通の画面で戻したときにアルバムの外へ出てしまう（逆向きの取り違え）。
+                // 書かなければ、前に書いた普通の控えも上書きせずに残る
+                draftReadyRef.current = !purposeBoundRef.current;
             }
         })();
         async function importSharedOrDraft() {
@@ -1667,6 +1686,8 @@ function UploadPageInner() {
 
     const doneCount = items.filter((i) => i.status === "done").length;
     const pendingCount = items.filter((i) => i.status === "pending" || i.status === "error").length;
+    /** 撮影日と座標（EXIF）をまだ読んでいる写真がある（下書き保存はこれを待つ） */
+    const exifPending = items.some((i) => (i.status === "pending" || i.status === "error") && !i.metaRead);
     /**
      * 1件にまとめるには多すぎるか。**まとめずに1枚ずつへ倒す**——
      * ここで黙って先頭10枚だけにすると、11枚目以降が消えたことに
@@ -1807,11 +1828,14 @@ function UploadPageInner() {
                     {/* 下書き保存: 必須項目なしで非公開保存。あとで編集して公開できる。
                         **地名の引き当てを待たない**——下書きは公開ではないので、
                         場所は後から編集画面で足せる。公開だけが待つ
-                        （場所の無いまま公開される事故を過去に踏んでいるため） */}
+                        （場所の無いまま公開される事故を過去に踏んでいるため）。
+                        **ただし写真の撮影日と座標（EXIF）の読み取りは待つ**（2026-12-10 点検）——
+                        読む前に押すと日付と座標を送らずに保存し、あとで画面にだけ撮影日が出て
+                        保存された中身と食い違った（年表が投稿日で並ぶ）。読むのは一瞬で、外へは聞かない */}
                     <button
                         type="button"
                         onClick={() => handleUploadAll(false)}
-                        disabled={uploading || pendingCount === 0}
+                        disabled={uploading || pendingCount === 0 || exifPending}
                         className="justify-self-end px-4 rounded-full bg-accent-fill text-ink font-semibold hover:brightness-110 transition disabled:opacity-40 disabled:cursor-not-allowed"
                         style={{ minHeight: "32px", fontSize: "13px", touchAction: "manipulation" }}
                     >
