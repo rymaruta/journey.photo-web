@@ -403,8 +403,9 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         render(<UploadPage />);
         await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(true));
         const tags = (screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement).value;
-        expect(tags, "控えを戻したらお題のタグが消えた").toContain(theme);
-        expect(tags, "控えのタグも残す").toContain("海");
+        const list = tags.split(/[,、]/).map((t) => t.trim()).filter(Boolean);
+        expect(list, "控えを戻したらお題のタグが消えた").toContain(theme);
+        expect(list, "控えのタグも残す").toContain("海");
     });
 
     // 共同アルバムから開いた画面に、普通の画面で書いた写真が戻り、アルバムに入って仲間に見えていた
@@ -412,7 +413,7 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         q.search = "album=a1";
         draft.read.mockResolvedValue(sample());
         const { container } = render(<UploadPage />);
-        await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+        await ready();
         expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました")), "アルバムの画面に書きかけを戻した").toBe(false);
         expect(screen.queryByDisplayValue("前に書いた題")).toBeNull();
         // この画面で選んで隠れても、控え（普通の画面の書きかけ）を上書きしない
@@ -426,9 +427,13 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
     it("🔴 「この写真を見て撮影」（?inspiredBy=）から開いた画面にも控えを戻さない", async () => {
         q.search = "inspiredBy=00000000-0000-4000-8000-000000000001";
         draft.read.mockResolvedValue(sample());
-        render(<UploadPage />);
-        await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+        const { container } = render(<UploadPage />);
+        await ready();
         expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(false);
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        await userEvent.upload(input, new File(["x"], "insp.jpg", { type: "image/jpeg" }));
+        await hide();
+        expect(draft.save, "普通の控えを上書きした").not.toHaveBeenCalled();
     });
 
     // 写真の撮影日を読み終える前に「下書き保存」を押せて、日付と座標を送らずに保存していた
@@ -447,5 +452,42 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         await userEvent.click(btn);
         await waitFor(() => expect(savedBody()).not.toBeNull());
         expect(savedBody()!.date, "撮影日を送っていない").toBe("2025-10-12T06:31:00");
+    });
+
+    // 35acd704 のレビュー: 戻した写真に「読み終えた」印が無いと、読み直す経路が無いので
+    // 下書き保存が永久に押せなくなる（その印を消しても全試験が通っていた）
+    it("🔴 控えを戻したあと、下書き保存が押せる", async () => {
+        draft.read.mockResolvedValue(sample());
+        render(<UploadPage />);
+        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(true));
+        await waitFor(() => expect(screen.getByRole("button", { name: "下書き保存" })).not.toBeDisabled());
+    });
+
+    // 35acd704 のレビュー: アルバムの画面で控えを一切書かないと、iOS がページを捨てたときに
+    // 書きかけが全部消えた（#8 が戻る）。行き先を控えに持たせ、同じ行き先の画面にだけ戻す
+    it("🔴 アルバムの画面で書いた控えは、行き先ごと書き、同じアルバムの画面に戻す", async () => {
+        q.search = "album=a1";
+        const { container, unmount } = render(<UploadPage />);
+        await ready();
+        await ownDraft(container);
+        const written = draft.save.mock.calls.at(-1)![0] as Record<string, unknown>;
+        expect(written.albumId, "アルバムの画面の控えに行き先が無い").toBe("a1");
+        unmount();
+
+        mockShowToast.mockReset();
+        draft.read.mockResolvedValue({ ...sample(), albumId: "a1" });
+        render(<UploadPage />);
+        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました")), "同じアルバムの画面に戻さない").toBe(true));
+    });
+
+    it("🔴 アルバムで書いた控えは、普通の画面には戻さず、上書きもしない", async () => {
+        draft.read.mockResolvedValue({ ...sample(), albumId: "a1" });
+        const { container } = render(<UploadPage />);
+        await ready();
+        expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました")), "アルバムの写真を普通の画面に戻した").toBe(false);
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        await userEvent.upload(input, new File(["x"], "plain.jpg", { type: "image/jpeg" }));
+        await hide();
+        expect(draft.save, "アルバムの控えを、普通の画面の写真で上書きした").not.toHaveBeenCalled();
     });
 });
