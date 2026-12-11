@@ -201,6 +201,17 @@ export function inviteRejection(state: Exclude<InviteState, "ok">): { statusCode
 }
 
 /** 発行時の期限（ISO 文字列） */
+/** 欄の値のうち文字だけを並べる（読めない形なら空）。アルバムの `memberIds`・`photoIds` を読むとき（`albums.ts`・`groupAlbum.ts`） */
+export const stringList = (v: unknown): string[] =>
+    Array.isArray(v) ? (v as unknown[]).filter((x): x is string => typeof x === "string") : [];
+
+/** 写真の行の持ち主（`userId`、古い行は `uploadedBy`）。どちらも無ければ undefined（`albums.ts`・`groupAlbum.ts`） */
+export function photoOwnerOf(p: Record<string, unknown>): string | undefined {
+    if (typeof p.userId === "string" && p.userId) return p.userId;
+    if (typeof p.uploadedBy === "string" && p.uploadedBy) return p.uploadedBy;
+    return undefined;
+}
+
 export const inviteExpiryFrom = (now: number) => new Date(now + INVITE_TTL_MS).toISOString();
 
 /**

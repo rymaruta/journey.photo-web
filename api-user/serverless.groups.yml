@@ -121,7 +121,7 @@ custom:
       - '@aws-sdk/*'
 
 functions:
-  # **11 の口を1つの関数に束ねる**（`groups.handler` が `event.routeKey` で分ける）。**全部認証必要**。
+  # **13 の口を1つの関数に束ねる**（`groups.handler` が `event.routeKey` で分ける）。**全部認証必要**。
   # **プッシュの鍵は送る口（送る・人を足す）があるのでこの関数に配る**（provider には置かない・IAM-2）。未設定でも本筋は通る
   groups:
     handler: src/groups.handler
@@ -207,6 +207,21 @@ functions:
               Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
       - httpApi:
           path: /groups/{groupId}/report
+          method: POST
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      # グループの写真（共同アルバム・2026-12-11・札 journey.photo-ios#875 の 6）。読む口と、開く（無ければ作って結ぶ）口
+      - httpApi:
+          path: /groups/{groupId}/album
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /groups/{groupId}/album
           method: POST
           authorizer:
             type: jwt
