@@ -6,7 +6,7 @@
  *
  * ## データの形（既存の `<種類>#…` の慣習に沿う）
  *
- *   album#<albumId>                  { ownerId, title, createdAt, memberCount, inviteToken?, inviteExpiresAt? }
+ *   album#<albumId>                  { ownerId, title, createdAt, memberCount, inviteToken?, inviteExpiresAt?, groupId? }
  *   albums#<userId>                  { albumIds: [...] }        … その人が作った一覧
  *   albummember#<albumId>#<userId>   { albumId, userId, joinedAt }
  *   invite#<token>                   { albumId, createdBy, expiresAt, revoked? }
@@ -18,6 +18,12 @@
  *   - 「前に配ったリンクがまだ生きている」を利用者が把握できる形にする
  * 取り消しは行を消さずに `revoked` を立てる——消すと、切れたリンクを開いた人に
  * 「取り消された」と「そもそも無い」の区別を返せない。
+ *
+ * ## グループの写真（`groupId` を持つ行・2026-12-11・札 journey.photo-ios#875 の 6）
+ *
+ * グループと結んだアルバムは `groupAlbum.ts` が作り、メンバーはグループの出入りを写す。🔴 **ここの口では触らせない**:
+ * 招待リンクを作る・リンクで入る・名前を変える・消す、は `groupId` があれば「見つかりません」で断る
+ * （リンクで入れると、グループの相互フォローの門を通らずに写真を見られる・足せる。グループに無い人が居残る）。
  */
 
 import { rejectBlockedText } from "./contentFilter";
@@ -33,7 +39,7 @@ import {
     newInviteToken, isValidInviteToken, inviteState, inviteRejection,
     inviteKey, albumKey, albumsOfUserKey, inviteExpiryFrom,
     ALBUMS_PER_USER, ALBUM_TITLE_MAX, MEMBERS_PER_ALBUM, PHOTOS_PER_ALBUM, INVITE_PREVIEW_PHOTOS, INVITE_LOOKUP_BUDGET,
-    albumMemberKey, type InviteItem,
+    albumMemberKey, photoOwnerOf, stringList, type InviteItem,
 } from "./invite";
 import { assertLiveCaller } from "./liveCaller";
 
@@ -57,7 +63,12 @@ type AlbumItem = {
     memberCount?: number;
     inviteToken?: string;
     inviteExpiresAt?: string;
+    /** グループと結んだアルバム（`groupAlbum.ts`）。在ればこのファイルの口では触らせない */
+    groupId?: string;
 };
+
+/** グループと結んだアルバムか（このファイルの口では「無い」と同じに扱う） */
+const isGroupAlbum = (album: AlbumItem | null) => typeof album?.groupId === "string" && album.groupId.length > 0;
 
 /**
  * アルバム1件。`consistent` を渡すと強整合で読む。
@@ -108,9 +119,7 @@ async function pruneMissingAlbumIds(userId: string, ids: string[], missing: stri
 
 /** 参加者の一覧（読めない形なら空とみなす） */
 function memberIdsOf(album: AlbumItem | null): string[] {
-    return Array.isArray(album?.memberIds)
-        ? (album!.memberIds as unknown[]).filter((v): v is string => typeof v === "string")
-        : [];
+    return stringList(album?.memberIds);
 }
 
 /** 画面に返す人数。**一覧から数える**（古い行は memberCount に落とす） */
@@ -126,8 +135,7 @@ async function listOwnAlbumIds(userId: string, consistent = false): Promise<stri
         Key: { id: albumsOfUserKey(userId) },
         ...(consistent ? { ConsistentRead: true } : {}),
     }));
-    const ids = res.Item?.albumIds;
-    return Array.isArray(ids) ? ids.filter((v): v is string => typeof v === "string") : [];
+    return stringList(res.Item?.albumIds);
 }
 
 /** POST /albums — アルバムを作る */
@@ -243,8 +251,8 @@ export const createInvite: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
 
     const album = await getAlbum(albumId);
     // **持ち主でなければ「無い」と返す。** 403 だと、その ID のアルバムが
-    // 実在することを教えてしまう
-    if (!album || album.ownerId !== userId) return jsonError(404, "アルバムが見つかりません");
+    // 実在することを教えてしまう。グループの写真には招待リンクを作らない（冒頭）
+    if (!album || album.ownerId !== userId || isGroupAlbum(album)) return jsonError(404, "アルバムが見つかりません");
 
     const token = newInviteToken();
     const now = Date.now();
@@ -326,13 +334,6 @@ export const revokeInvite: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     return json(200, { ok: true });
 };
 
-/** 写真の行の持ち主（`userId`、古い行は `uploadedBy`）。どちらも無ければ undefined */
-function ownerOf(p: Record<string, unknown>): string | undefined {
-    if (typeof p.userId === "string" && p.userId) return p.userId;
-    if (typeof p.uploadedBy === "string" && p.uploadedBy) return p.uploadedBy;
-    return undefined;
-}
-
 /**
  * GET /invites/{token} — 招待の中身（**未認証で読める**）。
  *
@@ -360,8 +361,8 @@ export const getInvite: APIGatewayProxyHandlerV2 = async (event) => {
     }
 
     const album = await getAlbum(invite!.albumId!);
-    if (!album) {
-        // 招待は生きているのにアルバムが無い＝掃除の取りこぼし。
+    if (!album || isGroupAlbum(album)) {
+        // 招待は生きているのにアルバムが無い＝掃除の取りこぼし。グループの写真は招待で見せない（冒頭）。
         // 利用者には同じ「見つかりません」を返す
         const r = inviteRejection("notfound");
         return jsonError(r.statusCode, r.error);
@@ -371,9 +372,7 @@ export const getInvite: APIGatewayProxyHandlerV2 = async (event) => {
     // この口は `PublicReadRole`（写真テーブルは GetItem のみ）で動くので
     // Query が使えない——アルバムの行が持つ ID を1件ずつ引く。
     // 全部引くと写真500枚で GetItem 500回になるので、**上限で切る**。
-    const ids = Array.isArray(album.photoIds)
-        ? album.photoIds.filter((v): v is string => typeof v === "string")
-        : [];
+    const ids = stringList(album.photoIds);
     // **死んだ ID・非公開で窓を埋めない。** 直近24件だけを見ていた頃は、
     // 消された写真がその窓に並ぶと**生きている写真があるのに空に見えた**
     // （`continue` するだけで埋め直していなかった）。新しい方から遡って、
@@ -427,7 +426,7 @@ export const getInvite: APIGatewayProxyHandlerV2 = async (event) => {
             // 写真を落とすのに要る（iOS `InviteView` の `dropped.visible`・既知 H-1）。
             // uid は公開の photos.json にも載っていて秘密ではない（`comments.ts` の注記と同じ）。
             // 古い行は `uploadedBy` にしか持たないので、そちらも見る
-            userId: ownerOf(p),
+            userId: photoOwnerOf(p),
         });
     }
 
@@ -478,7 +477,8 @@ export const joinAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     const albumId = invite!.albumId!;
 
     const album = await getAlbum(albumId);
-    if (!album) {
+    // グループの写真には招待で入れない（冒頭）
+    if (!album || isGroupAlbum(album)) {
         const r = inviteRejection("notfound");
         return jsonError(r.statusCode, r.error);
     }
@@ -533,6 +533,15 @@ export const joinAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
  */
 export async function isAlbumMember(albumId: string, userId: string): Promise<boolean> {
     if (!albumId || !userId) return false;
+    // 🔴 グループの写真は、アルバムの行の `memberIds` で決める（グループの出入りを写した一覧が正。
+    // 参加の印は同時の同期で書き消しが入れ違いうるので使わない・`groupAlbum.ts`・2026-12-11 確かめ役）
+    const album = await ddb.send(new GetCommand({
+        TableName: PHOTOS_TABLE, Key: { id: albumKey(albumId) }, ConsistentRead: true,
+        ProjectionExpression: "groupId, memberIds",
+    }));
+    if (isGroupAlbum((album.Item as AlbumItem | undefined) ?? null)) {
+        return memberIdsOf((album.Item as AlbumItem | undefined) ?? null).includes(userId);
+    }
     const res = await ddb.send(new GetCommand({
         TableName: PHOTOS_TABLE, Key: { id: albumMemberKey(albumId, userId) },
     }));
@@ -594,8 +603,8 @@ export const renameAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             Key: { id: albumKey(albumId) },
             UpdateExpression: "SET title = :t",
             // **持ち主だけ。** Get で確かめてから Update すると、その間に
-            // 持ち主が変わる筋が残る（`createInvite` と同じ形）
-            ConditionExpression: "attribute_exists(id) AND ownerId = :me",
+            // 持ち主が変わる筋が残る（`createInvite` と同じ形）。グループの写真は変えさせない（冒頭）
+            ConditionExpression: "attribute_exists(id) AND ownerId = :me AND attribute_not_exists(groupId)",
             ExpressionAttributeValues: { ":t": title, ":me": userId },
         }));
     } catch (e) {
@@ -670,7 +679,8 @@ export const deleteAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         }
         return json(200, { ok: true });
     }
-    if (album.ownerId !== userId) return jsonError(404, "アルバムが見つかりません");
+    // グループの写真は消させない（グループが無くなったときに `groupAlbum.ts` が消す・冒頭）
+    if (album.ownerId !== userId || isGroupAlbum(album)) return jsonError(404, "アルバムが見つかりません");
 
     // 1. 招待リンクを取り消す（**アルバムを消す前に**。あとからでは辿れない）
     if (album.inviteToken && isValidInviteToken(album.inviteToken)) {
