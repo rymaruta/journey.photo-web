@@ -34,10 +34,12 @@ import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 // （2026-12-10・owner 承認「いいよ、両方進めて」: AI の答えの報告、すれちがいの届く時刻、端末の下書きを足した。
 //   AI の答えの報告は iOS の `AIAnswerReport`（`FeedbackService` で `POST /user/feedback` に送る）と
 //   `api-user/src/feedback.ts`（`feedback#<id>` の行。消す期限なし）。下書きの7日は iOS の `DraftLibrary.storyLifetime`）
+// （2026-12-11・journey.photo-ios #871: トランクの背面にもラベルを貼れるようにした（owner「この形で作る」）。人のトランクの口が
+//   背面のラベルも返すので、5節の「貼ったラベル」に背面の分も含むと書き足した）
 //
 // 節の見出しには `id="section-<番号>"` が付く（`Section` が題の番号から作る）。iPhone アプリの「くわしく ›」が
 // `/privacy#section-5` のように直接飛ぶので、**節の番号を変えたらアプリの飛び先も直すこと**（`page.anchors.test.tsx`）
-const LAST_UPDATED = "2026年12月10日";
+const LAST_UPDATED = "2026年12月11日";
 
 export const metadata: Metadata = {
     // サイト名は `app/layout.tsx` の `template` が付ける。ここでも足すと
@@ -324,7 +326,7 @@ export default function PrivacyPage() {
                         </li>
                         <li>
                             <strong className="text-white/90">他の方に見えるもの:</strong>
-                            ログインしている方は、あなたのプロフィールからトランクを見られます。見えるのは、トランクの型、貼ったラベル（図案と貼った位置）、手荷物タグに載せるラベルの選び（下の見せ方で見せられるラベルを選んでいる枠だけ。それ以外の枠は「おまかせ」として見せます）、付けている部品、公開している投稿の数、
+                            ログインしている方は、あなたのプロフィールからトランクを見られます。見えるのは、トランクの型、貼ったラベル（図案と貼った位置。トランクの背面に貼ったものも含みます）、手荷物タグに載せるラベルの選び（下の見せ方で見せられるラベルを選んでいる枠だけ。それ以外の枠は「おまかせ」として見せます）、付けている部品、公開している投稿の数、
                             トランクの中のメダル（公開プロフィールと同じもの）、会員証（いま Pro かどうかだけ。サポーターの番号・始めた時期・月数は出しません）、
                             わたしの乗車券（入れる設定にしている場合だけ。乗車券の写真・ひとこと・発と着の字・券面・「発」に居住地の都道府県を出すかどうか）です。
                         </li>

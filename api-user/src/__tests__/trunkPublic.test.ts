@@ -68,10 +68,11 @@ function block(blocker: string, blocked: string) { store.set(`photos-test|block#
 const trunkRow = (uid: string) => store.get(`photos-test|${trunkId(uid)}`) as Item | undefined;
 
 type Res = { statusCode: number; body: string };
-async function call(routeKey: string, opts: { uid?: string; body?: unknown; sub?: string } = {}) {
+async function call(routeKey: string, opts: { uid?: string; body?: unknown; sub?: string; query?: Record<string, string> } = {}) {
     const ev = {
         routeKey,
         pathParameters: opts.uid ? { uid: opts.uid } : undefined,
+        queryStringParameters: opts.query,
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
         requestContext: { authorizer: { jwt: { claims: { sub: opts.sub ?? VIEWER } } }, http: { method: routeKey.split(" ")[0] } },
     };
@@ -113,7 +114,7 @@ describe("人のトランク（GET /users/{uid}/trunk）", () => {
         fullOwner();
         const r = await their();
         expect(r.status).toBe(200);
-        expect(Object.keys(r.json).sort()).toEqual(["equipped", "inside", "model", "posts", "stuck", "tagPicks", "userId"]);
+        expect(Object.keys(r.json).sort()).toEqual(["equipped", "inside", "model", "posts", "sides", "stuck", "tagPicks", "userId"]);
         expect(r.json.userId).toBe(OWNER);
         expect(r.json.model).toBe("starchart");
         expect(r.json.posts).toBe(42);
@@ -252,6 +253,43 @@ describe("人のトランク（GET /users/{uid}/trunk）", () => {
         const r = await their();
         expect(r.status).toBe(200);
         expect(r.json).not.toHaveProperty("posts");
+    });
+});
+
+describe("背面のラベル（2026-12-11 トランクの裏側にもラベルを貼る）", () => {
+    function backOwner() {
+        setProfile(OWNER, {});
+        // 新しい順: 背面1枚・正面2枚（番号は古い順に s0 s1 s2）。タグは同じ地名を2枠に吊るさないので、地名を分ける
+        setTrunk(OWNER, {
+            showTrunk: true,
+            stuck: [
+                label("back-1", { n: "大阪", p: [400, 300, 50], b: 1, o: 1 }),
+                label("front-2", { n: "奈良", p: [200, 200, 0], o: 1 }),
+                label("front-1", { o: 1 }),
+            ],
+            tagPicks: ["back-1", "front-2"],
+        });
+    }
+    const theirs = (query?: Record<string, string>) => call("GET /users/{uid}/trunk", { uid: OWNER, sub: VIEWER, query });
+
+    it("?sides=1 の口は背面のラベルも返す（面つきの置き場）", async () => {
+        backOwner();
+        const r = await theirs({ sides: "1" });
+        const stuck = r.json.stuck as Record<string, unknown>[];
+        expect(stuck.map((l) => l.id)).toEqual(["s2", "s1", "s0"]);
+        expect(stuck[0].pos).toEqual({ x: 0.4, y: 0.3, rot: 5, side: "back" });
+        expect(stuck[1].pos).toEqual({ x: 0.2, y: 0.2, rot: 0 });
+        expect(r.json.tagPicks).toEqual(["s2", "s1"]);
+        expect(r.json.sides).toBe(true);
+    });
+
+    it("背面を知らないアプリには背面のラベルを返さない。番号は変えず、指していたタグの枠はおまかせ", async () => {
+        backOwner();
+        const r = await theirs();
+        const stuck = r.json.stuck as Record<string, unknown>[];
+        expect(stuck.map((l) => l.id)).toEqual(["s1", "s0"]);
+        expect(stuck.some((l) => (l.pos as { side?: string } | undefined)?.side === "back")).toBe(false);
+        expect(r.json.tagPicks).toEqual(["", "s1"]);
     });
 });
 
