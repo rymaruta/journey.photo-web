@@ -164,6 +164,19 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
         expect(checked, "ラベルの付いた欄を1つも見ていない（見張りが空振り）").toBeGreaterThanOrEqual(3);
     });
 
+    // **カテゴリとタグの欄は、見出しを名前に持つ。** 見出しが `<p>` だった
+    // ので、欄の名前は placeholder だけ＝打つと名前が消える読み上げがあり、
+    // タグの上限（最大30個）も読み上げに届いていなかった
+    it("カテゴリとタグの欄は、見えている見出しで名前が付く", async () => {
+        const container = await withPhotos(1);
+        const named = (label: string) => [...container.querySelectorAll("label")]
+            .find((l) => l.textContent?.trim() === label) as HTMLLabelElement | undefined;
+        const cat = named("カテゴリ（テーマ）")?.control as HTMLInputElement | null | undefined;
+        expect(cat?.getAttribute("placeholder"), "カテゴリの見出しが欄に付いていない").toBe("カテゴリ（一覧に無い語はここに）");
+        const tag = named("タグ（最大30個）")?.control as HTMLInputElement | null | undefined;
+        expect(tag?.getAttribute("placeholder"), "タグの見出しが欄に付いていない").toBe("タグ（カンマ区切り）");
+    });
+
     // **ボタンも同じ。** `toContain` だけだと、別のボタンが枚数ぶん同じ名前で
     // 並んでいても拾えない（「詳細」が実際そうだった）
     it("写真ごとのボタンに、同じ名前が1つも無い", async () => {

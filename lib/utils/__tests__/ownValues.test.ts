@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { collectOwnValues, appendTag, toggleTag, hasTag, suggestTags, dropFragment, typingFragment, splitTags } from "../ownValues";
+import { collectOwnValues, appendTag, toggleTag, hasTag, suggestTags, dropFragment, typingFragment, splitTags, uniqueTags } from "../ownValues";
 import type { Photo } from "../../data/photos";
 
 const P = (over: Partial<Photo>) => ({ id: "x", src: "s", ...over }) as Photo;
@@ -377,5 +377,19 @@ describe("日本語の区切り（、 ，）", () => {
 
     it("チップを押すと、「、」の後ろの打ちかけだけを落とす", () => {
         expect(dropFragment(["桜", "紅葉"], "桜、紅")).toBe("桜");
+    });
+});
+
+describe("uniqueTags: 保存するタグを畳む", () => {
+    it("日英の別名（自然/nature）は最初の綴りだけ残す", () => {
+        expect(uniqueTags("自然, nature, 山")).toEqual(["自然", "山"]);
+        expect(uniqueTags("nature、自然")).toEqual(["nature"]);
+    });
+    it("大小・# の違いも1つに畳む", () => {
+        expect(uniqueTags("Fuji, fuji, #旅, 旅")).toEqual(["Fuji", "#旅"]);
+    });
+    it("違うタグは順序を保って全部残す・空は捨てる", () => {
+        expect(uniqueTags("夜景, , 街, ")).toEqual(["夜景", "街"]);
+        expect(uniqueTags("")).toEqual([]);
     });
 });

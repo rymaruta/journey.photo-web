@@ -113,8 +113,10 @@ describe("アップロード: キーボードで写真を選べる", () => {
             // **祖先**に付いていること。`querySelector` で子孫を探していた頃は、
             // input の**兄弟**に付いている（＝永久に発火しない）形を通していた。
             // :focus-within は自分自身か子孫にしか当たらない。
-            const holder = el.closest('[class*="focus-within"]');
-            expect(holder, `focus-within が input の祖先に無い: ${el.id || "(id なし)"}`).not.toBeNull();
+            // `has-[:focus-visible]` も認める——写真を外したときに画面がフォーカスを
+            // 渡す入口は、指で外した人に枠を残さないようにこちらを使う
+            const holder = el.closest('[class*="focus-within"], [class*="has-[:focus-visible]"]');
+            expect(holder, `focus-within / has-[:focus-visible] が input の祖先に無い: ${el.id || "(id なし)"}`).not.toBeNull();
         }
     });
 });
