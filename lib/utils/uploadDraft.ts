@@ -135,15 +135,15 @@ export async function saveUploadDraft(draft: UploadDraft): Promise<void> {
 /** 戻せる控えを読む。無い・古い・別の人の・読めないは null（戻せないものはついでに消す） */
 export async function readUploadDraft(userId: string, now = Date.now(), dest: DraftDest = {}): Promise<UploadDraft | null> {
     if (typeof indexedDB === "undefined") return null;
+    // **先に片付けてから読む**（7db50d54 のレビュー）。片付けが、期限切れ・別の人の控えを全部の置き場から
+    // 消す（読む置き場も含む）。以前は読んだあとに「その置き場を中身を見ずに消す」をしていたので、
+    // 間に別タブが書き直した新しい控えまで消えた
+    await sweepStaleDrafts(userId);
     try {
         const d = await run<UploadDraft | undefined>("readonly", (s) => s.get(draftSlot(dest)));
-        // ついでに、ほかの行き先の古い控え・別の人の控えを片付ける（読んだ置き場以外は、同じ画面を
-        // 開き直さない限り消える機会が無い。原本の写真を抱えたまま端末に溜まり、容量で断られると
-        // 普通の画面の控えまで書けなくなる）。**終わるまで待つ**——待たないと、片付けがあとから
-        // 走って、その間に書いた控えと交差する。失敗しても戻す処理は止めない（中で握る）
-        await sweepStaleDrafts(userId, now);
         if (!d || !Array.isArray(d.items) || d.items.length === 0) return null;
-        if (!isDraftFresh(d, now) || !userId || d.userId !== userId) { await clearUploadDraft(dest); return null; }
+        // 戻さないだけで消さない（消すのは片付けの役目。ここで消すと、その間に書かれた控えを巻き込む）
+        if (!isDraftFresh(d, now) || !userId || d.userId !== userId) return null;
         // 置き場の鍵と中身の行き先が食い違う控えは戻さない（念のため・取り違えない側へ倒す）
         if (draftSlot(d) !== draftSlot(dest)) return null;
         return d;
@@ -155,17 +155,34 @@ export async function readUploadDraft(userId: string, now = Date.now(), dest: Dr
 /**
  * **ほかの行き先の古い控え・別の人の控えを消す**（2026-12-10 点検・17492df2 のレビュー）。
  * 置き場を行き先ごとに分けたので、「この写真を見て撮影」の画面のように開き直さない置き場の
- * 控えは、ログアウトまで消えなかった。今の人の新しい控えは残す
+ * 控えは、ログアウトまで消えなかった。今の人の新しい控えは残す。
+ *
+ * **判定と削除は1本の書き込みのトランザクションの中で、時刻もその中で取る**（7db50d54 のレビュー）。
+ * 以前は読んでから別のトランザクションで消し、時刻も呼んだ瞬間の値だったので、その間に別タブが
+ * 書いた新しい控え（`t` が判定の時刻より後＝経過時間がマイナス）を「期限切れ」として消した。
+ * 経過時間がマイナスの控えは消さない（戻すかどうかは `readUploadDraft` が別に決める）。
+ * 誰の控えか分からない（`userId` が空）ときは何もしない——全員の控えを消してしまうので
  */
-export async function sweepStaleDrafts(userId: string, now = Date.now()): Promise<void> {
-    if (typeof indexedDB === "undefined") return;
+export async function sweepStaleDrafts(userId: string): Promise<void> {
+    if (typeof indexedDB === "undefined" || !userId) return;
     try {
-        const keys = await run<IDBValidKey[]>("readonly", (s) => s.getAllKeys());
-        for (const key of keys) {
-            const d = await run<UploadDraft | undefined>("readonly", (s) => s.get(key));
-            const stale = !d || !isDraftFresh(d, now) || !userId || d.userId !== userId;
-            if (stale) await run("readwrite", (s) => s.delete(key));
-        }
+        const db = await openDb();
+        await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction(DRAFT_STORE, "readwrite");
+            const now = Date.now();
+            const req = tx.objectStore(DRAFT_STORE).openCursor();
+            req.onsuccess = () => {
+                const cursor = req.result;
+                if (!cursor) return;
+                const d = cursor.value as UploadDraft | undefined;
+                const age = d ? now - d.t : Infinity;
+                if (!d || d.userId !== userId || age >= DRAFT_MAX_AGE_MS) cursor.delete();
+                cursor.continue();
+            };
+            tx.oncomplete = () => { db.close(); resolve(); };
+            tx.onerror = () => { db.close(); reject(tx.error); };
+            tx.onabort = () => { db.close(); reject(tx.error); };
+        });
     } catch { /* 片付けられなくても続ける */ }
 }
 

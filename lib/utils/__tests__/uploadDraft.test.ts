@@ -67,7 +67,8 @@ describe("別のタブでのログアウト", () => {
 describe("行き先ごとの置き場", () => {
     function memoryIdb() {
         const data = new Map<string, unknown>();
-        const later = (f: () => void) => setTimeout(f, 0);
+        let pending = 0;
+        const later = (f: () => void) => { pending++; setTimeout(() => { pending--; f(); }, 0); };
         const request = <T>(run: () => T) => {
             const req: { result?: T; onsuccess?: () => void; onerror?: () => void } = {};
             later(() => { req.result = run(); });
@@ -79,13 +80,29 @@ describe("行き先ごとの置き場", () => {
             delete: (k: string) => request(() => { data.delete(k); }),
             clear: () => request(() => { data.clear(); }),
             getAllKeys: () => request(() => [...data.keys()]),
+            // 本物と同じく、1件ずつ onsuccess を呼び、`continue` で次へ・`delete` でその行を消す
+            openCursor: () => {
+                const keys = [...data.keys()];
+                let i = 0;
+                const req: { result?: unknown; onsuccess?: () => void } = {};
+                const step = () => later(() => {
+                    if (i >= keys.length) { req.result = null; req.onsuccess?.(); return; }
+                    const key = keys[i++];
+                    req.result = { key, value: data.get(key), delete: () => { data.delete(key); }, continue: step };
+                    req.onsuccess?.();
+                });
+                step();
+                return req;
+            },
         };
         const db = {
             transaction: () => {
                 const tx: { objectStore: () => typeof store; oncomplete?: () => void; onerror?: () => void; onabort?: () => void } = {
                     objectStore: () => store,
                 };
-                setTimeout(() => later(() => tx.oncomplete?.()), 0);
+                // 中の要求が全部終わってから完了にする（カーソルは何回も行き来する）
+                const done = () => (pending > 0 ? setTimeout(done, 1) : tx.oncomplete?.());
+                setTimeout(done, 5);
                 return tx;
             },
             close: () => undefined,
@@ -162,8 +179,37 @@ describe("行き先ごとの置き場", () => {
             await m.saveUploadDraft({ ...draftFor({ inspiredBy: "p1" }, "古い"), t: Date.now() - m.DRAFT_MAX_AGE_MS - 1000 });
             await m.saveUploadDraft({ ...draftFor({ inspiredBy: "p2" }, "別の人"), userId: "u2" });
             await m.readUploadDraft("u1");
-            await new Promise((r) => setTimeout(r, 50));
             expect([...mem.data.keys()], "古い控え・別の人の控えが残った／新しい控えまで消した").toEqual([m.draftSlot({ albumId: "a1" })]);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    // 7db50d54 のレビュー（再現済み）: 片付けの判定時刻を「読み始め」に取っていたので、そのあとに別タブが
+    // 書いた控え（経過時間がマイナス）を期限切れとして消した。判定は片付けの中で時刻を取り、マイナスは消さない
+    it("🔴 片付けは、読み始めより後に書かれた（時刻が先の）控えを消さない", async () => {
+        const mem = memoryIdb();
+        vi.stubGlobal("indexedDB", mem.idb);
+        try {
+            const m = await import("../uploadDraft");
+            m.allowUploadDraft();
+            await m.saveUploadDraft({ ...draftFor({ inspiredBy: "p1" }, "別タブで今書いた"), t: Date.now() + 60_000 });
+            await m.readUploadDraft("u1", Date.now() - 1000);
+            expect([...mem.data.keys()], "書いたばかりの控えを消した").toEqual([m.draftSlot({ inspiredBy: "p1" })]);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it("誰の控えか分からない（userId が空）ときは片付けない（全員の控えを消さない）", async () => {
+        const mem = memoryIdb();
+        vi.stubGlobal("indexedDB", mem.idb);
+        try {
+            const m = await import("../uploadDraft");
+            m.allowUploadDraft();
+            await m.saveUploadDraft(draftFor({ albumId: "a1" }, "残す"));
+            await m.sweepStaleDrafts("");
+            expect(mem.data.size).toBe(1);
         } finally {
             vi.unstubAllGlobals();
         }
