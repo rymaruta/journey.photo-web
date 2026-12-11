@@ -25,8 +25,9 @@ export const GROUP_EXCERPT_MAX = 40;
 /** 写真だけの通の抜粋（DM の `DM_PHOTO_TEXT` と同じ言葉） */
 export const GROUP_PHOTO_TEXT = "写真を送りました";
 
-export type GroupEventType = "created" | "added" | "joined" | "left" | "removed" | "renamed";
-export type GroupEvent = { type: GroupEventType; targets?: string[]; name?: string };
+/** `photos` は「グループの写真に N 枚足しました」（2026-12-11・札 journey.photo-ios#875 の 6・`groups.ts` の `openAlbum`） */
+export type GroupEventType = "created" | "added" | "joined" | "left" | "removed" | "renamed" | "photos";
+export type GroupEvent = { type: GroupEventType; targets?: string[]; name?: string; /** `photos` の枚数 */ count?: number };
 
 export type GroupMessage = {
     id: string;
@@ -43,7 +44,7 @@ export type GroupMessage = {
 /** 受信箱の1行に出す最後の通 */
 export type GroupLast = { from: string; t: string; excerpt: string; event?: GroupEventType };
 
-const EVENT_TYPES: ReadonlySet<string> = new Set(["created", "added", "joined", "left", "removed", "renamed"]);
+const EVENT_TYPES: ReadonlySet<string> = new Set(["created", "added", "joined", "left", "removed", "renamed", "photos"]);
 
 function isMessage(x: unknown): x is GroupMessage {
     const m = x as Partial<GroupMessage> | null;

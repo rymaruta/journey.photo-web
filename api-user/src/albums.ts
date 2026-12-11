@@ -6,7 +6,7 @@
  *
  * ## データの形（既存の `<種類>#…` の慣習に沿う）
  *
- *   album#<albumId>                  { ownerId, title, createdAt, memberCount, inviteToken?, inviteExpiresAt? }
+ *   album#<albumId>                  { ownerId, title, createdAt, memberCount, inviteToken?, inviteExpiresAt?, groupId? }
  *   albums#<userId>                  { albumIds: [...] }        … その人が作った一覧
  *   albummember#<albumId>#<userId>   { albumId, userId, joinedAt }
  *   invite#<token>                   { albumId, createdBy, expiresAt, revoked? }
@@ -18,6 +18,12 @@
  *   - 「前に配ったリンクがまだ生きている」を利用者が把握できる形にする
  * 取り消しは行を消さずに `revoked` を立てる——消すと、切れたリンクを開いた人に
  * 「取り消された」と「そもそも無い」の区別を返せない。
+ *
+ * ## グループの写真（`groupId` を持つ行・2026-12-11・札 journey.photo-ios#875 の 6）
+ *
+ * グループと結んだアルバムは `groupAlbum.ts` が作り、メンバーはグループの出入りを写す。🔴 **ここの口では触らせない**:
+ * 招待リンクを作る・リンクで入る・名前を変える・消す、は `groupId` があれば「見つかりません」で断る
+ * （リンクで入れると、グループの相互フォローの門を通らずに写真を見られる・足せる。グループに無い人が居残る）。
  */
 
 import { rejectBlockedText } from "./contentFilter";
@@ -57,7 +63,12 @@ type AlbumItem = {
     memberCount?: number;
     inviteToken?: string;
     inviteExpiresAt?: string;
+    /** グループと結んだアルバム（`groupAlbum.ts`）。在ればこのファイルの口では触らせない */
+    groupId?: string;
 };
+
+/** グループと結んだアルバムか（このファイルの口では「無い」と同じに扱う） */
+const isGroupAlbum = (album: AlbumItem | null) => typeof album?.groupId === "string" && album.groupId.length > 0;
 
 /**
  * アルバム1件。`consistent` を渡すと強整合で読む。
@@ -243,8 +254,8 @@ export const createInvite: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
 
     const album = await getAlbum(albumId);
     // **持ち主でなければ「無い」と返す。** 403 だと、その ID のアルバムが
-    // 実在することを教えてしまう
-    if (!album || album.ownerId !== userId) return jsonError(404, "アルバムが見つかりません");
+    // 実在することを教えてしまう。グループの写真には招待リンクを作らない（冒頭）
+    if (!album || album.ownerId !== userId || isGroupAlbum(album)) return jsonError(404, "アルバムが見つかりません");
 
     const token = newInviteToken();
     const now = Date.now();
@@ -360,8 +371,8 @@ export const getInvite: APIGatewayProxyHandlerV2 = async (event) => {
     }
 
     const album = await getAlbum(invite!.albumId!);
-    if (!album) {
-        // 招待は生きているのにアルバムが無い＝掃除の取りこぼし。
+    if (!album || isGroupAlbum(album)) {
+        // 招待は生きているのにアルバムが無い＝掃除の取りこぼし。グループの写真は招待で見せない（冒頭）。
         // 利用者には同じ「見つかりません」を返す
         const r = inviteRejection("notfound");
         return jsonError(r.statusCode, r.error);
@@ -478,7 +489,8 @@ export const joinAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     const albumId = invite!.albumId!;
 
     const album = await getAlbum(albumId);
-    if (!album) {
+    // グループの写真には招待で入れない（冒頭）
+    if (!album || isGroupAlbum(album)) {
         const r = inviteRejection("notfound");
         return jsonError(r.statusCode, r.error);
     }
@@ -594,8 +606,8 @@ export const renameAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             Key: { id: albumKey(albumId) },
             UpdateExpression: "SET title = :t",
             // **持ち主だけ。** Get で確かめてから Update すると、その間に
-            // 持ち主が変わる筋が残る（`createInvite` と同じ形）
-            ConditionExpression: "attribute_exists(id) AND ownerId = :me",
+            // 持ち主が変わる筋が残る（`createInvite` と同じ形）。グループの写真は変えさせない（冒頭）
+            ConditionExpression: "attribute_exists(id) AND ownerId = :me AND attribute_not_exists(groupId)",
             ExpressionAttributeValues: { ":t": title, ":me": userId },
         }));
     } catch (e) {
@@ -670,7 +682,8 @@ export const deleteAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         }
         return json(200, { ok: true });
     }
-    if (album.ownerId !== userId) return jsonError(404, "アルバムが見つかりません");
+    // グループの写真は消させない（グループが無くなったときに `groupAlbum.ts` が消す・冒頭）
+    if (album.ownerId !== userId || isGroupAlbum(album)) return jsonError(404, "アルバムが見つかりません");
 
     // 1. 招待リンクを取り消す（**アルバムを消す前に**。あとからでは辿れない）
     if (album.inviteToken && isValidInviteToken(album.inviteToken)) {

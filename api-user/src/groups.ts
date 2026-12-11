@@ -18,6 +18,11 @@ import { apnsConfigured, sendPush } from "./apns";
 import { readVisiblePhoto, isPhotoId } from "./photoVisibility";
 import { photoQuotesFor } from "./dmPhotoQuote";
 import {
+    createGroupAlbum, deleteGroupAlbum, groupAlbumPhotos, ownPhotosInAlbum, readGroupAlbum, syncGroupAlbumMembers,
+    type GroupAlbumRow,
+} from "./groupAlbum";
+import { PHOTOS_PER_ALBUM } from "./invite";
+import {
     appendGroupChat, draftEvent, draftText, groupChatKey, lastOfGroupMessage, readGroupChat, stripGroupChatFrom,
     GROUP_TEXT_MAX, type DraftMessage, type GroupEvent, type GroupLast, type GroupMessage,
 } from "./groupChat";
@@ -37,6 +42,10 @@ import {
  *
  * `trip#` の `groupId` と `group#` の `planId`（旅行プランとの結び付け）は承認済みだが、この版では書かない
  * （進め方の 3「旅行プランとの結び付け」で足す）。`group#` の `planId` は在れば返すだけ。
+ *
+ * `group#` の `albumId` と `album#` の `groupId`（グループの写真＝共同アルバムとの結び付け）は 2026-12-11 owner 承認
+ * （札 journey.photo-ios#875 の 6）。初めて「写真」を開いたときに作って結ぶ（`groupAlbum.ts`）。メンバーの出入りは
+ * `refreshSummary` からアルバムの `memberIds` と参加の印に写す。
  *
  * ## 置き場（別のスタック・`serverless.groups.yml`）
  *
@@ -193,6 +202,8 @@ async function updateMembers(groupId: string, mutate: (r: MembersRow | null) => 
 type Summary = {
     groupId: string; name?: string; memberCount: number; faceIds: string[];
     last?: GroupLast; seq: number; notifiedAt?: string; planId?: string; createdAt: string;
+    /** グループの写真（共同アルバム）。初めて「写真」を開いたときに書く（`groupAlbum.ts`） */
+    albumId?: string;
 };
 
 function parseSummary(item: Record<string, unknown> | undefined): Summary | null {
@@ -207,6 +218,7 @@ function parseSummary(item: Record<string, unknown> | undefined): Summary | null
         seq: num(item.seq) ? item.seq : 0,
         ...(str(item.notifiedAt) ? { notifiedAt: item.notifiedAt } : {}),
         ...(str(item.planId) ? { planId: item.planId } : {}),
+        ...(str(item.albumId) ? { albumId: item.albumId } : {}),
         createdAt: str(item.createdAt) ? item.createdAt : "",
     };
 }
@@ -215,6 +227,7 @@ const summaryFields = (s: Summary) => ({
     groupId: s.groupId, memberCount: s.memberCount, faceIds: s.faceIds, seq: s.seq, createdAt: s.createdAt,
     ...(s.name ? { name: s.name } : {}), ...(s.last ? { last: s.last } : {}),
     ...(s.notifiedAt ? { notifiedAt: s.notifiedAt } : {}), ...(s.planId ? { planId: s.planId } : {}),
+    ...(s.albumId ? { albumId: s.albumId } : {}),
 });
 
 async function readSummary(groupId: string): Promise<Summary | null> {
@@ -231,13 +244,24 @@ async function updateSummary(groupId: string, mutate: (s: Summary) => Summary | 
     });
 }
 
-/** 顔に使う id（入った順に4人まで）と人数を、メンバーの行から写す */
+/**
+ * 顔に使う id（入った順に4人まで）と人数を、メンバーの行から写す。グループの写真（共同アルバム）があれば、
+ * そのメンバーも写す（抜けた人の写真はアルバムから外す・`groupAlbum.ts`）。**出入りの口はどれもここを通る**
+ * （作る・足す・参加・抜ける・外す・退会）
+ */
 async function refreshSummary(groupId: string, r: MembersRow): Promise<void> {
     const faceIds = r.members.slice(0, 4).map((m) => m.id);
+    let albumId: string | undefined;
     await updateSummary(groupId, (s) => {
+        albumId = s.albumId;
         if (s.memberCount === r.members.length && s.faceIds.join() === faceIds.join()) return null;
         return { ...s, memberCount: r.members.length, faceIds };
     }).catch((e) => console.error(`groups: 受信箱の行を直せませんでした（${groupId}）:`, errName(e)));
+    // 写し損ねても出入りは止めない。読む口は今のメンバーの写真だけを返し、次に「写真」を開いたときに写し直す
+    if (albumId) {
+        await syncGroupAlbumMembers(albumId, groupId, r.members.map((m) => m.id))
+            .catch((e) => console.error(`groups: 写真のメンバーを写せませんでした（${groupId}）:`, errName(e)));
+    }
 }
 
 type JoinedInvite = { g: string; by: string; t: string };
@@ -1140,8 +1164,13 @@ async function leave(groupId: string, uid: string, opts: { purge?: boolean } = {
     return result;
 }
 
-/** グループの行を消す（最後の1人が抜けた）。招待中の人の棚からも外す */
+/** グループの行を消す（最後の1人が抜けた）。招待中の人の棚からも外す。グループの写真の束ね方も消す（写真は消さない） */
 async function deleteGroupRows(groupId: string, invited: readonly string[]) {
+    const albumId = (await readSummary(groupId))?.albumId;
+    if (albumId) {
+        await deleteGroupAlbum(albumId, groupId)
+            .catch((e) => console.error(`groups: 写真の束ね方を消せませんでした（${groupId}）:`, errName(e)));
+    }
     for (const key of [groupKey(groupId), groupMembersKey(groupId), groupChatKey(groupId)]) {
         await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: key } }));
     }
@@ -1209,6 +1238,93 @@ async function removeMember(me: string, groupId: string, target: string | undefi
     return ok({ ok: true });
 }
 
+// ---------------------------------------------------------------------------
+// グループの写真（共同アルバム・2026-12-11・札 journey.photo-ios#875 の 6・`groupAlbum.ts`）
+// ---------------------------------------------------------------------------
+
+/** 「足しました」の1行に数える写真の数（1回の投稿で選べる数より多めに取る） */
+export const GROUP_ALBUM_ANNOUNCE_MAX = 30;
+
+/** 結んだアルバム（無い・別のグループのものなら null） */
+async function linkedAlbum(groupId: string, s: Summary): Promise<GroupAlbumRow | null> {
+    if (!s.albumId) return null;
+    const album = await readGroupAlbum(s.albumId);
+    return album && album.groupId === groupId ? album : null;
+}
+
+async function albumBody(me: string, r: MembersRow, album: GroupAlbumRow | null, extra: Record<string, unknown> = {}) {
+    if (!album) return ok({ album: null, photos: [], ...extra });
+    const photos = await groupAlbumPhotos(album, me, r.members.map((m) => m.id));
+    return ok({ album: { id: album.albumId, photoCount: photos.length, photosMax: PHOTOS_PER_ALBUM }, photos, ...extra });
+}
+
+/** GET /groups/{groupId}/album — グループの写真（メンバーだけ）。まだ作っていなければ `album: null`（**読む口では作らない**） */
+async function readAlbum(me: string, groupId: string) {
+    const [r, s] = await Promise.all([readMembers(groupId), readSummary(groupId)]);
+    if (!r || !s || !memberOf(r, me)) return notFound();
+    return albumBody(me, r, await linkedAlbum(groupId, s));
+}
+
+/**
+ * POST /groups/{groupId}/album — グループの写真を開く（メンバーだけ）。本文 `{ photoIds? }`。
+ *
+ * - アルバムがまだ無ければ作って結ぶ（**前からあるグループも、ここで初めて作る**。一度に書き換える作業はしない）。
+ *   同時に2人が開いても結ぶのは1つ（`group#` の CAS）。負けた方は消す
+ * - あればメンバーを写し直す（出入りの写し損ねを、開いたときに直す）
+ * - `photoIds`（今足した写真）があれば、会話に「◯◯が写真を N 枚足しました」の1行を出す。数えるのはアルバムに入っていて
+ *   本人の写真だけ。送る 1 日 300 通（`groupSent`）に1通として数え、越えたら1行は出さない（写真は足せている）
+ */
+async function openAlbum(me: string, groupId: string, body: Record<string, unknown>) {
+    if (body.photoIds !== undefined && (!Array.isArray(body.photoIds) || body.photoIds.length > GROUP_ALBUM_ANNOUNCE_MAX
+        || !body.photoIds.every(isPhotoId))) {
+        return jsonError(400, "不正なリクエスト", "badRequest");
+    }
+    const [r, s] = await Promise.all([readMembers(groupId), readSummary(groupId)]);
+    if (!r || !s || !memberOf(r, me)) return notFound();
+    const members = r.members.map((m) => m.id);
+    let album = await linkedAlbum(groupId, s);
+    if (album) {
+        await syncGroupAlbumMembers(album.albumId, groupId, members)
+            .catch((e) => console.error(`groups: 写真のメンバーを写せませんでした（${groupId}）:`, errName(e)));
+    } else {
+        const stale = s.albumId;
+        const created = await createGroupAlbum(groupId, me, s.name ?? "", members);
+        let linked: string | undefined;
+        await updateSummary(groupId, (cur) => {
+            linked = cur.albumId;
+            // 先に誰かが結んだ（消えたアルバムを指していたときだけ置き換える）
+            if (cur.albumId && cur.albumId !== stale) return null;
+            linked = created;
+            return { ...cur, albumId: created };
+        });
+        if (linked !== created) {
+            await deleteGroupAlbum(created, groupId).catch((e) => console.error(`groups: 余ったアルバムを消せませんでした（${groupId}）:`, errName(e)));
+        }
+        album = linked ? await readGroupAlbum(linked) : null;
+        if (!album) return jsonError(500, "うまくいきませんでした。もう一度お試しください");
+        // 作っている間にメンバーが替わっていたら写し直す
+        const after = await readMembers(groupId);
+        if (after) {
+            await syncGroupAlbumMembers(album.albumId, groupId, after.members.map((m) => m.id))
+                .catch((e) => console.error(`groups: 写真のメンバーを写せませんでした（${groupId}）:`, errName(e)));
+        }
+    }
+    let announced = false;
+    const asked = Array.isArray(body.photoIds) ? body.photoIds as string[] : [];
+    if (asked.length > 0) {
+        const fresh = await readGroupAlbum(album.albumId) ?? album;
+        const mine = await ownPhotosInAlbum(fresh, me, asked);
+        if (mine.length > 0 && await reserveGroupDaily(me, "groupSent", GROUP_DAILY_SENT)) {
+            // 自分の1行は自分には未読にしない（`join` と同じ）
+            await markRead(me, groupId, await postEvent(groupId, draftEvent(me, { type: "photos", count: mine.length })));
+            announced = true;
+        }
+        album = fresh;
+    }
+    const latest = await readMembers(groupId);
+    return albumBody(me, latest ?? r, album, { announced });
+}
+
 /**
  * POST /groups/{groupId}/report — 通報。本文 `{ reason, messageId?, note? }`。
  * 自分に見えている直近 20 通（誰の通か・グループの名前つき）を写して残す。押し直しでも前の写しは残す（100 通まで）。
@@ -1270,6 +1386,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         if (route !== "POST /groups" && !isGroupId(groupId)) return notFound();
         if (route === "GET /groups/{groupId}") return await detail(me, groupId);
         if (route === "GET /groups/{groupId}/messages") return await readMessages(me, groupId);
+        if (route === "GET /groups/{groupId}/album") return await readAlbum(me, groupId);
         // ここから下は書く道
         const gone = await assertLiveCaller(me);
         if (gone) return gone;
@@ -1283,6 +1400,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         if (route === "POST /groups/{groupId}/join") return await join(me, groupId);
         if (route === "POST /groups/{groupId}/decline") return await decline(me, groupId);
         if (route === "POST /groups/{groupId}/report") return await report(me, groupId, body);
+        if (route === "POST /groups/{groupId}/album") return await openAlbum(me, groupId, body);
         return jsonError(404, "見つかりません");
     } catch (e) {
         if (e instanceof UserListError) return jsonError(503, "混み合っています。もう一度お試しください");

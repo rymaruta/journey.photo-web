@@ -1,0 +1,249 @@
+import { randomUUID } from "node:crypto";
+import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand, UpdateCommand, type BatchGetCommandOutput } from "@aws-sdk/lib-dynamodb";
+import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { albumKey, albumMemberKey, ALBUM_TITLE_MAX, PHOTOS_PER_ALBUM } from "./invite";
+import { removePhotosFromAlbum } from "./albumCleanup";
+import { hiddenUserIds } from "./blockCheck";
+import { canViewPhoto } from "./restrictedFeed";
+import { isRestrictedRow } from "./sanitize";
+
+/**
+ * グループの写真（共同アルバム）（2026-12-11・札 journey.photo-ios#875 の 6。owner 承認 2026-12-11）。
+ *
+ * グループの会話の上の「会話 | 写真」の写真の側。**今の共同アルバムの行をそのまま使い、グループと1対1で結ぶ。**
+ *
+ *     group#<groupId>   に `albumId` を1つ足す（`groups.ts` の `Summary`）
+ *     album#<albumId>   に `groupId` を1つ足す（この行の `memberIds` はグループのメンバーを写す）
+ *
+ * 新しい表・GSI・行の種類は作らない。参加の印（`albummember#<albumId>#<uid>`）は今の共同アルバムと同じ行で、
+ * 投稿の口（`upload.ts` の `isAlbumMember`）がそのまま通す。
+ *
+ * ## 決まり
+ *
+ *   - **作るのは、メンバーが初めて「写真」を開いたとき**（`ensureGroupAlbum`）。前からあるグループを一度に書き換えない
+ *   - **グループのアルバムは招待リンクを持たない。** 名前を変える・消す・招待リンクを作る・リンクから入る、の口は
+ *     `album.groupId` があれば断る（`albums.ts`）。入れるのはグループのメンバーだけ（相互フォローの門は `groups.ts`）
+ *   - 持ち主の一覧（`albums#<uid>`）には入れない。グループのもので、作った人の「アルバムは 50 個まで」に数えない。
+ *     `ownerId` は開いた人（今の行の形に合わせるため）。持ち主にしかできない口は上の通り全部断るので、権限には使わない
+ *   - **メンバーの出入りを `memberIds` と参加の印に写す**（`syncGroupAlbumMembers`。`groups.ts` の `refreshSummary` から）
+ *   - 🔴 **抜けた人・外された人の写真は、アルバムから外す（写真そのものは消さない）。** 今の共同アルバムには
+ *     「抜ける」口が無く、決まりが無かった（2026-12-11 判断）。写真は持ち主のもの（CLAUDE.md「他人の写真は、
+ *     その人のもの」）——抜けた人の写真を、その人が居ないまとまりに残して見せ続けない。写真は本人のページに残り、
+ *     戻ってきたらまた足せる。外し損ねても、読む口（`groupAlbumPhotos`）が**今のメンバーの写真だけ**を返す
+ *   - 読むのはメンバーだけ（`groups.ts` が確かめる）。写真ごとに、見る人に今見せてよいかを決め直す
+ *     （下書き・ストーリー・公開範囲・ブロック。`photoVisibility.ts` の `readVisiblePhoto` と同じ規則）
+ *   - 画像のファイルを渡す道は作らない（返すのは表示に要る欄だけ。保存の道は今の写真の詳細の決まりのまま）
+ */
+
+/** グループのアルバムの行（読むのに要る欄だけ） */
+export type GroupAlbumRow = {
+    albumId: string;
+    groupId?: string;
+    memberIds: string[];
+    photoIds: string[];
+};
+
+/** 返す写真の形（招待の口 `albums.ts` の `getInvite` と同じ欄に、題と撮影地を足す） */
+export type GroupAlbumPhoto = {
+    id: string;
+    src: string;
+    thumbSrc?: string;
+    width?: number;
+    height?: number;
+    blurDataURL?: string;
+    userId: string;
+    title?: string;
+    createdAt?: string;
+};
+
+const strings = (v: unknown): string[] =>
+    Array.isArray(v) ? (v as unknown[]).filter((x): x is string => typeof x === "string") : [];
+const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
+const isCcf = (e: unknown) => errName(e) === "ConditionalCheckFailedException";
+
+/** アルバムの ID の形（`randomUUID`）。任意の文字列を行の鍵にさせない */
+export const isAlbumId = (v: unknown): v is string =>
+    typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+
+/** `memberIds` の書き換えのやり直し（`albumCleanup.ts` と同じ考え: 全員が同じ1行を書く） */
+const SYNC_RETRIES = 4;
+/** 1回の BatchGet の上限 */
+const BATCH = 100;
+
+export async function readGroupAlbum(albumId: string): Promise<GroupAlbumRow | null> {
+    if (!isAlbumId(albumId)) return null;
+    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: albumKey(albumId) }, ConsistentRead: true }));
+    const item = res.Item as Record<string, unknown> | undefined;
+    if (!item) return null;
+    return {
+        albumId,
+        ...(typeof item.groupId === "string" ? { groupId: item.groupId } : {}),
+        memberIds: strings(item.memberIds),
+        photoIds: strings(item.photoIds),
+    };
+}
+
+/**
+ * グループのアルバムを作る（行と、メンバー全員の参加の印）。作った ID を返す。
+ * 結び付け（`group#` の `albumId`）は呼ぶ側が書く——同時に2人が開いて2つ作ったら、負けた方を `deleteGroupAlbum` で消す
+ */
+export async function createGroupAlbum(groupId: string, creator: string, title: string, memberIds: readonly string[]): Promise<string> {
+    const albumId = randomUUID();
+    const now = new Date().toISOString();
+    await ddb.send(new PutCommand({
+        TableName: PHOTOS_TABLE,
+        // 🔴 `userId` の欄を持たせない（`userId-createdAt-index` に載る・`invite.ts` の `albumKey` の注記）
+        Item: {
+            id: albumKey(albumId), ownerId: creator, title: title.slice(0, ALBUM_TITLE_MAX), createdAt: now,
+            memberIds: [...memberIds], groupId,
+        },
+        ConditionExpression: "attribute_not_exists(id)",
+    }));
+    for (const uid of memberIds) {
+        await ddb.send(new PutCommand({
+            TableName: PHOTOS_TABLE,
+            Item: { id: albumMemberKey(albumId, uid), albumId, userId: uid, joinedAt: now },
+        }));
+    }
+    return albumId;
+}
+
+/** グループのアルバムを消す（結び付けに負けた・グループが無くなった）。**写真は消さない**（束ね方だけ） */
+export async function deleteGroupAlbum(albumId: string, groupId: string): Promise<void> {
+    const album = await readGroupAlbum(albumId);
+    // 別のグループのアルバム・ふつうの共同アルバムは消さない
+    if (!album || album.groupId !== groupId) return;
+    for (const uid of album.memberIds) {
+        await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: albumMemberKey(albumId, uid) } }))
+            .catch((e) => console.error(`groupAlbum: 参加の印を消せませんでした（${albumId}）:`, errName(e)));
+    }
+    await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: albumKey(albumId) } }));
+}
+
+/** 写真の行を、持ち主と表示に要る欄だけまとめて読む（100 件ずつ）。見つからない行は入らない */
+async function readPhotoRows(ids: readonly string[], fields: string): Promise<Map<string, Record<string, unknown>>> {
+    const out = new Map<string, Record<string, unknown>>();
+    for (let i = 0; i < ids.length; i += BATCH) {
+        const keys = ids.slice(i, i + BATCH).map((id) => ({ id }));
+        let pending: Record<string, unknown> | undefined = {
+            [PHOTOS_TABLE]: { Keys: keys, ProjectionExpression: fields, ExpressionAttributeNames: { "#id": "id" } },
+        };
+        // 読み残し（`UnprocessedKeys`）は3回まで読み直す
+        for (let round = 0; pending && round < 3; round++) {
+            const res: BatchGetCommandOutput = await ddb.send(new BatchGetCommand({ RequestItems: pending as never }));
+            for (const row of (res.Responses?.[PHOTOS_TABLE] ?? []) as Array<Record<string, unknown>>) {
+                if (typeof row.id === "string") out.set(row.id, row);
+            }
+            const rest: { Keys?: unknown[] } | undefined = res.UnprocessedKeys?.[PHOTOS_TABLE];
+            pending = rest && (rest.Keys?.length ?? 0) > 0 ? { [PHOTOS_TABLE]: rest } : undefined;
+        }
+    }
+    return out;
+}
+
+/** 写真の行の持ち主（`userId`、古い行は `uploadedBy`） */
+function ownerOf(p: Record<string, unknown>): string | undefined {
+    if (typeof p.userId === "string" && p.userId) return p.userId;
+    if (typeof p.uploadedBy === "string" && p.uploadedBy) return p.uploadedBy;
+    return undefined;
+}
+
+/**
+ * グループのメンバーを、アルバムの `memberIds` と参加の印に写す。抜けた人の写真はアルバムから外す。
+ * アルバムが無い・別のグループのものなら何もしない。抜けた人の id を返す
+ */
+export async function syncGroupAlbumMembers(albumId: string, groupId: string, members: readonly string[]): Promise<string[]> {
+    const want = [...new Set(members)];
+    for (let attempt = 0; attempt <= SYNC_RETRIES; attempt++) {
+        const album = await readGroupAlbum(albumId);
+        if (!album || album.groupId !== groupId) return [];
+        const added = want.filter((m) => !album.memberIds.includes(m));
+        const gone = album.memberIds.filter((m) => !want.includes(m));
+        if (added.length === 0 && gone.length === 0) return [];
+        try {
+            await ddb.send(new UpdateCommand({
+                TableName: PHOTOS_TABLE,
+                Key: { id: albumKey(albumId) },
+                UpdateExpression: "SET memberIds = :next",
+                // 読んだ時点の姿を条件にする（同時の出入りを取りこぼさない）
+                ConditionExpression: album.memberIds.length > 0
+                    ? "attribute_exists(id) AND groupId = :g AND memberIds = :prev"
+                    : "attribute_exists(id) AND groupId = :g AND (attribute_not_exists(memberIds) OR size(memberIds) = :zero)",
+                ExpressionAttributeValues: {
+                    ":next": want, ":g": groupId,
+                    ...(album.memberIds.length > 0 ? { ":prev": album.memberIds } : { ":zero": 0 }),
+                },
+            }));
+        } catch (e) {
+            if (!isCcf(e)) throw e;
+            continue;
+        }
+        const now = new Date().toISOString();
+        for (const uid of added) {
+            await ddb.send(new PutCommand({
+                TableName: PHOTOS_TABLE,
+                Item: { id: albumMemberKey(albumId, uid), albumId, userId: uid, joinedAt: now },
+            }));
+        }
+        for (const uid of gone) {
+            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: albumMemberKey(albumId, uid) } }));
+        }
+        if (gone.length > 0 && album.photoIds.length > 0) {
+            // 抜けた人の写真をアルバムから外す（写真そのものは消さない・冒頭の決まり）
+            const rows = await readPhotoRows(album.photoIds, "#id, userId, uploadedBy");
+            const theirs = [...rows.values()].filter((p) => gone.includes(ownerOf(p) ?? "")).map((p) => String(p.id));
+            if (theirs.length > 0) await removePhotosFromAlbum(albumId, theirs);
+        }
+        return gone;
+    }
+    throw new Error(`syncGroupAlbumMembers: ${albumId} の書き換えが競合し続けました`);
+}
+
+/**
+ * 見る人に今見せてよい、アルバムの写真（新しい順）。**今のメンバーの写真だけ**（抜けた人の写真を外し損ねても出さない）。
+ * 消された写真・下書き・ストーリーは出さない。公開範囲を絞った写真は `canViewPhoto`、ブロックの間柄の人の写真は出さない
+ */
+export async function groupAlbumPhotos(album: GroupAlbumRow, viewer: string, members: readonly string[]): Promise<GroupAlbumPhoto[]> {
+    const ids = album.photoIds.slice(-PHOTOS_PER_ALBUM).reverse();
+    if (ids.length === 0) return [];
+    const [rows, hidden] = await Promise.all([
+        readPhotoRows(ids, "#id, src, thumbSrc, width, height, blurDataURL, published, story, userId, uploadedBy, audience, title, createdAt"),
+        hiddenUserIds(viewer),
+    ]);
+    const out: GroupAlbumPhoto[] = [];
+    for (const id of ids) {
+        const p = rows.get(id);
+        if (!p || typeof p.src !== "string" || !p.src) continue;
+        if (p.published === false || p.story === true) continue;
+        const owner = ownerOf(p);
+        if (!owner || !members.includes(owner)) continue;
+        if (owner !== viewer && hidden.has(owner)) continue;
+        if (isRestrictedRow(p) && !await canViewPhoto({ ...p, userId: owner }, viewer)) continue;
+        out.push({
+            id,
+            src: p.src,
+            ...(typeof p.thumbSrc === "string" ? { thumbSrc: p.thumbSrc } : {}),
+            ...(typeof p.width === "number" ? { width: p.width } : {}),
+            ...(typeof p.height === "number" ? { height: p.height } : {}),
+            ...(typeof p.blurDataURL === "string" ? { blurDataURL: p.blurDataURL } : {}),
+            userId: owner,
+            ...(typeof p.title === "string" && p.title ? { title: p.title } : {}),
+            ...(typeof p.createdAt === "string" ? { createdAt: p.createdAt } : {}),
+        });
+    }
+    return out;
+}
+
+/**
+ * 「足しました」を会話に出してよい写真（アルバムに入っていて、持ち主が `me`）。
+ * 本文の id を信じない——入っていない写真・他人の写真の数で「足しました」を出させない
+ */
+export async function ownPhotosInAlbum(album: GroupAlbumRow, me: string, photoIds: readonly string[]): Promise<string[]> {
+    const asked = [...new Set(photoIds)].filter((id) => album.photoIds.includes(id));
+    if (asked.length === 0) return [];
+    const rows = await readPhotoRows(asked, "#id, userId, uploadedBy");
+    return asked.filter((id) => {
+        const p = rows.get(id);
+        return !!p && ownerOf(p) === me;
+    });
+}
