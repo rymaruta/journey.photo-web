@@ -361,14 +361,21 @@ describe("joinAlbum（参加はログインが要る）", () => {
 });
 
 describe("isAlbumMember", () => {
-    it("印があれば true", async () => {
-        mockSend.mockResolvedValueOnce({ Item: { id: "albummember#a1#u1" } });
+    it("印があれば true（ふつうの共同アルバム: 行を読んでから印を見る）", async () => {
+        mockSend.mockResolvedValueOnce({ Item: { memberIds: ["u1"] } }).mockResolvedValueOnce({ Item: { id: "albummember#a1#u1" } });
         expect(await isAlbumMember("a1", "u1")).toBe(true);
     });
 
     it("印が無ければ false", async () => {
-        mockSend.mockResolvedValueOnce({});
+        mockSend.mockResolvedValueOnce({}).mockResolvedValueOnce({});
         expect(await isAlbumMember("a1", "u1")).toBe(false);
+    });
+
+    it("グループの写真は memberIds で決め、印は見ない（2026-12-11）", async () => {
+        mockSend.mockResolvedValueOnce({ Item: { groupId: "g1", memberIds: ["u2"] } });
+        expect(await isAlbumMember("a1", "u1")).toBe(false);
+        mockSend.mockResolvedValueOnce({ Item: { groupId: "g1", memberIds: ["u1"] } });
+        expect(await isAlbumMember("a1", "u1")).toBe(true);
     });
 
     // 空を渡したときに DynamoDB を引きに行かない（無駄な読み取りを作らない）
