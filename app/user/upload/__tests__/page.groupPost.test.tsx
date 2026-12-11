@@ -472,3 +472,41 @@ describe("まとめた保存が 5xx を返し、その本文を読む間にや�
         }
     });
 });
+
+describe("まとめた保存が 4xx を返し、その本文を読む間にやめる", () => {
+    // 4xx は「断られた」と分かる＝保存されていないので、確かめに行かせない
+    it("普通の「やめました」を出す", async () => {
+        let releaseBody: (() => void) | null = null;
+        mockUserFetch.mockImplementation((url: string) => {
+            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/upload/presigned-url") {
+                const n = presignSeq++;
+                return Promise.resolve({
+                    ok: true,
+                    json: async () => ({ presignedUrl: "https://s3/put", publicUrl: `https://cdn/uploads/me/p${n}.jpg`, key: `uploads/me/p${n}.jpg` }),
+                });
+            }
+            if (url === "/upload/save") {
+                return Promise.resolve({ ok: false, status: 400, json: async () => ({}) });
+            }
+            return Promise.resolve({ ok: true, json: async () => ({ success: true }) });
+        });
+        const api = await import("../../../../lib/utils/api");
+        const spy = vi.spyOn(api, "readApiError").mockImplementation(() => new Promise<string>((r) => { releaseBody = () => r("x"); }));
+        try {
+            const { container } = render(<UploadPage />);
+            await pick(container, 2);
+            await userEvent.click(groupBox()!);
+            await publish();
+            await waitFor(() => expect(releaseBody).not.toBeNull());
+            await userEvent.click(screen.getByRole("button", { name: "やめる" }));
+            releaseBody!();
+            await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+            const infos = mockShowToast.mock.calls.map((c) => String(c[0]));
+            expect(infos.some((m) => m.startsWith("保存の途中でやめました")), infos.join(" / ")).toBe(false);
+            expect(infos).toContain("アップロードをやめました");
+        } finally {
+            spy.mockRestore();
+        }
+    });
+});
