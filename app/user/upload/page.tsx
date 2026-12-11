@@ -864,9 +864,14 @@ function UploadPageInner() {
                 await clearSharedPayload();
                 return;
             }
-            await addFiles(payload.files, { title: payload.title, text: payload.text });
+            const imported = await addFiles(payload.files, { title: payload.title, text: payload.text });
             await clearSharedPayload();
-            showToast(locale === "en" ? `${payload.files.length} photo(s) imported` : `${payload.files.length} 枚を取り込みました`, "success");
+            // **受け付けた枚数で言う。** 共有された数で言うと、GIF・画像でない・50MB超を
+            // 断った回に「3 枚を取り込みました」と「1件をスキップしました」が並び、
+            // 画面に2枚しか無い。1枚も受け付けなかった回は、スキップの文だけにする
+            if (imported > 0) {
+                showToast(locale === "en" ? `${imported} photo(s) imported` : `${imported} 枚を取り込みました`, "success");
+            }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fromShare, loading, isAuthenticated]);
@@ -878,7 +883,7 @@ function UploadPageInner() {
     // 変える」欄が同居していたのは、この画面が「マイページ代わり」だった
     // 名残りで、**同じものを二度持っていた**。
 
-    const addFiles = useCallback(async (files: File[], shared?: { title?: string; text?: string }) => {
+    const addFiles = useCallback(async (files: File[], shared?: { title?: string; text?: string }): Promise<number> => {
         setFileError(null);
 
         const accepted: File[] = [];
@@ -938,7 +943,7 @@ function UploadPageInner() {
                 ? `Skipped ${skipped} file(s) — ${reasons.join(" / ")}`
                 : `${skipped}件をスキップしました（${reasons.join(" / ")}）`);
         }
-        if (accepted.length === 0) return;
+        if (accepted.length === 0) return 0;
 
         // 共有シート経由のタイトルは単一ファイルのときのみ適用、テキストは全ファイルの説明に適用
         const sharedTitle = shared?.title?.trim() && accepted.length === 1 ? shared.title.trim() : "";
@@ -1024,6 +1029,8 @@ function UploadPageInner() {
         } finally {
             setMetaJobs((n) => Math.max(0, n - 1));
         }
+        // 受け付けた枚数（断ったファイルは数えない）。共有シートの「N 枚を取り込みました」が使う
+        return accepted.length;
     }, [locale, showToast]);
 
     const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1559,9 +1566,20 @@ function UploadPageInner() {
                     setUsedSlots((n) => (n === null ? n : n + 1));
                 } catch (err) {
                     log.error("grouped upload save failed:", err);
-                    const msg = userFacingUploadError(err);
-                    for (const g of group) updateItem(g.item.id, { status: "error", error: msg });
-                    failCount = group.length; failReason ??= uploadErrorReason(err);
+                    // **保存の最中に「やめる」を押した回は、失敗にしない。** 1枚ずつの経路と
+                    // 同じく「待ち」に戻し、やめた扱いにする。以前は全部を「エラー」にして
+                    // 「N 件失敗しました」まで出していた（やめただけなのに）。
+                    // 要求がサーバーに届いて保存まで通っていても、押し直しは重複にならない
+                    // ——写真の ID は表紙の鍵から決まり（`idFromUploadKey`）、同じ鍵の再送は
+                    // サーバーが「保存済み」として成功で返す（`api-user/src/upload.ts`）
+                    if ((err as { name?: string } | null)?.name === "AbortError" || signal.aborted) {
+                        for (const g of group) updateItem(g.item.id, { status: "pending", progress: 0, error: undefined });
+                        cancelled = true;
+                    } else {
+                        const msg = userFacingUploadError(err);
+                        for (const g of group) updateItem(g.item.id, { status: "error", error: msg });
+                        failCount = group.length; failReason ??= uploadErrorReason(err);
+                    }
                 }
             }
 
