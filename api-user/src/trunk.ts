@@ -2432,15 +2432,16 @@ export async function readTheirTrunk(viewer: string, target: string, now: Date =
             ticket = { ...doc.ticket, face: pro ? doc.ticket.face : 0 };
         }
     }
+    // 番号は古い順（`stuck` は新しい順なので後ろから数える）。**番号は背面のラベルも数える**（返す口でも返さない口でも
+    // 同じラベルが同じ番号）。背面のラベルは `?sides=1` の口だけ（`SideView`）
+    const stuck = doc.stuck
+        .map((l, i) => ({ l, n: doc.stuck.length - 1 - i }))
+        .filter(({ l }) => side.sides || !isBackLabel(l))
+        .map(({ l, n }) => theirLabel(n, l));
     return {
         userId: target,
         model: effectiveModel(doc, pro),
-        // 番号は古い順（`stuck` は新しい順なので後ろから数える）。**番号は背面のラベルも数える**（返す口でも返さない口でも
-        // 同じラベルが同じ番号）。背面のラベルは `?sides=1` の口だけ（`SideView`）
-        stuck: doc.stuck
-            .map((l, i) => ({ l, n: doc.stuck.length - 1 - i }))
-            .filter(({ l }) => side.sides || !isBackLabel(l))
-            .map(({ l, n }) => theirLabel(n, l)),
+        stuck,
         sides: true,
         equipped: viewEquipped(doc.equipped),
         ...(doc.posts !== undefined ? { posts: doc.posts } : {}),
