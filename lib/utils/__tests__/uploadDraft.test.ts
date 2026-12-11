@@ -78,6 +78,7 @@ describe("行き先ごとの置き場", () => {
             put: (v: unknown, k: string) => request(() => { data.set(k, structuredClone(v)); return k; }),
             delete: (k: string) => request(() => { data.delete(k); }),
             clear: () => request(() => { data.clear(); }),
+            getAllKeys: () => request(() => [...data.keys()]),
         };
         const db = {
             transaction: () => {
@@ -144,6 +145,25 @@ describe("行き先ごとの置き場", () => {
             await m.saveUploadDraft(draftFor({ albumId: "a1" }, "アルバム"));
             await m.clearUploadDraft();
             expect(mem.data.size, "ログアウトで消し残した").toBe(0);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    // 17492df2 のレビュー: 読んだ置き場しか片付けなかったので、開き直さない行き先（「この写真を見て撮影」は
+    // 写真ごとに置き場ができる）の古い控えが、原本を抱えたままログアウトまで溜まった
+    it("🔴 読むついでに、ほかの行き先の古い控え・別の人の控えを片付け、今の人の新しい控えは残す", async () => {
+        const mem = memoryIdb();
+        vi.stubGlobal("indexedDB", mem.idb);
+        try {
+            const m = await import("../uploadDraft");
+            m.allowUploadDraft();
+            await m.saveUploadDraft(draftFor({ albumId: "a1" }, "新しいアルバム"));
+            await m.saveUploadDraft({ ...draftFor({ inspiredBy: "p1" }, "古い"), t: Date.now() - m.DRAFT_MAX_AGE_MS - 1000 });
+            await m.saveUploadDraft({ ...draftFor({ inspiredBy: "p2" }, "別の人"), userId: "u2" });
+            await m.readUploadDraft("u1");
+            await new Promise((r) => setTimeout(r, 50));
+            expect([...mem.data.keys()], "古い控え・別の人の控えが残った／新しい控えまで消した").toEqual([m.draftSlot({ albumId: "a1" })]);
         } finally {
             vi.unstubAllGlobals();
         }
