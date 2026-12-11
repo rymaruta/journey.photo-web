@@ -380,7 +380,8 @@ describe("まとめた保存の最中にやめる", () => {
 
         const calls = mockShowToast.mock.calls.map((c) => [String(c[0]), c[1]]);
         expect(calls.filter(([, kind]) => kind === "error"), "やめただけなのに失敗と言っている").toEqual([]);
-        expect(calls.map(([m]) => m)).toContain("アップロードをやめました");
+        // 保存の要求は送ったあとなので、通っているかもしれないことを言う
+        expect(calls.map(([m]) => m).some((m) => m.startsWith("保存の途中でやめました")), "保存の途中だったことを言っていない").toBe(true);
         // 「エラー」の印（失敗した写真の文）が出ていない
         expect(screen.queryByText(/保存できませんでした|失敗/)).toBeNull();
 
