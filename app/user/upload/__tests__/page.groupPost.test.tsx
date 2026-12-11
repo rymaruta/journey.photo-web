@@ -348,3 +348,48 @@ describe("1件の投稿にまとめる", () => {
         ).toBe(true));
     });
 });
+
+// **まとめた保存の最中に「やめる」を押したら、失敗ではなく「やめた」。**
+// 以前は全部を「エラー」にし、「2 件失敗しました」まで出していた。
+// 押し直しは同じ表紙の鍵で送るので、サーバーが保存済みなら重複にならない
+describe("まとめた保存の最中にやめる", () => {
+    it("失敗扱いにせず「待ち」に戻し、押し直すと同じ表紙の鍵で送る", async () => {
+        let hold = true;
+        mockUserFetch.mockImplementation((url: string, init?: RequestInit) => {
+            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/upload/presigned-url") {
+                const n = presignSeq++;
+                return Promise.resolve({
+                    ok: true,
+                    json: async () => ({ presignedUrl: "https://s3/put", publicUrl: `https://cdn/uploads/me/p${n}.jpg`, key: `uploads/me/p${n}.jpg` }),
+                });
+            }
+            if (url === "/upload/save" && hold) {
+                return new Promise((_res, rej) => {
+                    init?.signal?.addEventListener("abort", () => rej(new DOMException("cancelled", "AbortError")));
+                });
+            }
+            return Promise.resolve({ ok: true, json: async () => ({ success: true }) });
+        });
+        const { container } = render(<UploadPage />);
+        await pick(container, 2);
+        await userEvent.click(groupBox()!);
+        await publish();
+        await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
+        await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+
+        const calls = mockShowToast.mock.calls.map((c) => [String(c[0]), c[1]]);
+        expect(calls.filter(([, kind]) => kind === "error"), "やめただけなのに失敗と言っている").toEqual([]);
+        expect(calls.map(([m]) => m)).toContain("アップロードをやめました");
+        // 「エラー」の印（失敗した写真の文）が出ていない
+        expect(screen.queryByText(/保存できませんでした|失敗/)).toBeNull();
+
+        // 押し直すと、同じ表紙の鍵で1回だけ送る（S3 へ上げ直さない）
+        hold = false;
+        const presignBefore = presignSeq;
+        await userEvent.click(await screen.findByRole("button", { name: /投稿する/ }));
+        await waitFor(() => expect(savedBodies()).toHaveLength(2));
+        expect(savedBodies()[1].key).toBe(savedBodies()[0].key);
+        expect(presignSeq, "上げ直している").toBe(presignBefore);
+    });
+});
