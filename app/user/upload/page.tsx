@@ -253,13 +253,6 @@ function UploadPageInner() {
      * 「外す」で `null` に戻し、URL からも消す（再読込で戻ってこないように）
      */
     const inspiredParam = normalizeInspiredId(searchParams?.get("inspiredBy"));
-    /**
-     * **行き先の決まった画面か**（共同アルバム・「この写真を見て撮影」から開いた）。
-     * 書きかけの控えはこの2つを覚えていないので、この画面では控えを戻さず、書きもしない
-     * （`restoreDraft`・`draftReadyRef`）。描画の中で ref に書かず、effect で写す
-     */
-    const purposeBoundRef = useRef(false);
-    useEffect(() => { purposeBoundRef.current = !!albumId || !!inspiredParam; }, [albumId, inspiredParam]);
     const [inspired, setInspired] = useState<InspiredPick | null>(null);
     const inspiredCarrierRef = useRef(new InspiredCarrier());
     /** 外した ID（URL を消す前に読み直しが走っても戻さない） */
@@ -611,7 +604,7 @@ function UploadPageInner() {
      * （失敗した写真）で書き直す。上げている最中に画面を離れたら消す
      * （上げる処理は画面が閉じても続くので、残すと二重に上がる）。
      */
-    const draftSourceRef = useRef({ items: [] as Item[], category: "", tags: "", asOnePost: false, audience: "everyone" as Audience, uploading: false, userId: null as string | null });
+    const draftSourceRef = useRef({ items: [] as Item[], category: "", tags: "", asOnePost: false, audience: "everyone" as Audience, uploading: false, userId: null as string | null, albumId: "", inspiredBy: "" });
     // **最後に分かっていた持ち主を覚えておく。** セッションが切れると userId は
     // null になるが、画面は写真を守ったまま「別のタブでログインし直して」と
     // 案内する（holdingWork）。その案内どおりに離れた瞬間に控えを消すと、
@@ -677,12 +670,14 @@ function UploadPageInner() {
     const draftOwner = userId
         ? (lastUserIdRef.current === null || lastUserIdRef.current === userId ? userId : null)
         : lastUserIdRef.current;
-    draftSourceRef.current = { items, category, tags, asOnePost, audience, uploading, userId: draftOwner };
+    draftSourceRef.current = { items, category, tags, asOnePost, audience, uploading, userId: draftOwner, albumId, inspiredBy: inspiredParam ?? "" };
     /**
      * 控えを戻す判断が済んだか。**済むまでは書かない・消さない**——ログインの
      * 確認中（写真0枚に見える）に画面が隠れると、戻す前の控えを消してしまう
      */
     const draftReadyRef = useRef(false);
+    /** 控えはあるが、別の行き先の画面で書いたもの（戻さない・この画面では書かない） */
+    const draftMismatchRef = useRef(false);
     /** 今の状態で控えを書き直す（上げ終わったとき、成功・失敗にかかわらず呼ぶ） */
     const persistDraftRef = useRef<() => void>(() => { /* 下の effect が差し替える */ });
     // **上げ始めたら控えを消し、上げ終わったら残り（失敗した写真）で書き直す。**
@@ -717,6 +712,9 @@ function UploadPageInner() {
                 tags: src.tags,
                 asOnePost: src.asOnePost,
                 audience: src.audience,
+                // 行き先も控える（同じ行き先の画面にだけ戻す・`restoreDraft`）
+                ...(src.albumId ? { albumId: src.albumId } : {}),
+                ...(src.inspiredBy ? { inspiredBy: src.inspiredBy } : {}),
                 items: keep.map((i) => ({
                     file: i.file, title: i.title, description: i.description, location: i.location,
                     focalPoint: i.focalPoint, dateTimeOriginal: i.dateTimeOriginal,
@@ -745,16 +743,22 @@ function UploadPageInner() {
     const restoreDraft = useCallback(async () => {
         const uid = draftSourceRef.current.userId;
         if (!uid) return;
-        // **行き先の決まった画面では戻さない**（2026-12-10 点検）。共同アルバム（`?album=`）や
-        // 「この写真を見て撮影」（`?inspiredBy=`）から開いた画面に、前に普通の画面で書いた写真を
-        // 戻すと、その写真が**アルバムに入り（仲間に見える）**、元の写真の作者に通知が届いた。
-        // 控えはアルバムも元の写真も覚えていないので、ここでは戻さず、次の普通の画面で戻す
-        if (purposeBoundRef.current) return;
         const gen = ownerGenRef.current;
         const d = await readUploadDraft(uid);
         if (!d) return;
         // 読んでいる間に別の人へ入れ替わったら、戻さない
         if (gen !== ownerGenRef.current) return;
+        // **行き先の違う画面には戻さない**（2026-12-10 点検）。共同アルバム（`?album=`）や
+        // 「この写真を見て撮影」（`?inspiredBy=`）から開いた画面に、普通の画面で書いた写真を
+        // 戻すと、その写真が**アルバムに入り（仲間に見える）**、元の写真の作者に通知が届いた。
+        // 逆向き（アルバムで書いた写真を普通の画面へ）も同じ取り違え。
+        // **この画面では控えを書かない**——書くと、置き場が1つなので別の行き先の控えを
+        // 上書きして失う。戻すのは、同じ行き先の画面を次に開いたとき
+        const src = draftSourceRef.current;
+        if ((d.albumId ?? "") !== src.albumId || (d.inspiredBy ?? "") !== src.inspiredBy) {
+            draftMismatchRef.current = true;
+            return;
+        }
         // この人の控えがある（戻さなかったとしても、あとで消してよい）
         draftOwnedByRef.current = uid;
         // 読み込み中に選び直していたら、その写真を上書きしない（反映前の一瞬も
@@ -806,10 +810,8 @@ function UploadPageInner() {
                 await importSharedOrDraft();
             } finally {
                 // ここから先の「隠れた・離れた」で控えを書いてよい。
-                // **行き先の決まった画面では書かない**——控えはアルバムも元の写真も覚えないので、
-                // 書くと、次に普通の画面で戻したときにアルバムの外へ出てしまう（逆向きの取り違え）。
-                // 書かなければ、前に書いた普通の控えも上書きせずに残る
-                draftReadyRef.current = !purposeBoundRef.current;
+                // **別の行き先の控えが残っているときは書かない**（上書きして失うので・`restoreDraft`）
+                draftReadyRef.current = !draftMismatchRef.current;
             }
         })();
         async function importSharedOrDraft() {
