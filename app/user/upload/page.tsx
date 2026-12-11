@@ -27,8 +27,7 @@ import { usablePhotoRows } from "../../../lib/utils/apiRows";
 import type { Photo } from "../../../lib/data/photos";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
 import { readThemeTag } from "../../../lib/utils/weeklyTheme";
-import { collectOwnValues, toggleTag, hasTag, suggestTags, dropFragment, splitTags, TAG_SEPARATOR, type OwnValues } from "../../../lib/utils/ownValues";
-import { tagKey } from "../../../lib/utils/collections";
+import { collectOwnValues, toggleTag, hasTag, suggestTags, dropFragment, uniqueTags, type OwnValues } from "../../../lib/utils/ownValues";
 import { presignAndPut } from "../../../lib/utils/uploadToS3";
 import { readSpotParam, spotBodyUrl, parseSpotBody, coversSpot, spotIdToSend, type SpotUploadTarget } from "../../../lib/utils/spotUpload";
 import { SPOT_MATCH_URL, parseSpotMatchIndex, uploadSpotIndex, autoUploadSpot, uploadSpotFields, autoOffFor, type UploadSpotIndex, type BannerDismissal } from "../../../lib/utils/spotUploadAuto";
@@ -513,18 +512,9 @@ function UploadPageInner() {
         // **`tagKey` で畳む。** 生の綴りで並べると `桜, 桜` が React の
         // 同じ key で2つ並び（開発ビルドで警告・並び替えで壊れる）、
         // `自然, nature` は**2つ出るのに ✕ が両方消す**（`toggleTag` は
-        // キーで外すため）。畳んだ結果は**最初に打った綴り**を残す
-        const seen = new Set<string>();
-        const out: string[] = [];
-        for (const raw of tags.split(TAG_SEPARATOR)) {
-            const t = raw.trim();
-            if (!t) continue;
-            const key = tagKey(t) || t;
-            if (seen.has(key)) continue;
-            seen.add(key);
-            out.push(t);
-        }
-        return out;
+        // キーで外すため）。畳んだ結果は**最初に打った綴り**を残す。
+        // 保存（`handleUploadAll` の `tagList`）も同じ関数で畳む
+        return uniqueTags(tags);
     }, [tags]);
 
     useEffect(() => {
@@ -874,9 +864,14 @@ function UploadPageInner() {
                 await clearSharedPayload();
                 return;
             }
-            await addFiles(payload.files, { title: payload.title, text: payload.text });
+            const imported = await addFiles(payload.files, { title: payload.title, text: payload.text });
             await clearSharedPayload();
-            showToast(locale === "en" ? `${payload.files.length} photo(s) imported` : `${payload.files.length} 枚を取り込みました`, "success");
+            // **受け付けた枚数で言う。** 共有された数で言うと、GIF・画像でない・50MB超を
+            // 断った回に「3 枚を取り込みました」と「1件をスキップしました」が並び、
+            // 画面に2枚しか無い。1枚も受け付けなかった回は、スキップの文だけにする
+            if (imported > 0) {
+                showToast(locale === "en" ? `${imported} photo(s) imported` : `${imported} 枚を取り込みました`, "success");
+            }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fromShare, loading, isAuthenticated]);
@@ -888,7 +883,7 @@ function UploadPageInner() {
     // 変える」欄が同居していたのは、この画面が「マイページ代わり」だった
     // 名残りで、**同じものを二度持っていた**。
 
-    const addFiles = useCallback(async (files: File[], shared?: { title?: string; text?: string }) => {
+    const addFiles = useCallback(async (files: File[], shared?: { title?: string; text?: string }): Promise<number> => {
         setFileError(null);
 
         const accepted: File[] = [];
@@ -948,7 +943,7 @@ function UploadPageInner() {
                 ? `Skipped ${skipped} file(s) — ${reasons.join(" / ")}`
                 : `${skipped}件をスキップしました（${reasons.join(" / ")}）`);
         }
-        if (accepted.length === 0) return;
+        if (accepted.length === 0) return 0;
 
         // 共有シート経由のタイトルは単一ファイルのときのみ適用、テキストは全ファイルの説明に適用
         const sharedTitle = shared?.title?.trim() && accepted.length === 1 ? shared.title.trim() : "";
@@ -1034,6 +1029,8 @@ function UploadPageInner() {
         } finally {
             setMetaJobs((n) => Math.max(0, n - 1));
         }
+        // 受け付けた枚数（断ったファイルは数えない）。共有シートの「N 枚を取り込みました」が使う
+        return accepted.length;
     }, [locale, showToast]);
 
     const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1188,7 +1185,7 @@ function UploadPageInner() {
             const { userFetch, readApiError } = await import("../../../lib/utils/api");
             const apiFetch = userFetch;
 
-            const tagList = tags ? splitTags(tags) : undefined;
+            const tagList = tags ? uniqueTags(tags) : undefined;
             // 編集画面と同じ理由（`app/user/edit/page.tsx` を見よ）。
             // 上限は画面に対応物が無く、超えた分は 200 のまま消える
             if (tagList && tagList.length > TAGS_MAX) {
@@ -1236,6 +1233,10 @@ function UploadPageInner() {
             let failCount = 0;
             let failReason: UploadErrorReason | undefined;   // 計測用（最初の失敗の理由）
             let cancelled = false;
+            /** まとめた保存の要求を送ったあとにやめた（サーバーで保存が通っているかもしれない） */
+            let stoppedDuringGroupSave = false;
+            /** まとめた保存の要求を出して、まだ応答を受け取っていない */
+            let groupSaveSent = false;
             for (const item of pending) {
                 // **1枚ごとに見る。** 5枚選んで2枚目でやめたとき、残りを上げ始めない
                 if (signal.aborted) { cancelled = true; break; }
@@ -1516,7 +1517,12 @@ function UploadPageInner() {
                         : undefined;
                     const cameraExif = await extractCameraExif(c.file);
                     // 元の写真。1件にまとめる回は表紙の1回の保存に載せる
+                    // **EXIF の読み取り（`signal` を見ない）の間にやめていたら、送らない。**
+                    // 元の写真を載せる1枚を決める（`idToSend`）より前に見る——1枚ずつの経路と同じ順
+                    if (signal.aborted) throw new DOMException("cancelled", "AbortError");
                     const inspiredId = inspiredCarrierRef.current.idToSend(c.id, inspired?.id);
+                    // 送る前にやめた回を「保存されているかも」と言わないための印
+                    groupSaveSent = true;
                     const saveResponse = await apiFetch("/upload/save", {
                         method: "POST",
                         signal,
@@ -1552,6 +1558,10 @@ function UploadPageInner() {
                             })),
                         }),
                     });
+                    // 応答が来た。2xx・4xx なら通ったか断られたかは分かる。**5xx は分からない**
+                    // （API Gateway の 504 でも Lambda 側で保存が通っていることがある・
+                    // `notDelivered` を 5xx で呼ばないのと同じ考え）ので、印を残す
+                    groupSaveSent = saveResponse.status >= 500;
                     if (!saveResponse.ok) {
                         if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(c.id);
                         throw new Error(await readApiError(saveResponse,
@@ -1569,9 +1579,28 @@ function UploadPageInner() {
                     setUsedSlots((n) => (n === null ? n : n + 1));
                 } catch (err) {
                     log.error("grouped upload save failed:", err);
-                    const msg = userFacingUploadError(err);
-                    for (const g of group) updateItem(g.item.id, { status: "error", error: msg });
-                    failCount = group.length; failReason ??= uploadErrorReason(err);
+                    // **保存の最中に「やめる」を押した回は、失敗にしない。** 1枚ずつの経路と
+                    // 同じく「待ち」に戻し、やめた扱いにする。以前は全部を「エラー」にして
+                    // 「N 件失敗しました」まで出していた（やめただけなのに）。
+                    //
+                    // ただし**要求がサーバーに届いて保存まで通っていることがある**（画面からは
+                    // 分からない）。同じ表紙のまま押し直せば重複にならない——写真の ID は
+                    // 表紙の鍵から決まり（`idFromUploadKey`）、同じ鍵の再送はサーバーが
+                    // 成功で返す（`api-user/src/upload.ts`）。**表紙を外したり「まとめる」を
+                    // 切ったりしてから押すと、2件目ができうる**ので、やめた文でそう言う
+                    if ((err as { name?: string } | null)?.name === "AbortError" || signal.aborted) {
+                        for (const g of group) updateItem(g.item.id, { status: "pending", progress: 0, error: undefined });
+                        cancelled = true;
+                        // 要求を出したあと・応答が来る前にやめた回だけ（送る前にやめた回は、
+                        // 何も届いていないので普通の「やめました」でよい）。トークンを
+                        // 取り直す待ち（`userFetch` の中）は外から見えないので、その間に
+                        // やめた回もこちらに入る——文が「ことがあります」なのはそのため
+                        stoppedDuringGroupSave = groupSaveSent;
+                    } else {
+                        const msg = userFacingUploadError(err);
+                        for (const g of group) updateItem(g.item.id, { status: "error", error: msg });
+                        failCount = group.length; failReason ??= uploadErrorReason(err);
+                    }
                 }
             }
 
@@ -1584,9 +1613,15 @@ function UploadPageInner() {
                 if (abortedBySwitchRef.current) { abortedBySwitchRef.current = false; return; }
                 // 上げ終わったぶんは残る（画面にも「完了」で出ている）。
                 // やめたことだけ伝えて、この画面に留まる（遷移しない）
-                showToast(locale === "en"
-                    ? (successCount > 0 ? `Stopped. ${successCount} uploaded.` : "Stopped uploading")
-                    : (successCount > 0 ? `やめました（${successCount}枚は完了）` : "アップロードをやめました"), "info");
+                if (stoppedDuringGroupSave) {
+                    showToast(locale === "en"
+                        ? "Stopped while saving. The post may already have been saved — check your profile before posting again."
+                        : "保存の途中でやめました。投稿がすでに保存されていることがあります。押し直す前にプロフィールで確かめてください", "info", 6000);
+                } else {
+                    showToast(locale === "en"
+                        ? (successCount > 0 ? `Stopped. ${successCount} uploaded.` : "Stopped uploading")
+                        : (successCount > 0 ? `やめました（${successCount}枚は完了）` : "アップロードをやめました"), "info");
+                }
                 // **失敗したことは、やめても伝える。** ここは `return` で抜けるので、
                 // 下の「N 件失敗しました」に届かない——本当に落ちた写真が
                 // あった回だけ、その通知が静かに消えていた
@@ -1681,6 +1716,48 @@ function UploadPageInner() {
             uploadAbortRef.current = null;
         }
     }, [items, category, tags, gpsAutofill, locale, router, showToast, updateItem, discardKeys, albumId, asOnePost, clearOwnDraft, audience, userId, spot, inspired, noteInspiredDropped, autoIndex, autoChoice, dismissal]);
+
+    /**
+     * **押したボタンが消える・押せなくなるとき、フォーカスを次の操作へ渡す。**
+     *
+     * 渡さないと実ブラウザはフォーカスを `<body>` に落とし、キーボードや読み上げの
+     * 人は先頭から Tab で探し直すことになる。起きる所は3つ:
+     * - サムネの ✕: 要素ごと消える → 隣の写真の ✕、無ければ写真を選ぶ入口へ
+     * - ヒーローの ✕ で最後の1枚を外す: 空の状態に置き換わる → 写真を選ぶ入口へ
+     * - 「投稿する」: 押した瞬間に disabled になる → 現れる「やめる」へ。
+     *   止め終えて「やめる」が消えたら「投稿する」へ戻す
+     *
+     * **フォーカスがまだ生きた要素にあるなら動かさない**（ヒーローの ✕ は残る・
+     * 別の欄へ移った人を引き戻さない）。
+     *
+     * 写真を選ぶ入口の枠線は `focus-within` ではなく `has-[:focus-visible]` で
+     * 出す——`focus-within` は指やマウスで外した人にも効くので、ここでフォーカスを
+     * 渡すと、以前はキーボードの人にしか出なかった強調の枠が残っていた。
+     */
+    const focusAfterRemoveRef = useRef<string | null>(null);
+    const stopBtnRef = useRef<HTMLButtonElement | null>(null);
+    const postBtnRef = useRef<HTMLButtonElement | null>(null);
+    const focusIsLost = () => {
+        const a = document.activeElement as (HTMLElement & { disabled?: boolean }) | null;
+        return !a || a === document.body || !a.isConnected || a.disabled === true;
+    };
+    useEffect(() => {
+        const target = focusAfterRemoveRef.current;
+        if (!target) return;
+        focusAfterRemoveRef.current = null;
+        if (!focusIsLost()) return;
+        const el = document.querySelector<HTMLElement>(
+            target === "files" ? "#files-input" : `[data-remove-for="${CSS.escape(target)}"]`);
+        el?.focus({ preventScroll: true });
+    }, [items]);
+    const focusWasUploadingRef = useRef(false);
+    useEffect(() => {
+        const was = focusWasUploadingRef.current;
+        focusWasUploadingRef.current = uploading;
+        if (uploading === was || !focusIsLost()) return;
+        const el = uploading ? stopBtnRef.current : postBtnRef.current;
+        if (el && !el.disabled) el.focus({ preventScroll: true });
+    }, [uploading]);
 
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
     if (gate === "no-group") return <MemberOnlyNotice locale={locale} />;
@@ -1993,7 +2070,10 @@ function UploadPageInner() {
                                 )}
                                 <button
                                     type="button"
-                                    onClick={() => removeItem(selected.id)}
+                                    onClick={() => {
+                                        if (items.length === 1) focusAfterRemoveRef.current = "files";
+                                        removeItem(selected.id);
+                                    }}
                                     disabled={uploading || selected.status === "uploading"}
                                     className="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white transition-colors disabled:opacity-30 z-10"
                                     aria-label={isJa ? "表示中の写真を外す" : "Remove the photo shown above"}
@@ -2021,7 +2101,11 @@ function UploadPageInner() {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => removeItem(it.id)}
+                                            onClick={() => {
+                                                focusAfterRemoveRef.current = (items[i + 1] ?? items[i - 1])?.id ?? "files";
+                                                removeItem(it.id);
+                                            }}
+                                            data-remove-for={it.id}
                                             disabled={uploading || it.status === "uploading"}
                                             // **語は変えない**（元から「削除」）。足すのは何枚目かだけ
                                             aria-label={isJa ? `${i + 1}枚目を削除` : `Remove photo ${i + 1}`}
@@ -2046,7 +2130,7 @@ function UploadPageInner() {
                                     同じ定数**（`PHOTO_IMAGES_MAX`）から出す */}
                                 <label
                                     htmlFor="files-input"
-                                    className="flex-shrink-0 flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line text-white/70 cursor-pointer hover:border-accent focus-within:border-accent transition-colors"
+                                    className="flex-shrink-0 flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line text-white/70 cursor-pointer hover:border-accent has-[:focus-visible]:border-accent transition-colors"
                                     style={{ width: "64px", height: "80px", touchAction: "manipulation" }}
                                 >
                                     <PlusIcon className="w-5 h-5" />
@@ -2080,7 +2164,7 @@ function UploadPageInner() {
                            sr-only なら見た目はそのままで、Tab で届き Enter で開ける。 */
                         <label
                             htmlFor="files-input"
-                            className="flex flex-col items-center justify-center w-full rounded-2xl border-2 border-dashed border-line cursor-pointer hover:border-accent focus-within:border-accent transition-colors"
+                            className="flex flex-col items-center justify-center w-full rounded-2xl border-2 border-dashed border-line cursor-pointer hover:border-accent has-[:focus-visible]:border-accent transition-colors"
                             style={{ touchAction: "manipulation", minHeight: "180px" }}
                         >
                             <PhotoIcon className="w-10 h-10 text-white/40 mb-2" />
@@ -2259,9 +2343,12 @@ function UploadPageInner() {
                                 {isJa ? "カテゴリとタグは全写真に適用されます" : "Category and tags are applied to all photos"}
                             </p>
 
-                            <p className={labelCls} style={labelStyle}>
+                            {/* **見出しを欄の `<label>` にする。** `<p>` のままだと、下の自由入力の
+                                欄は placeholder しか名前を持たず、文字を打つと名前が消える
+                                読み上げがある。チップの集まりは `aria-label` で別に名乗る */}
+                            <label htmlFor="post-category" className={labelCls} style={labelStyle}>
                                 {isJa ? "カテゴリ（テーマ）" : "Category (theme)"}
-                            </p>
+                            </label>
                             {/* **カテゴリは決まった選択肢から選ぶ**（owner の
                                 「風景、建築、人物、動物など狭めた選択肢にしたい」）。
                                 すぐ下のタグのチップと同じ形（`role="switch"`・選択中は
@@ -2295,6 +2382,7 @@ function UploadPageInner() {
                                 })}
                             </div>
                             <input
+                                id="post-category"
                                 type="text"
                                 value={category}
                                 onChange={(e) => setCategory(e.target.value)}
@@ -2306,9 +2394,9 @@ function UploadPageInner() {
                                 disabled={uploading}
                             />
 
-                            <p className={`${labelCls} mt-4`} style={labelStyle}>
+                            <label htmlFor="post-tags" className={`${labelCls} mt-4`} style={labelStyle}>
                                 {isJa ? `タグ（最大${TAGS_MAX}個）` : `Tags (up to ${TAGS_MAX})`}
-                            </p>
+                            </label>
                             {/* 選んでいるタグ（モック④の「#サントリーニ ✕」）。
                                 **押すと外れる**（`toggleTag` は入っていれば外す） */}
                             {chosenTags.length > 0 && (
@@ -2336,6 +2424,7 @@ function UploadPageInner() {
                                 拾う（`app/__tests__/imeEnterGuard.test.ts` の題材）ので、
                                 **入力の仕組みは変えずに見た目だけモックに寄せた** */}
                             <input
+                                id="post-tags"
                                 type="text"
                                 value={tags}
                                 onChange={(e) => setTags(e.target.value)}
@@ -2546,6 +2635,7 @@ function UploadPageInner() {
                             上げ終わったぶんはそのまま残す（画面にも「完了」で出ている） */}
                         {uploading && (
                             <button
+                                ref={stopBtnRef}
                                 onClick={() => {
                                     if (stopping) return;
                                     setStopping(true);
@@ -2557,6 +2647,9 @@ function UploadPageInner() {
                                 // 自分で潰していた。手本の `StoriesBar` も
                                 // disabled にせず名前だけ変えている
                                 aria-disabled={stopping}
+                                // 「投稿する」を Enter で押すとフォーカスがここへ移るので、
+                                // **押しっぱなしの Enter（自動の繰り返し）で止めない**
+                                onKeyDown={(e) => { if (e.repeat && e.key === "Enter") e.preventDefault(); }}
                                 className={`px-4 text-white/80 hover:text-white font-semibold rounded-full ring-1 ring-line transition-colors flex-shrink-0${stopping ? " opacity-50" : ""}`}
                                 style={{ touchAction: "manipulation", minHeight: "46px", fontSize: "15px" }}
                             >
@@ -2566,6 +2659,7 @@ function UploadPageInner() {
                             </button>
                         )}
                         <button
+                            ref={postBtnRef}
                             onClick={() => handleUploadAll(true)}
                             disabled={uploading || metaLoading || pendingCount === 0}
                             className="flex-1 lg:flex-none lg:w-[420px] lg:ml-auto inline-flex items-center justify-center gap-2 bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
