@@ -57,6 +57,19 @@ export type UploadDraft = {
     items: DraftItem[];
 };
 
+/** 控えの行き先（共同アルバム・「この写真を見て撮影」）。どちらも無ければ普通の画面 */
+export type DraftDest = { albumId?: string; inspiredBy?: string };
+
+/**
+ * **行き先ごとに置き場を分ける**（2026-12-10 点検）。置き場が1つだと、アルバムの画面の
+ * 控えと普通の画面の控えが上書きし合うか、取り違えて別の行き先に戻った（アルバムに
+ * 入って仲間に見える・元の写真の作者に通知が届く）。普通の画面は今までどおりの鍵
+ */
+export function draftSlot(dest: DraftDest): string {
+    if (!dest.albumId && !dest.inspiredBy) return DRAFT_KEY;
+    return `${DRAFT_KEY}:${dest.albumId ?? ""}:${dest.inspiredBy ?? ""}`;
+}
+
 /** 控えを戻してよいか。**時計を巻き戻した端末で、負の経過時間を「新しい」にしない** */
 export function isDraftFresh(draft: Pick<UploadDraft, "t">, now: number): boolean {
     const age = now - draft.t;
@@ -116,23 +129,31 @@ export function allowUploadDraft(): void {
 /** 控える。**失敗しても投げない**（プライベートモード・容量不足。画面は止めない） */
 export async function saveUploadDraft(draft: UploadDraft): Promise<void> {
     if (typeof indexedDB === "undefined" || blockedAfterSignOut || signedOutElsewhere()) return;
-    try { await run("readwrite", (s) => s.put(draft, DRAFT_KEY)); } catch { /* 控えられなくても続ける */ }
+    try { await run("readwrite", (s) => s.put(draft, draftSlot(draft))); } catch { /* 控えられなくても続ける */ }
 }
 
 /** 戻せる控えを読む。無い・古い・別の人の・読めないは null（戻せないものはついでに消す） */
-export async function readUploadDraft(userId: string, now = Date.now()): Promise<UploadDraft | null> {
+export async function readUploadDraft(userId: string, now = Date.now(), dest: DraftDest = {}): Promise<UploadDraft | null> {
     if (typeof indexedDB === "undefined") return null;
     try {
-        const d = await run<UploadDraft | undefined>("readonly", (s) => s.get(DRAFT_KEY));
+        const d = await run<UploadDraft | undefined>("readonly", (s) => s.get(draftSlot(dest)));
         if (!d || !Array.isArray(d.items) || d.items.length === 0) return null;
-        if (!isDraftFresh(d, now) || !userId || d.userId !== userId) { await clearUploadDraft(); return null; }
+        if (!isDraftFresh(d, now) || !userId || d.userId !== userId) { await clearUploadDraft(dest); return null; }
+        // 置き場の鍵と中身の行き先が食い違う控えは戻さない（念のため・取り違えない側へ倒す）
+        if (draftSlot(d) !== draftSlot(dest)) return null;
         return d;
     } catch {
         return null;
     }
 }
 
-export async function clearUploadDraft(): Promise<void> {
+/**
+ * 控えを消す。**行き先を渡せばその置き場だけ、渡さなければ全部**（ログアウト・退会は
+ * 全部消す——前の人の写真をどの行き先にも残さない）
+ */
+export async function clearUploadDraft(dest?: DraftDest): Promise<void> {
     if (typeof indexedDB === "undefined") return;
-    try { await run("readwrite", (s) => s.delete(DRAFT_KEY)); } catch { /* 無ければそれでよい */ }
+    try {
+        await run("readwrite", (s) => (dest ? s.delete(draftSlot(dest)) : s.clear()));
+    } catch { /* 無ければそれでよい */ }
 }

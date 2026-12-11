@@ -16,7 +16,7 @@ import { track, uploadErrorReason, type UploadErrorReason } from "../../../lib/u
 import { createThumbnail, toUploadSafeFile, UnstrippableFileError, extractDominantColor, createBlurPlaceholder } from "../../../lib/utils/image";
 import { extractExifFromFile, extractCameraExif, reverseGeocode } from "../../../lib/utils/exif";
 import { readSharedResult, clearSharedPayload } from "../../../lib/utils/shareStore";
-import { saveUploadDraft, readUploadDraft, clearUploadDraft, allowUploadDraft } from "../../../lib/utils/uploadDraft";
+import { saveUploadDraft, readUploadDraft, clearUploadDraft, allowUploadDraft, draftSlot, type DraftDest } from "../../../lib/utils/uploadDraft";
 import { ROUTES } from "../../../lib/routes";
 import { formatStoredDateTime } from "../../../lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
@@ -620,11 +620,17 @@ function UploadPageInner() {
      * 隠れた・上げ始めた、のたびに無条件に消すと、それを消してしまう
      */
     const draftOwnedByRef = useRef<string | null>(null);
+    /**
+     * このタブの控えが入っている置き場（行き先ごとに分かれている・`draftSlot`）。消すのは
+     * この置き場だけ——別の行き先の控えは触らない。「この写真を見て撮影」を外すなど、
+     * 画面の途中で行き先が変わっても、前に書いた置き場を消せるように覚えておく
+     */
+    const draftOwnedDestRef = useRef<DraftDest>({});
     const clearOwnDraft = useCallback(() => {
         const owner = draftSourceRef.current.userId;
         if (!owner || draftOwnedByRef.current !== owner) return;
         draftOwnedByRef.current = null;
-        void clearUploadDraft();
+        void clearUploadDraft(draftOwnedDestRef.current);
     }, []);
     /** 入れ替わりで上げるのを止めた（新しい人に「やめました」を出さない） */
     const abortedBySwitchRef = useRef(false);
@@ -676,8 +682,6 @@ function UploadPageInner() {
      * 確認中（写真0枚に見える）に画面が隠れると、戻す前の控えを消してしまう
      */
     const draftReadyRef = useRef(false);
-    /** 控えはあるが、別の行き先の画面で書いたもの（戻さない・この画面では書かない） */
-    const draftMismatchRef = useRef(false);
     /** 今の状態で控えを書き直す（上げ終わったとき、成功・失敗にかかわらず呼ぶ） */
     const persistDraftRef = useRef<() => void>(() => { /* 下の effect が差し替える */ });
     // **上げ始めたら控えを消し、上げ終わったら残り（失敗した写真）で書き直す。**
@@ -704,7 +708,14 @@ function UploadPageInner() {
             if (!src.userId) return;
             const keep = src.items.filter((i) => i.status !== "done");
             if (keep.length === 0) { clearOwnDraft(); return; }
+            const dest: DraftDest = { albumId: src.albumId || undefined, inspiredBy: src.inspiredBy || undefined };
+            // 行き先が変わったら（「この写真を見て撮影」を外した など）、前の置き場の控えを消す。
+            // 残すと、前の行き先の画面を開いたときに、もう投稿した写真が戻る
+            if (draftOwnedByRef.current === src.userId && draftSlot(draftOwnedDestRef.current) !== draftSlot(dest)) {
+                void clearUploadDraft(draftOwnedDestRef.current);
+            }
             draftOwnedByRef.current = src.userId;
+            draftOwnedDestRef.current = dest;
             void saveUploadDraft({
                 t: Date.now(),
                 userId: src.userId,
@@ -744,23 +755,22 @@ function UploadPageInner() {
         const uid = draftSourceRef.current.userId;
         if (!uid) return;
         const gen = ownerGenRef.current;
-        const d = await readUploadDraft(uid);
+        // **今の画面の行き先の置き場だけ読む**（2026-12-10 点検）。普通の画面で書いた写真を
+        // 共同アルバム（`?album=`）や「この写真を見て撮影」（`?inspiredBy=`）の画面に戻すと、
+        // アルバムに入って仲間に見え、元の写真の作者に通知が届いた（逆向きも同じ取り違え）
+        const dest: DraftDest = {
+            albumId: draftSourceRef.current.albumId || undefined,
+            inspiredBy: draftSourceRef.current.inspiredBy || undefined,
+        };
+        const d = await readUploadDraft(uid, Date.now(), dest);
         if (!d) return;
         // 読んでいる間に別の人へ入れ替わったら、戻さない
         if (gen !== ownerGenRef.current) return;
-        // **行き先の違う画面には戻さない**（2026-12-10 点検）。共同アルバム（`?album=`）や
-        // 「この写真を見て撮影」（`?inspiredBy=`）から開いた画面に、普通の画面で書いた写真を
-        // 戻すと、その写真が**アルバムに入り（仲間に見える）**、元の写真の作者に通知が届いた。
-        // 逆向き（アルバムで書いた写真を普通の画面へ）も同じ取り違え。
-        // **この画面では控えを書かない**——書くと、置き場が1つなので別の行き先の控えを
-        // 上書きして失う。戻すのは、同じ行き先の画面を次に開いたとき
-        const src = draftSourceRef.current;
-        if ((d.albumId ?? "") !== src.albumId || (d.inspiredBy ?? "") !== src.inspiredBy) {
-            draftMismatchRef.current = true;
-            return;
-        }
+        // 中身の行き先が今の画面と食い違う控えは戻さない（置き場で分けてあるが、念のため取り違えない側へ）
+        if (draftSlot(d) !== draftSlot(dest)) return;
         // この人の控えがある（戻さなかったとしても、あとで消してよい）
         draftOwnedByRef.current = uid;
+        draftOwnedDestRef.current = dest;
         // 読み込み中に選び直していたら、その写真を上書きしない（反映前の一瞬も
         // 下の関数形の setItems で守る）
         const restored: Item[] = d.items.map((it) => ({
@@ -809,9 +819,8 @@ function UploadPageInner() {
             try {
                 await importSharedOrDraft();
             } finally {
-                // ここから先の「隠れた・離れた」で控えを書いてよい。
-                // **別の行き先の控えが残っているときは書かない**（上書きして失うので・`restoreDraft`）
-                draftReadyRef.current = !draftMismatchRef.current;
+                // ここから先の「隠れた・離れた」で控えを書いてよい（行き先ごとの置き場へ）
+                draftReadyRef.current = true;
             }
         })();
         async function importSharedOrDraft() {

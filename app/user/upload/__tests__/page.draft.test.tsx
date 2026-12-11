@@ -12,14 +12,16 @@ const q = vi.hoisted(() => ({ search: "" }));
 const auth = vi.hoisted(() => ({ loading: false, userId: "me" as string | null }));
 const draft = vi.hoisted(() => ({
     save: vi.fn<(d: unknown) => Promise<undefined>>(async () => undefined),
-    read: vi.fn<(uid: string) => Promise<unknown>>(async () => null),
+    read: vi.fn<(uid: string, now?: number, dest?: unknown) => Promise<unknown>>(async () => null),
     clear: vi.fn(async () => undefined),
 }));
 vi.mock("../../../../lib/utils/uploadDraft", () => ({
     saveUploadDraft: (d: unknown) => draft.save(d),
-    readUploadDraft: (uid: string) => draft.read(uid),
+    readUploadDraft: (...a: unknown[]) => (draft.read as (...x: unknown[]) => Promise<unknown>)(...a),
     clearUploadDraft: () => draft.clear(),
     allowUploadDraft: () => undefined,
+    // 置き場の鍵は本物と同じ決め方（行き先ごと・`lib/utils/uploadDraft.ts`）
+    draftSlot: (d: { albumId?: string; inspiredBy?: string }) => (d.albumId || d.inspiredBy ? `current:${d.albumId ?? ""}:${d.inspiredBy ?? ""}` : "current"),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -208,7 +210,7 @@ describe("アップロード画面: 書きかけの控え", () => {
 
     it("控えは自分のもの（userId）として保存し、読むときも自分の分だけを頼む", async () => {
         const { container } = render(<UploadPage />);
-        await waitFor(() => expect(draft.read).toHaveBeenCalledWith("me"));
+        await waitFor(() => expect(draft.read.mock.calls.at(-1)?.[0]).toBe("me"));
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "IMG_0001.jpg", { type: "image/jpeg" }));
         hide();
@@ -409,7 +411,7 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
     });
 
     // 共同アルバムから開いた画面に、普通の画面で書いた写真が戻り、アルバムに入って仲間に見えていた
-    it("🔴 共同アルバム（?album=）から開いた画面には控えを戻さず、控えも書かない", async () => {
+    it("🔴 共同アルバム（?album=）から開いた画面には普通の控えを戻さず、書くのはアルバムの置き場", async () => {
         q.search = "album=a1";
         draft.read.mockResolvedValue(sample());
         const { container } = render(<UploadPage />);
@@ -420,7 +422,11 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "album.jpg", { type: "image/jpeg" }));
         await hide();
-        expect(draft.save, "アルバムの写真を、アルバムを覚えない控えに書いた").not.toHaveBeenCalled();
+        // 読みに行くのはアルバムの置き場
+        expect(draft.read.mock.calls.at(-1)?.[2], "普通の置き場を読んだ").toEqual({ albumId: "a1", inspiredBy: undefined });
+        // 書くのはアルバムの置き場（行き先つき）。普通の控えは上書きも消しもしない
+        const written = draft.save.mock.calls.at(-1)?.[0] as Record<string, unknown> | undefined;
+        expect(written?.albumId, "アルバムの写真を、行き先の無い（普通の）控えに書いた").toBe("a1");
         expect(draft.clear).not.toHaveBeenCalled();
     });
 
@@ -433,7 +439,8 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "insp.jpg", { type: "image/jpeg" }));
         await hide();
-        expect(draft.save, "普通の控えを上書きした").not.toHaveBeenCalled();
+        const written = draft.save.mock.calls.at(-1)?.[0] as Record<string, unknown> | undefined;
+        expect(written?.inspiredBy, "元の写真の画面の写真を、普通の控えに書いた").toBe("00000000-0000-4000-8000-000000000001");
     });
 
     // 写真の撮影日を読み終える前に「下書き保存」を押せて、日付と座標を送らずに保存していた
@@ -480,7 +487,7 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました")), "同じアルバムの画面に戻さない").toBe(true));
     });
 
-    it("🔴 アルバムで書いた控えは、普通の画面には戻さず、上書きもしない", async () => {
+    it("🔴 アルバムで書いた控えは普通の画面に戻さず、普通の画面は自分の置き場に書く", async () => {
         draft.read.mockResolvedValue({ ...sample(), albumId: "a1" });
         const { container } = render(<UploadPage />);
         await ready();
@@ -488,6 +495,9 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "plain.jpg", { type: "image/jpeg" }));
         await hide();
-        expect(draft.save, "アルバムの控えを、普通の画面の写真で上書きした").not.toHaveBeenCalled();
+        const written = draft.save.mock.calls.at(-1)?.[0] as Record<string, unknown> | undefined;
+        expect(written, "普通の画面で控えを書いていない（iOS がページを捨てると消える）").toBeTruthy();
+        expect(written?.albumId, "普通の画面の写真をアルバムの置き場に書いた").toBeUndefined();
+        expect(draft.clear, "アルバムの控えを消した").not.toHaveBeenCalled();
     });
 });

@@ -58,3 +58,94 @@ describe("別のタブでのログアウト", () => {
         }
     });
 });
+
+/**
+ * **行き先ごとに置き場を分ける**（2026-12-10 点検・7eb059b8 のレビュー）。置き場が1つだと、
+ * アルバムの画面の控えと普通の画面の控えが上書きし合うか取り違えた。小さな IndexedDB の偽物で、
+ * 置き場が分かれること・消すのは指定した置き場だけ・ログアウトは全部消すことを見る
+ */
+describe("行き先ごとの置き場", () => {
+    function memoryIdb() {
+        const data = new Map<string, unknown>();
+        const later = (f: () => void) => setTimeout(f, 0);
+        const request = <T>(run: () => T) => {
+            const req: { result?: T; onsuccess?: () => void; onerror?: () => void } = {};
+            later(() => { req.result = run(); });
+            return req;
+        };
+        const store = {
+            get: (k: string) => request(() => data.get(k)),
+            put: (v: unknown, k: string) => request(() => { data.set(k, structuredClone(v)); return k; }),
+            delete: (k: string) => request(() => { data.delete(k); }),
+            clear: () => request(() => { data.clear(); }),
+        };
+        const db = {
+            transaction: () => {
+                const tx: { objectStore: () => typeof store; oncomplete?: () => void; onerror?: () => void; onabort?: () => void } = {
+                    objectStore: () => store,
+                };
+                setTimeout(() => later(() => tx.oncomplete?.()), 0);
+                return tx;
+            },
+            close: () => undefined,
+            createObjectStore: () => undefined,
+        };
+        return {
+            data,
+            idb: {
+                open: () => {
+                    const req: { result?: typeof db; onsuccess?: () => void; onerror?: () => void; onupgradeneeded?: () => void } = {};
+                    later(() => { req.result = db; req.onsuccess?.(); });
+                    return req;
+                },
+            },
+        };
+    }
+    const draftFor = (dest: { albumId?: string; inspiredBy?: string }, title: string) => ({
+        t: Date.now(), userId: "u1", category: "", tags: "", asOnePost: false, ...dest,
+        items: [{ file: new Blob(["x"]) as File, title, description: "", location: "" }],
+    });
+
+    it("鍵は行き先ごとに違い、普通の画面は今までどおりの鍵", async () => {
+        const { draftSlot } = await import("../uploadDraft");
+        expect(draftSlot({})).toBe("current");
+        expect(draftSlot({ albumId: "a1" })).not.toBe(draftSlot({}));
+        expect(draftSlot({ albumId: "a1" })).not.toBe(draftSlot({ albumId: "a2" }));
+        expect(draftSlot({ inspiredBy: "p1" })).not.toBe(draftSlot({ albumId: "p1" }));
+    });
+
+    it("🔴 アルバムの控えと普通の控えは上書きし合わず、それぞれの画面にだけ戻る", async () => {
+        const mem = memoryIdb();
+        vi.stubGlobal("indexedDB", mem.idb);
+        try {
+            const m = await import("../uploadDraft");
+            m.allowUploadDraft();
+            await m.saveUploadDraft(draftFor({}, "普通"));
+            await m.saveUploadDraft(draftFor({ albumId: "a1" }, "アルバム"));
+            expect((await m.readUploadDraft("u1"))?.items[0].title).toBe("普通");
+            expect((await m.readUploadDraft("u1", Date.now(), { albumId: "a1" }))?.items[0].title).toBe("アルバム");
+            expect(await m.readUploadDraft("u1", Date.now(), { albumId: "a2" }), "別のアルバムに戻した").toBeNull();
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it("🔴 行き先を渡して消すとその置き場だけ、渡さなければ（ログアウト）全部消す", async () => {
+        const mem = memoryIdb();
+        vi.stubGlobal("indexedDB", mem.idb);
+        try {
+            const m = await import("../uploadDraft");
+            m.allowUploadDraft();
+            await m.saveUploadDraft(draftFor({}, "普通"));
+            await m.saveUploadDraft(draftFor({ albumId: "a1" }, "アルバム"));
+            await m.clearUploadDraft({ albumId: "a1" });
+            expect(await m.readUploadDraft("u1", Date.now(), { albumId: "a1" })).toBeNull();
+            expect((await m.readUploadDraft("u1"))?.items[0].title, "別の置き場まで消した").toBe("普通");
+            await m.saveUploadDraft(draftFor({ albumId: "a1" }, "アルバム"));
+            await m.clearUploadDraft();
+            expect(mem.data.size, "ログアウトで消し残した").toBe(0);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+});
