@@ -39,7 +39,7 @@ import {
     newInviteToken, isValidInviteToken, inviteState, inviteRejection,
     inviteKey, albumKey, albumsOfUserKey, inviteExpiryFrom,
     ALBUMS_PER_USER, ALBUM_TITLE_MAX, MEMBERS_PER_ALBUM, PHOTOS_PER_ALBUM, INVITE_PREVIEW_PHOTOS, INVITE_LOOKUP_BUDGET,
-    albumMemberKey, type InviteItem,
+    albumMemberKey, photoOwnerOf, stringList, type InviteItem,
 } from "./invite";
 import { assertLiveCaller } from "./liveCaller";
 
@@ -119,9 +119,7 @@ async function pruneMissingAlbumIds(userId: string, ids: string[], missing: stri
 
 /** 参加者の一覧（読めない形なら空とみなす） */
 function memberIdsOf(album: AlbumItem | null): string[] {
-    return Array.isArray(album?.memberIds)
-        ? (album!.memberIds as unknown[]).filter((v): v is string => typeof v === "string")
-        : [];
+    return stringList(album?.memberIds);
 }
 
 /** 画面に返す人数。**一覧から数える**（古い行は memberCount に落とす） */
@@ -137,8 +135,7 @@ async function listOwnAlbumIds(userId: string, consistent = false): Promise<stri
         Key: { id: albumsOfUserKey(userId) },
         ...(consistent ? { ConsistentRead: true } : {}),
     }));
-    const ids = res.Item?.albumIds;
-    return Array.isArray(ids) ? ids.filter((v): v is string => typeof v === "string") : [];
+    return stringList(res.Item?.albumIds);
 }
 
 /** POST /albums — アルバムを作る */
@@ -337,13 +334,6 @@ export const revokeInvite: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     return json(200, { ok: true });
 };
 
-/** 写真の行の持ち主（`userId`、古い行は `uploadedBy`）。どちらも無ければ undefined */
-function ownerOf(p: Record<string, unknown>): string | undefined {
-    if (typeof p.userId === "string" && p.userId) return p.userId;
-    if (typeof p.uploadedBy === "string" && p.uploadedBy) return p.uploadedBy;
-    return undefined;
-}
-
 /**
  * GET /invites/{token} — 招待の中身（**未認証で読める**）。
  *
@@ -382,9 +372,7 @@ export const getInvite: APIGatewayProxyHandlerV2 = async (event) => {
     // この口は `PublicReadRole`（写真テーブルは GetItem のみ）で動くので
     // Query が使えない——アルバムの行が持つ ID を1件ずつ引く。
     // 全部引くと写真500枚で GetItem 500回になるので、**上限で切る**。
-    const ids = Array.isArray(album.photoIds)
-        ? album.photoIds.filter((v): v is string => typeof v === "string")
-        : [];
+    const ids = stringList(album.photoIds);
     // **死んだ ID・非公開で窓を埋めない。** 直近24件だけを見ていた頃は、
     // 消された写真がその窓に並ぶと**生きている写真があるのに空に見えた**
     // （`continue` するだけで埋め直していなかった）。新しい方から遡って、
@@ -438,7 +426,7 @@ export const getInvite: APIGatewayProxyHandlerV2 = async (event) => {
             // 写真を落とすのに要る（iOS `InviteView` の `dropped.visible`・既知 H-1）。
             // uid は公開の photos.json にも載っていて秘密ではない（`comments.ts` の注記と同じ）。
             // 古い行は `uploadedBy` にしか持たないので、そちらも見る
-            userId: ownerOf(p),
+            userId: photoOwnerOf(p),
         });
     }
 

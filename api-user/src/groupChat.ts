@@ -27,7 +27,13 @@ export const GROUP_PHOTO_TEXT = "写真を送りました";
 
 /** `photos` は「グループの写真に N 枚足しました」（2026-12-11・札 journey.photo-ios#875 の 6・`groups.ts` の `openAlbum`） */
 export type GroupEventType = "created" | "added" | "joined" | "left" | "removed" | "renamed" | "photos";
-export type GroupEvent = { type: GroupEventType; targets?: string[]; name?: string; /** `photos` の枚数 */ count?: number };
+export type GroupEvent = {
+    type: GroupEventType; targets?: string[]; name?: string;
+    /** `photos` の枚数 */
+    count?: number;
+    /** `photos` で知らせた写真（同じ写真を二度知らせない控え・画面には返さない） */
+    photoIds?: string[];
+};
 
 export type GroupMessage = {
     id: string;

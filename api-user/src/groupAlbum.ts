@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand, UpdateCommand, type BatchGetCommandOutput } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { albumKey, albumMemberKey, ALBUM_TITLE_MAX, PHOTOS_PER_ALBUM } from "./invite";
+import { albumKey, albumMemberKey, ALBUM_TITLE_MAX, PHOTOS_PER_ALBUM, photoOwnerOf, stringList } from "./invite";
 import { removePhotosFromAlbum } from "./albumCleanup";
 import { hiddenUserIds } from "./blockCheck";
 import { canViewPhoto } from "./restrictedFeed";
@@ -25,7 +25,10 @@ import { isRestrictedRow } from "./sanitize";
  *     `album.groupId` があれば断る（`albums.ts`）。入れるのはグループのメンバーだけ（相互フォローの門は `groups.ts`）
  *   - 持ち主の一覧（`albums#<uid>`）には入れない。グループのもので、作った人の「アルバムは 50 個まで」に数えない。
  *     `ownerId` は開いた人（今の行の形に合わせるため）。持ち主にしかできない口は上の通り全部断るので、権限には使わない
- *   - **メンバーの出入りを `memberIds` と参加の印に写す**（`syncGroupAlbumMembers`。`groups.ts` の `refreshSummary` から）
+ *   - **メンバーの出入りを `memberIds` と参加の印に写す**（`syncGroupAlbumMembers`。`groups.ts` の `refreshSummary` から）。
+ *     🔴 写す一覧は呼んだ側の手元の値を使わず、**書く直前にメンバーの行を強整合で読み直す**（確かめ役の指摘・2026-12-11）。
+ *     出入りが同時に起きたとき、古い一覧で上書きして抜けた人の参加の印を戻さない（戻ると投稿の口を通ってしまう）
+ *   - 読む口は頁に分ける（`GROUP_ALBUM_PAGE` 件ずつ・公開範囲の確かめは頁の中で同時に走らせる）
  *   - 🔴 **抜けた人・外された人の写真は、アルバムから外す（写真そのものは消さない）。** 今の共同アルバムには
  *     「抜ける」口が無く、決まりが無かった（2026-12-11 判断）。写真は持ち主のもの（CLAUDE.md「他人の写真は、
  *     その人のもの」）——抜けた人の写真を、その人が居ないまとまりに残して見せ続けない。写真は本人のページに残り、
@@ -56,8 +59,6 @@ export type GroupAlbumPhoto = {
     createdAt?: string;
 };
 
-const strings = (v: unknown): string[] =>
-    Array.isArray(v) ? (v as unknown[]).filter((x): x is string => typeof x === "string") : [];
 const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
 const isCcf = (e: unknown) => errName(e) === "ConditionalCheckFailedException";
 
@@ -69,6 +70,8 @@ export const isAlbumId = (v: unknown): v is string =>
 const SYNC_RETRIES = 4;
 /** 1回の BatchGet の上限 */
 const BATCH = 100;
+/** 読む口の1頁で見る写真の数（新しい順）。見せられない写真は落とすので、返る枚数はこれ以下 */
+export const GROUP_ALBUM_PAGE = 60;
 
 export async function readGroupAlbum(albumId: string): Promise<GroupAlbumRow | null> {
     if (!isAlbumId(albumId)) return null;
@@ -78,8 +81,8 @@ export async function readGroupAlbum(albumId: string): Promise<GroupAlbumRow | n
     return {
         albumId,
         ...(typeof item.groupId === "string" ? { groupId: item.groupId } : {}),
-        memberIds: strings(item.memberIds),
-        photoIds: strings(item.photoIds),
+        memberIds: stringList(item.memberIds),
+        photoIds: stringList(item.photoIds),
     };
 }
 
@@ -141,22 +144,23 @@ async function readPhotoRows(ids: readonly string[], fields: string): Promise<Ma
     return out;
 }
 
-/** 写真の行の持ち主（`userId`、古い行は `uploadedBy`） */
-function ownerOf(p: Record<string, unknown>): string | undefined {
-    if (typeof p.userId === "string" && p.userId) return p.userId;
-    if (typeof p.uploadedBy === "string" && p.uploadedBy) return p.uploadedBy;
-    return undefined;
-}
-
 /**
  * グループのメンバーを、アルバムの `memberIds` と参加の印に写す。抜けた人の写真はアルバムから外す。
- * アルバムが無い・別のグループのものなら何もしない。抜けた人の id を返す
+ * アルバムが無い・別のグループのものなら何もしない。抜けた人の id を返す。
+ *
+ * `currentMembers` は**今のメンバーを強整合で読む関数**（`groups.ts` の `readMembers`）。やり直すたびに読み直し、
+ * 読んだ一覧を正として書く（アルバムの行 → メンバーの順に読む。逆にすると、読んだ後に入れ替わった一覧で書きうる）。
+ * 書いたあと、触った人の参加の印をアルバムの今の `memberIds` に合わせ直す（同時の同期と印の書き消しが入れ違っても残さない）
  */
-export async function syncGroupAlbumMembers(albumId: string, groupId: string, members: readonly string[]): Promise<string[]> {
-    const want = [...new Set(members)];
+export async function syncGroupAlbumMembers(
+    albumId: string, groupId: string, currentMembers: () => Promise<string[] | null>,
+): Promise<string[]> {
     for (let attempt = 0; attempt <= SYNC_RETRIES; attempt++) {
         const album = await readGroupAlbum(albumId);
         if (!album || album.groupId !== groupId) return [];
+        const read = await currentMembers();
+        if (!read) return [];
+        const want = [...new Set(read)];
         const added = want.filter((m) => !album.memberIds.includes(m));
         const gone = album.memberIds.filter((m) => !want.includes(m));
         if (added.length === 0 && gone.length === 0) return [];
@@ -165,7 +169,7 @@ export async function syncGroupAlbumMembers(albumId: string, groupId: string, me
                 TableName: PHOTOS_TABLE,
                 Key: { id: albumKey(albumId) },
                 UpdateExpression: "SET memberIds = :next",
-                // 読んだ時点の姿を条件にする（同時の出入りを取りこぼさない）
+                // 読んだ時点の姿を条件にする（同時の同期が先に書いたら、読み直して今のメンバーで書き直す）
                 ConditionExpression: album.memberIds.length > 0
                     ? "attribute_exists(id) AND groupId = :g AND memberIds = :prev"
                     : "attribute_exists(id) AND groupId = :g AND (attribute_not_exists(memberIds) OR size(memberIds) = :zero)",
@@ -178,20 +182,11 @@ export async function syncGroupAlbumMembers(albumId: string, groupId: string, me
             if (!isCcf(e)) throw e;
             continue;
         }
-        const now = new Date().toISOString();
-        for (const uid of added) {
-            await ddb.send(new PutCommand({
-                TableName: PHOTOS_TABLE,
-                Item: { id: albumMemberKey(albumId, uid), albumId, userId: uid, joinedAt: now },
-            }));
-        }
-        for (const uid of gone) {
-            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: albumMemberKey(albumId, uid) } }));
-        }
+        await settleMarks(albumId, [...added, ...gone]);
         if (gone.length > 0 && album.photoIds.length > 0) {
             // 抜けた人の写真をアルバムから外す（写真そのものは消さない・冒頭の決まり）
             const rows = await readPhotoRows(album.photoIds, "#id, userId, uploadedBy");
-            const theirs = [...rows.values()].filter((p) => gone.includes(ownerOf(p) ?? "")).map((p) => String(p.id));
+            const theirs = [...rows.values()].filter((p) => gone.includes(photoOwnerOf(p) ?? "")).map((p) => String(p.id));
             if (theirs.length > 0) await removePhotosFromAlbum(albumId, theirs);
         }
         return gone;
@@ -199,27 +194,53 @@ export async function syncGroupAlbumMembers(albumId: string, groupId: string, me
     throw new Error(`syncGroupAlbumMembers: ${albumId} の書き換えが競合し続けました`);
 }
 
+/** 参加の印を、アルバムの今の `memberIds` に合わせる（居る人は置く・居ない人は消す） */
+async function settleMarks(albumId: string, uids: readonly string[]): Promise<void> {
+    if (uids.length === 0) return;
+    const now = await readGroupAlbum(albumId);
+    const inside = new Set(now?.memberIds ?? []);
+    const at = new Date().toISOString();
+    for (const uid of new Set(uids)) {
+        if (inside.has(uid)) {
+            await ddb.send(new PutCommand({
+                TableName: PHOTOS_TABLE,
+                Item: { id: albumMemberKey(albumId, uid), albumId, userId: uid, joinedAt: at },
+                // 前からある印は書き直さない（入った日時を動かさない）
+                ConditionExpression: "attribute_not_exists(id)",
+            })).catch((e) => { if (!isCcf(e)) throw e; });
+        } else {
+            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: albumMemberKey(albumId, uid) } }));
+        }
+    }
+}
+
 /**
- * 見る人に今見せてよい、アルバムの写真（新しい順）。**今のメンバーの写真だけ**（抜けた人の写真を外し損ねても出さない）。
- * 消された写真・下書き・ストーリーは出さない。公開範囲を絞った写真は `canViewPhoto`、ブロックの間柄の人の写真は出さない
+ * 見る人に今見せてよい、アルバムの写真（新しい順・1頁）。`cursor` は新しい方から数えた位置（最初は 0）。
+ * 続きがあれば `next` に次の位置を返す。**今のメンバーの写真だけ**（抜けた人の写真を外し損ねても出さない）。
+ * 消された写真・下書き・ストーリーは出さない。公開範囲を絞った写真は `canViewPhoto`（頁の中で同時に確かめる）、
+ * ブロックの間柄の人の写真は出さない
  */
-export async function groupAlbumPhotos(album: GroupAlbumRow, viewer: string, members: readonly string[]): Promise<GroupAlbumPhoto[]> {
-    const ids = album.photoIds.slice(-PHOTOS_PER_ALBUM).reverse();
-    if (ids.length === 0) return [];
+export async function groupAlbumPhotos(
+    album: GroupAlbumRow, viewer: string, members: readonly string[], cursor = 0,
+): Promise<{ photos: GroupAlbumPhoto[]; next: number | null }> {
+    const all = album.photoIds.slice(-PHOTOS_PER_ALBUM).reverse();
+    const from = Math.max(0, Math.min(cursor, all.length));
+    const ids = all.slice(from, from + GROUP_ALBUM_PAGE);
+    const next = from + GROUP_ALBUM_PAGE < all.length ? from + GROUP_ALBUM_PAGE : null;
+    if (ids.length === 0) return { photos: [], next: null };
     const [rows, hidden] = await Promise.all([
         readPhotoRows(ids, "#id, src, thumbSrc, width, height, blurDataURL, published, story, userId, uploadedBy, audience, title, createdAt"),
         hiddenUserIds(viewer),
     ]);
-    const out: GroupAlbumPhoto[] = [];
-    for (const id of ids) {
+    const checked = await Promise.all(ids.map(async (id): Promise<GroupAlbumPhoto | null> => {
         const p = rows.get(id);
-        if (!p || typeof p.src !== "string" || !p.src) continue;
-        if (p.published === false || p.story === true) continue;
-        const owner = ownerOf(p);
-        if (!owner || !members.includes(owner)) continue;
-        if (owner !== viewer && hidden.has(owner)) continue;
-        if (isRestrictedRow(p) && !await canViewPhoto({ ...p, userId: owner }, viewer)) continue;
-        out.push({
+        if (!p || typeof p.src !== "string" || !p.src) return null;
+        if (p.published === false || p.story === true) return null;
+        const owner = photoOwnerOf(p);
+        if (!owner || !members.includes(owner)) return null;
+        if (owner !== viewer && hidden.has(owner)) return null;
+        if (isRestrictedRow(p) && !await canViewPhoto({ ...p, userId: owner }, viewer)) return null;
+        return {
             id,
             src: p.src,
             ...(typeof p.thumbSrc === "string" ? { thumbSrc: p.thumbSrc } : {}),
@@ -229,9 +250,9 @@ export async function groupAlbumPhotos(album: GroupAlbumRow, viewer: string, mem
             userId: owner,
             ...(typeof p.title === "string" && p.title ? { title: p.title } : {}),
             ...(typeof p.createdAt === "string" ? { createdAt: p.createdAt } : {}),
-        });
-    }
-    return out;
+        };
+    }));
+    return { photos: checked.filter((x): x is GroupAlbumPhoto => x !== null), next };
 }
 
 /**
@@ -244,6 +265,6 @@ export async function ownPhotosInAlbum(album: GroupAlbumRow, me: string, photoId
     const rows = await readPhotoRows(asked, "#id, userId, uploadedBy");
     return asked.filter((id) => {
         const p = rows.get(id);
-        return !!p && ownerOf(p) === me;
+        return !!p && photoOwnerOf(p) === me;
     });
 }
