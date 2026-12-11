@@ -419,6 +419,10 @@ describe("まとめた保存の要求を出す前にやめる", () => {
             await waitFor(() => expect(btn).not.toBeDisabled());
             await userEvent.click(btn);
             await waitFor(() => expect(release).not.toBeNull());
+            // 止まっているのが**表紙の段階**であること（2枚とも S3 に上がり終えている）。
+            // 呼び出しの回数で決め打ちしているので、前提が崩れたらここで落とす
+            expect(mockUserFetch.mock.calls.filter((c) => c[0] === "/upload/presigned-url")).toHaveLength(2);
+            expect(vi.mocked(globalThis.fetch).mock.calls.filter((c) => c[0] === "https://s3/put")).toHaveLength(2);
             await userEvent.click(screen.getByRole("button", { name: "やめる" }));
             release!();
             await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
@@ -428,6 +432,43 @@ describe("まとめた保存の要求を出す前にやめる", () => {
             expect(infos.some((m) => m.startsWith("保存の途中でやめました"))).toBe(false);
         } finally {
             vi.mocked(exifModule.extractCameraExif).mockImplementation(async () => ({}));
+        }
+    });
+});
+
+describe("まとめた保存が 5xx を返し、その本文を読む間にやめる", () => {
+    // 5xx は「届いたか分からない」（504 でも保存が通っていることがある）
+    it("「保存されているかも」と言う", async () => {
+        let releaseBody: (() => void) | null = null;
+        mockUserFetch.mockImplementation((url: string) => {
+            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/upload/presigned-url") {
+                const n = presignSeq++;
+                return Promise.resolve({
+                    ok: true,
+                    json: async () => ({ presignedUrl: "https://s3/put", publicUrl: `https://cdn/uploads/me/p${n}.jpg`, key: `uploads/me/p${n}.jpg` }),
+                });
+            }
+            if (url === "/upload/save") {
+                return Promise.resolve({ ok: false, status: 504, json: async () => ({}) });
+            }
+            return Promise.resolve({ ok: true, json: async () => ({ success: true }) });
+        });
+        const api = await import("../../../../lib/utils/api");
+        const spy = vi.spyOn(api, "readApiError").mockImplementation(() => new Promise<string>((r) => { releaseBody = () => r("x"); }));
+        try {
+            const { container } = render(<UploadPage />);
+            await pick(container, 2);
+            await userEvent.click(groupBox()!);
+            await publish();
+            await waitFor(() => expect(releaseBody).not.toBeNull());
+            await userEvent.click(screen.getByRole("button", { name: "やめる" }));
+            releaseBody!();
+            await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+            const infos = mockShowToast.mock.calls.map((c) => String(c[0]));
+            expect(infos.some((m) => m.startsWith("保存の途中でやめました")), infos.join(" / ")).toBe(true);
+        } finally {
+            spy.mockRestore();
         }
     });
 });

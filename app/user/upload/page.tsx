@@ -1517,10 +1517,11 @@ function UploadPageInner() {
                         : undefined;
                     const cameraExif = await extractCameraExif(c.file);
                     // 元の写真。1件にまとめる回は表紙の1回の保存に載せる
-                    const inspiredId = inspiredCarrierRef.current.idToSend(c.id, inspired?.id);
                     // **EXIF の読み取り（`signal` を見ない）の間にやめていたら、送らない。**
-                    // 送る前にやめた回を「保存されているかも」と言わないための印もここで立てる
+                    // 元の写真を載せる1枚を決める（`idToSend`）より前に見る——1枚ずつの経路と同じ順
                     if (signal.aborted) throw new DOMException("cancelled", "AbortError");
+                    const inspiredId = inspiredCarrierRef.current.idToSend(c.id, inspired?.id);
+                    // 送る前にやめた回を「保存されているかも」と言わないための印
                     groupSaveSent = true;
                     const saveResponse = await apiFetch("/upload/save", {
                         method: "POST",
@@ -1557,8 +1558,10 @@ function UploadPageInner() {
                             })),
                         }),
                     });
-                    // 応答が来た＝通ったか断られたかは分かる（「保存されているかも」ではない）
-                    groupSaveSent = false;
+                    // 応答が来た。2xx・4xx なら通ったか断られたかは分かる。**5xx は分からない**
+                    // （API Gateway の 504 でも Lambda 側で保存が通っていることがある・
+                    // `notDelivered` を 5xx で呼ばないのと同じ考え）ので、印を残す
+                    groupSaveSent = saveResponse.status >= 500;
                     if (!saveResponse.ok) {
                         if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(c.id);
                         throw new Error(await readApiError(saveResponse,
