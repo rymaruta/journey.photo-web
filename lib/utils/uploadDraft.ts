@@ -13,6 +13,9 @@ const DRAFT_DB = "journey-photo-draft";
 const DRAFT_STORE = "draft";
 const DRAFT_KEY = "current";
 
+/** 片付けで「時計が戻った」と見なさない余裕（時刻合わせの小さな戻りで、書いたばかりの控えを消さない） */
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+
 /** これより古い控えは戻さない（翌日に開いて、覚えのない写真が並ぶのを避ける） */
 export const DRAFT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
@@ -132,7 +135,7 @@ export async function saveUploadDraft(draft: UploadDraft): Promise<void> {
     try { await run("readwrite", (s) => s.put(draft, draftSlot(draft))); } catch { /* 控えられなくても続ける */ }
 }
 
-/** 戻せる控えを読む。無い・古い・別の人の・読めないは null（戻せないものはついでに消す） */
+/** 戻せる控えを読む。無い・古い・別の人の・読めないは null。消すのは先に走る片付け（`sweepStaleDrafts`）の役目 */
 export async function readUploadDraft(userId: string, now = Date.now(), dest: DraftDest = {}): Promise<UploadDraft | null> {
     if (typeof indexedDB === "undefined") return null;
     // **先に片付けてから読む**（7db50d54 のレビュー）。片付けが、期限切れ・別の人の控えを全部の置き場から
@@ -175,8 +178,12 @@ export async function sweepStaleDrafts(userId: string): Promise<void> {
                 const cursor = req.result;
                 if (!cursor) return;
                 const d = cursor.value as UploadDraft | undefined;
-                const age = d ? now - d.t : Infinity;
-                if (!d || d.userId !== userId || age >= DRAFT_MAX_AGE_MS) cursor.delete();
+                const age = d && Number.isFinite(d.t) ? now - d.t : Infinity;
+                // 時計の戻り（経過時間がマイナス）も、少しの余裕（時刻合わせの小さな戻り）を超えたら消す。
+                // 残すと、戻さない（`isDraftFresh` が偽）のに消えもせず、原本の写真ごと残り続ける。
+                // 別タブとの競合は、判定と削除を1本のトランザクションにまとめたことで防げている
+                // （このトランザクションより後に書かれた控えは、カーソルからそもそも見えない）
+                if (!d || d.userId !== userId || age >= DRAFT_MAX_AGE_MS || age < -CLOCK_SKEW_MS) cursor.delete();
                 cursor.continue();
             };
             tx.oncomplete = () => { db.close(); resolve(); };

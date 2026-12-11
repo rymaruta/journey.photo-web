@@ -74,11 +74,13 @@ describe("行き先ごとの置き場", () => {
             later(() => { req.result = run(); });
             return req;
         };
+        let readonly = false;
+        const guard = () => { if (readonly) throw new DOMException("readonly", "ReadOnlyError"); };
         const store = {
             get: (k: string) => request(() => data.get(k)),
-            put: (v: unknown, k: string) => request(() => { data.set(k, structuredClone(v)); return k; }),
-            delete: (k: string) => request(() => { data.delete(k); }),
-            clear: () => request(() => { data.clear(); }),
+            put: (v: unknown, k: string) => { guard(); return request(() => { data.set(k, structuredClone(v)); return k; }); },
+            delete: (k: string) => { guard(); return request(() => { data.delete(k); }); },
+            clear: () => { guard(); return request(() => { data.clear(); }); },
             getAllKeys: () => request(() => [...data.keys()]),
             // 本物と同じく、1件ずつ onsuccess を呼び、`continue` で次へ・`delete` でその行を消す
             openCursor: () => {
@@ -88,7 +90,7 @@ describe("行き先ごとの置き場", () => {
                 const step = () => later(() => {
                     if (i >= keys.length) { req.result = null; req.onsuccess?.(); return; }
                     const key = keys[i++];
-                    req.result = { key, value: data.get(key), delete: () => { data.delete(key); }, continue: step };
+                    req.result = { key, value: data.get(key), delete: () => { guard(); data.delete(key); }, continue: step };
                     req.onsuccess?.();
                 });
                 step();
@@ -96,7 +98,9 @@ describe("行き先ごとの置き場", () => {
             },
         };
         const db = {
-            transaction: () => {
+            // 本物と同じく、読み取り専用のトランザクションでは書けない（書き込みの退化を見張る）
+            transaction: (_name: string, mode?: string) => {
+                readonly = mode !== "readwrite";
                 const tx: { objectStore: () => typeof store; oncomplete?: () => void; onerror?: () => void; onabort?: () => void } = {
                     objectStore: () => store,
                 };
@@ -187,15 +191,18 @@ describe("行き先ごとの置き場", () => {
 
     // 7db50d54 のレビュー（再現済み）: 片付けの判定時刻を「読み始め」に取っていたので、そのあとに別タブが
     // 書いた控え（経過時間がマイナス）を期限切れとして消した。判定は片付けの中で時刻を取り、マイナスは消さない
-    it("🔴 片付けは、読み始めより後に書かれた（時刻が先の）控えを消さない", async () => {
+    it("🔴 片付けは、時刻が少し先（時刻合わせの小さな戻り）の控えは消さず、大きく先（時計の巻き戻し）なら消す", async () => {
         const mem = memoryIdb();
         vi.stubGlobal("indexedDB", mem.idb);
         try {
             const m = await import("../uploadDraft");
             m.allowUploadDraft();
-            await m.saveUploadDraft({ ...draftFor({ inspiredBy: "p1" }, "別タブで今書いた"), t: Date.now() + 60_000 });
-            await m.readUploadDraft("u1", Date.now() - 1000);
-            expect([...mem.data.keys()], "書いたばかりの控えを消した").toEqual([m.draftSlot({ inspiredBy: "p1" })]);
+            await m.saveUploadDraft({ ...draftFor({ inspiredBy: "p1" }, "少し先"), t: Date.now() + 60_000 });
+            await m.saveUploadDraft({ ...draftFor({ inspiredBy: "p2" }, "1日先"), t: Date.now() + 24 * 3600_000 });
+            await m.saveUploadDraft({ ...draftFor({ inspiredBy: "p3" }, "壊れた時刻"), t: Number.NaN });
+            await m.readUploadDraft("u1");
+            // 1日先・壊れた時刻は、戻さないのに消えもしないと原本の写真ごと残り続ける
+            expect([...mem.data.keys()], "少し先の控えを消した／巻き戻しの控えが残った").toEqual([m.draftSlot({ inspiredBy: "p1" })]);
         } finally {
             vi.unstubAllGlobals();
         }
