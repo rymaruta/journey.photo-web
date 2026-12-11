@@ -1684,6 +1684,10 @@ function UploadPageInner() {
      *
      * **フォーカスがまだ生きた要素にあるなら動かさない**（ヒーローの ✕ は残る・
      * 別の欄へ移った人を引き戻さない）。
+     *
+     * 写真を選ぶ入口の枠線は `focus-within` ではなく `has-[:focus-visible]` で
+     * 出す——`focus-within` は指やマウスで外した人にも効くので、ここでフォーカスを
+     * 渡すと、以前はキーボードの人にしか出なかった強調の枠が残っていた。
      */
     const focusAfterRemoveRef = useRef<string | null>(null);
     const stopBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -2081,7 +2085,7 @@ function UploadPageInner() {
                                     同じ定数**（`PHOTO_IMAGES_MAX`）から出す */}
                                 <label
                                     htmlFor="files-input"
-                                    className="flex-shrink-0 flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line text-white/70 cursor-pointer hover:border-accent focus-within:border-accent transition-colors"
+                                    className="flex-shrink-0 flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line text-white/70 cursor-pointer hover:border-accent has-[:focus-visible]:border-accent transition-colors"
                                     style={{ width: "64px", height: "80px", touchAction: "manipulation" }}
                                 >
                                     <PlusIcon className="w-5 h-5" />
@@ -2115,7 +2119,7 @@ function UploadPageInner() {
                            sr-only なら見た目はそのままで、Tab で届き Enter で開ける。 */
                         <label
                             htmlFor="files-input"
-                            className="flex flex-col items-center justify-center w-full rounded-2xl border-2 border-dashed border-line cursor-pointer hover:border-accent focus-within:border-accent transition-colors"
+                            className="flex flex-col items-center justify-center w-full rounded-2xl border-2 border-dashed border-line cursor-pointer hover:border-accent has-[:focus-visible]:border-accent transition-colors"
                             style={{ touchAction: "manipulation", minHeight: "180px" }}
                         >
                             <PhotoIcon className="w-10 h-10 text-white/40 mb-2" />
@@ -2598,6 +2602,9 @@ function UploadPageInner() {
                                 // 自分で潰していた。手本の `StoriesBar` も
                                 // disabled にせず名前だけ変えている
                                 aria-disabled={stopping}
+                                // 「投稿する」を Enter で押すとフォーカスがここへ移るので、
+                                // **押しっぱなしの Enter（自動の繰り返し）で止めない**
+                                onKeyDown={(e) => { if (e.repeat && e.key === "Enter") e.preventDefault(); }}
                                 className={`px-4 text-white/80 hover:text-white font-semibold rounded-full ring-1 ring-line transition-colors flex-shrink-0${stopping ? " opacity-50" : ""}`}
                                 style={{ touchAction: "manipulation", minHeight: "46px", fontSize: "15px" }}
                             >
