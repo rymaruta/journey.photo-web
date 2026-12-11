@@ -54,6 +54,7 @@ vi.mock("../../../../lib/utils/api", () => ({
 }));
 
 const UploadPage = (await import("../page")).default;
+const exifModule = await import("../../../../lib/utils/exif");
 
 /** `/upload/save` に送った本文（全部） */
 function savedBodies(): Record<string, unknown>[] {
@@ -194,6 +195,10 @@ describe("1件の投稿にまとめる", () => {
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
         await waitFor(() => expect(screen.getByRole("button", { name: /投稿する/ })).not.toBeDisabled());
         expect(savedBodies(), "やめたのに投稿が1件できている").toHaveLength(0);
+        // 保存の要求を出していないので、「保存されているかも」とは言わない
+        const infos = mockShowToast.mock.calls.map((c) => String(c[0]));
+        expect(infos).toContain("アップロードをやめました");
+        expect(infos.some((m) => m.startsWith("保存の途中でやめました"))).toBe(false);
     });
 
     // 🔴 2026-12-10 点検。やめた回、上げ終わった1枚目が「アップロード中」のまま
@@ -392,5 +397,37 @@ describe("まとめた保存の最中にやめる", () => {
         await waitFor(() => expect(savedBodies()).toHaveLength(2));
         expect(savedBodies()[1].key).toBe(savedBodies()[0].key);
         expect(presignSeq, "上げ直している").toBe(presignBefore);
+    });
+});
+
+describe("まとめた保存の要求を出す前にやめる", () => {
+    // 表紙の撮影情報を読んでいる間（`signal` を見ない待ち）にやめた回。
+    // 要求は出ていないので、送らず、「保存されているかも」とも言わない
+    it("保存を送らず、普通の「やめました」を出す", async () => {
+        // 1枚ずつの読み取り（2回）は通し、表紙の読み取り（3回目）で止める
+        let release: (() => void) | null = null;
+        let n = 0;
+        vi.mocked(exifModule.extractCameraExif).mockImplementation(async () => {
+            if (++n === 3) await new Promise<void>((r) => { release = r; });
+            return {};
+        });
+        try {
+            const { container } = render(<UploadPage />);
+            await pick(container, 2);
+            await userEvent.click(groupBox()!);
+            const btn = await screen.findByRole("button", { name: /投稿する/ });
+            await waitFor(() => expect(btn).not.toBeDisabled());
+            await userEvent.click(btn);
+            await waitFor(() => expect(release).not.toBeNull());
+            await userEvent.click(screen.getByRole("button", { name: "やめる" }));
+            release!();
+            await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+            expect(savedBodies(), "やめたのに保存を送っている").toHaveLength(0);
+            const infos = mockShowToast.mock.calls.map((c) => String(c[0]));
+            expect(infos).toContain("アップロードをやめました");
+            expect(infos.some((m) => m.startsWith("保存の途中でやめました"))).toBe(false);
+        } finally {
+            vi.mocked(exifModule.extractCameraExif).mockImplementation(async () => ({}));
+        }
     });
 });

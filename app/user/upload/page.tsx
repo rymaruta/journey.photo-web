@@ -1235,6 +1235,8 @@ function UploadPageInner() {
             let cancelled = false;
             /** まとめた保存の要求を送ったあとにやめた（サーバーで保存が通っているかもしれない） */
             let stoppedDuringGroupSave = false;
+            /** まとめた保存の要求を出して、まだ応答を受け取っていない */
+            let groupSaveSent = false;
             for (const item of pending) {
                 // **1枚ごとに見る。** 5枚選んで2枚目でやめたとき、残りを上げ始めない
                 if (signal.aborted) { cancelled = true; break; }
@@ -1516,6 +1518,10 @@ function UploadPageInner() {
                     const cameraExif = await extractCameraExif(c.file);
                     // 元の写真。1件にまとめる回は表紙の1回の保存に載せる
                     const inspiredId = inspiredCarrierRef.current.idToSend(c.id, inspired?.id);
+                    // **EXIF の読み取り（`signal` を見ない）の間にやめていたら、送らない。**
+                    // 送る前にやめた回を「保存されているかも」と言わないための印もここで立てる
+                    if (signal.aborted) throw new DOMException("cancelled", "AbortError");
+                    groupSaveSent = true;
                     const saveResponse = await apiFetch("/upload/save", {
                         method: "POST",
                         signal,
@@ -1551,6 +1557,8 @@ function UploadPageInner() {
                             })),
                         }),
                     });
+                    // 応答が来た＝通ったか断られたかは分かる（「保存されているかも」ではない）
+                    groupSaveSent = false;
                     if (!saveResponse.ok) {
                         if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(c.id);
                         throw new Error(await readApiError(saveResponse,
@@ -1580,7 +1588,11 @@ function UploadPageInner() {
                     if ((err as { name?: string } | null)?.name === "AbortError" || signal.aborted) {
                         for (const g of group) updateItem(g.item.id, { status: "pending", progress: 0, error: undefined });
                         cancelled = true;
-                        stoppedDuringGroupSave = true;
+                        // 要求を出したあと・応答が来る前にやめた回だけ（送る前にやめた回は、
+                        // 何も届いていないので普通の「やめました」でよい）。トークンを
+                        // 取り直す待ち（`userFetch` の中）は外から見えないので、その間に
+                        // やめた回もこちらに入る——文が「ことがあります」なのはそのため
+                        stoppedDuringGroupSave = groupSaveSent;
                     } else {
                         const msg = userFacingUploadError(err);
                         for (const g of group) updateItem(g.item.id, { status: "error", error: msg });
