@@ -386,3 +386,66 @@ describe("アップロード画面: 別の人に入れ替わったとき（f310f
         expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("やめました")), "新しい人に前の人の「やめました」を出した").toBe(false);
     });
 });
+
+describe("アップロード画面: 書きかけの控え（2026-12-10 点検）", () => {
+    const sample = () => ({
+        t: Date.now(), userId: "me", category: "", tags: "海", asOnePost: false,
+        items: [{ file: new File(["x"], "IMG_0100.jpg", { type: "image/jpeg" }), title: "前に書いた題", description: "", location: "" }],
+    });
+
+    // お題から開いた画面で控えを戻すと、控えのタグで丸ごと上書きしてお題のタグが消えていた
+    it("🔴 お題（?tag=）から開いても、控えを戻したあとにお題のタグが残る", async () => {
+        const { THEME_TAGS } = await import("../../../../lib/utils/weeklyTheme");
+        const { TAG_CHOICES } = await import("../../../../lib/utils/tagChoices");
+        const theme = THEME_TAGS.find((t) => TAG_CHOICES.includes(t) && t !== "海")!;
+        q.search = `tag=${encodeURIComponent(theme)}`;
+        draft.read.mockResolvedValue(sample());
+        render(<UploadPage />);
+        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(true));
+        const tags = (screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement).value;
+        expect(tags, "控えを戻したらお題のタグが消えた").toContain(theme);
+        expect(tags, "控えのタグも残す").toContain("海");
+    });
+
+    // 共同アルバムから開いた画面に、普通の画面で書いた写真が戻り、アルバムに入って仲間に見えていた
+    it("🔴 共同アルバム（?album=）から開いた画面には控えを戻さず、控えも書かない", async () => {
+        q.search = "album=a1";
+        draft.read.mockResolvedValue(sample());
+        const { container } = render(<UploadPage />);
+        await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+        expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました")), "アルバムの画面に書きかけを戻した").toBe(false);
+        expect(screen.queryByDisplayValue("前に書いた題")).toBeNull();
+        // この画面で選んで隠れても、控え（普通の画面の書きかけ）を上書きしない
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        await userEvent.upload(input, new File(["x"], "album.jpg", { type: "image/jpeg" }));
+        await hide();
+        expect(draft.save, "アルバムの写真を、アルバムを覚えない控えに書いた").not.toHaveBeenCalled();
+        expect(draft.clear).not.toHaveBeenCalled();
+    });
+
+    it("🔴 「この写真を見て撮影」（?inspiredBy=）から開いた画面にも控えを戻さない", async () => {
+        q.search = "inspiredBy=00000000-0000-4000-8000-000000000001";
+        draft.read.mockResolvedValue(sample());
+        render(<UploadPage />);
+        await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+        expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(false);
+    });
+
+    // 写真の撮影日を読み終える前に「下書き保存」を押せて、日付と座標を送らずに保存していた
+    it("🔴 下書き保存は、写真の撮影日を読み終えるまで押せない（押せば撮影日を送る）", async () => {
+        const exif = await import("../../../../lib/utils/exif");
+        let finish: (v: unknown) => void = () => undefined;
+        vi.mocked(exif.extractExifFromFile).mockImplementationOnce(() => new Promise((r) => { finish = r as (v: unknown) => void; }));
+        const { container } = render(<UploadPage />);
+        await ready();
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        await userEvent.upload(input, new File(["x"], "dated.jpg", { type: "image/jpeg" }));
+        const btn = await screen.findByRole("button", { name: "下書き保存" });
+        expect(btn, "撮影日を読む前に押せる").toBeDisabled();
+        await act(async () => { finish({ dateTimeOriginal: "2025-10-12T06:31:00" }); });
+        await waitFor(() => expect(btn).not.toBeDisabled());
+        await userEvent.click(btn);
+        await waitFor(() => expect(savedBody()).not.toBeNull());
+        expect(savedBody()!.date, "撮影日を送っていない").toBe("2025-10-12T06:31:00");
+    });
+});
