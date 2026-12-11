@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 
@@ -87,6 +87,46 @@ describe("アップロード画面: フォーカスの行き先", () => {
         expect(active()?.getAttribute("aria-label")).toBe("1枚目を削除");
     });
 
+    // 末尾を外したら**前**の写真へ。外す前の番号で見分ける（2枚目と3枚目は
+    // 外したあとも同じ番号のままなので、次と前を取り違えると名前が変わる）
+    it("末尾のサムネを外すと、前の写真の ✕ へ移る", async () => {
+        await pick(3);
+        const second = screen.getByRole("button", { name: "2枚目を削除" });
+        await userEvent.click(screen.getByRole("button", { name: "3枚目を削除" }));
+        await waitFor(() => expect(screen.queryByRole("button", { name: "3枚目を削除" })).toBeNull());
+        expect(active()).toBe(second);
+    });
+
+    it("真ん中のサムネを外すと、次の写真の ✕ へ移る", async () => {
+        await pick(3);
+        const third = screen.getByRole("button", { name: "3枚目を削除" });
+        await userEvent.click(screen.getByRole("button", { name: "2枚目を削除" }));
+        await waitFor(() => expect(screen.queryByRole("button", { name: "3枚目を削除" })).toBeNull());
+        // 3枚目だった ✕ が「2枚目」になり、フォーカスはその要素にある
+        expect(active()).toBe(third);
+        expect(active()?.getAttribute("aria-label")).toBe("2枚目を削除");
+    });
+
+    it("1枚だけのサムネの ✕ で外すと、写真を選ぶ入口へ移る", async () => {
+        await pick(1);
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await waitFor(() => expect(screen.queryByText(/全写真に適用/)).toBeNull());
+        expect(active()?.id).toBe("files-input");
+    });
+
+    // 画面がフォーカスを渡す先なので、枠は `:focus-visible` で出す。
+    // `focus-within` だと指やマウスで外した人にも強調の枠が残る
+    it("写真を選ぶ入口の枠は、指で外した人には出ない作り（focus-within を使わない）", async () => {
+        const container = await pick(1);
+        const holderOf = () => (container.querySelector("#files-input") as HTMLElement).closest("label")!;
+        expect(holderOf().className).toContain("has-[:focus-visible]:border-accent");
+        expect(holderOf().className).not.toContain("focus-within");
+        await userEvent.click(screen.getByRole("button", { name: "表示中の写真を外す" }));
+        await waitFor(() => expect(screen.queryByText(/全写真に適用/)).toBeNull());
+        expect(holderOf().className).toContain("has-[:focus-visible]:border-accent");
+        expect(holderOf().className).not.toContain("focus-within");
+    });
+
     it("最後の1枚を外すと、写真を選ぶ入口へ移る", async () => {
         await pick(1);
         await userEvent.click(screen.getByRole("button", { name: "表示中の写真を外す" }));
@@ -108,5 +148,38 @@ describe("アップロード画面: フォーカスの行き先", () => {
         await userEvent.click(stop);
         await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
         await waitFor(() => expect(active()?.textContent).toMatch(/投稿する/));
+    });
+
+    // **生きた要素にあるフォーカスは引き戻さない。** 上げている間に別の
+    // ボタンへ移った人を、止め終えたときに「投稿する」へ連れ戻さない
+    it("上げている間に別のボタンへ移っていたら、止め終えても動かさない", async () => {
+        vi.stubGlobal("fetch", vi.fn((_u: string, init?: RequestInit) => new Promise((_res, rej) => {
+            init?.signal?.addEventListener("abort", () => rej(new DOMException("cancelled", "AbortError")));
+        })));
+        await pick(1);
+        const post = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(post).not.toBeDisabled());
+        await userEvent.click(post);
+        const stop = await screen.findByRole("button", { name: "やめる" });
+        const close = screen.getByRole("button", { name: "投稿の作成をやめる" });
+        close.focus();
+        fireEvent.click(stop);
+        await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+        expect(active()).toBe(close);
+    });
+
+    it("押しっぱなしの Enter（繰り返し）では「やめる」が働かない", async () => {
+        vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+        await pick(1);
+        const post = await screen.findByRole("button", { name: /投稿する/ });
+        await waitFor(() => expect(post).not.toBeDisabled());
+        await userEvent.click(post);
+        const stop = await screen.findByRole("button", { name: "やめる" });
+        const repeat = new KeyboardEvent("keydown", { key: "Enter", repeat: true, bubbles: true, cancelable: true });
+        stop.dispatchEvent(repeat);
+        expect(repeat.defaultPrevented).toBe(true);
+        const first = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+        stop.dispatchEvent(first);
+        expect(first.defaultPrevented).toBe(false);
     });
 });
