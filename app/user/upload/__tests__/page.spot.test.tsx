@@ -20,6 +20,8 @@ vi.mock("../../../../lib/utils/uploadDraft", () => ({
     readUploadDraft: (uid: string) => draft.read(uid),
     clearUploadDraft: async () => undefined,
     allowUploadDraft: () => undefined,
+    // 置き場の鍵は本物と同じ決め方（行き先ごと・`lib/utils/uploadDraft.ts`）
+    draftSlot: (d: { albumId?: string; inspiredBy?: string }) => (d.albumId || d.inspiredBy ? `current:${d.albumId ?? ""}:${d.inspiredBy ?? ""}` : "current"),
 }));
 
 vi.mock("next/navigation", () => ({
