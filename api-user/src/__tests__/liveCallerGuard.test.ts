@@ -99,6 +99,7 @@ const EXCLUDED: Array<{ route: string; reason: string; stillChecks?: [file: stri
     { route: "DELETE /user/trips/{planId}", reason: "削除の系統" },
     { route: "DELETE /user/trunk/labels/{id}", reason: "削除の系統。trunk の口は DELETE 以外を確かめる" },
     { route: "DELETE /photos/{id}/comments/{commentId}", reason: "削除の系統" },
+    { route: "DELETE /user/comments/{id}/{commentId}/like", reason: "削除の系統（コメントのいいねを外す）" },
     { route: "DELETE /users/{uid}/follow", reason: "削除の系統（フォローを外す）" },
     { route: "DELETE /users/{id}/block", reason: "削除の系統（ブロックを外す）" },
     { route: "DELETE /user/devices", reason: "端末の登録の解除（退会した端末から通知の宛先を外せるように）" },
