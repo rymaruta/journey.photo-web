@@ -180,3 +180,20 @@ functions:
             type: jwt
             id:
               Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 夜のいいねとフォローを朝に1通にまとめて送る（2026-12-12・`src/nightSummary.ts`）。**毎時 0 分**に動き、
+  # その人の時間で朝（7 時から 22 時台）になった人にだけ送る（時間帯は人ごとに違うので、毎時見る）。
+  # 読み書きは写真の表だけ（控えの 16 行・端末の行・ベル・ブロック）なので、既定の役で足りる
+  sendNightSummaries:
+    handler: src/nightSummary.sendNightSummaries
+    # 控えの人数が多い朝でも回りきるように長めにする（1人あたり GetItem 数回と送信1回）
+    timeout: 300
+    environment:
+      # プッシュの鍵は「送る関数」にだけ配る（provider に置かない・IAM-2）
+      APNS_KEY_ID: ${param:apnsKeyId, ''}
+      APNS_TEAM_ID: ${param:apnsTeamId, ''}
+      APNS_PRIVATE_KEY: ${param:apnsPrivateKey, ''}
+      APNS_TOPIC: ${param:apnsTopic, ''}
+      APNS_HOST: ${param:apnsHost, ''}
+    events:
+      - schedule: cron(0 * * * ? *)

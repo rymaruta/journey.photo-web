@@ -29,12 +29,19 @@ export type Comment = {
      * 並びは今までどおり時刻順で、画面が「返信」として1段下げて出す
      */
     replyTo?: CommentReplyTo;
+    /**
+     * **このコメントにいいねした人の id**（2026-12-12・コメントにいいね）。いいねがあるときだけ持つ。
+     * 既にある行の種類（`comments#<写真ID>` の要素）に足した新しい欄で、表も索引も足していない。
+     * 書くのは `commentLikes.ts` だけ。🔴 **画面へはこの一覧を返さない**（誰が押したかは見せない）。
+     * 読む口は `toClientComment` で数と「自分が押したか」「投稿した人が押したか」に置き換える
+     */
+    likedBy?: string[];
 };
 
 export type CommentReplyTo = { id: string; uid: string; name: string };
 
-/** 受け取った返信先の id の形（`uuidv4`）。形の違う値は断る */
-const COMMENT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+/** 受け取った返信先の id の形（`uuidv4`）。形の違う値は断る。コメントへのいいね（`commentLikes.ts`）も使う */
+export const COMMENT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
  * 返信の相手を決める。**相手のコメントがもう無い（消された・輪から落ちた）なら返信にしない**
@@ -77,7 +84,7 @@ const TEXT_MAX = 500;
  * 350KB は 400KB に対して 50KB の余白（id・photoId・updatedAt と、
  * DynamoDB が属性名ぶんに使う分）。
  */
-const ITEM_BUDGET_BYTES = 350 * 1024;
+export const ITEM_BUDGET_BYTES = 350 * 1024;
 
 /**
  * `next` を足しても収まるように、**古い方から**落とす件数を返す。
@@ -90,9 +97,9 @@ export function overBudgetCount(existing: readonly Comment[], next: Comment): nu
     return drop;
 }
 
-const commentsId = (photoId: string) => `comments#${photoId}`;
+export const commentsId = (photoId: string) => `comments#${photoId}`;
 
-async function readComments(photoId: string, consistent = false): Promise<Comment[]> {
+export async function readComments(photoId: string, consistent = false): Promise<Comment[]> {
     // やり直しのときだけ強整合で読む。既定の結果整合だと、競合した直後の
     // 読み直しが**競合前の状態**を返し、同じ長さでまた条件が外れる
     // （待ち時間ゼロで即読み直すので当たりやすい）。上限の健全性は条件式が
@@ -104,6 +111,40 @@ async function readComments(photoId: string, consistent = false): Promise<Commen
     }));
     const items = res.Item?.items;
     return Array.isArray(items) ? (items as Comment[]) : [];
+}
+
+/** 要素が持ついいねした人の id（壊れた値は数えない）。`commentLikes.ts` も使う */
+export function likersOf(c: Pick<Comment, "likedBy">): string[] {
+    return Array.isArray(c.likedBy) ? c.likedBy.filter((x): x is string => typeof x === "string") : [];
+}
+
+/** 画面へ返すコメントの形。いいねの一覧の代わりに、数と2つの印を持つ */
+export type ClientComment = Omit<Comment, "likedBy"> & {
+    /** いいねの数（無ければ 0） */
+    likeCount: number;
+    /** 読んでいる本人がいいねしたか。未認証の口では必ず false */
+    likedByMe: boolean;
+    /** 写真を投稿した人がいいねしたか（画面の「投稿した人がいいね」の印） */
+    likedByOwner: boolean;
+};
+
+/**
+ * 保存している形を、画面へ返す形にする。**`likedBy`（いいねした人の id の一覧）は返さない**。
+ *
+ * `viewerId` が無い（未認証の口）と `likedByMe` は必ず false。未認証の口は共有キャッシュ
+ * （`s-maxage`）に載るので、人ごとに違う値を入れると他人の状態が配られる。
+ * `likedByOwner` は誰が読んでも同じ値なので、どちらの口でも返す
+ */
+export function toClientComment<T extends Comment>(c: T, viewerId: string | undefined, ownerId: string | undefined): Omit<T, "likedBy"> & ClientComment {
+    const likers = likersOf(c);
+    const rest: Omit<T, "likedBy"> & { likedBy?: unknown } = { ...c };
+    delete rest.likedBy;
+    return {
+        ...rest,
+        likeCount: likers.length,
+        likedByMe: viewerId !== undefined && likers.includes(viewerId),
+        likedByOwner: ownerId !== undefined && ownerId !== "" && likers.includes(ownerId),
+    };
 }
 
 /**
@@ -122,7 +163,7 @@ async function commentsResponse(photoId: string, viewerId: string | undefined, l
         // 「不適切なコメントが付いたので非公開にする」が効かない状態。
         const photoRes = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId } }));
         const photo = photoRes.Item as {
-            src?: string; published?: boolean; story?: boolean; userId?: string; audience?: unknown;
+            src?: string; published?: boolean; story?: boolean; userId?: string; uploadedBy?: string; audience?: unknown;
         } | undefined;
         if (!photo?.src || photo.published === false || photo.story === true) {
             return jsonError(404, "写真が見つかりません");
@@ -156,15 +197,18 @@ async function commentsResponse(photoId: string, viewerId: string | undefined, l
             ...items.map((c) => c.uid),
             ...items.map((c) => c.replyTo?.uid).filter((u): u is string => typeof u === "string"),
         ]));
-        const safeItems = gone.size === 0
-            ? items
-            : items.map((c) => {
-                const replyTo = c.replyTo && gone.has(c.replyTo.uid)
-                    ? { ...c.replyTo, name: DELETED_USER_NAME, deleted: true }
-                    : c.replyTo;
-                const base = replyTo === c.replyTo ? c : { ...c, replyTo };
-                return gone.has(c.uid) ? { ...base, name: DELETED_USER_NAME, deleted: true } : base;
-            });
+        // いいねは数と印だけにして返す（`toClientComment`。いいねした人の id の一覧は返さない）。
+        // 持ち主は `userId ?? uploadedBy`（postComment・deleteComment と同じ）
+        const ownerRaw = photo.userId ?? photo.uploadedBy;
+        const ownerId = ownerRaw ? String(ownerRaw) : undefined;
+        const safeItems = items.map((c) => {
+            const replyTo = c.replyTo && gone.has(c.replyTo.uid)
+                ? { ...c.replyTo, name: DELETED_USER_NAME, deleted: true }
+                : c.replyTo;
+            const base = replyTo === c.replyTo ? c : { ...c, replyTo };
+            const masked = gone.has(c.uid) ? { ...base, name: DELETED_USER_NAME, deleted: true } : base;
+            return toClientComment(masked, viewerId, ownerId);
+        });
         // 未認証の口は誰に対しても同じ答えなので共有キャッシュに載せてよい。
         // 認証つきの口は**利用者ごとの答え**（絞った写真を読めるかが人で違う）
         return json(200, { items: safeItems, count: all.length }, {
@@ -507,7 +551,8 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             });
         }
 
-        return json(200, { comment });
+        // 読む口と同じ形で返す（いいねは 0・印は false。書いたばかりなので誰も押していない）
+        return json(200, { comment: toClientComment(comment, uid, owner) });
     } catch (e) {
         console.error("postComment error:", e);
         return jsonError(500, "投稿に失敗しました");

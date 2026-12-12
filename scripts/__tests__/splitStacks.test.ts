@@ -36,9 +36,14 @@ const MOVED: Record<string, string[]> = {
         "src/albums.createAlbum", "src/albums.listAlbums", "src/albums.renameAlbum", "src/albums.deleteAlbum",
         "src/albums.createInvite", "src/albums.revokeInvite", "src/albums.joinAlbum", "src/albums.getInvite",
     ],
-    "serverless.trips.yml": ["src/tripPlans.getMyTrips", "src/tripPlans.createTrip", "src/tripPlans.updateTrip", "src/tripPlans.deleteTrip"],
+    // お金のメモ（`src/tripMoney.handler`）は移したのではなく新しい口。同じまとまりなので同じスタックに置く
+    "serverless.trips.yml": [
+        "src/tripPlans.getMyTrips", "src/tripPlans.createTrip", "src/tripPlans.updateTrip", "src/tripPlans.deleteTrip", "src/tripMoney.handler",
+    ],
     "serverless.notifications.yml": [
         "src/notifications.getNotifications", "src/notifications.readNotifications", "src/devices.registerDevice", "src/devices.unregisterDevice",
+        // 夜の知らせを朝にまとめる毎時の仕事は、移したのではなく新しい関数（2026-12-12）
+        "src/nightSummary.sendNightSummaries",
     ],
     "serverless.trunk.yml": ["src/trunk.handler"],
     "serverless.stories.yml": [
@@ -55,6 +60,8 @@ const MOVED: Record<string, string[]> = {
     "serverless.trip-ai.yml": ["src/tripAi.handler"],
     // 移したのではなく新しい口（グループの DM・札 journey.photo-ios#582）。同じ段で配り、provider をそろえる決まりに乗せる
     "serverless.groups.yml": ["src/groups.handler"],
+    // 移したのではなく新しい口（コメントにいいね・2026-12-12）。同じ段で配り、provider をそろえる決まりに乗せる
+    "serverless.comments.yml": ["src/commentLikes.likeComment", "src/commentLikes.unlikeComment"],
 };
 
 /**
