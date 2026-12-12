@@ -263,8 +263,17 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 **写真**
 `PUT,DELETE /photos/{id}` / `POST,DELETE /photos/{id}/like` /
 `POST,DELETE /photos/{id}/save` / `POST,DELETE /photos/{id}/comments`（と
-`DELETE /photos/{id}/comments/{commentId}`）/ `POST /photos/{id}/report` /
+`DELETE /photos/{id}/comments/{commentId}`）/ `POST,DELETE /user/comments/{id}/{commentId}/like`（コメントにいいね。下の「コメントにいいね」）/ `POST /photos/{id}/report` /
 `GET /user/inspired/{id}`（「この写真を見て撮影」の元の写真の要約。決まりと形は `docs/inspired-by.md`）※2026-10-14 追加・**本番未反映**
+
+**コメントにいいね**（2026-12-12、`api-user/src/commentLikes.ts`、別のスタック `serverless.comments.yml`）:
+`POST` で付け、`DELETE` で外す。どちらも何度押しても同じ結果で、応答は `{ "liked": true|false, "likeCount": 数 }`（本文は送らない）。
+`{id}` は写真の id、`{commentId}` はコメントの id。知らせ（ベル）は送らない。
+付けるときは、写真が見られない、写真の持ち主にブロックされている、コメントが無い、コメントを書いた人とどちらかの向きでブロックの関係がある、のどれも 404。
+1件に 500 までで、越える分は 429。外すのはブロックの関係があっても通す（写真が見られない相手には、外したうえで 404）。
+コメント一覧（`GET /photos/{id}/comments` と `GET /user/comments/{id}`）と投稿（`POST /photos/{id}/comments` の `comment`）の各コメントに、
+`likeCount`（数）、`likedByMe`（自分が押したか。未認証の口では必ず false）、`likedByOwner`（写真を投稿した人が押したか）が付く。
+いいねした人の id の一覧は返さない
 
 **通報の知らせ**（2026-12-10 札 journey.photo-ios#850・`api-user/src/reportNotice.ts`）: 写真・人・ストーリーの返信・ストーリーの答え・DM・グループ・旅行プランの会話の通報は、
 初めての通報（行の上書きでないとき）に、運営の窓口へ SES でメールを1通送る。DM・グループ・旅行プランの会話は、指す通の id が変わった押し直しでも送る（2026-12-10 判断）。本文は種類・理由・相手の id・通報の行の名前だけ。

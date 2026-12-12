@@ -623,7 +623,7 @@ jobs:
       - name: Serverless deploy（user API から移した機能・別スタック）
         working-directory: api-user
         env:
-          STACKS: serverless.albums.yml serverless.trips.yml serverless.notifications.yml serverless.trunk.yml serverless.stories.yml serverless.dm.yml serverless.groups.yml
+          STACKS: serverless.albums.yml serverless.trips.yml serverless.notifications.yml serverless.trunk.yml serverless.stories.yml serverless.dm.yml serverless.groups.yml serverless.comments.yml
           APPSTORE_ENVIRONMENTS: ${{ needs.config.outputs.appStoreEnvironments }}
           APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
           APNS_KEY_ID: ${{ needs.config.outputs.apnsKeyId }}
@@ -634,7 +634,7 @@ jobs:
           # 宛先は `deploy.yml` の `contactEmail` から読む（`scripts/report-notice-params.sh`・本番だけ）
           SIGNIN_EMAIL_ENABLED: ${{ vars.SIGNIN_EMAIL_ENABLED }}
           SIGNIN_EMAIL_FROM: ${{ vars.SIGNIN_EMAIL_FROM }}
-        # 7 つで 5 分前後
+        # 7 つで 5 分前後（2026-12-12 にコメントのスタックを足して 8 つ）
         timeout-minutes: 12
         run: |
           set -euo pipefail
