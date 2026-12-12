@@ -39,6 +39,8 @@ const MOVED: Record<string, string[]> = {
     "serverless.trips.yml": ["src/tripPlans.getMyTrips", "src/tripPlans.createTrip", "src/tripPlans.updateTrip", "src/tripPlans.deleteTrip"],
     "serverless.notifications.yml": [
         "src/notifications.getNotifications", "src/notifications.readNotifications", "src/devices.registerDevice", "src/devices.unregisterDevice",
+        // 夜の知らせを朝にまとめる毎時の仕事は、移したのではなく新しい関数（2026-12-12）
+        "src/nightSummary.sendNightSummaries",
     ],
     "serverless.trunk.yml": ["src/trunk.handler"],
     "serverless.stories.yml": [

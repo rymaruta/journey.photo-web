@@ -74,16 +74,21 @@ export const normalizeDeviceToken = (v: string) => v.trim().toLowerCase();
  * `NOTIF_STORY_REPLY`・`NOTIF_BADGE` しか持っていない（2026-11-15 に `testflight/1.0.87` の
  * `Localizable.strings` で確かめた）。
  *
+ * - 段 3（2026-12-12）: 夜のいいねとフォローを朝にまとめる知らせの鍵（`notify.ts` の `NIGHT_LOC_KEYS`）を持つ。
+ *   夜の間に知らせを止めて朝にまとめるのは、この段の端末だけ（`nightQueue.ts`）。段 2 の鍵も持つ
  * - 段 2: 2026-11-11 の鍵（`NOTIF_COMMENT_REPLY`・`NOTIF_STORY_MENTION`・`NOTIF_STORY_SHARE`）を持つ。
  *   アプリは 1.1.82 から鍵を持つが、`pushKeys` を送るのは札 #618 の版から
  * - 送らない古いアプリは段 1。段 2 の種類はその端末には送らない（一覧には積むので、開けば見える）
  *
- * 2026-11-15 判断: **持ち主の行（`devices#<uid>`）に、段 2 の端末だけの Set（`keys2Tokens`）を足す。**
+ * 2026-11-15 判断: **持ち主の行（`devices#<uid>`）に、段ごとの端末の Set（`keys2Tokens`・`keys3Tokens`）を足す。**
  * 新しい表・索引・行は作らない。登録の書き込み（`ADD #tokens`）と同じ1回に `ADD` を足すだけで、
  * 送る側も今と同じ1回の GetItem で読む（読み書きの回数は増えない）
  */
-export const PUSH_KEYS_LATEST = 2;
+export const PUSH_KEYS_LATEST = 3;
 const KEYS2_ATTR = "keys2Tokens";
+const KEYS3_ATTR = "keys3Tokens";
+/** 端末の時間帯（IANA の名前。夜の判定に使う・`nightQueue.ts`）。同じ `devices#<uid>` の行に置く */
+const TZ_ATTR = "tz";
 
 /** Set か配列を文字列の配列に（lib-dynamodb は DynamoDB の Set を JS の Set にして返す） */
 function stringsOf(v: unknown): string[] {
@@ -91,28 +96,79 @@ function stringsOf(v: unknown): string[] {
     return Array.isArray(v) ? v.map(String) : [];
 }
 
-/** 持ち主の行を読む。`tokens` と、段 2 の端末（`keys2Tokens`） */
-async function deviceRow(uid: string, consistent: boolean): Promise<{ tokens: string[]; keys2: Set<string> }> {
+/**
+ * 時間帯の名前（`Asia/Tokyo` など）として使えるか。**使えないものは保存しない**
+ * （夜の判定で投げると、その人の知らせが止まる）
+ */
+export function isTimeZone(v: unknown): v is string {
+    if (typeof v !== "string" || v.length === 0 || v.length > 64) return false;
+    try {
+        new Intl.DateTimeFormat(undefined, { timeZone: v });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** 持ち主の行に入っている、送り先を決めるのに要るもの（1回の GetItem で読む） */
+export type DeviceRow = {
+    tokens: string[];
+    /** 段 2 の鍵を持つ端末 */
+    keys2: Set<string>;
+    /** 段 3 の鍵を持つ端末（夜の知らせを朝にまとめる端末） */
+    keys3: Set<string>;
+    /** 端末が知らせた時間帯。知らせていなければ無い */
+    tz?: string;
+};
+
+const EMPTY_ROW = (): DeviceRow => ({ tokens: [], keys2: new Set(), keys3: new Set() });
+
+/** 持ち主の行を読む。`tokens` と、段ごとの端末と、時間帯 */
+async function deviceRow(uid: string, consistent: boolean): Promise<DeviceRow> {
     const res = await ddb.send(new GetCommand({
         TableName: PHOTOS_TABLE,
         Key: { id: devicesId(uid) },
-        ProjectionExpression: "#tokens, #k2",
-        ExpressionAttributeNames: { "#tokens": "tokens", "#k2": KEYS2_ATTR },
+        ProjectionExpression: "#tokens, #k2, #k3, #tz",
+        ExpressionAttributeNames: { "#tokens": "tokens", "#k2": KEYS2_ATTR, "#k3": KEYS3_ATTR, "#tz": TZ_ATTR },
         ...(consistent ? { ConsistentRead: true } : {}),
     }));
-    return { tokens: stringsOf(res.Item?.tokens), keys2: new Set(stringsOf(res.Item?.[KEYS2_ATTR])) };
+    const tz = res.Item?.[TZ_ATTR];
+    return {
+        tokens: stringsOf(res.Item?.tokens),
+        keys2: new Set(stringsOf(res.Item?.[KEYS2_ATTR])),
+        keys3: new Set(stringsOf(res.Item?.[KEYS3_ATTR])),
+        ...(isTimeZone(tz) ? { tz } : {}),
+    };
+}
+
+/**
+ * その人の送り先を、段と時間帯ごと1回で読む（`notify.ts` の送信が使う）。引けなければ空
+ */
+export async function deviceTargets(uid: string, consistent = false): Promise<DeviceRow> {
+    try {
+        return await deviceRow(uid, consistent);
+    } catch (e) {
+        console.error(`deviceTargets: 端末を引けませんでした（${uid}）:`, e);
+        return EMPTY_ROW();
+    }
+}
+
+/** その段以上の鍵を持つ端末だけ（段 1 は全部） */
+export function tokensAtLevel(row: DeviceRow, minPushKeys = 1): string[] {
+    if (minPushKeys >= 3) return row.tokens.filter((t) => row.keys3.has(t));
+    if (minPushKeys >= 2) return row.tokens.filter((t) => row.keys2.has(t));
+    return row.tokens;
 }
 
 /**
  * その人の端末トークン。引けなければ空（通知が飛ばないだけ）。
  *
- * `minPushKeys` が 2 なら、**段 2 の鍵を持つアプリの端末だけ**（`PUSH_KEYS_LATEST` の注記）。
+ * `minPushKeys` が 2 以上なら、**その段の鍵を持つアプリの端末だけ**（`PUSH_KEYS_LATEST` の注記）。
  * 古いアプリの端末に、鍵の文字列がそのまま出る通知を送らないため
  */
 export async function deviceTokens(uid: string, consistent = false, minPushKeys = 1): Promise<string[]> {
     try {
-        const row = await deviceRow(uid, consistent);
-        return minPushKeys >= 2 ? row.tokens.filter((t) => row.keys2.has(t)) : row.tokens;
+        return tokensAtLevel(await deviceRow(uid, consistent), minPushKeys);
     } catch (e) {
         console.error(`deviceTokens: 端末を引けませんでした（${uid}）:`, e);
         return [];
@@ -149,13 +205,17 @@ export const registerDevice: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
     const gone = await assertLiveCaller(userId);
     if (gone) return gone;
 
-    const parsed = readJsonBody<{ token?: unknown; pushKeys?: unknown }>(event);
+    const parsed = readJsonBody<{ token?: unknown; pushKeys?: unknown; timeZone?: unknown }>(event);
     if (!parsed.ok) return parsed.response;
     const body = parsed.body;
     const token = typeof body.token === "string" ? normalizeDeviceToken(body.token) : "";
     if (!isDeviceToken(token)) return jsonError(400, "端末のトークンが不正です");
     // 文言の段（`PUSH_KEYS_LATEST`）。数でなければ段 1（古いアプリは送らない）
-    const keys2 = typeof body.pushKeys === "number" && body.pushKeys >= 2;
+    const level = typeof body.pushKeys === "number" ? body.pushKeys : 1;
+    const keys2 = level >= 2;
+    const keys3 = level >= 3;
+    // 端末の時間帯（夜の判定に使う）。**使えない値は黙って捨てる**（登録は止めない。無ければ日本の時間で見る）
+    const tz = isTimeZone(body.timeZone) ? body.timeZone : undefined;
 
     try {
         // **先に前の持ち主から外す。** 逆引きの行を自分に書き換え、
@@ -168,20 +228,27 @@ export const registerDevice: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
         await ddb.send(new UpdateCommand({
             TableName: PHOTOS_TABLE,
             Key: { id: devicesId(userId) },
-            // 段 2 のアプリなら、同じ書き込みで `keys2Tokens` にも足す（書き込みの回数は増えない）
-            UpdateExpression: keys2
-                ? "ADD #tokens :token, #k2 :token SET uid = :uid, updatedAt = :now"
-                : "ADD #tokens :token SET uid = :uid, updatedAt = :now",
-            ExpressionAttributeNames: { "#tokens": "tokens", ...(keys2 ? { "#k2": KEYS2_ATTR } : {}) },
+            // 段 2・段 3 のアプリなら、同じ書き込みで `keys2Tokens`・`keys3Tokens` にも足す。
+            // 時間帯も同じ書き込みで置く（書き込みの回数は増えない）
+            UpdateExpression:
+                `ADD #tokens :token${keys2 ? ", #k2 :token" : ""}${keys3 ? ", #k3 :token" : ""} `
+                + `SET uid = :uid, updatedAt = :now${tz ? ", #tz = :tz" : ""}`,
+            ExpressionAttributeNames: {
+                "#tokens": "tokens",
+                ...(keys2 ? { "#k2": KEYS2_ATTR } : {}),
+                ...(keys3 ? { "#k3": KEYS3_ATTR } : {}),
+                ...(tz ? { "#tz": TZ_ATTR } : {}),
+            },
             ExpressionAttributeValues: {
                 ":token": new Set([token]),
                 ":uid": userId,
                 ":now": new Date().toISOString(),
+                ...(tz ? { ":tz": tz } : {}),
             },
         }));
         // **溢れたら古い方を落とす。** 落とせなくても登録は成功で返す
         // （送る側が重くなるだけで、通知は届く）
-        await trimTokens(userId, token, keys2);
+        await trimTokens(userId, token, { keys2, keys3 });
     } catch (e) {
         console.error(`registerDevice error（${userId}）:`, e);
         return jsonError(500, "登録できませんでした");
@@ -196,7 +263,7 @@ export const registerDevice: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
  * **今の1台を残して、残りから溢れたぶんを外す**のが唯一安全な形
  * （無効なトークンは APNs の 410 で自然に消えていく）。
  */
-async function trimTokens(uid: string, keep: string, keepIsKeys2: boolean): Promise<void> {
+async function trimTokens(uid: string, keep: string, keepLevel: { keys2: boolean; keys3: boolean }): Promise<void> {
     // **強整合で読む。** いま `ADD` した1台が見えない読みが返ると件数が
     // 1少なく見えて切り詰めが飛ぶ／2台がほぼ同時に登録すると同じ古い
     // 断面から各々 `extra` を計算して 10 未満まで削る
@@ -205,20 +272,34 @@ async function trimTokens(uid: string, keep: string, keepIsKeys2: boolean): Prom
     const extra = tokens.length <= DEVICES_MAX ? []
         : tokens.filter((t) => t !== keep).slice(0, tokens.length - DEVICES_MAX);
     if (extra.length > 0) await forgetTokens(uid, extra);
-    // 段 2 の印の掃除（2026-11-15 札 #618）。**印が実際に在るときだけ** DELETE を書く
+    // 段 2・段 3 の印の掃除（2026-11-15 札 #618・段 3 は 2026-12-12）。**印が実際に在るときだけ** DELETE を書く
     // （無い行に書きに行かない＝古いアプリの登録で書き込みを増やさない）:
-    //   - 同じ端末に古いアプリを入れ直した（段 1 で登録し直した）→ その端末を印から外す
+    //   - 同じ端末に古いアプリを入れ直した（低い段で登録し直した）→ その端末を印から外す
     //   - `tokens` から外れた端末（410・溢れ・別の人へ移った）の印 → 外す（印が際限なく残らない）
     const alive = new Set(tokens.filter((t) => !extra.includes(t)));
-    const stale = [...row.keys2].filter((t) => !alive.has(t) || (t === keep && !keepIsKeys2));
-    if (stale.length === 0) return;
+    const staleOf = (marked: Set<string>, keepMarked: boolean) =>
+        [...marked].filter((t) => !alive.has(t) || (t === keep && !keepMarked));
+    const stale2 = staleOf(row.keys2, keepLevel.keys2);
+    const stale3 = staleOf(row.keys3, keepLevel.keys3);
+    if (stale2.length === 0 && stale3.length === 0) return;
+    // 両方あっても書き込みは1回にまとめる
+    const parts = [
+        ...(stale2.length > 0 ? ["#k2 :stale"] : []),
+        ...(stale3.length > 0 ? ["#k3 :stale3"] : []),
+    ];
     await ddb.send(new UpdateCommand({
         TableName: PHOTOS_TABLE,
         Key: { id: devicesId(uid) },
-        UpdateExpression: "DELETE #k2 :stale",
-        ExpressionAttributeNames: { "#k2": KEYS2_ATTR },
-        ExpressionAttributeValues: { ":stale": new Set(stale) },
-    })).catch((e) => console.error(`trimTokens: 段 2 の印を外せませんでした（${uid}）:`, e));
+        UpdateExpression: `DELETE ${parts.join(", ")}`,
+        ExpressionAttributeNames: {
+            ...(stale2.length > 0 ? { "#k2": KEYS2_ATTR } : {}),
+            ...(stale3.length > 0 ? { "#k3": KEYS3_ATTR } : {}),
+        },
+        ExpressionAttributeValues: {
+            ...(stale2.length > 0 ? { ":stale": new Set(stale2) } : {}),
+            ...(stale3.length > 0 ? { ":stale3": new Set(stale3) } : {}),
+        },
+    })).catch((e) => console.error(`trimTokens: 段の印を外せませんでした（${uid}）:`, e));
 }
 
 /**
