@@ -61,6 +61,8 @@ provider:
                 - trips#*
                 - tripsjoined#*
                 - tripchat#*
+                # お金のメモ（`tripMoney.ts`）。最後の1人が抜けた、退会したときに、プランと一緒に消す（`deleteSharedTripRows`）
+                - tripmoney#*
                 - invite#*
         # **読むだけの行**（2026-11-12 確かめ役の指摘8: 前は DM の会話・ブロックにも書けた）。
         # DM の会話（直接共有の門）・ブロック（3つの行）・端末の宛先（知らせ）

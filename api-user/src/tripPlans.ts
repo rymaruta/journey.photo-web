@@ -72,7 +72,7 @@ import { tripChatKey, appendTripChat, addedMessages } from "./tripChat";
  */
 
 /** 旅行プランの一覧（`trips#<uid>`）。新しい順 */
-const tripsId = (uid: string) => `trips#${uid}`;
+export const tripsId = (uid: string) => `trips#${uid}`;
 
 /** 1人が持てるプランの数。**超えたら断る**（古い方を落とさない） */
 export const TRIPS_MAX = 50;
@@ -406,6 +406,13 @@ export const deleteTrip: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     // 写しだけを消して共有の行が残り、一覧の口に出続けた）
     try {
         const shared = await readSharedTrip(planId, true);
+        // 共有していないプランを消したら、お金のメモの行も消す（共有したプランは `deleteSharedTripRows` が消す）。
+        // **自分の一覧から消せたときだけ**（他人の planId を送ってメモを消させない）。消せなくてもプランは消えている
+        // ので失敗にはしない（残った行は、読める人がいないので誰にも見えない）
+        if (!shared && inOwn) {
+            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: tripMoneyKey(planId) } }))
+                .catch((e) => console.error(`deleteTrip: お金のメモを消せませんでした（${planId}）:`, (e as { name?: string })?.name));
+        }
         if (!shared || !isTripMember(shared, userId)) return res;
         if (shared.ownerId === userId) await deleteSharedTripRows(planId);
         else await removeTripMember(planId, userId);
@@ -556,6 +563,11 @@ async function writeTrips(
 
 /** 共有したプランの本体 */
 export const tripKey = (planId: string) => `trip#${planId}`;
+/**
+ * プランのお金のメモ（`tripMoney.ts`）。共有していないプランにも、共有したプランにも同じ鍵で1行。
+ * プランを消すときは、この行も一緒に消す（`deleteTrip`・`deleteSharedTripRows`・`purgeOwnTripMoney`）
+ */
+export const tripMoneyKey = (planId: string) => `tripmoney#${planId}`;
 /** その人が入っている共有プランの一覧 */
 export const tripsJoinedKey = (uid: string) => `tripsjoined#${uid}`;
 
@@ -972,6 +984,7 @@ export async function deleteSharedTripRows(planId: string): Promise<void> {
     const row = await readSharedTrip(planId, true);
     await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: tripKey(planId) } }));
     await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: tripChatKey(planId) } }));
+    await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: tripMoneyKey(planId) } }));
     // 生きているリンクと、取り消したリンク（2026-11-12 指摘5: 取り消した招待の行が残っていた）
     const live = row?.inviteToken && isValidInviteToken(row.inviteToken) ? [row.inviteToken] : [];
     for (const token of new Set([...live, ...pastInviteTokensOf(row)])) {
@@ -981,5 +994,18 @@ export async function deleteSharedTripRows(planId: string): Promise<void> {
     for (const m of memberIdsOf(row)) {
         await joinIndexRemove(m, planId)
             .catch((e) => console.error(`deleteSharedTripRows: 一覧から外せませんでした（${m}）:`, (e as { name?: string })?.name));
+    }
+}
+
+/**
+ * 退会（`account.ts` から）: 共有していない自分のプランのお金のメモの行を消す。`trips#<uid>` を消す**前**に呼ぶ
+ * （消したあとでは planId を辿れない）。共有したプランの行は `purgeTripSharesFor` に任せる（仲間が残れば
+ * メモも残す。最後の1人なら `deleteSharedTripRows` が消す）。共有する途中で落ちて両方に在るプランも、共有の方に任せる
+ */
+export async function purgeOwnTripMoney(uid: string): Promise<void> {
+    const own = await readUserRows(tripsId(uid), isStoredTripPlan, `trips#${uid}`, true);
+    for (const { planId } of own) {
+        if (!isPlanId(planId) || await readSharedTrip(planId, true)) continue;
+        await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: tripMoneyKey(planId) } }));
     }
 }
