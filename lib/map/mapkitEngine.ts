@@ -67,7 +67,6 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
     map.colorScheme = mk.Map.ColorSchemes?.Dark ?? "dark";
 
     let destroyed = false;
-    let lastZoom = startView.zoom;
     /** 人の入力（指・ホイール・キー）。押している間と、最後の入力から少しの間は「人が動かした」とみなす */
     let pointerDown = false;
     let lastInputAt = -Infinity;
@@ -108,6 +107,10 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         const left = rect.left + (typeof window !== "undefined" ? window.scrollX : 0);
         const top = rect.top + (typeof window !== "undefined" ? window.scrollY : 0);
         const zoneTop = rect.height - LEGAL_ZONE.height;
+        // 🔴 **先に全部を測り、そのあとでまとめて書く**（2026-12-13 判断）。測る・書くを1件ずつ交互にすると、
+        // 書いたあとの測りのたびに頁の組み直しが走り、印の数だけ画面が止まる（印が多いと数秒）。
+        // 大きさは印に書いてある px を先に使う（`markerShell` が付ける。測らずに済む）
+        const hide: [HTMLElement, boolean][] = [];
         for (const { spec } of annotations.values()) {
             let p: { x: number; y: number };
             try {
@@ -115,21 +118,22 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
             } catch {
                 continue;
             }
-            const w = spec.el.offsetWidth || Number.parseFloat(spec.el.style.width) || 0;
-            const h = spec.el.offsetHeight || Number.parseFloat(spec.el.style.height) || 0;
+            const w = Number.parseFloat(spec.el.style.width) || spec.el.offsetWidth || 0;
+            const h = Number.parseFloat(spec.el.style.height) || spec.el.offsetHeight || 0;
             const x = p.x - left;
             const bottom = (p.y - top) + (spec.anchor === "center" ? h / 2 : 0);
-            const overLegal = x - w / 2 < LEGAL_ZONE.width && bottom > zoneTop;
-            spec.el.style.visibility = overLegal ? "hidden" : "";
+            hide.push([spec.el, x - w / 2 < LEGAL_ZONE.width && bottom > zoneTop]);
+        }
+        for (const [el, overLegal] of hide) {
+            const v = overLegal ? "hidden" : "";
+            if (el.style.visibility !== v) el.style.visibility = v;
         }
     };
 
     const onStart = () => { if (userIsMoving()) opts.events.onUserMoveStart(); };
     const onEnd = () => {
-        keepLegalClear();
         opts.events.onMoveEnd();
-        const z = view().zoom;
-        if (Math.abs(z - lastZoom) > 0.01) { lastZoom = z; opts.events.onZoomEnd(); }
+        keepLegalClear();
     };
     // 印を押した: Apple の地図は印を「選ぶ」ので、こちらの押した扱いにして、すぐ選びを外す（続けて押せるように）
     const onSelect = (e: any) => {
@@ -187,7 +191,7 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
                 }
                 if (had) { map.removeAnnotation(had.a); byAnnotation.delete(had.a); }
                 spec.el.style.zIndex = String(spec.z);
-                const h = spec.el.offsetHeight || Number.parseFloat(spec.el.style.height) || 0;
+                const h = Number.parseFloat(spec.el.style.height) || spec.el.offsetHeight || 0;
                 const a = new mk.Annotation(new mk.Coordinate(spec.lat, spec.lng), () => spec.el, {
                     calloutEnabled: false,
                     enabled: !!spec.onActivate,

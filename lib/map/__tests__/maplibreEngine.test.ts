@@ -48,7 +48,7 @@ vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
 
 const { createMaplibreEngine } = await import("../maplibreEngine");
 
-const events = () => ({ onMoveEnd: vi.fn(), onZoomEnd: vi.fn(), onUserMoveStart: vi.fn(), onEmptyTap: vi.fn(), onFatal: vi.fn() });
+const events = () => ({ onMoveEnd: vi.fn(), onUserMoveStart: vi.fn(), onEmptyTap: vi.fn(), onFatal: vi.fn() });
 const opts = (over: Partial<EngineOptions> = {}): EngineOptions => ({
     initial: { view: { lat: 35.68, lng: 139.76, zoom: 10 } }, locale: "ja", reduceMotion: false, minZoom: 2, maxZoom: 18, events: events(), ...over,
 });
@@ -115,7 +115,7 @@ describe("予備の地図を作る", () => {
         expect(ml.markers[0].removed).toBe(false);
     });
 
-    it("人が動かしたときだけ「動かし始めた」。ズームが変わったら束ね直しを知らせる", () => {
+    it("人が動かしたときだけ「動かし始めた」。動き終わったら知らせる（印を立て直す）", () => {
         const o = opts();
         createMaplibreEngine(document.createElement("div"), o);
         ml.maps[0].fire("movestart", {});
@@ -125,7 +125,6 @@ describe("予備の地図を作る", () => {
         ml.maps[0].zoom = 12;
         ml.maps[0].fire("moveend");
         expect(o.events.onMoveEnd).toHaveBeenCalledTimes(1);
-        expect(o.events.onZoomEnd).toHaveBeenCalledTimes(1);
     });
 
     it("「動きを減らす」設定なら寄せ・ズームを動かさない", () => {
