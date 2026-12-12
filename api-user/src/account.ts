@@ -9,6 +9,7 @@ import { invalidateUploads } from "./cdnInvalidate";
 import { purgeBlocksFor } from "./block";
 import { purgeDmFor } from "./dm";
 import { purgeTripSharesFor } from "./tripShare";
+import { purgeOwnTripMoney } from "./tripPlans";
 import { purgeGroupsFor } from "./groups";
 import { updateFollowersQuietly } from "./follow";
 import { requireEnv } from "./env";
@@ -783,6 +784,10 @@ export const deleteAccount: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         // ⚠️ この行は**足した当日に置いてきていた**（2026-09-24）。上の一覧が
         // 手書きで、新しい入れ物を足したときに誰も突き合わせていなかった
         // ——下の `accountCleanupRows.test.ts` がその見張り
+        // その前に、共有していないプランのお金のメモ（`tripmoney#<planId>`・`tripMoney.ts`）を消す。
+        // `trips#` を消したあとでは planId を辿れない。**失敗しても退会は止めない**（読める人がいない行になるだけ）
+        await purgeOwnTripMoney(uid)
+            .catch((e) => console.error(`deleteAccount: 旅行プランのお金のメモの掃除に失敗（${uid}）:`, e));
         await ddbDelete(PHOTOS_TABLE, { id: `trips#${uid}` });
         // 共有した旅行プラン（`tripShare.ts`・2026-11-12）。入っていたプランから抜け（持ち主なら残った人へ渡す・
         // 誰も残らなければプランと会話を消す）、会話の本人の通と日程の「足した人」を外してから、一覧の行を消す。

@@ -36,7 +36,10 @@ const MOVED: Record<string, string[]> = {
         "src/albums.createAlbum", "src/albums.listAlbums", "src/albums.renameAlbum", "src/albums.deleteAlbum",
         "src/albums.createInvite", "src/albums.revokeInvite", "src/albums.joinAlbum", "src/albums.getInvite",
     ],
-    "serverless.trips.yml": ["src/tripPlans.getMyTrips", "src/tripPlans.createTrip", "src/tripPlans.updateTrip", "src/tripPlans.deleteTrip"],
+    // お金のメモ（`src/tripMoney.handler`）は移したのではなく新しい口。同じまとまりなので同じスタックに置く
+    "serverless.trips.yml": [
+        "src/tripPlans.getMyTrips", "src/tripPlans.createTrip", "src/tripPlans.updateTrip", "src/tripPlans.deleteTrip", "src/tripMoney.handler",
+    ],
     "serverless.notifications.yml": [
         "src/notifications.getNotifications", "src/notifications.readNotifications", "src/devices.registerDevice", "src/devices.unregisterDevice",
         // 夜の知らせを朝にまとめる毎時の仕事は、移したのではなく新しい関数（2026-12-12）

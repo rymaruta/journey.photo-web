@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { makeFakeSend } from "./tripFakeStore";
 
 /**
  * 旅行プランを仲間と使う（2026-11-12・`tripShare.ts`・`tripPlans.ts` の「共有したプラン」・`tripChat.ts`）。
@@ -17,7 +18,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 type Row = Record<string, unknown>;
 const store = vi.hoisted(() => new Map<string, Row>());
 const users = vi.hoisted(() => new Map<string, Row>());
-const condFail = () => Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" });
 
 const mockSend = vi.hoisted(() => vi.fn());
 vi.mock("../dynamodb", () => ({ ddb: { send: mockSend }, PHOTOS_TABLE: "photos-test", USER_INDEX: "userId-createdAt-index" }));
@@ -38,54 +38,7 @@ vi.mock("../devices", async (orig) => ({
     forgetTokens: async () => undefined,
 }));
 
-function fakeSend(cmd: { constructor: { name: string }; input: Record<string, unknown> }) {
-    const name = cmd.constructor.name;
-    const i = cmd.input as {
-        TableName?: string; Key?: { id?: string; userId?: string }; Item?: Row; ConditionExpression?: string; ReturnValues?: string;
-        ExpressionAttributeValues?: Record<string, unknown>; RequestItems?: Record<string, { Keys: Array<{ id?: string; userId?: string }> }>;
-    };
-    const clone = <T,>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
-    if (name === "GetCommand") {
-        if (i.TableName === "photos-test") return { Item: clone(store.get(i.Key!.id!)) };
-        return { Item: clone(users.get(i.Key!.userId!)) };
-    }
-    if (name === "PutCommand") {
-        const id = i.Item!.id as string;
-        const cur = store.get(id);
-        const c = i.ConditionExpression;
-        if (c === "attribute_not_exists(id)" && cur) throw condFail();
-        if (c === "rev = :rev" && (!cur || cur.rev !== i.ExpressionAttributeValues![":rev"])) throw condFail();
-        if (c?.startsWith("attribute_not_exists(id) OR attribute_not_exists(rev)") && cur && cur.rev !== undefined
-            && cur.rev !== i.ExpressionAttributeValues![":rev"]) throw condFail();
-        store.set(id, clone(i.Item!));
-        // DynamoDB と同じく、`ReturnValues: ALL_OLD` なら上書きの前の行を返す（通報の知らせの1回だけ・`saveReport`）
-        return i.ReturnValues === "ALL_OLD" && cur ? { Attributes: clone(cur) } : {};
-    }
-    if (name === "DeleteCommand") { store.delete(i.Key!.id!); return {}; }
-    if (name === "BatchGetCommand") {
-        const out: Record<string, Row[]> = {};
-        for (const [table, req] of Object.entries(i.RequestItems!)) {
-            out[table] = req.Keys.map((k) => (table === "photos-test" ? store.get(k.id!) : users.get(k.userId!)))
-                .filter((x): x is Row => !!x).map(clone);
-        }
-        return { Responses: out };
-    }
-    if (name === "UpdateCommand") {
-        // 1日の歯止め（`dmday#<uid>#<日付>`・`dm.ts` の `reserveDaily` の形）だけ真似る。ほかは何もしない
-        const id = i.Key?.id ?? "";
-        if (id.startsWith("dmday#")) {
-            const cur = store.get(id) ?? { id };
-            const vals = i.ExpressionAttributeValues ?? {};
-            const expr = String((cmd.input as { UpdateExpression?: string }).UpdateExpression ?? "");
-            const field = /ADD (\w+) :one/.exec(expr)?.[1] ?? "sent";
-            const max = (vals[":maxTrip"] ?? vals[":maxSent"]) as number;
-            if (typeof cur[field] === "number" && (cur[field] as number) >= max) throw condFail();
-            store.set(id, { ...cur, [field]: ((cur[field] as number | undefined) ?? 0) + 1 });
-        }
-        return {};
-    }
-    throw new Error(`知らない命令 ${name}`);
-}
+const fakeSend = makeFakeSend(store, users);
 
 const { handler, getTripInvite, purgeTripSharesFor } = await import("../tripShare");
 const { getMyTrips, updateTrip, deleteTrip } = await import("../tripPlans");
