@@ -303,8 +303,8 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 - **行の種類（単一テーブル・GSI/TTL は作らない）**: `dm#<小さい>#<大きい>`（メッセージの輪 最大200通・約40KB・会話の状態）/
   `dminbox#<uid>`（map `convs.<会話ID>` ＝ `{peer, t, excerpt, unread, state, lastId, from}`・1人200会話まで。溢れたら**新しい会話を断る**（409 `selfFull`／相手側は `unavailable`））/
   `dmday#<uid>#<JSTの日付>`（1日 新規会話20人・送信300通の歯止め。429 `dailyLimit`）/ `dmreport#<会話ID>#<通報者>`
-- **始められる人**: 相手をフォローしている人だけ（無ければ 404）。**承認前の規則は全員に同じ（owner 判断 2026-11-09）**: 受け取った人が**返信か承認をするまで、送り主は文字3通まで・URL 不可**
-  （4通目は 429 `requestLimit`・URL は 400 `requestUrl`。**理由コードも文面も、相手との関係で変えない**）。
+- **始められる人**: 相手をフォローしている人だけ（無ければ 404）。**承認前の規則は全員に同じ（owner 判断 2026-11-09）**: 受け取った人が**返信か承認をするまで、送り主は3通まで・URL 不可・写真は受け取る相手自身のものだけ**
+  （4通目は 429 `requestLimit`・URL は 400 `requestUrl`・相手の物でない写真は 400 `requestPhoto`。**理由コードも文面も、相手との関係で変えない**）。
   相手が送り主をフォロー済み or 親しい友達なら**置き場所が受信箱（`state: inbox`）でプッシュあり**（会話本体に `direct: true`）、
   それ以外は**リクエストの棚（`state: request`）でプッシュなし**。違いは受け取る側の置き場所と通知だけ。
   送り主の行の `state` は、どちらも `pending`（受け取った人が話すまで）。**承認（`POST /dm/{id}/accept`）は本体を `inbox` にして上限を外すが、送り主の行には触れない**
@@ -325,7 +325,8 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 - **2026-11-11 に足した欄（写真を送る・札 #541。後方互換・新しい GSI と表は無し）**:
   - `POST /dm`・`POST /dm/{id}/messages` の本文に `photoId`（任意）。**写真があれば `text` は空でよい**（両方空は 400 `empty`）。
     送る人に今見せてよい写真だけ（保存と同じ門 `photoVisibility.ts`: 公開・下書きでない・ストーリーでない・公開範囲・持ち主にブロックされていない）。外れたら 404 `photoNotFound`、形が違えば 400 `badRequest`。
-    **承認前は写真を送れない**（400 `requestPhoto`・URL と同じ考え）
+    **承認前は、受け取る相手自身の写真だけ送れる**（2026-12-12・札 journey.photo-ios#883。送る人に今見せてよく、持ち主 `userId ?? uploadedBy` が受け取る相手のもの。
+    ほかの写真は 400 `requestPhoto`。見せてよくない写真も、相手の物かを明かさず同じ 400）
   - 会話の1通に `photoId`。**写真だけの通は `text` を「写真を送りました」で埋め、`photoOnly: true` を添える**（古いアプリに空の吹き出しを出させない）。受信箱の抜粋も同じ文
   - `GET /dm/{id}` の `items[].photo`（読む人から見た写真の札・`dmPhotoQuote.ts`）: `{id, state:"live", src, title?, location?, ownerId?}` / `{id, state:"gone"}`。
     **読む人ごとに**保存と同じ門で決め直す（消した・非公開・範囲の外・ブロックで `gone`。理由は区別しない）。`src` は縮小版 `thumbSrc`（無ければ `src`）。1回に引くのは新しい方から20枚まで（越えた通は `photo` なし）

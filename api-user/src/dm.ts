@@ -354,9 +354,9 @@ export type SendOk = {
 const URL_REFUSED = "承認されるまではリンクを送れません";
 const REQUEST_LIMITED = `承認されるまでは${DM_REQUEST_MAX}通までです`;
 /**
- * 承認前は写真も送れない（2026-11-11 判断・札 #541）。URL と同じ考え: 承認前の歯止めは「文字3通まで」で、
- * 知らない人から絵が届く口を作らない（迷惑・不快な絵を見せない）。理由コードは関係で変えない。
- * **ただし受け取る相手自身の写真は通す**（2026-12-12 判断・札 #883・`isRecipientsVisiblePhoto`）
+ * 承認前に送れる写真は、**受け取る相手自身の写真だけ**（2026-12-12 判断・札 #883・`isRecipientsVisiblePhoto`）。
+ * それ以外の写真は断る（2026-11-11 判断・札 #541 から。知らない人から相手の物でない絵が届く口を作らない）。
+ * 承認前の歯止めは「3通まで・URL 不可」。理由コードと文面は相手との関係で変えない。文は iOS の `DMText.refusal` と同じ
  */
 const PHOTO_REFUSED = "承認されるまでは、相手の写真のほかは送れません";
 
@@ -427,10 +427,14 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
     let duplicate = false;
     let peerSpoke = false;   // 相手がこの会話で話したことがあるか（送り主に見せる状態を決める）
     let photoChecked = false;   // 写真を見せてよいかは1回だけ読む（やり直しの度に読まない）
-    // 承認前の添付の判定（相手自身の写真か）も1回だけ読む。通れば下の写真の門も済んでいる
+    // 承認前の添付の判定（相手自身の写真か）も1回だけ読む。**印は下の写真の門（`photoChecked`）と分ける**——
+    // 1回目が承認済みの会話で門だけ通り、やり直しで会話が消えていたとき、相手の物か確かめていない写真を
+    // 承認前の1通目に乗せない（2026-12-12・確かめ役の指摘）。こちらが通れば、下の門も済んでいる
+    let recipientPhotoChecked = false;
     const requestPhotoOk = async (): Promise<boolean> => {
-        if (!photoId || photoChecked) return true;
+        if (!photoId || recipientPhotoChecked) return true;
         if (!await isRecipientsVisiblePhoto(photoId, me, to)) return false;
+        recipientPhotoChecked = true;
         photoChecked = true;
         return true;
     };
@@ -464,7 +468,7 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
             followsRecipient ??= await isFollowing(to, me);
             if (!followsRecipient) return fail(404, "相手が見つかりません", "notFound");
             autoInbox ??= (await isFollowing(me, to)) || await isCloseFriendOf(to, me);
-            // **全員に同じ規則**: 受け取った人が返信か承認をするまで、文字3通まで・URL 不可。相手との関係
+            // **全員に同じ規則**: 受け取った人が返信か承認をするまで、3通まで・URL 不可・写真は相手自身のものだけ。相手との関係
             // （フォロー返し・親しい友達の直行）で、送り主に返す応答・上限・エラーを変えない。
             // 違うのは受け取る側の置き場所（受信箱かリクエストの棚か）と、端末への知らせの有無だけ
             nextState = "request";

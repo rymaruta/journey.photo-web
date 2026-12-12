@@ -1820,6 +1820,30 @@ describe("写真を送る（photoId・札 #541・2026-11-11）", () => {
         expect((await send("", ME, PEER, { photoId: "photo-1" })).statusCode).toBe(200);
     });
 
+    it("🔴 持ち主の id が大文字の行（userId・uploadedBy）でも、受け取る相手自身の写真として通す", async () => {
+        const UPPER = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+        follows(UPPER, ME);
+        for (const owner of [{ userId: UPPER.toUpperCase() }, { userId: undefined, uploadedBy: UPPER.toUpperCase() }]) {
+            rows["photo-1"] = photo(owner);
+            const r = await send("", ME, UPPER, { photoId: "photo-1" });
+            expect(r.statusCode, `大文字の持ち主（${Object.keys(owner).join()}）を相手の物と見ていない`).toBe(200);
+        }
+    });
+
+    it("🔴 やり直しで会話が消えていたら、承認前の1通目には相手自身の写真か確かめ直す（写真の門の印と分ける）", async () => {
+        accepted();
+        // 1回目は承認済みの会話で、写真の門（送る人に見せてよいか）だけ通る。本体の追記は取り合いで外れ、
+        // その間に会話が両側から消えた → やり直しは「会話の始まり」になる
+        ccf = (cmd, input) => {
+            if (cmd === "UpdateCommand" && input.Key?.id === KEY) { delete rows[KEY]; return true; }
+            return false;
+        };
+        const r = await send("", ME, PEER, { photoId: "photo-1" });   // 写真の持ち主は THIRD（相手の物ではない）
+        expect(r.statusCode).toBe(400);
+        expect(bodyOf(r).code, "相手の物か確かめていない写真を承認前の1通目に乗せた").toBe("requestPhoto");
+        expect(calls.filter((c) => c.cmd === "PutCommand" && c.input.Item?.id === KEY)).toHaveLength(0);
+    });
+
     it("🔴 承認前の相手自身の写真でも、URL・3通の上限・見せられない写真は今までどおり断る", async () => {
         rows["photo-1"] = photo({ userId: PEER });
         expect(bodyOf(await send("https://example.com", ME, PEER, { photoId: "photo-1" })).code).toBe("requestUrl");
