@@ -12,7 +12,7 @@
  *   旅のあいだ 50km            iOS `PassExchange.travelThresholdKm`
  *   知らせ 15分に1回まで       iOS `PassExchange.noticeInterval`
  *   夕方 18時                  iOS `PassPrivacyText.eveningDetail`
- *   リクエストの間 文字3通まで  `api-user/src/dm.ts` の `DM_REQUEST_MAX`
+ *   リクエストの間 3通まで      `api-user/src/dm.ts` の `DM_REQUEST_MAX`
  *   通報で運営に届く 20通まで   `api-user/src/dm.ts` の `DM_REPORT_LAST`
  *   硬貨 1日3件・99枚まで・24時間で取り消し・持っている部品なら硬貨が戻る  `api-user/src/trunk.ts` の冒頭の決まり
  * 数字は `lib/data/__tests__/helpPages.test.ts` が実装の値と突き合わせる。
@@ -121,7 +121,7 @@ export const HELP_PAGES: HelpPage[] = [
         figureLabel: "受信箱の画面の図。見出しの右に鉛筆の印、一覧の上にリクエストの行がある",
         lines: [
             "右上の吹き出しの印から受信箱を開き、見出しの右の鉛筆の印で、フォローしている人を選んで送ります。相手のプロフィールの「メッセージ」からも始められます。",
-            "新しい会話では、相手が返信か承認をするまで、送れるのは文字3通までで、リンクは送れません。相手があなたをフォローしていないときは、相手の「リクエスト」に入ります。",
+            "新しい会話では、相手が返信か承認をするまで、送れるのは3通までで、リンクは送れません。相手があなたをフォローしていないときは、相手の「リクエスト」に入ります。",
             "会話の右上の「…」から、通報、ブロック、会話の削除ができます。会話を削除しても、相手の画面には残ります。",
         ],
         folds: [
