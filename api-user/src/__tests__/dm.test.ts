@@ -1802,6 +1802,41 @@ describe("写真を送る（photoId・札 #541・2026-11-11）", () => {
         expect(writes()).toHaveLength(0);
     });
 
+    it("🔴 承認前でも、受け取る相手自身の写真なら添付できる（会話の始まり・リクエストの続き・札 #883）", async () => {
+        rows["photo-1"] = photo({ userId: PEER });
+        const r = await send("", ME, PEER, { photoId: "photo-1" });
+        expect(r.statusCode, "相手自身の写真を承認前に断っている").toBe(200);
+        expect(bodyOf(r).message).toMatchObject({ photoId: "photo-1", photoOnly: true });
+        const created = convWrites().find((c) => c.cmd === "PutCommand")!;
+        expect(created.input.Item).toMatchObject({ state: "request", reqCount: 1, items: [{ photoId: "photo-1" }] });
+        // リクエストの続き（自分が始めて、相手はまだ返していない）
+        calls = [];
+        rows[KEY] = convRow([msg(ME, "a", "2026-11-09T00:00:00.000Z")], { state: "request", initiator: ME, reqCount: 1 });
+        const again = await send("この写真すてきです", ME, PEER, { photoId: "photo-1" });
+        expect(again.statusCode).toBe(200);
+        expect(String(convWrites().at(-1)!.input.UpdateExpression), "3通の数に入れていない").toContain("reqCount");
+        // 持ち主の欄が古い形（uploadedBy）でも同じ
+        rows["photo-1"] = photo({ userId: undefined, uploadedBy: PEER });
+        expect((await send("", ME, PEER, { photoId: "photo-1" })).statusCode).toBe(200);
+    });
+
+    it("🔴 承認前の相手自身の写真でも、URL・3通の上限・見せられない写真は今までどおり断る", async () => {
+        rows["photo-1"] = photo({ userId: PEER });
+        expect(bodyOf(await send("https://example.com", ME, PEER, { photoId: "photo-1" })).code).toBe("requestUrl");
+        rows[KEY] = convRow([msg(ME, "a", "2026-11-09T00:00:00.000Z")], { state: "request", initiator: ME, reqCount: DM_REQUEST_MAX });
+        expect(bodyOf(await send("", ME, PEER, { photoId: "photo-1" })).code).toBe("requestLimit");
+        rows[KEY] = convRow([msg(ME, "a", "2026-11-09T00:00:00.000Z")], { state: "request", initiator: ME, reqCount: 1 });
+        // 相手の下書き・ストーリー・無い写真は、相手の物かを明かさず requestPhoto
+        for (const row of [photo({ userId: PEER, published: false }), photo({ userId: PEER, story: true }), undefined]) {
+            if (row) rows["photo-1"] = row; else delete rows["photo-1"];
+            expect(bodyOf(await send("", ME, PEER, { photoId: "photo-1" })).code).toBe("requestPhoto");
+        }
+        // 送る人自身の写真も、承認前は断る（相手の写真だけ）
+        rows["photo-1"] = photo({ userId: ME });
+        expect(bodyOf(await send("", ME, PEER, { photoId: "photo-1" })).code).toBe("requestPhoto");
+        expect(convWrites()).toHaveLength(0);
+    });
+
     it("🔴 送る人に見せられない写真は 404 photoNotFound（下書き・ストーリー・無い・持ち主にブロックされた）", async () => {
         accepted();
         for (const row of [photo({ published: false }), photo({ story: true }), undefined]) {
