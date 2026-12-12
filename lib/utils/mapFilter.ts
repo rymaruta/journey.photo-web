@@ -129,6 +129,23 @@ export function normalizeBounds(b: MapBounds): MapBounds {
     return { south, west: wrap(b.west), north, east: wrap(b.east) };
 }
 
+/**
+ * 範囲を、上下左右にその幅と高さの `ratio` 倍ずつ広げる（地図の印を立てる範囲・`PhotoMap`）。
+ *
+ * 緯度は ±90 で止める。経度の幅が 360 度に届けば世界全部（`west -180 / east 180`）。日付変更線をまたぐ範囲
+ * （`west > east`）もそのまま広げ、`normalizeBounds` で ±180 に畳む
+ */
+export function expandBounds(b: MapBounds, ratio: number): MapBounds {
+    const n = normalizeBounds(b);
+    const latPad = (n.north - n.south) * ratio;
+    const lngSpan = n.west <= n.east ? n.east - n.west : n.east + 360 - n.west;
+    const lngPad = lngSpan * ratio;
+    const south = Math.max(-90, n.south - latPad);
+    const north = Math.min(90, n.north + latPad);
+    if (lngSpan + lngPad * 2 >= 360) return { south, west: -180, north, east: 180 };
+    return normalizeBounds({ south, west: n.west - lngPad, north, east: n.west + lngSpan + lngPad });
+}
+
 /** 表示範囲に入っている写真だけ */
 export function photosInBounds<T extends WithCoords>(photos: readonly T[], b: MapBounds | null): T[] {
     if (!b) return [...photos];
