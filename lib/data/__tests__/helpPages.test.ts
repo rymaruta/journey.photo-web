@@ -73,11 +73,11 @@ describe("頁の数字は実装の値と同じ", () => {
     const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
     const page = (slug: string) => ALL_TEXT(HELP_PAGES.find((p) => p.slug === slug)!).join("\n");
 
-    it("メッセージ: リクエストの間は文字3通まで、通報で運営に届くのは20通まで（api-user/src/dm.ts）", () => {
+    it("メッセージ: リクエストの間は3通まで、通報で運営に届くのは20通まで（api-user/src/dm.ts）", () => {
         const dm = read("api-user/src/dm.ts");
         const requestMax = Number(/export const DM_REQUEST_MAX = (\d+);/.exec(dm)![1]);
         const reportLast = Number(/export const DM_REPORT_LAST = (\d+);/.exec(dm)![1]);
-        expect(page("messages")).toContain(`文字${requestMax}通まで`);
+        expect(page("messages")).toContain(`送れるのは${requestMax}通まで`);
         expect(page("messages")).toContain(`（${reportLast}通まで）`);
     });
 

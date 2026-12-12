@@ -60,11 +60,15 @@ describe("プライバシーポリシーの数が実装と合っている", () =
             .toContain(`前の写しも残して新しい直近${constOf("api-user/src/dm.ts", "DM_REPORT_LAST")}通と合わせ、最大${constOf("api-user/src/dm.ts", "DM_REPORT_KEEP_MAX")}通まで保存します`);
         expect(sectionOf(11), "退会後に残るものの通報の写しの通数が実装と違う")
             .toContain(`写し（直近${constOf("api-user/src/dm.ts", "DM_REPORT_LAST")}通。もう一度通報したときは前の写しと合わせて最大${constOf("api-user/src/dm.ts", "DM_REPORT_KEEP_MAX")}通）`);
-        expect(s5, "リクエストの通数が実装（DM_REQUEST_MAX）と違う").toContain(`文字${constOf("api-user/src/dm.ts", "DM_REQUEST_MAX")}通まで`);
+        expect(s5, "リクエストの通数が実装（DM_REQUEST_MAX）と違う").toContain(`送れるのは${constOf("api-user/src/dm.ts", "DM_REQUEST_MAX")}通まで`);
         // 会話数の上限は本文では言わない（言うなら実装と同じ数）。実装の定数が読めること自体は見る
         expect(constOf("api-user/src/dmInbox.ts", "DM_CONVS_MAX")).toBeGreaterThan(0);
         expect(s5, "リクエストの受信上限が実装（DM_REQUESTS_MAX）と違う").toContain(`リクエストは${constOf("api-user/src/dmInbox.ts", "DM_REQUESTS_MAX")}件まで`);
-        expect(s5, "全員に同じ規則であることを書いていない").toContain("どの相手に対しても同じ規則で、相手が承認するか返信するまでは、文字3通まで・リンクを含む文は送れません");
+        expect(s5, "全員に同じ規則であることを書いていない").toContain("どの相手に対しても同じ規則で、相手が承認するか返信するまでは、送れるのは3通までで、リンクを含む文は送れません");
+        // 承認前の写真は、受け取る相手自身の写真だけ（`dm.ts` の `isRecipientsVisiblePhoto`・札 journey.photo-ios#883）
+        expect(read("api-user/src/dm.ts"), "承認前に相手自身の写真を通す実装が無い").toContain("isRecipientsVisiblePhoto");
+        expect(s5, "承認前に送れる写真の決まりが実装と違う").toContain("相手が承認するか返信するまでに送れる写真は、相手ご自身の写真だけです");
+        expect(s5, "承認前は写真を一切送れないという古い文が残っている").not.toContain("写真は、相手が承認するか返信するまでは送れません");
         const s11 = sectionOf(11);
         expect(s11, "断った印が残ることを書いていない").toContain("リクエストを相手が断ったときの印");
         expect(s11, "日ごとの回数の行が残ることを書いていない").toContain("1日ごとの送信回数の行（前々日以前のもの");
