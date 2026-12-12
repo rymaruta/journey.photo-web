@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Photo } from "@/lib/data/photos";
 import {
+    expandBounds,
     sortByViewport,
     matchesMapQuery,
     mapCategories,
@@ -219,5 +220,28 @@ describe("sortByViewport（一覧を地図の近い順に）", () => {
         const far = { name: "遠く", lat: -17, lng: 100 };
         const pacific = { center: { lat: -16, lng: -178 }, bounds: { south: -30, west: 170, north: 0, east: -160 } };
         expect(sortByViewport([far, samoa, fiji], at, pacific).map((x) => x.name)).toEqual(["フィジー", "サモア", "遠く"]);
+    });
+});
+
+describe("expandBounds（地図の印を立てる範囲）", () => {
+    it("上下左右に幅と高さの半分ずつ広げる", () => {
+        expect(expandBounds({ south: 34, west: 135, north: 35, east: 136 }, 0.5))
+            .toEqual({ south: 33.5, west: 134.5, north: 35.5, east: 136.5 });
+    });
+    it("緯度は ±90 で止める", () => {
+        const b = expandBounds({ south: -80, west: 0, north: 80, east: 10 }, 0.5);
+        expect(b.south).toBe(-90);
+        expect(b.north).toBe(90);
+    });
+    it("広げて 360 度に届けば世界全部", () => {
+        expect(expandBounds({ south: 0, west: -100, north: 10, east: 100 }, 0.5)).toMatchObject({ west: -180, east: 180 });
+    });
+    it("日付変更線をまたぐ範囲も広げる（west > east のまま）", () => {
+        const b = expandBounds({ south: 0, west: 170, north: 10, east: -170 }, 0.5);
+        expect(b).toEqual({ south: -5, west: 160, north: 15, east: -160 });
+    });
+    it("日付変更線の手前の範囲が広げてまたいだら、west > east に畳む", () => {
+        const b = expandBounds({ south: 0, west: 160, north: 10, east: 176 }, 0.5);
+        expect(b).toEqual({ south: -5, west: 152, north: 15, east: -176 });
     });
 });

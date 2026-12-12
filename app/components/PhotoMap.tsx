@@ -8,7 +8,7 @@ import type { SpotPin } from "../../lib/data/spotLink";
 import {
     JAPAN_BOUNDS, MAP_MIN_ZOOM, MAP_MAX_ZOOM, chooseInitialView, readSavedView, saveView, clearSavedView,
 } from "../../lib/utils/mapView";
-import type { MapBounds, MapViewport } from "../../lib/utils/mapFilter";
+import { expandBounds, isInBounds, type MapBounds, type MapViewport } from "../../lib/utils/mapFilter";
 import { photoTitleFor } from "../../lib/utils/photoTitle";
 import type { EngineEvents, EngineKind, InitialView, MapEngine, MarkerSpec } from "../../lib/map/engine";
 import {
@@ -30,6 +30,17 @@ export function photosWithCoords(photos: readonly Photo[]): MapPhoto[] {
 export type MapSelection = { photos: MapPhoto[]; index: number };
 
 type Point = GeoPoint & { photo: MapPhoto };
+
+/** 控えた印の要素。`sig` は作ったときの元（写真・スポットの行と、選んでいたか）。どれかが替われば作り直す */
+type CachedMarker = { sig: readonly unknown[]; shell: HTMLElement; body?: HTMLElement };
+const sameSig = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+/**
+ * 印を立てる範囲＝見えている範囲を、上下左右に画面の半分ずつ広げたもの。少し動かしただけで縁の印が
+ * 抜けて見えないように（動き終わるまでは描き直さない）。
+ */
+const DRAW_MARGIN = 0.5;
+const drawArea = (b: MapBounds) => expandBounds(b, DRAW_MARGIN);
 
 /**
  * 印の重なり順は 1〜4 の小さい数（現在地 4 ＞ 観光スポット 3 ＞ 写真 2 ＞ 観光スポットの束 1）。重なったときに残す順
@@ -182,71 +193,122 @@ export default function PhotoMap({
      */
     const [moved, setMoved] = useState(false);
 
-    /** 印を全部描き直す（ズームが変わった・写真やスポットが増減した） */
+    /**
+     * 印の DOM の控え（鍵 → 作った要素と、作ったときの元）。**描き直しても同じ印なら同じ要素を渡す**——描き手は
+     * 同じ要素の印を動かすだけにする（`MarkerSpec.key`）。毎回作り直すと、描くたびに全部の印を外して付け直す
+     */
+    const markerCacheRef = useRef(new Map<string, CachedMarker>());
+    /** 押したときの動き（鍵 → 最新の関数）。控えた要素は作ったときの関数を抱えるので、押したらここを引く */
+    const handlersRef = useRef(new Map<string, () => void>());
+
+    /**
+     * 印を描き直す（動き終わった・写真やスポットが増減した）。
+     *
+     * 🔴 **立てるのは、見えている範囲（＋上下左右に画面の半分）の印だけ**（2026-12-13 判断・ひゃん「マップ触ってたら画面固まって
+     * タブも移動できなくなった」）。観光スポットは公開済みだけで 7,000件を越える。束ねる升は世界の座標なので、寄ると
+     * 見えていない県のスポットまで1件ずつの印になり、寄るたびに数千の印の要素を作って地図に付け直していた（その間は
+     * 画面が止まり、下のタブも押せない）。範囲で切るのは束ねたあと——升は世界の座標なので、切っても束の中身は変わらない
+     */
     const draw = useCallback(() => {
         const engine = engineRef.current;
         if (!engine) return;
         const zoom = engine.getView().zoom;
+        const area = drawArea(engine.getBounds());
+        const near = (lat: number, lng: number) => isInBounds({ lat, lng }, area);
         const en = enRef.current;
         const specs: MarkerSpec[] = [];
         pinElsRef.current.clear();
         spotElsRef.current.clear();
+        const cache = markerCacheRef.current;
+        const nextCache = new Map<string, CachedMarker>();
+        const handlers = new Map<string, () => void>();
+        handlersRef.current = handlers;
+        /** 鍵の印の要素。同じ元（`sig` の各項が同じもの）で作った要素があれば、それを使う */
+        const reuse = (key: string, sig: readonly unknown[], make: () => Omit<CachedMarker, "sig">): CachedMarker => {
+            const had = cache.get(key);
+            const got = had && sameSig(had.sig, sig) ? had : { sig, ...make() };
+            nextCache.set(key, got);
+            return got;
+        };
+        /** 押したときの動きを鍵に結ぶ。要素は控えから使い回すので、要素には「鍵の最新の動き」を引く関数を渡す */
+        const on = (key: string, fn: () => void) => {
+            handlers.set(key, fn);
+            return () => handlersRef.current.get(key)?.();
+        };
         const select = (sel: MapSelection) => onSelectRef.current?.(sel);
         const fitTo = (b: MapBounds) => engineRef.current?.fitBounds(b, { padding: FIT_PADDING, maxZoom: MAP_MAX_ZOOM });
         const canZoomIn = zoom < MAP_MAX_ZOOM - 0.01;
+        const selectedId = selectedIdRef.current;
 
         const points: Point[] = photosRef.current.map((p) => ({ id: p.id, lat: p.coords.lat, lng: p.coords.lng, photo: p }));
         for (const c of clusterPoints(points, zoom, CELL_PX)) {
+            if (!near(c.lat, c.lng)) continue;
             if (c.items.length === 1) {
                 const { photo } = c.items[0];
-                // 地図なので撮影地を主にする（`MapPhotoList` と同じ）。撮影地が無ければ写真ページと同じ題
-                const name = (photo.location ?? "").trim() || photoTitleFor(photo, en ? "en" : "ja").text;
-                const activate = () => select({ photos: [photo], index: 0 });
-                const shell = markerShell("photo-map-pin-icon", name, { w: PIN_PX, h: PIN_PX }, activate);
-                const body = photoPinBody(photo);
-                if (photo.id === selectedIdRef.current) body.classList.add("is-selected");
-                shell.appendChild(body);
-                pinElsRef.current.set(photo.id, body);
-                specs.push({ key: `p:${photo.id}`, lat: c.lat, lng: c.lng, el: shell, anchor: "bottom", z: 2, priority: photo.id === selectedIdRef.current ? "required" : "high", onActivate: activate });
+                const key = `p:${photo.id}`;
+                const selected = photo.id === selectedId;
+                const activate = on(key, () => select({ photos: [photo], index: 0 }));
+                const { shell, body } = reuse(key, [photo, selected], () => {
+                    // 地図なので撮影地を主にする（`MapPhotoList` と同じ）。撮影地が無ければ写真ページと同じ題
+                    const name = (photo.location ?? "").trim() || photoTitleFor(photo, en ? "en" : "ja").text;
+                    const shell = markerShell("photo-map-pin-icon", name, { w: PIN_PX, h: PIN_PX }, activate);
+                    const body = photoPinBody(photo);
+                    shell.appendChild(body);
+                    return { shell, body };
+                });
+                body!.classList.toggle("is-selected", selected);
+                pinElsRef.current.set(photo.id, body!);
+                specs.push({ key, lat: c.lat, lng: c.lng, el: shell, anchor: "bottom", z: 2, priority: selected ? "required" : "high", onActivate: activate });
                 continue;
             }
             const n = c.items.length;
+            const key = `c:${c.items[0].id}:${n}`;
             // **押したら、その束が収まる範囲まで一気に寄る**（「2段ずつ」だと 4km 離れた2枚を割るのに5回押した）。
             // 同じ升（約1km に丸めた同じ座標）の写真は**どこまで寄っても割れない**ので、束ごとシートに渡す（「1/5」で送る）
             const inner = boundsOf(c.items);
             const splittable = !!inner && (inner.north !== inner.south || inner.east !== inner.west) && canZoomIn;
-            const activate = splittable
+            const activate = on(key, splittable
                 ? () => fitTo(inner)
-                : () => select({ photos: c.items.map((it) => it.photo), index: 0 });
-            const shell = markerShell("photo-map-cluster", en ? `${n} photos` : `${n}枚`, { w: CLUSTER_PX, h: CLUSTER_PX }, activate);
-            shell.appendChild(photoClusterBody(c.items[0].photo, n));
-            specs.push({ key: `c:${c.items[0].id}:${n}`, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 2, priority: "high", onActivate: activate });
+                : () => select({ photos: c.items.map((it) => it.photo), index: 0 }));
+            const { shell } = reuse(key, [c.items[0].photo], () => {
+                const shell = markerShell("photo-map-cluster", en ? `${n} photos` : `${n}枚`, { w: CLUSTER_PX, h: CLUSTER_PX }, activate);
+                shell.appendChild(photoClusterBody(c.items[0].photo, n));
+                return { shell };
+            });
+            specs.push({ key, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 2, priority: "high", onActivate: activate });
         }
 
         /**
          * 公式の観光スポットのピン。**写真の束には混ぜない**（形も別）。
-         * **広く見ているときはスポットどうしで束ねる**（台帳は公開済みだけで 1,000件を越える）。
+         * **広く見ているときはスポットどうしで束ねる**（台帳は公開済みだけで 7,000件を越える）。
          * 束は押すとその束が収まる範囲まで寄る。寄っても割れない束（同じ約1km の升）は、個別のピンのまま重ねて立てる。
          * **選んだスポットは束ねない**（束に入ると、どこを選んでいるか見失う）
          */
         const spotPin = (sp: SpotPin) => {
-            // 「公式」は人が確かめた行だけ（`stage`）。下書きはそう名乗る
-            const label = sp.stage === "published"
-                ? (en ? `${sp.name} (photo spot)` : `${sp.name}（観光スポット）`)
-                : (en ? `${sp.name} (spot, draft)` : `${sp.name}（観光スポット、下書き）`);
-            const activate = () => onSelectSpotRef.current?.(sp.slug);
-            const shell = markerShell("spot-map-pin-icon", label, { w: SPOT_PIN_HIT_PX, h: SPOT_PIN_HIT_PX }, activate);
-            const body = spotPinBody(sp, sp.slug === selectedSpotRef.current);
-            shell.appendChild(body);
-            spotElsRef.current.set(sp.slug, body);
+            const key = `s:${sp.slug}`;
+            const selected = sp.slug === selectedSpotRef.current;
+            const activate = on(key, () => onSelectSpotRef.current?.(sp.slug));
+            const { shell, body } = reuse(key, [sp, selected], () => {
+                // 「公式」は人が確かめた行だけ（`stage`）。下書きはそう名乗る
+                const label = sp.stage === "published"
+                    ? (en ? `${sp.name} (photo spot)` : `${sp.name}（観光スポット）`)
+                    : (en ? `${sp.name} (spot, draft)` : `${sp.name}（観光スポット、下書き）`);
+                const shell = markerShell("spot-map-pin-icon", label, { w: SPOT_PIN_HIT_PX, h: SPOT_PIN_HIT_PX }, activate);
+                const body = spotPinBody(sp, selected);
+                shell.appendChild(body);
+                return { shell, body };
+            });
+            body!.classList.toggle("is-selected", selected);
+            spotElsRef.current.set(sp.slug, body!);
             // **写真のピンより手前に置く**（同じ升に写真の束が在ると、下に隠れて押せない）
-            specs.push({ key: `s:${sp.slug}`, lat: sp.lat, lng: sp.lng, el: shell, anchor: "bottom", z: 3, priority: sp.slug === selectedSpotRef.current ? "required" : "normal", onActivate: activate });
+            specs.push({ key, lat: sp.lat, lng: sp.lng, el: shell, anchor: "bottom", z: 3, priority: selected ? "required" : "normal", onActivate: activate });
         };
         const selectedSpot = selectedSpotRef.current;
         const spotPoints = spotsRef.current
             .filter((sp) => sp.slug !== selectedSpot)
             .map((sp) => ({ id: sp.slug, lat: sp.lat, lng: sp.lng, spot: sp }));
         for (const c of clusterPoints(spotPoints, zoom, SPOT_CELL_PX)) {
+            if (!near(c.lat, c.lng)) continue;
             const inner = c.items.length > 1 ? boundsOf(c.items) : null;
             const splittable = !!inner && (inner.north !== inner.south || inner.east !== inner.west) && canZoomIn;
             if (!splittable) {
@@ -254,19 +316,25 @@ export default function PhotoMap({
                 continue;
             }
             const n = c.items.length;
-            const activate = () => fitTo(inner);
-            const shell = markerShell("spot-map-cluster", en ? `${n} shooting spots` : `観光スポット ${n}か所`, { w: SPOT_CLUSTER_PX, h: SPOT_CLUSTER_PX }, activate);
-            shell.appendChild(spotClusterBody(n));
+            const key = `sc:${c.items[0].id}:${n}`;
+            const activate = on(key, () => fitTo(inner));
+            const { shell } = reuse(key, [], () => {
+                const shell = markerShell("spot-map-cluster", en ? `${n} shooting spots` : `観光スポット ${n}か所`, { w: SPOT_CLUSTER_PX, h: SPOT_CLUSTER_PX }, activate);
+                shell.appendChild(spotClusterBody(n));
+                return { shell };
+            });
             // **写真のピンより奥に置く**（写真が主役。束の丸は大きいので、上に置くと写真の束を覆う）
-            specs.push({ key: `sc:${c.items[0].id}:${n}`, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 1, priority: "low", onActivate: activate });
+            specs.push({ key, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 1, priority: "low", onActivate: activate });
         }
+        // 選んだスポットは見えていなくても立てる（シートと地図の選びがずれない）
         const chosen = selectedSpot ? spotsRef.current.find((sp) => sp.slug === selectedSpot) : undefined;
         if (chosen) spotPin(chosen);
 
         // 現在地の点。**写真のピンとは別の形**（丸い点）にして、「ここに写真がある」と読ませない
         const h = hereRef.current;
-        if (h) specs.push({ key: "here", lat: h.lat, lng: h.lng, el: hereDot(), anchor: "center", z: 4, priority: "required" });
+        if (h) specs.push({ key: "here", lat: h.lat, lng: h.lng, el: reuse("here", [h], () => ({ shell: hereDot() })).shell, anchor: "center", z: 4, priority: "required" });
 
+        markerCacheRef.current = nextCache;
         engine.setMarkers(specs);
     }, []);
 
@@ -307,8 +375,9 @@ export default function PhotoMap({
         };
 
         const events: EngineEvents = {
-            onZoomEnd: () => draw(),
             onMoveEnd: () => {
+                // 見えている所が変わったので、印を立て直す（範囲の外の印は立てない・`draw` の注記）
+                draw();
                 emitViewport();
                 // 動かすたびに控える。URL は触らない（mapView.ts の冒頭）。**「現在地」を使ったあとは書かない**
                 const engine = engineRef.current;
@@ -360,9 +429,10 @@ export default function PhotoMap({
         };
     }, [attempt, draw, emitViewport]);
 
-    // 言葉が変わったら地名だけ替える（地図は作り直さない）。印の読み上げの名前は描き直す
+    // 言葉が変わったら地名だけ替える（地図は作り直さない）。印の読み上げの名前は、控えた要素を捨てて作り直す
     useEffect(() => {
         engineRef.current?.setLocale(locale);
+        markerCacheRef.current.clear();
         draw();
     }, [locale, draw]);
 
