@@ -4,7 +4,8 @@ import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
 import { isBlocked, hiddenUserIds } from "./blockCheck";
 import { apnsConfigured, sendPush } from "./apns";
-import { deviceTokens, forgetTokens } from "./devices";
+import { deviceTargets, forgetTokens, tokensAtLevel, type DeviceRow } from "./devices";
+import { NIGHT_HELD_TYPES, enqueueNightSummary, isQuietHour } from "./nightQueue";
 import { dmUnreadConvCount } from "./dmInbox";
 
 // 通知の共通ヘルパー。
@@ -541,7 +542,8 @@ export function visibleUnread(
 async function deliverPush(ownerId: string, notif: Notif, storedUnread?: unknown, items?: unknown): Promise<void> {
     if (!apnsConfigured()) return;
     if (!PUSH_READY_TYPES.has(notif.type)) return;
-    await sendToDevices(ownerId, { unread: storedUnread, items }, {
+    const bell = { unread: storedUnread, items };
+    const message = {
         minPushKeys: KEYS2_TYPES.has(notif.type) ? 2 : 1,
         locKey: LOC_KEYS[notif.type],
         locArgs: [notif.byName],
@@ -561,7 +563,73 @@ async function deliverPush(ownerId: string, notif: Notif, storedUnread?: unknown
             // コメント・コメントへの返信: 押した先でそのコメントへ寄せる。**本文（`text`）は載せない**
             ...(notif.commentId ? { commentId: notif.commentId } : {}),
         },
-    });
+    };
+    if (!NIGHT_HELD_TYPES.has(notif.type)) {
+        await sendToDevices(ownerId, bell, message);
+        return;
+    }
+    // いいねとフォロー: 夜は、まとめの文言を持つ端末（段 3）にだけ止める（`nightQueue.ts`）。
+    // 端末の行は送る側と同じ1回の読みで、段と時間帯もいっしょに引く
+    const row = await deviceTargets(ownerId);
+    await sendToDevices(ownerId, bell, message, { row, tokens: await tokensNotHeld(ownerId, notif, row) });
+}
+
+/**
+ * いいねとフォローを、いま送る端末。夜なら段 3 の端末を外し、朝のまとめを待つ人として控える。
+ *
+ * - 段 3 より下の端末（古いアプリ）は、夜でも今までどおりすぐ送る（まとめの文言を持たないので、
+ *   朝のまとめを送れない。止めると知らせが無くなる）
+ * - 控えに書けなかったら、止めずにすぐ送る（朝に何も来ないより、夜に鳴る方がまし）
+ */
+async function tokensNotHeld(ownerId: string, notif: Notif, row: DeviceRow): Promise<string[]> {
+    const now = new Date();
+    const held = new Set(tokensAtLevel(row, 3));
+    if (held.size === 0 || !isQuietHour(now, row.tz)) return row.tokens;
+    try {
+        // 朝のまとめは「この時刻より後の知らせ」を数えるので、知らせの時刻そのものを控える
+        await enqueueNightSummary(ownerId, Number.isFinite(Date.parse(notif.t)) ? notif.t : now.toISOString());
+    } catch (e) {
+        console.error(`deliverPush: 朝のまとめに控えられませんでした。すぐ送ります（${ownerId}）:`, e);
+        return row.tokens;
+    }
+    return row.tokens.filter((t) => !held.has(t));
+}
+
+/**
+ * 夜のいいねとフォローを朝にまとめる知らせの鍵（2026-12-12）。アプリの `Localizable.strings` に同じ鍵がある
+ * （iOS の `Tools/check-config.py` がこのファイルの `"NOTIF_..."` を読んで突き合わせる。だから鍵はここに書く）。
+ *
+ * 引数は、いいねとフォローそれぞれの「いちばん新しい人の名前」と「ほかの人数」（数は文字列）:
+ * - いいねだけ: `L1` は [名前]、`LN` は [名前, ほかの人数]
+ * - フォローだけ: `F1` は [名前]、`FN` は [名前, ほかの人数]
+ * - 両方: いいねの分を先に、フォローの分を後に並べる（`LN_FN` は [いいねの名前, ほか, フォローの名前, ほか]）
+ *
+ * 送るのは段 3 の端末だけ（`devices.ts` の `PUSH_KEYS_LATEST`）。選ぶのは `nightSummary.ts` の `nightLocKey`
+ */
+export const NIGHT_LOC_KEYS = {
+    L1: "NOTIF_NIGHT_L1",
+    LN: "NOTIF_NIGHT_LN",
+    F1: "NOTIF_NIGHT_F1",
+    FN: "NOTIF_NIGHT_FN",
+    L1_F1: "NOTIF_NIGHT_L1_F1",
+    L1_FN: "NOTIF_NIGHT_L1_FN",
+    LN_F1: "NOTIF_NIGHT_LN_F1",
+    LN_FN: "NOTIF_NIGHT_LN_FN",
+} as const;
+
+/**
+ * 朝のまとめを端末へ送る（`nightSummary.ts` が呼ぶ）。**段 3 の端末にだけ**送る。
+ * バッジはほかの知らせと同じ数え方（`sendToDevices`）。朝の仕事が読んだもの（端末の行、ブロック、ベル）を
+ * そのまま渡して、読み直さない。押した先は通知の一覧（`type: "nightsummary"`）
+ */
+export async function pushNightSummary(
+    ownerId: string,
+    message: { locKey: string; locArgs: string[] },
+    read: { row: DeviceRow; hidden: Set<string>; bell: { unread?: unknown; items?: unknown } },
+): Promise<void> {
+    if (!apnsConfigured()) return;
+    await sendToDevices(ownerId, read.bell, { ...message, minPushKeys: 3, data: { type: "nightsummary" } },
+        { row: read.row, hidden: read.hidden });
 }
 
 /**
@@ -591,9 +659,12 @@ async function sendToDevices(
     ownerId: string,
     bell: { unread?: unknown; items?: unknown } | undefined,
     message: { locKey: string; locArgs: string[]; data: Record<string, string>; minPushKeys?: number },
+    // 読み済みのもの（読み直さない）。`tokens` を渡したら、それだけに送る（夜に止めた端末を外した残り）
+    read: { row?: DeviceRow; tokens?: string[]; hidden?: Set<string> } = {},
 ): Promise<void> {
     try {
-        const tokens = await deviceTokens(ownerId, false, message.minPushKeys ?? 1);
+        const tokens = read.tokens
+            ?? tokensAtLevel(read.row ?? await deviceTargets(ownerId), message.minPushKeys ?? 1);
         if (tokens.length === 0) return;
         // **ブロック一覧を引くのはここまで来たときだけ。** 上の2つの門
         // （設定が無い／端末が1つも無い）で落ちる人には1回も払わせない
@@ -601,7 +672,7 @@ async function sendToDevices(
         // 往復を抑えているのと同じ形。
         // **読めなければ空集合**＝丸めだけ効く（`getNotifications` と同じ判断。
         // 倒しすぎると通知が誰にも出なくなる側なので、ここは出す側に倒す）
-        const hidden = await hiddenUserIds(ownerId).catch((e) => {
+        const hidden = read.hidden ?? await hiddenUserIds(ownerId).catch((e) => {
             console.error(`deliverPush: ブロック一覧を読めませんでした（${ownerId}）:`, e);
             return new Set<string>();
         });

@@ -17,7 +17,7 @@ vi.mock("../dynamodb", () => ({
 }));
 
 const { registerDevice, unregisterDevice, deviceTokens, forgetTokens, devicesId, deviceOwnerId,
-    isDeviceToken, normalizeDeviceToken, DEVICES_MAX } = await import("../devices");
+    isDeviceToken, normalizeDeviceToken, DEVICES_MAX, deviceTargets, tokensAtLevel, PUSH_KEYS_LATEST, isTimeZone } = await import("../devices");
 
 type Result = { statusCode: number; headers?: Record<string, string>; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -275,5 +275,88 @@ describe("文言の段", () => {
         expect(await deviceTokens("u1")).toEqual([TOKEN, OTHER]);
         serve(undefined, row([TOKEN]));
         expect(await deviceTokens("u1", false, 2)).toEqual([]);
+    });
+});
+
+/**
+ * 段 3（2026-12-12）: 夜のいいねとフォローを朝にまとめる鍵を持つアプリ。`keys3Tokens` に置き、時間帯（`tz`）も
+ * 同じ1回の書き込みで置く（`nightQueue.ts`）。
+ */
+describe("段 3 と時間帯", () => {
+    const row = (tokens: string[], keys2: string[] = [], keys3: string[] = [], tz?: string) => (c: Cmd) =>
+        (c.constructor.name === "GetCommand"
+            ? { Item: {
+                tokens: new Set(tokens),
+                ...(keys2.length ? { keys2Tokens: new Set(keys2) } : {}),
+                ...(keys3.length ? { keys3Tokens: new Set(keys3) } : {}),
+                ...(tz ? { tz } : {}),
+            } } : {});
+    const updates = () => cmds().filter((c) => c.constructor.name === "UpdateCommand");
+    const names = (c: Cmd) => c.input.ExpressionAttributeNames as Record<string, string>;
+    const values = (c: Cmd) => c.input.ExpressionAttributeValues as Record<string, unknown>;
+
+    it("pushKeys 3 なら、同じ1回の書き込みで keys2Tokens と keys3Tokens に足し、時間帯も置く", async () => {
+        serve(undefined, row([TOKEN], [TOKEN], [TOKEN], "Asia/Tokyo"));
+        const res = await invoke(registerDevice, ev("u1", { token: TOKEN, pushKeys: 3, timeZone: "America/Los_Angeles" }));
+        expect(res.statusCode).toBe(200);
+        const update = withExpr(devicesId("u1"), "ADD #tokens :token, #k2 :token, #k3 :token")!;
+        expect(update, "段 3 の印を足していない").toBeTruthy();
+        expect(String(update.input.UpdateExpression)).toContain("#tz = :tz");
+        expect(names(update)["#k3"]).toBe("keys3Tokens");
+        expect(names(update)["#tz"]).toBe("tz");
+        expect(values(update)[":tz"]).toBe("America/Los_Angeles");
+        // 書き込みは今と同じ本数（持ち主の付け替え1・自分の行1）
+        expect(updates()).toHaveLength(2);
+    });
+
+    it("使えない時間帯は黙って捨てる（登録は成功・時間帯は書かない）", async () => {
+        for (const timeZone of ["Mars/Base", "", 42, "A".repeat(65)]) {
+            mockDdbSend.mockReset();
+            serve(undefined, row([TOKEN]));
+            const res = await invoke(registerDevice, ev("u1", { token: TOKEN, pushKeys: 3, timeZone }));
+            expect(res.statusCode, String(timeZone)).toBe(200);
+            const update = withExpr(devicesId("u1"), "ADD #tokens")!;
+            expect(String(update.input.UpdateExpression), String(timeZone)).not.toContain("#tz");
+            expect(values(update)[":tz"]).toBeUndefined();
+        }
+    });
+
+    it("段 2 のアプリは keys3Tokens に足さない", async () => {
+        serve(undefined, row([TOKEN], [TOKEN]));
+        await invoke(registerDevice, ev("u1", { token: TOKEN, pushKeys: 2 }));
+        expect(withExpr(devicesId("u1"), "#k3"), "段 2 の端末に段 3 の印を付けた").toBeFalsy();
+    });
+
+    it("段 2 で登録し直した端末は段 3 の印から外す（段 2 の印は残す）", async () => {
+        serve(undefined, row([TOKEN], [TOKEN], [TOKEN]));
+        await invoke(registerDevice, ev("u1", { token: TOKEN, pushKeys: 2 }));
+        const del = withExpr(devicesId("u1"), "DELETE")!;
+        expect(del.input.UpdateExpression).toBe("DELETE #k3 :stale3");
+        expect(values(del)[":stale3"]).toEqual(new Set([TOKEN]));
+    });
+
+    it("tokens から外れた端末は、段 2 と段 3 の印を1回の書き込みで外す", async () => {
+        serve(undefined, row([TOKEN], [TOKEN, OTHER], [TOKEN, OTHER]));
+        await invoke(registerDevice, ev("u1", { token: TOKEN, pushKeys: 3 }));
+        const dels = updates().filter((c) => String(c.input.UpdateExpression).startsWith("DELETE"));
+        expect(dels).toHaveLength(1);
+        expect(dels[0].input.UpdateExpression).toBe("DELETE #k2 :stale, #k3 :stale3");
+        expect(values(dels[0])[":stale"]).toEqual(new Set([OTHER]));
+        expect(values(dels[0])[":stale3"]).toEqual(new Set([OTHER]));
+    });
+
+    it("段 3 を求めたら印のある端末だけ。送る側は段と時間帯を1回で読む", async () => {
+        serve(undefined, row([TOKEN, OTHER], [OTHER], [OTHER], "Europe/Paris"));
+        expect(await deviceTokens("u1", false, 3)).toEqual([OTHER]);
+        const r = await deviceTargets("u1");
+        expect(r).toEqual({ tokens: [TOKEN, OTHER], keys2: new Set([OTHER]), keys3: new Set([OTHER]), tz: "Europe/Paris" });
+        expect(tokensAtLevel(r, 3)).toEqual([OTHER]);
+        expect(tokensAtLevel(r, 1)).toEqual([TOKEN, OTHER]);
+    });
+
+    it("最新の段は 3", () => {
+        expect(PUSH_KEYS_LATEST).toBe(3);
+        expect(isTimeZone("Asia/Tokyo")).toBe(true);
+        expect(isTimeZone("Nowhere/Land")).toBe(false);
     });
 });

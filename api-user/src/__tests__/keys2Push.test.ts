@@ -20,9 +20,14 @@ vi.mock("../blockCheck", async (importActual) => ({
 const mockSend = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => ({ sent: 1, invalid: [] as string[] })));
 vi.mock("../apns", () => ({ apnsConfigured: () => true, sendPush: (...a: unknown[]) => mockSend(...a) }));
 const devices = vi.hoisted(() => ({ tokens: [] as string[] }));
-vi.mock("../devices", () => ({
-    deviceTokens: async (_uid: string, _consistent?: boolean, minPushKeys = 1) =>
-        devices.tokens.filter((t) => minPushKeys < 2 || t === "b".repeat(64)),
+// 送る側は端末の行を1回で読む（`deviceTargets`）。段 2 の印は新しいアプリの端末だけに付ける
+vi.mock("../devices", async (orig) => ({
+    ...(await orig<typeof import("../devices")>()),
+    deviceTargets: async () => ({
+        tokens: devices.tokens,
+        keys2: new Set(devices.tokens.filter((t) => t === "b".repeat(64))),
+        keys3: new Set<string>(),
+    }),
     forgetTokens: async () => undefined,
 }));
 vi.stubEnv("USERS_TABLE", "users-test");
