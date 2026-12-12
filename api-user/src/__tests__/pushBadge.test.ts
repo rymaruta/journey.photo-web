@@ -35,10 +35,12 @@ vi.mock("../apns", () => ({
     apnsConfigured: () => mockConfigured(),
     sendPush: (...a: Parameters<Apns["sendPush"]>) => mockSend(...a),
 }));
-const mockTokens = vi.hoisted(() => vi.fn<Devices["deviceTokens"]>(async () => ["a".repeat(64)]));
+const mockTokens = vi.hoisted(() => vi.fn<(uid: string) => Promise<string[]>>(async () => ["a".repeat(64)]));
 const mockForget = vi.hoisted(() => vi.fn<Devices["forgetTokens"]>(async () => undefined));
-vi.mock("../devices", () => ({
-    deviceTokens: (...a: Parameters<Devices["deviceTokens"]>) => mockTokens(...a),
+// 送る側は端末の行を1回で読む（`deviceTargets`）。ここでは段も時間帯も持たない端末（段 1）として返す
+vi.mock("../devices", async (orig) => ({
+    ...(await orig<Devices>()),
+    deviceTargets: async (uid: string) => ({ tokens: await mockTokens(uid), keys2: new Set<string>(), keys3: new Set<string>() }),
     forgetTokens: (...a: Parameters<Devices["forgetTokens"]>) => mockForget(...a),
 }));
 vi.stubEnv("USERS_TABLE", "users-test");

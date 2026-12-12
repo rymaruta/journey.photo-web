@@ -184,3 +184,39 @@ functions:
             type: jwt
             id:
               Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 旅行プランのお金のメモ（何に、いくら、誰が払ったか。`src/tripMoney.ts`）。**お金は動かさない**（メモだけ）。
+  # 口は4つ、関数は1つ（道は `event.routeKey` で分ける。部品を増やさない）。読む、書くのはプランを読める人だけ
+  # （共有したプランは仲間、共有していないプランは持ち主）。行は `tripmoney#<planId>`（新しい表、GSI、TTL は作らない）。
+  # 流量は段の既定（秒 20・瞬間 40）がかかる（プランのほかの書く口と同じ）
+  tripMoney:
+    handler: src/tripMoney.handler
+    events:
+      - httpApi:
+          path: /user/trips/{planId}/expenses
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/trips/{planId}/expenses
+          method: POST
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/trips/{planId}/expenses/{expenseId}
+          method: PUT
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/trips/{planId}/expenses/{expenseId}
+          method: DELETE
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
