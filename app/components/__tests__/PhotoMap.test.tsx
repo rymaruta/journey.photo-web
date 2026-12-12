@@ -15,7 +15,8 @@ const state = vi.hoisted(() => ({
     fallbacks: 0,
     failNext: false,
     lastFit: null as unknown,
-    bounds: { south: 35, west: 139, north: 36, east: 140 },
+    // 偽の地図が見ている範囲。既定は日本全体（偽の地図の既定の見え方＝日本全体に合わせた所と同じ）
+    bounds: { south: 24, west: 122, north: 46, east: 154 },
 }));
 const engine = () => state.engines[state.engines.length - 1] as Fake;
 const markers = () => engine().markers;
@@ -80,7 +81,7 @@ function setReducedMotion(reduce: boolean) {
 
 beforeEach(() => {
     state.engines.length = 0; state.created = 0; state.fallbacks = 0; state.failNext = false; state.lastFit = null;
-    state.bounds = { south: 35, west: 139, north: 36, east: 140 };
+    state.bounds = { south: 24, west: 122, north: 46, east: 154 };
     setReducedMotion(false);
     window.location.hash = "";
     sessionStorage.clear();
@@ -460,13 +461,93 @@ describe("公式の観光スポットのピン", () => {
     });
 });
 
-describe("ズームが変わったら束ね直す", () => {
+describe("動き終わったら束ね直す", () => {
     it("寄ると束が割れる", async () => {
         await draw([photo("a"), photo("b", { coords: { lat: 35.5, lng: 138.95 } })]);
         expect(byLabel("2枚")).toBeTruthy();
         engine().view.zoom = 14;
-        act(() => engine().opts.events.onZoomEnd());
+        state.bounds = { south: 35.3, west: 138.8, north: 35.6, east: 139.1 };
+        act(() => engine().opts.events.onMoveEnd());
         expect(byLabel("2枚")).toBeUndefined();
         expect(markers().filter((m) => m.el.classList.contains("photo-map-pin-icon"))).toHaveLength(2);
+    });
+});
+
+// 2026-12-13 ひゃん「web版はマップ触ってたら画面固まってタブも移動できなくなった」。観光スポットは公開済みだけで 7,000件を越え、
+// 寄ると見えていない県のスポットまで1件ずつの印になり、動き終わるたびに数千の印を作り直して地図に付け直していた
+describe("印は見えている所の近くだけ立て、描き直しても同じ要素を使う（固まらない）", () => {
+    /** 日本じゅうに散らばったスポット（升に入りきらないくらい離す） */
+    const manySpots = (n: number) => Array.from({ length: n }, (_, i) => ({
+        ...SPOT, slug: `s${i}`, name: `場所${i}`,
+        lat: 31 + (i % 70) * 0.2, lng: 130 + Math.floor(i / 70) * 0.12,
+    }));
+
+    it("寄ると、範囲の外のスポットは印を立てない（全部で 7,000件でも、立てるのは近くの分だけ）", async () => {
+        const spots = manySpots(7000);
+        await draw([], { spots });
+        engine().view = { lat: 35.0, lng: 135.5, zoom: 12 };
+        state.bounds = { south: 34.9, west: 135.3, north: 35.1, east: 135.7 };
+        act(() => engine().opts.events.onMoveEnd());
+        const n = markers().length;
+        expect(n).toBeGreaterThan(0);
+        expect(n).toBeLessThan(100);
+        // 立てた印は全部、見えている範囲を半分ずつ広げた所の中
+        for (const m of markers()) {
+            expect(m.lat).toBeGreaterThanOrEqual(34.8);
+            expect(m.lat).toBeLessThanOrEqual(35.2);
+            expect(m.lng).toBeGreaterThanOrEqual(135.1);
+            expect(m.lng).toBeLessThanOrEqual(135.9);
+        }
+    });
+
+    it("動かした先の印を立てる", async () => {
+        const spots = [SPOT, { ...SPOT, slug: "far", name: "遠くの場所", lat: 43.0, lng: 141.3 }];
+        await draw([], { spots });
+        engine().view = { lat: 34.1, lng: 133.6, zoom: 12 };
+        state.bounds = { south: 34.0, west: 133.4, north: 34.2, east: 133.8 };
+        act(() => engine().opts.events.onMoveEnd());
+        expect(byLabel("高屋神社（観光スポット）")).toBeTruthy();
+        expect(byLabel("遠くの場所（観光スポット）")).toBeUndefined();
+        engine().view = { lat: 43.0, lng: 141.3, zoom: 12 };
+        state.bounds = { south: 42.9, west: 141.1, north: 43.1, east: 141.5 };
+        act(() => engine().opts.events.onMoveEnd());
+        expect(byLabel("遠くの場所（観光スポット）")).toBeTruthy();
+        expect(byLabel("高屋神社（観光スポット）")).toBeUndefined();
+    });
+
+    it("選んだスポットは、見えている範囲の外でも立てる", async () => {
+        const far = { ...SPOT, slug: "far", name: "遠くの場所", lat: 43.0, lng: 141.3 };
+        await draw([], { spots: [SPOT, far], selectedSpotSlug: "far" });
+        engine().view = { lat: 34.1, lng: 133.6, zoom: 12 };
+        state.bounds = { south: 34.0, west: 133.4, north: 34.2, east: 133.8 };
+        act(() => engine().opts.events.onMoveEnd());
+        expect(byLabel("遠くの場所（観光スポット）")).toBeTruthy();
+    });
+
+    it("少し動かしただけなら、前と同じ印の要素を渡す（描き手は付け直さない）", async () => {
+        await draw([photo("a"), photo("b", { coords: { lat: 35.0, lng: 135.5 } })], { spots: [SPOT] });
+        const before = new Map(markers().map((m) => [m.key, m.el]));
+        state.bounds = { south: 24.5, west: 122.5, north: 46.5, east: 154.5 };
+        act(() => engine().opts.events.onMoveEnd());
+        expect(markers().length).toBe(before.size);
+        for (const m of markers()) expect(m.el).toBe(before.get(m.key));
+    });
+
+    it("使い回した印を押しても、いまの動きが走る", async () => {
+        const onSelectSpot = vi.fn();
+        const { rerender } = await draw([], { spots: [SPOT], onSelectSpot: () => {} });
+        const el = byLabel("高屋神社（観光スポット）")!.el;
+        rerender(<PhotoMap photos={[]} locale="ja" spots={[SPOT]} onSelectSpot={onSelectSpot} />);
+        act(() => engine().opts.events.onMoveEnd());
+        expect(byLabel("高屋神社（観光スポット）")!.el).toBe(el);
+        fireEvent.keyDown(el, { key: "Enter" });
+        expect(onSelectSpot).toHaveBeenCalledWith("takaya-jinja");
+    });
+
+    it("言葉を替えたら、印の名前も替わる（控えた要素を使わない）", async () => {
+        const { rerender } = await draw([], { spots: [SPOT] });
+        expect(byLabel("高屋神社（観光スポット）")).toBeTruthy();
+        rerender(<PhotoMap photos={[]} locale="en" spots={[SPOT]} />);
+        await waitFor(() => expect(byLabel("高屋神社 (photo spot)")).toBeTruthy());
     });
 });

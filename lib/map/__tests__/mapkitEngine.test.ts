@@ -48,7 +48,7 @@ function fakeMapkit(): MapkitGlobal {
     };
 }
 
-const events = () => ({ onMoveEnd: vi.fn(), onZoomEnd: vi.fn(), onUserMoveStart: vi.fn(), onEmptyTap: vi.fn(), onFatal: vi.fn() });
+const events = () => ({ onMoveEnd: vi.fn(), onUserMoveStart: vi.fn(), onEmptyTap: vi.fn(), onFatal: vi.fn() });
 const container = () => {
     const el = document.createElement("div");
     Object.defineProperty(el, "clientWidth", { value: 400 });

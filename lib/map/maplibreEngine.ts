@@ -53,14 +53,9 @@ export function createMaplibreEngine(container: HTMLElement, opts: EngineOptions
 
     const markers = new Map<string, { m: Marker; el: HTMLElement }>();
     const animate = !opts.reduceMotion;
-    let lastZoom = map.getZoom();
 
     map.on("movestart", (e) => { if ((e as { originalEvent?: unknown }).originalEvent) opts.events.onUserMoveStart(); });
-    map.on("moveend", () => {
-        opts.events.onMoveEnd();
-        const z = map.getZoom();
-        if (Math.abs(z - lastZoom) > 0.01) { lastZoom = z; opts.events.onZoomEnd(); }
-    });
+    map.on("moveend", () => opts.events.onMoveEnd());
     map.on("click", (e) => { if (!isOnMarker(e.originalEvent?.target)) opts.events.onEmptyTap(); });
 
     const view = (): MapView => {
