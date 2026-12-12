@@ -42,10 +42,8 @@ export type MarkerSpec = {
 export type InitialView = { view: MapView } | { bounds: MapBounds; padding: number; maxZoom: number };
 
 export type EngineEvents = {
-    /** 動き終わった（控えを書く・一覧の並びを直す） */
+    /** 動き終わった（印を立て直す・控えを書く・一覧の並びを直す） */
     onMoveEnd: () => void;
-    /** ズームが変わった（束ね直す） */
-    onZoomEnd: () => void;
     /** 人が動かし始めた（指・ホイール・キー。プログラムで動かしたときは呼ばない） */
     onUserMoveStart: () => void;
     /** 地図の余白（印でない所）を押した */
