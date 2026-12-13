@@ -27,6 +27,7 @@ vi.mock("../devices", async (orig) => ({
         tokens: devices.tokens,
         keys2: new Set(devices.tokens.filter((t) => t === "b".repeat(64))),
         keys3: new Set<string>(),
+        keys4: new Set<string>(),
     }),
     forgetTokens: async () => undefined,
 }));

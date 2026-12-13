@@ -25,6 +25,11 @@ export type CommentItem = {
      * 相手の名前の写しで、相手が退会していればサーバーが伏せて `deleted` を立てる（`comments.ts`）
      */
     replyTo?: { id: string; uid: string; name: string; deleted?: boolean };
+    /**
+     * **このコメントで呼んだ人**（2026-12-14・journey.photo-ios#901）。呼んだときだけ在る。本文の `@名前` と対で、
+     * 退会した人はサーバーが名前を伏せて `deleted` を立てる（`comments.ts`）。表示は `splitMentions`
+     */
+    mentions?: { uid: string; name: string; deleted?: boolean }[];
 };
 
 /**

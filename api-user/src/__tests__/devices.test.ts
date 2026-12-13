@@ -229,7 +229,7 @@ describe("読み出し", () => {
 
 /**
  * 文言の段（`pushKeys`・2026-11-15 札 #618）。段 2 の鍵を持つアプリの端末だけを `keys2Tokens` に置き、
- * コメントへの返信・メンションはその端末にだけ送る（`notify.ts` の `KEYS2_TYPES`）。
+ * コメントへの返信・メンションはその端末にだけ送る（`notify.ts` の `PUSH_MIN_KEYS`）。
  */
 describe("文言の段", () => {
     const row = (tokens: string[], keys2: string[] = []) => (c: Cmd) =>
@@ -259,14 +259,14 @@ describe("文言の段", () => {
         await invoke(registerDevice, ev("u1", { token: TOKEN }));
         const del = withExpr(devicesId("u1"), "DELETE #k2")!;
         expect(del, "古いアプリの端末に印が残る").toBeTruthy();
-        expect((del.input.ExpressionAttributeValues as Record<string, Set<string>>)[":stale"]).toEqual(new Set([TOKEN]));
+        expect((del.input.ExpressionAttributeValues as Record<string, Set<string>>)[":stale2"]).toEqual(new Set([TOKEN]));
     });
 
     it("tokens から外れた端末の印は掃除する", async () => {
         serve(undefined, row([TOKEN], [TOKEN, OTHER]));
         await invoke(registerDevice, ev("u1", { token: TOKEN, pushKeys: 2 }));
         const del = withExpr(devicesId("u1"), "DELETE #k2")!;
-        expect((del.input.ExpressionAttributeValues as Record<string, Set<string>>)[":stale"]).toEqual(new Set([OTHER]));
+        expect((del.input.ExpressionAttributeValues as Record<string, Set<string>>)[":stale2"]).toEqual(new Set([OTHER]));
     });
 
     it("段 2 を求めたら、印のある端末だけを返す（無ければ空）", async () => {
@@ -340,8 +340,8 @@ describe("段 3 と時間帯", () => {
         await invoke(registerDevice, ev("u1", { token: TOKEN, pushKeys: 3 }));
         const dels = updates().filter((c) => String(c.input.UpdateExpression).startsWith("DELETE"));
         expect(dels).toHaveLength(1);
-        expect(dels[0].input.UpdateExpression).toBe("DELETE #k2 :stale, #k3 :stale3");
-        expect(values(dels[0])[":stale"]).toEqual(new Set([OTHER]));
+        expect(dels[0].input.UpdateExpression).toBe("DELETE #k2 :stale2, #k3 :stale3");
+        expect(values(dels[0])[":stale2"]).toEqual(new Set([OTHER]));
         expect(values(dels[0])[":stale3"]).toEqual(new Set([OTHER]));
     });
 
@@ -349,14 +349,51 @@ describe("段 3 と時間帯", () => {
         serve(undefined, row([TOKEN, OTHER], [OTHER], [OTHER], "Europe/Paris"));
         expect(await deviceTokens("u1", false, 3)).toEqual([OTHER]);
         const r = await deviceTargets("u1");
-        expect(r).toEqual({ tokens: [TOKEN, OTHER], keys2: new Set([OTHER]), keys3: new Set([OTHER]), tz: "Europe/Paris" });
+        expect(r).toEqual({ tokens: [TOKEN, OTHER], keys2: new Set([OTHER]), keys3: new Set([OTHER]), keys4: new Set(), tz: "Europe/Paris" });
         expect(tokensAtLevel(r, 3)).toEqual([OTHER]);
         expect(tokensAtLevel(r, 1)).toEqual([TOKEN, OTHER]);
     });
 
-    it("最新の段は 3", () => {
-        expect(PUSH_KEYS_LATEST).toBe(3);
+    it("最新の段は 4", () => {
+        expect(PUSH_KEYS_LATEST).toBe(4);
         expect(isTimeZone("Asia/Tokyo")).toBe(true);
         expect(isTimeZone("Nowhere/Land")).toBe(false);
+    });
+});
+
+/**
+ * 段 4（2026-12-14・journey.photo-ios#901）: コメントで呼んだ知らせの鍵を持つアプリ。`keys4Tokens` に置く。
+ * 段 4 の端末は段 2・段 3 の印にも入る（低い段の種類も受け取る）
+ */
+describe("段 4", () => {
+    const updates = () => cmds().filter((c) => c.constructor.name === "UpdateCommand");
+    const names = (c: Cmd) => c.input.ExpressionAttributeNames as Record<string, string>;
+    const values = (c: Cmd) => c.input.ExpressionAttributeValues as Record<string, unknown>;
+
+    it("pushKeys 4 なら、同じ1回の書き込みで段 2〜4 の印に足す", async () => {
+        serve(undefined, (c: Cmd) => (c.constructor.name === "GetCommand"
+            ? { Item: { tokens: new Set([TOKEN]), keys2Tokens: new Set([TOKEN]), keys3Tokens: new Set([TOKEN]), keys4Tokens: new Set([TOKEN]) } }
+            : {}));
+        const res = await invoke(registerDevice, ev("u1", { token: TOKEN, pushKeys: 4 }));
+        expect(res.statusCode).toBe(200);
+        const update = withExpr(devicesId("u1"), "ADD #tokens :token, #k2 :token, #k3 :token, #k4 :token")!;
+        expect(names(update)["#k4"]).toBe("keys4Tokens");
+        expect(updates().some((c) => String(c.input.UpdateExpression).startsWith("DELETE")), "残すべき印を消した").toBe(false);
+    });
+
+    it("同じ端末を段 3 のアプリで登録し直したら、段 4 の印だけ外す", async () => {
+        serve(undefined, (c: Cmd) => (c.constructor.name === "GetCommand"
+            ? { Item: { tokens: new Set([TOKEN]), keys2Tokens: new Set([TOKEN]), keys3Tokens: new Set([TOKEN]), keys4Tokens: new Set([TOKEN]) } }
+            : {}));
+        await invoke(registerDevice, ev("u1", { token: TOKEN, pushKeys: 3 }));
+        const del = withExpr(devicesId("u1"), "DELETE")!;
+        expect(del.input.UpdateExpression).toBe("DELETE #k4 :stale4");
+        expect(values(del)[":stale4"]).toEqual(new Set([TOKEN]));
+    });
+
+    it("段 4 の種類は段 4 の端末にだけ送る", () => {
+        const r = { tokens: [TOKEN, OTHER], keys2: new Set([TOKEN, OTHER]), keys3: new Set([TOKEN, OTHER]), keys4: new Set([OTHER]) };
+        expect(tokensAtLevel(r, 4)).toEqual([OTHER]);
+        expect(tokensAtLevel(r, 3)).toEqual([TOKEN, OTHER]);
     });
 });

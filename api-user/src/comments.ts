@@ -10,6 +10,7 @@ import { truncate } from "./sanitize";
 import { isBlocked } from "./blockCheck";
 import { canViewPhoto } from "./restrictedFeed";
 import { readLiveCaller } from "./liveCaller";
+import { parseMentionIds, resolveCommentMentions, type CommentMention } from "./commentMentions";
 
 // 写真コメント。
 // ストレージ: "comments#<photoId>" の list ドキュメント（notifs と同型）に
@@ -36,6 +37,12 @@ export type Comment = {
      * 読む口は `toClientComment` で数と「自分が押したか」「投稿した人が押したか」に置き換える
      */
     likedBy?: string[];
+    /**
+     * **このコメントで呼んだ人**（@名前・2026-12-14・journey.photo-ios#901）。呼んだときだけ持つ。
+     * 既にある行の種類に足した欄で、表も索引も足していない。名前は呼んだ時点の写し（読むときに退会した人は伏せる）。
+     * 本文には画面が `@名前` を入れる。古いアプリと Web は欄を読まず、本文をそのまま出す
+     */
+    mentions?: CommentMention[];
 };
 
 export type CommentReplyTo = { id: string; uid: string; name: string };
@@ -111,6 +118,13 @@ export async function readComments(photoId: string, consistent = false): Promise
     }));
     const items = res.Item?.items;
     return Array.isArray(items) ? (items as Comment[]) : [];
+}
+
+/** 要素が持つ呼んだ人（壊れた値は数えない） */
+function mentionsOf(c: Pick<Comment, "mentions">): CommentMention[] {
+    return Array.isArray(c.mentions)
+        ? c.mentions.filter((m): m is CommentMention => !!m && typeof m.uid === "string" && typeof m.name === "string")
+        : [];
 }
 
 /** 要素が持ついいねした人の id（壊れた値は数えない）。`commentLikes.ts` も使う */
@@ -193,9 +207,11 @@ async function commentsResponse(photoId: string, viewerId: string | undefined, l
         // 画面側は `deleted` を見てプロフィールへの導線を出さない。
         // コメントが無ければ引きに行かない
         // 返信の相手の名前（写し）も同じく伏せる（`replyTo.uid` も一緒に引く）
+        // 呼んだ人の名前（写し）も同じく伏せる
         const gone = items.length === 0 ? new Set<string>() : withUnreadAsDeleted(await deletedAmong([
             ...items.map((c) => c.uid),
             ...items.map((c) => c.replyTo?.uid).filter((u): u is string => typeof u === "string"),
+            ...items.flatMap((c) => mentionsOf(c).map((m) => m.uid)),
         ]));
         // いいねは数と印だけにして返す（`toClientComment`。いいねした人の id の一覧は返さない）。
         // 持ち主は `userId ?? uploadedBy`（postComment・deleteComment と同じ）
@@ -205,7 +221,10 @@ async function commentsResponse(photoId: string, viewerId: string | undefined, l
             const replyTo = c.replyTo && gone.has(c.replyTo.uid)
                 ? { ...c.replyTo, name: DELETED_USER_NAME, deleted: true }
                 : c.replyTo;
-            const base = replyTo === c.replyTo ? c : { ...c, replyTo };
+            const mentions = mentionsOf(c).some((m) => gone.has(m.uid))
+                ? mentionsOf(c).map((m) => (gone.has(m.uid) ? { ...m, name: DELETED_USER_NAME, deleted: true } : m))
+                : c.mentions;
+            const base = replyTo === c.replyTo && mentions === c.mentions ? c : { ...c, replyTo, mentions };
             const masked = gone.has(c.uid) ? { ...base, name: DELETED_USER_NAME, deleted: true } : base;
             return toClientComment(masked, viewerId, ownerId);
         });
@@ -249,7 +268,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const photoId = event.pathParameters?.id;
     if (!uid || !photoId) return jsonError(400, "不正なリクエスト");
 
-    const parsed = readJsonBody<{ text?: unknown; replyTo?: unknown }>(event);
+    const parsed = readJsonBody<{ text?: unknown; replyTo?: unknown; mentions?: unknown }>(event);
     if (!parsed.ok) return parsed.response;
     const body = parsed.body;
     const text = typeof body.text === "string" ? truncate(body.text.trim(), TEXT_MAX) : "";
@@ -262,6 +281,9 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         ? undefined
         : (typeof body.replyTo === "string" && COMMENT_ID_RE.test(body.replyTo) ? body.replyTo : null);
     if (replyToId === null) return jsonError(400, "不正なリクエスト");
+    // 呼ぶ人（相手の id）。形の違う値・人数が多すぎるときは断る（`commentMentions.ts`）
+    const mentionIds = parseMentionIds(body.mentions);
+    if (mentionIds === null) return jsonError(400, "不正なリクエスト");
 
     try {
         // 写真の存在確認（通知先とサムネ取得も兼ねる）
@@ -382,9 +404,14 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                     break;
                 }
                 // 返信の相手は**最初に読んだ一覧で1回だけ**決める（やり直しのたびに変えない）
+                // 呼ぶ人も同じく最初の1回だけ決める（この写真にもうコメントした人は、フォローが無くても呼べる）
                 if (attempt === 0) {
                     const replyTo = resolveReplyTo(existing, replyToId);
                     if (replyTo) comment.replyTo = replyTo;
+                    if (mentionIds.length > 0) {
+                        const mentions = await resolveCommentMentions(uid, mentionIds, photo, new Set(existing.map((c) => c.uid)));
+                        if (mentions.length > 0) comment.mentions = mentions;
+                    }
                 }
                 // **免除するのは上限だけ。** オーナーは自分の写真に何件でも
                 // 返信できてよいが、それと「再送で2件入らないこと」は別の話
@@ -546,6 +573,23 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                 byId: uid,
                 commentId: comment.id,
                 text: commentExcerpt(comment.text),
+                ...(photo.location ? { atLocation: photo.location } : {}),
+                t: comment.t,
+            });
+        }
+
+        // **呼んだ人に知らせる**（2026-12-14・#901）。写真の持ち主と返信の相手には、上の知らせが届いているので送らない
+        // （同じコメントで2つ届けない）。相手はもう `resolveCommentMentions` が絞った（見られる人だけ）。
+        // 本文の抜粋は載せない（消したときに掃除する相手を増やさない）
+        for (const m of comment.mentions ?? []) {
+            if (m.uid === owner || m.uid === replyTarget) continue;
+            await pushNotification(m.uid, {
+                type: "commentmention",
+                photoId,
+                photoSrc: String(photo.thumbSrc ?? photo.src),
+                byName: comment.name,
+                byId: uid,
+                commentId: comment.id,
                 ...(photo.location ? { atLocation: photo.location } : {}),
                 t: comment.t,
             });
