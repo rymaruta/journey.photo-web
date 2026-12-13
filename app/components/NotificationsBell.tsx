@@ -38,7 +38,7 @@ type Notif = {
     // `storyshare`（2026-11-11・journey.photo-ios#541 の ①）は「あなたの写真をストーリーで紹介しました」。
     // `photoId` / `photoSrc` は**紹介された自分の写真**（押すとそこへ）。タブは「すべて」だけ（`inspired` と同じ）。
     // `commentreply`（同 ②）は「あなたのコメントに返信しました」。`photoId` はコメントの付いた写真。タブは「コメント」
-    // `commentmention`（2026-12-14・journey.photo-ios#901）は「コメントであなたを呼びました」。押すとそのコメントへ。タブは「コメント」
+    // `commentmention`（2026-12-14・journey.photo-ios#901）は「コメントであなたをメンションしました」。押すとそのコメントへ。タブは「コメント」
     type: "like" | "comment" | "follow" | "storyreply" | "badge" | "inspired" | "storymention"
         | "storyshare" | "commentreply" | "commentmention";
     photoId: string;
@@ -906,7 +906,7 @@ export default function NotificationsBell() {
                                                     <ChatBubbleOvalLeftIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
                                                     {locale === "en"
                                                         ? <><span className="font-semibold">{n.byName}</span> mentioned you in a comment</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがコメントであなたを呼びました</>}
+                                                        : <><span className="font-semibold">{n.byName}</span> さんがコメントであなたをメンションしました</>}
                                                 </>
                                             ) : n.type === "comment" ? (
                                                 <>

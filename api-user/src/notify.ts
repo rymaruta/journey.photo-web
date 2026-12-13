@@ -45,7 +45,7 @@ export type Notif = {
     // どちらも古いアプリは `kind: nil` で読む（一覧は壊れない）。端末へは、鍵を持つアプリにだけ送る
     // （`commentreply`・`storymention`、2026-11-15 札 #618・下の `PUSH_MIN_KEYS`）
     //
-    // `commentmention`（2026-12-14・journey.photo-ios#901）は「コメントであなたを呼びました」。`photoId` は
+    // `commentmention`（2026-12-14・journey.photo-ios#901）は「コメントであなたをメンションしました」。`photoId` は
     // コメントの付いた写真、`commentId` は呼んだコメント（押すとそのコメントへ）。`comments.ts` の `postComment`。
     // 写真の持ち主と返信の相手には送らない（同じコメントで2つ届けない）。本文の抜粋は持たない。
     // 端末へは段 4 の鍵を持つアプリにだけ送る（下の `PUSH_MIN_KEYS`）
@@ -485,7 +485,7 @@ const LOC_KEYS: Record<Notif["type"] | "dm", string> = {
     storyshare: "NOTIF_STORY_SHARE",
     // 引数は返信した人の名前。アプリの文面は「%@ があなたのコメントに返信しました」
     commentreply: "NOTIF_COMMENT_REPLY",
-    // 引数は呼んだ人の名前。アプリの文面は「%@ がコメントであなたを呼びました」
+    // 引数は呼んだ人の名前。アプリの文面は「%@ がコメントであなたをメンションしました」
     commentmention: "NOTIF_COMMENT_MENTION",
 };
 
