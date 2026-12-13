@@ -339,6 +339,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             text,
             t: new Date().toISOString(),
         };
+        const mentionedBefore = new Set<string>();
 
         // コメントドキュメントへ原子追記。
         // 追記だけだと際限なく伸び、DynamoDB のアイテム上限（400KB）に達した時点で
@@ -409,8 +410,13 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                     const replyTo = resolveReplyTo(existing, replyToId);
                     if (replyTo) comment.replyTo = replyTo;
                     if (mentionIds.length > 0) {
-                        const mentions = await resolveCommentMentions(uid, mentionIds, photo, new Set(existing.map((c) => c.uid)));
+                        const mentions = await resolveCommentMentions(uid, mentionIds, photo, new Set(existing.map((c) => c.uid)), text);
                         if (mentions.length > 0) comment.mentions = mentions;
+                        // この写真で、同じ人がもう呼んで知らせた相手（知らせは写真ごと、呼んだ人ごとに1回だけ。
+                        // 自分の写真には上限なく書けるので、何度も書いて知らせを撃ち続けられないように）
+                        for (const c of existing) {
+                            if (c.uid === uid) for (const m of mentionsOf(c)) mentionedBefore.add(m.uid);
+                        }
                     }
                 }
                 // **免除するのは上限だけ。** オーナーは自分の写真に何件でも
@@ -581,9 +587,10 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // **呼んだ人に知らせる**（2026-12-14・#901）。写真の持ち主と返信の相手には、上の知らせが届いているので送らない
         // （同じコメントで2つ届けない）。相手はもう `resolveCommentMentions` が絞った（見られる人だけ）。
         // 本文の抜粋は載せない（消したときに掃除する相手を増やさない）
-        for (const m of comment.mentions ?? []) {
-            if (m.uid === owner || m.uid === replyTarget) continue;
-            await pushNotification(m.uid, {
+        // 同じ写真で同じ人がもう呼んだ相手にも送らない（`mentionedBefore`）。待つのは全員まとめて1回
+        await Promise.all((comment.mentions ?? [])
+            .filter((m) => m.uid !== owner && m.uid !== replyTarget && !mentionedBefore.has(m.uid))
+            .map((m) => pushNotification(m.uid, {
                 type: "commentmention",
                 photoId,
                 photoSrc: String(photo.thumbSrc ?? photo.src),
@@ -592,8 +599,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                 commentId: comment.id,
                 ...(photo.location ? { atLocation: photo.location } : {}),
                 t: comment.t,
-            });
-        }
+            })));
 
         // 読む口と同じ形で返す（いいねは 0・印は false。書いたばかりなので誰も押していない）
         return json(200, { comment: toClientComment(comment, uid, owner) });

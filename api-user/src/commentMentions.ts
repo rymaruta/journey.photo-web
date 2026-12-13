@@ -37,8 +37,12 @@ export function parseMentionIds(v: unknown): string[] | null {
  *   - 退会していない（読めなかった人も落とす）
  *   - **この写真を見られる**（`canViewPhoto`。範囲を絞った写真で、見られない人に知らせと絵を届けない。
  *     見られない人の名前が写真の上に出ると、その人がこの写真を見られないことまで分かる）
+ *   - 写真の持ち主とも、どちら向きにもブロックが無い（持ち主がブロックした人を、持ち主の写真へ
+ *     第三者が知らせで連れて来ない。ブロックされた人はこの写真にコメントを書けない・`comments.ts`）
  *   - 書いた人がフォローしている人か、この写真にもうコメントした人か、写真の持ち主
  *     （候補に出す人と同じ。知らない人を呼んで知らせを撃てない）
+ *   - **本文に `@今の名前` がある**（アプリを通さずに投げて、本文に名前の無いコメントで知らせだけ届けない。
+ *     開いても誰に呼ばれたか分からない知らせになる）
  *
  * 判定を読めなかった人は落とす（知らせは本体ではない）
  */
@@ -47,6 +51,7 @@ export async function resolveCommentMentions(
     ids: readonly string[],
     photo: { userId?: unknown; uploadedBy?: unknown; audience?: unknown },
     commenters: ReadonlySet<string>,
+    text: string,
 ): Promise<CommentMention[]> {
     const owner = String(photo.userId ?? photo.uploadedBy ?? "");
     const candidates = ids.filter((id) => id !== callerId);
@@ -54,13 +59,16 @@ export async function resolveCommentMentions(
     const allowed = new Set<string>();
     await Promise.all(candidates.map(async (id) => {
         try {
-            const [a, b, canView, follows] = await Promise.all([
+            const checkOwner = owner !== "" && owner !== id && owner !== callerId;
+            const [a, b, c, d, canView, follows] = await Promise.all([
                 isBlocked(id, callerId),
                 isBlocked(callerId, id),
+                checkOwner ? isBlocked(owner, id) : Promise.resolve(false),
+                checkOwner ? isBlocked(id, owner) : Promise.resolve(false),
                 canViewPhoto(photo, id),
                 id === owner || commenters.has(id) ? Promise.resolve(true) : isFollowing(id, callerId),
             ]);
-            if (a || b || !canView || !follows) return;
+            if (a || b || c || d || !canView || !follows) return;
             allowed.add(id);
         } catch (e) {
             console.error(`resolveCommentMentions: 確かめられませんでした（${id}）:`, e);
@@ -69,5 +77,6 @@ export async function resolveCommentMentions(
     if (allowed.size === 0) return [];
     const gone = withUnreadAsDeleted(await deletedAmong(allowed));
     const ok = candidates.filter((id) => allowed.has(id) && !gone.has(id));
-    return Promise.all(ok.map(async (uid) => ({ uid, name: await lookupDisplayName(uid) })));
+    const named = await Promise.all(ok.map(async (uid) => ({ uid, name: await lookupDisplayName(uid) })));
+    return named.filter((m) => m.name !== "" && text.includes(`@${m.name}`));
 }

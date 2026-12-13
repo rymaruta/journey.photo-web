@@ -130,22 +130,22 @@ describe("postComment: 人を呼ぶ", () => {
 
     it("この写真にもうコメントした人は、フォローしていなくても呼べる", async () => {
         const writes = world(undefined, undefined, []);
-        expect((await post({ mentions: [KENJI] })).statusCode).toBe(200);
+        expect((await post({ text: "@けんじ 見て", mentions: [KENJI] })).statusCode).toBe(200);
         expect(appended(writes).mentions).toEqual([{ uid: KENJI, name: "けんじ" }]);
         expect(sentTypes()).toEqual([[MIKA, "comment"], [KENJI, "commentmention"]]);
     });
 
     it("関係の無い人は黙って落とす（本文は残し、知らせない）", async () => {
         const writes = world();
-        expect((await post({ mentions: [RIN] })).statusCode).toBe(200);
+        expect((await post({ text: "@りん 見て", mentions: [RIN] })).statusCode).toBe(200);
         expect(appended(writes).mentions).toBeUndefined();
-        expect(appended(writes).text).toBe("@あおい 見て");
+        expect(appended(writes).text).toBe("@りん 見て");
         expect(sentTypes()).toEqual([[MIKA, "comment"]]);
     });
 
     it("自分は呼べない", async () => {
         const writes = world();
-        await post({ mentions: [SORA] });
+        await post({ text: "@そら 見て", mentions: [SORA] });
         expect(appended(writes).mentions).toBeUndefined();
     });
 
@@ -158,6 +158,43 @@ describe("postComment: 人を呼ぶ", () => {
             expect(appended(writes).mentions, `${blocker} → ${blocked}`).toBeUndefined();
             expect(sentTypes()).toEqual([[MIKA, "comment"]]);
         }
+    });
+
+    it("写真の持ち主とブロックし合っている人は、ほかの人も呼べない（どちら向きでも）", async () => {
+        for (const [blocker, blocked] of [[MIKA, AOI], [AOI, MIKA]]) {
+            const writes = world();
+            mockPush.mockClear();
+            mockIsBlocked.mockImplementation(async (a: string, b: string) => a === blocker && b === blocked);
+            await post({ mentions: [AOI] });
+            expect(appended(writes).mentions, `${blocker} → ${blocked}`).toBeUndefined();
+            expect(sentTypes()).toEqual([[MIKA, "comment"]]);
+        }
+    });
+
+    it("本文に @今の名前 が無い人は呼ばない（知らせだけ届けない）", async () => {
+        const writes = world();
+        await post({ text: "見て", mentions: [AOI] });
+        expect(appended(writes).mentions).toBeUndefined();
+        expect(sentTypes()).toEqual([[MIKA, "comment"]]);
+        // 古い名前で呼んでいても届けない（画面で名前がリンクにならない）
+        const writes2 = world();
+        mockPush.mockClear();
+        await post({ text: "@あお 見て", mentions: [AOI] });
+        expect(appended(writes2).mentions).toBeUndefined();
+    });
+
+    it("同じ写真で同じ人がもう呼んだ相手には、もう知らせない（行には残す）", async () => {
+        const earlier = { id: "c-sora", uid: SORA, name: "そら", text: "@あおい ここ", t: "2026-12-13T01:00:00Z", mentions: [{ uid: AOI, name: "あおい" }] };
+        const writes = world([kenjiComment, earlier]);
+        await post({ mentions: [AOI] });
+        expect(appended(writes).mentions).toEqual([{ uid: AOI, name: "あおい" }]);
+        expect(sentTypes()).toEqual([[MIKA, "comment"]]);
+        // ほかの人が前に呼んでいても、自分が呼ぶのは初めてなら知らせる
+        const byKenji = { ...earlier, id: "c-k2", uid: KENJI, name: "けんじ" };
+        world([kenjiComment, byKenji]);
+        mockPush.mockClear();
+        await post({ mentions: [AOI] });
+        expect(sentTypes()).toEqual([[MIKA, "comment"], [AOI, "commentmention"]]);
     });
 
     it("退会した人は呼べない", async () => {
@@ -177,14 +214,14 @@ describe("postComment: 人を呼ぶ", () => {
 
     it("写真の持ち主を呼んでも、持ち主にはコメントの知らせ1つだけ（2つ届けない）", async () => {
         const writes = world();
-        await post({ mentions: [MIKA] });
+        await post({ text: "@みか 見て", mentions: [MIKA] });
         expect(appended(writes).mentions).toEqual([{ uid: MIKA, name: "みか" }]);
         expect(sentTypes()).toEqual([[MIKA, "comment"]]);
     });
 
     it("返信の相手を呼んでも、相手には返信の知らせ1つだけ", async () => {
         world();
-        await post({ mentions: [KENJI], replyTo: "c-kenji" });
+        await post({ text: "@けんじ 見て", mentions: [KENJI], replyTo: "c-kenji" });
         expect(sentTypes()).toEqual([[KENJI, "commentreply"], [MIKA, "comment"]]);
     });
 

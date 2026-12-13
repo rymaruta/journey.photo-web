@@ -1780,8 +1780,8 @@ describe("NotificationsBell: コメントで呼んだ知らせ（#901）", () =>
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: "通知" }));
-        await waitFor(() => expect(screen.getByText(/さんがコメントであなたを呼びました/)).toBeTruthy());
-        expect(screen.getByText(/さんがコメントであなたを呼びました/).textContent).toBe("そら さんがコメントであなたを呼びました");
+        await waitFor(() => expect(screen.getByText(/さんがコメントであなたをメンションしました/)).toBeTruthy());
+        expect(screen.getByText(/さんがコメントであなたをメンションしました/).textContent).toBe("そら さんがコメントであなたをメンションしました");
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain(`/photo/${built}#comment-c3`);
         const { inTab } = await import("../NotificationsBell");
