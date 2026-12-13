@@ -5,11 +5,12 @@ import { HIT_44 } from "./chipStyles";
 // 投稿者本人または写真オーナーが削除できる。
 
 import { FIELD } from "./fieldStyles";
-import React, { useState, useEffect, useRef } from "react";
+import React, { Fragment, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ChatBubbleOvalLeftIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useComments, type CommentItem } from "../../lib/hooks/useComments";
 import { threadComments } from "../../lib/utils/commentThreads";
+import { splitMentions } from "../../lib/utils/commentMentions";
 import { relativeTime } from "../../lib/utils/relativeTime";
 import { useAuth } from "../auth/context";
 import { useToast } from "../../lib/hooks/useToast";
@@ -218,7 +219,14 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                                                 @{c.replyTo.name}
                                             </Link>
                                         ))}
-                                        {c.text}
+                                        {/* 呼んだ人（@名前・#901）は返信の相手と同じ真鍮のリンク。呼んでいない @ はふつうの文 */}
+                                        {splitMentions(c.text, c.mentions).map((seg, i) => (seg.uid ? (
+                                            <Link key={i} href={ROUTES.USER_PROFILE(seg.uid)} prefetch={false} className="text-accent">
+                                                {seg.text}
+                                            </Link>
+                                        ) : (
+                                            <Fragment key={i}>{seg.text}</Fragment>
+                                        )))}
                                     </p>
                                     {/* 「返信」（12・灰・当たり 44）。ログインしていて、退会していない人のコメントだけ */}
                                     {isAuthenticated && !c.deleted && (

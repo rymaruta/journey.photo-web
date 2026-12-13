@@ -38,8 +38,9 @@ type Notif = {
     // `storyshare`（2026-11-11・journey.photo-ios#541 の ①）は「あなたの写真をストーリーで紹介しました」。
     // `photoId` / `photoSrc` は**紹介された自分の写真**（押すとそこへ）。タブは「すべて」だけ（`inspired` と同じ）。
     // `commentreply`（同 ②）は「あなたのコメントに返信しました」。`photoId` はコメントの付いた写真。タブは「コメント」
+    // `commentmention`（2026-12-14・journey.photo-ios#901）は「コメントであなたをメンションしました」。押すとそのコメントへ。タブは「コメント」
     type: "like" | "comment" | "follow" | "storyreply" | "badge" | "inspired" | "storymention"
-        | "storyshare" | "commentreply";
+        | "storyshare" | "commentreply" | "commentmention";
     photoId: string;
     photoSrc: string;
     byName: string;
@@ -60,7 +61,7 @@ type Notif = {
     /** `inspired` だけ: 元になった（自分の）写真 */
     sourcePhotoId?: string;
     /**
-     * `commentreply`: 返信のコメント。`comment`（2026-11-18 から・案 B4）: 付いたコメント。
+     * `commentreply`: 返信のコメント。`commentmention`: 呼んだコメント。`comment`（2026-11-18 から・案 B4）: 付いたコメント。
      * どちらも押すとそのコメントの位置へ（`commentReplyHref`）
      */
     commentId?: string;
@@ -142,7 +143,9 @@ export function commentReplyHref(photoId: string, commentId: string | undefined)
 
 export function inTab(type: string, tab: NotifTab): boolean {
     if (tab === "all") return true;
-    if (tab === "comment") return type === "comment" || type === "storyreply" || type === "storymention" || type === "commentreply";
+    if (tab === "comment") {
+        return type === "comment" || type === "storyreply" || type === "storymention" || type === "commentreply" || type === "commentmention";
+    }
     return type === tab;
 }
 
@@ -898,6 +901,13 @@ export default function NotificationsBell() {
                                                         ? <><span className="font-semibold">{n.byName}</span> replied to your comment</>
                                                         : <><span className="font-semibold">{n.byName}</span> さんがあなたのコメントに返信しました</>}
                                                 </>
+                                            ) : n.type === "commentmention" ? (
+                                                <>
+                                                    <ChatBubbleOvalLeftIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
+                                                    {locale === "en"
+                                                        ? <><span className="font-semibold">{n.byName}</span> mentioned you in a comment</>
+                                                        : <><span className="font-semibold">{n.byName}</span> さんがコメントであなたをメンションしました</>}
+                                                </>
                                             ) : n.type === "comment" ? (
                                                 <>
                                                     <ChatBubbleOvalLeftIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
@@ -983,7 +993,7 @@ export default function NotificationsBell() {
                                             href={n.type === "badge" && myId ? ROUTES.USER_PROFILE(myId)
                                                 : n.type === "follow" && n.targetUserId ? ROUTES.USER_PROFILE(n.targetUserId)
                                                 : n.type === "storymention" && byUser ? ROUTES.USER_PROFILE(byUser)
-                                                : n.type === "commentreply" || n.type === "comment" ? commentReplyHref(n.photoId, n.commentId) : ROUTES.PHOTO(n.photoId)}
+                                                : n.type === "commentreply" || n.type === "commentmention" || n.type === "comment" ? commentReplyHref(n.photoId, n.commentId) : ROUTES.PHOTO(n.photoId)}
                                             onClick={closePanel}
                                             className="flex items-start gap-3 min-w-0 flex-1 active:opacity-80 transition"
                                             style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}

@@ -19,14 +19,15 @@ vi.mock("../blockCheck", async (importActual) => ({
 }));
 const mockSend = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => ({ sent: 1, invalid: [] as string[] })));
 vi.mock("../apns", () => ({ apnsConfigured: () => true, sendPush: (...a: unknown[]) => mockSend(...a) }));
-const devices = vi.hoisted(() => ({ tokens: [] as string[] }));
+const devices = vi.hoisted(() => ({ tokens: [] as string[], keys4: [] as string[] }));
 // 送る側は端末の行を1回で読む（`deviceTargets`）。段 2 の印は新しいアプリの端末だけに付ける
 vi.mock("../devices", async (orig) => ({
     ...(await orig<typeof import("../devices")>()),
     deviceTargets: async () => ({
         tokens: devices.tokens,
-        keys2: new Set(devices.tokens.filter((t) => t === "b".repeat(64))),
-        keys3: new Set<string>(),
+        keys2: new Set(devices.tokens.filter((t) => t === "b".repeat(64) || devices.keys4.includes(t))),
+        keys3: new Set(devices.keys4),
+        keys4: new Set(devices.keys4),
     }),
     forgetTokens: async () => undefined,
 }));
@@ -38,6 +39,7 @@ beforeEach(() => {
     mockDdbSend.mockReset();
     mockSend.mockClear();
     devices.tokens = [OLD_APP, NEW_APP];
+    devices.keys4 = [];
     mockDdbSend.mockImplementation(async (cmd: { constructor: { name: string } }) =>
         cmd.constructor.name === "UpdateCommand" ? { Attributes: { unread: 1, items: [] } } : {});
 });
@@ -75,6 +77,17 @@ describe("端末への送信", () => {
         await pushNotification(ME, { ...base, type: "storymention" });
         expect(stacked()).toBe(true);
         expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it("commentmention は段 4 の鍵を持つアプリの端末にだけ送る（段 2 の端末にも送らない・2026-12-14 #901）", async () => {
+        const LEVEL4 = "c".repeat(64);
+        devices.tokens = [OLD_APP, NEW_APP, LEVEL4];
+        devices.keys4 = [LEVEL4];
+        await pushNotification(ME, { ...base, type: "commentmention", photoId: "p1", commentId: "c-1" });
+        expect(stacked()).toBe(true);
+        expect(sentTo()).toEqual([[LEVEL4]]);
+        expect(payload().locKey).toBe("NOTIF_COMMENT_MENTION");
+        expect(payload().data).toMatchObject({ type: "commentmention", photoId: "p1", commentId: "c-1" });
     });
 
     it("storyshare は送らない（作られなくなった種類・鍵の無いアプリに出さない）", async () => {
