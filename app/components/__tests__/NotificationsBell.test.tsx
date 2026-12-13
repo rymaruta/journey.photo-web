@@ -1766,3 +1766,25 @@ describe("NotificationsBell: 紹介と返信の通知（#541）", () => {
         expect(inTab("storyshare", "all")).toBe(true);
     });
 });
+
+// コメントで呼んだ（`commentmention`・2026-12-14・journey.photo-ios#901）。**片側だけ足すと何も出ない**（notify.ts と対）
+describe("NotificationsBell: コメントで呼んだ知らせ（#901）", () => {
+    it("文面を出し、そのコメントの位置へ飛び、「コメント」のタブに入る", async () => {
+        const PHOTO_INDEX = (await import("@/app/data/photo-index.json")).default as { photoIds: string[] };
+        const built = PHOTO_INDEX.photoIds[0];
+        expect(built, "索引に写真が無い（この試験が何も確かめない）").toBeTruthy();
+        const MENTION = { type: "commentmention", photoId: built, photoSrc: "https://c/p.webp", byName: "そら", byId: "u7", commentId: "c3", t: "2026-07-10T00:00:00Z" };
+        mockUserFetch.mockImplementation((url: string) => Promise.resolve(
+            url === "/user/following" ? fetchOk({ userIds: [] }) : fetchOk({ items: [MENTION], unread: 1 }),
+        ));
+        render(<NotificationsBell />);
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
+        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        await waitFor(() => expect(screen.getByText(/さんがコメントであなたをメンションしました/)).toBeTruthy());
+        expect(screen.getByText(/さんがコメントであなたをメンションしました/).textContent).toBe("そら さんがコメントであなたをメンションしました");
+        const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+        expect(hrefs).toContain(`/photo/${built}#comment-c3`);
+        const { inTab } = await import("../NotificationsBell");
+        expect(inTab("commentmention", "comment")).toBe(true);
+    });
+});

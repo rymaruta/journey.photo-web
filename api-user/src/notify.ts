@@ -31,7 +31,7 @@ export type Notif = {
     // `storymention`（2026-11-09・札 #505）は「ストーリーであなたをメンションしました」。
     // `photoId` はそのストーリーの id、`byId` / `byName` は投稿者。**見られる人にしか
     // 作らない**（`storyMentions.ts`）。古いアプリは知らない `type` を `kind: nil` で
-    // 読む（一覧は壊れない）。**端末へは鍵を持つアプリにだけ送る**（下の `KEYS2_TYPES`。
+    // 読む（一覧は壊れない）。**端末へは鍵を持つアプリにだけ送る**（下の `PUSH_MIN_KEYS`。
     // 鍵が無い古いアプリが `NOTIF_STORY_MENTION` の文字をそのまま出すため）。
     //
     // `storyshare`（2026-11-11・journey.photo-ios#541 の ①）は「あなたの写真をストーリーで紹介しました」。
@@ -43,9 +43,14 @@ export type Notif = {
     // 返信の相手が写真の持ち主なら、持ち主には `comment` ではなくこちら1つだけを送る（二重にしない）。
     //
     // どちらも古いアプリは `kind: nil` で読む（一覧は壊れない）。端末へは、鍵を持つアプリにだけ送る
-    // （`commentreply`・`storymention`、2026-11-15 札 #618・下の `KEYS2_TYPES`）
+    // （`commentreply`・`storymention`、2026-11-15 札 #618・下の `PUSH_MIN_KEYS`）
+    //
+    // `commentmention`（2026-12-14・journey.photo-ios#901）は「コメントであなたをメンションしました」。`photoId` は
+    // コメントの付いた写真、`commentId` は呼んだコメント（押すとそのコメントへ）。`comments.ts` の `postComment`。
+    // 写真の持ち主と返信の相手には送らない（同じコメントで2つ届けない）。本文の抜粋は持たない。
+    // 端末へは段 4 の鍵を持つアプリにだけ送る（下の `PUSH_MIN_KEYS`）
     type: "like" | "comment" | "follow" | "storyreply" | "badge" | "inspired" | "storymention"
-        | "storyshare" | "commentreply";
+        | "storyshare" | "commentreply" | "commentmention";
     photoId: string;
     photoSrc: string;
     byName: string;
@@ -79,7 +84,7 @@ export type Notif = {
      */
     dmConvId?: string;
     /**
-     * `commentreply`: 返信のコメントの id。`comment`（2026-11-18 から書く・案 B4）: 付いたコメントの id。
+     * `commentreply`: 返信のコメントの id。`commentmention`: 呼んだコメントの id。`comment`（2026-11-18 から書く・案 B4）: 付いたコメントの id。
      * どちらも押した先でそのコメントへ寄せる（アプリは返信の欄を開く）。**`comment` のこの欄より前の行は持たない**
      */
     commentId?: string;
@@ -480,6 +485,8 @@ const LOC_KEYS: Record<Notif["type"] | "dm", string> = {
     storyshare: "NOTIF_STORY_SHARE",
     // 引数は返信した人の名前。アプリの文面は「%@ があなたのコメントに返信しました」
     commentreply: "NOTIF_COMMENT_REPLY",
+    // 引数は呼んだ人の名前。アプリの文面は「%@ がコメントであなたをメンションしました」
+    commentmention: "NOTIF_COMMENT_MENTION",
 };
 
 /**
@@ -488,17 +495,24 @@ const LOC_KEYS: Record<Notif["type"] | "dm", string> = {
  * 文面は端末の `Localizable.strings` の鍵で出す（上）。**鍵を持たない古い
  * アプリは、鍵の文字列そのもの（`NOTIF_STORY_MENTION`）を通知に出す**。
  *
- * 2026-11-15（札 #618）: **`commentreply`・`storymention` を足した。** ただし `KEYS2_TYPES` に入れ、
+ * 2026-11-15（札 #618）: **`commentreply`・`storymention` を足した。** ただし `PUSH_MIN_KEYS` に入れ、
  * 鍵を持つと名乗ったアプリの端末（`devices.ts` の `PUSH_KEYS_LATEST`）にだけ送る。App Store の
  * 1.0.87 は鍵を持たないので、その端末には今までどおり送らない（一覧には積むので、開けば見える）。
  * `storyshare` は作られなくなった（2026-11-12・`stories.ts`）ので足さない。
  */
 const PUSH_READY_TYPES: ReadonlySet<Notif["type"]> = new Set<Notif["type"]>([
-    "like", "comment", "follow", "storyreply", "badge", "inspired", "commentreply", "storymention",
+    "like", "comment", "follow", "storyreply", "badge", "inspired", "commentreply", "storymention", "commentmention",
 ]);
 
-/** 段 2 の鍵（2026-11-11 の文言）を持つアプリの端末にだけ送る種類（`devices.ts` の `PUSH_KEYS_LATEST`） */
-const KEYS2_TYPES: ReadonlySet<Notif["type"]> = new Set<Notif["type"]>(["commentreply", "storymention"]);
+/**
+ * その段の鍵を持つアプリの端末にだけ送る種類（`devices.ts` の `PUSH_KEYS_LATEST`）。載っていない種類は段 1（全部の端末）。
+ * 段 2 は 2026-11-11 の文言、段 4 は 2026-12-14 の `NOTIF_COMMENT_MENTION`
+ */
+export const PUSH_MIN_KEYS: Partial<Record<Notif["type"], number>> = {
+    commentreply: 2,
+    storymention: 2,
+    commentmention: 4,
+};
 
 /**
  * 通知を端末へ送る。**best-effort**（落ちても本体は成功）。
@@ -544,7 +558,7 @@ async function deliverPush(ownerId: string, notif: Notif, storedUnread?: unknown
     if (!PUSH_READY_TYPES.has(notif.type)) return;
     const bell = { unread: storedUnread, items };
     const message = {
-        minPushKeys: KEYS2_TYPES.has(notif.type) ? 2 : 1,
+        minPushKeys: PUSH_MIN_KEYS[notif.type] ?? 1,
         locKey: LOC_KEYS[notif.type],
         locArgs: [notif.byName],
         // 押したときの行き先。**写真が無い通知（follow）もある**
