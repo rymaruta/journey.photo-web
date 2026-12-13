@@ -40,7 +40,7 @@ const mockForget = vi.hoisted(() => vi.fn<Devices["forgetTokens"]>(async () => u
 // 送る側は端末の行を1回で読む（`deviceTargets`）。ここでは段も時間帯も持たない端末（段 1）として返す
 vi.mock("../devices", async (orig) => ({
     ...(await orig<Devices>()),
-    deviceTargets: async (uid: string) => ({ tokens: await mockTokens(uid), keys2: new Set<string>(), keys3: new Set<string>() }),
+    deviceTargets: async (uid: string) => ({ tokens: await mockTokens(uid), keys2: new Set<string>(), keys3: new Set<string>(), keys4: new Set<string>() }),
     forgetTokens: (...a: Parameters<Devices["forgetTokens"]>) => mockForget(...a),
 }));
 vi.stubEnv("USERS_TABLE", "users-test");
