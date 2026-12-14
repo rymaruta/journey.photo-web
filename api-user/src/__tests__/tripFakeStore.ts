@@ -6,6 +6,12 @@
 type Row = Record<string, unknown>;
 const condFail = () => Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" });
 
+/** 人ごとの索引の1ページの件数（本物は 1MB で切る） */
+export const QUERY_PAGE = 50;
+
+/** 索引を引いた相手（引いた回数ごとに1つ・試験が数を見る） */
+export const queries: string[] = [];
+
 export function makeFakeSend(store: Map<string, Row>, users: Map<string, Row>) {
     function fakeSend(cmd: { constructor: { name: string }; input: Record<string, unknown> }) {
         const name = cmd.constructor.name;
@@ -52,6 +58,25 @@ export function makeFakeSend(store: Map<string, Row>, users: Map<string, Row>) {
                 store.set(id, { ...cur, [field]: ((cur[field] as number | undefined) ?? 0) + 1 });
             }
             return {};
+        }
+        if (name === "QueryCommand") {
+            // 人ごとの索引（`userId-createdAt-index`）だけ真似る。`userId = :uid`（と `createdAt >= :from`）で引き、
+            // 投稿の古い順に `QUERY_PAGE` 件ずつ返す（ページの続きを試すため）
+            const q = cmd.input as { IndexName?: string; KeyConditionExpression?: string; ExclusiveStartKey?: { id?: string } };
+            if (q.IndexName !== "userId-createdAt-index") throw new Error(`知らない索引 ${q.IndexName}`);
+            const vals = i.ExpressionAttributeValues ?? {};
+            const from = /createdAt >= :from/.test(q.KeyConditionExpression ?? "") ? String(vals[":from"]) : "";
+            const rows = [...store.values()]
+                .filter((r) => r.userId === vals[":uid"] && typeof r.createdAt === "string" && (r.createdAt as string) >= from)
+                .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
+            const start = q.ExclusiveStartKey ? rows.findIndex((r) => r.id === q.ExclusiveStartKey!.id) + 1 : 0;
+            const page = rows.slice(start, start + QUERY_PAGE);
+            queries.push(String(vals[":uid"]));
+            const last = page[page.length - 1];
+            return {
+                Items: page.map(clone),
+                ...(start + QUERY_PAGE < rows.length && last ? { LastEvaluatedKey: { id: last.id, userId: last.userId, createdAt: last.createdAt } } : {}),
+            };
         }
         throw new Error(`知らない命令 ${name}`);
     }

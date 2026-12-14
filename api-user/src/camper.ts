@@ -1,5 +1,6 @@
 import { coordsOf, isCountablePhoto } from "./badges";
 import { placeKey, placeOf } from "./trunkPlace";
+import { shotDayOf } from "./photoDay";
 import type { Photo } from "./types";
 import SPOTS_JSON from "./data/camperSpots.json";
 import CALENDAR_JSON from "./data/camperCalendar.json";
@@ -257,16 +258,6 @@ export function spotMaskOf(p: Photo): number {
         if (km(c, { lat, lng }) <= CAMPER_SPOT_RADIUS_KM) mask |= m;
     }
     return mask;
-}
-
-/** 撮影日（その土地の時計の YYYY-MM-DD）。EXIF の撮影日時 → 写真の日付。読めなければ null */
-export function shotDayOf(p: Photo): string | null {
-    for (const raw of [p.exif?.dateTimeOriginal, p.date]) {
-        if (typeof raw !== "string") continue;
-        const m = /^(\d{4})[-:/](\d{2})[-:/](\d{2})/.exec(raw.trim());
-        if (m && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[3]) >= 1 && Number(m[3]) <= 31) return `${m[1]}-${m[2]}-${m[3]}`;
-    }
-    return null;
 }
 
 type Calendar = { fixed: Record<string, string[]>; byYear: Record<string, Record<string, string>> };
