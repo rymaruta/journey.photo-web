@@ -592,6 +592,13 @@ export type SharedTrip = Omit<TripPlan, "visibility"> & {
      * 言うために残すが、**プランを消すときに一緒に消す**（プライバシーポリシー「プランが削除されるまで」）
      */
     pastInviteTokens?: string[];
+    /**
+     * 「みんなの一冊」に自分の写真を入れる仲間（2026-12-14・owner 承認「3つとも作る」・`tripShare.ts` の `bookPhotos`）。
+     * **入れるかは本人だけが決める**（`setBookIn` は呼んだ本人の ID しか足し引きしない）。
+     * 仲間でなくなった人は読むときに外す（`bookInOf`）うえ、抜ける・外す・退会でも消す（`removeTripMember`）。
+     * 長さは仲間の数（`TRIP_MEMBERS_MAX`）まで。無いときは欄ごと持たない
+     */
+    bookIn?: string[];
 };
 
 /** 外した人の印の上限。超えたら古い方から落とす（20人の旅で外し続けても届かない数・行の大きさを抑える） */
@@ -621,6 +628,12 @@ export function memberIdsOf(row: { memberIds?: unknown } | null | undefined): st
 }
 
 export const isTripMember = (row: SharedTrip | null, uid: string) => !!row && memberIdsOf(row).includes(uid);
+
+/** 一冊に写真を入れている仲間（**今の仲間だけ**・仲間の並び順）。抜けた人の古い印は読むときに外す */
+export function bookInOf(row: { memberIds?: unknown; bookIn?: unknown } | null | undefined): string[] {
+    const flagged = new Set(Array.isArray(row?.bookIn) ? (row!.bookIn as unknown[]).filter((v): v is string => typeof v === "string") : []);
+    return memberIdsOf(row).filter((m) => flagged.has(m));
+}
 
 export async function readSharedTrip(planId: string, consistent = false): Promise<SharedTrip | null> {
     if (!isPlanId(planId)) return null;
@@ -946,6 +959,34 @@ export async function addTripMember(planId: string, newUid: string, opts: { read
 }
 
 /**
+ * 「みんなの一冊」に自分の写真を入れるか（**呼んだ本人のぶんだけ**・2026-12-14）。仲間でなければ `notfound`。
+ *
+ * ほかの仲間の印は触らない。同時に何人かが押しても、行の版（`rev`）の CAS で読み直して重ねる（`updateUserRow`）。
+ * 書くときに、仲間でなくなった人の古い印も落とす（仲間の並び順・長さは仲間の数まで）。同じ値なら書かない。
+ *
+ * ⚠️ 書くと行の版が1つ進むので、その間に日程を直していた仲間は 409（`conflict`）を受けて読み直す
+ * （仲間が入る・招待リンクを作る、と同じ。画面は読み直して重ね直す）
+ */
+export async function setBookIn(planId: string, uid: string, on: boolean): Promise<"ok" | "notfound"> {
+    if (!isPlanId(planId)) return "notfound";
+    let result = "notfound" as "ok" | "notfound";
+    await updateUserRow(tripKey(planId), planId, (item) => {
+        if (!isStoredSharedTrip(item) || !memberIdsOf(item).includes(uid)) { result = "notfound"; return null; }
+        result = "ok";
+        const before = Array.isArray(item.bookIn) ? item.bookIn : [];
+        const want = new Set(bookInOf(item));
+        if (on) want.add(uid); else want.delete(uid);
+        // 仲間の並び順で持つ（読む `bookInOf` と同じ順）
+        const next = memberIdsOf(item).filter((m) => want.has(m)).slice(0, TRIP_MEMBERS_MAX);
+        if (next.length === before.length && next.every((m) => before.includes(m))) return null;
+        const { bookIn: _b, ...fields } = rowFields(item);
+        void _b;
+        return { ...fields, ...(next.length > 0 ? { bookIn: next } : {}) };
+    });
+    return result;
+}
+
+/**
  * 仲間から外す（抜ける・持ち主が外す・退会）。**持ち主が抜けたら、残った最初の人が持ち主になる。
  * 誰も残らなければプランを消す**（会話・招待リンクも）。
  *
@@ -966,11 +1007,14 @@ export async function removeTripMember(planId: string, uid: string, opts: { byOw
             const removed = opts.byOwner
                 ? [...removedIdsOf(item).filter((x) => x !== uid), uid].slice(-TRIP_REMOVED_MAX)
                 : removedIdsOf(item);
-            const { removedIds: _r, ...fields } = rowFields(item);
-            void _r;
+            // 一冊の印からも外す（読むときにも外すが、抜けた人の印を行に残さない・2026-12-14）
+            const book = bookInOf(item).filter((m) => m !== uid);
+            const { removedIds: _r, bookIn: _b, ...fields } = rowFields(item);
+            void _r; void _b;
             return {
                 ...fields, memberIds: rest, ownerId: item.ownerId === uid ? rest[0] : item.ownerId,
                 ...(removed.length > 0 ? { removedIds: removed } : {}),
+                ...(book.length > 0 ? { bookIn: book } : {}),
             };
         });
         if (result === "deleted") await deleteSharedTripRows(planId);

@@ -1,7 +1,7 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject, NO_STORE_ANYWHERE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
@@ -13,13 +13,17 @@ import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 import { sanitizeText } from "./sanitize";
 import { deviceTokens, forgetTokens } from "./devices";
 import { apnsConfigured, sendPush } from "./apns";
+import { isPublicListPhoto, withCurrentDisplayNames } from "./feed";
+import { stripForPublicList } from "./privateFields";
+import { photoDayOf } from "./photoDay";
+import type { Photo } from "./types";
 import {
     newInviteToken, isValidInviteToken, inviteKey, inviteExpiryFrom, inviteRejection, tripInviteState, type InviteItem,
 } from "./invite";
 import {
     readSharedTrip, sharedTripView, shareTrip, addTripMember, removeTripMember, isTripMember, memberIdsOf,
     readJoined, markTripRead, listSharedTrips, isPlanId, tripKey, TRIP_MEMBERS_MAX, TRIPS_JOINED_MAX,
-    removedIdsOf, pastInviteTokensOf, forgetLeft, TRIP_PAST_INVITES_MAX,
+    removedIdsOf, pastInviteTokensOf, forgetLeft, TRIP_PAST_INVITES_MAX, bookInOf, setBookIn,
     type SharedTrip,
 } from "./tripPlans";
 import {
@@ -377,6 +381,112 @@ async function reportChat(me: string, planId: string, body: Record<string, unkno
     return ok({ success: true });
 }
 
+// ---------------------------------------------------------------------------
+// みんなの一冊（2026-12-14・owner 承認「3つとも作る」・頁23 案4）
+// ---------------------------------------------------------------------------
+//
+// 仲間それぞれが「自分の写真を一冊に入れる」を決め、入れた人の写真のうち**旅の日付に撮ったもの**を1冊に並べる。
+//
+//   - **入れるかは本人だけが決める**（`PUT` は呼んだ本人の印だけを動かす。人の写真を足す道は無い）
+//   - 並べるのは**もう誰にでも見えている写真だけ**（公開の一覧と同じふるい `isPublicListPhoto`: 公開中・
+//     公開範囲を絞っていない・下書きでも非公開でもストーリーでもない）。一冊に入れても、見える範囲は広がらない
+//   - ブロックの間柄の仲間の写真は、見る人に返さない（会話と同じ `hiddenUserIds`）
+//   - 行は `trip#<planId>` の欄 `bookIn` だけ（**新しい GSI・表・TTL は作らない**）。写真は今ある人ごとの索引
+//     （`userId-createdAt-index`）を、入れている仲間1人につき1回引く
+
+/** 1人から並べる写真の上限（旅の日付に撮った公開写真。多い人は投稿の古い順に先の 200 枚） */
+export const BOOK_PHOTOS_PER_MEMBER = 200;
+/** 一冊ぜんぶの上限（撮った日の古い順に先の 600 枚。答えの大きさを 1MB ほどに抑える） */
+export const BOOK_PHOTOS_MAX = 600;
+/**
+ * 1人ぶんを読むページの上限（1ページは DynamoDB が最大 1MB で切る）。写真の上限（1人 1,000 枚・`photoLimit.ts`）
+ * までなら 1〜2 ページで読み終わる。壊れた行が続いても読む量を際限なく増やさない
+ */
+const BOOK_PAGES_PER_MEMBER = 5;
+
+/** YYYY-MM-DD の前の日（投稿日時の下限に使う） */
+const dayBefore = (ymd: string) => new Date(Date.parse(`${ymd}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * 1人ぶんの、旅の日付（`from`〜`to`・両端を含む）に撮った公開写真。撮った日（`photoDayOf`）を添えて返す。
+ *
+ * 人ごとの索引を**旅の初日の前の日から後に投稿したもの**だけ引く（撮る前には上げられない。前の日からにするのは、
+ * 日本より東の時刻帯で撮った写真の投稿日時（UTC）が1日前に見えるぶん）。索引の射影は `ALL`
+ * （`scripts/provision-env.js`・自分の写真の一覧 `listMyPhotos` も同じ索引の中身をそのまま返している）
+ */
+async function memberBookPhotos(uid: string, from: string, to: string): Promise<Array<{ photo: Record<string, unknown>; day: string }>> {
+    const out: Array<{ photo: Record<string, unknown>; day: string }> = [];
+    let lastKey: Record<string, unknown> | undefined;
+    for (let page = 0; page < BOOK_PAGES_PER_MEMBER; page++) {
+        const res = await ddb.send(new QueryCommand({
+            TableName: PHOTOS_TABLE,
+            IndexName: USER_INDEX,
+            KeyConditionExpression: "userId = :uid AND createdAt >= :from",
+            ExpressionAttributeValues: { ":uid": uid, ":from": dayBefore(from) },
+            ExclusiveStartKey: lastKey,
+        }));
+        for (const item of (res.Items ?? []) as Record<string, unknown>[]) {
+            if (!isPublicListPhoto(item)) continue;
+            const day = photoDayOf(item as Photo);
+            if (!day || day < from || day > to) continue;
+            out.push({ photo: item, day });
+            if (out.length >= BOOK_PHOTOS_PER_MEMBER) return out;
+        }
+        lastKey = res.LastEvaluatedKey as Record<string, unknown> | undefined;
+        if (!lastKey) break;
+    }
+    return out;
+}
+
+/**
+ * 一冊の写真（撮った日の古い順・同じ日は投稿の古い順）。写真の形は公開の一覧（`GET /feed`）と同じ
+ * （`stripForPublicList` と、表示名をいまの名前に `withCurrentDisplayNames`）。日付の無いプランは空
+ */
+async function bookPhotos(row: SharedTrip, ids: readonly string[]): Promise<Record<string, unknown>[]> {
+    const from = row.startDate ?? row.endDate;
+    const to = row.endDate ?? row.startDate;
+    if (!from || !to || from > to || ids.length === 0) return [];
+    const lists = await Promise.all(ids.map((uid) => memberBookPhotos(uid, from, to)));
+    const at = (p: Record<string, unknown>, k: string) => (typeof p[k] === "string" ? p[k] as string : "");
+    const picked = lists.flat()
+        .sort((a, b) => a.day.localeCompare(b.day)
+            || at(a.photo, "createdAt").localeCompare(at(b.photo, "createdAt"))
+            || at(a.photo, "id").localeCompare(at(b.photo, "id")))
+        .slice(0, BOOK_PHOTOS_MAX);
+    return withCurrentDisplayNames(picked.map((x) => stripForPublicList(x.photo)));
+}
+
+/** 一冊の答え（仲間と、入れているか・写真・旅の日付）。読む口と、印を動かす口で同じ形 */
+async function bookBody(row: SharedTrip, me: string) {
+    const flagged = new Set(bookInOf(row));
+    const hidden = await hiddenUserIds(me);
+    const [members, photos] = await Promise.all([
+        membersOf(row),
+        bookPhotos(row, [...flagged].filter((id) => !hidden.has(id))),
+    ]);
+    return {
+        members: members.map((m) => ({ ...m, in: flagged.has(m.id) })),
+        photos,
+        startDate: row.startDate ?? null,
+        endDate: row.endDate ?? null,
+    };
+}
+
+/** GET /trip-share/{planId}/book — みんなの一冊（仲間だけ） */
+async function readBook(me: string, planId: string) {
+    const row = await readSharedTrip(planId);
+    if (!row || !isTripMember(row, me)) return notFound();
+    return ok(await bookBody(row, me));
+}
+
+/** PUT /trip-share/{planId}/book — 自分の写真を一冊に入れるか（本文 `{ "in": true | false }`・本人のぶんだけ） */
+async function putBook(me: string, planId: string, body: Record<string, unknown>) {
+    if (typeof body.in !== "boolean") return jsonError(400, "不正なリクエスト");
+    if (await setBookIn(planId, me, body.in) === "notfound") return notFound();
+    const row = await readSharedTrip(planId, true);
+    return row && isTripMember(row, me) ? ok(await bookBody(row, me)) : notFound();
+}
+
 /**
  * GET /trip-share/inbox — 受信箱に並べるプランの会話（入っている共有プラン全部・最後の通の新しい順）。
  * 会話の行は**最後の通と通し番号だけ**を射影で読む（行ぜんぶを読まない）
@@ -491,6 +601,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         if (!isPlanId(planId)) return notFound();
         if (route === "GET /trip-share/{planId}") return await detail(me, planId);
         if (route === "GET /trip-share/{planId}/chat") return await readChat(me, planId);
+        if (route === "GET /trip-share/{planId}/book") return await readBook(me, planId);
         // ここから下は書く道
         const gone = await assertLiveCaller(me);
         if (gone) return gone;
@@ -502,6 +613,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         if (route === "DELETE /trip-share/{planId}/members/{uid}") return await removeMember(me, planId, event.pathParameters?.uid);
         if (route === "POST /trip-share/{planId}/chat") return await sendChat(me, planId, body);
         if (route === "POST /trip-share/{planId}/report") return await reportChat(me, planId, body);
+        if (route === "PUT /trip-share/{planId}/book") return await putBook(me, planId, body);
         return jsonError(404, "見つかりません");
     } catch (e) {
         if (e instanceof UserListError) return jsonError(503, "混み合っています。もう一度お試しください");
