@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { makeFakeSend } from "./tripFakeStore";
+import { makeFakeSend, queries } from "./tripFakeStore";
 
 /**
  * 旅行プランを仲間と使う（2026-11-12・`tripShare.ts`・`tripPlans.ts` の「共有したプラン」・`tripChat.ts`）。
@@ -760,5 +760,240 @@ describe("会話の通報の写し（押し直し・ブロックの間柄）", (
         expect((await report(A, { messageId: target.id, reason: "harassment" })).statusCode).toBe(200);
         expect(copied().map((m) => m.from)).not.toContain(C);
         expect(copied().map((m) => m.text)).toEqual(["いやな文"]);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// みんなの一冊（2026-12-14・GET / PUT /trip-share/{planId}/book）
+// ---------------------------------------------------------------------------
+
+const D = "dddddddd-0000-4000-8000-000000000004";
+
+/** 写真の行（人ごとの索引に載る `userId` と `createdAt` を持つ）。既定は公開・撮影日 2026-11-23 */
+function photo(uid: string, id: string, extra: Row = {}) {
+    store.set(id, {
+        id, userId: uid, src: `https://img.example/${id}.jpg`, title: id, published: true, publicFeed: "1",
+        date: "2026-11-23", createdAt: "2026-11-25T03:00:00.000Z", srcOriginal: `https://img.example/o/${id}.jpg`, key: `k/${id}`,
+        ...extra,
+    });
+}
+const book = async (sub: string) => {
+    const r = await api(sub, "GET /trip-share/{planId}/book");
+    return { status: r.statusCode, body: r.statusCode === 200 ? json(r) : undefined, headers: r.headers };
+};
+const setIn = (sub: string, on: unknown) => api(sub, "PUT /trip-share/{planId}/book", {}, { in: on });
+const bookIn = () => store.get(`trip#${P}`)?.bookIn;
+const photoIds = (b: { photos: Array<{ id: string }> }) => b.photos.map((p) => p.id);
+
+/** A が共有し、B と C が仲間 */
+async function sharedWithBC() {
+    await sharedWithB();
+    seedDmAC();
+    await api(A, "POST /trip-share/{planId}", {}, { withUserId: C });
+    expect(memberIds()).toEqual([A, B, C]);
+}
+
+describe("みんなの一冊（/trip-share/{planId}/book）", () => {
+    beforeEach(() => { queries.length = 0; });
+
+    it("🔴 仲間でない人は読めない・入れられない（プランの有無も教えない 404・行は変わらない）", async () => {
+        await sharedWithB();
+        photo(A, "a1");
+        await setIn(A, true);
+        queries.length = 0;
+        const before = JSON.stringify(store.get(`trip#${P}`));
+        expect((await book(C)).status).toBe(404);
+        expect((await setIn(C, true)).statusCode).toBe(404);
+        expect(JSON.stringify(store.get(`trip#${P}`))).toBe(before);
+        // 無いプランも同じ 404
+        const other = "99999999-2222-4333-8444-555555555555";
+        expect((await api(A, "GET /trip-share/{planId}/book", { planId: other })).statusCode).toBe(404);
+        expect((await api(A, "PUT /trip-share/{planId}/book", { planId: other }, { in: true })).statusCode).toBe(404);
+        expect(queries).toEqual([]);
+    });
+
+    it("本文が {in: 真偽} でなければ 400（行は変わらない）", async () => {
+        await sharedWithB();
+        const before = JSON.stringify(store.get(`trip#${P}`));
+        for (const body of [{}, { in: "true" }, { in: 1 }, { in: null }]) {
+            expect((await api(A, "PUT /trip-share/{planId}/book", {}, body)).statusCode, JSON.stringify(body)).toBe(400);
+        }
+        expect(JSON.stringify(store.get(`trip#${P}`))).toBe(before);
+    });
+
+    it("入れる・やめるは本人のぶんだけ。ほかの仲間の印はそのまま", async () => {
+        await sharedWithBC();
+        expect((await setIn(B, true)).statusCode).toBe(200);
+        expect(bookIn()).toEqual([B]);
+        const r = await setIn(A, true);
+        expect(r.statusCode).toBe(200);
+        expect(bookIn()).toEqual([A, B]);
+        // 答えは読む口と同じ形
+        expect(json(r).members).toEqual([
+            { id: A, name: "あお", owner: true, in: true },
+            { id: B, name: "べに", in: true },
+            { id: C, name: "しろ", in: false },
+        ]);
+        expect(r.headers?.["Cache-Control"]).toMatch(/no-store/);
+        await setIn(A, false);
+        expect(bookIn()).toEqual([B]);
+        // 同じ値をもう一度送っても行の版は進まない
+        const rev = store.get(`trip#${P}`)!.rev;
+        await setIn(A, false);
+        expect(store.get(`trip#${P}`)!.rev).toBe(rev);
+        await setIn(B, false);
+        expect(store.get(`trip#${P}`)).not.toHaveProperty("bookIn");
+    });
+
+    it("同時に押しても、ほかの仲間の印を上書きしない（読んで書く間に版が進んだら読み直す）", async () => {
+        await sharedWithBC();
+        let raced = false;
+        mockSend.mockImplementation(async (cmd: { constructor: { name: string }; input: Record<string, unknown> }) => {
+            // A の書き込みの直前に、C の印を先に書かせる
+            if (!raced && cmd.constructor.name === "PutCommand" && (cmd.input.Item as Row | undefined)?.id === `trip#${P}`
+                && ((cmd.input.Item as Row).bookIn as string[] | undefined)?.includes(A)) {
+                raced = true;
+                const cur = store.get(`trip#${P}`)!;
+                store.set(`trip#${P}`, { ...cur, bookIn: [C], rev: (cur.rev as number) + 1 });
+            }
+            return fakeSend(cmd as never);
+        });
+        expect((await setIn(A, true)).statusCode).toBe(200);
+        expect(raced).toBe(true);
+        expect(bookIn()).toEqual([A, C]);
+    });
+
+    it("入れた仲間の、旅の日付に撮った公開写真だけを古い順に返す（形は公開の一覧と同じ）", async () => {
+        await sharedWithBC();
+        users.set(A, { userId: A, displayName: "あお" });
+        // A（入れる）: 日付の内・外、下書き・公開範囲を絞った・ストーリー・画像の無い行
+        photo(A, "a-in-2", { date: "2026-11-24", createdAt: "2026-11-26T00:00:00.000Z", displayName: "古い名前" });
+        photo(A, "a-in-1", { date: "2026-11-23", displayName: "古い名前" });
+        photo(A, "a-before", { date: "2026-11-22" });
+        photo(A, "a-after", { date: "2026-11-25" });
+        photo(A, "a-draft", { published: false });
+        photo(A, "a-followers", { audience: "followers", publicFeed: "restricted" });
+        photo(A, "a-story", { story: true });
+        photo(A, "a-nosrc", { src: undefined });
+        // EXIF の撮影日時を先に見る（写真の日付より先）
+        photo(A, "a-exif", { date: "2026-12-01", exif: { dateTimeOriginal: "2026:11:24 08:00:00" } });
+        // 撮影日の無い写真は投稿した日（日本時間）で見る: 11/23 16:00Z = 11/24 1:00 JST は内、11/24 16:00Z = 11/25 は外
+        photo(A, "a-upload-in", { date: undefined, createdAt: "2026-11-23T16:00:00.000Z" });
+        photo(A, "a-upload-out", { date: undefined, createdAt: "2026-11-24T16:00:00.000Z" });
+        // 旅より前に投稿した写真は、撮影日が中でも引かない（撮る前には上げられない）
+        photo(A, "a-old", { createdAt: "2026-11-01T00:00:00.000Z" });
+        // C（入れる）・B（入れない）
+        photo(C, "c-in", { date: "2026-11-23", createdAt: "2026-11-24T00:00:00.000Z" });
+        photo(B, "b-in", { date: "2026-11-23" });
+        await setIn(A, true);
+        await setIn(C, true);
+        queries.length = 0;
+
+        const r = await book(B);
+        expect(r.status).toBe(200);
+        expect(r.headers?.["Cache-Control"]).toMatch(/no-store/);
+        expect(r.body.startDate).toBe("2026-11-23");
+        expect(r.body.endDate).toBe("2026-11-24");
+        expect(r.body.members.map((m: { id: string; in: boolean }) => [m.id, m.in])).toEqual([[A, true], [B, false], [C, true]]);
+        // 撮った日の古い順・同じ日は投稿の古い順
+        expect(photoIds(r.body)).toEqual(["c-in", "a-in-1", "a-upload-in", "a-exif", "a-in-2"]);
+        // 入れた人1人につき1回だけ索引を引く（B は引かない）
+        expect(queries.sort()).toEqual([A, C].sort());
+        const first = r.body.photos.find((p: { id: string }) => p.id === "a-in-1");
+        // 外に出さない欄を落とす（`stripForPublicList`）・表示名はいまの名前
+        expect(first).not.toHaveProperty("srcOriginal");
+        expect(first).not.toHaveProperty("key");
+        expect(first).not.toHaveProperty("publicFeed");
+        expect(first).toMatchObject({ id: "a-in-1", userId: A, src: "https://img.example/a-in-1.jpg", displayName: "あお" });
+    });
+
+    it("🔴 ブロックの間柄の仲間の写真は、見る人に返さない（どちら向きでも）", async () => {
+        await sharedWithBC();
+        photo(A, "a1");
+        photo(B, "b1");
+        photo(C, "c1");
+        await setIn(A, true);
+        await setIn(B, true);
+        await setIn(C, true);
+        block(A, B);
+        expect(photoIds((await book(A)).body).sort()).toEqual(["a1", "c1"]);
+        expect(photoIds((await book(B)).body).sort()).toEqual(["b1", "c1"]);
+        expect(photoIds((await book(C)).body).sort()).toEqual(["a1", "b1", "c1"]);
+    });
+
+    it("日付の無いプランは写真を返さない（索引も引かない）", async () => {
+        await sharedWithB();
+        const row = store.get(`trip#${P}`)!;
+        delete row.startDate;
+        delete row.endDate;
+        photo(A, "a1");
+        await setIn(A, true);
+        queries.length = 0;
+        const r = await book(A);
+        expect(r.status).toBe(200);
+        expect(r.body).toMatchObject({ photos: [], startDate: null, endDate: null });
+        expect(queries).toEqual([]);
+    });
+
+    it("1人 200 枚・一冊 600 枚で止める（読むページも止める）", async () => {
+        await sharedWithBC();
+        // D を仲間に足す（直接の共有の門はほかの試験で見ている）
+        users.set(D, { userId: D, displayName: "くろ" });
+        const row = store.get(`trip#${P}`)!;
+        store.set(`trip#${P}`, { ...row, memberIds: [A, B, C, D] });
+        for (const [i, uid] of [A, B, C, D].entries()) {
+            for (let n = 0; n < 210; n++) {
+                const t = new Date(Date.UTC(2026, 10, 25, i, 0, n)).toISOString();
+                photo(uid, `${uid.slice(0, 1)}-${String(n).padStart(3, "0")}`, { date: n % 2 ? "2026-11-24" : "2026-11-23", createdAt: t });
+            }
+            await setIn(uid, true);
+        }
+        queries.length = 0;
+        const r = await book(A);
+        expect(r.body.photos).toHaveLength(600);
+        // 1人 4 ページ（50 件ずつ）で 200 枚に届いて止まる
+        expect(queries.filter((q) => q === A)).toHaveLength(4);
+        const per = new Map<string, number>();
+        for (const p of r.body.photos as Array<{ userId: string }>) per.set(p.userId, (per.get(p.userId) ?? 0) + 1);
+        for (const n of per.values()) expect(n).toBeLessThanOrEqual(200);
+        // 古い順: 11/23 の写真が先に全部並ぶ（4人 × 100 枚）
+        const days = (r.body.photos as Array<{ date: string }>).map((p) => p.date);
+        expect(days.slice(0, 400).every((d) => d === "2026-11-23")).toBe(true);
+        expect(days.slice(400).every((d) => d === "2026-11-24")).toBe(true);
+    });
+
+    it("抜けた・外された・退会した仲間は入れていないことになり、印も行から消える", async () => {
+        await sharedWithBC();
+        photo(B, "b1");
+        photo(C, "c1");
+        await setIn(B, true);
+        await setIn(C, true);
+        await setIn(A, true);
+        // B が抜ける
+        await api(B, "DELETE /trip-share/{planId}/members/{uid}", { uid: B });
+        expect(bookIn()).toEqual([A, C]);
+        // C は退会
+        await purgeTripSharesFor(C);
+        expect(bookIn()).toEqual([A]);
+        const r = await book(A);
+        expect(r.body.members.map((m: { id: string }) => m.id)).toEqual([A]);
+        expect(photoIds(r.body)).toEqual([]);
+    });
+
+    it("行に古い印が残っていても、今の仲間でなければ入れていないことにする（読むときに外す）", async () => {
+        await sharedWithB();
+        photo(C, "c1");
+        const row = store.get(`trip#${P}`)!;
+        store.set(`trip#${P}`, { ...row, bookIn: [C, B] });
+        photo(B, "b1");
+        const r = await book(A);
+        expect(r.body.members).toEqual([
+            { id: A, name: "あお", owner: true, in: false },
+            { id: B, name: "べに", in: true },
+        ]);
+        expect(photoIds(r.body)).toEqual(["b1"]);
+        // 次に書くときに古い印を落とす
+        await setIn(A, true);
+        expect(bookIn()).toEqual([A, B]);
     });
 });
