@@ -103,6 +103,13 @@ provider:
             ForAllValues:StringLike:
               dynamodb:LeadingKeys:
                 - tripreport#*
+        # みんなの一冊（`tripShare.ts` の `memberBookPhotos`）: 一冊に入れている仲間の写真を、人ごとの索引で引く。
+        # **索引を名指しする**（`index/*` にしない）。読んだ行は公開の一覧と同じふるいに通してから返す
+        - Effect: Allow
+          Action:
+            - dynamodb:Query
+          Resource:
+            - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:photosTable}/index/userId-createdAt-index
         # 名前を引く・退会の確かめ（読むだけ）
         - Effect: Allow
           Action:
@@ -135,7 +142,7 @@ custom:
       - '@aws-sdk/*'
 
 functions:
-  # **口は10でも関数は1つ**（`trunk` と同じ形）。道は `event.routeKey` で分ける
+  # **口は12でも関数は1つ**（`trunk` と同じ形）。道は `event.routeKey` で分ける
   tripShare:
     handler: src/tripShare.handler
     # 既定の 6 秒では、仲間 20 人への知らせ（APNs）と行の読み書きが重なると足りない（2026-11-12 指摘7）。
@@ -209,6 +216,21 @@ functions:
       - httpApi:
           path: /trip-share/{planId}/report
           method: POST
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      # みんなの一冊（2026-12-14・owner 承認「3つとも作る」）。読む・自分の写真を入れるかを決める
+      - httpApi:
+          path: /trip-share/{planId}/book
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /trip-share/{planId}/book
+          method: PUT
           authorizer:
             type: jwt
             id:

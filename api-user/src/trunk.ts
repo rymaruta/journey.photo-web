@@ -10,8 +10,9 @@ import { isPro, publicSupporter, sanitizeBadges } from "./badgeKeys";
 import { isBlocked } from "./blockCheck";
 import {
     CAMPER_GIFT_MIN_AGE_MS, CAMPER_WOOD, camperLaunchedAt, countTrip, emptyCamper, giftGivers, giftPartFor, grantParts,
-    isCamperPhoto, isEmptyCamper, parseCamper, photoParts, recordParts, serializeCamper, shotDayOf, type CamperDoc,
+    isCamperPhoto, isEmptyCamper, parseCamper, photoParts, recordParts, serializeCamper, type CamperDoc,
 } from "./camper";
+import { shotDayOf } from "./photoDay";
 import { isFollowing } from "./followCheck";
 import { isUserId } from "./userId";
 import { isDeletedProfile } from "./types";
