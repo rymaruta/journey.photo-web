@@ -36,10 +36,12 @@ import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 //   `api-user/src/feedback.ts`（`feedback#<id>` の行。消す期限なし）。下書きの7日は iOS の `DraftLibrary.storyLifetime`）
 // （2026-12-11・journey.photo-ios #871: トランクの背面にもラベルを貼れるようにした（owner「この形で作る」）。人のトランクの口が
 //   背面のラベルも返すので、5節の「貼ったラベル」に背面の分も含むと書き足した）
+// （2026-12-14・owner「exif情報から撮影地の候補出して欲しい」: 投稿の撮影地の候補。iOS の `PhotoPlaceHints`・
+//   `NearbyPlaceFinder`（MapKit の近くの地点。中心は約1kmに丸めた位置）・`PhotoLibrary.coords(takenNear:)`（端末の中だけ））
 //
 // 節の見出しには `id="section-<番号>"` が付く（`Section` が題の番号から作る）。iPhone アプリの「くわしく ›」が
 // `/privacy#section-5` のように直接飛ぶので、**節の番号を変えたらアプリの飛び先も直すこと**（`page.anchors.test.tsx`）
-const LAST_UPDATED = "2026年12月12日";
+const LAST_UPDATED = "2026年12月14日";
 
 export const metadata: Metadata = {
     // サイト名は `app/layout.tsx` の `template` が付ける。ここでも足すと
@@ -431,6 +433,7 @@ export default function PrivacyPage() {
                     />
                     <ul className="list-disc pl-5 space-y-1">
                         <li>端末の写真から旅を見つける機能: 許可した場合、写真ライブラリの撮影日時と位置を端末の中で読んで旅を見つけます。旅の名前を調べるときだけ、約1kmに丸めた位置を Apple の地図サービスに渡します。</li>
+                        <li>投稿するときの撮影地の候補: 写真の位置の近くにある場所（お寺、公園、お店など）を候補に出します。近くの場所を調べるときだけ、約1kmに丸めた位置を Apple の地図サービスに渡します。位置の無い写真では、写真ライブラリを読む許可がある場合に、同じ頃に撮った写真の位置を端末の中で使います。候補を選ぶまで撮影地には入りません。</li>
                         <li>写真を重ねて撮るカメラ（構図ガイド）: 端末の中だけで動き、撮った写真に位置情報を付けません。</li>
                         <li>行った県の記録: 日本地図に塗った都道府県と回数は、その iPhone の中にだけ保存し、当サイトのサーバーへは送りません。他の方には見えません。退会すると消えます。</li>
                         <li>下書き: 投稿とストーリーの下書き（写真の写しと書いた文）は、その iPhone の中にだけ保存し、当サイトのサーバーへは送りません。ストーリーの下書きは、保存してから7日で消えます。ログアウトしても消えませんが、退会したときやアプリを削除したときに消えます。</li>
@@ -495,7 +498,7 @@ export default function PrivacyPage() {
                         <li><strong className="text-white/90">Google</strong> — Google でログイン</li>
                         <li><strong className="text-white/90">Google アナリティクス</strong> — アクセス解析（ウェブサイトのみ）</li>
                         <li><strong className="text-white/90">OpenStreetMap（Nominatim）</strong> — 撮影地名の解決と撮影地の候補の検索（座標は約1kmに丸めた値、または入力した語のみ送信）</li>
-                        <li><strong className="text-white/90">Apple</strong> — Apple でサインイン、App Store（Pro の購入と取引の確認）、プッシュ通知（APNs）、天気予報（WeatherKit。観光スポットの座標のみ送信）、曲の検索（検索した語のみ送信）。アプリでは、旅やすれちがいの場所の名前を調べるために、約1kmに丸めた位置を Apple の地図サービスに渡します</li>
+                        <li><strong className="text-white/90">Apple</strong> — Apple でサインイン、App Store（Pro の購入と取引の確認）、プッシュ通知（APNs）、天気予報（WeatherKit。観光スポットの座標のみ送信）、曲の検索（検索した語のみ送信）。アプリでは、旅やすれちがいの場所の名前と、投稿の撮影地の候補（近くの場所）を調べるために、約1kmに丸めた位置を Apple の地図サービスに渡します</li>
                     </ul>
                     <p>次のものは、当サイトのサーバーを通さず、閲覧している方のブラウザが直接つなぎます。そのため、閲覧している方の IP アドレスなどが各社に届きます。</p>
                     <ul className="list-disc pl-5 space-y-1">
