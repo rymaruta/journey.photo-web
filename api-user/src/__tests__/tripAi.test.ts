@@ -67,8 +67,8 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("上限の値（owner 承認 2026-11-20）", () => {
-    it("AI に頼む: 無料 1日3回かつ月10回、Pro と管理者 1日20回かつ月300回", () => {
-        expect(AI_LIMITS.ask).toEqual({ free: { day: 3, month: 10 }, pro: { day: 20, month: 300 }, admin: { day: 20, month: 300 } });
+    it("AI に頼む: 無料 1日20回かつ月300回、Pro と管理者 1日50回かつ月1000回（2026-12-15 に上げた）", () => {
+        expect(AI_LIMITS.ask).toEqual({ free: { day: 20, month: 300 }, pro: { day: 50, month: 1000 }, admin: { day: 50, month: 1000 } });
     });
     it("旅行プラン: 無料 1日5回かつ月30回、Pro と管理者 1日20回かつ月300回（月は前のまま）", () => {
         expect(AI_LIMITS.trip).toEqual({ free: { day: 5, month: 30 }, pro: { day: 20, month: 300 }, admin: { day: 20, month: 300 } });
@@ -153,8 +153,8 @@ describe("status", () => {
         expect(r.usage).toMatchObject({ tier: "free", used: 4, limit: 30, remaining: 26, countsDevice: true, resetsOn: "2026-12-01" });
         expect(r.trip).toMatchObject({ kind: "trip", day: { used: 2, limit: 5, remaining: 3 }, month: { used: 4, limit: 30 }, serverAllowed: false });
         expect(r.ask).toEqual({
-            tier: "free", kind: "ask", day: { used: 1, limit: 3, remaining: 2 },
-            month: { used: 7, limit: 10, remaining: 3, resetsOn: "2026-12-01" }, serverAllowed: false,
+            tier: "free", kind: "ask", day: { used: 1, limit: 20, remaining: 19 },
+            month: { used: 7, limit: 300, remaining: 293, resetsOn: "2026-12-01" }, serverAllowed: false,
         });
     });
     it("前の日の数は今日に数えない", async () => {
@@ -162,16 +162,16 @@ describe("status", () => {
         const r = json(await call(ev({ action: "status" })));
         expect(r.ask.day.used).toBe(0);
     });
-    it("Pro: 上限 20/300、サーバーの AI を使える", async () => {
+    it("Pro: 頼むの上限 50/1000、サーバーの AI を使える", async () => {
         live.result = PRO;
         const r = json(await call(ev({ action: "status" })));
-        expect(r.ask).toMatchObject({ tier: "pro", day: { limit: 20 }, month: { limit: 300 }, serverAllowed: true });
+        expect(r.ask).toMatchObject({ tier: "pro", day: { limit: 50 }, month: { limit: 1000 }, serverAllowed: true });
         // 前の版のアプリのため、Pro の countsDevice は false のまま（新しいアプリは reserve で数える）
         expect(r.usage).toMatchObject({ tier: "pro", limit: 300, countsDevice: false });
     });
     it("管理者（cognito:groups に admin）は Pro でなくても Pro と同じ", async () => {
         const r = json(await call(ev({ action: "status" }, ADMIN)));
-        expect(r.ask).toMatchObject({ tier: "admin", day: { limit: 20 }, serverAllowed: true });
+        expect(r.ask).toMatchObject({ tier: "admin", day: { limit: 50 }, serverAllowed: true });
     });
     it("1人の止め・全体の止めに達していれば serverAllowed は false", async () => {
         live.result = PRO;
@@ -184,19 +184,19 @@ describe("status", () => {
 });
 
 describe("reserve（1回取る）", () => {
-    it("無料の人の頼む（端末）: 1日3回まで。4回目は 429 reason=day", async () => {
-        for (let i = 1; i <= 3; i++) {
+    it("無料の人の頼む（端末）: 1日20回まで。21回目は 429 reason=day", async () => {
+        for (let i = 1; i <= 20; i++) {
             const r = await call(ev({ action: "reserve", kind: "ask", via: "device" }));
             expect(r.statusCode).toBe(200);
-            expect(json(r)).toMatchObject({ kind: "ask", day: { used: i, remaining: 3 - i }, month: { used: i, remaining: 10 - i } });
+            expect(json(r)).toMatchObject({ kind: "ask", day: { used: i, remaining: 20 - i }, month: { used: i, remaining: 300 - i } });
         }
         const r = await call(ev({ action: "reserve", kind: "ask", via: "device" }));
         expect(r.statusCode).toBe(429);
         expect(json(r)).toMatchObject({ reason: "day", code: "limit", quota: { day: { remaining: 0 } } });
-        expect(userRow()).toMatchObject({ ask: 3, askDay20: 3 });
+        expect(userRow()).toMatchObject({ ask: 20, askDay20: 20 });
     });
-    it("無料の人の頼む: 月10回に達していれば、日が残っていても 429 reason=month", async () => {
-        seedUser({ ask: 10, askDay19: 3 });
+    it("無料の人の頼む: 月300回に達していれば、日が残っていても 429 reason=month", async () => {
+        seedUser({ ask: 300, askDay19: 3 });
         const r = await call(ev({ action: "reserve", kind: "ask", via: "device" }));
         expect(r.statusCode).toBe(429);
         expect(json(r).reason).toBe("month");
@@ -213,9 +213,9 @@ describe("reserve（1回取る）", () => {
         expect(r.statusCode).toBe(200);
         expect(userRow()).toMatchObject({ ask: 4, askDay19: 3, askDay20: 1 });
     });
-    it("Pro の端末の回も数える（1日20回まで）", async () => {
+    it("Pro の端末の回も数える（1日50回まで）", async () => {
         live.result = PRO;
-        seedUser({ ask: 40, askDay20: 20 });
+        seedUser({ ask: 80, askDay20: 50 });
         expect(json(await call(ev({ action: "reserve", kind: "ask", via: "device" }))).reason).toBe("day");
     });
     it("端末の回は費用を取らない", async () => {
@@ -555,12 +555,13 @@ describe("ask（サーバーの AI で答える）", () => {
 
     it("断られる頼みを繰り返しても日の上限で止まる（AI を呼んだ回は戻さない）", async () => {
         live.result = PRO;
-        for (let i = 0; i < 20; i++) answer("x", { refuse: true });
-        for (let i = 0; i < 20; i++) expect((await call(ev({ action: "ask", text: "おすすめを教えて" }))).statusCode).toBe(200);
+        const day = AI_LIMITS.ask.pro.day;
+        for (let i = 0; i < day; i++) answer("x", { refuse: true });
+        for (let i = 0; i < day; i++) expect((await call(ev({ action: "ask", text: "おすすめを教えて" }))).statusCode).toBe(200);
         const r = await call(ev({ action: "ask", text: "おすすめを教えて" }));
         expect(r.statusCode).toBe(429);
         expect(json(r).reason).toBe("day");
-        expect(bedrockSend).toHaveBeenCalledTimes(20);
+        expect(bedrockSend).toHaveBeenCalledTimes(day);
     });
 
     it("AI が何も返さなければ 422。AI を呼んだ回なので、回数も金額も残す", async () => {
@@ -779,9 +780,9 @@ describe("ask（サーバーの AI で答える）", () => {
         expect(userRow()).toMatchObject({ ask: 0, costMilliYen: 0 });
     });
 
-    it("1日20回を越えると 429 reason=day（AI を呼ばない）", async () => {
+    it("1日50回を越えると 429 reason=day（AI を呼ばない）", async () => {
         live.result = PRO;
-        seedUser({ ask: 20, askDay20: 20 });
+        seedUser({ ask: 50, askDay20: 50 });
         const r = await call(ev({ action: "ask", text: "おすすめを教えて" }));
         expect(json(r).reason).toBe("day");
         expect(bedrockSend).not.toHaveBeenCalled();
