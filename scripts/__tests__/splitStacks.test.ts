@@ -39,6 +39,8 @@ const MOVED: Record<string, string[]> = {
     // お金のメモ（`src/tripMoney.handler`）は移したのではなく新しい口。同じまとまりなので同じスタックに置く
     "serverless.trips.yml": [
         "src/tripPlans.getMyTrips", "src/tripPlans.createTrip", "src/tripPlans.updateTrip", "src/tripPlans.deleteTrip", "src/tripMoney.handler",
+        // 旅の一冊の「その日のことば」も新しい口（2026-12-16）
+        "src/dayWords.handler",
     ],
     "serverless.notifications.yml": [
         "src/notifications.getNotifications", "src/notifications.readNotifications", "src/devices.registerDevice", "src/devices.unregisterDevice",

@@ -172,6 +172,8 @@ describe("deleteAccount", () => {
         expect(ids).toContain("trunk#me");
         // 同じ機能の台帳（`trunkledger#<uid>`・指紋・束・節目・日ごとの数）
         expect(ids).toContain("trunkledger#me");
+        // 旅の一冊の「その日のことば」（`dayWords.ts` の `daywords#<uid>`）。本人しか読めない日記に近い文
+        expect(ids).toContain("daywords#me");
 
         // プロフィール行は**消すのではなく墓石に置き換える**。
         // ただ消すと、期限まで有効な古いトークンを持った別端末が
