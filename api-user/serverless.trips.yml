@@ -220,3 +220,25 @@ functions:
             type: jwt
             id:
               Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 旅の一冊の「その日のことば」（`src/dayWords.ts`・デザインの頁24 案4・2026-12-16 owner 承認）。
+  # **本人のみ。** 行は `daywords#<uid>`（写真の表の1行。新しい表、GSI、TTL は作らない）。
+  # 文は端末の AI の下書きを本人が直したもの。**サーバーは AI を呼ばない**（費用0）。
+  # 口は2つ、関数は1つ（道は `event.routeKey` で分ける）
+  dayWords:
+    handler: src/dayWords.handler
+    events:
+      - httpApi:
+          path: /user/day-words
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/day-words/{day}
+          method: PUT
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId

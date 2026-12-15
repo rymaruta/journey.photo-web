@@ -815,6 +815,9 @@ export const deleteAccount: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         await ddbDelete(PHOTOS_TABLE, { id: `trunkledger#${uid}` });
         // とおまわり号の「今日は数え直した」の印（`trunk.ts` の `camperday#<uid>`・2026-10-18）。日付だけの小さな行
         await ddbDelete(PHOTOS_TABLE, { id: `camperday#${uid}` });
+        // 旅の一冊の「その日のことば」（`dayWords.ts` の `daywords#<uid>`・2026-12-16）。
+        // 本人しか読めない日記に近い文なので、ここで消せば完全に消える
+        await ddbDelete(PHOTOS_TABLE, { id: `daywords#${uid}` });
         // プロフィールの QR（`profileQr.ts`・札 journey.photo-ios#545・2026-11-12）。**2行とも消す。**
         // 合図の行（`qr#<合図>` → 人）は `userId` を持たないので上の索引の掃除に掛からない。
         // 残すと、退会した人の古い QR を読んだ人が「使える QR」として人の頁へ送られる。
