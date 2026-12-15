@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Spot } from "@/lib/data/spots";
 import type { Photo } from "@/lib/data/photos";
 import type { SpotSample } from "@/lib/data/spotSamples";
+import { spotPageAliases } from "@/lib/data/spotAliases";
 import { showsField, sourcesFor, needsVisibleCredit, usesMapHero, isVerified, isPublished, hasAiCheck } from "@/lib/utils/spotGuide";
 import { useLocale } from "@/app/i18n/context";
 import { ROUTES } from "@/lib/routes";
@@ -200,6 +201,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
         ? skyLead(sky, isJa) : "";
     // 事実の段の見出し（ほかの段と同じ `Head`）
     const headOf = (id: string, title: string) => <Head id={id}>{title}</Head>;
+    const aliases = spotPageAliases(spot);
     // 公式の頁から読んだアクセスを出すか。**人が確かめたアクセス・駐車場を出す行では出さない**（二つの言い方を並べない）
     const visitAccess = Boolean(visit && (visit.access || visit.parking)
         && !(showsField(spot, "access") && spot.access) && !(showsField(spot, "parking") && spot.parking?.note));
@@ -374,7 +376,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                             todayPref={light && area && spot.region?.country === "日本" && area.slug !== OVERSEAS_SLUG ? area : null} />
 
                         {/* ── 4. この場所の魅力 ───────────────── */}
-                        {(spot.description || (spot.highlights ?? []).length > 0) && (
+                        {(spot.description || (spot.highlights ?? []).length > 0 || aliases.length > 0) && (
                             <section className="pt-6" aria-labelledby="spot-charm">
                                 <Head id="spot-charm" eyebrow={isJa ? "概要" : "ABOUT"}>{isJa ? "この観光スポットの魅力" : "What makes it special"}</Head>
                                 {spot.description && (
@@ -392,6 +394,16 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                                             </li>
                                         ))}
                                     </ul>
+                                )}
+                                {/* ほかの呼び名、関連する言葉（2026-12-15・`spotPageAliases`）。台帳の別名の約7割が頁に無く、
+                                    「清水の舞台」「千本鳥居」のようなふつうの言葉で調べても頁に当たらなかった。
+                                    別名だけでなく中の名所や関連する言葉も混ざるので「別名」とは名乗らない */}
+                                {aliases.length > 0 && (
+                                    <p className="m-0 mt-3 text-white/60" style={{ fontSize: "14px", lineHeight: "22px" }}
+                                       data-testid="spot-aliases">
+                                        {isJa ? "ほかの呼び名、関連する言葉：" : "Other names and related terms: "}
+                                        <span className="text-white/85">{aliases.join(isJa ? "、" : ", ")}</span>
+                                    </p>
                                 )}
                             </section>
                         )}
