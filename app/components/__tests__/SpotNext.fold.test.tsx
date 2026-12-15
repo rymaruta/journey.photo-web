@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
  * **「この観光スポットが載っている一覧」のチップを2行で畳む**（2026-12-02 判断・案の模型の「4 Web の観光スポットの頁」）。
  * 2行を超えた分は「ほかの一覧 ›」で開く。**リンクは全部 HTML に残す**（検索の入口を減らさない）。
  */
-vi.mock("../openInApp", () => ({ useAppFallback: () => {}, useAppOpenHref: () => "" }));
+vi.mock("../openInApp", () => ({ useAppOpenHref: () => "" }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
 
 import SpotNext from "../SpotNext";

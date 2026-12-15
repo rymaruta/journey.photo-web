@@ -6,6 +6,7 @@ import { useLocale } from "../i18n/context";
 import { track } from "../../lib/utils/analytics";
 import { readTopBannerClosed, shouldShowAppTopBanner, writeTopBannerClosed } from "../../lib/utils/appBanner";
 import { APP_STORE_URL } from "./AppInstallCard";
+import { useAppOpenHereHref } from "./openInApp";
 
 /** 帯の高さ（px）。Apple の帯に近い 60 */
 export const APP_TOP_BANNER_HEIGHT = 60;
@@ -35,6 +36,9 @@ export default function AppTopBanner() {
     const en = locale === "en";
     const [show, setShow] = useState(false);
     const [entered, setEntered] = useState(false);
+    // 写真・人・QR・観光スポットの頁では「開く」（その頁をアプリで開く・入っていなければ開いた先が App Store へ移す）。
+    // ほかの頁は今までどおり「入手」（2026-12-16・札 journey.photo-ios#545 の第2段・デザインの頁25 案1）
+    const openHref = useAppOpenHereHref();
 
     useEffect(() => {
         let session: Storage | undefined;
@@ -133,15 +137,15 @@ export default function AppTopBanner() {
                     </p>
                 </div>
                 <a
-                    href={APP_STORE_URL}
+                    href={openHref || APP_STORE_URL}
                     data-testid="app-top-banner-get"
-                    onClick={() => track("app_store_click", { placement: "top_banner" })}
-                    aria-label={en ? "Get it on the App Store" : "App Storeで入手"}
+                    onClick={() => track("app_store_click", { placement: openHref ? "top_banner_open" : "top_banner" })}
+                    aria-label={openHref ? (en ? "Open in the app" : "アプリで開く") : (en ? "Get it on the App Store" : "App Storeで入手")}
                     // 見た目 36・当たりは上下 4 ずつ広げて 44（ヘッダーの「登録」と同じ形）
                     className="relative inline-flex shrink-0 items-center justify-center rounded-full bg-accent-fill px-4 font-semibold text-ink transition-opacity before:absolute before:inset-x-0 before:-inset-y-[4px] before:content-[''] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     style={{ minHeight: 36, minWidth: 64, fontSize: "13px", lineHeight: "18px", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                 >
-                    <span aria-hidden="true">{en ? "Get" : "入手"}</span>
+                    <span aria-hidden="true">{openHref ? (en ? "Open" : "開く") : (en ? "Get" : "入手")}</span>
                 </a>
             </div>
         </aside>
