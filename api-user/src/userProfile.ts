@@ -3,7 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyHandlerV
 import { DynamoDBClient, GetItemCommand, PutItemCommand, DeleteItemCommand } from "@aws-sdk/client-dynamodb";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
 import { getUserId, json, jsonError, readJsonBody } from "./http";
-import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, SONG_URL_MAX } from "./mediaHosts";
+import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec, SONG_URL_MAX } from "./mediaHosts";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
 import { truncate, isRestrictedRow } from "./sanitize";
@@ -139,6 +139,12 @@ export type SongEntry = {
     artwork?: string;
     previewUrl: string;
     trackUrl?: string;
+    /**
+     * 「好きな部分」＝30秒の試聴の中で鳴らし始める位置（秒・1〜29。無ければ頭から）。
+     * 2026-12-15 owner「マイページの曲は好きな部分を設定できないのでできるようにしたい」で、
+     * マイページの曲にもストーリーの曲と同じ値を持たせた（`safeSongStartSec`）
+     */
+    startSec?: number;
 };
 
 export type UserProfile = {
@@ -728,12 +734,14 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             const artist = typeof o.artist === "string" ? truncate(o.artist.trim(), 200) : "";
             const artwork = safeSongArtworkUrl(o.artwork);
             const trackUrl = safeSongTrackUrl(o.trackUrl);
+            const startSec = safeSongStartSec(o.startSec);
             cleaned.push({
                 title,
                 previewUrl,
                 ...(artist ? { artist } : {}),
                 ...(artwork ? { artwork } : {}),
                 ...(trackUrl ? { trackUrl } : {}),
+                ...(startSec ? { startSec } : {}),
             });
         }
         // 全部弾かれたときの扱い。3つの場合を分ける。
@@ -1241,6 +1249,7 @@ function withCheckedSongUrls(p: Partial<UserProfile>): Partial<UserProfile> {
             previewUrl,
             ...(safeSongArtworkUrl(s.artwork) ? { artwork: safeSongArtworkUrl(s.artwork) } : { artwork: undefined }),
             ...(safeSongTrackUrl(s.trackUrl) ? { trackUrl: safeSongTrackUrl(s.trackUrl) } : { trackUrl: undefined }),
+            startSec: safeSongStartSec(s.startSec),
         } as SongEntry;
     };
     const trips = p.tripSongs
