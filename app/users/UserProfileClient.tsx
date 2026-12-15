@@ -64,6 +64,8 @@ type SongEntry = {
     artwork?: string;
     previewUrl: string;
     trackUrl?: string;
+    /** 「好きな部分」＝試聴の中で鳴らし始める位置（秒・1〜29）。無ければ頭から */
+    startSec?: number;
 };
 
 type UserProfile = {
