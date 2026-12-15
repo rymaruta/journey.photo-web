@@ -432,11 +432,26 @@ describe("ログインと新規登録の頁ではタブを出さない", () => {
         for (const p of ["/", "/search", "/map", "/loginx", "/login/extra", "/photo/p1", "/users/u1", "/settings"]) expect(hidesBarOnPage(p), p).toBe(false);
     });
 
-    it("下へ送ると隠すのは写真の頁だけのまま（ログインと登録の分岐は無い）", () => {
-        expect(hidesBarOnScroll("/photo/p1")).toBe(true);
-        for (const p of ["/login", "/signup", "/"]) expect(hidesBarOnScroll(p), p).toBe(false);
+    it("下へ送ると隠すのは読む頁だけ（ログインと登録、ホーム、マップ、投稿や編集は隠さない）", () => {
+        for (const p of ["/photo/p1", "/spots", "/spots/ginzan-onsen", "/spots/area/yamagata", "/composition", "/learn/exposure", "/today", "/tag/山", "/location/パリ", "/category/landscape", "/camera/x"]) {
+            expect(hidesBarOnScroll(p), p).toBe(true);
+        }
+        for (const p of ["/login", "/signup", "/", "/map", "/search", "/user/upload", "/user/edit", "/users/u1", "/spotsx", "/todayx"]) expect(hidesBarOnScroll(p), p).toBe(false);
         expect(nextBarHidden(0, 45, false)).toBe(false);
         expect(nextBarHidden(0, BAR_SHOW_TOP + 20, false)).toBe(true);
+    });
+
+    it("帯の後ろに暗がりを敷く（押せない・読み上げない）", () => {
+        nav.pathname = "/spots/ginzan-onsen";
+        const { container } = render(<BottomNav />);
+        const scrim = container.querySelector('[data-testid="tabbar-scrim"]') as HTMLElement;
+        expect(scrim).not.toBeNull();
+        expect(scrim.getAttribute("aria-hidden")).toBe("true");
+        expect(scrim.className).toContain("pointer-events-none");
+        // カプセルは暗がりより上の層（覆われない）
+        const capsule = scrim.previousElementSibling as HTMLElement;
+        expect(capsule.className).toContain("tabbar-capsule");
+        expect(capsule.className.split(/\s+/)).toContain("z-[1]");
     });
 
     it("ログインの頁では帯の要素を隠し、ほかの頁へ移ると出す（同じ要素）", () => {

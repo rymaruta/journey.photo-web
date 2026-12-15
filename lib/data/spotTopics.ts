@@ -68,6 +68,26 @@ export function hasSeasonKeyword(s: Spot, season: SpotSeason): boolean {
     return Boolean(kw) && (s.seasonalGuide ?? []).some((g) => g?.season === season && Boolean(g.text && (strip ? g.text.replace(strip, "") : g.text).includes(kw!)));
 }
 
+/**
+ * **その季節ならではの見どころ**の語（ホームの「いまの季節の観光スポット」を選ぶときに使う）。
+ *
+ * 2026-12-15 判断（Web 版のレビュー）: 季節の案内の大半は「冬は空気が澄んで…」のような、どの季節にも書ける文で、
+ * それで選ぶとホームの冬の棚にハワイの島や博物館が並んだ（冬の案内 2,217件のうち、冬らしい語を持つのは約200件）。
+ * ホームの棚はこの語を持つ行を先に出す。**季節の頁の顔ぶれ（`hasSeason`）は変えない**（検索の比較の取り決め）
+ */
+const SEASON_HIGHLIGHT: Record<SpotSeason, RegExp> = {
+    spring: /桜|梅|菜の花|ネモフィラ|芝桜|つつじ|ツツジ|藤|チューリップ|新緑|花見/,
+    summer: /花火|祭|ひまわり|向日葵|蓮|ハス|紫陽花|あじさい|アジサイ|海水浴|ホタル|蛍|ラベンダー|百合|ゆり|避暑/,
+    autumn: /紅葉|黄葉|もみじ|イチョウ|銀杏|コスモス|彼岸花|すすき|ススキ|雲海|稲穂|秋祭/,
+    winter: /雪|樹氷|霧氷|氷瀑|流氷|白鳥|イルミネーション|初詣|寒椿|水仙|冬牡丹|寒牡丹/,
+};
+
+/** その季節の案内に、その季節ならではの見どころの語（`SEASON_HIGHLIGHT`）がある行か。固有名詞（`NOT_SEASON_WORD`）は除いて見る */
+export function hasSeasonHighlight(s: Spot, season: SpotSeason): boolean {
+    const strip = NOT_SEASON_WORD[season];
+    return (s.seasonalGuide ?? []).some((g) => g?.season === season && Boolean(g.text) && SEASON_HIGHLIGHT[season].test(strip ? g.text!.replace(strip, "") : g.text!));
+}
+
 /** 地方 → URL の綴り（季節の地方別・テーマの地方別で共用） */
 export const REGION_SLUGS: Record<RegionName, string> = {
     "北海道": "hokkaido",
@@ -1722,7 +1742,9 @@ export function homeSeasonalSpots(now: Date, spots: readonly Spot[] = SPOTS, lim
     const withCover = pool
         .map((s) => ({ s, card: toTopicCard(s) }))
         .filter((x) => x.card.cover)
-        .sort((a, b) => hash(`${a.s.slug}:${year}-${month}`) - hash(`${b.s.slug}:${year}-${month}`) || a.s.slug.localeCompare(b.s.slug));
+        // その季節ならではの見どころがある行を先に（2026-12-15・`SEASON_HIGHLIGHT`）。足りない分だけ、ほかの行で埋める
+        .sort((a, b) => Number(hasSeasonHighlight(b.s, season)) - Number(hasSeasonHighlight(a.s, season))
+            || hash(`${a.s.slug}:${year}-${month}`) - hash(`${b.s.slug}:${year}-${month}`) || a.s.slug.localeCompare(b.s.slug));
     if (withCover.length === 0) return null;
     return {
         season,
