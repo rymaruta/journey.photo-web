@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const { appOpenHref, isIPhone, useAppFallback, useAppOpenHref } = await import("../openInApp");
+const { appOpenHref, appOpenHrefFor, appOpenHereHref, appPathFor, isIPhone, useAppFallback, useAppOpenHref } = await import("../openInApp");
 
 // 観光スポットの頁から、アプリのその画面を開く（2026-11-18・札 journey.photo-ios#545。2026-11-29 から押す所はアプリの札だけ）。
 // iPhone で見ている人だけ。押した先は「もう一方の本番のホスト」の同じ頁（同じドメインの中のリンクは Safari がアプリで開かないため）
@@ -89,5 +89,68 @@ describe("useAppOpenHref・useAppFallback", () => {
         vi.spyOn(window, "location", "get").mockReturnValue({ ...loc, href: loc.href, replace } as unknown as Location);
         render(<Probe slug="abukumado" />);
         expect(replace).not.toHaveBeenCalled();
+    });
+});
+
+// いま見ている頁をアプリで開く（2026-12-16・札 journey.photo-ios#545 の第2段・デザインの頁25 案1）。
+// 道はアプリの `SiteLink.parse` と AASA の `applinks` が受ける形だけ
+describe("appPathFor", () => {
+    it.each([
+        ["/photo/abc_1", "", "/photo/abc_1"],
+        ["/", "?photo=abc-1", "/photo/abc-1"],
+        ["/users/u-1", "", "/users/u-1"],
+        ["/users", "?id=u-1", "/users?id=u-1"],
+        ["/qr", "?t=Pass_1", "/qr?t=Pass_1"],
+        ["/spots/abukumado", "", "/spots/abukumado"],
+        ["/spots/abukumado/", "", "/spots/abukumado"],
+    ])("%s%s はアプリの %s で開ける", (pathname, search, want) => {
+        expect(appPathFor(pathname, search)).toBe(want);
+    });
+    it.each([
+        ["/", ""],
+        ["/spots/sakura", ""],
+        ["/spots/momiji", ""],
+        ["/spots/snow", ""],
+        ["/users/search", ""],
+        ["/users/trip", ""],
+        ["/users/u-1/trip", ""],
+        ["/spots/kyoto/kiyomizu", ""],
+        ["/search", "?q=photo"],
+        ["/tag/finland", ""],
+        ["/photo/a%20b", ""],
+        ["/", "?photo=a/b"],
+        ["/users", "?id="],
+        ["/qr", ""],
+    ])("%s%s はアプリに受ける画面が無いので開かない", (pathname, search) => {
+        expect(appPathFor(pathname, search)).toBeNull();
+    });
+    it("長すぎる id は渡さない（アプリの PathID と同じ 128 字まで）", () => {
+        expect(appPathFor(`/photo/${"a".repeat(128)}`, "")).toBe(`/photo/${"a".repeat(128)}`);
+        expect(appPathFor(`/photo/${"a".repeat(129)}`, "")).toBeNull();
+    });
+});
+
+describe("appOpenHrefFor", () => {
+    it("もう一方の本番のホストへ、印 ?app=save を付けて（? があれば & でつなぐ）", () => {
+        expect(appOpenHrefFor("journey-photo.com", "/photo/abc")).toBe("https://www.journey-photo.com/photo/abc?app=save");
+        expect(appOpenHrefFor("www.journey-photo.com", "/users?id=u-1")).toBe("https://journey-photo.com/users?id=u-1&app=save");
+    });
+    it("本番でなければ App Store へ直に", () => {
+        expect(appOpenHrefFor("localhost", "/photo/abc")).toBe(STORE);
+    });
+});
+
+describe("appOpenHereHref", () => {
+    it("アプリを入れられる iPhone で、本番のホストで、開ける頁のときだけ", () => {
+        expect(appOpenHereHref(IPHONE, "journey-photo.com", "/photo/abc", "")).toBe("https://www.journey-photo.com/photo/abc?app=save");
+        expect(appOpenHereHref(IPHONE, "journey-photo.com", "/tag/finland", "")).toBe("");
+        expect(appOpenHereHref(IPHONE, "localhost", "/photo/abc", "")).toBe("");
+        expect(appOpenHereHref(ANDROID, "journey-photo.com", "/photo/abc", "")).toBe("");
+        expect(appOpenHereHref(IPAD, "journey-photo.com", "/photo/abc", "")).toBe("");
+        expect(appOpenHereHref(MAC, "journey-photo.com", "/photo/abc", "")).toBe("");
+    });
+    it("アプリの入らない iOS 15 の iPhone には出さない", () => {
+        const ios15 = "Mozilla/5.0 (iPhone; CPU iPhone OS 15_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Mobile/15E148 Safari/604.1";
+        expect(appOpenHereHref(ios15, "journey-photo.com", "/photo/abc", "")).toBe("");
     });
 });

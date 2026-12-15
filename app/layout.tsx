@@ -18,6 +18,7 @@ import { MusicProvider } from "./music/MusicContext";
 import MiniPlayer from "./components/MiniPlayer";
 import BottomNav from "./components/BottomNav";
 import AppTopBanner from "./components/AppTopBanner";
+import { AppOpenFallback } from "./components/openInApp";
 import { LocaleProvider } from "./i18n/context";
 import { ANDROID_FLAG_SCRIPT, ANDROID_HIDE_CSS } from "../lib/utils/androidHide";
 import { SITE_CSS_PATH } from "../lib/utils/siteCss";
@@ -292,6 +293,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {/* **iPhone の Safari 以外のブラウザだけ、いちばん上にアプリの帯**（2026-11-20 owner 判断・札 journey.photo-ios#666）。
                   頁の流れの上に置き、ヘッダーと重ねて固定しない（下へ送るとヘッダーだけが貼り付く）。Safari は Apple の帯（上の `itunes`） */}
               <AppTopBanner />
+              {/* 「アプリで開く」の先（もう一方のホストの `?app=save`）がアプリの入っていない iPhone で開いたら、App Store へ移す
+                  （写真・人・QR・観光スポットのどの頁でも・`openInApp.ts`・2026-12-16） */}
+              <AppOpenFallback />
               {/* Header: 黒一色の地に白字（iOS の `Main.dc.html`・「黒塗りの真鍮」の地は `#000`）。
                   以前は 70% の地＋ぼかし＋上からの白いにじみだったが、iOS は透けない黒 */}
               <header
