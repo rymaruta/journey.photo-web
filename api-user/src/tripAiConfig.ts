@@ -3,7 +3,9 @@
  *
  * - 回数の上限（日と月の両方。owner 承認 2026-11-20「たのむ」・Artifact「AI に頼む」8版）:
  *     旅行プラン: 無料 1日5回かつ月30回、Pro と管理者 1日20回かつ月300回（月の数は 2026-11-15 のまま。1日を足した）
- *     AI に頼む: 無料 1日3回かつ月10回、Pro と管理者 1日20回かつ月300回
+ *     AI に頼む: 無料 1日20回かつ月300回、Pro と管理者 1日50回かつ月1000回（2026-12-15 owner「1日20回とかは？」「pro は制限もっと緩めて」で、
+ *       3回/10回と 20回/300回から上げた）。無料は端末の AI だけなので費用は増えない。Pro のサーバーの AI は下の1人の止め（月90円）と
+ *       全体の止め（月400円）で止まり、止まったあとは端末の AI で答える（端末の回は費用 0）。だから回数を上げても費用の上限は変わらない
  *   端末の AI の回もサーバーで数える（どの道で読んでも同じ上限）。上限を変える・外すのは owner が決める（CLAUDE.md「AI の機能には必ず回数の上限を付ける」）。
  *   🔴 アプリの `TripAILimits`（journey.photo-ios `Sources/JourneyPhoto/Features/Trips/AI/TripAILimits.swift`）と同じ値にする。
  *   アプリはサーバーの返す `limit` を先に使い、自分の値は返事が無いときの表示だけに使う
@@ -24,7 +26,7 @@ export type AiLimit = { day: number; month: number };
 
 export const AI_LIMITS: Record<AiKind, Record<TripAiTier, AiLimit>> = {
     trip: { free: { day: 5, month: 30 }, pro: { day: 20, month: 300 }, admin: { day: 20, month: 300 } },
-    ask: { free: { day: 3, month: 10 }, pro: { day: 20, month: 300 }, admin: { day: 20, month: 300 } },
+    ask: { free: { day: 20, month: 300 }, pro: { day: 50, month: 1000 }, admin: { day: 50, month: 1000 } },
 };
 
 /** 旅行プランの月の上限（前からの返事 `usage.limit` の値） */
