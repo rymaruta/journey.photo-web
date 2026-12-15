@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { SPOTS, type Spot } from "../spots";
 import { spotAreaOf } from "../spotLink";
-import { spotBreadcrumb, spotStructuredData, spotSameAs, sameAreaSpots, sameAreaLabel, spotPageUrl, handPickedNearby } from "../spotSeo";
+import { spotBreadcrumb, spotStructuredData, spotSameAs, sameAreaSpots, sameAreaLabel, spotPageUrl, handPickedNearby, nearbySpotsForSpot, SPOT_NEARBY_SPOTS, SPOT_NEARBY_SPOTS_KM } from "../spotSeo";
 import { isPublished, visibleSpots } from "../../utils/spotGuide";
 import { distanceLabel } from "../../utils/journey";
 import { siteConfig } from "../../utils/seo";
@@ -206,6 +206,66 @@ describe("sameAreaLabel", () => {
         expect(sameAreaLabel(ginzan, spotAreaOf(ginzan))).toBe("山形県");
         expect(sameAreaLabel(v, spotAreaOf(v))).toBe(v.region!.country);
         expect(spotAreaOf(v)?.slug).toBe("overseas");
+    });
+});
+
+// 観光スポットの頁の「近くの観光スポット」（2026-12-16・デザインの板 頁25 の案5「近くでつなぐ」）
+describe("nearbySpotsForSpot", () => {
+    it("金閣寺: 公開済みのほかのスポットを近い順に5件まで・10km の内・距離つき・自分は入れない", () => {
+        const k = bySlug("kinkakuji");
+        const rows = nearbySpotsForSpot(k);
+        expect(rows.length).toBeGreaterThan(0);
+        expect(rows.length).toBeLessThanOrEqual(SPOT_NEARBY_SPOTS);
+        const spots = rows.map((r) => bySlug(r.slug));
+        expect(spots.some((s) => s.spotId === k.spotId)).toBe(false);
+        expect(spots.every(isPublished)).toBe(true);
+        const d = spots.map((s) => km(k.coords!, s.coords!));
+        expect(d).toEqual([...d].sort((a, b) => a - b));
+        expect(d.every((x) => x <= SPOT_NEARBY_SPOTS_KM)).toBe(true);
+        rows.forEach((r, i) => expect(distanceLabel(r.km!, true), r.slug).toBe(distanceLabel(d[i], true)));
+        // となりの龍安寺（約1.4km）が入る（同じ県の6件には入らないことがあった）
+        expect(rows.map((r) => r.slug)).toContain("ryoanji");
+    });
+
+    it("選ばれなかった公開済みのスポットは、選んだどれより遠い（県の境は見ない）", () => {
+        const k = bySlug("kinkakuji");
+        const chosen = new Set(nearbySpotsForSpot(k).map((r) => r.slug));
+        const farthest = Math.max(...[...chosen].map((slug) => km(k.coords!, bySlug(slug).coords!)));
+        const rest = visibleSpots(SPOTS).filter((s) => isPublished(s) && s.coords && s.spotId !== k.spotId && !chosen.has(s.slug));
+        for (const s of rest) expect(km(k.coords!, s.coords!), s.slug).toBeGreaterThanOrEqual(farthest);
+    });
+
+    it("県の境をまたいで拾う（となりの県でも近ければ出す）", () => {
+        const pub = visibleSpots(SPOTS).filter((s) => isPublished(s) && s.coords && s.region?.country === "日本");
+        const a = pub[0];
+        const other = pub.find((s) => s.region?.prefecture && s.region.prefecture !== a.region?.prefecture)!;
+        // 別の県のスポットを、a と同じ座標に置いた台帳で確かめる
+        const near = { ...other, coords: { ...a.coords! } } as Spot;
+        const spots = [...SPOTS.filter((s) => s.spotId !== other.spotId), near];
+        expect(nearbySpotsForSpot(a, spots).map((r) => r.slug)).toContain(other.slug);
+    });
+
+    it("手で選んだものを先に、残りを近い順で足す（重ねない）", () => {
+        const k = bySlug("kinkakuji");
+        const auto = nearbySpotsForSpot(k);
+        const last = auto[auto.length - 1];
+        const rows = nearbySpotsForSpot({ ...k, nearbySpotIds: [bySlug(last.slug).spotId] } as Spot);
+        expect(rows[0].slug).toBe(last.slug);
+        expect(rows.filter((r) => r.slug === last.slug)).toHaveLength(1);
+        expect(rows.length).toBe(auto.length);
+    });
+
+    it("座標が無ければ手で選んだものだけ", () => {
+        const k = bySlug("kinkakuji");
+        expect(nearbySpotsForSpot({ ...k, coords: undefined } as Spot)).toEqual([]);
+    });
+
+    it("同じ県の一覧は、近くの観光スポットに出したものを重ねない", () => {
+        const k = bySlug("kinkakuji");
+        const nearby = new Set(nearbySpotsForSpot(k).map((r) => r.slug));
+        const same = sameAreaSpots(k, SPOTS, 6, nearby).map((r) => r.slug);
+        expect(same.length).toBeGreaterThan(0);
+        expect(same.filter((slug) => nearby.has(slug))).toEqual([]);
     });
 });
 

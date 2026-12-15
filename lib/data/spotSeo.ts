@@ -192,6 +192,45 @@ export function handPickedNearby(spot: Spot, spots: readonly Spot[] = SPOTS): Sa
         .map((s) => toRow(s, spot.coords));
 }
 
+/** 観光スポットの頁の「近くの観光スポット」に出す件数と、近いと呼ぶ距離（km）（2026-12-16） */
+export const SPOT_NEARBY_SPOTS = 5;
+export const SPOT_NEARBY_SPOTS_KM = 10;
+
+/**
+ * **観光スポットの頁の「近くの観光スポット」**（2026-12-16・デザインの板 頁25 の案5「近くでつなぐ」・owner 承認）。
+ *
+ * - 先に**手で選んだもの**（`handPickedNearby`・書かれた順のまま。台帳ではまだ0件）。
+ * - 残りを**座標で近い順**に `limit` 件まで足す。半径 `maxKm` の内だけ。**県や国の境は見ない**
+ *   （金閣寺から龍安寺のように、となりの名所が同じ県の一覧の6件に入らないことがあった）。
+ * - 足すのは**人が確かめたか AI 照合で公開したものだけ**（`publishedVisibleOf`）。自分自身は除く。
+ * - 距離は「約◯km」で出す（`toRow`）。スポットどうしの距離で、台帳の座標は公開の値（約1km に丸めてある）。
+ *   写真ページの `nearbySpotsForPhoto` が距離を出さないのは写真の場所を守るためで、ここでは要らない
+ * - 見出しは「近くの観光スポット」で、関係があるとは名乗らない（近い順に並べるだけ）
+ */
+export function nearbySpotsForSpot(
+    spot: Spot,
+    spots: readonly Spot[] = SPOTS,
+    limit = SPOT_NEARBY_SPOTS,
+    maxKm = SPOT_NEARBY_SPOTS_KM,
+): SameAreaSpot[] {
+    const picked = handPickedNearby(spot, spots);
+    const here = spot.coords;
+    if (picked.length >= limit || !here || !Number.isFinite(here.lat) || !Number.isFinite(here.lng)) return picked;
+    const taken = new Set([spot.slug, ...picked.map((r) => r.slug)]);
+    // 先に緯度と経度の幅で粗く絞る（全頁 × 全台帳で測るので、距離の計算を減らす）
+    const dLat = maxKm / 111;
+    const dLng = maxKm / (111 * Math.max(Math.cos((here.lat * Math.PI) / 180), 0.01));
+    const near = publishedVisibleOf(spots)
+        .filter((s) => s.coords && !taken.has(s.slug) && s.spotId !== spot.spotId
+            && Math.abs(s.coords.lat - here.lat) <= dLat && Math.abs(s.coords.lng - here.lng) <= dLng)
+        .map((s) => ({ s, d: haversineKm(here, s.coords!) }))
+        .filter((x) => x.d <= maxKm)
+        .sort((x, y) => x.d - y.d || x.s.name.localeCompare(y.s.name, "ja"))
+        .slice(0, limit - picked.length)
+        .map(({ s }) => toRow(s, here));
+    return [...picked, ...near];
+}
+
 /** 写真ページの「近くの撮影スポット」に出す件数と、近いと呼ぶ距離（km） */
 export const PHOTO_NEARBY_SPOTS = 4;
 export const PHOTO_NEARBY_SPOTS_KM = 30;
@@ -252,11 +291,15 @@ function publishedVisibleOf(spots: readonly Spot[]): Spot[] {
  * - 手で選んだ近くのスポットと重ねない
  * - 座標の無いものは最後に、名前の順で
  */
-export function sameAreaSpots(spot: Spot, spots: readonly Spot[] = SPOTS, limit = 6): SameAreaSpot[] {
+export function sameAreaSpots(
+    spot: Spot, spots: readonly Spot[] = SPOTS, limit = 6,
+    /** 同じ頁の「近くの観光スポット」に出した slug（重ねて出さない・2026-12-16） */
+    exclude: ReadonlySet<string> = new Set(),
+): SameAreaSpot[] {
     const handPicked = new Set(spot.nearbySpotIds ?? []);
     const here = spot.coords;
     return publishedVisibleOf(spots)
-        .filter((s) => s.spotId !== spot.spotId && !handPicked.has(s.spotId)
+        .filter((s) => s.spotId !== spot.spotId && !handPicked.has(s.spotId) && !exclude.has(s.slug)
             && sameAreaAs(spot, s))
         .map((s) => ({ s, d: here && s.coords ? haversineKm(here, s.coords) : Number.POSITIVE_INFINITY }))
         .sort((x, y) => x.d - y.d || x.s.name.localeCompare(y.s.name, "ja"))

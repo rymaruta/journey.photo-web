@@ -21,16 +21,19 @@ import { photosLinkedTo } from "@/lib/utils/spotAutoLink";
 import { photoCreators } from "@/lib/utils/photoCreators";
 import { SPOTS } from "@/lib/data/spots";
 import { visibleSpots, isPublished } from "@/lib/utils/spotGuide";
-import { slimForGrid } from "@/lib/utils/related";
+import { slimForGrid, photosNearPoint } from "@/lib/utils/related";
 import { collectionPath, slugify } from "@/lib/utils/collections";
 import { spotAreaOf } from "@/lib/data/spotLink";
-import { spotBreadcrumb, spotStructuredData, spotLinkedPhoto, sameAreaSpots, sameAreaLabel, spotPageUrl, handPickedNearby } from "@/lib/data/spotSeo";
+import { spotBreadcrumb, spotStructuredData, spotLinkedPhoto, sameAreaSpots, sameAreaLabel, spotPageUrl, nearbySpotsForSpot } from "@/lib/data/spotSeo";
 import { generateBreadcrumbStructuredData } from "@/lib/utils/seo";
 import { lightCalendar } from "@/lib/utils/lightCalendar";
 import { spotSky } from "@/lib/utils/spotSky";
 import { topicLinksForSpot, spotCountryRef } from "@/lib/data/spotTopics";
 import { visitFactsFor, visitFactsStructuredData, visitView } from "@/lib/data/spotVisitFacts";
 import { spotPageGuides } from "@/lib/data/spotGuideFacts";
+
+/** 「この近くで撮られた写真」に出す枚数（3列で2段） */
+const SPOT_NEAR_PHOTOS = 6;
 
 /** JSON-LD を `<script>` に埋める形（`SpotPage.tsx` と同じ。`</script>` で閉じられないように） */
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -47,9 +50,14 @@ export default async function SpotGuidePage({ slug }: { slug: string }) {
     // （`photosLinkedTo`・2026-10-31 判断 journey.photo-ios#425。写真のデータは書き換えない）
     const { photos: mine, hasAuto } = photosLinkedTo(photos, spot.spotId, autoLinksFor(photos));
 
-    // 周辺スポット。**手で選んだものだけ**（座標が近い＝関係があるとは限らない）。
-    // 座標で近い順に並べる節は別に「◯◯県の撮影スポット」として出す（`sameAreaSpots`・2026-09-29）
-    const nearby = handPickedNearby(spot);
+    // 近くの観光スポット（2026-12-16・デザインの板 頁25 の案5）。手で選んだものを先に、残りを座標で近い順に
+    // （半径 10km・5件まで・県の境は見ない・`nearbySpotsForSpot`）。距離つき
+    const nearby = nearbySpotsForSpot(spot);
+    // この近くで撮られた写真（2026-12-16・同じ案）。スポットの座標から 5km の内の公開の写真を近い順に6枚まで。
+    // 「みんなの写真」に出した写真は重ねない。おおよその座標（地名から引いた）の写真は入れない（`photosNearPoint`）
+    const nearPhotos = spot.coords
+        ? photosNearPoint(spot.coords, photos, { exclude: new Set(mine.map((p) => p.id)), limit: SPOT_NEAR_PHOTOS })
+        : [];
 
     /**
      * 同じ場所を指す集約ページ。**`/location/*` は維持**（役割が違う）。
@@ -102,7 +110,8 @@ export default async function SpotGuidePage({ slug }: { slug: string }) {
     // 海外のスポットは 海外 → 国 → スポット（区画の一覧は国の一覧になった・2026-10-11）
     const country = spotCountryRef(spot);
     const breadcrumbData = generateBreadcrumbStructuredData(spotBreadcrumb(spot, area, country));
-    const sameArea = sameAreaSpots(spot);
+    // 同じ県の一覧は、上の「近くの観光スポット」に出したものを重ねない
+    const sameArea = sameAreaSpots(spot, SPOTS, 6, new Set(nearby.map((n) => n.slug)));
     const sameAreaName = sameAreaLabel(spot, area);
     // 光の時刻の節の月別の表。決めた年で計算してページに書き込む（ビルドの結果を日付で変えない）
     const light = lightCalendar(spot.coords, spot.region?.country, spot.timeZone);
@@ -119,6 +128,7 @@ export default async function SpotGuidePage({ slug }: { slug: string }) {
                 creators={photoCreators(mine)}
                 autoNote={hasAuto}
                 nearby={nearby}
+                nearPhotos={nearPhotos.map(slimForGrid)}
                 locationPath={locationPath}
                 area={area ? { slug: area.slug, name: area.name, nameEn: area.nameEn } : null}
                 sameArea={sameArea.length > 0 && sameAreaName ? { label: sameAreaName, spots: sameArea } : null}
