@@ -63,4 +63,15 @@ export const safeSongArtworkUrl = (v: unknown, max = SONG_URL_MAX) => checkedUrl
 /** 曲ページへのリンク。許可ホスト以外は undefined */
 export const safeSongTrackUrl = (v: unknown, max = SONG_URL_MAX) => checkedUrl(v, max, TRACK_HOSTS);
 
+/**
+ * 曲の「好きな部分」＝30秒の試聴の中で鳴らし始める位置（秒）。0 以下と読めない値は無し（頭から）、
+ * 29 まで、四捨五入。ストーリーの曲とマイページの曲で同じ丸め（アプリの `Photo.Song.clampStart` も同じ）
+ */
+export function safeSongStartSec(v: unknown): number | undefined {
+    const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+    if (!Number.isFinite(n) || n <= 0) return undefined;
+    const start = Math.min(29, Math.round(n));
+    return start > 0 ? start : undefined;
+}
+
 export const MEDIA_HOSTS = { PREVIEW_HOSTS, ARTWORK_HOSTS, TRACK_HOSTS } as const;

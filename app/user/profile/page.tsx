@@ -42,6 +42,8 @@ type SongEntry = {
     artwork?: string;
     previewUrl: string;
     trackUrl?: string;
+    /** 「好きな部分」＝試聴の中で鳴らし始める位置（秒・1〜29）。無ければ頭から */
+    startSec?: number;
 };
 
 type UserProfile = {
@@ -144,7 +146,8 @@ export default function ProfileEditPage() {
     const [instagram, setInstagram] = useState("");
     const [website, setWebsite] = useState("");
     // マイBGMプレイリスト: アプリ内検索で選んだ曲（最大5曲・順に再生）
-    const [selectedSongs, setSelectedSongs] = useState<SongResult[]>([]);
+    // 曲ごとの「好きな部分」（`startSec`）はアプリで選ぶ。ここでは**持っている値を落とさずに送り返す**
+    const [selectedSongs, setSelectedSongs] = useState<(SongResult & { startSec?: number })[]>([]);
     const [songQuery, setSongQuery] = useState("");
     // 検索そのものは共有のフック（3画面で同じものを書いていた）
     const {
@@ -257,6 +260,7 @@ export default function ProfileEditPage() {
                             artwork: sg.artwork ?? "",
                             previewUrl: sg.previewUrl,
                             trackUrl: sg.trackUrl ?? "",
+                            ...(sg.startSec ? { startSec: sg.startSec } : {}),
                         })));
                     } else if (data.songPreviewUrl && data.songTitle) {
                         setSelectedSongs([{
@@ -529,6 +533,7 @@ export default function ProfileEditPage() {
                 artwork: sg.artwork,
                 previewUrl: sg.previewUrl,
                 trackUrl: sg.trackUrl,
+                ...(sg.startSec ? { startSec: sg.startSec } : {}),
             })),
         };
         setSaving(true);
