@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl } from "../mediaHosts";
+import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec } from "../mediaHosts";
 
 // 曲の音源・アートワークは「アプリ内の曲検索が返した値」を保存して各画面が
 // 読み込む作り。検証は https かどうかだけで、コメントに書いてある
@@ -84,5 +84,19 @@ describe("safeSongTrackUrl", () => {
     });
     it("外部は通さない", () => {
         expect(safeSongTrackUrl("https://attacker.tld/track")).toBeUndefined();
+    });
+});
+
+describe("safeSongStartSec", () => {
+    it("1〜29 秒に丸める。0 以下と数でない値は無し", () => {
+        expect(safeSongStartSec(12.6)).toBe(13);
+        expect(safeSongStartSec("7")).toBe(7);
+        expect(safeSongStartSec(45)).toBe(29);
+        expect(safeSongStartSec(0)).toBeUndefined();
+        expect(safeSongStartSec(-3)).toBeUndefined();
+        expect(safeSongStartSec(0.4)).toBeUndefined();
+        expect(safeSongStartSec("")).toBeUndefined();
+        expect(safeSongStartSec(null)).toBeUndefined();
+        expect(safeSongStartSec(Number.NaN)).toBeUndefined();
     });
 });
