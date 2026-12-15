@@ -6,7 +6,7 @@ import {
     featureTopics, featureView, FEATURE_KEYS, FEATURES, type FeatureKey,
     countryView, themeView, seasonView, overseasView, cityView, seasonThemeView, cityLinksForPrefecture,
     topicStructuredData, topicTitle, topicMetadata, topicLinksForSpot, spotIndexTopics,
-    homeSeasonalSpots, seasonOfMonth, SEASON_TOP_CARDS, spotTopicSitemapEntries, themePath, seasonPath, areaIntro,
+    homeSeasonalSpots, hasSeasonHighlight, seasonOfMonth, SEASON_TOP_CARDS, spotTopicSitemapEntries, themePath, seasonPath, areaIntro,
     themeBreakdown, THEME_TITLE_MAX, THEME_DESCRIPTION_MAX, TOPIC_OG_MIN_WIDTH,
     withPhotoWord, areaTitle, areaDescriptionLead, topicCards, type TopicCard,
 } from "../spotTopics";
@@ -426,6 +426,28 @@ describe("ホーム: いまの季節の観光スポット", () => {
         const withPhoto = shown.find((s) => h.spots[0].slug === s.slug)!;
         const south = clone(withPhoto, { coords: { lat: -33.9, lng: 151.2 }, slug: withPhoto.slug });
         expect(homeSeasonalSpots(now, [south])).toBeNull();
+    });
+
+    it("その季節ならではの見どころ（雪、紅葉、桜、花火など）がある観光スポットを先に並べる", () => {
+        // 2026-12-15 のレビュー: 冬の棚にハワイの島や博物館が並んでいた（冬の案内が「空気が澄む」だけの行）
+        for (const [iso, season] of [["2026-12-15T00:00:00Z", "winter"], ["2026-10-11T00:00:00Z", "autumn"], ["2026-04-01T00:00:00Z", "spring"], ["2026-07-20T00:00:00Z", "summer"]] as const) {
+            const h = homeSeasonalSpots(new Date(iso))!;
+            expect(h.season).toBe(season);
+            for (const x of h.spots) {
+                const s = shown.find((y) => y.slug === x.slug)!;
+                expect(hasSeasonHighlight(s, season), `${season} ${x.slug}`).toBe(true);
+            }
+        }
+    });
+
+    it("見どころの語は、その季節の案内だけを見て、固有名詞（大雪山など）は数えない", () => {
+        const base = shown.find((s) => s.seasonalGuide?.length)!;
+        const one = (season: "winter" | "spring", text: string) => clone(base, { seasonalGuide: [{ season, text }] as Spot["seasonalGuide"] });
+        expect(hasSeasonHighlight(one("winter", "冬は空気が澄んで遠くまで見えます。"), "winter")).toBe(false);
+        expect(hasSeasonHighlight(one("winter", "雪をかぶった山が見られます。"), "winter")).toBe(true);
+        expect(hasSeasonHighlight(one("winter", "大雪山の眺めが広がります。"), "winter")).toBe(false);
+        expect(hasSeasonHighlight(one("spring", "雪をかぶった山が見られます。"), "winter")).toBe(false);
+        expect(hasSeasonHighlight(one("spring", "桜島の眺めが広がります。"), "spring")).toBe(false);
     });
 
     it("渡すのは名前・場所・写真の場所だけ（台帳の本文を積まない）", () => {

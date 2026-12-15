@@ -4,10 +4,11 @@ import { shortPlaceLine } from "@/lib/utils/metaPlace";
 
 // 2026-11-15（札 journey.photo-ios#625）: 写真の頁（スマホ）は、下へ送ると下の帯を隠し、上へ戻すと出す
 describe("下の帯を送ると隠す", () => {
-    it("写真の頁だけ", () => {
+    // 2026-12-15（Web 版のレビュー）: 読む頁（写真、観光スポットなど）に広げた。ホームと人の頁は今のまま
+    it("読む頁だけ", () => {
         expect(hidesBarOnScroll("/photo/abc")).toBe(true);
+        expect(hidesBarOnScroll("/spots/x")).toBe(true);
         expect(hidesBarOnScroll("/")).toBe(false);
-        expect(hidesBarOnScroll("/spots/x")).toBe(false);
         expect(hidesBarOnScroll("/users/u1")).toBe(false);
     });
     it("下へ送ると隠し、上へ戻すと出す", () => {

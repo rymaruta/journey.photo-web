@@ -125,8 +125,14 @@ export function nextTab(
 export const BAR_SHOW_TOP = 80;
 export const BAR_SCROLL_DELTA = 6;
 export function hidesBarOnScroll(pathname: string): boolean {
-    return pathname.startsWith("/photo/");
+    return READING_PAGES.test(pathname);
 }
+/**
+ * 下へ送ると帯を隠す頁。**読む頁だけ**（2026-12-15・Web 版のレビュー「下のナビがほぼ全頁で本文に重なる」）。
+ * 写真（2026-11-15 から）に加えて、観光スポットとその一覧、構図、学ぶ、日の出と日の入り、タグ・撮影地・カテゴリ・機材の一覧。
+ * ホーム（日本地図の札が帯の上に留まる）、マップ、投稿や編集の画面（帯の上に固定の段を持つ）は今のまま
+ */
+const READING_PAGES = /^\/(photo|spots|composition|learn|today|tag|location|category|camera)(\/|$)/;
 /**
  * **ログインと新規登録の頁では帯を出さない**（2026-11-25 owner の写真・アプリのログイン画面にもタブは無い）。
  * iPhone の Safari の見える高さ（約 664）や 375×667 では、開いた直後にパスワードの欄とログインのボタンが帯の裏に入っていた。
@@ -294,7 +300,7 @@ export default function BottomNav() {
             >
                 <div
                     // 広い画面で間延びしないよう、端末の幅ほどで止める
-                    className="tabbar-capsule pointer-events-auto mx-auto grid max-w-[480px] grid-cols-5 rounded-full ring-1 ring-white/14 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+                    className="tabbar-capsule pointer-events-auto relative z-[1] mx-auto grid max-w-[480px] grid-cols-5 rounded-full ring-1 ring-white/14 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
                     style={{ height: "62px", padding: "4px" }}
                 >
                     {items.slice(0, 2).map((it) => (
@@ -324,6 +330,12 @@ export default function BottomNav() {
                         <Tab key={it.key} item={it} active={current === it.key} here={routeTab === it.key} cell={cell} labelStyle={labelStyle} iconStyle={iconStyle} />
                     ))}
                 </div>
+                {/* **帯の後ろを下へ向けて暗くする**（カプセルより下の層・`z-[1]` のカプセルの後ろ）（2026-12-15・Web 版のレビュー「下のナビが本文に重なる」）。
+                    カプセルの周りの隙間に本文の字が半分だけ見えると、重なって崩れているように見える。
+                    下へ行くほど黒へ溶かし、字はカプセルの手前で消えていく形にする（iOS のタブバーの下端と同じ考え）。
+                    押せない（`nav` ごと `pointer-events-none`）。帯の高さ（`--bottom-bar-h`）には入れない */}
+                <div aria-hidden="true" data-testid="tabbar-scrim"
+                     className="tabbar-scrim pointer-events-none absolute inset-x-0 bottom-0" style={{ height: "calc(100% + 28px)" }} />
             </nav>
 
             {sheetOpen && <PostSheet onClose={closePost} locale={locale} restoreRef={postBtnRef} />}
