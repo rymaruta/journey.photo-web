@@ -3,7 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyHandlerV
 import { DynamoDBClient, GetItemCommand, PutItemCommand, DeleteItemCommand } from "@aws-sdk/client-dynamodb";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
 import { getUserId, json, jsonError, readJsonBody } from "./http";
-import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec, SONG_URL_MAX } from "./mediaHosts";
+import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec, safeYoutubeId, safeYoutubeStart, SONG_URL_MAX } from "./mediaHosts";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
 import { truncate, isRestrictedRow } from "./sanitize";
@@ -145,6 +145,13 @@ export type SongEntry = {
      * マイページの曲にもストーリーの曲と同じ値を持たせた（`safeSongStartSec`）
      */
     startSec?: number;
+    /**
+     * フル尺で聴く YouTube の動画の ID と、その中の流し始め（秒）。マイページの曲だけ。
+     * 2026-12-16 owner「曲は30秒の中からじゃなくフル尺の中から選べるように」「今のもできるし、フル尺もできる」。
+     * 30秒の試聴（previewUrl・startSec）はそのまま。流すのは見える埋め込みの再生器（YouTube の決まり）
+     */
+    youtubeId?: string;
+    youtubeStart?: number;
 };
 
 export type UserProfile = {
@@ -735,6 +742,8 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             const artwork = safeSongArtworkUrl(o.artwork);
             const trackUrl = safeSongTrackUrl(o.trackUrl);
             const startSec = safeSongStartSec(o.startSec);
+            const youtubeId = safeYoutubeId(o.youtubeId);
+            const youtubeStart = youtubeId ? safeYoutubeStart(o.youtubeStart) : undefined;
             cleaned.push({
                 title,
                 previewUrl,
@@ -742,6 +751,8 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
                 ...(artwork ? { artwork } : {}),
                 ...(trackUrl ? { trackUrl } : {}),
                 ...(startSec ? { startSec } : {}),
+                ...(youtubeId ? { youtubeId } : {}),
+                ...(youtubeStart ? { youtubeStart } : {}),
             });
         }
         // 全部弾かれたときの扱い。3つの場合を分ける。
@@ -1250,6 +1261,8 @@ function withCheckedSongUrls(p: Partial<UserProfile>): Partial<UserProfile> {
             ...(safeSongArtworkUrl(s.artwork) ? { artwork: safeSongArtworkUrl(s.artwork) } : { artwork: undefined }),
             ...(safeSongTrackUrl(s.trackUrl) ? { trackUrl: safeSongTrackUrl(s.trackUrl) } : { trackUrl: undefined }),
             startSec: safeSongStartSec(s.startSec),
+            youtubeId: safeYoutubeId(s.youtubeId),
+            youtubeStart: safeYoutubeId(s.youtubeId) ? safeYoutubeStart(s.youtubeStart) : undefined,
         } as SongEntry;
     };
     const trips = p.tripSongs
