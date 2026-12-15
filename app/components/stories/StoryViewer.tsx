@@ -28,6 +28,7 @@ import { STORY_REACTIONS, type StoryReply } from "@/lib/stories";
 import StoryTextOverlay from "./StoryTextOverlay";
 import { useMediaBox } from "@/lib/hooks/useMediaBox";
 import { fetchImageBytes } from "@/lib/utils/imageBytes";
+import { songStartSec } from "@/lib/utils/songStart";
 
 /** 返信の本文の上限。**サーバーの `TEXT_MAX` と対**（api-user/src/storyReplies.ts）。
  *  画面だけ緩いと、打てるのに保存で黙って切られる */
@@ -83,13 +84,6 @@ async function buildKeepThumb(src: string): Promise<{ fields: Record<string, str
 const STORY_DEFAULT_DURATION_SEC = 5; // 画像の表示時間（投稿時に未指定だったとき）
 const STORY_MIN_DURATION_SEC = 3;
 const STORY_MAX_DURATION_SEC = 15;
-
-/** 曲の再生開始位置（30秒プレビュー内の秒数）。未指定・範囲外は 0。 */
-export function songStartSec(startSec: unknown): number {
-    const n = typeof startSec === "number" ? startSec : Number(startSec);
-    if (!Number.isFinite(n) || n <= 0) return 0;
-    return Math.min(29, Math.round(n));
-}
 
 /** 投稿者が指定した表示秒数をミリ秒に。未指定・範囲外は既定値に丸める。 */
 export function storyDurationMs(durationSec: unknown): number {

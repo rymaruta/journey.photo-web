@@ -8,7 +8,7 @@ import { displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED
 import { isOwnUploadUrlFromEnv as isOwnUploadUrl, keyFromUploadUrl, canonicalUploadUrl } from "./uploadPolicy";
 import { s3DeleteMany } from "./s3Delete";
 import { invalidateUploads } from "./cdnInvalidate";
-import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl } from "./mediaHosts";
+import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec } from "./mediaHosts";
 import { truncate, sanitizeText, sanitizeCoords } from "./sanitize";
 import { storyRepliesId, visibleReplyCount } from "./storyReplies";
 import { storyVotesId, storyHasVote, storyVoteState, sweepStoryVotes } from "./storyVotes";
@@ -485,8 +485,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             const artwork = safeSongArtworkUrl(o.artwork);
             const trackUrl = safeSongTrackUrl(o.trackUrl);
             // 「好きな部分」= 30秒プレビュー内の再生開始位置（0〜29秒）
-            const rawStart = typeof o.startSec === "number" ? o.startSec : Number(o.startSec);
-            const startSec = Number.isFinite(rawStart) && rawStart > 0 ? Math.min(29, Math.round(rawStart)) : undefined;
+            const startSec = safeSongStartSec(o.startSec);
             song = {
                 title,
                 previewUrl,

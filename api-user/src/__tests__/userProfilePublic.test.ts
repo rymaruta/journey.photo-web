@@ -56,6 +56,15 @@ describe("toPublicProfile: 曲まわりのURL", () => {
         expect(out.songs?.map((s) => s.title)).toEqual(["Apple"]);
     });
 
+    it("曲の好きな部分（startSec）も公開のプロフィールに出す", async () => {
+        const out = toPublicProfile({
+            ...base,
+            songs: [{ title: "Apple", previewUrl: "https://audio-ssl.itunes.apple.com/2.m4a", startSec: 15 }],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any);
+        expect(out.songs?.[0]?.startSec).toBe(15);
+    });
+
     it("曲の中のアートワークとリンクも用途ごとに確かめる", async () => {
         // 音源が正しくても、アートワークの欄に別ホストを入れれば
         // <img> で読み込ませられる。曲単位でも同じ判定を通す。
@@ -148,6 +157,19 @@ describe("updateMyProfile: 旧ホストの曲が残っている人の保存", ()
         const songs = JSON.parse(res.body).songs as { title: string; previewUrl: string }[];
         expect(songs.map((s) => s.title)).toEqual(["Song A", "Song B"]);
         expect(songs[0].previewUrl).toBe("https://audio-ssl.itunes.apple.com/a.m4a");
+    });
+
+    // 2026-12-15 owner: マイページの曲も「好きな部分」から流す。
+    // 保存の掃除で startSec を落としていたので、アプリで選んでも残らなかった。
+    it("曲の好きな部分（startSec）を保存する。範囲の外は丸める", async () => {
+        const res = await runSave([], [
+            { title: "A", previewUrl: "https://audio-ssl.itunes.apple.com/a.m4a", startSec: 12.4 },
+            { title: "B", previewUrl: "https://audio-ssl.itunes.apple.com/b.m4a", startSec: 99 },
+            { title: "C", previewUrl: "https://audio-ssl.itunes.apple.com/c.m4a", startSec: 0 },
+            { title: "D", previewUrl: "https://audio-ssl.itunes.apple.com/d.m4a", startSec: "abc" },
+        ]);
+        const songs = JSON.parse(res.body).songs as { title: string; startSec?: number }[];
+        expect(songs.map((s) => s.startSec)).toEqual([12, 29, undefined, undefined]);
     });
 
     it("既存の曲を有効な曲で置き換えられる", async () => {

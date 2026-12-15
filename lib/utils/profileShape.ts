@@ -1,5 +1,6 @@
 import { usableObject, displayString, stringList } from "./apiRows";
 import { sanitizeBadgeMap, isBadgeKey } from "../data/badges";
+import { songStartSec } from "./songStart";
 
 /** プロフィールに載る曲。2画面が同じ形を持っている（型は各画面に置いたまま） */
 type SongEntry = {
@@ -8,6 +9,8 @@ type SongEntry = {
     artwork?: string;
     previewUrl: string;
     trackUrl?: string;
+    /** 「好きな部分」＝試聴の中で鳴らし始める位置（秒・1〜29）。無ければ頭から */
+    startSec?: number;
 };
 
 /**
@@ -47,6 +50,7 @@ export function sanitizeProfile<T extends object>(raw: unknown, label: string): 
             artwork: displayString(o.artwork),
             previewUrl: displayString(o.previewUrl) ?? "",
             trackUrl: displayString(o.trackUrl),
+            startSec: songStartSec(o.startSec) || undefined,
         };
     };
     return {

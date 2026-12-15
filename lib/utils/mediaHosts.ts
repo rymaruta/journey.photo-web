@@ -76,4 +76,11 @@ export const safeSongArtworkUrl = (v: unknown, max = SONG_URL_MAX) => checkedUrl
 /** 曲ページへのリンク。許可ホスト以外は undefined */
 export const safeSongTrackUrl = (v: unknown, max = SONG_URL_MAX) => checkedUrl(v, max, TRACK_HOSTS);
 
+export function safeSongStartSec(v: unknown): number | undefined {
+    const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+    if (!Number.isFinite(n) || n <= 0) return undefined;
+    const start = Math.min(29, Math.round(n));
+    return start > 0 ? start : undefined;
+}
+
 export const MEDIA_HOSTS = { PREVIEW_HOSTS, ARTWORK_HOSTS, TRACK_HOSTS } as const;

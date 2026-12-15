@@ -7,6 +7,7 @@
 
 import React, { createContext, useCallback, useContext, useRef, useState } from "react";
 import { safeSongPreviewUrl, safeSongArtworkUrl } from "../../lib/utils/mediaHosts";
+import { songStartSec } from "../../lib/utils/songStart";
 
 export type SongEntry = {
     title: string;
@@ -14,6 +15,8 @@ export type SongEntry = {
     artwork?: string;
     previewUrl: string;
     trackUrl?: string;
+    /** 「好きな部分」＝試聴の中で鳴らし始める位置（秒・1〜29）。無ければ頭から */
+    startSec?: number;
 };
 
 type MusicState = {
@@ -238,6 +241,12 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
                     // pause() を呼ぶだけで、2回押さないと鳴らなかった。
                     // 読む時点の `paused` を見る: 曲の差し替えや頭出しの直後に届く
                     // pause は、もう play() が呼ばれていれば無視する。
+                    // **好きな部分から鳴らす**（`startSec`・マイページの曲とストーリーの曲で同じ値）。
+                    // 曲が替わると読み直しになり、そのたびに1回だけ届く
+                    onLoadedMetadata={(e) => {
+                        const start = songStartSec(current.startSec);
+                        if (start > 0 && e.currentTarget.currentTime < start) e.currentTarget.currentTime = start;
+                    }}
                     onPlay={() => setSt((p) => (p.playing || !p.queue.length ? p : { ...p, playing: true }))}
                     onPause={(e) => {
                         if (!e.currentTarget.paused) return;
@@ -246,7 +255,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
                     onEnded={() => {
                         if (st.repeatOne) {
                             const a = audioRef.current;
-                            if (a) { a.currentTime = 0; void a.play().catch(noop); }
+                            if (a) { a.currentTime = songStartSec(current.startSec); void a.play().catch(noop); }
                         } else if (st.queue.length > 1) {
                             next();
                         } else {
