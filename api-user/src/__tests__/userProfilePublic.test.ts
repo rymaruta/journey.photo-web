@@ -65,6 +65,21 @@ describe("toPublicProfile: 曲まわりのURL", () => {
         expect(out.songs?.[0]?.startSec).toBe(15);
     });
 
+    it("曲のフル尺（YouTube の ID と流し始め）も出す。形の合わない ID は出さない", async () => {
+        const out = toPublicProfile({
+            ...base,
+            songs: [
+                { title: "Apple", previewUrl: "https://audio-ssl.itunes.apple.com/2.m4a", youtubeId: "dQw4w9WgXcQ", youtubeStart: 72 },
+                { title: "Bad", previewUrl: "https://audio-ssl.itunes.apple.com/3.m4a", youtubeId: "x'><script>", youtubeStart: 30 },
+            ],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any);
+        expect(out.songs?.[0]?.youtubeId).toBe("dQw4w9WgXcQ");
+        expect(out.songs?.[0]?.youtubeStart).toBe(72);
+        expect(out.songs?.[1]?.youtubeId).toBeUndefined();
+        expect(out.songs?.[1]?.youtubeStart).toBeUndefined();
+    });
+
     it("曲の中のアートワークとリンクも用途ごとに確かめる", async () => {
         // 音源が正しくても、アートワークの欄に別ホストを入れれば
         // <img> で読み込ませられる。曲単位でも同じ判定を通す。
@@ -170,6 +185,19 @@ describe("updateMyProfile: 旧ホストの曲が残っている人の保存", ()
         ]);
         const songs = JSON.parse(res.body).songs as { title: string; startSec?: number }[];
         expect(songs.map((s) => s.startSec)).toEqual([12, 29, undefined, undefined]);
+    });
+
+    // 2026-12-16 owner: マイページの曲にフル尺（YouTube）を付け、好きな位置から流す
+    it("曲のフル尺（YouTube の ID と流し始め）を保存する。形の合わない ID と位置は落とす", async () => {
+        const res = await runSave([], [
+            { title: "A", previewUrl: "https://audio-ssl.itunes.apple.com/a.m4a", youtubeId: "dQw4w9WgXcQ", youtubeStart: 72.8 },
+            { title: "B", previewUrl: "https://audio-ssl.itunes.apple.com/b.m4a", youtubeId: "https://evil.example/x", youtubeStart: 10 },
+            { title: "C", previewUrl: "https://audio-ssl.itunes.apple.com/c.m4a", youtubeId: "dQw4w9WgXcQ", youtubeStart: 999999 },
+            { title: "D", previewUrl: "https://audio-ssl.itunes.apple.com/d.m4a", youtubeStart: 40 },
+        ]);
+        const songs = JSON.parse(res.body).songs as { youtubeId?: string; youtubeStart?: number }[];
+        expect(songs.map((s) => s.youtubeId)).toEqual(["dQw4w9WgXcQ", undefined, "dQw4w9WgXcQ", undefined]);
+        expect(songs.map((s) => s.youtubeStart)).toEqual([72, undefined, 86400, undefined]);
     });
 
     it("既存の曲を有効な曲で置き換えられる", async () => {

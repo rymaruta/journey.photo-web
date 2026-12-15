@@ -24,6 +24,7 @@ import { ROUTES } from "../../../lib/routes";
 import { useLoginRedirect } from "../../../lib/hooks/useLoginRedirect";
 import { publicImageUrl } from "@/lib/utils/seo";
 import SongSearchError from "../../components/SongSearchError";
+import SongFullLengthField from "./SongFullLengthField";
 import { profileCoverUrl } from "../../components/ProfileCover";
 import { BTN_FILL } from "../../components/buttonStyles";
 import { CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../../components/chipStyles";
@@ -44,6 +45,9 @@ type SongEntry = {
     trackUrl?: string;
     /** 「好きな部分」＝試聴の中で鳴らし始める位置（秒・1〜29）。無ければ頭から */
     startSec?: number;
+    /** フル尺で聴く YouTube の動画の ID と流し始め（秒）。マイページの曲だけ（2026-12-16 owner） */
+    youtubeId?: string;
+    youtubeStart?: number;
 };
 
 type UserProfile = {
@@ -147,7 +151,7 @@ export default function ProfileEditPage() {
     const [website, setWebsite] = useState("");
     // マイBGMプレイリスト: アプリ内検索で選んだ曲（最大5曲・順に再生）
     // 曲ごとの「好きな部分」（`startSec`）はアプリで選ぶ。ここでは**持っている値を落とさずに送り返す**
-    const [selectedSongs, setSelectedSongs] = useState<(SongResult & { startSec?: number })[]>([]);
+    const [selectedSongs, setSelectedSongs] = useState<(SongResult & { startSec?: number; youtubeId?: string; youtubeStart?: number })[]>([]);
     const [songQuery, setSongQuery] = useState("");
     // 検索そのものは共有のフック（3画面で同じものを書いていた）
     const {
@@ -261,6 +265,8 @@ export default function ProfileEditPage() {
                             previewUrl: sg.previewUrl,
                             trackUrl: sg.trackUrl ?? "",
                             ...(sg.startSec ? { startSec: sg.startSec } : {}),
+                            ...(sg.youtubeId ? { youtubeId: sg.youtubeId } : {}),
+                            ...(sg.youtubeId && sg.youtubeStart ? { youtubeStart: sg.youtubeStart } : {}),
                         })));
                     } else if (data.songPreviewUrl && data.songTitle) {
                         setSelectedSongs([{
@@ -462,6 +468,11 @@ export default function ProfileEditPage() {
     };
     const removeSong = (previewUrl: string) =>
         setSelectedSongs((cur) => cur.filter((x) => x.previewUrl !== previewUrl));
+    // フル尺（YouTube）は曲ごとに付け外しする。外したら開始位置も消す
+    const setSongFullLength = (previewUrl: string, youtubeId: string | undefined, youtubeStart: number | undefined) =>
+        setSelectedSongs((cur) => cur.map((x) => (x.previewUrl === previewUrl
+            ? { ...x, youtubeId, youtubeStart: youtubeId ? youtubeStart : undefined }
+            : x)));
     const moveSong = (idx: number, d: number) =>
         setSelectedSongs((cur) => {
             const j = idx + d;
@@ -534,6 +545,8 @@ export default function ProfileEditPage() {
                 previewUrl: sg.previewUrl,
                 trackUrl: sg.trackUrl,
                 ...(sg.startSec ? { startSec: sg.startSec } : {}),
+                ...(sg.youtubeId ? { youtubeId: sg.youtubeId } : {}),
+                ...(sg.youtubeId && sg.youtubeStart ? { youtubeStart: sg.youtubeStart } : {}),
             })),
         };
         setSaving(true);
@@ -1074,7 +1087,8 @@ export default function ProfileEditPage() {
                         {selectedSongs.length > 0 && (
                             <ul className="space-y-1.5">
                                 {selectedSongs.map((song, idx) => (
-                                    <li key={song.previewUrl} className="flex items-center gap-2 rounded-xl bg-surface ring-1 ring-line p-2">
+                                    <li key={song.previewUrl} className="rounded-xl bg-surface ring-1 ring-line p-2 space-y-1">
+                                        <div className="flex items-center gap-2">
                                         <span className="w-4 text-center text-xs text-white/50 tabular-nums flex-shrink-0">{idx + 1}</span>
                                         {/* **保存された値をそのまま読み込まない。** ここは
                                             `GET /user/profile` が返した行そのもので、許可リスト
@@ -1095,6 +1109,17 @@ export default function ProfileEditPage() {
                                             className="px-1.5 py-1 text-white/40 hover:text-danger active:scale-90 transition">
                                             <XMarkIcon className="w-4 h-4" />
                                         </button>
+                                        </div>
+                                        <div className="pl-6">
+                                            <SongFullLengthField
+                                                title={song.title}
+                                                artist={song.artist}
+                                                youtubeId={song.youtubeId}
+                                                youtubeStart={song.youtubeStart}
+                                                locale={locale}
+                                                onChange={(id, start) => setSongFullLength(song.previewUrl, id, start)}
+                                            />
+                                        </div>
                                     </li>
                                 ))}
                             </ul>
