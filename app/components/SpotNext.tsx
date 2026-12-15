@@ -26,7 +26,7 @@ import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 import { SectionTitle } from "./SectionHead";
 import AppInstallCard, { type AppCardCopy } from "./AppInstallCard";
-import { useAppFallback, useAppOpenHref } from "./openInApp";
+import { useAppOpenHref } from "./openInApp";
 import TrackedLink from "./TrackedLink";
 import { track } from "../../lib/utils/analytics";
 
@@ -68,7 +68,7 @@ export const CAMERA_COPY: Record<"ja" | "en", AppCardCopy> = {
 export default function SpotNext({ isJa, slug, hasSamples, list, hasNearby, topics }: SpotNextProps) {
     const hasRows = !!list || hasNearby;
     // iPhone で見ているときだけ（それ以外は App Store の頁へ）。アプリが入っていない人が開いた頁は App Store へ移す
-    useAppFallback();
+    // （移すのは全部の頁に出る `AppOpenFallback`・2026-12-16）
     const openHref = useAppOpenHref(slug);
     return (
         <section aria-label={isJa ? "次に見る" : "Next"} data-testid="spot-next" className="max-w-3xl pt-5 pb-6 border-b border-line">

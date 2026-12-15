@@ -2,6 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { APP_STORE_URL } from "./AppInstallCard";
+import { canInstallAppUA } from "../../lib/utils/appBanner";
+import { subscribeToUrl } from "../../lib/hooks/useUrlSearch";
 
 /**
  * **観光スポットの頁から、アプリのその観光スポットの画面を開く**（2026-11-18・札 rymaruta/journey.photo-ios#545 の段2
@@ -38,9 +40,85 @@ const PROD_HOSTS: Record<string, string> = {
 
 /** 押した先。もう一方の本番のホストの同じ頁に `?app=save`。本番でなければ App Store */
 export function appOpenHref(host: string, slug: string): string {
+    return appOpenHrefFor(host, `/spots/${encodeURIComponent(slug)}`);
+}
+
+/**
+ * アプリで開ける頁の道（`appPathFor` の答え）を、もう一方の本番のホストの `?app=save` 付きの URL にする。
+ * 本番でなければ App Store（もう一方のホストが無い）
+ */
+export function appOpenHrefFor(host: string, path: string): string {
     const other = PROD_HOSTS[host];
     if (!other) return APP_STORE_URL;
-    return `https://${other}/spots/${encodeURIComponent(slug)}?${APP_PARAM}=${APP_PARAM_SAVE}`;
+    return `https://${other}${path}${path.includes("?") ? "&" : "?"}${APP_PARAM}=${APP_PARAM_SAVE}`;
+}
+
+/** アプリに渡せる id・綴り（アプリの `PathID.isSafe` と同じ: 英数字と - _、128 字まで） */
+const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+/** `/spots/` の下の、観光スポットではない頁（季節の一覧）。AASA でも外している */
+const SPOT_LISTS = new Set(["sakura", "momiji", "snow"]);
+/** `/users/` の下の、人ではない頁。AASA でも外している */
+const NOT_PEOPLE = new Set(["search", "trip"]);
+
+/**
+ * **いま見ている頁を、アプリのどの画面で開けるか**（2026-12-16・札 journey.photo-ios#545 の第2段・デザインの頁25 案1）。
+ * アプリが受ける形（`public/.well-known/apple-app-site-association` の `applinks` と、アプリの `SiteLink.parse`）だけを返す:
+ *
+ *  - 写真の頁 `/photo/<id>`（トップの写真の窓 `/?photo=<id>` も、この形にして渡す）
+ *  - 人の頁 `/users/<id>`・`/users?id=<id>`
+ *  - プロフィールの QR `/qr?t=<合図>`
+ *  - 観光スポットの頁 `/spots/<slug>`
+ *
+ * それ以外（一覧・検索・設定など）は null。アプリに受ける画面が無い頁でアプリを開くと、ホームが出るだけになる
+ */
+export function appPathFor(pathname: string, search: string): string | null {
+    const segments = pathname.split("/").filter(Boolean);
+    const query = new URLSearchParams(search);
+    const safe = (value: string | null): value is string => value !== null && SAFE_ID.test(value);
+    if (segments.length === 0) {
+        const photo = query.get("photo");
+        return safe(photo) ? `/photo/${photo}` : null;
+    }
+    if (segments.length === 1) {
+        if (segments[0] === "users") {
+            const id = query.get("id");
+            return safe(id) ? `/users?id=${id}` : null;
+        }
+        if (segments[0] === "qr") {
+            const pass = query.get("t");
+            return safe(pass) ? `/qr?t=${pass}` : null;
+        }
+        return null;
+    }
+    if (segments.length !== 2) return null;
+    const [kind, value] = segments;
+    if (!safe(value)) return null;
+    if (kind === "photo") return `/photo/${value}`;
+    if (kind === "users" && !NOT_PEOPLE.has(value)) return `/users/${value}`;
+    if (kind === "spots" && !SPOT_LISTS.has(value)) return `/spots/${value}`;
+    return null;
+}
+
+/**
+ * いま見ている頁をアプリで開く先。アプリを入れられる iPhone（iOS 17 以上）で、本番のホストで、
+ * アプリに受ける画面がある頁のときだけ。ほかは空
+ */
+export function appOpenHereHref(ua: string, host: string, pathname: string, search: string): string {
+    if (!canInstallAppUA(ua) || !PROD_HOSTS[host]) return "";
+    const path = appPathFor(pathname, search);
+    return path ? appOpenHrefFor(host, path) : "";
+}
+
+const readHere = () =>
+    appOpenHereHref(navigator.userAgent, window.location.hostname, window.location.pathname, window.location.search);
+
+/**
+ * **いま見ている頁をアプリで開く先**（上の帯 `AppTopBanner` とヘッダーの「アプリ」`HeaderAppLink` が使う）。
+ * アプリを入れられる iPhone で、本番のホストで、アプリに受ける画面がある頁のときだけ。ほかは空（App Store へ）。
+ * 頁を移る（`<Link>`・戻る・進む）たびに読み直す（`subscribeToUrl`）。静的な HTML と最初の描画は空
+ */
+export function useAppOpenHereHref(): string {
+    return useSyncExternalStore(subscribeToUrl, readHere, () => "");
 }
 
 /** iPhone（と iPod）か。アプリは iPhone 用（iPad・Mac・Android には出さない＝「スマホで見ている人」） */
@@ -50,7 +128,8 @@ export function isIPhone(ua: string): boolean {
 
 /**
  * アプリが入っていなくて、`?app=save` のリンクが Safari で開いたとき、App Store へ移す。
- * iPhone でなければ移さず、印だけ URL から消す（共有などで渡った人を App Store へ飛ばさない）
+ * iPhone でなければ移さず、印だけ URL から消す（共有などで渡った人を App Store へ飛ばさない）。
+ * 2026-12-16: 写真・人・QR の頁からも開くので、全部の頁に出る `AppOpenFallback`（`app/layout.tsx`）から呼ぶ
  */
 export function useAppFallback() {
     useEffect(() => {
@@ -75,4 +154,10 @@ export function useAppOpenHref(slug: string): string {
         () => (isIPhone(navigator.userAgent) ? appOpenHref(window.location.hostname, slug) : ""),
         () => "",
     );
+}
+
+/** 全部の頁で `useAppFallback` を走らせるだけの部品（描くものは無い・`app/layout.tsx`） */
+export function AppOpenFallback(): null {
+    useAppFallback();
+    return null;
 }
