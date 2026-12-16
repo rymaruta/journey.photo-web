@@ -496,6 +496,44 @@ describe("ログインの前のホームの最初の画面（季節の写真・2
         });
     });
 
+    describe("管理者の設定で、固定かランダム（2026-12-16 ひゃんさん「選択かランダムにできるのがいい」）", () => {
+        const BUILT = Date.parse("2026-12-16T00:00:00Z");
+        const big = (n: number, over: Record<string, unknown> = {}) => ({
+            ...photo(n), userId: "owner", location: `場所${n}, 県`, srcAvif: `https://cdn/p${n}.avif`, width: 3000, height: 2000, date: "2025-08-05", ...over,
+        });
+        const Set_ = ({ setting }: { setting: React.ComponentProps<typeof GalleryPageClient>["heroSetting"] }) =>
+            <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} hero={HERO} heroSetting={setting} stats={STATS} builtAt={BUILT} />;
+
+        it("固定: 選んだ1枚を、季節に関係なく大きく出す。最初に読む写真として急いで読む", () => {
+            photosState.current = { photos: [...PHOTOS, big(20), big(21, { likes: 9 })], loaded: true, failed: false, retry: vi.fn() };
+            render(<Set_ setting={{ mode: "fixed", photoId: "p20" }} />);
+            const links = screen.getAllByTestId("home-hero-photo");
+            expect(links).toHaveLength(1);
+            expect(links[0].getAttribute("href")).toBe("/?photo=p20");
+            expect(links[0].querySelector("img")!.getAttribute("fetchpriority")).toBe("high");
+            expect(screen.getByTestId("home-hero").hasAttribute("data-hero-n")).toBe(false);
+        });
+
+        it("ランダム: 範囲の写真を候補として全部入れ、開いた人ごとに1枚を見せる。見せない写真は読まない", () => {
+            photosState.current = { photos: [...PHOTOS, big(20, { likes: 3 }), big(21, { likes: 9 }), big(22, { userId: "someone", likes: 50 })], loaded: true, failed: false, retry: vi.fn() };
+            render(<Set_ setting={{ mode: "random", scope: "mine", ownerId: "owner" }} />);
+            const hero = screen.getByTestId("home-hero");
+            expect(hero.getAttribute("data-hero-n")).toBe("2");
+            const links = screen.getAllByTestId("home-hero-photo");
+            expect(links.map((l) => l.getAttribute("href"))).toEqual(["/?photo=p21", "/?photo=p20"]);
+            expect(links.map((l) => l.getAttribute("data-hero-i"))).toEqual(["0", "1"]);
+            for (const l of links) {
+                expect(l.querySelector("img")!.getAttribute("loading")).toBe("lazy");
+                expect(l.querySelector("img")!.hasAttribute("fetchpriority")).toBe(false);
+            }
+            expect(screen.getAllByTestId("home-hero-caption").map((c) => c.getAttribute("data-hero-i"))).toEqual(["0", "1"]);
+            // 候補はどれも下の新着に出さない
+            const mosaicIds = within(screen.getByTestId("mosaic")).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
+            expect(mosaicIds).not.toContain("p20");
+            expect(mosaicIds).not.toContain("p21");
+        });
+    });
+
     it("圏外の帯は、大きな写真より上に出す（スクロールしなくても「もう一度」が見える）", () => {
         photosState.current = { photos: PHOTOS, loaded: false, failed: true, retry: vi.fn() };
         render(<HeroHome />);

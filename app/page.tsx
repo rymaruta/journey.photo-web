@@ -8,6 +8,7 @@ import { homeSeasonalSpots } from "../lib/data/spotTopics";
 import { homeSpotEntryData, homeMapTopSpots } from "../lib/data/homeSpotEntry";
 import { homePlaceCards } from "../lib/data/homePlaceTiles";
 import { homeHero, homeStats } from "../lib/data/homeHero";
+import { siteHeroSetting } from "../lib/data/siteHero";
 import { homeFirstSeats } from "../lib/server/homeFirstSeats";
 import { cognitoConfig } from "../lib/auth/config";
 import { SIGNED_IN_HINT_CSS, signedInHintScript } from "../lib/utils/signedInHint";
@@ -89,6 +90,8 @@ export default async function Page() {
                 // 最初の画面の季節の写真と数（2026-12-16・デザインの板 頁27）。写真は季節の候補から、数は台帳から数える。
                 // 渡すのは名前・写真の場所・出典・数だけ（台帳はクライアントへ渡さない）
                 hero={hero}
+                // 大きな写真の管理者の設定（固定かランダム。ビルドで読む・既定は「夕暮れの棚田」を固定）
+                heroSetting={siteHeroSetting()}
                 stats={homeStats()}
                 // 「今週の5枚」の「今週」を、載る前に決める時刻（載ったあとは見ている日に合わせ直す）
                 builtAt={now.getTime()}

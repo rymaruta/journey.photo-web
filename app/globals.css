@@ -939,3 +939,21 @@ video {
   object-fit: cover;
   animation-duration: 380ms;
 }
+
+/* **ホームの節が、画面に入るときに静かに現れる**（2026-12-16 ひゃんさん「おすすめで、他にもモダンにできるとこたのむ」）。
+   スクロールに合わせる CSS の動き（`animation-timeline: view()`）だけで動かす。JS は使わず、メインの処理を止めない。
+   対応しないブラウザと、動きを減らす設定の人には何もしない（最初から見えている）。
+   最初から画面に入っている節は、すでに動き終わった形で描かれる（読み込みのあとに形が変わらない） */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home-reveal {
+      animation: home-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+@keyframes home-reveal {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
