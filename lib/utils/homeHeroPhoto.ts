@@ -1,11 +1,11 @@
 import type { Photo } from "../data/photos";
-import { WEEK_MS } from "./weeklyPicks";
+import { pickedThisWeek } from "./weeklyPicks";
 
 /**
  * **ホームの最初の画面に、利用者の写真を大きく出す**（2026-12-16 ひゃんさん「できればドカンとユーザの写真とか使いたいね」）。
  *
  * 選ぶ順:
- *   1. **今週、運営が選んだ写真**（`featured` で、この7日に印を付けたもの。「今週の5枚」と同じ見分け方）。いちばん新しく選んだ1枚
+ *   1. **今週、運営が選んだ写真**（`pickedThisWeek`。「今週の5枚」と同じ見分け方）。いちばん新しく選んだ1枚
  *   2. **いまの季節に撮った公開の写真**（撮った日 `date`、無ければ EXIF の撮影日時の月で見る）。いいねの多い順、同じなら新しく載った順
  *   3. どちらも無ければ `null`（最初の画面は観光スポットの写真に戻る）
  *
@@ -62,9 +62,8 @@ export function homeHeroPhoto(photos: readonly Photo[] | null | undefined, now: 
     const usable = (photos ?? []).filter(heroUsable);
 
     const hand = usable
-        .filter((p) => p.featured === true)
-        .filter((p) => { const t = timeOf(p.updatedAt); return t > 0 && t <= now && now - t < WEEK_MS; })
-        .sort((a, b) => timeOf(b.updatedAt) - timeOf(a.updatedAt) || a.id.localeCompare(b.id));
+        .filter((p) => pickedThisWeek(p, now))
+        .sort((a, b) => timeOf(b.featuredAt) - timeOf(a.featuredAt) || a.id.localeCompare(b.id));
     if (hand[0]) return { photo: hand[0], reason: "hand" };
 
     const seasonal = usable

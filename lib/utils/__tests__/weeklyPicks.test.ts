@@ -17,9 +17,9 @@ function photo(over: Partial<Photo> = {}): Photo {
 
 describe("weeklyPicks（ホームの今週の5枚）", () => {
     it("この7日に運営が選んだ写真を、新しく選んだ順に出す", () => {
-        const a = photo({ featured: true, updatedAt: iso(NOW - 1 * DAY) });
-        const b = photo({ featured: true, updatedAt: iso(NOW - 2 * DAY) });
-        const c = photo({ featured: true, updatedAt: iso(NOW - 3 * DAY) });
+        const a = photo({ featured: true, featuredAt: iso(NOW - 1 * DAY) });
+        const b = photo({ featured: true, featuredAt: iso(NOW - 2 * DAY) });
+        const c = photo({ featured: true, featuredAt: iso(NOW - 3 * DAY) });
         const r = weeklyPicks([c, photo(), a, b], NOW);
         expect(r?.mode).toBe("hand");
         expect(r?.photos.map((p) => p.id)).toEqual([a.id, b.id, c.id]);
@@ -27,8 +27,15 @@ describe("weeklyPicks（ホームの今週の5枚）", () => {
     });
 
     it("前の週に選んだ印は「今週」に入れない", () => {
-        const old = [1, 2, 3].map((i) => photo({ featured: true, updatedAt: iso(NOW - WEEK_MS - i * DAY) }));
+        const old = [1, 2, 3].map((i) => photo({ featured: true, featuredAt: iso(NOW - WEEK_MS - i * DAY) }));
         expect(weeklyPicks(old, NOW)).toBeNull();
+    });
+
+    it("持ち主が直しただけ（updatedAt が新しい）では「運営が選んだ」にしない。印を付けた時刻（featuredAt）で見る", () => {
+        const edited = [1, 2, 3].map((i) => photo({ featured: true, updatedAt: iso(NOW - i * DAY), likes: i }));
+        const r = weeklyPicks(edited, NOW);
+        expect(r?.mode).toBe("auto");
+        expect(r?.handCount).toBe(0);
     });
 
     it("選ばれていない週は、いいねの多い写真から選ぶ（いいね 0 は選ばない）", () => {
@@ -39,7 +46,7 @@ describe("weeklyPicks（ホームの今週の5枚）", () => {
     });
 
     it("運営が選んだ枚数が足りないときは、いいねの多い写真で足す（運営の分が先）", () => {
-        const hand = photo({ featured: true, updatedAt: iso(NOW - DAY) });
+        const hand = photo({ featured: true, featuredAt: iso(NOW - DAY) });
         const r = weeklyPicks([photo({ likes: 3 }), hand, photo({ likes: 7 })], NOW);
         expect(r?.mode).toBe("mixed");
         expect(r?.photos[0].id).toBe(hand.id);
@@ -68,7 +75,7 @@ describe("weeklyPicks（ホームの今週の5枚）", () => {
     });
 
     it("未来の日付の印は今週に入れない", () => {
-        const future = [1, 2, 3].map((i) => photo({ featured: true, updatedAt: iso(NOW + i * DAY) }));
+        const future = [1, 2, 3].map((i) => photo({ featured: true, featuredAt: iso(NOW + i * DAY) }));
         expect(weeklyPicks(future, NOW)).toBeNull();
     });
 });

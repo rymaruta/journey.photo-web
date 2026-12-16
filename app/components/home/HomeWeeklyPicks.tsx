@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
@@ -11,22 +11,15 @@ import Thumb from "../Thumb";
 import { PhotoZoomSource } from "../PhotoZoom";
 import { HomeTile } from "../HomeMosaic";
 
-const subscribeNoop = () => () => {};
-/** 載ったあとだけ `true`（ビルドの日の HTML と、見ている日の画面を食い違わせない・`HomeMosaic` と同じ） */
-function useAfterHydration(): boolean {
-    return useSyncExternalStore(subscribeNoop, () => true, () => false);
-}
-
 /**
- * 今週の5枚を選ぶ（`weeklyPicks`）。「今週」はビルドの日で HTML を作り、画面に載ったあとで見ている日に合わせ直す
- * （ビルドは週に1回のこともあるので、ビルドの日のまま出すと先週の厳選を「今週」と言ってしまう）。
- * ふだんはビルドの日と見ている日で同じ答えになり、載ったあとに並びは変わらない
+ * 今週の5枚を選ぶ（`weeklyPicks`）。**最初に描いたときに決めて、あとは変えない**
+ * （ビルドの時刻と、HTML に入った写真で選ぶ）。載ったあとに API の一覧や見ている日で選び直すと、
+ * 節が後から現れる、大きな1枚が入れ替わる、下の新着が押し下げられる（「読み込みの途中で形や数を変えない」）。
+ * 運営が印を付けたときはサイトを作り直すので、HTML の方が新しくなる
  */
 export function useWeeklyPicks(photos: readonly Photo[], builtAt: number): WeeklyPicks | null {
-    const hydrated = useAfterHydration();
-    const [clientNow] = useState(() => Date.now());
-    const now = hydrated ? clientNow : builtAt;
-    return React.useMemo(() => weeklyPicks(photos, now), [photos, now]);
+    const [picks] = useState(() => weeklyPicks(photos, builtAt));
+    return picks;
 }
 
 /**

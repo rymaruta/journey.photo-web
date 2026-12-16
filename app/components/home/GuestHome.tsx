@@ -104,12 +104,13 @@ export default function GuestHome({ locale, heading, hero = null, stats = null, 
     const rawPicks = useWeeklyPicks(photos, builtAt);
     const picks = React.useMemo(() => picksWithoutHero(rawPicks, heroId), [rawPicks, heroId]);
     const newest = React.useMemo(() => {
-        const picked = new Set((picks?.photos ?? []).map((p) => p.id));
-        if (heroId) picked.add(heroId);
-        if (picked.size === 0) return photos;
-        const left = photos.filter((p) => !picked.has(p.id));
-        // 外すと新着のひと回りに満たないときは外さない（新着が空や数枚になるより、重なる方がまし）
-        return left.length >= GUEST_FIRST_RING ? left : photos;
+        // 大きく出した写真は、新着からいつも外す（いちばん上と同じ写真を、すぐ下にまた出さない）
+        const base = heroId ? photos.filter((p) => p.id !== heroId) : photos;
+        if (!picks) return base;
+        const picked = new Set(picks.photos.map((p) => p.id));
+        const left = base.filter((p) => !picked.has(p.id));
+        // 今週の5枚まで外すと新着のひと回りに満たないときは、そちらは外さない（新着が空や数枚になるより、重なる方がまし）
+        return left.length >= GUEST_FIRST_RING ? left : base;
     }, [photos, picks, heroId]);
     const first = newest.slice(0, GUEST_FIRST_RING) as Photo[];
     const rest = newest.slice(GUEST_FIRST_RING);
@@ -155,6 +156,8 @@ export default function GuestHome({ locale, heading, hero = null, stats = null, 
 
     return (
         <div data-testid="home-guest">
+            {/* 圏外の帯は、大きな写真があるときもいちばん上に出す（写真の下に置くと、スクロールするまで「もう一度」が見えない） */}
+            {hero && offlineBand}
             {hero && (
                 <div className="mb-7">
                     <HomeHero hero={hero} photo={heroPhoto} stats={stats} heading={heading} locale={locale} />
@@ -163,7 +166,7 @@ export default function GuestHome({ locale, heading, hero = null, stats = null, 
             )}
         <div className="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-8 lg:items-start">
             <div className="max-w-xl mx-auto w-full lg:mx-0 lg:max-w-none">
-                {offlineBand}
+                {!hero && offlineBand}
                 {!hero && (
                     <>
                         {heading}

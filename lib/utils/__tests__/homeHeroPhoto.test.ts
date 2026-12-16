@@ -20,8 +20,8 @@ function photo(over: Partial<Photo> = {}): Photo {
 
 describe("homeHeroPhoto（最初の画面の大きな写真）", () => {
     it("今週、運営が選んだ写真があれば、季節に関係なくいちばん新しく選んだ1枚", () => {
-        const summer = photo({ featured: true, updatedAt: iso(NOW - DAY), date: "2025-08-01" });
-        const older = photo({ featured: true, updatedAt: iso(NOW - 3 * DAY) });
+        const summer = photo({ featured: true, featuredAt: iso(NOW - DAY), date: "2025-08-01" });
+        const older = photo({ featured: true, featuredAt: iso(NOW - 3 * DAY) });
         const liked = photo({ likes: 50 });
         expect(homeHeroPhoto([older, liked, summer], NOW, "winter")).toEqual({ photo: summer, reason: "hand" });
     });
@@ -67,7 +67,7 @@ describe("homeHeroPhoto（最初の画面の大きな写真）", () => {
 });
 
 describe("picksWithoutHero（大きな写真を今週の5枚から外す）", () => {
-    const five = () => [1, 2, 3, 4, 5].map((i) => photo({ featured: true, updatedAt: iso(NOW - i * DAY) }));
+    const five = () => [1, 2, 3, 4, 5].map((i) => photo({ featured: true, featuredAt: iso(NOW - i * DAY) }));
 
     it("大きな写真が入っていれば外し、見出しの枚数は外す前のまま", () => {
         const ps = five();

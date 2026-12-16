@@ -110,6 +110,13 @@ export type Photo = {
      * 後から分けられない。
      */
     featured?: boolean;
+    /**
+     * 管理者が「おすすめ」の印を付けた時刻（ISO）。ホームの「今週の5枚」と最初の画面の大きな写真が、
+     * 「今週選んだか」をこれで見る。`updatedAt` は持ち主の編集でも変わるので使わない。
+     * **書く側（`api/src/photosMutate.ts`）はまだ無い**（2026-12-16・データの形を変えるのでひゃんさんの確認待ち）。
+     * 無い間は「運営が選んだ」とは言わず、いいねの多い写真から選ぶ
+     */
+    featuredAt?: string;
     userId?: string;
     displayName?: string;
     createdAt?: string;
