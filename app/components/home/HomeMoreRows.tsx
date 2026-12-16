@@ -25,7 +25,8 @@ const subscribeHash = (fn: () => void) => {
  *   ——県の 47 本のリンクは検索の入口なので HTML から消さない。県の頁から地図に戻る道（`/#pref=<県>`・`AreaBackToMap`）で来たときは
  *   開いた形で出す
  * - **スワイプで探す** … 観光スポットを写真のスワイプで選ぶ画面（`/swipe`）。一度始めた端末は「続きから選ぶ」
- * - **今週のお題** … 今週のお題のタグの写真（さがす）。お題は描いたあとに決める（静的な HTML はさがすの頁へ）
+ * - **今週のお題** … 今週のお題のタグの写真（さがす）。お題は描いたあとに決める（静的な HTML はさがすの頁へ）。
+ *   下の行はお題の一言（「澄んだ空気の中の山を。」など・iOS の札と同じ文）。2026-12-15 のレビューで、決まり文句だけでは何を撮るのか伝わらないと言われた
  */
 export default function HomeMoreRows({ map, signedIn, locale = "ja" }: { map: React.ReactNode; signedIn: boolean; locale?: "ja" | "en" }) {
     const en = locale === "en";
@@ -71,7 +72,7 @@ export default function HomeMoreRows({ map, signedIn, locale = "ja" }: { map: Re
                         <span className={ROW_ICON_BOX}><HashtagIcon aria-hidden="true" className={ROW_ICON} /></span>
                         <span className="flex-1 min-w-0">
                             <span className={ROW_TITLE}>{en ? `This week's theme${theme ? `: ${theme.title.en}` : ""}` : `今週のお題${theme ? `「${theme.title.ja}」` : ""}`}</span>
-                            <span className={ROW_SUB}>{en ? "Everyone shoots the same theme" : "みんなで同じテーマを撮る"}</span>
+                            <span className={ROW_SUB}>{theme ? (en ? theme.prompt.en : theme.prompt.ja) : (en ? "Everyone shoots the same theme" : "みんなで同じテーマを撮る")}</span>
                         </span>
                         <ChevronRightIcon aria-hidden="true" className={ROW_CHEVRON} />
                     </Link>
