@@ -13,7 +13,7 @@
 
 import { SPOTS, type Spot, type SpotSeason } from "./spots";
 import { spotCoverImage } from "./spotImages";
-import { topicSpots, topicCardCover, countryTopics, homeSeasonalSpots, seasonOfMonth, FEATURES, FEATURE_KEYS, type TopicCredit } from "./spotTopics";
+import { topicSpots, topicCardCover, countryTopics, homeSeasonalSpots, seasonOfMonth, FEATURES, FEATURE_KEYS, type TopicCredit, type HomeSeasonSpot } from "./spotTopics";
 import { prefectureByName } from "./prefectures";
 import { ROUTES } from "../routes";
 
@@ -98,6 +98,9 @@ export function homeHero(now: Date, spots: readonly Spot[] = SPOTS): HomeHeroDat
 }
 
 export type HomeStats = { spots: number; countries: number; prefectures: number };
+
+/** ホームの「最初の1枚の席」（組むのはサーバー: `lib/server/homeFirstSeats.ts`。型だけここに置き、クライアントは型だけを読む） */
+export type HomeFirstSeats = { season: SpotSeason; seasonJa: string; seasonEn: string; spots: HomeSeasonSpot[] };
 
 /**
  * 最初の画面の数。**行き先の頁が名乗る数と同じ数え方**: 観光スポットは公開している行（`topicSpots`）、

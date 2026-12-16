@@ -29,6 +29,7 @@ vi.mock("../components/DiscoverRail", () => ({ default: () => <Link href="/categ
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../components/HomeMosaic", () => ({
     default: (p: { photos: { id: string }[] }) => <ol data-testid="mosaic">{p.photos.map((ph) => <li key={ph.id}><a href={`/photo/${ph.id}`} data-photo-id={ph.id}>{ph.id}</a></li>)}</ol>,
+    HomeTile: (p: { photo: { id: string } }) => <a href={`/photo/${p.photo.id}`} data-testid="picks-big" data-photo-id={p.photo.id}>{p.photo.id}</a>,
 }));
 const followSpy = vi.hoisted(() => ({ calls: 0 }));
 vi.mock("../../lib/hooks/useFollow", () => ({
@@ -432,5 +433,84 @@ describe("ログインの前のホームの最初の画面（季節の写真・2
         expect(screen.queryByTestId("home-hero")).toBeNull();
         expect(screen.getByRole("heading", { level: 1 }).closest("[data-testid=home-hero]")).toBeNull();
         expect(screen.getByTestId("home-cta")).toBeTruthy();
+    });
+});
+
+describe("今週の5枚（2026-12-16・デザインの板 頁27 の 27c）", () => {
+    const BUILT = Date.parse("2026-12-16T00:00:00Z");
+    const recent = (days: number) => new Date(BUILT - days * 86400000).toISOString();
+    const Picks = () => <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} builtAt={BUILT} />;
+    const withPeople = (ps: ReturnType<typeof photo>[]) => ps.map((p, i) => ({ ...p, userId: `u${i}`, location: `場所${i}` }));
+
+    it("運営が今週選んだ写真を、大きく1枚と小さな枠で出し、下の新着からは外す", () => {
+        const ps = withPeople(PHOTOS).map((p, i) => (i >= 7 ? { ...p, featured: true, updatedAt: recent(12 - i) } : p));
+        photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
+        render(<Picks />);
+        const sec = screen.getByTestId("home-picks");
+        expect(sec.getAttribute("data-mode")).toBe("hand");
+        expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("今週の5枚");
+        expect(screen.getByTestId("home-picks-caption").textContent).toBe("運営が選びました。");
+        expect(within(sec).getByTestId("picks-big").getAttribute("data-photo-id")).toBe("p12");
+        expect(within(screen.getByTestId("home-picks-row")).getAllByRole("link")).toHaveLength(4);
+        const mosaicIds = within(screen.getByTestId("mosaic")).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
+        for (const id of ["p8", "p9", "p10", "p11", "p12"]) expect(mosaicIds).not.toContain(id);
+        expect(mosaicIds[0]).toBe("p7");
+        // 並びは 今週の5枚 → みんなの写真
+        expect(sec.compareDocumentPosition(screen.getByTestId("home-latest")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("選ばれていない週は「みんなに人気の」と言い、運営が選んだとは言わない", () => {
+        const ps = withPeople(PHOTOS).map((p, i) => ({ ...p, likes: 20 - i }));
+        photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
+        render(<Picks />);
+        const sec = screen.getByTestId("home-picks");
+        expect(sec.getAttribute("data-mode")).toBe("auto");
+        expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("みんなに人気の5枚");
+        expect(screen.queryByTestId("home-picks-caption")).toBeNull();
+        expect(sec.textContent).not.toContain("今週");
+    });
+
+    it("選べる写真が3枚に満たなければ節ごと出さない（いいね 0 の写真だけの今は出ない）", () => {
+        render(<Picks />);
+        expect(screen.queryByTestId("home-picks")).toBeNull();
+        expect(within(screen.getByTestId("mosaic")).getAllByRole("link")[0].getAttribute("data-photo-id")).toBe("p12");
+    });
+});
+
+describe("最初の1枚の席（2026-12-16・デザインの板 頁27 の 27c）", () => {
+    const SEATS = {
+        season: "winter" as const, seasonJa: "冬", seasonEn: "Winter",
+        spots: [
+            { slug: "myoko-san", name: "妙高山", region: "新潟県 妙高市", src: "/images/spots/thumb/myoko-san.jpg", alt: "妙高山", credit: { author: "Someone", license: "CC BY-SA 4.0" } },
+            { slug: "iwaki-san", name: "岩木山", region: "青森県 弘前市", src: "/images/spots/thumb/iwaki-san.jpg", alt: "岩木山", credit: null },
+        ],
+    };
+    const Seats = (p: { seats?: typeof SEATS | null }) => (
+        <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} firstSeats={p.seats === undefined ? SEATS : p.seats} />
+    );
+
+    it("季節と「最初の1枚を載せる」を、観光スポットごとに出す（投稿の画面はその観光スポットを選んだ形）", () => {
+        render(<Seats />);
+        const sec = screen.getByTestId("home-first-seats");
+        expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("あなたの1枚が、最初の写真に");
+        expect(sec.textContent).toContain("利用者の写真がまだ無い、冬に向く観光スポットです。");
+        const items = within(screen.getByTestId("home-first-seats-list")).getAllByRole("listitem");
+        expect(items).toHaveLength(2);
+        expect(within(items[0]).getByRole("link", { name: "妙高山" }).getAttribute("href")).toBe("/spots/myoko-san");
+        expect(items[0].textContent).toContain("新潟県");
+        expect(items[0].textContent).not.toContain("妙高市");
+        const post = within(items[0]).getByTestId("home-first-seat-post");
+        expect(post.getAttribute("href")).toBe("/user/upload?spot=myoko-san");
+        expect(post.textContent).toBe("最初の1枚を載せる");
+        expect(post.style.minHeight).toBe("44px");
+        // 出典は写真があるときだけ
+        expect(within(items[0]).queryByTestId("home-first-seat-credit")).not.toBeNull();
+        expect(within(items[1]).queryByTestId("home-first-seat-credit")).toBeNull();
+        expect(sec.compareDocumentPosition(screen.getByTestId("home-latest")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("席が無ければ節ごと出さない", () => {
+        render(<Seats seats={null} />);
+        expect(screen.queryByTestId("home-first-seats")).toBeNull();
     });
 });
