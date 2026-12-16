@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 
 // 撮影スポットを払う画面（`/swipe`・2026-11-11）。未ログインでも払える・結果はログインしてから・
-// ログインして戻ったら端末の鍵を送って消す・5枚で挟む札（窓で止めない）
+// ログインして戻ったら端末の控えを送って消す（2026-12-16 から観光スポットの頁と同じ控え）・5枚で挟む札（窓で止めない）
 const mockUserFetch = vi.hoisted(() => vi.fn());
 const authState = vi.hoisted(() => ({
     current: { isAuthenticated: false, userId: null as string | null, loading: false },
@@ -38,7 +38,8 @@ beforeEach(() => {
 
 const show = () => render(<ToastProvider><SwipeClient /></ToastProvider>);
 const currentSlug = () => screen.getByTestId("swipe-card").getAttribute("data-slug")!;
-const wantsInStorage = () => JSON.parse(window.localStorage.getItem("jp-swipe-wants") ?? "[]") as string[];
+// 端末の控え（`lib/utils/guestSpots.ts`・新しい順）の鍵だけ
+const wantsInStorage = () => (JSON.parse(window.localStorage.getItem("jp.guestSpots") ?? "[]") as { k: string }[]).map((g) => g.k);
 
 describe("未ログインでも払える", () => {
     it("行きたい・見送る・ひとつ戻す（ボタン）。行きたいは端末に観光スポットの鍵だけ", async () => {
@@ -142,19 +143,24 @@ describe("次に開いたときは続きから", () => {
 });
 
 describe("ログインして戻った", () => {
-    it("端末の鍵を POST /user/spots で送って消し、「移しました」と地図", async () => {
+    it("前の払う画面の控えも POST /user/spots で古い順に送って消し、山と足元の数に入れる", async () => {
         window.localStorage.setItem("jp-swipe-wants", JSON.stringify(["SPOT-s1", "SPOT-s2"]));
         authState.current = { isAuthenticated: true, userId: "me", loading: false };
+        // サーバーは入れたものを上に積んで、今の一覧を返す
+        const server: string[] = [];
+        mockUserFetch.mockImplementation(async (_path: string, init?: RequestInit) => {
+            if (init?.method === "POST") server.unshift(JSON.parse(String(init.body)).slug);
+            return { ok: true, json: async () => ({ slugs: [...server] }) };
+        });
         show();
-        const moved = await screen.findByTestId("swipe-moved");
-        expect(moved.textContent).toContain("選んだ 2 か所を、行きたい場所に移しました");
-        expect(moved.querySelector("a")!.getAttribute("href")).toBe("/saved-spots/map");
+        await screen.findByTestId("swipe-card");
         const posts = mockUserFetch.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === "POST");
         expect(posts.map(([path, init]) => [path, JSON.parse(String((init as RequestInit).body)).slug]))
             .toEqual([["/user/spots", "SPOT-s1"], ["/user/spots", "SPOT-s2"]]);
         expect(window.localStorage.getItem("jp-swipe-wants")).toBeNull();
-        // 移した2か所は足元の数に入り、山には出ない（取り直す前のサーバーの一覧に無くても・確かめ役の指摘 10）
-        await waitFor(() => expect(screen.getByTestId("swipe-count").textContent).toBe("行きたい 2 か所"));
+        expect(window.localStorage.getItem("jp.guestSpots")).toBeNull();
+        // 移した2か所は足元の数に入り、山には出ない
+        expect(screen.getByTestId("swipe-count").textContent).toBe("行きたい 2 か所");
         for (let i = 0; i < 28; i++) {
             const s = currentSlug();
             expect(["s1", "s2"]).not.toContain(s);
@@ -171,7 +177,7 @@ describe("ログインして戻った", () => {
         const first = currentSlug();
         await act(async () => { fireEvent.click(screen.getByTestId("swipe-want")); });
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/user/spots", expect.objectContaining({ method: "POST", body: JSON.stringify({ slug: `SPOT-${first}` }) })));
-        expect(window.localStorage.getItem("jp-swipe-wants")).toBeNull();
+        expect(window.localStorage.getItem("jp.guestSpots")).toBeNull();
     });
 });
 

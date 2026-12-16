@@ -1678,16 +1678,16 @@ async function runSignupFoldChecks(browser, eng) {
     for (const [w, h] of [[375, 667], [390, 844]]) {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, serviceWorkers: "block" });
         await sealContext(ctx);
-        // 押した瞬間に書く印（`lib/utils/wishAfterLogin.ts`）を先に置く
+        // 未ログインで「行きたい」を押したときの端末の控え（`lib/utils/guestSpots.ts`）を先に置く
         await ctx.addInitScript(() => {
             try {
-                sessionStorage.setItem("jp.wishAfterLogin", JSON.stringify({ k: "SPOT-smoke", n: "smoke1", at: Date.now(), s: { name: "伏見稲荷大社", place: "京都府 京都市伏見区" } }));
+                localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-smoke", name: "伏見稲荷大社", place: "京都府 京都市伏見区" }]));
             } catch { /* 無ければ下の検査が落ちて知らせる */ }
         });
         const page = await ctx.newPage();
         const tag = `[${eng}] ${w}x${h} 行きたいから登録`;
         try {
-            await gotoSettled(page, `http://localhost:${PORT}/signup?next=${encodeURIComponent("/spots/smoke?wishAfterLogin=smoke1")}&via=wish`);
+            await gotoSettled(page, `http://localhost:${PORT}/signup?next=${encodeURIComponent("/spots/smoke")}&via=wish`);
             await page.waitForSelector('[data-testid="signup-wish"]', { timeout: 20000 });
             const r = await page.evaluate(() => {
                 const btn = document.querySelector('main button[type="submit"]')?.getBoundingClientRect();
