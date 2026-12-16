@@ -1,6 +1,7 @@
 import { usableObject, displayString, stringList } from "./apiRows";
 import { sanitizeBadgeMap, isBadgeKey } from "../data/badges";
 import { songStartSec } from "./songStart";
+import { safeYoutubeId, safeYoutubeStart } from "./mediaHosts";
 
 /** プロフィールに載る曲。2画面が同じ形を持っている（型は各画面に置いたまま） */
 type SongEntry = {
@@ -11,6 +12,9 @@ type SongEntry = {
     trackUrl?: string;
     /** 「好きな部分」＝試聴の中で鳴らし始める位置（秒・1〜29）。無ければ頭から */
     startSec?: number;
+    /** フル尺で聴く YouTube の動画の ID と流し始め（秒）。マイページの曲だけ（2026-12-16 owner） */
+    youtubeId?: string;
+    youtubeStart?: number;
 };
 
 /**
@@ -51,6 +55,8 @@ export function sanitizeProfile<T extends object>(raw: unknown, label: string): 
             previewUrl: displayString(o.previewUrl) ?? "",
             trackUrl: displayString(o.trackUrl),
             startSec: songStartSec(o.startSec) || undefined,
+            youtubeId: safeYoutubeId(o.youtubeId),
+            youtubeStart: safeYoutubeId(o.youtubeId) ? safeYoutubeStart(o.youtubeStart) : undefined,
         };
     };
     return {

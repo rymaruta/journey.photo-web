@@ -11,6 +11,8 @@ import { MusicalNoteIcon } from "@heroicons/react/24/outline";
 import { useMusic, type SongEntry } from "../music/MusicContext";
 import SmoothProgress from "./SmoothProgress";
 import { UGC_LINK_REL } from "@/lib/utils/linkRel";
+import { safeYoutubeId } from "../../lib/utils/mediaHosts";
+import { fullLengthEmbedSrc, youtubeTimeLabel } from "../../lib/utils/songFullLength";
 
 type Props = {
     /** 再生キューの識別子（例: "bgm:<userId>" / "trip:<tripId>"） */
@@ -39,6 +41,10 @@ export default function MusicCard({ queueKey, songs, label, locale, autoPlay = f
     // `src` が消えた `<img>` になり、音符のフォールバックに落ちない
     const artwork = safeSongArtworkUrl(cur?.artwork);
     const playing = active && music.playing;
+    // フル尺（YouTube）を開いている曲。曲を送ったら閉じる（別の曲の動画を流し続けない）
+    const [fullFor, setFullFor] = React.useState<string | null>(null);
+    const youtubeId = safeYoutubeId(cur?.youtubeId);
+    const fullOpen = !!youtubeId && fullFor === `${index}:${youtubeId}`;
 
     // 開いたときに自動再生（タップ起点なのでブラウザに許可されやすい。失敗時は手動で）
     useEffect(() => {
@@ -54,6 +60,7 @@ export default function MusicCard({ queueKey, songs, label, locale, autoPlay = f
 
     if (row) {
         return (
+            <>
             <MusicRow
                 title={cur.title}
                 trackUrl={cur.trackUrl ? safeSongTrackUrl(cur.trackUrl) : undefined}
@@ -63,10 +70,33 @@ export default function MusicCard({ queueKey, songs, label, locale, autoPlay = f
                 many={songs.length > 1}
                 playing={playing}
                 locale={locale}
-                onPlay={() => music.play(queueKey, songs, index, label)}
+                onPlay={() => { setFullFor(null); music.play(queueKey, songs, index, label); }}
                 onPrev={prev}
                 onNext={next}
+                fullLength={youtubeId ? {
+                    open: fullOpen,
+                    start: cur.youtubeStart,
+                    onToggle: () => {
+                        if (fullOpen) { setFullFor(null); return; }
+                        // 試聴と動画を同時に鳴らさない
+                        music.stop();
+                        setFullFor(`${index}:${youtubeId}`);
+                    },
+                } : undefined}
             />
+            {fullOpen && youtubeId && (
+                <div className="mt-2 relative w-full overflow-hidden rounded-xl bg-black ring-1 ring-line" style={{ aspectRatio: "16 / 9" }} data-testid="music-full-length">
+                    <iframe
+                        src={fullLengthEmbedSrc(youtubeId, cur.youtubeStart) ?? undefined}
+                        title={locale === "en" ? `${cur.title} on YouTube` : `${cur.title}（YouTube）`}
+                        className="absolute inset-0 w-full h-full"
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                        allowFullScreen
+                        referrerPolicy="strict-origin-when-cross-origin"
+                    />
+                </div>
+            )}
+            </>
         );
     }
 
@@ -139,9 +169,11 @@ export default function MusicCard({ queueKey, songs, label, locale, autoPlay = f
 }
 
 /** 札の行 64 のマイ BGM（上の `row`）。払う判定は横 40px 以上・縦の 1.5 倍より横 */
-function MusicRow({ title, trackUrl, artist, artwork, eyebrow, many, playing, locale, onPlay, onPrev, onNext }: {
+function MusicRow({ title, trackUrl, artist, artwork, eyebrow, many, playing, locale, onPlay, onPrev, onNext, fullLength }: {
     title: string; trackUrl?: string; artist: string; artwork?: string; eyebrow: string; many: boolean; playing: boolean;
     locale: string; onPlay: () => void; onPrev: () => void; onNext: () => void;
+    /** フル尺（YouTube）を持つ曲だけ。押すと行の下に動画を開く */
+    fullLength?: { open: boolean; start?: number; onToggle: () => void };
 }) {
     const en = locale === "en";
     const start = React.useRef<{ x: number; y: number } | null>(null);
@@ -176,6 +208,20 @@ function MusicRow({ title, trackUrl, artist, artwork, eyebrow, many, playing, lo
                     : <span className="block truncate text-white font-semibold" style={{ fontSize: "15px", lineHeight: "20px" }}>{title}</span>}
                 <span className="block truncate text-text-2" style={{ fontSize: "12px", lineHeight: "16px" }}>{artist}</span>
             </span>
+            {fullLength && (
+                <button
+                    type="button"
+                    onClick={fullLength.onToggle}
+                    aria-expanded={fullLength.open}
+                    aria-label={en
+                        ? (fullLength.open ? "Close full song" : `Play full song${fullLength.start ? ` from ${youtubeTimeLabel(fullLength.start)}` : ""}`)
+                        : (fullLength.open ? "フル尺を閉じる" : `フル尺で聴く${fullLength.start ? `（${youtubeTimeLabel(fullLength.start)} から）` : ""}`)}
+                    className="flex-shrink-0 min-h-[44px] px-1 text-[12px] font-semibold text-accent hover:brightness-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+                    data-testid="music-full-length-toggle"
+                >
+                    {fullLength.open ? (en ? "Close" : "閉じる") : (en ? "Full" : "フル尺")}
+                </button>
+            )}
             {many && (
                 <button type="button" onClick={onPrev} aria-label={en ? "Previous song" : "前の曲"} className={step}>
                     <span aria-hidden="true" style={{ fontSize: "18px" }}>‹</span>

@@ -83,4 +83,24 @@ export function safeSongStartSec(v: unknown): number | undefined {
     return start > 0 ? start : undefined;
 }
 
+/**
+ * マイページの曲のフル尺（YouTube の動画の ID・2026-12-16 owner「フル尺の中から選べるように」）。
+ * 英数字と - _ の 6〜20 字だけ（アプリの `YouTubeLink.validID` と同じ）。埋め込みの頁に入れる字なのでここで絞る
+ */
+export function safeYoutubeId(v: unknown): string | undefined {
+    if (typeof v !== "string") return undefined;
+    const id = v.trim();
+    return /^[A-Za-z0-9_-]{6,20}$/.test(id) ? id : undefined;
+}
+
+/**
+ * フル尺の流し始め（秒）。1 未満・読めない値は頭から（無し）、24 時間まで、小数は切り捨て
+ * （アプリの `YouTubeLink.clampStart` と同じ）
+ */
+export function safeYoutubeStart(v: unknown): number | undefined {
+    const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+    if (!Number.isFinite(n) || n < 1) return undefined;
+    return Math.min(86400, Math.floor(n));
+}
+
 export const MEDIA_HOSTS = { PREVIEW_HOSTS, ARTWORK_HOSTS, TRACK_HOSTS } as const;
