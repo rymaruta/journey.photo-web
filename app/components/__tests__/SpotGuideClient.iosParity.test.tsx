@@ -133,11 +133,11 @@ describe("観光スポットのページ（iOS の板 13 に揃えた形）", ()
         expect(before(screen.getByRole("heading", { name: "この観光スポットの魅力" }), site)).toBe(true);
     });
 
-    it("未ログインの「行きたい」も格子の直接の子（ログインへのリンク）", () => {
+    it("未ログインの「行きたい」も格子の直接の子（この端末に入れるボタン）", () => {
         auth.isAuthenticated = false;
         try {
             view();
-            const wish = screen.getByRole("link", { name: "行きたい" });
+            const wish = screen.getByRole("button", { name: "行きたい" });
             expect(wish.parentElement).toBe(screen.getByRole("link", { name: "地図で見る" }).parentElement);
             expect(wish.style.minHeight).toBe("44px");
             // 未ログインでも印は旗（真鍮）
