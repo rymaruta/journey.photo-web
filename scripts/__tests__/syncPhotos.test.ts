@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 // **ブロックの印のキーは書く側（`block.ts` が使う `blockMarkerId`）から作る。**
 // 手書きにすると、書く側の形が変わっても sync のふるいと試験がそろって古いまま緑になる
 import * as blockCheck from "../../api-user/src/blockCheck";
@@ -271,9 +273,11 @@ describe("pruneInspiredBy: 公開JSONの inspiredBy", () => {
 describe("siteHeroFields", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { siteHeroFields, SITE_HERO_ID } = require("../sync-photos-from-ddb.js");
-    it("行の id は api-user と同じ", async () => {
-        const api = await import("../../api-user/src/siteHero");
-        expect(SITE_HERO_ID).toBe(api.SITE_HERO_ID);
+    // api-user のソースを import しない（ルートの型検査が api-user の中まで辿り、CI に無い aws-lambda の型で落ちた・2026-12-16）。
+    // 字で読んで突き合わせる
+    it("行の id は api-user と同じ", () => {
+        const src = readFileSync(path.join(__dirname, "../../api-user/src/siteHero.ts"), "utf8");
+        expect(src).toContain(`export const SITE_HERO_ID = "${SITE_HERO_ID}";`);
     });
     it("mode、photoId、scope、ownerId だけを写し、updatedBy と updatedAt は落とす", () => {
         expect(siteHeroFields({ id: SITE_HERO_ID, mode: "random", scope: "mine", ownerId: "u1", updatedAt: "t", updatedBy: "u1" }))
