@@ -102,25 +102,65 @@ export function useSavedSpots(isAuthenticated: boolean, authLoading: boolean): S
 }
 
 /**
+ * 移す処理の様子。**頁の中でも頁をまたいでも1本だけ**なので、部品ごとではなくここで1つ持つ。
+ *
+ * 部品ごとに持っていたら、移している部品のほかは「端末は空」と見て、移す前に引いた一覧を
+ * 決まったものとして出していた（移している間に別の頁へ移ると、入れた場所が「行きたい」のまま残る）。
+ */
+type Migration = {
+    /** 送っている途中 */
+    running: boolean;
+    /** 終わった回の番号。部品はこれが進んだら一覧を引き直す */
+    seq: number;
+    /** 送れなかった分があった。この頁を開いているあいだは2度は試さない（失敗を繰り返して送り続けない） */
+    gaveUp: boolean;
+};
+const NOT_MIGRATING: Migration = { running: false, seq: 0, gaveUp: false };
+let migration = NOT_MIGRATING;
+const migrationListeners = new Set<() => void>();
+function setMigration(next: Migration): void {
+    migration = next;
+    for (const l of migrationListeners) l();
+}
+function subscribeMigration(cb: () => void): () => void {
+    migrationListeners.add(cb);
+    return () => { migrationListeners.delete(cb); };
+}
+const getMigration = () => migration;
+const getNoMigration = () => NOT_MIGRATING;
+
+/** 試験だけが使う（頁の読み込み直しの代わり） */
+export function resetGuestSpotMigrationForTest(): void {
+    migration = NOT_MIGRATING;
+}
+
+/**
  * 端末に預かった行きたい場所を、ログインしたアカウントへ移す。返すのは「移している途中か」。
  *
  * - サーバーの一覧が届いてから（**まだ／聞けなかった**のうちは動かない。届く前に送ると、
  *   入っているものを知らずに送ることになる）
- * - 移し終えるまでは「まだ分からない」として返す（移す前の一覧を出すと、端末で入れた場所が
- *   一瞬抜けて見え、その間に押すと解除ではなく保存が飛ぶ）
+ * - 移し終えるまでは、どの部品も「まだ分からない」として返す（移す前の一覧を出すと、端末で入れた
+ *   場所が一瞬抜けて見え、その間に押すと解除ではなく保存が飛ぶ）
  * - 取り出した部品だけが送る（`takeGuestSpots` が端末から消すので、同じ頁に何個並んでいても1回）
  * - 古い順に送る（サーバーは入れたものを上に積むので、端末で見ていた並びがそのまま残る）
- * - 送れなかった分は端末へ戻す。この部品では2度は試さない（失敗を繰り返して送り続けない）
+ * - 終わったら、送った部品はサーバーの返した一覧を映し、ほかの部品は引き直す
+ * - 送れなかった分は端末へ戻す
  */
 function useMoveGuestSpots(isAuthenticated: boolean, server: ServerSavedSpots, guestCount: number): boolean {
-    const [phase, setPhase] = useState<"idle" | "moving" | "done">("idle");
-    const { pending, failed } = server.result;
+    const m = useSyncExternalStore(subscribeMigration, getMigration, getNoMigration);
+    const { pending, failed, retry } = server.result;
     const { saved, apply } = server;
+    // 自分で送った回の番号（その回は引き直さず、返った一覧を映す）
+    const mine = useRef(-1);
+    // 組まれたときにもう終わっていた回は、引き直さない（自分の一覧はそのあとに引いている）
+    const seen = useRef(m.seq);
     useEffect(() => {
-        if (!isAuthenticated || pending || failed || guestCount === 0 || phase !== "idle") return;
+        if (!isAuthenticated || pending || failed || guestCount === 0 || m.running || m.gaveUp) return;
         const taken = takeGuestSpots();
         if (taken.length === 0) return;
-        setPhase("moving");
+        const seq = m.seq + 1;
+        mine.current = seq;
+        setMigration({ running: true, seq: m.seq, gaveUp: false });
         void (async () => {
             const left: GuestSpot[] = [];
             let last: string[] | null = null;
@@ -132,11 +172,16 @@ function useMoveGuestSpots(isAuthenticated: boolean, server: ServerSavedSpots, g
             }
             if (last) apply(last);
             restoreGuestSpots(left.reverse());
-            setPhase("done");
+            setMigration({ running: false, seq, gaveUp: left.length > 0 });
         })();
-    }, [isAuthenticated, pending, failed, guestCount, phase, saved, apply]);
+    }, [isAuthenticated, pending, failed, guestCount, m, saved, apply]);
+    useEffect(() => {
+        if (m.running || m.seq === seen.current) return;
+        seen.current = m.seq;
+        if (mine.current !== m.seq && isAuthenticated) retry();
+    }, [m, isAuthenticated, retry]);
     // 取り出す前の描画（サーバーの一覧が届いた直後）も「途中」に数える
-    return phase === "moving" || (phase === "idle" && isAuthenticated && !pending && !failed && guestCount > 0);
+    return m.running || (isAuthenticated && !m.gaveUp && !pending && !failed && guestCount > 0);
 }
 
 /**
