@@ -25,6 +25,7 @@ import { QuizCard } from "./components/QuizCard";
 import type { HomeSeasonal } from "../lib/data/spotTopics";
 import type { HomePlaceCard } from "../lib/data/homePlaceTiles";
 import type { HomeHeroData, HomeStats, HomeFirstSeats } from "../lib/data/homeHero";
+import type { HeroSetting } from "@/lib/utils/homeHeroPhoto";
 import { useMySaves } from "../lib/hooks/useMySaves";
 import GuestHome from "./components/home/GuestHome";
 import MemberHome, { MemberHomeSkeleton, type HomeTabKey } from "./components/home/MemberHome";
@@ -77,6 +78,8 @@ type Props = {
    * 無いときは前の見出しの形（2026-12-16・デザインの板 頁27）
    */
   hero?: HomeHeroData | null;
+  /** 大きな写真の管理者の設定（`siteHeroSetting`・ビルド時に読む）。無ければ既定の1枚を固定 */
+  heroSetting?: HeroSetting;
   stats?: HomeStats | null;
   /** ビルドの時刻（ミリ秒）。ホームの「今週の5枚」の「今週」を、載る前に決めるのに使う */
   builtAt?: number;
@@ -86,7 +89,7 @@ type Props = {
 
 const NO_CARDS: readonly HomePlaceCard[] = [];
 
-export default function GalleryPageClient({ surface = "home", seasonalSpots = null, entryMap = null, placeCards = NO_CARDS, hero = null, stats = null, builtAt = 0, firstSeats = null }: Props) {
+export default function GalleryPageClient({ surface = "home", seasonalSpots = null, entryMap = null, placeCards = NO_CARDS, hero = null, heroSetting, stats = null, builtAt = 0, firstSeats = null }: Props) {
   const { locale, labels } = useLocale();
   const { showToast } = useToast();
   const { photos, loaded: photosLoaded, failed: photosFailed, retry: retryPhotos } = usePhotos();
@@ -573,7 +576,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
         </p>
       )}
       {subtitleText && (
-        <p id="site-subtitle" className="m-0 mt-2 text-white/85 text-sm leading-normal">{subtitleText}</p>
+        <p id="site-subtitle" className="m-0 mt-2 text-white/85 text-sm leading-normal [word-break:auto-phrase]">{subtitleText}</p>
       )}
     </div>
   );
@@ -601,7 +604,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
             ログインの前のホームは HTML に残る（検索の入口: h1・写真・地図のリンク） */}
         {authLoading && <div {...{ [SHOW_WHEN_SIGNED_IN_ATTR]: "" }} data-testid="home-auth-pending"><MemberHomeSkeleton locale={loc} /></div>}
         <div {...(authLoading ? { [HIDE_WHEN_SIGNED_IN_ATTR]: "" } : {})}>
-        <GuestHome locale={loc} heading={hero ? heroHeading : headingBlock} hero={hero} stats={stats} builtAt={builtAt} firstSeats={firstSeats} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
+        <GuestHome locale={loc} heading={hero ? heroHeading : headingBlock} hero={hero} heroSetting={heroSetting} stats={stats} builtAt={builtAt} firstSeats={firstSeats} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                    placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
                    discover={discoverRail} checking={authLoading} />
         </div>

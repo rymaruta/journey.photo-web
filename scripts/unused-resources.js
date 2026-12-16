@@ -62,6 +62,7 @@ const KNOWN = {
         "photo-gallery-mapkit-prod-", "photo-gallery-mapkit-staging-",
         "photo-gallery-apple-signin-prod-", "photo-gallery-apple-signin-staging-",
         "photo-gallery-google-signin-prod-", "photo-gallery-google-signin-staging-",
+        "photo-gallery-site-hero-prod-", "photo-gallery-site-hero-staging-",
     ],
 };
 

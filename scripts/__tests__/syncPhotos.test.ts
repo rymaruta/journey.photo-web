@@ -266,3 +266,21 @@ describe("pruneInspiredBy: 公開JSONの inspiredBy", () => {
         expect([...ids]).toEqual([blockMarkerId("a", "b")]);
     });
 });
+
+// Web のトップの大きな写真の設定（`sitehero#web`）。ビルドに出すのは設定の4つだけ（変えた人や時刻は出さない）
+describe("siteHeroFields", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { siteHeroFields, SITE_HERO_ID } = require("../sync-photos-from-ddb.js");
+    it("行の id は api-user と同じ", async () => {
+        const api = await import("../../api-user/src/siteHero");
+        expect(SITE_HERO_ID).toBe(api.SITE_HERO_ID);
+    });
+    it("mode、photoId、scope、ownerId だけを写し、updatedBy と updatedAt は落とす", () => {
+        expect(siteHeroFields({ id: SITE_HERO_ID, mode: "random", scope: "mine", ownerId: "u1", updatedAt: "t", updatedBy: "u1" }))
+            .toEqual({ mode: "random", scope: "mine", ownerId: "u1" });
+    });
+    it("行が無い、または文字でない欄は空", () => {
+        expect(siteHeroFields(undefined)).toEqual({});
+        expect(siteHeroFields({ mode: 3, photoId: null })).toEqual({});
+    });
+});

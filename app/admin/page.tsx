@@ -12,6 +12,7 @@ import { PencilIcon, TrashIcon, PlusIcon } from "@heroicons/react/24/outline";
 import type { Photo } from "@/lib/data/photos";
 import { selectVisiblePhotos } from "./visiblePhotos";
 import PhotoTileMeta from "./PhotoTileMeta";
+import SiteHeroPanel from "./SiteHeroPanel";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
 import { log } from "../../lib/utils/log";
 import { ROUTES } from "../../lib/routes";
@@ -259,6 +260,9 @@ export default function AdminPage() {
                         <span>{locale === "en" ? "Upload New Photo" : "新しい写真をアップロード"}</span>
                     </Link>
                 </div>
+
+                {/* トップの大きな写真（管理者だけ。2026-12-16） */}
+                <SiteHeroPanel />
 
                 {/* 検索・絞り込み・並び替え。ページを上から舐めずに目的の1枚へ */}
                 {photos.length > 0 && (

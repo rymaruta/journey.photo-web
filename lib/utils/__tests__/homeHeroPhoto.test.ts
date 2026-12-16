@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Photo } from "../../data/photos";
-import { homeHeroPhoto, takenMonth, seasonOfMonthNumber, heroAuthorName } from "../homeHeroPhoto";
+import { homeHeroPhoto, takenMonth, seasonOfMonthNumber, heroAuthorName, homeHeroCandidates, parseHeroSetting, DEFAULT_HERO_SETTING, DEFAULT_HERO_PHOTO_ID, HERO_RANDOM_MAX } from "../homeHeroPhoto";
 import { weeklyPicks, picksWithoutHero } from "../weeklyPicks";
 import { seasonOfMonth } from "../../data/spotTopics";
 
@@ -86,5 +86,47 @@ describe("picksWithoutHero（大きな写真を今週の5枚から外す）", ()
         const three = weeklyPicks(ps.slice(0, 3), NOW);
         expect(picksWithoutHero(three, ps[0].id)).toBeNull();
         expect(picksWithoutHero(null, ps[0].id)).toBeNull();
+    });
+});
+
+describe("管理者の設定（2026-12-16 ひゃんさん「選択かランダムにできるのがいい」）", () => {
+    it("設定が無い、壊れている、知らない値のときは、既定（夕暮れの棚田を固定）", () => {
+        expect(DEFAULT_HERO_SETTING).toEqual({ mode: "fixed", photoId: DEFAULT_HERO_PHOTO_ID });
+        for (const raw of [undefined, null, {}, "x", { mode: "fixed" }, { mode: "fixed", photoId: "<script>" }, { mode: "random", scope: "everyone" }, { mode: "random", scope: "mine" }]) {
+            expect(parseHeroSetting(raw), JSON.stringify(raw)).toEqual(DEFAULT_HERO_SETTING);
+        }
+        expect(parseHeroSetting({ mode: "fixed", photoId: "abc-1" })).toEqual({ mode: "fixed", photoId: "abc-1" });
+        expect(parseHeroSetting({ mode: "random", scope: "mine", ownerId: "u1", extra: 1 })).toEqual({ mode: "random", scope: "mine", ownerId: "u1" });
+        expect(parseHeroSetting({ mode: "random", scope: "all" })).toEqual({ mode: "random", scope: "all" });
+    });
+
+    it("固定: その1枚を出す。使えない（非公開、小さい、見つからない）ときは前の選び方に戻る", () => {
+        const pick = photo({ likes: 0 });
+        const legacy = photo({ featured: true, featuredAt: iso(NOW - DAY) });
+        expect(homeHeroCandidates([legacy, pick], NOW, "winter", { mode: "fixed", photoId: pick.id })).toEqual([{ photo: pick, reason: "fixed" }]);
+        const hidden = photo({ published: false });
+        expect(homeHeroCandidates([legacy, hidden], NOW, "winter", { mode: "fixed", photoId: hidden.id })[0].photo.id).toBe(legacy.id);
+        const small = photo({ width: 800, height: 600 });
+        expect(homeHeroCandidates([legacy, small], NOW, "winter", { mode: "fixed", photoId: small.id })[0].photo.id).toBe(legacy.id);
+        expect(homeHeroCandidates([], NOW, "winter")).toEqual([]);
+    });
+
+    it("ランダム: 範囲の中から、いいねの多い順に上限まで。範囲が空なら前の選び方", () => {
+        const mine = Array.from({ length: HERO_RANDOM_MAX + 2 }, (_, i) => photo({ userId: "owner", likes: i }));
+        const other = photo({ userId: "someone", likes: 99 });
+        const got = homeHeroCandidates([other, ...mine], NOW, "winter", { mode: "random", scope: "mine", ownerId: "owner" });
+        expect(got).toHaveLength(HERO_RANDOM_MAX);
+        expect(got.every((h) => h.photo.userId === "owner" && h.reason === "random")).toBe(true);
+        expect(got[0].photo.likes).toBe(HERO_RANDOM_MAX + 1);
+
+        const picked = photo({ featured: true, featuredAt: iso(NOW - DAY) });
+        expect(homeHeroCandidates([other, picked], NOW, "winter", { mode: "random", scope: "picks" }).map((h) => h.photo.id)).toEqual([picked.id]);
+
+        const summer = photo({ date: "2025-08-01", likes: 50 });
+        const winter = photo({ date: "2025-01-05" });
+        expect(homeHeroCandidates([summer, winter], NOW, "winter", { mode: "random", scope: "season" }).map((h) => h.photo.id)).toEqual([winter.id]);
+
+        // 範囲に1枚も無い → 前の選び方（季節の写真）
+        expect(homeHeroCandidates([winter], NOW, "winter", { mode: "random", scope: "mine", ownerId: "nobody" })[0].reason).not.toBe("random");
     });
 });
