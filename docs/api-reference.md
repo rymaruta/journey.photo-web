@@ -670,6 +670,7 @@ type Photo = {
 
     published?: boolean;          // **未指定は公開**（`!== false` で判定する）
     featured?: boolean;           // 運営が選んだ「おすすめ」。管理APIだけが書く
+    featuredAt?: string;          // おすすめを付けた時刻（ISO）。管理APIが付けた回だけ書き、外すと消す
     audience?: string;            // 空でなければ「絞った写真」
     userId?: string;
     likes?: number; commentCount?: number;
