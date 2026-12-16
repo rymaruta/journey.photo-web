@@ -18,6 +18,12 @@ import { EmptyState, ErrorState } from "../StateViews";
 import PlaceTiles from "./PlaceTiles";
 import HomePhotoGrid from "./HomePhotoGrid";
 import HomeMoreRows from "./HomeMoreRows";
+import HomeHero from "./HomeHero";
+import HomeWeeklyPicks, { useWeeklyPicks } from "./HomeWeeklyPicks";
+import HomeFirstSeats from "./HomeFirstSeats";
+import { homeHeroPhoto } from "@/lib/utils/homeHeroPhoto";
+import { picksWithoutHero } from "@/lib/utils/weeklyPicks";
+import type { HomeHeroData, HomeStats, HomeFirstSeats as FirstSeats } from "@/lib/data/homeHero";
 
 /** 最初の写真のひと回り（大きく1枚 → 2枚 → 2枚）。この後ろに場所の札が来る */
 export const GUEST_FIRST_RING = 5;
@@ -58,10 +64,21 @@ export function MosaicSkeleton() {
  * 写真が届く前（ビルド時の控えも空）は骨組み、取れなかったら「もう一度」、0枚なら空の知らせ。
  * 写真が少ない（ひと回りに満たない）ときは「新しい写真は、今はこの N 枚です」と言い、観光スポットの節へ続ける
  */
-export default function GuestHome({ locale, heading, photos, loaded, failed, onRetry, placeCards, seasonal, map, firstPostIds, offlineBand, discover = null, checking = false }: {
+export default function GuestHome({ locale, heading, hero = null, stats = null, builtAt = 0, firstSeats = null, photos, loaded, failed, onRetry, placeCards, seasonal, map, firstPostIds, offlineBand, discover = null, checking = false }: {
     locale: "ja" | "en";
-    /** 見出し（h1）と一言。描くのは親（見出しは HTML に1つだけ） */
+    /** 見出し（h1）と一言。描くのは親（見出しは HTML に1つだけ）。`hero` があるときは写真の上に重ねる */
     heading: React.ReactNode;
+    /**
+     * 最初の画面の季節の写真（2026-12-16・デザインの板 頁27 の 27b）。あるときは見出しを写真に重ね、PC では左右の段の上に
+     * 全幅で置く。写真がいちばん大きな絵になるので、下の写真の並びは先に読まない（`priorityCount` 0）
+     */
+    hero?: HomeHeroData | null;
+    /** 写真の下の数（観光スポット・国と地域・都道府県）。数えられなかったら `null` で行ごと出さない */
+    stats?: HomeStats | null;
+    /** ビルドの時刻（ミリ秒）。「今週の5枚」の「今週」を、載る前はこの時刻で決める（`useWeeklyPicks`） */
+    builtAt?: number;
+    /** 最初の1枚の席（利用者の写真がまだ無い季節の観光スポット・ビルド時に選ぶ）。無ければ節を出さない */
+    firstSeats?: FirstSeats | null;
     /** 並べる写真（新着の順） */
     photos: readonly Photo[];
     loaded: boolean;
@@ -78,17 +95,34 @@ export default function GuestHome({ locale, heading, photos, loaded, failed, onR
     checking?: boolean;
 }) {
     const en = locale === "en";
-    const first = photos.slice(0, GUEST_FIRST_RING) as Photo[];
-    const rest = photos.slice(GUEST_FIRST_RING);
-    const few = photos.length > 0 && photos.length < GUEST_FIRST_RING;
+    // 最初の画面に大きく出す利用者の写真（ひゃんさん「ドカンとユーザの写真」）。
+    // **最初に描いたときに決めて、あとは変えない**（ビルドの時刻と、HTML に入った写真で選ぶ。後から届いた写真で
+    // 大きな写真が入れ替わると、いちばん目立つ所がちらつく）。季節に合う写真が無ければ観光スポットの写真のまま
+    const [heroPhoto] = React.useState(() => (hero ? homeHeroPhoto(photos, builtAt, hero.season) : null));
+    const heroId = heroPhoto?.photo.id ?? null;
+    // 今週の5枚（頁27 の 27c）。大きな写真は外し、選んだ写真は下の新着から外す（同じ画面に同じ写真を2度出さない）
+    const rawPicks = useWeeklyPicks(photos, builtAt);
+    const picks = React.useMemo(() => picksWithoutHero(rawPicks, heroId), [rawPicks, heroId]);
+    const newest = React.useMemo(() => {
+        // 大きく出した写真は、新着からいつも外す（いちばん上と同じ写真を、すぐ下にまた出さない）
+        const base = heroId ? photos.filter((p) => p.id !== heroId) : photos;
+        if (!picks) return base;
+        const picked = new Set(picks.photos.map((p) => p.id));
+        const left = base.filter((p) => !picked.has(p.id));
+        // 今週の5枚まで外すと新着のひと回りに満たないときは、そちらは外さない（新着が空や数枚になるより、重なる方がまし）
+        return left.length >= GUEST_FIRST_RING ? left : base;
+    }, [photos, picks, heroId]);
+    const first = newest.slice(0, GUEST_FIRST_RING) as Photo[];
+    const rest = newest.slice(GUEST_FIRST_RING);
+    const few = newest.length > 0 && newest.length < GUEST_FIRST_RING;
 
-    const latest = photos.length > 0 ? (
+    const latest = newest.length > 0 ? (
         <>
-            <HomeMosaic photos={first} locale={locale} priorityCount={PRIORITY} firstPostIds={firstPostIds} />
+            <HomeMosaic photos={first} locale={locale} priorityCount={hero ? 0 : PRIORITY} firstPostIds={firstPostIds} />
             {few && (
                 <p className="m-0 mt-2 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="home-few">
-                    {en ? `${photos.length} new ${photos.length === 1 ? "photo" : "photos"} for now. You can also see photos of tourist spots.`
-                        : `新しい写真は、今はこの${photos.length}枚です。観光スポットの写真も見られます。`}
+                    {en ? `${newest.length} new ${newest.length === 1 ? "photo" : "photos"} for now. You can also see photos of tourist spots.`
+                        : `新しい写真は、今はこの${newest.length}枚です。観光スポットの写真も見られます。`}
                 </p>
             )}
         </>
@@ -102,12 +136,8 @@ export default function GuestHome({ locale, heading, photos, loaded, failed, onR
                     action={{ label: en ? "Explore shooting places" : "撮影地を地図で探す", href: ROUTES.MAP }} />
     );
 
-    return (
-        <div className="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-8 lg:items-start" data-testid="home-guest">
-            <div className="max-w-xl mx-auto w-full lg:mx-0 lg:max-w-none">
-                {offlineBand}
-                {heading}
-                {/* 登録する（白・主）とアプリで開く（線）。どちらも押す回数 1回 */}
+    // 登録する（白・主）とアプリで開く（線）。どちらも押す回数 1回
+    const cta = (
                 <div className="flex gap-2 mt-3" data-testid="home-cta" aria-hidden={checking || undefined} style={checking ? { visibility: "hidden" } : undefined}>
                     {/* 押された数は数えない（新しい計測は owner の承認が要る・報告に書いた）。アプリの方は前のホームのアプリの札と同じ数え方 */}
                     <Link href={ROUTES.SIGNUP} prefetch={false} data-testid="home-cta-signup"
@@ -122,8 +152,32 @@ export default function GuestHome({ locale, heading, photos, loaded, failed, onR
                         {en ? "Open in the app" : "アプリで開く"}
                     </a>
                 </div>
+    );
 
-                <section aria-labelledby="home-latest" className="pt-6" data-testid="home-latest">
+    return (
+        <div data-testid="home-guest">
+            {/* 圏外の帯は、大きな写真があるときもいちばん上に出す（写真の下に置くと、スクロールするまで「もう一度」が見えない） */}
+            {hero && offlineBand}
+            {hero && (
+                <div className="mb-7">
+                    <HomeHero hero={hero} photo={heroPhoto} stats={stats} heading={heading} locale={locale} />
+                    <div className="max-w-xl mx-auto lg:mx-0">{cta}</div>
+                </div>
+            )}
+        <div className="lg:grid lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-8 lg:items-start">
+            <div className="max-w-xl mx-auto w-full lg:mx-0 lg:max-w-none">
+                {!hero && offlineBand}
+                {!hero && (
+                    <>
+                        {heading}
+                        {cta}
+                    </>
+                )}
+
+                <HomeWeeklyPicks picks={picks} locale={locale} firstPostIds={firstPostIds} />
+                <HomeFirstSeats seats={firstSeats} locale={locale} />
+
+                <section aria-labelledby="home-latest" className={hero ? "" : "pt-6"} data-testid="home-latest">
                     <SectionHead id="home-latest" eyebrow={en ? "New" : "新着"} title={en ? "Everyone's photos" : "みんなの写真"} testId="home-latest-head" />
                     {latest}
                 </section>
@@ -156,6 +210,7 @@ export default function GuestHome({ locale, heading, photos, loaded, failed, onR
                 <SpotsEntry locale={locale} seasonal={seasonal} layout="rail" />
                 {discover}
             </aside>
+        </div>
         </div>
     );
 }

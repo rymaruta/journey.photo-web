@@ -29,6 +29,7 @@ vi.mock("../components/DiscoverRail", () => ({ default: () => <Link href="/categ
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../components/HomeMosaic", () => ({
     default: (p: { photos: { id: string }[] }) => <ol data-testid="mosaic">{p.photos.map((ph) => <li key={ph.id}><a href={`/photo/${ph.id}`} data-photo-id={ph.id}>{ph.id}</a></li>)}</ol>,
+    HomeTile: (p: { photo: { id: string } }) => <a href={`/photo/${p.photo.id}`} data-testid="picks-big" data-photo-id={p.photo.id}>{p.photo.id}</a>,
 }));
 const followSpy = vi.hoisted(() => ({ calls: 0 }));
 vi.mock("../../lib/hooks/useFollow", () => ({
@@ -353,5 +354,249 @@ describe("ログインを確かめている間（静的な HTML と同じ）", (
         expect(screen.getByTestId("home-cta").style.visibility).toBe("");
         expect(screen.queryByTestId("home-auth-pending")).toBeNull();
         expect(screen.getByTestId("home-guest").closest("[data-hide-when-signed-in]")).toBeNull();
+    });
+});
+
+describe("ログインの前のホームの最初の画面（季節の写真・2026-12-16 デザインの板 頁27）", () => {
+    const HERO = {
+        season: "winter" as const, href: "/spots/jigokudani-yaen", name: "地獄谷野猿公苑", area: "長野県",
+        src: "/images/spots/jigokudani-yaen.jpg", alt: "地獄谷野猿公苑",
+        credit: { author: "Yosemite", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/" },
+        chips: [
+            { label: "雪景色", labelEn: "Snow scenery", href: "/spots/snow" },
+            { label: "冬の観光スポット", labelEn: "Winter spots", href: "/spots/season/winter" },
+            { label: "地図から探す", labelEn: "Find on the map", href: "/map" },
+        ],
+    };
+    const STATS = { spots: 7250, countries: 63, prefectures: 47 };
+    const HeroHome = (p: { stats?: typeof STATS | null }) => (
+        <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} hero={HERO} stats={p.stats === undefined ? STATS : p.stats} />
+    );
+
+    it("h1 の文は変えず、写真の上に重ねる。一言は明朝の段落（見出しではない）", () => {
+        render(<HeroHome />);
+        const hero = screen.getByTestId("home-hero");
+        const h1 = screen.getByRole("heading", { level: 1 });
+        expect(h1.textContent).toBe("みんなの旅の写真");
+        expect(hero.contains(h1)).toBe(true);
+        expect(document.querySelectorAll("h1")).toHaveLength(1);
+        expect(h1.className).toContain("font-serif");
+        // 一言は labels に無い（このモック）ときは出さない。サイトの看板（副文）は出す
+        expect(within(hero).getByText("旅先の写真を見て、行きたい観光スポットを探せます。").id).toBe("site-subtitle");
+    });
+
+    it("写真と名前は観光スポットの頁へ。読み上げとキーボードは名前のリンクだけ（同じリンクを2度読ませない）", () => {
+        render(<HeroHome />);
+        const photoLink = screen.getByTestId("home-hero-photo");
+        expect(photoLink.getAttribute("href")).toBe("/spots/jigokudani-yaen");
+        expect(photoLink.getAttribute("aria-hidden")).toBe("true");
+        expect(photoLink.getAttribute("tabindex")).toBe("-1");
+        const img = photoLink.querySelector("img")!;
+        expect(img.getAttribute("src")).toBe("/images/spots/jigokudani-yaen.jpg");
+        expect(img.getAttribute("fetchpriority")).toBe("high");
+        const caption = screen.getByTestId("home-hero-caption");
+        expect(within(caption).getByRole("link", { name: "地獄谷野猿公苑" }).getAttribute("href")).toBe("/spots/jigokudani-yaen");
+        expect(caption.textContent).toContain("（長野県）");
+        // 出典（作者とライセンス）
+        expect(caption.textContent).toContain("Yosemite");
+        expect(within(caption).getByRole("link", { name: "CC BY-SA 3.0" })).toBeTruthy();
+    });
+
+    it("検索は「探す」へ、近道のチップは 44px の高さで3つ", () => {
+        render(<HeroHome />);
+        expect(screen.getByTestId("home-hero-search").getAttribute("href")).toBe("/search");
+        const chips = within(screen.getByTestId("home-hero-chips")).getAllByRole("link");
+        expect(chips.map((c) => c.getAttribute("href"))).toEqual(["/spots/snow", "/spots/season/winter", "/map"]);
+        for (const c of chips) expect(c.style.minHeight).toBe("44px");
+    });
+
+    it("数は写真の下に、区切り記号なしで3つ。数えられなかったら行ごと出さない", () => {
+        const { unmount } = render(<HeroHome />);
+        const stats = screen.getByTestId("home-stats");
+        // 読み上げは「観光スポット 7,250」の順（dt → dd）。見た目は数が上（flex-col-reverse）
+        expect(stats.textContent).toBe("観光スポット7,250国と地域63都道府県47");
+        unmount();
+        render(<HeroHome stats={null} />);
+        expect(screen.queryByTestId("home-stats")).toBeNull();
+    });
+
+    it("並びは 写真 → 数 → 新規登録 → みんなの写真。写真がいちばん大きな絵なので、下の写真の並びは先に読まない", () => {
+        render(<HeroHome />);
+        const order = ["home-hero", "home-stats", "home-cta", "home-latest"].map((id) => screen.getByTestId(id));
+        for (let i = 1; i < order.length; i++) {
+            expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `${i}`).toBeTruthy();
+        }
+    });
+
+    describe("利用者の写真を大きく出す（2026-12-16 ひゃんさん「ドカンとユーザの写真」）", () => {
+        const BUILT = Date.parse("2026-12-16T00:00:00Z");
+        const big = (n: number, over: Record<string, unknown> = {}) => ({
+            ...photo(n), userId: `u${n}`, location: `場所${n}, 県`, srcAvif: `https://cdn/p${n}.avif`, width: 3000, height: 2000, date: "2025-01-05", ...over,
+        });
+        const UserHero = () => <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} hero={HERO} stats={STATS} builtAt={BUILT} />;
+
+        it("季節に合う写真があれば、それを大きく出し、写真の頁へつなぐ。撮影地と撮った人の名前を出し、保存の道は作らない", () => {
+            photosState.current = { photos: [...PHOTOS, big(20, { likes: 5, displayName: "ka_trip", focalPoint: { x: 0.3, y: 0.6 } })], loaded: true, failed: false, retry: vi.fn() };
+            render(<UserHero />);
+            const link = screen.getByTestId("home-hero-photo");
+            expect(link.getAttribute("data-kind")).toBe("user");
+            expect(link.getAttribute("href")).toBe("/?photo=p20");
+            const img = link.querySelector("img")!;
+            expect(img.getAttribute("src")).toMatch(/\/p20\.jpg$/);
+            expect(link.querySelector("source")!.getAttribute("type")).toBe("image/avif");
+            expect(link.querySelector("source")!.getAttribute("srcset")).toMatch(/\/p20\.avif$/);
+            expect(img.getAttribute("draggable")).toBe("false");
+            expect(img.style.objectPosition).toBe("30% 60%");
+            const caption = screen.getByTestId("home-hero-caption");
+            expect(within(caption).getByRole("link", { name: "場所20" }).getAttribute("href")).toBe("/?photo=p20");
+            expect(screen.getByTestId("home-hero-author").textContent).toBe("写真: ka_trip");
+            // 観光スポットの出典は出さない（この写真のものではない）。季節の近道は残す
+            expect(caption.textContent).not.toContain("Yosemite");
+            expect(within(screen.getByTestId("home-hero-chips")).getAllByRole("link")).toHaveLength(3);
+            // 下の新着には同じ写真を出さない
+            const mosaicIds = within(screen.getByTestId("mosaic")).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
+            expect(mosaicIds).not.toContain("p20");
+        });
+
+        it("季節に合う写真が無ければ、観光スポットの写真のまま", () => {
+            photosState.current = { photos: [...PHOTOS, big(20, { likes: 5, date: "2025-08-01" })], loaded: true, failed: false, retry: vi.fn() };
+            render(<UserHero />);
+            expect(screen.getByTestId("home-hero-photo").getAttribute("data-kind")).toBe("spot");
+            expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/spots/jigokudani-yaen");
+        });
+
+        it("最初に描いたときの写真から変えない（あとで届いた写真で入れ替えない）", () => {
+            photosState.current = { photos: [...PHOTOS, big(20, { likes: 5 })], loaded: true, failed: false, retry: vi.fn() };
+            const { rerender } = render(<UserHero />);
+            photosState.current = { photos: [...PHOTOS, big(20, { likes: 5 }), big(21, { likes: 50 })], loaded: true, failed: false, retry: vi.fn() };
+            rerender(<UserHero />);
+            expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/?photo=p20");
+        });
+
+        it("写真が少なくても、大きく出した写真は下の新着に出さない", () => {
+            photosState.current = { photos: [big(20, { likes: 5 }), ...PHOTOS.slice(0, 3)], loaded: true, failed: false, retry: vi.fn() };
+            render(<UserHero />);
+            expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/?photo=p20");
+            const mosaicIds = within(screen.getByTestId("mosaic")).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
+            expect(mosaicIds).not.toContain("p20");
+            expect(mosaicIds).toHaveLength(3);
+        });
+
+        it("今週の厳選の1枚を大きく出したときは、下の今週の5枚から外し、そのことを書く", () => {
+            const recent = (days: number) => new Date(BUILT - days * 86400000).toISOString();
+            const ps = [...PHOTOS.map((p, i) => ({ ...p, userId: `x${i}`, location: `別${i}` })), ...[20, 21, 22, 23, 24].map((n, i) => big(n, { featured: true, featuredAt: recent(i + 1) }))];
+            photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
+            render(<UserHero />);
+            expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/?photo=p20");
+            const sec = screen.getByTestId("home-picks");
+            expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("今週の5枚");
+            expect(screen.getByTestId("home-picks-caption").textContent).toBe("運営が選びました。いちばん上の大きな写真も、そのうちの1枚です。");
+            expect(within(sec).getByTestId("picks-big").getAttribute("data-photo-id")).toBe("p21");
+            expect(within(screen.getByTestId("home-picks-row")).getAllByRole("link")).toHaveLength(3);
+        });
+    });
+
+    it("圏外の帯は、大きな写真より上に出す（スクロールしなくても「もう一度」が見える）", () => {
+        photosState.current = { photos: PHOTOS, loaded: false, failed: true, retry: vi.fn() };
+        render(<HeroHome />);
+        const band = screen.getByTestId("home-offline");
+        expect(band.compareDocumentPosition(screen.getByTestId("home-hero")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getAllByTestId("home-offline")).toHaveLength(1);
+    });
+
+    it("写真が無いとき（hero が null）は前の見出しの形のまま", () => {
+        render(<Home />);
+        expect(screen.queryByTestId("home-hero")).toBeNull();
+        expect(screen.getByRole("heading", { level: 1 }).closest("[data-testid=home-hero]")).toBeNull();
+        expect(screen.getByTestId("home-cta")).toBeTruthy();
+    });
+});
+
+describe("今週の5枚（2026-12-16・デザインの板 頁27 の 27c）", () => {
+    const BUILT = Date.parse("2026-12-16T00:00:00Z");
+    const recent = (days: number) => new Date(BUILT - days * 86400000).toISOString();
+    const Picks = () => <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} builtAt={BUILT} />;
+    const withPeople = (ps: ReturnType<typeof photo>[]) => ps.map((p, i) => ({ ...p, userId: `u${i}`, location: `場所${i}` }));
+
+    it("運営が今週選んだ写真を、大きく1枚と小さな枠で出し、下の新着からは外す", () => {
+        const ps = withPeople(PHOTOS).map((p, i) => (i >= 7 ? { ...p, featured: true, featuredAt: recent(12 - i) } : p));
+        photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
+        render(<Picks />);
+        const sec = screen.getByTestId("home-picks");
+        expect(sec.getAttribute("data-mode")).toBe("hand");
+        expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("今週の5枚");
+        expect(screen.getByTestId("home-picks-caption").textContent).toBe("運営が選びました。");
+        expect(within(sec).getByTestId("picks-big").getAttribute("data-photo-id")).toBe("p12");
+        expect(within(screen.getByTestId("home-picks-row")).getAllByRole("link")).toHaveLength(4);
+        const mosaicIds = within(screen.getByTestId("mosaic")).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
+        for (const id of ["p8", "p9", "p10", "p11", "p12"]) expect(mosaicIds).not.toContain(id);
+        expect(mosaicIds[0]).toBe("p7");
+        // 並びは 今週の5枚 → みんなの写真
+        expect(sec.compareDocumentPosition(screen.getByTestId("home-latest")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("選ばれていない週は「みんなに人気の」と言い、運営が選んだとは言わない", () => {
+        const ps = withPeople(PHOTOS).map((p, i) => ({ ...p, likes: 20 - i }));
+        photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
+        render(<Picks />);
+        const sec = screen.getByTestId("home-picks");
+        expect(sec.getAttribute("data-mode")).toBe("auto");
+        expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("みんなに人気の5枚");
+        expect(screen.queryByTestId("home-picks-caption")).toBeNull();
+        expect(sec.textContent).not.toContain("今週");
+    });
+
+    it("最初に描いたときの5枚から変えない（あとで届いたいいねの数で入れ替えない）", () => {
+        const ps = withPeople(PHOTOS).map((p, i) => ({ ...p, likes: 20 - i }));
+        photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
+        const { rerender } = render(<Picks />);
+        const before = within(screen.getByTestId("home-picks")).getByTestId("picks-big").getAttribute("data-photo-id");
+        photosState.current = { photos: ps.map((p, i) => ({ ...p, likes: i + 1 })), loaded: true, failed: false, retry: vi.fn() };
+        rerender(<Picks />);
+        expect(within(screen.getByTestId("home-picks")).getByTestId("picks-big").getAttribute("data-photo-id")).toBe(before);
+    });
+
+    it("選べる写真が3枚に満たなければ節ごと出さない（いいね 0 の写真だけの今は出ない）", () => {
+        render(<Picks />);
+        expect(screen.queryByTestId("home-picks")).toBeNull();
+        expect(within(screen.getByTestId("mosaic")).getAllByRole("link")[0].getAttribute("data-photo-id")).toBe("p12");
+    });
+});
+
+describe("最初の1枚の席（2026-12-16・デザインの板 頁27 の 27c）", () => {
+    const SEATS = {
+        season: "winter" as const, seasonJa: "冬", seasonEn: "Winter",
+        spots: [
+            { slug: "myoko-san", name: "妙高山", region: "新潟県 妙高市", src: "/images/spots/thumb/myoko-san.jpg", alt: "妙高山", credit: { author: "Someone", license: "CC BY-SA 4.0" } },
+            { slug: "iwaki-san", name: "岩木山", region: "青森県 弘前市", src: "/images/spots/thumb/iwaki-san.jpg", alt: "岩木山", credit: null },
+        ],
+    };
+    const Seats = (p: { seats?: typeof SEATS | null }) => (
+        <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} firstSeats={p.seats === undefined ? SEATS : p.seats} />
+    );
+
+    it("季節と「最初の1枚を載せる」を、観光スポットごとに出す（投稿の画面はその観光スポットを選んだ形）", () => {
+        render(<Seats />);
+        const sec = screen.getByTestId("home-first-seats");
+        expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("あなたの1枚が、最初の写真に");
+        expect(sec.textContent).toContain("まだ誰も写真を載せていない、冬に向く観光スポットです。");
+        const items = within(screen.getByTestId("home-first-seats-list")).getAllByRole("listitem");
+        expect(items).toHaveLength(2);
+        expect(within(items[0]).getByRole("link", { name: "妙高山" }).getAttribute("href")).toBe("/spots/myoko-san");
+        expect(items[0].textContent).toContain("新潟県");
+        expect(items[0].textContent).not.toContain("妙高市");
+        const post = within(items[0]).getByTestId("home-first-seat-post");
+        expect(post.getAttribute("href")).toBe("/user/upload?spot=myoko-san");
+        expect(post.textContent).toBe("最初の1枚を載せる");
+        expect(post.style.minHeight).toBe("44px");
+        // 出典は写真があるときだけ
+        expect(within(items[0]).queryByTestId("home-first-seat-credit")).not.toBeNull();
+        expect(within(items[1]).queryByTestId("home-first-seat-credit")).toBeNull();
+        expect(sec.compareDocumentPosition(screen.getByTestId("home-latest")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("席が無ければ節ごと出さない", () => {
+        render(<Seats seats={null} />);
+        expect(screen.queryByTestId("home-first-seats")).toBeNull();
     });
 });

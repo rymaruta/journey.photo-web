@@ -150,6 +150,12 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/home/SavedSpotsShelf.tsx", "card.src",
      "ホームの行きたい場所の棚（2026-12-02）の観光スポットの代表写真。スポットの検索の索引（`spotSearchFeed.ts` の `image.src`＝"
      + "`spotCoverImage` のサイト内のパスかそのサムネ）。**利用者が上げた写真ではない**（撮影地の写真は `Thumb` を通す）"],
+    ["app/components/home/HomeHero.tsx", "hero.src",
+     "ホームの最初の画面の季節の写真（2026-12-16・デザインの板 頁27）。`homeHero` が台帳の代表写真（`spotCoverImage` の"
+     + "サイト内のパス `/images/spots/…`）を選び、ビルド時に props で渡す。利用者が上げた写真ではない"],
+    ["app/components/home/HomeFirstSeats.tsx", "s.src",
+     "ホームの「最初の1枚の席」の写真（2026-12-16・頁27）。上の季節の観光スポットと同じ値（`homeSeasonalSpots`）を"
+     + "`homeFirstSeats` が選んで渡す。利用者の写真がまだ無い観光スポットの代表写真で、利用者が上げた写真ではない"],
     ["app/components/SpotsEntry.tsx", "s.src",
      "ホームの「いまの季節の観光スポット」の写真。上と同じ値（`homeSeasonalSpots`）で、"
      + "ビルド時にサーバーが選んで props で渡す。利用者が上げた写真ではない"],

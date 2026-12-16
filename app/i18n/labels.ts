@@ -5,6 +5,11 @@ export type Labels = {
         title?: string;
         // subtitle を string | string[] に変更（段落配列を許容）
         subtitle?: string | string[];
+        /**
+         * ログインの前のホームの最初の画面で大きく見せる一言（明朝・1要素1行）。見出し（h1）ではない
+         * （2026-12-16・デザインの板 頁27・owner「おすすめどおり」。h1 の文は変えない）
+         */
+        tagline?: readonly string[];
     };
     ui?: {
         language?: {
@@ -84,6 +89,7 @@ const enLabels: Labels = {
         subtitle: [
             "Browse travel photos and find places you want to visit.",
         ],
+        tagline: ["Your travel moment,", "someone's next trip."],
     },
     ui: {
         language: { ja: "日本語", en: "English" },
@@ -150,6 +156,7 @@ export const ja: Labels = {
         subtitle: [
             "旅先の写真を見て、行きたい観光スポットを探せます。",
         ],
+        tagline: ["旅の一瞬を、", "誰かの次の旅へ。"],
     },
     category: {
         title: "カテゴリ",

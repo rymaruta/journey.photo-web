@@ -137,7 +137,15 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             .map((k) => fields[k]);
         const rejectedText = rejectBlockedText(...changedText);
         if (rejectedText) return rejectedText;
-        const updates: Record<string, unknown> = { ...fields, updatedAt: new Date().toISOString() };
+        const now = new Date().toISOString();
+        const updates: Record<string, unknown> = { ...fields, updatedAt: now };
+        // **おすすめを付けた日**（2026-12-16 ひゃんさん承認・トップの「今週の5枚」と大きな写真）。
+        // `updatedAt` は持ち主の編集でも動くので、「今週選んだ」は見分けられない。
+        // 書くのは**付けた回だけ**——保存済みと比べる（古いタブは毎回 `featured: true` を同梱してくるので、
+        // 「送られてきたら書く」だと、題を直すだけで選んだ日が今日に動く）。外したら日も落とす
+        const featuredBefore = (photo as Record<string, unknown>).featured === true;
+        const featuredChanged = "featured" in fields && (fields.featured === true) !== featuredBefore;
+        if (featuredChanged) updates.featuredAt = fields.featured === true ? now : undefined;
         // 公開一覧用 GSI の印（対の api-user/src/photoUpdate.ts と同じ）。
         // `updatePhotoFields` は undefined を REMOVE に倒すので、
         // 非公開にしたら索引から落ちる。
@@ -205,7 +213,9 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 誰にも消されないまま残る（削除側は「非公開だった写真には静的
         // ページが無い」と決め打ちして掃除を省く経路がある）。
         // **presign が3か所あったのと同じで、ここだけ抜けていた。**
-        const dispatched = (visibilityChanged || metaChanged)
+        // おすすめの出し入れもトップの静的HTMLに焼かれる（今週の5枚と大きな写真）。非公開の写真は載らないので数えない
+        const featuredShows = featuredChanged && (fields.published ?? photo.published) !== false;
+        const dispatched = (visibilityChanged || metaChanged || featuredShows)
             ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true })
             : false;
         const hiding = visibilityChanged && fields.published === false;
