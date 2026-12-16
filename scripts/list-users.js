@@ -3,13 +3,16 @@
  *
  *   node scripts/list-users.js      # 読むだけ（書かない）
  *
- * 出すもの（1人1行・登録の古い順）: userId の頭8桁・登録日（日本時間）・最後に Cognito 側で
- * 変わった日・状態（確認済みか）・有効か・プロフィールの行の有無・@ユーザー名・表示名・
- * 写真の枚数・最後に投稿した日・退会済みか。
- * **メールアドレスや電話番号は出さない**（ログに個人の連絡先を残さない）。
+ * 出すもの（1人1行・登録の古い順）: 通し番号・登録日（日本時間）・最後に Cognito 側で
+ * 変わった日・状態（確認済みか）・有効か・プロフィールの行の有無・@ユーザー名と表示名が
+ * 有るか無いか・写真の枚数・最後に投稿した日・退会済みか。
+ * **名前・@ユーザー名・userId・メール・電話番号は出さない**（2026-12-16。公開リポジトリの
+ * Actions のログはだれでも読める。`scripts/lib/personal.js`）。
  *
  * 必要な環境変数: COGNITO_USER_POOL_ID・USERS_TABLE・PHOTOS_TABLE（`scripts/lib/env.js`）。
  */
+
+const { presence } = require("./lib/personal");
 
 const REGION = "ap-northeast-1";
 const USER_INDEX = "userId-createdAt-index";
@@ -21,17 +24,17 @@ function jstDate(v) {
     return new Date(t + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-/** 1人分の行（純関数） */
-function formatRow(u, row, photos) {
+/** 1人分の行（純関数）。n は通し番号 */
+function formatRow(u, row, photos, n) {
     const cells = [
-        String(u.sub ?? "").slice(0, 8) || "?",
+        `${n}.`,
         `登録 ${jstDate(u.createdAt)}`,
         `更新 ${jstDate(u.modifiedAt)}`,
         u.status ?? "?",
         u.enabled === false ? "無効" : "有効",
         row ? (typeof row.deletedAt === "string" ? "退会済み" : "行あり") : "行なし",
-        row?.username ? `@${row.username}` : "@-",
-        row?.displayName || row?.name || "-",
+        `@ユーザー名 ${presence(row?.username)}`,
+        `表示名 ${presence(row?.displayName || row?.name)}`,
         `写真 ${photos.count}${photos.more ? "+" : ""}枚`,
         `最後の投稿 ${photos.last ? jstDate(photos.last) : "-"}`,
     ];
@@ -62,8 +65,8 @@ async function main() {
     } while (token);
     users.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
-    console.log(`Cognito の利用者: ${users.length} 人（登録の古い順・メールは出しません）`);
-    for (const u of users) {
+    console.log(`Cognito の利用者: ${users.length} 人（登録の古い順。名前やメールは出しません）`);
+    for (const [i, u] of users.entries()) {
         let row = null;
         let photos = { count: 0, more: false, last: null };
         if (u.sub) {
@@ -77,7 +80,7 @@ async function main() {
             const items = q.Items ?? [];
             photos = { count: items.length, more: Boolean(q.LastEvaluatedKey), last: items[0]?.createdAt ?? null };
         }
-        console.log("  " + formatRow(u, row, photos));
+        console.log("  " + formatRow(u, row, photos, i + 1));
     }
 }
 

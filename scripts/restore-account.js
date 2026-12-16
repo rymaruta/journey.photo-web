@@ -23,6 +23,7 @@ const { DynamoDBClient, DescribeContinuousBackupsCommand } = require("@aws-sdk/c
 const { DynamoDBDocumentClient, GetCommand, ScanCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb");
 const { S3Client, GetBucketVersioningCommand, ListObjectVersionsCommand } = require("@aws-sdk/client-s3");
 const { requireEnv } = require("./lib/env");
+const { presence } = require("./lib/personal");
 
 const REGION = "ap-northeast-1";
 const PHOTOS_TABLE = requireEnv("PHOTOS_TABLE");
@@ -63,7 +64,7 @@ async function listRecentTombstones() {
     } while (key);
     console.log(`墓石: 全 ${items.length} 件（新しい順に10件）`);
     for (const i of items.sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt))).slice(0, 10)) {
-        console.log(`  ${i.deletedAt}  userId=${i.userId}  username=${i.username ?? "（なし）"}`);
+        console.log(`  ${i.deletedAt}  userId=${i.userId}  ユーザー名 ${presence(i.username)}`);
     }
 }
 
@@ -95,7 +96,7 @@ async function inspect(userId) {
     if (!row) {
         console.log("  プロフィールの行: 無い（墓石も無い＝退会していないか、別の ID）");
     } else if (typeof row.deletedAt === "string") {
-        console.log(`  プロフィールの行: 墓石（deletedAt=${row.deletedAt}・username=${row.username ?? "なし"}）`);
+        console.log(`  プロフィールの行: 墓石（deletedAt=${row.deletedAt}、ユーザー名 ${presence(row.username)}）`);
     } else {
         console.log("  プロフィールの行: 生きている（墓石ではない）");
     }

@@ -1,10 +1,9 @@
 import { describe, it, expect } from "vitest";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { planPurge, maskEmail, TARGET_STATUS, DEFAULT_OLDER_THAN_DAYS } = require("../purge-unconfirmed-users.js") as {
+const { planPurge, TARGET_STATUS, DEFAULT_OLDER_THAN_DAYS } = require("../purge-unconfirmed-users.js") as {
     planPurge: (a: { users: unknown[]; olderThanDays?: number; now?: number }) => {
         deletable: { username: string }[]; skipped: { username: string; reason: string }[];
     };
-    maskEmail: (e: unknown) => string;
     TARGET_STATUS: string;
     DEFAULT_OLDER_THAN_DAYS: number;
 };
@@ -24,7 +23,7 @@ const NOW = Date.parse("2026-09-16T12:00:00Z");
 const old = (days: number) => new Date(NOW - days * DAY);
 
 const u = (over: Record<string, unknown> = {}) => ({
-    username: "u1", status: "UNCONFIRMED", createdAt: old(30), email: "a@example.com", hasProfile: false, ...over,
+    username: "u1", status: "UNCONFIRMED", createdAt: old(30), hasProfile: false, ...over,
 });
 
 describe("誰を消すか", () => {
@@ -106,17 +105,5 @@ describe("誰を消すか", () => {
         });
         expect(p.deletable.map((x) => x.username)).toEqual(["ok"]);
         expect(p.skipped).toHaveLength(4);
-    });
-});
-
-describe("ログに生のメールを残さない", () => {
-    it("先頭1文字とドメインだけにする", () => {
-        expect(maskEmail("tabibito@example.com")).toBe("t***@example.com");
-    });
-    it("壊れた値でも落ちない", () => {
-        expect(maskEmail(undefined)).toBe("(なし)");
-        expect(maskEmail("")).toBe("(なし)");
-        expect(maskEmail("@example.com")).toBe("***");
-        expect(maskEmail("no-at-sign")).toBe("***");
     });
 });
