@@ -584,6 +584,56 @@ describe("updatePhoto: おすすめは管理者だけ", () => {
     });
 });
 
+/**
+ * **おすすめを付けた日**（2026-12-16 ひゃんさん承認）。トップの「今週の5枚」と大きな写真は
+ * `featuredAt` が7日以内の写真を「運営が選んだ」と読む（`lib/utils/weeklyPicks.ts`）
+ */
+describe("updatePhoto: おすすめを付けた日を記録し、トップを作り直す", () => {
+    it("付けた回に featuredAt を書き、作り直しを頼む", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "someone", published: true });
+        await invoke(ev("p1", { featured: true }, "admin-sub", "[admin]"));
+        const updates = mockUpdatePhotoFields.mock.calls[0][1] as Record<string, unknown>;
+        expect(typeof updates.featuredAt).toBe("string");
+        expect(updates.featuredAt).toBe(updates.updatedAt);
+        expect(mockRebuild).toHaveBeenCalledTimes(1);
+    });
+
+    it("付いたままの写真に featured: true が同梱されても日は動かず、作り直さない", async () => {
+        mockGetPhotoById.mockResolvedValue({
+            id: "p1", userId: "someone", published: true, featured: true, featuredAt: "2026-12-01T00:00:00.000Z",
+        });
+        await invoke(ev("p1", { featured: true, published: true }, "admin-sub", "[admin]"));
+        const updates = mockUpdatePhotoFields.mock.calls[0][1] as Record<string, unknown>;
+        expect("featuredAt" in updates, "選んだ日が今日に動く").toBe(false);
+        expect(mockRebuild).not.toHaveBeenCalled();
+    });
+
+    it("外したら日も落とし（undefined = REMOVE）、作り直しを頼む", async () => {
+        mockGetPhotoById.mockResolvedValue({
+            id: "p1", userId: "someone", published: true, featured: true, featuredAt: "2026-12-01T00:00:00.000Z",
+        });
+        await invoke(ev("p1", { featured: false }, "admin-sub", "[admin]"));
+        const updates = mockUpdatePhotoFields.mock.calls[0][1] as Record<string, unknown>;
+        expect("featuredAt" in updates).toBe(true);
+        expect(updates.featuredAt).toBeUndefined();
+        expect(mockRebuild).toHaveBeenCalledTimes(1);
+    });
+
+    it("非公開の写真に付けても作り直さない（トップに載らない）", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "someone", published: false });
+        await invoke(ev("p1", { featured: true }, "admin-sub", "[admin]"));
+        expect(typeof (mockUpdatePhotoFields.mock.calls[0][1] as Record<string, unknown>).featuredAt).toBe("string");
+        expect(mockRebuild).not.toHaveBeenCalled();
+    });
+
+    it("持ち主が featured を送っても日は書かない", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", published: true });
+        await invoke(ev("p1", { featured: true }));
+        expect("featuredAt" in (mockUpdatePhotoFields.mock.calls[0][1] as Record<string, unknown>)).toBe(false);
+        expect(mockRebuild).not.toHaveBeenCalled();
+    });
+});
+
 describe("updatePhoto: ひどい言葉は保存しない（api-user と同じ判定）", () => {
     const bad = "死ね";
     const cases: Array<[string, unknown]> = [
