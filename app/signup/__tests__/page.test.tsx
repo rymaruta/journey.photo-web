@@ -577,12 +577,13 @@ describe("SignupPage - 便益の1行", () => {
 // 「行きたい」から来た回（2026-11-24・札 journey.photo-ios#432）
 // ──────────────────────────────────────────────────────────────
 describe("SignupPage - 行きたいから登録へ", () => {
-    const NONCE = "abc123";
-    const next = `/spots/fushimi-inari-taisha?wishAfterLogin=${NONCE}`;
-    const mark = (over: object = {}) => sessionStorage.setItem("jp.wishAfterLogin", JSON.stringify({
-        k: "spot:fushimi-inari-taisha", n: NONCE, at: Date.now(),
-        s: { name: "伏見稲荷大社", image: "/images/spots/fushimi.jpg", place: "京都府 京都市伏見区" }, ...over,
-    }));
+    const next = "/spots/fushimi-inari-taisha";
+    // 未ログインで「行きたい」を押すと、端末の控えに入る（`lib/utils/guestSpots.ts`・2026-12-16）
+    const mark = (over: object = {}) => localStorage.setItem("jp.guestSpots", JSON.stringify([{
+        k: "SPOT-fushimi-inari-taisha",
+        name: "伏見稲荷大社", image: "/images/spots/fushimi.jpg", place: "京都府 京都市伏見区", ...over,
+    }]));
+    beforeEach(() => { localStorage.clear(); });
 
     async function register(user: ReturnType<typeof userEvent.setup>, label: RegExp) {
         mockSignUp.mockResolvedValue({ success: true, username: "uuid-w" });
@@ -622,26 +623,24 @@ describe("SignupPage - 行きたいから登録へ", () => {
         expect(screen.getByText("写真から、次の旅が始まる。")).toBeInTheDocument();
     });
 
-    it("外から付けた合言葉だけでは載せない（このタブの印が無い・合わない・古い）", async () => {
+    it("載せるのは「行きたい」から来て、端末に入っているときだけ", async () => {
+        // 端末に何も無い
         mockSearchParams = new URLSearchParams(`next=${encodeURIComponent(next)}&via=wish`);
         const { unmount } = render(<SignupPage />);
         await act(async () => {});
         expect(screen.queryByTestId("signup-wish")).toBeNull();
         expect(screen.getByRole("button", { name: "登録する" })).toBeInTheDocument();
         unmount();
-        mark({ n: "other" });
-        const r2 = render(<SignupPage />);
-        await act(async () => {});
-        expect(screen.queryByTestId("signup-wish")).toBeNull();
-        r2.unmount();
-        mark({ at: Date.now() - 31 * 60 * 1000 });
+        // 端末にあっても、「行きたい」から来ていない
+        mark();
+        mockSearchParams = new URLSearchParams(`next=${encodeURIComponent(next)}`);
         render(<SignupPage />);
         await act(async () => {});
         expect(screen.queryByTestId("signup-wish")).toBeNull();
     });
 
     it("絵は自分のサイトの道か https だけ（javascript: などは出さない）", async () => {
-        mark({ s: { name: "伏見稲荷大社", image: "javascript:alert(1)" } });
+        mark({ image: "javascript:alert(1)" });
         mockSearchParams = new URLSearchParams(`next=${encodeURIComponent(next)}&via=wish`);
         render(<SignupPage />);
         const box = await screen.findByTestId("signup-wish");
@@ -656,7 +655,7 @@ describe("SignupPage - 行きたいから登録へ", () => {
         const { rerender } = render(<SignupPage />);
         await screen.findByTestId("signup-wish");
         await register(user, /^登録して保存$/);
-        expect(screen.getByTestId("signup-wish").textContent).toContain("確かめたら、行きたい場所に入ります");
+        expect(screen.getByTestId("signup-wish").textContent).toContain("確かめたら、行きたい場所がアカウントに移ります");
         mockConfirmSignUp.mockResolvedValue({ success: true });
         await user.type(screen.getByLabelText("確認コード"), "123456");
         await user.click(screen.getByRole("button", { name: "確認して保存" }));

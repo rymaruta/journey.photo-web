@@ -13,10 +13,10 @@ import { signupBenefitsSignupHref } from "../../lib/auth/signupBenefits";
 import { userFetch } from "../../lib/utils/api";
 import { spotSavedKey } from "../../lib/utils/savedSpotKey";
 import {
-    addSwipeSeen, addSwipeWant, buildSwipeDeck, handOffSwipeWants, markSwipeStarted, parseSwipeDeck,
-    readSwipeSeen, readSwipeWants, removeSwipeSeen, removeSwipeWant, resetSwipeSeen, showsSwipePause,
-    SWIPE_WANT_MAX, type SwipeCard,
+    addSwipeSeen, buildSwipeDeck, markSwipeStarted, parseSwipeDeck,
+    readSwipeSeen, removeSwipeSeen, resetSwipeSeen, showsSwipePause, type SwipeCard,
 } from "../../lib/utils/spotSwipe";
+import { addGuestSpot, GUEST_SPOTS_MAX, guestSpotsFullMessage, removeGuestSpot } from "../../lib/utils/guestSpots";
 import { TopicCreditLine } from "../components/SpotTopicLists";
 import { queueSpotWant, unqueueSpotWant, useFlushSpotWantsOnLeave } from "../../lib/utils/spotWants";
 import { BTN_FILL, BTN_LINE } from "../components/buttonStyles";
@@ -27,9 +27,10 @@ import { BTN_FILL, BTN_LINE } from "../components/buttonStyles";
  * 写真を1枚ずつ大きく出し、右へ払う＝行きたい・左へ払う＝見送る。下のボタン（見送る・ひとつ戻す・行きたい）、
  * キーボードの ← →、読み上げ（ボタンの名前と、結果を知らせる `role="status"`）でも同じことができる。
  *
- *  - **未ログインでも払える。** 「行きたい」は端末に撮影スポットの鍵だけ（最大 40・`lib/utils/spotSwipe.ts`）。
- *    結果（地図・旅行プラン）はログインしてから——挟む札と足元の「地図で見る」が `/login?next=/swipe&via=swipe` へ
- *  - **ログインして戻ったら**、端末の鍵を `POST /user/spots` で送って消し、「移しました」と地図への口を出す
+ *  - **未ログインでも払える。** 「行きたい」は観光スポットの頁の「行きたい」と同じ端末の控えに入る
+ *    （最大 50・`lib/utils/guestSpots.ts`。2026-12-16 まではこの画面だけの控えを別に持っていた）。
+ *    地図と旅行プランはログインしてから——挟む札と足元の「地図で見る」が `/login?next=/swipe&via=swipe` へ
+ *  - **ログインしたら**、端末の控えは `useSavedSpots` がアカウントへ移す（どの頁で登録しても同じ）
  *  - ログイン中は払った瞬間に「行きたい場所」へ（同じ口）。ひとつ戻すと、この画面で足したものだけ外す
  *  - 5枚払って「行きたい」が1つ以上なら、山の中に札を1枚だけ挟む（窓で止めない・左へ払えば続く・次は10枚あと）
  *  - 写真の上には白しか置かない。写真の出典は撮影スポットの頁と同じ決まり（`TopicCreditLine`）で写真のすぐ下に
@@ -58,15 +59,12 @@ export default function SwipeClient() {
     const [deck, setDeck] = React.useState<SwipeCard[] | null>(null);
     const [decisions, setDecisions] = React.useState<Decision[]>([]);
     const [continuedAt, setContinuedAt] = React.useState<number | null>(null);
-    /** 行きたいの数（端末の鍵、またはサーバーの一覧＋この画面で足した分） */
+    /** 行きたいの数（行きたい場所の一覧＋この画面で足した分） */
     const [wishCount, setWishCount] = React.useState(0);
     const [dx, setDx] = React.useState(0);
     const [flying, setFlying] = React.useState(false);
     const [dragging, setDragging] = React.useState(false);
     const [said, setSaid] = React.useState("");
-    const [moved, setMoved] = React.useState<number | null>(null);
-    /** ログインして戻った回に移した鍵（山と足元の数に足す）。移し終えるまで null・移すものが無ければ [] */
-    const [movedKeys, setMovedKeys] = React.useState<string[] | null>(null);
     const reduceMotion = usePrefersReducedMotion();
     useFlushSpotWantsOnLeave();
 
@@ -88,45 +86,16 @@ export default function SwipeClient() {
 
     React.useEffect(() => { markSwipeStarted(); }, []);
 
-    // ログインして戻った: 端末の鍵をサーバーへ移す（1回だけ）
-    const handing = React.useRef(false);
+    // 山を作る（1回だけ）。「行きたい場所」の一覧が分かってから（入れた場所を出さない。
+    // ログインした直後は、端末の控えを移し終えるまで `pending`）
     React.useEffect(() => {
-        if (loading || !isAuthenticated || handing.current) return;
-        const before = readSwipeWants();
-        handing.current = true;
-        if (before.length === 0) { setMovedKeys([]); return; }
-        (async () => {
-            const result = await handOffSwipeWants(async (key) => {
-                const res = await userFetch("/user/spots", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ slug: key }),
-                });
-                return res.ok;
-            });
-            const left = new Set(readSwipeWants());
-            // 移した鍵は、取り直す前のサーバーの一覧に無い——山と足元の数に足して作り直す（2026-11-11 確かめ役の指摘 10）
-            setMovedKeys(before.filter((k) => !left.has(k)));
-            if (result.moved > 0) {
-                setMoved(result.moved);
-                saved.retry();
-            }
-            if (result.left > 0) {
-                showToast(en ? "Some places couldn't be moved yet. Open this page again later." : "まだ移せなかった場所があります。時間をおいて開き直してください。", "error");
-            }
-        })();
-    }, [loading, isAuthenticated, saved, showToast, en]);
-
-    // 山を作る（1回だけ）。ログイン中は「行きたい場所」の一覧が分かってから（入れた場所を出さない）
-    React.useEffect(() => {
-        if (deck !== null || load.state !== "ready" || loading) return;
-        if (isAuthenticated && (saved.pending || movedKeys === null)) return;
-        const wanted = new Set<string>(isAuthenticated ? [...saved.slugs, ...(movedKeys ?? [])] : readSwipeWants());
+        if (deck !== null || load.state !== "ready" || loading || saved.pending) return;
+        const wanted = new Set<string>(saved.slugs);
         const built = buildSwipeDeck(load.cards, wanted, new Set(readSwipeSeen()));
         if (built.restarted) resetSwipeSeen();
         setDeck(built.deck);
-        setWishCount(isAuthenticated ? wanted.size : readSwipeWants().length);
-    }, [deck, load, loading, isAuthenticated, saved.pending, saved.slugs, movedKeys]);
+        setWishCount(wanted.size);
+    }, [deck, load, loading, saved.pending, saved.slugs]);
 
     const current = deck && deck[decisions.length] ? deck[decisions.length] : null;
     const upcoming = deck && deck[decisions.length + 1] ? deck[decisions.length + 1] : null;
@@ -181,9 +150,8 @@ export default function SwipeClient() {
                         setWishCount((n) => n + 1);
                     });
                 }
-            } else {
-                added = !readSwipeWants().includes(key);
-                addSwipeWant(card.slug);
+            } else if (!saved.slugs.includes(key)) {
+                added = addGuestSpot(key, { name: card.name, image: card.src, ...(card.region ? { place: card.region } : {}) });
                 if (added) setWishCount((n) => n + 1);
             }
         }
@@ -208,11 +176,10 @@ export default function SwipeClient() {
             window.setTimeout(() => { go(); setFlying(false); }, FLY_MS);
             return;
         }
-        if (choice === "want" && !isAuthenticated && !readSwipeWants().includes(spotSavedKey(current.slug))
-            && readSwipeWants().length >= SWIPE_WANT_MAX) {
+        if (choice === "want" && !isAuthenticated && !saved.slugs.includes(spotSavedKey(current.slug))
+            && saved.slugs.length >= GUEST_SPOTS_MAX) {
             setDx(0);
-            showToast(en ? `You can pick up to ${SWIPE_WANT_MAX} places. Sign in to keep more.`
-                : `選べるのは ${SWIPE_WANT_MAX} か所までです。ログインすると行きたい場所に移せます。`, "error");
+            showToast(guestSpotsFullMessage(en), "error");
             return;
         }
         if (reduceMotion) { setDx(0); commit(choice); return; }
@@ -225,7 +192,7 @@ export default function SwipeClient() {
             commit(choice);
             setFlying(false);
         }, FLY_MS);
-    }, [flying, current, paused, decisions.length, reduceMotion, isAuthenticated, showToast, en, commit]);
+    }, [flying, current, paused, decisions.length, reduceMotion, isAuthenticated, saved.slugs, showToast, en, commit]);
 
     const undo = React.useCallback(async () => {
         if (flying) return;
@@ -245,7 +212,7 @@ export default function SwipeClient() {
                     await userFetch(`/user/spots/${encodeURIComponent(key)}`, { method: "DELETE" });
                 } catch { /* 外せなくても札は戻す（行きたい場所の一覧から外せる） */ }
             } else {
-                removeSwipeWant(key);
+                removeGuestSpot(key);
             }
             setWishCount((n) => Math.max(0, n - 1));
         }
@@ -308,18 +275,6 @@ export default function SwipeClient() {
 
     return (
         <section aria-label={en ? "Swipe photo spots" : "観光スポットをスワイプで選ぶ"} className="mt-4" data-testid="swipe">
-            {moved !== null && (
-                <div className="mb-4 rounded-2xl bg-accent-soft px-4 py-3 flex items-center gap-3" role="status" data-testid="swipe-moved">
-                    <p className="m-0 flex-1 text-white" style={{ fontSize: "14px", lineHeight: "20px" }}>
-                        {en ? `Moved ${moved} place${moved === 1 ? "" : "s"} to your saved places.` : `選んだ ${moved} か所を、行きたい場所に移しました`}
-                    </p>
-                    <Link href={ROUTES.SAVED_SPOTS_MAP} prefetch={false} className="flex-shrink-0 inline-flex items-center gap-1 min-h-[44px] text-accent font-semibold" style={{ fontSize: "14px" }}>
-                        {en ? "See on map" : "地図で見る"}
-                        <ChevronRightIcon aria-hidden="true" style={{ width: 14, height: 14, strokeWidth: 2 }} />
-                    </Link>
-                </div>
-            )}
-
             <p className="sr-only" role="status" aria-live="polite">{said}</p>
 
             {load.state === "failed" ? (
@@ -365,7 +320,7 @@ export default function SwipeClient() {
                                 <p className="m-0 text-text-2" style={{ fontSize: "14px", lineHeight: "20px" }}>
                                     {isAuthenticated
                                         ? (en ? "They're in your saved places." : "行きたい場所に入っています。地図で並べて見られます。")
-                                        : (en ? "Sign in to see them on your map." : "ログインすると、行きたい場所として地図に並びます。")}
+                                        : (en ? "They're in your saved places on this device. Sign in to see them on a map." : "この端末の行きたい場所に入っています。ログインすると、地図で並べて見られます。")}
                                 </p>
                             </div>
                         ) : (

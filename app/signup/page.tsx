@@ -7,7 +7,7 @@ import { useAuth } from "../auth/context";
 import { useToast } from "../../lib/hooks/useToast";
 import { signUp, confirmSignUp, resendConfirmationCode } from "../../lib/auth/cognito";
 import { pendingVerifyKey } from "../../lib/utils/pendingName";
-import { wishSpotForNext, type WishSpot } from "../../lib/utils/wishAfterLogin";
+import { newestGuestSpot } from "../../lib/utils/guestSpots";
 import { safeNextPath } from "../../lib/routes";
 import { publicImageUrl } from "../../lib/utils/seo";
 import { AUTH_INPUT_CLASS, AUTH_STACK_CLASS, SETTINGS_LABEL_CLASS, AUTH_PRIMARY_CLASS, AUTH_ACCENT_PRIMARY_CLASS, AUTH_OUTLINE_CLASS, AUTH_TEXT_BUTTON_CLASS, AUTH_CAPTION_CLASS, AUTH_TOP_PAD_CLASS } from "../components/accountFormStyles";
@@ -73,6 +73,9 @@ function clearPending(em: string) {
 }
 
 /** 「行きたい」から来た回に並べる、登録で得られるもの（事実だけ。見頃の知らせはアプリの機能） */
+/** 登録の頁の上に載せる場所 */
+type WishSpot = { name: string; image?: string; place?: string };
+
 const WISH_GETS = ["見頃が近づいたらお知らせ（アプリ）", "スマホでもパソコンでも同じ一覧", "地図に行きたい場所が並ぶ"] as const;
 
 function SignupForm() {
@@ -93,10 +96,6 @@ function SignupForm() {
     // 登録の画面に来た理由（「行きたい」から＝`via=wish`。登録までの数え方・#432）
     const fromUrl = signupFromVia(searchParams?.get("via"));
     const { isAuthenticated, loading, login } = useAuth();
-    // 「行きたい」から来た回（2026-11-24・#432）: 押したスポットを上に載せる。名前と絵は URL ではなく
-    // このタブの印から読む（外のリンクの文字をそのまま出さない）。印はブラウザにしか無いので描いたあとで読む
-    const [wishSpot, setWishSpot] = useState<WishSpot | null>(null);
-    useEffect(() => { setWishSpot(wishSpotForNext(nextPath)); }, [nextPath]);
     const { showToast } = useToast();
 
     const [step, setStep] = useState<Step>("register");
@@ -114,6 +113,13 @@ function SignupForm() {
     // 控えから戻したときの `from`（URL に `via` が無い回のため）
     const [pendingFrom, setPendingFrom] = useState<SignupFrom | null>(null);
     const from: SignupFrom = fromUrl !== "other" ? fromUrl : (pendingFrom ?? fromUrl);
+    // 「行きたい」から来た回（2026-11-24・#432。2026-12-16 から板 27d）: 端末に入れたいちばん新しい場所を上に載せる。
+    // 名前と絵は URL ではなく端末の控えから読む（外のリンクの文字をそのまま出さない）。控えはブラウザにしか無いので描いたあとで読む
+    const [wishSpot, setWishSpot] = useState<WishSpot | null>(null);
+    useEffect(() => {
+        const g = from === "wish" ? newestGuestSpot() : null;
+        setWishSpot(g?.name ? { name: g.name, ...(g.image ? { image: g.image } : {}), ...(g.place ? { place: g.place } : {}) } : null);
+    }, [from]);
 
     // 登録の画面を見た（漏斗の入口）。判定が付いて未ログインと分かった回に1度だけ
     const viewedRef = useRef(false);
@@ -321,7 +327,7 @@ function SignupForm() {
                             <div className="min-w-0">
                                 <p className="m-0 font-serif font-semibold text-white wrap-anywhere" style={{ fontSize: "17px", lineHeight: "22px" }}>{wishSpot.name}</p>
                                 <p className="m-0 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                    {step === "verify" ? "確かめたら、行きたい場所に入ります" : (wishSpot.place ?? "")}
+                                    {step === "verify" ? "確かめたら、行きたい場所がアカウントに移ります" : (wishSpot.place ?? "")}
                                 </p>
                             </div>
                         </div>

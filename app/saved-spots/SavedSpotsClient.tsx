@@ -28,9 +28,9 @@ import SpacedParts from "@/app/components/SpacedParts";
  * ## 端末の控えと和を取らない
  *
  * `/favorites` はサーバーと `localStorage` の**和**を出す（未ログインでも
- * 押せるいいねを拾うため）。こちらは和を取らない——行きたい場所は
- * **サーバーの一覧が唯一の状態**で、端末に控えを持つと「サーバーから
- * 消えたのに端末には残る」が直らない（いいねはマーカーで直せる）。
+ * 押せるいいねを拾うため）。こちらは和を取らない——ログインしているあいだは
+ * **サーバーの一覧が唯一の状態**。未ログインのあいだだけ端末の控えを出し
+ * （2026-12-16・板 27d）、ログインしたら `useSavedSpots` がアカウントへ移して端末から消す。
  *
  * ## 「まだ」「聞けなかった」「0件」を混ぜない
  *
@@ -125,11 +125,16 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
         });
     }, [photos, slugs, en, loaded, availableSpots]);
 
-    if (!authLoading && !isAuthenticated) {
+    const guest = !authLoading && !isAuthenticated;
+    if (guest && entries.length === 0) {
+        // 端末に何も無い未ログイン。アカウントに入れた人がログインし忘れて「消えた」と思わないよう、ログインも並べる
         return (
             <Shell locale={locale} embedded={embedded}>
                 <EmptyState
-                    message={en ? "Sign in to keep spots you want to visit." : "行きたい場所を残すにはログインしてください。"}
+                    title={en ? "No places yet" : "行きたい場所はまだありません"}
+                    message={en
+                        ? "Tap “Want to go” on a place to add it here. Sign in to see the places in your account."
+                        : "観光スポットの画面で「行きたい」を押すと、ここに並びます。ログインすると、アカウントの行きたい場所が出ます。"}
                     // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主）
                     {...signInAskActions(locale, ROUTES.SAVED_SPOTS)}
                 />
@@ -143,7 +148,8 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
         // docstring が「混ぜない」と書いている当の形）。
         // **数えるのは描く一覧そのもの**（`entries`）——生の `slugs` で
         // 数えると、畳んだぶん・壊れた値のぶんだけ行数と食い違う
-        <Shell locale={locale} count={pending || failed ? null : entries.length} embedded={embedded}>
+        <Shell locale={locale} count={pending || failed ? null : entries.length} embedded={embedded} guest={guest}>
+            {guest && <GuestNote en={en} />}
             {pending ? (
                 // 読み込み中は行と同じ形の灰の骨格（iOS `JPLoadingState(kind: .rows)`・0.3 秒より早ければ出さない）
                 <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="saved-spots-loading" />
@@ -251,6 +257,32 @@ function Row({ href, label, note, badge }: { href: string | null; label: string;
 }
 
 /**
+ * 未ログインで端末の控えを出しているときの一行（板 27d）。どこに残っているかと、登録すると何が変わるか。
+ * 主の一手は新規登録（真鍮・黒地の上）、ログインは控えめな字
+ */
+function GuestNote({ en }: { en: boolean }) {
+    const { action, secondaryAction } = signInAskActions(en ? "en" : "ja", ROUTES.SAVED_SPOTS);
+    return (
+        <div className="mb-3 rounded-xl bg-surface ring-1 ring-line px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="saved-spots-guest-note">
+            <p className="m-0 flex-1 min-w-[12rem] text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                {en ? "Saved on this device. Sign up to see them on your other devices too."
+                    : "この端末に残っています。新規登録すると、ほかの端末でも見られます。"}
+            </p>
+            <span className="flex items-center">
+                <Link href={action.href} prefetch={false} className="inline-flex items-center min-h-[44px] px-2 text-link font-semibold hover:text-white"
+                      style={{ fontSize: "14px", touchAction: "manipulation" }}>
+                    {action.label}
+                </Link>
+                <Link href={secondaryAction.href} prefetch={false} className="inline-flex items-center min-h-[44px] px-2 text-text-2 hover:text-white"
+                      style={{ fontSize: "13px", touchAction: "manipulation" }}>
+                    {secondaryAction.label}
+                </Link>
+            </span>
+        </div>
+    );
+}
+
+/**
  * 見出し。**マイページの札の中（`embedded`）では題を出さない**——札の名前「行きたい場所」がそのまま題で、
  * 同じ語の見出しが中にもう一度出ていた（2026-11-04 判断・棚卸し 11）。iOS の札の中は
  * 眉「すべての行きたい場所 · N」＋右に「地図で見る」だけ。単独の頁（`/saved-spots`）は
@@ -258,11 +290,15 @@ function Row({ href, label, note, badge }: { href: string | null; label: string;
  *
  * 「地図で見る」は黒地の上の手がかりなので真鍮（owner の好み）。件数は聞けたときだけ（`count`）
  */
-function Shell({ locale, count, children, embedded = false }: { locale: "ja" | "en"; count?: number | null; children: React.ReactNode; embedded?: boolean }) {
+function Shell({ locale, count, children, embedded = false, guest = false }: {
+    locale: "ja" | "en"; count?: number | null; children: React.ReactNode; embedded?: boolean;
+    /** 未ログインで端末の控えを出しているとき。地図はログインしてから（地図の頁はログインを求める）なので口を出さない */
+    guest?: boolean;
+}) {
     const en = locale === "en";
     const Root = embedded ? "section" : "main";
     const known = typeof count === "number";
-    const mapRow = known && count > 0 && (
+    const mapRow = known && count > 0 && !guest && (
         <div className="flex items-center gap-2 mb-2" data-testid="saved-spots-maprow">
             <p className="m-0 eyebrow text-accent eyebrow-line flex-1 min-w-0">
                 <SpacedParts parts={en ? ["All places", count] : ["すべての行きたい場所", count]} />

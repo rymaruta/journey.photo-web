@@ -1,9 +1,13 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { userFetch } from "../utils/api";
 import { log } from "../utils/log";
 import { useMyPhotoIdList } from "./useMyPhotoIdList";
+import {
+    addGuestSpot, guestSpotKeys, NO_GUEST_SPOTS, removeGuestSpot, restoreGuestSpots,
+    subscribeGuestSpots, takeGuestSpots, type GuestSpot, type GuestSpotInfo,
+} from "../utils/guestSpots";
 
 /**
  * 「行きたい場所」（撮影スポットの保存）。
@@ -32,17 +36,18 @@ import { useMyPhotoIdList } from "./useMyPhotoIdList";
  * 保存するのが写真ではなく**場所**（`/location/<スラッグ>`）なので、
  * 入れ物も口も別（`api-user/src/savedSpots.ts` の `spots#<uid>`）。
  *
- * ## 端末の控えを持たない
+ * ## 登録前は端末に入れ、登録したらアカウントへ移す（2026-12-16 から）
  *
- * いいね（`useFavorites`）は未ログインでも押せるよう `localStorage` に
- * 控えを持ち、サーバーと**和**を取っている。こちらは持たない:
+ * 未ログインのあいだは、一覧も押す口も端末の控え（`lib/utils/guestSpots.ts`）を使う。
+ * 新規登録かログインをして、サーバーの一覧が届いたら、控えを全部取り出して1件ずつ送り、
+ * 端末からは消す。**和は取らない**——ログインしているあいだの正はいつもサーバーの一覧1つで、
+ * 端末の控えは「移すまでの預かり」。だから「サーバーから消えたのに端末には残る」は起きない。
  *
- *  - 行きたい場所は**本人だけが見られる**もので、端末に残すと
- *    「同じ端末を使う別の人」に見える
- *  - 和を取る形は「サーバーから消えたのに端末には残る」が直らない
- *    （いいねはマーカーで直せるが、こちらは一覧が唯一の状態）
+ * それまでは「端末に控えを持たない」と決めていた（同じ端末を使う別の人に見える）。
+ * ひゃんさんが板の頁27（27d）の形を選んだので変えた。控えは移したら消える。
  *
- * 未ログインでは押せない。押すとログインへ送る（呼び出し側の役目）。
+ * 引く側が未ログインとして呼ぶ（`useSavedSpots(false, …)`）と、控えの一覧になる。
+ * 一覧を渡された部品が自分では引かないための呼び方でも同じだが、その答えは使われない。
  *
  * ## 「まだ」「聞けなかった」「0件」を混ぜない
  *
@@ -59,8 +64,11 @@ export type SavedSpots = {
     failed: boolean;
     /** そのスポットが保存済みか。**まだ分からない間は false を返さない** */
     isSaved: (slug: string) => boolean | undefined;
-    /** 保存／解除を切り替える。返るのは「切り替えられたか」 */
-    toggle: (slug: string) => Promise<boolean>;
+    /**
+     * 保存／解除を切り替える。返るのは「切り替えられたか」。
+     * `info` は未ログインで端末に入れるときだけ使う（登録の頁に載せる名前と絵）
+     */
+    toggle: (slug: string, info?: GuestSpotInfo) => Promise<boolean>;
     /** いま書き込み中のスラッグ（連打を止める） */
     busy: string | null;
     /** もう一度聞く */
@@ -69,6 +77,100 @@ export type SavedSpots = {
 
 export function useSavedSpots(isAuthenticated: boolean, authLoading: boolean): SavedSpots {
     // **一覧を引くのは共通部1つ。** 経路と、応答の欄（`slugs`）だけが違う
+    const server = useServerSavedSpots(isAuthenticated, authLoading);
+    const guest = !authLoading && !isAuthenticated;
+    // 最初の描画（サーバーで作った HTML と合わせる）は空。ログインの確かめが終わる前は `pending` なので出ない
+    const guestKeys = useSyncExternalStore(subscribeGuestSpots, guestSpotKeys, () => NO_GUEST_SPOTS);
+    const guestSet = useMemo(() => new Set(guestKeys), [guestKeys]);
+    const guestIsSaved = useCallback((slug: string) => guestSet.has(slug), [guestSet]);
+    const guestToggle = useCallback(async (slug: string, info?: GuestSpotInfo): Promise<boolean> => {
+        if (!slug) return false;
+        if (guestSet.has(slug)) {
+            removeGuestSpot(slug);
+            return true;
+        }
+        return addGuestSpot(slug, info);
+    }, [guestSet]);
+    const noop = useCallback(() => {}, []);
+
+    const moving = useMoveGuestSpots(isAuthenticated, server, guestKeys.length);
+
+    if (guest) {
+        return { slugs: guestKeys, pending: false, failed: false, isSaved: guestIsSaved, toggle: guestToggle, busy: null, retry: noop };
+    }
+    return moving ? server.movingResult : server.result;
+}
+
+/**
+ * 端末に預かった行きたい場所を、ログインしたアカウントへ移す。返すのは「移している途中か」。
+ *
+ * - サーバーの一覧が届いてから（**まだ／聞けなかった**のうちは動かない。届く前に送ると、
+ *   入っているものを知らずに送ることになる）
+ * - 移し終えるまでは「まだ分からない」として返す（移す前の一覧を出すと、端末で入れた場所が
+ *   一瞬抜けて見え、その間に押すと解除ではなく保存が飛ぶ）
+ * - 取り出した部品だけが送る（`takeGuestSpots` が端末から消すので、同じ頁に何個並んでいても1回）
+ * - 古い順に送る（サーバーは入れたものを上に積むので、端末で見ていた並びがそのまま残る）
+ * - 送れなかった分は端末へ戻す。この部品では2度は試さない（失敗を繰り返して送り続けない）
+ */
+function useMoveGuestSpots(isAuthenticated: boolean, server: ServerSavedSpots, guestCount: number): boolean {
+    const [phase, setPhase] = useState<"idle" | "moving" | "done">("idle");
+    const { pending, failed } = server.result;
+    const { saved, apply } = server;
+    useEffect(() => {
+        if (!isAuthenticated || pending || failed || guestCount === 0 || phase !== "idle") return;
+        const taken = takeGuestSpots();
+        if (taken.length === 0) return;
+        setPhase("moving");
+        void (async () => {
+            const left: GuestSpot[] = [];
+            let last: string[] | null = null;
+            for (const g of [...taken].reverse()) {
+                if (saved.has(g.k)) continue;
+                const list = await writeSpot(true, g.k);
+                if (list) last = list;
+                else left.push(g);
+            }
+            if (last) apply(last);
+            restoreGuestSpots(left.reverse());
+            setPhase("done");
+        })();
+    }, [isAuthenticated, pending, failed, guestCount, phase, saved, apply]);
+    // 取り出す前の描画（サーバーの一覧が届いた直後）も「途中」に数える
+    return phase === "moving" || (phase === "idle" && isAuthenticated && !pending && !failed && guestCount > 0);
+}
+
+/**
+ * 1件入れる（`add`）か外して、**サーバーが返した一覧**を返す。できなければ null。
+ * 自分で足し引きすると、失敗した回や上限で溢れた回に嘘の状態が残る
+ */
+async function writeSpot(add: boolean, slug: string): Promise<string[] | null> {
+    try {
+        const res = add
+            ? await userFetch("/user/spots", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ slug }),
+            })
+            : await userFetch(`/user/spots/${encodeURIComponent(slug)}`, { method: "DELETE" });
+        if (!res.ok) return null;
+        const data = await res.json() as { slugs?: unknown };
+        return Array.isArray(data.slugs) ? data.slugs.filter((x): x is string => typeof x === "string") : null;
+    } catch (e) {
+        log.warn("行きたい場所を更新できませんでした:", e);
+        return null;
+    }
+}
+
+type ServerSavedSpots = {
+    result: SavedSpots;
+    /** 移している途中に返す形（`pending` にして、押させない・一覧を出さない） */
+    movingResult: SavedSpots;
+    saved: ReadonlySet<string>;
+    apply: (ids: readonly string[]) => void;
+};
+
+/** ログインしているあいだの行きたい場所（サーバーの一覧） */
+function useServerSavedSpots(isAuthenticated: boolean, authLoading: boolean): ServerSavedSpots {
     const { photoIds: slugs, pending, failed, retry, apply } = useMyPhotoIdList(
         "/user/spots", "行きたい場所の一覧", isAuthenticated, authLoading, "slugs",
     );
@@ -114,31 +216,23 @@ export function useSavedSpots(isAuthenticated: boolean, authLoading: boolean): S
         writing.current = slug;
         setBusy(slug);
         try {
-            const res = add
-                ? await userFetch("/user/spots", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ slug }),
-                })
-                : await userFetch(`/user/spots/${encodeURIComponent(slug)}`, { method: "DELETE" });
-            if (!res.ok) return false;
-            const data = await res.json() as { slugs?: unknown };
-            // **サーバーが返した一覧をそのまま映す。** 自分で足し引きすると、
-            // 失敗した回や上限で溢れた回に嘘の状態が残る
-            const list = Array.isArray(data.slugs)
-                ? data.slugs.filter((x): x is string => typeof x === "string")
-                : null;
+            const list = await writeSpot(add, slug);
             if (list === null) return false;
             apply(list);
             return true;
-        } catch (e) {
-            log.warn("行きたい場所を更新できませんでした:", e);
-            return false;
         } finally {
             writing.current = null;
             setBusy(null);
         }
     }, [pending, failed, saved, apply]);
 
-    return { slugs, pending, failed, isSaved, toggle, busy, retry };
+    const result = useMemo(
+        () => ({ slugs, pending, failed, isSaved, toggle, busy, retry }),
+        [slugs, pending, failed, isSaved, toggle, busy, retry],
+    );
+    const movingResult = useMemo(
+        () => ({ slugs, pending: true, failed: false, isSaved: () => undefined, toggle: async () => false, busy, retry }),
+        [slugs, busy, retry],
+    );
+    return { result, movingResult, saved, apply };
 }

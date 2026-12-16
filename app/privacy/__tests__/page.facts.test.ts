@@ -399,14 +399,16 @@ describe("旅のトランクの節が、人のトランクの口と合ってい�
     });
 });
 
-describe("観光スポットを払う画面（/swipe・2026-11-11）", () => {
-    it("ログインせずに払った「行きたい」の端末の印は40件まで・ログインでサーバーへ移す、と本文に書いてある", () => {
-        const n = constOf("lib/utils/spotSwipe.ts", "SWIPE_WANT_MAX");
+describe("観光スポットを払う画面（/swipe・2026-11-11）と登録前の行きたい場所（2026-12-16）", () => {
+    it("ログインせずに入れた「行きたい」の端末の印は50件まで・ログインでサーバーへ移す、と本文に書いてある", () => {
+        const n = constOf("lib/utils/guestSpots.ts", "GUEST_SPOTS_MAX");
         expect(page).toContain("観光スポットを払う画面（/swipe）");
         expect(page, "本文の件数が実装と違う").toContain(`最大${n}件`);
         expect(page).toContain("ログインしたときに、ご自身の「行きたい場所」としてサーバーへ移し");
-        // 移す口は「行きたい場所」と同じ（POST /user/spots）
-        expect(read("lib/utils/spotSwipe.ts")).toContain("POST /user/spots");
+        // 移す口は「行きたい場所」と同じ（POST /user/spots）。送るのは鍵だけ
+        expect(read("lib/utils/guestSpots.ts")).toContain("POST /user/spots");
+        expect(read("lib/hooks/useSavedSpots.ts")).toContain("JSON.stringify({ slug })");
+        expect(page).toContain("サーバーへ送るのは観光スポットを表す文字列だけです");
     });
 
     it("みんなの「行きたい」: 端末の番号を送る・10件以上だけ公開・順位は日本だけ、が実装と合う", () => {
