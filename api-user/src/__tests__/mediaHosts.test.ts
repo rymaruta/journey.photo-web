@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec } from "../mediaHosts";
+import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec, safeYoutubeId, safeYoutubeStart } from "../mediaHosts";
 
 // 曲の音源・アートワークは「アプリ内の曲検索が返した値」を保存して各画面が
 // 読み込む作り。検証は https かどうかだけで、コメントに書いてある
@@ -98,5 +98,24 @@ describe("safeSongStartSec", () => {
         expect(safeSongStartSec("")).toBeUndefined();
         expect(safeSongStartSec(null)).toBeUndefined();
         expect(safeSongStartSec(Number.NaN)).toBeUndefined();
+    });
+});
+
+describe("safeYoutubeId / safeYoutubeStart（マイページの曲のフル尺）", () => {
+    it("ID は英数字と - _ の 6〜20 字だけ", () => {
+        expect(safeYoutubeId("dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+        expect(safeYoutubeId(" dQw4w9WgXcQ ")).toBe("dQw4w9WgXcQ");
+        expect(safeYoutubeId("abc")).toBeUndefined();
+        expect(safeYoutubeId("https://youtu.be/dQw4w9WgXcQ")).toBeUndefined();
+        expect(safeYoutubeId("x'><script>")).toBeUndefined();
+        expect(safeYoutubeId(123)).toBeUndefined();
+    });
+    it("流し始めは 1 秒以上、24 時間まで、小数は切り捨て", () => {
+        expect(safeYoutubeStart(72.8)).toBe(72);
+        expect(safeYoutubeStart("95")).toBe(95);
+        expect(safeYoutubeStart(0.5)).toBeUndefined();
+        expect(safeYoutubeStart(-1)).toBeUndefined();
+        expect(safeYoutubeStart("abc")).toBeUndefined();
+        expect(safeYoutubeStart(999999)).toBe(86400);
     });
 });
