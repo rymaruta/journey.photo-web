@@ -146,7 +146,6 @@ export default function CompositionGuidePage() {
           </label>
           {photoUrl && <button type="button" onClick={() => setPhotoUrl(null)} className="min-h-11 rounded-xl border border-white/20 px-4 text-sm">{isJa ? "写真を取り除く" : "Remove photo"}</button>}
           <p className="text-sm leading-relaxed text-white/75">{isJa ? guide.tipJa : guide.tipEn}</p>
-          <p className="text-xs text-white/50">{isJa ? "iOS版と同じ37種類を選択できます。ガイド線はWEB用の簡易表示で、回転と反転は簡易プレビューで、iOS版との形状や操作の完全一致は未検証です。" : "All 37 compositions are selectable. The web overlays are simplified and are not yet verified for exact iOS parity."}</p>
         </section>
       </div>
     </main>

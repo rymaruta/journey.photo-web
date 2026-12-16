@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, fireEvent, waitFor } from "@testing-library/react";
+import { weeklyThemeFor } from "@/lib/utils/weeklyTheme";
 
 /**
  * **ホームの作り替え**（札 journey.photo-ios#796・2026-12-02 owner「ホームの案いいね！」）。
@@ -165,6 +166,8 @@ describe("ログインしていない人のホーム", () => {
         expect(screen.getByTestId("home-swipe-row").getAttribute("href")).toBe("/swipe");
         expect(screen.getByTestId("home-swipe-row").textContent).toContain("スワイプで探す");
         expect(screen.getByTestId("home-theme-row").textContent).toContain("今週のお題");
+        // 下の行は今週のお題の一言（何を撮るか分かる文・2026-12-15）
+        expect(screen.getByTestId("home-theme-row").textContent).toContain(weeklyThemeFor().prompt.ja);
         // 中黒で区切らない
         expect(screen.getByTestId("home-more-rows").textContent).not.toMatch(/[・·]/);
     });
