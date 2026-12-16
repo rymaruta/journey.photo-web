@@ -559,7 +559,7 @@ feature/xxx  →(PR)→  develop  →(自動)→ staging で確認
 
 ## 本番の設定（2026-09-12 に実測して更新）
 
-### ✅ `REBUILD_DISPATCH_TOKEN` は設定済み（2026-09-12）
+### ✅ `REBUILD_DISPATCH_TOKEN` は設定済み（2026-09-12・**2026-12-16 に差し替え**）
 
 owner が fine-grained PAT を登録し、本番の API デプロイ（run 249）で
 **8/8 の関数に入った**ことを `maintenance` の `diagnose` で確認した:
@@ -570,11 +570,24 @@ owner が fine-grained PAT を登録し、本番の API デプロイ（run 249�
 **これで写真の公開・削除・非公開が数分でサイトに反映される。**
 それまでは静的HTMLが**最大7日**残っていた（定期ビルドが週1のため）。
 
-**トークンの中身**: fine-grained PAT / `rymaruta/photo-gallery` のみ /
+**トークンの中身**: fine-grained PAT / `rymaruta/journey.photo-web` のみ /
 Repository permissions は **Contents: Read and write** だけ /
-**期限 2026-12-11**（90日）。
+**期限なし**（2026-12-16 に owner が作り直した。見張りの手動実行で
+「期限なしのトークンです（残り期限のヘッダがありません）」・dispatch は 204）。
 
-**⚠️ 期限が来たら静かに壊れる。** 切れると `rebuild.ts` は警告を1行出して
+**最初のトークン（2026-09-12・90日）は 2026-12-11 07:04 UTC に切れた。** 見張りは
+11/30（残り11日）・12/7（残り4日）と赤くなり、12/14 に 401 で落ちた。12/8 を最後に
+自動の再ビルドは止まっていた（main への push の反映でサイトは作り直されていた）。
+差し替えたあと、本番と staging の API を `deploy-api.yml` の手動実行で流し直した
+（run 49784439436・49785835238。ログに `token=設定あり`）。
+
+- **Secret を差し替えただけでは効かない。** 鍵は API のデプロイのときに Lambda の
+  環境変数へ焼き込まれる（`api-user/serverless.yml` の `${param:rebuildToken}`）。
+  差し替えたら**本番（main）と staging（develop）の `deploy-api.yml` を流し直す**
+- 権限は **Contents**（Actions ではない）。`repository_dispatch` を送るのに要るのは
+  Contents の Read and write。GitHub の画面では「+ Add permissions」から足す
+
+**⚠️ 期限が来たら（期限なしでも、取り消されたら）静かに壊れる。** 切れると `rebuild.ts` は警告を1行出して
 先へ進むので、画面にも診断にも何も出ないまま「最大7日残る」状態に戻る。
 そのための見張りが `.github/workflows/token-health.yml`:
 
