@@ -21,6 +21,7 @@ import SaveSpotButton, { TILE, TILE_OFF, TILE_TEXT, TILE_ICON, TILE_MIN_H } from
 import { spotUploadHref } from "@/lib/utils/spotUpload";
 import SpotNext, { NEARBY_SECTION_ID } from "./SpotNext";
 import SpotPhotosSection from "./SpotPhotosSection";
+import GalleryGrid from "./GalleryGrid";
 import SpotHero, { SampleNote } from "./SpotHero";
 import { Head, NightSky, SpotLightSection, TIME_LABEL } from "./SpotGuideLight";
 import type { LightCalendar } from "../../lib/utils/lightCalendar";
@@ -76,15 +77,23 @@ type Props = {
     creators?: PhotoCreator[];
     /** 自動で結んだ写真を含むか（節の下に小さく断る・2026-10-31 journey.photo-ios#425） */
     autoNote?: boolean;
-    /** 周辺スポット（台帳に登録済みで、手で選んだものだけ） */
+    /**
+     * 近くの観光スポット（手で選んだものを先に、残りを座標で近い順に・距離つき・`nearbySpotsForSpot`・2026-12-16）。
+     * 公開済みのものだけ
+     */
     nearby: SpotRow[];
+    /**
+     * この近くで撮られた写真（スポットの座標から 5km の内・「みんなの写真」と重ねない・`photosNearPoint`・2026-12-16）。
+     * 開くだけ（保存・ダウンロードの道は作らない）
+     */
+    nearPhotos?: Photo[];
     /** 同じ場所を指す集約ページ（あれば）。無ければ `null` */
     locationPath: string | null;
     /** 属する県（海外は一括）。パンくずと「すべて見る」の行き先。引けなければ `null` */
     area?: { slug: string; name: string; nameEn: string } | null;
     /**
      * 同じ県（海外は同じ国）のほかのスポット（人が確かめたものだけ・近い順）。
-     * **手で選んだ「近くの撮影スポット」とは別の節**で、関係があるとは名乗らない
+     * 「近くの観光スポット」に出したものは除いてある（重ねない）
      */
     sameArea?: { label: string; spots: SpotRow[] } | null;
     /** このページの URL（canonical と同じ形・サーバーが組む）。「シェア」で配る */
@@ -156,7 +165,7 @@ export function addNew(prev: ReadonlySet<string>, items: readonly string[]): Rea
 /** パンくずのリンク。**高さ 44px の押せる面**（以前は字の高さ約15px・2026-11-09 入口の案C） */
 const CRUMB = "inline-flex min-h-[44px] items-center hover:text-white/90";
 
-export default function SpotGuideClient({ spot, photos, creators = [], autoNote = false, nearby, locationPath, area = null, sameArea = null, pageUrl, light = null, sky = null, samples = [], topics = [], country = null, visit = null }: Props) {
+export default function SpotGuideClient({ spot, photos, creators = [], autoNote = false, nearby, nearPhotos = [], locationPath, area = null, sameArea = null, pageUrl, light = null, sky = null, samples = [], topics = [], country = null, visit = null }: Props) {
     const { locale } = useLocale();
     const { showToast } = useToast();
     const isJa = locale !== "en";
@@ -577,7 +586,8 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                             </section>
                         )}
 
-                        {/* ── 9. 近くの撮影スポット（登録済みのみ）── */}
+                        {/* ── 9. 近くの観光スポット（公開済みのみ・距離つき・2026-12-16 案5「近くでつなぐ」）──
+                            手で選んだものを先に、残りを座標で近い順に（県の境は見ない）。見出しは関係を名乗らない */}
                         {nearby.length > 0 && (
                             <section className="mb-7" aria-labelledby="spot-nearby">
                                 <Head id={NEARBY_SECTION_ID}>{isJa ? "近くの観光スポット" : "Nearby spots"}</Head>
@@ -585,8 +595,19 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                             </section>
                         )}
 
+                        {/* ── 9b. この近くで撮られた写真（2026-12-16 同じ案）──
+                            このスポットに結ばれていない、近くの公開の写真。**距離は出さない**（写真の場所を細かく割り出させない）。
+                            開くだけ（`GalleryGrid`・保存の道は作らない・CLAUDE.md「他人の写真は、その人のもの」） */}
+                        {nearPhotos.length > 0 && (
+                            <section className="mb-7" aria-labelledby="spot-near-photos" data-testid="spot-near-photos">
+                                <Head id="spot-near-photos">{isJa ? "この近くで撮られた写真" : "Photos taken nearby"}</Head>
+                                <GalleryGrid photos={nearPhotos} locale={locale} sizes="(min-width:1024px) 110px, 33vw"
+                                             columnsClassName="grid-cols-3" priorityCount={0} />
+                            </section>
+                        )}
+
                         {/* ── 10. 同じ県のほかのスポット（人が確かめたものだけ）──
-                            手で選んだ「近くの撮影スポット」とは別。見出しは関係を名乗らない */}
+                            「近くの観光スポット」に出したものは除く。見出しは関係を名乗らない */}
                         {sameArea && sameArea.spots.length > 0 && (
                             <section className="mb-7" aria-labelledby="spot-same-area">
                                 <Head id="spot-same-area">{isJa ? `${sameArea.label}の観光スポット`

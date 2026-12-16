@@ -182,9 +182,25 @@ function exactCoords(p: Photo): { lat: number; lng: number } | null {
 export function nearbyPhotos(current: Photo, all: Photo[], limit = 8, radiusKm = NEARBY_RADIUS_KM): Photo[] {
     const center = exactCoords(current);
     if (!center) return [];
+    return photosNearPoint(center, all, { exclude: new Set([current.id]), limit, radiusKm });
+}
+
+/**
+ * **ある地点の近くで撮られた写真**（`nearbyPhotos` の中身。観光スポットの頁の「この近くで撮られた写真」でも使う・2026-12-16）。
+ *
+ * 候補の決まりは `nearbyPhotos` と同じ: 公開の写真だけ、**おおよその座標（`geoApprox`）の写真は入れない**。
+ * 公開範囲を絞った写真（`audience`）も入れない（ビルドの `photos.json` が既に落としているが、ここでも落とす）。
+ * `exclude` の id は入れない（その写真自身や、同じ頁の別の節に出ている写真）。近い順、同じ距離なら新しい順。
+ */
+export function photosNearPoint(
+    center: { lat: number; lng: number },
+    all: readonly Photo[],
+    { exclude, limit = 8, radiusKm = NEARBY_RADIUS_KM }: { exclude?: ReadonlySet<string>; limit?: number; radiusKm?: number } = {},
+): Photo[] {
+    if (!Number.isFinite(center.lat) || !Number.isFinite(center.lng) || limit <= 0) return [];
     const scored: { p: Photo; km: number }[] = [];
     for (const p of all) {
-        if (p.id === current.id || !isPublic(p)) continue;
+        if (exclude?.has(p.id) || !isPublic(p) || (p as { audience?: unknown }).audience) continue;
         const c = exactCoords(p);
         if (!c) continue;
         const km = haversineKm(center, c);

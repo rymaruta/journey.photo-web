@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Photo } from "../../data/photos";
-import { sameLocation, sameAuthorPhotos, sameLocationPhotos, adjacentPhotos, relatedSections, nearbyPhotos, initialRelatedFor } from "../related";
+import { sameLocation, sameAuthorPhotos, sameLocationPhotos, adjacentPhotos, relatedSections, nearbyPhotos, photosNearPoint, initialRelatedFor } from "../related";
 
 function p(over: Partial<Photo> & { id: string }): Photo {
     return { src: `https://cdn/${over.id}.jpg`, ...over } as Photo;
@@ -202,5 +202,38 @@ describe("nearbyPhotos（この近くで撮られた写真）", () => {
         const out = initialRelatedFor(here, all);
         expect(out.nearby.map((x) => x.id)).toEqual(["n"]);
         expect("description" in (out.nearby[0] as object), "説明が残っている").toBe(false);
+    });
+});
+
+// 観光スポットの頁の「この近くで撮られた写真」（2026-12-16・デザインの板 頁25 の案5）
+describe("photosNearPoint（ある地点の近くの写真）", () => {
+    const KINKAKU = { lat: 35.04, lng: 135.73 };
+    it("5km 以内を近い順に。同じ距離なら新しい順", () => {
+        const all = [
+            p({ id: "far", coords: { lat: 35.2, lng: 135.73 } }),                         // 約18km
+            p({ id: "old", coords: { lat: 35.05, lng: 135.73 }, createdAt: "2026-01-01" }), // 約1.1km
+            p({ id: "new", coords: { lat: 35.05, lng: 135.73 }, createdAt: "2026-06-01" }), // 約1.1km
+            p({ id: "here", coords: KINKAKU }),
+        ];
+        expect(photosNearPoint(KINKAKU, all).map((x) => x.id)).toEqual(["here", "new", "old"]);
+    });
+    it("exclude の写真（同じ頁の「みんなの写真」に出したもの）は入れない", () => {
+        const all = [p({ id: "mine", coords: KINKAKU }), p({ id: "other", coords: KINKAKU })];
+        expect(photosNearPoint(KINKAKU, all, { exclude: new Set(["mine"]) }).map((x) => x.id)).toEqual(["other"]);
+    });
+    it("非公開・公開範囲を絞った写真・おおよその座標・座標の無い写真は入れない", () => {
+        const all = [
+            p({ id: "priv", coords: KINKAKU, published: false }),
+            { ...p({ id: "aud", coords: KINKAKU }), audience: "followers" } as Photo,
+            p({ id: "approx", coords: KINKAKU, geoApprox: true }),
+            p({ id: "none" }),
+            p({ id: "nosrc", coords: KINKAKU, src: "" }),
+        ];
+        expect(photosNearPoint(KINKAKU, all)).toEqual([]);
+    });
+    it("件数で切る・中心が数でなければ空", () => {
+        const all = Array.from({ length: 10 }, (_, i) => p({ id: `n${i}`, coords: KINKAKU }));
+        expect(photosNearPoint(KINKAKU, all, { limit: 6 })).toHaveLength(6);
+        expect(photosNearPoint({ lat: Number.NaN, lng: 135 }, all)).toEqual([]);
     });
 });
