@@ -428,6 +428,65 @@ describe("ログインの前のホームの最初の画面（季節の写真・2
         }
     });
 
+    describe("利用者の写真を大きく出す（2026-12-16 ひゃんさん「ドカンとユーザの写真」）", () => {
+        const BUILT = Date.parse("2026-12-16T00:00:00Z");
+        const big = (n: number, over: Record<string, unknown> = {}) => ({
+            ...photo(n), userId: `u${n}`, location: `場所${n}, 県`, srcAvif: `https://cdn/p${n}.avif`, width: 3000, height: 2000, date: "2025-01-05", ...over,
+        });
+        const UserHero = () => <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} hero={HERO} stats={STATS} builtAt={BUILT} />;
+
+        it("季節に合う写真があれば、それを大きく出し、写真の頁へつなぐ。撮影地と撮った人の名前を出し、保存の道は作らない", () => {
+            photosState.current = { photos: [...PHOTOS, big(20, { likes: 5, displayName: "ka_trip", focalPoint: { x: 0.3, y: 0.6 } })], loaded: true, failed: false, retry: vi.fn() };
+            render(<UserHero />);
+            const link = screen.getByTestId("home-hero-photo");
+            expect(link.getAttribute("data-kind")).toBe("user");
+            expect(link.getAttribute("href")).toBe("/?photo=p20");
+            const img = link.querySelector("img")!;
+            expect(img.getAttribute("src")).toMatch(/\/p20\.jpg$/);
+            expect(link.querySelector("source")!.getAttribute("type")).toBe("image/avif");
+            expect(link.querySelector("source")!.getAttribute("srcset")).toMatch(/\/p20\.avif$/);
+            expect(img.getAttribute("draggable")).toBe("false");
+            expect(img.style.objectPosition).toBe("30% 60%");
+            const caption = screen.getByTestId("home-hero-caption");
+            expect(within(caption).getByRole("link", { name: "場所20" }).getAttribute("href")).toBe("/?photo=p20");
+            expect(screen.getByTestId("home-hero-author").textContent).toBe("写真: ka_trip");
+            // 観光スポットの出典は出さない（この写真のものではない）。季節の近道は残す
+            expect(caption.textContent).not.toContain("Yosemite");
+            expect(within(screen.getByTestId("home-hero-chips")).getAllByRole("link")).toHaveLength(3);
+            // 下の新着には同じ写真を出さない
+            const mosaicIds = within(screen.getByTestId("mosaic")).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
+            expect(mosaicIds).not.toContain("p20");
+        });
+
+        it("季節に合う写真が無ければ、観光スポットの写真のまま", () => {
+            photosState.current = { photos: [...PHOTOS, big(20, { likes: 5, date: "2025-08-01" })], loaded: true, failed: false, retry: vi.fn() };
+            render(<UserHero />);
+            expect(screen.getByTestId("home-hero-photo").getAttribute("data-kind")).toBe("spot");
+            expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/spots/jigokudani-yaen");
+        });
+
+        it("最初に描いたときの写真から変えない（あとで届いた写真で入れ替えない）", () => {
+            photosState.current = { photos: [...PHOTOS, big(20, { likes: 5 })], loaded: true, failed: false, retry: vi.fn() };
+            const { rerender } = render(<UserHero />);
+            photosState.current = { photos: [...PHOTOS, big(20, { likes: 5 }), big(21, { likes: 50 })], loaded: true, failed: false, retry: vi.fn() };
+            rerender(<UserHero />);
+            expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/?photo=p20");
+        });
+
+        it("今週の厳選の1枚を大きく出したときは、下の今週の5枚から外し、そのことを書く", () => {
+            const recent = (days: number) => new Date(BUILT - days * 86400000).toISOString();
+            const ps = [...PHOTOS.map((p, i) => ({ ...p, userId: `x${i}`, location: `別${i}` })), ...[20, 21, 22, 23, 24].map((n, i) => big(n, { featured: true, updatedAt: recent(i + 1) }))];
+            photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
+            render(<UserHero />);
+            expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/?photo=p20");
+            const sec = screen.getByTestId("home-picks");
+            expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("今週の5枚");
+            expect(screen.getByTestId("home-picks-caption").textContent).toBe("運営が選びました。いちばん上の大きな写真も、そのうちの1枚です。");
+            expect(within(sec).getByTestId("picks-big").getAttribute("data-photo-id")).toBe("p21");
+            expect(within(screen.getByTestId("home-picks-row")).getAllByRole("link")).toHaveLength(3);
+        });
+    });
+
     it("写真が無いとき（hero が null）は前の見出しの形のまま", () => {
         render(<Home />);
         expect(screen.queryByTestId("home-hero")).toBeNull();

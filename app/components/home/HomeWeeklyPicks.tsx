@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
-import { weeklyPicks, type WeeklyPicks } from "@/lib/utils/weeklyPicks";
+import { weeklyPicks, type WeeklyPicks, type ShownWeeklyPicks } from "@/lib/utils/weeklyPicks";
 import SectionHead from "../SectionHead";
 import Thumb from "../Thumb";
 import { PhotoZoomSource } from "../PhotoZoom";
@@ -34,23 +34,27 @@ export function useWeeklyPicks(photos: readonly Photo[], builtAt: number): Weekl
  * 3枚に満たない週は節ごと出さない（`weeklyPicks` が `null` を返す。見出しだけの節や、1枚だけの節を作らない）
  */
 export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
-    picks: WeeklyPicks | null;
+    /** `picksWithoutHero` を通したもの（最初の画面に大きく出した写真は外してある） */
+    picks: ShownWeeklyPicks | null;
     locale: Locale;
     firstPostIds?: ReadonlySet<string>;
 }) {
     const en = locale === "en";
     if (!picks) return null;
     const [big, ...small] = picks.photos;
-    const n = picks.photos.length;
+    // 枚数は最初の画面の大きな写真も入れて数える（その写真は下の説明の文で伝える）
+    const n = picks.total;
 
     const eyebrow = picks.mode === "auto" ? (en ? "Popular" : "いいねの多い写真") : (en ? "This week's picks" : "今週の厳選");
     const title = picks.mode === "auto"
         ? (en ? `${n} popular photos` : `みんなに人気の${n}枚`)
         : (en ? `${n} photos this week` : `今週の${n}枚`);
-    const caption = picks.mode === "hand" ? (en ? "Chosen by the journey.photo team." : "運営が選びました。")
+    const base = picks.mode === "hand" ? (en ? "Chosen by the journey.photo team." : "運営が選びました。")
         : picks.mode === "mixed"
             ? (en ? `${picks.handCount} chosen by the team, plus photos with many likes.` : `運営が選んだ${picks.handCount}枚と、いいねの多い写真です。`)
-            : null;
+            : "";
+    const heroNote = picks.heroIncluded ? (en ? "The large photo at the top is one of them." : "いちばん上の大きな写真も、そのうちの1枚です。") : "";
+    const caption = [base, heroNote].filter(Boolean).join(en ? " " : "") || null;
 
     return (
         <section aria-labelledby="home-picks" data-testid="home-picks" data-mode={picks.mode} className="pb-7">

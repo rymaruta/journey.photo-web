@@ -3,7 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import type { HomeHeroData, HomeStats } from "@/lib/data/homeHero";
+import { getLocalized } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
+import { publicImageUrl } from "@/lib/utils/seo";
+import { shortPlace } from "@/lib/utils/editorialLayout";
+import { heroAuthorName, type HomeHeroPhoto } from "@/lib/utils/homeHeroPhoto";
 import { TopicCreditLine } from "../SpotTopicLists";
 
 /**
@@ -14,28 +18,50 @@ import { TopicCreditLine } from "../SpotTopicLists";
  *       └ ガラスの検索（押すと「探す」へ）→ 季節の近道のチップ → 写真の観光スポットの名前と出典
  *     数（観光スポット・国と地域・都道府県）
  *
- * - **写真は1枚・動画は使わない**（自動で動くものは置かない）。写真は台帳の代表写真で、作者とライセンスを下に出す
+ * - **写真は1枚・動画は使わない**（自動で動くものは置かない）
+ * - **利用者の写真を大きく出す**（2026-12-16 ひゃんさん「ドカンとユーザの写真とか使いたいね」）。選び方は `homeHeroPhoto`
+ *   （今週運営が選んだ写真 → いまの季節に撮った公開の写真）。押すとその写真の頁へ。下に撮影地と「写真: 撮った人」を出す。
+ *   **保存の道は作らない**（右クリックとドラッグを止める。`Thumb` と同じ。他人の写真は持ち主のもの）
+ * - 使える利用者の写真が無いときは、台帳の観光スポットの代表写真に戻る（作者とライセンスを下に出す）
  * - **見出し（h1）の文は変えない**（サイト名と h1 は owner が決める）。大きく見せる一言は `<p>`
  * - 検索は入力欄ではなく「探す」へのリンク（打つ場所は探すの画面にある。ここで打たせると2つの検索ができる）
  * - 数は**ビルドで台帳から数えたもの**だけ。数えられなかったら行ごと出さない（「0」を出さない）
  */
-export default function HomeHero({ hero, stats, heading, locale }: {
+export default function HomeHero({ hero, photo = null, stats, heading, locale }: {
     hero: HomeHeroData;
+    /** 大きく出す利用者の写真。`null` なら観光スポットの写真 */
+    photo?: HomeHeroPhoto | null;
     stats: HomeStats | null;
     /** 見出し（h1）と一言と副文。描くのは親（見出しは HTML に1つだけ） */
     heading: React.ReactNode;
     locale: "ja" | "en";
 }) {
     const en = locale === "en";
+    const user = photo?.photo ?? null;
+    const userPlace = user ? shortPlace(user.location) : "";
+    const userTitle = user ? getLocalized(user.title, locale) : "";
     return (
         <>
             <section data-testid="home-hero" aria-labelledby="site-title"
                      className="relative -mx-4 -mt-4 sm:mx-0 sm:mt-0 sm:rounded-2xl overflow-hidden bg-surface isolate h-[min(560px,74svh)] min-h-[460px] lg:h-[520px]">
-                {/* 写真そのものも観光スポットの頁へのリンク。読み上げとキーボードは下の名前のリンクで足りるので、こちらは外す */}
-                <Link href={hero.href} prefetch={false} tabIndex={-1} aria-hidden="true" className="absolute inset-0 -z-10" data-testid="home-hero-photo">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- 静的書き出し。サイトに置いた横 960px の版をそのまま使う（`SpotsEntry` と同じ） */}
-                    <img src={hero.src} alt="" width={960} height={720} decoding="async" fetchPriority="high"
-                         className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: "50% 40%" }} />
+                {/* 写真そのものも、押すと写真か観光スポットの頁へ。読み上げとキーボードは下の名前のリンクで足りるので、こちらは外す */}
+                <Link href={user ? ROUTES.PHOTO(user.id) : hero.href} prefetch={false} tabIndex={-1} aria-hidden="true"
+                      className="absolute inset-0 -z-10" data-testid="home-hero-photo" data-kind={user ? "user" : "spot"}
+                      style={user?.dominantColor ? { backgroundColor: user.dominantColor } : undefined}>
+                    {user ? (
+                        <picture>
+                            <source type="image/avif" srcSet={publicImageUrl(user.srcAvif)} />
+                            {/* 詳細と同じ版（長い辺 1600 まで）を使う（`ModalImage` と同じ） */}
+                            <img src={publicImageUrl(user.src)} alt="" width={user.width} height={user.height} decoding="async" fetchPriority="high"
+                                 draggable={false} onContextMenu={(e) => e.preventDefault()}
+                                 className="absolute inset-0 w-full h-full object-cover select-none"
+                                 style={{ objectPosition: user.focalPoint ? `${Math.round(user.focalPoint.x * 100)}% ${Math.round(user.focalPoint.y * 100)}%` : "50% 45%" }} />
+                        </picture>
+                    ) : (
+                        // eslint-disable-next-line @next/next/no-img-element -- 静的書き出し。サイトに置いた横 960px の版をそのまま使う（`SpotsEntry` と同じ）
+                        <img src={hero.src} alt="" width={960} height={720} decoding="async" fetchPriority="high"
+                             className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: "50% 40%" }} />
+                    )}
                     {/* 上は少し、下は濃く暗くする（白い文字と検索を読ませる。板の 27b と同じ段） */}
                     <span aria-hidden="true" className="absolute inset-0"
                           style={{ background: "linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 30%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.92) 100%)" }} />
@@ -63,15 +89,33 @@ export default function HomeHero({ hero, stats, heading, locale }: {
                                 </li>
                             ))}
                         </ul>
-                        <div className="mt-3" data-testid="home-hero-caption">
-                            <p className="m-0 text-white" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                <Link href={hero.href} prefetch={false} className="text-white underline underline-offset-[3px] hover:text-white/80">
-                                    {hero.name}
-                                </Link>
-                                {hero.area ? (en ? ` (${hero.area})` : `（${hero.area}）`) : null}
-                            </p>
-                            {hero.credit && <TopicCreditLine credit={hero.credit} />}
-                        </div>
+                        {user ? (
+                            <div className="mt-3" data-testid="home-hero-caption">
+                                <p className="m-0 text-white" style={{ fontSize: "12px", lineHeight: "18px" }}>
+                                    <Link href={ROUTES.PHOTO(user.id)} prefetch={false} className="text-white underline underline-offset-[3px] hover:text-white/80">
+                                        {userPlace || userTitle || (en ? "See this photo" : "この写真を見る")}
+                                    </Link>
+                                </p>
+                                <p className="m-0 text-white/75" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="home-hero-author">
+                                    {en ? "Photo: " : "写真: "}
+                                    {user.userId ? (
+                                        <Link href={ROUTES.USER_PROFILE(user.userId)} prefetch={false} className="text-white/75 hover:text-white">
+                                            {heroAuthorName(user, en)}
+                                        </Link>
+                                    ) : heroAuthorName(user, en)}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="mt-3" data-testid="home-hero-caption">
+                                <p className="m-0 text-white" style={{ fontSize: "12px", lineHeight: "18px" }}>
+                                    <Link href={hero.href} prefetch={false} className="text-white underline underline-offset-[3px] hover:text-white/80">
+                                        {hero.name}
+                                    </Link>
+                                    {hero.area ? (en ? ` (${hero.area})` : `（${hero.area}）`) : null}
+                                </p>
+                                {hero.credit && <TopicCreditLine credit={hero.credit} />}
+                            </div>
+                        )}
                     </div>
                 </div>
             </section>
