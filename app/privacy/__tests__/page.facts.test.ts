@@ -408,7 +408,7 @@ describe("観光スポットを払う画面（/swipe・2026-11-11）と登録前
         // 移す口は「行きたい場所」と同じ（POST /user/spots）。送るのは鍵だけ
         expect(read("lib/utils/guestSpots.ts")).toContain("POST /user/spots");
         expect(read("lib/hooks/useSavedSpots.ts")).toContain("JSON.stringify({ slug })");
-        expect(page).toContain("サーバーへ送るのは観光スポットを表す文字列だけです");
+        expect(page).toContain("サーバーへ送るのは場所を表す文字列だけです");
     });
 
     it("みんなの「行きたい」: 端末の番号を送る・10件以上だけ公開・順位は日本だけ、が実装と合う", () => {

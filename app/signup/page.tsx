@@ -72,10 +72,10 @@ function clearPending(em: string) {
     try { localStorage.removeItem(pendingVerifyKey(em)); } catch { /* ignore */ }
 }
 
-/** 「行きたい」から来た回に並べる、登録で得られるもの（事実だけ。見頃の知らせはアプリの機能） */
 /** 登録の頁の上に載せる場所 */
 type WishSpot = { name: string; image?: string; place?: string };
 
+/** 「行きたい」から来た回に並べる、登録で得られるもの（事実だけ。見頃の知らせはアプリの機能） */
 const WISH_GETS = ["見頃が近づいたらお知らせ（アプリ）", "スマホでもパソコンでも同じ一覧", "地図に行きたい場所が並ぶ"] as const;
 
 function SignupForm() {
