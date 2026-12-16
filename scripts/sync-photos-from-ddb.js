@@ -77,6 +77,9 @@ const INDEX_OUTPUT = path.resolve(__dirname, "../app/data/photo-index.json");
  * `instagram` / `username`）。メールも登録日時も出さない。
  */
 const PROFILE_OUTPUT = path.resolve(__dirname, "../app/data/profiles.json");
+// Web のトップの大きな写真の設定（管理者が変える1行 `sitehero#web`・`api-user/src/siteHero.ts`）
+const SITE_HERO_OUTPUT = path.resolve(__dirname, "../app/data/site-hero.json");
+const SITE_HERO_ID = "sitehero#web";
 
 /** `photos.json` から軽い索引を作る（`lib/routes.ts` と同じ条件で絞る） */
 function buildIndex(photos) {
@@ -497,6 +500,30 @@ async function clearRebuildLock() {
     }
 }
 
+/**
+ * 設定の行から、ビルドに要る欄だけを取り出す（変えた人と時刻は配らない）。
+ * 行が無い、読めないときは `{}`（画面は既定の1枚を固定にする・`parseHeroSetting`）
+ */
+function siteHeroFields(item) {
+    if (!item || typeof item !== "object") return {};
+    const out = {};
+    for (const k of ["mode", "photoId", "scope", "ownerId"]) {
+        if (typeof item[k] === "string") out[k] = item[k];
+    }
+    return out;
+}
+
+/** 設定の行を読む。読めなかったら `{}`（既定）にして、ビルドは止めない */
+async function readSiteHero(ddb) {
+    try {
+        const res = await ddb.send(new GetCommand({ TableName: TABLE, Key: { id: SITE_HERO_ID } }));
+        return siteHeroFields(res.Item);
+    } catch (err) {
+        console.warn(`[sync] トップの写真の設定を読めませんでした（既定の1枚にします）: ${err.name ?? "error"}`);
+        return {};
+    }
+}
+
 async function main() {
     console.log(`\n[sync] DynamoDB → ${path.relative(process.cwd(), OUTPUT)}`);
     console.log(`  table : ${TABLE}`);
@@ -545,6 +572,9 @@ async function main() {
     const { profiles: writtenProfiles, readFailures } = lastPublicProfiles();
     fs.writeFileSync(PROFILE_OUTPUT, JSON.stringify(writtenProfiles, null, 2) + "\n", "utf-8");
     for (const line of profileWriteNotes(PROFILE_OUTPUT, writtenProfiles, readFailures)) console.log(line);
+    const siteHero = await readSiteHero(ddb);
+    fs.writeFileSync(SITE_HERO_OUTPUT, JSON.stringify(siteHero, null, 2) + "\n", "utf-8");
+    console.log(`[sync] トップの写真の設定: ${siteHero.mode ?? "既定"}`);
 
     await writeLastSyncedCount(ddb, photos.length);
     await clearRebuildLock();
@@ -557,4 +587,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { pruneInspiredBy, blockMarkerIds, checkWriteSafety, existingCount, readLastSyncedCount, writeLastSyncedCount, SYNC_STATS_ID, stripPrivateFields, PRIVATE_FIELDS, freshDisplayNames, buildIndex, publicProfileFields, lastPublicProfiles, profileWriteNotes };
+module.exports = { siteHeroFields, SITE_HERO_ID, pruneInspiredBy, blockMarkerIds, checkWriteSafety, existingCount, readLastSyncedCount, writeLastSyncedCount, SYNC_STATS_ID, stripPrivateFields, PRIVATE_FIELDS, freshDisplayNames, buildIndex, publicProfileFields, lastPublicProfiles, profileWriteNotes };
