@@ -7,6 +7,7 @@ import HomeJapanMap from "./components/HomeJapanMap";
 import { homeSeasonalSpots } from "../lib/data/spotTopics";
 import { homeSpotEntryData, homeMapTopSpots } from "../lib/data/homeSpotEntry";
 import { homePlaceCards } from "../lib/data/homePlaceTiles";
+import { homeHero, homeStats } from "../lib/data/homeHero";
 import { cognitoConfig } from "../lib/auth/config";
 import { SIGNED_IN_HINT_CSS, signedInHintScript } from "../lib/utils/signedInHint";
 
@@ -82,6 +83,10 @@ export default async function Page() {
                 entryMap={<HomeJapanMap areas={entry.areas} tops={homeMapTopSpots()} />}
                 // 場所から探す（6県の札・2026-12-02）。写真と出典は台帳、件数は上と同じ値
                 placeCards={homePlaceCards(entry.areas)}
+                // 最初の画面の季節の写真と数（2026-12-16・デザインの板 頁27）。写真は季節の候補から、数は台帳から数える。
+                // 渡すのは名前・写真の場所・出典・数だけ（台帳はクライアントへ渡さない）
+                hero={homeHero(new Date())}
+                stats={homeStats()}
             />
             {/* 撮影スポットを県から探す（2026-11-09・SEO の入口）。写真の並びの下・フッターの上。県・国の頁への文字リンクを
                 最初から HTML に出す（ホーム → 県・国 → スポットの2クリック）。ホームの上部は変えない。

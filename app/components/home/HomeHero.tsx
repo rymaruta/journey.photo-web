@@ -1,0 +1,97 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import type { HomeHeroData, HomeStats } from "@/lib/data/homeHero";
+import { ROUTES } from "@/lib/routes";
+import { TopicCreditLine } from "../SpotTopicLists";
+
+/**
+ * **ログインの前のホームの最初の画面**（デザインの板 頁27 の 27b・2026-12-16 owner「おすすめどおり」）。
+ *
+ *     季節の大きな写真（押すとその観光スポットの頁へ）
+ *       └ 見出し（h1・文は変えない）→ 一言「旅の一瞬を、誰かの次の旅へ。」（明朝）→ 副文
+ *       └ ガラスの検索（押すと「探す」へ）→ 季節の近道のチップ → 写真の観光スポットの名前と出典
+ *     数（観光スポット・国と地域・都道府県）
+ *
+ * - **写真は1枚・動画は使わない**（自動で動くものは置かない）。写真は台帳の代表写真で、作者とライセンスを下に出す
+ * - **見出し（h1）の文は変えない**（サイト名と h1 は owner が決める）。大きく見せる一言は `<p>`
+ * - 検索は入力欄ではなく「探す」へのリンク（打つ場所は探すの画面にある。ここで打たせると2つの検索ができる）
+ * - 数は**ビルドで台帳から数えたもの**だけ。数えられなかったら行ごと出さない（「0」を出さない）
+ */
+export default function HomeHero({ hero, stats, heading, locale }: {
+    hero: HomeHeroData;
+    stats: HomeStats | null;
+    /** 見出し（h1）と一言と副文。描くのは親（見出しは HTML に1つだけ） */
+    heading: React.ReactNode;
+    locale: "ja" | "en";
+}) {
+    const en = locale === "en";
+    return (
+        <>
+            <section data-testid="home-hero" aria-labelledby="site-title"
+                     className="relative -mx-4 -mt-4 sm:mx-0 sm:mt-0 sm:rounded-2xl overflow-hidden bg-surface isolate h-[min(560px,74svh)] min-h-[460px] lg:h-[520px]">
+                {/* 写真そのものも観光スポットの頁へのリンク。読み上げとキーボードは下の名前のリンクで足りるので、こちらは外す */}
+                <Link href={hero.href} prefetch={false} tabIndex={-1} aria-hidden="true" className="absolute inset-0 -z-10" data-testid="home-hero-photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 静的書き出し。サイトに置いた横 960px の版をそのまま使う（`SpotsEntry` と同じ） */}
+                    <img src={hero.src} alt="" width={960} height={720} decoding="async" fetchPriority="high"
+                         className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: "50% 40%" }} />
+                    {/* 上は少し、下は濃く暗くする（白い文字と検索を読ませる。板の 27b と同じ段） */}
+                    <span aria-hidden="true" className="absolute inset-0"
+                          style={{ background: "linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 30%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.92) 100%)" }} />
+                </Link>
+
+                <div className="absolute inset-x-0 bottom-0 px-5 pb-4 sm:px-8 sm:pb-6 lg:px-10 pointer-events-none">
+                    <div className="pointer-events-auto max-w-xl">
+                        {heading}
+                        <Link href={ROUTES.SEARCH} prefetch={false} data-testid="home-hero-search"
+                              className="mt-4 flex items-center gap-2.5 rounded-full bg-black/55 backdrop-blur-[18px] ring-1 ring-inset ring-glass-line px-[18px] text-white/85 no-underline hover:bg-black/65 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                              style={{ minHeight: 52, fontSize: "15px", touchAction: "manipulation" }}>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13zM15.5 15.5 20 20" />
+                            </svg>
+                            <span className="truncate">{en ? "Search by place, season or theme" : "行きたい場所、季節、テーマで探す"}</span>
+                        </Link>
+                        <ul className="m-0 mt-3 p-0 flex flex-wrap gap-2" style={{ listStyle: "none" }} data-testid="home-hero-chips">
+                            {hero.chips.map((c) => (
+                                <li key={c.href}>
+                                    <Link href={c.href} prefetch={false}
+                                          className="inline-flex items-center rounded-full bg-black/55 backdrop-blur-[18px] ring-1 ring-inset ring-glass-line px-3.5 text-white no-underline font-semibold hover:bg-black/65 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                          style={{ minHeight: 44, fontSize: "13px", touchAction: "manipulation" }}>
+                                        {en ? c.labelEn : c.label}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="mt-3" data-testid="home-hero-caption">
+                            <p className="m-0 text-white" style={{ fontSize: "12px", lineHeight: "18px" }}>
+                                <Link href={hero.href} prefetch={false} className="text-white underline underline-offset-[3px] hover:text-white/80">
+                                    {hero.name}
+                                </Link>
+                                {hero.area ? (en ? ` (${hero.area})` : `（${hero.area}）`) : null}
+                            </p>
+                            {hero.credit && <TopicCreditLine credit={hero.credit} />}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {stats && (
+                <dl className="m-0 mt-4 flex items-stretch max-w-xl mx-auto lg:mx-0" data-testid="home-stats">
+                    {([
+                        [stats.spots, en ? "Tourist spots" : "観光スポット"],
+                        [stats.countries, en ? "Countries and regions" : "国と地域"],
+                        [stats.prefectures, en ? "Prefectures" : "都道府県"],
+                    ] as const).map(([n, label], i) => (
+                        <div key={label} className={`flex-1 flex flex-col-reverse items-center gap-0.5 ${i > 0 ? "border-l border-line" : ""}`}>
+                            <dt className="text-text-2" style={{ fontSize: "12px", lineHeight: "16px" }}>{label}</dt>
+                            <dd className="m-0 font-semibold text-white tabular-nums" style={{ fontSize: "22px", lineHeight: "28px", letterSpacing: "-0.01em" }}>
+                                {n.toLocaleString("en-US")}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+        </>
+    );
+}

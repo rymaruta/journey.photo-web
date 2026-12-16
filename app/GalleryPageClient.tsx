@@ -24,6 +24,7 @@ import { EmptyState } from "./components/StateViews";
 import { QuizCard } from "./components/QuizCard";
 import type { HomeSeasonal } from "../lib/data/spotTopics";
 import type { HomePlaceCard } from "../lib/data/homePlaceTiles";
+import type { HomeHeroData, HomeStats } from "../lib/data/homeHero";
 import { useMySaves } from "../lib/hooks/useMySaves";
 import GuestHome from "./components/home/GuestHome";
 import MemberHome, { MemberHomeSkeleton, type HomeTabKey } from "./components/home/MemberHome";
@@ -71,11 +72,17 @@ type Props = {
   entryMap?: React.ReactNode;
   /** ホームの「場所から探す」の札（6県・台帳 `lib/data/homePlaceTiles.ts` に件数を添えたもの。サーバーが渡す） */
   placeCards?: readonly HomePlaceCard[];
+  /**
+   * ログインの前のホームの最初の画面の季節の写真（`homeHero`・ビルド時に選ぶ）と数（`homeStats`）。
+   * 無いときは前の見出しの形（2026-12-16・デザインの板 頁27）
+   */
+  hero?: HomeHeroData | null;
+  stats?: HomeStats | null;
 };
 
 const NO_CARDS: readonly HomePlaceCard[] = [];
 
-export default function GalleryPageClient({ surface = "home", seasonalSpots = null, entryMap = null, placeCards = NO_CARDS }: Props) {
+export default function GalleryPageClient({ surface = "home", seasonalSpots = null, entryMap = null, placeCards = NO_CARDS, hero = null, stats = null }: Props) {
   const { locale, labels } = useLocale();
   const { showToast } = useToast();
   const { photos, loaded: photosLoaded, failed: photosFailed, retry: retryPhotos } = usePhotos();
@@ -545,6 +552,27 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
       {!isSearch && renderSubtitle(labels.site?.subtitle)}
     </div>
   );
+  /**
+   * **ログインの前のホームに季節の写真があるとき**の見出し（写真の上に重ねる・デザインの板 頁27 の 27b）。
+   * h1 の文は同じ（サイト名と h1 は owner が決める）で、小さく眉の位置に置く。大きく見せるのは一言（`site.tagline`・`<p>`）
+   */
+  const tagline = labels.site?.tagline ?? [];
+  const subtitleText = Array.isArray(labels.site?.subtitle) ? labels.site!.subtitle.join(" ") : (labels.site?.subtitle ?? "");
+  const heroHeading = (
+    <div data-testid="home-hero-heading">
+      <h1 id="site-title" className="font-serif font-bold m-0 text-white/85 text-[13px] leading-[1.4] tracking-[0.12em]">
+        {heading}
+      </h1>
+      {tagline.length > 0 && (
+        <p className="font-serif font-bold m-0 mt-2 text-white text-[30px] leading-[1.3] sm:text-[40px] lg:text-[46px]" data-testid="home-tagline">
+          {tagline.map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{line}</React.Fragment>)}
+        </p>
+      )}
+      {subtitleText && (
+        <p id="site-subtitle" className="m-0 mt-2 text-white/85 text-sm leading-normal">{subtitleText}</p>
+      )}
+    </div>
+  );
   /** 一覧が取れなかったときの帯（下には前に見た写真をそのまま出す・空のときは各面の「もう一度」） */
   const offlineBand = photosFailed && !photosLoaded && PHOTOS.length > 0
     ? <OfflineBand locale={loc} onRetry={retryPhotos} />
@@ -569,7 +597,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
             ログインの前のホームは HTML に残る（検索の入口: h1・写真・地図のリンク） */}
         {authLoading && <div {...{ [SHOW_WHEN_SIGNED_IN_ATTR]: "" }} data-testid="home-auth-pending"><MemberHomeSkeleton locale={loc} /></div>}
         <div {...(authLoading ? { [HIDE_WHEN_SIGNED_IN_ATTR]: "" } : {})}>
-        <GuestHome locale={loc} heading={headingBlock} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
+        <GuestHome locale={loc} heading={hero ? heroHeading : headingBlock} hero={hero} stats={stats} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                    placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
                    discover={discoverRail} checking={authLoading} />
         </div>
