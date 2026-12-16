@@ -5,8 +5,9 @@ import { shortPlace } from "./editorialLayout";
  * **ホームの「今週の5枚」**（2026-12-16・デザインの板 頁27 の 27c・ひゃんさん「おすすめどおり」）。
  *
  * 選び方（頁27 の問い4の答え）:
- *   - **運営が選ぶ。** 管理者が写真に付ける「おすすめ」の印（`featured`）のうち、**この7日に付けた（直した）もの**。
- *     印を付けると `updatedAt` が新しくなる（`api/src/photosMutate.ts`）ので、それで「今週」を見分ける。
+ *   - **運営が選ぶ。** 管理者が写真に付ける「おすすめ」の印（`featured`）のうち、**この7日に付けたもの**。
+ *     付けた時刻は `featuredAt` で見る。`updatedAt` は使わない（持ち主が説明を直すだけでも新しくなり、
+ *     何か月も前の印の写真が「運営が選びました」で出てしまう）。
  *     前の週に付けた印が残っていても「今週」とは言わない（`featured.ts` の「多くの週で嘘になる」への答え）
  *   - **選ばれていない週は、いいねの多い公開の写真から自動で選ぶ。** いいねが 0 の写真は選ばない
  *     （0 ばかりだと新着の並びの焼き直しになる）。この形のときは見出しを「みんなに人気の」にして、
@@ -41,6 +42,13 @@ function placeKey(p: Photo): string {
     return place ? `place:${place}` : "";
 }
 
+/** 運営がこの7日に「おすすめ」の印を付けた写真か（`featuredAt` で見る） */
+export function pickedThisWeek(p: Photo, now: number): boolean {
+    if (p.featured !== true) return false;
+    const t = timeOf(p.featuredAt);
+    return t > 0 && t <= now && now - t < WEEK_MS;
+}
+
 function personKey(p: Photo): string {
     return p.userId ?? p.uploadedBy ?? "";
 }
@@ -62,9 +70,8 @@ export function weeklyPicks(photos: readonly Photo[] | null | undefined, now: nu
     };
 
     const hand = visible
-        .filter((p) => p.featured === true)
-        .filter((p) => { const t = timeOf(p.updatedAt); return t > 0 && t <= now && now - t < WEEK_MS; })
-        .sort((a, b) => timeOf(b.updatedAt) - timeOf(a.updatedAt) || a.id.localeCompare(b.id));
+        .filter((p) => pickedThisWeek(p, now))
+        .sort((a, b) => timeOf(b.featuredAt) - timeOf(a.featuredAt) || a.id.localeCompare(b.id));
     for (const p of hand) take(p);
     const handCount = out.length;
 

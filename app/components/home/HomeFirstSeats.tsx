@@ -18,10 +18,10 @@ export default function HomeFirstSeats({ seats, locale }: { seats: Seats | null;
     const en = locale === "en";
     return (
         <section aria-labelledby="home-first-seats" data-testid="home-first-seats" className="pb-7">
-            <SectionHead id="home-first-seats" eyebrow={en ? "Be the first" : "最初の1枚の席"} testId="home-first-seats-head" className="mb-1"
+            <SectionHead id="home-first-seats" eyebrow={en ? "Be the first" : "写真を募集中"} testId="home-first-seats-head" className="mb-1"
                          title={en ? "Your photo could be the first one" : "あなたの1枚が、最初の写真に"} />
             <p className="m-0 mb-3 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                {en ? `${seats.seasonEn} tourist spots that nobody has posted a photo of yet.` : `利用者の写真がまだ無い、${seats.seasonJa}に向く観光スポットです。`}
+                {en ? `${seats.seasonEn} tourist spots that nobody has posted a photo of yet.` : `まだ誰も写真を載せていない、${seats.seasonJa}に向く観光スポットです。`}
             </p>
             <ul className="-mx-4 px-4 sm:mx-0 sm:px-0 m-0 p-0 flex overflow-x-auto no-scrollbar snap-x snap-mandatory" style={{ gap: 10, listStyle: "none" }}
                 data-testid="home-first-seats-list">

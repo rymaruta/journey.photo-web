@@ -473,9 +473,18 @@ describe("ログインの前のホームの最初の画面（季節の写真・2
             expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/?photo=p20");
         });
 
+        it("写真が少なくても、大きく出した写真は下の新着に出さない", () => {
+            photosState.current = { photos: [big(20, { likes: 5 }), ...PHOTOS.slice(0, 3)], loaded: true, failed: false, retry: vi.fn() };
+            render(<UserHero />);
+            expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/?photo=p20");
+            const mosaicIds = within(screen.getByTestId("mosaic")).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
+            expect(mosaicIds).not.toContain("p20");
+            expect(mosaicIds).toHaveLength(3);
+        });
+
         it("今週の厳選の1枚を大きく出したときは、下の今週の5枚から外し、そのことを書く", () => {
             const recent = (days: number) => new Date(BUILT - days * 86400000).toISOString();
-            const ps = [...PHOTOS.map((p, i) => ({ ...p, userId: `x${i}`, location: `別${i}` })), ...[20, 21, 22, 23, 24].map((n, i) => big(n, { featured: true, updatedAt: recent(i + 1) }))];
+            const ps = [...PHOTOS.map((p, i) => ({ ...p, userId: `x${i}`, location: `別${i}` })), ...[20, 21, 22, 23, 24].map((n, i) => big(n, { featured: true, featuredAt: recent(i + 1) }))];
             photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
             render(<UserHero />);
             expect(screen.getByTestId("home-hero-photo").getAttribute("href")).toBe("/?photo=p20");
@@ -485,6 +494,14 @@ describe("ログインの前のホームの最初の画面（季節の写真・2
             expect(within(sec).getByTestId("picks-big").getAttribute("data-photo-id")).toBe("p21");
             expect(within(screen.getByTestId("home-picks-row")).getAllByRole("link")).toHaveLength(3);
         });
+    });
+
+    it("圏外の帯は、大きな写真より上に出す（スクロールしなくても「もう一度」が見える）", () => {
+        photosState.current = { photos: PHOTOS, loaded: false, failed: true, retry: vi.fn() };
+        render(<HeroHome />);
+        const band = screen.getByTestId("home-offline");
+        expect(band.compareDocumentPosition(screen.getByTestId("home-hero")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getAllByTestId("home-offline")).toHaveLength(1);
     });
 
     it("写真が無いとき（hero が null）は前の見出しの形のまま", () => {
@@ -502,7 +519,7 @@ describe("今週の5枚（2026-12-16・デザインの板 頁27 の 27c）", () 
     const withPeople = (ps: ReturnType<typeof photo>[]) => ps.map((p, i) => ({ ...p, userId: `u${i}`, location: `場所${i}` }));
 
     it("運営が今週選んだ写真を、大きく1枚と小さな枠で出し、下の新着からは外す", () => {
-        const ps = withPeople(PHOTOS).map((p, i) => (i >= 7 ? { ...p, featured: true, updatedAt: recent(12 - i) } : p));
+        const ps = withPeople(PHOTOS).map((p, i) => (i >= 7 ? { ...p, featured: true, featuredAt: recent(12 - i) } : p));
         photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
         render(<Picks />);
         const sec = screen.getByTestId("home-picks");
@@ -529,6 +546,16 @@ describe("今週の5枚（2026-12-16・デザインの板 頁27 の 27c）", () 
         expect(sec.textContent).not.toContain("今週");
     });
 
+    it("最初に描いたときの5枚から変えない（あとで届いたいいねの数で入れ替えない）", () => {
+        const ps = withPeople(PHOTOS).map((p, i) => ({ ...p, likes: 20 - i }));
+        photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
+        const { rerender } = render(<Picks />);
+        const before = within(screen.getByTestId("home-picks")).getByTestId("picks-big").getAttribute("data-photo-id");
+        photosState.current = { photos: ps.map((p, i) => ({ ...p, likes: i + 1 })), loaded: true, failed: false, retry: vi.fn() };
+        rerender(<Picks />);
+        expect(within(screen.getByTestId("home-picks")).getByTestId("picks-big").getAttribute("data-photo-id")).toBe(before);
+    });
+
     it("選べる写真が3枚に満たなければ節ごと出さない（いいね 0 の写真だけの今は出ない）", () => {
         render(<Picks />);
         expect(screen.queryByTestId("home-picks")).toBeNull();
@@ -552,7 +579,7 @@ describe("最初の1枚の席（2026-12-16・デザインの板 頁27 の 27c）
         render(<Seats />);
         const sec = screen.getByTestId("home-first-seats");
         expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("あなたの1枚が、最初の写真に");
-        expect(sec.textContent).toContain("利用者の写真がまだ無い、冬に向く観光スポットです。");
+        expect(sec.textContent).toContain("まだ誰も写真を載せていない、冬に向く観光スポットです。");
         const items = within(screen.getByTestId("home-first-seats-list")).getAllByRole("listitem");
         expect(items).toHaveLength(2);
         expect(within(items[0]).getByRole("link", { name: "妙高山" }).getAttribute("href")).toBe("/spots/myoko-san");
