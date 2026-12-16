@@ -33,18 +33,10 @@ const { requireEnv } = require("./lib/env");
 const TARGET_STATUS = "UNCONFIRMED";
 const DEFAULT_OLDER_THAN_DAYS = 7;
 
-/** ログに生のメールを残さない（GitHub のログは private だが、残す理由も無い） */
-function maskEmail(email) {
-    const s = String(email ?? "");
-    const at = s.indexOf("@");
-    if (at <= 0) return s ? "***" : "(なし)";
-    return `${s[0]}***${s.slice(at)}`;
-}
-
 /**
  * 誰を消すかを決める（純関数・テスト可能）。
  *
- * @param users [{ username, status, createdAt(Date|string), email, hasProfile }]
+ * @param users [{ username, status, createdAt(Date|string), hasProfile }]
  * @returns { deletable: [...], skipped: [{ username, reason }] }
  */
 function planPurge({ users, olderThanDays = DEFAULT_OLDER_THAN_DAYS, now = Date.now() }) {
@@ -122,7 +114,6 @@ async function main() {
                 username: u.Username,
                 status: u.UserStatus,
                 createdAt: u.UserCreateDate,
-                email: (u.Attributes ?? []).find((a) => a.Name === "email")?.Value,
             });
         }
         token = res.PaginationToken;
@@ -139,15 +130,17 @@ async function main() {
 
     const plan = planPurge({ users: all, olderThanDays });
     console.log(`[purge] 消す対象: ${plan.deletable.length}人`);
-    for (const u of plan.deletable) {
-        console.log(`           ${u.username}  ${maskEmail(u.email)}  登録 ${u.createdAt instanceof Date ? u.createdAt.toISOString() : u.createdAt}`);
+    // 2026-12-16: 公開リポジトリのログはだれでも読めるので、ID とメール（伏せた形も）は出さない。
+    // 消す相手は planPurge が決めるので、ログで人を見分ける必要は無い
+    for (const [i, u] of plan.deletable.entries()) {
+        console.log(`           ${i + 1}. 登録 ${u.createdAt instanceof Date ? u.createdAt.toISOString() : u.createdAt}`);
     }
     // **飛ばした理由も全部出す。** 出さないと「0人でした」が
     // 「本当に0人」なのか「全部弾いた」なのか読み手に分からない
     const notableSkips = plan.skipped.filter((s) => !s.reason.startsWith("状態が"));
     if (notableSkips.length) {
         console.log(`[purge] 飛ばした（状態が ${TARGET_STATUS} 以外を除く）: ${notableSkips.length}人`);
-        for (const s of notableSkips) console.log(`           ${s.username}: ${s.reason}`);
+        for (const [i, s] of notableSkips.entries()) console.log(`           ${i + 1}. ${s.reason}`);
     }
 
     if (!apply) {
@@ -165,7 +158,7 @@ async function main() {
             await idp.send(new AdminDeleteUserCommand({ UserPoolId: poolId, Username: u.username }));
             done++;
         } catch (e) {
-            failed.push(`${u.username}: ${e.name}`);
+            failed.push(e.name);
         }
     }
     console.log(`[purge] 消しました: ${done}人`);
@@ -177,7 +170,7 @@ async function main() {
     }
 }
 
-module.exports = { planPurge, maskEmail, TARGET_STATUS, DEFAULT_OLDER_THAN_DAYS };
+module.exports = { planPurge, TARGET_STATUS, DEFAULT_OLDER_THAN_DAYS };
 if (require.main === module) {
     main().catch((e) => { console.error(e); process.exit(1); });
 }
