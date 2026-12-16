@@ -22,8 +22,10 @@ const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock("../../../lib/utils/api", () => ({ userFetch: fetchMock }));
 
 import SaveSpotButton from "../SaveSpotButton";
+import { resetGuestSpotMigrationForTest } from "../../../lib/hooks/useSavedSpots";
+import ToastContainer from "../Toast";
 
-const render = (ui: React.ReactElement) => rtlRender(<ToastProvider>{ui}</ToastProvider>);
+const render = (ui: React.ReactElement) => rtlRender(<ToastProvider>{ui}<ToastContainer /></ToastProvider>);
 const ok = (slugs: string[]) => ({ ok: true, json: async () => ({ slugs }) });
 
 beforeEach(() => {
@@ -114,10 +116,10 @@ describe("行きたいボタン", () => {
         expect(container.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag-filled");
     });
 
-    it("🔴 未ログインの丸い札（ログインへのリンク）も旗", async () => {
+    it("🔴 未ログインの丸い札も旗", async () => {
         auth.isAuthenticated = false;
         const { container } = render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        await screen.findByTestId("wish-signup-link");
+        await screen.findByRole("button", { name: "行きたい" });
         expect(container.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag");
     });
 
@@ -155,77 +157,101 @@ describe("行きたいボタン", () => {
         });
     });
 
-    // 2026-11-24（#432）: ログインの頁ではなく**登録の頁へ直に**。戻り先に合言葉を載せる
-    it("未ログインなら登録の頁へのリンク（戻り先は今の頁＋合言葉）を出し、聞きに行かない", () => {
-        auth.isAuthenticated = false;
-        window.history.replaceState({}, "", "/spots/fushimi-inari-taisha");
-        render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        const link = screen.getByRole("link", { name: "行きたい" });
-        const u = new URL(link.getAttribute("href")!, "https://x.invalid");
-        expect(u.pathname).toBe("/signup");
-        expect(u.searchParams.get("via")).toBe("wish");
-        expect(u.searchParams.get("next")).toMatch(/^\/spots\/fushimi-inari-taisha\?wishAfterLogin=[0-9a-z]+$/);
-        expect(fetchMock).not.toHaveBeenCalled();
-    });
 });
 
-// 登録のあとで1回だけ「行きたい」に入れる（2026-11-24・札 journey.photo-ios#432）
-describe("行きたいから登録へ（登録のあとで1回だけ保存）", () => {
+// 2026-12-16 判断（板の頁27d）: 未ログインの「行きたい」はこの端末に残し、登録したらアカウントへ移す
+describe("未ログインの「行きたい」（この端末に残す）", () => {
+    const stored = () => JSON.parse(localStorage.getItem("jp.guestSpots") ?? "null");
     beforeEach(() => {
-        sessionStorage.clear();
+        localStorage.clear();
+        resetGuestSpotMigrationForTest();
+        auth.isAuthenticated = false;
         window.history.replaceState({}, "", "/spots/fushimi-inari-taisha");
     });
 
-    it("押した瞬間に、このタブへ鍵とスポット（名前・絵・地名）を書く", () => {
-        auth.isAuthenticated = false;
+    it("押すとこの端末に入り、知らせから登録と一覧へ行ける。サーバーには聞かない", async () => {
         render(<SaveSpotButton slug="fushimi-inari-taisha" name="伏見稲荷大社" locale="ja" kind="spot" variant="tile"
             image="/images/spots/f.jpg" place="京都府 京都市伏見区" />);
-        const link = screen.getByRole("link", { name: "行きたい" });
-        link.addEventListener("click", (e) => e.preventDefault());
-        link.click();
-        const mark = JSON.parse(sessionStorage.getItem("jp.wishAfterLogin")!);
-        const nonce = new URL(new URL(link.getAttribute("href")!, "https://x.invalid").searchParams.get("next")!, "https://x.invalid").searchParams.get("wishAfterLogin");
-        expect(mark).toEqual(expect.objectContaining({ k: "SPOT-fushimi-inari-taisha", n: nonce, s: { name: "伏見稲荷大社", image: "/images/spots/f.jpg", place: "京都府 京都市伏見区" } }));
-    });
-
-    it("戻ってきた頁で印が合えば1回だけ保存し、印と URL の合言葉を消す", async () => {
-        sessionStorage.setItem("jp.wishAfterLogin", JSON.stringify({ k: "SPOT-fushimi-inari-taisha", n: "n1", at: Date.now(), s: { name: "伏見稲荷大社" } }));
-        window.history.replaceState({}, "", "/spots/fushimi-inari-taisha?wishAfterLogin=n1");
-        fetchMock.mockResolvedValueOnce(ok([]));
-        fetchMock.mockResolvedValueOnce(ok(["SPOT-fushimi-inari-taisha"]));
-        render(<SaveSpotButton slug="fushimi-inari-taisha" name="伏見稲荷大社" locale="ja" kind="spot" variant="tile" />);
+        const btn = screen.getByRole("button", { name: "行きたい" });
+        btn.click();
         await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        expect(stored()).toEqual([{ k: "SPOT-fushimi-inari-taisha", name: "伏見稲荷大社", image: "/images/spots/f.jpg", place: "京都府 京都市伏見区" }]);
+        expect(await screen.findByText("行きたい場所に入れました")).toBeTruthy();
+        expect(screen.getByText("この端末に残ります。新規登録すると、ほかの端末でも見られます")).toBeTruthy();
+        const signup = new URL(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")!, "https://x.invalid");
+        expect(signup.pathname).toBe("/signup");
+        expect(signup.searchParams.get("next")).toBe("/spots/fushimi-inari-taisha");
+        expect(signup.searchParams.get("via")).toBe("wish");
+        expect(screen.getByRole("link", { name: "行きたい場所を見る" }).getAttribute("href")).toBe("/saved-spots");
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("もう一度押すと外れる", async () => {
+        localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-a" }]));
+        render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
+        screen.getByRole("button", { name: "保存済み" }).click();
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい" })).toBeTruthy());
+        expect(localStorage.getItem("jp.guestSpots")).toBeNull();
+    });
+
+    it("50か所でいっぱいなら入れず、そう知らせる（黙って古いものを消さない）", async () => {
+        localStorage.setItem("jp.guestSpots", JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ k: `SPOT-s${i}` }))));
+        render(<SaveSpotButton slug="new" name="new" locale="ja" kind="spot" />);
+        screen.getByRole("button", { name: "行きたい" }).click();
+        expect(await screen.findByText("この端末に残せるのは 50 か所までです。新規登録すると、もっと残せます。")).toBeTruthy();
+        expect(stored()).toHaveLength(50);
+        expect(stored().some((s: { k: string }) => s.k === "SPOT-new")).toBe(false);
+    });
+
+    it("ログインしたら、端末の分を古い順にアカウントへ送り、端末から消す", async () => {
+        localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-b" }, { k: "SPOT-a" }]));
+        auth.isAuthenticated = true;
+        let server: string[] = [];
+        fetchMock.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
+            if (init?.method === "POST") server = [...server, JSON.parse(init.body!).slug];
+            return ok(server);
+        });
+        render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        const posts = fetchMock.mock.calls.filter((c) => c[1]?.method === "POST").map((c) => JSON.parse(c[1].body).slug);
+        expect(posts).toEqual(["SPOT-a", "SPOT-b"]);
+        expect(localStorage.getItem("jp.guestSpots")).toBeNull();
+    });
+
+    // 移している途中に別の頁を開いても、移す前の一覧を「決まったもの」として出さない
+    it("🔴 移している途中に組まれた別のボタンは押させず、終わったら引き直す", async () => {
+        localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-b" }, { k: "SPOT-a" }]));
+        auth.isAuthenticated = true;
+        let server: string[] = [];
+        let release: () => void = () => {};
+        const gate = new Promise<void>((r) => { release = r; });
+        fetchMock.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
+            if (init?.method === "POST") {
+                await gate;
+                server = [...server, JSON.parse(init.body!).slug];
+            }
+            return ok(server);
+        });
+        const first = render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
+        await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[1]?.method === "POST")).toBe(true));
+        first.unmount();
+        render(<SaveSpotButton slug="b" name="b" locale="ja" kind="spot" />);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(screen.getByRole("button", { name: "読み込み中…" })).toBeDisabled();
+        release();
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+    });
+
+    it("送れなかった分は端末へ戻し、続けて送り直さない", async () => {
+        localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-a" }]));
+        auth.isAuthenticated = true;
+        fetchMock.mockImplementation(async (url: string, init?: { method?: string }) =>
+            init?.method === "POST" ? { ok: false, json: async () => ({}) } : ok([]));
+        render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい" })).toBeTruthy());
+        await new Promise((r) => setTimeout(r, 20));
         expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST")).toHaveLength(1);
-        expect(sessionStorage.getItem("jp.wishAfterLogin")).toBeNull();
-        expect(window.location.search).toBe("");
-    });
-
-    it("外から付けた合言葉だけでは保存しない（このタブの印が無い・別の鍵）", async () => {
-        window.history.replaceState({}, "", "/spots/fushimi-inari-taisha?wishAfterLogin=n1");
-        fetchMock.mockResolvedValue(ok([]));
-        const { unmount } = render(<SaveSpotButton slug="fushimi-inari-taisha" name="伏見稲荷大社" locale="ja" kind="spot" variant="tile" />);
-        await screen.findByRole("button", { name: "行きたい" });
-        await new Promise((r) => setTimeout(r, 0));
-        expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST")).toHaveLength(0);
-        expect(window.location.search).toBe("");
-        unmount();
-        sessionStorage.setItem("jp.wishAfterLogin", JSON.stringify({ k: "SPOT-other", n: "n2", at: Date.now(), s: { name: "x" } }));
-        window.history.replaceState({}, "", "/spots/fushimi-inari-taisha?wishAfterLogin=n2");
-        render(<SaveSpotButton slug="fushimi-inari-taisha" name="伏見稲荷大社" locale="ja" kind="spot" variant="tile" />);
-        await screen.findByRole("button", { name: "行きたい" });
-        await new Promise((r) => setTimeout(r, 0));
-        expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST")).toHaveLength(0);
-    });
-
-    it("もう入っていたら外さない（押し直しにならない）", async () => {
-        sessionStorage.setItem("jp.wishAfterLogin", JSON.stringify({ k: "SPOT-fushimi-inari-taisha", n: "n1", at: Date.now(), s: { name: "伏見稲荷大社" } }));
-        window.history.replaceState({}, "", "/spots/fushimi-inari-taisha?wishAfterLogin=n1");
-        fetchMock.mockResolvedValue(ok(["SPOT-fushimi-inari-taisha"]));
-        render(<SaveSpotButton slug="fushimi-inari-taisha" name="伏見稲荷大社" locale="ja" kind="spot" variant="tile" />);
-        await screen.findByRole("button", { name: "保存済み" });
-        await new Promise((r) => setTimeout(r, 0));
-        expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST" || c[1]?.method === "DELETE")).toHaveLength(0);
-        expect(sessionStorage.getItem("jp.wishAfterLogin")).toBeNull();
+        expect(JSON.parse(localStorage.getItem("jp.guestSpots")!)).toEqual([{ k: "SPOT-a" }]);
     });
 });
 
@@ -237,13 +263,11 @@ describe("行きたいボタンの数え方（wish_tap）", () => {
         (window as unknown as { gtag?: unknown }).gtag = gtag;
     });
 
-    it("未ログインで押す → signed_in=0・リンクに via=wish（登録の画面まで運ぶ印）", () => {
+    it("未ログインで押す → signed_in=0", () => {
+        localStorage.clear();
         auth.isAuthenticated = false;
         render(<SaveSpotButton slug="hanauma-bay" name="ハナウマ湾" locale="ja" kind="spot" />);
-        const link = screen.getByRole("link", { name: "行きたい" });
-        expect(link.getAttribute("href")).toContain("via=wish");
-        link.addEventListener("click", (e) => e.preventDefault());
-        link.click();
+        screen.getByRole("button", { name: "行きたい" }).click();
         expect(gtag).toHaveBeenCalledWith("event", "wish_tap", expect.objectContaining({ signed_in: 0, kind: "spot" }));
         // slug は送らない
         expect(JSON.stringify(gtag.mock.calls)).not.toContain("hanauma");

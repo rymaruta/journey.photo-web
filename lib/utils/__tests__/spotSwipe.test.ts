@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
-    addSwipeSeen, addSwipeWant, buildSwipeDeck, handOffSwipeWants, parseSwipeDeck, readSwipeSeen, readSwipeWants,
-    removeSwipeWant, showsSwipePause, shuffleDeck, SWIPE_SEEN_MAX, SWIPE_WANT_MAX, SWIPE_WANTS_KEY, type SwipeCard,
+    addSwipeSeen, buildSwipeDeck, parseSwipeDeck, readSwipeSeen,
+    showsSwipePause, shuffleDeck, SWIPE_SEEN_MAX, type SwipeCard,
 } from "../spotSwipe";
 
 // 撮影スポットを払う（`/swipe`・2026-11-11）。iOS の `SpotSwipe` と同じ規則・端末の控えは撮影スポットの鍵だけ
@@ -53,24 +53,7 @@ describe("札の山", () => {
     });
 });
 
-describe("端末の控え（観光スポットの鍵だけ・最大40）", () => {
-    it("足す・外す・上限で止める（黙って古いものを消さない）", () => {
-        for (let i = 0; i < SWIPE_WANT_MAX; i++) expect(addSwipeWant(`s${i}`)).toBe(true);
-        expect(addSwipeWant("over")).toBe(false);
-        expect(readSwipeWants()).toHaveLength(SWIPE_WANT_MAX);
-        expect(readSwipeWants()[0]).toBe("SPOT-s0");
-        expect(addSwipeWant("s3"), "もう入っているものは足せた扱い").toBe(true);
-        removeSwipeWant("SPOT-s0");
-        expect(readSwipeWants()).not.toContain("SPOT-s0");
-    });
-
-    it("観光スポットの鍵でない値・壊れた値は読まない", () => {
-        window.localStorage.setItem(SWIPE_WANTS_KEY, JSON.stringify(["SPOT-a", "パリ", 3, "SPOT-", "SPOT-a"]));
-        expect(readSwipeWants()).toEqual(["SPOT-a"]);
-        window.localStorage.setItem(SWIPE_WANTS_KEY, "{not json");
-        expect(readSwipeWants()).toEqual([]);
-    });
-
+describe("見た札の控え（観光スポットの鍵だけ）", () => {
     it("見た札は新しい順に上限まで", () => {
         for (let i = 0; i < SWIPE_SEEN_MAX + 3; i++) addSwipeSeen(`s${i}`);
         const seen = readSwipeSeen();
@@ -82,29 +65,9 @@ describe("端末の控え（観光スポットの鍵だけ・最大40）", () =>
         const orig = Storage.prototype.setItem;
         Storage.prototype.setItem = () => { throw new Error("QuotaExceeded"); };
         try {
-            expect(() => addSwipeWant("a")).not.toThrow();
             expect(() => addSwipeSeen("a")).not.toThrow();
         } finally {
             Storage.prototype.setItem = orig;
         }
-    });
-});
-
-describe("ログインのあとに移す", () => {
-    it("送れた鍵から消す・失敗したら残りは次の回", async () => {
-        addSwipeWant("a");
-        addSwipeWant("b");
-        addSwipeWant("c");
-        const sent: string[] = [];
-        const result = await handOffSwipeWants(async (key) => {
-            sent.push(key);
-            return key !== "SPOT-b";
-        });
-        expect(sent).toEqual(["SPOT-a", "SPOT-b"]);
-        expect(result).toEqual({ moved: 1, left: 2 });
-        expect(readSwipeWants()).toEqual(["SPOT-b", "SPOT-c"]);
-        const again = await handOffSwipeWants(async () => true);
-        expect(again).toEqual({ moved: 2, left: 0 });
-        expect(window.localStorage.getItem(SWIPE_WANTS_KEY), "送り終えたら消す").toBeNull();
     });
 });
