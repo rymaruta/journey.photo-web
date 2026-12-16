@@ -77,7 +77,7 @@ export default function SongFullLengthField({ title, artist, youtubeId, youtubeS
                 placeholder={en ? "Paste a YouTube link" : "YouTube のリンクを貼る"}
                 aria-label={en ? "YouTube link" : "YouTube のリンク"}
                 aria-invalid={linkBad}
-                className="w-full rounded-lg bg-white/5 ring-1 ring-line px-3 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-hidden focus:ring-accent"
+                className="w-full rounded-field bg-surface-2 ring-1 ring-line px-3 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-hidden focus:ring-accent"
             />
             {linkBad && (
                 <p className="text-[12px] text-danger" role="alert">
@@ -99,7 +99,7 @@ export default function SongFullLengthField({ title, artist, youtubeId, youtubeS
                             }}
                             placeholder="1:12"
                             aria-invalid={startBad}
-                            className="w-24 rounded-lg bg-white/5 ring-1 ring-line px-2.5 py-2 text-sm text-white tabular-nums placeholder:text-white/40 focus:outline-hidden focus:ring-accent"
+                            className="w-24 rounded-field bg-surface-2 ring-1 ring-line px-2.5 py-2 text-sm text-white tabular-nums placeholder:text-white/40 focus:outline-hidden focus:ring-accent"
                         />
                         <span className="text-text-3">{en ? "Empty starts from the top" : "空なら頭から"}</span>
                     </label>
