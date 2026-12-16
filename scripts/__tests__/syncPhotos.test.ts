@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 // **ブロックの印のキーは書く側（`block.ts` が使う `blockMarkerId`）から作る。**
 // 手書きにすると、書く側の形が変わっても sync のふるいと試験がそろって古いまま緑になる
 import * as blockCheck from "../../api-user/src/blockCheck";
@@ -264,5 +266,25 @@ describe("pruneInspiredBy: 公開JSONの inspiredBy", () => {
         const { blocksId, blockedById } = blockCheck;
         const ids = blockMarkerIds([{ id: blockMarkerId("a", "b") }, { id: blocksId("a") }, { id: blockedById("b") }, { id: "p1", src: "s" }, null]);
         expect([...ids]).toEqual([blockMarkerId("a", "b")]);
+    });
+});
+
+// Web のトップの大きな写真の設定（`sitehero#web`）。ビルドに出すのは設定の4つだけ（変えた人や時刻は出さない）
+describe("siteHeroFields", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { siteHeroFields, SITE_HERO_ID } = require("../sync-photos-from-ddb.js");
+    // api-user のソースを import しない（ルートの型検査が api-user の中まで辿り、CI に無い aws-lambda の型で落ちた・2026-12-16）。
+    // 字で読んで突き合わせる
+    it("行の id は api-user と同じ", () => {
+        const src = readFileSync(path.join(__dirname, "../../api-user/src/siteHero.ts"), "utf8");
+        expect(src).toContain(`export const SITE_HERO_ID = "${SITE_HERO_ID}";`);
+    });
+    it("mode、photoId、scope、ownerId だけを写し、updatedBy と updatedAt は落とす", () => {
+        expect(siteHeroFields({ id: SITE_HERO_ID, mode: "random", scope: "mine", ownerId: "u1", updatedAt: "t", updatedBy: "u1" }))
+            .toEqual({ mode: "random", scope: "mine", ownerId: "u1" });
+    });
+    it("行が無い、または文字でない欄は空", () => {
+        expect(siteHeroFields(undefined)).toEqual({});
+        expect(siteHeroFields({ mode: 3, photoId: null })).toEqual({});
     });
 });
