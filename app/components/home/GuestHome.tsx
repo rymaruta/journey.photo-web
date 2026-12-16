@@ -21,6 +21,8 @@ import HomeMoreRows from "./HomeMoreRows";
 import HomeHero from "./HomeHero";
 import HomeWeeklyPicks, { useWeeklyPicks } from "./HomeWeeklyPicks";
 import HomeFirstSeats from "./HomeFirstSeats";
+import { homeHeroPhoto } from "@/lib/utils/homeHeroPhoto";
+import { picksWithoutHero } from "@/lib/utils/weeklyPicks";
 import type { HomeHeroData, HomeStats, HomeFirstSeats as FirstSeats } from "@/lib/data/homeHero";
 
 /** 最初の写真のひと回り（大きく1枚 → 2枚 → 2枚）。この後ろに場所の札が来る */
@@ -93,15 +95,22 @@ export default function GuestHome({ locale, heading, hero = null, stats = null, 
     checking?: boolean;
 }) {
     const en = locale === "en";
-    // 今週の5枚（頁27 の 27c）。選んだ写真は下の新着から外す（同じ画面に同じ写真を2度出さない）
-    const picks = useWeeklyPicks(photos, builtAt);
+    // 最初の画面に大きく出す利用者の写真（ひゃんさん「ドカンとユーザの写真」）。
+    // **最初に描いたときに決めて、あとは変えない**（ビルドの時刻と、HTML に入った写真で選ぶ。後から届いた写真で
+    // 大きな写真が入れ替わると、いちばん目立つ所がちらつく）。季節に合う写真が無ければ観光スポットの写真のまま
+    const [heroPhoto] = React.useState(() => (hero ? homeHeroPhoto(photos, builtAt, hero.season) : null));
+    const heroId = heroPhoto?.photo.id ?? null;
+    // 今週の5枚（頁27 の 27c）。大きな写真は外し、選んだ写真は下の新着から外す（同じ画面に同じ写真を2度出さない）
+    const rawPicks = useWeeklyPicks(photos, builtAt);
+    const picks = React.useMemo(() => picksWithoutHero(rawPicks, heroId), [rawPicks, heroId]);
     const newest = React.useMemo(() => {
-        if (!picks) return photos;
-        const picked = new Set(picks.photos.map((p) => p.id));
+        const picked = new Set((picks?.photos ?? []).map((p) => p.id));
+        if (heroId) picked.add(heroId);
+        if (picked.size === 0) return photos;
         const left = photos.filter((p) => !picked.has(p.id));
         // 外すと新着のひと回りに満たないときは外さない（新着が空や数枚になるより、重なる方がまし）
         return left.length >= GUEST_FIRST_RING ? left : photos;
-    }, [photos, picks]);
+    }, [photos, picks, heroId]);
     const first = newest.slice(0, GUEST_FIRST_RING) as Photo[];
     const rest = newest.slice(GUEST_FIRST_RING);
     const few = newest.length > 0 && newest.length < GUEST_FIRST_RING;
@@ -148,7 +157,7 @@ export default function GuestHome({ locale, heading, hero = null, stats = null, 
         <div data-testid="home-guest">
             {hero && (
                 <div className="mb-7">
-                    <HomeHero hero={hero} stats={stats} heading={heading} locale={locale} />
+                    <HomeHero hero={hero} photo={heroPhoto} stats={stats} heading={heading} locale={locale} />
                     <div className="max-w-xl mx-auto lg:mx-0">{cta}</div>
                 </div>
             )}

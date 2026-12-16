@@ -77,3 +77,22 @@ export function weeklyPicks(photos: readonly Photo[] | null | undefined, now: nu
     const mode = handCount === 0 ? "auto" : handCount === out.length ? "hand" : "mixed";
     return { mode, photos: out, handCount };
 }
+
+/**
+ * 最初の画面に大きく出した写真を「今週の5枚」から外す（同じ写真を続けて2度見せない）。
+ *
+ * 外したときは `heroIncluded: true` にして、見出しの枚数は外す前の数のまま数える
+ * （「今週の5枚」のうち1枚は、いちばん上の大きな写真という扱い。下の説明の文で伝える）。
+ * 外して残りが `WEEKLY_PICKS_MIN` に満たないときは節ごと出さない（大きく1枚と小さな1枠だけの形にしない）
+ */
+export type ShownWeeklyPicks = WeeklyPicks & { heroIncluded: boolean; total: number };
+
+export function picksWithoutHero(picks: WeeklyPicks | null, heroId: string | null | undefined): ShownWeeklyPicks | null {
+    if (!picks) return null;
+    const total = picks.photos.length;
+    if (!heroId || !picks.photos.some((p) => p.id === heroId)) return { ...picks, heroIncluded: false, total };
+    const photos = picks.photos.filter((p) => p.id !== heroId);
+    if (photos.length < WEEKLY_PICKS_MIN) return null;
+    // `mode` と `handCount` は外す前のまま（説明の文は大きな写真も入れた5枚について言う）
+    return { mode: picks.mode, photos, handCount: picks.handCount, heroIncluded: true, total };
+}
