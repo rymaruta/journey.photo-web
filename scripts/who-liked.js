@@ -1,25 +1,25 @@
 /**
- * who-liked.js — 自分の写真にいいねした人を特定する（読み取り専用）。
+ * who-liked.js — 自分の写真にいいねした人の数と、人ごとの件数を出す（読み取り専用）。
  *
  * 通知には「誰が」の情報が名前しか残っておらず、しかも名前未設定の人は
  * 既定名で表示されるため、通知からは相手にたどり着けない。
  * いいね自体は like#{photoId}#{userId} という行で1件ずつ記録されているので、
- * そこから userId を引いてプロフィールのURLを出す。
+ * そこから人ごとの件数と最後の日を出す。
+ *
+ * 2026-12-16: 公開リポジトリのログはだれでも読めるので、いいねした人の表示名・@ユーザー名・
+ * プロフィールの URL（userId）は出さない。出すのは人数と、人ごとの件数と日付だけ。
  *
  * 表示するのは指定したユーザーの写真に対するいいねだけ。
  * OWNER_USER_ID は必須。未指定で全員分を出すと、CIログに全ユーザーの
  * 表示名・@ユーザー名・いいね関係が並んでしまう。
  */
 
-const { DynamoDBClient, ScanCommand, GetItemCommand } = require("@aws-sdk/client-dynamodb");
+const { DynamoDBClient, ScanCommand } = require("@aws-sdk/client-dynamodb");
 const { marshall, unmarshall } = require("@aws-sdk/util-dynamodb");
 const { requireEnv } = require("./lib/env");
 
 const REGION = "ap-northeast-1";
 const PHOTOS_TABLE = requireEnv("PHOTOS_TABLE");
-const USERS_TABLE = requireEnv("USERS_TABLE");
-// 本番URLへのフォールバックは置かない（CLAUDE.md）。ワークフローが環境ごとの値を渡す
-const SITE_URL = requireEnv("SITE_URL").replace(/\/$/, "");
 // 対象ユーザーの userId。必須。
 const OWNER_ID = (process.env.OWNER_USER_ID || "").trim();
 
@@ -75,22 +75,9 @@ async function scanAll(params) {
     }
 
     console.log(`\nいいねした人: ${byUser.size}人`);
-    for (const [uid, info] of [...byUser.entries()].sort((a, b) => b[1].last.localeCompare(a[1].last))) {
-        let name = "(プロフィール未作成)";
-        try {
-            const res = await ddb.send(new GetItemCommand({
-                TableName: USERS_TABLE,
-                Key: marshall({ userId: uid }),
-                ProjectionExpression: "displayName, username",
-            }));
-            if (res.Item) {
-                const p = unmarshall(res.Item);
-                name = p.displayName || (p.username ? `@${p.username}` : "(名前未設定)");
-            }
-        } catch { /* 取得できなければ未作成扱い */ }
-        console.log(`\n  ${name}`);
-        console.log(`    いいね ${info.count}件 / 最終 ${info.last || "不明"}`);
-        console.log(`    プロフィール: ${SITE_URL}/users/${encodeURIComponent(uid)}`);
+    const rows = [...byUser.values()].sort((a, b) => b.last.localeCompare(a.last));
+    for (const [i, info] of rows.entries()) {
+        console.log(`  ${i + 1}. いいね ${info.count}件 / 最終 ${info.last || "不明"}`);
     }
 
     if (byUser.size === 0) console.log("（まだ誰からもいいねされていません）");
