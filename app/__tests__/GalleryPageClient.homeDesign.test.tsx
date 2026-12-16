@@ -355,3 +355,82 @@ describe("ログインを確かめている間（静的な HTML と同じ）", (
         expect(screen.getByTestId("home-guest").closest("[data-hide-when-signed-in]")).toBeNull();
     });
 });
+
+describe("ログインの前のホームの最初の画面（季節の写真・2026-12-16 デザインの板 頁27）", () => {
+    const HERO = {
+        season: "winter" as const, href: "/spots/jigokudani-yaen", name: "地獄谷野猿公苑", area: "長野県",
+        src: "/images/spots/jigokudani-yaen.jpg", alt: "地獄谷野猿公苑",
+        credit: { author: "Yosemite", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/" },
+        chips: [
+            { label: "雪景色", labelEn: "Snow scenery", href: "/spots/snow" },
+            { label: "冬の観光スポット", labelEn: "Winter spots", href: "/spots/season/winter" },
+            { label: "地図から探す", labelEn: "Find on the map", href: "/map" },
+        ],
+    };
+    const STATS = { spots: 7250, countries: 63, prefectures: 47 };
+    const HeroHome = (p: { stats?: typeof STATS | null }) => (
+        <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} hero={HERO} stats={p.stats === undefined ? STATS : p.stats} />
+    );
+
+    it("h1 の文は変えず、写真の上に重ねる。一言は明朝の段落（見出しではない）", () => {
+        render(<HeroHome />);
+        const hero = screen.getByTestId("home-hero");
+        const h1 = screen.getByRole("heading", { level: 1 });
+        expect(h1.textContent).toBe("みんなの旅の写真");
+        expect(hero.contains(h1)).toBe(true);
+        expect(document.querySelectorAll("h1")).toHaveLength(1);
+        expect(h1.className).toContain("font-serif");
+        // 一言は labels に無い（このモック）ときは出さない。サイトの看板（副文）は出す
+        expect(within(hero).getByText("旅先の写真を見て、行きたい観光スポットを探せます。").id).toBe("site-subtitle");
+    });
+
+    it("写真と名前は観光スポットの頁へ。読み上げとキーボードは名前のリンクだけ（同じリンクを2度読ませない）", () => {
+        render(<HeroHome />);
+        const photoLink = screen.getByTestId("home-hero-photo");
+        expect(photoLink.getAttribute("href")).toBe("/spots/jigokudani-yaen");
+        expect(photoLink.getAttribute("aria-hidden")).toBe("true");
+        expect(photoLink.getAttribute("tabindex")).toBe("-1");
+        const img = photoLink.querySelector("img")!;
+        expect(img.getAttribute("src")).toBe("/images/spots/jigokudani-yaen.jpg");
+        expect(img.getAttribute("fetchpriority")).toBe("high");
+        const caption = screen.getByTestId("home-hero-caption");
+        expect(within(caption).getByRole("link", { name: "地獄谷野猿公苑" }).getAttribute("href")).toBe("/spots/jigokudani-yaen");
+        expect(caption.textContent).toContain("（長野県）");
+        // 出典（作者とライセンス）
+        expect(caption.textContent).toContain("Yosemite");
+        expect(within(caption).getByRole("link", { name: "CC BY-SA 3.0" })).toBeTruthy();
+    });
+
+    it("検索は「探す」へ、近道のチップは 44px の高さで3つ", () => {
+        render(<HeroHome />);
+        expect(screen.getByTestId("home-hero-search").getAttribute("href")).toBe("/search");
+        const chips = within(screen.getByTestId("home-hero-chips")).getAllByRole("link");
+        expect(chips.map((c) => c.getAttribute("href"))).toEqual(["/spots/snow", "/spots/season/winter", "/map"]);
+        for (const c of chips) expect(c.style.minHeight).toBe("44px");
+    });
+
+    it("数は写真の下に、区切り記号なしで3つ。数えられなかったら行ごと出さない", () => {
+        const { unmount } = render(<HeroHome />);
+        const stats = screen.getByTestId("home-stats");
+        // 読み上げは「観光スポット 7,250」の順（dt → dd）。見た目は数が上（flex-col-reverse）
+        expect(stats.textContent).toBe("観光スポット7,250国と地域63都道府県47");
+        unmount();
+        render(<HeroHome stats={null} />);
+        expect(screen.queryByTestId("home-stats")).toBeNull();
+    });
+
+    it("並びは 写真 → 数 → 新規登録 → みんなの写真。写真がいちばん大きな絵なので、下の写真の並びは先に読まない", () => {
+        render(<HeroHome />);
+        const order = ["home-hero", "home-stats", "home-cta", "home-latest"].map((id) => screen.getByTestId(id));
+        for (let i = 1; i < order.length; i++) {
+            expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `${i}`).toBeTruthy();
+        }
+    });
+
+    it("写真が無いとき（hero が null）は前の見出しの形のまま", () => {
+        render(<Home />);
+        expect(screen.queryByTestId("home-hero")).toBeNull();
+        expect(screen.getByRole("heading", { level: 1 }).closest("[data-testid=home-hero]")).toBeNull();
+        expect(screen.getByTestId("home-cta")).toBeTruthy();
+    });
+});
