@@ -20,6 +20,8 @@
 const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
 const { DynamoDBDocumentClient, GetCommand, UpdateCommand } = require("@aws-sdk/lib-dynamodb");
 
+const { presence } = require("./lib/personal");
+
 const REGION = "ap-northeast-1";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // api-user/src/userProfile.ts の USERNAME_RE と同じ
@@ -91,7 +93,8 @@ async function main() {
     const state = describeRow(row);
     console.log(`対象: userId=${userId}`);
     if (row) {
-        console.log(`  表示名: ${row.displayName ?? "（なし）"}・ユーザー名: ${row.username ? "@" + row.username : "（なし）"}・いまの印: ${row.verified === true ? "あり" : "なし"}`);
+        // 2026-12-16: 公開リポジトリのログはだれでも読めるので、表示名とユーザー名の中身は出さない
+        console.log(`  表示名: ${presence(row.displayName)}、ユーザー名: ${presence(row.username)}、いまの印: ${row.verified === true ? "あり" : "なし"}`);
     }
     if (!state.ok) {
         console.error(`  書きません: ${state.reason}`);
@@ -99,7 +102,7 @@ async function main() {
     }
     const next = !UNVERIFY;
     if (!APPLY) {
-        console.log(`  （読むだけ）apply を付けて流すと、印を${next ? "付けます" : "外します"}。表示名が合っているか確かめてください。`);
+        console.log(`  （読むだけ）apply を付けて流すと、印を${next ? "付けます" : "外します"}。アプリでこの人のプロフィールを開いて、合っているか確かめてください。`);
         return;
     }
     await ddb.send(new UpdateCommand({

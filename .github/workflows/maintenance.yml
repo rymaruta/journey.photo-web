@@ -20,7 +20,7 @@ on:
           - add-private-behavior-staging # 同じことを **staging** に
           - shrink-profiles   # 既存のプロフィール画像を縮小
           - enable-cdn-logs   # CloudFront のアクセスログを有効化
-          - who-liked         # 自分の写真にいいねした人を特定
+          - who-liked         # 自分の写真にいいねした人の数（名前は出さない）
           - image-perf        # 写真表示の速さに効く材料が揃っているか測る
           - story-index       # ストーリー一覧用の GSI を足す（全件 Scan をやめる）
           - public-feed-index # 公開一覧用の GSI を足す（GET /photos の全件 Scan をやめる）
@@ -47,7 +47,7 @@ on:
           - verify-origin-failover # **staging** でオリジングループが 404ページより先に効くか確かめる（動的化の関門）
           - restore-account   # 間違えて退会したアカウントを戻す（owner_user_id 空=直近の墓石一覧・指定=状況を読む・apply=墓石を消す）
           - set-verified      # 認証済みの印を付ける（target_user を指定・既定は読むだけ・apply で付ける・unverify で外す）
-          - list-users        # 登録している人の一覧（登録日・状態・写真の枚数・最後の投稿。メールは出さない・読み取りのみ）
+          - list-users        # 登録している人の一覧（登録日・状態・写真の枚数・最後の投稿。名前とメールは出さない・読み取りのみ）
           - grant-early-user  # 初期ユーザー章を 2026-10-31（日本時間）までに登録した人へ付ける（既定は読むだけ・apply で書く）
           - backfill-badges   # 今いる全員のメダルを数え直して書く（既定は読むだけ・apply で書く・通知は送らない）
           - signin-readiness # Apple・Google のサインインの準備がどこまで済んだか（本番・読むだけ。札 journey.photo-ios#601）
@@ -215,14 +215,14 @@ jobs:
         if: inputs.task == 'backfill-badges'
         run: node scripts/backfill-badges.js ${{ inputs.apply && '--apply' || '' }}
 
-      # 登録している人の一覧（scripts/list-users.js）。読み取りのみ・メールは出さない
+      # 登録している人の一覧（scripts/list-users.js）。読み取りのみ・名前とメールは出さない
       - name: 登録している人の一覧
         if: inputs.task == 'list-users'
         run: node scripts/list-users.js
         env:
           COGNITO_USER_POOL_ID: ap-northeast-1_ZbuhDQsWz
 
-      - name: 指定ユーザーの写真にいいねした人を特定
+      - name: 指定ユーザーの写真にいいねした人の数を出す
         if: inputs.task == 'who-liked'
         run: node scripts/who-liked.js
         env:
