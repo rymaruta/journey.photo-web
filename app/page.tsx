@@ -7,6 +7,8 @@ import HomeJapanMap from "./components/HomeJapanMap";
 import { homeSeasonalSpots } from "../lib/data/spotTopics";
 import { homeSpotEntryData, homeMapTopSpots } from "../lib/data/homeSpotEntry";
 import { homePlaceCards } from "../lib/data/homePlaceTiles";
+import { homeHero, homeStats } from "../lib/data/homeHero";
+import { homeFirstSeats } from "../lib/server/homeFirstSeats";
 import { cognitoConfig } from "../lib/auth/config";
 import { SIGNED_IN_HINT_CSS, signedInHintScript } from "../lib/utils/signedInHint";
 
@@ -58,6 +60,8 @@ export default async function Page() {
     // 代表の1枚（`primaryImageOfPage`・`image` の先頭）は固定の代表画像。ギャラリーの並びはそのあと
     const structuredData = generateHomeStructuredData(photos.filter((p) => p.published !== false));
     const entry = homeSpotEntryData();
+    const now = new Date();
+    const hero = homeHero(now);
 
     const hint = signedInHintScript(cognitoConfig.clientId);
     return (
@@ -82,6 +86,14 @@ export default async function Page() {
                 entryMap={<HomeJapanMap areas={entry.areas} tops={homeMapTopSpots()} />}
                 // 場所から探す（6県の札・2026-12-02）。写真と出典は台帳、件数は上と同じ値
                 placeCards={homePlaceCards(entry.areas)}
+                // 最初の画面の季節の写真と数（2026-12-16・デザインの板 頁27）。写真は季節の候補から、数は台帳から数える。
+                // 渡すのは名前・写真の場所・出典・数だけ（台帳はクライアントへ渡さない）
+                hero={hero}
+                stats={homeStats()}
+                // 「今週の5枚」の「今週」を、載る前に決める時刻（載ったあとは見ている日に合わせ直す）
+                builtAt={now.getTime()}
+                // 最初の1枚の席（利用者の写真がまだ無い季節の観光スポット）。最初の画面の写真の所は外す
+                firstSeats={homeFirstSeats(now, photos, { skip: hero ? [hero.href.replace(/^\/spots\//, "")] : [] })}
             />
             {/* 撮影スポットを県から探す（2026-11-09・SEO の入口）。写真の並びの下・フッターの上。県・国の頁への文字リンクを
                 最初から HTML に出す（ホーム → 県・国 → スポットの2クリック）。ホームの上部は変えない。
