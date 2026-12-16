@@ -70,7 +70,7 @@ function useAfterHydration(): boolean {
 }
 
 /** ホームの1枚。写真・撮影地と撮った人の重ね・右下のいいねの数・複数枚の印 */
-function HomeTile({ photo, locale, large = false, priority = false, lcp = false, firstPost = false }: {
+export function HomeTile({ photo, locale, large = false, priority = false, lcp = false, firstPost = false }: {
     photo: Photo; locale: Locale; large?: boolean; priority?: boolean;
     /** その人の**はじめての投稿**か（72 時間だけ）。左上に印を出す */
     firstPost?: boolean;

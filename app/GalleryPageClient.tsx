@@ -24,7 +24,7 @@ import { EmptyState } from "./components/StateViews";
 import { QuizCard } from "./components/QuizCard";
 import type { HomeSeasonal } from "../lib/data/spotTopics";
 import type { HomePlaceCard } from "../lib/data/homePlaceTiles";
-import type { HomeHeroData, HomeStats } from "../lib/data/homeHero";
+import type { HomeHeroData, HomeStats, HomeFirstSeats } from "../lib/data/homeHero";
 import { useMySaves } from "../lib/hooks/useMySaves";
 import GuestHome from "./components/home/GuestHome";
 import MemberHome, { MemberHomeSkeleton, type HomeTabKey } from "./components/home/MemberHome";
@@ -78,11 +78,15 @@ type Props = {
    */
   hero?: HomeHeroData | null;
   stats?: HomeStats | null;
+  /** ビルドの時刻（ミリ秒）。ホームの「今週の5枚」の「今週」を、載る前に決めるのに使う */
+  builtAt?: number;
+  /** ホームの「最初の1枚の席」（`homeFirstSeats`・ビルド時に選ぶ） */
+  firstSeats?: HomeFirstSeats | null;
 };
 
 const NO_CARDS: readonly HomePlaceCard[] = [];
 
-export default function GalleryPageClient({ surface = "home", seasonalSpots = null, entryMap = null, placeCards = NO_CARDS, hero = null, stats = null }: Props) {
+export default function GalleryPageClient({ surface = "home", seasonalSpots = null, entryMap = null, placeCards = NO_CARDS, hero = null, stats = null, builtAt = 0, firstSeats = null }: Props) {
   const { locale, labels } = useLocale();
   const { showToast } = useToast();
   const { photos, loaded: photosLoaded, failed: photosFailed, retry: retryPhotos } = usePhotos();
@@ -560,7 +564,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   const subtitleText = Array.isArray(labels.site?.subtitle) ? labels.site!.subtitle.join(" ") : (labels.site?.subtitle ?? "");
   const heroHeading = (
     <div data-testid="home-hero-heading">
-      <h1 id="site-title" className="font-serif font-bold m-0 text-white/85 text-[13px] leading-[1.4] tracking-[0.12em]">
+      <h1 id="site-title" className="font-serif font-bold m-0 text-white/85 text-[13px] leading-[1.4] tracking-[0.1em]">
         {heading}
       </h1>
       {tagline.length > 0 && (
@@ -597,7 +601,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
             ログインの前のホームは HTML に残る（検索の入口: h1・写真・地図のリンク） */}
         {authLoading && <div {...{ [SHOW_WHEN_SIGNED_IN_ATTR]: "" }} data-testid="home-auth-pending"><MemberHomeSkeleton locale={loc} /></div>}
         <div {...(authLoading ? { [HIDE_WHEN_SIGNED_IN_ATTR]: "" } : {})}>
-        <GuestHome locale={loc} heading={hero ? heroHeading : headingBlock} hero={hero} stats={stats} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
+        <GuestHome locale={loc} heading={hero ? heroHeading : headingBlock} hero={hero} stats={stats} builtAt={builtAt} firstSeats={firstSeats} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                    placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
                    discover={discoverRail} checking={authLoading} />
         </div>

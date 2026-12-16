@@ -74,7 +74,7 @@ const linkedByLoad = new WeakMap<readonly Photo[], Set<string>>();
  * 観光スポット（約 6,500）× 写真（約 1,000）を2回ずつ回していた（手元で1回 1.3 秒、CI で 5 秒の上限を越えた）。
  * 写真を1回だけなめて集合にする。答えは同じ
  */
-function spotIdsWithPhotos(photos: readonly Photo[]): Set<string> {
+export function spotIdsWithPhotos(photos: readonly Photo[]): Set<string> {
     const known = linkedByLoad.get(photos);
     if (known) return known;
     const table = autoLinksFor(photos);

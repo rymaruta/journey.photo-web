@@ -19,7 +19,9 @@ import PlaceTiles from "./PlaceTiles";
 import HomePhotoGrid from "./HomePhotoGrid";
 import HomeMoreRows from "./HomeMoreRows";
 import HomeHero from "./HomeHero";
-import type { HomeHeroData, HomeStats } from "@/lib/data/homeHero";
+import HomeWeeklyPicks, { useWeeklyPicks } from "./HomeWeeklyPicks";
+import HomeFirstSeats from "./HomeFirstSeats";
+import type { HomeHeroData, HomeStats, HomeFirstSeats as FirstSeats } from "@/lib/data/homeHero";
 
 /** 最初の写真のひと回り（大きく1枚 → 2枚 → 2枚）。この後ろに場所の札が来る */
 export const GUEST_FIRST_RING = 5;
@@ -60,7 +62,7 @@ export function MosaicSkeleton() {
  * 写真が届く前（ビルド時の控えも空）は骨組み、取れなかったら「もう一度」、0枚なら空の知らせ。
  * 写真が少ない（ひと回りに満たない）ときは「新しい写真は、今はこの N 枚です」と言い、観光スポットの節へ続ける
  */
-export default function GuestHome({ locale, heading, hero = null, stats = null, photos, loaded, failed, onRetry, placeCards, seasonal, map, firstPostIds, offlineBand, discover = null, checking = false }: {
+export default function GuestHome({ locale, heading, hero = null, stats = null, builtAt = 0, firstSeats = null, photos, loaded, failed, onRetry, placeCards, seasonal, map, firstPostIds, offlineBand, discover = null, checking = false }: {
     locale: "ja" | "en";
     /** 見出し（h1）と一言。描くのは親（見出しは HTML に1つだけ）。`hero` があるときは写真の上に重ねる */
     heading: React.ReactNode;
@@ -71,6 +73,10 @@ export default function GuestHome({ locale, heading, hero = null, stats = null, 
     hero?: HomeHeroData | null;
     /** 写真の下の数（観光スポット・国と地域・都道府県）。数えられなかったら `null` で行ごと出さない */
     stats?: HomeStats | null;
+    /** ビルドの時刻（ミリ秒）。「今週の5枚」の「今週」を、載る前はこの時刻で決める（`useWeeklyPicks`） */
+    builtAt?: number;
+    /** 最初の1枚の席（利用者の写真がまだ無い季節の観光スポット・ビルド時に選ぶ）。無ければ節を出さない */
+    firstSeats?: FirstSeats | null;
     /** 並べる写真（新着の順） */
     photos: readonly Photo[];
     loaded: boolean;
@@ -87,17 +93,26 @@ export default function GuestHome({ locale, heading, hero = null, stats = null, 
     checking?: boolean;
 }) {
     const en = locale === "en";
-    const first = photos.slice(0, GUEST_FIRST_RING) as Photo[];
-    const rest = photos.slice(GUEST_FIRST_RING);
-    const few = photos.length > 0 && photos.length < GUEST_FIRST_RING;
+    // 今週の5枚（頁27 の 27c）。選んだ写真は下の新着から外す（同じ画面に同じ写真を2度出さない）
+    const picks = useWeeklyPicks(photos, builtAt);
+    const newest = React.useMemo(() => {
+        if (!picks) return photos;
+        const picked = new Set(picks.photos.map((p) => p.id));
+        const left = photos.filter((p) => !picked.has(p.id));
+        // 外すと新着のひと回りに満たないときは外さない（新着が空や数枚になるより、重なる方がまし）
+        return left.length >= GUEST_FIRST_RING ? left : photos;
+    }, [photos, picks]);
+    const first = newest.slice(0, GUEST_FIRST_RING) as Photo[];
+    const rest = newest.slice(GUEST_FIRST_RING);
+    const few = newest.length > 0 && newest.length < GUEST_FIRST_RING;
 
-    const latest = photos.length > 0 ? (
+    const latest = newest.length > 0 ? (
         <>
             <HomeMosaic photos={first} locale={locale} priorityCount={hero ? 0 : PRIORITY} firstPostIds={firstPostIds} />
             {few && (
                 <p className="m-0 mt-2 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="home-few">
-                    {en ? `${photos.length} new ${photos.length === 1 ? "photo" : "photos"} for now. You can also see photos of tourist spots.`
-                        : `新しい写真は、今はこの${photos.length}枚です。観光スポットの写真も見られます。`}
+                    {en ? `${newest.length} new ${newest.length === 1 ? "photo" : "photos"} for now. You can also see photos of tourist spots.`
+                        : `新しい写真は、今はこの${newest.length}枚です。観光スポットの写真も見られます。`}
                 </p>
             )}
         </>
@@ -146,6 +161,9 @@ export default function GuestHome({ locale, heading, hero = null, stats = null, 
                         {cta}
                     </>
                 )}
+
+                <HomeWeeklyPicks picks={picks} locale={locale} firstPostIds={firstPostIds} />
+                <HomeFirstSeats seats={firstSeats} locale={locale} />
 
                 <section aria-labelledby="home-latest" className={hero ? "" : "pt-6"} data-testid="home-latest">
                     <SectionHead id="home-latest" eyebrow={en ? "New" : "新着"} title={en ? "Everyone's photos" : "みんなの写真"} testId="home-latest-head" />
