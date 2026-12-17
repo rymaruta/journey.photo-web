@@ -9,7 +9,7 @@
 
 import { SPOTS, type Spot } from "./spots";
 import { hasSpotRowThumb } from "./spotThumbs";
-import { sameAreaAs, type SpotAreaRef, type SpotArea } from "./spotLink";
+import { sameAreaKey, type SpotAreaRef, type SpotArea } from "./spotLink";
 import { visibleSpots, isPublished } from "../utils/spotGuide";
 import { siteConfig, generateItemListStructuredData, publicImageUrl } from "../utils/seo";
 import { sortByNewest } from "../utils/photoOrder";
@@ -242,6 +242,29 @@ function publishedVisibleOf(spots: readonly Spot[]): Spot[] {
 }
 
 /**
+ * 公開済みの行を区画ごとに分けたもの（並びは台帳の順のまま）。**配列ごとに1回だけ作る。**
+ * 2026-12-17: 台帳が 7,250 件になり、ページごとに全件へ区画の照合を掛けると、
+ * 全ページで 7,250 の2乗回になった（実データのテストが混んだ CI で 30 秒を超えて、
+ * 本番の Deploy Site を止めた）。区画で先に分けておけば、1ページで見るのは同じ区画の行だけ
+ */
+const publishedByAreaCache = new WeakMap<readonly Spot[], Map<string, Spot[]>>();
+function publishedByAreaOf(spots: readonly Spot[]): Map<string, Spot[]> {
+    let byArea = publishedByAreaCache.get(spots);
+    if (!byArea) {
+        byArea = new Map();
+        for (const s of publishedVisibleOf(spots)) {
+            const key = sameAreaKey(s);
+            if (key === null) continue;
+            const rows = byArea.get(key);
+            if (rows) rows.push(s);
+            else byArea.set(key, [s]);
+        }
+        publishedByAreaCache.set(spots, byArea);
+    }
+    return byArea;
+}
+
+/**
  * **同じ県（海外は同じ国）のほかのスポット。** 近い順に `limit` 件。
  *
  * 「近くの撮影スポット」（手で選んだ `nearbySpotIds`）とは**別の節**で、関係があるとは
@@ -253,11 +276,12 @@ function publishedVisibleOf(spots: readonly Spot[]): Spot[] {
  * - 座標の無いものは最後に、名前の順で
  */
 export function sameAreaSpots(spot: Spot, spots: readonly Spot[] = SPOTS, limit = 6): SameAreaSpot[] {
+    const key = sameAreaKey(spot);
+    if (key === null) return [];
     const handPicked = new Set(spot.nearbySpotIds ?? []);
     const here = spot.coords;
-    return publishedVisibleOf(spots)
-        .filter((s) => s.spotId !== spot.spotId && !handPicked.has(s.spotId)
-            && sameAreaAs(spot, s))
+    return (publishedByAreaOf(spots).get(key) ?? [])
+        .filter((s) => s.spotId !== spot.spotId && !handPicked.has(s.spotId))
         .map((s) => ({ s, d: here && s.coords ? haversineKm(here, s.coords) : Number.POSITIVE_INFINITY }))
         .sort((x, y) => x.d - y.d || x.s.name.localeCompare(y.s.name, "ja"))
         .slice(0, limit)
