@@ -1,15 +1,13 @@
 "use client";
 
 import { flushSpotWants, queueSpotWant } from "../../lib/utils/spotWants";
-import React from "react";
-import Link from "next/link";
 import WantFlagIcon from "./WantFlagIcon";
 import { useAuth } from "../auth/context";
 import { useSavedSpots, type SavedSpots } from "../../lib/hooks/useSavedSpots";
 import { useToast } from "../../lib/hooks/useToast";
-import { signupWithNext } from "../../lib/routes";
-import { newWishNonce, rememberWishAfterLogin, withWishMark, hasWishAfterLogin, clearWishAfterLogin } from "../../lib/utils/wishAfterLogin";
+import { ROUTES, signupWithNext } from "../../lib/routes";
 import { spotSavedKey } from "../../lib/utils/savedSpotKey";
+import { GUEST_SPOTS_MAX, guestSpotsFullMessage } from "../../lib/utils/guestSpots";
 import { track, WISH_VIA } from "../../lib/utils/analytics";
 
 /**
@@ -33,8 +31,10 @@ import { track, WISH_VIA } from "../../lib/utils/analytics";
  *  - **まだ分からない**（ログイン確認中・取得中）… 押させない。`false` に
  *    倒すと「行きたい」に見えてから「保存済み」に変わり、その一瞬に押すと
  *    解除ではなく保存が飛ぶ
- *  - **未ログイン** … ボタンではなく**ログインへのリンク**にする。
- *    押してから「ログインしてください」と言われるより短い
+ *  - **未ログイン** … 押せる。**この端末に入れて**、「新規登録」と「行きたい場所を見る」を添えた
+ *    知らせを出す（2026-12-16・板 27d）。登録したらアカウントへ移る（`useSavedSpots`）。
+ *    以前（#432）は押すと登録の頁へ送り、登録のあとで1回だけ保存していた。検索から来た人が、
+ *    試す前に登録を求められて止まっていた
  *  - **ログイン済み** … 押せる
  *
  * ## 形は2つ（`variant`）
@@ -87,7 +87,7 @@ export default function SaveSpotButton({
     variant?: "pill" | "tile" | "trip" | "icon";
     /** 並べる側が1回だけ引いた行きたい場所（上の「一覧に何個も並べるとき」）。渡すとこのボタンは引かない */
     spots?: SavedSpots;
-    /** 登録の頁の上に載せるスポットの絵（小さい版）と地名（2026-11-24・#432）。無ければ名前だけ */
+    /** 未ログインで入れたとき端末に残す絵（小さい版）と地名。登録の頁と行きたい場所の一覧に出す。無ければ名前だけ */
     image?: string;
     place?: string;
 }) {
@@ -95,7 +95,7 @@ export default function SaveSpotButton({
     const { isAuthenticated, loading: authLoading } = useAuth();
     // 渡されたときは自分では引かない（未ログインとして呼ぶと、聞きに行かずに空を返す）
     const own = useSavedSpots(isAuthenticated && !spots, authLoading);
-    const { isSaved, toggle, busy, failed, retry } = spots ?? own;
+    const { slugs, isSaved, toggle, busy, failed, retry } = spots ?? own;
     const { showToast } = useToast();
 
     // **保存の鍵。** 撮影地はスラッグそのまま、公式スポットは頭を付ける
@@ -117,72 +117,37 @@ export default function SaveSpotButton({
     // 英語も形によらず「Want to go」（アプリと同じ・2026-12-02。以前の丸い札は「Save to want-to-go」だった）
     const wantLabel = en ? "Want to go" : "行きたい";
 
-    // 未ログインで押したとき、登録のあとで1回だけ保存するための合言葉（`wishAfterLogin.ts`・#432）
-    const [nonce] = React.useState(newWishNonce);
-    // 登録から戻ってきた頁: 保存の状態が分かったら、印が合うときだけ1回保存する
-    const autoRef = React.useRef(false);
-    React.useEffect(() => {
-        if (autoRef.current || authLoading || !isAuthenticated || saved === undefined || working) return;
-        if (!hasWishAfterLogin(key)) return;
-        autoRef.current = true;
-        clearWishAfterLogin();
-        if (saved) return; // もう入っていた（別の端末で入れたなど）
-        void (async () => {
-            const ok = await toggle(key);
-            if (!ok) {
-                showToast(en ? "Couldn't save. Please try again." : "保存できませんでした。もう一度お試しください。", "error");
-                return;
-            }
-            track("wish_tap", { signed_in: 1, kind });
-            if (kind === "spot") {
-                queueSpotWant(slug);
-                void flushSpotWants();
-            }
-            showToast(en ? `Saved ${name}` : `「${name}」を行きたい場所に保存しました`, "success");
-        })();
-    }, [authLoading, isAuthenticated, saved, working, key, toggle, showToast, en, kind, slug, name]);
-
-    // 未ログインは**登録の頁へ直に**（2026-11-24・#432。検索から来る人の多くは初めて。以前はログインの頁で、
-    // 「新規登録」はスマホで下のタブの裏に隠れていた）。戻り先は今のページに合言葉を載せた形で、
-    // 押した瞬間にこのタブへ印を書く。登録のあと戻った頁で1回だけ保存する
-    if (!authLoading && !isAuthenticated) {
-        const here = typeof window === "undefined" ? null : withWishMark(window.location.pathname, nonce);
-        return (
-            <Link
-                href={signupWithNext(here, WISH_VIA)}
-                prefetch={false}
-                data-testid="wish-signup-link"
-                onClick={() => {
-                    rememberWishAfterLogin(key, nonce, { name, ...(image ? { image } : {}), ...(place ? { place } : {}) });
-                    // 登録までの数え方（#432）: 未ログインで押した＝登録の入口に来た
-                    track("wish_tap", { signed_in: 0, kind });
-                }}
-                aria-label={variant === "icon" ? (en ? `Want to go: ${name}` : `行きたい（${name}）`) : undefined}
-                className={variant === "icon" ? ICON_BTN : tile ? `${base} min-w-0 ${tileOff}` : base}
-                style={variant === "icon" ? { touchAction: "manipulation", minWidth: 44, minHeight: 44 } : { touchAction: "manipulation", minHeight: tile ? tileMinH : 44 }}
-            >
-                {variant === "icon" ? <WantFlagIcon className="text-accent" style={ICON_STYLE} /> : <>
-                <WantFlagIcon className={iconClass} />
-                {tile ? <span className={tileText}>{wantLabel}</span> : wantLabel}
-                </>}
-            </Link>
-        );
-    }
+    const guest = !authLoading && !isAuthenticated;
 
     const onClick = async () => {
-        // 数えるのは「保存する」側だけ（外すのは行きたいの合図ではない）。送るのは種別だけで slug は送らない
-        if (saved === false) track("wish_tap", { signed_in: 1, kind });
         const adding = saved === false;
-        const ok = await toggle(key);
+        // 数えるのは「保存する」側だけ（外すのは行きたいの合図ではない）。送るのは種別だけで slug は送らない
+        if (adding) track("wish_tap", { signed_in: guest ? 0 : 1, kind });
+        const ok = await toggle(key, guest ? { name, ...(image ? { image } : {}), ...(place ? { place } : {}) } : undefined);
         if (!ok) {
-            showToast(en ? "Couldn't update. Please try again." : "更新できませんでした。もう一度お試しください。", "error");
+            showToast(guest && adding && slugs.length >= GUEST_SPOTS_MAX
+                ? guestSpotsFullMessage(en)
+                : (en ? "Couldn't update. Please try again." : "更新できませんでした。もう一度お試しください。"), "error");
             return;
         }
         // みんなの「行きたい」に数える（2026-11-11・撮影スポットを払うの②）。撮影スポットだけ・入れたときだけ。
-        // 頁で1回押すだけなのでその場で送る（端末のでたらめな ID・利用者の ID は送らない）
+        // 頁で1回押すだけなのでその場で送る（端末のでたらめな ID・利用者の ID は送らない）。未ログインでも数える
         if (adding && kind === "spot") {
             queueSpotWant(slug);
             void flushSpotWants();
+        }
+        if (guest && adding) {
+            // 板 27d: 入ったことと、端末に残ることと、登録すれば持ち歩けることを1つの知らせで。
+            // 戻り先は今の頁（登録の頁は端末のいちばん新しい1件を上に載せる・`via=wish`）
+            showToast(
+                en ? "Added to Want to go" : "行きたい場所に入れました",
+                "success",
+                6000,
+                { label: en ? "Sign up" : "新規登録", href: signupWithNext(window.location.pathname, WISH_VIA) },
+                { label: en ? "See list" : "行きたい場所を見る", href: ROUTES.SAVED_SPOTS },
+                en ? "Saved on this device. Sign up to see it on your other devices too." : "この端末に残ります。新規登録すると、ほかの端末でも見られます",
+            );
+            return;
         }
         showToast(
             saved

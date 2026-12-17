@@ -3,12 +3,12 @@
 // **撮影スポットを払う**（`/swipe`・2026-11-11 owner の要望「撮影スポットを払う」の①・iOS の `SpotSwipe`）。
 // 画面を持たない計算と、端末の控え（localStorage）の読み書きだけ。
 //
-// ## 未ログインの結果は端末に「撮影スポットの鍵だけ」
+// ## 未ログインの「行きたい」は観光スポットの頁と同じ控えへ
 //
-// 未ログインでも払える。右へ払った「行きたい」は `localStorage` に**撮影スポットの鍵（`SPOT-<slug>`）だけ**、
-// 最大 `SWIPE_WANT_MAX` 個。一覧・地図・旅行プランは見せない（札 #432・2026-10-31 owner「登録なしで保存はやめる」
-// と食い違わないよう、結果を見るにはログインが要る）。ログインして `/swipe` に戻ったら、端末の鍵を
-// `POST /user/spots` で1つずつ送り、送れたものから消す（`useSwipeHandOff`）。
+// 未ログインでも払える。右へ払った「行きたい」は、観光スポットの頁の「行きたい」と同じ端末の控え
+// （`lib/utils/guestSpots.ts`）に入り、ログインしたら `useSavedSpots` がアカウントへ移す（2026-12-16 から。
+// それまでこの画面だけの控え `jp-swipe-wants` を別に持っていた。残っている端末は `guestSpots` が読んで合わせる）。
+// ここに残るのは、見た札の控えと、入口の一行のための印だけ。
 //
 // 読み書きは**必ず try/catch**（プライベートの窓・保存の禁止で投げる）。読めなければ空として続ける。
 
@@ -28,15 +28,12 @@ export type SwipeCard = {
     credit: TopicCredit | null;
 };
 
-/** 端末に置く「行きたい」の上限（iOS の `TripPicker.pickMax` と同じ 40） */
-export const SWIPE_WANT_MAX = 40;
 /** 見た札の控えの上限（次に開いたとき同じ札を出さない） */
 export const SWIPE_SEEN_MAX = 400;
 /** 最初に挟む札を出すまでの枚数・続けてから次に出すまでの枚数（iOS の `SpotSwipe` と同じ） */
 export const SWIPE_FIRST_PAUSE = 5;
 export const SWIPE_PAUSE_EVERY = 10;
 
-export const SWIPE_WANTS_KEY = "jp-swipe-wants";
 export const SWIPE_SEEN_KEY = "jp-swipe-seen";
 export const SWIPE_STARTED_KEY = "jp-swipe-started";
 
@@ -143,25 +140,6 @@ function writeKeys(key: string, keys: readonly string[]): void {
     }
 }
 
-/** 未ログインで「行きたい」にした鍵（古い順） */
-export function readSwipeWants(): string[] {
-    return readKeys(SWIPE_WANTS_KEY, SWIPE_WANT_MAX);
-}
-
-/** 足す。**上限に達していたら足さずに false**（黙って古いものを消さない） */
-export function addSwipeWant(slug: string): boolean {
-    const key = spotSavedKey(slug);
-    const list = readSwipeWants();
-    if (list.includes(key)) return true;
-    if (list.length >= SWIPE_WANT_MAX) return false;
-    writeKeys(SWIPE_WANTS_KEY, [...list, key]);
-    return true;
-}
-
-export function removeSwipeWant(key: string): void {
-    writeKeys(SWIPE_WANTS_KEY, readSwipeWants().filter((k) => k !== key));
-}
-
 export function readSwipeSeen(): string[] {
     return readKeys(SWIPE_SEEN_KEY, SWIPE_SEEN_MAX);
 }
@@ -195,25 +173,4 @@ export function markSwipeStarted(): void {
     } catch {
         // 残せなくても入口の一行が「はじめる」のままなだけ
     }
-}
-
-/**
- * ログインしたあと、端末の鍵をサーバーへ移す（`POST /user/spots`・1つずつ・同じものは何度送っても1つ）。
- * **送れた鍵から端末を消す**（途中で失敗したら残りは次の回）。移せた数を返す
- */
-export async function handOffSwipeWants(post: (key: string) => Promise<boolean>): Promise<{ moved: number; left: number }> {
-    const keys = readSwipeWants();
-    let moved = 0;
-    for (const key of keys) {
-        let ok = false;
-        try {
-            ok = await post(key);
-        } catch {
-            ok = false;
-        }
-        if (!ok) break;
-        removeSwipeWant(key);
-        moved += 1;
-    }
-    return { moved, left: readSwipeWants().length };
 }

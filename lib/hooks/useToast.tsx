@@ -14,13 +14,15 @@ export type Toast = {
     action?: ToastAction;
     /** 2つ目の一手（未ログインの案内の「ログイン」。主の `action` は「新規登録」・札 journey.photo-ios#630） */
     secondaryAction?: ToastAction;
+    /** 主の文の下に置く小さな説明（2026-12-16・板 27d）。あるときは一手を文の下の段に並べる */
+    detail?: string;
 };
 
 export type ToastAction = { label: string; href: string };
 
 type ToastContextType = {
     toasts: Toast[];
-    showToast: (message: string, type?: ToastType, duration?: number, action?: ToastAction, secondaryAction?: ToastAction) => void;
+    showToast: (message: string, type?: ToastType, duration?: number, action?: ToastAction, secondaryAction?: ToastAction, detail?: string) => void;
     removeToast: (id: string) => void;
 };
 
@@ -36,9 +38,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         return () => { timers.forEach(clearTimeout); };
     }, []);
 
-    const showToast = useCallback((message: string, type: ToastType = "success", duration: number = 3000, action?: ToastAction, secondaryAction?: ToastAction) => {
+    const showToast = useCallback((message: string, type: ToastType = "success", duration: number = 3000, action?: ToastAction, secondaryAction?: ToastAction, detail?: string) => {
         const id = Math.random().toString(36).substring(2, 9);
-        const newToast: Toast = { id, message, type, duration, ...(action ? { action } : {}), ...(secondaryAction ? { secondaryAction } : {}) };
+        const newToast: Toast = { id, message, type, duration, ...(action ? { action } : {}), ...(secondaryAction ? { secondaryAction } : {}), ...(detail ? { detail } : {}) };
 
         setToasts((prev) => [...prev, newToast]);
 
