@@ -322,11 +322,21 @@ function visibleIdsOf(spots: readonly Spot[]): Set<string> {
     return ids;
 }
 
+/**
+ * 同じ区画かどうかを見分ける鍵。**海外は一括の区画なので、国まで入れる。**
+ * 区画が無い行と、国の無い海外の行は null（どの行とも同じ区画にならない）
+ */
+export function sameAreaKey(s: Spot): string | null {
+    const slug = areaSlugOf(s);
+    if (!slug) return null;
+    if (slug !== OVERSEAS_SLUG) return slug;
+    return s.region?.country ? `${slug}:${s.region.country}` : null;
+}
+
 /** 同じ区画のスポットか。**海外は一括の区画なので、国まで同じもの** */
 export function sameAreaAs(a: Spot, b: Spot): boolean {
-    const slug = areaSlugOf(a);
-    if (!slug || slug !== areaSlugOf(b)) return false;
-    return slug !== OVERSEAS_SLUG || (!!a.region?.country && a.region.country === b.region?.country);
+    const key = sameAreaKey(a);
+    return key !== null && key === sameAreaKey(b);
 }
 
 /**
