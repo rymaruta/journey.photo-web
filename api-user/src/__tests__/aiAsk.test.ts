@@ -132,12 +132,20 @@ describe("AI への指示文", () => {
         expect(ASK_SYSTEM_PROMPT).toMatch(/頁の名前を挙げる/);
         expect(ASK_SYSTEM_PROMPT).not.toContain("「アプリの使い方の頁を見てください」と答える");
     });
-    it("長さは出力の上限で切れない長さ（いちばん長い箇条でも200字）にする", () => {
+    it("長さは出力の上限で切れない長さ（いちばん長い答えでも200字）にする", () => {
         expect(ASK_SYSTEM_PROMPT).not.toMatch(/300字/);
         const limits = [...ASK_SYSTEM_PROMPT.matchAll(/(\d+)字まで/g)].map((m) => Number(m[1]));
         expect(Math.max(...limits)).toBeLessThanOrEqual(200);
         // 日本語は1字 1トークン前後。JSON の字と合わせても上限の半分ほどに収まる
         expect(Math.max(...limits) * 1.5 + 40).toBeLessThan(ASK_MAX_OUTPUT_TOKENS);
+    });
+    it("答えは普通の話し言葉の文。見出し、箇条、番号、決まり文句を頼まない（2026-12-17）", () => {
+        expect(ASK_SYSTEM_PROMPT).toContain("人と話すときのような普通の文");
+        expect(ASK_SYSTEM_PROMPT).toMatch(/見出し、太字、箇条書き、番号は使わない/);
+        expect(ASK_SYSTEM_PROMPT).toMatch(/「まず」「次に」でつないだ文/);
+        expect(ASK_SYSTEM_PROMPT).not.toContain("「- 」の箇条");
+        // 観光スポットの行はアプリが札に振り分けるので、形を決めて残す
+        expect(ASK_SYSTEM_PROMPT).toContain("「名前: 理由」");
     });
     it("作りやセキュリティのことには答えない決まりは残す", () => {
         expect(ASK_SYSTEM_PROMPT).toMatch(/アプリやサーバーの作りと仕組み/);
