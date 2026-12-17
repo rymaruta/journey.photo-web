@@ -12,8 +12,9 @@ import { siteConfig } from "../../utils/seo";
  * （`publishBlockers`）を通る行を作る手間で肝心の判断がぼやける。
  */
 
+const SPOT_BY_SLUG = new Map(SPOTS.map((x) => [x.slug, x]));
 const bySlug = (slug: string): Spot => {
-    const s = SPOTS.find((x) => x.slug === slug);
+    const s = SPOT_BY_SLUG.get(slug);
     if (!s) throw new Error(`台帳に ${slug} が無い（テストの前提が崩れた）`);
     return s;
 };
@@ -249,5 +250,7 @@ it("実データの同じ県の一覧すべてで、距離の言い方が丸め�
     expect(rows).toBeGreaterThan(1000);
     expect(bad).toEqual([]);
     // 2026-11-09 判断: 約 6,400 行を総当たりするので、混んだ CI で既定の 5 秒を超えて Deploy Site を止めた
-    // （run 42580101580）。単独では 1 秒台で通る。中身は緩めず、上限だけ延ばす
+    // （run 42580101580）。中身は緩めず、上限だけ延ばした。
+    // 2026-12-17: 台帳が 7,250 件になり、単独で 17 秒、混んだ CI で 30 秒を超えて本番の反映を止めた。
+    // 上限は延ばさず、`sameAreaSpots` を区画で先に分ける形に直した（単独で 1 秒台に戻った）
 }, 30_000);
