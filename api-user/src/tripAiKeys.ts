@@ -18,6 +18,20 @@ export function jstMonth(now: number): string {
     return ym(d.getUTCFullYear(), d.getUTCMonth());
 }
 
+/** 日本時間の前の月（`2026-10`）。管理画面の AI の使用量（`adminAiUsage.ts`）が先月を読む */
+export function jstPreviousMonth(now: number): string {
+    const d = new Date(now + JST);
+    const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
+    return ym(t.getUTCFullYear(), t.getUTCMonth());
+}
+
+/** その月（`2026-11`）の全部の日（`2026-11-01` … `2026-11-30`） */
+export function datesOfMonth(month: string): string[] {
+    const [y, m] = month.split("-").map(Number);
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+}
+
 /** 日本時間の年月日（`2026-11-20`） */
 export function jstDate(now: number): string {
     const d = new Date(now + JST);
