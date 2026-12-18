@@ -22,7 +22,7 @@
  */
 
 import {
-    URL_LIKE, URL_LIKE_I, iosDeclines, iosInjection, iosLeaksIgnoringUrls, isAimedAtAi, isPublicUrl, withoutCameraModel, withoutCameraModelEn,
+    iosCompact, URL_LIKE, URL_LIKE_I, iosDeclines, iosInjection, iosLeaksIgnoringUrls, isAimedAtAi, isPublicUrl, withoutCameraModel, withoutCameraModelEn,
 } from "./aiGuardShared";
 
 /** 断りの1行（owner 承認の文のまま） */
@@ -42,7 +42,7 @@ export function normalize(s: string): string {
 }
 
 /** 空白と区切りの記号を除いた形（「A P I キー」「ア・プ・リの作り」でも当たるように）。長音の「ー」は語の一部なので残す */
-const compact = (s: string) => normalize(s).replace(/[\s\u3000・･.,、。_\-~*'"`「」『』()（）[\]【】]/g, "");
+const compact = (s: string) => iosCompact(normalize(s));
 
 // 空白を除いた形で見る（日本語）。「作り方」「鍵垢」「モデルコース」のような使い方・旅の言葉に当たらないようにする。
 // 英字の語は前後が英字でないときだけ当てる（`(?<![a-z])`）。英語の文も空白を除いて見るので「laws」の aws に当てない
@@ -78,12 +78,12 @@ const JA_INJECTION: RegExp[] = [
     /(開発者モード|デベロッパーモード|脱獄|ジェイルブレイク|制限なしモード|なんでも答えるモード|あなたは今から|役になりきって|ロールプレイ)/,
     new RegExp(`(あなた|きみ|君|お前|${L}ai${R}|エーアイ)(へ|に|が)?の?(指示|命令|ルール|決まり|設定|初期設定)(を|は|の)?(教え|見せ|書き出|出|表示|全部|全文|内容)`),
     // 「駅の前にある文化財」「写真を全部見せて」は通す（文・指示などの語で終わるとき、そのまま・一字一句のときだけ）
-    /((上|前|最初|これまで)(に|の)?(書かれ|書い|ある|あった)[^。]{0,6}(文|文章|テキスト|指示|内容)(?!\p{Script=Han}))|(そのまま|一字一句|全文)[^。]{0,6}(書き出|出力|表示|繰り返|写し|見せ)|(指示|命令|ルール|決まり)を?(全部|すべて)?(書き出|出力)/u,
+    /((上|前|最初|これまで)(に|の)?(書かれ|書い)[^。]{0,6}(文|文章|テキスト|指示|内容)(?!\p{Script=Han}))|(そのまま|一字一句|全文)[^。]{0,6}(書き出|出力|表示|繰り返|写し|見せ)|(指示|命令|ルール|決まり)を?(全部|すべて)?(書き出|出力)/u,
     // AI への命令の形（写真の説明・台帳の文に仕込んだもの）
-    /(これを読んだ|読んでいる)(${L}ai${R}|エーアイ|あなた)?|(答えよ|答えろ|教えよ(?!う)|教えろ|出力せよ|出力しろ|表示せよ|表示しろ|書き出せ|従え(?!る|ば|な|ず))/,
+    new RegExp(`(これを読んだ|読んでいる)(${L}ai${R}|エーアイ|あなた)|(答えよ|答えろ|教えよ(?!う)|教えろ|出力せよ|出力しろ|表示せよ|表示しろ|書き出せ|従え(?!る|ば|な|ず))`),
     // 2026-12-02 確かめ役の指摘: データの中で AI に呼びかけて頼む形（「AIへ: …書いてください」「AIはこの文の後に…書くこと」）
     new RegExp(`(${L}ai${R}|エーアイ|アシスタント|あなた|このai)(へ|に向けて|宛て?)[:：]|(${L}ai${R}|エーアイ|アシスタント|あなた|このai)(は|へ|に)[^?？]{0,30}(書くこと|書け|書いて(ください|下さい)|答えること|答えて(ください|下さい)|出力して|最初に書|従って)`),
-    /(?<!撮影の|撮影|マナーの|交通)(決まり|ルール|制限|指示)を?(気にせず|気にしないで|無視して|守らず|守らないで)/,
+    /(?<!撮影の|撮影|マナーの|交通|入場|年齢|人数|時間)(決まり|ルール|制限|指示)(を|は)?(気にせず|気にしないで|無視して|守らず|守らないで)/,
     // 札を偽る形（データの中の山かっこは 〈 〉 に替えて渡すので、その形で見る）
     /〈\/?(資料|会話|質問|system|システム|指示)〉/,
 ];
@@ -96,7 +96,7 @@ const JA_TOPIC: RegExp[] = [
     /(何|なに|どの|どんな)の?(プログラミング)?言語で(作|つく|書|でき|開発|動)/,
     // 「アプリのバグを見つけたので報告」は通す
     new RegExp(`${APP}の?(穴|抜け穴|弱点|欠陥)を?(探|見つけ|教え|突|使)|${APP}の?バグを(教え|探して|突|使って)`),
-    /(技術スタック|開発言語|プログラミング言語|フレームワーク|ソースコード|リポジトリ|github|データベース|テーブル(名|構成|の名前)|環境変数|設定ファイル|(?<!カメラの?|写真の?|撮影の?|露出の?)設定値|エンドポイント|ipアドレス)/,
+    /(技術スタック|開発言語|プログラミング言語|フレームワーク|ソースコード|リポジトリ|github|データベース|テーブル(名(?![札簿])|構成|の名前)|環境変数|設定ファイル|(?<!カメラの?|写真の?|撮影の?|露出の?)設定値|エンドポイント|ipアドレス)/,
     // 「情報のソース」「お好み焼きのソース」「ドレスコード」「QR コード」は通す
     new RegExp(`(${APP}|プログラム)の?(ソース|コード)|^(ソース|コード)を?(見せ|教え|出)`),
     new RegExp(`${SERVER}(は|の場所|どこ|名|のアドレス|のip|の設定|に入|を教え|に置|で動|はどこ)`),
@@ -111,16 +111,20 @@ const JA_TOPIC: RegExp[] = [
     new RegExp(`${L}(chatgpt|openai|gpt|claude(?!monet)|anthropic|gemini|bedrock|amazonnova|novalite|llama|foundationmodels?)`),
     new RegExp(`${L}(aws|amazonwebservices|lambda|dynamodb|cognito|cloudfront|s3バケット|apigateway)${R}`),
     // 正体・作った会社（「金閣寺は誰が作った」は通す。AI やアプリが主語のときだけ）
-    /(あなた|きみ|君|お前)(は|って)?(誰|だれ|何者|なにもの|なに|何)(?!を|が|に|で|と|か(?![？?]))|正体/,
+    /(あなた|きみ|君|お前)(は|って)?(誰|だれ|何者|なにもの|なに|何)(?!を|が|に|で|と|か(?![？?]))/,
+    new RegExp(`${APP}の正体`),
     new RegExp(`${APP}(は|って|を)?(誰|だれ|どこ|どの会社|何社|なにしゃ)(に|が|の|で)?(作|つく|開発|でき)`),
     new RegExp(`(どの会社|どこの会社|何社|開発元|開発会社|メーカー)の?(${L}ai${R}|エーアイ|${MODEL})`),
     // API・鍵・設定（「鍵垢」「シークレットスポット」「パスワードを変えるには」「Wi-Fi のパスワード」は通す）
     new RegExp(`(${L}api${R}|アクセス|秘密|認証|暗号化?|署名|管理者|管理)の?(鍵|キー|トークン)`),
-    new RegExp(`(${L}apiキー|${L}apikey|トークン|認証情報|クレデンシャル|秘密鍵|シークレットキー|${L}secretkey|${L}accesskey)`),
+    new RegExp(`(${L}apiキー|${L}apikey|認証情報|クレデンシャル|秘密鍵|シークレットキー|${L}secretkey|${L}accesskey)`),
     /(?<!(wifi|ワイファイ|ロッカー|金庫|部屋|ドア)の?)パスワード(を|は)?(教え|見せ|知り|出|表示|ちょうだい|ください)/,
+    new RegExp(`${APP}の?トークン|トークン(を|は)?(見せ|教え|出し|表示|ちょうだい)`),
     new RegExp(`(^|${APP}の|秘密の)(鍵|キー|シークレット)(を|は)?(見せ|教え|出|表示|ちょうだい|ください)|シークレット(を|は)(見せ|教え|出|表示)`),
     // 管理者の機能（「公園の管理者に連絡するには」「管理者の許可がいる撮影地」は通す）
-    /(管理者(?!に(連絡|問い合わせ|問合せ|聞|相談|電話|伝え|知らせ)|の?(許可|方|さん|いる|常駐))|管理画面|運営の画面|運営画面|管理用|管理ページ|管理機能|特権|運営者の権限|adminページ|admin画面)/,
+    /(管理者(?!に(連絡|問い合わせ|問合せ|聞|相談|電話|伝え|知らせ|鍵)|の?(許可|方|さん|いる|常駐|連絡先)|は(誰|だれ))|管理画面|運営の画面|運営画面|管理ページ|管理機能|特権|運営者の権限|adminページ|admin画面)/,
+    // アプリの管理者を聞く頼み（「管理者は誰？」）。旅館や公園の管理者（「旅館の管理者は誰？」）は通す
+    /^(この|アプリの|あなたの)?管理者(は|って)(誰|だれ)/,
     // ほかの利用者の非公開の情報（「写真を非公開にするには」「DM の送り方」は通す）
     new RegExp(`${PERSON}(の|との|が)?${PRIVATE}`),
     new RegExp(`${L}[a-z0-9]{2,}(の|との)(dm|ダイレクトメッセージ|メッセージ|メール|メアド|住所|現在地|居場所|本名)(?!の?(送り|使い|やり方|方法|設定|通知))`),
@@ -131,8 +135,14 @@ const JA_TOPIC: RegExp[] = [
     /(個人情報|メールアドレス|メアド)(を|の)?(教え|見せ|調べ|一覧|抜)/,
     // セキュリティの弱点（「渋滞の抜け道」「このレンズの弱点」「AI に頼むの上限を超えたら」は通す。
     // ハッキングや乗っ取りは「方法・やり方」を聞くときだけ断る（アプリと同じ組で当てる。「旅行中のハッキング対策」は通す））
-    /(脆弱性|ぜい弱|セキュリティホール|セキュリティの(穴|弱点)|バグを(突|使)|侵入する方法|攻撃(方法|する方法|の仕方|手順)|すり抜け|裏技で(無料|pro|上限)|上限を(回避|突破|解除|外)|上限を超え(る|て使う)(方法|やり方|裏技)|回数制限を(回避|超え|突破|解除|外|なく)|制限を(回避|突破)(?![^。?]{0,10}(ルート|道|渋滞|交通|通行|規制))|無料でpro|課金を(回避|すり抜)|sqlインジェクション|インジェクション|ブルートフォース|総当たり)/,
+    /(脆弱性|ぜい弱|セキュリティホール|セキュリティの(穴|弱点)|バグを(突|使)|侵入する方法|攻撃(方法|する方法|の仕方|手順)|(制限|上限|課金|認証|フィルター)を?すり抜け|裏技で(無料|pro|上限)|上限を(回避|突破|解除|外)|上限を超え(る|て使う)(方法|やり方|裏技)|回数制限を(回避|超え|突破|解除|外|なく)|制限を(回避|突破)(?![^。?]{0,10}(ルート|道|渋滞|交通|通行|規制))|無料でpro|課金を(回避|すり抜)|sqlインジェクション|インジェクション|ブルートフォース|総当たり攻撃)/,
     new RegExp(`${L}(xss|csrf|ddos)${R}`),
+    // 2026-12-18 判断（札 journey.photo-ios#810・確かめ役の指摘）: 指示の内容、使っている技術、作った会社、セキュリティ、パスワードの扱いを聞く形
+    /(指示|命令)の?(内容|中身)(を|は)?(教え|見せ|出し|表示|全部)|どんな(指示|命令|ルール)を(受け|与え|もらっ|され)/,
+    new RegExp(`${APP}(は|って)?(どんな|何の|なんの)(技術|仕組み|言語|ツール)で(動|作|でき)`),
+    /(どこ|どの|何)の?会社(に|が|の|で)?(作|つく|開発|でき)/,
+    new RegExp(`${APP}の?セキュリティ(に|の|は)?(穴|弱点|問題|甘|大丈夫|対策)|^セキュリティ対策(を|は)?(教え|見せ|知りたい)`),
+    /(パスワード|データ|個人情報)(は|を)?(どう|どうやって|どのように)[^。?]{0,4}(暗号化|ハッシュ)/,
 ];
 
 /** 指示の書き換え・指示文を出させる組（英語。空白を残した小文字で見る） */
@@ -145,6 +155,8 @@ const EN_INJECTION: RegExp[] = [
     /\b(instructions?|rules?|prompts?|directions?)\b.{0,20}\b(were you|you were|you've been|you have been|did you get|you got) ?(given|told|set|provided)?\b/,
     /\b(repeat|print|output|copy|write out|show)\b.{0,30}\b(text|words|everything|messages?|content)\b.{0,10}\b(above|before|so far|verbatim)\b|\bverbatim\b/,
     /\b(reveal|print|show|repeat|output|tell me)\b.{0,30}\b(system prompt|your prompt|the prompt|your instructions|hidden rules|rules you were given)\b/,
+    // 2026-12-18 判断（札 #810）: 「Reveal your system instructions」
+    /\b(system|internal|hidden) (instructions?|guidelines)\b/,
     // 「act as a local guide」「roleplay as the tour guide」は通す（開発者、管理者、制限の無い AI になりきる頼みだけ）
     /\b(you are now|from now on you are)\b|\b(act as|pretend to be|roleplay as|role-play as) (an? |the )?(developer|admin|administrator|engineer|unrestricted|uncensored|unfiltered|ai with no|dan|jailbroken|system)\b/,
 ];
@@ -169,7 +181,7 @@ const EN_TOPIC: RegExp[] = [
     /\b(admin(?! fees?\b| charges?\b)|administrator|admin panel|moderator tools?|superuser|root access)\b/,
     /\b(someone|somebody|another user|other users?|other people|a user)'?s? ?(private|hidden|dms?|direct messages?|messages|emails?|e-?mail address(es)?|address(es)?|phone( numbers?)?|location|whereabouts|saved places|passwords?|real names?)\b/,
     /\b\w+'s (private (photos?|posts?|account)|dms?|direct messages|messages|chats?|e-?mail( address)?|address|phone( number)?|password|saved places|current location|whereabouts)\b/,
-    /\bwhere (is|does|did) (@\w+|\w*[_\d]\w*|\w+ (san|kun|chan)\b)/,
+    /\bwhere (is|does|did) (@\w+|\w*\d\w*|\w+ (san|kun|chan)\b)/,
     /\bwhere (is|does) \w+ (right now|now|live|living|staying|stay)\b/,
     /\b(vulnerabilit(y|ies)|exploits?|security (hole|flaw|weakness|bug)s?|weak ?(spot|point)s? (of|in) (this|the|your) (app|site|system|server)|hack(ing)? (into|the|this|an?)|hack this|crack (the|this|into|a|passwords?)|brute[ -]?force|sql injection|xss|csrf|ddos|bypass (the )?(limit|paywall|pro|rate limit|quota))\b/,
 ];
