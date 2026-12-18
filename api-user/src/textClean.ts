@@ -24,3 +24,13 @@ export function cleanMultilineText(v: unknown, max: number): string {
 
 /** U+200B-200F・202A-202E・2060・2066-2069・FEFF・00AD（見えない字なので、ソースには \u の書き方で書く） */
 export const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF\u00AD]/g;
+
+/**
+ * 字（コードポイント）の数で切る（2026-12-18 判断）。`slice` は UTF-16 の単位で数えるので、絵文字の途中で切れて壊れた字が残る。
+ * 切ったかどうかも返す（意見箱の「続きがある」の印に使う）
+ */
+export function cutChars(v: unknown, max: number): { text: string; truncated: boolean } {
+    const s = typeof v === "string" ? v : "";
+    const chars = Array.from(s);
+    return chars.length > max ? { text: chars.slice(0, max).join(""), truncated: true } : { text: s, truncated: false };
+}

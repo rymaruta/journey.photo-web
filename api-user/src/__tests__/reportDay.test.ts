@@ -140,6 +140,13 @@ describe("recordReportDay", () => {
         expect(REPORT_DAY_KEEP_DAYS).toBe(90);
         expect(reportDayKey("2026-12-18")).toBe("reportday#2026-12-18");
     });
+    it("補足は字の単位で切る（絵文字の途中で切って壊れた字を残さない）", async () => {
+        await recordReportDay({ kind: "dm", reason: "spam", targetId: OWNER, note: "あ".repeat(REPORT_DAY_NOTE_MAX - 1) + "😀😀" }, NOW);
+        const item = (((updates()[0].input.ExpressionAttributeValues as Record<string, unknown>)[":one"]) as { note: string }[])[0];
+        expect(item.note).toBe("あ".repeat(REPORT_DAY_NOTE_MAX - 1) + "😀");
+        expect(Array.from(item.note)).toHaveLength(REPORT_DAY_NOTE_MAX);
+        expect(item.note).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    });
     it("補足が無ければ `note` の欄ごと持たない", async () => {
         await recordReportDay({ kind: "user", reason: "spam", targetId: OWNER, note: "" }, NOW);
         const item = (((updates()[0].input.ExpressionAttributeValues as Record<string, unknown>)[":one"]) as Record<string, unknown>[])[0];

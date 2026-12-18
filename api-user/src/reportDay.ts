@@ -1,6 +1,7 @@
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { jstDate } from "./tripAiKeys";
+import { cutChars } from "./textClean";
 import type { ReportKind } from "./reportNotice";
 
 /**
@@ -17,7 +18,7 @@ import type { ReportKind } from "./reportNotice";
  *
  * 🔴 **持たないもの**: 通報した人の識別子・メール、会話の写し、プロフィールの写し。`kind` は `ReportKind`、`reason` は決まった語、
  * `targetId` は通報された物（写真の id、人・返信・答え・DM・会話は書いた人の id、通を選ばないグループの通報はグループの id）。
- * 補足（`note`）は利用者が書いた文で、**データとして短く切って写す**。
+ * 補足（`note`）は利用者が書いた文で、**データとして短く切って写す**（字の単位で切る。切ったかどうかの印は持たない。読む側はそのまま返す）。
  *
  * ## 2026-12-18 判断
  * - **索引は作るが、本体の行は変えない。** 本体の行（`report#…`）に TTL は付けない（誤報や再審査の証拠として今までどおり残る）。
@@ -34,7 +35,7 @@ import type { ReportKind } from "./reportNotice";
 export const REPORT_DAY_MAX = 200;
 /** 索引の行が消えるまでの日数 */
 export const REPORT_DAY_KEEP_DAYS = 90;
-/** 索引に写す補足の字数の上限（読む側の返事も同じ） */
+/** 索引に写す補足の字数の上限（書く側が切る。読む側はそのまま返す） */
 export const REPORT_DAY_NOTE_MAX = 200;
 
 export const reportDayKey = (day: string) => `reportday#${day}`;
@@ -49,7 +50,7 @@ export type ReportDayItem = {
 
 /** 通報を日の索引へ足す。**投げない**（書けなくても通報そのものは成功にする）。足せたら true */
 export async function recordReportDay(entry: { kind: ReportKind; reason: string; targetId: string; note?: unknown }, now = Date.now()): Promise<boolean> {
-    const note = typeof entry.note === "string" && entry.note ? entry.note.slice(0, REPORT_DAY_NOTE_MAX) : undefined;
+    const note = typeof entry.note === "string" && entry.note ? cutChars(entry.note, REPORT_DAY_NOTE_MAX).text : undefined;
     const item: ReportDayItem = {
         kind: entry.kind,
         reason: entry.reason,
