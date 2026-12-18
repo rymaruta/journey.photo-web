@@ -50,6 +50,47 @@ describe("登録者の一覧の1行", () => {
     });
 });
 
+describe("admin の人数の出力（count-admins）", () => {
+    const { formatAdminRow, summarize } = require("../count-admins.js") as {
+        formatAdminRow: (u: object, n: number) => string;
+        summarize: (n: number) => string;
+    };
+    const u = {
+        sub: "67d49a68-80f1-7083-b0e0-c767886ef868", username: "hanako_trip", email: "hanako@example.com",
+        createdAt: "2026-07-03T04:35:00.000Z", status: "CONFIRMED", enabled: true,
+    };
+    const line = formatAdminRow(u, 1);
+
+    it("🔴 sub、ユーザー名、メールを出さない", () => {
+        expect(line).not.toContain("67d49a68");
+        expect(line).not.toContain("hanako");
+        expect(line).not.toContain("example.com");
+    });
+    it("登録日と状態は出す", () => {
+        expect(line).toBe("1. | 登録 2026-07-03 | CONFIRMED | 有効");
+    });
+    it("人数の一文", () => {
+        expect(summarize(0)).toContain("いません");
+        expect(summarize(1)).toContain("1 人だけ");
+        expect(summarize(2)).toContain("2 人");
+        expect(summarize(2)).toContain("1 人だけではありません");
+    });
+    it("🔴 台本は人の欄（Username・Attributes・sub・Email）を読まず、エラーの文面も出さない", () => {
+        const src = readFileSync(join(ROOT, "scripts/count-admins.js"), "utf8")
+            .split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+        expect(src).not.toMatch(/\.Username\b|\.Attributes\b|Name === "(sub|email)"/);
+        expect(src).not.toMatch(/console\.(log|error)|e\.message|e\?\.message|\.stack/);
+        expect(src).toMatch(/\bsay\(/);
+        expect(src).toMatch(/\bsayError\(/);
+    });
+    it("Maintenance から呼べる（読むだけ。apply を渡さない）", () => {
+        const yml = readFileSync(join(ROOT, ".github/workflows/maintenance.yml"), "utf8");
+        expect(yml).toContain("- count-admins");
+        expect(yml).toContain("node scripts/count-admins.js");
+        expect(yml).not.toMatch(/count-admins\.js\s+\$\{\{/);
+    });
+});
+
 /** Maintenance が呼ぶ台本の一覧（`node scripts/<名前>`） */
 function maintenanceScripts(): string[] {
     const yml = readFileSync(join(ROOT, ".github/workflows/maintenance.yml"), "utf8");
