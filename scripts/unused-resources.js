@@ -63,6 +63,7 @@ const KNOWN = {
         "photo-gallery-apple-signin-prod-", "photo-gallery-apple-signin-staging-",
         "photo-gallery-google-signin-prod-", "photo-gallery-google-signin-staging-",
         "photo-gallery-site-hero-prod-", "photo-gallery-site-hero-staging-",
+        "photo-gallery-admin-ai-usage-prod-", "photo-gallery-admin-ai-usage-staging-",
     ],
 };
 

@@ -50,6 +50,8 @@ const MOVED: Record<string, string[]> = {
     "serverless.trunk.yml": ["src/trunk.handler"],
     // Web のトップの大きな写真の設定（2026-12-16）。移したのではなく新しい口
     "serverless.site-hero.yml": ["src/siteHero.handler"],
+    // 管理画面の AI の使用量（読むだけ・2026-12-18）。移したのではなく新しい口
+    "serverless.admin-ai-usage.yml": ["src/adminAiUsage.handler"],
     "serverless.stories.yml": [
         "src/stories.getStories", "src/stories.createStory", "src/stories.deleteStory", "src/stories.viewStory", "src/stories.getStoryViewers",
         "src/storyReplies.postStoryReply", "src/storyReplies.getStoryReplies", "src/storyReplies.reportStoryReply", "src/storyVotes.voteStory",
