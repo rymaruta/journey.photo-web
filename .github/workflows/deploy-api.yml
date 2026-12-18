@@ -638,7 +638,7 @@ jobs:
           REBUILD_REPO: ${{ needs.config.outputs.rebuildRepo }}
           REBUILD_TOKEN: ${{ secrets.REBUILD_DISPATCH_TOKEN }}
           REBUILD_MONTHLY_MAX: ${{ vars.REBUILD_MONTHLY_MAX }}
-        # 7 つで 5 分前後（2026-12-12 にコメントのスタックを足して 8 つ、2026-12-16 にトップの写真の設定を足して 9 つ、2026-12-18 に管理画面の AI の使用量を足して 10 つ）
+        # 7 つで 5 分前後（2026-12-12 にコメントのスタックを足して 8 つ、2026-12-16 にトップの写真の設定を足して 9 つ、2026-12-18 に管理画面の AI の使用量と意見箱・通報を足して 11 つ。1 つ 40 秒前後で、12 分の上限は 13 つ以上で詰まる目安）
         timeout-minutes: 12
         run: |
           set -euo pipefail

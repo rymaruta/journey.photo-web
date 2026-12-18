@@ -18,6 +18,7 @@ vi.mock("../dynamodb", () => ({ ddb: { send: mockSend }, PHOTOS_TABLE: "photos-t
 
 const { getAdminFeedback, getAdminReports, addDays, parseCursor, parseLimit, FEEDBACK_TEXT_CUT, MAX_LIMIT, MAX_DAYS_PER_CALL } = await import("../adminInbox");
 const { REPORT_DAY_KEEP_DAYS, REPORT_DAY_NOTE_MAX } = await import("../reportDay");
+const { batchGet } = await import("../adminInbox");
 
 const ADMIN = "11111111-aaaa-4bbb-8ccc-222222222222";
 const SENDER = "99999999-aaaa-4bbb-8ccc-333333333333";
@@ -232,7 +233,7 @@ describe("通報の形", () => {
         const r = await call(getAdminReports, ev("reports"));
         expect(r.status).toBe(200);
         expect(r.body.items).toEqual([
-            { day: "2026-12-18", kind: "user", reason: "harassment", targetId: "target-2", createdAt: "2026-12-18T00:00:02.000Z", note: "しつこい", noteTruncated: false },
+            { day: "2026-12-18", kind: "user", reason: "harassment", targetId: "target-2", createdAt: "2026-12-18T00:00:02.000Z", note: "しつこい" },
             { day: "2026-12-18", kind: "photo", reason: "spam", targetId: "target-1", createdAt: "2026-12-18T00:00:01.000Z" },
             { day: "2026-12-16", kind: "dm", reason: "spam", targetId: "target-3", createdAt: "2026-12-18T00:00:03.000Z" },
         ]);
@@ -260,11 +261,11 @@ describe("通報の形", () => {
         expect(keys).not.toContain(`reportday#${addDays("2026-12-18", -REPORT_DAY_KEEP_DAYS - 1)}`);
         expect(oldest > addDays("2026-12-18", -REPORT_DAY_KEEP_DAYS - MAX_DAYS_PER_CALL)).toBe(true);
     });
-    it("補足は 200 字で切る", async () => {
-        putReports("2026-12-18", [rep(1, { note: "x".repeat(REPORT_DAY_NOTE_MAX + 50) })]);
+    it("補足は書く側が切って索引に入れる。読む側はそのまま返し、切ったかの印は付けない", async () => {
+        putReports("2026-12-18", [rep(1, { note: "x".repeat(REPORT_DAY_NOTE_MAX) })]);
         const r = await call(getAdminReports, ev("reports"));
         expect(r.body.items[0].note).toHaveLength(REPORT_DAY_NOTE_MAX);
-        expect(r.body.items[0].noteTruncated).toBe(true);
+        expect("noteTruncated" in r.body.items[0]).toBe(false);
     });
     it("limit で止めて next で続けると、日をまたいで全部読める", async () => {
         putReports("2026-12-18", [rep(1), rep(2), rep(3)]);
@@ -278,5 +279,15 @@ describe("通報の形", () => {
             if (!before) break;
         }
         expect(got).toEqual(["target-3", "target-2", "target-1", "target-4"]);
+    });
+});
+
+describe("batchGet", () => {
+    it("同じキーを2度渡しても、1度だけ引く（BatchGetItem は重なったキーを ValidationException で断る）", async () => {
+        store.set("reportday#2026-12-18", { id: "reportday#2026-12-18" });
+        const rows = await batchGet(["reportday#2026-12-18", "reportday#2026-12-17", "reportday#2026-12-18"]);
+        const keys = (mockSend.mock.calls[0][0] as { input: { RequestItems: Record<string, { Keys: { id: string }[] }> } }).input.RequestItems["photos-test"].Keys.map((k) => k.id);
+        expect(keys).toEqual(["reportday#2026-12-18", "reportday#2026-12-17"]);
+        expect([...rows.keys()]).toEqual(["reportday#2026-12-18"]);
     });
 });

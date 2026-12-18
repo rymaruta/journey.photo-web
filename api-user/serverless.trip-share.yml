@@ -103,6 +103,17 @@ provider:
             ForAllValues:StringLike:
               dynamodb:LeadingKeys:
                 - tripreport#*
+        # 通報の日の索引（`reportDay.ts` の `recordReportDay`。`saveReport` が呼ぶ・2026-12-18）。足すだけ（UpdateItem）で、読まない・消さない。
+        # これが無いと索引の書き込みだけが AccessDenied になり（握りつぶすので通報とメールは成功する）、会話の通報が管理画面に出ない
+        - Effect: Allow
+          Action:
+            - dynamodb:UpdateItem
+          Resource:
+            - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:photosTable}
+          Condition:
+            ForAllValues:StringLike:
+              dynamodb:LeadingKeys:
+                - reportday#*
         # みんなの一冊（`tripShare.ts` の `memberBookPhotos`）: 一冊に入れている仲間の写真を、人ごとの索引で引く。
         # **索引を名指しする**（`index/*` にしない）。読んだ行は公開の一覧と同じふるいに通してから返す
         - Effect: Allow

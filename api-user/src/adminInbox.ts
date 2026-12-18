@@ -4,8 +4,9 @@ import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { getUserId, isAdmin, json, jsonError, NO_STORE } from "./http";
 import { feedbackDayKey } from "./feedback";
 import { assertLiveCaller } from "./liveCaller";
-import { REPORT_DAY_KEEP_DAYS, REPORT_DAY_NOTE_MAX, reportDayKey, type ReportDayItem } from "./reportDay";
+import { REPORT_DAY_KEEP_DAYS, reportDayKey, type ReportDayItem } from "./reportDay";
 import { jstDate } from "./tripAiKeys";
+import { cutChars } from "./textClean";
 
 /**
  * **管理画面の「意見箱」と「通報」**（iOS 管理画面の第2、第3段階・2026-12-18）。運営だけが読む、読むだけの口。
@@ -80,9 +81,10 @@ export function parseLimit(raw: string | undefined): number | null {
     return n >= 1 ? Math.min(n, MAX_LIMIT) : null;
 }
 
-async function batchGet(ids: string[]): Promise<Map<string, Row>> {
+export async function batchGet(ids: string[]): Promise<Map<string, Row>> {
     const out = new Map<string, Row>();
-    let keys: { id: string }[] = ids.map((id) => ({ id }));
+    // 同じキーを2度渡すと BatchGetItem は ValidationException になる（2026-12-18 判断。一意にして渡す）
+    let keys: { id: string }[] = [...new Set(ids)].map((id) => ({ id }));
     for (let attempt = 0; keys.length > 0 && attempt < 3; attempt++) {
         const res = await ddb.send(new BatchGetCommand({ RequestItems: { [PHOTOS_TABLE]: { Keys: keys, ConsistentRead: true } } }));
         for (const it of (res.Responses?.[PHOTOS_TABLE] ?? []) as Row[]) out.set(String(it.id), it);
@@ -128,12 +130,6 @@ async function pageDays<T>(opts: {
     return { picked, next: prev < oldest ? null : prev };
 }
 
-const cut = (v: unknown, max: number): { text: string; truncated: boolean } => {
-    const s = typeof v === "string" ? v : "";
-    // サロゲートペアの途中で切らない
-    const chars = Array.from(s);
-    return chars.length > max ? { text: chars.slice(0, max).join(""), truncated: true } : { text: s, truncated: false };
-};
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 
 export type FeedbackView = {
@@ -152,7 +148,7 @@ export type FeedbackView = {
 
 /** 意見の行を返す形にする。🔴 `uid`・`photoKey`・`photoType` は返さない */
 export function feedbackView(day: string, row: Row): FeedbackView {
-    const { text, truncated } = cut(row.text, FEEDBACK_TEXT_CUT);
+    const { text, truncated } = cutChars(row.text, FEEDBACK_TEXT_CUT);
     return {
         id: String(row.id).replace(/^feedback#/, ""),
         day,
@@ -168,18 +164,17 @@ export function feedbackView(day: string, row: Row): FeedbackView {
     };
 }
 
-export type ReportView = { day: string; kind: string; reason: string; targetId: string; createdAt: string | null; note?: string; noteTruncated?: boolean };
+export type ReportView = { day: string; kind: string; reason: string; targetId: string; createdAt: string | null; note?: string };
 
 /** 通報の写しを返す形にする。決まった欄だけを名指しで取る（索引の行に余計な欄が増えても返さない） */
 export function reportView(day: string, it: Partial<ReportDayItem>): ReportView {
-    const note = it.note ? cut(it.note, REPORT_DAY_NOTE_MAX) : null;
     return {
         day,
         kind: String(it.kind ?? ""),
         reason: String(it.reason ?? ""),
         targetId: String(it.targetId ?? ""),
         createdAt: str(it.createdAt) ?? null,
-        ...(note ? { note: note.text, noteTruncated: note.truncated } : {}),
+        ...(typeof it.note === "string" && it.note ? { note: it.note } : {}),
     };
 }
 
