@@ -8,6 +8,7 @@ import { assertLiveCaller } from "./liveCaller";
 import { isUserId } from "./userId";
 import { isDeletedProfile } from "./types";
 import { notifyReport, type ReportKind } from "./reportNotice";
+import { recordReportDay } from "./reportDay";
 
 /**
  * **不適切な投稿の通報。**
@@ -67,6 +68,8 @@ export function reportedMessageId(row: Record<string, unknown>): string | undefi
  *   （2026-12-10 判断: 同じ相手の後の別の通の通報を運営が見落とさないように。時間で送り直す形にはせず、通の id で決める。
  *   理由だけを選び直した押し直しは、写真や人の通報と同じく送らない）
  * - 知らせは送れなくても投げない（`notifyReport`）。通報そのものは成功にする
+ * - 同じ「初めての通報」のとき、管理画面が読む日の索引にも1件足す（`recordReportDay`。2026-12-18。通報した人の識別子は写さない）。
+ *   索引が書けなくても投げず、メールの知らせとは別に試す（片方が落ちてももう片方は送る）
  */
 export async function saveReport(
     item: Record<string, unknown> & { id: string; reason: ReportReason },
@@ -75,6 +78,7 @@ export async function saveReport(
     const res = await ddb.send(new PutCommand({ TableName: PHOTOS_TABLE, Item: item, ReturnValues: "ALL_OLD" }));
     const old = res?.Attributes as Record<string, unknown> | undefined;
     if (old && !(notice.byMessage && reportedMessageId(old) !== reportedMessageId(item))) return;
+    await recordReportDay({ kind: notice.kind, reason: item.reason, targetId: notice.targetId, note: item.note });
     await notifyReport({ kind: notice.kind, reason: item.reason, targetId: notice.targetId, reportKey: item.id });
 }
 
