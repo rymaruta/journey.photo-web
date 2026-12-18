@@ -117,13 +117,13 @@ async function main() {
         const plan = planUser(lib, row, now);
         if (plan.action === "review") {
             tally.review++;
-            review.push(`${row.userId}（${plan.excess.join(" ")}）`);
+            review.push(`${review.length + 1}.（${plan.excess.join(" ")}）`);
             continue;
         }
         if (plan.action !== "remove") continue;
         tally.toRemove++;
         for (const k of plan.removed) tally.byKey[k] = (tally.byKey[k] ?? 0) + 1;
-        if (sample.length < SHOW) sample.push(`${row.userId}（${plan.removed.join(" ")}）`);
+        if (sample.length < SHOW) sample.push(`${sample.length + 1}.（${plan.removed.join(" ")}）`);
         if (!APPLY) continue;
         try {
             await ddb.send(new PutCommand({
@@ -137,7 +137,7 @@ async function main() {
             tally.removed++;
         } catch (e) {
             tally.failed++;
-            console.error(`  ${row.userId}: 書けませんでした（${e.name}: ${e.message}）`);
+            console.error(`  ${tally.failed} 人目: 書けませんでした（${e.name}: ${e.message}）`);
         }
     }
 

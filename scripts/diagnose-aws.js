@@ -176,11 +176,9 @@ function userGroupLines({ groups, confirmed, inGroup, admins = [], poolId }) {
     out.push(`  ❌ グループに入っていない人: ${missing.length}人`);
     out.push("     この人たちは**ログインできるのに投稿・編集・下書きが永久に開けません**");
     out.push("     （再ログインでも直りません。Cognito 側に無いため）");
-    for (const u of missing.slice(0, 10)) {
-        out.push(`       ${u}`);
-        out.push(`         aws cognito-idp admin-add-user-to-group --user-pool-id ${poolId} --username ${u} --group-name user`);
-    }
-    if (missing.length > 10) out.push(`       …ほか ${missing.length - 10}人`);
+    // 2026-12-18: 公開リポジトリのログはだれでも読めるので、利用者の ID は出さない（`scripts/lib/personal.js`）。
+    // 直すのは Maintenance の repair-user-groups（下見で人数を見て、apply で入れ直す）
+    out.push("     直すには: Maintenance の repair-user-groups を流す（下見で人数を見てから apply）");
     return out;
 }
 

@@ -91,3 +91,35 @@ describe("🔴 Maintenance の台本はログに名前やメールを差し込�
         expect(personalLeaks("console.log(`表示名 ${presence(row.displayName)}`);")).toEqual([]);
     });
 });
+
+/**
+ * 利用者の ID（userId・Cognito のユーザー名）も、公開のログに並べない（2026-12-18）。
+ * ID は公開のプロフィールの URL につながる。人数、通し番号、日付だけを出す。
+ * （restore-account と set-verified は、運営が自分で指定した対象の ID をそのまま出すので対象外）
+ */
+function idLeaks(src: string): string[] {
+    const out: string[] = [];
+    for (const line of src.split("\n")) {
+        if (!/console\.(log|error|warn|info)\(|\bsay(Error)?\(|out\.push\(|\.push\(`/.test(line)) continue;
+        if (/\$\{\s*(?:row\.)?userId\s*\}|\(`\s*\$\{u\}`\)|--username|\$\{[^}]*targets\.slice/.test(line)) out.push(line.trim());
+    }
+    return out;
+}
+
+describe("🔴 利用者の ID をログに並べない台本", () => {
+    const files = [
+        "diagnose-aws.js", "repair-user-groups.js", "backfill-badges.js",
+        "purge-sandbox-pro-badges.js", "grant-early-user.js", "purge-unconfirmed-users.js",
+    ];
+    for (const f of files) {
+        it(f, () => {
+            expect(idLeaks(readFileSync(join(ROOT, "scripts", f), "utf8"))).toEqual([]);
+        });
+    }
+    it("見張りが効く（前の書き方を落とす）", () => {
+        expect(idLeaks("        out.push(`       ${u}`);")).toHaveLength(1);
+        expect(idLeaks("console.error(`  ${userId}: 書けませんでした`);")).toHaveLength(1);
+        expect(idLeaks("out.push(`aws cognito-idp admin-add-user-to-group --username x`);")).toHaveLength(1);
+        expect(idLeaks("console.error(`  ${tally.failed} 人目: 書けませんでした`);")).toEqual([]);
+    });
+});
