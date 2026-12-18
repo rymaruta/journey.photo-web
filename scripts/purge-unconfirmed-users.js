@@ -83,7 +83,7 @@ async function hasProfileRow(ddb, table, userId) {
     } catch (e) {
         // **読めなかったら「ある」に倒す**（＝消さない）。読めないことを
         // 「無い」と読むと、あるものを消す方向に倒れる
-        console.warn(`[purge] プロフィール行を確かめられませんでした（${userId}）: ${e.name}`);
+        console.warn(`[purge] プロフィール行を確かめられませんでした: ${e.name}`);
         return true;
     }
 }

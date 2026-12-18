@@ -77,7 +77,7 @@ async function main() {
     console.log(`[repair] グループ: ${groups.join(", ") || "（無し）"} / 確認済み ${confirmed.length}人 / user ${inGroup.length}人 / admin ${admins.length}人`);
     console.log(`[repair] user グループを作る: ${plan.createGroup ? "はい" : "いいえ（既にある）"}`);
     console.log(`[repair] 入れ直す人: ${plan.add.length}人`);
-    for (const u of plan.add) console.log(`           ${u}`);
+    // 2026-12-18: 公開リポジトリのログに、利用者の ID は出さない（`scripts/lib/personal.js`）。人数だけ出す
 
     if (!apply) {
         console.log("[repair] 読むだけで終わります（--apply で実行）");
