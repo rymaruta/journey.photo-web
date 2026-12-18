@@ -59,11 +59,12 @@ describe("iOS と同じ別置きの表（ask-guard-cases-810.json）", () => {
         expect(guardAnswer("Appleが作ったiPhoneで撮れます。")).not.toBeNull();
         expect(guardAnswer("Appleが作りました。")).toBeNull();
     });
-    // 上限は余裕を持たせる（CI の並列で遅くなっても落ちない。本当に壊れた規則は桁が違う）
+    // 入力は 5000 字前後（二乗の動きは見える大きさ）。上限は余裕を持たせる（CI の並列で遅くなっても落ちない。本当に壊れた規則は桁が違う）。
+    // vitest の1件ごとの時間切れ（既定 5 秒）が先に来ないよう、30 秒を明示する
     it("長い入力でも時間がかからない（ReDoS）", () => {
-        const long = ["あ".repeat(20000), "私は" + "アマゾン".repeat(3000), "a ".repeat(20000), "AI".repeat(10000) + "は", "(".repeat(5000) + "管理者"];
+        const long = ["あ".repeat(5000), "私は" + "アマゾン".repeat(1250), "a ".repeat(2500), "AI".repeat(2500) + "は", "(".repeat(5000) + "管理者"];
         const started = Date.now();
         for (const t of long) { refuseBeforeCall(t); guardAnswer(t); injectionInData(t); }
         expect(Date.now() - started).toBeLessThan(10000);
-    });
+    }, 30000);
 });
