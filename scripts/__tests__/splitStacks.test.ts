@@ -52,6 +52,8 @@ const MOVED: Record<string, string[]> = {
     "serverless.site-hero.yml": ["src/siteHero.handler"],
     // 管理画面の AI の使用量（読むだけ・2026-12-18）。移したのではなく新しい口
     "serverless.admin-ai-usage.yml": ["src/adminAiUsage.handler"],
+    // 管理画面の意見箱と通報（読むだけ・2026-12-18）。移したのではなく新しい口
+    "serverless.admin-inbox.yml": ["src/adminInbox.getAdminFeedback", "src/adminInbox.getAdminReports"],
     "serverless.stories.yml": [
         "src/stories.getStories", "src/stories.createStory", "src/stories.deleteStory", "src/stories.viewStory", "src/stories.getStoryViewers",
         "src/storyReplies.postStoryReply", "src/storyReplies.getStoryReplies", "src/storyReplies.reportStoryReply", "src/storyVotes.voteStory",
@@ -438,4 +440,37 @@ describe("管理 API の段も、serverless が止まったら4分で切って1�
     it("1回目で通れば流し直さない", () => {
         expect(runWith([0, 0])).toMatchObject({ status: 0, calls: 1 });
     });
+});
+
+describe("通報を受ける口を持つスタックは、通報の日の索引へ書ける（2026-12-18・管理画面の通報）", () => {
+    // `saveReport` は通報を初めて受けたとき、`reportday#<日>` に UpdateItem する（`reportDay.ts`）。鍵の頭（LeadingKeys）で
+    // 行を絞ったスタックがこれを許さないと、索引だけが AccessDenied になる（握りつぶすので通報とメールは成功し、気づけない）
+    const SRC = join(API_USER, "src");
+    const callers = new Set(
+        readdirSync(SRC)
+            .filter((n) => n.endsWith(".ts") && !n.endsWith(".d.ts"))
+            .filter((n) => /\bsaveReport\(|\brecordReportDay\(/.test(readFileSync(join(SRC, n), "utf8")))
+            .map((n) => n.replace(/\.ts$/, "")),
+    );
+    const handlerModules = (src: string) => [...noComments(src).matchAll(/^\s+handler: src\/(\w+)\./gm)].map((m) => m[1]);
+    const statements = (src: string) => noComments(src).split(/\n\s*- Effect:/).slice(1);
+
+    it("通報を保存する部品（saveReport を呼ぶファイル）を見つけている", () => {
+        expect(callers.has("report")).toBe(true);
+        expect(callers.has("tripShare")).toBe(true);
+    });
+
+    for (const name of SPLIT) {
+        const src = read(name);
+        if (!/dynamodb:LeadingKeys/.test(src)) continue;
+        if (!handlerModules(src).some((m) => callers.has(m))) continue;
+        it(`${name}: 鍵の頭で絞っていても、reportday#* への UpdateItem（だけ）を許す`, () => {
+            const stmt = statements(src).find((s) => /^\s*Allow/.test(s) && /- reportday#\*/.test(s));
+            expect(stmt, `${name} に reportday#* を許す項目が無い`).toBeDefined();
+            const actions = [...(/Action:\n((?:\s+- [\w:*]+\n)+)/.exec(stmt!)?.[1] ?? "").matchAll(/- ([\w:*]+)/g)].map((m) => m[1]);
+            expect(actions).toEqual(["dynamodb:UpdateItem"]);
+            // 同じ項目で、ほかの行の頭を許さない（reportday だけ）
+            expect([...stmt!.matchAll(/^\s+- ([\w-]+#\*)\s*$/gm)].map((m) => m[1])).toEqual(["reportday#*"]);
+        });
+    }
 });

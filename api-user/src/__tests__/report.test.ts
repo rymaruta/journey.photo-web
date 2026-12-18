@@ -223,10 +223,11 @@ describe("POST /users/{id}/report", () => {
     });
 
     /** 写真の通報と同じ: ブロックの関係・公開範囲を問わない（ブロックの印も公開範囲も読まない） */
-    it("ブロックや非公開を見ない（users の1行を読んで書くだけ）", async () => {
-        mockDdbSend.mockResolvedValueOnce({ Item: { ...PROFILE, isPrivate: true } }).mockResolvedValueOnce({});
+    it("ブロックや非公開を見ない（users の1行を読んで書くだけ。日の索引を足す）", async () => {
+        mockDdbSend.mockResolvedValueOnce({ Item: { ...PROFILE, isPrivate: true } }).mockResolvedValueOnce({}).mockResolvedValueOnce({});
         expect((await invokeUser(event(ME, OWNER, { reason: "spam" }))).statusCode).toBe(200);
-        expect(calls().map((c) => c.constructor.name)).toEqual(["GetCommand", "PutCommand"]);
+        // 最後の UpdateCommand は、初めての通報を管理画面の日の索引へ足すもの（`reportDay.ts`）。相手の中身は読まない
+        expect(calls().map((c) => c.constructor.name)).toEqual(["GetCommand", "PutCommand", "UpdateCommand"]);
     });
 
     it("書き込みが落ちたら 500（受け付けたと嘘をつかない）", async () => {
