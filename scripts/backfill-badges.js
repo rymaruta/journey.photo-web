@@ -98,7 +98,7 @@ async function main() {
         if (!plan.write) continue;
         tally.toWrite++;
         for (const u of plan.upgraded) tally.byKey[`${u.key}:${u.tier}`] = (tally.byKey[`${u.key}:${u.tier}`] ?? 0) + 1;
-        if (sample.length < SHOW) sample.push(`${userId}（${plan.upgraded.map((u) => `${u.key}:${u.tier}`).join(" ")}）`);
+        if (sample.length < SHOW) sample.push(`${sample.length + 1}.（${plan.upgraded.map((u) => `${u.key}:${u.tier}`).join(" ")}）`);
         if (!APPLY) continue;
         try {
             await ddb.send(new PutCommand({
@@ -112,7 +112,7 @@ async function main() {
             tally.written++;
         } catch (e) {
             tally.failed++;
-            console.error(`  ${userId}: 書けませんでした（${e.name}: ${e.message}）`);
+            console.error(`  ${tally.failed} 人目: 書けませんでした（${e.name}: ${e.message}）`);
         }
     }
 

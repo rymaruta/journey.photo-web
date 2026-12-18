@@ -32,9 +32,6 @@ const USER_INDEX = "userId-createdAt-index";
 const CUTOFF_ISO = "2026-10-31T23:59:59+09:00";
 const CUTOFF_MS = Date.parse(CUTOFF_ISO);
 
-/** 何人まで userId を出すか（ログに全員を並べない） */
-const SHOW = 5;
-
 /**
  * Cognito の利用者の一覧から、付ける相手を選ぶ（純関数）。
  *
@@ -127,7 +124,7 @@ async function main() {
     const targets = keepPosters(registered, counts);
     console.log(`Cognito の利用者 ${users.length} 人のうち、${CUTOFF_ISO} までに登録した人: ${registered.length} 人`);
     console.log(`  そのうち写真を1枚でも投稿したことがある人（付ける相手）: ${targets.length} 人`);
-    console.log(`  先頭の ${Math.min(SHOW, targets.length)} 人: ${targets.slice(0, SHOW).join(", ") || "（なし）"}`);
+    console.log(`  対象は ${targets.length} 人（ID は出しません）`);
     if (!APPLY) {
         console.log("  （読むだけ）apply を付けて流すと、この人たちの行に初期ユーザー章を書きます。");
         return;
@@ -155,7 +152,7 @@ async function main() {
         } catch (e) {
             // 競合（本人が同時に保存した）は数えて先へ。流し直せば拾える（冪等）
             tally.failed++;
-            console.error(`  ${userId}: 書けませんでした（${e.name}: ${e.message}）`);
+            console.error(`  ${tally.failed} 人目: 書けませんでした（${e.name}: ${e.message}）`);
         }
     }
     console.log(`書いた: ${tally.written} 人・飛ばした: ${JSON.stringify(tally.skipped)}・失敗: ${tally.failed} 人`);

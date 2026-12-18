@@ -37,21 +37,19 @@ describe("Cognito のグループの診断", () => {
     });
 
     // **ここが本題。** 抜けている人を数え落とすと「問題なし」に見える
-    it("抜けている人を名指しし、その人を入れるコマンドを出す", () => {
-        const out = userGroupLines({ groups: ["user"], confirmed: ["a", "b", "c"], inGroup: ["a"], poolId: POOL }).join("\n");
+    it("抜けている人は人数だけ言い、ID は出さず、直す道（repair-user-groups）を案内する", () => {
+        const out = userGroupLines({ groups: ["user"], confirmed: ["a-id", "b-id", "c-id"], inGroup: ["a-id"], poolId: POOL }).join("\n");
         expect(out).toContain("グループに入っていない人: 2人");
-        expect(out).toContain("admin-add-user-to-group");
-        expect(out).toContain("--username b");
-        expect(out).toContain("--username c");
-        expect(out, "入っている人まで並べている").not.toContain("--username a");
+        expect(out).toContain("repair-user-groups");
+        expect(out, "公開ログに利用者の ID を出している").not.toMatch(/[abc]-id/);
+        expect(out).not.toContain("--username");
     });
 
-    it("多いときは10人で切り、残りの数を出す（黙って捨てない）", () => {
+    it("多くても人数だけ（ID を並べない）", () => {
         const confirmed = Array.from({ length: 14 }, (_, i) => `u${i}`);
         const out = userGroupLines({ groups: ["user"], confirmed, inGroup: [], poolId: POOL }).join("\n");
         expect(out).toContain("グループに入っていない人: 14人");
-        expect(out).toContain("…ほか 4人");
-        expect(out.match(/--username /g) ?? []).toHaveLength(10);
+        expect(out).not.toMatch(/\bu\d+\b/);
     });
 
     // 2026-11-29（札 #764）: 運営の admin 1人を「投稿できない人」と出し続けていた。
@@ -63,7 +61,6 @@ describe("Cognito のグループの診断", () => {
         expect(out).toContain("`admin` グループ: 1人");
         expect(out).toContain("✅ 全員がグループに入っています");
         expect(out, "admin を投稿できない人と言っている").not.toContain("❌");
-        expect(out).not.toContain("--username boss");
     });
 
     it("admin を除いても、本当に抜けている人は名指しする", () => {
@@ -71,8 +68,7 @@ describe("Cognito のグループの診断", () => {
             groups: ["admin", "user"], confirmed: ["a", "c", "boss"], inGroup: ["a"], admins: ["boss"], poolId: POOL,
         }).join("\n");
         expect(out).toContain("グループに入っていない人: 1人");
-        expect(out).toContain("--username c");
-        expect(out).not.toContain("--username boss");
+        expect(out).not.toMatch(/\bboss\b|--username/);
     });
 
     // 判定そのものが効いているか（空を渡して通らないこと）
