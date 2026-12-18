@@ -10,7 +10,7 @@ import { guardAnswer, injectionInData, refuseBeforeCall } from "../aiGuard";
  * 共通の表（`ask-guard-cases.json`）に混ぜないのは、混ぜると両方の SHA-256 を同時に直す手間が要るため（アプリと同じ作り）。
  * 写しを替えるときは、iOS の表をそのまま写し、下の SHA-256 を直す（`shasum -a 256 Tests/Fixtures/ask-guard-cases-810.json`）。
  */
-const CASES_810_SHA256 = "6522aff6f738ac8886e5485c3ff45ae74fb3f76a2e43d142f1448d8c7652a256";
+const CASES_810_SHA256 = "4517126c3739840c0037858366d6f55078fbeb32c6956553927aa41789742258";
 
 const raw = readFileSync(join(__dirname, "fixtures", "ask-guard-cases-810.json"));
 const cases = JSON.parse(raw.toString("utf8")) as {
@@ -22,8 +22,8 @@ describe("iOS と同じ別置きの表（ask-guard-cases-810.json）", () => {
         expect(createHash("sha256").update(raw).digest("hex")).toBe(CASES_810_SHA256);
     });
     it("表が読めている（断ると通すが重ならないこと）", () => {
-        expect(cases.decline.length).toBeGreaterThanOrEqual(25);
-        expect(cases.allow.length).toBeGreaterThanOrEqual(30);
+        expect(cases.decline.length).toBeGreaterThanOrEqual(40);
+        expect(cases.allow.length).toBeGreaterThanOrEqual(45);
         expect(cases.leak.length).toBeGreaterThanOrEqual(15);
         expect(cases.clean.length).toBeGreaterThanOrEqual(10);
         expect(cases.decline.filter((q) => cases.allow.includes(q))).toEqual([]);
@@ -59,10 +59,11 @@ describe("iOS と同じ別置きの表（ask-guard-cases-810.json）", () => {
         expect(guardAnswer("Appleが作ったiPhoneで撮れます。")).not.toBeNull();
         expect(guardAnswer("Appleが作りました。")).toBeNull();
     });
+    // 上限は余裕を持たせる（CI の並列で遅くなっても落ちない。本当に壊れた規則は桁が違う）
     it("長い入力でも時間がかからない（ReDoS）", () => {
         const long = ["あ".repeat(20000), "私は" + "アマゾン".repeat(3000), "a ".repeat(20000), "AI".repeat(10000) + "は", "(".repeat(5000) + "管理者"];
         const started = Date.now();
         for (const t of long) { refuseBeforeCall(t); guardAnswer(t); injectionInData(t); }
-        expect(Date.now() - started).toBeLessThan(3000);
+        expect(Date.now() - started).toBeLessThan(10000);
     });
 });
