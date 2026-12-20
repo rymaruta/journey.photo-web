@@ -75,7 +75,14 @@ const USERS_TABLE = requireEnv("USERS_TABLE");
  * 古いアプリのために `text` を「写真を送りました」で埋め、`photoOnly: true` を添える（`shapeMessage`）。
  * 新しい GSI・表は作らない（会話の本体の1通に欄を1つ足すだけ）。
  */
-export type DmMessage = { id: string; from: string; text: string; t: string; via?: "story"; storyId?: string; photoId?: string };
+export type DmMessage = {
+    id: string; from: string; text: string; t: string; via?: "story"; storyId?: string; photoId?: string;
+    /**
+     * 受け取った人がこの通にハートを付けた（2026-12-19・アプリの板「最高の案」の案7）。1対1の会話なので、
+     * 付けられるのは送り主ではない方の1人だけ＝印は1つで足りる。会話の本体の1通に欄を1つ足すだけ（新しい表・GSI なし）
+     */
+    heart?: true;
+};
 
 /** 写真だけの通の、抜粋と古いアプリ向けの本文（文字の無い吹き出しを出させない） */
 export const DM_PHOTO_TEXT = "写真を送りました";
@@ -110,6 +117,11 @@ type DmConv = {
     replied?: boolean;
     /** 最後に取り消した通と、その通が送り主の通の中で後ろから何番目だったか（押し直しで未読を直すため） */
     lastUnsent?: { id: string; fromEnd: number };
+    /**
+     * 最後にハートを付けた・外した時刻（2026-12-19・案7）。`?since=` の読み直しがこれより前からなら、
+     * 差分ではなく全部を `full: true` で返す（差分は新しい通だけなので、前の通のハートが相手の画面に届かない）
+     */
+    reactedAt?: string;
     updatedAt: string;
 };
 
@@ -199,6 +211,7 @@ function parseConv(item: Record<string, unknown> | undefined): DmConv | null {
         ...(typeof item.unsentAt === "string" ? { unsentAt: item.unsentAt } : {}),
         ...(item.replied === true ? { replied: true } : {}),
         ...(isLastUnsent(item.lastUnsent) ? { lastUnsent: item.lastUnsent } : {}),
+        ...(typeof item.reactedAt === "string" ? { reactedAt: item.reactedAt } : {}),
         updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : "",
     };
 }
@@ -753,6 +766,8 @@ const shapeMessage = (
     ...(m.photoId ? { photoId: m.photoId } : {}),
     ...(m.photoId && !m.text ? { photoOnly: true } : {}),
     ...(m.photoId && photos?.get(m.photoId) ? { photo: photos.get(m.photoId) } : {}),
+    // 受け取った人のハート（案7）。付いていないときは欄ごと出さない（古いアプリは読まない）
+    ...(m.heart ? { heart: true } : {}),
 });
 
 // ---------------------------------------------------------------------------
@@ -810,7 +825,8 @@ async function getConversation(uid: string, convId: string | undefined, sinceRaw
     const visible = visibleTo(conv, uid);
     // **前に読んだ後に送信が取り消されていたら、差分ではなく全部を返す**（`full`・画面は置き換える）。
     // 差分（since より後の通）だけでは、消えた1通を相手の画面が知れない（2026-11-12・送信取り消し）
-    const full = !!since && !!conv.unsentAt && conv.unsentAt > since;
+    // ハートを付けた・外したときも同じ（前の通の印が変わる・`reactMessage`）
+    const full = !!since && ((!!conv.unsentAt && conv.unsentAt > since) || (!!conv.reactedAt && conv.reactedAt > since));
     const items = since && !full ? visible.filter((m) => m.t > since) : visible;
     const [peers, quotes, photos] = await Promise.all([
         peerInfos([peer]),
@@ -1146,6 +1162,57 @@ export async function unsendMessage(uid: string, convId: string | undefined, raw
 }
 
 /**
+ * **相手の1通にハートを付ける・外す**（2026-12-19・アプリの板「最高の案」の案7）。
+ *
+ *   - 付けられるのは**受け取った人だけ**（自分の通には付けない・400 `ownMessage`）。他人の会話・見えない通・もう無い通は
+ *     取り消しと同じ答え（会話が見られない `notFound`、通が無い `messageNotFound`）
+ *   - 既に同じ姿なら書かない（何度押しても同じ）
+ *   - 本体の書き込みは「その位置の通の id がこの id」「`updatedAt` が読んだときのまま」を条件にする（送信・取り消しと同じ）。
+ *     `updatedAt` と `reactedAt` を進めるので、相手の読み直しは全部を受け取る（`getConversation` の `full`）
+ *   - **受信箱の抜粋・未読・通知は変えない。** 相手には、次に会話を開いたとき（開いている間は読み直しで）その通の下に小さなハートが出る
+ *   - 新しい関数・経路は足さない。口は `POST /dm/{id}/messages` の本文 `{ react: <id>, heart: true|false }`
+ *     ——**古いサーバーに届いても本文が空として 400 で断られる**（取り消しと同じ考え）
+ */
+export async function reactMessage(uid: string, convId: string | undefined, rawId: unknown, rawHeart: unknown): Promise<UnsendResult> {
+    const pair = parseConvId(convId);
+    if (!pair || (uid !== pair.lo && uid !== pair.hi)) return CONV_GONE;
+    if (!isMessageId(rawId) || typeof rawHeart !== "boolean") return { status: 400, error: "不正なリクエスト", code: "badRequest" };
+    const peer = uid === pair.lo ? pair.hi : pair.lo;
+    if ((await hiddenFor(uid)).has(peer)) return CONV_GONE;
+    for (let attempt = 0; ; attempt++) {
+        if (attempt === WRITE_RETRIES) return { status: 409, error: "混み合っています。もう一度お試しください", code: "busy" };
+        const [box, conv] = await Promise.all([readDmInbox(uid, true), readConv(pair.lo, pair.hi)]);
+        if (!conv || !box.convs[convId!]) return CONV_GONE;
+        const index = conv.items.findIndex((m) => m.id === rawId);
+        if (index < 0) return MESSAGE_GONE;
+        const target = conv.items[index];
+        if (target.t <= clearedAtOf(conv, uid)) return MESSAGE_GONE;
+        if (target.from === uid) return { status: 400, error: "自分のメッセージにはハートを付けられません", code: "ownMessage" };
+        if ((target.heart === true) === rawHeart) return { status: 200 };
+        const now = new Date().toISOString();
+        try {
+            await ddb.send(new UpdateCommand({
+                TableName: PHOTOS_TABLE,
+                Key: { id: dmConvKey(pair.lo, pair.hi) },
+                // index は数（読んだ位置）。利用者の値は式に入れない
+                UpdateExpression: rawHeart
+                    ? `SET #items[${index}].#heart = :yes, updatedAt = :now, reactedAt = :now`
+                    : `REMOVE #items[${index}].#heart SET updatedAt = :now, reactedAt = :now`,
+                ConditionExpression: `#items[${index}].#mid = :mid AND updatedAt = :prev`,
+                ExpressionAttributeNames: { "#items": "items", "#mid": "id", "#heart": "heart" },
+                ExpressionAttributeValues: {
+                    ":now": now, ":mid": rawId, ":prev": conv.updatedAt, ...(rawHeart ? { ":yes": true } : {}),
+                },
+            }));
+            return { status: 200 };
+        } catch (e) {
+            if (isCcf(e)) continue;   // 誰かが先に書いた。読み直してやり直す
+            throw e;
+        }
+    }
+}
+
+/**
  * ストーリーへの返信の行（`storyreplies#<storyId>`）から、その人の返信を1件消す（2026-11-12）。
  * 写しの通の id は返信の id と同じ（`mirrorStoryReplyToDm`）。**無ければ何もしない**（消えた・期限で片付いた・押し直し）。
  * バッジの数（ストーリーの行の `replyCount`）も合わせる。棚へ移った・消えた行には書かない（`postStoryReply` と同じ条件）
@@ -1315,6 +1382,7 @@ const sendResult = (r: SendOk | SendFail) => r.ok
  *
  *     POST   /dm                    会話の開始（相手 `to` と本文）。続きの送信にも使える
  *     POST   /dm/{id}/messages      会話の続きを送る。本文が `{ unsend: <id> }` なら自分の1通を取り消す（2026-11-12）
+ *                                   本文が `{ react: <id>, heart: true|false }` なら相手の1通にハートを付ける・外す（2026-12-19）
  *     GET    /dm                    受信箱（リクエストも同じ一覧。`state` で分ける）
  *     GET    /dm/{id}?since=        会話を読む（変化なしは `{unchanged:true}`）
  *     PUT    /dm/{id}/read          既読
@@ -1364,6 +1432,11 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         if (route === "POST /dm/{id}/messages" && body.unsend !== undefined) {
             // 送信の取り消し（2026-11-12）。経路を足さず、この口の本文で分ける（`unsendMessage` の注記）
             const r = await unsendMessage(uid, id, body.unsend);
+            return r.status === 200 ? okJson({ ok: true }) : jsonError(r.status, r.error ?? "失敗しました", r.code);
+        }
+        if (route === "POST /dm/{id}/messages" && body.react !== undefined) {
+            // 1通にハート（2026-12-19・案7）。経路を足さず、この口の本文で分ける（`reactMessage` の注記）
+            const r = await reactMessage(uid, id, body.react, body.heart);
             return r.status === 200 ? okJson({ ok: true }) : jsonError(r.status, r.error ?? "失敗しました", r.code);
         }
         if (route === "POST /dm/{id}/messages") {
