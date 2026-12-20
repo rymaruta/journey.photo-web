@@ -40,13 +40,13 @@ describe("addDays", () => {
 describe("nextGoldenHour（次のゴールデンアワー）", () => {
     it("昼なら、今日の夕方のゴールデンアワー", () => {
         const g = nextGoldenHour(GINZAN, "Asia/Tokyo", new Date("2026-10-10T12:00:00+09:00"), "Asia/Tokyo");
-        expect(g).toEqual({ day: "today", start: "16:34", end: "17:26", local: false });
+        expect(g).toEqual({ day: "today", start: "16:32", end: "17:24", local: false });
     });
 
     it("ゴールデンアワーの最中なら、それを今日として出す", () => {
         const g = nextGoldenHour(GINZAN, "Asia/Tokyo", new Date("2026-10-10T17:00:00+09:00"), "Asia/Tokyo");
         expect(g?.day).toBe("today");
-        expect(g?.start).toBe("16:34");
+        expect(g?.start).toBe("16:32");
     });
 
     it("夕方が終わっていたら、明日の朝", () => {
@@ -58,7 +58,13 @@ describe("nextGoldenHour（次のゴールデンアワー）", () => {
     it("端末の時計がその土地と違えば local（「（現地）」を添える）", () => {
         const g = nextGoldenHour(GINZAN, "Asia/Tokyo", new Date("2026-10-10T12:00:00+09:00"), "Europe/Paris");
         expect(g?.local).toBe(true);
-        expect(g?.start, "時刻はその土地の時計で言う").toBe("16:34");
+        expect(g?.start, "時刻はその土地の時計で言う").toBe("16:32");
+    });
+
+    it("23:59:30 以降に始まる帯は「明日 00:00」（時刻と日付を同じ丸めた瞬間から出す）", () => {
+        // 北緯40°・西経98.485° の 2026-03-10 は、夕方のゴールデンアワーが UTC 23:59:40 に始まる
+        const g = nextGoldenHour({ lat: 40, lng: -98.485 }, "UTC", new Date("2026-03-10T18:00:00Z"), "UTC");
+        expect(g).toMatchObject({ day: "tomorrow", start: "00:00" });
     });
 
     it("白夜で太陽がその高さを通らない日々は null（作り話の時刻を出さない）", () => {

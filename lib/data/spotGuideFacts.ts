@@ -40,7 +40,7 @@ import { SPOTS, type Spot, type SpotSeason } from "./spots";
 import { visibleSpots } from "../utils/spotGuide";
 import { LIGHT_DAY_OF_MONTH, LIGHT_REFERENCE_YEAR } from "../utils/lightCalendar";
 import { lightZone, compass } from "../utils/spotLight";
-import { clockIn, solarNoon, sunAltitudeRange, sunTimes, type SunEvent, type SunTimes } from "../utils/sunTimes";
+import { clockIn, roundToMinute, solarNoon, SUNRISE_ALTITUDE, sunAltitudeRange, sunTimes, type SunEvent, type SunTimes } from "../utils/sunTimes";
 import { milkyWay, monthRanges } from "../utils/spotSky";
 
 /** 決まり文句とみなす頁の数（同じ文がこの頁数以上にある） */
@@ -107,7 +107,7 @@ export function jaClock(timeZone: string, t: SunEvent, noon?: SunEvent): string 
     const c = clockIn(timeZone, t);
     if (!c || !t) return null;
     const [h, m] = c.split(":").map(Number);
-    const day = noon ? localDay(timeZone, t) : null;
+    const day = noon ? localDay(timeZone, roundToMinute(t)) : null;
     const base = noon ? localDay(timeZone, noon) : null;
     const prefix = day && base && day !== base ? (day > base ? "翌日の" : "前日の") : "";
     return `${prefix}${h}時${m === 0 ? "" : `${m}分`}`;
@@ -151,7 +151,7 @@ export function seasonFact(season: SpotSeason, coords: Coords, timeZone: string)
     if (!t || !alt) return null;
     if (!t.sunrise || !t.sunset) {
         // 白夜・極夜（光の表と同じ言い分け）
-        return alt.min > -0.833
+        return alt.min > SUNRISE_ALTITUDE
             ? `${month}月中ごろは白夜で、一日中太陽が沈みません。`
             : `${month}月中ごろは極夜で、一日中太陽が昇りません。`;
     }

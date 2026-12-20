@@ -39,6 +39,7 @@ import { COUNTED_BADGE_KEYS, MAX_TIER, sanitizeBadges } from "./badgeKeys";
 import type { BadgeMap, CountedBadgeKey, FixedBadgeKey } from "./badgeKeys";
 import { supporterYearNext, supporterYearTier } from "./proBadges";
 import type { Photo } from "./types";
+import { sunTimes } from "./sunTimes";
 
 /** 段の線（銅・銀・白金）。`first` は1段だけ */
 export const BADGE_THRESHOLDS: Record<CountedBadgeKey, readonly number[]> = {
@@ -239,33 +240,20 @@ export function seasonOf(month: number, southern: boolean): number {
 
 // ─── 光（日の出・日の入り） ─────────────────────────────────
 
-const RAD = Math.PI / 180;
-const J2000 = 2451545.0;
 const DAY_MS = 86_400_000;
-const JD_UNIX_EPOCH = 2440587.5;
 
 /**
  * その暦日（UTC の日付で指定）の日の出・日の入り（ms）。白夜・極夜は null。
- * **`lib/utils/sunTimes.ts` と同じ式**（`__tests__/badges.test.ts` が突き合わせる）。
- * あちらは Next 側の lib で、Lambda のバンドルに持ち込まないので写してある
+ * **`./sunTimes` の式をそのまま使う**（2026-12-20 まではここに簡略式の写しを持っていて、
+ * 光の知らせ・Web・アプリと別の式になりうった）。`sunTimes.ts` は `lib/utils/sunTimes.ts` の写しで、
+ * `scripts/__tests__/badgeParity.test.ts` が Web とミリ秒まで突き合わせる
  */
 export function sunriseSunset(y: number, m: number, d: number, lat: number, lng: number): { rise: number; set: number } | null {
     if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng)) return null;
-    const noonUtc = Date.UTC(y, m - 1, d, 12);
-    const n = Math.round(noonUtc / DAY_MS + JD_UNIX_EPOCH - J2000) + 0.0008;
-    const jStar = n - lng / 360;
-    const M = (357.5291 + 0.98560028 * jStar) % 360;
-    const Mr = M * RAD;
-    const C = 1.9148 * Math.sin(Mr) + 0.02 * Math.sin(2 * Mr) + 0.0003 * Math.sin(3 * Mr);
-    const lambda = ((M + C + 180 + 102.9372) % 360) * RAD;
-    const transit = J2000 + jStar + 0.0053 * Math.sin(Mr) - 0.0069 * Math.sin(2 * lambda);
-    const decl = Math.asin(Math.sin(lambda) * Math.sin(23.4397 * RAD));
-    const phi = lat * RAD;
-    const cosW = (Math.sin(-0.833 * RAD) - Math.sin(phi) * Math.sin(decl)) / (Math.cos(phi) * Math.cos(decl));
-    if (!Number.isFinite(cosW) || cosW < -1 || cosW > 1) return null;
-    const w = Math.acos(cosW) / (2 * Math.PI);
-    const toMs = (jd: number) => Math.round((jd - JD_UNIX_EPOCH) * DAY_MS);
-    return { rise: toMs(transit - w), set: toMs(transit + w) };
+    const ymd = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const s = sunTimes(ymd, { lat, lng });
+    if (!s?.sunrise || !s.sunset) return null;
+    return { rise: s.sunrise.getTime(), set: s.sunset.getTime() };
 }
 
 /** その時刻帯での、その瞬間の UTC からのずれ（ms）。読めない時刻帯は null */
