@@ -61,17 +61,17 @@ describe("夏時間のある地点の日の出・日の入り（timeanddate.com 
     };
 
     it("ニューヨーク: 冬（EST）・夏（EDT）、夏時間の始まり（2026-03-08）の前後で1時間ずれる", () => {
-        expect(at("America/New_York", "2026-01-15", NY)).toEqual(["07:19", "16:53"]);
-        expect(at("America/New_York", "2026-07-15", NY)).toEqual(["05:38", "20:27"]);
-        expect(at("America/New_York", "2026-03-07", NY)).toEqual(["06:22", "17:54"]);
-        expect(at("America/New_York", "2026-03-09", NY)).toEqual(["07:18", "18:56"]);
+        expect(at("America/New_York", "2026-01-15", NY)).toEqual(["07:18", "16:54"]);
+        expect(at("America/New_York", "2026-07-15", NY)).toEqual(["05:38", "20:26"]);
+        expect(at("America/New_York", "2026-03-07", NY)).toEqual(["06:20", "17:54"]);
+        expect(at("America/New_York", "2026-03-09", NY)).toEqual(["07:17", "18:56"]);
     });
 
     it("シドニー: 南半球の夏（AEDT）・冬（AEST）、夏時間の終わり（2026-04-05）の前後で1時間ずれる", () => {
-        expect(at("Australia/Sydney", "2026-01-15", SYD)).toEqual(["06:00", "20:10"]);
-        expect(at("Australia/Sydney", "2026-07-15", SYD)).toEqual(["06:59", "17:04"]);
-        expect(at("Australia/Sydney", "2026-04-04", SYD)).toEqual(["07:10", "18:48"]);
-        expect(at("Australia/Sydney", "2026-04-06", SYD)).toEqual(["06:11", "17:45"]);
+        expect(at("Australia/Sydney", "2026-01-15", SYD)).toEqual(["05:59", "20:09"]);
+        expect(at("Australia/Sydney", "2026-07-15", SYD)).toEqual(["06:58", "17:04"]);
+        expect(at("Australia/Sydney", "2026-04-04", SYD)).toEqual(["07:09", "18:47"]);
+        expect(at("Australia/Sydney", "2026-04-06", SYD)).toEqual(["06:11", "17:44"]);
     });
 
     it("節の日の出も、その土地の夏時間の時計で出る", () => {

@@ -4,7 +4,7 @@
 // その日の日の出・日の入りの時刻と方角、ゴールデンアワー・ブルーアワーの時間帯。
 // **アプリの `SpotLight.swift` と同じ決まり・同じ文**（言い分け・並び・注記）。
 //
-// 計算はブラウザの中だけ（`sunTimes.ts`・NOAA の簡略式）。通信しない。
+// 計算はブラウザの中だけ（`sunTimes.ts`・Meeus 25章の太陽の式）。通信しない。
 //
 // ## 決まりごと
 //
@@ -18,7 +18,7 @@
 //   - 台帳の `timeOfDayGuide` のうち、夜明け・朝は「朝」の段、夕方の斜光・日没後は「夕」の段に並べる
 //     （日中・夜は撮影ガイドの時間帯に残す）。節を出さないときは全部を撮影ガイドに残す
 
-import { clockIn, spotTimeZone, sunAltitudeRange, sunTimes, todayIn, type SunEvent, type SunTimes } from "./sunTimes";
+import { clockIn, spotTimeZone, SUNRISE_ALTITUDE, sunAltitudeRange, sunTimes, todayIn, type SunEvent, type SunTimes } from "./sunTimes";
 
 type Span = { start: SunEvent; end: SunEvent };
 
@@ -42,7 +42,7 @@ export type LightSheet = {
 /** 日付を送れる幅（今日から前後この日数まで） */
 export const LIGHT_MAX_OFFSET = 366;
 
-const HORIZON = -0.833;
+const HORIZON = SUNRISE_ALTITUDE;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**

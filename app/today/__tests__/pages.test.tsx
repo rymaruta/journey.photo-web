@@ -49,7 +49,7 @@ describe("/today/<県>", () => {
             for (const w of BANNED) expect(html, `${p.slug} に「${w}」`).not.toContain(w);
             // 公式の暦ではない・誤差・天気を含まないの注記
             expect(html, p.slug).toContain("公式の暦ではありません");
-            expect(html, p.slug).toContain("誤差はおおむね1〜2分");
+            expect(html, p.slug).toContain("残りも1分以内");
         }
     });
 

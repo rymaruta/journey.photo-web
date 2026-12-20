@@ -19,14 +19,14 @@ describe("撮影の光の月別の表", () => {
         expect(LIGHT_REFERENCE_YEAR).toBe(2026);
         expect(c.timeZone).toBe("Asia/Tokyo");
         expect(c.rows.map((r) => r.month)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-        expect(text(c.rows[9])).toEqual(["05:47", "17:02", "16:26–17:18"]);
+        expect(text(c.rows[9])).toEqual(["05:46", "17:01", "16:25–17:17"]);
         expect(lightLegend(c.rows, true)).toEqual([]);
     });
 
     it("海外は国の時刻帯で・夏時間も入る（パリの1月は冬時間、6月は夏時間）", () => {
         const c = lightCalendar(EIFFEL, "フランス")!;
         expect(c.timeZone).toBe("Europe/Paris");
-        expect(text(c.rows[0])[0]).toBe("08:40");
+        expect(text(c.rows[0])[0]).toBe("08:39");
         expect(text(c.rows[5]).slice(0, 2)).toEqual(["05:47", "21:56"]);
     });
 
@@ -42,13 +42,13 @@ describe("撮影の光の月別の表", () => {
         const c = lightCalendar(ROVANIEMI, "フィンランド")!;
         // 1月: 太陽が 6° まで上がらない（いちばん高くて約2°）
         expect(sunAltitudeRange("2026-01-15", ROVANIEMI)!.max).toBeLessThan(6);
-        expect(text(c.rows[0])).toEqual(["10:21", "14:32", "終日"]);
+        expect(text(c.rows[0])).toEqual(["10:18", "14:34", "終日"]);
         // 6月: 白夜（日の出・日の入りが無い）・ゴールデンアワーは終わらない
-        expect(text(c.rows[5])).toEqual(["白夜", "白夜", "22:18–（沈まない）"]);
+        expect(text(c.rows[5])).toEqual(["白夜", "白夜", "22:17–（沈まない）"]);
         // 7月: 日の入りは日付をまたぐ・沈むので「沈まない」とは言わない（明け方までつながる）
-        expect(text(c.rows[6])).toEqual(["02:36", "翌00:10", "21:59–（明け方まで）"]);
+        expect(text(c.rows[6])).toEqual(["02:35", "翌00:05", "21:57–（明け方まで）"]);
         // 5月: ゴールデンアワーの終わりが翌日
-        expect(text(c.rows[4])[2]).toBe("21:16–翌00:18");
+        expect(text(c.rows[4])[2]).toBe("21:17–翌00:27");
         expect(lightLegend(c.rows, true)).toEqual([
             "白夜＝一日中太陽が沈まない",
             "終日＝太陽が一日中低く、昼のあいだずっとゴールデンアワー",
@@ -68,8 +68,8 @@ describe("撮影の光の月別の表", () => {
         const c = lightCalendar(ROVANIEMI, "フィンランド")!;
         expect(lightCellText(c.rows[0].eveningGolden, false)).toBe("All day");
         expect(lightCellText(c.rows[5].sunrise, false)).toBe("Midnight sun");
-        expect(lightCellText(c.rows[6].sunset, false)).toBe("00:10 (+1)");
-        expect(lightCellText(c.rows[4].eveningGolden, false)).toBe("21:16–00:18 (+1)");
+        expect(lightCellText(c.rows[6].sunset, false)).toBe("00:05 (+1)");
+        expect(lightCellText(c.rows[4].eveningGolden, false)).toBe("21:17–00:27 (+1)");
     });
 
     it("昇らない日（極夜）は「終日」と言わない（北緯69度の12月）", () => {

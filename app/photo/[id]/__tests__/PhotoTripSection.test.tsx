@@ -59,7 +59,7 @@ describe("PhotoTripSection", () => {
         const line = await screen.findByTestId("photo-trip-golden");
         expect(line.textContent).toContain("次のゴールデンアワーは今日");
         expect(line.textContent).not.toMatch(/[·・]/);
-        expect(line.textContent).toContain("16:34–17:26");
+        expect(line.textContent).toContain("16:32–17:24");
     });
 
     it("時計が分からなければ、ゴールデンアワーの行を出さない（推測で時計を決めない）", () => {

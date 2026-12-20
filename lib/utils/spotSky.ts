@@ -11,11 +11,12 @@
 //
 // ## 式と出典
 //
-//   - 太陽: `sunTimes.ts`（NOAA の簡略式）をそのまま使う。方角は `sunTimes` の方位角、
-//     太陽の高さは `sunAltitudeAt`（同じ南中・赤緯から時角で）
+//   - 太陽: `sunTimes.ts`（Meeus 25章・2026-12-20 から）をそのまま使う。方角は `sunTimes` の方位角、
+//     太陽の高さは `sunAltitudeAt`（その瞬間の赤緯と時角で）
 //   - 恒星時: Meeus『Astronomical Algorithms』第2版 式 12.4（グリニッジ平均恒星時）
-//   - 銀河中心: J2000 の赤経 17h45m40s・赤緯 −29°00′28″（いて座A* 付近）。**歳差は入れない**
-//     （2026 年で赤経が約 1.4 分ずれる程度。10 分刻みの計算には効かない）
+//   - 銀河中心: J2000 の赤経 17h45m40s・赤緯 −29°00′28″（いて座A* 付近）。**歳差を入れる**
+//     （2026-12-20 から・Meeus 式 21.1 の年あたりの変化。入れないと 2026 年で赤経が約 1.6 分ずれ、
+//     時刻帯の端がそのぶん遅れる）
 //   - 新月: Meeus 第49章（平均の朔＋周期項 25 個＋惑星の補正 14 個）。力学時から UT へは ΔT ≈ 69 秒を引く
 //     （2020 年代の実測値。誤差は分の単位で、日付には効かない）
 //
@@ -23,7 +24,8 @@
 //
 //   - 天の川は「太陽が −18° より下（天文薄明の外）**かつ**銀河中心が地平線から 10° 以上」の時間。
 //     0° ちょうどでは大気で見えないので 10° にした（画面の注記に書く）。各月15日（月別の表と同じ代表日）、
-//     南中から翌日の南中まで 10 分刻みで見て、続けて 30 分以上ある月だけ「見える月」にする
+//     南中から翌日の南中まで 10 分刻みで帯を探し、**帯の端は二分法で秒の単位まで詰める**（2026-12-20 から。
+//     前は刻みの位置をそのまま出していて、端が最大 10 分ずれていた）。続けて 30 分以上ある月だけ「見える月」にする
 //   - 月明かり・天気・光害・山の影は含まない（画面にそう書く）
 //   - 天の川と方角は決めた年（`LIGHT_REFERENCE_YEAR`）で計算する（ビルドの日付で変えない）。
 //   - **新月は、ビルドした月の初め（その土地の暦）から13か月分**（2026-11-29 判断・owner「変更があった箇所だけ
@@ -33,7 +35,7 @@
 //     （検索に読ませる）。画面には「◯年◯月からの新月」と書く
 
 import { LIGHT_DAY_OF_MONTH, LIGHT_REFERENCE_YEAR, type LightCell } from "./lightCalendar";
-import { clockIn, solarNoon, spotTimeZone, sunAltitudeAt, sunAltitudeRange, sunTimes, todayIn } from "./sunTimes";
+import { clockIn, solarNoon, spotTimeZone, SUNRISE_ALTITUDE, sunAltitudeAt, sunAltitudeRange, sunTimes, todayIn } from "./sunTimes";
 import { compass } from "./spotLight";
 
 const RAD = Math.PI / 180;
@@ -51,6 +53,23 @@ export const GALACTIC_CENTER = {
     ra: (17 + 45 / 60 + 40 / 3600) * 15,
     dec: -(29 + 0 / 60 + 28 / 3600),
 } as const;
+
+/**
+ * J2000 の赤経・赤緯（度）を、その時刻の平均の位置へ。Meeus 式 21.1（年あたりの歳差）。
+ * 数十年なら 1″ の桁で合う（章動・光行差の 20″ 前後は入れない＝時刻にして数秒）
+ */
+export function precessFromJ2000(ra: number, dec: number, t: Date): { ra: number; dec: number } {
+    const years = (toJulian(t.getTime()) - 2451545.0) / 365.25;
+    const T = years / 100;
+    const m = (3.07496 + 0.00186 * T) * 15 / 3600;   // 度／年
+    const nRa = (1.33621 - 0.00057 * T) * 15 / 3600;
+    const nDec = (20.0431 - 0.0085 * T) / 3600;
+    const a = ra * RAD, d = dec * RAD;
+    return {
+        ra: ra + (m + nRa * Math.sin(a) * Math.tan(d)) * years,
+        dec: dec + nDec * Math.cos(a) * years,
+    };
+}
 
 /** 天の川を「見える」とする銀河中心の高さ（度） */
 export const MILKY_WAY_MIN_ALTITUDE = 10;
@@ -87,7 +106,7 @@ export type MilkyWayMonth = {
     month: number;
     /** 見える時刻帯（その土地の時計・`lightCellText` で読む形。日付をまたげば「翌」） */
     window: LightCell;
-    /** 見える長さ（分・10分刻み） */
+    /** 見える長さ（分・端から端まで・四捨五入） */
     minutes: number;
 };
 
@@ -100,7 +119,8 @@ export type MilkyWay = {
 
 /**
  * 各月15日の夜に、天文薄明の外で銀河中心が 10° 以上にある時刻帯。
- * 南中（その日の昼）から翌日の南中まで 10 分刻みで見て、いちばん長く続く帯を取る
+ * 南中（その日の昼）から翌日の南中まで 10 分刻みで見て、いちばん長く続く帯を取り、端を二分法で詰める。
+ * 長さ（`minutes`）は詰めた端から端までの分（四捨五入）
  */
 export function milkyWay(
     coords: { lat: number; lng: number },
@@ -118,13 +138,18 @@ export function milkyWay(
             const noon = solarNoon(ymd, coords.lng);
             if (!noon) return null;
             const steps = (24 * 60) / STEP_MINUTES;
+            const center = precessFromJ2000(GALACTIC_CENTER.ra, GALACTIC_CENTER.dec, noon);
+            const visible = (ms: number) => {
+                const t = new Date(ms);
+                const sun = sunAltitudeAt(ymd, coords, t);
+                return sun !== null && sun <= ASTRONOMICAL_DARK
+                    && starAltitude(center.ra, center.dec, coords, t) >= MILKY_WAY_MIN_ALTITUDE;
+            };
+            const stepMs = (i: number) => noon.getTime() + i * STEP_MINUTES * 60_000;
             let best: { from: number; to: number } | null = null;
             let runFrom = -1;
             for (let i = 0; i <= steps + 1; i++) {
-                const t = new Date(noon.getTime() + i * STEP_MINUTES * 60_000);
-                const sun = i <= steps ? sunAltitudeAt(ymd, coords, t) : null;
-                const ok = sun !== null && sun <= ASTRONOMICAL_DARK
-                    && starAltitude(GALACTIC_CENTER.ra, GALACTIC_CENTER.dec, coords, t) >= MILKY_WAY_MIN_ALTITUDE;
+                const ok = i <= steps && visible(stepMs(i));
                 if (ok && runFrom < 0) runFrom = i;
                 if (!ok && runFrom >= 0) {
                     if (!best || i - 1 - runFrom > best.to - best.from) best = { from: runFrom, to: i - 1 };
@@ -132,11 +157,22 @@ export function milkyWay(
                 }
             }
             if (!best) continue;
-            // 長さは見えた刻みの数 × 10 分（端の刻みも1つと数える）
-            const minutes = (best.to - best.from + 1) * STEP_MINUTES;
+            // 帯の端を、見えない刻みと見える刻みのあいだで詰める（10 分 → 約 1 秒）。
+            // 南中（帯の外のはず）より前や、翌日の南中より後へは出ない
+            const edge = (outside: number, inside: number) => {
+                let a = outside, b = inside;
+                for (let k = 0; k < 10; k++) {
+                    const mid = (a + b) / 2;
+                    if (visible(mid)) b = mid; else a = mid;
+                }
+                return b;
+            };
+            const start = best.from > 0 ? edge(stepMs(best.from - 1), stepMs(best.from)) : stepMs(best.from);
+            const end = best.to < steps ? edge(stepMs(best.to + 1), stepMs(best.to)) : stepMs(best.to);
+            const minutes = Math.round((end - start) / 60_000);
             if (minutes < minMinutes) continue;
-            const a = clockIn(timeZone, new Date(noon.getTime() + best.from * STEP_MINUTES * 60_000));
-            const b = clockIn(timeZone, new Date(noon.getTime() + best.to * STEP_MINUTES * 60_000));
+            const a = clockIn(timeZone, new Date(start));
+            const b = clockIn(timeZone, new Date(end));
             if (!a || !b) return null;
             months.push({ month, window: { text: `${a}–${b < a ? `翌${b}` : b}` }, minutes });
         }
@@ -234,7 +270,7 @@ export type SpotSky = {
 function solsticeOf(ymd: string, coords: { lat: number; lng: number }): SolsticeDirections["june"] {
     const t = sunTimes(ymd, coords);
     const alt = sunAltitudeRange(ymd, coords);
-    const noSun = t?.sunriseAzimuth == null && alt ? (alt.min > -0.833 ? "midnightSun" : "polarNight") : null;
+    const noSun = t?.sunriseAzimuth == null && alt ? (alt.min > SUNRISE_ALTITUDE ? "midnightSun" : "polarNight") : null;
     return { sunrise: t?.sunriseAzimuth ?? null, sunset: t?.sunsetAzimuth ?? null, noSun };
 }
 
