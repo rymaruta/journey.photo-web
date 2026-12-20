@@ -61,6 +61,12 @@ describe("nextGoldenHour（次のゴールデンアワー）", () => {
         expect(g?.start, "時刻はその土地の時計で言う").toBe("16:32");
     });
 
+    it("23:59:30 以降に始まる帯は「明日 00:00」（時刻と日付を同じ丸めた瞬間から出す）", () => {
+        // 北緯40°・西経98.485° の 2026-03-10 は、夕方のゴールデンアワーが UTC 23:59:40 に始まる
+        const g = nextGoldenHour({ lat: 40, lng: -98.485 }, "UTC", new Date("2026-03-10T18:00:00Z"), "UTC");
+        expect(g).toMatchObject({ day: "tomorrow", start: "00:00" });
+    });
+
     it("白夜で太陽がその高さを通らない日々は null（作り話の時刻を出さない）", () => {
         expect(nextGoldenHour(TROMSO, "Europe/Oslo", new Date("2026-06-21T12:00:00+02:00"), "Europe/Oslo")).toBeNull();
     });

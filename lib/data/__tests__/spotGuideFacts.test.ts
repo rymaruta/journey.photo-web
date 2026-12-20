@@ -109,6 +109,12 @@ describe("計算した事実の文", () => {
         expect(timeFact("unknown", TOKYO, "Asia/Tokyo")).toBeNull();
     });
 
+    it("23:59:30 以降は「翌日の0時」（時刻と日付を同じ丸めた瞬間から出す）", () => {
+        const noon = new Date("2026-01-01T12:00:00Z");
+        expect(jaClock("UTC", new Date("2026-01-01T23:59:45Z"), noon)).toBe("翌日の0時");
+        expect(jaClock("UTC", new Date("2026-01-01T23:59:15Z"), noon)).toBe("23時59分");
+    });
+
     describe("「翌日の」は、その日の南中と暦日を比べて付ける（本物の頁: ケナイ・フィヨルド国立公園）", () => {
         const kenai = SPOTS.find((s) => s.slug === "kenai-fjords-national-park")!;
         const zone = "America/Anchorage";

@@ -240,11 +240,14 @@ describe("白夜・極夜の境目（2026-12-20 のレビュー: 判定の物差
         [-6, s.morningBlue.start, s.eveningBlue.end],
     ];
 
-    it("朝と夕は「両方ある」か「両方無い」（片方だけの日を作らない）", () => {
+    it("朝と夕は「両方ある」か「両方無い」（片方だけの日を作らない）・時刻がある日は方角もある", () => {
         const bad: string[] = [];
         for (const lat of lats) for (const lng of lngs) for (const ymd of days) {
             const s = sunTimes(ymd, { lat, lng })!;
             for (const [h, a, b] of pairs(s)) if ((a === null) !== (b === null)) bad.push(`${lat},${lng} ${ymd} ${h}°`);
+            // 時刻がある日は方角もある（境目で方角だけ抜けない）
+            if ((s.sunrise === null) !== (s.sunriseAzimuth === null)) bad.push(`${lat},${lng} ${ymd} 日の出の方角`);
+            if ((s.sunset === null) !== (s.sunsetAzimuth === null)) bad.push(`${lat},${lng} ${ymd} 日の入りの方角`);
         }
         expect(bad.slice(0, 10)).toEqual([]);
     });
