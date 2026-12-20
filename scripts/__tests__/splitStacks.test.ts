@@ -68,8 +68,8 @@ const MOVED: Record<string, string[]> = {
     "serverless.trip-ai.yml": ["src/tripAi.handler"],
     // 移したのではなく新しい口（グループの DM・札 journey.photo-ios#582）。同じ段で配り、provider をそろえる決まりに乗せる
     "serverless.groups.yml": ["src/groups.handler"],
-    // 移したのではなく新しい口（コメントにいいね・2026-12-12）。同じ段で配り、provider をそろえる決まりに乗せる
-    "serverless.comments.yml": ["src/commentLikes.likeComment", "src/commentLikes.unlikeComment"],
+    // 移したのではなく新しい口（コメントにいいね・2026-12-12、自分の写真にいいねした人・2026-12-19）。同じ段で配り、provider をそろえる決まりに乗せる
+    "serverless.comments.yml": ["src/commentLikes.likeComment", "src/commentLikes.unlikeComment", "src/likers.getPhotoLikers"],
 };
 
 /**

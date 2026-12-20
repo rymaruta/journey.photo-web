@@ -1032,7 +1032,7 @@ describe("deleteAccount: コメントの消し残し", () => {
         // 票の文書（`storyvotes#<id>`）も同じ（票を入れた人の uid が残る）。
         // 行のあとにもう一度（文書 → 行 の間に通った票。`storyVotes.ts`）
         expect(deletedDdbIds().filter((k) => k.endsWith("story-1")))
-            .toEqual(["comments#story-1", "storyreplies#story-1", "storyvotes#story-1", "story-1", "storyvotes#story-1"]);
+            .toEqual(["comments#story-1", "likers#story-1", "storyreplies#story-1", "storyvotes#story-1", "story-1", "storyvotes#story-1"]);
     });
 });
 

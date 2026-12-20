@@ -115,6 +115,8 @@ describe("deleteMyPhoto", () => {
             "uploads/me/p1.jpg", "uploads/me/p1_orig.jpg", "uploads/me/p1_thumb.webp",
         ]));
         expect(deletedIds()).toContain("comments#p1");
+        // いいねした人の一覧（人の id の並び・`likers.ts`）も残さない
+        expect(deletedIds()).toContain("likers#p1");
         expect(deletedIds()).toContain("p1");
     });
 
