@@ -414,6 +414,8 @@ export const deleteAccount: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
                 // 再実行で拾う手がかりが無くなる）。
                 if (itemFailures === 0) {
                     if (!await ddbDelete(PHOTOS_TABLE, { id: `comments#${id}` })) itemFailures++;
+                    // いいねした人の一覧（`likers#<id>`・`likers.ts`）も写真と一緒に消す（人の id の並びなので残さない）
+                    if (!await ddbDelete(PHOTOS_TABLE, { id: `likers#${id}` })) itemFailures++;
                     // ストーリーには返信の文書が付く（`storyreplies#<id>`）。
                     // 写真には付かないが、**両方まとめて消しにいく**——
                     // 種類で分けると、`story` の判定が1か所ずれただけで
