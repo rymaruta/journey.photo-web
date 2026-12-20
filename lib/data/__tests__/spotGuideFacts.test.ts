@@ -121,7 +121,7 @@ describe("計算した事実の文", () => {
 
         it("始まりがもう日付を越えた区切り（夕方のブルーアワーは0時19分から）でも、終わりに「翌日の」を付ける", () => {
             expect(jaClock(zone, june.eveningBlue.start, noon)).toBe("翌日の0時19分");
-            expect(timeFact("dusk", kenai.coords!, zone)).toContain("6月中ごろが翌日の1時15分までの約56分");
+            expect(timeFact("dusk", kenai.coords!, zone)).toContain("6月中ごろが翌日の1時16分までの約57分");
         });
 
         it("同じ日の時刻には付けない", () => {

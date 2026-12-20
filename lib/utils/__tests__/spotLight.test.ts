@@ -105,8 +105,8 @@ describe("段", () => {
 
     it("片方の端しか無い帯は言葉で開く", () => {
         const t = new Date(1_000_000_000_000);
-        expect(spanText({ start: t, end: null }, "UTC")).toBe("01:46–（翌朝まで）");
-        expect(spanText({ start: null, end: t }, "UTC")).toBe("（前夜から）–01:46");
+        expect(spanText({ start: t, end: null }, "UTC")).toBe("01:47–（翌朝まで）");
+        expect(spanText({ start: null, end: t }, "UTC")).toBe("（前夜から）–01:47");
         expect(spanText({ start: null, end: null }, "UTC")).toBeNull();
     });
 

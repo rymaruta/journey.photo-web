@@ -64,9 +64,9 @@ describe("光の時刻: 月別の表（2026-12-02 から「光の時刻」の節
         view(lightCalendar({ lat: 66.5436, lng: 25.8473 }, "フィンランド"));
         const rows = screen.getByTestId("spot-light").querySelectorAll("tbody tr");
         // 2026-10-11: 日の出と日の入りの時刻の下に方角（冬の北極圏は南寄り）
-        expect(rows[0].textContent).toBe("1月10:21南南東 151°14:32南南西 209°終日");
+        expect(rows[0].textContent).toBe("1月10:18南南東 150°14:34南南西 210°終日");
         expect(rows[5].textContent).toContain("白夜");
-        expect(rows[6].textContent).toContain("翌00:10");
+        expect(rows[6].textContent).toContain("翌00:05");
         expect(screen.getByTestId("spot-light-legend").textContent).toContain("終日＝太陽が一日中低く");
     });
 

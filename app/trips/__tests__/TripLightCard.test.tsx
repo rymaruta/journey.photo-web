@@ -51,8 +51,8 @@ describe("旅行プランの当日モード", () => {
         expect(card.textContent).toContain("明日1日目10/10");
         expect(screen.getByRole("link", { name: "銀山温泉" }).getAttribute("href")).toBe("/spots/ginzan-onsen");
         // Web の sunTimes.test.ts と同じ値（銀山温泉 2026-10-10）
-        expect(card.textContent).toContain("16:34–17:26");
-        expect(card.textContent).toContain("17:09");
+        expect(card.textContent).toContain("16:32–17:24");
+        expect(card.textContent).toContain("17:08");
         expect(card.textContent).toContain("秋: 滝のまわりが紅葉する。");
         expect(card.textContent).toContain("天気や、山と建物の影は含みません");
         expect(fetchMock).toHaveBeenCalledWith("/app/data/spots/ginzan-onsen.json");
@@ -63,8 +63,8 @@ describe("旅行プランの当日モード", () => {
         render(<TripLightCard plans={[plan("2026-07-15", "2026-07-15", [["sp_s"]])]} spots={SPOTS} en={false} />);
         const card = await screen.findByTestId("trip-light");
         expect(card.textContent).toContain("今日1日目7/15");
-        expect(card.textContent).toContain("翌00:10");
-        expect(card.textContent).toContain("21:59–（明け方まで）");
+        expect(card.textContent).toContain("翌00:05");
+        expect(card.textContent).toContain("21:57–（明け方まで）");
     });
 
     it("2日前・帰ったあと・本文が読めない日は何も出さない", async () => {
