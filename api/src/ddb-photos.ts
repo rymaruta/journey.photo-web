@@ -176,6 +176,8 @@ export async function updatePhotoFields(id: string, updates: Record<string, unkn
  */
 export async function deletePhotoById(id: string): Promise<void> {
     await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: `comments#${id}` } }));
+    // いいねした人の一覧（`likers#<id>`・api-user の `likers.ts`）も、行より先に消す
+    await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: `likers#${id}` } }));
     await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id } }));
 }
 
