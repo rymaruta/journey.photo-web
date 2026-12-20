@@ -25,7 +25,7 @@
 //   - 年は決めた年（`LIGHT_REFERENCE_YEAR`）で計算する。年で変わるのは1分ほど（EU の夏時間の切り替えは
 //     3月・10月の最終日曜で15日には重ならない）なので、ビルドの結果を日付で変えない
 
-import { clockIn, spotTimeZone, sunAltitudeRange, sunTimes } from "./sunTimes";
+import { clockIn, spotTimeZone, SUNRISE_ALTITUDE, sunAltitudeRange, sunTimes } from "./sunTimes";
 
 /** 時刻が出ない欄の理由（画面が言葉と凡例にする） */
 export type LightGap = "midnightSun" | "polarNight" | "allDay" | "noDusk" | "untilDawn";
@@ -61,7 +61,7 @@ export const LIGHT_REFERENCE_YEAR = 2026;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** 日の出・日の入りの高さ（上端が地平線） */
-const HORIZON = -0.833;
+const HORIZON = SUNRISE_ALTITUDE;
 const GOLDEN_TOP = 6;
 
 /** "HH:MM" どうしで、後ろの方が早ければ翌日（日付をまたいだ） */
@@ -83,7 +83,7 @@ export function dayLightCells(ymd: string, coords: { lat: number; lng: number },
     const gStart = clockIn(timeZone, t.eveningGolden.start);
     const gEnd = clockIn(timeZone, t.eveningGolden.end);
 
-    // 日の出・日の入りが無い日は、白夜か極夜（同じ赤緯・同じ式なので必ずどちらか）
+    // 日の出・日の入りが無い日は、白夜か極夜（`sunTimes` も南中の赤緯と `SUNRISE_ALTITUDE` で決めるので必ずどちらか）
     const dayGap: LightGap = alt.min > HORIZON ? "midnightSun" : "polarNight";
     const sunrise: LightCell = rise ? { text: rise } : { gap: dayGap };
     const sunset: LightCell = set ? { text: rise ? nextDay(rise, set) : set } : { gap: dayGap };

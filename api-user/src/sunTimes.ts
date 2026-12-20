@@ -42,6 +42,13 @@ const REFRACTION_DEG = 35 / 60 + 8 / 3600;
 const PARALLAX_DEG = 8.794 / 3600;
 /** 1天文単位での太陽の視半径（度） */
 const SEMIDIAMETER_1AU_DEG = 959.63 / 3600;
+/**
+ * **日の出・日の入りがあるかどうか**を決める地平線の高さ（太陽の中心・度）＝ −(35′08″＋15′59.6″) ≈ −0.852°。
+ * 白夜・極夜の言い分け（`sunAltitudeRange` と比べる側: `lightCalendar`・`spotLight`・`spotGuideFacts`・`spotSky`）は
+ * **必ずこの値で比べる**。`sunTimes` も「その日に日の出・日の入りがあるか」をこの値と南中の赤緯で決めるので、
+ * 両者は食い違わない（時刻そのものは、その日の視半径で詰める）。2026-12-20 までは −0.833° だった
+ */
+export const SUNRISE_ALTITUDE = -(REFRACTION_DEG + SEMIDIAMETER_1AU_DEG);
 
 const toJulian = (ms: number) => ms / DAY_MS + JD_UNIX_EPOCH;
 
@@ -108,15 +115,25 @@ const targetAltitude = (target: Target, pos: SolarPosition) =>
 
 /**
  * 太陽がその高度を通る瞬間（UT の ms）。`side` −1 は朝・+1 は夕。
- * その時刻の赤緯・均時差で取り直して詰める（1秒より小さく動かなくなるまで・最大 12 回）。
- * 途中で一度でも通らなくなったら null（白夜・極夜の境目で作り話の時刻を出さない）
+ *
+ * **通るかどうかは、その日の南中の赤緯で決める**（`sunAltitudeRange` と同じ赤緯・同じ高さ）。
+ * 朝と夕で同じ判定なので、日の出だけ・日の入りだけが無い日は作らない（白夜・極夜の言い分けが
+ * 「両方あるか、両方無いか」を前提にしている・2026-12-20 のレビュー）。
+ * 通る日は、その時刻の赤緯・均時差で取り直して詰める（1秒より小さく動かなくなるまで・最大 12 回）。
+ * 白夜・極夜の境目で詰める途中に通らなくなったら、南中の赤緯で出した時刻を使う
  */
 function crossing(day0: number, coords: { lat: number; lng: number }, target: Target, side: -1 | 1): { ms: number; pos: SolarPosition } | null {
-    let t = transitMs(day0, coords.lng);
+    const noonMs = transitMs(day0, coords.lng);
+    const p0 = solarPosition(noonMs);
+    const classify = target === "edge" ? SUNRISE_ALTITUDE : target;
+    const w0 = hourAngle(geocentric(classify), coords.lat, p0.decl);
+    if (w0 === null) return null;
+    const first = noonWith(day0, coords.lng, p0.eqTimeMin) + side * (w0 / RAD) * 4 * 60_000;
+    let t = noonMs;
     for (let i = 0; i < 12; i++) {
         const pos = solarPosition(t);
         const w = hourAngle(geocentric(targetAltitude(target, pos)), coords.lat, pos.decl);
-        if (w === null) return null;
+        if (w === null) return { ms: first, pos: solarPosition(first) };
         const next = noonWith(day0, coords.lng, pos.eqTimeMin) + side * (w / RAD) * 4 * 60_000;
         const done = Math.abs(next - t) < 1000;
         t = next;

@@ -35,7 +35,7 @@
 //     （検索に読ませる）。画面には「◯年◯月からの新月」と書く
 
 import { LIGHT_DAY_OF_MONTH, LIGHT_REFERENCE_YEAR, type LightCell } from "./lightCalendar";
-import { clockIn, solarNoon, spotTimeZone, sunAltitudeAt, sunAltitudeRange, sunTimes, todayIn } from "./sunTimes";
+import { clockIn, solarNoon, spotTimeZone, SUNRISE_ALTITUDE, sunAltitudeAt, sunAltitudeRange, sunTimes, todayIn } from "./sunTimes";
 import { compass } from "./spotLight";
 
 const RAD = Math.PI / 180;
@@ -270,7 +270,7 @@ export type SpotSky = {
 function solsticeOf(ymd: string, coords: { lat: number; lng: number }): SolsticeDirections["june"] {
     const t = sunTimes(ymd, coords);
     const alt = sunAltitudeRange(ymd, coords);
-    const noSun = t?.sunriseAzimuth == null && alt ? (alt.min > -0.833 ? "midnightSun" : "polarNight") : null;
+    const noSun = t?.sunriseAzimuth == null && alt ? (alt.min > SUNRISE_ALTITUDE ? "midnightSun" : "polarNight") : null;
     return { sunrise: t?.sunriseAzimuth ?? null, sunset: t?.sunsetAzimuth ?? null, noSun };
 }
 
