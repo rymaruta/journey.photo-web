@@ -168,7 +168,7 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                 <section aria-labelledby="today-about-heading" className="mb-10" data-testid="today-about">
                     <h2 id="today-about-heading" className={H2} style={H2_STYLE}>ゴールデンアワーとブルーアワー</h2>
                     <p className="m-0 mb-3 max-w-3xl text-text-2" style={BODY}>
-                        このサイトでは、太陽の高さ（高度）で時間帯を決めています。日の出と日の入りは、太陽の上端が地平線にかかる時刻（高度 −0.833°）です。
+                        このサイトでは、太陽の高さ（高度）で時間帯を決めています。日の出と日の入りは、太陽の上端が地平線にかかる時刻（大気による浮き上がり 35′08″ を入れて、太陽の中心の高度が約 −0.85°）です。
                     </p>
                     <ul className="m-0 mb-3 max-w-3xl pl-5 text-text-2" style={BODY}>
                         <li><strong className="font-semibold text-white">ゴールデンアワー</strong>: 太陽の高度が +6° から −4° の間。朝は日の出をはさんで −4° から +6° へ、夕方は +6° から −4° へ。低い太陽の光が横から差し、影が長く、色が暖かくなります。</li>
@@ -183,7 +183,7 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                     <h2 id="today-method-heading" className={H2} style={H2_STYLE}>計算の方法と誤差</h2>
                     <p className="m-0 mb-3 max-w-3xl text-text-2" style={BODY}>
                         日の出と日の入りは、座標と日付から天文計算（Meeus『Astronomical Algorithms』の太陽の位置の式）で求めています。
-                        国立天文台の暦（根室・東京・富山・宮崎・鹿児島の2026年の1年分）と比べると98%が分まで同じで、残りも1分以内です。方位は暦の値と 0.1° 以内で合います。
+                        国立天文台の暦（根室、東京、富山、宮崎、鹿児島の2026年の1年分）と比べると98%が分まで同じで、残りも1分以内です。方位は暦の値と 0.1° 以内で合います。
                         これは目安で、国立天文台などの公式の暦ではありません。
                     </p>
                     <p className="m-0 mb-3 max-w-3xl text-text-2" style={BODY}>

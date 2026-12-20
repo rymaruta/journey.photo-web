@@ -8,7 +8,7 @@
 // **通信しない。** 光の時刻は座標と日付から端末で計算する（`sunTimes.ts`）。
 // API は1行も変えていない。
 
-import { sunTimes, clockIn, todayIn } from "./sunTimes";
+import { sunTimes, clockIn, roundToMinute, todayIn } from "./sunTimes";
 import { ROUTES } from "../routes";
 
 type Coords = { lat: number; lng: number };
@@ -90,7 +90,8 @@ export function nextGoldenHour(
     }
     if (spans.length === 0) return null;
     const next = spans.reduce((a, b) => (b.start.getTime() < a.start.getTime() ? b : a));
-    const startDay = todayIn(zone, next.start);
+    // 日付は時刻と同じ「分へ四捨五入した瞬間」から出す（23:59:30 からの帯を「今日 00:00」と言わない）
+    const startDay = todayIn(zone, roundToMinute(next.start));
     const start = clockIn(zone, next.start);
     const end = clockIn(zone, next.end);
     if (!startDay || !start || !end) return null;
@@ -100,7 +101,7 @@ export function nextGoldenHour(
     else return null;
     // 端末の時計で同じ時刻・同じ日に見えるなら「現地」と添えない
     const device = deviceZone ?? safeDeviceZone();
-    const local = !!device && (clockIn(device, next.start) !== start || todayIn(device, next.start) !== startDay);
+    const local = !!device && (clockIn(device, next.start) !== start || todayIn(device, roundToMinute(next.start)) !== startDay);
     return { day, start, end, local };
 }
 

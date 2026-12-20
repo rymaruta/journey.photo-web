@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sunTimes, sunAltitudeAt, solarNoon, clockIn, timeZoneForCountry, todayIn } from "../sunTimes";
+import { sunTimes, sunAltitudeAt, sunAltitudeRange, solarNoon, clockIn, roundToMinute, SUNRISE_ALTITUDE, timeZoneForCountry, todayIn } from "../sunTimes";
 
 /**
  * その場所・その日の光の時刻。2026-12-20 に精密な式（Meeus 25章）へ替えたときの試験。
@@ -171,6 +171,11 @@ describe("表示は分へ四捨五入", () => {
         expect(clockIn("UTC", new Date("2026-01-01T05:33:30Z"))).toBe("05:34");
         expect(clockIn("UTC", new Date("2026-01-01T23:59:45Z"))).toBe("00:00");
     });
+
+    it("日付も同じ丸めた瞬間から出す（23:59:45 は翌日の 00:00）", () => {
+        const t = roundToMinute(new Date("2026-01-01T23:59:45Z"));
+        expect([todayIn("UTC", t), clockIn("UTC", t)]).toEqual(["2026-01-02", "00:00"]);
+    });
 });
 
 describe("sunTimes", () => {
@@ -220,5 +225,40 @@ describe("時刻帯", () => {
         const now = new Date("2026-09-30T20:00:00Z");   // 東京は 10/1 5:00
         expect(todayIn("Asia/Tokyo", now)).toBe("2026-10-01");
         expect(todayIn("Europe/Paris", now)).toBe("2026-09-30");
+    });
+});
+
+describe("白夜・極夜の境目（2026-12-20 のレビュー: 判定の物差しを揃える）", () => {
+    const days = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10));
+    const lats = [60, 62, 64, 65, 66, 66.54, 67, 68, 69, 70, 72, 75, 78, 80].flatMap((l) => [l, -l]);
+    const lngs = [25.85, -150];
+    /** [その高さ, 朝の端, 夕の端] */
+    const pairs = (s: NonNullable<ReturnType<typeof sunTimes>>): [number, Date | null, Date | null][] => [
+        [SUNRISE_ALTITUDE, s.sunrise, s.sunset],
+        [6, s.morningGolden.end, s.eveningGolden.start],
+        [-4, s.morningBlue.end, s.eveningGolden.end],
+        [-6, s.morningBlue.start, s.eveningBlue.end],
+    ];
+
+    it("朝と夕は「両方ある」か「両方無い」（片方だけの日を作らない）", () => {
+        const bad: string[] = [];
+        for (const lat of lats) for (const lng of lngs) for (const ymd of days) {
+            const s = sunTimes(ymd, { lat, lng })!;
+            for (const [h, a, b] of pairs(s)) if ((a === null) !== (b === null)) bad.push(`${lat},${lng} ${ymd} ${h}°`);
+        }
+        expect(bad.slice(0, 10)).toEqual([]);
+    });
+
+    it("時刻があるかどうかは、sunAltitudeRange とその高さで言い分けた答えと同じ", () => {
+        const bad: string[] = [];
+        for (const lat of lats) for (const lng of lngs) for (const ymd of days) {
+            const s = sunTimes(ymd, { lat, lng })!;
+            const r = sunAltitudeRange(ymd, { lat, lng })!;
+            for (const [h, a] of pairs(s)) {
+                const crosses = r.min <= h && r.max > h;
+                if (crosses !== (a !== null)) bad.push(`${lat},${lng} ${ymd} ${h}° range=${r.min.toFixed(3)}..${r.max.toFixed(3)} time=${a?.toISOString()}`);
+            }
+        }
+        expect(bad.slice(0, 10)).toEqual([]);
     });
 });

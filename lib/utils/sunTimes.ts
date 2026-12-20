@@ -22,7 +22,9 @@
 // 中央値1秒・95% が 3 秒以内（世界 16 地点・2年ぶん）。
 //
 //   - 日の出・日の入り     太陽の上端が地平線。暦と同じく大気差 35′08″ と、その日の視半径
-//                          （地球との距離で 15.7′〜16.3′ に変わる）・視差 8.8″ を入れる
+//                          （地球との距離で 15.7′〜16.3′ に変わる）・視差 8.8″ を入れる。
+//                          **その日に日の出・日の入りがあるか**は、南中の赤緯と平均の視半径の
+//                          高さ `SUNRISE_ALTITUDE`（≈ −0.852°）で決める（白夜・極夜の言い分けと同じ物差し）
 //   - ゴールデンアワー     太陽の中心の高度 +6°〜−4°（英語は Golden hour。2026-10-03 にアプリと揃えて
 //                          「マジックアワー」から呼び名を替えた）
 //   - ブルーアワー         高度 −4°〜−6°
@@ -73,6 +75,13 @@ const REFRACTION_DEG = 35 / 60 + 8 / 3600;
 const PARALLAX_DEG = 8.794 / 3600;
 /** 1天文単位での太陽の視半径（度） */
 const SEMIDIAMETER_1AU_DEG = 959.63 / 3600;
+/**
+ * **日の出・日の入りがあるかどうか**を決める地平線の高さ（太陽の中心・度）＝ −(35′08″＋15′59.6″) ≈ −0.852°。
+ * 白夜・極夜の言い分け（`sunAltitudeRange` と比べる側: `lightCalendar`・`spotLight`・`spotGuideFacts`・`spotSky`）は
+ * **必ずこの値で比べる**。`sunTimes` も「その日に日の出・日の入りがあるか」をこの値と南中の赤緯で決めるので、
+ * 両者は食い違わない（時刻そのものは、その日の視半径で詰める）。2026-12-20 までは −0.833° だった
+ */
+export const SUNRISE_ALTITUDE = -(REFRACTION_DEG + SEMIDIAMETER_1AU_DEG);
 
 const toJulian = (ms: number) => ms / DAY_MS + JD_UNIX_EPOCH;
 
@@ -139,15 +148,25 @@ const targetAltitude = (target: Target, pos: SolarPosition) =>
 
 /**
  * 太陽がその高度を通る瞬間（UT の ms）。`side` −1 は朝・+1 は夕。
- * その時刻の赤緯・均時差で取り直して詰める（1秒より小さく動かなくなるまで・最大 12 回）。
- * 途中で一度でも通らなくなったら null（白夜・極夜の境目で作り話の時刻を出さない）
+ *
+ * **通るかどうかは、その日の南中の赤緯で決める**（`sunAltitudeRange` と同じ赤緯・同じ高さ）。
+ * 朝と夕で同じ判定なので、日の出だけ・日の入りだけが無い日は作らない（白夜・極夜の言い分けが
+ * 「両方あるか、両方無いか」を前提にしている・2026-12-20 のレビュー）。
+ * 通る日は、その時刻の赤緯・均時差で取り直して詰める（1秒より小さく動かなくなるまで・最大 12 回）。
+ * 白夜・極夜の境目で詰める途中に通らなくなったら、南中の赤緯で出した時刻を使う
  */
 function crossing(day0: number, coords: { lat: number; lng: number }, target: Target, side: -1 | 1): { ms: number; pos: SolarPosition } | null {
-    let t = transitMs(day0, coords.lng);
+    const noonMs = transitMs(day0, coords.lng);
+    const p0 = solarPosition(noonMs);
+    const classify = target === "edge" ? SUNRISE_ALTITUDE : target;
+    const w0 = hourAngle(geocentric(classify), coords.lat, p0.decl);
+    if (w0 === null) return null;
+    const first = noonWith(day0, coords.lng, p0.eqTimeMin) + side * (w0 / RAD) * 4 * 60_000;
+    let t = noonMs;
     for (let i = 0; i < 12; i++) {
         const pos = solarPosition(t);
         const w = hourAngle(geocentric(targetAltitude(target, pos)), coords.lat, pos.decl);
-        if (w === null) return null;
+        if (w === null) return { ms: first, pos: solarPosition(first) };
         const next = noonWith(day0, coords.lng, pos.eqTimeMin) + side * (w / RAD) * 4 * 60_000;
         const done = Math.abs(next - t) < 1000;
         t = next;
@@ -169,13 +188,16 @@ const validLat = (lat: number) => Number.isFinite(lat) && Math.abs(lat) <= 90;
 
 /**
  * その暦日の太陽の高さの幅（度）: 南中の高さ（いちばん高い）と、その反対側（いちばん低い）。
- * 時刻が出ない理由を言い分けるのに使う（白夜＝いちばん低くても沈まない・極夜＝いちばん高くても昇らない）
+ * 時刻が出ない理由を言い分けるのに使う（白夜＝いちばん低くても沈まない・極夜＝いちばん高くても昇らない）。
+ * 日の出・日の入りの有無は `SUNRISE_ALTITUDE` と比べる（−0.833° と比べると `sunTimes` と食い違う日が出る）
  */
 export function sunAltitudeRange(ymd: string, coords: { lat: number; lng: number }): { max: number; min: number } | null {
     const day0 = dayStartUtc(ymd);
     if (day0 === null || !validLat(coords.lat) || !Number.isFinite(coords.lng)) return null;
     const decl = solarPosition(transitMs(day0, coords.lng)).decl / RAD;
-    return { max: 90 - Math.abs(coords.lat - decl), min: Math.abs(coords.lat + decl) - 90 };
+    // 見る場所からの高さ（視差のぶん低い）。`sunTimes` の「通るか」の判定と同じ物差しにする
+    const topo = (geo: number) => geo - PARALLAX_DEG * Math.cos(geo * RAD);
+    return { max: topo(90 - Math.abs(coords.lat - decl)), min: topo(Math.abs(coords.lat + decl) - 90) };
 }
 
 /**
@@ -359,13 +381,20 @@ export function spotTimeZone(timeZone: string | undefined | null, country: strin
 }
 
 /** その時刻帯での "HH:MM"（24時間）。null は「—」ではなく null のまま返す（画面が行ごと出さない） */
+/**
+ * 分へ四捨五入した瞬間。**時刻（`clockIn`）と日付（`todayIn` など）を同じ瞬間から出す**ときに使う
+ * （23:59:30 以降を時刻だけ繰り上げると、日付は今日のまま「00:00」になる）
+ */
+export function roundToMinute(t: Date): Date {
+    return new Date(Math.floor((t.getTime() + 30_000) / 60_000) * 60_000);
+}
+
 export function clockIn(timeZone: string, t: SunEvent): string | null {
     if (!t) return null;
     try {
         // 分へ**四捨五入**する（2026-12-20）。秒を切り捨てると、国立天文台の暦（分未満を四捨五入）より
         // 平均 30 秒早い時刻を言うことになる。`Intl` は秒を切り捨てるので、30 秒足してから分で切る
-        const rounded = new Date(Math.floor((t.getTime() + 30_000) / 60_000) * 60_000);
-        return new Intl.DateTimeFormat("ja-JP", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(rounded);
+        return new Intl.DateTimeFormat("ja-JP", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(roundToMinute(t));
     } catch {
         return null;
     }
