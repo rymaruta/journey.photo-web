@@ -179,8 +179,10 @@ function crossing(day0: number, coords: { lat: number; lng: number }, target: Ta
 function azimuthAt(target: Target, lat: number, pos: SolarPosition, side: -1 | 1): number | null {
     const phi = lat * RAD, h = targetAltitude(target, pos) * RAD;
     const c = (Math.sin(pos.decl) - Math.sin(phi) * Math.sin(h)) / (Math.cos(phi) * Math.cos(h));
-    if (!Number.isFinite(c) || c < -1 || c > 1) return null;
-    const a = Math.acos(c) / RAD;
+    if (!Number.isFinite(c)) return null;
+    // 時刻がある日は方角も出す。白夜・極夜の境目では、時刻を出した赤緯とこの瞬間の赤緯がわずかに違い、
+    // c が ±1 をほんの少し越える（真北・真南の近く）。越えたぶんは端に寄せる（2026-12-20 のレビュー）
+    const a = Math.acos(Math.max(-1, Math.min(1, c))) / RAD;
     return side < 0 ? a : 360 - a;
 }
 
@@ -380,7 +382,6 @@ export function spotTimeZone(timeZone: string | undefined | null, country: strin
     return timeZoneForCountry(country);
 }
 
-/** その時刻帯での "HH:MM"（24時間）。null は「—」ではなく null のまま返す（画面が行ごと出さない） */
 /**
  * 分へ四捨五入した瞬間。**時刻（`clockIn`）と日付（`todayIn` など）を同じ瞬間から出す**ときに使う
  * （23:59:30 以降を時刻だけ繰り上げると、日付は今日のまま「00:00」になる）
@@ -389,6 +390,7 @@ export function roundToMinute(t: Date): Date {
     return new Date(Math.floor((t.getTime() + 30_000) / 60_000) * 60_000);
 }
 
+/** その時刻帯での "HH:MM"（24時間・分へ四捨五入）。null は「—」ではなく null のまま返す（画面が行ごと出さない） */
 export function clockIn(timeZone: string, t: SunEvent): string | null {
     if (!t) return null;
     try {
