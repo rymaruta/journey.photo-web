@@ -182,8 +182,8 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                 <section aria-labelledby="today-method-heading" className="mb-10" data-testid="today-method">
                     <h2 id="today-method-heading" className={H2} style={H2_STYLE}>計算の方法と誤差</h2>
                     <p className="m-0 mb-3 max-w-3xl text-text-2" style={BODY}>
-                        日の出と日の入りは、座標と日付から「日の出の方程式」（NOAA の簡略式）で計算しています。誤差はおおむね1〜2分で、
-                        東京の国立天文台の暦の値と1分以内で合うことを試験で確かめています。方位も同じ式で出し、暦の値と 0.5° 以内で合うことを試験で確かめています。
+                        日の出と日の入りは、座標と日付から天文計算（Meeus『Astronomical Algorithms』の太陽の位置の式）で求めています。
+                        国立天文台の暦（根室・東京・富山・宮崎・鹿児島の2026年の1年分）と比べると98%が分まで同じで、残りも1分以内です。方位は暦の値と 0.1° 以内で合います。
                         これは目安で、国立天文台などの公式の暦ではありません。
                     </p>
                     <p className="m-0 mb-3 max-w-3xl text-text-2" style={BODY}>
