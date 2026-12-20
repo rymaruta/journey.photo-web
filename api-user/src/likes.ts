@@ -8,6 +8,7 @@ import { canViewPhoto } from "./restrictedFeed";
 import { isRestrictedRow } from "./sanitize";
 import { isBlocked } from "./blockCheck";
 import { assertLiveCaller } from "./liveCaller";
+import { noteLiker } from "./likers";
 
 // いいねはアグリゲート数を写真レコードの `likes` 属性に持ち、
 // 二重カウント防止のために「誰がいいねしたか」をマーカー item で記録する。
@@ -327,6 +328,8 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 // **ここで足し直す。** 一覧の書き込みだけ落ちた回の出口
                 // （マーカーは在るので、状態のずれた端末から押すと通る）
                 await noteLiked(userId, photoId, true);
+                // 持ち主が見る「いいねした人」の一覧も同じく足し直す（`likers.ts`）
+                await noteLiker(photoId, userId, true);
                 const cur = await readLikeCount(photoId, userId);
                 if (cur === null) {
                     // **「もう見えない」ことと「あなたのいいねは残っている」ことを
@@ -386,6 +389,8 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
 
             // 「自分がいいねした写真」の一覧に足す（表示用の索引）
             await noteLiked(userId, photoId, true);
+            // 持ち主が見る「いいねした人」の一覧（`likers.ts`・ブロックの判定を通ったあと）
+            await noteLiker(photoId, userId, true);
 
             // 投稿者へ「いいねされました」通知（自分の写真は除く）。
             // 初回いいね（マーカー新規作成）の時だけここに到達するので連打では鳴らない
@@ -467,6 +472,7 @@ export const unlikePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 一覧からも外す。**マーカーを消せたあと**に置く——消せていない回
         // （冪等経路）で外すと、いいねは残っているのにページから消える
         await noteLiked(userId, photoId, false);
+        await noteLiker(photoId, userId, false);
 
         // カウンタを -1（0未満にはしない）
         try {
@@ -521,6 +527,7 @@ export const unlikePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                 // マーカーを戻したなら一覧も戻す（片方だけ戻すと、
                 // いいね済みなのにページに出ない状態が残る）
                 await noteLiked(userId, photoId, true);
+                await noteLiker(photoId, userId, true);
             }
             throw e;
         }
