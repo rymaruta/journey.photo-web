@@ -127,7 +127,10 @@ describe("keepStory: ストーリーをギャラリーに残す", () => {
     // 写真の行は画像が前提（サムネも AVIF も sharp が作る）
     it("動画は残せない", async () => {
         world({ ...STORY, mediaType: "video" });
-        expect((await invoke(ev("me", "story-1"))).statusCode).toBe(400);
+        const r = await invoke(ev("me", "story-1"));
+        expect(r.statusCode).toBe(400);
+        // 断りの文に、アプリに無い言葉「ギャラリー」を出さない（2026-12-21 owner「ギャラリーってなんだ？」）
+        expect(String(r.body)).not.toContain("ギャラリー");
         expect(mockPutPhoto).not.toHaveBeenCalled();
     });
 
