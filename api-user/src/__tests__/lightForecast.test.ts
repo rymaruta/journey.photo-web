@@ -151,7 +151,7 @@ describe("前の晩の知らせ（sendLightAlerts）", () => {
         const [tokens, msg] = push.send.mock.calls[0];
         expect(tokens).toEqual(["a".repeat(64)]);
         expect(msg.title).toBe("明日の朝、浜離宮恩賜庭園 が朝焼けになりそうです");
-        expect(msg.body).toMatch(/^日の出 5:\d\d・朝焼けの見込み 高い。\d:\d\d に着いていれば間に合います。Apple Weather のデータをもとに Journey Photo が計算。$/);
+        expect(msg.body).toMatch(/^日の出 5:\d\d。朝焼けが見えそうです。\d:\d\d に着いていれば間に合います。Apple Weather のデータをもとに Journey Photo が計算。$/);
         // 🔴 新しい loc-key を送ると古いアプリでは鍵の文字列のまま出る
         expect(msg.locKey).toBeUndefined();
         expect(msg.badge).toBeUndefined();

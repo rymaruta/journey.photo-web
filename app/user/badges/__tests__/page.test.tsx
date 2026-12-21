@@ -161,7 +161,7 @@ describe("保存のあと・失敗", () => {
         const preview = within(dialog).getByTestId("name-side-preview").querySelector("[data-testid=pro-mark]") as HTMLElement;
         expect([preview.style.width, preview.style.height]).toEqual(["35px", "20px"]);
         const group = within(dialog).getByRole("group", { name: "Pro マークの形" });
-        const option = within(group).getByRole("radio", { name: /PRO の札/ }).closest("label")!.querySelector("img") as HTMLElement;
+        const option = within(group).getByRole("radio", { name: / PRO$/ }).closest("label")!.querySelector("img") as HTMLElement;
         expect([option.style.width, option.style.height]).toEqual(["28px", "16px"]);
     });
 });

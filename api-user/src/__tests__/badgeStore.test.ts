@@ -243,7 +243,7 @@ describe("refreshBadges: Pro のメダル（季節が変わったあとの数え
         expect(put.input.Item.badges.proWinter2026).toEqual({ tier: 1, at: dec.toISOString(), year: 2026 });
         expect(put.input.Item.supporter).toEqual(supporter);
         expect(pushNotification.mock.calls.map((c) => c[1])).toEqual([
-            expect.objectContaining({ type: "badge", key: "proWinter2026", tier: 1, byName: "冬の章（2026）" }),
+            expect.objectContaining({ type: "badge", key: "proWinter2026", tier: 1, byName: "冬（2026）" }),
         ]);
     });
 

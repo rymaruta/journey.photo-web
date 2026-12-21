@@ -72,10 +72,10 @@ describe("座標から計算した撮影の事実", () => {
         expect(june.textContent).toContain("西北西 300°");
     });
 
-    it("星空の暦: 天の川の月と時刻帯の表・新月の日・何月からか", () => {
+    it("星空と天の川の時間: 天の川の月と時刻帯の表・新月の日・何月からか", () => {
         view(SPOT);
         const sec = screen.getByTestId("spot-night-sky");
-        expect(screen.getByRole("heading", { name: "星空の暦" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "星空と天の川の時間" })).toBeTruthy();
         expect(screen.getByTestId("spot-milky-way-summary").textContent).toContain("天の川の中心は2〜10月の夜");
         const rows = screen.getByTestId("spot-milky-way").querySelectorAll("tbody tr");
         expect(rows.length).toBe(SKY.milkyWay.months.length);
@@ -160,5 +160,12 @@ describe("座標から計算した撮影の事実", () => {
         view(SPOT, { samples: [sample(1, "Unknown date"), sample(2)] });
         expect(screen.getByTestId("spot-samples-note")).toBeTruthy();
         expect(screen.queryByTestId("spot-sample-months")).toBeNull();
+    });
+});
+
+describe("時間帯の呼び名", () => {
+    it("6つとも iOS の `SpotBodyText.timeLabel` と同じ。goldenHour は「夕方」（2026-12-21 に「夕方の斜光」から）", async () => {
+        const { TIME_LABEL } = await import("../SpotGuideLight");
+        expect(TIME_LABEL).toEqual({ dawn: "夜明け", morning: "朝", day: "日中", goldenHour: "夕方", dusk: "日没後", night: "夜" });
     });
 });

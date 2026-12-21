@@ -77,7 +77,7 @@ describe("NameBadge: Pro のメダル（第2段階）", () => {
 
     it("季節の章は 24.2px で −0.9px はみ出させる（円が絵の 91%）", () => {
         render(<NameBadge badges={badges} displayBadge="proAutumn2026" ownerName="旅人" locale="ja" />);
-        const btn = screen.getByRole("button", { name: /メダル: 秋の章（2026）/ });
+        const btn = screen.getByRole("button", { name: /メダル: 秋（2026）/ });
         expect(btn.style.width).toBe("24.2px");
         expect(btn.style.margin).toBe("-0.9px");
         expect(btn.querySelector("img")?.getAttribute("src")).toBe("/badges/medal-pro-autumn-2026-s.webp");
@@ -93,7 +93,7 @@ describe("NameBadge: Pro のメダル（第2段階）", () => {
         fireEvent.click(screen.getByTestId("name-badge"));
         const dialog = screen.getByRole("dialog", { name: "旅人のメダル" });
         const names = [...dialog.querySelectorAll("li p:first-child")].map((p) => p.textContent);
-        expect(names).toEqual(["サポーター章", "続けた年（1年目）", "秋の章（2026）", "秋の章（2031）"]);
+        expect(names).toEqual(["サポーター", "続けた年（1年目）", "秋（2026）", "秋（2031）"]);
         const imgs = [...dialog.querySelectorAll("li img")].map((i) => i.getAttribute("src"));
         expect(imgs).toEqual(["/badges/medal-supporter.webp", "/badges/medal-year-1.webp", "/badges/medal-pro-autumn-2026.webp"]);
         expect(dialog.textContent).toContain("Pro を通算12か月続けた");
