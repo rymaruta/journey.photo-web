@@ -168,7 +168,7 @@ describe("撮影日の下限が、画面とサーバーで揃っている", () =
 
     // **画面がその定数を実際に使っているか**まで見る。数字の一致だけだと、
     // `min={PHOTO_DATE_MIN}` を画面から外しても緑のままだった
-    it.each(["app/user/edit/page.tsx", "app/admin/edit/page.tsx"])("%s が撮影日の下限を出している", (page) => {
+    it.each(["app/user/edit/page.tsx"])("%s が撮影日の下限を出している", (page) => {
         const src = read(page);
         expect(src, `${page} が下限の定数を使っていない`).toContain("min={PHOTO_DATE_MIN}");
         expect(src, `${page} が上限を出していない`).toContain("max={todayForDateInput()}");
@@ -179,7 +179,7 @@ describe("撮影日の下限が、画面とサーバーで揃っている", () =
     // 写真で **submit そのものが発火せず**、日付以外の項目まで保存できなくなる
     // （Chromium で実測: 範囲外→発火せず／`noValidate`→発火）。
     // **jsdom は制約検証を走らせない**ので振る舞いでは書けない。ここだけ綴りで見る
-    it.each(["app/user/edit/page.tsx", "app/admin/edit/page.tsx"])("%s: submit で保存する form は制約検証を止めている", (page) => {
+    it.each(["app/user/edit/page.tsx"])("%s: submit で保存する form は制約検証を止めている", (page) => {
         const src = read(page);
         const forms = [...src.matchAll(/<form\b[^>]*>/g)].map((m) => m[0]);
         const submits = /type="submit"/.test(src);

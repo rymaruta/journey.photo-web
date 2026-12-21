@@ -115,52 +115,6 @@ export function compareOldest(a: Photo, b: Photo): number {
     return diff !== 0 ? diff : tieBreak(a, b, false);
 }
 
-/**
- * 管理画面（`/admin`）の並び。**キーの優先順位だけが違う**
- * ——撮影日 → **更新日** → 投稿日。
- *
- * 管理の一覧で探すのは「さっき直したやつ」なので、更新日を見る方が要る。
- * 一方で**比べ方（ゾーン指定子を落とす・文字列のまま比べる）は同じ**に
- * しておく。管理画面だけ `Date.parse` のまま残っていて、
- *
- * - `date: ""` が `??` を素通りして**投稿日にも更新日にも落ちない**
- *   （`??` が拾わないのは `null`/`undefined` だけ。実測: 空文字だと
- *   キーが 0 になり、更新日を持っていても最下段へ落ちていた）
- * - ゾーン無しの `T` 形式（EXIF 由来）が混ざると**閲覧者のタイムゾーンで
- *   順が入れ替わる**（実測: `2024-11-01T07:30:00` と `2024-11-01` が
- *   `TZ=Asia/Tokyo` と `TZ=UTC` で逆になる）
- *
- * の2つを持っていた。同じ写真がサイト側と管理側で違う順に見える入口。
- *
- * **同キーを id で決めない。** すぐ上の `tieBreak` が「id だけで決めると
- * 意味の無い順（UUID の大小）に固定される」と書いているのに、最初の版は
- * まさにそれを踏んでいた。実データで測ると、同じ `date: "2026-04-29"` の
- * 2枚が
- *
- *     compareAdmin（id 昇順）  木を覆う苔(07:30) → 白鳥と湖(13:25)
- *     サイト側 compareNewest   白鳥と湖(13:25) → 木を覆う苔(07:30)
- *
- * と**逆**になっていた。「同じ写真がサイトと管理で違う順に見える入口を
- * 塞ぐ」ためのコミットで、新しい入口を開けていたことになる。しかも
- * 旧実装（取得時 updatedAt 降順 + 安定ソート）とも逆で、この関数の
- * 存在理由（さっき直したやつを上に）とも逆だった。
- *
- * 決着は**最後に手を入れた順** → id。日付だけの `date` は珍しくないので、
- * 同じ日に撮った複数枚は全部この経路を通る。
- */
-function adminTieBreak(a: Photo, b: Photo, newest: boolean): number {
-    const touched = (p: Photo) => stripZone(String(p.updatedAt ?? p.createdAt ?? ""));
-    const byTouched = newest ? cmp(touched(b), touched(a)) : cmp(touched(a), touched(b));
-    if (byTouched !== 0) return byTouched;
-    return cmp(String(a.id ?? ""), String(b.id ?? ""));
-}
-
-export function compareAdmin(a: Photo, b: Photo, newest: boolean): number {
-    const key = (p: Photo) => stripZone((p.date || p.updatedAt || p.createdAt || "").toString());
-    const diff = newest ? cmp(key(b), key(a)) : cmp(key(a), key(b));
-    return diff !== 0 ? diff : adminTieBreak(a, b, newest);
-}
-
 /** 新しい順に並べた**新しい配列**を返す（引数は変えない）。 */
 export function sortByNewest<T extends Photo>(photos: readonly T[]): T[] {
     return [...photos].sort(compareNewest);
