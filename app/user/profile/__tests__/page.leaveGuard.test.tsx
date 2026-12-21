@@ -61,7 +61,7 @@ describe("/user/profile: 書きかけのまま戻る", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    it("書きかけがあれば聞く。「編集を続ける」で残り、「破棄して戻る」で自分のプロフィールへ", async () => {
+    it("書きかけがあれば聞く。「編集を続ける」で残り、「保存せずに戻る」で自分のプロフィールへ", async () => {
         const bio = await loaded();
         fireEvent.change(bio, { target: { value: "旅の記録" } });
 
@@ -74,7 +74,7 @@ describe("/user/profile: 書きかけのまま戻る", () => {
         expect(screen.getByDisplayValue("旅の記録")).toBeInTheDocument();
 
         fireEvent.click(back());
-        fireEvent.click(await screen.findByRole("button", { name: "破棄して戻る" }));
+        fireEvent.click(await screen.findByRole("button", { name: "保存せずに戻る" }));
         expect(mockPush).toHaveBeenCalledTimes(1);
         expect(mockPush).toHaveBeenCalledWith(ROUTES.USER_PROFILE("u1"));
     });
@@ -91,7 +91,7 @@ describe("/user/profile: 書きかけのまま戻る", () => {
         const bio = await loaded();
         fireEvent.change(bio, { target: { value: "旅の記録" } });
         expect(fireEvent.click(screen.getByRole("link", { name: /^設定/ }))).toBe(false);
-        fireEvent.click(await screen.findByRole("button", { name: "破棄して進む" }));
+        fireEvent.click(await screen.findByRole("button", { name: "保存せずに進む" }));
         expect(mockPush).toHaveBeenCalledWith(ROUTES.SETTINGS);
     });
 });

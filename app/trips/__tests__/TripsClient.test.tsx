@@ -369,7 +369,7 @@ describe("保存していない日程を、黙って消さない", () => {
     const toggle = (id: string) => screen.getAllByRole("button").find((b) => b.hasAttribute("aria-expanded") && b.textContent?.includes(`旅 ${id}`))!;
     const sheet = () => screen.queryByRole("dialog", { name: "保存していない変更があります" });
 
-    it("閉じる前に聞く。「編集を続ける」で残り、「破棄して閉じる」で閉じる", () => {
+    it("閉じる前に聞く。「編集を続ける」で残り、「保存せずに閉じる」で閉じる", () => {
         openAndEdit();
         fireEvent.click(toggle("a"));
         expect(sheet()).not.toBeNull();
@@ -378,7 +378,7 @@ describe("保存していない日程を、黙って消さない", () => {
         expect(screen.getByText("2 日目"), "続けると言ったのに消えている").toBeInTheDocument();
 
         fireEvent.click(toggle("a"));
-        fireEvent.click(screen.getByRole("button", { name: "破棄して閉じる" }));
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに閉じる" }));
         expect(toggle("a").getAttribute("aria-expanded")).toBe("false");
     });
 
@@ -395,7 +395,7 @@ describe("保存していない日程を、黙って消さない", () => {
         openAndEdit();
         fireEvent.click(toggle("b"));
         expect(toggle("b").getAttribute("aria-expanded")).toBe("false");
-        fireEvent.click(screen.getByRole("button", { name: "破棄して進む" }));
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
         expect(toggle("b").getAttribute("aria-expanded")).toBe("true");
         expect(toggle("a").getAttribute("aria-expanded")).toBe("false");
     });
@@ -406,7 +406,7 @@ describe("保存していない日程を、黙って消さない", () => {
         fireEvent.change(screen.getByLabelText("旅行プランのタイトル"), { target: { value: "北欧の冬" } });
         fireEvent.click(screen.getByRole("button", { name: /作る/ }));
         expect(hooks.trips.create).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole("button", { name: "破棄して進む" }));
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
         await waitFor(() => expect(hooks.trips.create).toHaveBeenCalledWith("北欧の冬"));
     });
 
@@ -415,7 +415,7 @@ describe("保存していない日程を、黙って消さない", () => {
         const link = screen.getByRole("link", { name: "高屋神社" });
         expect(fireEvent.click(link), "聞かずに離れている").toBe(false);
         expect(hooks.push).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole("button", { name: "破棄して進む" }));
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
         expect(hooks.push).toHaveBeenCalledWith("/spots/takaya-jinja");
     });
 
