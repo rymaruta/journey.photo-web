@@ -436,7 +436,6 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
      */
     const EXEMPT: Array<[string, string, string]> = [
         // 純粋な装飾のアイコン（WCAG 1.4.11 の対象外。比率は参考）
-        ["app/admin/page.tsx", 'PlusIcon className="w-8 h-8 text-white/30"', "追加の目印。隣に文字がある（2.46:1）"],
         ["app/components/MiniPlayer.tsx", 'MusicalNoteIcon className="w-4 h-4 text-white/30"', "アートワークが無いときの絵（2.46:1）"],
         ["app/components/MusicCard.tsx", 'MusicalNoteIcon className="w-6 h-6 text-white/30"', "同上（2.46:1）"],
         ["app/user/drafts/page.tsx", 'PhotoIcon className="w-12 h-12 mx-auto mb-3 text-white/20"', "空のときの絵（1.66:1）"],
