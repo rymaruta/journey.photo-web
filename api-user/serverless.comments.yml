@@ -176,3 +176,46 @@ functions:
             type: jwt
             id:
               Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 写真の「一緒に行った人」（2026-12-21・最高の案 21h・`src/companions.ts`）。4つの口を1つの関数に束ねる
+  # （`companions.handler` が `event.routeKey` で分ける。部品を増やさない・`dm` と同じ）。全部認証必要。
+  # 付けた人への知らせを送るので、プッシュの鍵はこの関数にだけ配る（`apnsKeyScope.test.ts`）
+  companions:
+    handler: src/companions.handler
+    environment:
+      APNS_KEY_ID: ${param:apnsKeyId, ''}
+      APNS_TEAM_ID: ${param:apnsTeamId, ''}
+      APNS_PRIVATE_KEY: ${param:apnsPrivateKey, ''}
+      APNS_TOPIC: ${param:apnsTopic, ''}
+      APNS_HOST: ${param:apnsHost, ''}
+    # 付ける回は「写真の確かめ → 門（人ごと）→ 本体 → 確認待ち → 知らせ」と続けて書くので、既定の6秒より長く
+    timeout: 15
+    events:
+      - httpApi:
+          path: /user/photos/{id}/companions
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/photos/{id}/companions
+          method: PUT
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/photos/{id}/companions/answer
+          method: POST
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/companions/requests
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
