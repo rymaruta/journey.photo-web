@@ -18,6 +18,8 @@ describe("404 の殻", () => {
         const { container } = render(<NotFound />);
         const script = container.querySelector("script");
         const style = container.querySelector("style");
+        // 本体に `<` を書かない（HTML として読まれると、そこから先が要素に化ける）
+        expect(notFoundRedirectScript()).not.toContain("<");
         expect(script?.textContent).toBe(notFoundRedirectScript());
         expect(style?.textContent).toBe(NOT_FOUND_REDIRECT_CSS);
         const main = container.querySelector("main")!;

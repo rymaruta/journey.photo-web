@@ -73,12 +73,12 @@ export const NOT_FOUND_REDIRECT_CSS =
 
 /**
  * 描く前に走らせる1行。規則は `RULES` を JSON にして埋める（`resolveNotFoundRedirect` と同じ表）。
- * `<` は `\u003c` にして、`</script>` で抜けられないようにする
+ * `<` は `\u003c` にして、`</script>` で抜けられないようにする。本体にも `<` を書かない（HTML として読まれても崩れないように）
  */
 export function notFoundRedirectScript(): string {
     const table = JSON.stringify(RULES.map(([pattern, prefix, decode]) => [pattern.source, prefix, decode ? 1 : 0]))
         .replace(/</g, "\\u003c");
-    return `try{var R=${table},p=location.pathname;for(var i=0;i<R.length;i++){var m=p.match(new RegExp(R[i][0]));`
+    return `try{var R=${table},p=location.pathname;for(var i=0;i!=R.length;i++){var m=p.match(new RegExp(R[i][0]));`
         + `if(m&&m[1]){var s=m[1];if(R[i][2]){try{s=decodeURIComponent(s)}catch(e){}}`
         + `var d=document.documentElement;d.setAttribute("${NOT_FOUND_REDIRECT_ATTR}","");`
         + `setTimeout(function(){d.removeAttribute("${NOT_FOUND_REDIRECT_ATTR}")},${NOT_FOUND_REDIRECT_FALLBACK_MS});`
