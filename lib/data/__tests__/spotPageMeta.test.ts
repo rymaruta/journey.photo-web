@@ -43,6 +43,19 @@ describe("title（2026-10-22: 検索される型「〈名所〉 写真／撮影�
         expect(spotPageTitle({ name: "あ".repeat(40), region: undefined }, {})).toBe(`${"あ".repeat(40)}の観光スポット情報`);
     });
 
+    it("2026-12-21: 見どころがある頁は「〇〇の見どころと写真、撮影の案内」。収まらなければ地域、次に見どころを落とす", () => {
+        const sights = ["白い天守"];
+        expect(spotPageTitle({ ...himeji, highlights: sights }, { samples: 5, cover: true })).toBe("姫路城の見どころと写真、撮影の案内（兵庫県 姫路市）");
+        // 見どころが無い・写真が無い頁は今までどおり
+        expect(spotPageTitle({ ...himeji, highlights: [] }, { samples: 5, cover: true })).toBe("姫路城の写真と撮影の案内（兵庫県 姫路市）");
+        expect(spotPageTitle({ ...himeji, highlights: sights }, {})).toBe("姫路城の観光スポット情報（兵庫県 姫路市）");
+        const longer = { name: "国営ひたち海浜公園", region: { country: "日本", prefecture: "茨城県", city: "ひたちなか市" }, highlights: sights };
+        expect(spotPageTitle(longer, { cover: true })).toBe("国営ひたち海浜公園の見どころと写真、撮影の案内");
+        // 見どころを足すと 33 を超え、今までの題なら収まる名前（全角 22）は今までの題に戻る
+        const long22 = { name: "あ".repeat(22), region: undefined, highlights: sights };
+        expect(spotPageTitle(long22, { cover: true })).toBe(`${"あ".repeat(22)}の写真と撮影の案内`);
+    });
+
     it("全角換算の長さ（半角は 0.5）", () => {
         expect(titleWidth("ab")).toBe(1);
         expect(titleWidth("あa")).toBe(1.5);
@@ -53,10 +66,10 @@ describe("title（2026-10-22: 検索される型「〈名所〉 写真／撮影�
         expect(spotWhere({ region: { country: "日本", prefecture: "京都府", city: "宮津市" } })).toBe("京都府 宮津市");
     });
 
-    it("公開中の全件: 写真があれば必ず「〇〇の写真」を含み、上限を超えるのは名前そのものが長いときだけ。無ければ「写真」を含まない", () => {
+    it("公開中の全件: 写真があれば必ず名前のすぐ後に「写真」を含み、上限を超えるのは名前そのものが長いときだけ。無ければ「写真」を含まない", () => {
         for (const s of ledger.filter(isPublished)) {
             const t = spotPageTitle(s, { samples: 5, cover: true, light: true });
-            expect(t, s.slug).toContain(`${s.name}の写真`);
+            expect(t.startsWith(`${s.name}の写真`) || t.startsWith(`${s.name}の見どころと写真`), s.slug).toBe(true);
             if (t !== `${s.name}の写真`) expect(titleWidth(t), s.slug).toBeLessThanOrEqual(SPOT_TITLE_MAX);
             const none = spotPageTitle(s, {});
             expect(none.replace(s.name, ""), s.slug).not.toContain("写真");
