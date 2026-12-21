@@ -15,7 +15,6 @@ vi.mock("../../../lib/utils/api", async () => {
         userFetch: (...a: unknown[]) => String(a[0]).startsWith("/user/comments/") ? mockList(...a) : mockUserFetch(...a),
         userPublicFetch: mockList,
         publicFetch: vi.fn(),
-        authenticatedFetch: vi.fn(),
         readApiError: actual.readApiError,
         isGoneResponse: actual.isGoneResponse,
         isMissingRouteResponse: actual.isMissingRouteResponse,

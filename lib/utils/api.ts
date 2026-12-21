@@ -69,8 +69,8 @@ export type ApiRequestInit = RequestInit & { timeoutMs?: number };
 /**
  * トークンの取得（`lookupSession`）にも打ち切りを掛ける。
  *
- * **`fetch` に打ち切りを入れただけでは足りなかった。** `userFetch` /
- * `authenticatedFetch` は `await getCurrentSession()` の**後**に `fetch` を
+ * **`fetch` に打ち切りを入れただけでは足りなかった。** `userFetch` は
+ * `await getCurrentSession()` の**後**に `fetch` を
  * 呼ぶ。`amazon-cognito-identity-js` の `getSession` は期限切れトークンで
  * Cognito へ通信し、そのコールバックには時間切れが無い（ライブラリ側にも
  * こちら側にも）。返らなければ `fetch` に到達すらしないので、
@@ -186,32 +186,6 @@ export async function publicFetch(path: string, options?: ApiRequestInit): Promi
     const base = getBaseUrl();
     const url = `${base}${path.startsWith("/") ? path : `/${path}`}`;
     return fetchWithTimeout(url, options);
-}
-
-/**
- * Cognito JWT トークン付きのリクエスト（アップロード・削除など管理者操作）
- */
-export async function authenticatedFetch(path: string, options?: ApiRequestInit): Promise<Response> {
-    const base = getBaseUrl();
-    const url = `${base}${path.startsWith("/") ? path : `/${path}`}`;
-
-    // Cognito セッションから JWT トークンを取得（ここにも打ち切りが要る）
-    const { session, unreachable } = await sessionWithTimeout(SESSION_TIMEOUT_MS);
-    const token = session?.getIdToken()?.getJwtToken();
-
-    if (!token) {
-        // 確かめられなかっただけの回に「ログインしてください」と言わない
-        throw new Error(unreachable ? NETWORK_UNREACHABLE_MESSAGE : AUTH_REQUIRED_MESSAGE);
-    }
-
-    return fetchWithTimeout(url, {
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...(options?.headers ?? {}),
-            Authorization: `Bearer ${token}`,
-        },
-    });
 }
 
 /**

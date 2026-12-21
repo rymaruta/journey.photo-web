@@ -15,7 +15,6 @@ vi.mock("../../../../lib/utils/api", async () => {
     const actual = await vi.importActual<typeof import("../../../../lib/utils/api")>("../../../../lib/utils/api");
     return {
         userFetch: (...a: unknown[]) => mockUserFetch(...a),
-        authenticatedFetch: vi.fn(),
         publicFetch: vi.fn(),
         readApiError: actual.readApiError,
         // 本物を使う（サーバー由来の 404 だけを「もう無い」と読む判定そのもの）

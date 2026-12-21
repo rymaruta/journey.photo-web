@@ -23,7 +23,6 @@ vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast:
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
     isGoneResponse: async (res: { status: number }) => res.status === 404,
     readApiError: async (res: { json: () => Promise<{ error?: string }> }, fallback: string) => {
