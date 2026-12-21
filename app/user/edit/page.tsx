@@ -449,8 +449,11 @@ function EditContent() {
                 isJa ? "写真を削除しました" : "Photo deleted",
                 await res.json().catch(() => null), isJa);
             // 消した写真の編集画面は履歴に残さない（戻ると上の
-            // 「写真が見つかりません」に落ちる）
-            router.replace(ROUTES.DRAFTS);
+            // 「写真が見つかりません」に落ちる）。
+            // **公開中だった写真は自分のプロフィールへ**（2026-12-21）。下書き一覧には公開写真が
+            // 出ないので、消した人が関係のない（たいてい空の）一覧に着いていた
+            const profileId = original?.userId || userId;
+            router.replace(original?.published !== false && profileId ? ROUTES.USER_PROFILE(profileId) : ROUTES.DRAFTS);
         } catch (e) {
             // **保存と同じ見分けを通す。** ここだけ裸の catch で、押し直しても
             // 直らない失敗（セッション切れ・通信できない）を「通信に失敗
@@ -465,7 +468,7 @@ function EditContent() {
             // 最初からやり直すことになる。閉じるのは成功したときだけ
             // （成功時はこの行に来る前に遷移している）。
         }
-    }, [photoId, isJa, showToast, router]);
+    }, [photoId, original, userId, isJa, showToast, router]);
 
     /**
      * 保存で送る値と、開いた時点の値。
