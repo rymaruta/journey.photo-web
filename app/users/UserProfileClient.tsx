@@ -55,6 +55,7 @@ import type { BadgeKey, BadgeMap, ProMarkStyle } from "../../lib/data/badges";
 import { readAudience } from "../../lib/utils/audience";
 import { TAB_ON, TAB_OFF, TAB_BASE } from "../components/tabStyles";
 import { useSignedImageRefetch } from "../../lib/hooks/useSignedImageRefetch";
+import { useReturnState } from "../../lib/hooks/useReturnState";
 import ProfileColorRing from "../components/ProfileColorRing";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "../components/buttonStyles";
 import { UGC_LINK_REL } from "@/lib/utils/linkRel";
@@ -136,6 +137,9 @@ type TabKey = "posts" | "map" | "trips" | "wishlist" | "favorites";
 /** iOS ProfileTab.tabs(isMe:) と同じタブ順。保存系は本人にだけ表示する。 */
 const OWNER_TABS: TabKey[] = ["posts", "trips", "wishlist", "favorites"];
 const VISITOR_TABS: TabKey[] = ["posts", "map"];
+const ALL_TABS: readonly TabKey[] = ["posts", "map", "trips", "wishlist", "favorites"];
+/** 開いている札の控えの鍵（同じタブの中だけ・`useReturnState`） */
+const PROFILE_TAB_KEY = "profile:tab";
 
 const PROFILE_PRIORITY_THUMBS = 3;
 
@@ -703,6 +707,21 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // 内訳を添えて**食い違いの理由が分かるようにする。
     const hiddenCount = isOwner ? postCount - publishedPhotos.length : 0;
     const [tab, setTab] = useState<TabKey>("posts");
+    /**
+     * **1件見て「戻る」で帰ってきたら、同じ札に戻す**（2026-12-21）。行きたい場所から1か所見て戻ると、
+     * いつも投稿の札に戻っていた。新しく開いたときは投稿の札から（`useReturnState`）
+     */
+    const restoreTab = useCallback((raw: unknown) => {
+        const saved = raw as { userId?: unknown; tab?: unknown };
+        if (saved.userId !== userId) return;
+        const key = ALL_TABS.find((k) => k === saved.tab);
+        if (key) setTab(key);
+    }, [userId]);
+    useReturnState(PROFILE_TAB_KEY, { userId, tab }, restoreTab);
+    // 本人にだけある札で戻った直後は、まだ本人と確かめられていない。確かめるまで骨組みを出し
+    // （投稿の格子を一瞬出してから替えない）、本人でないと分かったら（ログアウトしていた）投稿の札へ
+    const tabWaitsForOwner = !isOwner && (tab === "wishlist" || tab === "favorites");
+    if (tabWaitsForOwner && photosResolved) setTab("posts");
     /**
      * マップの札を一度でも開いたか。**開いたら、札を替えても地図を消さずに隠すだけにする**（札 journey.photo-ios#798）。
      * 札を行き来するたびに地図を作り直すと、Apple の地図の表示（とトークン）がその回数だけ増える
@@ -1857,6 +1876,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             : <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="profile-trips-loading" />}
                     </div>
                 )}
+                {tabWaitsForOwner && <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="profile-tab-restoring" />}
                 {isOwner && tab === "wishlist" && (
                     <div role="tabpanel" id="profile-panel-wishlist" aria-labelledby="profile-tab-wishlist" className="pt-4 pb-8" data-testid="profile-wishlist-panel">
                         <SavedSpotsPanel spots={{}} embedded />

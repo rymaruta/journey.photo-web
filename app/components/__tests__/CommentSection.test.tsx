@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 // コメント欄の「断られた理由」の出し方。
 //
@@ -64,6 +64,13 @@ async function typeAndSend(text: string) {
     await waitFor(() => expect(mockUserPublicFetch).toHaveBeenCalled());
     fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: text } });
     fireEvent.click(screen.getByRole("button", { name: "送信" }));
+}
+
+/** ゴミ箱 →「このコメントを削除しますか？」→ 削除 */
+function deleteWithConfirm() {
+    fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+    const sheet = screen.getByRole("dialog", { name: "このコメントを削除しますか？" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "削除" }));
 }
 
 describe("CommentSection: 断られた理由の表示", () => {
@@ -222,6 +229,55 @@ describe("CommentSection: 失敗表示中の投稿", () => {
     });
 });
 
+// ゴミ箱を1回押しただけで消えていた（2026-12-21）。アプリと同じ文で一度聞く
+describe("CommentSection: 消す前の確かめ", () => {
+    beforeEach(() => {
+        mockUserPublicFetch.mockResolvedValue({ ok: true, json: async () => ({
+            items: [{ id: "c1", uid: "u1", name: "けんじ", text: "きれい", t: "2026-08-23T00:00:00Z" }],
+            count: 1,
+        }) });
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ success: true }) });
+    });
+
+    it("ゴミ箱を押しただけでは消さず、誰のコメントかを言って聞く", async () => {
+        render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
+        expect(await screen.findByText("きれい")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+
+        const sheet = screen.getByRole("dialog", { name: "このコメントを削除しますか？" });
+        expect(sheet.textContent).toContain("けんじさんのコメントを削除します。元に戻せません。");
+        expect(document.activeElement, "消す側に指が乗っている").toBe(within(sheet).getByRole("button", { name: "キャンセル" }));
+        expect(mockUserFetch, "聞く前に消している").not.toHaveBeenCalled();
+    });
+
+    it("キャンセルと Escape では消さない", async () => {
+        render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
+        expect(await screen.findByText("きれい")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+        expect(screen.queryByRole("dialog")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(screen.queryByRole("dialog")).toBeNull();
+
+        expect(mockUserFetch).not.toHaveBeenCalled();
+        expect(screen.getByText("きれい")).toBeInTheDocument();
+    });
+
+    it("「削除」で、その1件を1回だけ消す", async () => {
+        render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
+        expect(await screen.findByText("きれい")).toBeInTheDocument();
+        deleteWithConfirm();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        await waitFor(() => expect(screen.queryByText("きれい")).toBeNull());
+        const dels = mockUserFetch.mock.calls.filter((c) => (c[1] as { method?: string } | undefined)?.method === "DELETE");
+        expect(dels).toHaveLength(1);
+        expect(dels[0][0]).toBe("/photos/p1/comments/c1");
+    });
+});
+
 // コメント削除の失敗が無言だった（楽観削除→黙って戻る）。投稿は理由を
 // 出すのに削除だけ無言、という非対称でもあった（SW-b3）
 describe("CommentSection: 削除の失敗", () => {
@@ -235,7 +291,7 @@ describe("CommentSection: 削除の失敗", () => {
         render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
         expect(await screen.findByText("消したい")).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        deleteWithConfirm();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
             expect.stringContaining("削除できませんでした"), "error"));
         // ロールバックされて残っている
@@ -267,7 +323,7 @@ describe("CommentSection: 別タブで先に消されていた（404）", () => 
         render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
         expect(await screen.findByText("消したい")).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        deleteWithConfirm();
         await waitFor(() => expect(screen.queryByText("消したい")).toBeNull());
         // **落ち着いてから見る。** 楽観削除で一瞬消えた窓を waitFor が拾うので、
         // ここで確かめないと巻き戻す実装でも通ってしまう（レビューが実測）
@@ -296,7 +352,7 @@ describe("CommentSection: 設定ミスの 404 は成功にしない", () => {
         render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
         expect(await screen.findByText("消したい")).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        deleteWithConfirm();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
             expect.stringContaining("削除できませんでした"), "error"));
         expect(screen.getByText("消したい")).toBeInTheDocument();   // 巻き戻る

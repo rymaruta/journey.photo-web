@@ -212,3 +212,39 @@ export function sortByViewport<T>(items: readonly T[], at: (item: T) => { lat: n
     keyed.sort((a, b) => (Number(b.inView) - Number(a.inView)) || (a.d - b.d) || (a.i - b.i));
     return keyed.map((x) => x.item);
 }
+
+/** 地図の画面で選んでいるもの（戻ったときに戻す控え・`useReturnState`）。地図の見ている所そのものは `mapView.ts` が控える */
+export type MapFilterState = {
+    query: string;
+    category: string;
+    view: "map" | "list";
+    area: MapBounds | null;
+    /** 一覧の並び（見えている範囲の中を近い順）を、地図を作る前から同じにする */
+    viewport: MapViewport | null;
+};
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+function parseBounds(v: unknown): MapBounds | null {
+    const b = v as Partial<MapBounds> | null | undefined;
+    return b && finite(b.south) && finite(b.west) && finite(b.north) && finite(b.east)
+        ? { south: b.south, west: b.west, north: b.north, east: b.east }
+        : null;
+}
+
+/** 控えを読む。**形の合わない項目は既定に倒す**（`sessionStorage` の中身は前の版のものかもしれない） */
+export function parseMapFilterState(raw: unknown): MapFilterState | null {
+    if (!raw || typeof raw !== "object") return null;
+    const o = raw as Record<string, unknown>;
+    const vp = o.viewport as { center?: { lat?: unknown; lng?: unknown }; bounds?: unknown } | null | undefined;
+    const bounds = parseBounds(vp?.bounds);
+    const lat = vp?.center?.lat;
+    const lng = vp?.center?.lng;
+    return {
+        query: typeof o.query === "string" ? o.query : "",
+        category: typeof o.category === "string" && o.category ? o.category : "all",
+        view: o.view === "list" ? "list" : "map",
+        area: parseBounds(o.area),
+        viewport: bounds && finite(lat) && finite(lng) ? { center: { lat, lng }, bounds } : null,
+    };
+}
