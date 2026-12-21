@@ -14,7 +14,7 @@
  * - 頼む: 打った文と直前の2往復と、アプリが引いた公開の行（観光スポット・使い方の頁）で答える（`aiAsk.ts`）。
  *   アプリの作りやセキュリティのことは答えない（`aiGuard.ts`。呼ぶ前の断りと答えの前の見張り）
  * - 回数は日と月の両方をサーバーで数えて守る。端末の AI の回も数える。サーバーの AI は推定金額でも止める
- *   （1人 月90円、全体 月400円を日ごとに割る。`aiQuota.ts`・`tripAiConfig.ts`）
+ *   （既定は1人 月90円、全体 月400円を日ごとに割る。管理画面で変えられる。`aiQuota.ts`・`aiConfig.ts`）
  * - **サーバーの AI を使えるのは Pro と管理者だけ**（2026-11-20 承認。端末の AI が無い iPhone の無料の人は「AI なしで組む」へ）
  * - 打った文はサーバーに残さない（記録に出すのは回数とトークン数だけ）
  *
@@ -56,7 +56,7 @@ import { getUserId, isAdmin, jsonError, json, NO_STORE_ANYWHERE, parseJsonObject
 import { readLiveCaller } from "./liveCaller";
 import { isPro } from "./badgeKeys";
 import {
-    ASK_MAX_OUTPUT_TOKENS, TRIP_AI_LIMITS, TRIP_AI_MAX_CANDIDATES, TRIP_AI_MAX_DAYS, TRIP_AI_MAX_OUTPUT_TOKENS, TRIP_AI_MAX_REQUEST,
+    ASK_MAX_OUTPUT_TOKENS, TRIP_AI_MAX_CANDIDATES, TRIP_AI_MAX_DAYS, TRIP_AI_MAX_OUTPUT_TOKENS, TRIP_AI_MAX_REQUEST,
     TRIP_AI_MODEL_ID, TRIP_AI_REGION, estimateCost, reserveCost, type AiKind, type TripAiTier,
 } from "./tripAiConfig";
 import {
@@ -64,6 +64,7 @@ import {
     type LimitReason, type QuotaView, type Via,
 } from "./aiQuota";
 import { REFUSAL, guardAnswer, injectionInData, refuseBeforeCall } from "./aiGuard";
+import { limitOf, loadAiConfig, serverAiOn } from "./aiConfig";
 import { ASK_SYSTEM_PROMPT, ASK_UNREADABLE, askMessage, cleanQuestion, parseAnswer, parseHistory, parseSources, sourceTexts } from "./aiAsk";
 
 const bedrock = new BedrockRuntimeClient({ region: TRIP_AI_REGION });
@@ -236,6 +237,8 @@ const isVia = (v: unknown): v is Via => v === "device" || v === "server";
 
 /** サーバーの AI の1回を用意する: `reserve` で先に取った回があればそれを使い、無ければここで取る */
 async function acquireServer(uid: string, tier: TripAiTier, kind: AiKind, now: number) {
+    // 管理画面で休ませている間は、先に取った回も使わない（全体の止めと同じ答え。アプリは端末の AI で答える）
+    if (!serverAiOn()) return { ok: false as const, reason: "global" as const, row: {} };
     if (await takeHeld(uid, kind, now)) return { ok: true as const, cost: reserveCost(kind) };
     return reserveUse(uid, tier, kind, "server", now);
 }
@@ -250,6 +253,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
     if (!body) return jsonError(400, "形が正しくありません", "bad_request");
 
     const now = Date.now();
+    await loadAiConfig(now);
     const tier: TripAiTier = isAdmin(event) ? "admin" : isPro(live.row, now) ? "pro" : "free";
 
     try {
@@ -278,7 +282,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 }
                 const r = await reserveUse(userId, tier, "trip", "device", now);
                 const used = typeof r.row.count === "number" ? r.row.count : 0;
-                if (!r.ok) return limitReached(r.reason, viewOf(tier, "trip", r.row, 0, now), usageOf(tier, TRIP_AI_LIMITS[tier], now));
+                if (!r.ok) return limitReached(r.reason, viewOf(tier, "trip", r.row, 0, now), usageOf(tier, limitOf("trip", tier).month, now));
                 return ok({ usage: usageOf(tier, used, now) });
             }
 
@@ -309,7 +313,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 }
                 const got = await acquireServer(userId, tier, "trip", now);
                 if (!got.ok) {
-                    return limitReached(got.reason, viewOf(tier, "trip", got.row, 0, now), usageOf(tier, TRIP_AI_LIMITS[tier], now));
+                    return limitReached(got.reason, viewOf(tier, "trip", got.row, 0, now), usageOf(tier, limitOf("trip", tier).month, now));
                 }
                 let out: Awaited<ReturnType<typeof callModel>>;
                 try {

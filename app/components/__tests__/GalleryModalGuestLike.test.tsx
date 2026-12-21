@@ -15,7 +15,6 @@ vi.mock("../../../lib/utils/api", async (importActual) => ({
     ...(await importActual<typeof import("../../../lib/utils/api")>()),
     userFetch: mockUserFetch,
     userPublicFetch: mockUserPublicFetch,
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
 }));
 vi.mock("../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: false, loading: false }) }));

@@ -18,7 +18,7 @@ vi.mock("../../auth/cognito", () => ({
     lookupSession: async () => ({ session: session.current, unreachable: session.unreachable }),
 }));
 
-const { userFetch, authenticatedFetch, AUTH_REQUIRED_MESSAGE, NETWORK_UNREACHABLE_MESSAGE, sessionErrorMessage } =
+const { userFetch, AUTH_REQUIRED_MESSAGE, NETWORK_UNREACHABLE_MESSAGE, sessionErrorMessage } =
     await import("../api");
 
 const thrown = async (f: () => Promise<unknown>) => {
@@ -29,7 +29,6 @@ const thrown = async (f: () => Promise<unknown>) => {
 describe("トークンが取れないときに投げる文言", () => {
     it.each([
         ["userFetch", () => userFetch("/x", { method: "POST" })],
-        ["authenticatedFetch", () => authenticatedFetch("/x", { method: "POST" })],
     ])("%s は AUTH_REQUIRED_MESSAGE ちょうどを投げる", async (_name, call) => {
         session.current = null; session.unreachable = false;
         const e = await thrown(call);
@@ -63,7 +62,6 @@ describe("トークンが取れないときに投げる文言", () => {
 describe("セッションを確かめられなかったときに投げる文言", () => {
     it.each([
         ["userFetch", () => userFetch("/x", { method: "POST" })],
-        ["authenticatedFetch", () => authenticatedFetch("/x", { method: "POST" })],
     ])("%s は NETWORK_UNREACHABLE_MESSAGE を投げる", async (_name, call) => {
         session.current = null; session.unreachable = true;
         const e = await thrown(call);

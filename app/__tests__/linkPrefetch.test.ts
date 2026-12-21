@@ -34,8 +34,6 @@ const nodePath = require("path");
  * あるので、逆）。
  */
 const EXEMPT: Array<[string, string]> = [
-    ["app/admin/page.tsx", "管理画面（ログインと管理権限が要る）"],
-    ["app/admin/edit/page.tsx", "管理の編集画面"],
     ["app/user/albums/page.tsx", "自分のアルバム"],
     ["app/user/drafts/page.tsx", "自分の下書き"],
     ["app/user/archive/page.tsx", "自分のストーリーのアーカイブ（本人だけ）"],
