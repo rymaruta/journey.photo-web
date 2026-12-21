@@ -3,7 +3,7 @@
 /**
  * 設定の **Pro の節**: 光と天気の知らせ（iOS の `LightAlertSettingsRows`・2026-10-11 owner）。
  *
- * 1. 「行きたい場所の光と天気」の行 → 一覧（`/user/light`）
+ * 1. 「行きたい場所の朝焼けと夕焼けの予報」の行 → 一覧（`/user/light`）
  * 2. 「朝焼けの前の晩に知らせる」の入切 → `PUT /user/profile` の `lightAlert`（既定 受け取る）
  *
  * **Pro でない人には行を出さない**（節「Pro」は設定の画面が組む・2026-11-04）。 Web では何も売らない（購入へ案内しない）ので、
@@ -79,7 +79,7 @@ export default function LightAlertSettings({ locale }: { locale: "ja" | "en" }) 
         <>
             <SettingsRowLink
                 href={ROUTES.LIGHT_FORECAST}
-                title={en ? "Light & weather at wishlist places" : "行きたい場所の光と天気"}
+                title={en ? "Sunrise and sunset forecast for wishlist places" : "行きたい場所の朝焼けと夕焼けの予報"}
                 detail={en ? "See this week's forecast" : "今週の予報を見る"}
                 testId="settings-light"
             />

@@ -23,15 +23,15 @@ describe("札", () => {
         ]), NOW, "ja");
         expect(cards.map((x) => x.key)).toEqual(["near-mid", "near-high", "far-high"]);
         expect(cards.map((x) => x.isBest)).toEqual([false, true, false]);
-        expect(cards[0]).toMatchObject({ when: "明日、日の入り 17:21", weather: "くもり時々晴れ", kind: "夕焼け 見込み中", tone: "evening" });
-        expect(cards[1].kind).toBe("朝焼け 見込み高");
+        expect(cards[0]).toMatchObject({ when: "明日、日の入り 17:21", weather: "くもり時々晴れ", kind: "夕焼け 五分五分", tone: "evening" });
+        expect(cards[1].kind).toBe("朝焼け 見えそう");
     });
 
-    it("「高」が無い週は縁を付けない・低いときは「見込み低」だけ", () => {
+    it("「高」が無い週は縁を付けない・低いときは「難しそう」だけ", () => {
         const cards = lightCards(fc([
             place("low", [d("2026-10-12", { sunrise: c("2026-10-11T20:42:00Z", "05:42"), morning: { weather: "rain", chance: "low" } })]),
         ]), NOW, "ja");
-        expect(cards[0]).toMatchObject({ isBest: false, kind: "見込み低", tone: "low", weather: "雨" });
+        expect(cards[0]).toMatchObject({ isBest: false, kind: "難しそう", tone: "low", weather: "雨" });
     });
 
     it("今日のもう過ぎた時間帯は選ばない（朝焼けを昼に勧めない）", () => {
@@ -41,7 +41,7 @@ describe("札", () => {
                 sunset: c("2026-10-11T08:23:00Z", "17:23"), evening: { weather: "cloudy", chance: "mid" },
             })]),
         ]), NOW, "ja");
-        expect(cards[0]).toMatchObject({ when: "今日、日の入り 17:23", kind: "夕焼け 見込み中", isBest: false });
+        expect(cards[0]).toMatchObject({ when: "今日、日の入り 17:23", kind: "夕焼け 五分五分", isBest: false });
     });
 
     it("予報の無い場所は光の時刻だけで後ろに回す", () => {
@@ -60,7 +60,7 @@ describe("札", () => {
         ]), NOW, "ja");
         expect(lines[0].title).toBe("明日");
         expect(lines[0].items).toEqual([
-            { event: "日の出 5:42", outlook: "朝焼け 見込み高、晴れ", chance: "high" },
+            { event: "日の出 5:42", outlook: "朝焼け 見えそう、晴れ", chance: "high" },
             { event: "日の入り 17:21", outlook: "夕焼け 予報なし", chance: null },
         ]);
         expect(lines[1].title).toBe("10月15日（木）");

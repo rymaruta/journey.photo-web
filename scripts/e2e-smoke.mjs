@@ -1104,7 +1104,7 @@ async function runSignedInChecks(browser, eng) {
         ["/user/settings/email", "メールアドレスを変える"],
         ["/user/settings/legal", "利用規約・プライバシーポリシー"],
         ["/user/archive", "アーカイブ"],
-        ["/user/light", "光と天気の知らせ"],
+        ["/user/light", "朝焼けと夕焼けの予報"],
         ["/user/highlights", "ハイライト編集"],
         ["/user/drafts", "下書き"],
         ["/user/albums", "アルバム"],

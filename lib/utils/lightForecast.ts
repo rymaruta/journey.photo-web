@@ -184,8 +184,8 @@ export function failureText(f: LightFailure, locale: LightLocale): { title: stri
         // **購入へ案内しない**（Web では何も売らない・2026-10-11 owner）
         case "notPro":
             return en
-                ? { title: "For Pro members", body: "This week's light and weather for your wishlist places is available to Journey Photo Pro members." }
-                : { title: "Pro の方の機能です", body: "行きたい場所の今週の光と天気は、Journey Photo Pro の方が使えます。" };
+                ? { title: "For Pro members", body: "This week's sunrise and sunset forecast for your wishlist places is available to Journey Photo Pro members." }
+                : { title: "Pro の方の機能です", body: "行きたい場所の今週の朝焼けと夕焼けの予報は、Journey Photo Pro の方が使えます。" };
         case "unavailable":
             return en
                 ? { title: "Forecasts are unavailable right now", body: "We can't reach the weather service. Please try again later." }
@@ -225,7 +225,7 @@ export function weatherWord(w: LightWeather, locale: LightLocale): string {
 }
 
 export function chanceWord(c: LightChance, locale: LightLocale): string {
-    const t = { high: ["見込み高", "High chance"], mid: ["見込み中", "Fair chance"], low: ["見込み低", "Low chance"] }[c];
+    const t = { high: ["見えそう", "Likely"], mid: ["五分五分", "Even chance"], low: ["難しそう", "Unlikely"] }[c];
     return locale === "en" ? t[1] : t[0];
 }
 
@@ -345,7 +345,7 @@ export type LightCard = {
     when: string;
     /** 右上: 「晴れ」。予報の無い場所は「予報なし」 */
     weather: string;
-    /** 右下: 「朝焼け 見込み高」。低いときは「見込み低」だけ（板の4枚目） */
+    /** 右下: 「朝焼け 見えそう」。低いときは「難しそう」だけ（板の4枚目） */
     kind: string;
     tone: LightTone;
     chance: LightChance | null;

@@ -95,7 +95,7 @@ describe("光と天気の知らせ: 一覧", () => {
         const card = await screen.findByTestId("light-card");
         expect(card.textContent).toContain("観光スポットA");
         expect(card.textContent).toContain("晴れ");
-        expect(card.textContent).toContain("朝焼け 見込み高");
+        expect(card.textContent).toContain("朝焼け 見えそう");
         expect(card.getAttribute("data-best")).toBe("true");
         const a = screen.getByTestId("light-attribution");
         expect(a.getAttribute("href")).toBe(ATTR.legalUrl);
