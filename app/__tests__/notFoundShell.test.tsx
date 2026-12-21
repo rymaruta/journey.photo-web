@@ -18,8 +18,8 @@ describe("404 の殻", () => {
         const { container } = render(<NotFound />);
         const script = container.querySelector("script");
         const style = container.querySelector("style");
-        expect(script?.innerHTML).toBe(notFoundRedirectScript());
-        expect(style?.innerHTML).toBe(NOT_FOUND_REDIRECT_CSS);
+        expect(script?.textContent).toBe(notFoundRedirectScript());
+        expect(style?.textContent).toBe(NOT_FOUND_REDIRECT_CSS);
         const main = container.querySelector("main")!;
         expect(script!.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING, "スクリプトが本文の後ろにある").toBeTruthy();
     });
