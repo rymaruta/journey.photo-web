@@ -1396,7 +1396,7 @@ export default function ProfileEditPage() {
             <LeaveUnsavedSheet
                 open={leavingTo !== null}
                 locale={locale === "en" ? "en" : "ja"}
-                away={leavingTo !== backHref}
+                kind={leavingTo === backHref ? "back" : "continue"}
                 onLeave={() => { if (leavingTo) { setLeavingTo(null); router.push(leavingTo); } }}
                 onStay={() => setLeavingTo(null)}
             />
