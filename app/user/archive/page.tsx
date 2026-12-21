@@ -180,7 +180,7 @@ export default function StoryArchivePage() {
                             className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
                             style={{ touchAction: "manipulation", minHeight: "44px" }}
                         >
-                            {isJa ? "再試行" : "Retry"}
+                            {isJa ? "もう一度" : "Try again"}
                         </button>
                     </div>
                 ) : descending.length === 0 ? (

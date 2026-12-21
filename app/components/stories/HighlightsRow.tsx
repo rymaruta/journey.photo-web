@@ -12,6 +12,7 @@ import { groupStories } from "@/lib/stories";
 import type { HighlightSummary, HighlightDetail } from "@/lib/highlights";
 import { RING_SEEN } from "./ring";
 import StoryThumb from "./StoryThumb";
+import { HIT_44 } from "../chipStyles";
 
 /**
  * マイページのハイライトの輪（⑦）。
@@ -125,8 +126,9 @@ export default function HighlightsRow({ userId, displayName, isOwner, isAuthenti
             {loadError && rows.length === 0 && (
                 <p className="text-[12px] text-white/50 px-1 pb-1">
                     {isJa ? "ハイライトを読み込めませんでした。" : "Couldn't load highlights. "}
-                    <button onClick={() => void load()} className="underline text-white/70 hover:text-white">
-                        {isJa ? "再試行" : "Retry"}
+                    {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
+                    <button onClick={() => void load()} className={`underline text-white/70 hover:text-white ${HIT_44}`}>
+                        {isJa ? "もう一度" : "Try again"}
                     </button>
                 </p>
             )}

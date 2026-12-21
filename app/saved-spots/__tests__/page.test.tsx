@@ -112,7 +112,7 @@ describe("行きたい場所の一覧", () => {
         render(<SavedSpotsPage />);
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toContain("読み込めませんでした");
-        expect(within(alert).getByRole("button", { name: "再試行" })).toBeTruthy();
+        expect(within(alert).getByRole("button", { name: "もう一度" })).toBeTruthy();
     });
 
     /**

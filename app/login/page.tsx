@@ -128,7 +128,7 @@ function LoginForm() {
                 setError(result.error || "ログインに失敗しました");
             }
         } catch {
-            setError("ログイン中に通信エラーが発生しました。時間をおいて再度お試しください。");
+            setError("ログイン中に通信エラーが発生しました。時間をおいてもう一度お試しください。");
         } finally {
             setSubmitting(false);
         }
@@ -148,7 +148,7 @@ function LoginForm() {
                 setError(result.error ?? "エラーが発生しました");
             }
         } catch {
-            setError("確認コードの送信に失敗しました。通信環境を確認して再度お試しください。");
+            setError("確認コードの送信に失敗しました。通信環境を確認してもう一度お試しください。");
         } finally {
             setSubmitting(false);
         }
@@ -190,7 +190,7 @@ function LoginForm() {
                 setError(result.error ?? "エラーが発生しました");
             }
         } catch {
-            setError("パスワードの再設定に失敗しました。通信環境を確認して再度お試しください。");
+            setError("パスワードの再設定に失敗しました。通信環境を確認してもう一度お試しください。");
         } finally {
             setSubmitting(false);
         }

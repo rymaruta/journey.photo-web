@@ -95,4 +95,19 @@ describe("地図の観光スポットの札", () => {
         expect(open.className).toContain("bg-primary");
         expect(open.style.minHeight).toBe("44px");
     });
+
+    // 2026-12-21: 写真のシートと同じく、札はダイアログとして名乗り、開いたら閉じるへ、閉じたら元へフォーカスを戻す
+    it("ダイアログとして名乗り、開いたら閉じるへフォーカスが移り、閉じたら元へ戻る", () => {
+        const pin = document.createElement("button");
+        document.body.appendChild(pin);
+        pin.focus();
+        const r = sheet(PIN);
+        const dialog = screen.getByRole("dialog", { name: "この観光スポット" });
+        expect(dialog.getAttribute("data-testid")).toBe("map-spot-sheet");
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "閉じる" }));
+        r.unmount();
+        expect(document.activeElement).toBe(pin);
+        pin.remove();
+    });
 });
+

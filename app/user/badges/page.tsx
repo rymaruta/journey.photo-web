@@ -112,7 +112,7 @@ export default function BadgesPage() {
             className="ml-2 text-accent hover:text-accent-strong underline-offset-2 hover:underline"
             style={{ minHeight: 44, touchAction: "manipulation" }}
         >
-            {en ? "Retry" : "もう一度"}
+            {en ? "Try again" : "もう一度"}
         </button>
     );
 

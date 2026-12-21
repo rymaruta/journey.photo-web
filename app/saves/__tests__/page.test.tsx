@@ -92,7 +92,7 @@ describe("保存した写真のページ", () => {
         expect(alert.textContent).toContain("読み込めませんでした");
 
         mockUserFetch.mockResolvedValue(ok(["a"]));
-        fireEvent.click(screen.getByRole("button", { name: "再試行" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         await waitFor(() => expect(screen.getByText("保存 1枚")).toBeTruthy());
     });
 

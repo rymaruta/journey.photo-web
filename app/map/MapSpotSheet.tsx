@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { MapPinIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { CameraIcon } from "@heroicons/react/24/solid";
@@ -48,8 +48,22 @@ export default function MapSpotSheet({
     const en = locale === "en";
     useEscapeKey(true, onClose);
 
+    // 2026-12-21 判断: 写真のシート（`MapPhotoSheet`）と同じく、開いたら閉じるボタンへフォーカスを移し、閉じたら元へ戻す。
+    // 移さないと、読み上げは開いたことを知らせず、閉じるとフォーカスが body に落ちて次の Tab が頁の先頭からになる
+    const closeRef = useRef<HTMLButtonElement | null>(null);
+    useEffect(() => {
+        const before = document.activeElement as HTMLElement | null;
+        closeRef.current?.focus({ preventScroll: true });
+        return () => {
+            if (before && before.isConnected && typeof before.focus === "function") before.focus({ preventScroll: true });
+        };
+    }, []);
+
     return (
         <div
+            role="dialog"
+            aria-modal="false"
+            aria-label={en ? "Photo spot" : "この観光スポット"}
             className="map-sheet fixed left-0 right-0 z-[45] px-2 pointer-events-none lg:px-0"
             style={{ bottom: "calc(12px + var(--bottom-bar-h, env(safe-area-inset-bottom, 0px)))" }}
             data-testid="map-spot-sheet"
@@ -102,6 +116,7 @@ export default function MapSpotSheet({
                         )}
                     </div>
                     <button
+                        ref={closeRef}
                         type="button"
                         onClick={onClose}
                         className="flex-shrink-0 inline-flex items-center justify-center rounded-full text-white/80 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"

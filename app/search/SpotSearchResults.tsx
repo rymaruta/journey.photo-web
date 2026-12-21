@@ -8,6 +8,7 @@ import { searchSpotRows } from "@/lib/utils/spots";
 import { useSpotSearchIndex } from "@/lib/hooks/useSpotSearchIndex";
 import { TopicCreditLine } from "../components/SpotTopicLists";
 import SpacedParts from "@/app/components/SpacedParts";
+import { ErrorState } from "../components/StateViews";
 
 /**
  * **「さがす」の撮影スポットの結果。** 写真の結果とは別の節で、件数も混ぜない。
@@ -20,7 +21,10 @@ import SpacedParts from "@/app/components/SpacedParts";
  *
  * 名前だけの索引（`/app/data/spot-search.json`・約 130KB／gzip 約 70KB）は、
  * **最初に語が入ったとき1回だけ**取る。ページに埋め込むと、探さない人まで毎回受け取る。
- * 取れなかったら節ごと出さない（写真の結果はそのまま使える）。
+ *
+ * 2026-12-21 判断: 届くまでは節の見出しと薄い骨組みを先に出す（届いてから写真の上に割り込むと、写真が押し下がる）。
+ * 読めなかったら黙って消さず、「観光スポットを読み込めませんでした」と「もう一度」を出す（写真の結果はそのまま使える）。
+ * 当たりが0件と分かったら節ごと畳む。
  *
  * ## 出さないもの
  *
@@ -51,13 +55,28 @@ const INITIAL = 5;
 export default function SpotSearchResults({ query, locale }: { query: string; locale: string }) {
     const en = locale === "en";
     const q = query.trim();
-    const { rows } = useSpotSearchIndex(q);
+    const { rows, failed, retry } = useSpotSearchIndex(q);
     /** 開いた語。**語が変わったら自然に畳まれる**（effect で戻さない） */
     const [expandedFor, setExpandedFor] = useState<string | null>(null);
     const [failedImages, setFailedImages] = useState<ReadonlySet<string>>(() => new Set());
     const expanded = expandedFor === q;
 
     const hits = useMemo(() => (q && rows ? searchSpotRows(rows, q) : []), [rows, q]);
+    // 2026-12-21 判断: 読めなかったときだけ「読み込めませんでした」と「もう一度」を出す（前は黙って何も出なかった）。
+    // 読み込み中は今までどおり何も出さない。観光スポットに当たらない語の方が多く、場所を取ると届いたあとに上へ縮むため
+    if (q && failed) {
+        return (
+            <section aria-labelledby="search-spot-heading" className="mb-6" data-testid="search-spot-error">
+                <h2 id="search-spot-heading" className="m-0 mb-2.5 eyebrow eyebrow-line text-accent">
+                    {en ? "Shooting spots" : "観光スポット"}
+                </h2>
+                <div className="rounded-2xl bg-surface overflow-hidden">
+                    <ErrorState message={en ? "Couldn't load photo spots." : "観光スポットを読み込めませんでした。"}
+                                onRetry={retry} locale={en ? "en" : "ja"} />
+                </div>
+            </section>
+        );
+    }
     if (!q || hits.length === 0) return null;
     const shown = expanded ? hits : hits.slice(0, INITIAL);
 

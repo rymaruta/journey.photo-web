@@ -113,7 +113,7 @@ describe("StoriesBar - 一覧の取得失敗", () => {
         render(<StoriesBar />);
 
         expect(await screen.findByText(/ストーリーを読み込めませんでした/)).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "再試行" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         expect(await screen.findByText("旅人A")).toBeInTheDocument();
         expect(screen.queryByText(/読み込めませんでした/)).toBeNull();
     });
@@ -130,7 +130,7 @@ describe("StoriesBar - 再試行が空配列で成功", () => {
         render(<StoriesBar />);
 
         expect(await screen.findByText(/ストーリーを読み込めませんでした/)).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "再試行" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         await waitFor(() => expect(screen.queryByText(/読み込めませんでした/)).toBeNull());
     });
 });

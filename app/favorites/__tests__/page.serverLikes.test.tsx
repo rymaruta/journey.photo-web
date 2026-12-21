@@ -133,7 +133,7 @@ describe("いいねした写真（サーバー側の一覧）", () => {
         expect(titles(), "端末の控えまで消している").toEqual(["写真A"]);
 
         mockUserFetch.mockResolvedValue(ok(["c"]));
-        fireEvent.click(screen.getByRole("button", { name: "再試行" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         await waitFor(() => expect(titles()).toEqual(["写真A", "写真C"]));
         expect(screen.queryByRole("alert"), "直ったのに警告が残っている").toBeNull();
     });
