@@ -99,7 +99,7 @@ export const BADGE_NAMES: Record<FixedBadgeKey, { ja: string; en: string }> = {
     books: { ja: "旅の一冊", en: "Travel books" },
     wish: { ja: "行けた場所", en: "Wish fulfilled" },
     earlyUser: { ja: "初期ユーザー", en: "Early member" },
-    supporter: { ja: "サポーター章", en: "Supporter" },
+    supporter: { ja: "サポーター", en: "Supporter" },
     supporterYear: { ja: "続けた年", en: "Years of support" },
 };
 
@@ -159,7 +159,7 @@ export function badgeLabel(key: BadgeKey, tier: number, locale: "ja" | "en"): st
     const season = parseProSeasonKey(key);
     if (season) {
         const n = SEASON_NAMES[season.season];
-        return locale === "en" ? `${n.en} ${season.year}` : `${n.ja}の章（${season.year}）`;
+        return locale === "en" ? `${n.en} ${season.year}` : `${n.ja}のメダル（${season.year}）`;
     }
     const fixed = key as FixedBadgeKey;
     const name = BADGE_NAMES[fixed][locale];

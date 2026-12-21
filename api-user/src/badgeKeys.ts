@@ -267,17 +267,17 @@ export const BADGE_NAME_JA: Record<FixedBadgeKey, string> = {
     books: "旅の一冊",
     wish: "行けた場所",
     earlyUser: "初期ユーザー",
-    supporter: "サポーター章",
+    supporter: "サポーター",
     supporterYear: "続けた年",
 };
 
 /**
  * 段つきの名前（1段だけのメダルは段を書かない）。
- * 例: 「朝の光（銀）」「続けた年（1年目）」「秋の章（2026）」
+ * 例: 「朝の光（銀）」「続けた年（1年目）」「秋のメダル（2026）」
  */
 export function badgeDisplayNameJa(key: BadgeKey, tier: number): string {
     const season = parseProSeasonKey(key);
-    if (season) return `${SEASON_JA[season.season]}の章（${season.year}）`;
+    if (season) return `${SEASON_JA[season.season]}のメダル（${season.year}）`;
     const fixed = key as FixedBadgeKey;
     const base = BADGE_NAME_JA[fixed];
     if (fixed === "supporterYear") return YEAR_TIER_JA[tier] ? `${base}（${YEAR_TIER_JA[tier]}）` : base;
