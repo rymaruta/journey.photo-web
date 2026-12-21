@@ -45,7 +45,7 @@ vi.mock("../devices", async (orig) => ({
 }));
 vi.stubEnv("USERS_TABLE", "users-test");
 
-const { pushNotification, pushDmMessage, visibleUnread, NOTIFS_MAX } = await import("../notify");
+const { pushNotification, pushDmMessage, visibleUnread, NOTIFS_MAX, pushCategory, PUSH_CATEGORIES } = await import("../notify");
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const BAD = "22222222-2222-4222-8222-222222222222";
@@ -299,5 +299,44 @@ describe("DM に写ったストーリーの返信（dmConvId）", () => {
         mockSend.mockClear();
         await pushNotification(ME, { ...notif, type: "storyreply", replyKind: "reaction", photoSrc: "", t: "2026-11-10T00:00:00.000Z" });
         expect((mockSend.mock.calls.at(-1)?.[1] as unknown as { data: Record<string, string> }).data.convId).toBeUndefined();
+    });
+});
+
+/**
+ * 知らせを押さえたときのボタン（2026-12-21・最高の案 21b）。アプリは `aps.category` の名前でボタンを出す。
+ * ボタンの先に要る値（写真とコメントの id、相手の id）が無いときは名前を付けない＝ボタンの無い知らせ
+ */
+describe("知らせの種類の名前（aps.category）", () => {
+    const sentCategory = () => (mockSend.mock.calls.at(-1)?.[1] as { category?: string } | undefined)?.category;
+    const base = { byId: OK, byName: "だれか", photoId: "p1", photoSrc: "", t: "2026-12-21T00:00:00.000Z" };
+
+    it("コメント、返信、呼ばれたは、写真とコメントの id が揃えば JP_COMMENT", () => {
+        for (const type of ["comment", "commentreply", "commentmention"] as const) {
+            expect(pushCategory({ ...base, type, commentId: "c1" }), type).toBe(PUSH_CATEGORIES.comment);
+            expect(pushCategory({ ...base, type }), `${type} にコメントの id が無い`).toBeUndefined();
+            expect(pushCategory({ ...base, type, photoId: "", commentId: "c1" }), `${type} に写真の id が無い`).toBeUndefined();
+        }
+    });
+
+    it("フォローは相手の id があれば JP_FOLLOW、いいねなどほかの種類には付けない", () => {
+        expect(pushCategory({ ...base, type: "follow", photoId: "" })).toBe(PUSH_CATEGORIES.follow);
+        expect(pushCategory({ ...base, type: "follow", byId: undefined })).toBeUndefined();
+        for (const type of ["like", "storyreply", "badge", "inspired", "storymention", "storyshare"] as const) {
+            expect(pushCategory({ ...base, type, commentId: "c1" }), type).toBeUndefined();
+        }
+    });
+
+    it("コメントの知らせは JP_COMMENT を付けて送る。いいねには付けない", async () => {
+        serve(1, [{ byId: OK }]);
+        await pushNotification(ME, { ...notif, type: "comment", commentId: "c1" });
+        expect(sentCategory()).toBe("JP_COMMENT");
+        await pushNotification(ME, notif);
+        expect(sentCategory(), "いいねにボタンの種類が付いている").toBeUndefined();
+    });
+
+    it("メッセージの知らせは JP_DM を付けて送る", async () => {
+        mockDdbSend.mockImplementation(() => Promise.resolve({}));
+        await pushDmMessage(ME, { byName: "旅人A", byId: OK, convId: "c1" });
+        expect(sentCategory()).toBe("JP_DM");
     });
 });

@@ -112,6 +112,16 @@ describe("送る中身と、宛先を捨てる判断", () => {
         expect(payload.type).toBe("light");
     });
 
+    // 知らせを押さえたときのボタン（2026-12-21・最高の案 21b）。名前が無ければ欄を出さない
+    it("種類の名前（category）があれば aps に載せ、無ければ載せない", async () => {
+        const { pushPayload } = await load({
+            APNS_KEY_ID: "K", APNS_TEAM_ID: "T", APNS_PRIVATE_KEY: PEM, APNS_TOPIC: "t",
+        });
+        expect(JSON.parse(pushPayload({ locKey: "NOTIF_DM", locArgs: ["a"], category: "JP_DM" })).aps.category).toBe("JP_DM");
+        expect(JSON.parse(pushPayload({ locKey: "NOTIF_LIKE", locArgs: ["a"] })).aps).not.toHaveProperty("category");
+        expect(JSON.parse(pushPayload({ locKey: "NOTIF_LIKE", locArgs: ["a"], category: "" })).aps).not.toHaveProperty("category");
+    });
+
     it("宛先と話題（Bundle ID）をヘッダに載せる", async () => {
         const { pushHeaders } = await load({
             APNS_KEY_ID: "K", APNS_TEAM_ID: "T", APNS_PRIVATE_KEY: PEM,
