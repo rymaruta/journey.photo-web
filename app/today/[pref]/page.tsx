@@ -193,7 +193,7 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                     </p>
                     <p className="m-0 max-w-3xl text-text-2" style={BODY}>
                         海抜や、山や建物で隠れる地平線、天気（雲や霧）、大気の状態による見え方の違いは含みません。時刻は日本時間（{TODAY_TIME_ZONE}）です。
-                        今日の値は、頁を開いたブラウザの今日の日付で計算しています。
+                        今日の値は、ページを開いたブラウザの今日の日付で計算しています。
                     </p>
                 </section>
 
