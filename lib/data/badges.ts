@@ -159,7 +159,7 @@ export function badgeLabel(key: BadgeKey, tier: number, locale: "ja" | "en"): st
     const season = parseProSeasonKey(key);
     if (season) {
         const n = SEASON_NAMES[season.season];
-        return locale === "en" ? `${n.en} ${season.year}` : `${n.ja}のメダル（${season.year}）`;
+        return locale === "en" ? `${n.en} ${season.year}` : `${n.ja}（${season.year}）`;
     }
     const fixed = key as FixedBadgeKey;
     const name = BADGE_NAMES[fixed][locale];

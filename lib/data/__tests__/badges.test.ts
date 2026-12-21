@@ -161,3 +161,20 @@ describe("Pro のメダル（第2段階）", () => {
         expect(ownedBadges(map).map((b) => b.key)).toEqual(["first", "supporter", "proAutumn2026", "proSpring2027"]);
     });
 });
+
+describe("名前は「〜のメダル」「メダル: 〜」に続けても二重にならない", () => {
+    // 2026-12-21: 季節の名前を「秋のメダル（2026）」にしたら、お知らせ（`NotificationsBell`・iOS の `NOTIF_BADGE`）が
+    // 「秋のメダル（2026）のメダルを手に入れました」になった。名前には「章」「メダル」を入れない
+    const keys = [...BADGE_KEYS, "proAutumn2026", "proWinter2026"] as const;
+    it("画面の名前（日本語と英語）とサーバーの名前", () => {
+        for (const k of keys) {
+            for (const tier of [1, 2, 3]) {
+                for (const name of [badgeLabel(k as never, tier, "ja"), badgeDisplayNameJa(k as never, tier)]) {
+                    expect(name, k).not.toMatch(/メダル|章/);
+                }
+                expect(badgeLabel(k as never, tier, "en"), k).not.toMatch(/medal/i);
+            }
+        }
+        expect(`${badgeLabel("proAutumn2026", 1, "ja")}のメダルを手に入れました`).toBe("秋（2026）のメダルを手に入れました");
+    });
+});
