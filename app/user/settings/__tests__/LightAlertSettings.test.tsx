@@ -45,8 +45,10 @@ describe("設定: 光と天気の知らせ（Pro だけ）", () => {
     it("Pro の人には一覧への行と入切（今の値）を出す", async () => {
         profile({ userId: "u1", pro: true, lightAlert: false });
         render(<LightAlertSettings locale="ja" />);
-        const link = await screen.findByRole("link", { name: /行きたい場所の朝焼けと夕焼けの予報/ });
+        const link = await screen.findByRole("link", { name: /^朝焼けと夕焼けの予報/ });
         expect(link.getAttribute("href")).toBe("/user/light");
+        // 題は iOS のメニューの1行に収まる短い名前。「行きたい場所の」は説明で補う（2026-12-21）
+        expect(link.textContent).toContain("行きたい場所の今週の予報を見る");
         const sw = screen.getByRole("switch", { name: "朝焼けの前の晩に知らせる" });
         expect(sw.getAttribute("aria-checked")).toBe("false");
         expect(sw.style.minHeight).toBe("44px");
@@ -75,7 +77,7 @@ describe("設定: 光と天気の知らせ（Pro だけ）", () => {
     it("行に絵を出さず、2行とも札の左右 14 から書き出す", async () => {
         profile({ userId: "u1", pro: true, lightAlert: true });
         render(<LightAlertSettings locale="ja" />);
-        const link = await screen.findByRole("link", { name: /行きたい場所の朝焼けと夕焼けの予報/ });
+        const link = await screen.findByRole("link", { name: /^朝焼けと夕焼けの予報/ });
         expect(link.querySelector("svg:not([aria-hidden])")).toBeNull();
         expect(link.firstElementChild?.tagName).toBe("SPAN");
         expect(screen.queryByTestId("light-alert-indent")).toBeNull();

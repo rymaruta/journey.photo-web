@@ -96,6 +96,9 @@ describe("光と天気の知らせ: 一覧", () => {
         expect(card.textContent).toContain("観光スポットA");
         expect(card.textContent).toContain("晴れ");
         expect(card.textContent).toContain("朝焼け 見えそう");
+        // 題は短く（iOS と同じ）、「行きたい場所の」は眉で補う（2026-12-21）
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("朝焼けと夕焼けの予報");
+        expect(screen.getByText("行きたい場所の今週の予報")).toBeTruthy();
         expect(card.getAttribute("data-best")).toBe("true");
         const a = screen.getByTestId("light-attribution");
         expect(a.getAttribute("href")).toBe(ATTR.legalUrl);
