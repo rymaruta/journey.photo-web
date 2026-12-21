@@ -10,7 +10,6 @@ vi.mock("../../../../lib/utils/api", async (importActual) => ({
     ...(await importActual<typeof import("../../../../lib/utils/api")>()),
     userFetch: vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }),
     userPublicFetch: vi.fn().mockResolvedValue({ ok: true, json: async () => ({ likes: 0 }) }),
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
 }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: false, loading: false }) }));

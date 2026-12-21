@@ -14,7 +14,6 @@ import type { StoryGroup } from "@/lib/stories";
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
     userPublicFetch: vi.fn(async () => ({ ok: true, json: async () => ({ followers: 0, following: 0 }) })),
     readApiError: async (_res: unknown, fallback: string) => fallback,

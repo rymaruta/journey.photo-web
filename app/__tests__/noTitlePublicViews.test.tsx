@@ -19,7 +19,6 @@ vi.mock("../../lib/utils/api", async (importOriginal) => ({
     publicFetch: vi.fn(() => new Promise(() => undefined)),
     userFetch: vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })),
     userPublicFetch: vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })),
-    authenticatedFetch: vi.fn(),
 }));
 const share = vi.hoisted(() => ({ shareUrl: vi.fn(async () => "shared" as const), shareToTwitter: vi.fn(), shareToLine: vi.fn(), copyToClipboard: vi.fn(async () => true) }));
 vi.mock("../../lib/utils/share", () => share);
