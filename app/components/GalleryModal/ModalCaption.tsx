@@ -244,7 +244,7 @@ export default function ModalCaption({
                             onClick={(e) => { stop(e); shareToLine(currentUrl, shareText, "photo"); }}
                             onTouchStart={stop}
                             className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white/70 hover:text-white transition"
-                            aria-label={locale === "en" ? "Share on LINE" : "LINEで共有"}
+                            aria-label="LINEで共有"
                             title="LINE"
                             style={SHARE_STYLE}
                         >
