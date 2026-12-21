@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useLocale } from "../i18n/context";
@@ -11,14 +11,22 @@ import MapControls, { type MapView } from "./MapControls";
 import MapPhotoList from "./MapPhotoList";
 import { collectionPath, slugify } from "../../lib/utils/collections";
 import {
-    filterMapPhotos, filterMapSpots, mapCategories, photosInBounds, sortByViewport, type MapBounds, type MapViewport,
+    filterMapPhotos, filterMapSpots, mapCategories, parseMapFilterState, photosInBounds, sortByViewport,
+    type MapBounds, type MapFilterState, type MapViewport,
 } from "../../lib/utils/mapFilter";
+import { useReturnState } from "../../lib/hooks/useReturnState";
 import type { SpotPin } from "../../lib/data/spotLink";
 import MapSpotSheet from "./MapSpotSheet";
 import MapSpotList from "./MapSpotList";
 import { useSpotSearchIndex } from "../../lib/hooks/useSpotSearchIndex";
 import { searchSpotRows } from "../../lib/utils/spots";
 import { HIT_44 } from "../components/chipStyles";
+
+/** 選んでいるものの控えの鍵（同じタブの中だけ・`useReturnState`） */
+const MAP_FILTER_KEY = "photo-map:filter";
+
+/** PC の並び（左に一覧、右に地図）か。Tailwind の `lg:` と同じ幅 */
+const WIDE_QUERY = "(min-width: 1024px)";
 
 /**
  * 撮影地マップ（/map）。位置情報を持つ公開写真を地図に載せる。
@@ -44,7 +52,8 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     const approxCount = useMemo(() => geo.filter((p) => p.geoApprox).length, [geo]);
 
     // 絞り込み。**どれも画面の中だけ**（URL には持たない——`/map` は
-    // `#zoom/lat/lng` を読む側で、履歴には触らない約束がある）
+    // `#zoom/lat/lng` を読む側で、履歴には触らない約束がある）。
+    // 1か所見て「戻る」で帰ってきたときだけ、控えから戻す（下の `useReturnState`・2026-12-21）
     const [query, setQuery] = useState("");
     const [category, setCategory] = useState("all");
     const [view, setView] = useState<MapView>("map");
@@ -52,6 +61,44 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     const [area, setArea] = useState<MapBounds | null>(null);
     /** 地図がいま見ている所（動き終わるたび・一覧を近い順に並べる） */
     const [viewport, setViewport] = useState<MapViewport | null>(null);
+
+    /**
+     * 「現在地」を使ったか。使ったら、見ている所と範囲は**控えない**——端末のだいたいの位置が
+     * `sessionStorage` に残る（`mapView.ts` の `clearSavedView` と同じ判断）
+     */
+    const [located, setLocated] = useState(false);
+    const onLocated = useCallback(() => setLocated(true), []);
+    /**
+     * 地図を作ってよいか。スマホで「リスト」のまま戻ったときは、地図の枠が隠れていて大きさが 0 なので、
+     * 「地図」を押すまで作らない（0 の枠で作ると広げ具合が狂い、その値が控えに書かれる。地図の表示も1回ぶん無駄になる）
+     */
+    const [mapReady, setMapReady] = useState(true);
+    if (!mapReady && view === "map") setMapReady(true);
+    useEffect(() => {
+        if (mapReady || typeof window.matchMedia !== "function") return;
+        // 端末を横にして PC の並びになったら、地図の枠が出る
+        const wide = window.matchMedia(WIDE_QUERY);
+        const onChange = () => { if (wide.matches) setMapReady(true); };
+        wide.addEventListener("change", onChange);
+        return () => wide.removeEventListener("change", onChange);
+    }, [mapReady]);
+
+    const restoreFilters = useCallback((raw: unknown) => {
+        const saved = parseMapFilterState(raw);
+        if (!saved) return;
+        setQuery(saved.query);
+        setCategory(saved.category);
+        setArea(saved.area);
+        setViewport(saved.viewport);
+        setView(saved.view);
+        const wide = typeof window.matchMedia === "function" && window.matchMedia(WIDE_QUERY).matches;
+        if (saved.view === "list" && !wide) setMapReady(false);
+    }, []);
+    useReturnState(MAP_FILTER_KEY, {
+        query, category, view,
+        area: located ? null : area,
+        viewport: located ? null : viewport,
+    } satisfies MapFilterState, restoreFilters);
 
     // チップは**いま地図に在るカテゴリだけ**（決め打ちで並べない）。
     // 数えるのは語と範囲で絞る前——絞るたびにチップが消えると、
@@ -388,7 +435,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             だと、横向きの iPhone（高さ 390px）ではヘッダーとタブバーを引いた
                             見える高さ（約240px）より高くなり、地図の上の1本指はページでなく
                             地図を動かすので、地図の下へ抜けにくかった */}
-                        <PhotoMap
+                        {mapReady && <PhotoMap
                             photos={filtered}
                             locale={locale}
                             onSelect={onSelect}
@@ -400,6 +447,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             onSelectSpot={onSelectSpot}
                             selectedSpotSlug={spotSheet?.slug ?? null}
                             onViewportChange={setViewport}
+                            onLocated={onLocated}
                             // スマホは「画面の高さ − 地図の上端 − 下のタブ（安全域込み）− 12」（2026-12-02 判断・本番の画面写真）。
                             // 地図の左下の Apple のロゴと「リーガル」を、下のタブより上に出す（利用の決まり）。56vh の固定では、
                             // 絞り込みのチップと注記の2行が地図の上に増えた本番の 390x844 で、地図が 320〜793 になりタブ（760〜）の裏に入った。
@@ -407,7 +455,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             // タブ − 24）」の小さい方——横向きの iPhone（高さ 390px）で、下限が見えている高さを超えて地図の下へ抜けにくく
                             // ならないように（`iosSafeArea.test.ts` が値で確かめる）
                             className="h-[max(min(280px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_24px)),calc(100dvh_-_var(--map-top,320px)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_12px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
-                        />
+                        />}
                     </div>
                 </div>
             )}
