@@ -7,15 +7,15 @@ export type LeaveKind = "back" | "continue" | "close";
 
 const COPY: Record<LeaveKind, { ja: { message: string; confirm: string }; en: { message: string; confirm: string } }> = {
     back: {
-        ja: { message: "保存していない変更があります。戻ると、直した内容は失われます。", confirm: "破棄して戻る" },
+        ja: { message: "保存していない変更があります。戻ると、直した内容は失われます。", confirm: "保存せずに戻る" },
         en: { message: "You have unsaved changes. If you go back, your edits will be lost.", confirm: "Discard and go back" },
     },
     continue: {
-        ja: { message: "保存していない変更があります。このまま進むと、直した内容は失われます。", confirm: "破棄して進む" },
+        ja: { message: "保存していない変更があります。このまま進むと、直した内容は失われます。", confirm: "保存せずに進む" },
         en: { message: "You have unsaved changes. If you continue, your edits will be lost.", confirm: "Discard and continue" },
     },
     close: {
-        ja: { message: "保存していない変更があります。閉じると、直した内容は失われます。", confirm: "破棄して閉じる" },
+        ja: { message: "保存していない変更があります。閉じると、直した内容は失われます。", confirm: "保存せずに閉じる" },
         en: { message: "You have unsaved changes. If you close this, your edits will be lost.", confirm: "Discard and close" },
     },
 };
