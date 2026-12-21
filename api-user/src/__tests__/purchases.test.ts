@@ -107,7 +107,7 @@ describe("POST /user/purchases", () => {
         expect(db.get("counter#supporter#sandbox")).toMatchObject({ issued: 1 });
         // 付いたメダルを知らせる（書けてから）
         expect(pushNotification.mock.calls.map((c) => c[1].key)).toEqual(["supporter", "proAutumn2026"]);
-        expect(pushNotification.mock.calls[1][1]).toMatchObject({ type: "badge", byName: "秋の章（2026）", tier: 1 });
+        expect(pushNotification.mock.calls[1][1]).toMatchObject({ type: "badge", byName: "秋のメダル（2026）", tier: 1 });
     });
 
     /// 買った本人への応答は、名前の横の印を外していても資格どおり（`toPublicProfile(…, { owner: true })`・
