@@ -44,13 +44,22 @@ describe("札", () => {
         expect(cards[0]).toMatchObject({ when: "今日、日の入り 17:23", kind: "夕焼け 見込み中", isBest: false });
     });
 
-    it("予報の無い場所は光の時刻だけで後ろに回す", () => {
+    it("予報の無い場所はおすすめの時間だけで後ろに回す", () => {
         const cards = lightCards(fc([
             place("nofc", [d("2026-10-12", { sunrise: c("2026-10-11T20:42:00Z", "05:42") })]),
             place("fc", [d("2026-10-15", { sunrise: c("2026-10-14T20:45:00Z", "05:45"), morning: { weather: "clear", chance: "mid" } })]),
         ]), NOW, "en");
         expect(cards.map((x) => x.key)).toEqual(["fc", "nofc"]);
         expect(cards[1]).toMatchObject({ weather: "No forecast", kind: "Sun times only", tone: "none", when: "Tomorrow, Sunrise 5:42" });
+    });
+
+    it("日本語の画面: 予報の無い場所は「おすすめの時間だけ」・時刻の無い週は「今週のおすすめの時間はありません」（2026-12-21 owner）", () => {
+        const cards = lightCards(fc([
+            place("nofc", [d("2026-10-12", { sunrise: c("2026-10-11T20:42:00Z", "05:42") })]),
+            place("none", []),
+        ]), NOW, "ja");
+        expect(cards.find((x) => x.key === "nofc")).toMatchObject({ weather: "予報なし", kind: "おすすめの時間だけ" });
+        expect(cards.find((x) => x.key === "none")).toMatchObject({ when: "今週のおすすめの時間はありません" });
     });
 
     it("7日の行は日ごとに朝・夕・夜（予報の無い時間帯は「予報なし」）", () => {
@@ -104,7 +113,7 @@ describe("言葉", () => {
     it("注記に Apple Weather のデータに手を加えた旨を「見込みは目安で…」の前に続けて出す（2026-10-11・WeatherKit の決まり）", () => {
         const f = fc([]);
         expect(noteFor(f, "ja")).toBe(
-            "天気は外部の予報から。光の時刻はアプリで計算。Apple Weather のデータをもとに Journey Photo が計算した見込みです。見込みは目安で、外れることがあります。",
+            "天気は外部の予報から。おすすめの時間はアプリで計算。Apple Weather のデータをもとに Journey Photo が計算した見込みです。見込みは目安で、外れることがあります。",
         );
         expect(noteFor(f, "en")).toBe(
             "Weather comes from an outside forecast; sun times are calculated by the app. Estimates calculated by Journey Photo from Apple Weather data. Chances are a guide and can be wrong.",
