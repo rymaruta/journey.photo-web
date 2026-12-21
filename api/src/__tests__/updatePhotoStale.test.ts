@@ -41,7 +41,8 @@ const invoke = (body: unknown): Promise<Result> =>
         body: JSON.stringify(body),
     });
 
-const PHOTO = { id: "p1", src: "https://cdn/p1.jpg", published: true, title: "海" };
+// 管理者が自分で載せた写真（ほかの人の写真で文を変えるのは 403・2026-12-21。そちらは updatePhoto.test.ts が見る）
+const PHOTO = { id: "p1", userId: "admin-sub", src: "https://cdn/p1.jpg", published: true, title: "海" };
 
 /** 送られた UpdateCommand の式を順に集める */
 const updateExprs = (): string[] => mockDdbSend.mock.calls
