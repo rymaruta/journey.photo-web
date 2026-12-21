@@ -3,7 +3,8 @@ import { BatchGetCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { getUserId, isAdmin, json, jsonError, NO_STORE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
-import { GLOBAL_MONTH_COST_CAP, USER_MONTH_COST_CAP, reserveCost } from "./tripAiConfig";
+import { reserveCost } from "./tripAiConfig";
+import { globalMonthCap, loadAiConfig, userMonthCap } from "./aiConfig";
 import { aiUseAllDayKey, aiUseAllMonthKey, datesOfMonth, jstMonth, jstPreviousMonth } from "./tripAiKeys";
 
 /**
@@ -39,10 +40,11 @@ const yen = (milli: number) => Math.round(milli) / MILLI;
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const has = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
-export const LIMITS = {
-    globalMonthCapYen: GLOBAL_MONTH_COST_CAP / MILLI,
-    userMonthCapYen: USER_MONTH_COST_CAP / MILLI,
-};
+/** いま効いている止め（円）。管理画面で変えられる（`aiConfig.ts`） */
+export const limitsNow = () => ({
+    globalMonthCapYen: globalMonthCap() / MILLI,
+    userMonthCapYen: userMonthCap() / MILLI,
+});
 
 /** `people=1` の Scan の上限。1ページは最大 1MB を読むので、50ページで約 50MB。時間は Lambda の上限（15秒）より手前で切る */
 export const PEOPLE_MAX_PAGES = 50;
@@ -98,8 +100,8 @@ export function monthUsageOf(month: string, rows: Map<string, Row>): MonthUsage 
     return {
         month,
         costYen: cost === null ? null : yen(cost),
-        capYen: LIMITS.globalMonthCapYen,
-        usedRatio: cost === null ? null : Math.round((cost / GLOBAL_MONTH_COST_CAP) * 10_000) / 10_000,
+        capYen: globalMonthCap() / MILLI,
+        usedRatio: cost === null ? null : Math.round((cost / globalMonthCap()) * 10_000) / 10_000,
         calls: days.length > 0 ? days.reduce((s, d) => s + d.calls, 0) : null,
         days,
     };
@@ -109,7 +111,7 @@ export function monthUsageOf(month: string, rows: Map<string, Row>): MonthUsage 
 export async function countPeople(month: string, startedAt = Date.now()): Promise<People> {
     const none: People = { available: false, usersWithUse: null, usersAtCostCap: null, byKind: null };
     // 次の1回が取れなくなる金額（`aiQuota.ts` の条件 `cost <= 上限 - 先取り`）
-    const room = USER_MONTH_COST_CAP - Math.min(reserveCost("trip"), reserveCost("ask"));
+    const room = userMonthCap() - Math.min(reserveCost("trip"), reserveCost("ask"));
     let users = 0, atCap = 0, trip = 0, ask = 0;
     let start: Record<string, unknown> | undefined;
     let pages = 0;
@@ -146,6 +148,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
     if (event.routeKey !== "GET /user/admin/ai-usage") return jsonError(404, "見つかりません", "notFound");
     const startedAt = Date.now();
     try {
+        await loadAiConfig(startedAt);
         const thisMonth = jstMonth(startedAt);
         const lastMonth = jstPreviousMonth(startedAt);
         const ids = [thisMonth, lastMonth].flatMap((m) => [aiUseAllMonthKey(m), ...datesOfMonth(m).map(aiUseAllDayKey)]);
@@ -154,7 +157,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         const people = wantPeople ? await countPeople(thisMonth, startedAt) : null;
         return json(200, {
             generatedAt: new Date(startedAt).toISOString(),
-            limits: LIMITS,
+            limits: limitsNow(),
             thisMonth: monthUsageOf(thisMonth, rows),
             lastMonth: monthUsageOf(lastMonth, rows),
             people,
