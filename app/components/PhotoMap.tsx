@@ -95,7 +95,7 @@ const words = (en: boolean) => ({
  */
 export default function PhotoMap({
     photos, locale, onSelect, selectedId, onSearchArea, areaActive = false, sheetOpen = false, className = "",
-    spots = EMPTY_SPOTS, onSelectSpot, selectedSpotSlug = null, initialFit = "japan", onViewportChange,
+    spots = EMPTY_SPOTS, onSelectSpot, selectedSpotSlug = null, initialFit = "japan", onViewportChange, onLocated,
 }: {
     photos: readonly MapPhoto[];
     locale: "ja" | "en";
@@ -133,6 +133,8 @@ export default function PhotoMap({
     initialFit?: "japan" | "pins";
     /** 動き終わるたびに、見ている所を親へ渡す（一覧を近い順に並べる・`sortByViewport`） */
     onViewportChange?: (viewport: MapViewport) => void;
+    /** 「現在地」へ寄る直前に呼ぶ。親は、このあとの見ている所と範囲を控えてはいけない（端末のだいたいの位置が残る） */
+    onLocated?: () => void;
 }) {
     const en = locale === "en";
     const t = words(en);
@@ -529,6 +531,7 @@ export default function PhotoMap({
                 // **動かす前に立てる**（動かした直後の「動き終わった」で現在地を控えに書かない）
                 suppressSaveRef.current = true;
                 clearSavedView();
+                onLocated?.();
                 setHere({ lat: latitude, lng: longitude });
                 setMoved(true);
                 autoFitPendingRef.current = false;
@@ -559,7 +562,7 @@ export default function PhotoMap({
             // **高精度は要らない。** 写真の座標は約1km に丸めてあるので、細かく測っても地図の上では同じ
             { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
         );
-    }, [en]);
+    }, [en, onLocated]);
 
     const searchArea = useCallback(() => {
         if (!onSearchArea) return;
