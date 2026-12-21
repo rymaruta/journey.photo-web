@@ -42,6 +42,16 @@ describe("usePhotos の loaded", () => {
         expect(result.current.photos[0].id).toBe("api-1");
     });
 
+    // 応答に `stale-while-revalidate=300` が付くので、控えを使うと保存や削除の直後に前の一覧が出る（2026-12-21）
+    it("ブラウザの控えを使わずに引く。1回の表示で引くのは1回だけ", async () => {
+        mockPublicFetch.mockResolvedValue({ ok: true, json: async () => API_PHOTOS });
+        const { result } = renderHook(() => usePhotos());
+        await waitFor(() => expect(result.current.loaded).toBe(true));
+        expect(mockPublicFetch).toHaveBeenCalledTimes(1);
+        expect(mockPublicFetch.mock.calls[0][0]).toBe("/photos");
+        expect((mockPublicFetch.mock.calls[0][1] as RequestInit).cache).toBe("no-store");
+    });
+
     // **ここが要点。** 取れなかっただけで「無い」とは言えない
     it("取得に失敗したら false のまま（無いとは言わない）", async () => {
         mockPublicFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
