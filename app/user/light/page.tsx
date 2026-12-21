@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * 光と天気の知らせ（Pro・デザインの板 LightAlert）。「行きたい場所の光（今週）」の一覧。
+ * 行きたい場所の朝焼けと夕焼けの予報（Pro・デザインの板 LightAlert）。今週の一覧。
  * iOS の `LightForecastView`（2026-10-09）を Web に持ってきた（2026-10-11 owner）。
  *
  * 入口は設定の Pro の節（`app/user/settings/LightAlertSettings.tsx`）だけ。**Pro でない人には
@@ -9,7 +9,7 @@
  * ——**Web では何も売らない**ので、購入の案内へは繋がない。
  *
  * 板のとおり:
- * - 眉ラベル「行きたい場所の光（今週）」（真鍮・黒地の上の合図）
+ * - 眉ラベル「今週の予報」（2026-12-21 に「行きたい場所の光（今週）」から）（真鍮・黒地の上の合図）
  * - 場所ごとの札（地 `bg-surface`＝#0E0E0F・角 14）: 左に色の四角 56px、名前（14 太字）といつ（12・白65%）、
  *   右に天気（13 太字）と見込み（12・白60%）。見込み「高」のいちばん早い1枚だけ真鍮 1.5px の縁
  * - 注記（12・板の文言）
@@ -112,11 +112,11 @@ export default function LightForecastPage() {
                     {en ? "Settings" : "設定"}
                 </Link>
 
-                <h1 className="text-xl font-bold mb-6">{en ? "Light & weather at wishlist places" : "行きたい場所の光と天気"}</h1>
+                <h1 className="text-xl font-bold mb-6">{en ? "Sunrise and sunset forecast for wishlist places" : "行きたい場所の朝焼けと夕焼けの予報"}</h1>
 
                 {/* 眉ラベル（真鍮は黒地の上の合図） */}
                 <p className="eyebrow eyebrow-line text-accent mb-4">
-                    {en ? "Light at your wishlist places (this week)" : "行きたい場所の光（今週）"}
+                    {en ? "This week's forecast" : "今週の予報"}
                 </p>
 
                 {phase.kind === "loading" && (
@@ -159,8 +159,8 @@ export default function LightForecastPage() {
                                     </p>
                                     <p className="mt-2 text-sm text-white/60 leading-relaxed">
                                         {en
-                                            ? "Save a photo spot with “Want to go”, and this week's light and weather will appear here. Places saved by name have no fixed location, so they can't be forecast."
-                                            : "観光スポットの画面で「行きたい」を押すと、ここに今週の光と天気が並びます。地名で入れた「行きたい」は決まった位置が無いので、おすすめの時間を出せません。"}
+                                            ? "Save a photo spot with “Want to go”, and this week's sunrise and sunset forecast will appear here. Places saved by name have no fixed location, so they can't be forecast."
+                                            : "観光スポットの画面で「行きたい」を押すと、ここに今週の朝焼けと夕焼けの予報が並びます。地名で入れた「行きたい」は決まった位置が無いので、おすすめの時間を出せません。"}
                                     </p>
                                 </div>
                             ) : (
