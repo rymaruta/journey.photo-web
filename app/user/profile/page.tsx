@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { ArrowLeftIcon, UserCircleIcon, CameraIcon, MusicalNoteIcon, MagnifyingGlassIcon, XMarkIcon, ChevronDownIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useToast } from "../../../lib/hooks/useToast";
@@ -36,6 +37,7 @@ import { usablePhotoRows } from "../../../lib/utils/apiRows";
 import { faceInitial } from "../../../lib/utils/faceInitial";
 import { setOwnName } from "../../../lib/utils/ownName";
 import { FACE_INITIAL_RIM, FaceInitialMark } from "../../components/UserAvatar";
+import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
 
 type SongEntry = {
     title: string;
@@ -112,6 +114,43 @@ const LINK_SONG_KEYS = ["songUrl", "songStart", "songEnd"] as const;
  */
 const THEME_PICKER_START = "#38bdf8";
 
+/** 画面で選んでいる曲（検索の結果に、曲ごとの「好きな部分」と YouTube のフル尺を足したもの） */
+type SelectedSong = SongResult & { startSec?: number; youtubeId?: string; youtubeStart?: number };
+
+/** 保存してある曲を、画面で選んでいる形へ。`songs` が無い旧データは1曲ぶんの項目から組む */
+function storedSongs(p: UserProfile): SelectedSong[] {
+    if (p.songs && p.songs.length > 0) {
+        return p.songs.map((sg) => ({
+            id: sg.previewUrl,
+            title: sg.title,
+            artist: sg.artist ?? "",
+            artwork: sg.artwork ?? "",
+            previewUrl: sg.previewUrl,
+            trackUrl: sg.trackUrl ?? "",
+            ...(sg.startSec ? { startSec: sg.startSec } : {}),
+            ...(sg.youtubeId ? { youtubeId: sg.youtubeId } : {}),
+            ...(sg.youtubeId && sg.youtubeStart ? { youtubeStart: sg.youtubeStart } : {}),
+        }));
+    }
+    if (p.songPreviewUrl && p.songTitle) {
+        return [{
+            id: p.songPreviewUrl,
+            title: p.songTitle,
+            artist: p.songArtist ?? "",
+            artwork: p.songArtwork ?? "",
+            previewUrl: p.songPreviewUrl,
+            trackUrl: p.songTrackUrl ?? "",
+        }];
+    }
+    return [];
+}
+
+/** 曲の並びが同じか。**人がこの画面で変えられるものだけ**を見る（題や絵の綴りの差で「変えた」と言わない） */
+function sameSongs(a: SelectedSong[], b: SelectedSong[]): boolean {
+    const key = (s: SelectedSong) => [s.previewUrl, s.youtubeId ?? "", s.youtubeId ? s.youtubeStart ?? 0 : 0].join(" ");
+    return a.length === b.length && a.every((s, i) => key(s) === key(b[i]));
+}
+
 /** @名に使える形へ寄せる（英小文字・数字・`_` のみ）。入力欄の説明と対 */
 function cleanUsername(v: string): string {
     return v.toLowerCase().replace(/[^a-z0-9_]/g, "");
@@ -151,7 +190,7 @@ export default function ProfileEditPage() {
     const [website, setWebsite] = useState("");
     // マイBGMプレイリスト: アプリ内検索で選んだ曲（最大5曲・順に再生）
     // 曲ごとの「好きな部分」（`startSec`）はアプリで選ぶ。ここでは**持っている値を落とさずに送り返す**
-    const [selectedSongs, setSelectedSongs] = useState<(SongResult & { startSec?: number; youtubeId?: string; youtubeStart?: number })[]>([]);
+    const [selectedSongs, setSelectedSongs] = useState<SelectedSong[]>([]);
     const [songQuery, setSongQuery] = useState("");
     // 検索そのものは共有のフック（3画面で同じものを書いていた）
     const {
@@ -212,6 +251,32 @@ export default function ProfileEditPage() {
         || website.trim() !== (profile.website ?? "").trim()
     );
 
+    /**
+     * **離れる前に聞くか**（2026-12-21）。左上の「戻る」は、書きかけを黙って消してホームへ行っていた。
+     * 聞くのは保存していないもの全部——上の打ちかけに、選び直しのきくもの（色、曲、曲のリンク）も足す。
+     * 写真（アイコンとカバー）は選んだ時点で上がるので数えない
+     */
+    const hasUnsavedPicks = !!profile && (
+        themeColor.toLowerCase() !== (profile.themeColor ?? "").toLowerCase()
+        || !sameSongs(selectedSongs, storedSongs(profile))
+        || songUrl.trim() !== (profile.songUrl ?? "").trim()
+        // 位置はリンクがあるときだけ意味を持つ（欄も `songUrl` があるときだけ復元する）
+        || (!!songUrl.trim() && (
+            (mmssToSec(songStartText) ?? 0) !== Math.floor(profile.songStart ?? 0)
+            || (mmssToSec(songEndText) ?? 0) !== Math.floor(profile.songEnd ?? 0)
+        ))
+    );
+    const askBeforeLeaving = hasUnsavedWork || hasUnsavedPicks;
+    // 離れようとした行き先（聞いている間だけ入る）
+    const [leavingTo, setLeavingTo] = useState<string | null>(null);
+    const router = useRouter();
+    /** 保存していないものがあれば、進む前に一度だけ聞く */
+    const guardLeave = (href: string) => (e: React.MouseEvent) => {
+        if (!askBeforeLeaving || e.metaKey || e.ctrlKey || e.shiftKey) return;   // 別のタブで開くなら、この画面は残る
+        e.preventDefault();
+        setLeavingTo(href);
+    };
+
     // **打ちかけがあるときは送り返さない**（`useMemberGate` と同じ判断）。
     // ログインが切れた側はどのみち保存できないが、書いたものを消して
     // よい理由にはならない。保存できないことは下のトーストで伝える。
@@ -256,28 +321,7 @@ export default function ProfileEditPage() {
                     setInstagram(data.instagram ?? "");
                     setWebsite(data.website ?? "");
                     // 検索の曲と貼付リンクは独立して復元する（両方保持される）
-                    if (data.songs && data.songs.length > 0) {
-                        setSelectedSongs(data.songs.map((sg) => ({
-                            id: sg.previewUrl,
-                            title: sg.title,
-                            artist: sg.artist ?? "",
-                            artwork: sg.artwork ?? "",
-                            previewUrl: sg.previewUrl,
-                            trackUrl: sg.trackUrl ?? "",
-                            ...(sg.startSec ? { startSec: sg.startSec } : {}),
-                            ...(sg.youtubeId ? { youtubeId: sg.youtubeId } : {}),
-                            ...(sg.youtubeId && sg.youtubeStart ? { youtubeStart: sg.youtubeStart } : {}),
-                        })));
-                    } else if (data.songPreviewUrl && data.songTitle) {
-                        setSelectedSongs([{
-                            id: data.songPreviewUrl,
-                            title: data.songTitle,
-                            artist: data.songArtist ?? "",
-                            artwork: data.songArtwork ?? "",
-                            previewUrl: data.songPreviewUrl,
-                            trackUrl: data.songTrackUrl ?? "",
-                        }]);
-                    }
+                    setSelectedSongs(storedSongs(data));
                     setUsername(data.username ?? "");
                     if (data.songUrl) {
                         setShowUrlMethod(true);
@@ -670,6 +714,8 @@ export default function ProfileEditPage() {
         ? publicImageUrl(`${CLOUDFRONT_URL}/profiles/${encodeURIComponent(profile.userId)}`)
         : null;
     const currentCoverUrl = profile?.userId ? profileCoverUrl(profile.userId) : "";
+    const ownId = profile?.userId || userId;
+    const backHref = ownId ? ROUTES.USER_PROFILE(ownId) : ROUTES.HOME;
     const inputClass = "w-full bg-surface-2 border border-line-strong rounded-field px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:border-white/30 transition-colors";
     const labelClass = "block text-xs text-white/50 mb-1.5 tracking-wide";
 
@@ -680,8 +726,10 @@ export default function ProfileEditPage() {
     return (
         <main className="min-h-screen bg-bg text-white">
             <div className="max-w-sm mx-auto px-4 pt-12 pb-16">
+                {/* 行き先は自分のプロフィール（この画面で作っているもの）。直した所をすぐ見られる */}
                 <Link
-                    href="/"
+                    href={backHref}
+                    onClick={guardLeave(backHref)}
                     className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white/60 transition-colors mb-10"
                 >
                     <ArrowLeftIcon className="w-3 h-3" />
@@ -1330,6 +1378,7 @@ export default function ProfileEditPage() {
                     <div className="mt-10 pt-6 border-t border-line">
                         <Link
                             href={ROUTES.SETTINGS}
+                            onClick={guardLeave(ROUTES.SETTINGS)}
                             className="flex items-center justify-between rounded-xl px-3 -mx-1 text-sm text-white/90 hover:bg-white/5 transition"
                             style={{ minHeight: "44px", touchAction: "manipulation" }}
                         >
@@ -1344,6 +1393,13 @@ export default function ProfileEditPage() {
                 </div>
             </div>
 
+            <LeaveUnsavedSheet
+                open={leavingTo !== null}
+                locale={locale === "en" ? "en" : "ja"}
+                away={leavingTo !== backHref}
+                onLeave={() => { if (leavingTo) { setLeavingTo(null); router.push(leavingTo); } }}
+                onStay={() => setLeavingTo(null)}
+            />
         </main>
     );
 }
