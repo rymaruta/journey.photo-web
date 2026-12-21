@@ -226,11 +226,11 @@ describe("ログインの前のホームの状態", () => {
         expect(within(screen.getByTestId("home-latest")).getAllByRole("listitem")).toHaveLength(5);
     });
 
-    it("控えも無く取れなかったら、三角と「もう一度試す」", () => {
+    it("控えも無く取れなかったら、三角と「もう一度」", () => {
         const retry = vi.fn();
         photosState.current = { photos: [], loaded: false, failed: true, retry };
         render(<Home />);
-        fireEvent.click(within(screen.getByTestId("home-error")).getByRole("button", { name: "もう一度試す" }));
+        fireEvent.click(within(screen.getByTestId("home-error")).getByRole("button", { name: "もう一度" }));
         expect(retry).toHaveBeenCalled();
     });
 

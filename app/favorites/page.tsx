@@ -78,7 +78,7 @@ export default function FavoritesPage() {
                         ? "Couldn't load the likes saved on your account. Some photos may be missing. "
                         : "アカウントに保存されたいいねを読み込めませんでした。表示されていない写真があるかもしれません。"}
                     <button onClick={serverLikes.retry} className="underline text-white/80 hover:text-white" style={{ minHeight: 44 }}>
-                        {en ? "Retry" : "再試行"}
+                        {en ? "Try again" : "もう一度"}
                     </button>
                 </p>
             )}
@@ -101,7 +101,6 @@ export default function FavoritesPage() {
                     <ErrorState
                         message={en ? "Couldn't load your liked photos. Check your connection." : "いいねした写真を読み込めませんでした。通信の状態を確かめてください"}
                         onRetry={serverLikes.retry}
-                        retryLabel={en ? "Retry" : "再試行"}
                         locale={en ? "en" : "ja"}
                     />
                 </div>

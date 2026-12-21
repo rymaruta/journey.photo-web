@@ -208,11 +208,11 @@ function SignupForm() {
                         showToast("確認コードを再送しました", "success");
                         setResendCooldown(60);
                     } else {
-                        setError("このメールアドレスはすでに登録されています。ログインするか、パスワードリセットをお試しください。");
+                        setError("このメールアドレスはすでに登録されています。ログインするか、ログイン画面の「パスワードを忘れた」から再設定してください。");
                         track("signup_error", { step: "form", reason: "already_registered" });
                     }
                 } else {
-                    setError("このメールアドレスはすでに登録されています。ログインするか、パスワードリセットをお試しください。");
+                    setError("このメールアドレスはすでに登録されています。ログインするか、ログイン画面の「パスワードを忘れた」から再設定してください。");
                     track("signup_error", { step: "form", reason: "already_registered" });
                 }
             } else {
@@ -386,7 +386,7 @@ function SignupForm() {
                             </button>
                             </div>
                         ), (
-                            <p id="signup-password-rule" className={`mt-1.5 ${AUTH_CAPTION_CLASS}`}>英大文字、小文字、数字、記号（!@#$など）をそれぞれ1文字以上含めてください</p>
+                            <p id="signup-password-rule" className={`mt-1.5 ${AUTH_CAPTION_CLASS}`}>8文字以上で、英大文字、小文字、数字、記号（!@#$など）をそれぞれ1文字以上含めてください</p>
                         ))}
                         <button type="submit" disabled={submitting || !email || !password}
                             className={wishSpot ? AUTH_ACCENT_PRIMARY_CLASS : AUTH_PRIMARY_CLASS} style={{ touchAction: "manipulation" }}>

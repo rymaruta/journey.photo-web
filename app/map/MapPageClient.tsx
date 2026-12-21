@@ -18,6 +18,7 @@ import MapSpotSheet from "./MapSpotSheet";
 import MapSpotList from "./MapSpotList";
 import { useSpotSearchIndex } from "../../lib/hooks/useSpotSearchIndex";
 import { searchSpotRows } from "../../lib/utils/spots";
+import { HIT_44 } from "../components/chipStyles";
 
 /**
  * 撮影地マップ（/map）。位置情報を持つ公開写真を地図に載せる。
@@ -225,7 +226,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             : "GPS 付きの写真をアップロードするか、編集画面の「地図に出す位置」で場所を選ぶと、約1km の粒度でここに載ります。"}
                     </p>
                     <Link href={ROUTES.HOME} prefetch={false} className="inline-block mt-6 text-link hover:text-white underline underline-offset-4">
-                        {en ? "Back to gallery" : "ギャラリーに戻る"}
+                        {en ? "Back to home" : "ホームへ"}
                     </Link>
                 </div>
             ) : (
@@ -259,7 +260,8 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                                 <button
                                     type="button"
                                     onClick={() => setArea(null)}
-                                    className="flex-shrink-0 rounded-full text-white/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                                    // 2026-12-21 判断: 見た目の丸は 32px のまま、押せる所だけ 44（`HIT_44`）
+                                    className={`flex-shrink-0 rounded-full text-white/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${HIT_44}`}
                                     style={{ minWidth: "32px", minHeight: "32px", touchAction: "manipulation" }}
                                     aria-label={en ? "Clear this area" : "範囲の指定を解除"}
                                 >

@@ -59,7 +59,7 @@ describe("スポットの画面から投稿へ", () => {
     it("?posted=1 で戻ってきたら「まだ並んでいない」ことを言い、URL から外す", async () => {
         window.history.replaceState(null, "", "/spots/ginzan-onsen?posted=1");
         view();
-        expect((await screen.findByTestId("spot-posted-note")).textContent).toContain("サイトの更新が終わってから");
+        expect((await screen.findByTestId("spot-posted-note")).textContent).toContain("並ぶまで少し時間がかかります");
         expect(window.location.search).toBe("");
     });
 

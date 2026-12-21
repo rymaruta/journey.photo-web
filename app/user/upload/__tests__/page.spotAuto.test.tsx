@@ -142,8 +142,8 @@ describe("アップロード画面: 観光スポットを自動で選ぶ", () =>
         await pick(container);
         await typePlace("蔵王キツネ村");
         const card = await screen.findByTestId("upload-auto-spot");
-        expect(card.textContent).toContain("観光スポット「蔵王キツネ村」に結ぶ");
-        expect(screen.getByRole("switch", { name: "観光スポット「蔵王キツネ村」に結ぶ" }).getAttribute("aria-checked")).toBe("true");
+        expect(card.textContent).toContain("観光スポット「蔵王キツネ村」のページにも載せる");
+        expect(screen.getByRole("switch", { name: "観光スポット「蔵王キツネ村」のページにも載せる" }).getAttribute("aria-checked")).toBe("true");
         await publish();
         expect("spotId" in savedBody()!).toBe(false);
         expect("spotAuto" in savedBody()!).toBe(false);
@@ -153,10 +153,10 @@ describe("アップロード画面: 観光スポットを自動で選ぶ", () =>
         const { container } = render(<UploadPage />);
         await pick(container);
         await typePlace("蔵王キツネ村");
-        const sw = await screen.findByRole("switch", { name: "観光スポット「蔵王キツネ村」に結ぶ" });
+        const sw = await screen.findByRole("switch", { name: "観光スポット「蔵王キツネ村」のページにも載せる" });
         await userEvent.click(sw);
         expect(sw.getAttribute("aria-checked")).toBe("false");
-        expect(screen.getByTestId("upload-auto-spot").textContent).toContain("観光スポットには結ばずに投稿します");
+        expect(screen.getByTestId("upload-auto-spot").textContent).toContain("観光スポットのページには載せずに投稿します");
         await publish();
         expect("spotId" in savedBody()!).toBe(false);
         expect(savedBody()!.spotAuto).toBe("off");
@@ -198,7 +198,7 @@ describe("アップロード画面: 複数枚の投稿", () => {
         const { container } = render(<UploadPage />);
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, [new File(["x"], "a.jpg", { type: "image/jpeg" }), new File(["y"], "b.jpg", { type: "image/jpeg" })]);
-        const sw = await screen.findByRole("switch", { name: "観光スポット「蔵王キツネ村」に結ぶ" }, { timeout: 4000 });
+        const sw = await screen.findByRole("switch", { name: "観光スポット「蔵王キツネ村」のページにも載せる" }, { timeout: 4000 });
         await userEvent.click(sw);
         const btn = await screen.findByRole("button", { name: /投稿する/ }, { timeout: 4000 });
         await waitFor(() => expect(btn).not.toBeDisabled(), { timeout: 4000 });
@@ -226,7 +226,7 @@ describe("アップロード画面: 観光スポットの帯で「外す」", ()
         await pick(container);
         await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚をスポットに紐付けます"));
         await userEvent.click(screen.getByRole("button", { name: "観光スポット「銀山温泉」を外す" }));
-        const sw = await screen.findByRole("switch", { name: "観光スポット「銀山温泉」に結ぶ" });
+        const sw = await screen.findByRole("switch", { name: "観光スポット「銀山温泉」のページにも載せる" });
         expect(sw.getAttribute("aria-checked")).toBe("false");
         await publish();
         expect("spotId" in savedBody()!).toBe(false);
@@ -240,7 +240,7 @@ describe("アップロード画面: 観光スポットの帯で「外す」", ()
         await pick(container);
         await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚をスポットに紐付けます"));
         await userEvent.click(screen.getByRole("button", { name: "観光スポット「銀山温泉」を外す" }));
-        await screen.findByRole("switch", { name: "観光スポット「銀山温泉」に結ぶ" });
+        await screen.findByRole("switch", { name: "観光スポット「銀山温泉」のページにも載せる" });
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["z"], "c.jpg", { type: "image/jpeg" }));
         // 2枚目にも同じ撮影地を書く（自動の候補は同じ銀山温泉）

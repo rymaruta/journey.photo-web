@@ -233,7 +233,7 @@ describe("今日の一問", () => {
         render(<DailyQuizClient />);
         expect(await screen.findByRole("alert")).toBeTruthy();
         expect(screen.queryByText(/まだありません/)).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         await screen.findByText("この写真はどこ？");
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });

@@ -298,14 +298,14 @@ describe("近くの撮影地", () => {
 describe("観光スポット詳細: ヘッダーと代表画像", () => {
     it("戻るは `/` へのリンク（`router.back()` を使わない＝サイトの外へ出さない）", () => {
         render(<SpotPageClient {...base} />);
-        const back = screen.getByRole("link", { name: "ギャラリーに戻る" });
+        const back = screen.getByRole("link", { name: "ホームへ" });
         expect(back.getAttribute("href")).toBe("/");
     });
 
     it("共有は canonical を渡す（`window.location` から組み立てない）", async () => {
         render(<SpotPageClient {...base} />);
         fireEvent.click(screen.getByRole("button", { name: "共有" }));
-        await screen.findByRole("link", { name: "ギャラリーに戻る" });
+        await screen.findByRole("link", { name: "ホームへ" });
         expect(shareMocks.shareUrl).toHaveBeenCalledWith(
             "https://journey-photo.com/location/パリ", "パリの写真", base.description, "spot",
         );
@@ -587,7 +587,7 @@ describe("撮影地の頁: iOS の形", () => {
         const row = screen.getByTestId("spot-top-row");
         expect(row.closest("section")).not.toBeNull();   // 代表写真の節の中
         expect(row.className).toContain("absolute");
-        const back = screen.getByRole("link", { name: "ギャラリーに戻る" });
+        const back = screen.getByRole("link", { name: "ホームへ" });
         expect(back.className).toContain("w-[44px]");
         expect(back.className).toContain("bg-black/55");
     });

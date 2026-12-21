@@ -80,7 +80,7 @@ describe("状態を混ぜない", () => {
         expect(screen.getByRole("alert").textContent).toContain("読み込めませんでした");
         expect(screen.queryByText(/まだありません/)).toBeNull();
         expect(screen.queryByText(/旅行プラン 0 件/)).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "再試行" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         expect(hooks.trips.retry).toHaveBeenCalled();
     });
 
