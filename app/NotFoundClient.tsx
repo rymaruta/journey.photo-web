@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { HIDE_WHEN_REDIRECTING_ATTR, SHOW_WHEN_REDIRECTING_ATTR } from "../lib/utils/notFoundRedirect";
+import {
+    HIDE_WHEN_REDIRECTING_ATTR, NOT_FOUND_REDIRECT_ATTR, SHOW_WHEN_REDIRECTING_ATTR, resolveNotFoundRedirect,
+} from "../lib/utils/notFoundRedirect";
 import { BTN_FILL } from "./components/buttonStyles";
 import { LoadingState } from "./components/StateViews";
 
@@ -17,6 +20,12 @@ import { LoadingState } from "./components/StateViews";
 // ここは両方の形を描き、どちらを見せるかは `<html>` の印と CSS が決める——振り替える形なら骨組み、そうでなければ 404 の文。
 // 静的な HTML はパスを知らずに作られるので、ここでパスを見て描き分けない（水和の食い違いになる）
 export default function NotFoundClient() {
+    // 控え: React がクライアントで 404 を描いた回は、殻のスクリプトが動かない。そのときだけここで移す
+    useEffect(() => {
+        if (document.documentElement.hasAttribute(NOT_FOUND_REDIRECT_ATTR)) return;
+        const target = resolveNotFoundRedirect(window.location.pathname);
+        if (target) window.location.replace(target);
+    }, []);
     return (
         <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
             <div {...{ [SHOW_WHEN_REDIRECTING_ATTR]: "" }} className="w-full max-w-md" data-testid="not-found-redirecting">

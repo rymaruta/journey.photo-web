@@ -8,7 +8,7 @@ import { searchSpotRows } from "@/lib/utils/spots";
 import { useSpotSearchIndex } from "@/lib/hooks/useSpotSearchIndex";
 import { TopicCreditLine } from "../components/SpotTopicLists";
 import SpacedParts from "@/app/components/SpacedParts";
-import { ErrorState, LoadingState } from "../components/StateViews";
+import { ErrorState } from "../components/StateViews";
 
 /**
  * **「さがす」の撮影スポットの結果。** 写真の結果とは別の節で、件数も混ぜない。
@@ -55,25 +55,24 @@ const INITIAL = 5;
 export default function SpotSearchResults({ query, locale }: { query: string; locale: string }) {
     const en = locale === "en";
     const q = query.trim();
-    const { rows, pending, failed, retry } = useSpotSearchIndex(q);
+    const { rows, failed, retry } = useSpotSearchIndex(q);
     /** 開いた語。**語が変わったら自然に畳まれる**（effect で戻さない） */
     const [expandedFor, setExpandedFor] = useState<string | null>(null);
     const [failedImages, setFailedImages] = useState<ReadonlySet<string>>(() => new Set());
     const expanded = expandedFor === q;
 
     const hits = useMemo(() => (q && rows ? searchSpotRows(rows, q) : []), [rows, q]);
-    if (q && (pending || failed)) {
+    // 2026-12-21 判断: 読めなかったときだけ「読み込めませんでした」と「もう一度」を出す（前は黙って何も出なかった）。
+    // 読み込み中は今までどおり何も出さない。観光スポットに当たらない語の方が多く、場所を取ると届いたあとに上へ縮むため
+    if (q && failed) {
         return (
-            <section aria-labelledby="search-spot-heading" className="mb-6"
-                     data-testid={pending ? "search-spot-loading" : "search-spot-error"}>
+            <section aria-labelledby="search-spot-heading" className="mb-6" data-testid="search-spot-error">
                 <h2 id="search-spot-heading" className="m-0 mb-2.5 eyebrow eyebrow-line text-accent">
                     {en ? "Shooting spots" : "観光スポット"}
                 </h2>
                 <div className="rounded-2xl bg-surface overflow-hidden">
-                    {pending
-                        ? <LoadingState kind="rows" locale={en ? "en" : "ja"} className="px-3.5" />
-                        : <ErrorState message={en ? "Couldn't load photo spots." : "観光スポットを読み込めませんでした。"}
-                                      onRetry={retry} locale={en ? "en" : "ja"} />}
+                    <ErrorState message={en ? "Couldn't load photo spots." : "観光スポットを読み込めませんでした。"}
+                                onRetry={retry} locale={en ? "en" : "ja"} />
                 </div>
             </section>
         );

@@ -53,32 +53,17 @@ export function parseSpotWants(raw: unknown): SpotWantsFile | null {
 }
 
 let cache: Promise<SpotWantsFile | null> | null = null;
-/**
- * 読み終えた答え（`file` が null なら「無い・読めない」）。`undefined` は「まだ」。
- * 2026-12-21 判断: 「まだ」と「無い」を分ける。頁の行が届いてから入ると本文が押し下がるので、
- * 「まだ」の間は場所を取り、「無い」と分かったら畳む（`app/components/SpotWants.tsx`）
- */
-let settled: { file: SpotWantsFile | null } | undefined;
-const listeners = new Set<() => void>();
-let generation = 0;
 
 /** 今月の数（頁のあいだで1回だけ読む） */
 export function loadSpotWants(): Promise<SpotWantsFile | null> {
     cache ??= (async () => {
-        const mine = ++generation;
-        let file: SpotWantsFile | null = null;
         try {
             const res = await fetch(SPOT_WANTS_URL);
-            if (res.ok) file = parseSpotWants(await res.json());
+            if (!res.ok) return null;
+            return parseSpotWants(await res.json());
         } catch {
-            file = null;
+            return null;
         }
-        // 読んでいる間に控えを捨てた（試験）なら、古い答えを残さない
-        if (mine === generation) {
-            settled = { file };
-            listeners.forEach((l) => l());
-        }
-        return file;
     })();
     return cache;
 }
@@ -86,23 +71,16 @@ export function loadSpotWants(): Promise<SpotWantsFile | null> {
 /** 試験用 */
 export function resetSpotWantsCache(): void {
     cache = null;
-    settled = undefined;
-    generation++;
 }
 
-function subscribeSpotWants(onChange: () => void): () => void {
-    listeners.add(onChange);
-    void loadSpotWants();
-    return () => { listeners.delete(onChange); };
-}
-
-/**
- * `pending`: まだ読み終えていない。`file`: 読み終えた答え（無い・読めないときは null）。
- * 静的な HTML と水和の間はいつも「まだ」（`getServerSnapshot`）。頁の中で移ったあとは、読み終えた答えをすぐ出す
- */
-export function useSpotWantsState(): { pending: boolean; file: SpotWantsFile | null } {
-    const snap = React.useSyncExternalStore(subscribeSpotWants, () => settled, () => undefined);
-    return snap ? { pending: false, file: snap.file } : { pending: true, file: null };
+export function useSpotWants(): SpotWantsFile | null {
+    const [file, setFile] = React.useState<SpotWantsFile | null>(null);
+    React.useEffect(() => {
+        let alive = true;
+        void loadSpotWants().then((f) => { if (alive) setFile(f); });
+        return () => { alive = false; };
+    }, []);
+    return file;
 }
 
 /** 「1,284」 */

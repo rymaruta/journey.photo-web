@@ -117,22 +117,20 @@ describe("SpotSearchResults", () => {
         expect(screen.queryByTestId("search-spot-error")).toBeNull();
     });
 
-    // 2026-12-21: 届いてから写真の上に割り込まないよう、届くまでは見出しと骨組みで場所を取る
-    it("索引が届くまでは見出しと骨組みを出し、届いたら結果に替わる", async () => {
+    // 2026-12-21: 読み込み中は何も出さない（当たらない語で場所を取ると、届いたあとに上へ縮む）
+    it("索引が届くまでは何も出さず、届いたら結果を出す", async () => {
         let answer!: (v: unknown) => void;
         fetchMock.mockReturnValue(new Promise((r) => { answer = r; }));
         renderWithLocale(<SpotSearchResults query="銀山温泉" locale="ja" />);
-        const loading = screen.getByTestId("search-spot-loading");
-        expect(loading.querySelector("h2")?.textContent).toBe("観光スポット");
-        expect(loading.querySelector('[role="status"]')).not.toBeNull();
+        expect(screen.queryByTestId("search-spot-results")).toBeNull();
+        expect(screen.queryByTestId("search-spot-error")).toBeNull();
         answer({ ok: true, json: async () => ROWS });
         expect(await screen.findByRole("link", { name: /銀山温泉/ })).toBeTruthy();
-        expect(screen.queryByTestId("search-spot-loading")).toBeNull();
     });
 
-    it("届いて当たりが0件なら、骨組みごと畳む", async () => {
+    it("届いて当たりが0件なら、何も出さない", async () => {
         renderWithLocale(<SpotSearchResults query="パリ" locale="ja" />);
-        await waitFor(() => expect(screen.queryByTestId("search-spot-loading")).toBeNull());
+        await waitFor(() => expect(fetchMock).toHaveBeenCalled());
         expect(screen.queryByTestId("search-spot-results")).toBeNull();
         expect(screen.queryByTestId("search-spot-error")).toBeNull();
     });
