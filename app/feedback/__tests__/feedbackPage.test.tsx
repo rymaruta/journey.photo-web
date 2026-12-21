@@ -93,12 +93,14 @@ describe("写真だけ送れなかったあと", () => {
         });
         const { container } = render(<FeedbackPage />);
         const box = await screen.findByTestId("feedback-text");
+        // 欄の名前は「ご意見」（2026-12-21 に「ひとこと」から。プロフィールのひとことと紛れない）
+        expect(screen.getByRole("textbox", { name: "ご意見" })).toBe(box);
         await userEvent.type(box, "1回目");
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
         await screen.findByText("写真を1枚添えました");
         await userEvent.click(screen.getByTestId("feedback-send"));
-        expect(await screen.findByText("ひとことは届きました。写真は送れませんでした")).toBeTruthy();
+        expect(await screen.findByText("ご意見は届きました。写真は送れませんでした")).toBeTruthy();
         expect((screen.getByTestId("feedback-text") as HTMLTextAreaElement).value).toBe("");
         await userEvent.type(screen.getByTestId("feedback-text"), "2回目");
         await userEvent.click(screen.getByTestId("feedback-send"));
