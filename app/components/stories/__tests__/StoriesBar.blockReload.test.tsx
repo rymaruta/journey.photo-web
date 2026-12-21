@@ -24,7 +24,6 @@ vi.mock("../../../../lib/utils/api", async () => {
     const actual = await vi.importActual<typeof import("../../../../lib/utils/api")>("../../../../lib/utils/api");
     return {
         userFetch: (...a: unknown[]) => mockUserFetch(...a),
-        authenticatedFetch: vi.fn(),
         publicFetch: vi.fn(),
         userPublicFetch: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
         readApiError: actual.readApiError,

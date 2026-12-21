@@ -16,7 +16,6 @@ import { render } from "@testing-library/react";
 vi.mock("../../../lib/utils/api", () => ({
     userFetch: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
     userPublicFetch: vi.fn(async () => ({ ok: true, json: async () => ({ likes: 0 }) })),
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
 }));
 vi.mock("../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: false, loading: false }) }));

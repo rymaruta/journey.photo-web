@@ -42,16 +42,6 @@ describe("行き止まりからの遷移は replace で書く", () => {
         ["lib/hooks/useLoginRedirect.ts", "loginWithNext(", 1, 0],
         ["app/login/page.tsx", "nextPath ?? (", 2, 0],
         ["app/signup/page.tsx", "isAuthenticated) router", 1, 0],
-        ["app/admin/login/page.tsx", '"/admin")', 1, 0],
-        ["app/admin/login/page.tsx", '"/")', 1, 0],
-        ["app/admin/page.tsx", '"/admin/login")', 1, 0],
-        ["app/admin/page.tsx", '"/")', 1, 0],
-        ["app/admin/edit/page.tsx", '"/admin/login")', 1, 0],
-        ["app/admin/edit/page.tsx", '"/")', 1, 0],
-        // **ここが抜けていた。** 「写真が見つかりません」「読み込みに失敗
-        // しました」からの送り返し2本と、保存後の前進遷移1本が同じ
-        // `ROUTES.ADMIN` なので、本数で分ける
-        ["app/admin/edit/page.tsx", "ROUTES.ADMIN)", 2, 1],
         // 「写真が見つかりません」と削除後の2本が replace、保存後の1本が push
         ["app/user/edit/page.tsx", "ROUTES.DRAFTS)", 2, 1],
     ];

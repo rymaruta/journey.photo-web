@@ -35,7 +35,6 @@ import { render, screen, waitFor } from "@testing-library/react";
  */
 const mockShowToast = vi.hoisted(() => vi.fn());
 const mockUserFetch = vi.hoisted(() => vi.fn());
-const mockAuthFetch = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -49,7 +48,6 @@ vi.mock("../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockS
 vi.mock("../../lib/utils/api", async (importActual) => ({
     ...(await importActual<typeof import("../../lib/utils/api")>()),
     userFetch: mockUserFetch,
-    authenticatedFetch: mockAuthFetch,
 }));
 vi.mock("../../lib/utils/image", () => ({
     toUploadSafeFile: async (f: File) => f,
@@ -72,7 +70,6 @@ const SettingsPage = (await import("../user/settings/page")).default;
 const SettingsEmailPage = (await import("../user/settings/email/page")).default;
 const SettingsPasswordPage = (await import("../user/settings/password/page")).default;
 const UserEditPage = (await import("../user/edit/page")).default;
-const AdminEditPage = (await import("../admin/edit/page")).default;
 const DeleteAccountModal = (await import("../components/DeleteAccountModal")).default;
 
 const PHOTO = {
@@ -82,7 +79,6 @@ const PHOTO = {
 
 beforeEach(() => {
     mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => [PHOTO] });
-    mockAuthFetch.mockReset().mockResolvedValue({ ok: true, json: async () => [PHOTO] });
     mockShowToast.mockReset();
 });
 
@@ -177,13 +173,6 @@ describe("見えているラベルは入力欄に結ばれている", () => {
         expect(danglingRefs(container)).toEqual([]);
         // 地図に出す位置（ボタンと状態表示の集まり）
         expect(labelledGroups(container)).toBe(1);
-    });
-
-    it("/admin/edit", async () => {
-        const { container } = render(<AdminEditPage />);
-        await screen.findByDisplayValue("夕焼け");
-        expect(orphanLabels(container)).toEqual([]);
-        expect(unnamedFields(container)).toEqual([]);
     });
 
     // **曲のリンクを開いた状態でないと描かれない欄がある。**
