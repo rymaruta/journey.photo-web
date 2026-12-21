@@ -127,6 +127,12 @@ export type PushMessage = PushAlert & {
      * グループの id を入れる（2026-11-20・札 journey.photo-ios#582）。無ければ欄を出さない（今の知らせは変わらない）
      */
     threadId?: string;
+    /**
+     * 端末の知らせの種類（`aps.category`・2026-12-21・最高の案 21b）。アプリはこの名前で、知らせを押さえたときの
+     * ボタン（返信、フォローを返すなど）を出す。名前を知らない古いアプリは、ボタン無しのいつもの知らせになる
+     * （iOS は知らない種類を黙って無視する）。無ければ欄を出さない
+     */
+    category?: string;
 };
 
 /** 送信の結果。**無効だった宛先だけ**を返す（呼び出し側が外す） */
@@ -146,6 +152,7 @@ export function pushPayload(message: PushMessage): string {
             sound: "default",
             ...(typeof message.badge === "number" ? { badge: message.badge } : {}),
             ...(typeof message.threadId === "string" && message.threadId ? { "thread-id": message.threadId } : {}),
+            ...(typeof message.category === "string" && message.category ? { category: message.category } : {}),
         },
         ...(message.data ?? {}),
     });
