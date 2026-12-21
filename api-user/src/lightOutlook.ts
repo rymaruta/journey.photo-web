@@ -328,7 +328,8 @@ export function alertText(p: AlertPick, lang: "ja" | "en" = "ja"): { title: stri
     }
     const when = morning ? "明日の朝" : "明日の夕方";
     const title = clear ? `${when}、${p.spot.name} が晴れそうです` : `${when}、${p.spot.name} が${morning ? "朝焼け" : "夕焼け"}になりそうです`;
-    const head = `${morning ? "日の出" : "日の入り"} ${short(p.eventClock)}・${morning ? "朝焼け" : "夕焼け"}の見込み 高い。`;
+    // 見込みの言葉は画面（「見えそう／五分五分／難しそう」）と同じ言い方に（2026-12-21・前は「朝焼けの見込み 高い。」）
+    const head = `${morning ? "日の出" : "日の入り"} ${short(p.eventClock)}。${morning ? "朝焼け" : "夕焼け"}が見えそうです。`;
     const main = p.readyClock ? `${head}${short(p.readyClock)} に着いていれば間に合います。` : head;
     return { title, body: `${main}${VALUE_ADDED_PUSH.ja}` };
 }
