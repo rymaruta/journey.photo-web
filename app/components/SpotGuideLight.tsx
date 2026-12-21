@@ -337,7 +337,7 @@ export function SpotLightSection({ spot, zone, light, sky, todayPref, isJa }: {
     if (!zone && !light) return null;
     return (
         <section className="pt-8" aria-labelledby="spot-light" data-testid="spot-light">
-            <Head id="spot-light" eyebrow={isJa ? "光" : "LIGHT"}>{isJa ? "光の時刻" : "Light"}</Head>
+            <Head id="spot-light" eyebrow={isJa ? "光" : "LIGHT"}>{isJa ? "おすすめの時間" : "Light"}</Head>
             {zone && <LightToday spot={spot} zone={zone} isJa={isJa} />}
             {light && <LightYear light={light} sky={sky} isJa={isJa} />}
             {todayPref && (

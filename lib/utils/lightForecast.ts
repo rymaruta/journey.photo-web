@@ -369,7 +369,7 @@ function cardFor(place: LightPlace, now: Date, locale: LightLocale): { card: Lig
     const pick = best(place, now);
     if (!pick) {
         return {
-            card: { key: place.key, name, when: en ? "No sun times this week" : "今週の光の時刻はありません", weather: en ? "No forecast" : "予報なし", kind: "", tone: "none", chance: null, isBest: false },
+            card: { key: place.key, name, when: en ? "No sun times this week" : "今週のおすすめの時間はありません", weather: en ? "No forecast" : "予報なし", kind: "", tone: "none", chance: null, isBest: false },
             sort: [2, 0, 0],
         };
     }
@@ -377,7 +377,7 @@ function cardFor(place: LightPlace, now: Date, locale: LightLocale): { card: Lig
     const sort: [number, number, number] = [pick.outlook ? 0 : 1, pick.offset, momentRank(pick.moment)];
     if (!pick.outlook) {
         return {
-            card: { key: place.key, name, when, weather: en ? "No forecast" : "予報なし", kind: en ? "Sun times only" : "光の時刻だけ", tone: "none", chance: null, isBest: false },
+            card: { key: place.key, name, when, weather: en ? "No forecast" : "予報なし", kind: en ? "Sun times only" : "おすすめの時間だけ", tone: "none", chance: null, isBest: false },
             sort,
         };
     }
@@ -441,7 +441,7 @@ export function weekLines(place: LightPlace, now: Date, locale: LightLocale): Li
  * 「見込みは目安で…」の前に続けて出す（サーバーの `LIGHT_NOTE`・iOS の `LightForecastText` と同じ文）
  */
 const DEFAULT_NOTE = {
-    ja: "天気は外部の予報から。光の時刻はアプリで計算。Apple Weather のデータをもとに Journey Photo が計算した見込みです。見込みは目安で、外れることがあります。",
+    ja: "天気は外部の予報から。おすすめの時間はアプリで計算。Apple Weather のデータをもとに Journey Photo が計算した見込みです。見込みは目安で、外れることがあります。",
     en: "Weather comes from an outside forecast; sun times are calculated by the app. Estimates calculated by Journey Photo from Apple Weather data. Chances are a guide and can be wrong.",
 };
 

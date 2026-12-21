@@ -88,7 +88,7 @@ describe("光と天気の知らせ: 一覧", () => {
                 key: "SPOT-a", slug: "a", name: "観光スポットA", timeZone: "Asia/Tokyo", forecast: true,
                 days: [day("2099-12-31", { morning: { weather: "clear", chance: "high" } })],
             }],
-            note: "天気は外部の予報から。光の時刻はアプリで計算。見込みは目安で、外れることがあります。",
+            note: "天気は外部の予報から。おすすめの時間はアプリで計算。見込みは目安で、外れることがあります。",
             attribution: ATTR,
         });
         render(<Page />);
