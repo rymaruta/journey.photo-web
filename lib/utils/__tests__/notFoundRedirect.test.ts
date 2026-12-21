@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { resolveNotFoundRedirect } from "../notFoundRedirect";
+import { describe, it, expect, afterEach } from "vitest";
+import {
+    resolveNotFoundRedirect, notFoundRedirectScript, NOT_FOUND_REDIRECT_ATTR, NOT_FOUND_REDIRECT_CSS,
+    NOT_FOUND_REDIRECT_FALLBACK_MS, SHOW_WHEN_REDIRECTING_ATTR, HIDE_WHEN_REDIRECTING_ATTR,
+} from "../notFoundRedirect";
 
 describe("resolveNotFoundRedirect", () => {
     it("/photo/<id> はモーダル表示URLへ", () => {
@@ -58,5 +61,58 @@ describe("resolveNotFoundRedirect: 集約ページの救済", () => {
     it("入れ子や見覚えのないパスは救済しない", () => {
         expect(resolveNotFoundRedirect("/tag/a/b")).toBeNull();
         expect(resolveNotFoundRedirect("/whatever")).toBeNull();
+    });
+});
+
+// 2026-12-21: 描く前に振り替えるスクリプト（404 の殻が本文より前に置く）。規則は関数と同じ表から作るので、
+// どのパスでも行き先が関数と同じになること、移るときだけ骨組みの印を付けることを、動かして確かめる
+describe("notFoundRedirectScript", () => {
+    /** スクリプトを、偽の location と時計で走らせる。移った先（無ければ null）と、掛けた時計を返す */
+    function run(pathname: string) {
+        let replaced: string | null = null;
+        const timers: Array<() => void> = [];
+        const fakeLocation = { pathname, replace: (url: string) => { replaced = url; } };
+        const fakeSetTimeout = (fn: () => void) => { timers.push(fn); return 0; };
+        new Function("location", "setTimeout", notFoundRedirectScript())(fakeLocation, fakeSetTimeout);
+        return { replaced: replaced as string | null, timers };
+    }
+
+    afterEach(() => document.documentElement.removeAttribute(NOT_FOUND_REDIRECT_ATTR));
+
+    const PATHS = [
+        "/photo/abc-123", "/photo/abc.html", "/photo/abc/", "/photo/a%20b", "/photo/a b",
+        "/users/uid-1", "/users/uid-1.html",
+        "/tag/winter", "/tag/%E9%9B%AA", "/tag/%E9%9B", "/tag/a/b",
+        "/camera/Sony%20A7", "/category/landscape/", "/location/%E6%9D%B1%E4%BA%AC",
+        "/unknown", "/photo/", "/users/", "/", "/whatever", "/spots/kyoto",
+    ];
+
+    it.each(PATHS)("%s の行き先が resolveNotFoundRedirect と同じ", (path) => {
+        expect(run(path).replaced).toBe(resolveNotFoundRedirect(path));
+    });
+
+    it("移る形のパスだけ <html> に印を付ける（印がある間は 404 の文を隠して骨組みを出す）", () => {
+        run("/unknown");
+        expect(document.documentElement.hasAttribute(NOT_FOUND_REDIRECT_ATTR)).toBe(false);
+        run("/photo/new-1");
+        expect(document.documentElement.hasAttribute(NOT_FOUND_REDIRECT_ATTR)).toBe(true);
+    });
+
+    it("移れずにこの頁に残ったら、時計で印を外して 404 の文に戻す", () => {
+        const { timers } = run("/users/new-user");
+        expect(NOT_FOUND_REDIRECT_FALLBACK_MS).toBeGreaterThan(0);
+        expect(timers).toHaveLength(1);
+        timers[0]();
+        expect(document.documentElement.hasAttribute(NOT_FOUND_REDIRECT_ATTR)).toBe(false);
+    });
+
+    it("スクリプトは </script> で抜けられない形（< を含む規則も逃がす）", () => {
+        expect(notFoundRedirectScript()).not.toMatch(/<\/script/i);
+    });
+
+    it("CSS: 印が無ければ骨組みは出さず、印がある間だけ 404 の文を隠して骨組みを出す", () => {
+        expect(NOT_FOUND_REDIRECT_CSS).toContain(`[${SHOW_WHEN_REDIRECTING_ATTR}]{display:none}`);
+        expect(NOT_FOUND_REDIRECT_CSS).toContain(`html[${NOT_FOUND_REDIRECT_ATTR}] [${SHOW_WHEN_REDIRECTING_ATTR}]{display:block}`);
+        expect(NOT_FOUND_REDIRECT_CSS).toContain(`html[${NOT_FOUND_REDIRECT_ATTR}] [${HIDE_WHEN_REDIRECTING_ATTR}]{display:none!important}`);
     });
 });

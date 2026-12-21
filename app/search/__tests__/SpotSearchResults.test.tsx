@@ -104,11 +104,37 @@ describe("SpotSearchResults", () => {
         expect(screen.queryByTestId("search-spot-results")).toBeNull();
     });
 
-    it("索引を読めなければ何も出さない（写真の結果はそのまま使える）", async () => {
+    // 2026-12-21: 読めなかったら黙って消さず、失敗の文と「もう一度」を出す（写真の結果はそのまま使える）
+    it("索引を読めなければ「観光スポットを読み込めませんでした」と「もう一度」を出し、押すと取り直す", async () => {
         fetchMock.mockResolvedValue({ ok: false, json: async () => null });
         renderWithLocale(<SpotSearchResults query="銀山温泉" locale="ja" />);
-        await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+        const err = await screen.findByTestId("search-spot-error");
+        expect(err.textContent).toContain("観光スポットを読み込めませんでした。");
         expect(screen.queryByTestId("search-spot-results")).toBeNull();
+        fetchMock.mockResolvedValue({ ok: true, json: async () => ROWS });
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        expect(await screen.findByRole("link", { name: /銀山温泉/ })).toBeTruthy();
+        expect(screen.queryByTestId("search-spot-error")).toBeNull();
+    });
+
+    // 2026-12-21: 届いてから写真の上に割り込まないよう、届くまでは見出しと骨組みで場所を取る
+    it("索引が届くまでは見出しと骨組みを出し、届いたら結果に替わる", async () => {
+        let answer!: (v: unknown) => void;
+        fetchMock.mockReturnValue(new Promise((r) => { answer = r; }));
+        renderWithLocale(<SpotSearchResults query="銀山温泉" locale="ja" />);
+        const loading = screen.getByTestId("search-spot-loading");
+        expect(loading.querySelector("h2")?.textContent).toBe("観光スポット");
+        expect(loading.querySelector('[role="status"]')).not.toBeNull();
+        answer({ ok: true, json: async () => ROWS });
+        expect(await screen.findByRole("link", { name: /銀山温泉/ })).toBeTruthy();
+        expect(screen.queryByTestId("search-spot-loading")).toBeNull();
+    });
+
+    it("届いて当たりが0件なら、骨組みごと畳む", async () => {
+        renderWithLocale(<SpotSearchResults query="パリ" locale="ja" />);
+        await waitFor(() => expect(screen.queryByTestId("search-spot-loading")).toBeNull());
+        expect(screen.queryByTestId("search-spot-results")).toBeNull();
+        expect(screen.queryByTestId("search-spot-error")).toBeNull();
     });
 
     // 1b658978 のレビュー 4: 失敗したら、打ち足したときに取り直す

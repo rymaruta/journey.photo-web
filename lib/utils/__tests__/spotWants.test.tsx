@@ -106,4 +106,46 @@ describe("出す", () => {
         await new Promise((r) => setTimeout(r, 20));
         expect(screen.queryByTestId("spot-wants-line")).toBeNull();
     });
+
+    // 2026-12-21: 届いてから行が入ると本文が押し下がる。読み終えるまでは同じ高さを取り、無いと分かったら畳む
+    it("読み終えるまでは行の場所を取り、数が無いと分かったら畳む", async () => {
+        let answer!: (v: unknown) => void;
+        vi.stubGlobal("fetch", vi.fn(() => new Promise((r) => { answer = r; })));
+        render(<SpotWantsLine slug="few" />);
+        const holder = screen.getByTestId("spot-wants-line-pending");
+        expect(holder.style.minHeight).toBe("18px");
+        expect(holder.getAttribute("aria-hidden")).toBe("true");
+        answer({ ok: true, json: async () => FILE });
+        await waitFor(() => expect(screen.queryByTestId("spot-wants-line-pending")).toBeNull());
+        expect(screen.queryByTestId("spot-wants-line")).toBeNull();
+    });
+
+    it("読み終えるまでは行の場所を取り、数があれば行に替わる", async () => {
+        let answer!: (v: unknown) => void;
+        vi.stubGlobal("fetch", vi.fn(() => new Promise((r) => { answer = r; })));
+        render(<SpotWantsLine slug="shirakawago" />);
+        expect(screen.getByTestId("spot-wants-line-pending")).toBeTruthy();
+        answer({ ok: true, json: async () => FILE });
+        expect((await screen.findByTestId("spot-wants-line")).textContent).toContain("1,284");
+        expect(screen.queryByTestId("spot-wants-line-pending")).toBeNull();
+    });
+
+    it("県の頭も、読み終えるまでは同じ並びの数だけ場所を取り、無いと分かったら畳む", async () => {
+        let answer!: (v: unknown) => void;
+        vi.stubGlobal("fetch", vi.fn(() => new Promise((r) => { answer = r; })));
+        render(<AreaWantsTop spots={[{ slug: "nothing", name: "数なし" }, { slug: "nothing2", name: "数なし2" }]} />);
+        const holder = screen.getByTestId("area-wants-top-pending");
+        expect(holder.getAttribute("aria-hidden")).toBe("true");
+        expect(holder.querySelectorAll(".min-h-\\[52px\\]")).toHaveLength(2);
+        answer({ ok: true, json: async () => FILE });
+        await waitFor(() => expect(screen.queryByTestId("area-wants-top-pending")).toBeNull());
+        expect(screen.queryByTestId("area-wants-top")).toBeNull();
+    });
+
+    it("読み終えたあとに開いた頁は、場所取りを挟まずにすぐ出す", async () => {
+        await W.loadSpotWants();
+        render(<SpotWantsLine slug="shirakawago" />);
+        expect(screen.queryByTestId("spot-wants-line-pending")).toBeNull();
+        expect(screen.getByTestId("spot-wants-line").textContent).toContain("1,284");
+    });
 });
