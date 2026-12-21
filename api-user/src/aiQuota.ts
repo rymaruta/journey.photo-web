@@ -22,16 +22,14 @@
  *
  * - 1回取るときは、月と日の数を**1つの条件つきの書き込み**で足す（同時に呼ばれても上限を越えない）
  * - サーバーの AI の回は、呼ぶ前に推定金額を多めに先に取り（`reserveCost`）、呼んだあとで実際のトークン数に直す（`settle`）。
- *   1人の止め（月90円）はその人の行の条件で、全体の止め（月400円を日ごとに割った累計）は全体の行の条件で守る
+ *   1人の止め（既定 月90円。管理画面で変えられる・`aiConfig.ts`）はその人の行の条件で、全体の止め（月400円を日ごとに割った累計）は全体の行の条件で守る
  * - 全体の止めは「今月の合計 ≦ 400円 × 今日の日 ÷ その月の日数」。使い残しは翌日へ回る（月の初めに先着で使い切られない）
  */
 
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import {
-    AI_LIMITS, GLOBAL_MONTH_COST_CAP, TRIP_AI_LIMITS, USER_MONTH_COST_CAP, reserveCost,
-    type AiKind, type TripAiTier,
-} from "./tripAiConfig";
+import { reserveCost, type AiKind, type TripAiTier } from "./tripAiConfig";
+import { globalMonthCap, limitOf, serverAiOn, userMonthCap } from "./aiConfig";
 import { aiUseAllDayKey, aiUseAllMonthKey, aiUseKey, jstDate, jstDayOfMonth, jstMonth, resetsOn } from "./tripAiKeys";
 
 export type Via = "device" | "server";
@@ -63,10 +61,10 @@ const isCcf = (e: unknown) => (e as { name?: string } | null)?.name === "Conditi
 /** サーバーの AI を使えるのは Pro と管理者だけ（owner 承認 2026-11-20） */
 export const serverTier = (tier: TripAiTier) => tier !== "free";
 
-/** 全体の今日までに使ってよい累計（1/1000 円）。400円 × 日 ÷ 月の日数 */
+/** 全体の今日までに使ってよい累計（1/1000 円）。全体の月の止め（既定 400円）× 日 ÷ 月の日数 */
 export function globalAllowance(now: number): number {
     const { day, days } = jstDayOfMonth(now);
-    return Math.floor((GLOBAL_MONTH_COST_CAP * day) / days);
+    return Math.floor((globalMonthCap() * day) / days);
 }
 
 async function readRow(id: string): Promise<Row> {
@@ -75,7 +73,7 @@ async function readRow(id: string): Promise<Row> {
 }
 
 export function viewOf(tier: TripAiTier, kind: AiKind, row: Row, globalCost: number, now: number): QuotaView {
-    const lim = AI_LIMITS[kind][tier];
+    const lim = limitOf(kind, tier);
     const m = num(row[monthField(kind)]);
     const d = num(row[dayField(kind, now)]);
     const est = reserveCost(kind);
@@ -85,7 +83,8 @@ export function viewOf(tier: TripAiTier, kind: AiKind, row: Row, globalCost: num
         day: { used: d, limit: lim.day, remaining: Math.max(0, lim.day - d) },
         month: { used: m, limit: lim.month, remaining: Math.max(0, lim.month - m), resetsOn: resetsOn(now) },
         serverAllowed: serverTier(tier)
-            && num(row[COST]) + est <= USER_MONTH_COST_CAP
+            && serverAiOn()
+            && num(row[COST]) + est <= userMonthCap()
             && globalCost + est <= globalAllowance(now),
     };
 }
@@ -96,7 +95,7 @@ export function viewOf(tier: TripAiTier, kind: AiKind, row: Row, globalCost: num
  * 新しいアプリは `reserve` で数える。2026-11-20 確かめ役の指摘）
  */
 export function usageOf(tier: TripAiTier, used: number, now: number): Usage {
-    const limit = TRIP_AI_LIMITS[tier];
+    const limit = limitOf("trip", tier).month;
     return { tier, used, limit, remaining: Math.max(0, limit - used), resetsOn: resetsOn(now), countsDevice: tier === "free" };
 }
 
@@ -109,7 +108,7 @@ export async function readQuota(uid: string, tier: TripAiTier, now: number): Pro
 
 /** 取れなかった理由（行を読み直して決める。月 → 日 → 1人の費用の順） */
 function reasonOf(tier: TripAiTier, kind: AiKind, row: Row, via: Via, now: number): LimitReason {
-    const lim = AI_LIMITS[kind][tier];
+    const lim = limitOf(kind, tier);
     if (num(row[monthField(kind)]) >= lim.month) return "month";
     if (num(row[dayField(kind, now)]) >= lim.day) return "day";
     if (via === "server") return "userCost";
@@ -123,8 +122,10 @@ export type Reserved = { ok: true; row: Row; cost: number } | { ok: false; reaso
  * `hold` は「先に取っておき、あとで ask・plan が使う」印（`reserve` の口から via: server のとき）
  */
 export async function reserveUse(uid: string, tier: TripAiTier, kind: AiKind, via: Via, now: number, hold = false): Promise<Reserved> {
-    const lim = AI_LIMITS[kind][tier];
+    const lim = limitOf(kind, tier);
     const server = via === "server";
+    // 管理画面で休ませている間は、サーバーの AI の回を取らない（全体の止めと同じ答え。アプリは端末の AI で答える）
+    if (server && !serverAiOn()) return { ok: false, reason: "global", row: await readRow(aiUseKey(uid, jstMonth(now))) };
     const cost = server ? reserveCost(kind) : 0;
     const names: Record<string, string> = { "#m": monthField(kind), "#d": dayField(kind, now), "#u": "updatedAt" };
     const values: Record<string, unknown> = { ":zero": 0, ":one": 1, ":mlim": lim.month, ":dlim": lim.day, ":now": new Date(now).toISOString() };
@@ -133,7 +134,7 @@ export async function reserveUse(uid: string, tier: TripAiTier, kind: AiKind, vi
     if (server) {
         names["#c"] = COST;
         values[":cost"] = cost;
-        values[":croom"] = USER_MONTH_COST_CAP - cost;
+        values[":croom"] = userMonthCap() - cost;
         sets.push("#c = if_not_exists(#c, :zero) + :cost");
         conds.push("(attribute_not_exists(#c) OR #c <= :croom)");
         if (hold) {
@@ -250,7 +251,7 @@ export async function releaseUse(uid: string, kind: AiKind, now: number, reserve
 export async function settleUse(uid: string, now: number, reservedCost: number, actual: number): Promise<void> {
     const delta = actual - reservedCost;
     if (delta !== 0) {
-        await addCost({ id: aiUseKey(uid, jstMonth(now)) }, delta, delta > 0 ? USER_MONTH_COST_CAP : null, now, "1人");
+        await addCost({ id: aiUseKey(uid, jstMonth(now)) }, delta, delta > 0 ? userMonthCap() : null, now, "1人");
     }
     await adjustGlobal(delta, actual, now, true);
 }
@@ -286,7 +287,7 @@ async function addCost(key: { id: string }, delta: number, cap: number | null, n
 
 async function adjustGlobal(delta: number, actual: number, now: number, called: boolean): Promise<void> {
     if (delta !== 0) {
-        await addCost({ id: aiUseAllMonthKey(jstMonth(now)) }, delta, delta > 0 ? GLOBAL_MONTH_COST_CAP : null, now, "全体");
+        await addCost({ id: aiUseAllMonthKey(jstMonth(now)) }, delta, delta > 0 ? globalMonthCap() : null, now, "全体");
     }
     if (!called) return;
     try {
