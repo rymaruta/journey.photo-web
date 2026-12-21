@@ -5,7 +5,7 @@ import { HIT_44 } from "./chipStyles";
 // 投稿者本人または写真オーナーが削除できる。
 
 import { FIELD } from "./fieldStyles";
-import React, { Fragment, useState, useEffect, useRef } from "react";
+import React, { Fragment, useCallback, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ChatBubbleOvalLeftIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useComments, type CommentItem } from "../../lib/hooks/useComments";
@@ -17,6 +17,7 @@ import { useToast } from "../../lib/hooks/useToast";
 import { useGuestPrompt } from "../../lib/hooks/useGuestPrompt";
 import { ROUTES } from "../../lib/routes";
 import UserAvatar from "./UserAvatar";
+import ConfirmSheet from "./ConfirmSheet";
 import { EmptyState, ErrorState, LoadingState } from "./StateViews";
 import { loginWithNext } from "../../lib/routes";
 import { SIGNUP_BENEFITS_SIGNUP, signupBenefitsSignupHref } from "../../lib/auth/signupBenefits";
@@ -109,6 +110,21 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
         return () => clearTimeout(timer);
     }, [loading, items]);
 
+    // **消す前に一度聞く**（アプリの写真の詳細と同じ文・2026-12-21）。ゴミ箱は小さく、返信や名前のすぐ近くにある
+    const [pendingDelete, setPendingDelete] = useState<CommentItem | null>(null);
+    const cancelDelete = useCallback(() => setPendingDelete(null), []);
+    const confirmDelete = async () => {
+        const target = pendingDelete;
+        if (!target) return;
+        setPendingDelete(null);
+        const ok = await remove(target.id);
+        // 失敗すると楽観削除がロールバックし、コメントが一瞬消えて黙って戻る。
+        // 投稿は理由を出すのに削除だけ無言だった（SW-b3）
+        if (!ok) showToast(locale === "en"
+            ? "Couldn't delete the comment. Please try again."
+            : "コメントを削除できませんでした。もう一度お試しください", "error");
+    };
+
     const submit = async () => {
         const r = await add(text, replyingTo?.id);
         if (r.status === "ok") {
@@ -194,14 +210,8 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                                         <span className="text-[12px] text-white/50 flex-shrink-0">{relativeTime(c.t, locale)}</span>
                                         {canDelete && (
                                             <button
-                                                onClick={() => void remove(c.id).then((ok) => {
-                                                    // 失敗すると楽観削除がロールバックし、
-                                                    // コメントが一瞬消えて黙って戻る。投稿は
-                                                    // 理由を出すのに削除だけ無言だった（SW-b3）
-                                                    if (!ok) showToast(locale === "en"
-                                                        ? "Couldn't delete the comment. Please try again."
-                                                        : "コメントを削除できませんでした。もう一度お試しください", "error");
-                                                })}
+                                                type="button"
+                                                onClick={() => setPendingDelete(c)}
                                                 aria-label={locale === "en" ? "Delete comment" : "コメントを削除"}
                                                 className={`ml-auto flex-shrink-0 p-1 text-white/40 hover:text-danger transition ${HIT_44}`}
                                                 style={{ touchAction: "manipulation" }}
@@ -343,6 +353,18 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
             </div>
             {/* 送れたことの読み上げ（1回だけ）。見た目は送った1件が先頭に出ることで伝える */}
             <p className="sr-only" role="status" aria-live="polite" data-testid="comment-posted-status">{announce}</p>
+            <ConfirmSheet
+                open={pendingDelete !== null}
+                title={locale === "en" ? "Delete this comment?" : "このコメントを削除しますか？"}
+                showTitle
+                message={pendingDelete && (locale === "en"
+                    ? `Deletes the comment by ${pendingDelete.name}. This cannot be undone.`
+                    : `${pendingDelete.name}さんのコメントを削除します。元に戻せません。`)}
+                confirmLabel={locale === "en" ? "Delete" : "削除"}
+                cancelLabel={locale === "en" ? "Cancel" : "キャンセル"}
+                onConfirm={() => void confirmDelete()}
+                onCancel={cancelDelete}
+            />
         </section>
     );
 }
