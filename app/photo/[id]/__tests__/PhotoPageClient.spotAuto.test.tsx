@@ -58,14 +58,14 @@ describe("写真の詳細: 自動の結び", () => {
         // 自動で結んだ写真でも、裾の帯に撮影スポットのチップが出る
         expect(screen.getByTestId("photo-spot-guide").textContent).toContain("蔵王キツネ村");
         expect(screen.getByTestId("photo-spot-guide").getAttribute("href")).toBe("/spots/miyagi-zao-fox");
-        expect(notice.textContent).toContain("観光スポット「蔵王キツネ村」に結びました");
+        expect(notice.textContent).toContain("観光スポット「蔵王キツネ村」のページに並んでいます");
         expect(screen.getByTestId("photo-spot-guide")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: "違う場所なので外す" }));
         await waitFor(() => expect(spotAutoCalls()).toHaveLength(1));
         expect(spotAutoCalls()[0]).toEqual({ url: "/photos/p1", method: "PUT", body: { spotAuto: "off" } });
         await waitFor(() => expect(screen.queryByTestId("photo-spot-guide")).toBeNull());
-        expect(screen.getByTestId("spot-auto-notice").textContent).toContain("自動の結びつけを外しています");
+        expect(screen.getByTestId("spot-auto-notice").textContent).toContain("のページから外しています");
 
         fireEvent.click(screen.getByRole("button", { name: "元に戻す" }));
         await waitFor(() => expect(spotAutoCalls()).toHaveLength(2));
@@ -78,13 +78,13 @@ describe("写真の詳細: 自動の結び", () => {
         fireEvent.click(await screen.findByRole("button", { name: "違う場所なので外す" }));
         await waitFor(() => expect(spotAutoCalls()).toHaveLength(1));
         expect(screen.getByTestId("photo-spot-guide")).toBeTruthy();
-        expect(screen.getByTestId("spot-auto-notice").textContent).toContain("に結びました");
+        expect(screen.getByTestId("spot-auto-notice").textContent).toContain("のページに並んでいます");
     });
 
     it("外してある写真は「元に戻す」を出す", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={{ ...FOX_PHOTO, spotAuto: "off" } as Photo} spotLink={null} spotAuto={{ name: "蔵王キツネ村", off: true }} />);
         const notice = await screen.findByTestId("spot-auto-notice");
-        expect(notice.textContent).toContain("自動の結びつけを外しています");
+        expect(notice.textContent).toContain("のページから外しています");
         expect(screen.getByRole("button", { name: "元に戻す" })).toBeTruthy();
     });
 

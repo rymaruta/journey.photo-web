@@ -86,8 +86,8 @@ export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin
     } else if (pending || (slugs.length > 0 && !loaded && pins.length === 0)) {
         body = <LoadingState kind="rows" locale={L} />;
     } else if (failed) {
-        body = <ErrorState message={en ? "Couldn't load your saved spots." : "保存した場所を読み込めませんでした。"}
-                           onRetry={retry} retryLabel={en ? "Retry" : "再試行"} locale={L} />;
+        body = <ErrorState message={en ? "Couldn't load your saved spots." : "行きたい場所を読み込めませんでした。"}
+                           onRetry={retry} locale={L} />;
     } else if (total === 0) {
         body = <EmptyState
             title={en ? "Nothing to show on the map" : "地図に出せる場所がありません"}

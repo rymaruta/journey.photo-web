@@ -11,6 +11,7 @@ import { publicImageUrl } from "../../lib/utils/seo";
 import { ROUTES } from "../../lib/routes";
 import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
 import { isBehindPriorityOverlay } from "../../lib/hooks/useFocusTrap";
+import { HIT_44 } from "../components/chipStyles";
 
 /** 関連写真のサムネを並べる数。これを超えたぶんは「+N」に畳む（モックと同じ） */
 const RELATED_SHOWN = 3;
@@ -217,7 +218,8 @@ export default function MapPhotoSheet({
                                 ref={closeRef}
                                 onClick={onClose}
                                 aria-label={en ? "Close" : "閉じる"}
-                                className="flex-shrink-0 -m-1 p-1 rounded-full text-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                                // 2026-12-21 判断: 見た目の丸は 32px のまま、押せる所だけ 44（`HIT_44`）
+                                className={`flex-shrink-0 -m-1 p-1 rounded-full text-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${HIT_44}`}
                                 style={{ minWidth: "32px", minHeight: "32px", touchAction: "manipulation" }}
                             >
                                 <XMarkIcon className="w-5 h-5 mx-auto" />
@@ -322,7 +324,7 @@ export default function MapPhotoSheet({
                             <button
                                 onClick={() => go(-1)}
                                 aria-label={en ? "Previous photo" : "前の写真"}
-                                className="rounded-full text-white/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                                className={`rounded-full text-white/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${HIT_44}`}
                                 style={{ minWidth: "32px", minHeight: "32px", touchAction: "manipulation" }}
                             >
                                 <ChevronLeftIcon className="w-4 h-4 mx-auto" />
@@ -338,7 +340,7 @@ export default function MapPhotoSheet({
                             <button
                                 onClick={() => go(1)}
                                 aria-label={en ? "Next photo" : "次の写真"}
-                                className="rounded-full text-white/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                                className={`rounded-full text-white/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${HIT_44}`}
                                 style={{ minWidth: "32px", minHeight: "32px", touchAction: "manipulation" }}
                             >
                                 <ChevronRightIcon className="w-4 h-4 mx-auto" />

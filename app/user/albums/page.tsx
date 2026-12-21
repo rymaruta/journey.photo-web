@@ -368,8 +368,7 @@ export default function AlbumsPage() {
                         <ErrorState
                             message={loadError}
                             onRetry={() => { setLoadError(""); void load(); }}
-                            retryLabel="もう一度読み込む"
-                            locale={locale === "en" ? "en" : "ja"}
+                                                        locale={locale === "en" ? "en" : "ja"}
                         />
                     </div>
                 )}

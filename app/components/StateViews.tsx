@@ -11,7 +11,7 @@ import { BTN_FILL, BTN_LINE } from "./buttonStyles";
  * 以前は画面ごとに書いていて、同じ「読めなかった」が 12px の灰の1行だったり、赤の帯だったり、
  * 回転する輪だったりした。どの画面でも同じ並びにする——
  *
- *     失敗        灰の三角 → 明朝 20 の見出し（任意）→ 15 の説明 → 44 の線の「もう一度試す」
+ *     失敗        灰の三角 → 明朝 20 の見出し（任意）→ 15 の説明 → 44 の線の「もう一度」
  *     空          明朝 20 の見出し（任意）→ 15 の説明 → 一手（任意・真鍮の塗りに墨の字）
  *     読み込み中  中身と同じ形の灰の骨組み。0.3 秒より早く読めたら出さない。光は流さない
  *
@@ -98,7 +98,7 @@ export function ErrorState({ title, message, onRetry, retryLabel, busy = false, 
     /** 見出しの段（画面の題になるときは 1） */
     headingLevel?: number;
     message: React.ReactNode;
-    /** 無ければ「もう一度試す」を出さない（勝手に取り直す画面など） */
+    /** 無ければ「もう一度」を出さない（勝手に取り直す画面など） */
     onRetry?: () => void;
     retryLabel?: string;
     /** 読み直している最中は押せない（続けて押すと古い答えが新しい答えを上書きする） */
@@ -120,7 +120,7 @@ export function ErrorState({ title, message, onRetry, retryLabel, busy = false, 
                     className={`mt-1 ${STATE_RETRY_CLASS}`}
                     style={{ touchAction: "manipulation" }}
                 >
-                    {retryLabel ?? (locale === "en" ? "Try again" : "もう一度試す")}
+                    {retryLabel ?? (locale === "en" ? "Try again" : "もう一度")}
                 </button>
             )}
         </div>

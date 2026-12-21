@@ -185,7 +185,7 @@ describe("TimelineFeed（フォロー中を1枚ずつ）", () => {
         follow.fetch.mockRejectedValueOnce(new Error("500")).mockResolvedValueOnce(new Set(["A"]));
         render(<Feed />);
         expect(await screen.findByText("フォロー中の人を読み込めませんでした。")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度試す" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         await waitFor(() => expect(postIds()).toEqual(["a-new", "a-old"]));
     });
 
@@ -202,7 +202,7 @@ describe("TimelineFeed（フォロー中を1枚ずつ）", () => {
         photosState.current = { photos: [], loading: false, loaded: false, failed: true, retry };
         render(<Feed />);
         expect(await screen.findByText("読み込めませんでした")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度試す" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         expect(retry).toHaveBeenCalledTimes(1);
     });
 

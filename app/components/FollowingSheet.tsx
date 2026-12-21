@@ -176,7 +176,6 @@ export default function FollowingSheet({ userId, kind, locale, onClose, openerRe
                         <ErrorState
                             message={en ? "Couldn't load the list." : "一覧を読み込めませんでした"}
                             onRetry={() => setReload((n) => n + 1)}
-                            retryLabel={en ? "Retry" : "もう一度試す"}
                             locale={locale}
                         />
                     )}
