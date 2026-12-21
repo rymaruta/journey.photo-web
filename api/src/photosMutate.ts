@@ -78,6 +78,9 @@ export function pickEditableFields(
     return out;
 }
 
+/** 持ち主だけが書き換えられる項目（管理者でも、ほかの人の写真では触れない） */
+export const OWNER_ONLY_KEYS = ["title", "description", "location", "category", "date", "tags", "exif"] as const;
+
 export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const id = event.pathParameters?.id;
     if (!id) {
@@ -131,6 +134,13 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         //   - **変えた項目だけを見る**——保存済みの文で断ると、その写真を非公開にする保存まで止まる
         //   - 見るのは保存する形（整えたあと）。題・説明・撮影地・カテゴリ・タグ
         //   - **管理者も見る**（api-user は管理者を言葉の判定から外していない。外すのは枚数の上限だけ）
+        // **管理者がほかの人の写真に触れるのは、公開とおすすめだけ**（2026-12-21 ひゃんさん承認「まかせる」。
+        // Web の管理画面を消したときに狭めた）。ほかの人の写真はその人のもの（CLAUDE.md「他人の写真は、その人のもの」）。
+        // 題・説明・撮影地などは持ち主だけが直す。アプリの管理画面が送るのは published と featured だけ
+        const othersPhoto = !ownerId || ownerId !== callerId;
+        if (othersPhoto && OWNER_ONLY_KEYS.some((k) => k in body && body[k] !== undefined)) {
+            return jsonError(403, "ほかの人の写真は、公開とおすすめだけ変えられます");
+        }
         const fields = pickEditableFields(body, { admin: isAdmin(event) });
         const changedText = ["title", "description", "location", "category", "tags"]
             .filter((k) => k in fields && !sameStoredValue(fields[k], (photo as Record<string, unknown>)[k]))
