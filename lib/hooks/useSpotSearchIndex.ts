@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { SpotSearchRow } from "../utils/spots";
 
 /**
@@ -36,13 +36,17 @@ export function loadSpotSearchIndex(): Promise<SpotSearchRow[] | null> {
 /**
  * 語が入っていれば索引を返す（届くまでは `rows: null`）。
  * `pending` は「語はあるが、索引を待っている」——失敗したらその語では待たない
- * （待ち続けると「探しています…」が消えない）
+ * （待ち続けると「探しています…」が消えない）。
+ * `failed` は「語はあるが、その語で取りに行って読めなかった」。`retry` で同じ語のまま取り直す
+ * （2026-12-21 判断: さがすの観光スポットの節が、読めないと黙って消えていた。失敗の形と「もう一度」を出すため）
  */
-export function useSpotSearchIndex(query: string): { rows: SpotSearchRow[] | null; pending: boolean } {
+export function useSpotSearchIndex(query: string): { rows: SpotSearchRow[] | null; pending: boolean; failed: boolean; retry: () => void } {
     const q = query.trim();
     const [rows, setRows] = useState<SpotSearchRow[] | null>(null);
     /** 取りに行って失敗した語（その語では待たない。打ち足せば取り直す） */
     const [failedFor, setFailedFor] = useState<string | null>(null);
+    /** 「もう一度」を押した回数（同じ語のまま取り直すきっかけ） */
+    const [attempt, setAttempt] = useState(0);
     // **語が変わるたびに見直す**（失敗は控えないので、打ち足せば取り直す）。
     // 取れたあとは `rows` があるので何もしない
     useEffect(() => {
@@ -53,6 +57,11 @@ export function useSpotSearchIndex(query: string): { rows: SpotSearchRow[] | nul
             if (r) setRows(r); else setFailedFor(q);
         });
         return () => { alive = false; };
-    }, [q, rows]);
-    return { rows, pending: !!q && !rows && failedFor !== q };
+    }, [q, rows, attempt]);
+    const retry = useCallback(() => {
+        setFailedFor(null);
+        setAttempt((n) => n + 1);
+    }, []);
+    const failed = !!q && !rows && failedFor === q;
+    return { rows, pending: !!q && !rows && !failed, failed, retry };
 }
