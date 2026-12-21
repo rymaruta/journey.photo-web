@@ -1124,6 +1124,9 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `comments#${id}` } }));
             // いいねした人の一覧（`likers#<id>`・`likers.ts`）。人の id の並びなので写真と一緒に消す
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `likers#${id}` } }));
+            // 一緒に行った人（`companions#<id>`・`companions.ts`・2026-12-21）。人の id の並びなので写真と一緒に消す。
+            // 相手あての確認待ち（`companionreq#`）は、読むときに写真の側が無いものを落とす
+            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `companions#${id}` } }));
         } catch (e) {
             console.error(`deleteMyPhoto: comments delete failed for ${id}:`, e);
             return jsonError(500, "削除に失敗しました。時間をおいてもう一度お試しください");

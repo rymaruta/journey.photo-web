@@ -553,6 +553,37 @@ export function visibleUnread(
     }).length;
 }
 
+/**
+ * 端末の知らせの種類の名前（2026-12-21・最高の案 21b・ひゃんさんの「まかせる」）。アプリの
+ * `NotificationActions.Category` に同じ名前があり、知らせを押さえると、その場で返すボタンが出る。
+ * 名前は表に出ない（`aps.category`）。古いアプリは名前を知らないので、ボタン無しのいつもの知らせのまま
+ */
+export const PUSH_CATEGORIES = {
+    /** コメント、コメントへの返信、コメントで呼ばれた: 返信、コメントにいいね、写真を開く */
+    comment: "JP_COMMENT",
+    /** フォローされた: フォローを返す、プロフィールを開く */
+    follow: "JP_FOLLOW",
+    /** メッセージが届いた: 返信、会話を開く */
+    dm: "JP_DM",
+} as const;
+
+/**
+ * 知らせの種類の名前を選ぶ。**ボタンの先に要る値が揃っているときだけ**付ける
+ * （コメントは写真とコメントの id、フォローは相手の id）。揃っていなければ付けない＝ボタンの無い知らせ
+ */
+export function pushCategory(notif: Pick<Notif, "type" | "photoId" | "commentId" | "byId">): string | undefined {
+    switch (notif.type) {
+        case "comment":
+        case "commentreply":
+        case "commentmention":
+            return notif.photoId && notif.commentId ? PUSH_CATEGORIES.comment : undefined;
+        case "follow":
+            return notif.byId ? PUSH_CATEGORIES.follow : undefined;
+        default:
+            return undefined;
+    }
+}
+
 async function deliverPush(ownerId: string, notif: Notif, storedUnread?: unknown, items?: unknown): Promise<void> {
     if (!apnsConfigured()) return;
     if (!PUSH_READY_TYPES.has(notif.type)) return;
@@ -561,6 +592,7 @@ async function deliverPush(ownerId: string, notif: Notif, storedUnread?: unknown
         minPushKeys: PUSH_MIN_KEYS[notif.type] ?? 1,
         locKey: LOC_KEYS[notif.type],
         locArgs: [notif.byName],
+        category: pushCategory(notif),
         // 押したときの行き先。**写真が無い通知（follow）もある**
         data: {
             type: notif.type,
@@ -659,6 +691,7 @@ export async function pushDmMessage(ownerId: string, p: { byName: string; byId: 
     await sendToDevices(ownerId, undefined, {
         locKey: LOC_KEYS.dm,
         locArgs: [p.byName],
+        category: PUSH_CATEGORIES.dm,
         data: { type: "dm", convId: p.convId, byId: p.byId },
     });
 }
@@ -672,7 +705,7 @@ export async function pushDmMessage(ownerId: string, p: { byName: string; byId: 
 async function sendToDevices(
     ownerId: string,
     bell: { unread?: unknown; items?: unknown } | undefined,
-    message: { locKey: string; locArgs: string[]; data: Record<string, string>; minPushKeys?: number },
+    message: { locKey: string; locArgs: string[]; data: Record<string, string>; minPushKeys?: number; category?: string },
     // 読み済みのもの（読み直さない）。`tokens` を渡したら、それだけに送る（夜に止めた端末を外した残り）
     read: { row?: DeviceRow; tokens?: string[]; hidden?: Set<string> } = {},
 ): Promise<void> {
@@ -704,6 +737,7 @@ async function sendToDevices(
             locArgs: message.locArgs,
             badge,
             data: message.data,
+            ...(message.category ? { category: message.category } : {}),
         });
         // **無効だった宛先だけ外す**（送信の失敗では外さない）
         if (result.invalid.length > 0) await forgetTokens(ownerId, result.invalid);
