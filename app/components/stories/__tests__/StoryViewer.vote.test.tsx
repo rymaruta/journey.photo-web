@@ -19,7 +19,6 @@ const mockUserFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
     userPublicFetch: vi.fn(async () => ({ ok: true, json: async () => ({ followers: 0, following: 0 }) })),
     // サーバーの文言を出す（常に fallback を返すモックだと、応答を無視する変異が通る）

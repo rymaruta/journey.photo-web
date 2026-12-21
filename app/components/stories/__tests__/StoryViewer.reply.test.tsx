@@ -13,7 +13,6 @@ const mockUserFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
     // **列挙のモックに漏れがあると、そこで throw する。**
     // ブロックが `noteFollowSevered` → `loadCounts` → `userPublicFetch` を
