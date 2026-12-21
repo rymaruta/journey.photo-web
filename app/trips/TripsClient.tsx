@@ -1,15 +1,18 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import SignUpLoginLinks from "../components/SignUpLoginLinks";
-import { MapIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import LeaveUnsavedSheet, { type LeaveKind } from "../components/LeaveUnsavedSheet";
+import { ChevronDownIcon, ChevronUpIcon, MapIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
-import { useTripPlans, type TripPlan, type TripItem } from "../../lib/hooks/useTripPlans";
+import { useTripPlans, type TripDay, type TripPlan, type TripItem } from "../../lib/hooks/useTripPlans";
 import { ROUTES } from "../../lib/routes";
-import { collectEntries } from "../../lib/utils/collections";
+import { collectEntries, collectionPath } from "../../lib/utils/collections";
 import { parseSavedKey, dedupeSavedKeys } from "../../lib/utils/savedSpotKey";
 import type { SpotRef } from "../../lib/data/spotLink";
 import { formatStoredDateTime } from "../../lib/utils/photoDate";
@@ -51,6 +54,38 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
     const [openId, setOpenId] = React.useState<string | null>(null);
     const [newTitle, setNewTitle] = React.useState("");
 
+    /**
+     * **並べた日程を、保存しないまま黙って消さない**（2026-12-21）。閉じる、別のプランを開く、作る、
+     * リンクで離れる前に一度聞く。`dirty` は開いている編集（`PlanEditor`）が知らせる（開くのはいつも1つ）
+     */
+    const router = useRouter();
+    const [dirty, setDirty] = React.useState(false);
+    const [asking, setAsking] = React.useState<{ kind: LeaveKind; go: () => void } | null>(null);
+    // 開いているプランを保存している間。結果が出るまで、閉じる、離れるも待たせる
+    const saving = openId !== null && busy === openId;
+    const guard = (kind: LeaveKind, go: () => void) => {
+        if (dirty) setAsking({ kind, go });
+        else go();
+    };
+    // **離れるリンクは、場所の名前だけではない**（光の時刻の札、上のメニュー、下のタブ）。1つずつ包むと
+    // 必ず漏れるので、この頁の外へ出るリンクを押したところでまとめて受ける
+    React.useEffect(() => {
+        if (!dirty) return;
+        const onClick = (e: MouseEvent) => {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+            if (!a || (a.target && a.target !== "_self")) return;   // 別のタブで開くなら、この画面は残る
+            const to = new URL(a.href, window.location.href);
+            if (to.origin !== window.location.origin) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (saving) return;
+            setAsking({ kind: "continue", go: () => router.push(to.pathname + to.search + to.hash) });
+        };
+        document.addEventListener("click", onClick, true);
+        return () => document.removeEventListener("click", onClick, true);
+    }, [dirty, saving, router]);
+
     if (!authLoading && !isAuthenticated) {
         return (
             <Shell en={en} count={null}>
@@ -66,6 +101,7 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
     const onCreate = async () => {
         const title = newTitle.trim();
         if (!title) return;
+        // 作れたら新しいプランを開く＝いま開いている日程は閉じる（押す前に聞いてある）
         const made = await create(title);
         if (made) { setNewTitle(""); setOpenId(made.planId); }
     };
@@ -102,7 +138,7 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
                 />
                 <button
                     type="button"
-                    onClick={() => void onCreate()}
+                    onClick={() => guard("continue", () => void onCreate())}
                     disabled={busy !== null || !newTitle.trim()}
                     className="shrink-0 rounded-full bg-accent-fill text-ink px-4 text-sm font-semibold ring-1 ring-accent hover:brightness-110 disabled:opacity-60 transition inline-flex items-center gap-1"
                     style={{ touchAction: "manipulation", minHeight: 44 }}
@@ -144,7 +180,12 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
                             spots={spots}
                             open={openId === plan.planId}
                             busy={busy !== null}
-                            onToggle={() => setOpenId((id) => (id === plan.planId ? null : plan.planId))}
+                            saving={saving}
+                            onToggle={() => {
+                                const next = openId === plan.planId ? null : plan.planId;
+                                guard(next === null ? "close" : "continue", () => setOpenId(next));
+                            }}
+                            onDirtyChange={setDirty}
                             onUpdate={update}
                             onRemove={remove}
                         />
@@ -152,6 +193,13 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
                 </ul>
                 </>
             )}
+            <LeaveUnsavedSheet
+                open={asking !== null}
+                kind={asking?.kind}
+                locale={en ? "en" : "ja"}
+                onLeave={() => { const go = asking?.go; setAsking(null); go?.(); }}
+                onStay={() => setAsking(null)}
+            />
         </Shell>
     );
 }
@@ -161,14 +209,18 @@ function countItems(plan: TripPlan): number {
     return plan.days.reduce((n, d) => n + d.items.length, 0);
 }
 
-function PlanCard({ en, me, plan, spots, open, busy, onToggle, onUpdate, onRemove }: {
+function PlanCard({ en, me, plan, spots, open, busy, saving, onToggle, onDirtyChange, onUpdate, onRemove }: {
     en: boolean;
     /** ログインしている人（共有したプランで、作った人か仲間かを分ける） */
     me?: string | null;
     plan: TripPlan;
     spots: Record<string, SpotRef>;
     open: boolean;
+    /** 何かを書き込んでいる（どのプランでも） */
     busy: boolean;
+    /** 開いているプランを保存している */
+    saving: boolean;
+    onDirtyChange: (dirty: boolean) => void;
     onUpdate: ReturnType<typeof useTripPlans>["update"];
     onRemove: ReturnType<typeof useTripPlans>["remove"];
     onToggle: () => void;
@@ -184,6 +236,7 @@ function PlanCard({ en, me, plan, spots, open, busy, onToggle, onUpdate, onRemov
                 <button
                     type="button"
                     onClick={onToggle}
+                    disabled={saving}
                     aria-expanded={open}
                     className="flex-1 min-w-0 text-left"
                     style={{ touchAction: "manipulation", minHeight: 44 }}
@@ -244,7 +297,10 @@ function PlanCard({ en, me, plan, spots, open, busy, onToggle, onUpdate, onRemov
                 </div>
             )}
 
-            {open && <PlanEditor en={en} plan={plan} spots={spots} busy={busy} onUpdate={onUpdate} />}
+            {open && (
+                <PlanEditor en={en} plan={plan} spots={spots} busy={busy} saving={saving}
+                            onDirtyChange={onDirtyChange} onUpdate={onUpdate} />
+            )}
         </li>
     );
 }
@@ -273,16 +329,18 @@ function period(plan: TripPlan, locale: "ja" | "en"): string {
 }
 
 /** 日程の編集。**保存は明示的**（打つたびにサーバーへ送らない） */
-function PlanEditor({ en, plan, spots, busy, onUpdate }: {
+function PlanEditor({ en, plan, spots, busy, saving, onDirtyChange, onUpdate }: {
     en: boolean;
     plan: TripPlan;
     spots: Record<string, SpotRef>;
     busy: boolean;
+    saving: boolean;
+    onDirtyChange: (dirty: boolean) => void;
     onUpdate: ReturnType<typeof useTripPlans>["update"];
 }) {
-    const { photos } = usePhotos();
+    const { photos, loaded: photosLoaded, failed: photosFailed, retry: retryPhotos } = usePhotos();
     const { isAuthenticated, loading: authLoading } = useAuth();
-    const { slugs } = useSavedSpots(isAuthenticated, authLoading);
+    const { slugs, pending: savedPending, failed: savedFailed, retry: retrySaved } = useSavedSpots(isAuthenticated, authLoading);
     const [days, setDays] = React.useState(plan.days);
     const [start, setStart] = React.useState(plan.startDate ?? "");
     const [end, setEnd] = React.useState(plan.endDate ?? "");
@@ -292,16 +350,21 @@ function PlanEditor({ en, plan, spots, busy, onUpdate }: {
      *
      * 持ち越すと、別のタブで直したぶんを打ち消す形で保存できてしまう
      * （`/user/edit` が同じ理由で「変えた項目だけ送る」にしている）。
+     *
+     * **見るのは中身。** 一覧は書き込みのたびに新しい入れ物で届くので、`plan` が替わったことだけを
+     * 見ると、別のプランを消しただけで、いま並べている途中の日程が黙って消える（2026-12-21）
      */
+    const server = JSON.stringify({ days: plan.days, start: plan.startDate ?? "", end: plan.endDate ?? "" });
     React.useEffect(() => {
-        setDays(plan.days);
-        setStart(plan.startDate ?? "");
-        setEnd(plan.endDate ?? "");
-    }, [plan]);
+        const now = JSON.parse(server) as { days: TripDay[]; start: string; end: string };
+        setDays(now.days);
+        setStart(now.start);
+        setEnd(now.end);
+    }, [server]);
 
+    const locations = React.useMemo(() => new Map(collectEntries(photos, "location").map((e) => [e.slug, e])), [photos]);
     /** 「行きたい場所」から選べる候補（公式スポットと撮影地の両方） */
     const choices = React.useMemo(() => {
-        const bySlug = new Map(collectEntries(photos, "location").map((e) => [e.slug, e]));
         const out: { value: string; label: string }[] = [];
         for (const key of dedupeSavedKeys(slugs)) {
             const parsed = parseSavedKey(key);
@@ -312,14 +375,57 @@ function PlanEditor({ en, plan, spots, busy, onUpdate }: {
                 if (hit) out.push({ value: `spot:${hit[0]}`, label: hit[1].name });
                 continue;
             }
-            const entry = bySlug.get(parsed.slug);
+            const entry = locations.get(parsed.slug);
             if (entry) out.push({ value: `location:${parsed.slug}`, label: entry.label });
         }
         return out;
-    }, [slugs, spots, photos]);
+    }, [slugs, spots, locations]);
+    /**
+     * 候補の様子。**「まだ」「聞けなかった」「0件」を混ぜない**——読み込み中でも
+     * 「先に『行きたい場所』に保存してください」と言っていた（2026-12-21）。
+     * 保存した撮影地の名前は写真の一覧から引くので、保存はあるのに1つも引けない間は、そちらの様子で言う
+     */
+    const unnamed = choices.length === 0 && slugs.length > 0;
+    const choicesFailed = savedFailed || (unnamed && !photosLoaded && photosFailed);
+    const choicesPending = !choicesFailed && (savedPending || (unnamed && !photosLoaded));
+    const choicePrompt = choicesPending
+        ? (en ? "Loading your saved places…" : "行きたい場所を読み込み中…")
+        : choicesFailed
+            ? (en ? "Couldn't load your saved places" : "行きたい場所を読み込めませんでした")
+            : choices.length > 0
+                ? (en ? "Add a saved place…" : "行きたい場所から追加…")
+                : unnamed
+                    ? (en ? "None of your saved places can be added" : "いま並べられる場所がありません")
+                    : (en ? "Save places first" : "先に「行きたい場所」に保存してください");
 
-    const dirty = JSON.stringify({ days, start, end })
-        !== JSON.stringify({ days: plan.days, start: plan.startDate ?? "", end: plan.endDate ?? "" });
+    const dirty = JSON.stringify({ days, start, end }) !== server;
+    React.useEffect(() => {
+        onDirtyChange(dirty);
+        return () => onDirtyChange(false);
+    }, [dirty, onDirtyChange]);
+
+    /** 動かしたあと、同じ場所のボタンへフォーカスを連れて行く（置き去りにすると、続けて押したとき別の場所が動く） */
+    const rootRef = React.useRef<HTMLDivElement>(null);
+    const focusNext = React.useRef<string[] | null>(null);
+    React.useEffect(() => {
+        const keys = focusNext.current;
+        focusNext.current = null;
+        for (const key of keys ?? []) {
+            const btn = rootRef.current?.querySelector<HTMLButtonElement>(`[data-move="${key}"]`);
+            if (btn && !btn.disabled) { btn.focus(); return; }
+        }
+    }, [days]);
+    const moveItem = (di: number, ii: number, step: -1 | 1) => {
+        const to = ii + step;
+        // 端まで動いたら、押していた側は押せなくなるので反対側へ
+        focusNext.current = step < 0 ? [`${di}-${to}-up`, `${di}-${to}-down`] : [`${di}-${to}-down`, `${di}-${to}-up`];
+        setDays((prev) => prev.map((d, i) => {
+            if (i !== di || to < 0 || to >= d.items.length) return d;
+            const items = [...d.items];
+            [items[ii], items[to]] = [items[to], items[ii]];
+            return { ...d, items };
+        }));
+    };
 
     const addItem = (dayIndex: number, value: string) => {
         const [kind, id] = splitChoice(value);
@@ -331,7 +437,10 @@ function PlanEditor({ en, plan, spots, busy, onUpdate }: {
     };
 
     return (
-        <div className="border-t border-line px-4 py-3 flex flex-col gap-3">
+        <div ref={rootRef} className="border-t border-line px-4 py-3" aria-busy={saving || undefined}>
+            {/* **保存している間は、日程を触らせない**（送った後の直しは、返ってきた一覧に置き換わって消える） */}
+            <fieldset disabled={saving} className={`m-0 p-0 border-0 min-w-0 flex flex-col gap-3 transition-opacity${saving ? " opacity-60" : ""}`}>
+            <legend className="sr-only">{en ? "Itinerary" : "日程"}</legend>
             <div className="flex gap-2 flex-wrap">
                 <DateField en={en} planId={plan.planId} which="start" value={start} onChange={setStart} />
                 <DateField en={en} planId={plan.planId} which="end" value={end} onChange={setEnd} />
@@ -370,18 +479,16 @@ function PlanEditor({ en, plan, spots, busy, onUpdate }: {
                             ) : (
                                 <ul className="flex flex-col gap-1 mb-2">
                                     {day.items.map((item, ii) => (
-                                        <li key={ii} className="flex items-center gap-2">
-                                            <span className="flex-1 min-w-0 truncate text-sm">{itemLabel(item, spots)}</span>
-                                            <button
-                                                type="button"
-                                                onClick={() => setDays((prev) => prev.map((d, i) => (i !== di ? d : { ...d, items: d.items.filter((_, k) => k !== ii) })))}
-                                                aria-label={en ? `Remove ${itemLabel(item, spots)}` : `「${itemLabel(item, spots)}」を外す`}
-                                                className="shrink-0 rounded-full px-2 text-xs bg-surface ring-1 ring-white/15 text-white/70 hover:bg-white/15 transition inline-flex items-center"
-                                                style={{ touchAction: "manipulation", minHeight: 44 }}
-                                            >
-                                                <TrashIcon className="w-4 h-4" aria-hidden />
-                                            </button>
-                                        </li>
+                                        <ItemRow
+                                            key={ii}
+                                            en={en}
+                                            label={itemLabel(item, spots)}
+                                            href={itemHref(item, spots, locations)}
+                                            moveKey={`${di}-${ii}`}
+                                            onUp={ii > 0 ? () => moveItem(di, ii, -1) : null}
+                                            onDown={ii < day.items.length - 1 ? () => moveItem(di, ii, 1) : null}
+                                            onRemove={() => setDays((prev) => prev.map((d, i) => (i !== di ? d : { ...d, items: d.items.filter((_, k) => k !== ii) })))}
+                                        />
                                     ))}
                                 </ul>
                             )}
@@ -394,15 +501,11 @@ function PlanEditor({ en, plan, spots, busy, onUpdate }: {
                                 id={`add-${plan.planId}-${di}`}
                                 value=""
                                 onChange={(e) => { addItem(di, e.target.value); e.currentTarget.value = ""; }}
-                                disabled={choices.length === 0}
+                                disabled={choicesPending || choicesFailed || choices.length === 0}
                                 className="w-full rounded-full bg-surface-2 ring-1 ring-line-strong px-3 text-sm text-white disabled:opacity-60"
                                 style={{ minHeight: 44 }}
                             >
-                                <option value="">
-                                    {choices.length === 0
-                                        ? (en ? "Save places first" : "先に「行きたい場所」に保存してください")
-                                        : (en ? "Add a saved place…" : "行きたい場所から追加…")}
-                                </option>
+                                <option value="">{choicePrompt}</option>
                                 {choices.map((c) => (
                                     <option key={c.value} value={c.value}>{c.label}</option>
                                 ))}
@@ -410,6 +513,20 @@ function PlanEditor({ en, plan, spots, busy, onUpdate }: {
                         </li>
                     ))}
                 </ol>
+            )}
+
+            {/* 失敗は日の数だけ並べず、ここで1回だけ言う */}
+            {choicesFailed && days.length > 0 && (
+                <p role="alert" className="m-0 text-xs text-danger">
+                    {en ? "Couldn't load your saved places. " : "行きたい場所を読み込めませんでした。"}
+                    <button
+                        type="button"
+                        onClick={() => { if (savedFailed) retrySaved(); if (photosFailed) retryPhotos(); }}
+                        className={`underline text-white/80 hover:text-white ${HIT_44}`}
+                    >
+                        {en ? "Try again" : "もう一度"}
+                    </button>
+                </p>
             )}
 
             <div className="flex gap-2 flex-wrap">
@@ -430,10 +547,55 @@ function PlanEditor({ en, plan, spots, busy, onUpdate }: {
                     className="rounded-full bg-accent-fill text-ink px-4 text-xs font-semibold ring-1 ring-accent hover:brightness-110 disabled:opacity-60 transition"
                     style={{ touchAction: "manipulation", minHeight: 44 }}
                 >
-                    {en ? "Save" : "保存"}
+                    {saving ? (en ? "Saving…" : "保存中…") : (en ? "Save" : "保存")}
                 </button>
             </div>
+            </fieldset>
         </div>
+    );
+}
+
+/** 日程の1か所。名前（頁があればリンク）と、上へ、下へ、外す。どれも押せる所は 44 */
+function ItemRow({ en, label, href, moveKey, onUp, onDown, onRemove }: {
+    en: boolean;
+    label: string;
+    href: string | null;
+    /** 動かしたあとにフォーカスを連れて行くための印（`moveItem`） */
+    moveKey: string;
+    /** 先頭と末尾は、動かせない側が `null`（押せない） */
+    onUp: (() => void) | null;
+    onDown: (() => void) | null;
+    onRemove: () => void;
+}) {
+    const button = "shrink-0 rounded-full text-xs bg-surface ring-1 ring-white/15 text-white/70 enabled:hover:bg-white/15 disabled:opacity-25 transition inline-flex items-center justify-center";
+    const size = { touchAction: "manipulation", minWidth: 44, minHeight: 44 } as const;
+    return (
+        <li className="flex items-center gap-1.5">
+            {href ? (
+                <Link
+                    href={href}
+                    prefetch={false}
+                    className="flex-1 min-w-0 inline-flex items-center text-sm text-link hover:text-white"
+                    style={{ touchAction: "manipulation", minHeight: 44 }}
+                >
+                    <span className="line-clamp-2 wrap-anywhere">{label}</span>
+                </Link>
+            ) : (
+                <span className="flex-1 min-w-0 text-sm line-clamp-2 wrap-anywhere">{label}</span>
+            )}
+            <button type="button" onClick={onUp ?? undefined} disabled={!onUp} data-move={`${moveKey}-up`}
+                aria-label={en ? `Move ${label} up` : `「${label}」を上へ`} className={button} style={size}>
+                <ChevronUpIcon className="w-4 h-4" aria-hidden />
+            </button>
+            <button type="button" onClick={onDown ?? undefined} disabled={!onDown} data-move={`${moveKey}-down`}
+                aria-label={en ? `Move ${label} down` : `「${label}」を下へ`} className={button} style={size}>
+                <ChevronDownIcon className="w-4 h-4" aria-hidden />
+            </button>
+            <button type="button" onClick={onRemove}
+                aria-label={en ? `Remove ${label}` : `「${label}」を外す`} className={button} style={size}>
+                <TrashIcon className="w-4 h-4" aria-hidden />
+            </button>
+        </li>
     );
 }
 
@@ -459,6 +621,19 @@ export function itemLabel(item: TripItem, spots: Record<string, SpotRef>): strin
     } catch {
         return item.slug;
     }
+}
+
+/**
+ * 項目の頁。**頁があると分かるものだけ**リンクにする（`/saved-spots` と同じ判断）——台帳から下りた
+ * 観光スポットと、写真が1枚も無くなった撮影地は、押した先に頁が無い
+ */
+export function itemHref(item: TripItem, spots: Record<string, SpotRef>, locations: ReadonlyMap<string, unknown>): string | null {
+    if (item.kind === "spot") {
+        const slug = spots[item.spotId]?.slug;
+        return slug ? `${ROUTES.SPOTS}/${encodeURIComponent(slug)}` : null;
+    }
+    const slug = itemLabel(item, spots);   // 保存した鍵は `%E3…` の形のことがある
+    return locations.has(slug) ? collectionPath("location", slug) : null;
 }
 
 function DateField({ en, planId, which, value, onChange }: {
