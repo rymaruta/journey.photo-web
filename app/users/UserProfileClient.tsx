@@ -22,7 +22,7 @@ import { StarIcon as StarIconOutline } from "@heroicons/react/24/outline";
 import { useLocale } from "../i18n/context";
 import { useToast } from "../../lib/hooks/useToast";
 import type { Photo } from "@/lib/data/photos";
-import { photoOwnTitle, fallbackPhotoTitle } from "@/lib/utils/photoTitle";
+import { fallbackPhotoTitle } from "@/lib/utils/photoTitle";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { HIT_44, HIT_44_AREA } from "../components/chipStyles";
 import { log } from "../../lib/utils/log";

@@ -9,22 +9,17 @@
 //  - `SpotWantsLine`: 撮影スポットの頁の題の下に1行「今月の行きたい 1,284 · 全国1位」
 //  - `AreaWantsTop`: 県の一覧の頭に「今月いちばん行きたい」3つ（並びの既定は変えない）
 //  （トップの上位の並びは置かない——iOS に無く、入口を増やさない・2026-11-11 確かめ役の指摘 9）
-//
-// 2026-12-21 判断: 数が届いてから行が入ると、下の本文が押し下がっていた（頁の行で約26px、県の頭で約200px）。
-// 読み終えるまでは同じ高さの場所を取り（中身は見せない・読み上げない）、数が無いと分かったら畳む
 
 import React from "react";
 import Link from "next/link";
 import { useLocale } from "../i18n/context";
-import { useSpotWantsState, wantCount } from "../../lib/utils/spotWants";
+import { useSpotWants, wantCount } from "../../lib/utils/spotWants";
 
 export function SpotWantsLine({ slug }: { slug: string }) {
     const { locale } = useLocale();
     const en = locale === "en";
-    const { pending, file } = useSpotWantsState();
+    const file = useSpotWants();
     const hit = file?.spots.find((s) => s.slug === slug);
-    // 読み終えるまでは、行と同じ高さ（mt-2 と 18px の行）を取っておく
-    if (pending) return <p aria-hidden="true" className="m-0 mt-2" style={{ minHeight: "18px" }} data-testid="spot-wants-line-pending" />;
     if (!hit) return null;
     return (
         <p className="m-0 mt-2 flex items-baseline gap-2 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="spot-wants-line">
@@ -42,25 +37,12 @@ export function SpotWantsLine({ slug }: { slug: string }) {
 export function AreaWantsTop({ spots }: { spots: readonly { slug: string; name: string; city?: string }[] }) {
     const { locale } = useLocale();
     const en = locale === "en";
-    const { pending, file } = useSpotWantsState();
+    const file = useSpotWants();
     const top = React.useMemo(() => {
         if (!file) return [];
         const here = new Map(spots.map((s) => [s.slug, s]));
         return file.spots.filter((w) => here.has(w.slug)).slice(0, 3).map((w) => ({ ...w, city: here.get(w.slug)!.city, name: here.get(w.slug)!.name }));
     }, [file, spots]);
-    // 読み終えるまでは、同じ形を見えないまま置いて高さを取る（並ぶのは多くて3つ。県の観光スポットが少なければその数）
-    if (pending) {
-        const rows = Math.min(3, spots.length);
-        if (rows === 0) return null;
-        return (
-            <div aria-hidden="true" className="mb-6 invisible" data-testid="area-wants-top-pending">
-                <p className="m-0 mb-2 eyebrow">{en ? "Most wanted this month" : "今月いちばん行きたい"}</p>
-                <div className="border-t border-line">
-                    {Array.from({ length: rows }, (_, i) => <div key={i} className="border-b border-line min-h-[52px]" />)}
-                </div>
-            </div>
-        );
-    }
     if (top.length === 0) return null;
     return (
         <section className="mb-6" aria-labelledby="area-wants-top" data-testid="area-wants-top">
