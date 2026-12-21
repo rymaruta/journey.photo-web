@@ -290,7 +290,8 @@ describe("レビューの直し（2026-10-11）", () => {
         const meta = await generateMetadata({ params: Promise.resolve({ slug: hit.spot.slug }) });
         // 代表写真（同じ写真の作例は除いた）＋作例 n 枚
         expect(String(meta.description)).toContain(`写真${n + 1}枚`);
-        expect(String((meta.title as { absolute?: string })?.absolute ?? "")).toContain("の写真と撮影の案内");
+        // 2026-12-21: 見どころのある頁は「〇〇の見どころと写真、撮影の案内」（`spotPageTitle`）
+        expect(String((meta.title as { absolute?: string })?.absolute ?? "")).toMatch(/の(見どころと)?写真(と|、)撮影の案内/);
         expect(String(meta.description)).not.toContain(`写真${n + 2}枚`);
         expect(`${String(meta.description)}${String((meta.title as { absolute?: string })?.absolute)}`).not.toContain("作例");
         const fs = await import("node:fs");
