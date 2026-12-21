@@ -47,7 +47,7 @@ export const MAX_SPOTS = 20;
  * 画面に出す注記（板の文言に、手を加えた旨を足したもの）。
  * 2026-10-11 判断: 「見込みは目安で…」の前に `VALUE_ADDED_NOTE`（Apple Weather の決まり）を続けて出す。
  */
-export const LIGHT_NOTE = `天気は外部の予報から。光の時刻はアプリで計算。${VALUE_ADDED_NOTE.ja}見込みは目安で、外れることがあります。`;
+export const LIGHT_NOTE = `天気は外部の予報から。おすすめの時間はアプリで計算。${VALUE_ADDED_NOTE.ja}見込みは目安で、外れることがあります。`;
 
 /** 本人の行（Pro の判定と知らせの設定だけ） */
 async function readProfileBits(uid: string): Promise<Record<string, unknown> | undefined> {
