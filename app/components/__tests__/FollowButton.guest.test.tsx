@@ -41,7 +41,10 @@ describe("FollowAction: 未ログイン", () => {
         fireEvent.click(b);
         const primary = await screen.findByTestId("follow-login-primary");
         const signup = screen.getByTestId("follow-login-signup");
-        await waitFor(() => expect(primary.getAttribute("href")).toContain("via=follow"));
+        // 戻り先は描いたあとに入る（`FollowLoginSheet` の `here`）。`via=follow` は戻り先が空のうちから付いているので、
+        // それを待っても待ったことにならず、混んだ機械で落ちた（2026-12-22）。戻り先の方を待つ
+        await waitFor(() => expect(primary.getAttribute("href")).toContain("next="));
+        expect(primary.getAttribute("href")).toContain("via=follow");
         expect(primary.getAttribute("href")!.startsWith(`/login?next=${encodeURIComponent(`/users/${T}`)}`)).toBe(true);
         expect(signup.getAttribute("href")!.startsWith(`/signup?next=${encodeURIComponent(`/users/${T}`)}`)).toBe(true);
         expect(signup.getAttribute("href")).toContain("via=follow");
