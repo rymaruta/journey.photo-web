@@ -243,7 +243,7 @@ const at = (file: string, n: ts.Node, sf: ts.SourceFile, text: string): Hit =>
  * 外国の地名の「・」は名前の一部。**表に載せた名前だけ**を除く（カタカナだけの文を広く通すと「カテゴリ・タグ」も通る）。
  * 地名の表そのもの（`placeName.ts`・`sunTimes.ts`）はファイルごと外している
  */
-const FOREIGN_NAMES = new Set<string>(["ボスニア・ヘルツェゴビナ"]);
+const FOREIGN_NAMES = new Set<string>(["ボスニア・ヘルツェゴビナ", "マウント・オーガスタス", "シュケリッグ・ヴィヒル"]);
 
 /** 行の頭の印（`<li>・{c}</li>`）。JSX の文で「・」が頭にあり、`li` の最初の子のときだけ */
 function isListMark(n: ts.Node, text: string): boolean {
