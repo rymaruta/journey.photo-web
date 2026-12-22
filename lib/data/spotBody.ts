@@ -121,31 +121,34 @@ export function buildSpotBodies(spots: readonly Spot[], samplesFile?: Readonly<S
 }
 
 /**
- * 実際に配る本文。**1回だけ作る**（台帳は起動の間に変わらない）。
+ * 台帳の配列ごとの本文と、綴りから引く表。**配列ごとに1回だけ作る**（`publishedVisibleOf` などと同じ形）。
  *
  * 2026-12-22: `spotBodyJson` が1件返すたびに全件を作り直していて、本番のビルド（7,250 件）が
- * 件数の2乗で遅くなっていた（1件 約0.3 秒）。綴りから引く表も一緒に持つ
+ * 件数の2乗で遅くなっていた（1件 約0.3 秒）
  */
-let bodiesCache: SpotBody[] | undefined;
-let bodyBySlugCache: Map<string, SpotBody> | undefined;
-export function spotBodies(): readonly SpotBody[] {
-    bodiesCache ??= buildSpotBodies(SPOTS);
-    return bodiesCache;
-}
-
-function spotBodyOf(slug: string): SpotBody | undefined {
-    if (!bodyBySlugCache) {
+type BodyIndex = { list: readonly SpotBody[]; bySlug: ReadonlyMap<string, SpotBody> };
+const bodyIndexCache = new WeakMap<readonly Spot[], BodyIndex>();
+function bodyIndexOf(spots: readonly Spot[]): BodyIndex {
+    let index = bodyIndexCache.get(spots);
+    if (!index) {
+        const list = buildSpotBodies(spots);
         const bySlug = new Map<string, SpotBody>();
         // 同じ綴りが2件あれば先の行（前の `find` と同じ）
-        for (const b of spotBodies()) if (!bySlug.has(b.slug)) bySlug.set(b.slug, b);
-        bodyBySlugCache = bySlug;
+        for (const b of list) if (!bySlug.has(b.slug)) bySlug.set(b.slug, b);
+        index = { list, bySlug };
+        bodyIndexCache.set(spots, index);
     }
-    return bodyBySlugCache.get(slug);
+    return index;
+}
+
+/** 実際に配る本文 */
+export function spotBodies(): readonly SpotBody[] {
+    return bodyIndexOf(SPOTS).list;
 }
 
 /** ファイル名（`<slug>.json`）から配る文字列。無ければ undefined。**minify** */
 export function spotBodyJson(file: string): string | undefined {
     if (!file.endsWith(".json")) return undefined;
-    const body = spotBodyOf(file.slice(0, -".json".length));
+    const body = bodyIndexOf(SPOTS).bySlug.get(file.slice(0, -".json".length));
     return body ? JSON.stringify(body) : undefined;
 }
