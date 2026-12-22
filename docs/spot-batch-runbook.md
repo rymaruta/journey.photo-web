@@ -175,6 +175,7 @@ git add content/spot-samples.candidates.json && git commit                      
 timeout 7000 python3 scripts/spot-batch/s14_dl_thumbs.py --max-index 1 > dl.log 2>&1    # まず各スポットの1枚目
 python3 scripts/spot-batch/s15_visual_groups.py first --per 27                          # visual/group<N>.json
 #   → 目で見る担当（雛形5）を組ごとに1人。並べてよい
+python3 scripts/spot-batch/s14b_repick.py desc && python3 scripts/spot-batch/s14b_repick.py pick   # 目視のあと。空から・古い絵・遠い写真を先に落とし、代表なしの場所は候補の全部から選び直す
 timeout 7000 python3 scripts/spot-batch/s14_dl_thumbs.py --max-index 3 > dl2.log 2>&1   # 2・3枚目（目視と並べてよい）
 python3 scripts/spot-batch/s15_visual_groups.py rest --per 56                           # visual/pending<N>.json
 #   → 2枚目以降の担当（雛形6）
