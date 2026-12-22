@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import type { SpotLink } from "@/lib/data/spotLink";
 import { ROUTES } from "@/lib/routes";
@@ -41,12 +41,17 @@ export default function SpotLinkCard({ spot, locale, heading, headingId = "photo
     headingId?: string;
 }) {
     const isJa = locale !== "en";
+    // 読めなかった写真の src（別の観光スポットに替わったら、その写真はまた読みに行く）
+    const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
     if (!spot) return null;
 
     const where = spot.region;
     const mapHref = spot.coords ? `${ROUTES.MAP}#14/${spot.coords.lat}/${spot.coords.lng}` : ROUTES.MAP;
-    const noImage = !spot.cover;
+    // 2026-12-21 判断: 写真が読めなかったときも「写真なし」にする（割れた画像の印を出さない）。
+    // 出典は写真と一緒にだけ出す（CC BY の条件）ので、写真が出ていなければ出典も出さない
+    const noImage = !spot.cover || failedSrc === spot.cover.src;
+    const credit = noImage ? "" : spot.cover?.credit ?? "";
 
     return (
         <section className={heading === null ? "mt-2" : "mt-5"} aria-labelledby={heading === null ? undefined : headingId}
@@ -65,16 +70,10 @@ export default function SpotLinkCard({ spot, locale, heading, headingId = "photo
                             <span className="absolute inset-0 flex items-center justify-center text-white/50"
                                   style={{ fontSize: "12px" }}>{isJa ? "写真なし" : "No photo"}</span>
                         ) : (
-                            <>
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={spot.cover!.src} alt={spot.cover!.alt}
-                                     className="absolute inset-0 w-full h-full object-cover" />
-                                {spot.cover!.credit && (
-                                    <span className="absolute bottom-0.5 right-1 text-white/70" style={{ fontSize: "8px" }}>
-                                        {spot.cover!.credit}
-                                    </span>
-                                )}
-                            </>
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={spot.cover!.src} alt={spot.cover!.alt}
+                                 onError={() => setFailedSrc(spot.cover!.src)}
+                                 className="absolute inset-0 w-full h-full object-cover" />
                         )}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -85,6 +84,14 @@ export default function SpotLinkCard({ spot, locale, heading, headingId = "photo
                                 {/* 運営未確認の下書きはそう名乗る（「公式」の語はここに無いが、印も無いと確認済みに見える） */}
                                 {spot.stage === "review" && (isJa ? "下書き" : "Draft")}
                                 {where && <span className={spot.stage === "review" ? "ml-1.5" : undefined}>{where}</span>}
+                            </span>
+                        )}
+                        {/* 出典（2026-12-21 判断）。以前は写真の上に 8px で重ねていて読めなかった。
+                            地図の札（`MapSpotSheet`）と同じく 12px で名前と地域の行の下に置く */}
+                        {credit && (
+                            <span className="block mt-0.5 text-white/60 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}
+                                  data-testid="spot-link-credit">
+                                {credit}
                             </span>
                         )}
                         {spot.summary && (

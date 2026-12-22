@@ -1,7 +1,7 @@
 "use client";
 
 import { usableRows } from "../utils/apiRows";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { userPublicFetch } from "../utils/api";
 import { log } from "../utils/log";
 
@@ -32,7 +32,7 @@ const DEBOUNCE_MS = 120;
  * 検索語に一致するユーザーを引く。写真の検索と同じ入力欄から呼ぶ想定。
  * 入力のたびに叩かないよう 300ms 待ってから1回だけ問い合わせる。
  */
-export function useUserSearch(query: string): { users: UserHit[]; loading: boolean; failed: boolean } {
+export function useUserSearch(query: string): { users: UserHit[]; loading: boolean; failed: boolean; retry: () => void } {
     const [users, setUsers] = useState<UserHit[]>([]);
     const [loading, setLoading] = useState(false);
     // **「見つからなかった」と「聞けなかった」を分ける。**
@@ -40,6 +40,9 @@ export function useUserSearch(query: string): { users: UserHit[]; loading: boole
     // 「その人は登録していない」と読める文言が出ていた。知り合いを探しに
     // 来た新規ユーザーが最初に踏む画面。
     const [failed, setFailed] = useState(false);
+    // 2026-12-21 判断: 失敗の文の横に「もう一度」を出すため、同じ語のまま聞き直すきっかけを持つ
+    const [attempt, setAttempt] = useState(0);
+    const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
     useEffect(() => {
         const q = query.trim().replace(/^@+/, "");
@@ -94,7 +97,7 @@ export function useUserSearch(query: string): { users: UserHit[]; loading: boole
             clearTimeout(timer);
             controller.abort();
         };
-    }, [query]);
+    }, [query, attempt]);
 
-    return { users, loading, failed };
+    return { users, loading, failed, retry };
 }

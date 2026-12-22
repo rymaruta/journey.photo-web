@@ -22,7 +22,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ChevronRightIcon, ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 import { SectionTitle } from "./SectionHead";
 import AppInstallCard, { type AppCardCopy } from "./AppInstallCard";
@@ -40,11 +40,24 @@ export type SpotNextProps = {
     list: { href: string; name: string; nameEn: string } | null;
     /** 「近くの撮影スポット」の節があるか（あれば、その節へ飛ぶ行を出す） */
     hasNearby: boolean;
+    /**
+     * 経路（Google マップ・`directionsUrl`）。座標が無ければ null（行を出さない）。
+     * 2026-12-21（最高の案「新しい案」6・ひゃんさん「まかせる」）: 写真の頁とアプリの観光スポットの画面には「経路」があるのに、
+     * 観光スポットの頁には無かった（「地図で見る」はサイトの撮影地マップ）
+     */
+    directionsHref?: string | null;
+    /**
+     * アクセス、時間と料金の節の ID。無ければ null（行を出さない）。スマホでは右の柱が本文の後ろに来て、
+     * 行き方と料金が頁の終わり近くに沈んでいた（同じ 2026-12-21）
+     */
+    accessId?: string | null;
     topics: Array<{ href: string; label: string; labelEn?: string; count: number }>;
 };
 
 /** 近くの節（`SpotGuideClient` の `Head id`）の ID。ここと節の ID が食い違うと行が空振りする（試験で見張る） */
 export const NEARBY_SECTION_ID = "spot-nearby";
+/** アクセスの節（`SpotGuideClient` の `Head id`）の ID。「アクセス、時間と料金」の行の行き先（2026-12-21） */
+export const ACCESS_SECTION_ID = "spot-access";
 
 const ROW = "flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-line text-white hover:text-white/80 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const ROW_STYLE: React.CSSProperties = { fontSize: "15px", lineHeight: "22px", touchAction: "manipulation" };
@@ -65,8 +78,8 @@ export const CAMERA_COPY: Record<"ja" | "en", AppCardCopy> = {
     },
 };
 
-export default function SpotNext({ isJa, slug, hasSamples, list, hasNearby, topics }: SpotNextProps) {
-    const hasRows = !!list || hasNearby;
+export default function SpotNext({ isJa, slug, hasSamples, list, hasNearby, topics, directionsHref = null, accessId = null }: SpotNextProps) {
+    const hasRows = !!list || hasNearby || !!directionsHref || !!accessId;
     // iPhone で見ているときだけ（それ以外は App Store の頁へ）。アプリが入っていない人が開いた頁は App Store へ移す
     // （移すのは全部の頁に出る `AppOpenFallback`・2026-12-16）
     const openHref = useAppOpenHref(slug);
@@ -76,6 +89,27 @@ export default function SpotNext({ isJa, slug, hasSamples, list, hasNearby, topi
                 <nav aria-label={isJa ? "観光スポットの一覧" : "Photo spot lists"}>
                     {hasRows && (
                         <ul className="m-0 p-0" style={{ listStyle: "none" }}>
+                            {directionsHref && (
+                                <li>
+                                    {/* 外へ出る行（Google マップの経路・出発地は現在地）。印は ↗ で、読み上げの名前も外へ出ると言う。
+                                        新しい計測は承認が要るので、この行と下の頁内の行は数えない（`NAV_DESTS` を増やさない） */}
+                                    <a href={directionsHref} target="_blank" rel="noopener noreferrer" className={ROW} style={ROW_STYLE}
+                                       data-testid="spot-next-directions"
+                                       aria-label={isJa ? "ここへの経路（Google マップ）" : "Directions here (Google Maps)"}>
+                                        <span>{isJa ? "ここへの経路" : "Directions here"}</span>
+                                        <ArrowTopRightOnSquareIcon aria-hidden="true" className="shrink-0 text-text-2" style={{ width: 14, height: 14, strokeWidth: 2 }} />
+                                    </a>
+                                </li>
+                            )}
+                            {accessId && (
+                                <li>
+                                    {/* 頁内の移動（同じ頁のアクセス、時間と料金へ）。新しい URL は増えない */}
+                                    <Link href={`#${accessId}`} prefetch={false} className={ROW} style={ROW_STYLE} data-testid="spot-next-access">
+                                        <span>{isJa ? "アクセス、時間と料金" : "Getting there, hours and fees"}</span>
+                                        <ChevronRightIcon aria-hidden="true" className="shrink-0 text-text-2" style={{ width: 14, height: 14, strokeWidth: 2 }} />
+                                    </Link>
+                                </li>
+                            )}
                             {list && (
                                 <li>
                                     <TrackedLink href={list.href} navArea="spot_next" navDest="area" className={ROW} style={ROW_STYLE} data-testid="spot-next-list">

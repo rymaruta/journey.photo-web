@@ -175,7 +175,7 @@ describe("観光スポットのページ（iOS の板 13 に揃えた形）", ()
         // **語で完全一致を見る**（部分一致だと `sm:order-last` や綴り違いを通す）
         expect(alert.className.split(/\s+/)).toEqual(expect.arrayContaining(["col-span-full", "order-last"]));
         expect(alert.parentElement).toBe(screen.getByRole("link", { name: "地図で見る" }).parentElement);
-        expect(screen.getByRole("button", { name: "再試行" }).className).toContain("min-h-[44px]");
+        expect(screen.getByRole("button", { name: "もう一度" }).className).toContain("min-h-[44px]");
     });
 
     it("読み込み中も字は「行きたい」のまま（押せない・aria-busy）", () => {

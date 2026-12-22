@@ -49,8 +49,8 @@ export default function SpotPhotosSection({ photos, creators, autoNote, uploadHr
                 <p role="status" className="m-0 mb-3 rounded-xl bg-surface ring-1 ring-line px-4 py-3 text-white/80"
                    style={{ fontSize: "13px", lineHeight: "20px" }} data-testid="spot-posted-note">
                     {isJa
-                        ? "投稿しました。この一覧に並ぶのは、サイトの更新が終わってからです。"
-                        : "Posted. It will appear here after the site is updated."}
+                        ? "投稿しました。この一覧に並ぶまで少し時間がかかります。"
+                        : "Posted. It may take a little while to appear here."}
                 </p>
             )}
             {photos.length > 0 ? (
@@ -58,7 +58,7 @@ export default function SpotPhotosSection({ photos, creators, autoNote, uploadHr
                     {autoNote && (
                         <p className="m-0 mb-3 text-white/60" style={{ fontSize: "13px", lineHeight: "20px" }} data-testid="spot-auto-note">
                             {isJa
-                                ? "撮影地の名前と位置から自動で結んだ写真を含みます。"
+                                ? "撮影地の名前と位置から自動で選んだ写真も並んでいます。"
                                 : "Includes photos linked automatically by place name and location."}
                         </p>
                     )}

@@ -139,7 +139,7 @@ export default function LightForecastPage() {
                                     className={`${BTN_LINE} mt-5 inline-flex items-center justify-center hover:bg-white/5 transition`}
                                     style={{ minHeight: "44px", touchAction: "manipulation" }}
                                 >
-                                    {en ? "Try again" : "もう一度読み込む"}
+                                    {en ? "Try again" : "もう一度"}
                                 </button>
                             )}
                         </div>

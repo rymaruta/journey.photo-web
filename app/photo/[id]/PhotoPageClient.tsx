@@ -53,6 +53,7 @@ import ReportDialog from "../../components/ReportDialog";
 import { useToast } from "../../../lib/hooks/useToast";
 import { useGuestPrompt } from "../../../lib/hooks/useGuestPrompt";
 import { track } from "../../../lib/utils/analytics";
+import { cameFromSite } from "../../../lib/utils/siteHistory";
 import { shareUrl, copyToClipboard, shareToTwitter, shareToLine } from "../../../lib/utils/share";
 import { renderShareCard, type ShareCardRatio } from "../../../lib/utils/signatureShareCard";
 import { fetchImageBytes } from "../../../lib/utils/imageBytes";
@@ -88,6 +89,8 @@ import { shortPlaceLine } from "@/lib/utils/metaPlace";
 import { LoadingState, ErrorState } from "@/app/components/StateViews";
 // **全画面は押したときに読む**（写真ページの最初の JS に載せない。検索の着地点で、
 // 押さずに去る人が大半）。静的書き出しでは描かないので ssr: false
+/** 変わらない値の `useSyncExternalStore` の購読（何も購読しない） */
+const subscribeNever = () => () => {};
 const PhotoViewer = dynamic(() => import("./PhotoViewer"), { ssr: false });
 import { photoLightZone, directionsTarget, offersInspiredShoot } from "@/lib/utils/photoTrip";
 import { MoreLink } from "@/app/components/SectionHead";
@@ -444,6 +447,9 @@ type PhotoPageClientProps = {
 };
 
 export default function PhotoPageClient({ photoId, initialPhoto, initialRelated, spotLink: builtSpotLink, initialInspired, spotTimeZone, nearbySpots = [], spotAuto = null }: PhotoPageClientProps) {
+    // 戻る（‹）が来た頁へ戻るか（サイトの中から開いた・`cameFromSite`）。読み上げの名前を合わせる。
+    // 水和の回はサーバーの値（false）で描き、すぐ端末の値に描き直す（`useSyncExternalStore` の決まり）
+    const backToPrevious = useSyncExternalStore(subscribeNever, cameFromSite, () => false);
     const { locale, labels } = useLocale();
     const [extractedExif, setExtractedExif] = useState<ExtractedExif | null>(null);
 
@@ -1062,10 +1068,19 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 ホーム画面から起動したときは時計の帯のぶん下げる（`safe-area-inset-top`） */}
             <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-2 pt-[calc(8px+env(safe-area-inset-top,0px))] pointer-events-none lg:static lg:z-auto lg:py-1.5 lg:pt-1.5"
                  data-testid="photo-top-bar">
+                {/* 2026-12-21（最高の案「新しい案」7）: サイトの中から開いたときは来た頁の同じ位置へ戻る（`cameFromSite`）。
+                    検索や SNS から直接開いたときだけ、今までどおりトップへ（`history.back()` だとサイトの外へ出る） */}
                 <Link
                     href="/"
                     prefetch={false}
-                    aria-label={locale === "en" ? "Back to Home" : "ホームに戻る"}
+                    onClick={(e) => {
+                        if (!cameFromSite()) return;
+                        e.preventDefault();
+                        window.history.back();
+                    }}
+                    aria-label={backToPrevious
+                        ? (locale === "en" ? "Back" : "戻る")
+                        : (locale === "en" ? "Back to Home" : "ホームに戻る")}
                     className={TOP_BUTTON}
                     style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                 >

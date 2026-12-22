@@ -481,7 +481,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     const data = await res.json() as { error?: unknown };
                     if (typeof data.error === "string") serverError = data.error;
                 } catch { /* JSON でなければ既定文 */ }
-                return { success: false, error: serverError || "退会処理に失敗しました。時間をおいて再度お試しください" };
+                return { success: false, error: serverError || "退会処理に失敗しました。時間をおいてもう一度お試しください" };
             }
             const { deleteAccount: cognitoDeleteAccount, signOut } = await import("../../lib/auth/cognito");
             const del = await cognitoDeleteAccount();

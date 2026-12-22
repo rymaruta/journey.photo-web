@@ -9,6 +9,7 @@ import { ROUTES, signupWithNext } from "../../lib/routes";
 import { spotSavedKey } from "../../lib/utils/savedSpotKey";
 import { GUEST_SPOTS_MAX, guestSpotsFullMessage } from "../../lib/utils/guestSpots";
 import { track, WISH_VIA } from "../../lib/utils/analytics";
+import { HIT_44 } from "./chipStyles";
 
 /**
  * 撮影スポットを「行きたい場所」に保存するボタン。
@@ -212,10 +213,11 @@ export default function SaveSpotButton({
        `/favorites` が同じ場面で同じ断りを出している */
     const alert = failed ? (
         <p role="alert" className={tile ? "col-span-full order-last m-0 text-xs text-danger" : "text-xs text-danger"}>
-            {en ? "Couldn't load your saved spots. " : "保存した場所を読み込めませんでした。"}
+            {en ? "Couldn't load your saved spots. " : "行きたい場所を読み込めませんでした。"}
+            {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
             <button onClick={retry}
-                    className={tile ? "underline text-white/80 hover:text-white min-h-[44px] px-1" : "underline text-white/80 hover:text-white"}>
-                {en ? "Retry" : "再試行"}
+                    className={tile ? "underline text-white/80 hover:text-white min-h-[44px] px-1" : `underline text-white/80 hover:text-white ${HIT_44}`}>
+                {en ? "Try again" : "もう一度"}
             </button>
         </p>
     ) : null;

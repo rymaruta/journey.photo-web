@@ -62,8 +62,8 @@ describe("行きたい場所の地図", () => {
     it("失敗は失敗として出し、再試行を置く（0件と言わない）", () => {
         saved.failed = true;
         render(<Client spots={[pin("a")] as never} />);
-        expect(screen.getByText("保存した場所を読み込めませんでした。")).toBeTruthy();
-        expect(screen.getByRole("button", { name: "再試行" })).toBeTruthy();
+        expect(screen.getByText("行きたい場所を読み込めませんでした。")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "もう一度" })).toBeTruthy();
         expect(screen.queryByText("地図に出せる場所がありません")).toBeNull();
     });
 

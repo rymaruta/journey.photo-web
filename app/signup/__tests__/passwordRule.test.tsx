@@ -40,6 +40,8 @@ describe("/signup: パスワードの条件が読み上げに届く", () => {
         expect(id, "条件の文が欄に結ばれていない").toBeTruthy();
         const hint = container.querySelector(`#${CSS.escape(id!)}`);
         expect(hint?.textContent, "結んだ先が条件の文ではない").toContain("記号");
+        // 2026-12-21: 送るときの判定（8文字未満は弾く）を、条件の文にも書く
+        expect(hint?.textContent, "長さの条件が書かれていない").toContain("8文字以上");
     });
 
     // 指す先が消えたら（文言を別の要素へ移したときなど）気づく

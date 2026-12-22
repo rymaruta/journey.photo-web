@@ -44,6 +44,7 @@ import {
 import { grabHandle, handleMove, type HandleGrab } from "../../../lib/utils/storyTransform";
 import { useMusic } from "../../music/MusicContext";
 import SongSearchError from "../SongSearchError";
+import { HIT_44 } from "../chipStyles";
 
 
 /**
@@ -1182,8 +1183,9 @@ export default function StoriesBar() {
                 //   無言にする——バーは装飾的で、古い表示が出ていれば実害が薄い
                 <p className="text-[12px] text-white/50 px-1 pb-1">
                     {locale === "en" ? "Couldn't load stories. " : "ストーリーを読み込めませんでした。"}
-                    <button onClick={() => void loadStories()} className="underline text-white/70 hover:text-white">
-                        {locale === "en" ? "Retry" : "再試行"}
+                    {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
+                    <button onClick={() => void loadStories()} className={`underline text-white/70 hover:text-white ${HIT_44}`}>
+                        {locale === "en" ? "Try again" : "もう一度"}
                     </button>
                 </p>
             )}

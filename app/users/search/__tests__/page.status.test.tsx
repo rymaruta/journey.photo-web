@@ -13,10 +13,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
  * どちらも `searched`（実際に検索した語がある）が要るので、
  * **開いた瞬間に喋り出すことはない**。
  */
-const rows = vi.hoisted(() => ({ users: [] as unknown[], loading: false, failed: false }));
+const rows = vi.hoisted(() => ({ users: [] as unknown[], loading: false, failed: false, retry: (() => {}) as () => void }));
 vi.mock("../../../../lib/hooks/useUserSearch", async (importActual) => ({
     ...(await importActual<typeof import("../../../../lib/hooks/useUserSearch")>()),
-    useUserSearch: () => ({ users: rows.users, loading: rows.loading, failed: rows.failed }),
+    useUserSearch: () => ({ users: rows.users, loading: rows.loading, failed: rows.failed, retry: rows.retry }),
 }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), useSearchParams: () => new URLSearchParams("") }));
@@ -25,7 +25,7 @@ vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: tru
 
 import UserSearchPage from "../page";
 
-beforeEach(() => { rows.users = []; rows.loading = false; rows.failed = false; });
+beforeEach(() => { rows.users = []; rows.loading = false; rows.failed = false; rows.retry = vi.fn(); });
 
 const search = (word: string) => {
     render(<UserSearchPage />);
@@ -51,5 +51,24 @@ describe("利用者検索の結果の読み上げ", () => {
         render(<UserSearchPage />);
         expect(screen.queryByRole("alert")).toBeNull();
         expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    // 2026-12-21: 失敗の文の下に、その場で聞き直す「もう一度」
+    it("失敗のときは「もう一度」を出し、押すと聞き直す", () => {
+        rows.failed = true;
+        search("たろう");
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        expect(rows.retry).toHaveBeenCalledTimes(1);
+    });
+
+    it("0件のときは「もう一度」を出さない", () => {
+        search("たろう");
+        expect(screen.queryByRole("button", { name: "もう一度" })).toBeNull();
+    });
+
+    it("案内の文は「\\n」で改行する（whitespace-pre-line）", () => {
+        render(<UserSearchPage />);
+        const hint = screen.getByText(/名前か @ユーザー名 で探せます。/);
+        expect(hint.className).toContain("whitespace-pre-line");
     });
 });
