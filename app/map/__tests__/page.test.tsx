@@ -625,13 +625,26 @@ describe("公式撮影地ガイドのピン", () => {
             expect(screen.getByTestId("map-spot-empty").textContent).toContain("検索語や範囲に当たる観光スポットはありません");
         });
 
-        it("写真のカテゴリで絞っている間は、スポットを出さず、そう言う", () => {
-            photosState.current = [{ ...P("a"), category: "風景" } as Photo];
-            ledger.pins = [PIN];
+        // iOS と同じ（journey.photo-ios#876）。種類は写真の分類なので、絞るのは写真だけ
+        it("写真のカテゴリで絞っても、スポットのピン、一覧、件数は残る", () => {
+            photosState.current = [{ ...P("a"), category: "風景" } as Photo, { ...P("b"), category: "建築" } as Photo];
+            ledger.pins = [PIN, GINZAN];
             render(<MapPage />);
             fireEvent.click(screen.getByRole("switch", { name: "風景" }));
-            expect(mapProps.spotSlugs).toEqual([]);
-            expect(screen.getByTestId("map-spot-empty").textContent).toContain("カテゴリは写真の分類");
+            expect(screen.getByTestId("map-count").textContent, "写真は絞られる").toContain("2枚中 1枚を表示");
+            expect([...mapProps.spotSlugs].sort()).toEqual(["ginzan-onsen", "takaya-jinja"]);
+            expect(within(screen.getByTestId("map-spot-list")).getByText("高屋神社")).toBeTruthy();
+            expect(screen.queryByTestId("map-spot-empty")).toBeNull();
+            expect(screen.getByTestId("map-spot-count").textContent).toBe("観光スポット 2か所");
+        });
+
+        it("カテゴリと語を重ねたら、スポットは語だけで絞る", async () => {
+            photosState.current = [{ ...P("a"), category: "風景" } as Photo];
+            ledger.pins = [PIN, GINZAN];
+            render(<MapPage />);
+            fireEvent.click(screen.getByRole("switch", { name: "風景" }));
+            await typeQuery("銀山温泉");
+            expect(mapProps.spotSlugs).toEqual(["ginzan-onsen"]);
         });
 
         it("「このエリアを検索」でスポットも範囲の中だけになる", () => {
@@ -704,16 +717,6 @@ describe("公式撮影地ガイドのピン", () => {
             expect(screen.getByTestId("map-spot-sheet")).toBeTruthy();
             expect(within(screen.getByTestId("map-spot-list")).queryByText("高屋神社")).toBeNull();
             expect(screen.getByTestId("map-spot-count").textContent).toBe("観光スポット 2か所中 1か所を表示");
-        });
-
-        it("カテゴリで絞っている間は、選んだピンだけ残し、一覧は理由を言う", async () => {
-            photosState.current = [{ ...P("a"), category: "風景" } as Photo];
-            ledger.pins = [PIN, GINZAN];
-            render(<MapPage />);
-            await act(async () => { mapProps.selectSpot?.("takaya-jinja"); });
-            fireEvent.click(screen.getByRole("switch", { name: "風景" }));
-            expect(mapProps.spotSlugs).toEqual(["takaya-jinja"]);
-            expect(screen.getByTestId("map-spot-empty").textContent).toContain("カテゴリは写真の分類");
         });
 
         // 1b658978 のレビュー 2: 選ぶたびに地図へ新しい配列を渡すと、全部のピンが描き直される
