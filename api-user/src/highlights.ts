@@ -226,6 +226,8 @@ function publicStoryShape(row: Record<string, unknown>) {
         allowReplies: false,
         ...pick("mediaType"),
         ...pick("caption"),
+        // 写真に焼き込んだ文字（読み上げに使う。画面には描かない）
+        ...pick("photoText"),
         ...pick("location"),
         ...pick("song"),
         ...pick("songOnPhoto"),

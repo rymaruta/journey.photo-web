@@ -581,7 +581,7 @@ describe("getHighlight（開いたときの中身）", () => {
     it("保存した並びで、表示に要る列だけを返す", async () => {
         serve({
             [highlightKey(HID)]: row,
-            [sid(1)]: archived(1, { viewers: { [OTHER]: { displayName: "見た人" } }, replyCount: 3, keptAs: "p1", lat: 35, lng: 139, caption: "朝", texts: [{ t: "x" }], song: { title: "海", previewUrl: "https://audio-ssl.itunes.apple.com/p.m4a" }, songOnPhoto: true, locationOnPhoto: true, location: "江ノ島" }),
+            [sid(1)]: archived(1, { viewers: { [OTHER]: { displayName: "見た人" } }, replyCount: 3, keptAs: "p1", lat: 35, lng: 139, caption: "朝", photoText: "雲海", texts: [{ t: "x" }], song: { title: "海", previewUrl: "https://audio-ssl.itunes.apple.com/p.m4a" }, songOnPhoto: true, locationOnPhoto: true, location: "江ノ島" }),
             [sid(2)]: archived(2, { viewers: {}, replyCount: 0, storyFeed: "1", archivedAt: undefined }),
             [sid(3)]: archived(3),
         });
@@ -597,6 +597,7 @@ describe("getHighlight（開いたときの中身）", () => {
             expect(b.items.some((s: Record<string, unknown>) => k in s), `${k} が漏れている`).toBe(false);
         }
         expect(b.items[1].caption).toBe("朝");
+        expect(b.items[1].photoText).toBe("雲海");
         expect(b.items[1].texts).toEqual([{ t: "x" }]);
         // 曲の札を焼き込んだ印も引き継ぐ（落とすとハイライトで曲名が2か所に出る）
         expect(b.items[1].songOnPhoto).toBe(true);

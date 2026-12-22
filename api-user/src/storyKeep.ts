@@ -163,7 +163,8 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // それは**利用者が名付けた語ではない**のに一覧にも読み上げにも出ていた
             // （owner:「タイトルなくてもいいよ」）。編集の経路（`photoUpdate.ts`）は
             // 前から空を REMOVE に倒しているので、保存形もそちらに揃う
-            ...(() => { const t = sanitizeTitle(story.caption); return t ? { title: t } : {}; })(),
+            // ひとことが無ければ、写真に焼き込んだ文字（`photoText`・アプリの「文字」）を題にする
+            ...(() => { const t = sanitizeTitle(story.caption) || sanitizeTitle(story.photoText); return t ? { title: t } : {}; })(),
             userId,
             uploadedBy: userId,
             ...(displayName ? { displayName } : {}),
