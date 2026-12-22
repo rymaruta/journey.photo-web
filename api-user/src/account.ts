@@ -932,6 +932,9 @@ export const deleteAccount: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
                 "keeping following# (needs a manual reconcile; no sweeper exists)");
         }
 
+        // コメントと写真の1日の歯止めの行（`dayUse.ts`・1人1行）。DM の掃除は時間で打ち切ることがあるので、その前に消す
+        await ddbDelete(PHOTOS_TABLE, { id: `dayuse#${uid}` });
+
         // DM の受信箱と、会話ごとの自分の側（`dm.ts` の `purgeDmFor`）。相手の画面には会話が残り、
         // 名前は「退会したユーザー」。通報の写し（`dmreport#`）は運営の記録なので消さない。
         // **失敗しても退会は止めない**（ブロックの掃除と同じ扱い）。時間のかかりうる掃除なので、フォローの掃除より後ろに置き、時間の予算を持たせてある（前の掃除を押し出さない）

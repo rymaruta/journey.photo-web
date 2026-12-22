@@ -38,6 +38,9 @@ vi.mock("../notify", async (orig) => ({
 // 絞った写真の実体の移動（`s3Move.ts`）。**本物は S3 を掴む**ので作り物にする
 const mockCopyAll = vi.hoisted(() => vi.fn());
 const mockDropOld = vi.hoisted(() => vi.fn());
+// 1日に送れる量は境界としてモックする（既定は「まだ送れる」）。数え方は `dayUse.test.ts` が見る
+const mockReserveUpload = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => true));
+vi.mock("../dayUse", () => ({ reserveUpload: mockReserveUpload }));
 vi.mock("../s3Move", () => ({ copyAll: mockCopyAll, dropOld: mockDropOld }));
 
 const mockRequestSiteRebuild = vi.hoisted(() => vi.fn());
@@ -2123,5 +2126,29 @@ describe("savePhoto: 認証の無い応答", () => {
         expect(await invoke({ requestContext: { authorizer: { jwt: { claims: {} } } }, body: "{}" })).toStrictEqual({
             statusCode: 401, headers: { "Content-Type": "application/json" }, body: '{"error":"認証が必要です"}',
         });
+    });
+});
+
+// 枚数の上限は保存した写真しか数えない。送る口をもらって送るだけを繰り返せば、置き場をいくらでも使えた（2026-12-22）
+describe("presignedUrl の1日の上限", () => {
+    const ask = (claims: Record<string, string>, fileSize = 1234) => invokePresign({
+        requestContext: { authorizer: { jwt: { claims } } },
+        body: JSON.stringify({ fileName: "a.jpg", fileType: "image/jpeg", fileSize }),
+    });
+    beforeEach(() => { mockReserveUpload.mockClear(); mockGetSignedUrl.mockClear(); mockGetSignedUrl.mockResolvedValue("https://s3.example/p"); });
+
+    it("上限なら 429 dailyLimit で、送る口を渡さない。申告した大きさで数える", async () => {
+        mockReserveUpload.mockResolvedValueOnce(false);
+        const res = await ask({ sub: "u1" }, 5678);
+        expect(res.statusCode).toBe(429);
+        expect(JSON.parse(res.body).code).toBe("dailyLimit");
+        expect(mockReserveUpload).toHaveBeenCalledWith("u1", 5678);
+        expect(mockGetSignedUrl).not.toHaveBeenCalled();
+    });
+
+    it("管理者は数えない。大きすぎて断る回も数えない", async () => {
+        expect((await ask({ sub: "admin", "cognito:groups": "[admin]" })).statusCode).toBe(200);
+        expect((await ask({ sub: "u1" }, 51 * 1024 * 1024)).statusCode).toBe(400);
+        expect(mockReserveUpload).not.toHaveBeenCalled();
     });
 });
