@@ -293,6 +293,8 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 行は `report#<ストーリー>#reply#<返信>#<通報者>`（`photoId`＝ストーリー、`ownerId`＝返した人、`storyReply: true`、本文・絵文字・名前を写す）。
 ほかの人は 404、自分の返信は 400）/
 `POST /stories/{id}/vote` / `POST /stories/{id}/keep` / `GET /stories/archive`
+`GET /stories` の自分の行には、1件以上届いていれば `replyCount`（合計の件数）・`reactionCount`（反応した人の数）・
+`textReplyCount`（文字の返信の件数）が付く（ブロックした相手は除く。返信の文書を読めなかった回は `replyCount` だけ。ほかの人の行にはどれも付かない）
 
 **DM（メッセージ）** ※2026-11-09 追加・**本番未反映**（第1段・札 journey.photo-ios #505・`api-user/src/dm.ts` / `dmInbox.ts`。
 **10口を1関数 `dm.handler` に束ねている**（`event.routeKey` で分ける。部品の数が上限に近いため）。全部認証必要）

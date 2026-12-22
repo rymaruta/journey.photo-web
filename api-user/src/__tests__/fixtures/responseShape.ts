@@ -47,10 +47,17 @@ export function shaped<H>(handler: H, rules?: ShapeRules): H {
     return (async (...args: unknown[]) => expectShape(await h(...args), rules)) as unknown as H;
 }
 
+/** 本人向けの答えと、署名つき URL の答えのヘッダー（共有キャッシュに載せない） */
+export const JSON_NO_STORE = { ...JSON_ONLY, "Cache-Control": "private, no-store" };
+
 /**
- * プロフィールの口（`userProfile.ts`）の決まり。失敗で `error` のほかに持ってよいのは、
+ * 自分のプロフィールの口（`userProfile.ts` の GET と PUT）の決まり。成功は共有キャッシュに載せない。失敗で `error` のほかに持ってよいのは、
  * ひどい言葉の断り（`content_rejected` と `matched`）と、ピン留めの上限（code なしで `pinnedPhotoIds`）だけ
  */
 export const PROFILE_RULES: ShapeRules = {
+    ok: JSON_NO_STORE,
     allowed: { content_rejected: ["matched"], "": ["pinnedPhotoIds"] },
 };
+
+/** 公開のプロフィールの口（`getPublicProfile`）の決まり。だれが見ても同じ答えなので Content-Type だけ */
+export const PUBLIC_PROFILE_RULES: ShapeRules = { ...PROFILE_RULES, ok: JSON_ONLY };

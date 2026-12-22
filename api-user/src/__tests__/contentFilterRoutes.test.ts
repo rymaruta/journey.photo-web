@@ -71,6 +71,10 @@ const cases: Case[] = [
     { name: "写真の保存 POST /user/photos（題）", run: async (t) => call((await import("../upload")).savePhoto, ev("POST /user/photos", { key: "uploads/x.jpg", publicUrl: "https://x/y.jpg", title: t })) },
     { name: "写真の保存（説明）", run: async (t) => call((await import("../upload")).savePhoto, ev("POST /user/photos", { key: "uploads/x.jpg", publicUrl: "https://x/y.jpg", description: t })) },
     { name: "写真の保存（タグ）", run: async (t) => call((await import("../upload")).savePhoto, ev("POST /user/photos", { key: "uploads/x.jpg", publicUrl: "https://x/y.jpg", tags: ["京都", t] })) },
+    { name: "写真の保存（カメラ）", run: async (t) => call((await import("../upload")).savePhoto, ev("POST /user/photos", { key: "uploads/x.jpg", publicUrl: "https://x/y.jpg", exif: { camera: t } })) },
+    { name: "写真の保存（レンズ）", run: async (t) => call((await import("../upload")).savePhoto, ev("POST /user/photos", { key: "uploads/x.jpg", publicUrl: "https://x/y.jpg", exif: { lens: t } })) },
+    { name: "写真の差し替え（カメラ）", run: async (t) => { ownPhoto(); return call((await import("../photoUpdate")).updatePhotoVisibility, ev("PUT /user/photos/{id}", { replace: { key: "uploads/x.jpg", publicUrl: "https://x/y.jpg", exif: { camera: t } } }, { id: "p1" })); } },
+    { name: "写真の差し替え（レンズ）", run: async (t) => { ownPhoto(); return call((await import("../photoUpdate")).updatePhotoVisibility, ev("PUT /user/photos/{id}", { replace: { key: "uploads/x.jpg", publicUrl: "https://x/y.jpg", exif: { lens: t } } }, { id: "p1" })); } },
     { name: "写真の編集 PUT /user/photos/{id}（説明）", run: async (t) => { ownPhoto(); return call((await import("../photoUpdate")).updatePhotoVisibility, ev("PUT /user/photos/{id}", { description: t }, { id: "p1" })); } },
     { name: "写真の編集（撮影地）", run: async (t) => { ownPhoto(); return call((await import("../photoUpdate")).updatePhotoVisibility, ev("PUT /user/photos/{id}", { location: t }, { id: "p1" })); } },
     { name: "DM POST /dm", run: async (t) => call((await import("../dm")).handler, ev("POST /dm", { to: PEER, text: t })) },
@@ -132,6 +136,16 @@ describe("写真の編集は、変えた項目だけを見る", () => {
         const r = await call((await import("../photoUpdate")).updatePhotoVisibility,
             ev("PUT /user/photos/{id}", { published: false, description: BAD }, { id: "p1" }));
         expect(codeOf(r)).not.toBe("content_rejected");
+    });
+    it("差し替えでも、保存済みと同じカメラ名では断らない。変えたレンズは断る", async () => {
+        const put = async (exif: unknown) => {
+            ownPhoto({ exif: { camera: BAD, lens: "FE 24-70mm" } });
+            return call((await import("../photoUpdate")).updatePhotoVisibility,
+                ev("PUT /user/photos/{id}", { replace: { key: "uploads/x.jpg", publicUrl: "https://x/y.jpg", exif } }, { id: "p1" }));
+        };
+        expect(codeOf(await put({ camera: BAD, lens: "FE 24-70mm" }))).not.toBe("content_rejected");
+        expect(codeOf(await put({ camera: BAD, lens: BAD_EN }))).toBe("content_rejected");
+        expect(writes()).toHaveLength(0);
     });
     it("説明を当たる語に書き換えたら断る", async () => {
         ownPhoto({ description: GOOD });
