@@ -29,7 +29,8 @@ const LEGAL_CONSENT_VERSION = (() => {
 })();
 // `SMOKE_EXTERNAL_PORT` … 既に立っているサーバー（`next dev`）を見る手元の確認用。out/ は配信しない（CI では使わない）
 const EXTERNAL_PORT = process.env.SMOKE_EXTERNAL_PORT ? Number(process.env.SMOKE_EXTERNAL_PORT) : 0;
-const PORT = EXTERNAL_PORT || 4173;
+// ふさがっていたら `serveOut` が次の空き番号へ移す（同じ機械で検査を2本流すと取り合って落ちた・2026-12-22）
+let PORT = EXTERNAL_PORT || 4173;
 
 const BROWSER_TYPES = { chromium, webkit };
 const ENGINES = (process.env.SMOKE_ENGINES || "chromium")
@@ -52,7 +53,7 @@ const MIME = {
 
 // out/ を配信する最小サーバー（/foo → foo.html の解決つき）
 function serveOut() {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         const server = http.createServer((req, res) => {
             try {
                 const urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -71,7 +72,14 @@ function serveOut() {
                 res.writeHead(500); res.end();
             }
         });
-        server.listen(PORT, () => resolve(server));
+        const last = PORT + 20;
+        server.on("error", (e) => {
+            if (e.code !== "EADDRINUSE" || PORT >= last) { reject(e); return; }
+            PORT += 1;
+            server.listen(PORT);
+        });
+        server.once("listening", () => resolve(server));
+        server.listen(PORT);
     });
 }
 
