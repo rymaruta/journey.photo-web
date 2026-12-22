@@ -86,6 +86,8 @@ describe("イベントごとの形", () => {
         ["login", { method: "email" }],
         ["app_store_click", { placement: "footer" }],
         ["app_store_click", { placement: "banner" }],
+        ["first_photo_tap", { placement: "spot" }],
+        ["first_photo_tap", { placement: "home" }],
         ["upload_start", { photo_count: 3 }],
         ["upload_complete", { photo_count: 3 }],
         ["upload_error", { reason: "network" }],
@@ -106,6 +108,7 @@ describe("イベントごとの形", () => {
         const t = track as (n: string, p: unknown) => void;
         t("signup_error", { step: "form", reason: "Password does not conform to policy: foo@example.com" });
         t("app_store_click", { placement: "somewhere" });
+        t("first_photo_tap", { placement: "ginzan-onsen" });
         t("share", { method: "email", content_type: "photo" });
         t("select_content", { content_type: "spot-slug-hanauma-bay" });
         t("upload_start", { photo_count: "3" });

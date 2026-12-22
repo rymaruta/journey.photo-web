@@ -221,6 +221,22 @@ describe("FederatedSignIn", () => {
     });
 
     // 英語の頁（2026-11-29）: 知らせと失敗の文も英語に。サーバーの日本語の理由は決まった英語の文に替える
+    it("ログインの頁の形で新しく作った回は sign_up だけを送る（登録の頁を見ていないので view_signup は無い・札 #986）", async () => {
+        const gtag = vi.fn();
+        (window as unknown as { gtag?: unknown }).gtag = gtag;
+        try {
+            postReply = () => json(200, { username: "u-2", challengeAnswer: "a", created: true });
+            render(<FederatedSignIn mode="signin" onError={vi.fn()} />);
+            await googleInitsAt(1);
+            const toast = nextToast();
+            await act(async () => { googleInits[0].callback!({ credential: "g" }); });
+            await toast;
+            expect(gtag.mock.calls.map((c) => [c[1], c[2].method])).toEqual([["sign_up", "google"]]);
+        } finally {
+            delete (window as unknown as { gtag?: unknown }).gtag;
+        }
+    });
+
     it("英語の頁: 新しく作った回は「Signed up」", async () => {
         postReply = () => json(200, { username: "u-2", challengeAnswer: "a", created: true });
         render(<FederatedSignIn mode="continue" en onError={vi.fn()} />);

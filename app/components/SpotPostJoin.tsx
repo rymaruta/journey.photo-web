@@ -7,6 +7,7 @@ import { useAuth } from "../auth/context";
 import { FederatedSignIn } from "./FederatedSignIn";
 import { loginWithNext, signupWithNext } from "../../lib/routes";
 import type { WebIds } from "../../lib/auth/federated";
+import { track } from "../../lib/utils/analytics";
 
 /**
  * **観光スポットの頁の投稿の誘いで、Apple か Google ですぐ登録する**（2026-11-29 判断・owner「1〜3、全部進めて」・
@@ -101,7 +102,11 @@ export default function SpotPostJoin({ uploadHref, isJa, className = "", lead, c
                     {lead}
                     {/* 押す前に段を出せるときだけ、移動を止めて段を開く（`Link` は止めた押下では移らない） */}
                     <span className="contents" data-testid="spot-post-join-trigger"
-                          onClickCapture={(e) => { if (ready && !open) { e.preventDefault(); setOpen(true); } }}>
+                          onClickCapture={(e) => {
+                              // 1行の形は「最初の1枚を載せる」だけが使う。段を開いたあとのもう1回は数えない（同じ人を2度数える）
+                              if (!open) track("first_photo_tap", { placement: "spot" });
+                              if (ready && !open) { e.preventDefault(); setOpen(true); }
+                          }}>
                         {trigger}
                     </span>
                 </div>
