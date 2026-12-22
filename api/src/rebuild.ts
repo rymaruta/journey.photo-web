@@ -148,6 +148,20 @@ const REBUILD_MONTHLY_MAX = (() => {
     const n = Number(process.env.REBUILD_MONTHLY_MAX);
     return Number.isFinite(n) && n > 0 ? n : 200;
 })();
+
+/**
+ * **消した・隠した分の掃除は、編集の上限を超えても通す**（この倍率まで・2026-12-22）。
+ *
+ * 以前は「説明を直した」も「写真を消した」も同じ 200 本を取り合っていて、編集や公開の多い月は、
+ * **消した写真のページが翌月まで公開されたまま**になりえた。編集が遅れるのは見た目が古いだけだが、
+ * 掃除が落ちると本人の意思に反して残る。同じ数え（`rebuild#budget#YYYY-MM`）のまま、
+ * 編集は 200 本で止め、掃除だけ 1,000 本まで通す。行は増やさない。
+ *
+ * それでも上限は残す——「上げて消す」は何度でも起こせるので、無いと止まらない。
+ * リポジトリは公開で Actions は無料、写真が変わっただけのビルドが S3 へ書くのは数件〜数十件
+ * （2026-12 の本番で実測）なので、1,000 本でも費用は小さい。
+ */
+const CLEANUP_BUDGET_RATIO = 5;
 const budgetId = (now: number) => `rebuild#budget#${new Date(now).toISOString().slice(0, 7)}`;
 
 type BudgetClaim =
@@ -171,7 +185,7 @@ type BudgetClaim =
  * スロットル中に削除→依頼失敗を繰り返すたびに `count` が実際の使用量より
  * 減っていき、上限を超えて依頼が通る（＝この予算が防ごうとしたもの）。
  */
-async function claimMonthlyBudget(now: number): Promise<BudgetClaim> {
+async function claimMonthlyBudget(now: number, max: number): Promise<BudgetClaim> {
     try {
         const { ddb, PHOTOS_TABLE, UpdateCommand } = await lockTable();
         await ddb.send(new UpdateCommand({
@@ -180,7 +194,7 @@ async function claimMonthlyBudget(now: number): Promise<BudgetClaim> {
             UpdateExpression: "ADD #c :one",
             ConditionExpression: "attribute_not_exists(#c) OR #c < :max",
             ExpressionAttributeNames: { "#c": "count" },   // count は予約語
-            ExpressionAttributeValues: { ":one": 1, ":max": REBUILD_MONTHLY_MAX },
+            ExpressionAttributeValues: { ":one": 1, ":max": max },
         }));
         return { allowed: true, counted: true };
     } catch (e) {
@@ -270,6 +284,13 @@ type RebuildOptions = {
      */
     coalesce?: boolean;
     /**
+     * 消した・隠した分の掃除か。true なら編集の上限（`REBUILD_MONTHLY_MAX`）を超えても、
+     * `CLEANUP_BUDGET_RATIO` 倍まで通す。省くと「束ねない依頼は掃除」とみなす
+     * （削除・退会・検索から隠す）。**束ねる依頼のうち、非公開にする・公開範囲を絞る回は
+     * 呼び出し側が true を渡す**（ここからは編集と見分けが付かない）
+     */
+    cleanup?: boolean;
+    /**
      * 急ぎの依頼（束ねない）を**この鍵ごとに 10 分に1本まで**通す（#526・確かめ役 2026-11-11）。
      *
      * 「検索エンジンに表示しない」をオンにした回は、束ねて見送られると後から実行されず、
@@ -331,11 +352,14 @@ export async function requestSiteRebuild(reason: string, options: RebuildOptions
     // 「上げて消す」を繰り返せば依頼は無限に作れるので、費用の歯止めは
     // ここにしか置けない。
     const budgetAt = Date.now();
-    const budget = await claimMonthlyBudget(budgetAt);
+    const cleanup = options.cleanup ?? options.coalesce !== true;
+    const budgetMax = cleanup ? REBUILD_MONTHLY_MAX * CLEANUP_BUDGET_RATIO : REBUILD_MONTHLY_MAX;
+    const budget = await claimMonthlyBudget(budgetAt, budgetMax);
     if (!budget.allowed) {
         console.error(
-            `requestSiteRebuild: 今月の再ビルド上限（${REBUILD_MONTHLY_MAX}本）に達したため見送りました（${reason}）。` +
-            "静的ページの掃除が遅れます。Actions の枠を上げるか、Deploy Site を手で1回流してください。",
+            `requestSiteRebuild: 今月の再ビルド上限（${budgetMax}本）に達したため見送りました（${reason}）。` +
+            (cleanup ? "消した・隠した分のページが残ります。" : "サイトへの反映が遅れます（消した・隠した分の掃除は、まだ通ります）。") +
+            "REBUILD_MONTHLY_MAX を上げるか、Deploy Site を手で1回流してください。",
         );
         if (stamp !== null) await releaseRebuildSlot(stamp);
         if (urgent) await releaseRebuildSlot(urgent.stamp, urgent.id);

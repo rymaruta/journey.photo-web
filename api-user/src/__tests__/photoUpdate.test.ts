@@ -778,7 +778,7 @@ describe("updatePhotoVisibility: 静的ページの作り直し", () => {
         mockDdbSend.mockResolvedValueOnce({ Item: stored }).mockResolvedValueOnce({});
         await invoke(event("owner", "p1", fullSave({ description: "" })));
         expect(mockRebuild).toHaveBeenCalledTimes(1);
-        expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true });
+        expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true, cleanup: true });
     });
 
     it("公開状態を変えたら頼む", async () => {
@@ -884,7 +884,7 @@ describe("非公開にするときの再ビルド依頼", () => {
         mockRebuild.mockResolvedValue(true);
         await invoke(event("owner", "p1", { published: false }));
         expect(mockRebuild).toHaveBeenCalledTimes(1);
-        expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true });
+        expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true, cleanup: true });
     });
 
     it("公開する側は今までどおり畳む（遅れて出るのは privacy の失敗ではない）", async () => {
@@ -893,7 +893,20 @@ describe("非公開にするときの再ビルド依頼", () => {
             .mockResolvedValueOnce({});
         mockRebuild.mockResolvedValue(true);
         await invoke(event("owner", "p1", { published: true }));
-        expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true });
+        expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true, cleanup: false });
+    });
+
+    it("公開範囲を絞るのも掃除、題を直すだけは掃除ではない", async () => {
+        mockRebuild.mockResolvedValue(true);
+        mockDdbSend.mockResolvedValueOnce({ Item: stored2 }).mockResolvedValue({});
+        await invoke(event("owner", "p1", { audience: "followers" }));
+        expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true, cleanup: true });
+
+        mockRebuild.mockClear();
+        mockDdbSend.mockReset();
+        mockDdbSend.mockResolvedValueOnce({ Item: stored2 }).mockResolvedValue({});
+        await invoke(event("owner", "p1", { title: "新しい題" }));
+        expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true, cleanup: false });
     });
 
     // **頼めなかったことを行に残す。** 削除側は「非公開だった写真には
