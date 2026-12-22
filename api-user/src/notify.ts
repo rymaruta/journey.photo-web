@@ -63,7 +63,7 @@ export type Notif = {
     targetUserId?: string;
     /** `badge` だけ: メダルの鍵（`badgeKeys.ts` の BADGE_KEYS） */
     key?: string;
-    /** `badge` だけ: 手に入れた段（1 銅・2 銀・3 白金） */
+    /** `badge` だけ: 手に入れた段（1 銅・2 銀・3 金・4 虹） */
     tier?: number;
     /** `inspired` だけ: 元になった（受け取った人の）写真の ID */
     sourcePhotoId?: string;
