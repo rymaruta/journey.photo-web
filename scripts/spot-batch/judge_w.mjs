@@ -46,14 +46,17 @@ function offsetHours(tz) {
     return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - d.getTime()) / 3600000;
 }
 function validTz(tz) { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return /^[A-Za-z][A-Za-z0-9_+\-]*(\/[A-Za-z0-9_+\-]+)+$/.test(tz); } catch { return false; } }
+const guideTexts = new Map();
+for (const r of rows) for (const g of [...(r.seasonalGuide ?? []), ...(r.timeOfDayGuide ?? [])]) guideTexts.set(g.text, (guideTexts.get(g.text) ?? 0) + 1);
 const seenSlug = new Set(), seenQ = new Set(), seenName = new Set();
-const out = [];
+const out = [], outside = [];
 for (const r of rows) {
     const p = [];
     const a = arts[r.qid];
     if (!a) { p.push("記事の控えに無い qid"); out.push({ r, p }); continue; }
-    const text = a.extract;
-    for (const k of ["slug", "name", "nameEn", "reading", "address", "region", "category", "summary", "description", "highlights", "seasonalGuide", "timeOfDayGuide", "compositionTips"]) if (!r[k] || (Array.isArray(r[k]) && !r[k].length)) p.push(`${k} が無い`);
+    // 「1798-1799年」は両方の年が記事にあると読む
+    const text = a.extract.replace(/(\d{3,4})\s*[-–〜~]\s*(\d{3,4})年/g, "$1年-$2年");
+    for (const k of ["slug", "name", "nameEn", "reading", "address", "region", "category", "summary", "description", "highlights", "compositionTips"]) if (!r[k] || (Array.isArray(r[k]) && !r[k].length)) p.push(`${k} が無い`);
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.slug ?? "")) p.push("slug の形");
     if (ledgerSlugs.has(r.slug) || seenSlug.has(r.slug)) p.push("slug が重なる"); seenSlug.add(r.slug);
     if (ledgerQ.has(r.qid) || seenQ.has(r.qid)) p.push("QID が台帳・束の中で重なる"); seenQ.add(r.qid);
@@ -80,13 +83,21 @@ for (const r of rows) {
     if ((r.summary ?? "").length < 40) p.push(`紹介文が40字未満(${(r.summary ?? "").length})`);
     if ((r.description ?? "").length < 60) p.push(`説明が60字未満(${(r.description ?? "").length})`);
     const sg = r.seasonalGuide ?? [], tg = r.timeOfDayGuide ?? [];
-    if (sg.length < 2) p.push("季節の案内が2つ未満"); if (tg.length < 2) p.push("時間帯の案内が2つ未満");
+    // 2026-12-22 第13束: 季節・時間帯の案内は、記事に固有のことがある欄だけ書く（無ければ空のまま）。2つ以上を必須にしていた間は、
+    // 名前を差し込んだだけの型の文（「〇〇の外観の外観を」「眺めの形がゆがみにくく」）で埋まり、確かめ役が 105 行中 57 行を戻した。
+    // 同じ文が別の行にもあるもの（型の文）は、ここで問題にする
     for (const g of sg) { if (!SEASONS.has(g.season)) p.push(`季節の値 ${g.season}`); if ((g.text ?? "").length < 12) p.push(`季節の案内が12字未満: ${g.text}`); }
     for (const g of tg) { if (!TIMES.has(g.time)) p.push(`時間帯の値 ${g.time}`); if ((g.text ?? "").length < 12) p.push(`時間帯の案内が12字未満: ${g.text}`); }
+    for (const g of [...sg, ...tg]) if (guideTexts.get(g.text) > 1) p.push(`季節・時間帯の文が別の行と同じ（型の文）: ${g.text}`);
+    for (const m of [r.summary, r.description, ...(r.highlights ?? []), ...sg.map((g) => g.text), ...tg.map((g) => g.text), ...(r.compositionTips ?? [])]) {
+        const d = (m ?? "").match(/([一-鿿ァ-ヶー]{2,})の\1/); if (d) p.push(`同じ語の繰り返し「${d[0]}」`);
+    }
+    if (!r.officialWebsiteUrl && (r.description ?? "").includes("公式サイトでご確認")) p.push("公式サイトの欄が無いのに、公式サイトを案内している");
     if (new Set(sg.map((g) => g.season)).size !== sg.length) p.push("季節が重なる");
     if (new Set(tg.map((g) => g.time)).size !== tg.length) p.push("時間帯が重なる");
     const all = [r.summary, r.description, ...(r.highlights ?? []), ...sg.map((g) => g.text), ...tg.map((g) => g.text), ...(r.compositionTips ?? [])].filter(Boolean).join("\n");
-    for (const c of numericClaims(all)) if (!articleHasNumber(text, c)) p.push(`数「${c.raw}」が記事に無い`);
+    // 記事のほかの出典（extraSources）で確かめた数は問題にせず、確かめ役が見る一覧に出す
+    for (const c of numericClaims(all)) if (!articleHasNumber(text, c)) (r.extraSources?.length ? outside : p).push(r.extraSources?.length ? `${r.slug}「${c.raw}」` : `数「${c.raw}」が記事に無い`);
     for (const w of DESIG) if (all.includes(w) && !text.includes(w)) p.push(`語「${w}」が記事に無い`);
     for (const w of POLITICAL) if (all.includes(w) && !text.includes(w)) p.push(`政情・治安・渡航の語「${w}」が記事に無い（書かない）`);
     for (const w of BANNED) if (all.includes(w)) p.push(`使わない語「${w}」`);
@@ -102,3 +113,4 @@ fs.writeFileSync(at("judged.json"), JSON.stringify(out, null, 1));
 const bad = out.filter((x) => x.p.length);
 console.log(`rows ${out.length}・問題あり ${bad.length}`);
 for (const x of bad) console.log(`${path.basename(x.r._file)} ${x.r.slug} (${x.r.qid}): ${x.p.join(" / ")}`);
+if (outside.length) console.log(`記事に無く、ほかの出典で確かめた数: ${outside.join("・")}`);

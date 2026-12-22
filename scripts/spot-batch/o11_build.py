@@ -78,6 +78,8 @@ for r in rows:
         pt = (sites[u].get("title") or "").replace("**", " ").strip()
         core = r["name"].split(" ")[-1]
         src.append({"url": u, "title": f"公式サイト「{pt if core[:2] in pt else r['name']}」"})
+    # 記事のほかに確かめた出典（公開の状態・座標など。行の extraSources: [{url, title}]）
+    src += [{"url": s["url"], "title": s["title"]} for s in r.get("extraSources", [])]
     e.update({"status": "published", "draftedAt": today, "draftedBy": "claude", "createdAt": f"{today}T00:00:00.000Z", "updatedAt": now,
               "aiCheck": {"checkedAt": today, "delegatedBy": DELEGATED_BY, "sources": src, "imageChecked": False}})
     new.append(e)

@@ -19,6 +19,7 @@ ap.add_argument("mode", choices=["first", "rest"])
 ap.add_argument("--per", type=int)
 a = ap.parse_args()
 work_dir()
+os.makedirs("visual", exist_ok=True)
 ids = sorted(set(open("new_ids.txt").read().split()))
 S = load("samples_before_visual.json")
 

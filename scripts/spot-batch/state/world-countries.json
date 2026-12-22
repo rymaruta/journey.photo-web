@@ -179,6 +179,17 @@
   ]
  },
  {
+  "name": "ブルネイ",
+  "qid": "Q921",
+  "area": "東南アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "ブルネイ"
+  ]
+ },
+ {
   "name": "インド",
   "qid": "Q668",
   "area": "南アジア",
@@ -209,6 +220,17 @@
   "minLinks": 8,
   "aliases": [
    "スリランカ"
+  ]
+ },
+ {
+  "name": "ブータン",
+  "qid": "Q917",
+  "area": "南アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "ブータン"
   ]
  },
  {
@@ -281,6 +303,17 @@
   ]
  },
  {
+  "name": "アルメニア",
+  "qid": "Q399",
+  "area": "中央・西アジア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "アルメニア"
+  ]
+ },
+ {
   "name": "エジプト",
   "qid": "Q79",
   "area": "アフリカ",
@@ -344,6 +377,39 @@
   "minLinks": 8,
   "aliases": [
    "ジンバブエ"
+  ]
+ },
+ {
+  "name": "チュニジア",
+  "qid": "Q948",
+  "area": "アフリカ",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "チュニジア"
+  ]
+ },
+ {
+  "name": "ナミビア",
+  "qid": "Q1030",
+  "area": "アフリカ",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "ナミビア"
+  ]
+ },
+ {
+  "name": "モーリシャス",
+  "qid": "Q1027",
+  "area": "アフリカ",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "モーリシャス"
   ]
  },
  {
@@ -555,6 +621,109 @@
   ]
  },
  {
+  "name": "ルクセンブルク",
+  "qid": "Q32",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "ルクセンブルク",
+   "ルクセンブルグ"
+  ]
+ },
+ {
+  "name": "モナコ",
+  "qid": "Q235",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "モナコ"
+  ]
+ },
+ {
+  "name": "マルタ",
+  "qid": "Q233",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "マルタ"
+  ]
+ },
+ {
+  "name": "スロバキア",
+  "qid": "Q214",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "スロバキア",
+   "スロヴァキア"
+  ]
+ },
+ {
+  "name": "ルーマニア",
+  "qid": "Q218",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "ルーマニア"
+  ]
+ },
+ {
+  "name": "ブルガリア",
+  "qid": "Q219",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "ブルガリア"
+  ]
+ },
+ {
+  "name": "セルビア",
+  "qid": "Q403",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "セルビア"
+  ]
+ },
+ {
+  "name": "モンテネグロ",
+  "qid": "Q236",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "モンテネグロ"
+  ]
+ },
+ {
+  "name": "ボスニア・ヘルツェゴビナ",
+  "qid": "Q225",
+  "area": "欧州",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "ボスニア・ヘルツェゴビナ",
+   "ボスニア・ヘルツェゴヴィナ",
+   "ボスニア"
+  ]
+ },
+ {
   "name": "ノルウェー",
   "qid": "Q20",
   "area": "北欧",
@@ -607,6 +776,40 @@
   "minLinks": 8,
   "aliases": [
    "アイスランド"
+  ]
+ },
+ {
+  "name": "エストニア",
+  "qid": "Q191",
+  "area": "北欧",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "エストニア"
+  ]
+ },
+ {
+  "name": "ラトビア",
+  "qid": "Q211",
+  "area": "北欧",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "ラトビア",
+   "ラトヴィア"
+  ]
+ },
+ {
+  "name": "リトアニア",
+  "qid": "Q37",
+  "area": "北欧",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "リトアニア"
   ]
  },
  {
@@ -689,6 +892,40 @@
   ]
  },
  {
+  "name": "ボリビア",
+  "qid": "Q750",
+  "area": "中南米",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "ボリビア",
+   "ボリヴィア"
+  ]
+ },
+ {
+  "name": "キューバ",
+  "qid": "Q241",
+  "area": "中南米",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "キューバ"
+  ]
+ },
+ {
+  "name": "コスタリカ",
+  "qid": "Q800",
+  "area": "中南米",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "コスタリカ"
+  ]
+ },
+ {
   "name": "オーストラリア",
   "qid": "Q408",
   "area": "オセアニア",
@@ -709,6 +946,28 @@
   "minLinks": 8,
   "aliases": [
    "ニュージーランド"
+  ]
+ },
+ {
+  "name": "フィジー",
+  "qid": "Q712",
+  "area": "オセアニア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "フィジー"
+  ]
+ },
+ {
+  "name": "パラオ",
+  "qid": "Q695",
+  "area": "オセアニア",
+  "tier": 2,
+  "split": false,
+  "minLinks": 6,
+  "aliases": [
+   "パラオ"
   ]
  }
 ]
