@@ -535149,6 +535149,7041 @@
     }
   },
   {
+    "spotId": "sp_b9b4c412f5a1",
+    "slug": "kuju-flower-park",
+    "name": "くじゅう花公園",
+    "nameEn": "Kuju Flower Park",
+    "reading": "くじゅうはなこうえん",
+    "aliases": [],
+    "address": "大分県竹田市久住町",
+    "region": {
+      "country": "日本",
+      "prefecture": "大分県",
+      "city": "竹田市"
+    },
+    "coords": {
+      "lat": 33.05,
+      "lng": 131.24
+    },
+    "category": "植物園",
+    "summary": "大分県竹田市久住町の久住高原、標高800メートルにある植物公園です。季節に応じて様々な花が植えられています。",
+    "description": "広い園内にはチューリップやラベンダー、コスモスなど季節に応じて様々な花が植えられ、日本百名山に数えられる久住山を借景にしています。久住山の反対側には阿蘇五岳を見晴らし、時には雲海も見られます。毎年、春から秋にかけて営業し、冬季は休業しています。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "久住山を借景にした花畑",
+      "反対側に見晴らす阿蘇五岳",
+      "地域に自生するミヤマキリシマ",
+      "梅雨時のアジサイ"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "春からの営業期間には、季節に応じて植えられた花を写せます"
+      },
+      {
+        "season": "summer",
+        "text": "梅雨時のアジサイを写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "秋までの営業期間には、季節の花と久住山を一緒に写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、花畑の色を穏やかに写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は斜めの光で花畑に陰影が出て、立体感のある写真になります"
+      }
+    ],
+    "compositionTips": [
+      "花畑を手前に、借景の久住山を奥に入れる構図を探す",
+      "撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%81%8F%E3%81%98%E3%82%85%E3%81%86%E8%8A%B1%E5%85%AC%E5%9C%92",
+          "title": "Wikipedia「くじゅう花公園」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11265352",
+          "title": "Wikidata「Q11265352」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_5484c005b046",
+    "slug": "oita-kaori-museum",
+    "name": "大分香りの博物館",
+    "nameEn": "Oita Kaori Museum",
+    "reading": "おおいたかおりのはくぶつかん",
+    "aliases": [],
+    "address": "大分県別府市",
+    "region": {
+      "country": "日本",
+      "prefecture": "大分県",
+      "city": "別府市"
+    },
+    "coords": {
+      "lat": 33.31,
+      "lng": 131.49
+    },
+    "category": "博物館",
+    "summary": "大分県別府市にある香りをテーマにした博物館で、2007年に別府大学がキャンパス隣接地に開設しました。",
+    "description": "前身の大分香りの森博物館の収蔵品3625点を、県から借り受けて展示しています。建物は3階建てで、1階では世界の香水の展示、2階では世界から集めた蒸留器や香炉、香水瓶など香りにまつわる資料を系統的に展示しています。3階ではオリジナル香水作りやアロマ体験ができます。",
+    "highlights": [
+      "世界の香水の展示",
+      "蒸留器や香炉、香水瓶の資料",
+      "オリジナル香水作りやアロマ体験",
+      "博物館の裏手のハーブガーデンに囲まれた足湯"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物の外観を写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、建物の外観を写しやすい季節です"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観をすっきり写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "香水瓶などの展示は、ガラスへの映り込みに気をつけて角度を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E5%88%86%E9%A6%99%E3%82%8A%E3%81%AE%E5%8D%9A%E7%89%A9%E9%A4%A8",
+          "title": "Wikipedia「大分香りの博物館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q97495956",
+          "title": "Wikidata「Q97495956」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_52ef60c726c4",
+    "slug": "hachiman-kamado-shrine",
+    "name": "八幡竈門神社",
+    "nameEn": "Hachiman Kamado Shrine",
+    "reading": "はちまんかまどじんじゃ",
+    "aliases": [],
+    "address": "大分県別府市大字内竈",
+    "region": {
+      "country": "日本",
+      "prefecture": "大分県",
+      "city": "別府市"
+    },
+    "coords": {
+      "lat": 33.33,
+      "lng": 131.48
+    },
+    "category": "寺社",
+    "summary": "大分県別府市大字内竈に鎮座する神社で、神亀4年（727年）を創建としています。祭神は36柱です。",
+    "description": "亀山という山の上に社殿が建っています。夜毎現れる人食い鬼に八幡様が百段の石段を造らせ、九十九段で夜が明けて鬼が逃げたという伝説があり、石段は下の方が丁寧に、上の方が雑に造られているといいます。境内には鬼が忘れていったという石草履や、なでると願いが叶うという御神亀（なで亀）の像があります。",
+    "highlights": [
+      "人食い鬼伝説の石段",
+      "鬼が忘れていったという石草履",
+      "御神亀（なで亀）の像",
+      "亀山の上に建つ社殿"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、伝説の石段と社殿を写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、境内をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、石段に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、なで亀の像や石草履を細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "石段を下から見上げて、上の方まで入れる構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%85%AB%E5%B9%A1%E7%AB%88%E9%96%80%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「八幡竈門神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q104093828",
+          "title": "Wikidata「Q104093828」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_6feb16e21129",
+    "slug": "jimukushima",
+    "name": "地無垢島",
+    "nameEn": "Jimukushima Island",
+    "reading": "じむくしま",
+    "aliases": [],
+    "address": "大分県津久見市大字長目",
+    "region": {
+      "country": "日本",
+      "prefecture": "大分県",
+      "city": "津久見市"
+    },
+    "coords": {
+      "lat": 33.16,
+      "lng": 131.98
+    },
+    "category": "島",
+    "summary": "大分県津久見市大字長目にある離島で、大分県内の7つの有人離島の中で最も小さい島です。",
+    "description": "長目半島の先端から約6キロメートル沖にあり、全島が日豊海岸国定公園に含まれます。島の北側の斜面には約5,000本のツバキが植えられ、南側は磯釣りのポイントになっています。津久見港から定期船が就航しています。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "北側の斜面に植えられた約5,000本のツバキ",
+      "北東に隣接する無人島の沖無垢島",
+      "港の周辺の集落"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、島の斜面と海を写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、海と島の景色を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、海の色と磯の景色を写せます"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、海と島の景色を穏やかに写せます"
+      }
+    ],
+    "compositionTips": [
+      "港の周りから隣の沖無垢島の方角を眺める構図を探す",
+      "定期船の運航を確かめてから島での時間を決める"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%9C%B0%E7%84%A1%E5%9E%A2%E5%B3%B6",
+          "title": "Wikipedia「地無垢島」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11424450",
+          "title": "Wikidata「Q11424450」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_1a9bbe6effa4",
+    "slug": "kochi-freedom-peoples-rights-museum",
+    "name": "高知市立自由民権記念館",
+    "nameEn": "Kochi Liberty and People's Museum",
+    "reading": "こうちしりつじゆうみんけんきねんかん",
+    "aliases": [],
+    "address": "高知県高知市",
+    "region": {
+      "country": "日本",
+      "prefecture": "高知県",
+      "city": "高知市"
+    },
+    "coords": {
+      "lat": 33.54,
+      "lng": 133.55
+    },
+    "category": "博物館",
+    "summary": "高知県高知市にある博物館で、高知市制100周年を記念して1990年4月1日に開設されました。",
+    "description": "高知県の自由民権運動を中心とする当時の資料を収集・展示し、常設展示では自由民権運動の歩みを紹介しています。自由民権運動家の植木枝盛が14年間暮らした旧居の書斎部分が移設・復元され、2011年8月20日から公開されています。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "自由民権運動の歩みを紹介する常設展示",
+      "移設・復元された植木枝盛旧邸書斎",
+      "高知県縁の人物を紹介する特別展示室"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物の外観を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "外観は建物の正面を広く入れる構図を探す"
+    ],
+    "officialWebsiteUrl": "https://i-minken.jp/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%AB%98%E7%9F%A5%E5%B8%82%E7%AB%8B%E8%87%AA%E7%94%B1%E6%B0%91%E6%A8%A9%E8%A8%98%E5%BF%B5%E9%A4%A8",
+          "title": "Wikipedia「高知市立自由民権記念館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11672370",
+          "title": "Wikidata「Q11672370」（座標・所在地）"
+        },
+        {
+          "url": "https://i-minken.jp/",
+          "title": "公式サイト「高知市立自由民権記念館」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_40181a96f1ae",
+    "slug": "noichi-zoo",
+    "name": "高知県立のいち動物公園",
+    "nameEn": "Kochi Prefectural Noichi Zoological Park",
+    "reading": "こうちけんりつのいちどうぶつこうえん",
+    "aliases": [],
+    "address": "高知県香南市",
+    "region": {
+      "country": "日本",
+      "prefecture": "高知県",
+      "city": "香南市"
+    },
+    "coords": {
+      "lat": 33.57,
+      "lng": 133.71
+    },
+    "category": "動物園",
+    "summary": "高知県香南市にある動物園で、カワウソの国内血統管理園とバイオドーム展示が特徴です。",
+    "description": "テーマは「人も動物もいきいきと」です。熱帯雨林の環境を屋内施設に再現したジャングルミュージアムがあり、アフリカ・オーストラリアゾーンではアミメキリンやハシビロコウ、熱帯の森ではチンパンジーなどを見られます。動物たちを学べるイベントや季節のイベントも開かれています。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "熱帯雨林を屋内に再現したジャングルミュージアム",
+      "カワウソの展示",
+      "アフリカ・オーストラリアゾーンのアミメキリンやハシビロコウ",
+      "チンパンジータワー"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "7月の「氷のプレゼント」など、季節のイベントの様子を写せます"
+      },
+      {
+        "season": "winter",
+        "text": "12月の「クリスマスケーキのプレゼント」など、季節のイベントがあります"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、動物の表情を写しやすい時間です"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、屋外の展示場をすっきり写せます"
+      }
+    ],
+    "compositionTips": [
+      "柵やガラス越しに写すときは、レンズを近づけて映り込みを抑える",
+      "動物を驚かせないよう、撮影の決まりは現地で確かめる"
+    ],
+    "officialWebsiteUrl": "https://noichizoo.or.jp/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%AB%98%E7%9F%A5%E7%9C%8C%E7%AB%8B%E3%81%AE%E3%81%84%E3%81%A1%E5%8B%95%E7%89%A9%E5%85%AC%E5%9C%92",
+          "title": "Wikipedia「高知県立のいち動物公園」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11672436",
+          "title": "Wikidata「Q11672436」（座標・所在地）"
+        },
+        {
+          "url": "https://noichizoo.or.jp/",
+          "title": "公式サイト「高知県立のいち動物公園 公式サイト - 人も動物もいきいきと」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_d75a3777d88b",
+    "slug": "susaki-kannonji",
+    "name": "須崎 観音寺",
+    "nameEn": "Kannon-ji Temple (Susaki)",
+    "reading": "すさき かんおんじ",
+    "aliases": [],
+    "address": "高知県須崎市",
+    "region": {
+      "country": "日本",
+      "prefecture": "高知県",
+      "city": "須崎市"
+    },
+    "coords": {
+      "lat": 33.4,
+      "lng": 133.29
+    },
+    "category": "寺社",
+    "summary": "高知県須崎市にある真言宗智山派の寺院で、四国八十八箇所番外霊場、新四国曼荼羅霊場第五十七番札所です。",
+    "description": "山号は無量山、本尊は聖観世音菩薩です。寺伝によれば、百済から招かれた仏師や工匠が帰途に須崎湾に漂着し、観音像を刻んで寺院を建立したことが始まりと伝えられています。弘法大師にまつわる三度栗の伝説が残り、大正15年（1926年）に今の場所へ移転しました。",
+    "highlights": [
+      "聖観世音菩薩を本尊とする寺",
+      "三度栗の伝説",
+      "新四国曼荼羅霊場第五十七番札所"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、境内の景色を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、境内をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、境内に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、境内の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる",
+      "本堂は正面だけでなく斜めからも構図を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E8%A6%B3%E9%9F%B3%E5%AF%BA_%28%E9%A0%88%E5%B4%8E%E5%B8%82%29",
+          "title": "Wikipedia「観音寺 (須崎市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11630615",
+          "title": "Wikidata「Q11630615」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_933e83a72393",
+    "slug": "kochi-wakamiya-hachimangu",
+    "name": "高知 若宮八幡宮",
+    "nameEn": "Wakamiya Hachimangu Shrine (Kochi)",
+    "reading": "こうち わかみやはちまんぐう",
+    "aliases": [],
+    "address": "高知県高知市長浜",
+    "region": {
+      "country": "日本",
+      "prefecture": "高知県",
+      "city": "高知市"
+    },
+    "coords": {
+      "lat": 33.49,
+      "lng": 133.54
+    },
+    "category": "寺社",
+    "summary": "高知県高知市長浜にある神社で、旧社格は県社です。高知市南部の総鎮守となっています。",
+    "description": "永禄3年（1560年）、長宗我部元親が初陣で馬場先に陣を構えて勝利を飾り、以来合戦のたびに戦勝祈願を行ったとされ、拝殿は出蜻蛉式に建て直されました。外苑には元親没後400年を記念して平成11年（1999年）に造られた長宗我部元親初陣像が建ちます。早乙女が男性に泥を塗る神田祭（どろんこ祭り）が4月第1土曜日より3日間開かれます。",
+    "highlights": [
+      "長宗我部元親初陣像",
+      "出蜻蛉式に建て直された拝殿",
+      "神田祭（どろんこ祭り）",
+      "秋季例祭の御神幸祭（おなばれ）"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "4月の神田祭（どろんこ祭り）で、外苑の御神田での田植えの様子を写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "11月6日の秋季例祭で、御神幸祭（おなばれ）の行列を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、初陣像に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、社殿や初陣像を細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "初陣像は台座と槍の先まで入れる構図を探す",
+      "祭りの撮影は参加者の妨げにならない位置から写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E8%8B%A5%E5%AE%AE%E5%85%AB%E5%B9%A1%E5%AE%AE_%28%E9%AB%98%E7%9F%A5%E5%B8%82%29",
+          "title": "Wikipedia「若宮八幡宮 (高知市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11616254",
+          "title": "Wikidata「Q11616254」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_d2ced746be73",
+    "slug": "shimanto-takaoka-shrine",
+    "name": "四万十 高岡神社",
+    "nameEn": "Takaoka Shrine (Shimanto)",
+    "reading": "しまんと たかおかじんじゃ",
+    "aliases": [
+      "仁井田五社"
+    ],
+    "address": "高知県高岡郡四万十町",
+    "region": {
+      "country": "日本",
+      "prefecture": "高知県",
+      "city": "高岡郡四万十町"
+    },
+    "coords": {
+      "lat": 33.22,
+      "lng": 133.12
+    },
+    "category": "寺社",
+    "summary": "高知県高岡郡四万十町にある神社で、四国八十八箇所三十七番札所岩本寺の元札所です。別名を仁井田五社といいます。",
+    "description": "東大宮・今大神宮・中ノ宮・今宮・森ノ宮の五社が単独の神社として県道322号線沿いに並び、この五社を総称して高岡神社と呼びます。地元では「五社さん」と呼ばれています。森ノ宮の社殿は長い石段の上にあり、秋季大祭では流鏑馬などの神事が行われます。",
+    "highlights": [
+      "県道沿いに並ぶ五社",
+      "長い石段の上にある森ノ宮の社殿",
+      "秋季大祭の流鏑馬などの神事"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "秋季大祭で、流鏑馬などの神事を写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、五社の鳥居を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、石段に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、社殿の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "森ノ宮の長い石段を下から見上げる構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%AB%98%E5%B2%A1%E7%A5%9E%E7%A4%BE_%28%E5%9B%9B%E4%B8%87%E5%8D%81%E7%94%BA%29",
+          "title": "Wikipedia「高岡神社 (四万十町)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11669540",
+          "title": "Wikidata「Q11669540」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_e5ab66b8456c",
+    "slug": "tosa-nakamura-castle",
+    "name": "土佐 中村城",
+    "nameEn": "Nakamura Castle (Tosa)",
+    "reading": "とさ なかむらじょう",
+    "aliases": [
+      "為松城"
+    ],
+    "address": "高知県四万十市丸の内",
+    "region": {
+      "country": "日本",
+      "prefecture": "高知県",
+      "city": "四万十市"
+    },
+    "coords": {
+      "lat": 33.0,
+      "lng": 132.93
+    },
+    "category": "城跡",
+    "summary": "高知県四万十市丸の内に中世から近世にかけてあった平山城の跡で、別名を為松城といい、四万十市指定史跡です。",
+    "description": "土佐一条氏の居城でした。城は西に四万十川、東に後川が流れ、中村平野を一望できる標高約70メートルの丘陵に築かれました。遺構は為松城の土塁や石垣のみが残り、石垣は1965年（昭和40年）に発見された高石垣です。いまは為松公園になっており、二の丸跡に模擬天守の四万十市立郷土資料館があります。",
+    "highlights": [
+      "為松城の土塁と高石垣",
+      "二の丸跡の模擬天守（四万十市立郷土資料館）",
+      "中村平野を一望できる丘陵"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、公園と模擬天守を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、丘陵からの眺めを写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、石垣に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は斜めの光で、模擬天守と石垣の立体感が出ます"
+      }
+    ],
+    "compositionTips": [
+      "高石垣を斜めから写し、石の積み方を見せる",
+      "模擬天守は見上げる角度で空と一緒に入れる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%B8%AD%E6%9D%91%E5%9F%8E_%28%E5%9C%9F%E4%BD%90%E5%9B%BD%29",
+          "title": "Wikipedia「中村城 (土佐国)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11365472",
+          "title": "Wikidata「Q11365472」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_0417d7c6089b",
+    "slug": "shimotsuke-ichisha-hachimangu",
+    "name": "下野國一社八幡宮",
+    "nameEn": "Shimotsuke Ichisha Hachimangu Shrine",
+    "reading": "しもつけのくにいっしゃはちまんぐう",
+    "aliases": [],
+    "address": "栃木県足利市八幡町",
+    "region": {
+      "country": "日本",
+      "prefecture": "栃木県",
+      "city": "足利市"
+    },
+    "coords": {
+      "lat": 36.32,
+      "lng": 139.44
+    },
+    "category": "寺社",
+    "summary": "栃木県足利市八幡町にある神社で、源頼義・義家父子の創建とされる八幡宮です。古くは足利荘八幡宮と呼ばれました。",
+    "description": "天喜4年（1056年）に源頼義・義家父子が前九年の役に際して戦勝を祈願し、男山八幡宮を勧請して創建したと言われます。今の社殿は文化11年（1814年）の再建です。境内社の門田稲荷神社は、「日本三大縁切稲荷」の一つとされます。",
+    "highlights": [
+      "文化11年（1814年）再建の社殿",
+      "境内社の門田稲荷神社",
+      "市指定の銅像鳥居"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "4月10日の例祭（春祭）の頃、穏やかな光で境内を写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "10月16日の大祭（秋祭）の頃、澄んだ空気で社殿を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、銅像鳥居の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "鳥居越しに社殿を入れる構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%B8%8B%E9%87%8E%E5%9C%8B%E4%B8%80%E7%A4%BE%E5%85%AB%E5%B9%A1%E5%AE%AE",
+          "title": "Wikipedia「下野國一社八幡宮」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11361384",
+          "title": "Wikidata「Q11361384」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_fb0ab64c5506",
+    "slug": "italian-embassy-villa-memorial-park",
+    "name": "イタリア大使館別荘記念公園",
+    "nameEn": "Italian Embassy Villa Memorial Park",
+    "reading": "いたりあたいしかんべっそうきねんこうえん",
+    "aliases": [],
+    "address": "栃木県日光市",
+    "region": {
+      "country": "日本",
+      "prefecture": "栃木県",
+      "city": "日光市"
+    },
+    "coords": {
+      "lat": 36.73,
+      "lng": 139.49
+    },
+    "category": "建築",
+    "summary": "栃木県日光市にある公園で、イタリア大使館別荘として使われた建物を修築・復元した上で整備し、一般公開しています。",
+    "description": "1928年（昭和3年）にアントニン・レーモンドの設計により中禅寺湖畔に建てられ、1997年（平成9年）まで歴代イタリア大使が使用しました。本邸は国の登録有形文化財に登録されています。建物の内装と外装は共にスギの皮で装飾されています。本邸のテラスからは中禅寺湖、日光白根山、半月山、八丁出島を望めます。",
+    "highlights": [
+      "スギの皮で装飾された内装と外装",
+      "本邸のテラスから望む中禅寺湖と八丁出島",
+      "桟橋から見える男体山",
+      "往時の歴史を紹介する国際避暑地歴史館"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "かつて各国の大使館別荘が建てられた湖畔を、明るい光で写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、テラスから中禅寺湖と山々を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、湖と建物を写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、スギの皮の装飾を細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "桟橋から男体山を入れる構図を探す",
+      "本邸のテラスから湖を見る構図を探す",
+      "館内の撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%82%A4%E3%82%BF%E3%83%AA%E3%82%A2%E5%A4%A7%E4%BD%BF%E9%A4%A8%E5%88%A5%E8%8D%98%E8%A8%98%E5%BF%B5%E5%85%AC%E5%9C%92",
+          "title": "Wikipedia「イタリア大使館別荘記念公園」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11286710",
+          "title": "Wikidata「Q11286710」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_09d875637d79",
+    "slug": "tochinoki-family-land",
+    "name": "とちのきファミリーランド",
+    "nameEn": "Tochinoki Family Land",
+    "reading": "とちのきふぁみりーらんど",
+    "aliases": [],
+    "address": "栃木県宇都宮市",
+    "region": {
+      "country": "日本",
+      "prefecture": "栃木県",
+      "city": "宇都宮市"
+    },
+    "coords": {
+      "lat": 36.51,
+      "lng": 139.86
+    },
+    "category": "遊園地",
+    "summary": "栃木県宇都宮市の栃木県総合運動公園内にある遊園地で、1979年4月15日にオープンしました。",
+    "description": "ジェットコースターや大観覧車、メリーゴーランドなどのアトラクションがあり、売店前広場では土日祝日や学校の休日にショーが行われます。ジェットコースターは低気温や強風が続くと終日運休し、天候不良時は園全体が終日休園となります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "大観覧車",
+      "新幹線をイメージしたジェットコースター",
+      "売店前広場のショー"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、観覧車やアトラクションを写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、観覧車を空と一緒に写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、アトラクションの色を鮮やかに写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は斜めの光で、観覧車の骨組みに陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "観覧車を見上げて空を広く入れる構図を探す",
+      "ほかの来園者が写り込まないよう配慮する"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%81%A8%E3%81%A1%E3%81%AE%E3%81%8D%E3%83%95%E3%82%A1%E3%83%9F%E3%83%AA%E3%83%BC%E3%83%A9%E3%83%B3%E3%83%89",
+          "title": "Wikipedia「とちのきファミリーランド」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11273193",
+          "title": "Wikidata「Q11273193」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_dd34777bd55c",
+    "slug": "kamakurasan-motegi",
+    "name": "茂木 鎌倉山",
+    "nameEn": "Mount Kamakura (Tochigi)",
+    "reading": "もてぎ かまくらさん",
+    "aliases": [],
+    "address": "栃木県芳賀郡茂木町",
+    "region": {
+      "country": "日本",
+      "prefecture": "栃木県",
+      "city": "芳賀郡茂木町"
+    },
+    "coords": {
+      "lat": 36.57,
+      "lng": 140.18
+    },
+    "category": "山岳",
+    "summary": "栃木県芳賀郡茂木町にある山で、那珂川の河岸から切り立った断崖上に展望所があります。栃木百名山のひとつです。",
+    "description": "展望所からの眺めは那珂川県立自然公園随一の景観と言われ、眼下に那珂川と大瀬橋、対岸には八溝山地が望めます。脇を那珂川が流れていて水分が多く、10月下旬から12月にかけて冷え込んだ朝には川霧や雲海が発生しやすい雲海スポットです。登山口からは急登が続きます。",
+    "highlights": [
+      "断崖上の展望所からの眺め",
+      "眼下の那珂川と大瀬橋",
+      "冷え込んだ朝の川霧や雲海",
+      "登山口にある白糸の滝"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "10月下旬から、冷え込んだ朝に川霧や雲海が発生しやすくなります"
+      },
+      {
+        "season": "winter",
+        "text": "12月にかけても、冷え込んだ朝の川霧や雲海をねらえます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "dawn",
+        "text": "冷え込んだ朝は、川霧や雲海が出ているかを展望所で確かめたい時間です"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、那珂川と対岸の八溝山地を見渡せます"
+      }
+    ],
+    "compositionTips": [
+      "展望所から那珂川と大瀬橋を見下ろす構図を探す",
+      "雲海の朝は、雲の切れ間から川筋が見える瞬間を待つ",
+      "林道は狭いので、車ではすれ違いに気をつける"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%8E%8C%E5%80%89%E5%B1%B1_%28%E6%A0%83%E6%9C%A8%E7%9C%8C%29",
+          "title": "Wikipedia「鎌倉山 (栃木県)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q81818680",
+          "title": "Wikidata「Q81818680」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_4c9a69919de9",
+    "slug": "hagafuji",
+    "name": "芳賀富士",
+    "nameEn": "Mount Haga Fuji",
+    "reading": "はがふじ",
+    "aliases": [],
+    "address": "栃木県芳賀郡益子町",
+    "region": {
+      "country": "日本",
+      "prefecture": "栃木県",
+      "city": "芳賀郡益子町"
+    },
+    "coords": {
+      "lat": 36.5,
+      "lng": 140.15
+    },
+    "category": "山岳",
+    "summary": "栃木県芳賀郡益子町の北東、茂木町との境にある大平山の別称で、富士山を彷彿させる端正な姿の山です。",
+    "description": "標高は低いものの端正な姿で、栃木百名山のひとつです。山頂は桜が植えられた芝生の広場になっており、筑波山などの山々を望めます。枝垂れ桜で有名な安善寺から熊野神社を経由し、つづら折りの道を登って山頂へたどり着きます。",
+    "highlights": [
+      "富士山を彷彿させる端正な姿",
+      "桜が植えられた山頂の芝生の広場",
+      "山頂から望む筑波山",
+      "登山口の安善寺"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "山頂の桜や、登山口の安善寺の枝垂れ桜を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、山頂から遠くの山々を見渡せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、山頂の広場を穏やかに写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、山の稜線に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "麓から端正な山の姿を全体で入れる構図を探す",
+      "山頂の広場では、遠くの筑波山を背景に入れる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E8%8A%B3%E8%B3%80%E5%AF%8C%E5%A3%AB",
+          "title": "Wikipedia「芳賀富士」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q85883367",
+          "title": "Wikidata「Q85883367」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_80a8ca03deb1",
+    "slug": "kaikake-onsen",
+    "name": "貝掛温泉",
+    "nameEn": "Kaikake Onsen",
+    "reading": "かいかけおんせん",
+    "aliases": [],
+    "address": "新潟県南魚沼郡湯沢町三俣",
+    "region": {
+      "country": "日本",
+      "prefecture": "新潟県",
+      "city": "南魚沼郡湯沢町"
+    },
+    "coords": {
+      "lat": 36.87,
+      "lng": 138.77
+    },
+    "category": "温泉",
+    "summary": "新潟県南魚沼郡湯沢町三俣、苗場山の北東中腹の渓谷にある温泉で、重厚な庄屋造の一軒宿が営まれています。",
+    "description": "ぬる湯として知られ、古くから「日本三大 目の湯」の一つとされてきました。露天風呂は合計7つの湯舟に湯が注がれ、冬の雪見露天風呂は風情があります。清津川から支流のカッサ川に入ってすぐの渓谷にあり、貝掛橋を渡った先には温泉と谷間の自然だけがあります。宿の池には地域の名物の錦鯉が泳ぎます。",
+    "highlights": [
+      "重厚な庄屋造の一軒宿",
+      "雪見露天風呂",
+      "宿の池に泳ぐ錦鯉",
+      "渓谷に架かる貝掛橋"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "豪雪地帯の雪景色と、雪見露天風呂を楽しめる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、谷間の緑と宿を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、渓谷の緑を穏やかに写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、庄屋造の宿の外観を写せます"
+      }
+    ],
+    "compositionTips": [
+      "浴場の撮影の決まりは宿で確かめる",
+      "貝掛橋と谷間の自然を一緒に入れる構図を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E8%B2%9D%E6%8E%9B%E6%B8%A9%E6%B3%89",
+          "title": "Wikipedia「貝掛温泉」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11634467",
+          "title": "Wikidata「Q11634467」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_5795506768a3",
+    "slug": "akakura-onsen-niigata",
+    "name": "妙高 赤倉温泉",
+    "nameEn": "Akakura Onsen (Niigata)",
+    "reading": "みょうこう あかくらおんせん",
+    "aliases": [],
+    "address": "新潟県妙高市",
+    "region": {
+      "country": "日本",
+      "prefecture": "新潟県",
+      "city": "妙高市"
+    },
+    "coords": {
+      "lat": 36.9,
+      "lng": 138.17
+    },
+    "category": "温泉",
+    "summary": "新潟県妙高市にある温泉で、妙高戸隠連山国立公園区域内にあり、妙高高原温泉郷を構成する温泉地のひとつです。",
+    "description": "妙高山と赤倉山の山腹に位置し、江戸時代の湯治場から、明治以降はスキーリゾートとして開発されました。源泉は妙高山の北地獄谷から引き湯しています。岡倉天心が赤倉をこよなく愛し、この地につくった別荘で永眠しました。野天風呂の「滝の湯」（営業は例年4月下旬から11月上旬頃）や、「足湯公園」「湯と花の公苑」があります（足湯は冬季閉鎖）。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "妙高山の山腹の温泉街",
+      "露天風呂の「野天風呂 滝の湯」",
+      "足湯公園と湯と花の公苑",
+      "赤倉温泉スキー場"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "赤倉温泉スキー場のある雪の温泉街を写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、山腹の温泉街を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、温泉街の家並みを写せます"
+      },
+      {
+        "time": "dusk",
+        "text": "夕暮れの淡い光で、温泉街の景色を穏やかに写せます"
+      }
+    ],
+    "compositionTips": [
+      "温泉街の通りを奥行きが出る角度で写す",
+      "浴場の撮影の決まりは各施設で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E8%B5%A4%E5%80%89%E6%B8%A9%E6%B3%89_%28%E6%96%B0%E6%BD%9F%E7%9C%8C%29",
+          "title": "Wikipedia「赤倉温泉 (新潟県)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11635355",
+          "title": "Wikidata「Q11635355」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_ed3bd0b5983b",
+    "slug": "nagaoka-kinpu-shrine",
+    "name": "長岡 金峯神社",
+    "nameEn": "Kinpu Shrine (Nagaoka)",
+    "reading": "ながおか きんぷじんじゃ",
+    "aliases": [],
+    "address": "新潟県長岡市",
+    "region": {
+      "country": "日本",
+      "prefecture": "新潟県",
+      "city": "長岡市"
+    },
+    "coords": {
+      "lat": 37.47,
+      "lng": 138.85
+    },
+    "category": "寺社",
+    "summary": "新潟県長岡市に鎮座する神社で、旧社格は県社です。明治時代までは蔵王権現といい、近辺では「蔵王さま」と呼ばれています。",
+    "description": "和銅2年（709年）に大和国吉野山の蔵王権現を分霊して古志郡楡原の地に創建されたと伝えられます。のちに今の地に遷座し、門前町を築いて長岡の町の基礎を築いたといいます。明治の神仏分離で金峯神社と改名し、新潟県最初の県社に列しました。平成16年（2004年）の新潟県中越地震で本殿の基礎部分に被害を受けましたが、平成17年（2005年）に社殿修復を完工しています。",
+    "highlights": [
+      "長岡の町の基礎を築いたという神社",
+      "大正2年（1913年）に再建された社殿",
+      "新潟県最初の県社"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、境内の景色を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、社殿をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、社殿の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "鳥居越しに社殿を入れる構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%87%91%E5%B3%AF%E7%A5%9E%E7%A4%BE_%28%E9%95%B7%E5%B2%A1%E5%B8%82%29",
+          "title": "Wikipedia「金峯神社 (長岡市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11647030",
+          "title": "Wikidata「Q11647030」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_03262d682e84",
+    "slug": "suzugataki",
+    "name": "鈴ヶ滝",
+    "nameEn": "Suzugataki Falls",
+    "reading": "すずがたき",
+    "aliases": [],
+    "address": "新潟県村上市",
+    "region": {
+      "country": "日本",
+      "prefecture": "新潟県",
+      "city": "村上市"
+    },
+    "coords": {
+      "lat": 38.34,
+      "lng": 139.67
+    },
+    "category": "滝",
+    "summary": "新潟県村上市にある滝で、日本の滝百選に数えられています。三面川の支流、高根川上流の鈴谷本流にかかります。",
+    "description": "落差55メートル、幅10メートル（諸説あり）の滝で、水量の多いときは豪快かつ美しい姿を見せます。滝壺に下りて飛沫を浴びることもでき、広場から林道を少し遡ると、滝を上流から見ることもできます。",
+    "highlights": [
+      "落差55メートルの滝",
+      "滝壺に下りて浴びる飛沫",
+      "林道から見る上流側の姿"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、滝の流れを写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、滝と周りの緑を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、滝の水をなめらかに写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、滝壺の周りまで写せます"
+      }
+    ],
+    "compositionTips": [
+      "遅めのシャッターで水の流れをなめらかに見せる",
+      "滝壺の近くでは飛沫からレンズを守る",
+      "林道から上流側の姿も写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%88%B4%E3%83%B6%E6%BB%9D",
+          "title": "Wikipedia「鈴ヶ滝」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11648347",
+          "title": "Wikidata「Q11648347」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_48dd075cac12",
+    "slug": "niigata-senbei-oukoku",
+    "name": "新潟せんべい王国",
+    "nameEn": "Niigata Senbei Okoku",
+    "reading": "にいがたせんべいおうこく",
+    "aliases": [
+      "せんべい王国"
+    ],
+    "address": "新潟県新潟市北区新崎",
+    "region": {
+      "country": "日本",
+      "prefecture": "新潟県",
+      "city": "新潟市北区"
+    },
+    "coords": {
+      "lat": 37.93,
+      "lng": 139.16
+    },
+    "category": "博物館",
+    "summary": "新潟県新潟市北区新崎の栗山米菓の本社敷地内にある、米菓に関する体験・展示施設です。",
+    "description": "2002年4月6日に本社の工場跡地に「せんべい王国」として開かれ、2008年に新潟せんべい王国としてリニューアルしました。職人が煎餅を焼き上げる様子を間近で見学できるほか、煎餅の手焼き体験や米菓産業の歴史に関する展示があります。正門右手には、社業の発展を願って祀られたばかうけ稲荷があります。",
+    "highlights": [
+      "煎餅を焼き上げる職人の様子",
+      "せんべいの手焼き体験",
+      "米菓の製造工程を模したミニチュア",
+      "正門右手のばかうけ稲荷"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、施設の外観やばかうけ稲荷を写せる季節です"
+      },
+      {
+        "season": "winter",
+        "text": "焼きたてのせんべいを味わう手焼き体験の様子を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、ばかうけ稲荷を写しやすい時間です"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、施設の外観を写せます"
+      }
+    ],
+    "compositionTips": [
+      "手焼き体験は、手元と焼き色が分かる距離で写す",
+      "館内の撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E6%A0%97%E5%B1%B1%E7%B1%B3%E8%8F%93",
+          "title": "Wikipedia「栗山米菓」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11535936",
+          "title": "Wikidata「Q11535936」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_729de13143bd",
+    "slug": "kunitomo-teppo-no-sato-museum",
+    "name": "国友鉄砲の里資料館",
+    "nameEn": "Kunitomo Teppo no Sato Museum",
+    "reading": "くにともてっぽうのさとしりょうかん",
+    "aliases": [],
+    "address": "滋賀県長浜市",
+    "region": {
+      "country": "日本",
+      "prefecture": "滋賀県",
+      "city": "長浜市"
+    },
+    "coords": {
+      "lat": 35.41,
+      "lng": 136.28
+    },
+    "category": "博物館",
+    "summary": "滋賀県長浜市にある博物館で、鉄砲の生産地として栄えた国友の歴史資料を紹介するため1987年（昭和62年）10月10日に開設されました。",
+    "description": "国友は戦国時代から江戸時代まで鉄砲などの生産地として栄えました。館内では集落内に残る国友鉄砲（火縄銃）を集めて大量展示しているほか、「東洋のエジソン」と称される国友一貫斎ら国友の文化人に関する展示もあります。2階には鉄砲鍛冶の仕事場を再現したジオラマや、国友一貫斎製作の望遠鏡、実際に鉄砲を担げるコーナーがあります。",
+    "highlights": [
+      "国友鉄砲（火縄銃）の大量展示",
+      "1階に展示された大筒",
+      "鉄砲鍛冶の仕事場を再現したジオラマ",
+      "国友一貫斎製作の望遠鏡"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物の外観を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "ガラス越しの展示は、映り込みを抑える角度を探す"
+    ],
+    "officialWebsiteUrl": "https://kunitomo-teppo.jp/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%9B%BD%E5%8F%8B%E9%89%84%E7%A0%B2%E3%81%AE%E9%87%8C%E8%B3%87%E6%96%99%E9%A4%A8",
+          "title": "Wikipedia「国友鉄砲の里資料館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11420600",
+          "title": "Wikidata「Q11420600」（座標・所在地）"
+        },
+        {
+          "url": "https://kunitomo-teppo.jp/",
+          "title": "公式サイト「国友鉄砲ミュージアム」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_de0f406ed54f",
+    "slug": "azuchi-castle-museum",
+    "name": "安土町城郭資料館",
+    "nameEn": "Azuchi Castle Museum",
+    "reading": "あづちちょうじょうかくしりょうかん",
+    "aliases": [
+      "安土城郭資料館"
+    ],
+    "address": "滋賀県近江八幡市安土町",
+    "region": {
+      "country": "日本",
+      "prefecture": "滋賀県",
+      "city": "近江八幡市"
+    },
+    "coords": {
+      "lat": 35.14,
+      "lng": 136.13
+    },
+    "category": "博物館",
+    "summary": "滋賀県近江八幡市安土町にある、安土城の城郭を主なテーマとする資料館です。旧安土町と近江八幡市の合併後は安土城郭資料館とされています。",
+    "description": "1階には20分の1スケールの安土城天主ひな形と、狩野永徳が安土城を屏風絵に描いた画風にあわせて創作した陶板壁画があります。2階には信長や安土城に関する書籍を集めた安土文庫があります。",
+    "highlights": [
+      "20分の1スケールの安土城天主ひな形",
+      "狩野永徳の画風にあわせた陶板壁画",
+      "信長や安土城に関する書籍の安土文庫"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物の外観を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "天主ひな形は、全体が入る距離と細部の寄りの両方を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%AE%89%E5%9C%9F%E7%94%BA%E5%9F%8E%E9%83%AD%E8%B3%87%E6%96%99%E9%A4%A8",
+          "title": "Wikipedia「安土町城郭資料館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11450462",
+          "title": "Wikidata「Q11450462」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_3f5d537a2f5e",
+    "slug": "umoreginoya",
+    "name": "埋木舎",
+    "nameEn": "Umoregi-no-ya",
+    "reading": "うもれぎのや",
+    "aliases": [
+      "尾末町御屋敷"
+    ],
+    "address": "滋賀県彦根市尾末町",
+    "region": {
+      "country": "日本",
+      "prefecture": "滋賀県",
+      "city": "彦根市"
+    },
+    "coords": {
+      "lat": 35.28,
+      "lng": 136.26
+    },
+    "category": "史跡",
+    "summary": "滋賀県彦根市尾末町にある旧彦根藩主井伊家の屋敷跡で、井伊直弼が部屋住み時代を過ごしました。",
+    "description": "彦根城佐和口御門に近い中堀に面した質素な屋敷で、創建は宝暦9年（1759年）頃と見られます。井伊直弼は13代彦根藩主となるまで15年に及ぶ部屋住み時代をここで過ごし、「埋木舎」は直弼の命名です。敷地は国の特別史跡「彦根城跡」に含まれます。1984年（昭和59年）の豪雪で倒壊したため解体修理を進め、直弼が住んでいたころのように復元され、1991年（平成3年）から内部も一般公開されています。",
+    "highlights": [
+      "中堀に面した質素な屋敷",
+      "井伊直弼が名付けた埋木舎",
+      "直弼が住んでいたころのように復元された建物"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、中堀に面した屋敷を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、屋敷の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、屋敷の外観に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "中堀越しに屋敷を入れる構図を探す",
+      "内部の撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%9F%8B%E6%9C%A8%E8%88%8E",
+          "title": "Wikipedia「埋木舎」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11425904",
+          "title": "Wikidata「Q11425904」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_11376416e958",
+    "slug": "usayama-castle",
+    "name": "宇佐山城",
+    "nameEn": "Usayama Castle",
+    "reading": "うさやまじょう",
+    "aliases": [],
+    "address": "滋賀県大津市",
+    "region": {
+      "country": "日本",
+      "prefecture": "滋賀県",
+      "city": "大津市"
+    },
+    "coords": {
+      "lat": 35.03,
+      "lng": 135.85
+    },
+    "category": "城跡",
+    "summary": "滋賀県大津市にあった中世の山城で、織田信長に命じられた森可成によって築かれました。",
+    "description": "標高336メートルの宇佐山にあり、琵琶湖まで約1キロメートルの距離です。信長が安土城より以前に近江で最初に石垣による築城を行った城郭とされます。本丸跡には石垣が残り、三の丸跡は琵琶湖と湖西地域を見渡す展望地として案内されています。中腹の宇佐八幡宮から山頂へ登る道が城跡見学路の役割も担っています。本丸跡には放送のアンテナ施設が建っています。",
+    "highlights": [
+      "本丸跡に残る石垣",
+      "琵琶湖と湖西地域を見渡す三の丸跡",
+      "中腹の宇佐八幡宮"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、山頂から琵琶湖を見渡せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、琵琶湖と湖西地域を遠くまで見渡せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、石垣に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、石垣の立体感が出ます"
+      }
+    ],
+    "compositionTips": [
+      "石垣は斜めから写し、石の積み方を見せる",
+      "三の丸跡からは琵琶湖を広く入れる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%AE%87%E4%BD%90%E5%B1%B1%E5%9F%8E",
+          "title": "Wikipedia「宇佐山城」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11449037",
+          "title": "Wikidata「Q11449037」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_5ea73485cc00",
+    "slug": "otsuki-taisha",
+    "name": "小槻大社",
+    "nameEn": "Otsuki Taisha Shrine",
+    "reading": "おつきたいしゃ",
+    "aliases": [],
+    "address": "滋賀県栗東市下戸山",
+    "region": {
+      "country": "日本",
+      "prefecture": "滋賀県",
+      "city": "栗東市"
+    },
+    "coords": {
+      "lat": 35.01,
+      "lng": 135.99
+    },
+    "category": "寺社",
+    "summary": "滋賀県栗東市下戸山にある式内社で、旧社格は郷社です。主祭神は小槻山君の祖の於知別命です。",
+    "description": "本殿は永正16年（1519年）の再建で重要文化財に指定され、一間社流造、屋根は檜皮葺の簡素ながら雄健な建築です。境内には古墳時代の円墳・方墳10数基の小槻大社古墳群があります。5月5日の小杖祭りで奉納される花傘踊りは、草津市内の祭礼と合わせて「近江湖南のサンヤレ踊り」として国の重要無形民俗文化財に指定され、ユネスコ無形文化遺産となった風流踊のうちの一つです。",
+    "highlights": [
+      "重要文化財の本殿",
+      "境内の小槻大社古墳群",
+      "小杖祭りの花傘踊り"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "5月5日の小杖祭りで、花傘踊りの華やかな舞を写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、檜皮葺の本殿を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、檜皮葺の屋根に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、本殿の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "祭りの撮影は参加者の妨げにならない位置から写す",
+      "本殿は屋根の檜皮葺が分かる角度を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%B0%8F%E6%A7%BB%E5%A4%A7%E7%A4%BE",
+          "title": "Wikipedia「小槻大社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11462126",
+          "title": "Wikidata「Q11462126」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_15ffdff8c00b",
+    "slug": "otsuki-shrine-kusatsu",
+    "name": "小槻神社",
+    "nameEn": "Otsuki Shrine",
+    "reading": "おつきじんじゃ",
+    "aliases": [],
+    "address": "滋賀県草津市青地町",
+    "region": {
+      "country": "日本",
+      "prefecture": "滋賀県",
+      "city": "草津市"
+    },
+    "coords": {
+      "lat": 35.0,
+      "lng": 135.98
+    },
+    "category": "寺社",
+    "summary": "滋賀県草津市青地町にある式内社で、旧社格は郷社です。小槻山君が祖神の於知別命を祀ったのが創祀とされます。",
+    "description": "社伝では、小槻大社の「小杖宮」に対し「池の宮（池宮）」と称したといいます。境内は戦国時代の青地城跡に接し、本殿は明治14年の造営の三間社流造檜皮葺です。境内のツブラジイは樹高18メートル、推定樹齢100年以上といわれ、草津市の名木に指定されています。",
+    "highlights": [
+      "三間社流造檜皮葺の本殿",
+      "草津市の名木のツブラジイ",
+      "境内に接する青地城跡"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、境内の緑を写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、ツブラジイの大木を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、本殿の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "ツブラジイは見上げる角度で樹高を見せる",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%B0%8F%E6%A7%BB%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「小槻神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11462132",
+          "title": "Wikidata「Q11462132」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_1b0a6c19a7f2",
+    "slug": "tsugawa-castle",
+    "name": "津川城",
+    "nameEn": "Tsugawa Castle",
+    "reading": "つがわじょう",
+    "aliases": [],
+    "address": "新潟県東蒲原郡阿賀町",
+    "region": {
+      "country": "日本",
+      "prefecture": "新潟県",
+      "city": "東蒲原郡阿賀町"
+    },
+    "coords": {
+      "lat": 37.69,
+      "lng": 139.46
+    },
+    "category": "城跡",
+    "summary": "新潟県東蒲原郡阿賀町にあった城で、阿賀野川と常浪川に囲まれた麒麟山に築かれました。新潟県指定史跡です。",
+    "description": "鎌倉時代の建長4年（1252年）に会津佐原氏の一族の金上盛弘が越後進出の足掛りとして築城し、以来金上氏代々の居城となりました。戦国時代には蘆名氏の越後への進攻拠点となり、度々上杉氏と争っています。寛永4年（1627年）に幕府の命令により廃城となりました。出丸下の石垣や二の曲輪跡・本丸跡の石碑、本丸背後の堀切が残っています。",
+    "highlights": [
+      "出丸下の石垣",
+      "本丸跡と二の曲輪跡の石碑",
+      "本丸背後の堀切",
+      "金上稲荷"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、城跡の石垣を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、城跡を歩きながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、石垣に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、堀切に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "石垣は斜めから写し、石の積み方を見せる",
+      "山城の跡では足元に気をつける"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E6%B4%A5%E5%B7%9D%E5%9F%8E",
+          "title": "Wikipedia「津川城」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11556101",
+          "title": "Wikidata「Q11556101」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_3767448be444",
+    "slug": "notojima-glass-art-museum",
+    "name": "石川県能登島ガラス美術館",
+    "nameEn": "Ishikawa Notojima Glass Art Museum",
+    "reading": "いしかわけんのとじまがらすびじゅつかん",
+    "aliases": [],
+    "address": "石川県七尾市",
+    "region": {
+      "country": "日本",
+      "prefecture": "石川県",
+      "city": "七尾市"
+    },
+    "coords": {
+      "lat": 37.14,
+      "lng": 137.0
+    },
+    "category": "美術館",
+    "summary": "石川県七尾市にある美術館で、1991年（平成3年）7月29日に開館しました。ガラス工芸をメインとして展示しています。",
+    "description": "ピカソやシャガールの原案によるガラス彫刻や中国清朝ガラスなどが展示されているほか、約300点の現代ガラスアートの作品を収蔵・展示しています。14点の大きなガラスのオブジェを設置した屋外庭園を散策することもできます。2024年（令和6年）1月1日の能登半島地震では、展示作品の一部が破損するなどの被害が発生しました。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "ピカソやシャガールの原案によるガラス彫刻",
+      "中国清朝ガラス",
+      "大きなガラスのオブジェを置いた屋外庭園"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、屋外庭園のガラスのオブジェを写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、屋外庭園を散策しながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、ガラスのオブジェの細部まで写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は斜めの光で、屋外のオブジェに陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "屋外のガラスのオブジェは、光の向きを変えて何枚か写す",
+      "館内の撮影の決まりは現地で確かめる"
+    ],
+    "officialWebsiteUrl": "https://nanao-af.jp/glass/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%9F%B3%E5%B7%9D%E7%9C%8C%E8%83%BD%E7%99%BB%E5%B3%B6%E3%82%AC%E3%83%A9%E3%82%B9%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「石川県能登島ガラス美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11586039",
+          "title": "Wikidata「Q11586039」（座標・所在地）"
+        },
+        {
+          "url": "https://nanao-af.jp/glass/",
+          "title": "公式サイト「石川県能登島ガラス美術館」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_1aba78f8c760",
+    "slug": "ishikawa-museum-of-natural-history",
+    "name": "石川県立自然史資料館",
+    "nameEn": "Ishikawa Museum of Natural History",
+    "reading": "いしかわけんりつしぜんししりょうかん",
+    "aliases": [],
+    "address": "石川県金沢市銚子町",
+    "region": {
+      "country": "日本",
+      "prefecture": "石川県",
+      "city": "金沢市"
+    },
+    "coords": {
+      "lat": 36.52,
+      "lng": 136.71
+    },
+    "category": "博物館",
+    "summary": "石川県金沢市銚子町にある自然博物館で、2006年（平成18年）5月に開館しました。石川県の自然や自然史、生物を間近に体験できます。",
+    "description": "本物の断層面を固めた大きな断層剥ぎ取り標本や、石川県鳥のイヌワシの剥製、旧制四高で教育に使われていた象と馬の全身骨格標本が展示されています。物理たいけん広場では、旧制第四高等学校で使われていた明治から昭和初期の物理実験機器の一部を展示しています。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "断層剥ぎ取り標本",
+      "イヌワシの剥製",
+      "象と馬の全身骨格標本",
+      "旧制四高の物理実験機器"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物の外観を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "骨格標本は全体が入る距離から写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%9F%B3%E5%B7%9D%E7%9C%8C%E7%AB%8B%E8%87%AA%E7%84%B6%E5%8F%B2%E8%B3%87%E6%96%99%E9%A4%A8",
+          "title": "Wikipedia「石川県立自然史資料館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11586008",
+          "title": "Wikidata「Q11586008」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_3e71ce6c7ad5",
+    "slug": "gyokusen-en",
+    "name": "玉泉園",
+    "nameEn": "Gyokusen-en Garden",
+    "reading": "ぎょくせんえん",
+    "aliases": [],
+    "address": "石川県金沢市",
+    "region": {
+      "country": "日本",
+      "prefecture": "石川県",
+      "city": "金沢市"
+    },
+    "coords": {
+      "lat": 36.56,
+      "lng": 136.66
+    },
+    "category": "庭園",
+    "summary": "石川県金沢市にある池泉回遊式庭園で、1960年5月に全庭が石川県の指定名勝に指定されています。",
+    "description": "江戸時代初期に加賀藩士の脇田直賢から4代、約100年かけて作庭されました。兼六園の樹木を背景とし、山畔崖地を利用した上下2段式の庭園で、本庭・西庭・東庭の三庭から成ります。園内には金沢市内に現存する茶室として年代的に最も古いものとされる灑雪亭があり、この地方の都市部としては珍しいミズバショウが自生します。",
+    "highlights": [
+      "金沢最古の茶室とされる灑雪亭",
+      "上下2段式の池泉回遊式庭園",
+      "自生するミズバショウ",
+      "玉澗流の東滝"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、池と庭の緑を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、上下2段の庭をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、池と庭木を穏やかに写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、茶室の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "上下2段の庭の高低差が分かる角度を探す",
+      "庭園内の撮影の決まりは現地で確かめる"
+    ],
+    "officialWebsiteUrl": "https://gyokusen-en.net/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%8E%89%E6%B3%89%E5%9C%92",
+          "title": "Wikipedia「玉泉園」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11572689",
+          "title": "Wikidata「Q11572689」（座標・所在地）"
+        },
+        {
+          "url": "https://gyokusen-en.net/",
+          "title": "公式サイト「新緑がおすすめの観光スポット｜石川県金沢市|西田家庭園玉泉園」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_3971c61b46be",
+    "slug": "kenmin-kaihin-park",
+    "name": "健民海浜公園",
+    "nameEn": "Kenmin Kaihin Park",
+    "reading": "けんみんかいひんこうえん",
+    "aliases": [],
+    "address": "石川県金沢市",
+    "region": {
+      "country": "日本",
+      "prefecture": "石川県",
+      "city": "金沢市"
+    },
+    "coords": {
+      "lat": 36.59,
+      "lng": 136.58
+    },
+    "category": "公園",
+    "summary": "石川県金沢市西部にある県営の都市公園で、犀川が日本海にそそぐ河口付近の砂丘地にあります。",
+    "description": "西側は日本海に面したクロマツの保安林、北側と東側は犀川に接しています。中央には大池と呼ばれる池があり、貸しボートに乗ることができます。園内の大部分はクロマツの林やエノキの森などの緑地で、犀川に隣接するササゴイの池には野鳥観察舎があります。夏季には大小9つの野外プールを利用できます。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "中央の大池",
+      "日本海に面したクロマツの保安林",
+      "ササゴイの池の野鳥観察舎",
+      "夏季の健民海浜プール"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "夏季期間中は、日本海に面した野外プールの景色を写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、クロマツの林を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、大池の水面を穏やかに写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は斜めの光で、松林に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "大池の水面に映る木々を入れる構図を探す",
+      "野鳥観察舎では、鳥を驚かせないよう静かに写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%81%A5%E6%B0%91%E6%B5%B7%E6%B5%9C%E5%85%AC%E5%9C%92",
+          "title": "Wikipedia「健民海浜公園」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11585941",
+          "title": "Wikidata「Q11585941」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_5718ecebd5ba",
+    "slug": "matsunami-castle",
+    "name": "松波城",
+    "nameEn": "Matsunami Castle",
+    "reading": "まつなみじょう",
+    "aliases": [],
+    "address": "石川県鳳珠郡能登町",
+    "region": {
+      "country": "日本",
+      "prefecture": "石川県",
+      "city": "鳳珠郡能登町"
+    },
+    "coords": {
+      "lat": 37.36,
+      "lng": 137.24
+    },
+    "category": "城跡",
+    "summary": "石川県鳳珠郡能登町にあった城で、文明6年（1475年）に畠山義智により築城されたと伝わっています。",
+    "description": "6代に渡り松波畠山氏の居城として奥能登一帯を統治しましたが、天正5年（1577年）に上杉謙信家臣に攻略されて落城しました。城址公園として遊歩道などが整備され、枯山水式の庭園の跡を含む約4,000平方メートルが旧松波城庭園として国の名勝に指定されています。旧松波駅の駅舎を活用した情報館もあります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "国の名勝の旧松波城庭園",
+      "堀切・曲輪・土塁・空堀の遺構",
+      "遊歩道の整備された城址公園",
+      "万福寺の山門に移築されたと伝わる搦手門"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、城址公園の遊歩道を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、城址公園の遺構をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、土塁や空堀に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、遺構の起伏を浮かび上がらせます"
+      }
+    ],
+    "compositionTips": [
+      "空堀や土塁は斜めの光で起伏を見せる",
+      "庭園の跡の撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E6%9D%BE%E6%B3%A2%E5%9F%8E",
+          "title": "Wikipedia「松波城」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11531732",
+          "title": "Wikidata「Q11531732」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_1b215c61b17b",
+    "slug": "ishikawa-kutani-ware-museum",
+    "name": "石川県九谷焼美術館",
+    "nameEn": "Ishikawa Museum of Kutani Ware",
+    "reading": "いしかわけんくたにやきびじゅつかん",
+    "aliases": [],
+    "address": "石川県加賀市大聖寺",
+    "region": {
+      "country": "日本",
+      "prefecture": "石川県",
+      "city": "加賀市"
+    },
+    "coords": {
+      "lat": 36.3,
+      "lng": 136.31
+    },
+    "category": "美術館",
+    "summary": "石川県加賀市大聖寺にある九谷焼を収集、調査、研究、展示する美術館で、2002年に開館しました。",
+    "description": "九谷焼を始めた大聖寺藩の城下町に建ち、建築設計は象設計集団によります。常設展示室は陶磁器の様式ごとに区分けされ、順路に沿って青手、色絵・五彩、赤絵・金襴の順で見ることができます。2階の喫茶室では現代作家の作品が展示されています。2024年（令和6年）1月1日の能登半島地震では、収蔵品に被害はなかったものの、空調の故障や敷地内の石畳の隆起が生じました。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "様式ごとに区分けされた常設展示室",
+      "青手の間・色絵・五彩の間・赤絵・金襴の間",
+      "中庭・北庭・南庭"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物と庭を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "外観は庭と建物を一緒に入れる構図を探す"
+    ],
+    "officialWebsiteUrl": "https://www.city.kaga.ishikawa.jp/kutani-mus/index.html",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%9F%B3%E5%B7%9D%E7%9C%8C%E4%B9%9D%E8%B0%B7%E7%84%BC%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「石川県九谷焼美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11585938",
+          "title": "Wikidata「Q11585938」（座標・所在地）"
+        },
+        {
+          "url": "https://www.city.kaga.ishikawa.jp/kutani-mus/index.html",
+          "title": "公式サイト「石川県九谷焼美術館／加賀市」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_981abb84da64",
+    "slug": "ishikawa-insect-museum",
+    "name": "石川県ふれあい昆虫館",
+    "nameEn": "Ishikawa Insect Museum",
+    "reading": "いしかわけんふれあいこんちゅうかん",
+    "aliases": [],
+    "address": "石川県白山市",
+    "region": {
+      "country": "日本",
+      "prefecture": "石川県",
+      "city": "白山市"
+    },
+    "coords": {
+      "lat": 36.44,
+      "lng": 136.63
+    },
+    "category": "博物館",
+    "summary": "石川県白山市にある県立の昆虫館で、1998年（平成10年）7月22日に開館しました。",
+    "description": "館内では約1,600種の昆虫標本が展示され、日本海側で最大規模の放蝶温室「チョウの園」では約10種・約1,000匹の蝶が飛び交う姿を一年中観察できます。県に生息する希少種シャープゲンゴロウモドキの累代飼育も続けています。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "放蝶温室「チョウの園」",
+      "約1,600種の昆虫標本",
+      "ゲンゴロウ類の飼育展示"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "冬でも、放蝶温室で蝶が飛び交う姿を観察できます"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、建物の外観を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい温室で、蝶の羽の色を写しやすい時間です"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、建物の外観を写せます"
+      }
+    ],
+    "compositionTips": [
+      "蝶は花にとまった瞬間を待って写す",
+      "館内の撮影の決まりは現地で確かめる"
+    ],
+    "officialWebsiteUrl": "https://www.furekon.jp/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%9F%B3%E5%B7%9D%E7%9C%8C%E3%81%B5%E3%82%8C%E3%81%82%E3%81%84%E6%98%86%E8%99%AB%E9%A4%A8",
+          "title": "Wikipedia「石川県ふれあい昆虫館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11585931",
+          "title": "Wikidata「Q11585931」（座標・所在地）"
+        },
+        {
+          "url": "https://www.furekon.jp/",
+          "title": "公式サイト「石川県白山市にある昆虫博物館 - 石川県ふれあい昆虫館」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_788da387ab54",
+    "slug": "nikita-shrine-saga",
+    "name": "新北神社",
+    "nameEn": "Nikita Shrine",
+    "reading": "にきたじんじゃ",
+    "aliases": [],
+    "address": "佐賀県佐賀市",
+    "region": {
+      "country": "日本",
+      "prefecture": "佐賀県",
+      "city": "佐賀市"
+    },
+    "coords": {
+      "lat": 33.22,
+      "lng": 130.34
+    },
+    "category": "寺社",
+    "summary": "佐賀県佐賀市にある神社で、元は鎮守の森でした。境内には樹齢の長い古木が残っています。",
+    "description": "古木は20世紀の台風でほとんど倒れましたが、樹齢1600年というクスノキが残っています。徐福が諸富町に上陸した伝説があり、樹齢2200年という中国由来のビャクシンの神木が社内に残っています。10月19日のお下り祭では、佐賀県の重要無形文化財に指定されている「三重の獅子舞」が行われます。",
+    "highlights": [
+      "クスノキの古木",
+      "中国由来のビャクシンの神木",
+      "お下り祭の三重の獅子舞"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "10月19日のお下り祭で、三重の獅子舞を写せます"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、クスノキの大木を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、古木の幹に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、境内の木々を写せます"
+      }
+    ],
+    "compositionTips": [
+      "古木は見上げる角度で大きさを見せる",
+      "祭りの撮影は参加者の妨げにならない位置から写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E6%96%B0%E5%8C%97%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「新北神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11501449",
+          "title": "Wikidata「Q11501449」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_918c12c98018",
+    "slug": "yobuko-daibutsu",
+    "name": "呼子大仏",
+    "nameEn": "Yobuko Daibutsu",
+    "reading": "よぶこだいぶつ",
+    "aliases": [],
+    "address": "佐賀県唐津市呼子町",
+    "region": {
+      "country": "日本",
+      "prefecture": "佐賀県",
+      "city": "唐津市"
+    },
+    "coords": {
+      "lat": 33.55,
+      "lng": 129.9
+    },
+    "category": "史跡",
+    "summary": "佐賀県唐津市呼子町の尾ノ上公園内にある、コンクリート製の阿弥陀如来立像で、1922年（大正11年）に作られました。",
+    "description": "高さは約10.5メートルで、現存するコンクリート製大仏としては日本最初の大仏とされています。海で亡くなった人々の慰霊のために作られました。2005年の福岡県西方沖地震では、長年潮風に晒されて傷んでいた部位が崩れ落ちましたが、2009年に仏像本体の修復工事が行われました。来迎印の親指と人差し指の部分がハートの形に見えることから、縁結びの仏様として信仰されています。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "コンクリート製の阿弥陀如来立像",
+      "ハートの形に見える来迎印",
+      "台座に刻まれた「万徳所帰」"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、大仏と公園を写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、大仏を空と一緒に写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、大仏の表情に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、大仏の立体感が出ます"
+      }
+    ],
+    "compositionTips": [
+      "大仏は見上げる角度で、空を背景に入れる",
+      "来迎印の手の形が分かる角度を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%91%BC%E5%AD%90%E5%A4%A7%E4%BB%8F",
+          "title": "Wikipedia「呼子大仏」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11417064",
+          "title": "Wikidata「Q11417064」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_4bc93704d22c",
+    "slug": "arita-ceramic-museum",
+    "name": "有田陶磁美術館",
+    "nameEn": "Arita Ceramic Museum",
+    "reading": "ありたとうじびじゅつかん",
+    "aliases": [],
+    "address": "佐賀県西松浦郡有田町",
+    "region": {
+      "country": "日本",
+      "prefecture": "佐賀県",
+      "city": "西松浦郡有田町"
+    },
+    "coords": {
+      "lat": 33.19,
+      "lng": 129.9
+    },
+    "category": "美術館",
+    "summary": "佐賀県西松浦郡有田町にある陶磁器専門の町立美術館で、1954年5月1日に開館しました。",
+    "description": "明治時代の初めに建てられた石造りの焼き物倉庫を改築した建物です。有田陶磁の歴史が概観できる優品を収蔵展示し、その中心は幕末から近代にかけての作品です。有田の磁器の製造工程が図示された染付有田皿山職人尽し絵図大皿（佐賀県重要文化財）などを所蔵しています。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "石造りの焼き物倉庫を改築した建物",
+      "染付有田皿山職人尽し絵図大皿",
+      "色絵狛犬"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、石造りの建物を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、石造りの壁の質感を写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、石の壁に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "石造りの倉庫の外観を、正面と斜めの両方から写す",
+      "館内の撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E6%9C%89%E7%94%B0%E9%99%B6%E7%A3%81%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「有田陶磁美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11516626",
+          "title": "Wikidata「Q11516626」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_1160aa91cc53",
+    "slug": "katsunoo-castle",
+    "name": "勝尾城",
+    "nameEn": "Katsunoo Castle",
+    "reading": "かつのおじょう",
+    "aliases": [],
+    "address": "佐賀県鳥栖市河内町",
+    "region": {
+      "country": "日本",
+      "prefecture": "佐賀県",
+      "city": "鳥栖市"
+    },
+    "coords": {
+      "lat": 33.4,
+      "lng": 130.47
+    },
+    "category": "城跡",
+    "summary": "佐賀県鳥栖市河内町の城山山頂にあった山城で、支城群などと合わせて「勝尾城筑紫氏遺跡」として国の史跡に指定されています。",
+    "description": "標高501.3メートルの城山山頂に位置し、安良川と四阿屋川の谷に挟まれた要害でした。天正14年（1586年）に島津軍の攻撃で落城しています。城域全体に石垣が築かれ、東側の伝・二の丸跡には登り石垣と内枡形の虎口があります。城や支城、城主の館跡、空堀、石垣などがほぼ当時のままの状態で残っていることが調査で分かっています。",
+    "highlights": [
+      "城域全体の石垣",
+      "伝・二の丸跡の登り石垣",
+      "内枡形の虎口",
+      "長大な空堀と土塁"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、山城の石垣を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、山城の遺構をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、石垣に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、石垣の立体感が出ます"
+      }
+    ],
+    "compositionTips": [
+      "登り石垣は斜面に沿って続く様子を入れる",
+      "山城の遺構は足元に気をつけて歩く"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8B%9D%E5%B0%BE%E5%9F%8E",
+          "title": "Wikipedia「勝尾城」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11400221",
+          "title": "Wikidata「Q11400221」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_6a4cbda15cf0",
+    "slug": "saga-prefectural-space-science-museum",
+    "name": "佐賀県立宇宙科学館",
+    "nameEn": "Saga Prefectural Space and Science Museum",
+    "reading": "さがけんりつうちゅうかがくかん",
+    "aliases": [
+      "ゆめぎんが"
+    ],
+    "address": "佐賀県武雄市",
+    "region": {
+      "country": "日本",
+      "prefecture": "佐賀県",
+      "city": "武雄市"
+    },
+    "coords": {
+      "lat": 33.18,
+      "lng": 130.04
+    },
+    "category": "博物館",
+    "summary": "佐賀県武雄市にある宇宙に関する展示を主とした科学館で、愛称は「ゆめぎんが」です。1999年（平成11年）7月8日に開館しました。",
+    "description": "館内の展示の大部分が体験型で、佐賀発見ゾーン・地球発見ゾーン・宇宙発見ゾーンに分かれています。宇宙発見ゾーンにはプラネタリウムと天文台があり、各ゾーンでは科学教室やサイエンスショーが行われています。土曜日の夜間には、プラネタリウムや天体観望会を実施しています。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "プラネタリウムと天文台",
+      "体験型の展示",
+      "高さ4.5メートルのワイヤ上を自転車で渡るスペースサイクリング"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "澄んだ空の季節に、天体観望会で星空を楽しめます"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、建物の外観を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "night",
+        "text": "土曜日の夜間には、天体観望会が行われます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "体験型の展示は、動きのある瞬間を待って写す"
+    ],
+    "officialWebsiteUrl": "https://www.yumeginga.jp/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%BD%90%E8%B3%80%E7%9C%8C%E7%AB%8B%E5%AE%87%E5%AE%99%E7%A7%91%E5%AD%A6%E9%A4%A8",
+          "title": "Wikipedia「佐賀県立宇宙科学館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11384745",
+          "title": "Wikidata「Q11384745」（座標・所在地）"
+        },
+        {
+          "url": "https://www.yumeginga.jp/",
+          "title": "公式サイト「ホーム｜佐賀県立宇宙科学館」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_a8abf4d45748",
+    "slug": "ushikunuma",
+    "name": "牛久沼",
+    "nameEn": "Lake Ushiku",
+    "reading": "うしくぬま",
+    "aliases": [
+      "太田沼"
+    ],
+    "address": "茨城県龍ケ崎市",
+    "region": {
+      "country": "日本",
+      "prefecture": "茨城県",
+      "city": "龍ケ崎市"
+    },
+    "coords": {
+      "lat": 35.95,
+      "lng": 140.13
+    },
+    "category": "湖沼",
+    "summary": "茨城県龍ケ崎市にある沼で、利根川水系の小貝川支流に含まれます。全域が龍ケ崎市の区域内です。",
+    "description": "周囲長は約25.5キロメートルで、毎冬約40羽近くの白鳥が飛来します。河童伝説があり、沼沿いの遊歩道は「牛久沼かっぱの小径」と名付けられました。北畔に住んでいた日本画家の小川芋銭は多数の河童画を遺しています。うな丼は「牛久沼が発祥の地」と言われ、周囲には今もウナギ料理店が多くあります。",
+    "highlights": [
+      "冬に飛来する白鳥",
+      "牛久沼かっぱの小径",
+      "小川芋銭ゆかりの北畔",
+      "うな丼発祥の地と言われる沼の周りのウナギ料理店"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "毎冬飛来する白鳥を写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、広い沼の水面を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、沼の水面を穏やかに写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は斜めの光で、水面が色づく様子を写せます"
+      }
+    ],
+    "compositionTips": [
+      "広い水面を横長に入れ、空を広く取る",
+      "白鳥は驚かせない距離から望遠で写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%89%9B%E4%B9%85%E6%B2%BC",
+          "title": "Wikipedia「牛久沼」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11570058",
+          "title": "Wikidata「Q11570058」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_0c73a5b55cec",
+    "slug": "nandaisan",
+    "name": "難台山",
+    "nameEn": "Mount Nandai",
+    "reading": "なんだいさん",
+    "aliases": [],
+    "address": "茨城県石岡市・笠間市",
+    "region": {
+      "country": "日本",
+      "prefecture": "茨城県",
+      "city": "石岡市"
+    },
+    "coords": {
+      "lat": 36.3,
+      "lng": 140.22
+    },
+    "category": "山岳",
+    "summary": "茨城県石岡市と笠間市の境に位置する標高553メートルの山で、吾国・愛宕県立自然公園に指定されています。",
+    "description": "山頂部は平らな広場で、御岳神社の石祠と三等三角点があります。周辺はシノダケと樹林に覆われ、冬枯れの時期以外は展望はあまりありません。北斜面の長沢地区にはスズランの群生地があり、例年5月上旬〜中旬に見ごろを迎えます。愛宕山から当山を経て吾国山へと縦走する道は「吾国愛宕ハイキングコース」として整備されています。",
+    "highlights": [
+      "山頂の御岳神社の石祠",
+      "北斜面の長沢地区のスズラン群生地",
+      "吾国愛宕ハイキングコース"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "例年5月上旬〜中旬に、長沢地区のスズラン群生地が見ごろを迎えます"
+      },
+      {
+        "season": "winter",
+        "text": "冬枯れの時期は、ほかの季節より山頂からの展望を得やすくなります"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、樹林の道を穏やかに写せます"
+      },
+      {
+        "time": "day",
+        "text": "スズランの時期は、昼の明るい光で花の形まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "スズランは低い位置から花の形を写す",
+      "群生地では保護区域の中に立ち入らない"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%9B%A3%E5%8F%B0%E5%B1%B1",
+          "title": "Wikipedia「難台山」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q55525692",
+          "title": "Wikidata「Q55525692」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_c8e9a2b1c9f4",
+    "slug": "nabeashiyama",
+    "name": "鍋足山",
+    "nameEn": "Mount Nabeashi",
+    "reading": "なべあしやま",
+    "aliases": [
+      "岩松山"
+    ],
+    "address": "茨城県常陸太田市",
+    "region": {
+      "country": "日本",
+      "prefecture": "茨城県",
+      "city": "常陸太田市"
+    },
+    "coords": {
+      "lat": 36.75,
+      "lng": 140.47
+    },
+    "category": "山岳",
+    "summary": "茨城県北部の久慈山地にある標高552メートルの山で、常陸太田市の里美地区と水府地区の境界に位置します。",
+    "description": "山頂部には3つの峰があり、鉄鍋を被せた形に似ていることから鍋足山と名付けられました。岩松が多く見られることから岩松山の別名もあります。529メートルの峰の山頂には松の木と石祠があり、360度の展望が得られます。山中には鍋足四十八滝と呼ばれる複数の小滝があり、山頂周辺の急斜面にはロープや鎖が多く設置されています。",
+    "highlights": [
+      "山頂部の3つの峰",
+      "529メートル峰からの360度の展望",
+      "鍋足四十八滝と呼ばれる小滝"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、山頂から360度の展望を楽しめます"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、山中の小滝を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、岩の峰に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、山頂からの展望を写せます"
+      }
+    ],
+    "compositionTips": [
+      "三角点峰からは3つの峰を並べて写す",
+      "ロープや鎖のある急斜面では、撮影より足元を優先する"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%8D%8B%E8%B6%B3%E5%B1%B1",
+          "title": "Wikipedia「鍋足山」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q97189288",
+          "title": "Wikidata「Q97189288」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_4b51d5f2518d",
+    "slug": "toride-chozenji",
+    "name": "取手 長禅寺",
+    "nameEn": "Chozen-ji Temple (Toride)",
+    "reading": "とりで ちょうぜんじ",
+    "aliases": [],
+    "address": "茨城県取手市",
+    "region": {
+      "country": "日本",
+      "prefecture": "茨城県",
+      "city": "取手市"
+    },
+    "coords": {
+      "lat": 35.89,
+      "lng": 140.06
+    },
+    "category": "寺社",
+    "summary": "茨城県取手市にある臨済宗妙心寺派の寺院で、山号は大鹿山、本尊は地蔵菩薩です。平将門の創建と伝わります。",
+    "description": "境内の三世堂（観音堂）は栄螺堂様式の仏堂で、県指定文化財です。外観は二層、内部は三層で、各層を右回りに廻りながら百観音を拝し、登りと下りの動線が一切交わらない造りです。毎年4月に内部公開が行われます。表参道の階段を登り切った上には、上層に梵鐘を吊る重層四脚門の山門があります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "栄螺堂様式の三世堂（観音堂）",
+      "百観音",
+      "上層に梵鐘を吊る山門"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "毎年4月に、三世堂の内部公開が行われます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、山門と三世堂を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、三世堂に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、山門の組物の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "表参道の階段の上に山門を見上げる構図を探す",
+      "堂内の撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%95%B7%E7%A6%85%E5%AF%BA_%28%E5%8F%96%E6%89%8B%E5%B8%82%29",
+          "title": "Wikipedia「長禅寺 (取手市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q97901125",
+          "title": "Wikidata「Q97901125」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_1dbca2eb8a0b",
+    "slug": "azumayama-kiryu",
+    "name": "桐生 吾妻山",
+    "nameEn": "Mount Azuma (Kiryu)",
+    "reading": "きりゅう あづまやま",
+    "aliases": [],
+    "address": "群馬県桐生市",
+    "region": {
+      "country": "日本",
+      "prefecture": "群馬県",
+      "city": "桐生市"
+    },
+    "coords": {
+      "lat": 36.43,
+      "lng": 139.33
+    },
+    "category": "山岳",
+    "summary": "群馬県桐生市にある標高481.1メートルの山で、ぐんま百名山の一つです。桐生市の象徴といえる山です。",
+    "description": "桐生市街地の北西部に位置し、桐生駅から吾妻公園を通って山頂まで鳴神吾妻ハイキングコースが通ります。山頂からは関東平野を一望できます。旧市内の最高峰で、市内の学校の校歌にも登場し、市民に広く親しまれています。",
+    "highlights": [
+      "山頂から一望する関東平野",
+      "鳴神吾妻ハイキングコース",
+      "コースの途中の吾妻公園"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、山頂から関東平野を遠くまで見渡せます"
+      },
+      {
+        "season": "winter",
+        "text": "空気の澄んだ日に、関東平野の眺めを写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、市街地を見下ろせます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、山頂から関東平野の眺めを写せます"
+      }
+    ],
+    "compositionTips": [
+      "山頂から関東平野を横長に広く入れる",
+      "下山の時間を考えて、明るいうちに下りる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%90%BE%E5%A6%BB%E5%B1%B1_%28%E6%A1%90%E7%94%9F%E5%B8%82%29",
+          "title": "Wikipedia「吾妻山 (桐生市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11416624",
+          "title": "Wikidata「Q11416624」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_aca8922c1fa4",
+    "slug": "gunma-museum-of-art-tatebayashi",
+    "name": "群馬県立館林美術館",
+    "nameEn": "Gunma Museum of Art, Tatebayashi",
+    "reading": "ぐんまけんりつたてばやしびじゅつかん",
+    "aliases": [],
+    "address": "群馬県館林市日向町",
+    "region": {
+      "country": "日本",
+      "prefecture": "群馬県",
+      "city": "館林市"
+    },
+    "coords": {
+      "lat": 36.27,
+      "lng": 139.51
+    },
+    "category": "美術館",
+    "summary": "群馬県館林市日向町の多々良沼畔にある美術館で、2001年10月26日に開館しました。テーマは「自然と人間」です。",
+    "description": "彫刻やインスタレーションを中心とした近代美術と現代美術が多く、別館ではフランスの彫刻家フランソワ・ポンポンのアトリエを当時の写真をもとに再現しています。建物は芝生の広い敷地を囲むように配され、2004年に村野藤吾賞を受賞しました。付近には多くの彫刻作品を置いた散策路「彫刻の小径」があります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "芝生の広い敷地を囲む建物",
+      "フランソワ・ポンポンのアトリエを再現した別館",
+      "散策路「彫刻の小径」"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "芝生の敷地と建物を、穏やかな光で写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、彫刻の小径を散策しながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、芝生と建物を広く写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、建物と彫刻に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "芝生を手前に、建物の並びを横長に入れる",
+      "館内の撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%BE%A4%E9%A6%AC%E7%9C%8C%E7%AB%8B%E9%A4%A8%E6%9E%97%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「群馬県立館林美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q521611",
+          "title": "Wikidata「Q521611」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_dd06bb514466",
+    "slug": "ogo-castle",
+    "name": "大胡城",
+    "nameEn": "Ogo Castle",
+    "reading": "おおごじょう",
+    "aliases": [],
+    "address": "群馬県前橋市河原浜町",
+    "region": {
+      "country": "日本",
+      "prefecture": "群馬県",
+      "city": "前橋市"
+    },
+    "coords": {
+      "lat": 36.42,
+      "lng": 139.16
+    },
+    "category": "城跡",
+    "summary": "群馬県前橋市河原浜町にあった中世の平山城で、大胡氏・上泉氏の居城でした。群馬県指定史跡です。",
+    "description": "天文年間に築城されたとされ、元和2年（1616年）に廃城となりました。近世初頭には徳川氏家臣の牧野康成が城主になり、いま見られる石垣などは牧野氏の時代に築かれたと考えられています。細長い小丘陵地の南北を堀切で仕切り、本丸・二ノ丸のほか、城北部の近戸神社も城郭の一部とされ、近戸曲輪といいます。",
+    "highlights": [
+      "牧野氏時代に築かれたと考えられる石垣",
+      "本丸・二ノ丸の跡",
+      "城の一部とされる近戸神社"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、城跡の石垣を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、城跡を歩きながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、石垣に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、堀切の起伏が浮かび上がります"
+      }
+    ],
+    "compositionTips": [
+      "石垣は斜めから写し、石の積み方を見せる",
+      "堀切は斜めの光で深さを見せる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E8%83%A1%E5%9F%8E",
+          "title": "Wikipedia「大胡城」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11438544",
+          "title": "Wikidata「Q11438544」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_4110e4714e8f",
+    "slug": "tomihiro-art-museum",
+    "name": "みどり市立富弘美術館",
+    "nameEn": "Tomihiro Art Museum",
+    "reading": "みどりしりつとみひろびじゅつかん",
+    "aliases": [],
+    "address": "群馬県みどり市",
+    "region": {
+      "country": "日本",
+      "prefecture": "群馬県",
+      "city": "みどり市"
+    },
+    "coords": {
+      "lat": 36.55,
+      "lng": 139.37
+    },
+    "category": "美術館",
+    "summary": "群馬県みどり市の道の駅富弘美術館内にある市立美術館で、みどり市出身の画家・詩人星野富弘の作品を展示しています。",
+    "description": "1991年に開館し、2005年4月16日に新しい美術館が開館しました。新館はヨコミゾマコトの設計で、2006年に日本建築学会賞の作品賞を受賞しています。旧館の跡地には、前庭や草木湖へつながる散策路が整備されています。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "星野富弘の詩画",
+      "日本建築学会賞を受賞した新館",
+      "草木湖へつながる散策路"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、前庭と美術館を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、草木湖へつながる散策路を歩けます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、美術館の外観を写しやすい時間です"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "散策路から美術館と周りの景色を一緒に入れる"
+    ],
+    "officialWebsiteUrl": "https://www.city.midori.gunma.jp/tomihiro/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%81%BF%E3%81%A9%E3%82%8A%E5%B8%82%E7%AB%8B%E5%AF%8C%E5%BC%98%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「みどり市立富弘美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11279084",
+          "title": "Wikidata「Q11279084」（座標・所在地）"
+        },
+        {
+          "url": "https://www.city.midori.gunma.jp/tomihiro/",
+          "title": "公式サイト「みどり市立富弘美術館」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_94493e03df1c",
+    "slug": "lunapark-maebashi",
+    "name": "るなぱあく",
+    "nameEn": "Lunapark Maebashi",
+    "reading": "るなぱあく",
+    "aliases": [
+      "前橋市中央児童遊園"
+    ],
+    "address": "群馬県前橋市",
+    "region": {
+      "country": "日本",
+      "prefecture": "群馬県",
+      "city": "前橋市"
+    },
+    "coords": {
+      "lat": 36.4,
+      "lng": 139.06
+    },
+    "category": "遊園地",
+    "summary": "群馬県前橋市にある遊園地で、正式名称は「前橋市中央児童遊園」です。1954年（昭和29年）11月1日に開設されました。",
+    "description": "コンセプトは「にっぽんいち なつかしい ゆうえんち」です。遊具には開園時から修理を重ねて使われているものもあり、昭和レトロを楽しめます。電動木馬は日本国内で現存最古で、置かれている「もくば館」は旧ラジオ塔とともに国の登録有形文化財に登録されています。名前は前橋出身の萩原朔太郎の詩にちなみます。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "国の登録有形文化財の「もくば館」の電動木馬",
+      "旧ラジオ塔",
+      "飛行塔や豆汽車などの遊具"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、遊具を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、飛行塔を空と一緒に写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、遊具の色を鮮やかに写せます"
+      },
+      {
+        "time": "morning",
+        "text": "午前のやわらかい光で、遊具を穏やかに写せます"
+      }
+    ],
+    "compositionTips": [
+      "木馬は低い位置から、表情が分かる角度で写す",
+      "ほかの来園者が写り込まないよう配慮する"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%82%8B%E3%81%AA%E3%81%B1%E3%81%82%E3%81%8F",
+          "title": "Wikipedia「るなぱあく」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11281524",
+          "title": "Wikidata「Q11281524」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_a16311938ce9",
+    "slug": "jonuma",
+    "name": "城沼",
+    "nameEn": "Jonuma Pond",
+    "reading": "じょうぬま",
+    "aliases": [],
+    "address": "群馬県館林市",
+    "region": {
+      "country": "日本",
+      "prefecture": "群馬県",
+      "city": "館林市"
+    },
+    "coords": {
+      "lat": 36.24,
+      "lng": 139.56
+    },
+    "category": "湖沼",
+    "summary": "群馬県館林市にある東西に細長い沼で、かつて館林城はこの沼を天然の要害として利用していました。",
+    "description": "東西約3.8キロメートル、南北約0.2キロメートルの沼で、2019年に日本遺産に認定された館林の「里沼」の構成要素の1つです。桜、ツツジ、花菖蒲、ハスなど季節折々の花見の場所で、7月・8月の花ハスの開花シーズンには遊覧船が運航しています。11月中旬から3月上旬までハクチョウが越冬のために飛来します。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "東西に細長い沼",
+      "7月・8月の花ハス",
+      "冬に飛来するハクチョウ",
+      "沼の周りの館林城跡やつつじが岡公園"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "7月・8月の花ハスの開花シーズンに、沼の花を写せます"
+      },
+      {
+        "season": "winter",
+        "text": "11月中旬から3月上旬まで、越冬のハクチョウを写せます"
+      },
+      {
+        "season": "spring",
+        "text": "桜やツツジの季節に、沼の周りの花を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、沼の水面を穏やかに写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方は斜めの光で、水面が色づく様子を写せます"
+      }
+    ],
+    "compositionTips": [
+      "細長い沼の奥行きを、岸から斜めに入れる",
+      "ハクチョウは驚かせない距離から望遠で写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%9F%8E%E6%B2%BC",
+          "title": "Wikipedia「城沼」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11426233",
+          "title": "Wikidata「Q11426233」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_83b77274b57a",
+    "slug": "sorimachi-yakushi",
+    "name": "反町薬師",
+    "nameEn": "Sorimachi Yakushi",
+    "reading": "そりまちやくし",
+    "aliases": [
+      "瑠璃山妙光院照明寺",
+      "反町館跡"
+    ],
+    "address": "群馬県太田市新田反町町",
+    "region": {
+      "country": "日本",
+      "prefecture": "群馬県",
+      "city": "太田市"
+    },
+    "coords": {
+      "lat": 36.3,
+      "lng": 139.31
+    },
+    "category": "寺社",
+    "summary": "群馬県太田市新田反町町にある真言宗の寺院で、正式名称は瑠璃山妙光院照明寺です。新田義貞の居館跡といわれます。",
+    "description": "敷地は新田義貞の居館跡といわれる場所で「反町館跡」とも呼ばれ、「新田荘遺跡」のうちの1箇所として国の史跡に指定されています。寺の周囲には堀や土塁が残っています。境内には桜の木や藤棚があり、1月4日には厄除けの縁日が開かれます。",
+    "highlights": [
+      "寺の周囲に残る堀や土塁",
+      "境内の桜の木と藤棚",
+      "1月4日の厄除けの縁日"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "境内の桜や藤棚の花を写せる季節です"
+      },
+      {
+        "season": "winter",
+        "text": "1月4日の厄除けの縁日の様子を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、堀や土塁に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、藤棚の花を写せます"
+      }
+    ],
+    "compositionTips": [
+      "堀越しに境内を入れて、館跡の形を見せる",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8F%8D%E7%94%BA%E8%96%AC%E5%B8%AB",
+          "title": "Wikipedia「反町薬師」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11410572",
+          "title": "Wikidata「Q11410572」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_65efaa2bffc3",
+    "slug": "otaki-onsen-akita",
+    "name": "大館 大滝温泉",
+    "nameEn": "Otaki Onsen (Akita)",
+    "reading": "おおだて おおたきおんせん",
+    "aliases": [],
+    "address": "秋田県大館市",
+    "region": {
+      "country": "日本",
+      "prefecture": "秋田県",
+      "city": "大館市"
+    },
+    "coords": {
+      "lat": 40.21,
+      "lng": 140.64
+    },
+    "category": "温泉",
+    "summary": "秋田県大館市にある温泉で、米代川沿いにあります。大同年間の八幡平噴火の際に湧き出たといわれています。",
+    "description": "傷ついた鶴が快復して飛び立った芒野に温泉が湧いていたので、鶴の湯、芒の湯と名付けたという伝説があります。紀行家の菅江真澄が1802年（享和2年）の年末から数ヶ月間滞在し、紀行文『すすきのいでゆ』を記しました。日帰り温泉や足湯があります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "米代川沿いの温泉",
+      "鶴の湯・芒の湯の伝説",
+      "菅江真澄ゆかりの湯"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "冬の低い光で、米代川沿いの景色を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、米代川沿いの景色を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、川沿いの景色を写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、米代川沿いの景色を写せます"
+      }
+    ],
+    "compositionTips": [
+      "浴場の撮影の決まりは各施設で確かめる",
+      "米代川と温泉のまわりの景色を一緒に入れる構図を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E6%BB%9D%E6%B8%A9%E6%B3%89_%28%E7%A7%8B%E7%94%B0%E7%9C%8C%29",
+          "title": "Wikipedia「大滝温泉 (秋田県)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11437588",
+          "title": "Wikidata「Q11437588」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_5a2d4281ad6c",
+    "slug": "jusanki-shrine",
+    "name": "十三騎神社",
+    "nameEn": "Jusanki Shrine",
+    "reading": "じゅうさんきじんじゃ",
+    "aliases": [],
+    "address": "秋田県南秋田郡五城目町字神明前",
+    "region": {
+      "country": "日本",
+      "prefecture": "秋田県",
+      "city": "南秋田郡五城目町"
+    },
+    "coords": {
+      "lat": 39.95,
+      "lng": 140.11
+    },
+    "category": "寺社",
+    "summary": "秋田県南秋田郡五城目町の五城目神明社の一角にある神社で、北弾正とその家臣12名の計13人を祀ります。",
+    "description": "1588年（天正16年）の湊合戦の後、秋田実季に攻められた三浦秀兼の救援に赴いた北弾正が、敗れて五城目まで落ち延び、神明社の後ろの立腹池で家臣12名と自害し、その霊魂を祀ったのがこの神社と伝わります。町に変事がある際は白馬が鈴を鳴らしながら知らせるという伝説があり、特に火事の際に現れると言われ、火伏の神の性質が大きい神社です。",
+    "highlights": [
+      "五城目神明社の一角の社",
+      "白馬の伝説",
+      "十三騎の伝承"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、神明社の境内を写せる季節です"
+      },
+      {
+        "season": "winter",
+        "text": "冬の低い光で、境内の社に陰影が出ます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、社殿の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "神明社の境内とあわせて社を入れる構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8D%81%E4%B8%89%E9%A8%8E%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「十三騎神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11404780",
+          "title": "Wikidata「Q11404780」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_8f255a4d4650",
+    "slug": "ogi-koshoji",
+    "name": "小城 光勝寺",
+    "nameEn": "Kosho-ji Temple (Ogi)",
+    "reading": "おぎ こうしょうじ",
+    "aliases": [],
+    "address": "佐賀県小城市小城町松尾",
+    "region": {
+      "country": "日本",
+      "prefecture": "佐賀県",
+      "city": "小城市"
+    },
+    "coords": {
+      "lat": 33.3,
+      "lng": 130.19
+    },
+    "category": "寺社",
+    "summary": "佐賀県小城市小城町松尾にある日蓮宗の本山（由緒寺院）で、山号は松尾山、鎮西本山と称します。",
+    "description": "1317年（文保元年）に千葉胤貞によって創建されたといわれます。1617年（元和3年）には後水尾天皇より「護國光勝寺」の勅額を拝領しました。本堂は寛延年間に再建されたもので、総欅造の十間四面です。元治元年（1864年）再建の仁王門や、総楠造の親師堂があります。開山700年を機に総伽藍の改修が進められています。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "総欅造の本堂",
+      "元治元年（1864年）再建の仁王門",
+      "総楠造の親師堂",
+      "松尾山七不思議の故事"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、仁王門と本堂を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、伽藍をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、本堂に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、仁王門の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "仁王門は正面と斜めの両方から構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%85%89%E5%8B%9D%E5%AF%BA",
+          "title": "Wikipedia「光勝寺」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11388299",
+          "title": "Wikidata「Q11388299」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_942f7c7b697d",
+    "slug": "gunma-flower-park",
+    "name": "ぐんまフラワーパーク",
+    "nameEn": "Gunma Flower Park",
+    "reading": "ぐんまふらわーぱーく",
+    "aliases": [
+      "ぐんまフラワーパークプラス"
+    ],
+    "address": "群馬県前橋市柏倉町",
+    "region": {
+      "country": "日本",
+      "prefecture": "群馬県",
+      "city": "前橋市"
+    },
+    "coords": {
+      "lat": 36.46,
+      "lng": 139.18
+    },
+    "category": "植物園",
+    "summary": "群馬県前橋市柏倉町にある体感型植物園で、赤城山の裾野に位置します。総面積は18.4ヘクタールです。",
+    "description": "バラ、アジサイ、クレマチスを園のシンボルの花としています。約5,700株のバラは群馬県内一の株数で、アジサイは約5,000株が植えられています。さくらの散歩道周辺では、春には主に八重桜などで構成された約170本の桜並木を見られます。園内中央の高さ18メートルの展望台パークタワーからは、北に赤城山が見えます。老朽化対策のため2023年4月から休園してリニューアルし、名称が「ぐんまフラワーパークプラス」に変わりました。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "約5,700株のバラ",
+      "約5,000株のアジサイ",
+      "約170本の桜並木",
+      "赤城山が見えるパークタワー"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "春は、バラやクレマチス、約170本の桜並木を写せます"
+      },
+      {
+        "season": "summer",
+        "text": "夏はひまわりなど、梅雨時期は紫陽花を写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "秋はマリーゴールドの花を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、花の色を穏やかに写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、パークタワーから赤城山を望めます"
+      }
+    ],
+    "compositionTips": [
+      "パークタワーから園内と赤城山を一緒に入れる",
+      "花は低い位置から、背景をぼかして写す"
+    ],
+    "officialWebsiteUrl": "https://www.flower-park.jp/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%81%90%E3%82%93%E3%81%BE%E3%83%95%E3%83%A9%E3%83%AF%E3%83%BC%E3%83%91%E3%83%BC%E3%82%AF",
+          "title": "Wikipedia「ぐんまフラワーパーク」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11265896",
+          "title": "Wikidata「Q11265896」（座標・所在地）"
+        },
+        {
+          "url": "https://www.flower-park.jp/",
+          "title": "公式サイト「Gunma Flower Park +（ぐんまフラワーパークプラス）【公式】」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_0d3562234a15",
+    "slug": "nakayama-kamiichi",
+    "name": "上市 中山",
+    "nameEn": "Mount Nakayama (Kamiichi)",
+    "reading": "かみいち なかやま",
+    "aliases": [],
+    "address": "富山県中新川郡上市町",
+    "region": {
+      "country": "日本",
+      "prefecture": "富山県",
+      "city": "中新川郡上市町"
+    },
+    "coords": {
+      "lat": 36.64,
+      "lng": 137.55
+    },
+    "category": "山岳",
+    "summary": "富山県中新川郡上市町にある標高1,255メートルの山で、奥大日岳から北西に派生する尾根の末端にあります。",
+    "description": "山頂からは剱岳の大展望が望めます。山中には立山杉の巨木があり、そこは五本杉ノ平と呼ばれています。登山道は馬場島から直接尾根を登るルートと、林道を進み東小糸谷に沿って登るルートの2本があり、いずれも一般登山者が登れるルートで、山頂経由で周遊できます。",
+    "highlights": [
+      "山頂から望む剱岳の大展望",
+      "立山杉の巨木の五本杉ノ平",
+      "山頂経由で周遊できる2本の登山道"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、山頂から剱岳を望めます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、剱岳の山容をくっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、山の斜面に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、立山杉の巨木を写せます"
+      }
+    ],
+    "compositionTips": [
+      "山頂から剱岳を主役に、手前の尾根を入れて奥行きを出す",
+      "立山杉の巨木は見上げる角度で大きさを見せる",
+      "山の天気は変わりやすいので、装備と下山の時間を確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%B8%AD%E5%B1%B1_%28%E5%AF%8C%E5%B1%B1%E7%9C%8C%29",
+          "title": "Wikipedia「中山 (富山県)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11364008",
+          "title": "Wikidata「Q11364008」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_683e46557ccb",
+    "slug": "toyama-family-park",
+    "name": "富山市ファミリーパーク",
+    "nameEn": "Toyama Municipal Family Park Zoo",
+    "reading": "とやましふぁみりーぱーく",
+    "aliases": [],
+    "address": "富山県富山市古沢",
+    "region": {
+      "country": "日本",
+      "prefecture": "富山県",
+      "city": "富山市"
+    },
+    "coords": {
+      "lat": 36.69,
+      "lng": 137.15
+    },
+    "category": "動物園",
+    "summary": "富山県富山市古沢にある動物園で、呉羽丘陵の城山公園内に位置します。1984年（昭和59年）4月28日に開園しました。",
+    "description": "ニホンライチョウの展示公開を行い、ライチョウの人工繁殖事業で国内で初めて自然ふ化に成功しました。アミメキリンやアムールトラ、ツシマヤマネコなどの動物ゾーンのほか、ゲンジボタルの発生するビオトープや野鳥観察舎、モリアオガエルの集団産卵地などの自然ゾーンがあります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "ニホンライチョウの展示",
+      "ツシマヤマネコなどの動物",
+      "ホタルのおやどやカエルの谷などの自然ゾーン"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "6月の夜間には、ゲンジボタルの観察会が催されます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、呉羽丘陵の園内を歩きながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、動物の表情を写しやすい時間です"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、屋外の展示場をすっきり写せます"
+      }
+    ],
+    "compositionTips": [
+      "柵越しに写すときは、レンズを柵に近づけて網を目立たなくする",
+      "動物を驚かせないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%AF%8C%E5%B1%B1%E5%B8%82%E3%83%95%E3%82%A1%E3%83%9F%E3%83%AA%E3%83%BC%E3%83%91%E3%83%BC%E3%82%AF",
+          "title": "Wikipedia「富山市ファミリーパーク」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11456382",
+          "title": "Wikidata「Q11456382」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_8e6b79515acc",
+    "slug": "kureha-hills",
+    "name": "呉羽丘陵",
+    "nameEn": "Kureha Hills",
+    "reading": "くれはきゅうりょう",
+    "aliases": [
+      "呉羽山"
+    ],
+    "address": "富山県富山市",
+    "region": {
+      "country": "日本",
+      "prefecture": "富山県",
+      "city": "富山市"
+    },
+    "coords": {
+      "lat": 36.7,
+      "lng": 137.16
+    },
+    "category": "展望台",
+    "summary": "富山県の富山平野にある丘陵で、一般に呉羽山とも呼ばれます。最高地点は城山の145.3メートルです。",
+    "description": "山中にある呉羽山公園展望台からの富山市街・立山連峰の眺望が素晴らしく、富山市のキャッチフレーズ「立山あおぐ特等席」を実感できます。林道や散策路、五百羅漢（長慶寺）、富山市民俗民芸村などがあります。呉羽丘陵によって富山平野は二分され、東側を呉東、西側を呉西と呼びます。",
+    "highlights": [
+      "呉羽山公園展望台から望む立山連峰",
+      "五百羅漢（長慶寺）",
+      "富山市民俗民芸村",
+      "呉羽山と城山の散策路"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、展望台から立山連峰を望めます"
+      },
+      {
+        "season": "spring",
+        "text": "穏やかな光で、散策路を歩きながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、立山連峰の山並みを写せます"
+      },
+      {
+        "time": "dusk",
+        "text": "夕暮れの空と富山市街を一緒に写せます"
+      }
+    ],
+    "compositionTips": [
+      "展望台から市街地を手前に、立山連峰を奥に入れる",
+      "望遠で立山連峰の稜線を切り取る"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%91%89%E7%BE%BD%E4%B8%98%E9%99%B5",
+          "title": "Wikipedia「呉羽丘陵」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11416802",
+          "title": "Wikidata「Q11416802」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_3afa3d8a53d7",
+    "slug": "omaki-onsen",
+    "name": "大牧温泉",
+    "nameEn": "Omaki Onsen",
+    "reading": "おおまきおんせん",
+    "aliases": [],
+    "address": "富山県南砺市利賀村大牧",
+    "region": {
+      "country": "日本",
+      "prefecture": "富山県",
+      "city": "南砺市"
+    },
+    "coords": {
+      "lat": 36.5,
+      "lng": 136.99
+    },
+    "category": "温泉",
+    "summary": "富山県南砺市利賀村大牧にある温泉で、庄川の小牧ダム湖畔に旅館が建ち、船でしか行き来できません。",
+    "description": "小牧ダム湖岸に貼りつくように一軒宿の大牧温泉観光旅館が建ち、交通手段が船のみのため、正面玄関も船着場側にあります。開湯は1183年で、平家の落人が発見したという伝説があります。ダム湖の小牧港から庄川峡遊覧船で向かいますが、遊覧船は温泉利用客以外は下船できません。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "ダム湖岸に貼りつくように建つ一軒宿",
+      "船着場側にある正面玄関",
+      "庄川峡遊覧船からの眺め"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、遊覧船からダム湖と山の景色を写せます"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、ダム湖畔の一軒宿を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、ダム湖の水面を穏やかに写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、遊覧船から宿の全体を写せます"
+      }
+    ],
+    "compositionTips": [
+      "遊覧船から、湖岸に建つ宿を水面と一緒に入れる",
+      "宿の中の撮影の決まりは宿で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E7%89%A7%E6%B8%A9%E6%B3%89",
+          "title": "Wikipedia「大牧温泉」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11437790",
+          "title": "Wikidata「Q11437790」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_760e211fc028",
+    "slug": "hotaruika-museum",
+    "name": "ほたるいかミュージアム",
+    "nameEn": "Hotaruika Museum",
+    "reading": "ほたるいかみゅーじあむ",
+    "aliases": [],
+    "address": "富山県滑川市中川原",
+    "region": {
+      "country": "日本",
+      "prefecture": "富山県",
+      "city": "滑川市"
+    },
+    "coords": {
+      "lat": 36.77,
+      "lng": 137.34
+    },
+    "category": "博物館",
+    "summary": "富山県滑川市中川原にある市立の博物館で、ホタルイカをテーマにしています。1998年（平成10年）3月27日にオープンしました。",
+    "description": "建物はホタルイカの胴体の形をしており、外観には水に濡れると色が濃く変化する木材が使われています。3月20日～5月31日のホタルイカ漁のシーズン期間には、本物のホタルイカが放流されて発光ショーが行われ、タッチプールでは素手でホタルイカにさわることもできます。展望デッキには深層水を使った足湯があります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "ホタルイカの発光ショー",
+      "ホタルイカの胴体の形をした建物",
+      "展望デッキの深層水の足湯",
+      "ダイオウグソクムシの展示"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "3月20日～5月31日のシーズン期間に、ホタルイカの発光ショーを見られます"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、建物の外観を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、ホタルイカの形の建物を写せます"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、建物の外観を写せます"
+      }
+    ],
+    "compositionTips": [
+      "発光ショーは暗い場所なので、撮影の決まりを現地で確かめる",
+      "建物は胴体の形が分かる角度を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%81%BB%E3%81%9F%E3%82%8B%E3%81%84%E3%81%8B%E3%83%9F%E3%83%A5%E3%83%BC%E3%82%B8%E3%82%A2%E3%83%A0",
+          "title": "Wikipedia「ほたるいかミュージアム」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11277755",
+          "title": "Wikidata「Q11277755」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_5ebc2961b713",
+    "slug": "hanyu-gokoku-hachimangu",
+    "name": "埴生護国八幡宮",
+    "nameEn": "Hanyu Gokoku Hachimangu Shrine",
+    "reading": "はにゅうごこくはちまんぐう",
+    "aliases": [],
+    "address": "富山県小矢部市",
+    "region": {
+      "country": "日本",
+      "prefecture": "富山県",
+      "city": "小矢部市"
+    },
+    "coords": {
+      "lat": 36.67,
+      "lng": 136.85
+    },
+    "category": "寺社",
+    "summary": "富山県小矢部市にある八幡宮で、伝承によれば養老2年（718年）の創建です。社殿は国の重要文化財に指定されています。",
+    "description": "『源平盛衰記』には、寿永2年（1183年）5月に木曾義仲が倶利伽羅峠の戦いの戦勝を当社に祈願したことが見えます。境内入口には義仲の騎馬像と、源氏軍が鳩の案内で得たという名水「鳩清水」があり、蓮沼城主遊佐慶親の寄進による石段があります。本殿は慶長5年（1600年）、釣殿と拝殿及び幣殿は正保3年（1646年）の建立です。",
+    "highlights": [
+      "重要文化財の本殿・釣殿・拝殿及び幣殿",
+      "境内入口の木曾義仲の騎馬像",
+      "名水「鳩清水」",
+      "遊佐慶親の寄進による石段"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、石段と社殿を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、社殿をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、石段に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、社殿の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "義仲の騎馬像は見上げる角度で勢いを出す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%9F%B4%E7%94%9F%E8%AD%B7%E5%9B%BD%E5%85%AB%E5%B9%A1%E5%AE%AE",
+          "title": "Wikipedia「埴生護国八幡宮」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11426351",
+          "title": "Wikidata「Q11426351」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_98cb58e7f750",
+    "slug": "genbao-castle",
+    "name": "玄蕃尾城",
+    "nameEn": "Genbao Castle",
+    "reading": "げんばおじょう",
+    "aliases": [
+      "内中尾山城"
+    ],
+    "address": "福井県敦賀市刀根",
+    "region": {
+      "country": "日本",
+      "prefecture": "福井県",
+      "city": "敦賀市"
+    },
+    "coords": {
+      "lat": 35.6,
+      "lng": 136.18
+    },
+    "category": "城跡",
+    "summary": "福井県敦賀市刀根と滋賀県長浜市余呉町柳ヶ瀬の県境、内中尾山の山頂にあった山城の跡で、国の史跡に指定されています。",
+    "description": "天正11年（1583年）の賤ヶ岳の戦いで柴田勝家の本陣が置かれました。各郭の配置や馬出の完成度などから織豊系山城の最高水準と評価され、勝家の撤退後は手付かずだったため遺構が良好に保存されています。すべての郭を高土塁で囲み、主要な部分は土塁と空堀の多重防御を施しています。2017年（平成29年）に続日本100名城に選ばれました。",
+    "highlights": [
+      "良好に残る土塁と空堀",
+      "主郭の馬出郭",
+      "食い違いや曲がった隘路を設けた虎口郭"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、山城の遺構を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、土塁や空堀を歩きながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、土塁に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、土塁と空堀に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "土塁と空堀は斜めの光で起伏を見せる",
+      "虎口は曲がりの形が分かる位置を探して写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%8E%84%E8%95%83%E5%B0%BE%E5%9F%8E",
+          "title": "Wikipedia「玄蕃尾城」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q28683391",
+          "title": "Wikidata「Q28683391」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_fed6558e341f",
+    "slug": "fukui-childrens-science-museum",
+    "name": "福井県児童科学館",
+    "nameEn": "Fukui Children's Science Museum",
+    "reading": "ふくいけんじどうかがくかん",
+    "aliases": [
+      "エンゼルランドふくい"
+    ],
+    "address": "福井県坂井市春江町",
+    "region": {
+      "country": "日本",
+      "prefecture": "福井県",
+      "city": "坂井市"
+    },
+    "coords": {
+      "lat": 36.13,
+      "lng": 136.22
+    },
+    "category": "博物館",
+    "summary": "福井県坂井市春江町にある児童館と科学館の機能を融合した大型文化施設で、愛称は「エンゼルランドふくい」です。",
+    "description": "1999年（平成11年）6月1日に開館し、名誉館長は宇宙飛行士の毛利衛です。本館と別館の2つの建物と屋外遊具・広場があり、全天周映画とプラネタリウムのスペースシアターや月面宇宙基地の展示、屋上の展望フロアがあります。別館「太陽と風の砦」では太陽光や風力などエネルギーの仕組みを学べます。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "全天周映画とプラネタリウムのスペースシアター",
+      "月面宇宙基地の展示",
+      "屋上の展望フロア",
+      "別館「太陽と風の砦」"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、屋外広場を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物と屋外広場を写せます"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、建物の外観を写せます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "体験の展示は、動きのある瞬間を待って写す"
+    ],
+    "officialWebsiteUrl": "https://angelland.or.jp/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%A6%8F%E4%BA%95%E7%9C%8C%E5%85%90%E7%AB%A5%E7%A7%91%E5%AD%A6%E9%A4%A8",
+          "title": "Wikipedia「福井県児童科学館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11591435",
+          "title": "Wikidata「Q11591435」（座標・所在地）"
+        },
+        {
+          "url": "https://angelland.or.jp/",
+          "title": "公式サイト「福井県児童科学館 - エンゼルランドふくい」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_9089a4449085",
+    "slug": "atagozaka-sado-museum",
+    "name": "愛宕坂茶道美術館",
+    "nameEn": "Atagozaka Tea Ceremony Museum",
+    "reading": "あたござかさどうびじゅつかん",
+    "aliases": [
+      "福井市愛宕坂茶道美術館"
+    ],
+    "address": "福井県福井市",
+    "region": {
+      "country": "日本",
+      "prefecture": "福井県",
+      "city": "福井市"
+    },
+    "coords": {
+      "lat": 36.06,
+      "lng": 136.21
+    },
+    "category": "美術館",
+    "summary": "福井県福井市の愛宕坂にある茶道をテーマとする美術館で、1999年10月に開館しました。",
+    "description": "福井市の茶道の歴史と文化の継承を目的とする施設です。常設展示室では、福井の茶道文化の起源とされる一乗谷朝倉氏遺跡のほか、越前松平家など福井市の茶道の歴史を展示しています。別棟には茶室「尚庵」があり、ロビーでは抹茶の接待があります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "福井市の茶道の歴史を伝える常設展示",
+      "別棟の茶室「尚庵」",
+      "ロビーでの抹茶の接待"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、愛宕坂と建物を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、坂の景色をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、坂に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "坂の上下から建物を入れる構図を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%A6%8F%E4%BA%95%E5%B8%82%E6%84%9B%E5%AE%95%E5%9D%82%E8%8C%B6%E9%81%93%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「福井市愛宕坂茶道美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11591305",
+          "title": "Wikidata「Q11591305」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_c16d1bbfcbea",
+    "slug": "tachibana-akemi-museum",
+    "name": "橘曙覧記念文学館",
+    "nameEn": "Tachibana Akemi Memorial Museum",
+    "reading": "たちばなあけみきねんぶんがくかん",
+    "aliases": [
+      "福井市橘曙覧記念文学館"
+    ],
+    "address": "福井県福井市足羽",
+    "region": {
+      "country": "日本",
+      "prefecture": "福井県",
+      "city": "福井市"
+    },
+    "coords": {
+      "lat": 36.06,
+      "lng": 136.21
+    },
+    "category": "博物館",
+    "summary": "福井県福井市足羽にある市立の文学館で、江戸時代末期の歌人・国学者の橘曙覧を顕彰する施設です。",
+    "description": "曙覧が隠棲した「黄金舎」と、松平春嶽命名の料亭「五嶽楼」の跡地に2000年4月に開かれました。37歳以降に住んだ「藁屋」の一部を推定復元したコーナーや、曙覧の生涯と作品を紹介する常設展示室、人形作品を使ったジオラマで独楽吟の風景を表す「曙覧の世界 独楽吟人形」があります。",
+    "highlights": [
+      "推定復元された「藁屋」",
+      "独楽吟人形のジオラマ",
+      "五嶽テラスと庭園"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物と庭園を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、庭園を穏やかに写せます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "庭園と建物を一緒に入れる構図を探す"
+    ],
+    "officialWebsiteUrl": "https://www.fukui-rekimachi.jp/tachibana/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%A6%8F%E4%BA%95%E5%B8%82%E6%A9%98%E6%9B%99%E8%A6%A7%E8%A8%98%E5%BF%B5%E6%96%87%E5%AD%A6%E9%A4%A8",
+          "title": "Wikipedia「福井市橘曙覧記念文学館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11591308",
+          "title": "Wikidata「Q11591308」（座標・所在地）"
+        },
+        {
+          "url": "https://www.fukui-rekimachi.jp/tachibana/",
+          "title": "公式サイト「福井市橘曙覧記念文学館」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_1bcf8db0425a",
+    "slug": "misasa-violin-museum",
+    "name": "三朝バイオリン美術館",
+    "nameEn": "Misasa Violin Museum",
+    "reading": "みささばいおりんびじゅつかん",
+    "aliases": [],
+    "address": "鳥取県東伯郡三朝町",
+    "region": {
+      "country": "日本",
+      "prefecture": "鳥取県",
+      "city": "東伯郡三朝町"
+    },
+    "coords": {
+      "lat": 35.41,
+      "lng": 133.9
+    },
+    "category": "美術館",
+    "summary": "鳥取県東伯郡三朝町の三朝温泉にある美術館で、1984年（昭和59年）に開館しました。",
+    "description": "ヴァイオリン職人が楽器を作りはじめるところから、演奏家が音楽を奏でるところまでを見ることのできる展示施設です。1階では職人が楽器を作ったり音色を調整する様子を間近に見ることができ、2階は音楽ホールとして利用されています。建物は合掌造りを模した設計で、広く高い内部空間の豊かな響きからコンサート会場としても評価を得ています。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "職人が楽器を作る様子",
+      "2階の音楽ホール",
+      "合掌造りを模した建物"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "冬の低い光で、合掌造りを模した建物に陰影が出ます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、屋根の形に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "職人の手元は作業の妨げにならない位置から写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%B8%89%E6%9C%9D%E3%83%90%E3%82%A4%E3%82%AA%E3%83%AA%E3%83%B3%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「三朝バイオリン美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11278841",
+          "title": "Wikidata「Q11278841」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_b96a38a7ea24",
+    "slug": "warabekan",
+    "name": "わらべ館",
+    "nameEn": "Warabekan Toy Museum",
+    "reading": "わらべかん",
+    "aliases": [],
+    "address": "鳥取県鳥取市",
+    "region": {
+      "country": "日本",
+      "prefecture": "鳥取県",
+      "city": "鳥取市"
+    },
+    "coords": {
+      "lat": 35.5,
+      "lng": 134.23
+    },
+    "category": "博物館",
+    "summary": "鳥取県鳥取市にある童謡・唱歌とおもちゃがテーマのミュージアムで、1995年（平成7年）7月7日に開設されました。",
+    "description": "鳥取県立童謡館と鳥取市立鳥取世界おもちゃ館からなる複合施設です。1952年の鳥取大火を免れた数少ない建物だった旧鳥取県立鳥取図書館の外観を復元しています。鳥取市は唱歌『ふるさと』『春の小川』の作曲で知られる岡野貞一らの出身地です。1階に童謡の部屋、2階と3階におもちゃの部屋があります。",
+    "highlights": [
+      "旧鳥取県立鳥取図書館の外観を復元した建物",
+      "童謡の部屋",
+      "おもちゃの部屋"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物の外観を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、復元された外観を写しやすい時間です"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "外観は建物の正面を広く入れる構図を探す"
+    ],
+    "officialWebsiteUrl": "https://warabe.or.jp/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%82%8F%E3%82%89%E3%81%B9%E9%A4%A8",
+          "title": "Wikipedia「わらべ館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11281939",
+          "title": "Wikidata「Q11281939」（座標・所在地）"
+        },
+        {
+          "url": "https://warabe.or.jp/",
+          "title": "公式サイト「わらべ館 [童謡・唱歌とおもちゃのミュージアム]」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_a5e93e421e29",
+    "slug": "fudoin-iwayado",
+    "name": "不動院岩屋堂",
+    "nameEn": "Fudoin Iwayado",
+    "reading": "ふどういんいわやどう",
+    "aliases": [],
+    "address": "鳥取県八頭郡若桜町",
+    "region": {
+      "country": "日本",
+      "prefecture": "鳥取県",
+      "city": "八頭郡若桜町"
+    },
+    "coords": {
+      "lat": 35.3,
+      "lng": 134.43
+    },
+    "category": "寺社",
+    "summary": "鳥取県八頭郡若桜町にある修験道寺院の建築で、国の重要文化財です。天然の岩窟に嵌め込まれるように造られています。",
+    "description": "吉川川沿いにあり、高さ約13メートルの天然の岩窟に造られた堂で、床下を長い柱で支える懸造です。三徳山三仏寺の投入堂などとともに「日本三大投入堂」のひとつとされます。本尊は空海33歳の作との伝承をもつ黒皮不動明王です。解体修理の報告書では室町時代初期の建立と推定されています。",
+    "highlights": [
+      "天然の岩窟に嵌め込まれた堂",
+      "床下を長い柱で支える懸造",
+      "黒皮不動明王"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "3月28日の春の大護摩修行の頃、穏やかな光で堂を写せます"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、岩窟と堂の全体を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、懸造の柱に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、岩窟と堂を写せます"
+      }
+    ],
+    "compositionTips": [
+      "岩窟と堂の全体が入る距離から、懸造の柱を見せる",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%B8%8D%E5%8B%95%E9%99%A2%E5%B2%A9%E5%B1%8B%E5%A0%82",
+          "title": "Wikipedia「不動院岩屋堂」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11361658",
+          "title": "Wikidata「Q11361658」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_3b8a8be189dc",
+    "slug": "tanegaike",
+    "name": "多鯰ヶ池",
+    "nameEn": "Tanegaike Pond",
+    "reading": "たねがいけ",
+    "aliases": [
+      "種ヶ池"
+    ],
+    "address": "鳥取県鳥取市",
+    "region": {
+      "country": "日本",
+      "prefecture": "鳥取県",
+      "city": "鳥取市"
+    },
+    "coords": {
+      "lat": 35.53,
+      "lng": 134.24
+    },
+    "category": "湖沼",
+    "summary": "鳥取県鳥取市にある池で、鳥取砂丘の背後に位置します。最深部の水深は15.1メートルで、中国地方最深の池です。",
+    "description": "森に囲まれて透明度の高い水をたたえ、鳥取砂丘の起伏の大きな景色と好対照をなしています。池の周囲は3.4キロメートルで、山陰最古の堰止湖とされます。北西部の弁財天を祀る半島はかつて島でした。蛇伝説の舞台となった通称「小島」には、伝承通り一本の大きな樹木が生えています。2001年に日本の重要湿地500に選定されました。",
+    "highlights": [
+      "透明度の高い水",
+      "鳥取砂丘と好対照の森に囲まれた池",
+      "蛇伝説の舞台の「小島」",
+      "弁財天を祀る半島"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "冬にはキンクロハジロやマガモ、コガモが飛来します"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、池と森を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、池の水面を穏やかに写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、池と周りの森を写せます"
+      }
+    ],
+    "compositionTips": [
+      "南側の遊歩道から、森と水面を一緒に入れる構図を探す",
+      "小島の一本の樹木を主役にした構図を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%9A%E9%AF%B0%E3%83%B6%E6%B1%A0",
+          "title": "Wikipedia「多鯰ヶ池」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11431130",
+          "title": "Wikidata「Q11431130」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_48d260a27c0d",
+    "slug": "kurayoshi-line-railway-museum",
+    "name": "倉吉線鉄道記念館",
+    "nameEn": "Kurayoshi Line Railway Museum",
+    "reading": "くらよしせんてつどうきねんかん",
+    "aliases": [],
+    "address": "鳥取県倉吉市",
+    "region": {
+      "country": "日本",
+      "prefecture": "鳥取県",
+      "city": "倉吉市"
+    },
+    "coords": {
+      "lat": 35.43,
+      "lng": 133.82
+    },
+    "category": "博物館",
+    "summary": "鳥取県倉吉市にある鉄道保存展示施設で、1985年（昭和60年）に廃線となった国鉄倉吉線の記念館です。",
+    "description": "廃線跡を整備した「緑の彫刻プロムナード」の一角、途中駅の打吹駅跡地に建っています。館内には当時の写真パネルや信号機、貨車移動用ディーゼル機関車などが展示され、館の横には蒸気機関車が静態展示保存されています。電気を利用者が点けるようになっているのも特徴です。",
+    "highlights": [
+      "静態展示保存された蒸気機関車",
+      "貨車移動用ディーゼル機関車",
+      "廃線跡の緑の彫刻プロムナード"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、蒸気機関車と記念館を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、廃線跡のプロムナードを歩けます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、蒸気機関車の細部まで写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、機関車の車体に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "蒸気機関車は低い位置から、車輪と車体を見上げて写す",
+      "屋外の機関車は、斜め前から全体を入れる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%80%89%E5%90%89%E7%B7%9A%E9%89%84%E9%81%93%E8%A8%98%E5%BF%B5%E9%A4%A8",
+          "title": "Wikipedia「倉吉線鉄道記念館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11386588",
+          "title": "Wikidata「Q11386588」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_9730666d3b91",
+    "slug": "nanakita-park",
+    "name": "七北田公園",
+    "nameEn": "Nanakita Park",
+    "reading": "ななきたこうえん",
+    "aliases": [],
+    "address": "宮城県仙台市泉区泉中央",
+    "region": {
+      "country": "日本",
+      "prefecture": "宮城県",
+      "city": "仙台市泉区"
+    },
+    "coords": {
+      "lat": 38.32,
+      "lng": 140.88
+    },
+    "category": "公園",
+    "summary": "宮城県仙台市泉区泉中央の南側、七北田川沿いにある都市公園です。ユアテックスタジアム仙台などを有しています。",
+    "description": "1989年（平成元年）に開かれた'89グリーンフェアせんだいの跡地に設けられた公園です。芝生広場や噴水、池、彫刻のある広場があり、キートス広場には、東日本大震災で被災した子どもたちへの支援としてフィンランドから贈られたムーミンの遊具が設置されています。例年8月第4土曜日には泉区民ふるさとまつりが開かれます。",
+    "highlights": [
+      "フィンランドから贈られた遊具のキートス広場",
+      "芝生広場と噴水、池",
+      "彫刻のある広場"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "例年8月第4土曜日の泉区民ふるさとまつりの様子を写せます"
+      },
+      {
+        "season": "spring",
+        "text": "穏やかな光で、芝生広場や池を写せる季節です"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、池の水面を穏やかに写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、芝生広場を広く写せます"
+      }
+    ],
+    "compositionTips": [
+      "遊具や広場で子どもが写り込むときは配慮する",
+      "池と四阿を一緒に入れる構図を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%B8%83%E5%8C%97%E7%94%B0%E5%85%AC%E5%9C%92",
+          "title": "Wikipedia「七北田公園」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11353410",
+          "title": "Wikidata「Q11353410」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_9cc28fc21305",
+    "slug": "watari-shrine",
+    "name": "亘理神社",
+    "nameEn": "Watari Shrine",
+    "reading": "わたりじんじゃ",
+    "aliases": [
+      "亘理招魂社"
+    ],
+    "address": "宮城県亘理郡亘理町",
+    "region": {
+      "country": "日本",
+      "prefecture": "宮城県",
+      "city": "亘理郡亘理町"
+    },
+    "coords": {
+      "lat": 38.03,
+      "lng": 140.85
+    },
+    "category": "寺社",
+    "summary": "宮城県亘理町にある神社で、別名を亘理招魂社といいます。伊達成実を武早智雄命として祭っています。",
+    "description": "戊辰戦争後、亘理伊達家主従が北海道に移住したのち、残った領民たちが亘理伊達家の徳治と伊達成実の顕彰を目的に、亘理伊達家の居住地であった亘理要害跡に社を建てました。戊辰戦争における仙台藩降伏調停がなされたのも、この旧亘理要害跡です。境内には郷土亘理の発展に尽力した偉人の碑や銅像が多くあります。",
+    "highlights": [
+      "亘理要害跡に建つ社",
+      "郷土の偉人の碑や銅像",
+      "戊辰戦役の碑"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、境内の碑や社殿を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、社殿をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、碑の文字まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "鳥居越しに社殿を入れる構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E4%BA%98%E7%90%86%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「亘理神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11373834",
+          "title": "Wikidata「Q11373834」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_3f83384ec12d",
+    "slug": "hara-asao-memorial-museum",
+    "name": "原阿佐緒記念館",
+    "nameEn": "Hara Asao Memorial Museum",
+    "reading": "はらあさおきねんかん",
+    "aliases": [],
+    "address": "宮城県黒川郡大和町宮床",
+    "region": {
+      "country": "日本",
+      "prefecture": "宮城県",
+      "city": "黒川郡大和町"
+    },
+    "coords": {
+      "lat": 38.41,
+      "lng": 140.85
+    },
+    "category": "博物館",
+    "summary": "宮城県黒川郡大和町宮床にある、アララギ派の女流歌人・原阿佐緒の記念館です。擬洋風建築の生家を改修し、1990年（平成2年）に開館しました。",
+    "description": "歌集（初版本）や歌稿、日本画、着物などが展示され、私室も残されていて見学できます。石原純や与謝野晶子の手紙などもあります。玄関ポーチ脇には1961年（昭和36年）に建立された歌碑があります。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "擬洋風建築の生家",
+      "見学できる私室",
+      "玄関ポーチ脇の歌碑"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、擬洋風建築の生家を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "擬洋風建築の外観は、正面と斜めの両方から写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8E%9F%E9%98%BF%E4%BD%90%E7%B7%92%E8%A8%98%E5%BF%B5%E9%A4%A8",
+          "title": "Wikipedia「原阿佐緒記念館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q84590471",
+          "title": "Wikidata「Q84590471」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_ff5d569644df",
+    "slug": "sanbongi-lignite-museum",
+    "name": "大崎市三本木亜炭記念館",
+    "nameEn": "Sanbongi Lignite Museum",
+    "reading": "おおさきしさんぼんぎあたんきねんかん",
+    "aliases": [],
+    "address": "宮城県大崎市",
+    "region": {
+      "country": "日本",
+      "prefecture": "宮城県",
+      "city": "大崎市"
+    },
+    "coords": {
+      "lat": 38.52,
+      "lng": 140.94
+    },
+    "category": "博物館",
+    "summary": "宮城県大崎市の道の駅三本木内にある、三本木亜炭をテーマにした博物館です。1989年（平成元年）に開館しました。",
+    "description": "館内の中央に重さ10トンの亜炭塊を展示するほか、亜炭資料展示室では最盛期の坑道が再現され、亜炭の性質や利用法、地域の採炭の歴史を解説しています。建物の軒下には、採炭が行われていた当時に使われていたオート三輪が展示されています。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "重さ10トンの亜炭塊",
+      "再現された最盛期の坑道",
+      "軒下のオート三輪"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物の外観を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、軒下のオート三輪を写せます"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、建物の外観を写せます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "亜炭塊は人と比べて大きさを見せる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E5%B4%8E%E5%B8%82%E4%B8%89%E6%9C%AC%E6%9C%A8%E4%BA%9C%E7%82%AD%E8%A8%98%E5%BF%B5%E9%A4%A8",
+          "title": "Wikipedia「大崎市三本木亜炭記念館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11435024",
+          "title": "Wikidata「Q11435024」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_b0956492314c",
+    "slug": "tagajo-taga-shrine",
+    "name": "多賀城高崎 多賀神社",
+    "nameEn": "Taga Shrine (Takasaki, Tagajo)",
+    "reading": "たがじょうたかさき たがじんじゃ",
+    "aliases": [],
+    "address": "宮城県多賀城市高崎",
+    "region": {
+      "country": "日本",
+      "prefecture": "宮城県",
+      "city": "多賀城市"
+    },
+    "coords": {
+      "lat": 38.3,
+      "lng": 141.0
+    },
+    "category": "寺社",
+    "summary": "宮城県多賀城市高崎にある神社で、陸奥国の国府だった多賀城の南東、多賀城廃寺の隣に鎮座します。",
+    "description": "もとは村鎮守の神明社で、明治20年代以降に多賀神社を名乗るようになりました。主祭神は武甕槌命と経津主命の2神です。社殿はかつて多賀城廃寺跡の塔基壇上に鎮座していましたが、昭和40年（1965年）に多賀城廃寺が国の特別史跡に指定されたのに伴い、今の場所に遷宮しました。社殿は平成13年（2001年）に改築されています。",
+    "highlights": [
+      "多賀城廃寺の隣の社",
+      "かつて多賀城廃寺跡の塔基壇上に鎮座した歴史",
+      "平成13年（2001年）に改築された社殿"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、社殿と周りの史跡を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、社殿をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、社殿の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "隣の多賀城廃寺跡と合わせて歩き、社殿は正面から写す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%9A%E8%B3%80%E7%A5%9E%E7%A4%BE_%28%E5%A4%9A%E8%B3%80%E5%9F%8E%E5%B8%82%29",
+          "title": "Wikipedia「多賀神社 (多賀城市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11431090",
+          "title": "Wikidata「Q11431090」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_6d63342f1787",
+    "slug": "atsukashiyama",
+    "name": "厚樫山",
+    "nameEn": "Mount Atsukashi",
+    "reading": "あつかしやま",
+    "aliases": [],
+    "address": "福島県伊達郡国見町",
+    "region": {
+      "country": "日本",
+      "prefecture": "福島県",
+      "city": "伊達郡国見町"
+    },
+    "coords": {
+      "lat": 37.89,
+      "lng": 140.57
+    },
+    "category": "山岳",
+    "summary": "福島県国見町にある標高289.4メートルの低山で、福島県と宮城県の県境近くに位置しています。",
+    "description": "1189年（文治5年）の奥州合戦では、この山一帯が古戦場（阿津賀志山の戦い）となりました。山頂の展望台からは福島盆地を望めます。特に盆地一帯に桃の花が咲く春の景色は美しいとされます。",
+    "highlights": [
+      "山頂の展望台から望む福島盆地",
+      "盆地一帯に咲く桃の花",
+      "奥州合戦の古戦場"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "盆地一帯に桃の花が咲く景色を、展望台から写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、展望台から福島盆地を望めます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、盆地の景色を写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、盆地の景色に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "展望台から福島盆地を横長に広く入れる",
+      "桃の花の季節は、望遠で盆地の一角を切り取る"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8E%9A%E6%A8%AB%E5%B1%B1",
+          "title": "Wikipedia「厚樫山」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11409281",
+          "title": "Wikidata「Q11409281」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_5b7753d60d9a",
+    "slug": "koori-nishiyama-castle",
+    "name": "桑折西山城",
+    "nameEn": "Koori Nishiyama Castle",
+    "reading": "こおりにしやまじょう",
+    "aliases": [],
+    "address": "福島県伊達郡桑折町",
+    "region": {
+      "country": "日本",
+      "prefecture": "福島県",
+      "city": "伊達郡桑折町"
+    },
+    "coords": {
+      "lat": 37.85,
+      "lng": 140.51
+    },
+    "category": "城跡",
+    "summary": "福島県桑折町にあった城で、戦国時代に伊達氏が居城としました。城跡は国の史跡に指定されています。",
+    "description": "1532年（天文元年）、伊達稙宗が居城を梁川城から移し、この時に今の規模に築かれました。居城を移した後の1536年（天文5年）には、分国法「塵芥集」も制定されました。城は高舘・中舘・西舘の3箇所を中心とした郭で構成され、東西1キロメートル、南北500メートルの規模です。西舘の南には枡形虎口、周囲には石塁が残されています。",
+    "highlights": [
+      "高舘・中舘・西舘の郭",
+      "西舘の南の枡形虎口",
+      "周囲に残る石塁",
+      "伊達氏ゆかりの観音寺"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、丘陵の城跡を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、城跡を歩きながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、石塁に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、石塁に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "枡形虎口は曲がりの形が分かる位置を探して写す",
+      "城跡の急崖では足元に気をつける"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E6%A1%91%E6%8A%98%E8%A5%BF%E5%B1%B1%E5%9F%8E",
+          "title": "Wikipedia「桑折西山城」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11537556",
+          "title": "Wikidata「Q11537556」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_9d2ad4bbaa04",
+    "slug": "yokomuki-onsen",
+    "name": "横向温泉",
+    "nameEn": "Yokomuki Onsen",
+    "reading": "よこむきおんせん",
+    "aliases": [],
+    "address": "福島県耶麻郡猪苗代町若宮",
+    "region": {
+      "country": "日本",
+      "prefecture": "福島県",
+      "city": "耶麻郡猪苗代町"
+    },
+    "coords": {
+      "lat": 37.66,
+      "lng": 140.25
+    },
+    "category": "温泉",
+    "summary": "福島県耶麻郡猪苗代町若宮にある温泉で、福島県で初めて湯治が始まった温泉といわれます。",
+    "description": "「上の湯」「中の湯」「下の湯」があり、全域が磐梯朝日国立公園の区域に指定されています。源義家が奥州征伐のおり、目を射られた白蛇が岩の割れ目から湧き出る湯で傷を癒しているのを発見したという由来があります。中性の単純温泉で、鉄イオンによる湯の華が特徴です。箕輪山や安達太良山などへの登山のベースにもなっています。",
+    "highlights": [
+      "上の湯・中の湯・下の湯",
+      "鉄イオンによる湯の華",
+      "白蛇の由来の伝説"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "冬の低い光で、宿の外観に陰影が出ます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、温泉の周りの景色を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、宿の外観を写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、宿の周りの景色を写せます"
+      }
+    ],
+    "compositionTips": [
+      "浴場の撮影の決まりは宿で確かめる",
+      "宿の外観は正面と斜めの両方から写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E6%A8%AA%E5%90%91%E6%B8%A9%E6%B3%89",
+          "title": "Wikipedia「横向温泉」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11542410",
+          "title": "Wikidata「Q11542410」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_952eddebd7a4",
+    "slug": "fukushima-city-photo-museum",
+    "name": "福島市写真美術館",
+    "nameEn": "Fukushima City Photography Museum",
+    "reading": "ふくしまししゃしんびじゅつかん",
+    "aliases": [
+      "花の写真館"
+    ],
+    "address": "福島県福島市",
+    "region": {
+      "country": "日本",
+      "prefecture": "福島県",
+      "city": "福島市"
+    },
+    "coords": {
+      "lat": 37.76,
+      "lng": 140.46
+    },
+    "category": "美術館",
+    "summary": "福島県福島市の信夫山の麓にある写真の美術館で、別名を花の写真館といいます。2003年（平成15年）4月15日に開館しました。",
+    "description": "写真家の秋山庄太郎が花見山公園を「福島には桃源郷がある」と全国に紹介した縁で作品の寄贈を受けて開館し、秋山庄太郎を顕彰する品々が常設展示されています。建物は1922年（大正11年）に逓信省電気試験所福島試験所として建てられた石造2階建てで、市有形文化財に指定されています。東日本大震災で被災して約10年休館し、2021年5月29日にリニューアルオープンしました。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "大正時代に建てられた石造2階建ての建物",
+      "秋山庄太郎を顕彰する常設展示",
+      "建設当時に復元された玄関や漆喰壁、レリーフ"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、石造の建物を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、石造の外観をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、玄関周りの意匠を写せます"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、レリーフに陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "玄関の張り出しとパラペットが分かる角度で正面を写す",
+      "館内の撮影の決まりは現地で確かめる"
+    ],
+    "officialWebsiteUrl": "https://www.f-shinkoukousha.or.jp/hanano-shashinkan/",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%A6%8F%E5%B3%B6%E5%B8%82%E5%86%99%E7%9C%9F%E7%BE%8E%E8%A1%93%E9%A4%A8",
+          "title": "Wikipedia「福島市写真美術館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11593084",
+          "title": "Wikidata「Q11593084」（座標・所在地）"
+        },
+        {
+          "url": "https://www.f-shinkoukousha.or.jp/hanano-shashinkan/",
+          "title": "公式サイト「福島市写真美術館」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_2a2df9edea73",
+    "slug": "trim-park-kanazu",
+    "name": "トリムパークかなづ",
+    "nameEn": "Trim Park Kanazu",
+    "reading": "とりむぱーくかなづ",
+    "aliases": [],
+    "address": "福井県あわら市",
+    "region": {
+      "country": "日本",
+      "prefecture": "福井県",
+      "city": "あわら市"
+    },
+    "coords": {
+      "lat": 36.22,
+      "lng": 136.25
+    },
+    "category": "公園",
+    "summary": "福井県あわら市にある総合運動公園で、旧金津町の中央の山岳地帯の一角に位置します。略称は「トリム」です。",
+    "description": "人と人とのふれあい、自然とのふれあい、健康増進の3つを公園づくりの基本方針としています。遊具広場には大型すべり台や飛行機型スライダー、ターザンロープなどの大人でも楽しめる大型な遊具があります。奥へ進むと林や木々の中に散策路が整備され、池に鯉などが泳ぐ日本庭園や、メダカやおたまじゃくしのいるビオトープ園、植物園があります。",
+    "highlights": [
+      "大型な遊具のある遊具広場",
+      "鯉の泳ぐ日本庭園の池",
+      "ビオトープ園と植物園",
+      "林の中の散策路"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、日本庭園と散策路を写せる季節です"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、遊具広場や芝生広場を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、日本庭園の池を穏やかに写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、遊具広場を広く写せます"
+      }
+    ],
+    "compositionTips": [
+      "日本庭園の池は、泳ぐ鯉を入れて動きを出す",
+      "遊具広場で子どもが写り込むときは配慮する"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E3%83%88%E3%83%AA%E3%83%A0%E3%83%91%E3%83%BC%E3%82%AF%E3%81%8B%E3%81%AA%E3%81%A5",
+          "title": "Wikipedia「トリムパークかなづ」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11322031",
+          "title": "Wikidata「Q11322031」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_7f5ebd1753bd",
+    "slug": "oshu-cattle-museum",
+    "name": "奥州市牛の博物館",
+    "nameEn": "Oshu City Cattle Museum",
+    "reading": "おうしゅうしうしのはくぶつかん",
+    "aliases": [
+      "牛の博物館"
+    ],
+    "address": "岩手県奥州市前沢",
+    "region": {
+      "country": "日本",
+      "prefecture": "岩手県",
+      "city": "奥州市"
+    },
+    "coords": {
+      "lat": 39.03,
+      "lng": 141.12
+    },
+    "category": "博物館",
+    "summary": "岩手県奥州市前沢にある牛をテーマとした博物館で、1995年に開館しました。牛を専門とする博物館は世界的にも珍しいとされます。",
+    "description": "テーマは「牛と人との共存を探り、生命・自然・人間を知る」です。反芻するため4つに分かれた胃の樹脂含浸標本や見島牛の全身骨格を所蔵し、地元の前沢牛の生い立ちや流通の展示もあります。水牛の角を飾るトラジャ族の住居トンコナンを、現地の大工を招いて三分の一の大きさで再現しています。※最新の情報は公式サイトでご確認ください。",
+    "highlights": [
+      "4つに分かれた牛の胃の樹脂含浸標本",
+      "見島牛の全身骨格",
+      "三分の一の大きさで再現したトラジャ族の住居",
+      "ハナイズミモリウシやオーロックスの展示"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、建物の外観を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、建物をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、建物の外観を写しやすい時間です"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、建物の陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "館内の撮影の決まりは現地で確かめる",
+      "全身骨格は全体が入る距離から写す"
+    ],
+    "officialWebsiteUrl": "https://www.city.oshu.iwate.jp/section/ushi/index.html",
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A5%A5%E5%B7%9E%E5%B8%82%E7%89%9B%E3%81%AE%E5%8D%9A%E7%89%A9%E9%A4%A8",
+          "title": "Wikipedia「奥州市牛の博物館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11445753",
+          "title": "Wikidata「Q11445753」（座標・所在地）"
+        },
+        {
+          "url": "https://www.city.oshu.iwate.jp/section/ushi/index.html",
+          "title": "公式サイト「奥州市 牛の博物館 公式サイト」"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_f3d979317845",
+    "slug": "okago-kirishitan-martyrs-park",
+    "name": "大籠キリシタン殉教公園",
+    "nameEn": "Okago Kirishitan Martyrs Park",
+    "reading": "おおかごきりしたんじゅんきょうこうえん",
+    "aliases": [],
+    "address": "岩手県一関市藤沢町",
+    "region": {
+      "country": "日本",
+      "prefecture": "岩手県",
+      "city": "一関市"
+    },
+    "coords": {
+      "lat": 38.79,
+      "lng": 141.4
+    },
+    "category": "公園",
+    "summary": "岩手県一関市藤沢町にある公園で、キリスト教布教と殉教の歴史を後世に伝えるために作られました。",
+    "description": "江戸時代、大籠はたたら製鉄の地として栄え、製鉄の技術指導に招かれた千松大八郎・小八郎の兄弟が布教を始めました。寛永16年（1639年）から数年間で300人以上の信者が処刑されたと言われています。園内には大籠キリシタン資料館と、彫刻家の舟越保武が設計した大籠殉教記念クルス館があり、館内には舟越保武のブロンズ像3つと言葉が展示されています。",
+    "highlights": [
+      "舟越保武が設計した大籠殉教記念クルス館",
+      "大籠キリシタン資料館",
+      "周辺の刑場跡や首塚"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、園内の建物を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、園内を歩きながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、クルス館の外観を写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、園内の建物を写せます"
+      }
+    ],
+    "compositionTips": [
+      "殉教の地であることを心に留め、静かに見学する",
+      "館内の撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E7%B1%A0%E3%82%AD%E3%83%AA%E3%82%B7%E3%82%BF%E3%83%B3%E6%AE%89%E6%95%99%E5%85%AC%E5%9C%92",
+          "title": "Wikipedia「大籠キリシタン殉教公園」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11438464",
+          "title": "Wikidata「Q11438464」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_a1599659daef",
+    "slug": "hanamaki-osawa-onsen",
+    "name": "花巻 大沢温泉",
+    "nameEn": "Osawa Onsen (Hanamaki)",
+    "reading": "はなまき おおさわおんせん",
+    "aliases": [],
+    "address": "岩手県花巻市",
+    "region": {
+      "country": "日本",
+      "prefecture": "岩手県",
+      "city": "花巻市"
+    },
+    "coords": {
+      "lat": 39.44,
+      "lng": 141.02
+    },
+    "category": "温泉",
+    "summary": "岩手県花巻市の花巻温泉郷にある温泉で、平安時代初期に坂上田村麻呂が発見したと伝えられます。",
+    "description": "一軒宿の大沢温泉は、旅館部「山水閣」、茅葺き屋根の「菊水館」、湯治場の「自炊部」から成り、自炊部にある豊沢川沿いの混浴露天風呂「大沢の湯」が有名です。宮沢賢治や高村光太郎らの文人もよく利用し、高村光太郎は「本当の温泉の味がする」と評しました。菊水館は客室を撤去してホールに改修され、2023年に「茅葺きホール」として開かれました。毎年4月末には金勢まつりが催されます。",
+    "highlights": [
+      "豊沢川沿いの露天風呂「大沢の湯」",
+      "茅葺き屋根の菊水館",
+      "湯治場の自炊部",
+      "宮沢賢治や高村光太郎ゆかりの湯"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "毎年4月末の金勢まつりの頃に訪ねられます"
+      },
+      {
+        "season": "winter",
+        "text": "冬の低い光で、茅葺き屋根に陰影が出ます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、豊沢川沿いの景色を写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、茅葺き屋根の質感を写せます"
+      }
+    ],
+    "compositionTips": [
+      "浴場の撮影の決まりは宿で確かめる",
+      "茅葺き屋根は斜めから、屋根の厚みが分かる角度で写す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E6%B2%A2%E6%B8%A9%E6%B3%89_%28%E5%B2%A9%E6%89%8B%E7%9C%8C%29",
+          "title": "Wikipedia「大沢温泉 (岩手県)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11436983",
+          "title": "Wikidata「Q11436983」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_2b4719c90d00",
+    "slug": "oritsumedake",
+    "name": "折爪岳",
+    "nameEn": "Mount Oritsume",
+    "reading": "おりつめだけ",
+    "aliases": [],
+    "address": "岩手県二戸市",
+    "region": {
+      "country": "日本",
+      "prefecture": "岩手県",
+      "city": "二戸市"
+    },
+    "coords": {
+      "lat": 40.27,
+      "lng": 141.37
+    },
+    "category": "山岳",
+    "summary": "岩手県二戸市、軽米町、九戸村を山域に持つ標高852.2メートルの山で、山頂は二戸市と九戸村の境にあります。",
+    "description": "山頂付近にはキャンプ場や展望台があり、展望台からは遠く岩手山や八戸市を望むことができます。山頂にはテレビ局やラジオ局の中継局が置かれています。",
+    "highlights": [
+      "山頂付近の展望台",
+      "展望台から望む岩手山や八戸市",
+      "山頂付近のキャンプ場"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、展望台から遠くの岩手山を望めます"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、展望台から景色を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、遠くの山並みを写せます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、山並みに陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "展望台から望遠で岩手山を切り取る",
+      "中継局の鉄塔が入らない向きを探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E6%8A%98%E7%88%AA%E5%B2%B3",
+          "title": "Wikipedia「折爪岳」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11497533",
+          "title": "Wikidata「Q11497533」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_917ec02e0a59",
+    "slug": "morioka-daijiji",
+    "name": "盛岡 大慈寺",
+    "nameEn": "Daiji-ji Temple (Morioka)",
+    "reading": "もりおか だいじじ",
+    "aliases": [],
+    "address": "岩手県盛岡市大慈寺町",
+    "region": {
+      "country": "日本",
+      "prefecture": "岩手県",
+      "city": "盛岡市"
+    },
+    "coords": {
+      "lat": 39.69,
+      "lng": 141.16
+    },
+    "category": "寺社",
+    "summary": "岩手県盛岡市大慈寺町にある黄檗宗の寺院で、山号は福聚山、本尊は如意輪観音です。寛文13年（1673年）に創建されました。",
+    "description": "盛岡藩主南部行信の娘・光源院と、第19代首相原敬の墓所があります。盛岡三十三観音の第6番の十一面観音を祀ります。境内の清水は大慈清水と呼ばれ、木管で鉈屋町に引かれて町民の生活用水に利用されました。",
+    "highlights": [
+      "原敬の墓所",
+      "光源院の墓所",
+      "大慈清水の由来の清水"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、境内の景色を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、境内をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、境内に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、境内の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "墓所では静かに参拝し、撮影は控えめにする",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E6%85%88%E5%AF%BA_%28%E7%9B%9B%E5%B2%A1%E5%B8%82%29",
+          "title": "Wikipedia「大慈寺 (盛岡市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11435475",
+          "title": "Wikidata「Q11435475」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_71c45212abf3",
+    "slug": "yamaguchi-castle",
+    "name": "山口城",
+    "nameEn": "Yamaguchi Castle",
+    "reading": "やまぐちじょう",
+    "aliases": [
+      "山口政事堂"
+    ],
+    "address": "山口県山口市滝町",
+    "region": {
+      "country": "日本",
+      "prefecture": "山口県",
+      "city": "山口市"
+    },
+    "coords": {
+      "lat": 34.18,
+      "lng": 131.47
+    },
+    "category": "城跡",
+    "summary": "山口県山口市滝町にあった城で、長州藩の13代毛利敬親の居城として築かれました。山口屋形・山口政事堂とも呼ばれました。",
+    "description": "元治元年（1864年）に新たな藩主居館が完成し、毛利敬親は萩から山口に移りました（山口移鎮）。天守の無い平城で、広義の城郭としては毛利氏が築いた最後の城です。水堀の一部と、山口政事堂の表門だった薬医門が残り、表門は「旧山口藩庁門」として山口県指定有形文化財に指定され、山口県庁舎の中央門と正門の間に残されています。城趾に建てられた旧山口県庁庁舎と旧山口県議会議事堂は、山口県政資料館として利用されています。",
+    "highlights": [
+      "旧山口藩庁門（薬医門）",
+      "残る水堀の一部",
+      "城趾の旧山口県庁庁舎と旧山口県議会議事堂"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、藩庁門と水堀を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、門と大正時代の建物を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、門に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、門の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "藩庁門は正面から、門の形が分かるように写す",
+      "水堀は水面を手前に入れて奥行きを出す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%B1%B1%E5%8F%A3%E5%9F%8E",
+          "title": "Wikipedia「山口城」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11044745",
+          "title": "Wikidata「Q11044745」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_a3087608f3c7",
+    "slug": "kagekiyodo",
+    "name": "景清洞",
+    "nameEn": "Kagekiyo Cave",
+    "reading": "かげきよどう",
+    "aliases": [
+      "景清穴"
+    ],
+    "address": "山口県美祢市美東町",
+    "region": {
+      "country": "日本",
+      "prefecture": "山口県",
+      "city": "美祢市"
+    },
+    "coords": {
+      "lat": 34.29,
+      "lng": 131.33
+    },
+    "category": "鍾乳洞",
+    "summary": "山口県美祢市美東町にある鍾乳洞で、国の天然記念物「景清穴」に指定されています。秋吉台の東北部の猪出台の下に発達しています。",
+    "description": "壇ノ浦の戦いで敗れた平家の武将平景清が潜んでいたという伝説があり、洞内には景清が目を洗って治したと伝わる生目八幡や、景清にちなんだ鍾乳石が多く見られます。一般に開放されている約700メートルの観光コースと、装備をして入る探検コースがあります。2023年7月1日の豪雨で洞内が冠水して一時閉鎖となり、堆積した土砂で三角田洞側へは通り抜けられなくなっています。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "景清にちなんだ鍾乳石",
+      "洞内の生目八幡",
+      "フズリナ・サンゴ・海藻などの化石",
+      "照明の無い探検コース"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "外が暑い季節に、洞内の鍾乳石を写せます"
+      },
+      {
+        "season": "winter",
+        "text": "寒い季節にも、洞内で鍾乳石を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "洞内の照明で、鍾乳石の形を写せます"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、洞口の周りを写せます"
+      }
+    ],
+    "compositionTips": [
+      "洞内では三脚が使えるかを現地で確かめ、使えないときは感度を上げて手ぶれを抑える",
+      "濡れた足元に気をつける"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E6%99%AF%E6%B8%85%E6%B4%9E",
+          "title": "Wikipedia「景清洞」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11514678",
+          "title": "Wikidata「Q11514678」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_6d3e397883e3",
+    "slug": "shimonoseki-ootoshi-shrine",
+    "name": "下関 大歳神社",
+    "nameEn": "Ootoshi Shrine (Shimonoseki)",
+    "reading": "しものせき おおとしじんじゃ",
+    "aliases": [],
+    "address": "山口県下関市竹崎町",
+    "region": {
+      "country": "日本",
+      "prefecture": "山口県",
+      "city": "下関市"
+    },
+    "coords": {
+      "lat": 33.95,
+      "lng": 130.93
+    },
+    "category": "寺社",
+    "summary": "山口県下関市竹崎町にある神社で、旧社格は村社です。源義経が壇ノ浦の戦いの前に戦勝祈願をしたことに由来します。",
+    "description": "源平合戦の折、源義経が彦島を望む有明山に富士の小松を植えて篝火を焚き、戦勝を祈念して平家軍に開戦の矢文を放ったといいます。翌年の文治2年（1186年）、漁民が義経の祈願を畏敬して神祠を祀ったのが始まりです。明治維新の際には奇兵隊旗揚げの軍旗が奉納され、大鳥居は文久2年（1862年）に白石正一郎が奉納しました。",
+    "highlights": [
+      "白石正一郎が奉納した大鳥居",
+      "源義経の戦勝祈願の由緒",
+      "奇兵隊ゆかりの神社"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、大鳥居と社殿を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、社殿をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、大鳥居に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、社殿の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "大鳥居を見上げて、社殿を奥に入れる構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E6%AD%B3%E7%A5%9E%E7%A4%BE_%28%E4%B8%8B%E9%96%A2%E5%B8%82%29",
+          "title": "Wikipedia「大歳神社 (下関市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11436757",
+          "title": "Wikidata「Q11436757」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_d5068ad108e7",
+    "slug": "yamaguchi-daijingu",
+    "name": "山口大神宮",
+    "nameEn": "Yamaguchi Daijingu Shrine",
+    "reading": "やまぐちだいじんぐう",
+    "aliases": [],
+    "address": "山口県山口市",
+    "region": {
+      "country": "日本",
+      "prefecture": "山口県",
+      "city": "山口市"
+    },
+    "coords": {
+      "lat": 34.18,
+      "lng": 131.47
+    },
+    "category": "寺社",
+    "summary": "山口県山口市にある神社で、永正17年（1520年）に大内義興が伊勢神宮の神霊を勧請して創建しました。旧社格は県社です。",
+    "description": "江戸時代まで、伊勢神宮より勅許を得て神霊の勧請を受けたのは日本中で当社だけであったとされ、西日本各地から多くの参拝者が訪れました。参道脇には今も多くの「日参一万日成就」の石碑が残ります。伊勢神宮と同様の内宮・外宮があり、内宮・外宮の敷地の横には式年遷宮の際の古殿地があります。",
+    "highlights": [
+      "伊勢神宮と同様の内宮・外宮",
+      "参道脇の「日参一万日成就」の石碑",
+      "式年遷宮の古殿地",
+      "鴻ノ峰中腹の岩戸社"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、内宮・外宮の社殿を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、境内をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、参道の石碑まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "内宮と外宮が並ぶ様子を入れる構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%B1%B1%E5%8F%A3%E5%A4%A7%E7%A5%9E%E5%AE%AE",
+          "title": "Wikipedia「山口大神宮」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11466743",
+          "title": "Wikidata「Q11466743」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_be080801a459",
+    "slug": "kii-kokubunji",
+    "name": "紀伊国分寺",
+    "nameEn": "Kii Kokubun-ji Temple",
+    "reading": "きいこくぶんじ",
+    "aliases": [],
+    "address": "和歌山県紀の川市東国分",
+    "region": {
+      "country": "日本",
+      "prefecture": "和歌山県",
+      "city": "紀の川市"
+    },
+    "coords": {
+      "lat": 34.27,
+      "lng": 135.34
+    },
+    "category": "寺社",
+    "summary": "和歌山県紀の川市東国分にある新義真言宗の寺院で、奈良時代の紀伊国国分寺の後継寺院です。",
+    "description": "本堂が創建時の国分寺の講堂跡に立ち、創建時の寺跡は国の史跡に指定されて、史跡紀伊国分寺跡歴史公園として整備されています。本堂は元禄13年（1700年）の再建で、外観は二階建てに見えますが内部は一階です。塔跡には一辺16.4メートルの瓦積基壇上に、心礎を始め全ての礎石が旧状を保っています。隣接して紀の川市歴史民俗資料館があります。",
+    "highlights": [
+      "講堂跡に立つ本堂",
+      "全ての礎石が残る塔跡",
+      "史跡紀伊国分寺跡歴史公園"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、歴史公園と本堂を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、礎石の並ぶ史跡を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、礎石に陰影が出ます"
+      },
+      {
+        "time": "goldenHour",
+        "text": "夕方の斜めの光で、礎石に陰影が出ます"
+      }
+    ],
+    "compositionTips": [
+      "塔跡の礎石は低い位置から並びを見せる",
+      "本堂は講堂跡の基壇と一緒に入れる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%B4%80%E4%BC%8A%E5%9B%BD%E5%88%86%E5%AF%BA",
+          "title": "Wikipedia「紀伊国分寺」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q110269675",
+          "title": "Wikidata「Q110269675」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_fbd7f61326a9",
+    "slug": "chihogamine",
+    "name": "千穂ヶ峯",
+    "nameEn": "Mount Chihogamine",
+    "reading": "ちほがみね",
+    "aliases": [],
+    "address": "和歌山県新宮市",
+    "region": {
+      "country": "日本",
+      "prefecture": "和歌山県",
+      "city": "新宮市"
+    },
+    "coords": {
+      "lat": 33.73,
+      "lng": 135.98
+    },
+    "category": "山岳",
+    "summary": "和歌山県新宮市の中心市街の西側にそびえる山で、最高地点のある北のピークにちなんで権現山とも呼ばれます。",
+    "description": "2つのピークがあり、最高地点は北の権現山（253メートル）です。熊野川に臨む西面は急峻に切り立った崖をなしています。古くは鎮護ヶ峯と称され、修験者たちの修行の聖地であったと考えられ、山中からは経塚や経筒が発見されています。2つのピークをつなぐ尾根道が登山道として整備され、近畿自然歩道の一部です。山上の林は国有林で、良好な照葉樹林が残された箇所があります。",
+    "highlights": [
+      "熊野川に臨む急峻な西面",
+      "2つのピークをつなぐ尾根道",
+      "良好な照葉樹林"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、尾根道の木々を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、尾根道を歩きながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、照葉樹林の緑を写せます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、尾根道の木々を写せます"
+      }
+    ],
+    "compositionTips": [
+      "照葉樹林は木漏れ日の差す所を探して写す",
+      "急な道では足元に気をつける"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8D%83%E7%A9%82%E3%83%B6%E5%B3%AF",
+          "title": "Wikipedia「千穂ヶ峯」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11405828",
+          "title": "Wikidata「Q11405828」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_c14b08035792",
+    "slug": "kada-kasuga-shrine",
+    "name": "加太春日神社",
+    "nameEn": "Kada Kasuga Shrine",
+    "reading": "かだかすがじんじゃ",
+    "aliases": [],
+    "address": "和歌山県和歌山市加太",
+    "region": {
+      "country": "日本",
+      "prefecture": "和歌山県",
+      "city": "和歌山市"
+    },
+    "coords": {
+      "lat": 34.28,
+      "lng": 135.07
+    },
+    "category": "寺社",
+    "summary": "和歌山県和歌山市加太にある神社で、旧社格は村社です。本殿は国の重要文化財に指定されています。",
+    "description": "役小角が友ヶ島を行場とし、当社を勧請して守護神としたといい、毎年四月二十日には聖護院門跡が大勢の山伏僧と共に参拝しています。紀淡海峡に面して漁業の盛んな地で、中世には住吉神社とも称されていました。社地は天正年間に今の場所に遷され、本殿は一間社流造で、慶長元年（1596年）の造営です。",
+    "highlights": [
+      "重要文化財の一間社流造の本殿",
+      "毎年4月20日の聖護院門跡の参拝"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "毎年4月20日には、聖護院門跡が山伏僧と共に参拝します"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、本殿をすっきり写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、本殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、本殿の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "本殿は流造の屋根の形が分かる斜めから写す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8A%A0%E5%A4%AA%E6%98%A5%E6%97%A5%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「加太春日神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11398578",
+          "title": "Wikidata「Q11398578」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_6a2c6a6fd848",
+    "slug": "kimino-jusan-shrine",
+    "name": "紀美野 十三神社",
+    "nameEn": "Jusan Shrine (Kimino)",
+    "reading": "きみの じゅうさんじんじゃ",
+    "aliases": [
+      "神野宮"
+    ],
+    "address": "和歌山県海草郡紀美野町",
+    "region": {
+      "country": "日本",
+      "prefecture": "和歌山県",
+      "city": "海草郡紀美野町"
+    },
+    "coords": {
+      "lat": 34.15,
+      "lng": 135.35
+    },
+    "category": "寺社",
+    "summary": "和歌山県海草郡紀美野町の貴志川沿いに鎮座する神社で、本殿と摂社2棟の計3棟の社殿が国の重要文化財に指定されています。",
+    "description": "3棟はいずれも天正年間かそれ以前に建立されたもので、桃山時代の社殿建築様式（古式）を今に伝えます。延暦3年（784年）に神野郷の人々が神々を祀ったのが始まりとされ、「神野宮」とも呼ばれます。社殿のある領域は鈴門で囲われて立ち入りが禁止されていますが、重要文化財の社殿は鈴門の外側から拝観できます。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "重要文化財の本殿と摂社丹生神社本殿・摂社若宮八幡神社本殿",
+      "鈴門の外側から拝観する社殿",
+      "貴志川沿いの境内"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "10月の例大祭の頃、澄んだ空気で社殿を写せます"
+      },
+      {
+        "season": "spring",
+        "text": "4月20日の春祭りの頃、穏やかな光で境内を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、鈴門越しに社殿を写せます"
+      }
+    ],
+    "compositionTips": [
+      "鈴門の内側には入らず、外側から社殿を写す",
+      "3棟が並ぶ様子が分かる位置を探す"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8D%81%E4%B8%89%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「十三神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11404773",
+          "title": "Wikidata「Q11404773」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_aa1aaf35f50f",
+    "slug": "inabane-oji",
+    "name": "稲葉根王子",
+    "nameEn": "Inabane Oji",
+    "reading": "いなばねおうじ",
+    "aliases": [],
+    "address": "和歌山県西牟婁郡上富田町",
+    "region": {
+      "country": "日本",
+      "prefecture": "和歌山県",
+      "city": "西牟婁郡上富田町"
+    },
+    "coords": {
+      "lat": 33.71,
+      "lng": 135.45
+    },
+    "category": "寺社",
+    "summary": "和歌山県西牟婁郡上富田町にある神社で、熊野参詣道中辺路沿いに位置する九十九王子の一つです。和歌山県指定史跡です。",
+    "description": "九十九王子の一つで、かつ五体王子でもあります。平安期から記録に見え、天仁2年（1109年）の『中右記』に「伊奈波禰王子社」とあるのが史料上の初見です。大正4年（1915年）に岩田神社へ合祀されましたが、1956年（昭和31年）に旧社地へ分霊が遷座しました。",
+    "highlights": [
+      "熊野参詣道中辺路沿いの王子社",
+      "五体王子の一つ",
+      "和歌山県指定史跡"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、中辺路沿いの社を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、熊野古道を歩きながら写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、境内の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "古道と社を一緒に入れる構図を探す",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E7%A8%B2%E8%91%89%E6%A0%B9%E7%8E%8B%E5%AD%90",
+          "title": "Wikipedia「稲葉根王子」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q3149767",
+          "title": "Wikidata「Q3149767」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_bbf9a7396de8",
+    "slug": "rokusanen",
+    "name": "六三園",
+    "nameEn": "Rokusanen",
+    "reading": "ろくさんえん",
+    "aliases": [
+      "旧松井家別邸"
+    ],
+    "address": "和歌山県和歌山市",
+    "region": {
+      "country": "日本",
+      "prefecture": "和歌山県",
+      "city": "和歌山市"
+    },
+    "coords": {
+      "lat": 34.21,
+      "lng": 135.17
+    },
+    "category": "庭園",
+    "summary": "和歌山県和歌山市にある近代和風建築と日本庭園で、主屋など10件の建造物が国の登録有形文化財に登録されています。",
+    "description": "事業家の松井伊助の別邸として大正9年（1920年）から大正時代末にかけて造営されました。登録有形文化財としての名称は「旧松井家別邸」です。主屋を中心に南側に回遊式庭園、北側に土蔵や浴室棟などを配し、主屋玄関の内装に屋久杉を使うなど贅を尽くした和風建築に加え、レンガ造りの給水塔に洋風建築の趣も見られます。昭和28年から料亭「六三園」として利用されてきました。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "主屋と回遊式庭園",
+      "レンガ造りの給水塔",
+      "長屋門の表門"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、回遊式庭園を写せる季節です"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、和風建築と庭園を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、レンガ造りの給水塔を写せます"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、庭園を穏やかに写せます"
+      }
+    ],
+    "compositionTips": [
+      "料亭として使われているので、撮影の決まりは店で確かめる",
+      "給水塔は和風の建物と一緒に入れて、和と洋の対比を見せる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%85%AD%E4%B8%89%E5%9C%92",
+          "title": "Wikipedia「六三園」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11392272",
+          "title": "Wikidata「Q11392272」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_8f8d83cbebe1",
+    "slug": "minakata-kumagusu-museum",
+    "name": "南方熊楠記念館",
+    "nameEn": "Minakata Kumagusu Museum",
+    "reading": "みなかたくまぐすきねんかん",
+    "aliases": [],
+    "address": "和歌山県西牟婁郡白浜町",
+    "region": {
+      "country": "日本",
+      "prefecture": "和歌山県",
+      "city": "西牟婁郡白浜町"
+    },
+    "coords": {
+      "lat": 33.69,
+      "lng": 135.34
+    },
+    "category": "博物館",
+    "summary": "和歌山県西牟婁郡白浜町にある、世界的博物学者・南方熊楠の記念館で、1965年4月に開館しました。",
+    "description": "熊楠の遺族から寄贈された文献・標本類・遺稿など膨大な資料を保存・公開し、全長7.7メートルの自筆「履歴書」や隠花植物等の標本類、柳田國男との往復書簡などを展示しています。本館は番所山の頂上部に建ち、館の屋上展望台からは南紀の海を望めます。館の前には昭和天皇の歌碑が建ちます。2017年3月に新館が開館しました。※最新の情報は自治体や観光協会の案内でご確認ください。",
+    "highlights": [
+      "全長7.7メートルの自筆「履歴書」",
+      "隠花植物等の標本類",
+      "屋上展望台から望む南紀の海",
+      "館の前の昭和天皇歌碑"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、屋上展望台から南紀の海を写せます"
+      },
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、展望台から海を望めます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "day",
+        "text": "昼の明るい光で、展望台から海を写せます"
+      },
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、建物の外観を写せます"
+      }
+    ],
+    "compositionTips": [
+      "屋上展望台から海を広く入れる",
+      "館内の撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8D%97%E6%96%B9%E7%86%8A%E6%A5%A0%E8%A8%98%E5%BF%B5%E9%A4%A8",
+          "title": "Wikipedia「南方熊楠記念館」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11407875",
+          "title": "Wikidata「Q11407875」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_7c76893a9880",
+    "slug": "chojasan-shinra-shrine",
+    "name": "長者山新羅神社",
+    "nameEn": "Chojasan Shinra Shrine",
+    "reading": "ちょうじゃさんしんらじんじゃ",
+    "aliases": [],
+    "address": "青森県八戸市",
+    "region": {
+      "country": "日本",
+      "prefecture": "青森県",
+      "city": "八戸市"
+    },
+    "coords": {
+      "lat": 40.5,
+      "lng": 141.49
+    },
+    "category": "寺社",
+    "summary": "青森県八戸市の長者山山上にある神社で、旧県社です。重要無形民俗文化財の八戸三社大祭や八戸のえんぶりで著名です。",
+    "description": "延宝6年（1678年）に八戸藩2代藩主直政が南部氏の遠祖の新羅三郎義光を勧請したのに始まります。今の本殿と拝殿は文政年間の建築で、青森県の重宝に指定されています。本殿の正面扉や組物には華麗な彩色文様が施されています。2月17日には「えんぶり組」が社参して始まる八戸のえんぶり（重要無形民俗文化財）が行われ、8月2日の例祭後には境内の桜の馬場で打毬の奉納が行われます。",
+    "highlights": [
+      "青森県重宝の本殿と拝殿",
+      "2月17日の八戸のえんぶり",
+      "例祭後の桜の馬場での打毬",
+      "八戸三社大祭"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "winter",
+        "text": "2月17日の早朝、えんぶり組が社参する様子を写せます"
+      },
+      {
+        "season": "summer",
+        "text": "8月2日の例祭後、桜の馬場での打毬を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "dawn",
+        "text": "2月17日のえんぶりは早朝の社参から始まります"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、本殿の彩色文様を写せます"
+      }
+    ],
+    "compositionTips": [
+      "祭りの撮影は参加者の妨げにならない位置から写す",
+      "社殿の彩色は斜めの光で細部を見せる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%95%B7%E8%80%85%E5%B1%B1%E6%96%B0%E7%BE%85%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「長者山新羅神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11653578",
+          "title": "Wikidata「Q11653578」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_f4f60461a77f",
+    "slug": "hirosaki-choshoji",
+    "name": "弘前 長勝寺",
+    "nameEn": "Chosho-ji Temple (Hirosaki)",
+    "reading": "ひろさき ちょうしょうじ",
+    "aliases": [],
+    "address": "青森県弘前市",
+    "region": {
+      "country": "日本",
+      "prefecture": "青森県",
+      "city": "弘前市"
+    },
+    "coords": {
+      "lat": 40.6,
+      "lng": 140.45
+    },
+    "category": "寺社",
+    "summary": "青森県弘前市にある曹洞宗の寺院で、山号は太平山、本尊は釈迦如来です。1610年（慶長15年）に今の地に移されました。",
+    "description": "1528年（享禄元年）に大浦盛信が父光信の菩提を弔うため種里に創建し、移転を重ねて弘前に移されました。本堂・庫裏・三門・御影堂・津軽家霊屋などが国の重要文化財に指定され、長勝寺構は弘前城跡の一部として史跡に指定されています。嘉元4年（1306年）銘の銅鐘も重要文化財です。",
+    "highlights": [
+      "重要文化財の三門",
+      "津軽家霊屋",
+      "嘉元4年（1306年）銘の銅鐘",
+      "本堂と庫裏"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "spring",
+        "text": "穏やかな光で、三門と本堂を写せる季節です"
+      },
+      {
+        "season": "winter",
+        "text": "冬の低い光で、三門に陰影が出ます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、三門に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、霊屋の細部まで写せます"
+      }
+    ],
+    "compositionTips": [
+      "三門を正面から見上げて、門の大きさを見せる",
+      "参拝の妨げにならないよう、撮影の決まりは現地で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E9%95%B7%E5%8B%9D%E5%AF%BA_%28%E5%BC%98%E5%89%8D%E5%B8%82%29",
+          "title": "Wikipedia「長勝寺 (弘前市)」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q11651542",
+          "title": "Wikidata「Q11651542」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
+    "spotId": "sp_c824b33c1e42",
+    "slug": "towada-shrine",
+    "name": "十和田神社",
+    "nameEn": "Towada Shrine",
+    "reading": "とわだじんじゃ",
+    "aliases": [],
+    "address": "青森県十和田市奥瀬",
+    "region": {
+      "country": "日本",
+      "prefecture": "青森県",
+      "city": "十和田市"
+    },
+    "coords": {
+      "lat": 40.43,
+      "lng": 140.89
+    },
+    "category": "寺社",
+    "summary": "青森県十和田市奥瀬の十和田湖畔休屋にある神社で、江戸時代には十湾寺として熊野修験の寺院が建つ巡礼の聖地でした。",
+    "description": "創建の縁起は、807年（大同2年）に坂上田村麻呂が祠を建てて祈願したというものと、南祖坊にまつわる伝説の2つがあります。かつて十和田湖は十和田青龍権現を祀る霊山で、北東北最大の山岳霊場でした。かつての参詣者は、社の右奥の岩山を登った先の台地を降りた水際の「占場（オサゴ場）」で、銭や米を湖に投げて占いました。境内から御前ヶ浜へ至る「幸運の小道」の途中には火の神や風の神といった名の岩窟が残っています。",
+    "highlights": [
+      "占場（オサゴ場）の信仰の歴史",
+      "幸運の小道の岩窟",
+      "御前ヶ浜"
+    ],
+    "seasonalGuide": [
+      {
+        "season": "autumn",
+        "text": "澄んだ空気の日に、湖畔の社を写せます"
+      },
+      {
+        "season": "summer",
+        "text": "晴れた日の明るい光で、湖畔の景色を写せます"
+      }
+    ],
+    "timeOfDayGuide": [
+      {
+        "time": "morning",
+        "text": "朝のやわらかい光で、社殿に陰影が出ます"
+      },
+      {
+        "time": "day",
+        "text": "昼の明るい光で、湖と岩窟を写せます"
+      }
+    ],
+    "compositionTips": [
+      "参道は奥行きが出る位置から写す",
+      "占場の方へ立ち入れるかは現地の案内で確かめる"
+    ],
+    "status": "published",
+    "draftedAt": "2026-12-22",
+    "draftedBy": "claude",
+    "createdAt": "2026-12-22T00:00:00.000Z",
+    "updatedAt": "2026-12-22T02:14:20.000Z",
+    "aiCheck": {
+      "checkedAt": "2026-12-22",
+      "delegatedBy": "rymaruta",
+      "sources": [
+        {
+          "url": "https://ja.wikipedia.org/wiki/%E5%8D%81%E5%92%8C%E7%94%B0%E7%A5%9E%E7%A4%BE",
+          "title": "Wikipedia「十和田神社」"
+        },
+        {
+          "url": "https://www.wikidata.org/wiki/Q106852429",
+          "title": "Wikidata「Q106852429」（座標・所在地）"
+        }
+      ],
+      "imageChecked": false
+    }
+  },
+  {
     "spotId": "sp_87b510f87b7b",
     "slug": "gozo-island-malta",
     "name": "ゴゾ島",
