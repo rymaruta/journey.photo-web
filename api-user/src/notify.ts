@@ -744,8 +744,7 @@ async function sendToDevices(
         if (tokens.length === 0) return;
         // **ブロック一覧を引くのはここまで来たときだけ。** 上の2つの門
         // （設定が無い／端末が1つも無い）で落ちる人には1回も払わせない
-        // ——`visibleReplyCount` が「ブロックしていなければ読まない」で
-        // 往復を抑えているのと同じ形。
+        // （送る相手が居ないのに往復を増やさない）。
         // **読めなければ空集合**＝丸めだけ効く（`getNotifications` と同じ判断。
         // 倒しすぎると通知が誰にも出なくなる側なので、ここは出す側に倒す）
         const hidden = read.hidden ?? await hiddenUserIds(ownerId).catch((e) => {
