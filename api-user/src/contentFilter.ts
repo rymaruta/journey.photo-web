@@ -219,6 +219,19 @@ export const CONTENT_REJECTED_CODE = "content_rejected";
 export const CONTENT_REJECTED_MESSAGE = "不適切な言葉が含まれているため、保存できませんでした。言葉を変えてもう一度お試しください";
 
 /**
+ * 写真の `exif` のうち、言葉の判定に渡す値（カメラとレンズ。どちらも自由な文で、写真の頁に出る）。
+ * **`stored` から変わった項目だけ**を返す（保存済みの文で、関係の無い保存まで断らない）。新しい保存では `stored` を渡さない。
+ * `next` は保存する形（`sanitizeExif` のあと）を渡す
+ */
+export function changedExifText(next: unknown, stored?: unknown): string[] {
+    const at = (v: unknown, k: string): unknown => (v && typeof v === "object" ? (v as Record<string, unknown>)[k] : undefined);
+    return ["camera", "lens"]
+        .map((k) => [at(next, k), at(stored, k)])
+        .filter((p): p is [string, unknown] => typeof p[0] === "string" && p[0] !== p[1])
+        .map(([v]) => v);
+}
+
+/**
  * 当たったら 400 `content_rejected` の応答、当たらなければ null。
  * 本文は `{ error, code: "content_rejected", matched }`。`matched` は当たった言葉（利用者が直せるように見せる）
  */

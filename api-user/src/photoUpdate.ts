@@ -1,11 +1,11 @@
-import { rejectBlockedText } from "./contentFilter";
+import { changedExifText, rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { UpdateCommand, GetCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
 import { removePhotoFromAlbum, addPhotoToAlbum, isAlbumMember } from "./albums";
 import { getUserId, json, jsonError, readJsonBody } from "./http";
-import { sanitizeText, sanitizeTags, sanitizeTitle, sanitizeDescription, sanitizeCoords, sanitizeFocalPoint, sanitizeDate, dateWasRejected, sameStoredValue, truncate, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
+import { sanitizeExif, sanitizeText, sanitizeTags, sanitizeTitle, sanitizeDescription, sanitizeCoords, sanitizeFocalPoint, sanitizeDate, dateWasRejected, sameStoredValue, truncate, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
 import { requestSiteRebuild } from "./rebuild";
 import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl } from "./mediaHosts";
 import { mediaKeys } from "./mediaKeys";
@@ -289,7 +289,11 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
             const changedText = metaNow
                 .filter(([col, v]) => col in body && !sameStoredValue(v, existing.Item?.[col]))
                 .map(([, v]) => v);
-            const rejectedText = rejectBlockedText(...changedText);
+            // 写真の差し替えは、新しい写真の exif も書く（`photoReplace.ts` の `buildReplace`）
+            const rejectedText = rejectBlockedText(
+                ...changedText,
+                ...changedExifText(sanitizeExif(body.replace?.exif), existing.Item.exif),
+            );
             if (rejectedText) return rejectedText;
         }
 

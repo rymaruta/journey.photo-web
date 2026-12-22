@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import TERMS from "../data/blockedTerms.json";
 import {
-    containsBlockedText, anyBlockedText, normalize, rejectBlockedText, BLOCKED_TERM_COUNTS,
+    containsBlockedText, anyBlockedText, normalize, rejectBlockedText, BLOCKED_TERM_COUNTS, changedExifText,
     CONTENT_REJECTED_CODE, findBlockedText, findBlockedTextIn, joinSpacedLetters,
 } from "../contentFilter";
 
@@ -244,6 +244,23 @@ describe("anyBlockedText は入れ子の値を見る", () => {
         expect(anyBlockedText(["京都", "死ね"])).toBe(true);
         expect(anyBlockedText({ ja: "夕日", en: "fuck" })).toBe(true);
         expect(anyBlockedText([{ text: "ok" }, { question: "どっち？", options: ["a", "kys"] }])).toBe(true);
+    });
+});
+
+describe("exif のカメラとレンズ", () => {
+    it("変わったカメラとレンズだけを返す（ほかの欄と、消した欄は見ない）", () => {
+        expect(changedExifText({ camera: "a", lens: "b", iso: 100, aperture: "c" })).toEqual(["a", "b"]);
+        expect(changedExifText({ camera: "a", lens: "b" }, { camera: "a", lens: "x" })).toEqual(["b"]);
+        expect(changedExifText({ camera: "a" }, { camera: "a", lens: "x" })).toEqual([]);
+        expect(changedExifText(undefined, { camera: "a" })).toEqual([]);
+        expect(changedExifText(null)).toEqual([]);
+    });
+    it("実際の機材名は当たらない", () => {
+        for (const v of ["SONY ILCE-7M5", "Hasselblad Hasselblad X2D II 100C", "Apple iPhone 14 Pro", "NIKON CORPORATION NIKON Z 6_2",
+            "Canon EOS R5m2", "FUJIFILM X100VI", "RICOH GR III", "Leica Q3 43", "OLYMPUS E-M1MarkIII", "XCD 35-100E@75",
+            "E 28-200mm F2.8-5.6 A071", "SIGMA 28-70mm F2.8 DG DN | Contemporary 021", "iPhone 14 Pro back triple camera 6.86mm f/1.78"]) {
+            expect(rejectBlockedText(v), v).toBeNull();
+        }
     });
 });
 
