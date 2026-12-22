@@ -116,7 +116,11 @@ describe("観光スポット詳細の「次へ」", () => {
         // サイト内の URL だけ見る。外へ出る App Store のリンク（アプリの札）は新しい導線で、フッターの札からこちらへ移したもの
         const now = Array.from(new Set(hrefs(container).filter((h) => !h.startsWith("#") && !h.startsWith("http")))).sort();
         expect(now).toEqual(BASELINE_HREFS);
-        expect(hrefs(container).filter((h) => h.startsWith("http"))).toEqual(["https://apps.apple.com/jp/app/id6814335283"]);
+        // 2026-12-21（最高の案「新しい案」6）: 「ここへの経路」（Google マップ）を「次へ」に足した。座標のある頁だけ
+        expect(hrefs(container).filter((h) => h.startsWith("http"))).toEqual([
+            "https://www.google.com/maps/dir/?api=1&destination=41.79,140.75",
+            "https://apps.apple.com/jp/app/id6814335283",
+        ]);
     });
 
     it("移したものを複製しない: 季節などの一覧と県の「すべて見る」は頁に1回だけ", () => {
@@ -135,10 +139,33 @@ describe("観光スポット詳細の「次へ」", () => {
     });
 
     it("近くが無いときは近くの行を出さず、県も国も無いときは県の行を出さない（空の行を作らない）", () => {
-        view({ nearby: [], area: null, country: null, topics: [] });
+        view({ nearby: [], area: null, country: null, topics: [], spot: { ...SPOT, coords: undefined } });
         const next = screen.getByTestId("spot-next");
-        expect(within(next).queryAllByRole("link")).toHaveLength(1);   // アプリの札のボタンだけ
+        expect(within(next).queryAllByRole("link")).toHaveLength(1);   // アプリの札のボタンだけ（座標が無いので経路も無い）
         expect(screen.queryByTestId("spot-topics")).toBeNull();
+    });
+
+    // 2026-12-21（最高の案「新しい案」6・ひゃんさん「まかせる」）
+    it("「ここへの経路」は Google マップの経路を新しいタブで開く。座標が無ければ出さない", () => {
+        const { unmount } = view();
+        const link = within(screen.getByTestId("spot-next")).getByTestId("spot-next-directions");
+        expect(link.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=41.79,140.75");
+        expect(link.getAttribute("target")).toBe("_blank");
+        expect(link.getAttribute("rel")).toContain("noopener");
+        expect(link.getAttribute("aria-label")).toBe("ここへの経路（Google マップ）");
+        unmount();
+        view({ spot: { ...SPOT, coords: undefined } });
+        expect(screen.queryByTestId("spot-next-directions")).toBeNull();
+    });
+
+    it("「アクセス、時間と料金」はアクセスの節へ飛ぶ。節が無い頁には出さない", () => {
+        const { container, unmount } = view({ spot: { ...SPOT, address: "北海道函館市五稜郭町44" } });
+        const row = within(screen.getByTestId("spot-next")).getByTestId("spot-next-access");
+        expect(row.getAttribute("href")).toBe("#spot-access");
+        expect(container.querySelector("#spot-access")).not.toBeNull();
+        unmount();
+        view();
+        expect(screen.queryByTestId("spot-next-access")).toBeNull();
     });
 
     it("海外は国の一覧へ", () => {
