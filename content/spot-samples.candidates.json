@@ -44867,32 +44867,6 @@
         {"file":"File:Kitashiobara, Oguni-numa 2007.jpg","title":"Kitashiobara, Oguni-numa 2007","pageUrl":"https://commons.wikimedia.org/wiki/File:Kitashiobara,_Oguni-numa_2007.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Kitashiobara%2C_Oguni-numa_2007.jpg/960px-Kitashiobara%2C_Oguni-numa_2007.jpg","thumbWidth":960,"thumbHeight":314,"width":1200,"height":393,"author":"Koji-Matsukura at Japanese Wikipedia","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/","licenseCode":"cc-by-sa-3.0","via":["category"],"score":8,"reasons":["カテゴリ（P373）"],"named":true}
       ]
     },
-    "sp_545d91df3fde": {
-      "slug": "sheung-shui-heung",
-      "name": "上水郷",
-      "prefecture": "香港",
-      "searchedAt": "2026-12-22",
-      "radiusM": 500,
-      "centers": [{"lat":22.51,"lng":114.12,"from":"ledger"},{"lat":22.5093,"lng":114.125,"from":"wikidata"}],
-      "geoSkipped": true,
-      "filesFound": 14,
-      "usable": 14,
-      "named": 14,
-      "rejected": {"license":0,"noAuthor":0,"notPhoto":0,"noInfo":0},
-      "rejectedLicenses": {},
-      "candidates": [
-        {"file":"File:HK WaiNoiTsuen2.JPG","title":"HK WaiNoiTsuen2","pageUrl":"https://commons.wikimedia.org/wiki/File:HK_WaiNoiTsuen2.JPG","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/HK_WaiNoiTsuen2.JPG/1280px-HK_WaiNoiTsuen2.JPG","thumbWidth":1280,"thumbHeight":960,"width":3264,"height":2448,"author":"Chong Fat","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","dateTimeOriginal":"2010-08-10","licenseCode":"cc-by-sa-3.0","via":["p18"],"score":35,"reasons":["横長","高解像度","撮影日時","代表画像（P18）"],"named":true},
-        {"file":"File:Sheung Shui Heung entry 06-02-2023(2).jpg","title":"Sheung Shui Heung entry 06-02-2023(2)","pageUrl":"https://commons.wikimedia.org/wiki/File:Sheung_Shui_Heung_entry_06-02-2023(2).jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Sheung_Shui_Heung_entry_06-02-2023%282%29.jpg/1280px-Sheung_Shui_Heung_entry_06-02-2023%282%29.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"LN9267","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2023-02-06 15:50:56","licenseCode":"cc-by-sa-4.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Sheung Shui Heung entry 06-02-2023(1).jpg","title":"Sheung Shui Heung entry 06-02-2023(1)","pageUrl":"https://commons.wikimedia.org/wiki/File:Sheung_Shui_Heung_entry_06-02-2023(1).jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Sheung_Shui_Heung_entry_06-02-2023%281%29.jpg/1280px-Sheung_Shui_Heung_entry_06-02-2023%281%29.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"LN9267","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2023-02-06 14:05:28","licenseCode":"cc-by-sa-4.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Sheung Shui Heung Sitting-out Area No. 11 2025.jpg","title":"Sheung Shui Heung Sitting-out Area No. 11 2025","pageUrl":"https://commons.wikimedia.org/wiki/File:Sheung_Shui_Heung_Sitting-out_Area_No._11_2025.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Sheung_Shui_Heung_Sitting-out_Area_No._11_2025.jpg/1280px-Sheung_Shui_Heung_Sitting-out_Area_No._11_2025.jpg","thumbWidth":1280,"thumbHeight":960,"width":5712,"height":4284,"author":"Tombus20032000","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2025-09-10 16:30:59","licenseCode":"cc-by-sa-4.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Sheung Shui Heung Sitting-out Area No. 10 2025.jpg","title":"Sheung Shui Heung Sitting-out Area No. 10 2025","pageUrl":"https://commons.wikimedia.org/wiki/File:Sheung_Shui_Heung_Sitting-out_Area_No._10_2025.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Sheung_Shui_Heung_Sitting-out_Area_No._10_2025.jpg/1280px-Sheung_Shui_Heung_Sitting-out_Area_No._10_2025.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"Tombus20032000","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2025-09-10 16:54:39","licenseCode":"cc-by-sa-4.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Sheung Shui Heung Sitting-out Area No. 5 2025.jpg","title":"Sheung Shui Heung Sitting-out Area No. 5 2025","pageUrl":"https://commons.wikimedia.org/wiki/File:Sheung_Shui_Heung_Sitting-out_Area_No._5_2025.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Sheung_Shui_Heung_Sitting-out_Area_No._5_2025.jpg/1280px-Sheung_Shui_Heung_Sitting-out_Area_No._5_2025.jpg","thumbWidth":1280,"thumbHeight":960,"width":2880,"height":2160,"author":"Tombus20032000","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2025-04-15 16:51:32","licenseCode":"cc-by-sa-4.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Sheung Shui Heung Sitting-out Area No. 6 2025.jpg","title":"Sheung Shui Heung Sitting-out Area No. 6 2025","pageUrl":"https://commons.wikimedia.org/wiki/File:Sheung_Shui_Heung_Sitting-out_Area_No._6_2025.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Sheung_Shui_Heung_Sitting-out_Area_No._6_2025.jpg/1280px-Sheung_Shui_Heung_Sitting-out_Area_No._6_2025.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"Tombus20032000","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2025-09-10 16:07:53","licenseCode":"cc-by-sa-4.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Sheung Shui Heung Sitting-Out Area No. 4 2025.jpg","title":"Sheung Shui Heung Sitting-Out Area No. 4 2025","pageUrl":"https://commons.wikimedia.org/wiki/File:Sheung_Shui_Heung_Sitting-Out_Area_No._4_2025.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Sheung_Shui_Heung_Sitting-Out_Area_No._4_2025.jpg/1280px-Sheung_Shui_Heung_Sitting-Out_Area_No._4_2025.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"Tombus20032000","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2025-09-10 16:48:45","licenseCode":"cc-by-sa-4.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Sheung Shui Heung Sitting-out Area No. 8 2025.jpg","title":"Sheung Shui Heung Sitting-out Area No. 8 2025","pageUrl":"https://commons.wikimedia.org/wiki/File:Sheung_Shui_Heung_Sitting-out_Area_No._8_2025.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Sheung_Shui_Heung_Sitting-out_Area_No._8_2025.jpg/1280px-Sheung_Shui_Heung_Sitting-out_Area_No._8_2025.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"Tombus20032000","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2025-09-10 16:06:32","licenseCode":"cc-by-sa-4.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:HK SheungShuiWai tungHingTong.JPG","title":"HK SheungShuiWai tungHingTong","pageUrl":"https://commons.wikimedia.org/wiki/File:HK_SheungShuiWai_tungHingTong.JPG","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/HK_SheungShuiWai_tungHingTong.JPG/1280px-HK_SheungShuiWai_tungHingTong.JPG","thumbWidth":1280,"thumbHeight":960,"width":3264,"height":2448,"author":"Chong Fat","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","licenseCode":"cc-by-sa-3.0","via":["category"],"score":15,"reasons":["英字名","横長","高解像度","カテゴリ（P373）"],"named":true}
-      ]
-    },
     "sp_5467c4cbcf1d": {
       "slug": "eianji-higashi-nishi-kofun",
       "name": "永安寺東古墳・永安寺西古墳",
@@ -48142,23 +48116,6 @@
         {"file":"File:Forest in Mt.Ashio 03.jpg","title":"Forest in Mt.Ashio 03","pageUrl":"https://commons.wikimedia.org/wiki/File:Forest_in_Mt.Ashio_03.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Forest_in_Mt.Ashio_03.jpg/1280px-Forest_in_Mt.Ashio_03.jpg","thumbWidth":1280,"thumbHeight":853,"width":3888,"height":2592,"author":"Σ64","license":"CC BY 3.0","licenseUrl":"https://creativecommons.org/licenses/by/3.0","dateTimeOriginal":"2017-06-11","licenseCode":"cc-by-3.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
         {"file":"File:Forest in Mt.Ashio 04.jpg","title":"Forest in Mt.Ashio 04","pageUrl":"https://commons.wikimedia.org/wiki/File:Forest_in_Mt.Ashio_04.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Forest_in_Mt.Ashio_04.jpg/1280px-Forest_in_Mt.Ashio_04.jpg","thumbWidth":1280,"thumbHeight":853,"width":3888,"height":2592,"author":"Σ64","license":"CC BY 3.0","licenseUrl":"https://creativecommons.org/licenses/by/3.0","dateTimeOriginal":"2017-06-11","licenseCode":"cc-by-3.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
         {"file":"File:Mt.Ashio 06.jpg","title":"Mt.Ashio 06","pageUrl":"https://commons.wikimedia.org/wiki/File:Mt.Ashio_06.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Mt.Ashio_06.jpg/1280px-Mt.Ashio_06.jpg","thumbWidth":1280,"thumbHeight":853,"width":3888,"height":2592,"author":"Σ64","license":"CC BY 3.0","licenseUrl":"https://creativecommons.org/licenses/by/3.0","dateTimeOriginal":"2017-06-11","licenseCode":"cc-by-3.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true}
-      ]
-    },
-    "sp_5984fc80f95e": {
-      "slug": "tet-el-bad-stone-coffin",
-      "name": "コンレイの石棺",
-      "prefecture": "アルコロン州",
-      "searchedAt": "2026-12-22",
-      "radiusM": 500,
-      "centers": [{"lat":7.72,"lng":134.61,"from":"ledger"},{"lat":7.7193084276573085,"lng":134.6133145071864,"from":"wikidata"}],
-      "filesFound": 5,
-      "usable": 2,
-      "named": 2,
-      "rejected": {"license":0,"noAuthor":0,"notPhoto":0,"noInfo":0},
-      "rejectedLicenses": {},
-      "candidates": [
-        {"file":"File:Tet el Bad Stone Coffin.JPG","title":"Tet el Bad Stone Coffin","pageUrl":"https://commons.wikimedia.org/wiki/File:Tet_el_Bad_Stone_Coffin.JPG","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Tet_el_Bad_Stone_Coffin.JPG/1280px-Tet_el_Bad_Stone_Coffin.JPG","thumbWidth":1280,"thumbHeight":960,"width":2048,"height":1536,"author":"Abasaa","license":"Public domain","dateTimeOriginal":"2011-01-09","licenseCode":"pd","via":["p18","category"],"score":46,"reasons":["英字名","横長","高解像度","撮影日時","代表画像（P18）","カテゴリ（P373）"],"named":true},
-        {"file":"File:Tet el Badi kivikirst.jpg","title":"Tet el Badi kivikirst","pageUrl":"https://commons.wikimedia.org/wiki/File:Tet_el_Badi_kivikirst.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Tet_el_Badi_kivikirst.jpg/1280px-Tet_el_Badi_kivikirst.jpg","thumbWidth":1280,"thumbHeight":960,"width":3264,"height":2448,"author":"JaanK","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2017-02-28 14:28:45","licenseCode":"cc-by-sa-4.0","distanceM":17,"via":["category","geo"],"score":14,"reasons":["横長","高解像度","撮影日時","近い","カテゴリ（P373）"],"named":true}
       ]
     },
     "sp_599180da98f1": {
@@ -54479,21 +54436,6 @@
         {"file":"File:Lake Winnipeg map ES.png","title":"Lake Winnipeg map ES","pageUrl":"https://commons.wikimedia.org/wiki/File:Lake_Winnipeg_map_ES.png","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Lake_Winnipeg_map_ES.png/960px-Lake_Winnipeg_map_ES.png","thumbWidth":960,"thumbHeight":1001,"width":1000,"height":1043,"author":"Lake_Winnipeg_map.png : NormanEinstein derivative work: Piotron","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","dateTimeOriginal":"2010-07-29 14:04","licenseCode":"cc-by-sa-3.0","via":["category"],"score":-1,"reasons":["縦長","撮影日時","向かない語","除外:ホテル・店・看板・案内板・地図","カテゴリ（P373）"],"named":true},
         {"file":"File:Lake Winnipeg map IT.png","title":"Lake Winnipeg map IT","pageUrl":"https://commons.wikimedia.org/wiki/File:Lake_Winnipeg_map_IT.png","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Lake_Winnipeg_map_IT.png/960px-Lake_Winnipeg_map_IT.png","thumbWidth":960,"thumbHeight":1001,"width":1000,"height":1043,"author":"Lake_Winnipeg_map.png : NormanEinstein derivative work: Piotron","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","dateTimeOriginal":"2010-07-29 14:06","licenseCode":"cc-by-sa-3.0","via":["category"],"score":-1,"reasons":["縦長","撮影日時","向かない語","除外:ホテル・店・看板・案内板・地図","カテゴリ（P373）"],"named":true},
         {"file":"File:Lake Winnipeg map NL.png","title":"Lake Winnipeg map NL","pageUrl":"https://commons.wikimedia.org/wiki/File:Lake_Winnipeg_map_NL.png","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Lake_Winnipeg_map_NL.png/960px-Lake_Winnipeg_map_NL.png","thumbWidth":960,"thumbHeight":1001,"width":1000,"height":1043,"author":"Lake_Winnipeg_map.png : NormanEinstein derivative work: Piotron","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","dateTimeOriginal":"2010-07-29 14:08","licenseCode":"cc-by-sa-3.0","via":["category"],"score":-1,"reasons":["縦長","撮影日時","向かない語","除外:ホテル・店・看板・案内板・地図","カテゴリ（P373）"],"named":true}
-      ]
-    },
-    "sp_65dc62a1d2b8": {
-      "slug": "nagigia-island",
-      "name": "ナギギア島",
-      "prefecture": "東部地方",
-      "searchedAt": "2026-12-22",
-      "radiusM": 500,
-      "centers": [{"lat":-19.13,"lng":177.95,"from":"ledger"},{"lat":-19.1275,"lng":177.94527777778,"from":"wikidata"}],
-      "filesFound": 0,
-      "usable": 0,
-      "named": 0,
-      "rejected": {"license":0,"noAuthor":0,"notPhoto":0,"noInfo":0},
-      "rejectedLicenses": {},
-      "candidates": [
       ]
     },
     "sp_65e2dbd72f33": {
@@ -93291,22 +93233,6 @@
         {"file":"File:Photo taken on Tsushima-90.jpg","title":"Photo taken on Tsushima-90","pageUrl":"https://commons.wikimedia.org/wiki/File:Photo_taken_on_Tsushima-90.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Photo_taken_on_Tsushima-90.jpg/1280px-Photo_taken_on_Tsushima-90.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"Immanuelle","license":"CC BY 4.0","licenseUrl":"https://creativecommons.org/licenses/by/4.0","dateTimeOriginal":"2024-07-31 13:15:52","licenseCode":"cc-by-4.0","distanceM":195,"via":["geo"],"score":6,"reasons":["横長","高解像度","撮影日時","近い"],"named":false},
         {"file":"File:Izuhara ferry roads-13.jpg","title":"Izuhara ferry roads-13","pageUrl":"https://commons.wikimedia.org/wiki/File:Izuhara_ferry_roads-13.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Izuhara_ferry_roads-13.jpg/1280px-Izuhara_ferry_roads-13.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"Immanuelle","license":"CC BY 4.0","licenseUrl":"https://creativecommons.org/licenses/by/4.0","dateTimeOriginal":"2024-07-31 14:57:44","licenseCode":"cc-by-4.0","distanceM":202,"via":["geo"],"score":6,"reasons":["横長","高解像度","撮影日時","近い"],"named":false},
         {"file":"File:Photo taken on Tsushima-92.jpg","title":"Photo taken on Tsushima-92","pageUrl":"https://commons.wikimedia.org/wiki/File:Photo_taken_on_Tsushima-92.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Photo_taken_on_Tsushima-92.jpg/1280px-Photo_taken_on_Tsushima-92.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"Immanuelle","license":"CC BY 4.0","licenseUrl":"https://creativecommons.org/licenses/by/4.0","dateTimeOriginal":"2024-07-31 13:16:32","licenseCode":"cc-by-4.0","distanceM":216,"via":["geo"],"score":6,"reasons":["横長","高解像度","撮影日時","近い"],"named":false}
-      ]
-    },
-    "sp_aeafd4062ced": {
-      "slug": "carp-island-palau",
-      "name": "カープ島",
-      "prefecture": "ペリリュー州",
-      "searchedAt": "2026-12-22",
-      "radiusM": 500,
-      "centers": [{"lat":7.09,"lng":134.28,"from":"ledger"},{"lat":7.09265833,"lng":134.27899722,"from":"wikidata"}],
-      "filesFound": 1,
-      "usable": 1,
-      "named": 1,
-      "rejected": {"license":0,"noAuthor":0,"notPhoto":0,"noInfo":0},
-      "rejectedLicenses": {},
-      "candidates": [
-        {"file":"File:Palau-rock-islands20071222.jpg","title":"Palau-rock-islands20071222","pageUrl":"https://commons.wikimedia.org/wiki/File:Palau-rock-islands20071222.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Palau-rock-islands20071222.jpg/1280px-Palau-rock-islands20071222.jpg","thumbWidth":1280,"thumbHeight":697,"width":1680,"height":915,"author":"作者不明","license":"Public domain","licenseCode":"pd","via":["p18"],"score":32,"reasons":["横長","代表画像（P18）"],"named":true}
       ]
     },
     "sp_aeb1d150bf47": {
@@ -132275,32 +132201,6 @@
         {"file":"File:Horaiji Hondo 2024-05-24.jpg","title":"Horaiji Hondo 2024-05-24","pageUrl":"https://commons.wikimedia.org/wiki/File:Horaiji_Hondo_2024-05-24.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Horaiji_Hondo_2024-05-24.jpg/1280px-Horaiji_Hondo_2024-05-24.jpg","thumbWidth":1280,"thumbHeight":961,"width":5328,"height":4000,"author":"Alpsdake","license":"CC0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/deed.en","dateTimeOriginal":"Taken on 24 May 2024, 10:52:46","licenseCode":"cc0","via":["depicts"],"score":11,"reasons":["横長","高解像度","撮影日時","写っているもの（P180）"],"named":true},
         {"file":"File:Horaiji Hondo 2021-07-31.jpg","title":"Horaiji Hondo 2021-07-31","pageUrl":"https://commons.wikimedia.org/wiki/File:Horaiji_Hondo_2021-07-31.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Horaiji_Hondo_2021-07-31.jpg/1280px-Horaiji_Hondo_2021-07-31.jpg","thumbWidth":1280,"thumbHeight":853,"width":6000,"height":4000,"author":"Alpsdake","license":"CC0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/deed.en","dateTimeOriginal":"Taken on 31 July 2021, 09:34:48","licenseCode":"cc0","via":["depicts"],"score":11,"reasons":["横長","高解像度","撮影日時","写っているもの（P180）"],"named":true},
         {"file":"File:Horaiji Hondo 2024-07-13.jpg","title":"Horaiji Hondo 2024-07-13","pageUrl":"https://commons.wikimedia.org/wiki/File:Horaiji_Hondo_2024-07-13.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Horaiji_Hondo_2024-07-13.jpg/1280px-Horaiji_Hondo_2024-07-13.jpg","thumbWidth":1280,"thumbHeight":961,"width":4624,"height":3472,"author":"Alpsdake","license":"CC0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/deed.en","dateTimeOriginal":"Taken on 13 July 2024, 10:02:18","licenseCode":"cc0","via":["depicts"],"score":11,"reasons":["横長","高解像度","撮影日時","写っているもの（P180）"],"named":true}
-      ]
-    },
-    "sp_f584eb8eb0f3": {
-      "slug": "kat-hing-wai",
-      "name": "吉慶囲",
-      "prefecture": "香港",
-      "searchedAt": "2026-12-22",
-      "radiusM": 500,
-      "centers": [{"lat":22.44,"lng":114.06,"from":"ledger"},{"lat":22.43971,"lng":114.064011,"from":"wikidata"}],
-      "geoSkipped": true,
-      "filesFound": 11,
-      "usable": 10,
-      "named": 10,
-      "rejected": {"license":0,"noAuthor":0,"notPhoto":0,"noInfo":0},
-      "rejectedLicenses": {},
-      "candidates": [
-        {"file":"File:HK KamTin KatHingWai 2014 (brighter version).jpg","title":"HK KamTin KatHingWai 2014 (brighter version)","pageUrl":"https://commons.wikimedia.org/wiki/File:HK_KamTin_KatHingWai_2014_(brighter_version).jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/HK_KamTin_KatHingWai_2014_%28brighter_version%29.jpg/1280px-HK_KamTin_KatHingWai_2014_%28brighter_version%29.jpg","thumbWidth":1280,"thumbHeight":949,"width":4208,"height":3120,"author":"Chong Fat","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","dateTimeOriginal":"2014-12-21","licenseCode":"cc-by-sa-3.0","via":["p18","category"],"score":46,"reasons":["英字名","横長","高解像度","撮影日時","代表画像（P18）","カテゴリ（P373）"],"named":true},
-        {"file":"File:HK KamTin KatHingWai 2014.jpg","title":"HK KamTin KatHingWai 2014","pageUrl":"https://commons.wikimedia.org/wiki/File:HK_KamTin_KatHingWai_2014.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/HK_KamTin_KatHingWai_2014.jpg/1280px-HK_KamTin_KatHingWai_2014.jpg","thumbWidth":1280,"thumbHeight":949,"width":4208,"height":3120,"author":"Chong Fat","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","dateTimeOriginal":"2014-12-21","licenseCode":"cc-by-sa-3.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Model of Kat Hing Wai.jpg","title":"Model of Kat Hing Wai","pageUrl":"https://commons.wikimedia.org/wiki/File:Model_of_Kat_Hing_Wai.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Model_of_Kat_Hing_Wai.jpg/1280px-Model_of_Kat_Hing_Wai.jpg","thumbWidth":1280,"thumbHeight":853,"width":6000,"height":4000,"author":"Gary Todd","license":"CC0","licenseUrl":"https://creativecommons.org/publicdomain/zero/1.0/deed.en","dateTimeOriginal":"2018-06-13 16:12:46","licenseCode":"cc0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Kat Hing Wai part 3 in November 2023.jpg","title":"Kat Hing Wai part 3 in November 2023","pageUrl":"https://commons.wikimedia.org/wiki/File:Kat_Hing_Wai_part_3_in_November_2023.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Kat_Hing_Wai_part_3_in_November_2023.jpg/1280px-Kat_Hing_Wai_part_3_in_November_2023.jpg","thumbWidth":1280,"thumbHeight":960,"width":4000,"height":3000,"author":"姒姓賢寧","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2023-11-12 12:57:55","licenseCode":"cc-by-sa-4.0","via":["category"],"score":16,"reasons":["英字名","横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:吉慶圍 (3).JPG","title":"吉慶圍 (3)","pageUrl":"https://commons.wikimedia.org/wiki/File:%E5%90%89%E6%85%B6%E5%9C%8D_(3).JPG","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/%E5%90%89%E6%85%B6%E5%9C%8D_%283%29.JPG/1280px-%E5%90%89%E6%85%B6%E5%9C%8D_%283%29.JPG","thumbWidth":1280,"thumbHeight":850,"width":4288,"height":2848,"author":"Project 1444","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","dateTimeOriginal":"2013-08-10 19:43:03","licenseCode":"cc-by-sa-3.0","via":["category"],"score":13,"reasons":["横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:The Richfield 2025.jpg","title":"The Richfield 2025","pageUrl":"https://commons.wikimedia.org/wiki/File:The_Richfield_2025.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/The_Richfield_2025.jpg/1280px-The_Richfield_2025.jpg","thumbWidth":1280,"thumbHeight":960,"width":4032,"height":3024,"author":"Tombus20032000","license":"CC BY-SA 4.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/4.0","dateTimeOriginal":"2025-01-30 15:42:20","licenseCode":"cc-by-sa-4.0","via":["category"],"score":13,"reasons":["横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:吉慶圍 (4).JPG","title":"吉慶圍 (4)","pageUrl":"https://commons.wikimedia.org/wiki/File:%E5%90%89%E6%85%B6%E5%9C%8D_(4).JPG","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/%E5%90%89%E6%85%B6%E5%9C%8D_%284%29.JPG/1280px-%E5%90%89%E6%85%B6%E5%9C%8D_%284%29.JPG","thumbWidth":1280,"thumbHeight":850,"width":4288,"height":2848,"author":"Project 1444","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","dateTimeOriginal":"2013-08-10 19:45:06","licenseCode":"cc-by-sa-3.0","via":["category"],"score":13,"reasons":["横長","高解像度","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Kat hing wai kamtin.jpg","title":"Kat hing wai kamtin","pageUrl":"https://commons.wikimedia.org/wiki/File:Kat_hing_wai_kamtin.jpg","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Kat_hing_wai_kamtin.jpg/330px-Kat_hing_wai_kamtin.jpg","thumbWidth":330,"thumbHeight":330,"width":500,"height":500,"author":"Self-made","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0/","dateTimeOriginal":"2006-05-08","licenseCode":"cc-by-sa-3.0","via":["category"],"score":12,"reasons":["英字名","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:Kat hing wai kamtin.png","title":"Kat hing wai kamtin","pageUrl":"https://commons.wikimedia.org/wiki/File:Kat_hing_wai_kamtin.png","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Kat_hing_wai_kamtin.png/330px-Kat_hing_wai_kamtin.png","thumbWidth":330,"thumbHeight":330,"width":500,"height":500,"author":"Samwingkit","license":"Public domain","dateTimeOriginal":"2006-05-08","licenseCode":"pd","via":["category"],"score":12,"reasons":["英字名","撮影日時","カテゴリ（P373）"],"named":true},
-        {"file":"File:吉慶圍.JPG","title":"吉慶圍","pageUrl":"https://commons.wikimedia.org/wiki/File:%E5%90%89%E6%85%B6%E5%9C%8D.JPG","thumbUrl":"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/%E5%90%89%E6%85%B6%E5%9C%8D.JPG/1280px-%E5%90%89%E6%85%B6%E5%9C%8D.JPG","thumbWidth":1280,"thumbHeight":1796,"width":2053,"height":2881,"author":"Project 1444","license":"CC BY-SA 3.0","licenseUrl":"https://creativecommons.org/licenses/by-sa/3.0","dateTimeOriginal":"2013-08-10 19:35:39","licenseCode":"cc-by-sa-3.0","via":["category"],"score":9,"reasons":["縦長","高解像度","撮影日時","カテゴリ（P373）"],"named":true}
       ]
     },
     "sp_f58ad354475a": {

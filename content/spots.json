@@ -549546,55 +549546,6 @@
     }
   },
   {
-    "spotId": "sp_f584eb8eb0f3",
-    "slug": "kat-hing-wai",
-    "name": "吉慶囲",
-    "nameEn": "Kat Hing Wai",
-    "reading": "きっけいい",
-    "aliases": [],
-    "address": "香港",
-    "region": {
-      "country": "香港",
-      "prefecture": "香港"
-    },
-    "coords": {
-      "lat": 22.44,
-      "lng": 114.06
-    },
-    "category": "町並み",
-    "summary": "香港の新界、元朗区にある、城壁に囲まれた村（囲村）です。鄧氏の一族が明の時代に築き、500年以上の歴史があります。",
-    "description": "周りの村とあわせて「錦田六囲」と呼ばれます。当初は壁が無く、清の康熙年間の初めに、盗賊や海賊を防ぐために築かれました。高さ6メートルの壁の四隅に見張り櫓が立ち、壁には銃眼が設けられています。出入口は1か所だけで、奥の小さな廟まで大通りが延びます。1899年4月に始まった戦いでイギリス軍に抵抗し、多くの住民が死傷しました。このとき引き渡した鉄門は、1925年5月26日に返還されました。壁の中の古い家の多くは現代的な建物に変わり、今も鄧氏の子孫が暮らしています。",
-    "highlights": [
-      "四隅に見張り櫓が立つ高さ6メートルの壁",
-      "返還された鉄門"
-    ],
-    "seasonalGuide": [],
-    "timeOfDayGuide": [],
-    "compositionTips": [
-      "人が暮らす村なので、家の中や住む人にはカメラを向けません。"
-    ],
-    "status": "published",
-    "draftedAt": "2026-12-22",
-    "draftedBy": "claude",
-    "createdAt": "2026-12-22T00:00:00.000Z",
-    "updatedAt": "2026-12-22T02:40:20.000Z",
-    "aiCheck": {
-      "checkedAt": "2026-12-22",
-      "delegatedBy": "rymaruta",
-      "sources": [
-        {
-          "url": "https://ja.wikipedia.org/wiki/%E5%90%89%E6%85%B6%E5%9B%B2",
-          "title": "Wikipedia「吉慶囲」"
-        },
-        {
-          "url": "https://www.wikidata.org/wiki/Q846550",
-          "title": "Wikidata「Q846550」（座標・所在地）"
-        }
-      ],
-      "imageChecked": false
-    }
-  },
-  {
     "spotId": "sp_c9cb9a3f1106",
     "slug": "st-margarets-church-hong-kong",
     "name": "香港 聖マーガレット教会",
@@ -549638,58 +549589,6 @@
         {
           "url": "https://www.wikidata.org/wiki/Q15904561",
           "title": "Wikidata「Q15904561」（座標・所在地）"
-        }
-      ],
-      "imageChecked": false
-    }
-  },
-  {
-    "spotId": "sp_545d91df3fde",
-    "slug": "sheung-shui-heung",
-    "name": "上水郷",
-    "nameEn": "Sheung Shui Heung",
-    "reading": "じょうすいきょう",
-    "aliases": [
-      "上水囲"
-    ],
-    "address": "香港",
-    "region": {
-      "country": "香港",
-      "prefecture": "香港"
-    },
-    "coords": {
-      "lat": 22.51,
-      "lng": 114.12
-    },
-    "category": "町並み",
-    "summary": "香港の新界にある、廖氏の一族が築いた囲村を中心とする郷村です。1646年に築造された壁と濠が今も残ります。",
-    "description": "廖氏の祖先は元の時代に福建から南下し、この地に定住しました。囲村の壁と濠は、海賊の略奪から身を守るために築かれたものです。いまは9つの村が集まって郷村をつくっています。1751年に建立された祠堂「廖萬石堂」は、三進二天井式の建築で、香港の法定古蹟に指定されています。1838年に建てられた家塾の廖顕承堂もあり、修復がユネスコの賞を受けました。60年に一度だけ行われる太平清醮という祭りも受け継がれています。",
-    "highlights": [
-      "今も残る囲村の濠",
-      "1751年に建立された祠堂",
-      "60年に一度の太平清醮"
-    ],
-    "seasonalGuide": [],
-    "timeOfDayGuide": [],
-    "compositionTips": [
-      "濠の水面と囲村の壁を一緒に入れると、守りの造りが伝わります。"
-    ],
-    "status": "published",
-    "draftedAt": "2026-12-22",
-    "draftedBy": "claude",
-    "createdAt": "2026-12-22T00:00:00.000Z",
-    "updatedAt": "2026-12-22T02:40:20.000Z",
-    "aiCheck": {
-      "checkedAt": "2026-12-22",
-      "delegatedBy": "rymaruta",
-      "sources": [
-        {
-          "url": "https://ja.wikipedia.org/wiki/%E4%B8%8A%E6%B0%B4%E9%83%B7",
-          "title": "Wikipedia「上水郷」"
-        },
-        {
-          "url": "https://www.wikidata.org/wiki/Q7495690",
-          "title": "Wikidata「Q7495690」（座標・所在地）"
         }
       ],
       "imageChecked": false
@@ -550161,55 +550060,6 @@
     }
   },
   {
-    "spotId": "sp_65dc62a1d2b8",
-    "slug": "nagigia-island",
-    "name": "ナギギア島",
-    "nameEn": "Nagigia Island",
-    "reading": "ナギギアとう",
-    "aliases": [],
-    "address": "フィジー 東部地方",
-    "region": {
-      "country": "フィジー",
-      "prefecture": "東部地方"
-    },
-    "coords": {
-      "lat": -19.13,
-      "lng": 177.95
-    },
-    "category": "島",
-    "summary": "フィジー諸島で最も南西にある、11ヘクタールほどの小さな島です。カンダブ島の西の沖合にあります。",
-    "description": "民有で保護されている大きなラグーンがあり、シュノーケリングができます。元は無人島でしたが、ニュージーランドの男性が南東部にリゾートを作ると、サーフィンの島として有名になり、世界中からサーファーが訪れるようになりました。ダイビングをする人にも親しまれています。地図によっては、デナム諸島の一つに数えられることもあります。",
-    "highlights": [
-      "保護された大きなラグーン",
-      "サーフィンの波"
-    ],
-    "seasonalGuide": [],
-    "timeOfDayGuide": [],
-    "compositionTips": [
-      "偏光フィルターで水面の反射を抑えると、ラグーンの色が写ります。"
-    ],
-    "status": "published",
-    "draftedAt": "2026-12-22",
-    "draftedBy": "claude",
-    "createdAt": "2026-12-22T00:00:00.000Z",
-    "updatedAt": "2026-12-22T02:40:20.000Z",
-    "aiCheck": {
-      "checkedAt": "2026-12-22",
-      "delegatedBy": "rymaruta",
-      "sources": [
-        {
-          "url": "https://ja.wikipedia.org/wiki/%E3%83%8A%E3%82%AE%E3%82%AE%E3%82%A2%E5%B3%B6",
-          "title": "Wikipedia「ナギギア島」"
-        },
-        {
-          "url": "https://www.wikidata.org/wiki/Q4915144",
-          "title": "Wikidata「Q4915144」（座標・所在地）"
-        }
-      ],
-      "imageChecked": false
-    }
-  },
-  {
     "spotId": "sp_d468f172c883",
     "slug": "jellyfish-lake-palau",
     "name": "ジェリーフィッシュレイク",
@@ -550465,104 +550315,6 @@
         {
           "url": "https://www.wikidata.org/wiki/Q1518436",
           "title": "Wikidata「Q1518436」（座標・所在地）"
-        }
-      ],
-      "imageChecked": false
-    }
-  },
-  {
-    "spotId": "sp_5984fc80f95e",
-    "slug": "tet-el-bad-stone-coffin",
-    "name": "コンレイの石棺",
-    "nameEn": "Tet el Bad Stone Coffin",
-    "reading": "コンレイのせっかん",
-    "aliases": [],
-    "address": "パラオ アルコロン州",
-    "region": {
-      "country": "パラオ",
-      "prefecture": "アルコロン州"
-    },
-    "coords": {
-      "lat": 7.72,
-      "lng": 134.61
-    },
-    "category": "遺跡",
-    "summary": "パラオのアルコロン州、オレイ集落の酋長集会場に置かれた石の棺です。集落の旧名はコンレイです。",
-    "description": "長さ約233センチ、幅約66センチの長方形の棺で、4か所に突起のある屋根型の蓋が付いています。1939年（昭和14年）に土方久功が調査し、中の骨は一人の老女のものと見られています。一度コロールに運ばれて南洋庁の陳列所に置かれましたが、いまは元の位置に戻されています。2004年8月26日にユネスコの世界遺産の暫定リストに載りました。",
-    "highlights": [
-      "屋根型の蓋の付いた石棺",
-      "土方久功の調査の歴史"
-    ],
-    "seasonalGuide": [],
-    "timeOfDayGuide": [],
-    "compositionTips": [
-      "蓋の形と突起が分かるように、斜め上から撮ります。"
-    ],
-    "status": "published",
-    "draftedAt": "2026-12-22",
-    "draftedBy": "claude",
-    "createdAt": "2026-12-22T00:00:00.000Z",
-    "updatedAt": "2026-12-22T02:40:20.000Z",
-    "aiCheck": {
-      "checkedAt": "2026-12-22",
-      "delegatedBy": "rymaruta",
-      "sources": [
-        {
-          "url": "https://ja.wikipedia.org/wiki/%E3%82%B3%E3%83%B3%E3%83%AC%E3%82%A4%E3%81%AE%E7%9F%B3%E6%A3%BA",
-          "title": "Wikipedia「コンレイの石棺」"
-        },
-        {
-          "url": "https://www.wikidata.org/wiki/Q7705978",
-          "title": "Wikidata「Q7705978」（座標・所在地）"
-        }
-      ],
-      "imageChecked": false
-    }
-  },
-  {
-    "spotId": "sp_aeafd4062ced",
-    "slug": "carp-island-palau",
-    "name": "カープ島",
-    "nameEn": "Carp Island",
-    "reading": "カープとう",
-    "aliases": [],
-    "address": "パラオ ペリリュー州",
-    "region": {
-      "country": "パラオ",
-      "prefecture": "ペリリュー州"
-    },
-    "coords": {
-      "lat": 7.09,
-      "lng": 134.28
-    },
-    "category": "島",
-    "summary": "パラオのロックアイランドの南にある、面積1平方キロメートルほどの島です。星型のような形で、森林に覆われています。",
-    "description": "バベルダオブ島の南西にあり、行政ではペリリュー州に属し、周りの小さな島とともに諸島をつくっています。周りの海は、パラオでも有数のダイビングスポットです。海を生かして「カープアイランドリゾート」の名前で観光客を迎えていて、島には宿泊施設があります。人も定住しています。",
-    "highlights": [
-      "星型のような島の形",
-      "パラオ有数のダイビングスポット"
-    ],
-    "seasonalGuide": [],
-    "timeOfDayGuide": [],
-    "compositionTips": [
-      "水中では、広角で海の広がりを入れます。"
-    ],
-    "status": "published",
-    "draftedAt": "2026-12-22",
-    "draftedBy": "claude",
-    "createdAt": "2026-12-22T00:00:00.000Z",
-    "updatedAt": "2026-12-22T02:40:20.000Z",
-    "aiCheck": {
-      "checkedAt": "2026-12-22",
-      "delegatedBy": "rymaruta",
-      "sources": [
-        {
-          "url": "https://ja.wikipedia.org/wiki/%E3%82%AB%E3%83%BC%E3%83%97%E5%B3%B6",
-          "title": "Wikipedia「カープ島」"
-        },
-        {
-          "url": "https://www.wikidata.org/wiki/Q1984239",
-          "title": "Wikidata「Q1984239」（座標・所在地）"
         }
       ],
       "imageChecked": false
