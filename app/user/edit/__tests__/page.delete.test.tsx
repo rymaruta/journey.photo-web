@@ -32,6 +32,7 @@ vi.mock("../../../../lib/utils/api", () => ({
 }));
 
 const EditPage = (await import("../page")).default;
+const { ROUTES } = await import("../../../../lib/routes");
 
 const PHOTO = { id: "p1", src: "https://cdn/x/p1.jpg", userId: "me", published: true, title: "湖" };
 
@@ -70,7 +71,7 @@ describe("写真の削除", () => {
         expect(deleteCalls()).toHaveLength(0);
     });
 
-    it("確認してから DELETE /photos/{id} を投げ、一覧へ戻る", async () => {
+    it("確認してから DELETE /photos/{id} を投げ、公開中だった写真は自分のプロフィールへ戻る", async () => {
         await openEditor();
         await userEvent.click(screen.getByRole("button", { name: "削除" }));
         await userEvent.click(await confirmButton());
@@ -79,7 +80,8 @@ describe("写真の削除", () => {
         expect(deleteCalls()[0][0]).toBe("/photos/p1");
         // **replace で戻る。** push だと、戻ったときに消した写真の編集画面が
         // 再マウントされ「写真が見つかりません」を出してまた送り返す
-        await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/user/drafts"));
+        // 下書き一覧には公開写真が出ないので、そこに着くと何を消したのか分からない（2026-12-21）
+        await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTES.USER_PROFILE("me")));
         expect(mockPush, "push だと、消した写真の編集画面が履歴に残る").not.toHaveBeenCalled();
         expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining("削除しました"), "success");
     });
@@ -112,7 +114,7 @@ describe("写真の削除", () => {
 
     // 応答の本文が読めなくても（HTMLのエラーページ・空・切断）、削除そのものは
     // 成功している。**ここで投げると「削除に失敗しました」＋遷移なしになる**
-    it("応答の本文が読めなくても、成功として扱って一覧へ戻る", async () => {
+    it("応答の本文が読めなくても、成功として扱って戻る", async () => {
         mockUserFetch.mockImplementation((url: string, init?: { method?: string }) => {
             if (!init?.method) return Promise.resolve({ ok: true, json: async () => [PHOTO] });
             return Promise.resolve({ ok: true, json: async () => { throw new SyntaxError("Unexpected token <"); } });
@@ -122,7 +124,19 @@ describe("写真の削除", () => {
         await userEvent.click(await confirmButton());
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("写真を削除しました", "success"));
-        await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/user/drafts"));
+        await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTES.USER_PROFILE("me")));
+    });
+
+    it("下書きを消したときは、今までどおり下書き一覧へ戻る", async () => {
+        mockUserFetch.mockImplementation((url: string, init?: { method?: string }) => {
+            if (!init?.method) return Promise.resolve({ ok: true, json: async () => [{ ...PHOTO, published: false }] });
+            return Promise.resolve({ ok: true, json: async () => ({ success: true }) });
+        });
+        await openEditor();
+        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(await confirmButton());
+        await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTES.DRAFTS));
+        expect(mockReplace).toHaveBeenCalledTimes(1);
     });
 
     it("キャンセルしたら消さない", async () => {
