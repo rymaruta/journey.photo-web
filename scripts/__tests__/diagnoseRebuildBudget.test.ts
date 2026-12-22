@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { rebuildBudgetLines } = require("../diagnose-aws.js") as {
+const { rebuildBudgetLines, CLEANUP_BUDGET_RATIO } = require("../diagnose-aws.js") as {
+    CLEANUP_BUDGET_RATIO: number;
     rebuildBudgetLines: (x: {
         used: number | null; max: number | null; month: string; readable: boolean; maxFrom: string;
     }) => string[];
@@ -31,8 +33,25 @@ describe("今月の再ビルドの予算", () => {
     });
 
     // 🔴 いちばん言わなければいけない状態
-    it("使い切っていたら、掃除も止まっていると名指しで言う", () => {
-        const s = at({ used: 200 });
+    it("編集の上限だけ使い切ったら、反映が止まり、掃除はあと何本通るかを言う", () => {
+        for (const [used, left] of [[200, 800], [250, 750], [999, 1]]) {
+            const s = at({ used });
+            expect(s).not.toContain("✅");
+            expect(s).toContain("新しい写真と編集が、サイトに反映されません");
+            expect(s).toContain(`あと ${left} 本`);
+            expect(s, "まだ通る掃除を、止まったと言っている").not.toMatch(/掃除も止まって/);
+        }
+    });
+
+    it("掃除の倍率は、実際に頼む側（api・api-user）と同じ", () => {
+        for (const dir of ["api", "api-user"]) {
+            const src = readFileSync(`${dir}/src/rebuild.ts`, "utf8");
+            expect(src.match(/const CLEANUP_BUDGET_RATIO = (\d+);/)?.[1], dir).toBe(String(CLEANUP_BUDGET_RATIO));
+        }
+    });
+
+    it("掃除の上限まで使い切っていたら、掃除も止まっていると名指しで言う", () => {
+        const s = at({ used: 1000 });
         expect(s, "「✅ 余裕があります」と出している").not.toContain("✅");
         expect(s).toContain("!!");
         expect(s, "掃除が止まることを言っていない").toMatch(/削除・非公開の掃除も止まって/);
@@ -40,7 +59,7 @@ describe("今月の再ビルドの予算", () => {
     });
 
     it("上限を超えていても（戻し損ねた回）同じことを言う", () => {
-        expect(at({ used: 250 })).toMatch(/削除・非公開の掃除も止まって/);
+        expect(at({ used: 1200 })).toMatch(/削除・非公開の掃除も止まって/);
     });
 
     // 尽きてから気づくと、その月は打つ手が無い（枠の上げ方も月の切り替えも遅い）
