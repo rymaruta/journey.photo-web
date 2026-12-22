@@ -68,6 +68,8 @@ function fakeSend(cmd: { constructor: { name: string }; input: Row }) {
         case "UpdateCommand": {
             const cond = input.ConditionExpression ?? "";
             const vals = input.ExpressionAttributeValues ?? {};
+            // コメントの1日の歯止めの行（`dayUse.ts`）。数え方は `dayUse.test.ts` が見るので、ここでは通す
+            if (id.startsWith("dayuse#")) return Promise.resolve({});
             if (id.startsWith("comments#")) {
                 const items = [...((row?.items as unknown[]) ?? []), ...((vals[":new"] as unknown[]) ?? [])];
                 table.set(id, { ...(row ?? { id }), items });

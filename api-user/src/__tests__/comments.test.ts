@@ -35,6 +35,10 @@ vi.mock("../notify", () => ({
     scrubCommentNotifText: (...a: unknown[]) => mockScrub(...a),
 }));
 
+// 1日の上限も境界としてモックする（既定は「まだ書ける」）。数え方は `dayUse.test.ts` が見る
+const mockReserve = vi.hoisted(() => vi.fn(async (_uid: string, _isOwner: boolean) => true));
+vi.mock("../dayUse", () => ({ reserveComment: mockReserve }));
+
 const mockIsBlocked = vi.hoisted(() => vi.fn(async () => false));
 // **ブロックは境界としてモックする**（既定は「していない」）。
 // 実際の判定は `block.test.ts` が見る。ここで本物を通すと、
@@ -118,6 +122,26 @@ describe("getComments", () => {
         mockDdbSend.mockResolvedValueOnce({ Item: undefined });
         const data = JSON.parse((await invoke(getComments, ev(undefined, { id: "p1" }))).body);
         expect(data).toEqual({ items: [], count: 0 });
+    });
+});
+
+describe("postComment の1日の上限", () => {
+    it("上限なら 429 dailyLimit で、コメントも知らせも残さない", async () => {
+        mockReserve.mockResolvedValueOnce(false);
+        mockDdbSend.mockResolvedValueOnce({ Item: { src: "https://cdn/p1.jpg", userId: "owner", published: true } });
+        const res = await invoke(postComment, ev("me", { id: "p1" }, { text: "すてき" }));
+        expect(res.statusCode).toBe(429);
+        expect(JSON.parse(res.body).code).toBe("dailyLimit");
+        expect(mockReserve).toHaveBeenLastCalledWith("me", false);
+        expect(mockDdbSend).toHaveBeenCalledTimes(1);
+        expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it("書けない写真（下書き）では、1日の数を使わない", async () => {
+        mockReserve.mockClear();
+        mockDdbSend.mockResolvedValueOnce({ Item: { src: "https://cdn/p1.jpg", published: false } });
+        await invoke(postComment, ev("me", { id: "p1" }, { text: "すてき" }));
+        expect(mockReserve).not.toHaveBeenCalled();
     });
 });
 
