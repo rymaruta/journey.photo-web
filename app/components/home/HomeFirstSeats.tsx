@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { HomeFirstSeats as Seats } from "@/lib/data/homeHero";
 import { spotUploadHref } from "@/lib/utils/spotUpload";
+import { track } from "@/lib/utils/analytics";
 import SectionHead from "../SectionHead";
 import { TopicCreditLine } from "../SpotTopicLists";
 
@@ -43,6 +44,7 @@ export default function HomeFirstSeats({ seats, locale }: { seats: Seats | null;
                             <span className="text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}>{area}</span>
                             {s.credit && <div className="mt-1" data-testid="home-first-seat-credit"><TopicCreditLine credit={s.credit} compact /></div>}
                             <Link href={spotUploadHref(s.slug)} prefetch={false} data-testid="home-first-seat-post"
+                                  onClick={() => track("first_photo_tap", { placement: "home" })}
                                   aria-label={en ? `Post the first photo of ${s.name}` : `${s.name}の最初の1枚を載せる`}
                                   className="mt-2 inline-flex items-center justify-center rounded-full border border-accent text-accent font-semibold no-underline whitespace-nowrap hover:bg-accent/10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                                   style={{ minHeight: 44, fontSize: "13px", lineHeight: "18px", padding: "0 12px", touchAction: "manipulation" }}>

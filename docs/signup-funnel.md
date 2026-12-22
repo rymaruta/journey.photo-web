@@ -56,6 +56,7 @@
 | イベント | いつ | 値 |
 |---|---|---|
 | `app_store_click` | App Store へのリンクを押した（アプリのご案内の札・`AppInstallCard`・2026-11-06 に目立つ位置へ移した） | `placement`: `banner`（フッターの先頭の札。以前は iOS の端末だけに出る小さなカード）/ `home`（ログインの前のホームの「アプリで開く」。2026-12-02 まではホームの上段の札の下のアプリの札）/ `article`（教科書の章の終わり）/ `footer`（以前のフッター最下段の文字リンク。2026-11-06 に札へ置き換えて未使用） |
+| `first_photo_tap` | 「最初の1枚を載せる」を押した（2026-12-22・#986）。観光スポットの頁では、Apple・Google の段を開いたあとのもう1回は数えない。どの観光スポットかは送らない | `placement`: `spot`（観光スポットの頁の「みんなの写真」の行）/ `home`（ログインの前のホームの「最初の1枚の席」） |
 | `upload_start` | 投稿（公開・下書き保存）を押した | `photo_count`（枚数） |
 | `upload_complete` | **公開に成功した**（下書き保存は数えない）。成果の候補 | `photo_count` |
 | `upload_error` | 投稿に失敗した写真があった（1回の操作で1度） | `reason`: `unsupported_file` / `network` / `server` / `other` |
@@ -89,6 +90,11 @@ GA4 の読み込み（`lazyOnload`）より前に起きたものは `window.__jp
 | 2 登録画面 | `view_signup` | `from` で「行きたい」経由かを分ける |
 | 3 入力 | `signup_start` | 画面を見て離れた人は 2 と 3 の差 |
 | 4 完了 | `sign_up` | キーイベント。2 → 4 の間の失敗は `signup_error` の `step` と `reason` で見る |
+
+**`sign_up` は `view_signup` より多くなり得る**（2026-12-22 にコードで確かめた・#986）。`view_signup` は `/signup` を見た回だけ。
+Apple・Google は、ログインの頁（`/login`）と観光スポットの頁の投稿の誘い（`SpotPostJoin`）からも初めてのアカウントを作れて、
+その回は登録の頁を通らずに `sign_up`（`method` = apple / google）だけが出る。漏斗の 2 → 4 は、`sign_up` を
+`method` = email か、頁の道が `/signup` の回に絞って見る。
 
 「行きたい」を押した人の導線は `wish_tap`（`signed_in` = 0）→ `view_signup`（`from` = wish）→ `sign_up`。
 登録後の行動は `login`・`upload_start` → `upload_complete`（キーイベント）。

@@ -633,6 +633,22 @@ describe("最初の1枚の席（2026-12-16・デザインの板 頁27 の 27c）
         expect(sec.compareDocumentPosition(screen.getByTestId("home-latest")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it("🔴 「最初の1枚を載せる」を押した回数を first_photo_tap（home）で数える。観光スポットの名前は送らない", () => {
+        const gtag = vi.fn();
+        (window as unknown as { gtag?: unknown }).gtag = gtag;
+        try {
+            render(<Seats />);
+            const items = within(screen.getByTestId("home-first-seats-list")).getAllByRole("listitem");
+            const sent = () => gtag.mock.calls.filter((c) => c[1] === "first_photo_tap").map((c) => c[2]);
+            fireEvent.click(within(items[0]).getByRole("link", { name: "妙高山" }));
+            expect(sent()).toEqual([]);
+            fireEvent.click(within(items[0]).getByTestId("home-first-seat-post"));
+            expect(sent()).toEqual([{ placement: "home", landing_type: expect.any(String) }]);
+        } finally {
+            delete (window as unknown as { gtag?: unknown }).gtag;
+        }
+    });
+
     it("席が無ければ節ごと出さない", () => {
         render(<Seats seats={null} />);
         expect(screen.queryByTestId("home-first-seats")).toBeNull();
