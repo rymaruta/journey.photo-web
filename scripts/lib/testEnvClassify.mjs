@@ -100,6 +100,19 @@ export function stripCommentsAndStrings(src) {
 }
 
 export function createClassifier(root) {
+    /**
+     * **1枚につき1回だけ調べる**（2026-12-22）。以前は読んだ中身だけを控え、import の抽出・印探し・
+     * ファイルの有無の確認は、辿るテストの数だけ繰り返していた。共通の1枚を何百本ものテストが読むので、
+     * 全体の振り分けが単独で数十秒、混んだ CI では `testEnvSplit.test.ts` が 90 秒を超えて落ちた。
+     * `vitest.config.ts` も毎回これを走らせるので、テストを1本流すだけでも待たされていた
+     */
+    const memo = (fn) => {
+        const kept = new Map();
+        return (key) => {
+            if (!kept.has(key)) kept.set(key, fn(key));
+            return kept.get(key);
+        };
+    };
     const cache = new Map();
     const read = (p) => {
         if (!cache.has(p)) {
@@ -127,16 +140,24 @@ export function createClassifier(root) {
         return null;
     };
 
+    /** その1枚が import するリポジトリ内のファイル */
+    const localImportsOf = memo((file) => {
+        if (file.endsWith(".json")) return [];
+        return specsOf(read(file)).map((s) => resolveLocal(s, file)).filter(Boolean);
+    });
+
     /** その1枚が持つ DOM の印（無ければ null） */
-    const markOf = (file) => {
+    const markOf = memo((file) => {
         if (file.endsWith(".tsx")) return "tsx";
+        // データにコードは無い（観光スポットの台帳は十数MB。1文字ずつ見ると、これだけで何秒もかかる）
+        if (file.endsWith(".json")) return null;
         const src = read(file);
         for (const s of specsOf(src)) if (DOM_PKG.test(s)) return `pkg:${s}`;
         // **印はコメント・文字列を落としてから探す**（上の説明を参照）。
         // import の抽出は元のまま——落とした側から import は読めない。
         const m = stripCommentsAndStrings(src).match(DOM_TOKEN);
         return m ? `token:${m[0]}` : null;
-    };
+    });
 
     /** テスト1本を判定する。`{ env, why }` を返す */
     const classify = (testFile) => {
@@ -148,10 +169,7 @@ export function createClassifier(root) {
             seen.add(f);
             const mark = markOf(f);
             if (mark) return { env: "jsdom", why: `${path.relative(root, f)} → ${mark}` };
-            for (const s of specsOf(read(f))) {
-                const local = resolveLocal(s, f);
-                if (local && !seen.has(local)) stack.push(local);
-            }
+            for (const local of localImportsOf(f)) if (!seen.has(local)) stack.push(local);
         }
         return { env: "node", why: "" };
     };
