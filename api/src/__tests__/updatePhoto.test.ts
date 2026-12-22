@@ -254,7 +254,13 @@ describe("updatePhoto", () => {
         it("連打で枠を使い切らせないよう畳む指定を付ける", async () => {
             mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", src: "https://cdn/p1.jpg", published: true });
             await invoke(ev("p1", { published: false }));
-            expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true });
+            expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true, cleanup: true });
+        });
+
+        it("題を直すだけの回は掃除の枠を使わない", async () => {
+            mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", src: "https://cdn/p1.jpg", published: true, title: "海" });
+            await invoke(ev("p1", { title: "空", published: true }));
+            expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true, cleanup: false });
         });
 
         it("published が未設定の写真（＝公開扱い）を非公開にしたら頼む", async () => {

@@ -739,9 +739,11 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         //   実体の移動に要るので、行の更新より前で導いてある）
         // **公開されていた写真を絞った**＝既に公開のページが在る
         const becameRestricted = audienceChanged && nowRestricted && wasPublished;
+        const hiding = (visibilityChanged && body.published === false) || becameRestricted;
         const requested = visibilityChanged || metaChanged || audienceChanged;
+        // 隠した回と、撮影地などを消した回は「掃除」。編集で上限を使い切った月でも通す
         const dispatched = requested
-            ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true })
+            ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true, cleanup: hiding || metaRemoved })
             : false;
 
         // **下書きから公開に変えたら、共同アルバムに入れる。**
@@ -804,7 +806,6 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         // **「絞った」も隠す操作に数える。** 依頼が届かなかった回に
         // `staticStale` を残さないと、**公開のままのページを誰も消さない**
         // （削除側は「非公開だった写真にページは無い」と決め打ちする）
-        const hiding = (visibilityChanged && body.published === false) || becameRestricted;
         const staticStale = hiding && !dispatched;
         // 公開のまま項目を消した場合。ページ自体は残ってよいが、**消した中身が残る**。
         // `staticStale`（非公開にした）とは**排他**——あちらは `hiding`、こちらは

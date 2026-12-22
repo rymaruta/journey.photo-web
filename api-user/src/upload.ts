@@ -742,7 +742,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                     // ページが残る。`photoUpdate` の隠す経路と同じく、頼めなければ
                     // `staticStale` を残して、あとで消したときに掃除を頼む
                     const dispatched = await requestSiteRebuild(
-                        `photo hidden on resend: ${photo.id}`, { coalesce: true },
+                        `photo hidden on resend: ${photo.id}`, { coalesce: true, cleanup: true },
                     ).catch((e) => {
                         console.error(`savePhoto: 再送で隠したあとの再ビルドが失敗（${photo.id}）:`, e);
                         return false;
