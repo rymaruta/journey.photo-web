@@ -126,28 +126,43 @@ async function readReplies(storyId: string, consistent = false): Promise<StoryRe
 }
 
 /**
- * ブロックした相手を除いた返信の数。**バッジ（`replyCount`）を一覧と
- * 揃えるために `getStories` が使う。**
+ * 絵文字だけの反応か。iOS（`StoryReply.isReaction`）・Web（`lib/stories.ts` の `splitStoryReplies`）と同じ分け方
+ */
+const isReaction = (r: StoryReply) => typeof r.emoji === "string" && r.emoji !== "";
+
+/** 自分のストーリーに届いた数。どれもブロックした相手を除いたあと */
+export type StoryReplyCounts = {
+    /** 反応と文字の返信の合計（件数） */
+    replyCount: number;
+    /** 反応した**人**の数。♡ を何度押しても1人1つ（iOS の「リアクション N」と同じ数え方） */
+    reactionCount: number;
+    /** 文字の返信の件数 */
+    textReplyCount: number;
+};
+
+/**
+ * 自分のストーリーに届いた数を、返信の文書から数える（`getStories` が使う・journey.photo-ios#780）。
  *
- * 行が持つ `replyCount` は `postStoryReply` が書いた「全部の数」なので、
- * 読み側でブロック分を落とすと**バッジだけ多いまま**になる
- * ——「返信 1件」を押したら「まだ返信はありません」。しかも人がブロックを
- * 押すのは返信一覧の中（`StoryViewer` のブロック導線はそこにしか無い）＝
- * **返信が1件だけでその1人、がいちばん起きる形**なので、例外ではなく
- * 常態でそうなる。`StoryViewer` 自身が「0件のときは出さない——押しても
- * 何も無いボタンを常に置かない」と書いている当の不変条件を破っていた。
+ * 行が持つ `replyCount` は `postStoryReply` が書いた「全部の数」なので、反応だけの数は分からず、
+ * ブロックした相手の分も入っている。一覧（`getStoryReplies`）はブロックの分を落とすので、
+ * 揃えないと「返信 1」を押して「まだ返信はありません」になる（人がブロックを押すのは返信一覧の中
+ * ＝返信が1件だけでその1人、がいちばん起きる形）。
  *
- * **読めなければ null を返す**（呼び出し側は行の数をそのまま使う）。
+ * **読めなければ null を返す**（呼び出し側は行の数をそのまま使い、反応の数は付けない）。
  * ここで 0 に倒すと、一時的な失敗でバッジが消えて**所有者が届いた返信を
  * 読む唯一の入口を失う**。
  */
-export async function visibleReplyCount(storyId: string, hidden: Set<string>): Promise<number | null> {
-    if (hidden.size === 0) return null;
+export async function storyReplyCounts(storyId: string, hidden: ReadonlySet<string>): Promise<StoryReplyCounts | null> {
     try {
-        const all = await readReplies(storyId);
-        return all.filter((r) => !hidden.has(r.uid)).length;
+        const visible = (await readReplies(storyId)).filter((r) => !hidden.has(r.uid));
+        const reactions = visible.filter(isReaction);
+        return {
+            replyCount: visible.length,
+            reactionCount: new Set(reactions.map((r) => r.uid)).size,
+            textReplyCount: visible.length - reactions.length,
+        };
     } catch (e) {
-        console.error(`visibleReplyCount: 返信を読めませんでした（${storyId}）:`, e);
+        console.error(`storyReplyCounts: 返信を読めませんでした（${storyId}）:`, e);
         return null;
     }
 }
@@ -490,7 +505,7 @@ export const getStoryReplies: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         // 「返信 1件」を押すと「まだ返信はありません」になった
         // ——ブロックの導線は**返信一覧の中にしか無い**ので、
         // 「返信1件 → 読む → ブロック」といういちばん起きる筋で必ずそうなる。
-        // 揃えるのは `getStories` 側（`visibleReplyCount`）。
+        // 揃えるのは `getStories` 側（`storyReplyCounts`）。
         const hidden = all.length === 0
             ? new Set<string>()
             // 読めなければ一覧は返す（`getStories` と同じ判断）
