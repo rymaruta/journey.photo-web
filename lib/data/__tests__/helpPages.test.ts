@@ -56,7 +56,7 @@ describe("使い方の台帳", () => {
     it("公式の場所は「観光スポット」と呼ぶ（「撮影スポット」と書かない・2026-11-12 owner 承認）", () => {
         const bad = HELP_PAGES.flatMap(ALL_TEXT).filter((t) => t.includes("撮影スポット"));
         expect(bad).toEqual([]);
-        expect(HELP_PAGES.find((p) => p.slug === "tourist-spots")!.title).toBe("観光スポットの頁の見方");
+        expect(HELP_PAGES.find((p) => p.slug === "tourist-spots")!.title).toBe("観光スポットのページの見方");
     });
 
     it("作らないと決めた頁（第3弾と、今の本番に無い QR）が混ざっていない", () => {

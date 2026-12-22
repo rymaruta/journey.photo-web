@@ -897,7 +897,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                         }}
                     >
                         <ChevronLeftIcon className="w-4 h-4" aria-hidden="true" />
-                        <span>{locale === "en" ? "Back to Gallery" : "ギャラリーに戻る"}</span>
+                        <span>{locale === "en" ? "Back to Home" : "ホームに戻る"}</span>
                     </Link>
                 </div>
             </main>
@@ -1080,7 +1080,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     }}
                     aria-label={backToPrevious
                         ? (locale === "en" ? "Back" : "戻る")
-                        : (locale === "en" ? "Back to Gallery" : "ギャラリーに戻る")}
+                        : (locale === "en" ? "Back to Home" : "ホームに戻る")}
                     className={TOP_BUTTON}
                     style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                 >

@@ -140,7 +140,9 @@ describe("/spots の静的 HTML", () => {
         const links = [...t.seasons, ...t.sakura, ...t.momiji, ...t.snow, ...t.seasonThemes, ...t.cities, ...t.themes.flatMap((g) => g.links)];
         expect(links.length).toBeGreaterThan(100);
         const index = root.querySelector('[data-testid="spots-topic-index"]')!;
-        for (const l of links) expect(index.querySelector(`a[href="${l.href}"]`), l.href).not.toBeNull();
+        // 行き先は1回だけ集めて引く（1本ずつ querySelector で探すと、本数の2乗で遅くなり、混んだ CI で 5 秒を超えた）
+        const hrefs = new Set(Array.from(index.querySelectorAll("a[href]"), (a) => a.getAttribute("href")));
+        expect(links.map((l) => l.href).filter((href) => !hrefs.has(href))).toEqual([]);
         // 段は閉じた <details>（開いた形で出さない）
         const folds = index.querySelectorAll("details");
         expect(folds.length).toBeGreaterThanOrEqual(4);

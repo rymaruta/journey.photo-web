@@ -1025,7 +1025,7 @@ export function seasonIntro(t: SeasonTopic, cards: readonly TopicCard[]): string
     const label = SEASON_JA[t.season];
     let text = t.area || cards.length >= n
         ? `${t.areaName ? `${t.areaName}で、` : ""}${label}の撮影の案内があるスポットを${n}件まとめました。${names(cards)}など。`
-        : `${label}の撮影の案内があるスポットは${n}件あります。この頁には${names(cards)}など${cards.length}件を載せ、ほかは地方別の頁にあります。`;
+        : `${label}の撮影の案内があるスポットは${n}件あります。このページには${names(cards)}など${cards.length}件を載せ、ほかは地方別のページにあります。`;
     const kw = SEASON_KEYWORD[t.season];
     if (kw) {
         const k = t.spots.filter((s) => hasSeasonKeyword(s, t.season)).length;
@@ -1447,7 +1447,7 @@ export function featureIntro(feature: FeatureKey, t: FeatureTopic, cards: readon
     const lead = cards.length < n
         ? `${where}${SEASON_JA[def.season]}の撮影の案内に「${def.keyword}」の記述があるスポットは${n}件あります。`
             + (kinds ? `種類は${kinds}など。` : "")
-            + `この頁には${names(cards)}など${cards.length}件を載せ、ほかは地方と県の頁にあります。`
+            + `このページには${names(cards)}など${cards.length}件を載せ、ほかは地方と県のページにあります。`
         : `${where}${SEASON_JA[def.season]}の撮影の案内に「${def.keyword}」の記述があるスポットを${n}件まとめました。`
             + (kinds ? `種類は${kinds}など。` : "")
             + `${names(cards)}など。`;

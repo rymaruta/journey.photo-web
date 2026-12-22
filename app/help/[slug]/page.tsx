@@ -89,7 +89,7 @@ export default async function HelpPage({ params }: { params: Promise<{ slug: str
 
                 {/* App Store への札は置かない（フッターの先頭にアプリのご案内の札が出る・同じ札を2枚にしない） */}
                 <p className="m-0 mt-6 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="help-version">
-                    この頁は iPhone のアプリ {CHECKED_APP_VERSION} の時点の内容です。
+                    このページは iPhone のアプリ {CHECKED_APP_VERSION} の時点の内容です。
                 </p>
 
                 <nav aria-labelledby="help-others" className="mt-10 border-t border-line pt-6">

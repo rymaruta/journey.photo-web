@@ -27,7 +27,7 @@ describe("メダルの表（画面）", () => {
             first: "最初の一枚", prefectures: "都道府県", countries: "国と地域", seasons: "四季",
             morning: "朝の光", night: "夜の光", books: "旅の一冊", wish: "行けた場所", earlyUser: "初期ユーザー",
             // 板 71「Pro 限定の章」の「すでにあるもの」の表記
-            supporter: "サポーター章", supporterYear: "続けた年",
+            supporter: "サポーター", supporterYear: "続けた年",
         });
     });
 
@@ -159,5 +159,22 @@ describe("Pro のメダル（第2段階）", () => {
             proAutumn2026: { tier: 1, at: AT, year: 2026 }, proSpring2027: { tier: 1, at: AT, year: 2027 },
         });
         expect(ownedBadges(map).map((b) => b.key)).toEqual(["first", "supporter", "proAutumn2026", "proSpring2027"]);
+    });
+});
+
+describe("名前は「〜のメダル」「メダル: 〜」に続けても二重にならない", () => {
+    // 2026-12-21: 季節の名前を「秋のメダル（2026）」にしたら、お知らせ（`NotificationsBell`・iOS の `NOTIF_BADGE`）が
+    // 「秋のメダル（2026）のメダルを手に入れました」になった。名前には「章」「メダル」を入れない
+    const keys = [...BADGE_KEYS, "proAutumn2026", "proWinter2026"] as const;
+    it("画面の名前（日本語と英語）とサーバーの名前", () => {
+        for (const k of keys) {
+            for (const tier of [1, 2, 3]) {
+                for (const name of [badgeLabel(k as never, tier, "ja"), badgeDisplayNameJa(k as never, tier)]) {
+                    expect(name, k).not.toMatch(/メダル|章/);
+                }
+                expect(badgeLabel(k as never, tier, "en"), k).not.toMatch(/medal/i);
+            }
+        }
+        expect(`${badgeLabel("proAutumn2026", 1, "ja")}のメダルを手に入れました`).toBe("秋（2026）のメダルを手に入れました");
     });
 });

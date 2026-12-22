@@ -101,7 +101,7 @@ export default function NameSideSheet({ profile, locale, onClose, onSaved, resto
 
     const markOptions: { value: NameSideMarkStyle; ja: string; en: string }[] = [
         { value: "iris", ja: "絞り羽根", en: "Iris" },
-        { value: "plate", ja: "PRO の札", en: "Plate" },
+        { value: "plate", ja: "PRO", en: "PRO" },
         { value: "none", ja: "外す", en: "Off" },
     ];
     const verifiedOptions: { off: boolean; ja: string; en: string }[] = [

@@ -56,7 +56,7 @@ export type FeedbackResult =
  * 本文は届いたが写真だけ送れなかった。**本文はもう保存されている**ので、呼び手は id を新しくし、欄を空にする
  * （同じ id で本文を直して送り直すと、サーバーは「もう在る」と読んで直した本文を捨てる）
  */
-const PHOTO_FAILED: FeedbackResult = { ok: false, offline: false, message: "ひとことは届きました。写真は送れませんでした", textDelivered: true };
+const PHOTO_FAILED: FeedbackResult = { ok: false, offline: false, message: "ご意見は届きました。写真は送れませんでした", textDelivered: true };
 
 type Fetcher = (path: string, init: RequestInit) => Promise<Response>;
 

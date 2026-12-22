@@ -321,6 +321,30 @@ export async function lookupDisplayName(uid: string): Promise<string> {
 export const NOTIFS_MAX = 50;
 
 /**
+ * 持ち主のベルに、同じ人から同じ写真へのいいねが残っているか（いいね以外は読まずに false）。
+ *
+ * ベルから押し出された（50 件より古い）後のいいねは、もう一度知らせる。**読めなかったら知らせる側**に
+ * 倒す——知らせが1回多いより、初めてのいいねが届かない方が困る
+ */
+async function alreadyLikedInBell(ownerId: string, notif: Notif): Promise<boolean> {
+    if (notif.type !== "like" || !notif.byId || !notif.photoId) return false;
+    try {
+        const res = await ddb.send(new GetCommand({
+            TableName: PHOTOS_TABLE,
+            Key: { id: notifsId(ownerId) },
+            ProjectionExpression: "#items",
+            ExpressionAttributeNames: { "#items": "items" },
+        }));
+        const items = res.Item?.items;
+        return Array.isArray(items) && items.some((n: Partial<Notif> | null) =>
+            n?.type === "like" && n.byId === notif.byId && n.photoId === notif.photoId);
+    } catch (e) {
+        console.error("alreadyLikedInBell error:", e);
+        return false;
+    }
+}
+
+/**
  * 通知を積む。通知は本流の操作（いいね等）を失敗させないよう、
  * エラーはログに残して握りつぶす。
  *
@@ -344,6 +368,11 @@ export async function pushNotification(ownerId: string, notif: Notif): Promise<v
         // ——`pushNotification` は元から「失敗しても本体は成功」の作りで、
         // 呼び出し側はどこも戻り値を見ていない。
         if (notif.byId && await isBlocked(ownerId, notif.byId)) return;
+
+        // **同じ人から同じ写真への2回目のいいねは、積まず鳴らさない**（2026-12-22）。いいねを外すと印
+        // （`like#…`）が消えるので、付け外しのたびに「初回」になり、相手の端末を何度でも鳴らせた。
+        // ベルの 50 件も1人の分で埋まり、ほかの人の知らせが押し出された
+        if (await alreadyLikedInBell(ownerId, notif)) return;
 
         const res = await ddb.send(new UpdateCommand({
             TableName: PHOTOS_TABLE,
