@@ -12,6 +12,7 @@ import LegalGate from "./components/LegalGate";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ServiceWorkerRegister from "./components/ServiceWorkerRegister";
 import Analytics from "./components/Analytics";
+import SiteHistoryTracker from "./components/SiteHistoryTracker";
 import WebFontLoader from "./components/WebFontLoader";
 import { AuthProvider } from "./auth/context";
 import { MusicProvider } from "./music/MusicContext";
@@ -273,6 +274,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen flex flex-col bg-bg text-white">
         <WebFontLoader />
         <Analytics />
+        <SiteHistoryTracker />
         <DisableSave />
         <AssetRecovery />
         {USE_SITE_CSS_LINK && <SiteCssRefresh />}

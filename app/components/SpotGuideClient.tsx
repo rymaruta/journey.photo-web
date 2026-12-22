@@ -19,7 +19,8 @@ import SpotRows, { type SpotRow } from "./SpotRows";
 import { CARD, ROW_TALL, ROW_ICON_BOX, ROW_ICON, ROW_TITLE, ROW_SUB, ROW_CHEVRON } from "./rowStyles";
 import SaveSpotButton, { TILE, TILE_OFF, TILE_TEXT, TILE_ICON, TILE_MIN_H } from "./SaveSpotButton";
 import { spotUploadHref } from "@/lib/utils/spotUpload";
-import SpotNext, { NEARBY_SECTION_ID } from "./SpotNext";
+import SpotNext, { NEARBY_SECTION_ID, ACCESS_SECTION_ID } from "./SpotNext";
+import { directionsUrl } from "@/lib/utils/photoTrip";
 import SpotPhotosSection from "./SpotPhotosSection";
 import SpotHero, { SampleNote } from "./SpotHero";
 import { Head, NightSky, SpotLightSection, TIME_LABEL } from "./SpotGuideLight";
@@ -206,6 +207,8 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
     const visitAccess = Boolean(visit && (visit.access || visit.parking)
         && !(showsField(spot, "access") && spot.access) && !(showsField(spot, "parking") && spot.parking?.note));
     const mapHref = spot.coords ? `${ROUTES.MAP}#14/${spot.coords.lat}/${spot.coords.lng}` : ROUTES.MAP;
+    // アクセスの節を出すか（「次へ」の頁内の行と同じ条件・2026-12-21）
+    const hasAccessSection = Boolean(showsField(spot, "access") || showsField(spot, "parking") || spot.address || visitAccess);
     // 見出しの下は地域と種類だけ（模型どおり）。2026-12-02 判断: 写真の数は「みんなの写真」の見出しが、作例の数は上の写真の
     // 「1 / 2」が言う（以前はここに「N枚の写真」「作例N枚」を出していて、読めない作例も数えていた）
     const subtitleParts = region ? [region] : [];
@@ -366,6 +369,8 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                     list={country ? { href: country.href, name: country.name, nameEn: country.nameEn } : area ? { href: ROUTES.SPOT_AREA(area.slug), name: area.name, nameEn: area.nameEn } : null}
                     hasNearby={nearby.length > 0}
                     topics={topics}
+                    directionsHref={directionsUrl(spot.coords)}
+                    accessId={hasAccessSection ? ACCESS_SECTION_ID : null}
                 />
 
                 {/* PC は2段組。スマホは1列（スマホを横に引き伸ばさない） */}
@@ -514,9 +519,9 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                         （1280×600 で実測済み・`app/GalleryPageClient.tsx` の注記） */}
                     <aside className="pt-8 lg:pt-6 lg:sticky lg:top-[calc(var(--header-h)_+_16px)] lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)] lg:overflow-y-auto">
                         {/* ── 6. アクセス ── */}
-                        {(showsField(spot, "access") || showsField(spot, "parking") || spot.address || visitAccess) && (
-                            <section className="mb-7" aria-labelledby="spot-access">
-                                <Head id="spot-access">{isJa ? "アクセス" : "Getting there"}</Head>
+                        {hasAccessSection && (
+                            <section className="mb-7" aria-labelledby={ACCESS_SECTION_ID}>
+                                <Head id={ACCESS_SECTION_ID}>{isJa ? "アクセス" : "Getting there"}</Head>
                                 {spot.address && (
                                     <p className="m-0 mb-2 text-white/75" style={{ fontSize: "13px", lineHeight: "20px" }}>
                                         {spot.address}
