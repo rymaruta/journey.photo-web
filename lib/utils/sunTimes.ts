@@ -321,6 +321,7 @@ export const COUNTRY_TIME_ZONES: Readonly<Record<string, string>> = {
     スリランカ: "Asia/Colombo",
     モルディブ: "Indian/Maldives",
     ウズベキスタン: "Asia/Tashkent",
+    ブルネイ: "Asia/Brunei",
     // 中東
     トルコ: "Europe/Istanbul",
     イスラエル: "Asia/Jerusalem",
@@ -339,6 +340,7 @@ export const COUNTRY_TIME_ZONES: Readonly<Record<string, string>> = {
     エチオピア: "Africa/Addis_Ababa",
     ナミビア: "Africa/Windhoek",
     南アフリカ: "Africa/Johannesburg",
+    モーリシャス: "Indian/Mauritius",
     // 米州
     キューバ: "America/Havana",
     ジャマイカ: "America/Jamaica",
