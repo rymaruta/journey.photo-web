@@ -120,15 +120,32 @@ export function buildSpotBodies(spots: readonly Spot[], samplesFile?: Readonly<S
     });
 }
 
-/** 実際に配る本文 */
-export function spotBodies(): SpotBody[] {
-    return buildSpotBodies(SPOTS);
+/**
+ * 実際に配る本文。**1回だけ作る**（台帳は起動の間に変わらない）。
+ *
+ * 2026-12-22: `spotBodyJson` が1件返すたびに全件を作り直していて、本番のビルド（7,250 件）が
+ * 件数の2乗で遅くなっていた（1件 約0.3 秒）。綴りから引く表も一緒に持つ
+ */
+let bodiesCache: SpotBody[] | undefined;
+let bodyBySlugCache: Map<string, SpotBody> | undefined;
+export function spotBodies(): readonly SpotBody[] {
+    bodiesCache ??= buildSpotBodies(SPOTS);
+    return bodiesCache;
+}
+
+function spotBodyOf(slug: string): SpotBody | undefined {
+    if (!bodyBySlugCache) {
+        const bySlug = new Map<string, SpotBody>();
+        // 同じ綴りが2件あれば先の行（前の `find` と同じ）
+        for (const b of spotBodies()) if (!bySlug.has(b.slug)) bySlug.set(b.slug, b);
+        bodyBySlugCache = bySlug;
+    }
+    return bodyBySlugCache.get(slug);
 }
 
 /** ファイル名（`<slug>.json`）から配る文字列。無ければ undefined。**minify** */
 export function spotBodyJson(file: string): string | undefined {
     if (!file.endsWith(".json")) return undefined;
-    const slug = file.slice(0, -".json".length);
-    const body = spotBodies().find((b) => b.slug === slug);
+    const body = spotBodyOf(file.slice(0, -".json".length));
     return body ? JSON.stringify(body) : undefined;
 }
