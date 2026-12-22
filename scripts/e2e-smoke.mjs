@@ -1583,14 +1583,22 @@ async function runHomeMapChecks(browser, eng) {
         await page.locator('[data-chip="全国"]').tap();
         await sleep(500);
         let stopped = 0, total = 0;
-        for (let trial = 0; trial < 3; trial++) {
+        // 数えるのは**指が触れる直前まで送りが続いていた回だけ**。機械が混むと、触れる前に惰性が止まってふつうの
+        // タップになり、地方が開くのが正しい（それを失敗と数えて、関係のない変更の検査を止めていた・2026-12-22）。
+        // 続いていた回を 3 回ぶん集める（最大 9 回試す。1 回も作れなければ下の total >= 1 で落ちる）
+        for (let trial = 0; trial < 9 && total < 3; trial++) {
             await page.evaluate(() => window.scrollTo(0, 0)); await sleep(300);
             const mapY = await page.evaluate(() => document.querySelector('[data-testid="home-japan-map-wrap"]').getBoundingClientRect().top + scrollY);
             await page.evaluate((v) => window.scrollTo(0, v), Math.max(0, mapY - 900)); await sleep(300);
             await touch("touchStart", [[195, 720]]);
             for (let k = 1; k <= 12; k++) { await touch("touchMove", [[195, 720 - k * 28]]); await sleep(8); }
             await touch("touchEnd", []);
-            await sleep(60 + trial * 40);
+            await sleep(60 + (trial % 3) * 40);
+            const moving = await page.evaluate(() => new Promise((done) => {
+                const y = scrollY;
+                requestAnimationFrame(() => requestAnimationFrame(() => done(Math.abs(scrollY - y) > 1)));
+            }));
+            if (!moving) continue;
             const mp = await page.evaluate(() => { const r = document.querySelector('[data-testid="home-japan-map-wrap"]').getBoundingClientRect(); return [r.top, r.bottom]; });
             const ty = Math.min(Math.max(mp[0] + 200, 120), 700);
             if (!(ty > mp[0] && ty < mp[1])) continue;
