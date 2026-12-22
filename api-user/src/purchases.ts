@@ -55,7 +55,7 @@
  *   - それ以外 → 捨てる（POST は書かずに 200＝今のプロフィールを返す。アプリは取引を終える）
  * - 持ち主（か token の無い）の、効いている、より新しい取引の知らせは、行の鍵を進める
  */
-import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
+import type { APIGatewayProxyEventV2, APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject, decodeBody } from "./http";
 import {
     AppStoreSignatureError, appAccountTokenFor, proProductIds, readAppStoreConfig, renewalFacts,
@@ -317,9 +317,11 @@ export const appStoreNotification: APIGatewayProxyHandlerV2 = async (event) => {
  * 500 を値で返すと Lambda の `Errors` に数えられず、課金の反映が止まってもアラームが鳴らなかった。
  * 投げても API Gateway は 500 を返すので、Apple が送り直すのは同じ。400（署名が違う）はいたずらでも起きるので投げない
  */
-export const appStoreNotificationHook: APIGatewayProxyHandlerV2 = async (event, context, callback) => {
-    const res = await appStoreNotification(event, context, callback) ?? ok();
-    const status = typeof res === "object" ? res.statusCode ?? 200 : 200;
-    if (status >= 500) throw new Error(`appStoreNotification: ${status} を返しました（理由はこの上のログ）`);
+type NotificationResult = ReturnType<typeof ok>;
+// 🔴 引数は event だけ。`callback` まで3つ並べると、Lambda（Node 24 から）は古い callback 形式の関数と見なして
+// 呼ぶ前に断り、全部の知らせが 500 になる（2026-12-22 に staging で踏んだ・`lambdaHandlerArity.test.ts` が見張る）
+export const appStoreNotificationHook = async (event: APIGatewayProxyEventV2): Promise<NotificationResult> => {
+    const res = await (appStoreNotification as unknown as (e: APIGatewayProxyEventV2) => Promise<NotificationResult>)(event);
+    if (res.statusCode >= 500) throw new Error(`appStoreNotification: ${res.statusCode} を返しました（理由はこの上のログ）`);
     return res;
 };

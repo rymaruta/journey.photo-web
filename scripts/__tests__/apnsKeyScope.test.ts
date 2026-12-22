@@ -99,7 +99,7 @@ const sendsPush = (handler: string) =>
         && /\bpushNightSummary\s*\(/.test(readFileSync(resolve(ROOT, "api-user/src/nightSummary.ts"), "utf8")))
     // App Store の知らせの受け口（2026-12-22）。入口（`…Hook`）は 5xx を投げに替えるだけで、中身は `appStoreNotification`
     || (handler === "src/purchases.appStoreNotificationHook"
-        && /\bappStoreNotification\s*\(/.test(handlerBody("api-user", handler))
+        && /\bappStoreNotification\b/.test(handlerBody("api-user", handler))
         && /\bapplyToProfile\s*\(/.test(handlerBody("api-user", "src/purchases.appStoreNotification")))
     // 「Apple でサインイン」「Google でログイン」（札 journey.photo-ios#601・#715）: メールで自動で結んだときの知らせは、
     // 知らせだけの関数（`federatedNotice.ts` の `linkNoticeHandler`）が `sendPush` で送る（サインインの口は鍵を持たない）
