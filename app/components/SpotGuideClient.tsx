@@ -246,7 +246,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
         <main className="min-h-screen text-white bg-bg">
             {/* ── 1. 上の写真（代表写真と作例を横に送れる列・2026-12-02 判断・`SpotHero`）───────────
                 代表写真が無く作例も無ければ、名前と地域を主役にした地図の形（owner「無関係な写真で埋めない」）。
-                🔴 PC は 12:5・上限 min(62vh, 520px)（スマホの形を横に引き伸ばさない・owner）。出典は写真の箱の下 */}
+                🔴 PC は 12:5・高さの上限は `SpotHero` の `HERO_MAX_H`（スマホの形を横に引き伸ばさない・owner）。出典は写真の箱の下 */}
             <SpotHero spot={spot} region={region} isJa={isJa} samples={samples}
                       cover={mapHero ? undefined : cover} showCoverCredit={!mapHero && needsVisibleCredit(spot)}
                       onSamplesGone={(urls) => setGoneSamples((prev) => addNew(prev, urls))} />
