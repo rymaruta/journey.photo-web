@@ -218,14 +218,17 @@ export function anyBlockedText(...values: unknown[]): boolean {
 export const CONTENT_REJECTED_CODE = "content_rejected";
 export const CONTENT_REJECTED_MESSAGE = "不適切な言葉が含まれているため、保存できませんでした。言葉を変えてもう一度お試しください";
 
+/** `sanitizeExif` が文字のまま保存する欄。画面が送るのは数字や機種名だが、口としては100字までの自由な文を書ける */
+const EXIF_TEXT_KEYS = ["camera", "lens", "aperture", "exposure", "focalLength", "whiteBalance", "imageSize", "dateTimeOriginal"];
+
 /**
- * 写真の `exif` のうち、言葉の判定に渡す値（カメラとレンズ。どちらも自由な文で、写真の頁に出る）。
+ * 写真の `exif` のうち、言葉の判定に渡す値（文字の欄の全部。写真の頁に出る）。
  * **`stored` から変わった項目だけ**を返す（保存済みの文で、関係の無い保存まで断らない）。新しい保存では `stored` を渡さない。
  * `next` は保存する形（`sanitizeExif` のあと）を渡す
  */
 export function changedExifText(next: unknown, stored?: unknown): string[] {
     const at = (v: unknown, k: string): unknown => (v && typeof v === "object" ? (v as Record<string, unknown>)[k] : undefined);
-    return ["camera", "lens"]
+    return EXIF_TEXT_KEYS
         .map((k) => [at(next, k), at(stored, k)])
         .filter((p): p is [string, unknown] => typeof p[0] === "string" && p[0] !== p[1])
         .map(([v]) => v);
