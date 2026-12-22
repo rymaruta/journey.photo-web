@@ -243,6 +243,37 @@ describe("SpotPostJoin の1行の形", () => {
         expect(second.defaultPrevented).toBe(false);
     });
 
+    it("🔴 押した回数を first_photo_tap で数える: 段を開いた1回だけ（もう1回・段の中のボタンは数えない）。観光スポットの名前は送らない", async () => {
+        const gtag = vi.fn();
+        (window as unknown as { gtag?: unknown }).gtag = gtag;
+        try {
+            row();
+            const link = screen.getByRole("link", { name: "最初の1枚を載せる" });
+            await waitFor(() => expect(link.getAttribute("aria-expanded")).toBe("false"));
+            const sent = () => gtag.mock.calls.filter((c) => c[1] === "first_photo_tap").map((c) => c[2]);
+            expect(sent()).toEqual([]);
+            fireEvent.click(link);
+            fireEvent.click(link);
+            fireEvent.click(screen.getByTestId("spot-post-join-email"));
+            expect(sent()).toEqual([{ placement: "spot", landing_type: expect.any(String) }]);
+        } finally {
+            delete (window as unknown as { gtag?: unknown }).gtag;
+        }
+    });
+
+    it("ログインしている人が押しても first_photo_tap を1回（そのまま投稿の画面へ）", () => {
+        const gtag = vi.fn();
+        (window as unknown as { gtag?: unknown }).gtag = gtag;
+        auth.isAuthenticated = true;
+        try {
+            row();
+            fireEvent.click(screen.getByRole("link", { name: "最初の1枚を載せる" }));
+            expect(gtag.mock.calls.filter((c) => c[1] === "first_photo_tap")).toHaveLength(1);
+        } finally {
+            delete (window as unknown as { gtag?: unknown }).gtag;
+        }
+    });
+
     it("Apple の部品の読み込みが段を開いたあとに終わっても、終わった時点で止まり先を「Apple で続ける」へ移す", async () => {
         // 2026-12-02: 開いた瞬間はまだ押せない（disabled）ので止まり先を移せず、body に残っていた（CI で時々落ちた）
         script.hold();
