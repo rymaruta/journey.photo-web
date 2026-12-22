@@ -294,7 +294,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                     {/* みんなの「行きたい」（2026-11-11・撮影スポットを払うの②）。今月の数が10以上のときだけ */}
                     {verified && <SpotWantsLine slug={spot.slug} />}
                     {(spot.reading || spot.nameEn) && (
-                        <p className="m-0 mt-1 text-white/60" style={{ fontSize: "14px", lineHeight: "20px" }}>
+                        <p className="m-0 mt-1 text-white/60 wrap-anywhere" style={{ fontSize: "14px", lineHeight: "20px" }}>
                             {[spot.reading, spot.nameEn].filter(Boolean).map((x, i) => (
                                 <span key={i} className={i > 0 ? "ml-2" : undefined}>{x}</span>
                             ))}
@@ -622,7 +622,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                         {/* **AI 照合の行は出典を書く**（owner の委任・2026-09-26）。
                             「運営が確かめた」とは名乗らない */}
                         {aiChecked && (
-                            <p className="m-0 mt-5 text-white/60" style={{ fontSize: "12px", lineHeight: "17px" }}>
+                            <p className="m-0 mt-5 text-white/60 wrap-anywhere" style={{ fontSize: "12px", lineHeight: "17px" }}>
                                 {isJa ? "出典: " : "Source: "}
                                 {aiChecked.sources.map((s, i) => (
                                     <React.Fragment key={s.url}>
