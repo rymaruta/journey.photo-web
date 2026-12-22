@@ -17,9 +17,10 @@ describe("20スポットの旅", () => {
 
     it("応募の決まりの数は設定と同じ", () => {
         const all = spotTourRules().map((r) => r.p).join("");
-        expect(all).toContain(`${SPOT_TOUR.goal}か所で1口`);
-        expect(all).toContain(`1人${SPOT_TOUR.maxEntries}口まで`);
-        expect(all).toContain(`${SPOT_TOUR.winners}人が当たり`);
+        expect(all).toContain(`${SPOT_TOUR.goal}か所そろえた人の中から、${SPOT_TOUR.winners}人`);
+        // 1人1口。口数が増える決まりを書かない
+        expect(all).toContain("1人1口");
+        expect(all + readFileSync("app/spot-tour/page.tsx", "utf8")).not.toMatch(/口.{0,4}増え|もう1口/);
     });
 
     it("Amazon の決まった書き方と注記2点を守る", () => {

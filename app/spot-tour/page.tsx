@@ -26,8 +26,8 @@ const OUTLINE = "inline-flex items-center justify-center min-h-[50px] px-7 round
 
 const STEPS = [
     { h: "写真を投稿する", p: "投稿の画面で、撮った観光スポットを選びます。" },
-    { h: `${T.goal}か所そろえる`, p: `そろうと、自動で抽選に入ります。${T.bonusGoal}か所まで進むと、もう1口増えます。` },
-    { h: "まだ写真がない場所を探す", p: "その場所の最初の1枚を投稿すると、抽選が1口増えます。" },
+    { h: `${T.goal}か所そろえる`, p: "そろうと、自動で抽選に入ります。応募のボタンはありません。1人1口です。" },
+    { h: "まだ写真がない場所を探す", p: "あなたの写真が、その場所の最初の1枚になります。" },
 ];
 
 export default async function TenSpotsPage() {
