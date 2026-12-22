@@ -314,7 +314,6 @@ describe("網: 画面に出る文字列（app と lib）", () => {
         const hits: Hit[] = [];
         for (const f of files) {
             if (!f.endsWith(".tsx")) continue;
-            const src = fs.readFileSync(f, "utf8");
             const sf = parse(f);
             const walk = (n: ts.Node) => {
                 // <X eyebrow="PHOTO SPOTS" /> と <X eyebrow={"LIGHT"} />、<X eyebrow={isJa ? "LIGHT" : "LIGHT"} />（日本語の側）
