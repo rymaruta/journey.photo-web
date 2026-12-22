@@ -225,10 +225,10 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // **presign が3か所あったのと同じで、ここだけ抜けていた。**
         // おすすめの出し入れもトップの静的HTMLに焼かれる（今週の5枚と大きな写真）。非公開の写真は載らないので数えない
         const featuredShows = featuredChanged && (fields.published ?? photo.published) !== false;
-        const dispatched = (visibilityChanged || metaChanged || featuredShows)
-            ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true })
-            : false;
         const hiding = visibilityChanged && fields.published === false;
+        const dispatched = (visibilityChanged || metaChanged || featuredShows)
+            ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true, cleanup: hiding || metaRemoved })
+            : false;
         if (hiding && !dispatched) {
             try {
                 // `updatePhotoFields` を通す（`attribute_exists(id)` 付き。

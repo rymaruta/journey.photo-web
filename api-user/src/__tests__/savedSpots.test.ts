@@ -141,16 +141,35 @@ describe("保存する（POST /user/spots）", () => {
         expect(res.statusCode).toBe(503);
     });
 
-    // 上限で切るのは `updateUserList` の仕事だが、**応答が返す一覧も
-    // 切れていること**を見る（画面が保存されていない場所を出さない）
-    it("上限を超えたら古い方が落ち、応答も切れている", async () => {
+    // 2026-12-22: 前は一番古い場所を黙って落とし、画面には「入れました」と出ていた
+    it("いっぱいなら断り、何も書かない（一番古い場所を落とさない）", async () => {
         const full = Array.from({ length: SAVED_SPOTS_MAX }, (_, i) => `s${i}`);
-        mockDdbSend.mockResolvedValueOnce({ Item: { list: full, rev: 1 } }).mockResolvedValueOnce({});
+        mockDdbSend.mockResolvedValueOnce({ Item: { list: full, rev: 1 } });
         const res = await run(saveSpot, ev("u1", { body: JSON.stringify({ slug: "新" }) }));
-        const body = JSON.parse(res.body) as { slugs: string[] };
-        expect(body.slugs).toHaveLength(SAVED_SPOTS_MAX);
-        expect(body.slugs[0]).toBe("新");
-        expect(body.slugs).not.toContain(`s${SAVED_SPOTS_MAX - 1}`);
+        expect(res.statusCode).toBe(409);
+        expect(JSON.parse(res.body).error ?? JSON.parse(res.body).message).toContain(`${SAVED_SPOTS_MAX}か所まで`);
+        expect(mockDdbSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("いっぱいでも、もう入っている場所は今までどおり成功", async () => {
+        const full = Array.from({ length: SAVED_SPOTS_MAX }, (_, i) => `s${i}`);
+        mockDdbSend.mockResolvedValueOnce({ Item: { list: full, rev: 1 } });
+        const res = await run(saveSpot, ev("u1", { body: JSON.stringify({ slug: "s499" }) }));
+        expect(res.statusCode).toBe(200);
+    });
+
+    // 外す要求より足す要求が先に着いた回: 1回目の読みはいっぱい、書き込みが競合して読み直すと空いている、の逆順も含む
+    it("あと1つなら入り、競合で読み直したときは読み直した数で決める", async () => {
+        const almost = Array.from({ length: SAVED_SPOTS_MAX - 1 }, (_, i) => `s${i}`);
+        mockDdbSend
+            .mockResolvedValueOnce({ Item: { list: almost, rev: 1 } })
+            .mockRejectedValueOnce(condFail())
+            .mockResolvedValueOnce({ Item: { list: [...almost, "別の端末"], rev: 2 } });
+        const res = await run(saveSpot, ev("u1", { body: JSON.stringify({ slug: "新" }) }));
+        expect(res.statusCode, "別の端末でいっぱいになっていたのに入れている").toBe(409);
+        mockDdbSend.mockReset().mockResolvedValueOnce({ Item: { list: almost, rev: 1 } }).mockResolvedValueOnce({});
+        const ok = await run(saveSpot, ev("u1", { body: JSON.stringify({ slug: "新" }) }));
+        expect(ok.statusCode).toBe(200);
         expect((putInput(1).Item as { list: string[] }).list).toHaveLength(SAVED_SPOTS_MAX);
     });
 });
