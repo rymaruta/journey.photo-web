@@ -49,7 +49,7 @@ const authed = (body: unknown, uid = ME) => ({
 }) as never;
 const anon = (body: unknown, ip = "198.51.100.7") => ({ body: JSON.stringify(body), requestContext: { http: { sourceIp: ip } } }) as never;
 const call = async (h: typeof sendFeedback | typeof sendFeedbackPublic, ev: never) =>
-    (await (h as (e: never, c: never, cb: never) => Promise<{ statusCode: number; body: string }>)(ev, {} as never, (() => undefined) as never));
+    (await (h as (e: never, c: never, cb: never) => Promise<{ statusCode: number; headers?: Record<string, string>; body: string }>)(ev, {} as never, (() => undefined) as never));
 const bodyOf = (r: { body: string }) => JSON.parse(r.body) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const put = () => calls.find((c) => c.cmd === "PutCommand")!.input;
 const update = () => calls.find((c) => c.cmd === "UpdateCommand")!.input;
@@ -116,6 +116,12 @@ describe("ログインした人（POST /user/feedback）", () => {
         expect(u.ExpressionAttributeValues[":idl"]).toEqual([DRAFT]);
         expect(u.ConditionExpression).toContain("#t < :maxTotal");
         expect(u.ConditionExpression).toContain("#w < :maxWho");
+    });
+
+    it("写真の署名つき URL を返す答えは、共有キャッシュに載せない", async () => {
+        const r = await call(sendFeedback, authed({ id: DRAFT, text: "a", photo: { contentType: "image/jpeg", size: 2048 } }));
+        expect(bodyOf(r).upload.url).toBeTruthy();
+        expect(r.headers).toStrictEqual({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
     });
 
     it("退会した本人は通さない（liveCaller の 410 をそのまま返し、何も書かない）", async () => {

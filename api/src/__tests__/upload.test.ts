@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { shaped } from "../../../api-user/src/__tests__/fixtures/responseShape";
+import { shaped, JSON_NO_STORE } from "../../../api-user/src/__tests__/fixtures/responseShape";
 import { readFileSync } from "fs";
 import path from "path";
 
@@ -37,7 +37,7 @@ const { presignedUrl, savePhoto, isOwnUploadUrl } = await import("../upload");
 
 type Result = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (h: unknown, e: unknown): Promise<Result> => (shaped(h, API_RULES) as any)(e);
+const invoke = (h: unknown, e: unknown): Promise<Result> => (shaped(h, h === presignedUrl ? { ...API_RULES, ok: JSON_NO_STORE } : API_RULES) as any)(e);
 
 /**
  * `fileSize` は既定で入れる。**必須にした**ので（省くと `ContentLength` の
@@ -331,5 +331,34 @@ describe("応答の形", () => {
 
     it("管理者でなければ 403", async () => {
         expect(await invoke(presignedUrl, ev({ fileName: "a.jpg", fileType: "image/jpeg" }, "user"))).toStrictEqual(err(403, "管理者権限が必要です"));
+    });
+});
+
+// ひどい言葉は保存しない（`photosMutate.ts` と同じ判定・札 journey.photo-ios#832）。管理者も見る
+describe("savePhoto: ひどい言葉は保存しない", () => {
+    const base = { key: "uploads/a.jpg", publicUrl: "https://cdn.example.com/uploads/a.jpg" };
+    const bad = "死ね";
+    it.each([
+        ["title", { ja: bad, en: "" }],
+        ["description", { ja: ["きれいな夕日", bad] }],
+        ["location", bad],
+        ["category", bad],
+        ["tags", ["夕日", bad]],
+        ["exif", { camera: bad }],
+        ["exif", { lens: bad }],
+    ])("%s は 400 content_rejected で、書かない", async (key, value) => {
+        const res = await invoke(savePhoto, ev({ ...base, [key]: value }));
+        expect(res.statusCode).toBe(400);
+        expect(JSON.parse(res.body)).toMatchObject({ code: "content_rejected", matched: bad });
+        expect(mockPutPhoto).not.toHaveBeenCalled();
+    });
+
+    it("ふつうの言葉とふつうの機材名は通す", async () => {
+        const res = await invoke(savePhoto, ev({
+            ...base, title: { ja: "キレイ プールの夕日", en: "" },
+            exif: { camera: "SONY ILCE-7M5", lens: "FE 24-70mm F2.8 GM II" },
+        }));
+        expect(res.statusCode).toBe(200);
+        expect(mockPutPhoto).toHaveBeenCalledTimes(1);
     });
 });

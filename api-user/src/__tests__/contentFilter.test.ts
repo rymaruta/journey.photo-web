@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import TERMS from "../data/blockedTerms.json";
 import {
-    containsBlockedText, anyBlockedText, normalize, rejectBlockedText, BLOCKED_TERM_COUNTS,
+    containsBlockedText, anyBlockedText, normalize, rejectBlockedText, BLOCKED_TERM_COUNTS, changedExifText,
     CONTENT_REJECTED_CODE, findBlockedText, findBlockedTextIn, joinSpacedLetters,
 } from "../contentFilter";
+import { sanitizeExif } from "../sanitize";
 
 /**
  * 投稿の前の言葉の判定（App Store の審査 1.2・`contentFilter.ts`）。
@@ -244,6 +247,30 @@ describe("anyBlockedText は入れ子の値を見る", () => {
         expect(anyBlockedText(["京都", "死ね"])).toBe(true);
         expect(anyBlockedText({ ja: "夕日", en: "fuck" })).toBe(true);
         expect(anyBlockedText([{ text: "ok" }, { question: "どっち？", options: ["a", "kys"] }])).toBe(true);
+    });
+});
+
+describe("exif の文字の欄", () => {
+    it("`sanitizeExif` が文字で保存する欄は全部見る（欄を足して、こちらを忘れない）", () => {
+        const src = readFileSync(join(__dirname, "../sanitize.ts"), "utf8");
+        const keys = JSON.parse(`[${src.match(/export function sanitizeExif[\s\S]*?for \(const k of \[([^\]]+)\]/)![1]}]`) as string[];
+        expect(keys.length).toBeGreaterThan(5);
+        expect(changedExifText(sanitizeExif(Object.fromEntries(keys.map((k) => [k, k]))))).toEqual(keys);
+    });
+    it("変わった欄だけを返す（数の欄と、消した欄は見ない）", () => {
+        expect(changedExifText({ camera: "a", lens: "b", iso: 100, aperture: "c" })).toEqual(["a", "b", "c"]);
+        expect(changedExifText({ camera: "a", lens: "b" }, { camera: "a", lens: "x" })).toEqual(["b"]);
+        expect(changedExifText({ camera: "a" }, { camera: "a", lens: "x" })).toEqual([]);
+        expect(changedExifText(undefined, { camera: "a" })).toEqual([]);
+        expect(changedExifText(null)).toEqual([]);
+    });
+    it("実際の機材名と撮影の値は当たらない", () => {
+        for (const v of ["SONY ILCE-7M5", "Hasselblad Hasselblad X2D II 100C", "Apple iPhone 14 Pro", "NIKON CORPORATION NIKON Z 6_2",
+            "Canon EOS R5m2", "FUJIFILM X100VI", "RICOH GR III", "Leica Q3 43", "OLYMPUS E-M1MarkIII", "XCD 35-100E@75",
+            "E 28-200mm F2.8-5.6 A071", "SIGMA 28-70mm F2.8 DG DN | Contemporary 021", "iPhone 14 Pro back triple camera 6.86mm f/1.78",
+            "f/1.8", "1/250", "35mm", "Auto", "Manual", "オート", "6000x4000", "2026-12-22T09:00:00", "2026:12:22 09:00:00"]) {
+            expect(rejectBlockedText(v), v).toBeNull();
+        }
     });
 });
 

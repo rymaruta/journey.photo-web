@@ -166,7 +166,15 @@ describe("ワークフローに配線されている", () => {
  */
 describe("管理APIが読む api-user/ のファイルは SHARED に在る", () => {
     const ROOT = join(__dirname, "..", "..");
-    const IMPORT = /^\s*import\s+(?!type\b)[^;]*?from\s+["']([^"']+)["']/gm;
+    /**
+     * 読む先を拾う形: `import … from "x"`、`export … from "x"`、`import "x"`、`import("x")`。
+     * 型だけの文（`import type` と `export type`）は配る物に入らないので辿らない
+     */
+    const FROM = /^\s*(?:import|export)\s+(?!type\b)[^;]*?from\s+["']([^"']+)["']/gm;
+    const SIDE_EFFECT = /^\s*import\s+["']([^"']+)["']/gm;
+    const DYNAMIC = /\bimport\(\s*["']([^"']+)["']\s*\)/g;
+    const importsOf = (src: string): string[] =>
+        [FROM, SIDE_EFFECT, DYNAMIC].flatMap((re) => [...src.matchAll(re)].map((m) => m[1]));
 
     /** `api/src` の本体（試験を除く）から `api-user/` へ出る import を辿り、着いたファイルを集める */
     const reached = (() => {
@@ -176,9 +184,9 @@ describe("管理APIが読む api-user/ のファイルは SHARED に在る", () 
             if (seen.has(rel)) return;
             seen.add(rel);
             if (!file.endsWith(".ts")) return;
-            for (const m of readFileSync(file, "utf8").matchAll(IMPORT)) {
-                if (!m[1].startsWith(".")) continue;
-                const base = join(file, "..", m[1]);
+            for (const spec of importsOf(readFileSync(file, "utf8"))) {
+                if (!spec.startsWith(".")) continue;
+                const base = join(file, "..", spec);
                 const target = [base, `${base}.ts`].find((p) => {
                     try { return readFileSync(p) && true; } catch { return false; }
                 });
@@ -191,6 +199,18 @@ describe("管理APIが読む api-user/ のファイルは SHARED に在る", () 
         }
         return [...seen].filter((p) => p.startsWith("api-user/"));
     })();
+
+    it("読む先を、書き方の違いで見落とさない", () => {
+        expect(importsOf('import { a } from "./a";')).toEqual(["./a"]);
+        expect(importsOf('import {\n    a,\n    b,\n} from "./multi";')).toEqual(["./multi"]);
+        expect(importsOf('export { a } from "./b";')).toEqual(["./b"]);
+        expect(importsOf('export * from "./c";')).toEqual(["./c"]);
+        expect(importsOf('const { d } = await import("./d");')).toEqual(["./d"]);
+        expect(importsOf('import "./e";')).toEqual(["./e"]);
+        expect(importsOf('import type { T } from "./t";\nexport type { U } from "./u";')).toEqual([]);
+        // 外から読まない `export` から、次の文の `from` までつながない
+        expect(importsOf('export const x = 1;\nimport { y } from "./y";')).toEqual(["./y"]);
+    });
 
     it("辿れている（photosMutate が contentFilter を読む）", () => {
         expect(reached).toContain("api-user/src/contentFilter.ts");

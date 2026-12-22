@@ -511,16 +511,12 @@ describe("反応の一覧: 閲覧者とリアクション・返信のタブ", ()
 /**
  * **名前が中身と食い違わない。**
  *
- * サーバーは絵文字の反応と文字の返信を**1つの文書**に入れ、`replyCount` も
- * 両方を数える（`api-user/src/storyReplies.ts`）。画面でそれを「リアクション」
- * とだけ呼ぶと、開いて文字の返信が並ぶ。「返信」とだけ呼ぶと、♡ だけの
- * N 件を「返信 N件」と言う。**どちらも嘘**なので、名前も数も両方を指す。
- *
- * ここは owner の指示（2026-09-22・PM 経由）「嘘の名前を付けないこと」の
- * 見張り。**サーバーの形を変えずに画面だけ正直にする**という判断なので、
- * 分けたくなったら `replyCount` を2つにするところから始めること。
+ * 種類ごとの数（`reactionCount`）が**無い**応答——古いサーバーの控え、返信の文書を読めなかった回——では、
+ * 分かるのは絵文字の反応と文字の返信の合計（`replyCount`）だけ。それを「リアクション」とだけ呼ぶと、
+ * 開いて文字の返信が並ぶ。「返信」とだけ呼ぶと、♡ だけの N 件を「返信 N件」と言う。
+ * **どちらも嘘**なので、名前も数も両方を指す。
  */
-describe("リアクション・返信: 名前と数が中身と一致する", () => {
+describe("種類ごとの数が無い応答: 名前と数が中身と一致する", () => {
     /** 絵文字の反応1件と文字の返信1件。`replyCount` はサーバー同様その合計 */
     const MIXED = [
         { id: "r1", uid: "u2", name: "友人", emoji: "❤️", t: "2026-07-04T10:30:00Z" },
@@ -584,5 +580,94 @@ describe("リアクション・返信: 名前と数が中身と一致する", ()
         );
         await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
         expect(await screen.findByText("まだリアクションも返信もありません")).toBeInTheDocument();
+    });
+});
+
+// iOS と同じ分け方（journey.photo-ios#780）: 足元とタブは「見た人」「リアクション N」、文字の返信は「返信 N」
+describe("種類ごとの数がある応答: リアクションと返信を分ける", () => {
+    const ROWS = [
+        { id: "r4", uid: "u2", name: "友人", emoji: "😂", t: "2026-07-04T10:50:00Z" },
+        { id: "r3", uid: "u3", name: "同僚", text: "きれい！", t: "2026-07-04T10:40:00Z" },
+        { id: "r2", uid: "u2", name: "友人", emoji: "❤️", t: "2026-07-04T10:30:00Z" },
+        { id: "r1", uid: "u4", name: "先輩", emoji: "👏", t: "2026-07-04T10:20:00Z" },
+    ];
+    const open = (counts: Record<string, number>, items: unknown[] = ROWS, locale: "ja" | "en" = "ja", ok = true) => {
+        mockUserFetch.mockImplementation((path: string) =>
+            Promise.resolve(String(path).includes("/viewers")
+                ? viewersOf(["旅子"])
+                : { ok, json: async () => ({ items, count: items.length }) }));
+        return render(
+            <StoryViewer
+                groups={[{
+                    userId: "me", displayName: "自分",
+                    items: [{
+                        id: "s1", src: "https://cdn/x/a.jpg", userId: "me", ...counts,
+                        createdAt: "2026-07-04T10:00:00Z", expiresAt: "2099-07-05T10:00:00Z",
+                    }],
+                }] as unknown as StoryGroup[]}
+                initialGroupIndex={0} locale={locale} isAuthenticated
+                ownUserId="me" onSeen={() => { /* noop */ }} onClose={() => { /* noop */ }} />,
+        );
+    };
+    const COUNTS = { replyCount: 4, reactionCount: 2, textReplyCount: 1 };
+    const tabTexts = () => screen.getAllByRole("tab").map((t) => t.textContent);
+
+    it("足元は「リアクション N」と「返信 N」。合計の入口は出さない", async () => {
+        open(COUNTS);
+        expect((await screen.findByLabelText("届いたリアクションを見る")).textContent).toBe("リアクション 2");
+        expect(screen.getByLabelText("届いた返信を見る").textContent).toBe("返信 1");
+        expect(screen.queryByLabelText("届いたリアクションと返信を見る")).toBeNull();
+    });
+
+    it("リアクションのタブは1人1行で、文字の返信を混ぜない。返信のタブは文字だけ", async () => {
+        open(COUNTS);
+        await userEvent.click(await screen.findByLabelText("届いたリアクションを見る"));
+        expect(await screen.findByText("😂")).toBeInTheDocument();
+        expect(screen.getByText("👏")).toBeInTheDocument();
+        expect(screen.queryByText("❤️"), "同じ人を2行に出している").toBeNull();
+        expect(screen.queryByText("きれい！")).toBeNull();
+        expect(tabTexts()).toEqual(["見た人1", "リアクション2", "返信1"]);
+
+        await userEvent.click(screen.getByRole("tab", { name: /^返信/ }));
+        expect(screen.getByRole("tab", { name: /^返信/ })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByText("きれい！")).toBeInTheDocument();
+        expect(screen.queryByText("😂")).toBeNull();
+    });
+
+    it("返信の入口からは、返信のタブで開く", async () => {
+        open(COUNTS);
+        await userEvent.click(await screen.findByLabelText("届いた返信を見る"));
+        expect(screen.getByRole("tab", { name: /^返信/ })).toHaveAttribute("aria-selected", "true");
+        expect(await screen.findByText("きれい！")).toBeInTheDocument();
+    });
+
+    it("0件の側は入口を出さない", async () => {
+        open({ replyCount: 1, reactionCount: 1, textReplyCount: 0 });
+        expect(await screen.findByLabelText("届いたリアクションを見る")).toBeInTheDocument();
+        expect(screen.queryByLabelText("届いた返信を見る")).toBeNull();
+    });
+
+    it("1件も届いていなければ入口は出さず、タブは分けたまま0と言う", async () => {
+        open({}, []);
+        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        expect(tabTexts()).toEqual(["見た人1", "リアクション0", "返信0"]);
+        expect(screen.queryByLabelText(/届いた/)).toBeNull();
+        await userEvent.click(screen.getByRole("tab", { name: /^リアクション/ }));
+        expect(await screen.findByText("まだリアクションはありません")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("tab", { name: /^返信/ }));
+        expect(screen.getByText("まだ返信はありません")).toBeInTheDocument();
+    });
+
+    it("読み込めなければ「0件」と言わない", async () => {
+        open(COUNTS, [], "ja", false);
+        await userEvent.click(await screen.findByLabelText("届いた返信を見る"));
+        expect(await screen.findByText("返信を読み込めませんでした")).toBeInTheDocument();
+        expect(screen.queryByText("まだ返信はありません")).toBeNull();
+    });
+
+    it("英語は1件なら単数", async () => {
+        open({ replyCount: 3, reactionCount: 1, textReplyCount: 2 }, ROWS, "en");
+        expect((await screen.findByLabelText("Reactions")).textContent).toBe("1 reaction");
+        expect(screen.getByLabelText("Replies").textContent).toBe("2 replies");
     });
 });

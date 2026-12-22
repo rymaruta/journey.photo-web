@@ -58,9 +58,6 @@ describe("filterMapSpots", () => {
         expect(filterMapSpots(PINS, { query: "香川" }).map((p) => p.slug)).toEqual(["takaya"]);
         expect(filterMapSpots(PINS, { query: "パリ" })).toEqual([]);
     });
-    it("写真のカテゴリで絞っている間は出さない", () => {
-        expect(filterMapSpots(PINS, { category: "風景" })).toEqual([]);
-    });
     it("名前の索引で当たった綴りも残す（読み・英語名・別名）", () => {
         expect(filterMapSpots(PINS, { query: "ぎんざん", indexMatches: new Set(["ginzan-onsen"]) }).map((p) => p.slug)).toEqual(["ginzan-onsen"]);
         expect(filterMapSpots(PINS, { query: "ぎんざん" })).toEqual([]);

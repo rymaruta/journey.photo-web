@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
+import { shaped, PROFILE_RULES, PUBLIC_PROFILE_RULES } from "./fixtures/responseShape";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
 // vi.mock は巻き上げられるので、静的な import でもモックが先に効く
 import { updateMyProfile, getMyProfile, getPublicProfile, toPublicProfile } from "../userProfile";
@@ -37,7 +37,7 @@ const update = (body: unknown): Promise<Result> => (shaped(updateMyProfile, PROF
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const getMine = (): Promise<Result> => (shaped(getMyProfile, PROFILE_RULES) as any)(event());
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const getPublic = (userId: string): Promise<Result> => (shaped(getPublicProfile, PROFILE_RULES) as any)({ pathParameters: { userId } });
+const getPublic = (userId: string): Promise<Result> => (shaped(getPublicProfile, PUBLIC_PROFILE_RULES) as any)({ pathParameters: { userId } });
 
 const AT = "2026-10-01T00:00:00.000Z";
 const stored = (over: Record<string, unknown>) =>
