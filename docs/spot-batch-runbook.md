@@ -386,7 +386,7 @@ python3 scripts/spot-batch/o20_record_seen.py --batch 海外第1束   # state/wo
 
 - **新しい国を足すとき直す表**（第13束で23か国を足したときの一覧。どれもテストが見張る）: `state/world-countries.json`・`spotsLedger.test.ts` の `KNOWN_COUNTRIES`・
   `lib/data/spotFeedShards.ts` の `COUNTRY_SHARD_KEYS`・`lib/data/homeSpotEntry.ts` の `CONTINENTS`・`lib/utils/placeName.ts` の `COUNTRIES` と地域名の2つの表・
-  `lib/utils/sunTimes.ts` の `COUNTRY_TIME_ZONES`（時刻帯が1つの国）。そのあと `gen-badge-ledger.ts`・`gen-light-ledger.ts`・`gen-camper-spots.ts` を流して写しを作り直す。
+  `lib/utils/sunTimes.ts` の `COUNTRY_TIME_ZONES`（時刻帯が1つの国）。国名に「・」が入るなら `app/__tests__/wordingRules.test.tsx` の `FOREIGN_NAMES` にも。そのあと `gen-badge-ledger.ts`・`gen-light-ledger.ts`・`gen-camper-spots.ts` を流して写しを作り直す。
   iOS は `WorldRegions.swift`（地域の分け）と `SunTimes.swift`（時刻帯）を、別の PR で足す
 
 ### 15.4 Wikidata の実測（2026-11-29・次に同じ手間をかけないために）
