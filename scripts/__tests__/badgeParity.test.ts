@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PREFECTURES } from "../../lib/data/prefectures";
 import { sunTimes, COUNTRY_TIME_ZONES, spotTimeZone } from "../../lib/utils/sunTimes";
-import { sunriseSunset, PREFECTURE_NAMES } from "../../api-user/src/badges";
+import { sunriseSunset, PREFECTURE_NAMES, BADGE_PLACE_GROUPS, MAINLAND_ENDS } from "../../api-user/src/badges";
+import { PLACE_GROUP_CATEGORIES, placeGroupOf } from "../gen-badge-ledger";
 import LEDGER from "../../api-user/src/data/badgeLedger.json";
 
 /**
@@ -19,7 +20,7 @@ import LEDGER from "../../api-user/src/data/badgeLedger.json";
 type Ledger = {
     prefectures: string[];
     timeZones: string[];
-    spots: [string, string, number, number][];
+    spots: [string, string, number, number, number?][];
     points: [number, number, number][];
     countryTimeZones: Record<string, string>;
 };
@@ -53,7 +54,7 @@ describe("メダルの写し: Web と同じ表・同じ式", () => {
 });
 
 describe("メダルの写し: 台帳（content/spots.json）と食い違っていない", () => {
-    type Row = { spotId?: string; slug?: string; region?: { country?: string; prefecture?: string }; timeZone?: string };
+    type Row = { status?: string; spotId?: string; slug?: string; region?: { country?: string; prefecture?: string }; timeZone?: string; category?: string };
     const ledger = JSON.parse(readFileSync(join(ROOT, "content", "spots.json"), "utf8")) as Row[];
     const byId = new Map(ledger.map((s) => [s.spotId, s]));
 
@@ -64,17 +65,38 @@ describe("メダルの写し: 台帳（content/spots.json）と食い違って�
         expect(new Set(L.points.map((p) => p[2])).size).toBe(47);
     });
 
+    it("場所の分類: 並びの数がサーバーと同じで、どの分類にもスポットがある", () => {
+        expect(PLACE_GROUP_CATEGORIES.length).toBe(BADGE_PLACE_GROUPS.length);
+        expect(BADGE_PLACE_GROUPS[placeGroupOf("山岳")]).toBe("mountain");
+        expect(BADGE_PLACE_GROUPS[placeGroupOf("岬")]).toBe("coast");
+        expect(BADGE_PLACE_GROUPS[placeGroupOf("渓谷")]).toBe("water");
+        expect(BADGE_PLACE_GROUPS[placeGroupOf("島")]).toBe("island");
+        expect(BADGE_PLACE_GROUPS[placeGroupOf("城跡")]).toBe("castle");
+        expect(BADGE_PLACE_GROUPS[placeGroupOf("寺社")]).toBe("shrine");
+        expect(placeGroupOf("公園")).toBe(-1);
+        expect(placeGroupOf(undefined)).toBe(-1);
+        // 虹（30か所）に届くだけの数がある
+        BADGE_PLACE_GROUPS.forEach((g, i) => expect(L.spots.filter((s) => s[4] === i).length, g).toBeGreaterThanOrEqual(30));
+    });
+
+    it("本土の四つの端は、台帳の公開している行", () => {
+        for (const slug of MAINLAND_ENDS) {
+            expect(L.spots.some((s) => s[1] === slug), slug).toBe(true);
+            expect(ledger.find((s) => s.slug === slug), slug).toMatchObject({ status: "published", category: "岬" });
+        }
+    });
+
     it("写しに在るスポットは、台帳の今のスラッグ・県・時刻帯と同じ", () => {
         const wrong: string[] = [];
-        for (const [id, slug, pref, tz] of L.spots) {
+        for (const [id, slug, pref, tz, group = -1] of L.spots) {
             const row = byId.get(id);
             if (!row) continue;   // 台帳から消えた行は見ない（数えられなくなるだけ）
             const country = row.region?.country?.trim() || "日本";
             const wantPref = country === "日本" ? PREFECTURES.findIndex((p) => p.name === row.region?.prefecture) : -1;
             const wantTz = spotTimeZone(row.timeZone ?? null, country);
             const gotTz = tz >= 0 ? L.timeZones[tz] : null;
-            if (row.slug !== slug || wantPref !== pref || wantTz !== gotTz) {
-                wrong.push(`${id}: slug ${slug}→${row.slug} / 県 ${pref}→${wantPref} / 時刻帯 ${gotTz}→${wantTz}`);
+            if (row.slug !== slug || wantPref !== pref || wantTz !== gotTz || placeGroupOf(row.category) !== group) {
+                wrong.push(`${id}: slug ${slug}→${row.slug} / 県 ${pref}→${wantPref} / 時刻帯 ${gotTz}→${wantTz} / 分類 ${group}→${placeGroupOf(row.category)}`);
             }
         }
         expect(wrong, "台帳が変わった。npx tsx scripts/gen-badge-ledger.ts で写しを書き直す").toEqual([]);

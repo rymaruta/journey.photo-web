@@ -1,14 +1,14 @@
 /**
- * メダルの棚（デザインの板 `Shelf.dc.html`「獲得したメダル」）。3列の札に、絵・名前・下の1行。
+ * メダルの棚（デザインの板 `Shelf.dc.html`「獲得したメダル」）。3つの棚板に分け、3列の札に、絵・名前・下の1行。
  * まだのもの（自分の棚だけ）は灰色で薄く置く。
  *
- * 使うのは2か所: 自分の棚（`/user/badges`・下の1行は「あと◯で次」）と、
+ * 使うのは2か所: 自分の棚（`/user/badges`・下の1行は「あと◯で銀」）と、
  * 人の名前の横のメダルから開く一覧（`ProfileNameMarks` の `MedalListDialog`・持っているものだけ）。
  * 行を組むのは `lib/data/badgeShelf.ts`。
  */
 import React from "react";
 import { badgeImage } from "../../lib/data/badges";
-import type { ShelfItem } from "../../lib/data/badgeShelf";
+import { shelfSections, type ShelfItem } from "../../lib/data/badgeShelf";
 
 /**
  * 取った日（その段を初めて取った日）。日付まで・日本時間。
@@ -50,9 +50,31 @@ export function MedalName({ label }: { label: string }) {
     );
 }
 
+/** 3つの棚板（投稿と旅、光と季節、行った場所）。まだのものを並べる自分の棚では、棚板ごとの数も出す */
 export default function MedalShelf({ items, locale }: { items: ShelfItem[]; locale: "ja" | "en" }) {
+    const withCount = items.some((i) => !i.owned);
     return (
-        <ul className="grid grid-cols-3 gap-2.5" data-testid="medal-shelf">
+        <div className="flex flex-col gap-6" data-testid="medal-shelf">
+            {shelfSections(items, locale).map((s) => (
+                <section key={s.id} aria-label={s.title} data-testid="medal-shelf-section">
+                    <div className="mb-2 flex items-baseline justify-between">
+                        <h3 className="text-[13px] font-semibold text-white">{s.title}</h3>
+                        {withCount && (
+                            <span className="text-[12px] text-white/60 tabular-nums">
+                                {s.items.filter((i) => i.owned).length} / {s.items.length}
+                            </span>
+                        )}
+                    </div>
+                    <MedalGrid items={s.items} locale={locale} />
+                </section>
+            ))}
+        </div>
+    );
+}
+
+function MedalGrid({ items, locale }: { items: ShelfItem[]; locale: "ja" | "en" }) {
+    return (
+        <ul className="grid grid-cols-3 gap-2.5">
             {items.map((b) => {
                 // 季節の章で絵の無い年は null → 同じ大きさの空き（並びをそろえる）
                 const src = badgeImage(b.key, b.tier, false);
