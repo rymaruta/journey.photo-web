@@ -28,7 +28,7 @@ vi.mock("node:crypto", async (importOriginal) => {
     };
 });
 
-const { isVisiblePhoto, getRestrictedFeed, stripPrivate } = await import("../restrictedFeed");
+const { isVisiblePhoto, getRestrictedFeed, stripPrivate, MAX_ITEMS, MAX_SCANNED } = await import("../restrictedFeed");
 const { ddb } = await import("../dynamodb");
 const { sanitizeAudience } = await import("../sanitize");
 const { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } = await import("../publicFeed");
@@ -314,6 +314,72 @@ describe("外したあと、次の要求から見えなくなる", () => {
 // **配線の抜けを見る。** 署名の関数を単体で試すだけだと
 // 「関数は在るのに `body` に通していない」を誰も見ない
 // （#134 が `stripPrivate` でまったく同じ穴を指摘している）
+// 2026-12-22: 全員ぶんの新しい 200 枚で切ってから絞っていたので、他人が投稿するたびに古い写真が見えなくなった
+describe("ほかの人の写真がどれだけ多くても、見てよい写真を返す", () => {
+    const ME = "11111111-1111-1111-1111-111111111111";
+    const OWNER = "22222222-2222-2222-2222-222222222222";
+    const CLOSE = "33333333-3333-3333-3333-333333333333";
+    const STRANGER = "44444444-4444-4444-4444-444444444444";
+    const event = { requestContext: { authorizer: { jwt: { claims: { sub: ME } } } } };
+    let pages: Record<string, unknown>[][] = [];
+    let queries = 0;
+    let closeReads = 0;
+    const row = (id: string, userId: string, audience = "followers") => ({ id, src: `https://cdn/${id}.jpg`, userId, audience });
+    const strangers = (n: number, from = 0) => Array.from({ length: n }, (_, i) => row(`x${from + i}`, STRANGER));
+    const ids = async () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const res = await (getRestrictedFeed as any)(event);
+        expect(res.statusCode).toBe(200);
+        return (JSON.parse(res.body) as { id: string }[]).map((p) => p.id);
+    };
+
+    beforeEach(() => {
+        queries = 0;
+        closeReads = 0;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (ddb.send as any).mockReset().mockImplementation((cmd: any) => {
+            const input = cmd.input as Record<string, unknown>;
+            if (input.KeyConditionExpression) {
+                const at = Number((input.ExclusiveStartKey as { at?: number } | undefined)?.at ?? 0);
+                queries += 1;
+                return Promise.resolve({
+                    Items: pages[at] ?? [],
+                    ...(at + 1 < pages.length ? { LastEvaluatedKey: { at: at + 1 } } : {}),
+                });
+            }
+            const id = (input.Key as { id: string }).id;
+            if (id === `following#${ME}`) return Promise.resolve({ Item: { list: [OWNER] } });
+            if (id === `closefriends#${CLOSE}`) { closeReads += 1; return Promise.resolve({ Item: { list: [ME] } }); }
+            return Promise.resolve({});
+        });
+    });
+
+    it("知らない人の写真が 200 枚より新しくても、同じ頁の古い写真が見える", async () => {
+        pages = [[...strangers(MAX_ITEMS + 50), row("old", OWNER)]];
+        expect(await ids()).toEqual(["old"]);
+    });
+
+    it("次の頁にある写真も見える（親しい友達かは1人1回だけ確かめる）", async () => {
+        pages = [[...strangers(MAX_ITEMS), row("c1", CLOSE, "closeFriends")], [row("old", OWNER), row("c2", CLOSE, "closeFriends")]];
+        expect(await ids()).toEqual(["c1", "old", "c2"]);
+        expect(closeReads).toBe(1);
+    });
+
+    it("見てよい写真が上限に届いたら、そこで切って続きを読まない", async () => {
+        pages = [Array.from({ length: MAX_ITEMS + 5 }, (_, i) => row(`o${i}`, OWNER)), [row("next", OWNER)]];
+        const got = await ids();
+        expect(got).toHaveLength(MAX_ITEMS);
+        expect(got[0]).toBe("o0");
+        expect(queries).toBe(1);
+    });
+
+    it("見てよい写真が無くても、読む量に終わりがある", async () => {
+        pages = Array.from({ length: 50 }, (_, i) => strangers(500, i * 500));
+        expect(await ids()).toEqual([]);
+        expect(queries).toBe(MAX_SCANNED / 500);
+    });
+});
+
 describe("一覧の本文に、署名が乗っているか", () => {
     const ME = "11111111-1111-1111-1111-111111111111";
     const event = { requestContext: { authorizer: { jwt: { claims: { sub: ME } } } } };

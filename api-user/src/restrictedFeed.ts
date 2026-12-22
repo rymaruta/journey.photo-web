@@ -33,6 +33,16 @@ import { stripPrivate } from "./privateFields";
 export const MAX_ITEMS = 200;
 
 /**
+ * 1回の答えのために読む行の上限（全員ぶんの絞った写真・新しい順）。
+ *
+ * 🔴 **絞る前に `MAX_ITEMS` で切らない**（2026-12-22）。全員ぶんの新しい 200 枚を取ってから
+ * 「見てよい物」に絞っていたので、サービス全体の絞った写真が 200 枚を超えると、**他人が投稿するたびに**
+ * フォローしている人の古い写真が見えなくなった。見てよい写真が `MAX_ITEMS` 枚になるまで続きを読み、
+ * 読みすぎないようここで止める
+ */
+export const MAX_SCANNED = 2000;
+
+/**
  * **外に出さない項目は `privateFields.ts` が持つ**（公開の一覧 `GET /feed` と共用）。
  *
  * ここは**見せてよい相手にだけ返す口**だが、それは「行をそのまま渡してよい」
@@ -48,13 +58,9 @@ export const getRestrictedFeed: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
     const userId = getUserId(event);
     if (!userId) return jsonError(401, "認証が必要です");
     try {
-        const [items, following, closeOf, hidden] = await Promise.all([
-            queryRestricted(),
+        const [following, hidden] = await Promise.all([
             readUserList(followingId(userId), isUserId, "フォロー一覧")
                 .catch(() => [] as string[]),
-            // 自分を「親しい友達」に入れている人は、その人の行を読まないと
-            // 分からない。**出している人ぶんだけ**あとで読む（下）
-            Promise.resolve(new Set<string>()),
             // 🔴 **読めなければ返さない（500）。** 空の集合に倒すと、ブロックした
             // 相手に「親しい友達」の写真が渡る——`isVisiblePhoto` の closeFriends は
             // フォローを見ず、`block.ts` は親しい友達から外さない。フォローの解除も
@@ -64,17 +70,32 @@ export const getRestrictedFeed: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
         ]);
 
         const followingSet = new Set(following);
-        const notBlocked = items.filter((i) => !hidden.has(String(i.userId ?? "")));
+        const closeFriendOf = new Set<string>();
+        // 親しい友達かを確かめた持ち主（次の頁でも同じ人を読み直さない）
+        const checkedOwners = new Set<string>();
+        const visible: Record<string, unknown>[] = [];
+        let scanned = 0;
+        let lastKey: Record<string, unknown> | undefined;
+        do {
+            const page = await queryRestricted(lastKey);
+            lastKey = page.lastKey;
+            scanned += page.items.length;
+            const notBlocked = page.items.filter((i) => !hidden.has(String(i.userId ?? "")));
 
-        // 「親しい友達」は持ち主の行にしか無い。**出している人だけ**読む
-        const closeOwners = new Set(
-            notBlocked.filter((i) => i.audience === "closeFriends")
-                .map((i) => String(i.userId ?? ""))
-                .filter((id) => id && id !== userId),
-        );
-        const closeFriendOf = closeOwners.size === 0 ? closeOf : await closeFriendsAmong(userId, closeOwners);
-
-        const visible = notBlocked.filter((i) => isVisiblePhoto(i, userId, followingSet, closeFriendOf));
+            // 自分を「親しい友達」に入れている人は、その人の行を読まないと分からない。
+            // 「親しい友達」に**出している人だけ**読む
+            const closeOwners = new Set(
+                notBlocked.filter((i) => i.audience === "closeFriends")
+                    .map((i) => String(i.userId ?? ""))
+                    .filter((id) => id && id !== userId && !checkedOwners.has(id)),
+            );
+            if (closeOwners.size > 0) {
+                for (const id of closeOwners) checkedOwners.add(id);
+                for (const id of await closeFriendsAmong(userId, closeOwners)) closeFriendOf.add(id);
+            }
+            visible.push(...notBlocked.filter((i) => isVisiblePhoto(i, userId, followingSet, closeFriendOf)));
+        } while (lastKey && visible.length < MAX_ITEMS && scanned < MAX_SCANNED);
+        visible.length = Math.min(visible.length, MAX_ITEMS);
         // 利用者ごとの答えなので共有キャッシュには載せない
         // 🔴 **落としてから、署名する。順番に意味がある。**
         //
@@ -167,24 +188,24 @@ export async function canViewPhoto(
     }
 }
 
-async function queryRestricted(): Promise<Record<string, unknown>[]> {
-    const items: Record<string, unknown>[] = [];
-    let lastKey: Record<string, unknown> | undefined;
-    do {
-        const res = await ddb.send(new QueryCommand({
-            TableName: PHOTOS_TABLE,
-            IndexName: PUBLIC_INDEX,
-            KeyConditionExpression: "publicFeed = :k",
-            ExpressionAttributeValues: { ":k": RESTRICTED_FEED_KEY },
-            // 新しい順
-            ScanIndexForward: false,
-            ExclusiveStartKey: lastKey as never,
-        }));
-        items.push(...((res.Items ?? []) as Record<string, unknown>[]));
-        lastKey = res.LastEvaluatedKey as Record<string, unknown> | undefined;
-        if (items.length >= MAX_ITEMS) break;
-    } while (lastKey);
-    return items.slice(0, MAX_ITEMS);
+/** 絞った写真（全員ぶん）の1頁。新しい順 */
+async function queryRestricted(startKey: Record<string, unknown> | undefined): Promise<{
+    items: Record<string, unknown>[];
+    lastKey: Record<string, unknown> | undefined;
+}> {
+    const res = await ddb.send(new QueryCommand({
+        TableName: PHOTOS_TABLE,
+        IndexName: PUBLIC_INDEX,
+        KeyConditionExpression: "publicFeed = :k",
+        ExpressionAttributeValues: { ":k": RESTRICTED_FEED_KEY },
+        // 新しい順
+        ScanIndexForward: false,
+        ExclusiveStartKey: startKey as never,
+    }));
+    return {
+        items: (res.Items ?? []) as Record<string, unknown>[],
+        lastKey: res.LastEvaluatedKey as Record<string, unknown> | undefined,
+    };
 }
 
 async function closeFriendsAmong(viewerId: string, owners: Set<string>): Promise<Set<string>> {
