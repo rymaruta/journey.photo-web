@@ -310,3 +310,16 @@ export const appStoreNotification: APIGatewayProxyHandlerV2 = async (event) => {
     }
     return ok();
 };
+
+/**
+ * Lambda が呼ぶ入口（`serverless.yml` の `appStoreNotification`）。**5xx は投げて返す**（2026-12-22）。
+ *
+ * 500 を値で返すと Lambda の `Errors` に数えられず、課金の反映が止まってもアラームが鳴らなかった。
+ * 投げても API Gateway は 500 を返すので、Apple が送り直すのは同じ。400（署名が違う）はいたずらでも起きるので投げない
+ */
+export const appStoreNotificationHook: APIGatewayProxyHandlerV2 = async (event, context, callback) => {
+    const res = await appStoreNotification(event, context, callback) ?? ok();
+    const status = typeof res === "object" ? res.statusCode ?? 200 : 200;
+    if (status >= 500) throw new Error(`appStoreNotification: ${status} を返しました（理由はこの上のログ）`);
+    return res;
+};
