@@ -198,9 +198,11 @@ describe("国", () => {
         // 海外のスポットはどれも、検索に出る頁（海外の一覧か、2件以上の国の頁）から張られている
         const indexableHrefs = new Set(v.related[0].links.map((x) => x.href));
         for (const c of countries) {
+            // 国の頁は国ごとに1回だけ作る（スポットごとに作ると件数の2乗で、海外が4千件を超えた所で時間切れになった）
+            const cards = c.spots.length >= MIN_INDEXABLE_COUNTRY ? new Set(countryView(c.code)!.cards.map((x) => x.slug)) : null;
             for (const sp of c.spots) {
-                const reached = c.spots.length >= MIN_INDEXABLE_COUNTRY
-                    ? indexableHrefs.has(`/spots/area/overseas/${c.code}`) && countryView(c.code)!.cards.some((x) => x.slug === sp.slug)
+                const reached = cards
+                    ? indexableHrefs.has(`/spots/area/overseas/${c.code}`) && cards.has(sp.slug)
                     : indexableHrefs.has(`/spots/${sp.slug}`);
                 expect(reached, sp.slug).toBe(true);
             }

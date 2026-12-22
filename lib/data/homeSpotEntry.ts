@@ -24,13 +24,16 @@ export const CONTINENTS: ReadonlyArray<{ key: string; name: string; codes: reado
     { key: "europe", name: "ヨーロッパ", codes: [
         "fr", "es", "fi", "it", "de", "cz", "ch", "gr", "gb", "nl", "pt", "hr", "va", "at",
         "is", "no", "dk", "se", "ie", "hu", "pl", "be", "si", "ge",
+        // 2026-12-22: 海外の第13束で足した国（アルメニアはジョージアと同じ組に置く）
+        "ro", "bg", "lt", "ee", "ba", "mt", "rs", "lv", "am", "me", "sk", "lu", "mc",
     ] },
     { key: "asia", name: "アジア", codes: [
         "tw", "kr", "th", "vn", "sg", "hk", "mo", "cn", "id", "my", "in", "lk", "kh", "ph", "la", "mm", "mn", "uz", "np",
+        "bn", "bt",
     ] },
-    { key: "americas", name: "北米と中南米", codes: ["us", "ca", "mx", "pe", "ar", "br", "cl"] },
-    { key: "oceania", name: "オセアニア", codes: ["au", "nz"] },
-    { key: "mea", name: "中東とアフリカ", codes: ["tr", "jo", "ae", "ma", "eg", "ir", "zw", "za", "ke", "tz"] },
+    { key: "americas", name: "北米と中南米", codes: ["us", "ca", "mx", "pe", "ar", "br", "cl", "bo", "cu", "cr"] },
+    { key: "oceania", name: "オセアニア", codes: ["au", "nz", "pw", "fj"] },
+    { key: "mea", name: "中東とアフリカ", codes: ["tr", "jo", "ae", "ma", "eg", "ir", "zw", "za", "ke", "tz", "tn", "na", "mu"] },
 ];
 
 /** 表に無い国が出たときの置き場（リンクを落とさない。`homeSpotEntry.test.ts` が空であることを見張る） */
