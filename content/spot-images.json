@@ -127824,30 +127824,6 @@
       "height": 960
     }
   },
-  "yobuko-daibutsu": {
-    "wikidata": "",
-    "file": "File:呼子大仏 (5028569504).jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:%E5%91%BC%E5%AD%90%E5%A4%A7%E4%BB%8F_(5028569504).jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/%E5%91%BC%E5%AD%90%E5%A4%A7%E4%BB%8F_%285028569504%29.jpg/1280px-%E5%91%BC%E5%AD%90%E5%A4%A7%E4%BB%8F_%285028569504%29.jpg",
-    "author": "Szabolcs Arany from Fukuoka, Japan",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "licenseCode": "cc-by-2.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-22",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/yobuko-daibutsu.jpg",
-      "width": 960,
-      "height": 1280
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/%E5%91%BC%E5%AD%90%E5%A4%A7%E4%BB%8F_%285028569504%29.jpg/1280px-%E5%91%BC%E5%AD%90%E5%A4%A7%E4%BB%8F_%285028569504%29.jpg",
-      "width": 1280,
-      "height": 1707
-    }
-  },
   "arita-ceramic-museum": {
     "wikidata": "",
     "file": "File:Arita Ceramic Art Museum 20170429.jpg",

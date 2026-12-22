@@ -183,6 +183,7 @@ node scripts/spot-cover-large.mjs && node scripts/spot-thumbs.mjs --check
 - 担当が「確かめられない」「否定しきれない」と書いた写真は親が自分で開いて見て、外す方に倒すなら
   `visual/overrides1.json` に書く（形は s16 の説明）
 - 代表写真は fetch-shim で**目で見た手元の画像から置く**（Commons に取り直さない）
+- **縦長の写真（縦÷横が 1.0 を超える）を代表にするときは、頁の頭（390×844）と一覧の小さい札で切り抜いた姿を実際に開いて見る**。主役（顔・社殿・滝の要）が切れるものは代表から外し、作例には残す（第22束: 呼子大仏の代表は顔が切れて胴体だけになった）。縦長は `public/images/spots/<slug>.jpg` の寸法で機械で拾える
 - 反映のあと、既存のスポットの作例・代表写真・候補が1件も変わっていないことを機械で突き合わせる
   （`spot-images.json`・`spot-samples.json`・候補の `spots` を develop と比べ、既存の鍵の値が同じか）
 - コミット: `content/spot-images.json`・`spot-samples*.json`・`scripts/spot-thumbs.manifest.json`・`public/images/spots`
