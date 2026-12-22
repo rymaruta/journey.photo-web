@@ -242,12 +242,27 @@ export function visibleSpots(
     spots: readonly Spot[],
     { includeDrafts = BUILD_DRAFT_SPOTS }: { includeDrafts?: boolean } = {},
 ): Spot[] {
-    return spots.filter((s) =>
+    const cache = includeDrafts ? visibleWithDraftsCache : visibleCache;
+    const known = cache.get(spots);
+    // 長さが変わっていれば数え直す（行を足した配列で古い答えを返さない）。返すのは写し（呼んだ側が並べ替えてよい）
+    if (known && known.size === spots.length) return known.rows.slice();
+    const rows = spots.filter((s) =>
         s.status === "published"
             ? publishBlockers(s).length === 0
             : includeDrafts && s.status === "review" && reviewBlockers(s).length === 0,
     );
+    cache.set(spots, { size: spots.length, rows });
+    return rows.slice();
 }
+
+/**
+ * `visibleSpots` の答えの控え。**配列ごとに1回だけ数える**（2026-12-22）。撮影スポットの頁は1枚で3回以上
+ * これを呼び、毎回 8,018 行に `publishBlockers` を掛け直していた（1回 約16 ミリ秒・全頁で件数の2乗）。
+ * 台帳の配列も行も起動の間に書き換えない（`publishedVisibleOf` と同じ前提）
+ */
+type VisibleRows = { size: number; rows: Spot[] };
+const visibleCache = new WeakMap<readonly Spot[], VisibleRows>();
+const visibleWithDraftsCache = new WeakMap<readonly Spot[], VisibleRows>();
 
 function hasHumanCheck(spot: Spot): boolean {
     return Boolean(spot.verifiedBy?.trim()) && Boolean(spot.verifiedAt?.trim());
