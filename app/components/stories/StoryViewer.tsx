@@ -1255,7 +1255,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     <img
                         key={item.id}
                         src={publicImageUrl(item.src)}
-                        alt=""
+                        // 写真に焼き込んだ文字は絵なので、読み上げにはここで渡す（`photoText`）
+                        alt={typeof item.photoText === "string" ? item.photoText : ""}
                         className="block max-w-full max-h-full object-contain rounded-lg story-media-in"
                         draggable={false}
                         ref={attachMedia}

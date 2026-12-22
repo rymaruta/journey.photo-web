@@ -354,7 +354,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     // key も受け取らない（publicUrl から導く。下のコメント参照）。
     const parsed = readJsonBody<{
         publicUrl?: string; caption?: string; mediaType?: string; song?: unknown; durationSec?: unknown;
-        songOnPhoto?: unknown; locationOnPhoto?: unknown;
+        songOnPhoto?: unknown; locationOnPhoto?: unknown; photoText?: unknown;
         location?: unknown; coords?: unknown; texts?: unknown;
         visibility?: unknown; allowReplies?: unknown; archive?: unknown;
         audience?: unknown;
@@ -364,7 +364,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const body = parsed.body;
 
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。写真の上の文字・投票・質問・ひとこと・撮影地
-    const rejectedText = rejectBlockedText(body.texts, body.caption, body.location);
+    const rejectedText = rejectBlockedText(body.texts, body.caption, body.photoText, body.location);
     if (rejectedText) return rejectedText;
 
     const publicUrl = (body.publicUrl ?? "").trim();
@@ -427,6 +427,12 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         ? truncate(storyTextsCaption(texts), 200) || undefined
         // 文字列でない caption（数・オブジェクト）は捨てる——`.trim` が落ちて 500 になっていた
         : truncate((typeof body.caption === "string" ? body.caption : "").trim(), 200) || undefined;
+
+    // **写真に焼き込んだ文字**（アプリの作る画面・2026-12-22 owner「同じ機能だとおもうまとめて」）。
+    // 絵としては写真の中に在るので、**見る画面には描かない**（描くと2度出る）——`caption` に入れないのは
+    // このため（古い版のアプリも Web も `caption` を下の欄に出す）。使うのは、残したときの題
+    // （`storyKeep.ts`）と読み上げだけ
+    const photoText = truncate((typeof body.photoText === "string" ? body.photoText : "").trim(), 200) || undefined;
 
     // **撮影地。** ストーリーにも場所を持たせる理由は2つある:
     //   1. 見る側に「どこで」が伝わる（Instagram のロケーションと同じ）
@@ -551,6 +557,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         ...(key ? { key } : {}), // 期限切れ削除時に S3 オブジェクトを消すために保持
         mediaType,
         ...(caption ? { caption } : {}),
+        ...(photoText ? { photoText } : {}),
         ...(texts ? { texts } : {}),
         ...(location ? { location } : {}),
         // **座標は地名とセットのときだけ持つ。** 地名の無い座標は画面に
