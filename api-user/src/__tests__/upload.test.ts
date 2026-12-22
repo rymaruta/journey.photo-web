@@ -107,7 +107,7 @@ type LambdaResult = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (event: unknown): Promise<LambdaResult> => (shaped(savePhoto, UPLOAD_RULES) as any)(event);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invokePresign = (event: unknown): Promise<LambdaResult> => (shaped(presignedUrl, UPLOAD_RULES) as any)(event);
+const invokePresign = (event: unknown): Promise<LambdaResult> => (shaped(presignedUrl, { allowed: { ...UPLOAD_RULES.allowed, dailyLimit: [] } }) as any)(event);
 
 function event(sub: string, body: unknown) {
     return {
