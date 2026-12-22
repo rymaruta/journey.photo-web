@@ -6,6 +6,8 @@ import { categoryChipMap } from "@/lib/utils/categoryMap";
 import FilterBar from "./components/FilterBar";
 import DiscoverSections from "./search/DiscoverSections";
 import SpotSearchResults from "./search/SpotSearchResults";
+import { useSpotSearchIndex } from "../lib/hooks/useSpotSearchIndex";
+import { searchSpotRows } from "../lib/utils/spots";
 import FeaturedSections from "./components/FeaturedSections";
 import DiscoverRail from "./components/DiscoverRail";
 import { useLocale } from "./i18n/context";
@@ -132,6 +134,20 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   }, [filteredPhotos, searchScope]);
   // サイト内検索を数える（語は送らず長さと件数だけ・2026-11-04）
   useSearchTracking(filters.query, scopedPhotos.length);
+  /**
+   * 上の観光スポットの節に当たりがあるか、まだ索引を読んでいるか（2026-12-21・最高の案「新しい案」8・ひゃんさん「まかせる」）。
+   * 「銀山温泉」のように写真の無い語では、観光スポットが見つかっても下に大きな「条件に一致する写真がありません」と
+   * 「フィルターをリセット」が出ていた。リセットは語も消すので、押すと見つかった観光スポットまで消えた。
+   * 読み込みの間に「一致する写真がありません」だけが見え、あとから上に節が差し込まれて画面が跳ねてもいた。
+   * 索引は節（`SpotSearchResults`）と同じ控え（`loadSpotSearchIndex`）を使う＝取りに行くのは1回
+   */
+  const spotQuery = surface !== "home" && (searchScope === "all" || searchScope === "places") ? filters.query.trim() : "";
+  const { rows: spotRows, pending: spotsPending } = useSpotSearchIndex(spotQuery);
+  const spotHitCount = React.useMemo(
+    () => (spotQuery && spotRows ? searchSpotRows(spotRows, spotQuery).length : 0), [spotRows, spotQuery]);
+  // 語のほかに絞っているもの（カテゴリ・タグ・対象・フォロー中）。あれば「絞り込みを外す」（語は残す）
+  const narrowedBeyondQuery = (filters.category ?? "all") !== "all" || (filters.selectedTags?.length ?? 0) > 0
+    || searchScope !== "all" || (filters.scope ?? "all") !== "all";
 
   /**
    * **おすすめに出せる写真が1枚でもあるか**（運営が選んだ写真・`featured`）。あれば「おすすめ」の頭に
@@ -716,6 +732,26 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
         {scopedPhotos.length === 0 && PHOTOS.length === 0 ? (
           // **絞り込んでいないのに「該当」と言わない。**（写真が1枚も無い環境）
           <EmptyState className="py-16" message={locale === "en" ? "No photos yet." : "まだ写真がありません。"} testId="gallery-empty" />
+        ) : scopedPhotos.length === 0 && PHOTOS.length > 0 && spotQuery && spotsPending ? (
+          // 観光スポットの索引を読んでいる間は「0件」と言わない（あとから上に節が出て跳ねない）
+          null
+        ) : scopedPhotos.length === 0 && PHOTOS.length > 0 && spotHitCount > 0 ? (
+          // 観光スポットは見つかった: 大きな空の札は出さず、1行で次の一手を言う。語は消さない
+          <div className="py-4" data-testid="gallery-no-photo-spot-hit">
+            <p className="m-0 text-text-2" style={{ fontSize: "14px", lineHeight: "22px" }}>
+              {locale === "en"
+                ? `No photos of "${filters.query.trim()}" yet. The spot pages above have sample shots and the best seasons.`
+                : `「${filters.query.trim()}」の写真は、まだ投稿がありません。上の観光スポットの頁で作例と見頃を見られます。`}
+            </p>
+            {narrowedBeyondQuery && (
+              <button type="button"
+                      onClick={() => { setSearchScope("all"); setFilters({ category: "all", selectedTags: [], scope: "all" }); }}
+                      className="mt-2 rounded-full px-4 text-white/80 ring-1 ring-line hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      style={{ minHeight: "44px", fontSize: "13px", touchAction: "manipulation" }}>
+                {locale === "en" ? "Clear filters" : "絞り込みを外す"}
+              </button>
+            )}
+          </div>
         ) : scopedPhotos.length === 0 && PHOTOS.length > 0 ? (
           <EmptyState
             className="py-16"
