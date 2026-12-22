@@ -10,7 +10,7 @@ import {
     sanitizeCoords as sanitizeCoordsFn, sanitizeExif, sanitizeTags,
     sanitizeTitle, sanitizeDescription, sanitizeText,
 } from "./sanitize";
-import { json, jsonError, readJsonBody } from "../../api-user/src/http";
+import { json, jsonError, NO_STORE, readJsonBody } from "../../api-user/src/http";
 
 const s3 = new S3Client({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 /** アップロードを許す最大バイト数（api-user 側と同じ。片方だけ直さない） */
@@ -135,7 +135,7 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
         ? `${CLOUDFRONT_URL}/${key}`
         : `https://${UPLOAD_BUCKET}.s3.${process.env.AWS_REGION ?? "ap-northeast-1"}.amazonaws.com/${key}`;
 
-    return json(200, { presignedUrl: presigned, key, publicUrl, photoId });
+    return json(200, { presignedUrl: presigned, key, publicUrl, photoId }, NO_STORE);
 };
 
 export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {

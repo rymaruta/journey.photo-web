@@ -5,7 +5,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { v4 as uuidv4 } from "uuid";
 import { putPhoto, getPhotoById, overwriteOwnPhoto, listMyMediaItems, markStaticStale, listMyPhotos } from "./ddb-photos";
 import type { Photo } from "./types";
-import { getUserId, isAdmin, json, jsonError, readJsonBody } from "./http";
+import { getUserId, isAdmin, json, jsonError, NO_STORE, readJsonBody } from "./http";
 import { displayNameOf } from "./notify";
 import { sanitizeExif, sanitizeCoords, sanitizeBlurDataURL, sanitizeDate, sanitizeTitle, sanitizeDescription, sanitizeText, sanitizeTags, sanitizeFocalPoint, sanitizeGroupId, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
 import { extForType, uploadPrefix, canonicalUploadUrl, idFromUploadKey, isOwnUploadUrlFromEnv as isOwnUploadUrl } from "./uploadPolicy";
@@ -168,7 +168,7 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     // **署名した種別をそのまま返す。** `content-type` を署名対象に戻したので、
     // クライアントは**同じ文字列**で PUT しないと 403 になる。自分で
     // `file.type` を組み立てさせると、大文字やパラメータ付きの差で落ちる
-    return json(200, { presignedUrl: presigned, key, publicUrl, photoId, contentType: safeContentType });
+    return json(200, { presignedUrl: presigned, key, publicUrl, photoId, contentType: safeContentType }, NO_STORE);
 };
 
 const sourcesOf = (moves: Move[]) => moves.map((m) => m.from);

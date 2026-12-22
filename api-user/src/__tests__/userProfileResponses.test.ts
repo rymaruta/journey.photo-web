@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { marshall } from "@aws-sdk/util-dynamodb";
-import { shaped, PROFILE_RULES, JSON_ONLY } from "./fixtures/responseShape";
+import { shaped, PROFILE_RULES, PUBLIC_PROFILE_RULES, JSON_ONLY } from "./fixtures/responseShape";
 
 // プロフィールの口（`userProfile.ts`）の応答そのものを照らす（共通の関数に寄せたときの
 // 付け忘れの見張り、2026-12-10）。ほかの試験ファイルが通らない道だけをここで通す。
@@ -28,7 +28,7 @@ type Cmd = { type: string; input: { Key?: Record<string, { S?: string }>; Item?:
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const getMine = (): Promise<Result> => (shaped(getMyProfile, PROFILE_RULES) as any)({ requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } } });
 const update = (body: string): Promise<Result> => (shaped(updateMyProfile, PROFILE_RULES) as any)({ requestContext: { authorizer: { jwt: { claims: { sub: "u1" } } } }, body });
-const getPublic = (pathParameters?: Record<string, string>): Promise<Result> => (shaped(getPublicProfile, PROFILE_RULES) as any)({ pathParameters });
+const getPublic = (pathParameters?: Record<string, string>): Promise<Result> => (shaped(getPublicProfile, PUBLIC_PROFILE_RULES) as any)({ pathParameters });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 const err = (statusCode: number, error: string) => ({ statusCode, headers: JSON_ONLY, body: JSON.stringify({ error }) });
 const keyOf = (c: Cmd) => String(c.input.Key?.userId?.S ?? c.input.Item?.userId?.S ?? "");

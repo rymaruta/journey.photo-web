@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
+import { shaped, PROFILE_RULES, PUBLIC_PROFILE_RULES } from "./fixtures/responseShape";
 
 // DynamoDB は使わない純関数だけを検証する
 vi.mock("@aws-sdk/client-dynamodb", () => ({
@@ -88,7 +88,7 @@ describe("USERNAME_RE / RESERVED_USERNAMES", () => {
 // 公開エンドポイントから引けると内部IDの一覧化に使える。
 describe("getPublicProfile: 予約アイテムを引かせない", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const invokePublic = (event: unknown) => (shaped(getPublicProfile, PROFILE_RULES) as any)(event) as Promise<{ statusCode: number }>;
+    const invokePublic = (event: unknown) => (shaped(getPublicProfile, PUBLIC_PROFILE_RULES) as any)(event) as Promise<{ statusCode: number }>;
 
     it("username# を含む userId は 404", async () => {
         const res = await invokePublic({ pathParameters: { userId: "username#alice" } });

@@ -97,10 +97,10 @@ describe("profileAvatarPresignedUrl: 応答の形", () => {
     const J = { "Content-Type": "application/json" };
     const err = (statusCode: number, error: string) => ({ statusCode, headers: J, body: JSON.stringify({ error }) });
 
-    it("成功は Content-Type だけで、署名した URL と公開 URL と種別を返す", async () => {
+    it("成功は共有キャッシュに載せず、署名した URL と公開 URL と種別を返す", async () => {
         expect(await invoke(ev("u1", { fileType: "image/jpeg" }))).toStrictEqual({
             statusCode: 200,
-            headers: J,
+            headers: { ...J, "Cache-Control": "private, no-store" },
             body: JSON.stringify({ presignedUrl: "https://s3.example/presigned", publicUrl: "https://cdn.example.com/profiles/u1", contentType: "image/jpeg" }),
         });
     });
