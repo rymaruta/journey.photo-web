@@ -779,6 +779,8 @@ const { success, photo } = await r3.json();
 | 1ファイル | **50MB** | `upload.ts` |
 | 1投稿の追加画像 | 9枚 | `photoImages.ts` |
 | コメント | 1枚に200件・1件500文字 | `comments.ts` |
+| コメント（1日） | 1人 100件（自分の写真へは 300件まで）。消しても数は戻らない。429 `dailyLimit`。日の区切りは日本の0時 | `dayUse.ts` |
+| 写真・動画を送る口（1日） | 1人 2,000回・合計 5GB（管理者は対象外）。429 `dailyLimit`。行は `dayuse#<uid>` の1人1行 | `dayUse.ts` |
 | ストーリー | 24時間に20本 | `stories.ts` |
 | ストーリーの文字 | 5つ・1つ200文字 | `storyText.ts` |
 | ストーリーの返信 | 200件 | `storyReplies.ts` |
