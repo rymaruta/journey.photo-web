@@ -503,6 +503,25 @@ describe("createStory", () => {
         expect(puts[3].songOnPhoto).toBeUndefined();
     });
 
+    // 写真に焼き込んだ文字（アプリの「文字」・2026-12-22）。見る画面は `caption` を描くので、そこへ混ぜない
+    it("写真に焼き込んだ文字は photoText に残し、caption には入れない", async () => {
+        mockDdbSend.mockResolvedValue({ Count: 0 });
+        const url = "https://cdn.test/uploads/u1/a.jpg";
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url, photoText: "  雲海の朝  " }) }));
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url, photoText: "あ".repeat(300), caption: "ひとこと" }) }));
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url, photoText: { a: 1 } }) }));
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url, photoText: "  " }) }));
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url }) }));
+        const puts = storyPuts();
+        expect(puts[0].photoText).toBe("雲海の朝");
+        expect("caption" in puts[0], "見る画面で2度出る").toBe(false);
+        expect(String(puts[1].photoText).length).toBeLessThanOrEqual(200);
+        expect(puts[1].caption).toBe("ひとこと");
+        expect("photoText" in puts[2], "文字列でない値を保存している").toBe(false);
+        expect("photoText" in puts[3], "空を保存している").toBe(false);
+        expect("photoText" in puts[4], "欄なし（旧クライアント）は従来どおり").toBe(false);
+    });
+
     it("撮影地の札を焼き込んだ印は、撮影地があって true のときだけ保存する（撮影地は残る）", async () => {
         mockDdbSend.mockResolvedValue({ Count: 0 });
         const url = "https://cdn.test/uploads/u1/a.jpg";
