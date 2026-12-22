@@ -36,6 +36,16 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+describe("写真の箱の高さ", () => {
+    it("開いた画面に「行きたい」が入るように、スマホは画面の 32%・PC は 50%（最大 520px）で止める", () => {
+        view({ cover: COVER, samples: [sample(1)] });
+        const box = screen.getByTestId("spot-hero-box");
+        expect(box.className.split(/\s+/)).toEqual(expect.arrayContaining(["max-h-[max(32svh,180px)]", "sm:max-h-[min(50svh,520px)]"]));
+        // 上の指定より強い、直書きの高さを残さない
+        expect(box.style.maxHeight).toBe("");
+    });
+});
+
 describe("写真の数", () => {
     it("代表写真と作例を1つの列に並べ、右上に「1 / 3」（読み上げは「写真 1 / 3」）", () => {
         view({ cover: COVER, samples: [sample(1), sample(2)] });

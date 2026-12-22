@@ -22,7 +22,7 @@ import { COMMONS_SOURCE_NAME, sourceNameOf } from "@/lib/data/spotSampleSource";
  * - **出典の行は、今見ている写真の分。** 全部の写真の出典は HTML に入っていて（同じ場所に重ね、今の1枚だけ見せる）、
  *   高さは一番長い出典で決まる＝送っても下が動かない
  * - **読めなかった画像は列から外し、数も出せた枚数にする**（下の「読めない画像」）。全部読めなければ地図の形
- * - 箱の高さは先に決まっている（スマホ 4:3・PC 12:5・上限 min(62vh, 520px)）。画像が届いても下は動かない
+ * - 箱の高さは先に決まっている（スマホ 4:3・PC 12:5・上限は下の `HERO_MAX_H`）。画像が届いても下は動かない
  *
  * ## 読めない画像は、頁の上で外す（作る段では除かない）
  *
@@ -47,6 +47,14 @@ import { COMMONS_SOURCE_NAME, sourceNameOf } from "@/lib/data/spotSampleSource";
  */
 export const COVER_CROP_NOTE = { ja: "一部を切り抜いて表示", en: "cropped for display" } as const;
 
+/**
+ * 写真の箱の高さの上限（2026-12-23 owner 承認）。**頁を開いた画面に「行きたい」が入る**ように、
+ * スマホは画面の 32%、640px 以上は 50%（最大 520px）で止める。以前は min(62vh, 520px) で、
+ * スマホ（390×664）では「行きたい」が下のタブの裏に、PC（1440×900）では画面の下の端に隠れていた。
+ * 単位は `svh`（アドレスバーが出ているときの高さ）——`vh` は隠れたときの高さで測るので、開いた瞬間に足が出る。
+ * 背の低いスマホで写真が帯のように細くならないよう、下限は 180px
+ */
+const HERO_MAX_H = "max-h-[max(32svh,180px)] sm:max-h-[min(50svh,520px)]";
 
 /**
  * 作例の画像の alt（2026-10-22）。**場所の名前を入れる**——画像検索は alt で写真の中身を読むので、
@@ -242,8 +250,8 @@ export default function SpotHero({ spot, region, cover, showCoverCredit, samples
 
     return (
         <section data-testid="spot-hero">
-            <div className={`relative w-full overflow-hidden ${mapOnly ? "aspect-[2/1] sm:aspect-[16/5]" : "aspect-[4/3] sm:aspect-[12/5]"}`}
-                 style={{ maxHeight: "min(62vh, 520px)" }} data-testid="spot-hero-box">
+            <div className={`relative w-full overflow-hidden ${mapOnly ? "aspect-[2/1] sm:aspect-[16/5]" : "aspect-[4/3] sm:aspect-[12/5]"} ${HERO_MAX_H}`}
+                 data-testid="spot-hero-box">
                 {shown.length === 0 ? <MapHero name={spot.name} region={region} isJa={isJa} /> : (
                     <>
                         {/* 写真の列（読み上げの区切り「〈名前〉の写真」）。キーで送れるように止まり先にする（1枚なら止まらない）。
