@@ -195,11 +195,12 @@ describe("likePhoto", () => {
             .mockResolvedValueOnce({}) // Put marker
             .mockResolvedValueOnce({ Attributes: { likes: 1, userId: "owner", src: "https://c/p.jpg", thumbSrc: "https://c/p_thumb.webp", location: "北海道" } }) // Update ALL_NEW
             .mockResolvedValueOnce({ Item: { displayName: "旅子" } }) // lookupDisplayName
+            .mockResolvedValueOnce({}) // ベルに同じいいねが無いかを読む（`alreadyLikedInBell`）
             .mockResolvedValueOnce({}); // pushNotification
         const res = await invoke(likePhoto, ev("u1", "p1"));
         expect(res.statusCode).toBe(200);
-        expect(mockDdbSend).toHaveBeenCalledTimes(4);
-        const notif = mockDdbSend.mock.calls[3][0] as { input: { Key: { id: string }; ExpressionAttributeValues: Record<string, unknown> } };
+        expect(mockDdbSend).toHaveBeenCalledTimes(5);
+        const notif = mockDdbSend.mock.calls[4][0] as { input: { Key: { id: string }; ExpressionAttributeValues: Record<string, unknown> } };
         expect(notif.input.Key.id).toBe("notifs#owner");
         const item = (notif.input.ExpressionAttributeValues[":new"] as Array<Record<string, unknown>>)[0];
         expect(item.type).toBe("like");
@@ -218,10 +219,11 @@ describe("likePhoto", () => {
             .mockResolvedValueOnce({}) // Put marker
             .mockResolvedValueOnce({ Attributes: { likes: 1, uploadedBy: "old-owner", src: "https://c/p.jpg" } })
             .mockResolvedValueOnce({ Item: { displayName: "旅子" } }) // lookupDisplayName
+            .mockResolvedValueOnce({}) // ベルに同じいいねが無いかを読む（`alreadyLikedInBell`）
             .mockResolvedValueOnce({}); // pushNotification
         expect((await invoke(likePhoto, ev("u1", "p1"))).statusCode).toBe(200);
-        expect(mockDdbSend, "古い写真だと通知が飛ばない").toHaveBeenCalledTimes(4);
-        const notif = mockDdbSend.mock.calls[3][0] as { input: { Key: { id: string } } };
+        expect(mockDdbSend, "古い写真だと通知が飛ばない").toHaveBeenCalledTimes(5);
+        const notif = mockDdbSend.mock.calls[4][0] as { input: { Key: { id: string } } };
         expect(notif.input.Key.id).toBe("notifs#old-owner");
     });
 
