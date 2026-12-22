@@ -2,7 +2,7 @@ import React from "react";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeAll } from "vitest";
 import { render } from "@testing-library/react";
 
 /**
@@ -224,10 +224,19 @@ function sourceFiles(): string[] {
     return out.filter((p) => !SKIP_FILES.has(path.relative(ROOT, p)));
 }
 
+/** 読んだファイルの控え。項目ごとに全部を読み直すと、混んだ機械で時間切れになる（2026-12-22 に 5 秒を超えて落ちた） */
+const PARSED = new Map<string, ts.SourceFile>();
+function parse(file: string): ts.SourceFile {
+    const hit = PARSED.get(file);
+    if (hit) return hit;
+    const sf = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+    PARSED.set(file, sf);
+    return sf;
+}
+
 /** 文字列・テンプレートの字・JSX の文（コメントは見ない） */
 function strings(file: string, visit: (node: ts.Node, text: string, sf: ts.SourceFile) => void) {
-    const src = fs.readFileSync(file, "utf8");
-    const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+    const sf = parse(file);
     const walk = (n: ts.Node) => {
         if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) visit(n, n.text, sf);
         else if (ts.isJsxText(n)) visit(n, n.text.trim(), sf);
@@ -278,6 +287,8 @@ function japaneseSide(e: ts.Expression, sf: ts.SourceFile): string[] {
 
 describe("網: 画面に出る文字列（app と lib）", () => {
     const files = sourceFiles();
+    // 全部を1回だけ読む。読む時間は機械の混み具合で大きく変わるので、ここだけ長めに待つ
+    beforeAll(() => { files.forEach(parse); }, 60_000);
 
     it("「・」「·」で区切らない", () => {
         const hits: Hit[] = [];
@@ -304,7 +315,7 @@ describe("網: 画面に出る文字列（app と lib）", () => {
         for (const f of files) {
             if (!f.endsWith(".tsx")) continue;
             const src = fs.readFileSync(f, "utf8");
-            const sf = ts.createSourceFile(f, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+            const sf = parse(f);
             const walk = (n: ts.Node) => {
                 // <X eyebrow="PHOTO SPOTS" /> と <X eyebrow={"LIGHT"} />、<X eyebrow={isJa ? "LIGHT" : "LIGHT"} />（日本語の側）
                 if (ts.isJsxAttribute(n) && n.name.getText(sf) === "eyebrow" && n.initializer) {
