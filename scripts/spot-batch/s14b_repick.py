@@ -75,7 +75,7 @@ def pick():
     out, count, bare = {}, {}, []
     for k, e in S.items():
         first, empty = e["samples"][0], no_cover(k)
-        pool = [{**{x: c.get(x) for x in keys}, "width": c.get("thumbWidth"), "height": c.get("thumbHeight"), "pickedBy": "auto"} for c in C[k]["candidates"]] if empty else e["samples"][1:]
+        pool = [{**{x: c[x] for x in keys if c.get(x) is not None}, "width": c.get("thumbWidth"), "height": c.get("thumbHeight"), "pickedBy": "auto"} for c in C[k]["candidates"]] if empty else e["samples"][1:]
         rest = []
         for c in pool:
             if c["file"] == first["file"] or (k, c["file"]) in excluded:

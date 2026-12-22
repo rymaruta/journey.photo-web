@@ -15524,7 +15524,6 @@
         "height": 486,
         "author": "Brian Dell",
         "license": "Public domain",
-        "licenseUrl": null,
         "dateTimeOriginal": "2008-06-05",
         "licenseCode": "PD-self",
         "pickedBy": "visual-review"
@@ -16136,7 +16135,6 @@
         "height": 375,
         "author": "Epukas",
         "license": "Public domain",
-        "licenseUrl": null,
         "dateTimeOriginal": "2001",
         "licenseCode": "PD-self",
         "pickedBy": "auto"
@@ -48147,8 +48145,6 @@
         "height": 359,
         "author": "Randyqs at English Wikipedia",
         "license": "Public domain",
-        "licenseUrl": null,
-        "dateTimeOriginal": null,
         "licenseCode": "PD-user-at-project",
         "pickedBy": "visual-review"
       },
@@ -48160,7 +48156,6 @@
         "height": 960,
         "author": "Abasaa",
         "license": "Public domain",
-        "licenseUrl": null,
         "dateTimeOriginal": "2011-01-08",
         "licenseCode": "PD-self",
         "pickedBy": "auto"
@@ -48173,7 +48168,6 @@
         "height": 960,
         "author": "Abasaa",
         "license": "Public domain",
-        "licenseUrl": null,
         "dateTimeOriginal": "2011-01-08",
         "licenseCode": "PD-self",
         "pickedBy": "auto"
@@ -164214,7 +164208,6 @@
         "license": "CC BY-SA 3.0 igo",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
         "dateTimeOriginal": "2009-03-15",
-        "licenseCode": null,
         "pickedBy": "auto"
       },
       {
@@ -164227,7 +164220,6 @@
         "license": "CC BY-SA 3.0 igo",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
         "dateTimeOriginal": "2009-03-15",
-        "licenseCode": null,
         "pickedBy": "auto"
       },
       {
@@ -164239,8 +164231,6 @@
         "author": "Karalyn Monteil",
         "license": "CC BY-SA 3.0 igo",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
-        "dateTimeOriginal": null,
-        "licenseCode": null,
         "pickedBy": "auto"
       }
     ]
@@ -178416,7 +178406,6 @@
         "author": "CristianChirita",
         "license": "CC BY-SA 3.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-        "dateTimeOriginal": null,
         "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "auto"
       },
@@ -187669,7 +187658,6 @@
         "author": "Iidxplus",
         "license": "CC BY-SA 2.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-        "dateTimeOriginal": null,
         "licenseCode": "cc-by-sa-2.0",
         "pickedBy": "visual-review"
       },
@@ -279143,7 +279131,6 @@
         "height": 375,
         "author": "Måns Sjödahl",
         "license": "Public domain",
-        "licenseUrl": null,
         "dateTimeOriginal": "2009-08-10",
         "licenseCode": "PD-self",
         "pickedBy": "auto"
