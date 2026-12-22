@@ -18,6 +18,7 @@ import type { Spot } from "./spots";
 import { isPublished, isVerified } from "../utils/spotGuide";
 import { SEASON_JA } from "./spotTopics";
 import { titleWidth } from "../utils/titleWidth";
+import { descriptionTrialHead } from "./descriptionTrial";
 
 /** 地名の部分（日本は「県 市」、海外は「国 都市」——海外の州名より国名の方が検索に効く） */
 export function spotWhere(spot: Pick<Spot, "region">): string {
@@ -183,6 +184,13 @@ export function spotPageDescription(
     const computed = computedRaw ? closeSentence(computedRaw) : "";
     const summaryRaw = spot.summary?.trim();
     const sums = summaryRaw ? sentencesOf(closeSentence(summaryRaw)) : [];
+
+    // 説明文の実験の頁（札 #987・`descriptionTrial.ts`）: 頭 → 計算の要約 → 列挙 → 紹介文。目標に収まる文だけ足す
+    const trial = descriptionTrialHead(`/spots/${spot.slug}`);
+    if (trial) {
+        return [computed, list, ...sums].reduce(
+            (out, x) => (len(out) + len(x) <= SPOT_DESCRIPTION_TARGET ? out + x : out), `${draft}${trial}`);
+    }
 
     let used = len(lead);
     // 1. 列挙（押す理由）。紹介文の最初の1文が入る余地を残すため、先に入れて超えるなら列挙を短くする
