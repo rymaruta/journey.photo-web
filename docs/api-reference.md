@@ -787,7 +787,7 @@ const { success, photo } = await r3.json();
 | フォロー中の一覧 | 2000人 | `follow.ts` |
 | ブロック | 500人 | `block.ts` |
 | 親しい友達 | 200人 | `closeFriends.ts` |
-| 行きたい場所 | 500件 | `savedSpots.ts` |
+| 行きたい場所 | 500件（届いたら新しく足すのを 409 で断る。古い方は落とさない） | `savedSpots.ts` |
 | 旅行プラン | 50件・60日・1日20項目 | `tripPlans.ts` |
 | 共同アルバム | 1人50個・1つ50人・500枚 | `invite.ts` |
 | ハイライト | 20個・1つ100本 | `highlights.ts` |
