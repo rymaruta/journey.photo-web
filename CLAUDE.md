@@ -553,7 +553,8 @@ feature/xxx  →(PR)→  develop  →(自動)→ staging で確認
   写真の公開・削除・非公開は、API が `repository_dispatch: site-rebuild` でサイトを作り直させる。
   **この経路が落ちると受け皿は無い**——次に main へ push するか、`Deploy Site` を手動で流すまで、
   消した写真の頁が残る。落ちる筋は、鍵（下の `REBUILD_DISPATCH_TOKEN`）と、月の依頼の上限
-  （`REBUILD_MONTHLY_MAX`・既定 200。`Maintenance → diagnose` で残りを見られる）
+  （`REBUILD_MONTHLY_MAX`・既定 200。`Maintenance → diagnose` で残りを見られる）。
+  消した・隠した分の掃除だけは、その5倍（1,000）まで通る（2026-12-22・`CLEANUP_BUDGET_RATIO`）
 - **API は push で自動デプロイに戻した**（2026-09-01）。`api/**` か
   `api-user/**` を触った push で走る（main→本番 / develop→staging）。
   止めていた間、**API の修正を push しても どこにも反映されないまま
