@@ -3,9 +3,9 @@ import {
     BADGE_THRESHOLDS, tierFor, nextThreshold, countBadges, mergeBadges, badgeProgress,
     prefectureOfText, nearestPrefecture, prefectureOfPhoto, countryOfText, seasonOf, yearMonthOf,
     lightOf, shotInstant, wallClockToInstant, sunriseSunset, countBooks, countWish, isCountablePhoto,
-    PREFECTURE_NAMES, timeZoneOfPhoto,
+    PREFECTURE_NAMES, timeZoneOfPhoto, countSeasons,
 } from "../badges";
-import { COUNTED_BADGE_KEYS } from "../badgeKeys";
+import { COUNTED_BADGE_KEYS, sanitizeBadges } from "../badgeKeys";
 import type { Photo } from "../types";
 
 let seq = 0;
@@ -31,14 +31,20 @@ describe("段の線", () => {
 
     it("決めた線のとおり（owner の決定）", () => {
         expect(BADGE_THRESHOLDS).toEqual({
-            first: [1], prefectures: [10, 30, 47], countries: [3, 10, 30], seasons: [1, 2, 3],
-            morning: [10, 50, 200], night: [10, 50, 200], books: [3, 10, 30], wish: [3, 10, 30],
+            first: [1], photos: [10, 30, 100, 500], spots: [10, 30, 80, 200],
+            books: [3, 10, 20, 30], wish: [3, 10, 20, 30],
+            morning: [10, 50, 100, 200], evening: [10, 50, 100, 200], night: [10, 50, 100, 200],
+            seasons: [2, 3, 4, 12], months: [3, 6, 9, 12], place: [1, 3, 5, 10],
+            prefectures: [10, 20, 35, 47], countries: [3, 10, 20, 30], ends: [1, 2, 3, 4],
+            mountain: [3, 10, 20, 30], coast: [3, 10, 20, 30], water: [3, 10, 20, 30],
+            island: [3, 10, 20, 30], castle: [3, 10, 20, 30], shrine: [3, 10, 20, 30],
         });
     });
 
     it("次の線。最上段なら null", () => {
         expect(nextThreshold("prefectures", 0)).toBe(10);
-        expect(nextThreshold("prefectures", 10)).toBe(30);
+        expect(nextThreshold("prefectures", 10)).toBe(20);
+        expect(nextThreshold("prefectures", 35)).toBe(47);
         expect(nextThreshold("prefectures", 47)).toBeNull();
         expect(nextThreshold("first", 0)).toBe(1);
         expect(nextThreshold("first", 5)).toBeNull();
@@ -153,25 +159,40 @@ describe("季節", () => {
         expect(yearMonthOf(photo())).toBeNull();
     });
 
-    it("4つ揃った年だけ数える", () => {
+    it("四季の数: そろう前はいちばん多い年の季節の数、そろったら3年ぶんの合計", () => {
+        expect(countSeasons([])).toBe(0);
+        expect(countSeasons([1, 1, 1])).toBe(1);        // 1つずつ3年では銅にもならない
+        expect(countSeasons([3, 3])).toBe(3);
+        expect(countSeasons([4])).toBe(4);
+        expect(countSeasons([4, 2, 3, 1])).toBe(9);     // 多い順に3年。あと3つの季節で虹
+        expect(countSeasons([4, 4, 3])).toBe(11);
+        expect(countSeasons([4, 4, 4, 4])).toBe(12);
+        expect(tierFor("seasons", countSeasons([2, 1]))).toBe(1);
+        expect(tierFor("seasons", countSeasons([3]))).toBe(2);
+        expect(tierFor("seasons", countSeasons([4, 3, 3]))).toBe(3);
+        expect(tierFor("seasons", countSeasons([4, 4, 4]))).toBe(4);
+    });
+
+    it("写真から四季を数える", () => {
         const y2024 = ["2024-01-05", "2024-04-05", "2024-07-05", "2024-10-05"].map((d) => photo({ date: d }));
         const y2025 = ["2025-01-05", "2025-04-05", "2025-07-05"].map((d) => photo({ date: d }));
-        expect(countBadges([...y2024, ...y2025], []).seasons).toBe(1);
-        expect(countBadges([...y2024, ...y2025, photo({ date: "2025-12-24" })], []).seasons).toBe(1);   // 冬を足しても秋が無い
-        expect(countBadges([...y2024, ...y2025, photo({ date: "2025-10-24" })], []).seasons).toBe(2);
+        expect(countBadges(y2025, []).seasons).toBe(3);
+        expect(countBadges([...y2024, ...y2025], []).seasons).toBe(7);
+        expect(countBadges([...y2024, ...y2025, photo({ date: "2025-12-24" })], []).seasons).toBe(7);   // 冬を足しても秋が無い
+        expect(countBadges([...y2024, ...y2025, photo({ date: "2025-10-24" })], []).seasons).toBe(8);
     });
 
     it("南半球の写真は季節を入れ替えて数える", () => {
         const syd = { lat: -33.87, lng: 151.21 };
         // 南半球の 1月=夏・4月=秋・7月=冬・10月=春
         const photos = ["2024-01-05", "2024-04-05", "2024-07-05", "2024-10-05"].map((d) => photo({ date: d, coords: syd }));
-        expect(countBadges(photos, []).seasons).toBe(1);
+        expect(countBadges(photos, []).seasons).toBe(4);
         // 北の夏（7月）と南の冬（7月）を混ぜると、夏が2回で冬が無い
         const mixed = [
             photo({ date: "2024-04-05" }), photo({ date: "2024-07-05" }), photo({ date: "2024-10-05" }),
             photo({ date: "2024-01-05", coords: syd }),   // 南の1月＝夏
         ];
-        expect(countBadges(mixed, []).seasons).toBe(0);
+        expect(countBadges(mixed, []).seasons).toBe(3);
     });
 });
 
@@ -193,11 +214,34 @@ describe("光（日の出・日の入り）", () => {
     });
 
     it("日の入りから翌日の日の出の1時間前までは夜", () => {
-        expect(lightOf(at("2024-06-21T18:50:00"))).toBeNull();         // 入りの前
+        expect(lightOf(at("2024-06-21T18:50:00"))).toBe("evening");    // 入りの前
         expect(lightOf(at("2024-06-21T19:10:00"))).toBe("night");
         expect(lightOf(at("2024-06-21T23:59:00"))).toBe("night");
         expect(lightOf(at("2024-06-22T02:00:00"))).toBe("night");
         expect(lightOf(at("2024-06-22T03:15:00"))).toBe("night");       // 次の出の1時間10分前
+    });
+
+    it("夕方は日の入りの前1時間。入りの時刻は夜で、朝・夕・夜の窓は重ならない", () => {
+        const { rise, set } = sunriseSunset(2024, 6, 21, tokyo.coords.lat, tokyo.coords.lng)!;
+        const next = sunriseSunset(2024, 6, 22, tokyo.coords.lat, tokyo.coords.lng)!;
+        const HOUR = 3_600_000;
+        // 秒より細かい時刻は書けないので、境目の前後1秒で見る
+        const kind = (ms: number) => lightOf(at(new Date(Math.ceil(ms / 1000) * 1000).toISOString().replace(".000", "")));
+        expect(kind(set - HOUR - 1000)).toBeNull();
+        expect(kind(set - HOUR)).toBe("evening");
+        expect(kind(set - 1000)).toBe("evening");
+        expect(kind(set)).toBe("night");
+        expect(kind(next.rise - HOUR - 1000)).toBe("night");
+        expect(kind(next.rise - HOUR)).toBe("morning");
+        expect(kind(rise + HOUR + 1000)).toBeNull();
+        // 入りがちょうど秒の切れ目に来る日で、入りの時刻そのものを見る（10年に数日ある）
+        const exact = Array.from({ length: 3650 }, (_, i) => new Date(Date.UTC(2020, 0, 1 + i)))
+            .map((d) => sunriseSunset(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), tokyo.coords.lat, tokyo.coords.lng)!.set)
+            .filter((ms) => ms % 1000 === 0);
+        expect(exact.length).toBeGreaterThan(0);
+        for (const ms of exact) expect(kind(ms)).toBe("night");
+        const counts = countBadges([at("2024-06-21T18:30:00"), at("2024-06-21T19:30:00"), at("2024-06-21T04:30:00")], []);
+        expect([counts.morning, counts.evening, counts.night]).toEqual([1, 1, 1]);
     });
 
     it("ゾーンが書いてあれば、それで瞬間にする", () => {
@@ -285,11 +329,63 @@ describe("行けた場所", () => {
     });
 });
 
+describe("場所のメダル（写真に付けた観光スポット）", () => {
+    const at = (spotId: string, over: Record<string, unknown> = {}) => photo({ spotId, ...over });
+
+    it("分類ごとに、異なるスポットの数を数える", () => {
+        const c = countBadges([
+            at("sp_f7e83b7cf59b"), at("sp_f7e83b7cf59b"), at("sp_ed2ba60dc59c"),    // 安達太良山（2枚）・大涌谷
+            at("sp_ba2eb196c961"), at("sp_7a373f71aa80"),                            // 海岸・灯台
+            at("sp_814e922dec18"), at("sp_a772be00696a"), at("sp_38b1a9740ce6"),     // 滝・湖沼・峡谷
+            at("sp_fa03bcbb81ed"),                                                   // 島
+            at("sp_5299c84ae246"), at("sp_5e2affd3b6bb"),                            // 城・城跡
+            at("sp_266bdc374b1e"), at("sp_2b60d57eca34"), at("sp_d41c6b8e7025"),     // 寺社・寺院・神社
+            at("sp_3b2a3c4971d8"),                                                   // 公園（どれでもない）
+        ], []);
+        expect([c.mountain, c.coast, c.water, c.island, c.castle, c.shrine]).toEqual([2, 2, 3, 1, 2, 3]);
+        expect(c.spots).toBe(14);
+        expect(c.photos).toBe(15);
+        expect(c.ends).toBe(0);
+    });
+
+    it("本土の四つの端（岬なので海辺にも数える）", () => {
+        const ends = ["sp_00594206ab2d", "sp_1645945a4891", "sp_15791ebe3d97", "sp_524bf2864197"].map((id) => at(id));
+        const c = countBadges([...ends, at("sp_00594206ab2d")], []);
+        expect(c.ends).toBe(4);
+        expect(tierFor("ends", c.ends)).toBe(4);
+        expect(c.coast).toBe(4);
+    });
+
+    it("同じ場所の四季は年をまたいでよい。3つの季節では数えない", () => {
+        const id = "sp_f7e83b7cf59b";
+        const three = ["2022-04-01", "2023-07-01", "2024-10-01"].map((date) => at(id, { date }));
+        expect(countBadges(three, []).place).toBe(0);
+        expect(countBadges([...three, at("sp_ed2ba60dc59c", { date: "2024-01-01" })], []).place).toBe(0);   // 別の場所の冬
+        expect(countBadges([...three, at(id, { date: "2025-01-01" })], []).place).toBe(1);
+    });
+
+    it("南半球の場所は、座標の無い写真が混ざっても同じ月を2つの季節に数えない", () => {
+        const id = "sp_000000000001";
+        const south = { lat: -33.87, lng: 151.21 };
+        // 1月と4月と10月だけ（夏・秋・春）。座標の無い1月を北半球の冬と数えると、四季がそろって見える
+        const photos = [at(id, { date: "2024-01-05", coords: south }), at(id, { date: "2025-01-05" }),
+            at(id, { date: "2024-04-05", coords: south }), at(id, { date: "2024-10-05", coords: south })];
+        expect(countBadges(photos, []).place).toBe(0);
+        expect(countBadges([...photos, at(id, { date: "2024-07-05" })], []).place).toBe(1);
+    });
+
+    it("十二か月は、1つの暦年のうち撮った月の数のいちばん多い年", () => {
+        const c = countBadges(["2024-01-05", "2024-01-20", "2024-02-05", "2025-03-05", "2025-04-05", "2025-05-05"].map((date) => photo({ date })), []);
+        expect(c.months).toBe(3);
+        expect(countBadges([], []).months).toBe(0);
+    });
+});
+
 describe("保存済みに重ねる", () => {
     const AT0 = "2026-01-01T00:00:00.000Z";
     const NOW = "2026-10-09T00:00:00.000Z";
     const counts = (over: Partial<Record<string, number>>) =>
-        ({ first: 0, prefectures: 0, countries: 0, seasons: 0, morning: 0, night: 0, books: 0, wish: 0, ...over }) as Parameters<typeof mergeBadges>[1];
+        ({ ...Object.fromEntries(COUNTED_BADGE_KEYS.map((k) => [k, 0])), ...over }) as Parameters<typeof mergeBadges>[1];
 
     it("上がった段だけ at を今にし、通知に回す", () => {
         const r = mergeBadges({ first: { tier: 1, at: AT0 } }, counts({ first: 3, morning: 50 }), NOW);
@@ -310,7 +406,7 @@ describe("保存済みに重ねる", () => {
 
     it("進み具合: 持っている段・次の線・earlyUser", () => {
         const p = badgeProgress(counts({ prefectures: 12, first: 1 }), { earlyUser: { tier: 1, at: AT0 }, morning: { tier: 1, at: AT0 } });
-        expect(p.prefectures).toEqual({ count: 12, tier: 1, next: 30 });
+        expect(p.prefectures).toEqual({ count: 12, tier: 1, next: 20 });
         expect(p.first).toEqual({ count: 1, tier: 1, next: null });
         // 写真が減って数が線を割っても、持っている段は下げない。次の線は持っている段の次（10 ではなく 50）
         expect(p.morning).toEqual({ count: 0, tier: 1, next: 50 });
@@ -319,7 +415,16 @@ describe("保存済みに重ねる", () => {
     });
 
     it("進み具合: 最上段を持っていれば、数が減っても次の線は無い", () => {
-        const p = badgeProgress(counts({ wish: 2 }), { wish: { tier: 3, at: AT0 } });
-        expect(p.wish).toEqual({ count: 2, tier: 3, next: null });
+        const p = badgeProgress(counts({ wish: 2 }), sanitizeBadges({ wish: { tier: 3, at: AT0 } }));
+        // 3段の頃の白金（段3・取った日が古い）は、数が減っていても虹のまま。知らせも出さない
+        expect(p.wish).toEqual({ count: 2, tier: 4, next: null });
+        const r = mergeBadges({ wish: { tier: 3, at: AT0 } }, counts({ wish: 2 }), NOW);
+        expect(r).toEqual({ badges: { wish: { tier: 4, at: AT0 } }, upgraded: [] });
+    });
+
+    it("4段になってから付いた段3は金。虹までの数を出し、届けば上がる", () => {
+        const at = "2026-12-24T00:00:00.000Z";
+        expect(badgeProgress(counts({ morning: 120 }), { morning: { tier: 3, at } }).morning).toEqual({ count: 120, tier: 3, next: 200 });
+        expect(mergeBadges({ morning: { tier: 3, at } }, counts({ morning: 200 }), NOW).upgraded).toEqual([{ key: "morning", tier: 4 }]);
     });
 });
