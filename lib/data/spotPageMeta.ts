@@ -74,15 +74,17 @@ export function spotHasPhotos(facts: SpotPageFacts): boolean {
  * 2026-12-05 判断: 「｜作例6枚」を外した。「作例」は中の言葉で、「写真6枚」に替えると題に「写真」が2度出る。
  * 枚数は説明（`spotPageDescription`）の「写真N枚」で言う。
  *
- * **短くする規則**（全角 33 を超えたら上から順に試す。検索される語「の写真」は最後まで落とさない）:
- *   1. 〇〇の写真と撮影の案内（県 市）
- *   2. 〇〇の写真と撮影の案内                 … 地域を落とす
- *   3. 〇〇の写真                             … 名前そのものが長いとき（33 を超えてもこれ）
+ * **短くする規則**（全角 33 を超えたら上から順に試す。検索される語「写真」は最後まで落とさない）:
+ *   1. 〇〇の見どころと写真、撮影の案内（県 市）  … 見どころ（`highlights`）がある頁だけ（2026-12-21）
+ *   2. 〇〇の見どころと写真、撮影の案内           … 同。地域を落とす
+ *   3. 〇〇の写真と撮影の案内（県 市）
+ *   4. 〇〇の写真と撮影の案内                 … 地域を落とす
+ *   5. 〇〇の写真                             … 名前そのものが長いとき（33 を超えてもこれ）
  * 写真が1枚も無いスポットは「写真」「撮影の案内」と名乗らない: 〇〇の観光スポット情報（県 市）→ 〇〇の観光スポット情報
  * 🔴 「撮りどき」は使わない（2026-10-22 owner: 検索語としてはよいが、ページの文章に出ると腹が立つ）
  */
 export function spotPageTitle(
-    spot: Pick<Spot, "name" | "region">,
+    spot: Pick<Spot, "name" | "region"> & Partial<Pick<Spot, "highlights">>,
     facts: SpotPageFacts = {},
 ): string {
     const where = spotWhere(spot);
@@ -96,7 +98,14 @@ export function spotPageTitle(
     // 「撮影スポット」には戻さず、本文で使っている「撮影の案内」にする（「撮影地ガイド」は使わない語）。
     // 写真の無い頁は「撮影の案内」と名乗らず今のまま（上の分岐）
     const head = `${spot.name}の写真と撮影の案内`;
+    // 2026-12-21 判断（札 #701、12/21 の検索の比較のあと・owner「出す」）: 見どころ（`highlights`）を載せている頁は
+    // 「〇〇の見どころと写真、撮影の案内」。28日で表示は落ちる前より増えたが、クリック率は 2.6% → 1.3% のまま。
+    // 検索される語「写真」「撮影」は残し、頁の「この観光スポットの魅力」の節に並ぶ見どころがあることを題で言う。
+    // 収まらなければ地域を落とし、それでも収まらなければ今までの題に戻る
+    const sights = (spot.highlights ?? []).length > 0 ? `${spot.name}の見どころと写真、撮影の案内` : "";
     return fit([
+        ...(sights && where ? [`${sights}（${where}）`] : []),
+        ...(sights ? [sights] : []),
         ...(where ? [`${head}（${where}）`] : []),
         head,
     ], `${spot.name}の写真`);
@@ -157,7 +166,9 @@ export function spotPageDescription(
 ): string {
     const draft = isPublished(spot as Spot) ? "" : "【下書き、運営未確認】";
     // 2026-11-09（Web 入口ページ監査の案A）: 頭の言い方から「撮影地ガイド」を外した（`PlaceTermWordingTests`）。URL・識別子は変えない
-    // 2026-11-23（#701）: 写真のある頁の頭は題と同じ「〇〇の写真と撮影の案内。」（`spotPageTitle` の注記）
+    // 2026-11-23（#701）: 写真のある頁の頭は「〇〇の写真と撮影の案内。」（`spotPageTitle` の注記）。
+    // 2026-12-21: 題は見どころのある頁で「〇〇の見どころと写真、撮影の案内」に替えたが、説明はここで変えない
+    // （題の効き目だけを 2 週間後に Search Console で比べるため・札 #701）
     const lead = `${draft}${spotHasPhotos(facts) ? `${spot.name}の写真と撮影の案内。` : `${spot.name}の観光スポット情報。`}`;
     const parts: string[] = [];
     const n = spotPhotoCount(facts);

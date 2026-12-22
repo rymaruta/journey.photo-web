@@ -22,9 +22,12 @@ const hooks = vi.hoisted(() => ({
         pending: false, failed: false, busy: null as string | null, error: null as string | null,
         retry: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(),
     },
-    saved: { slugs: [] as string[] },
-    photos: { photos: [] as unknown[], loaded: true },
+    saved: { slugs: [] as string[], pending: false, failed: false, retry: vi.fn() },
+    photos: { photos: [] as unknown[], loaded: true, failed: false, retry: vi.fn() },
+    push: vi.fn(),
 }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: hooks.push, replace: vi.fn() }) }));
 
 vi.mock("../../auth/context", () => ({ useAuth: () => hooks.auth }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: hooks.locale }) }));
@@ -33,7 +36,7 @@ vi.mock("../../../lib/hooks/useSavedSpots", () => ({ useSavedSpots: () => hooks.
 vi.mock("../../../lib/hooks/usePhotos", () => ({ usePhotos: () => hooks.photos }));
 
 const TripsClient = (await import("../TripsClient")).default;
-const { splitChoice, itemLabel } = await import("../TripsClient");
+const { splitChoice, itemLabel, itemHref } = await import("../TripsClient");
 
 const SPOTS: Record<string, SpotLink> = {
     sp_0123456789ab: { slug: "takaya-jinja", name: "高屋神社", region: "香川県 観音寺市", cover: null, stage: "review" },
@@ -52,8 +55,9 @@ beforeEach(() => {
         plans: [], pending: false, failed: false, busy: null, error: null,
         retry: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(),
     };
-    hooks.saved = { slugs: [] };
-    hooks.photos = { photos: [], loaded: true };
+    hooks.saved = { slugs: [], pending: false, failed: false, retry: vi.fn() };
+    hooks.photos = { photos: [], loaded: true, failed: false, retry: vi.fn() };
+    hooks.push = vi.fn();
 });
 
 describe("状態を混ぜない", () => {
@@ -80,7 +84,7 @@ describe("状態を混ぜない", () => {
         expect(screen.getByRole("alert").textContent).toContain("読み込めませんでした");
         expect(screen.queryByText(/まだありません/)).toBeNull();
         expect(screen.queryByText(/旅行プラン 0 件/)).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "再試行" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         expect(hooks.trips.retry).toHaveBeenCalled();
     });
 
@@ -221,7 +225,7 @@ describe("日程の編集", () => {
     });
 
     it("🔴 項目は「行きたい場所」から選ぶ（自由入力の欄が無い）", () => {
-        hooks.saved = { slugs: ["SPOT-takaya-jinja"] };
+        hooks.saved.slugs = ["SPOT-takaya-jinja"];
         open({ days: [{ items: [] }] });
         const select = screen.getByLabelText("行きたい場所から追加") as HTMLSelectElement;
         expect([...select.options].map((o) => o.textContent)).toContain("高屋神社");
@@ -237,7 +241,7 @@ describe("日程の編集", () => {
     });
 
     it("選ぶと日程に入り、外せる", async () => {
-        hooks.saved = { slugs: ["SPOT-takaya-jinja"] };
+        hooks.saved.slugs = ["SPOT-takaya-jinja"];
         open({ days: [{ items: [] }] });
         // **名前で数えない**——同じ字が候補の `<option>` にも出る。
         // 日程に入ったことは「外す」ボタンの有無で見る
@@ -261,6 +265,177 @@ describe("日程の編集", () => {
         rerender(<TripsClient spots={SPOTS} />);
         expect(screen.getByText("2 日目")).toBeTruthy();
         expect(screen.getByRole("button", { name: "保存" }).hasAttribute("disabled"), "打ちかけが残っている").toBe(true);
+    });
+});
+
+// 2026-12-21: 並べたあとに直せるのは「外す」だけで、名前から頁へも行けず、閉じると黙って消えていた
+describe("日程の並べ替えとリンク", () => {
+    const PARIS = { id: "p1", src: "https://cdn/p1.jpg", title: "塔", location: "パリ", published: true };
+    const TWO = { days: [{ items: [{ kind: "location", slug: "パリ" }, { kind: "spot", spotId: "sp_0123456789ab" }] }] };
+    const openPlan = (over: Record<string, unknown> = TWO) => {
+        hooks.trips.plans = [plan("a", over)];
+        const view = draw();
+        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        return view;
+    };
+    const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+    const order = () => screen.getAllByRole("button", { name: /を外す$/ }).map((b) => b.getAttribute("aria-label"));
+
+    it("名前は頁へのリンク（観光スポットは slug、撮影地は集約の頁）", () => {
+        hooks.photos.photos = [PARIS];
+        openPlan();
+        expect(screen.getByRole("link", { name: "高屋神社" }).getAttribute("href")).toBe("/spots/takaya-jinja");
+        expect(screen.getByRole("link", { name: "パリ" }).getAttribute("href")).toBe(`/location/${encodeURIComponent("パリ")}`);
+    });
+
+    it("頁が無いものはリンクにしない（台帳から下りた・写真が無くなった）", () => {
+        openPlan({ days: [{ items: [{ kind: "location", slug: "パリ" }, { kind: "spot", spotId: "sp_unknown00000" }] }] });
+        expect(screen.queryByRole("link", { name: "パリ" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "sp_unknown00000" })).toBeNull();
+        expect(itemHref({ kind: "location", slug: "%E3%83%91%E3%83%AA" }, SPOTS, new Map([["パリ", 1]])), "控えの綴りが違うだけで引けていない")
+            .toBe(`/location/${encodeURIComponent("パリ")}`);
+    });
+
+    it("「上へ」「下へ」で入れ替わり、先頭と末尾は押せない。押せる所は 44", () => {
+        openPlan();
+        expect(order()).toEqual(["「パリ」を外す", "「高屋神社」を外す"]);
+        expect(button("「パリ」を上へ").disabled).toBe(true);
+        expect(button("「パリ」を下へ").disabled).toBe(false);
+        expect(button("「高屋神社」を下へ").disabled).toBe(true);
+        for (const b of [button("「パリ」を下へ"), button("「高屋神社」を上へ")]) {
+            expect([b.style.minWidth, b.style.minHeight]).toEqual(["44px", "44px"]);
+        }
+
+        fireEvent.click(button("「高屋神社」を上へ"));
+        expect(order()).toEqual(["「高屋神社」を外す", "「パリ」を外す"]);
+        expect(button("「高屋神社」を上へ").disabled).toBe(true);
+        // 続けて押したときに別の場所が動かないよう、動かした場所のボタンに残る
+        expect(document.activeElement).toBe(button("「高屋神社」を下へ"));
+    });
+
+    it("並べ替えた順で保存する", async () => {
+        openPlan();
+        fireEvent.click(button("「パリ」を下へ"));
+        fireEvent.click(button("保存"));
+        await waitFor(() => expect(hooks.trips.update).toHaveBeenCalledWith("a", expect.objectContaining({
+            days: [{ items: [{ kind: "spot", spotId: "sp_0123456789ab" }, { kind: "location", slug: "パリ" }] }],
+        })));
+    });
+});
+
+describe("行きたい場所の様子を混ぜない", () => {
+    const openPlan = () => {
+        hooks.trips.plans = [plan("a", { days: [{ items: [] }, { items: [] }] })];
+        draw();
+        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        return screen.getAllByLabelText("行きたい場所から追加") as HTMLSelectElement[];
+    };
+
+    it("読み込み中は「先に保存してください」と言わない", () => {
+        hooks.saved.pending = true;
+        const [select] = openPlan();
+        expect(select.disabled).toBe(true);
+        expect(select.options[0].textContent).toBe("行きたい場所を読み込み中…");
+        expect(screen.queryByText(/先に「行きたい場所」に保存/)).toBeNull();
+    });
+
+    it("読めなかったら、そう言って「もう一度」を1つだけ出す（日の数だけ並べない）", () => {
+        hooks.saved.failed = true;
+        const [select] = openPlan();
+        expect(select.options[0].textContent).toBe("行きたい場所を読み込めませんでした");
+        expect(screen.getAllByRole("alert")).toHaveLength(1);
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        expect(hooks.saved.retry).toHaveBeenCalledTimes(1);
+        expect(hooks.photos.retry, "読めている方まで読み直している").not.toHaveBeenCalled();
+    });
+
+    it("保存はあるのに撮影地の名前をまだ引けない間も、読み込み中と言う", () => {
+        hooks.saved.slugs = ["パリ"];
+        hooks.photos.loaded = false;
+        const [select] = openPlan();
+        expect(select.options[0].textContent).toBe("行きたい場所を読み込み中…");
+    });
+});
+
+describe("保存していない日程を、黙って消さない", () => {
+    const openAndEdit = () => {
+        hooks.trips.plans = [plan("a", { days: [{ items: [{ kind: "spot", spotId: "sp_0123456789ab" }] }] }), plan("b")];
+        const view = draw();
+        fireEvent.click(screen.getByRole("button", { name: /旅 a/, expanded: false }));
+        fireEvent.click(screen.getByRole("button", { name: /日を追加/ }));
+        expect(screen.getByText("2 日目")).toBeInTheDocument();
+        return view;
+    };
+    const toggle = (id: string) => screen.getAllByRole("button").find((b) => b.hasAttribute("aria-expanded") && b.textContent?.includes(`旅 ${id}`))!;
+    const sheet = () => screen.queryByRole("dialog", { name: "保存していない変更があります" });
+
+    it("閉じる前に聞く。「編集を続ける」で残り、「保存せずに閉じる」で閉じる", () => {
+        openAndEdit();
+        fireEvent.click(toggle("a"));
+        expect(sheet()).not.toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "編集を続ける" }));
+        expect(sheet()).toBeNull();
+        expect(screen.getByText("2 日目"), "続けると言ったのに消えている").toBeInTheDocument();
+
+        fireEvent.click(toggle("a"));
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに閉じる" }));
+        expect(toggle("a").getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("変えていなければ聞かずに閉じる", () => {
+        hooks.trips.plans = [plan("a")];
+        draw();
+        fireEvent.click(toggle("a"));
+        fireEvent.click(toggle("a"));
+        expect(sheet()).toBeNull();
+        expect(toggle("a").getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("別のプランを開く前にも聞く", () => {
+        openAndEdit();
+        fireEvent.click(toggle("b"));
+        expect(toggle("b").getAttribute("aria-expanded")).toBe("false");
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
+        expect(toggle("b").getAttribute("aria-expanded")).toBe("true");
+        expect(toggle("a").getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("新しく作る前にも聞く（聞くまで作らない）", async () => {
+        hooks.trips.create = vi.fn(async () => plan("new1"));
+        openAndEdit();
+        fireEvent.change(screen.getByLabelText("旅行プランのタイトル"), { target: { value: "北欧の冬" } });
+        fireEvent.click(screen.getByRole("button", { name: /作る/ }));
+        expect(hooks.trips.create).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
+        await waitFor(() => expect(hooks.trips.create).toHaveBeenCalledWith("北欧の冬"));
+    });
+
+    it("場所のリンクで離れる前にも聞く", () => {
+        openAndEdit();
+        const link = screen.getByRole("link", { name: "高屋神社" });
+        expect(fireEvent.click(link), "聞かずに離れている").toBe(false);
+        expect(hooks.push).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
+        expect(hooks.push).toHaveBeenCalledWith("/spots/takaya-jinja");
+    });
+
+    // 一覧は書き込みのたびに新しい入れ物で届く。中身が同じなら、並べている途中のものを残す
+    it("別のプランを消しても、並べている途中の日程は残る", () => {
+        const { rerender } = openAndEdit();
+        hooks.trips.plans = [plan("a", { days: [{ items: [{ kind: "spot", spotId: "sp_0123456789ab" }] }] })];
+        rerender(<TripsClient spots={SPOTS} />);
+        expect(screen.getByText("2 日目"), "並べた日が黙って消えている").toBeInTheDocument();
+    });
+
+    it("保存の通信中は、日程も開け閉めも触れない", () => {
+        const { rerender } = openAndEdit();
+        hooks.trips.busy = "a";
+        rerender(<TripsClient spots={SPOTS} />);
+        expect((screen.getByRole("group", { name: "日程" }) as HTMLFieldSetElement).disabled).toBe(true);
+        expect((toggle("a") as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.getByText("保存中…")).toBeInTheDocument();
+        expect(fireEvent.click(screen.getByRole("link", { name: "高屋神社" }))).toBe(false);
+        expect(sheet()).toBeNull();
     });
 });
 

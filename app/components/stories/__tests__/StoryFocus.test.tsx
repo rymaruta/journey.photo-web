@@ -16,7 +16,7 @@ vi.mock("../../../music/MusicContext", () => ({ useMusic: () => ({ stop: vi.fn()
 const mockUserFetch = vi.hoisted(() => vi.fn());
 vi.mock("../../../../lib/utils/api", async () => {
     const actual = await vi.importActual<typeof import("../../../../lib/utils/api")>("../../../../lib/utils/api");
-    return { ...actual, userFetch: mockUserFetch, userPublicFetch: vi.fn(), publicFetch: vi.fn(), authenticatedFetch: vi.fn() };
+    return { ...actual, userFetch: mockUserFetch, userPublicFetch: vi.fn(), publicFetch: vi.fn() };
 });
 
 const StoryViewer = (await import("../StoryViewer")).default;

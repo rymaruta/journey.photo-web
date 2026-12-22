@@ -469,7 +469,8 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         const loadPhotos = async () => {
             try {
                 const { publicFetch } = await import("../../../lib/utils/api");
-                const response = await publicFetch("/photos", { signal: controller.signal });
+                // ブラウザの控え（`stale-while-revalidate`）を使わない。直した直後に前の題や写真が出る（`usePhotos` と同じ）
+                const response = await publicFetch("/photos", { signal: controller.signal, cache: "no-store" });
                 if (response.ok) {
                     // **読めない行は落としてから入れる。** ここは
                     // `relatedSections` / `adjacentPhotos` / `find(p => p.id)` に
@@ -897,7 +898,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                         }}
                     >
                         <ChevronLeftIcon className="w-4 h-4" aria-hidden="true" />
-                        <span>{locale === "en" ? "Back to Gallery" : "ギャラリーに戻る"}</span>
+                        <span>{locale === "en" ? "Back to Home" : "ホームに戻る"}</span>
                     </Link>
                 </div>
             </main>
@@ -1080,7 +1081,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     }}
                     aria-label={backToPrevious
                         ? (locale === "en" ? "Back" : "戻る")
-                        : (locale === "en" ? "Back to Gallery" : "ギャラリーに戻る")}
+                        : (locale === "en" ? "Back to Home" : "ホームに戻る")}
                     className={TOP_BUTTON}
                     style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                 >

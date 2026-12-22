@@ -436,7 +436,6 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
      */
     const EXEMPT: Array<[string, string, string]> = [
         // 純粋な装飾のアイコン（WCAG 1.4.11 の対象外。比率は参考）
-        ["app/admin/page.tsx", 'PlusIcon className="w-8 h-8 text-white/30"', "追加の目印。隣に文字がある（2.46:1）"],
         ["app/components/MiniPlayer.tsx", 'MusicalNoteIcon className="w-4 h-4 text-white/30"', "アートワークが無いときの絵（2.46:1）"],
         ["app/components/MusicCard.tsx", 'MusicalNoteIcon className="w-6 h-6 text-white/30"', "同上（2.46:1）"],
         ["app/user/drafts/page.tsx", 'PhotoIcon className="w-12 h-12 mx-auto mb-3 text-white/20"', "空のときの絵（1.66:1）"],
@@ -453,7 +452,7 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
         ["app/components/AddToHomeScreenHint.tsx", '"-m-1 p-1 text-white/40 hover:text-white/70"', "閉じる（3.66:1）"],
         ["app/components/CommentSection.tsx", "p-1 text-white/40 hover:text-danger", "コメントを削除（3.66:1）"],
         ["app/components/MiniPlayer.tsx", '"text-accent" : "text-white/40', "シャッフル・リピートの「切」（3.66:1）"],
-        ["app/components/MiniPlayer.tsx", 'aria-label="閉じる" className="p-1.5 text-white/40', "閉じる（3.66:1）"],
+        ["app/components/MiniPlayer.tsx", '"閉じる"} className={`p-1.5 text-white/40', "閉じる（3.66:1）"],
         ["app/photo/[id]/PhotoPageClient.tsx", '"p-1.5 text-white/40 hover:text-white/70 active:scale-95', "MV を外す（3.66:1）"],
         ["app/user/profile/page.tsx", '"px-1.5 py-1 text-white/40 hover:text-danger', "曲を削除（3.66:1）"],
         ["app/users/UserProfileClient.tsx", "bg-black/0 text-white/0", "hover で初めて出る覆い（既定は完全に透明）"],

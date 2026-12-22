@@ -58,6 +58,6 @@ describe("投稿の権限が無い人への案内", () => {
         expect(screen.getByText(/can't post yet/)).toBeInTheDocument();
         expect(screen.getByText(/Signing in again won't fix it/)).toBeInTheDocument();
         expect(screen.getByText(/the site owner has to set it up/)).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Back to gallery" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Back to home" })).toBeInTheDocument();
     });
 });

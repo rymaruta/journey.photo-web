@@ -17,6 +17,8 @@ import SmoothProgress from "./SmoothProgress";
 import { clampMiniPlayerPos } from "../../lib/utils/miniPlayerPos";
 import { MINI_PLAYER_GAP_PX, useMiniPlayerHeight } from "../../lib/hooks/useBottomBarHeight";
 import SpacedParts from "./SpacedParts";
+import { HIT_44 } from "./chipStyles";
+import { useLocale } from "../i18n/context";
 
 // 画面下に固定の操作バーがあるページでは、その上へ逃がす。
 // **高さは決め打ちしない。** 以前は「`p-4` + ボタン44px + 枠線 ≒ 80px」と
@@ -28,6 +30,13 @@ import SpacedParts from "./SpacedParts";
 // ——一覧に足し忘れると静かに重なる、という二重管理が1つ減る。
 
 const STORAGE_KEY = "jp_miniplayer_pos";
+
+/**
+ * 操作のボタンの共通（2026-12-21 判断）。見た目の丸（約28px、再生は32px）はそのまま、押せる所だけ 44（`HIT_44`）。
+ * キーボードで来た人に今いるボタンが分かるよう、focus-visible の輪を付ける（輪の形を丸にするため rounded-full）。
+ * 隣のボタンとの間は 10px なので、当たりは隣と数 px 重なる（重なった所は後ろのボタンが受ける）
+ */
+const CTRL = `rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${HIT_44}`;
 
 type Pos = { x: number; y: number };
 
@@ -46,6 +55,8 @@ function clampToView(pos: Pos, w: number, h: number): Pos {
 export default function MiniPlayer() {
     const music = useMusic();
     const { current, playing, queue, label, shuffle, repeatOne } = music;
+    const { locale } = useLocale();
+    const en = locale === "en";
 
     const boxRef = useRef<HTMLDivElement | null>(null);
     const [draggable, setDraggable] = useState(false);
@@ -170,7 +181,7 @@ export default function MiniPlayer() {
                         onPointerUp={endDrag}
                         onPointerCancel={endDrag}
                         style={draggable ? { touchAction: "none" } : undefined}
-                        title={draggable ? "ドラッグで移動" : undefined}
+                        title={draggable ? (en ? "Drag to move" : "ドラッグで移動") : undefined}
                     >
                         <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-white/10 flex-shrink-0">
                             {artwork ? (
@@ -193,39 +204,39 @@ export default function MiniPlayer() {
                     {queue.length > 1 && (
                         <button
                             onClick={music.toggleShuffle}
-                            aria-label="シャッフル"
+                            aria-label={en ? "Shuffle" : "シャッフル"}
                             aria-pressed={shuffle}
-                            className={`p-1.5 active:scale-90 transition ${shuffle ? "text-accent" : "text-white/40 hover:text-white/70"}`}
+                            className={`p-1.5 active:scale-90 transition ${CTRL} ${shuffle ? "text-accent" : "text-white/40 hover:text-white/70"}`}
                         >
                             <ArrowsRightLeftIcon className="w-4 h-4" />
                         </button>
                     )}
                     <button
                         onClick={music.toggleRepeatOne}
-                        aria-label="1曲リピート"
+                        aria-label={en ? "Repeat one" : "1曲リピート"}
                         aria-pressed={repeatOne}
-                        className={`p-1.5 active:scale-90 transition ${repeatOne ? "text-accent" : "text-white/40 hover:text-white/70"}`}
+                        className={`p-1.5 active:scale-90 transition ${CTRL} ${repeatOne ? "text-accent" : "text-white/40 hover:text-white/70"}`}
                     >
                         <ArrowPathIcon className="w-4 h-4" />
                     </button>
                     {queue.length > 1 && (
-                        <button onClick={music.prev} aria-label="前の曲" className="p-1.5 text-white/60 hover:text-white active:scale-90 transition">
+                        <button onClick={music.prev} aria-label={en ? "Previous song" : "前の曲"} className={`p-1.5 text-white/60 hover:text-white active:scale-90 transition ${CTRL}`}>
                             <BackwardIcon className="w-4 h-4" />
                         </button>
                     )}
                     <button
                         onClick={music.toggle}
-                        aria-label={playing ? "一時停止" : "再生"}
-                        className="w-8 h-8 rounded-full bg-accent-fill text-ink flex items-center justify-center hover:brightness-110 active:scale-95 transition flex-shrink-0"
+                        aria-label={playing ? (en ? "Pause" : "一時停止") : (en ? "Play" : "再生")}
+                        className={`w-8 h-8 rounded-full bg-accent-fill text-ink flex items-center justify-center hover:brightness-110 active:scale-95 transition flex-shrink-0 ${CTRL}`}
                     >
                         {playing ? <PauseIcon className="w-4 h-4" /> : <PlayIcon className="w-4 h-4 ml-0.5" />}
                     </button>
                     {queue.length > 1 && (
-                        <button onClick={music.next} aria-label="次の曲" className="p-1.5 text-white/60 hover:text-white active:scale-90 transition">
+                        <button onClick={music.next} aria-label={en ? "Next song" : "次の曲"} className={`p-1.5 text-white/60 hover:text-white active:scale-90 transition ${CTRL}`}>
                             <ForwardIcon className="w-4 h-4" />
                         </button>
                     )}
-                    <button onClick={music.stop} aria-label="閉じる" className="p-1.5 text-white/40 hover:text-white/80 active:scale-90 transition">
+                    <button onClick={music.stop} aria-label={en ? "Close" : "閉じる"} className={`p-1.5 text-white/40 hover:text-white/80 active:scale-90 transition ${CTRL}`}>
                         <XMarkIcon className="w-4 h-4" />
                     </button>
                 </div>

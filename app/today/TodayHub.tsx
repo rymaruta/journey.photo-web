@@ -112,7 +112,7 @@ export default function TodayHub() {
                 )}
                 {state.kind === "outside" && (
                     <p className="m-0 text-text-2" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="today-outside">
-                        日本国内の位置ではないようです。この頁は日本の時計で日本の中だけを扱います。下の一覧から県を選んでください。
+                        日本国内の位置ではないようです。このページは日本の時計で日本の中だけを扱います。下の一覧から県を選んでください。
                     </p>
                 )}
                 {state.kind === "done" && <Result coords={state.coords} hits={state.hits} />}

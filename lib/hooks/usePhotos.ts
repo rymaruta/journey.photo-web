@@ -77,8 +77,12 @@ export function usePhotos() {
         const load = async () => {
             try {
                 const { publicFetch } = await import("../utils/api");
+                // **ブラウザの控えを使わない。** この口の応答には `stale-while-revalidate=300` が付いていて、
+                // 5分以内にもう一度引くと、ブラウザは**前の一覧をそのまま返し、裏で取り直す**。直した、消した、
+                // 投稿した直後の画面に古い写真が出ていた。裏でどのみち全文を取り直しているので、
+                // 要求の数と量は変わらない（`etag` も無い）。プロフィール（`?userId=`）と同じ扱い
                 const response = await publicFetch("/photos", {
-                    signal: controller.signal,
+                    signal: controller.signal, cache: "no-store",
                 });
                 if (response.ok) {
                     // **読めない行は落としてから入れる。** 以前は

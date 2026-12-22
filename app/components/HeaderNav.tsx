@@ -382,13 +382,6 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                         </button>
                                     </li>
                                 )}
-                                {isAdminUser && (
-                                    <li style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => handleNavigation(ROUTES.ADMIN)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                            {navLabels.admin || "Manage"}
-                                        </button>
-                                    </li>
-                                )}
                                 {/* **判定中は出し分けない。** `loading` を受け取っているのに
                                     使っておらず、Cognito のセッション確認が終わる前は
                                     isAuthenticated が false なので、ログイン済みの人にも

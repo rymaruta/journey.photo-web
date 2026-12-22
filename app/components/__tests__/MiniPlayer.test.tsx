@@ -18,6 +18,8 @@ const music = vi.hoisted(() => ({
 }));
 
 vi.mock("../../music/MusicContext", () => ({ useMusic: () => music }));
+const localeRef = vi.hoisted(() => ({ locale: "ja" }));
+vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: localeRef.locale }) }));
 
 import MiniPlayer from "../MiniPlayer";
 
@@ -172,5 +174,32 @@ describe("MiniPlayer: 下に貼った高さを --mini-player-h に出す（2026-
         const { container } = render(<MiniPlayer />);
         await waitFor(() => expect((container.firstElementChild as HTMLElement).style.top).not.toBe(""));
         expect(read()).toBe("");
+    });
+});
+
+// 2026-12-21: 操作のボタンは見た目の丸のまま押せる所だけ 44、キーボードの輪あり、読み上げの名前は表示の言語で
+describe("MiniPlayer: 操作のボタン", () => {
+    afterEach(() => { localeRef.locale = "ja"; });
+
+    it("どのボタンも当たりは 44、focus-visible の輪がある", () => {
+        setDesktop(false);
+        const { container } = render(<MiniPlayer />);
+        const buttons = [...container.querySelectorAll("button")];
+        expect(buttons.length).toBeGreaterThan(0);
+        for (const b of buttons) {
+            expect(b.className, b.getAttribute("aria-label") ?? "").toContain("before:h-[max(100%,44px)]");
+            expect(b.className, b.getAttribute("aria-label") ?? "").toContain("focus-visible:ring-2");
+        }
+    });
+
+    it("読み上げの名前は日本語、英語の表示では英語", () => {
+        setDesktop(false);
+        const { container, unmount } = render(<MiniPlayer />);
+        const names = () => [...container.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
+        expect(names()).toEqual(["1曲リピート", "再生", "閉じる"]);
+        unmount();
+        localeRef.locale = "en";
+        const en = render(<MiniPlayer />);
+        expect([...en.container.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).toEqual(["Repeat one", "Play", "Close"]);
     });
 });

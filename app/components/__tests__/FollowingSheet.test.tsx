@@ -284,6 +284,6 @@ describe("フォロワー／フォロー中の札と、行ごとの札", () => {
         expect(await screen.findByText("C")).toBeInTheDocument();
         await userEvent.click(screen.getByRole("tab", { name: /フォロワー/ }));
         expect(await screen.findByText("一覧を読み込めませんでした")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "もう一度試す" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "もう一度" })).toBeInTheDocument();
     });
 });

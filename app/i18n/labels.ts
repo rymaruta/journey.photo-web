@@ -74,7 +74,6 @@ export type Labels = {
         account?: string;
         upload?: string;
         profile?: string;
-        admin?: string;
         login?: string;
         logout?: string;
         signup?: string;
@@ -136,7 +135,6 @@ const enLabels: Labels = {
         account: "Account",
         upload: "Upload",
         profile: "Profile",
-        admin: "Manage",
         login: "Login",
         logout: "Logout",
         signup: "Sign up",
@@ -200,7 +198,6 @@ export const ja: Labels = {
         account: "アカウント",
         upload: "アップロード",
         profile: "プロフィール",
-        admin: "管理",
         login: "ログイン",
         logout: "ログアウト",
         signup: "新規登録", // ヘッダー・ホーム・ログインのお願いと同じ呼び方（2026-12-02 に「登録」から。同じ行き先の呼び名をそろえた）

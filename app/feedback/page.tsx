@@ -168,7 +168,7 @@ export default function FeedbackPage() {
                     ) : (
                         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
                             <div>
-                                <label className={LABEL_CLASS} htmlFor={textId}>{en ? "Your feedback" : "ひとこと"}</label>
+                                <label className={LABEL_CLASS} htmlFor={textId}>{en ? "Your feedback" : "ご意見"}</label>
                                 <textarea
                                     id={textId}
                                     // 開いたらすぐ書ける（押す回数を増やさない）

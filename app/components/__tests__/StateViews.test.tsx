@@ -9,7 +9,7 @@ import { EmptyState, ErrorState, LoadingState, LOADING_REVEAL_MS } from "../Stat
 afterEach(() => { vi.useRealTimers(); });
 
 describe("ErrorState", () => {
-    it("灰の三角（赤にしない）・明朝 20 の見出し・15 の説明・44 の「もう一度試す」", () => {
+    it("灰の三角（赤にしない）・明朝 20 の見出し・15 の説明・44 の「もう一度」", () => {
         const onRetry = vi.fn();
         const { container } = render(<ErrorState title="読み込めませんでした" message="通信を確かめてください。" onRetry={onRetry} />);
         const icon = container.querySelector("svg")!;
@@ -20,7 +20,7 @@ describe("ErrorState", () => {
         expect(title.className).toContain("font-serif");
         expect(title.style.fontSize).toBe("20px");
         expect(screen.getByText("通信を確かめてください。").style.fontSize).toBe("15px");
-        const retry = screen.getByRole("button", { name: "もう一度試す" });
+        const retry = screen.getByRole("button", { name: "もう一度" });
         // 副ボタン 44（`BTN_LINE`・2026-10-30 束 0b C7）
         expect(retry.className).toContain("min-h-[44px]");
         expect(retry.className).toContain("ring-line-strong");
@@ -28,7 +28,7 @@ describe("ErrorState", () => {
         expect(onRetry).toHaveBeenCalledTimes(1);
     });
 
-    it("取り直せない画面には「もう一度試す」を出さない。読み直し中は押せない", () => {
+    it("取り直せない画面には「もう一度」を出さない。読み直し中は押せない", () => {
         const { rerender } = render(<ErrorState message="x" />);
         expect(screen.queryByRole("button")).toBeNull();
         rerender(<ErrorState message="x" onRetry={() => {}} busy />);

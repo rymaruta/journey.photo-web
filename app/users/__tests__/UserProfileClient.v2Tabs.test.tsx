@@ -39,6 +39,7 @@ const OWNER = "66666666-6666-4666-8666-666666666666";
 
 import UserProfileClient from "../UserProfileClient";
 import { TAB_ON, TAB_OFF } from "../../components/tabStyles";
+import { resetReturnStateForTest } from "../../../lib/utils/returnState";
 
 const photo = (id: string) => ({
     id, userId: OWNER, src: `https://cdn/${id}.jpg`, title: id,
@@ -124,6 +125,56 @@ describe("下線の札（v2）", () => {
         expect(map.className).not.toContain("text-accent");
         expect(map.className).not.toContain("shadow-[");
         expect(posts.style.height).toBe("44px");
+    });
+});
+
+// 行きたい場所から1か所見て「戻る」と、いつも投稿の札に戻っていた（2026-12-21）
+describe("1件見て戻ったときの札", () => {
+    /** 端末の「戻る」。リンクを押した移動では `popstate` は来ない */
+    const goBack = () => window.dispatchEvent(new PopStateEvent("popstate"));
+    const openWishlistAndLeave = async () => {
+        const { unmount } = render(<UserProfileClient userId={OWNER} />);
+        fireEvent.click(await screen.findByRole("tab", { name: "行きたい場所" }));
+        await screen.findByTestId("profile-wishlist-panel");
+        unmount();
+    };
+    beforeEach(() => {
+        window.sessionStorage.clear();
+        resetReturnStateForTest();
+        asOwner();
+    });
+
+    it("同じ札に戻す。本人と確かめるまでは骨組みで、投稿の格子を一瞬出さない", async () => {
+        await openWishlistAndLeave();
+        goBack();
+        render(<UserProfileClient userId={OWNER} />);
+        expect(screen.queryByTestId("profile-grid")).toBeNull();
+        expect(await screen.findByTestId("profile-wishlist-panel")).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "行きたい場所" }).getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("新しく開いたときは投稿の札から", async () => {
+        await openWishlistAndLeave();
+        render(<UserProfileClient userId={OWNER} />);
+        await screen.findByRole("tab", { name: "行きたい場所" });
+        expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true");
+        expect(screen.queryByTestId("profile-wishlist-panel")).toBeNull();
+    });
+
+    it("戻ったときにログアウトしていたら、空のままにせず投稿の札を出す", async () => {
+        await openWishlistAndLeave();
+        mockGetCurrentSession.mockResolvedValue(null);
+        goBack();
+        render(<UserProfileClient userId={OWNER} />);
+        await waitFor(() => expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true"));
+        expect(screen.queryByTestId("profile-wishlist-panel")).toBeNull();
+    });
+
+    it("別の人のページには持ち越さない", async () => {
+        await openWishlistAndLeave();
+        goBack();
+        render(<UserProfileClient userId="77777777-7777-4777-8777-777777777777" />);
+        expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true");
     });
 });
 

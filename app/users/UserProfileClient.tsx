@@ -22,7 +22,9 @@ import { StarIcon as StarIconOutline } from "@heroicons/react/24/outline";
 import { useLocale } from "../i18n/context";
 import { useToast } from "../../lib/hooks/useToast";
 import type { Photo } from "@/lib/data/photos";
-import { photoOwnTitle } from "@/lib/utils/photoTitle";
+import { fallbackPhotoTitle } from "@/lib/utils/photoTitle";
+import { photoAltText } from "@/lib/utils/photoAlt";
+import { HIT_44, HIT_44_AREA } from "../components/chipStyles";
 import { log } from "../../lib/utils/log";
 // **公開ページ**（サイトマップに載る）なので、未ログインの訪問者にも描かれる。
 // 薄い入口から引いて、端末に痕跡が無ければ認証 SDK を読み込まない
@@ -53,6 +55,7 @@ import type { BadgeKey, BadgeMap, ProMarkStyle } from "../../lib/data/badges";
 import { readAudience } from "../../lib/utils/audience";
 import { TAB_ON, TAB_OFF, TAB_BASE } from "../components/tabStyles";
 import { useSignedImageRefetch } from "../../lib/hooks/useSignedImageRefetch";
+import { useReturnState } from "../../lib/hooks/useReturnState";
 import ProfileColorRing from "../components/ProfileColorRing";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "../components/buttonStyles";
 import { UGC_LINK_REL } from "@/lib/utils/linkRel";
@@ -134,6 +137,9 @@ type TabKey = "posts" | "map" | "trips" | "wishlist" | "favorites";
 /** iOS ProfileTab.tabs(isMe:) と同じタブ順。保存系は本人にだけ表示する。 */
 const OWNER_TABS: TabKey[] = ["posts", "trips", "wishlist", "favorites"];
 const VISITOR_TABS: TabKey[] = ["posts", "map"];
+const ALL_TABS: readonly TabKey[] = ["posts", "map", "trips", "wishlist", "favorites"];
+/** 開いている札の控えの鍵（同じタブの中だけ・`useReturnState`） */
+const PROFILE_TAB_KEY = "profile:tab";
 
 const PROFILE_PRIORITY_THUMBS = 3;
 
@@ -176,7 +182,11 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
     onDelete?: (photo: Photo) => void;
 }) {
     // 旧い「無題」は題として扱わない（空なら `photoCardLabel` が「写真を開く」に落とす）
-    const title = photoOwnTitle(photo, (locale === "en" ? "en" : "ja"));
+    // 2026-12-21 判断: alt と名前は写真の頁と同じ `photoAltText`（題（撮影地）→ 撮影地 → 「写真」）。題の無い写真でも
+    // 撮影地があれば名前に出す。何も無いときの決まり文句（「写真」）だけは名前に入れず「写真を開く」に任せる
+    const loc = locale === "en" ? "en" : "ja";
+    const altText = photoAltText(photo, loc);
+    const title = altText === fallbackPhotoTitle(undefined, loc) ? "" : altText;
     const isHidden = photo.published === false;
     // **公開範囲を絞った写真の印**（持ち主の一覧にだけ来る）。絞った写真はウェブサイトに
     // 載らないので、印が無いと「なぜトップに無いのか」が分からない
@@ -223,7 +233,7 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                 <PhotoZoomSource photoId={photo.id}>
                     <Thumb
                         photo={photo}
-                        alt={title}
+                        alt={altText}
                         sizes="(max-width:640px) 33vw, (max-width:1024px) 33vw, 340px"
                         priority={priority}
                         className="transition-transform duration-300 group-hover:scale-[1.04]"
@@ -268,11 +278,13 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                 )}
             </Link>
 
+            {/* 2026-12-21 判断: 四隅の持ち主の道具（ピン、公開、カバーか編集、削除）は、見た目の丸（約28px）のまま
+                押せる所だけ 44（`HIT_44_AREA`。もう absolute で置いてあるので relative は足さない）。タイルの端では少し切れる */}
             {/* ピン留め: オーナーはトグル、訪問者にはバッジ */}
             {isOwner && onTogglePin ? (
                 <button
                     onClick={(e) => { e.preventDefault(); onTogglePin(photo.id, !pinned); }}
-                    className={`absolute top-1.5 left-1.5 p-1.5 rounded-full transition-colors z-10 ${
+                    className={`absolute top-1.5 left-1.5 p-1.5 rounded-full transition-colors z-10 ${HIT_44_AREA} ${
                         pinned
                             ? "bg-primary text-ink"
                             : OWNER_CHIP_IDLE
@@ -297,7 +309,7 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                     // 公開中の写真の「非公開にする」で `published: true` が飛んで
                     // 何も変わらないまま「公開しました」と出ていた（実測）
                     onClick={(e) => { e.preventDefault(); onTogglePublish?.(photo.id, isHidden); }}
-                    className={`absolute top-1.5 right-1.5 p-1.5 rounded-full transition-colors z-10 ${
+                    className={`absolute top-1.5 right-1.5 p-1.5 rounded-full transition-colors z-10 ${HIT_44_AREA} ${
                         isHidden
                             ? "bg-black/80 text-white/80 hover:bg-black"
                             : OWNER_CHIP_IDLE
@@ -313,7 +325,7 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
             {isOwner && onSetCover && (
                 <button
                     onClick={(e) => { e.preventDefault(); onSetCover(photo.id); }}
-                    className={`absolute bottom-1.5 right-1.5 p-1.5 rounded-full transition-colors z-10 ${
+                    className={`absolute bottom-1.5 right-1.5 p-1.5 rounded-full transition-colors z-10 ${HIT_44_AREA} ${
                         coverSelected
                             ? "bg-primary text-ink"
                             : OWNER_CHIP_IDLE
@@ -349,7 +361,7 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                     // 一覧で何本も出るリンク。行き先の控えを落とし直さない
                     // （カードのリンクと同じ理由）
                     prefetch={false}
-                    className={`absolute bottom-1.5 right-1.5 p-1.5 rounded-full transition-colors z-10 ${OWNER_CHIP_IDLE}`}
+                    className={`absolute bottom-1.5 right-1.5 p-1.5 rounded-full transition-colors z-10 ${HIT_44_AREA} ${OWNER_CHIP_IDLE}`}
                     aria-label={locale === "en" ? "Edit this photo" : "この写真を編集"}
                     title={locale === "en" ? "Edit this photo" : "この写真を編集"}
                 >
@@ -361,7 +373,7 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
             {isOwner && onDelete && (
                 <button
                     onClick={(e) => { e.preventDefault(); onDelete(photo); }}
-                    className={`absolute bottom-1.5 left-1.5 p-1.5 rounded-full transition-colors z-10 hover:text-danger ${OWNER_CHIP_IDLE}`}
+                    className={`absolute bottom-1.5 left-1.5 p-1.5 rounded-full transition-colors z-10 hover:text-danger ${HIT_44_AREA} ${OWNER_CHIP_IDLE}`}
                     aria-label={locale === "en" ? "Delete this photo" : "この写真を削除"}
                     title={locale === "en" ? "Delete this photo" : "この写真を削除"}
                 >
@@ -695,6 +707,21 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // 内訳を添えて**食い違いの理由が分かるようにする。
     const hiddenCount = isOwner ? postCount - publishedPhotos.length : 0;
     const [tab, setTab] = useState<TabKey>("posts");
+    /**
+     * **1件見て「戻る」で帰ってきたら、同じ札に戻す**（2026-12-21）。行きたい場所から1か所見て戻ると、
+     * いつも投稿の札に戻っていた。新しく開いたときは投稿の札から（`useReturnState`）
+     */
+    const restoreTab = useCallback((raw: unknown) => {
+        const saved = raw as { userId?: unknown; tab?: unknown };
+        if (saved.userId !== userId) return;
+        const key = ALL_TABS.find((k) => k === saved.tab);
+        if (key) setTab(key);
+    }, [userId]);
+    useReturnState(PROFILE_TAB_KEY, { userId, tab }, restoreTab);
+    // 本人にだけある札で戻った直後は、まだ本人と確かめられていない。確かめるまで骨組みを出し
+    // （投稿の格子を一瞬出してから替えない）、本人でないと分かったら（ログアウトしていた）投稿の札へ
+    const tabWaitsForOwner = !isOwner && (tab === "wishlist" || tab === "favorites");
+    if (tabWaitsForOwner && photosResolved) setTab("posts");
     /**
      * マップの札を一度でも開いたか。**開いたら、札を替えても地図を消さずに隠すだけにする**（札 journey.photo-ios#798）。
      * 札を行き来するたびに地図を作り直すと、Apple の地図の表示（とトークン）がその回数だけ増える
@@ -1230,12 +1257,13 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                 : (locale === "en"
                                     ? "Couldn't load this profile. "
                                     : "プロフィールを読み込めませんでした。")}
+                        {/* 2026-12-21 判断: 「もう一度」にそろえる。文の中の下線のボタンは、行の高さを変えずに押せる所だけ 44 */}
                         <button
                             onClick={() => setReloadKey((k) => k + 1)}
-                            className="underline text-white hover:text-white/80 ml-1"
+                            className={`underline text-white hover:text-white/80 ml-1 ${HIT_44}`}
                             style={{ touchAction: "manipulation" }}
                         >
-                            {locale === "en" ? "Retry" : "再読み込み"}
+                            {locale === "en" ? "Try again" : "もう一度"}
                         </button>
                     </p>
                 </div>
@@ -1256,7 +1284,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         <Link
                             href="/"
                             prefetch={false}
-                            aria-label={locale === "en" ? "Back to Gallery" : "ギャラリーに戻る"}
+                            aria-label={locale === "en" ? "Back to home" : "ホームへ"}
                             // 写真の上のガラスの丸（44・2026-10-30 束 0b C12）。以前は 36・黒40%
                             className={GLASS_BTN}
                         >
@@ -1601,7 +1629,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                     <button
                                         onClick={() => setMvOpen((v) => !v)}
                                         aria-expanded={mvOpen}
-                                        className="inline-flex items-center gap-0.5 text-[12px] text-white/60 hover:text-white active:scale-95 transition"
+                                        // 2026-12-21 判断: 行の高さを変えずに押せる所だけ 44（`HIT_44`）
+                                        className={`inline-flex items-center gap-0.5 text-[12px] text-white/60 hover:text-white active:scale-95 transition ${HIT_44}`}
                                     >
                                         {mvOpen ? (locale === "en" ? "Hide" : "畳む") : (locale === "en" ? "Play MV" : "MVを開く")}
                                         <ChevronDownIcon className={`w-3.5 h-3.5 transition-transform ${mvOpen ? "rotate-180" : ""}`} />
@@ -1847,6 +1876,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             : <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="profile-trips-loading" />}
                     </div>
                 )}
+                {tabWaitsForOwner && <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="profile-tab-restoring" />}
                 {isOwner && tab === "wishlist" && (
                     <div role="tabpanel" id="profile-panel-wishlist" aria-labelledby="profile-tab-wishlist" className="pt-4 pb-8" data-testid="profile-wishlist-panel">
                         <SavedSpotsPanel spots={{}} embedded />

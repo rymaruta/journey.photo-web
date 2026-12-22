@@ -143,7 +143,7 @@ describe("写真ページ: 写真の上の戻る・「…」（A1・束 1 P1）"
         // スマホは写真に重ねる（行のぶん写真を下げない）、PC は今までどおり行
         expect(bar.className).toMatch(/(^| )absolute( |$)/);
         expect(bar.className).toContain("lg:static");
-        for (const el of [screen.getByRole("link", { name: "ギャラリーに戻る" }), screen.getByRole("button", { name: "その他" })]) {
+        for (const el of [screen.getByRole("link", { name: "ホームに戻る" }), screen.getByRole("button", { name: "その他" })]) {
             expect(bar.contains(el)).toBe(true);
             expect(el.className).toContain("w-[44px]");
             expect(el.className).toContain("h-[44px]");

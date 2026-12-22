@@ -22,7 +22,6 @@ vi.mock("@/lib/utils/image", () => ({
 }));
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
     readApiError: async (_res: unknown, fallback: string) => fallback,
     sessionErrorMessage: () => null,

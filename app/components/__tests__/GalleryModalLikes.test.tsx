@@ -15,7 +15,6 @@ const mockUserPublicFetch = vi.hoisted(() => vi.fn());
 vi.mock("../../../lib/utils/api", () => ({
     userFetch: mockUserFetch,
     userPublicFetch: mockUserPublicFetch,
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
 }));
 

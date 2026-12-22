@@ -20,7 +20,7 @@ import { todayIn } from "../../lib/utils/sunTimes";
 import { ROUTES } from "@/lib/routes";
 
 export const TIME_LABEL: Record<string, string> = {
-    dawn: "夜明け", morning: "朝", day: "日中", goldenHour: "夕方の斜光", dusk: "日没後", night: "夜",
+    dawn: "夜明け", morning: "朝", day: "日中", goldenHour: "夕方", dusk: "日没後", night: "夜",
 };
 
 /**
@@ -131,7 +131,7 @@ const MONTH_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", 
 const noSubscribe = () => () => {};
 
 /**
- * **星空の暦**（2026-10-11・`lib/utils/spotSky.ts`）。天の川（銀河中心）が見える月と時刻帯、新月の日。
+ * **星空と天の川の時間**（2026-12-21 に「星空の暦」から。2026-10-11・`lib/utils/spotSky.ts`）。天の川（銀河中心）が見える月と時刻帯、新月の日。
  * どれもサーバーが計算した文字をそのまま出す（検索に読まれる・水和でずれない）。
  * 天の川は決めた年の各月15日、新月はページを作った月の1日から13か月分。
  *
@@ -150,7 +150,7 @@ export function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
     const cell = "py-2 pr-3 whitespace-nowrap";
     return (
         <section className="pt-8" aria-labelledby="spot-night-sky" data-testid="spot-night-sky">
-            <Head id="spot-night-sky">{isJa ? "星空の暦" : "Night sky"}</Head>
+            <Head id="spot-night-sky">{isJa ? "星空と天の川の時間" : "Night sky"}</Head>
             <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="spot-milky-way-summary">
                 {milkyWaySummary(sky, isJa)}
             </p>
@@ -337,7 +337,7 @@ export function SpotLightSection({ spot, zone, light, sky, todayPref, isJa }: {
     if (!zone && !light) return null;
     return (
         <section className="pt-8" aria-labelledby="spot-light" data-testid="spot-light">
-            <Head id="spot-light" eyebrow={isJa ? "光" : "LIGHT"}>{isJa ? "光の時刻" : "Light"}</Head>
+            <Head id="spot-light" eyebrow={isJa ? "光" : "LIGHT"}>{isJa ? "おすすめの時間" : "Light"}</Head>
             {zone && <LightToday spot={spot} zone={zone} isJa={isJa} />}
             {light && <LightYear light={light} sky={sky} isJa={isJa} />}
             {todayPref && (

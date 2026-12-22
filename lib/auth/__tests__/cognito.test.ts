@@ -330,7 +330,7 @@ describe("resendConfirmationCode", () => {
     it("回数制限は日本語で伝える", async () => {
         fail({ name: "LimitExceededException", message: "Attempt limit exceeded, please try after some time." });
         const res = await resendConfirmationCode("uuid");
-        expect(res.error).toBe("送信回数の上限に達しました。しばらく時間をおいてから再試行してください");
+        expect(res.error).toBe("送信回数の上限に達しました。しばらく時間をおいてからもう一度お試しください");
     });
 
     // 通信断はライブラリが `name = "Error"` にする（`code = "NetworkError"`）。
@@ -411,7 +411,7 @@ describe("forgotPassword", () => {
         fail({ code: "LimitExceededException", message: "Attempt limit exceeded, please try after some time." });
         const res = await forgotPassword("a@example.com");
         expect(res.success).toBe(false);
-        expect(res.error, "英語のまま出している").toBe("しばらく時間をおいてから再試行してください");
+        expect(res.error, "英語のまま出している").toBe("しばらく時間をおいてからもう一度お試しください");
     });
 });
 

@@ -30,6 +30,8 @@ on:
           - public-feed-index # 公開一覧用の GSI を足す（GET /photos の全件 Scan をやめる）
           - backfill-followers # 既にあるフォロー関係から followers#<uid> を作る
           - backfill-likes # 既にあるいいねから likes#<uid> を作る
+          - backfill-likers # 既にあるいいねから likers#<写真ID>（いいねした人の一覧）を作る（本番・既定は下見・apply で書く）
+          - backfill-likers-staging # 同じことを **staging** に
           - repair-follow-graph # フォローの4種類の行を突き合わせ、食い違いを直す（既定は読むだけ）
           - scrub-deleted-names # 退会した人の名前の写し（コメント・通知・返信・閲覧者）を伏せる（既定は読むだけ・apply で書く。札 #295）
           - scrub-deleted-names-staging # 同じことを **staging** に（既定は読むだけ・apply で書く）
@@ -312,6 +314,23 @@ jobs:
         if: inputs.task == 'backfill-likes'
         run: node scripts/backfill-likes.js ${{ inputs.apply && '--apply' || '' }}
         timeout-minutes: 15
+
+      # `likers#<写真ID>`（持ち主が見る「この写真にいいねした人」）も、2026-12-20 から書き始めた行。
+      # それより前のいいねは名前が出ず、画面は「このほか N人」と数だけを出す。いいねの印から
+      # **足りない人だけ**足す（今ある並びは触らない・何度流しても同じ）。下見（既定）は1行も書かない。
+      # 消えた写真・ストーリーには作らない。ログは数だけ（人や写真の id を出さない）
+      - name: いいねした人の一覧を埋め戻す（本番）
+        if: inputs.task == 'backfill-likers'
+        run: node scripts/backfill-likers.js ${{ inputs.apply && '--apply' || '' }}
+        timeout-minutes: 15
+
+      - name: いいねした人の一覧を埋め戻す（staging）
+        if: inputs.task == 'backfill-likers-staging'
+        run: node scripts/backfill-likers.js ${{ inputs.apply && '--apply' || '' }}
+        timeout-minutes: 15
+        env:
+          # **staging を明示する。** 上の env は本番向け
+          PHOTOS_TABLE: staging-photo-gallery-photos
 
       # フォローは4種類の行（マーカー・数・フォロー中の並び・フォロワーの並び）に
       # 分かれていて、1回の書き込みで揃うのはマーカーと数だけ。**ずれる形が

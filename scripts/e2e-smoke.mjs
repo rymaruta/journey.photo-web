@@ -801,11 +801,11 @@ async function runChecks(browser, eng) {
             [...document.querySelectorAll("a")].filter((a) => /ここで撮った写真を載せる|最初の1枚を載せる/.test(a.textContent ?? "")).map((a) => a.getAttribute("href")));
         check(`[${eng}] ガイド: 投稿のリンクがスポットを運ぶ`,
             uploadHrefs.length > 0 && uploadHrefs.every((h) => h === "/user/upload?spot=ginzan-onsen"), JSON.stringify(uploadHrefs));
-        // 光の時刻の節の月別の表は**建てた HTML に入っている**こと（検索に読ませるため・画面が後から描くのではない）
+        // おすすめの時間の節の月別の表は**建てた HTML に入っている**こと（検索に読ませるため・画面が後から描くのではない）
         const lightRows = await page.evaluate(() => document.querySelectorAll("[data-testid='spot-light'] tbody tr").length);
         const rawHtml = fs.readFileSync(path.join(OUT, "spots", "ginzan-onsen.html"), "utf8");
-        check(`[${eng}] ガイド: 光の時刻の月別の表（12か月・静的な HTML に入っている）`,
-            lightRows === 12 && rawHtml.includes("spot-light") && rawHtml.includes("光の時刻"), `行=${lightRows}`);
+        check(`[${eng}] ガイド: おすすめの時間の月別の表（12か月・静的な HTML に入っている）`,
+            lightRows === 12 && rawHtml.includes("spot-light") && rawHtml.includes("おすすめの時間") && !rawHtml.includes("光の時刻"), `行=${lightRows}`);
 
         if (fs.existsSync(path.join(OUT, "map.html"))) {
             await gotoSettled(page, `http://localhost:${PORT}/map`);
@@ -994,7 +994,7 @@ function signedInApiBody(url, method, photos) {
             days: [{ date: "2099-12-31", sunrise: { at: "2099-12-30T20:42:00.000Z", clock: "05:42" }, sunset: null,
                 morningBlue: { start: null, end: null }, eveningBlue: { start: null, end: null },
                 morning: { weather: "clear", chance: "high" }, evening: null, night: null }] }],
-        note: "天気は外部の予報から。光の時刻はアプリで計算。見込みは目安で、外れることがあります。",
+        note: "天気は外部の予報から。おすすめの時間はアプリで計算。見込みは目安で、外れることがあります。",
         attribution: { serviceName: "Apple Weather", legalUrl: "https://weatherkit.apple.com/legal-attribution.html" },
     };
     if (method !== "GET") return { ok: true };
@@ -1104,7 +1104,7 @@ async function runSignedInChecks(browser, eng) {
         ["/user/settings/email", "メールアドレスを変える"],
         ["/user/settings/legal", "利用規約・プライバシーポリシー"],
         ["/user/archive", "アーカイブ"],
-        ["/user/light", "光と天気の知らせ"],
+        ["/user/light", "朝焼けと夕焼けの予報"],
         ["/user/highlights", "ハイライト編集"],
         ["/user/drafts", "下書き"],
         ["/user/albums", "アルバム"],

@@ -110,7 +110,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
                         ? "Couldn't load your saved photos. "
                         : "保存した写真を読み込めませんでした。"}
                     <button onClick={saves.retry} className="underline text-white/80 hover:text-white" style={{ minHeight: 44 }}>
-                        {en ? "Retry" : "再試行"}
+                        {en ? "Try again" : "もう一度"}
                     </button>
                 </p>
             )}
@@ -126,7 +126,6 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
                             ? "Couldn't load your saved photos. Check your connection — some may have been removed."
                             : "保存した写真を読み込めませんでした。通信の状態を確かめるか、消された写真かもしれません"}
                         onRetry={saves.retry}
-                        retryLabel={en ? "Retry" : "再試行"}
                         locale={en ? "en" : "ja"}
                         testId="saves-error"
                     />

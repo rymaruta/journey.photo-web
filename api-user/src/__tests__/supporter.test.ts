@@ -516,8 +516,8 @@ describe("メダルの鍵と公開の形", () => {
     });
 
     it("通知の名前", () => {
-        expect(badgeDisplayNameJa("proAutumn2026", 1)).toBe("秋の章（2026）");
-        expect(badgeDisplayNameJa("supporter", 1)).toBe("サポーター章");
+        expect(badgeDisplayNameJa("proAutumn2026", 1)).toBe("秋（2026）");
+        expect(badgeDisplayNameJa("supporter", 1)).toBe("サポーター");
         expect(badgeDisplayNameJa("supporterYear", 2)).toBe("続けた年（2年目）");
     });
 
