@@ -95,6 +95,29 @@ describe("プライバシーポリシーの数が実装と合っている", () =
         expect(sectionOf(11)).toContain("あなたの名前は「退会したユーザー」と表示します");
     });
 
+    // iOS 1.5 の機能（2026-12-23）。本文の数は api-user の定数と同じ
+    it("グループの会話: 人数・残す通数・通報の写しの通数", () => {
+        const s5 = sectionOf(5);
+        const last = constOf("api-user/src/groups.ts", "GROUP_REPORT_LAST");
+        const keep = constOf("api-user/src/groups.ts", "GROUP_REPORT_KEEP_MAX");
+        expect(s5, "人数が実装（GROUP_MEMBERS_MAX）と違う").toContain(`最大${constOf("api-user/src/groups.ts", "GROUP_MEMBERS_MAX")}人で話せます`);
+        expect(s5, "残す通数が実装（GROUP_CHAT_MAX）と違う").toContain(`1つのグループにつき新しい${constOf("api-user/src/groupChat.ts", "GROUP_CHAT_MAX")}通まで`);
+        expect(s5, "写しの通数が実装と違う").toContain(`直近${last}通と、選んだ1通の写し`);
+        expect(s5, "写しを重ねる上限が実装と違う").toContain(`前の写しと合わせて最大${keep}通まで保存します`);
+        expect(sectionOf(11), "退会後に残る写しの通数が実装と違う")
+            .toContain(`グループの会話を通報したときに保存した写し（直近${last}通と選んだ1通。もう一度通報したときは前の写しと合わせて最大${keep}通）`);
+    });
+
+    it("一緒に行った人: 1枚に付けられる人数", () => {
+        expect(sectionOf(5), "人数が実装（COMPANIONS_MAX）と違う").toContain(`1枚に${constOf("api-user/src/companions.ts", "COMPANIONS_MAX")}人まで`);
+    });
+
+    it("その日のことば: 字数と日数", () => {
+        const chars = constOf("api-user/src/dayWords.ts", "DAY_WORDS_MAX_CHARS");
+        const days = constOf("api-user/src/dayWords.ts", "DAY_WORDS_MAX_DAYS");
+        expect(sectionOf(5), "字数か日数が実装と違う").toContain(`1日${chars}字まで、${days}日分まで`);
+    });
+
     it("光と天気の知らせ: 行きたい場所は新しい方から20件まで", () => {
         const n = constOf("api-user/src/lightForecast.ts", "MAX_SPOTS");
         expect(page, "本文の件数が実装と違う").toContain(`新しい方から${n}件まで`);
