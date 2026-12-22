@@ -2,6 +2,7 @@
 
   python3 scripts/spot-batch/s02_cands.py --prefs 長野県,香川県,…
   python3 scripts/spot-batch/s02_cands.py --lowest 19     # 公開の少ない順に 19 県
+  python3 scripts/spot-batch/s02_cands.py --lowest 19 --min-n 1   # 言語版が1つ（日本語版だけ）の記事まで広げる
 途中で止まっても、取れた県は cands_raw.json に残り、続きから走る。
 """
 import argparse
@@ -12,6 +13,8 @@ from batchlib import STATE, load, save, sparql, work_dir
 ap = argparse.ArgumentParser()
 ap.add_argument("--prefs")
 ap.add_argument("--lowest", type=int)
+# 言語版の数の下限。既定 3（第3〜21束）。公開の少ない県で 3 以上の候補が尽きたら 1 に下げる（第22束・2026-12-22）
+ap.add_argument("--min-n", type=int, default=3)
 a = ap.parse_args()
 work_dir()
 prefs = load(os.path.join(STATE, "prefectures.json"))
@@ -32,7 +35,7 @@ for p in targets:
         continue
     q = f'''SELECT ?item ?title ?coord ?n (GROUP_CONCAT(DISTINCT ?tl;separator="|") AS ?types) (SAMPLE(?web) AS ?site) WHERE {{
       ?item wdt:P131+ wd:{prefs[p]} ; wdt:P625 ?coord ; wikibase:sitelinks ?n .
-      FILTER(?n >= 3)
+      FILTER(?n >= {a.min_n})
       ?a schema:about ?item; schema:isPartOf <https://ja.wikipedia.org/>; schema:name ?title .
       FILTER NOT EXISTS {{ ?item wdt:P576 ?d }}
       OPTIONAL {{ ?item wdt:P31 ?t . ?t rdfs:label ?tl FILTER(lang(?tl)="ja") }}
