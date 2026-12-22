@@ -133,6 +133,8 @@ export const ROUTES = {
     TODAY: "/today",
     TODAY_PREF: (pref: string) => `/today/${encodeURIComponent(pref)}`,
     PRIVACY: "/privacy",
+    /** 「10スポットの旅」（`lib/data/tenSpots.ts`）。主催者が決まるまで 404・どこからもリンクしない */
+    TEN_SPOTS: "/ten-spots",
     TERMS: "/terms",
     /** 「サインインの方法」の案内（Apple・Google の連携を知らせるメールのリンクの行き先・札 journey.photo-ios#601） */
     SIGNIN_METHODS: "/signin-methods",

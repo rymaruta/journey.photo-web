@@ -12,6 +12,7 @@ import { loadAllPhotos } from "./photos";
 import { ROUTES } from "../routes";
 import { LEARN_ARTICLES } from "../data/learn/articles";
 import { HELP_PAGES, HELP_LAST_MODIFIED } from "../data/helpPages";
+import { TEN_SPOTS, tenSpotsReady } from "../data/tenSpots";
 import { PREFECTURES } from "../data/prefectures";
 import { foodAreas, isFoodIndexable } from "../data/localFood";
 
@@ -306,7 +307,12 @@ export async function sitemapGroups(): Promise<Record<SitemapKind, MetadataRoute
         ],
         collections: [...indexUrls, ...collectionUrls],
         photos: photoUrls,
-        pages: [...fixedPages, ...userUrls],
+        pages: [
+            ...fixedPages,
+            // 主催者が決まるまで 404 なので載せない
+            ...(tenSpotsReady(TEN_SPOTS) ? [{ url: `${baseUrl}${ROUTES.TEN_SPOTS}`, changeFrequency: "weekly" as const, priority: 0.6 }] : []),
+            ...userUrls,
+        ],
     };
 }
 
