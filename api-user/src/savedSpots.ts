@@ -29,8 +29,8 @@ import { assertLiveCaller } from "./liveCaller";
  *  - 書き込みに失敗したら **500 を返す**。`likes.ts` の `noteLiked` は
  *    黙って飲み込むが、あちらには戻れる先（マーカー）が在る。ここで
  *    飲み込むと、画面は「保存した」と出るのに次に開くと消えている。
- *  - 上限（`SAVED_SPOTS_MAX`）に達したら**古い方が落ちる**のは同じだが、
- *    落ちた場所は**本当に保存されていない**状態になる（嘘はつかない）。
+ *  - 上限（`SAVED_SPOTS_MAX`）に達したら、**新しく足すのを断る**（409・2026-12-22）。
+ *    前は一番古い場所を黙って落とし、画面は「入れました」と出していた。
  *
  * ## 他人の一覧は読めない
  *
@@ -45,11 +45,13 @@ import { assertLiveCaller } from "./liveCaller";
 export const spotsId = (uid: string) => `spots#${uid}`;
 
 /**
- * 一覧に残す上限。**溢れるのは古い方。**
+ * 一覧に残す上限。**届いたら新しく足すのを断る**（古い方を黙って落とさない）。
  *
  * いいね（1000）より小さくしているのは、場所の数が写真より桁で少ないため
  * （実データの撮影地は14種）。ここが決めるのは「どこまで遡れるか」で、
- * **溢れたぶんは本当に外れる**——いいねと違って判定を持つマーカーが無い。
+ * **溢れたぶんは本当に外れる**——いいねと違って判定を持つマーカーが無い。だから落とさずに断る。
+ * アプリも足す前に同じ数で止める（`WishlistStore.limit`）。ここは、別の端末で増えていた回や、
+ * 外す要求より足す要求が先に着いた回の受け皿
  */
 export const SAVED_SPOTS_MAX = 500;
 
@@ -159,10 +161,14 @@ export const unsaveSpot: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
 async function writeSpot(userId: string, slug: string, add: boolean, failMessage: string) {
     try {
         let after: string[] = [];
+        let full = false;
         await updateUserList(spotsId(userId), userId, SAVED_SPOTS_MAX, (list) => {
             if (add) {
                 // **重複して保存しない。** 既にあれば書かない（冪等）
+                // （競合で読み直すたびに決め直す——前の回の「いっぱい」を持ち越さない）
+                full = false;
                 if (list.includes(slug)) { after = list; return null; }
+                if (list.length >= SAVED_SPOTS_MAX) { full = true; return null; }
                 list.unshift(slug);
                 after = list.slice(0, SAVED_SPOTS_MAX);
                 return list;
@@ -175,6 +181,7 @@ async function writeSpot(userId: string, slug: string, add: boolean, failMessage
             after = next.slice(0, SAVED_SPOTS_MAX);
             return next.length === list.length ? null : next;
         });
+        if (full) return jsonError(409, `行きたい場所は${SAVED_SPOTS_MAX}か所までです。どこかを外すと入れられます`);
         // **GET と同じふるいを通す。** ここだけ生の一覧を返していたので、
         // 「GET には出ないが POST の応答には出る」値がありえた。
         // 3つの口が同じものを見せる形にする
