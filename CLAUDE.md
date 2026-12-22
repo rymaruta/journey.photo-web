@@ -149,11 +149,12 @@
     オフライン動作・Service Worker の更新・カメラ・共有まわりの不具合は
     「Webの改善」ではなく「アプリ化の前提」として扱ってよい。
 
-## 撮影スポットの台帳は「運営未確認の下書き」（2026-09-25）
+## 撮影スポットの台帳（公開するのは確かめた行だけ）
 
-- `content/spots.json` の 1,417件は AI が1日で書いた。**owner が確かめて公開したのは
-  4件（2026-09-25）**、残り 1,413件は誰も確かめていない下書き。
-  `status: "review"`・`draftedAt` を持ち、`verified` は型から消した。
+- **いまの数（2026-12-22 に数えた）: 8,018件のうち公開 7,250件**（日本 3,460・海外 3,790 / 62か国）。
+  ほとんどが下の **AI 照合**で出した行。足す手順は `docs/spot-batch-runbook.md`、記録は journey.photo-ios#410
+- 始まり（2026-09-25）は、AI が1日で書いた 1,417件の下書きと、owner が確かめて公開した 4件。
+  確かめていない行は `status: "review"`・`draftedAt` を持ち、`verified` は型から消した。
   「確認済み」は **`verifiedBy`（人名）＋ `verifiedAt`** でしか主張できない
 - **`verified: true` や `verifiedAt` を機械で書き戻さない。** 見張りは
   `lib/data/__tests__/spotsLedger.test.ts`（`scripts/spots-review-stage.mjs`
@@ -166,7 +167,7 @@
   **環境では分けない**（staging も同じ）。下書きの描き方（帯・`noindex`・
   「未確認のリンク」）は残してあり、`true` にすれば戻る。**戻すときは verify を
   通し直す**（false の間はビルドもスモークも下書きの経路を通らない）
-- 出るのは owner が確かめて `published` に上げた行だけ（2026-09-25 時点で4件）
+- 出るのは `published` の行だけ（人が確かめたか、下の AI 照合の印がある）
 - **AI 照合（2026-09-26・owner の委任）。** owner:「嘘がなかったら本番に出していい」
   「全部 AI 照合みたいな感じでいい／出典元を書いとけばいい」。AI が日本語版 Wikipedia と
   照らし、裏付けの無い文を削った行を `status: "published"` ＋ **`aiCheck`**
@@ -292,6 +293,10 @@ PR #141 は自分の枝で `npm run verify` 全関門 緑だった。**いまの
 ⚠️ **作業ツリーを分ける（`git worktree`）と関門が測れない**——`api/node_modules`
 が無いので型検査が「測らずに落ちる」（`c946c3f3` の設計どおり）。本体のツリーで
 一時ブランチを切る方が速い。
+
+⚠️ **`git stash` は作業ツリーの間で共有される。** 2つの作業ツリーで同時に退避すると、相手の変更を
+取り出して入れ違う（2026-12-22 に実際に起きた）。「直す前に戻して落ちるか」を試すときは stash を使わず、
+ファイルを写して `git show HEAD:<path> > <path>` で戻し、終わったら写しを書き戻す。
 
 ⚠️ **ブランチを切り替えたら `.next` と `out` を消す。** 前の枝で建てた
 `.next/types/validator.ts` が残り、**いまの枝に無いファイルを指して** tsc が
@@ -512,17 +517,18 @@ cd api && npx serverless@3 deploy --stage prod \
 デプロイが20日間止まった。非公開に戻すなら、`actions/runs` の経過時間の和（課金の実値より
 約 1.73倍 少なく出る）で残りを見積もる運用に戻すこと。
 
-### 1回あたりの所要（2026-09-23 の実測）
+### 1回あたりの所要（2026-12-22 の実測・直近8回の成功）
 
 | ワークフロー | 所要 | 起きる条件 |
 |---|---|---|
-| Deploy Site（本番） | **約18分** | main への push |
-| Deploy Site（staging） | **約11分** | **手動実行のみ** |
-| Deploy API Lambdas | **約4.5分** | `api/**` `api-user/**` を触った push |
-| api-gate の待機 | 約5分 | 本番のフロント側 |
+| Deploy Site（本番） | **30〜49分** | main への push |
+| Deploy Site（staging） | **21〜46分** | **手動実行のみ** |
+| Deploy API Lambdas | **7〜13分** | `api/**` `api-user/**` を触った push |
 | Maintenance | 約1〜2分 | 手動 |
 
-**テストが約10分を占める**（2026-09 で 5,026件・2026-11 で 13,000件超）。
+**ジョブの上限は60分。** 観光スポットが増えるほど遅くなる（9月は本番 約18分だった）。
+頁ごとに全件を読む・作り直すコードは**件数の2乗**で効くので、台帳を引く関数は配列ごとに
+1回だけ数えて控える（`publishedVisibleOf`・`publishedByAreaOf` と同じ形）。単体テストは 13,000件超。
 
 ## 環境とブランチ運用
 
@@ -543,13 +549,11 @@ feature/xxx  →(PR)→  develop  →(自動)→ staging で確認
 - ワークフローはブランチから環境を決める（`config` ジョブ）。
   値が1つでも欠けたら**デプロイを失敗させる**。以前は欠けると本番値に
   フォールバックしていて、緑のまま本番を向いてしまっていた。
-- **定期ビルドは週1**（日曜 03:00 JST）。2026-08 に枠が逼迫して止めていたが、
-  9/1 のリセット後に**毎日ではなく週1で再開**した（1回8分＝月32分・枠の1.6%）。
-  2026-11-24 からは公開リポジトリで枠の心配は無い。**週1のままなのは下の目的の側の理由**。
-  毎日に戻さないのは、目的が「新しい写真の個別ページとサイトマップ」で
-  写真の追加が月に数枚だから。削除・非公開の掃除は API の
-  `repository_dispatch` が叩くので定期ビルドに頼っていない。
-  写真を足した直後に出したいときは `Deploy Site` を手動実行する。
+- **定期ビルドは止まっている**（2026-09-16・owner の指示。`deploy.yml` の `schedule` は注記のまま）。
+  写真の公開・削除・非公開は、API が `repository_dispatch: site-rebuild` でサイトを作り直させる。
+  **この経路が落ちると受け皿は無い**——次に main へ push するか、`Deploy Site` を手動で流すまで、
+  消した写真の頁が残る。落ちる筋は、鍵（下の `REBUILD_DISPATCH_TOKEN`）と、月の依頼の上限
+  （`REBUILD_MONTHLY_MAX`・既定 200。`Maintenance → diagnose` で残りを見られる）
 - **API は push で自動デプロイに戻した**（2026-09-01）。`api/**` か
   `api-user/**` を触った push で走る（main→本番 / develop→staging）。
   止めていた間、**API の修正を push しても どこにも反映されないまま
@@ -568,7 +572,7 @@ owner が fine-grained PAT を登録し、本番の API デプロイ（run 249�
     → 読み取り専用ロールの関数 7/7 ・ トークンが余計に付いた関数 0
 
 **これで写真の公開・削除・非公開が数分でサイトに反映される。**
-それまでは静的HTMLが**最大7日**残っていた（定期ビルドが週1のため）。
+それまでは静的HTMLが最大7日残っていた（当時の定期ビルドは週1。**今は止まっている**）。
 
 **トークンの中身**: fine-grained PAT / `rymaruta/journey.photo-web` のみ /
 Repository permissions は **Contents: Read and write** だけ /
@@ -588,7 +592,7 @@ Repository permissions は **Contents: Read and write** だけ /
   Contents の Read and write。GitHub の画面では「+ Add permissions」から足す
 
 **⚠️ 期限が来たら（期限なしでも、取り消されたら）静かに壊れる。** 切れると `rebuild.ts` は警告を1行出して
-先へ進むので、画面にも診断にも何も出ないまま「最大7日残る」状態に戻る。
+先へ進むので、画面にも診断にも何も出ないまま、**次に本番へ出すまで消した写真の頁が残る**状態になる。
 そのための見張りが `.github/workflows/token-health.yml`:
 
 - **週1（月曜 09:00 JST）にトークンを実際に使ってみる**。駄目ならワークフローが
@@ -602,8 +606,7 @@ Repository permissions は **Contents: Read and write** だけ /
   `scripts/__tests__/tokenHealth.test.ts` が全ワークフローの `types:` を
   読み取って突き合わせている
 
-**スケジュールは既定ブランチでしか走らない。** この仕組みが動き出すのは
-`token-health.yml` が `main` に入ってから。
+**スケジュールは既定ブランチでしか走らない**（`token-health.yml` は `main` に入っている）。
 
 ### ✅ Google Search Console（2026-09-12 に画面で確認）
 
@@ -623,7 +626,8 @@ Repository permissions は **Contents: Read and write** だけ /
   `-today`・`-learn`・`-collections`・`-photos`・`-pages`。Search Console は種類ごとに登録数を出す。
   実装は `lib/server/sitemap.ts`（`app/sitemap.ts` は無くなった）。画像サイトマップは別のまま。
   **lastmod にビルドの時刻を入れない**（日付が取れない行は書かない・`sitemapSplit.test.ts`）
-- **「約140ページ」は誤り。正しくは 50。** ビルドが作る HTML は約140だが、
+- （2026-09-12 の記録。今は観光スポットの頁が加わり、ビルドが作る頁は約16,000）
+  **「約140ページ」は誤り。正しくは 50。** ビルドが作る HTML は約140だが、
   サイトマップに載せるのは**薄い集約ページを除いたぶんだけ**
   （`isIndexableCollection` に届かないページは `noindex`＋サイトマップから除外）。
   この 50 は**送信当時（集約16ページ）の数**で、内訳はおおよそ
@@ -660,7 +664,7 @@ Repository permissions は **Contents: Read and write** だけ /
 寄せる）ので、完全一致で数えると**全部 noindex に見えて結論を誤る**
 （実際に一度誤った）。
 
-### 写真の中身（2026-09-12 実測・SEO の本丸）
+### 写真の中身（2026-09-12 実測・SEO の本丸。2026-12-22 の公開写真は 63枚で、ほかの割合は数え直していない）
 
     公開写真   30枚
     撮影地     17/30（13枚が空）
@@ -673,9 +677,12 @@ Repository permissions は **Contents: Read and write** だけ /
 狙うのは「高屋神社 雲海」「ネモフィラ 見頃 撮影」のような具体語で、
 「旅行 写真」のような語では30枚のサイトは勝てない。
 
-### Lambda の同時実行が **アカウント全体で 10**
+### Lambda の同時実行の上限（**2026-09-01 はアカウント全体で 10。今の値は確かめてから使う**）
 
-    総枠: 10 / 未予約: 10
+    2026-09-01: 総枠 10 / 未予約 10
+
+⚠️ 2026-11-25 の Maintenance のログでは、最大 53 本が同時に動いていた＝上限は上がっているはず。
+**下の話は 10 だった頃のもの。** `Maintenance → diagnose` で今の値を読んでから判断する。
 
 AWS が未予約に最低 10 残せと言うので、**どの関数も1つも予約できない**
 （`musicSearch` の `reservedConcurrency` を本番に出して UPDATE_FAILED になり、

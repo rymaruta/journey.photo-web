@@ -5,8 +5,8 @@ name: Token health
 # `REBUILD_DISPATCH_TOKEN` が切れる／取り消される／権限を失うと、
 # 写真の公開・削除・非公開・退会のあとに走るはずの再ビルドが黙って止まる
 # （`api-user/src/rebuild.ts` は警告を1行出して先へ進むので、利用者にも
-#  管理者にも何も出ない）。症状は「出した写真が最大7日 検索に出ない」
-# 「消した写真のページが最大7日残る」で、**次の定期ビルドまで誰も気づかない**。
+#  管理者にも何も出ない）。症状は「出した写真が検索に出ない」
+# 「消した写真のページが残る」で、**次に本番へ出すまで続く**（定期ビルドは止めてある）。
 #
 # そこで**週1でトークンを実際に使ってみる**。駄目ならこのワークフローが
 # 赤くなり、GitHub が既定でオーナーにメールを送る——新しい通知の仕組みを
@@ -48,7 +48,7 @@ jobs:
           if [ -z "${TOKEN}" ]; then
             echo "::error::REBUILD_DISPATCH_TOKEN がリポジトリの Secrets にありません。"
             echo "::error::この状態だと、写真の公開・削除・非公開・退会のあとにサイトが作り直されず、"
-            echo "::error::出した写真が最大7日 検索に出ず、消した写真のページが最大7日残ります。"
+            echo "::error::次に本番へ出すまで、出した写真が検索に出ず、消した写真のページが残ります。"
             echo "::error::直し方: Settings → Secrets and variables → Actions → New repository secret"
             echo "::error::  Name=REBUILD_DISPATCH_TOKEN / 値=fine-grained PAT（このリポジトリの Contents: Read and write）"
             exit 1
@@ -69,7 +69,7 @@ jobs:
 
             # **切れる前に言う。** GitHub は fine-grained PAT の応答に
             # 残りの期限をヘッダで返す。期限を付けたトークンは、切れた
-            # 瞬間から「削除が最大7日残る」に静かに戻るので、**切れてから
+            # 瞬間から「消した写真のページが残る」に静かに戻るので、**切れてから
             # 気づく**のでは遅い。2週間前から警告を出す
             # （期限なしのトークンではこのヘッダが付かないので、その場合は
             #  何も言わない）。
@@ -80,7 +80,7 @@ jobs:
                 if [ "${left}" -le 14 ]; then
                   echo "::error::再ビルドのトークンがあと ${left} 日で切れます（${exp}）。"
                   echo "::error::切れると、写真の公開・削除・非公開・退会のあとにサイトが作り直されず、"
-                  echo "::error::出した写真が最大7日 検索に出ず、消した写真のページが最大7日残ります。"
+                  echo "::error::次に本番へ出すまで、出した写真が検索に出ず、消した写真のページが残ります。"
                   echo "::error::直し方: 新しい fine-grained PAT（このリポジトリの Contents: Read and write）を作り、"
                   echo "::error::  Settings → Secrets and variables → Actions の REBUILD_DISPATCH_TOKEN を差し替える。"
                   exit 1

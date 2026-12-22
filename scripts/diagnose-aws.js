@@ -1177,7 +1177,7 @@ function rebuildBudgetLines({ used, max, month, readable, maxFrom }) {
     out.push(`  残り: ${left} 本`);
     if (left <= 0) {
         out.push("  !! 使い切っています。**削除・非公開の掃除も止まっています**");
-        out.push("     （消したはずの写真の個別ページが、次の定期ビルド〈週1〉まで残ります）");
+        out.push("     （消したはずの写真の個別ページが、次に本番へ出すまで残ります）");
         out.push("     → REBUILD_MONTHLY_MAX を上げる（リポジトリ変数）か、");
         out.push("        Deploy Site を手動実行して追いつかせる");
     } else if (left <= Math.max(10, Math.floor(max * 0.1))) {
