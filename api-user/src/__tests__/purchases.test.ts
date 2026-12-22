@@ -18,7 +18,7 @@ vi.mock("../dynamodb", () => ({
 }));
 vi.mock("../notify", () => ({ pushNotification }));
 
-import { appStoreNotification, recordPurchase } from "../purchases";
+import { appStoreNotification, appStoreNotificationHook, recordPurchase } from "../purchases";
 import { allocateSupporterNumber, applyToProfile, claimAppStoreLink, endPreviousOwnerAccess, forgetAppStoreLinks } from "../supporterStore";
 import { appAccountTokenFor, resetAppStoreVerifiers } from "../appStore";
 import { isPro } from "../badgeKeys";
@@ -64,6 +64,26 @@ const purchase = (userId: string, body: unknown): Promise<Result> =>
 const notify = (body: unknown): Promise<Result> =>
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (appStoreNotification as any)({ body: typeof body === "string" ? body : JSON.stringify(body) });
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const hook = (body: unknown): Promise<Result> => (appStoreNotificationHook as any)({ body: JSON.stringify(body) });
+
+/** Lambda の入口。500 を値で返すと Errors に数えられず、課金の反映が止まってもアラームが鳴らない（2026-12-22） */
+describe("App Store の知らせの入口（appStoreNotificationHook）", () => {
+    it("サーバーの側の失敗（500）は投げる", async () => {
+        const kept = process.env.APPSTORE_BUNDLE_ID;
+        delete process.env.APPSTORE_BUNDLE_ID;
+        try {
+            await expect(hook({ signedPayload: "a.b.c" })).rejects.toThrow("500");
+        } finally {
+            if (kept !== undefined) process.env.APPSTORE_BUNDLE_ID = kept;
+        }
+    });
+
+    it("形の違う要求（400）は投げない。誰でも叩ける口なので、いたずらでアラームを鳴らさせない", async () => {
+        expect((await hook({})).statusCode).toBe(400);
+    });
+});
 
 const tokenTx = (userId: string, over: Record<string, unknown> = {}) =>
     txPayload({ appAccountToken: appAccountTokenFor(userId), ...over });
