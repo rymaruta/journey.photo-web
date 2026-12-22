@@ -296,6 +296,19 @@ describe("観光スポットのページ（iOS の板 13 に揃えた形）", ()
 /**
  * **束 2（2026-10-31）で iOS の `OfficialSpotView` にそろえた所。** どれも直しを戻すと落ちる
  */
+describe("切れ目の無い長い名前（世界一長い地名など）", () => {
+    it("英語の名前と出典のリンクは途中でも折り返す（スマホで頁が横に広がらない）", () => {
+        const long = "Taumatawhakatangihangakoauauotamateaturipukakapikimaungahoronukupokaiwhenuakitanatahu";
+        view({
+            ...SPOT, nameEn: long, verifiedBy: undefined, verifiedAt: undefined,
+            aiCheck: { checkedAt: "2026-12-22", delegatedBy: "運営の人", imageChecked: false,
+                sources: [{ url: "https://en.wikipedia.org/wiki/Taumata", title: `Wikipedia「${long}」` }] },
+        });
+        expect(screen.getByText(long).closest("p")!.className).toContain("wrap-anywhere");
+        expect(screen.getByText(`Wikipedia「${long}」`).closest("p")!.className).toContain("wrap-anywhere");
+    });
+});
+
 describe("観光スポットの頁の字と節（束 2）", () => {
     it("題は明朝 36（どの幅でも同じ・2026-12-02 判断: 案の模型の寸法）。読みと地域は 14", () => {
         view({ ...SPOT, reading: "たかやじんじゃ" } as Spot);
