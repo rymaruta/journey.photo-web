@@ -126,7 +126,7 @@ describe("プロフィールの取得失敗", () => {
 
         mockUserPublicFetch.mockResolvedValue({ ok: true, json: async () => ({ userId: ME, displayName: "旅人" }) });
         const before = mockUserPublicFetch.mock.calls.length;
-        fireEvent.click(screen.getByRole("button", { name: "再読み込み" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
         // **取り直したことまで見る。** setLoadError(null) は effect の同期部分で
         // 走るので、「一瞬 null になる窓」を拾うだけだと失敗が続いていても通る
         // （レビューが実測した空振り）

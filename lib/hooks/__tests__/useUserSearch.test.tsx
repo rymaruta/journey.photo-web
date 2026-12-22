@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { renderHook, waitFor, act } from "@testing-library/react";
 
 // **検索の失敗が「見つかりませんでした」になっていた。**
 //
@@ -125,5 +125,20 @@ describe("応答の形がおかしいとき", () => {
         await waitFor(() => expect(result.current.loading).toBe(false));
         expect(result.current.users).toEqual([]);
         expect(result.current.failed, "0件を失敗にしている").toBe(false);
+    });
+});
+
+// 2026-12-21: 失敗の文の横の「もう一度」で、同じ語のまま聞き直す
+describe("ユーザー検索: もう一度", () => {
+    it("失敗のあと retry で同じ語を聞き直し、取れたら failed を下ろす", async () => {
+        mockUserPublicFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+        const { result } = renderHook(() => useUserSearch("たびこ"));
+        await waitFor(() => expect(result.current.failed).toBe(true));
+        mockUserPublicFetch.mockResolvedValue({ ok: true, json: async () => ({ users: [HIT] }) });
+        act(() => result.current.retry());
+        await waitFor(() => expect(result.current.users).toEqual([HIT]));
+        expect(result.current.failed).toBe(false);
+        expect(mockUserPublicFetch).toHaveBeenCalledTimes(2);
+        expect(String(mockUserPublicFetch.mock.calls[1][0])).toContain(encodeURIComponent("たびこ"));
     });
 });

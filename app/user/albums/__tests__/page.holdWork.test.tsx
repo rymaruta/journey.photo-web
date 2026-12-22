@@ -85,7 +85,7 @@ describe("共同アルバム: 取得に失敗したとき", () => {
         render(<AlbumsPage />);
         await screen.findByRole("alert");
 
-        await userEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
 
         expect(await screen.findByText("北欧の冬")).toBeInTheDocument();
         await waitFor(() => expect(screen.queryByRole("alert"), "直ったのに失敗表示が残っている").toBeNull());

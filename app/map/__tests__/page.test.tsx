@@ -109,7 +109,7 @@ describe("/map", () => {
         expect(screen.getByText("位置情報のある写真はまだありません。")).toBeInTheDocument();
         expect(screen.queryByTestId("photo-map"), "0枚なのに地図を描いている").toBeNull();
         // 行き止まりにしない
-        expect(screen.getByRole("link", { name: "ギャラリーに戻る" })).toHaveAttribute("href", "/");
+        expect(screen.getByRole("link", { name: "ホームへ" })).toHaveAttribute("href", "/");
     });
 
     // 手元の断面に座標が無いだけで、API の一覧には有ることがある（実測: 4秒の

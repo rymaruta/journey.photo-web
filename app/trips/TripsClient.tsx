@@ -14,6 +14,7 @@ import { parseSavedKey, dedupeSavedKeys } from "../../lib/utils/savedSpotKey";
 import type { SpotRef } from "../../lib/data/spotLink";
 import { formatStoredDateTime } from "../../lib/utils/photoDate";
 import TripLightCard from "./TripLightCard";
+import { HIT_44 } from "../components/chipStyles";
 
 /**
  * 旅行プラン——**行きたい場所を「いつ・どの順で回るか」に並べる**画面。
@@ -75,8 +76,9 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
             {failed && (
                 <p role="alert" className="mb-4 text-sm text-danger">
                     {en ? "Couldn't load your trips. " : "旅行プランを読み込めませんでした。"}
-                    <button onClick={retry} className="underline text-white/80 hover:text-white">
-                        {en ? "Retry" : "再試行"}
+                    {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
+                    <button onClick={retry} className={`underline text-white/80 hover:text-white ${HIT_44}`}>
+                        {en ? "Try again" : "もう一度"}
                     </button>
                 </p>
             )}

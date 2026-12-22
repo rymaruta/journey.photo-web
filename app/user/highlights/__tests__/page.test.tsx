@@ -225,7 +225,7 @@ describe("ハイライトの編集（?id=）", () => {
         expect(await screen.findByText(/いまの中身を読み込めませんでした/)).toBeInTheDocument();
         expect(mockReplace, "失敗なのにマイページへ戻している").not.toHaveBeenCalled();
         expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
-        await userEvent.click(screen.getByRole("button", { name: "再試行" }));
+        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
         await waitFor(() => expect((screen.getByLabelText("名前") as HTMLInputElement).value).toBe("旧"));
         expect(screen.queryByText(/いまの中身を読み込めませんでした/)).toBeNull();
         expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();

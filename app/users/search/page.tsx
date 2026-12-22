@@ -14,6 +14,8 @@ import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useUserSearch, isSearchableQuery } from "../../../lib/hooks/useUserSearch";
 import { ROUTES } from "../../../lib/routes";
+import { HIT_44, HIT_44_AREA } from "../../components/chipStyles";
+import { STATE_RETRY_CLASS } from "../../components/StateViews";
 
 /**
  * ユーザーを探すページ。
@@ -34,7 +36,7 @@ export default function UserSearchPage() {
     const [query, setQuery] = useState("");
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const { users, loading, failed } = useUserSearch(query);
+    const { users, loading, failed, retry } = useUserSearch(query);
 
     // 開いたらすぐ入力できる
     useEffect(() => { inputRef.current?.focus(); }, []);
@@ -80,7 +82,8 @@ export default function UserSearchPage() {
                         else router.back();
                     }}
                     aria-label={isJa ? "戻る" : "Back"}
-                    className="p-2 -ml-2 text-white/70 hover:text-white"
+                    // 2026-12-21 判断: 見た目（約36px）はそのまま、押せる所だけ 44（`HIT_44`）
+                    className={`p-2 -ml-2 text-white/70 hover:text-white ${HIT_44}`}
                     style={{ touchAction: "manipulation" }}
                 >
                     <ArrowLeftIcon className="w-5 h-5" />
@@ -114,7 +117,8 @@ export default function UserSearchPage() {
                     <button
                         onClick={() => { setInput(""); setQuery(""); inputRef.current?.focus(); }}
                         aria-label={isJa ? "検索をクリア" : "Clear search"}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full hover:bg-white/10 transition"
+                        // 見た目（約32px）はそのまま、押せる所だけ 44。もう absolute なので relative は足さない（`HIT_44_AREA`）
+                        className={`absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full hover:bg-white/10 transition ${HIT_44_AREA}`}
                         style={{ touchAction: "manipulation" }}
                     >
                         <XMarkIcon className="w-4 h-4 text-white/60" />
@@ -123,7 +127,8 @@ export default function UserSearchPage() {
             </div>
 
             {!input && (
-                <p className="text-sm text-white/50 text-center py-10 leading-relaxed">
+                // 文の中の「\n」で改行する（2026-12-21・whitespace-pre-line が無いと1行に詰まっていた）
+                <p className="text-sm text-white/50 text-center py-10 leading-relaxed whitespace-pre-line">
                     {isJa
                         ? "名前か @ユーザー名 で探せます。\n見つけたらその場でフォローできます。"
                         : "Search by name or @username.\nYou can follow right from here."}
@@ -139,10 +144,16 @@ export default function UserSearchPage() {
                 </p>
             )}
 
+            {/* 2026-12-21 判断: 失敗の文の下に、その場で聞き直す「もう一度」を出す（失敗の形は共通の部品の副ボタン） */}
             {showFailed && (
-                <p className="text-sm text-danger text-center py-10" role="alert">
-                    {isJa ? "検索できませんでした。少し待ってからもう一度お試しください。" : "Couldn't search right now. Please try again in a moment."}
-                </p>
+                <div className="text-center py-10">
+                    <p className="text-sm text-danger" role="alert">
+                        {isJa ? "検索できませんでした。少し待ってからもう一度お試しください。" : "Couldn't search right now. Please try again in a moment."}
+                    </p>
+                    <button type="button" onClick={retry} className={`mt-4 ${STATE_RETRY_CLASS}`} style={{ touchAction: "manipulation" }}>
+                        {isJa ? "もう一度" : "Try again"}
+                    </button>
+                </div>
             )}
 
             <ul className="flex flex-col divide-y divide-white/5">

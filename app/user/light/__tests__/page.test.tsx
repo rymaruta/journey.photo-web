@@ -69,7 +69,7 @@ describe("光と天気の知らせ: 読めなかったとき", () => {
         render(<Page />);
         expect(await screen.findByTestId("light-failed-unavailable")).toBeTruthy();
         respond(200, { places: [], attribution: ATTR });
-        await userEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
         await waitFor(() => expect(screen.getByTestId("light-attribution")).toBeTruthy());
         expect(mockUserFetch).toHaveBeenCalledTimes(2);
     });

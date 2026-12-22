@@ -31,6 +31,13 @@ import HomeStatsRow from "./HomeStatsRow";
 /** ランダムのときに、開いた人ごとに1枚を選ぶ（水和の前に走る。選んだ番号を `data-hero-pick` に書き、CSS で1枚だけ見せる） */
 export const HERO_PICK_SCRIPT = "(function(s){var n=+s.getAttribute('data-hero-n')||1;s.setAttribute('data-hero-pick',String(Math.floor(Math.random()*n)))})(document.currentScript.parentNode)";
 
+/**
+ * ランダムのときに、選んだ1枚だけを急いで読む（2026-12-21 判断）。候補は全部 `loading="lazy"` で描くので、
+ * 見せる1枚も遅れて読まれ、最初の画面の大きな写真が後から出ていた。写真の並びの直後に置き、選んだ番号の写真を
+ * `fetchpriority="high"` と `loading="eager"` に替える（優先度を先に付けてから読み始めさせる）。隠した候補は読まないまま
+ */
+export const HERO_EAGER_SCRIPT = "(function(s){var p=s.getAttribute('data-hero-pick');if(p==null)return;var i=s.querySelector('[data-hero-i=\"'+p+'\"] img');if(i){i.setAttribute('fetchpriority','high');i.setAttribute('loading','eager')}})(document.currentScript.parentNode)";
+
 /** 選んだ1枚だけを見せる。番号が付く前（JS が無いとき）は最初の1枚 */
 export function heroPickCss(n: number): string {
     const rules = ["[data-hero-n]:not([data-hero-pick]) [data-hero-i]:not([data-hero-i=\"0\"]){display:none}"];
@@ -66,8 +73,10 @@ export default function HomeHero({ hero, photos = [], stats, heading, locale }: 
                             <source type="image/avif" srcSet={publicImageUrl(user.srcAvif)} />
                             {/* 詳細と同じ版（長い辺 1600 まで）を使う（`ModalImage` と同じ）。
                                 ランダムのときは見せない候補を落とさないよう、全部を遅れて読む（隠した写真は読まれない） */}
+                            {/* 選んだ1枚は水和の前に `HERO_EAGER_SCRIPT` が eager と high に替える（自分の属性の食い違いは警告しない） */}
                             <img src={publicImageUrl(user.src)} alt="" width={user.width} height={user.height} decoding="async"
                                  loading={random ? "lazy" : undefined} fetchPriority={random ? undefined : "high"}
+                                 suppressHydrationWarning={random}
                                  draggable={false} onContextMenu={(e) => e.preventDefault()}
                                  className="absolute inset-0 w-full h-full object-cover select-none"
                                  style={{ objectPosition: user.focalPoint ? `${Math.round(user.focalPoint.x * 100)}% ${Math.round(user.focalPoint.y * 100)}%` : "50% 45%" }} />
@@ -83,6 +92,7 @@ export default function HomeHero({ hero, photos = [], stats, heading, locale }: 
                         <HeroShade />
                     </Link>
                 )}
+                {random && <script dangerouslySetInnerHTML={{ __html: HERO_EAGER_SCRIPT }} />}
 
                 <div className="absolute inset-x-0 bottom-0 px-5 pb-4 sm:px-8 sm:pb-6 lg:px-10 pointer-events-none">
                     <div className="pointer-events-auto max-w-xl">
