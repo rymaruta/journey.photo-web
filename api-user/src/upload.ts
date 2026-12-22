@@ -16,6 +16,7 @@ import { copyAll } from "./s3Move";
 import { dropUnusedKeys } from "./dropUnused";
 import { requestSiteRebuild } from "./rebuild";
 import { photoLimitError } from "./photoLimit";
+import { reserveUpload } from "./dayUse";
 import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
 import { isAlbumMember, addPhotoToAlbum } from "./albums";
 import { refreshBadgesQuietly } from "./badgeStore";
@@ -102,6 +103,12 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     }
 
     const safeContentType = fileType.split(";")[0].trim().toLowerCase();
+
+    // **送るだけで保存しない分も数える**（`dayUse.ts`）。枚数の上限は保存した写真しか見ていないので、
+    // 口をもらって送るだけを繰り返せば、置き場をいくらでも使えた
+    if (!isAdmin(event) && !await reserveUpload(userId, fileSize)) {
+        return jsonError(429, "今日送れる写真と動画の上限に達しました。明日もう一度お試しください", "dailyLimit");
+    }
 
     const photoId = uuidv4();
     // 投稿者ごとの領域に置く。URL だけで持ち主が分かるようにして、

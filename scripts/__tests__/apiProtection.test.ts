@@ -199,7 +199,7 @@ describe("知らせの宛先とアラーム（api/monitoring.yml）", () => {
         expect(MONITORING.match(/aws:SourceAccount: !Ref AWS::AccountId/g)).toHaveLength(2);
     });
 
-    it("アラームは本番だけ。見る数は 11 まで（1つ月 0.1 ドル。無料の枠は 10）", () => {
+    it("アラームは本番だけ。見る数は 13 まで（1つ月 0.1 ドル。無料の枠は 10）", () => {
         const alarms = resources().filter((r) => r.type === "AWS::CloudWatch::Alarm");
         expect(alarms.map((a) => a.name).sort()).toEqual([
             "AdminApi5xxAlarm", "BedrockInvocationsAlarm", "LambdaErrorsAlarm", "LambdaThrottlesAlarm",
@@ -215,7 +215,7 @@ describe("知らせの宛先とアラーム（api/monitoring.yml）", () => {
             metrics += stats > 0 ? stats : 1;
             expect(b, "知らせ先がこのトピック").toContain("AlarmActions: [!Ref AlertTopic]");
         }
-        expect(metrics).toBe(11);
+        expect(metrics).toBe(13);
     });
 
     it("予算（AWS Budgets）はここで作らない（もう2つある。3つ目から有料）", () => {
@@ -236,7 +236,7 @@ describe("知らせの宛先とアラーム（api/monitoring.yml）", () => {
 
     it("定時の関数のアラームが見る関数は、本当に在る（名前がずれると黙って何も見なくなる）", () => {
         const names = [...MONITORING.matchAll(/Value: !Sub (photo-gallery-[\w-]+)-\$\{EnvName\}-(\w+)/g)].map((m) => [m[1], m[2]]);
-        expect(names).toHaveLength(4);
+        expect(names).toHaveLength(6);
         const services = new Map<string, string>();
         for (const f of ["serverless.yml", ...readdirSync(join(ROOT, "api-user")).filter((n) => /^serverless\.[\w-]+\.yml$/.test(n))]) {
             const src = read("api-user", f);
@@ -248,7 +248,13 @@ describe("知らせの宛先とアラーム（api/monitoring.yml）", () => {
             expect(src, `${svc} のスタックが無い`).toBeDefined();
             const block = new RegExp(`\\n  ${fn}:\\n([\\s\\S]*?)(?=\\n  \\w+:\\n|\\n\\S|$)`).exec(src!);
             expect(block, `${svc} に関数 ${fn} が無い`).not.toBeNull();
-            expect(block![1], `${svc}-${fn} は定時の関数`).toMatch(/- schedule: cron\(/);
+            expect(MONITORING, `${fn} を足し合わせていない`).toMatch(new RegExp(`- Id: (\\w+)\\n(?:(?!- Id:)[\\s\\S])*-${fn}\\n`));
+            // 課金の知らせの受け口だけは Apple が呼ぶ。5xx を投げる入口でないと、失敗してもアラームが数えられない
+            if (fn === "appStoreNotification") {
+                expect(block![1]).toContain("handler: src/purchases.appStoreNotificationHook");
+            } else {
+                expect(block![1], `${svc}-${fn} は定時の関数`).toMatch(/- schedule: cron\(/);
+            }
         }
     });
 

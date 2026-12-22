@@ -4,6 +4,7 @@ import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { getUserId, jsonError, json, readJsonBody } from "./http";
+import { reserveComment } from "./dayUse";
 import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, scrubCommentNotifText } from "./notify";
 import { commentExcerpt } from "./commentExcerpt";
 import { truncate } from "./sanitize";
@@ -331,6 +332,12 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 入口で読まないので、形の違い・404・ブロックで断る回は users を読まない（2026-10-18 判断）
         const caller = await readLiveCaller(uid, ["displayName"]);
         if ("gone" in caller) return caller.gone;
+
+        // **1日の上限**（`dayUse.ts`）。写真ごとの上限は「いま残っている数」なので、書いて消すを繰り返せば
+        // 相手の知らせを何度でも鳴らせた。消しても、この数は戻らない
+        if (!await reserveComment(uid, isOwner)) {
+            return jsonError(429, "今日書けるコメントの上限に達しました。明日もう一度お試しください", "dailyLimit");
+        }
 
         const comment: Comment = {
             id: uuidv4(),
