@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
+import { shaped, PROFILE_RULES, PUBLIC_PROFILE_RULES } from "./fixtures/responseShape";
 import { marshall } from "@aws-sdk/util-dynamodb";
 
 // 退会でプロフィール行を消すだけだった頃、**消したはずのアカウントが
@@ -69,7 +69,7 @@ describe("退会済みの印（墓石）", () => {
             Item: marshall({ userId: "gone", deletedAt: "2026-08-27T00:00:00.000Z", displayName: "旅人", bio: "こんにちは" }),
         });
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const res = await (shaped(getPublicProfile, PROFILE_RULES) as any)({ pathParameters: { userId: "gone" } }) as Result;
+        const res = await (shaped(getPublicProfile, PUBLIC_PROFILE_RULES) as any)({ pathParameters: { userId: "gone" } }) as Result;
 
         expect(res.statusCode).toBe(200);
         expect(JSON.parse(res.body)).toEqual({ userId: "gone" });

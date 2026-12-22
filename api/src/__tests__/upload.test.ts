@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { shaped } from "../../../api-user/src/__tests__/fixtures/responseShape";
+import { shaped, JSON_NO_STORE } from "../../../api-user/src/__tests__/fixtures/responseShape";
 import { readFileSync } from "fs";
 import path from "path";
 
@@ -37,7 +37,7 @@ const { presignedUrl, savePhoto, isOwnUploadUrl } = await import("../upload");
 
 type Result = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invoke = (h: unknown, e: unknown): Promise<Result> => (shaped(h, API_RULES) as any)(e);
+const invoke = (h: unknown, e: unknown): Promise<Result> => (shaped(h, h === presignedUrl ? { ...API_RULES, ok: JSON_NO_STORE } : API_RULES) as any)(e);
 
 /**
  * `fileSize` は既定で入れる。**必須にした**ので（省くと `ContentLength` の
