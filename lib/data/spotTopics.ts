@@ -16,6 +16,7 @@
 // （`spotLink.ts` の冒頭・見張りは `spotLedgerClientImport.test.ts`）。
 // 画面へは下の `TopicCard` / `TopicLink` に落としてから渡す。
 
+import { descriptionTrialHead } from "./descriptionTrial";
 import { SPOTS, type Spot, type SpotSeason } from "./spots";
 import { visibleSpots, isPublished } from "../utils/spotGuide";
 import { spotCoverImage, spotCoverSize } from "./spotImages";
@@ -850,7 +851,9 @@ export function themeDescription(t: ThemeTopic, cards: readonly TopicCard[]): st
     const nm = names(cards);
     // 「を写真で紹介」は写真のある組だけ（2026-11-23・#701。題の「写真と」と同じ線）
     const photo = cards.some((c) => c.cover) ? "を写真で紹介" : "";
-    const lead = `${nm ? `${nm}${n > 3 ? "など" : ""}、` : ""}${t.place.name}の${t.category}の観光スポット${n}か所${photo}。`;
+    // 説明文の実験の頁（札 #987・`descriptionTrial.ts`）は、頭の名所の名前を撮り方のこつの文に替え、案内の件数を内訳より先に置く
+    const trial = descriptionTrialHead(themePath(t));
+    const lead = `${trial ?? (nm ? `${nm}${n > 3 ? "など" : ""}、` : "")}${t.place.name}の${t.category}の観光スポット${n}か所${photo}。`;
     const b = themeBreakdown(t);
     const seasonal = seasonalCount(t.spots);
     const tips = tipCount(t.spots);
@@ -863,6 +866,7 @@ export function themeDescription(t: ThemeTopic, cards: readonly TopicCard[]): st
         ...(b.length > 0 ? [`多いのは${b.map(([x, k]) => `${x}${k}か所`).join("、")}。`] : []),
         ...(guides.length > 0 ? [`${guides.join("、")}。`] : []),
     ];
+    if (trial) parts.reverse();
     let out = lead;
     for (const p of parts) if ([...out].length + [...p].length <= THEME_DESCRIPTION_MAX) out += p;
     return out;
