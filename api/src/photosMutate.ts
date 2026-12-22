@@ -11,7 +11,7 @@ import { dropTrunkPlaceOkQuietly } from "./trunkLabelPlaceDrop";
 // **言葉の判定は api-user のものを読む**（2026-12-04 判断・札 journey.photo-ios#827）。写すと語の一覧と
 // 当て方が2つに割れ、緩い方の口が実際の仕様になる（この口は持ち主も叩ける）。esbuild が束ねるので配る物に入る。
 // あちらを直したら両方を配る（`scripts/lib/deployTargets.mjs` の `SHARED`）
-import { rejectBlockedText } from "../../api-user/src/contentFilter";
+import { changedExifText, rejectBlockedText } from "../../api-user/src/contentFilter";
 import {
     sanitizeExif, sanitizeText, sanitizeDate, dateWasRejected, sanitizeTags,
     sanitizeTitle, sanitizeDescription, sameStoredValue,
@@ -132,7 +132,7 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
 
         // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。対の `api-user/src/photoUpdate.ts` と同じ線:
         //   - **変えた項目だけを見る**——保存済みの文で断ると、その写真を非公開にする保存まで止まる
-        //   - 見るのは保存する形（整えたあと）。題・説明・撮影地・カテゴリ・タグ
+        //   - 見るのは保存する形（整えたあと）。題・説明・撮影地・カテゴリ・タグ、exif のカメラとレンズ
         //   - **管理者も見る**（api-user は管理者を言葉の判定から外していない。外すのは枚数の上限だけ）
         // **管理者がほかの人の写真に触れるのは、公開とおすすめだけ**（2026-12-21 ひゃんさん承認「まかせる」。
         // Web の管理画面を消したときに狭めた）。ほかの人の写真はその人のもの（CLAUDE.md「他人の写真は、その人のもの」）。
@@ -145,7 +145,7 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         const changedText = ["title", "description", "location", "category", "tags"]
             .filter((k) => k in fields && !sameStoredValue(fields[k], (photo as Record<string, unknown>)[k]))
             .map((k) => fields[k]);
-        const rejectedText = rejectBlockedText(...changedText);
+        const rejectedText = rejectBlockedText(...changedText, ...changedExifText(fields.exif, photo.exif));
         if (rejectedText) return rejectedText;
         const now = new Date().toISOString();
         const updates: Record<string, unknown> = { ...fields, updatedAt: now };

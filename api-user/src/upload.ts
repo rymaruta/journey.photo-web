@@ -1,11 +1,11 @@
-import { rejectBlockedText } from "./contentFilter";
+import { changedExifText, rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { v4 as uuidv4 } from "uuid";
 import { putPhoto, getPhotoById, overwriteOwnPhoto, listMyMediaItems, markStaticStale, listMyPhotos } from "./ddb-photos";
 import type { Photo } from "./types";
-import { getUserId, isAdmin, json, jsonError, readJsonBody } from "./http";
+import { getUserId, isAdmin, json, jsonError, NO_STORE, readJsonBody } from "./http";
 import { displayNameOf } from "./notify";
 import { sanitizeExif, sanitizeCoords, sanitizeBlurDataURL, sanitizeDate, sanitizeTitle, sanitizeDescription, sanitizeText, sanitizeTags, sanitizeFocalPoint, sanitizeGroupId, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
 import { extForType, uploadPrefix, canonicalUploadUrl, idFromUploadKey, isOwnUploadUrlFromEnv as isOwnUploadUrl } from "./uploadPolicy";
@@ -168,7 +168,7 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     // **署名した種別をそのまま返す。** `content-type` を署名対象に戻したので、
     // クライアントは**同じ文字列**で PUT しないと 403 になる。自分で
     // `file.type` を組み立てさせると、大文字やパラメータ付きの差で落ちる
-    return json(200, { presignedUrl: presigned, key, publicUrl, photoId, contentType: safeContentType });
+    return json(200, { presignedUrl: presigned, key, publicUrl, photoId, contentType: safeContentType }, NO_STORE);
 };
 
 const sourcesOf = (moves: Move[]) => moves.map((m) => m.from);
@@ -314,7 +314,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
 
     const { key, publicUrl, title, description, location, category, tags, exif, coords, dominantColor, thumbUrl, blurDataURL } = body;
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。下書きも見る（あとで公開に切り替えられる）
-    const rejectedText = rejectBlockedText(title, description, location, category, tags);
+    const rejectedText = rejectBlockedText(title, description, location, category, tags, changedExifText(sanitizeExif(exif)));
     if (rejectedText) return rejectedText;
     // **共同アルバムに入れるなら、メンバーかどうかをここで確かめる。**
     // ここを通さずに `albumId` を保存できると、**誰でも他人のアルバムに

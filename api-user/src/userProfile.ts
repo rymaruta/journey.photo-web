@@ -2,7 +2,7 @@ import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { DynamoDBClient, GetItemCommand, PutItemCommand, DeleteItemCommand } from "@aws-sdk/client-dynamodb";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
-import { getUserId, json, jsonError, readJsonBody } from "./http";
+import { getUserId, json, jsonError, NO_STORE, readJsonBody } from "./http";
 import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec, safeYoutubeId, safeYoutubeStart, SONG_URL_MAX } from "./mediaHosts";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
@@ -582,7 +582,8 @@ export const getMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
             // ベストエフォート——失敗しても取得自体は返す。
             await createProfileIfMissing(userId);
         }
-        return json(200, withBadgeFields(profile ?? { userId }));
+        // 本人向け（設定も入る）。共有キャッシュに載せない
+        return json(200, withBadgeFields(profile ?? { userId }), NO_STORE);
     } catch (e) {
         console.error("getMyProfile error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -1215,7 +1216,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         // 残るのは実行時 API（`GET /photos`）が返す写しで、モーダルと写真
         // ページの投稿者リンクに出る。プロフィール画面の見出しは API の
         // プロフィールを優先するので既に新しい名前。
-        return json(200, withBadgeFields(profile));
+        return json(200, withBadgeFields(profile), NO_STORE);
     } catch (e) {
         // **予約だけ残さない。**
         //

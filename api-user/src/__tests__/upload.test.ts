@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { shaped } from "./fixtures/responseShape";
+import { shaped, JSON_NO_STORE } from "./fixtures/responseShape";
 
 const mockPutPhoto = vi.hoisted(() => vi.fn());
 const mockCountUserPhotos = vi.hoisted(() => vi.fn());
@@ -107,7 +107,7 @@ type LambdaResult = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const invoke = (event: unknown): Promise<LambdaResult> => (shaped(savePhoto, UPLOAD_RULES) as any)(event);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const invokePresign = (event: unknown): Promise<LambdaResult> => (shaped(presignedUrl, { allowed: { ...UPLOAD_RULES.allowed, dailyLimit: [] } }) as any)(event);
+const invokePresign = (event: unknown): Promise<LambdaResult> => (shaped(presignedUrl, { ok: JSON_NO_STORE, allowed: { ...UPLOAD_RULES.allowed, dailyLimit: [] } }) as any)(event);
 
 function event(sub: string, body: unknown) {
     return {
@@ -1773,7 +1773,7 @@ describe("presign が Content-Type を縛る", () => {
         expect(key).toBe(`uploads/u1/${photoId}.jpg`);
         expect(res).toStrictEqual({
             statusCode: 200,
-            headers: { "Content-Type": "application/json" },
+            headers: JSON_NO_STORE,
             body: JSON.stringify({ presignedUrl: "https://s3.example/put", key, publicUrl: `https://cdn.example.com/${key}`, photoId, contentType: "image/jpeg" }),
         });
     });

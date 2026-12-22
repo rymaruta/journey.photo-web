@@ -648,6 +648,8 @@ describe("updatePhoto: ひどい言葉は保存しない（api-user と同じ判
         ["location", bad],
         ["category", bad],
         ["tags", ["夕日", bad]],
+        ["exif", { camera: `SONY ${bad}` }],
+        ["exif", { camera: "SONY ILCE-7M5", lens: bad }],
     ];
 
     it.each(cases)("持ち主の %s は 400 content_rejected で、書かない", async (key, value) => {
@@ -675,6 +677,14 @@ describe("updatePhoto: ひどい言葉は保存しない（api-user と同じ判
         const res = await invoke(ev("p1", { published: false, title: { ja: bad, en: "" } }));
         expect(res.statusCode).toBe(200);
         expect(mockUpdatePhotoFields).toHaveBeenCalled();
+    });
+
+    it("保存済みのカメラとレンズは見ない。変えた方だけ見る", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", published: true, exif: { camera: bad, lens: "FE 24-70mm" } });
+        expect((await invoke(ev("p1", { published: false, exif: { camera: bad, lens: "FE 24-70mm F2.8 GM II" } }))).statusCode).toBe(200);
+        mockUpdatePhotoFields.mockClear();
+        expect((await invoke(ev("p1", { exif: { camera: bad, lens: `FE ${bad}` } }))).statusCode).toBe(400);
+        expect(mockUpdatePhotoFields).not.toHaveBeenCalled();
     });
 
     it("ふつうの言葉は通す", async () => {

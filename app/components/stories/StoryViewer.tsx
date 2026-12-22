@@ -24,7 +24,7 @@ import { useFocusTrap, isBehindPriorityOverlay } from "../../../lib/hooks/useFoc
 import { isImeKey } from "@/lib/utils/ime";
 import { wasShortTap, type PressPoint } from "@/lib/utils/tap";
 import { swipeDirection, verticalSwipeDirection } from "@/lib/utils/swipe";
-import { STORY_REACTIONS, type StoryReply } from "@/lib/stories";
+import { splitStoryReplies, STORY_REACTIONS, type StoryReply } from "@/lib/stories";
 import StoryTextOverlay from "./StoryTextOverlay";
 import { useMediaBox } from "@/lib/hooks/useMediaBox";
 import { fetchImageBytes } from "@/lib/utils/imageBytes";
@@ -161,21 +161,12 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * 別々のシートが2枚在り、同じ形の入れ物を2回書いていた。
      * `null` は閉じている。
      *
-     * ⚠️ **`"reactions"` の中身は絵文字の反応と文字の返信の両方**。
-     * サーバーは1つの文書（`storyreplies#<id>`）に両方を入れ、`replyCount` も
-     * 両方を数える（`api-user/src/storyReplies.ts` の `postStoryReply` が
-     * `emoji` と `text` のどちらでも同じ配列に足す）。だから画面の名前は
-     * **「リアクション・返信」**——片方だけの名前を付けると、
-     * 「リアクション 3」を開いて文字の返信が並ぶ／「返信 3件」を開いて
-     * ♡ が並ぶ、という嘘になる。
-     *
-     * 分ける必要が出たら**サーバーの形から**変えること（種類で数を割るには
-     * `replyCount` を2つにするか、一覧を読んでから数えることになる。
-     * 後者は「開かないと数が出ない」＝バッジが出せない）。
-     * 2026-11-30: iOS は「見た人」と「リアクション N」（数はリアクションだけ）に分けているが、
-     * サーバーの応答はまだ合計の `replyCount` しか持たないので、Web はこの形のまま置いている。
+     * **「リアクション」と「返信」は分ける**（iOS と同じ・journey.photo-ios#780）。サーバーは1つの文書に
+     * 両方を入れて返すので、画面で分ける（`splitStoryReplies`）。
+     * ⚠️ 種類ごとの数（`reactionCount`）が無い応答のときだけ、合計の `replyCount` で
+     * 「リアクションと返信」を1つに出す（`repliesSplit`）。`"reactions"` の中身はそのとき両方
      */
-    const [insights, setInsights] = useState<null | "viewers" | "reactions">(null);
+    const [insights, setInsights] = useState<null | "viewers" | "reactions" | "replies">(null);
     const viewersOpen = insights !== null;
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -216,7 +207,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // 届いたリアクション・返信（投稿者だけ）
     const [replies, setReplies] = useState<StoryReply[] | null>(null);
     const [repliesError, setRepliesError] = useState(false);
-    const repliesOpen = insights === "reactions";
+    const repliesOpen = insights === "reactions" || insights === "replies";
     // 写真として残す（このサイトにしかない向き。消えるもの → 検索に出るもの）
     const [keeping, setKeeping] = useState(false);
     const [keptPhotoId, setKeptPhotoId] = useState<string | null>(null);
@@ -240,6 +231,12 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     itemHasSongRef.current = !!item?.song;
     const isVideo = item?.mediaType === "video";
     const isOwnStory = !!ownUserId && group?.userId === ownUserId;
+    /** リアクションと返信を分けて出せるか。1件も届いていなければ数は要らない（`insights` の doc） */
+    const repliesSplit = typeof item?.reactionCount === "number" || !((item?.replyCount ?? 0) > 0);
+    const split = splitStoryReplies(replies ?? []);
+    /** 開いているタブの中身 */
+    const replyRows = !repliesSplit ? replies ?? [] : insights === "replies" ? split.texts : split.reactions;
+    const panelWords = repliesOpen ? replyPanelWords(locale, !repliesSplit ? "both" : insights === "replies" ? "replies" : "reactions") : null;
     // 非同期の中から「今どれを表示しているか」を見るための控え。
     // state を閉じ込めると送信を始めた時点の値になる
     const itemIdRef = useRef<string | undefined>(item?.id);
@@ -855,7 +852,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     }, [item, replySending, locale]);
 
     // 届いたリアクション・返信は**開いたときに取りに行く**（バッジの数は
-    // `replyCount` が持っているので、開かない限り読みに行かない）。
+    // ストーリーの行が持っているので、開かない限り読みに行かない）。
     // この1本が絵文字の反応と文字の返信の**両方**を返す（口も1つ）。
     // 中断ガードは閲覧者リストと同じ理由——ストーリーは次々に切り替わる
     useEffect(() => {
@@ -1615,27 +1612,22 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     : `見た人 ${viewers.length}人`}
                         </button>
                     )}
-                    {/* 届いたリアクション・返信（投稿者だけ）。数は `replyCount` が
+                    {/* 届いたリアクションと返信（投稿者だけ）。数はストーリーの行が
                         持っているので、開かない限り読みに行かない。
                         **0件のときは出さない**——押しても何も無いボタンを
                         常に置かない */}
-                    {isOwnStory && (item.replyCount ?? 0) > 0 && (
+                    {isOwnStory && ownReplyPills(locale, item).map((pill) => (
                         <button
-                            onClick={() => setInsights("reactions")}
-                            aria-label={locale === "en" ? "Reactions and replies" : "届いたリアクションと返信を見る"}
+                            key={pill.key}
+                            onClick={() => setInsights(pill.key)}
+                            aria-label={pill.label}
                             className="pointer-events-auto flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/60 text-white/80 hover:text-white text-xs backdrop-blur-sm"
                             style={{ touchAction: "manipulation" }}
                         >
                             <ChatBubbleOvalLeftIcon className="w-4 h-4" />
-                            {/* **名前は中身と揃える。** この数（`replyCount`）は
-                                絵文字の反応と文字の返信の**合計**なので、
-                                「返信 N件」と書くと ♡ だけの N 件でも
-                                「返信」と言うことになる */}
-                            {locale === "en"
-                                ? `${item.replyCount} reaction${item.replyCount === 1 ? "" : "s"} & repl${item.replyCount === 1 ? "y" : "ies"}`
-                                : `リアクションと返信 ${item.replyCount}件`}
+                            {pill.text}
                         </button>
-                    )}
+                    ))}
                     {/* **消えるもの → 残るもの。** ストーリーは24時間で消えて
                         検索にも出ないが、写真には個別ページも地図も集約ページも
                         ある。この1枚だけ、**下書きの写真**として残す
@@ -1834,11 +1826,10 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
             {/* 閲覧者リスト（ボトムシート） */}
             {/* 反応の一覧（モック09 の状態例「リアクション・閲覧者リスト」）。
-                **シートは1枚。タブで「閲覧者」と「リアクション・返信」を
+                **シートは1枚。タブで「見た人」「リアクション」「返信」を
                 切り替える**——以前は同じ形のボトムシートが2枚在り、見出しも
                 閉じるも2か所に書いてあった。数はどちらも実データ
-                （作り物は出さない）。
-                2つ目のタブが**両方を含む**ことは `insights` の doc に書いた。 */}
+                （作り物は出さない）。 */}
             {insights !== null && isOwnStory && (
                 <div className="absolute inset-0 z-30 bg-black/40 backdrop-blur-sm" onClick={() => setInsights(null)}>
                     <div
@@ -1856,15 +1847,19 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     ["viewers", locale === "en" ? "Viewers" : "見た人",
                                         // 取得中・失敗のときは数を出さない（ピルと同じ扱い）
                                         viewersError ? null : viewers === null ? "…" : String(viewers.length)],
-                                    // **「リアクション」だけにしない。** ここに並ぶのは
-                                    // 絵文字の反応と文字の返信の両方で、数
-                                    // （`replyCount`）も両方の合計。名前を片方に
-                                    // すると、開いた中身と食い違う
-                                    ["reactions", locale === "en" ? "Reactions & replies" : "リアクションと返信",
-                                        // 数はサーバーが行に持っている（開かなくても分かる）
-                                        repliesError ? null : String(item.replyCount ?? replies?.length ?? 0)],
+                                    // 数は、読めた一覧があればその行数、まだなら
+                                    // サーバーが行に持っている数（開かなくても分かる）
+                                    ...(repliesSplit ? [
+                                        ["reactions", replyPanelWords(locale, "reactions").tab,
+                                            repliesError ? null : String(replies ? split.reactions.length : item.reactionCount ?? 0)],
+                                        ["replies", replyPanelWords(locale, "replies").tab,
+                                            repliesError ? null : String(replies ? split.texts.length : item.textReplyCount ?? 0)],
+                                    ] as const : [
+                                        ["reactions", replyPanelWords(locale, "both").tab,
+                                            repliesError ? null : String(item.replyCount ?? replies?.length ?? 0)],
+                                    ] as const),
                                 ] as const).map(([key, label, count]) => {
-                                    const active = insights === key;
+                                    const active = insights === key || (!repliesSplit && repliesOpen && key === "reactions");
                                     return (
                                         <button
                                             key={key}
@@ -1912,16 +1907,14 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                             )}
                         </div>
                         )}
-                        {insights === "reactions" && (
+                        {panelWords && (
                         <div className="overflow-y-auto p-2">
-                            {(replies ?? []).length === 0 ? (
+                            {replyRows.length === 0 ? (
                                 <p className="text-xs text-white/50 text-center py-8">
-                                    {repliesError
-                                        ? (locale === "en" ? "Couldn't load reactions and replies." : "リアクションと返信を読み込めませんでした")
-                                        : (locale === "en" ? "No reactions or replies yet." : "まだリアクションも返信もありません")}
+                                    {repliesError ? panelWords.failed : panelWords.empty}
                                 </p>
                             ) : (
-                                (replies ?? []).map((r) => (
+                                replyRows.map((r) => (
                                     <div key={r.id} className="flex items-start gap-3 px-3 py-2.5">
                                         {/* 退会した人はプロフィールへ飛ばさない
                                             （開いても墓石。コメント欄と同じ扱い） */}
@@ -1964,7 +1957,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                 押してから出しても遅い（確認ダイアログを増やす
                                 かわりに、ボタンと同じ画面に1行置く）。
                                 出すのはボタンが1つでも出ているときだけ */}
-                            {(replies ?? []).some((r) => !r.deleted && !blockedIds.has(r.uid)) && (
+                            {replyRows.some((r) => !r.deleted && !blockedIds.has(r.uid)) && (
                                 <p className="pt-1 text-[12px] text-white/60 leading-relaxed">
                                     {locale === "en"
                                         ? "Blocking also removes follows in both directions. You can unblock from Settings."
@@ -2066,6 +2059,42 @@ export const STORY_DELETE_DESCRIPTION = {
     ja: "見た人とリアクションの記録が消えます。文字の返信はメッセージに残ります。元に戻せません。",
     en: "Your viewers and reactions will be deleted. Text replies stay in Messages. This can't be undone.",
 } as const;
+
+/** 反応のシートの言葉。`"both"` は、種類ごとの数が無い応答のとき（`repliesSplit`） */
+export function replyPanelWords(locale: "ja" | "en", kind: "reactions" | "replies" | "both"): { tab: string; empty: string; failed: string } {
+    const en = locale === "en";
+    if (kind === "reactions") return en
+        ? { tab: "Reactions", empty: "No reactions yet.", failed: "Couldn't load reactions." }
+        : { tab: "リアクション", empty: "まだリアクションはありません", failed: "リアクションを読み込めませんでした" };
+    if (kind === "replies") return en
+        ? { tab: "Replies", empty: "No replies yet.", failed: "Couldn't load replies." }
+        : { tab: "返信", empty: "まだ返信はありません", failed: "返信を読み込めませんでした" };
+    return en
+        ? { tab: "Reactions & replies", empty: "No reactions or replies yet.", failed: "Couldn't load reactions and replies." }
+        : { tab: "リアクションと返信", empty: "まだリアクションも返信もありません", failed: "リアクションと返信を読み込めませんでした" };
+}
+
+/** 自分のストーリーの足元に出す入口。0件のものは出さない。種類ごとの数が無い応答なら、合計で1つ */
+export function ownReplyPills(
+    locale: "ja" | "en",
+    item: { replyCount?: number; reactionCount?: number; textReplyCount?: number },
+): Array<{ key: "reactions" | "replies"; label: string; text: string }> {
+    const en = locale === "en";
+    if (typeof item.reactionCount !== "number") {
+        const n = item.replyCount ?? 0;
+        return n > 0 ? [{
+            key: "reactions",
+            label: en ? "Reactions and replies" : "届いたリアクションと返信を見る",
+            text: en ? `${n} reaction${n === 1 ? "" : "s"} & repl${n === 1 ? "y" : "ies"}` : `リアクションと返信 ${n}件`,
+        }] : [];
+    }
+    const r = item.reactionCount;
+    const t = item.textReplyCount ?? 0;
+    return [
+        ...(r > 0 ? [{ key: "reactions" as const, label: en ? "Reactions" : "届いたリアクションを見る", text: en ? `${r} reaction${r === 1 ? "" : "s"}` : `リアクション ${r}` }] : []),
+        ...(t > 0 ? [{ key: "replies" as const, label: en ? "Replies" : "届いた返信を見る", text: en ? `${t} repl${t === 1 ? "y" : "ies"}` : `返信 ${t}` }] : []),
+    ];
+}
 
 /** 返信を送れなかったときの文（iOS と同じ）。横に「もう一度送る」を出す */
 export function replyFailedMessage(locale: "ja" | "en"): string {

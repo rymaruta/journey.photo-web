@@ -2,7 +2,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-import { getUserId, json, jsonError, readJsonBody } from "./http";
+import { getUserId, json, jsonError, NO_STORE, readJsonBody } from "./http";
 import { extForType } from "./uploadPolicy";
 import { requireEnv } from "./env";
 import { assertLiveCaller } from "./liveCaller";
@@ -82,5 +82,5 @@ export const profileAvatarPresignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorize
         : `https://${UPLOAD_BUCKET}.s3.${process.env.AWS_REGION ?? "ap-northeast-1"}.amazonaws.com/${key}`;
 
     // 署名した種別をそのまま返す（理由は upload.ts の同じ箇所）
-    return json(200, { presignedUrl: presigned, publicUrl, contentType: safeContentType });
+    return json(200, { presignedUrl: presigned, publicUrl, contentType: safeContentType }, NO_STORE);
 };
