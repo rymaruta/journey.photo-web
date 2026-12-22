@@ -127,7 +127,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
      */
     const [spotSlug, setSpotSlug] = useState<string | null>(null);
     /**
-     * 公式スポットも**同じ語・カテゴリ・範囲**で絞る（`filterMapSpots`）。以前は写真だけが
+     * 公式スポットも**同じ語と範囲**で絞る（`filterMapSpots`。カテゴリは写真だけ）。以前は写真だけが
      * 絞られ、スポットの一覧とピンは全件のまま残っていた。**件数は写真と混ぜない**
      */
     // 名前の索引（読み・英語名・別名まで）。語が入ったときだけ取りに行く（「さがす」と共有）
@@ -138,8 +138,8 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     );
     // 一覧と件数に使う（選んでいるスポットは足さない＝絞り込みの結果そのもの）
     const shownSpots = useMemo(
-        () => filterMapSpots(spots, { query, category, area, indexMatches }),
-        [spots, query, category, area, indexMatches],
+        () => filterMapSpots(spots, { query, area, indexMatches }),
+        [spots, query, area, indexMatches],
     );
     /**
      * 地図のピン。**選んでいるスポットは絞り込みで外れても残す**（ピンが消えてシートだけ
@@ -388,7 +388,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             ——地図は1つで、公式スポットのピンと写真のピンが
                             同時に立つ。ここは「地図を操作できない人のための
                             ガイドへの経路」で、`MapPhotoList` と同じ役目。
-                            **絞り込み（語・カテゴリ・範囲）に連動する**（2026-09-30 から。
+                            **絞り込み（語と範囲）に連動する**（2026-09-30 から。
                             以前は連動せず全件が残っていた）——`filterMapSpots` を見よ */}
                         {/* **スマホでは「リスト」を押したときだけ**（写真の一覧と同じ）。以前は
                             地図より前に常に置かれ、全件（1,079件）をスクロールしないと地図に
@@ -398,7 +398,6 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                                 spots={listSpots}
                                 pageKey={shownSpots}
                                 total={spots.length}
-                                categoryActive={category !== "all"}
                                 searching={spotIndexPending}
                                 locale={locale}
                             />
