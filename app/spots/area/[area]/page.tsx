@@ -10,6 +10,7 @@ import SpotTopicPage from "@/app/components/SpotTopicPage";
 import { TopicChips, Lang } from "@/app/components/SpotTopicLists";
 import { overseasView, areaStructuredData, spotTwitterMeta, cityLinksForPrefecture, areaIntro, topicCards, areaTitle, areaDescriptionLead } from "@/lib/data/spotTopics";
 import { topicPageMetadata, spotListRobots, areaListMembers } from "@/lib/server/spotListIndexable";
+import { overseasCountries } from "@/lib/data/overseasCountries";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
 import TopicFold from "@/app/components/TopicFold";
 import Link from "next/link";
@@ -122,7 +123,9 @@ export default async function SpotAreaPage({ params }: { params: Promise<{ area:
     const { area } = await params;
     // 🔴 **海外は国の一覧にする**（2026-10-11）。814件を1頁に並べると約1.3MB で、HTML は
     // 訪問のたびに落ちる。スポットは国の頁（`/spots/area/overseas/<国>`）に分けた。URL はそのまま
-    if (area === OVERSEAS_SLUG) return <SpotTopicPage view={overseasView()} eyebrow={{ ja: "海外", en: "Outside Japan" }} />;
+    if (area === OVERSEAS_SLUG) {
+        return <SpotTopicPage view={overseasView()} eyebrow={{ ja: "海外", en: "Outside Japan" }} countries={overseasCountries()} />;
+    }
     const found = spotAreas().find((a) => a.slug === area);
     // パンくずと並べたスポットの `ItemList`（2026-10-16・切り口の頁と同じ形。県の頁だけ無かった）
     const cityLinks = found ? cityLinksForPrefecture(found.slug) : [];
