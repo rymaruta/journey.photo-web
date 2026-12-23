@@ -66,7 +66,7 @@ for (const c of cands) {
     // 読んだ頁: 事実の出典（開き直した日）＋最初に読んだ頁（題のあるもの）
     const seen = new Set();
     for (const [, r] of rowsOf(o)) if (!seen.has(r.url)) { seen.add(r.url); o.readPages.push({ url: r.url, title: r.title, readAt: r.readAt }); }
-    for (const [url, m] of first) if (!seen.has(url) && m.title && !ENTITY.test(m.title) && /^https:\/\/\S+$/.test(url)) { seen.add(url); o.readPages.push({ url, title: m.title, readAt: m.readAt }); }
+    for (const [url, m] of first) if (!seen.has(url) && m.title && !ENTITY.test(m.title) && !m.title.includes("撮影スポット") /* 使わないと決めた呼び名（placeTermWording.test.ts）。出典に使っていない頁なので一覧から外す */ && /^https:\/\/\S+$/.test(url)) { seen.add(url); o.readPages.push({ url, title: m.title, readAt: m.readAt }); }
     file.spots[slug] = o; log.added.push([slug, c.name, rowsOf(o).length]); rowsAdded += rowsOf(o).length;
 }
 // 既にある行は変えていない
