@@ -99,7 +99,8 @@ for (const r of rows) {
     const all = [r.summary, r.description, ...(r.highlights ?? []), ...sg.map((g) => g.text), ...tg.map((g) => g.text), ...(r.compositionTips ?? [])].filter(Boolean).join("\n");
     // 記事のほかの出典（extraSources）で確かめた数は問題にせず、確かめ役が見る一覧に出す
     for (const c of numericClaims(all)) if (!articleHasNumber(text, c)) (r.extraSources?.length ? outside : p).push(r.extraSources?.length ? `${r.slug}「${c.raw}」` : `数「${c.raw}」が記事に無い`);
-    for (const w of DESIG) if (all.includes(w) && !text.includes(w)) p.push(`語「${w}」が記事に無い`);
+    // 指定・登録・順位の語も数と同じ。ほかの出典がある行は、確かめ役が見る一覧に回す（第15束: 英語版で確かめた「最も」「国の史跡」など）
+    for (const w of DESIG) if (all.includes(w) && !text.includes(w)) (r.extraSources?.length ? outside : p).push(r.extraSources?.length ? `${r.slug}「${w}」` : `語「${w}」が記事に無い`);
     for (const w of POLITICAL) if (all.includes(w) && !text.includes(w)) p.push(`政情・治安・渡航の語「${w}」が記事に無い（書かない）`);
     for (const w of BANNED) if (all.includes(w)) p.push(`使わない語「${w}」`);
     const m = all.match(MONEY); if (m) p.push(`金額「${m[0]}」（金額は書かない）`);
