@@ -14,6 +14,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import type { TopicCard, TopicCredit, TopicLink } from "@/lib/data/spotTopics";
 import { useLocale } from "@/app/i18n/context";
+import CountryFlag from "./CountryFlag";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 
 /**
@@ -39,6 +40,7 @@ export function TopicChips({ links }: { links: TopicLink[] }) {
                     <Link href={l.href} prefetch={false}
                           className={`${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full ${CHIP_OFF} transition-colors`}
                           style={CHIP_SIZE}>
+                        {l.flag && <CountryFlag code={l.flag} width={20} />}
                         {en && l.labelEn ? l.labelEn : l.label}
                         <span className="text-white/60" style={{ fontSize: "12px" }}>{l.count}</span>
                     </Link>
