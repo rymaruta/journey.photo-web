@@ -20,6 +20,7 @@ const WORDS = ["城", "渓谷"];
 import { LocaleProvider } from "../i18n/context";
 import SpotIndexClient from "../components/SpotIndexClient";
 import { collectEntries, labelForSlug } from "../../lib/utils/collections";
+import { spotFacts } from "../../lib/utils/spot";
 import type { Photo } from "../../lib/data/photos";
 import type { SpotIndexItem } from "../../lib/data/spotLink";
 
@@ -61,6 +62,13 @@ describe("書き出しとブラウザで並びが同じ", () => {
         const two = [["建物"], ["建築"]].map((tags, i) => ({ id: `p${i}`, src: "x", tags })) as unknown as Photo[];
         const label = () => labelForSlug(two, "tag", "architecture");
         expect(inLocale("ja", label)).toBe(inLocale("en", label));
+    });
+
+    it("撮影地の頁のタグの札は、飛び先のタグの頁と同じ名前（書き出しは英語の設定で動く）", () => {
+        const two = [["建物"], ["建築"]].map((tags, i) => ({ id: `p${i}`, src: "x", tags })) as unknown as Photo[];
+        const [chip, page] = inLocale("en", () => [spotFacts(two).tags[0], labelForSlug(two, "tag", "architecture")] as const);
+        expect(chip.slug).toBe("architecture");
+        expect(chip.label).toBe(page);
     });
 });
 

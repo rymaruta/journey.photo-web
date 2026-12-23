@@ -255,9 +255,10 @@ export function spotFacts(photos: Photo[], topN = 6): SpotFacts {
         tags: [...tagVotes.entries()]
             .map(([slug, votes]) => {
                 const count = votes.get("__count__") ?? 0;
+                // 同数の決め方も `collectEntries` と同じ "ja"。違うと、この札と飛び先の頁の題がずれる
                 const label = [...votes.entries()]
                     .filter(([k]) => k !== "__count__")
-                    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? slug;
+                    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"))[0]?.[0] ?? slug;
                 return { slug, label, count };
             })
             .sort(byCountThenName((x) => x.slug))
