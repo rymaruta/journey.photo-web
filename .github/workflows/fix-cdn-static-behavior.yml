@@ -1,7 +1,7 @@
 name: Fix CDN static behavior
 
-# 手動実行のみ。/_next/static/* から Lambda@Edge を外し、
-# 初回アクセスで CSS/JS が 503 になる問題を根本から止める。
+# 手動実行のみ。CSS/JS、画像、アプリ向けのデータの置き場所（/_next/static、/images、/flags、/badges、/app/data）から
+# Lambda@Edge を外し、503 で CSS/JS、画像、アプリのデータが欠ける問題を根本から止める。
 # 既定はドライラン。apply を true にしたときだけ CloudFront を変更する。
 # **`GITHUB_TOKEN` に何も渡さない（IAM-3）。**
 # どのワークフローも `actions/checkout` 以外でトークンを使っていないのに、
@@ -29,7 +29,7 @@ env:
 
 jobs:
   fix:
-    name: Remove Lambda@Edge from /_next/static/*
+    name: Remove Lambda@Edge from static files
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
