@@ -423,7 +423,9 @@ const isPublished = (p: Photo) => p.published !== false;
  */
 function pickRepresentative(votes: Map<string, number>): string | undefined {
     if (votes.size === 0) return undefined;
-    return [...votes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+    // 🔴 言葉（"ja"）を必ず書く（下の `collectEntries` の並びも）。省くと書き出し（英語の設定）と日本語のブラウザで順が変わり、
+    // 同数のときに題の字や「探す」の撮影地の顔ぶれが食い違って、水和が失敗する（2026-12-23）
+    return [...votes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"))[0][0];
 }
 
 /** 集約エントリのラベル（カテゴリだけは日本語の表示名を優先する） */
@@ -472,11 +474,11 @@ export function collectEntries(photos: Photo[], type: CollectionType): Collectio
                     count: photos.filter((p) => isPublished(p) && photoIsInLocation(p.location, label)).length,
                 };
             })
-            .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug));
+            .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug, "ja"));
     }
     return [...bySlug.entries()]
         .map(([slug, { votes, count }]) => ({ slug, label: entryLabel(type, slug, votes), count }))
-        .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug));
+        .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug, "ja"));
 }
 
 /**
