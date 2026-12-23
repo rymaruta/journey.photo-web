@@ -143143,5 +143143,4208 @@
       "width": 1280,
       "height": 850
     }
+  },
+  "hong-kong-disneyland": {
+    "wikidata": "",
+    "file": "File:Hong Kong Disneyland Main Street.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Disneyland_Main_Street.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Hong_Kong_Disneyland_Main_Street.jpg/1280px-Hong_Kong_Disneyland_Main_Street.jpg",
+    "author": "Louiemantia",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hong-kong-disneyland.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Hong_Kong_Disneyland_Main_Street.jpg/1280px-Hong_Kong_Disneyland_Main_Street.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "avenue-of-stars-hong-kong": {
+    "wikidata": "",
+    "file": "File:Avenue of Stars Hong Kong Bruce Lee Statue.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Avenue_of_Stars_Hong_Kong_Bruce_Lee_Statue.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Avenue_of_Stars_Hong_Kong_Bruce_Lee_Statue.jpg/1280px-Avenue_of_Stars_Hong_Kong_Bruce_Lee_Statue.jpg",
+    "author": "[2]",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/avenue-of-stars-hong-kong.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Avenue_of_Stars_Hong_Kong_Bruce_Lee_Statue.jpg/1280px-Avenue_of_Stars_Hong_Kong_Bruce_Lee_Statue.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "hong-kong-park": {
+    "wikidata": "",
+    "file": "File:Hong Kong Park 3.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Park_3.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Hong_Kong_Park_3.JPG/1280px-Hong_Kong_Park_3.JPG",
+    "author": "HK Arun",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hong-kong-park.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Hong_Kong_Park_3.JPG/1280px-Hong_Kong_Park_3.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "lion-rock-hong-kong": {
+    "wikidata": "",
+    "file": "File:Lionrock.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Lionrock.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Lionrock.jpg/1280px-Lionrock.jpg",
+    "author": "Hk linus",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lion-rock-hong-kong.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Lionrock.jpg/1280px-Lionrock.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "ngong-ping-360": {
+    "wikidata": "",
+    "file": "File:Ngong Ping 360 Cable Car Ngong Ping Lantau Island Hong Kong - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ngong_Ping_360_Cable_Car_Ngong_Ping_Lantau_Island_Hong_Kong_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Ngong_Ping_360_Cable_Car_Ngong_Ping_Lantau_Island_Hong_Kong_-_panoramio.jpg/1280px-Ngong_Ping_360_Cable_Car_Ngong_Ping_Lantau_Island_Hong_Kong_-_panoramio.jpg",
+    "author": "Hiroki Ogawa",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ngong-ping-360.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Ngong_Ping_360_Cable_Car_Ngong_Ping_Lantau_Island_Hong_Kong_-_panoramio.jpg/1280px-Ngong_Ping_360_Cable_Car_Ngong_Ping_Lantau_Island_Hong_Kong_-_panoramio.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hong-kong-museum-of-art": {
+    "wikidata": "",
+    "file": "File:Hong Kong Museum of Art renovation site 201908.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Museum_of_Art_renovation_site_201908.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Hong_Kong_Museum_of_Art_renovation_site_201908.jpg/1280px-Hong_Kong_Museum_of_Art_renovation_site_201908.jpg",
+    "author": "Wpcpey",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hong-kong-museum-of-art.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Hong_Kong_Museum_of_Art_renovation_site_201908.jpg/1280px-Hong_Kong_Museum_of_Art_renovation_site_201908.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "hong-kong-museum-of-history": {
+    "wikidata": "",
+    "file": "File:HK TST East 香港歷史博物館 Hong Kong Museum of History December 2021 SS2 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:HK_TST_East_%E9%A6%99%E6%B8%AF%E6%AD%B7%E5%8F%B2%E5%8D%9A%E7%89%A9%E9%A4%A8_Hong_Kong_Museum_of_History_December_2021_SS2_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/HK_TST_East_%E9%A6%99%E6%B8%AF%E6%AD%B7%E5%8F%B2%E5%8D%9A%E7%89%A9%E9%A4%A8_Hong_Kong_Museum_of_History_December_2021_SS2_01.jpg/1280px-HK_TST_East_%E9%A6%99%E6%B8%AF%E6%AD%B7%E5%8F%B2%E5%8D%9A%E7%89%A9%E9%A4%A8_Hong_Kong_Museum_of_History_December_2021_SS2_01.jpg",
+    "author": "WHENUSAIDHELLO001",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hong-kong-museum-of-history.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/HK_TST_East_%E9%A6%99%E6%B8%AF%E6%AD%B7%E5%8F%B2%E5%8D%9A%E7%89%A9%E9%A4%A8_Hong_Kong_Museum_of_History_December_2021_SS2_01.jpg/1280px-HK_TST_East_%E9%A6%99%E6%B8%AF%E6%AD%B7%E5%8F%B2%E5%8D%9A%E7%89%A9%E9%A4%A8_Hong_Kong_Museum_of_History_December_2021_SS2_01.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "flagstaff-house-museum-of-tea-ware": {
+    "wikidata": "",
+    "file": "File:Flagstaff House 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Flagstaff_House_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Flagstaff_House_1.jpg/1280px-Flagstaff_House_1.jpg",
+    "author": "Alanmak",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/flagstaff-house-museum-of-tea-ware.jpg",
+      "width": 960,
+      "height": 719
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Flagstaff_House_1.jpg/1280px-Flagstaff_House_1.jpg",
+      "width": 1280,
+      "height": 958
+    }
+  },
+  "central-mid-levels-escalator": {
+    "wikidata": "",
+    "file": "File:Central–Mid-levels Escalators Central Entrance.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Central%E2%80%93Mid-levels_Escalators_Central_Entrance.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Central%E2%80%93Mid-levels_Escalators_Central_Entrance.jpg/1280px-Central%E2%80%93Mid-levels_Escalators_Central_Entrance.jpg",
+    "author": "Ceeseven",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/central-mid-levels-escalator.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Central%E2%80%93Mid-levels_Escalators_Central_Entrance.jpg/1280px-Central%E2%80%93Mid-levels_Escalators_Central_Entrance.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "ohel-leah-synagogue": {
+    "wikidata": "",
+    "file": "File:Ohel leah hk.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ohel_leah_hk.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Ohel_leah_hk.jpg/1280px-Ohel_leah_hk.jpg",
+    "author": "בידל הפייטן",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ohel-leah-synagogue.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Ohel_leah_hk.jpg/1280px-Ohel_leah_hk.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "the-peninsula-hong-kong": {
+    "wikidata": "",
+    "file": "File:The Peninsula, Hong Kong (Ank Kumar, Infosys Limited).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:The_Peninsula,_Hong_Kong_(Ank_Kumar,_Infosys_Limited).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/The_Peninsula%2C_Hong_Kong_%28Ank_Kumar%2C_Infosys_Limited%29.jpg/1280px-The_Peninsula%2C_Hong_Kong_%28Ank_Kumar%2C_Infosys_Limited%29.jpg",
+    "author": "Ank Kumar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/the-peninsula-hong-kong.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/The_Peninsula%2C_Hong_Kong_%28Ank_Kumar%2C_Infosys_Limited%29.jpg/1280px-The_Peninsula%2C_Hong_Kong_%28Ank_Kumar%2C_Infosys_Limited%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "hong-kong-cultural-centre": {
+    "wikidata": "",
+    "file": "File:HK Cultral Centre 2010.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:HK_Cultral_Centre_2010.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/HK_Cultral_Centre_2010.jpg/1280px-HK_Cultral_Centre_2010.jpg",
+    "author": "WiNG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hong-kong-cultural-centre.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/HK_Cultral_Centre_2010.jpg/1280px-HK_Cultral_Centre_2010.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "lippo-centre-hong-kong": {
+    "wikidata": "",
+    "file": "File:Lippo Centre Hong Kong.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Lippo_Centre_Hong_Kong.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Lippo_Centre_Hong_Kong.jpg/1280px-Lippo_Centre_Hong_Kong.jpg",
+    "author": "Sebastiandoe5",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lippo-centre-hong-kong.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Lippo_Centre_Hong_Kong.jpg/1280px-Lippo_Centre_Hong_Kong.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "peak-tram-hong-kong": {
+    "wikidata": "",
+    "file": "File:Peak Tram(Green light) 10-09-2022(2).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Peak_Tram(Green_light)_10-09-2022(2).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Peak_Tram%28Green_light%29_10-09-2022%282%29.jpg/1280px-Peak_Tram%28Green_light%29_10-09-2022%282%29.jpg",
+    "author": "LN9267",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/peak-tram-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Peak_Tram%28Green_light%29_10-09-2022%282%29.jpg/1280px-Peak_Tram%28Green_light%29_10-09-2022%282%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "st-johns-cathedral-hong-kong": {
+    "wikidata": "",
+    "file": "File:St John Cathedral Hong Kong (cropped).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:St_John_Cathedral_Hong_Kong_(cropped).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/St_John_Cathedral_Hong_Kong_%28cropped%29.jpg/1280px-St_John_Cathedral_Hong_Kong_%28cropped%29.jpg",
+    "author": "Anthony Ivanoff",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/st-johns-cathedral-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/St_John_Cathedral_Hong_Kong_%28cropped%29.jpg/1280px-St_John_Cathedral_Hong_Kong_%28cropped%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hong-kong-city-hall": {
+    "wikidata": "",
+    "file": "File:Hong Kong City Hall 2017.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hong_Kong_City_Hall_2017.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Hong_Kong_City_Hall_2017.jpg/1280px-Hong_Kong_City_Hall_2017.jpg",
+    "author": "Wpcpey",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hong-kong-city-hall.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Hong_Kong_City_Hall_2017.jpg/1280px-Hong_Kong_City_Hall_2017.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "m-plus-hong-kong": {
+    "wikidata": "",
+    "file": "File:WKCD M+, 2021.11.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:WKCD_M%2B,_2021.11.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/WKCD_M%2B%2C_2021.11.jpg/1280px-WKCD_M%2B%2C_2021.11.jpg",
+    "author": "Lord Jaraxxus",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/m-plus-hong-kong.jpg",
+      "width": 960,
+      "height": 768
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/WKCD_M%2B%2C_2021.11.jpg/1280px-WKCD_M%2B%2C_2021.11.jpg",
+      "width": 1280,
+      "height": 1024
+    }
+  },
+  "noonday-gun-hong-kong": {
+    "wikidata": "",
+    "file": "File:HK TheJardineNoondayGun Fired.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:HK_TheJardineNoondayGun_Fired.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/HK_TheJardineNoondayGun_Fired.JPG/1280px-HK_TheJardineNoondayGun_Fired.JPG",
+    "author": "Chong Fat",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/noonday-gun-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/HK_TheJardineNoondayGun_Fired.JPG/1280px-HK_TheJardineNoondayGun_Fired.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "devils-peak-hong-kong": {
+    "wikidata": "",
+    "file": "File:Devil's Peak, Hong Kong 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Devil%27s_Peak,_Hong_Kong_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Devil%27s_Peak%2C_Hong_Kong_1.jpg/1280px-Devil%27s_Peak%2C_Hong_Kong_1.jpg",
+    "author": "Minghong",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/devils-peak-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Devil%27s_Peak%2C_Hong_Kong_1.jpg/1280px-Devil%27s_Peak%2C_Hong_Kong_1.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "ma-shi-chau": {
+    "wikidata": "",
+    "file": "File:Ma Shi Chau 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ma_Shi_Chau_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Ma_Shi_Chau_1.jpg/1280px-Ma_Shi_Chau_1.jpg",
+    "author": "Minghong",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ma-shi-chau.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Ma_Shi_Chau_1.jpg/1280px-Ma_Shi_Chau_1.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "dr-sun-yat-sen-museum-hong-kong": {
+    "wikidata": "",
+    "file": "File:Dr Sun Yat-sen Museum.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Dr_Sun_Yat-sen_Museum.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Dr_Sun_Yat-sen_Museum.jpg/960px-Dr_Sun_Yat-sen_Museum.jpg",
+    "author": "Rutger van der Maar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/dr-sun-yat-sen-museum-hong-kong.jpg",
+      "width": 960,
+      "height": 697
+    }
+  },
+  "signal-hill-tsim-sha-tsui": {
+    "wikidata": "",
+    "file": "File:Signal Hill 2011.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Signal_Hill_2011.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Signal_Hill_2011.jpg/1280px-Signal_Hill_2011.jpg",
+    "author": "WiNG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/signal-hill-tsim-sha-tsui.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Signal_Hill_2011.jpg/1280px-Signal_Hill_2011.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "sung-wong-toi": {
+    "wikidata": "",
+    "file": "File:Sung Wong Toi.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Sung_Wong_Toi.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Sung_Wong_Toi.jpg/1280px-Sung_Wong_Toi.jpg",
+    "author": "I, K.C. Tang",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sung-wong-toi.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Sung_Wong_Toi.jpg/1280px-Sung_Wong_Toi.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hong-kong-observation-wheel": {
+    "wikidata": "",
+    "file": "File:Central Ferris Wheel in Sep 2014.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Central_Ferris_Wheel_in_Sep_2014.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Central_Ferris_Wheel_in_Sep_2014.JPG/1280px-Central_Ferris_Wheel_in_Sep_2014.JPG",
+    "author": "Ceeseven",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hong-kong-observation-wheel.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Central_Ferris_Wheel_in_Sep_2014.JPG/1280px-Central_Ferris_Wheel_in_Sep_2014.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "cat-street-hong-kong": {
+    "wikidata": "",
+    "file": "File:HK SW 上環 Sheung Wan 摩羅上街 Upper Lascar Row 黑白相片 black n white photo 瑪莉蓮夢露 Marilyn Monroe August 2018 SSG 02.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:HK_SW_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E6%91%A9%E7%BE%85%E4%B8%8A%E8%A1%97_Upper_Lascar_Row_%E9%BB%91%E7%99%BD%E7%9B%B8%E7%89%87_black_n_white_photo_%E7%91%AA%E8%8E%89%E8%93%AE%E5%A4%A2%E9%9C%B2_Marilyn_Monroe_August_2018_SSG_02.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/HK_SW_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E6%91%A9%E7%BE%85%E4%B8%8A%E8%A1%97_Upper_Lascar_Row_%E9%BB%91%E7%99%BD%E7%9B%B8%E7%89%87_black_n_white_photo_%E7%91%AA%E8%8E%89%E8%93%AE%E5%A4%A2%E9%9C%B2_Marilyn_Monroe_August_2018_SSG_02.jpg/1280px-HK_SW_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E6%91%A9%E7%BE%85%E4%B8%8A%E8%A1%97_Upper_Lascar_Row_%E9%BB%91%E7%99%BD%E7%9B%B8%E7%89%87_black_n_white_photo_%E7%91%AA%E8%8E%89%E8%93%AE%E5%A4%A2%E9%9C%B2_Marilyn_Monroe_August_2018_SSG_02.jpg",
+    "author": "Nouomeileasum",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/cat-street-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/HK_SW_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E6%91%A9%E7%BE%85%E4%B8%8A%E8%A1%97_Upper_Lascar_Row_%E9%BB%91%E7%99%BD%E7%9B%B8%E7%89%87_black_n_white_photo_%E7%91%AA%E8%8E%89%E8%93%AE%E5%A4%A2%E9%9C%B2_Marilyn_Monroe_August_2018_SSG_02.jpg/1280px-HK_SW_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E6%91%A9%E7%BE%85%E4%B8%8A%E8%A1%97_Upper_Lascar_Row_%E9%BB%91%E7%99%BD%E7%9B%B8%E7%89%87_black_n_white_photo_%E7%91%AA%E8%8E%89%E8%93%AE%E5%A4%A2%E9%9C%B2_Marilyn_Monroe_August_2018_SSG_02.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "nathan-road-hong-kong": {
+    "wikidata": "",
+    "file": "File:Nathan Road (7064013813).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Nathan_Road_(7064013813).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Nathan_Road_%287064013813%29.jpg/1280px-Nathan_Road_%287064013813%29.jpg",
+    "author": "Cornelius Kibelka from Berlin, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/nathan-road-hong-kong.jpg",
+      "width": 960,
+      "height": 722
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Nathan_Road_%287064013813%29.jpg/1280px-Nathan_Road_%287064013813%29.jpg",
+      "width": 1280,
+      "height": 962
+    }
+  },
+  "city-gallery-hong-kong": {
+    "wikidata": "",
+    "file": "File:HK City Gallery 201207.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:HK_City_Gallery_201207.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/HK_City_Gallery_201207.jpg/1280px-HK_City_Gallery_201207.jpg",
+    "author": "WiNG",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/city-gallery-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/HK_City_Gallery_201207.jpg/1280px-HK_City_Gallery_201207.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "st-andrews-church-kowloon": {
+    "wikidata": "",
+    "file": "File:St. Andrew's Church P7020034.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:St._Andrew%27s_Church_P7020034.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/St._Andrew%27s_Church_P7020034.JPG/1280px-St._Andrew%27s_Church_P7020034.JPG",
+    "author": "T1NH0",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/st-andrews-church-kowloon.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/St._Andrew%27s_Church_P7020034.JPG/1280px-St._Andrew%27s_Church_P7020034.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "old-wan-chai-post-office": {
+    "wikidata": "",
+    "file": "File:Old Wan Chai Post Office in June 2025.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Old_Wan_Chai_Post_Office_in_June_2025.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Old_Wan_Chai_Post_Office_in_June_2025.jpg/1280px-Old_Wan_Chai_Post_Office_in_June_2025.jpg",
+    "author": "姒姓賢寧",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/old-wan-chai-post-office.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Old_Wan_Chai_Post_Office_in_June_2025.jpg/1280px-Old_Wan_Chai_Post_Office_in_June_2025.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "old-dairy-farm-depot": {
+    "wikidata": "",
+    "file": "File:Old Dairy Farm Depot 01.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Old_Dairy_Farm_Depot_01.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Old_Dairy_Farm_Depot_01.JPG/960px-Old_Dairy_Farm_Depot_01.JPG",
+    "author": "Elisa.rolle",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/old-dairy-farm-depot.jpg",
+      "width": 960,
+      "height": 642
+    }
+  },
+  "holy-trinity-cathedral-hong-kong": {
+    "wikidata": "",
+    "file": "File:HK SKH HolyTrinityChurch.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:HK_SKH_HolyTrinityChurch.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/HK_SKH_HolyTrinityChurch.JPG/1280px-HK_SKH_HolyTrinityChurch.JPG",
+    "author": "Chong Fat",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/holy-trinity-cathedral-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/HK_SKH_HolyTrinityChurch.JPG/1280px-HK_SKH_HolyTrinityChurch.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "shanghai-street-hong-kong": {
+    "wikidata": "",
+    "file": "File:HK YTM YMT 油麻地 Yau Ma Tei 上海街 Shanghai Street n 文明里 Man Ming Lane January 2026 N13P.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:HK_YTM_YMT_%E6%B2%B9%E9%BA%BB%E5%9C%B0_Yau_Ma_Tei_%E4%B8%8A%E6%B5%B7%E8%A1%97_Shanghai_Street_n_%E6%96%87%E6%98%8E%E9%87%8C_Man_Ming_Lane_January_2026_N13P.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/HK_YTM_YMT_%E6%B2%B9%E9%BA%BB%E5%9C%B0_Yau_Ma_Tei_%E4%B8%8A%E6%B5%B7%E8%A1%97_Shanghai_Street_n_%E6%96%87%E6%98%8E%E9%87%8C_Man_Ming_Lane_January_2026_N13P.jpg/1280px-HK_YTM_YMT_%E6%B2%B9%E9%BA%BB%E5%9C%B0_Yau_Ma_Tei_%E4%B8%8A%E6%B5%B7%E8%A1%97_Shanghai_Street_n_%E6%96%87%E6%98%8E%E9%87%8C_Man_Ming_Lane_January_2026_N13P.jpg",
+    "author": "BASO weiw MMMOOE",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/shanghai-street-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/HK_YTM_YMT_%E6%B2%B9%E9%BA%BB%E5%9C%B0_Yau_Ma_Tei_%E4%B8%8A%E6%B5%B7%E8%A1%97_Shanghai_Street_n_%E6%96%87%E6%98%8E%E9%87%8C_Man_Ming_Lane_January_2026_N13P.jpg/1280px-HK_YTM_YMT_%E6%B2%B9%E9%BA%BB%E5%9C%B0_Yau_Ma_Tei_%E4%B8%8A%E6%B5%B7%E8%A1%97_Shanghai_Street_n_%E6%96%87%E6%98%8E%E9%87%8C_Man_Ming_Lane_January_2026_N13P.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "wilson-trail-hong-kong": {
+    "wikidata": "",
+    "file": "File:Wilson Trail stage 3.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wilson_Trail_stage_3.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Wilson_Trail_stage_3.JPG/960px-Wilson_Trail_stage_3.JPG",
+    "author": "Baycrest",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "licenseCode": "cc-by-sa-2.5",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wilson-trail-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    }
+  },
+  "the-cenotaph-hong-kong": {
+    "wikidata": "",
+    "file": "File:Cenotaph at Remembrance Day in Hong Kong.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Cenotaph_at_Remembrance_Day_in_Hong_Kong.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cenotaph_at_Remembrance_Day_in_Hong_Kong.jpg/1280px-Cenotaph_at_Remembrance_Day_in_Hong_Kong.jpg",
+    "author": "Starcopter",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/the-cenotaph-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Cenotaph_at_Remembrance_Day_in_Hong_Kong.jpg/1280px-Cenotaph_at_Remembrance_Day_in_Hong_Kong.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "tamar-park-hong-kong": {
+    "wikidata": "",
+    "file": "File:TamarPark 2011 02.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:TamarPark_2011_02.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/TamarPark_2011_02.JPG/1280px-TamarPark_2011_02.JPG",
+    "author": "Tksteven",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tamar-park-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/TamarPark_2011_02.JPG/1280px-TamarPark_2011_02.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "victoria-harbour": {
+    "wikidata": "",
+    "file": "File:Aqua Luna boat at Victoria Harbour, Hong Kong (Ank Kumar) 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Aqua_Luna_boat_at_Victoria_Harbour,_Hong_Kong_(Ank_Kumar)_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Aqua_Luna_boat_at_Victoria_Harbour%2C_Hong_Kong_%28Ank_Kumar%29_01.jpg/1280px-Aqua_Luna_boat_at_Victoria_Harbour%2C_Hong_Kong_%28Ank_Kumar%29_01.jpg",
+    "author": "Ank Kumar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/victoria-harbour.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Aqua_Luna_boat_at_Victoria_Harbour%2C_Hong_Kong_%28Ank_Kumar%29_01.jpg/1280px-Aqua_Luna_boat_at_Victoria_Harbour%2C_Hong_Kong_%28Ank_Kumar%29_01.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "ninepin-group-hong-kong": {
+    "wikidata": "",
+    "file": "File:果洲群島.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%9E%9C%E6%B4%B2%E7%BE%A4%E5%B3%B6.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/%E6%9E%9C%E6%B4%B2%E7%BE%A4%E5%B3%B6.jpg/1280px-%E6%9E%9C%E6%B4%B2%E7%BE%A4%E5%B3%B6.jpg",
+    "author": "Nhk9",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ninepin-group-hong-kong.jpg",
+      "width": 960,
+      "height": 443
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/%E6%9E%9C%E6%B4%B2%E7%BE%A4%E5%B3%B6.jpg/1280px-%E6%9E%9C%E6%B4%B2%E7%BE%A4%E5%B3%B6.jpg",
+      "width": 1280,
+      "height": 591
+    }
+  },
+  "government-house-hong-kong": {
+    "wikidata": "",
+    "file": "File:Hong Kong Government House 03-07-2022.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Government_House_03-07-2022.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Hong_Kong_Government_House_03-07-2022.jpg/1280px-Hong_Kong_Government_House_03-07-2022.jpg",
+    "author": "LN9267",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/government-house-hong-kong.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Hong_Kong_Government_House_03-07-2022.jpg/1280px-Hong_Kong_Government_House_03-07-2022.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "stonecutters-bridge": {
+    "wikidata": "",
+    "file": "File:Stonecutters' Bridge.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Stonecutters%27_Bridge.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Stonecutters%27_Bridge.jpg/1280px-Stonecutters%27_Bridge.jpg",
+    "author": "Exploringlife",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/stonecutters-bridge.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Stonecutters%27_Bridge.jpg/1280px-Stonecutters%27_Bridge.jpg",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "hsbc-main-building-hong-kong": {
+    "wikidata": "",
+    "file": "File:HSBC Building (Hong Kong) 20170808.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:HSBC_Building_(Hong_Kong)_20170808.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/HSBC_Building_%28Hong_Kong%29_20170808.jpg/1280px-HSBC_Building_%28Hong_Kong%29_20170808.jpg",
+    "author": "Suicasmo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hsbc-main-building-hong-kong.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/HSBC_Building_%28Hong_Kong%29_20170808.jpg/1280px-HSBC_Building_%28Hong_Kong%29_20170808.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "hong-kong-news-expo": {
+    "wikidata": "",
+    "file": "File:Hong Kong News-Expo.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hong_Kong_News-Expo.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Hong_Kong_News-Expo.jpg/1280px-Hong_Kong_News-Expo.jpg",
+    "author": "Prosperity Horizons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hong-kong-news-expo.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Hong_Kong_News-Expo.jpg/1280px-Hong_Kong_News-Expo.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "hong-kong-film-archive": {
+    "wikidata": "",
+    "file": "File:Hong Kong Film Archive 2026.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Film_Archive_2026.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Hong_Kong_Film_Archive_2026.jpg/1280px-Hong_Kong_Film_Archive_2026.jpg",
+    "author": "Tombus20032000",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hong-kong-film-archive.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Hong_Kong_Film_Archive_2026.jpg/1280px-Hong_Kong_Film_Archive_2026.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "angkor-thom": {
+    "wikidata": "",
+    "file": "File:Bayon-temple.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bayon-temple.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Bayon-temple.JPG/1280px-Bayon-temple.JPG",
+    "author": "Charles J Sharp",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "licenseCode": "cc-by-2.5",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/angkor-thom.jpg",
+      "width": 960,
+      "height": 710
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Bayon-temple.JPG/1280px-Bayon-temple.JPG",
+      "width": 1280,
+      "height": 947
+    }
+  },
+  "wat-phnom": {
+    "wikidata": "",
+    "file": "File:2016 Phnom Penh, Wat Phnom (07).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2016_Phnom_Penh,_Wat_Phnom_(07).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/2016_Phnom_Penh%2C_Wat_Phnom_%2807%29.jpg/1280px-2016_Phnom_Penh%2C_Wat_Phnom_%2807%29.jpg",
+    "author": "Marcin Konsek / Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wat-phnom.jpg",
+      "width": 960,
+      "height": 701
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/2016_Phnom_Penh%2C_Wat_Phnom_%2807%29.jpg/1280px-2016_Phnom_Penh%2C_Wat_Phnom_%2807%29.jpg",
+      "width": 1280,
+      "height": 934
+    }
+  },
+  "terrace-of-the-elephants": {
+    "wikidata": "",
+    "file": "File:Terraza de los Elefantes, Angkor Thom, Camboya, 2013-08-16, DD 04.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Terraza_de_los_Elefantes,_Angkor_Thom,_Camboya,_2013-08-16,_DD_04.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Terraza_de_los_Elefantes%2C_Angkor_Thom%2C_Camboya%2C_2013-08-16%2C_DD_04.jpg/1280px-Terraza_de_los_Elefantes%2C_Angkor_Thom%2C_Camboya%2C_2013-08-16%2C_DD_04.jpg",
+    "author": "Diego Delso",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/terrace-of-the-elephants.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Terraza_de_los_Elefantes%2C_Angkor_Thom%2C_Camboya%2C_2013-08-16%2C_DD_04.jpg/1280px-Terraza_de_los_Elefantes%2C_Angkor_Thom%2C_Camboya%2C_2013-08-16%2C_DD_04.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "terrace-of-the-leper-king": {
+    "wikidata": "",
+    "file": "File:Angkor Thom Terrasse des Lepra-Königs 03.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Angkor_Thom_Terrasse_des_Lepra-K%C3%B6nigs_03.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Angkor_Thom_Terrasse_des_Lepra-K%C3%B6nigs_03.jpg/1280px-Angkor_Thom_Terrasse_des_Lepra-K%C3%B6nigs_03.jpg",
+    "author": "Olaf Tausch",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/terrace-of-the-leper-king.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Angkor_Thom_Terrasse_des_Lepra-K%C3%B6nigs_03.jpg/1280px-Angkor_Thom_Terrasse_des_Lepra-K%C3%B6nigs_03.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "prasat-suor-prat": {
+    "wikidata": "",
+    "file": "File:Angkor SiemReap Cambodia Suor-Prat-Towers-01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Angkor_SiemReap_Cambodia_Suor-Prat-Towers-01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Angkor_SiemReap_Cambodia_Suor-Prat-Towers-01.jpg/1280px-Angkor_SiemReap_Cambodia_Suor-Prat-Towers-01.jpg",
+    "author": "Photo by CEphoto, Uwe Aranas or alternatively © CEphoto, Uwe Aranas",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/prasat-suor-prat.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Angkor_SiemReap_Cambodia_Suor-Prat-Towers-01.jpg/1280px-Angkor_SiemReap_Cambodia_Suor-Prat-Towers-01.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "east-baray": {
+    "wikidata": "",
+    "file": "File:Le Mébon oriental (Angkor) (6807350338).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Le_M%C3%A9bon_oriental_(Angkor)_(6807350338).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Le_M%C3%A9bon_oriental_%28Angkor%29_%286807350338%29.jpg/1280px-Le_M%C3%A9bon_oriental_%28Angkor%29_%286807350338%29.jpg",
+    "author": "Jean-Pierre Dalbéra from Paris, France",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/east-baray.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Le_M%C3%A9bon_oriental_%28Angkor%29_%286807350338%29.jpg/1280px-Le_M%C3%A9bon_oriental_%28Angkor%29_%286807350338%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "khleangs": {
+    "wikidata": "",
+    "file": "File:North Khleang.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:North_Khleang.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/North_Khleang.JPG/1280px-North_Khleang.JPG",
+    "author": "Hiyotchi",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/khleangs.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/North_Khleang.JPG/1280px-North_Khleang.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "preah-pithu": {
+    "wikidata": "",
+    "file": "File:20171127 Preah Pithu X Angkor Thom 4898 DxO.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:20171127_Preah_Pithu_X_Angkor_Thom_4898_DxO.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/20171127_Preah_Pithu_X_Angkor_Thom_4898_DxO.jpg/1280px-20171127_Preah_Pithu_X_Angkor_Thom_4898_DxO.jpg",
+    "author": "Jakub Hałun",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/preah-pithu.jpg",
+      "width": 960,
+      "height": 636
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/20171127_Preah_Pithu_X_Angkor_Thom_4898_DxO.jpg/1280px-20171127_Preah_Pithu_X_Angkor_Thom_4898_DxO.jpg",
+      "width": 1280,
+      "height": 848
+    }
+  },
+  "prek-toal": {
+    "wikidata": "",
+    "file": "File:Sangke, Cambodge.- Prek Toal la réserve ornithologique (8).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Sangke,_Cambodge.-_Prek_Toal_la_r%C3%A9serve_ornithologique_(8).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Sangke%2C_Cambodge.-_Prek_Toal_la_r%C3%A9serve_ornithologique_%288%29.jpg/1280px-Sangke%2C_Cambodge.-_Prek_Toal_la_r%C3%A9serve_ornithologique_%288%29.jpg",
+    "author": "PIERRE ANDRE LECLERCQ",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/prek-toal.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Sangke%2C_Cambodge.-_Prek_Toal_la_r%C3%A9serve_ornithologique_%288%29.jpg/1280px-Sangke%2C_Cambodge.-_Prek_Toal_la_r%C3%A9serve_ornithologique_%288%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "prasat-bei": {
+    "wikidata": "",
+    "file": "File:Prasat Bei.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Prasat_Bei.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Prasat_Bei.JPG/1280px-Prasat_Bei.JPG",
+    "author": "Hiyotchi",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/prasat-bei.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Prasat_Bei.JPG/1280px-Prasat_Bei.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "topkapi-palace": {
+    "wikidata": "",
+    "file": "File:Topkapi Palace Seen From Harem.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Topkapi_Palace_Seen_From_Harem.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Topkapi_Palace_Seen_From_Harem.JPG/1280px-Topkapi_Palace_Seen_From_Harem.JPG",
+    "author": "Bjørn Christian Tørrissen",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/topkapi-palace.jpg",
+      "width": 960,
+      "height": 425
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Topkapi_Palace_Seen_From_Harem.JPG/1280px-Topkapi_Palace_Seen_From_Harem.JPG",
+      "width": 1280,
+      "height": 567
+    }
+  },
+  "basilica-cistern": {
+    "wikidata": "",
+    "file": "File:Basilica Cistern after restoration 2022 (7).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Basilica_Cistern_after_restoration_2022_(7).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Basilica_Cistern_after_restoration_2022_%287%29.jpg/1280px-Basilica_Cistern_after_restoration_2022_%287%29.jpg",
+    "author": "Kurmanbek",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/basilica-cistern.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Basilica_Cistern_after_restoration_2022_%287%29.jpg/1280px-Basilica_Cistern_after_restoration_2022_%287%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "galata-bridge": {
+    "wikidata": "",
+    "file": "File:Galata Bridge From Tower.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Galata_Bridge_From_Tower.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Galata_Bridge_From_Tower.JPG/1280px-Galata_Bridge_From_Tower.JPG",
+    "author": "Bjørn Christian Tørrissen",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/galata-bridge.jpg",
+      "width": 960,
+      "height": 689
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Galata_Bridge_From_Tower.JPG/1280px-Galata_Bridge_From_Tower.JPG",
+      "width": 1280,
+      "height": 918
+    }
+  },
+  "istanbul-archaeology-museums": {
+    "wikidata": "",
+    "file": "File:Istanbularcheology.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Istanbularcheology.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Istanbularcheology.jpg/1280px-Istanbularcheology.jpg",
+    "author": "Metuboy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/istanbul-archaeology-museums.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Istanbularcheology.jpg/1280px-Istanbularcheology.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "aqueduct-of-valens": {
+    "wikidata": "",
+    "file": "File:Unkapanı -İstanbul - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Unkapan%C4%B1_-%C4%B0stanbul_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Unkapan%C4%B1_-%C4%B0stanbul_-_panoramio.jpg/1280px-Unkapan%C4%B1_-%C4%B0stanbul_-_panoramio.jpg",
+    "author": "HALUK COMERTEL",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/aqueduct-of-valens.jpg",
+      "width": 960,
+      "height": 493
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Unkapan%C4%B1_-%C4%B0stanbul_-_panoramio.jpg/1280px-Unkapan%C4%B1_-%C4%B0stanbul_-_panoramio.jpg",
+      "width": 1280,
+      "height": 657
+    }
+  },
+  "hippodrome-of-constantinople": {
+    "wikidata": "",
+    "file": "File:Hippodrome of Constantinople.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hippodrome_of_Constantinople.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Hippodrome_of_Constantinople.jpg/1280px-Hippodrome_of_Constantinople.jpg",
+    "author": "Yair Haklai",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hippodrome-of-constantinople.jpg",
+      "width": 960,
+      "height": 455
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Hippodrome_of_Constantinople.jpg/1280px-Hippodrome_of_Constantinople.jpg",
+      "width": 1280,
+      "height": 607
+    }
+  },
+  "great-palace-of-constantinople": {
+    "wikidata": "",
+    "file": "File:A child holding a dog, detail of the 6th century mosaic floor from the Palatium Magnum (Constantinople's Great Palace), Palace Mosaic Museum, Istanbul (38121035741).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:A_child_holding_a_dog,_detail_of_the_6th_century_mosaic_floor_from_the_Palatium_Magnum_(Constantinople%27s_Great_Palace),_Palace_Mosaic_Museum,_Istanbul_(38121035741).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/A_child_holding_a_dog%2C_detail_of_the_6th_century_mosaic_floor_from_the_Palatium_Magnum_%28Constantinople%27s_Great_Palace%29%2C_Palace_Mosaic_Museum%2C_Istanbul_%2838121035741%29.jpg/1280px-thumbnail.jpg",
+    "author": "Carole Raddato from FRANKFURT, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/great-palace-of-constantinople.jpg",
+      "width": 960,
+      "height": 636
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/A_child_holding_a_dog%2C_detail_of_the_6th_century_mosaic_floor_from_the_Palatium_Magnum_%28Constantinople%27s_Great_Palace%29%2C_Palace_Mosaic_Museum%2C_Istanbul_%2838121035741%29.jpg/1280px-thumbnail.jpg",
+      "width": 1280,
+      "height": 848
+    }
+  },
+  "tekfur-palace": {
+    "wikidata": "",
+    "file": "File:Palace of Porphyrogenitus (Tekfur Sarayi) 22 07 27 730000.jpeg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Palace_of_Porphyrogenitus_(Tekfur_Sarayi)_22_07_27_730000.jpeg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Palace_of_Porphyrogenitus_%28Tekfur_Sarayi%29_22_07_27_730000.jpeg/1280px-Palace_of_Porphyrogenitus_%28Tekfur_Sarayi%29_22_07_27_730000.jpeg",
+    "author": "Sp!ros",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tekfur-palace.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Palace_of_Porphyrogenitus_%28Tekfur_Sarayi%29_22_07_27_730000.jpeg/1280px-Palace_of_Porphyrogenitus_%28Tekfur_Sarayi%29_22_07_27_730000.jpeg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "milion-istanbul": {
+    "wikidata": "",
+    "file": "File:Bizans'ın merkezi olan dikilitaş.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bizans%27%C4%B1n_merkezi_olan_dikilita%C5%9F.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Bizans%27%C4%B1n_merkezi_olan_dikilita%C5%9F.JPG/1280px-Bizans%27%C4%B1n_merkezi_olan_dikilita%C5%9F.JPG",
+    "author": "Danbury",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/milion-istanbul.jpg",
+      "width": 960,
+      "height": 1280
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Bizans%27%C4%B1n_merkezi_olan_dikilita%C5%9F.JPG/1280px-Bizans%27%C4%B1n_merkezi_olan_dikilita%C5%9F.JPG",
+      "width": 1280,
+      "height": 1707
+    }
+  },
+  "karakoy": {
+    "wikidata": "",
+    "file": "File:Galata Bridge and view of Karakoy.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Galata_Bridge_and_view_of_Karakoy.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Galata_Bridge_and_view_of_Karakoy.jpg/1280px-Galata_Bridge_and_view_of_Karakoy.jpg",
+    "author": "Ustunol at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/karakoy.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Galata_Bridge_and_view_of_Karakoy.jpg/1280px-Galata_Bridge_and_view_of_Karakoy.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "kaymakli-underground-city": {
+    "wikidata": "",
+    "file": "File:Kaymaklı Underground City large room.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kaymakl%C4%B1_Underground_City_large_room.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Kaymakl%C4%B1_Underground_City_large_room.JPG/1280px-Kaymakl%C4%B1_Underground_City_large_room.JPG",
+    "author": "MusikAnimal",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kaymakli-underground-city.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Kaymakl%C4%B1_Underground_City_large_room.JPG/1280px-Kaymakl%C4%B1_Underground_City_large_room.JPG",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "dalyan": {
+    "wikidata": "",
+    "file": "File:Dalyan from the Hills.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Dalyan_from_the_Hills.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Dalyan_from_the_Hills.jpg/1280px-Dalyan_from_the_Hills.jpg",
+    "author": "audi_insperation",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/dalyan.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Dalyan_from_the_Hills.jpg/1280px-Dalyan_from_the_Hills.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "kalkan": {
+    "wikidata": "",
+    "file": "File:Kalkan 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kalkan_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Kalkan_01.jpg/1280px-Kalkan_01.jpg",
+    "author": "Cooty16",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kalkan.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Kalkan_01.jpg/1280px-Kalkan_01.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "sardis": {
+    "wikidata": "",
+    "file": "File:The Bath-Gymnasium complex at Sardis, late 2nd - early 3rd century AD, Sardis, Turkey (17098680002).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:The_Bath-Gymnasium_complex_at_Sardis,_late_2nd_-_early_3rd_century_AD,_Sardis,_Turkey_(17098680002).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/The_Bath-Gymnasium_complex_at_Sardis%2C_late_2nd_-_early_3rd_century_AD%2C_Sardis%2C_Turkey_%2817098680002%29.jpg/1280px-The_Bath-Gymnasium_complex_at_Sardis%2C_late_2nd_-_early_3rd_century_AD%2C_Sardis%2C_Turkey_%2817098680002%29.jpg",
+    "author": "Carole Raddato from FRANKFURT, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sardis.jpg",
+      "width": 960,
+      "height": 637
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/The_Bath-Gymnasium_complex_at_Sardis%2C_late_2nd_-_early_3rd_century_AD%2C_Sardis%2C_Turkey_%2817098680002%29.jpg/1280px-The_Bath-Gymnasium_complex_at_Sardis%2C_late_2nd_-_early_3rd_century_AD%2C_Sardis%2C_Turkey_%2817098680002%29.jpg",
+      "width": 1280,
+      "height": 849
+    }
+  },
+  "claros": {
+    "wikidata": "",
+    "file": "File:Klaros01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Klaros01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Klaros01.jpg/1280px-Klaros01.jpg",
+    "author": "Nikater",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/claros.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Klaros01.jpg/1280px-Klaros01.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "nemrut-volcano": {
+    "wikidata": "",
+    "file": "File:Vulkan Berg Nemrut (3050 m) (39711427334).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Vulkan_Berg_Nemrut_(3050_m)_(39711427334).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Vulkan_Berg_Nemrut_%283050_m%29_%2839711427334%29.jpg/1280px-Vulkan_Berg_Nemrut_%283050_m%29_%2839711427334%29.jpg",
+    "author": "Herbert Frank from Wien (Vienna), AT",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/nemrut-volcano.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Vulkan_Berg_Nemrut_%283050_m%29_%2839711427334%29.jpg/1280px-Vulkan_Berg_Nemrut_%283050_m%29_%2839711427334%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "alanya": {
+    "wikidata": "",
+    "file": "File:Alanyafromcastle.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Alanyafromcastle.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Alanyafromcastle.JPG/1280px-Alanyafromcastle.JPG",
+    "author": "Ozgurmulazimoglu",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/alanya.jpg",
+      "width": 960,
+      "height": 670
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Alanyafromcastle.JPG/1280px-Alanyafromcastle.JPG",
+      "width": 1280,
+      "height": 893
+    }
+  },
+  "anzac-cove": {
+    "wikidata": "",
+    "file": "File:Gallipoli ANZAC Cove 3.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Gallipoli_ANZAC_Cove_3.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Gallipoli_ANZAC_Cove_3.JPG/1280px-Gallipoli_ANZAC_Cove_3.JPG",
+    "author": "Julian Nyča",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/anzac-cove.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Gallipoli_ANZAC_Cove_3.JPG/1280px-Gallipoli_ANZAC_Cove_3.JPG",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "golden-horn": {
+    "wikidata": "",
+    "file": "File:Istanbul panorama (16293921746).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Istanbul_panorama_(16293921746).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Istanbul_panorama_%2816293921746%29.jpg/1280px-Istanbul_panorama_%2816293921746%29.jpg",
+    "author": "Juraj Patekar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/golden-horn.jpg",
+      "width": 960,
+      "height": 536
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Istanbul_panorama_%2816293921746%29.jpg/1280px-Istanbul_panorama_%2816293921746%29.jpg",
+      "width": 1280,
+      "height": 714
+    }
+  },
+  "bosphorus-bridge": {
+    "wikidata": "",
+    "file": "File:Bosphorus Bridge1.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bosphorus_Bridge1.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Bosphorus_Bridge1.JPG/1280px-Bosphorus_Bridge1.JPG",
+    "author": "Glabb",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bosphorus-bridge.jpg",
+      "width": 960,
+      "height": 836
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Bosphorus_Bridge1.JPG/1280px-Bosphorus_Bridge1.JPG",
+      "width": 1280,
+      "height": 1114
+    }
+  },
+  "1915-canakkale-bridge": {
+    "wikidata": "",
+    "file": "File:1915 Çanakkale Bridge2.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:1915_%C3%87anakkale_Bridge2.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/1915_%C3%87anakkale_Bridge2.JPG/1280px-1915_%C3%87anakkale_Bridge2.JPG",
+    "author": "Glabb",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/1915-canakkale-bridge.jpg",
+      "width": 960,
+      "height": 852
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/1915_%C3%87anakkale_Bridge2.JPG/1280px-1915_%C3%87anakkale_Bridge2.JPG",
+      "width": 1280,
+      "height": 1136
+    }
+  },
+  "vienna-state-opera": {
+    "wikidata": "",
+    "file": "File:Staatsoper Wien DSC 5273w.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Staatsoper_Wien_DSC_5273w.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Staatsoper_Wien_DSC_5273w.jpg/1280px-Staatsoper_Wien_DSC_5273w.jpg",
+    "author": "Peter Haas",
+    "license": "CC BY-SA 3.0 at",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/at/deed.en",
+    "licenseCode": "cc-by-sa-3.0-at",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/vienna-state-opera.jpg",
+      "width": 960,
+      "height": 551
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Staatsoper_Wien_DSC_5273w.jpg/1280px-Staatsoper_Wien_DSC_5273w.jpg",
+      "width": 1280,
+      "height": 734
+    }
+  },
+  "kunsthistorisches-museum": {
+    "wikidata": "",
+    "file": "File:Wien Kunsthistorisches Museum.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_Kunsthistorisches_Museum.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Wien_Kunsthistorisches_Museum.jpg/1280px-Wien_Kunsthistorisches_Museum.jpg",
+    "author": "Andrzej Otrębski",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kunsthistorisches-museum.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Wien_Kunsthistorisches_Museum.jpg/1280px-Wien_Kunsthistorisches_Museum.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "ringstrasse-vienna": {
+    "wikidata": "",
+    "file": "File:Wien 01 Burgring b.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_01_Burgring_b.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Wien_01_Burgring_b.jpg/1280px-Wien_01_Burgring_b.jpg",
+    "author": "Gugerell",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ringstrasse-vienna.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Wien_01_Burgring_b.jpg/1280px-Wien_01_Burgring_b.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "imperial-crypt-vienna": {
+    "wikidata": "",
+    "file": "File:Wien - Kapuzinergruft, Maria-Theresia-Gruft (1).JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_-_Kapuzinergruft,_Maria-Theresia-Gruft_(1).JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Wien_-_Kapuzinergruft%2C_Maria-Theresia-Gruft_%281%29.JPG/1280px-Wien_-_Kapuzinergruft%2C_Maria-Theresia-Gruft_%281%29.JPG",
+    "author": "C.Stadler/Bwag",
+    "license": "CC BY-SA 3.0 at",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/at/deed.en",
+    "licenseCode": "cc-by-sa-3.0-at",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/imperial-crypt-vienna.jpg",
+      "width": 960,
+      "height": 854
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Wien_-_Kapuzinergruft%2C_Maria-Theresia-Gruft_%281%29.JPG/1280px-Wien_-_Kapuzinergruft%2C_Maria-Theresia-Gruft_%281%29.JPG",
+      "width": 1280,
+      "height": 1139
+    }
+  },
+  "spanish-riding-school": {
+    "wikidata": "",
+    "file": "File:Spanische Hofreitschule3, Vienna.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Spanische_Hofreitschule3,_Vienna.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Spanische_Hofreitschule3%2C_Vienna.jpg/1280px-Spanische_Hofreitschule3%2C_Vienna.jpg",
+    "author": "sparre",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/spanish-riding-school.jpg",
+      "width": 960,
+      "height": 808
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Spanische_Hofreitschule3%2C_Vienna.jpg/1280px-Spanische_Hofreitschule3%2C_Vienna.jpg",
+      "width": 1280,
+      "height": 1077
+    }
+  },
+  "secession-building": {
+    "wikidata": "",
+    "file": "File:Secession building outside.jpeg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Secession_building_outside.jpeg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Secession_building_outside.jpeg/1280px-Secession_building_outside.jpeg",
+    "author": "Robot8A",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/secession-building.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Secession_building_outside.jpeg/1280px-Secession_building_outside.jpeg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hotel-sacher": {
+    "wikidata": "",
+    "file": "File:Wiedeń. Widok z tarasu Albertiny na Hotel Sacher. - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wiede%C5%84._Widok_z_tarasu_Albertiny_na_Hotel_Sacher._-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Wiede%C5%84._Widok_z_tarasu_Albertiny_na_Hotel_Sacher._-_panoramio.jpg/1280px-Wiede%C5%84._Widok_z_tarasu_Albertiny_na_Hotel_Sacher._-_panoramio.jpg",
+    "author": "Lech_Darski",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hotel-sacher.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Wiede%C5%84._Widok_z_tarasu_Albertiny_na_Hotel_Sacher._-_panoramio.jpg/1280px-Wiede%C5%84._Widok_z_tarasu_Albertiny_na_Hotel_Sacher._-_panoramio.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "leopold-museum": {
+    "wikidata": "",
+    "file": "File:Wien 07 Leopold Museum a.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_07_Leopold_Museum_a.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Wien_07_Leopold_Museum_a.jpg/1280px-Wien_07_Leopold_Museum_a.jpg",
+    "author": "Gugerell",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/leopold-museum.jpg",
+      "width": 960,
+      "height": 659
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Wien_07_Leopold_Museum_a.jpg/1280px-Wien_07_Leopold_Museum_a.jpg",
+      "width": 1280,
+      "height": 879
+    }
+  },
+  "kugelmugel": {
+    "wikidata": "",
+    "file": "File:Kugelmugel - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kugelmugel_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Kugelmugel_-_panoramio.jpg/1280px-Kugelmugel_-_panoramio.jpg",
+    "author": "priwo",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kugelmugel.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Kugelmugel_-_panoramio.jpg/1280px-Kugelmugel_-_panoramio.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "salzburg-old-town": {
+    "wikidata": "",
+    "file": "File:SalzburgerAltstadt02b.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:SalzburgerAltstadt02b.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/SalzburgerAltstadt02b.jpg/960px-SalzburgerAltstadt02b.jpg",
+    "author": "Thomas Pintaric (= Pintaric )",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/salzburg-old-town.jpg",
+      "width": 960,
+      "height": 640
+    }
+  },
+  "karntner-strasse": {
+    "wikidata": "",
+    "file": "File:Innere Stadt, 1010 Vienna, Austria - panoramio (47).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Innere_Stadt,_1010_Vienna,_Austria_-_panoramio_(47).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Innere_Stadt%2C_1010_Vienna%2C_Austria_-_panoramio_%2847%29.jpg/1280px-Innere_Stadt%2C_1010_Vienna%2C_Austria_-_panoramio_%2847%29.jpg",
+    "author": "Anton Nikiforov",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/karntner-strasse.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Innere_Stadt%2C_1010_Vienna%2C_Austria_-_panoramio_%2847%29.jpg/1280px-Innere_Stadt%2C_1010_Vienna%2C_Austria_-_panoramio_%2847%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "sigmund-freud-museum-vienna": {
+    "wikidata": "",
+    "file": "File:Wien - Sigmund Freud Museum (d).JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_-_Sigmund_Freud_Museum_(d).JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Wien_-_Sigmund_Freud_Museum_%28d%29.JPG/1280px-Wien_-_Sigmund_Freud_Museum_%28d%29.JPG",
+    "author": "C.Stadler/Bwag",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sigmund-freud-museum-vienna.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Wien_-_Sigmund_Freud_Museum_%28d%29.JPG/1280px-Wien_-_Sigmund_Freud_Museum_%28d%29.JPG",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "mumok-vienna": {
+    "wikidata": "",
+    "file": "File:Wien Muzeum Sztuki Nowoczesnej.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_Muzeum_Sztuki_Nowoczesnej.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Wien_Muzeum_Sztuki_Nowoczesnej.jpg/1280px-Wien_Muzeum_Sztuki_Nowoczesnej.jpg",
+    "author": "Andrzej Otrębski",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mumok-vienna.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Wien_Muzeum_Sztuki_Nowoczesnej.jpg/1280px-Wien_Muzeum_Sztuki_Nowoczesnej.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "demel-vienna": {
+    "wikidata": "",
+    "file": "File:Demel aussen.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Demel_aussen.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Demel_aussen.jpg/1280px-Demel_aussen.jpg",
+    "author": "Wienwiki / Johann Werfring",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/demel-vienna.jpg",
+      "width": 960,
+      "height": 624
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Demel_aussen.jpg/1280px-Demel_aussen.jpg",
+      "width": 1280,
+      "height": 832
+    }
+  },
+  "cafe-landtmann": {
+    "wikidata": "",
+    "file": "File:Grosser Saal Landtmann.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Grosser_Saal_Landtmann.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Grosser_Saal_Landtmann.jpg/1280px-Grosser_Saal_Landtmann.jpg",
+    "author": "Querfeld Ges.m.b.H.",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/cafe-landtmann.jpg",
+      "width": 960,
+      "height": 679
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Grosser_Saal_Landtmann.jpg/1280px-Grosser_Saal_Landtmann.jpg",
+      "width": 1280,
+      "height": 905
+    }
+  },
+  "gloriette-schonbrunn": {
+    "wikidata": "",
+    "file": "File:Gloriette Schönbrunn Wien.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Gloriette_Sch%C3%B6nbrunn_Wien.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Gloriette_Sch%C3%B6nbrunn_Wien.jpg/1280px-Gloriette_Sch%C3%B6nbrunn_Wien.jpg",
+    "author": "Thomas Wolf, www.foto-tw.de",
+    "license": "CC BY-SA 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+    "licenseCode": "cc-by-sa-3.0-de",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/gloriette-schonbrunn.jpg",
+      "width": 960,
+      "height": 374
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Gloriette_Sch%C3%B6nbrunn_Wien.jpg/1280px-Gloriette_Sch%C3%B6nbrunn_Wien.jpg",
+      "width": 1280,
+      "height": 499
+    }
+  },
+  "hungerburgbahn": {
+    "wikidata": "",
+    "file": "File:Innsbruck-old Hungerburgbahn-Innbridge-02ASD.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Innsbruck-old_Hungerburgbahn-Innbridge-02ASD.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Innsbruck-old_Hungerburgbahn-Innbridge-02ASD.jpg/1280px-Innsbruck-old_Hungerburgbahn-Innbridge-02ASD.jpg",
+    "author": "Asurnipal",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hungerburgbahn.jpg",
+      "width": 960,
+      "height": 632
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Innsbruck-old_Hungerburgbahn-Innbridge-02ASD.jpg/1280px-Innsbruck-old_Hungerburgbahn-Innbridge-02ASD.jpg",
+      "width": 1280,
+      "height": 843
+    }
+  },
+  "obergurgl": {
+    "wikidata": "",
+    "file": "File:Obergurgl 2025.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Obergurgl_2025.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Obergurgl_2025.jpg/1280px-Obergurgl_2025.jpg",
+    "author": "Tiia Monto",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/obergurgl.jpg",
+      "width": 960,
+      "height": 626
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Obergurgl_2025.jpg/1280px-Obergurgl_2025.jpg",
+      "width": 1280,
+      "height": 834
+    }
+  },
+  "botanical-garden-vienna": {
+    "wikidata": "",
+    "file": "File:Botanischer Garten der Universität Wien Heilkräutergarten.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Botanischer_Garten_der_Universit%C3%A4t_Wien_Heilkr%C3%A4utergarten.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Botanischer_Garten_der_Universit%C3%A4t_Wien_Heilkr%C3%A4utergarten.jpg/1280px-Botanischer_Garten_der_Universit%C3%A4t_Wien_Heilkr%C3%A4utergarten.jpg",
+    "author": "Geolina163",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/botanical-garden-vienna.jpg",
+      "width": 960,
+      "height": 697
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Botanischer_Garten_der_Universit%C3%A4t_Wien_Heilkr%C3%A4utergarten.jpg/1280px-Botanischer_Garten_der_Universit%C3%A4t_Wien_Heilkr%C3%A4utergarten.jpg",
+      "width": 1280,
+      "height": 929
+    }
+  },
+  "festungsbahn-salzburg": {
+    "wikidata": "",
+    "file": "File:HGG-Salzburger-Festungsbahnwagen-Bj2011.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:HGG-Salzburger-Festungsbahnwagen-Bj2011.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/HGG-Salzburger-Festungsbahnwagen-Bj2011.JPG/1280px-HGG-Salzburger-Festungsbahnwagen-Bj2011.JPG",
+    "author": "H.G.Graser",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/festungsbahn-salzburg.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/HGG-Salzburger-Festungsbahnwagen-Bj2011.JPG/1280px-HGG-Salzburger-Festungsbahnwagen-Bj2011.JPG",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "hundertwasserhaus": {
+    "wikidata": "",
+    "file": "File:Hundertwasser Haus residential building in Vienna.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hundertwasser_Haus_residential_building_in_Vienna.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Hundertwasser_Haus_residential_building_in_Vienna.jpg/1280px-Hundertwasser_Haus_residential_building_in_Vienna.jpg",
+    "author": "Dimitry Anikin",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hundertwasserhaus.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Hundertwasser_Haus_residential_building_in_Vienna.jpg/1280px-Hundertwasser_Haus_residential_building_in_Vienna.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "natural-history-museum-vienna": {
+    "wikidata": "",
+    "file": "File:Naturhistorisches Museum Wien 2.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Naturhistorisches_Museum_Wien_2.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Naturhistorisches_Museum_Wien_2.jpg/1280px-Naturhistorisches_Museum_Wien_2.jpg",
+    "author": "Stb1er (Dario Premm)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/natural-history-museum-vienna.jpg",
+      "width": 960,
+      "height": 1280
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Naturhistorisches_Museum_Wien_2.jpg/1280px-Naturhistorisches_Museum_Wien_2.jpg",
+      "width": 1280,
+      "height": 1707
+    }
+  },
+  "vienna-city-hall": {
+    "wikidata": "",
+    "file": "File:Wien Rathaus hochauflösend.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_Rathaus_hochaufl%C3%B6send.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Wien_Rathaus_hochaufl%C3%B6send.jpg/1280px-Wien_Rathaus_hochaufl%C3%B6send.jpg",
+    "author": "Thomas Ledl",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/vienna-city-hall.jpg",
+      "width": 960,
+      "height": 580
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Wien_Rathaus_hochaufl%C3%B6send.jpg/1280px-Wien_Rathaus_hochaufl%C3%B6send.jpg",
+      "width": 1280,
+      "height": 773
+    }
+  },
+  "graz-cathedral": {
+    "wikidata": "",
+    "file": "File:Graz Dom mit Platz Hofgasse Bürgergasse-4186.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Graz_Dom_mit_Platz_Hofgasse_B%C3%BCrgergasse-4186.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Graz_Dom_mit_Platz_Hofgasse_B%C3%BCrgergasse-4186.jpg/1280px-Graz_Dom_mit_Platz_Hofgasse_B%C3%BCrgergasse-4186.jpg",
+    "author": "Isiwal",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/graz-cathedral.jpg",
+      "width": 960,
+      "height": 762
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Graz_Dom_mit_Platz_Hofgasse_B%C3%BCrgergasse-4186.jpg/1280px-Graz_Dom_mit_Platz_Hofgasse_B%C3%BCrgergasse-4186.jpg",
+      "width": 1280,
+      "height": 1016
+    }
+  },
+  "austrian-parliament-building": {
+    "wikidata": "",
+    "file": "File:Austrian Parliament Building, Vienna ( Ank Kumar ) 03.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Austrian_Parliament_Building,_Vienna_(_Ank_Kumar_)_03.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Austrian_Parliament_Building%2C_Vienna_%28_Ank_Kumar_%29_03.jpg/1280px-Austrian_Parliament_Building%2C_Vienna_%28_Ank_Kumar_%29_03.jpg",
+    "author": "Ank Kumar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/austrian-parliament-building.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Austrian_Parliament_Building%2C_Vienna_%28_Ank_Kumar_%29_03.jpg/1280px-Austrian_Parliament_Building%2C_Vienna_%28_Ank_Kumar_%29_03.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "gurk-cathedral": {
+    "wikidata": "",
+    "file": "File:Gurk Domplatz 1 Domstift Dom Türme NNW-Ansicht 19072017 0233.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Gurk_Domplatz_1_Domstift_Dom_T%C3%BCrme_NNW-Ansicht_19072017_0233.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Gurk_Domplatz_1_Domstift_Dom_T%C3%BCrme_NNW-Ansicht_19072017_0233.jpg/1280px-Gurk_Domplatz_1_Domstift_Dom_T%C3%BCrme_NNW-Ansicht_19072017_0233.jpg",
+    "author": "Johann Jaritz",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/gurk-cathedral.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Gurk_Domplatz_1_Domstift_Dom_T%C3%BCrme_NNW-Ansicht_19072017_0233.jpg/1280px-Gurk_Domplatz_1_Domstift_Dom_T%C3%BCrme_NNW-Ansicht_19072017_0233.jpg",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "st-michaels-church-vienna": {
+    "wikidata": "",
+    "file": "File:Hofburg Palace, Vienna - Austria (5132407433).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hofburg_Palace,_Vienna_-_Austria_(5132407433).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Hofburg_Palace%2C_Vienna_-_Austria_%285132407433%29.jpg/1280px-Hofburg_Palace%2C_Vienna_-_Austria_%285132407433%29.jpg",
+    "author": "Emmanuel DYAN from Paris, France",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/st-michaels-church-vienna.jpg",
+      "width": 960,
+      "height": 620
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Hofburg_Palace%2C_Vienna_-_Austria_%285132407433%29.jpg/1280px-Hofburg_Palace%2C_Vienna_-_Austria_%285132407433%29.jpg",
+      "width": 1280,
+      "height": 826
+    }
+  },
+  "wiener-konzerthaus": {
+    "wikidata": "",
+    "file": "File:Wien - Konzerthaus (a).JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_-_Konzerthaus_(a).JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Wien_-_Konzerthaus_%28a%29.JPG/1280px-Wien_-_Konzerthaus_%28a%29.JPG",
+    "author": "C.Stadler/Bwag",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wiener-konzerthaus.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Wien_-_Konzerthaus_%28a%29.JPG/1280px-Wien_-_Konzerthaus_%28a%29.JPG",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "kunsthalle-wien": {
+    "wikidata": "",
+    "file": "File:Kunsthalle Vienna June 2006.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kunsthalle_Vienna_June_2006.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Kunsthalle_Vienna_June_2006.jpg/1280px-Kunsthalle_Vienna_June_2006.jpg",
+    "author": "Gryffindor",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "licenseCode": "cc-by-2.5",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kunsthalle-wien.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Kunsthalle_Vienna_June_2006.jpg/1280px-Kunsthalle_Vienna_June_2006.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "johann-strauss-monument": {
+    "wikidata": "",
+    "file": "File:Monument to Johann Strauß II, 2006 (01).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Monument_to_Johann_Strau%C3%9F_II,_2006_(01).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Monument_to_Johann_Strau%C3%9F_II%2C_2006_%2801%29.jpg/1280px-Monument_to_Johann_Strau%C3%9F_II%2C_2006_%2801%29.jpg",
+    "author": "Bahnfrend",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/johann-strauss-monument.jpg",
+      "width": 960,
+      "height": 620
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Monument_to_Johann_Strau%C3%9F_II%2C_2006_%2801%29.jpg/1280px-Monument_to_Johann_Strau%C3%9F_II%2C_2006_%2801%29.jpg",
+      "width": 1280,
+      "height": 826
+    }
+  },
+  "ars-electronica-center": {
+    "wikidata": "",
+    "file": "File:Linz Ars Electronica Center.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Linz_Ars_Electronica_Center.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Linz_Ars_Electronica_Center.jpg/1280px-Linz_Ars_Electronica_Center.jpg",
+    "author": "Andreas Praefcke",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ars-electronica-center.jpg",
+      "width": 960,
+      "height": 626
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Linz_Ars_Electronica_Center.jpg/1280px-Linz_Ars_Electronica_Center.jpg",
+      "width": 1280,
+      "height": 835
+    }
+  },
+  "st-christoph-am-arlberg": {
+    "wikidata": "",
+    "file": "File:St.Christoph am Arlberg.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:St.Christoph_am_Arlberg.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/St.Christoph_am_Arlberg.jpg/1280px-St.Christoph_am_Arlberg.jpg",
+    "author": "Ursman83",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/st-christoph-am-arlberg.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/St.Christoph_am_Arlberg.jpg/1280px-St.Christoph_am_Arlberg.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "loos-american-bar": {
+    "wikidata": "",
+    "file": "File:Kärntner Durchgang 10 Loos Bar.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Durchgang_10_Loos_Bar.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/K%C3%A4rntner_Durchgang_10_Loos_Bar.jpg/1280px-K%C3%A4rntner_Durchgang_10_Loos_Bar.jpg",
+    "author": "Thomas Ledl",
+    "license": "CC BY-SA 3.0 at",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/at/deed.en",
+    "licenseCode": "cc-by-sa-3.0-at",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/loos-american-bar.jpg",
+      "width": 960,
+      "height": 845
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/K%C3%A4rntner_Durchgang_10_Loos_Bar.jpg/1280px-K%C3%A4rntner_Durchgang_10_Loos_Bar.jpg",
+      "width": 1280,
+      "height": 1126
+    }
+  },
+  "lutheran-city-church-vienna": {
+    "wikidata": "",
+    "file": "File:Wien Zentrum ed 2009 PD a 20091007 012.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_Zentrum_ed_2009_PD_a_20091007_012.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Wien_Zentrum_ed_2009_PD_a_20091007_012.JPG/1280px-Wien_Zentrum_ed_2009_PD_a_20091007_012.JPG",
+    "author": "Politikaner",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lutheran-city-church-vienna.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Wien_Zentrum_ed_2009_PD_a_20091007_012.JPG/1280px-Wien_Zentrum_ed_2009_PD_a_20091007_012.JPG",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "brucknerhaus": {
+    "wikidata": "",
+    "file": "File:Brucknerhaus20090407.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Brucknerhaus20090407.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Brucknerhaus20090407.jpg/1280px-Brucknerhaus20090407.jpg",
+    "author": "NeoUrfahraner",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/brucknerhaus.jpg",
+      "width": 960,
+      "height": 354
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Brucknerhaus20090407.jpg/1280px-Brucknerhaus20090407.jpg",
+      "width": 1280,
+      "height": 472
+    }
+  },
+  "marionette-theatre-schonbrunn": {
+    "wikidata": "",
+    "file": "File:Marionettentheater Schönbrunn.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Marionettentheater_Sch%C3%B6nbrunn.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Marionettentheater_Sch%C3%B6nbrunn.jpg/1280px-Marionettentheater_Sch%C3%B6nbrunn.jpg",
+    "author": "Herzi Pinki",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/marionette-theatre-schonbrunn.jpg",
+      "width": 960,
+      "height": 597
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Marionettentheater_Sch%C3%B6nbrunn.jpg/1280px-Marionettentheater_Sch%C3%B6nbrunn.jpg",
+      "width": 1280,
+      "height": 796
+    }
+  },
+  "tora-san-park-vienna": {
+    "wikidata": "",
+    "file": "File:Wien 21 Tora-San-Park d.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wien_21_Tora-San-Park_d.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Wien_21_Tora-San-Park_d.jpg/1280px-Wien_21_Tora-San-Park_d.jpg",
+    "author": "Gugerell",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tora-san-park-vienna.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Wien_21_Tora-San-Park_d.jpg/1280px-Wien_21_Tora-San-Park_d.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "kefermarkt-altarpiece": {
+    "wikidata": "",
+    "file": "File:Kefermarkter Altar-10-2006-gje.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kefermarkter_Altar-10-2006-gje.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Kefermarkter_Altar-10-2006-gje.jpg/1280px-Kefermarkter_Altar-10-2006-gje.jpg",
+    "author": "Gerd Eichmann",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kefermarkt-altarpiece.jpg",
+      "width": 960,
+      "height": 559
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Kefermarkter_Altar-10-2006-gje.jpg/1280px-Kefermarkter_Altar-10-2006-gje.jpg",
+      "width": 1280,
+      "height": 745
+    }
+  },
+  "mauritshuis": {
+    "wikidata": "",
+    "file": "File:Mauritshuis Museum (14346890947).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mauritshuis_Museum_(14346890947).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Mauritshuis_Museum_%2814346890947%29.jpg/1280px-Mauritshuis_Museum_%2814346890947%29.jpg",
+    "author": "Roman Boed from The Netherlands",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mauritshuis.jpg",
+      "width": 960,
+      "height": 716
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Mauritshuis_Museum_%2814346890947%29.jpg/1280px-Mauritshuis_Museum_%2814346890947%29.jpg",
+      "width": 1280,
+      "height": 954
+    }
+  },
+  "dam-square": {
+    "wikidata": "",
+    "file": "File:Amsterdam - Dak van de Stad (14).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Amsterdam_-_Dak_van_de_Stad_(14).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Amsterdam_-_Dak_van_de_Stad_%2814%29.jpg/1280px-Amsterdam_-_Dak_van_de_Stad_%2814%29.jpg",
+    "author": "Sneeuwvlakte",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/dam-square.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Amsterdam_-_Dak_van_de_Stad_%2814%29.jpg/1280px-Amsterdam_-_Dak_van_de_Stad_%2814%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "dom-church-utrecht": {
+    "wikidata": "",
+    "file": "File:Utrecht, de Domtoren (RM36075) vanaf de Oudegracht 230 ongeveer foto5 2015-11-01 08.56.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Utrecht,_de_Domtoren_(RM36075)_vanaf_de_Oudegracht_230_ongeveer_foto5_2015-11-01_08.56.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Utrecht%2C_de_Domtoren_%28RM36075%29_vanaf_de_Oudegracht_230_ongeveer_foto5_2015-11-01_08.56.jpg/1280px-Utrecht%2C_de_Domtoren_%28RM36075%29_vanaf_de_Oudegracht_230_ongeveer_foto5_2015-11-01_08.56.jpg",
+    "author": "Michielverbeek",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/dom-church-utrecht.jpg",
+      "width": 960,
+      "height": 688
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Utrecht%2C_de_Domtoren_%28RM36075%29_vanaf_de_Oudegracht_230_ongeveer_foto5_2015-11-01_08.56.jpg/1280px-Utrecht%2C_de_Domtoren_%28RM36075%29_vanaf_de_Oudegracht_230_ongeveer_foto5_2015-11-01_08.56.jpg",
+      "width": 1280,
+      "height": 917
+    }
+  },
+  "munttoren": {
+    "wikidata": "",
+    "file": "File:Amsterdam, the Reguliersbreestraat, view to the Mint Tower.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Amsterdam,_the_Reguliersbreestraat,_view_to_the_Mint_Tower.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Amsterdam%2C_the_Reguliersbreestraat%2C_view_to_the_Mint_Tower.jpg/1280px-Amsterdam%2C_the_Reguliersbreestraat%2C_view_to_the_Mint_Tower.jpg",
+    "author": "Dguendel",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/munttoren.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Amsterdam%2C_the_Reguliersbreestraat%2C_view_to_the_Mint_Tower.jpg/1280px-Amsterdam%2C_the_Reguliersbreestraat%2C_view_to_the_Mint_Tower.jpg",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "huis-doorn": {
+    "wikidata": "",
+    "file": "File:Doorn Huis Doorn 04.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Doorn_Huis_Doorn_04.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Doorn_Huis_Doorn_04.jpg/1280px-Doorn_Huis_Doorn_04.jpg",
+    "author": "Zairon",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/huis-doorn.jpg",
+      "width": 960,
+      "height": 476
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Doorn_Huis_Doorn_04.jpg/1280px-Doorn_Huis_Doorn_04.jpg",
+      "width": 1280,
+      "height": 635
+    }
+  },
+  "nieuwmarkt-amsterdam": {
+    "wikidata": "",
+    "file": "File:Amsterdam(iget) (15872111880).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Amsterdam(iget)_(15872111880).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Amsterdam%28iget%29_%2815872111880%29.jpg/1280px-Amsterdam%28iget%29_%2815872111880%29.jpg",
+    "author": "Shadowgate from Novara, ITALY",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/nieuwmarkt-amsterdam.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Amsterdam%28iget%29_%2815872111880%29.jpg/1280px-Amsterdam%28iget%29_%2815872111880%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "rembrandtplein": {
+    "wikidata": "",
+    "file": "File:NieuwRembrandtplein.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:NieuwRembrandtplein.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/NieuwRembrandtplein.JPG/1280px-NieuwRembrandtplein.JPG",
+    "author": "Marion Golsteijn",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/rembrandtplein.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/NieuwRembrandtplein.JPG/1280px-NieuwRembrandtplein.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "kunsthal-rotterdam": {
+    "wikidata": "",
+    "file": "File:WLANL - Adfoto - Kunsthal, Rem Koolhaas (1992).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:WLANL_-_Adfoto_-_Kunsthal,_Rem_Koolhaas_(1992).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/WLANL_-_Adfoto_-_Kunsthal%2C_Rem_Koolhaas_%281992%29.jpg/1280px-WLANL_-_Adfoto_-_Kunsthal%2C_Rem_Koolhaas_%281992%29.jpg",
+    "author": "Ad from The Netherlands",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kunsthal-rotterdam.jpg",
+      "width": 960,
+      "height": 548
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/WLANL_-_Adfoto_-_Kunsthal%2C_Rem_Koolhaas_%281992%29.jpg/1280px-WLANL_-_Adfoto_-_Kunsthal%2C_Rem_Koolhaas_%281992%29.jpg",
+      "width": 1280,
+      "height": 732
+    }
+  },
+  "escher-in-het-paleis": {
+    "wikidata": "",
+    "file": "File:Escher Museum.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Escher_Museum.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Escher_Museum.jpg/1280px-Escher_Museum.jpg",
+    "author": "Andrew Crump",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/escher-in-het-paleis.jpg",
+      "width": 960,
+      "height": 719
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Escher_Museum.jpg/1280px-Escher_Museum.jpg",
+      "width": 1280,
+      "height": 958
+    }
+  },
+  "martinitoren": {
+    "wikidata": "",
+    "file": "File:20100523 Grote Markt en Martinitoren Groningen NL.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:20100523_Grote_Markt_en_Martinitoren_Groningen_NL.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/20100523_Grote_Markt_en_Martinitoren_Groningen_NL.jpg/1280px-20100523_Grote_Markt_en_Martinitoren_Groningen_NL.jpg",
+    "author": "Wutsje / Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/martinitoren.jpg",
+      "width": 960,
+      "height": 561
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/20100523_Grote_Markt_en_Martinitoren_Groningen_NL.jpg/1280px-20100523_Grote_Markt_en_Martinitoren_Groningen_NL.jpg",
+      "width": 1280,
+      "height": 748
+    }
+  },
+  "albert-cuyp-market": {
+    "wikidata": "",
+    "file": "File:Albert Cuypmarkt.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Albert_Cuypmarkt.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Albert_Cuypmarkt.jpg/960px-Albert_Cuypmarkt.jpg",
+    "author": "Michiel1972",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/albert-cuyp-market.jpg",
+      "width": 960,
+      "height": 720
+    }
+  },
+  "waag-amsterdam": {
+    "wikidata": "",
+    "file": "File:De Waag Nieuwmarkt Amsterdam.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:De_Waag_Nieuwmarkt_Amsterdam.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/De_Waag_Nieuwmarkt_Amsterdam.jpg/1280px-De_Waag_Nieuwmarkt_Amsterdam.jpg",
+    "author": "Gouwenaar",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/waag-amsterdam.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/De_Waag_Nieuwmarkt_Amsterdam.jpg/1280px-De_Waag_Nieuwmarkt_Amsterdam.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "waterlooplein": {
+    "wikidata": "",
+    "file": "File:Amsterdam - Waterlooplein - Waterlooplein Market.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Amsterdam_-_Waterlooplein_-_Waterlooplein_Market.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Amsterdam_-_Waterlooplein_-_Waterlooplein_Market.jpg/1280px-Amsterdam_-_Waterlooplein_-_Waterlooplein_Market.jpg",
+    "author": "Txllxt TxllxT",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/waterlooplein.jpg",
+      "width": 960,
+      "height": 635
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Amsterdam_-_Waterlooplein_-_Waterlooplein_Market.jpg/1280px-Amsterdam_-_Waterlooplein_-_Waterlooplein_Market.jpg",
+      "width": 1280,
+      "height": 847
+    }
+  },
+  "heineken-experience": {
+    "wikidata": "",
+    "file": "File:Former Heineken Brewery in Amsterdam.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Former_Heineken_Brewery_in_Amsterdam.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Former_Heineken_Brewery_in_Amsterdam.jpg/1280px-Former_Heineken_Brewery_in_Amsterdam.jpg",
+    "author": "Mtcv",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/heineken-experience.jpg",
+      "width": 960,
+      "height": 636
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Former_Heineken_Brewery_in_Amsterdam.jpg/1280px-Former_Heineken_Brewery_in_Amsterdam.jpg",
+      "width": 1280,
+      "height": 848
+    }
+  },
+  "museum-speelklok": {
+    "wikidata": "",
+    "file": "File:Draaiorgel de Zeventiger.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Draaiorgel_de_Zeventiger.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Draaiorgel_de_Zeventiger.JPG/1280px-Draaiorgel_de_Zeventiger.JPG",
+    "author": "Busspotter",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/museum-speelklok.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Draaiorgel_de_Zeventiger.JPG/1280px-Draaiorgel_de_Zeventiger.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "museum-bredius": {
+    "wikidata": "",
+    "file": "File:Den Haag - Lange Vijverberg 14-15-16.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Den_Haag_-_Lange_Vijverberg_14-15-16.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Den_Haag_-_Lange_Vijverberg_14-15-16.jpg/1280px-Den_Haag_-_Lange_Vijverberg_14-15-16.jpg",
+    "author": "Rudolphous",
+    "license": "CC BY-SA 3.0 nl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/nl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-nl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/museum-bredius.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Den_Haag_-_Lange_Vijverberg_14-15-16.jpg/1280px-Den_Haag_-_Lange_Vijverberg_14-15-16.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "sieboldhuis": {
+    "wikidata": "",
+    "file": "File:WLANL - Pachango - Flora en Faunakamer Sieboldhuis.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:WLANL_-_Pachango_-_Flora_en_Faunakamer_Sieboldhuis.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/WLANL_-_Pachango_-_Flora_en_Faunakamer_Sieboldhuis.jpg/1280px-WLANL_-_Pachango_-_Flora_en_Faunakamer_Sieboldhuis.jpg",
+    "author": "Niels from Amsterdam, NL",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sieboldhuis.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/WLANL_-_Pachango_-_Flora_en_Faunakamer_Sieboldhuis.jpg/1280px-WLANL_-_Pachango_-_Flora_en_Faunakamer_Sieboldhuis.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "martinikerk-doesburg": {
+    "wikidata": "",
+    "file": "File:20150410 Grote- of Martinikerk Doesburg.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:20150410_Grote-_of_Martinikerk_Doesburg.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/20150410_Grote-_of_Martinikerk_Doesburg.jpg/1280px-20150410_Grote-_of_Martinikerk_Doesburg.jpg",
+    "author": "Gouwenaar",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/martinikerk-doesburg.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/20150410_Grote-_of_Martinikerk_Doesburg.jpg/1280px-20150410_Grote-_of_Martinikerk_Doesburg.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "nationaal-militair-museum": {
+    "wikidata": "",
+    "file": "File:Nationaal Militair Museum (14118).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Nationaal_Militair_Museum_(14118).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Nationaal_Militair_Museum_%2814118%29.jpg/1280px-Nationaal_Militair_Museum_%2814118%29.jpg",
+    "author": "MPhernambucq",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/nationaal-militair-museum.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Nationaal_Militair_Museum_%2814118%29.jpg/1280px-Nationaal_Militair_Museum_%2814118%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hotel-des-indes": {
+    "wikidata": "",
+    "file": "File:Hotel des Indes.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hotel_des_Indes.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Hotel_des_Indes.JPG/1280px-Hotel_des_Indes.JPG",
+    "author": "Magalhães",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hotel-des-indes.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Hotel_des_Indes.JPG/1280px-Hotel_des_Indes.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "heksenwaag-oudewater": {
+    "wikidata": "",
+    "file": "File:Oudewater-Waag.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Oudewater-Waag.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Oudewater-Waag.jpg/1280px-Oudewater-Waag.jpg",
+    "author": "Rumex12",
+    "license": "CC BY-SA 3.0 nl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/nl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-nl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/heksenwaag-oudewater.jpg",
+      "width": 960,
+      "height": 743
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Oudewater-Waag.jpg/1280px-Oudewater-Waag.jpg",
+      "width": 1280,
+      "height": 991
+    }
+  },
+  "enkhuizen": {
+    "wikidata": "",
+    "file": "File:Enkhuizen (11031115744).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Enkhuizen_(11031115744).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Enkhuizen_%2811031115744%29.jpg/1280px-Enkhuizen_%2811031115744%29.jpg",
+    "author": "piotr iłowiecki from POLAND",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/enkhuizen.jpg",
+      "width": 960,
+      "height": 643
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Enkhuizen_%2811031115744%29.jpg/1280px-Enkhuizen_%2811031115744%29.jpg",
+      "width": 1280,
+      "height": 857
+    }
+  },
+  "hoorn-netherlands": {
+    "wikidata": "",
+    "file": "File:Stadtansicht Hoorn vom Markermeer (cropped).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Stadtansicht_Hoorn_vom_Markermeer_(cropped).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Stadtansicht_Hoorn_vom_Markermeer_%28cropped%29.jpg/1280px-Stadtansicht_Hoorn_vom_Markermeer_%28cropped%29.jpg",
+    "author": "Rolfcosar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hoorn-netherlands.jpg",
+      "width": 960,
+      "height": 445
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Stadtansicht_Hoorn_vom_Markermeer_%28cropped%29.jpg/1280px-Stadtansicht_Hoorn_vom_Markermeer_%28cropped%29.jpg",
+      "width": 1280,
+      "height": 593
+    }
+  },
+  "beelden-aan-zee": {
+    "wikidata": "",
+    "file": "File:Den Haag - Beelden aan Zee (39129754294).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Den_Haag_-_Beelden_aan_Zee_(39129754294).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Den_Haag_-_Beelden_aan_Zee_%2839129754294%29.jpg/1280px-Den_Haag_-_Beelden_aan_Zee_%2839129754294%29.jpg",
+    "author": "Fred Romero from Paris, France",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/beelden-aan-zee.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Den_Haag_-_Beelden_aan_Zee_%2839129754294%29.jpg/1280px-Den_Haag_-_Beelden_aan_Zee_%2839129754294%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "st-vitus-cathedral": {
+    "wikidata": "",
+    "file": "File:Exterior of St. Vitus Cathedral 05.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Exterior_of_St._Vitus_Cathedral_05.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Exterior_of_St._Vitus_Cathedral_05.jpg/1280px-Exterior_of_St._Vitus_Cathedral_05.jpg",
+    "author": "John Samuel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/st-vitus-cathedral.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Exterior_of_St._Vitus_Cathedral_05.jpg/1280px-Exterior_of_St._Vitus_Cathedral_05.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "mala-strana": {
+    "wikidata": "",
+    "file": "File:Mala Strana in Praha (1).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mala_Strana_in_Praha_(1).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Mala_Strana_in_Praha_%281%29.jpg/1280px-Mala_Strana_in_Praha_%281%29.jpg",
+    "author": "MOs810",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mala-strana.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Mala_Strana_in_Praha_%281%29.jpg/1280px-Mala_Strana_in_Praha_%281%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "wenceslas-square": {
+    "wikidata": "",
+    "file": "File:Václavské náměstí z půlky.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:V%C3%A1clavsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD_z_p%C5%AFlky.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/V%C3%A1clavsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD_z_p%C5%AFlky.jpg/1280px-V%C3%A1clavsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD_z_p%C5%AFlky.jpg",
+    "author": "VitVit",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wenceslas-square.jpg",
+      "width": 960,
+      "height": 500
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/V%C3%A1clavsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD_z_p%C5%AFlky.jpg/1280px-V%C3%A1clavsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD_z_p%C5%AFlky.jpg",
+      "width": 1280,
+      "height": 666
+    }
+  },
+  "josefov": {
+    "wikidata": "",
+    "file": "File:Praha, Josefov, 2021 (01).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Praha,_Josefov,_2021_(01).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Praha%2C_Josefov%2C_2021_%2801%29.jpg/1280px-Praha%2C_Josefov%2C_2021_%2801%29.jpg",
+    "author": "Draceane",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/josefov.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Praha%2C_Josefov%2C_2021_%2801%29.jpg/1280px-Praha%2C_Josefov%2C_2021_%2801%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "tyn-church": {
+    "wikidata": "",
+    "file": "File:Church of Our Lady before Týn (34378241483).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Church_of_Our_Lady_before_T%C3%BDn_(34378241483).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Church_of_Our_Lady_before_T%C3%BDn_%2834378241483%29.jpg/1280px-Church_of_Our_Lady_before_T%C3%BDn_%2834378241483%29.jpg",
+    "author": "Nan Palmero from San Antonio, TX, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tyn-church.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Church_of_Our_Lady_before_T%C3%BDn_%2834378241483%29.jpg/1280px-Church_of_Our_Lady_before_T%C3%BDn_%2834378241483%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "old-jewish-cemetery-prague": {
+    "wikidata": "",
+    "file": "File:Praha Jewish Cemetery 2003.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Praha_Jewish_Cemetery_2003.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Praha_Jewish_Cemetery_2003.jpg/960px-Praha_Jewish_Cemetery_2003.jpg",
+    "author": "Andreas Praefcke",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/old-jewish-cemetery-prague.jpg",
+      "width": 960,
+      "height": 720
+    }
+  },
+  "st-georges-basilica-prague": {
+    "wikidata": "",
+    "file": "File:Czech-03808 - St. George's Basilica (33020214885).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Czech-03808_-_St._George%27s_Basilica_(33020214885).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Czech-03808_-_St._George%27s_Basilica_%2833020214885%29.jpg/1280px-Czech-03808_-_St._George%27s_Basilica_%2833020214885%29.jpg",
+    "author": "Dennis G. Jarvis",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/st-georges-basilica-prague.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Czech-03808_-_St._George%27s_Basilica_%2833020214885%29.jpg/1280px-Czech-03808_-_St._George%27s_Basilica_%2833020214885%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "rudolfinum": {
+    "wikidata": "",
+    "file": "File:Rudolfinum Prague.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Rudolfinum_Prague.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Rudolfinum_Prague.jpg/1280px-Rudolfinum_Prague.jpg",
+    "author": "Aconcagua",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/rudolfinum.jpg",
+      "width": 960,
+      "height": 643
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Rudolfinum_Prague.jpg/1280px-Rudolfinum_Prague.jpg",
+      "width": 1280,
+      "height": 857
+    }
+  },
+  "lennon-wall-prague": {
+    "wikidata": "",
+    "file": "File:JohnLennonWall.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:JohnLennonWall.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/JohnLennonWall.jpg/1280px-JohnLennonWall.jpg",
+    "author": "Adam Zivner",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lennon-wall-prague.jpg",
+      "width": 960,
+      "height": 643
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/JohnLennonWall.jpg/1280px-JohnLennonWall.jpg",
+      "width": 1280,
+      "height": 857
+    }
+  },
+  "kinsky-palace-prague": {
+    "wikidata": "",
+    "file": "File:Praha - Palac Goltz-Kinskych.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Praha_-_Palac_Goltz-Kinskych.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Praha_-_Palac_Goltz-Kinskych.jpg/1280px-Praha_-_Palac_Goltz-Kinskych.jpg",
+    "author": "W.Rebel",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kinsky-palace-prague.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Praha_-_Palac_Goltz-Kinskych.jpg/1280px-Praha_-_Palac_Goltz-Kinskych.jpg",
+      "width": 1280,
+      "height": 850
+    }
+  },
+  "prague-state-opera": {
+    "wikidata": "",
+    "file": "File:Státní opera in Prague, 2010.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:St%C3%A1tn%C3%AD_opera_in_Prague,_2010.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/St%C3%A1tn%C3%AD_opera_in_Prague%2C_2010.jpg/1280px-St%C3%A1tn%C3%AD_opera_in_Prague%2C_2010.jpg",
+    "author": "High Contrast",
+    "license": "CC BY 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/de/deed.en",
+    "licenseCode": "cc-by-3.0-de",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/prague-state-opera.jpg",
+      "width": 960,
+      "height": 695
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/St%C3%A1tn%C3%AD_opera_in_Prague%2C_2010.jpg/1280px-St%C3%A1tn%C3%AD_opera_in_Prague%2C_2010.jpg",
+      "width": 1280,
+      "height": 927
+    }
+  },
+  "jan-hus-memorial": {
+    "wikidata": "",
+    "file": "File:Prague hus statue.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Prague_hus_statue.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Prague_hus_statue.jpg/1280px-Prague_hus_statue.jpg",
+    "author": "Petr Vilgus",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "licenseCode": "cc-by-2.5",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/jan-hus-memorial.jpg",
+      "width": 960,
+      "height": 653
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Prague_hus_statue.jpg/1280px-Prague_hus_statue.jpg",
+      "width": 1280,
+      "height": 871
+    }
+  },
+  "bertramka": {
+    "wikidata": "",
+    "file": "File:Smíchov Bertramka 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Sm%C3%ADchov_Bertramka_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Sm%C3%ADchov_Bertramka_1.jpg/1280px-Sm%C3%ADchov_Bertramka_1.jpg",
+    "author": "VitVit",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bertramka.jpg",
+      "width": 960,
+      "height": 618
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Sm%C3%ADchov_Bertramka_1.jpg/1280px-Sm%C3%ADchov_Bertramka_1.jpg",
+      "width": 1280,
+      "height": 824
+    }
+  },
+  "statue-of-saint-wenceslas": {
+    "wikidata": "",
+    "file": "File:Pomník sv. Václava (Nové Město).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Pomn%C3%ADk_sv._V%C3%A1clava_(Nov%C3%A9_M%C4%9Bsto).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Pomn%C3%ADk_sv._V%C3%A1clava_%28Nov%C3%A9_M%C4%9Bsto%29.jpg/1280px-Pomn%C3%ADk_sv._V%C3%A1clava_%28Nov%C3%A9_M%C4%9Bsto%29.jpg",
+    "author": "Ondřej Kořínek",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/statue-of-saint-wenceslas.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Pomn%C3%ADk_sv._V%C3%A1clava_%28Nov%C3%A9_M%C4%9Bsto%29.jpg/1280px-Pomn%C3%ADk_sv._V%C3%A1clava_%28Nov%C3%A9_M%C4%9Bsto%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "lucerna-palace": {
+    "wikidata": "",
+    "file": "File:Palác Lucerna Praha 02.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Pal%C3%A1c_Lucerna_Praha_02.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Pal%C3%A1c_Lucerna_Praha_02.JPG/1280px-Pal%C3%A1c_Lucerna_Praha_02.JPG",
+    "author": "VitVit",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lucerna-palace.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Pal%C3%A1c_Lucerna_Praha_02.JPG/1280px-Pal%C3%A1c_Lucerna_Praha_02.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "marian-column-prague": {
+    "wikidata": "",
+    "file": "File:Praha, Staroměstské náměstí, Mariánský sloup (2).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Praha,_Starom%C4%9Bstsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD,_Mari%C3%A1nsk%C3%BD_sloup_(2).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Praha%2C_Starom%C4%9Bstsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD%2C_Mari%C3%A1nsk%C3%BD_sloup_%282%29.jpg/1280px-Praha%2C_Starom%C4%9Bstsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD%2C_Mari%C3%A1nsk%C3%BD_sloup_%282%29.jpg",
+    "author": "Jan Polák",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/marian-column-prague.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Praha%2C_Starom%C4%9Bstsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD%2C_Mari%C3%A1nsk%C3%BD_sloup_%282%29.jpg/1280px-Praha%2C_Starom%C4%9Bstsk%C3%A9_n%C3%A1m%C4%9Bst%C3%AD%2C_Mari%C3%A1nsk%C3%BD_sloup_%282%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "zofin-palace": {
+    "wikidata": "",
+    "file": "File:Palacio Žofín, Praga, República Checa, 2022-07-01, DD 05-07 HDR.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Palacio_%C5%BDof%C3%ADn,_Praga,_Rep%C3%BAblica_Checa,_2022-07-01,_DD_05-07_HDR.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Palacio_%C5%BDof%C3%ADn%2C_Praga%2C_Rep%C3%BAblica_Checa%2C_2022-07-01%2C_DD_05-07_HDR.jpg/1280px-Palacio_%C5%BDof%C3%ADn%2C_Praga%2C_Rep%C3%BAblica_Checa%2C_2022-07-01%2C_DD_05-07_HDR.jpg",
+    "author": "Diego Delso",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/zofin-palace.jpg",
+      "width": 960,
+      "height": 526
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Palacio_%C5%BDof%C3%ADn%2C_Praga%2C_Rep%C3%BAblica_Checa%2C_2022-07-01%2C_DD_05-07_HDR.jpg/1280px-Palacio_%C5%BDof%C3%ADn%2C_Praga%2C_Rep%C3%BAblica_Checa%2C_2022-07-01%2C_DD_05-07_HDR.jpg",
+      "width": 1280,
+      "height": 701
+    }
+  },
+  "liechtenstein-palace-prague": {
+    "wikidata": "",
+    "file": "File:Malá Strana, Malostranské nám. Lichtenštejnský palác 10.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mal%C3%A1_Strana,_Malostransk%C3%A9_n%C3%A1m._Lichten%C5%A1tejnsk%C3%BD_pal%C3%A1c_10.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Mal%C3%A1_Strana%2C_Malostransk%C3%A9_n%C3%A1m._Lichten%C5%A1tejnsk%C3%BD_pal%C3%A1c_10.jpg/1280px-Mal%C3%A1_Strana%2C_Malostransk%C3%A9_n%C3%A1m._Lichten%C5%A1tejnsk%C3%BD_pal%C3%A1c_10.jpg",
+    "author": "VitVit",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/liechtenstein-palace-prague.jpg",
+      "width": 960,
+      "height": 566
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Mal%C3%A1_Strana%2C_Malostransk%C3%A9_n%C3%A1m._Lichten%C5%A1tejnsk%C3%BD_pal%C3%A1c_10.jpg/1280px-Mal%C3%A1_Strana%2C_Malostransk%C3%A9_n%C3%A1m._Lichten%C5%A1tejnsk%C3%BD_pal%C3%A1c_10.jpg",
+      "width": 1280,
+      "height": 754
+    }
+  },
+  "trebic-jewish-quarter-st-procopius-basilica": {
+    "wikidata": "",
+    "file": "File:Třebíč Basilika Jihlava Ghetto.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:T%C5%99eb%C3%AD%C4%8D_Basilika_Jihlava_Ghetto.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/T%C5%99eb%C3%AD%C4%8D_Basilika_Jihlava_Ghetto.jpg/1280px-T%C5%99eb%C3%AD%C4%8D_Basilika_Jihlava_Ghetto.jpg",
+    "author": "Christof Halbe",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/trebic-jewish-quarter-st-procopius-basilica.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/T%C5%99eb%C3%AD%C4%8D_Basilika_Jihlava_Ghetto.jpg/1280px-T%C5%99eb%C3%AD%C4%8D_Basilika_Jihlava_Ghetto.jpg",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "hlucin-lake": {
+    "wikidata": "",
+    "file": "File:Hlučínské jezero - panoramio (2).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hlu%C4%8D%C3%ADnsk%C3%A9_jezero_-_panoramio_(2).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Hlu%C4%8D%C3%ADnsk%C3%A9_jezero_-_panoramio_%282%29.jpg/1280px-Hlu%C4%8D%C3%ADnsk%C3%A9_jezero_-_panoramio_%282%29.jpg",
+    "author": "Dana Fojtíková",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hlucin-lake.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Hlu%C4%8D%C3%ADnsk%C3%A9_jezero_-_panoramio_%282%29.jpg/1280px-Hlu%C4%8D%C3%ADnsk%C3%A9_jezero_-_panoramio_%282%29.jpg",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "sintra": {
+    "wikidata": "",
+    "file": "File:Palácio Nacional de Sintra from above 74.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_Nacional_de_Sintra_from_above_74.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Pal%C3%A1cio_Nacional_de_Sintra_from_above_74.jpg/1280px-Pal%C3%A1cio_Nacional_de_Sintra_from_above_74.jpg",
+    "author": "Kent Wang",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sintra.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Pal%C3%A1cio_Nacional_de_Sintra_from_above_74.jpg/1280px-Pal%C3%A1cio_Nacional_de_Sintra_from_above_74.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "coimbra": {
+    "wikidata": "",
+    "file": "File:Almedina-CCBY.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Almedina-CCBY.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Almedina-CCBY.jpg/1280px-Almedina-CCBY.jpg",
+    "author": "nanabou [2]",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/coimbra.jpg",
+      "width": 960,
+      "height": 643
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Almedina-CCBY.jpg/1280px-Almedina-CCBY.jpg",
+      "width": 1280,
+      "height": 857
+    }
+  },
+  "tomar": {
+    "wikidata": "",
+    "file": "File:98346-Tomar (48914606162).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:98346-Tomar_(48914606162).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/98346-Tomar_%2848914606162%29.jpg/1280px-98346-Tomar_%2848914606162%29.jpg",
+    "author": "xiquinhosilva from Cacau",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tomar.jpg",
+      "width": 960,
+      "height": 581
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/98346-Tomar_%2848914606162%29.jpg/1280px-98346-Tomar_%2848914606162%29.jpg",
+      "width": 1280,
+      "height": 774
+    }
+  },
+  "baixa-pombalina": {
+    "wikidata": "",
+    "file": "File:Baixa Pombalina.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Baixa_Pombalina.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Baixa_Pombalina.jpg/1280px-Baixa_Pombalina.jpg",
+    "author": "Mam2710",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/baixa-pombalina.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Baixa_Pombalina.jpg/1280px-Baixa_Pombalina.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "santa-justa-lift": {
+    "wikidata": "",
+    "file": "File:2009-05-01 Lisboa - Elevador Santa Justa 027.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2009-05-01_Lisboa_-_Elevador_Santa_Justa_027.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/2009-05-01_Lisboa_-_Elevador_Santa_Justa_027.jpg/1280px-2009-05-01_Lisboa_-_Elevador_Santa_Justa_027.jpg",
+    "author": "Ricardo Manuel Aguiar Santos",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/santa-justa-lift.jpg",
+      "width": 960,
+      "height": 724
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/2009-05-01_Lisboa_-_Elevador_Santa_Justa_027.jpg/1280px-2009-05-01_Lisboa_-_Elevador_Santa_Justa_027.jpg",
+      "width": 1280,
+      "height": 965
+    }
+  },
+  "porto-cathedral": {
+    "wikidata": "",
+    "file": "File:Porto Cathedral (55216530374).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Porto_Cathedral_(55216530374).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Porto_Cathedral_%2855216530374%29.jpg/960px-Porto_Cathedral_%2855216530374%29.jpg",
+    "author": "David Stanley from Nanaimo, Canada",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/porto-cathedral.jpg",
+      "width": 960,
+      "height": 720
+    }
+  },
+  "teatro-nacional-de-sao-carlos": {
+    "wikidata": "",
+    "file": "File:Teatro Nacional de São Carlos 2021-04-20.png",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Teatro_Nacional_de_S%C3%A3o_Carlos_2021-04-20.png",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Teatro_Nacional_de_S%C3%A3o_Carlos_2021-04-20.png/1280px-Teatro_Nacional_de_S%C3%A3o_Carlos_2021-04-20.png",
+    "author": "RickMorais",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/teatro-nacional-de-sao-carlos.jpg",
+      "width": 960,
+      "height": 747
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Teatro_Nacional_de_S%C3%A3o_Carlos_2021-04-20.png/1280px-Teatro_Nacional_de_S%C3%A3o_Carlos_2021-04-20.png",
+      "width": 1280,
+      "height": 996
+    }
+  },
+  "rossio-square": {
+    "wikidata": "",
+    "file": "File:Praça Don Pedro IV (Rossio).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_Don_Pedro_IV_(Rossio).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Pra%C3%A7a_Don_Pedro_IV_%28Rossio%29.jpg/1280px-Pra%C3%A7a_Don_Pedro_IV_%28Rossio%29.jpg",
+    "author": "Bznein",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/rossio-square.jpg",
+      "width": 960,
+      "height": 713
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Pra%C3%A7a_Don_Pedro_IV_%28Rossio%29.jpg/1280px-Pra%C3%A7a_Don_Pedro_IV_%28Rossio%29.jpg",
+      "width": 1280,
+      "height": 950
+    }
+  },
+  "carmo-convent-lisbon": {
+    "wikidata": "",
+    "file": "File:Nave of Igreja do Convento do Carmo (Lisbon) 81.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Nave_of_Igreja_do_Convento_do_Carmo_(Lisbon)_81.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Nave_of_Igreja_do_Convento_do_Carmo_%28Lisbon%29_81.jpg/1280px-Nave_of_Igreja_do_Convento_do_Carmo_%28Lisbon%29_81.jpg",
+    "author": "Kent Wang",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/carmo-convent-lisbon.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Nave_of_Igreja_do_Convento_do_Carmo_%28Lisbon%29_81.jpg/1280px-Nave_of_Igreja_do_Convento_do_Carmo_%28Lisbon%29_81.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "parque-das-nacoes": {
+    "wikidata": "",
+    "file": "File:An Iberian Lynx sculpture by Bordalo II (53530820359).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:An_Iberian_Lynx_sculpture_by_Bordalo_II_(53530820359).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/An_Iberian_Lynx_sculpture_by_Bordalo_II_%2853530820359%29.jpg/1280px-An_Iberian_Lynx_sculpture_by_Bordalo_II_%2853530820359%29.jpg",
+    "author": "Felipe Tofani from Berlin, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/parque-das-nacoes.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/An_Iberian_Lynx_sculpture_by_Bordalo_II_%2853530820359%29.jpg/1280px-An_Iberian_Lynx_sculpture_by_Bordalo_II_%2853530820359%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "praca-da-figueira": {
+    "wikidata": "",
+    "file": "File:Lisbon With Langon - 120 (3467138688).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Lisbon_With_Langon_-_120_(3467138688).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Lisbon_With_Langon_-_120_%283467138688%29.jpg/1280px-Lisbon_With_Langon_-_120_%283467138688%29.jpg",
+    "author": "Kyle Taylor from London, 84 Countries",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/praca-da-figueira.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Lisbon_With_Langon_-_120_%283467138688%29.jpg/1280px-Lisbon_With_Langon_-_120_%283467138688%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "chiado": {
+    "wikidata": "",
+    "file": "File:III Chiado, Lisbon, Portugal (2).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:III_Chiado,_Lisbon,_Portugal_(2).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/III_Chiado%2C_Lisbon%2C_Portugal_%282%29.jpg/1280px-III_Chiado%2C_Lisbon%2C_Portugal_%282%29.jpg",
+    "author": "Elisa.rolle",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/chiado.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/III_Chiado%2C_Lisbon%2C_Portugal_%282%29.jpg/1280px-III_Chiado%2C_Lisbon%2C_Portugal_%282%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "church-of-saint-anthony-of-lisbon": {
+    "wikidata": "",
+    "file": "File:Igreja de Santo António de Lisboa (1).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Igreja_de_Santo_Ant%C3%B3nio_de_Lisboa_(1).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Igreja_de_Santo_Ant%C3%B3nio_de_Lisboa_%281%29.jpg/1280px-Igreja_de_Santo_Ant%C3%B3nio_de_Lisboa_%281%29.jpg",
+    "author": "Hugo Ferreira",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/church-of-saint-anthony-of-lisbon.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Igreja_de_Santo_Ant%C3%B3nio_de_Lisboa_%281%29.jpg/1280px-Igreja_de_Santo_Ant%C3%B3nio_de_Lisboa_%281%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "sagres": {
+    "wikidata": "",
+    "file": "File:Sagres23.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Sagres23.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Sagres23.jpg/960px-Sagres23.jpg",
+    "author": "Georges Jansoone",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "licenseCode": "cc-by-2.5",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sagres.jpg",
+      "width": 960,
+      "height": 720
+    }
+  },
+  "silves": {
+    "wikidata": "",
+    "file": "File:Cidade de Silves.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Cidade_de_Silves.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Cidade_de_Silves.jpg/1280px-Cidade_de_Silves.jpg",
+    "author": "Lacobrigo",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/silves.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Cidade_de_Silves.jpg/1280px-Cidade_de_Silves.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "barcelos": {
+    "wikidata": "",
+    "file": "File:Barcelos and Braga-7 (8606978319).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Barcelos_and_Braga-7_(8606978319).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Barcelos_and_Braga-7_%288606978319%29.jpg/1280px-Barcelos_and_Braga-7_%288606978319%29.jpg",
+    "author": "Graeme Churchard from Bristol (51.4414, -2.5242), UK",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/barcelos.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Barcelos_and_Braga-7_%288606978319%29.jpg/1280px-Barcelos_and_Braga-7_%288606978319%29.jpg",
+      "width": 1280,
+      "height": 850
+    }
+  },
+  "arco-da-vila-faro": {
+    "wikidata": "",
+    "file": "File:Faro03LB.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Faro03LB.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Faro03LB.jpg/1280px-Faro03LB.jpg",
+    "author": "Lesbardd",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/arco-da-vila-faro.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Faro03LB.jpg/1280px-Faro03LB.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "bemposta-palace": {
+    "wikidata": "",
+    "file": "File:Palácio da Bemposta, Arroios, Lisboa 02.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Bemposta,_Arroios,_Lisboa_02.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Pal%C3%A1cio_da_Bemposta%2C_Arroios%2C_Lisboa_02.jpg/960px-Pal%C3%A1cio_da_Bemposta%2C_Arroios%2C_Lisboa_02.jpg",
+    "author": "GualdimG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bemposta-palace.jpg",
+      "width": 960,
+      "height": 719
+    }
+  },
+  "lagoa-comprida-flores": {
+    "wikidata": "",
+    "file": "File:Lagoa Comprida Flores.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Lagoa_Comprida_Flores.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Lagoa_Comprida_Flores.jpg/1280px-Lagoa_Comprida_Flores.jpg",
+    "author": "Unukorno",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lagoa-comprida-flores.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Lagoa_Comprida_Flores.jpg/1280px-Lagoa_Comprida_Flores.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "almourol": {
+    "wikidata": "",
+    "file": "File:Almourol 034.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Almourol_034.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Almourol_034.jpg/1280px-Almourol_034.jpg",
+    "author": "Daniel Feliciano",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "licenseCode": "cc-by-sa-2.5",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/almourol.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Almourol_034.jpg/1280px-Almourol_034.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "coimbras-chapel-braga": {
+    "wikidata": "",
+    "file": "File:Capela dos Coimbras (30224593081).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Capela_dos_Coimbras_(30224593081).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Capela_dos_Coimbras_%2830224593081%29.jpg/1280px-Capela_dos_Coimbras_%2830224593081%29.jpg",
+    "author": "FF Mira",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/coimbras-chapel-braga.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Capela_dos_Coimbras_%2830224593081%29.jpg/1280px-Capela_dos_Coimbras_%2830224593081%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "peniche": {
+    "wikidata": "",
+    "file": "File:2025-07-28 Peniche 10.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2025-07-28_Peniche_10.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/2025-07-28_Peniche_10.jpg/1280px-2025-07-28_Peniche_10.jpg",
+    "author": "Alexkom000",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/peniche.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/2025-07-28_Peniche_10.jpg/1280px-2025-07-28_Peniche_10.jpg",
+      "width": 1280,
+      "height": 853
+    }
   }
 }
