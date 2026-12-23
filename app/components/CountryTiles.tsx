@@ -21,8 +21,8 @@ function Tile({ card, en }: { card: CountryCard; en: boolean }) {
     const [failed, fail] = usePhotoFailed(card.src);
     return (
         <Link href={card.href} prefetch={false}
-              className="group block rounded-[14px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
-            <span className="relative flex items-center justify-center w-full aspect-[3/2] lg:aspect-[16/9] overflow-hidden rounded-[14px] bg-surface-2 ring-1 ring-inset ring-line">
+              className="group block rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+            <span className="relative flex items-center justify-center w-full aspect-[3/2] lg:aspect-[16/9] overflow-hidden rounded-xl bg-surface-2 ring-1 ring-inset ring-line">
                 {card.src && !failed
                     ? <SpotPhoto src={card.src} onFail={fail} />
                     : <CountryFlag code={card.flag} width={72} />}
@@ -51,9 +51,9 @@ export default function CountryTiles({ countries }: { countries: OverseasCountri
                 <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
                     {countries.continents.map((g) => (
                         <li key={g.key}>
-                            <a href={`#${anchor(g.key)}`} className={`${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF} transition-colors`} style={CHIP_SIZE}>
+                            <Link href={`#${anchor(g.key)}`} prefetch={false} className={`${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF} transition-colors`} style={CHIP_SIZE}>
                                 {en ? g.nameEn : g.name}
-                            </a>
+                            </Link>
                         </li>
                     ))}
                 </ul>
