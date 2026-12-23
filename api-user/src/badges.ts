@@ -5,16 +5,23 @@
  * 公開範囲を絞った写真（フォロワーのみ等）も本人の公開写真として数える——メダルに出るのは
  * 数の段だけで、どの写真かは出ない。
  *
- * | 鍵          | 数えるもの                                         | 銅 / 銀 / 白金 |
- * |-------------|----------------------------------------------------|----------------|
- * | first       | 写真が1枚でもある                                   | 1（1段だけ）    |
- * | prefectures | 撮った都道府県の数                                  | 10 / 30 / 47   |
- * | countries   | 撮影地に書かれた国・地域の数（iOS と同じ数え方）     | 3 / 10 / 30    |
- * | seasons     | 春夏秋冬を全部撮った年の数                          | 1 / 2 / 3      |
- * | morning     | 日の出の前後1時間に撮った枚数                       | 10 / 50 / 200  |
- * | night       | 日の入りから、翌日の日の出の1時間前までに撮った枚数 | 10 / 50 / 200  |
- * | books       | 旅の一冊（`trip-` の束）の冊数（iOS の棚と同じ規則）   | 3 / 10 / 30    |
- * | wish        | 「行きたい」に入れたスポットで撮った数              | 3 / 10 / 30    |
+ * | 鍵          | 数えるもの                                          | 銅 / 銀 / 金 / 虹 |
+ * |-------------|-----------------------------------------------------|-------------------|
+ * | first       | 写真が1枚でもある                                    | 1（1段だけ）       |
+ * | photos      | 公開した写真の枚数                                   | 10 / 30 / 100 / 500 |
+ * | spots       | 写真に付けた観光スポットの種類の数                   | 10 / 30 / 80 / 200 |
+ * | books       | 旅の一冊（`trip-` の束）の冊数（iOS の棚と同じ規則）    | 3 / 10 / 20 / 30  |
+ * | wish        | 「行きたい」に入れたスポットで撮った数               | 3 / 10 / 20 / 30  |
+ * | morning     | 日の出の前後1時間に撮った枚数                        | 10 / 50 / 100 / 200 |
+ * | evening     | 日の入りの前1時間に撮った枚数（入りの時刻は夜）       | 同じ              |
+ * | night       | 日の入りから、翌日の日の出の1時間前までに撮った枚数  | 同じ              |
+ * | seasons     | 季節の数（`countSeasons`）                           | 2 / 3 / 4 / 12    |
+ * | months      | 1つの暦年のうち、撮った月の数（いちばん多い年）       | 3 / 6 / 9 / 12    |
+ * | place       | 同じ観光スポットを春夏秋冬に撮った場所の数（年をまたいでよい） | 1 / 3 / 5 / 10 |
+ * | prefectures | 撮った都道府県の数                                   | 10 / 20 / 35 / 47 |
+ * | countries   | 撮影地に書かれた国・地域の数（iOS と同じ数え方）      | 3 / 10 / 20 / 30  |
+ * | ends        | 本土の四つの端（`MAINLAND_ENDS`）のうち撮った数       | 1 / 2 / 3 / 4     |
+ * | mountain・coast・water・island・castle・shrine | その分類の観光スポットの数（`BADGE_PLACE_GROUPS`） | 3 / 10 / 20 / 30 |
  * | earlyUser   | 数えない（`scripts/grant-early-user.js` だけが付ける）| 1             |
  *
  * Pro のメダル（`supporter`・`supporterYear`・季節の章）は `proBadges.ts`。
@@ -41,16 +48,29 @@ import { supporterYearNext, supporterYearTier } from "./proBadges";
 import type { Photo } from "./types";
 import { sunTimes } from "./sunTimes";
 
-/** 段の線（銅・銀・白金）。`first` は1段だけ */
+/** 段の線（銅・銀・金・虹）。`first` は1段だけ */
 export const BADGE_THRESHOLDS: Record<CountedBadgeKey, readonly number[]> = {
     first: [1],
-    prefectures: [10, 30, 47],
-    countries: [3, 10, 30],
-    seasons: [1, 2, 3],
-    morning: [10, 50, 200],
-    night: [10, 50, 200],
-    books: [3, 10, 30],
-    wish: [3, 10, 30],
+    photos: [10, 30, 100, 500],
+    spots: [10, 30, 80, 200],
+    books: [3, 10, 20, 30],
+    wish: [3, 10, 20, 30],
+    morning: [10, 50, 100, 200],
+    evening: [10, 50, 100, 200],
+    night: [10, 50, 100, 200],
+    // 2つの季節・3つの季節・4つそろった年が1年・3年（`countSeasons`）
+    seasons: [2, 3, 4, 12],
+    months: [3, 6, 9, 12],
+    place: [1, 3, 5, 10],
+    prefectures: [10, 20, 35, 47],
+    countries: [3, 10, 20, 30],
+    ends: [1, 2, 3, 4],
+    mountain: [3, 10, 20, 30],
+    coast: [3, 10, 20, 30],
+    water: [3, 10, 20, 30],
+    island: [3, 10, 20, 30],
+    castle: [3, 10, 20, 30],
+    shrine: [3, 10, 20, 30],
 };
 
 /** 数から段（0 は「まだ」） */
@@ -70,15 +90,24 @@ export function nextThreshold(key: CountedBadgeKey, count: number): number | nul
 type Ledger = {
     prefectures: string[];
     timeZones: string[];
-    spots: [string, string, number, number][];
+    /** [spotId, slug, 県, 時刻帯, 場所の分類（`BADGE_PLACE_GROUPS` の添字。無い行は当てはまらない）] */
+    spots: [string, string, number, number, number?][];
     points: [number, number, number][];
     countryTimeZones: Record<string, string>;
 };
 const L = LEDGER as unknown as Ledger;
 
 export const PREFECTURE_NAMES: readonly string[] = L.prefectures;
-const SPOT_BY_ID = new Map(L.spots.map(([id, , pref, tz]) => [id, { pref, tz: tz >= 0 ? L.timeZones[tz] : null }]));
+const SPOT_BY_ID = new Map(L.spots.map(([id, , pref, tz, group]) =>
+    [id, { pref, tz: tz >= 0 ? L.timeZones[tz] : null, group: group ?? -1 }]));
 const SPOT_ID_BY_SLUG = new Map(L.spots.map(([id, slug]) => [slug, id]));
+
+/** 台帳の写しの「場所の分類」の並び（`scripts/gen-badge-ledger.ts` の `PLACE_GROUP_CATEGORIES` と同じ順） */
+export const BADGE_PLACE_GROUPS = ["mountain", "coast", "water", "island", "castle", "shrine"] as const;
+
+/** 本土の四つの端（北 宗谷岬・東 納沙布岬・南 佐多岬・西 神崎鼻）のスラッグ */
+export const MAINLAND_ENDS = ["soya-misaki", "nosappu-misaki", "sata-misaki", "kozakibana"] as const;
+const END_IDS: ReadonlySet<string> = new Set(MAINLAND_ENDS.flatMap((s) => SPOT_ID_BY_SLUG.get(s) ?? []));
 
 /** 「行きたい場所」の鍵のうち、台帳のスポットを指すもの（`lib/utils/savedSpotKey.ts`） */
 export const SPOT_KEY_PREFIX = "SPOT-";
@@ -319,13 +348,16 @@ export function shotInstant(p: Photo): number | null {
 const HOUR_MS = 3_600_000;
 
 /**
- * 朝（日の出の前後1時間）か夜（日の入り〜翌日の日の出の1時間前）か。どちらでもなければ null。
+ * 朝（日の出の前後1時間）か夕方（日の入りの前1時間）か夜（日の入り〜翌日の日の出の1時間前）か。
+ * どれでもなければ null。
  *
  * **その土地の暦日を決めなくてよいように**、撮った瞬間の UTC の日付の前後1日ずつの
  * 日の出・日の入りを見る（南中は経度で補正されるので、どこでも「その日の昼」を挟む）。
  * 朝の窓（出の1時間前〜1時間後）と夜の窓（入り〜次の出の1時間前）は重ならない。
+ * 夕方は**入りの時刻を含まない**ので夜とも重ならない。昼が2時間より短い土地では朝と夕方が
+ * 重なりうるので、先に見る朝に入れる（1枚はどれか1つにだけ数える）。
  */
-export function lightOf(p: Photo): "morning" | "night" | null {
+export function lightOf(p: Photo): "morning" | "evening" | "night" | null {
     const c = coordsOf(p);
     if (!c) return null;
     const t = shotInstant(p);
@@ -338,6 +370,9 @@ export function lightOf(p: Photo): "morning" | "night" | null {
     for (let i = 0; i < days.length; i++) {
         const s = days[i];
         if (s && Math.abs(t - s.rise) <= HOUR_MS) return "morning";
+    }
+    for (const s of days) {
+        if (s && t >= s.set - HOUR_MS && t < s.set) return "evening";
     }
     for (let i = 0; i + 1 < days.length; i++) {
         const today = days[i], next = days[i + 1];
@@ -411,6 +446,25 @@ export function countWish(photos: Photo[], wishKeys: readonly string[]): number 
     return n;
 }
 
+/** 虹の線: 春夏秋冬がそろった年が3年ぶん */
+const FULL_SEASON_YEARS = 3;
+
+/**
+ * 四季の数。**「次の段まであと何個の季節を撮ればよいか」が引き算で合う**ように数える（線は 2 / 3 / 4 / 12）。
+ *
+ * - 4つそろった年がまだ無い → いちばん多く撮れた年の、季節の数（0〜3）
+ * - 4つそろった年がある → 季節の多い順に3年ぶんの、季節の数の合計（4〜12）。
+ *   12 になるのは3年とも4つそろったときだけ＝虹
+ *
+ * 「そろった年の数」を返すと、銅（2つの季節）と銀（3つ）がどちらも 0 になる。
+ * 年ごとの数をただ足すと、1つずつ3年撮った人が銀になる
+ */
+export function countSeasons(perYear: readonly number[]): number {
+    const sorted = [...perYear].sort((a, b) => b - a);
+    if ((sorted[0] ?? 0) < 4) return sorted[0] ?? 0;
+    return sorted.slice(0, FULL_SEASON_YEARS).reduce((a, b) => a + b, 0);
+}
+
 export type BadgeCounts = Record<CountedBadgeKey, number>;
 
 export function countBadges(allPhotos: Photo[], wishKeys: readonly string[]): BadgeCounts {
@@ -418,34 +472,55 @@ export function countBadges(allPhotos: Photo[], wishKeys: readonly string[]): Ba
     const prefs = new Set<number>();
     const countries = new Set<string>();
     const seasonsByYear = new Map<number, Set<number>>();
-    let morning = 0, night = 0;
+    const monthsByYear = new Map<number, Set<number>>();
+    // 観光スポット → 撮った季節。同じ場所の中で4つそろったかだけを見るので、南半球でも月だけで分ける
+    // （春と秋、夏と冬が入れ替わるだけで数は同じ。写真ごとに座標を見ると、座標の無い写真が混ざったときに
+    // 同じ月が2つの季節に分かれてしまう）
+    const spots = new Map<string, Set<number>>();
+    const light = { morning: 0, evening: 0, night: 0 };
     for (const p of photos) {
         const pref = prefectureOfPhoto(p);
         if (pref !== null) prefs.add(pref);
         const country = countryOfText(p.location);
         if (country) countries.add(country);
         const ym = yearMonthOf(p);
+        const c = coordsOf(p);
+        if (typeof p.spotId === "string" && p.spotId) {
+            const seasons = spots.get(p.spotId) ?? new Set<number>();
+            if (ym) seasons.add(seasonOf(ym.m, false));
+            spots.set(p.spotId, seasons);
+        }
         if (ym) {
-            const c = coordsOf(p);
+            monthsByYear.set(ym.y, (monthsByYear.get(ym.y) ?? new Set<number>()).add(ym.m));
             const set = seasonsByYear.get(ym.y) ?? new Set<number>();
             set.add(seasonOf(ym.m, !!c && c.lat < 0));
             seasonsByYear.set(ym.y, set);
         }
-        const light = lightOf(p);
-        if (light === "morning") morning++;
-        else if (light === "night") night++;
+        const kind = lightOf(p);
+        if (kind) light[kind]++;
     }
-    let fullYears = 0;
-    for (const s of seasonsByYear.values()) if (s.size === 4) fullYears++;
+    const groups = { mountain: 0, coast: 0, water: 0, island: 0, castle: 0, shrine: 0 };
+    let ends = 0, place = 0;
+    for (const [id, seasons] of spots) {
+        const group = BADGE_PLACE_GROUPS[SPOT_BY_ID.get(id)?.group ?? -1];
+        if (group) groups[group]++;
+        if (END_IDS.has(id)) ends++;
+        if (seasons.size === 4) place++;
+    }
     return {
         first: photos.length,
-        prefectures: prefs.size,
-        countries: countries.size,
-        seasons: fullYears,
-        morning,
-        night,
+        photos: photos.length,
+        spots: spots.size,
         books: countBooks(photos),
         wish: countWish(photos, wishKeys),
+        ...light,
+        seasons: countSeasons([...seasonsByYear.values()].map((s) => s.size)),
+        months: Math.max(0, ...[...monthsByYear.values()].map((s) => s.size)),
+        place,
+        prefectures: prefs.size,
+        countries: countries.size,
+        ends,
+        ...groups,
     };
 }
 

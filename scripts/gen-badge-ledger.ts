@@ -8,9 +8,9 @@
 // ## なぜ写しなのか
 //
 // 台帳は 8MB あり、Lambda に持ち込むと全文がバンドルに乗る（`api-user/src/tripPlans.ts`
-// の注記）。メダルが要るのは次の3つだけなので、それだけを抜いて約150KB にする:
+// の注記）。メダルが要るのは次の3つだけなので、それだけを抜いて約450KB にする:
 //
-//   - `spots`  … スポットの鍵（`sp_…`）・スラッグ・県（日本のみ）・時刻帯。
+//   - `spots`  … スポットの鍵（`sp_…`）・スラッグ・県（日本のみ）・時刻帯・場所の分類（山・海辺など）。
 //                「行きたい場所」の鍵（`SPOT-<スラッグ>`）を写真の `spotId` に結ぶ／
 //                スポットを選んだ写真の県と時刻帯を決める
 //   - `points` … 日本のスポットの座標と県。撮影地の文字から県が分からない写真を
@@ -33,15 +33,35 @@ type LedgerSpot = {
     region?: { country?: unknown; prefecture?: unknown } | null;
     coords?: { lat?: unknown; lng?: unknown } | null;
     timeZone?: unknown;
+    category?: unknown;
 };
+
+/**
+ * 場所のメダル（山・海辺・滝と湖・島・城・寺と神社）に数える、台帳の `category`。
+ * **並びは `api-user/src/badges.ts` の `BADGE_PLACE_GROUPS` と同じ**（写しにはこの添字だけを書く）。
+ * 湖・火口湖・池・渓流・諸島は、湖沼・渓谷・島の書き方違いの行（数件ずつ）
+ */
+export const PLACE_GROUP_CATEGORIES: readonly (readonly string[])[] = [
+    ["山岳", "火山"],
+    ["海岸", "岬", "灯台"],
+    ["滝", "湖沼", "渓谷", "峡谷", "湖", "火口湖", "池", "渓流"],
+    ["島", "諸島"],
+    ["城", "城跡"],
+    ["寺社", "寺院", "神社"],
+];
+
+/** 台帳の `category` → 分類の添字（どれでもなければ -1） */
+export function placeGroupOf(category: unknown): number {
+    return PLACE_GROUP_CATEGORIES.findIndex((g) => g.includes(String(category)));
+}
 
 export type BadgeLedger = {
     /** 都道府県（JIS 順）。`spots` と `points` の県はこの添字 */
     prefectures: string[];
     /** 時刻帯の名前。`spots` の時刻帯はこの添字（-1 は「決められない」） */
     timeZones: string[];
-    /** [spotId, slug, 県の添字（日本でなければ -1）, 時刻帯の添字（-1 は無し）] */
-    spots: [string, string, number, number][];
+    /** [spotId, slug, 県の添字（日本でなければ -1）, 時刻帯の添字（-1 は無し）, 場所の分類の添字（無い行は書かない）] */
+    spots: [string, string, number, number, number?][];
     /** [緯度, 経度, 県の添字]。日本のスポットだけ・小数第2位（約1km） */
     points: [number, number, number][];
     countryTimeZones: Record<string, string>;
@@ -67,7 +87,8 @@ export function buildBadgeLedger(rows: LedgerSpot[]): BadgeLedger {
         const prefName = typeof s.region?.prefecture === "string" ? s.region.prefecture : "";
         const pref = country === "日本" ? (prefIndex.get(prefName) ?? -1) : -1;
         const tz = spotTimeZone(typeof s.timeZone === "string" ? s.timeZone : null, country);
-        spots.push([spotId, slug, pref, tzIndex(tz)]);
+        const group = placeGroupOf(s.category);
+        spots.push(group >= 0 ? [spotId, slug, pref, tzIndex(tz), group] : [spotId, slug, pref, tzIndex(tz)]);
         const lat = Number(s.coords?.lat), lng = Number(s.coords?.lng);
         if (pref >= 0 && Number.isFinite(lat) && Number.isFinite(lng)) {
             points.push([Math.round(lat * 100) / 100, Math.round(lng * 100) / 100, pref]);
