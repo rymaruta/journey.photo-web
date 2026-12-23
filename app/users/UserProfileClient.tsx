@@ -1884,7 +1884,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
             </div>
 
             {/* 投稿する（写真／ストーリーの2択）。「＋」と同じ部品 */}
-            {postOpen && <PostSheet onClose={closePost} locale={locale} restoreRef={postBtnRef} />}
+            {postOpen && <PostSheet onClose={closePost} locale={locale} restoreRef={postBtnRef} storyBarHere={() => isOwner} />}
 
             {/* プロフィールQRコード */}
             {qrOpen && (
