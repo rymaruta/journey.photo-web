@@ -13,84 +13,98 @@
  * 静的なハッシュ付きファイルに OGP 書き換えは不要なので、機能上の影響はない。
  * 1ページあたりの Lambda@Edge 実行が十数回 → 1回になり、コストと遅延も下がる。
  *
+ * 🔴 **画像も外す（2026-12-23）。** `/images` などは既定の動作のままで、画像の多い頁で 503 が出ていた。本番の海外の頁を
+ * 開いて数えると、220 の要求のうち 63 が `LambdaLimitExceeded`（写真と国旗が割れる）。県の一覧と `/spots` でも出ていた。
+ *
  * 既定はドライラン。--apply を付けたときだけ変更する。冪等（既にあれば何もしない）。
  */
 
-const { CloudFrontClient, GetDistributionConfigCommand, UpdateDistributionCommand } = require("@aws-sdk/client-cloudfront");
 const { requireEnv } = require("./lib/env");
 
 const REGION = "ap-northeast-1";
-const DIST_ID = requireEnv("CLOUDFRONT_DISTRIBUTION_ID");
-const PATH_PATTERN = "/_next/static/*";
-const APPLY = process.argv.includes("--apply");
-
-const cf = new CloudFrontClient({ region: REGION });
+/** エッジの処理が要らない、中身が画像・CSS・JS だけの置き場所 */
+const PATH_PATTERNS = ["/_next/static/*", "/images/*", "/flags/*", "/badges/*"];
 
 /** 既定の動作をひな型に、Lambda@Edge だけ外した専用の動作を作る（他の設定は引き継ぐ） */
-function buildStaticBehavior(defaultBehavior) {
+function buildStaticBehavior(defaultBehavior, pattern) {
     const behavior = JSON.parse(JSON.stringify(defaultBehavior));
-    behavior.PathPattern = PATH_PATTERN;
-    // ここが本題。Lambda@Edge と CloudFront Functions を外す
-    behavior.LambdaFunctionAssociations = { Quantity: 0, Items: [] };
-    behavior.FunctionAssociations = { Quantity: 0, Items: [] };
-    return behavior;
+    behavior.PathPattern = pattern;
+    return withoutEdge(behavior);
 }
 
-(async () => {
-    console.log(`対象: distribution ${DIST_ID}`);
+/** ここが本題。Lambda@Edge と CloudFront Functions を外す */
+function withoutEdge(behavior) {
+    return {
+        ...behavior,
+        LambdaFunctionAssociations: { Quantity: 0, Items: [] },
+        FunctionAssociations: { Quantity: 0, Items: [] },
+    };
+}
+
+/**
+ * 変えたあとの動作の並びと、何を変えたか。**既にある動作の順番と中身は変えない**（足す分は後ろへ。どのパスとも重ならない）。
+ * 頁（拡張子なしの URL）は既定の動作のまま——エッジの書き換えが要る
+ */
+function planBehaviors(cfg, patterns = PATH_PATTERNS) {
+    const items = [...(cfg.CacheBehaviors?.Items ?? [])];
+    const added = [], cleaned = [], kept = [];
+    for (const pattern of patterns) {
+        const at = items.findIndex((b) => b.PathPattern === pattern);
+        if (at < 0) {
+            items.push(buildStaticBehavior(cfg.DefaultCacheBehavior, pattern));
+            added.push(pattern);
+        } else if ((items[at].LambdaFunctionAssociations?.Quantity ?? 0) + (items[at].FunctionAssociations?.Quantity ?? 0) > 0) {
+            items[at] = withoutEdge(items[at]);
+            cleaned.push(pattern);
+        } else {
+            kept.push(pattern);
+        }
+    }
+    return { items, added, cleaned, kept };
+}
+
+module.exports = { PATH_PATTERNS, planBehaviors };
+
+async function main() {
+    const { CloudFrontClient, GetDistributionConfigCommand, UpdateDistributionCommand } = require("@aws-sdk/client-cloudfront");
+    const DIST_ID = requireEnv("CLOUDFRONT_DISTRIBUTION_ID");
+    const APPLY = process.argv.includes("--apply");
+    const cf = new CloudFrontClient({ region: REGION });
     console.log(APPLY ? "モード: 適用（設定を変更します）" : "モード: ドライラン（変更しません）");
 
     const res = await cf.send(new GetDistributionConfigCommand({ Id: DIST_ID }));
     const cfg = res.DistributionConfig;
-    const etag = res.ETag;
-
-    const existing = (cfg.CacheBehaviors?.Items ?? []).find((b) => b.PathPattern === PATH_PATTERN);
-    if (existing) {
-        const lambdaCount = existing.LambdaFunctionAssociations?.Quantity ?? 0;
-        console.log(`\n${PATH_PATTERN} の動作は既にあります（Lambda@Edge ${lambdaCount}件）`);
-        if (lambdaCount === 0) {
-            console.log("すでに対策済みです。何もしません。");
-            return;
-        }
-        console.log("Lambda@Edge が残っているため外します。");
-        existing.LambdaFunctionAssociations = { Quantity: 0, Items: [] };
-        existing.FunctionAssociations = { Quantity: 0, Items: [] };
-    } else {
-        const def = cfg.DefaultCacheBehavior;
-        const defLambdas = (def.LambdaFunctionAssociations?.Items ?? []).map((f) => `${f.EventType}=${f.LambdaFunctionARN}`);
-        console.log("\n現在の既定の動作に付いている Lambda@Edge:");
-        for (const l of defLambdas) console.log(`  ${l}`);
-        if (defLambdas.length === 0) {
-            console.log("  なし（既定に Lambda@Edge が無いので、この対策は不要かもしれません）");
-        }
-
-        const behavior = buildStaticBehavior(def);
-        cfg.CacheBehaviors = cfg.CacheBehaviors ?? { Quantity: 0, Items: [] };
-        cfg.CacheBehaviors.Items = cfg.CacheBehaviors.Items ?? [];
-        // 先頭に入れる（CloudFront は先に一致した動作を使う。他のパターンとは競合しないが明示的に）
-        cfg.CacheBehaviors.Items.unshift(behavior);
-        cfg.CacheBehaviors.Quantity = cfg.CacheBehaviors.Items.length;
-
-        console.log(`\n追加する動作:`);
-        console.log(`  パス: ${behavior.PathPattern}`);
-        console.log(`  オリジン: ${behavior.TargetOriginId}`);
-        console.log(`  キャッシュポリシー: ${behavior.CachePolicyId ?? "(legacy)"}`);
-        console.log(`  圧縮: ${behavior.Compress}`);
-        console.log(`  Lambda@Edge: なし  ← ここが対策`);
+    const def = cfg.DefaultCacheBehavior;
+    // このログは公開なので、関数の ARN（アカウントの番号を含む）は書かない
+    console.log(`既定の動作のエッジの処理: ${(def.LambdaFunctionAssociations?.Items ?? []).map((f) => f.EventType).join("、") || "なし"}`);
+    console.log("今の動作の並び:");
+    for (const b of cfg.CacheBehaviors?.Items ?? []) {
+        console.log(`  ${b.PathPattern}（エッジの処理 ${b.LambdaFunctionAssociations?.Quantity ?? 0} 件）`);
     }
 
+    const plan = planBehaviors(cfg);
+    console.log(`\n足す: ${plan.added.join("、") || "なし"}`);
+    console.log(`エッジの処理を外す: ${plan.cleaned.join("、") || "なし"}`);
+    console.log(`もう済んでいる: ${plan.kept.join("、") || "なし"}`);
+    if (plan.added.length + plan.cleaned.length === 0) {
+        console.log("すでに対策済みです。何もしません。");
+        return;
+    }
     if (!APPLY) {
         console.log("\nドライランのため変更していません。適用するには apply を指定して再実行してください。");
         return;
     }
-
-    await cf.send(new UpdateDistributionCommand({ Id: DIST_ID, IfMatch: etag, DistributionConfig: cfg }));
+    cfg.CacheBehaviors = { ...cfg.CacheBehaviors, Quantity: plan.items.length, Items: plan.items };
+    await cf.send(new UpdateDistributionCommand({ Id: DIST_ID, IfMatch: res.ETag, DistributionConfig: cfg }));
     console.log("\n適用しました。CloudFront への反映（Deployed）まで数分〜15分ほどかかります。");
-    console.log("反映後に Diagnose CDN を再実行して、並列取得が全て 200 になることを確認してください。");
-})().catch((e) => {
-    console.error("エラー:", e.name, e.message);
-    if (e.name === "AccessDenied" || e.name === "AccessDeniedException") {
-        console.error("デプロイ用 IAM に cloudfront:UpdateDistribution が必要です。");
-    }
-    process.exit(1);
-});
+}
+
+if (require.main === module) {
+    main().catch((e) => {
+        console.error("エラー:", e.name, e.message);
+        if (e.name === "AccessDenied" || e.name === "AccessDeniedException") {
+            console.error("デプロイ用 IAM に cloudfront:UpdateDistribution が必要です。");
+        }
+        process.exit(1);
+    });
+}
