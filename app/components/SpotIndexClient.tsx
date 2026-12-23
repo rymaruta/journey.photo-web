@@ -94,7 +94,9 @@ export default function SpotIndexClient({ spots, area, children, intro }: Props)
             const c = (s.category ?? "").trim();
             if (c) m.set(c, (m.get(c) ?? 0) + 1);
         }
-        return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        // 🔴 言葉（"ja"）を必ず書く。省くと、書き出し（英語の設定）と日本語のブラウザで同数の札の並びが変わり、
+        // 水和が失敗して頁を丸ごと描き直していた（2026-12-23・本番の県の頁 47 県すべて。React #418）
+        return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"));
     }, [spots]);
 
     const shown = theme ? spots.filter((s) => s.category === theme) : spots;
