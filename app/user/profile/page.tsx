@@ -38,6 +38,7 @@ import { faceInitial } from "../../../lib/utils/faceInitial";
 import { setOwnName } from "../../../lib/utils/ownName";
 import { FACE_INITIAL_RIM, FaceInitialMark } from "../../components/UserAvatar";
 import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
+import { useUnsavedWork } from "../../../lib/utils/unsavedWork";
 
 type SongEntry = {
     title: string;
@@ -267,6 +268,8 @@ export default function ProfileEditPage() {
         ))
     );
     const askBeforeLeaving = hasUnsavedWork || hasUnsavedPicks;
+    // 下のタブの「投稿」からストーリーを選ぶと画面が移るので、書きかけがあることを知らせる
+    useUnsavedWork(askBeforeLeaving ? "edits" : null);
     // 離れようとした行き先（聞いている間だけ入る）
     const [leavingTo, setLeavingTo] = useState<string | null>(null);
     const router = useRouter();

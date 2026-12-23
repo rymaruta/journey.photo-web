@@ -27,6 +27,7 @@ import { useEscapeKey } from "../../../lib/hooks/useEscapeKey";
 import { useFocusTrap } from "../../../lib/hooks/useFocusTrap";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
 import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
+import { useUnsavedWork } from "../../../lib/utils/unsavedWork";
 import { collectOwnValues, toggleTag, hasTag, suggestTags, dropFragment, splitTags, type OwnValues } from "../../../lib/utils/ownValues";
 import { CATEGORY_CHOICES, isChosenCategory, toggleCategory } from "../../../lib/utils/categoryChoices";
 import { TAG_CHOICES } from "../../../lib/utils/tagChoices";
@@ -546,6 +547,8 @@ function EditContent() {
         return Object.keys(changed).length > 0;
     }, [original, coordsTouched, date, buildFields]);
     useEffect(() => { dirtyRef.current = dirty; }, [dirty]);
+    // 下のタブの「投稿」からストーリーを選ぶと画面が移るので、書きかけがあることを知らせる
+    useUnsavedWork(dirty ? "edits" : null);
 
     // 元のストーリーを探す（いま出ている → 自分用に残した棚）。見つからなければ札は文字だけ
     const sourceId = sourceStoryIdOf(photo);

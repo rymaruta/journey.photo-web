@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SignUpLoginLinks from "../components/SignUpLoginLinks";
 import LeaveUnsavedSheet, { type LeaveKind } from "../components/LeaveUnsavedSheet";
+import { useUnsavedWork } from "../../lib/utils/unsavedWork";
 import { ChevronDownIcon, ChevronUpIcon, MapIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
@@ -60,6 +61,8 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
      */
     const router = useRouter();
     const [dirty, setDirty] = React.useState(false);
+    // 下のタブの「投稿」はリンクではないので、下の「まとめて受ける」では拾えない。書きかけがあることを知らせる
+    useUnsavedWork(dirty ? "edits" : null);
     const [asking, setAsking] = React.useState<{ kind: LeaveKind; go: () => void } | null>(null);
     // 開いているプランを保存している間。結果が出るまで、閉じる、離れるも待たせる
     const saving = openId !== null && busy === openId;

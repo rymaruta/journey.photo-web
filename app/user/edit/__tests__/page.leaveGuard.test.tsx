@@ -2,6 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ROUTES } from "@/lib/routes";
+import { currentUnsavedWork } from "@/lib/utils/unsavedWork";
 
 // **直したものを、戻るボタン1つで黙って捨てていた。**
 // この画面には未保存を知らせる仕組みが1つも無く（`beforeunload` も
@@ -204,5 +205,15 @@ describe("/user/edit: 未保存のまま戻る", () => {
         // 遷移で消えるとは限らない（同じ画面に留まる経路もある）。
         // 開きっぱなしだと、行き先の上に確認シートが残って見える
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    // 下のタブの「投稿」からストーリーを選ぶときも、同じ判定で聞く（`PostSheet`）
+    it("書きかけがある間だけ、画面の外へ知らせる", async () => {
+        const title = await loaded();
+        expect(currentUnsavedWork()).toBeNull();
+        fireEvent.change(title, { target: { value: "夕焼けの色" } });
+        expect(currentUnsavedWork()).toBe("edits");
+        fireEvent.change(title, { target: { value: "夕焼け" } });
+        expect(currentUnsavedWork()).toBeNull();
     });
 });
