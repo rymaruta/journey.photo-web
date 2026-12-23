@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { BADGE_KEYS, BADGE_MAX_TIER, PRO_SEASONS, PRO_SEASON_ART, badgeImage, proMarkImage } from "../../lib/data/badges";
+import { COUNTRY_SHARD_KEYS } from "../../lib/data/spotFeedShards";
+import { flagSrc } from "../../lib/utils/countryFlag";
 
 /**
  * **`public/` に置いたものは、そのまま世界に配られる。**
@@ -30,6 +32,7 @@ const ALLOWED: [file: string, why: string][] = [
     ["24a509703b1149baad8cefd5c10cd2ad.txt", "IndexNow の所有確認用の鍵ファイル。検索エンジンがこの名前の URL を直接取りに来る（`scripts/lib/indexnow.js` の KEY と同じ名前）"],
     ["email/hero-opera-garnier.jpg", "確認コードのメール（Cognito の CustomMessage トリガー、`api/src/customMessage.ts` の `PHOTO_URL`）が公開の URL で読む。api/ はこの試験の探す場所に入っていない（`api/src/__tests__/customMessage.test.ts` がファイルの在ることを見る）"],
     ["licenses/ShipporiMinchoB1-OFL.txt", "Shippori Mincho B1 のライセンス全文をリポジトリに保管するため。フッターには表示せず、ライセンス文書として保持する"],
+    ["licenses/flag-icons-LICENSE.txt", "国旗（`public/flags/`・flag-icons・MIT）のライセンス全文。MIT は著作権の表示と文面を一緒に配ることが条件"],
 ];
 
 function listPublic(dir = PUBLIC_DIR): string[] {
@@ -111,6 +114,9 @@ const BADGE_ASSETS = new Set([
     ...(["iris", "plate"] as const).flatMap((st) => [proMarkImage(st, 20), proMarkImage(st, 12)]),
 ].filter((p): p is string => p !== null).map((p) => p.replace(/^\//, "")));
 
+/** 国旗（`public/flags/`・2026-12-23）。名前は `flagSrc` が国の表の2文字から組み立てる。表に無い国の絵は孤児として残る */
+const FLAG_ASSETS = new Set(Object.values(COUNTRY_SHARD_KEYS).map((c) => flagSrc(c).replace(/^\//, "")));
+
 describe("public/ に置いたものは全部配信される", () => {
     const files = listPublic();
     const allowed = new Map(ALLOWED);
@@ -133,7 +139,7 @@ describe("public/ に置いたものは全部配信される", () => {
     });
 
     it("参照が無いファイルは、理由つきで一覧にある", () => {
-        const orphans = files.filter((f) => !allowed.has(f) && !isDerivedThumb(f) && !BADGE_ASSETS.has(f) && !referenced(f));
+        const orphans = files.filter((f) => !allowed.has(f) && !isDerivedThumb(f) && !BADGE_ASSETS.has(f) && !FLAG_ASSETS.has(f) && !referenced(f));
         expect(orphans, `参照0のまま配信されている: ${orphans.join(", ")}`).toEqual([]);
         // 観光スポットの写真（public/images/spots）が束ごとに増える（3,500枚超）ので、
         // 混んだ機械では既定の5秒を超えることがある（2026-11-15: 検査が重なって6.1秒）
