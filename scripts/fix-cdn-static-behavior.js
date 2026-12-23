@@ -16,14 +16,19 @@
  * 🔴 **画像も外す（2026-12-23）。** `/images` などは既定の動作のままで、画像の多い頁で 503 が出ていた。本番の海外の頁を
  * 開いて数えると、220 の要求のうち 63 が `LambdaLimitExceeded`（写真と国旗が割れる）。県の一覧と `/spots` でも出ていた。
  *
+ * 🔴 **アプリ向けのデータも外す（2026-12-23）。** アプリは観光スポットの束（`/app/data/spot-feed/<区分>.json`）を
+ * 要る分だけ同時に読む。本番で 133 個を同時に取ると 82 個が同じ 503 だった（すぐもう一度で 61 個。控えに乗っていても
+ * viewer-request は毎回動く）。中身は拡張子つきの JSON だけで、頁の書き換えは要らない。`/app` の頁を将来作っても
+ * 巻き込まないよう、`/app/data/*` だけを外す。
+ *
  * 既定はドライラン。--apply を付けたときだけ変更する。冪等（既にあれば何もしない）。
  */
 
 const { requireEnv } = require("./lib/env");
 
 const REGION = "ap-northeast-1";
-/** エッジの処理が要らない、中身が画像・CSS・JS だけの置き場所 */
-const PATH_PATTERNS = ["/_next/static/*", "/images/*", "/flags/*", "/badges/*"];
+/** エッジの処理が要らない置き場所。中身は CSS・JS・画像と、アプリ向けのデータ（JSON）だけ */
+const PATH_PATTERNS = ["/_next/static/*", "/images/*", "/flags/*", "/badges/*", "/app/data/*"];
 
 /** 既定の動作をひな型に、Lambda@Edge だけ外した専用の動作を作る（他の設定は引き継ぐ） */
 function buildStaticBehavior(defaultBehavior, pattern) {
