@@ -4,8 +4,10 @@ import { createRequire } from "node:module";
 
 const { PATH_PATTERNS, planBehaviors } = createRequire(import.meta.url)("../fix-cdn-static-behavior.js");
 
-const edge = { Quantity: 1, Items: [{ EventType: "viewer-request", LambdaFunctionARN: "arn:x" }] };
-const none = { Quantity: 0, Items: [] };
+// 2つを同じ型にする。`none` の Items を never[] と読ませると、付け直す試験が型で落ちる
+type Associations = { Quantity: number; Items: { EventType: string; LambdaFunctionARN: string }[] };
+const edge: Associations = { Quantity: 1, Items: [{ EventType: "viewer-request", LambdaFunctionARN: "arn:x" }] };
+const none: Associations = { Quantity: 0, Items: [] };
 const base = { TargetOriginId: "site", CachePolicyId: "p", Compress: true };
 const cfg = () => ({
     DefaultCacheBehavior: { ...base, LambdaFunctionAssociations: edge, FunctionAssociations: none },
