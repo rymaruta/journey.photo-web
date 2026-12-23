@@ -99,7 +99,10 @@ describe("SpotTopicPage", () => {
         const el = await SpotAreaPage({ params: Promise.resolve({ area: "overseas" }) });
         const { container } = render(el);
         expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("海外の観光スポット");
-        expect(container.querySelectorAll("ul.grid")).toHaveLength(0);
+        // 2026-12-23: 国の札（写真と国旗）が並ぶ。スポットのカード（名前が h2）は積まない
+        expect(container.querySelectorAll("a h2")).toHaveLength(0);
+        expect(within(screen.getByTestId("country-tiles")).getAllByRole("heading", { level: 3 }).map((h) => h.textContent))
+            .toEqual(["ヨーロッパ", "アジア", "北米と中南米", "オセアニア", "中東とアフリカ"]);
         const fr = container.querySelector('a[href="/spots/area/overseas/fr"]');
         expect(fr?.textContent).toContain(String(countryView("fr")!.cards.length));
         // 県の頁はこれまでどおりスポットの一覧
