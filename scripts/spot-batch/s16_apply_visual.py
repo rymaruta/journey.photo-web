@@ -7,7 +7,7 @@
 - overrides*.json は手で決めたもの: {"<spotId>": {"exclude": [{"i": 2, "reason": "…"}], "cover": null, "note": "…"}}
   （例: 写真の場所を確かめられない・空からの写真でないと言い切れない）
 - 外した写真は content/spot-samples-excluded.json に理由つきで足す（次に集め直しても戻らない）
-- 何度流しても同じ結果（content/spot-samples.json は develop の版から作り直す）
+- 何度流しても同じ結果（content/spot-samples.json は develop の版から作り直す。前の束の枝に積むときは SPOT_BASE_REF に前の束の枝を渡す）
 """
 import glob
 import json
@@ -26,7 +26,7 @@ def show(p):
     # 2026-12-07: 続けて2つの作業用フォルダ（p1 と p2）を流すときは S16_BASE=work で、作業ツリーの今の確定ファイルを土台にする
     if os.environ.get("S16_BASE") == "work":
         return json.load(open(os.path.join(PG, p), encoding="utf-8"))
-    return json.loads(subprocess.run(["git", "-C", PG, "show", "origin/develop:" + p], capture_output=True, text=True, check=True).stdout)
+    return json.loads(subprocess.run(["git", "-C", PG, "show", os.environ.get("SPOT_BASE_REF", "origin/develop") + ":" + p], capture_output=True, text=True, check=True).stdout)
 
 
 OUT = show("content/spot-samples.json")

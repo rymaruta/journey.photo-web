@@ -29,7 +29,8 @@ def show(ref):
     return json.loads(subprocess.run(["git", "-C", PG, "show", ref + ":content/spots.json"], capture_output=True, text=True, check=True).stdout)
 
 
-spots = show("origin/develop")
+BASE = os.environ.get("SPOT_BASE_REF", "origin/develop")  # 前の束の枝に積むときは、その枝
+spots = show(BASE)
 try:
     _have = {s["spotId"] for s in spots}
     _extra = [s for s in show("origin/main") if s["spotId"] not in _have]
@@ -37,7 +38,7 @@ try:
     print("main にだけある行を重なりの材料に足した:", len(_extra))
 except Exception as e:  # noqa: BLE001
     print("main の台帳を読めなかった（develop だけで進める）:", e)
-img = json.loads(subprocess.run(["git", "-C", PG, "show", "origin/develop:content/spot-images.json"], capture_output=True, text=True, check=True).stdout)
+img = json.loads(subprocess.run(["git", "-C", PG, "show", BASE + ":content/spot-images.json"], capture_output=True, text=True, check=True).stdout)
 save("ledger_base.json", spots, indent=None)
 
 qids = set()
