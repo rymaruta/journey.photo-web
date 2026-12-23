@@ -399,6 +399,47 @@ describe("観光スポット台帳（content/spots.json）", () => {
     });
 
     /**
+     * **東経と西経・北緯と南緯の取り違えを見張る**（2026-12-23）。
+     *
+     * ブルク劇場（オーストリア・ウィーン）の経度が `-16.36`（正しくは `16.36`）になっていて、
+     * 日の出と日の入りの時刻が約2時間ずれて出ていた。形も丸めも正しいので、上の検査は通っていた。
+     *
+     * 国の中央値から 20 度より離れていて、**符号を逆にすると 8 度以内に入る**行だけを落とす。
+     * 離れた海外領土（ピトケアン島・フランス領ポリネシアなど）は、逆にしても近づかないので当たらない。
+     */
+    it("海外の座標の符号が逆になっていない（国の中央値から離れ、逆にすると近づく行が無い）", () => {
+        const FAR = 20, NEAR = 8, MIN_ROWS = 5;
+        const median = (values: number[]) => {
+            const v = [...values].sort((a, b) => a - b);
+            const m = Math.floor(v.length / 2);
+            return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+        };
+        const byCountry = new Map<string, Spot[]>();
+        for (const s of SPOTS) {
+            const country = s.region?.country;
+            if (s.status !== "published" || !s.coords || !country || country === "日本") continue;
+            byCountry.set(country, [...(byCountry.get(country) ?? []), s]);
+        }
+        const measured = [...byCountry].filter(([, rows]) => rows.length >= MIN_ROWS);
+        // 数える国が無いと、この検査は何も見ないまま緑になる
+        expect(measured.length, "5件以上ある国が少なすぎる（台帳の読み方が変わっていないか）").toBeGreaterThan(30);
+
+        const bad: string[] = [];
+        for (const [country, rows] of measured) {
+            for (const axis of ["lat", "lng"] as const) {
+                const mid = median(rows.map((s) => s.coords![axis]));
+                for (const s of rows) {
+                    const v = s.coords![axis];
+                    if (Math.abs(v - mid) > FAR && Math.abs(-v - mid) <= NEAR) {
+                        bad.push(`${country}「${s.name}」(${s.slug}): ${s.coords!.lat},${s.coords!.lng} の ${axis} は符号が逆（国の中央値 ${mid}）`);
+                    }
+                }
+            }
+        }
+        expect(bad, "座標の符号が逆の行がある").toEqual([]);
+    });
+
+    /**
      * 🔴 **出典は「どの項目の裏付けか」まで持つ。**
      *
      * `field` の綴りが間違っていると `sourcesFor` が拾えず、
