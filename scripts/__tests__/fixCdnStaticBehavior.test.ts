@@ -9,6 +9,13 @@ type Associations = { Quantity: number; Items: { EventType: string; LambdaFuncti
 const edge: Associations = { Quantity: 1, Items: [{ EventType: "viewer-request", LambdaFunctionARN: "arn:x" }] };
 const none: Associations = { Quantity: 0, Items: [] };
 const base = { TargetOriginId: "site", CachePolicyId: "p", Compress: true };
+
+/** 頁（`page.*`）の URL の、最初の区切りまでの名前。グループ（丸かっこ）と並行の枠（@）は URL に出ないので飛ばす */
+function pageRoots(paths: string[]): string[] {
+    return paths
+        .filter((p) => /(^|[\\/])page\.(tsx|ts|jsx|js|mdx)$/.test(p))
+        .map((p) => p.split(/[\\/]/).slice(0, -1).filter((seg) => !/^\(.*\)$/.test(seg) && !seg.startsWith("@"))[0] ?? "");
+}
 const cfg = () => ({
     DefaultCacheBehavior: { ...base, LambdaFunctionAssociations: edge, FunctionAssociations: none },
     CacheBehaviors: { Quantity: 3, Items: [
@@ -52,5 +59,17 @@ describe("画像と CSS/JS からエッジの処理を外す", () => {
             expect(files.length, p).toBeGreaterThan(0);
             expect(files.filter((f) => !/\.(jpg|webp|svg|png|avif)$/.test(f.name)).map((f) => f.name), p).toEqual([]);
         }
+    });
+
+    // 同じ名前で始まる頁を作ると、その頁は既定の動作を通らなくなり、拡張子の無い URL が 404 になる
+    it("同じ名前で始まる頁を app に作っていない", () => {
+        const roots = PATH_PATTERNS.map((p: string) => p.split("/")[1]).filter((seg: string) => seg !== "_next");
+        expect(roots).toContain("badges");
+        const pages = pageRoots(readdirSync("app", { recursive: true, encoding: "utf8" }));
+        expect(pages.length).toBeGreaterThan(50);
+        expect(pages.filter((seg) => roots.includes(seg))).toEqual([]);
+        // 見張りが見ている形: グループの中の頁も拾う。途中の名前（/user/badges）と、頁でないファイルは拾わない
+        expect(pageRoots(["badges/[id]/page.tsx", "(site)/flags/page.tsx", "user/badges/page.tsx", "images/a.json/route.ts"]))
+            .toEqual(["badges", "flags", "user"]);
     });
 });
