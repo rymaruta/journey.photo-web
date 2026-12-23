@@ -2,6 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ROUTES } from "@/lib/routes";
+import { currentUnsavedWork } from "@/lib/utils/unsavedWork";
 
 // 左上の「戻る」が、書きかけの自己紹介を何も聞かずに消してホームへ行っていた（2026-12-21）。
 // 写真の編集と同じ確かめを出し、行き先は自分のプロフィールにする。
@@ -93,5 +94,17 @@ describe("/user/profile: 書きかけのまま戻る", () => {
         expect(fireEvent.click(screen.getByRole("link", { name: /^設定/ }))).toBe(false);
         fireEvent.click(await screen.findByRole("button", { name: "保存せずに進む" }));
         expect(mockPush).toHaveBeenCalledWith(ROUTES.SETTINGS);
+    });
+
+    // 下のタブの「投稿」からストーリーを選ぶときも、同じ判定で聞く（`PostSheet`）
+    it("書きかけがある間だけ、画面の外へ知らせる", async () => {
+        const bio = await loaded();
+        expect(currentUnsavedWork()).toBeNull();
+        fireEvent.change(bio, { target: { value: "旅の記録" } });
+        expect(currentUnsavedWork(), "打ちかけがあるのに知らせていない").toBe("edits");
+        fireEvent.change(bio, { target: { value: "こんにちは" } });
+        expect(currentUnsavedWork(), "元に戻したのに知らせたまま").toBeNull();
+        fireEvent.click(screen.getAllByRole("button", { name: "削除" })[0]);
+        expect(currentUnsavedWork(), "曲を外したのに知らせていない").toBe("edits");
     });
 });
