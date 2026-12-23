@@ -26,14 +26,14 @@ describe("spot-photo-links.json", () => {
         expect(linksRoute.dynamic).toBe("force-static");
     });
 
-    it("形は {v:1, links:{写真 id: 観光スポット id}}。本番の 48枚で 16件", async () => {
+    it("形は {v:1, links:{写真 id: 観光スポット id}}。本番の 48枚で 17件（2026-12-23 に サーリセルカ が増えた）", async () => {
         photos.list = PROD48;
         const res = await linksRoute.GET();
         expect(res.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
         const body = await res.json() as { v: number; links: Record<string, string> };
         expect(Object.keys(body).sort()).toEqual(["links", "v"]);
         expect(body.v).toBe(1);
-        expect(Object.keys(body.links)).toHaveLength(16);
+        expect(Object.keys(body.links)).toHaveLength(17);
         for (const [photo, spot] of Object.entries(body.links)) {
             expect(typeof photo).toBe("string");
             expect(spot).toMatch(/^sp_[0-9a-f]{12}$/);
