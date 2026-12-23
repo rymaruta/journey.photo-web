@@ -199,6 +199,8 @@ export type TopicLink = {
     href: string; label: string; labelEn?: string; count: number;
     /** 構造化データ（`ItemList`）での名前。無ければ「<label>の撮影スポット」。リンクが1件のスポットへ直に行くときだけ持つ */
     itemName?: string;
+    /** 国の頁へのリンクの国旗（ISO の2文字・`CountryFlag`）。国のリンクだけが持つ */
+    flag?: string;
 };
 
 /** 頁の中身（`SpotTopicPage` が描く） */
@@ -1073,11 +1075,11 @@ const seasonLink = (t: SeasonTopic): TopicLink => ({
  * 1件しかない国の頁は、押してもその1件へもう一度押す行き止まり同然なので、直に行くほうが手数も1回少ない。
  * 国の頁そのものは建てたまま（スポットの頁のパンくずから行ける）
  */
-const countryLink = (t: CountryTopic): TopicLink => {
+export const countryLink = (t: CountryTopic): TopicLink => {
     const only = t.spots.length < MIN_INDEXABLE_COUNTRY && t.spots.length === 1 ? t.spots[0] : undefined;
     return only
-        ? { ...link(`/spots/${only.slug}`, t.name, 1), labelEn: countryEn(t.code), itemName: only.name }
-        : { ...link(ROUTES.SPOT_COUNTRY(t.code), t.name, t.spots.length), labelEn: countryEn(t.code) };
+        ? { ...link(`/spots/${only.slug}`, t.name, 1), labelEn: countryEn(t.code), itemName: only.name, flag: t.code }
+        : { ...link(ROUTES.SPOT_COUNTRY(t.code), t.name, t.spots.length), labelEn: countryEn(t.code), flag: t.code };
 };
 const OVERSEAS_CRUMB = () => ({ name: OVERSEAS_NAME, nameEn: "Outside Japan", href: ROUTES.SPOT_AREA(OVERSEAS_SLUG) });
 

@@ -19,6 +19,9 @@ import { topicStructuredData } from "@/lib/data/spotTopics";
 import { ROUTES } from "@/lib/routes";
 import { TopicChips, TopicCards, Lang } from "./SpotTopicLists";
 import SectionHead from "./SectionHead";
+import CountryFlag from "./CountryFlag";
+import CountryTiles from "./CountryTiles";
+import type { OverseasCountries } from "@/lib/data/overseasCountries";
 
 
 /** JSON-LD を `<script>` に埋める形（`SpotGuidePage.tsx` と同じ。`</script>` で閉じられないように） */
@@ -27,7 +30,13 @@ const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").
 /**
  * 眉は日本語と英語の組（2026-12-02 判断: 日本語の表示で英字の眉を出さない。以前は「Photo spots · Autumn foliage」を大文字で出していた）
  */
-export default function SpotTopicPage({ view, eyebrow }: { view: TopicView; eyebrow: string | { ja: string; en: string } }) {
+export default function SpotTopicPage({ view, eyebrow, flag, countries }: {
+    view: TopicView; eyebrow: string | { ja: string; en: string };
+    /** 見出しの左の国旗（国の頁・ISO の2文字）。見出しの文字は変えない */
+    flag?: string;
+    /** 海外の頁の国の札。渡すと、関連の先頭（「国と地域で探す」）のリンクの並びを写真と国旗の札にする */
+    countries?: OverseasCountries;
+}) {
     const { breadcrumb, itemList } = topicStructuredData(view);
     return (
         <>
@@ -47,7 +56,10 @@ export default function SpotTopicPage({ view, eyebrow }: { view: TopicView; eyeb
                     ))}
                 </nav>
                 <p aria-hidden className="m-0 mb-1.5 eyebrow text-accent">{typeof eyebrow === "string" ? eyebrow : <Lang ja={eyebrow.ja} en={eyebrow.en} />}</p>
-                <h1 className="font-serif text-4xl font-bold m-0 wrap-anywhere" data-testid="spots-title"><Lang ja={view.heading} en={view.headingEn} /></h1>
+                <div className="flex items-center gap-3 sm:gap-4">
+                    {flag && <CountryFlag code={flag} width={60} eager />}
+                    <h1 className="font-serif text-4xl font-bold m-0 min-w-0 wrap-anywhere [word-break:auto-phrase]" data-testid="spots-title"><Lang ja={view.heading} en={view.headingEn} /></h1>
+                </div>
                 {view.intro && (
                     <p className={`m-0 mt-2 ${view.placeLink ? "mb-1" : "mb-6"} text-text-2 max-w-3xl`} style={{ fontSize: "15px", lineHeight: "24px" }}>{view.intro}</p>
                 )}
@@ -69,7 +81,7 @@ export default function SpotTopicPage({ view, eyebrow }: { view: TopicView; eyeb
                 {view.related.map((g, i) => (
                     <section key={g.heading} className="mb-7">
                         <SectionHead id={`topic-related-${i}`} title={<Lang ja={g.heading} en={g.headingEn} />} />
-                        <TopicChips links={g.links} />
+                        {i === 0 && countries ? <CountryTiles countries={countries} /> : <TopicChips links={g.links} />}
                     </section>
                 ))}
             </main>

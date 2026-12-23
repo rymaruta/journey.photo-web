@@ -16,28 +16,9 @@
 //   どのハブ（県・国・テーマ・季節）からもリンクされておらず、ここが唯一の入口になるため。
 //   `noindex, follow` の頁へのリンクは評価の面では弱いが、利用者の入口としては要る（3本・全体の約3%）
 
+import { groupByContinent } from "./continents";
 import { spotAreas, topSpotsByArea, type AreaTopSpot } from "./spotLink";
 import { countryTopics } from "./spotTopics";
-
-/** 大陸の分け。並びはこの順（国は件数の多い順のまま）。表に無い国は最後の「その他の国と地域」に落とす */
-export const CONTINENTS: ReadonlyArray<{ key: string; name: string; codes: readonly string[] }> = [
-    { key: "europe", name: "ヨーロッパ", codes: [
-        "fr", "es", "fi", "it", "de", "cz", "ch", "gr", "gb", "nl", "pt", "hr", "va", "at",
-        "is", "no", "dk", "se", "ie", "hu", "pl", "be", "si", "ge",
-        // 2026-12-22: 海外の第13束で足した国（アルメニアはジョージアと同じ組に置く）
-        "ro", "bg", "lt", "ee", "ba", "mt", "rs", "lv", "am", "me", "sk", "lu", "mc",
-    ] },
-    { key: "asia", name: "アジア", codes: [
-        "tw", "kr", "th", "vn", "sg", "hk", "mo", "cn", "id", "my", "in", "lk", "kh", "ph", "la", "mm", "mn", "uz", "np",
-        "bn", "bt",
-    ] },
-    { key: "americas", name: "北米と中南米", codes: ["us", "ca", "mx", "pe", "ar", "br", "cl", "bo", "cu", "cr"] },
-    { key: "oceania", name: "オセアニア", codes: ["au", "nz", "pw", "fj"] },
-    { key: "mea", name: "中東とアフリカ", codes: ["tr", "jo", "ae", "ma", "eg", "ir", "zw", "za", "ke", "tz", "tn", "na", "mu"] },
-];
-
-/** 表に無い国が出たときの置き場（リンクを落とさない。`homeSpotEntry.test.ts` が空であることを見張る） */
-export const OTHER_CONTINENT_NAME = "その他の国と地域";
 
 /** 県のスラッグと件数（国内・北から南） */
 export type HomeAreaRow = readonly [slug: string, count: number];
@@ -52,20 +33,11 @@ export function homeSpotEntryData(): HomeSpotEntryData {
     // 国内は都道府県だけ（`region` が `null` の海外の一括の区画は国の側で出す）
     const areas = spotAreas().filter((a) => a.region !== null).map((a): HomeAreaRow => [a.slug, a.count]);
 
-    const byCode = new Map(countryTopics().map((c) => [c.code, c]));
-    const placed = new Set<string>();
-    const continents: HomeSpotEntryData["continents"] = [];
-    for (const k of CONTINENTS) {
-        // 国の並びは `countryTopics`（件数の多い順・同数は名前の順）のまま
-        const countries = [...byCode.values()]
-            .filter((c) => k.codes.includes(c.code))
-            .map((c): HomeCountryRow => [c.code, c.name, c.spots.length]);
-        countries.forEach((c) => placed.add(c[0]));
-        if (countries.length > 0) continents.push({ name: k.name, countries });
-    }
-    const rest = [...byCode.values()].filter((c) => !placed.has(c.code))
-        .map((c): HomeCountryRow => [c.code, c.name, c.spots.length]);
-    if (rest.length > 0) continents.push({ name: OTHER_CONTINENT_NAME, countries: rest });
+    // 国の並びは `countryTopics`（件数の多い順・同数は名前の順）のまま
+    const continents = groupByContinent(countryTopics()).map((g) => ({
+        name: g.name,
+        countries: g.countries.map((c): HomeCountryRow => [c.code, c.name, c.spots.length]),
+    }));
     return { areas, continents };
 }
 

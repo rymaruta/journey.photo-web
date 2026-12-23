@@ -11,6 +11,7 @@ import { isPublished } from "../utils/spotGuide";
 import { OVERSEAS_SLUG } from "./prefectures";
 import { ROUTES } from "../routes";
 import { spotAreas, visibleSpotsInArea } from "./spotLink";
+import { countryCover } from "./countryCovers";
 import { countryTopics, countryEn, homeSeasonalSpots, topicCardCover, type TopicCredit, type HomeSeasonal } from "./spotTopics";
 
 /**
@@ -48,7 +49,7 @@ export const COUNTRY_TILES = 11;
 export const SEASON_SHELF = 8;
 
 /**
- * 県・国の代表写真に選ぶ1件。**県の頁の並び（台帳の順）で、公開済みかつ写真のあるもの**を先に
+ * 県の代表写真に選ぶ1件（国は `countryCover`）。**県の頁の並び（台帳の順）で、公開済みかつ写真のあるもの**を先に
  * （`topSpotsByArea` と同じ順位の付け方）。写真が1枚も無ければ `null`
  */
 function representative(spots: readonly Spot[]): { spot: Spot; cover: NonNullable<ReturnType<typeof topicCardCover>> } | null {
@@ -94,7 +95,7 @@ export function spotIndexPhotos(now: Date = new Date(), spots: readonly Spot[] =
 
     const all = countryTopics(spots);
     const countries: CountryTile[] = all.slice(0, COUNTRY_TILES).map((c) => {
-        const r = representative(c.spots);
+        const r = countryCover(c.code, c.spots);
         return {
             code: c.code, name: c.name, nameEn: countryEn(c.code), href: ROUTES.SPOT_COUNTRY(c.code), count: c.spots.length,
             cover: r ? tile(r.spot.slug, r.spot.name, r.cover) : null,
