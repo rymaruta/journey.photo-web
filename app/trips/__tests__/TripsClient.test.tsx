@@ -1,3 +1,4 @@
+import { currentUnsavedWork } from "../../../lib/utils/unsavedWork";
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
@@ -408,6 +409,21 @@ describe("保存していない日程を、黙って消さない", () => {
         expect(hooks.trips.create).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
         await waitFor(() => expect(hooks.trips.create).toHaveBeenCalledWith("北欧の冬"));
+    });
+
+    // 下のタブの「投稿」からストーリーを選ぶときも、同じ判定で聞く（`PostSheet`）
+    it("書きかけがある間だけ、画面の外へ知らせる", () => {
+        const { unmount } = openAndEdit();
+        expect(currentUnsavedWork()).toBe("edits");
+        // 画面に居るまま捨てたら、知らせも消える
+        fireEvent.click(toggle("a"));
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに閉じる" }));
+        expect(currentUnsavedWork()).toBeNull();
+        fireEvent.click(toggle("a"));
+        fireEvent.click(screen.getByRole("button", { name: /日を追加/ }));
+        expect(currentUnsavedWork()).toBe("edits");
+        unmount();
+        expect(currentUnsavedWork()).toBeNull();
     });
 
     it("場所のリンクで離れる前にも聞く", () => {

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { UPLOAD_FAILED_MESSAGE } from "../errorText";
+import { currentUnsavedWork } from "../../../../lib/utils/unsavedWork";
 
 // **アップロード中に止める手段が無かった。**
 // 押している間は公開も下書き保存も `disabled={uploading}` で、しかも
@@ -129,6 +130,8 @@ describe("アップロード中にやめる", () => {
 
         await userEvent.click(publish);
         expect(await screen.findByRole("button", { name: "やめる" }), "止める手段が無い").toBeInTheDocument();
+        // 下のタブの「投稿」からも離れさせない（`PostSheet`）
+        expect(currentUnsavedWork()).toBe("uploading");
     });
 
     it("押したら S3 への PUT を中断し、上げかけた実体を捨てる", async () => {

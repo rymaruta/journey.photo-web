@@ -1,3 +1,4 @@
+import { currentUnsavedWork } from "../../../../lib/utils/unsavedWork";
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
@@ -149,6 +150,20 @@ describe("投稿作成画面: 未完了投稿の終了確認", () => {
         } finally {
             Reflect.deleteProperty(window, "confirm");
         }
+    });
+});
+
+// 下のタブの「投稿」からストーリーを選ぶときに聞くため（`PostSheet`）
+describe("投稿作成画面: 書きかけを画面の外へ知らせる", () => {
+    it("上げていない写真があるときだけ知らせる", async () => {
+        const { unmount } = render(<UploadPage />);
+        await screen.findByRole("heading", { name: "新規投稿" });
+        expect(currentUnsavedWork()).toBeNull();
+        unmount();
+        const utils = await withOnePhoto();
+        expect(currentUnsavedWork()).toBe("post");
+        utils.unmount();
+        expect(currentUnsavedWork()).toBeNull();
     });
 });
 

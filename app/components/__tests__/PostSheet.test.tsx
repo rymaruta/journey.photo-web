@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push }) }));
 
 import PostSheet from "../PostSheet";
 import { handOffStoryFile, onStoryFileHandoff, resetStoryHandoff, takeHandedStoryFile } from "../../../lib/utils/storyHandoff";
+import { currentUnsavedWork, useUnsavedWork, type UnsavedWork } from "../../../lib/utils/unsavedWork";
 import { FOCUSABLE } from "../../../lib/hooks/useFocusTrap";
 
 /** 開くボタン＋シート（本番の呼び方と同じく「開いている間だけマウント」） */
@@ -173,5 +174,110 @@ describe("PostSheet", () => {
         expect(dialog.querySelector("h2")?.className).toMatch(/text-\[20px\]/);
         expect(dialog.querySelectorAll(".text-\\[18px\\]").length).toBe(2);
         expect(dialog.querySelectorAll(".text-\\[14px\\]").length).toBe(2);
+    });
+});
+
+// 書きかけのある画面でストーリーを選ぶと、何も聞かずにホームへ移って書きかけが消えていた（2026-12-23）
+describe("PostSheet: 書きかけのある画面からストーリーを選ぶ", () => {
+    function Page({ work, storyBarHere = false }: { work: UnsavedWork | null; storyBarHere?: boolean }) {
+        useUnsavedWork(work);
+        return <Harness storyBarHere={storyBarHere} />;
+    }
+    const file = () => new File(["x"], "s.jpg", { type: "image/jpeg" });
+    const asking = (name = "保存していない変更があります") => screen.queryByRole("dialog", { name });
+
+    it("聞くまで移らず、写真も預けない", () => {
+        render(<Page work="edits" />);
+        openSheet();
+        pick(file());
+        expect(asking()).not.toBeNull();
+        expect(sheet(), "2択のシートと確認が重なっている").toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "編集を続ける" }));
+        expect(nav.push).not.toHaveBeenCalled();
+        expect(takeHandedStoryFile()).toBeNull();
+    });
+
+    it("「保存せずに進む」で、選んだ写真を持ってホームへ移る", () => {
+        render(<Page work="edits" />);
+        openSheet();
+        const f = file();
+        pick(f);
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
+        expect(nav.push.mock.calls).toEqual([["/"]]);
+        expect(takeHandedStoryFile()).toBe(f);
+        expect(asking()).toBeNull();
+    });
+
+    // 預けたままだと、あとでホームを開いたときに、やめたはずの下書きが突然開く
+    it.each([
+        ["「編集を続ける」", () => fireEvent.click(screen.getByRole("button", { name: "編集を続ける" }))],
+        ["Escape", () => fireEvent.keyDown(document, { key: "Escape" })],
+        ["戻る操作", () => fireEvent.popState(window)],
+    ])("%s で残り、写真は預けたままにしない", (_name, stay) => {
+        render(<Page work="edits" />);
+        const btn = trigger();
+        openSheet();
+        pick(file());
+        stay();
+        expect(asking()).toBeNull();
+        expect(sheet()).toBeNull();
+        expect(nav.push).not.toHaveBeenCalled();
+        expect(takeHandedStoryFile()).toBeNull();
+        expect(document.activeElement).toBe(btn);
+    });
+
+    // 投稿の画面は離れても書きかけを端末に控える（`uploadDraft`）ので、「失われます」とは言わない
+    it("上げていない写真があるときは、失われるとは言わずに聞く", () => {
+        render(<Page work="post" />);
+        openSheet();
+        pick(file());
+        const dialog = asking("投稿がまだ終わっていません");
+        expect(dialog).not.toBeNull();
+        expect(dialog!.textContent).not.toContain("失われ");
+        fireEvent.click(screen.getByRole("button", { name: "このまま進む" }));
+        expect(nav.push.mock.calls).toEqual([["/"]]);
+    });
+
+    it("上げている最中は、写真を選ぶ前に止める", () => {
+        const alert = vi.fn();
+        vi.stubGlobal("alert", alert);
+        const open = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+        try {
+            render(<Page work="uploading" />);
+            openSheet();
+            fireEvent.click(screen.getByRole("button", { name: /ストーリーを投稿/ }));
+            expect(alert).toHaveBeenCalledWith(expect.stringContaining("アップロード中です"));
+            expect(open).not.toHaveBeenCalled();
+            expect(nav.push).not.toHaveBeenCalled();
+        } finally {
+            open.mockRestore();
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it("書きかけが無ければ、聞かずに移る", () => {
+        render(<Page work={null} />);
+        openSheet();
+        pick(file());
+        expect(nav.push.mock.calls).toEqual([["/"]]);
+    });
+
+    it("移らない画面（バーが在る）では、書きかけがあっても聞かない", () => {
+        render(<Page work="edits" storyBarHere />);
+        openSheet();
+        pick(file());
+        expect(asking()).toBeNull();
+        expect(nav.push).not.toHaveBeenCalled();
+    });
+
+    it("書きかけの印は、保存したら消え、画面を離れても消える", () => {
+        const { rerender, unmount } = render(<Page work="edits" />);
+        expect(currentUnsavedWork()).toBe("edits");
+        rerender(<Page work={null} />);
+        expect(currentUnsavedWork()).toBeNull();
+        rerender(<Page work="post" />);
+        expect(currentUnsavedWork()).toBe("post");
+        unmount();
+        expect(currentUnsavedWork()).toBeNull();
     });
 });
