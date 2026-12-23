@@ -70,8 +70,10 @@ function SpotCard({ s, areaName, isJa }: { s: SpotIndexItem; areaName?: string; 
                         {where && <span className={s.stage === "review" ? "ml-1.5" : undefined}>{where}</span>}
                     </span>
                 )}
+                {/* 狭い画面で隠すのは `max-lg:hidden`。`hidden lg:block` だと `line-clamp-2` の `display: -webkit-box` を
+                    `display: block` が上書きして、PC で2行に収まらず3行から7行まで全文が出ていた（2026-12-23） */}
                 {s.summary && (
-                    <span className="hidden lg:block mt-1.5 text-text-2 line-clamp-2" data-testid="spot-card-summary"
+                    <span className="max-lg:hidden mt-1.5 text-text-2 line-clamp-2" data-testid="spot-card-summary"
                           style={{ fontSize: "13px", lineHeight: "20px" }}>{s.summary}</span>
                 )}
             </Link>

@@ -41,6 +41,17 @@ describe("県の頁のカードの写真", () => {
         expect(thumbs).toBeGreaterThan(0);
     });
 
+    // 2026-12-23: `lg:block` が `line-clamp-2` の `display: -webkit-box` を上書きし、PC で全文が出て札の高さが揃わなかった。
+    // 行を切る指定と、同じ要素の別の `display` の指定（`block`・`lg:block` など）は一緒に書けない
+    it("説明は2行で切る（行を切る指定を、別の display で消さない）。狭い画面では出さない", () => {
+        const items: SpotIndexItem[] = [{ slug: "a", name: "あ", region: "京都府 京都市", stage: "published", cover: null, summary: "説明の文。" }];
+        render(<LocaleProvider><SpotIndexClient spots={items} area={{ name: "京都府", nameEn: "Kyoto" }} /></LocaleProvider>);
+        const cls = screen.getByTestId("spot-card-summary").className.split(/\s+/);
+        expect(cls).toContain("line-clamp-2");
+        expect(cls).toContain("max-lg:hidden");
+        expect(cls.filter((c) => /^(?:[\w-]+:)*(?:block|inline|inline-block|flex|inline-flex|grid)$/.test(c))).toEqual([]);
+    });
+
     it("座標は運ばない（画面が読まない）", () => {
         const a = spotAreas()[0];
         for (const item of spotIndexItemsForArea(a.slug)) expect("coords" in item, item.slug).toBe(false);

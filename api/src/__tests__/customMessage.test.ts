@@ -97,6 +97,15 @@ describe("確認コードのメール（CustomMessage）", () => {
         }
     });
 
+    // 2026-12-23: メールアドレスの変更は Web の設定からもできる。「アプリの画面に」だと Web の人が入れる場所を探す
+    it("メールアドレスの確認は、Web でもアプリでも通じる言い方で、コードを入れる画面を言う", () => {
+        const text = verificationEmail("verifyEmail", "{####}").html.replace(/<[^>]+>/g, " ");
+        expect(text).toContain("メールアドレスを変える画面に、上の6桁のコードを入れてください。");
+        for (const k of ["signup", "reset", "verifyEmail"] as const) {
+            expect(verificationEmail(k, "{####}").html, k).not.toContain("アプリの画面");
+        }
+    });
+
     // 画像が出ない受信箱でも名前は文字で残る。写真には説明の文字を付ける
     it("名前は文字で、写真には alt がある", () => {
         const html = verificationEmail("signup", "1").html;
