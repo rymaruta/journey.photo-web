@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readdirSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { createRequire } from "node:module";
 
 const { PATH_PATTERNS, planBehaviors } = createRequire(import.meta.url)("../fix-cdn-static-behavior.js");
@@ -10,12 +11,14 @@ const edge: Associations = { Quantity: 1, Items: [{ EventType: "viewer-request",
 const none: Associations = { Quantity: 0, Items: [] };
 const base = { TargetOriginId: "site", CachePolicyId: "p", Compress: true };
 
-/** 頁（`page.*`）の URL の、最初の区切りまでの名前。グループ（丸かっこ）と並行の枠（@）は URL に出ないので飛ばす */
-function pageRoots(paths: string[]): string[] {
+/** 頁（`page.*`）の URL のパス（先頭の / は無し）。グループ（丸かっこ）と並行の枠（@）は URL に出ないので飛ばす */
+function pagePaths(paths: string[]): string[] {
     return paths
         .filter((p) => /(^|[\\/])page\.(tsx|ts|jsx|js|mdx)$/.test(p))
-        .map((p) => p.split(/[\\/]/).slice(0, -1).filter((seg) => !/^\(.*\)$/.test(seg) && !seg.startsWith("@"))[0] ?? "");
+        .map((p) => p.split(/[\\/]/).slice(0, -1).filter((seg) => !/^\(.*\)$/.test(seg) && !seg.startsWith("@")).join("/"));
 }
+/** 置き場所のうち、`public` に実体がある画像の分（`/_next/static` はビルドが作り、`/app/data` は経路が書き出す） */
+const IMAGE_PATTERNS = ["/images/*", "/flags/*", "/badges/*"];
 const cfg = () => ({
     DefaultCacheBehavior: { ...base, LambdaFunctionAssociations: edge, FunctionAssociations: none },
     CacheBehaviors: { Quantity: 3, Items: [
@@ -29,7 +32,7 @@ const cfg = () => ({
 describe("画像と CSS/JS からエッジの処理を外す", () => {
     it("画像の置き場所を足し、エッジの処理は付けない。元の設定は引き継ぐ", () => {
         const plan = planBehaviors(cfg());
-        expect(plan.added).toEqual(["/images/*", "/flags/*", "/badges/*"]);
+        expect(plan.added).toEqual(["/images/*", "/flags/*", "/badges/*", "/app/data/*"]);
         for (const b of plan.items.filter((x: { PathPattern: string }) => plan.added.includes(x.PathPattern))) {
             expect(b).toMatchObject({ ...base, LambdaFunctionAssociations: none, FunctionAssociations: none });
         }
@@ -53,23 +56,35 @@ describe("画像と CSS/JS からエッジの処理を外す", () => {
     });
 
     // 頁の置き場所を入れると、拡張子の無い URL の書き換えが効かず 404 になる
-    it("対象は public の中の、画像だけの置き場所", () => {
-        for (const p of PATH_PATTERNS.filter((x: string) => x !== "/_next/static/*")) {
+    it("画像の置き場所は、public の中の画像だけ", () => {
+        // 表に足した置き場所を、どの試験も見ていない、を作らない
+        expect([...PATH_PATTERNS].sort()).toEqual(["/_next/static/*", "/app/data/*", ...IMAGE_PATTERNS].sort());
+        for (const p of IMAGE_PATTERNS) {
             const files = readdirSync(`public${p.replace("/*", "")}`, { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
             expect(files.length, p).toBeGreaterThan(0);
             expect(files.filter((f) => !/\.(jpg|webp|svg|png|avif)$/.test(f.name)).map((f) => f.name), p).toEqual([]);
         }
     });
 
+    // アプリは束を同時に読む。本番で 133 個を同時に取ると 82 個が 503 だった（2026-12-23）
+    it("アプリ向けのデータの置き場所は、JSON を書き出す経路だけ", () => {
+        const dir = "app/app/data";
+        const files = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((p) => statSync(join(dir, p)).isFile());
+        expect(files.length).toBeGreaterThan(5);
+        // 名前に .json が付く経路（固定の名前）か、[file] で名前ごと決める経路。頁（page.*）やほかの物は置かない
+        expect(files.filter((p) => !/\.json[\\/]route\.ts$/.test(p) && !/[\\/]\[file\][\\/]route\.ts$/.test(p))).toEqual([]);
+    });
+
     // 同じ名前で始まる頁を作ると、その頁は既定の動作を通らなくなり、拡張子の無い URL が 404 になる
     it("同じ名前で始まる頁を app に作っていない", () => {
-        const roots = PATH_PATTERNS.map((p: string) => p.split("/")[1]).filter((seg: string) => seg !== "_next");
-        expect(roots).toContain("badges");
-        const pages = pageRoots(readdirSync("app", { recursive: true, encoding: "utf8" }));
+        const prefixes: string[] = PATH_PATTERNS.map((p: string) => p.replace(/^\//, "").replace(/\*$/, "")).filter((p: string) => !p.startsWith("_next/"));
+        expect(prefixes).toEqual(["images/", "flags/", "badges/", "app/data/"]);
+        const under = (pages: string[]) => pages.filter((u) => prefixes.some((pre) => `${u}/`.startsWith(pre)));
+        const pages = pagePaths(readdirSync("app", { recursive: true, encoding: "utf8" }));
         expect(pages.length).toBeGreaterThan(50);
-        expect(pages.filter((seg) => roots.includes(seg))).toEqual([]);
-        // 見張りが見ている形: グループの中の頁も拾う。途中の名前（/user/badges）と、頁でないファイルは拾わない
-        expect(pageRoots(["badges/[id]/page.tsx", "(site)/flags/page.tsx", "user/badges/page.tsx", "images/a.json/route.ts"]))
-            .toEqual(["badges", "flags", "user"]);
+        expect(under(pages)).toEqual([]);
+        // 見張りが見ている形: グループの中の頁も拾う。途中の名前（/user/badges）、頁でないファイル、/app そのものは拾わない
+        expect(under(pagePaths(["badges/[id]/page.tsx", "(site)/flags/page.tsx", "user/badges/page.tsx", "images/a.json/route.ts",
+            "app/data/x/page.tsx", "app/page.tsx"]))).toEqual(["badges/[id]", "flags", "app/data/x"]);
     });
 });

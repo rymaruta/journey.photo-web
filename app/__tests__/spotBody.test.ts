@@ -4,6 +4,7 @@ import type { Spot } from "../../lib/data/spots";
 import { buildSpotBodies, spotBodyJson, toSpotBody } from "../../lib/data/spotBody";
 import * as route from "../app/data/spots/[file]/route";
 import type { SpotSamplesFile } from "../../lib/data/spotSamples";
+import { visitFactSlugs, visitFactsFor, visitView, type FactsFile } from "../../lib/data/spotVisitFacts";
 
 /**
  * **アプリが撮影スポットの画面で読む本文（`/app/data/spots/<slug>.json`）の形を固定する。**
@@ -40,7 +41,7 @@ const AI = {
     aiCheck: { checkedAt: "2026-09-26", delegatedBy: "rymaruta", sources: [{ url: "https://ja.wikipedia.org/wiki/x", title: "Wikipedia「x」" }] },
 };
 const ALLOWED = ["spotId", "slug", "name", "coords", "country", "timeZone", "description", "highlights", "seasonalGuide", "timeOfDayGuide",
-    "compositionTips", "officialWebsiteUrl", "check", "samples"];
+    "compositionTips", "officialWebsiteUrl", "check", "samples", "visit"];
 
 describe("アプリ向けの本文", () => {
     it("下書きは作らない・公開の条件を満たさない行も作らない", () => {
@@ -113,6 +114,34 @@ describe("アプリ向けの本文", () => {
         expect(toSpotBody(spot("d"), file)).toBeUndefined();
     });
 
+    it("行く前に知りたい事実（visit）を足す: 1行ごとに出典を持ち、読んだ頁の一覧と委任者は運ばず、無ければ鍵ごと無い", () => {
+        const h = spot("h", HUMAN);
+        const SRC = { url: "https://example.lg.jp/kanko/access.html", title: "アクセス｜例の寺", readAt: "2026-12-23" };
+        const facts: FactsFile = { spots: { h: {
+            delegatedBy: "rymaruta", readPages: [SRC],
+            access: [{ ...SRC, mode: "train", text: "例の駅から歩いて5分" }],
+            // 出典の欠けた行と、期限のある行は運ばない（読み込みが落とす）
+            fees: [{ ...SRC, text: "大人500円" }, { ...SRC, url: "", text: "子ども200円" }, { ...SRC, text: "2026年は無料" }],
+        } } };
+        const body = toSpotBody(h, {}, facts)!;
+        expect(body.visit).toEqual({
+            access: [{ ...SRC, mode: "train", text: "例の駅から歩いて5分" }],
+            fees: [{ ...SRC, text: "大人500円" }],
+        });
+        const json = JSON.stringify(body);
+        expect(json).not.toContain("readPages");
+        expect(json).not.toContain("delegatedBy");
+        expect(json).not.toContain("rymaruta");
+        // 前からある鍵は変わらない（いまのアプリはこの鍵を知らないので読み飛ばす）
+        const without = toSpotBody(h, {}, { spots: {} })!;
+        expect("visit" in without).toBe(false);
+        const { visit: _v, ...rest } = body;
+        void _v;
+        expect(rest).toEqual(without);
+        // 下書きには付かない（本文ごと作らない）
+        expect(toSpotBody(spot("d"), {}, { spots: { d: facts.spots.h } })).toBeUndefined();
+    });
+
     it("route は force-static・知らない名前は出さない・同じ文字列を JSON で返す", async () => {
         ledger.spots = [spot("h", HUMAN), spot("a", AI), spot("d")];
         expect(route.dynamic).toBe("force-static");
@@ -147,6 +176,17 @@ describe("実際の台帳で作った本文", () => {
             expect(["human", "ai"], b.slug).toContain(b.check.kind);
             if (b.check.kind === "ai") expect(b.check.sources.length, b.slug).toBeGreaterThan(0);
         }
+    });
+
+    it("事実のファイルにある全件の本文に visit が入り、中身は Web の頁に渡すものと同じ", () => {
+        const bySlug = new Map(bodies.map((b) => [b.slug, b]));
+        const slugs = visitFactSlugs();
+        expect(slugs.length).toBeGreaterThan(0);
+        for (const slug of slugs) {
+            const facts = visitFactsFor(slug);
+            expect(bySlug.get(slug)?.visit, slug).toEqual(facts ? visitView(facts) : undefined);
+        }
+        expect(bodies.filter((b) => b.visit).length).toBe(slugs.filter((slug) => visitFactsFor(slug)).length);
     });
 
     it("1件の大きさが目安に収まり、`**` や製品名が無い", () => {
