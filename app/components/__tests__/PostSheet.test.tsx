@@ -19,14 +19,14 @@ import { handOffStoryFile, onStoryFileHandoff, resetStoryHandoff, takeHandedStor
 import { FOCUSABLE } from "../../../lib/hooks/useFocusTrap";
 
 /** 開くボタン＋シート（本番の呼び方と同じく「開いている間だけマウント」） */
-function Harness() {
+function Harness({ storyBarHere = true }: { storyBarHere?: boolean }) {
     const [open, setOpen] = React.useState(false);
     const ref = React.useRef<HTMLButtonElement | null>(null);
     const close = React.useCallback(() => setOpen(false), []);
     return (
         <>
             <button ref={ref} type="button" onClick={() => setOpen(true)}>ひらく</button>
-            {open && <PostSheet onClose={close} locale="ja" restoreRef={ref} />}
+            {open && <PostSheet onClose={close} locale="ja" restoreRef={ref} storyBarHere={() => storyBarHere} />}
         </>
     );
 }
@@ -79,6 +79,30 @@ describe("PostSheet", () => {
         expect(nav.push, "預けたのに画面を移している").not.toHaveBeenCalled();
         expect(takeHandedStoryFile(), "預けていない").toBe(file);
         expect(takeHandedStoryFile(), "2回取れる").toBeNull();
+    });
+
+    // 2026-12-23: 下のタブの「投稿」はどの頁でも開ける。マップや探すにはストーリーのバーが無いので、
+    // 預けるだけだと何も起きず、選んだ写真が消えたように見えた
+    it("「ストーリーを投稿」: バーの無い頁では、預けてホームへ移る", () => {
+        render(<Harness storyBarHere={false} />);
+        openSheet();
+        const file = new File(["x"], "s.jpg", { type: "image/jpeg" });
+        pick(file);
+        expect(nav.push.mock.calls).toEqual([["/"]]);
+        expect(takeHandedStoryFile(), "ホームのバーが受け取る分を預けていない").toBe(file);
+        expect(sheet()).toBeNull();
+    });
+
+    it("「ストーリーを投稿」: バーの無い頁の扱いでも、受け取り手が居ればその場で渡して移動しない", () => {
+        const got: File[] = [];
+        const off = onStoryFileHandoff((f) => got.push(f));
+        render(<Harness storyBarHere={false} />);
+        openSheet();
+        const file = new File(["x"], "s.jpg", { type: "image/jpeg" });
+        pick(file);
+        expect(got).toEqual([file]);
+        expect(nav.push).not.toHaveBeenCalled();
+        off();
     });
 
     it("受け渡しは1件だけ預かる（後から来た方が勝つ）", () => {
