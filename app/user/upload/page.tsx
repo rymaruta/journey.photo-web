@@ -20,6 +20,7 @@ import { saveUploadDraft, readUploadDraft, clearUploadDraft, allowUploadDraft, d
 import { ROUTES } from "../../../lib/routes";
 import { formatStoredDateTime } from "../../../lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
+import { uploadingAlert, useUnsavedWork } from "../../../lib/utils/unsavedWork";
 import { userFacingUploadError, UPLOAD_FAILED_MESSAGE } from "./errorText";
 import { CANCEL_DISCARD_WAIT_MS } from "./cancelWait";
 import { unstrippableMessage, gifRejectedLabel } from "../../../lib/utils/uploadRejection";
@@ -321,6 +322,8 @@ function UploadPageInner() {
         setTags((cur) => (hasTag(cur, themeTag) ? cur : toggleTag(cur, themeTag)));
     }, [themeTag]);
     const [uploading, setUploading] = useState(false);
+    // 下のタブの「投稿」からストーリーを選ぶと画面が移るので、書きかけがあることを知らせる
+    useUnsavedWork(uploading ? "uploading" : pendingWork ? "post" : null);
     /** 自動で選ぶための索引を読む（撮影地・題・説明のどれかが入ったら1回だけ。読めなければ選ばない） */
     const wantsAutoIndex = items.some((it) => !!(it.location || it.title || it.description));
     useEffect(() => {
@@ -1874,9 +1877,7 @@ function UploadPageInner() {
         // 送信中に画面を離れるとS3への転送と投稿保存が不整合になるため、
         // 中断ボタンの既存処理を使ってから閉じてもらう。
         if (uploading) {
-            window.alert(locale === "en"
-                ? "An upload is in progress. Stop the upload before leaving."
-                : "アップロード中です。先に「やめる」で中断してから閉じてください。");
+            window.alert(uploadingAlert(locale));
             return;
         }
         // iOS版と同様、未完了の投稿を誤って閉じないよう確認する。
