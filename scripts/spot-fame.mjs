@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+// scripts/spot-fame.mjs
+//
+// 観光スポットが「どれくらい知られた所か」を 1〜9 の段にして `content/spot-fame.json` に書く（2026-12-23）。
+// アプリの「AI に聞く」の並び（`AskSearch.richness`）のための印で、**サイトの画面には出さない**。
+// 索引（`/app/data/spot-feed/index.json`）の行の `fame` に載る（`lib/data/spotFeedShards.ts`）。
+//
+// 材料は `scripts/spot-batch/state/spot-wikipedias.json`（spotId → [Wikidata の番号, Wikipedia の言語版の数]）。
+// 数をそのまま並びに使えない理由と、直し方:
+//   1. 自治体（町・村・都市）は小さくても数が多い（フランスの小さな町が 60〜97）→ 0.4 倍・段は6まで
+//   2. 島 0.6 倍、山・湖・海岸・町並みなどの地名の類 0.75 倍（地理の記事は機械で作られた言語版が多い）
+//   3. 国で水準が違う（日本の上位1割は 12、イタリアは 60 前後）→ 国ごとの上位1割の線で 0.9〜2 倍にそろえる
+//   4. 番号の相手が違う行（「魚津 蜃気楼」は蜃気楼という現象の記事）→ `spot-fame-notes.json` の表で外す・直す
+// 最後に対数に近い目盛り（`STEPS`・隣との比が約 1.6）で段にする。1段目に届かない行は書かない。
+//
+// 使い方（ネットには出ない）:
+//   node scripts/spot-fame.mjs                        作り直す
+//   node scripts/spot-fame.mjs --add <数の表.json>    数を足してから作り直す（{ spotId: { qid, wikipedias } }）
+//   node scripts/spot-fame.mjs --top 50               作り直して、上から50件を出す
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const LEDGER_PATH = path.join(ROOT, "content", "spots.json");
+export const FAME_PATH = path.join(ROOT, "content", "spot-fame.json");
+export const COUNTS_PATH = path.join(ROOT, "scripts", "spot-batch", "state", "spot-wikipedias.json");
+export const NOTES_PATH = path.join(ROOT, "scripts", "spot-batch", "state", "spot-fame-notes.json");
+
+/** 直した数がこの値以上なら1段目・2段目…9段目 */
+export const STEPS = [3, 5, 8, 13, 21, 34, 55, 80, 120];
+/** 自治体の段の上限（首都や大都市は数がいくら多くても、名所と同じ段には置かない） */
+export const TOWN_MAX = 6;
+
+const TOWN = 0.4;
+const ISLAND = 0.6;
+const PLACE = 0.75;
+/** 大きな物の一部の行（駅の階段・神社の参道）。数は全体のもの */
+const PART = 0.5;
+
+/** 種類が地名・地形の行 */
+const PLACE_CATEGORIES = new Set([
+    "町並み", "街並み", "集落", "農村", "温泉街", "山岳", "火山", "高原", "湖沼", "湖", "池", "海岸", "岬", "湾", "海峡", "森林", "草原", "渓谷",
+]);
+const ISLAND_CATEGORIES = new Set(["島", "諸島"]);
+/** 遺跡や寺が主役で、今は町や村でもある所（ルンビニ・ハンピ）を自治体に数えない */
+const HERITAGE_CATEGORIES = new Set(["遺跡", "寺院", "史跡", "教会", "宮殿", "城", "城跡"]);
+const HERITAGE_WORDS = /古代|かつて|遺跡|聖地|世界遺産|仏教|生まれ|寺院/;
+
+/** 概要の1文目が「〜の町です」「〜の州都で、」の形か */
+const TOWN_SENTENCE =
+    /(都市|町|村|の街|古都|首都|州都|県都|県庁所在地|自治体|コミューン|集落|保養地|リゾート地|温泉地)(です|で、|で。|であり|とされ|、)/;
+/** 名前がこの字で終わる行は町ではない（「松本市と安曇野市で、」のような所在地の書き方を拾わない） */
+const NOT_TOWN_NAME =
+    /(湖|沼|池|山|岳|岬|島|島々|公苑|公園|宮殿|城|城塞|城跡|寺|修道院|教会|大聖堂|シナゴーグ|モスク|神社|大社|峠|橋|塔|博物館|美術館|広場|通り|大通り|ビーチ|遺跡|遺跡群|駅|館|地区|運河|ニューハウン|スコゥガル)$/;
+
+/** 町・村・都市そのものの行か */
+export function isTown(spot) {
+    const name = spot.name.replace(/（.*?）|\(.*?\)/g, "").trim();
+    if (NOT_TOWN_NAME.test(name)) return false;
+    const first = `${(spot.summary ?? "").replace(/（.*?）|\(.*?\)/g, "").split("。")[0]}。`.replace(/です。$/, "です");
+    if (!TOWN_SENTENCE.test(first)) return /[市町村]$/.test(name) && spot.category === "町並み";
+    return !(HERITAGE_CATEGORIES.has(spot.category) && HERITAGE_WORDS.test(first));
+}
+
+function factor(spot, note) {
+    if (note?.kind === "part") return PART;
+    if (note?.kind === "town" || (note?.kind !== "place" && isTown(spot))) return TOWN;
+    if (ISLAND_CATEGORIES.has(spot.category)) return ISLAND;
+    return PLACE_CATEGORIES.has(spot.category) ? PLACE : 1;
+}
+
+const countryOf = (spot) => spot.region?.country?.trim() || "日本";
+
+/** 国ごとの倍率。20行に満たない国は、線が1〜2行で決まってしまうのでそろえない */
+export function countryScale(rows) {
+    const by = new Map();
+    for (const r of rows) by.set(r.country, [...(by.get(r.country) ?? []), r.value]);
+    const line = (list) => list.sort((a, b) => a - b)[Math.floor(list.length * 0.9)];
+    const base = 50;
+    return new Map([...by].map(([c, list]) => [
+        c, list.length < 20 ? 1 : Math.min(2, Math.max(0.9, Math.sqrt(base / Math.max(1, line(list))))),
+    ]));
+}
+
+/**
+ * 純関数。台帳・数の表・直しの表から { spotId: 段 }（0 の行は無い）
+ * @returns {Record<string, number>}
+ */
+export function buildFame(spots, counts, notes) {
+    const rows = [];
+    for (const spot of spots) {
+        const note = notes[spot.spotId];
+        if (spot.status !== "published" || note?.kind === "drop") continue;
+        const n = note?.wikipedias ?? counts[spot.spotId]?.[1];
+        if (note?.kind === "fixed") { rows.push({ id: spot.spotId, fixed: note.fame }); continue; }
+        if (!n) continue;
+        const f = factor(spot, note);
+        rows.push({ id: spot.spotId, country: countryOf(spot), value: n * f, town: f === TOWN });
+    }
+    const scale = countryScale(rows.filter((r) => r.fixed === undefined));
+    /** @type {Record<string, number>} */
+    const out = {};
+    for (const r of rows.sort((a, b) => (a.id < b.id ? -1 : 1))) {
+        const value = r.value * (scale.get(r.country) ?? 1);
+        const step = r.fixed ?? STEPS.filter((s) => value >= s).length;
+        const fame = r.town ? Math.min(step, TOWN_MAX) : step;
+        if (fame > 0) out[r.id] = fame;
+    }
+    return out;
+}
+
+const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
+
+function main(argv) {
+    const spots = read(LEDGER_PATH);
+    const counts = fs.existsSync(COUNTS_PATH) ? read(COUNTS_PATH) : {};
+    const add = argv.indexOf("--add");
+    if (add >= 0) {
+        for (const [id, v] of Object.entries(read(argv[add + 1]))) counts[id] = [v.qid, v.wikipedias];
+        // 1行に1か所（差分を読めるように）
+        const lines = Object.keys(counts).sort().map((id) => ` ${JSON.stringify(id)}: ${JSON.stringify(counts[id])}`);
+        fs.writeFileSync(COUNTS_PATH, `{\n${lines.join(",\n")}\n}\n`);
+    }
+    const fame = buildFame(spots, counts, read(NOTES_PATH).spots);
+    fs.writeFileSync(FAME_PATH, `${JSON.stringify(fame, null, 2)}\n`);
+    const tally = Array(10).fill(0);
+    for (const v of Object.values(fame)) tally[v]++;
+    console.log(`書いた ${Object.keys(fame).length} 行 / 段ごと ${tally.slice(1).map((n, i) => `${i + 1}:${n}`).join(" ")}`);
+    const missing = spots.filter((s) => s.status === "published" && !counts[s.spotId]).length;
+    console.log(`数の無い公開行 ${missing}`);
+    const top = argv.indexOf("--top");
+    if (top >= 0) {
+        const byId = new Map(spots.map((s) => [s.spotId, s]));
+        for (const [id, v] of Object.entries(fame).sort((a, b) => b[1] - a[1]).slice(0, Number(argv[top + 1]))) {
+            console.log(v, byId.get(id).name, counts[id]?.[1] ?? "-");
+        }
+    }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2));

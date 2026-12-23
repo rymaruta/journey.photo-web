@@ -21,6 +21,7 @@ import { SPOTS, type Spot } from "./spots";
 import { SPOT_IMAGES, type SpotImage } from "./spotImages";
 import { buildSpotFeed, type SpotFeedItem } from "./spotFeed";
 import { prefectureByName } from "./prefectures";
+import fameTable from "@/content/spot-fame.json";
 import { spotPageHasEditorialPhotos } from "@/lib/server/spotPagePhotos";
 
 /** 索引の形の版。**形を互換なしに変えるときだけ上げる**（アプリは知らない版なら古い `spots.json` に戻る） */
@@ -171,6 +172,12 @@ export type SpotIndexRow = {
      * アプリの「最初の1枚」の誘いが、写真の並ぶ頁に誘わないために読む。**頁の写真の数え方（`spotPageEditorialPhotoCount`）と同じ関数**
      */
     pagePhotos?: true;
+    /**
+     * どれくらい知られた所か（1〜9・`content/spot-fame.json`・`scripts/spot-fame.mjs`）。2026-12-23。
+     * アプリの「AI に聞く」の並びのための印。**数の無い行と 0 の行は鍵ごと出さない**。
+     * 索引だけに載せる（詳細の区分に入れると、中身と指紋が変わって全端末が取り直す）
+     */
+    fame?: number;
 };
 
 /**
@@ -215,6 +222,8 @@ function compact<T extends object>(obj: T): T {
     return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
 }
 
+const SPOT_FAME: Readonly<Record<string, number>> = fameTable;
+
 /** 詳細の行（`toSpotFeedItem`）と台帳の行から、索引の行 */
 export function toSpotIndexRow(item: SpotFeedItem, spot: Spot | undefined): SpotIndexRow {
     const aliases = (spot?.aliases ?? []).map((a) => a.trim()).filter((a) => a);
@@ -233,6 +242,7 @@ export function toSpotIndexRow(item: SpotFeedItem, spot: Spot | undefined): Spot
         times: item.timeOfDayGuide?.length ? item.timeOfDayGuide.map((g) => g.time) : undefined,
         hasImage: item.image ? (true as const) : undefined,
         pagePhotos: spot && spotPageHasEditorialPhotos(spot) ? (true as const) : undefined,
+        fame: SPOT_FAME[item.spotId] || undefined,
     });
 }
 
