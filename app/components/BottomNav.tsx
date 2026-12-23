@@ -10,7 +10,7 @@ import {
     HomeIcon as HomeSolid, MagnifyingGlassIcon as SearchSolid,
     MapIcon as MapSolid, UserIcon as UserSolid,
 } from "@heroicons/react/24/solid";
-import { ROUTES } from "../../lib/routes";
+import { ROUTES, loginWithNext } from "../../lib/routes";
 import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
 import { useBottomBarHeight } from "../../lib/hooks/useBottomBarHeight";
@@ -228,10 +228,11 @@ export default function BottomNav() {
     const openPost = React.useCallback(() => {
         // **投稿できない人はログインへ。** タブは5つとも出したまま——
         // 中央が欠けるとバーの形が崩れる。権限が無い人の事情は
-        // `useMemberGate` が投稿画面で出す（同じ文言を2か所に書かない）
+        // `useMemberGate` が投稿画面で出す（同じ文言を2か所に書かない）。
+        // 来た理由（`upload`）も運ぶ——無いとログイン画面が投稿の説明ではなく汎用の1行を出す（2026-12-23）
         track("nav_click", { area: "tab", dest: "post" });
         if (!isAuthenticated) {
-            router.push(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.UPLOAD)}`);
+            router.push(loginWithNext(ROUTES.UPLOAD, "upload"));
             return;
         }
         setSheetOpen(true);

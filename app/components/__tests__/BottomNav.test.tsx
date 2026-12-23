@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROUTES } from "@/lib/routes";
+import { loginReason } from "@/lib/auth/loginVia";
 
 /**
  * 画面下の5つのタブ。
@@ -70,10 +71,16 @@ describe("画面下の5つのタブ", () => {
         expect(marked.map((a) => a.textContent)).toEqual(["マップ"]);
     });
 
-    it("未ログインだと、投稿はログインへ送る（戻り先つき）", () => {
+    // 2026-12-23: 来た理由（`via=upload`）を付けていなかったので、ログイン画面が投稿の説明ではなく
+    // 汎用の1行（いいね、コメント、投稿ができます）を出していた
+    it("未ログインだと、投稿はログインへ送る（戻り先と来た理由つき・ログイン画面は投稿の説明を出す）", () => {
         render(<BottomNav />);
         fireEvent.click(screen.getByRole("button", { name: "投稿" }));
-        expect(nav.push).toHaveBeenCalledWith(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.UPLOAD)}`);
+        expect(nav.push).toHaveBeenCalledTimes(1);
+        const to = new URL(String(nav.push.mock.calls[0][0]), "https://example.com");
+        expect(to.pathname).toBe(ROUTES.LOGIN);
+        expect(to.searchParams.get("next")).toBe(ROUTES.UPLOAD);
+        expect(loginReason(to.searchParams.get("via"))).toMatch(/^投稿にはログインが必要です。/);
         // シートは開かない
         expect(screen.queryByRole("dialog")).toBeNull();
     });

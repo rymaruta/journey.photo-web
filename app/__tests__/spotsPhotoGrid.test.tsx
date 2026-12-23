@@ -268,7 +268,8 @@ describe("写真が無い・読めない札", () => {
         expect(screen.queryByRole("link", { name: /あぶくま洞.*あぶくま洞/ })).toBeNull();
         expect(card.textContent).toContain("田村市");
         expect(card.textContent).not.toContain("福島県");
-        expect(screen.getByTestId("spot-card-summary").className).toContain("hidden lg:block");
+        // PC だけ（狭い画面で隠す）。`hidden lg:block` は2行で切る指定を消すので使わない（`spotAreaCards.test.tsx`）
+        expect(screen.getByTestId("spot-card-summary").className.split(/\s+/)).toContain("max-lg:hidden");
         expect(screen.getByTestId("credit-mark").getAttribute("href")).toBe("#photo-credit-abukuma");
         expect(empty.getAttribute("data-photo")).toBe("0");
         expect(empty.querySelector("img")).toBeNull();
