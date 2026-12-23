@@ -257,6 +257,12 @@ export default function BottomNav() {
     const [lastTab, setLastTab] = React.useState<TabKey | null>(routeTab);
     const current = nextTab(pathname, who, lastTab);
     if (current !== lastTab) setLastTab(current);
+    // ストーリーのバーが在るのは、ホームと自分の頁（`/users/<自分>`）だけ。`/user/…` も "me" だがバーは無い
+    // **聞かれた時の URL で答える**: `/users?id=自分` → `/users?id=他人` のリンクの移動では `profileId` が古いまま
+    const storyBarHere = () => {
+        const tab = activeTab(pathname, { ...who, profileId: new URLSearchParams(window.location.search).get("id") });
+        return tab === "home" || (tab === "me" && !pathname.startsWith("/user/"));
+    };
     const me = isAuthenticated && userId ? ROUTES.USER_PROFILE(userId) : ROUTES.LOGIN;
 
     // **未ログインの人には「ログイン」と書く**（2026-11-09 owner「任せる」・入口の案A）。以前は「マイページ」と書いて
@@ -338,7 +344,7 @@ export default function BottomNav() {
                      className="tabbar-scrim pointer-events-none absolute inset-x-0 bottom-0" style={{ height: "calc(100% + 28px)" }} />
             </nav>
 
-            {sheetOpen && <PostSheet onClose={closePost} locale={locale} restoreRef={postBtnRef} />}
+            {sheetOpen && <PostSheet onClose={closePost} locale={locale} restoreRef={postBtnRef} storyBarHere={storyBarHere} />}
         </>
     );
 }

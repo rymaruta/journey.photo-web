@@ -18,12 +18,19 @@ type Props = {
     locale: string;
     /** 閉じたときのフォーカスの戻り先＝開いたボタン */
     restoreRef: React.RefObject<HTMLElement | null>;
+    /**
+     * この画面にストーリーのバー（`StoriesBar`）が在るか（読み込みの途中も「在る」）。
+     * 無い画面で選ばれたら、バーの在るホームへ移って続きを開く。**選んだ時に聞く**（関数で受ける）——
+     * クエリだけ変わる移動では描き直しが来ず、描いた時の答えは古いことがある。**省けない**——
+     * 省いた呼び手が、選んだ写真を黙って預けたままにするのを型で止める
+     */
+    storyBarHere: () => boolean;
 };
 
 /**
  * 「写真を投稿／ストーリーを投稿」の2択。
  *
- * 開くのはマイページの「投稿する」（`UserProfileClient`）。owner:「写真を追加の
+ * 開くのはマイページの「投稿する」（`UserProfileClient`）と下のタブの「投稿」（`BottomNav`・どの頁にも居る）。owner:「写真を追加の
  * とこで投稿かストーリーを選べるようにしたい」。
  * **一時期あった画面右下の「＋」は撤去した**——owner:「それがあれば、逆にさっき
  * 作ったプラスボタンで投稿かストーリーどっちか選べるというのはいらない」。
@@ -46,7 +53,7 @@ type Props = {
  * 全部ルーターを模す羽目になる**（プロフィールの既存22件が実際に落ちた）。
  * 開く・閉じるは呼ぶ側が持つ。
  */
-export default function PostSheet({ onClose, locale, restoreRef }: Props) {
+export default function PostSheet({ onClose, locale, restoreRef, storyBarHere }: Props) {
     const router = useRouter();
     const panelRef = useRef<HTMLDivElement | null>(null);
     const fileRef = useRef<HTMLInputElement | null>(null);
@@ -77,10 +84,11 @@ export default function PostSheet({ onClose, locale, restoreRef }: Props) {
     };
     const onStoryFile = (f: File) => {
         onClose();
-        // **移動しない。** ストーリーのバーはこのシートを開いた画面（マイページ）に
-        // 居る。まだ遅延読み込みの途中でも `handOffStoryFile` が預かり、
-        // `StoriesBar` がマウント時に受け取る（`lib/utils/storyHandoff.ts`）
-        handOffStoryFile(f);
+        // **バーの在る画面（ホームとマイページ）では移動しない。** まだ遅延読み込みの
+        // 途中でも `handOffStoryFile` が預かり、`StoriesBar` がマウント時に受け取る
+        // （`lib/utils/storyHandoff.ts`）。**バーの無い画面では、預けただけだと何も
+        // 起きない**（マップや探すで写真が消えたように見えた・2026-12-23）ので、ホームへ移る
+        if (!handOffStoryFile(f) && !storyBarHere()) router.push(ROUTES.HOME);
     };
 
     return createPortal(

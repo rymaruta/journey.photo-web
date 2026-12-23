@@ -26,6 +26,7 @@ const localeMock = vi.hoisted(() => ({ locale: "ja" as "ja" | "en" }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: localeMock.locale, labels: {} }) }));
 
 import BottomNav, { activeTab, nextTab, TAB_CELL_ON, hidesBarOnScroll, hidesBarOnPage, nextBarHidden, BAR_SHOW_TOP } from "../BottomNav";
+import { resetStoryHandoff, takeHandedStoryFile } from "@/lib/utils/storyHandoff";
 
 beforeEach(() => {
     nav.push.mockClear();
@@ -464,5 +465,67 @@ describe("ログインと新規登録の頁ではタブを出さない", () => {
         rerender(<BottomNav />);
         expect(bar.hidden).toBe(false);
         expect(bar.className.split(/\s+/)).not.toContain("hidden");
+    });
+});
+
+/**
+ * 下のタブの「投稿」→「ストーリーを投稿」（2026-12-23）。ストーリーのバー（`StoriesBar`）が在るのは
+ * ホームと自分の頁だけ。ほかの頁で選ぶと、預けたまま何も起きず、写真が消えたように見えた。
+ * バーの在る頁では移らない（読み込みの途中でも、預けておけばマウントしたときに受け取る）
+ */
+describe("ストーリーに選んだ写真を、バーの在る画面へ渡す", () => {
+    const pickStory = (file: File) => {
+        fireEvent.click(screen.getByRole("button", { name: "投稿" }));
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        Object.defineProperty(input, "files", { value: [file], configurable: true });
+        fireEvent.change(input);
+    };
+    beforeEach(() => {
+        resetStoryHandoff();
+        auth.isAuthenticated = true;
+        auth.userId = "me-1";
+        window.history.replaceState(null, "", "/");
+    });
+
+    it.each([
+        ["/map"], ["/search"], ["/spots"], ["/photo/p1"], ["/user/upload"], ["/user/profile"],
+        ["/users/someone"], ["/users/search"],
+    ])("%s ではホームへ移る", (path) => {
+        nav.pathname = path;
+        render(<BottomNav />);
+        const file = new File(["x"], "s.jpg", { type: "image/jpeg" });
+        pickStory(file);
+        expect(nav.push.mock.calls).toEqual([[ROUTES.HOME]]);
+        expect(takeHandedStoryFile()).toBe(file);
+    });
+
+    it.each([["/", ""], ["/users/me-1", ""], ["/users/me-1/", ""], ["/users", "?id=me-1"]])("%s%s では移らず、預けておく", (path, search) => {
+        window.history.replaceState(null, "", `${path}${search}`);
+        nav.pathname = path;
+        render(<BottomNav />);
+        const file = new File(["x"], "s.jpg", { type: "image/jpeg" });
+        pickStory(file);
+        expect(nav.push).not.toHaveBeenCalled();
+        expect(takeHandedStoryFile()).toBe(file);
+    });
+
+    it("/users?id= が他人なら、ホームへ移る", () => {
+        window.history.replaceState(null, "", "/users?id=someone");
+        nav.pathname = "/users";
+        render(<BottomNav />);
+        pickStory(new File(["x"], "s.jpg", { type: "image/jpeg" }));
+        expect(nav.push.mock.calls).toEqual([[ROUTES.HOME]]);
+    });
+
+    // `/users?id=自分` → `/users?id=他人` はパスが変わらず、リンクで移ると `popstate` も来ない。
+    // 描いた時の値で決めると「自分の頁」のままになり、他人の頁で選んだ写真が消えたように見える
+    it("自分の頁からリンクで他人の頁（クエリだけ違う）へ移ったあとでも、ホームへ移る", () => {
+        window.history.replaceState(null, "", "/users?id=me-1");
+        nav.pathname = "/users";
+        const { rerender } = render(<BottomNav />);
+        window.history.replaceState(null, "", "/users?id=someone");
+        rerender(<BottomNav />);
+        pickStory(new File(["x"], "s.jpg", { type: "image/jpeg" }));
+        expect(nav.push.mock.calls).toEqual([[ROUTES.HOME]]);
     });
 });
