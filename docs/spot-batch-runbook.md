@@ -463,7 +463,8 @@ python3 scripts/spot-batch/o20_record_seen.py --batch 海外第1束   # state/wo
    （query.wikidata.org なら 200 件ずつまとめて数えられる。取得は 2 秒に 1 回・1 本だけ。12 章）
 2. `node scripts/spot-fame.mjs --add <その JSON> --top 50`（数を `state/spot-wikipedias.json` に足して作り直す。ネットには出ない）
 3. 数の大きい新しい行を目で見て、番号の相手が違う行（現象・市町村・施設の全体・同じ名前の合戦など）を `state/spot-fame-notes.json` に
-   理由つきで足し、もう一度流す。`npx vitest run lib/data/__tests__/spotFame.test.ts`
+   理由つきで足す。**逆に、有名なのに数が小さい行**（城の行の番号が公園や山の項目、など）と、台本が「うち海外」に名前を出す**数の無い行**も見て、
+   正しい数か `kind: fixed` の段を足す。もう一度流す。`npx vitest run lib/data/__tests__/spotFame.test.ts`
 
 台帳から行を外したとき（非公開に戻したときも）は、2 を引数なしで流し直す（外れた行の印が残ると試験が落ちる）。
 段の決め方（自治体・島・地名を抑える、国ごとにそろえる）は `scripts/spot-fame.mjs` の先頭に書いてある。

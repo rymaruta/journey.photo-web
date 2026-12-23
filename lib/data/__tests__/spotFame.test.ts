@@ -4,7 +4,7 @@ import rawFame from "../../../content/spot-fame.json";
 import rawNotes from "../../../scripts/spot-batch/state/spot-fame-notes.json";
 import type { Spot } from "../spots";
 import { buildSpotShardFeed, spotShardFeed } from "../spotFeedShards";
-import { buildFame, countryScale, isTown, TOWN_MAX } from "../../../scripts/spot-fame.mjs";
+import { buildFame, countryScale, isTown, missingRows, TOWN_MAX } from "../../../scripts/spot-fame.mjs";
 
 /** 知られ具合の印（`content/spot-fame.json`・`scripts/spot-fame.mjs`・2026-12-23）。アプリの「AI に聞く」の並びが読む */
 
@@ -53,6 +53,32 @@ describe("content/spot-fame.json", () => {
         const valparaiso = published.find((s) => s.name === "バルパライソ")!;
         expect(fame[valparaiso.spotId]).toBeLessThanOrEqual(TOWN_MAX);
     });
+
+    const named = (name: string) => {
+        const spot = published.find((s) => s.name === name);
+        if (!spot) throw new Error(`公開行に無い: ${name}`);
+        return fame[spot.spotId] ?? 0;
+    };
+
+    it("自治体と、自治体を兼ねる小さな島は、国の代表の名所より下", () => {
+        for (const name of ["トゥルク", "ラハティ", "コトカ", "ドルトレヒト", "サバ島", "シント・ユースタティウス島"]) {
+            expect(named(name), name).toBeLessThan(6);
+        }
+        expect(named("キンデルダイク")).toBeGreaterThan(named("ドルトレヒト"));
+        expect(named("アムステルダム国立美術館")).toBeGreaterThan(named("サバ島"));
+    });
+
+    it("番号の相手が公園や山で数の小さい有名な城は、手で付けた段になる", () => {
+        expect(named("岐阜城と金華山")).toBeGreaterThan(named("墨俣城"));
+        expect(named("上田城跡公園")).toBeGreaterThan(named("松代城"));
+        expect(named("弘前公園（弘前城）")).toBeGreaterThan(named("八戸城"));
+    });
+
+    it("数の取れなかった海外の有名どころに、手で付けた段がある", () => {
+        for (const name of ["イア（サントリーニ島）", "クルカ国立公園", "ザーンセ・スカンス", "バスタイ", "ダードル・ドア", "ロック・オブ・キャシェル", "プレッドヤマ城"]) {
+            expect(named(name), name).toBeGreaterThanOrEqual(5);
+        }
+    });
 });
 
 describe("段の決め方", () => {
@@ -61,6 +87,11 @@ describe("段の決め方", () => {
         expect(isTown(row({ name: "椎葉村", category: "町並み", summary: "宮崎県の山あいにあります。" }))).toBe(true);
         expect(isTown(row({ name: "ルンビニ", category: "遺跡", summary: "釈迦の生まれたとされる村で、聖地です。" }))).toBe(false);
         expect(isTown(row({ name: "駒ヶ岳", category: "山岳", summary: "森町、七飯町、鹿部町にまたがる山で、火山です。" }))).toBe(false);
+        // 所在地の「〜町、」や「〜にある温泉地です」「地下都市です」で町に数えない。温泉の町は町のまま
+        expect(isTown(row({ name: "登別温泉", category: "温泉", summary: "北海道登別市にある温泉地です。" }))).toBe(false);
+        expect(isTown(row({ name: "カイマクル地下都市", category: "遺跡", summary: "岩を掘って造られた大きな地下都市です。" }))).toBe(false);
+        expect(isTown(row({ name: "オシンコシンの滝", category: "滝", summary: "斜里町、川の河口近くにある滝。" }))).toBe(false);
+        expect(isTown(row({ name: "カルロヴィ・ヴァリ", category: "温泉", summary: "チェコの世界的に有名な温泉地です。" }))).toBe(true);
         const town = row({ spotId: "sp_t", category: "町並み", summary: "フランスの町です。" });
         const out = buildFame([row({}), town], { sp_a: ["Q1", 90], sp_t: ["Q2", 90] }, {});
         expect(out.sp_a).toBeGreaterThan(out.sp_t);
@@ -71,6 +102,8 @@ describe("段の決め方", () => {
         expect(buildFame(spots, { d: ["Q1", 79], r: ["Q2", 1], s: ["Q3", 2], x: ["Q4", 200] }, {
             d: { kind: "drop" }, r: { wikipedias: 200 }, f: { kind: "fixed", fame: 5 },
         })).toEqual({ r: 9, f: 5 });
+        // 台本が「数の無い行」として出すのは、数も直しも無い公開行だけ
+        expect(missingRows(spots, { d: ["Q1", 79], r: ["Q2", 1], s: ["Q3", 2] }, { f: { kind: "fixed", fame: 5 } }).map((s: Spot) => s.spotId)).toEqual(["n"]);
     });
 
     it("国の水準: 上位1割の数が小さい国ほど上げる（2倍まで）。行の少ない国はそろえない", () => {

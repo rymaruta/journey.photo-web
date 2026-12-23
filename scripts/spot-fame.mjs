@@ -7,7 +7,7 @@
 //
 // 材料は `scripts/spot-batch/state/spot-wikipedias.json`（spotId → [Wikidata の番号, Wikipedia の言語版の数]）。
 // 数をそのまま並びに使えない理由と、直し方:
-//   1. 自治体（町・村・都市）は小さくても数が多い（フランスの小さな町が 60〜97）→ 0.4 倍・段は6まで
+//   1. 自治体（町・村・都市）は小さくても数が多い（フランスの小さな町が 60〜97）→ 0.4 倍・段は5まで
 //   2. 島 0.6 倍、山・湖・海岸・町並みなどの地名の類 0.75 倍（地理の記事は機械で作られた言語版が多い）
 //   3. 国で水準が違う（日本の上位1割は 12、イタリアは 60 前後）→ 国ごとの上位1割の線で 0.9〜2 倍にそろえる
 //   4. 番号の相手が違う行（「魚津 蜃気楼」は蜃気楼という現象の記事）→ `spot-fame-notes.json` の表で外す・直す
@@ -30,8 +30,11 @@ export const NOTES_PATH = path.join(ROOT, "scripts", "spot-batch", "state", "spo
 
 /** 直した数がこの値以上なら1段目・2段目…9段目 */
 export const STEPS = [3, 5, 8, 13, 21, 34, 55, 80, 120];
-/** 自治体の段の上限（首都や大都市は数がいくら多くても、名所と同じ段には置かない） */
-export const TOWN_MAX = 6;
+/**
+ * 自治体の段の上限（首都や大都市は数がいくら多くても、国の代表の名所と同じ段には置かない）。
+ * 6 では数 85 前後の町が代表の名所と並び、フィンランドの段6が自治体11か所で埋まった（2026-12-23 の読み直し）
+ */
+export const TOWN_MAX = 5;
 
 const TOWN = 0.4;
 const ISLAND = 0.6;
@@ -51,9 +54,12 @@ const HERITAGE_WORDS = /古代|かつて|遺跡|聖地|世界遺産|仏教|生�
 /** 概要の1文目が「〜の町です」「〜の州都で、」の形か */
 const TOWN_SENTENCE =
     /(都市|町|村|の街|古都|首都|州都|県都|県庁所在地|自治体|コミューン|集落|保養地|リゾート地|温泉地)(です|で、|で。|であり|とされ|、)/;
-/** 名前がこの字で終わる行は町ではない（「松本市と安曇野市で、」のような所在地の書き方を拾わない） */
+/**
+ * 名前がこの字で終わる行は町ではない（「松本市と安曇野市で、」のような所在地の書き方を拾わない）。
+ * 「〜温泉」は「〜町にある温泉地」のような文の書き方で段が割れるので、名前で外す
+ */
 const NOT_TOWN_NAME =
-    /(湖|沼|池|山|岳|岬|島|島々|公苑|公園|宮殿|城|城塞|城跡|寺|修道院|教会|大聖堂|シナゴーグ|モスク|神社|大社|峠|橋|塔|博物館|美術館|広場|通り|大通り|ビーチ|遺跡|遺跡群|駅|館|地区|運河|ニューハウン|スコゥガル)$/;
+    /(湖|沼|池|山|岳|岬|島|島々|公苑|公園|宮殿|城|城塞|城跡|寺|修道院|教会|大聖堂|シナゴーグ|モスク|神社|大社|峠|橋|塔|博物館|美術館|広場|通り|大通り|ビーチ|遺跡|遺跡群|駅|館|地区|地下都市|運河|滝|温泉|棚田|丘|灯台|大仏|ニューハウン|スコゥガル)$/;
 
 /** 町・村・都市そのものの行か */
 export function isTown(spot) {
@@ -111,6 +117,11 @@ export function buildFame(spots, counts, notes) {
     return out;
 }
 
+/** 数も直しの表の行も無い公開行（アプリは段の無い行を 0 と読むので、有名どころが混ざっていないか見る） */
+export function missingRows(spots, counts, notes) {
+    return spots.filter((s) => s.status === "published" && !counts[s.spotId] && !notes[s.spotId]);
+}
+
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 
 function main(argv) {
@@ -123,13 +134,17 @@ function main(argv) {
         const lines = Object.keys(counts).sort().map((id) => ` ${JSON.stringify(id)}: ${JSON.stringify(counts[id])}`);
         fs.writeFileSync(COUNTS_PATH, `{\n${lines.join(",\n")}\n}\n`);
     }
-    const fame = buildFame(spots, counts, read(NOTES_PATH).spots);
+    const notes = read(NOTES_PATH).spots;
+    const fame = buildFame(spots, counts, notes);
     fs.writeFileSync(FAME_PATH, `${JSON.stringify(fame, null, 2)}\n`);
     const tally = Array(10).fill(0);
     for (const v of Object.values(fame)) tally[v]++;
     console.log(`書いた ${Object.keys(fame).length} 行 / 段ごと ${tally.slice(1).map((n, i) => `${i + 1}:${n}`).join(" ")}`);
-    const missing = spots.filter((s) => s.status === "published" && !counts[s.spotId]).length;
-    console.log(`数の無い公開行 ${missing}`);
+    const missing = missingRows(spots, counts, notes);
+    console.log(`数の無い公開行 ${missing.length}（直しの表にある行は除く）`);
+    // 国内は文化庁の指定の行などが大半。海外は有名どころが混ざるので名前を出す（直しの表に手で段を付ける）
+    const abroad = missing.filter((s) => countryOf(s) !== "日本");
+    if (abroad.length) console.log(`  うち海外: ${abroad.map((s) => `${s.name}（${countryOf(s)}・${s.spotId}）`).join("、")}`);
     const top = argv.indexOf("--top");
     if (top >= 0) {
         const byId = new Map(spots.map((s) => [s.spotId, s]));
