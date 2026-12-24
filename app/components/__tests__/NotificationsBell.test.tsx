@@ -1346,6 +1346,18 @@ describe("1画面ぶんの通知一覧（スマホ）と PC の板", () => {
         // 閉じるボタンは PC には出さない（外側を押せば閉じる）
         expect(screen.queryByRole("button", { name: "通知を閉じる" })).toBeNull();
     });
+
+    it("PC で板を開いたまま上の帯の行き先を押すと、板を閉じる（移った先に残さない）", async () => {
+        setWide(true);
+        await open();
+        const link = document.createElement("a");
+        link.setAttribute("data-header-press", "");
+        document.body.appendChild(link);
+        expect(document.querySelector("div.fixed.inset-0")).not.toBeNull();
+        fireEvent.click(link);
+        expect(document.querySelector("div.fixed.inset-0"), "板が残っている").toBeNull();
+        link.remove();
+    });
 });
 
 describe("すべて既読にする（モックの注釈⑦）", () => {

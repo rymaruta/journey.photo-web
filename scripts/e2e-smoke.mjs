@@ -1331,6 +1331,17 @@ async function runHeaderWidthChecks(browser, eng) {
                 check(`${tag}: 行き先は${pc ? "上の帯の4本だけ" : "下のタブだけ"}`, m.links === (pc ? 4 : 0) && m.tabbar === !pc, `上 ${m.links}本・下のタブ ${m.tabbar}`);
                 if (pc) {
                     check(`${tag}: 上の帯が収まり、下の余白が残らない`, m.over <= 0 && m.linksOver <= 0 && m.pad === 0, JSON.stringify({ over: m.over, linksOver: m.linksOver, pad: m.pad }));
+                    // 字だけを 1.3 倍にした人・翻訳した人でも、行き先が右のボタンに重ならない（ロゴ → 行き先の順に省略する）
+                    const zoom = await page.evaluate(() => {
+                        const links = document.querySelector('[data-testid="header-links"]');
+                        const els = [...links.closest("header").querySelectorAll("*")];
+                        const sizes = els.map((e) => parseFloat(getComputedStyle(e).fontSize));
+                        els.forEach((e, i) => e.style.setProperty("font-size", `${sizes[i] * 1.3}px`, "important"));
+                        const right = Math.max(...[...links.querySelectorAll("a")].map((a) => a.getBoundingClientRect().right));
+                        const next = document.querySelector("nav.site-header__nav").getBoundingClientRect();
+                        return { gap: Math.round(next.left - right), over: Math.round(next.right - window.innerWidth) };
+                    });
+                    check(`${tag}: 字を1.3倍にしても行き先が右のボタンに重ならない`, zoom.gap >= 0 && zoom.over <= 0, JSON.stringify(zoom));
                     check(`${tag}: 「投稿する」はログイン中だけ`, m.post === signedIn, `出ている: ${m.post}`);
                 }
                 if (w >= 1000) continue;   // 下は iPhone の幅ごとの形

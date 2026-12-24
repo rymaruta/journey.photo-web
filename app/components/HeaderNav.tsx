@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/utils/scrollLock";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -16,6 +16,8 @@ import { HEADER_ICON_BTN, HEADER_ICON_BTN_STYLE, HEADER_ICON_STYLE } from "./hea
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import HeaderAppLink, { useAppIPhone } from "./HeaderAppLink";
 import HeaderMessagesLink from "./HeaderMessagesLink";
+import { HEADER_PRESS_ATTR, useCloseOnHeaderPress } from "../../lib/hooks/useCloseOnHeaderPress";
+import { useIsWide } from "../../lib/hooks/useIsWide";
 import { openPostEntry } from "../../lib/utils/postEntry";
 import { useDmInbox } from "../../lib/hooks/useDmInbox";
 
@@ -90,10 +92,12 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
         return () => window.removeEventListener("popstate", close);
     }, [open]);
 
-    // ☰ の中の公開の入口だけ数える（`nav_click`・2026-11-09）。ログイン中の項目（保存・設定・管理）は数えない
+    // ☰ の中の公開の入口だけ数える（`nav_click`・2026-11-09）。ログイン中の項目（保存・設定・管理）は数えない。
+    // マイページだけは数える（PC では下のタブの代わりなので、数えないと `me` が 0 に見える・2026-12-24）
     const MENU_DEST: Record<string, NavDest> = {
         [ROUTES.MAP]: "map", [ROUTES.SPOTS]: "spots", [ROUTES.USER_SEARCH]: "people",
         [ROUTES.LEARN]: "learn", [ROUTES.LOGIN]: "login", [ROUTES.SIGNUP]: "signup",
+        ...(userId ? { [ROUTES.USER_PROFILE(userId)]: "me" as const } : {}),
     };
     const handleNavigation = (href: string) => {
         const dest = MENU_DEST[href];
@@ -102,6 +106,9 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
         router.push(href);
     };
 
+
+    const closeMenu = useCallback(() => setOpen(false), []);
+    useCloseOnHeaderPress(open, closeMenu);
 
     // Close on Escape key
     useEffect(() => {
@@ -157,11 +164,10 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
     // 容れ物の serif で 130・Charter でも切れない。幅の広い DejaVu Serif の太字 22px（168）だけ 375px で 14px 切れる。実機の New York はその間で、実機では見ていない）
     const appIPhone = useAppIPhone();
     // メッセージの未読（ヘッダーのふきだしと同じ1回の答え）。360px 未満はふきだしを ☰ の中へ移すので、☰ に点で出す
-    // **PC（下のタブを出さない幅）だけの行**。開いたときの幅で決める（メニューは開いたときだけ描く）。
-    // CSS で隠すと、狭い画面で見えない行が最初のフォーカス先になる
-    const wideMenu = open && typeof window !== "undefined" && !!window.matchMedia?.("(min-width: 64rem)").matches;
     const inbox = useDmInbox(isAuthenticated ? userId : null);
     const dmUnread = inbox.status === "ready" ? inbox.unread : 0;
+    // **PC（下のタブを出さない幅）だけの行**を足すか。CSS で隠すと、狭い画面で見えない行が最初のフォーカス先になる
+    const wideMenu = useIsWide();
 
     return (
         <nav aria-label={locale === "en" ? "Site header" : "ヘッダー"}
@@ -182,6 +188,7 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
             {isAuthenticated && !(pathname ?? "").startsWith(ROUTES.UPLOAD) && (
                 <button
                     type="button"
+                    {...HEADER_PRESS_ATTR}
                     data-testid="header-post"
                     aria-haspopup="dialog"
                     onClick={(e) => openPostEntry("header", e.currentTarget)}

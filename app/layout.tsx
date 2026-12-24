@@ -347,7 +347,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       抜き方は**明るさをそのまま透明度にする**だけで、形は1画素も
                       変えていない（しきい値で切ると縁がギザギザになる）。
                       装飾なので読み上げには渡さない（`aria-hidden`＋空の `alt`）。 */}
-                  <p className="font-wordmark text-[20px] min-[360px]:text-[22px] md:text-[26px] font-bold tracking-tight text-white m-0 min-w-0 flex-1 lg:flex-none">
+                  <p className="font-wordmark text-[20px] min-[360px]:text-[22px] md:text-[26px] font-bold tracking-tight text-white m-0 min-w-0 flex-1 lg:grow-0 lg:basis-auto lg:shrink-[999]">
                     <Link
                       href="/"
                       prefetch={false}

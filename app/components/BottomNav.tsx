@@ -120,7 +120,7 @@ export function nextTab(
  * **写真の頁（スマホ）では、下へ送ると帯を隠し、上へ戻すと出す**（2026-11-15 owner 判断・札 journey.photo-ios#625）。
  * 帯は 84px（390x664 で画面の13%）で、縦長の写真では題のすぐ下から本文に重なっていた。読むあいだは隠し、
  * 少しでも上へ戻せば出す（Safari の下の帯と同じ手ざわり）。頁の上の方（`BAR_SHOW_TOP` より上）では必ず出す。
- * PC（1024px 以上）と、写真の頁でない所はいつも出す。`--bottom-bar-h` は変えない（変えると `body` の下の余白が
+ * 写真の頁でない所はいつも出す（PC では帯そのものを出さない）。`--bottom-bar-h` は変えない（変えると `body` の下の余白が
  * 縮んで頁の高さが変わり、いちばん下で送りが跳ねて出し入れを繰り返す）
  */
 export const BAR_SHOW_TOP = 80;
@@ -157,7 +157,7 @@ function useHideOnScroll(active: boolean): [boolean, () => void] {
     const [hidden, setHidden] = React.useState(false);
     React.useEffect(() => {
         if (!active || typeof window === "undefined") { setHidden(false); return; }
-        const phone = window.matchMedia?.("(max-width: 1023.98px)");
+        const phone = window.matchMedia?.("not all and (min-width: 64rem)");
         let lastY = window.scrollY;
         let frame = 0;
         const onScroll = () => {

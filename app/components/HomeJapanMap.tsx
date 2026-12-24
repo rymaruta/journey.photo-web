@@ -379,7 +379,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         const k = r.height / v.h;
         const cy = r.top + (sh[3][1] - v.y) * k + Math.min((sh[2][3] * k) / 2, 40);
         const root = getComputedStyle(document.documentElement);
-        // 0 は「下のタブが無い」（PC）。未設定（NaN）のときだけ見積もりを使う
+        // 0 は「下のタブが無い」。未設定（NaN）のときだけ見積もりを使う
         const barH = parseFloat(root.getPropertyValue("--bottom-bar-h"));
         const bar = Number.isNaN(barH) ? 84 : barH;
         const mini = parseFloat(root.getPropertyValue("--mini-player-h")) || 0; // 再生バーが出ている間は、そのぶん帯も上がる
