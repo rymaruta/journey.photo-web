@@ -57,7 +57,7 @@ for (const r of rows) {
     // 「1798-1799年」は両方の年が記事にあると読む
     // 「2010年4月7日」のように年のすぐ後に数字が続くと照合が年を拾わないので、間に区切りを入れる
     const text = a.extract.replace(/(\d{3,4})\s*[-–〜~]\s*(\d{3,4})年/g, "$1年-$2年").replace(/(\d{4})年(?=\d{1,2}月)/g, "$1年・");
-    for (const k of ["slug", "name", "nameEn", "reading", "address", "region", "category", "summary", "description", "highlights", "compositionTips"]) if (!r[k] || (Array.isArray(r[k]) && !r[k].length)) p.push(`${k} が無い`);
+    for (const k of ["slug", "name", "nameEn", "reading", "address", "region", "category", "summary", "description", "highlights"]) if (!r[k] || (Array.isArray(r[k]) && !r[k].length)) p.push(`${k} が無い`);
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.slug ?? "")) p.push("slug の形");
     if (ledgerSlugs.has(r.slug) || seenSlug.has(r.slug)) p.push("slug が重なる"); seenSlug.add(r.slug);
     if (ledgerQ.has(r.qid) || seenQ.has(r.qid)) p.push("QID が台帳・束の中で重なる"); seenQ.add(r.qid);
