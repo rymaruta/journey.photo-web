@@ -158905,30 +158905,6 @@
       "height": 960
     }
   },
-  "church-of-saint-francis-pampulha": {
-    "wikidata": "",
-    "file": "File:Detalhes da Igrejinha de Pampulha.jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Detalhes_da_Igrejinha_de_Pampulha.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Detalhes_da_Igrejinha_de_Pampulha.jpg/1280px-Detalhes_da_Igrejinha_de_Pampulha.jpg",
-    "author": "Carmeladgl",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "licenseCode": "cc-by-sa-4.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-24",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/church-of-saint-francis-pampulha.jpg",
-      "width": 960,
-      "height": 732
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Detalhes_da_Igrejinha_de_Pampulha.jpg/1280px-Detalhes_da_Igrejinha_de_Pampulha.jpg",
-      "width": 1280,
-      "height": 976
-    }
-  },
   "museu-nacional-de-belas-artes-rio": {
     "wikidata": "",
     "file": "File:Museu Nacional de Belas Artes 02.jpg",
@@ -159112,30 +159088,6 @@
     },
     "large": {
       "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Photo_323_Jardim_Bot%C3%A2nico.jpg/1280px-Photo_323_Jardim_Bot%C3%A2nico.jpg",
-      "width": 1280,
-      "height": 960
-    }
-  },
-  "buddha-of-ibiracu": {
-    "wikidata": "",
-    "file": "File:Torii do Mosteiro Zen Morro da Vargem e Buda gigante de Ibiraçu ES.JPG",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Torii_do_Mosteiro_Zen_Morro_da_Vargem_e_Buda_gigante_de_Ibira%C3%A7u_ES.JPG",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Torii_do_Mosteiro_Zen_Morro_da_Vargem_e_Buda_gigante_de_Ibira%C3%A7u_ES.JPG/1280px-Torii_do_Mosteiro_Zen_Morro_da_Vargem_e_Buda_gigante_de_Ibira%C3%A7u_ES.JPG",
-    "author": "HVL",
-    "license": "CC BY 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-    "licenseCode": "cc-by-4.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-24",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/buddha-of-ibiracu.jpg",
-      "width": 960,
-      "height": 720
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Torii_do_Mosteiro_Zen_Morro_da_Vargem_e_Buda_gigante_de_Ibira%C3%A7u_ES.JPG/1280px-Torii_do_Mosteiro_Zen_Morro_da_Vargem_e_Buda_gigante_de_Ibira%C3%A7u_ES.JPG",
       "width": 1280,
       "height": 960
     }
@@ -161747,6 +161699,54 @@
       "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Sm%C3%B6rasken-Ume%C3%A5-07-08-24.jpg/1280px-Sm%C3%B6rasken-Ume%C3%A5-07-08-24.jpg",
       "width": 1280,
       "height": 841
+    }
+  },
+  "church-of-saint-francis-pampulha": {
+    "wikidata": "",
+    "file": "File:Igreja São Francisco na Pampulha 04.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Igreja_S%C3%A3o_Francisco_na_Pampulha_04.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Igreja_S%C3%A3o_Francisco_na_Pampulha_04.JPG/1280px-Igreja_S%C3%A3o_Francisco_na_Pampulha_04.JPG",
+    "author": "Eugenio Hansen, OFS",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-24",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/church-of-saint-francis-pampulha.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Igreja_S%C3%A3o_Francisco_na_Pampulha_04.JPG/1280px-Igreja_S%C3%A3o_Francisco_na_Pampulha_04.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "buddha-of-ibiracu": {
+    "wikidata": "",
+    "file": "File:Ibiraçu - ES (50982791626).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ibira%C3%A7u_-_ES_(50982791626).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Ibira%C3%A7u_-_ES_%2850982791626%29.jpg/1280px-Ibira%C3%A7u_-_ES_%2850982791626%29.jpg",
+    "author": "Rômulo Gama Ferreira from Vitória-ES",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-24",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/buddha-of-ibiracu.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Ibira%C3%A7u_-_ES_%2850982791626%29.jpg/1280px-Ibira%C3%A7u_-_ES_%2850982791626%29.jpg",
+      "width": 1280,
+      "height": 853
     }
   }
 }

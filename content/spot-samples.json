@@ -103739,6 +103739,32 @@
         "licenseCode": "cc-by-4.0",
         "width": 1280,
         "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Buda de Ibiraçu.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Buda_de_Ibira%C3%A7u.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Buda_de_Ibira%C3%A7u.jpg/1280px-Buda_de_Ibira%C3%A7u.jpg",
+        "author": "ArionStar",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-02-25 10:37:20",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 1043,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Ibiraçu - ES (50982791626).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ibira%C3%A7u_-_ES_(50982791626).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Ibira%C3%A7u_-_ES_%2850982791626%29.jpg/1280px-Ibira%C3%A7u_-_ES_%2850982791626%29.jpg",
+        "author": "Rômulo Gama Ferreira from Vitória-ES",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "2016-01-01 00:07",
+        "licenseCode": "cc-by-2.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "visual-review"
       }
     ]
@@ -251806,6 +251832,19 @@
         "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
         "height": 976,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Igreja São Francisco na Pampulha 04.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Igreja_S%C3%A3o_Francisco_na_Pampulha_04.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Igreja_S%C3%A3o_Francisco_na_Pampulha_04.JPG/1280px-Igreja_S%C3%A3o_Francisco_na_Pampulha_04.JPG",
+        "author": "Eugenio Hansen, OFS",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2014-11-18",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
         "pickedBy": "visual-review"
       }
     ]
