@@ -151985,5 +151985,4689 @@
       "width": 1280,
       "height": 1002
     }
+  },
+  "sognefjord": {
+    "wikidata": "",
+    "file": "File:205 Kilometer lang ist der Sognefjord. 06.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:205_Kilometer_lang_ist_der_Sognefjord._06.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/205_Kilometer_lang_ist_der_Sognefjord._06.jpg/1280px-205_Kilometer_lang_ist_der_Sognefjord._06.jpg",
+    "author": "Holger Uwe Schmitt",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sognefjord.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/205_Kilometer_lang_ist_der_Sognefjord._06.jpg/1280px-205_Kilometer_lang_ist_der_Sognefjord._06.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "naeroyfjord": {
+    "wikidata": "",
+    "file": "File:Nærøyfjorden mot Gudvangen.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:N%C3%A6r%C3%B8yfjorden_mot_Gudvangen.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/N%C3%A6r%C3%B8yfjorden_mot_Gudvangen.jpg/1280px-N%C3%A6r%C3%B8yfjorden_mot_Gudvangen.jpg",
+    "author": "mcxurxo",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/naeroyfjord.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/N%C3%A6r%C3%B8yfjorden_mot_Gudvangen.jpg/1280px-N%C3%A6r%C3%B8yfjorden_mot_Gudvangen.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "lysefjord": {
+    "wikidata": "",
+    "file": "File:Albatros-Lysefjord.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Albatros-Lysefjord.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Albatros-Lysefjord.JPG/1280px-Albatros-Lysefjord.JPG",
+    "author": "Torsten Kramer",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "licenseCode": "cc-by-2.5",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lysefjord.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Albatros-Lysefjord.JPG/1280px-Albatros-Lysefjord.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "rjukan-notodden": {
+    "wikidata": "",
+    "file": "File:Tinfos II kraftverk.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Tinfos_II_kraftverk.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Tinfos_II_kraftverk.JPG/1280px-Tinfos_II_kraftverk.JPG",
+    "author": "PeltonMan",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/rjukan-notodden.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Tinfos_II_kraftverk.JPG/1280px-Tinfos_II_kraftverk.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "gol-stave-church": {
+    "wikidata": "",
+    "file": "File:Folkemuseet på Bygdøy.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Folkemuseet_p%C3%A5_Bygd%C3%B8y.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Folkemuseet_p%C3%A5_Bygd%C3%B8y.jpg/1280px-Folkemuseet_p%C3%A5_Bygd%C3%B8y.jpg",
+    "author": "Osloby2002",
+    "license": "CC BY-SA 3.0 no",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/no/deed.en",
+    "licenseCode": "cc-by-sa-3.0-no",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/gol-stave-church.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Folkemuseet_p%C3%A5_Bygd%C3%B8y.jpg/1280px-Folkemuseet_p%C3%A5_Bygd%C3%B8y.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "karl-johans-gate": {
+    "wikidata": "",
+    "file": "File:I12 018 Oslo, Karl Johans gate.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:I12_018_Oslo,_Karl_Johans_gate.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/I12_018_Oslo%2C_Karl_Johans_gate.jpg/1280px-I12_018_Oslo%2C_Karl_Johans_gate.jpg",
+    "author": "Falk2",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/karl-johans-gate.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/I12_018_Oslo%2C_Karl_Johans_gate.jpg/1280px-I12_018_Oslo%2C_Karl_Johans_gate.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "norwegian-maritime-museum": {
+    "wikidata": "",
+    "file": "File:Bygdöy NSM rk 168378 IMG 4846.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bygd%C3%B6y_NSM_rk_168378_IMG_4846.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Bygd%C3%B6y_NSM_rk_168378_IMG_4846.JPG/1280px-Bygd%C3%B6y_NSM_rk_168378_IMG_4846.JPG",
+    "author": "Bjoertvedt",
+    "license": "CC BY-SA 3.0 no",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/no/deed.en",
+    "licenseCode": "cc-by-sa-3.0-no",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/norwegian-maritime-museum.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Bygd%C3%B6y_NSM_rk_168378_IMG_4846.JPG/1280px-Bygd%C3%B6y_NSM_rk_168378_IMG_4846.JPG",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "norwegian-petroleum-museum": {
+    "wikidata": "",
+    "file": "File:Norsk Oljemuseum.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Norsk_Oljemuseum.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Norsk_Oljemuseum.jpg/1280px-Norsk_Oljemuseum.jpg",
+    "author": "Carlos Delgado",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/norwegian-petroleum-museum.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Norsk_Oljemuseum.jpg/1280px-Norsk_Oljemuseum.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "lofoten-stockfish-museum": {
+    "wikidata": "",
+    "file": "File:Å Lofoten Stockfisch Museum lub 2025-07-22.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:%C3%85_Lofoten_Stockfisch_Museum_lub_2025-07-22.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/%C3%85_Lofoten_Stockfisch_Museum_lub_2025-07-22.jpg/1280px-%C3%85_Lofoten_Stockfisch_Museum_lub_2025-07-22.jpg",
+    "author": "Lukas Beck",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lofoten-stockfish-museum.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/%C3%85_Lofoten_Stockfisch_Museum_lub_2025-07-22.jpg/1280px-%C3%85_Lofoten_Stockfisch_Museum_lub_2025-07-22.jpg",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "kode-bergen": {
+    "wikidata": "",
+    "file": "File:KODE 1, Bergen, 2019 (01).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:KODE_1,_Bergen,_2019_(01).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/KODE_1%2C_Bergen%2C_2019_%2801%29.jpg/1280px-KODE_1%2C_Bergen%2C_2019_%2801%29.jpg",
+    "author": "Bahnfrend",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kode-bergen.jpg",
+      "width": 960,
+      "height": 539
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/KODE_1%2C_Bergen%2C_2019_%2801%29.jpg/1280px-KODE_1%2C_Bergen%2C_2019_%2801%29.jpg",
+      "width": 1280,
+      "height": 719
+    }
+  },
+  "bergen": {
+    "wikidata": "",
+    "file": "File:View from Mount Floyen in Bergen.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:View_from_Mount_Floyen_in_Bergen.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/View_from_Mount_Floyen_in_Bergen.jpg/1280px-View_from_Mount_Floyen_in_Bergen.jpg",
+    "author": "Barrowbob",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bergen.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/View_from_Mount_Floyen_in_Bergen.jpg/1280px-View_from_Mount_Floyen_in_Bergen.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "oslo": {
+    "wikidata": "",
+    "file": "File:View from siloen.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:View_from_siloen.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/View_from_siloen.jpg/1280px-View_from_siloen.jpg",
+    "author": "Sean Hayford O'Leary",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/oslo.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/View_from_siloen.jpg/1280px-View_from_siloen.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "alesund": {
+    "wikidata": "",
+    "file": "File:Vista de Ålesund desde Aksla, Noruega, 2019-09-01, DD 16.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Vista_de_%C3%85lesund_desde_Aksla,_Noruega,_2019-09-01,_DD_16.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Vista_de_%C3%85lesund_desde_Aksla%2C_Noruega%2C_2019-09-01%2C_DD_16.jpg/1280px-Vista_de_%C3%85lesund_desde_Aksla%2C_Noruega%2C_2019-09-01%2C_DD_16.jpg",
+    "author": "Diego Delso, delso.photo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/alesund.jpg",
+      "width": 960,
+      "height": 563
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Vista_de_%C3%85lesund_desde_Aksla%2C_Noruega%2C_2019-09-01%2C_DD_16.jpg/1280px-Vista_de_%C3%85lesund_desde_Aksla%2C_Noruega%2C_2019-09-01%2C_DD_16.jpg",
+      "width": 1280,
+      "height": 751
+    }
+  },
+  "narvik": {
+    "wikidata": "",
+    "file": "File:Norway Narvik 3.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Norway_Narvik_3.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Norway_Narvik_3.jpg/1280px-Norway_Narvik_3.jpg",
+    "author": "Tom Corser www.tomcorser.com",
+    "license": "CC BY-SA 2.0 uk",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/uk/deed.en",
+    "licenseCode": "cc-by-sa-2.0-uk",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/narvik.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Norway_Narvik_3.jpg/1280px-Norway_Narvik_3.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "molde": {
+    "wikidata": "",
+    "file": "File:Molde seilet cruise.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Molde_seilet_cruise.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Molde_seilet_cruise.JPG/1280px-Molde_seilet_cruise.JPG",
+    "author": "Erik den yngre",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/molde.jpg",
+      "width": 960,
+      "height": 569
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Molde_seilet_cruise.JPG/1280px-Molde_seilet_cruise.JPG",
+      "width": 1280,
+      "height": 758
+    }
+  },
+  "hammerfest": {
+    "wikidata": "",
+    "file": "File:Hammerfest Juni 2005.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hammerfest_Juni_2005.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Hammerfest_Juni_2005.jpg/1280px-Hammerfest_Juni_2005.jpg",
+    "author": "Clemensfranz",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hammerfest.jpg",
+      "width": 960,
+      "height": 721
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Hammerfest_Juni_2005.jpg/1280px-Hammerfest_Juni_2005.jpg",
+      "width": 1280,
+      "height": 961
+    }
+  },
+  "arendal": {
+    "wikidata": "",
+    "file": "File:Arendal, Pollen, wintertime, Norway.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Arendal,_Pollen,_wintertime,_Norway.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Arendal%2C_Pollen%2C_wintertime%2C_Norway.jpg/1280px-Arendal%2C_Pollen%2C_wintertime%2C_Norway.jpg",
+    "author": "Sivbenteu",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/arendal.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Arendal%2C_Pollen%2C_wintertime%2C_Norway.jpg/1280px-Arendal%2C_Pollen%2C_wintertime%2C_Norway.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "kongsberg": {
+    "wikidata": "",
+    "file": "File:Kongsberg IMG 0357.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kongsberg_IMG_0357.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Kongsberg_IMG_0357.JPG/1280px-Kongsberg_IMG_0357.JPG",
+    "author": "Bjoertvedt",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kongsberg.jpg",
+      "width": 960,
+      "height": 473
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Kongsberg_IMG_0357.JPG/1280px-Kongsberg_IMG_0357.JPG",
+      "width": 1280,
+      "height": 631
+    }
+  },
+  "grimstad": {
+    "wikidata": "",
+    "file": "File:Grimstad 078.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Grimstad_078.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Grimstad_078.jpg/1280px-Grimstad_078.jpg",
+    "author": "Colliekar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/grimstad.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Grimstad_078.jpg/1280px-Grimstad_078.jpg",
+      "width": 1280,
+      "height": 850
+    }
+  },
+  "vardo": {
+    "wikidata": "",
+    "file": "File:Garrison barracks at Vardøhus Fortress.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Garrison_barracks_at_Vard%C3%B8hus_Fortress.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Garrison_barracks_at_Vard%C3%B8hus_Fortress.jpg/1280px-Garrison_barracks_at_Vard%C3%B8hus_Fortress.jpg",
+    "author": "Frankemann",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/vardo.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Garrison_barracks_at_Vard%C3%B8hus_Fortress.jpg/1280px-Garrison_barracks_at_Vard%C3%B8hus_Fortress.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "voss": {
+    "wikidata": "",
+    "file": "File:Vossavangen.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Vossavangen.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Vossavangen.jpg/1280px-Vossavangen.jpg",
+    "author": "Per Olav Bøyum",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/voss.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Vossavangen.jpg/1280px-Vossavangen.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "kragero": {
+    "wikidata": "",
+    "file": "File:Kragerø, Norway - panoramio (2).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Krager%C3%B8,_Norway_-_panoramio_(2).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Krager%C3%B8%2C_Norway_-_panoramio_%282%29.jpg/1280px-Krager%C3%B8%2C_Norway_-_panoramio_%282%29.jpg",
+    "author": "Kurth Brekke",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kragero.jpg",
+      "width": 960,
+      "height": 500
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Krager%C3%B8%2C_Norway_-_panoramio_%282%29.jpg/1280px-Krager%C3%B8%2C_Norway_-_panoramio_%282%29.jpg",
+      "width": 1280,
+      "height": 666
+    }
+  },
+  "honningsvag": {
+    "wikidata": "",
+    "file": "File:Honningsvåg 2013 06 09 3507 (10319264275).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Honningsv%C3%A5g_2013_06_09_3507_(10319264275).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Honningsv%C3%A5g_2013_06_09_3507_%2810319264275%29.jpg/1280px-Honningsv%C3%A5g_2013_06_09_3507_%2810319264275%29.jpg",
+    "author": "Harvey Barrison from Massapequa, NY, USA",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/honningsvag.jpg",
+      "width": 960,
+      "height": 643
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Honningsv%C3%A5g_2013_06_09_3507_%2810319264275%29.jpg/1280px-Honningsv%C3%A5g_2013_06_09_3507_%2810319264275%29.jpg",
+      "width": 1280,
+      "height": 857
+    }
+  },
+  "reine": {
+    "wikidata": "",
+    "file": "File:Reine i Lofoten LC0148.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Reine_i_Lofoten_LC0148.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Reine_i_Lofoten_LC0148.jpg/1280px-Reine_i_Lofoten_LC0148.jpg",
+    "author": "Jörg Hempel",
+    "license": "CC BY-SA 2.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
+    "licenseCode": "cc-by-sa-2.0-de",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/reine.jpg",
+      "width": 960,
+      "height": 680
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Reine_i_Lofoten_LC0148.jpg/1280px-Reine_i_Lofoten_LC0148.jpg",
+      "width": 1280,
+      "height": 906
+    }
+  },
+  "andalsnes": {
+    "wikidata": "",
+    "file": "File:Åndalsnes.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:%C3%85ndalsnes.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/%C3%85ndalsnes.jpg/1280px-%C3%85ndalsnes.jpg",
+    "author": "Ludovic Péron",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/andalsnes.jpg",
+      "width": 960,
+      "height": 542
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/%C3%85ndalsnes.jpg/1280px-%C3%85ndalsnes.jpg",
+      "width": 1280,
+      "height": 723
+    }
+  },
+  "a-i-lofoten": {
+    "wikidata": "",
+    "file": "File:Rorbu in Aa (1).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Rorbu_in_Aa_(1).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Rorbu_in_Aa_%281%29.jpg/1280px-Rorbu_in_Aa_%281%29.jpg",
+    "author": "Tournasol7",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/a-i-lofoten.jpg",
+      "width": 960,
+      "height": 698
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Rorbu_in_Aa_%281%29.jpg/1280px-Rorbu_in_Aa_%281%29.jpg",
+      "width": 1280,
+      "height": 931
+    }
+  },
+  "flam": {
+    "wikidata": "",
+    "file": "File:AIDAprima in Flåm, Norway - June 2022.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:AIDAprima_in_Fl%C3%A5m,_Norway_-_June_2022.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/AIDAprima_in_Fl%C3%A5m%2C_Norway_-_June_2022.jpg/1280px-AIDAprima_in_Fl%C3%A5m%2C_Norway_-_June_2022.jpg",
+    "author": "Martin Falbisoner",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/flam.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/AIDAprima_in_Fl%C3%A5m%2C_Norway_-_June_2022.jpg/1280px-AIDAprima_in_Fl%C3%A5m%2C_Norway_-_June_2022.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hardangerfjord": {
+    "wikidata": "",
+    "file": "File:AW Im Hardangerfjord 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:AW_Im_Hardangerfjord_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/AW_Im_Hardangerfjord_01.jpg/1280px-AW_Im_Hardangerfjord_01.jpg",
+    "author": "Alice Wiegand",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hardangerfjord.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/AW_Im_Hardangerfjord_01.jpg/1280px-AW_Im_Hardangerfjord_01.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "pyramiden": {
+    "wikidata": "",
+    "file": "File:Entrance to the coal mine of Pyramiden, Svalbard.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Entrance_to_the_coal_mine_of_Pyramiden,_Svalbard.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Entrance_to_the_coal_mine_of_Pyramiden%2C_Svalbard.JPG/1280px-Entrance_to_the_coal_mine_of_Pyramiden%2C_Svalbard.JPG",
+    "author": "Al83tito",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/pyramiden.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Entrance_to_the_coal_mine_of_Pyramiden%2C_Svalbard.JPG/1280px-Entrance_to_the_coal_mine_of_Pyramiden%2C_Svalbard.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "bygdoy": {
+    "wikidata": "",
+    "file": "File:Auf der Insel Bygdoy. 02.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Auf_der_Insel_Bygdoy._02.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Auf_der_Insel_Bygdoy._02.jpg/1280px-Auf_der_Insel_Bygdoy._02.jpg",
+    "author": "Holger Uwe Schmitt",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bygdoy.jpg",
+      "width": 960,
+      "height": 548
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Auf_der_Insel_Bygdoy._02.jpg/1280px-Auf_der_Insel_Bygdoy._02.jpg",
+      "width": 1280,
+      "height": 730
+    }
+  },
+  "vega-archipelago": {
+    "wikidata": "",
+    "file": "File:Neshrbr.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Neshrbr.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Neshrbr.jpg/1280px-Neshrbr.jpg",
+    "author": "Dana Morris",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/vega-archipelago.jpg",
+      "width": 960,
+      "height": 630
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Neshrbr.jpg/1280px-Neshrbr.jpg",
+      "width": 1280,
+      "height": 840
+    }
+  },
+  "longyearbyen": {
+    "wikidata": "",
+    "file": "File:Longyearbyen-spisshus-2022.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Longyearbyen-spisshus-2022.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Longyearbyen-spisshus-2022.jpg/1280px-Longyearbyen-spisshus-2022.jpg",
+    "author": "Bjørn Christian Tørrissen",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/longyearbyen.jpg",
+      "width": 960,
+      "height": 653
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Longyearbyen-spisshus-2022.jpg/1280px-Longyearbyen-spisshus-2022.jpg",
+      "width": 1280,
+      "height": 871
+    }
+  },
+  "tonsberg": {
+    "wikidata": "",
+    "file": "File:Brygga i Tønsberg.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Brygga_i_T%C3%B8nsberg.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Brygga_i_T%C3%B8nsberg.JPG/1280px-Brygga_i_T%C3%B8nsberg.JPG",
+    "author": "Helge Høifødt",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tonsberg.jpg",
+      "width": 960,
+      "height": 464
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Brygga_i_T%C3%B8nsberg.JPG/1280px-Brygga_i_T%C3%B8nsberg.JPG",
+      "width": 1280,
+      "height": 619
+    }
+  },
+  "asgardstrand": {
+    "wikidata": "",
+    "file": "File:Edward Munch street - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Edward_Munch_street_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Edward_Munch_street_-_panoramio.jpg/1280px-Edward_Munch_street_-_panoramio.jpg",
+    "author": "trolvag",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/asgardstrand.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Edward_Munch_street_-_panoramio.jpg/1280px-Edward_Munch_street_-_panoramio.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "andoya": {
+    "wikidata": "",
+    "file": "File:Sunset in Andenes.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Sunset_in_Andenes.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Sunset_in_Andenes.jpg/1280px-Sunset_in_Andenes.jpg",
+    "author": "Christoph Strässler from Oberdorf BL, Schweiz",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/andoya.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Sunset_in_Andenes.jpg/1280px-Sunset_in_Andenes.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "aker-brygge": {
+    "wikidata": "",
+    "file": "File:Oslo Aker Brygge 2005 June 19.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Oslo_Aker_Brygge_2005_June_19.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Oslo_Aker_Brygge_2005_June_19.jpg/1280px-Oslo_Aker_Brygge_2005_June_19.jpg",
+    "author": "Chris Nyborg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/aker-brygge.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Oslo_Aker_Brygge_2005_June_19.jpg/1280px-Oslo_Aker_Brygge_2005_June_19.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "trampe-bicycle-lift": {
+    "wikidata": "",
+    "file": "File:Bicycle lift in Trondheim 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bicycle_lift_in_Trondheim_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Bicycle_lift_in_Trondheim_1.jpg/1280px-Bicycle_lift_in_Trondheim_1.jpg",
+    "author": "Bic",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/trampe-bicycle-lift.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Bicycle_lift_in_Trondheim_1.jpg/1280px-Bicycle_lift_in_Trondheim_1.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hamar": {
+    "wikidata": "",
+    "file": "File:Vikingskipet profile.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Vikingskipet_profile.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Vikingskipet_profile.jpg/1280px-Vikingskipet_profile.jpg",
+    "author": "Jeanie Mackinder from Canberra, Australia",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hamar.jpg",
+      "width": 960,
+      "height": 641
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Vikingskipet_profile.jpg/1280px-Vikingskipet_profile.jpg",
+      "width": 1280,
+      "height": 854
+    }
+  },
+  "karasjok": {
+    "wikidata": "",
+    "file": "File:Old church of Karasjok.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Old_church_of_Karasjok.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Old_church_of_Karasjok.jpg/1280px-Old_church_of_Karasjok.jpg",
+    "author": "RobertRSMN",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/karasjok.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Old_church_of_Karasjok.jpg/1280px-Old_church_of_Karasjok.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "kristiansand": {
+    "wikidata": "",
+    "file": "File:Commerces, marché aux poissons, Kristiansand (Fiskerbrygga).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Commerces,_march%C3%A9_aux_poissons,_Kristiansand_(Fiskerbrygga).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Commerces%2C_march%C3%A9_aux_poissons%2C_Kristiansand_%28Fiskerbrygga%29.jpg/1280px-Commerces%2C_march%C3%A9_aux_poissons%2C_Kristiansand_%28Fiskerbrygga%29.jpg",
+    "author": "Florent Pecassou",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kristiansand.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Commerces%2C_march%C3%A9_aux_poissons%2C_Kristiansand_%28Fiskerbrygga%29.jpg/1280px-Commerces%2C_march%C3%A9_aux_poissons%2C_Kristiansand_%28Fiskerbrygga%29.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "sandefjord": {
+    "wikidata": "",
+    "file": "File:Sandefjord - panorama 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Sandefjord_-_panorama_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Sandefjord_-_panorama_01.jpg/1280px-Sandefjord_-_panorama_01.jpg",
+    "author": "Paweł 'pbm' Szubert",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sandefjord.jpg",
+      "width": 960,
+      "height": 275
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Sandefjord_-_panorama_01.jpg/1280px-Sandefjord_-_panorama_01.jpg",
+      "width": 1280,
+      "height": 366
+    }
+  },
+  "tromso-bridge": {
+    "wikidata": "",
+    "file": "File:Tromsøsund bridge.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Troms%C3%B8sund_bridge.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Troms%C3%B8sund_bridge.jpg/1280px-Troms%C3%B8sund_bridge.jpg",
+    "author": "Lars Tiede from Karlsruhe, Germany",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tromso-bridge.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Troms%C3%B8sund_bridge.jpg/1280px-Troms%C3%B8sund_bridge.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "bjorvika": {
+    "wikidata": "",
+    "file": "File:2011-05-29 Bjørvika.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2011-05-29_Bj%C3%B8rvika.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/2011-05-29_Bj%C3%B8rvika.jpg/1280px-2011-05-29_Bj%C3%B8rvika.jpg",
+    "author": "Chell Hill",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bjorvika.jpg",
+      "width": 960,
+      "height": 443
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/2011-05-29_Bj%C3%B8rvika.jpg/1280px-2011-05-29_Bj%C3%B8rvika.jpg",
+      "width": 1280,
+      "height": 591
+    }
+  },
+  "oslofjord": {
+    "wikidata": "",
+    "file": "File:Oslojord from Ekeberg.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Oslojord_from_Ekeberg.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Oslojord_from_Ekeberg.jpg/1280px-Oslojord_from_Ekeberg.jpg",
+    "author": "Leifern",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "licenseCode": "cc-by-sa-2.5",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/oslofjord.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Oslojord_from_Ekeberg.jpg/1280px-Oslojord_from_Ekeberg.jpg",
+      "width": 1280,
+      "height": 851
+    }
+  },
+  "vadso": {
+    "wikidata": "",
+    "file": "File:Vadsö, july 2005 - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Vads%C3%B6,_july_2005_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Vads%C3%B6%2C_july_2005_-_panoramio.jpg/1280px-Vads%C3%B6%2C_july_2005_-_panoramio.jpg",
+    "author": "Risto Varhe",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/vadso.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Vads%C3%B6%2C_july_2005_-_panoramio.jpg/1280px-Vads%C3%B6%2C_july_2005_-_panoramio.jpg",
+      "width": 1280,
+      "height": 850
+    }
+  },
+  "vikersundbakken": {
+    "wikidata": "",
+    "file": "File:Vikersundbakken 2023.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Vikersundbakken_2023.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Vikersundbakken_2023.jpg/1280px-Vikersundbakken_2023.jpg",
+    "author": "Kallerna",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/vikersundbakken.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Vikersundbakken_2023.jpg/1280px-Vikersundbakken_2023.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "lysgardsbakken": {
+    "wikidata": "",
+    "file": "File:Lillehammer.Lysgardsbakkene Ski Jumping Arena.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Lillehammer.Lysgardsbakkene_Ski_Jumping_Arena.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Lillehammer.Lysgardsbakkene_Ski_Jumping_Arena.jpg/1280px-Lillehammer.Lysgardsbakkene_Ski_Jumping_Arena.jpg",
+    "author": "Guntars Mednis",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lysgardsbakken.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Lillehammer.Lysgardsbakkene_Ski_Jumping_Arena.jpg/1280px-Lillehammer.Lysgardsbakkene_Ski_Jumping_Arena.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "larvik": {
+    "wikidata": "",
+    "file": "File:Larvik kirke 2020.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Larvik_kirke_2020.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Larvik_kirke_2020.jpg/1280px-Larvik_kirke_2020.jpg",
+    "author": "Peter Fiskerstrand",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/larvik.jpg",
+      "width": 960,
+      "height": 672
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Larvik_kirke_2020.jpg/1280px-Larvik_kirke_2020.jpg",
+      "width": 1280,
+      "height": 896
+    }
+  },
+  "kautokeino": {
+    "wikidata": "",
+    "file": "File:WMNO staff visiting the city Kautokeino,.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:WMNO_staff_visiting_the_city_Kautokeino,.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/WMNO_staff_visiting_the_city_Kautokeino%2C.jpg/1280px-WMNO_staff_visiting_the_city_Kautokeino%2C.jpg",
+    "author": "Astrid Carlsen (WMNO)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kautokeino.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/WMNO_staff_visiting_the_city_Kautokeino%2C.jpg/1280px-WMNO_staff_visiting_the_city_Kautokeino%2C.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "mo-i-rana": {
+    "wikidata": "",
+    "file": "File:Mo i Rana Norwegen.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mo_i_Rana_Norwegen.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Mo_i_Rana_Norwegen.JPG/960px-Mo_i_Rana_Norwegen.JPG",
+    "author": "Hesse1309",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mo-i-rana.jpg",
+      "width": 960,
+      "height": 720
+    }
+  },
+  "wroclaw": {
+    "wikidata": "",
+    "file": "File:2023-05-13 164336 00571 Wrocław, Rynek.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2023-05-13_164336_00571_Wroc%C5%82aw,_Rynek.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/2023-05-13_164336_00571_Wroc%C5%82aw%2C_Rynek.jpg/1280px-2023-05-13_164336_00571_Wroc%C5%82aw%2C_Rynek.jpg",
+    "author": "Daniel.zolopa",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wroclaw.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/2023-05-13_164336_00571_Wroc%C5%82aw%2C_Rynek.jpg/1280px-2023-05-13_164336_00571_Wroc%C5%82aw%2C_Rynek.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "gdansk": {
+    "wikidata": "",
+    "file": "File:Calle Dlugie Pobrzeze, Gdansk, Polonia, 2013-05-20, DD 05.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Calle_Dlugie_Pobrzeze,_Gdansk,_Polonia,_2013-05-20,_DD_05.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Calle_Dlugie_Pobrzeze%2C_Gdansk%2C_Polonia%2C_2013-05-20%2C_DD_05.jpg/1280px-Calle_Dlugie_Pobrzeze%2C_Gdansk%2C_Polonia%2C_2013-05-20%2C_DD_05.jpg",
+    "author": "Diego Delso",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/gdansk.jpg",
+      "width": 960,
+      "height": 583
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Calle_Dlugie_Pobrzeze%2C_Gdansk%2C_Polonia%2C_2013-05-20%2C_DD_05.jpg/1280px-Calle_Dlugie_Pobrzeze%2C_Gdansk%2C_Polonia%2C_2013-05-20%2C_DD_05.jpg",
+      "width": 1280,
+      "height": 777
+    }
+  },
+  "krakow": {
+    "wikidata": "",
+    "file": "File:Empty Old Town Market Square in Kraków during the COVID-19 pandemic in Poland, April 2020.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Empty_Old_Town_Market_Square_in_Krak%C3%B3w_during_the_COVID-19_pandemic_in_Poland,_April_2020.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Empty_Old_Town_Market_Square_in_Krak%C3%B3w_during_the_COVID-19_pandemic_in_Poland%2C_April_2020.jpg/1280px-Empty_Old_Town_Market_Square_in_Krak%C3%B3w_during_the_COVID-19_pandemic_in_Poland%2C_April_2020.jpg",
+    "author": "Krzysztof Zgłobicki",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/krakow.jpg",
+      "width": 960,
+      "height": 636
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Empty_Old_Town_Market_Square_in_Krak%C3%B3w_during_the_COVID-19_pandemic_in_Poland%2C_April_2020.jpg/1280px-Empty_Old_Town_Market_Square_in_Krak%C3%B3w_during_the_COVID-19_pandemic_in_Poland%2C_April_2020.jpg",
+      "width": 1280,
+      "height": 848
+    }
+  },
+  "warsaw": {
+    "wikidata": "",
+    "file": "File:Castle Square (22346p).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Castle_Square_(22346p).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Castle_Square_%2822346p%29.jpg/1280px-Castle_Square_%2822346p%29.jpg",
+    "author": "Rhododendrites",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/warsaw.jpg",
+      "width": 960,
+      "height": 756
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Castle_Square_%2822346p%29.jpg/1280px-Castle_Square_%2822346p%29.jpg",
+      "width": 1280,
+      "height": 1008
+    }
+  },
+  "poznan": {
+    "wikidata": "",
+    "file": "File:27 Grudnia Poznań 2.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:27_Grudnia_Pozna%C5%84_2.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/27_Grudnia_Pozna%C5%84_2.jpg/1280px-27_Grudnia_Pozna%C5%84_2.jpg",
+    "author": "Borzpoz",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/poznan.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/27_Grudnia_Pozna%C5%84_2.jpg/1280px-27_Grudnia_Pozna%C5%84_2.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "lublin": {
+    "wikidata": "",
+    "file": "File:Lublin Castle.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Lublin_Castle.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Lublin_Castle.jpg/1280px-Lublin_Castle.jpg",
+    "author": "Magen",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lublin.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Lublin_Castle.jpg/1280px-Lublin_Castle.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "zamosc": {
+    "wikidata": "",
+    "file": "File:Zamość. Ratusz..jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Zamo%C5%9B%C4%87._Ratusz..jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Zamo%C5%9B%C4%87._Ratusz..jpg/1280px-Zamo%C5%9B%C4%87._Ratusz..jpg",
+    "author": "Danutar",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/zamosc.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Zamo%C5%9B%C4%87._Ratusz..jpg/1280px-Zamo%C5%9B%C4%87._Ratusz..jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "opole": {
+    "wikidata": "",
+    "file": "File:Opole 0001.7 - widok na Stare Miasto.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Opole_0001.7_-_widok_na_Stare_Miasto.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Opole_0001.7_-_widok_na_Stare_Miasto.jpg/1280px-Opole_0001.7_-_widok_na_Stare_Miasto.jpg",
+    "author": "SuperGlob",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/opole.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Opole_0001.7_-_widok_na_Stare_Miasto.jpg/1280px-Opole_0001.7_-_widok_na_Stare_Miasto.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "sopot": {
+    "wikidata": "",
+    "file": "File:POL Sopot Molo 2008 (2).JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:POL_Sopot_Molo_2008_(2).JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/POL_Sopot_Molo_2008_%282%29.JPG/1280px-POL_Sopot_Molo_2008_%282%29.JPG",
+    "author": "Alina Zienowicz Ala z",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sopot.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/POL_Sopot_Molo_2008_%282%29.JPG/1280px-POL_Sopot_Molo_2008_%282%29.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "tarnow": {
+    "wikidata": "",
+    "file": "File:Tarnow ratusz ffolas 03.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Tarnow_ratusz_ffolas_03.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Tarnow_ratusz_ffolas_03.jpg/1280px-Tarnow_ratusz_ffolas_03.jpg",
+    "author": "Ffolas",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tarnow.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Tarnow_ratusz_ffolas_03.jpg/1280px-Tarnow_ratusz_ffolas_03.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "sandomierz": {
+    "wikidata": "",
+    "file": "File:A.739 Brama Opatowska Sandomierz 2.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:A.739_Brama_Opatowska_Sandomierz_2.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/A.739_Brama_Opatowska_Sandomierz_2.jpg/1280px-A.739_Brama_Opatowska_Sandomierz_2.jpg",
+    "author": "Fotonews",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sandomierz.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/A.739_Brama_Opatowska_Sandomierz_2.jpg/1280px-A.739_Brama_Opatowska_Sandomierz_2.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "sanok": {
+    "wikidata": "",
+    "file": "File:0.2014 Sanok, von Kościuszkistrasse aus gesehen.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:0.2014_Sanok,_von_Ko%C5%9Bciuszkistrasse_aus_gesehen.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/0.2014_Sanok%2C_von_Ko%C5%9Bciuszkistrasse_aus_gesehen.JPG/1280px-0.2014_Sanok%2C_von_Ko%C5%9Bciuszkistrasse_aus_gesehen.JPG",
+    "author": "Silar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sanok.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/0.2014_Sanok%2C_von_Ko%C5%9Bciuszkistrasse_aus_gesehen.JPG/1280px-0.2014_Sanok%2C_von_Ko%C5%9Bciuszkistrasse_aus_gesehen.JPG",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "lowicz": {
+    "wikidata": "",
+    "file": "File:Lowicz-town-hall-150604 (cropped).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Lowicz-town-hall-150604_(cropped).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Lowicz-town-hall-150604_%28cropped%29.jpg/1280px-Lowicz-town-hall-150604_%28cropped%29.jpg",
+    "author": "Grzegorz W. Tężycki",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lowicz.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Lowicz-town-hall-150604_%28cropped%29.jpg/1280px-Lowicz-town-hall-150604_%28cropped%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "gniezno": {
+    "wikidata": "",
+    "file": "File:Gniezno view.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Gniezno_view.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Gniezno_view.JPG/1280px-Gniezno_view.JPG",
+    "author": "Wulfstan",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/gniezno.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Gniezno_view.JPG/1280px-Gniezno_view.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "olsztyn": {
+    "wikidata": "",
+    "file": "File:Zamek w Olsztynie.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Zamek_w_Olsztynie.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Zamek_w_Olsztynie.jpg/1280px-Zamek_w_Olsztynie.jpg",
+    "author": "I, Zbikun",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/olsztyn.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Zamek_w_Olsztynie.jpg/1280px-Zamek_w_Olsztynie.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "elblag": {
+    "wikidata": "",
+    "file": "File:20260530.Ansichten von Elbląg.-011.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:20260530.Ansichten_von_Elbl%C4%85g.-011.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/20260530.Ansichten_von_Elbl%C4%85g.-011.jpg/1280px-20260530.Ansichten_von_Elbl%C4%85g.-011.jpg",
+    "author": "Bybbisch94",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/elblag.jpg",
+      "width": 960,
+      "height": 656
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/20260530.Ansichten_von_Elbl%C4%85g.-011.jpg/1280px-20260530.Ansichten_von_Elbl%C4%85g.-011.jpg",
+      "width": 1280,
+      "height": 874
+    }
+  },
+  "plock": {
+    "wikidata": "",
+    "file": "File:Bazylika Wniebowzięcia NMP - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bazylika_Wniebowzi%C4%99cia_NMP_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Bazylika_Wniebowzi%C4%99cia_NMP_-_panoramio.jpg/1280px-Bazylika_Wniebowzi%C4%99cia_NMP_-_panoramio.jpg",
+    "author": "geo573",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/plock.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Bazylika_Wniebowzi%C4%99cia_NMP_-_panoramio.jpg/1280px-Bazylika_Wniebowzi%C4%99cia_NMP_-_panoramio.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "szczecin": {
+    "wikidata": "",
+    "file": "File:Szczecin Waly Chrobrego.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Szczecin_Waly_Chrobrego.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Szczecin_Waly_Chrobrego.jpg/1280px-Szczecin_Waly_Chrobrego.jpg",
+    "author": "Andrzej Otrębski",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/szczecin.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Szczecin_Waly_Chrobrego.jpg/1280px-Szczecin_Waly_Chrobrego.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "bielsko-biala": {
+    "wikidata": "",
+    "file": "File:Bielsko-Biała Castle (1).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bielsko-Bia%C5%82a_Castle_(1).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Bielsko-Bia%C5%82a_Castle_%281%29.jpg/1280px-Bielsko-Bia%C5%82a_Castle_%281%29.jpg",
+    "author": "Michał Bulsa",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bielsko-biala.jpg",
+      "width": 960,
+      "height": 721
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Bielsko-Bia%C5%82a_Castle_%281%29.jpg/1280px-Bielsko-Bia%C5%82a_Castle_%281%29.jpg",
+      "width": 1280,
+      "height": 961
+    }
+  },
+  "cieszyn": {
+    "wikidata": "",
+    "file": "File:Cieszyn 001 - Rynek.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Cieszyn_001_-_Rynek.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Cieszyn_001_-_Rynek.jpg/1280px-Cieszyn_001_-_Rynek.jpg",
+    "author": "SuperGlob",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/cieszyn.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Cieszyn_001_-_Rynek.jpg/1280px-Cieszyn_001_-_Rynek.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "jelenia-gora": {
+    "wikidata": "",
+    "file": "File:Jelenia Góra (ośrodek historyczny).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Jelenia_G%C3%B3ra_(o%C5%9Brodek_historyczny).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Jelenia_G%C3%B3ra_%28o%C5%9Brodek_historyczny%29.jpg/1280px-Jelenia_G%C3%B3ra_%28o%C5%9Brodek_historyczny%29.jpg",
+    "author": "Enamo",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/jelenia-gora.jpg",
+      "width": 960,
+      "height": 659
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Jelenia_G%C3%B3ra_%28o%C5%9Brodek_historyczny%29.jpg/1280px-Jelenia_G%C3%B3ra_%28o%C5%9Brodek_historyczny%29.jpg",
+      "width": 1280,
+      "height": 879
+    }
+  },
+  "chelmno": {
+    "wikidata": "",
+    "file": "File:Chełmno, panorama północ.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Che%C5%82mno,_panorama_p%C3%B3%C5%82noc.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Che%C5%82mno%2C_panorama_p%C3%B3%C5%82noc.jpg/1280px-Che%C5%82mno%2C_panorama_p%C3%B3%C5%82noc.jpg",
+    "author": "1bumer",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/chelmno.jpg",
+      "width": 960,
+      "height": 529
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Che%C5%82mno%2C_panorama_p%C3%B3%C5%82noc.jpg/1280px-Che%C5%82mno%2C_panorama_p%C3%B3%C5%82noc.jpg",
+      "width": 1280,
+      "height": 705
+    }
+  },
+  "zywiec": {
+    "wikidata": "",
+    "file": "File:Żywiec - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:%C5%BBywiec_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/%C5%BBywiec_-_panoramio.jpg/1280px-%C5%BBywiec_-_panoramio.jpg",
+    "author": "hyrdom",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/zywiec.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/%C5%BBywiec_-_panoramio.jpg/1280px-%C5%BBywiec_-_panoramio.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "bochnia-salt-mine": {
+    "wikidata": "",
+    "file": "File:Bochnia, kopalnia soli - DSCF5229.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bochnia,_kopalnia_soli_-_DSCF5229.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Bochnia%2C_kopalnia_soli_-_DSCF5229.jpg/1280px-Bochnia%2C_kopalnia_soli_-_DSCF5229.jpg",
+    "author": "Aw58",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bochnia-salt-mine.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Bochnia%2C_kopalnia_soli_-_DSCF5229.jpg/1280px-Bochnia%2C_kopalnia_soli_-_DSCF5229.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "kalwaria-zebrzydowska": {
+    "wikidata": "",
+    "file": "File:Blick auf Kalwaria Zebrzydowska.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Blick_auf_Kalwaria_Zebrzydowska.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Blick_auf_Kalwaria_Zebrzydowska.jpg/1280px-Blick_auf_Kalwaria_Zebrzydowska.jpg",
+    "author": "Gliwi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kalwaria-zebrzydowska.jpg",
+      "width": 960,
+      "height": 773
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Blick_auf_Kalwaria_Zebrzydowska.jpg/1280px-Blick_auf_Kalwaria_Zebrzydowska.jpg",
+      "width": 1280,
+      "height": 1031
+    }
+  },
+  "zelazowa-wola": {
+    "wikidata": "",
+    "file": "File:Żelazowa Wola - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:%C5%BBelazowa_Wola_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/%C5%BBelazowa_Wola_-_panoramio.jpg/1280px-%C5%BBelazowa_Wola_-_panoramio.jpg",
+    "author": "Zbigniew Rutkowski",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/zelazowa-wola.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/%C5%BBelazowa_Wola_-_panoramio.jpg/1280px-%C5%BBelazowa_Wola_-_panoramio.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "wadowice": {
+    "wikidata": "",
+    "file": "File:Wadowicki rynek.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wadowicki_rynek.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Wadowicki_rynek.jpg/1280px-Wadowicki_rynek.jpg",
+    "author": "Krzysztof Cabak",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wadowice.jpg",
+      "width": 960,
+      "height": 449
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Wadowicki_rynek.jpg/1280px-Wadowicki_rynek.jpg",
+      "width": 1280,
+      "height": 598
+    }
+  },
+  "lezajsk": {
+    "wikidata": "",
+    "file": "File:Ratusz - Lezajsk.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ratusz_-_Lezajsk.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Ratusz_-_Lezajsk.jpg/1280px-Ratusz_-_Lezajsk.jpg",
+    "author": "Janusz Pruchnik",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lezajsk.jpg",
+      "width": 960,
+      "height": 740
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Ratusz_-_Lezajsk.jpg/1280px-Ratusz_-_Lezajsk.jpg",
+      "width": 1280,
+      "height": 987
+    }
+  },
+  "hel-peninsula": {
+    "wikidata": "",
+    "file": "File:Cypel helski latarnia morska.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Cypel_helski_latarnia_morska.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Cypel_helski_latarnia_morska.jpg/1280px-Cypel_helski_latarnia_morska.jpg",
+    "author": "Kkic",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hel-peninsula.jpg",
+      "width": 960,
+      "height": 719
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Cypel_helski_latarnia_morska.jpg/1280px-Cypel_helski_latarnia_morska.jpg",
+      "width": 1280,
+      "height": 958
+    }
+  },
+  "ustka": {
+    "wikidata": "",
+    "file": "File:POL Ustka widok miasta z lotu ptaka.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:POL_Ustka_widok_miasta_z_lotu_ptaka.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/POL_Ustka_widok_miasta_z_lotu_ptaka.jpg/1280px-POL_Ustka_widok_miasta_z_lotu_ptaka.jpg",
+    "author": "Wladyslaw Golinski",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ustka.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/POL_Ustka_widok_miasta_z_lotu_ptaka.jpg/1280px-POL_Ustka_widok_miasta_z_lotu_ptaka.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "kolobrzeg": {
+    "wikidata": "",
+    "file": "File:Kołobrzeg Latarnia Morska 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ko%C5%82obrzeg_Latarnia_Morska_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Ko%C5%82obrzeg_Latarnia_Morska_01.jpg/1280px-Ko%C5%82obrzeg_Latarnia_Morska_01.jpg",
+    "author": "Zala",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kolobrzeg.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Ko%C5%82obrzeg_Latarnia_Morska_01.jpg/1280px-Ko%C5%82obrzeg_Latarnia_Morska_01.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "gizycko": {
+    "wikidata": "",
+    "file": "File:Port w Giżycku 4.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Port_w_Gi%C5%BCycku_4.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Port_w_Gi%C5%BCycku_4.jpg/1280px-Port_w_Gi%C5%BCycku_4.jpg",
+    "author": "Tom Ja",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/gizycko.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Port_w_Gi%C5%BCycku_4.jpg/1280px-Port_w_Gi%C5%BCycku_4.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "mikolajki": {
+    "wikidata": "",
+    "file": "File:Mikołajki - kościół św. Mikołaja.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Miko%C5%82ajki_-_ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Miko%C5%82aja.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Miko%C5%82ajki_-_ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Miko%C5%82aja.JPG/1280px-Miko%C5%82ajki_-_ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Miko%C5%82aja.JPG",
+    "author": "PanSG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mikolajki.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Miko%C5%82ajki_-_ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Miko%C5%82aja.JPG/1280px-Miko%C5%82ajki_-_ko%C5%9Bci%C3%B3%C5%82_%C5%9Bw._Miko%C5%82aja.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "augustow": {
+    "wikidata": "",
+    "file": "File:View of Augustów from the canal.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:View_of_August%C3%B3w_from_the_canal.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/View_of_August%C3%B3w_from_the_canal.jpg/1280px-View_of_August%C3%B3w_from_the_canal.jpg",
+    "author": "PołTejTołs",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/augustow.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/View_of_August%C3%B3w_from_the_canal.jpg/1280px-View_of_August%C3%B3w_from_the_canal.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "wooden-churches-lesser-poland": {
+    "wikidata": "",
+    "file": "File:Sękowa, kościół pw. św. Filipa i Jakuba (1).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:S%C4%99kowa,_ko%C5%9Bci%C3%B3%C5%82_pw._%C5%9Bw._Filipa_i_Jakuba_(1).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/S%C4%99kowa%2C_ko%C5%9Bci%C3%B3%C5%82_pw._%C5%9Bw._Filipa_i_Jakuba_%281%29.jpg/1280px-S%C4%99kowa%2C_ko%C5%9Bci%C3%B3%C5%82_pw._%C5%9Bw._Filipa_i_Jakuba_%281%29.jpg",
+    "author": "Sebastian Mierzwa",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wooden-churches-lesser-poland.jpg",
+      "width": 960,
+      "height": 636
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/S%C4%99kowa%2C_ko%C5%9Bci%C3%B3%C5%82_pw._%C5%9Bw._Filipa_i_Jakuba_%281%29.jpg/1280px-S%C4%99kowa%2C_ko%C5%9Bci%C3%B3%C5%82_pw._%C5%9Bw._Filipa_i_Jakuba_%281%29.jpg",
+      "width": 1280,
+      "height": 848
+    }
+  },
+  "royal-castle-warsaw": {
+    "wikidata": "",
+    "file": "File:Warszawa-Zamek Królewski.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Warszawa-Zamek_Kr%C3%B3lewski.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Warszawa-Zamek_Kr%C3%B3lewski.jpg/1280px-Warszawa-Zamek_Kr%C3%B3lewski.jpg",
+    "author": "Marcin Białek",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/royal-castle-warsaw.jpg",
+      "width": 960,
+      "height": 647
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Warszawa-Zamek_Kr%C3%B3lewski.jpg/1280px-Warszawa-Zamek_Kr%C3%B3lewski.jpg",
+      "width": 1280,
+      "height": 863
+    }
+  },
+  "churches-of-peace": {
+    "wikidata": "",
+    "file": "File:Swidnica- Kosciol Pokoju 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Swidnica-_Kosciol_Pokoju_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Swidnica-_Kosciol_Pokoju_01.jpg/1280px-Swidnica-_Kosciol_Pokoju_01.jpg",
+    "author": "Jar.ciurus",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/churches-of-peace.jpg",
+      "width": 960,
+      "height": 617
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Swidnica-_Kosciol_Pokoju_01.jpg/1280px-Swidnica-_Kosciol_Pokoju_01.jpg",
+      "width": 1280,
+      "height": 822
+    }
+  },
+  "wilanow-palace": {
+    "wikidata": "",
+    "file": "File:2018-07-06 Pałac w Wilanowie 14.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2018-07-06_Pa%C5%82ac_w_Wilanowie_14.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/2018-07-06_Pa%C5%82ac_w_Wilanowie_14.jpg/1280px-2018-07-06_Pa%C5%82ac_w_Wilanowie_14.jpg",
+    "author": "Maksym Kozlenko",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wilanow-palace.jpg",
+      "width": 960,
+      "height": 500
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/2018-07-06_Pa%C5%82ac_w_Wilanowie_14.jpg/1280px-2018-07-06_Pa%C5%82ac_w_Wilanowie_14.jpg",
+      "width": 1280,
+      "height": 666
+    }
+  },
+  "babia-gora-national-park": {
+    "wikidata": "",
+    "file": "File:The Babia Gora Biosphere Reserve, Poland (2).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:The_Babia_Gora_Biosphere_Reserve,_Poland_(2).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/The_Babia_Gora_Biosphere_Reserve%2C_Poland_%282%29.jpg/1280px-The_Babia_Gora_Biosphere_Reserve%2C_Poland_%282%29.jpg",
+    "author": "Sebastian Mierzwa",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/babia-gora-national-park.jpg",
+      "width": 960,
+      "height": 636
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/The_Babia_Gora_Biosphere_Reserve%2C_Poland_%282%29.jpg/1280px-The_Babia_Gora_Biosphere_Reserve%2C_Poland_%282%29.jpg",
+      "width": 1280,
+      "height": 848
+    }
+  },
+  "oliwa": {
+    "wikidata": "",
+    "file": "File:Oliwa Cathedral, facade.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Oliwa_Cathedral,_facade.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Oliwa_Cathedral%2C_facade.jpg/1280px-Oliwa_Cathedral%2C_facade.jpg",
+    "author": "Gerda Arendt",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/oliwa.jpg",
+      "width": 960,
+      "height": 724
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Oliwa_Cathedral%2C_facade.jpg/1280px-Oliwa_Cathedral%2C_facade.jpg",
+      "width": 1280,
+      "height": 965
+    }
+  },
+  "tomb-of-the-unknown-soldier-warsaw": {
+    "wikidata": "",
+    "file": "File:Honor Guard at Tomb of the Unknown Soldier in Warsaw2.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Honor_Guard_at_Tomb_of_the_Unknown_Soldier_in_Warsaw2.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Honor_Guard_at_Tomb_of_the_Unknown_Soldier_in_Warsaw2.JPG/1280px-Honor_Guard_at_Tomb_of_the_Unknown_Soldier_in_Warsaw2.JPG",
+    "author": "Alma Pater",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tomb-of-the-unknown-soldier-warsaw.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Honor_Guard_at_Tomb_of_the_Unknown_Soldier_in_Warsaw2.JPG/1280px-Honor_Guard_at_Tomb_of_the_Unknown_Soldier_in_Warsaw2.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "museum-of-modern-art-warsaw": {
+    "wikidata": "",
+    "file": "File:Muzeum Sztuki Nowoczesnej w Warszawie 2025.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Muzeum_Sztuki_Nowoczesnej_w_Warszawie_2025.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Muzeum_Sztuki_Nowoczesnej_w_Warszawie_2025.jpg/1280px-Muzeum_Sztuki_Nowoczesnej_w_Warszawie_2025.jpg",
+    "author": "Adrian Grycuk",
+    "license": "CC BY 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/pl/deed.en",
+    "licenseCode": "cc-by-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/museum-of-modern-art-warsaw.jpg",
+      "width": 960,
+      "height": 672
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Muzeum_Sztuki_Nowoczesnej_w_Warszawie_2025.jpg/1280px-Muzeum_Sztuki_Nowoczesnej_w_Warszawie_2025.jpg",
+      "width": 1280,
+      "height": 896
+    }
+  },
+  "grunwald-monument-krakow": {
+    "wikidata": "",
+    "file": "File:Grunwald Monument, Matejko Square, Kraków, Poland.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Grunwald_Monument,_Matejko_Square,_Krak%C3%B3w,_Poland.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Grunwald_Monument%2C_Matejko_Square%2C_Krak%C3%B3w%2C_Poland.jpg/1280px-Grunwald_Monument%2C_Matejko_Square%2C_Krak%C3%B3w%2C_Poland.jpg",
+    "author": "Jeremiah Z. Cockroach",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/grunwald-monument-krakow.jpg",
+      "width": 960,
+      "height": 797
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Grunwald_Monument%2C_Matejko_Square%2C_Krak%C3%B3w%2C_Poland.jpg/1280px-Grunwald_Monument%2C_Matejko_Square%2C_Krak%C3%B3w%2C_Poland.jpg",
+      "width": 1280,
+      "height": 1062
+    }
+  },
+  "aula-leopoldina": {
+    "wikidata": "",
+    "file": "File:Uniwersytet Wrocławski – Aula Leopoldina The University of Wroclaw – Aula Leopoldina (32006423730).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Uniwersytet_Wroc%C5%82awski_%E2%80%93_Aula_Leopoldina_The_University_of_Wroclaw_%E2%80%93_Aula_Leopoldina_(32006423730).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Uniwersytet_Wroc%C5%82awski_%E2%80%93_Aula_Leopoldina_The_University_of_Wroclaw_%E2%80%93_Aula_Leopoldina_%2832006423730%29.jpg/1280px-Uniwersytet_Wroc%C5%82awski_%E2%80%93_Aula_Leopoldina_The_University_of_Wroclaw_%E2%80%93_Aula_Leopoldina_%2832006423730%29.jpg",
+    "author": "Wrocław Official from Wrocław",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/aula-leopoldina.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Uniwersytet_Wroc%C5%82awski_%E2%80%93_Aula_Leopoldina_The_University_of_Wroclaw_%E2%80%93_Aula_Leopoldina_%2832006423730%29.jpg/1280px-Uniwersytet_Wroc%C5%82awski_%E2%80%93_Aula_Leopoldina_The_University_of_Wroclaw_%E2%80%93_Aula_Leopoldina_%2832006423730%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "oswiecim": {
+    "wikidata": "",
+    "file": "File:Oświęcim - Układ urbanistyczny AL05.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:O%C5%9Bwi%C4%99cim_-_Uk%C5%82ad_urbanistyczny_AL05.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/O%C5%9Bwi%C4%99cim_-_Uk%C5%82ad_urbanistyczny_AL05.JPG/1280px-O%C5%9Bwi%C4%99cim_-_Uk%C5%82ad_urbanistyczny_AL05.JPG",
+    "author": "Aneta Lazurek",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/oswiecim.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/O%C5%9Bwi%C4%99cim_-_Uk%C5%82ad_urbanistyczny_AL05.JPG/1280px-O%C5%9Bwi%C4%99cim_-_Uk%C5%82ad_urbanistyczny_AL05.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "trail-of-the-eagles-nests": {
+    "wikidata": "",
+    "file": "File:Olsztyn(js)1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Olsztyn(js)1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Olsztyn%28js%291.jpg/1280px-Olsztyn%28js%291.jpg",
+    "author": "Jerzy Strzelecki",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/trail-of-the-eagles-nests.jpg",
+      "width": 960,
+      "height": 626
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Olsztyn%28js%291.jpg/1280px-Olsztyn%28js%291.jpg",
+      "width": 1280,
+      "height": 835
+    }
+  },
+  "westerplatte": {
+    "wikidata": "",
+    "file": "File:Gdansk Westerplatte pomnik 2.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Gdansk_Westerplatte_pomnik_2.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Gdansk_Westerplatte_pomnik_2.jpg/1280px-Gdansk_Westerplatte_pomnik_2.jpg",
+    "author": "Andrzej Otrębski",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/westerplatte.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Gdansk_Westerplatte_pomnik_2.jpg/1280px-Gdansk_Westerplatte_pomnik_2.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "grunwald-battlefield": {
+    "wikidata": "",
+    "file": "File:2024-07 Grunwald (32).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2024-07_Grunwald_(32).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/2024-07_Grunwald_%2832%29.jpg/1280px-2024-07_Grunwald_%2832%29.jpg",
+    "author": "Marek Mróz",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/grunwald-battlefield.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/2024-07_Grunwald_%2832%29.jpg/1280px-2024-07_Grunwald_%2832%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "casimir-palace": {
+    "wikidata": "",
+    "file": "File:Pałac Kazimierzowski w Warszawie 2026.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Pa%C5%82ac_Kazimierzowski_w_Warszawie_2026.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Pa%C5%82ac_Kazimierzowski_w_Warszawie_2026.jpg/1280px-Pa%C5%82ac_Kazimierzowski_w_Warszawie_2026.jpg",
+    "author": "Adrian Grycuk",
+    "license": "CC BY 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/pl/deed.en",
+    "licenseCode": "cc-by-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/casimir-palace.jpg",
+      "width": 960,
+      "height": 689
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Pa%C5%82ac_Kazimierzowski_w_Warszawie_2026.jpg/1280px-Pa%C5%82ac_Kazimierzowski_w_Warszawie_2026.jpg",
+      "width": 1280,
+      "height": 918
+    }
+  },
+  "deepspot": {
+    "wikidata": "",
+    "file": "File:Deepspot December 2020.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Deepspot_December_2020.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Deepspot_December_2020.jpg/1280px-Deepspot_December_2020.jpg",
+    "author": "Radosław Botev",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/deepspot.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Deepspot_December_2020.jpg/1280px-Deepspot_December_2020.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "wawel-dragon": {
+    "wikidata": "",
+    "file": "File:Dragon du Wawel.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Dragon_du_Wawel.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Dragon_du_Wawel.jpg/1280px-Dragon_du_Wawel.jpg",
+    "author": "Mith",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/wawel-dragon.jpg",
+      "width": 960,
+      "height": 1707
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Dragon_du_Wawel.jpg/1280px-Dragon_du_Wawel.jpg",
+      "width": 1280,
+      "height": 2276
+    }
+  },
+  "walbrzych": {
+    "wikidata": "",
+    "file": "File:Wałbrzych - Rynek 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wa%C5%82brzych_-_Rynek_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Wa%C5%82brzych_-_Rynek_01.jpg/1280px-Wa%C5%82brzych_-_Rynek_01.jpg",
+    "author": "Paweł Marynowski / Wikimedia Commons",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/walbrzych.jpg",
+      "width": 960,
+      "height": 297
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Wa%C5%82brzych_-_Rynek_01.jpg/1280px-Wa%C5%82brzych_-_Rynek_01.jpg",
+      "width": 1280,
+      "height": 396
+    }
+  },
+  "brzeg": {
+    "wikidata": "",
+    "file": "File:Brzeg Castle 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Brzeg_Castle_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Brzeg_Castle_01.jpg/1280px-Brzeg_Castle_01.jpg",
+    "author": "Scotch Mist",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/brzeg.jpg",
+      "width": 960,
+      "height": 383
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Brzeg_Castle_01.jpg/1280px-Brzeg_Castle_01.jpg",
+      "width": 1280,
+      "height": 511
+    }
+  },
+  "bialystok": {
+    "wikidata": "",
+    "file": "File:Białystok 2023 089 Branicki Palace.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bia%C5%82ystok_2023_089_Branicki_Palace.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Bia%C5%82ystok_2023_089_Branicki_Palace.jpg/1280px-Bia%C5%82ystok_2023_089_Branicki_Palace.jpg",
+    "author": "© Scotch Mist / Wikimedia Commons",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bialystok.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Bia%C5%82ystok_2023_089_Branicki_Palace.jpg/1280px-Bia%C5%82ystok_2023_089_Branicki_Palace.jpg",
+      "width": 1280,
+      "height": 851
+    }
+  },
+  "katowice": {
+    "wikidata": "",
+    "file": "File:City of Katowice 10.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:City_of_Katowice_10.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/City_of_Katowice_10.jpg/1280px-City_of_Katowice_10.jpg",
+    "author": "Aliva Sahoo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/katowice.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/City_of_Katowice_10.jpg/1280px-City_of_Katowice_10.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "gliwice": {
+    "wikidata": "",
+    "file": "File:Ratusz gliwicki 01.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ratusz_gliwicki_01.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Ratusz_gliwicki_01.JPG/1280px-Ratusz_gliwicki_01.JPG",
+    "author": "Ebielmaj",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/gliwice.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Ratusz_gliwicki_01.JPG/1280px-Ratusz_gliwicki_01.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "legnica": {
+    "wikidata": "",
+    "file": "File:Legnica - Stary Ratusz na legnickim rynku (cropped).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Legnica_-_Stary_Ratusz_na_legnickim_rynku_(cropped).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Legnica_-_Stary_Ratusz_na_legnickim_rynku_%28cropped%29.jpg/1280px-Legnica_-_Stary_Ratusz_na_legnickim_rynku_%28cropped%29.jpg",
+    "author": "Marek Śliwecki",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/legnica.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Legnica_-_Stary_Ratusz_na_legnickim_rynku_%28cropped%29.jpg/1280px-Legnica_-_Stary_Ratusz_na_legnickim_rynku_%28cropped%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "slupsk": {
+    "wikidata": "",
+    "file": "File:Castle of Pomeranian Dukes in Słupsk.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Castle_of_Pomeranian_Dukes_in_S%C5%82upsk.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Castle_of_Pomeranian_Dukes_in_S%C5%82upsk.jpg/1280px-Castle_of_Pomeranian_Dukes_in_S%C5%82upsk.jpg",
+    "author": "Jubiline",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/slupsk.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Castle_of_Pomeranian_Dukes_in_S%C5%82upsk.jpg/1280px-Castle_of_Pomeranian_Dukes_in_S%C5%82upsk.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "polish-baltic-philharmonic": {
+    "wikidata": "",
+    "file": "File:Filharmonia w Gdańsku.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Filharmonia_w_Gda%C5%84sku.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Filharmonia_w_Gda%C5%84sku.jpg/1280px-Filharmonia_w_Gda%C5%84sku.jpg",
+    "author": "Piotr 47",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/polish-baltic-philharmonic.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Filharmonia_w_Gda%C5%84sku.jpg/1280px-Filharmonia_w_Gda%C5%84sku.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "nysa": {
+    "wikidata": "",
+    "file": "File:2014 Nysa, stare miasto 03.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2014_Nysa,_stare_miasto_03.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/2014_Nysa%2C_stare_miasto_03.JPG/1280px-2014_Nysa%2C_stare_miasto_03.JPG",
+    "author": "Jacek Halicki",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/nysa.jpg",
+      "width": 960,
+      "height": 659
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/2014_Nysa%2C_stare_miasto_03.JPG/1280px-2014_Nysa%2C_stare_miasto_03.JPG",
+      "width": 1280,
+      "height": 879
+    }
+  },
+  "geological-museum-warsaw": {
+    "wikidata": "",
+    "file": "File:Muzeum Geologiczne w Warszawie 2013 01.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Muzeum_Geologiczne_w_Warszawie_2013_01.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Muzeum_Geologiczne_w_Warszawie_2013_01.JPG/1280px-Muzeum_Geologiczne_w_Warszawie_2013_01.JPG",
+    "author": "Adrian Grycuk",
+    "license": "CC BY-SA 3.0 pl",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/pl/deed.en",
+    "licenseCode": "cc-by-sa-3.0-pl",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/geological-museum-warsaw.jpg",
+      "width": 960,
+      "height": 636
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Muzeum_Geologiczne_w_Warszawie_2013_01.JPG/1280px-Muzeum_Geologiczne_w_Warszawie_2013_01.JPG",
+      "width": 1280,
+      "height": 848
+    }
+  },
+  "museum-of-coastal-defence-hel": {
+    "wikidata": "",
+    "file": "File:Hel, Museum of Coastal Defence - panoramio (2).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hel,_Museum_of_Coastal_Defence_-_panoramio_(2).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Hel%2C_Museum_of_Coastal_Defence_-_panoramio_%282%29.jpg/1280px-Hel%2C_Museum_of_Coastal_Defence_-_panoramio_%282%29.jpg",
+    "author": "Jarosław Baranowski",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/museum-of-coastal-defence-hel.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Hel%2C_Museum_of_Coastal_Defence_-_panoramio_%282%29.jpg/1280px-Hel%2C_Museum_of_Coastal_Defence_-_panoramio_%282%29.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "stadion-narodowy": {
+    "wikidata": "",
+    "file": "File:Stadion Narodowy w Warszawie - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Stadion_Narodowy_w_Warszawie_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Stadion_Narodowy_w_Warszawie_-_panoramio.jpg/1280px-Stadion_Narodowy_w_Warszawie_-_panoramio.jpg",
+    "author": "Piotr Frydecki",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/stadion-narodowy.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Stadion_Narodowy_w_Warszawie_-_panoramio.jpg/1280px-Stadion_Narodowy_w_Warszawie_-_panoramio.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "inowroclaw": {
+    "wikidata": "",
+    "file": "File:Uzdrowisko Inowrocław - Dywany kwiatowe.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Uzdrowisko_Inowroc%C5%82aw_-_Dywany_kwiatowe.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Uzdrowisko_Inowroc%C5%82aw_-_Dywany_kwiatowe.JPG/1280px-Uzdrowisko_Inowroc%C5%82aw_-_Dywany_kwiatowe.JPG",
+    "author": "KlimaIno",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/inowroclaw.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Uzdrowisko_Inowroc%C5%82aw_-_Dywany_kwiatowe.JPG/1280px-Uzdrowisko_Inowroc%C5%82aw_-_Dywany_kwiatowe.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "plantin-moretus-museum": {
+    "wikidata": "",
+    "file": "File:Museum Plantin-Moretus 04.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Museum_Plantin-Moretus_04.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Museum_Plantin-Moretus_04.jpg/1280px-Museum_Plantin-Moretus_04.jpg",
+    "author": "FrDr",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/plantin-moretus-museum.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Museum_Plantin-Moretus_04.jpg/1280px-Museum_Plantin-Moretus_04.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "jeanneke-pis": {
+    "wikidata": "",
+    "file": "File:Jeanneke Pis -2- Bruxelles.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Jeanneke_Pis_-2-_Bruxelles.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Jeanneke_Pis_-2-_Bruxelles.JPG/1280px-Jeanneke_Pis_-2-_Bruxelles.JPG",
+    "author": "Fitamant",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/jeanneke-pis.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Jeanneke_Pis_-2-_Bruxelles.JPG/1280px-Jeanneke_Pis_-2-_Bruxelles.JPG",
+      "width": 1280,
+      "height": 851
+    }
+  },
+  "canal-du-centre-boat-lifts": {
+    "wikidata": "",
+    "file": "File:0 Thieu - L’ ascenseur hydrauliques n° 4.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:0_Thieu_-_L%E2%80%99_ascenseur_hydrauliques_n%C2%B0_4.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/0_Thieu_-_L%E2%80%99_ascenseur_hydrauliques_n%C2%B0_4.JPG/1280px-0_Thieu_-_L%E2%80%99_ascenseur_hydrauliques_n%C2%B0_4.JPG",
+    "author": "Jean-Pol GRANDMONT",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/canal-du-centre-boat-lifts.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/0_Thieu_-_L%E2%80%99_ascenseur_hydrauliques_n%C2%B0_4.JPG/1280px-0_Thieu_-_L%E2%80%99_ascenseur_hydrauliques_n%C2%B0_4.JPG",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "major-mining-sites-of-wallonia": {
+    "wikidata": "",
+    "file": "File:The machine room at Grand Hornu.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:The_machine_room_at_Grand_Hornu.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/The_machine_room_at_Grand_Hornu.jpg/1280px-The_machine_room_at_Grand_Hornu.jpg",
+    "author": "Peter Van den Bossche from Mechelen, Belgium",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/major-mining-sites-of-wallonia.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/The_machine_room_at_Grand_Hornu.jpg/1280px-The_machine_room_at_Grand_Hornu.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "mini-europe": {
+    "wikidata": "",
+    "file": "File:Antwerp in Mini Europe 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Antwerp_in_Mini_Europe_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Antwerp_in_Mini_Europe_01.jpg/1280px-Antwerp_in_Mini_Europe_01.jpg",
+    "author": "Netha Hussain",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mini-europe.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Antwerp_in_Mini_Europe_01.jpg/1280px-Antwerp_in_Mini_Europe_01.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "flemish-beguinages": {
+    "wikidata": "",
+    "file": "File:Begijnhof Brugge 2.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Begijnhof_Brugge_2.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Begijnhof_Brugge_2.jpg/1280px-Begijnhof_Brugge_2.jpg",
+    "author": "Bruno Gouwy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/flemish-beguinages.jpg",
+      "width": 960,
+      "height": 625
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Begijnhof_Brugge_2.jpg/1280px-Begijnhof_Brugge_2.jpg",
+      "width": 1280,
+      "height": 833
+    }
+  },
+  "la-monnaie": {
+    "wikidata": "",
+    "file": "File:Théâtre de la Monnaie 1.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Th%C3%A9%C3%A2tre_de_la_Monnaie_1.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Th%C3%A9%C3%A2tre_de_la_Monnaie_1.JPG/1280px-Th%C3%A9%C3%A2tre_de_la_Monnaie_1.JPG",
+    "author": "EmDee",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/la-monnaie.jpg",
+      "width": 960,
+      "height": 728
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Th%C3%A9%C3%A2tre_de_la_Monnaie_1.JPG/1280px-Th%C3%A9%C3%A2tre_de_la_Monnaie_1.JPG",
+      "width": 1280,
+      "height": 970
+    }
+  },
+  "belgian-comic-strip-center": {
+    "wikidata": "",
+    "file": "File:Centre belge de la BD 2017.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Centre_belge_de_la_BD_2017.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Centre_belge_de_la_BD_2017.jpg/1280px-Centre_belge_de_la_BD_2017.jpg",
+    "author": "Pierre Goiffon",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/belgian-comic-strip-center.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Centre_belge_de_la_BD_2017.jpg/1280px-Centre_belge_de_la_BD_2017.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "hotel-solvay": {
+    "wikidata": "",
+    "file": "File:Hotel Solvay - Skylight on Stairs to First Floor.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hotel_Solvay_-_Skylight_on_Stairs_to_First_Floor.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Hotel_Solvay_-_Skylight_on_Stairs_to_First_Floor.jpg/1280px-Hotel_Solvay_-_Skylight_on_Stairs_to_First_Floor.jpg",
+    "author": "Brigade Piron",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hotel-solvay.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Hotel_Solvay_-_Skylight_on_Stairs_to_First_Floor.jpg/1280px-Hotel_Solvay_-_Skylight_on_Stairs_to_First_Floor.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "bruges-city-hall": {
+    "wikidata": "",
+    "file": "File:'Gothic City Hall (right) and Renaissance Law Court (left) at Burg square' by Tania Dey.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:%27Gothic_City_Hall_(right)_and_Renaissance_Law_Court_(left)_at_Burg_square%27_by_Tania_Dey.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/%27Gothic_City_Hall_%28right%29_and_Renaissance_Law_Court_%28left%29_at_Burg_square%27_by_Tania_Dey.JPG/1280px-%27Gothic_City_Hall_%28right%29_and_Renaissance_Law_Court_%28left%29_at_Burg_square%27_by_Tania_Dey.JPG",
+    "author": "Tania Dey",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bruges-city-hall.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/%27Gothic_City_Hall_%28right%29_and_Renaissance_Law_Court_%28left%29_at_Burg_square%27_by_Tania_Dey.JPG/1280px-%27Gothic_City_Hall_%28right%29_and_Renaissance_Law_Court_%28left%29_at_Burg_square%27_by_Tania_Dey.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "notre-dame-du-sablon": {
+    "wikidata": "",
+    "file": "File:Kościół Notre-Dame du Sablon w Brukseli.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ko%C5%9Bci%C3%B3%C5%82_Notre-Dame_du_Sablon_w_Brukseli.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Ko%C5%9Bci%C3%B3%C5%82_Notre-Dame_du_Sablon_w_Brukseli.jpg/1280px-Ko%C5%9Bci%C3%B3%C5%82_Notre-Dame_du_Sablon_w_Brukseli.jpg",
+    "author": "Voyager747",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/notre-dame-du-sablon.jpg",
+      "width": 960,
+      "height": 627
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Ko%C5%9Bci%C3%B3%C5%82_Notre-Dame_du_Sablon_w_Brukseli.jpg/1280px-Ko%C5%9Bci%C3%B3%C5%82_Notre-Dame_du_Sablon_w_Brukseli.jpg",
+      "width": 1280,
+      "height": 836
+    }
+  },
+  "antwerp-handelsbeurs": {
+    "wikidata": "",
+    "file": "File:Handelsbeurs Building - cloister.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Handelsbeurs_Building_-_cloister.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Handelsbeurs_Building_-_cloister.jpg/1280px-Handelsbeurs_Building_-_cloister.jpg",
+    "author": "Msemmett",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/antwerp-handelsbeurs.jpg",
+      "width": 960,
+      "height": 721
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Handelsbeurs_Building_-_cloister.jpg/1280px-Handelsbeurs_Building_-_cloister.jpg",
+      "width": 1280,
+      "height": 961
+    }
+  },
+  "fomu-antwerp": {
+    "wikidata": "",
+    "file": "File:Antwerpen-FoMu-Fotomuseum Provincie Antwerpen (1).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Antwerpen-FoMu-Fotomuseum_Provincie_Antwerpen_(1).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Antwerpen-FoMu-Fotomuseum_Provincie_Antwerpen_%281%29.jpg/1280px-Antwerpen-FoMu-Fotomuseum_Provincie_Antwerpen_%281%29.jpg",
+    "author": "Romaine",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/fomu-antwerp.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Antwerpen-FoMu-Fotomuseum_Provincie_Antwerpen_%281%29.jpg/1280px-Antwerpen-FoMu-Fotomuseum_Provincie_Antwerpen_%281%29.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "beringen-coal-washery": {
+    "wikidata": "",
+    "file": "File:Steenkoolmijnberingenkolenwasserij 30-03-2009 14-54-29.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Steenkoolmijnberingenkolenwasserij_30-03-2009_14-54-29.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Steenkoolmijnberingenkolenwasserij_30-03-2009_14-54-29.JPG/1280px-Steenkoolmijnberingenkolenwasserij_30-03-2009_14-54-29.JPG",
+    "author": "Paul Hermans",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/beringen-coal-washery.jpg",
+      "width": 960,
+      "height": 643
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Steenkoolmijnberingenkolenwasserij_30-03-2009_14-54-29.JPG/1280px-Steenkoolmijnberingenkolenwasserij_30-03-2009_14-54-29.JPG",
+      "width": 1280,
+      "height": 857
+    }
+  },
+  "antwerp": {
+    "wikidata": "",
+    "file": "File:Amberes; vistas MAS 2.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Amberes;_vistas_MAS_2.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Amberes%3B_vistas_MAS_2.jpg/1280px-Amberes%3B_vistas_MAS_2.jpg",
+    "author": "LBM1948",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/antwerp.jpg",
+      "width": 960,
+      "height": 656
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Amberes%3B_vistas_MAS_2.jpg/1280px-Amberes%3B_vistas_MAS_2.jpg",
+      "width": 1280,
+      "height": 874
+    }
+  },
+  "ghent": {
+    "wikidata": "",
+    "file": "File:Gent - Graslei Korenlei 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Gent_-_Graslei_Korenlei_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Gent_-_Graslei_Korenlei_1.jpg/1280px-Gent_-_Graslei_Korenlei_1.jpg",
+    "author": "LimoWreck",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ghent.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Gent_-_Graslei_Korenlei_1.jpg/1280px-Gent_-_Graslei_Korenlei_1.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "liege": {
+    "wikidata": "",
+    "file": "File:Montagne de Bueren Luik (6953284418).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Montagne_de_Bueren_Luik_(6953284418).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Montagne_de_Bueren_Luik_%286953284418%29.jpg/960px-Montagne_de_Bueren_Luik_%286953284418%29.jpg",
+    "author": "FaceMePLS from The Hague, The Netherlands",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/liege.jpg",
+      "width": 960,
+      "height": 638
+    }
+  },
+  "mons": {
+    "wikidata": "",
+    "file": "File:0 Mons - Grand'Place (1).JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:0_Mons_-_Grand%27Place_(1).JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/0_Mons_-_Grand%27Place_%281%29.JPG/1280px-0_Mons_-_Grand%27Place_%281%29.JPG",
+    "author": "Jean-Pol GRANDMONT",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mons.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/0_Mons_-_Grand%27Place_%281%29.JPG/1280px-0_Mons_-_Grand%27Place_%281%29.JPG",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "kortrijk": {
+    "wikidata": "",
+    "file": "File:Broel Towers, Kortrijk.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Broel_Towers,_Kortrijk.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Broel_Towers%2C_Kortrijk.jpg/1280px-Broel_Towers%2C_Kortrijk.jpg",
+    "author": "Ciprian Olteanu - Photography",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kortrijk.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Broel_Towers%2C_Kortrijk.jpg/1280px-Broel_Towers%2C_Kortrijk.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "ypres": {
+    "wikidata": "",
+    "file": "File:Ieper25.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ieper25.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Ieper25.jpg/960px-Ieper25.jpg",
+    "author": "Paul Hermans",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ypres.jpg",
+      "width": 960,
+      "height": 671
+    }
+  },
+  "hasselt": {
+    "wikidata": "",
+    "file": "File:Hasselt-Japanischer-Garten-20060906.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hasselt-Japanischer-Garten-20060906.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Hasselt-Japanischer-Garten-20060906.JPG/1280px-Hasselt-Japanischer-Garten-20060906.JPG",
+    "author": "Joachim Köhler",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hasselt.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Hasselt-Japanischer-Garten-20060906.JPG/1280px-Hasselt-Japanischer-Garten-20060906.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "tournai": {
+    "wikidata": "",
+    "file": "File:Cathérale de Tournai Belgique.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Cath%C3%A9rale_de_Tournai_Belgique.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Cath%C3%A9rale_de_Tournai_Belgique.jpg/1280px-Cath%C3%A9rale_de_Tournai_Belgique.jpg",
+    "author": "JackyM59",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tournai.jpg",
+      "width": 960,
+      "height": 722
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Cath%C3%A9rale_de_Tournai_Belgique.jpg/1280px-Cath%C3%A9rale_de_Tournai_Belgique.jpg",
+      "width": 1280,
+      "height": 962
+    }
+  },
+  "mechelen": {
+    "wikidata": "",
+    "file": "File:Mechelen grote markt.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Mechelen_grote_markt.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Mechelen_grote_markt.jpg/1280px-Mechelen_grote_markt.jpg",
+    "author": "Jaronax",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mechelen.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Mechelen_grote_markt.jpg/1280px-Mechelen_grote_markt.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "dendermonde": {
+    "wikidata": "",
+    "file": "File:Het stadhuis met belfort te Dendermonde - 374508 - onroerenderfgoed.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Het_stadhuis_met_belfort_te_Dendermonde_-_374508_-_onroerenderfgoed.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Het_stadhuis_met_belfort_te_Dendermonde_-_374508_-_onroerenderfgoed.jpg/1280px-Het_stadhuis_met_belfort_te_Dendermonde_-_374508_-_onroerenderfgoed.jpg",
+    "author": "Vandevorst, Kris",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/dendermonde.jpg",
+      "width": 960,
+      "height": 681
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Het_stadhuis_met_belfort_te_Dendermonde_-_374508_-_onroerenderfgoed.jpg/1280px-Het_stadhuis_met_belfort_te_Dendermonde_-_374508_-_onroerenderfgoed.jpg",
+      "width": 1280,
+      "height": 908
+    }
+  },
+  "huy": {
+    "wikidata": "",
+    "file": "File:Huy, Liège, Belgique (11.04.2026) 06.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Huy,_Li%C3%A8ge,_Belgique_(11.04.2026)_06.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Huy%2C_Li%C3%A8ge%2C_Belgique_%2811.04.2026%29_06.jpg/1280px-Huy%2C_Li%C3%A8ge%2C_Belgique_%2811.04.2026%29_06.jpg",
+    "author": "Gargarapalvin",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/huy.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Huy%2C_Li%C3%A8ge%2C_Belgique_%2811.04.2026%29_06.jpg/1280px-Huy%2C_Li%C3%A8ge%2C_Belgique_%2811.04.2026%29_06.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "bastogne": {
+    "wikidata": "",
+    "file": "File:St Peter church & Porte de Treves in Bastogne (1).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:St_Peter_church_%26_Porte_de_Treves_in_Bastogne_(1).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/St_Peter_church_%26_Porte_de_Treves_in_Bastogne_%281%29.jpg/1280px-St_Peter_church_%26_Porte_de_Treves_in_Bastogne_%281%29.jpg",
+    "author": "Tournasol7",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bastogne.jpg",
+      "width": 960,
+      "height": 462
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/St_Peter_church_%26_Porte_de_Treves_in_Bastogne_%281%29.jpg/1280px-St_Peter_church_%26_Porte_de_Treves_in_Bastogne_%281%29.jpg",
+      "width": 1280,
+      "height": 616
+    }
+  },
+  "lier": {
+    "wikidata": "",
+    "file": "File:10361 Stadhuis van Lier.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:10361_Stadhuis_van_Lier.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/10361_Stadhuis_van_Lier.jpg/1280px-10361_Stadhuis_van_Lier.jpg",
+    "author": "Johan Bakker",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/lier.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/10361_Stadhuis_van_Lier.jpg/1280px-10361_Stadhuis_van_Lier.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "oudenaarde": {
+    "wikidata": "",
+    "file": "File:Oudenaarde Rathaus 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Oudenaarde_Rathaus_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Oudenaarde_Rathaus_1.jpg/1280px-Oudenaarde_Rathaus_1.jpg",
+    "author": "Zairon",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/oudenaarde.jpg",
+      "width": 960,
+      "height": 624
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Oudenaarde_Rathaus_1.jpg/1280px-Oudenaarde_Rathaus_1.jpg",
+      "width": 1280,
+      "height": 832
+    }
+  },
+  "waterloo": {
+    "wikidata": "",
+    "file": "File:Braine-l'Alleud Butte du Lion.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Braine-l%27Alleud_Butte_du_Lion.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Braine-l%27Alleud_Butte_du_Lion.jpg/1280px-Braine-l%27Alleud_Butte_du_Lion.jpg",
+    "author": "Zairon",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/waterloo.jpg",
+      "width": 960,
+      "height": 560
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Braine-l%27Alleud_Butte_du_Lion.jpg/1280px-Braine-l%27Alleud_Butte_du_Lion.jpg",
+      "width": 1280,
+      "height": 747
+    }
+  },
+  "binche": {
+    "wikidata": "",
+    "file": "File:Hôtel de Ville et Beffroi de Binche 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:H%C3%B4tel_de_Ville_et_Beffroi_de_Binche_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/H%C3%B4tel_de_Ville_et_Beffroi_de_Binche_01.jpg/1280px-H%C3%B4tel_de_Ville_et_Beffroi_de_Binche_01.jpg",
+    "author": "FrDr",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/binche.jpg",
+      "width": 960,
+      "height": 1440
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/H%C3%B4tel_de_Ville_et_Beffroi_de_Binche_01.jpg/1280px-H%C3%B4tel_de_Ville_et_Beffroi_de_Binche_01.jpg",
+      "width": 1280,
+      "height": 1920
+    }
+  },
+  "baarle-hertog": {
+    "wikidata": "",
+    "file": "File:Baarle-Hertog of Baarle-Nassau 05.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Baarle-Hertog_of_Baarle-Nassau_05.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Baarle-Hertog_of_Baarle-Nassau_05.jpg/1280px-Baarle-Hertog_of_Baarle-Nassau_05.jpg",
+    "author": "Gargarapalvin",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/baarle-hertog.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Baarle-Hertog_of_Baarle-Nassau_05.jpg/1280px-Baarle-Hertog_of_Baarle-Nassau_05.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "chimay": {
+    "wikidata": "",
+    "file": "File:Chimay.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Chimay.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Chimay.jpg/1280px-Chimay.jpg",
+    "author": "Jean-Pol GRANDMONT",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/chimay.jpg",
+      "width": 960,
+      "height": 883
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Chimay.jpg/1280px-Chimay.jpg",
+      "width": 1280,
+      "height": 1177
+    }
+  },
+  "malmedy": {
+    "wikidata": "",
+    "file": "File:0 Malmedy - Place Albert 1er.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:0_Malmedy_-_Place_Albert_1er.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/0_Malmedy_-_Place_Albert_1er.JPG/1280px-0_Malmedy_-_Place_Albert_1er.JPG",
+    "author": "Jean-Pol GRANDMONT",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/malmedy.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/0_Malmedy_-_Place_Albert_1er.JPG/1280px-0_Malmedy_-_Place_Albert_1er.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "eupen": {
+    "wikidata": "",
+    "file": "File:St. Nikolaus (Eupen) (2).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:St._Nikolaus_(Eupen)_(2).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/St._Nikolaus_%28Eupen%29_%282%29.jpg/1280px-St._Nikolaus_%28Eupen%29_%282%29.jpg",
+    "author": "LeFagnard",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/eupen.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/St._Nikolaus_%28Eupen%29_%282%29.jpg/1280px-St._Nikolaus_%28Eupen%29_%282%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "strepy-thieu-boat-lift": {
+    "wikidata": "",
+    "file": "File:Elevatorul Strépy-Thieu 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Elevatorul_Str%C3%A9py-Thieu_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Elevatorul_Str%C3%A9py-Thieu_01.jpg/1280px-Elevatorul_Str%C3%A9py-Thieu_01.jpg",
+    "author": "Nenea hartia",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/strepy-thieu-boat-lift.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Elevatorul_Str%C3%A9py-Thieu_01.jpg/1280px-Elevatorul_Str%C3%A9py-Thieu_01.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "royal-museum-for-central-africa": {
+    "wikidata": "",
+    "file": "File:Tervuren AfricaMuseum 17 Oktober 2026.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Tervuren_AfricaMuseum_17_Oktober_2026.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Tervuren_AfricaMuseum_17_Oktober_2026.jpg/1280px-Tervuren_AfricaMuseum_17_Oktober_2026.jpg",
+    "author": "CPallaske",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/royal-museum-for-central-africa.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Tervuren_AfricaMuseum_17_Oktober_2026.jpg/1280px-Tervuren_AfricaMuseum_17_Oktober_2026.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "sint-janshospitaal": {
+    "wikidata": "",
+    "file": "File:Bruges Belgium Sint-Janshospitaal-01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bruges_Belgium_Sint-Janshospitaal-01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Bruges_Belgium_Sint-Janshospitaal-01.jpg/1280px-Bruges_Belgium_Sint-Janshospitaal-01.jpg",
+    "author": "Photo by CEphoto, Uwe Aranas or alternatively © CEphoto, Uwe Aranas",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sint-janshospitaal.jpg",
+      "width": 960,
+      "height": 700
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Bruges_Belgium_Sint-Janshospitaal-01.jpg/1280px-Bruges_Belgium_Sint-Janshospitaal-01.jpg",
+      "width": 1280,
+      "height": 933
+    }
+  },
+  "louvain-la-neuve": {
+    "wikidata": "",
+    "file": "File:Louvain-la-Neuve01 1999-11-16.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Louvain-la-Neuve01_1999-11-16.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Louvain-la-Neuve01_1999-11-16.jpg/1280px-Louvain-la-Neuve01_1999-11-16.jpg",
+    "author": "Klaus with K",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/louvain-la-neuve.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Louvain-la-Neuve01_1999-11-16.jpg/1280px-Louvain-la-Neuve01_1999-11-16.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "nemo-33": {
+    "wikidata": "",
+    "file": "File:NEMO33 House and Pit.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:NEMO33_House_and_Pit.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/NEMO33_House_and_Pit.jpg/1280px-NEMO33_House_and_Pit.jpg",
+    "author": "John Greenwood",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/nemo-33.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/NEMO33_House_and_Pit.jpg/1280px-NEMO33_House_and_Pit.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "blankenberge": {
+    "wikidata": "",
+    "file": "File:2023-10-22 - Promenade à Blankenberge (B) 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2023-10-22_-_Promenade_%C3%A0_Blankenberge_(B)_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/2023-10-22_-_Promenade_%C3%A0_Blankenberge_%28B%29_01.jpg/1280px-2023-10-22_-_Promenade_%C3%A0_Blankenberge_%28B%29_01.jpg",
+    "author": "Paul.schrepfer",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/blankenberge.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/2023-10-22_-_Promenade_%C3%A0_Blankenberge_%28B%29_01.jpg/1280px-2023-10-22_-_Promenade_%C3%A0_Blankenberge_%28B%29_01.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "de-panne": {
+    "wikidata": "",
+    "file": "File:De Panne Dunes R01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:De_Panne_Dunes_R01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/De_Panne_Dunes_R01.jpg/1280px-De_Panne_Dunes_R01.jpg",
+    "author": "Marc Ryckaert",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/de-panne.jpg",
+      "width": 960,
+      "height": 632
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/De_Panne_Dunes_R01.jpg/1280px-De_Panne_Dunes_R01.jpg",
+      "width": 1280,
+      "height": 842
+    }
+  },
+  "belgian-coast-tram": {
+    "wikidata": "",
+    "file": "File:Kusttram2.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kusttram2.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Kusttram2.jpg/960px-Kusttram2.jpg",
+    "author": "BenZin",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/belgian-coast-tram.jpg",
+      "width": 960,
+      "height": 568
+    }
+  },
+  "circuit-de-spa-francorchamps": {
+    "wikidata": "",
+    "file": "File:2022 4 Hours of Spa-Francorchamps - Circuit.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:2022_4_Hours_of_Spa-Francorchamps_-_Circuit.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/2022_4_Hours_of_Spa-Francorchamps_-_Circuit.jpg/1280px-2022_4_Hours_of_Spa-Francorchamps_-_Circuit.jpg",
+    "author": "United Autosports",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/circuit-de-spa-francorchamps.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/2022_4_Hours_of_Spa-Francorchamps_-_Circuit.jpg/1280px-2022_4_Hours_of_Spa-Francorchamps_-_Circuit.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "sint-truiden": {
+    "wikidata": "",
+    "file": "File:Sint-Truiden.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Sint-Truiden.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Sint-Truiden.jpg/1280px-Sint-Truiden.jpg",
+    "author": "User Charles01",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sint-truiden.jpg",
+      "width": 960,
+      "height": 653
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Sint-Truiden.jpg/1280px-Sint-Truiden.jpg",
+      "width": 1280,
+      "height": 871
+    }
+  },
+  "arlon": {
+    "wikidata": "",
+    "file": "File:Arlon 2026 04.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Arlon_2026_04.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Arlon_2026_04.jpg/1280px-Arlon_2026_04.jpg",
+    "author": "FrDr",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/arlon.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Arlon_2026_04.jpg/1280px-Arlon_2026_04.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "laeken": {
+    "wikidata": "",
+    "file": "File:Brussel (14563863182).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Brussel_(14563863182).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Brussel_%2814563863182%29.jpg/1280px-Brussel_%2814563863182%29.jpg",
+    "author": "fotokoci",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/laeken.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Brussel_%2814563863182%29.jpg/1280px-Brussel_%2814563863182%29.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "kazerne-dossin": {
+    "wikidata": "",
+    "file": "File:Wiki Loves Art - Mechelen - Kazerne Dossin Memoriaal - building (1).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Wiki_Loves_Art_-_Mechelen_-_Kazerne_Dossin_Memoriaal_-_building_(1).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Wiki_Loves_Art_-_Mechelen_-_Kazerne_Dossin_Memoriaal_-_building_%281%29.jpg/1280px-Wiki_Loves_Art_-_Mechelen_-_Kazerne_Dossin_Memoriaal_-_building_%281%29.jpg",
+    "author": "Romaine",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kazerne-dossin.jpg",
+      "width": 960,
+      "height": 540
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Wiki_Loves_Art_-_Mechelen_-_Kazerne_Dossin_Memoriaal_-_building_%281%29.jpg/1280px-Wiki_Loves_Art_-_Mechelen_-_Kazerne_Dossin_Memoriaal_-_building_%281%29.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "nieuwpoort": {
+    "wikidata": "",
+    "file": "File:Jachthaven Nieuwpoort.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Jachthaven_Nieuwpoort.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Jachthaven_Nieuwpoort.jpg/1280px-Jachthaven_Nieuwpoort.jpg",
+    "author": "Herman.vandenbroeck",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/nieuwpoort.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Jachthaven_Nieuwpoort.jpg/1280px-Jachthaven_Nieuwpoort.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "aalst": {
+    "wikidata": "",
+    "file": "File:Belfort, Schepenhuis Aalst 2023.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Belfort,_Schepenhuis_Aalst_2023.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Belfort%2C_Schepenhuis_Aalst_2023.jpg/1280px-Belfort%2C_Schepenhuis_Aalst_2023.jpg",
+    "author": "Jaronax",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/aalst.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Belfort%2C_Schepenhuis_Aalst_2023.jpg/1280px-Belfort%2C_Schepenhuis_Aalst_2023.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "brussels": {
+    "wikidata": "",
+    "file": "File:Brussel's Grand-Place.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Brussel%27s_Grand-Place.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Brussel%27s_Grand-Place.jpg/1280px-Brussel%27s_Grand-Place.jpg",
+    "author": "Eric PROCES",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/brussels.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Brussel%27s_Grand-Place.jpg/1280px-Brussel%27s_Grand-Place.jpg",
+      "width": 1280,
+      "height": 850
+    }
+  },
+  "bruges": {
+    "wikidata": "",
+    "file": "File:Brugge-CanalRozenhoedkaai.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Brugge-CanalRozenhoedkaai.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Brugge-CanalRozenhoedkaai.JPG/1280px-Brugge-CanalRozenhoedkaai.JPG",
+    "author": "Jean-Christophe BENOIST",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "licenseCode": "cc-by-2.5",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bruges.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Brugge-CanalRozenhoedkaai.JPG/1280px-Brugge-CanalRozenhoedkaai.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "geel": {
+    "wikidata": "",
+    "file": "File:Geel Parochiekerk Sint-Amands 02.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Geel_Parochiekerk_Sint-Amands_02.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Geel_Parochiekerk_Sint-Amands_02.jpg/1280px-Geel_Parochiekerk_Sint-Amands_02.jpg",
+    "author": "Sally V",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/geel.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Geel_Parochiekerk_Sint-Amands_02.jpg/1280px-Geel_Parochiekerk_Sint-Amands_02.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "sodankyla": {
+    "wikidata": "",
+    "file": "File:Sodankylä old church 2016 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Sodankyl%C3%A4_old_church_2016_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Sodankyl%C3%A4_old_church_2016_01.jpg/1280px-Sodankyl%C3%A4_old_church_2016_01.jpg",
+    "author": "Htm",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sodankyla.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Sodankyl%C3%A4_old_church_2016_01.jpg/1280px-Sodankyl%C3%A4_old_church_2016_01.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "presidential-palace-helsinki": {
+    "wikidata": "",
+    "file": "File:Helsinki Presidential Palace 02.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Helsinki_Presidential_Palace_02.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Helsinki_Presidential_Palace_02.jpg/1280px-Helsinki_Presidential_Palace_02.jpg",
+    "author": "Ad Meskens",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/presidential-palace-helsinki.jpg",
+      "width": 960,
+      "height": 625
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Helsinki_Presidential_Palace_02.jpg/1280px-Helsinki_Presidential_Palace_02.jpg",
+      "width": 1280,
+      "height": 833
+    }
+  },
+  "amalienborg": {
+    "wikidata": "",
+    "file": "File:Amalienborg, Copenhagen - 20250806 - 03.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Amalienborg,_Copenhagen_-_20250806_-_03.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Amalienborg%2C_Copenhagen_-_20250806_-_03.jpg/1280px-Amalienborg%2C_Copenhagen_-_20250806_-_03.jpg",
+    "author": "AleWi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/amalienborg.jpg",
+      "width": 960,
+      "height": 723
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Amalienborg%2C_Copenhagen_-_20250806_-_03.jpg/1280px-Amalienborg%2C_Copenhagen_-_20250806_-_03.jpg",
+      "width": 1280,
+      "height": 964
+    }
+  },
+  "smk-copenhagen": {
+    "wikidata": "",
+    "file": "File:Statens Museum for Kunst, København.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Statens_Museum_for_Kunst,_K%C3%B8benhavn.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Statens_Museum_for_Kunst%2C_K%C3%B8benhavn.jpg/1280px-Statens_Museum_for_Kunst%2C_K%C3%B8benhavn.jpg",
+    "author": "Jiří Komárek",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/smk-copenhagen.jpg",
+      "width": 960,
+      "height": 480
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Statens_Museum_for_Kunst%2C_K%C3%B8benhavn.jpg/1280px-Statens_Museum_for_Kunst%2C_K%C3%B8benhavn.jpg",
+      "width": 1280,
+      "height": 640
+    }
+  },
+  "ny-carlsberg-glyptotek": {
+    "wikidata": "",
+    "file": "File:Main entrance, Ny Carlsberg Glyptotek.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Main_entrance,_Ny_Carlsberg_Glyptotek.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Main_entrance%2C_Ny_Carlsberg_Glyptotek.jpg/1280px-Main_entrance%2C_Ny_Carlsberg_Glyptotek.jpg",
+    "author": "xiquinhosilva",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/ny-carlsberg-glyptotek.jpg",
+      "width": 960,
+      "height": 643
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Main_entrance%2C_Ny_Carlsberg_Glyptotek.jpg/1280px-Main_entrance%2C_Ny_Carlsberg_Glyptotek.jpg",
+      "width": 1280,
+      "height": 857
+    }
+  },
+  "par-force-hunting-landscape": {
+    "wikidata": "",
+    "file": "File:Zealand 2016-10-29 (30865248246).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Zealand_2016-10-29_(30865248246).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Zealand_2016-10-29_%2830865248246%29.jpg/1280px-Zealand_2016-10-29_%2830865248246%29.jpg",
+    "author": "Guillaume Baviere from Copenhagen, Denmark",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "licenseCode": "cc-by-sa-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/par-force-hunting-landscape.jpg",
+      "width": 960,
+      "height": 707
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Zealand_2016-10-29_%2830865248246%29.jpg/1280px-Zealand_2016-10-29_%2830865248246%29.jpg",
+      "width": 1280,
+      "height": 942
+    }
+  },
+  "roskilde-fjord": {
+    "wikidata": "",
+    "file": "File:Jyllinge 1mpazdziora.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Jyllinge_1mpazdziora.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Jyllinge_1mpazdziora.jpg/1280px-Jyllinge_1mpazdziora.jpg",
+    "author": "Mariusz Paździora",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/roskilde-fjord.jpg",
+      "width": 960,
+      "height": 561
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Jyllinge_1mpazdziora.jpg/1280px-Jyllinge_1mpazdziora.jpg",
+      "width": 1280,
+      "height": 748
+    }
+  },
+  "thorvaldsens-museum": {
+    "wikidata": "",
+    "file": "File:Thorvaldsens Museum back 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Thorvaldsens_Museum_back_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Thorvaldsens_Museum_back_01.jpg/1280px-Thorvaldsens_Museum_back_01.jpg",
+    "author": "Leif Jørgensen",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/thorvaldsens-museum.jpg",
+      "width": 960,
+      "height": 721
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Thorvaldsens_Museum_back_01.jpg/1280px-Thorvaldsens_Museum_back_01.jpg",
+      "width": 1280,
+      "height": 961
+    }
+  },
+  "royal-danish-theatre": {
+    "wikidata": "",
+    "file": "File:Royal Danish Theatre, Copenhagen.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Royal_Danish_Theatre,_Copenhagen.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Royal_Danish_Theatre%2C_Copenhagen.jpg/1280px-Royal_Danish_Theatre%2C_Copenhagen.jpg",
+    "author": "Axel Kuhlmann",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/royal-danish-theatre.jpg",
+      "width": 960,
+      "height": 761
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Royal_Danish_Theatre%2C_Copenhagen.jpg/1280px-Royal_Danish_Theatre%2C_Copenhagen.jpg",
+      "width": 1280,
+      "height": 1015
+    }
+  },
+  "stroget": {
+    "wikidata": "",
+    "file": "File:Walking in Strøget , Copenhagen - panoramio.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Walking_in_Str%C3%B8get_,_Copenhagen_-_panoramio.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Walking_in_Str%C3%B8get_%2C_Copenhagen_-_panoramio.jpg/1280px-Walking_in_Str%C3%B8get_%2C_Copenhagen_-_panoramio.jpg",
+    "author": "G Da",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/stroget.jpg",
+      "width": 960,
+      "height": 612
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Walking_in_Str%C3%B8get_%2C_Copenhagen_-_panoramio.jpg/1280px-Walking_in_Str%C3%B8get_%2C_Copenhagen_-_panoramio.jpg",
+      "width": 1280,
+      "height": 816
+    }
+  },
+  "kongens-nytorv": {
+    "wikidata": "",
+    "file": "File:Kongens Nytorv, Copenhagen, Denmark.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kongens_Nytorv,_Copenhagen,_Denmark.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Kongens_Nytorv%2C_Copenhagen%2C_Denmark.jpg/1280px-Kongens_Nytorv%2C_Copenhagen%2C_Denmark.jpg",
+    "author": "Jim G",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kongens-nytorv.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Kongens_Nytorv%2C_Copenhagen%2C_Denmark.jpg/1280px-Kongens_Nytorv%2C_Copenhagen%2C_Denmark.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hirschsprung-collection": {
+    "wikidata": "",
+    "file": "File:Den Hirschsprungske Samling - DSC07319.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Den_Hirschsprungske_Samling_-_DSC07319.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Den_Hirschsprungske_Samling_-_DSC07319.JPG/1280px-Den_Hirschsprungske_Samling_-_DSC07319.JPG",
+    "author": "Daderot",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hirschsprung-collection.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Den_Hirschsprungske_Samling_-_DSC07319.JPG/1280px-Den_Hirschsprungske_Samling_-_DSC07319.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "mariager-fjord": {
+    "wikidata": "",
+    "file": "File:Panoramaruten Mariagerfjord.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Panoramaruten_Mariagerfjord.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Panoramaruten_Mariagerfjord.jpg/1280px-Panoramaruten_Mariagerfjord.jpg",
+    "author": "Mikkel Houmøller",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/mariager-fjord.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Panoramaruten_Mariagerfjord.jpg/1280px-Panoramaruten_Mariagerfjord.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "vorupor": {
+    "wikidata": "",
+    "file": "File:Nørre Vorupør - Boats 05.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:N%C3%B8rre_Vorup%C3%B8r_-_Boats_05.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/N%C3%B8rre_Vorup%C3%B8r_-_Boats_05.JPG/1280px-N%C3%B8rre_Vorup%C3%B8r_-_Boats_05.JPG",
+    "author": "Leif Jørgensen",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/vorupor.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/N%C3%B8rre_Vorup%C3%B8r_-_Boats_05.JPG/1280px-N%C3%B8rre_Vorup%C3%B8r_-_Boats_05.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "bangsbo-fort": {
+    "wikidata": "",
+    "file": "File:Bangsbo Fort Frederikshavn Denmark (2024-08-24).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bangsbo_Fort_Frederikshavn_Denmark_(2024-08-24).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Bangsbo_Fort_Frederikshavn_Denmark_%282024-08-24%29.jpg/1280px-Bangsbo_Fort_Frederikshavn_Denmark_%282024-08-24%29.jpg",
+    "author": "Olgierd Rudak",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bangsbo-fort.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Bangsbo_Fort_Frederikshavn_Denmark_%282024-08-24%29.jpg/1280px-Bangsbo_Fort_Frederikshavn_Denmark_%282024-08-24%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "debrecen": {
+    "wikidata": "",
+    "file": "File:Facade of Great Protestant Church of Debrecen.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Facade_of_Great_Protestant_Church_of_Debrecen.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Facade_of_Great_Protestant_Church_of_Debrecen.jpg/1280px-Facade_of_Great_Protestant_Church_of_Debrecen.jpg",
+    "author": "Nicu Farcaș",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/debrecen.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Facade_of_Great_Protestant_Church_of_Debrecen.jpg/1280px-Facade_of_Great_Protestant_Church_of_Debrecen.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "sopron": {
+    "wikidata": "",
+    "file": "File:September 1993 - Sopron view from Fire Tower - 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:September_1993_-_Sopron_view_from_Fire_Tower_-_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/September_1993_-_Sopron_view_from_Fire_Tower_-_1.jpg/1280px-September_1993_-_Sopron_view_from_Fire_Tower_-_1.jpg",
+    "author": "Infrogmation of New Orleans",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/sopron.jpg",
+      "width": 960,
+      "height": 677
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/September_1993_-_Sopron_view_from_Fire_Tower_-_1.jpg/1280px-September_1993_-_Sopron_view_from_Fire_Tower_-_1.jpg",
+      "width": 1280,
+      "height": 902
+    }
+  },
+  "baja-hungary": {
+    "wikidata": "",
+    "file": "File:Baja, városháza 2021 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Baja,_v%C3%A1rosh%C3%A1za_2021_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Baja%2C_v%C3%A1rosh%C3%A1za_2021_01.jpg/1280px-Baja%2C_v%C3%A1rosh%C3%A1za_2021_01.jpg",
+    "author": "Pasztilla aka Attila Terbócs",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/baja-hungary.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Baja%2C_v%C3%A1rosh%C3%A1za_2021_01.jpg/1280px-Baja%2C_v%C3%A1rosh%C3%A1za_2021_01.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "kekes": {
+    "wikidata": "",
+    "file": "File:Kekesteto1.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Kekesteto1.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Kekesteto1.JPG/1280px-Kekesteto1.JPG",
+    "author": "Grabo112",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kekes.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Kekesteto1.JPG/1280px-Kekesteto1.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "st-stephens-basilica-budapest": {
+    "wikidata": "",
+    "file": "File:20211008 St Stephens Basilica Budapest-0303.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:20211008_St_Stephens_Basilica_Budapest-0303.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/20211008_St_Stephens_Basilica_Budapest-0303.jpg/1280px-20211008_St_Stephens_Basilica_Budapest-0303.jpg",
+    "author": "Balon Greyjoy",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/st-stephens-basilica-budapest.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/20211008_St_Stephens_Basilica_Budapest-0303.jpg/1280px-20211008_St_Stephens_Basilica_Budapest-0303.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "tokaj-wine-region": {
+    "wikidata": "",
+    "file": "File:Szölö 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Sz%C3%B6l%C3%B6_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Sz%C3%B6l%C3%B6_1.jpg/1280px-Sz%C3%B6l%C3%B6_1.jpg",
+    "author": "Mazandia",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "licenseCode": "cc-by-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/tokaj-wine-region.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Sz%C3%B6l%C3%B6_1.jpg/1280px-Sz%C3%B6l%C3%B6_1.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hungarian-state-opera": {
+    "wikidata": "",
+    "file": "File:Hungarian State Opera House in Budapest.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hungarian_State_Opera_House_in_Budapest.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Hungarian_State_Opera_House_in_Budapest.jpg/1280px-Hungarian_State_Opera_House_in_Budapest.jpg",
+    "author": "Jeremy Oakley",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hungarian-state-opera.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Hungarian_State_Opera_House_in_Budapest.jpg/1280px-Hungarian_State_Opera_House_in_Budapest.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hungarian-national-museum": {
+    "wikidata": "",
+    "file": "File:Hungarian National Museum building.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hungarian_National_Museum_building.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Hungarian_National_Museum_building.jpg/1280px-Hungarian_National_Museum_building.jpg",
+    "author": "Yazan Badran from Nagoya, Japan",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hungarian-national-museum.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Hungarian_National_Museum_building.jpg/1280px-Hungarian_National_Museum_building.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "aggtelek-national-park": {
+    "wikidata": "",
+    "file": "File:Aggtelek - Baradla.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Aggtelek_-_Baradla.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Aggtelek_-_Baradla.jpg/1280px-Aggtelek_-_Baradla.jpg",
+    "author": "Fenyessanyi",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/aggtelek-national-park.jpg",
+      "width": 960,
+      "height": 643
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Aggtelek_-_Baradla.jpg/1280px-Aggtelek_-_Baradla.jpg",
+      "width": 1280,
+      "height": 857
+    }
+  },
+  "liberty-statue-budapest": {
+    "wikidata": "",
+    "file": "File:Budapest 2014, Liberty Statue - panoramio (5).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Budapest_2014,_Liberty_Statue_-_panoramio_(5).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Budapest_2014%2C_Liberty_Statue_-_panoramio_%285%29.jpg/1280px-Budapest_2014%2C_Liberty_Statue_-_panoramio_%285%29.jpg",
+    "author": "Mister No",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/liberty-statue-budapest.jpg",
+      "width": 960,
+      "height": 539
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Budapest_2014%2C_Liberty_Statue_-_panoramio_%285%29.jpg/1280px-Budapest_2014%2C_Liberty_Statue_-_panoramio_%285%29.jpg",
+      "width": 1280,
+      "height": 719
+    }
+  },
+  "danube-bend": {
+    "wikidata": "",
+    "file": "File:Views from Visegrád Castle, 2006 (01).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Views_from_Visegr%C3%A1d_Castle,_2006_(01).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Views_from_Visegr%C3%A1d_Castle%2C_2006_%2801%29.jpg/1280px-Views_from_Visegr%C3%A1d_Castle%2C_2006_%2801%29.jpg",
+    "author": "Bahnfrend",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/danube-bend.jpg",
+      "width": 960,
+      "height": 638
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Views_from_Visegr%C3%A1d_Castle%2C_2006_%2801%29.jpg/1280px-Views_from_Visegr%C3%A1d_Castle%2C_2006_%2801%29.jpg",
+      "width": 1280,
+      "height": 851
+    }
+  },
+  "kossuth-lajos-square": {
+    "wikidata": "",
+    "file": "File:Országház a Rákóczi szoborral 2014.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Orsz%C3%A1gh%C3%A1z_a_R%C3%A1k%C3%B3czi_szoborral_2014.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Orsz%C3%A1gh%C3%A1z_a_R%C3%A1k%C3%B3czi_szoborral_2014.jpg/1280px-Orsz%C3%A1gh%C3%A1z_a_R%C3%A1k%C3%B3czi_szoborral_2014.jpg",
+    "author": "KovácsD",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/kossuth-lajos-square.jpg",
+      "width": 960,
+      "height": 541
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Orsz%C3%A1gh%C3%A1z_a_R%C3%A1k%C3%B3czi_szoborral_2014.jpg/1280px-Orsz%C3%A1gh%C3%A1z_a_R%C3%A1k%C3%B3czi_szoborral_2014.jpg",
+      "width": 1280,
+      "height": 721
+    }
+  },
+  "castle-hill-budapest": {
+    "wikidata": "",
+    "file": "File:Budapešť 0353.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Budape%C5%A1%C5%A5_0353.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Budape%C5%A1%C5%A5_0353.jpg/1280px-Budape%C5%A1%C5%A5_0353.jpg",
+    "author": "Dezidor",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "licenseCode": "cc-by-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/castle-hill-budapest.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Budape%C5%A1%C5%A5_0353.jpg/1280px-Budape%C5%A1%C5%A5_0353.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "hopp-ferenc-museum": {
+    "wikidata": "",
+    "file": "File:Hopp Ferenc Kelet-ázsiai Művészeti Múzeum. - Budapest.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Hopp_Ferenc_Kelet-%C3%A1zsiai_M%C5%B1v%C3%A9szeti_M%C3%BAzeum._-_Budapest.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Hopp_Ferenc_Kelet-%C3%A1zsiai_M%C5%B1v%C3%A9szeti_M%C3%BAzeum._-_Budapest.JPG/1280px-Hopp_Ferenc_Kelet-%C3%A1zsiai_M%C5%B1v%C3%A9szeti_M%C3%BAzeum._-_Budapest.JPG",
+    "author": "Globetrotter19",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/hopp-ferenc-museum.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Hopp_Ferenc_Kelet-%C3%A1zsiai_M%C5%B1v%C3%A9szeti_M%C3%BAzeum._-_Budapest.JPG/1280px-Hopp_Ferenc_Kelet-%C3%A1zsiai_M%C5%B1v%C3%A9szeti_M%C3%BAzeum._-_Budapest.JPG",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "pecs-tv-tower": {
+    "wikidata": "",
+    "file": "File:Pecsi Tevetorony.JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Pecsi_Tevetorony.JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Pecsi_Tevetorony.JPG/1280px-Pecsi_Tevetorony.JPG",
+    "author": "Mrszantogabor at Hungarian Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-23",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/pecs-tv-tower.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Pecsi_Tevetorony.JPG/1280px-Pecsi_Tevetorony.JPG",
+      "width": 1280,
+      "height": 960
+    }
   }
 }
