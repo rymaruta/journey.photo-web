@@ -18,6 +18,7 @@
 
 import { descriptionTrialHead } from "./descriptionTrial";
 import { SPOTS, type Spot, type SpotSeason } from "./spots";
+import { NOT_SEASON_WORD, SEASON_KEYWORD, hasSeasonKeyword } from "./seasonWords";
 import { visibleSpots, isPublished } from "../utils/spotGuide";
 import { spotCoverImage, spotCoverSize } from "./spotImages";
 import { spotThumbSrc, spotThumbExists } from "./spotThumbs";
@@ -40,34 +41,12 @@ export const MIN_TOPIC_SPOTS = 5;
  */
 export const MIN_INDEXABLE_COUNTRY = 2;
 
+export { hasSeasonKeyword };
+
 /** 季節の並び（台帳の `SpotSeason` の順） */
 export const SEASONS: readonly SpotSeason[] = ["spring", "summer", "autumn", "winter"];
 export const SEASON_JA: Record<SpotSeason, string> = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
 export const SEASON_EN: Record<SpotSeason, string> = { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" };
-
-/**
- * 季節の案内の文に出てくる、検索でよく打たれる語（導入文で件数を数える）。
- * **頁の題を語だけにしない**——秋の頁の全部が紅葉の案内ではない。題では「紅葉の名所N か所も」と一部の数で言う（`seasonTitle`・2026-11-18）
- */
-const SEASON_KEYWORD: Partial<Record<SpotSeason, string>> = { spring: "桜", autumn: "紅葉", winter: "雪" };
-// 夏は置かない（多いのは「緑」「青」で、季節らしさを言う語にならない・2026-10-11 台帳で数えた）
-
-/**
- * 語を含んでいても、季節の語ではない固有名詞（地名・山名・別の花）。**判定の前に取り除く**（2026-11-07）。
- * 例: 「桜島」「若桜（鉄道・町）」「桜井」「大雪山」「芝桜」（桜の木ではなく別の花）。台帳の実データで見つけた分だけ。
- * 紅葉は固有名詞に紛れる形が見つかっていないので置かない
- */
-const NOT_SEASON_WORD: Partial<Record<SpotSeason, RegExp>> = {
-    spring: /桜島|桜井|若桜|桜川|桜町|桜木町|桜田|芝桜/g,
-    winter: /大雪山|雪ノ下|雪谷/g,
-};
-
-/** その季節の案内に、その季節の語（`SEASON_KEYWORD`）がある行か。**その季節の項目だけを見る** */
-export function hasSeasonKeyword(s: Spot, season: SpotSeason): boolean {
-    const kw = SEASON_KEYWORD[season];
-    const strip = NOT_SEASON_WORD[season];
-    return Boolean(kw) && (s.seasonalGuide ?? []).some((g) => g?.season === season && Boolean(g.text && (strip ? g.text.replace(strip, "") : g.text).includes(kw!)));
-}
 
 /**
  * **その季節ならではの見どころ**の語（ホームの「いまの季節の観光スポット」を選ぶときに使う）。
