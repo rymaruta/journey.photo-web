@@ -719,6 +719,30 @@ describe("HeaderNav - PC の投稿とマイページ", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     });
 
+    it("PC のメニューの「マイページ」は nav_click（area=menu・dest=me）を数える", async () => {
+        const gtag = vi.fn();
+        (window as unknown as { gtag?: unknown }).gtag = gtag;
+        setWide(true);
+        setRole("general");
+        render(<HeaderNav />);
+        await openMenu();
+        fireEvent.click(screen.getByText("マイページ"));
+        expect(gtag.mock.calls.filter((c) => c[1] === "nav_click").map((c) => c[2])).toEqual([expect.objectContaining({ area: "menu", dest: "me" })]);
+        delete (window as unknown as { gtag?: unknown }).gtag;
+    });
+
+    it("メニューを開いたまま「投稿する」や上の帯の行き先を押すと、メニューを閉じる", async () => {
+        setWide(true);
+        setRole("general");
+        render(<><a data-header-press="" href="#x">観光スポット</a><HeaderNav /></>);
+        for (const press of [() => screen.getByTestId("header-post"), () => screen.getAllByText("観光スポット")[0]]) {
+            await openMenu();
+            expect(screen.getByLabelText("メニューを閉じる")).toBeTruthy();
+            fireEvent.click(press());
+            expect(screen.getByLabelText("メニューを開く")).toBeTruthy();
+        }
+    });
+
     it("狭い画面のメニューには、どちらも足さない（下のタブにある）", async () => {
         setWide(false);
         for (const role of ["general", "anonymous"] as const) {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ROUTES } from "../../lib/routes";
 import { track, type NavDest } from "../../lib/utils/analytics";
+import { HEADER_PRESS_ATTR } from "../../lib/hooks/useCloseOnHeaderPress";
 import { useLocale } from "../i18n/context";
 
 /**
@@ -37,7 +38,7 @@ export default function HeaderLinks() {
     const en = locale === "en";
     const active = activeHeaderLink(pathname);
     return (
-        <nav aria-label={en ? "Browse" : "主な行き先"} className="hidden lg:flex flex-1 min-w-0 items-center gap-3 ml-8" data-testid="header-links">
+        <nav aria-label={en ? "Browse" : "主な行き先"} className="hidden lg:flex flex-auto min-w-0 items-center gap-3 ml-8" data-testid="header-links">
             {ITEMS.map((it) => {
                 const on = active === it.href;
                 return (
@@ -45,15 +46,17 @@ export default function HeaderLinks() {
                         key={it.href}
                         href={it.href}
                         prefetch={false}
+                        {...HEADER_PRESS_ATTR}
                         // 行き先そのものに居るときだけ "page"。下の頁に居るときは「この中」（"true"）
                         aria-current={on ? (pathname === it.href ? "page" : "true") : undefined}
                         onClick={() => track("nav_click", { area: "header", dest: it.dest })}
-                        className={`relative inline-flex items-center px-2 whitespace-nowrap rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${on
+                        className={`relative inline-flex items-center px-2 min-w-0 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${on
                             ? "text-accent font-semibold after:absolute after:inset-x-2 after:bottom-1 after:h-0.5 after:bg-accent after:content-['']"
                             : "text-white/85 hover:text-white"}`}
                         style={{ minHeight: "44px", fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" }}
                     >
-                        {en ? it.en : it.ja}
+                        {/* 字を大きくした人・翻訳した人で入りきらないときは、ロゴ（`layout.tsx`）が先に縮み、それでも足りなければここを省略する。右のボタンに重ねない */}
+                        <span className="truncate">{en ? it.en : it.ja}</span>
                     </Link>
                 );
             })}
