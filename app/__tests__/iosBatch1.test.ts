@@ -12,7 +12,7 @@ describe("P1・U1: スマホではサイトの見出しを外す頁", () => {
     it("見出しに印があり、`data-chromeless-phone` を持つ頁で 1024px 未満だけ外す", () => {
         expect(read("app/layout.tsx")).toMatch(/<header[\s\S]{0,200}data-site-header=""/);
         const css = read("app/globals.css");
-        const block = css.slice(css.indexOf("@media (max-width: 1023.98px)"));
+        const block = css.slice(css.indexOf("@media not all and (min-width: 64rem)"));
         expect(block).toMatch(/body:has\(\[data-chromeless-phone\]\) \[data-site-header\] \{\s*display: none;/);
         // 見出しの高さの変数も 0（送る先の余白が無い見出しのぶん空かない）
         expect(block).toMatch(/:root:has\(\[data-chromeless-phone\]\) \{\s*--header-h: 0px;/);

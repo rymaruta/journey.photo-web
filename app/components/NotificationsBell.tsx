@@ -2,6 +2,7 @@
 
 import { usableRows } from "../../lib/utils/apiRows";
 import React, { useEffect, useState, useCallback, useRef, useId } from "react";
+import { useCloseOnHeaderPress } from "../../lib/hooks/useCloseOnHeaderPress";
 import { useIsWide } from "../../lib/hooks/useIsWide";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -398,6 +399,8 @@ export default function NotificationsBell() {
     // 開いている間だけ拾う。タブが4つ増えたぶん、閉じる手段が
     // 「ベルを押す／外側を押す」のマウス2つだけなのは辛い
     useEscapeKey(open, closePanel);
+    // PC の板は、上の帯の行き先と「投稿する」を押したときも閉じる（移った先に板が残らない）
+    useCloseOnHeaderPress(open, closePanel);
 
     /**
      * 全画面のシート（スマホ）だけ Tab を閉じ込める。

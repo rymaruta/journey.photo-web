@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/utils/scrollLock";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { XMarkIcon, Bars3Icon } from "@heroicons/react/24/outline";
+import { XMarkIcon, Bars3Icon, PlusIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
 import { log } from "../../lib/utils/log";
@@ -16,6 +16,9 @@ import { HEADER_ICON_BTN, HEADER_ICON_BTN_STYLE, HEADER_ICON_STYLE } from "./hea
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import HeaderAppLink, { useAppIPhone } from "./HeaderAppLink";
 import HeaderMessagesLink from "./HeaderMessagesLink";
+import { HEADER_PRESS_ATTR, useCloseOnHeaderPress } from "../../lib/hooks/useCloseOnHeaderPress";
+import { useIsWide } from "../../lib/hooks/useIsWide";
+import { openPostEntry } from "../../lib/utils/postEntry";
 import { useDmInbox } from "../../lib/hooks/useDmInbox";
 
 /**
@@ -89,10 +92,12 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
         return () => window.removeEventListener("popstate", close);
     }, [open]);
 
-    // ☰ の中の公開の入口だけ数える（`nav_click`・2026-11-09）。ログイン中の項目（保存・設定・管理）は数えない
+    // ☰ の中の公開の入口だけ数える（`nav_click`・2026-11-09）。ログイン中の項目（保存・設定・管理）は数えない。
+    // マイページだけは数える（PC では下のタブの代わりなので、数えないと `me` が 0 に見える・2026-12-24）
     const MENU_DEST: Record<string, NavDest> = {
         [ROUTES.MAP]: "map", [ROUTES.SPOTS]: "spots", [ROUTES.USER_SEARCH]: "people",
         [ROUTES.LEARN]: "learn", [ROUTES.LOGIN]: "login", [ROUTES.SIGNUP]: "signup",
+        ...(userId ? { [ROUTES.USER_PROFILE(userId)]: "me" as const } : {}),
     };
     const handleNavigation = (href: string) => {
         const dest = MENU_DEST[href];
@@ -101,6 +106,9 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
         router.push(href);
     };
 
+
+    const closeMenu = useCallback(() => setOpen(false), []);
+    useCloseOnHeaderPress(open, closeMenu);
 
     // Close on Escape key
     useEffect(() => {
@@ -158,6 +166,8 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
     // メッセージの未読（ヘッダーのふきだしと同じ1回の答え）。360px 未満はふきだしを ☰ の中へ移すので、☰ に点で出す
     const inbox = useDmInbox(isAuthenticated ? userId : null);
     const dmUnread = inbox.status === "ready" ? inbox.unread : 0;
+    // **PC（下のタブを出さない幅）だけの行**を足すか。CSS で隠すと、狭い画面で見えない行が最初のフォーカス先になる
+    const wideMenu = useIsWide();
 
     return (
         <nav aria-label={locale === "en" ? "Site header" : "ヘッダー"}
@@ -173,6 +183,22 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                 人間工学の「必ず」3）。360px 未満はそれでも入らないので、ふきだしを ☰ の中へ移す（未読は ☰ に点）。
                 実測（Chromium・iPhone の UA・ロゴの字 119〜130px）: 320・360・375・390px でロゴが切れない（`scripts/e2e-smoke.mjs` の上のバーの節が見張る） */}
             <HeaderAppLink className={isAuthenticated ? "max-[399px]:hidden" : "max-[374px]:hidden"} />
+            {/* **PC だけ「投稿する」**（2026-12-24）。下のタブを出さない幅の投稿の入口。線のボタン（塗りは頁の中の主の操作に譲る）。
+                投稿の頁では出さない（同じ頁へのボタンになる）。2択のシートは `BottomNav` が持つ */}
+            {isAuthenticated && !(pathname ?? "").startsWith(ROUTES.UPLOAD) && (
+                <button
+                    type="button"
+                    {...HEADER_PRESS_ATTR}
+                    data-testid="header-post"
+                    aria-haspopup="dialog"
+                    onClick={(e) => openPostEntry("header", e.currentTarget)}
+                    className="hidden lg:inline-flex items-center justify-center gap-1.5 rounded-full px-4 whitespace-nowrap font-semibold text-white ring-1 ring-inset ring-white/25 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    style={{ minHeight: "44px", fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" }}
+                >
+                    <PlusIcon aria-hidden="true" style={{ width: 18, height: 18 }} />
+                    {locale === "en" ? "Post" : "投稿する"}
+                </button>
+            )}
             {/* メッセージ（ふきだし・2026-12-02 札 journey.photo-ios#796）。iOS のホームのバーと同じ「メッセージ → お知らせ → メニュー」。
                 Web に会話の画面ができるまでは行き先が使い方の頁（`HeaderMessagesLink` の注記） */}
             {isAuthenticated && <HeaderMessagesLink className="max-[359px]:hidden" />}
@@ -216,7 +242,7 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                 </>
             )}
             {/* **自分のアバターは出さない**（iOS のヘッダーは 探す・お知らせ・メニュー の3つ）。
-                マイページへは下部タブ（全ページ・全幅に常駐）とメニューから1タップで行ける */}
+                マイページへは下部タブ（PC はメニューのいちばん上）から行ける */}
             <button
                 ref={toggleRef}
                 aria-expanded={open}
@@ -287,7 +313,15 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                         <nav aria-label="メインメニュー">
                             <ul className="flex flex-col m-0 p-0 divide-y divide-white/5" style={{ listStyle: "none" }}>
                                 {/* 撮影地マップは 2026-11-12 に外した（デザインの案 第10章「どこに何を置くか」・iOS の ≡ と同じ）。
-                                    下の札（`BottomNav`・全ページ・全幅）の「マップ」と同じ所へ行く入口が2つあった。フッターの地図は残す */}
+                                    下の札（`BottomNav`）と PC の上の帯の「マップ」と同じ所へ行く入口が2つあった。フッターの地図は残す */}
+                                {/* マイページ（PC だけ・2026-12-24）: 下のタブが無い幅なので、入口をここに置く */}
+                                {wideMenu && isAuthenticated && userId && (
+                                    <li style={{ margin: 0, padding: 0 }}>
+                                        <button onClick={() => handleNavigation(ROUTES.USER_PROFILE(userId))} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
+                                            {locale === "en" ? "My Page" : "マイページ"}
+                                        </button>
+                                    </li>
+                                )}
                                 {/* 撮影スポット（2026-11-05 owner「WEB版をもっと認知してもらいたい」）: 3,000 件超の入口がメニューに無かった。公開の頁なので誰にでも出す */}
                                 <li style={{ margin: 0, padding: 0 }}>
                                     <button onClick={() => handleNavigation(ROUTES.SPOTS)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
@@ -306,6 +340,14 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                         {locale === "en" ? "Photography guides" : "写真とカメラの教科書"}
                                     </button>
                                 </li>
+                                {/* 投稿（PC のログイン前だけ・2026-12-24）: ログイン中は上の帯に「投稿する」がある。押すとログインへ（来た理由つき） */}
+                                {wideMenu && !loading && !isAuthenticated && (
+                                    <li style={{ margin: 0, padding: 0 }}>
+                                        <button onClick={() => { setOpen(false); openPostEntry("menu", toggleRef.current); }} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
+                                            {locale === "en" ? "Post a photo" : "写真を投稿する"}
+                                        </button>
+                                    </li>
+                                )}
                                 {/* メッセージ: 360px 未満だけ（上のバーに入りきらないふきだしをここへ移す・2026-12-02 札 #796）。未読は数で言う */}
                                 {isAuthenticated && (
                                     <li className="min-[360px]:hidden" style={{ margin: 0, padding: 0 }}>
@@ -351,7 +393,7 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                         </span>
                                     </li>
                                 )}
-                                {/* マイページ（自分のプロフィール）は 2026-11-12 に外した（案 第10章・iOS の ≡ と同じ）。
+                                {/* マイページ（自分のプロフィール）は、スマホでは出さない（2026-11-12・案 第10章・iOS の ≡ と同じ。PC はいちばん上）。
                                     下の札の「マイページ」と同じ所へ行く入口が2つあった */}
                                 {/* 共同アルバム（案C）。**ログイン中だけ**——招待リンクを
                                     配る側の画面で、未ログインには行き先が無い。
