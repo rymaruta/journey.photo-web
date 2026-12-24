@@ -1279,8 +1279,10 @@ async function runHeaderWidthChecks(browser, eng) {
     const accessToken = fakeJwt({ ...common, client_id: SIGNED_IN_CLIENT_ID, token_use: "access", username: sub, scope: "aws.cognito.signin.user.admin" });
     const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
     for (const signedIn of [false, true]) {
-        for (const w of [320, 360, 375, 390, 414, 440]) {
-            const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, hasTouch: true, isMobile: true, userAgent: IPHONE_UA, serviceWorkers: "block" });
+        // 1024 と 1280 は PC（行き先は上の帯・下のタブは出さない・2026-12-24）。1023 はまだ下のタブの側
+        for (const w of [320, 360, 375, 390, 414, 440, 1023, 1024, 1280]) {
+            const pc = w >= 1024;
+            const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, ...(w < 1000 ? { hasTouch: true, isMobile: true, userAgent: IPHONE_UA } : {}), serviceWorkers: "block" });
             await sealContext(ctx);
             if (signedIn) {
                 await ctx.route("**://*.execute-api.*.amazonaws.com/**", (route) => route.fulfill({
@@ -1317,10 +1319,21 @@ async function runHeaderWidthChecks(browser, eng) {
                     const centers = shown.map((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }).sort((a, b) => a - b);
                     const gaps = centers.slice(1).map((c, i) => Math.round(c - centers[i]));
                     const vis = (sel) => { const e = document.querySelector(sel); return !!e && (e.checkVisibility?.() ?? e.getClientRects().length > 0); };
-                    return { cut: text ? text.scrollWidth - text.clientWidth : -1, gaps, app: vis('[data-testid="header-app"]'), msg: vis('[data-testid="header-messages"]') };
+                    return { cut: text ? text.scrollWidth - text.clientWidth : -1, gaps, app: vis('[data-testid="header-app"]'), msg: vis('[data-testid="header-messages"]'),
+                        links: [...document.querySelectorAll('[data-testid="header-links"] a')].filter((e) => e.checkVisibility?.() ?? e.getClientRects().length > 0).length,
+                        tabbar: vis(".tabbar-capsule"), post: vis('[data-testid="header-post"]'),
+                        over: document.documentElement.scrollWidth - window.innerWidth,
+                        linksOver: (() => { const l = document.querySelector('[data-testid="header-links"]'); return l ? l.scrollWidth - l.clientWidth : -1; })(),
+                        pad: parseFloat(getComputedStyle(document.body).paddingBottom) };
                 });
                 check(`${tag}: ロゴが切れない`, m.cut === 0, `はみ出し ${m.cut}px`);
                 check(`${tag}: 押せるものの中心どうしが 50px 以上`, m.gaps.every((g) => g >= 50), JSON.stringify(m.gaps));
+                check(`${tag}: 行き先は${pc ? "上の帯の4本だけ" : "下のタブだけ"}`, m.links === (pc ? 4 : 0) && m.tabbar === !pc, `上 ${m.links}本・下のタブ ${m.tabbar}`);
+                if (pc) {
+                    check(`${tag}: 上の帯が収まり、下の余白が残らない`, m.over <= 0 && m.linksOver <= 0 && m.pad === 0, JSON.stringify({ over: m.over, linksOver: m.linksOver, pad: m.pad }));
+                    check(`${tag}: 「投稿する」はログイン中だけ`, m.post === signedIn, `出ている: ${m.post}`);
+                }
+                if (w >= 1000) continue;   // 下は iPhone の幅ごとの形
                 if (signedIn) {
                     check(`${tag}: 「アプリ」は 400px 以上だけ`, m.app === (w >= 400), `出ている: ${m.app}`);
                     check(`${tag}: ふきだしは 360px 以上だけ（未満は ☰ の中）`, m.msg === (w >= 360), `出ている: ${m.msg}`);
