@@ -414,6 +414,13 @@ button, a {
    跳ねる。見積もりは 62px（浮いたカプセル）+ 下の隙間（22px と safe-area の
    大きい方）。ノッチ・ホームインジケーター対応もこれに含まれる（バーが
    safe-area のぶんを自分の内側に持つので、二重に空けない）。 */
+/* **幅 1024 以上では下のタブを出さない**（2026-12-24 owner 判断・行き先は上の帯の `HeaderLinks`）。
+   残るのは safe-area のぶんだけ。`BottomNav` は隠れた自分の高さ（0px）を `html` の style に書くので、
+   `!important` でこちらを勝たせる——0px のままだと、横向きの iPad で下に貼る帯がホームの線に重なる。
+   JS が動く前から効くので、下の余白が 84px から縮んで頁が跳ねることも無い。64rem は Tailwind の `lg` と同じ境目 */
+@media (min-width: 64rem) {
+  html { --bottom-bar-h: env(safe-area-inset-bottom, 0px) !important; }
+}
 body {
   padding-bottom: var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px));
   /* **横向きの iPhone で、中身がノッチ・Dynamic Island の下に入らないように。**

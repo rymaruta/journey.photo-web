@@ -2,6 +2,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import HeaderNav from "./components/HeaderNav";
+import HeaderLinks from "./components/HeaderLinks";
 import Footer from "./components/Footer";
 import ToastProvider from "./components/ToastProvider";
 import DisableSave from "./components/DisableSave";
@@ -346,7 +347,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       抜き方は**明るさをそのまま透明度にする**だけで、形は1画素も
                       変えていない（しきい値で切ると縁がギザギザになる）。
                       装飾なので読み上げには渡さない（`aria-hidden`＋空の `alt`）。 */}
-                  <p className="font-wordmark text-[20px] min-[360px]:text-[22px] md:text-[26px] font-bold tracking-tight text-white m-0 min-w-0 flex-1">
+                  <p className="font-wordmark text-[20px] min-[360px]:text-[22px] md:text-[26px] font-bold tracking-tight text-white m-0 min-w-0 flex-1 lg:flex-none">
                     <Link
                       href="/"
                       prefetch={false}
@@ -395,6 +396,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </Link>
             </p>
 
+            {/* PC（1024px 以上）の行き先4本。狭い画面では出さず、下のタブが受け持つ */}
+            <HeaderLinks />
             <HeaderNav />
           </div>
         </header>
@@ -416,7 +419,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {/* グローバル音楽のミニプレイヤー（再生中のみ表示） */}
               <MiniPlayer />
 
-              {/* 画面下の5つのタブ。**全ページに常駐する**（owner の新デザイン）。
+              {/* 画面下の5つのタブ。**全ページに常駐する**（owner の新デザイン。見えるのは 1024px 未満だけ）。
                   高さを `--bottom-bar-h` に出すので、ミニプレイヤーはその上に逃げる。
                   `body` の下余白（`app/globals.css`）も同じ変数を読む */}
               <BottomNav />

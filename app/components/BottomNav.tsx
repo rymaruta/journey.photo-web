@@ -16,6 +16,7 @@ import { useLocale } from "../i18n/context";
 import { useBottomBarHeight } from "../../lib/hooks/useBottomBarHeight";
 import PostSheet from "./PostSheet";
 import { track, type NavDest } from "../../lib/utils/analytics";
+import { registerPostEntry, type PostEntryArea } from "../../lib/utils/postEntry";
 
 /**
  * 画面下の5つのタブ（ホーム／探す／投稿／マップ／マイページ）。
@@ -26,10 +27,10 @@ import { track, type NavDest } from "../../lib/utils/analytics";
  * owner が出した新デザインのモック**17枚すべて**に居る。それまでの入口は
  * ヘッダーのハンバーガーだけで、**投稿の入口はマイページの中にしか無かった**。
  *
- * **全ページ・全幅に出す。** 幅で出し分けない——PC だけ「投稿」の入口が
- * 消えることになる（ハンバーガーは マップ／いいねした写真／マイページ／
- * アルバム／管理 で、投稿を持っていない）。カプセルは端末の幅ほど
- * （`max-w-[480px]`）で止めて中央に置くので、広い画面で間延びしない。
+ * **見えるのは幅 1024 未満だけ**（2026-12-24 owner 判断。以前は全幅）。PC では行き先を上の帯の
+ * `HeaderLinks` に、投稿は上の帯（ログイン中）と ☰（ログイン前）に、マイページは ☰ に置いた。
+ * **部品は PC でも載せたまま**——投稿の2択（`PostSheet`）をここが持ち、上の帯からも `openPostEntry` で開く。
+ * カプセルは端末の幅ほど（`max-w-[480px]`）で止めて中央に置くので、広い画面（縦の iPad）で間延びしない。
  *
  * **寸法と字は px で固定する。** 以前は 640px 未満で root を 14px に落としていて、
  * rem の指定（`w-6`・`text-xs`）が端末で 21px・10.5px に縮んだ（`96eb86db`）。
@@ -194,7 +195,8 @@ export default function BottomNav() {
     const { isAuthenticated, userId, loading } = useAuth();
     const { locale } = useLocale();
     const barRef = React.useRef<HTMLElement | null>(null);
-    const postBtnRef = React.useRef<HTMLButtonElement | null>(null);
+    /** 投稿の2択を開いたボタン（下のタブ・上の帯・☰）。閉じたらここへフォーカスを戻す */
+    const postBtnRef = React.useRef<HTMLElement | null>(null);
     const [sheetOpen, setSheetOpen] = React.useState(false);
 
     useBottomBarHeight(barRef);
@@ -225,18 +227,22 @@ export default function BottomNav() {
     // 観測できなくなる（`bf3df612`「二重の守りは1本にする」）。
     // 一度書いて、変異テストで素通りして気づいた。
 
-    const openPost = React.useCallback(() => {
+    const openPost = React.useCallback((area: PostEntryArea, el: HTMLElement | null) => {
+        postBtnRef.current = el;
         // **投稿できない人はログインへ。** タブは5つとも出したまま——
         // 中央が欠けるとバーの形が崩れる。権限が無い人の事情は
         // `useMemberGate` が投稿画面で出す（同じ文言を2か所に書かない）。
         // 来た理由（`upload`）も運ぶ——無いとログイン画面が投稿の説明ではなく汎用の1行を出す（2026-12-23）
-        track("nav_click", { area: "tab", dest: "post" });
+        track("nav_click", { area, dest: "post" });
         if (!isAuthenticated) {
             router.push(loginWithNext(ROUTES.UPLOAD, "upload"));
             return;
         }
         setSheetOpen(true);
     }, [isAuthenticated, router]);
+
+    // 上の帯と ☰（PC）の「投稿」もここで開く
+    React.useEffect(() => registerPostEntry(openPost), [openPost]);
 
     const closePost = React.useCallback(() => setSheetOpen(false), []);
 
@@ -295,7 +301,7 @@ export default function BottomNav() {
                 // 写真の頁（スマホ）で読んでいるあいだは下へ隠す（`useHideOnScroll`）。キーボードで中へ入ったら出す
                 // ログインと新規登録の頁では出さない（`hidesBarOnPage`）
                 hidden={offPage}
-                className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 transition-transform duration-200 ease-out motion-reduce:transition-none ${offPage ? "hidden" : ""}`}
+                className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 lg:hidden transition-transform duration-200 ease-out motion-reduce:transition-none ${offPage ? "hidden" : ""}`}
                 data-hidden={barHidden && !sheetOpen ? "true" : undefined}
                 onFocusCapture={showBar}
                 style={{
@@ -317,9 +323,8 @@ export default function BottomNav() {
                     {/* 「投稿」は行き先ではなく2択のシートを開く（`PostSheet`）。
                         アイコンは iOS と同じ「角丸の四角に＋」 */}
                     <button
-                        ref={postBtnRef}
                         type="button"
-                        onClick={openPost}
+                        onClick={(e) => openPost("tab", e.currentTarget)}
                         aria-haspopup="dialog"
                         aria-expanded={sheetOpen}
                         className={`${cell} text-white/72 hover:text-white transition-colors`}

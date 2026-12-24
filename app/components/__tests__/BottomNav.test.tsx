@@ -1,10 +1,11 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ROUTES } from "@/lib/routes";
 import { loginReason } from "@/lib/auth/loginVia";
+import { openPostEntry } from "@/lib/utils/postEntry";
 
 /**
  * 画面下の5つのタブ。
@@ -534,5 +535,46 @@ describe("ストーリーに選んだ写真を、バーの在る画面へ渡す"
         rerender(<BottomNav />);
         pickStory(new File(["x"], "s.jpg", { type: "image/jpeg" }));
         expect(nav.push.mock.calls).toEqual([[ROUTES.HOME]]);
+    });
+});
+
+describe("PC では下のタブを出さず、投稿の2択だけ受け持つ（2026-12-24）", () => {
+    it("帯は 1024px 以上で消える", () => {
+        render(<BottomNav />);
+        expect(screen.getByRole("navigation", { name: "メインメニュー" }).className.split(/\s+/)).toContain("lg:hidden");
+    });
+
+    it("`--bottom-bar-h` は、PC では隠れた帯の 0px より CSS の safe-area を勝たせる", () => {
+        const css = readFileSync(resolve(__dirname, "../../globals.css"), "utf8");
+        expect(css).toMatch(/@media \(min-width: 64rem\) \{\s*html \{ --bottom-bar-h: env\(safe-area-inset-bottom, 0px\) !important; \}/);
+    });
+
+    it("上の帯のボタンから2択が開き、閉じるとそのボタンへフォーカスが戻る", async () => {
+        auth.isAuthenticated = true;
+        auth.userId = "u1";
+        render(<><button data-testid="from-header">投稿する</button><BottomNav /></>);
+        const btn = screen.getByTestId("from-header");
+        btn.focus();
+        act(() => openPostEntry("header", btn));
+        expect(screen.getByRole("dialog")).toBeTruthy();
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(screen.queryByRole("dialog")).toBeNull();
+        await waitFor(() => expect(document.activeElement).toBe(btn));
+    });
+
+    it("未ログインで ☰ の「写真を投稿する」を押すと、来た理由つきでログインへ", () => {
+        render(<BottomNav />);
+        act(() => openPostEntry("menu", null));
+        const url = new URL(nav.push.mock.calls[0][0], "https://x.test");
+        expect(url.pathname).toBe(ROUTES.LOGIN);
+        expect(url.searchParams.get("next")).toBe(ROUTES.UPLOAD);
+        expect(url.searchParams.get("via")).toBe("upload");
+    });
+
+    it("外れたら登録も外す（消えた部品のシートを開きに行かない）", () => {
+        const { unmount } = render(<BottomNav />);
+        unmount();
+        openPostEntry("menu", null);
+        expect(nav.push).not.toHaveBeenCalled();
     });
 });
