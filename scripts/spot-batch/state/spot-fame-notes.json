@@ -398,6 +398,96 @@
    "name": "コナヴレ",
    "kind": "town",
    "reason": "番号は自治体の記事（31）"
+  },
+  "sp_010aea649355": {
+   "name": "デン・ハーグ",
+   "kind": "town",
+   "reason": "番号は町の記事（151）"
+  },
+  "sp_b262a4d3cedc": {
+   "name": "マラケシュ",
+   "kind": "town",
+   "reason": "番号は町の記事（121）"
+  },
+  "sp_6f348a6c8a7e": {
+   "name": "シビウ",
+   "kind": "town",
+   "reason": "番号は町の記事（88）"
+  },
+  "sp_a4f01db9af8e": {
+   "name": "アフィヨンカラヒサール",
+   "kind": "town",
+   "reason": "番号は町の記事（77）"
+  },
+  "sp_3035a7058604": {
+   "name": "アヌラーダプラ",
+   "kind": "town",
+   "reason": "番号は町の記事（72）"
+  },
+  "sp_8ae7ae302446": {
+   "name": "オパヴァ",
+   "kind": "town",
+   "reason": "番号は町の記事（68）"
+  },
+  "sp_ef36161bdf8d": {
+   "name": "アルバ・ユリア",
+   "kind": "town",
+   "reason": "番号は町の記事（68）"
+  },
+  "sp_336ec2df89a9": {
+   "name": "ズンデルト",
+   "kind": "town",
+   "reason": "番号は町の記事（53）"
+  },
+  "sp_027d5c8f1cb7": {
+   "name": "シーネス",
+   "kind": "town",
+   "reason": "番号は町の記事（49）"
+  },
+  "sp_b4bf359cb3ff": {
+   "name": "キャンディ",
+   "kind": "town",
+   "reason": "番号は町の記事（76）"
+  },
+  "sp_fc97338a2668": {
+   "name": "アーメラント",
+   "kind": "town",
+   "reason": "番号は自治体の記事（58）"
+  },
+  "sp_06ad58979fc6": {
+   "name": "ファティ",
+   "kind": "town",
+   "reason": "番号は区の記事（55）"
+  },
+  "sp_0e357d9cf5a0": {
+   "name": "ベイオール",
+   "kind": "town",
+   "reason": "番号は区の記事（52）"
+  },
+  "sp_d8a8bff46e12": {
+   "name": "アラシェヒル",
+   "kind": "town",
+   "reason": "番号は町の記事（49）"
+  },
+  "sp_f5b5404b7cfa": {
+   "name": "ジャナクプル",
+   "kind": "town",
+   "reason": "番号は町の記事（44）"
+  },
+  "sp_acd1263a7844": {
+   "name": "クルテア・デ・アルジェシュ",
+   "kind": "town",
+   "reason": "番号は町の記事（43）"
+  },
+  "sp_312a70bb2d27": {
+   "name": "ネラホゼヴェス",
+   "kind": "town",
+   "reason": "番号は村の記事（33）"
+  },
+  "sp_5024792101f6": {
+   "name": "カリシチェ",
+   "kind": "town",
+   "reason": "番号は村の記事（31）"
   }
  }
 }
