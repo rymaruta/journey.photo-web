@@ -254,7 +254,13 @@ describe("updatePhoto", () => {
         it("連打で枠を使い切らせないよう畳む指定を付ける", async () => {
             mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", src: "https://cdn/p1.jpg", published: true });
             await invoke(ev("p1", { published: false }));
-            expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true });
+            expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true, cleanup: true });
+        });
+
+        it("題を直すだけの回は掃除の枠を使わない", async () => {
+            mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", src: "https://cdn/p1.jpg", published: true, title: "海" });
+            await invoke(ev("p1", { title: "空", published: true }));
+            expect(mockRebuild.mock.calls[0][1]).toEqual({ coalesce: true, cleanup: false });
         });
 
         it("published が未設定の写真（＝公開扱い）を非公開にしたら頼む", async () => {
@@ -642,6 +648,8 @@ describe("updatePhoto: ひどい言葉は保存しない（api-user と同じ判
         ["location", bad],
         ["category", bad],
         ["tags", ["夕日", bad]],
+        ["exif", { camera: `SONY ${bad}` }],
+        ["exif", { camera: "SONY ILCE-7M5", lens: bad }],
     ];
 
     it.each(cases)("持ち主の %s は 400 content_rejected で、書かない", async (key, value) => {
@@ -655,7 +663,8 @@ describe("updatePhoto: ひどい言葉は保存しない（api-user と同じ判
     });
 
     it("管理者も断る（api-user は管理者を言葉の判定から外していない）", async () => {
-        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "someone", published: true });
+        // 管理者が文を直せるのは自分の写真だけ（ほかの人の写真は、公開とおすすめだけ。下の describe）
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "admin-sub", published: true });
         const res = await invoke(ev("p1", { title: { ja: bad, en: "" } }, "admin-sub", "[admin]"));
         expect(res.statusCode).toBe(400);
         expect(mockUpdatePhotoFields).not.toHaveBeenCalled();
@@ -668,6 +677,14 @@ describe("updatePhoto: ひどい言葉は保存しない（api-user と同じ判
         const res = await invoke(ev("p1", { published: false, title: { ja: bad, en: "" } }));
         expect(res.statusCode).toBe(200);
         expect(mockUpdatePhotoFields).toHaveBeenCalled();
+    });
+
+    it("保存済みのカメラとレンズは見ない。変えた方だけ見る", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "owner", published: true, exif: { camera: bad, lens: "FE 24-70mm" } });
+        expect((await invoke(ev("p1", { published: false, exif: { camera: bad, lens: "FE 24-70mm F2.8 GM II" } }))).statusCode).toBe(200);
+        mockUpdatePhotoFields.mockClear();
+        expect((await invoke(ev("p1", { exif: { camera: bad, lens: `FE ${bad}` } }))).statusCode).toBe(400);
+        expect(mockUpdatePhotoFields).not.toHaveBeenCalled();
     });
 
     it("ふつうの言葉は通す", async () => {
@@ -702,5 +719,43 @@ describe("updatePhoto / deletePhoto: 失敗の応答", () => {
         expect(await del(noId)).toStrictEqual(err(400, "IDが必要です"));
         mockGetPhotoById.mockRejectedValueOnce(new Error("boom"));
         expect(await quietly(() => del(ev("p1", {})))).toStrictEqual(err(500, "削除に失敗しました"));
+    });
+});
+
+// 2026-12-21 ひゃんさん承認「まかせる」: Web の管理画面を消したときに、管理者がほかの人の写真に触れるのを
+// 公開とおすすめだけに狭めた（他人の写真は、その人のもの）。アプリの管理画面が送るのは published と featured だけ
+describe("管理者がほかの人の写真に触れるのは、公開とおすすめだけ", () => {
+    beforeEach(() => {
+        mockGetPhotoById.mockReset();
+        mockUpdatePhotoFields.mockClear();
+    });
+
+    it.each([
+        ["title", { ja: "書き換え", en: "" }],
+        ["description", "書き換え"],
+        ["location", "どこか"],
+        ["category", "風景"],
+        ["date", "2026-07-01"],
+        ["tags", ["海"]],
+        ["exif", { camera: "X100V" }],
+    ])("%s は 403 で、書かない", async (key, value) => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "someone", src: "https://cdn/p1.jpg", published: true });
+        const res = await invoke(ev("p1", { [key]: value, published: true }, "admin-sub", "[admin]"));
+        expect(res.statusCode).toBe(403);
+        expect(mockUpdatePhotoFields).not.toHaveBeenCalled();
+    });
+
+    it("公開とおすすめは今までどおり変えられる", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "someone", src: "https://cdn/p1.jpg", published: true });
+        expect((await invoke(ev("p1", { published: false }, "admin-sub", "[admin]"))).statusCode).toBe(200);
+        expect((await invoke(ev("p1", { featured: true }, "admin-sub", "[admin]"))).statusCode).toBe(200);
+        expect(mockUpdatePhotoFields).toHaveBeenCalled();
+    });
+
+    it("自分の写真なら、管理者も文を直せる", async () => {
+        mockGetPhotoById.mockResolvedValue({ id: "p1", userId: "admin-sub", src: "https://cdn/p1.jpg", published: true });
+        const res = await invoke(ev("p1", { title: { ja: "自分の海", en: "" } }, "admin-sub", "[admin]"));
+        expect(res.statusCode).toBe(200);
+        expect(mockUpdatePhotoFields).toHaveBeenCalled();
     });
 });

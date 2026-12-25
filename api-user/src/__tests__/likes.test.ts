@@ -42,12 +42,22 @@ vi.mock("../userList", () => ({
 
 const { getLikeCount, getMyLike, getMyLikes, likePhoto, unlikePhoto } = await import("../likes");
 
-/** `noteLiked` が渡した mutate を、渡された現在のリストに当てて結果を見る */
-function listCalls() {
+/** 一覧の書き込み（`updateUserList`）を全部。行の種類で分けるのは下の2つ */
+function allListCalls() {
     return mockUpdateUserList.mock.calls.map((c) => {
         const [rowId, uid, max, mutate] = c as unknown as [string, string, number, (l: string[]) => string[] | null];
         return { rowId, uid, max, mutate };
     });
+}
+
+/** `noteLiked` が渡した mutate（自分がいいねした写真 `likes#<uid>`）を、渡された現在のリストに当てて結果を見る */
+function listCalls() {
+    return allListCalls().filter((c) => c.rowId.startsWith("likes#"));
+}
+
+/** `noteLiker` が渡した mutate（写真にいいねした人 `likers#<写真ID>`・`likers.ts`） */
+function likerCalls() {
+    return allListCalls().filter((c) => c.rowId.startsWith("likers#"));
 }
 
 type Result = { statusCode: number; headers?: Record<string, string>; body: string };
@@ -185,11 +195,12 @@ describe("likePhoto", () => {
             .mockResolvedValueOnce({}) // Put marker
             .mockResolvedValueOnce({ Attributes: { likes: 1, userId: "owner", src: "https://c/p.jpg", thumbSrc: "https://c/p_thumb.webp", location: "北海道" } }) // Update ALL_NEW
             .mockResolvedValueOnce({ Item: { displayName: "旅子" } }) // lookupDisplayName
+            .mockResolvedValueOnce({}) // ベルに同じいいねが無いかを読む（`alreadyLikedInBell`）
             .mockResolvedValueOnce({}); // pushNotification
         const res = await invoke(likePhoto, ev("u1", "p1"));
         expect(res.statusCode).toBe(200);
-        expect(mockDdbSend).toHaveBeenCalledTimes(4);
-        const notif = mockDdbSend.mock.calls[3][0] as { input: { Key: { id: string }; ExpressionAttributeValues: Record<string, unknown> } };
+        expect(mockDdbSend).toHaveBeenCalledTimes(5);
+        const notif = mockDdbSend.mock.calls[4][0] as { input: { Key: { id: string }; ExpressionAttributeValues: Record<string, unknown> } };
         expect(notif.input.Key.id).toBe("notifs#owner");
         const item = (notif.input.ExpressionAttributeValues[":new"] as Array<Record<string, unknown>>)[0];
         expect(item.type).toBe("like");
@@ -208,10 +219,11 @@ describe("likePhoto", () => {
             .mockResolvedValueOnce({}) // Put marker
             .mockResolvedValueOnce({ Attributes: { likes: 1, uploadedBy: "old-owner", src: "https://c/p.jpg" } })
             .mockResolvedValueOnce({ Item: { displayName: "旅子" } }) // lookupDisplayName
+            .mockResolvedValueOnce({}) // ベルに同じいいねが無いかを読む（`alreadyLikedInBell`）
             .mockResolvedValueOnce({}); // pushNotification
         expect((await invoke(likePhoto, ev("u1", "p1"))).statusCode).toBe(200);
-        expect(mockDdbSend, "古い写真だと通知が飛ばない").toHaveBeenCalledTimes(4);
-        const notif = mockDdbSend.mock.calls[3][0] as { input: { Key: { id: string } } };
+        expect(mockDdbSend, "古い写真だと通知が飛ばない").toHaveBeenCalledTimes(5);
+        const notif = mockDdbSend.mock.calls[4][0] as { input: { Key: { id: string } } };
         expect(notif.input.Key.id).toBe("notifs#old-owner");
     });
 
@@ -588,6 +600,71 @@ describe("いいねした写真の一覧", () => {
         const res = await invoke(likePhoto, ev("u1", "p1"));
         expect(res.statusCode).toBe(200);
         expect(JSON.parse(res.body)).toEqual({ liked: true, likes: 7 });
+    });
+});
+
+/**
+ * 持ち主が見る「この写真にいいねした人」の一覧（`likers#<写真ID>`・`likers.ts`・2026-12-19 アプリの案5）。
+ * 「自分がいいねした写真」と同じ時に、同じ向きで書く（片方だけ残さない）
+ */
+describe("いいねした人の一覧（likers#）", () => {
+    it("初回いいねで、写真の一覧の先頭に押した人を足す", async () => {
+        mockDdbSend
+            .mockResolvedValueOnce({})                                                        // Put marker
+            .mockResolvedValueOnce({ Attributes: { likes: 1, userId: "owner", src: "s" } });  // Update +1
+        await invoke(likePhoto, ev("u1", "p1"));
+        const calls = likerCalls();
+        expect(calls, "いいねした人の一覧を書いていない").toHaveLength(1);
+        expect(calls[0].rowId).toBe("likers#p1");
+        expect(calls[0].mutate(["old"])).toEqual(["u1", "old"]);
+        expect(calls[0].mutate(["u1"]), "同じ人を二重に積んでいる").toBeNull();
+    });
+
+    it("持ち主にブロックされた人のいいね（戻して 404）は一覧に足さない", async () => {
+        mockIsBlocked.mockResolvedValueOnce(true);
+        mockDdbSend
+            .mockResolvedValueOnce({})
+            .mockResolvedValueOnce({ Attributes: { likes: 1, userId: "owner", src: "s" } })
+            .mockResolvedValue({});
+        const res = await invoke(likePhoto, ev("u1", "p1"));
+        expect(res.statusCode).toBe(404);
+        expect(likerCalls()).toHaveLength(0);
+    });
+
+    it("いいね済みの冪等な POST でも足し直す", async () => {
+        mockDdbSend
+            .mockRejectedValueOnce(condFail())
+            .mockResolvedValueOnce({ Item: { src: "https://cdn/x.jpg", likes: 4 } });
+        await invoke(likePhoto, ev("u1", "p1"));
+        expect(likerCalls().map((c) => c.mutate([]))).toEqual([["u1"]]);
+    });
+
+    it("解除すると外し、解除の巻き戻しでは戻す", async () => {
+        mockDdbSend
+            .mockResolvedValueOnce({})
+            .mockResolvedValueOnce({ Attributes: { likes: 0, src: "https://cdn/x.jpg" } });
+        await invoke(unlikePhoto, ev("u1", "p1"));
+        expect(likerCalls().map((c) => c.mutate(["a", "u1"]))).toEqual([["a"]]);
+
+        mockUpdateUserList.mockClear();
+        const throttle = Object.assign(new Error("slow"), { name: "ThrottlingException" });
+        mockDdbSend.mockReset()
+            .mockResolvedValueOnce({})
+            .mockRejectedValueOnce(throttle)
+            .mockResolvedValueOnce({});
+        await invoke(unlikePhoto, ev("u1", "p1"));
+        const calls = likerCalls();
+        expect(calls, "外して戻す の2回になっていない").toHaveLength(2);
+        expect(calls[0].mutate(["u1"])).toEqual([]);
+        expect(calls[1].mutate([])).toEqual(["u1"]);
+    });
+
+    it("冪等な DELETE（マーカーが無い）では触らない", async () => {
+        mockDdbSend
+            .mockRejectedValueOnce(condFail())
+            .mockResolvedValueOnce({ Item: { src: "https://cdn/x.jpg", likes: 2 } });
+        await invoke(unlikePhoto, ev("u1", "p1"));
+        expect(likerCalls()).toHaveLength(0);
     });
 });
 

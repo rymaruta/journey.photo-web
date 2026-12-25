@@ -250,7 +250,7 @@ export default function SpotPageClient({
             <Link
                 href="/"
                 prefetch={false}
-                aria-label={en ? "Back to Gallery" : "ギャラリーに戻る"}
+                aria-label={en ? "Back to home" : "ホームへ"}
                 className={overPhoto ? `pointer-events-auto ${GLASS_BTN}` : TOP_PLAIN}
                 style={overPhoto ? { touchAction: "manipulation" } : TOP_PLAIN_STYLE}
             >

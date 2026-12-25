@@ -11,7 +11,7 @@ import { dropTrunkPlaceOkQuietly } from "./trunkLabelPlaceDrop";
 // **言葉の判定は api-user のものを読む**（2026-12-04 判断・札 journey.photo-ios#827）。写すと語の一覧と
 // 当て方が2つに割れ、緩い方の口が実際の仕様になる（この口は持ち主も叩ける）。esbuild が束ねるので配る物に入る。
 // あちらを直したら両方を配る（`scripts/lib/deployTargets.mjs` の `SHARED`）
-import { rejectBlockedText } from "../../api-user/src/contentFilter";
+import { changedExifText, rejectBlockedText } from "../../api-user/src/contentFilter";
 import {
     sanitizeExif, sanitizeText, sanitizeDate, dateWasRejected, sanitizeTags,
     sanitizeTitle, sanitizeDescription, sameStoredValue,
@@ -78,6 +78,9 @@ export function pickEditableFields(
     return out;
 }
 
+/** 持ち主だけが書き換えられる項目（管理者でも、ほかの人の写真では触れない） */
+export const OWNER_ONLY_KEYS = ["title", "description", "location", "category", "date", "tags", "exif"] as const;
+
 export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const id = event.pathParameters?.id;
     if (!id) {
@@ -129,13 +132,20 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
 
         // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。対の `api-user/src/photoUpdate.ts` と同じ線:
         //   - **変えた項目だけを見る**——保存済みの文で断ると、その写真を非公開にする保存まで止まる
-        //   - 見るのは保存する形（整えたあと）。題・説明・撮影地・カテゴリ・タグ
+        //   - 見るのは保存する形（整えたあと）。題・説明・撮影地・カテゴリ・タグ、exif のカメラとレンズ
         //   - **管理者も見る**（api-user は管理者を言葉の判定から外していない。外すのは枚数の上限だけ）
+        // **管理者がほかの人の写真に触れるのは、公開とおすすめだけ**（2026-12-21 ひゃんさん承認「まかせる」。
+        // Web の管理画面を消したときに狭めた）。ほかの人の写真はその人のもの（CLAUDE.md「他人の写真は、その人のもの」）。
+        // 題・説明・撮影地などは持ち主だけが直す。アプリの管理画面が送るのは published と featured だけ
+        const othersPhoto = !ownerId || ownerId !== callerId;
+        if (othersPhoto && OWNER_ONLY_KEYS.some((k) => k in body && body[k] !== undefined)) {
+            return jsonError(403, "ほかの人の写真は、公開とおすすめだけ変えられます");
+        }
         const fields = pickEditableFields(body, { admin: isAdmin(event) });
         const changedText = ["title", "description", "location", "category", "tags"]
             .filter((k) => k in fields && !sameStoredValue(fields[k], (photo as Record<string, unknown>)[k]))
             .map((k) => fields[k]);
-        const rejectedText = rejectBlockedText(...changedText);
+        const rejectedText = rejectBlockedText(...changedText, ...changedExifText(fields.exif, photo.exif));
         if (rejectedText) return rejectedText;
         const now = new Date().toISOString();
         const updates: Record<string, unknown> = { ...fields, updatedAt: now };
@@ -215,10 +225,10 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // **presign が3か所あったのと同じで、ここだけ抜けていた。**
         // おすすめの出し入れもトップの静的HTMLに焼かれる（今週の5枚と大きな写真）。非公開の写真は載らないので数えない
         const featuredShows = featuredChanged && (fields.published ?? photo.published) !== false;
-        const dispatched = (visibilityChanged || metaChanged || featuredShows)
-            ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true })
-            : false;
         const hiding = visibilityChanged && fields.published === false;
+        const dispatched = (visibilityChanged || metaChanged || featuredShows)
+            ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true, cleanup: hiding || metaRemoved })
+            : false;
         if (hiding && !dispatched) {
             try {
                 // `updatePhotoFields` を通す（`attribute_exists(id)` 付き。

@@ -72,6 +72,46 @@ describe("pushNotification: 追記", () => {
     });
 });
 
+// 2026-12-22: いいねを外して付け直すたびに「初回」になり、相手の端末を何度でも鳴らせた
+describe("pushNotification: いいねの付け外し", () => {
+    const like = { ...notif(), byId: "liker" };
+    const bell = (items: unknown) => mockDdbSend.mockImplementation(async (cmd: { constructor: { name: string } }) =>
+        cmd.constructor.name === "GetCommand" ? { Item: { items } } : { Attributes: { items: [], unread: 1 } });
+
+    it("同じ人から同じ写真へのいいねがベルにあれば、積まない", async () => {
+        bell([{ ...notif(), type: "follow", byId: "x" }, like]);
+        await pushNotification("owner", { ...like, t: "2026-08-21T00:00:00Z" });
+        expect(updates()).toHaveLength(0);
+    });
+
+    it("ほかの写真、ほかの人、同じ人のコメントでは止めない", async () => {
+        for (const other of [{ ...like, photoId: "p2" }, { ...like, byId: "someone" }, { ...like, type: "comment" as const }]) {
+            bell([other]);
+            mockDdbSend.mockClear();
+            await pushNotification("owner", like);
+            expect(updates()).toHaveLength(1);
+        }
+    });
+
+    it("コメントはベルを読まずに積む（同じ写真への2つ目も届く）", async () => {
+        bell([{ ...like, type: "comment" }]);
+        await pushNotification("owner", { ...like, type: "comment" });
+        expect(updates()).toHaveLength(1);
+        expect(mockDdbSend.mock.calls.some((c) => c[0].constructor.name === "GetCommand")).toBe(false);
+    });
+
+    it("ベルを読めなかったら知らせる", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => { /* 想定内 */ });
+        mockDdbSend.mockImplementation(async (cmd: { constructor: { name: string } }) => {
+            if (cmd.constructor.name === "GetCommand") throw new Error("ddb down");
+            return { Attributes: { items: [], unread: 1 } };
+        });
+        await pushNotification("owner", like);
+        expect(updates()).toHaveLength(1);
+        logged.mockRestore();
+    });
+});
+
 describe("pushNotification: 切り詰め", () => {
     it("上限を超えたら新しい方から NOTIFS_MAX 件だけ残す", async () => {
         mockDdbSend.mockResolvedValueOnce({ Attributes: { items: list(NOTIFS_MAX + 1), unread: 3 } });

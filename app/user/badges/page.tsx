@@ -5,7 +5,7 @@
  * iOS で先に入れたものを Web に足す・2026-10-11 owner の決定）。
  *
  * - 上: 「名前の横に飾る」——今のメダル。押すと名前の横の設定（`NameSideSheet`）
- * - 下: 「獲得したメダル」——持っているもの（「あと◯で次」）→ まだのもの（灰色）
+ * - 下: 「獲得したメダル」——3つの棚板に、持っているもの（「あと◯で銀」）とまだのもの（灰色）
  *
  * 読むのは2本。`GET /user/profile`（名前の横の初期値。**生の値**から読む——`readNameSide` の注記）と
  * `GET /user/badges`（棚。開くたびにサーバーが数え直す）。**片方が落ちても、もう片方は出す**。
@@ -102,7 +102,7 @@ export default function BadgesPage() {
     const items = shelf.state === "ready" ? ownShelf(shelf.value.badges, shelf.value.progress, locale) : [];
     const ownedCount = items.filter((i) => i.owned).length;
     // 分母は「棚に並べた数」＝持っているもの＋まだの数えるメダル（`ownShelf`）。
-    // 数えるメダルは8種で固定だが、初期ユーザー・Pro のメダルは持っている人にだけ並ぶので、
+    // 数えるメダルの数は決まっているが、初期ユーザー・Pro のメダルは持っている人にだけ並ぶので、
     // 分母もその分だけ増える（持っていないものを分母に入れると、Web では取れないものを数えることになる）
 
     const retryButton = (onRetry: () => void) => (
@@ -112,7 +112,7 @@ export default function BadgesPage() {
             className="ml-2 text-accent hover:text-accent-strong underline-offset-2 hover:underline"
             style={{ minHeight: 44, touchAction: "manipulation" }}
         >
-            {en ? "Retry" : "もう一度"}
+            {en ? "Try again" : "もう一度"}
         </button>
     );
 

@@ -146,7 +146,9 @@ describe("MiniPlayer のアートワーク", () => {
             }, [music]);
             return null;
         }
-        render(<MusicProvider><Play /><MiniPlayer /></MusicProvider>);
+        // 2026-12-21: MiniPlayer は読み上げの名前を表示の言語で出すので、言語の入れ物の中で描く
+        const { LocaleProvider } = await import("../../i18n/context");
+        render(<LocaleProvider><MusicProvider><Play /><MiniPlayer /></MusicProvider></LocaleProvider>);
     }
 
     it("許可していないホストのアートワークは読み込まない", async () => {

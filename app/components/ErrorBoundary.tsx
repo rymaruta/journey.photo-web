@@ -48,10 +48,10 @@ export default class ErrorBoundary extends Component<Props, State> {
                             onClick={() => this.setState({ hasError: false })}
                             className={`${BTN_FILL} w-full bg-accent-fill text-ink hover:brightness-110 active:scale-[0.98] transition`}
                         >
-                            再試行
+                            もう一度
                         </button>
                         {/* **出口を置く。**
-                            「再試行」は `hasError` を下ろすだけなので、原因が
+                            「もう一度」は `hasError` を下ろすだけなので、原因が
                             決定的（読めない行が混ざった応答など）なら押した
                             瞬間に同じカードへ戻る。このカードは
                             **アプリ全体（ヘッダーもフッターも）を包んでいる**

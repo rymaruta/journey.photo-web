@@ -1,4 +1,5 @@
-# コメントの口のうち、あとから足したもの（コメントにいいね・`src/commentLikes.ts`・2026-12-12）を、
+# 写真への反応の口のうち、あとから足したもの（コメントにいいね・`src/commentLikes.ts`・2026-12-12、
+# 自分の写真にいいねした人・`src/likers.ts`・2026-12-19）を、
 # user API とは**別のスタック**で配る（札 journey.photo-ios#552 の決まり「新しい口は機能ごとのスタックに足す」）。
 # コメントを読む・書く・消す口（`src/comments.ts`）は、今は user API に置いたまま。
 #
@@ -158,6 +159,62 @@ functions:
       - httpApi:
           path: /user/comments/{id}/{commentId}/like
           method: DELETE
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 自分の写真にいいねした人の一覧（持ち主だけ・`likers#<写真ID>` を1回 GetItem ＋名前を最大50人・2026-12-19）。
+  # 書き込みは今のいいねの口（`src/likes.ts`）が行う。道は自分の写真の口（`/user/photos`）の下
+  getPhotoLikers:
+    handler: src/likers.getPhotoLikers
+    events:
+      - httpApi:
+          path: /user/photos/{id}/likers
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 写真の「一緒に行った人」（2026-12-21・最高の案 21h・`src/companions.ts`）。4つの口を1つの関数に束ねる
+  # （`companions.handler` が `event.routeKey` で分ける。部品を増やさない・`dm` と同じ）。全部認証必要。
+  # 付けた人への知らせを送るので、プッシュの鍵はこの関数にだけ配る（`apnsKeyScope.test.ts`）
+  companions:
+    handler: src/companions.handler
+    environment:
+      APNS_KEY_ID: ${param:apnsKeyId, ''}
+      APNS_TEAM_ID: ${param:apnsTeamId, ''}
+      APNS_PRIVATE_KEY: ${param:apnsPrivateKey, ''}
+      APNS_TOPIC: ${param:apnsTopic, ''}
+      APNS_HOST: ${param:apnsHost, ''}
+    # 付ける回は「写真の確かめ → 門（人ごと）→ 本体 → 確認待ち → 知らせ」と続けて書くので、既定の6秒より長く
+    timeout: 15
+    events:
+      - httpApi:
+          path: /user/photos/{id}/companions
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/photos/{id}/companions
+          method: PUT
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/photos/{id}/companions/answer
+          method: POST
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/companions/requests
+          method: GET
           authorizer:
             type: jwt
             id:

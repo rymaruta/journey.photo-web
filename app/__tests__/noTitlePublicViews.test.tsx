@@ -19,7 +19,6 @@ vi.mock("../../lib/utils/api", async (importOriginal) => ({
     publicFetch: vi.fn(() => new Promise(() => undefined)),
     userFetch: vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })),
     userPublicFetch: vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })),
-    authenticatedFetch: vi.fn(),
 }));
 const share = vi.hoisted(() => ({ shareUrl: vi.fn(async () => "shared" as const), shareToTwitter: vi.fn(), shareToLine: vi.fn(), copyToClipboard: vi.fn(async () => true) }));
 vi.mock("../../lib/utils/share", () => share);
@@ -102,10 +101,15 @@ describe("撮影地マップの一覧（MapPhotoList）", () => {
 
 describe("プロフィールの写真（PhotoCard）", () => {
     for (const [name, t] of NO_TITLES) {
-        it(`${name} → 読み上げ名は「写真を開く」、「無題」を出さない`, () => {
-            const { container } = render(<PhotoCard photo={P({ ...t, location: "板橋区" })} locale="ja" isOwner={false} />);
-            expect(container.querySelector("a")?.getAttribute("aria-label")).toBe("写真を開く");
+        // 2026-12-21: 名前と alt は写真の頁と同じ `photoAltText`。撮影地があれば撮影地で名乗る、何も無ければ「写真を開く」
+        it(`${name} → 撮影地あり: 「板橋区 を開く」、撮影地なし: 「写真を開く」、「無題」を出さない`, () => {
+            const { container, unmount } = render(<PhotoCard photo={P({ ...t, location: "板橋区" })} locale="ja" isOwner={false} />);
+            expect(container.querySelector("a")?.getAttribute("aria-label")).toBe("板橋区 を開く");
             expect(container.innerHTML).not.toMatch(/無題|Untitled/);
+            unmount();
+            const r = render(<PhotoCard photo={P({ ...t })} locale="ja" isOwner={false} />);
+            expect(r.container.querySelector("a")?.getAttribute("aria-label")).toBe("写真を開く");
+            expect(r.container.innerHTML).not.toMatch(/無題|Untitled/);
         });
     }
 });

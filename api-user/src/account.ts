@@ -414,6 +414,10 @@ export const deleteAccount: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
                 // 再実行で拾う手がかりが無くなる）。
                 if (itemFailures === 0) {
                     if (!await ddbDelete(PHOTOS_TABLE, { id: `comments#${id}` })) itemFailures++;
+                    // いいねした人の一覧（`likers#<id>`・`likers.ts`）も写真と一緒に消す（人の id の並びなので残さない）
+                    if (!await ddbDelete(PHOTOS_TABLE, { id: `likers#${id}` })) itemFailures++;
+                    // 一緒に行った人（`companions#<id>`・`companions.ts`・2026-12-21）も写真と一緒に消す
+                    if (!await ddbDelete(PHOTOS_TABLE, { id: `companions#${id}` })) itemFailures++;
                     // ストーリーには返信の文書が付く（`storyreplies#<id>`）。
                     // 写真には付かないが、**両方まとめて消しにいく**——
                     // 種類で分けると、`story` の判定が1か所ずれただけで
@@ -818,6 +822,9 @@ export const deleteAccount: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         // 旅の一冊の「その日のことば」（`dayWords.ts` の `daywords#<uid>`・2026-12-16）。
         // 本人しか読めない日記に近い文なので、ここで消せば完全に消える
         await ddbDelete(PHOTOS_TABLE, { id: `daywords#${uid}` });
+        // 一緒に行った人の確認待ち（`companions.ts` の `companionreq#<uid>`・2026-12-21）。ほかの人の写真に残った
+        // 名前（`companions#<写真>`）は、読むたびに退会した人として伏せる（`peerInfos` の墓石）
+        await ddbDelete(PHOTOS_TABLE, { id: `companionreq#${uid}` });
         // プロフィールの QR（`profileQr.ts`・札 journey.photo-ios#545・2026-11-12）。**2行とも消す。**
         // 合図の行（`qr#<合図>` → 人）は `userId` を持たないので上の索引の掃除に掛からない。
         // 残すと、退会した人の古い QR を読んだ人が「使える QR」として人の頁へ送られる。
@@ -924,6 +931,9 @@ export const deleteAccount: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
                 `deleteAccount: follow cleanup incomplete for ${uid}; ` +
                 "keeping following# (needs a manual reconcile; no sweeper exists)");
         }
+
+        // コメントと写真の1日の歯止めの行（`dayUse.ts`・1人1行）。DM の掃除は時間で打ち切ることがあるので、その前に消す
+        await ddbDelete(PHOTOS_TABLE, { id: `dayuse#${uid}` });
 
         // DM の受信箱と、会話ごとの自分の側（`dm.ts` の `purgeDmFor`）。相手の画面には会話が残り、
         // 名前は「退会したユーザー」。通報の写し（`dmreport#`）は運営の記録なので消さない。

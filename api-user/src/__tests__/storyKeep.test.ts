@@ -61,6 +61,15 @@ describe("keepStory: ストーリーをギャラリーに残す", () => {
         expect(bodyOf(r).photoId, "フィクスチャの写真IDが実装とずれている").toBe(KEPT_ID);
     });
 
+    it("ひとことが無ければ、写真に焼き込んだ文字を題にする（在ればひとことが先）", async () => {
+        world({ ...STORY, caption: undefined, photoText: "雲海の朝" });
+        await invoke(ev("me", "story-1"));
+        expect((mockPutPhoto.mock.calls[0][0] as Record<string, unknown>).title).toBe("雲海の朝");
+        world({ ...STORY, photoText: "雲海の朝" });
+        await invoke(ev("me", "story-1"));
+        expect((mockPutPhoto.mock.calls[1][0] as Record<string, unknown>).title).toBe("夕暮れの港");
+    });
+
     it("下書きの写真として作る（黙って検索に出さない）", async () => {
         world(STORY);
         const r = await invoke(ev("me", "story-1"));
@@ -127,7 +136,10 @@ describe("keepStory: ストーリーをギャラリーに残す", () => {
     // 写真の行は画像が前提（サムネも AVIF も sharp が作る）
     it("動画は残せない", async () => {
         world({ ...STORY, mediaType: "video" });
-        expect((await invoke(ev("me", "story-1"))).statusCode).toBe(400);
+        const r = await invoke(ev("me", "story-1"));
+        expect(r.statusCode).toBe(400);
+        // 断りの文に、アプリに無い言葉「ギャラリー」を出さない（2026-12-21 owner「ギャラリーってなんだ？」）
+        expect(String(r.body)).not.toContain("ギャラリー");
         expect(mockPutPhoto).not.toHaveBeenCalled();
     });
 

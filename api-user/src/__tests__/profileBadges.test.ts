@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { shaped, PROFILE_RULES } from "./fixtures/responseShape";
+import { shaped, PROFILE_RULES, PUBLIC_PROFILE_RULES } from "./fixtures/responseShape";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
 // vi.mock は巻き上げられるので、静的な import でもモックが先に効く
 import { updateMyProfile, getMyProfile, getPublicProfile, toPublicProfile } from "../userProfile";
@@ -37,7 +37,7 @@ const update = (body: unknown): Promise<Result> => (shaped(updateMyProfile, PROF
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const getMine = (): Promise<Result> => (shaped(getMyProfile, PROFILE_RULES) as any)(event());
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const getPublic = (userId: string): Promise<Result> => (shaped(getPublicProfile, PROFILE_RULES) as any)({ pathParameters: { userId } });
+const getPublic = (userId: string): Promise<Result> => (shaped(getPublicProfile, PUBLIC_PROFILE_RULES) as any)({ pathParameters: { userId } });
 
 const AT = "2026-10-01T00:00:00.000Z";
 const stored = (over: Record<string, unknown>) =>
@@ -58,7 +58,7 @@ describe("badgeFields / sanitizeBadges（形）", () => {
     it("知らない鍵・段の外・日付の無いものは落とす", () => {
         expect(sanitizeBadges({
             first: { tier: 1, at: AT },
-            morning: { tier: 4, at: AT },           // 段の外
+            morning: { tier: 5, at: AT },           // 段の外
             night: { tier: 2 },                     // 日付が無い
             bogus: { tier: 1, at: AT },             // 知らない鍵
             first2: "x",
@@ -72,6 +72,17 @@ describe("badgeFields / sanitizeBadges（形）", () => {
         expect(sanitizeBadges(null)).toBeUndefined();
         expect(sanitizeBadges([{ tier: 1 }])).toBeUndefined();
         expect(badgeFields({})).toEqual({ displayBadge: null, pro: false, proMarkStyle: "iris" });
+    });
+
+    it("段3は、取った日が4段になる前なら虹（4）・後なら金（3）。続けた年と新しい鍵は読み替えない", () => {
+        const NEW = "2026-12-24T00:00:00.000Z";
+        expect(sanitizeBadges({
+            night: { tier: 3, at: AT }, morning: { tier: 3, at: NEW }, prefectures: { tier: 2, at: AT },
+            supporterYear: { tier: 3, at: AT }, castle: { tier: 3, at: AT },
+        })).toEqual({
+            night: { tier: 4, at: AT }, morning: { tier: 3, at: NEW }, prefectures: { tier: 2, at: AT },
+            supporterYear: { tier: 3, at: AT }, castle: { tier: 3, at: AT },
+        });
     });
 
     it("first と earlyUser は1段だけ（2段目は落とす）", () => {
@@ -102,7 +113,8 @@ describe("badgeFields / sanitizeBadges（形）", () => {
 
     it("通知の名前は段つき（1段だけのメダルは段を書かない）", () => {
         expect(badgeDisplayNameJa("morning", 2)).toBe("朝の光（銀）");
-        expect(badgeDisplayNameJa("prefectures", 3)).toBe("都道府県（白金）");
+        expect(badgeDisplayNameJa("prefectures", 3)).toBe("都道府県（金）");
+        expect(badgeDisplayNameJa("photos", 4)).toBe("投稿した写真（虹）");
         expect(badgeDisplayNameJa("first", 1)).toBe("最初の一枚");
         expect(badgeDisplayNameJa("earlyUser", 1)).toBe("初期ユーザー");
     });
@@ -119,7 +131,8 @@ describe("公開プロフィール", () => {
         const res = await getPublic("u1");
         const body = JSON.parse(res.body);
         expect(res.statusCode).toBe(200);
-        expect(body.badges).toEqual({ first: { tier: 1, at: AT }, wish: { tier: 3, at: AT } });
+        // 3段の頃の白金は、数え直しを待たずに虹で出る（取った日はそのまま）
+        expect(body.badges).toEqual({ first: { tier: 1, at: AT }, wish: { tier: 4, at: AT } });
         expect(body.displayBadge).toBe("wish");
         expect(body.pro).toBe(true);
         expect(body.proMarkStyle).toBe("plate");

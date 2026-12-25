@@ -44,7 +44,7 @@ describe("ErrorBoundary", () => {
 
     it("再試行も残っている", () => {
         render(<ErrorBoundary><Boom /></ErrorBoundary>);
-        expect(screen.getByRole("button", { name: "再試行" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "もう一度" })).toBeInTheDocument();
     });
 
     // 落ちていないときは中身をそのまま出す（カードを常時かぶせない）

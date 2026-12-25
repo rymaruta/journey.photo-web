@@ -34,9 +34,6 @@ const SITES: Array<{ file: string; why: string; calls: number }> = [
     { file: "app/user/upload/page.tsx", calls: 1, why: "GET /user/photos → 残り枚数と入力候補" },
     { file: "app/components/NotificationsBell.tsx", calls: 1, why: "GET /user/notifications" },
     { file: "lib/hooks/useComments.ts", calls: 1, why: "GET /photos/{id}/comments" },
-    // 管理者専用だが、直し方は同じ（一般利用者の画面より優先度は下）
-    { file: "app/admin/page.tsx", calls: 1, why: "GET /admin/photos → selectVisiblePhotos" },
-    { file: "app/admin/edit/page.tsx", calls: 1, why: "GET /admin/photos → find(p => p.id)" },
     { file: "lib/hooks/useUserSearch.ts", calls: 1, why: "GET /users/search → users.map(u => u.userId)" },
     { file: "app/components/stories/StoryViewer.tsx", calls: 1, why: "GET /stories/{id}/viewers → viewers.map" },
 ];
@@ -55,6 +52,7 @@ describe("配列の応答は、状態へ入れる前にふるいを通す", () =
     });
 
     it("一覧が空になっていない（見張りが空振りしていない）", () => {
-        expect(SITES.length).toBeGreaterThan(10);
+        // 2026-12-21 に Web の管理画面（2か所）を消して 10 になった
+        expect(SITES.length).toBeGreaterThanOrEqual(10);
     });
 });

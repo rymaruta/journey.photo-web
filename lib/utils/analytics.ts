@@ -86,6 +86,12 @@ export const NAV_DESTS = [
  */
 export const LOGIN_PROMPT_TRIGGERS = ["like", "save", "follow", "comment"] as const;
 
+/**
+ * `first_photo_tap`（「最初の1枚を載せる」を押した・2026-12-22 札 #986）。spot=観光スポットの頁の「みんなの写真」の行 /
+ * home=ログインの前のホームの「最初の1枚の席」。どの観光スポットかは送らない
+ */
+export const FIRST_PHOTO_PLACEMENTS = ["spot", "home"] as const;
+
 export const EVENT_SPEC = {
     // 既存（名前と欄は変えない）
     wish_tap: { signed_in: [0, 1], kind: ["spot", "location"] },
@@ -97,7 +103,8 @@ export const EVENT_SPEC = {
     login: { method: ["email", "apple", "google"] },
     // アプリへの入口
     app_store_click: { placement: APP_STORE_PLACEMENTS },
-    // 投稿
+    // 投稿（`first_photo_tap` は投稿の画面へ進む前の誘い。「行きたい」= wish_tap・アプリ = app_store_click と並べて見る）
+    first_photo_tap: { placement: FIRST_PHOTO_PLACEMENTS },
     upload_start: { photo_count: COUNT },
     upload_complete: { photo_count: COUNT },
     upload_error: { reason: UPLOAD_ERROR_REASONS },

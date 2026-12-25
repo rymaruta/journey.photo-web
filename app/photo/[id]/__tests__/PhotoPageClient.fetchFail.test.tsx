@@ -78,3 +78,15 @@ describe("静的データに無い写真 × API失敗", () => {
         expect(await screen.findByText("写真が見つかりません")).toBeInTheDocument();
     });
 });
+
+// 応答に `stale-while-revalidate=300` が付くので、控えを使うと直した直後の写真ページに前の題や写真が出る（2026-12-21）
+describe("公開の一覧の引き方", () => {
+    it("ブラウザの控えを使わない。1回の表示で引くのは1回だけ", async () => {
+        mockPublicFetch.mockResolvedValue({ ok: true, json: async () => [newPhoto] });
+        render(<PhotoPageClient photoId="new-photo" />);
+        expect(await screen.findByRole("heading", { name: "新着" })).toBeInTheDocument();
+        const lists = mockPublicFetch.mock.calls.filter((c) => c[0] === "/photos");
+        expect(lists).toHaveLength(1);
+        expect((lists[0][1] as RequestInit).cache).toBe("no-store");
+    });
+});

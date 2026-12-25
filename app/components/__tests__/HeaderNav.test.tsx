@@ -93,11 +93,13 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         expect(items).not.toContain("Upload");
     });
 
-    it("管理者: 管理メニューが表示される", async () => {
+    // 2026-12-21 ひゃんさん承認: Web の管理画面を消した（管理はアプリの管理画面だけ）。管理者にもメニューの「管理」は出さない
+    it("管理者: 管理メニューは出ない（管理はアプリだけ）", async () => {
         setRole("admin");
         render(<HeaderNav />);
         await openMenu();
-        expect(menuItems()).toContain("Manage");
+        expect(menuItems()).not.toContain("Manage");
+        expect(menuItems()).not.toContain("管理");
     });
 
     it("メニュー開閉が動作する", async () => {

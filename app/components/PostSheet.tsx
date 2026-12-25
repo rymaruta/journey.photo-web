@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { PhotoIcon, ClockIcon, XMarkIcon } from "@heroicons/react/24/outline";
@@ -9,6 +9,8 @@ import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
 import { lockBodyScroll, unlockBodyScroll } from "../../lib/utils/scrollLock";
 import { handOffStoryFile } from "../../lib/utils/storyHandoff";
+import { currentUnsavedWork, uploadingAlert } from "../../lib/utils/unsavedWork";
+import LeaveUnsavedSheet, { type LeaveKind } from "./LeaveUnsavedSheet";
 
 /** `StoriesBar` の入力欄と同じ（受け付ける種類はあちらが決める） */
 const STORY_ACCEPT = "image/*,video/mp4,video/webm,video/quicktime";
@@ -18,12 +20,19 @@ type Props = {
     locale: string;
     /** 閉じたときのフォーカスの戻り先＝開いたボタン */
     restoreRef: React.RefObject<HTMLElement | null>;
+    /**
+     * この画面にストーリーのバー（`StoriesBar`）が在るか（読み込みの途中も「在る」）。
+     * 無い画面で選ばれたら、バーの在るホームへ移って続きを開く。**選んだ時に聞く**（関数で受ける）——
+     * クエリだけ変わる移動では描き直しが来ず、描いた時の答えは古いことがある。**省けない**——
+     * 省いた呼び手が、選んだ写真を黙って預けたままにするのを型で止める
+     */
+    storyBarHere: () => boolean;
 };
 
 /**
  * 「写真を投稿／ストーリーを投稿」の2択。
  *
- * 開くのはマイページの「投稿する」（`UserProfileClient`）。owner:「写真を追加の
+ * 開くのはマイページの「投稿する」（`UserProfileClient`）と下のタブの「投稿」（`BottomNav`・どの頁にも居る）。owner:「写真を追加の
  * とこで投稿かストーリーを選べるようにしたい」。
  * **一時期あった画面右下の「＋」は撤去した**——owner:「それがあれば、逆にさっき
  * 作ったプラスボタンで投稿かストーリーどっちか選べるというのはいらない」。
@@ -46,7 +55,7 @@ type Props = {
  * 全部ルーターを模す羽目になる**（プロフィールの既存22件が実際に落ちた）。
  * 開く・閉じるは呼ぶ側が持つ。
  */
-export default function PostSheet({ onClose, locale, restoreRef }: Props) {
+export default function PostSheet({ onClose, locale, restoreRef, storyBarHere }: Props) {
     const router = useRouter();
     const panelRef = useRef<HTMLDivElement | null>(null);
     const fileRef = useRef<HTMLInputElement | null>(null);
@@ -56,8 +65,12 @@ export default function PostSheet({ onClose, locale, restoreRef }: Props) {
     // 固定の id にすると（両方が描かれた瞬間に）重複しうる
     const titleId = useId();
 
-    useFocusTrap(true, panelRef, restoreRef, primaryRef);
-    useEscapeKey(true, onClose);
+    /** 書きかけがあるので、移る前に聞いている（選んだ写真はここで持つ。**答えるまで預けない**） */
+    const [asking, setAsking] = useState<{ file: File; kind: LeaveKind } | null>(null);
+
+    // 聞いている間は確認の側（`ConfirmSheet`）がフォーカスと Escape を持つ
+    useFocusTrap(!asking, panelRef, restoreRef, primaryRef);
+    useEscapeKey(!asking, onClose);
     useEffect(() => {
         lockBodyScroll();
         return () => unlockBodyScroll();
@@ -75,13 +88,43 @@ export default function PostSheet({ onClose, locale, restoreRef }: Props) {
         onClose();
         router.push(ROUTES.UPLOAD);
     };
-    const onStoryFile = (f: File) => {
-        onClose();
-        // **移動しない。** ストーリーのバーはこのシートを開いた画面（マイページ）に
-        // 居る。まだ遅延読み込みの途中でも `handOffStoryFile` が預かり、
-        // `StoriesBar` がマウント時に受け取る（`lib/utils/storyHandoff.ts`）
-        handOffStoryFile(f);
+    const pickStory = () => {
+        // 上げている最中に離れると、写真の転送と投稿の保存が食い違う。投稿の画面の ✕ と同じ文で、
+        // **写真を選ばせる前に**止める
+        if (!storyBarHere() && currentUnsavedWork() === "uploading") {
+            window.alert(uploadingAlert(locale));
+            return;
+        }
+        fileRef.current?.click();
     };
+    const onStoryFile = (f: File) => {
+        // **書きかけのある画面から移るなら、先に聞く**（2026-12-23）。何も聞かずにホームへ移ると、
+        // 編集の途中の内容が消える。移らない画面（バーの在る所）では聞かない
+        const work = storyBarHere() ? null : currentUnsavedWork();
+        if (work) setAsking({ file: f, kind: work === "edits" ? "continue" : "post" });
+        else sendStory(f);
+    };
+    const sendStory = (f: File) => {
+        onClose();
+        // **バーの在る画面（ホームとマイページ）では移動しない。** まだ遅延読み込みの
+        // 途中でも `handOffStoryFile` が預かり、`StoriesBar` がマウント時に受け取る
+        // （`lib/utils/storyHandoff.ts`）。**バーの無い画面では、預けただけだと何も
+        // 起きない**（マップや探すで写真が消えたように見えた・2026-12-23）ので、ホームへ移る
+        if (!handOffStoryFile(f) && !storyBarHere()) router.push(ROUTES.HOME);
+    };
+
+    if (asking) {
+        return (
+            <LeaveUnsavedSheet
+                open
+                locale={isJa ? "ja" : "en"}
+                kind={asking.kind}
+                onLeave={() => sendStory(asking.file)}
+                // 残るときは写真を捨てる。預けると、あとでホームを開いたときに下書きが突然開く
+                onStay={onClose}
+            />
+        );
+    }
 
     return createPortal(
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-5" role="presentation">
@@ -117,7 +160,7 @@ export default function PostSheet({ onClose, locale, restoreRef }: Props) {
                             <span className="block text-[14px] text-white/70 mt-1 leading-relaxed">{isJa ? "ずっと残る1枚。公開すると個別ページができる" : "Stays for good. Public photos get their own page."}</span>
                         </span>
                     </button>
-                    <button type="button" onClick={() => fileRef.current?.click()}
+                    <button type="button" onClick={pickStory}
                             className="w-full flex items-center gap-4 p-4 rounded-2xl bg-surface hover:bg-white/10 ring-1 ring-line text-left transition-colors active:scale-[0.98]"
                             style={{ touchAction: "manipulation", minHeight: "88px", WebkitTapHighlightColor: "transparent" }}>
                         {/* 白の線の丸＝「消える」側。写真の白い四角と対にする */}

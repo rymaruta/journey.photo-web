@@ -145,6 +145,7 @@ export const sendNightSummaries = async (): Promise<void> => {
     // 送る設定が無ければ、夜に止めることもしていない（`deliverPush` が先に戻る）
     if (!apnsConfigured()) return;
     const now = new Date();
+    let failed = 0;
     for (const shard of nightQueueShards()) {
         let queued: [string, string][];
         try {
@@ -152,13 +153,19 @@ export const sendNightSummaries = async (): Promise<void> => {
             queued = queuedOf(res.Item);
         } catch (e) {
             console.error(`sendNightSummaries: 控えの行を読めませんでした（${shard}）:`, e);
+            failed++;
             continue;
         }
         for (let i = 0; i < queued.length; i += PARALLEL) {
             await Promise.all(queued.slice(i, i + PARALLEL).map(([uid, heldSince]) =>
                 summarizeOne(shard, uid, heldSince, now).catch((e) => {
                     console.error(`sendNightSummaries: 朝のまとめを送れませんでした（${uid}）:`, e);
+                    failed++;
                 })));
         }
     }
+    // **全員分を回し終えてから失敗にする**（2026-12-22）。以前はログに書くだけで成功を返していたので、鍵や設定が
+    // 壊れて誰にも届かなくなっても、アラーム（`api/monitoring.yml` の定時の関数）が鳴らなかった。
+    // 送り終えた人は控えから消えているので、AWS のやり直しで二重に届くことはない
+    if (failed > 0) throw new Error(`sendNightSummaries: ${failed} 件の朝のまとめを送れませんでした`);
 };

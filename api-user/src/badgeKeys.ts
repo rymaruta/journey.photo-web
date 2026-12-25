@@ -2,7 +2,7 @@
  * メダル（ユーザーバッジ）の**鍵と形**。数え方は `badges.ts`、保存と通知は `badgeStore.ts`。
  *
  * ここを分けてあるのは、公開プロフィール（`userProfile.ts`・未認証で叩かれる口）に
- * 台帳の写し（`data/badgeLedger.json`・約170KB）を引き込まないため。
+ * 台帳の写し（`data/badgeLedger.json`・約450KB）を引き込まないため。
  * プロフィールが要るのは「形を整える」ことだけ。
  *
  * ## 形（iOS と同時に作っている・崩さない）
@@ -17,7 +17,7 @@
  *
  * ## 鍵の種類（第2段階で Pro の鍵を足した）
  *
- * - 決まった鍵（`BADGE_KEYS`）: 数えるメダル8つ・`earlyUser`・`supporter`（サポーター章）・
+ * - 決まった鍵（`BADGE_KEYS`）: 数えるメダル（`COUNTED_BADGE_KEYS`）・`earlyUser`・`supporter`（サポーター章）・
  *   `supporterYear`（続けた年のメダル。段 1/2/3 ＝ 1年目/2年目/3年目）
  * - **季節の章は年ごとの鍵**: `pro<Spring|Summer|Autumn|Winter><西暦4桁>`（例 `proAutumn2026`）。
  *   中身は `{ tier: 1, at, year }`。2026年の秋と2027年の秋は別の鍵＝別のメダル。
@@ -31,7 +31,12 @@ import { isPrivateSandbox, supporterMonths } from "./supporter";
 
 /** 数えて渡すメダル（この順で画面に並べる） */
 export const COUNTED_BADGE_KEYS = [
-    "first", "prefectures", "countries", "seasons", "morning", "night", "books", "wish",
+    // 投稿と旅
+    "first", "photos", "spots", "books", "wish",
+    // 光と季節
+    "morning", "evening", "night", "seasons", "months", "place",
+    // 行った場所
+    "prefectures", "countries", "ends", "mountain", "coast", "water", "island", "castle", "shrine",
 ] as const;
 export type CountedBadgeKey = (typeof COUNTED_BADGE_KEYS)[number];
 
@@ -52,11 +57,28 @@ export type ProSeasonKey = `pro${ProSeason}${number}`;
 /** 鍵（決まった鍵 ＋ 季節の章） */
 export type BadgeKey = FixedBadgeKey | ProSeasonKey;
 
-/** 鍵ごとの段の上限（`first`・`earlyUser`・`supporter` は1段だけ。季節の章も1段） */
+/** 鍵ごとの段の上限（1 銅・2 銀・3 金・4 虹。`first`・`earlyUser`・`supporter` は1段だけ。季節の章も1段） */
 export const MAX_TIER: Record<FixedBadgeKey, number> = {
-    first: 1, prefectures: 3, countries: 3, seasons: 3, morning: 3, night: 3, books: 3, wish: 3, earlyUser: 1,
-    supporter: 1, supporterYear: 3,
+    first: 1, photos: 4, spots: 4, books: 4, wish: 4,
+    morning: 4, evening: 4, night: 4, seasons: 4, months: 4, place: 4,
+    prefectures: 4, countries: 4, ends: 4, mountain: 4, coast: 4, water: 4, island: 4, castle: 4, shrine: 4,
+    earlyUser: 1, supporter: 1, supporterYear: 3,
 };
+
+/**
+ * 3段（銅・銀・白金）だった頃の段3を、4段の虹（4）に読み替える（2026-12-22 owner）。
+ *
+ * 数だけで決めると、当時 白金を取ったあとに写真を消した人が 金に下がって見える。段は下げない約束なので、
+ * **取った日（`at`）がこの日より前の段3は白金だった**とみなす。新しい金は、4段のサーバーが動いてから
+ * しか付かないので、必ずこの日より後になる。行は書き換えず、読むたびに同じ答えになる
+ * （次に何かが上がって保存されるとき、4 で書かれる）。**この日付は動かさない**
+ * （後ろへずらすと、新しい金が虹になる）
+ */
+export const FOUR_TIERS_FROM = Date.parse("2026-12-22T00:00:00.000Z");
+/** 3段だった頃からある鍵 */
+const THREE_TIER_KEYS: ReadonlySet<string> = new Set([
+    "prefectures", "countries", "seasons", "morning", "night", "books", "wish",
+] satisfies CountedBadgeKey[]);
 
 /** `year` は季節の章だけ（その章の年） */
 export type BadgeEntry = { tier: number; at: string; year?: number };
@@ -117,13 +139,14 @@ export function sanitizeBadges(raw: unknown): BadgeMap | undefined {
     const take = (key: BadgeKey) => {
         const v = (raw as Record<string, unknown>)[key];
         if (!v || typeof v !== "object") return;
-        const tier = (v as { tier?: unknown }).tier;
+        let tier = (v as { tier?: unknown }).tier;
         const at = (v as { at?: unknown }).at;
         if (typeof tier !== "number" || !Number.isInteger(tier) || tier < 1 || tier > maxTierOf(key)) return;
         if (typeof at !== "string" || Number.isNaN(Date.parse(at))) return;
+        if (tier === 3 && THREE_TIER_KEYS.has(key) && Date.parse(at) < FOUR_TIERS_FROM) tier = 4;
         const season = parseProSeasonKey(key);
         // 季節の章は年を必ず載せる（鍵の年。行に書かれた値は信じない）
-        out[key] = season ? { tier, at, year: season.year } : { tier, at };
+        out[key] = season ? { tier: tier as number, at, year: season.year } : { tier: tier as number, at };
     };
     for (const key of BADGE_KEYS) take(key);
     // 季節の章は年 → 春夏秋冬の順（**冬は12月の年**なので、この順が時間の順）
@@ -251,7 +274,7 @@ export function badgeFields(
     };
 }
 
-const TIER_JA = ["", "銅", "銀", "白金"];
+const TIER_JA = ["", "銅", "銀", "金", "虹"];
 /** 続けた年のメダルの段の呼び名 */
 const YEAR_TIER_JA = ["", "1年目", "2年目", "3年目"];
 const SEASON_JA: Record<ProSeason, string> = { Spring: "春", Summer: "夏", Autumn: "秋", Winter: "冬" };
@@ -259,25 +282,37 @@ const SEASON_JA: Record<ProSeason, string> = { Spring: "春", Summer: "夏", Aut
 /** メダルの名前（日本語）。**デザインの板で決まっている表記**。通知の文面（「<名前>のメダルを手に入れました」）に使う */
 export const BADGE_NAME_JA: Record<FixedBadgeKey, string> = {
     first: "最初の一枚",
-    prefectures: "都道府県",
-    countries: "国と地域",
-    seasons: "四季",
-    morning: "朝の光",
-    night: "夜の光",
+    photos: "投稿した写真",
+    spots: "撮った観光スポット",
     books: "旅の一冊",
     wish: "行けた場所",
+    morning: "朝の光",
+    evening: "夕方の光",
+    night: "夜の光",
+    seasons: "四季",
+    months: "十二か月",
+    place: "同じ場所の四季",
+    prefectures: "都道府県",
+    countries: "国と地域",
+    ends: "本土の四つの端",
+    mountain: "山",
+    coast: "海辺",
+    water: "滝と湖",
+    island: "島",
+    castle: "城",
+    shrine: "寺と神社",
     earlyUser: "初期ユーザー",
-    supporter: "サポーター章",
+    supporter: "サポーター",
     supporterYear: "続けた年",
 };
 
 /**
  * 段つきの名前（1段だけのメダルは段を書かない）。
- * 例: 「朝の光（銀）」「続けた年（1年目）」「秋の章（2026）」
+ * 例: 「朝の光（銀）」「続けた年（1年目）」「秋（2026）」
  */
 export function badgeDisplayNameJa(key: BadgeKey, tier: number): string {
     const season = parseProSeasonKey(key);
-    if (season) return `${SEASON_JA[season.season]}の章（${season.year}）`;
+    if (season) return `${SEASON_JA[season.season]}（${season.year}）`;
     const fixed = key as FixedBadgeKey;
     const base = BADGE_NAME_JA[fixed];
     if (fixed === "supporterYear") return YEAR_TIER_JA[tier] ? `${base}（${YEAR_TIER_JA[tier]}）` : base;

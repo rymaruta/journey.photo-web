@@ -179,7 +179,7 @@ describe("ハイライトの輪", () => {
         mockUserFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
         view();
         expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
-        await userEvent.click(screen.getByRole("button", { name: "再試行" }));
+        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
         expect(await screen.findByRole("button", { name: /北海道/ })).toBeTruthy();
         expect(screen.queryByText(/読み込めませんでした/)).toBeNull();
     });

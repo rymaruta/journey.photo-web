@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import NotFoundClient from "./NotFoundClient";
+import { NOT_FOUND_REDIRECT_CSS, notFoundRedirectScript } from "../lib/utils/notFoundRedirect";
 
 /**
  * 404 の殻。**`metadata` を出すためだけにサーバー側に置く。**
@@ -24,5 +25,14 @@ export const metadata: Metadata = {
 };
 
 export default function NotFound() {
-    return <NotFoundClient />;
+    return (
+        <>
+            {/* 2026-12-21 判断: 投稿したての写真や人の頁は、描く前にここで振り替える（JS の束を待つと 404 の文が一瞬見えた）。
+                振り替える形のパスでは `<html>` に印を付け、404 の文の代わりに骨組みを出す。JS の無い人には印が付かず、404 の文が見える
+                （規則は `lib/utils/notFoundRedirect.ts` の表1つ） */}
+            <style dangerouslySetInnerHTML={{ __html: NOT_FOUND_REDIRECT_CSS }} />
+            <script dangerouslySetInnerHTML={{ __html: notFoundRedirectScript() }} />
+            <NotFoundClient />
+        </>
+    );
 }

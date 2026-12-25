@@ -22,6 +22,7 @@ vi.mock("../userList", () => ({ readUserList }));
 vi.mock("../notify", () => ({ pushNotification }));
 
 import { refreshBadges, refreshBadgesQuietly, getMyBadges, QUIET_LIMIT_MS } from "../badgeStore";
+import { BADGE_KEYS } from "../badgeKeys";
 
 const NOW = new Date("2026-10-09T00:00:00.000Z");
 const AT0 = "2026-01-01T00:00:00.000Z";
@@ -145,6 +146,17 @@ describe("refreshBadges", () => {
         expect(pushNotification).not.toHaveBeenCalled();
     });
 
+    it("まとめて上がったら1通だけ（新しい種類が足されたあとの最初の数え直し）。メダルは全部付く", async () => {
+        // 前から写真を31枚持っていて、朝の銅まで取っていた人。12種が足されて一度に上がる
+        const spots = ["sp_f7e83b7cf59b", "sp_ed2ba60dc59c", "sp_cefb379629ae", "sp_00594206ab2d"];
+        listMyPhotos.mockResolvedValue(Array.from({ length: 31 }, (_, i) => photo({ spotId: spots[i % 4], date: `2024-${String(i % 12 + 1).padStart(2, "0")}-05` })));
+        send.mockResolvedValueOnce({ Item: { userId: "u1", badges: { first: { tier: 1, at: AT0 } } } }).mockResolvedValueOnce({});
+        const r = await refreshBadges("u1", () => NOW);
+        expect(Object.keys(r.badges).length).toBeGreaterThan(5);
+        expect(puts()[0].input.Item.badges).toEqual(r.badges);
+        expect(pushNotification.mock.calls.map((c) => [c[1].key, c[1].tier])).toEqual([["months", 4]]);
+    });
+
     it("段が上がるたびに1通（2つ同時なら2通）", async () => {
         listMyPhotos.mockResolvedValue([
             photo({ location: "パリ, フランス" }), photo({ location: "スペイン" }), photo({ location: "日本" }),
@@ -199,7 +211,7 @@ describe("GET /user/badges", () => {
         const body = JSON.parse(res.body);
         expect(body.badges).toEqual({ earlyUser: { tier: 1, at: AT0 } });
         expect(Object.keys(body.progress).sort()).toEqual(
-            ["books", "countries", "earlyUser", "first", "morning", "night", "prefectures", "seasons", "supporter", "supporterYear", "wish"]);
+            [...BADGE_KEYS].sort());
         expect(body.progress.earlyUser).toEqual({ count: 1, tier: 1, next: null });
         // Pro（第2段階）: 番号が無い人は 0。続けた年の線は 12 か月
         expect(body.progress.supporter).toEqual({ count: 0, tier: 0, next: null });
@@ -243,7 +255,7 @@ describe("refreshBadges: Pro のメダル（季節が変わったあとの数え
         expect(put.input.Item.badges.proWinter2026).toEqual({ tier: 1, at: dec.toISOString(), year: 2026 });
         expect(put.input.Item.supporter).toEqual(supporter);
         expect(pushNotification.mock.calls.map((c) => c[1])).toEqual([
-            expect.objectContaining({ type: "badge", key: "proWinter2026", tier: 1, byName: "冬の章（2026）" }),
+            expect.objectContaining({ type: "badge", key: "proWinter2026", tier: 1, byName: "冬（2026）" }),
         ]);
     });
 

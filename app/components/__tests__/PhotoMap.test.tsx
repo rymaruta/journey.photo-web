@@ -368,8 +368,10 @@ describe("現在地", () => {
     it("位置が来たら控えを消し、以後は見ている場所を控えない", async () => {
         stubGeolocation({ getCurrentPosition: (ok) => ok({ coords: { latitude: 48.86, longitude: 2.35 } } as GeolocationPosition) });
         sessionStorage.setItem("photo-map:view", JSON.stringify({ lat: 1, lng: 2, zoom: 5, hash: "" }));
-        await draw([photo("a")]);
+        const onLocated = vi.fn();
+        await draw([photo("a")], { onLocated });
         fireEvent.click(screen.getByTestId("map-locate"));
+        expect(onLocated, "親が、このあとの見ている所と範囲を控えてしまう").toHaveBeenCalledTimes(1);
         expect(sessionStorage.getItem("photo-map:view")).toBeNull();
         act(() => engine().opts.events.onMoveEnd());
         expect(sessionStorage.getItem("photo-map:view")).toBeNull();

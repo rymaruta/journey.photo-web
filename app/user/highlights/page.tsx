@@ -16,6 +16,7 @@ import { HIGHLIGHT_TITLE_MAX, STORIES_PER_HIGHLIGHT, highlightRejection, type Hi
 import StoryTile from "../../components/stories/StoryTile";
 import StoryThumb from "../../components/stories/StoryThumb";
 import { RING_SEEN } from "../../components/stories/ring";
+import { HIT_44 } from "../../components/chipStyles";
 
 /**
  * ハイライトを作る・直す（⑦）。モックの作成画面＝**題・表紙・チェック付きの
@@ -209,8 +210,8 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                 {existingError && (
                     <p className="text-sm text-white/70 mb-6 rounded-lg bg-surface ring-1 ring-line px-3 py-2">
                         {isJa ? "いまの中身を読み込めませんでした。" : "Couldn't load this highlight. "}
-                        <button type="button" onClick={() => setExistingRetry((n) => n + 1)} className="underline text-white/90 hover:text-white ml-1">
-                            {isJa ? "再試行" : "Retry"}
+                        <button type="button" onClick={() => setExistingRetry((n) => n + 1)} className={`underline text-white/90 hover:text-white ml-1 ${HIT_44}`}>
+                            {isJa ? "もう一度" : "Try again"}
                         </button>
                     </p>
                 )}
@@ -285,7 +286,7 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                             className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
                             style={{ touchAction: "manipulation", minHeight: "44px" }}
                         >
-                            {isJa ? "再試行" : "Retry"}
+                            {isJa ? "もう一度" : "Try again"}
                         </button>
                     </div>
                 ) : stories.length === 0 ? (

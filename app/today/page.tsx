@@ -53,10 +53,10 @@ export default function TodayHubPage() {
                 </section>
 
                 <section aria-labelledby="today-about-heading">
-                    <h2 id="today-about-heading" className="m-0 mb-2 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>この頁の値について</h2>
+                    <h2 id="today-about-heading" className="m-0 mb-2 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>このページの値について</h2>
                     <p className="m-0 max-w-3xl text-text-2" style={{ fontSize: "15px", lineHeight: "26px" }}>
                         値は座標と日付から端末の中で計算した目安で、国立天文台などの公式の暦ではありません。天気や、山と建物の影は含みません。
-                        時刻は日本時間（Asia/Tokyo）です。計算の方法と誤差は、各県の頁に書いてあります。
+                        時刻は日本時間（Asia/Tokyo）です。計算の方法と誤差は、各県のページに書いてあります。
                     </p>
                 </section>
             </main>

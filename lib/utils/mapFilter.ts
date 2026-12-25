@@ -157,27 +157,25 @@ export function photosInBounds<T extends WithCoords>(photos: readonly T[], b: Ma
 type MapSpotLike = { slug: string; name: string; region: string; lat: number; lng: number };
 
 /**
- * **公式スポットを、写真と同じ絞り込みで絞る**（2026-09-30 のレビュー）。
+ * **公式スポットを、写真と同じ語と範囲で絞る**（2026-09-30 のレビュー）。
  *
- * 以前は語・カテゴリ・「このエリアを検索」が写真だけに効き、スポットの一覧とピンは
+ * 以前は語と「このエリアを検索」が写真だけに効き、スポットの一覧とピンは
  * 全件（1,079件）のまま残っていた——「銀山温泉」と打っても、地図は全国のピンで埋まる。
  *
  *   - **語**: 名前と地域（県・市、海外は国）。正規化は撮影スポットの名前の突き合わせと同じ
  *     （`normalizeSpotName`・全角半角・空白・括弧の揺れを落とす）
- *   - **カテゴリ**: チップは**写真の分類**（風景・建物…）で、台帳の分類（温泉街・神社…）とは
- *     別の持ち物。対応表を作ると嘘の対応が混ざるので、**カテゴリで絞っている間はスポットを
- *     出さない**（画面はそのことを一覧の場所で言う）
+ *   - **カテゴリ**: 効かせない。チップは**写真の分類**（風景・建物…）で、台帳の分類（温泉街・神社…）とは
+ *     別の持ち物。絞るのは写真だけにして、スポットは残す（iOS と同じ・journey.photo-ios#876）
  *   - **範囲**: 写真と同じ `isInBounds`
  */
 export function filterMapSpots<T extends MapSpotLike>(
     spots: readonly T[],
     {
-        query = "", category = "all", area = null as MapBounds | null,
+        query = "", area = null as MapBounds | null,
         /** 名前の索引（`searchSpotRows`）で当たった綴り。読み・英語名・別名でも当てるため（届く前は無し） */
         indexMatches = null as ReadonlySet<string> | null,
     } = {},
 ): T[] {
-    if (category !== "all") return [];
     const q = normalizeSpotName(query);
     return spots.filter((s) => {
         const hit = !q || normalizeSpotName(s.name).includes(q) || normalizeSpotName(s.region).includes(q)
@@ -211,4 +209,40 @@ export function sortByViewport<T>(items: readonly T[], at: (item: T) => { lat: n
     });
     keyed.sort((a, b) => (Number(b.inView) - Number(a.inView)) || (a.d - b.d) || (a.i - b.i));
     return keyed.map((x) => x.item);
+}
+
+/** 地図の画面で選んでいるもの（戻ったときに戻す控え・`useReturnState`）。地図の見ている所そのものは `mapView.ts` が控える */
+export type MapFilterState = {
+    query: string;
+    category: string;
+    view: "map" | "list";
+    area: MapBounds | null;
+    /** 一覧の並び（見えている範囲の中を近い順）を、地図を作る前から同じにする */
+    viewport: MapViewport | null;
+};
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+function parseBounds(v: unknown): MapBounds | null {
+    const b = v as Partial<MapBounds> | null | undefined;
+    return b && finite(b.south) && finite(b.west) && finite(b.north) && finite(b.east)
+        ? { south: b.south, west: b.west, north: b.north, east: b.east }
+        : null;
+}
+
+/** 控えを読む。**形の合わない項目は既定に倒す**（`sessionStorage` の中身は前の版のものかもしれない） */
+export function parseMapFilterState(raw: unknown): MapFilterState | null {
+    if (!raw || typeof raw !== "object") return null;
+    const o = raw as Record<string, unknown>;
+    const vp = o.viewport as { center?: { lat?: unknown; lng?: unknown }; bounds?: unknown } | null | undefined;
+    const bounds = parseBounds(vp?.bounds);
+    const lat = vp?.center?.lat;
+    const lng = vp?.center?.lng;
+    return {
+        query: typeof o.query === "string" ? o.query : "",
+        category: typeof o.category === "string" && o.category ? o.category : "all",
+        view: o.view === "list" ? "list" : "map",
+        area: parseBounds(o.area),
+        viewport: bounds && finite(lat) && finite(lng) ? { center: { lat, lng }, bounds } : null,
+    };
 }

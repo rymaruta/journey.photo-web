@@ -1143,9 +1143,9 @@ async function users() {
  *
  * 静的書き出しなので、**写真を消しても・非公開にしても、配ってある HTML は
  * 再ビルドするまで残る**。その再ビルドを頼む口（`requestSiteRebuild`）には
- * 月ごとの上限があり、**使い切るとその月いっぱい何も出せなくなる**
- * ——新しい写真の個別ページが生まれないだけでなく、**削除・非公開の掃除まで
- * 止まる**（同じ予算に乗っている）。
+ * 月ごとの上限があり、**使い切るとその月は新しい写真と編集が反映されない**。
+ * 削除・非公開の掃除は上限の `CLEANUP_BUDGET_RATIO` 倍まで通る（2026-12-22）。
+ * そこも越えると、消した写真のページまで残る。
  *
  * **そのとき出るのは CloudWatch の1行だけ**で、画面にも診断にも何も出ない。
  * 台帳が3回記録している型「道具が何も言わない項目は、無いのではなく
@@ -1156,6 +1156,7 @@ async function users() {
  * @param {{ used: number|null, max: number|null, month: string, readable: boolean, maxFrom: string }} x
  * @returns {string[]}
  */
+const CLEANUP_BUDGET_RATIO = 5; // `api*/src/rebuild.ts` の同名の値と同じ（`diagnoseRebuildBudget.test.ts` が突き合わせる）
 function rebuildBudgetLines({ used, max, month, readable, maxFrom }) {
     const out = [];
     out.push(`  対象の月: ${month}`);
@@ -1175,13 +1176,19 @@ function rebuildBudgetLines({ used, max, month, readable, maxFrom }) {
     out.push(`  上限: ${max} 本（${maxFrom}）`);
     const left = max - u;
     out.push(`  残り: ${left} 本`);
-    if (left <= 0) {
+    const cleanupLeft = max * CLEANUP_BUDGET_RATIO - u;
+    if (left <= 0 && cleanupLeft > 0) {
+        out.push("  !! 使い切っています。**新しい写真と編集が、サイトに反映されません**");
+        out.push(`     （削除・非公開の掃除は、あと ${cleanupLeft} 本まで通ります）`);
+        out.push("     → REBUILD_MONTHLY_MAX を上げる（リポジトリ変数）か、");
+        out.push("        Deploy Site を手動実行して追いつかせる");
+    } else if (left <= 0) {
         out.push("  !! 使い切っています。**削除・非公開の掃除も止まっています**");
-        out.push("     （消したはずの写真の個別ページが、次の定期ビルド〈週1〉まで残ります）");
+        out.push("     （消したはずの写真の個別ページが、次に本番へ出すまで残ります）");
         out.push("     → REBUILD_MONTHLY_MAX を上げる（リポジトリ変数）か、");
         out.push("        Deploy Site を手動実行して追いつかせる");
     } else if (left <= Math.max(10, Math.floor(max * 0.1))) {
-        out.push("  !! 残りが1割を切っています。使い切ると削除・非公開の掃除まで止まります");
+        out.push("  !! 残りが1割を切っています。使い切ると、新しい写真と編集が反映されなくなります");
         out.push("     → REBUILD_MONTHLY_MAX を上げるか、月が変わるまで再ビルドを控える");
     } else {
         out.push("  ✅ 余裕があります");
@@ -1190,7 +1197,7 @@ function rebuildBudgetLines({ used, max, month, readable, maxFrom }) {
 }
 
 async function rebuildBudget() {
-    head("今月の再ビルドの予算（使い切ると削除・非公開の掃除まで止まる）");
+    head("今月の再ビルドの予算（使い切ると新しい写真と編集の反映が止まる）");
     const month = new Date().toISOString().slice(0, 7);
     let used = null, readable = false;
     try {
@@ -1239,7 +1246,7 @@ async function main() {
     line("\n（この作業は読み取りだけです。何も変更していません）");
 }
 
-module.exports = { describeBehavior, humanSeconds, residencyNote, UPLOAD_MAX_AGE, countInvalidationSources, rebuildFnsFromServerless, REBUILD_FNS, reportFunctions, compressNote, errorPageNote, cdnLines, securityHeadersNote, edgeFunctionNote, edgeAssociations, STATIC_PATTERN, publicFnsFromServerless, PUBLIC_FNS, qualify, userGroupLines, triggerLines, inspectTrigger, emailChangeLines, allowsAddUserToGroup, triggerIamLines, roleNameFromArn, rebuildBudgetLines };
+module.exports = { describeBehavior, humanSeconds, residencyNote, UPLOAD_MAX_AGE, countInvalidationSources, rebuildFnsFromServerless, REBUILD_FNS, reportFunctions, compressNote, errorPageNote, cdnLines, securityHeadersNote, edgeFunctionNote, edgeAssociations, STATIC_PATTERN, publicFnsFromServerless, PUBLIC_FNS, qualify, userGroupLines, triggerLines, inspectTrigger, emailChangeLines, allowsAddUserToGroup, triggerIamLines, roleNameFromArn, rebuildBudgetLines, CLEANUP_BUDGET_RATIO };
 
 if (require.main === module) {
     main().catch((e) => { console.error(e); process.exit(1); });

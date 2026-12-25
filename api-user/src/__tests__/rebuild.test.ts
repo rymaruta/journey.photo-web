@@ -259,8 +259,30 @@ describe("requestSiteRebuild: 月の予算", () => {
         const { requestSiteRebuild } = await loadWith({
             REBUILD_REPO: "o/r", REBUILD_DISPATCH_TOKEN: "tok", REBUILD_MONTHLY_MAX: "500",
         });
-        await requestSiteRebuild("photo deleted: p1");
+        await requestSiteRebuild("photo updated: p1", { coalesce: true });
         expect((budgetCall()?.ExpressionAttributeValues as Record<string, unknown>)[":max"]).toBe(500);
+    });
+
+    // 編集と削除が同じ 200 本を取り合うと、編集の多い月は消した写真のページが翌月まで残る
+    it("編集は 200 本で止め、消した・隠した分の掃除は 1,000 本まで通す", async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+        globalThis.fetch = fetchMock as unknown as typeof fetch;
+        const { requestSiteRebuild } = await loadWith({ REBUILD_REPO: "o/r", REBUILD_DISPATCH_TOKEN: "tok" });
+        // 本物と同じ判定をする模型（条件 `count < :max`）。編集で 200 本を使い切ったところから始める
+        let count = 200;
+        mockDdbSend.mockImplementation((cmd: { input?: { Key?: { id?: string }; UpdateExpression?: string; ExpressionAttributeValues?: Record<string, number> } }) => {
+            if (!String(cmd?.input?.Key?.id ?? "").startsWith("rebuild#budget#")) return Promise.resolve({});
+            if (!(count < (cmd.input!.ExpressionAttributeValues![":max"]))) return Promise.reject(condFail());
+            count += 1;
+            return Promise.resolve({});
+        });
+        expect(await requestSiteRebuild("photo updated: p1", { coalesce: true })).toBe(false);
+        expect(await requestSiteRebuild("photo deleted: p1")).toBe(true);
+        expect(await requestSiteRebuild("account deleted: u1")).toBe(true);
+        expect(await requestSiteRebuild("profile hidden from search: u1", { urgentKey: "hidden#u1" })).toBe(true);
+        expect(await requestSiteRebuild("photo updated: p2", { coalesce: true, cleanup: true })).toBe(true);
+        count = 1000;
+        expect(await requestSiteRebuild("photo deleted: p2"), "掃除にも歯止めは残す").toBe(false);
     });
 
     it("依頼そのものが失敗したら予算を戻す（使っていない分を数えない）", async () => {
@@ -376,7 +398,7 @@ describe("REBUILD_MONTHLY_MAX の読み取り", () => {
         const { requestSiteRebuild } = await loadWith({
             REBUILD_REPO: "o/r", REBUILD_DISPATCH_TOKEN: "tok", REBUILD_MONTHLY_MAX: raw,
         });
-        await requestSiteRebuild("photo deleted: p1");
+        await requestSiteRebuild("photo updated: p1", { coalesce: true });
         const call = mockDdbSend.mock.calls
             .map((c) => (c[0] as { input?: Record<string, unknown> }).input)
             .find((i) => String((i?.Key as { id?: string })?.id ?? "").startsWith("rebuild#budget#"));

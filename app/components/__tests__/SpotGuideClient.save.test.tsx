@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { ToastProvider } from "../../../lib/hooks/useToast";
 import type { Spot } from "@/lib/data/spots";
 
@@ -64,6 +64,9 @@ describe("公式撮影地ガイドの「行きたい」", () => {
         fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ slugs: [] }) });
         view();
         const btn = await screen.findByRole("button", { name: "行きたい" });
+        // この札は、一覧を取りに行っている間も「行きたい」の字で出ていて、押せないだけ（`disabled`）。
+        // 字だけを待つと、混んだ機械では押せないうちに押して何も起きず、落ちた（2026-12-22）。押せるようになるのを待つ
+        await waitFor(() => expect((btn as HTMLButtonElement).disabled).toBe(false));
         fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ slugs: ["SPOT-takaya-jinja"] }) });
         btn.click();
         await screen.findByRole("button", { name: "保存済み" });

@@ -152,7 +152,6 @@ export const ROUTES = {
      * `?from=` でどこから来たかを渡す（`footer` | `settings`）。検索結果には出さない（`appPageMetadata`）
      */
     FEEDBACK: (from?: "footer" | "settings") => (from ? `/feedback?from=${from}` : "/feedback"),
-    ADMIN: "/admin",
     LOGIN: "/login",
     SIGNUP: "/signup",
     UPLOAD: "/user/upload",

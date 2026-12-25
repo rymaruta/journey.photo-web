@@ -282,7 +282,7 @@ export default function SwipeClient() {
                     <p role="alert" className="m-0 text-white/70" style={{ fontSize: "14px" }}>{en ? "Couldn't load photo spots." : "観光スポットを読み込めませんでした。"}</p>
                     <button type="button" onClick={() => { setLoad({ state: "loading" }); setAttempt((n) => n + 1); }}
                             className={`${BTN_LINE}`} style={{ touchAction: "manipulation" }}>
-                        {en ? "Try again" : "もう一度読み込む"}
+                        {en ? "Try again" : "もう一度"}
                     </button>
                 </div>
             ) : deck === null ? (

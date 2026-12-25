@@ -151,7 +151,7 @@ export default function DailyQuizClient() {
                         className="mt-3 min-h-[44px] px-5 rounded-full bg-accent-fill text-ink font-semibold"
                         style={{ fontSize: "15px", touchAction: "manipulation" }}
                     >
-                        {en ? "Try again" : "もう一度読み込む"}
+                        {en ? "Try again" : "もう一度"}
                     </button>
                 </Notice>
             </Shell>

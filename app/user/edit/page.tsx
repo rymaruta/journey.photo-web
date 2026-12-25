@@ -26,6 +26,8 @@ import { useMemberGate } from "../../../lib/hooks/useMemberGate";
 import { useEscapeKey } from "../../../lib/hooks/useEscapeKey";
 import { useFocusTrap } from "../../../lib/hooks/useFocusTrap";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
+import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
+import { useUnsavedWork } from "../../../lib/utils/unsavedWork";
 import { collectOwnValues, toggleTag, hasTag, suggestTags, dropFragment, splitTags, type OwnValues } from "../../../lib/utils/ownValues";
 import { CATEGORY_CHOICES, isChosenCategory, toggleCategory } from "../../../lib/utils/categoryChoices";
 import { TAG_CHOICES } from "../../../lib/utils/tagChoices";
@@ -346,7 +348,6 @@ function EditContent() {
         // 開くと、A の応答が後から届く。無かった頃はフォームが A の内容で埋まり、
         // save() は現在の photoId（= B）を送るので、**B の写真に A のタイトル・
         // 説明・タグ・撮影日が上書き保存された**。
-        // 同じ形を /admin/edit に入れてある（app/admin/edit/page.tsx）。
         let aborted = false;
         const load = async () => {
             setLoadingPhoto(true);
@@ -449,8 +450,11 @@ function EditContent() {
                 isJa ? "写真を削除しました" : "Photo deleted",
                 await res.json().catch(() => null), isJa);
             // 消した写真の編集画面は履歴に残さない（戻ると上の
-            // 「写真が見つかりません」に落ちる）
-            router.replace(ROUTES.DRAFTS);
+            // 「写真が見つかりません」に落ちる）。
+            // **公開中だった写真は自分のプロフィールへ**（2026-12-21）。下書き一覧には公開写真が
+            // 出ないので、消した人が関係のない（たいてい空の）一覧に着いていた
+            const profileId = original?.userId || userId;
+            router.replace(original?.published !== false && profileId ? ROUTES.USER_PROFILE(profileId) : ROUTES.DRAFTS);
         } catch (e) {
             // **保存と同じ見分けを通す。** ここだけ裸の catch で、押し直しても
             // 直らない失敗（セッション切れ・通信できない）を「通信に失敗
@@ -465,7 +469,7 @@ function EditContent() {
             // 最初からやり直すことになる。閉じるのは成功したときだけ
             // （成功時はこの行に来る前に遷移している）。
         }
-    }, [photoId, isJa, showToast, router]);
+    }, [photoId, original, userId, isJa, showToast, router]);
 
     /**
      * 保存で送る値と、開いた時点の値。
@@ -543,6 +547,8 @@ function EditContent() {
         return Object.keys(changed).length > 0;
     }, [original, coordsTouched, date, buildFields]);
     useEffect(() => { dirtyRef.current = dirty; }, [dirty]);
+    // 下のタブの「投稿」からストーリーを選ぶと画面が移るので、書きかけがあることを知らせる
+    useUnsavedWork(dirty ? "edits" : null);
 
     // 元のストーリーを探す（いま出ている → 自分用に残した棚）。見つからなければ札は文字だけ
     const sourceId = sourceStoryIdOf(photo);
@@ -761,13 +767,8 @@ function EditContent() {
     // 閉じられないと、フォーカスは押した「削除」ボタンに残ったままなので、
     // Tab で進むと**オーバーレイの裏にある「保存する」**に届いてしまう。
     useEscapeKey(confirmDelete && !deleting, () => setConfirmDelete(false));
-    // 未保存のまま戻ろうとしたときの確認。削除確認と同じ作り（Escape・
-    // Tab の閉じ込め・最初のフォーカスは安全な側）
+    // 未保存のまま戻ろうとしたときの確認（`LeaveUnsavedSheet`）
     const [confirmLeave, setConfirmLeave] = useState(false);
-    useEscapeKey(confirmLeave, () => setConfirmLeave(false));
-    const leaveRef = useRef<HTMLDivElement | null>(null);
-    const leaveStayRef = useRef<HTMLButtonElement | null>(null);
-    useFocusTrap(confirmLeave, leaveRef, undefined, leaveStayRef);
     // **裏は「保存する」**。Tab で抜けると、見えないまま Enter で公開できる
     const confirmRef = useRef<HTMLDivElement | null>(null);
     // 最初に当てるのはキャンセル（DOM 順の先頭は赤い「削除」）
@@ -1193,46 +1194,14 @@ function EditContent() {
                 </form>
             </div>
 
-            {/* 未保存のまま戻る確認。削除確認と同じ形（別の見た目を増やさない）。
-                **既定は「編集を続ける」**——捨てる方に指が乗っていると、
-                聞いた意味が無い */}
-            {confirmLeave && (
-                <div
-                    ref={leaveRef}
-                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] sm:pb-0"
-                    onClick={() => setConfirmLeave(false)}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={isJa ? "保存していない変更があります" : "You have unsaved changes"}
-                >
-                    <div className="w-full max-w-[340px] space-y-2" onClick={(e) => e.stopPropagation()}>
-                        <div className="rounded-2xl bg-surface-2/95 backdrop-blur-xl overflow-hidden">
-                            <p className="px-4 py-3.5 text-center text-[13px] text-white/55 leading-snug">
-                                {isJa
-                                    ? "保存していない変更があります。戻ると、直した内容は失われます。"
-                                    : "You have unsaved changes. If you go back, your edits will be lost."}
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => { setConfirmLeave(false); router.push(backHref); }}
-                                className="w-full py-3.5 border-t border-line text-danger text-[17px] font-semibold hover:bg-white/5 active:bg-white/10 transition"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                {isJa ? "破棄して戻る" : "Discard and go back"}
-                            </button>
-                        </div>
-                        <button
-                            ref={leaveStayRef}
-                            type="button"
-                            onClick={() => setConfirmLeave(false)}
-                            className="w-full py-3.5 rounded-2xl bg-surface-2/95 backdrop-blur-xl text-white text-[17px] font-semibold hover:bg-white/5 active:bg-white/10 transition"
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            {isJa ? "編集を続ける" : "Keep editing"}
-                        </button>
-                    </div>
-                </div>
-            )}
+            {/* 未保存のまま戻る確認。プロフィールの編集と同じ部品（別の見た目を増やさない）。
+                **既定は「編集を続ける」**——直した内容が消える方に指が乗っていると、聞いた意味が無い */}
+            <LeaveUnsavedSheet
+                open={confirmLeave}
+                locale={isJa ? "ja" : "en"}
+                onLeave={() => { setConfirmLeave(false); router.push(backHref); }}
+                onStay={() => setConfirmLeave(false)}
+            />
 
             {/* 削除確認。取り消せない操作なので、装飾を減らして文字で選ばせる
                 （app/components/stories/StoryViewer.tsx と同じ形） */}

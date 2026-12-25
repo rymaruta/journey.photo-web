@@ -293,6 +293,8 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 行は `report#<ストーリー>#reply#<返信>#<通報者>`（`photoId`＝ストーリー、`ownerId`＝返した人、`storyReply: true`、本文・絵文字・名前を写す）。
 ほかの人は 404、自分の返信は 400）/
 `POST /stories/{id}/vote` / `POST /stories/{id}/keep` / `GET /stories/archive`
+`GET /stories` の自分の行には、1件以上届いていれば `replyCount`（合計の件数）・`reactionCount`（反応した人の数）・
+`textReplyCount`（文字の返信の件数）が付く（ブロックした相手は除く。返信の文書を読めなかった回は `replyCount` だけ。ほかの人の行にはどれも付かない）
 
 **DM（メッセージ）** ※2026-11-09 追加・**本番未反映**（第1段・札 journey.photo-ios #505・`api-user/src/dm.ts` / `dmInbox.ts`。
 **10口を1関数 `dm.handler` に束ねている**（`event.routeKey` で分ける。部品の数が上限に近いため）。全部認証必要）
@@ -779,6 +781,8 @@ const { success, photo } = await r3.json();
 | 1ファイル | **50MB** | `upload.ts` |
 | 1投稿の追加画像 | 9枚 | `photoImages.ts` |
 | コメント | 1枚に200件・1件500文字 | `comments.ts` |
+| コメント（1日） | 1人 100件（自分の写真へは 300件まで）。消しても数は戻らない。429 `dailyLimit`。日の区切りは日本の0時 | `dayUse.ts` |
+| 写真・動画を送る口（1日） | 1人 2,000回・合計 5GB（管理者は対象外）。429 `dailyLimit`。行は `dayuse#<uid>` の1人1行 | `dayUse.ts` |
 | ストーリー | 24時間に20本 | `stories.ts` |
 | ストーリーの文字 | 5つ・1つ200文字 | `storyText.ts` |
 | ストーリーの返信 | 200件 | `storyReplies.ts` |
@@ -787,7 +791,7 @@ const { success, photo } = await r3.json();
 | フォロー中の一覧 | 2000人 | `follow.ts` |
 | ブロック | 500人 | `block.ts` |
 | 親しい友達 | 200人 | `closeFriends.ts` |
-| 行きたい場所 | 500件 | `savedSpots.ts` |
+| 行きたい場所 | 500件（届いたら新しく足すのを 409 で断る。古い方は落とさない） | `savedSpots.ts` |
 | 旅行プラン | 50件・60日・1日20項目 | `tripPlans.ts` |
 | 共同アルバム | 1人50個・1つ50人・500枚 | `invite.ts` |
 | ハイライト | 20個・1つ100本 | `highlights.ts` |

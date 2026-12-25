@@ -186,6 +186,7 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/user/profile/page.tsx", "song.previewUrl", "曲の試聴（iTunes の音源・プロフィールの一覧）"],
 
     // (a2) 自分のサイトに置いた固定の資産（写真ではない）
+    ["app/components/CountryFlag.tsx", "flagSrc(code)", "国旗の絵（2026-12-23・`public/flags/`）。国の2文字から組み立てたサイト相対パスで、利用者が上げた写真ではない"],
     ["app/components/Footer.tsx", '"/logo-aperture.png"', "フッターとiOSアプリ案内の固定ロゴ。public/配下のサイト相対パスなので配信ドメインの変換は不要"],
     ["app/components/AppInstallCard.tsx", '"/logo-aperture.png"', "iOSアプリのご案内の札の固定ロゴ（2026-11-06・ホーム・記事・フッターに置く）。同じサイト相対パス"],
     ["app/components/AppTopBanner.tsx", '"/icon-192.png?v=aperture"', "iPhone の Safari 以外の頁の上の帯のアプリのアイコン（2026-11-20・札 #666）。public/配下のサイト相対パス"],

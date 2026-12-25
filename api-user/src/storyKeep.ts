@@ -77,7 +77,7 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // （`audience`）へ引き継ぐ道もあるが、あちらは公開用の索引の属性まで絡むので、
         // 入れるなら別の仕事にする。入れるまでは断る（残す前に気づける）
         if (isCloseFriendsStory(story)) {
-            return jsonError(400, "親しい友達だけのストーリーはギャラリーに残せません");
+            return jsonError(400, "親しい友達だけに見せたストーリーは残せません");
         }
 
         // **期限切れは断る**（`postStoryReply` に揃える）。
@@ -101,7 +101,7 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // 派生（AVIF）も `sharp` が作る。動画を写真として置くと、
         // 一覧にも個別ページにも**再生できない静止画の枠**が並ぶ
         if (story.mediaType === "video") {
-            return jsonError(400, "動画はギャラリーに残せません（写真だけ）");
+            return jsonError(400, "動画は残せません（写真だけ）");
         }
 
         // **既に残してあれば、そのまま返す（冪等）。** 二度押しても2枚に
@@ -122,7 +122,7 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // 写真の札で、残すと**人の写真が自分のギャラリーの1枚になる**（持ち主の公開範囲・削除が
         // 効かない写しができる）。自分の写真の紹介でも、同じ写真の写しが増えるだけなので断る
         if (typeof story.sharedPhotoId === "string" && story.sharedPhotoId) {
-            return jsonError(409, "写真を紹介したストーリーはギャラリーに残せません");
+            return jsonError(409, "写真を紹介したストーリーは残せません");
         }
 
         // 枚数の上限は写真の口と同じものを使う（複製した規則は静かにずれる）
@@ -163,7 +163,8 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // それは**利用者が名付けた語ではない**のに一覧にも読み上げにも出ていた
             // （owner:「タイトルなくてもいいよ」）。編集の経路（`photoUpdate.ts`）は
             // 前から空を REMOVE に倒しているので、保存形もそちらに揃う
-            ...(() => { const t = sanitizeTitle(story.caption); return t ? { title: t } : {}; })(),
+            // ひとことが無ければ、写真に焼き込んだ文字（`photoText`・アプリの「文字」）を題にする
+            ...(() => { const t = sanitizeTitle(story.caption) || sanitizeTitle(story.photoText); return t ? { title: t } : {}; })(),
             userId,
             uploadedBy: userId,
             ...(displayName ? { displayName } : {}),

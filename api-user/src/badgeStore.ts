@@ -46,6 +46,22 @@ const USERS_TABLE = requireEnv("USERS_TABLE");
 /** 競合したときに読み直す回数（`userProfile.ts` の PROFILE_WRITE_RETRIES と同じ） */
 const WRITE_RETRIES = 3;
 
+/**
+ * 1回の数え直しで、上がった段を1つずつ知らせてよい数。**これを越えたら1通だけ**にする（2026-12-22）。
+ *
+ * 数え直しは写真1枚ごとに走るので、ふだん同時に上がるのは1〜2つ。3つ以上まとめて上がるのは、
+ * 新しい種類のメダルが足されたあとの最初の数え直し（前からある写真のぶんが一度に付く）で、
+ * 1つずつ知らせると端末が続けて鳴り、お知らせの一覧（50件）も押し流す。
+ * メダル自体は全部付いて、棚に並ぶ。印をどこにも保存しないので、次に種類を足したときも同じに効く
+ */
+export const NOTIFY_EACH_MAX = 2;
+
+/** 知らせる段を選ぶ。まとめて上がったときは、いちばん高い段の1つ（同じ段なら棚の並びで先のもの） */
+export function upgradesToNotify<T extends { tier: number }>(upgraded: readonly T[]): T[] {
+    if (upgraded.length <= NOTIFY_EACH_MAX) return [...upgraded];
+    return [upgraded.reduce((best, u) => (u.tier > best.tier ? u : best))];
+}
+
 export type BadgeResult = { badges: BadgeMap; progress: BadgeProgress };
 
 /**
@@ -102,7 +118,8 @@ export async function refreshBadges(
         }
         // **書けてから知らせる**（書けなかった段を「手に入れました」と言わない）。
         // 通知は落ちても本流を止めない（pushNotification が握る）
-        for (const up of upgraded) {
+        // 写真のメダルだけまとめる。Pro のメダルは前と同じに1つずつ
+        for (const up of [...upgradesToNotify(counted.upgraded), ...pro.upgraded]) {
             await pushNotification(userId, {
                 type: "badge",
                 key: up.key,

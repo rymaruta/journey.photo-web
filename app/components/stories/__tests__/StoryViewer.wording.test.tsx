@@ -19,7 +19,6 @@ const mockUserFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
-    authenticatedFetch: vi.fn(),
     publicFetch: vi.fn(),
     readApiError: async (_r: unknown, f: string) => f,
     sessionErrorMessage: () => null,

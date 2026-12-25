@@ -1,11 +1,11 @@
-import { rejectBlockedText } from "./contentFilter";
+import { changedExifText, rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { UpdateCommand, GetCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
 import { removePhotoFromAlbum, addPhotoToAlbum, isAlbumMember } from "./albums";
 import { getUserId, json, jsonError, readJsonBody } from "./http";
-import { sanitizeText, sanitizeTags, sanitizeTitle, sanitizeDescription, sanitizeCoords, sanitizeFocalPoint, sanitizeDate, dateWasRejected, sameStoredValue, truncate, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
+import { sanitizeExif, sanitizeText, sanitizeTags, sanitizeTitle, sanitizeDescription, sanitizeCoords, sanitizeFocalPoint, sanitizeDate, dateWasRejected, sameStoredValue, truncate, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
 import { requestSiteRebuild } from "./rebuild";
 import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl } from "./mediaHosts";
 import { mediaKeys } from "./mediaKeys";
@@ -289,7 +289,11 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
             const changedText = metaNow
                 .filter(([col, v]) => col in body && !sameStoredValue(v, existing.Item?.[col]))
                 .map(([, v]) => v);
-            const rejectedText = rejectBlockedText(...changedText);
+            // 写真の差し替えは、新しい写真の exif も書く（`photoReplace.ts` の `buildReplace`）
+            const rejectedText = rejectBlockedText(
+                ...changedText,
+                ...changedExifText(sanitizeExif(body.replace?.exif), existing.Item.exif),
+            );
             if (rejectedText) return rejectedText;
         }
 
@@ -739,9 +743,11 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         //   実体の移動に要るので、行の更新より前で導いてある）
         // **公開されていた写真を絞った**＝既に公開のページが在る
         const becameRestricted = audienceChanged && nowRestricted && wasPublished;
+        const hiding = (visibilityChanged && body.published === false) || becameRestricted;
         const requested = visibilityChanged || metaChanged || audienceChanged;
+        // 隠した回と、撮影地などを消した回は「掃除」。編集で上限を使い切った月でも通す
         const dispatched = requested
-            ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true })
+            ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true, cleanup: hiding || metaRemoved })
             : false;
 
         // **下書きから公開に変えたら、共同アルバムに入れる。**
@@ -804,7 +810,6 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         // **「絞った」も隠す操作に数える。** 依頼が届かなかった回に
         // `staticStale` を残さないと、**公開のままのページを誰も消さない**
         // （削除側は「非公開だった写真にページは無い」と決め打ちする）
-        const hiding = (visibilityChanged && body.published === false) || becameRestricted;
         const staticStale = hiding && !dispatched;
         // 公開のまま項目を消した場合。ページ自体は残ってよいが、**消した中身が残る**。
         // `staticStale`（非公開にした）とは**排他**——あちらは `hiding`、こちらは
@@ -1122,6 +1127,11 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         // 3. その写真に付いたコメント（行より先）
         try {
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `comments#${id}` } }));
+            // いいねした人の一覧（`likers#<id>`・`likers.ts`）。人の id の並びなので写真と一緒に消す
+            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `likers#${id}` } }));
+            // 一緒に行った人（`companions#<id>`・`companions.ts`・2026-12-21）。人の id の並びなので写真と一緒に消す。
+            // 相手あての確認待ち（`companionreq#`）は、読むときに写真の側が無いものを落とす
+            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `companions#${id}` } }));
         } catch (e) {
             console.error(`deleteMyPhoto: comments delete failed for ${id}:`, e);
             return jsonError(500, "削除に失敗しました。時間をおいてもう一度お試しください");

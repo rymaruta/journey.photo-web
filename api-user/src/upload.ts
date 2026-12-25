@@ -1,11 +1,11 @@
-import { rejectBlockedText } from "./contentFilter";
+import { changedExifText, rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { v4 as uuidv4 } from "uuid";
 import { putPhoto, getPhotoById, overwriteOwnPhoto, listMyMediaItems, markStaticStale, listMyPhotos } from "./ddb-photos";
 import type { Photo } from "./types";
-import { getUserId, isAdmin, json, jsonError, readJsonBody } from "./http";
+import { getUserId, isAdmin, json, jsonError, NO_STORE, readJsonBody } from "./http";
 import { displayNameOf } from "./notify";
 import { sanitizeExif, sanitizeCoords, sanitizeBlurDataURL, sanitizeDate, sanitizeTitle, sanitizeDescription, sanitizeText, sanitizeTags, sanitizeFocalPoint, sanitizeGroupId, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
 import { extForType, uploadPrefix, canonicalUploadUrl, idFromUploadKey, isOwnUploadUrlFromEnv as isOwnUploadUrl } from "./uploadPolicy";
@@ -16,6 +16,7 @@ import { copyAll } from "./s3Move";
 import { dropUnusedKeys } from "./dropUnused";
 import { requestSiteRebuild } from "./rebuild";
 import { photoLimitError } from "./photoLimit";
+import { reserveUpload } from "./dayUse";
 import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
 import { isAlbumMember, addPhotoToAlbum } from "./albums";
 import { refreshBadgesQuietly } from "./badgeStore";
@@ -103,6 +104,12 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
 
     const safeContentType = fileType.split(";")[0].trim().toLowerCase();
 
+    // **送るだけで保存しない分も数える**（`dayUse.ts`）。枚数の上限は保存した写真しか見ていないので、
+    // 口をもらって送るだけを繰り返せば、置き場をいくらでも使えた
+    if (!isAdmin(event) && !await reserveUpload(userId, fileSize)) {
+        return jsonError(429, "今日送れる写真と動画の上限に達しました。明日もう一度お試しください", "dailyLimit");
+    }
+
     const photoId = uuidv4();
     // 投稿者ごとの領域に置く。URL だけで持ち主が分かるようにして、
     // 他人のファイルを自分の写真として登録・削除できないようにする。
@@ -161,7 +168,7 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     // **署名した種別をそのまま返す。** `content-type` を署名対象に戻したので、
     // クライアントは**同じ文字列**で PUT しないと 403 になる。自分で
     // `file.type` を組み立てさせると、大文字やパラメータ付きの差で落ちる
-    return json(200, { presignedUrl: presigned, key, publicUrl, photoId, contentType: safeContentType });
+    return json(200, { presignedUrl: presigned, key, publicUrl, photoId, contentType: safeContentType }, NO_STORE);
 };
 
 const sourcesOf = (moves: Move[]) => moves.map((m) => m.from);
@@ -307,7 +314,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
 
     const { key, publicUrl, title, description, location, category, tags, exif, coords, dominantColor, thumbUrl, blurDataURL } = body;
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。下書きも見る（あとで公開に切り替えられる）
-    const rejectedText = rejectBlockedText(title, description, location, category, tags);
+    const rejectedText = rejectBlockedText(title, description, location, category, tags, changedExifText(sanitizeExif(exif)));
     if (rejectedText) return rejectedText;
     // **共同アルバムに入れるなら、メンバーかどうかをここで確かめる。**
     // ここを通さずに `albumId` を保存できると、**誰でも他人のアルバムに
@@ -742,7 +749,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                     // ページが残る。`photoUpdate` の隠す経路と同じく、頼めなければ
                     // `staticStale` を残して、あとで消したときに掃除を頼む
                     const dispatched = await requestSiteRebuild(
-                        `photo hidden on resend: ${photo.id}`, { coalesce: true },
+                        `photo hidden on resend: ${photo.id}`, { coalesce: true, cleanup: true },
                     ).catch((e) => {
                         console.error(`savePhoto: 再送で隠したあとの再ビルドが失敗（${photo.id}）:`, e);
                         return false;

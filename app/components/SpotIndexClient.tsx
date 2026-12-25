@@ -70,8 +70,10 @@ function SpotCard({ s, areaName, isJa }: { s: SpotIndexItem; areaName?: string; 
                         {where && <span className={s.stage === "review" ? "ml-1.5" : undefined}>{where}</span>}
                     </span>
                 )}
+                {/* 狭い画面で隠すのは `max-lg:hidden`。`hidden lg:block` だと `line-clamp-2` の `display: -webkit-box` を
+                    `display: block` が上書きして、PC で2行に収まらず3行から7行まで全文が出ていた（2026-12-23） */}
                 {s.summary && (
-                    <span className="hidden lg:block mt-1.5 text-text-2 line-clamp-2" data-testid="spot-card-summary"
+                    <span className="max-lg:hidden mt-1.5 text-text-2 line-clamp-2" data-testid="spot-card-summary"
                           style={{ fontSize: "13px", lineHeight: "20px" }}>{s.summary}</span>
                 )}
             </Link>
@@ -94,7 +96,9 @@ export default function SpotIndexClient({ spots, area, children, intro }: Props)
             const c = (s.category ?? "").trim();
             if (c) m.set(c, (m.get(c) ?? 0) + 1);
         }
-        return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        // 🔴 言葉（"ja"）を必ず書く。省くと、書き出し（英語の設定）と日本語のブラウザで同数の札の並びが変わり、
+        // 水和が失敗して頁を丸ごと描き直していた（2026-12-23・本番の県の頁 47 県すべて。React #418）
+        return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ja"));
     }, [spots]);
 
     const shown = theme ? spots.filter((s) => s.category === theme) : spots;

@@ -20,7 +20,7 @@ import { createPortal } from "react-dom";
 import { getLabels } from "../i18n/labels";
 import type { FilterValues } from "../../lib/types/gallery";
 import { tagKey } from "../../lib/utils/collections";
-import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "./chipStyles";
+import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT, HIT_44 } from "./chipStyles";
 
 type TagInfo = { label: string; desc?: string };
 
@@ -390,7 +390,8 @@ function FilterBarInner({
                                 // 描かれないので、無条件だと閉じている間は
                                 // **存在しない id を指す**
                                 aria-controls={isSortOpen ? "sort-menu" : undefined}
-                                className="inline-flex items-center gap-1 text-[13px] text-white/60 hover:text-white/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 bg-transparent transition-colors"
+                                // 2026-12-21 判断: 見た目（高さ 36）は結果の見出しの行に合わせたまま、押せる所だけ 44（`HIT_44`）
+                                className={`inline-flex items-center gap-1 text-[13px] text-white/60 hover:text-white/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 bg-transparent transition-colors ${HIT_44}`}
                                 style={{
                                     padding: "8px 4px 8px 10px",
                                     minHeight: 36,

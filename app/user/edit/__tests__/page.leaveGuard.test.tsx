@@ -2,6 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ROUTES } from "@/lib/routes";
+import { currentUnsavedWork } from "@/lib/utils/unsavedWork";
 
 // **直したものを、戻るボタン1つで黙って捨てていた。**
 // この画面には未保存を知らせる仕組みが1つも無く（`beforeunload` も
@@ -71,11 +72,11 @@ describe("/user/edit: 未保存のまま戻る", () => {
         expect(mockPush, "確認の前に移動している").not.toHaveBeenCalled();
     });
 
-    it("「破棄して戻る」で、行き先へ移る", async () => {
+    it("「保存せずに戻る」で、行き先へ移る", async () => {
         const title = await loaded();
         fireEvent.change(title, { target: { value: "夕焼けの色" } });
         fireEvent.click(backLink());
-        fireEvent.click(await screen.findByRole("button", { name: "破棄して戻る" }));
+        fireEvent.click(await screen.findByRole("button", { name: "保存せずに戻る" }));
         // 公開中の写真なので写真ページへ（下書きなら下書き一覧）。
         // ビルド時 JSON に無い id は `/?photo=` になるので、行き先は
         // 決め打ちにせず `ROUTES` に聞く（ここを固定すると、写真が
@@ -196,13 +197,23 @@ describe("/user/edit: 未保存のまま戻る", () => {
         expect(mockPush, "閉じただけなのに移動している").not.toHaveBeenCalled();
     });
 
-    it("破棄して戻ったら、確認は閉じる", async () => {
+    it("保存せずに戻ったら、確認は閉じる", async () => {
         const title = await loaded();
         fireEvent.change(title, { target: { value: "夕焼けの色" } });
         fireEvent.click(backLink());
-        fireEvent.click(await screen.findByRole("button", { name: "破棄して戻る" }));
+        fireEvent.click(await screen.findByRole("button", { name: "保存せずに戻る" }));
         // 遷移で消えるとは限らない（同じ画面に留まる経路もある）。
         // 開きっぱなしだと、行き先の上に確認シートが残って見える
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    // 下のタブの「投稿」からストーリーを選ぶときも、同じ判定で聞く（`PostSheet`）
+    it("書きかけがある間だけ、画面の外へ知らせる", async () => {
+        const title = await loaded();
+        expect(currentUnsavedWork()).toBeNull();
+        fireEvent.change(title, { target: { value: "夕焼けの色" } });
+        expect(currentUnsavedWork()).toBe("edits");
+        fireEvent.change(title, { target: { value: "夕焼け" } });
+        expect(currentUnsavedWork()).toBeNull();
     });
 });

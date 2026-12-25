@@ -22,8 +22,8 @@ const AT = "2026-10-01T00:00:00.000Z";
 const BADGES = { first: { tier: 1, at: AT }, prefectures: { tier: 1, at: AT }, morning: { tier: 2, at: AT } };
 const PROGRESS = {
     first: { count: 3, tier: 1, next: null },
-    prefectures: { count: 13, tier: 1, next: 30 },
-    morning: { count: 60, tier: 2, next: 200 },
+    prefectures: { count: 13, tier: 1, next: 20 },
+    morning: { count: 60, tier: 2, next: 100 },
     night: { count: 5, tier: 0, next: 10 },
 };
 
@@ -161,24 +161,26 @@ describe("保存のあと・失敗", () => {
         const preview = within(dialog).getByTestId("name-side-preview").querySelector("[data-testid=pro-mark]") as HTMLElement;
         expect([preview.style.width, preview.style.height]).toEqual(["35px", "20px"]);
         const group = within(dialog).getByRole("group", { name: "Pro マークの形" });
-        const option = within(group).getByRole("radio", { name: /PRO の札/ }).closest("label")!.querySelector("img") as HTMLElement;
+        const option = within(group).getByRole("radio", { name: / PRO$/ }).closest("label")!.querySelector("img") as HTMLElement;
         expect([option.style.width, option.style.height]).toEqual(["28px", "16px"]);
     });
 });
 
 describe("自分の棚", () => {
-    it("持っているものに「あと◯で次」、まだのものは灰色で「あと◯枚」", async () => {
+    it("3つの棚板に分け、持っているものに「あと◯で銀」、まだのものは灰色で「あと◯枚」", async () => {
         serve({ userId: "me", badges: BADGES });
         render(<BadgesPage />);
         const shelf = await screen.findByTestId("medal-shelf");
         const items = within(shelf).getAllByTestId("medal-shelf-item");
         const pref = items.find((li) => li.textContent?.includes("都道府県（銅）"))!;
         expect(pref).toHaveAttribute("data-owned", "true");
-        expect(pref.textContent).toContain("あと17で次");
+        expect(pref.textContent).toContain("あと7県で銀");
         const night = items.find((li) => li.textContent?.includes("夜の光"))!;
         expect(night).toHaveAttribute("data-owned", "false");
         expect(night.textContent).toContain("あと5枚");
-        expect(screen.getByTestId("badges-count").textContent).toBe("3 / 8");
+        expect(screen.getByTestId("badges-count").textContent).toBe("3 / 20");
+        expect(within(shelf).getAllByRole("heading", { level: 3 }).map((h) => h.parentElement?.textContent))
+            .toEqual(["投稿と旅1 / 5", "光と季節1 / 6", "行った場所1 / 9"]);
     });
 
     it("読み込みに失敗したら棚だけ失敗と出す（名前の横は使える）", async () => {

@@ -184,8 +184,8 @@ export function failureText(f: LightFailure, locale: LightLocale): { title: stri
         // **購入へ案内しない**（Web では何も売らない・2026-10-11 owner）
         case "notPro":
             return en
-                ? { title: "For Pro members", body: "This week's light and weather for your wishlist places is available to Journey Photo Pro members." }
-                : { title: "Pro の方の機能です", body: "行きたい場所の今週の光と天気は、Journey Photo Pro の方が使えます。" };
+                ? { title: "For Pro members", body: "This week's sunrise and sunset forecast for your wishlist places is available to Journey Photo Pro members." }
+                : { title: "Pro の方の機能です", body: "行きたい場所の今週の朝焼けと夕焼けの予報は、Journey Photo Pro の方が使えます。" };
         case "unavailable":
             return en
                 ? { title: "Forecasts are unavailable right now", body: "We can't reach the weather service. Please try again later." }
@@ -225,7 +225,7 @@ export function weatherWord(w: LightWeather, locale: LightLocale): string {
 }
 
 export function chanceWord(c: LightChance, locale: LightLocale): string {
-    const t = { high: ["見込み高", "High chance"], mid: ["見込み中", "Fair chance"], low: ["見込み低", "Low chance"] }[c];
+    const t = { high: ["見えそう", "Likely"], mid: ["五分五分", "Even chance"], low: ["難しそう", "Unlikely"] }[c];
     return locale === "en" ? t[1] : t[0];
 }
 
@@ -345,7 +345,7 @@ export type LightCard = {
     when: string;
     /** 右上: 「晴れ」。予報の無い場所は「予報なし」 */
     weather: string;
-    /** 右下: 「朝焼け 見込み高」。低いときは「見込み低」だけ（板の4枚目） */
+    /** 右下: 「朝焼け 見えそう」。低いときは「難しそう」だけ（板の4枚目） */
     kind: string;
     tone: LightTone;
     chance: LightChance | null;
@@ -369,7 +369,7 @@ function cardFor(place: LightPlace, now: Date, locale: LightLocale): { card: Lig
     const pick = best(place, now);
     if (!pick) {
         return {
-            card: { key: place.key, name, when: en ? "No sun times this week" : "今週の光の時刻はありません", weather: en ? "No forecast" : "予報なし", kind: "", tone: "none", chance: null, isBest: false },
+            card: { key: place.key, name, when: en ? "No sun times this week" : "今週のおすすめの時間はありません", weather: en ? "No forecast" : "予報なし", kind: "", tone: "none", chance: null, isBest: false },
             sort: [2, 0, 0],
         };
     }
@@ -377,7 +377,7 @@ function cardFor(place: LightPlace, now: Date, locale: LightLocale): { card: Lig
     const sort: [number, number, number] = [pick.outlook ? 0 : 1, pick.offset, momentRank(pick.moment)];
     if (!pick.outlook) {
         return {
-            card: { key: place.key, name, when, weather: en ? "No forecast" : "予報なし", kind: en ? "Sun times only" : "光の時刻だけ", tone: "none", chance: null, isBest: false },
+            card: { key: place.key, name, when, weather: en ? "No forecast" : "予報なし", kind: en ? "Sun times only" : "おすすめの時間だけ", tone: "none", chance: null, isBest: false },
             sort,
         };
     }
@@ -441,7 +441,7 @@ export function weekLines(place: LightPlace, now: Date, locale: LightLocale): Li
  * 「見込みは目安で…」の前に続けて出す（サーバーの `LIGHT_NOTE`・iOS の `LightForecastText` と同じ文）
  */
 const DEFAULT_NOTE = {
-    ja: "天気は外部の予報から。光の時刻はアプリで計算。Apple Weather のデータをもとに Journey Photo が計算した見込みです。見込みは目安で、外れることがあります。",
+    ja: "天気は外部の予報から。おすすめの時間はアプリで計算。Apple Weather のデータをもとに Journey Photo が計算した見込みです。見込みは目安で、外れることがあります。",
     en: "Weather comes from an outside forecast; sun times are calculated by the app. Estimates calculated by Journey Photo from Apple Weather data. Chances are a guide and can be wrong.",
 };
 

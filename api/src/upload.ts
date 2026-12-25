@@ -10,7 +10,8 @@ import {
     sanitizeCoords as sanitizeCoordsFn, sanitizeExif, sanitizeTags,
     sanitizeTitle, sanitizeDescription, sanitizeText,
 } from "./sanitize";
-import { json, jsonError, readJsonBody } from "../../api-user/src/http";
+import { changedExifText, rejectBlockedText } from "../../api-user/src/contentFilter";
+import { json, jsonError, NO_STORE, readJsonBody } from "../../api-user/src/http";
 
 const s3 = new S3Client({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 /** アップロードを許す最大バイト数（api-user 側と同じ。片方だけ直さない） */
@@ -135,7 +136,7 @@ export const presignedUrl: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
         ? `${CLOUDFRONT_URL}/${key}`
         : `https://${UPLOAD_BUCKET}.s3.${process.env.AWS_REGION ?? "ap-northeast-1"}.amazonaws.com/${key}`;
 
-    return json(200, { presignedUrl: presigned, key, publicUrl, photoId });
+    return json(200, { presignedUrl: presigned, key, publicUrl, photoId }, NO_STORE);
 };
 
 export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
@@ -187,6 +188,11 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     const safeCategory = sanitizeText(category, 100);
     const safeTags = sanitizeTags(tags);
     const safeExif = sanitizeExif(exif);
+    // ひどい言葉は保存しない（`photosMutate.ts` と同じ判定。管理者も見る）。見るのは保存する形
+    const rejectedText = rejectBlockedText(
+        safeTitle, safeDescription, safeLocation, safeCategory, safeTags, changedExifText(safeExif),
+    );
+    if (rejectedText) return rejectedText;
 
     // 保存は**検証したときに見ていた形**で行う（api-user/src/uploadPolicy.ts の
     // canonicalUploadUrl と対）。生のまま保存すると、%6C 等で綴った URL が

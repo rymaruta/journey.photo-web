@@ -232,7 +232,8 @@ describe("毎時の仕事", () => {
     it("ブロックを読めなければ、この回は送らず控えを残す（ブロックした人の名前を出さない）", async () => {
         mockHidden.mockRejectedValue(new Error("throttled"));
         at("2026-12-12T22:00:00Z");
-        await sendNightSummaries();
+        // 失敗は外へ伝える（握りつぶすとアラームが鳴らない・2026-12-22）
+        await expect(sendNightSummaries()).rejects.toThrow("1 件");
         expect(mockSend).not.toHaveBeenCalled();
         expect(removes()).toHaveLength(0);
     });
@@ -257,7 +258,8 @@ describe("毎時の仕事", () => {
             return base(cmd);
         });
         at("2026-12-12T22:00:00Z");
-        await sendNightSummaries();
+        // ほかの人へ送り終えてから、失敗を伝える
+        await expect(sendNightSummaries()).rejects.toThrow("1 件");
         expect(mockSend).toHaveBeenCalledTimes(1);
         expect(mockSend.mock.calls[0][0]).toEqual([NEW_APP]);
     });

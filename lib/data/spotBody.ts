@@ -23,8 +23,17 @@
 // ## 載せないもの
 //
 //   下書き（`isPublished` でない行）はファイルごと作らない——確かめていない文を
-//   アプリに出さない。アクセス・駐車場・注意点（確認者つきの出典が要る項目）、
+//   アプリに出さない。台帳のアクセス・駐車場・注意点（確認者つきの出典が要る項目）、
 //   draftedBy（製品名）、verifiedBy（人名）も運ばない。
+//
+// ## 行く前に知りたい事実（`visit`・2026-12-23）
+//
+//   公式サイトの頁で読んだ事実（見頃・行き方・駐車場・時間・料金・撮影の決まり）。置き場は
+//   `content/spot-visit-facts.json`、形は Web の頁に渡すものと同じ（`visitView`）——**1行ごとに
+//   出典（頁の URL・題・読んだ日）を持つ**。アプリは「公式サイトより・〇月〇日確認」と出典のリンクを
+//   必ず一緒に出すこと（2026-11-11 owner 承認の条件）。読んだ頁の一覧と委任者は運ばない。
+//   台帳の `access`・`parking`（人の確認者つき）とは別物で、そちらは今も運ばない。
+//   **後から足した項目**なので、知らないアプリは読み飛ばす。事実の無いスポットは鍵ごと出さない
 //
 // 🔴 このモジュールは台帳（`SPOTS`）を値で読む。**`"use client"` から import しない**。
 
@@ -32,6 +41,7 @@ import { SPOTS, type Spot } from "./spots";
 import { visibleSpots, isVerified, isPublished, hasAiCheck } from "../utils/spotGuide";
 import { spotSamples, type SpotSample, type SpotSamplesFile } from "./spotSamples";
 import { spotCoverImage } from "./spotImages";
+import { visitFactsFor, visitView, type FactsFile, type SpotVisitFactsView } from "./spotVisitFacts";
 
 export type SpotBodyCheck =
     | { kind: "human"; verifiedAt: string }
@@ -66,6 +76,11 @@ export type SpotBody = {
     check: SpotBodyCheck;
     /** 作例（Wikimedia Commons・作者とライセンスと出典つき）。無ければ鍵ごと無い */
     samples?: SpotSample[];
+    /**
+     * 行く前に知りたい事実（公式サイトの頁で読んだもの・1行ごとに出典つき）。無ければ鍵ごと無い。
+     * 形は `SpotVisitFactsView`（`spotVisitFactsCore.ts`）
+     */
+    visit?: SpotVisitFactsView;
 };
 
 function compact<T extends object>(obj: T): T {
@@ -77,7 +92,7 @@ function nonEmpty<T>(list: T[] | undefined): T[] | undefined {
 }
 
 /** 台帳の1件を本文の形へ。**公開済みでなければ undefined**（下書きは配らない） */
-export function toSpotBody(spot: Spot, samplesFile?: Readonly<SpotSamplesFile>): SpotBody | undefined {
+export function toSpotBody(spot: Spot, samplesFile?: Readonly<SpotSamplesFile>, factsFile?: FactsFile): SpotBody | undefined {
     if (!isPublished(spot)) return undefined;
     let check: SpotBodyCheck;
     if (isVerified(spot) && spot.verifiedAt) {
@@ -92,6 +107,7 @@ export function toSpotBody(spot: Spot, samplesFile?: Readonly<SpotSamplesFile>):
         // 公開済みなのに印が無い行は作らない（出典の無い本文を配らない）
         return undefined;
     }
+    const visit = visitFactsFor(spot.slug, factsFile);
     return compact({
         spotId: spot.spotId,
         slug: spot.slug,
@@ -109,6 +125,7 @@ export function toSpotBody(spot: Spot, samplesFile?: Readonly<SpotSamplesFile>):
         // 代表写真と同じ1枚は除く（2026-10-11 レビュー: 作例から上げた代表写真が作例の先頭にも出ていた。
         // 画面の `SpotGuidePage` と同じ）
         samples: nonEmpty(spotSamples(spot, { file: samplesFile, exclude: [spotCoverImage(spot)?.sourceUrl] })),
+        visit: visit ? visitView(visit) : undefined,
     });
 }
 
@@ -120,15 +137,35 @@ export function buildSpotBodies(spots: readonly Spot[], samplesFile?: Readonly<S
     });
 }
 
+/**
+ * 台帳の配列ごとの本文と、綴りから引く表。**配列ごとに1回だけ作る**（`publishedVisibleOf` などと同じ形）。
+ *
+ * 2026-12-22: `spotBodyJson` が1件返すたびに全件を作り直していて、本番のビルド（7,250 件）が
+ * 件数の2乗で遅くなっていた（1件 約0.3 秒）
+ */
+type BodyIndex = { list: readonly SpotBody[]; bySlug: ReadonlyMap<string, SpotBody> };
+const bodyIndexCache = new WeakMap<readonly Spot[], BodyIndex>();
+function bodyIndexOf(spots: readonly Spot[]): BodyIndex {
+    let index = bodyIndexCache.get(spots);
+    if (!index) {
+        const list = buildSpotBodies(spots);
+        const bySlug = new Map<string, SpotBody>();
+        // 同じ綴りが2件あれば先の行（前の `find` と同じ）
+        for (const b of list) if (!bySlug.has(b.slug)) bySlug.set(b.slug, b);
+        index = { list, bySlug };
+        bodyIndexCache.set(spots, index);
+    }
+    return index;
+}
+
 /** 実際に配る本文 */
-export function spotBodies(): SpotBody[] {
-    return buildSpotBodies(SPOTS);
+export function spotBodies(): readonly SpotBody[] {
+    return bodyIndexOf(SPOTS).list;
 }
 
 /** ファイル名（`<slug>.json`）から配る文字列。無ければ undefined。**minify** */
 export function spotBodyJson(file: string): string | undefined {
     if (!file.endsWith(".json")) return undefined;
-    const slug = file.slice(0, -".json".length);
-    const body = spotBodies().find((b) => b.slug === slug);
+    const body = bodyIndexOf(SPOTS).bySlug.get(file.slice(0, -".json".length));
     return body ? JSON.stringify(body) : undefined;
 }

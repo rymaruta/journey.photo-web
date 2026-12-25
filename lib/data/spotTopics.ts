@@ -16,7 +16,9 @@
 // （`spotLink.ts` の冒頭・見張りは `spotLedgerClientImport.test.ts`）。
 // 画面へは下の `TopicCard` / `TopicLink` に落としてから渡す。
 
+import { descriptionTrialHead } from "./descriptionTrial";
 import { SPOTS, type Spot, type SpotSeason } from "./spots";
+import { NOT_SEASON_WORD, SEASON_KEYWORD, hasSeasonKeyword } from "./seasonWords";
 import { visibleSpots, isPublished } from "../utils/spotGuide";
 import { spotCoverImage, spotCoverSize } from "./spotImages";
 import { spotThumbSrc, spotThumbExists } from "./spotThumbs";
@@ -39,34 +41,12 @@ export const MIN_TOPIC_SPOTS = 5;
  */
 export const MIN_INDEXABLE_COUNTRY = 2;
 
+export { hasSeasonKeyword };
+
 /** 季節の並び（台帳の `SpotSeason` の順） */
 export const SEASONS: readonly SpotSeason[] = ["spring", "summer", "autumn", "winter"];
 export const SEASON_JA: Record<SpotSeason, string> = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
 export const SEASON_EN: Record<SpotSeason, string> = { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" };
-
-/**
- * 季節の案内の文に出てくる、検索でよく打たれる語（導入文で件数を数える）。
- * **頁の題を語だけにしない**——秋の頁の全部が紅葉の案内ではない。題では「紅葉の名所N か所も」と一部の数で言う（`seasonTitle`・2026-11-18）
- */
-const SEASON_KEYWORD: Partial<Record<SpotSeason, string>> = { spring: "桜", autumn: "紅葉", winter: "雪" };
-// 夏は置かない（多いのは「緑」「青」で、季節らしさを言う語にならない・2026-10-11 台帳で数えた）
-
-/**
- * 語を含んでいても、季節の語ではない固有名詞（地名・山名・別の花）。**判定の前に取り除く**（2026-11-07）。
- * 例: 「桜島」「若桜（鉄道・町）」「桜井」「大雪山」「芝桜」（桜の木ではなく別の花）。台帳の実データで見つけた分だけ。
- * 紅葉は固有名詞に紛れる形が見つかっていないので置かない
- */
-const NOT_SEASON_WORD: Partial<Record<SpotSeason, RegExp>> = {
-    spring: /桜島|桜井|若桜|桜川|桜町|桜木町|桜田|芝桜/g,
-    winter: /大雪山|雪ノ下|雪谷/g,
-};
-
-/** その季節の案内に、その季節の語（`SEASON_KEYWORD`）がある行か。**その季節の項目だけを見る** */
-export function hasSeasonKeyword(s: Spot, season: SpotSeason): boolean {
-    const kw = SEASON_KEYWORD[season];
-    const strip = NOT_SEASON_WORD[season];
-    return Boolean(kw) && (s.seasonalGuide ?? []).some((g) => g?.season === season && Boolean(g.text && (strip ? g.text.replace(strip, "") : g.text).includes(kw!)));
-}
 
 /**
  * **その季節ならではの見どころ**の語（ホームの「いまの季節の観光スポット」を選ぶときに使う）。
@@ -198,6 +178,8 @@ export type TopicLink = {
     href: string; label: string; labelEn?: string; count: number;
     /** 構造化データ（`ItemList`）での名前。無ければ「<label>の撮影スポット」。リンクが1件のスポットへ直に行くときだけ持つ */
     itemName?: string;
+    /** 国の頁へのリンクの国旗（ISO の2文字・`CountryFlag`）。国のリンクだけが持つ */
+    flag?: string;
 };
 
 /** 頁の中身（`SpotTopicPage` が描く） */
@@ -850,7 +832,9 @@ export function themeDescription(t: ThemeTopic, cards: readonly TopicCard[]): st
     const nm = names(cards);
     // 「を写真で紹介」は写真のある組だけ（2026-11-23・#701。題の「写真と」と同じ線）
     const photo = cards.some((c) => c.cover) ? "を写真で紹介" : "";
-    const lead = `${nm ? `${nm}${n > 3 ? "など" : ""}、` : ""}${t.place.name}の${t.category}の観光スポット${n}か所${photo}。`;
+    // 説明文の実験の頁（札 #987・`descriptionTrial.ts`）は、頭の名所の名前を撮り方のこつの文に替え、案内の件数を内訳より先に置く
+    const trial = descriptionTrialHead(themePath(t));
+    const lead = `${trial ?? (nm ? `${nm}${n > 3 ? "など" : ""}、` : "")}${t.place.name}の${t.category}の観光スポット${n}か所${photo}。`;
     const b = themeBreakdown(t);
     const seasonal = seasonalCount(t.spots);
     const tips = tipCount(t.spots);
@@ -863,6 +847,7 @@ export function themeDescription(t: ThemeTopic, cards: readonly TopicCard[]): st
         ...(b.length > 0 ? [`多いのは${b.map(([x, k]) => `${x}${k}か所`).join("、")}。`] : []),
         ...(guides.length > 0 ? [`${guides.join("、")}。`] : []),
     ];
+    if (trial) parts.reverse();
     let out = lead;
     for (const p of parts) if ([...out].length + [...p].length <= THEME_DESCRIPTION_MAX) out += p;
     return out;
@@ -1025,7 +1010,7 @@ export function seasonIntro(t: SeasonTopic, cards: readonly TopicCard[]): string
     const label = SEASON_JA[t.season];
     let text = t.area || cards.length >= n
         ? `${t.areaName ? `${t.areaName}で、` : ""}${label}の撮影の案内があるスポットを${n}件まとめました。${names(cards)}など。`
-        : `${label}の撮影の案内があるスポットは${n}件あります。この頁には${names(cards)}など${cards.length}件を載せ、ほかは地方別の頁にあります。`;
+        : `${label}の撮影の案内があるスポットは${n}件あります。このページには${names(cards)}など${cards.length}件を載せ、ほかは地方別のページにあります。`;
     const kw = SEASON_KEYWORD[t.season];
     if (kw) {
         const k = t.spots.filter((s) => hasSeasonKeyword(s, t.season)).length;
@@ -1069,11 +1054,11 @@ const seasonLink = (t: SeasonTopic): TopicLink => ({
  * 1件しかない国の頁は、押してもその1件へもう一度押す行き止まり同然なので、直に行くほうが手数も1回少ない。
  * 国の頁そのものは建てたまま（スポットの頁のパンくずから行ける）
  */
-const countryLink = (t: CountryTopic): TopicLink => {
+export const countryLink = (t: CountryTopic): TopicLink => {
     const only = t.spots.length < MIN_INDEXABLE_COUNTRY && t.spots.length === 1 ? t.spots[0] : undefined;
     return only
-        ? { ...link(`/spots/${only.slug}`, t.name, 1), labelEn: countryEn(t.code), itemName: only.name }
-        : { ...link(ROUTES.SPOT_COUNTRY(t.code), t.name, t.spots.length), labelEn: countryEn(t.code) };
+        ? { ...link(`/spots/${only.slug}`, t.name, 1), labelEn: countryEn(t.code), itemName: only.name, flag: t.code }
+        : { ...link(ROUTES.SPOT_COUNTRY(t.code), t.name, t.spots.length), labelEn: countryEn(t.code), flag: t.code };
 };
 const OVERSEAS_CRUMB = () => ({ name: OVERSEAS_NAME, nameEn: "Outside Japan", href: ROUTES.SPOT_AREA(OVERSEAS_SLUG) });
 
@@ -1447,7 +1432,7 @@ export function featureIntro(feature: FeatureKey, t: FeatureTopic, cards: readon
     const lead = cards.length < n
         ? `${where}${SEASON_JA[def.season]}の撮影の案内に「${def.keyword}」の記述があるスポットは${n}件あります。`
             + (kinds ? `種類は${kinds}など。` : "")
-            + `この頁には${names(cards)}など${cards.length}件を載せ、ほかは地方と県の頁にあります。`
+            + `このページには${names(cards)}など${cards.length}件を載せ、ほかは地方と県のページにあります。`
         : `${where}${SEASON_JA[def.season]}の撮影の案内に「${def.keyword}」の記述があるスポットを${n}件まとめました。`
             + (kinds ? `種類は${kinds}など。` : "")
             + `${names(cards)}など。`;

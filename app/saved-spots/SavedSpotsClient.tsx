@@ -158,9 +158,8 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
                 // 件数も出さない（`Shell` の `count` が null）
                 <div role="alert">
                     <ErrorState
-                        message={en ? "Couldn't load your saved spots." : "保存した場所を読み込めませんでした。"}
+                        message={en ? "Couldn't load your saved spots." : "行きたい場所を読み込めませんでした。"}
                         onRetry={retry}
-                        retryLabel={en ? "Retry" : "再試行"}
                         locale={locale === "en" ? "en" : "ja"}
                     />
                 </div>

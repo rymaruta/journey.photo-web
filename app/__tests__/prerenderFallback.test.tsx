@@ -43,7 +43,6 @@ const PAGES: ReadonlyArray<readonly [string, () => Promise<{ default: React.Comp
     ["/user/edit", () => import("../user/edit/page")],
     ["/user/highlights", () => import("../user/highlights/page")],
     ["/user/upload", () => import("../user/upload/page")],
-    ["/admin/edit", () => import("../admin/edit/page")],
 ];
 
 describe("JS が走る前に焼かれる中身（Suspense の fallback）", () => {

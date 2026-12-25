@@ -92,10 +92,15 @@ const sendsPush = (handler: string) =>
     || (handler === "src/tripShare.handler" && /\bsendPush\s*\(/.test(readFileSync(resolve(ROOT, "api-user/src/tripShare.ts"), "utf8")))
     // グループの DM（`groups.ts`・札 journey.photo-ios#582）も同じ形（口は 11 でも関数は1つ・中の `pushTo` が `sendPush` で直に送る）
     || (handler === "src/groups.handler" && /\bsendPush\s*\(/.test(readFileSync(resolve(ROOT, "api-user/src/groups.ts"), "utf8")))
+    || (handler === "src/companions.handler" && /\bsendPush\s*\(/.test(readFileSync(resolve(ROOT, "api-user/src/companions.ts"), "utf8")))
     // 夜のいいねとフォローを朝にまとめる知らせ（`nightSummary.ts`・2026-12-12）。毎時の仕事が、人ごとの関数の中で
     // `pushNightSummary` を呼んで送る（`handler` の本文には出てこない）
     || (handler === "src/nightSummary.sendNightSummaries"
         && /\bpushNightSummary\s*\(/.test(readFileSync(resolve(ROOT, "api-user/src/nightSummary.ts"), "utf8")))
+    // App Store の知らせの受け口（2026-12-22）。入口（`…Hook`）は 5xx を投げに替えるだけで、中身は `appStoreNotification`
+    || (handler === "src/purchases.appStoreNotificationHook"
+        && /\bappStoreNotification\b/.test(handlerBody("api-user", handler))
+        && /\bapplyToProfile\s*\(/.test(handlerBody("api-user", "src/purchases.appStoreNotification")))
     // 「Apple でサインイン」「Google でログイン」（札 journey.photo-ios#601・#715）: メールで自動で結んだときの知らせは、
     // 知らせだけの関数（`federatedNotice.ts` の `linkNoticeHandler`）が `sendPush` で送る（サインインの口は鍵を持たない）
     || (handler === "src/federatedNotice.linkNoticeHandler"
@@ -186,7 +191,7 @@ describe("api-user: APNs の鍵は送る関数にだけ配る", () => {
     it("通知を積む関数を1つ以上見つけている", () => {
         const sending = [...fns].filter(([, v]) => sendsPush(v.handler)).map(([n]) => n).sort();
         expect(sending).toEqual([
-            "answerStory", "appStoreNotification", "createStory", "dm", "followUser", "getMyBadges", "groups", "likePhoto", "linkNotice", "postComment", "postStoryReply",
+            "answerStory", "appStoreNotification", "companions", "createStory", "dm", "followUser", "getMyBadges", "groups", "likePhoto", "linkNotice", "postComment", "postStoryReply",
             "recordPurchase", "savePhoto", "sendLightAlerts", "sendNightSummaries", "tripShare", "updatePhotoVisibility",
         ]);
     });

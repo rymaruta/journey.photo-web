@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // 退会の確かめは生きている本人として通す（墓石の 410 は `liveCallerGuard.test.ts` が見る）
 vi.mock("../liveCaller", () => ({ assertLiveCaller: async () => null }));
+// 管理画面で変えた AI の設定（`config#ai`）の読み込みは `adminAiConfig.test.ts` が見る。ここでは既定のまま（表を読みに行かせない）
+vi.mock("../aiConfig", async (orig) => ({ ...(await orig<typeof import("../aiConfig")>()), loadAiConfig: async () => undefined }));
 
 /**
  * 管理画面の「AI の使用量」（`GET /user/admin/ai-usage`）。固定したいこと:
@@ -17,7 +19,7 @@ const store = vi.hoisted(() => new Map<string, Record<string, unknown>>());
 const mockSend = vi.hoisted(() => vi.fn());
 vi.mock("../dynamodb", () => ({ ddb: { send: mockSend }, PHOTOS_TABLE: "photos-test", USER_INDEX: "userId-createdAt-index" }));
 
-const { handler, monthUsageOf, countPeople, LIMITS, PEOPLE_MAX_PAGES } = await import("../adminAiUsage");
+const { handler, monthUsageOf, countPeople, limitsNow, PEOPLE_MAX_PAGES } = await import("../adminAiUsage");
 const { GLOBAL_MONTH_COST_CAP, USER_MONTH_COST_CAP, reserveCost } = await import("../tripAiConfig");
 const { jstPreviousMonth, datesOfMonth } = await import("../tripAiKeys");
 
@@ -103,7 +105,7 @@ describe("形", () => {
         const r = await call(ev());
         expect(r.status).toBe(200);
         expect(r.body.limits).toEqual({ globalMonthCapYen: GLOBAL_MONTH_COST_CAP / 1000, userMonthCapYen: USER_MONTH_COST_CAP / 1000 });
-        expect(r.body.limits).toEqual(LIMITS);
+        expect(r.body.limits).toEqual(limitsNow());
         expect(r.body.thisMonth).toEqual({
             month: "2026-12", costYen: 142, capYen: 400, usedRatio: 0.355, calls: 1904,
             days: [{ date: "2026-12-17", calls: 700, costYen: 9 }, { date: "2026-12-18", calls: 1204, costYen: 11.5 }],

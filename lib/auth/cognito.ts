@@ -101,7 +101,7 @@ export async function signIn(username: string, password: string): Promise<{
                         // 管理者がパスワードをリセットした状態。**進む先を言う**
                         // ——以前は英語の "Password reset required for the user."
                         // が出るだけで、画面のどこへ行けばよいか分からなかった
-                        errorMessage = "パスワードの再設定が必要です。「パスワードをお忘れですか？」から再設定してください";
+                        errorMessage = "パスワードの再設定が必要です。「パスワードを忘れた」から再設定してください";
                     } else if (err.code === "InvalidParameterException") {
                         errorMessage = "入力内容に誤りがあります";
                     } else if (err.message?.includes("SECRET_HASH")) {
@@ -336,7 +336,7 @@ export async function forgotPassword(username: string): Promise<{ success: boole
                         resolve({ success: true });
                         return;
                     }
-                    if (err.code === "LimitExceededException") msg = "しばらく時間をおいてから再試行してください";
+                    if (err.code === "LimitExceededException") msg = "しばらく時間をおいてからもう一度お試しください";
                     resolve({ success: false, error: msg });
                 },
             });
@@ -530,7 +530,7 @@ export async function resendConfirmationCode(username: string): Promise<{
             cognitoUser.resendConfirmationCode((err) => {
                 if (err) {
                     let msg = "再送に失敗しました。しばらくしてからもう一度お試しください";
-                    if (err.name === "LimitExceededException") msg = "送信回数の上限に達しました。しばらく時間をおいてから再試行してください";
+                    if (err.name === "LimitExceededException") msg = "送信回数の上限に達しました。しばらく時間をおいてからもう一度お試しください";
                     resolve({ success: false, error: msg, code: err.name });
                     return;
                 }

@@ -99,7 +99,10 @@ describe("SpotTopicPage", () => {
         const el = await SpotAreaPage({ params: Promise.resolve({ area: "overseas" }) });
         const { container } = render(el);
         expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("海外の観光スポット");
-        expect(container.querySelectorAll("ul.grid")).toHaveLength(0);
+        // 2026-12-23: 国の札（写真と国旗）が並ぶ。スポットのカード（名前が h2）は積まない
+        expect(container.querySelectorAll("a h2")).toHaveLength(0);
+        expect(within(screen.getByTestId("country-tiles")).getAllByRole("heading", { level: 3 }).map((h) => h.textContent))
+            .toEqual(["ヨーロッパ", "アジア", "北米と中南米", "オセアニア", "中東とアフリカ"]);
         const fr = container.querySelector('a[href="/spots/area/overseas/fr"]');
         expect(fr?.textContent).toContain(String(countryView("fr")!.cards.length));
         // 県の頁はこれまでどおりスポットの一覧
@@ -109,8 +112,9 @@ describe("SpotTopicPage", () => {
 
     it("`/spots` から季節とテーマの頁へ張る", () => {
         const { container } = render(<SpotIndexPage />);
-        const section = within(screen.getByTestId("spots-topic-index"));
-        expect(section.getByRole("link", { name: /^秋の観光スポット/ }).getAttribute("href")).toBe("/spots/season/autumn");
+        // 役割と名前で探すと、数百本のリンク全部の名前を計算し、混んだ CI で 5 秒を超えた。行き先で引いて字を見る
+        const autumn = screen.getByTestId("spots-topic-index").querySelector('a[href="/spots/season/autumn"]');
+        expect(autumn?.textContent).toMatch(/^秋の観光スポット/);
         expect(container.querySelector('a[href="/spots/theme/temples-shrines/kyoto"]')).toBeTruthy();
     });
 });

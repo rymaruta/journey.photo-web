@@ -327,7 +327,8 @@ functions:
   # App Store Connect の「App Store Server Notifications」にこの URL を書く
   # （本番・Sandbox とも本番の API。staging は staging の API）
   appStoreNotification:
-    handler: src/purchases.appStoreNotification
+    # 5xx は投げる入口（課金の反映の失敗をアラームが数えられるように）
+    handler: src/purchases.appStoreNotificationHook
     # 未認証で呼べる口。共有ロール（S3 の削除権など）ではなく、使うものだけのロールで動かす
     role: AppStoreNotifyRole
     environment:

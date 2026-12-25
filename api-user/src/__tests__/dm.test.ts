@@ -908,6 +908,89 @@ describe("送信の取り消し（POST /dm/{id}/messages の { unsend }・2026-1
     });
 });
 
+describe("1通にハート（POST /dm/{id}/messages の { react, heart }・2026-12-19 アプリの案7）", () => {
+    const A = msg(PEER, "来週行きます", "2026-11-09T00:00:01.000Z", "m-peer-0001");
+    const B = msg(ME, "いいですね", "2026-11-09T00:00:02.000Z", "m-mine-0002");
+    const react = (id: unknown, heart: unknown, sub = ME) =>
+        invoke(handler, ev("POST /dm/{id}/messages", sub, { id: CONV, body: { react: id, heart } }));
+    const heartWrites = () => convWrites().filter((c) => String(c.input.UpdateExpression).includes("#heart"));
+
+    beforeEach(() => {
+        rows[KEY] = convRow([A, B], { updatedAt: B.t });
+        rows[`dminbox#${ME}`] = boxRow(ME, { [CONV]: entry(PEER, { t: B.t }) });
+        rows[`dminbox#${PEER}`] = boxRow(PEER, { [CONV]: entry(ME, { t: B.t }) });
+    });
+
+    it("🔴 相手の1通にハートを付ける（その位置の id と updatedAt を条件に・reactedAt を進める）", async () => {
+        const r = await react(A.id, true);
+        expect(r.statusCode).toBe(200);
+        const [u] = heartWrites();
+        expect(u.input.UpdateExpression).toBe("SET #items[0].#heart = :yes, updatedAt = :now, reactedAt = :now");
+        expect(u.input.ConditionExpression).toBe("#items[0].#mid = :mid AND updatedAt = :prev");
+        expect(u.input.ExpressionAttributeValues).toMatchObject({ ":mid": A.id, ":prev": B.t, ":yes": true });
+        // 受信箱の抜粋・未読・通知は変えない
+        expect(writes().filter((c) => String(c.input.Key?.id).startsWith("dminbox#"))).toHaveLength(0);
+        expect(mockPushDm).not.toHaveBeenCalled();
+    });
+
+    it("外すときは欄ごと消す。既に同じ姿なら書かない", async () => {
+        rows[KEY] = convRow([{ ...A, heart: true }, B], { updatedAt: B.t });
+        expect((await react(A.id, false)).statusCode).toBe(200);
+        expect(heartWrites()[0].input.UpdateExpression).toBe("REMOVE #items[0].#heart SET updatedAt = :now, reactedAt = :now");
+        calls = [];
+        expect((await react(A.id, true)).statusCode).toBe(200);
+        expect(writes(), "付いているのに書き直している").toHaveLength(0);
+    });
+
+    it("🔴 自分の通には付けない（400 ownMessage・何も書かない）", async () => {
+        const r = await react(B.id, true);
+        expect(r.statusCode).toBe(400);
+        expect(bodyOf(r).code).toBe("ownMessage");
+        expect(writes()).toHaveLength(0);
+    });
+
+    it("参加者でない人・自分の側を消した会話・ブロックの相手・無い通・形の違う値は断る（何も書かない）", async () => {
+        expect((await react(A.id, true, THIRD)).statusCode).toBe(404);
+        expect((await react("x", true)).statusCode).toBe(400);
+        expect((await react(A.id, "yes")).statusCode).toBe(400);
+        expect(bodyOf(await react("m-none-0009", true)).code).toBe("messageNotFound");
+        rows[KEY] = { ...(rows[KEY] as Row), loClearedAt: A.t };
+        expect((await react(A.id, true)).statusCode).toBe(404);
+        rows[KEY] = convRow([A, B], { updatedAt: B.t });
+        rows[`dminbox#${ME}`] = boxRow(ME, {});
+        expect((await react(A.id, true)).statusCode).toBe(404);
+        rows[`dminbox#${ME}`] = boxRow(ME, { [CONV]: entry(PEER) });
+        mockHidden.mockResolvedValue(new Set([PEER]));
+        expect((await react(A.id, true)).statusCode).toBe(404);
+        expect(writes()).toHaveLength(0);
+    });
+
+    it("同時の書き込みで条件が外れたら読み直してやり直す・続けば 409", async () => {
+        let n = 0;
+        ccf = (cmd, input) => cmd === "UpdateCommand" && input.Key?.id === KEY && n++ === 0;
+        expect((await react(A.id, true)).statusCode).toBe(200);
+        expect(heartWrites()).toHaveLength(2);
+        calls = [];
+        ccf = (cmd, input) => cmd === "UpdateCommand" && input.Key?.id === KEY;
+        expect((await react(A.id, true)).statusCode).toBe(409);
+    });
+
+    it("退会した本人は付けられない（書く口として 410）", async () => {
+        mockReadLive.mockResolvedValueOnce({ gone: { statusCode: 410, body: "{}" } });
+        expect((await react(A.id, true)).statusCode).toBe(410);
+        expect(writes()).toHaveLength(0);
+    });
+
+    it("🔴 読むとき: ハートの付いた通は heart を返し、付けた後の読み直しは差分ではなく全部（full）", async () => {
+        rows[KEY] = convRow([{ ...A, heart: true }, B], { updatedAt: "2026-11-09T00:00:05.000Z", reactedAt: "2026-11-09T00:00:05.000Z" });
+        const r = bodyOf(await invoke(handler, ev("GET /dm/{id}", PEER, { id: CONV, since: B.t })));
+        expect(r.full).toBe(true);
+        expect(r.items.map((m: { id: string; heart?: boolean }) => [m.id, m.heart ?? false])).toEqual([[A.id, true], [B.id, false]]);
+        // 付けていない通には欄を出さない（古いアプリは読まない）
+        expect(r.items[1]).not.toHaveProperty("heart");
+    });
+});
+
 describe("通報（POST /dm/{id}/report）", () => {
     const many = () => Array.from({ length: 25 }, (_, i) =>
         msg(i % 2 ? ME : PEER, `本文${i}`, `2026-11-09T00:00:${String(i).padStart(2, "0")}.000Z`, `rep-${String(i).padStart(4, "0")}`));
@@ -2008,6 +2091,23 @@ describe("旅行プランを送る（tripPlanId・札 journey.photo-ios#877・20
         const r = await invoke(handler, ev("POST /dm", ME, { body: { to: PEER, text: "", tripPlanId: PLAN } }));
         expect(r.statusCode).toBe(400);
         expect(bodyOf(r).code).toBe("requestTripPlan");
+        expect(writes()).toHaveLength(0);
+    });
+
+    it("🔴 承認前でも、送る人が仲間でなければ同じ 404（プランが無くても、相手だけ仲間でも）", async () => {
+        const body = { to: PEER, text: "", tripPlanId: PLAN };
+        rows[`trip#${PLAN}`] = tripRow({ memberIds: [PEER, THIRD] });   // 相手は仲間・送る人は仲間でない
+        const a = await invoke(handler, ev("POST /dm", ME, { body }));
+        delete rows[`trip#${PLAN}`];                                    // プランが無い
+        const b = await invoke(handler, ev("POST /dm", ME, { body }));
+        for (const r of [a, b]) {
+            expect(r.statusCode).toBe(404);
+            expect(bodyOf(r).code, "プランの状態で断り方が割れている").toBe("tripPlanNotFound");
+        }
+        // リクエストの続きでも同じ
+        rows[KEY] = convRow([msg(ME, "a", "2026-11-09T00:00:00.000Z")], { state: "request", initiator: ME, reqCount: 1 });
+        rows[`trip#${PLAN}`] = tripRow({ memberIds: [PEER] });
+        expect(bodyOf(await sendTo("")).code).toBe("tripPlanNotFound");
         expect(writes()).toHaveLength(0);
     });
 

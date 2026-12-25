@@ -22,6 +22,11 @@ export type Story = {
     mediaType?: "image" | "video";
     caption?: string;
     /**
+     * 写真に焼き込んだ文字（アプリの「文字」）。**画面には描かない**——写真の中に
+     * 在るので2度出る。読み上げ（画像の `alt`）と、残したときの題に使う
+     */
+    photoText?: string;
+    /**
      * 撮影地。**残したときにそのまま写真の撮影地になる**（`storyKeep.ts`）
      * ＝地図と `/location/<スラッグ>` に載る。ここが空だと、残しても本人が
      * 編集画面で打つまで何にも繋がらない。
@@ -68,12 +73,18 @@ export type Story = {
      * ⚠️ **名前に反して「返信だけ」の数ではない。** サーバーは絵文字の
      * 反応（`emoji`）と文字の返信（`text`）を同じ配列に入れ、この数も
      * 両方を数える（`api-user/src/storyReplies.ts` の `postStoryReply`）。
-     * だから画面はこれを**「リアクション・返信」**と呼ぶ——「返信 N件」と
+     * だから画面がこの数を出すときは**「リアクションと返信」**と呼ぶ——「返信 N件」と
      * 出すと、♡ だけの N 件を「返信」と言うことになる。
-     * 列の名前を変えていないのは、`api-user` を触ると約7分の Deploy API が
-     * 走るのに対して得るものが呼び名だけだから（2026-09-22・PM の判断）。
+     * 種類ごとの数は、下の2つ。
      */
     replyCount?: number;
+    /**
+     * 反応した**人**の数（同じ人は1つ）。1件以上届いた自分のストーリーにだけサーバーが付ける。
+     * **無いことがある**（古い応答・返信の文書を読めなかった回）。そのときは合計の `replyCount` で出す
+     */
+    reactionCount?: number;
+    /** 文字の返信の件数。`reactionCount` と一緒に付く */
+    textReplyCount?: number;
     /**
      * 投票スタンプの票の状態。**投票スタンプを持つ行にだけ**サーバーが付ける。
      * `counts` は投稿者と票を入れた人にだけ入る（`api-user/src/storyVotes.ts`）。
@@ -131,6 +142,21 @@ export type StoryReply = {
     /** 返信した人が退会している（サーバーが名前を伏せたときに立つ） */
     deleted?: boolean;
 };
+
+/**
+ * 届いた一覧を、反応と文字の返信に分ける（サーバーの `storyReplyCounts` と同じ分け方・数え方）。
+ * 反応は**1人1行**——♡ を何度押しても1つ。並びは新しい順なので、残るのはその人の最後の反応
+ */
+export function splitStoryReplies(rows: readonly StoryReply[]): { reactions: StoryReply[]; texts: StoryReply[] } {
+    const seen = new Set<string>();
+    const reactions: StoryReply[] = [];
+    const texts: StoryReply[] = [];
+    for (const r of rows) {
+        if (!r.emoji) texts.push(r);
+        else if (!seen.has(r.uid)) { seen.add(r.uid); reactions.push(r); }
+    }
+    return { reactions, texts };
+}
 
 export type StoryViewer = {
     userId: string;

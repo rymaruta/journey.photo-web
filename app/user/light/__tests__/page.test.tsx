@@ -69,7 +69,7 @@ describe("光と天気の知らせ: 読めなかったとき", () => {
         render(<Page />);
         expect(await screen.findByTestId("light-failed-unavailable")).toBeTruthy();
         respond(200, { places: [], attribution: ATTR });
-        await userEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
         await waitFor(() => expect(screen.getByTestId("light-attribution")).toBeTruthy());
         expect(mockUserFetch).toHaveBeenCalledTimes(2);
     });
@@ -88,14 +88,17 @@ describe("光と天気の知らせ: 一覧", () => {
                 key: "SPOT-a", slug: "a", name: "観光スポットA", timeZone: "Asia/Tokyo", forecast: true,
                 days: [day("2099-12-31", { morning: { weather: "clear", chance: "high" } })],
             }],
-            note: "天気は外部の予報から。光の時刻はアプリで計算。見込みは目安で、外れることがあります。",
+            note: "天気は外部の予報から。おすすめの時間はアプリで計算。見込みは目安で、外れることがあります。",
             attribution: ATTR,
         });
         render(<Page />);
         const card = await screen.findByTestId("light-card");
         expect(card.textContent).toContain("観光スポットA");
         expect(card.textContent).toContain("晴れ");
-        expect(card.textContent).toContain("朝焼け 見込み高");
+        expect(card.textContent).toContain("朝焼け 見えそう");
+        // 題は短く（iOS と同じ）、「行きたい場所の」は眉で補う（2026-12-21）
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("朝焼けと夕焼けの予報");
+        expect(screen.getByText("行きたい場所の今週の予報")).toBeTruthy();
         expect(card.getAttribute("data-best")).toBe("true");
         const a = screen.getByTestId("light-attribution");
         expect(a.getAttribute("href")).toBe(ATTR.legalUrl);

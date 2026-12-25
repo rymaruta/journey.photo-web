@@ -29,7 +29,8 @@ const LEGAL_CONSENT_VERSION = (() => {
 })();
 // `SMOKE_EXTERNAL_PORT` … 既に立っているサーバー（`next dev`）を見る手元の確認用。out/ は配信しない（CI では使わない）
 const EXTERNAL_PORT = process.env.SMOKE_EXTERNAL_PORT ? Number(process.env.SMOKE_EXTERNAL_PORT) : 0;
-const PORT = EXTERNAL_PORT || 4173;
+// ふさがっていたら `serveOut` が次の空き番号へ移す（同じ機械で検査を2本流すと取り合って落ちた・2026-12-22）
+let PORT = EXTERNAL_PORT || 4173;
 
 const BROWSER_TYPES = { chromium, webkit };
 const ENGINES = (process.env.SMOKE_ENGINES || "chromium")
@@ -52,7 +53,7 @@ const MIME = {
 
 // out/ を配信する最小サーバー（/foo → foo.html の解決つき）
 function serveOut() {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         const server = http.createServer((req, res) => {
             try {
                 const urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -71,7 +72,14 @@ function serveOut() {
                 res.writeHead(500); res.end();
             }
         });
-        server.listen(PORT, () => resolve(server));
+        const last = PORT + 20;
+        server.on("error", (e) => {
+            if (e.code !== "EADDRINUSE" || PORT >= last) { reject(e); return; }
+            PORT += 1;
+            server.listen(PORT);
+        });
+        server.once("listening", () => resolve(server));
+        server.listen(PORT);
     });
 }
 
@@ -801,11 +809,11 @@ async function runChecks(browser, eng) {
             [...document.querySelectorAll("a")].filter((a) => /ここで撮った写真を載せる|最初の1枚を載せる/.test(a.textContent ?? "")).map((a) => a.getAttribute("href")));
         check(`[${eng}] ガイド: 投稿のリンクがスポットを運ぶ`,
             uploadHrefs.length > 0 && uploadHrefs.every((h) => h === "/user/upload?spot=ginzan-onsen"), JSON.stringify(uploadHrefs));
-        // 光の時刻の節の月別の表は**建てた HTML に入っている**こと（検索に読ませるため・画面が後から描くのではない）
+        // おすすめの時間の節の月別の表は**建てた HTML に入っている**こと（検索に読ませるため・画面が後から描くのではない）
         const lightRows = await page.evaluate(() => document.querySelectorAll("[data-testid='spot-light'] tbody tr").length);
         const rawHtml = fs.readFileSync(path.join(OUT, "spots", "ginzan-onsen.html"), "utf8");
-        check(`[${eng}] ガイド: 光の時刻の月別の表（12か月・静的な HTML に入っている）`,
-            lightRows === 12 && rawHtml.includes("spot-light") && rawHtml.includes("光の時刻"), `行=${lightRows}`);
+        check(`[${eng}] ガイド: おすすめの時間の月別の表（12か月・静的な HTML に入っている）`,
+            lightRows === 12 && rawHtml.includes("spot-light") && rawHtml.includes("おすすめの時間") && !rawHtml.includes("光の時刻"), `行=${lightRows}`);
 
         if (fs.existsSync(path.join(OUT, "map.html"))) {
             await gotoSettled(page, `http://localhost:${PORT}/map`);
@@ -994,7 +1002,7 @@ function signedInApiBody(url, method, photos) {
             days: [{ date: "2099-12-31", sunrise: { at: "2099-12-30T20:42:00.000Z", clock: "05:42" }, sunset: null,
                 morningBlue: { start: null, end: null }, eveningBlue: { start: null, end: null },
                 morning: { weather: "clear", chance: "high" }, evening: null, night: null }] }],
-        note: "天気は外部の予報から。光の時刻はアプリで計算。見込みは目安で、外れることがあります。",
+        note: "天気は外部の予報から。おすすめの時間はアプリで計算。見込みは目安で、外れることがあります。",
         attribution: { serviceName: "Apple Weather", legalUrl: "https://weatherkit.apple.com/legal-attribution.html" },
     };
     if (method !== "GET") return { ok: true };
@@ -1104,7 +1112,7 @@ async function runSignedInChecks(browser, eng) {
         ["/user/settings/email", "メールアドレスを変える"],
         ["/user/settings/legal", "利用規約・プライバシーポリシー"],
         ["/user/archive", "アーカイブ"],
-        ["/user/light", "光と天気の知らせ"],
+        ["/user/light", "朝焼けと夕焼けの予報"],
         ["/user/highlights", "ハイライト編集"],
         ["/user/drafts", "下書き"],
         ["/user/albums", "アルバム"],
@@ -1575,14 +1583,22 @@ async function runHomeMapChecks(browser, eng) {
         await page.locator('[data-chip="全国"]').tap();
         await sleep(500);
         let stopped = 0, total = 0;
-        for (let trial = 0; trial < 3; trial++) {
+        // 数えるのは**指が触れる直前まで送りが続いていた回だけ**。機械が混むと、触れる前に惰性が止まってふつうの
+        // タップになり、地方が開くのが正しい（それを失敗と数えて、関係のない変更の検査を止めていた・2026-12-22）。
+        // 続いていた回を 3 回ぶん集める（最大 9 回試す。1 回も作れなければ下の total >= 1 で落ちる）
+        for (let trial = 0; trial < 9 && total < 3; trial++) {
             await page.evaluate(() => window.scrollTo(0, 0)); await sleep(300);
             const mapY = await page.evaluate(() => document.querySelector('[data-testid="home-japan-map-wrap"]').getBoundingClientRect().top + scrollY);
             await page.evaluate((v) => window.scrollTo(0, v), Math.max(0, mapY - 900)); await sleep(300);
             await touch("touchStart", [[195, 720]]);
             for (let k = 1; k <= 12; k++) { await touch("touchMove", [[195, 720 - k * 28]]); await sleep(8); }
             await touch("touchEnd", []);
-            await sleep(60 + trial * 40);
+            await sleep(60 + (trial % 3) * 40);
+            const moving = await page.evaluate(() => new Promise((done) => {
+                const y = scrollY;
+                requestAnimationFrame(() => requestAnimationFrame(() => done(Math.abs(scrollY - y) > 1)));
+            }));
+            if (!moving) continue;
             const mp = await page.evaluate(() => { const r = document.querySelector('[data-testid="home-japan-map-wrap"]').getBoundingClientRect(); return [r.top, r.bottom]; });
             const ty = Math.min(Math.max(mp[0] + 200, 120), 700);
             if (!(ty > mp[0] && ty < mp[1])) continue;

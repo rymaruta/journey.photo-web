@@ -38,7 +38,10 @@
 
 /** 決まった鍵（季節の章は年ごとの鍵なのでここには並ばない） */
 export const BADGE_KEYS = [
-    "first", "prefectures", "countries", "seasons", "morning", "night", "books", "wish", "earlyUser",
+    "first", "photos", "spots", "books", "wish",
+    "morning", "evening", "night", "seasons", "months", "place",
+    "prefectures", "countries", "ends", "mountain", "coast", "water", "island", "castle", "shrine",
+    "earlyUser",
     "supporter", "supporterYear",
 ] as const;
 export type FixedBadgeKey = (typeof BADGE_KEYS)[number];
@@ -69,8 +72,10 @@ export function isBadgeKey(v: unknown): v is BadgeKey {
 
 /** 段の上限（`first`・`earlyUser`・`supporter` は1段だけ。季節の章も1段） */
 export const BADGE_MAX_TIER: Record<FixedBadgeKey, number> = {
-    first: 1, prefectures: 3, countries: 3, seasons: 3, morning: 3, night: 3, books: 3, wish: 3, earlyUser: 1,
-    supporter: 1, supporterYear: 3,
+    first: 1, photos: 4, spots: 4, books: 4, wish: 4,
+    morning: 4, evening: 4, night: 4, seasons: 4, months: 4, place: 4,
+    prefectures: 4, countries: 4, ends: 4, mountain: 4, coast: 4, water: 4, island: 4, castle: 4, shrine: 4,
+    earlyUser: 1, supporter: 1, supporterYear: 3,
 };
 
 function maxTierOf(key: BadgeKey): number {
@@ -91,15 +96,27 @@ export const PRO_SEASON_ART: Record<ProSeason, readonly number[]> = {
 /** メダルの名前。日本語はサーバーの通知の文面（`badgeKeys.ts` の BADGE_NAME_JA）と同じ */
 export const BADGE_NAMES: Record<FixedBadgeKey, { ja: string; en: string }> = {
     first: { ja: "最初の一枚", en: "First photo" },
-    prefectures: { ja: "都道府県", en: "Prefectures" },
-    countries: { ja: "国と地域", en: "Countries" },
-    seasons: { ja: "四季", en: "Four seasons" },
-    morning: { ja: "朝の光", en: "Morning light" },
-    night: { ja: "夜の光", en: "Night light" },
+    photos: { ja: "投稿した写真", en: "Photos posted" },
+    spots: { ja: "撮った観光スポット", en: "Spots photographed" },
     books: { ja: "旅の一冊", en: "Travel books" },
     wish: { ja: "行けた場所", en: "Wish fulfilled" },
+    morning: { ja: "朝の光", en: "Morning light" },
+    evening: { ja: "夕方の光", en: "Evening light" },
+    night: { ja: "夜の光", en: "Night light" },
+    seasons: { ja: "四季", en: "Four seasons" },
+    months: { ja: "十二か月", en: "Twelve months" },
+    place: { ja: "同じ場所の四季", en: "One place, four seasons" },
+    prefectures: { ja: "都道府県", en: "Prefectures" },
+    countries: { ja: "国と地域", en: "Countries" },
+    ends: { ja: "本土の四つの端", en: "Four ends of Japan" },
+    mountain: { ja: "山", en: "Mountains" },
+    coast: { ja: "海辺", en: "Coasts" },
+    water: { ja: "滝と湖", en: "Falls and lakes" },
+    island: { ja: "島", en: "Islands" },
+    castle: { ja: "城", en: "Castles" },
+    shrine: { ja: "寺と神社", en: "Temples and shrines" },
     earlyUser: { ja: "初期ユーザー", en: "Early member" },
-    supporter: { ja: "サポーター章", en: "Supporter" },
+    supporter: { ja: "サポーター", en: "Supporter" },
     supporterYear: { ja: "続けた年", en: "Years of support" },
 };
 
@@ -110,25 +127,46 @@ const SEASON_NAMES: Record<ProSeason, { ja: string; en: string; months: string }
     Winter: { ja: "冬", en: "Winter", months: "12〜2月" },
 };
 
-/** 段の呼び名（1 銅・2 銀・3 白金） */
+/** 段の呼び名（1 銅・2 銀・3 金・4 虹） */
 export const TIER_NAMES: Record<number, { ja: string; en: string }> = {
     1: { ja: "銅", en: "Bronze" },
     2: { ja: "銀", en: "Silver" },
-    3: { ja: "白金", en: "Platinum" },
+    3: { ja: "金", en: "Gold" },
+    4: { ja: "虹", en: "Rainbow" },
 };
 
-/** 段の中身（一覧の説明に出す）。サーバーの BADGE_THRESHOLDS と同じ線 */
-const BADGE_RULES: Record<Exclude<FixedBadgeKey, "earlyUser" | "first" | "supporter">, { lines: [number, number, number]; ja: string; en: string }> = {
-    prefectures: { lines: [10, 30, 47], ja: "{n}の都道府県で撮った", en: "Photos in {n} prefectures" },
-    countries: { lines: [3, 10, 30], ja: "{n}の国と地域で撮った", en: "Photos in {n} countries" },
-    seasons: { lines: [1, 2, 3], ja: "春夏秋冬を撮った年が{n}年", en: "All four seasons in {n} year(s)" },
-    morning: { lines: [10, 50, 200], ja: "日の出の前後に{n}枚", en: "{n} photos around sunrise" },
-    night: { lines: [10, 50, 200], ja: "日の入りのあとに{n}枚", en: "{n} photos after sunset" },
-    books: { lines: [3, 10, 30], ja: "旅を{n}冊にまとめた", en: "{n} travel books" },
-    wish: { lines: [3, 10, 30], ja: "行きたい場所{n}か所で撮った", en: "Photographed {n} wishlist spots" },
+/** 段の中身（一覧の説明に出す）。数はサーバーの BADGE_THRESHOLDS と同じ線（`badges.test.ts` が突き合わせる） */
+type Rule = { lines: readonly number[]; ja: string; en: string };
+const places = (ja: string, en: string): Rule => ({ lines: [3, 10, 20, 30], ja: `${ja}を{n}か所で撮った`, en: `Photographed {n} ${en}` });
+const BADGE_RULES: Record<Exclude<FixedBadgeKey, "earlyUser" | "first" | "supporter" | "seasons">, Rule> = {
+    photos: { lines: [10, 30, 100, 500], ja: "写真を{n}枚載せた", en: "Posted {n} photos" },
+    spots: { lines: [10, 30, 80, 200], ja: "観光スポット{n}か所で撮った", en: "Photographed {n} travel spots" },
+    books: { lines: [3, 10, 20, 30], ja: "旅を{n}冊にまとめた", en: "{n} travel books" },
+    wish: { lines: [3, 10, 20, 30], ja: "行きたい場所{n}か所で撮った", en: "Photographed {n} wishlist spots" },
+    morning: { lines: [10, 50, 100, 200], ja: "日の出の前後に{n}枚", en: "{n} photos around sunrise" },
+    evening: { lines: [10, 50, 100, 200], ja: "日の入り前の1時間に{n}枚", en: "{n} photos in the hour before sunset" },
+    night: { lines: [10, 50, 100, 200], ja: "日の入りのあとに{n}枚", en: "{n} photos after sunset" },
+    months: { lines: [3, 6, 9, 12], ja: "1年のうち{n}か月で撮った", en: "Photos in {n} months of one year" },
+    place: { lines: [1, 3, 5, 10], ja: "同じ場所を春夏秋冬に撮った所が{n}か所", en: "Places photographed in all four seasons: {n}" },
+    prefectures: { lines: [10, 20, 35, 47], ja: "{n}の都道府県で撮った", en: "Photos in {n} prefectures" },
+    countries: { lines: [3, 10, 20, 30], ja: "{n}の国と地域で撮った", en: "Photos in {n} countries" },
+    ends: { lines: [1, 2, 3, 4], ja: "宗谷岬、納沙布岬、佐多岬、神崎鼻のうち{n}か所で撮った", en: "Capes at the ends of mainland Japan: {n} of 4" },
+    mountain: places("山", "mountains"),
+    coast: places("海岸や岬、灯台", "coasts, capes and lighthouses"),
+    water: places("滝や湖、渓谷", "falls, lakes and gorges"),
+    island: places("島", "islands"),
+    castle: places("城や城跡", "castles"),
+    shrine: places("寺や神社", "temples and shrines"),
     // サーバーの SUPPORTER_YEAR_THRESHOLDS と同じ線（月数）
     supporterYear: { lines: [12, 24, 36], ja: "Pro を通算{n}か月続けた", en: "Pro for {n} months in total" },
 };
+/** 四季は段ごとに数えるものの言い方が違う（季節の数 → そろった年の数。サーバーの `countSeasons`） */
+const SEASON_RULES: readonly { ja: string; en: string }[] = [
+    { ja: "1年のうち2つの季節に撮った", en: "Photos in 2 seasons of one year" },
+    { ja: "1年のうち3つの季節に撮った", en: "Photos in 3 seasons of one year" },
+    { ja: "春夏秋冬を撮った年が1年", en: "All four seasons in one year" },
+    { ja: "春夏秋冬を撮った年が3年", en: "All four seasons in 3 years" },
+];
 
 /** 続けた年の段の呼び名 */
 const YEAR_TIER_NAMES: Record<number, { ja: string; en: string }> = {
@@ -149,8 +187,9 @@ export function badgeDescription(key: BadgeKey, tier: number, locale: "ja" | "en
     if (key === "first") return locale === "en" ? "Posted a first photo" : "はじめて写真を載せた";
     if (key === "earlyUser") return locale === "en" ? "Joined by Oct 31, 2026" : "2026年10月31日までに登録した";
     if (key === "supporter") return locale === "en" ? "Supports Journey Photo with Pro" : "Journey Photo Pro のサポーター";
-    const rule = BADGE_RULES[key as Exclude<FixedBadgeKey, "earlyUser" | "first" | "supporter">];
-    const n = rule.lines[Math.min(Math.max(tier, 1), 3) - 1];
+    if (key === "seasons") return SEASON_RULES[Math.min(Math.max(tier, 1), SEASON_RULES.length) - 1][locale];
+    const rule = BADGE_RULES[key as keyof typeof BADGE_RULES];
+    const n = rule.lines[Math.min(Math.max(tier, 1), rule.lines.length) - 1];
     return (locale === "en" ? rule.en : rule.ja).replace("{n}", String(n));
 }
 
@@ -159,7 +198,7 @@ export function badgeLabel(key: BadgeKey, tier: number, locale: "ja" | "en"): st
     const season = parseProSeasonKey(key);
     if (season) {
         const n = SEASON_NAMES[season.season];
-        return locale === "en" ? `${n.en} ${season.year}` : `${n.ja}の章（${season.year}）`;
+        return locale === "en" ? `${n.en} ${season.year}` : `${n.ja}（${season.year}）`;
     }
     const fixed = key as FixedBadgeKey;
     const name = BADGE_NAMES[fixed][locale];

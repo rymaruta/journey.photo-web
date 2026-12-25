@@ -10,7 +10,7 @@ import { s3DeleteMany } from "./s3Delete";
 import { invalidateUploads } from "./cdnInvalidate";
 import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec } from "./mediaHosts";
 import { truncate, sanitizeText, sanitizeCoords } from "./sanitize";
-import { storyRepliesId, visibleReplyCount } from "./storyReplies";
+import { storyRepliesId, storyReplyCounts } from "./storyReplies";
 import { storyVotesId, storyHasVote, storyVoteState, sweepStoryVotes } from "./storyVotes";
 import { storyHasQuestion, storyAnswerCount } from "./storyAnswers";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
@@ -222,8 +222,7 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         // 判定が狂わないように」と書いている当の理由を、ここだけ破っていた。
         //
         // **払うのは「他人の投稿者の数」だけ。** 行ごとではなく投稿者ごとに
-        // まとめるので、同じ人が何本出していても1回（`visibleReplyCount` が
-        // 「ブロックしていなければ読まない」で往復を抑えているのと同じ形）。
+        // まとめるので、同じ人が何本出していても1回。
         //
         // **読めなければ出さない。** ブロック一覧（すぐ上）が逆向きなのは
         // 意図的な差で、あちらは**倒しすぎると誰のストーリーも出なくなる**
@@ -285,32 +284,20 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
             return !blocks.unread && !lost.has(i);
         });
 
-        // **バッジの数も、返信一覧と同じふるいを通した数にする。**
+        // **自分のストーリーに届いた数を、返信の文書から数え直す**（journey.photo-ios#780）。
         //
-        // `replyCount` は行が持つ「全部の数」。`getStoryReplies` がブロック分を
-        // 落とすので、ここを通さないと**バッジだけ多いまま**になる——
-        // 「返信 1件」を押すと「まだ返信はありません」。しかも**ブロックの導線は
-        // 返信一覧の中にしか無い**ので、「返信1件 → 読む → ブロック」＝
-        // いちばん起きる筋でそうなる。`StoryViewer` はこの数が 0 ならボタンを
-        // 出さない（「押しても何も無いボタンを常に置かない」）ので、揃えれば
-        // ボタンごと消える。
+        // 行の `replyCount` は反応と文字の返信の合計で、ブロックした相手の分も入っている。
+        // 反応だけの数（`reactionCount`）と文字の返信の数（`textReplyCount`）を足し、
+        // `replyCount` も返信一覧と同じふるいを通した数にする——揃えないと「返信 1」を押して
+        // 「まだ返信はありません」になる（ブロックの導線は返信一覧の中にしか無い）。
         //
-        // **払うのはブロックしている人の、自分のストーリーのぶんだけ。**
-        // `hidden` が空なら `visibleReplyCount` は即 null を返して読みに行かない
-        // ＝ブロックしていない人（ほとんど）は1回も増えない。自分のストーリーは
-        // 24時間で20本までなので上限も小さい。
-        //
-        // **見張りは1本ずつ。** 「ブロックしていなければ読まない」は
-        // `visibleReplyCount` が持ち（空集合なら即 null）、「自分のストーリー
-        // だけ」は**すぐ上で `replyCount` を落としていること**が持つ。
-        // ここで `userId === userId` や `hidden.size > 0` を書き足すと
-        // 二重になり、**片方を壊してもテストが緑**になる（台帳の型1。実際、
-        // 最初はそう書いて変異2種が生き残った）。
+        // **読むのは自分のストーリーのうち、1件以上届いた行だけ**（1行につき1回・並行。1日20本まで）。
+        // 「自分のストーリーだけ」は**上で他人の行から `replyCount` を落としていること**が持つ。
+        // ここで `userId === userId` を書き足すと二重になり、片方を壊してもテストが緑になる
         const withCount = visible.filter((i) => typeof i.replyCount === "number" && i.replyCount > 0);
         await Promise.all(withCount.map(async (item) => {
-            const n = await visibleReplyCount(String(item.id ?? ""), hidden);
-            // 読めなければ行の数のまま（バッジを消して唯一の入口を奪わない）
-            if (n !== null) item.replyCount = n;
+            // 読めなければ行の数のまま、反応の数は付けない（バッジを消して唯一の入口を奪わない）
+            Object.assign(item, await storyReplyCounts(String(item.id ?? ""), hidden));
         }));
         // **投票スタンプを持つ行にだけ、票の状態を付ける**（`vote`）。
         // 持たない行は読みに行かない（一覧の往復がストーリーの数だけ増える）。
@@ -354,7 +341,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     // key も受け取らない（publicUrl から導く。下のコメント参照）。
     const parsed = readJsonBody<{
         publicUrl?: string; caption?: string; mediaType?: string; song?: unknown; durationSec?: unknown;
-        songOnPhoto?: unknown; locationOnPhoto?: unknown;
+        songOnPhoto?: unknown; locationOnPhoto?: unknown; photoText?: unknown;
         location?: unknown; coords?: unknown; texts?: unknown;
         visibility?: unknown; allowReplies?: unknown; archive?: unknown;
         audience?: unknown;
@@ -364,7 +351,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const body = parsed.body;
 
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。写真の上の文字・投票・質問・ひとこと・撮影地
-    const rejectedText = rejectBlockedText(body.texts, body.caption, body.location);
+    const rejectedText = rejectBlockedText(body.texts, body.caption, body.photoText, body.location);
     if (rejectedText) return rejectedText;
 
     const publicUrl = (body.publicUrl ?? "").trim();
@@ -427,6 +414,12 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         ? truncate(storyTextsCaption(texts), 200) || undefined
         // 文字列でない caption（数・オブジェクト）は捨てる——`.trim` が落ちて 500 になっていた
         : truncate((typeof body.caption === "string" ? body.caption : "").trim(), 200) || undefined;
+
+    // **写真に焼き込んだ文字**（アプリの作る画面・2026-12-22 owner「同じ機能だとおもうまとめて」）。
+    // 絵としては写真の中に在るので、**見る画面には描かない**（描くと2度出る）——`caption` に入れないのは
+    // このため（古い版のアプリも Web も `caption` を下の欄に出す）。使うのは、残したときの題
+    // （`storyKeep.ts`）と読み上げだけ
+    const photoText = truncate((typeof body.photoText === "string" ? body.photoText : "").trim(), 200) || undefined;
 
     // **撮影地。** ストーリーにも場所を持たせる理由は2つある:
     //   1. 見る側に「どこで」が伝わる（Instagram のロケーションと同じ）
@@ -551,6 +544,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         ...(key ? { key } : {}), // 期限切れ削除時に S3 オブジェクトを消すために保持
         mediaType,
         ...(caption ? { caption } : {}),
+        ...(photoText ? { photoText } : {}),
         ...(texts ? { texts } : {}),
         ...(location ? { location } : {}),
         // **座標は地名とセットのときだけ持つ。** 地名の無い座標は画面に
@@ -871,7 +865,7 @@ export const deleteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                 // **どの写真かを言う。** 言わないと管理画面（下書きも並ぶ）から
                 // 人手で探すことになり、その間ずっとストーリーは全員のトレイに
                 // 残る（最大24時間）
-                return jsonError(409, `この投稿はギャラリーに残されています。写真（${keptPhotoId}）の方を削除してください（元のストーリーも一緒に消えます）`);
+                return jsonError(409, `このストーリーは写真として残されています。写真（${keptPhotoId}）の方を削除してください（元のストーリーも一緒に消えます）`);
             }
             // 写真がもう無い＝実体の持ち主が居ない。普通の削除に落とす
             delete item.keptAs;

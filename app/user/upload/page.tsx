@@ -20,6 +20,7 @@ import { saveUploadDraft, readUploadDraft, clearUploadDraft, allowUploadDraft, d
 import { ROUTES } from "../../../lib/routes";
 import { formatStoredDateTime } from "../../../lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
+import { uploadingAlert, useUnsavedWork } from "../../../lib/utils/unsavedWork";
 import { userFacingUploadError, UPLOAD_FAILED_MESSAGE } from "./errorText";
 import { CANCEL_DISCARD_WAIT_MS } from "./cancelWait";
 import { unstrippableMessage, gifRejectedLabel } from "../../../lib/utils/uploadRejection";
@@ -321,6 +322,8 @@ function UploadPageInner() {
         setTags((cur) => (hasTag(cur, themeTag) ? cur : toggleTag(cur, themeTag)));
     }, [themeTag]);
     const [uploading, setUploading] = useState(false);
+    // 下のタブの「投稿」からストーリーを選ぶと画面が移るので、書きかけがあることを知らせる
+    useUnsavedWork(uploading ? "uploading" : pendingWork ? "post" : null);
     /** 自動で選ぶための索引を読む（撮影地・題・説明のどれかが入ったら1回だけ。読めなければ選ばない） */
     const wantsAutoIndex = items.some((it) => !!(it.location || it.title || it.description));
     useEffect(() => {
@@ -1874,9 +1877,7 @@ function UploadPageInner() {
         // 送信中に画面を離れるとS3への転送と投稿保存が不整合になるため、
         // 中断ボタンの既存処理を使ってから閉じてもらう。
         if (uploading) {
-            window.alert(locale === "en"
-                ? "An upload is in progress. Stop the upload before leaving."
-                : "アップロード中です。先に「やめる」で中断してから閉じてください。");
+            window.alert(uploadingAlert(locale));
             return;
         }
         // iOS版と同様、未完了の投稿を誤って閉じないよう確認する。
@@ -2520,7 +2521,7 @@ function UploadPageInner() {
                                 <div className="mt-3 rounded-2xl bg-surface ring-1 ring-line px-3.5 py-3" data-testid="upload-auto-spot">
                                     <div className="flex items-center gap-3" style={{ minHeight: "44px" }}>
                                         <span id="upload-auto-spot-label" className="flex-1 min-w-0 text-white" style={{ fontSize: "15px", lineHeight: "21px" }}>
-                                            {isJa ? `観光スポット「${editingAutoSpot.name}」に結ぶ` : `Link to “${editingAutoSpot.name}”`}
+                                            {isJa ? `観光スポット「${editingAutoSpot.name}」のページにも載せる` : `Also show on the “${editingAutoSpot.name}” spot page`}
                                         </span>
                                         {/* 切り替え（板 UploadIOS）。入りは真鍮の地（黒い札の上）・切りは灰。押せる所は 44pt */}
                                         <button
@@ -2542,9 +2543,9 @@ function UploadPageInner() {
                                     </div>
                                     <p className="m-0 mt-1 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
                                         {editingAutoSpot.on
-                                            ? (isJa ? "撮影地の名前と写真の位置から、自動で選んであります。投稿のあと、観光スポットの頁に並びます。ここで撮っていなければ外してください。"
+                                            ? (isJa ? "撮影地の名前と写真の位置から、自動で選んであります。投稿のあと、観光スポットのページに並びます。ここで撮っていなければ外してください。"
                                                 : "Chosen automatically from the place name and photo location. It will appear on the spot page. Turn off if you didn’t take it here.")
-                                            : (isJa ? "観光スポットには結ばずに投稿します。" : "This photo won’t be linked to the spot.")}
+                                            : (isJa ? "観光スポットのページには載せずに投稿します。" : "This photo won’t be shown on the spot page.")}
                                     </p>
                                 </div>
                             )}

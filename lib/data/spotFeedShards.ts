@@ -21,6 +21,8 @@ import { SPOTS, type Spot } from "./spots";
 import { SPOT_IMAGES, type SpotImage } from "./spotImages";
 import { buildSpotFeed, type SpotFeedItem } from "./spotFeed";
 import { prefectureByName } from "./prefectures";
+import { spotSights, type SpotSight } from "./seasonWords";
+import fameTable from "@/content/spot-fame.json";
 import { spotPageHasEditorialPhotos } from "@/lib/server/spotPagePhotos";
 
 /** 索引の形の版。**形を互換なしに変えるときだけ上げる**（アプリは知らない版なら古い `spots.json` に戻る） */
@@ -98,6 +100,30 @@ export const COUNTRY_SHARD_KEYS: Readonly<Record<string, string>> = {
     南アフリカ: "za",
     ケニア: "ke",
     タンザニア: "tz",
+    // 2026-12-22 海外の第13束で台帳に足した国
+    ルクセンブルク: "lu",
+    モナコ: "mc",
+    マルタ: "mt",
+    スロバキア: "sk",
+    ルーマニア: "ro",
+    ブルガリア: "bg",
+    セルビア: "rs",
+    モンテネグロ: "me",
+    "ボスニア・ヘルツェゴビナ": "ba",
+    エストニア: "ee",
+    ラトビア: "lv",
+    リトアニア: "lt",
+    アルメニア: "am",
+    ブルネイ: "bn",
+    ブータン: "bt",
+    チュニジア: "tn",
+    ナミビア: "na",
+    モーリシャス: "mu",
+    ボリビア: "bo",
+    キューバ: "cu",
+    コスタリカ: "cr",
+    フィジー: "fj",
+    パラオ: "pw",
 };
 
 /** 表に無い国・県の分からない日本の行 */
@@ -140,6 +166,11 @@ export type SpotIndexRow = {
     seasons?: string[];
     /** 時間帯の案内がある時間帯（文は詳細） */
     times?: string[];
+    /**
+     * 見どころ（桜 `sakura`・紅葉 `koyo`・雪景色 `snow`）。季節の案内の文から作る（`spotSights`）。2026-12-24（iOS の札 #807）。
+     * アプリの「探す」の札と一覧の絞り込みが読む。無い行は鍵ごと出さない。索引だけに載せる
+     */
+    sights?: SpotSight[];
     /** 写真（`image`）が詳細にある */
     hasImage?: true;
     /**
@@ -147,6 +178,12 @@ export type SpotIndexRow = {
      * アプリの「最初の1枚」の誘いが、写真の並ぶ頁に誘わないために読む。**頁の写真の数え方（`spotPageEditorialPhotoCount`）と同じ関数**
      */
     pagePhotos?: true;
+    /**
+     * どれくらい知られた所か（1〜9・`content/spot-fame.json`・`scripts/spot-fame.mjs`）。2026-12-23。
+     * アプリの「AI に聞く」の並びのための印。**数の無い行と 0 の行は鍵ごと出さない**。
+     * 索引だけに載せる（詳細の区分に入れると、中身と指紋が変わって全端末が取り直す）
+     */
+    fame?: number;
 };
 
 /**
@@ -191,9 +228,12 @@ function compact<T extends object>(obj: T): T {
     return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
 }
 
+const SPOT_FAME: Readonly<Record<string, number>> = fameTable;
+
 /** 詳細の行（`toSpotFeedItem`）と台帳の行から、索引の行 */
 export function toSpotIndexRow(item: SpotFeedItem, spot: Spot | undefined): SpotIndexRow {
     const aliases = (spot?.aliases ?? []).map((a) => a.trim()).filter((a) => a);
+    const sights = spot ? spotSights(spot) : [];
     return compact({
         spotId: item.spotId,
         slug: item.slug,
@@ -207,8 +247,10 @@ export function toSpotIndexRow(item: SpotFeedItem, spot: Spot | undefined): Spot
         stage: item.stage,
         seasons: item.seasonalGuide?.length ? item.seasonalGuide.map((g) => g.season) : undefined,
         times: item.timeOfDayGuide?.length ? item.timeOfDayGuide.map((g) => g.time) : undefined,
+        sights: sights.length ? sights : undefined,
         hasImage: item.image ? (true as const) : undefined,
         pagePhotos: spot && spotPageHasEditorialPhotos(spot) ? (true as const) : undefined,
+        fame: SPOT_FAME[item.spotId] || undefined,
     });
 }
 

@@ -170,7 +170,7 @@ describe("getStories", () => {
     // 揃えないと「返信 1件」を押して「まだ返信はありません」——しかも
     // **ブロックの導線は返信一覧の中にしか無い**ので、
     // 「返信1件 → 読む → ブロック」がいちばん起きる筋で必ずそうなる
-    const storiesWithReplies = (replies: Array<{ uid: string }> | "fail") => {
+    const storiesWithReplies = (replies: Array<{ uid: string; emoji?: string; text?: string }> | "fail") => {
         mockDdbSend.mockReset().mockImplementation((cmd: { constructor: { name: string }; input: Record<string, unknown> }) => {
             if (cmd.constructor.name === "GetCommand") {
                 const key = (cmd.input.Key as { id?: string } | undefined)?.id ?? "";
@@ -206,25 +206,76 @@ describe("getStories", () => {
         expect(await badge(), "一時的な失敗でバッジを消している").toBe(2);
     });
 
-    // **ブロックしていない人（ほとんど）は1回も読まない**
-    it("誰もブロックしていなければ、返信の文書を読みに行かない", async () => {
+    // 反応だけの数と文字の返信の数（journey.photo-ios#780）
+    type Counts = { id: string; replyCount?: number; reactionCount?: number; textReplyCount?: number };
+    const rowsOf = async () => JSON.parse((await invoke(getStories, authedEvent("me"))).body) as Counts[];
+    const replyReads = () => mockDdbSend.mock.calls
+        .map((c) => (c[0].input as { Key?: { id?: string } })?.Key?.id ?? "")
+        .filter((k) => k.startsWith("storyreplies#"));
+
+    it("反応は人数、文字の返信は件数で返す（♡ を何度押しても1人1つ）", async () => {
         mockHidden.mockResolvedValue(new Set<string>());
-        storiesWithReplies([{ uid: "friend" }]);
-        expect(await badge()).toBe(2);
-        const keys = mockDdbSend.mock.calls
-            .map((c) => (c[0].input as { Key?: { id?: string } })?.Key?.id ?? "")
-            .filter((k) => k.startsWith("storyreplies#"));
-        expect(keys, "ブロックしていないのに返信を読みに行っている").toHaveLength(0);
+        storiesWithReplies([
+            { uid: "a", emoji: "❤️" }, { uid: "a", emoji: "😂" }, { uid: "b", emoji: "❤️" },
+            { uid: "a", text: "きれい" }, { uid: "c", text: "どこ？" },
+        ]);
+        expect((await rowsOf())[0]).toMatchObject({ replyCount: 5, reactionCount: 2, textReplyCount: 2 });
+        expect(replyReads(), "同じ文書を2度読んでいる").toEqual(["storyreplies#s1"]);
+    });
+
+    it("ブロックした相手の反応と返信は、どの数からも外す（読むのは1回）", async () => {
+        mockHidden.mockResolvedValue(new Set(["blocked"]));
+        storiesWithReplies([{ uid: "blocked", emoji: "❤️" }, { uid: "blocked", text: "…" }, { uid: "b", emoji: "❤️" }]);
+        expect((await rowsOf())[0]).toMatchObject({ replyCount: 1, reactionCount: 1, textReplyCount: 0 });
+        expect(replyReads()).toHaveLength(1);
+    });
+
+    it("返信を読めなければ、反応の数は付けない（0 と言わない）", async () => {
+        mockHidden.mockResolvedValue(new Set<string>());
+        storiesWithReplies("fail");
+        const [row] = await rowsOf();
+        expect(row.replyCount).toBe(2);
+        expect(row).not.toHaveProperty("reactionCount");
+        expect(row).not.toHaveProperty("textReplyCount");
+    });
+
+    it("1本だけ読めなくても一覧は返し、ほかの行には数を付ける。届いていない行は読まない", async () => {
+        mockHidden.mockResolvedValue(new Set<string>());
+        mockDdbSend.mockReset().mockImplementation((cmd: { constructor: { name: string }; input: { Key?: { id?: string } } }) => {
+            if (cmd.constructor.name === "GetCommand") {
+                const key = cmd.input.Key?.id ?? "";
+                if (key === "storyreplies#s1") return Promise.reject(new Error("throttled"));
+                return Promise.resolve(key === "storyreplies#s2" ? { Item: { id: key, items: [{ uid: "a", emoji: "❤️" }] } } : {});
+            }
+            return Promise.resolve({ Items: [
+                { id: "s1", userId: "me", createdAt: "1", replyCount: 1 },
+                { id: "s2", userId: "me", createdAt: "2", replyCount: 1 },
+                { id: "s3", userId: "me", createdAt: "3", replyCount: 0 },
+                { id: "s4", userId: "me", createdAt: "4" },
+            ] });
+        });
+        const rows = await rowsOf();
+        expect(rows.map((r) => r.id)).toEqual(["s1", "s2", "s3", "s4"]);
+        expect(rows.map((r) => r.reactionCount)).toEqual([undefined, 1, undefined, undefined]);
+        expect(replyReads().sort()).toEqual(["storyreplies#s1", "storyreplies#s2"]);
     });
 
     // 他人のストーリーの返信数はそもそも返さないので、読みにも行かない
     it("他人のストーリーの返信は読みに行かない", async () => {
         mockHidden.mockResolvedValue(new Set(["blocked"]));
-        mockDdbSend.mockReset().mockImplementation((cmd: { constructor: { name: string }; input: Record<string, unknown> }) => {
-            if (cmd.constructor.name === "GetCommand") return Promise.resolve({});
+        // フォローしている相手にする（しないと相手の1本が返らず、何も見ない試験になる）
+        mockDdbSend.mockReset().mockImplementation((cmd: { constructor: { name: string }; input: { Key?: { id?: string } } }) => {
+            if (cmd.constructor.name === "GetCommand") {
+                const id = String(cmd.input.Key?.id ?? "");
+                if (id.startsWith("follow#")) return Promise.resolve({ Item: { id } });
+                return Promise.resolve(id.startsWith("storyreplies#") ? { Item: { id, items: [{ uid: "a", emoji: "❤️" }] } } : {});
+            }
             return Promise.resolve({ Items: [{ id: "s9", userId: "someone", createdAt: "1", replyCount: 3 }] });
         });
-        await invoke(getStories, authedEvent("me"));
+        const rows = await rowsOf();
+        expect(rows.map((r) => r.id), "前提: 他人の1本が返っていない").toEqual(["s9"]);
+        // 件数はどれも、ほかの人に教えない
+        for (const k of ["replyCount", "reactionCount", "textReplyCount"]) expect(rows[0]).not.toHaveProperty(k);
         const keys = mockDdbSend.mock.calls
             .map((c) => (c[0].input as { Key?: { id?: string } })?.Key?.id ?? "")
             .filter((k) => k.startsWith("storyreplies#"));
@@ -501,6 +552,25 @@ describe("createStory", () => {
         expect(puts[1].songOnPhoto, "形の違う値で立てている").toBeUndefined();
         expect(puts[2].songOnPhoto, "曲が無いのに立てている").toBeUndefined();
         expect(puts[3].songOnPhoto).toBeUndefined();
+    });
+
+    // 写真に焼き込んだ文字（アプリの「文字」・2026-12-22）。見る画面は `caption` を描くので、そこへ混ぜない
+    it("写真に焼き込んだ文字は photoText に残し、caption には入れない", async () => {
+        mockDdbSend.mockResolvedValue({ Count: 0 });
+        const url = "https://cdn.test/uploads/u1/a.jpg";
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url, photoText: "  雲海の朝  " }) }));
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url, photoText: "あ".repeat(300), caption: "ひとこと" }) }));
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url, photoText: { a: 1 } }) }));
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url, photoText: "  " }) }));
+        await invoke(createStory, authedEvent("u1", { body: JSON.stringify({ publicUrl: url }) }));
+        const puts = storyPuts();
+        expect(puts[0].photoText).toBe("雲海の朝");
+        expect("caption" in puts[0], "見る画面で2度出る").toBe(false);
+        expect(String(puts[1].photoText).length).toBeLessThanOrEqual(200);
+        expect(puts[1].caption).toBe("ひとこと");
+        expect("photoText" in puts[2], "文字列でない値を保存している").toBe(false);
+        expect("photoText" in puts[3], "空を保存している").toBe(false);
+        expect("photoText" in puts[4], "欄なし（旧クライアント）は従来どおり").toBe(false);
     });
 
     it("撮影地の札を焼き込んだ印は、撮影地があって true のときだけ保存する（撮影地は残る）", async () => {

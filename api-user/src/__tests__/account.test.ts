@@ -174,6 +174,8 @@ describe("deleteAccount", () => {
         expect(ids).toContain("trunkledger#me");
         // 旅の一冊の「その日のことば」（`dayWords.ts` の `daywords#<uid>`）。本人しか読めない日記に近い文
         expect(ids).toContain("daywords#me");
+        // 一緒に行った人の確認待ち（`companions.ts` の `companionreq#<uid>`・2026-12-21）
+        expect(ids).toContain("companionreq#me");
 
         // プロフィール行は**消すのではなく墓石に置き換える**。
         // ただ消すと、期限まで有効な古いトークンを持った別端末が
@@ -1032,7 +1034,7 @@ describe("deleteAccount: コメントの消し残し", () => {
         // 票の文書（`storyvotes#<id>`）も同じ（票を入れた人の uid が残る）。
         // 行のあとにもう一度（文書 → 行 の間に通った票。`storyVotes.ts`）
         expect(deletedDdbIds().filter((k) => k.endsWith("story-1")))
-            .toEqual(["comments#story-1", "storyreplies#story-1", "storyvotes#story-1", "story-1", "storyvotes#story-1"]);
+            .toEqual(["comments#story-1", "likers#story-1", "companions#story-1", "storyreplies#story-1", "storyvotes#story-1", "story-1", "storyvotes#story-1"]);
     });
 });
 

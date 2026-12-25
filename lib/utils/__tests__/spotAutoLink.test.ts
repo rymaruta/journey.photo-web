@@ -37,6 +37,7 @@ const LINKED: Array<[string, string]> = [
     ["a0e0e987-4686-437a-a5fd-b6eaa2debd84", "takaya-jinja"], // 天空の鳥居 → 高屋神社 本宮（3.7km）
     ["2354a297-a017-4001-afbf-70e9d9fa36f7", "helsinki-cathedral"], // ヘルシンキ大聖堂（撮影地も位置も無い）
     ["bb470019-c4a2-484e-bdbd-51e4b20fa4ef", "rovaniemi"], // 木こりのろうそく橋 → ロヴァニエミ
+    ["3efd3a7c-a625-473e-9622-8daaffca1cf8", "saariselka"], // サーリセルカの街灯（2026-12-23 に台帳へ サーリセルカ を足した）
     ["29de9197-5d15-490e-83ae-491e7386bb34", "hitachi-seaside-park"], // 海 → 国営ひたち海浜公園
 ];
 
@@ -45,7 +46,7 @@ describe("本番の 48枚（案の表）", () => {
         expect(PROD48).toHaveLength(48);
     });
 
-    it("結ぶのは 16枚で、行き先も案の表のとおり（ほかの 32枚は結ばない）", () => {
+    it("結ぶのは 17枚で、行き先も表のとおり（ほかの 31枚は結ばない）", () => {
         const got = Object.entries(autoLinkTable(matcher, PROD48))
             .map(([photo, spot]) => [photo, slugOf.get(spot)] as [string, string | undefined]);
         expect(new Map(got)).toEqual(new Map(LINKED));
@@ -75,8 +76,9 @@ describe("確かめで出た誤り（2026-10-31）", () => {
         expect(m([york]).match({ title: "ニューヨークの夜", location: "ニューヨーク", coords: { lat: 40.71, lng: -74.01 } })).toBeNull();
     });
 
-    it("撮影地「リスボン, ポルトガル」・リスボンの位置・題「ポルトガルの夕日」→ ポルト を結ばない（本物の台帳）", () => {
-        expect(matcher.match({ title: "ポルトガルの夕日", location: "リスボン, ポルトガル", coords: { lat: 38.72, lng: -9.14 } })).toBeNull();
+    it("撮影地「リスボン, ポルトガル」・リスボンの位置・題「ポルトガルの夕日」→ ポルト ではなくリスボンを結ぶ（本物の台帳）", () => {
+        // 2026-12-24 に台帳へリスボンを足したので、結ぶ相手ができた。ポルトを結ばないことは変わらない
+        expect(slugOf.get(matcher.match({ title: "ポルトガルの夕日", location: "リスボン, ポルトガル", coords: { lat: 38.72, lng: -9.14 } }) ?? "")).toBe("lisbon");
     });
 
     it("撮影地「日本」・札幌の位置・題「東京タワー」→ 東京タワー を結ばない（本物の台帳）", () => {
