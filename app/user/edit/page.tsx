@@ -21,7 +21,7 @@ import CropFramePicker, { type FocalPoint } from "../../components/CropFramePick
 import { dropCachedPhoto } from "../../../lib/utils/photoCache";
 import { toDateInputValue, mergeDate, todayForDateInput, PHOTO_DATE_MIN } from "../../../lib/utils/dateInput";
 import { formatStoredDateTime } from "../../../lib/utils/photoDate";
-import { changedFields } from "../../../lib/utils/changedFields";
+import { changedFields, keepEdited } from "../../../lib/utils/changedFields";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
 import { useEscapeKey } from "../../../lib/hooks/useEscapeKey";
 import { useFocusTrap } from "../../../lib/hooks/useFocusTrap";
@@ -331,11 +331,42 @@ function EditContent() {
     const tagSuggestions = useMemo(() => suggestTags(TAG_CHOICES, tagsInput, TAG_CHOICES.length), [tagsInput]);
 
     /**
-     * `dirty`（下で計算する）を effect から読むための写し。
-     * **依存に `dirty` を入れない**——入れると打鍵のたびに写真を取り直す
+     * `dirty`（下で計算する）を、待ったあとの処理から読むための写し。
+     * **依存に `dirty` を入れない**——入れると打鍵のたびに作り直しになる
      */
     const dirtyRef = useRef(false);
+    /** 欄を最後に合わせた写真（`original` と同じもの。待ったあとの処理から読む） */
+    const openedRef = useRef<Photo | null>(null);
 
+    /**
+     * 読んだ写真を画面に入れる。**打ちかけの欄は上書きしない。**
+     *
+     * 取り直しは、開いたときのほかに2回ある。**別のタブでログインし直した瞬間**と、
+     * **直している途中で写真を差し替えたあと**。どちらも打ちかけをサーバーの値で塗り潰すと、
+     * 案内どおりに動いた人の文章を消すことになる。
+     * `original` は比較先なので**常に**入れ替え、触っていない欄は新しい値に合わせる
+     * （`keepEdited`。撮影日は差し替えで変わる）。別の写真に移ったときは丸ごと入れる
+     */
+    const applyLoaded = useCallback((found: Photo) => {
+        const opened = openedRef.current?.id === found.id ? openedRef.current : null;
+        const next = <T,>(read: (p: Photo) => T) => (current: T): T =>
+            opened ? keepEdited(current, read(opened), read(found)) : read(found);
+        openedRef.current = found;
+        setPhoto(found);
+        setOriginal(found);
+        setTitle(next((p) => titleToText(p.title)));
+        setDescription(next((p) => descToText(p.description)));
+        setLocation(next((p) => p.location ?? ""));
+        setCoords(next<{ lat: number; lng: number } | null>((p) => p.coords ?? null));
+        setFocalPoint(next<FocalPoint | null>((p) => p.focalPoint ?? null));
+        setInspiredBy(next<string | null>((p) => p.inspiredBy ?? null));
+        setCategory(next((p) => p.category ?? ""));
+        // <input type="date"> は YYYY-MM-DD しか受け付けない。
+        // 保存値は ISO 文字列なので、そのまま入れると空欄になる。
+        setDate(next((p) => toDateInputValue(p.date)));
+        setTagsInput(next((p) => (Array.isArray(p.tags) ? p.tags.join(", ") : "")));
+        if (!opened) setCoordsTouched(false);
+    }, []);
 
     // 対象写真の取得: 公開 /photos/{id} は下書きを404にするため、認証済み /user/photos から探す
     useEffect(() => {
@@ -378,29 +409,7 @@ function EditContent() {
                     setOwnValues(collectOwnValues(rows));
                     const found = rows.find((p) => p.id === photoId) ?? null;
                     if (found) {
-                        setPhoto(found);
-                        setOriginal(found);
-                        // **打ちかけがあるなら、欄は上書きしない。**
-                        // この取得は `isAuthenticated` が変わるたびに走る——
-                        // つまり**別のタブでログインし直した瞬間**にも走り、
-                        // 打ちかけをサーバーの値で塗り潰していた。
-                        // 「ログインが切れたので、ログインし直してから保存して
-                        // ください」と案内しておきながら、そのとおりに動いた人の
-                        // 文章を消す形だった（送り返さないようにした意味が無い）。
-                        // `original` は比較先なので**常に**入れ替える
-                        if (!dirtyRef.current) {
-                            setTitle(titleToText(found.title));
-                            setDescription(descToText(found.description));
-                            setLocation(found.location ?? "");
-                            setCoords(found.coords ?? null);
-                            setFocalPoint(found.focalPoint ?? null);
-                            setInspiredBy(found.inspiredBy ?? null);
-                            setCategory(found.category ?? "");
-                            // <input type="date"> は YYYY-MM-DD しか受け付けない。
-                            // 保存値は ISO 文字列なので、そのまま入れると空欄になる。
-                            setDate(toDateInputValue(found.date));
-                            setTagsInput(Array.isArray(found.tags) ? found.tags.join(", ") : "");
-                        }
+                        applyLoaded(found);
                     } else {
                         showToastRef.current(isJa ? "写真が見つかりません" : "Photo not found", "error");
                         // **replace。** もう無い写真の編集画面を履歴に残すと、
@@ -425,7 +434,7 @@ function EditContent() {
         };
         void load();
         return () => { aborted = true; };
-    }, [photoId, isAuthenticated, isAdminUser, isGeneralUser, isJa]);
+    }, [photoId, isAuthenticated, isAdminUser, isGeneralUser, isJa, applyLoaded]);
 
     /**
      * 写真を消す。**これまで一般ユーザーには消す手段が無かった**——
@@ -646,6 +655,27 @@ function EditContent() {
                 await res.json().catch(() => null),
                 isJa,
             );
+            const before = openedRef.current;
+            // **打ちかけがあれば、この頁に残る。** 写真の頁へ移ると、保存していない題や説明が
+            // 何も聞かずに消える。写真だけ読み直して、保存は本人に任せる
+            if (dirtyRef.current && before?.id === photoId) {
+                const latest = await userFetch("/user/photos")
+                    .then(async (r) => (r.ok ? usablePhotoRows<Photo>(await r.json(), "GET /user/photos") : null))
+                    .then((rows) => rows?.find((p) => p.id === photoId) ?? null)
+                    .catch(() => null);
+                // 一覧は索引から読むので、書いた直後は前の写真のままのことがある。
+                // 読めなかったときと同じく、送ったものを手元で重ねて見せる。
+                // 比べるのは `?` の前だけ（絞った写真の URL は、読むたびに署名が変わる）
+                const fileOf = (src: string) => src.split("?")[0];
+                applyLoaded(latest && fileOf(latest.src) !== fileOf(before.src) ? latest : {
+                    ...before,
+                    src: put.publicUrl,
+                    thumbSrc: undefined,
+                    ...(Object.keys(cameraExif).length > 0 ? { exif: cameraExif } : {}),
+                    ...(meta.dateTimeOriginal ? { date: meta.dateTimeOriginal } : {}),
+                });
+                return;
+            }
             // 差し替えた姿を見せる（撮影情報も入れ替わっている）
             router.push(ROUTES.PHOTO(photoId));
         } catch (e) {
@@ -655,7 +685,7 @@ function EditContent() {
         } finally {
             setReplacing(false);
         }
-    }, [photoId, replacing, isJa, router, showToast]);
+    }, [photoId, replacing, applyLoaded, isJa, router, showToast]);
 
     const save = useCallback(async (published: boolean) => {
         if (!photoId) return;
