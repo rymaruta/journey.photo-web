@@ -2111,6 +2111,18 @@ describe("旅行プランを送る（tripPlanId・札 journey.photo-ios#877・20
         expect(writes()).toHaveLength(0);
     });
 
+    it("🔴 送った直後の応答に tripPlan が付く（送った人の目・写真の応答は札なしのまま）", async () => {
+        accepted();
+        const b = bodyOf(await sendTo(""));
+        expect(b.message.tripPlan).toEqual({ id: PLAN, state: "live", title: "弘前の桜旅", start: "2027-04-20", end: "2027-04-22", places: 3 });
+        expect(JSON.stringify(b)).not.toContain(SECRET);
+        rows["photo-1"] = { id: "photo-1", src: "https://cdn/p.jpg", userId: THIRD };
+        const ph = bodyOf(await invoke(handler, ev("POST /dm/{id}/messages", ME, { id: CONV, body: { text: "", photoId: "photo-1" } })));
+        expect(ph.message.photoId).toBe("photo-1");
+        expect(ph.message.photo).toBeUndefined();
+        expect(ph.message.tripPlan).toBeUndefined();
+    });
+
     it("🔴 ④読む人が仲間なら live（題・日付・か所の数だけ）、仲間でなければ gone で中身が出ない", async () => {
         accepted();
         rows[KEY] = convRow([{ ...msg(ME, "", "2026-11-09T00:00:02.000Z", "m-trip-001"), tripPlanId: PLAN }]);
