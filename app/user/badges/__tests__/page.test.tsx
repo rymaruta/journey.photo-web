@@ -174,7 +174,7 @@ describe("自分の棚", () => {
         const items = within(shelf).getAllByTestId("medal-shelf-item");
         const pref = items.find((li) => li.textContent?.includes("都道府県（銅）"))!;
         expect(pref).toHaveAttribute("data-owned", "true");
-        expect(pref.textContent).toContain("あと7県で銀");
+        expect(pref.textContent).toContain("あと7か所で銀");
         const night = items.find((li) => li.textContent?.includes("夜の光"))!;
         expect(night).toHaveAttribute("data-owned", "false");
         expect(night.textContent).toContain("あと5枚");
