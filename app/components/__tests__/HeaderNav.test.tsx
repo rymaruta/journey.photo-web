@@ -1,5 +1,5 @@
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 
 // ロールごとの認証状態を切り替えられるモック
@@ -34,6 +34,7 @@ vi.mock("next/navigation", () => ({
 
 import HeaderNav from "../HeaderNav";
 import { ROUTES } from "@/lib/routes";
+import { registerPostEntry } from "@/lib/utils/postEntry";
 
 // ベルは `next/dynamic` で遅れて読み込むので、試験で初めて読むときは変換の時間がかかる。既定の待ち（1 秒）では、
 // 機械が混んでいると届く前に切れる（2026-11-12 実測: 手元で 138〜300ms。全部の試験を並べて流した回では 1 秒で切れて
@@ -119,7 +120,10 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
         // `<a>`（Link）で戻ったアバターも数えるよう、リンクとボタンの両方を見る
         const controls = Array.from(nav.querySelectorAll("a, button"));
-        expect(controls.map((b) => b.getAttribute("aria-label"))).toEqual(["メッセージ", "通知", "メニューを開く"]);
+        // 先頭の「投稿する」は PC（1024px 以上）だけ（2026-12-24）。スマホで見えるのは後ろの3つ
+        expect(controls[0].textContent).toBe("投稿する");
+        expect(controls[0].className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:inline-flex"]));
+        expect(controls.slice(1).map((b) => b.getAttribute("aria-label"))).toEqual(["メッセージ", "通知", "メニューを開く"]);
     });
 
     // 2026-12-02（札 #796 の確かめ役）: 押せるものの中心を 50 以上空ける（隙間 8）。360px 未満は入りきらないので、ふきだしを ☰ の中へ移し、
@@ -150,7 +154,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         render(<HeaderNav />);
         await screen.findByRole("button", { name: "通知" }, { timeout: BELL_WAIT_MS });
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
-        const buttons = Array.from(nav.querySelectorAll("a, button")) as HTMLElement[];
+        const buttons = Array.from(nav.querySelectorAll('a, button:not([data-testid="header-post"])')) as HTMLElement[];
         expect(buttons).toHaveLength(3);
         for (const b of buttons) {
             const cls = b.className.split(/\s+/);
@@ -662,3 +666,92 @@ describe("HeaderNav - 行きたい場所の入口", () => {
     });
 });
 
+
+// 2026-12-24 owner 判断: PC（1024px 以上）では下のタブを出さず、投稿とマイページの入口を上の帯とメニューに置く
+describe("HeaderNav - PC の投稿とマイページ", () => {
+    const setWide = (wide: boolean) => {
+        window.matchMedia = ((q: string) => ({ matches: wide && q.includes("min-width: 64rem"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    };
+    const original = window.matchMedia;
+    const opened = vi.fn();
+    let off = () => {};
+    beforeEach(() => { pathname.current = "/"; opened.mockReset(); off = registerPostEntry(opened); });
+    afterEach(() => { off(); window.matchMedia = original; pathname.current = "/"; });
+
+    it("ログイン中の「投稿する」は、押したボタンを渡して投稿の2択を開く", () => {
+        setRole("general");
+        render(<HeaderNav />);
+        const btn = screen.getByTestId("header-post");
+        fireEvent.click(btn);
+        expect(opened).toHaveBeenCalledWith("header", btn);
+    });
+
+    it("ログイン前と、投稿の頁では「投稿する」を出さない", () => {
+        setRole("anonymous");
+        const { unmount } = render(<HeaderNav />);
+        expect(screen.queryByTestId("header-post")).toBeNull();
+        unmount();
+        setRole("general");
+        pathname.current = ROUTES.UPLOAD;
+        render(<HeaderNav />);
+        expect(screen.queryByTestId("header-post")).toBeNull();
+    });
+
+    it("PC のメニュー: ログイン中はいちばん上に「マイページ」、押すと自分の頁へ", async () => {
+        setWide(true);
+        setRole("general");
+        render(<HeaderNav />);
+        await openMenu();
+        expect(menuItems()[0]).toBe("マイページ");
+        expect(menuItems()).not.toContain("写真を投稿する");
+        fireEvent.click(screen.getByText("マイページ"));
+        expect(mockPush).toHaveBeenCalledWith(ROUTES.USER_PROFILE("user-1"));
+    });
+
+    it("PC のメニュー: ログイン前は「写真を投稿する」。押すとメニューを閉じて投稿の入口を開く", async () => {
+        setWide(true);
+        setRole("anonymous");
+        render(<HeaderNav />);
+        await openMenu();
+        expect(menuItems()).not.toContain("マイページ");
+        fireEvent.click(screen.getByText("写真を投稿する"));
+        expect(opened).toHaveBeenCalledWith("menu", screen.getByLabelText("メニューを開く"));
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("PC のメニューの「マイページ」は nav_click（area=menu・dest=me）を数える", async () => {
+        const gtag = vi.fn();
+        (window as unknown as { gtag?: unknown }).gtag = gtag;
+        setWide(true);
+        setRole("general");
+        render(<HeaderNav />);
+        await openMenu();
+        fireEvent.click(screen.getByText("マイページ"));
+        expect(gtag.mock.calls.filter((c) => c[1] === "nav_click").map((c) => c[2])).toEqual([expect.objectContaining({ area: "menu", dest: "me" })]);
+        delete (window as unknown as { gtag?: unknown }).gtag;
+    });
+
+    it("メニューを開いたまま「投稿する」や上の帯の行き先を押すと、メニューを閉じる", async () => {
+        setWide(true);
+        setRole("general");
+        render(<><a data-header-press="" href="#x">観光スポット</a><HeaderNav /></>);
+        for (const press of [() => screen.getByTestId("header-post"), () => screen.getAllByText("観光スポット")[0]]) {
+            await openMenu();
+            expect(screen.getByLabelText("メニューを閉じる")).toBeTruthy();
+            fireEvent.click(press());
+            expect(screen.getByLabelText("メニューを開く")).toBeTruthy();
+        }
+    });
+
+    it("狭い画面のメニューには、どちらも足さない（下のタブにある）", async () => {
+        setWide(false);
+        for (const role of ["general", "anonymous"] as const) {
+            setRole(role);
+            const { unmount } = render(<HeaderNav />);
+            await openMenu();
+            expect(menuItems()).not.toContain("マイページ");
+            expect(menuItems()).not.toContain("写真を投稿する");
+            unmount();
+        }
+    });
+});

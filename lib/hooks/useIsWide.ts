@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-/** PC の幅（Tailwind の `lg`・1024px 以上） */
-export const WIDE_QUERY = "(min-width: 1024px)";
+/** PC の幅（Tailwind の `lg` と同じ 64rem。ふつうは 1024px。px で書くと、ブラウザの標準の字の大きさを変えた人で CSS と境目がずれる） */
+export const WIDE_QUERY = "(min-width: 64rem)";
 
 function subscribe(fn: () => void): () => void {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};

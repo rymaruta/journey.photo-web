@@ -284,8 +284,9 @@
    写真（カバー）を画面の上端から敷き、戻る・「…」を写真の上のガラスの丸に置く。頁の側が
    `data-chromeless-phone` を持つときだけ、1024px 未満で見出し（`layout.tsx` の `data-site-header`）を外す。
    下の札（`BottomNav`）は残すので、どの頁へも行ける。見出しの高さの変数も 0（貼る面・送る先の余白が見出しのぶん空かない）。
+   境目は下のタブを出す・出さない（`lg`）と同じ rem で書く（px だと、標準の字を小さくした人で上の帯と下のタブが両方消える）。
    PC（1024px 以上）は今までどおり見出しを出す（PC の幅の決まり W8） */
-@media (max-width: 1023.98px) {
+@media not all and (min-width: 64rem) {
   body:has([data-chromeless-phone]) [data-site-header] {
     display: none;
   }
@@ -414,6 +415,13 @@ button, a {
    跳ねる。見積もりは 62px（浮いたカプセル）+ 下の隙間（22px と safe-area の
    大きい方）。ノッチ・ホームインジケーター対応もこれに含まれる（バーが
    safe-area のぶんを自分の内側に持つので、二重に空けない）。 */
+/* **幅 1024 以上では下のタブを出さない**（2026-12-24 owner 判断・行き先は上の帯の `HeaderLinks`）。
+   残るのは safe-area のぶんだけ。`BottomNav` は隠れた自分の高さ（0px）を `html` の style に書くので、
+   `!important` でこちらを勝たせる——0px のままだと、横向きの iPad で下に貼る帯がホームの線に重なる。
+   JS が動く前から効くので、下の余白が 84px から縮んで頁が跳ねることも無い。64rem は Tailwind の `lg` と同じ境目 */
+@media (min-width: 64rem) {
+  html { --bottom-bar-h: env(safe-area-inset-bottom, 0px) !important; }
+}
 body {
   padding-bottom: var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px));
   /* **横向きの iPhone で、中身がノッチ・Dynamic Island の下に入らないように。**
