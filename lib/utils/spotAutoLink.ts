@@ -24,6 +24,9 @@
 //      カタカナでないこと（「ニューヨーク市」→ 別名「ヨーク市」に当てない）。切れ目は正規化の前の文字で見る
 //   4. 1つだけ: 当てはまる撮影スポットが2つ以上なら結ばない。台帳で2件以上に当たる
 //      名前・別名も使わない
+//   4b. 町は名所に譲る（2026-12-25）: 自治体そのものの行（ローマ・ヘルシンキ。`content/spot-towns.json`）は、
+//      自治体でない撮影スポットが同じ写真に当たるときは数えない。撮影地「ローマ, イタリア」・題「コロッセオ」が
+//      2つに当たって外れるのを防ぐ。自治体どうし・名所どうしが割れるときは今までどおり結ばない
 //   5. 公開済みの撮影スポットだけ。本人が外した写真（`spotAuto: "off"`）は結ばない。
 //      本人が選んだ `spotId` があれば、そちらが先
 //
@@ -81,6 +84,8 @@ export type SpotMatchRow = {
     c?: [number, number];
     /** 都道府県（日本の行だけ） */
     p?: string;
+    /** 自治体そのものの行（名所が同じ写真に当たれば譲る） */
+    t?: 1;
 };
 
 /** 括弧の中を落としてから正規化（「オペラ・ガルニエ（パリ）」→「オペラ・ガルニエ」） */
@@ -142,8 +147,10 @@ export function isRegionOnly(key: string, regions: ReadonlySet<string>, maxLen =
 /**
  * 索引を作る（静的な生成で1回）。**公開済みの撮影スポットだけ**を行にする
  * （`isPublished`。下書きを建てる設定でも、下書きには結ばない）
+ * `towns` は自治体そのものの行の spotId（`content/spot-towns.json`・`scripts/spot-fame.mjs` が書く）。
+ * 投稿画面もこのファイルを読むので、表は引数でもらう（ここで import すると画面の JS に入る）
  */
-export function buildSpotMatchIndex(spots: readonly Spot[]): SpotMatchIndex {
+export function buildSpotMatchIndex(spots: readonly Spot[], towns: ReadonlySet<string> = new Set()): SpotMatchIndex {
     const regions = regionTokens(spots);
     const shown = spots.filter(isPublished);
     const draft = shown.map((s) => {
@@ -174,6 +181,7 @@ export function buildSpotMatchIndex(spots: readonly Spot[]): SpotMatchIndex {
             ...(aliases.length ? { a: aliases } : {}),
             ...(c && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? { c: [c.lat, c.lng] as [number, number] } : {}),
             ...(pref ? { p: pref } : {}),
+            ...(towns.has(s.spotId) ? { t: 1 as const } : {}),
         };
     }).filter((r) => r.n || r.a);
     return { v: 1, spots: rows };
@@ -287,7 +295,9 @@ export function spotMatcher(index: SpotMatchIndex): SpotMatcher {
         const limitKm = approx ? SPOT_AUTO_APPROX_KM : SPOT_AUTO_KM;
         const nameHit = (k: string) => (itemOnly(k) ? items.has(k) : hasWord(all, k));
         const inLocation = (k: string) => (itemOnly(k) ? items.has(k) : hasWord(loc, k));
-        let found: string | null = null;
+        // 自治体の行と、それ以外（名所）を分けて数える（決まり 4b）
+        const towns = new Set<string>();
+        const sights = new Set<string>();
         for (const row of index.spots) {
             const fromLocation = !!loc.norm && ((!!row.n && inLocation(row.n)) || !!row.a?.some(inLocation));
             const hit = fromLocation || (!!row.n && nameHit(row.n));
@@ -300,10 +310,11 @@ export function spotMatcher(index: SpotMatchIndex): SpotMatcher {
             const km = approx && !fromLocation ? SPOT_AUTO_KM : limitKm;
             if (c && row.c && haversineKm(c, { lat: row.c[0], lng: row.c[1] }) > km) continue;
             if ((!c || approx) && prefs.length > 0 && !(row.p && prefs.includes(row.p))) continue;
-            if (found && found !== row.i) return null; // 2つ以上は結ばない
-            found = row.i;
+            (row.t ? towns : sights).add(row.i);
+            if (sights.size > 1) return null; // 名所が2つ以上は結ばない
         }
-        return found;
+        const found = sights.size > 0 ? sights : towns;
+        return found.size === 1 ? [...found][0] : null;
     };
     return { match };
 }
