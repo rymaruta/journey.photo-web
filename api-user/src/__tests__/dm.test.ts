@@ -2094,6 +2094,35 @@ describe("旅行プランを送る（tripPlanId・札 journey.photo-ios#877・20
         expect(writes()).toHaveLength(0);
     });
 
+    it("🔴 承認前でも、送る人が仲間でなければ同じ 404（プランが無くても、相手だけ仲間でも）", async () => {
+        const body = { to: PEER, text: "", tripPlanId: PLAN };
+        rows[`trip#${PLAN}`] = tripRow({ memberIds: [PEER, THIRD] });   // 相手は仲間・送る人は仲間でない
+        const a = await invoke(handler, ev("POST /dm", ME, { body }));
+        delete rows[`trip#${PLAN}`];                                    // プランが無い
+        const b = await invoke(handler, ev("POST /dm", ME, { body }));
+        for (const r of [a, b]) {
+            expect(r.statusCode).toBe(404);
+            expect(bodyOf(r).code, "プランの状態で断り方が割れている").toBe("tripPlanNotFound");
+        }
+        // リクエストの続きでも同じ
+        rows[KEY] = convRow([msg(ME, "a", "2026-11-09T00:00:00.000Z")], { state: "request", initiator: ME, reqCount: 1 });
+        rows[`trip#${PLAN}`] = tripRow({ memberIds: [PEER] });
+        expect(bodyOf(await sendTo("")).code).toBe("tripPlanNotFound");
+        expect(writes()).toHaveLength(0);
+    });
+
+    it("🔴 送った直後の応答に tripPlan が付く（送った人の目・写真の応答は札なしのまま）", async () => {
+        accepted();
+        const b = bodyOf(await sendTo(""));
+        expect(b.message.tripPlan).toEqual({ id: PLAN, state: "live", title: "弘前の桜旅", start: "2027-04-20", end: "2027-04-22", places: 3 });
+        expect(JSON.stringify(b)).not.toContain(SECRET);
+        rows["photo-1"] = { id: "photo-1", src: "https://cdn/p.jpg", userId: THIRD };
+        const ph = bodyOf(await invoke(handler, ev("POST /dm/{id}/messages", ME, { id: CONV, body: { text: "", photoId: "photo-1" } })));
+        expect(ph.message.photoId).toBe("photo-1");
+        expect(ph.message.photo).toBeUndefined();
+        expect(ph.message.tripPlan).toBeUndefined();
+    });
+
     it("🔴 ④読む人が仲間なら live（題・日付・か所の数だけ）、仲間でなければ gone で中身が出ない", async () => {
         accepted();
         rows[KEY] = convRow([{ ...msg(ME, "", "2026-11-09T00:00:02.000Z", "m-trip-001"), tripPlanId: PLAN }]);

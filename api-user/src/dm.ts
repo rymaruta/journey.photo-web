@@ -474,6 +474,15 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
     // 旅行プランの仲間かは1回だけ読む（やり直しの度に読まない）。承認前の判定（相手も仲間か）もこの1行で見る
     let tripRow: SharedTrip | null | undefined;
     const readTrip = async () => (tripRow ??= await readSharedTrip(tripPlanId!, true));
+    // 承認前の判定。**送る人が仲間でなければ、プランの状態によらず同じ 404**（先に見る）。そのうえで受け取る相手も仲間か
+    let tripPlanFailure: SendFail = fail(400, TRIP_PLAN_REFUSED, "requestTripPlan");
+    const requestTripPlanOk = async (): Promise<boolean> => {
+        if (!tripPlanId) return true;
+        const row = await readTrip();
+        if (!isTripMember(row, me)) { tripPlanFailure = fail(404, "プランが見つかりません", "tripPlanNotFound"); return false; }
+        if (!isTripMember(row, to)) { tripPlanFailure = fail(400, TRIP_PLAN_REFUSED, "requestTripPlan"); return false; }
+        return true;
+    };
 
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
         if (attempt === WRITE_RETRIES) return fail(409, "混み合っています。もう一度お試しください", "busy");
@@ -511,7 +520,7 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
             direct = autoInbox;
             if (containsUrl(text)) return fail(400, URL_REFUSED, "requestUrl");
             if (!await requestPhotoOk()) return fail(400, PHOTO_REFUSED, "requestPhoto");
-            if (tripPlanId && !isTripMember(await readTrip(), to)) return fail(400, TRIP_PLAN_REFUSED, "requestTripPlan");
+            if (!await requestTripPlanOk()) return fail(tripPlanFailure.status, tripPlanFailure.message, tripPlanFailure.code);
             // 断られたあとの再送でも、送った通数は戻らない（`dec_<送り主>`・直行の相手が消した場合も同じ）
             const prior = theirBox.declined[me] ?? 0;
             if (prior >= DM_REQUEST_MAX) return fail(429, REQUEST_LIMITED, "requestLimit");
@@ -521,7 +530,7 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
             if (conv.initiator === me) {
                 if (containsUrl(text)) return fail(400, URL_REFUSED, "requestUrl");
                 if (!await requestPhotoOk()) return fail(400, PHOTO_REFUSED, "requestPhoto");
-                if (tripPlanId && !isTripMember(await readTrip(), to)) return fail(400, TRIP_PLAN_REFUSED, "requestTripPlan");
+                if (!await requestTripPlanOk()) return fail(tripPlanFailure.status, tripPlanFailure.message, tripPlanFailure.code);
                 if (conv.reqCount >= DM_REQUEST_MAX) return fail(429, REQUEST_LIMITED, "requestLimit");
                 nextState = "request";
                 bumpReq = true;
@@ -1407,9 +1416,16 @@ export async function purgeDmFor(uid: string, budgetMs = 8000): Promise<void> {
 // ハンドラ（1関数・道筋は `event.routeKey` で分ける）
 // ---------------------------------------------------------------------------
 
-const sendResult = (r: SendOk | SendFail) => r.ok
-    ? okJson({ success: true, conversationId: r.convId, state: r.state, message: shapeMessage(r.message, r.message.from) })
-    : jsonError(r.status, r.message, r.code, r.matched === undefined ? undefined : { matched: r.matched });
+/**
+ * 送った直後の応答。プランの通だけ、送った人の目の札（`tripPlan`）を1件付ける（札 #877・読む口と同じ形と同じ門・投げない）。
+ * 写真の応答は今までどおり札なし
+ */
+const sendResult = async (r: SendOk | SendFail) => {
+    if (!r.ok) return jsonError(r.status, r.message, r.code, r.matched === undefined ? undefined : { matched: r.matched });
+    const planId = r.message.tripPlanId;
+    const trips = planId ? await tripPlanQuotesFor(r.message.from, [planId]) : undefined;
+    return okJson({ success: true, conversationId: r.convId, state: r.state, message: shapeMessage(r.message, r.message.from, undefined, undefined, trips) });
+};
 
 /**
  * DM の全部の口。**関数を増やさない**（部品の数が上限 500 に近い——`trunk.handler` と同じ理由）。
@@ -1458,7 +1474,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
 
         if (route === "POST /dm/{id}/report") return await reportConversation(uid, id, body);
         if (route === "POST /dm") {
-            return sendResult(await sendDm({
+            return await sendResult(await sendDm({
                 me: uid, to: String(body.to ?? ""), text: body.text, id: typeof body.id === "string" ? body.id : undefined,
                 photoId: body.photoId, tripPlanId: body.tripPlanId, push: true, myName,
             }));
@@ -1476,7 +1492,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         if (route === "POST /dm/{id}/messages") {
             const pair = parseConvId(id);
             if (!pair || (uid !== pair.lo && uid !== pair.hi)) return jsonError(404, "会話が見つかりません", "notFound");
-            return sendResult(await sendDm({
+            return await sendResult(await sendDm({
                 me: uid, to: uid === pair.lo ? pair.hi : pair.lo, text: body.text, id: typeof body.id === "string" ? body.id : undefined,
                 photoId: body.photoId, tripPlanId: body.tripPlanId, push: true, myName,
             }));
