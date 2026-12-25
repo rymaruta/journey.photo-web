@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import type { Photo } from "@/lib/data/photos";
 import { ja } from "@/app/i18n/labels";
 
@@ -16,13 +16,17 @@ const local = vi.hoisted(() => ({ ids: [] as string[] }));
 const likes = vi.hoisted(() => ({ photoIds: [] as string[], pending: false, failed: false, retry: vi.fn() }));
 vi.mock("../../../lib/hooks/useFavorites", () => ({ useFavorites: () => ({ favorites: local.ids, isFavorite: () => false, toggle: vi.fn() }) }));
 vi.mock("../../../lib/hooks/useMyServerLikes", () => ({ useMyServerLikes: () => likes }));
-vi.mock("../../../lib/hooks/usePhotos", () => ({ usePhotos: () => ({ photos, loaded: true, failed: false }) }));
+const photosState = vi.hoisted(() => ({ loaded: true, failed: false, retry: vi.fn() }));
+vi.mock("../../../lib/hooks/usePhotos", () => ({ usePhotos: () => ({ photos, ...photosState }) }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: ja }) }));
 vi.mock("../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
 
 const FavoritesPage = (await import("../page")).default;
 
-beforeEach(() => { local.ids = []; likes.photoIds = []; likes.pending = false; likes.failed = false; });
+beforeEach(() => {
+    local.ids = []; likes.photoIds = []; likes.pending = false; likes.failed = false; likes.retry.mockReset();
+    photosState.loaded = true; photosState.failed = false; photosState.retry.mockReset();
+});
 
 describe("いいねした写真: 見出しの型", () => {
     it("眉に枚数・明朝の題・iOS と同じ一行", () => {
@@ -53,5 +57,38 @@ describe("いいねした写真: 見出しの型", () => {
         render(<FavoritesPage />);
         expect(screen.getByRole("alert").textContent).toContain("読み込めませんでした");
         expect(screen.queryByText("まだいいねした写真がありません")).toBeNull();
+    });
+});
+
+// いいねの一覧が持っているのは ID だけ。写真の一覧が届いていないのに「まだありません」と言うと、
+// ビルドのあとに投稿された写真だけをいいねした人には、いいねが消えたように見える
+describe("いいねした写真: 写真の一覧が届かないとき", () => {
+    it("まだ届いていないうちは「まだありません」と言わない", () => {
+        likes.photoIds = ["new"];
+        photosState.loaded = false;
+        render(<FavoritesPage />);
+        expect(screen.queryByText("まだいいねした写真がありません"), "届く前に言い切っている").toBeNull();
+        expect(screen.getByRole("status").textContent).toContain("読み込み中");
+    });
+
+    it("取れなかったら失敗の形にして、「もう一度」で写真の一覧を読み直す", () => {
+        likes.photoIds = ["new"];
+        photosState.loaded = false;
+        photosState.failed = true;
+        render(<FavoritesPage />);
+        expect(screen.getByRole("alert").textContent).toContain("読み込めませんでした");
+        expect(screen.queryByText("まだいいねした写真がありません")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        expect(photosState.retry).toHaveBeenCalledTimes(1);
+        expect(likes.retry, "読めている方まで読み直している").not.toHaveBeenCalled();
+    });
+
+    it("手元に写真があれば出したうえで、足りないかもしれないことを伝える", () => {
+        likes.photoIds = ["a", "new"];
+        photosState.loaded = false;
+        photosState.failed = true;
+        render(<FavoritesPage />);
+        expect(screen.getByText("写真A")).toBeTruthy();
+        expect(screen.getByRole("alert").textContent).toContain("いいねした写真を読み込めませんでした");
     });
 });

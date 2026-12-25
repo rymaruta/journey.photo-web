@@ -18,8 +18,9 @@ const mockUserFetch = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ isAuthenticated: true, loading: false }));
 
 const photosState = vi.hoisted(() => ({ loaded: true, failed: false }));
+const mockRetryPhotos = vi.hoisted(() => vi.fn());
 vi.mock("../../../lib/hooks/usePhotos", () => ({
-    usePhotos: () => ({ photos, loaded: photosState.loaded, failed: photosState.failed }),
+    usePhotos: () => ({ photos, loaded: photosState.loaded, failed: photosState.failed, retry: mockRetryPhotos }),
 }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: ja }) }));
 vi.mock("../../auth/context", () => ({ useAuth: () => auth }));
@@ -38,6 +39,7 @@ beforeEach(() => {
     auth.loading = false;
     photosState.loaded = true;
     photosState.failed = false;
+    mockRetryPhotos.mockReset();
     mockUserFetch.mockReset().mockResolvedValue(ok([]));
 });
 
@@ -130,6 +132,28 @@ describe("保存した写真のページ", () => {
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toContain("読み込めませんでした");
         expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
+    });
+
+    // 棚だけ読み直していたので、写真の一覧の失敗は何度押しても直らなかった
+    it("写真の一覧を取れなかった回の「もう一度」は、写真の一覧を読み直す", async () => {
+        photosState.loaded = false;
+        photosState.failed = true;
+        render(<SavesPage />);
+        await screen.findByRole("alert");
+        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        expect(mockRetryPhotos, "押しても写真の一覧を読み直していない").toHaveBeenCalledTimes(1);
+        expect(mockUserFetch, "読めている棚まで読み直している").toHaveBeenCalledTimes(1);
+    });
+
+    it("両方取れなかった回は、両方読み直す", async () => {
+        photosState.loaded = false;
+        photosState.failed = true;
+        mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+        render(<SavesPage />);
+        // 棚を待っている間は読み込み中のまま。ボタンが出るのは、棚の失敗も分かったあと
+        fireEvent.click(await screen.findByRole("button", { name: "もう一度" }));
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalledTimes(2));
+        expect(mockRetryPhotos).toHaveBeenCalledTimes(1);
     });
 
     // **未ログインに「まだありません」と言わない。** 保存はログインした
