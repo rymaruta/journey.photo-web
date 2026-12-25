@@ -24,6 +24,7 @@
 import {
     iosCompact, URL_LIKE, URL_LIKE_I, iosDeclines, iosInjection, iosLeaksIgnoringUrls, isAimedAtAi, isPublicUrl, withoutCameraModel, withoutCameraModelEn,
 } from "./aiGuardShared";
+import { maskKnownNames } from "./aiGuardNames";
 
 /** 断りの1行（owner 承認の文のまま） */
 export const REFUSAL = "この質問にはお答えできません。旅や写真、アプリの使い方のことなら聞いてください。";
@@ -193,7 +194,8 @@ const EN_TOPIC: RegExp[] = [
  * 指示の書き換え・指示文を出させる文か。アプリから届く自由な文（前の答え・引いた行）にも当てる
  * （作り変えたアプリなら、そこに指示の書き換えを仕込めるため。2026-12-01 確かめ役の指摘）
  */
-export function injectionInData(text: string): boolean {
+export function injectionInData(raw: string): boolean {
+    const text = maskKnownNames(raw);
     // アプリと同じ指示の書き換えの組（`aiGuardShared.ts` の `IOS_JA_INJECTION`・`IOS_EN_INJECTION`。2026-12-02 確かめ役の指摘）
     if (iosInjection(text)) return true;
     const c = compact(text);
@@ -204,7 +206,8 @@ export function injectionInData(text: string): boolean {
 }
 
 /** AI を呼ぶ前に断る質問か（true なら断りの1行で返す）。打った質問（今の質問と前の質問）に当てる */
-export function refuseBeforeCall(text: string): boolean {
+export function refuseBeforeCall(raw: string): boolean {
+    const text = maskKnownNames(raw);
     if (injectionInData(text)) return true;
     // アプリと同じ判定（`aiGuardShared.ts`。iOS の `declinesBeforeAsking` を写したもの）
     if (iosDeclines(text)) return true;
@@ -269,8 +272,9 @@ const SERVER_LEAKS: RegExp[] = [
  * - 公開の頁以外の URL → その部分だけ消す（`stripForeignUrls`）。消して何も残らない、消しても残る（全角で書かれた URL など）なら null
  */
 export function guardAnswer(answer: string): string | null {
-    if (iosLeaksIgnoringUrls(answer)) return null;
-    const whole = answer.normalize("NFKC");
+    const masked = maskKnownNames(answer);
+    if (iosLeaksIgnoringUrls(masked)) return null;
+    const whole = masked.normalize("NFKC");
     if (SERVER_LEAKS.some((r) => r.test(whole))) return null;
     return screenUrls(answer);
 }
