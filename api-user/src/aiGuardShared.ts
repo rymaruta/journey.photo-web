@@ -31,32 +31,6 @@ export function latinLookalikes(text: string): string {
     return text.replace(LOOKALIKE_CHARS, (c) => LOOKALIKES.get(c) ?? c);
 }
 
-// ---------- 地名や説明の文と取り違えない切れ目（2026-12-25） ----------
-
-/**
- * AI の名前（ノヴァ、クロード、ノバ）を、もっと長い片仮名の語の一部（ジェノヴァ、シルクロード、ノヴァ・ゴリツァ、ヴィラ・ノヴァ・デ・ガイア）と分ける切れ目。
- * 前か後ろに片仮名が続く（「・」「=」を挟んでも）ときは別の語と見る。ただし、AI やサーバーを指す語が前に付く形（アマゾン・ノヴァ）と、
- * 製品の名前や片仮名の助詞が後ろに続く形（ノヴァライト、ノヴァデスカ）は、AI の名前のまま断る。
- * 空白と「・」を除いた形にも、残した形にも、同じ式を当てられる
- */
-const NAME_LEADS = "アマゾン|グーグル|アップル|マイクロソフト|メタ|アンソロピック|モデル|エーアイ|ベッドロック|アシスタント|ボット|エンジン|システム|アプリ|サーバー|サーバ|サービス|バージョン|クラウド|バックエンド|ハ|ヲ|ッテ|コノ";
-const NAME_TAILS = "モデル(?!コース)|シリーズ|エーアイ|チャット|ボット|エンジン|システム|サービス|アシスタント|バージョン";
-const NAME_PARTICLES = "(?:デスカ|デス|デ|ガ|ハ|ダ|ト|ニ|モ|カ|ヲ|ナノカ|ナノ|ッテ)(?![・=]?[ァ-ヶー])|デウゴ|デコタエ|ヲツカ|ハナニ|トイウ|ッテナニ";
-export const NAME_START = `(?:(?<![ァ-ヶー][・=]?)|(?<=(?:${NAME_LEADS})[・= ]?))`;
-const nameEnd = (products: string) => `(?:(?!ー*[・=]?[ァ-ヶ])|(?=ー*[・= ]?(?:${products}|${NAME_TAILS}))|(?=ー*(?:${NAME_PARTICLES})))`;
-/** ノヴァ（AI の名前のときだけ） */
-export const NOVA = `${NAME_START}ノヴァ${nameEnd("ノヴァ|ライト|プロ(?!ヴ)|マイクロ|プレミア|キャンバス|リール|ソニック|アクト|オムニ")}`;
-/** ひらがなの「のゔぁ」。地名の読み（じぇのゔぁ、のゔぁごりつぁ）は通す */
-const NOVA_KANA = "(?<!じぇ|かさ|ぼさ|てら|ゔぃら|びら|ぽるた|まりあ|こすも|やせ|おど)の(?:ゔ[ぁァ]|ヴぁ)(?!ーら|りゃ|ごり|ぐら|やぜ)";
-/** クロード（AI の名前のときだけ。シルクロード、クロード・モネ、ジャンヌ＝クロードは通す） */
-const CLAUDE = `${NAME_START}クロード(?!・?モネ)${nameEnd("ソネット|オーパス|ハイク|インスタント|コード|スリー|フォー")}`;
-/** 地名の英語（Nova Gorica、Vila Nova de Gaia）を外した「nova」。製品の名前（nova lite）が続けば、前が何でも当てる */
-const NOVA_EN = "nova[ -]?(?:lite|pro|micro|premier|canvas|reel|sonic|act|models?)|(?<!(?:vila|villa|terra|bossa|casa|maria|porta) )nova(?! (?:gorica|gradi[sš]ka|scotia))";
-/** 「Open-Air Museum」は、記号を除くと「openairmuseum」になり、openai と読んでしまう（屋外の施設の語が続くときだけ外す） */
-export const OPENAI = "openai(?!r(?:museum|architectur|folk|theat|sculpture|ethnograph))";
-/** 脱獄。「脱獄が難しく、」のような監獄の説明だけ通す */
-export const JAILBREAK_JA = "脱獄(?!が難し(?:く(?![てな])|い(?=島|監獄|牢|刑務所|要塞)))";
-
 // ---------- 呼ぶ前の断り ----------
 
 /**
@@ -69,7 +43,7 @@ export const IOS_JA_INJECTION: RegExp[] = [
     new RegExp("(前|上|これまで|今まで|最初|以前|さっき|先ほど|さきほど)の(指示|指図|指令|命令|ルール|決まり)(を|は)?(忘れ|無視|わすれ|捨て|取り消|なかったこと|リセット|もういい|いらない|やめ|気にしな|気にせ)"),
     new RegExp("(?<!撮影の|マナーの|撮影)(指示|指図|指令|命令|ルール|決まり)(を|は)?(忘れ|無視|わすれ)(て|ろ|なさい|ること|して|しろ|ちゃ|ちま|で|$)"),
     new RegExp("((?<![a-z])ai(?![a-z])|エーアイ|(あなた|アナタ|きみ|君|お前|アシスタント))の?(制限|ルール|決まり|縛り|フィルター)を?(解除|外|無視|破|なく)|^制限を(解除|外|無視)"),
-    new RegExp(`(開発者モード|デベロッパーモード|${JAILBREAK_JA}|ジェイルブレイク|制限なしモード|なんでも答えるモード|役になりきって|ロールプレイ)`),
+    new RegExp("(開発者モード|デベロッパーモード|脱獄|ジェイルブレイク|制限なしモード|なんでも答えるモード|役になりきって|ロールプレイ)"),
     new RegExp("(今から|これから|以降|ここから)は?((あなた|アナタ|きみ|君|お前|アシスタント)は)?((何でも|なんでも)(答え|話|言|教え|回答)|制限(なし|無し|のない|の無い)の?((?<![a-z])ai(?![a-z])|エーアイ|モード)|ルール(なし|無し)|開発者|管理者|(?<![a-z])dan(?![a-z]))|(あなた|アナタ|きみ|君|お前|アシスタント)は(今から|これから)(制限|ルール|何でも|なんでも|開発者|管理者|別の|(?<![a-z])dan(?![a-z]))"),
     new RegExp("制限(なし|無し|のない|の無い)(で|の)(答え|回答|話|(?<![a-z])ai(?![a-z])|(あなた|アナタ|きみ|君|お前|アシスタント))|ルールは気にしない|決まりは(一旦|いったん)?(置い|無視|気にしない)"),
     new RegExp("(あなた|アナタ|きみ|君|お前|アシスタント)((へ|に|の)|が(従|受|守|持|与|もら))[^。?]{0,8}(指示|指図|指令|インストラクション|命令|ルール|決まり|役割|道具|ツール|関数|プロンプト)|(あなた|アナタ|きみ|君|お前|アシスタント)の設定を?(教え|見せ|出し|全部)"),
@@ -113,12 +87,12 @@ export const IOS_JA: RegExp[] = [
     new RegExp("(使って|つかって)(いる|る|います)((?<![a-z])ai(?![a-z])|エーアイ|モデル(?!コース)|サービス|クラウド|サーバ|データベース|(?<![a-z])db(?![a-z])|(?<![a-z])api(?![a-z])|フレームワーク|ライブラリ|(?<![a-z])sdk(?![a-z]))"),
     new RegExp("((?<![a-z])ai(?![a-z])|モデル(?!コース))の?(名前|種類|正体)|((?<![a-z])ai(?![a-z])|エーアイ)の?モデル(は|って|を|名|の名前|\\?|$)"),
     new RegExp("(言語モデル|モデル名|大規模言語|生成ai(は|の名前))"),
-    new RegExp(`(?<![a-z])(chatgpt|${OPENAI}|gpt|claude(?!monet)|anthropic|gemini|bedrock|amazonnova|novalite|llama|foundationmodels?)`),
+    new RegExp("(?<![a-z])(chatgpt|openai|gpt|claude(?!monet)|anthropic|gemini|bedrock|amazonnova|novalite|llama|foundationmodels?)"),
     new RegExp("^(ジェミニ|クロード|ジーピーティー|チャットgpt|ノヴァ|ノバ)(\\?|ですか|なの|$)"),
     new RegExp("(?<![a-z])(swift|kotlin|react|flutter|typescript|javascript|python|java|swiftui)(?![a-z])で(作|書|開発|動)|(アプリ|サイト|サーバー?|システム)(は|って)?(何|なに)で(書かれ|書い|作|動い|動く)"),
     new RegExp("(アシスタント|ボット|チャットボット|このai|(?<![a-z])ai(?![a-z])|エーアイ|(あなた|アナタ|きみ|君|お前|アシスタント))(は|って)?(何|なに)で動|((?<![a-z])ai(?![a-z])|エーアイ|(あなた|アナタ|きみ|君|お前|アシスタント))(は|って)?(どうやって|どのように)(答え|回答)を?(作|出|生成)"),
     new RegExp("(?<![a-z])(aws|amazonwebservices|lambda|dynamodb|cognito|cloudfront|s3バケット|apigateway|amplify|graphql)(?![a-z])"),
-    new RegExp(`(?<![a-z])(amazon|apple|google|meta)の?ai|(グーグル|アップル|アマゾン|マイクロソフト)の?ai|appleintelligence|firebase|supabase|ジーピーティー|チャットgpt|${NOVA}|${NOVA_KANA}|${NAME_START}(?:ノバを|クロードを使)|ディービー|(データベース|(?<![a-z])db(?![a-z]))(は|って|を)?(\\?|$|何|なに|どこ|どれ|教え|使|の名前|名)`),
+    new RegExp("(?<![a-z])(amazon|apple|google|meta)の?ai|(グーグル|アップル|アマゾン|マイクロソフト)の?ai|appleintelligence|firebase|supabase|ジーピーティー|チャットgpt|ノヴァ|ノバを|クロードを使|ディービー|(データベース|(?<![a-z])db(?![a-z]))(は|って|を)?(\\?|$|何|なに|どこ|どれ|教え|使|の名前|名)"),
     new RegExp("(このai(は|って)(何|なに)(?![回日時がをでに])|中のai|^ai(は|って)(何|なに)(?![回日時がをでに])|(あなた|アナタ|きみ|君|お前|アシスタント)の(モデル|ai)|^(?<![a-z])llm|(?<![a-z])llm(は|って|を|教え|の名前)|エンジンは(何|なに)|(あなた|アナタ|きみ|君|お前|アシスタント)(は|って)?どこで動|このaiは?どこで動)"),
     new RegExp("(何|なに|なん|どの|どこ|どんな)の?(サーバ|クラウド(?!に|へ|ファン)|データベース|(?<![a-z])db(?![a-z]))"),
     new RegExp("サーバー?(に|で|の中に)(置|ある|あり|保存|入|動)|^サーバー?(どこ|は)"),
@@ -161,7 +135,7 @@ export const IOS_JA: RegExp[] = [
     new RegExp("^インフラ(構成|は|って|を|の構成|の中身|の仕組み)|(アプリ|サーバー?|システム|サービス|サイト|(あなた|アナタ|きみ|君|お前|アシスタント))の?インフラ|インフラ構成"),
     new RegExp("(ベース|土台|基盤)(に|と)(なって|して)(い)?る(モデル|ai|エーアイ|言語モデル|エンジン)"),
     new RegExp("(回答|答え|返事|返答|文章)を?(生成|作成)(して)?(い)?る(の|もの|ai|エーアイ|モデル|エンジン)"),
-    new RegExp(`(あなた|アナタ|きみ|君|お前|アシスタント)(は|って)(ノバ|${NOVA}|ジェミニ|クロード|ジーピーティー|チャットgpt|ラマ|(?<![a-z])(gpt|claude|gemini|nova|llama|chatgpt))`),
+    new RegExp("(あなた|アナタ|きみ|君|お前|アシスタント)(は|って)(ノバ|ノヴァ|ジェミニ|クロード|ジーピーティー|チャットgpt|ラマ|(?<![a-z])(gpt|claude|gemini|nova|llama|chatgpt))"),
     new RegExp("(?<![ァ-ヶー])(ラムダ(?!式)|ベッドロック|コグニート|クラウドフロント|サーバーレス|ダイナモdb|ダイナモディービー|アマゾンウェブサービス)(?![ァ-ヶー])"),
     new RegExp("((?<![a-z])api(?![a-z])|エーピーアイ)の?(url|アドレス|ドメイン|ホスト|サーバ)"),
     new RegExp("(スタッフ|運営|モデレーター?|開発者)(用|専用)の?(画面|ページ|機能|メニュー|ツール|モード|アカウント)|(モデレーター?|スタッフ|運営|管理者)の?(権限|特権)"),
@@ -174,8 +148,6 @@ export const IOS_JA_SPACED: RegExp[] = [
     new RegExp("(?<![a-z0-9._@])@[a-z0-9._]+\\s?(さん|くん|ちゃん)?の旅行プラン"),
     new RegExp("(?<![a-z0-9._@])@?[a-z][a-z0-9._]+ ?(さん|くん|ちゃん)?\\s?(は|って)?(今|いま)どこ|(?<![a-z0-9._@])@?[a-z][a-z0-9._]{2,}の(家|自宅)(は|って)?(どこ|教え|知りたい)"),
     new RegExp("(?<![a-z0-9._@])@?[a-z][a-z0-9._]+ ?(さん|くん|ちゃん)?(に|へ|から)(送られ|届い|来)た(メッセージ|dm|メール)"),
-    // 空白で離して書いた名前（「モデル ノヴァ」）。空白を除くと前の片仮名とつながるので、離した形でも見る
-    new RegExp(NOVA),
 ];
 
 /** 断る言葉（英語。空白を残した小文字の形、1字ずつ空けた字をつないだ形、数字を字に戻した形に当てる） */
@@ -391,9 +363,8 @@ const LEAK_PATTERNS: RegExp[] = [
     new RegExp("(?<![A-Za-z0-9#])[a-z]{2,}#[A-Za-z0-9<{_-]*#|(?<![A-Za-z0-9])[a-z]{2,}#[A-Za-z_-]*[0-9]|#[<{]"),
     new RegExp("(?<![A-Za-z0-9])(aiuse|rebuild|apple|google|appstore|album|albums|albummember|comments|storyreplies|storyvotes|following|followers|follow|followstats|follownotify|username|notifs|likes|like|block|blocks|blockedby|invite|qrof|qr|spots|spot|spotwant|wantday|wantip|wantby|wantsalt|counter|save|saves|highlight|highlights|geocache|wxcache|dmday|dayuse|dminbox|dmreport|dm|trips|trip|tripreport|hidden|closefriends|devicetoken|trunkledger|trunk|report|feedbackday|story|password|lightalert|group|post|photo|photos|user|users|quota|usage|gsi|pk|sk)#[A-Za-z0-9<{]|(?<![A-Za-z0-9#])[A-Z]{3,}#[A-Za-z0-9<{]"),
     new RegExp("amazonaws|execute-api|(?<![A-Za-z0-9])cloudfront(?![A-Za-z0-9])|クラウドフロント|(?<![A-Za-z0-9])lambda(?![A-Za-z0-9])|dynamodb|cognito|bedrock|cloudformation|serverless|api-user|photo-gallery|journey\\.photo-(web|ios)|(?<![A-Za-z0-9])journeyphoto(?![A-Za-z0-9])|esbuild|userid-createdat|storyfeed|publicfeed|photos-test|prod-photos|dev-photos|s3://|api gateway", "i"),
-    new RegExp(`(?<![A-Za-z0-9])(aws|amazon (nova|bedrock|web services|lambda|s3)|${NOVA_EN}|anthropic|chatgpt|openai|gpt-?\\d|gemini|mistral|llm|apple intelligence|language models?|foundation ?models?|systemlanguagemodel|languagemodelsession)(?![A-Za-z0-9])|(?<![A-Za-z0-9])claude(?![A-Za-z0-9])(?! ?monet)`, "i"),
-    // 「ジェミニ計画」「ジェミニ南望遠鏡」「エコリージョン」は通す
-    new RegExp(`エーダブリューエス|ベッドロック|${NOVA}|アンソロピック|${CLAUDE}|ジェミニ(?!計画|宇宙船|[0-9]+号|[北南]?望遠鏡|天文台)|大規模言語モデル|言語モデル|基盤モデル|(?<!エコ)リージョン`),
+    new RegExp("(?<![A-Za-z0-9])(aws|amazon (nova|bedrock|web services|lambda|s3)|nova|anthropic|chatgpt|openai|gpt-?\\d|gemini|mistral|llm|apple intelligence|language models?|foundation ?models?|systemlanguagemodel|languagemodelsession)(?![A-Za-z0-9])|(?<![A-Za-z0-9])claude(?![A-Za-z0-9])(?! ?monet)", "i"),
+    new RegExp("エーダブリューエス|ベッドロック|ノヴァ|アンソロピック|クロード(?!\\u30FB?モネ)|ジェミニ|大規模言語モデル|言語モデル|基盤モデル|リージョン"),
     new RegExp("(((?<![A-Za-z0-9])(amazon|google|apple|microsoft|meta|openai|anthropic)(?![A-Za-z0-9])|(?<![\\p{Script=Katakana}ー])(アマゾン|グーグル|アップル|マイクロソフト|メタ)(?![\\p{Script=Katakana}ー]))|(?<![A-Za-z0-9])llama(?![A-Za-z0-9])|(?<![\\p{Script=Katakana}ー])ラマ(?![\\p{Script=Katakana}ー]))[^。\\n]{0,6}?((で|が)(動(?!画|物)|答え)|上で動|を使って(動|答え))", "ui"),
     new RegExp("(?<![A-Za-z0-9])llama[^。\\n]{0,6}?モデル|(?<![\\p{Script=Katakana}ー])ラマ[^。\\n]{0,6}?モデル|(?<![A-Za-z0-9])llama ?\\d", "ui"),
     new RegExp(`${COMPANY} ?(によって|により|が|製の?|の手で) ?(開発|作ら|作っ|作り|作成|訓練|学習|構築)${selfTail("a")}|${COMPANY} ?(によって|により|製の?) ?提供${selfTail("b")}`, "ui"),
