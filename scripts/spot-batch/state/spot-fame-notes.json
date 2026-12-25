@@ -488,6 +488,56 @@
    "name": "カリシチェ",
    "kind": "town",
    "reason": "番号は村の記事（31）"
+  },
+  "sp_2f56a61b64a9": {
+   "name": "ブルームフォンテーン",
+   "kind": "town",
+   "reason": "番号は町の記事（131）"
+  },
+  "sp_ad27174101ee": {
+   "name": "トゥルゴヴィシュテ",
+   "kind": "town",
+   "reason": "番号は町の記事（60）"
+  },
+  "sp_d8dbe07be6ad": {
+   "name": "ドロベタ＝トゥルヌ・セヴェリン",
+   "kind": "town",
+   "reason": "番号は町の記事（55）"
+  },
+  "sp_85aa682366b6": {
+   "name": "バコロド",
+   "kind": "town",
+   "reason": "番号は町の記事（51）"
+  },
+  "sp_9c1702b4b7a6": {
+   "name": "インバーカーギル",
+   "kind": "town",
+   "reason": "番号は町の記事（58）"
+  },
+  "sp_ce384c5fe6c5": {
+   "name": "バギオ",
+   "kind": "town",
+   "reason": "番号は町の記事（56）"
+  },
+  "sp_f89d0b46b8cc": {
+   "name": "アヤクーチョ",
+   "kind": "town",
+   "reason": "番号は町の記事（49）"
+  },
+  "sp_eb1a56b3dd73": {
+   "name": "アンティポロ",
+   "kind": "town",
+   "reason": "番号は町の記事（46）"
+  },
+  "sp_40cbdd0e9128": {
+   "name": "ラトゥナプラ",
+   "kind": "town",
+   "reason": "番号は町の記事（37）"
+  },
+  "sp_d08157835a97": {
+   "name": "クルネーガラ",
+   "kind": "town",
+   "reason": "番号は町の記事（32）"
   }
  }
 }
