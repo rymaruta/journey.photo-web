@@ -974,6 +974,16 @@
    "name": "モンテカルロ",
    "kind": "town",
    "reason": "町（地区）そのものの行"
+  },
+  "sp_d0c9296d9b5f": {
+   "name": "プリスカ",
+   "kind": "town",
+   "reason": "町の記事（49）"
+  },
+  "sp_01131fe40ca2": {
+   "name": "旺角",
+   "kind": "town",
+   "reason": "地区の記事（26）"
   }
  }
 }
