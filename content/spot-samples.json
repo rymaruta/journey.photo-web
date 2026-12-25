@@ -282,25 +282,6 @@
       }
     ]
   },
-  "sp_003466008987": {
-    "slug": "focsani",
-    "name": "フォクシャニ",
-    "samples": [
-      {
-        "file": "File:Focşani March 2001.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Foc%C5%9Fani_March_2001.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Foc%C5%9Fani_March_2001.jpg/1280px-Foc%C5%9Fani_March_2001.jpg",
-        "author": "Felix O",
-        "license": "CC BY-SA 2.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-        "dateTimeOriginal": "2010-01-04 21:35:23",
-        "licenseCode": "cc-by-sa-2.0",
-        "width": 1280,
-        "height": 835,
-        "pickedBy": "visual-review"
-      }
-    ]
-  },
   "sp_003d6005eaaf": {
     "slug": "phutthamonthon",
     "name": "プッタモントン",
@@ -96795,25 +96776,6 @@
         "dateTimeOriginal": "2019-05-04 07:39:02",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
-      }
-    ]
-  },
-  "sp_40cbdd0e9128": {
-    "slug": "ratnapura",
-    "name": "ラトゥナプラ",
-    "samples": [
-      {
-        "file": "File:Rising of sun over the abandon railway bridge in Ratnapura.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Rising_of_sun_over_the_abandon_railway_bridge_in_Ratnapura.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Rising_of_sun_over_the_abandon_railway_bridge_in_Ratnapura.jpg/1280px-Rising_of_sun_over_the_abandon_railway_bridge_in_Ratnapura.jpg",
-        "author": "Chamara",
-        "license": "CC BY-SA 4.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "2014-05-28",
-        "licenseCode": "cc-by-sa-4.0",
-        "width": 1280,
-        "height": 848,
-        "pickedBy": "visual-review"
       }
     ]
   },
