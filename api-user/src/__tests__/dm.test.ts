@@ -2030,3 +2030,129 @@ describe("写真を送る（photoId・札 #541・2026-11-11）", () => {
         expect(Object.keys(b.items[0]).sort()).toEqual(["from", "id", "mine", "t", "text"]);
     });
 });
+
+describe("旅行プランを送る（tripPlanId・札 journey.photo-ios#877・2026-12-25）", () => {
+    const PLAN = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+    const tripRow = (o: Row = {}) => ({
+        id: `trip#${PLAN}`, planId: PLAN, ownerId: ME, title: "弘前の桜旅", startDate: "2027-04-20", endDate: "2027-04-22",
+        days: [
+            { date: "2027-04-20", items: [{ kind: "spot", spotId: "秘密のスポット名", note: SECRET }, { kind: "location", slug: "hirosaki-castle" }] },
+            { items: [{ kind: "spot", spotId: "s2" }] },
+        ],
+        visibility: "shared", memberIds: [ME, PEER], rev: 3, createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z", ...o,
+    });
+    const accepted = () => {
+        rows[KEY] = convRow([msg(PEER, "a", "2026-11-09T00:00:01.000Z")]);
+        rows[`dminbox#${ME}`] = boxRow(ME, { [CONV]: entry(PEER) });
+        rows[`dminbox#${PEER}`] = boxRow(PEER, { [CONV]: entry(ME) });
+    };
+    const read = async (uid = ME) => bodyOf(await invoke(handler, ev("GET /dm/{id}", uid, { id: CONV })));
+    const sendTo = (text: string, extra: Record<string, unknown> = {}) =>
+        invoke(handler, ev("POST /dm/{id}/messages", ME, { id: CONV, body: { text, tripPlanId: PLAN, ...extra } }));
+    beforeEach(() => { rows[`trip#${PLAN}`] = tripRow(); follows(PEER, ME); });
+
+    it("🔴 ①仲間は送れる。本体は tripPlanId、プランだけの通は本文「旅行プランを送りました」（古いアプリ向け）", async () => {
+        accepted();
+        const r = await sendTo("");
+        expect(r.statusCode).toBe(200);
+        expect(bodyOf(r).message).toMatchObject({ text: "旅行プランを送りました", tripPlanId: PLAN });
+        const stored = (convWrites().at(-1)!.input.ExpressionAttributeValues as Record<string, { tripPlanId?: string; text: string }[]>)[":new"][0];
+        expect(stored).toMatchObject({ text: "", tripPlanId: PLAN });
+        expect(entryWrites(PEER).at(-1)!.input.ExpressionAttributeValues[":x"]).toBe("旅行プランを送りました");
+        // 文を添えれば、文はそのまま
+        expect(bodyOf(await sendTo("この旅行どう？")).message).toMatchObject({ text: "この旅行どう？", tripPlanId: PLAN });
+    });
+
+    it("🔴 ②仲間でない人・無いプランは送れない（同じ 404・何も書かない）", async () => {
+        accepted();
+        rows[`trip#${PLAN}`] = tripRow({ memberIds: [PEER, THIRD] });
+        const r = await sendTo("");
+        expect(r.statusCode).toBe(404);
+        expect(bodyOf(r).code).toBe("tripPlanNotFound");
+        delete rows[`trip#${PLAN}`];
+        expect(bodyOf(await sendTo("")).code).toBe("tripPlanNotFound");
+        expect(convWrites()).toHaveLength(0);
+    });
+
+    it("🔴 ③tripPlanId と photoId・ストーリーの引用の同時は断る・形の違う ID も 400", async () => {
+        accepted();
+        expect(bodyOf(await sendTo("", { photoId: "photo-1" })).code).toBe("badRequest");
+        expect(bodyOf(await sendTo("", { tripPlanId: "a#b" })).code).toBe("badRequest");
+        expect(bodyOf(await sendTo("", { tripPlanId: 5 })).code).toBe("badRequest");
+        expect((await sendDm({ me: ME, to: PEER, text: "x", tripPlanId: PLAN, via: "story", storyId: "s1", push: false, myName: "A" }) as { ok: boolean }).ok).toBe(false);
+        expect(convWrites()).toHaveLength(0);
+    });
+
+    it("承認前は、受け取る相手も仲間のプランだけ（相手が仲間でなければ requestTripPlan）", async () => {
+        const ok = await invoke(handler, ev("POST /dm", ME, { body: { to: PEER, text: "", tripPlanId: PLAN } }));
+        expect(ok.statusCode).toBe(200);
+        calls = [];
+        rows[`trip#${PLAN}`] = tripRow({ memberIds: [ME, THIRD] });
+        const r = await invoke(handler, ev("POST /dm", ME, { body: { to: PEER, text: "", tripPlanId: PLAN } }));
+        expect(r.statusCode).toBe(400);
+        expect(bodyOf(r).code).toBe("requestTripPlan");
+        expect(writes()).toHaveLength(0);
+    });
+
+    it("🔴 ④読む人が仲間なら live（題・日付・か所の数だけ）、仲間でなければ gone で中身が出ない", async () => {
+        accepted();
+        rows[KEY] = convRow([{ ...msg(ME, "", "2026-11-09T00:00:02.000Z", "m-trip-001"), tripPlanId: PLAN }]);
+        const b = await read(PEER);
+        expect(b.items[0]).toMatchObject({ text: "旅行プランを送りました", tripPlanId: PLAN, tripPlan: { id: PLAN, state: "live", title: "弘前の桜旅", start: "2027-04-20", end: "2027-04-22", places: 3 } });
+        expect(Object.keys(b.items[0].tripPlan).sort()).toEqual(["end", "id", "places", "start", "state", "title"]);
+        expect(JSON.stringify(b)).not.toContain(SECRET);
+        expect(JSON.stringify(b)).not.toContain("秘密のスポット名");
+        // 仲間から外れた → gone（id と state だけ）
+        rows[`trip#${PLAN}`] = tripRow({ memberIds: [ME] });
+        const gone = await read(PEER);
+        expect(gone.items[0].tripPlan).toEqual({ id: PLAN, state: "gone" });
+        expect((await read(ME)).items[0].tripPlan.state).toBe("live");
+        // 日付の無いプランは start/end を出さない
+        rows[`trip#${PLAN}`] = tripRow({ startDate: undefined, endDate: undefined, days: [] });
+        expect((await read(ME)).items[0].tripPlan).toEqual({ id: PLAN, state: "live", title: "弘前の桜旅", places: 0 });
+    });
+
+    it("🔴 ⑤読めなかったら gone（投げない）", async () => {
+        accepted();
+        rows[KEY] = convRow([{ ...msg(ME, "", "2026-11-09T00:00:02.000Z", "m-trip-001"), tripPlanId: PLAN }]);
+        const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+        const base = mockSend.getMockImplementation()!;
+        mockSend.mockImplementation(async (c: { constructor: { name: string }; input: Record<string, any> }) => {   // eslint-disable-line @typescript-eslint/no-explicit-any
+            if (c.constructor.name === "GetCommand" && c.input.Key.id === `trip#${PLAN}`) throw Object.assign(new Error("boom"), { name: "ProvisionedThroughputExceededException" });
+            return base(c);
+        });
+        const r = await invoke(handler, ev("GET /dm/{id}", ME, { id: CONV }));
+        spy.mockRestore();
+        expect(r.statusCode).toBe(200);
+        expect(bodyOf(r).items[0].tripPlan).toEqual({ id: PLAN, state: "gone" });
+    });
+
+    it("🔴 ⑥1回の読みで引くプランは上限まで（新しい方から）・上限を越えた古い通は札なし", async () => {
+        accepted();
+        const { TRIP_QUOTE_MAX } = await import("../dmTripQuote");
+        const ids = Array.from({ length: TRIP_QUOTE_MAX + 3 }, (_, i) => `bbbbbbbb-0000-4000-8000-${String(i).padStart(12, "0")}`);
+        for (const id of ids) rows[`trip#${id}`] = tripRow({ planId: id });
+        rows[KEY] = convRow(ids.map((id, i) => ({ ...msg(ME, "", `2026-11-09T00:01:${String(i).padStart(2, "0")}.000Z`, `m-trip-${String(i).padStart(3, "0")}`), tripPlanId: id })));
+        calls = [];
+        const b = await read(ME);
+        expect(calls.filter((c) => c.cmd === "GetCommand" && String(c.input.Key.id).startsWith("trip#"))).toHaveLength(TRIP_QUOTE_MAX);
+        expect(b.items[0].tripPlan, "上限を越えた古い通に gone を付けている").toBeUndefined();
+        expect(b.items.at(-1).tripPlan.state).toBe("live");
+    });
+
+    it("🔴 ⑦プランが消えたら gone（送った人にも）", async () => {
+        accepted();
+        rows[KEY] = convRow([{ ...msg(ME, "", "2026-11-09T00:00:02.000Z", "m-trip-001"), tripPlanId: PLAN }]);
+        delete rows[`trip#${PLAN}`];
+        expect((await read(ME)).items[0].tripPlan).toEqual({ id: PLAN, state: "gone" });
+        expect((await read(PEER)).items[0].tripPlan).toEqual({ id: PLAN, state: "gone" });
+    });
+
+    it("tripPlanId の無い通には tripPlan を付けず、プランを読みに行かない", async () => {
+        accepted();
+        calls = [];
+        const b = await read(ME);
+        expect(b.items[0].tripPlan).toBeUndefined();
+        expect(calls.some((c) => c.cmd === "GetCommand" && String(c.input.Key?.id).startsWith("trip#"))).toBe(false);
+    });
+});
