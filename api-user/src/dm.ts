@@ -18,6 +18,8 @@ import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 import { isDeletedProfile } from "./types";
 import { storyQuotesFor, type StoryQuote } from "./dmStoryQuote";
 import { photoQuotesFor, type PhotoQuote } from "./dmPhotoQuote";
+import { tripPlanQuotesFor, type TripPlanQuote } from "./dmTripQuote";
+import { readSharedTrip, isTripMember, isPlanId, type SharedTrip } from "./tripPlans";
 import { readVisiblePhoto, isPhotoId } from "./photoVisibility";
 import {
     DM_CONVS_MAX, DM_REQUESTS_MAX, DM_INBOX_HARD_MAX, DM_DECLINED_MAX, slotCounts,
@@ -74,11 +76,17 @@ const USERS_TABLE = requireEnv("USERS_TABLE");
  * `photoId` は送った写真（2026-11-11 から・札 #541）。**写真だけの通は `text` が空**——API に出すときは
  * 古いアプリのために `text` を「写真を送りました」で埋め、`photoOnly: true` を添える（`shapeMessage`）。
  * 新しい GSI・表は作らない（会話の本体の1通に欄を1つ足すだけ）。
+ *
+ * `tripPlanId` は送った旅行プラン（2026-12-25 から・札 #877）。**プランだけの通は `text` が空でもよい**——API に出すときは
+ * 古いアプリのために `text` を「旅行プランを送りました」で埋める。**写真・ストーリーの引用とは同時に持たない**。
+ * 新しい表・GSI は作らず、1通に欄を1つ足すだけ。
  */
-export type DmMessage = { id: string; from: string; text: string; t: string; via?: "story"; storyId?: string; photoId?: string };
+export type DmMessage = { id: string; from: string; text: string; t: string; via?: "story"; storyId?: string; photoId?: string; tripPlanId?: string };
 
 /** 写真だけの通の、抜粋と古いアプリ向けの本文（文字の無い吹き出しを出させない） */
 export const DM_PHOTO_TEXT = "写真を送りました";
+/** プランだけの通の、抜粋と古いアプリ向けの本文 */
+export const DM_TRIP_PLAN_TEXT = "旅行プランを送りました";
 
 type ConvState = "inbox" | "request";
 
@@ -335,6 +343,8 @@ export type SendInput = {
     storyId?: string;
     /** 送る写真（2026-11-11・札 #541）。送る人に見せてよい写真だけ（`photoVisibility.ts`）。文字は無くてよい */
     photoId?: unknown;
+    /** 送る旅行プラン（2026-12-25・札 #877）。送る人がそのプランの仲間のときだけ。写真・ストーリーの引用とは同時に送れない */
+    tripPlanId?: unknown;
     /** 端末への知らせを送るか。ストーリー返信の写しは送らない（返信の通知が別に出る） */
     push: boolean;
     myName: string;
@@ -359,6 +369,8 @@ const REQUEST_LIMITED = `承認されるまでは${DM_REQUEST_MAX}通までで�
  * 承認前の歯止めは「3通まで・URL 不可」。理由コードと文面は相手との関係で変えない。文は iOS の `DMText.refusal` と同じ
  */
 const PHOTO_REFUSED = "承認されるまでは、相手の写真のほかは送れません";
+/** 承認前に送れる旅行プランは、**受け取る相手も仲間のプランだけ**（札 #877。知らない人へプランの存在を知らせる口を作らない） */
+const TRIP_PLAN_REFUSED = "承認されるまでは、旅行プランは送れません";
 
 /**
  * 承認前（リクエストの段階）でも添付してよい写真か（2026-12-12 判断・札 #883）。
@@ -387,7 +399,11 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
     // 写真は ID の形だけ先に見る（見せてよいかは下で読む）。**欄があって形が違えば断る**（黙って文字だけにしない）
     const photoId = inp.photoId === undefined || inp.photoId === null ? undefined : isPhotoId(inp.photoId) ? inp.photoId : null;
     if (photoId === null) return fail(400, "不正なリクエスト", "badRequest");
-    if (!text && !photoId) return fail(400, "メッセージを入力してください", "empty");
+    // 旅行プラン（札 #877）も同じく、**欄があって形が違えば断る**。写真・ストーリーの引用とは同時に持てない
+    const tripPlanId = inp.tripPlanId === undefined || inp.tripPlanId === null ? undefined : isPlanId(inp.tripPlanId) ? inp.tripPlanId : null;
+    if (tripPlanId === null) return fail(400, "不正なリクエスト", "badRequest");
+    if (tripPlanId && (photoId || inp.via || inp.storyId)) return fail(400, "不正なリクエスト", "badRequest");
+    if (!text && !photoId && !tripPlanId) return fail(400, "メッセージを入力してください", "empty");
     // ひどい言葉は送らない（App Store 1.2・`contentFilter.ts`）。ストーリー返信の写しも同じ門を通る
     const matched = text ? findBlockedText(text) : null;
     if (matched !== null) return { ...fail(400, CONTENT_REJECTED_MESSAGE, CONTENT_REJECTED_CODE), matched };
@@ -418,6 +434,7 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
         ...(inp.via ? { via: inp.via } : {}),
         ...(inp.via === "story" && typeof inp.storyId === "string" && inp.storyId ? { storyId: inp.storyId } : {}),
         ...(photoId ? { photoId } : {}),
+        ...(tripPlanId ? { tripPlanId } : {}),
     };
 
     let followsRecipient: boolean | null = null;   // 自分が相手をフォローしているか（門）
@@ -438,6 +455,10 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
         photoChecked = true;
         return true;
     };
+
+    // 旅行プランの仲間かは1回だけ読む（やり直しの度に読まない）。承認前の判定（相手も仲間か）もこの1行で見る
+    let tripRow: SharedTrip | null | undefined;
+    const readTrip = async () => (tripRow ??= await readSharedTrip(tripPlanId!, true));
 
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
         if (attempt === WRITE_RETRIES) return fail(409, "混み合っています。もう一度お試しください", "busy");
@@ -475,6 +496,7 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
             direct = autoInbox;
             if (containsUrl(text)) return fail(400, URL_REFUSED, "requestUrl");
             if (!await requestPhotoOk()) return fail(400, PHOTO_REFUSED, "requestPhoto");
+            if (tripPlanId && !isTripMember(await readTrip(), to)) return fail(400, TRIP_PLAN_REFUSED, "requestTripPlan");
             // 断られたあとの再送でも、送った通数は戻らない（`dec_<送り主>`・直行の相手が消した場合も同じ）
             const prior = theirBox.declined[me] ?? 0;
             if (prior >= DM_REQUEST_MAX) return fail(429, REQUEST_LIMITED, "requestLimit");
@@ -484,6 +506,7 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
             if (conv.initiator === me) {
                 if (containsUrl(text)) return fail(400, URL_REFUSED, "requestUrl");
                 if (!await requestPhotoOk()) return fail(400, PHOTO_REFUSED, "requestPhoto");
+                if (tripPlanId && !isTripMember(await readTrip(), to)) return fail(400, TRIP_PLAN_REFUSED, "requestTripPlan");
                 if (conv.reqCount >= DM_REQUEST_MAX) return fail(429, REQUEST_LIMITED, "requestLimit");
                 nextState = "request";
                 bumpReq = true;
@@ -504,6 +527,10 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
             if (!await readVisiblePhoto(photoId, me)) return fail(404, "写真が見つかりません", "photoNotFound");
             photoChecked = true;
         }
+        // 旅行プランは**送る人がそのプランの仲間のときだけ**（札 #877）。仲間でない・無いプランは、同じ 404
+        // （プランが在るかを教えない）。再送の判定（上の `stored`）の後に読む理由は写真と同じ。
+        // 受け取る人に見せるかは、読むたびに `dmTripQuote.ts` が受け取る人の目で決め直す
+        if (tripPlanId && !isTripMember(await readTrip(), me)) return fail(404, "プランが見つかりません", "tripPlanNotFound");
 
         // 相手の枠（リクエストは別枠）。**書く前に断る**（本体が入ってから 409 にしない）
         const theirStateNow: DmEntryState = nextState === "request" && !direct ? "request" : "inbox";
@@ -615,7 +642,7 @@ async function isCloseFriendOf(owner: string, who: string): Promise<boolean> {
 }
 
 /** 受信箱の行に出す抜粋（写真だけの通は「写真を送りました」・改行は空白） */
-const excerptOf = (m: DmMessage) => truncate((m.text || DM_PHOTO_TEXT).replace(/\s+/g, " "), DM_EXCERPT_MAX);
+const excerptOf = (m: DmMessage) => truncate((m.text || (m.tripPlanId ? DM_TRIP_PLAN_TEXT : DM_PHOTO_TEXT)).replace(/\s+/g, " "), DM_EXCERPT_MAX);
 
 /** 1日の歯止めを原子的に1つ進める。上限なら false（何も進まない） */
 async function reserveDaily(uid: string, isNewConv: boolean): Promise<boolean> {
@@ -743,16 +770,19 @@ const okJson = (body: unknown) => json(200, body, NO_STORE);
  */
 const shapeMessage = (
     m: DmMessage, me: string, quotes?: ReadonlyMap<string, StoryQuote>, photos?: ReadonlyMap<string, PhotoQuote>,
+    trips?: ReadonlyMap<string, TripPlanQuote>,
 ) => ({
     id: m.id, from: m.from, mine: m.from === me,
     // 写真だけの通は、古いアプリに空の吹き出しを出させないよう本文を埋め、新しいアプリには `photoOnly` で知らせる
-    text: m.text || (m.photoId ? DM_PHOTO_TEXT : m.text),
+    text: m.text || (m.photoId ? DM_PHOTO_TEXT : m.tripPlanId ? DM_TRIP_PLAN_TEXT : m.text),
     t: m.t, ...(m.via ? { via: m.via } : {}),
     ...(m.storyId ? { storyId: m.storyId } : {}),
     ...(m.storyId && quotes?.get(m.storyId) ? { story: quotes.get(m.storyId) } : {}),
     ...(m.photoId ? { photoId: m.photoId } : {}),
     ...(m.photoId && !m.text ? { photoOnly: true } : {}),
     ...(m.photoId && photos?.get(m.photoId) ? { photo: photos.get(m.photoId) } : {}),
+    ...(m.tripPlanId ? { tripPlanId: m.tripPlanId } : {}),
+    ...(m.tripPlanId && trips?.get(m.tripPlanId) ? { tripPlan: trips.get(m.tripPlanId) } : {}),
 });
 
 // ---------------------------------------------------------------------------
@@ -812,13 +842,15 @@ async function getConversation(uid: string, convId: string | undefined, sinceRaw
     // 差分（since より後の通）だけでは、消えた1通を相手の画面が知れない（2026-11-12・送信取り消し）
     const full = !!since && !!conv.unsentAt && conv.unsentAt > since;
     const items = since && !full ? visible.filter((m) => m.t > since) : visible;
-    const [peers, quotes, photos] = await Promise.all([
+    const [peers, quotes, photos, trips] = await Promise.all([
         peerInfos([peer]),
         // 返す通のうち、ストーリーへの返信から写した通だけ（無ければ読みに行かない）
         // 紹介した写真の門は、上で読んだ見る人のブロック一覧をそのまま使う（読み直さない）
         storyQuotesFor(uid, [pair.lo, pair.hi], items.flatMap((m) => (m.storyId ? [m.storyId] : [])), hidden),
         // 送った写真の札（読む人の目で見せてよいか決め直す・無ければ読みに行かない）
         photoQuotesFor(uid, items.flatMap((m) => (m.photoId ? [m.photoId] : []))),
+        // 送った旅行プランの札（読む人が今も仲間かで決め直す・札 #877）
+        tripPlanQuotesFor(uid, items.flatMap((m) => (m.tripPlanId ? [m.tripPlanId] : []))),
     ]);
     const p = peers.get(peer) ?? fallbackPeer();
     const initiatorIsMe = conv.initiator === uid;
@@ -834,7 +866,7 @@ async function getConversation(uid: string, convId: string | undefined, sinceRaw
         ...(remaining !== undefined ? { requestRemaining: remaining } : {}),
         t: conv.updatedAt,
         ...(full ? { full: true } : {}),
-        items: items.map((m) => shapeMessage(m, uid, quotes, photos)),
+        items: items.map((m) => shapeMessage(m, uid, quotes, photos, trips)),
     });
 }
 
@@ -1009,7 +1041,7 @@ async function removeAllRequests(uid: string) {
     return okJson({ ok: true, removed });
 }
 
-type ReportCopy = { id: string; from?: string; text?: string; t: string; photoId?: string };
+type ReportCopy = { id: string; from?: string; text?: string; t: string; photoId?: string; tripPlanId?: string };
 /** 押し直しで写しを重ねたときの上限（1行 400KB を守る。500字×100通でも 150KB） */
 export const DM_REPORT_KEEP_MAX = 100;
 
@@ -1030,7 +1062,7 @@ async function reportConversation(uid: string, convId: string | undefined, body:
     const prev = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: dmReportKey(convId!, uid) }, ConsistentRead: true }));
     const kept = Array.isArray(prev.Item?.messages) ? (prev.Item!.messages as { id?: unknown; t?: unknown }[])
         .filter((m): m is ReportCopy => typeof m?.id === "string" && typeof m?.t === "string") : [];
-    const fresh: ReportCopy[] = last.map((m) => ({ id: m.id, from: m.from, text: m.text, t: m.t, ...(m.photoId ? { photoId: m.photoId } : {}) }));
+    const fresh: ReportCopy[] = last.map((m) => ({ id: m.id, from: m.from, text: m.text, t: m.t, ...(m.photoId ? { photoId: m.photoId } : {}), ...(m.tripPlanId ? { tripPlanId: m.tripPlanId } : {}) }));
     const byId = new Map<string, ReportCopy>(kept.map((m) => [m.id, m]));
     for (const m of fresh) byId.set(m.id, m);
     const messages = [...byId.values()].sort((a, b) => a.t.localeCompare(b.t)).slice(-DM_REPORT_KEEP_MAX);
@@ -1358,7 +1390,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         if (route === "POST /dm") {
             return sendResult(await sendDm({
                 me: uid, to: String(body.to ?? ""), text: body.text, id: typeof body.id === "string" ? body.id : undefined,
-                photoId: body.photoId, push: true, myName,
+                photoId: body.photoId, tripPlanId: body.tripPlanId, push: true, myName,
             }));
         }
         if (route === "POST /dm/{id}/messages" && body.unsend !== undefined) {
@@ -1371,7 +1403,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             if (!pair || (uid !== pair.lo && uid !== pair.hi)) return jsonError(404, "会話が見つかりません", "notFound");
             return sendResult(await sendDm({
                 me: uid, to: uid === pair.lo ? pair.hi : pair.lo, text: body.text, id: typeof body.id === "string" ? body.id : undefined,
-                photoId: body.photoId, push: true, myName,
+                photoId: body.photoId, tripPlanId: body.tripPlanId, push: true, myName,
             }));
         }
         return jsonError(404, "見つかりません");
