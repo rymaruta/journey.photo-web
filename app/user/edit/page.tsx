@@ -23,6 +23,7 @@ import { toDateInputValue, mergeDate, todayForDateInput, PHOTO_DATE_MIN } from "
 import { formatStoredDateTime } from "../../../lib/utils/photoDate";
 import { changedFields, keepEdited } from "../../../lib/utils/changedFields";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
+import { useSignedOutNotice } from "../../../lib/hooks/useSignedOutNotice";
 import { useEscapeKey } from "../../../lib/hooks/useEscapeKey";
 import { useFocusTrap } from "../../../lib/hooks/useFocusTrap";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
@@ -576,21 +577,7 @@ function EditContent() {
     // 送り返さない代わりに、保存できないことを下で伝える
     const gate = useMemberGate(dirty);
 
-    // **ログインが切れたことを伝える。** 送り返さないぶん、黙っていると
-    // 「保存する」を押しても失敗し続ける画面に取り残される。
-    // 一度だけ出す（描画のたびに出すと読めない）
-    const toldSignedOut = useRef(false);
-    useEffect(() => {
-        // **ログインし直したら札を下ろす。** 下ろさないと「切れる →
-        // ログインし直す → また切れる」の二度目が無言になる
-        if (gate === "ok") { toldSignedOut.current = false; return; }
-        if (gate !== "anonymous" || !dirty) { return; }
-        if (toldSignedOut.current) return;
-        toldSignedOut.current = true;
-        showToast(isJa
-            ? "ログインが切れました。この内容は保存できません。別のタブでログインし直してから、もう一度保存してください"
-            : "You are signed out. This can't be saved yet — sign in again in another tab, then save.", "error");
-    }, [gate, dirty, isJa, showToast]);
+    useSignedOutNotice(gate, dirty, locale);
 
     /**
      * **写真の差し替え。** 消して投稿し直さずに実体だけ入れ替える。

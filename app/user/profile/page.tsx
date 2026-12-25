@@ -23,6 +23,7 @@ import SongArtwork from "../../components/SongArtwork";
 import { SectionTitle } from "../../components/SectionHead";
 import { ROUTES } from "../../../lib/routes";
 import { useLoginRedirect } from "../../../lib/hooks/useLoginRedirect";
+import { useSignedOutNotice } from "../../../lib/hooks/useSignedOutNotice";
 import { publicImageUrl } from "@/lib/utils/seo";
 import SongSearchError from "../../components/SongSearchError";
 import SongFullLengthField from "./SongFullLengthField";
@@ -286,18 +287,8 @@ export default function ProfileEditPage() {
     // 送り方は `useLoginRedirect` に集めた
     useLoginRedirect(!loading && !isAuthenticated && !hasUnsavedWork);
 
-    // 留めたぶん、**保存できないことを言う**（`/user/edit` と同じ形）。
-    // 一度だけ出す（描画のたびに出すと読めない）
-    const toldSignedOut = useRef(false);
-    useEffect(() => {
-        // **ログインし直したら札を下ろす。** 下ろさないと二度目が無言になる
-        if (isAuthenticated) { toldSignedOut.current = false; return; }
-        if (loading || !hasUnsavedWork || toldSignedOut.current) return;
-        toldSignedOut.current = true;
-        showToast(locale === "en"
-            ? "You are signed out. This can't be saved yet — sign in again in another tab, then save."
-            : "ログインが切れました。この内容は保存できません。別のタブでログインし直してから、もう一度保存してください", "error");
-    }, [isAuthenticated, loading, hasUnsavedWork, locale, showToast]);
+    // 留めたぶん、**保存できないことを言う**（`/user/edit` と同じ）
+    useSignedOutNotice(loading ? "loading" : isAuthenticated ? "ok" : "anonymous", hasUnsavedWork, locale);
 
     /** `askBeforeLeaving` を、読み込みの応答から読むための写し（依存に入れると打鍵のたびに読み直す） */
     const dirtyRef = useRef(false);
