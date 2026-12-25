@@ -11,12 +11,15 @@ import { useToast } from "../../../lib/hooks/useToast";
 import { log } from "../../../lib/utils/log";
 import { ROUTES, loginWithNext } from "../../../lib/routes";
 import { useStoryArchive } from "../../../lib/hooks/useStoryArchive";
+import { useSignedOutNotice } from "../../../lib/hooks/useSignedOutNotice";
+import { useUnsavedWork } from "../../../lib/utils/unsavedWork";
 import { groupStories, storyDayLabel, type Story } from "@/lib/stories";
 import { HIGHLIGHT_TITLE_MAX, STORIES_PER_HIGHLIGHT, highlightRejection, type HighlightDetail } from "@/lib/highlights";
 import StoryTile from "../../components/stories/StoryTile";
 import StoryThumb from "../../components/stories/StoryThumb";
 import { RING_SEEN } from "../../components/stories/ring";
 import { HIT_44 } from "../../components/chipStyles";
+import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
 
 /**
  * ハイライトを作る・直す（⑦）。モックの作成画面＝**題・表紙・チェック付きの
@@ -37,10 +40,29 @@ import { HIT_44 } from "../../components/chipStyles";
  *   選択を読む）。消すのもここ（マイページの輪から鉛筆で来る）
  */
 
+/** ハイライトの中身（題、選んだ ID、表紙） */
+type Draft = { title: string; ids: readonly string[]; cover: string | null };
+const EMPTY_DRAFT: Draft = { title: "", ids: [], cover: null };
+
+/**
+ * 保存していない変更があるか。**選んだ順は見ない**（保存は投稿順に並べ直すので、外して選び直しただけなら同じ）。
+ * 題の前後の空白も見ない（保存のときに落とす）
+ */
+function hasEdits(now: Draft, saved: Draft): boolean {
+    return now.title.trim() !== saved.title.trim()
+        || now.ids.length !== saved.ids.length
+        || now.ids.some((id) => !saved.ids.includes(id))
+        || now.cover !== saved.cover;
+}
+
 const inputCls = "w-full bg-surface-2 border border-line-strong rounded-field px-3.5 py-2.5 text-sm text-white placeholder:text-white/50 focus:outline-none focus:border-white/30 focus:bg-white/[0.08] transition-colors";
 
 function HighlightEditor({ editingId }: { editingId: string | null }) {
-    const { isAuthenticated, loading, userId } = useAuth();
+    const { isAuthenticated, loading, userId: signedInId } = useAuth();
+    // **ログインが切れても、誰の画面かは覚えておく。** 書きかけがある間は画面を残すので、
+    // 空にすると選んだ物の一覧ごと消えて見える
+    const [userId, setUserId] = useState(signedInId);
+    if (signedInId && signedInId !== userId) setUserId(signedInId);
     const { locale } = useLocale();
     const { showToast } = useToast();
     const router = useRouter();
@@ -63,9 +85,27 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
 
+    /** 保存してある中身（新しく作るときは空）。いまの選択と比べて、書きかけがあるかを見る */
+    const [saved, setSaved] = useState<Draft>(EMPTY_DRAFT);
+    // 直すときは、今の中身を読み終えるまで数えない（比べる相手がまだ無い）
+    const dirty = existingLoaded && hasEdits({ title, ids: selected, cover }, saved);
+    // 下のタブの「投稿」からストーリーを選ぶと画面が移るので、書きかけがあることを知らせる
+    useUnsavedWork(dirty ? "edits" : null);
+    // 離れようとした行き先（聞いている間だけ入る）
+    const [leavingTo, setLeavingTo] = useState<string | null>(null);
+    /** 保存していないものがあれば、進む前に一度だけ聞く（プロフィールの編集と同じ形） */
+    const guardLeave = (href: string) => (e: React.MouseEvent) => {
+        if (!dirty || e.metaKey || e.ctrlKey || e.shiftKey) return;   // 別のタブで開くなら、この画面は残る
+        e.preventDefault();
+        setLeavingTo(href);
+    };
+
+    // **`useMemberGate` は使わない**（`/user/archive` と同じ）。あれは投稿の権限（グループ）の門で、
+    // ハイライトはログインだけで作れる。書きかけがある間は送り返さず、保存できないことを伝える
     useEffect(() => {
-        if (!loading && !isAuthenticated) router.replace(loginWithNext(ROUTES.HIGHLIGHT_EDITOR(editingId ?? undefined)));
-    }, [loading, isAuthenticated, router, editingId]);
+        if (!loading && !isAuthenticated && !dirty) router.replace(loginWithNext(ROUTES.HIGHLIGHT_EDITOR(editingId ?? undefined)));
+    }, [loading, isAuthenticated, dirty, router, editingId]);
+    useSignedOutNotice(loading ? "loading" : isAuthenticated ? "ok" : "anonymous", dirty, locale);
 
     /**
      * 直すとき: 今の題・中身・表紙。**同じ id で読むのは1回。**
@@ -96,9 +136,15 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                 if (!alive) return;
                 const ids = (Array.isArray(data.items) ? data.items : []).map((s) => s.id).filter((v): v is string => typeof v === "string");
                 loadedForRef.current = editingId;
-                setTitle(typeof data.title === "string" ? data.title : "");
+                const now: Draft = {
+                    title: typeof data.title === "string" ? data.title : "",
+                    ids,
+                    cover: typeof data.coverStoryId === "string" && ids.includes(data.coverStoryId) ? data.coverStoryId : ids[0] ?? null,
+                };
+                setSaved(now);
+                setTitle(now.title);
                 setSelected(ids);
-                setCover(typeof data.coverStoryId === "string" && ids.includes(data.coverStoryId) ? data.coverStoryId : ids[0] ?? null);
+                setCover(now.cover);
                 setExistingLoaded(true);
             } catch (e) {
                 if (!alive) return;
@@ -177,7 +223,8 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
         }
     }, [userId, editingId, deleting, isJa, showToast, router]);
 
-    if (loading || !isAuthenticated || !userId) {
+    // 書きかけがある間は、ログインが切れても画面を残す
+    if (!userId || ((loading || !isAuthenticated) && !dirty)) {
         return (
             <main className="min-h-screen bg-bg flex items-center justify-center">
                 <h1 className="sr-only">{isJa ? "ハイライト" : "Highlight"}</h1>
@@ -187,13 +234,14 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
     }
 
     const dayLabel = (s: Story) => storyDayLabel(s.createdAt, isJa ? "ja" : "en");
+    const backHref = ROUTES.USER_PROFILE(userId);
     const canSave = existingLoaded && !saving && title.trim() !== "" && chosen.length > 0;
 
     return (
         <main className="min-h-screen bg-bg text-white">
             <div className="max-w-3xl mx-auto px-4 py-8 pb-32">
                 <div className="flex items-center gap-4 mb-6">
-                    <Link href={ROUTES.USER_PROFILE(userId)} prefetch={false} className="text-white/60 hover:text-white transition-colors" aria-label={isJa ? "戻る" : "Back"}>
+                    <Link href={backHref} prefetch={false} onClick={guardLeave(backHref)} className="text-white/60 hover:text-white transition-colors" aria-label={isJa ? "戻る" : "Back"}>
                         <ArrowLeftIcon className="w-5 h-5" />
                     </Link>
                     <h1 className="text-xl font-semibold">
@@ -269,7 +317,7 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                         {isJa ? "ストーリーを選ぶ" : "Pick stories"}
                         <span className="ml-2 text-xs text-white/50 tabular-nums">{chosen.length}/{STORIES_PER_HIGHLIGHT}</span>
                     </p>
-                    <Link href={ROUTES.STORY_ARCHIVE} prefetch={false} className="text-xs text-white/60 hover:text-white transition-colors">
+                    <Link href={ROUTES.STORY_ARCHIVE} prefetch={false} onClick={guardLeave(ROUTES.STORY_ARCHIVE)} className="text-xs text-white/60 hover:text-white transition-colors">
                         {isJa ? "アーカイブを見る →" : "View archive →"}
                     </Link>
                 </div>
@@ -345,6 +393,14 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                     </p>
                 )}
             </div>
+
+            <LeaveUnsavedSheet
+                open={leavingTo !== null}
+                locale={isJa ? "ja" : "en"}
+                kind={leavingTo === backHref ? "back" : "continue"}
+                onLeave={() => { if (leavingTo) { setLeavingTo(null); router.push(leavingTo); } }}
+                onStay={() => setLeavingTo(null)}
+            />
 
             {/* 🔴 **下部タブバー（`BottomNav`・z-40）の上へ逃がす。**
                 `bottom-0` に固定していたので、**この帯がタブバーの裏に入り、
