@@ -35,7 +35,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
     // （手元の断面はビルド時のもので、そのあと保存した写真は API の一覧に
     // しか無い）。`loaded` / `failed` を捨てると、それが「まだありません」に
     // 化ける
-    const { photos: allPhotos, loaded: photosLoaded, failed: photosFailed } = usePhotos();
+    const { photos: allPhotos, loaded: photosLoaded, failed: photosFailed, retry: retryPhotos } = usePhotos();
     const { isAuthenticated, loading: authLoading } = useAuth();
     const saves = useMySaves(isAuthenticated, authLoading);
     const en = locale === "en";
@@ -44,6 +44,11 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
     const pending = saves.pending || (!photosLoaded && !photosFailed);
     /** 聞きに行って失敗した。**0件と混ぜない** */
     const failed = saves.failed || photosFailed;
+    /** 「もう一度」。**読めなかった方を読み直す**（棚だけ読み直すと、写真の一覧の失敗は押しても直らない） */
+    const retry = () => {
+        if (saves.failed) saves.retry();
+        if (photosFailed) retryPhotos();
+    };
 
     // 保存した写真。**新しい順はサーバーの一覧が持っている**ので、
     // `allPhotos` の並びではなくそちらに合わせて並べ直す
@@ -109,7 +114,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
                     {en
                         ? "Couldn't load your saved photos. "
                         : "保存した写真を読み込めませんでした。"}
-                    <button onClick={saves.retry} className="underline text-white/80 hover:text-white" style={{ minHeight: 44 }}>
+                    <button onClick={retry} className="underline text-white/80 hover:text-white" style={{ minHeight: 44 }}>
                         {en ? "Try again" : "もう一度"}
                     </button>
                 </p>
@@ -125,7 +130,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
                         message={en
                             ? "Couldn't load your saved photos. Check your connection — some may have been removed."
                             : "保存した写真を読み込めませんでした。通信の状態を確かめるか、消された写真かもしれません"}
-                        onRetry={saves.retry}
+                        onRetry={retry}
                         locale={en ? "en" : "ja"}
                         testId="saves-error"
                     />

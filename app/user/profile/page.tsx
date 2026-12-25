@@ -23,6 +23,7 @@ import SongArtwork from "../../components/SongArtwork";
 import { SectionTitle } from "../../components/SectionHead";
 import { ROUTES } from "../../../lib/routes";
 import { useLoginRedirect } from "../../../lib/hooks/useLoginRedirect";
+import { useSignedOutNotice } from "../../../lib/hooks/useSignedOutNotice";
 import { publicImageUrl } from "@/lib/utils/seo";
 import SongSearchError from "../../components/SongSearchError";
 import SongFullLengthField from "./SongFullLengthField";
@@ -286,22 +287,21 @@ export default function ProfileEditPage() {
     // 送り方は `useLoginRedirect` に集めた
     useLoginRedirect(!loading && !isAuthenticated && !hasUnsavedWork);
 
-    // 留めたぶん、**保存できないことを言う**（`/user/edit` と同じ形）。
-    // 一度だけ出す（描画のたびに出すと読めない）
-    const toldSignedOut = useRef(false);
-    useEffect(() => {
-        // **ログインし直したら札を下ろす。** 下ろさないと二度目が無言になる
-        if (isAuthenticated) { toldSignedOut.current = false; return; }
-        if (loading || !hasUnsavedWork || toldSignedOut.current) return;
-        toldSignedOut.current = true;
-        showToast(locale === "en"
-            ? "You are signed out. This can't be saved yet — sign in again in another tab, then save."
-            : "ログインが切れました。この内容は保存できません。別のタブでログインし直してから、もう一度保存してください", "error");
-    }, [isAuthenticated, loading, hasUnsavedWork, locale, showToast]);
+    // 留めたぶん、**保存できないことを言う**（`/user/edit` と同じ）
+    useSignedOutNotice(loading ? "loading" : isAuthenticated ? "ok" : "anonymous", hasUnsavedWork, locale);
+
+    /** `askBeforeLeaving` を、読み込みの応答から読むための写し（依存に入れると打鍵のたびに読み直す） */
+    const dirtyRef = useRef(false);
+    useEffect(() => { dirtyRef.current = askBeforeLeaving; }, [askBeforeLeaving]);
+    /** いま欄に入っているのは誰のプロフィールか（まだ読めていなければ null） */
+    const filledForRef = useRef<string | null>(null);
 
     useEffect(() => {
         if (!isAuthenticated) return;
         void (async () => {
+            // **読み直しに失敗しても、書きかけがあるなら画面はそのまま。** 開いたときの値を
+            // 持っているので、変えた項目だけを保存できる（`changedFields`）
+            const markFailed = () => { if (!dirtyRef.current) setLoadFailed(true); };
             try {
                 const res = await userFetch("/user/profile");
                 if (res.ok) {
@@ -313,9 +313,18 @@ export default function ProfileEditPage() {
                     // なっていた——同じ結果を、例外に頼らずに出す
                     const data = sanitizeProfile<UserProfile>(await res.json(), "GET /user/profile");
                     if (!data) {
-                        setLoadFailed(true);
+                        markFailed();
                         return;
                     }
+                    // **書きかけがあるなら、欄を埋め直さない**（`/user/edit` と同じ）。
+                    // ここは `isAuthenticated` が変わるたびに走る＝「別のタブでログインし直して
+                    // から保存してください」の案内どおりに動いた瞬間にも走り、書いたものを
+                    // 塗り潰していた。比べる相手（`profile`）も入れ替えない——入れ替えると、
+                    // 触っていない欄まで「変えた」と数えて古い値を送ってしまう。
+                    // **別の人でログインし直した回は埋め直す**（前の人の文を、別の人に保存させない）
+                    if (dirtyRef.current && filledForRef.current === data.userId) return;
+                    filledForRef.current = data.userId;
+                    setLoadFailed(false);
                     setProfile(data);
                     setDisplayName(data.displayName ?? "");
                     setBio(data.bio ?? "");
@@ -326,17 +335,15 @@ export default function ProfileEditPage() {
                     // 検索の曲と貼付リンクは独立して復元する（両方保持される）
                     setSelectedSongs(storedSongs(data));
                     setUsername(data.username ?? "");
-                    if (data.songUrl) {
-                        setShowUrlMethod(true);
-                        setSongUrl(data.songUrl);
-                        setSongStartText(secToMMSS(data.songStart));
-                        setSongEndText(secToMMSS(data.songEnd));
-                    }
+                    if (data.songUrl) setShowUrlMethod(true);
+                    setSongUrl(data.songUrl ?? "");
+                    setSongStartText(data.songUrl ? secToMMSS(data.songStart) : "");
+                    setSongEndText(data.songUrl ? secToMMSS(data.songEnd) : "");
                 } else {
-                    setLoadFailed(true);
+                    markFailed();
                 }
             } catch {
-                setLoadFailed(true);
+                markFailed();
             } finally {
                 setFetching(false);
             }

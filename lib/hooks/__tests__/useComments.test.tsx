@@ -394,3 +394,42 @@ describe("useComments: 投稿の失敗の理由を塗り潰さない", () => {
         expect(r?.message, "英語の技術文字列をそのまま出している").toBe("通信に失敗しました");
     });
 });
+
+// 一覧の読み込みが遅い回線で先にコメントを送ると、あとから届いた「送る前の一覧」が
+// 画面を置き換え、送ったばかりのコメントが消えて見えた（件数も戻る）
+describe("useComments: 一覧が届く前に送ったコメント", () => {
+    const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+    const posted = () => mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ comment: comment("mine") }) });
+
+    it("送る前に読んだ古い一覧は捨てて、読み直す", async () => {
+        const reads: Array<(v: unknown) => void> = [];
+        mockAuthedList.mockImplementation(() => new Promise((r) => { reads.push(r); }));
+        posted();
+        const { result } = renderHook(() => useComments("p1", true, 1));
+        await act(flush);
+        expect(reads).toHaveLength(1);
+
+        await act(async () => { await result.current.add("いいね"); await flush(); });
+        expect(reads, "読み直していない").toHaveLength(2);
+
+        // 古い方が届く。自分のコメントは入っていない
+        await act(async () => { reads[0]({ ok: true, json: async () => ({ items: [comment("old")], count: 1 }) }); await flush(); });
+        expect(result.current.items.map((c) => c.id), "送ったコメントが消えた").toContain("mine");
+
+        await act(async () => { reads[1]({ ok: true, json: async () => ({ items: [comment("mine"), comment("old")], count: 2 }) }); await flush(); });
+        expect(result.current.items.map((c) => c.id)).toEqual(["mine", "old"]);
+        expect(result.current.count).toBe(2);
+        expect(result.current.loading).toBe(false);
+    });
+
+    it("一覧を読み終えていれば、読み直さない", async () => {
+        mockList([comment("old")], 1);
+        posted();
+        const { result } = renderHook(() => useComments("p1", true, 1));
+        await waitFor(() => expect(result.current.loading).toBe(false));
+        await act(async () => { await result.current.add("いいね"); });
+        expect(result.current.items.map((c) => c.id)).toEqual(["mine", "old"]);
+        expect(result.current.count).toBe(2);
+        expect(mockAuthedList, "要らない往復が増えている").toHaveBeenCalledTimes(1);
+    });
+});

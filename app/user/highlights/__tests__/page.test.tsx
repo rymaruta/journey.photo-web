@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { currentUnsavedWork } from "@/lib/utils/unsavedWork";
 import userEvent from "@testing-library/user-event";
 
 /**
@@ -279,5 +280,81 @@ describe("ハイライトの編集（?id=）", () => {
         render(<Page />);
         await gridTiles();
         expect(screen.queryByRole("button", { name: "このハイライトを削除" })).toBeNull();
+    });
+});
+
+// 選んだ物と名前が、左上の「戻る」1つで確認なしに消えていた。写真の編集、プロフィールの編集と同じ形で聞く
+describe("保存していない変更があるとき", () => {
+    const back = () => screen.getByRole("link", { name: "戻る" });
+    const sheet = () => screen.queryByRole("dialog", { name: /保存していない/ });
+
+    it("何も選んでいなければ、聞かずに戻る", async () => {
+        render(<Page />);
+        await gridTiles();
+        expect(fireEvent.click(back()), "何もしていないのに止めている").toBe(true);
+        expect(sheet()).toBeNull();
+        expect(currentUnsavedWork()).toBeNull();
+    });
+
+    it("選んだあとに戻ろうとしたら聞く。続けると選んだ物が残り、進むとマイページへ", async () => {
+        render(<Page />);
+        const lis = await gridTiles();
+        await userEvent.click(tileButton(lis[1]));
+        expect(currentUnsavedWork(), "下のタブに書きかけを知らせていない").toBe("edits");
+
+        expect(fireEvent.click(back()), "選んだ物を黙って消している").toBe(false);
+        expect(sheet()).not.toBeNull();
+        expect(mockPush).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole("button", { name: "編集を続ける" }));
+        expect(sheet()).toBeNull();
+        expect(tileButton(lis[1]).getAttribute("aria-pressed")).toBe("true");
+
+        fireEvent.click(back());
+        await userEvent.click(screen.getByRole("button", { name: "保存せずに戻る" }));
+        expect(mockPush).toHaveBeenCalledWith(expect.stringContaining(ME));
+    });
+
+    it("「アーカイブを見る」へ進むときも聞く", async () => {
+        render(<Page />);
+        await gridTiles();
+        await userEvent.type(screen.getByLabelText("名前"), "北海道");
+        expect(fireEvent.click(screen.getByRole("link", { name: /アーカイブを見る/ }))).toBe(false);
+        await userEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
+        expect(mockPush).toHaveBeenCalledWith("/user/archive");
+    });
+
+    it("直すときは、開いただけでは聞かない。外して選び直しただけでも聞かない。題を変えたら聞く", async () => {
+        query.id = HID;
+        mockHighlightFetch.mockResolvedValue({
+            ok: true, status: 200,
+            json: async () => ({ id: HID, title: "旧", coverStoryId: S2.id, items: [S1, S2] }),
+        });
+        render(<Page />);
+        const lis = await gridTiles();
+        await waitFor(() => expect((screen.getByLabelText("名前") as HTMLInputElement).value).toBe("旧"));
+        expect(fireEvent.click(back()), "開いただけで止めている").toBe(true);
+
+        // 表紙でない1枚を外して、また選ぶ（選んだ順だけが変わる）
+        await userEvent.click(tileButton(lis[2]));
+        expect(currentUnsavedWork()).toBe("edits");
+        await userEvent.click(tileButton(lis[2]));
+        expect(currentUnsavedWork(), "元に戻したのに書きかけのまま").toBeNull();
+
+        await userEvent.type(screen.getByLabelText("名前"), "い旅");
+        expect(fireEvent.click(back())).toBe(false);
+    });
+
+    it("書きかけがある間にログインが切れても、画面を残して保存できないことを伝える", async () => {
+        const { rerender } = render(<Page />);
+        const lis = await gridTiles();
+        await userEvent.click(tileButton(lis[1]));
+        await userEvent.type(screen.getByLabelText("名前"), "北海道");
+
+        authState.current = { isAuthenticated: false, loading: false, userId: null };
+        rerender(<Page />);
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining("ログインが切れました"), "error"));
+        expect(mockReplace, "書きかけごとログイン画面へ送っている").not.toHaveBeenCalled();
+        expect(screen.getByDisplayValue("北海道")).toBeInTheDocument();
+        expect(screen.getByText("1/100"), "選んだ物が消えて見える").toBeInTheDocument();
     });
 });

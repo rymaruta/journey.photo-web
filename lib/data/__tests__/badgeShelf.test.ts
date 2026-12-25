@@ -131,7 +131,7 @@ describe("棚の進み具合", () => {
     });
 
     it("持っていて上がある → 「あと◯で銀」、上がない → 「達成」、まだ → 「あと◯枚」", () => {
-        expect(progressText("prefectures", progress.prefectures, true, "ja")).toBe("あと7県で銀");
+        expect(progressText("prefectures", progress.prefectures, true, "ja")).toBe("あと7か所で銀");
         expect(progressText("morning", progress.morning, true, "ja")).toBe("あと25枚で銀");
         expect(progressText("books", progress.books, true, "ja")).toBe("あと3冊で銀");
         expect(progressText("first", progress.first, true, "ja")).toBe("達成");
@@ -151,7 +151,7 @@ describe("棚の進み具合", () => {
         expect(items.filter((i) => !i.owned).map((i) => i.key)).toEqual([
             "photos", "spots", "wish", "evening", "night", "seasons", "months", "place",
             "countries", "ends", "mountain", "coast", "water", "island", "castle", "shrine"]);
-        expect(items.find((i) => i.key === "prefectures")?.sub).toBe("あと7県で銀");
+        expect(items.find((i) => i.key === "prefectures")?.sub).toBe("あと7か所で銀");
         expect(items.find((i) => i.key === "night")?.sub).toBe("あと5枚");
         // 1段だけの章は中身の説明
         expect(items.find((i) => i.key === "earlyUser")?.sub).toBe("2026年10月31日までに登録した");
@@ -169,12 +169,12 @@ describe("棚の進み具合", () => {
 describe("「あと◯」の単位", () => {
     const p = (count: number, next: number, tier = 1) => ({ count, tier, next });
 
-    it("持っているものは次の段の名前を言う。国と地域・行けた場所は数だけ", () => {
+    it("持っているものは次の段の名前を言う。場所の数は「か所」", () => {
         expect(progressText("photos", p(228, 500, 3), true, "ja")).toBe("あと272枚で虹");
         expect(progressText("spots", p(24, 30), true, "ja")).toBe("あと6か所で銀");
-        expect(progressText("prefectures", p(12, 20), true, "ja")).toBe("あと8県で銀");
-        expect(progressText("countries", p(1, 3, 0), false, "ja")).toBe("あと2");
-        expect(progressText("wish", p(2, 3, 0), false, "ja")).toBe("あと1");
+        expect(progressText("prefectures", p(12, 20), true, "ja")).toBe("あと8か所で銀");
+        expect(progressText("countries", p(1, 3, 0), false, "ja")).toBe("あと2か所");
+        expect(progressText("wish", p(2, 3, 0), false, "ja")).toBe("あと1か所");
         expect(progressText("months", p(5, 6), true, "ja")).toBe("あと1か月で銀");
         expect(progressText("ends", p(1, 2), true, "ja")).toBe("あと1か所で銀");
         expect(progressText("night", p(34, 50), true, "ja")).toBe("あと16枚で銀");
@@ -194,6 +194,17 @@ describe("「あと◯」の単位", () => {
         expect(progressText("night", p(9, 10, 0), false, "en")).toBe("1 more photo to earn");
         expect(progressText("books", p(7, 10), true, "en")).toBe("3 more books for Silver");
         expect(progressText("castle", p(19, 20, 2), true, "en")).toBe("1 more place for Gold");
+    });
+
+    it("英語: 都道府県は prefecture、国と地域と行けた場所は数だけ（アプリと同じ）", () => {
+        expect(progressText("prefectures", p(13, 30), true, "en")).toBe("17 more prefectures for Silver");
+        expect(progressText("countries", p(1, 3, 0), false, "en")).toBe("2 more to earn");
+        expect(progressText("wish", p(2, 3, 0), false, "en")).toBe("1 more to earn");
+    });
+
+    it("場所を数えるメダルは、日本語では全部「か所」", () => {
+        expect(BADGE_KEYS.filter((k) => UNITS[k].ja === "か所")).toEqual([
+            "spots", "wish", "place", "prefectures", "countries", "ends", "mountain", "coast", "water", "island", "castle", "shrine"]);
     });
 
     it("全部の鍵に単位の欄がある", () => {
