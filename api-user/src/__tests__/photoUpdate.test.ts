@@ -473,6 +473,41 @@ describe("updatePhotoVisibility", () => {
         }
     });
 
+    // 🔴 **公開範囲だけを変えた保存でも、印を動かす。** `published` を一緒に
+    // 送る画面しか試していなかったので、範囲だけを送る保存で印が前のまま残り、
+    // 絞った写真が全体の仕切りに・戻した写真が限定の仕切りに居続けた
+    describe("公開範囲だけを送った保存", () => {
+        type Update = { UpdateExpression: string; ExpressionAttributeValues: Record<string, unknown> };
+        const saveAudience = async (item: Record<string, unknown>, audience: unknown) => {
+            mockDdbSend
+                .mockResolvedValueOnce({ Item: { id: "p1", userId: "u1", ...item } })
+                .mockResolvedValueOnce({});
+            const res = await invoke(event("u1", "p1", { audience }));
+            expect(res.statusCode).toBe(200);
+            return (mockDdbSend.mock.calls[1][0] as { input: Update }).input;
+        };
+
+        it.each([
+            ["絞る（全体 → フォロワーのみ）", { published: true }, "followers", "restricted"],
+            ["絞る（`published` の欄を持たない古い行も公開中）", {}, "closeFriends", "restricted"],
+            ["広げる（フォロワーのみ → 全体）", { published: true, audience: "followers" }, null, "1"],
+        ])("公開中の写真: %s", async (_label, item, audience, key) => {
+            const update = await saveAudience(item, audience);
+            expect(update.UpdateExpression, "範囲だけ変えて、一覧の印が前のまま").toContain("publicFeed = :pf");
+            expect(update.ExpressionAttributeValues[":pf"]).toBe(key);
+            expect(update.UpdateExpression, "公開の状態まで書いている").not.toContain("published = :p");
+        });
+
+        it.each([
+            ["絞る", { published: false }, "followers"],
+            ["広げる", { published: false, audience: "followers" }, null],
+        ])("非公開の写真には印を付けない: %s", async (_label, item, audience) => {
+            const update = await saveAudience(item, audience);
+            expect(update.UpdateExpression, "下書きが一覧に出る").not.toMatch(/publicFeed/);
+            expect(update.ExpressionAttributeValues).not.toHaveProperty(":pf");
+        });
+    });
+
     // 公開状態を触っていない保存（曲だけ変えた等）で印に触ると、
     // 索引の中身が編集のたびに書き換わる
     it("published を送っていなければ、印には触らない", async () => {

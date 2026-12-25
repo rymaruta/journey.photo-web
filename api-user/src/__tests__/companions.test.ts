@@ -193,3 +193,46 @@ describe("認める、断る", () => {
         expect((await run(ev(OTHER, "GET /user/photos/{id}/companions"))).status).toBe(404);
     });
 });
+
+/**
+ * 付けたあとに投稿者とブロックの間柄になっても、行には名前が残る。
+ * 読む人（`OTHER`）はどちらともブロックの間柄でないので、読む人の側の確かめだけでは落ちない
+ */
+describe("投稿者とブロックの間柄になった人", () => {
+    beforeEach(() => {
+        store.set("companions#p1", {
+            id: "companions#p1", photoId: "p1", ownerId: OWNER, rev: 1, updatedAt: "",
+            items: [{ uid: MIKA, status: "accepted", at: "" }, { uid: KEN, status: "accepted", at: "" }],
+        });
+    });
+    const namesFor = async (viewer: string) => {
+        const r = await run(ev(viewer, "GET /user/photos/{id}/companions"));
+        expect(r.status).toBe(200);
+        return (r.body.companions as { uid: string }[]).map((c) => c.uid);
+    };
+
+    it("ほかの人の一覧に名前を出さない", async () => {
+        mockHidden.mockImplementation(async (uid) => (uid === OWNER ? new Set([MIKA]) : new Set()));
+        expect(await namesFor(OTHER), "ブロックのあとも名前が残っている").toEqual([KEN]);
+    });
+
+    it("投稿者のブロックを読めなければ、名前を伏せる（自分の名前だけは残す）", async () => {
+        mockHidden.mockImplementation(async (uid) => {
+            if (uid === OWNER) throw new Error("throttled");
+            return new Set();
+        });
+        expect(await namesFor(OTHER), "確かめられないのに出している").toEqual([]);
+        expect(await namesFor(KEN)).toEqual([KEN]);
+    });
+
+    it("ブロックが無ければ、今までどおり全員出る", async () => {
+        expect(await namesFor(OTHER)).toEqual([MIKA, KEN]);
+    });
+
+    it("ほかの人に見せる名前が無ければ、投稿者のブロックは読まない", async () => {
+        store.set("companions#p1", { ...store.get("companions#p1")!, items: [{ uid: MIKA, status: "pending", at: "" }] });
+        await namesFor(OTHER);
+        await namesFor(MIKA);
+        expect(mockHidden.mock.calls.map((c) => c[0]), "要らない読みが増えている").not.toContain(OWNER);
+    });
+});
