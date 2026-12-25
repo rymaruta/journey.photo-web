@@ -554,6 +554,166 @@
    "kind": "fixed",
    "fame": 5,
    "reason": "言語版の数（98）が、短い記事の写しで大きく出ている"
+  },
+  "sp_cb73b41628a2": {
+   "name": "キャンベラ",
+   "kind": "town",
+   "reason": "自治体の記事（213）"
+  },
+  "sp_6bcaab6ed34b": {
+   "name": "ボストン",
+   "kind": "town",
+   "reason": "自治体の記事（218）"
+  },
+  "sp_7c1b1261b3e1": {
+   "name": "ワシントンD.C.",
+   "kind": "town",
+   "reason": "自治体の記事（299）"
+  },
+  "sp_f865a0e62cbc": {
+   "name": "ニューメキシコ州サンタフェ",
+   "kind": "town",
+   "reason": "自治体の記事（139）"
+  },
+  "sp_28211dd5a104": {
+   "name": "テネシー州メンフィス",
+   "kind": "town",
+   "reason": "自治体の記事（141）"
+  },
+  "sp_ea9fb62c352a": {
+   "name": "ムンバイ",
+   "kind": "town",
+   "reason": "自治体の記事（233）"
+  },
+  "sp_92db65edb29d": {
+   "name": "アーグラ",
+   "kind": "town",
+   "reason": "自治体の記事（142）"
+  },
+  "sp_0b14a9e3e6ec": {
+   "name": "ヴァーラーナシー",
+   "kind": "town",
+   "reason": "自治体の記事（135）"
+  },
+  "sp_34f676aeb8de": {
+   "name": "マイスール",
+   "kind": "town",
+   "reason": "自治体の記事（97）"
+  },
+  "sp_68a74a54ba7e": {
+   "name": "マドゥライ",
+   "kind": "town",
+   "reason": "自治体の記事（96）"
+  },
+  "sp_59e0ca38f033": {
+   "name": "ウダイプル",
+   "kind": "town",
+   "reason": "自治体の記事（84）"
+  },
+  "sp_248e7cad165a": {
+   "name": "アムリトサル",
+   "kind": "town",
+   "reason": "自治体の記事（115）"
+  },
+  "sp_0ba21abd91b8": {
+   "name": "ジョグジャカルタ",
+   "kind": "town",
+   "reason": "自治体の記事（108）"
+  },
+  "sp_094f80ad4673": {
+   "name": "チエンマイ",
+   "kind": "town",
+   "reason": "自治体の記事（93）"
+  },
+  "sp_5cea7e1f7389": {
+   "name": "ソウル",
+   "kind": "town",
+   "reason": "自治体の記事（260）"
+  },
+  "sp_0ca90a3e45c9": {
+   "name": "釜山",
+   "kind": "town",
+   "reason": "自治体の記事（145）"
+  },
+  "sp_51011c3a110b": {
+   "name": "大邱",
+   "kind": "town",
+   "reason": "自治体の記事（109）"
+  },
+  "sp_468535293d61": {
+   "name": "仁川",
+   "kind": "town",
+   "reason": "自治体の記事（122）"
+  },
+  "sp_6dfa1a1958c9": {
+   "name": "慶州",
+   "kind": "town",
+   "reason": "自治体の記事（60）"
+  },
+  "sp_d82c08bb2e31": {
+   "name": "全州",
+   "kind": "town",
+   "reason": "自治体の記事（63）"
+  },
+  "sp_959a550c573c": {
+   "name": "成都",
+   "kind": "town",
+   "reason": "自治体の記事（135）"
+  },
+  "sp_da30ee19aebf": {
+   "name": "杭州",
+   "kind": "town",
+   "reason": "自治体の記事（132）"
+  },
+  "sp_ca379b904a47": {
+   "name": "チンタオ（青島）",
+   "kind": "town",
+   "reason": "自治体の記事（110）"
+  },
+  "sp_30c63c58a130": {
+   "name": "ハルビン",
+   "kind": "town",
+   "reason": "自治体の記事（134）"
+  },
+  "sp_829bc143187f": {
+   "name": "ローマ",
+   "kind": "town",
+   "reason": "自治体の記事（344）"
+  },
+  "sp_e2e554b35420": {
+   "name": "フィレンツェ",
+   "kind": "town",
+   "reason": "自治体の記事（215）"
+  },
+  "sp_9a7adfe2850c": {
+   "name": "ヴェネツィア",
+   "kind": "town",
+   "reason": "自治体の記事（232）"
+  },
+  "sp_6f8bf2786031": {
+   "name": "エディンバラ",
+   "kind": "town",
+   "reason": "自治体の記事（193）"
+  },
+  "sp_deb60295604c": {
+   "name": "シチリア州パレルモ",
+   "kind": "town",
+   "reason": "自治体の記事（175）"
+  },
+  "sp_f8597b23f39b": {
+   "name": "サン・フアン・バウティスタ（ロビンソン・クルーソー島）",
+   "kind": "town",
+   "reason": "自治体の記事（16）"
+  },
+  "sp_0ecd894a2962": {
+   "name": "モントランブラン",
+   "kind": "town",
+   "reason": "自治体の記事（33）"
+  },
+  "sp_f9702da7e5f9": {
+   "name": "プーケット・タウン",
+   "kind": "town",
+   "reason": "自治体の記事（61）"
   }
  }
 }

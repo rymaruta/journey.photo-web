@@ -6,6 +6,9 @@ import {
     buildSpotMatchIndex, spotMatcher, autoSpotIdFor, autoLinkTable, effectiveSpotId, photosLinkedTo,
     isRegionOnly, regionTokens, matchKey, SPOT_AUTO_KM,
 } from "../spotAutoLink";
+import { townIds } from "../../../scripts/spot-fame.mjs";
+import FAME_NOTES from "../../../scripts/spot-batch/state/spot-fame-notes.json";
+import SPOT_TOWNS from "../../../content/spot-towns.json";
 import PROD48 from "./spotAutoLink.prod48.json";
 
 /**
@@ -18,9 +21,10 @@ import PROD48 from "./spotAutoLink.prod48.json";
  */
 
 const slugOf = new Map(SPOTS.map((s) => [s.spotId, s.slug]));
-const matcher = spotMatcher(buildSpotMatchIndex(SPOTS));
+const TOWNS = new Set(SPOT_TOWNS);
+const matcher = spotMatcher(buildSpotMatchIndex(SPOTS, TOWNS));
 
-/** 結ぶ 16枚（写真 id → 撮影スポットの slug） */
+/** 結ぶ 19枚（写真 id → 撮影スポットの slug） */
 const LINKED: Array<[string, string]> = [
     ["5ba10f2b-cc93-567b-8671-929a2af681d3", "hirome"], // ひろめ市場
     ["2141ddff-965e-524a-aea5-fcdceeb7fe1b", "chateau-de-versailles"], // ヴェルサイユ宮殿（撮影地 ヴェルサイユ, Versailles…）
@@ -38,6 +42,8 @@ const LINKED: Array<[string, string]> = [
     ["2354a297-a017-4001-afbf-70e9d9fa36f7", "helsinki-cathedral"], // ヘルシンキ大聖堂（撮影地も位置も無い）
     ["bb470019-c4a2-484e-bdbd-51e4b20fa4ef", "rovaniemi"], // 木こりのろうそく橋 → ロヴァニエミ
     ["3efd3a7c-a625-473e-9622-8daaffca1cf8", "saariselka"], // サーリセルカの街灯（2026-12-23 に台帳へ サーリセルカ を足した）
+    ["21cf9fd2-e836-431d-85cd-cf41da7e56e9", "helsinki"], // ヘルシンキの街並み（2026-12-25 に台帳へ ヘルシンキ を足した）
+    ["ca5a98b3-27c2-42d4-a26c-a3437609ec31", "helsinki"], // Löyly（説明で結ぶ。同上）
     ["29de9197-5d15-490e-83ae-491e7386bb34", "hitachi-seaside-park"], // 海 → 国営ひたち海浜公園
 ];
 
@@ -46,7 +52,7 @@ describe("本番の 48枚（案の表）", () => {
         expect(PROD48).toHaveLength(48);
     });
 
-    it("結ぶのは 17枚で、行き先も表のとおり（ほかの 31枚は結ばない）", () => {
+    it("結ぶのは 19枚で、行き先も表のとおり（ほかの 29枚は結ばない）", () => {
         const got = Object.entries(autoLinkTable(matcher, PROD48))
             .map(([photo, spot]) => [photo, slugOf.get(spot)] as [string, string | undefined]);
         expect(new Map(got)).toEqual(new Map(LINKED));
@@ -146,6 +152,33 @@ describe("地名だけの別名（台帳の全行の地域から決める）", (
         const index = buildSpotMatchIndex(SPOTS);
         const left = index.spots.flatMap((r) => r.a ?? []).filter((a) => isRegionOnly(a, regions));
         expect(left).toEqual([]);
+    });
+});
+
+describe("町は名所に譲る（2026-12-25・本物の台帳）", () => {
+    const slug = (p: Parameters<typeof matcher.match>[0]) => slugOf.get(matcher.match(p) ?? "");
+
+    it.each([
+        ["コロッセオ", "ローマ, イタリア", "colosseum"],
+        ["タワーブリッジ", "ロンドン, イギリス", "tower-bridge"],
+        ["ケルン大聖堂", "ケルン, ドイツ", "cologne-cathedral"],
+        ["朝の散歩", "ローマ, イタリア", "rome"],
+    ])("題「%s」・撮影地「%s」→ %s", (title, location, want) => {
+        expect(slug({ title, location })).toBe(want);
+    });
+
+    it("海外の撮影スポットは、題がその名前・撮影地が町と国の写真で、町の行のために外れない", () => {
+        const noTowns = spotMatcher(buildSpotMatchIndex(SPOTS.filter((s) => !TOWNS.has(s.spotId))));
+        const lost = SPOTS.filter((s) => s.status === "published" && s.region?.country && s.region.country !== "日本" && !TOWNS.has(s.spotId))
+            .filter((s) => {
+                const p = { title: s.name, location: [s.region?.city, s.region?.country].filter(Boolean).join(", "), coords: s.coords };
+                return matcher.match(p) !== s.spotId && noTowns.match(p) === s.spotId;
+            });
+        expect(lost.map((s) => s.slug)).toEqual([]);
+    }, 60_000); // 約5,000枚 × 台帳の全行
+
+    it("町の一覧は、公開の行だけを指し、`scripts/spot-fame.mjs` の答えと同じ", () => {
+        expect(SPOT_TOWNS, "docs/spot-batch-runbook.md 17 章のとおり作り直す").toEqual(townIds(SPOTS, FAME_NOTES.spots));
     });
 });
 
@@ -315,8 +348,21 @@ describe("決まり", () => {
         expect(photosLinkedTo(photos, FOX.spotId, {}).hasAuto).toBe(false);
     });
 
+    it("町と名所なら名所・町どうしと名所どうしは結ばない", () => {
+        const base = { aliases: [], region: { country: "イタリア" } };
+        const town = spot(21, { ...base, name: "ローマの町" }), town2 = spot(22, { ...base, name: "ミラノの町" });
+        const sight = spot(23, { ...base, name: "コロッセオ" }), sight2 = spot(24, { ...base, name: "トレヴィの泉" });
+        const t = spotMatcher(buildSpotMatchIndex([town, town2, sight, sight2], new Set([town.spotId, town2.spotId])));
+        expect(t.match({ title: "コロッセオ", location: "ローマの町" })).toBe(sight.spotId);
+        expect(t.match({ location: "ローマの町" })).toBe(town.spotId);
+        expect(t.match({ title: "ローマの町からミラノの町へ" })).toBeNull();
+        expect(t.match({ title: "コロッセオとトレヴィの泉", location: "ローマの町" })).toBeNull();
+        // 印が無ければ、町も1つと数える（前の決まり）
+        expect(m([town, sight]).match({ title: "コロッセオ", location: "ローマの町" })).toBeNull();
+    });
+
     it("索引は JSON を通しても同じ答え（投稿画面は `/app/data/spot-match.json` を読む）", () => {
-        const index = buildSpotMatchIndex(SPOTS);
+        const index = buildSpotMatchIndex(SPOTS, TOWNS);
         const viaJson = spotMatcher(JSON.parse(JSON.stringify(index)));
         for (const p of PROD48) expect(viaJson.match(p)).toBe(matcher.match(p));
     });
