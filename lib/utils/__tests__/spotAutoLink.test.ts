@@ -95,12 +95,16 @@ describe("確かめで出た誤り（2026-10-31）", () => {
 
 describe("見直しで出た誤り（2026-10-31・2回目・本物の台帳）", () => {
     it.each([
-        ["ニューヨーク市, アメリカ合衆国", "別名「ヨーク市」→ ヨーク"],
         ["New York, NY, USA", "別名「York」→ ヨーク"],
         ["Porto Alegre, Brasil", "別名「Porto」→ ポルト"],
         ["Toledo, Ohio, USA", "別名「Toledo」→ トレド"],
     ])("撮影地「%s」（位置なし）は結ばない: %s", (location) => {
         expect(matcher.match({ location })).toBeNull();
+    });
+
+    it("撮影地「ニューヨーク市, アメリカ合衆国」（位置なし）は、別名「ヨーク市」のヨークではなくニューヨーク市を結ぶ", () => {
+        // 2026-12-25 に台帳へニューヨーク市を足したので、結ぶ相手ができた。ヨークを結ばないことは変わらない
+        expect(slugOf.get(matcher.match({ location: "ニューヨーク市, アメリカ合衆国" }) ?? "")).toBe("new-york-city");
     });
 
     it("「札幌市」・地名から補った位置・題「東京タワーより高い」→ 東京タワー を結ばない", () => {
@@ -113,8 +117,9 @@ describe("見直しで出た誤り（2026-10-31・2回目・本物の台帳）",
         expect(slugOf.get(matcher.match({ location: "東京タワー", coords: { lat: 35.53, lng: 139.7 }, geoApprox: true }) ?? "")).toBe("tokyo-tower");
     });
 
-    it("「リヨン, フランス」・地名から補った位置・題「ヴァンドーム広場を思い出す」→ ヴァンドーム広場 を結ばない", () => {
-        expect(matcher.match({ title: "ヴァンドーム広場を思い出す", location: "リヨン, フランス", coords: { lat: 45.76, lng: 4.84 }, geoApprox: true })).toBeNull();
+    it("「リヨン, フランス」・地名から補った位置・題「ヴァンドーム広場を思い出す」→ ヴァンドーム広場 ではなくリヨンを結ぶ", () => {
+        // 2026-12-25 に台帳へリヨンを足したので、結ぶ相手ができた。ヴァンドーム広場を結ばないことは変わらない
+        expect(slugOf.get(matcher.match({ title: "ヴァンドーム広場を思い出す", location: "リヨン, フランス", coords: { lat: 45.76, lng: 4.84 }, geoApprox: true }) ?? "")).toBe("lyon");
     });
 
     it("撮影地の1項目そのもの・語として書かれていれば結ぶ（ヨーク・ポルト・パリの代表点）", () => {
