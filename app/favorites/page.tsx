@@ -19,12 +19,23 @@ export default function FavoritesPage() {
     const { locale, labels } = useLocale();
     const { favorites } = useFavorites();
     const { preloadMultiple } = useImagePreloader();
-    const { photos: allPhotos } = usePhotos();
+    // 写真の一覧の状態も見る。いいねの一覧が持っているのは ID だけなので、写真が届いていないと
+    // いいねが10件あっても0件に見える（`SavedPhotosContent` と同じ）
+    const { photos: allPhotos, loaded: photosLoaded, failed: photosFailed, retry: retryPhotos } = usePhotos();
     const { isAuthenticated, loading: authLoading } = useAuth();
     // **サーバーにも聞く。** 端末の控え（localStorage）だけを見ていたので、
     // スマホで押したいいねを PC で開くと0件だった（同じ写真のページは
     // マーカーを見るので「いいね済み」と出る＝同じアカウントで食い違う）
     const serverLikes = useMyServerLikes(isAuthenticated, authLoading);
+    /** まだ答えが出そろっていない（いいねの一覧、写真の一覧のどちらか待ち） */
+    const pending = serverLikes.pending || (!photosLoaded && !photosFailed);
+    /** 聞きに行って失敗した。**0件と混ぜない** */
+    const failed = serverLikes.failed || photosFailed;
+    /** 「もう一度」。読めなかった方を読み直す */
+    const retry = () => {
+        if (serverLikes.failed) serverLikes.retry();
+        if (photosFailed) retryPhotos();
+    };
 
     // いいねした写真。**サーバーと端末の和**——サーバーは別の端末のぶんを、
     // 端末は一覧の書き込みが落ちた回（ログイン中に押したが一覧に入らなかった分）を拾う。
@@ -63,7 +74,7 @@ export default function FavoritesPage() {
                 眉の件数は聞けたときだけ（「まだ」と「0件」を混ぜない） */}
             <ListPageHeader
                 titleId="site-title"
-                eyebrow={serverLikes.pending || n === 0 ? (en ? "LIKED" : "いいね") : en ? `LIKED ${n}` : `いいね ${n}枚`}
+                eyebrow={pending || n === 0 ? (en ? "LIKED" : "いいね") : en ? `LIKED ${n}` : `いいね ${n}枚`}
                 title={en ? "Liked Photos" : "いいねした写真"}
                 description={en
                     ? "Photos you liked. The photographer is notified, and the same list appears on your other devices and the web. Bookmarked photos are under Saved on your page."
@@ -72,12 +83,16 @@ export default function FavoritesPage() {
 
             {/* 取りに行って失敗した回は、黙って短い一覧を出さない
                 （端末の控えぶんは出るので、足りていないことだけ伝える） */}
-            {serverLikes.failed && n > 0 && (
+            {failed && n > 0 && (
                 <p role="alert" className="mb-4 text-sm text-danger">
-                    {en
-                        ? "Couldn't load the likes saved on your account. Some photos may be missing. "
-                        : "アカウントに保存されたいいねを読み込めませんでした。表示されていない写真があるかもしれません。"}
-                    <button onClick={serverLikes.retry} className="underline text-white/80 hover:text-white" style={{ minHeight: 44 }}>
+                    {serverLikes.failed
+                        ? (en
+                            ? "Couldn't load the likes saved on your account. Some photos may be missing. "
+                            : "アカウントに保存されたいいねを読み込めませんでした。表示されていない写真があるかもしれません。")
+                        : (en
+                            ? "Couldn't load your liked photos. Some may be missing. "
+                            : "いいねした写真を読み込めませんでした。表示されていない写真があるかもしれません。")}
+                    <button onClick={retry} className="underline text-white/80 hover:text-white" style={{ minHeight: 44 }}>
                         {en ? "Try again" : "もう一度"}
                     </button>
                 </p>
@@ -93,14 +108,14 @@ export default function FavoritesPage() {
                     // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主）
                     {...signInAskActions(locale, ROUTES.FAVORITES, "like")}
                 />
-            ) : serverLikes.pending && n === 0 ? (
+            ) : pending && n === 0 ? (
                 // 読み込み中は格子の灰の骨格（iOS `JPLoadingState(kind: .grid)`・0.3 秒より早ければ出さない）
                 <LoadingState kind="grid" locale={en ? "en" : "ja"} />
-            ) : n === 0 && serverLikes.failed ? (
+            ) : n === 0 && failed ? (
                 <div role="alert">
                     <ErrorState
                         message={en ? "Couldn't load your liked photos. Check your connection." : "いいねした写真を読み込めませんでした。通信の状態を確かめてください"}
-                        onRetry={serverLikes.retry}
+                        onRetry={retry}
                         locale={en ? "en" : "ja"}
                     />
                 </div>
