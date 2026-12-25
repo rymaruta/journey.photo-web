@@ -366589,32 +366589,6 @@
     "name": "竜の橋 (リュブリャナ)",
     "samples": [
       {
-        "file": "File:Dragon bridge from top.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Dragon_bridge_from_top.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Dragon_bridge_from_top.jpg/1280px-Dragon_bridge_from_top.jpg",
-        "author": "juanma from Barcelona, Spain",
-        "license": "CC BY 2.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-        "dateTimeOriginal": "2008-08-09 14:28",
-        "licenseCode": "cc-by-2.0",
-        "width": 1280,
-        "height": 960,
-        "pickedBy": "auto"
-      },
-      {
-        "file": "File:Ljubljana (4) (3897477988).jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ljubljana_(4)_(3897477988).jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Ljubljana_%284%29_%283897477988%29.jpg/1280px-Ljubljana_%284%29_%283897477988%29.jpg",
-        "author": "János Korom Dr. from Wien, Austria",
-        "license": "CC BY-SA 2.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-        "dateTimeOriginal": "2009-08-29 13:11",
-        "licenseCode": "cc-by-sa-2.0",
-        "width": 1280,
-        "height": 852,
-        "pickedBy": "auto"
-      },
-      {
         "file": "File:Ljubljana (11992264074).jpg",
         "pageUrl": "https://commons.wikimedia.org/wiki/File:Ljubljana_(11992264074).jpg",
         "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Ljubljana_%2811992264074%29.jpg/1280px-Ljubljana_%2811992264074%29.jpg",
@@ -366625,19 +366599,45 @@
         "licenseCode": "cc-by-2.0",
         "width": 1280,
         "height": 850,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Dragons Bridge, Ljubljana 1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Dragons_Bridge,_Ljubljana_1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Dragons_Bridge%2C_Ljubljana_1.jpg/1280px-Dragons_Bridge%2C_Ljubljana_1.jpg",
+        "author": "Thomas Ledl",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-04-16 11:08:50",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "visual-review"
       },
       {
-        "file": "File:Ljubljana (5746084263).jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ljubljana_(5746084263).jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Ljubljana_%285746084263%29.jpg/1280px-Ljubljana_%285746084263%29.jpg",
-        "author": "Eric Bréchemier from Paris, France",
-        "license": "CC BY 2.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-        "dateTimeOriginal": "2007-03-29 16:51",
-        "licenseCode": "cc-by-2.0",
+        "file": "File:Dragon Bridge in Ljubljana.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Dragon_Bridge_in_Ljubljana.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Dragon_Bridge_in_Ljubljana.jpg/1280px-Dragon_Bridge_in_Ljubljana.jpg",
+        "author": "Tiia Monto",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2014-05-09 17:29:21",
+        "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
-        "height": 960,
+        "height": 781,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Liubliana 07.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Liubliana_07.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Liubliana_07.jpg/1280px-Liubliana_07.jpg",
+        "author": "LBM1948",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2010-04-06 09:51:47",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 885,
         "pickedBy": "auto"
       }
     ]

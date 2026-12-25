@@ -200111,30 +200111,6 @@
       "height": 986
     }
   },
-  "dragon-bridge-ljubljana": {
-    "wikidata": "",
-    "file": "File:Ljubljana (11992264074).jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Ljubljana_(11992264074).jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Ljubljana_%2811992264074%29.jpg/1280px-Ljubljana_%2811992264074%29.jpg",
-    "author": "Jorge Láscar from Australia",
-    "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-    "licenseCode": "cc-by-2.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-25",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/dragon-bridge-ljubljana.jpg",
-      "width": 960,
-      "height": 638
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Ljubljana_%2811992264074%29.jpg/1280px-Ljubljana_%2811992264074%29.jpg",
-      "width": 1280,
-      "height": 850
-    }
-  },
   "preseren-square": {
     "wikidata": "",
     "file": "File:Ljubljana (14499842880).jpg",
@@ -204143,6 +204119,30 @@
       "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Mutare_Area%2C_Zimbabwe.jpg/1280px-Mutare_Area%2C_Zimbabwe.jpg",
       "width": 1280,
       "height": 720
+    }
+  },
+  "dragon-bridge-ljubljana": {
+    "wikidata": "",
+    "file": "File:Dragons Bridge, Ljubljana 1.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Dragons_Bridge,_Ljubljana_1.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Dragons_Bridge%2C_Ljubljana_1.jpg/1280px-Dragons_Bridge%2C_Ljubljana_1.jpg",
+    "author": "Thomas Ledl",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-25",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/dragon-bridge-ljubljana.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Dragons_Bridge%2C_Ljubljana_1.jpg/1280px-Dragons_Bridge%2C_Ljubljana_1.jpg",
+      "width": 1280,
+      "height": 853
     }
   }
 }
