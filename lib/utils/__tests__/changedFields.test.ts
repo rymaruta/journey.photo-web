@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sameFieldValue, changedFields } from "../changedFields";
+import { sameFieldValue, changedFields, keepEdited } from "../changedFields";
 
 // 写真の編集は「開いた時点の全項目」を毎回送っていた。サーバーは部分更新
 // なのに全部送れば全置換と同じで、2タブで開いて片方を直したあと
@@ -65,5 +65,18 @@ describe("sameFieldValue: 実データで起きる形", () => {
         expect(sameFieldValue({ ja: "海", en: "Lake" }, { en: "Lake", ja: "湖" })).toBe(false);
         expect(sameFieldValue({ ja: ["書いた"], en: [] }, undefined)).toBe(false);
         expect(sameFieldValue({ camera: "X-T5" }, {})).toBe(false);
+    });
+});
+
+// 直している途中で取り直したとき（ログインし直した、写真を差し替えた）に使う
+describe("keepEdited", () => {
+    it("触った欄は、打ちかけを残す", () => {
+        expect(keepEdited("書きかけ", "元の題", "別のタブで直した題")).toBe("書きかけ");
+        expect(keepEdited("", "元の題", "別のタブで直した題"), "空にしたのも直したうち").toBe("");
+    });
+
+    it("触っていない欄は、新しい値にする（古い値を送り返さない）", () => {
+        expect(keepEdited("2020-01-01", "2020-01-01", "2024-11-01")).toBe("2024-11-01");
+        expect(keepEdited<{ lat: number; lng: number } | null>({ lat: 1, lng: 2 }, { lng: 2, lat: 1 }, null)).toBeNull();
     });
 });
