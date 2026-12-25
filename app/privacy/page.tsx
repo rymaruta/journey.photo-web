@@ -41,10 +41,12 @@ import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 // （2026-12-23・owner「ドンドン進めて」: iOS 1.5 の機能。一緒に行った人（`companions.ts`）、その日のことば（`dayWords.ts`・
 //   下書きは iOS の `DayWordsDrafter`＝端末の AI だけ）、グループの会話と写真（`groups.ts`・`groupChat.ts`・`groupAlbum.ts`）、
 //   旅行プランのお金のメモ（`tripMoney.ts`）、アプリの中の YouTube の再生（iOS の `YouTubePlayerView`）を足した）
+// （2026-12-25・journey.photo-ios #1072・owner 承認「プライバシーの1文を足して本番に出して」: iOS 1.6 の経路の画面が、
+//   丸めない現在地を Apple の地図に渡す（iOS の `TravelEstimator` の `.here`＝`MKMapItem.forCurrentLocation()`）。承認された文）
 //
 // 節の見出しには `id="section-<番号>"` が付く（`Section` が題の番号から作る）。iPhone アプリの「くわしく ›」が
 // `/privacy#section-5` のように直接飛ぶので、**節の番号を変えたらアプリの飛び先も直すこと**（`page.anchors.test.tsx`）
-const LAST_UPDATED = "2026年12月23日";
+const LAST_UPDATED = "2026年12月25日";
 
 export const metadata: Metadata = {
     // サイト名は `app/layout.tsx` の `template` が付ける。ここでも足すと
@@ -483,6 +485,7 @@ export default function PrivacyPage() {
                     <ul className="list-disc pl-5 space-y-1">
                         <li>端末の写真から旅を見つける機能: 許可した場合、写真ライブラリの撮影日時と位置を端末の中で読んで旅を見つけます。旅の名前を調べるときだけ、約1kmに丸めた位置を Apple の地図サービスに渡します。</li>
                         <li>投稿するときの撮影地の候補: 写真の位置の近くにある場所（お寺、公園、お店など）を候補に出します。近くの場所を調べるときだけ、約1kmに丸めた位置を Apple の地図サービスに渡します。位置の無い写真では、写真ライブラリを読む許可がある場合に、同じ頃に撮った写真の位置を端末の中で使います。候補を選ぶまで撮影地には入りません。</li>
+                        <li>観光スポットまでの経路: 位置情報の利用を許可している場合に、いる場所からの時間と道順を調べるため、丸めていない現在地を Apple の地図サービスに渡します。当サイトのサーバーへは送らず、保存もしません。</li>
                         <li>写真を重ねて撮るカメラ（構図ガイド）: 端末の中だけで動き、撮った写真に位置情報を付けません。</li>
                         <li>行った県の記録: 日本地図に塗った都道府県と回数は、その iPhone の中にだけ保存し、当サイトのサーバーへは送りません。他の方には見えません。退会すると消えます。</li>
                         <li>下書き: 投稿とストーリーの下書き（写真の写しと書いた文）は、その iPhone の中にだけ保存し、当サイトのサーバーへは送りません。ストーリーの下書きは、保存してから7日で消えます。ログアウトしても消えませんが、退会したときやアプリを削除したときに消えます。</li>
@@ -547,7 +550,7 @@ export default function PrivacyPage() {
                         <li><strong className="text-white/90">Google</strong> — Google でログイン</li>
                         <li><strong className="text-white/90">Google アナリティクス</strong> — アクセス解析（ウェブサイトのみ）</li>
                         <li><strong className="text-white/90">OpenStreetMap（Nominatim）</strong> — 撮影地名の解決と撮影地の候補の検索（座標は約1kmに丸めた値、または入力した語のみ送信）</li>
-                        <li><strong className="text-white/90">Apple</strong> — Apple でサインイン、App Store（Pro の購入と取引の確認）、プッシュ通知（APNs）、天気予報（WeatherKit。観光スポットの座標のみ送信）、曲の検索（検索した語のみ送信）。アプリでは、旅やすれちがいの場所の名前と、投稿の撮影地の候補（近くの場所）を調べるために、約1kmに丸めた位置を Apple の地図サービスに渡します</li>
+                        <li><strong className="text-white/90">Apple</strong> — Apple でサインイン、App Store（Pro の購入と取引の確認）、プッシュ通知（APNs）、天気予報（WeatherKit。観光スポットの座標のみ送信）、曲の検索（検索した語のみ送信）。アプリでは、旅やすれちがいの場所の名前と、投稿の撮影地の候補（近くの場所）を調べるために、約1kmに丸めた位置を Apple の地図サービスに渡します。観光スポットまでの経路では、時間と道順を調べるため、丸めていない現在地を渡します</li>
                     </ul>
                     <p>次のものは、当サイトのサーバーを通さず、閲覧している方のブラウザやアプリが直接つなぎます。そのため、閲覧している方の IP アドレスなどが各社に届きます。</p>
                     <ul className="list-disc pl-5 space-y-1">
