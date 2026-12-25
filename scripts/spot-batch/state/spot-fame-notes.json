@@ -914,6 +914,66 @@
    "name": "プーケット・タウン",
    "kind": "town",
    "reason": "自治体の記事（61）"
+  },
+  "sp_8ea6ad6d9833": {
+   "name": "ヴンタウ",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_818a8f8ba239": {
+   "name": "ヴィエンチャン",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_3512b454ee4b": {
+   "name": "ムツヘタ",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_e6f88786b921": {
+   "name": "ヴェリコ・タルノヴォ",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_068a0b06749a": {
+   "name": "ロヴェチ",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_31e9df400e93": {
+   "name": "バルチク",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_0a3bd76d1851": {
+   "name": "トラカイ",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_59a7fdc651b6": {
+   "name": "ケダイネイ",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_335ff69b5ac6": {
+   "name": "ツェティニェ",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_fa12e18b0c23": {
+   "name": "ニトラ",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_3c75dec7201f": {
+   "name": "トレンチーン",
+   "kind": "town",
+   "reason": "町そのものの行"
+  },
+  "sp_1e7af0dfefce": {
+   "name": "モンテカルロ",
+   "kind": "town",
+   "reason": "町（地区）そのものの行"
   }
  }
 }
