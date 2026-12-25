@@ -363,22 +363,31 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         if (hasPublished) {
             sets.push("published = :p");
             values[":p"] = body.published;
-            // **公開一覧用 GSI の印も一緒に動かす。** ここを忘れると、
-            // 非公開にした写真が一覧に出続ける／公開に戻した写真が
-            // 二度と一覧に出ない、という静かな壊れ方をする（索引にしか
-            // 現れないので、行を見ても分からない）。
-            if (body.published === false) {
-                names["#publicFeed"] = "publicFeed";
-                removes.push("#publicFeed");
-            } else {
-                // 🔴 **公開範囲を見てから決める。** ここで無条件に
-                // `PUBLIC_FEED_KEY` を書いていた頃は、「フォロワーのみ」の
-                // 写真を**題を直して保存し直すだけで全体に公開**になった
-                // （編集画面は保存のたびに `published: true` を同梱する）。
-                // 索引にしか現れないので、行を見ても画面を見ても分からない。
-                sets.push("publicFeed = :pf");
-                values[":pf"] = effectiveAudience ? RESTRICTED_FEED_KEY : PUBLIC_FEED_KEY;
-            }
+        }
+        // **公開一覧用 GSI の印も一緒に動かす。** ここを忘れると、
+        // 非公開にした写真が一覧に出続ける／公開に戻した写真が
+        // 二度と一覧に出ない、という静かな壊れ方をする（索引にしか
+        // 現れないので、行を見ても分からない）。
+        //
+        // 🔴 **公開範囲だけを変えた保存でも動かす。** `published` が来たときしか
+        // 見ていなかったので、`audience` だけを送る保存では印が前のまま残り、
+        // 絞った写真が全体の仕切りに残る（読む側のふるいで落ちるので、限定の
+        // 一覧にも全体の一覧にも出ない）／全体に戻した写真が一覧に出てこなかった。
+        // 公開中かどうかは、来ていなければ保存済みの値で見る（印を付けるのは
+        // 公開中の写真だけ。下書きの範囲を変えても付けない）
+        const wasPublished = existing.Item.published !== false;
+        const willBePublished = hasPublished ? body.published !== false : wasPublished;
+        if (hasPublished && !willBePublished) {
+            names["#publicFeed"] = "publicFeed";
+            removes.push("#publicFeed");
+        } else if (willBePublished && (hasPublished || hasAudience)) {
+            // 🔴 **公開範囲を見てから決める。** ここで無条件に
+            // `PUBLIC_FEED_KEY` を書いていた頃は、「フォロワーのみ」の
+            // 写真を**題を直して保存し直すだけで全体に公開**になった
+            // （編集画面は保存のたびに `published: true` を同梱する）。
+            // 索引にしか現れないので、行を見ても画面を見ても分からない。
+            sets.push("publicFeed = :pf");
+            values[":pf"] = effectiveAudience ? RESTRICTED_FEED_KEY : PUBLIC_FEED_KEY;
         }
         // 公開範囲そのものの変更。**キーが来たときだけ触る**
         // （来ていない保存で既にある印を消さない）。
@@ -711,7 +720,6 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         // **画面は今、変えた項目だけ送る**（7232340）。それでも値で見るのは
         // やめない——`published` は毎回同梱されるし、古いタブが読み込んだ
         // ままの JS は今も全項目を送ってくる。
-        const wasPublished = existing.Item.published !== false;
         const visibilityChanged = hasPublished && body.published !== wasPublished;
         // **隠す操作は畳んでよい。ただし「届かなかった」ことは残す。**
         //
@@ -785,8 +793,6 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
         // すぐ下の `addPhotoToAlbum` が `.catch` で「失敗しても公開は成功で
         // 返す」と書いているのに、その直前に投げうる await を足していた。
         const albumId = typeof existing.Item.albumId === "string" ? existing.Item.albumId : "";
-        // 今回の指定が無ければ、保存されている状態がそのまま残る
-        const willBePublished = hasPublished ? body.published !== false : wasPublished;
         const stillMember = willBePublished && albumId
             ? await isAlbumMember(albumId, callerId).catch((e) => {
                 console.error(`updatePhotoVisibility: メンバー判定に失敗（${id}）:`, e);

@@ -869,7 +869,6 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     title={locale === "en" ? "Couldn't load the photo" : "写真を読み込めませんでした"}
                     message={locale === "en" ? "A temporary network problem may be the cause." : "一時的な通信の問題かもしれません。"}
                     onRetry={() => { setLoading(true); setReloadKey((k) => k + 1); }}
-                    retryLabel={locale === "en" ? "Retry" : "もう一度読み込む"}
                     locale={locale === "en" ? "en" : "ja"}
                 />
             </main>

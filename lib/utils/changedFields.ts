@@ -74,3 +74,13 @@ export function changedFields(
     }
     return out;
 }
+
+/**
+ * 取り直した値を画面に入れるとき、**触った欄だけ打ちかけを残す**。
+ *
+ * 触っていない欄（いまの値が、開いたときの値のまま）は新しい値にする。古いまま残すと、
+ * 比べる相手（開いたときの値）だけが新しくなり、次の保存で「変えた」と数えて古い値へ戻してしまう
+ */
+export function keepEdited<T>(current: T, opened: T, latest: T): T {
+    return sameFieldValue(current, opened) ? latest : current;
+}

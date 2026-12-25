@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // **会員ページの門を手書きで写していて、歯止めだけ抜けていた。**
@@ -182,5 +182,51 @@ describe("プロフィール編集: ログインが切れたときに打ちか�
             toasts().filter((t) => t.includes("保存できません")),
             "二度目が無言になっている",
         ).toHaveLength(2));
+    });
+});
+
+// 「別のタブでログインし直してから保存してください」と案内しておきながら、そのとおりにすると
+// プロフィールを読み直して欄を埋め直し、**書いたものを消していた**
+describe("プロフィール編集: ログインし直したときに打ちかけを守る", () => {
+    const reads = () => mockUserFetch.mock.calls.filter((c) => c[0] === "/user/profile" && !c[1]).length;
+    const relogin = async (rerender: (ui: React.ReactElement) => void) => {
+        authState.current = { isAuthenticated: false, loading: false };
+        rerender(<ProfilePage />);
+        await waitFor(() => expect(toasts().some((t) => t.includes("保存できません"))).toBe(true));
+        authState.current = { isAuthenticated: true, loading: false };
+        rerender(<ProfilePage />);
+        await waitFor(() => expect(reads()).toBe(2));
+        // 応答が画面に入り終わるまで待つ（入る前に見ると、塗り潰しても気づけない）
+        await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    };
+
+    it("書きかけの自己紹介が残り、保存で送るのはそれだけ", async () => {
+        const rerender = await openAndType();
+        // 別のタブで表示名も直していた
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ ...STORED, displayName: "別のタブの名前" }) });
+        await relogin(rerender);
+        expect(await screen.findByDisplayValue("こんにちは！"), "ログインし直したら打ちかけが消えた").toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole("button", { name: /保存/ }));
+        const put = () => mockUserFetch.mock.calls.find((c) => (c[1] as { method?: string })?.method === "PUT");
+        await waitFor(() => expect(put()).toBeTruthy());
+        expect(JSON.parse((put()![1] as { body: string }).body), "触っていない欄の古い値で、別のタブの編集を戻している")
+            .toEqual({ bio: "こんにちは！" });
+    });
+
+    it("読み直しに失敗しても、書きかけを保存できる", async () => {
+        const rerender = await openAndType();
+        mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+        await relogin(rerender);
+        expect(screen.getByDisplayValue("こんにちは！")).toBeInTheDocument();
+        expect(screen.queryByText(/プロフィールを読み込めませんでした/), "欄は空ではないのに、空だと言っている").toBeNull();
+    });
+
+    it("別の人でログインし直したら、その人の内容で埋め直す", async () => {
+        const rerender = await openAndType();
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ userId: "u2", username: "betsujin", displayName: "別の人", bio: "はじめまして" }) });
+        await relogin(rerender);
+        expect(await screen.findByDisplayValue("はじめまして")).toBeInTheDocument();
+        expect(screen.queryByDisplayValue("こんにちは！"), "前の人の文が別の人の欄に残っている").toBeNull();
     });
 });

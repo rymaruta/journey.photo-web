@@ -180,19 +180,41 @@ async function notifyAdded(to: readonly string[], ownerId: string, photoId: stri
 
 /**
  * 読む人から見た一覧。持ち主には全部、付けられた本人には認めた人と自分、ほかの人には認めた人だけ。
- * 退会した人、読む人がブロックの間柄の人は出さない
+ * 退会した人、読む人がブロックの間柄の人は `shape` で落とす
  */
 export function visibleCompanions(items: readonly Companion[], viewer: string, ownerId: string): Companion[] {
     if (viewer === ownerId) return [...items];
     return items.filter((c) => c.status === "accepted" || c.uid === viewer);
 }
 
+/**
+ * **投稿者とブロックの間柄になった人の集合**（どちら向きでも）。付けたあとにブロックしても行には名前が残るので、
+ * 読むたびに投稿者以外の人から伏せる（行を消さないのは、解除したら戻るようにするため）。
+ *
+ * - 読むのは、投稿者以外の人に見せる名前があるときだけ（GetItem 2回）。投稿者には `hidden` で同じ人が落ちる
+ * - **読めなければ null**。呼び手は名前を出さない側に倒す（次に開けば出る。出してしまった名前は戻せない）
+ */
+async function blockedWithOwner(ownerId: string): Promise<Set<string> | null> {
+    try {
+        return await hiddenUserIds(ownerId);
+    } catch (e) {
+        console.error("companions.shape: 投稿者のブロックを読めないので、名前を伏せます:", errName(e));
+        return null;
+    }
+}
+
 async function shape(row: CompanionsRow | null, viewer: string, ownerId: string) {
     const items = row ? visibleCompanions(row.items, viewer, ownerId) : [];
-    const hidden = items.length > 0 ? await hiddenUserIds(viewer).catch(() => new Set<string>()) : new Set<string>();
-    const infos = await peerInfos(items.map((c) => c.uid));
-    const companions = items
-        .filter((c) => !hidden.has(c.uid) && !infos.get(c.uid)?.deleted)
+    const showsOthers = viewer !== ownerId && items.some((c) => c.uid !== viewer);
+    const [hidden, cutOff] = await Promise.all([
+        items.length > 0 ? hiddenUserIds(viewer).catch(() => new Set<string>()) : new Set<string>(),
+        showsOthers ? blockedWithOwner(ownerId) : new Set<string>(),
+    ]);
+    // 自分の名前は自分に見せてよい（外れるために要る）
+    const shown = items.filter((c) => !hidden.has(c.uid) && (c.uid === viewer || (cutOff !== null && !cutOff.has(c.uid))));
+    const infos = await peerInfos(shown.map((c) => c.uid));
+    const companions = shown
+        .filter((c) => !infos.get(c.uid)?.deleted)
         .map((c) => {
             const info = infos.get(c.uid);
             return { uid: c.uid, name: info?.name ?? "名前未設定さん", ...(info?.username ? { username: info.username } : {}), status: c.status };
