@@ -19,6 +19,8 @@
 import { descriptionTrialHead } from "./descriptionTrial";
 import { SPOTS, type Spot, type SpotSeason } from "./spots";
 import { NOT_SEASON_WORD, SEASON_KEYWORD, hasSeasonKeyword } from "./seasonWords";
+import { peakSeasonsOf } from "./spotPeakMonths";
+import { visitFactsFor } from "./spotVisitFacts";
 import { visibleSpots, isPublished } from "../utils/spotGuide";
 import { spotCoverImage, spotCoverSize } from "./spotImages";
 import { spotThumbSrc, spotThumbExists } from "./spotThumbs";
@@ -53,7 +55,7 @@ export const SEASON_EN: Record<SpotSeason, string> = { spring: "Spring", summer:
  *
  * 2026-12-15 判断（Web 版のレビュー）: 季節の案内の大半は「冬は空気が澄んで…」のような、どの季節にも書ける文で、
  * それで選ぶとホームの冬の棚にハワイの島や博物館が並んだ（冬の案内 2,217件のうち、冬らしい語を持つのは約200件）。
- * ホームの棚はこの語を持つ行を先に出す。**季節の頁の顔ぶれ（`hasSeason`）は変えない**（検索の比較の取り決め）
+ * ホームの棚はこの語を持つ行を先に出す。**季節の頁の顔ぶれ（`hasSeason`）には使わない**
  */
 const SEASON_HIGHLIGHT: Record<SpotSeason, RegExp> = {
     spring: /桜|梅|菜の花|ネモフィラ|芝桜|つつじ|ツツジ|藤|チューリップ|新緑|花見/,
@@ -258,7 +260,16 @@ function memo<T>(cache: WeakMap<readonly Spot[], T>, spots: readonly Spot[], bui
 
 const isJapan = (s: Spot) => s.region?.country === "日本";
 const regionOf = (s: Spot): RegionName | null => (isJapan(s) ? prefectureByName(s.region?.prefecture)?.region ?? null : null);
-const hasSeason = (s: Spot, season: SpotSeason) => (s.seasonalGuide ?? []).some((g) => g?.season === season);
+/**
+ * その季節に向く観光スポットか。**見頃の月から決める**（`spotPeakMonths.ts`・2026-12-25 owner）。
+ * 季節の案内が在るだけでは入れない（「街での開催はありません」の阿波おどりが冬に出ていた）。何度も聞くので行ごとに控える
+ */
+const peakSeasonCache = new WeakMap<Spot, Set<SpotSeason>>();
+const hasSeason = (s: Spot, season: SpotSeason): boolean => {
+    let set = peakSeasonCache.get(s);
+    if (!set) peakSeasonCache.set(s, set = peakSeasonsOf(s, visitFactsFor(s.slug)?.bestSeasons ?? []));
+    return set.has(season);
+};
 
 /** 国の2文字（小文字）。表に無い国は `null`（頁を作らない） */
 export function countryCode(country: string | undefined): string | null {
@@ -362,7 +373,7 @@ export type SeasonTopic = {
 };
 
 /**
- * 季節（台帳の `seasonalGuide` にその季節の項目を持つスポット）。
+ * 季節（見頃の月がその季節に入るスポット。`hasSeason`）。
  *
  * - 全体の頁は**1件でもあれば**作る（4枚だけ・入口になる）
  * - 地方別・海外は `MIN_TOPIC_SPOTS` 件以上のときだけ
@@ -519,7 +530,7 @@ export function featureTopics(feature: FeatureKey, spots: readonly Spot[] = SPOT
 export const momijiTopics = (spots: readonly Spot[] = SPOTS): FeatureTopic[] => featureTopics("momiji", spots);
 function buildFeatureTopics(feature: FeatureKey, spots: readonly Spot[]): FeatureTopic[] {
     const season = FEATURES[feature].season;
-    const all = topicSpots(spots).filter((s) => isJapan(s) && hasSeasonKeyword(s, season));
+    const all = topicSpots(spots).filter((s) => isJapan(s) && hasSeasonKeyword(s, season) && hasSeason(s, season));
     if (all.length === 0) return [];
     const byPref = new Map<string, FeatureTopic>();
     const byRegion = new Map<string, FeatureTopic>();
@@ -1715,7 +1726,7 @@ export type HomeSeasonal = { season: SpotSeason; href: string; total: number; sp
 /**
  * ホームに並べる「いまの季節の撮影スポット」。**ビルドの時点の月（日本時間）で決める。**
  *
- * - その季節の案内（`seasonalGuide`）を持ち、**代表写真がある**公開済みの行だけ
+ * - その季節に向き（`hasSeason`）、**代表写真がある**公開済みの行だけ
  * - **南半球の行は外す**（日本の月の季節と逆になる。座標の緯度が負の行）
  * - 並びは「スラッグ＋年月」のハッシュ順＝**同じ月のビルドなら同じ顔ぶれ**、月が変わると入れ替わる
  *   （定期ビルドは週1。ビルドの日付で中身が変わるのはこの節だけ）
