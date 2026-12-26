@@ -177,7 +177,7 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
             )}
             {children}
             {/* 写真の出典（CC BY・CC BY-SA）は畳まず、頁の下に常に出す（2026-11-10 秘書室の判断） */}
-            {photos && <PhotoCredits items={photos.credits} />}
+            {photos && <PhotoCredits items={photos.credits} mark="badge" />}
         </>
     );
 

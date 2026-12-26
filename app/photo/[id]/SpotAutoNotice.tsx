@@ -57,7 +57,7 @@ export default function SpotAutoNotice({ photoId, spotName, off, onChange, local
     return (
         <section className="rounded-2xl bg-surface ring-1 ring-line p-4 flex flex-col gap-2"
                  aria-labelledby="photo-spot-auto" data-testid="spot-auto-notice">
-            <span className="text-accent font-semibold" style={{ fontSize: "11px", letterSpacing: "0.12em" }}>
+            <span className="text-accent font-semibold" style={{ fontSize: "12px", letterSpacing: "0.12em" }}>
                 {isJa ? "あなたにだけ表示" : "Only you can see this"}
             </span>
             <h2 id="photo-spot-auto" className="m-0 text-white font-semibold" style={{ fontSize: "16px", lineHeight: "22px" }}>

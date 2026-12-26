@@ -648,7 +648,7 @@ describe("撮影地の頁: iOS の形", () => {
             facts={{ ...base.facts, tags: [{ slug: "paris", label: "paris", count: 2 }] } as never} />);
         const tag = screen.getByRole("link", { name: /#paris/ });
         expect(tag.className).toContain("bg-chip");
-        expect(tag.style.minHeight).toBe("34px");
+        expect(tag.style.minHeight).toBe("36px");
         const related = screen.getByRole("heading", { level: 2, name: "他の撮影地" });
         expect(related.className).toContain("font-serif");
         expect(related.style.fontSize).toBe("22px");

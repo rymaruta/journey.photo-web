@@ -37,20 +37,16 @@ import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "../chipStyles";
 import { FIELD, SEARCH_FIELD, SEARCH_FIELD_STYLE } from "../fieldStyles";
 
 describe("C5 チップ", () => {
-    it("選ぶと白の塗り＋✓（色だけで伝えない）・未選択は白7%＋白8%の縁", () => {
-        expect(CHIP_ON.split(/\s+/)).toEqual(expect.arrayContaining(["chip-check", "bg-primary", "text-ink"]));
+    it("選ぶと真鍮の塗り＋墨の600・✓ は付けない（1つだけ選ぶチップ）・未選択は白7%＋白8%の縁", () => {
+        expect(CHIP_ON.split(/\s+/)).toEqual(expect.arrayContaining(["bg-accent", "text-ink", "font-semibold"]));
+        expect(CHIP_ON).not.toContain("chip-check");
         expect(CHIP_OFF.split(/\s+/)).toEqual(expect.arrayContaining(["bg-chip", "ring-1", "ring-line"]));
-        const css = read("app/globals.css");
-        const at = css.indexOf("@utility chip-check");
-        expect(at).toBeGreaterThan(-1);
-        const rule = css.slice(at, css.indexOf("\n}\n", at));
-        expect(rule).toContain("order: -1");
-        expect(rule).toMatch(/mask:/);
+        expect(read("app/globals.css"), "使わなくなった ✓ が残っている").not.toContain("chip-check");
     });
-    it("見た目 34・幅も 44 以上・当たりは上下 5 ずつ広げて 44（iOS PillChip）", () => {
-        expect(CHIP_SIZE.minHeight).toBe("34px");
+    it("見た目 36・幅も 44 以上・当たりは上下 4 ずつ広げて 44", () => {
+        expect(CHIP_SIZE.minHeight).toBe("36px");
         expect(CHIP_SIZE.minWidth).toBe("44px");
-        expect(CHIP_HIT).toContain("before:-inset-y-[5px]");
+        expect(CHIP_HIT).toContain("before:-inset-y-[4px]");
     });
     it.each([
         "app/components/FilterBar.tsx", "app/components/SpotIndexClient.tsx", "app/components/DiscoverRail.tsx",
@@ -64,7 +60,7 @@ describe("C5 チップ", () => {
         expect(src).not.toContain("min-h-[32px] px-3 rounded-full ${CHIP_OFF} text-[12px]");
         expect(src).toContain("...CHIP_SIZE, touchAction");
     });
-    it("お知らせの絞り込みも共通のチップ（選ぶと ✓）", () => {
+    it("お知らせの絞り込みも共通のチップ", () => {
         const src = read("app/components/NotificationsBell.tsx");
         expect(src).toContain("selected ? CHIP_ON : CHIP_OFF");
         expect(src).not.toContain("bg-white/[0.07] text-white/70");
@@ -258,12 +254,6 @@ describe("束 0b の確かめの直し", () => {
         expect(FOLLOW_LIST_MIN_W).toBe("96px");
         expect(read("app/users/search/UserSearchClient.tsx")).toMatch(/<FollowAction\s+variant="list"/);
         expect(read("app/components/FollowButton.tsx")).toContain('variant === "list" ? { minWidth: FOLLOW_LIST_MIN_W }');
-    });
-    it("C5 gap-1.5 のチップでは ✓ と字の間を 4 に詰める", () => {
-        const css = read("app/globals.css");
-        const at = css.indexOf("@utility chip-check");
-        const rule = css.slice(at, css.indexOf("\n}\n", at));
-        expect(rule).toMatch(/&:where\(\.gap-1\\\.5\)::after\s*\{\s*margin-inline-end:\s*-2px;/);
     });
     it("コメントの欄は字 16（iPhone の Safari が拡大しない）", () => {
         const src = read("app/components/CommentSection.tsx");

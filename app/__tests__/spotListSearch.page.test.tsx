@@ -255,8 +255,8 @@ describe("県の札とページ内の近道", () => {
         // 地方の行き先は実在する見出し
         expect(document.getElementById("spots-region-東北")).not.toBeNull();
         expect(document.getElementById("spots-region-近畿")).not.toBeNull();
-        // 押せる範囲 44（CHIP_HIT: 上下 5px ずつ広げる）
-        for (const a of within(band).getAllByRole("link")) expect(a.className).toContain("before:-inset-y-[5px]");
+        // 押せる範囲 44（CHIP_HIT: 見た目 36 の上下を 4px ずつ広げる）
+        for (const a of within(band).getAllByRole("link")) expect(a.className).toContain("before:-inset-y-[4px]");
     });
 
     it("節が無ければ、その行き先は出さない。近道の帯は静的HTMLにも入っている", () => {

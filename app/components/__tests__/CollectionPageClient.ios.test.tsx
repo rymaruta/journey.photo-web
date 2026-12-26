@@ -145,7 +145,7 @@ describe("相互リンクは押せるチップ", () => {
         expect(link.getAttribute("href")).toBe("/tag/umi");
         expect(link.textContent).toBe("#海3");
         expect(link.className).toContain("bg-chip");
-        expect(link.style.minHeight).toBe("34px");
+        expect(link.style.minHeight).toBe("36px");
         expect(screen.getByRole("heading", { level: 2, name: "関連タグ" }).className).toContain("font-serif");
     });
 });

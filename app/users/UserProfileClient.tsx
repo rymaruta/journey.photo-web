@@ -1622,7 +1622,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         <div className="mt-4 rounded-2xl bg-surface ring-1 ring-line overflow-hidden max-w-md">
                             <div className="flex items-center gap-1.5 px-3.5 py-2.5">
                                 <MusicalNoteIcon className="w-3.5 h-3.5 text-accent" />
-                                <span className="text-[11px] tracking-widest uppercase text-white/50">{locale === "en" ? "My BGM" : "マイBGM"}</span>
+                                <span className="text-[12px] tracking-widest uppercase text-white/50">{locale === "en" ? "My BGM" : "マイBGM"}</span>
                                 <span className="ml-auto text-[12px] text-white/50">{musicServiceLabel(songEmbed.service)}</span>
                                 {/* MV(YouTube)は大きいので折りたたみ式 */}
                                 {songEmbed.service === "youtube" && (

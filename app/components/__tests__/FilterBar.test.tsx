@@ -22,7 +22,7 @@ function setup(over: Partial<React.ComponentProps<typeof FilterBar>> = {}) {
 }
 
 describe("FilterBar", () => {
-    it("チップは iOS の色: 未選択は白7%＋白8%の縁＋#D4D4D4、選択中は白＋墨の600", () => {
+    it("チップは iOS の色: 未選択は白7%＋白8%の縁＋#D4D4D4、選択中は真鍮＋墨の600", () => {
         setup({ values: { ...baseValues, category: "nature", selectedTags: ["swan"] } });
         const cls = (el: HTMLElement) => el.className.split(/\s+/);
         for (const off of [screen.getByRole("button", { name: "すべて" }), screen.getByRole("switch", { name: /lake/ })]) {
@@ -33,9 +33,9 @@ describe("FilterBar", () => {
             expect(cls(off)).not.toContain("focus:ring-0");
         }
         for (const on of [screen.getByRole("button", { name: "自然" }), screen.getByRole("switch", { name: /swan/ })]) {
-            expect(cls(on)).toEqual(expect.arrayContaining(["bg-primary", "text-ink", "font-semibold"]));
+            expect(cls(on)).toEqual(expect.arrayContaining(["bg-accent", "text-ink", "font-semibold"]));
             expect(cls(on)).not.toContain("ring-line");
-            // 選択中の輪は内側の墨（白い地の上で真鍮は 1.93:1 で見えない・外側だと行で上下が切れる）
+            // 選択中の輪は内側の墨（真鍮の塗りの上で真鍮の輪は見えない・外側だと行で上下が切れる）
             expect(cls(on)).toEqual(expect.arrayContaining(["ring-inset", "focus-visible:ring-2", "focus-visible:ring-ink"]));
             expect(cls(on)).not.toContain("focus-visible:ring-accent");
         }

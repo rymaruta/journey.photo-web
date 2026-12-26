@@ -67,7 +67,7 @@ type Props = {
  * **props にしなかったのは水和のため**——`matchMedia` で選ぶと、PC の
  * 初回描画が一度スマホの形で出てから組み替わる。
  */
-// 上下 5px の余白は、チップの当たり（`CHIP_HIT`・上下へ 5px ずつ）を横に流す並びの中に収めるため（2026-10-30 束 0b C5）
+// 上下 5px の余白は、チップの当たり（`CHIP_HIT`・上下へ 4px ずつ）を横に流す並びの中に収めるため（2026-10-30 束 0b C5）
 const WRAPPING_ROW = "-mx-1 px-1 py-[5px] -my-[5px] overflow-x-auto no-scrollbar lg:mx-0 lg:px-0 lg:overflow-visible lg:flex-wrap lg:gap-y-2.5";
 
 function FilterBarInner({

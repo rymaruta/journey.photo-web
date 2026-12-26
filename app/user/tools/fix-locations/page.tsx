@@ -117,7 +117,7 @@ export default function FixLocationsPage() {
         <main className="min-h-screen bg-bg text-white">
             <div className="mx-auto max-w-2xl px-4 py-10 space-y-6">
                 <div>
-                    <p className="text-[11px] tracking-widest uppercase text-accent mb-2">1回きりの作業</p>
+                    <p className="text-[12px] tracking-widest uppercase text-accent mb-2">1回きりの作業</p>
                     <h1 className="text-2xl font-semibold">撮影地の一括修正</h1>
                 </div>
 

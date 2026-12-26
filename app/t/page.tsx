@@ -110,7 +110,7 @@ function TripInviteView() {
     return (
         <main className="min-h-screen bg-bg text-white px-4 py-8">
             <div className="max-w-md mx-auto text-center">
-                <p className="text-[11px] tracking-widest text-accent">旅行プランへのお誘い</p>
+                <p className="text-[12px] tracking-widest text-accent">旅行プランへのお誘い</p>
                 <h1 className="font-serif text-2xl mt-2">{trip.title || "旅行プラン"}</h1>
                 {/* 日付・人数・場所の数は余白で分ける（中黒で区切らない・2026-11-12） */}
                 <p className="text-sm text-white/70 mt-2 tabular-nums flex flex-wrap justify-center gap-x-2">

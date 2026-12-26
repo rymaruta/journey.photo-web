@@ -9,7 +9,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<Record<string, unknown>>()),
 vi.mock("../../../app/i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 
 const W = await import("../spotWants");
-const { SpotWantsLine, AreaWantsTop } = await import("../../../app/components/SpotWants");
+const { SpotWantsLine, AreaWantsTop, useAreaWants } = await import("../../../app/components/SpotWants");
 
 const FILE = {
     month: "2026-11", updatedAt: "x",
@@ -82,10 +82,14 @@ describe("出す", () => {
     });
 
     it("県の一覧の頭: その県の観光スポットから3つ", async () => {
-        render(<AreaWantsTop spots={[{ slug: "monet", name: "モネの池", city: "関市" }, { slug: "shirakawago", name: "白川郷" }, { slug: "nothing", name: "数なし" }]} />);
+        const spots = [{ slug: "monet", name: "モネの池", city: "関市" }, { slug: "shirakawago", name: "白川郷" }, { slug: "nothing", name: "数なし" }];
+        const Area = () => <AreaWantsTop wants={useAreaWants(spots)} />;
+        render(<Area />);
         const top = await screen.findByTestId("area-wants-top");
         const rows = [...top.querySelectorAll("li")].map((li) => li.textContent);
         expect(rows).toHaveLength(2);
+        // 右の数が何の数かを言う
+        expect(top.textContent).toContain("行きたい場所に入れた人の数");
         expect(rows[0]).toContain("白川郷");
         expect(rows[1]).toContain("モネの池");
         expect(top.querySelector("a")!.getAttribute("href")).toBe("/spots/shirakawago");

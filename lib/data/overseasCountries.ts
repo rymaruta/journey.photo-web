@@ -9,8 +9,8 @@ import { groupByContinent } from "./continents";
 import { countryCover } from "./countryCovers";
 import { countryLink, countryTopics, type TopicCredit, type TopicLink } from "./spotTopics";
 
-/** 国の札1枚。`src` は代表の写真の小さい版（写真の無い国は無い＝国旗だけの札） */
-export type CountryCard = TopicLink & { flag: string; src?: string };
+/** 国の札1枚。`src` は代表の写真の小さい版（写真の無い国は無い＝国旗だけの札）、`creditOf` は出典の要る写真に写っている観光スポットの名前 */
+export type CountryCard = TopicLink & { flag: string; src?: string; creditOf?: string };
 
 export type OverseasCountries = {
     continents: Array<{ key: string; name: string; nameEn: string; cards: CountryCard[] }>;
@@ -25,7 +25,7 @@ export function overseasCountries(spots: readonly Spot[] = SPOTS): OverseasCount
         cards: g.countries.map((c): CountryCard => {
             const hit = countryCover(c.code, c.spots);
             if (hit?.cover.credit) credits.push({ key: c.code, name: `${hit.spot.name}（${c.name}）`, credit: hit.cover.credit });
-            return { ...countryLink(c), flag: c.code, ...(hit ? { src: hit.cover.src } : {}) };
+            return { ...countryLink(c), flag: c.code, ...(hit ? { src: hit.cover.src } : {}), ...(hit?.cover.credit ? { creditOf: hit.spot.name } : {}) };
         }),
     }));
     return { continents, credits };

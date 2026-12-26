@@ -7,13 +7,10 @@ import { spotCheckedClaim } from "@/lib/data/spotPageMeta";
 import { withPlaceholderParam } from "@/lib/server/staticParams";
 import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 import SpotTopicPage from "@/app/components/SpotTopicPage";
-import { TopicChips, Lang } from "@/app/components/SpotTopicLists";
 import { overseasView, areaStructuredData, spotTwitterMeta, cityLinksForPrefecture, areaIntro, topicCards, areaTitle, areaDescriptionLead } from "@/lib/data/spotTopics";
 import { topicPageMetadata, spotListRobots, areaListMembers } from "@/lib/server/spotListIndexable";
 import { overseasCountries } from "@/lib/data/overseasCountries";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
-import TopicFold from "@/app/components/TopicFold";
-import Link from "next/link";
 import { foodArea, foodHeading } from "@/lib/data/localFood";
 import { ROUTES } from "@/lib/routes";
 
@@ -144,37 +141,15 @@ export default async function SpotAreaPage({ params }: { params: Promise<{ area:
                 area={found ? { name: found.name, nameEn: found.nameEn } : undefined}
                 // その県の台帳から数えた事実の導入文（2026-11-11・#527）
                 intro={found ? areaIntro(inArea) : undefined}
-            >
-                {/* 市区町村で探す（2026-11-05・5件以上の市区町村の頁。HTML の本文に出るのでクロールの入口になる）。
-                    2026-11-10 案A: 文字の札は開け閉めの段に畳む（リンクは HTML に全部残る・URL は変えない） */}
-                {found && cityLinks.length > 0 && (
-                    <section className="mt-10" data-testid="area-city-links">
-                        <div className="border-t border-line">
-                            <TopicFold id="area-by-city" title={<Lang ja={`${found.name}の市区町村で探す`} en={`Cities in ${found.nameEn}`} />} count={cityLinks.length}>
-                                <TopicChips links={cityLinks} />
-                            </TopicFold>
-                        </div>
-                    </section>
-                )}
-                {/* 旅のお供（2026-11-23）: 郷土料理とお土産の頁へ。料理の名前は頁の先頭の4品 */}
-                {found && food && (
-                    <section className="mt-10" aria-labelledby="area-food" data-testid="area-food-link">
-                        <div className="border-t border-line pt-6">
-                            <p aria-hidden="true" className="m-0 mb-1.5 eyebrow text-accent"><Lang ja="郷土料理" en="Local food" /></p>
-                            <h2 id="area-food" className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>
-                                <Lang ja="旅のお供" en="Local food" />
-                            </h2>
-                            <Link href={ROUTES.FOOD(found.slug)} prefetch={false}
-                                  className="mt-3 flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 hover:border-line-strong min-h-[44px]">
-                                <span className="font-serif font-bold text-white" style={{ fontSize: "17px" }}>{foodHeading(found.name, food)}</span>
-                                <span className="text-text-2" style={{ fontSize: "13px", lineHeight: "20px" }}>
-                                    {food.dishes.slice(0, 4).map((d) => d.name).join("、")}など。郷土料理{food.dishes.length}品{food.souvenirs.length > 0 && `、お土産${food.souvenirs.length}品`}
-                                </span>
-                            </Link>
-                        </div>
-                    </section>
-                )}
-            </SpotIndexClient>
+                // 市区町村の頁へ（2026-11-05・5件以上の市区町村の頁）。畳まずに出す
+                cities={cityLinks}
+                // 郷土料理の頁へ（建っている県だけ）。料理の名前は頁の先頭の4品
+                food={found && food ? {
+                    href: ROUTES.FOOD(found.slug),
+                    heading: foodHeading(found.name, food), headingEn: `Local food of ${found.nameEn}`,
+                    names: food.dishes.slice(0, 4).map((d) => d.name), dishes: food.dishes.length, souvenirs: food.souvenirs.length,
+                } : undefined}
+            />
         </>
     );
 }

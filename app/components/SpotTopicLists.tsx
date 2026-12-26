@@ -2,54 +2,12 @@
 
 // app/components/SpotTopicLists.tsx
 //
-// 撮影スポットの切り口の頁（`SpotTopicPage`）と `/spots` の**並び**（カード・チップ）。
-//
-// 🔴 **クライアント部品にしているのは軽くするため**（2026-10-11・実ビルドで測った）。
-// サーバー部品で並べると、RSC ペイロード（HTML に埋まる・`.txt` にも出る）に要素の木が
-// クラス名ごと1件ずつ入る。ここで受け取るのは `TopicCard` / `TopicLink` の**データだけ**
-// （名前・場所・概要・写真の場所）で、木はクライアントの JS（1回だけ・キャッシュされる）が持つ。
-// 操作は無い——水和しても見た目は変わらない。
+// 観光スポットの写真の表示 1 行（ホーム・探す・おすすめ・頁の頭の写真の下）。
+// 一覧の札・行・チップは `SpotList.tsx`、頁の下の「写真の出典」は `SpotPhotoParts.tsx`
 
 import React from "react";
-import Link from "next/link";
-import type { TopicCard, TopicCredit, TopicLink } from "@/lib/data/spotTopics";
+import type { TopicCredit } from "@/lib/data/spotTopics";
 import { useLocale } from "@/app/i18n/context";
-import CountryFlag from "./CountryFlag";
-import SpotPhoto, { usePhotoFailed } from "./SpotPhoto";
-import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
-
-/**
- * 枠の文言（パンくず・見出し・関連の見出し）を表示の言語で出す（2026-10-11）。
- * 書き出しの HTML は日本語（`LocaleProvider` の初期値）で、英語の人には水和のあとに切り替わる
- * （`SpotIndexClient` などと同じ）。導入文・カードは日本語のまま（台帳が日本語）
- */
-export function Lang({ ja, en }: { ja: string; en: string }) {
-    const { locale } = useLocale();
-    return <>{locale === "en" ? en : ja}</>;
-}
-
-export { CHIP_HIT, CHIP_ROW };
-
-/** 切り口のチップの並び（`/spots` でも使う） */
-export function TopicChips({ links }: { links: TopicLink[] }) {
-    const { locale } = useLocale();
-    const en = locale === "en";
-    return (
-        <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
-            {links.map((l) => (
-                <li key={l.href}>
-                    <Link href={l.href} prefetch={false}
-                          className={`${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full ${CHIP_OFF} transition-colors`}
-                          style={CHIP_SIZE}>
-                        {l.flag && <CountryFlag code={l.flag} width={20} />}
-                        {en && l.labelEn ? l.labelEn : l.label}
-                        <span className="text-white/60" style={{ fontSize: "12px" }}>{l.count}</span>
-                    </Link>
-                </li>
-            ))}
-        </ul>
-    );
-}
 
 /** ホームの札の下の写真の表示（`compact`）の1行の高さ。押せる的の下限（WCAG 2.5.8 の 24px） */
 export const COMPACT_CREDIT_LINE = 24;
@@ -113,57 +71,5 @@ export function TopicCreditLine({ credit, compact = false, inline = false }: {
         <Tag className="m-0 text-white/60 wrap-anywhere" style={style} data-testid="topic-credit">
             {photo}{credit.author}{" / "}{license}{source}
         </Tag>
-    );
-}
-
-function Card({ c }: { c: TopicCard }) {
-    const [failed, fail] = usePhotoFailed(c.cover?.src);
-    const showCover = !!c.cover?.src && !failed;
-    return (
-        <div className="h-full flex flex-col rounded-2xl overflow-hidden bg-surface ring-1 ring-line">
-            <Link href={`/spots/${c.slug}`} prefetch={false}
-                  className="group block flex-1 hover:bg-surface-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
-                <div className="relative w-full aspect-[16/10] overflow-hidden bg-surface-2">
-                    {showCover && c.cover ? (
-                        <SpotPhoto src={c.cover.src} alt={c.cover.alt} cell={16 / 10} onFail={fail}
-                                   sizes="(min-width: 64rem) 355px, (min-width: 40rem) 50vw, 100vw" />
-                    ) : (
-                        /* 代表写真が無いときは名前だけ（無関係な写真で埋めない・`SpotIndexClient` と同じ） */
-                        <div className="absolute inset-0 flex items-center justify-center px-4">
-                            <span className="font-serif font-bold text-white/80 text-center" style={{ fontSize: "17px", lineHeight: "1.3" }}>{c.name}</span>
-                        </div>
-                    )}
-                </div>
-                <div className="p-3 pb-2">
-                    {/* 2026-11-11（#527）: 名前は見出し（h2・h1 のすぐ下の段）。見た目は同じ */}
-                    <h2 className="m-0 font-serif font-bold text-white wrap-anywhere" style={{ fontSize: "18px", lineHeight: "24px" }}>{c.name}</h2>
-                    {c.region && (
-                        <p className="m-0 mt-0.5 text-white/60" style={{ fontSize: "12px", lineHeight: "16px" }}>{c.region}</p>
-                    )}
-                    {c.summary && (
-                        <p className="m-0 mt-1.5 text-white/75 line-clamp-2" style={{ fontSize: "13px", lineHeight: "20px" }}>{c.summary}</p>
-                    )}
-                    {/* 撮り方のこつ（テーマの頁だけ・2026-11-11 #527）。概要と同じ大きさ・眉は真鍮（黒地の上） */}
-                    {c.tip && (
-                        <p className="m-0 mt-1.5 text-white/75 line-clamp-2" style={{ fontSize: "13px", lineHeight: "20px" }} data-testid="topic-card-tip">
-                            <span className="text-accent font-semibold">撮り方　</span>{c.tip}
-                        </p>
-                    )}
-                </div>
-            </Link>
-            {/* CC BY・CC BY-SA は作者とライセンスの表示が条件。写真の下・リンクの外（本文系の最小 12） */}
-            {showCover && c.cover?.credit ? (
-                <div className="px-3 pb-3"><TopicCreditLine credit={c.cover.credit} /></div>
-            ) : <div className="pb-1" />}
-        </div>
-    );
-}
-
-/** スポットのカードの並び（代表写真のあるものが先・`spotTopics.ts` の `topicCards`） */
-export function TopicCards({ cards }: { cards: TopicCard[] }) {
-    return (
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 m-0 p-0 mb-8" style={{ listStyle: "none" }}>
-            {cards.map((c) => <li key={c.slug}><Card c={c} /></li>)}
-        </ul>
     );
 }

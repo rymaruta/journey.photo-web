@@ -76,9 +76,9 @@ describe("チップの見た目", () => {
         await screen.findByText("テスト写真");
         const a = screen.getByText("#風景").closest("a")!;
         const cls = a.className;
-        expect(a.style.minHeight, "高さが 34px でない").toBe("34px");
+        expect(a.style.minHeight, "高さが 36px でない").toBe("36px");
         expect(a.style.fontSize, "字が 13px でない").toBe("13px");
-        expect(cls, "当たりの広げ（CHIP_HIT）が無い").toContain("before:-inset-y-[5px]");
+        expect(cls, "当たりの広げ（CHIP_HIT）が無い").toContain("before:-inset-y-[4px]");
         expect(cls, "640px 未満で縮む綴りに戻っている").not.toMatch(/\btext-xs\b|\bpy-0\.5\b/);
     });
 });

@@ -134,7 +134,7 @@ function InviteView() {
     return (
         <main className="min-h-screen bg-bg text-white px-4 py-8">
             <div className="max-w-2xl mx-auto">
-                <p className="text-[11px] tracking-widest uppercase text-white/50">アルバムへの招待</p>
+                <p className="text-[12px] tracking-widest uppercase text-white/50">アルバムへの招待</p>
                 <h1 className="text-xl mt-1">{album.title}</h1>
                 {/* **枚数は出さない。** サーバーは返さない——消された写真の ID を
                     持ち続けるので、数えると嘘になる */}
