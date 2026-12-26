@@ -137,10 +137,10 @@ export function verificationEmailHtml(kind: MailKind, code: string): string {
         `<img src="${PHOTO_URL}" width="600" alt="${PHOTO_ALT}" style="display:block;width:100%;max-width:600px;height:auto;border:0">`,
         "</td></tr>",
         // 切符（コード）
-        `<tr><td class="px" style="padding:4px 40px 0">`,
+        `<tr><td class="px" style="padding:16px 40px 0">`,
         `<table ${tbl} width="100%" bgcolor="${C.card}" style="background:${C.card};border:1px solid ${C.cardEdge};border-radius:14px">`,
         `<tr><td style="padding:20px 24px 0"><table ${tbl} width="100%"><tr>`,
-        `<td style="font-family:${SANS};font-size:11px;line-height:16px;font-weight:600;letter-spacing:2px;color:${C.brass}">確認コード</td>`,
+        `<td style="font-family:${SANS};font-size:12px;line-height:16px;font-weight:600;letter-spacing:2px;color:${C.brass}">確認コード</td>`,
         "</tr></table></td></tr>",
         `<tr><td class="code" style="padding:12px 24px 22px;font-family:${DIGITS};font-size:44px;line-height:52px;font-weight:600;letter-spacing:10px;color:${C.text};font-variant-numeric:tabular-nums">${code}</td></tr>`,
         `<tr><td style="padding:0 24px"><div style="border-top:1px dashed ${C.brassLine};height:0;line-height:0;font-size:0">&nbsp;</div></td></tr>`,

@@ -1037,6 +1037,56 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
             spy.mockRestore();
         });
 
+        // 2026-12-26: `--header-h` は `calc(…)` の字で返り parseFloat が NaN で、帯が 72px の幅でもいつも 56 で寄せていた
+        it("覚えの無い #pref で開くと、上の帯の本当の高さのぶん下げて地図の頭へ寄せる", async () => {
+            vi.useRealTimers();
+            window.history.replaceState(null, "", "/#pref=kanagawa");
+            const header = document.createElement("header");
+            header.setAttribute("data-site-header", "");
+            Object.defineProperty(header, "offsetHeight", { value: 72 });
+            document.body.prepend(header);
+            // 字のまま返る変数を読む形へ戻っても気づけるように、本物と同じ値を置く
+            document.documentElement.style.setProperty("--header-h", "calc(72px + env(safe-area-inset-top, 0px))");
+            const spy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+            const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 500, left: 0, width: 390, height: 400, right: 390, bottom: 900, x: 0, y: 500, toJSON: () => ({}) } as DOMRect);
+            try {
+                mountFresh();
+                await waitFor(() => expect(spy).toHaveBeenCalledWith({ top: 500 - 72 - 8, behavior: "auto" }));
+            } finally {
+                rect.mockRestore();
+                spy.mockRestore();
+                header.remove();
+                document.documentElement.style.removeProperty("--header-h");
+            }
+        });
+
+        // 2026-12-26: ログイン前だけの札があとから地図の上に入り、寄せた地図が画面の下へ押し出されていた
+        it("寄せたあとで地図の上に物が入ったら、新しい位置へ寄せ直す（触ったあとは動かさない）", async () => {
+            for (const touch of [false, true]) {
+                window.history.replaceState(null, "", "/#pref=kanagawa");
+                let docTop = 500;
+                const y = vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
+                const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: docTop - window.scrollY, left: 0, width: 390, height: 400, right: 390, bottom: 900, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect);
+                const spy = vi.spyOn(window, "scrollTo").mockImplementation(((o: ScrollToOptions) => { y.mockReturnValue(o.top ?? 0); }) as typeof window.scrollTo);
+                try {
+                    mountFresh();
+                    // requestAnimationFrame は本物のまま（上の偽の時計に入れていない）
+                    await act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+                    expect(spy.mock.calls.map(([o]) => (o as ScrollToOptions).top)).toEqual([500 - 64 - 8]);
+                    if (touch) fireEvent.wheel(window);
+                    docTop = 706;
+                    act(() => { vi.advanceTimersByTime(1500); });
+                    // 位置が同じなら2度は動かさない（0.4 秒後に1回だけ）
+                    expect(spy.mock.calls.map(([o]) => (o as ScrollToOptions).top)).toEqual(touch ? [428] : [428, 634]);
+                } finally {
+                    rect.mockRestore();
+                    spy.mockRestore();
+                    y.mockRestore();
+                    cleanup();
+                }
+            }
+        });
+
         it("閉じると覚えを消す（閉じたあとに戻ってきても開き直さない）", () => {
             mountFresh();
             fireEvent.click(link("kanagawa"), { detail: 1 });

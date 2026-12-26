@@ -35,7 +35,7 @@ function BlockView({ b, sectionId, index, examples }: {
         case "list": {
             const Tag = b.ordered ? "ol" : "ul";
             return (
-                <Tag className={`m-0 mt-4 pl-6 flex flex-col gap-2 text-chip-text marker:text-accent ${b.ordered ? "list-decimal" : "list-disc"}`} style={{ fontSize: "16px", lineHeight: "28px" }}>
+                <Tag className={`m-0 mt-4 flex flex-col gap-2 text-chip-text ${b.ordered ? "list-decimal pl-6 marker:text-accent" : "list-dash"}`} style={{ fontSize: "16px", lineHeight: "28px" }}>
                     {b.items.map((it) => <li key={it}><InlineText text={it} /></li>)}
                 </Tag>
             );
@@ -108,7 +108,7 @@ export default function ChapterBody({ chapter, examples }: { chapter: Chapter; e
                         {s.pitfalls && s.pitfalls.length > 0 && (
                             <div className="mt-6">
                                 <h3 className="m-0 text-white font-semibold" style={{ fontSize: "14px" }}>よくある失敗</h3>
-                                <ul className="m-0 mt-2 list-disc pl-5 flex flex-col gap-2 text-text-2 marker:text-text-3" style={{ fontSize: "15px", lineHeight: "26px" }}>
+                                <ul className="m-0 mt-2 list-dash flex flex-col gap-2 text-text-2" style={{ fontSize: "15px", lineHeight: "26px" }}>
                                     {s.pitfalls.map((p) => <li key={p}>{p}</li>)}
                                 </ul>
                             </div>
@@ -120,7 +120,7 @@ export default function ChapterBody({ chapter, examples }: { chapter: Chapter; e
             <section id="chapter-summary" aria-labelledby="chapter-summary-title" className="py-10 border-t border-line scroll-mt-24">
                 <p aria-hidden="true" className="m-0 eyebrow text-accent">まとめ</p>
                 <h2 id="chapter-summary-title" className="m-0 mt-1.5 font-serif font-bold text-white" style={{ fontSize: "26px", lineHeight: 1.4 }}>この章のまとめ</h2>
-                <ul className="m-0 mt-4 list-disc pl-5 flex flex-col gap-3 text-chip-text marker:text-accent" style={{ fontSize: "16px", lineHeight: "28px" }}>
+                <ul className="m-0 mt-4 list-dash flex flex-col gap-3 text-chip-text" style={{ fontSize: "16px", lineHeight: "28px" }}>
                     {chapter.summary.map((s) => <li key={s}>{s}</li>)}
                 </ul>
 

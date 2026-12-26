@@ -588,7 +588,7 @@ export default function PrivacyPage() {
 
                 <Section title="11. 退会・データの削除">
                     <p>
-                        アカウントをお持ちの方は、設定ページの「危険な操作」から退会（アカウント削除）を行えます。この操作は取り消せません。
+                        アカウントをお持ちの方は、設定ページのいちばん下の「アカウントの削除」から退会（アカウント削除）を行えます。この操作は取り消せません。
                     </p>
                     <p><strong className="text-white/90">退会すると削除されるもの</strong></p>
                     <ul className="list-disc pl-5 space-y-1">

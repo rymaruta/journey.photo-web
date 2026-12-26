@@ -107,6 +107,14 @@ function regionLabelAt(r: RegionName): readonly [number, number] {
 const CHIPS = ["全国", ...REGION_ORDER] as const;
 type ChipName = (typeof CHIPS)[number];
 
+/**
+ * 上の帯の高さ（px）。`--header-h` は `calc(…)` のままの字で返り `parseFloat` が NaN になる（いつも見積もりの値だった）ので、
+ * 帯そのものを測る。帯を出さない頁の形では 0。帯が見つからないときだけスマホの 64
+ */
+function siteHeaderHeight(): number {
+    return document.querySelector<HTMLElement>("[data-site-header]")?.offsetHeight ?? 64;
+}
+
 function slugOf(target: EventTarget | null): string | null {
     const a = target instanceof Element ? target.closest("a[data-s]") : null;
     return a ? a.getAttribute("data-s") : null;
@@ -340,14 +348,19 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         const mark = () => { touched = true; };
         const evs = ["wheel", "touchstart", "keydown", "mousedown"] as const;
         evs.forEach((ev) => window.addEventListener(ev, mark, { passive: true, once: true }));
+        // ログイン前だけの札がログインの確かめのあとで地図の上に入り、寄せた先が 200px ほど下がる。行き先が変わったら寄せ直す
+        let aimed: number | null = null;
         const place = () => {
             if (touched) return;
             if (mine) {
                 if (Math.abs(window.scrollY - mine.y) > 24) window.scrollTo({ top: mine.y, behavior: "auto" });
-            } else if (window.scrollY < 1) {
+            } else if (window.scrollY < 1 || aimed !== null) {
                 const sec = wrapRef.current?.closest("section");
-                const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 56;
-                if (sec) window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - header - 8, behavior: "auto" });
+                if (!sec) return;
+                const top = sec.getBoundingClientRect().top + window.scrollY - siteHeaderHeight() - 8;
+                if (window.scrollY >= 1 && aimed !== null && Math.abs(top - aimed) <= 2) return;
+                aimed = top;
+                window.scrollTo({ top, behavior: "auto" });
             }
         };
         const raf = requestAnimationFrame(place);
@@ -383,7 +396,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         const barH = parseFloat(root.getPropertyValue("--bottom-bar-h"));
         const bar = Number.isNaN(barH) ? 84 : barH;
         const mini = parseFloat(root.getPropertyValue("--mini-player-h")) || 0; // 再生バーが出ている間は、そのぶん帯も上がる
-        const header = parseFloat(root.getPropertyValue("--header-h")) || 56;
+        const header = siteHeaderHeight();
         const covered = sheet.getBoundingClientRect().height + bar + mini + 8;
         const lo = header + 24, hi = window.innerHeight - covered - 40;
         if (hi <= lo) return;
@@ -394,7 +407,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
     // ---- 札・輪の位置（指の位置は画面の px・`position: fixed`） ----
     const safeRect = useCallback(() => {
         const root = getComputedStyle(document.documentElement);
-        const header = parseFloat(root.getPropertyValue("--header-h")) || 56;
+        const header = siteHeaderHeight();
         const bar = parseFloat(root.getPropertyValue("--bottom-bar-h")) || 0;
         return { left: 0, right: window.innerWidth, top: header + 8, bottom: window.innerHeight - bar };
     }, []);

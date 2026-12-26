@@ -83,6 +83,9 @@ describe("プライバシーポリシーが指す退会の場所", () => {
         const body = document.body.textContent ?? "";
         expect(body, "退会の節が無い").toContain("退会（アカウント削除）");
         expect(body, "移設前の場所を案内している").not.toContain("プロフィール編集ページの「危険な操作」");
-        expect(body, "設定ページだと言っていない").toContain("設定ページの「危険な操作」");
+        // 設定ページの見出し「危険な操作」はもう無い。画面に出ている名前で言う（2026-12-26）
+        expect(read("app/user/settings/page.tsx"), "設定の行の名前が変わった。案内の文も直すこと").toContain('"アカウントの削除"');
+        expect(body, "今は無い見出しを案内している").not.toContain("危険な操作");
+        expect(body, "設定ページの行の名前で言っていない").toContain("設定ページのいちばん下の「アカウントの削除」");
     });
 });
