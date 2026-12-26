@@ -17,8 +17,15 @@ import { exampleRule } from "@/lib/data/learn/cameraBasics";
 import { pickExamples } from "@/lib/learn/examples";
 import { articleStructuredData, learnMetadata } from "@/lib/learn/seo";
 import {
-    Breadcrumbs, ExampleGrid, ExternalLink, FaqList, JsonLd, LearnHeader, LearnTable, breadcrumbData, learnCrumbs,
+    Breadcrumbs, ExampleGrid, ExternalLink, FaqSection, JsonLd, LEARN_MAIN, LearnHeader, LearnTable, NextRead, Para, breadcrumbData, learnCrumbs,
 } from "../_parts/LearnParts";
+import { CameraIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import SectionHead from "@/app/components/SectionHead";
+import { CHIP_HIT, CHIP_OFF, CHIP_ROW, CHIP_SIZE } from "@/app/components/chipStyles";
+
+/** 節の間と、見出しと表の間 */
+const SECTION = "mt-10 lg:mt-16";
+const HEAD = "-mb-2";
 
 const ARTICLE = learnArticle("camera-brands");
 const TITLE = "カメラメーカーの特徴を比較｜初めての1台の選び方";
@@ -53,121 +60,108 @@ export default async function CameraBrandsPage() {
                 modified: ARTICLE.modified!,
                 images: [],
             })} />
-            <main className="min-h-screen bg-bg text-white px-4 sm:px-6 md:px-8 pt-6 pb-24 mx-auto w-full max-w-4xl" data-testid="learn-brands">
+            <main className={LEARN_MAIN} data-testid="learn-brands">
                 <Breadcrumbs crumbs={crumbs} />
                 <LearnHeader eyebrow={ARTICLE.eyebrow} title={ARTICLE.title} lead={BRANDS_LEAD} />
 
-                <section aria-labelledby="brands-table">
-                    <h2 id="brands-table" className="m-0 font-serif font-bold text-white" style={{ fontSize: "24px", lineHeight: 1.4 }}>早見表</h2>
+                <section aria-labelledby="brands-table" className={SECTION}>
+                    <SectionHead id="brands-table" eyebrow="くらべる" title="早見表" className={HEAD} />
                     <LearnTable
                         caption="主なマウントとセンサーの大きさ（機種ごとの仕様は公式サイトで確かめてください）"
                         head={["メーカー", "主なマウント", "センサーの大きさ", "向く人"]}
                         rows={BRANDS.map((b) => [b.name, b.mounts, b.sensors, b.forWhom])}
+                        widths={["180px", "320px", "280px"]}
                     />
                 </section>
 
-                <section aria-labelledby="brands-usecase" className="mt-12">
-                    <h2 id="brands-usecase" className="m-0 font-serif font-bold text-white" style={{ fontSize: "24px", lineHeight: 1.4 }}>用途から選ぶ</h2>
-                    <LearnTable caption="撮りたいものから、見るべきところ" head={["撮りたいもの", "見るところ"]} rows={USE_CASES.map((u) => [u.need, u.look])} />
+                <section aria-labelledby="brands-usecase" className={SECTION}>
+                    <SectionHead id="brands-usecase" eyebrow="撮りたいもの" title="用途から選ぶ" className={HEAD} />
+                    <LearnTable caption="撮りたいものから、見るべきところ" head={["撮りたいもの", "見るところ"]} rows={USE_CASES.map((u) => [u.need, u.look])} widths={["min(31vw, 280px)"]} />
                 </section>
 
-                <nav aria-label="メーカーへ移動" className="mt-12 flex flex-wrap gap-2">
-                    {BRANDS.map((b) => (
-                        <Link
-                            key={b.id}
-                            href={`#${b.id}`} prefetch={false}
-                            className="inline-flex items-center min-h-[44px] px-4 rounded-full bg-chip ring-1 ring-line text-chip-text hover:text-white"
-                            style={{ fontSize: "13px", touchAction: "manipulation" }}
-                        >
-                            {b.name}
-                        </Link>
-                    ))}
-                </nav>
-
-                <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {BRANDS.map((b) => {
-                        const cams = byBrand.get(b.id) ?? [];
-                        return (
-                            <section
-                                key={b.id}
-                                id={b.id}
-                                aria-labelledby={`${b.id}-name`}
-                                className="scroll-mt-24 rounded-2xl bg-surface ring-1 ring-line p-5 flex flex-col"
-                                data-testid="learn-brand"
-                            >
-                                <p aria-hidden="true" className="m-0 eyebrow text-accent">{b.series}</p>
-                                <h2 id={`${b.id}-name`} className="m-0 mt-1 font-serif font-bold text-white" style={{ fontSize: "24px", lineHeight: 1.3 }}>{b.name}</h2>
-                                <p className="m-0 mt-3 text-white font-medium" style={{ fontSize: "15px", lineHeight: "24px" }}>{b.character}</p>
-                                <p className="m-0 mt-2 text-chip-text" style={{ fontSize: "15px", lineHeight: "26px" }}>{b.detail}</p>
-                                <dl className="m-0 mt-4 grid gap-3" style={{ fontSize: "14px", lineHeight: "22px" }}>
-                                    <div>
-                                        <dt className="text-text-3" style={{ fontSize: "12px" }}>こんな人に</dt>
-                                        <dd className="m-0 text-white">{b.forWhom}</dd>
-                                    </div>
-                                    <div>
-                                        <dt className="text-text-3" style={{ fontSize: "12px" }}>気をつけたい点</dt>
-                                        <dd className="m-0 text-text-2">{b.caution}</dd>
-                                    </div>
-                                </dl>
-                                {cams.length > 0 && (
-                                    <div className="mt-4" data-testid="learn-brand-cameras">
-                                        <p className="m-0 text-text-3" style={{ fontSize: "12px" }}>このサイトで、このメーカーで撮った写真</p>
-                                        <ul className="m-0 p-0 list-none flex flex-wrap gap-x-4">
-                                            {cams.map((c) => (
-                                                <li key={c.slug}>
-                                                    <Link href={collectionPath("camera", c.slug)} prefetch={false} className="inline-flex items-center gap-1 min-h-[44px] text-white underline underline-offset-4 decoration-line-strong hover:decoration-white" style={{ fontSize: "14px" }}>
-                                                        {c.label}<span className="text-text-3 tabular-nums">（{c.count}枚）</span>
-                                                    </Link>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                )}
-                                <div className="mt-auto pt-3">
-                                    <ExternalLink href={b.official}>{b.name} の公式サイト</ExternalLink>
-                                </div>
-                            </section>
-                        );
-                    })}
-                </div>
-                <p className="m-0 mt-4 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                    このページは各メーカーの一般的な傾向をまとめたものです。仕様、互換性、価格、発売状況は、各メーカーの公式情報で確かめてください。
-                </p>
-
-                <section aria-labelledby="brands-phone" className="mt-12 py-10 border-t border-line">
-                    <h2 id="brands-phone" className="m-0 font-serif font-bold text-white" style={{ fontSize: "24px", lineHeight: 1.4 }}>スマートフォンから始める</h2>
-                    {SMARTPHONE_NOTE.map((p) => (
-                        <p key={p} className="m-0 mt-4 text-chip-text" style={{ fontSize: "16px", lineHeight: "30px" }}>{p}</p>
-                    ))}
-                    <ExampleGrid id="brands-phone-examples" heading={exampleRule("smartphone").heading} photos={phonePhotos} />
-                </section>
-
-                <section aria-labelledby="brands-buying" className="py-10 border-t border-line">
-                    <h2 id="brands-buying" className="m-0 font-serif font-bold text-white" style={{ fontSize: "24px", lineHeight: 1.4 }}>買う前に確かめたい5つのこと</h2>
-                    <ol className="m-0 mt-4 p-0 list-none flex flex-col gap-5">
-                        {BUYING_CHECKLIST.map((item, i) => (
-                            <li key={item.title} className="flex gap-4">
-                                <span aria-hidden="true" className="flex-shrink-0 w-8 text-accent font-semibold tabular-nums" style={{ fontSize: "15px", lineHeight: "26px" }}>{String(i + 1).padStart(2, "0")}</span>
-                                <div>
-                                    <h3 className="m-0 text-white font-semibold" style={{ fontSize: "17px", lineHeight: "26px" }}>{item.title}</h3>
-                                    <p className="m-0 mt-1 text-chip-text" style={{ fontSize: "15px", lineHeight: "26px" }}>{item.body}</p>
-                                </div>
-                            </li>
+                <div className={SECTION}>
+                    <p aria-hidden="true" className="m-0 mb-4 eyebrow eyebrow-line text-accent">メーカーごと</p>
+                    <nav aria-label="メーカーへ移動" className={CHIP_ROW}>
+                        {BRANDS.map((b) => (
+                            <a key={b.id} href={`#${b.id}`} className={`${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF}`} style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>{b.name}</a>
                         ))}
-                    </ol>
-                </section>
+                    </nav>
 
-                <section aria-labelledby="brands-faq" className="py-10 border-t border-line">
-                    <h2 id="brands-faq" className="m-0 font-serif font-bold text-white" style={{ fontSize: "24px", lineHeight: 1.4 }}>カメラ選びのよくある質問</h2>
-                    <FaqList items={BRANDS_FAQ} />
-                </section>
+                    <div className="mt-2 grid lg:mt-6 lg:grid-cols-3 lg:gap-5">
+                        {BRANDS.map((b) => {
+                            const cams = byBrand.get(b.id) ?? [];
+                            return (
+                                <section
+                                    key={b.id}
+                                    id={b.id}
+                                    aria-labelledby={`${b.id}-name`}
+                                    className="flex scroll-mt-20 flex-col border-b border-line py-6 lg:rounded-2xl lg:border-0 lg:bg-surface lg:p-6 lg:pb-3 lg:ring-1 lg:ring-inset lg:ring-line"
+                                    data-testid="learn-brand"
+                                >
+                                    <p aria-hidden="true" className="m-0 eyebrow normal-case text-accent">{b.series}</p>
+                                    <h2 id={`${b.id}-name`} className="m-0 mt-1.5 font-serif text-2xl font-bold text-white">{b.name}</h2>
+                                    <p className="m-0 mt-3 text-base font-semibold leading-6 text-white [word-break:auto-phrase]">{b.character}</p>
+                                    <p className="m-0 mt-2 text-base leading-6 text-text-2">{b.detail}</p>
+                                    <dl className="m-0 mt-4 text-sm leading-5 [word-break:auto-phrase]">
+                                        <dt className="text-xs font-semibold text-text-3">こんな人に</dt>
+                                        <dd className="m-0 mt-1 text-white">{b.forWhom}</dd>
+                                        <dt className="mt-3 text-xs font-semibold text-text-3">気をつけたい点</dt>
+                                        <dd className="m-0 mt-1 text-text-2">{b.caution}</dd>
+                                    </dl>
+                                    {cams.length > 0 && (
+                                        <div className="mt-4" data-testid="learn-brand-cameras">
+                                            <p className="m-0 text-xs font-semibold text-text-3">このサイトで、このメーカーで撮った写真</p>
+                                            <ul className="m-0 p-0 list-none">
+                                                {cams.map((c) => (
+                                                    <li key={c.slug} className="border-line [li+&]:border-t">
+                                                        <Link href={collectionPath("camera", c.slug)} prefetch={false} className="flex min-h-[44px] items-center gap-3 rounded text-base text-white hover:underline underline-offset-4 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+                                                            <CameraIcon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-accent" />
+                                                            <span className="min-w-0 flex-1">{c.label}</span>
+                                                            <span className="text-sm tabular-nums text-text-2">{c.count}枚</span>
+                                                            <ChevronRightIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-text-3" />
+                                                        </Link>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                    <div className="mt-auto pt-3">
+                                        <ExternalLink href={b.official}>{b.name} の公式サイト</ExternalLink>
+                                    </div>
+                                </section>
+                            );
+                        })}
+                    </div>
+                    <p className="m-0 mt-4 text-xs text-text-3">
+                        このページは各メーカーの一般的な傾向をまとめたものです。仕様、互換性、価格、発売状況は、各メーカーの公式情報で確かめてください。
+                    </p>
+                </div>
 
-                <aside aria-labelledby="brands-next" className="mt-6 rounded-2xl bg-accent-soft ring-1 ring-line p-5">
-                    <h2 id="brands-next" className="m-0 text-white font-semibold" style={{ fontSize: "15px" }}>次に読む</h2>
-                    <Link href={ROUTES.LEARN_CAMERA_BASICS} prefetch={false} className="inline-flex items-center min-h-[44px] text-accent underline underline-offset-4 hover:text-accent-strong" style={{ fontSize: "15px" }}>
-                        カメラの使い方 完全入門（F値、シャッター、ISO）
-                    </Link>
-                </aside>
+                <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-16">
+                    <section aria-labelledby="brands-phone" className={SECTION}>
+                        <SectionHead id="brands-phone" eyebrow="手元の1台から" title="スマートフォンから始める" className="mb-0" />
+                        {SMARTPHONE_NOTE.map((p) => <Para key={p} text={p} />)}
+                        <ExampleGrid id="brands-phone-examples" heading={exampleRule("smartphone").heading} photos={phonePhotos} half />
+                    </section>
+
+                    <section aria-labelledby="brands-buying" className={SECTION}>
+                        <SectionHead id="brands-buying" eyebrow="買う前に" title="買う前に確かめたい5つのこと" className="mb-4" />
+                        <ol className="m-0 p-0 list-none border-t border-line text-base">
+                            {BUYING_CHECKLIST.map((item, i) => (
+                                <li key={item.title} className="flex gap-4 border-b border-line py-4">
+                                    <span aria-hidden="true" className="w-5 shrink-0 font-semibold tabular-nums text-accent">{String(i + 1).padStart(2, "0")}</span>
+                                    <div>
+                                        <h3 className="m-0 text-base font-semibold text-white">{item.title}</h3>
+                                        <p className="m-0 mt-1 leading-6 text-text-2">{item.body}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                </div>
+
+                <FaqSection id="brands-faq" title="カメラ選びのよくある質問" items={BRANDS_FAQ} />
+                <NextRead id={ARTICLE.id} links={[{ href: ROUTES.LEARN_CAMERA_BASICS, label: "カメラの使い方 完全入門（F値、シャッター、ISO）" }]} />
             </main>
         </>
     );

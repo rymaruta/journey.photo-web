@@ -77,7 +77,6 @@ function routesWithCard(): string[] {
  * `false` は「部品は読むが本文に札を出さない」道で、理由を書いて試験で確かめる。
  */
 const EXPECTED: Record<string, boolean> = {
-    "/learn/[slug]": true, // 教科書の章（`ChapterBody`・placement=article）
     "/spots/[slug]": true, // 撮影スポット詳細（`SpotNext`・placement=spot_detail）
 };
 
@@ -85,7 +84,6 @@ describe("本文にアプリの札がある頁 ＝ pageHasOwnAppCard", () => {
     it("札を描く部品が見つかる（見張りが空振りしていない）", () => {
         expect(renderers.map((f) => relative(ROOT, f)).sort()).toEqual([
             "app/components/SpotNext.tsx",
-            "app/learn/_parts/ChapterBody.tsx",
         ]);
     });
 
@@ -109,7 +107,7 @@ describe("本文にアプリの札がある頁 ＝ pageHasOwnAppCard", () => {
         expect(sources.get(join(ROOT, "app/GalleryPageClient.tsx"))).not.toMatch(/<AppInstallCard[\s/>]/);
     });
 
-    it("教科書の予約語は app/learn の下の静的な道と一致し、そこでは札を出す側（章ではない）", () => {
+    it("教科書の予約語は app/learn の下の静的な道と一致し、章も含めてフッターの札を出す", () => {
         const dir = join(ROOT, "app/learn");
         const names = readdirSync(dir, { withFileTypes: true })
             .filter((d) => d.isDirectory() && !d.name.startsWith("[") && !d.name.startsWith("_") && !SKIP_DIRS.has(d.name)
@@ -118,5 +116,7 @@ describe("本文にアプリの札がある頁 ＝ pageHasOwnAppCard", () => {
         expect([...LEARN_RESERVED_SEGMENTS].sort()).toEqual(names);
         for (const n of names) expect(pageHasOwnAppCard(`/learn/${n}`), n).toBe(false);
         expect(pageHasOwnAppCard("/learn")).toBe(false);
+        // 2026-12-26（板 Learn 5）: 章の本文の札をやめ、足もとの1枚にした
+        expect(pageHasOwnAppCard("/learn/motion")).toBe(false);
     });
 });
