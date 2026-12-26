@@ -122,6 +122,7 @@ describe("写真の中の画像 URL", () => {
             src: "https://cdn/a.jpg", thumbSrc: "https://cdn/a-thumb.jpg",
             src256: "https://cdn/a-256.jpg", thumbAvif: "https://cdn/a.avif",
             thumbSm: "https://cdn/a-sm.jpg", thumbSmAvif: "https://cdn/a-sm.avif",
+            thumbMdAvif: "https://cdn/a-md.avif",
             srcAvif: "https://cdn/a-full.avif",
         };
         const out = signPhotoImages(photo, { now: NOW, signer });

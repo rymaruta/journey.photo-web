@@ -37,7 +37,7 @@ const MIN_AGE_DAYS = Number(process.env.ORPHAN_MIN_AGE_DAYS || 7);
 const APPLY = process.argv.includes("--apply");
 
 /** `api-user/src/mediaKeys.ts` と同じ導出（あちらは TS・こちらは CJS なので複製） */
-const MEDIA_FIELDS = ["key", "src", "srcOriginal", "srcAvif", "src256", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif"];
+const MEDIA_FIELDS = ["key", "src", "srcOriginal", "srcAvif", "src256", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "thumbMdAvif"];
 
 function deriveUploadKey(v) {
     if (typeof v !== "string" || !v) return "";

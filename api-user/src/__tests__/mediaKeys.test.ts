@@ -137,7 +137,7 @@ describe("mediaKeys", () => {
         // 増やしたのに片方だけ直す、を防ぐための固定
         expect([...MEDIA_FIELDS]).toEqual([
             "key", "src", "srcOriginal", "srcAvif", "src256",
-            "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif",
+            "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "thumbMdAvif",
         ]);
     });
 });

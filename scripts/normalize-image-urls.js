@@ -39,7 +39,7 @@ const APPLY = process.argv.includes("--apply");
 /** 揃える対象のフィールド。mediaKeys.MEDIA_FIELDS と同じ並び */
 const URL_FIELDS = [
     "src", "srcOriginal", "srcAvif", "src256",
-    "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif",
+    "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "thumbMdAvif",
 ];
 
 /**

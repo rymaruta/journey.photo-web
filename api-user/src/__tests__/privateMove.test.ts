@@ -17,11 +17,12 @@ describe("絞った写真の実体を private/ へ移す（案A）", () => {
         thumbSm: `${CDN}/uploads/${U}/p1-sm.jpg`,
         thumbAvif: `${CDN}/uploads/${U}/p1-t.avif`,
         thumbSmAvif: `${CDN}/uploads/${U}/p1-sm.avif`,
+        thumbMdAvif: `${CDN}/uploads/${U}/p1-md.avif`,
     });
 
     it("🔴 **派生も原本も全部動かす**（src だけでは窓が開いたまま）", () => {
         const plan = planMove(full(), true);
-        // 9項目あるが `key` と `src` は**同じ実体**を指すので、動かすのは8つ
+        // 10項目あるが `key` と `src` は**同じ実体**を指すので、動かすのは9つ
         expect(plan.moves).toHaveLength(MEDIA_FIELDS.length - 1);
         for (const field of MEDIA_FIELDS) {
             const value = String(plan.rewritten[field]);

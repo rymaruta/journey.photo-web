@@ -40,8 +40,8 @@ export const REPLACE_CLEARS = [
     // 寸法（ビルドが元画像から測る）。縦横比が変わる差し替えで残すと
     // レイアウトが崩れたまま次のビルドまで直らない
     "width", "height", "aspectRatio",
-    // AVIF / 256px の派生。**残すと端末によって古い写真が出る**
-    "thumbAvif", "thumbSm", "thumbSmAvif", "srcAvif",
+    // AVIF / 256px / 960px の派生。**残すと端末によって古い写真が出る**
+    "thumbAvif", "thumbSm", "thumbSmAvif", "thumbMdAvif", "srcAvif",
     // 古い形（今のどの経路も書かないが、持っている行があれば古い実体を指す）
     "src256", "srcOriginal",
 ] as const;

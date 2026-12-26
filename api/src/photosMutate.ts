@@ -323,7 +323,7 @@ export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 部分失敗しても「見た目は無事・機微なものは消えている」に倒れる。
         const mediaFields = [
             "srcOriginal", "key", "src", "srcAvif", "src256",
-            "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif",
+            "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "thumbMdAvif",
         ] as const;
         const keys = new Set<string>();
         // **ギャラリーに残した1枚の実体は消さない**（`api-user/src/stories.ts`
@@ -389,7 +389,7 @@ export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             for (const e of extraImages) {
                 if (!e || typeof e !== "object") continue;
                 const r = e as Record<string, unknown>;
-                for (const f of ["src", "srcAvif", "thumbSrc", "thumbAvif", "thumbSm", "thumbSmAvif"] as const) {
+                for (const f of ["src", "srcAvif", "thumbSrc", "thumbAvif", "thumbSm", "thumbSmAvif", "thumbMdAvif"] as const) {
                     addKeyOf(r[f]);
                 }
             }

@@ -21,6 +21,7 @@ export type PhotoImage = {
     thumbAvif?: string;
     thumbSm?: string;
     thumbSmAvif?: string;
+    thumbMdAvif?: string;
     width?: number;
     height?: number;
     dominantColor?: string;
@@ -45,7 +46,7 @@ export const PHOTO_IMAGES_MAX = EXTRA_IMAGES_MAX + 1;
  * あちらは行の属性、こちらは**配列の要素ごと**。鍵は `src`。
  */
 const DERIVED_FIELDS = [
-    "srcAvif", "thumbSrc", "thumbAvif", "thumbSm", "thumbSmAvif",
+    "srcAvif", "thumbSrc", "thumbAvif", "thumbSm", "thumbSmAvif", "thumbMdAvif",
     "width", "height", "dominantColor", "blurDataURL",
 ] as const;
 
