@@ -80,7 +80,7 @@ describe("C6 入力欄", () => {
     });
     it.each([
         ["app/components/FilterBar.tsx", "SEARCH_FIELD"],
-        ["app/users/search/page.tsx", "SEARCH_FIELD"],
+        ["app/users/search/UserSearchClient.tsx", "SEARCH_FIELD"],
         ["app/map/MapControls.tsx", "SEARCH_FIELD"],
         ["app/user/settings/CloseFriends.tsx", "FIELD"],
         ["app/components/CommentSection.tsx", "FIELD"],
@@ -256,7 +256,7 @@ describe("束 0b の確かめの直し", () => {
     });
     it("人を探すの一覧のフォローは幅の下限 96（押し替えで揺れない）", () => {
         expect(FOLLOW_LIST_MIN_W).toBe("96px");
-        expect(read("app/users/search/page.tsx")).toMatch(/<FollowAction\s+variant="list"/);
+        expect(read("app/users/search/UserSearchClient.tsx")).toMatch(/<FollowAction\s+variant="list"/);
         expect(read("app/components/FollowButton.tsx")).toContain('variant === "list" ? { minWidth: FOLLOW_LIST_MIN_W }');
     });
     it("C5 gap-1.5 のチップでは ✓ と字の間を 4 に詰める", () => {

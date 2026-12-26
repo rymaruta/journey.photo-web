@@ -1,14 +1,17 @@
 import React from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import CompositionGuidePage from "../page";
 
-vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
+const locale = vi.hoisted(() => ({ current: "ja" }));
+vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: locale.current }) }));
 vi.mock("next/link", () => ({ default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a href={href} {...props}>{children}</a> }));
 
 const names = ["三分割", "二分割と十字", "シンメトリー", "日の丸", "水平線", "4×4", "方眼", "田字格", "米字格", "ファイグリッド", "黄金螺旋", "フィボナッチ格子", "黄金三角形", "対角線", "3×3＋対角", "45°の対角", "斜めの三分割", "ダイナミックシンメトリー", "アーマチュア", "ルート長方形", "三角", "放射線", "トンネル", "額縁", "余白", "L字", "Z字", "S字", "C字", "1:1", "4:5", "9:16", "16:9", "3:2、2:1、XPan、√2", "6×4", "iPhone 標準", "水準器"];
 
 describe("撮影ガイド", () => {
+  beforeEach(() => { locale.current = "ja"; });
+
   it("iOS版と同じ37構図を選択できる", () => {
     render(<CompositionGuidePage />);
     expect(names).toHaveLength(37);
@@ -93,5 +96,26 @@ describe("撮影ガイド", () => {
     expect(screen.getByText(/37種類の構図を並べています/)).toBeInTheDocument();
     const notes = screen.getAllByText("写真は端末内だけで表示し、アップロードしません。");
     expect(notes[0].closest("header")).not.toBeNull();
+  });
+
+  // 37種のうち19種が同じ「構図の配置を確認」だった（2026-12-25）
+  it.each([["ja", "構図の配置を確認|位置関係を確認"], ["en", "Composition placement|Compare your subject placement"]])("どの構図にも、ほかと重ならない説明がある（%s）", (lang, generic) => {
+    locale.current = lang;
+    render(<CompositionGuidePage />);
+    const buttons = screen.getAllByRole("button").filter((button) => button.querySelector("strong"));
+    const scenes = buttons.map((button) => button.querySelector("span span")!.textContent!);
+    const tips = buttons.map((button) => {
+      fireEvent.click(button);
+      return screen.getByTestId("composition-tip").textContent!;
+    });
+    for (const texts of [scenes, tips]) {
+      expect(texts).toHaveLength(37);
+      expect(new Set(texts).size, texts.filter((t, i) => texts.indexOf(t) !== i).join()).toBe(37);
+      for (const t of texts) {
+        expect(t.length).toBeGreaterThan(3);
+        expect(t).not.toMatch(new RegExp(generic));
+        expect(t).not.toMatch(/[・·]/);
+      }
+    }
   });
 });

@@ -11,8 +11,8 @@ export const dynamicParams = false;
 /**
  * **季節の撮影スポット**（`/spots/season/<spring|summer|autumn|winter>`・2026-10-11）。
  *
- * 台帳の `seasonalGuide` にその季節の項目を持つスポットだけを集める（季節の案内が無い行は
- * 載せない＝「秋に良い」とデータが言っていない場所を秋の頁に出さない）。
+ * 見頃の月がその季節に入るスポットだけを集める（`spotPeakMonths.ts`。季節の案内と公式の見頃から機械で決める。
+ * 「秋に良い」とデータが言っていない場所を秋の頁に出さない）。
  * 地方別は `/spots/season/<季節>/<地方>`。⚠️ `season` という slug のスポットは台帳に入れられない
  * （`spotsLedger.test.ts` の予約スラッグ）。
  */

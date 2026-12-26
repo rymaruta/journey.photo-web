@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.
 vi.mock("../../../components/FollowButton", () => ({ FollowAction: () => null }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, userId: "me", loading: false }) }));
 
-import UserSearchPage from "../page";
+import UserSearchPage from "../UserSearchClient";
 
 beforeEach(() => { rows.users = []; rows.loading = false; rows.failed = false; rows.retry = vi.fn(); });
 

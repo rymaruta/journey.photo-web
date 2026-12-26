@@ -97,7 +97,7 @@ describe("ユーザー検索: 失敗と0件を分ける", () => {
 // コメントが書いているとおり）。行のふるいを足したとき `?? []` にしたので、
 // `users` が配列でない応答で `failed` が立たず、画面が
 // 「見つかりませんでした」を出していた——`showEmpty = searched && !failed &&
-// users.length === 0`（`app/users/search/page.tsx`）。
+// users.length === 0`（`app/users/search/UserSearchClient.tsx`）。
 describe("応答の形がおかしいとき", () => {
     // **`本文が null` はここに入れない。** `data.users` が TypeError になり
     // **catch 経由**で failed が立つので、新しい分岐を1行も通らない
