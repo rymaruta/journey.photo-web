@@ -124,6 +124,9 @@ const EXEMPT: Array<[string, string, string]> = [
      "観光スポットの一覧の行の丸い印（地図の下の一覧 `MapSpotList`・近くの観光スポット `SpotRows`・2026-11-04）。"
      + "渡されるのは台帳の代表写真（`SpotPin.cover`）か、サイトに同梱した小さい版（`spotRowThumbPath(slug)`＝`/images/spots/thumb/<slug>.jpg`）だけ。"
      + "**利用者が上げた写真ではない**。出してよいかの判断はサーバー側（`lib/data/spotThumbs.ts` の `hasSpotRowThumb`）で済ませてある"],
+    ["app/components/SpotRows.tsx", "src",
+     "観光スポットの頁の「近く」と県の一覧の行の写真（`SquareThumb`・2026-12-26）。渡すのはサイトに同梱した小さい版"
+     + "（`spotRowThumbPath(slug)`）だけで、出してよいかの判断は上の `SpotThumbMark` と同じ `hasSpotRowThumb`"],
     ["app/components/SpotPhotoParts.tsx", "src",
      "観光スポットの写真の札（2026-11-10・案A）。県の頁（`/spots/area/<県>`）のカードと、`/spots` の県・国・いまの季節の札の代表写真。"
      + "季節・テーマの頁と同じ値（`topicCardCover`＝`spotCoverImage` のサイト内のパスかそのサムネ・2026-10-22）。"

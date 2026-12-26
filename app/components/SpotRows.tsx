@@ -28,6 +28,47 @@ const MARK_BOX = "flex-shrink-0 inline-flex items-center justify-center text-tex
  * **距離は計算したもの**（言い方は `distanceLabel`＝iOS の `NearbyPhotos.label` と同じ刻み）。
  * 地域の行は Web だけ残す（同じ県の一覧で市の違いが分かる）
  */
+/**
+ * 観光スポットの頁の一覧（2026-12-26・板 Spot_detail 14）: 札に入れず線で分け、角 10 の写真 56・名前は明朝 17。PC は3列
+ * （`columns={1}` は 400 の柱の中＝1列のまま）。写真の頁の「近くの観光スポット」は下の `SpotRows` のまま
+ */
+export function SpotLineRows({ rows, isJa, columns = 3 }: { rows: SpotRow[]; isJa: boolean; columns?: 1 | 3 }) {
+    return (
+        <ul className={`m-0 p-0 border-t border-line ${columns === 3 ? "lg:grid lg:grid-cols-3 lg:gap-x-10" : ""}`} style={{ listStyle: "none" }}>
+            {rows.map((n) => {
+                const dist = n.km === undefined ? "" : distanceLabel(n.km, isJa);
+                return (
+                    <li key={n.slug} className="border-b border-line">
+                        <Link href={`/spots/${n.slug}`} prefetch={false}
+                              className="flex h-full min-h-[72px] items-center gap-3 py-2 text-white hover:text-white/80 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+                            <SquareThumb src={n.thumb ? spotRowThumbPath(n.slug) : undefined} />
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate font-serif text-lg font-bold">{n.name}</span>
+                                {n.region && <span className="block truncate text-xs text-text-3">{n.region}</span>}
+                            </span>
+                            {dist && <span className="flex-shrink-0 text-sm text-text-2 tabular-nums">{dist}</span>}
+                            <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-text-3" aria-hidden />
+                        </Link>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+/** 行の左の写真（56・角 10）。写真が無い・読めないときはピンの印。大きさを先に取るので行の高さは動かない */
+function SquareThumb({ src }: { src?: string }) {
+    const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+    return (
+        <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-4 text-text-3" data-testid={src && failedSrc !== src ? "spot-row-photo" : undefined}>
+            {src && failedSrc !== src
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={src} alt="" width={56} height={56} loading="lazy" decoding="async" onError={() => setFailedSrc(src)} className="h-full w-full object-cover" />
+                : <MapPinIcon className="h-5 w-5" aria-hidden />}
+        </span>
+    );
+}
+
 export default function SpotRows({ rows, isJa }: { rows: SpotRow[]; isJa: boolean }) {
     // 2026-10-30 束 0b C11: 共通の札と行（`rowStyles.ts`・名前と地域の二行の行 64・白8%の縁・角 16・印 28・題 15 semibold・副 12）
     return (

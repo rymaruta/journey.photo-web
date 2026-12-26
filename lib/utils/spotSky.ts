@@ -358,12 +358,12 @@ function peakMonth(mw: MilkyWay): MilkyWayMonth | null {
 }
 
 const windowText = (c: LightCell, isJa: boolean) =>
-    "text" in c ? (isJa ? c.text : c.text.replace(/翌(\d{2}:\d{2})/, "$1 (+1)")) : "";
+    "text" in c ? (isJa ? c.text.replace(/–(翌?)/, (_, next) => (next ? " から翌 " : " から ")) : c.text.replace(/翌(\d{2}:\d{2})/, "$1 (+1)")) : "";
 
 /**
  * 「光の時刻」の節の月別の表の前に置く、方角の振れ幅の文（日の出と日の入り）。
- * 例「日の出・日の入りの方角は季節で動く。6月21日ごろは日の出が東北東 60°・日の入りが西北西 300°（1年でいちばん北寄り）、
- * 12月21日ごろは日の出が東南東 118°・日の入りが西南西 242°（いちばん南寄り）。」
+ * 例「日の出と日の入りの方角は季節で動きます。6月21日ごろは日の出が東北東 60°、日の入りが西北西 300°（1年でいちばん北寄り）、
+ * 12月21日ごろは日の出が東南東 118°、日の入りが西南西 242°（いちばん南寄り）です。」
  */
 export function directionSummary(sky: SpotSky, isJa = true): string {
     const part = (s: SolsticeDirections["june"], when: string, extreme: string) => {
@@ -372,15 +372,20 @@ export function directionSummary(sky: SpotSky, isJa = true): string {
                 ? `${when}は日の出が${dir(s.sunrise, true)}、日の入りが${dir(s.sunset, true)}（${extreme}）`
                 : `around ${when} the sun rises at ${dir(s.sunrise, false)} and sets at ${dir(s.sunset, false)} (${extreme})`;
         }
-        if (s.noSun === "midnightSun") return isJa ? `${when}は白夜で日が沈まない` : `around ${when} the sun does not set (midnight sun)`;
-        if (s.noSun === "polarNight") return isJa ? `${when}は極夜で日が昇らない` : `around ${when} the sun does not rise (polar night)`;
+        if (s.noSun === "midnightSun") return isJa ? `${when}は白夜で日が沈みません` : `around ${when} the sun does not set (midnight sun)`;
+        if (s.noSun === "polarNight") return isJa ? `${when}は極夜で日が昇りません` : `around ${when} the sun does not rise (polar night)`;
         return "";
     };
     const j = part(sky.solstices.june, isJa ? "6月21日ごろ" : "21 June", isJa ? "1年でいちばん北寄り" : "furthest north");
     const d = part(sky.solstices.december, isJa ? "12月21日ごろ" : "21 December", isJa ? "いちばん南寄り" : "furthest south");
     const body = [j, d].filter(Boolean);
     if (body.length === 0) return "";
-    if (isJa) return `日の出と日の入りの方角は季節で動く。${body.join("、")}。`;
+    // 白夜や極夜の文は「〜ません」で終わるので、方角で終わるときだけ「です」を足す
+    if (isJa) {
+        const ended = (t: string) => t.endsWith("ません");
+        const text = body.reduce((acc, t) => `${acc}${ended(acc) ? "。" : "、"}${t}`);
+        return `日の出と日の入りの方角は季節で動きます。${text}${ended(text) ? "" : "です"}。`;
+    }
     const s = body.join("; ");
     return `Sunrise and sunset move with the seasons: ${s}.`;
 }
@@ -390,10 +395,10 @@ export function milkyWaySummary(sky: SpotSky, isJa = true, withTime = true): str
     const mw = sky.milkyWay;
     if (mw.months.length === 0) {
         if (mw.maxAltitude < 0) {
-            return isJa ? "この緯度では天の川の中心（銀河中心）は地平線より上に出ない。" : "At this latitude the Milky Way core never rises above the horizon.";
+            return isJa ? "この緯度では天の川の中心（銀河中心）は地平線より上に出ません。" : "At this latitude the Milky Way core never rises above the horizon.";
         }
         return isJa
-            ? `この緯度では天の川の中心（銀河中心）は地平線から最大 ${mw.maxAltitude}° までしか上がらず、暗い時間に ${MILKY_WAY_MIN_ALTITUDE}° を超える月はない。`
+            ? `この緯度では天の川の中心（銀河中心）は地平線から最大 ${mw.maxAltitude}° までしか上がらず、暗い時間に ${MILKY_WAY_MIN_ALTITUDE}° を超える月はありません。`
             : `At this latitude the Milky Way core rises no higher than ${mw.maxAltitude}°, and never clears ${MILKY_WAY_MIN_ALTITUDE}° in full darkness.`;
     }
     const range = monthRanges(mw.months.map((m) => m.month), isJa);
@@ -403,7 +408,7 @@ export function milkyWaySummary(sky: SpotSky, isJa = true, withTime = true): str
     }
     const w = windowText(peak.window, isJa);
     return isJa
-        ? `天の川の中心は${range}の夜に見える高さに来る（いちばん長い${peak.month}月は ${w}）。`
+        ? `天の川の中心は${range}の夜に見える高さに来ます（いちばん長い${peak.month}月は ${w}）。`
         : `The Milky Way core is up in darkness in ${range} (longest in ${MONTH_EN[peak.month - 1]}: ${w}).`;
 }
 

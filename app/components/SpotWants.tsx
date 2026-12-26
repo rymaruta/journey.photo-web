@@ -6,7 +6,7 @@
 // 数は毎日1回の集計（`/app/data/spot-wants.json`・`lib/utils/spotWants.ts`）。**10未満は配られない**ので、
 // 無い撮影スポットには何も出さない（「0」と言わない）。数が載ったあとに描く（静的な HTML には焼かない）。
 //
-//  - `SpotWantsLine`: 撮影スポットの頁の題の下に1行「今月の行きたい 1,284 · 全国1位」
+//  - `SpotWantsLine`: 観光スポットの頁の主ボタンの下に1行「今月の行きたい 1,284、全国 1位」
 //  - `AreaWantsTop`: 県の一覧の頭に「今月いちばん行きたい」3つ（並びの既定は変えない）
 //  （トップの上位の並びは置かない——iOS に無く、入口を増やさない・2026-11-11 確かめ役の指摘 9）
 
@@ -15,21 +15,17 @@ import Link from "next/link";
 import { useLocale } from "../i18n/context";
 import { useSpotWants, wantCount } from "../../lib/utils/spotWants";
 
-export function SpotWantsLine({ slug }: { slug: string }) {
+export function SpotWantsLine({ slug, className = "" }: { slug: string; className?: string }) {
     const { locale } = useLocale();
     const en = locale === "en";
     const file = useSpotWants();
     const hit = file?.spots.find((s) => s.slug === slug);
     if (!hit) return null;
     return (
-        <p className="m-0 mt-2 flex items-baseline gap-2 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="spot-wants-line">
-            <span>{en ? "Want to go this month" : "今月の行きたい"}</span>
-            <span className="text-white font-semibold tabular-nums">{wantCount(hit.n, en)}</span>
-            {/* 順位は日本の撮影スポットだけ（海外は数だけ・2026-11-11 判断） */}
-            {/* 区切りの「·」は置かない（2026-12-02）。行の隙間（gap-2）と色で分かれる */}
-            {hit.rank !== undefined && <>
-                <span className="text-accent tabular-nums">{en ? `#${hit.rank} in Japan` : `全国${hit.rank}位`}</span>
-            </>}
+        <p className={`m-0 text-center text-xs text-text-3 tabular-nums ${className}`} data-testid="spot-wants-line">
+            {en ? `${wantCount(hit.n, true)} want to go this month` : `今月の行きたい ${wantCount(hit.n, false)}`}
+            {/* 順位は日本の観光スポットだけ（海外は数だけ・2026-11-11 判断） */}
+            {hit.rank !== undefined && (en ? `, #${hit.rank} in Japan` : `、全国 ${hit.rank}位`)}
         </p>
     );
 }
