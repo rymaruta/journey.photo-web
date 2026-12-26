@@ -146,7 +146,7 @@ function Sources({ spot, field, isJa, className }: { spot: Spot; field: string; 
 export function sourceTitle(title: string): string {
     const m = /^Wikidata「Q\d+」(?:（(.+)）)?$/.exec(title);
     if (!m) return title;
-    const parts = (m[1] ?? "").split("\u30fb").filter(Boolean);
+    const parts = (m[1] ?? "").split(/・/).filter(Boolean);
     return parts.length === 0 ? "Wikidata" : `Wikidata（${parts.length === 2 ? parts.join("と") : parts.join("、")}）`;
 }
 
