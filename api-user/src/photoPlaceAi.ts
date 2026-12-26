@@ -66,8 +66,8 @@ const LATIN = /^[\p{Script=Latin}\p{Nd}\p{M} \-‐–—'’ʻʼ"&+.,()/]+$/u;
 /** 連絡先、住所の番地、URL らしい物。「エルム通り1234」「1234 Elm Street」のような番地つきの通りも住所として落とす */
 const CONTACT = [
     /www\.|https?|\.(com|net|org|jp|info|io|co|me|app|dev|link|biz)\b|[a-z0-9-]{2,}\.[a-z]{2,}\//i,
-    /\d{5,}|\d{2,4}[-‐–—ー ]\d{2,4}[-‐–—ー ]\d{2,4}/,
-    /\d+[-‐–—]\d+|[\d一二三四五六七八九十]+丁目[\d一二三四五六七八九十]|番地|\d+番\d*号/,
+    /\d{5,}|\d{2,4}[-‐–—ー .()]{1,3}\d{2,4}[-‐–—ー .()]{1,3}\d{2,4}/,
+    /\d+[-‐–—]\d+|\d+の\d+の\d+|[\d一二三四五六七八九十]+丁目[\d一二三四五六七八九十]|番地|\d+番\d*号/,
     /(町|通り|街|村|ストリート|アベニュー|ロード) ?\d+$/,
     /^\d{1,5}[a-z]?,? .*\b(street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd|court|ct)\b/i,
     /\b(street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\.? \d{1,5}$/i,

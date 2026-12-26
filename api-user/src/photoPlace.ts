@@ -24,7 +24,7 @@ import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-r
 import { decodeBody, getUserId, isAdmin, json, jsonError, NO_STORE_ANYWHERE, parseJsonObject } from "./http";
 import { readLiveCaller } from "./liveCaller";
 import { isPro } from "./badgeKeys";
-import { NO_GLOBAL_USE, limitReached, releaseUse, reserveUse, settleUse, viewOf } from "./aiQuota";
+import { NO_GLOBAL_USE, limitReached, readQuota, releaseUse, reserveUse, settleUse, viewOf } from "./aiQuota";
 import { loadAiConfig } from "./aiConfig";
 import { PHOTO_PLACE_MAX_BYTES, PHOTO_PLACE_MODEL, PHOTO_PLACE_TIMEOUT_MS, TRIP_AI_REGION, estimateCost, type TripAiTier } from "./tripAiConfig";
 import { decodeImage } from "./photoPlaceJpeg";
@@ -67,8 +67,9 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         await loadAiConfig(now);
         const tier: TripAiTier = isAdmin(event) ? "admin" : isPro(live.row, now) ? "pro" : "free";
         const got = await reserveUse(userId, tier, "photo", "server", now);
+        // 断った回は取った1枚を戻してあるので、読み直した数で答える（`got.row` は戻す前）
+        if (!got.ok) return limitReached(got.reason, (await readQuota(userId, tier, now)).photo);
         const quota = viewOf(tier, "photo", got.row, NO_GLOBAL_USE, now);
-        if (!got.ok) return limitReached(got.reason, quota);
 
         let candidates: PlaceCandidate[] = [];
         let spent = got.cost;
