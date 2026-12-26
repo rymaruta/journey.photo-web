@@ -87,6 +87,17 @@ describe("1枚作る", () => {
 });
 
 describe("置き場を揃える", () => {
+    it("大きさを変えて別の置き場に作れる（札用・短い辺 480）。サムネの置き場は触らない", async () => {
+        const src = tmpDir();
+        fs.writeFileSync(path.join(src, "a.jpg"), await photoLike(960, 640));
+        const dir = path.join(src, "card");
+        const r = await syncSpotThumbs({ srcDir: src, thumbDir: dir, short: 480, quality: 72 });
+        expect(r.created).toEqual(["a.jpg"]);
+        const meta = await sharp(path.join(dir, "a.jpg")).metadata();
+        expect([meta.width, meta.height]).toEqual([720, 480]);
+        expect(fs.existsSync(path.join(src, "thumb"))).toBe(false);
+    });
+
     it("無いものだけ作り、2回目は何もしない", async () => {
         const src = tmpDir();
         fs.writeFileSync(path.join(src, "a.jpg"), await photoLike(960, 640));
@@ -209,6 +220,12 @@ describe("コミット済みの public/images/spots/thumb/", () => {
         }
         // 上限は 180 秒。再起動の直後はディスクから約2万枚を読むので、並べても 80 秒かかった（温まれば 14 秒）
     }, 180_000);
+
+    it("札用の版と控えはコミットしない（約480MB・ビルドが作る）", () => {
+        const ignore = fs.readFileSync(path.join(__dirname, "..", "..", ".gitignore"), "utf8").split("\n");
+        expect(ignore).toContain("/public/images/spots/card/");
+        expect(ignore).toContain("/scripts/spot-cards.manifest.json");
+    });
 
     it("控えは public/ の外（配らない）", () => {
         expect(path.relative(path.join(SRC_DIR, "..", ".."), MANIFEST_PATH).startsWith("..")).toBe(true);

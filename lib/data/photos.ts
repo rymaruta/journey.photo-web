@@ -24,6 +24,7 @@ export type PhotoImage = {
     thumbAvif?: string;
     thumbSm?: string;
     thumbSmAvif?: string;
+    thumbMdAvif?: string;
     width?: number;
     height?: number;
     dominantColor?: string;
@@ -90,6 +91,7 @@ export type Photo = {
     thumbAvif?: string;   // 512 AVIF
     thumbSm?: string;     // 256 WebP
     thumbSmAvif?: string; // 256 AVIF
+    thumbMdAvif?: string; // 960 AVIF（大きめの札・細かい画面）
     srcAvif?: string;     // 詳細用（≤1600）AVIF
     /**
      * 2枚目以降（1投稿に複数枚。**表紙は `src` のまま**）。

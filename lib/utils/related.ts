@@ -312,13 +312,13 @@ export function relatedCollectionPhotos(
  * 使うのは `RelatedPhotos`（`id` / `title` / `dominantColor` ＋ `Thumb`）と
  * 前後のリンク（`id` / `title`）だけ。`Thumb` が読むのは
  * `src` / `thumbSrc` / `thumbSm` / `thumbAvif` / `thumbSmAvif` /
- * `blurDataURL` の6つで、`alt` は呼び出し側が prop で渡す。
+ * `thumbMdAvif` / `blurDataURL` の7つで、`alt` は呼び出し側が prop で渡す。
  *
  * **消す側ではなく残す側を並べる。** 「要らないものを消す」形にすると、
  * 新しい項目が増えた日に黙って載る（台帳の型: `PRIVATE_FIELDS` を
  * 「落とす一覧」で持っていて、増えた属性が公開JSONに出た）。
  */
-const THUMB_FIELDS = ["src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "blurDataURL"] as const;
+const THUMB_FIELDS = ["src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "thumbMdAvif", "blurDataURL"] as const;
 /**
  * 回遊リンク（関連写真の帯・近くの写真・前後）が読む項目。
  * `alt` / `location` は画像の alt（`photoAltText`）のため（2026-10-22）。落としていた間は、題の無い写真の

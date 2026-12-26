@@ -8,6 +8,10 @@ import type { SpotPin } from "../../lib/data/spotLink";
 import { ROUTES } from "../../lib/routes";
 import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
 import SaveSpotButton from "../components/SaveSpotButton";
+import SpotPhoto from "../components/SpotPhoto";
+
+/** 読めない写真があっても、シートの形は変えない（地の色のまま） */
+const keep = () => {};
 
 /**
  * 地図で**公式スポットのピン**を押したときに出るシート。
@@ -80,9 +84,8 @@ export default function MapSpotSheet({
                     （`lib/data/spotLink.ts` の `toSpotLink`）ので、ここは在れば出す・無ければ枠ごと出さないだけ */}
                 {spot.cover && (
                     <span className="block overflow-hidden rounded-2xl bg-surface mb-3" style={{ height: "150px" }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={spot.cover.src} alt={spot.cover.alt}
-                             loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                        <SpotPhoto src={spot.cover.src} alt={spot.cover.alt} sizes="(min-width: 40rem) 400px, 100vw" cell={2.4}
+                                   onFail={keep} className="w-full h-full object-cover" />
                     </span>
                 )}
                 <div className="flex items-start gap-3">

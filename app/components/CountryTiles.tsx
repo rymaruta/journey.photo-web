@@ -12,7 +12,7 @@ import type { CountryCard, OverseasCountries } from "@/lib/data/overseasCountrie
 import { useLocale } from "@/app/i18n/context";
 import { CHIP_HIT, CHIP_OFF, CHIP_ROW, CHIP_SIZE } from "./chipStyles";
 import CountryFlag from "./CountryFlag";
-import { SpotPhoto, usePhotoFailed } from "./SpotPhotoParts";
+import SpotPhoto, { usePhotoFailed } from "./SpotPhoto";
 import { PhotoCredits } from "./SpotsEntry";
 
 const anchor = (key: string) => `overseas-${key}`;
@@ -24,7 +24,7 @@ function Tile({ card, en }: { card: CountryCard; en: boolean }) {
               className="group block rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
             <span className="relative flex items-center justify-center w-full aspect-[3/2] lg:aspect-[16/9] overflow-hidden rounded-xl bg-surface-2 ring-1 ring-inset ring-line">
                 {card.src && !failed
-                    ? <SpotPhoto src={card.src} onFail={fail} />
+                    ? <SpotPhoto src={card.src} sizes="(min-width: 64rem) 257px, (min-width: 40rem) 33vw, 50vw" cell={3 / 2} onFail={fail} />
                     : <CountryFlag code={card.flag} width={72} />}
             </span>
             <span className="flex items-center gap-2.5 mt-2 min-h-[24px]">

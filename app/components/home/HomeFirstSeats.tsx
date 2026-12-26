@@ -4,6 +4,7 @@ import type { HomeFirstSeats as Seats } from "@/lib/data/homeHero";
 import { spotUploadHref } from "@/lib/utils/spotUpload";
 import { track } from "@/lib/utils/analytics";
 import SectionHead from "../SectionHead";
+import SpotPhoto from "../SpotPhoto";
 import { TopicCreditLine } from "../SpotTopicLists";
 
 /**
@@ -14,6 +15,9 @@ import { TopicCreditLine } from "../SpotTopicLists";
  * 写真は台帳の代表写真（Wikimedia Commons）なので、利用者の写真ではないと分かるように、写真の下に出典を小さく出す。
  * 並びはビルドの時に決める（`homeFirstSeats`）
  */
+/** 読めない写真があっても、札の並びは変えない（地の色のまま） */
+const keep = () => {};
+
 export default function HomeFirstSeats({ seats, locale }: { seats: Seats | null; locale: "ja" | "en" }) {
     if (!seats || seats.spots.length === 0) return null;
     const en = locale === "en";
@@ -32,9 +36,7 @@ export default function HomeFirstSeats({ seats, locale }: { seats: Seats | null;
                         <li key={s.slug} className="m-0 p-0 shrink-0 snap-start flex flex-col" style={{ width: 160 }} data-slug={s.slug}>
                             <Link href={`/spots/${s.slug}`} prefetch={false} tabIndex={-1} aria-hidden="true"
                                   className="block overflow-hidden rounded-xl bg-surface" style={{ height: 104 }}>
-                                {/* eslint-disable-next-line @next/next/no-img-element -- 台帳の写真は静的な書き出しの画像（ほかの観光スポットの札と同じ） */}
-                                <img src={s.src} alt="" loading="lazy" decoding="async" width={160} height={104}
-                                     className="w-full h-full object-cover" />
+                                <SpotPhoto src={s.src} sizes="160px" cell={160 / 104} onFail={keep} className="w-full h-full object-cover" />
                             </Link>
                             <Link href={`/spots/${s.slug}`} prefetch={false}
                                   className="mt-2 font-bold text-white no-underline truncate hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"

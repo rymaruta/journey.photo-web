@@ -278,6 +278,8 @@ describe("写真が無い・読めない札", () => {
     it("県の頁: 写真が読めなければ名前だけの札に替わり、© も消える（出典の一覧は残す）", () => {
         renderArea();
         const img = screen.getAllByTestId("spot-card")[0].querySelector("img")!;
+        fireEvent.error(img);   // 1回目は札用の版を外して小さい版に戻す（`SpotPhoto`）
+        expect(screen.getAllByTestId("spot-card")[0].getAttribute("data-photo")).toBe("1");
         fireEvent.error(img);
         const card = screen.getAllByTestId("spot-card")[0];
         expect(card.getAttribute("data-photo")).toBe("0");

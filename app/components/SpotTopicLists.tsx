@@ -10,11 +10,12 @@
 // （名前・場所・概要・写真の場所）で、木はクライアントの JS（1回だけ・キャッシュされる）が持つ。
 // 操作は無い——水和しても見た目は変わらない。
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import type { TopicCard, TopicCredit, TopicLink } from "@/lib/data/spotTopics";
 import { useLocale } from "@/app/i18n/context";
 import CountryFlag from "./CountryFlag";
+import SpotPhoto, { usePhotoFailed } from "./SpotPhoto";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 
 /**
@@ -116,18 +117,16 @@ export function TopicCreditLine({ credit, compact = false, inline = false }: {
 }
 
 function Card({ c }: { c: TopicCard }) {
-    const [failedSrc, setFailedSrc] = useState<string | null>(null);
-    const showCover = !!c.cover?.src && failedSrc !== c.cover.src;
+    const [failed, fail] = usePhotoFailed(c.cover?.src);
+    const showCover = !!c.cover?.src && !failed;
     return (
         <div className="h-full flex flex-col rounded-2xl overflow-hidden bg-surface ring-1 ring-line">
             <Link href={`/spots/${c.slug}`} prefetch={false}
                   className="group block flex-1 hover:bg-surface-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
                 <div className="relative w-full aspect-[16/10] overflow-hidden bg-surface-2">
                     {showCover && c.cover ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={c.cover.src} alt={c.cover.alt} loading="lazy" decoding="async"
-                             onError={() => setFailedSrc(c.cover!.src)}
-                             className="absolute inset-0 w-full h-full object-cover" />
+                        <SpotPhoto src={c.cover.src} alt={c.cover.alt} cell={16 / 10} onFail={fail}
+                                   sizes="(min-width: 64rem) 355px, (min-width: 40rem) 50vw, 100vw" />
                     ) : (
                         /* 代表写真が無いときは名前だけ（無関係な写真で埋めない・`SpotIndexClient` と同じ） */
                         <div className="absolute inset-0 flex items-center justify-center px-4">

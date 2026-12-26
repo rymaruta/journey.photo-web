@@ -77,6 +77,7 @@ describe("SpotTopicPage", () => {
         const img = container.querySelector("ul.grid img");
         expect(img).not.toBeNull();
         expect(screen.getByTestId("topic-credit")).toBeTruthy();
+        fireEvent.error(img!);   // 1回目は札用の版を外して小さい版に戻す（`SpotPhoto`）
         fireEvent.error(img!);
         expect(container.querySelector("ul.grid img")).toBeNull();
         expect(screen.queryByTestId("topic-credit")).toBeNull();

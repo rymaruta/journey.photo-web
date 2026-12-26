@@ -63,6 +63,10 @@ const THUMB_QUALITY = 75;
 
 // レスポンシブ/AVIF 派生の設定
 const THUMB_SM_PX = 256;    // モバイル2列用の小サムネ
+// **512 と 1600 の間**（2026-12-26 owner「写真の解像度が低くなりすぎてる気がする」）。横長の写真を正方形の札に敷くと
+// 512 の版で効くのは高さの 341px だけで、2〜3倍の細かさの画面（電話の2列で 531px・PC の大きい札で 636px）に
+// 足りず、引き伸ばして見えていた。960 なら効く高さが 640px になり、フォロー中の大きい写真（PC 520px の2倍）も足りる
+const THUMB_MD_PX = 960;
 const DETAIL_MAX_PX = 1600; // 詳細ページ用の大 AVIF
 const AVIF_QUALITY = 50;    // AVIF は同画質で WebP より小さいので低めでよい
 
@@ -103,7 +107,7 @@ const META_FIELDS = ["dominantColor", "width", "height", "aspectRatio", "blurDat
 // （app/user/upload/page.tsx の dateTimeOriginal）。
 // 復活させるなら、原本を残す是非から決め直すこと。
 // レスポンシブ/AVIF 派生の URL フィールド
-const DERIVATIVE_FIELDS = ["thumbAvif", "thumbSm", "thumbSmAvif", "srcAvif"];
+const DERIVATIVE_FIELDS = ["thumbAvif", "thumbSm", "thumbSmAvif", "thumbMdAvif", "srcAvif"];
 
 // ぼかしプレビューの元サイズ（長辺px）。極小にして base64 を軽く保つ
 const BLUR_MAX_PX = 20;
@@ -224,15 +228,19 @@ async function computeMetaFromBuffer(sharp, buf) {
 
 /**
  * レスポンシブ/AVIF 派生を生成して S3 にアップロードし、URL フィールドを返す。
- * 512 AVIF / 256 WebP / 256 AVIF / 詳細(≤1600) AVIF。EXIF 回転を反映。
+ * 512 AVIF / 256 WebP / 256 AVIF / 960 AVIF / 詳細(≤1600) AVIF。EXIF 回転を反映。
+ *
+ * **まだ無いものだけ作る**（`existing` に持っている項目は飛ばす）。版を1つ足した回に、全部の写真の
+ * 1600px の AVIF まで作り直さない（1枚に数秒かかる）
  */
-async function generateDerivatives({ sharp, s3, PutObjectCommand }, buf, key) {
+async function generateDerivatives({ sharp, s3, PutObjectCommand }, buf, key, existing = {}) {
     const variants = [
         { field: "thumbAvif", suffix: "_thumb", ext: "avif", type: "image/avif", px: THUMB_MAX_PX, enc: (p) => p.avif({ quality: AVIF_QUALITY }) },
         { field: "thumbSm", suffix: "_thumb_sm", ext: "webp", type: "image/webp", px: THUMB_SM_PX, enc: (p) => p.webp({ quality: THUMB_QUALITY }) },
         { field: "thumbSmAvif", suffix: "_thumb_sm", ext: "avif", type: "image/avif", px: THUMB_SM_PX, enc: (p) => p.avif({ quality: AVIF_QUALITY }) },
+        { field: "thumbMdAvif", suffix: "_thumb_md", ext: "avif", type: "image/avif", px: THUMB_MD_PX, enc: (p) => p.avif({ quality: AVIF_QUALITY }) },
         { field: "srcAvif", suffix: "_lg", ext: "avif", type: "image/avif", px: DETAIL_MAX_PX, enc: (p) => p.avif({ quality: AVIF_QUALITY }) },
-    ];
+    ].filter((v) => isBlank(existing[v.field]));
     const fields = {};
     for (const v of variants) {
         const out = await v.enc(
@@ -304,7 +312,7 @@ async function fillExtraImages(deps, extraImages) {
                 }
             }
             if (DERIVATIVE_FIELDS.some((f) => isBlank(next[f]))) {
-                Object.assign(next, await generateDerivatives(deps, buf, key));
+                Object.assign(next, await generateDerivatives(deps, buf, key, next));
             }
             out.push(next);
             filled++;
@@ -380,8 +388,8 @@ async function main() {
             }
 
             if (doDerivatives) {
-                // レスポンシブ/AVIF 派生（512 AVIF・256 WebP・256 AVIF・詳細 AVIF）
-                Object.assign(fields, await generateDerivatives({ sharp, s3, PutObjectCommand }, buf, key));
+                // レスポンシブ/AVIF 派生（512 AVIF・256 WebP・256 AVIF・960 AVIF・詳細 AVIF のうち、まだ無いもの）
+                Object.assign(fields, await generateDerivatives({ sharp, s3, PutObjectCommand }, buf, key, item));
             }
 
             if (doExtra) {
@@ -499,7 +507,7 @@ function exitCodeFor({ failed }) {
 module.exports = {
     keyFromSrc, thumbKeyFor, derivativeKey, shouldProcess,
     needsThumb, needsMeta, needsDerivatives, needsExtraImage, needsExtraImages,
-    EXTRA_IMAGE_FIELDS, buildMetaFields, hexFromChannel,
+    EXTRA_IMAGE_FIELDS, generateDerivatives, buildMetaFields, hexFromChannel,
     isMissingObject, exitCodeFor,
 };
 

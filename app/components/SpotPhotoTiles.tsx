@@ -13,7 +13,8 @@ import Link from "next/link";
 import type { PhotoTile, SpotIndexPhotos } from "@/lib/data/spotIndexPhotos";
 import { useLocale } from "@/app/i18n/context";
 import SectionHead from "./SectionHead";
-import { CreditMark, SpotPhoto, usePhotoFailed } from "./SpotPhotoParts";
+import { CreditMark } from "./SpotPhotoParts";
+import SpotPhoto, { usePhotoFailed } from "./SpotPhoto";
 
 /** 県・国の札の並び: 電話 3 列・タブレット 4 列・PC 6 列 */
 export const PHOTO_TILE_GRID = "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 m-0 p-0";
@@ -26,7 +27,7 @@ export const PHOTO_TILE_RADIUS = "rounded-xl";
 const TILE = `relative block w-full overflow-hidden ${PHOTO_TILE_RADIUS} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`;
 /**
  * 横長の札（1県だけの地方・アプリの `PlaceTile.Shape.wide`）: 縦横 2.6:1、名前は明朝 22（板の Title 2 cardTitle「カードの題」）。
- * 幅は呼ぶ側の格子で決める（電話は1段まるごと、sm 以上は2列ぶん。写真はサムネ＝短い辺 240px なので広い画面で引き伸ばさない）
+ * 幅は呼ぶ側の格子で決める（電話は1段まるごと、sm 以上は2列ぶん）
  */
 const WIDE = "aspect-[2.6/1]";
 const SCRIM = "linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.35) 55%, rgba(0,0,0,0) 100%)";
@@ -48,7 +49,8 @@ export function PhotoTileLink({ href, label, count, cover, testId, wide = false 
                   className={`${TILE} ${wide ? WIDE : "aspect-square"} ${photo ? "bg-surface-2" : "bg-surface-3 ring-1 ring-inset ring-line-strong hover:bg-white/10 transition-colors"}`}>
                 {photo && cover && (
                     <>
-                        <SpotPhoto src={cover.src} onFail={fail} />
+                        <SpotPhoto src={cover.src} cell={wide ? 2.6 : 1} onFail={fail}
+                                   sizes={wide ? "(min-width: 64rem) 357px, (min-width: 40rem) 50vw, 100vw" : "(min-width: 64rem) 175px, (min-width: 40rem) 25vw, 33vw"} />
                         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-3/5" style={{ background: SCRIM }} />
                     </>
                 )}
@@ -84,7 +86,7 @@ function ShelfCard({ s }: { s: NonNullable<SpotIndexPhotos["seasonal"]>["spots"]
                     {failed ? (
                         <span className="absolute inset-0 flex items-center justify-center px-3 text-center font-serif font-bold text-white/80"
                               style={{ fontSize: "17px", lineHeight: "1.3" }}>{s.name}</span>
-                    ) : <SpotPhoto src={s.cover.src} onFail={fail} />}
+                    ) : <SpotPhoto src={s.cover.src} sizes="(min-width: 64rem) 150px, 132px" cell={4 / 5} onFail={fail} />}
                 </span>
                 <span className="block mt-1.5 truncate font-semibold text-white" style={{ fontSize: "15px", lineHeight: "20px" }}>{s.name}</span>
                 {s.region && <span className="block truncate text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>{s.region}</span>}
