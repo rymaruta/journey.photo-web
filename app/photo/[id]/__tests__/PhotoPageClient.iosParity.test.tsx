@@ -198,8 +198,7 @@ describe("写真ページ: 全画面で見る（A2）", () => {
         await act(async () => {});
         expect(dialog.getAttribute("aria-modal")).toBe("true");
         const close = screen.getByRole("button", { name: "閉じる" });
-        expect(close.style.width).toBe("44px");
-        expect(close.style.height).toBe("44px");
+        expect(close.className).toContain("min-h-[44px] min-w-[44px]");
         expect(document.activeElement).toBe(close);
     });
 

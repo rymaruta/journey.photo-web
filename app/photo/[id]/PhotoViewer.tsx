@@ -20,7 +20,9 @@ import { hapticTap } from "../../../lib/utils/haptics";
  *   いいね済みは消さない・**拡大中の2回叩きは倍率を戻す**
  * - 等倍のとき: 横に払って前後の写真、下に払って閉じる。前後の写真へ送ったら倍率を戻す
  * - Esc で閉じる・フォーカスを閉じ込める・閉じたら開いたボタンへ戻す（`useFocusTrap`）
- * - 閉じるは左上のガラスの丸（44px・板の「写真の上」の戻り方）。写真の上なので白だけ
+ * - **写真には何も重ねない**（2026-12-26・板 Photo_viewer）。閉じる、枚数、いいね、前後は帯に置く。
+ *   スマホは上の帯（閉じる・枚数）と下の帯（前後・いいね）、PC は上の帯に全部、前後だけ写真の左右の外。
+ *   拡大した写真は帯の間で広がる（PC は端から端まで）
  */
 
 export type ViewerImage = { src: string; srcAvif?: string };
@@ -112,12 +114,18 @@ export default function PhotoViewer({
 
     /** 拡大した写真がはみ出す分だけ動かせる（外の黒を引き出さない） */
     const clampOffset = useCallback((o: { x: number; y: number }, s: number) => {
-        const stage = stageRef.current?.getBoundingClientRect();
+        const stage = stageRef.current;
         const img = imgRef.current;
         if (!stage || !img) return o;
-        const w = img.offsetWidth * s, h = img.offsetHeight * s;
-        const mx = Math.max(0, (w - stage.width) / 2), my = Math.max(0, (h - stage.height) / 2);
-        return { x: clamp(o.x, -mx, mx), y: clamp(o.y, -my, my) };
+        // 写真は枠の真ん中に居るとは限らない（PC は下にだけ余白がある）ので、写真の置き場所から数える
+        const axis = (at: number, size: number, frame: number, v: number) => {
+            const half = (size * s) / 2, center = at + size / 2;
+            return half * 2 <= frame ? 0 : clamp(v, frame - center - half, half - center);
+        };
+        return {
+            x: axis(img.offsetLeft, img.offsetWidth, stage.clientWidth, o.x),
+            y: axis(img.offsetTop, img.offsetHeight, stage.clientHeight, o.y),
+        };
     }, []);
 
     const zoomTo = useCallback((next: number) => {
@@ -246,7 +254,7 @@ export default function PhotoViewer({
 
     if (!current) return null;
     const zoomed = scale > 1;
-    const glass = "inline-flex items-center justify-center rounded-full bg-black/55 backdrop-blur-md text-white hover:bg-black/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white";
+    const arrow = "inline-flex h-[44px] w-[44px] items-center justify-center rounded-full ring-1 ring-inset ring-line-strong text-white hover:bg-white/10 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent lg:absolute lg:top-1/2 lg:-mt-1.5";
 
     return (
         <div
@@ -254,12 +262,38 @@ export default function PhotoViewer({
             role="dialog"
             aria-modal="true"
             aria-label={en ? `${title} (full screen)` : `${title}（全画面）`}
-            className="fixed inset-0 z-50 bg-black text-white select-none"
+            className="fixed inset-0 z-50 flex flex-col bg-black text-white select-none"
             data-testid="photo-viewer"
         >
+            {/* 上の帯: 左に閉じる、真ん中に「1 / N」（PC は右にいいね）。時計の帯（ホーム画面から起動したとき）の下に置く */}
+            <div className="relative flex-none" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+                <div className="relative flex h-14 items-center px-2 lg:h-16 lg:px-6">
+                    <button
+                        ref={closeRef}
+                        type="button"
+                        onClick={onClose}
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-md text-base text-white hover:text-white/80 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent lg:px-2"
+                        style={{ touchAction: "manipulation" }}
+                    >
+                        <XMarkIcon aria-hidden="true" className="h-6 w-6" />
+                        <span className="max-lg:sr-only">{en ? "Close" : "閉じる"}</span>
+                    </button>
+                    {total > 1 && (
+                        <>
+                            <p aria-hidden="true" className="absolute left-1/2 m-0 -translate-x-1/2 text-sm text-text-2 tabular-nums">
+                                {safeIndex + 1} / {total}
+                            </p>
+                            <p className="sr-only" aria-live="polite">
+                                {en ? `Photo ${safeIndex + 1} of ${total}` : `${total}枚中 ${safeIndex + 1}枚目`}
+                            </p>
+                        </>
+                    )}
+                </div>
+            </div>
+
             <div
                 ref={stageRef}
-                className="absolute inset-0 flex items-center justify-center overflow-hidden"
+                className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden lg:px-24 lg:pb-8"
                 style={{ touchAction: "none", cursor: zoomed ? "grab" : "zoom-in" }}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
@@ -294,66 +328,39 @@ export default function PhotoViewer({
                 )}
             </div>
 
-            {/* 上の列: 左に閉じる・真ん中に「1 / N」。時計の帯（ホーム画面から起動したとき）の下に置く */}
-            <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pointer-events-none"
-                 style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
-                <button
-                    ref={closeRef}
-                    type="button"
-                    onClick={onClose}
-                    aria-label={en ? "Close" : "閉じる"}
-                    className={`${glass} pointer-events-auto`}
-                    style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
-                >
-                    <XMarkIcon aria-hidden="true" style={{ width: "22px", height: "22px" }} />
-                </button>
-                {total > 1 && (
-                    <>
-                        <p aria-hidden="true" className="m-0 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md tabular-nums"
-                           style={{ fontSize: "13px", lineHeight: "18px" }}>
-                            {safeIndex + 1} / {total}
-                        </p>
-                        <p className="sr-only" aria-live="polite">
-                            {en ? `Photo ${safeIndex + 1} of ${total}` : `${total}枚中${safeIndex + 1}枚目`}
-                        </p>
-                    </>
-                )}
-                {/* 左右の釣り合いを取るだけの空き（閉じると同じ幅） */}
-                <span aria-hidden="true" style={{ width: "44px" }} />
-            </div>
-
-            {total > 1 && !zoomed && (
-                <>
-                    <button type="button" onClick={() => go(-1)} aria-label={en ? "Previous photo" : "前の写真"}
-                            className={`${glass} absolute left-3 top-1/2 -translate-y-1/2`}
-                            style={{ width: "44px", height: "44px", touchAction: "manipulation" }}>
-                        <ChevronLeftIcon aria-hidden="true" style={{ width: "24px", height: "24px" }} />
+            {/* 下の帯（スマホ）: 前後といいね。PC では帯が消え、前後は写真の左右の外、いいねは上の帯の右に置かれる */}
+            <div className="flex-none lg:contents" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+                <div className="flex h-[72px] items-center justify-between pl-4 pr-2 pb-2 lg:contents">
+                    {total > 1 && !zoomed ? (
+                        <div className="flex gap-2 lg:contents">
+                            <button type="button" onClick={() => go(-1)} aria-label={en ? "Previous photo" : "前の写真"}
+                                    className={`${arrow} lg:left-[26px]`} style={{ touchAction: "manipulation" }}>
+                                <ChevronLeftIcon aria-hidden="true" className="h-5 w-5" />
+                            </button>
+                            <button type="button" onClick={() => go(1)} aria-label={en ? "Next photo" : "次の写真"}
+                                    className={`${arrow} lg:right-[26px]`} style={{ touchAction: "manipulation" }}>
+                                <ChevronRightIcon aria-hidden="true" className="h-5 w-5" />
+                            </button>
+                        </div>
+                    ) : <span aria-hidden="true" />}
+                    <button
+                        type="button"
+                        onClick={onToggleLike}
+                        disabled={likePending}
+                        aria-pressed={liked}
+                        // 数が見えているときは読み上げの名前にも入れる（見えている字と名前を食い違わせない）
+                        aria-label={likeCount > 0
+                            ? (en ? `Like (${likeCount.toLocaleString()})` : `いいねする ${likeCount.toLocaleString()}件`)
+                            : (en ? "Like" : "いいねする")}
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-md px-2 text-white hover:text-white/80 transition-colors disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent lg:absolute lg:right-6 lg:top-[10px]"
+                        style={{ touchAction: "manipulation" }}
+                    >
+                        {liked
+                            ? <HeartIcon aria-hidden="true" className="h-6 w-6" />
+                            : <HeartIconOutline aria-hidden="true" className="h-6 w-6" />}
+                        {likeCount > 0 && <span className="text-base tabular-nums">{likeCount.toLocaleString()}</span>}
                     </button>
-                    <button type="button" onClick={() => go(1)} aria-label={en ? "Next photo" : "次の写真"}
-                            className={`${glass} absolute right-3 top-1/2 -translate-y-1/2`}
-                            style={{ width: "44px", height: "44px", touchAction: "manipulation" }}>
-                        <ChevronRightIcon aria-hidden="true" style={{ width: "24px", height: "24px" }} />
-                    </button>
-                </>
-            )}
-
-            {/* 下: いいね（写真の上なので白）。2回叩いた結果がここに出る */}
-            <div className="absolute inset-x-0 bottom-0 flex items-center justify-end px-3 pointer-events-none"
-                 style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>
-                <button
-                    type="button"
-                    onClick={onToggleLike}
-                    disabled={likePending}
-                    aria-pressed={liked}
-                    aria-label={en ? `Like (${likeCount.toLocaleString()})` : `いいね ${likeCount.toLocaleString()}件`}
-                    className={`${glass} pointer-events-auto gap-1.5 px-3 disabled:opacity-60`}
-                    style={{ minWidth: "44px", height: "44px", touchAction: "manipulation" }}
-                >
-                    {liked
-                        ? <HeartIcon aria-hidden="true" style={{ width: "22px", height: "22px" }} />
-                        : <HeartIconOutline aria-hidden="true" style={{ width: "22px", height: "22px" }} />}
-                    <span className="tabular-nums" style={{ fontSize: "14px", lineHeight: "18px" }}>{likeCount.toLocaleString()}</span>
-                </button>
+                </div>
             </div>
         </div>
     );
