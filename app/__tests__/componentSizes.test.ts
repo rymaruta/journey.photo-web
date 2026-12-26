@@ -24,7 +24,10 @@ describe("チップは高さ 34・字 13（v2 の .chip）", () => {
         // app/search/DiscoverSections.tsx は 2026-10-31 束 1 S7 で機種名のチップを外した（機材は札 3 枚）
         // SpotGuideClient の「この撮影スポットが載っている一覧」のチップは 2026-11-09 に SpotNext へ移った
         ["app/components/SpotNext.tsx", 1],
-        ["app/components/SpotTopicLists.tsx", 1],
+        // 一覧の頁の切り口のチップは 2026-12-26 に SpotList へ、区切りの目次は TopicSpots、大陸は CountryTiles
+        ["app/components/SpotList.tsx", 1],
+        ["app/components/TopicSpots.tsx", 1],
+        ["app/components/CountryTiles.tsx", 1],
         ["app/components/SpotAreaIndexClient.tsx", 1],
     ] as const)("%s は CHIP_SIZE で寸法を取る（%i か所）", (file, n) => {
         const src = read(file);

@@ -115,21 +115,17 @@ const EXEMPT: Array<[string, string, string]> = [
      "写真詳細に出す公式ガイドの代表写真。`SpotGuideClient` と同じ値。"
      + "台帳をクライアントに載せないため、サーバー側（`lib/data/spotLink.ts`）で"
      + "解いた `SpotLink` から受け取る"],
-    ["app/map/MapSpotSheet.tsx", "spot.cover.src",
-     "地図で公式スポットのピンを押したときの代表写真。**利用者が上げた写真では"
-     + "ない**——運営が台帳（`content/spots.json`）に書いたサイト内のパスで、"
-     + "CloudFront の写真URLではないので `publicImageUrl` を通す対象ではない。"
-     + "権利の判断はサーバー側（`lib/data/spotLink.ts` の `toSpotLink`）で済ませてある"],
     ["app/components/SpotThumbMark.tsx", "src",
      "観光スポットの一覧の行の丸い印（地図の下の一覧 `MapSpotList`・近くの観光スポット `SpotRows`・2026-11-04）。"
      + "渡されるのは台帳の代表写真（`SpotPin.cover`）か、サイトに同梱した小さい版（`spotRowThumbPath(slug)`＝`/images/spots/thumb/<slug>.jpg`）だけ。"
      + "**利用者が上げた写真ではない**。出してよいかの判断はサーバー側（`lib/data/spotThumbs.ts` の `hasSpotRowThumb`）で済ませてある"],
-    ["app/components/SpotPhotoParts.tsx", "src",
-     "観光スポットの写真の札（2026-11-10・案A）。県の頁（`/spots/area/<県>`）のカードと、`/spots` の県・国・いまの季節の札の代表写真。"
-     + "季節・テーマの頁と同じ値（`topicCardCover`＝`spotCoverImage` のサイト内のパスかそのサムネ・2026-10-22）。"
+    ["app/components/SpotPhoto.tsx", "src",
+     "観光スポットの写真の共通の部品（2026-11-10・案A。一覧・`/spots`・海外・ホームの札）。"
+     + "どの頁も同じ値（`topicCardCover`＝`spotCoverImage` のサイト内のパスかそのサムネ・2026-10-22）。"
      + "利用者が上げた写真ではない。台帳をクライアントに載せないため"
      + "サーバー側（`lib/data/spotLink.ts` の `spotIndexItemsForArea`・`lib/data/spotIndexPhotos.ts`）で解いた形から受け取る"],
-    ["app/components/SpotPhotoParts.tsx", "img.currentSrc || img.src",
+    ["app/components/SpotPhoto.tsx", "srcSet", "上の写真の札用の版（`spotCardSrcSet` がサイト内のパスから作る）"],
+    ["app/components/SpotPhoto.tsx", "img.currentSrc || img.src",
      "上の札の写真が水和の前に壊れて見えたときの読み直し（2026-11-10）。いま描いている `<img>` と同じ場所をもう1回読むだけで、新しい URL は作らない"],
     ["lib/map/mapkitLoader.ts", "MAPKIT_SCRIPT_URL",
      "画像ではなく、Apple の地図（MapKit JS）の読み込みの札（`<script>` の src・札 journey.photo-ios#798）。"
@@ -137,10 +133,7 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/map/mapPins.ts", "coverSrc",
      "地図の観光スポットのピンの写真の丸（iOS の `SpotMapMarker`・2026-10-31 束 2）。`MapSpotList` の行と同じ値"
      + "（`SpotPin.cover.src`）で、利用者が上げた写真ではない。サーバー側（`lib/data/spotLink.ts` の `spotPins`）で解いた形から受け取る"],
-    ["app/components/SpotTopicLists.tsx", "c.cover.src",
-     "切り口の頁（国・テーマ・季節・2026-10-11）のカードの代表写真。`SpotGuideClient` と同じ値"
-     + "（`spotCoverImage`）のサイト内のパスかそのサムネ（`/images/spots/thumb/…`）。"
-     + "利用者が上げた写真ではない。サーバー側（`lib/data/spotTopics.ts`）で解いた形から受け取る"],
+    ["app/components/CountryFlag.tsx", "img.src", "サイトに同梱した国旗（`public/flags/`）が水和の前に読めなかったときの確かめ。いま描いている場所をもう1回読むだけ"],
     ["app/components/QuizCard.tsx", "imageUrl",
      "「さがす」の先頭の今日の一問の札（2026-12-02 にホームの上段の札 `HomeTopCards` から切り出した）の写真。"
      + "今日の一問の写真（`quiz.photo.thumbUrl`／`url`＝下の `DailyQuizClient` と同じ値）だけ。**利用者が上げた写真ではない**"],
@@ -153,9 +146,6 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/home/HomeHero.tsx", "hero.src",
      "ホームの最初の画面の季節の写真（2026-12-16・デザインの板 頁27）。`homeHero` が台帳の代表写真（`spotCoverImage` の"
      + "サイト内のパス `/images/spots/…`）を選び、ビルド時に props で渡す。利用者が上げた写真ではない"],
-    ["app/components/home/HomeFirstSeats.tsx", "s.src",
-     "ホームの「最初の1枚の席」の写真（2026-12-16・頁27）。上の季節の観光スポットと同じ値（`homeSeasonalSpots`）を"
-     + "`homeFirstSeats` が選んで渡す。利用者の写真がまだ無い観光スポットの代表写真で、利用者が上げた写真ではない"],
     ["app/components/SpotsEntry.tsx", "s.src",
      "ホームの「いまの季節の観光スポット」の写真。上と同じ値（`homeSeasonalSpots`）で、"
      + "ビルド時にサーバーが選んで props で渡す。利用者が上げた写真ではない"],
