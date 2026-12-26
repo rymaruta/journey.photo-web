@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
@@ -58,5 +59,21 @@ describe("DeleteConfirmModal", () => {
         expect(also.className).not.toContain("bg-danger-fill");
         fireEvent.click(also);
         expect(withStory).toHaveBeenCalledTimes(1);
+    });
+});
+
+// 消せなかった知らせ（「もう一度『削除する』を押してください」）が、その「削除する」の上に重なって押せなかった
+describe("開いている間、お知らせはシートの上に出る", () => {
+    it("シートの高さを出し、閉じたら消す。お知らせはその高さだけ上がる", () => {
+        const h = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(255);
+        const { unmount } = render(<ConfirmSheet open title="削除しますか" confirmLabel="削除する" cancelLabel="やめる" onConfirm={() => {}} onCancel={() => {}} />);
+        const root = document.documentElement;
+        expect(root.style.getPropertyValue("--sheet-h")).toBe("255px");
+        unmount();
+        expect(root.style.getPropertyValue("--sheet-h")).toBe("");
+        h.mockRestore();
+        const toast = readFileSync("app/components/Toast.tsx", "utf8");
+        expect(toast).toMatch(/marginBottom:.*var\(--sheet-h, 0px\)/);
+        expect(toast, "PC は中央の札なので上げない").toContain("lg:[--sheet-h:0px]");
     });
 });

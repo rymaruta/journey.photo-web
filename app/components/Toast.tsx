@@ -158,13 +158,18 @@ export default function ToastContainer() {
 
     return (
         <div
-            className="fixed inset-x-0 z-[100] flex flex-col items-center gap-2 px-4 pointer-events-none"
+            // シートが開いている間は、その上に出す（PC は中央の札で下に重ならないので、高さを 0 にする）
+            className="fixed inset-x-0 z-[100] lg:[--sheet-h:0px] flex flex-col items-center gap-2 px-4 pointer-events-none"
             // **下部タブバー（と画面ごとの下の帯）の上に出す。** 以前は
             // ホームへ戻る帯のぶんしか空けておらず、タブバーの上に重なって、
             // 出ている間はタブが押せなかった（前面・`pointer-events-auto`）。
             // タブバーの高さは安全領域込みでバー自身が `--bottom-bar-h` に出す。
             // 出る前（と出ない画面）は同じ見積もり（`globals.css` の body と同じ式）
-            style={{ bottom: "calc(var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px)) + var(--page-bar-h, 0px) + 16px)" }}
+            // シートが画面いっぱいに近いときは、上へはみ出さない所（上から 140px）で止める
+            style={{
+                bottom: "calc(var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px)) + var(--page-bar-h, 0px) + 16px)",
+                marginBottom: "max(0px, min(var(--sheet-h, 0px), 100dvh - 156px) - var(--bottom-bar-h, 84px) - var(--page-bar-h, 0px))",
+            }}
             aria-live="assertive"
         >
             {toasts.map((toast) => (

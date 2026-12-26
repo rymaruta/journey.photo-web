@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
+import { useSheetHeight } from "../../lib/hooks/useBottomBarHeight";
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import { lockBodyScroll, unlockBodyScroll } from "../../lib/utils/scrollLock";
 
@@ -32,6 +33,7 @@ export default function SheetFrame({ label, labelledBy, onClose, closable = true
     const panelRef = useRef<HTMLDivElement | null>(null);
     useFocusTrap(true, panelRef, openerRef, initialFocusRef);
     useEscapeKey(closable, onClose);
+    useSheetHeight(panelRef);
     useEffect(() => {
         lockBodyScroll();
         return () => unlockBodyScroll();

@@ -103,6 +103,14 @@ export function useMiniPlayerHeight(): (el: HTMLElement | null) => void {
     return usePublishedHeightCallback("--mini-player-h", MINI_PLAYER_GAP_PX);
 }
 
+/**
+ * **下から出るシート（`SheetFrame`）の高さ**を `--sheet-h` に出す。読み手はお知らせ（`Toast`）——
+ * 開いたままのシートで「もう一度『削除する』を押してください」と言う回に、そのボタンの上へ重ならないようにする
+ */
+export function useSheetHeight(ref: React.RefObject<HTMLElement | null>): void {
+    usePublishedHeight(ref, "--sheet-h");
+}
+
 function usePublishedHeightCallback(varName: string, extraPx: number): (el: HTMLElement | null) => void {
     const [el, setEl] = useState<HTMLElement | null>(null);
     useEffect(() => {
