@@ -30,12 +30,15 @@ export function Eyebrow({ children, line = true }: { children: React.ReactNode; 
     return <p aria-hidden="true" className={`m-0 eyebrow ${line ? "eyebrow-line" : ""} text-accent`} style={{ fontSize: "12px", lineHeight: "16px" }}>{children}</p>;
 }
 
-/** 節の見出し（眉 → 6 → 明朝 22） */
+/**
+ * 節の見出し（眉 → 6 → 明朝 22）。頁内のリンク（「行き方を見る」）は h2 へ飛ぶので、
+ * 上に貼り付いたヘッダーと眉（16＋6）のぶんを空けて止める（無いと題がヘッダーの裏に隠れる）
+ */
 export function Head({ id, eyebrow, after, children }: { id: string; eyebrow: string; after?: React.ReactNode; children: string }) {
     return (
         <div className="mb-4 flex flex-col gap-1.5" data-testid={`head-${id}`}>
             <Eyebrow>{eyebrow}</Eyebrow>
-            <h2 id={id} className="m-0 font-serif font-bold text-white text-2xl">{children}{after}</h2>
+            <h2 id={id} className="m-0 scroll-mt-[calc(var(--header-h)_+_38px)] font-serif font-bold text-white text-2xl">{children}{after}</h2>
         </div>
     );
 }

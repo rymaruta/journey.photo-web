@@ -200,15 +200,6 @@ export function NightSky({ sky, isJa, className = "" }: { sky: SpotSky; isJa: bo
 }
 
 /**
- * **光の時刻**（その日の日の出・日の入りと方角、ゴールデンアワー・ブルーアワー・`lib/utils/spotLight.ts`）。
- * アプリの撮影スポットの画面（`OfficialSpotView` の光の時刻）と同じ段・同じ文。日付は前後に送れる。
- *
- * **今日はブラウザで決まる**（静的なページなので、ビルドの日の時刻を書き込まない）。最初の描画は
- * サーバーと同じにするため、時刻の行と日付の帯は水和のあとに出す（それまでは見えない仮の行で高さを取る）。
- * 節を出すかどうか・台帳の時間帯の文・注記は日付に依らないので、サーバーの HTML にも入る（検索にも読まれる）。
- * 水和のずれが無いことは `__tests__/SpotGuideClient.hydration.test.tsx` が見る
- */
-/**
  * 水和の前の仮の段（ふつうの日の3行ずつ）。項目の名前だけ出し、時刻の場所は灰の棒。値は空——数字を HTML に書くと、
  * 検索や読み上げに「00:00」が拾われうる
  */
@@ -226,7 +217,10 @@ function placeholderBlocks(isJa: boolean): LightBlock[] {
 /** 計算が終わるまでの灰の棒（動かさない） */
 const Bar = ({ w, h }: { w: number; h: number }) => <span className="inline-block rounded bg-surface-4 align-middle" style={{ width: w, height: h, maxWidth: "100%" }} />;
 
-/** 朝か夕の札の中。日の出（日の入り）の時刻を大きく、ブルーアワーとゴールデンアワーをその下に */
+/**
+ * 朝か夕の札の中。日の出（日の入り）の時刻を大きく、ブルーアワーとゴールデンアワーをその下に。
+ * 名前と時刻を横に並べるのは xl から（1024 では札の1つが 260 しかなく、「ゴールデンアワー」と時刻が途中で折れる）
+ */
 function LightBlockCard({ block, placeholder }: { block: LightBlock; placeholder: boolean }) {
     const isSun = (r: LightRowItem) => /^(日の出|日の入り|Sunrise|Sunset)/.test(r.label);
     const sun = block.rows.find(isSun);
@@ -236,17 +230,17 @@ function LightBlockCard({ block, placeholder }: { block: LightBlock; placeholder
         <div className="min-w-0 p-4 lg:px-6 lg:py-5 [&+&]:border-l [&+&]:border-line" data-testid="spot-today-light-block" aria-hidden={placeholder || undefined}>
             <p className="m-0 eyebrow text-accent" style={{ fontSize: "12px", lineHeight: "16px" }}>{block.title}</p>
             {sun && (
-                <dl className="m-0 mt-2 flex flex-col gap-1 lg:flex-row-reverse lg:flex-wrap lg:items-baseline lg:justify-end lg:gap-x-3" data-testid={row}>
+                <dl className="m-0 mt-2 flex flex-col gap-1 xl:flex-row-reverse xl:flex-wrap xl:items-baseline xl:justify-end xl:gap-x-3" data-testid={row}>
                     {/* 見た目は時刻が先（板）。読み上げは「日の出、時刻」の順 */}
-                    <dt className="order-2 text-sm text-text-2 lg:order-none">{sun.label}{sun.detail && <span className="tabular-nums">　{sun.detail}</span>}</dt>
-                    <dd className="order-1 m-0 text-3xl font-semibold text-white tabular-nums lg:order-none">{placeholder ? <Bar w={76} h={22} /> : sun.value}</dd>
+                    <dt className="order-2 text-sm text-text-2 xl:order-none">{sun.label}{sun.detail && <span className="tabular-nums">　{sun.detail}</span>}</dt>
+                    <dd className="order-1 m-0 text-3xl font-semibold text-white tabular-nums xl:order-none">{placeholder ? <Bar w={76} h={22} /> : sun.value}</dd>
                 </dl>
             )}
             {rest.length > 0 && (
                 <dl className={`m-0 flex flex-col gap-2 ${sun ? "mt-3 border-t border-line pt-3 lg:mt-4 lg:pt-4" : "mt-2"}`}>
                     {rest.map((r) => (
-                        <div key={r.label} className="lg:flex lg:items-baseline lg:justify-between lg:gap-3" data-testid={row}>
-                            <dt className="text-xs text-text-3 lg:text-sm lg:text-text-2">{r.label}</dt>
+                        <div key={r.label} className="xl:flex xl:items-baseline xl:justify-between xl:gap-3" data-testid={row}>
+                            <dt className="text-xs text-text-3 xl:text-sm xl:text-text-2">{r.label}</dt>
                             <dd className="m-0 text-base text-white tabular-nums">
                                 {placeholder ? <Bar w={92} h={14} /> : r.value}
                                 {r.detail && <span className="ml-2 text-sm text-text-3">{r.detail}</span>}

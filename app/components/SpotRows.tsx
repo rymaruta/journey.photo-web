@@ -24,17 +24,13 @@ export type SpotRow = { slug: string; name: string; region?: string; km?: number
 const MARK_BOX = "flex-shrink-0 inline-flex items-center justify-center text-text-3";
 
 /**
- * ほかのスポットの一覧（iOS の `nearbyRow`: 面の箱に、印 → 名前 → 距離 → 矢印）。
- * **距離は計算したもの**（言い方は `distanceLabel`＝iOS の `NearbyPhotos.label` と同じ刻み）。
- * 地域の行は Web だけ残す（同じ県の一覧で市の違いが分かる）
- */
-/**
- * 観光スポットの頁の一覧（2026-12-26・板 Spot_detail 14）: 札に入れず線で分け、角 10 の写真 56・名前は明朝 17。PC は3列
+ * 観光スポットの頁の一覧（2026-12-26・板 Spot_detail 14）: 札に入れず線で分け、角 10 の写真 56・名前は明朝 17。PC は3列、
+ * 1024 では名前が切れるので2列
  * （`columns={1}` は 400 の柱の中＝1列のまま）。写真の頁の「近くの観光スポット」は下の `SpotRows` のまま
  */
 export function SpotLineRows({ rows, isJa, columns = 3 }: { rows: SpotRow[]; isJa: boolean; columns?: 1 | 3 }) {
     return (
-        <ul className={`m-0 p-0 border-t border-line ${columns === 3 ? "lg:grid lg:grid-cols-3 lg:gap-x-10" : ""}`} style={{ listStyle: "none" }}>
+        <ul className={`m-0 p-0 border-t border-line ${columns === 3 ? "lg:grid lg:grid-cols-2 lg:gap-x-10 xl:grid-cols-3" : ""}`} style={{ listStyle: "none" }}>
             {rows.map((n) => {
                 const dist = n.km === undefined ? "" : distanceLabel(n.km, isJa);
                 return (
@@ -69,6 +65,11 @@ function SquareThumb({ src }: { src?: string }) {
     );
 }
 
+/**
+ * ほかのスポットの一覧（iOS の `nearbyRow`: 面の箱に、印 → 名前 → 距離 → 矢印）。
+ * **距離は計算したもの**（言い方は `distanceLabel`＝iOS の `NearbyPhotos.label` と同じ刻み）。
+ * 地域の行は Web だけ残す（同じ県の一覧で市の違いが分かる）
+ */
 export default function SpotRows({ rows, isJa }: { rows: SpotRow[]; isJa: boolean }) {
     // 2026-10-30 束 0b C11: 共通の札と行（`rowStyles.ts`・名前と地域の二行の行 64・白8%の縁・角 16・印 28・題 15 semibold・副 12）
     return (
