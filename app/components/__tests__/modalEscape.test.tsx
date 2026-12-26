@@ -44,7 +44,7 @@ describe("写真の削除確認: Escape で閉じる", () => {
 
     it("ダイアログに名前がある（読み上げで何のダイアログか分かる）", () => {
         render(<DeleteConfirmModal photo={photo} isOpen onClose={vi.fn()} onConfirm={vi.fn()} locale="ja" deleting={false} />);
-        expect(screen.getByRole("dialog")).toHaveAttribute("aria-label", "この写真を削除しますか？");
+        expect(screen.getByRole("dialog")).toHaveAttribute("aria-label", "この写真を削除しますか");
     });
 });
 
@@ -115,9 +115,9 @@ describe("削除確認: Tab が外へ漏れない", () => {
 // 変更前はフォーカスが起動元に残っていたので、確認シートの上で Enter を
 // 打っても何も起きなかった。
 describe("削除確認: 最初のフォーカスは確定ボタンではない", () => {
-    it("キャンセル側に入る", () => {
+    it("「やめる」に入る", () => {
         render(<DeleteConfirmModal photo={photo} isOpen onClose={vi.fn()} onConfirm={vi.fn()} locale="ja" deleting={false} />);
-        expect(document.activeElement).toBe(screen.getByRole("button", { name: "キャンセル" }));
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "やめる" }));
     });
 
     it("確定ボタン（削除する）には入らない", () => {

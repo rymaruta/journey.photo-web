@@ -102,15 +102,11 @@ describe("画面下に固定したものは safe-area を空ける", () => {
     // **safe-area はクラスで足す。** インライン style はどの utility より
     // 強いので、`sm:pb-0` のようなレスポンシブ指定を殺す（実測: 幅640px
     // 以上で中央寄せのカードが 6px ずれていた）
-    it("削除確認シートは sm:pb-0 を殺さない", () => {
-        const code = codeOf("app/user/edit/page.tsx");
-        const line = code.split("\n").find((l) => l.includes("items-end sm:items-center"));
-        expect(line, "確認シートの行が見つからない").toBeDefined();
-        expect(line, "safe-area をクラスで足していない").toContain("safe-area-inset-bottom");
-        expect(line, "sm:pb-0 が消えている").toContain("sm:pb-0");
-        const next = code.split("\n")[code.split("\n").indexOf(line!) + 1] ?? "";
-        expect(next, "インライン style で上書きしている（sm:pb-0 が効かない）")
-            .not.toContain("paddingBottom");
+    it("確認の窓は、PC の余白（lg:p-6）を殺さない", () => {
+        // 編集画面の手書きの窓は、共通の入れ物（`SheetFrame`）に寄せた（2026-12-26）
+        const code = codeOf("app/components/SheetFrame.tsx");
+        expect(code, "safe-area をクラスで足していない").toMatch(/pb-\[max\([^\]]*safe-area-inset-bottom[^\]]*\]\s+lg:p-6/);
+        expect(code, "インライン style で上書きしている（lg:p-6 が効かない）").not.toContain("paddingBottom");
     });
 
     // 画面下に固定するものを新しく足したときに気づけるように、

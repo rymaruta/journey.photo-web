@@ -192,7 +192,7 @@ describe("消す", () => {
     it("いきなり消さず、一度聞く", async () => {
         render(<AlbumsPage />);
         await userEvent.click(await screen.findByRole("button", { name: "消す" }));
-        expect(screen.getByRole("dialog", { name: "アルバムを消す" })).toBeInTheDocument();
+        expect(screen.getByRole("dialog", { name: "このアルバムを削除しますか" })).toBeInTheDocument();
         expect(mockUserFetch.mock.calls.some((c) => c[1]?.method === "DELETE"), "確認せずに消している").toBe(false);
     });
 
@@ -206,8 +206,8 @@ describe("消す", () => {
     it("確認して消すと DELETE を叩く", async () => {
         render(<AlbumsPage />);
         await userEvent.click(await screen.findByRole("button", { name: "消す" }));
-        const dialog = screen.getByRole("dialog", { name: "アルバムを消す" });
-        await userEvent.click(within(dialog).getByRole("button", { name: "消す" }));
+        const dialog = screen.getByRole("dialog", { name: "このアルバムを削除しますか" });
+        await userEvent.click(within(dialog).getByRole("button", { name: "削除する" }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith(
             "/albums/alb-1", expect.objectContaining({ method: "DELETE" })));
     });
@@ -215,7 +215,7 @@ describe("消す", () => {
     it("やめれば何もしない", async () => {
         render(<AlbumsPage />);
         await userEvent.click(await screen.findByRole("button", { name: "消す" }));
-        const dialog = screen.getByRole("dialog", { name: "アルバムを消す" });
+        const dialog = screen.getByRole("dialog", { name: "このアルバムを削除しますか" });
         await userEvent.click(within(dialog).getByRole("button", { name: "やめる" }));
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(mockUserFetch.mock.calls.some((c) => c[1]?.method === "DELETE")).toBe(false);
@@ -269,10 +269,10 @@ describe("消す確認のフォーカス", () => {
     it("開くとフォーカスが中に入り、Esc で閉じる", async () => {
         render(<AlbumsPage />);
         await userEvent.click(await screen.findByRole("button", { name: "消す" }));
-        const dialog = screen.getByRole("dialog", { name: "アルバムを消す" });
+        const dialog = screen.getByRole("dialog", { name: "このアルバムを削除しますか" });
         await waitFor(() => expect(dialog.contains(document.activeElement), "フォーカスが中に入っていない").toBe(true));
         await userEvent.keyboard("{Escape}");
-        await waitFor(() => expect(screen.queryByRole("dialog", { name: "アルバムを消す" })).toBeNull());
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "このアルバムを削除しますか" })).toBeNull());
     });
 });
 
@@ -350,7 +350,7 @@ describe("見出しと招待リンクから参加（iOS の型）", () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ albums: [] }) });
         render(<AlbumsPage />);
         expect(await screen.findByRole("heading", { name: "まだアルバムがありません" })).toBeInTheDocument();
-        expect(screen.getByText("アルバムを作って招待リンクを送ると、仲間の写真がここに集まります")).toBeInTheDocument();
+        expect(screen.getByText(/アルバムを作って招待リンクを送ると、\s*仲間の写真がここに集まります/)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "アルバムを作る" })).toBeInTheDocument();
     });
 });
