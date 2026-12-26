@@ -22,6 +22,7 @@ import { firstPostPhotoIds } from "@/lib/utils/homeFeed";
 import { usePhotos } from "../lib/hooks/usePhotos";
 import { useToast } from "../lib/hooks/useToast";
 import { useAuth } from "./auth/context";
+import { MagnifyingGlassIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { EmptyState } from "./components/StateViews";
 import { QuizCard } from "./components/QuizCard";
 import type { HomeSeasonal } from "../lib/data/spotTopics";
@@ -32,7 +33,7 @@ import { useMySaves } from "../lib/hooks/useMySaves";
 import GuestHome from "./components/home/GuestHome";
 import MemberHome, { MemberHomeSkeleton, type HomeTabKey } from "./components/home/MemberHome";
 import { HIDE_WHEN_SIGNED_IN_ATTR, SHOW_WHEN_SIGNED_IN_ATTR, clearSignedInHint, markSignedInHintReady } from "../lib/utils/signedInHint";
-import OfflineBand from "./components/home/OfflineBand";
+import OfflineBand from "./components/OfflineBand";
 import Link from "next/link";
 import { ROUTES } from "../lib/routes";
 import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "./components/chipStyles";
@@ -598,7 +599,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   );
   /** 一覧が取れなかったときの帯（下には前に見た写真をそのまま出す・空のときは各面の「もう一度」） */
   const offlineBand = photosFailed && !photosLoaded && PHOTOS.length > 0
-    ? <OfflineBand locale={loc} onRetry={retryPhotos} />
+    ? <OfflineBand testId="home-offline" className="mb-4" what={loc === "en" ? "photos" : "写真を"} locale={loc} onRetry={retryPhotos} />
     : null;
 
   /**
@@ -731,7 +732,9 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
 
         {scopedPhotos.length === 0 && PHOTOS.length === 0 ? (
           // **絞り込んでいないのに「該当」と言わない。**（写真が1枚も無い環境）
-          <EmptyState className="py-16" message={locale === "en" ? "No photos yet." : "まだ写真がありません。"} testId="gallery-empty" />
+          <EmptyState icon={PhotoIcon} title={locale === "en" ? "No photos yet" : "まだ写真がありません"}
+                      message={locale === "en" ? "Photos will appear here once they're posted.\nYou can look for photo spots right now." : "写真が投稿されると、ここに並びます。\n観光スポットは、今すぐ探せます。"}
+                      action={{ label: locale === "en" ? "Find photo spots" : "観光スポットを探す", href: ROUTES.SPOTS }} testId="gallery-empty" />
         ) : scopedPhotos.length === 0 && PHOTOS.length > 0 && spotQuery && spotsPending ? (
           // 観光スポットの索引を読んでいる間は「0件」と言わない（あとから上に節が出て跳ねない）
           null
@@ -741,7 +744,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
             <p className="m-0 text-text-2" style={{ fontSize: "14px", lineHeight: "22px" }}>
               {locale === "en"
                 ? `No photos of "${filters.query.trim()}" yet. The spot pages above have sample shots and the best seasons.`
-                : `「${filters.query.trim()}」の写真は、まだ投稿がありません。上の観光スポットの頁で作例と見頃を見られます。`}
+                : `「${filters.query.trim()}」の写真は、まだ投稿がありません。上の観光スポットの頁で、写真と見頃を見られます。`}
             </p>
             {narrowedBeyondQuery && (
               <button type="button"
@@ -754,11 +757,12 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
           </div>
         ) : scopedPhotos.length === 0 && PHOTOS.length > 0 ? (
           <EmptyState
-            className="py-16"
-            message={locale === "en" ? "No photos match the current filters." : "条件に一致する写真がありません。"}
+            icon={MagnifyingGlassIcon}
+            title={locale === "en" ? "No matching photos" : "条件に合う写真がありません"}
+            message={locale === "en" ? "Try removing some filters." : "条件を減らすと、見つかりやすくなります。"}
             // `scope` も戻す。「さがす」にはタブが無いので、URL から来た `?scope=following`（一覧が空になる）をここでしか外せない
             action={{
-              label: locale === "en" ? "Reset filters" : "フィルターをリセット",
+              label: locale === "en" ? "Clear all filters" : "条件をすべて外す",
               onClick: () => { setSearchScope("all"); setFilters({ category: "all", selectedTags: [], query: "", sort: "new", scope: "all" }); },
             }}
             testId="gallery-no-match"

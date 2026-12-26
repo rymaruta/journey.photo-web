@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { CheckIcon, UsersIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, PhotoIcon, UsersIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/context";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { fetchFollowingSet, subscribeFollowingSet } from "../../lib/hooks/useFollow";
@@ -122,8 +122,9 @@ export default function TimelineFeed({ locale, spots: spotsProp }: Props) {
     if (!isAuthenticated) return null;
     if (followingError) {
         return (
-            <ErrorState className="py-16" locale={loc}
-                message={isJa ? "フォロー中の人を読み込めませんでした。" : "Couldn't load the people you follow."}
+            <ErrorState locale={loc}
+                title={isJa ? "フォロー中の人を\n読み込めませんでした" : "Couldn't load the people you follow"}
+                safe={isJa ? "「おすすめ」の写真は、そのまま見られます。" : "Photos under For you are still there."}
                 onRetry={() => setReloadKey((k) => k + 1)} />
         );
     }
@@ -157,12 +158,15 @@ export default function TimelineFeed({ locale, spots: spotsProp }: Props) {
         // 一覧が届く前は「まだありません」と言い切らない（`photos` の初期値はビルド時のスナップショット）
         if (!photosLoaded && !photosFailed) return <FeedSkeleton locale={loc} />;
         if (!photosLoaded && photosFailed) {
-            return <ErrorState className="py-16" locale={loc} message={isJa ? "読み込めませんでした" : "Couldn't load"} onRetry={retryPhotos} />;
+            return <ErrorState locale={loc}
+                title={isJa ? "フォロー中の人の写真を\n読み込めませんでした" : "Couldn't load photos from people you follow"}
+                safe={isJa ? "「おすすめ」の写真は、そのまま見られます。" : "Photos under For you are still there."}
+                onRetry={retryPhotos} />;
         }
         return (
-            <EmptyState className="py-16" testId="following-empty"
-                title={isJa ? "フォロー中の人の写真はまだありません" : "No photos from people you follow yet"}
-                message={isJa ? "気になる作者をフォローすると、新しい写真がここに並びます。" : "Follow photographers you like and their new photos will appear here."}
+            <EmptyState icon={PhotoIcon} testId="following-empty"
+                title={isJa ? "フォロー中の人の写真は\nまだありません" : "No photos from people you follow yet"}
+                message={isJa ? "フォロー中の人が写真を投稿すると、ここに並びます。\nほかの人の写真も探してみましょう。" : "New photos from people you follow will appear here.\nIn the meantime, look for more photos."}
                 action={{ label: isJa ? "写真や人を探す" : "Find photos and people", href: ROUTES.SEARCH }} />
         );
     }

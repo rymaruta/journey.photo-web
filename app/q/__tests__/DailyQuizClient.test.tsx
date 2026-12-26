@@ -220,12 +220,12 @@ describe("今日の一問", () => {
     it("ファイルが無い日・中身が違う日は「まだありません」", async () => {
         fetchMock.mockImplementation(async () => ({ ok: false, status: 404, json: async () => null }));
         const { unmount } = render(<DailyQuizClient />);
-        expect(await screen.findByText(/今日の一問はまだありません/)).toBeTruthy();
+        expect(await screen.findByText(/今日の一問は、まだありません/)).toBeTruthy();
         unmount();
 
         fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => QUIZ("2026-09-30") }));
         render(<DailyQuizClient />);
-        expect(await screen.findByText(/今日の一問はまだありません/)).toBeTruthy();
+        expect(await screen.findByText(/今日の一問は、まだありません/)).toBeTruthy();
     });
 
     it("読めなかったときは断りと再読み込み（「まだありません」と言わない）", async () => {
@@ -233,7 +233,7 @@ describe("今日の一問", () => {
         render(<DailyQuizClient />);
         expect(await screen.findByRole("alert")).toBeTruthy();
         expect(screen.queryByText(/まだありません/)).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await screen.findByText("この写真はどこ？");
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });

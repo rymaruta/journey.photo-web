@@ -253,7 +253,7 @@ describe("選択中のタグの救済", () => {
         render(<GalleryPageClient surface="search" />);
         showChips();
 
-        await waitFor(() => expect(screen.getByText(/条件に一致する写真がありません/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText(/条件に合う写真がありません/)).toBeInTheDocument());
         const labels = screen.getAllByRole("switch").map((el) => el.getAttribute("aria-label") ?? "");
         expect(labels, "解除するチップまで消えている").toContain("night");
     });

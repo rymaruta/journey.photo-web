@@ -195,9 +195,9 @@ export function useComments(photoId: string, isAuthenticated: boolean, initialCo
             // ——`error` で返すと、その分岐を素通りして日本語固定の定数が
             // 赤いトーストで出る（`useFollow.ts:378` は前からこの形）
             if (msg === AUTH_REQUIRED_MESSAGE) return { status: "auth-required", message: msg };
-            // 通信できないだけの回はログインの案内にしない（`useFollow` と同じ）
-            if (msg === NETWORK_UNREACHABLE_MESSAGE) return { status: "error", message: msg };
-            return { status: "error", message: "通信に失敗しました" };
+            // 届かなかった回はログインの案内にしない（`useFollow` と同じ）。英語の技術文字列も渡さない——
+            // 圏外かどうかと「書いた文は残っている」は、表示の言葉を知っている画面が言う
+            return { status: "error" };
         } finally {
             busyRef.current = false;
             setPending(false);

@@ -12,7 +12,9 @@ import { todayIn } from "../../lib/utils/sunTimes";
 import {
     parseDailyQuiz, quizStorageKey, regionLine, QUIZ_TIME_ZONE, type DailyQuiz,
 } from "../../lib/utils/dailyQuiz";
+import { PhotoIcon } from "@heroicons/react/24/outline";
 import { BTN_LINE } from "../components/buttonStyles";
+import { EmptyState, ErrorState } from "../components/StateViews";
 import SpacedParts from "@/app/components/SpacedParts";
 
 /**
@@ -134,26 +136,26 @@ export default function DailyQuizClient() {
     if (load.state === "none") {
         return (
             <Shell en={en} date={load.date}>
-                <Notice>
-                    {en ? "There's no question for today yet. Please check back later." : "今日の一問はまだありません。時間をおいて開き直してください。"}
-                </Notice>
+                <EmptyState
+                    icon={PhotoIcon}
+                    title={en ? "No question for today yet" : "今日の一問は、まだありません"}
+                    message={en ? "Come back a little later for a new photo." : "時間をおいて開き直すと、\n新しい写真が出ます。"}
+                    action={{ label: en ? "Find photo spots" : "観光スポットを探す", href: ROUTES.SPOTS }}
+                />
             </Shell>
         );
     }
     if (load.state === "failed") {
         return (
             <Shell en={en} date={load.date}>
-                <Notice>
-                    <span role="alert">{en ? "Couldn't load today's question." : "今日の一問を読み込めませんでした。"}</span>
-                    <button
-                        type="button"
-                        onClick={() => { setLoad({ state: "loading" }); setAttempt((n) => n + 1); }}
-                        className="mt-3 min-h-[44px] px-5 rounded-full bg-accent-fill text-ink font-semibold"
-                        style={{ fontSize: "15px", touchAction: "manipulation" }}
-                    >
-                        {en ? "Try again" : "もう一度"}
-                    </button>
-                </Notice>
+                <div role="alert">
+                    <ErrorState
+                        locale={en ? "en" : "ja"}
+                        title={en ? "Couldn't load today's question" : "今日の一問を読み込めませんでした"}
+                        safe={en ? "If you've already answered, your answer is saved on this device." : "もう答えていれば、その答えはこの端末に残っています。"}
+                        onRetry={() => { setLoad({ state: "loading" }); setAttempt((n) => n + 1); }}
+                    />
+                </div>
             </Shell>
         );
     }
@@ -316,13 +318,5 @@ function Shell({ en, date, children }: { en: boolean; date: string | null; child
             <h1 className="sr-only">{en ? "Today's question" : "今日の一問"}</h1>
             <div className="mt-3">{children}</div>
         </main>
-    );
-}
-
-function Notice({ children }: { children: React.ReactNode }) {
-    return (
-        <div className="rounded-2xl bg-surface py-12 px-6 flex flex-col items-center text-center text-white/70" style={{ fontSize: "14px" }}>
-            {children}
-        </div>
     );
 }

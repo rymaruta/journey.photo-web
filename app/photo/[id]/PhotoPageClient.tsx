@@ -21,7 +21,7 @@ import { DISPLAY_MINCHO_STACK } from "@/lib/utils/headingFont";
 const CHIP_CLASS = `${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF} transition-colors`;
 import { HeartIcon } from "@heroicons/react/24/solid";
 import { HeartIcon as HeartIconOutline } from "@heroicons/react/24/outline";
-import { ChatBubbleOvalLeftIcon, ArrowUpOnSquareIcon, BookmarkIcon, BookOpenIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleOvalLeftIcon, ArrowUpOnSquareIcon, BookmarkIcon, BookOpenIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { BookmarkIcon as BookmarkSolidIcon } from "@heroicons/react/24/solid";
 import { usePhotoSave } from "../../../lib/hooks/usePhotoSave";
 import { useSwipe } from "../../../lib/hooks/useSwipe";
@@ -86,7 +86,7 @@ import type { SpotLink } from "@/lib/data/spotLink";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "@/app/components/chipStyles";
 import PhotoTripSection from "./PhotoTripSection";
 import { shortPlaceLine } from "@/lib/utils/metaPlace";
-import { LoadingState, ErrorState } from "@/app/components/StateViews";
+import { EmptyState, LoadingState, ErrorState } from "@/app/components/StateViews";
 // **全画面は押したときに読む**（写真ページの最初の JS に載せない。検索の着地点で、
 // 押さずに去る人が大半）。静的書き出しでは描かないので ssr: false
 /** 変わらない値の `useSyncExternalStore` の購読（何も購読しない） */
@@ -851,7 +851,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         return (
             <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full">
                 {/* 2026-10-30 束 0b C17: 回る輪ではなく iOS と同じ灰の骨組み（`StateViews`） */}
-                <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} className="min-h-[60vh]" />
+                <LoadingState kind="photo" locale={locale === "en" ? "en" : "ja"} className="min-h-[60vh]" />
             </main>
         );
     }
@@ -867,7 +867,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     className="min-h-[60vh]"
                     headingLevel={1}
                     title={locale === "en" ? "Couldn't load the photo" : "写真を読み込めませんでした"}
-                    message={locale === "en" ? "A temporary network problem may be the cause." : "一時的な通信の問題かもしれません。"}
+                    safe={locale === "en" ? "Photos you've seen before may open without a connection." : "前に見た写真は、電波が無くても開けることがあります。"}
                     onRetry={() => { setLoading(true); setReloadKey((k) => k + 1); }}
                     locale={locale === "en" ? "en" : "ja"}
                 />
@@ -877,29 +877,16 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     if (!photo) {
         return (
             <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full">
-                <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
-                    <h1 className="font-serif text-xl font-bold mb-4">
-                        {locale === "en" ? "Photo Not Found" : "写真が見つかりません"}
-                    </h1>
-                    <p className="text-white/60 mb-6">
-                        {locale === "en" 
-                            ? "The photo you are looking for does not exist." 
-                            : "お探しの写真は存在しません。"}
-                    </p>
-                    <Link
-                        href="/"
-                        prefetch={false}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-md transition-colors"
-                        style={{ 
-                            touchAction: "manipulation",
-                            WebkitTapHighlightColor: "transparent",
-                            minHeight: "44px"
-                        }}
-                    >
-                        <ChevronLeftIcon className="w-4 h-4" aria-hidden="true" />
-                        <span>{locale === "en" ? "Back to Home" : "ホームに戻る"}</span>
-                    </Link>
-                </div>
+                {/* 404 と同じ並び（板 Photo_detail_sp_notfound） */}
+                <EmptyState
+                    className="min-h-[60vh]"
+                    icon={PhotoIcon}
+                    headingLevel={1}
+                    title={locale === "en" ? "Photo not found" : "写真が見つかりません"}
+                    message={locale === "en" ? "It may have been deleted, or the URL may be wrong." : "削除されたか、URL が違うかもしれません。"}
+                    action={{ label: locale === "en" ? "Back to home" : "ホームに戻る", href: ROUTES.HOME }}
+                    testId="photo-not-found"
+                />
             </main>
         );
     }

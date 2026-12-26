@@ -14,6 +14,7 @@ import SectionHead from "../SectionHead";
 import SpotsEntry from "../SpotsEntry";
 import SignUpBenefits from "../SignUpBenefits";
 import { APP_STORE_URL } from "../AppInstallCard";
+import { PhotoIcon } from "@heroicons/react/24/outline";
 import { EmptyState, ErrorState } from "../StateViews";
 import PlaceTiles from "./PlaceTiles";
 import HomePhotoGrid from "./HomePhotoGrid";
@@ -135,10 +136,12 @@ export default function GuestHome({ locale, heading, hero = null, heroSetting, s
     ) : !loaded && !failed ? (
         <MosaicSkeleton />
     ) : !loaded && failed ? (
-        <ErrorState className="py-12" locale={locale} testId="home-error" message={en ? "Couldn't load" : "読み込めませんでした"} onRetry={onRetry} />
+        <ErrorState locale={locale} testId="home-error" title={en ? "Couldn't load photos" : "写真を読み込めませんでした"}
+                          safe={en ? "The photos haven't been removed." : "写真が消えたわけではありません。"} onRetry={onRetry} />
     ) : (
         // 文言と一手は iOS のホームと同じ（`GalleryView.feedEmptyState`・`Labels.Gallery.empty`）
-        <EmptyState className="py-12" testId="gallery-empty" message={en ? "No photos found." : "該当する写真がありません。"}
+        <EmptyState icon={PhotoIcon} testId="gallery-empty" title={en ? "No photos yet" : "まだ写真がありません"}
+                          message={en ? "Photos will appear here once they're posted.\nYou can find photo spots on the map." : "写真が投稿されると、ここに並びます。\n観光スポットは、地図から探せます。"}
                     action={{ label: en ? "Explore shooting places" : "撮影地を地図で探す", href: ROUTES.MAP }} />
     );
 

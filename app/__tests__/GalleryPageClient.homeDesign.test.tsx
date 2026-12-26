@@ -10,7 +10,7 @@ import { render, screen, within, fireEvent, waitFor } from "@testing-library/rea
  *   - ログインの前とあとで出る物（前: 見出しと一言・新規登録／アプリで開く・みんなの写真・場所の札・季節・登録の札・格子・下の行。
  *     あと: タブ「フォロー中」「おすすめ」・フォロー中で開く・PC の柱に自分と投稿とメッセージ）
  *   - タブの既定（フォロー中）と URL の指定の尊重
- *   - 状態（読み込み中の骨組み・圏外の帯と「もう一度」・新着が少ない）
+ *   - 状態（読み込み中の骨組み・圏外の帯と「もう一度読み込む」・新着が少ない）
  *   - 日本地図（県のリンク）は畳んでも HTML に残る。写真のリンクの数は減らない
  */
 const authState = vi.hoisted(() => ({ current: { isAuthenticated: false, userId: null as string | null, loading: false } }));
@@ -211,22 +211,22 @@ describe("ログインの前のホームの状態", () => {
         expect(sk.querySelectorAll("[style*='aspect-ratio']").length).toBe(3);
     });
 
-    it("圏外（一覧が取れない）ときは帯を出し、前に見た写真はそのまま。「もう一度」で取り直す", () => {
+    it("圏外（一覧が取れない）ときは帯を出し、前に見た写真はそのまま。「もう一度読み込む」で取り直す", () => {
         const retry = vi.fn();
         photosState.current = { photos: PHOTOS, loaded: false, failed: true, retry };
         render(<Home />);
         const band = screen.getByTestId("home-offline");
-        expect(band.textContent).toContain("前に見た写真を出しています");
-        fireEvent.click(within(band).getByRole("button", { name: "もう一度" }));
+        expect(band.textContent).toContain("前に見た分を出しています");
+        fireEvent.click(within(band).getByRole("button", { name: "もう一度読み込む" }));
         expect(retry).toHaveBeenCalledTimes(1);
         expect(within(screen.getByTestId("home-latest")).getAllByRole("listitem")).toHaveLength(5);
     });
 
-    it("控えも無く取れなかったら、三角と「もう一度」", () => {
+    it("控えも無く取れなかったら、三角と「もう一度読み込む」", () => {
         const retry = vi.fn();
         photosState.current = { photos: [], loaded: false, failed: true, retry };
         render(<Home />);
-        fireEvent.click(within(screen.getByTestId("home-error")).getByRole("button", { name: "もう一度" }));
+        fireEvent.click(within(screen.getByTestId("home-error")).getByRole("button", { name: "もう一度読み込む" }));
         expect(retry).toHaveBeenCalled();
     });
 
@@ -311,7 +311,7 @@ describe("ログインしている人のホーム", () => {
         expect(api.calls.filter((p) => p === "/dm")).toHaveLength(1);
     });
 
-    it("メッセージが読めなかったら、その場に「もう一度」。押すと引き直す", async () => {
+    it("メッセージが読めなかったら、その場に「もう一度読み込む」。押すと引き直す", async () => {
         setWide(true);
         api.dmFail = true;
         try {
@@ -319,7 +319,7 @@ describe("ログインしている人のホーム", () => {
             const err = await screen.findByTestId("member-rail-messages-error");
             expect(err.textContent).toContain("メッセージを読み込めませんでした。");
             api.dmFail = false;
-            fireEvent.click(within(err).getByRole("button", { name: "もう一度" }));
+            fireEvent.click(within(err).getByRole("button", { name: "もう一度読み込む" }));
             await waitFor(() => expect(within(screen.getByTestId("member-rail-messages")).getByText("京都の秋")).toBeTruthy());
             expect(api.calls.filter((p) => p === "/dm")).toHaveLength(2);
         } finally { api.dmFail = false; }
@@ -535,7 +535,7 @@ describe("ログインの前のホームの最初の画面（季節の写真・2
         });
     });
 
-    it("圏外の帯は、大きな写真より上に出す（スクロールしなくても「もう一度」が見える）", () => {
+    it("圏外の帯は、大きな写真より上に出す（スクロールしなくても「もう一度読み込む」が見える）", () => {
         photosState.current = { photos: PHOTOS, loaded: false, failed: true, retry: vi.fn() };
         render(<HeroHome />);
         const band = screen.getByTestId("home-offline");

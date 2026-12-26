@@ -12,7 +12,7 @@ import { resetReturnStateForTest } from "@/lib/utils/returnState";
 
 const photosState = vi.hoisted(() => ({ current: [] as Photo[], loaded: true, failed: false }));
 vi.mock("../../../lib/hooks/usePhotos", () => ({
-    usePhotos: () => ({ loaded: photosState.loaded, failed: photosState.failed, photos: photosState.current }),
+    usePhotos: () => ({ loaded: photosState.loaded, failed: photosState.failed, photos: photosState.current, retry: vi.fn() }),
 }));
 vi.mock("../../i18n/context", () => ({
     useLocale: () => ({ locale: "ja", labels: {} }),
@@ -113,7 +113,7 @@ describe("/map", () => {
         expect(screen.getByText("位置情報のある写真はまだありません。")).toBeInTheDocument();
         expect(screen.queryByTestId("photo-map"), "0枚なのに地図を描いている").toBeNull();
         // 行き止まりにしない
-        expect(screen.getByRole("link", { name: "ホームへ" })).toHaveAttribute("href", "/");
+        expect(screen.getByRole("link", { name: "ホームに戻る" })).toHaveAttribute("href", "/");
     });
 
     // 手元の断面に座標が無いだけで、API の一覧には有ることがある（実測: 4秒の
@@ -122,7 +122,7 @@ describe("/map", () => {
         photosState.loaded = false;
         render(<MapPage />);
         expect(screen.getByText("読み込み中…")).toBeInTheDocument();
-        expect(screen.getByText("読み込み中…").getAttribute("aria-busy")).toBe("true");
+        expect(screen.getByText("読み込み中…").closest("[aria-busy]")?.getAttribute("aria-busy")).toBe("true");
         expect(screen.queryByText("位置情報のある写真はまだありません。")).toBeNull();
         expect(screen.queryByTestId("photo-map")).toBeNull();
         // 見出しの枚数も「0枚」と言わない（実測: 4秒間「0枚」→「18枚」）
@@ -145,8 +145,10 @@ describe("/map", () => {
         const msg = screen.getByText(/写真を読み込めませんでした/);
         expect(screen.queryByText("読み込み中…")).toBeNull();
         // 失敗の告知に「更新中」の印を付けない（支援技術が読み上げを抑える）
-        expect(msg.getAttribute("aria-busy")).toBe("false");
+        expect(msg.closest("[aria-busy]")?.getAttribute("aria-busy")).toBe("false");
         expect(screen.queryByText("位置情報のある写真はまだありません。")).toBeNull();
+        // その場で読み直せる
+        expect(screen.getByRole("button", { name: "もう一度読み込む" })).toBeInTheDocument();
     });
 
     it("0枚の案内で、編集画面から場所を選べることも伝える", () => {

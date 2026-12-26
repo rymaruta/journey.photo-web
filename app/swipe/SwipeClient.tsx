@@ -20,6 +20,7 @@ import { addGuestSpot, GUEST_SPOTS_MAX, guestSpotsFullMessage, removeGuestSpot }
 import { TopicCreditLine } from "../components/SpotTopicLists";
 import { queueSpotWant, unqueueSpotWant, useFlushSpotWantsOnLeave } from "../../lib/utils/spotWants";
 import { BTN_FILL, BTN_LINE } from "../components/buttonStyles";
+import { ErrorState } from "../components/StateViews";
 
 /**
  * **観光スポットをスワイプで選ぶ**（`/swipe`・2026-11-11 owner の要望の①・iOS の `SpotSwipeView`／`TripPickerView`）。
@@ -278,12 +279,13 @@ export default function SwipeClient() {
             <p className="sr-only" role="status" aria-live="polite">{said}</p>
 
             {load.state === "failed" ? (
-                <div className="rounded-2xl bg-surface py-12 px-6 flex flex-col items-center text-center gap-3">
-                    <p role="alert" className="m-0 text-white/70" style={{ fontSize: "14px" }}>{en ? "Couldn't load photo spots." : "観光スポットを読み込めませんでした。"}</p>
-                    <button type="button" onClick={() => { setLoad({ state: "loading" }); setAttempt((n) => n + 1); }}
-                            className={`${BTN_LINE}`} style={{ touchAction: "manipulation" }}>
-                        {en ? "Try again" : "もう一度"}
-                    </button>
+                <div role="alert">
+                    <ErrorState
+                        locale={en ? "en" : "ja"}
+                        title={en ? "Couldn't load photo spots" : "観光スポットを\n読み込めませんでした"}
+                        safe={en ? "The places you saved are still there." : "行きたい場所に入れた分は、そのまま残っています。"}
+                        onRetry={() => { setLoad({ state: "loading" }); setAttempt((n) => n + 1); }}
+                    />
                 </div>
             ) : deck === null ? (
                 <div className="w-full rounded-2xl bg-surface animate-pulse" style={{ height: CARD_HEIGHT }} aria-hidden="true" />

@@ -1,41 +1,57 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import { BTN_FILL, BTN_LINE } from "./buttonStyles";
+import { ArrowPathIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { BTN_FILL, BTN_LINE, INLINE_BTN, INLINE_BTN_STYLE } from "./buttonStyles";
+import OfflineIcon from "./OfflineIcon";
+import { useOffline } from "../../lib/hooks/useOffline";
 
 /**
- * **空・失敗・読み込み中を1つの形に**（iOS の `ErrorBanner.swift`・板 Components 06「4つの状態」・2026-10-21）。
+ * **空、失敗、読み込み中を1つの形に**（板 Errors_empty / Errors_failed / Errors_loading・2026-12-26）。
  *
- * 以前は画面ごとに書いていて、同じ「読めなかった」が 12px の灰の1行だったり、赤の帯だったり、
- * 回転する輪だったりした。どの画面でも同じ並びにする——
- *
- *     失敗        灰の三角 → 明朝 20 の見出し（任意）→ 15 の説明 → 44 の線の「もう一度」
- *     空          明朝 20 の見出し（任意）→ 15 の説明 → 一手（任意・真鍮の塗りに墨の字）
+ *     失敗        灰の三角 40 → 明朝 20「（何）を読み込めませんでした」→ 13 の説明（何が無事か）→ 44 の線の「もう一度読み込む」
+ *     空          真鍮の印 40 → 明朝 20「まだ〜がありません」→ 13 の説明（〜すると、〜します）→ 一手（真鍮の塗りに墨の字）
  *     読み込み中  中身と同じ形の灰の骨組み。0.3 秒より早く読めたら出さない。光は流さない
  *
- * - 三角は**灰**（text-3）。赤にしない——読めないのは見ている人の誤りではない
+ *     圏外        失敗と同じ並びで、印を電波に、見出しを「電波が届いていません」に替える（端末が圏外と言っているときだけ）
+ *
+ * - 三角は**灰**（text-3）。赤にしない——読めないのは見ている人の誤りではない。空の印に三角は使わない
  * - 空の一手は「写真の無い画面の主ボタン」＝真鍮の塗り（accent-fill）に墨（白の字は 2.81:1 で読めない）
- * - 押せるものは 44px。説明は切り詰めず折り返す
+ * - 説明の文の中の「\n」は改行になる（言葉の途中で折らず、板と同じ所で折る）
+ * - 区画の中では `compact`: 印を出さず、1行と小さいボタン
  */
 
-/** 状態の見出し（明朝 20・白・2行まで）。見出しの段は呼ぶ側の文脈で決まるので `role="heading"` で出す */
-function StateTitle({ text, level = 3 }: { text: string; level?: number }) {
+type StateIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
+
+/** 状態の印（40・線 1.4）。空は真鍮、失敗と圏外は灰 */
+export function StateMark({ icon: Icon, tone }: { icon: StateIcon; tone: "accent" | "muted" }) {
+    return <Icon aria-hidden="true" className={tone === "accent" ? "text-accent" : "text-text-3"} strokeWidth={1.4}
+                 style={{ width: "40px", height: "40px" }} />;
+}
+
+/** 状態の見出し（明朝 20・白）。見出しの段は呼ぶ側の文脈で決まる */
+export function StateTitle({ text, level = 3 }: { text: string; level?: number }) {
+    const look = {
+        className: "m-0 font-serif font-bold text-white text-balance whitespace-pre-line [word-break:auto-phrase]",
+        style: { fontSize: "20px", lineHeight: "26px" },
+    };
+    // 頁の見出しを兼ねるとき（404、写真が見つからない）は本物の h1 で出す
+    return level === 1 ? <h1 {...look}>{text}</h1> : <p role="heading" aria-level={level} {...look}>{text}</p>;
+}
+
+/** 状態の説明（13・text-2・折り返す） */
+export function StateMessage({ children }: { children: React.ReactNode }) {
     return (
-        <p role="heading" aria-level={level} className="m-0 font-serif font-bold text-white line-clamp-2"
-           style={{ fontSize: "20px", lineHeight: 1.35 }}>
-            {text}
+        <p className="m-0 text-text-2 break-words whitespace-pre-line text-balance [word-break:auto-phrase]"
+           style={{ fontSize: "13px", lineHeight: "20px" }}>
+            {children}
         </p>
     );
 }
 
-/** 状態の説明（15・text-2・折り返す） */
-function StateMessage({ children }: { children: React.ReactNode }) {
-    return <p className="m-0 text-text-2 break-words" style={{ fontSize: "15px", lineHeight: 1.6 }}>{children}</p>;
-}
-
-const LAYOUT = "flex flex-col items-center justify-center gap-3 text-center w-full p-6";
+/** 上下 56・左右 24・幅 420 まで・間 12（板 `.state`） */
+export const STATE_LAYOUT = "flex flex-col items-center justify-center gap-3 text-center w-full max-w-[420px] mx-auto px-6 py-14";
 
 export type StateAction =
     | { label: string; href: string; onClick?: () => void }
@@ -47,37 +63,87 @@ export type StateAction =
  */
 export const STATE_ACTION_CLASS =
     `inline-flex items-center justify-center ${BTN_FILL} bg-accent-fill text-ink hover:brightness-110 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`;
-/** 失敗の「もう一度」（副ボタン 44・白14%の線・`BTN_LINE`） */
+/** 失敗の「もう一度読み込む」（副ボタン 44・白14%の線・`BTN_LINE`） */
 export const STATE_RETRY_CLASS =
-    `inline-flex items-center justify-center ${BTN_LINE} hover:bg-white/10 transition-colors disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`;
+    `inline-flex items-center justify-center gap-2 ${BTN_LINE} hover:bg-white/10 transition-colors aria-disabled:opacity-50 aria-disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`;
+/** 帯と区画の中の小さい線のボタン（見た目 36・当たり 44） */
+export const RETRY_INLINE_CLASS =
+    `${INLINE_BTN} gap-1.5 flex-shrink-0 ring-1 ring-inset ring-line-strong text-white hover:bg-white/10 aria-disabled:opacity-50 aria-disabled:cursor-default`;
 
-export function EmptyState({ title, message, action, secondaryAction, icon, headingLevel, className = "", testId = "state-empty" }: {
+export const RETRY_LABEL = { ja: "もう一度読み込む", en: "Reload" } as const;
+/** 失敗の説明の頭。後ろに「何が無事か」を1つ続ける */
+export const OFFLINE_TITLE = { ja: "電波が届いていません", en: "You're offline" } as const;
+const MAYBE_NETWORK = { ja: "一時的な通信の問題かもしれません。", en: "This may be a temporary connection problem." } as const;
+
+/**
+ * 「もう一度読み込む」。**読み直している間は、同じ言葉のまま押せなくし、輪の印を前に足す**
+ * （続けて押すと古い答えが新しい答えを上書きする）。`onRetry` が Promise を返せば、終わるまで自分で待つ。
+ * `disabled` ではなく `aria-disabled`——押した人のフォーカスを失わせない
+ */
+export function RetryButton({ onRetry, busy = false, locale = "ja", inline = false, testId, className = "" }: {
+    onRetry: () => unknown;
+    busy?: boolean;
+    locale?: "ja" | "en";
+    inline?: boolean;
+    testId?: string;
+    className?: string;
+}) {
+    const [waiting, setWaiting] = useState(false);
+    const alive = useRef(true);
+    useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+    const off = busy || waiting;
+    const press = () => {
+        if (off) return;
+        const r = onRetry();
+        if (!(r instanceof Promise)) return;
+        setWaiting(true);
+        const done = () => { if (alive.current) setWaiting(false); };
+        r.then(done, done);
+    };
+    return (
+        <button type="button" onClick={press} aria-disabled={off || undefined} data-testid={testId}
+                className={`${inline ? RETRY_INLINE_CLASS : STATE_RETRY_CLASS} ${className}`}
+                style={inline ? { ...INLINE_BTN_STYLE, touchAction: "manipulation" } : { touchAction: "manipulation" }}>
+            {off && <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: inline ? 14 : 16, height: inline ? 14 : 16 }} />}
+            {RETRY_LABEL[locale]}
+        </button>
+    );
+}
+
+export function EmptyState({ title, message, action, secondaryAction, icon, headingLevel, compact = false, className = "", testId = "state-empty" }: {
+    /** 「まだ〜がありません」。`compact` のときだけ省ける */
     title?: string;
-    message: React.ReactNode;
+    /** 「〜すると、〜します」。区画の中（`compact`）では、ここに1行で書く */
+    message?: React.ReactNode;
     action?: StateAction;
     /**
-     * 主ボタンの下の、控えめな文字のリンク（ログインのお願いの「ログイン」。主は「新規登録」・札 journey.photo-ios#630）。
+     * 主ボタンの下の、控えめな文字のリンク（ログインのお願いの「ログインする」。主は「新規登録する」・札 journey.photo-ios#630）。
      * 字は text-2 の 13、当たりは 44
      */
     secondaryAction?: { label: string; href: string };
-    /** 画面の手がかりの絵（任意・灰で出す）。三角は使わない——0件は失敗ではない */
-    icon?: React.ReactNode;
+    /** 画面の手がかりの絵。三角は使わない——0件は失敗ではない */
+    icon?: StateIcon;
     headingLevel?: number;
+    /** 区画の中の小さな空（すぐ下に入力欄があるとき）。印もボタンも出さず1行だけ */
+    compact?: boolean;
     className?: string;
     testId?: string;
 }) {
+    if (compact) {
+        return <p className={`m-0 pt-2 pb-4 text-sm text-text-2 ${className}`} data-testid={testId}>{message}</p>;
+    }
     return (
-        <div className={`${LAYOUT} ${className}`} data-testid={testId}>
-            {icon && <span aria-hidden="true" className="text-text-3">{icon}</span>}
+        <div className={`${STATE_LAYOUT} ${className}`} data-testid={testId}>
+            {icon && <StateMark icon={icon} tone="accent" />}
             {title && <StateTitle text={title} level={headingLevel} />}
-            <StateMessage>{message}</StateMessage>
+            {message && <StateMessage>{message}</StateMessage>}
             {action && (action.href !== undefined ? (
-                <Link href={action.href} prefetch={false} onClick={action.onClick} className={`mt-1 ${STATE_ACTION_CLASS}`}
+                <Link href={action.href} prefetch={false} onClick={action.onClick} className={`mt-2 ${STATE_ACTION_CLASS}`}
                       style={{ touchAction: "manipulation" }}>
                     {action.label}
                 </Link>
             ) : (
-                <button type="button" onClick={action.onClick} className={`mt-1 ${STATE_ACTION_CLASS}`}
+                <button type="button" onClick={action.onClick} className={`mt-2 ${STATE_ACTION_CLASS}`}
                         style={{ touchAction: "manipulation" }}>
                     {action.label}
                 </button>
@@ -93,35 +159,46 @@ export function EmptyState({ title, message, action, secondaryAction, icon, head
     );
 }
 
-export function ErrorState({ title, message, onRetry, busy = false, locale = "ja", className = "", testId = "state-error", headingLevel }: {
-    title?: string;
+export function ErrorState({ title, safe, message, onRetry, busy = false, locale = "ja", compact = false, className = "", testId = "state-error", headingLevel }: {
+    /** 「（何）を読み込めませんでした」。何が読めなかったかを必ず言う（句点は付けない。「\n」で折る所を決められる） */
+    title: string;
+    /** 何が無事か（「写真が消えたわけではありません。」）。説明の頭は共通の文 */
+    safe?: string;
+    /** 説明を丸ごと決めるとき（通信のせいではない、など） */
+    message?: React.ReactNode;
     /** 見出しの段（画面の題になるときは 1） */
     headingLevel?: number;
-    message: React.ReactNode;
-    /** 無ければ「もう一度」を出さない（勝手に取り直す画面など） */
-    onRetry?: () => void;
-    /** 読み直している最中は押せない（続けて押すと古い答えが新しい答えを上書きする） */
+    /** 無ければ「もう一度読み込む」を出さない（勝手に取り直す画面など） */
+    onRetry?: () => unknown;
+    /** 読み直している最中（呼ぶ側が知っているとき）。`onRetry` が Promise を返すなら要らない */
     busy?: boolean;
     locale?: "ja" | "en";
+    /** 区画の中（頁のほかの所は読めている）。印を出さず、1行と小さいボタン */
+    compact?: boolean;
     className?: string;
     testId?: string;
 }) {
+    const offline = useOffline();
+    const oneLine = title.replace(/\n/g, locale === "en" ? " " : "");
+    if (compact) {
+        const stop = locale === "en" ? "." : "。";
+        return (
+            <div className={`flex items-center justify-between gap-3 py-2 ${className}`} data-testid={testId}>
+                <p className="m-0 flex-1 min-w-0 text-sm text-text-2">{oneLine}{stop}{safe && locale === "en" ? " " : ""}{safe}</p>
+                {onRetry && <RetryButton onRetry={onRetry} busy={busy} locale={locale} inline />}
+            </div>
+        );
+    }
     return (
-        <div className={`${LAYOUT} ${className}`} data-testid={testId}>
-            <ExclamationTriangleIcon aria-hidden="true" className="text-text-3" style={{ width: "28px", height: "28px" }} />
-            {title && <StateTitle text={title} level={headingLevel} />}
-            <StateMessage>{message}</StateMessage>
-            {onRetry && (
-                <button
-                    type="button"
-                    onClick={onRetry}
-                    disabled={busy}
-                    className={`mt-1 ${STATE_RETRY_CLASS}`}
-                    style={{ touchAction: "manipulation" }}
-                >
-                    {locale === "en" ? "Try again" : "もう一度"}
-                </button>
-            )}
+        <div className={`${STATE_LAYOUT} ${className}`} data-testid={testId}>
+            <StateMark icon={offline ? OfflineIcon : ExclamationTriangleIcon} tone="muted" />
+            <StateTitle text={offline ? OFFLINE_TITLE[locale] : title} level={headingLevel} />
+            <StateMessage>
+                {offline
+                    ? [`${oneLine}${locale === "en" ? "." : "。"}`, safe].filter(Boolean).join("\n")
+                    : message ?? [MAYBE_NETWORK[locale], safe].filter(Boolean).join("\n")}
+            </StateMessage>
+            {onRetry && <RetryButton onRetry={onRetry} busy={busy} locale={locale} className="mt-2" />}
         </div>
     );
 }
@@ -129,13 +206,90 @@ export function ErrorState({ title, message, onRetry, busy = false, locale = "ja
 /** 骨組みを出すまで待つ時間（ms）。これより早く読めたら何も出さない（ちらつかせない） */
 export const LOADING_REVEAL_MS = 300;
 
+const BONE = "bg-surface-4";
+/** 字の代わりの線。上が 14、下が 12（板 `.sk.t`） */
+const Bar = ({ w, h = 14 }: { w: string; h?: number }) => <div className={`${BONE} rounded-sm`} style={{ width: w, height: h }} />;
+const Lines = ({ a, b, className = "" }: { a: string; b: string; className?: string }) => (
+    <div className={`flex flex-col gap-2 ${className}`}><Bar w={a} /><Bar w={b} h={12} /></div>
+);
+
+/** 絵と2行の並び。人は丸い 44、場所は 56 の角丸 */
+function RowBones({ picture }: { picture: "person" | "place" }) {
+    return (
+        <div className="flex flex-col divide-y divide-line">
+            {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-center gap-3 py-2" style={{ minHeight: 56 }}>
+                    <div className={`${BONE} flex-shrink-0 ${picture === "person" ? "w-[44px] h-[44px] rounded-full" : "w-[56px] h-[56px] rounded-lg"}`} />
+                    <Lines a="60%" b="36%" className="flex-1" />
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function Bones({ kind }: { kind: LoadingKind }) {
+    switch (kind) {
+        case "grid":
+            return (
+                <div className="grid grid-cols-3 gap-1">
+                    {Array.from({ length: 6 }, (_, i) => <div key={i} className={`${BONE} aspect-square rounded-md`} />)}
+                </div>
+            );
+        case "photos":
+            // 大きい1枚と2列（`GalleryGrid` の `editorial` と同じ箱。768px 以上は左に正方形、右に2列）
+            return (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-[10px] -mx-[6px] md:mx-0">
+                    <div className={`${BONE} col-span-2 md:row-span-2 aspect-[16/10] md:aspect-square rounded-xl`} />
+                    {[0, 1].map((i) => <div key={i} className={`${BONE} aspect-square rounded-xl`} />)}
+                </div>
+            );
+        case "people":
+            return <RowBones picture="person" />;
+        case "places":
+            return <RowBones picture="place" />;
+        case "photo":
+            // 写真1枚の頁: 写真（スマホは端から端）→ 題 → 撮影地 → 説明 → 人の行
+            return (
+                <div>
+                    <div className={`${BONE} -mx-4 sm:mx-0 aspect-[4/3] sm:rounded-xl`} />
+                    <div className="pt-5">
+                        <Bar w="62%" h={28} />
+                        <div className="mt-[14px]"><Bar w="44%" /></div>
+                        <div className="mt-[22px]"><Bar w="100%" /></div>
+                        <div className="mt-3"><Bar w="56%" /></div>
+                        <div className="flex items-center gap-3 mt-6">
+                            <div className={`${BONE} w-[40px] h-[40px] rounded-full flex-shrink-0`} />
+                            <Lines a="96px" b="72px" className="flex-1" />
+                            <div className={`${BONE} w-[96px] h-[36px] rounded-full flex-shrink-0`} />
+                        </div>
+                    </div>
+                </div>
+            );
+        case "rows":
+            return (
+                <div className="flex flex-col divide-y divide-line">
+                    {[["48%", "70%"], ["40%", "60%"]].map(([a, b]) => (
+                        <div key={a} className="flex flex-col justify-center py-2" style={{ minHeight: 56 }}><Lines a={a} b={b} /></div>
+                    ))}
+                </div>
+            );
+    }
+}
+
 /**
- * 読み込み中。`grid`: 写真の格子（3列・すき間 2px・6枚）＋2行の字。`rows`: 字の行だけ。
- * 読み上げは「読み込み中」1つ（骨組みの一つずつを読ませない）。
+ * 骨組みの形。**これから出る中身と同じ形を選ぶ**（読み終わったときに中身がずれない）。
+ *   grid 3列の正方形（人の頁の投稿）／ photos 大きい1枚と2列（保存した写真、いいねした写真）
+ *   people 丸い絵と2行 ／ places 56 の角丸の絵と2行 ／ rows 絵の無い行（設定など）
+ *   photo 写真1枚の頁。フォロー中の流れは `home/FeedSkeleton`
+ */
+export type LoadingKind = "grid" | "photos" | "people" | "places" | "rows" | "photo";
+
+/**
+ * 読み込み中。読み上げは「読み込み中」1つ（骨組みの一つずつを読ませない）。
  * **光は流さない**（`animate-pulse` も付けない）——「視差効果を減らす」の人に止める手間を掛けない
  */
 export function LoadingState({ kind = "grid", locale = "ja", className = "", testId = "state-loading", delayMs = LOADING_REVEAL_MS }: {
-    kind?: "grid" | "rows";
+    kind?: LoadingKind;
     locale?: "ja" | "en";
     className?: string;
     testId?: string;
@@ -147,23 +301,10 @@ export function LoadingState({ kind = "grid", locale = "ja", className = "", tes
         const t = window.setTimeout(() => setRevealed(true), delayMs);
         return () => window.clearTimeout(t);
     }, [delayMs]);
-    const bone = "bg-surface-4";
     return (
         <div role="status" className={`w-full ${className}`} data-testid={testId} data-revealed={revealed ? "true" : "false"}>
             <span className="sr-only">{locale === "en" ? "Loading" : "読み込み中"}</span>
-            {revealed && (
-                <div aria-hidden="true" className="flex flex-col gap-3 py-4" data-testid={`${testId}-bones`}>
-                    {kind === "grid" && (
-                        <div className="grid grid-cols-3 gap-[2px]">
-                            {Array.from({ length: 6 }, (_, i) => <div key={i} className={`${bone} aspect-square`} />)}
-                        </div>
-                    )}
-                    <div className={`flex flex-col gap-2 ${kind === "grid" ? "px-4" : ""}`}>
-                        <div className={`${bone} rounded`} style={{ width: "70%", height: "14px" }} />
-                        <div className={`${bone} rounded`} style={{ width: "45%", height: "12px" }} />
-                    </div>
-                </div>
-            )}
+            {revealed && <div aria-hidden="true" data-testid={`${testId}-bones`}><Bones kind={kind} /></div>}
         </div>
     );
 }

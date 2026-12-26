@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import type { Photo } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
+import { ErrorState } from "../StateViews";
 import { useOwnName } from "@/lib/utils/ownName";
 import { useFollow } from "@/lib/hooks/useFollow";
 import { useDmInbox, retryDmInbox } from "@/lib/hooks/useDmInbox";
@@ -89,17 +90,10 @@ export default function MemberRail({ userId, locale, photos, spots }: {
                     </ul>
                 ) : (
                     inbox.status === "failed" ? (
-                        // 読めなかったら、その場で「もう一度」（板 06 の失敗: 何が起きたか → 押せる一手）
-                        <div className="flex items-center justify-between gap-3" data-testid="member-rail-messages-error">
-                            <p className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                {en ? "Couldn't load your messages." : "メッセージを読み込めませんでした。"}
-                            </p>
-                            <button type="button" onClick={() => retryDmInbox(userId)}
-                                    className="flex-shrink-0 inline-flex items-center justify-center rounded-full border border-line-strong text-white px-4 font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                                    style={{ minHeight: 44, fontSize: "13px", touchAction: "manipulation" }}>
-                                {en ? "Try again" : "もう一度"}
-                            </button>
-                        </div>
+                        // 読めなかったら、その場で読み直せるようにする（区画の中の失敗の形）
+                        <ErrorState compact testId="member-rail-messages-error" locale={en ? "en" : "ja"}
+                                    title={en ? "Couldn't load your messages" : "メッセージを読み込めませんでした"}
+                                    onRetry={() => retryDmInbox(userId)} />
                     ) : (
                         <p className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "18px", minHeight: 18 }} data-testid="member-rail-messages-note">
                             {inbox.status === "ready"
