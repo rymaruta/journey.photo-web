@@ -15,11 +15,11 @@
 // 出すと、要る画素の 0.45〜0.7 倍しか無かった。**短い辺 480px** の版を別に置き、`srcset` で出し分ける
 // （`lib/utils/spotThumbPath.ts` の `spotCardSrcSet`）:
 //
-//     public/images/spots/card/<slug>.avif   札用（短い辺 480px・AVIF 品質 50・平均 約34KB）
+//     public/images/spots/card/<slug>.avif   札用（短い辺 480px・AVIF 品質 45・平均 約27KB）
 //
 // AVIF なのは通信量のため（同じ見た目の JPEG は平均 約50KB。`/spots` は電話で開いてすぐ60枚あまり読む）。
 // AVIF を読めない古いブラウザは、読み損ねたあと画面がサムネ（JPEG）へ戻す。
-// 約1万枚で 約340MB になるので**コミットしない**（`.gitignore`）。本番のビルドが作り、GitHub Actions の
+// 約1万枚で 約280MB になるので**コミットしない**（`.gitignore`）。本番のビルドが作り、GitHub Actions の
 // キャッシュで次の回へ持ち越す（`deploy.yml`）。無い札は、画面がサムネへ戻す（`SpotPhoto`）。
 //
 // アプリ向けの JSON は**サムネのファイルが在るときだけ** `image.thumbUrl` を出す
@@ -62,7 +62,7 @@ export const THUMB_QUALITY = 70;
 export const CARD_DIR_NAME = "card";
 export const CARD_DIR = path.join(SRC_DIR, CARD_DIR_NAME);
 export const CARD_SHORT_SIDE = 480;
-export const CARD_QUALITY = 50;
+export const CARD_QUALITY = 45;
 /** AVIF に掛ける手間（0〜9）。1 にしても 1KB しか縮まないのに、作る時間は3倍近くなる（2026-12-26 実測） */
 const AVIF_EFFORT = 0;
 

@@ -30,6 +30,11 @@ const TILE = `relative block w-full overflow-hidden ${PHOTO_TILE_RADIUS} focus:o
  * 幅は呼ぶ側の格子で決める（電話は1段まるごと、sm 以上は2列ぶん）
  */
 const WIDE = "aspect-[2.6/1]";
+/**
+ * 小さい札の幅。**電話の3列（約114px）だけ、わざと少なめに申告する**——短い辺 240px の版で画面の約2倍の細かさがあり、
+ * 48枚ぶんを 480px の版にすると、開いた直後に約1MB 増えるため（2026-12-26 実測）
+ */
+const TILE_SIZES = "(min-width: 64rem) 175px, (min-width: 40rem) 25vw, 26vw";
 const SCRIM = "linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.35) 55%, rgba(0,0,0,0) 100%)";
 
 /**
@@ -50,7 +55,7 @@ export function PhotoTileLink({ href, label, count, cover, testId, wide = false 
                 {photo && cover && (
                     <>
                         <SpotPhoto src={cover.src} cell={wide ? 2.6 : 1} onFail={fail}
-                                   sizes={wide ? "(min-width: 64rem) 357px, (min-width: 40rem) 50vw, 100vw" : "(min-width: 64rem) 175px, (min-width: 40rem) 25vw, 33vw"} />
+                                   sizes={wide ? "(min-width: 64rem) 357px, (min-width: 40rem) 50vw, 100vw" : TILE_SIZES} />
                         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-3/5" style={{ background: SCRIM }} />
                     </>
                 )}

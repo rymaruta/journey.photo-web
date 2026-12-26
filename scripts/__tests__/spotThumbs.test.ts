@@ -228,7 +228,7 @@ describe("コミット済みの public/images/spots/thumb/", () => {
         // 上限は 180 秒。再起動の直後はディスクから約2万枚を読むので、並べても 80 秒かかった（温まれば 14 秒）
     }, 180_000);
 
-    it("札用の版と控えはコミットしない（約340MB・ビルドが作る）", () => {
+    it("札用の版と控えはコミットしない（約280MB・ビルドが作る）", () => {
         const ignore = fs.readFileSync(path.join(__dirname, "..", "..", ".gitignore"), "utf8").split("\n");
         expect(ignore).toContain("/public/images/spots/card/");
         expect(ignore).toContain("/scripts/spot-cards.manifest.json");
