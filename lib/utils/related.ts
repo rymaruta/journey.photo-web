@@ -357,6 +357,15 @@ export function slimForLinks(p: Photo): Photo {
 }
 
 /**
+ * 名前の横や上に**写真だけ**を出す札と行（撮影地の索引、近くの撮影地）に要る項目。題や撮影地は札の側が字で持つ。
+ * 56 の行は 256 の派生だけでよい（`row`）。50 行並ぶ頁の HTML が、使わない URL で重くならない
+ */
+export function slimForCover(p: Photo, row = false): Photo {
+    if (!p.thumbSrc) return pick(p, ["id", ...THUMB_FIELDS]);
+    return pick(p, row ? ["id", "thumbSrc", "thumbSm", "thumbSmAvif"] : ["id", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "width", "height"]);
+}
+
+/**
  * 集約ページのグリッドに要る項目だけに絞る。
  *
  * 集約ページ（`/tag/*` `/location/*` `/category/*` `/camera/*` ＝約86ページ）も

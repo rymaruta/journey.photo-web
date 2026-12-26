@@ -331,3 +331,44 @@ export function placeLine(label: string, isJa = true): string {
     if (p.kind !== "place") return p.context ? (isJa ? `${p.context}の地域` : `Area in ${p.context}`) : (isJa ? "地域" : "Area");
     return p.context;
 }
+
+/** 郵便番号、番地、道路の名前（住所から来た名前に混ざる。見せる字からだけ落とす） */
+const ADDRESS_NOISE = /^(〒?\d{3}[-−ー]?\d{4}|\d{4,6}|\d+(?:[-−ー]\d+)+|\d+番地?(?:\d+号?)?|\d+丁目.*|(?:国道|都道|道道|府道|県道|市道)\d+号?線?)$/;
+
+/**
+ * **一覧の札、行、チップに出す名前**（題と、その下の小さい地域）。保存された文字列は変えない。
+ * 郵便番号、番地、道路名を落とし、住所が「, 」で長く続く名前（外国の地名の検索から来た物）は
+ * 先頭を題に、最後の国名だけを地域にする
+ *
+ *     "兼六園 920-0936"                         → 兼六園 / ""
+ *     "ヴェルサイユ, Versailles, 78000, フランス" → ヴェルサイユ / フランス
+ */
+export function placeListParts(label: string): PlaceParts {
+    const raw = (label ?? "").trim();
+    const segments = raw.split(/\s*[,、，]\s*/).filter((s) => s && !ADDRESS_NOISE.test(s));
+    if (segments.length > 2) {
+        const head = placeListParts(segments[0]);
+        const country = segments.slice(1).filter((s) => areaKind(s) === "country").pop();
+        return { ...head, context: [country, head.context].filter(Boolean).join(" ") };
+    }
+    const clean = raw.split(/([\s　,、，]+)/).reduce<string[]>((out, t, i, all) => {
+        if (i % 2 === 1) return out;
+        if (!t || ADDRESS_NOISE.test(t)) return out;
+        out.push(out.length ? (all[i - 1] ?? " ") : "", t);
+        return out;
+    }, []).join("");
+    return placeParts(clean || raw);
+}
+
+/**
+ * **頁の題で、先頭の地域を小さい行に分ける**（「山口県 長門市」＋「元乃隅神社」）。字と順は変えない。
+ * 先頭から続く地域だけ（最後の1つは必ず題に残す）。「パリ, フランス」のように場所が先に来る名前は分けない
+ */
+export function leadingAreas(label: string): { areas: string[]; rest: string } {
+    const raw = (label ?? "").trim();
+    if (/[,、，（）()]/.test(raw)) return { areas: [], rest: raw };
+    const tokens = raw.split(/[\s　]+/).filter(Boolean);
+    const areas: string[] = [];
+    while (areas.length < tokens.length - 1 && areaKind(tokens[areas.length], true) !== "place") areas.push(tokens[areas.length]);
+    return { areas, rest: tokens.slice(areas.length).join(" ") };
+}
