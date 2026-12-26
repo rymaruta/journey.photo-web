@@ -585,7 +585,7 @@ describe("パスワード変更の失敗を日本語にする", () => {
     it("回数制限と通信断を分ける", () => {
         expect(changePasswordErrorMessage("LimitExceededException")).toContain("しばらく待って");
         expect(changePasswordErrorMessage("TooManyRequestsException")).toContain("しばらく待って");
-        expect(changePasswordErrorMessage("NetworkError")).toContain("ネットワーク");
+        expect(changePasswordErrorMessage("NetworkError")).toContain("通信できませんでした");
     });
 
     // **知らない種別を既定文で握り潰さない。** 潰すと、本当の理由が
@@ -629,7 +629,7 @@ describe("メールアドレス変更の失敗を日本語にする", () => {
         expect(emailChangeErrorMessage("InvalidParameterException")).toContain("形式");
         expect(emailChangeErrorMessage("LimitExceededException")).toContain("しばらく待って");
         expect(emailChangeErrorMessage("TooManyRequestsException")).toContain("しばらく待って");
-        expect(emailChangeErrorMessage("NetworkError")).toContain("ネットワーク");
+        expect(emailChangeErrorMessage("NetworkError")).toContain("通信できませんでした");
     });
 
     it("知らない種別は素のメッセージを通す（既定文で握り潰さない）", () => {
@@ -655,7 +655,7 @@ describe("すべての端末からログアウトの失敗を日本語にする"
     it("回数制限と通信断を分ける", () => {
         expect(globalSignOutErrorMessage("LimitExceededException")).toContain("しばらく待って");
         expect(globalSignOutErrorMessage("TooManyRequestsException")).toContain("しばらく待って");
-        expect(globalSignOutErrorMessage("NetworkError")).toContain("ネットワーク");
+        expect(globalSignOutErrorMessage("NetworkError")).toContain("通信できませんでした");
     });
 
     it("知らない種別は素のメッセージを通す（既定文で握り潰さない）", () => {

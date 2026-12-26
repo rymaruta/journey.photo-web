@@ -7,6 +7,7 @@
 // このファイルは API を叩く全画面が読むので、ここが静的に
 // `auth/cognito` を掴んでいると SDK が**全ページの共通チャンク**に載る。
 import { lookupSession } from "../auth/session";
+import { NETWORK_UNREACHABLE_MESSAGE, offlineMessage } from "./networkCopy";
 
 function getBaseUrl(): string {
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -251,7 +252,7 @@ export const AUTH_REQUIRED_MESSAGE = "認証が必要です。ログインして
  * いない」。ここで `AUTH_REQUIRED_MESSAGE` を出すのは**嘘**で、しかも
  * 言われたとおりログインし直そうにも、その通信も通らない。
  */
-export const NETWORK_UNREACHABLE_MESSAGE = "ネットワークにつながりません。接続を確認してもう一度お試しください";
+export { NETWORK_UNREACHABLE_MESSAGE };
 
 /**
  * こちらが自分で組み立てた「そのまま画面に出してよい」失敗の文言。
@@ -262,7 +263,9 @@ export const NETWORK_UNREACHABLE_MESSAGE = "ネットワークにつながりま
  */
 export function sessionErrorMessage(e: unknown): string | null {
     const m = e instanceof Error ? e.message : "";
-    return m === AUTH_REQUIRED_MESSAGE || m === NETWORK_UNREACHABLE_MESSAGE ? m : null;
+    if (m === AUTH_REQUIRED_MESSAGE) return m;
+    // 圏外は、`fetch` が技術文字列で落ちた回も同じ文で言う（「（何）できませんでした」だけだと何度も押す）
+    return offlineMessage() ?? (m === NETWORK_UNREACHABLE_MESSAGE ? m : null);
 }
 
 /** 期限切れトークンで API Gateway が返す 401 定型に対する置き換え文言 */

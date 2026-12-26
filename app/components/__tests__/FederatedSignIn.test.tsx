@@ -271,7 +271,7 @@ describe("FederatedSignIn", () => {
         done = failed();
         await act(async () => { googleInits.at(-1)!.callback!({ credential: "t" }); });
         await done;
-        expect(onError).toHaveBeenLastCalledWith("Can't connect to the network. Check your connection and try again.");
+        expect(onError).toHaveBeenLastCalledWith("Couldn't connect. Check your connection and try again.");
 
         await googleInitsAt(3);
         postReply = () => json(200, { username: "u-1", challengeAnswer: "a", created: false });
