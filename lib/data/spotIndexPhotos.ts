@@ -16,7 +16,7 @@ import { countryTopics, countryEn, homeSeasonalSpots, topicCardCover, type Topic
 
 /**
  * 札の写真。`creditKey` は頁の下の「写真の出典」の項目の鍵（＝写っているスポットのスラッグ）、`creditName` はそのスポットの名前
- * （札の © の読み上げ「写真の出典: 阿寒湖（北海道）」に使う）。表示の条件（CC BY 系）が無い写真は鍵ごと無い。
+ * （札の「出典」の読み上げ「写真の出典: 阿寒湖（北海道）」に使う）。表示の条件（CC BY 系）が無い写真は鍵ごと無い。
  * **代替文は持たない**——札の写真は飾り（`alt=""`・`SpotPhoto` の注記。2026-11-10 確かめ役の指摘）
  */
 export type PhotoTile = { src: string; creditKey?: string; creditName?: string };
@@ -27,7 +27,7 @@ export type PhotoCreditEntry = { key: string; name: string; credit: TopicCredit 
 /** 海外の国の札（`/spots/area/overseas/<国>` へ） */
 export type CountryTile = { code: string; name: string; nameEn: string; href: string; count: number; cover: PhotoTile | null };
 
-/** いまの季節の棚の1件 */
+/** 今の季節の棚の1件 */
 export type SeasonShelfSpot = { slug: string; name: string; region: string; cover: PhotoTile };
 
 export type SpotIndexPhotos = {
@@ -37,7 +37,7 @@ export type SpotIndexPhotos = {
     countries: CountryTile[];
     /** 海外の国・地域の数（「すべての国・地域（N）」） */
     countryTotal: number;
-    /** いまの季節の棚（ホームと同じ選び方＝`homeSeasonalSpots`） */
+    /** 今の季節の棚（ホームと同じ選び方＝`homeSeasonalSpots`） */
     seasonal: (Omit<HomeSeasonal, "spots"> & { spots: SeasonShelfSpot[] }) | null;
     /** 頁の下の「写真の出典」（頁に出る順・同じ写真は1回） */
     credits: PhotoCreditEntry[];
@@ -45,7 +45,7 @@ export type SpotIndexPhotos = {
 
 /** 写真の札にする国の数（2026-11-10 案A: 11 か国＋「すべての国・地域」の札で、3 列でも 6 列でも行が埋まる） */
 export const COUNTRY_TILES = 11;
-/** いまの季節の棚の件数（2026-11-10 判断: 電話で横に 2.5 枚見える棚を 8 枚。ホームの 6 より 1 画面ぶん多く） */
+/** 今の季節の棚の件数（2026-11-10 判断: 電話で横に 2.5 枚見える棚を 8 枚。ホームの 6 より 1 画面ぶん多く） */
 export const SEASON_SHELF = 8;
 
 /**

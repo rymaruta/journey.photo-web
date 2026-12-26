@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronRightIcon, SunIcon } from "@heroicons/react/24/outline";
 import SpotAreaIndexClient from "@/app/components/SpotAreaIndexClient";
 import { SPOTS } from "@/lib/data/spots";
 import { spotAreas } from "@/lib/data/spotLink";
@@ -69,18 +70,18 @@ export default function SpotIndexPage() {
     // （実測は `lib/data/spotLink.ts` の `SpotArea` の注記）
     const total = visibleSpots(SPOTS).length;
     const areas = spotAreas();
-    // 地方の下の「ほかの切り口」へ飛ぶ近道は、実際に描くときだけ（`SpotIndexTopicSections` と同じ条件・2026-11-09）。
+    // 地方の下の「季節やテーマで探す」へ飛ぶ近道は、実際に描くときだけ（`SpotIndexTopicSections` と同じ条件・2026-11-09）。
     // 2026-11-10 案A: 季節・市区町村・テーマは1つの節の開け閉めの段に畳んだので、行き先はその節の見出し1つ
     const topics = spotIndexTopics();
     const topicsShown = topics.seasons.length > 0 || topics.themes.length > 0;
-    const jumps = topicsShown ? [{ id: "spots-more", label: "ほかの切り口", labelEn: "More ways" }] : [];
-    // 写真の札（県の代表写真・国・いまの季節・出典）。渡すのは写真の場所と出典だけ（`spotIndexPhotos` の注記）
+    const jumps = topicsShown ? [{ id: "spots-more", label: "季節やテーマ", labelEn: "Seasons and themes" }] : [];
+    // 写真の札（県の代表写真・国・今の季節・出典）。渡すのは写真の場所と出典だけ（`spotIndexPhotos` の注記）
     //
     // 2026-11-10 判断（確かめ役の指摘 3「出典が HTML に2回」への答え・実測）: 出典は HTML の本文と水和用のデータ（RSC）に
     // 1回ずつ乗るが、これは App Router ではどちらの描き方でも同じ。**頁の下の「写真の出典」をサーバー側で描いて children で
     // 渡す形を試すと、/spots は重くなった**——HTML（gzip）50,493 → 53,307 B・RSC（gzip）21,902 → 24,856 B。水和用のデータが
     // 出典の値（66 件）ではなく、項目ごとの要素の木（li・p・span の class と style）を運ぶため。だから値を props で渡す今の形のまま
-    // 2026-11-29 判断: ビルドの日を渡すが、日で変わるのは「いまの季節」の札だけで、それも日本の年と月で決まる
+    // 2026-11-29 判断: ビルドの日を渡すが、日で変わるのは「今の季節」の札だけで、それも日本の年と月で決まる
     // （`homeSeasonalSpots`）。同じ月の中の反映では HTML は変わらない
     const photos = spotIndexPhotos(new Date());
     return (
@@ -120,44 +121,47 @@ function SpotIndexTopicSections() {
     ].filter((f) => f.links.length > 0);
     const featureCount = features.reduce((n, f) => n + f.links.length, 0);
     return (
-        <section className="mb-7" data-testid="spots-topic-index">
-            <SectionHead id="spots-more" eyebrow={<Lang ja="もっと探す" en="MORE" />} title={<Lang ja="ほかの切り口で探す" en="More ways to find spots" />} />
-            <div className="border-t border-line">
-                {seasons.length > 0 && (
-                    <TopicFold id="spots-by-season" title={<Lang ja="季節" en="Season" />} count={seasons.length}>
-                        <TopicChips links={seasons} />
-                    </TopicFold>
-                )}
-                {features.length > 0 && (
-                    <TopicFold id="spots-features" title={<Lang ja="桜、紅葉、雪景色" en="Cherry blossoms, foliage, snow" />} count={featureCount}>
-                        {features.map((f) => (
-                            <div key={f.id} className="mb-3">
-                                <SectionTitle as="h3" id={f.id}>{f.title}</SectionTitle>
-                                <TopicChips links={f.links} />
-                            </div>
-                        ))}
-                    </TopicFold>
-                )}
-                {seasonThemes.length > 0 && (
-                    <TopicFold id="spots-by-season-theme" title={<Lang ja="季節 × 種類" en="Season and type" />} count={seasonThemes.length}>
-                        <TopicChips links={seasonThemes} />
-                    </TopicFold>
-                )}
-                {cities.length > 0 && (
-                    <TopicFold id="spots-by-city" title={<Lang ja="市区町村" en="City" />} count={cities.length}>
-                        <TopicChips links={cities} />
-                    </TopicFold>
-                )}
-                {themes.length > 0 && (
-                    <TopicFold id="spots-by-theme" title={<Lang ja="テーマ" en="Theme" />} count={themes.reduce((n, g) => n + g.links.length, 0)}>
-                        {themes.map((g) => (
-                            <div key={g.category} className="mb-3">
-                                <SectionTitle as="h3"><Lang ja={g.category} en={g.categoryEn} /></SectionTitle>
-                                <TopicChips links={g.links} />
-                            </div>
-                        ))}
-                    </TopicFold>
-                )}
+        <section className="mt-10 lg:mt-16" aria-labelledby="spots-more" data-testid="spots-topic-index">
+            <SectionHead id="spots-more" className="mb-4" eyebrow={<Lang ja="もっと探す" en="MORE" />} title={<Lang ja="季節やテーマで探す" en="Find by season or theme" />} />
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-8 lg:items-start">
+                <div className="border-t border-line">
+                    {seasons.length > 0 && (
+                        // 4本だけなので最初から開けておく（段が「押すと中が出る」物だと伝わる）
+                        <TopicFold id="spots-by-season" title={<Lang ja="季節" en="Season" />} pages={seasons.length} open>
+                            <TopicChips links={seasons} />
+                        </TopicFold>
+                    )}
+                    {features.length > 0 && (
+                        <TopicFold id="spots-features" title={<Lang ja="桜、紅葉、雪景色" en="Cherry blossoms, foliage, snow" />} pages={featureCount}>
+                            {features.map((f) => (
+                                <div key={f.id} className="mb-3">
+                                    <SectionTitle as="h3" id={f.id}>{f.title}</SectionTitle>
+                                    <TopicChips links={f.links} />
+                                </div>
+                            ))}
+                        </TopicFold>
+                    )}
+                    {seasonThemes.length > 0 && (
+                        <TopicFold id="spots-by-season-theme" title={<Lang ja="季節とテーマの組み合わせ" en="Season and theme" />} pages={seasonThemes.length}>
+                            <TopicChips links={seasonThemes} />
+                        </TopicFold>
+                    )}
+                    {cities.length > 0 && (
+                        <TopicFold id="spots-by-city" title={<Lang ja="市区町村" en="City" />} pages={cities.length}>
+                            <TopicChips links={cities} />
+                        </TopicFold>
+                    )}
+                    {themes.length > 0 && (
+                        <TopicFold id="spots-by-theme" title={<Lang ja="テーマ" en="Theme" />} pages={themes.reduce((n, g) => n + g.links.length, 0)}>
+                            {themes.map((g) => (
+                                <div key={g.category} className="mb-3">
+                                    <SectionTitle as="h3"><Lang ja={g.category} en={g.categoryEn} /></SectionTitle>
+                                    <TopicChips links={g.links} />
+                                </div>
+                            ))}
+                        </TopicFold>
+                    )}
+                </div>
                 <SpotIndexTodayEntry />
             </div>
         </section>
@@ -167,20 +171,23 @@ function SpotIndexTopicSections() {
 /**
  * **「今日の日の出・日の入り」への入口**（2026-11-07）。撮影に向く時間帯を日付で見る頁（`/today`）。
  * 県庁所在地の市付近の座標から計算した目安で、現在地でも調べられる。
- * 2026-11-10: 「ほかの切り口」の段と同じ行の形（52・題 15・右に ›）にした（開け閉めは無く、そのまま頁へ）
+ * 電話は段の続きの行（右に ›）、PC は段の横の札（開く段と、別の頁へ行く物を見た目で分ける・2026-12-26 の板）
  */
 function SpotIndexTodayEntry() {
     return (
         <Link href={ROUTES.TODAY} prefetch={false} data-testid="spots-today-entry"
-              className="flex items-center justify-between gap-3 min-h-[52px] border-b border-line text-white hover:bg-white/5 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
-              style={{ fontSize: "15px", lineHeight: "20px" }}>
-            <span className="min-w-0">
-                <Lang ja="今日の日の出と日の入り" en="Today's sunrise and sunset" />
-                <span className="block text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
-                    <Lang ja="朝夕のゴールデンアワーも。現在地か県を選んで調べられます" en="With golden hours. Pick your location or a prefecture" />
+              className="flex items-center gap-3 min-h-[64px] py-2.5 border-b border-line text-white hover:bg-white/5 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent lg:block lg:p-5 lg:rounded-2xl lg:border-b-0 lg:bg-surface lg:ring-1 lg:ring-inset lg:ring-line">
+            <SunIcon aria-hidden="true" className="hidden lg:block w-5 h-5 text-accent" />
+            <span className="block flex-1 min-w-0">
+                <span className="block text-base font-semibold lg:mt-3 lg:font-serif lg:text-lg lg:font-bold"><Lang ja="今日の日の出と日の入り" en="Today's sunrise and sunset" /></span>
+                <span className="block text-sm text-text-2 lg:mt-1">
+                    <Lang ja={<>朝夕のゴールデンアワーも。<br />現在地か県を選んで調べられます。</>} en="With golden hours. Pick your location or a prefecture." />
                 </span>
             </span>
-            <span aria-hidden="true" className="shrink-0 text-text-2" style={{ fontSize: "17px" }}>›</span>
+            <span className="hidden lg:flex items-center gap-1 min-h-[44px] mt-1 text-sm font-semibold text-accent">
+                <Lang ja="時刻を調べる" en="Check the times" /><ChevronRightIcon aria-hidden="true" className="w-4 h-4" />
+            </span>
+            <ChevronRightIcon aria-hidden="true" className="shrink-0 w-4 h-4 text-text-3 lg:hidden" />
         </Link>
     );
 }

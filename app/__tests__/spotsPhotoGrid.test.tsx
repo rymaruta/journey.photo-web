@@ -26,7 +26,7 @@ import { OVERSEAS_SLUG } from "../../lib/data/prefectures";
  *
  * 見張ること:
  * - **検索の入口を落とさない**: 県名・件数・スポット名のリンク、畳んだ切り口のリンクが静的 HTML に全部ある
- * - **写真の出典（CC BY・CC BY-SA）は畳まず常に出る**（2026-11-10 秘書室の判断）。札の © は実在する項目を指す
+ * - **写真の出典（CC BY・CC BY-SA）は畳まず常に出る**（2026-11-10 秘書室の判断）。札の「出典」は実在する行を指す
  * - **写真が無い・読めない札は「名前だけの札」**（壊れた画像の印を出さない）。水和の前に読み損ねた写真も拾う
  */
 const dom = (html: string) => {
@@ -49,21 +49,29 @@ describe("/spots の静的 HTML", () => {
             const link = root.querySelector(`a[data-testid="spots-area-tile"][href="/spots/area/${a.slug}"]`);
             expect(link, a.slug).not.toBeNull();
             expect(link!.textContent, a.slug).toContain(a.name);
-            expect(link!.textContent, a.slug).toContain(String(a.count));
+            expect(link!.textContent, a.slug).toContain(`${a.count}か所`);
         }
         // 写真のある県は写真の札（0 なら代表写真の選び方が繋がっていない）
         const withPhoto = root.querySelectorAll('a[data-testid="spots-area-tile"][data-photo="1"] img');
         expect(withPhoto.length).toBe(Object.keys(photos.areaCovers).length);
         expect(withPhoto.length).toBeGreaterThan(40);
-        for (const img of withPhoto) expect(img.getAttribute("loading")).toBe("lazy");
+        for (const img of withPhoto) {
+            expect(img.getAttribute("loading")).toBe("lazy");
+            // 🔴 写真の上に字も押せる物も重ねない（2026-12-26 の板）
+            expect(img.parentElement!.textContent).toBe("");
+            expect(img.parentElement!.children).toHaveLength(1);
+        }
+        // 🔴 電話の3列の札は、3倍の細かさの画面でも短い辺 240 の版（240w ÷ 3 ＝ 80px まで）。48枚が大きい版になると約1MB 増える
+        const small = root.querySelector('a[href="/spots/area/aomori"] img')!;
+        expect(Number(small.getAttribute("sizes")!.match(/(\d+)px$/)![1])).toBeLessThanOrEqual(80);
     });
 
     // 2026-12-02 判断（札 journey.photo-ios#797・アプリの `PrefectureAreas`）: 地方は9つ。中部は北陸、甲信越、東海の小見出し。
-    // 北海道と沖縄は見出しの無い横長の札1枚。以前は北海道を東北の節に、沖縄を九州の節にまとめていた
+    // 北海道と沖縄は、電話では見出しと写真が横に並ぶ1枚（2026-12-26 の板から見出しがある）。以前は北海道を東北の節に、沖縄を九州の節にまとめていた
     it("🔴 地方はアプリと同じ9つ（北海道、東北、関東、中部、近畿、中国、四国、九州、沖縄）", () => {
         const heads = [...root.querySelectorAll("h2[id^='spots-region-']")].map((h) => h.id.replace("spots-region-", ""));
-        expect(heads).toEqual(["東北", "関東", "中部", "近畿", "中国", "四国", "九州", "overseas"]);
-        const solo = [...root.querySelectorAll('[data-testid="spots-solo-area"]')].map((s) => s.id);
+        expect(heads).toEqual(["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州", "沖縄", "overseas"]);
+        const solo = [...root.querySelectorAll('[data-testid="spots-solo-area"] h2')].map((h) => h.id);
         expect(solo).toEqual(["spots-region-北海道", "spots-region-沖縄"]);
         const jumps = [...root.querySelectorAll('[data-testid="spots-jump-band"] a')].map((a) => a.textContent);
         expect(jumps.slice(0, 10)).toEqual(["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州", "沖縄", "海外"]);
@@ -78,35 +86,52 @@ describe("/spots の静的 HTML", () => {
         expect(listWords).not.toContain("九州と沖縄");
     });
 
-    it("🔴 北海道と沖縄は見出しの無い横長の札1枚。沖縄は九州の節に入らない", () => {
+    it("🔴 北海道と沖縄も見出しを持ち、県の札は1枚。沖縄は九州の節に入らない", () => {
         for (const slug of ["hokkaido", "okinawa"]) {
             const tile = root.querySelector(`a[href="/spots/area/${slug}"]`)!;
-            expect(tile.getAttribute("data-wide"), slug).toBe("1");
-            // 板とアプリの横長の札（`PlaceTile.Shape.wide`）: 縦横 2.6:1、角 14、名前は明朝 22。電話は1段まるごと
-            expect(tile.getAttribute("class"), slug).toContain("aspect-[2.6/1]");
-            expect(tile.getAttribute("class"), slug).toContain("rounded-xl");
-            expect(tile.closest("li")!.getAttribute("class"), slug).toBe("col-span-3 sm:col-span-2");
-            const name = tile.querySelector(".font-serif")!;
-            expect(name.getAttribute("style"), slug).toMatch(/font-size:\s*22px/);
+            expect(tile.getAttribute("data-solo"), slug).toBe("1");
+            // 細長く切り抜かない（以前は 2.6:1）。電話は 3:2、PC はほかの県と同じ正方形
+            const frame = tile.querySelector("img")!.parentElement!.className;
+            expect(frame, slug).toContain("aspect-[3/2]");
+            expect(frame, slug).toContain("lg:aspect-square");
             const section = tile.closest("section")!;
-            expect(section.querySelector("h2"), slug).toBeNull();
+            expect(section.querySelectorAll("h2"), slug).toHaveLength(1);
             expect(section.querySelectorAll("a[data-testid='spots-area-tile']"), slug).toHaveLength(1);
         }
         const kyushu = root.querySelector("#spots-region-九州")!.closest("section")!;
         expect(kyushu.querySelector('a[href="/spots/area/okinawa"]')).toBeNull();
         expect(kyushu.querySelector('a[href="/spots/area/kagoshima"]')).not.toBeNull();
         const aomori = root.querySelector('a[href="/spots/area/aomori"]')!;
-        expect(aomori.getAttribute("data-wide")).toBeNull();
-        // 正方形の札も角は板の 14（JPRadius.m「写真の札」・段の名前 rounded-xl＝14px）
-        expect(aomori.getAttribute("class")).toContain("aspect-square");
-        expect(aomori.getAttribute("class")).toContain("rounded-xl");
+        expect(aomori.getAttribute("data-solo")).toBeNull();
+        // 角は板の 14（JPRadius.m「写真の札」・段の名前 rounded-xl＝14px）
+        expect(aomori.querySelector("img")!.parentElement!.className).toContain("aspect-square");
+        expect(aomori.querySelector("img")!.parentElement!.className).toContain("rounded-xl");
+    });
+
+    it("🔴 PC は9列。地方が使う列は県の数と同じで、6段に収まる（1枚だけ次の段に落ちない）", () => {
+        const spans = [...root.querySelectorAll('[data-testid="spots-domestic"] section')].map((el) => {
+            const span = Number(el.className.match(/lg:col-span-(\d)/)![1]);
+            expect(span).toBe(el.querySelectorAll('a[data-testid="spots-area-tile"]').length);
+            return span;
+        });
+        const lines: number[] = [];
+        for (const n of spans) {
+            if (lines.length > 0 && lines[lines.length - 1] + n <= 9) lines[lines.length - 1] += n; else lines.push(n);
+        }
+        expect(lines).toEqual([7, 7, 9, 7, 9, 8]);
+    });
+
+    it("地方の見出しに県の数え方（1都6県、2府5県）を出す", () => {
+        expect(root.querySelector("#spots-region-関東")!.textContent).toMatch(/^関東1都6県[\d,]+か所$/);
+        expect(root.querySelector("#spots-region-近畿")!.textContent).toMatch(/^近畿2府5県[\d,]+か所$/);
+        expect(root.querySelector("#spots-region-東北")!.textContent).toMatch(/^東北6県[\d,]+か所$/);
     });
 
     it("🔴 中部は北陸、甲信越、東海の小見出し。三重県は近畿のまま", () => {
         const chubu = root.querySelector("#spots-region-中部")!.closest("section")!;
         const subs = [...chubu.querySelectorAll('[data-testid="spots-subarea"]')];
         expect(subs.map((h) => h.textContent)).toEqual(["北陸", "甲信越", "東海"]);
-        const under = (h: Element) => [...h.nextElementSibling!.querySelectorAll("a[data-testid='spots-area-tile']")].map((a) => a.getAttribute("href")!.split("/").pop());
+        const under = (h: Element) => [...h.parentElement!.nextElementSibling!.querySelectorAll("a[data-testid='spots-area-tile']")].map((a) => a.getAttribute("href")!.split("/").pop());
         expect(under(subs[0])).toEqual(["toyama", "ishikawa", "fukui"]);
         expect(under(subs[1])).toEqual(["niigata", "nagano", "yamanashi"]);
         expect(under(subs[2])).toEqual(["gifu", "shizuoka", "aichi"]);
@@ -115,27 +140,27 @@ describe("/spots の静的 HTML", () => {
         expect(kinki.querySelector('[data-testid="spots-subarea"]')).toBeNull();
     });
 
-    it(`海外は件数の多い ${COUNTRY_TILES} か国の札と、「すべての国と地域（N）」の札`, () => {
+    it(`海外は件数の多い ${COUNTRY_TILES} か国の札と、「すべての国と地域を見る」の札`, () => {
         const top = countryTopics().slice(0, COUNTRY_TILES);
         const tiles = [...root.querySelectorAll('a[data-testid="spots-country-tile"]')];
         expect(tiles.map((a) => a.getAttribute("href"))).toEqual(top.map((c) => `/spots/area/overseas/${c.code}`));
         tiles.forEach((a, i) => {
             expect(a.textContent).toContain(top[i].name);
-            expect(a.textContent).toContain(String(top[i].spots.length));
+            expect(a.textContent).toContain(`${top[i].spots.length}か所`);
         });
         const all = root.querySelector('a[data-testid="spots-all-countries"]')!;
         expect(all.getAttribute("href")).toBe("/spots/area/overseas");
-        expect(all.textContent).toContain(`すべての国と地域（${countryTopics().length}）`);
+        expect(all.textContent).toBe(`すべての国と地域を見る${countryTopics().length}の国と地域`);
     });
 
-    it("いまの季節の棚はホームと同じ選び方（homeSeasonalSpots）", () => {
+    it("今の季節の棚はホームと同じ選び方（homeSeasonalSpots）", () => {
         const want = homeSeasonalSpots(new Date(), undefined, SEASON_SHELF)!;
         const cards = [...root.querySelectorAll('a[data-testid="season-shelf-card"]')];
         expect(cards.map((a) => a.getAttribute("href"))).toEqual(want.spots.map((s) => `/spots/${s.slug}`));
         expect(root.querySelector('[data-testid="spots-season-shelf"] a[href="' + want.href + '"]')).not.toBeNull();
     });
 
-    it("畳んだ切り口（季節・桜紅葉雪・季節×種類・市区町村・テーマ）のリンクは HTML に全部ある", () => {
+    it("畳んだ切り口（季節・桜紅葉雪・季節とテーマ・市区町村・テーマ）のリンクは HTML に全部ある", () => {
         const t = spotIndexTopics();
         const links = [...t.seasons, ...t.sakura, ...t.momiji, ...t.snow, ...t.seasonThemes, ...t.cities, ...t.themes.flatMap((g) => g.links)];
         expect(links.length).toBeGreaterThan(100);
@@ -143,13 +168,14 @@ describe("/spots の静的 HTML", () => {
         // 行き先は1回だけ集めて引く（1本ずつ querySelector で探すと、本数の2乗で遅くなり、混んだ CI で 5 秒を超えた）
         const hrefs = new Set(Array.from(index.querySelectorAll("a[href]"), (a) => a.getAttribute("href")));
         expect(links.map((l) => l.href).filter((href) => !hrefs.has(href))).toEqual([]);
-        // 段は閉じた <details>（開いた形で出さない）
+        // 段は <details>。4本だけの「季節」を最初から開き、ほかは閉じておく（段の数は頁の数で言う）
         const folds = index.querySelectorAll("details");
         expect(folds.length).toBeGreaterThanOrEqual(4);
-        for (const d of folds) expect(d.hasAttribute("open")).toBe(false);
+        expect([...folds].filter((d) => d.hasAttribute("open")).map((d) => d.id)).toEqual(["spots-by-season"]);
+        for (const d of folds) expect(d.querySelector("summary")!.textContent, d.id).toMatch(/\d+ページ$/);
     });
 
-    it("🔴 写真の出典は畳まずに出て、札の © はどれも実在する項目を指す", () => {
+    it("🔴 写真の出典は畳まずに出て、札の「出典」はどれも実在する行を指す", () => {
         const credits = root.querySelector('[data-testid="photo-credits"]')!;
         expect(credits).not.toBeNull();
         expect(credits.closest("details"), "写真の出典が畳まれている").toBeNull();
@@ -162,15 +188,15 @@ describe("/spots の静的 HTML", () => {
             expect(items[i].textContent).toContain(c.credit.author);
             if (c.credit.license) expect(items[i].textContent).toContain(c.credit.license);
         });
-        const marks = [...root.querySelectorAll('a[data-testid="credit-mark"]')];
-        // 出典の要る写真の札には全部 ©（棚・県・国）
+        const marks = [...root.querySelectorAll('a[data-testid="credit-link"]')];
+        // 出典の要る写真の札には全部「出典」（棚・県・国）
         const needMark = [...(photos.seasonal?.spots.map((s) => s.cover) ?? []), ...Object.values(photos.areaCovers), ...photos.countries.flatMap((c) => c.cover ? [c.cover] : [])]
             .filter((c) => c.creditKey).length;
         expect(marks.length).toBe(needMark);
         for (const m of marks) {
             const id = m.getAttribute("href")!.slice(1);
             expect(root.querySelector(`[id="${id}"]`), id).not.toBeNull();
-            // © は札のリンクの外（リンクの中にリンクを入れない）
+            // 「出典」は札のリンクの外（リンクの中にリンクを入れない）
             expect(m.parentElement!.closest("a")).toBeNull();
         }
     });
@@ -189,19 +215,19 @@ describe("/spots の静的 HTML", () => {
         for (const img of imgs) expect(img.getAttribute("alt"), img.getAttribute("src")!).toBe("");
     });
 
-    // 2026-11-10 確かめ役の指摘 4: © の読み上げが札の名前（北海道）だけで、何の写真か言っていなかった
-    it("県の札の © は「写真の出典: 写っているスポット（県）」と読む", () => {
+    // 2026-11-10 確かめ役の指摘 4: 出典の読み上げが札の名前（北海道）だけで、何の写真か言っていなかった
+    it("県の札の「出典」は「写真の出典: 写っているスポット（県）」と読む", () => {
         const hk = photos.areaCovers.hokkaido;
         expect(hk?.creditKey).toBeTruthy();
         const mark = root.querySelector('a[data-testid="spots-area-tile"][href="/spots/area/hokkaido"]')!.parentElement!
-            .querySelector('a[data-testid="credit-mark"]')!;
+            .querySelector('a[data-testid="credit-link"]')!;
         expect(mark.getAttribute("aria-label")).toBe(`写真の出典: ${hk.creditName}（北海道）`);
     });
 
     // 2026-11-10 確かめ役の指摘 2: 出典の説明が内部の呼び名（「札の写真の…」）だった
     it("🔴 画面の文・読み上げに内部の呼び名「札」を出さない（地名の札幌・札所などは除く）", () => {
         expect(root.querySelector('[data-testid="photo-credits"] > p')!.textContent)
-            .toBe("写真の作者とライセンスです。写真の右上の © から、その写真の項目に移れます。");
+            .toBe("写真の作者とライセンスです。写真の下の「出典」を押すと、ここのその写真の行へ移ります。");
         const texts = [root.textContent ?? "", ...[...root.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label")!)];
         for (const t of texts) expect(t.replace(PLACE_FUDA, "")).not.toContain("札");
     });
@@ -331,7 +357,7 @@ describe("写真が無い・読めない札", () => {
         expect(screen.getAllByTestId("spot-card")[0].getAttribute("data-photo")).toBe("1");
     });
 
-    it("/spots: 県・国・いまの季節の札も、読めなければ名前だけの札（件数は残る）", () => {
+    it("/spots: 県・国・今の季節の札も、読めなければ枠の中に名前を1回だけ（件数は残る）", () => {
         const AREAS: SpotArea[] = [
             { slug: "hokkaido", name: "北海道", nameEn: "Hokkaido", region: "北海道", count: 41, publishedCount: 41 },
             { slug: "aomori", name: "青森県", nameEn: "Aomori", region: "東北", count: 3, publishedCount: 3 },
@@ -351,11 +377,11 @@ describe("写真が無い・読めない札", () => {
         expect(hk.getAttribute("data-photo")).toBe("1");
         // 写真の無い県は最初から名前だけ
         expect(tile("aomori").getAttribute("data-photo")).toBe("0");
-        // 北海道は1県だけの地方なので、横長の札1枚の節（青森県は東北の節）
+        // 北海道は1県だけの地方なので、1枚の節（青森県は東北の節）
         expect(hk.closest("section")).not.toBe(tile("aomori").closest("section"));
-        expect(hk.getAttribute("data-wide")).toBe("1");
-        // 🔴 読み上げは名前と件数だけ（写真の代替文「阿寒湖」を混ぜない）。© は写っているスポット（県）
-        expect(screen.getByRole("link", { name: /^北海道\s*41$/ })).toBe(hk);
+        expect(hk.getAttribute("data-solo")).toBe("1");
+        // 🔴 読み上げは名前と件数だけ（写真の代替文「阿寒湖」を混ぜない）。「出典」は写っているスポット（県）
+        expect(screen.getByRole("link", { name: /^北海道\s*41か所$/ })).toBe(hk);
         // 棚の札は「阿寒湖 北海道 釧路市」（名前を2回読まない）
         expect(screen.getByRole("link", { name: /^阿寒湖\s*北海道 釧路市$/ }).getAttribute("data-testid")).toBe("season-shelf-card");
         expect(screen.getByRole("link", { name: "写真の出典: 阿寒湖（北海道）" })).toBeTruthy();
@@ -370,9 +396,12 @@ describe("写真が無い・読めない札", () => {
         expect(screen.getByTestId("spots-country-tile").getAttribute("data-photo")).toBe("0");
         expect(screen.getByTestId("season-shelf-card").getAttribute("data-photo")).toBe("0");
         expect(container.querySelectorAll("img")).toHaveLength(0);
-        expect(screen.queryAllByTestId("credit-mark")).toHaveLength(0);
+        expect(screen.queryAllByTestId("credit-link")).toHaveLength(0);
+        // 名前を枠の中と下に2回書かない（棚・国の札）
+        expect(screen.getByTestId("season-shelf-card").textContent).toBe("阿寒湖北海道 釧路市");
+        expect(screen.getByTestId("spots-country-tile").textContent).toBe("フランス5か所");
         // 出典の一覧は残る
         expect(screen.getByTestId("photo-credit-item").id).toBe("photo-credit-akan");
-        expect(screen.getByTestId("spots-all-countries").textContent).toContain("すべての国と地域（60）");
+        expect(screen.getByTestId("spots-all-countries").textContent).toContain("60の国と地域");
     });
 });

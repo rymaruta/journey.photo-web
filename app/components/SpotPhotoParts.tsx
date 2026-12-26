@@ -3,11 +3,10 @@
 // app/components/SpotPhotoParts.tsx
 //
 // **撮影スポットの写真の札に共通の部品**（2026-11-10・札 rymaruta/journey.photo-ios#516 の案A）。
-// `/spots`（県・国・いまの季節の札）と県の頁（スポットの格子）が使う。
+// `/spots`（県・国・今の季節の札）と県の頁（スポットの格子）が使う。
 //
 // - 写真そのものは `SpotPhoto.tsx`（ホームや季節の頁の札も同じ部品を使う）
 // - `CreditLink`: 一覧の札の写真の下の「出典」。頁の下の「写真の出典」の、その写真の行へ移る
-// - `CreditMark`: `/spots` の札の右上の「©」（行き先は同じ。入口の頁を組み直すときに `CreditLink` へ寄せる）
 // - `PhotoCredits`: 頁の下の「写真の出典」。**畳まず常に出す**（2026-11-10 秘書室の判断。CC BY・CC BY-SA は
 //   作者とライセンスの表示が条件で、どの写真の表示かが分かる形にする＝スポットの名前で並べる）
 
@@ -18,36 +17,13 @@ import { useLocale } from "@/app/i18n/context";
 import { focusTarget } from "./focusTarget";
 import SectionHead from "./SectionHead";
 
-/** 「写真の出典」の項目の `id`（札の © の行き先） */
+/** 「写真の出典」の項目の `id`（札の「出典」の行き先） */
 export const photoCreditId = (key: string) => `photo-credit-${key}`;
 
 /**
- * 札の右上の「©」（写真の上なので白・ガラスの丸 24px・当たり 44）。札のリンクの**外**に置く
- * （リンクの中にリンクを入れない）。押すと頁の下の、その写真の出典の項目へ移る。
- * 読み上げは**写っているスポットの名前**（`name`）。県・国の札では札の名前（`place`）を括弧で添える
- * （「写真の出典: 阿寒湖（北海道）」・2026-11-10 確かめ役の指摘。写真は飾りなので、何の写真かはここでしか言えない）
- */
-export function CreditMark({ creditKey, name, place }: { creditKey: string; name: string; place?: string }) {
-    const { locale } = useLocale();
-    const en = locale === "en";
-    const what = place ? (en ? `${name} (${place})` : `${name}（${place}）`) : name;
-    return (
-        <Link href={`#${photoCreditId(creditKey)}`} prefetch={false} onClick={focusTarget}
-           aria-label={en ? `Photo credit: ${what}` : `写真の出典: ${what}`}
-           data-testid="credit-mark"
-           className="absolute top-0 right-0 z-10 flex items-center justify-center w-11 h-11 rounded-full focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white">
-            <span aria-hidden="true"
-                  className="flex items-center justify-center w-6 h-6 rounded-full text-white ring-1 ring-inset ring-line"
-                  style={{ fontSize: "12px", lineHeight: "12px", background: "rgba(0,0,0,.55)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" }}>
-                ©
-            </span>
-        </Link>
-    );
-}
-
-/**
  * 札の写真の下の「出典」（12・下線・当たり 44×44）。押すと頁の下の、その写真の出典の行へ移る。
- * 札のリンクの**外**に置く（リンクの中にリンクを入れない）。読み上げは写っているスポットの名前つき
+ * 札のリンクの**外**に置く（リンクの中にリンクを入れない）。読み上げは**写っているスポットの名前**（`name`）で、県・国の札では
+ * 札の名前（`place`）を括弧で添える（「写真の出典: 阿寒湖（北海道）」。写真は飾りなので、何の写真かはここでしか言えない）
  */
 export function CreditLink({ creditKey, name, place, className = "" }: { creditKey: string; name: string; place?: string; className?: string }) {
     const { locale } = useLocale();
@@ -93,9 +69,8 @@ export function CreditRow({ item }: { item: PhotoCreditItem }) {
 
 /**
  * **頁の下の「写真の出典」**（畳まない・CC BY と CC BY-SA は作者とライセンスの表示が条件）。1 枚 1 行、PC は 3 列。
- * `mark` はどこから移ってくるか（一覧の札は写真の下の「出典」、`/spots` の札は写真の右上の ©）
  */
-export function PhotoCredits({ items, mark = "link", className = "mt-10 lg:mt-16" }: { items: PhotoCreditItem[]; mark?: "link" | "badge"; className?: string }) {
+export function PhotoCredits({ items, className = "mt-10 lg:mt-16" }: { items: PhotoCreditItem[]; className?: string }) {
     const { locale } = useLocale();
     const en = locale === "en";
     if (items.length === 0) return null;
@@ -105,12 +80,9 @@ export function PhotoCredits({ items, mark = "link", className = "mt-10 lg:mt-16
                 <span className="ml-2 align-baseline font-sans font-normal tabular-nums text-text-2" style={{ fontSize: "13px" }}>
                     {en ? `${items.length} photo${items.length === 1 ? "" : "s"}` : `${items.length}枚`}
                 </span></>} />
-            <p className="m-0 mb-3 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
-                {mark === "badge"
-                    ? (en ? "Authors and licenses. The © on a photo leads to its entry here."
-                        : "写真の作者とライセンスです。写真の右上の © から、その写真の項目に移れます。")
-                    : (en ? "Authors and licenses. Select “Credits” under a photo to go to its line here."
-                        : "写真の作者とライセンスです。写真の下の「出典」を押すと、ここのその写真の行へ移ります。")}
+            <p className="m-0 mb-3 text-text-3 [word-break:auto-phrase]" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                {en ? "Authors and licenses. Select “Credits” under a photo to go to its line here."
+                    : "写真の作者とライセンスです。写真の下の「出典」を押すと、ここのその写真の行へ移ります。"}
             </p>
             <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 m-0 p-0 border-t border-line" style={CREDIT_ROWS}>
                 {items.map((c) => <CreditRow key={c.key} item={c} />)}

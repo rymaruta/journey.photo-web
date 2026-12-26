@@ -82,7 +82,7 @@ export function HeadCount({ children }: { children: React.ReactNode }) {
 }
 
 /** 横に流す並びを、スマホの画面の端まで伸ばす（端で切れていることで、続きがあると分かる） */
-export const BLEED = "-mx-4 px-4 scroll-px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 lg:overflow-visible";
+export const BLEED = "-mx-4 px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:mx-0 lg:px-0 lg:scroll-px-0 lg:overflow-visible";
 
 /** スマホで折り返しきれない数のチップは横に流す。8 個から 2 段、30 個から 3 段（縦に読んで右へ続く） */
 type ChipLayout = "wrap" | "auto" | "line";
