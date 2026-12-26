@@ -224433,30 +224433,6 @@
       "height": 520
     }
   },
-  "scottish-national-portrait-gallery": {
-    "wikidata": "",
-    "file": "File:Looking at Art - geograph.org.uk - 8087866.jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Looking_at_Art_-_geograph.org.uk_-_8087866.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Looking_at_Art_-_geograph.org.uk_-_8087866.jpg/1280px-Looking_at_Art_-_geograph.org.uk_-_8087866.jpg",
-    "author": "Looking at Art by Anthony O'Neil",
-    "license": "CC BY-SA 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-    "licenseCode": "cc-by-sa-2.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-26",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/scottish-national-portrait-gallery.jpg",
-      "width": 960,
-      "height": 613
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Looking_at_Art_-_geograph.org.uk_-_8087866.jpg/1280px-Looking_at_Art_-_geograph.org.uk_-_8087866.jpg",
-      "width": 1280,
-      "height": 817
-    }
-  },
   "norwich-castle": {
     "wikidata": "",
     "file": "File:Norwich castle.JPG",

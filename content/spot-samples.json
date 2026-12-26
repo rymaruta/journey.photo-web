@@ -116067,16 +116067,29 @@
         "pickedBy": "auto"
       },
       {
-        "file": "File:Looking at Art - geograph.org.uk - 8087866.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Looking_at_Art_-_geograph.org.uk_-_8087866.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Looking_at_Art_-_geograph.org.uk_-_8087866.jpg/1280px-Looking_at_Art_-_geograph.org.uk_-_8087866.jpg",
-        "author": "Looking at Art by Anthony O'Neil",
-        "license": "CC BY-SA 2.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-        "dateTimeOriginal": "2025-06-25",
-        "licenseCode": "cc-by-sa-2.0",
+        "file": "File:Scottish national portrait gallery (25822541904).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Scottish_national_portrait_gallery_(25822541904).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Scottish_national_portrait_gallery_%2825822541904%29.jpg/1280px-Scottish_national_portrait_gallery_%2825822541904%29.jpg",
+        "author": "Marianna Destarac from Guatemala City, Guatemala",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "2016-04-14 15:01",
+        "licenseCode": "cc-by-2.0",
         "width": 1280,
-        "height": 817,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Scottish National Portrait Gallery-.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Scottish_National_Portrait_Gallery-.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Scottish_National_Portrait_Gallery-.jpg/1280px-Scottish_National_Portrait_Gallery-.jpg",
+        "author": "Yair Haklai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-08-05 10:28:28",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 606,
         "pickedBy": "visual-review"
       }
     ]
