@@ -71,6 +71,10 @@ describe("区分の鍵", () => {
         expect(shardKey({ region: { prefecture: "沖縄県" } })).toBe("jp-okinawa");
         expect(shardKey({ region: { country: "フランス", prefecture: "イヴリーヌ県" } })).toBe("fr");
         expect(shardKey({ region: { country: "日本", prefecture: "京都府" } })).toBe("jp-kyoto");
+        // アメリカは2つに割る（2026-12-26・500KB を超えた）
+        expect(shardKey({ region: { country: "アメリカ", prefecture: "ハワイ州" } })).toBe("us-pacific");
+        expect(shardKey({ region: { country: "アメリカ", prefecture: "ニューヨーク州" } })).toBe("us");
+        expect(shardKey({ region: { country: "アメリカ" } })).toBe("us");
     });
 
     it("表に無い国・県の分からない日本の行も、どこかの区分に入る（落とさない）", () => {

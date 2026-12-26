@@ -131,7 +131,16 @@ export const OTHER_KEY = "other";
 const JAPAN_UNKNOWN_KEY = "jp-other";
 
 /**
- * 1行の区分の鍵。日本は県（`jp-<県のスラッグ>`・47区分）、海外は国。
+ * アメリカのうち、太平洋の側の州（区分 `us-pacific`）。ほかの州と領は `us`。
+ * 2026-12-26: 写真を足して `us` が 520KB になり、区分の上限（500KB）を超えたので2つに割った（約 180KB と 340KB）。
+ * 州ごと（40あまり）にしないのは、1州 数件が多く、要求が細かくなりすぎるため
+ */
+const US_PACIFIC_STATES: ReadonlySet<string> = new Set([
+    "カリフォルニア州", "ハワイ州", "アラスカ州", "ワシントン州", "オレゴン州", "ネバダ州",
+]);
+
+/**
+ * 1行の区分の鍵。日本は県（`jp-<県のスラッグ>`・47区分）、海外は国（アメリカだけ2つ）。
  * 2026-10-07 判断: 日本を県で割ると、そのころは1区分20件前後で要求が細かすぎた（地方・8区分 約130件・約110KB）。
  *
  * **2026-11-14: 地方 → 県に割り直した。** owner の「県ごとに100」（2026-10-30）で国内が増え、観光第9束の
@@ -141,6 +150,7 @@ const JAPAN_UNKNOWN_KEY = "jp-other";
  */
 export function shardKey(item: Pick<SpotFeedItem, "region">): string {
     const country = item.region?.country?.trim();
+    if (country === "アメリカ" && US_PACIFIC_STATES.has(item.region?.prefecture?.trim() ?? "")) return "us-pacific";
     if (country && country !== "日本") return COUNTRY_SHARD_KEYS[country] ?? OTHER_KEY;
     const pref = prefectureByName(item.region?.prefecture);
     return pref ? `jp-${pref.slug}` : JAPAN_UNKNOWN_KEY;
