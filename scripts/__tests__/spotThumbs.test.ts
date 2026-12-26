@@ -194,12 +194,18 @@ describe("コミット済みの public/images/spots/thumb/", () => {
         const skip = new Set<string>([...r.missing, ...r.stale, ...r.orphans]);
         const fresh = Object.keys(manifest).filter((n) => !skip.has(n));
         expect(fresh.length, "控えの上で最新のサムネが1枚も無い（控えか読み取りが壊れている）").toBeGreaterThan(0);
-        for (const name of fresh) {
-            const src = await sharp(path.join(SRC_DIR, name)).metadata();
-            const thumb = await sharp(path.join(THUMB_DIR, name)).metadata();
-            expect([thumb.width, thumb.height], name).toEqual(Object.values(thumbSizeFor(src.width!, src.height!)));
-            expect(thumb.format, name).toBe("jpeg");
-            expect(thumb.isProgressive, name).toBe(true);
+        // 約2万枚を1枚ずつ待つと、ほかの試験と重なった回に60秒を越えた（2026-12-26）。32組ずつ並べて読む
+        for (let i = 0; i < fresh.length; i += 32) {
+            const metas = await Promise.all(fresh.slice(i, i + 32).map(async (name) => ({
+                name,
+                src: await sharp(path.join(SRC_DIR, name)).metadata(),
+                thumb: await sharp(path.join(THUMB_DIR, name)).metadata(),
+            })));
+            for (const { name, src, thumb } of metas) {
+                expect([thumb.width, thumb.height], name).toEqual(Object.values(thumbSizeFor(src.width!, src.height!)));
+                expect(thumb.format, name).toBe("jpeg");
+                expect(thumb.isProgressive, name).toBe(true);
+            }
         }
     }, 60_000);
 
