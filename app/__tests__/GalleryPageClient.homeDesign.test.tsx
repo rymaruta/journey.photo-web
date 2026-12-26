@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, fireEvent, waitFor } from "@testing-library/react";
 import { weeklyThemeFor } from "@/lib/utils/weeklyTheme";
 
@@ -372,6 +372,11 @@ describe("ログインの前のホームの最初の画面（季節の写真・2
     const HeroHome = (p: { stats?: typeof STATS | null }) => (
         <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} hero={HERO} stats={p.stats === undefined ? STATS : p.stats} />
     );
+
+    // happy-dom は読んでいない画像も「読み終わったが大きさ 0」（＝失敗）と答える。ブラウザと同じ「まだ読んでいない」に揃える
+    // （失敗したときの動きは `HomeHero.fallback.test.tsx`）
+    beforeEach(() => { vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false); });
+    afterEach(() => { vi.restoreAllMocks(); });
 
     it("h1 の文は変えず、写真の上に重ねる。一言は明朝の段落（見出しではない）", () => {
         render(<HeroHome />);
