@@ -64,7 +64,7 @@
      以前は電話の幅で `html { font-size: 14px }` にしていて、rem で書いた字が全部 0.875 倍
      （本文 14・小 12.25・注 10.5＝最小 12 を下回る）になっていた。根の字は 16 のまま触らず、
      Tailwind の段の名前を iOS の役に置き換える。**px で持つ**（根の字に左右されない）。
-       text-xs   12 caption   … 注記・@名・日時（本文系の最小。眉ラベルの 11 は `eyebrow`）
+       text-xs   12 caption   … 注記・@名・日時（本文系の最小。眉ラベル `eyebrow` も 12）
        text-sm   13 footnote  … 副文・文字ボタン
        text-base 15 body      … 本文・説明（.subheadline。入力欄はタッチ端末で 16 のまま・下の規則）
        text-lg   17 headline  … ナビ・シートの題
@@ -132,14 +132,14 @@
   --font-scribble: "Yomogi", "Yomogi Fallback";
 }
 
-/* **眉ラベル**（iOS v2 の `jpEyebrow()`・板 02 Eyebrow: SF 600・11・字間 0.14em・大文字）。
+/* **眉ラベル**（iOS v2 の `jpEyebrow()`・板 02 Eyebrow: SF 600・字間 0.14em・大文字）。**字は 12**（2026-12-26 の板: いちばん小さい字は 12。iOS は 11）。
    以前は11か所が手で書いていて、字間 0.12em / 0.16em / 1.5px・等幅の有無が割れていた。
    **色は呼ぶ側が決める**——黒地の上なら `text-accent`、写真の上なら白 */
 @utility eyebrow {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -157,27 +157,6 @@
     flex: 1;
     height: 1px;
     background: linear-gradient(90deg, rgb(201 166 107 / 0.55), rgb(201 166 107 / 0));
-  }
-}
-
-/* **選んだチップの ✓**（2026-10-30 束 0b C5・iOS の `PillChip`）。`chipStyles.ts` の `CHIP_ON` が付ける。
-   字の色（墨）で描く・10px・字との間 4。`order: -1` で字の前へ（チップは flex で組む）。飾りなので読み上げに出ない */
-@utility chip-check {
-  &::after {
-    content: "";
-    order: -1;
-    flex-shrink: 0;
-    width: 10px;
-    height: 10px;
-    margin-inline-end: 4px;
-    background-color: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.5 2.5L10 3.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.5 2.5L10 3.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
-  /* 字との間を作る `gap-1.5`（6px）を持つチップでは、✓ と字の間が 6＋4＝10 になる。iOS は 4（`PillChip` の
-     `JPSpace.xxs`）なので、gap のぶん詰める（2026-10-30 束 0b の見直し） */
-  &:where(.gap-1\.5)::after {
-    margin-inline-end: -2px;
   }
 }
 
@@ -696,7 +675,7 @@ body {
 .photo-map-shell .maplibregl-ctrl-attrib-inner {
   background: rgb(0 0 0 / 0.72);
   color: rgb(255 255 255 / 0.7);
-  font-size: 11px;
+  font-size: 12px;
 }
 /* 帯は印より上（印の重なり順は 1〜4・`PhotoMap.tsx`） */
 .photo-map-shell .maplibregl-ctrl-bottom-right,

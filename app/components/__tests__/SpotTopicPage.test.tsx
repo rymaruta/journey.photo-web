@@ -137,11 +137,11 @@ describe("英語表示・チップの当たり", () => {
         }
     });
 
-    it("チップは見た目 34px のまま、当たりを上下 5px 広げて 44px（行の隙間は 10px）", () => {
+    it("チップは見た目 36px のまま、当たりを上下 4px 広げて 44px（行の隙間は 10px）", () => {
         render(<SpotTopicPage view={themeView("temples-shrines", "kyoto")!} eyebrow="x" />);
         const chip = screen.getByRole("link", { name: /^近畿地方（関西）の寺社/ });
-        expect(chip.style.minHeight).toBe("34px");
-        expect(chip.className).toContain("before:-inset-y-[5px]");
+        expect(chip.style.minHeight).toBe("36px");
+        expect(chip.className).toContain("before:-inset-y-[4px]");
         expect(chip.className).toContain("relative");
         expect(chip.closest("ul")!.className).toContain("gap-y-2.5");
     });

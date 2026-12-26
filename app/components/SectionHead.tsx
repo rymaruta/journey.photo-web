@@ -5,7 +5,7 @@ import { ChevronRightIcon } from "@heroicons/react/24/outline";
 /**
  * **節の見出し**（iOS の `JPSectionHeading`・`JPEyebrowLine`・板 Components 05・2026-10-21 に共通化）:
  *
- *     眉ラベル（真鍮・SF 11・600・大文字）＋右へ消えていく真鍮の 1px の線
+ *     眉ラベル（真鍮・SF 12・600・大文字）＋右へ消えていく真鍮の 1px の線
  *     ↓ 6
  *     明朝 22 の題                                   すべて見る ›（13・灰・当たり 44）
  *

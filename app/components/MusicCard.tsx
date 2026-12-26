@@ -26,7 +26,7 @@ type Props = {
     compact?: boolean;
     /**
      * 札の行 64（人のページのマイ BGM・2026-10-31 束 1 U8・比較の板 ProfileCompare の 8）。
-     * 左に 44 のジャケット、眉（真鍮 11）・題 15 semibold・歌い手 12 text-2、右に再生 44（真鍮の塗り＋墨）。
+     * 左に 44 のジャケット、眉（真鍮 12）・題 15 semibold・歌い手 12 text-2、右に再生 44（真鍮の塗り＋墨）。
      * 曲が2つ以上なら左右に払って送る（前・次の小さな ‹ › も残す——払えない人の操作）
      */
     row?: boolean;
@@ -104,7 +104,7 @@ export default function MusicCard({ queueKey, songs, label, locale, autoPlay = f
         <div className={`rounded-2xl bg-surface ring-1 ring-line overflow-hidden ${compact ? "" : "max-w-md"}`}>
             <div className="flex items-center gap-1.5 px-3.5 pt-2.5 pb-1.5" hidden={compact}>
                 <MusicalNoteIcon className="w-3.5 h-3.5 text-accent" />
-                <span className="text-[11px] tracking-widest uppercase text-white/50">
+                <span className="text-[12px] tracking-widest uppercase text-white/50">
                     {label}{songs.length > 1 ? ` ${index + 1}/${songs.length}` : ""}
                 </span>
             </div>

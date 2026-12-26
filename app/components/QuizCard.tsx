@@ -63,7 +63,7 @@ const CARD_FACE = "flex w-full h-[116px] rounded-2xl bg-surface ring-1 ring-inse
 /**
  * 眉（真鍮・消える線）。英字の飾りは読み上げに出さず、日本語の名前を読ませる（iOS の `JPEyebrowLine(spoken:)`）。
  * **日本語の画面では日本語で出す**（2026-11-09 owner 承認・9人のレビュー: 最初の画面の英語の眉 11px が多かった。
- * 英語の画面だけ英字のまま）。字は同じ眉の形（SF 600・11・字間 0.14em）
+ * 英語の画面だけ英字のまま）。字は同じ眉の形（SF 600・12・字間 0.14em）
  */
 function Eyebrow({ text, spoken }: { text: string; spoken: string }) {
     return (

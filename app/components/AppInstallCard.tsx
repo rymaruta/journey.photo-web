@@ -73,7 +73,7 @@ export default function AppInstallCard({ placement, className = "", compact = fa
                     <img src="/logo-aperture.png" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async"
                          className={`${compact ? "h-10 w-10 md:h-14 md:w-14" : "h-14 w-14"} shrink-0 rounded-xl object-contain`} />
                     <div className="min-w-0">
-                        <p className="m-0 text-accent" style={{ fontSize: "11px", lineHeight: "16px", letterSpacing: "0.08em" }}>
+                        <p className="m-0 text-accent" style={{ fontSize: "12px", lineHeight: "16px", letterSpacing: "0.08em" }}>
                             {copy ? copy.eyebrow : (en ? "iOS APP" : "iOSアプリ")}
                         </p>
                         <p className={`m-0 mt-1 font-serif font-bold text-white ${compact ? "text-[18px] leading-6 md:text-[20px] md:leading-7" : ""}`}

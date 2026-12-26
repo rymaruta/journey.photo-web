@@ -1524,7 +1524,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                         <div className="rounded-2xl bg-surface ring-1 ring-line overflow-hidden max-w-md">
                             <div className="flex items-center gap-1.5 px-3.5 py-2.5">
                                 <MusicalNoteIcon className="w-3.5 h-3.5 text-accent" />
-                                <span className="text-[11px] tracking-widest uppercase text-white/50">{locale === "en" ? "Full MV" : "フル再生MV"}</span>
+                                <span className="text-[12px] tracking-widest uppercase text-white/50">{locale === "en" ? "Full MV" : "フル再生MV"}</span>
                                 <button
                                     onClick={() => setMvOpen((v) => !v)}
                                     aria-expanded={mvOpen}
