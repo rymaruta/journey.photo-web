@@ -91,7 +91,8 @@ describe("横向きの iPhone", () => {
     });
 
     it("横に貼り付く柱は、ヘッダーの高さを直書きしない", () => {
-        const home = ["app/components/home/GuestHome.tsx", "app/components/home/MemberHome.tsx"];
+        // 右の柱があるのはログインしている人のホームだけ（ログインしていない人の PC は 2026-12-26 に1列にした）
+        const home = ["app/components/home/MemberHome.tsx"];
         for (const f of [...home, "app/components/SpotGuideClient.tsx", "app/user/upload/page.tsx"]) {
             expect(code(f), f).not.toContain("lg:top-[88px]");
         }
@@ -101,12 +102,12 @@ describe("横向きの iPhone", () => {
         }
         // 上端を安全領域ぶん下げたら、高さの上限も同じ変数から引く。
         // 88px 前提の上限のままだと、下端がタブバーの裏に潜る（iPad・ホーム画面起動）
-        for (const f of ["app/components/home/GuestHome.tsx", "app/components/home/MemberHome.tsx", "app/components/SpotGuideClient.tsx"]) {
+        for (const f of [...home, "app/components/SpotGuideClient.tsx"]) {
             expect(code(f), f).not.toContain("100vh-168px");
         }
         // 下部タブは実寸の変数（safe-area 込み）で引く。決め打ちの数だと
         // タブの形が変わったときに柱の下端が潜る（カプセル化で 4px 潜った）
-        for (const f of ["app/components/home/GuestHome.tsx", "app/components/home/MemberHome.tsx"]) {
+        for (const f of home) {
             expect(code(f), f).toContain("lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)]");
         }
     });

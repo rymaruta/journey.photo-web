@@ -110,7 +110,7 @@ export function RetryButton({ onRetry, busy = false, locale = "ja", inline = fal
     );
 }
 
-export function EmptyState({ title, message, action, secondaryAction, icon, headingLevel, compact = false, className = "", testId = "state-empty" }: {
+export function EmptyState({ title, message, action, secondaryAction, icon, headingLevel, compact = false, lineAction: LineIcon, className = "", testId = "state-empty" }: {
     /** 「まだ〜がありません」。`compact` のときだけ省ける */
     title?: string;
     /** 「〜すると、〜します」。区画の中（`compact`）では、ここに1行で書く */
@@ -124,6 +124,8 @@ export function EmptyState({ title, message, action, secondaryAction, icon, head
     /** 画面の手がかりの絵。三角は使わない——0件は失敗ではない */
     icon?: StateIcon;
     headingLevel?: number;
+    /** ボタンを線の形にして、この印を付ける（同じ画面にもう主の操作の塗りがあるとき。ホームの写真の区画） */
+    lineAction?: StateIcon;
     /** 区画の中の小さな空（すぐ下に入力欄があるとき）。印もボタンも出さず1行だけ */
     compact?: boolean;
     className?: string;
@@ -138,13 +140,15 @@ export function EmptyState({ title, message, action, secondaryAction, icon, head
             {title && <StateTitle text={title} level={headingLevel} />}
             {message && <StateMessage>{message}</StateMessage>}
             {action && (action.href !== undefined ? (
-                <Link href={action.href} prefetch={false} onClick={action.onClick} className={`mt-2 ${STATE_ACTION_CLASS}`}
+                <Link href={action.href} prefetch={false} onClick={action.onClick} className={`mt-2 ${LineIcon ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
                       style={{ touchAction: "manipulation" }}>
+                    {LineIcon && <LineIcon aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />}
                     {action.label}
                 </Link>
             ) : (
-                <button type="button" onClick={action.onClick} className={`mt-2 ${STATE_ACTION_CLASS}`}
+                <button type="button" onClick={action.onClick} className={`mt-2 ${LineIcon ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
                         style={{ touchAction: "manipulation" }}>
+                    {LineIcon && <LineIcon aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />}
                     {action.label}
                 </button>
             ))}

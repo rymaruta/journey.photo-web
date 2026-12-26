@@ -143,15 +143,9 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/home/PlaceTiles.tsx", "c.src",
      "ホームの「場所から探す」の札（2026-12-02 札 journey.photo-ios#796）の写真。台帳 `lib/data/homePlaceTiles.ts` に書いた"
      + "サイトの中の縮小版（`/images/home-places/<県>.jpg`）。**利用者が上げた写真ではない**"],
-    ["app/components/home/SavedSpotsShelf.tsx", "card.src",
-     "ホームの行きたい場所の棚（2026-12-02）の観光スポットの代表写真。スポットの検索の索引（`spotSearchFeed.ts` の `image.src`＝"
-     + "`spotCoverImage` のサイト内のパスかそのサムネ）。**利用者が上げた写真ではない**（撮影地の写真は `Thumb` を通す）"],
     ["app/components/home/HomeHero.tsx", "hero.src",
      "ホームの最初の画面の季節の写真（2026-12-16・デザインの板 頁27）。`homeHero` が台帳の代表写真（`spotCoverImage` の"
      + "サイト内のパス `/images/spots/…`）を選び、ビルド時に props で渡す。利用者が上げた写真ではない"],
-    ["app/components/SpotsEntry.tsx", "s.src",
-     "ホームの「いまの季節の観光スポット」の写真。上と同じ値（`homeSeasonalSpots`）で、"
-     + "ビルド時にサーバーが選んで props で渡す。利用者が上げた写真ではない"],
     ["app/components/SpotHero.tsx", "x.src",
      "観光スポットの頁の上の写真の列（2026-12-02・代表写真と作例）。**利用者が上げた写真ではない**。代表写真は運営が台帳"
      + "（`content/spots.json`）に書いたサイト内のパス（`/spots/x.jpg`）で、"

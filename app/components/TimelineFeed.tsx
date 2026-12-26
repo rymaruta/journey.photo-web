@@ -134,21 +134,21 @@ export default function TimelineFeed({ locale, spots: spotsProp }: Props) {
     if (following.size === 0) {
         return (
             <div data-testid="following-zero">
-                <div className="flex flex-col items-center text-center gap-2 px-6 pt-8 pb-5">
+                <div className="flex flex-col items-center text-center gap-2 px-6 pt-8 pb-7">
                     <UsersIcon aria-hidden="true" className="text-text-2" style={{ width: 32, height: 32, strokeWidth: 1.5 }} />
-                    <h2 className="m-0 font-serif font-bold text-white" style={{ fontSize: "20px", lineHeight: "28px" }}>
+                    <h2 className="m-0 font-serif font-bold text-white" style={{ fontSize: "20px", lineHeight: "26px" }}>
                         {isJa ? "まだ誰もフォローしていません" : "You're not following anyone yet"}
                     </h2>
                     <p className="m-0 text-text-2" style={{ fontSize: "13px", lineHeight: "20px" }}>
-                        {isJa ? "フォローした人の新しい写真が、ここに届きます。" : "New photos from people you follow will show up here."}
+                        {isJa ? <>フォローした人の新しい写真が、ここに届きます。<br />気になる人を、1人フォローしてみましょう。</>
+                            : <>New photos from people you follow will show up here.<br />Try following someone you like.</>}
                     </p>
                 </div>
                 <SuggestedPeople photos={photos} exclude={notFollowed} locale={loc} />
                 {recommended.length > 0 && (
-                    <section aria-labelledby="following-zero-recommended" className="mt-6">
-                        <div className="px-4 sm:px-0"><SectionHead id="following-zero-recommended" eyebrow={isJa ? "おすすめ" : "For you"} title={isJa ? "おすすめの写真" : "Photos for you"} /></div>
-                        {/* 並びは自分で端まで出る（`-mx-4`）。このタブは親が既に端まで広げているので打ち消す */}
-                        <div className="mx-4 sm:mx-0"><HomeMosaic photos={recommended.slice(0, 5)} locale={loc} priorityCount={0} firstPostIds={firstPostIds} /></div>
+                    <section aria-labelledby="following-zero-recommended" className="mt-10">
+                        <div className="px-4 sm:px-0"><SectionHead className="mb-4" id="following-zero-recommended" eyebrow={isJa ? "おすすめ" : "For you"} title={isJa ? "おすすめの写真" : "Photos for you"} /></div>
+                        <div className="mx-4 sm:mx-0"><HomeMosaic layout="column" photos={recommended.slice(0, 5)} locale={loc} priorityCount={0} firstPostIds={firstPostIds} /></div>
                     </section>
                 )}
             </div>
@@ -174,7 +174,7 @@ export default function TimelineFeed({ locale, spots: spotsProp }: Props) {
     const visible = items.slice(0, shown);
     const few = items.length < FEED_FEW;
     return (
-        <div data-testid="following-feed">
+        <div className="flex flex-col gap-3" data-testid="following-feed">
             {visible.map((p, i) => (
                 <React.Fragment key={p.id}>
                     {post(p, i)}
@@ -193,21 +193,18 @@ export default function TimelineFeed({ locale, spots: spotsProp }: Props) {
             )}
             {few && (
                 <>
-                    <div className="flex flex-col items-center text-center gap-1.5 px-6 py-8" data-testid="feed-end">
-                        <span aria-hidden="true" className="inline-flex items-center justify-center rounded-full text-accent"
-                              style={{ width: 40, height: 40, boxShadow: "inset 0 0 0 1.5px var(--color-accent)" }}>
-                            <CheckIcon style={{ width: 20, height: 20, strokeWidth: 2 }} />
-                        </span>
-                        <p className="m-0 font-bold text-white" style={{ fontSize: "16px", lineHeight: "24px" }}>
+                    <div className="flex flex-col items-center text-center gap-1 px-4 pt-8 pb-2" data-testid="feed-end">
+                        <CheckIcon aria-hidden="true" className="text-accent" style={{ width: 24, height: 24 }} />
+                        <p className="m-0 mt-1 font-semibold text-white" style={{ fontSize: "15px", lineHeight: "22px" }}>
                             {isJa ? "フォロー中の新しい写真は、ここまでです" : "You're all caught up"}
                         </p>
-                        <p className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                        <p className="m-0 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>
                             {isJa ? "この先は、おすすめの写真です" : "Here are photos picked for you"}
                         </p>
                     </div>
                     {recommended.length > 0 && (
-                        <section aria-labelledby="feed-more-recommended" data-testid="feed-recommended">
-                            <div className="px-4 sm:px-0"><SectionHead id="feed-more-recommended" eyebrow={isJa ? "おすすめ" : "For you"} title={isJa ? "おすすめの写真" : "Photos for you"} /></div>
+                        <section aria-labelledby="feed-more-recommended" className="mt-6 flex flex-col gap-3" data-testid="feed-recommended">
+                            <div className="px-4 sm:px-0"><SectionHead className="-mb-2" id="feed-more-recommended" eyebrow={isJa ? "おすすめ" : "For you"} title={isJa ? "おすすめの写真" : "Photos for you"} /></div>
                             {recommended.slice(0, FEED_MORE_RECOMMENDED).map((p, i) => post(p, i + 1))}
                         </section>
                     )}
@@ -225,24 +222,28 @@ function SuggestedPeople({ photos, exclude, locale }: { photos: readonly Photo[]
     if (people.length === 0) return null;
     const isJa = locale !== "en";
     return (
-        <ul className="m-0 mx-4 sm:mx-0 p-0 rounded-2xl bg-surface border border-line overflow-hidden" style={{ listStyle: "none" }} data-testid="suggested-people"
-            aria-label={isJa ? "おすすめの人" : "People to follow"}>
-            {people.map((u, i) => (
-                <li key={u.userId} className={`flex items-center gap-3 px-3 ${i > 0 ? "border-t border-line" : ""}`} style={{ minHeight: 64 }}>
-                    <span aria-hidden="true" className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-surface-3 text-white font-semibold"
-                          style={{ width: 44, height: 44, fontSize: "16px" }}>{Array.from(u.name)[0]}</span>
-                    <Link href={ROUTES.USER_PROFILE(u.userId)} prefetch={false} className="flex-1 min-w-0 flex flex-col no-underline">
-                        <span className="font-semibold text-white truncate" style={{ fontSize: "14px", lineHeight: "20px" }}>{u.name}</span>
-                        <span className="flex min-w-0 gap-2 text-text-3 tabular-nums" style={{ fontSize: "12px", lineHeight: "16px" }}>
-                            {/* 同じ表示名の人が並んでも見分けられるよう @ の名前を添える（中黒で区切らず、空きで分ける） */}
-                            {u.handle && <span className="truncate min-w-0">@{u.handle}</span>}
-                            <span className="flex-shrink-0">{isJa ? `写真 ${u.count}枚` : `${u.count} ${u.count === 1 ? "photo" : "photos"}`}</span>
-                        </span>
-                    </Link>
-                    <FollowAction targetUserId={u.userId} isOwner={false} isAuthenticated locale={locale} variant="outline"
-                                  ariaLabel={isJa ? `${u.name}をフォロー` : `Follow ${u.name}`} targetName={u.name} />
-                </li>
-            ))}
-        </ul>
+        <section className="px-4 sm:px-0" aria-labelledby="suggested-people-h">
+            <h2 id="suggested-people-h" className="m-0 mb-2 font-serif font-bold text-white" style={{ fontSize: "17px", lineHeight: "24px" }}>
+                {isJa ? "おすすめの人" : "People to follow"}
+            </h2>
+            <ul className="m-0 p-0 border-y border-line divide-y divide-line" style={{ listStyle: "none" }} data-testid="suggested-people">
+                {people.map((u) => (
+                    <li key={u.userId} className="flex items-center gap-3" style={{ minHeight: 64 }}>
+                        <span aria-hidden="true" className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-surface-3 text-white font-serif font-bold"
+                              style={{ width: 40, height: 40, fontSize: "15px" }}>{Array.from(u.name)[0]}</span>
+                        <Link href={ROUTES.USER_PROFILE(u.userId)} prefetch={false} className="flex-1 min-w-0 flex flex-col justify-center no-underline rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent" style={{ minHeight: 44 }}>
+                            <span className="font-semibold text-white truncate" style={{ fontSize: "15px", lineHeight: "22px" }}>{u.name}</span>
+                            <span className="flex min-w-0 gap-2 text-text-3 tabular-nums" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                                {/* 同じ表示名の人が並んでも見分けられるよう @ の名前を添える（中黒で区切らず、空きで分ける） */}
+                                {u.handle && <span className="truncate min-w-0">@{u.handle}</span>}
+                                <span className="flex-shrink-0">{isJa ? `写真 ${u.count}枚` : `${u.count} ${u.count === 1 ? "photo" : "photos"}`}</span>
+                            </span>
+                        </Link>
+                        <FollowAction targetUserId={u.userId} isOwner={false} isAuthenticated locale={locale} variant="outline"
+                                      ariaLabel={isJa ? `${u.name}をフォローする` : `Follow ${u.name}`} targetName={u.name} />
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }

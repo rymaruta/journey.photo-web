@@ -41,7 +41,7 @@ describe("字: 等幅の書体を名乗るクラスを画面に書かない", ()
 
 describe("節の見出し: 共通の SectionHead", () => {
     it("ホームの「おすすめ」と「さがす」が同じ部品を通る", () => {
-        expect(read("app/components/FeaturedSections.tsx")).toMatch(/<SectionHead\s+id="featured-heading"/);
+        expect(read("app/components/FeaturedSections.tsx")).toMatch(/<SectionHead id=\{`featured-/);
         expect(read("app/search/DiscoverSections.tsx")).toMatch(/import SharedSectionHead from "..\/components\/SectionHead"/);
     });
 

@@ -216,7 +216,7 @@ describe("ログインから戻ったら1回だけフォローする", () => {
 describe("ほかのフォローのボタン（写真の詳細など）も同じ板", () => {
     it.each(["outline", "list"] as const)("variant=%s", async (variant) => {
         view({ variant });
-        const btn = await screen.findByRole("button", { name: variant === "outline" ? "フォロー" : "フォローする" });
+        const btn = await screen.findByRole("button", { name: "フォローする" });
         await waitFor(() => expect(btn).not.toBeDisabled());
         fireEvent.click(btn);
         expect(await screen.findByRole("dialog", { name: /^旅人Aさんをフォローするには\s*ログインしてください$/ })).toBeInTheDocument();

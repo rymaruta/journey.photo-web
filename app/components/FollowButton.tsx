@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
-import { INLINE_BTN, INLINE_BTN_STYLE, FOLLOW_ON, FOLLOW_OFF, FOLLOW_LIST_MIN_W, PROFILE_FOLLOW_BTN, PROFILE_FOLLOW_STYLE, PROFILE_FOLLOW_OFF, PROFILE_FOLLOW_ON } from "./buttonStyles";
+import { INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE, FOLLOW_ON, FOLLOW_OFF, FOLLOW_LIST_MIN_W, PROFILE_FOLLOW_BTN, PROFILE_FOLLOW_STYLE, PROFILE_FOLLOW_OFF, PROFILE_FOLLOW_ON } from "./buttonStyles";
 import { useFollow } from "../../lib/hooks/useFollow";
 import { useToast } from "../../lib/hooks/useToast";
 import { track } from "../../lib/utils/analytics";
@@ -24,7 +24,8 @@ type Props = {
      * 楽観更新・エラーの返し分けは `useFollow` の1本で共有する）。
      *
      * - `profile` … プロフィールのアクション行。「フォローする」
-     * - `outline` … 写真ページ。短い「フォロー」（名前は以前の形の名残。形はもう線ではない）
+     * - `outline` … 写真の頁とホームの「おすすめの人」。線の「フォローする」（2026-12-26・板 Photo_detail の1。
+     *   白い塗りはその画面の主の操作だけに残す）
      * - `followBack` … 通知一覧の「フォローバック」（モック 05 の注釈③）。**文言も変える**——通知の文脈では
      *   「フォロー」ではなく、相手のフォローに返す操作だから
      * - `list` … 人を探すの一覧の行。「フォローする」・幅の下限 96（押し替えで揺れない）
@@ -278,7 +279,7 @@ export function FollowAction({ targetUserId, isOwner, isAuthenticated, locale, v
             // 写真の詳細・お知らせ・一覧は `FollowPill`（36・13）。以前は場面ごとに 真鍮の線（写真）・白塗り 44（人）・32（お知らせ）と割れていた
             className={variant === "profile"
                 ? `${PROFILE_FOLLOW_BTN} flex-shrink-0 ${isFollowing ? PROFILE_FOLLOW_ON : PROFILE_FOLLOW_OFF}`
-                : `${INLINE_BTN} flex-shrink-0 ${isFollowing ? FOLLOW_ON : FOLLOW_OFF}`}
+                : `${INLINE_BTN} flex-shrink-0 ${isFollowing ? FOLLOW_ON : variant === "outline" ? INLINE_LINE : FOLLOW_OFF}`}
             style={variant === "profile"
                 ? { ...PROFILE_FOLLOW_STYLE, touchAction: "manipulation" }
                 : { ...INLINE_BTN_STYLE, ...(variant === "list" ? { minWidth: FOLLOW_LIST_MIN_W } : {}), touchAction: "manipulation" }}
@@ -289,9 +290,7 @@ export function FollowAction({ targetUserId, isOwner, isAuthenticated, locale, v
                     : (locale === "en" ? "Following" : "フォロー中"))
                 : compact
                     ? (locale === "en" ? "Follow back" : "フォローバック")
-                    : variant === "outline"
-                        ? (locale === "en" ? "Follow" : "フォロー")
-                        : (locale === "en" ? "Follow" : "フォローする")}
+                    : (locale === "en" ? "Follow" : "フォローする")}
         </button>
         {loginSheet && (
             <FollowLoginSheet
