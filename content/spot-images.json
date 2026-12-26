@@ -234366,30 +234366,6 @@
       "height": 853
     }
   },
-  "towarisan": {
-    "wikidata": "",
-    "file": "File:Heraidake.JPG",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Heraidake.JPG",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Heraidake.JPG/1280px-Heraidake.JPG",
-    "author": "らんで",
-    "license": "CC0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "licenseCode": "cc0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-26",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/towarisan.jpg",
-      "width": 960,
-      "height": 720
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Heraidake.JPG/1280px-Heraidake.JPG",
-      "width": 1280,
-      "height": 960
-    }
-  },
   "kyogatake-saga": {
     "wikidata": "",
     "file": "File:Mt. Kyogatake.jpg",
