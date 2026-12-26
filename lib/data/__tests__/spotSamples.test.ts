@@ -412,10 +412,11 @@ describe("撮影地ページの構造化データへの渡し方（レビュー 
 
     it("🔴 実データ: 画面に出す作例は全部 ImageObject になり、ライセンス・出典・表示の文字を持つ", () => {
         const ledger = rawLedger as unknown as Spot[];
+        const byId = new Map(ledger.map((s) => [s.spotId, s])); // 毎回台帳を頭から探すと、混んだ機械で5秒を超えた
         let autoCount = 0;
         let checked = 0;
         for (const spotId of Object.keys(rawSamples)) {
-            const spot = ledger.find((s) => s.spotId === spotId);
+            const spot = byId.get(spotId);
             if (!spot || !isPublished(spot)) continue;
             const shown = spotSamples(spot);
             const data = spotStructuredData(spot, { image: "https://example.com/c.jpg", samples: shown });

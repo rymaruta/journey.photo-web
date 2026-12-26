@@ -24,8 +24,8 @@ const COPY = {
     },
 } as const;
 
-/** 端末が圏外と言っているか（サーバー側と、分からない端末では false） */
-export const isOffline = (): boolean => typeof navigator !== "undefined" && navigator.onLine === false;
+/** 端末が圏外と言っているか（サーバー側と、分からない端末では false）。型を緩めるのは、画面の型を持たない api-user からも読まれるため */
+export const isOffline = (): boolean => typeof navigator !== "undefined" && (navigator as { onLine?: boolean }).onLine === false;
 
 /** 圏外のときの文。圏外でなければ null（呼ぶ側が「（何）できませんでした」を言う） */
 export function offlineMessage(kept?: Kept, en = false): string | null {

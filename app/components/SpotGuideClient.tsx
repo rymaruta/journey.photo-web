@@ -140,13 +140,13 @@ function Sources({ spot, field, isJa, className }: { spot: Spot; field: string; 
 }
 
 /**
- * 頁全体の出典の題。Wikidata は「Wikidata「Q11622548」（座標・所在地）」のように番号で入っているので、
+ * 頁全体の出典の題。Wikidata は「Wikidata「Q11622548」（座標、所在地。中黒区切り）」のように番号で入っているので、
  * 読む人に意味の無い番号を外す（リンク先は同じ）
  */
 export function sourceTitle(title: string): string {
     const m = /^Wikidata「Q\d+」(?:（(.+)）)?$/.exec(title);
     if (!m) return title;
-    const parts = (m[1] ?? "").split("・").filter(Boolean);
+    const parts = (m[1] ?? "").split("\u30fb").filter(Boolean);
     return parts.length === 0 ? "Wikidata" : `Wikidata（${parts.length === 2 ? parts.join("と") : parts.join("、")}）`;
 }
 
