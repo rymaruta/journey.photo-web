@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { SPOTS, type Spot } from "../spots";
+import { SPOTS, type Spot, type SpotSeason } from "../spots";
+import { peakSeasonsOf } from "../spotPeakMonths";
+import { visitFactsFor } from "../spotVisitFacts";
 import {
     CATEGORY_SLUGS, REGION_SLUGS, MIN_TOPIC_SPOTS, MIN_INDEXABLE_COUNTRY, SEASONS,
     topicSpots, countryTopics, themeTopics, seasonTopics, cityTopics, seasonThemeTopics, momijiTopics, momijiView, hasSeasonKeyword, MOMIJI_TOP_CARDS,
@@ -21,6 +23,7 @@ import { titleWidth } from "../../utils/titleWidth";
  */
 
 const shown = topicSpots();
+const inSeason = (s: Spot, season: SpotSeason) => peakSeasonsOf(s, visitFactsFor(s.slug)?.bestSeasons ?? []).has(season);
 const jp = (s: Spot) => s.region?.country === "日本";
 
 /** 公開済みの行を写して、鍵・綴りと指定の項目だけ変える */
@@ -218,10 +221,10 @@ describe("国", () => {
 describe("季節", () => {
     const seasons = seasonTopics();
 
-    it("載るのはその季節の案内を持つスポットだけ・地方別は MIN_TOPIC_SPOTS 件以上", () => {
+    it("載るのは見頃の月がその季節に入るスポットだけ・地方別は MIN_TOPIC_SPOTS 件以上", () => {
         expect(seasons.filter((t) => t.area === null).map((t) => t.season)).toEqual([...SEASONS]);
         for (const t of seasons) {
-            for (const s of t.spots) expect(s.seasonalGuide?.some((g) => g.season === t.season), `${seasonPath(t)} ${s.slug}`).toBe(true);
+            for (const s of t.spots) expect(inSeason(s, t.season), `${seasonPath(t)} ${s.slug}`).toBe(true);
             if (t.area) expect(t.spots.length).toBeGreaterThanOrEqual(MIN_TOPIC_SPOTS);
         }
         expect(seasons.map(seasonPath)).toContain("/spots/season/autumn/kinki");
@@ -518,14 +521,14 @@ describe("市区町村の頁（2026-11-05）", () => {
 });
 
 describe("季節 × 種類の頁（2026-11-05）", () => {
-    it("頁はその季節の案内を持つ行のうち、そのカテゴリの MIN_TOPIC_SPOTS 件以上", () => {
+    it("頁は見頃の月がその季節に入る行のうち、そのカテゴリの MIN_TOPIC_SPOTS 件以上", () => {
         const all = seasonThemeTopics();
         expect(all.length).toBeGreaterThan(20);
         for (const t of all) {
             expect(t.spots.length).toBeGreaterThanOrEqual(MIN_TOPIC_SPOTS);
             for (const s of t.spots) {
                 expect(s.category).toBe(t.category);
-                expect((s.seasonalGuide ?? []).some((g) => g?.season === t.season)).toBe(true);
+                expect(inSeason(s, t.season)).toBe(true);
             }
         }
     });
