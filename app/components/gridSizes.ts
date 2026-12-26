@@ -86,31 +86,6 @@ export const GRID_SIZES_SEARCH = [
  */
 export const GRID_COLUMNS_SEARCH = "grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
 
-/**
- * ホームの「おすすめ」（`FeaturedSections`）のグリッド。
- *
- * **`GRID_SIZES_5XL` と同じなのは 1023px まで。** 2026-09-22 にホームの容器が
- * PC で `max-w-5xl`（64rem）→ **`max-w-6xl`（72rem）**に広がったので、
- * ≥1024px はこちらを使う。余白は `md:p-8`（2rem×2）、4列、隙間 6px×3。
- *
- *     幅                容器         グリッド   1セル
- *     1024（lg）        1024-64=960   960       235.5
- *     1151              1151-64=1087  1087      267.25
- *     1152（頭打ち）     1152-64=1088  1088      267.5
- *     1920（頭打ち）     同上          1088      267.5
- *
- * ⚠️ **容器を広げたらここも動かす。** 広げたのに `GRID_SIZES_5XL` のままだと、
- * 箱 267.5px に 235.5px と申告して**小さすぎる候補を落とす**（ぼやける）。
- * `gridSizes.test.tsx` の「直す前の式は落ちる」と同じ型の間違い。
- */
-export const GRID_SIZES_HOME_6XL = [
-    "(max-width:39.99rem) calc(50vw - 1.125rem)",    // 2列
-    "(max-width:47.99rem) calc(33.33vw - 1.25rem)",  // 3列 / p-6
-    "(max-width:63.99rem) calc(33.33vw - 1.583rem)", // 3列 / p-8
-    "(max-width:71.99rem) calc(25vw - 1.28125rem)",  // 4列 / p-8（4rem）＋ 隙間1.125rem を4で割る
-    "16.71875rem",                                   // 4列 / 容器 72rem で頭打ち: (72 - 4 - 1.125) / 4
-].join(", ");
-
 /** 集約ページ（`max-w-6xl` ＝ 72rem ＋ 左右の余白は `px-4` 固定） */
 export const GRID_SIZES_6XL = [
     "(max-width:39.99rem) calc(50vw - 1.125rem)",
@@ -120,34 +95,62 @@ export const GRID_SIZES_6XL = [
 ].join(", ");
 
 /**
- * ホームの写真の並び（`HomeMosaic`・iOS の板 01c）の2種類の箱。
+ * ホームの写真の並び（`HomeMosaic`・2026-12-26 の板 Home）の箱。
  *
- * **607px までは画面の端から端まで**（本文の余白 `p-4` を `-mx-4` で打ち消す）。
- * 608〜639px は `max-w-xl`（576px）＋左右 16px ＝ **608px で頭打ち**（端まで届かない）。
- * 2026-10-30（束 0a）に電話の幅の root 14px を外したので、境界が 531/532 から 607/608 に動いた。
- * 640〜1023px は 36rem（576px）、1024px 以上は PC の2カラムの1本目＝40rem（640px）。
+ * 639px まで 左右 16、640〜1023px は 640 の列（左右 24 を引いて 592）、1024px 以上は容器 1184（左右 32 を引いて 1120）。
  *
- * ⚠️ **40rem（640px）より広げない。** `Thumb` の派生は **512w まで**なので、箱を
- * 広げるほど引き伸ばしになる（640px で 1.25倍）。`SPOT_HERO_SIZES` が同じ理由で
- * 640px に止めているのと同じ線。広げたいなら `generate-thumbnails.js` の variants に
- * 大きい派生を足すのが先（owner の指示 2026-09-22:「無理に画面幅いっぱいへ引き伸ばさない」）。
- * Chromium で実測（2026-09-29・`gridSizes.test.tsx` の表）。
+ *   大きい1枚  スマホは列いっぱい、PC は 1120 のうち 662
+ *   小さい4枚  スマホは2列（間 12）、PC は右の 442 を2列（間 12）＝ 215
  *
- *   大きい1枚 … 箱いっぱい
- *   2枚の段   … 箱の半分から隙間の半分（2px）を引いた幅
+ * 派生は AVIF の 960w まであるので、662px でも引き伸ばさない。Chromium で実測（`gridSizes.test.tsx`）
  */
 export const MOSAIC_HERO_SIZES = [
-    "(max-width:607px) 100vw",
-    "(max-width:639px) 608px",
-    "(max-width:63.99rem) 36rem",
-    "40rem",
+    "(max-width:39.99rem) calc(100vw - 32px)",
+    "(max-width:63.99rem) 592px",
+    "(max-width:1183px) calc(60.77vw - 57px)",
+    "662px",
 ].join(", ");
 
 export const MOSAIC_PAIR_SIZES = [
-    "(max-width:607px) calc(50vw - 2px)",
-    "(max-width:639px) 302px",
-    "(max-width:63.99rem) calc(18rem - 2px)",
-    "calc(20rem - 2px)",
+    "(max-width:39.99rem) calc(50vw - 22px)",
+    "(max-width:63.99rem) 290px",
+    "(max-width:1183px) calc(19.62vw - 17px)",
+    "215px",
+].join(", ");
+
+/** ログイン後のホームの写真の列（PC も1列 640 のまま・`HomeMosaic` の `layout="column"`） */
+export const COLUMN_HERO_SIZES = [
+    "(max-width:39.99rem) calc(100vw - 32px)",
+    "(max-width:63.99rem) 592px",
+    "min(640px, calc(100vw - 448px))",
+].join(", ");
+
+export const COLUMN_PAIR_SIZES = [
+    "(max-width:39.99rem) calc(50vw - 22px)",
+    "(max-width:63.99rem) 290px",
+    "min(314px, calc(50vw - 230px))",
+].join(", ");
+
+/** フォロー中の投稿の写真（`FeedPost`）。スマホは画面の端から端まで、640px から列の幅いっぱい */
+export const FEED_SIZES = [
+    "(max-width:39.99rem) 100vw",
+    "(max-width:63.99rem) 592px",
+    "min(640px, calc(100vw - 448px))",
+].join(", ");
+
+/** ホームの詰めた格子（`HomePhotoGrid`・間 4・角 6）。スマホ3列、PC 6列 */
+export const HOME_GRID_SIZES = [
+    "(max-width:39.99rem) calc(33.33vw - 14px)",
+    "(max-width:63.99rem) 195px",
+    "(max-width:1183px) calc(16.67vw - 14px)",
+    "183px",
+].join(", ");
+
+/** 同じ格子をログイン後の 640 の列で3列のまま出すとき */
+export const HOME_GRID_COLUMN_SIZES = [
+    "(max-width:39.99rem) calc(33.33vw - 14px)",
+    "(max-width:63.99rem) 195px",
+    "min(211px, calc(33.33vw - 152px))",
 ].join(", ");
 
 /**
@@ -160,7 +163,7 @@ export const MOSAIC_PAIR_SIZES = [
  *   768〜1151px      4列（容器 = 画面 − 32）: 1枚 = (画面 − 62) / 4、大きい1枚 = 2枚 + 10
  *   1152px 以上      容器 1120 で頭打ち: 1枚 272.5、大きい1枚 555
  *
- * 大きい1枚の 555px は派生の上限（512w）を少し超えるが、`MOSAIC_HERO_SIZES` の 640px より小さい。
+ * 大きい1枚の 555px は派生の上限（512w）を少し超える。
  * Chromium で実測（`gridSizes.test.tsx` の `MEASURED_EDITORIAL_*`）
  */
 export const EDITORIAL_HERO_SIZES = [
@@ -187,8 +190,7 @@ export const EDITORIAL_PAIR_SIZES = [
  * 1280px 幅で箱 1120px ＝ 2.2倍）。写真が主役のサイトで、いちばん大きく
  * 出す1枚がいちばん粗い、という形になる。
  *
- * ホームの並び（`MOSAIC_HERO_SIZES`）が同じ理由で箱を 40rem（640px）に収めているのと**同じ判断**
- * ——「画像は一覧と同じ `Thumb`（512px の派生まで）。押せば写真ページで
+ * 「画像は一覧と同じ `Thumb`（512px の派生まで）。押せば写真ページで
  * 原寸に近い方が出る」。ヒーローは**大きく見せる入口**であって原寸の
  * 置き場ではない。
  *

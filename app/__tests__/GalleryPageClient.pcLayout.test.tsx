@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ja } from "../i18n/labels";
 import { MOSAIC_HERO_SIZES } from "../components/gridSizes";
+import { PAGE_BOX } from "../components/spotListShape";
 
 /**
  * **PC は別設計**（owner の指示書 4・11・17:「PCではスマートフォン画面を
@@ -11,7 +12,7 @@ import { MOSAIC_HERO_SIZES } from "../components/gridSizes";
  *
  * | 画面 | < 1024px | ≥ 1024px |
  * |---|---|---|
- * | ホーム | 1列のカード（最終版モック） | 1列のカード ＋ **右に発見の柱** |
+ * | ホーム（ログイン前） | 1列 | 1列のまま、節ごとに PC の並び（2026-12-26） |
  * | さがす | 絞り込み → 発見の節 → 結果 | **左に絞り込みの柱**／右に写真の面 |
  *
  * ⚠️ **jsdom はメディアクエリを解かない**ので、ここで見られるのは
@@ -61,54 +62,29 @@ beforeEach(() => {
 
 describe("PC の設計（指示書 4・11・17）", () => {
     describe("ホーム", () => {
-        it("🔴 PC では1列のフィードの右に柱が立つ（横に引き伸ばさない）", () => {
+        // 2026-12-26（板 Home_guest_pc）: ログインしていない人の PC は右の柱をやめ、頁の幅（中身 1120）を使う1列にした。
+        // 横に引き伸ばさない約束は、それぞれの節が自分の PC の並び（大きい1枚の右に小さい4枚など）を持つことで守る
+        it("🔴 PC でも右の柱を持たず、写真の並びは大きい1枚の右に小さい4枚（同じ節を2度描かない）", () => {
             const { container } = render(<GalleryPageClient surface="home" />);
-            const aside = container.querySelector("main aside");
-            expect(aside, "PC の柱が無い＝1列のまま横に伸びる").not.toBeNull();
-            // 柱の中身は発見の節（`DiscoverRail`）。**行き先では探さない**
-            // ——行き先は別のテストが見ている項目で、ここで `href` を当てにすると
-            // 2つの性質が1つのテストに混ざる。
-            //
-            // ⚠️ 目印は 2026-09-23 に更新した（節の名前が「写真の多い撮影地」→
-            // 「撮影地から探す」に変わったため）。**更新後もこの判定が効くこと**
-            // ——柱を空にすると落ちる——を変異で確かめてある。
-            expect(aside!.textContent, "柱に発見の節が入っていない").toContain("撮影地から探す");
-            expect(aside!.textContent, "カテゴリの節が入っていない").toContain("カテゴリから探す");
-            expect(aside!.querySelectorAll("a").length, "柱にリンクが無い").toBeGreaterThan(0);
+            expect(container.querySelector("main aside"), "柱が残っている").toBeNull();
+            const list = container.querySelector('[data-testid="home-latest"] ol')!;
+            expect(list.className, "PC の並びが無い＝スマホの2列のまま横に伸びる").toMatch(/lg:grid-cols-/);
+            expect(MOSAIC_HERO_SIZES, "`sizes` を対で動かしていない").toContain("662px");
         });
 
-        it("🔴 柱は狭い画面には出さない（スマホはモックのまま）", () => {
-            const { container } = render(<GalleryPageClient surface="home" />);
-            const aside = container.querySelector("main aside")!;
-            expect(aside.className, "狭い画面にも柱が出る").toContain("hidden");
-            expect(aside.className, "PC で柱が出ない").toMatch(/\blg:(block|flex)\b/);
+        it("🔴 「写真から探す」は幅によらず出す（以前は PC だけ。スマホの人には入口が無かった）", () => {
+            render(<GalleryPageClient surface="home" />);
+            const nav = screen.getByRole("navigation", { name: "写真から探す" });
+            expect(nav.closest(".hidden"), "狭い画面で隠れている").toBeNull();
+            for (const t of ["カテゴリ", "撮影地", "機材"]) expect(nav.textContent).toContain(t);
         });
 
-        it("🔴 柱の高さは画面に収める（貼り付いたまま画面より高いと、下の節に届く手段が無い）", () => {
+        it("🔴 「写真から探す」の項目: 検索に出す集約ページへは直接、noindex のものは「さがす」の検索結果へ（2026-10-22）", () => {
             const { container } = render(<GalleryPageClient surface="home" />);
-            const aside = container.querySelector("main aside")!;
-            expect(aside.className, "画面より高くなっても切り上げない").toContain("lg:max-h-");
-            expect(aside.className, "はみ出したぶんを送れない").toContain("lg:overflow-y-auto");
-        });
-
-        it("🔴 フィードは 40rem で止める（`1fr` にしない・`MOSAIC_HERO_SIZES` と対）", () => {
-            const { container } = render(<GalleryPageClient surface="home" />);
-            const shell = container.querySelector("main aside")!.parentElement!;
-            expect(shell.className, "PC の2カラムになっていない").toContain("lg:grid");
-            // **`1fr` にしない**——伸ばすと並びの `sizes` が嘘になる。
-            // 640px は `Thumb` の派生（512w）から引いた線で、
-            // `SPOT_HERO_SIZES` が 640px に止めているのと同じ理由
-            expect(shell.className, "フィードの上限が 40rem ではない").toContain("40rem");
-            expect(MOSAIC_HERO_SIZES, "`sizes` を対で動かしていない").toContain("40rem");
-        });
-
-        it("🔴 柱の項目: 検索に出す集約ページへは直接、noindex のものは「さがす」の検索結果へ（2026-10-22）", () => {
-            const { container } = render(<GalleryPageClient surface="home" />);
-            const all = [...container.querySelectorAll("main aside a")].map((a) => a.getAttribute("href") ?? "");
-            expect(all.length, "柱にリンクが無い").toBeGreaterThan(0);
+            const all = [...container.querySelectorAll("[data-testid=home-discover] a")].map((a) => a.getAttribute("href") ?? "");
+            expect(all.length, "リンクが無い").toBeGreaterThan(0);
             for (const href of all) {
-                // 2026-12-02（札 journey.photo-ios#796）: 柱の頭に場所の札（県の観光スポット）と今の季節の観光スポットが加わった
-                expect(href, `想定外の行き先: ${href}`).toMatch(/^\/(search\?|(category|location|camera|tag)(\/[^/]+)?$|spots(\/[^?#]+)?$)/);
+                expect(href, `想定外の行き先: ${href}`).toMatch(/^\/(search\?|(category|location|camera|tag)(\/[^/]+)?$)/);
             }
         });
 
@@ -127,12 +103,12 @@ describe("PC の設計（指示書 4・11・17）", () => {
          */
         it("🔴 節の見出しから索引ページへ行ける（トップ→集約ページの唯一の1本）", () => {
             const { container } = render(<GalleryPageClient surface="home" />);
-            const hrefs = [...container.querySelectorAll("main aside a")].map((a) => a.getAttribute("href") ?? "");
+            const hrefs = [...container.querySelectorAll("[data-testid=home-discover] a")].map((a) => a.getAttribute("href") ?? "");
             for (const want of ["/category", "/location", "/camera"]) {
                 expect(hrefs, `${want} への「すべて見る」が無い`).toContain(want);
             }
             // 文言まで見る（枠だけ置いて押せない形に戻っていないこと）
-            expect(container.querySelector("main aside")?.textContent ?? "").toContain("すべて見る");
+            expect(container.querySelector("[data-testid=home-discover]")?.textContent ?? "").toContain("すべて見る");
         });
     });
 
@@ -156,15 +132,12 @@ describe("PC の設計（指示書 4・11・17）", () => {
             expect(gridProps.sizes, "容器が変わったのに `sizes` が据え置き").toContain("264.5px");
         });
 
-        it("🔴 PC だけ箱を広げる（ヘッダーとずらしすぎない）", () => {
-            // 6xl＝写真ページ・集約ページと同じ箱。7xl にするとヘッダー
-            //（`max-w-5xl`）と片側128px ずれる
+        it("🔴 ホームと「さがす」は一覧の頁と同じ箱を使う", () => {
+            // 中身 1120（箱 1184）＝観光スポットの一覧の頁と同じ箱（`PAGE_BOX`・2026-12-26）
             for (const surface of ["search", "home"] as const) {
                 const r = render(<GalleryPageClient surface={surface} />);
                 const cls = r.container.querySelector("main")!.className;
-                expect(cls, `${surface}: 狭い画面の箱が変わっている`).toContain("max-w-5xl");
-                expect(cls, `${surface}: PC で広げていない`).toContain("lg:max-w-6xl");
-                expect(cls, `${surface}: ヘッダーより広げすぎ`).not.toContain("max-w-7xl");
+                expect(cls, `${surface}: 頁の箱が違う`).toContain(PAGE_BOX);
                 r.unmount();
             }
         });

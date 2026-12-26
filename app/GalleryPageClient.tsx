@@ -30,6 +30,7 @@ import type { HomePlaceCard } from "../lib/data/homePlaceTiles";
 import type { HomeHeroData, HomeStats, HomeFirstSeats } from "../lib/data/homeHero";
 import type { HeroSetting } from "@/lib/utils/homeHeroPhoto";
 import { useMySaves } from "../lib/hooks/useMySaves";
+import { PAGE_BOX } from "./components/spotListShape";
 import GuestHome from "./components/home/GuestHome";
 import MemberHome, { MemberHomeSkeleton, type HomeTabKey } from "./components/home/MemberHome";
 import { HIDE_WHEN_SIGNED_IN_ATTR, SHOW_WHEN_SIGNED_IN_ATTR, clearSignedInHint, markSignedInHintReady } from "../lib/utils/signedInHint";
@@ -503,16 +504,12 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   /**
    * ログインの前のホームの PC の右の柱の下（場所の札と季節の観光スポットの後ろ）に置く、カテゴリ・撮影地・機材・タグの入口。
    *
-   * **同じものを二度作らない**——「さがす」の発見の節（`DiscoverSections`）を柱の形で出すだけ。
-   * 2026-12-02（札 journey.photo-ios#796）: 案の柱には無いが残した。**トップから集約ページ（`/tag/*`・索引の頁）へ渡す
+   * **同じものを二度作らない**——「さがす」の発見の節（`DiscoverSections`）と同じ数え方と行き先を使う（`DiscoverRail`）。
+   * 2026-12-02（札 journey.photo-ios#796）: **トップから集約ページ（`/tag/*`・索引の頁）へ渡す
    * リンクはここだけ**（`lib/server/sitemap.ts`・`collectionIndexPath` の注記）で、ホームのリンクの数を減らさない（検索の入口）。
    * **架空の数字は出さない**（owner の指示書）。出るのはカテゴリ・撮影地・機材と、その実際の枚数だけ
    */
-  const discoverRail = (
-    <nav aria-label={locale === "en" ? "Browse photos" : "写真を探す"}>
-      <DiscoverRail photos={PHOTOS} locale={locale} categoryDisplayMap={categoryDisplayMap} />
-    </nav>
-  );
+  const discoverRail = <DiscoverRail photos={PHOTOS} locale={locale} categoryDisplayMap={categoryDisplayMap} />;
 
   const renderSubtitle = (sub?: string | string[]) => {
     if (!sub) return null;
@@ -548,15 +545,6 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     ? (labels.search?.heading ?? (locale === "en" ? "Find photos" : "写真を探す"))
     : (labels.site?.title ?? "Gallery");
 
-  /**
-   * **PC は両方 6xl に広げる**（指示書 4・11・17「スマホ画面をそのまま横に
-   * 引き伸ばさない」／owner 2026-09-22「1280px 幅で左右に大きな余白が
-   * 残る問題を解消する。ただし無理に画面幅いっぱいへ引き伸ばさない」）。
-   *
-   * **上限は 6xl**——写真ページ（`lg:max-w-6xl`）・集約ページと同じ箱。
-   * 7xl にするとヘッダー（`max-w-5xl`）とロゴの左端が片側128px ずれる。
-   * 狭い画面（< 1024px）は今までどおり `max-w-5xl`。
-   */
   const loc = locale === "en" ? "en" : "ja";
   /** ホームをログインしている人の形で描くか（確かめ中と静的 HTML はログインの前の形＝検索から来た人に出す形） */
   const member = surface === "home" && !authLoading && isAuthenticated && !!userId;
@@ -577,38 +565,41 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     </div>
   );
   /**
-   * **ログインの前のホームに季節の写真があるとき**の見出し（写真の上に重ねる・デザインの板 頁27 の 27b）。
+   * **ログインの前のホームに大きな写真があるとき**の見出し（2026-12-26 の板 Home。写真には重ねず、写真の横と下に置く）。
    * h1 の文は同じ（サイト名と h1 は owner が決める）で、小さく眉の位置に置く。大きく見せるのは一言（`site.tagline`・`<p>`）
    */
   const tagline = labels.site?.tagline ?? [];
   const subtitleText = Array.isArray(labels.site?.subtitle) ? labels.site!.subtitle.join(" ") : (labels.site?.subtitle ?? "");
+  // スマホでは最初の読点で折る（1行に入りきらず、「探せます。」だけが次の行に残るのを防ぐ）
+  const subtitleCut = subtitleText.indexOf("、") + 1;
   const heroHeading = (
     <div data-testid="home-hero-heading">
-      <h1 id="site-title" className="font-serif font-bold m-0 text-white/85 text-[13px] leading-[1.4] tracking-[0.1em]">
+      <h1 id="site-title" className="m-0 eyebrow text-accent">
         {heading}
       </h1>
       {tagline.length > 0 && (
-        <p className="font-serif font-bold m-0 mt-2 text-white text-[30px] leading-[1.3] sm:text-[40px] lg:text-[46px]" data-testid="home-tagline">
+        <p className="font-serif font-bold m-0 mt-2 lg:mt-3 text-white text-[32px] leading-[38px] lg:text-[40px] lg:leading-[48px]" data-testid="home-tagline">
           {tagline.map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{line}</React.Fragment>)}
         </p>
       )}
       {subtitleText && (
-        <p id="site-subtitle" className="m-0 mt-2 text-white/85 text-sm leading-normal [word-break:auto-phrase]">{subtitleText}</p>
+        <p id="site-subtitle" className="m-0 mt-2 lg:mt-4 text-text-2 text-[15px] leading-[22px]">
+          {subtitleCut > 0 ? <>{subtitleText.slice(0, subtitleCut)}<br className="sm:hidden" />{subtitleText.slice(subtitleCut)}</> : subtitleText}
+        </p>
       )}
     </div>
   );
   /** 一覧が取れなかったときの帯（下には前に見た写真をそのまま出す・空のときは各面の「もう一度」） */
   const offlineBand = photosFailed && !photosLoaded && PHOTOS.length > 0
-    ? <OfflineBand testId="home-offline" className="mb-4" what={loc === "en" ? "photos" : "写真を"} locale={loc} onRetry={retryPhotos} />
+    ? <OfflineBand testId="home-offline" className="mt-4 mb-4 lg:mb-0" what={loc === "en" ? "photos" : "写真を"} locale={loc} onRetry={retryPhotos} />
     : null;
 
   /**
-   * **PC は 6xl に広げる**（指示書 4・11・17「スマホ画面をそのまま横に引き伸ばさない」／owner 2026-09-22
-   * 「1280px 幅で左右に大きな余白が残る問題を解消する。ただし無理に画面幅いっぱいへ引き伸ばさない」）。
-   * **上限は 6xl**——写真ページ（`lg:max-w-6xl`）・集約ページと同じ箱。狭い画面（< 1024px）は `max-w-5xl`。
+   * **幅は 1184（中 1120）**（2026-12-26 の板）。観光スポットの頁と同じ箱（`PAGE_BOX`）なので、頁を移っても左端がずれない。
+   * ログインの前のホームは、大きな写真を画面の上端から始めるので上の余白を持たない
    */
   return (
-    <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg mx-auto w-full max-w-5xl lg:max-w-6xl">
+    <main className={`${PAGE_BOX} min-h-screen text-white bg-bg ${surface === "home" ? "" : "pt-4 sm:pt-6 lg:pt-8 pb-10"}`}>
       {surface !== "home" ? headingBlock : null}
 
       {/* **ホーム**（2026-12-02 札 journey.photo-ios#796・owner「ホームの案いいね！」）。ログインの前とあとで役目を分ける:
@@ -623,7 +614,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
         <div {...(authLoading ? { [HIDE_WHEN_SIGNED_IN_ATTR]: "" } : {})}>
         <GuestHome locale={loc} heading={hero ? heroHeading : headingBlock} hero={hero} heroSetting={heroSetting} stats={stats} builtAt={builtAt} firstSeats={firstSeats} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                    placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
-                   discover={discoverRail} checking={authLoading} />
+                   discover={discoverRail} />
         </div>
         </>
       ) : surface === "home" ? (
@@ -633,8 +624,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
                       recommended={filteredPhotos} allPhotos={PHOTOS} firstSeats={firstSeats} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                       placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
                       featured={hasFeatured && !narrowedNow && filters.scope === "featured" ? (
-                        <FeaturedSections photos={PHOTOS} categoryNames={labels.category?.names ?? {}} locale={locale}
-                                          categoryDisplayMap={categoryDisplayMap} onOpenPhoto={openById} />
+                        <FeaturedSections photos={PHOTOS} categoryNames={labels.category?.names ?? {}} locale={locale} />
                       ) : null} />
         </>
       ) : (
