@@ -95,7 +95,7 @@ describe("スポットの頁の事実の段", () => {
         expect(law).not.toContain("航空法");
         expect(law).not.toContain("小型無人機等飛行禁止法");
         cleanup();
-        render(<VisitPhotoRules facts={FACTS} isJa={false} head={(_id, t) => <h2>{t}</h2>} inJapan={false} />);
+        render(<VisitPhotoRules facts={FACTS} isJa={false} inJapan={false} />);
         const en = screen.getByTestId("photo-rule-drone-law").textContent ?? "";
         expect(en).not.toContain("in Japan");
         expect(en).not.toContain("Civil Aeronautics Act");

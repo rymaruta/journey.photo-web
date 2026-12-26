@@ -806,14 +806,14 @@ async function runChecks(browser, eng) {
         await gotoSettled(page, `http://localhost:${PORT}/spots/ginzan-onsen`);
         await waitForHydration(page);
         const uploadHrefs = await page.evaluate(() =>
-            [...document.querySelectorAll("a")].filter((a) => /ここで撮った写真を載せる|最初の1枚を載せる/.test(a.textContent ?? "")).map((a) => a.getAttribute("href")));
+            [...document.querySelectorAll("a")].filter((a) => /写真を投稿する|最初の1枚を投稿する/.test(a.textContent ?? "")).map((a) => a.getAttribute("href")));
         check(`[${eng}] ガイド: 投稿のリンクがスポットを運ぶ`,
             uploadHrefs.length > 0 && uploadHrefs.every((h) => h === "/user/upload?spot=ginzan-onsen"), JSON.stringify(uploadHrefs));
-        // おすすめの時間の節の月別の表は**建てた HTML に入っている**こと（検索に読ませるため・画面が後から描くのではない）
+        // 日の出と日の入りの節の月別の表は**建てた HTML に入っている**こと（検索に読ませるため・画面が後から描くのではない）
         const lightRows = await page.evaluate(() => document.querySelectorAll("[data-testid='spot-light'] tbody tr").length);
         const rawHtml = fs.readFileSync(path.join(OUT, "spots", "ginzan-onsen.html"), "utf8");
-        check(`[${eng}] ガイド: おすすめの時間の月別の表（12か月・静的な HTML に入っている）`,
-            lightRows === 12 && rawHtml.includes("spot-light") && rawHtml.includes("おすすめの時間") && !rawHtml.includes("光の時刻"), `行=${lightRows}`);
+        check(`[${eng}] ガイド: 日の出と日の入りの月別の表（12か月・静的な HTML に入っている）`,
+            lightRows === 12 && rawHtml.includes("spot-light") && rawHtml.includes("日の出と日の入りの時刻") && !rawHtml.includes("光の時刻"), `行=${lightRows}`);
 
         if (fs.existsSync(path.join(OUT, "map.html"))) {
             await gotoSettled(page, `http://localhost:${PORT}/map`);

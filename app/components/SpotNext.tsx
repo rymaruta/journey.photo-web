@@ -2,65 +2,29 @@
 
 // app/components/SpotNext.tsx
 //
-// **撮影スポット詳細の「次へ」**（2026-11-09 owner「任せる」・デザイナーの提案書の案C）。
-// 検索から入った人（入口の約52%）は1頁だけ見て帰りやすい。いま約5,300px 下にある「同じ県の一覧・近く・季節の一覧」と
-// アプリの案内の札を、頁の上の方へ引き上げる（2026-12-02 から、説明と「みんなの写真」のすぐ下）。
-// 一覧のチップは2行で畳み、残りは「ほかの一覧 ›」で開く（`FoldedTopics`・2026-12-02 判断）。
+// **観光スポットの頁の「次に行く所」**: アプリの札（`SpotAppCard`）と、この観光スポットが載っている一覧（`SpotTopics`）、
+// 県や国の一覧へのリンク（`AreaAllLink`）。2026-11-09（owner「任せる」・入口の案C）から1つの段にまとめていたのを、
+// 2026-12-26（板 Spot_detail 8）でほどいた。経路はアクセスの段へ、県の一覧へのリンクはその一覧の下へ移し、
+// 「近くの観光スポット」へ飛ぶだけの行は外した。よその頁へのリンクの数は変えていない。
 //
-// - **リンクを増やさない・節を複製しない。** 一覧（県・国）への「すべて見る」と「この撮影スポットが載っている一覧」
-//   （国・テーマ・季節）は、元の置き場（右の柱）から**ここへ移した**。「近くの撮影スポット」は絵つきの行を右の柱に残し、
-//   ここからはその節へ飛ぶだけ（頁内のリンク・新しい URL は増えない）。
-// - **最初の HTML の文字リンク**（`next/link`・先読みなし）。ボタンにしない。
-// - 押せる面は高さ 44px 以上。本文系の字は 12px 以上。真鍮は合図だけ（札の眉）で、リンクは白（合図ではなく道）。
-// - 数える: `nav_click`（area=spot_next・dest=area/nearby/topic）。アプリの札は `app_store_click`（App Store へは placement=spot_detail、
-//   iPhone の「アプリで開く」は spot_open_app）。
-// - **アプリの札は、この頁の強みを言う**（2026-11-29 判断・集客の計画の案4）。作例のある頁は「作例を重ねて撮るカメラ」
-//   （アプリの観光スポットの画面から開ける・無料。アプリは作例が1枚以上あるときだけ入口を出す＝`ComposeGuide.showsEntry`）。
+// - **最初の HTML の文字リンク**（先読みなし）。ボタンにしない。押せる面は高さ 44px 以上
+// - 数える: `nav_click`（area=spot_next・dest=area/topic）。アプリの札は `app_store_click`（App Store へは placement=spot_detail、
+//   iPhone の「アプリで開く」は spot_open_app）
+// - **アプリの札は、この頁の強みを言う**（2026-11-29 判断・集客の計画の案4）。Commons などの写真のある頁は「写真を重ねて撮るカメラ」
+//   （アプリの観光スポットの画面から開ける・無料。アプリは写真が1枚以上あるときだけ入口を出す＝`ComposeGuide.showsEntry`）。
 //   iPhone で見ている人のボタンは「アプリで開く」（この観光スポットの画面がアプリで開く。入っていなければ App Store）。
-//   頁の上の「アプリで保存」は外した（同じ行き先のボタンが2つ並ぶため・2026-11-29 判断・`openInApp.ts`）。
-//   作例の絵は札に載せない（載せると作者とライセンスの表示が札にも要る。上の写真の列が表示を持つ）
+//   写真は札に載せない（載せると作者とライセンスの表示が札にも要る。上の写真の列が表示を持つ）
+// - 札のボタンは**線**。この頁の主の操作は「行きたい場所に入れる」1つ
 
 import React from "react";
-import Link from "next/link";
-import { ChevronRightIcon, ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
-import { SectionTitle } from "./SectionHead";
+import { Head, LG_CARD, QUIET_LINK, TEXT_LINK } from "./SpotParts";
 import AppInstallCard, { type AppCardCopy } from "./AppInstallCard";
 import { useAppOpenHref } from "./openInApp";
 import TrackedLink from "./TrackedLink";
-import { track } from "../../lib/utils/analytics";
 
-export type SpotNextProps = {
-    isJa: boolean;
-    /** この観光スポットの slug（アプリで開く先） */
-    slug: string;
-    /** 作例が1枚以上あるか（あればアプリの札が「作例を重ねて撮る」を言う） */
-    hasSamples: boolean;
-    /** 県（国内）または国（海外）の一覧の行き先と、その名前。無ければ行を出さない */
-    list: { href: string; name: string; nameEn: string } | null;
-    /** 「近くの撮影スポット」の節があるか（あれば、その節へ飛ぶ行を出す） */
-    hasNearby: boolean;
-    /**
-     * 経路（Google マップ・`directionsUrl`）。座標が無ければ null（行を出さない）。
-     * 2026-12-21（最高の案「新しい案」6・ひゃんさん「まかせる」）: 写真の頁とアプリの観光スポットの画面には「経路」があるのに、
-     * 観光スポットの頁には無かった（「地図で見る」はサイトの撮影地マップ）
-     */
-    directionsHref?: string | null;
-    /**
-     * アクセス、時間と料金の節の ID。無ければ null（行を出さない）。スマホでは右の柱が本文の後ろに来て、
-     * 行き方と料金が頁の終わり近くに沈んでいた（同じ 2026-12-21）
-     */
-    accessId?: string | null;
-    topics: Array<{ href: string; label: string; labelEn?: string; count: number }>;
-};
-
-/** 近くの節（`SpotGuideClient` の `Head id`）の ID。ここと節の ID が食い違うと行が空振りする（試験で見張る） */
-export const NEARBY_SECTION_ID = "spot-nearby";
-/** アクセスの節（`SpotGuideClient` の `Head id`）の ID。「アクセス、時間と料金」の行の行き先（2026-12-21） */
-export const ACCESS_SECTION_ID = "spot-access";
-
-const ROW = "flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-line text-white hover:text-white/80 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-const ROW_STYLE: React.CSSProperties = { fontSize: "15px", lineHeight: "22px", touchAction: "manipulation" };
+export type SpotTopic = { href: string; label: string; labelEn?: string; count: number };
 
 /** 作例のある頁のアプリの札の文（アプリの「構図を重ねて撮る」のカメラ） */
 export const CAMERA_COPY: Record<"ja" | "en", AppCardCopy> = {
@@ -78,69 +42,35 @@ export const CAMERA_COPY: Record<"ja" | "en", AppCardCopy> = {
     },
 };
 
-export default function SpotNext({ isJa, slug, hasSamples, list, hasNearby, topics, directionsHref = null, accessId = null }: SpotNextProps) {
-    const hasRows = !!list || hasNearby || !!directionsHref || !!accessId;
+/** アプリの札。`hasSamples` は Commons などの写真があるか（あれば「写真を重ねて撮る」を言う） */
+export function SpotAppCard({ slug, hasSamples, isJa, className = "" }: { slug: string; hasSamples: boolean; isJa: boolean; className?: string }) {
     // iPhone で見ているときだけ（それ以外は App Store の頁へ）。アプリが入っていない人が開いた頁は App Store へ移す
     // （移すのは全部の頁に出る `AppOpenFallback`・2026-12-16）
     const openHref = useAppOpenHref(slug);
     return (
-        <section aria-label={isJa ? "次に見る" : "Next"} data-testid="spot-next" className="max-w-3xl pt-5 pb-6 border-b border-line">
-            {(hasRows || topics.length > 0) && (
-                <nav aria-label={isJa ? "観光スポットの一覧" : "Photo spot lists"}>
-                    {hasRows && (
-                        <ul className="m-0 p-0" style={{ listStyle: "none" }}>
-                            {directionsHref && (
-                                <li>
-                                    {/* 外へ出る行（Google マップの経路・出発地は現在地）。印は ↗ で、読み上げの名前も外へ出ると言う。
-                                        新しい計測は承認が要るので、この行と下の頁内の行は数えない（`NAV_DESTS` を増やさない） */}
-                                    <a href={directionsHref} target="_blank" rel="noopener noreferrer" className={ROW} style={ROW_STYLE}
-                                       data-testid="spot-next-directions"
-                                       aria-label={isJa ? "ここへの経路（Google マップ）" : "Directions here (Google Maps)"}>
-                                        <span>{isJa ? "ここへの経路" : "Directions here"}</span>
-                                        <ArrowTopRightOnSquareIcon aria-hidden="true" className="shrink-0 text-text-2" style={{ width: 14, height: 14, strokeWidth: 2 }} />
-                                    </a>
-                                </li>
-                            )}
-                            {accessId && (
-                                <li>
-                                    {/* 頁内の移動（同じ頁のアクセス、時間と料金へ）。新しい URL は増えない */}
-                                    <Link href={`#${accessId}`} prefetch={false} className={ROW} style={ROW_STYLE} data-testid="spot-next-access">
-                                        <span>{isJa ? "アクセス、時間と料金" : "Getting there, hours and fees"}</span>
-                                        <ChevronRightIcon aria-hidden="true" className="shrink-0 text-text-2" style={{ width: 14, height: 14, strokeWidth: 2 }} />
-                                    </Link>
-                                </li>
-                            )}
-                            {list && (
-                                <li>
-                                    <TrackedLink href={list.href} navArea="spot_next" navDest="area" className={ROW} style={ROW_STYLE} data-testid="spot-next-list">
-                                        <span>{isJa ? `${list.name}の観光スポットをすべて見る` : `See all spots in ${list.nameEn}`}</span>
-                                        <ChevronRightIcon aria-hidden="true" className="shrink-0 text-text-2" style={{ width: 14, height: 14, strokeWidth: 2 }} />
-                                    </TrackedLink>
-                                </li>
-                            )}
-                            {hasNearby && (
-                                <li>
-                                    {/* 頁内の移動（同じ頁の「近くの撮影スポット」へ）。新しい URL は増えない */}
-                                    <Link href={`#${NEARBY_SECTION_ID}`} prefetch={false} className={ROW} style={ROW_STYLE} data-testid="spot-next-nearby"
-                                       onClick={() => track("nav_click", { area: "spot_next", dest: "nearby" })}>
-                                        <span>{isJa ? "近くの観光スポット" : "Nearby spots"}</span>
-                                        <ChevronRightIcon aria-hidden="true" className="shrink-0 text-text-2" style={{ width: 14, height: 14, strokeWidth: 2 }} />
-                                    </Link>
-                                </li>
-                            )}
-                        </ul>
-                    )}
-                    {topics.length > 0 && (
-                        <div className={hasRows ? "mt-4" : ""} data-testid="spot-topics">
-                            <SectionTitle id="spot-topics">{isJa ? "この観光スポットが載っている一覧" : "Lists with this spot"}</SectionTitle>
-                            <FoldedTopics topics={topics} isJa={isJa} />
-                        </div>
-                    )}
-                </nav>
-            )}
-            <AppInstallCard placement="spot_detail" className={hasRows || topics.length > 0 ? "mt-5" : ""}
-                copy={hasSamples ? CAMERA_COPY[isJa ? "ja" : "en"] : undefined}
-                openHref={openHref || undefined} openLabel={isJa ? "アプリで開く" : "Open in the app"} openPlacement="spot_open_app" />
+        <AppInstallCard placement="spot_detail" quiet className={className}
+            copy={hasSamples ? CAMERA_COPY[isJa ? "ja" : "en"] : undefined}
+            openHref={openHref || undefined} openLabel={isJa ? "アプリで開く" : "Open in the app"} openPlacement="spot_open_app" />
+    );
+}
+
+/** 県（国内）か国（海外）の一覧へ。一覧の行のすぐ下に置く */
+export function AreaAllLink({ list, isJa }: { list: { href: string; name: string; nameEn: string }; isJa: boolean }) {
+    return (
+        <TrackedLink href={list.href} navArea="spot_next" navDest="area" className={TEXT_LINK} data-testid="spot-next-list">
+            {isJa ? `${list.name}の観光スポットをすべて見る` : `See all spots in ${list.nameEn}`}
+            <ChevronRightIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
+        </TrackedLink>
+    );
+}
+
+/** この観光スポットが載っている一覧（国・テーマ・季節）。PC は右の列の札 */
+export function SpotTopics({ topics, isJa, className = "" }: { topics: SpotTopic[]; isJa: boolean; className?: string }) {
+    if (topics.length === 0) return null;
+    return (
+        <section className={`${LG_CARD} ${className}`} aria-labelledby="spot-topics" data-testid="spot-topics">
+            <Head id="spot-topics" eyebrow={isJa ? "同じ地域と季節" : "SAME AREA AND SEASON"}>{isJa ? "この観光スポットが載っている一覧" : "Lists with this spot"}</Head>
+            <FoldedTopics topics={topics} isJa={isJa} />
         </section>
     );
 }
@@ -154,7 +84,7 @@ const HIT_SLACK = 5;
 
 /**
  * **「この観光スポットが載っている一覧」のチップを2行で畳む**（2026-12-02 判断・案の模型の「4 Web の観光スポットの頁」）。
- * 多い頁では7行ほど縦に並び、本文が下へ押し出されていた。2行を超えた分は「ほかの一覧 ›」で開く。
+ * 多い頁では7行ほど縦に並び、本文が下へ押し出されていた。2行を超えた分は「ほかの一覧」で開く。
  *
  * - **リンクは全部 HTML に残す**（検索の入口を減らさない）。畳んだ分は見えなくするだけ（`visibility: hidden`＝
  *   読み上げとキーの止まり先からも外れる）。3行目より後かは、水和のあとに実際の位置で測る（幅で行数が変わる）
@@ -164,7 +94,7 @@ const HIT_SLACK = 5;
  *   （見えている所は動かない・PC で残っていた見えない空白をなくす）
  * - 開いたら、最初に見えるようになったチップへキーの止まり先を移す（押したボタンは消える）
  */
-function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa: boolean }) {
+function FoldedTopics({ topics, isJa }: { topics: SpotTopic[]; isJa: boolean }) {
     const list = React.useRef<HTMLUListElement | null>(null);
     const [open, setOpen] = React.useState(false);
     /** 3行目の最初のチップの番号。null はまだ測っていない、-1 は2行に収まった */
@@ -225,10 +155,10 @@ function FoldedTopics({ topics, isJa }: { topics: SpotNextProps["topics"]; isJa:
             {reserve && (
                 <button ref={more} type="button" onClick={expand} aria-expanded={false} aria-controls="spot-topics-list" data-testid="spot-topics-more"
                         aria-hidden={showMore ? undefined : true} tabIndex={showMore ? undefined : -1}
-                        className={`${showMore ? "" : "invisible"} mt-1 inline-flex items-center gap-1 min-h-[44px] text-text-2 hover:text-white transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded`}
-                        style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}>
+                        className={`${showMore ? "" : "invisible"} mt-1 ${QUIET_LINK}`}
+                        style={{ touchAction: "manipulation" }}>
                     {isJa ? "ほかの一覧" : "More lists"}
-                    <ChevronRightIcon aria-hidden="true" style={{ width: 12, height: 12, strokeWidth: 2 }} />
+                    <ChevronDownIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
                 </button>
             )}
         </>

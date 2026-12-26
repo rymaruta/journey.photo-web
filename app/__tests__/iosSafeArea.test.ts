@@ -96,7 +96,7 @@ describe("横向きの iPhone", () => {
             expect(code(f), f).not.toContain("lg:top-[88px]");
         }
         // ホームの柱（2026-12-02 札 journey.photo-ios#796）は切り替えの行をまたがない（行は真ん中の列の中）ので、見出しの下 16 に留まる
-        for (const f of [...home, "app/components/SpotGuideClient.tsx", "app/user/upload/page.tsx"]) {
+        for (const f of [...home, "app/user/upload/page.tsx"]) {
             expect(code(f), f).toContain("lg:top-[calc(var(--header-h)_+_16px)]");
         }
         // 上端を安全領域ぶん下げたら、高さの上限も同じ変数から引く。
@@ -106,10 +106,14 @@ describe("横向きの iPhone", () => {
         }
         // 下部タブは実寸の変数（safe-area 込み）で引く。決め打ちの数だと
         // タブの形が変わったときに柱の下端が潜る（カプセル化で 4px 潜った）
-        expect(code("app/components/SpotGuideClient.tsx")).toContain("lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)]");
         for (const f of ["app/components/home/GuestHome.tsx", "app/components/home/MemberHome.tsx"]) {
             expect(code(f), f).toContain("lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)]");
         }
+    });
+
+    // 2026-12-26（板 Spot_detail）: 観光スポットの頁の右の列は貼り付けない（札の中だけが動く形をやめた）。貼り付けるなら上の決まりに戻す
+    it("観光スポットの頁の右の列は貼り付けず、中だけで動かない", () => {
+        expect(code("app/components/SpotGuideClient.tsx")).not.toMatch(/sticky|overflow-y-auto|max-h-\[calc/);
     });
 
     it("ヘッダーの地は本文の左右の余白を打ち消して端まで届く", () => {

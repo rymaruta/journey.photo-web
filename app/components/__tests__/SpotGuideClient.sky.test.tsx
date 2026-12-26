@@ -98,7 +98,7 @@ describe("座標から計算した撮影の事実", () => {
             expect(d.tagName).toBe("DETAILS");
             expect(d.open, `${calc} が最初から開いている`).toBe(false);
             expect(screen.getByTestId(inner).contains(d)).toBe(true);
-            expect(d.querySelector("summary")!.className).toContain("min-h-[44px]");
+            expect(d.querySelector("summary")!.className).toContain("min-h-[56px]");
         }
         const light = screen.getByTestId("spot-light-calc");
         expect(light.querySelectorAll("tbody tr")).toHaveLength(12);

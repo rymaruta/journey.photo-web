@@ -79,8 +79,8 @@ describe("作例（Wikimedia Commons より）", () => {
     it("🔴 1枚ごとに作者・ライセンス（文面へ）・出典（Commons のページへ）が出る。頭に「作例」の札は付けない（2026-12-05）", () => {
         view(SAMPLES);
         const [capA, capB] = credits();
-        expect(capA.textContent).toBe("Kinkaku-ji 金閣寺 / 写真: Romain Pontida / CC BY-SA 2.0 / Wikimedia Commons");
-        expect(capA.parentElement!.textContent).toBe("Kinkaku-ji 金閣寺 / 写真: Romain Pontida / CC BY-SA 2.0 / Wikimedia Commons");
+        expect(capA.textContent).toBe("写真: Romain Pontida「Kinkaku-ji 金閣寺」、CC BY-SA 2.0、Wikimedia Commons");
+        expect(capA.parentElement!.textContent).toBe("写真: Romain Pontida「Kinkaku-ji 金閣寺」、CC BY-SA 2.0、Wikimedia Commons");
         // 題（TASL の T）を出す
         expect(capA.querySelector("cite")?.textContent).toBe("Kinkaku-ji 金閣寺");
         expect(within(capA).getByRole("link", { name: "CC BY-SA 2.0" }).getAttribute("href")).toBe("https://creativecommons.org/licenses/by-sa/2.0");
@@ -88,7 +88,7 @@ describe("作例（Wikimedia Commons より）", () => {
         expect(within(capA).getByRole("link", { name: "Wikimedia Commons" }).getAttribute("href")).toBe("https://commons.wikimedia.org/wiki/File:A.jpg");
 
         // パブリックドメイン（文面の URL が無い）は名前を文字で出し、出典のリンクは必ず出す
-        expect(capB.textContent).toBe("B / 写真: 作者不明 / Public domain / Wikimedia Commons");
+        expect(capB.textContent).toBe("写真: 作者不明「B」、Public domain、Wikimedia Commons");
         expect(capB.querySelector('a[href="https://commons.wikimedia.org/wiki/File:B.jpg"]')).toBeTruthy();
         expect(Array.from(capB.querySelectorAll("a")).map((x) => x.textContent)).toEqual(["Wikimedia Commons"]);
     });
@@ -106,7 +106,7 @@ describe("作例（Wikimedia Commons より）", () => {
         expect(img.getAttribute("alt")).toContain("Romain Pontida");
     });
 
-    it("読み込めなかった1枚は出典ごと外し、全部読めなければ地図の形（箱の高さはそのまま）", () => {
+    it("読み込めなかった1枚は出典ごと外し、全部読めなければそう伝えて、主ボタンを真鍮にする（黒い画面に白いボタンだけを残さない）", () => {
         view(SAMPLES);
         fireEvent.error(heroImgs()[0]);
         expect(heroImgs()).toHaveLength(1);
@@ -114,14 +114,21 @@ describe("作例（Wikimedia Commons より）", () => {
         expect(gone.closest("[data-testid='spot-hero-credit']")!.className).toContain("invisible");
         fireEvent.error(heroImgs()[0]);
         expect(heroImgs()).toHaveLength(0);
-        expect(screen.getByTestId("spot-map-hero")).toBeTruthy();
-        expect(screen.getByTestId("spot-hero-box").className).toContain("aspect-[4/3]");
+        expect(screen.getByTestId("spot-hero-unreadable")).toBeTruthy();
+        const main = () => screen.getByRole("button", { name: "行きたい場所に入れる" }).className;
+        expect(main()).toContain("bg-accent-fill");
+        // 読み直しを始めたら、写真も注記も主ボタンの色も戻る
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        expect(heroImgs()).toHaveLength(2);
+        expect(main()).toContain("bg-primary");
+        expect(screen.getByTestId("spot-samples-note")).toBeTruthy();
     });
 
-    it("作例が無ければ写真の列も注記も出さない（代表写真も無ければ地図の形）", () => {
+    it("作例が無ければ写真の列も注記も出さない（代表写真も無ければ写真の箱ごと出さず、名前から始める）", () => {
         view([]);
         expect(screen.queryByTestId("spot-samples-note")).toBeNull();
-        expect(screen.getByTestId("spot-map-hero")).toBeTruthy();
+        expect(screen.queryByTestId("spot-hero")).toBeNull();
+        expect(screen.queryByTestId("spot-hero-unreadable")).toBeNull();
         cleanup();
         view(undefined);
         expect(screen.queryByTestId("spot-samples-note")).toBeNull();
@@ -151,7 +158,7 @@ describe("作例の出どころ: Flickr（2026-10-04）", () => {
     it("出典の最後は Flickr で、リンク先は写真のページ（Flickr の決まり）", () => {
         view([SAMPLES[0], FLICKR]);
         const caps = credits();
-        expect(caps[1].textContent).toBe("Kinkaku-ji in autumn / 写真: Taro Example / CC BY 2.0 / Flickr");
+        expect(caps[1].textContent).toBe("写真: Taro Example「Kinkaku-ji in autumn」、CC BY 2.0、Flickr");
         // 2枚目の出典は見えない（今の1枚ではない）ので、読み上げの木ではなく HTML で見る
         const links = Array.from(caps[1].querySelectorAll("a")).map((x) => [x.textContent, x.getAttribute("href")]);
         expect(links).toEqual([["CC BY 2.0", FLICKR.licenseUrl], ["Flickr", FLICKR.sourceUrl]]);
@@ -191,11 +198,11 @@ describe("作例: サイトに置いた写真（環境省・県の観光協会�
     it("🔴 規約が求める出典の文をそのまま出す（「写真: 作者」の代わり）・規約の名前は文面へ・提供元は写真のページへ", () => {
         view([ENV, PREF]);
         const caps = credits();
-        expect(caps[0].textContent).toBe("タデ原 / 出典：「タデ原の写真」（環境省） / PDL1.0 / 環境省");
+        expect(caps[0].textContent).toBe("出典：「タデ原の写真」（環境省）「タデ原」、PDL1.0、環境省");
         expect(within(caps[0]).getByRole("link", { name: "PDL1.0" }).getAttribute("href")).toBe(ENV.licenseUrl);
         expect(within(caps[0]).getByRole("link", { name: "環境省" }).getAttribute("href")).toBe(ENV.sourceUrl);
         // 縮小した1枚は加工の表記が最後に付く
-        expect(caps[1].textContent).toBe("芥屋大門 / 写真提供：福岡県観光連盟 / クロスロードふくおか フォトダウンロード利用規約 / 福岡県観光連盟 / journey.photo が縮小して掲載");
+        expect(caps[1].textContent).toBe("写真提供：福岡県観光連盟「芥屋大門」、クロスロードふくおか フォトダウンロード利用規約、福岡県観光連盟、journey.photo が縮小して掲載");
     });
 
     it("注記は提供元を名乗り、「自由なライセンス」と言わない（規約に従って掲載と書く）", () => {

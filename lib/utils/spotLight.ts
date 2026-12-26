@@ -237,35 +237,16 @@ export function lightBlocksFor(ymd: string, coords: { lat: number; lng: number }
 
 /** 撮影ガイドの時間帯の並び（アプリの `SpotBodyText.timeOrder` と同じ） */
 export const TIME_ORDER = ["dawn", "morning", "day", "goldenHour", "dusk", "night"] as const;
-/** 朝の段に並べる時間帯（夜明け・朝） */
-export const MORNING_TIMES: readonly string[] = ["dawn", "morning"];
-/** 夕の段に並べる時間帯（夕方の斜光・日没後） */
-export const EVENING_TIMES: readonly string[] = ["goldenHour", "dusk"];
 
 type TimeOfDay = { time: string; text: string };
 
 /** 決まった順に並べる（同じ時間帯どうしは元の順）。知らない時間帯は後ろ */
-function ordered<T extends TimeOfDay>(list: readonly T[]): T[] {
+export function orderedTimes<T extends TimeOfDay>(list: readonly T[]): T[] {
     const rank = (t: string) => {
         const i = (TIME_ORDER as readonly string[]).indexOf(t);
         return i < 0 ? TIME_ORDER.length : i;
     };
     return list.map((v, i) => ({ v, i })).sort((a, b) => rank(a.v.time) - rank(b.v.time) || a.i - b.i).map((x) => x.v);
-}
-
-/** 台帳の `timeOfDayGuide` を朝・夕に分ける */
-export function splitGuides<T extends TimeOfDay>(list: readonly T[]): { morning: T[]; evening: T[] } {
-    const o = ordered(list);
-    return { morning: o.filter((t) => MORNING_TIMES.includes(t.time)), evening: o.filter((t) => EVENING_TIMES.includes(t.time)) };
-}
-
-/**
- * 撮影ガイドの「時間帯」に出す文。光の時刻の節を出すときは、そちらに並べたぶんを除いた残り（日中・夜）。
- * 節を出さないときは全部（並びは台帳のまま＝これまでの画面を変えない）
- */
-export function guideTimes<T extends TimeOfDay>(list: readonly T[], lightShown: boolean): T[] {
-    if (!lightShown) return [...list];
-    return list.filter((t) => !MORNING_TIMES.includes(t.time) && !EVENING_TIMES.includes(t.time));
 }
 
 /** 節の下の注記（アプリの `SpotLight.note` と同じ文） */
