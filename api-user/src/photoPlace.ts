@@ -7,6 +7,7 @@
  *     → 200 { candidates: [{ name, nameEn, area, country, confidence: "high"|"mid" }], remaining: { day, month } }
  *           候補は自信の順に8つまで。分からなければ空。AI が答えられなかった回も空
  *     → 400 { code: "bad_request" | "bad_image" }  → 429 { code: "limit", reason: "day"|"month"|"userCost"|"global", quota }
+ *     → 503 { code: "ai_busy" }（AI が処理しなかった。混雑、停止、権限。枚数は減らない）
  *     → 401・410（退会）は `tripAi.ts` と同じ
  *
  * - 上限は 1日20枚、月100枚（無料も Pro も同じ・同日 owner「１日マックス20枚月100枚がいい」）。無料の人も使える
@@ -14,7 +15,7 @@
  *   呼ぶ前に多めに取り、呼んだあとで実際の量に直す
  * - **AI を呼んだ回は、答えが空でも、画像のせいで落ちても、時間切れでも1枚と数える。** 戻すと、必ず落ちる画像を
  *   送り続けて上限をすり抜けられる。使った量が分からないので、先に取った額をそのまま残す。
- *   AI が処理していないと分かる失敗（`NOT_PROCESSED`）だけは、額も枚数も戻す（答えは同じ 200 の空）
+ *   AI が処理していないと分かる失敗（`NOT_PROCESSED`）だけは、額も枚数も戻し、503（`ai_busy`）で答える（アプリが「見せたが無かった」と覚えて、二度と見せなくなるのを防ぐ）
  * - 🔴 写真も答えも残さない。表に書くのは数と額だけ、記録に出すのも数だけ。例外は種類の名前だけを出す（文は出さない。中身が混じりうる）
  * - 🔴 位置、題、説明、名前は受け取らない（`image` と `lang` のほかの欄は読まない）
  */
@@ -92,9 +93,11 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         }
         console.log(JSON.stringify({ ...log, cost: spent, ms: Date.now() - now, candidates: candidates.length }));
         if (processed) await settleUse(userId, "photo", now, got.cost, spent);
-        else await releaseUse(userId, "photo", now, got.cost);
-        const back = processed ? 0 : 1;
-        return json(200, { candidates, remaining: { day: quota.day.remaining + back, month: quota.month.remaining + back } }, NO_STORE_ANYWHERE);
+        else {
+            await releaseUse(userId, "photo", now, got.cost);
+            return jsonError(503, "いま混み合っています。時間をおいてお試しください", "ai_busy");
+        }
+        return json(200, { candidates, remaining: { day: quota.day.remaining, month: quota.month.remaining } }, NO_STORE_ANYWHERE);
     } catch (e) {
         console.error("photoPlace: 失敗しました", (e as Error)?.name);
         return jsonError(500, "うまくいきませんでした。もう一度お試しください");
