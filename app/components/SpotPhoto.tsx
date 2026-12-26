@@ -23,7 +23,7 @@ import { spotCardSrcSet } from "@/lib/utils/spotThumbPath";
  * **`sizes`（札の幅）と `cell`（札の 幅 ÷ 高さ）を必ず渡す**（2026-12-26 owner「写真の解像度が低くなりすぎてる気がする」）。
  * 小さい版は短い辺 240px で、2倍・3倍の細かさの画面では引き伸ばしになっていた。渡すと、ブラウザが札用の版
  * （短い辺 480px）と選び分ける。札用の版はビルドが作る物でコミットしていないので、**読めなければ小さい版に戻してから**、
- * それも駄目なら `onFail`（作れなかった1枚のために写真ごと消さない）
+ * それも駄目なら `onFail`（作れなかった1枚や、AVIF を読めない古いブラウザのために写真ごと消さない）
  */
 export default function SpotPhoto({ src, sizes, cell, onFail, alt = "", className = "absolute inset-0 w-full h-full object-cover" }: {
     src: string; sizes: string; cell: number; onFail: () => void; alt?: string; className?: string;

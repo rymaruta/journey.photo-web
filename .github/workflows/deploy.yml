@@ -432,19 +432,35 @@ jobs:
           # サイトマップが両方を載せてインデックスが割れる。
           PUBLIC_BASE_URL: ${{ needs.config.outputs.siteUrl }}
 
-      # 観光スポットの写真の札用の版（約1万枚・約480MB・コミットしない）を前の回から持ち越す。
-      # 作り直しは約3〜5分かかるので、毎回作らない。元が変わった分は `scripts/spot-thumbs.mjs` が
-      # SHA-1 の控えを見て作り直すので、古いキャッシュから始めてよい（`restore-keys`）。
-      # 無くても落ちない（ビルドが全部作るだけ）
+      # 観光スポットの写真の札用の版（約1万枚・約340MB・コミットしない）を前の回から持ち越す。
+      # 全部作ると数分かかるので、毎回作らない。元の写真・大きさ・品質が変わった分は `scripts/spot-thumbs.mjs` が
+      # 控えを見て作り直すので、古いキャッシュから始めてよい（`restore-keys`）。無くても落ちない（全部作るだけ）。
+      # 作るのと保存はビルドの前——後ろの段（ビルド・スモーク・S3）で落ちた回も、次の回が作り直さずに済む
       - name: Restore spot card images
-        uses: actions/cache@v4
+        id: spot-cards
+        uses: actions/cache/restore@v4
         continue-on-error: true
         with:
           path: |
             public/images/spots/card
             scripts/spot-cards.manifest.json
-          key: spot-cards-v1-${{ hashFiles('scripts/spot-thumbs.manifest.json', 'scripts/spot-thumbs.mjs') }}
-          restore-keys: spot-cards-v1-
+          key: spot-cards-${{ hashFiles('scripts/spot-thumbs.manifest.json', 'scripts/spot-thumbs.mjs') }}
+          restore-keys: spot-cards-
+
+      - name: Make spot card images
+        if: steps.spot-cards.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: node scripts/spot-thumbs.mjs
+
+      - name: Save spot card images
+        if: steps.spot-cards.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            public/images/spots/card
+            scripts/spot-cards.manifest.json
+          key: ${{ steps.spot-cards.outputs.cache-primary-key }}
 
       - name: Build
         run: npm run build

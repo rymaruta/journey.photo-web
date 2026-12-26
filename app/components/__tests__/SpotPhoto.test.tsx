@@ -7,7 +7,7 @@ import { CARD_DIR_NAME, CARD_SHORT_SIDE, THUMB_SHORT_SIDE } from "../../../scrip
 
 /** 2026-12-26 owner「写真の解像度が低くなりすぎてる気がする」。札は短い辺 240 と 480 の版を出し分ける */
 const THUMB = "/images/spots/thumb/himeji-castle.jpg";
-const CARD = "/images/spots/card/himeji-castle.jpg";
+const CARD = "/images/spots/card/himeji-castle.avif";
 
 describe("spotCardSrcSet", () => {
     it("申告する幅は、札を埋めるのに効く幅（正方形は短い辺・縦長は短い辺より小さく・横長は 4/3 倍まで）", () => {

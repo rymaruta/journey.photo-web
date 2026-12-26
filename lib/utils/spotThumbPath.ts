@@ -33,5 +33,5 @@ export function spotCardSrcSet(src: string, cell: number): string | undefined {
     const name = src.startsWith(`${SPOT_ROW_THUMB_DIR}/`) ? src.slice(SPOT_ROW_THUMB_DIR.length + 1) : "";
     if (!name) return undefined;
     const w = (short: number) => Math.round(short * Math.min(cell, 4 / 3));
-    return `${src} ${w(SPOT_THUMB_SHORT)}w, ${SPOT_CARD_DIR}/${name} ${w(SPOT_CARD_SHORT)}w`;
+    return `${src} ${w(SPOT_THUMB_SHORT)}w, ${SPOT_CARD_DIR}/${name.replace(/\.jpg$/, ".avif")} ${w(SPOT_CARD_SHORT)}w`;
 }

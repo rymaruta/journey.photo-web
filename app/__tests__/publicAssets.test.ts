@@ -108,7 +108,7 @@ function jpgNames(): Set<string> {
  * 消し忘れても、ここで本番の反映（Run tests）を止めない。元の写真はこれまでどおり見る
  */
 function isDerivedThumb(file: string): boolean {
-    return /^images\/spots\/(thumb|card)\/[^/]+\.jpg$/.test(file);
+    return /^images\/spots\/(thumb\/[^/]+\.jpg|card\/[^/]+\.avif)$/.test(file);
 }
 
 /**

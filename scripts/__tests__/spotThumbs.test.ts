@@ -91,10 +91,17 @@ describe("置き場を揃える", () => {
         const src = tmpDir();
         fs.writeFileSync(path.join(src, "a.jpg"), await photoLike(960, 640));
         const dir = path.join(src, "card");
-        const r = await syncSpotThumbs({ srcDir: src, thumbDir: dir, short: 480, quality: 72 });
+        const r = await syncSpotThumbs({ srcDir: src, thumbDir: dir, short: 480, quality: 50, format: "avif" });
         expect(r.created).toEqual(["a.jpg"]);
-        const meta = await sharp(path.join(dir, "a.jpg")).metadata();
+        const meta = await sharp(path.join(dir, "a.avif")).metadata();
         expect([meta.width, meta.height]).toEqual([720, 480]);
+        // 大きさか品質を変えたら、元が同じでも作り直す（キャッシュが古い版を持ち越しても直る）
+        const same = { srcDir: src, thumbDir: dir, short: 480, quality: 50, format: "avif" };
+        expect((await syncSpotThumbs(same)).created).toEqual([]);
+        expect((await syncSpotThumbs({ ...same, quality: 45 })).created).toEqual(["a.jpg"]);
+        // 元を消したら、札用の版も消す
+        fs.rmSync(path.join(src, "a.jpg"));
+        expect((await syncSpotThumbs(same)).removed).toEqual(["a.avif"]);
         expect(fs.existsSync(path.join(src, "thumb"))).toBe(false);
     });
 
@@ -221,7 +228,7 @@ describe("コミット済みの public/images/spots/thumb/", () => {
         // 上限は 180 秒。再起動の直後はディスクから約2万枚を読むので、並べても 80 秒かかった（温まれば 14 秒）
     }, 180_000);
 
-    it("札用の版と控えはコミットしない（約480MB・ビルドが作る）", () => {
+    it("札用の版と控えはコミットしない（約340MB・ビルドが作る）", () => {
         const ignore = fs.readFileSync(path.join(__dirname, "..", "..", ".gitignore"), "utf8").split("\n");
         expect(ignore).toContain("/public/images/spots/card/");
         expect(ignore).toContain("/scripts/spot-cards.manifest.json");

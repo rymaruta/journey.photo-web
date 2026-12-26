@@ -429,16 +429,19 @@ async function main() {
                 names["#extraImages"] = "extraImages";
                 values[":prevExtraImages"] = item.extraImages;
             }
-            const cond = fields.extraImages !== undefined
-                ? "attribute_exists(id) AND #extraImages = :prevExtraImages"
-                : "attribute_exists(id)";
+            // **表紙も同じ。** 読んでから書くまでに本人が写真を差し替えると、古い写真から作った版が新しい行に入り、
+            // 「もう持っている」ので二度と作り直されない（端末によって古い写真が出続ける）。`src` が同じときだけ書く
+            names["#src"] = "src";
+            values[":prevSrc"] = item.src;
+            const cond = "attribute_exists(id) AND #src = :prevSrc"
+                + (fields.extraImages !== undefined ? " AND #extraImages = :prevExtraImages" : "");
             await ddb.send(new UpdateCommand({
                 TableName: TABLE,
                 Key: { id: item.id },
                 UpdateExpression: "SET " + sets.join(", "),
                 // 削除済み写真への復活書き込みを防ぐ
                 ConditionExpression: cond,
-                ExpressionAttributeNames: Object.keys(names).length ? names : undefined,
+                ExpressionAttributeNames: names,
                 ExpressionAttributeValues: values,
             }));
 
