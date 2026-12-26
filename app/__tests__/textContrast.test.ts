@@ -176,7 +176,7 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     ["app/components/CommentSection.tsx", "{relativeTime(c.t, locale)}", "コメントの時刻"],
     ["app/components/CommentSection.tsx", "{c.name}", "コメントした人の名前"],
     ["app/components/HeaderNav.tsx", 'navLabels.account || "Account"', "メニューの見出し"],
-    ["app/components/GalleryModal/ModalKeyboardHelp.tsx", "下スワイプで閉じる", "拡大表示の操作の案内"],
+    ["app/components/GalleryModal/ModalKeyboardHelp.tsx", "下へなぞると閉じます", "拡大表示の操作の案内"],
     ["app/NotFoundClient.tsx", ">404<", "404 の見出し", true],
     ["app/components/MusicCard.tsx", "{label}{songs.length > 1", "BGM のラベル"],
     ["app/components/ConfirmSheet.tsx", "whitespace-pre-line", "確認の窓の本文（削除、保存せずに離れる）"],

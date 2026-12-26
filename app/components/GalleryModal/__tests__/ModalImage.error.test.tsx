@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-// **「画像を読み込めません」の分岐にテストが1本も無かった**（レビュー指摘）。
+// **「写真を読み込めませんでした」の分岐にテストが1本も無かった**（レビュー指摘）。
 // 実装は前からあるが、消しても誰も気づかない状態だった。モーダルは
 // 写真が絶対配置（`absolute inset-0`）なので、失敗すると**真っ黒な枠**に
 // なり、閉じるボタン以外に手がかりが無くなる。
@@ -12,16 +12,25 @@ import ModalImage from "../ModalImage";
 const img = () => document.body.querySelector("img[alt='湖']") as HTMLImageElement | null;
 
 describe("モーダルの画像が取れないとき", () => {
-    it("理由を出し、スピナーは止める", () => {
+    it("理由と「もう一度読み込む」を出し、待っている面は消す", () => {
         render(<ModalImage src="https://cdn/gone.jpg" alt="湖" />);
         expect(img()).not.toBeNull();
 
         fireEvent.error(img()!);
 
-        expect(screen.getByText("画像を読み込めません")).toBeInTheDocument();
+        expect(screen.getByText("写真を読み込めませんでした")).toBeInTheDocument();
         // 取れなかった img を残さない（真っ黒な枠のまま回り続けない）
         expect(img(), "失敗した img を残している").toBeNull();
-        expect(document.body.querySelector(".animate-spin"), "スピナーが回りっぱなし").toBeNull();
+        expect(screen.queryByRole("img", { name: "写真を読み込み中" }), "待っている面が残っている").toBeNull();
+    });
+
+    it("「もう一度読み込む」で、同じ写真を取り直す（以前は閉じて開き直すしかなかった）", () => {
+        render(<ModalImage src="https://cdn/gone.jpg" alt="湖" />);
+        fireEvent.error(img()!);
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        expect(img()).not.toBeNull();
+        expect(screen.queryByText("写真を読み込めませんでした")).toBeNull();
+        expect(screen.getByRole("img", { name: "写真を読み込み中" })).toBeInTheDocument();
     });
 
     // **控えも捨てる。** SW は写真をキャッシュ優先で持っていて寿命が無い
@@ -47,14 +56,14 @@ describe("モーダルの画像が取れないとき", () => {
         expect(deleted).toEqual(["https://cdn/gone.jpg"]);
     });
 
-    // 正常系: 読み込めたらスピナーだけ消える
+    // 正常系: 読み込めたら待っている面だけ消える
     it("読み込めたら何も出さない", () => {
         render(<ModalImage src="https://cdn/ok.jpg" alt="湖" />);
         fireEvent.load(img()!);
 
-        expect(screen.queryByText("画像を読み込めません")).toBeNull();
+        expect(screen.queryByText("写真を読み込めませんでした")).toBeNull();
         expect(img()).not.toBeNull();
-        expect(document.body.querySelector(".animate-spin")).toBeNull();
+        expect(screen.queryByRole("img", { name: "写真を読み込み中" })).toBeNull();
     });
 });
 

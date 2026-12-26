@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-// スマホ（640px 未満）の拡大表示は、枠ごと1本でスクロールする（2026-11-15 owner「文章だけスクロールできて、
+// 拡大表示は、枠ごと1本でスクロールする（PC も 2026-12-26 から）（2026-11-15 owner「文章だけスクロールできて、
 // 写真だけ固定なので見づらい」）。写真は上へ流れ、文章は箱の中ではなく頁として流れる。
 // 実際の高さ・スクロールの量は Playwright で測った（PR 本文）。ここは、それを決めるクラスと分岐を縛る。
 
@@ -45,38 +45,42 @@ function swipeDownOnPhoto() {
     fireEvent.touchEnd(area, { changedTouches: [{ clientX: 100, clientY: 300 }] });
 }
 
-describe("スマホの拡大表示は1本でスクロールする", () => {
-    it("枠がスマホでスクロールし、640px 以上は今までどおり切る", () => {
+describe("拡大表示は1本でスクロールする", () => {
+    // 写真の高さが画面で決まる札なので、文章を別の箱で流すと、低い画面で共有の行に指が届かなくなる（TAP-7）。
+    // 枠だけが流れ、中の物は高さで切らないことを縛る
+    it("流れるのは枠だけ。中に高さで切る箱を作らない（どの高さの画面でも最後の行まで届く）", () => {
         setup();
         const frame = screen.getByTestId("gallery-modal-frame");
-        expect(frame.className).toContain("max-sm:overflow-y-auto");
-        expect(frame.className).toContain("overflow-hidden");
+        expect(frame.className).toMatch(/(^|\s)overflow-y-auto/);
+        expect(frame.className).toContain("overscroll-contain");
+        expect(frame.className, "vh だとツールバーのぶんずれて下が切れる").toContain("100dvh");
+        const inner = [...frame.querySelectorAll<HTMLElement>("*")].filter((e) => !e.closest('[data-testid="gallery-modal-image-area"]'));
+        for (const e of inner) {
+            expect(e.getAttribute("class") ?? "", e.outerHTML.slice(0, 120)).not.toMatch(/max-h-|overflow-y-|overflow-hidden/);
+        }
     });
 
-    it("文章の箱はスマホで高さを縛らず、中でスクロールしない（上限・下限は 640px 以上だけ）", () => {
-        setup();
-        const caption = screen.getByText("一段落目").closest("div.flex-shrink-0") as HTMLElement;
-        expect(caption.style.maxHeight).toBe("");
-        expect(caption.style.minHeight).toBe("");
-        expect(caption.className).not.toMatch(/(^|\s)overflow-y-auto/);
-        expect(caption.className).toContain("sm:overflow-y-auto");
-        expect(caption.className).toContain("sm:max-h-[var(--gm-cap-max)]");
-    });
-
-    it("写真の高さはスマホで縦横比から（640px 以上は 60dvh）", () => {
+    it("写真の高さはスマホで縦横比から、PC は写真の下の行まで収まる高さ", () => {
         setup();
         const area = screen.getByTestId("gallery-modal-image-area");
         expect(area.style.height).toBe("");
         expect(area.style.getPropertyValue("--gm-img-h")).toBe("min(75vw, 80dvh)");
-        expect(area.className).toContain("sm:h-[60dvh]");
+        expect(area.className).toContain("lg:h-[max(260px,calc(100dvh-290px))]");
     });
 
-    it("上の3つ（保存・いいね・閉じる）はスマホで画面に留まる", () => {
+    it("「閉じる」の帯は、どこまで読んでも画面の上に留まる（いいねと保存は写真の下で一緒に流れる）", () => {
         setup();
-        for (const name of ["閉じる", "いいね", "保存"]) {
-            expect(screen.getByRole("button", { name }).className).toContain("max-sm:fixed");
-        }
-        expect(screen.getByRole("button", { name: "前の写真" }).className).not.toContain("max-sm:fixed");
+        const bar = screen.getByTestId("modal-top-bar");
+        expect(bar.className).toMatch(/(^|\s)sticky top-0/);
+        expect(bar.contains(screen.getByRole("button", { name: "閉じる" }))).toBe(true);
+        for (const name of [/^いいねする/, "保存する"]) expect(bar.contains(screen.getByRole("button", { name }))).toBe(false);
+    });
+
+    it("🔴 写真の上にはボタンも字も重ねない", () => {
+        setup();
+        const area = screen.getByTestId("gallery-modal-image-area");
+        expect(area.querySelectorAll("button, a")).toHaveLength(0);
+        expect(area.textContent).toBe("");
     });
 
     it("一番上で写真を下へ払うと閉じる", () => {

@@ -383,7 +383,7 @@ async function runChecks(browser, eng) {
             // `publicImageUrl` を通し忘れる、`<picture>` の組み方を崩す——は
             // **この判定が無い限りスモークを素通りする**。実際このブロックは
             // 「モーダルが開く・URL が残る・閉じる」しか見ておらず、
-            // **中身が「画像を読み込めません」でも全部緑**だった（変異で確認）。
+            // **中身が「写真を読み込めませんでした」でも全部緑**だった（変異で確認）。
             //
             // 見るのは2つだけ:
             //   (a) `ModalImage` の失敗表示（`imageError`）が出ていないこと
@@ -406,19 +406,19 @@ async function runChecks(browser, eng) {
                 while (Date.now() < deadline) {
                     img = dlg.querySelector('[data-e2e="viewer-image"]');
                     if (img?.complete) break;
-                    if ((dlg.textContent ?? "").includes("画像を読み込めません")) break;
+                    if ((dlg.textContent ?? "").includes("写真を読み込めませんでした")) break;
                     await new Promise((r) => setTimeout(r, 150));
                 }
                 return {
                     dialog: true,
-                    errorShown: (dlg.textContent ?? "").includes("画像を読み込めません"),
+                    errorShown: (dlg.textContent ?? "").includes("写真を読み込めませんでした"),
                     found: !!img,
                     complete: img?.complete ?? false,
                     naturalWidth: img?.naturalWidth ?? 0,
                     currentSrc: img?.currentSrc ?? "",
                 };
             });
-            check(`[${eng}] ビューア: 「画像を読み込めません」が出ていない`,
+            check(`[${eng}] ビューア: 「写真を読み込めませんでした」が出ていない`,
                 !viewer.errorShown, viewer.currentSrc);
             check(`[${eng}] ビューア: 原寸の写真が出る`,
                 viewer.found && viewer.complete && viewer.naturalWidth > 0,

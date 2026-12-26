@@ -199,13 +199,13 @@ describe("#32 位置情報を断られたとき（iPhone）", () => {
 });
 
 describe("#50 押せる大きさ（44px）", () => {
-    it("写真モーダルの共有ボタンは幅も 44px", () => {
-        const src = code("app/components/GalleryModal/ModalCaption.tsx");
-        const style = src.slice(src.indexOf("const SHARE_STYLE"), src.indexOf("};", src.indexOf("const SHARE_STYLE")));
-        expect(style).toMatch(/minWidth:\s*"44px"/);
+    it("写真モーダルの字のボタン（閉じる、前後、リンクのコピー、共有）は高さ 44px", () => {
+        const src = code("app/components/GalleryModal/ModalControls.tsx");
+        expect(src).toMatch(/const TEXT_BTN = `[^`]*min-h-\[44px\]/);
     });
-    it("撮影者のリンクは見た目を動かさずに押せる高さを足す", () => {
-        expect(code("app/components/ProfileLink.tsx")).toContain("py-[10px] -my-[10px]");
+    it("写真モーダルの撮影者のリンクは高さ 44px", () => {
+        const src = code("app/components/GalleryModal/ModalCaption.tsx");
+        expect(src).toMatch(/ROUTES\.USER_PROFILE[\s\S]{0,120}min-h-\[44px\]/);
     });
     it("ヘッダーのロゴは押せる高さ 44px", () => {
         expect(code("app/layout.tsx")).toMatch(/href="\/"[\s\S]{0,200}min-h-\[44px\]/);

@@ -1,155 +1,116 @@
 "use client";
 import React from "react";
-import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/solid";
-import { HeartIcon, BookmarkIcon } from "@heroicons/react/24/solid";
-import { HeartIcon as HeartIconOutline, BookmarkIcon as BookmarkIconOutline } from "@heroicons/react/24/outline";
+import {
+    XMarkIcon, ChevronLeftIcon, ChevronRightIcon, HeartIcon, BookmarkIcon, ArrowUpOnSquareIcon, LinkIcon,
+} from "@heroicons/react/24/outline";
+import { HeartIcon as HeartSolid, BookmarkIcon as BookmarkSolid } from "@heroicons/react/24/solid";
+import type { Locale } from "@/lib/data/photos";
+import { shareToTwitter, shareToLine } from "../../../lib/utils/share";
+import { BTN_FILL, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../buttonStyles";
 
-// **操作ラベルは日本語。** ここだけ英語のままだったので、支援技術が
-// 「Previous ボタン」「Next ボタン」と読み上げ、同じ画面の共有ボタン
-// （日本語化済み）と混ざっていた。言語の切り替えは `6d72bfb` で
-// 削除済みで、このアプリは日本語だけを出す。
-
-const BTN_BASE =
-    "absolute rounded-full bg-black/30 ring-1 ring-line hover:bg-black/50 active:scale-95 " +
-    "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 shadow-lg transition z-20";
-
-const BTN_STYLE: React.CSSProperties = {
-    backdropFilter: "blur(8px)",
-    // iOS 17 以前の Safari は接頭辞付きしか読まない。React はインラインの
-    // style に接頭辞を足さない（Tailwind のクラスは足す）ので、自分で書く
-    WebkitBackdropFilter: "blur(8px)",
-    touchAction: "manipulation",
-    WebkitTapHighlightColor: "transparent",
-    minWidth: "44px",
-    minHeight: "44px",
-    padding: "10px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    pointerEvents: "auto",
-};
+const ICON = { width: 20, height: 20, strokeWidth: 1.6 } as const;
+const ICON_SM = { width: 16, height: 16, strokeWidth: 1.6 } as const;
+const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+/** 字のボタン（当たり 44） */
+const TEXT_BTN = `inline-flex items-center gap-1 min-h-[44px] rounded-md transition-colors ${FOCUS}`;
 
 /**
- * **スマホ（640px 未満）では、上の3つ（保存・いいね・閉じる）を画面に留める**（2026-11-15）。
- * スマホでは枠ごと1本でスクロールし、写真は上へ流れて消える（`GalleryModal/index.tsx`）。写真と一緒に
- * 流すと、読んでいる途中で閉じる・いいねに指が届かない。iOS の写真詳細も、戻る・「…」は上に留まる。
- * 前後の矢印は写真の上の操作なので、写真と一緒に流す
+ * 上の帯。**どこまで読んでも閉じられる**ように、枠の上に留める。
+ * スマホは「閉じる」の字と何枚目か（高さ 56）、PC は札の右上の丸い ✕ だけ（高さは取らない）。
+ * 安全領域（時計の帯）はここで空ける——留まる物なので、枠の余白で空けると帯の下へ潜る
  */
-const TOP_ROW_PHONE = "max-sm:fixed max-sm:top-[calc(8px+env(safe-area-inset-top,0px))]";
+export function ModalTopBar({ onClose, count, locale }: { onClose: () => void; count: string; locale: Locale }) {
+    const label = locale === "en" ? "Close" : "閉じる";
+    return (
+        <div data-testid="modal-top-bar"
+             className="sticky top-0 z-20 flex items-center justify-between bg-black pl-2 pr-4 pt-[env(safe-area-inset-top,0px)] min-h-[calc(56px+env(safe-area-inset-top,0px))] lg:min-h-0 lg:h-0 lg:p-0 lg:items-start lg:justify-end lg:bg-transparent">
+            <button type="button" onClick={onClose} aria-label={label}
+                    className={`${TEXT_BTN} px-2 gap-1.5 text-white hover:text-white/80 lg:absolute lg:top-8 lg:right-8 lg:w-[44px] lg:justify-center lg:rounded-full lg:bg-surface lg:ring-1 lg:ring-inset lg:ring-line-strong lg:hover:bg-surface-3`}
+                    style={{ fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" }}>
+                <XMarkIcon aria-hidden="true" className="w-4 h-4 lg:w-5 lg:h-5" style={{ strokeWidth: 1.6 }} />
+                <span className="lg:hidden">{label}</span>
+            </button>
+            <span aria-hidden="true" className="text-text-3 tabular-nums lg:hidden" style={{ fontSize: "12px", lineHeight: "16px" }}>{count}</span>
+        </div>
+    );
+}
 
-type Props = {
-    onPrev: () => void;
-    onNext: () => void;
-    onClose: () => void;
-    isFav: boolean;
-    onToggleFavorite: () => void;
-    isSaved: boolean;
-    onToggleSave: () => void;
+/** 写真のすぐ下の「前の写真」「次の写真」。写真の上には何も重ねない */
+export function ModalPhotoNav({ onPrev, onNext, count, locale, firstFocusableRef }: {
+    onPrev: () => void; onNext: () => void; count: string; locale: Locale;
+    firstFocusableRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+    const en = locale === "en";
+    const cls = `${TEXT_BTN} px-2 text-white hover:text-white/80`;
+    const style = { fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" } as const;
+    return (
+        <nav aria-label={en ? "Previous and next photo" : "前後の写真"} className="flex items-center justify-between gap-3 min-h-[48px] px-2 lg:px-0 lg:mt-2 lg:min-h-[44px]">
+            <button ref={firstFocusableRef} type="button" onClick={onPrev} className={cls} style={style}>
+                <ChevronLeftIcon aria-hidden="true" style={ICON_SM} />{en ? "Previous" : "前の写真"}
+            </button>
+            <span aria-hidden="true" className="hidden lg:inline text-text-3 tabular-nums" style={{ fontSize: "12px", lineHeight: "16px" }}>{count}</span>
+            <button type="button" onClick={onNext} className={cls} style={style}>
+                {en ? "Next" : "次の写真"}<ChevronRightIcon aria-hidden="true" style={ICON_SM} />
+            </button>
+        </nav>
+    );
+}
+
+/**
+ * いいね（この画面の主の操作・写真のある画面なので白）、保存、共有。
+ *
+ * - **読み上げの名前は見えている字のまま。** 押した後は「いいね済み」「保存済み」と状態を言うので、`aria-pressed` は付けない
+ *   （付けると「いいね済み、押されています」と二重になる）。取り消せることは `title` で添える
+ * - いいねは投稿者に届く反応、保存は自分だけの棚（`/saves`）。別の物なので、同じ言葉を使わない
+ * - 保存の往復中は `aria-busy` だけ。`disabled` にすると、Enter で押した人の焦点が body へ落ちて戻らない
+ */
+export function ModalActions({ isFav, likeCount, onToggleFavorite, isSaved, onToggleSave, savePending = false, onShare, onCopyLink, url, shareText, locale }: {
+    isFav: boolean; likeCount: number; onToggleFavorite: () => void;
+    isSaved: boolean; onToggleSave: () => void;
     /** 保存の往復中／ログイン状態の確認中。押しても何も起きない期間 */
     savePending?: boolean;
-    firstFocusableRef: React.RefObject<HTMLButtonElement | null>;
-};
-
-export default function ModalControls({
-    onPrev, onNext, onClose, isFav, onToggleFavorite,
-    isSaved, onToggleSave, savePending = false,
-    firstFocusableRef,
-}: Props) {
-    const stopAndCall = (fn: () => void) => ({
-        onClick: (e: React.MouseEvent) => { e.stopPropagation(); fn(); },
-    });
-
+    onShare: () => void | Promise<void>;
+    onCopyLink: () => void | Promise<void>;
+    url: string; shareText: string; locale: Locale;
+}) {
+    const en = locale === "en";
+    const half = `${INLINE_BTN} ${INLINE_LINE} flex-1 gap-1.5`;
+    const quiet = `${TEXT_BTN} text-text-2 hover:text-white`;
+    const quietStyle = { fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" } as const;
     return (
-        <>
-            {/* 前へ */}
-            <button
-                ref={firstFocusableRef}
-                {...stopAndCall(onPrev)}
-                aria-label="前の写真"
-                className={`${BTN_BASE} left-2 sm:left-3 top-1/2 transform -translate-y-1/2`}
-                style={BTN_STYLE}
-            >
-                <ArrowLeftIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+        <div>
+            <button type="button" onClick={onToggleFavorite} data-testid="modal-like"
+                    title={isFav ? (en ? "Tap to remove your like" : "押すと、いいねを取り消します") : undefined}
+                    className={`${BTN_FILL} w-full inline-flex items-center justify-center gap-2 transition active:scale-[0.98] ${FOCUS} ${isFav ? "ring-1 ring-inset ring-line-strong text-white hover:bg-white/10" : "bg-primary text-ink hover:brightness-110"}`}
+                    style={{ lineHeight: "22px", touchAction: "manipulation" }}>
+                {isFav ? <HeartSolid aria-hidden="true" style={ICON} /> : <HeartIcon aria-hidden="true" style={ICON} />}
+                {isFav ? (en ? "Liked" : "いいね済み") : (en ? "Like" : "いいねする")}
+                {likeCount > 0 && <span className="font-normal tabular-nums">{likeCount.toLocaleString()}</span>}
             </button>
-
-            {/* 次へ */}
-            <button
-                {...stopAndCall(onNext)}
-                aria-label="次の写真"
-                className={`${BTN_BASE} right-2 sm:right-3 top-1/2 transform -translate-y-1/2`}
-                style={BTN_STYLE}
-            >
-                <ArrowRightIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-            </button>
-
-            {/* いいね（閉じるボタンは right-2 + 幅44px ≈ 52px を占有するため、重ならないよう 64px 以上離す）
-
-                **読み上げる名前は「いいね」に揃える。** 同じハートを、
-                ここだけ「お気に入り」と呼んでいた——写真ページのボタンは
-                「いいね」、集まる先のページは「いいねした写真」なので、
-                音声操作の人には**別の機能に見える**（`b74da05e` と同じ型）。
-                見た目は1pxも変えていない（アイコンだけのボタン）。 */}
-            <button
-                {...stopAndCall(onToggleFavorite)}
-                aria-label={isFav ? "いいねを取り消す" : "いいね"}
-                className={`${BTN_BASE} top-2 sm:top-3 ${TOP_ROW_PHONE} right-[64px] sm:right-[72px]`}
-                style={BTN_STYLE}
-            >
-                {isFav
-                    ? <HeartIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-                    : <HeartIconOutline className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-                }
-            </button>
-
-            {/* 保存（ブックマーク）。**いいねとは別物**——いいねは投稿者に届く
-                公開の反応で、保存はあとで見返すための自分だけの棚
-                （`/saves` に集まる。`/favorites` とは別のページ）。
-
-                横の位置は 44px の当たりが重ならないように取る:
-                閉じる 8..52px → いいね 64..108px → 保存 120..164px
-                （sm では 12..56 / 72..116 / 132..176）。
-                **px で書く**——以前は 640px 未満で root が 14px に落ちて、
-                rem で書くと縮んで隣と重なっていた（2026-10-30 束 0a で外した）。
-
-                **`aria-pressed` は付けない。** 読み上げ名が「保存を取り消す」
-                （＝これから起きること）なので、足すと「保存を取り消す、
-                押されています」と読まれて意味が逆に取れる。
-                隣のいいねも同じ形（操作を名前にして `aria-pressed` 無し）で、
-                状態を名前にしている `FollowButton` とは流儀が違う。
-
-                **`pending` の間は `aria-busy` だけ付けて、`disabled` にはしない。**
-                共有リンクを開いた直後はログイン状態の確認中で、押しても
-                `toggle` が入口で抜ける（アイコンも変わらずトーストも出ない）
-                ので、読み上げには「処理中」と伝える。ただし `disabled` に
-                すると、Enter で押した人のフォーカスが往復中に body へ落ち、
-                応答後も戻らない（`useFocusTrap` が次の Tab で先頭へ引き戻す）。
-                隣のいいねも `busyRef` だけで連打を弾いて `disabled` にして
-                いないので、それに揃える。連打は `usePhotoSave` の `busyRef` が
-                既に止めている。 */}
-            <button
-                {...stopAndCall(onToggleSave)}
-                aria-label={isSaved ? "保存を取り消す" : "保存"}
-                aria-busy={savePending}
-                className={`${BTN_BASE} top-2 sm:top-3 ${TOP_ROW_PHONE} right-[120px] sm:right-[132px]`}
-                style={BTN_STYLE}
-            >
-                {isSaved
-                    ? <BookmarkIcon className="w-5 h-5 sm:w-6 sm:h-6 text-link" />
-                    : <BookmarkIconOutline className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-                }
-            </button>
-
-            {/* 閉じる */}
-            <button
-                {...stopAndCall(onClose)}
-                aria-label="閉じる"
-                className={`${BTN_BASE} top-2 sm:top-3 ${TOP_ROW_PHONE} right-2 sm:right-3`}
-                style={BTN_STYLE}
-            >
-                <svg className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </>
+            <div className="flex gap-2 mt-3">
+                <button type="button" onClick={onToggleSave} aria-busy={savePending} data-testid="modal-save"
+                        title={isSaved ? (en ? "Tap to remove from saved" : "押すと、保存を取り消します") : undefined}
+                        className={half} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
+                    {isSaved ? <BookmarkSolid aria-hidden="true" className="text-accent" style={ICON_SM} /> : <BookmarkIcon aria-hidden="true" style={ICON_SM} />}
+                    {isSaved ? (en ? "Saved" : "保存済み") : (en ? "Save" : "保存する")}
+                </button>
+                <button type="button" onClick={() => void onShare()} className={half} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
+                    <ArrowUpOnSquareIcon aria-hidden="true" style={ICON_SM} />{en ? "Share" : "共有する"}
+                </button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-2 mt-1">
+                <button type="button" onClick={() => void onCopyLink()} className={quiet} style={quietStyle}>
+                    <LinkIcon aria-hidden="true" style={ICON_SM} />{en ? "Copy link" : "リンクをコピーする"}
+                </button>
+                <button type="button" onClick={() => shareToTwitter(url, shareText, "photo")} className={quiet} style={quietStyle}>
+                    {en ? "Share on X" : "X で共有する"}
+                </button>
+                {!en && (
+                    <button type="button" onClick={() => shareToLine(url, shareText, "photo")} className={quiet} style={quietStyle}>
+                        LINE で共有する
+                    </button>
+                )}
+            </div>
+        </div>
     );
 }

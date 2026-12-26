@@ -1,16 +1,14 @@
 "use client";
 import React from "react";
-import { CAPTION_MIN_HEIGHT } from "@/lib/utils/modalLayout";
 import Link from "next/link";
-import { ShareIcon, LinkIcon, MusicalNoteIcon, ChatBubbleOvalLeftIcon } from "@heroicons/react/24/outline";
-import { PlayIcon } from "@heroicons/react/24/solid";
+import { MapPinIcon, MusicalNoteIcon, PlayIcon, PauseIcon, ChevronRightIcon, ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import { useMusic } from "../../music/MusicContext";
 import type { Photo, Locale } from "@/lib/data/photos";
-import { shareToTwitter, shareToLine } from "../../../lib/utils/share";
+import { collectionPath, slugify } from "@/lib/utils/collections";
 import { ROUTES, hasPhotoPage } from "../../../lib/routes";
-import ProfileLink from "../ProfileLink";
+import { CHIP_OFF, CHIP_HIT, CHIP_SIZE } from "../chipStyles";
 import ExifSpecs, { buildExifSpecs } from "../ExifSpecs";
-import SpacedParts from "../SpacedParts";
+import UserAvatar from "../UserAvatar";
 
 type Props = {
     photo: Photo;
@@ -21,239 +19,159 @@ type Props = {
     mapHref?: string;
     mapText: string;
     categoryDisplayMap: Record<string, string>;
-    currentUrl: string;
-    shareText: string;
-    onShare: () => void | Promise<void>;
-    onCopyLink: () => void | Promise<void>;
+    /** いいね、保存、共有（`ModalActions`） */
+    actions: React.ReactNode;
 };
 
+const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+const CAP = { fontSize: "12px", lineHeight: "16px" } as const;
+const FOOT = { fontSize: "13px", lineHeight: "18px" } as const;
+const BODY = { fontSize: "15px", lineHeight: "22px" } as const;
+/** スマホの1本の並びでの左右の余白。広い画面（640〜1023px）では読みやすい幅で止める */
+const COL = "max-lg:px-4 max-lg:w-full max-lg:max-w-[672px] max-lg:mx-auto";
 
-const SHARE_STYLE: React.CSSProperties = {
-    touchAction: "manipulation",
-    WebkitTapHighlightColor: "transparent",
-    minHeight: "44px",
-    // 幅も 44px。スマホ幅は基準の文字が 14px なので、余白とアイコンだけでは
-    // 32px しか無かった（実測・#50）。**px で書く**（rem だと縮む）
-    minWidth: "44px",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-};
-
+/**
+ * 写真の下（PC は右）に出す言葉と操作。
+ *
+ * **DOM は1つで、並びだけを幅で変える。** スマホは1本の並び（題 → 説明 → 撮った人 → 操作 → 曲 → 撮影情報 →
+ * くわしく見る）、PC は右の列に撮った人から、左の写真の下に「くわしく見る」と曲。
+ * スマホでは2つの箱を `contents` で消して、中身を同じ並びに混ぜる
+ */
 export default function ModalCaption({
-    photo, locale, titleText, paragraphs, locationText, mapHref, mapText,
-    categoryDisplayMap, currentUrl, shareText, onShare, onCopyLink,
+    photo, locale, titleText, paragraphs, locationText, mapHref, mapText, categoryDisplayMap, actions,
 }: Props) {
-    const stop = (e: React.MouseEvent | React.TouchEvent) => e.stopPropagation();
-    const music = useMusic();
+    const en = locale === "en";
+    const category = photo.category ?? "";
+    const categoryLabel = categoryDisplayMap[category] ?? category;
+    const built = hasPhotoPage(photo.id);
+    // 「角島大橋, 山口県」の頭だけを白に寄せ、残りは一段下げる
+    const [place, ...area] = locationText.split(/[,、，]/).map((s) => s.trim()).filter(Boolean);
+    const comments = typeof photo.commentCount === "number" ? photo.commentCount : 0;
+    const commentText = comments > 0 ? (en ? `${comments} ${comments === 1 ? "comment" : "comments"}` : `コメント ${comments}件`) : "";
+    const handle = photo.displayName?.trim() ? (photo.uploaderUsername ?? "").trim().replace(/^@+/, "") : "";
+    const rights = [
+        photo.photographer ? (en ? `Photographer: ${photo.photographer}` : `撮影者: ${photo.photographer}`) : "",
+        photo.license ? (en ? `License: ${photo.license}` : `ライセンス: ${photo.license}`) : "",
+    ].filter(Boolean).join(en ? ", " : "、");
+    const hasAuthor = !!(photo.userId && photo.displayName);
 
     return (
-        <div
-            // **スマホ（640px 未満）では箱の中でスクロールしない**（2026-11-15）。枠（`GalleryModal/index.tsx`）ごと
-            // 1本で流れるので、高さの上限・下限も 640px 以上だけに掛ける。下は安全領域（ホームへ戻る帯）のぶん空ける
-            className="flex-shrink-0 sm:overflow-y-auto overscroll-contain bg-black text-white/90 px-4 sm:px-6 pt-3 pb-[calc(24px+env(safe-area-inset-bottom,0px))] sm:py-4 sm:max-h-[var(--gm-cap-max)] sm:min-h-[var(--gm-cap-min)]"
-            style={{
-                // **枠（`95dvh`）を基準にも縛る。** `100dvh - 60dvh - 40px`
-                // だけだと、画像の `60dvh` と合わせて `100dvh - 40px` になり、
-                // **枠の 95dvh を超えた分が `overflow-hidden` で切られる**
-                // ——高さ 800px を超える画面から始まり、1520px 付近で共有
-                // ボタンの行に掛かる（TAP-7 と同じ症状が、今度は大きい画面で）。
-                // 画像が 60dvh なので、キャプションに使えるのは残りの 35dvh。
-                // 小さい画面では今までどおり `40dvh - 40px` の方が先に効く。
-                // **上下の安全領域のぶんも引く。** モーダルの外枠が安全領域の
-                // 内側に収まる（`GalleryModal/index.tsx`）ので、ホーム画面から
-                // 起動した縦向き（上 59px＋下 34px）では使える高さがその分減る。
-                // 引かないと共有ボタンの行が枠の外で切られる。
-                ["--gm-cap-max" as string]: "min(calc(100dvh - 60dvh - 40px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 35dvh)",
-                // **下限を画面の高さに連動させる（TAP-7）。** 200px 固定だと、
-                // 画像の下限（300px）と合わせて 500px になり、横向きのスマホの
-                // 外枠（95vh = 356px @ 667x375）に入らない。両方 `flex-shrink-0`
-                // なので縮まず、この箱ごと画面からはみ出して**共有ボタンの行に
-                // 指が届かなくなる**。縦向きでは `min(200px, 30vh)` = 200px な
-                // ので見た目は変わらない
-                ["--gm-cap-min" as string]: CAPTION_MIN_HEIGHT,
-                WebkitOverflowScrolling: "touch",
-            } as React.CSSProperties}
-        >
-            {/* `break-words`: 写真ページと同じデータ。長い URL があると
-                この箱の中が横に流れ、共有ボタンの行も一緒に流れる
-                （`overflow-y: auto` は `overflow-x` も auto にする） */}
-            <div className="text-base sm:text-lg font-medium mb-1 break-words">{titleText}</div>
-
-            <div className="text-xs sm:text-sm text-white/60 mb-2">
-                {categoryDisplayMap[photo.category ?? ""] ?? (photo.category ?? "")}
-            </div>
-
-            {/* 写真BGM: タップでミニプレイヤー再生（閉じても流れ続ける） */}
-            {photo.song && (
-                <button
-                    onClick={(e) => {
-                        stop(e);
-                        music.play(`photo:${photo.id}`, [photo.song!], 0, locale === "en" ? "Photo BGM" : "この写真のBGM");
-                    }}
-                    onTouchStart={stop}
-                    className="mb-2 inline-flex items-center gap-1.5 max-w-full px-3 py-1.5 rounded-full bg-accent-soft ring-1 ring-accent/30 text-accent text-xs hover:bg-accent/25 active:scale-95 transition"
-                    style={SHARE_STYLE}
-                >
-                    <MusicalNoteIcon className="w-3.5 h-3.5 flex-shrink-0" />
-                    <span className="truncate">{photo.song.title}{photo.song.artist ? ` — ${photo.song.artist}` : ""}</span>
-                    <PlayIcon className="w-3 h-3 flex-shrink-0" />
-                </button>
-            )}
-
-            {paragraphs.length > 0 && (
-                <div className="mt-2 text-xs sm:text-sm text-white/70 break-words" role="note">
-                    {paragraphs.map((line, i) => (
-                        <p key={i} className={i === 0 ? "" : "mt-2"}>{line}</p>
-                    ))}
-                </div>
-            )}
-
-            {locationText && (
-                <div className="mt-3">
-                    <div className="text-xs sm:text-sm text-white/50 truncate" title={locationText}>
-                        {locationText}
-                    </div>
-                    {mapHref && (
-                        <div className="mt-2">
-                            <a
-                                href={mapHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 text-xs sm:text-sm text-white/50 underline hover:text-white/70 transition-colors"
-                                onClick={stop}
-                                aria-label={mapText}
-                            >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" className="text-white/60">
-                                    <path d="M12 2C8.686 2 6 4.686 6 8c0 5.25 6 12 6 12s6-6.75 6-12c0-3.314-2.686-6-6-6z" fill="currentColor" />
-                                    <circle cx="12" cy="8" r="2.2" fill="black" />
-                                </svg>
-                                <span>{mapText}</span>
-                            </a>
+        <>
+            <div className="max-lg:contents lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:flex lg:flex-col lg:min-w-0" data-testid="gallery-modal-caption">
+                <div className={`${COL} max-lg:order-1 max-lg:pt-3 ${hasAuthor ? "lg:mt-4" : "lg:pr-14"}`}>
+                    {(titleText || categoryLabel) && (
+                        <div className="flex items-start justify-between gap-3">
+                            {titleText
+                                ? <h2 id="modal-title" className="m-0 min-w-0 font-serif font-bold text-white break-words" style={{ fontSize: "26px", lineHeight: "32px" }}>{titleText}</h2>
+                                : <span />}
+                            {categoryLabel && (built
+                                ? <Link href={collectionPath("category", slugify(category, "category"))} prefetch={false}
+                                        aria-label={en ? `See photos in ${categoryLabel}` : `カテゴリ「${categoryLabel}」の写真を見る`}
+                                        className={`flex-none inline-flex items-center justify-center rounded-full whitespace-nowrap no-underline -mt-0.5 ${CHIP_OFF} ${CHIP_HIT}`} style={CHIP_SIZE}>{categoryLabel}</Link>
+                                // まだ頁の無い写真（ビルドの前の新着）は、分類の頁もまだ無いことがあるので字だけ
+                                : <span className="flex-none mt-1.5 text-text-3" style={FOOT}>{categoryLabel}</span>)}
+                        </div>
+                    )}
+                    {place && (
+                        <div className="flex items-center justify-between gap-3 min-h-[44px]">
+                            <p className="m-0 flex items-center gap-1.5 min-w-0 text-text-2" style={FOOT} title={locationText}>
+                                <MapPinIcon aria-hidden="true" className="flex-none" style={{ width: 16, height: 16, strokeWidth: 1.6 }} />
+                                <span className="min-w-0 break-words">{place}{area.length > 0 && <span className="text-text-3"> {area.join(" ")}</span>}</span>
+                            </p>
+                            {mapHref && (
+                                <a href={mapHref} target="_blank" rel="noopener noreferrer"
+                                   aria-label={en
+                                       ? `${mapText}: ${place}${/google\./.test(mapHref) ? " (opens Google Maps)" : ""}`
+                                       : `${place}を${mapText}${/google\./.test(mapHref) ? "（Google マップを開く）" : ""}`}
+                                   className={`flex-none inline-flex items-center gap-1 min-h-[44px] font-semibold text-accent hover:text-accent-strong no-underline transition-colors rounded-md ${FOCUS}`}
+                                   style={{ ...FOOT, touchAction: "manipulation" }}>
+                                    {mapText}<ArrowTopRightOnSquareIcon aria-hidden="true" style={{ width: 16, height: 16, strokeWidth: 1.6 }} />
+                                </a>
+                            )}
+                        </div>
+                    )}
+                    {/* 長い URL でも横へ流さない（`break-words`） */}
+                    {paragraphs.length > 0 && (
+                        <div className="mt-2 lg:mt-1 text-white/90 break-words" style={{ fontSize: "15px", lineHeight: "26px" }} role="note">
+                            {paragraphs.map((line, i) => <p key={i} className={i === 0 ? "m-0" : "m-0 mt-2"}>{line}</p>)}
                         </div>
                     )}
                 </div>
-            )}
 
-            <div className="mt-3 text-xs text-white/50">
-                <SpacedParts parts={[photo.photographer, photo.license]} />
-            </div>
+                {hasAuthor && (
+                    <div className={`${COL} max-lg:order-2 max-lg:mt-4 lg:order-first lg:pr-14`}>
+                        <Link href={ROUTES.USER_PROFILE(photo.userId!)} prefetch={false}
+                              className={`flex items-center gap-3 min-h-[44px] w-fit max-w-full no-underline rounded-md ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+                            <UserAvatar userId={photo.userId!} name={photo.displayName!} className="w-10 h-10 flex-none" iconClassName="w-5 h-5" />
+                            <span className="flex flex-col min-w-0">
+                                {/* 表示名は長いことがある（サーバーは100文字まで通す）。折り返して横へ流さない */}
+                                <span className="font-semibold text-white break-words" style={BODY}>{photo.displayName}</span>
+                                {handle && <span className="text-text-3 truncate" style={CAP}>@{handle}</span>}
+                            </span>
+                        </Link>
+                    </div>
+                )}
 
-            {/* 撮影者リンク */}
-            {photo.userId && photo.displayName && (
-                <div className="mt-3">
-                    <ProfileLink
-                        userId={photo.userId}
-                        displayName={photo.displayName}
-                        uploaderUsername={photo.uploaderUsername}
-                        size="sm"
-                        onClick={stop}
-                    />
+                <div className={`${COL} max-lg:order-3 mt-5 lg:mt-4`}>{actions}</div>
+
+                <div className={`${COL} max-lg:order-5 mt-8 lg:mt-5`}>
+                    <ExifSpecs specs={buildExifSpecs(photo.exif, locale)} locale={locale} />
+                    {rights && <p className="m-0 mt-3 text-text-3 break-words" style={CAP}>{rights}</p>}
                 </div>
-            )}
-
-            {/* 撮影情報: ビルド前の新着写真は個別ページが無くモーダルでしか
-                見られないので、ここにも出す。
-
-                **写真ページと同じカードにした（owner の指示）。** 以前は
-                「Hasselblad X2D II 100C ・ XCD 35-100E@70 ・ f/11 ・ 1/125s ・
-                ISO50 ・ 70mm」と中黒でつないだ1行で、どの数字が何なのか
-                読めなかった。組み立ても見た目も `ExifSpecs` に1本化してある
-                ——ここで別に書くと、片方だけ直して静かにずれる。
-
-                **機種名のリンクは付けない。** 写真ページは保存済みの値から
-                集約ページへ繋いでいるが、モーダルが出るのは**ビルド前の
-                新着写真**を含む場面で、その機種の集約ページはまだ無い
-                （`dynamicParams = false` なのでハード404）。行き止まりを
-                作らないために、リンクは個別ページ側だけに置く */}
-            <div className="mt-3">
-                <ExifSpecs specs={buildExifSpecs(photo.exif, locale)} locale={locale} />
             </div>
 
-            {/* コメント数（個別ページで読める） */}
-            {typeof photo.commentCount === "number" && photo.commentCount > 0 && (
-                <p className="mt-2 text-xs text-white/50 inline-flex items-center gap-1.5">
-                    <ChatBubbleOvalLeftIcon className="w-3.5 h-3.5" />
-                    {locale === "en" ? `${photo.commentCount} comments` : `コメント ${photo.commentCount}件`}
-                </p>
-            )}
-
-            {/* 個別ページへのリンク。**まだ無い写真では出さない。**
-                `ROUTES.PHOTO` は個別ページを持たない写真を `/?photo=<id>` に
-                落とすが、**ここは既にその URL が開いている画面**なので
-                押しても同じモーダルが開き直るだけ＝何も起きない。
-                文言は個別ページを約束しているので、無い間は黙って引っ込める
-                （共有の URL は落とし先のままでよい——あちらは開く先が
-                 別のタブ・別の人で、モーダルが実際に開く） */}
-            {hasPhotoPage(photo.id) && (
-            <div className="mt-4 pt-4 border-t border-line flex flex-wrap gap-2">
-                <Link
-                    href={ROUTES.PHOTO(photo.id)}
-                    prefetch={false}
-                    onClick={stop}
-                    onTouchStart={stop}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-sm bg-white/10 hover:bg-white/20 active:scale-[0.98] text-white rounded-full transition"
-                    style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent", minHeight: "44px" }}
-                >
-                    <span>{locale === "en" ? "View Full Page" : "個別ページを見る"}</span>
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                </Link>
-            </div>
-            )}
-
-            {/* 共有 */}
-            <div className="mt-4 pt-3 border-t border-line pb-4">
-                <div className="flex items-center gap-2.5">
-                    <span className="text-xs text-white/50 mr-1">{locale === "en" ? "Share:" : "共有:"}</span>
-                    <button
-                        onClick={(e) => { stop(e); void onShare(); }}
-                        onTouchStart={stop}
-                        className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white/70 hover:text-white transition"
-                        aria-label={locale === "en" ? "Share" : "共有"}
-                        title={locale === "en" ? "Share" : "共有"}
-                        style={SHARE_STYLE}
-                    >
-                        <ShareIcon className="w-4 h-4" />
-                    </button>
-                    <button
-                        onClick={(e) => { stop(e); void onCopyLink(); }}
-                        onTouchStart={stop}
-                        className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white/70 hover:text-white transition"
-                        aria-label={locale === "en" ? "Copy link" : "リンクをコピー"}
-                        title={locale === "en" ? "Copy link" : "リンクをコピー"}
-                        style={SHARE_STYLE}
-                    >
-                        <LinkIcon className="w-4 h-4" />
-                    </button>
-                    <button
-                        onClick={(e) => { stop(e); shareToTwitter(currentUrl, shareText, "photo"); }}
-                        onTouchStart={stop}
-                        className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white/70 hover:text-white transition"
-                        aria-label={locale === "en" ? "Share on X" : "Xで共有"}
-                        title="X (Twitter)"
-                        style={SHARE_STYLE}
-                    >
-                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                        </svg>
-                    </button>
-                    {locale === "ja" && (
-                        <button
-                            onClick={(e) => { stop(e); shareToLine(currentUrl, shareText, "photo"); }}
-                            onTouchStart={stop}
-                            className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white/70 hover:text-white transition"
-                            aria-label="LINEで共有"
-                            title="LINE"
-                            style={SHARE_STYLE}
-                        >
-                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.63.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.086.766.063 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
-                            </svg>
-                        </button>
-                    )}
+            <div className="max-lg:contents lg:col-start-1 lg:row-start-2 lg:min-w-0 lg:mt-3" data-testid="gallery-modal-more">
+                {/* 写真の頁へ。**まだ頁の無い写真（ビルドの前の新着）では出さない**——`ROUTES.PHOTO` が `/?photo=<id>`（いま開いて
+                    いるこの画面）を返すので、押しても何も起きない。コメントの数だけは残す */}
+                {built ? (
+                    <div className={`${COL} max-lg:order-6 max-lg:mt-6`}>
+                        <Link href={ROUTES.PHOTO(photo.id)} prefetch={false}
+                              className={`flex items-center justify-between gap-3 min-h-[48px] border-t border-line text-white no-underline hover:text-white/80 ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+                            <span className="font-semibold" style={BODY}>{en ? "See this photo in full" : "この写真をくわしく見る"}</span>
+                            <span className="flex items-center gap-1.5 text-text-2" style={FOOT}>
+                                {commentText}<ChevronRightIcon aria-hidden="true" style={{ width: 16, height: 16, strokeWidth: 1.6 }} />
+                            </span>
+                        </Link>
+                    </div>
+                ) : commentText && (
+                    <p className={`${COL} max-lg:order-6 m-0 mt-6 lg:mt-3 text-text-2`} style={FOOT}>{commentText}</p>
+                )}
+                <div className="max-lg:contents lg:flex lg:items-center lg:gap-6 lg:mt-2">
+                    {photo.song && <ModalSong photo={photo} locale={locale} />}
+                    <p className="m-0 flex-none max-lg:hidden text-text-3" style={CAP}>
+                        {en ? <>Press ? on your keyboard<br />to see the controls.</> : <>キーボードの ? を押すと、<br />操作の手引きが出ます。</>}
+                    </p>
                 </div>
+            </div>
+        </>
+    );
+}
+
+/** この写真の曲。画面を閉じても下の小さい再生の帯で流れ続ける */
+function ModalSong({ photo, locale }: { photo: Photo; locale: Locale }) {
+    const en = locale === "en";
+    const music = useMusic();
+    const song = photo.song!;
+    const key = `photo:${photo.id}`;
+    const playing = music.queueKey === key && music.playing;
+    const Icon = playing ? PauseIcon : PlayIcon;
+    return (
+        <div className={`${COL} max-lg:order-4 max-lg:mt-4 lg:flex-1 lg:min-w-0`}>
+            <div className="flex items-center gap-3 p-2 pl-3 rounded-2xl bg-surface ring-1 ring-inset ring-line">
+                <span className="flex-none inline-flex items-center justify-center w-10 h-10 rounded-lg bg-surface-2 text-accent">
+                    <MusicalNoteIcon aria-hidden="true" style={{ width: 20, height: 20, strokeWidth: 1.6 }} />
+                </span>
+                <div className="flex-1 min-w-0">
+                    <p className="m-0 text-text-3" style={CAP}>{en ? "Music for this photo" : "この写真の曲"}</p>
+                    <p className="m-0 truncate font-semibold text-white" style={FOOT}>
+                        {song.title}{song.artist && <span className="ml-3 font-normal text-text-2">{song.artist}</span>}
+                    </p>
+                </div>
+                <button type="button" onClick={() => music.play(key, [song], 0, en ? "Music for this photo" : "この写真の曲")}
+                        aria-label={playing ? (en ? "Pause" : "一時停止する") : (en ? "Play" : "再生する")}
+                        className={`flex-none inline-flex items-center justify-center w-[44px] h-[44px] rounded-full text-white hover:bg-white/10 ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+                    <Icon aria-hidden="true" style={{ width: 20, height: 20, strokeWidth: 1.6 }} />
+                </button>
             </div>
         </div>
     );

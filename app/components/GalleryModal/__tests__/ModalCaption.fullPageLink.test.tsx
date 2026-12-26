@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import PHOTO_INDEX from "@/app/data/photo-index.json";
 
 /**
- * **「個別ページを見る」が、押しても何も起きない形で出ていた。**
+ * **「この写真をくわしく見る」が、押しても何も起きない形で出ていた。**
  *
  * `ROUTES.PHOTO` は個別ページを持たない写真（公開してから再ビルドが
  * 終わるまでの数分）を `/?photo=<id>` に落とす。どこから押しても
@@ -24,7 +24,6 @@ vi.mock("../../../music/MusicContext", () => ({
 vi.mock("next/link", () => ({
     default: ({ children, ...p }: { children: React.ReactNode }) => <a {...p}>{children}</a>,
 }));
-vi.mock("../../ProfileLink", () => ({ default: () => null }));
 
 import ModalCaption from "../ModalCaption";
 
@@ -35,23 +34,20 @@ const renderWith = (id: string) =>
     render(
         <ModalCaption
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            photo={{ id, src: "https://cdn/x.jpg" } as any}
+            photo={{ id, src: "https://cdn/x.jpg", category: "風景", commentCount: 3 } as any}
             locale="ja"
             titleText="題"
             paragraphs={[]}
             locationText=""
             mapText=""
             categoryDisplayMap={{}}
-            currentUrl={`https://journey-photo.com/?photo=${id}`}
-            shareText="共有"
-            onShare={() => undefined}
-            onCopyLink={() => undefined}
+            actions={<button>共有する</button>}
         />,
     );
 
-const link = () => screen.queryByRole("link", { name: /個別ページを見る/ });
+const link = () => screen.queryByRole("link", { name: /この写真をくわしく見る/ });
 
-describe("モーダルの「個別ページを見る」", () => {
+describe("モーダルの「この写真をくわしく見る」", () => {
     // **平常時はこちら。** 実データ30枚は全部この側
     it("個別ページがある写真では出て、そのページを指す", () => {
         expect(PHOTO_INDEX.photoIds.length, "索引が空だとこの節は何も見ていない").toBeGreaterThan(0);
@@ -76,10 +72,28 @@ describe("モーダルの「個別ページを見る」", () => {
         }
     });
 
+    it("コメントの数は、行き先が無くても出す（読める字を減らさない）", () => {
+        for (const id of [BUILT_ID, UNBUILT_ID]) {
+            const { unmount } = renderWith(id);
+            expect(screen.getByText("コメント 3件"), id).toBeInTheDocument();
+            unmount();
+        }
+    });
+
+    // 分類の頁も、ビルドの前の写真ではまだ無いことがある（ハード404）
+    it("カテゴリは、頁のある写真だけ分類の頁へのリンクにする", () => {
+        const { unmount } = renderWith(BUILT_ID);
+        expect(screen.getByRole("link", { name: "カテゴリ「風景」の写真を見る" }).getAttribute("href")).toMatch(/^\/category\//);
+        unmount();
+        renderWith(UNBUILT_ID);
+        expect(screen.queryByRole("link", { name: /カテゴリ/ })).toBeNull();
+        expect(screen.getByText("風景")).toBeInTheDocument();
+    });
+
     // 共有の URL は落とし先のままでよい（別のタブ・別の人が開くので
     // モーダルが実際に開く）。消したのはボタンだけ、を固定する
     it("共有の欄は消していない", () => {
         renderWith(UNBUILT_ID);
-        expect(screen.getByRole("button", { name: "共有" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "共有する" })).toBeInTheDocument();
     });
 });

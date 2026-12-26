@@ -1,40 +1,40 @@
 "use client";
 import React, { useState } from "react";
+import type { Locale } from "@/lib/data/photos";
 import { isImageReady } from "../../../lib/utils/imageReady";
 import { dropCachedPhoto } from "../../../lib/utils/photoCache";
 import { publicImageUrl } from "@/lib/utils/seo";
+import { ErrorState } from "../StateViews";
 
 type Props = {
     src: string;
     alt: string;
     srcAvif?: string;
     focalPoint?: { x: number; y: number };
+    locale?: Locale;
 };
 
-export default function ModalImage({ src, alt, srcAvif, focalPoint }: Props) {
+export default function ModalImage({ src, alt, srcAvif, focalPoint, locale = "ja" }: Props) {
     const [imageError, setImageError] = useState(false);
     const [imageLoading, setImageLoading] = useState(true);
+    const en = locale === "en";
 
     if (imageError) {
         return (
-            <div className="absolute inset-0 flex items-center justify-center bg-surface">
-                <div className="text-white/60 text-center px-4">
-                    <svg className="w-16 h-16 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <p className="text-sm">画像を読み込めません</p>
-                </div>
+            // 2回叩きの「いいね」が、押し直しで動かないように止める
+            <div data-image-error="" className="absolute inset-0 flex items-center justify-center bg-surface overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+                <ErrorState locale={en ? "en" : "ja"} testId="modal-image-error" className="!py-6"
+                            title={en ? "Couldn't load the photo" : "写真を読み込めませんでした"}
+                            message={en ? "The title and place are still shown." : <>題と撮影地は、<span className="lg:hidden">下に</span>そのまま出ています。</>}
+                            onRetry={() => { setImageLoading(true); setImageError(false); }} />
             </div>
         );
     }
 
     return (
         <>
-            {imageLoading && (
-                <div className="absolute inset-0 flex items-center justify-center bg-surface z-10">
-                    <div className="w-12 h-12 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-                </div>
-            )}
+            {/* 待つ間は写真の大きさの灰色の面（回る輪は出さない） */}
+            {imageLoading && <div role="img" aria-label={en ? "Loading photo" : "写真を読み込み中"} className="absolute inset-0 bg-surface-4 z-10 motion-safe:animate-pulse" />}
             {/* AVIF があれば優先、無ければ従来 src(WebP) にフォールバック */}
             <picture>
                 {srcAvif && <source type="image/avif" srcSet={publicImageUrl(srcAvif)} />}
