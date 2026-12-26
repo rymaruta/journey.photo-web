@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
-import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
-import { lockBodyScroll, unlockBodyScroll } from "../../lib/utils/scrollLock";
+import React, { useState } from "react";
+import { ArrowPathIcon, CheckIcon } from "@heroicons/react/24/outline";
+import SheetFrame, { SheetTitle } from "./SheetFrame";
+import { BTN_FILL, BTN_LINE } from "./buttonStyles";
+import { FIELD } from "./fieldStyles";
 import { userFetch, readApiError } from "../../lib/utils/api";
 import { useToast } from "../../lib/hooks/useToast";
 import { sessionErrorMessage } from "../../lib/utils/api";
@@ -57,23 +58,17 @@ type Props = {
 
 export default function ReportDialog({ photoId, blockTargetId, onBlocked, locale, onClose, openerRef }: Props) {
     const isJa = locale !== "en";
-    const panelRef = useRef<HTMLDivElement>(null);
     const [reason, setReason] = useState("");
     const [note, setNote] = useState("");
     const [alsoBlock, setAlsoBlock] = useState(false);
     const [sending, setSending] = useState(false);
     const { showToast } = useToast();
 
-    // 外へ漏らさない・閉じたら押した場所へ戻す（このリポジトリの8か所と同じ道具）
-    useFocusTrap(true, panelRef, openerRef);
-    // `document` で聞く（合成イベントだと本文をタップした時点で効かなくなる）
-    // **送信中は閉じない。** 閉じても送信は続くので、「やめた」つもりで
-    // Escape を押した人の通報とブロックがそのまま通る
-    useEscapeKey(!sending, onClose);
-    React.useEffect(() => {
-        lockBodyScroll();
-        return () => unlockBodyScroll();
-    }, []);
+    /** 閉じずに知らせる。理由が分かっていればそれを、無ければ「書いた物は残っている」ことを言う */
+    const failed = (why: string) => showToast(
+        isJa ? "通報できませんでした" : "Couldn't send the report", "error", 6000, undefined, undefined,
+        why || (isJa ? "選んだ理由と補足は残っています。もう一度お試しください。" : "Your reason and note are still here. Please try again."),
+    );
 
     const submit = async () => {
         if (!reason || sending) return;
@@ -84,7 +79,7 @@ export default function ReportDialog({ photoId, blockTargetId, onBlocked, locale
                 body: JSON.stringify({ reason, ...(note.trim() ? { note: note.trim() } : {}) }),
             });
             if (!res.ok) {
-                showToast(await readApiError(res, isJa ? "通報できませんでした" : "Could not report"), "error");
+                failed(await readApiError(res, ""));
                 return;
             }
             // **ブロックは通報が通ってから。** 通報が断られたのにブロックだけ
@@ -104,126 +99,123 @@ export default function ReportDialog({ photoId, blockTargetId, onBlocked, locale
                 }
             }
             // **「対応しました」とは言わない。** 読むのは人で、すぐには終わらない
-            showToast(
-                alsoBlock && blockTargetId && !blockFailed
-                    ? (isJa
-                        ? "通報を受け付け、この人をブロックしました。解除は設定の「ブロックした人」からできます。"
-                        : "Report received and this user is blocked. You can unblock from Settings.")
-                    : (isJa ? "通報を受け付けました。運営が確認します。" : "Report received. We'll review it."),
-                "success",
-            );
+            if (alsoBlock && blockTargetId && !blockFailed) {
+                showToast(isJa ? "通報を受け付け、この人をブロックしました" : "Report received and this user is blocked", "success", 6000, undefined, undefined,
+                    isJa ? "解除は設定の「ブロックした人」からできます。" : "You can unblock them from Settings.");
+            } else {
+                showToast(isJa ? "通報を受け付けました。運営が確認します。" : "Report received. We'll review it.", "success");
+            }
             if (blockFailed) {
-                showToast(isJa ? "ブロックはできませんでした。プロフィールからもう一度お試しください。" : "Couldn't block this user. Try again from their profile.", "error");
+                showToast(isJa ? "ブロックはできませんでした" : "Couldn't block this user", "error", 6000, undefined, undefined,
+                    isJa ? "プロフィールからもう一度お試しください。" : "Try again from their profile.");
             }
             onClose();
         } catch (e) {
             log.error("report failed:", e);
-            const known = sessionErrorMessage(e);
-            showToast(known ?? (isJa ? "通報できませんでした" : "Could not report"), "error");
+            failed(sessionErrorMessage(e) ?? "");
         } finally {
             setSending(false);
         }
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4">
-            {/* 背景。キーボードの経路は Escape が担保している */}
-            <div className="absolute inset-0" aria-hidden="true" onClick={sending ? undefined : onClose} />
-            <div
-                ref={panelRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="report-title"
-                className="relative w-full sm:max-w-md bg-surface-2 ring-1 ring-line rounded-t-2xl sm:rounded-2xl p-5 max-h-[90dvh] overflow-y-auto overscroll-contain"
-                // 画面の下端から出るシートなので、ホームへ戻る帯のぶんを下に足す
-                // （帯の上で押すと、ホームへ戻る操作と取り合う）
-                style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}
-            >
-                <h2 id="report-title" className="text-base font-semibold">
-                    {isJa ? "この投稿を通報する" : "Report this post"}
-                </h2>
-                <p className="mt-1.5 text-xs text-white/60">
-                    {isJa
-                        ? "運営が内容を確認します。すぐに削除されるとは限りません。"
-                        : "We'll review it. This doesn't remove the post immediately."}
-                </p>
+        // ストーリーの中（z-90）からも開くので、外へ出さずに置いた所へ描く。
+        // **送信中は閉じない。** 閉じても送信は続くので、「やめた」つもりの人の通報とブロックがそのまま通る
+        <SheetFrame inline labelledBy="report-title" onClose={onClose} closable={!sending} openerRef={openerRef} desktopWidth="lg:max-w-[680px]">
+            <SheetTitle id="report-title">{isJa ? "この投稿を通報する" : "Report this post"}</SheetTitle>
+            <p className="m-0 mt-1 text-sm text-text-2 [word-break:auto-phrase]">
+                {isJa
+                    ? "運営が内容を確認します。すぐに削除されるとは限りません。"
+                    : "We'll review it. This doesn't remove the post immediately."}
+            </p>
 
-                <fieldset className="mt-4">
-                    <legend className="text-xs text-white/70 mb-2">{isJa ? "理由を選んでください" : "Choose a reason"}</legend>
-                    <div className="space-y-1.5">
-                        {REPORT_REASON_LABELS.map((r) => (
-                            <label key={r.value} className="flex items-start gap-2.5 py-1.5 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    name="report-reason"
-                                    value={r.value}
-                                    checked={reason === r.value}
-                                    onChange={() => setReason(r.value)}
-                                    className="mt-0.5"
-                                />
-                                <span className="text-sm text-white/85">{isJa ? r.ja : r.en}</span>
-                            </label>
-                        ))}
-                    </div>
-                </fieldset>
-
-                <div className="mt-4">
-                    <label className="block text-xs text-white/70 mb-1.5" htmlFor="report-note">
-                        {isJa ? "補足（任意）" : "Details (optional)"}
-                    </label>
-                    <textarea
-                        id="report-note"
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                        maxLength={NOTE_MAX}
-                        rows={3}
-                        style={{ fontSize: "16px" }}
-                        className="w-full rounded-field bg-surface-2 ring-1 ring-line-strong px-3 py-2 text-white placeholder-white/40 focus:outline-none focus:ring-white/30"
-                        placeholder={isJa ? "分かる範囲でお書きください" : "Anything that helps us review"}
-                    />
+            <fieldset className="mt-5 m-0 p-0 border-0 min-w-0">
+                <legend className="p-0 text-sm font-semibold text-text-2">{isJa ? "理由を選んでください" : "Choose a reason"}</legend>
+                <div className="mt-1 lg:grid lg:grid-cols-[auto_1fr] lg:grid-rows-4 lg:grid-flow-col lg:gap-x-6">
+                    {REPORT_REASON_LABELS.map((r) => (
+                        <label key={r.value} className="flex items-center gap-3 min-h-[44px] text-base text-white cursor-pointer">
+                            <input
+                                type="radio"
+                                name="report-reason"
+                                value={r.value}
+                                checked={reason === r.value}
+                                disabled={sending}
+                                onChange={() => setReason(r.value)}
+                                // 見た目だけ描き直す（選ぶ、矢印で動く、読み上げは標準のまま）
+                                className="appearance-none m-0 flex-shrink-0 w-5 h-5 rounded-full ring-1 ring-inset ring-text-3 checked:ring-2 checked:ring-accent checked:bg-[radial-gradient(circle,var(--color-accent)_5px,transparent_5.5px)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            />
+                            <span>{isJa ? r.ja : r.en}</span>
+                        </label>
+                    ))}
                 </div>
+            </fieldset>
 
-                {blockTargetId && (
-                    <label className={`mt-4 flex items-start gap-2.5 ${sending ? "opacity-40" : "cursor-pointer"}`}>
+            <div className="mt-4">
+                <label className="block mb-1.5 text-sm font-semibold text-text-2" htmlFor="report-note">
+                    {isJa ? "補足（書かなくても送れます）" : "Details (optional)"}
+                </label>
+                <textarea
+                    id="report-note"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    maxLength={NOTE_MAX}
+                    disabled={sending}
+                    rows={2}
+                    aria-describedby="report-note-help"
+                    style={{ fontSize: "16px", lineHeight: "22px", minHeight: "72px" }}
+                    className={`block w-full px-[14px] py-3 resize-none ${FIELD}`}
+                    placeholder={isJa ? "分かる範囲でお書きください" : "Anything that helps us review"}
+                />
+                <p id="report-note-help" className="m-0 mt-1.5 text-xs text-text-3">{isJa ? `${NOTE_MAX}字まで書けます。` : `Up to ${NOTE_MAX} characters.`}</p>
+            </div>
+
+            {blockTargetId && (
+                <label className={`mt-4 pt-4 border-t border-line flex items-start gap-3 ${sending ? "opacity-50" : "cursor-pointer"}`}>
+                    <span className="relative flex-shrink-0 w-5 h-5 text-ink">
                         <input
                             type="checkbox"
                             checked={alsoBlock}
                             disabled={sending}
                             onChange={(e) => setAlsoBlock(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 accent-[#796440]"
+                            aria-describedby="report-block-help"
+                            aria-label={isJa ? "この人をブロックする" : "Block this user"}
+                            className="peer appearance-none m-0 block w-5 h-5 rounded-md ring-1 ring-inset ring-text-3 checked:ring-0 checked:bg-accent-fill focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         />
-                        <span>
-                            <span className="block text-sm text-white/85">{isJa ? "この人をブロックする" : "Block this user"}</span>
-                            <span className="block text-xs text-white/60 mt-0.5">
-                                {isJa
-                                    ? "返信、コメント、フォローができなくなり、お互いのフォローは外れます。"
-                                    : "They can't reply, comment, or follow you, and follows in both directions are removed."}
-                            </span>
+                        <CheckIcon aria-hidden="true" className="absolute inset-0 m-auto pointer-events-none opacity-0 peer-checked:opacity-100" strokeWidth={2.4} style={{ width: 14, height: 14 }} />
+                    </span>
+                    <span className="min-w-0">
+                        <span className="block text-base text-white">{isJa ? "この人をブロックする" : "Block this user"}</span>
+                        <span id="report-block-help" className="block mt-0.5 text-xs text-text-3 [word-break:auto-phrase]">
+                            {isJa
+                                ? "返信、コメント、フォローができなくなり、お互いのフォローは外れます。"
+                                : "They can't reply, comment, or follow you, and follows in both directions are removed."}
                         </span>
-                    </label>
-                )}
+                    </span>
+                </label>
+            )}
 
-                <div className="mt-5 flex gap-2.5 justify-end">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={sending}
-                        className="px-4 py-2 rounded-lg text-sm text-white/70 enabled:hover:text-white enabled:hover:bg-white/5 disabled:opacity-40"
-                        style={{ touchAction: "manipulation" }}
-                    >
-                        {isJa ? "キャンセル" : "Cancel"}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => void submit()}
-                        disabled={!reason || sending}
-                        className="px-4 py-2 rounded-lg text-sm font-medium bg-accent-fill text-ink disabled:bg-white/20 disabled:text-white/50"
-                        style={{ touchAction: "manipulation" }}
-                    >
-                        {sending ? (isJa ? "送信中…" : "Sending…") : (isJa ? "通報する" : "Report")}
-                    </button>
-                </div>
+            {/* スマホは主を上に縦、PC は右端に主 */}
+            <div className="mt-4 flex flex-col gap-3 lg:flex-row-reverse lg:justify-start">
+                <button
+                    type="button"
+                    onClick={() => void submit()}
+                    disabled={!reason || sending}
+                    className={`w-full lg:w-auto inline-flex items-center justify-center gap-2 ${BTN_FILL} lg:min-h-[44px] lg:px-[20px] lg:text-[15px] bg-accent-fill text-ink enabled:hover:brightness-110 disabled:opacity-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white`}
+                    style={{ touchAction: "manipulation" }}
+                >
+                    {sending && <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 16, height: 16 }} />}
+                    {isJa ? "通報する" : "Report"}
+                </button>
+                <button
+                    type="button"
+                    onClick={onClose}
+                    disabled={sending}
+                    className={`w-full lg:w-auto ${BTN_LINE} enabled:hover:bg-white/5 disabled:opacity-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                    style={{ touchAction: "manipulation" }}
+                >
+                    {isJa ? "やめる" : "Cancel"}
+                </button>
             </div>
-        </div>
+        </SheetFrame>
     );
 }

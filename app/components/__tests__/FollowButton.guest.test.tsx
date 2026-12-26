@@ -39,13 +39,13 @@ describe("FollowAction: 未ログイン", () => {
         const b = await screen.findByRole("button", { name: new RegExp(btn) });
         await waitFor(() => expect((b as HTMLButtonElement).disabled).toBe(false));
         fireEvent.click(b);
-        const primary = await screen.findByTestId("follow-login-primary");
+        const login = await screen.findByTestId("follow-login-login");
         const signup = screen.getByTestId("follow-login-signup");
         // 戻り先は描いたあとに入る（`FollowLoginSheet` の `here`）。`via=follow` は戻り先が空のうちから付いているので、
         // それを待っても待ったことにならず、混んだ機械で落ちた（2026-12-22）。戻り先の方を待つ
-        await waitFor(() => expect(primary.getAttribute("href")).toContain("next="));
-        expect(primary.getAttribute("href")).toContain("via=follow");
-        expect(primary.getAttribute("href")!.startsWith(`/login?next=${encodeURIComponent(`/users/${T}`)}`)).toBe(true);
+        await waitFor(() => expect(login.getAttribute("href")).toContain("next="));
+        expect(login.getAttribute("href")).toContain("via=follow");
+        expect(login.getAttribute("href")!.startsWith(`/login?next=${encodeURIComponent(`/users/${T}`)}`)).toBe(true);
         expect(signup.getAttribute("href")!.startsWith(`/signup?next=${encodeURIComponent(`/users/${T}`)}`)).toBe(true);
         expect(signup.getAttribute("href")).toContain("via=follow");
         // 小さなトーストは出さない（板に替えた）
@@ -57,7 +57,7 @@ describe("FollowAction: 未ログイン", () => {
         const b = await screen.findByRole("button", { name: /フォロー/ });
         await waitFor(() => expect((b as HTMLButtonElement).disabled).toBe(false));
         fireEvent.click(b);
-        await screen.findByTestId("follow-login-sheet");
+        await screen.findByTestId("follow-login");
         const prompts = () => gtag.mock.calls.filter((c) => c[1] === "login_prompt");
         await waitFor(() => expect(prompts()).toHaveLength(1));
         expect(prompts()[0][2]).toMatchObject({ trigger: "follow" });

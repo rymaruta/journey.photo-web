@@ -131,8 +131,8 @@ describe("横向きの iPhone", () => {
 
 describe("下の安全領域（ホームへ戻る帯）", () => {
     it("下から出るシートが帯のぶんを下に足す", () => {
-        expect(code("app/components/ReportDialog.tsx")).toMatch(/paddingBottom:\s*"calc\([^"]*safe-area-inset-bottom/);
-        expect(code("app/user/albums/page.tsx")).toMatch(/paddingBottom:\s*"calc\([^"]*safe-area-inset-bottom/);
+        // 通報、確認、フォローの誘いの共通の入れ物（2026-12-26）
+        expect(code("app/components/SheetFrame.tsx")).toMatch(/pb-\[max\(32px,calc\(env\(safe-area-inset-bottom/);
     });
 });
 
@@ -144,7 +144,7 @@ describe("iOS Safari の細部", () => {
 
     it("中でスクロールする面は、端で画面全体を弾ませない", () => {
         expect(code("app/components/GalleryModal/ModalCaption.tsx")).toContain("overscroll-contain");
-        expect(code("app/components/ReportDialog.tsx")).toContain("overscroll-contain");
+        expect(code("app/components/SheetFrame.tsx")).toContain("overscroll-contain");
         expect(code("app/components/NotificationsBell.tsx")).toContain("overscroll-contain");
     });
 });

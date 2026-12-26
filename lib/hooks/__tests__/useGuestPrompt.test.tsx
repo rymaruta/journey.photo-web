@@ -26,8 +26,8 @@ describe("useGuestPrompt", () => {
         result.current("like");
         // 新規登録（主）とログイン（隣）の2つ。どちらも戻り先と via を運ぶ（札 journey.photo-ios#630、2026-11-15）
         expect(showToast).toHaveBeenCalledWith("いいねするにはログインしてください", "info", 6000,
-            { label: "新規登録", href: "/signup?next=%2Fphoto%2Fp1%3Fx%3D1&via=like" },
-            { label: "ログイン", href: "/login?next=%2Fphoto%2Fp1%3Fx%3D1&via=like" });
+            { label: "新規登録する", href: "/signup?next=%2Fphoto%2Fp1%3Fx%3D1&via=like" },
+            { label: "ログインする", href: "/login?next=%2Fphoto%2Fp1%3Fx%3D1&via=like" });
     });
 
     it("英語", () => {

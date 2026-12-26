@@ -87,6 +87,9 @@ describe("ToastContainer - action（リンク）", () => {
         expect(login.getAttribute("href")).toBe("/login?next=%2F&via=like");
         expect(signup.compareDocumentPosition(login) & Node.DOCUMENT_POSITION_FOLLOWING, "新規登録が先に無い").toBeTruthy();
         expect(login.className).toContain("min-h-[44px]");
+        // 誘いなので塗りにしない（塗りは頁の主の操作だけ）。閉じる道も 44
+        expect(signup.className).not.toMatch(/(^|\s)bg-/);
+        for (const b of screen.getAllByRole("button", { name: "案内を閉じる" })) expect(b.className).toContain("h-[44px]");
         fireEvent.click(login);
         expect(removeToast).toHaveBeenCalledWith("2");
         vi.doUnmock("../../../lib/hooks/useToast");
