@@ -133,6 +133,11 @@ describe("写真から撮影地を探す AI の説明が実装と合っている
         ]) expect(s9, `9節に「${phrase}」が無い`).toContain(phrase);
         expect(sectionOf(5)).toContain("写真そのものを AI に見せて探すのは、あなたがそう選んだときだけです");
     });
+    it("下書きの写真も、承諾した人の分は裏で送ることを、5節の下書きの行と9節の両方に書いてある", () => {
+        const drafts = sectionOf(5).split("\n").find((l) => l.includes("<li>下書き: ")) ?? "";
+        expect(drafts).toContain("承諾した方は、投稿の下書きに入っている、位置情報も撮影地も無い写真を、候補を探すために送ります");
+        expect(sectionOf(9)).toContain("投稿の下書きの写真は、アプリを開いている間と閉じた直後の短い間に、裏で1枚ずつ送ります。位置情報も撮影地も無い写真だけです");
+    });
     it("実装は、要求の image と lang だけを読み、東京で処理する", () => {
         const src = read("api-user/src/photoPlace.ts");
         expect([...new Set([...src.matchAll(/\bbody\.(\w+)/g)].map((m) => m[1]))].sort()).toEqual(["image", "lang"]);
