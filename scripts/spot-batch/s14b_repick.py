@@ -26,8 +26,8 @@ V = {}
 for f in glob.glob("visual/V*.json"):
     V.update(load(f))
 D = load("desc.json", {})
-AIR = re.compile(r"aerial|drone|\bdji\b|satellite|from space|\bISS\d*\b|\bSTS-?\d+|landsat|sentinel|nasa|airplane|aeroplane|aircraft|plane window|from (a |the )?(plane|air|flight)|inflight|flug|luftbild|luftaufnahme|aeropanorama|aéri|aere[ao]|aérea|drona|dron\b|quadcopter|õhust|õhufoto|droonifoto|из космоса|с дрон|въздуш|aerofoto|bird.?s.?eye|paraglid|balloon|hot air|空撮|航空写真|ドローン", re.I)
-OLD = re.compile(r"\b(1[5-8]\d\d|19[0-6]\d)\b|postcard|carte postale|engraving|painting|lithograph|drawing|\bmap\b|plan of|logo|coat of arms|stamp\b|banknote|poster|plaque|sign\b|information board|memorial plate|grundriss|scan|絵はがき|案内板|看板", re.I)
+AIR = re.compile(r"aerial|drone|\bdji\b|satellite|from space|\bISS\d*\b|\bSTS-?\d+|landsat|sentinel|\bnasa\b|airplane|aeroplane|aircraft|plane window|from (a |the )?(plane|air|flight)|inflight|flug|luftbild|luftaufnahme|aeropanorama|aéri|aere[ao]|aérea|drona|dron\b|quadcopter|õhust|õhufoto|droonifoto|из космоса|с дрон|въздуш|aerofoto|bird.?s.?eye|paraglid|balloon|hot air|空撮|航空写真|ドローン", re.I)
+OLD = re.compile(r"\b(1[5-8]\d\d|19[0-6]\d)\b|postcard|carte postale|engraving|painting|lithograph|drawing|\bmap\b|plan of|logo|coat of arms|stamp\b|banknote|poster|plaque|sign\b|information board|memorial plate|grundriss|\bscan(ned)?\b|絵はがき|案内板|看板", re.I)
 WIDE = {"公園", "湖沼", "島", "森林", "山岳", "峡谷", "渓谷", "海岸", "火山"}
 
 
