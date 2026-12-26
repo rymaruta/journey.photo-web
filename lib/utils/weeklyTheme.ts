@@ -132,6 +132,24 @@ export function readThemeTag(raw: string | null | undefined): string | null {
     return THEME_TAGS.includes(raw) && TAG_CHOICES.includes(raw) ? raw : null;
 }
 
+/**
+ * お題のタグの写真がこの枚数に満たない週は、ホームに写真のお題を出さない（2026-12-25 owner）。
+ * 開いた先のタグ検索に1枚しか無く、サイトの中身の薄さが目立っていた
+ */
+export const THEME_MIN_PHOTOS = 8;
+
+/** お題のタグを持つ写真が、出してよい枚数だけあるか（表記ゆれは `tagKey` で畳む） */
+export function themeHasEnoughPhotos(theme: WeeklyThemeEntry, photos: readonly { tags?: unknown }[],
+                                     tagKeyOf: (t: string) => string): boolean {
+    const key = tagKeyOf(theme.tag);
+    return photos.filter((p) => Array.isArray(p.tags) && p.tags.some((x) => typeof x === "string" && tagKeyOf(x) === key)).length >= THEME_MIN_PHOTOS;
+}
+
+/** 写真のお題の代わりに出す1つ。同じ週なら同じもの、週が替わると次のもの */
+export function pickOfWeek<T>(items: readonly T[], now: Date = new Date()): T | null {
+    return items.length === 0 ? null : items[((weekIndex(now) % items.length) + items.length) % items.length];
+}
+
 type PostedPhoto = { id?: unknown; tags?: unknown; createdAt?: unknown; groupId?: unknown; userId?: unknown; uploadedBy?: unknown };
 
 /** 写真がお題のタグを持ち、今週に投稿されたか */

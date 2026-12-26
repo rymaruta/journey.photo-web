@@ -36,7 +36,7 @@ describe("#2 入力欄の文字でフォーカス時に拡大させない", () =
 });
 
 describe("#33 検索欄", () => {
-    const files = ["app/components/FilterBar.tsx", "app/users/search/page.tsx", "app/map/MapControls.tsx"];
+    const files = ["app/components/FilterBar.tsx", "app/users/search/UserSearchClient.tsx", "app/map/MapControls.tsx"];
 
     it("確定キーは「検索」と出し、押したらキーボードを閉じる（変換の確定は除く）", () => {
         for (const f of files) {

@@ -192,8 +192,8 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     // 訪問者が届くのに残っていた分（レビュー指摘）
     ["app/users/UserProfileClient.tsx", "musicServiceLabel(songEmbed.service)", "BGM の配信元（Spotify など）"],
     ["app/users/UserProfileClient.tsx", "Scan to open this profile", "QR の説明（白いカードの上）"],
-    ["app/users/search/page.tsx", "@{u.username}", "利用者検索の @名"],
-    ["app/users/search/page.tsx", "{u.bio}", "利用者検索の自己紹介"],
+    ["app/users/search/UserSearchClient.tsx", "@{u.username}", "利用者検索の @名"],
+    ["app/users/search/UserSearchClient.tsx", "{u.bio}", "利用者検索の自己紹介"],
     ["app/components/stories/StoriesBar.tsx", "text-[12px] text-white/50 px-1 pb-1", "ストーリーの読み込み失敗"],
 ];
 

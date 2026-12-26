@@ -40,7 +40,7 @@ import { getLocalizedParagraphs, getPreferredMapLink, makeGoogleSearch } from "@
 import { usePhotoLikes } from "../../../lib/hooks/usePhotoLikes";
 import { hapticTap } from "../../../lib/utils/haptics";
 import { photoAltText, relatedPhotoAlt } from "../../../lib/utils/photoAlt";
-import { photoOwnTitle, fallbackPhotoTitle, photoTitleFor } from "../../../lib/utils/photoTitle";
+import { photoOwnTitle, fallbackPhotoTitle, photoLinkTitle, photoTitleFor } from "../../../lib/utils/photoTitle";
 import { dropCachedPhoto } from "../../../lib/utils/photoCache";
 import { parseMusicEmbed, isYouTubeMvUrl } from "../../../lib/utils/music";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
@@ -1754,7 +1754,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                                     <ChevronLeftIcon className={ROW_CHEVRON} aria-hidden="true" />
                                     <span className="min-w-0 flex-1">
                                         <span className={ROW_SUB}>{locale === "en" ? "Newer" : "新しい写真"}</span>
-                                        <span className={ROW_TITLE}>{photoOwnTitle(related.prev, locale === "en" ? "en" : "ja") || (locale === "en" ? "Photo" : "写真")}</span>
+                                        <span className={ROW_TITLE}>{photoLinkTitle(related.prev, locale === "en" ? "en" : "ja")}</span>
                                     </span>
                                 </Link>
                             ) : <span />}
@@ -1768,7 +1768,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                                 >
                                     <span className="min-w-0 flex-1">
                                         <span className={ROW_SUB}>{locale === "en" ? "Older" : "古い写真"}</span>
-                                        <span className={ROW_TITLE}>{photoOwnTitle(related.next, locale === "en" ? "en" : "ja") || (locale === "en" ? "Photo" : "写真")}</span>
+                                        <span className={ROW_TITLE}>{photoLinkTitle(related.next, locale === "en" ? "en" : "ja")}</span>
                                     </span>
                                     <ChevronRightIcon className={ROW_CHEVRON} aria-hidden="true" />
                                 </Link>

@@ -342,12 +342,14 @@ export default function BottomNav() {
                         <Tab key={it.key} item={it} active={current === it.key} here={routeTab === it.key} cell={cell} labelStyle={labelStyle} iconStyle={iconStyle} />
                     ))}
                 </div>
-                {/* **帯の後ろを下へ向けて暗くする**（カプセルより下の層・`z-[1]` のカプセルの後ろ）（2026-12-15・Web 版のレビュー「下のナビが本文に重なる」）。
-                    カプセルの周りの隙間に本文の字が半分だけ見えると、重なって崩れているように見える。
-                    下へ行くほど黒へ溶かし、字はカプセルの手前で消えていく形にする（iOS のタブバーの下端と同じ考え）。
-                    押せない（`nav` ごと `pointer-events-none`）。帯の高さ（`--bottom-bar-h`）には入れない */}
+                {/* **帯の後ろを地の色で塗る**（カプセルより下の層・`z-[1]` のカプセルの後ろ）。
+                    2026-12-25 owner「再表示時に本文へ重なる」: 前は下へ向けて暗くするだけで、頁の途中で帯が出ると、
+                    カプセルの裏とまわりに本文やボタンが透けて重なった。頁のいちばん下は `body` の下余白で空いているが、
+                    途中の重なりは余白では防げないので、本文は帯の上の端で終わる形にする。
+                    高さは帯と同じ（`--bottom-bar-h`）。上へはみ出させない——帯のすぐ上に貼る物（コメントの欄、投稿のボタン）を隠さない。
+                    押せない（`nav` ごと `pointer-events-none`） */}
                 <div aria-hidden="true" data-testid="tabbar-scrim"
-                     className="tabbar-scrim pointer-events-none absolute inset-x-0 bottom-0" style={{ height: "calc(100% + 28px)" }} />
+                     className="tabbar-scrim pointer-events-none absolute inset-0" />
             </nav>
 
             {sheetOpen && <PostSheet onClose={closePost} locale={locale} restoreRef={postBtnRef} storyBarHere={storyBarHere} />}

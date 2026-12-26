@@ -27,7 +27,7 @@ vi.mock("../../../../lib/utils/api", () => ({
 }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
-const SearchPage = (await import("../page")).default;
+const SearchPage = (await import("../UserSearchClient")).default;
 
 /** `history.length` は読み取り専用なので、その場だけ差し替える */
 function withHistoryLength(n: number, run: () => void) {
