@@ -34,6 +34,6 @@ describe("人のページのマップの札", () => {
     it("座標のある写真が無ければ地図の枠を出さず、空の案内", () => {
         render(<ProfileMapTab locale="ja" photos={[P("b")]} />);
         expect(screen.queryByTestId("fake-map")).toBeNull();
-        expect(screen.getByTestId("profile-map-empty").textContent).toContain("撮影地の分かる写真はまだありません");
+        expect(screen.getByTestId("profile-map-empty").textContent).toMatch(/撮影地の分かる写真は\s*まだありません/);
     });
 });

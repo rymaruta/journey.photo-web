@@ -96,7 +96,7 @@ describe("プロフィールの取得失敗", () => {
             mockUserPublicFetch.mock.calls.some((c) => String(c[0]).includes(OTHER)),
         ).toBe(true));
         await waitFor(() => expect(
-            screen.queryByText(/プロフィールを読み込めませんでした/),
+            screen.queryByTestId("profile-load-error"),
             "中断を失敗として出している（次の画面に前の失敗が出る）",
         ).toBeNull());
     });
@@ -122,23 +122,23 @@ describe("プロフィールの取得失敗", () => {
         mockUserPublicFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
 
         render(<UserProfileClient userId={ME} />);
-        expect(await screen.findByText(/プロフィールを読み込めませんでした/)).toBeInTheDocument();
+        expect((await screen.findByTestId("profile-load-error")).textContent).toContain("プロフィールを読み込めませんでした");
 
         mockUserPublicFetch.mockResolvedValue({ ok: true, json: async () => ({ userId: ME, displayName: "旅人" }) });
         const before = mockUserPublicFetch.mock.calls.length;
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         // **取り直したことまで見る。** setLoadError(null) は effect の同期部分で
         // 走るので、「一瞬 null になる窓」を拾うだけだと失敗が続いていても通る
         // （レビューが実測した空振り）
         await waitFor(() => expect(mockUserPublicFetch.mock.calls.length).toBeGreaterThan(before));
         expect(await screen.findByText("旅人")).toBeInTheDocument();
-        expect(screen.queryByText(/(プロフィール|写真一覧|写真)を読み込めませんでした/)).toBeNull();
+        expect(screen.queryByTestId("profile-load-error")).toBeNull();
     });
 
     it("成功時は何も出さない", async () => {
         render(<UserProfileClient userId={ME} />);
         await waitFor(() => expect(mockUserPublicFetch).toHaveBeenCalled());
-        expect(screen.queryByText(/(プロフィール|写真一覧|写真)を読み込めませんでした/)).toBeNull();
+        expect(screen.queryByTestId("profile-load-error")).toBeNull();
     });
 });
 
@@ -148,7 +148,9 @@ describe("オーナーの写真一覧の取得失敗", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
 
         render(<UserProfileClient userId={ME} />);
-        expect(await screen.findByText(/自分の写真一覧を読み込めませんでした/)).toBeInTheDocument();
+        const band = await screen.findByTestId("profile-load-error");
+        expect(band.textContent).toContain("自分の写真の一覧を読み込めませんでした");
+        expect(band.textContent).toContain("下書きと非公開の写真は出ていません");
         // 代用のために公開一覧を取りに行かない（非公開が消えたように見せない）
         expect(mockPublicFetch).not.toHaveBeenCalled();
     });

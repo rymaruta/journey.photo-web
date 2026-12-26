@@ -22,17 +22,18 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { ArrowLeftIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { userFetch } from "../../../lib/utils/api";
 import { useLoginRedirect } from "../../../lib/hooks/useLoginRedirect";
-import { ROUTES } from "../../../lib/routes";
+import { ROUTES, loginWithNext } from "../../../lib/routes";
 import {
     parseLightForecast, parseWeatherLogo, attributionJsonUrl, failureOf, failureText, lightCards, weekLines, noteFor, TONE_COLOR,
     type LightFailure, type LightForecast, type LightLocale, type WeatherLogo,
 } from "../../../lib/utils/lightForecast";
-import { BTN_LINE } from "../../components/buttonStyles";
+import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
+import WantFlagIcon from "../../components/WantFlagIcon";
 import SpacedParts from "@/app/components/SpacedParts";
 
 type Phase =
@@ -120,27 +121,22 @@ export default function LightForecastPage() {
                 </p>
 
                 {phase.kind === "loading" && (
-                    <div role="status" aria-label={en ? "Loading" : "読み込み中"} className="flex justify-center py-10">
-                        <div className="w-8 h-8 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-                    </div>
+                    <LoadingState kind="rows" locale={en ? "en" : "ja"} />
                 )}
 
                 {phase.kind === "failed" && (() => {
                     const t = failureText(phase.failure, locale);
                     return (
-                        <div className="text-center py-8" data-testid={`light-failed-${phase.failure}`}>
-                            <p className="text-base font-semibold text-white">{t.title}</p>
-                            <p className="mt-2 text-sm text-white/60 leading-relaxed">{t.body}</p>
-                            {/* 403 は直らないので「もう一度」を出さない（購入の案内も出さない） */}
-                            {(phase.failure === "unavailable" || phase.failure === "other") && (
-                                <button
-                                    type="button"
-                                    onClick={retry}
-                                    className={`${BTN_LINE} mt-5 inline-flex items-center justify-center hover:bg-white/5 transition`}
-                                    style={{ minHeight: "44px", touchAction: "manipulation" }}
-                                >
-                                    {en ? "Try again" : "もう一度"}
-                                </button>
+                        <div data-testid={`light-failed-${phase.failure}`}>
+                            {phase.failure === "unavailable" || phase.failure === "other" ? (
+                                <ErrorState locale={en ? "en" : "ja"} title={t.title} message={t.body}
+                                            safe={en ? "The places you saved are still there." : "行きたい場所はそのまま残っています。"} onRetry={retry} />
+                            ) : (
+                                // 403 とログイン切れは押し直しても直らないので、読み直しを出さない（購入の案内も出さない）
+                                <EmptyState icon={LockClosedIcon} title={t.title} message={t.body}
+                                            action={phase.failure === "signedOut"
+                                                ? { label: en ? "Log in" : "ログインする", href: loginWithNext(ROUTES.LIGHT_FORECAST) }
+                                                : { label: en ? "Back to settings" : "設定に戻る", href: ROUTES.SETTINGS }} />
                             )}
                         </div>
                     );
@@ -153,16 +149,14 @@ export default function LightForecastPage() {
                     return (
                         <>
                             {cards.length === 0 ? (
-                                <div className="text-center py-8">
-                                    <p className="text-base font-semibold text-white">
-                                        {en ? "No photo spots on your wishlist yet" : "行きたい観光スポットがまだありません"}
-                                    </p>
-                                    <p className="mt-2 text-sm text-white/60 leading-relaxed">
-                                        {en
-                                            ? "Save a photo spot with “Want to go”, and this week's sunrise and sunset forecast will appear here. Places saved by name have no fixed location, so they can't be forecast."
-                                            : "観光スポットの画面で「行きたい」を押すと、ここに今週の朝焼けと夕焼けの予報が並びます。地名で入れた「行きたい」は決まった位置が無いので、おすすめの時間を出せません。"}
-                                    </p>
-                                </div>
+                                <EmptyState
+                                    icon={WantFlagIcon}
+                                    title={en ? "No places to forecast yet" : "予報を出せる場所がまだありません"}
+                                    message={en
+                                        ? "Save a photo spot with “Want to go” and this week's forecast appears here.\nPlaces saved by name can't be forecast."
+                                        : "観光スポットのページで「行きたい場所に入れる」を押すと、ここに今週の予報が並びます。\n地名だけで入れた場所は、予報を出せません。"}
+                                    action={{ label: en ? "Find photo spots" : "観光スポットを探す", href: ROUTES.SPOTS }}
+                                />
                             ) : (
                                 <ul className="flex flex-col gap-4">
                                     {cards.map((card) => {

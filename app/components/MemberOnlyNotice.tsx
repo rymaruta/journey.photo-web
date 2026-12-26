@@ -48,7 +48,7 @@ export default function MemberOnlyNotice({ locale = "ja" }: { locale?: string })
                         </a>
                     )}
                     <Link href={ROUTES.HOME} className="inline-block text-sm text-white/60 underline hover:text-white">
-                        {en ? "Back to home" : "ホームへ"}
+                        {en ? "Back to home" : "ホームに戻る"}
                     </Link>
                 </div>
             </div>

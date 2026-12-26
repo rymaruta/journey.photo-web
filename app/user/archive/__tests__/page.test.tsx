@@ -134,7 +134,7 @@ describe("アーカイブの画面", () => {
         mockUserFetch.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
         render(<Page />);
         expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
-        expect(screen.queryByText(/まだありません/)).toBeNull();
+        expect(screen.queryByText(/まだアーカイブがありません/)).toBeNull();
     });
 
     it("配列でない応答も失敗（0件に混ぜない）", async () => {
@@ -146,7 +146,7 @@ describe("アーカイブの画面", () => {
     it("本当に0件なら「まだありません」", async () => {
         mockUserFetch.mockImplementation(api([]));
         render(<Page />);
-        expect(await screen.findByText(/まだありません/)).toBeInTheDocument();
+        expect(await screen.findByText(/まだアーカイブがありません/)).toBeInTheDocument();
     });
 
     it("読めない行は落として、残りは出す（`groupStories` の規則）", async () => {

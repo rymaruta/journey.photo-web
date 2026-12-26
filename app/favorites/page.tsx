@@ -9,6 +9,8 @@ import { usePhotos } from "../../lib/hooks/usePhotos";
 import GalleryGrid from "../components/GalleryGrid";
 import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "../components/gridSizes";
 import ListPageHeader from "../components/ListPageHeader";
+import { HeartIcon } from "@heroicons/react/24/outline";
+import OfflineBand from "../components/OfflineBand";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { ROUTES } from "../../lib/routes";
 import { signInAskActions } from "../../lib/auth/signupBenefits";
@@ -84,44 +86,43 @@ export default function FavoritesPage() {
             {/* 取りに行って失敗した回は、黙って短い一覧を出さない
                 （端末の控えぶんは出るので、足りていないことだけ伝える） */}
             {failed && n > 0 && (
-                <p role="alert" className="mb-4 text-sm text-danger">
-                    {serverLikes.failed
-                        ? (en
-                            ? "Couldn't load the likes saved on your account. Some photos may be missing. "
-                            : "アカウントに保存されたいいねを読み込めませんでした。表示されていない写真があるかもしれません。")
-                        : (en
-                            ? "Couldn't load your liked photos. Some may be missing. "
-                            : "いいねした写真を読み込めませんでした。表示されていない写真があるかもしれません。")}
-                    <button onClick={retry} className="underline text-white/80 hover:text-white" style={{ minHeight: 44 }}>
-                        {en ? "Try again" : "もう一度"}
-                    </button>
-                </p>
+                <OfflineBand className="mb-4" locale={en ? "en" : "ja"} what={en ? "all of your liked photos" : "いいねした写真を"}
+                             note={en ? "Some photos may be missing" : "出ていない写真があるかもしれません"} onRetry={retry} />
             )}
 
             {authLoading ? (
-                <LoadingState kind="grid" locale={en ? "en" : "ja"} />
+                <LoadingState kind="photos" locale={en ? "en" : "ja"} />
             ) : !isAuthenticated ? (
                 // 未ログイン: ここに並べるものは無い。ログインへ（戻り先はこの頁・via=like）
                 <EmptyState
                     testId="favorites-guest"
-                    message={en ? "Log in to see the photos you liked." : "ログインすると、いいねした写真がここに並びます。"}
+                    icon={HeartIcon}
+                    title={en ? "Sign up to see the photos you like" : "登録すると、\nいいねした写真が並びます"}
+                    message={en
+                        ? "Open a photo and tap the heart to keep it here.\nThe photographer is told about your like.\nYou'll come back here after signing up or logging in."
+                        : "写真を開いてハートを押すと、ここに並びます。\nいいねは、撮った人に届きます。\n登録かログインが済むと、この画面に戻ってきます。"}
                     // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主）
                     {...signInAskActions(locale, ROUTES.FAVORITES, "like")}
                 />
             ) : pending && n === 0 ? (
                 // 読み込み中は格子の灰の骨格（iOS `JPLoadingState(kind: .grid)`・0.3 秒より早ければ出さない）
-                <LoadingState kind="grid" locale={en ? "en" : "ja"} />
+                <LoadingState kind="photos" locale={en ? "en" : "ja"} />
             ) : n === 0 && failed ? (
                 <div role="alert">
                     <ErrorState
-                        message={en ? "Couldn't load your liked photos. Check your connection." : "いいねした写真を読み込めませんでした。通信の状態を確かめてください"}
+                        title={en ? "Couldn't load your liked photos" : "いいねした写真を\n読み込めませんでした"}
+                        safe={en ? "Your likes haven't been removed." : "いいねが消えたわけではありません。"}
                         onRetry={retry}
                         locale={en ? "en" : "ja"}
                     />
                 </div>
             ) : n === 0 ? (
                 <EmptyState
-                    message={en ? "No liked photos yet" : "まだいいねした写真がありません"}
+                    icon={HeartIcon}
+                    title={en ? "No liked photos yet" : "まだいいねした写真がありません"}
+                    message={en
+                        ? "Open a photo and tap the heart to keep it here.\nThe photographer is told about your like."
+                        : "写真を開いてハートを押すと、ここに並びます。\nいいねは、撮った人に届きます。"}
                     action={{ label: en ? "Browse photos" : "写真を見に行く", href: ROUTES.HOME }}
                 />
             ) : (

@@ -179,13 +179,13 @@ describe("ハイライトの作成画面", () => {
         mockUserFetch.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
         render(<Page />);
         expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
-        expect(screen.queryByText(/まだありません/)).toBeNull();
+        expect(screen.queryByText(/まだアーカイブがありません/)).toBeNull();
     });
 
     it("本当に0件なら案内を出す", async () => {
         mockUserFetch.mockImplementation(api([]));
         render(<Page />);
-        expect(await screen.findByText(/まだありません/)).toBeInTheDocument();
+        expect(await screen.findByText(/まだアーカイブがありません/)).toBeInTheDocument();
     });
 });
 
@@ -223,12 +223,12 @@ describe("ハイライトの編集（?id=）", () => {
             .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: HID, title: "旧", coverStoryId: S2.id, items: [S2] }) });
         render(<Page />);
         await gridTiles();
-        expect(await screen.findByText(/いまの中身を読み込めませんでした/)).toBeInTheDocument();
+        expect(await screen.findByText(/今の中身を読み込めませんでした/)).toBeInTheDocument();
         expect(mockReplace, "失敗なのにマイページへ戻している").not.toHaveBeenCalled();
         expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
-        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        await userEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect((screen.getByLabelText("名前") as HTMLInputElement).value).toBe("旧"));
-        expect(screen.queryByText(/いまの中身を読み込めませんでした/)).toBeNull();
+        expect(screen.queryByText(/今の中身を読み込めませんでした/)).toBeNull();
         expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
     });
 

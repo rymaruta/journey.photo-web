@@ -21,7 +21,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { userFetch, readApiError, sessionErrorMessage } from "../../../lib/utils/api";
 import { usableUserRows, type UserRow } from "../../../lib/utils/userRows";
 import UserAvatar from "../../components/UserAvatar";
-import { LoadingState } from "../../components/StateViews";
+import { UserIcon } from "@heroicons/react/24/outline";
+import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import { INLINE_BTN, INLINE_BTN_STYLE } from "../../components/buttonStyles";
 
 export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
@@ -29,6 +30,7 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
     const [users, setUsers] = useState<UserRow[]>([]);
     const [busy, setBusy] = useState<string | null>(null);
     /** 解除が効かなかった理由（押した場所の近くに1行出す） */
+    const [attempt, setAttempt] = useState(0);
     const [actionError, setActionError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -52,7 +54,7 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
             }
         })();
         return () => { cancelled = true; };
-    }, []);
+    }, [attempt]);
 
     const unblock = useCallback(async (id: string) => {
         if (busy) return;
@@ -85,23 +87,30 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
     // 「解除は設定の『ブロックした人』からできます」と案内している先が
     // **何も無い行き止まり**になる（解除の口はここしかない）。
     // 2026-11-04: 下の画面（`/user/settings/blocked`）になったので、iOS の `BlockedUsersView` と同じく
-    // 失敗は danger の1文・読み込み中は灰の骨格・0人は「ブロックしている人はいません」と言う
+    // 失敗は理由と読み直し・読み込み中は灰の骨格・0人は「ブロックしている人はいません」と言う
     // （設定の中に一覧ごと開いていた頃は「普段は空の節」なので黙っていた）
     if (state === "failed") {
         return (
-            <p role="alert" className="m-0 px-1 text-[15px] leading-[22px] text-danger" data-testid="blocked-failed">
-                {locale === "en"
-                    ? "Couldn't load your blocked list. Reload the page to try again."
-                    : "ブロックした人を読み込めませんでした。ページを開き直すともう一度試します。"}
-            </p>
+            <div role="alert">
+                <ErrorState
+                    testId="blocked-failed"
+                    locale={locale}
+                    title={locale === "en" ? "Couldn't load your blocked list" : "ブロックした人を読み込めませんでした"}
+                    safe={locale === "en" ? "Your blocks are still in effect." : "ブロックは、そのまま効いています。"}
+                    onRetry={() => { setState("loading"); setAttempt((n) => n + 1); }}
+                />
+            </div>
         );
     }
-    if (state === "loading") return <LoadingState kind="rows" locale={locale} />;
+    if (state === "loading") return <LoadingState kind="people" locale={locale} />;
     if (users.length === 0) {
         return (
-            <p className="m-0 px-1 text-[15px] leading-[22px] text-text-3" data-testid="blocked-empty">
-                {locale === "en" ? "No one is blocked" : "ブロックしている人はいません"}
-            </p>
+            <EmptyState
+                testId="blocked-empty"
+                icon={UserIcon}
+                title={locale === "en" ? "No one is blocked" : "ブロックしている人はいません"}
+                message={locale === "en" ? "You can block someone from the menu on their profile." : "相手のプロフィールの「…」から、ブロックできます。"}
+            />
         );
     }
 

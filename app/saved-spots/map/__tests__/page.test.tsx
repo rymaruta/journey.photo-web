@@ -62,8 +62,8 @@ describe("行きたい場所の地図", () => {
     it("失敗は失敗として出し、再試行を置く（0件と言わない）", () => {
         saved.failed = true;
         render(<Client spots={[pin("a")] as never} />);
-        expect(screen.getByText("行きたい場所を読み込めませんでした。")).toBeTruthy();
-        expect(screen.getByRole("button", { name: "もう一度" })).toBeTruthy();
+        expect(screen.getByText("行きたい場所を読み込めませんでした")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "もう一度読み込む" })).toBeTruthy();
         expect(screen.queryByText("地図に出せる場所がありません")).toBeNull();
     });
 
@@ -72,16 +72,16 @@ describe("行きたい場所の地図", () => {
         render(<Client spots={[pin("a")] as never} />);
         expect(screen.queryByTestId("photo-map")).toBeNull();
         expect(screen.getByText("地図に出せる場所がありません")).toBeTruthy();
-        expect(screen.getAllByRole("link", { name: /一覧にもどる/ })[0].getAttribute("href")).toBe("/saved-spots");
+        expect(screen.getAllByRole("link", { name: /一覧に戻る/ })[0].getAttribute("href")).toBe("/saved-spots");
     });
 
     it("未ログインはログインへ（戻り先つき）", () => {
         auth.isAuthenticated = false;
         render(<Client spots={[pin("a")] as never} />);
-        const link = screen.getByRole("link", { name: "ログイン" });
+        const link = screen.getByRole("link", { name: "ログインする" });
         expect(link.getAttribute("href")).toContain("/login");
         expect(link.getAttribute("href")).toContain(encodeURIComponent("/saved-spots"));
         // 新規登録も同じ所に1回で（札 journey.photo-ios#630、2026-11-15）
-        expect(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")).toBe("/signup?next=%2Fsaved-spots");
+        expect(screen.getByRole("link", { name: "新規登録する" }).getAttribute("href")).toBe("/signup?next=%2Fsaved-spots");
     });
 });

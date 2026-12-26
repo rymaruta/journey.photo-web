@@ -160,12 +160,12 @@ describe("親しい友達", () => {
         mockUserFetch.mockResolvedValue({ ok: false, json: async () => ({}) });
         view();
         expect(await screen.findByRole("alert")).toHaveTextContent("読み込めませんでした");
-        expect(screen.queryByText(/フォローしている人がまだいません/)).toBeNull();
+        expect(screen.queryByText(/まだフォローしている人がいません/)).toBeNull();
     });
 
     it("誰もフォローしていなければ、そう伝える", async () => {
         serve([], []);
         view();
-        expect(await screen.findByText(/フォローしている人がまだいません/)).toBeInTheDocument();
+        expect(await screen.findByText(/まだフォローしている人がいません/)).toBeInTheDocument();
     });
 });

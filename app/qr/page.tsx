@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { usePrivateLinkToken } from "../../lib/hooks/usePrivateLinkToken";
 import { userPublicFetch, sessionErrorMessage } from "../../lib/utils/api";
 import { ROUTES } from "../../lib/routes";
-import { LoadingState } from "../components/StateViews";
+import { ErrorState, LoadingState } from "../components/StateViews";
 
 /**
  * プロフィールの QR の着地点（`/qr?t=<合図>`・札 journey.photo-ios#545・2026-11-12）。
@@ -92,17 +92,15 @@ function QrLanding() {
     if (view.kind === "failed") {
         return (
             <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                <div className="text-center max-w-sm">
-                    <h1 className="sr-only">プロフィールの QR コード</h1>
-                    <p className="text-sm text-white/85" role="alert">{view.message}</p>
-                    <button
-                        type="button"
-                        onClick={() => setAttempt((n) => n + 1)}
-                        className="mt-5 rounded-full bg-accent-fill text-ink text-sm px-5 py-2.5"
-                        style={{ minHeight: 44 }}
-                    >
-                        もう一度
-                    </button>
+                <div role="alert">
+                    <ErrorState
+                        headingLevel={1}
+                        title={QR_FAILED}
+                        // 理由（圏外など）が分かっているときはそれを、無いときは押せば直ることを言う
+                        message={view.message === QR_FAILED ? undefined : view.message}
+                        safe={"QR コードを読み取り直さなくても、\n下のボタンで確かめ直せます。"}
+                        onRetry={() => setAttempt((n) => n + 1)}
+                    />
                 </div>
             </main>
         );

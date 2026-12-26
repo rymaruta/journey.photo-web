@@ -83,7 +83,7 @@ describe("保存した写真のページ", () => {
     it("届くまでは「0件」と言わない", () => {
         mockUserFetch.mockImplementation(() => new Promise(() => {}));
         render(<SavesPage />);
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
         expect(screen.getByRole("status").textContent).toContain("読み込み中");
     });
 
@@ -94,7 +94,7 @@ describe("保存した写真のページ", () => {
         expect(alert.textContent).toContain("読み込めませんでした");
 
         mockUserFetch.mockResolvedValue(ok(["a"]));
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(screen.getByText("保存 1枚")).toBeTruthy());
     });
 
@@ -106,8 +106,8 @@ describe("保存した写真のページ", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         render(<SavesPage />);
         await screen.findByRole("alert");
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
-        expect(screen.queryByText(/詳細のしおりで保存できます/)).toBeNull();
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
+        expect(screen.queryByText(/しおりの印を押すと、ここに並びます/)).toBeNull();
         expect(screen.queryByText("保存 0枚")).toBeNull();
     });
 
@@ -119,7 +119,7 @@ describe("保存した写真のページ", () => {
         mockUserFetch.mockResolvedValue(ok(["a"]));
         render(<SavesPage />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
         // 件数は聞き終えるまで言わない（眉は数なしの「保存」のまま）
         expect(screen.getByText("保存")).toBeTruthy();
         expect(screen.queryByText(/保存\s\d/)).toBeNull();
@@ -131,7 +131,7 @@ describe("保存した写真のページ", () => {
         render(<SavesPage />);
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toContain("読み込めませんでした");
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
     });
 
     // 棚だけ読み直していたので、写真の一覧の失敗は何度押しても直らなかった
@@ -140,7 +140,7 @@ describe("保存した写真のページ", () => {
         photosState.failed = true;
         render(<SavesPage />);
         await screen.findByRole("alert");
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(mockRetryPhotos, "押しても写真の一覧を読み直していない").toHaveBeenCalledTimes(1);
         expect(mockUserFetch, "読めている棚まで読み直している").toHaveBeenCalledTimes(1);
     });
@@ -151,7 +151,7 @@ describe("保存した写真のページ", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         render(<SavesPage />);
         // 棚を待っている間は読み込み中のまま。ボタンが出るのは、棚の失敗も分かったあと
-        fireEvent.click(await screen.findByRole("button", { name: "もう一度" }));
+        fireEvent.click(await screen.findByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledTimes(2));
         expect(mockRetryPhotos).toHaveBeenCalledTimes(1);
     });
@@ -161,20 +161,20 @@ describe("保存した写真のページ", () => {
     it("未ログインにはログインへの導線を出す（「まだありません」ではなく）", async () => {
         auth.isAuthenticated = false;
         render(<SavesPage />);
-        const login = await screen.findByRole("link", { name: "ログイン" });
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
+        const login = await screen.findByRole("link", { name: "ログインする" });
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
         expect(mockUserFetch).not.toHaveBeenCalled();
         // **戻り先を持たせる。** 素の `/login` だと、ログインしたあと
         // マイページへ飛ばされて、見に来た棚に戻れない
         expect(login.getAttribute("href")).toBe("/login?next=%2Fsaves");
         // 新規登録も同じ所に1回で（札 journey.photo-ios#630、2026-11-15）
-        expect(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")).toBe("/signup?next=%2Fsaves");
+        expect(screen.getByRole("link", { name: "新規登録する" }).getAttribute("href")).toBe("/signup?next=%2Fsaves");
     });
 
     it("ログイン中で0件なら、押し方を案内する", async () => {
         render(<SavesPage />);
-        await waitFor(() => expect(screen.getByText(/保存した写真はまだありません/)).toBeTruthy());
-        expect(screen.getByText(/詳細のしおりで保存できます/)).toBeTruthy();
+        await waitFor(() => expect(screen.getByText(/まだ保存した写真がありません/)).toBeTruthy());
+        expect(screen.getByText(/しおりの印を押すと、ここに並びます/)).toBeTruthy();
     });
 });
 

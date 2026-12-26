@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, ArrowUpOnSquareIcon } from "@heroicons/react/24/outline";
+import { ArrowLeftIcon, ArrowUpOnSquareIcon, BookOpenIcon } from "@heroicons/react/24/outline";
 import { useLocale } from "../../i18n/context";
 import { useAuth } from "../../auth/context";
 import { useToast } from "../../../lib/hooks/useToast";
@@ -108,10 +108,10 @@ export default function TripBookClient({ userId, photoId }: { userId: string; ph
                     <LoadingState kind="rows" locale={isJa ? "ja" : "en"} className="py-16" testId="trip-book-loading" />
                 ) : (
                     <EmptyState
-                        className="py-24"
+                        icon={BookOpenIcon}
                         title={isJa ? "この旅は見つかりませんでした" : "This trip wasn't found"}
-                        message={isJa ? "写真が非公開になったか、削除された可能性があります。" : "Its photos may have been made private or deleted."}
-                        action={{ label: isJa ? "プロフィールへ" : "Go to profile", href: profileHref }}
+                        message={isJa ? "写真が非公開になったか、\n削除された可能性があります。" : "Its photos may have been made private or deleted."}
+                        action={{ label: isJa ? "プロフィールを見る" : "View profile", href: profileHref }}
                         testId="trip-book-missing"
                     />
                 )}

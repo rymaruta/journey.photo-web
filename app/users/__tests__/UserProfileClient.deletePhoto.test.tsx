@@ -98,7 +98,7 @@ describe("プロフィールの一覧から写真を消す", () => {
         render(<UserProfileClient userId={OWNER} />);
         await userEvent.click((await deleteButtons())[0]);
 
-        expect(await screen.findByRole("dialog", { name: "この写真を削除しますか？" })).toBeInTheDocument();
+        expect(await screen.findByRole("dialog", { name: "この写真を削除しますか" })).toBeInTheDocument();
         expect(mockUserFetch.mock.calls.filter(([, i]) => i?.method === "DELETE"),
             "確認する前に消しにいっている").toHaveLength(0);
     });
@@ -128,7 +128,9 @@ describe("プロフィールの一覧から写真を消す", () => {
         await userEvent.click(screen.getByRole("button", { name: "削除する" }));
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(mockShowToast.mock.calls.at(-1)?.[0]).toContain("画像の削除を完了できませんでした");
+        expect(mockShowToast.mock.calls.at(-1)?.[0]).toBe("削除を終えられませんでした");
+        expect(mockShowToast.mock.calls.at(-1)?.[5], "サーバーの理由が消えた").toContain("画像の削除を完了できませんでした");
+        expect(screen.getByRole("dialog"), "押し直せない（確認が閉じた）").toBeInTheDocument();
         expect(mockShowToast.mock.calls.at(-1)?.[1]).toBe("error");
         expect(screen.getAllByAltText("aaa").length, "消えていないのに一覧から外している").toBeGreaterThan(0);
     });

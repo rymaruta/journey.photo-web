@@ -83,7 +83,7 @@ describe("プロフィールの応答の形が想定と違うとき", () => {
         profileResponse(body);
         render(<ErrorBoundary><UserProfileClient userId={ME} /></ErrorBoundary>);
 
-        expect(await screen.findByText(/プロフィールを読み込めませんでした/)).toBeInTheDocument();
+        expect((await screen.findByTestId("profile-load-error")).textContent).toContain("プロフィールを読み込めませんでした");
     });
 
     // 正常系: 形の合った応答はこれまでどおり
@@ -93,6 +93,6 @@ describe("プロフィールの応答の形が想定と違うとき", () => {
 
         expect(await screen.findByText("旅人")).toBeInTheDocument();
         expect(await screen.findByText("こんにちは")).toBeInTheDocument();
-        expect(screen.queryByText(/(プロフィール|写真一覧|写真)を読み込めませんでした/)).toBeNull();
+        expect(screen.queryByTestId("profile-load-error")).toBeNull();
     });
 });

@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { ArrowLeftIcon, MapIcon } from "@heroicons/react/24/outline";
+import WantFlagIcon from "../../components/WantFlagIcon";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { usePhotos } from "../../../lib/hooks/usePhotos";
@@ -73,26 +74,30 @@ export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin
     const back = (
         <Link href={ROUTES.SAVED_SPOTS} prefetch={false} className="inline-flex items-center gap-1 text-text-2 hover:text-white" style={{ minHeight: 44, fontSize: "13px" }}>
             <ArrowLeftIcon className="w-4 h-4" aria-hidden="true" />
-            {en ? "Back to the list" : "一覧にもどる"}
+            {en ? "Back to the list" : "一覧に戻る"}
         </Link>
     );
 
     let body: React.ReactNode;
     if (!authLoading && !isAuthenticated) {
         body = <EmptyState
-            message={en ? "Sign in to keep spots you want to visit." : "行きたい場所を残すにはログインしてください。"}
+            icon={WantFlagIcon}
+            title={en ? "Sign up to see them on a map" : "新規登録すると地図で見られます"}
+            message={en ? "The photo spots and places you want to visit appear on one map." : "行きたい場所に入れた観光スポットと撮影地が、\nひとつの地図に並びます。"}
             // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主）
             {...signInAskActions(locale, ROUTES.SAVED_SPOTS)} />;
     } else if (pending || (slugs.length > 0 && !loaded && pins.length === 0)) {
-        body = <LoadingState kind="rows" locale={L} />;
+        body = <LoadingState kind="places" locale={L} />;
     } else if (failed) {
-        body = <ErrorState message={en ? "Couldn't load your saved spots." : "行きたい場所を読み込めませんでした。"}
+        body = <ErrorState title={en ? "Couldn't load your saved spots" : "行きたい場所を読み込めませんでした"}
+                           safe={en ? "The places you saved are still there." : "入れた場所は、そのまま残っています。"}
                            onRetry={retry} locale={L} />;
     } else if (total === 0) {
         body = <EmptyState
+            icon={MapIcon}
             title={en ? "Nothing to show on the map" : "地図に出せる場所がありません"}
-            message={en ? "Spots without a location can't be placed on the map." : "位置が分からない場所は、地図に出せません。"}
-            action={{ label: en ? "Back to the list" : "一覧にもどる", href: ROUTES.SAVED_SPOTS }} />;
+            message={en ? "Spots without a location can't be placed on the map.\nYou can always see them in the list." : "位置が分からない場所は、地図に出せません。\n一覧からは、いつでも見られます。"}
+            action={{ label: en ? "Back to the list" : "一覧に戻る", href: ROUTES.SAVED_SPOTS }} />;
     } else {
         body = (
             <>

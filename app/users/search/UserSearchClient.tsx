@@ -17,7 +17,7 @@ import { useLocale } from "../../i18n/context";
 import { useUserSearch, isSearchableQuery, type UserHit } from "../../../lib/hooks/useUserSearch";
 import { ROUTES } from "../../../lib/routes";
 import { HIT_44, HIT_44_AREA } from "../../components/chipStyles";
-import { STATE_RETRY_CLASS } from "../../components/StateViews";
+import { ErrorState } from "../../components/StateViews";
 
 /**
  * ユーザーを探すページ。
@@ -150,15 +150,15 @@ export default function UserSearchClient({ contributors = [], recent = [] }: {
                 </p>
             )}
 
-            {/* 2026-12-21 判断: 失敗の文の下に、その場で聞き直す「もう一度」を出す（失敗の形は共通の部品の副ボタン） */}
+            {/* 2026-12-21 判断: 失敗の文の下に、その場で聞き直す「もう一度読み込む」を出す（共通の失敗の形） */}
             {showFailed && (
-                <div className="text-center py-10">
-                    <p className="text-sm text-danger" role="alert">
-                        {isJa ? "検索できませんでした。少し待ってからもう一度お試しください。" : "Couldn't search right now. Please try again in a moment."}
-                    </p>
-                    <button type="button" onClick={retry} className={`mt-4 ${STATE_RETRY_CLASS}`} style={{ touchAction: "manipulation" }}>
-                        {isJa ? "もう一度" : "Try again"}
-                    </button>
+                <div role="alert">
+                    <ErrorState
+                        title={isJa ? "検索できませんでした" : "Couldn't search"}
+                        safe={isJa ? "入力した文字は、そのまま残っています。" : "What you typed is still there."}
+                        onRetry={retry}
+                        locale={isJa ? "ja" : "en"}
+                    />
                 </div>
             )}
 

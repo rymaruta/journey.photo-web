@@ -97,9 +97,9 @@ describe("いいねした写真（サーバー側の一覧）", () => {
         render(<FavoritesPage />);
         expect(await screen.findByTestId("favorites-guest")).toBeInTheDocument();
         expect(titles(), "未ログインに古い控えを出している").toEqual([]);
-        expect(screen.getByRole("link", { name: "ログイン" }).getAttribute("href")).toBe("/login?next=%2Ffavorites&via=like");
+        expect(screen.getByRole("link", { name: "ログインする" }).getAttribute("href")).toBe("/login?next=%2Ffavorites&via=like");
         // 新規登録も同じ所に1回で（札 journey.photo-ios#630、2026-11-15）
-        expect(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")).toBe("/signup?next=%2Ffavorites&via=like");
+        expect(screen.getByRole("link", { name: "新規登録する" }).getAttribute("href")).toBe("/signup?next=%2Ffavorites&via=like");
         expect(mockUserFetch).not.toHaveBeenCalled();
     });
 
@@ -128,21 +128,21 @@ describe("いいねした写真（サーバー側の一覧）", () => {
         localFavorites.ids = ["a"];
         mockUserFetch.mockResolvedValue({ ok: false, json: async () => ({}) });
         render(<FavoritesPage />);
-        const alert = await screen.findByRole("alert");
+        const alert = await screen.findByTestId("offline-band");
         expect(alert.textContent).toContain("読み込めませんでした");
         expect(titles(), "端末の控えまで消している").toEqual(["写真A"]);
 
         mockUserFetch.mockResolvedValue(ok(["c"]));
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(titles()).toEqual(["写真A", "写真C"]));
-        expect(screen.queryByRole("alert"), "直ったのに警告が残っている").toBeNull();
+        expect(screen.queryByTestId("offline-band"), "直ったのに警告が残っている").toBeNull();
     });
 
     it("投げても画面は落ちない（控えぶんは出す）", async () => {
         localFavorites.ids = ["b"];
         mockUserFetch.mockRejectedValue(new Error("offline"));
         render(<FavoritesPage />);
-        expect(await screen.findByRole("alert")).toBeInTheDocument();
+        expect(await screen.findByTestId("offline-band")).toBeInTheDocument();
         expect(titles()).toEqual(["写真B"]);
     });
 

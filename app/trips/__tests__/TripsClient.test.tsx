@@ -65,17 +65,17 @@ describe("状態を混ぜない", () => {
     it("未ログインはログインへ送る（作る口を出さない）", () => {
         hooks.auth = { isAuthenticated: false, loading: false };
         draw();
-        expect(screen.getByRole("link", { name: "ログイン" }).getAttribute("href")).toBe("/login?next=%2Ftrips");
+        expect(screen.getByRole("link", { name: "ログインする" }).getAttribute("href")).toBe("/login?next=%2Ftrips");
         // 新規登録も同じ所に1回で（札 journey.photo-ios#630、2026-11-15）
-        expect(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")).toBe("/signup?next=%2Ftrips");
+        expect(screen.getByRole("link", { name: "新規登録する" }).getAttribute("href")).toBe("/signup?next=%2Ftrips");
         expect(screen.queryByRole("button", { name: /作る/ })).toBeNull();
     });
 
     it("取得中は「まだありません」と言わない", () => {
         hooks.trips.pending = true;
         draw();
-        expect(screen.getByText("読み込み中…")).toBeTruthy();
-        expect(screen.queryByText(/まだありません/)).toBeNull();
+        expect(screen.getByRole("status").textContent).toContain("読み込み中");
+        expect(screen.queryByText(/まだ旅行プランがありません/)).toBeNull();
         expect(screen.queryByText(/旅行プラン 0 件/), "件数まで出している").toBeNull();
     });
 
@@ -83,15 +83,15 @@ describe("状態を混ぜない", () => {
         hooks.trips.failed = true;
         draw();
         expect(screen.getByRole("alert").textContent).toContain("読み込めませんでした");
-        expect(screen.queryByText(/まだありません/)).toBeNull();
+        expect(screen.queryByText(/まだ旅行プランがありません/)).toBeNull();
         expect(screen.queryByText(/旅行プラン 0 件/)).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(hooks.trips.retry).toHaveBeenCalled();
     });
 
     it("本当に0件のときだけ「まだありません」", () => {
         draw();
-        expect(screen.getByText("旅行プランはまだありません。")).toBeTruthy();
+        expect(screen.getByText("まだ旅行プランがありません")).toBeTruthy();
         expect(screen.getByText("旅行プラン 0 件")).toBeTruthy();
     });
 
@@ -345,7 +345,7 @@ describe("行きたい場所の様子を混ぜない", () => {
         const [select] = openPlan();
         expect(select.options[0].textContent).toBe("行きたい場所を読み込めませんでした");
         expect(screen.getAllByRole("alert")).toHaveLength(1);
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(hooks.saved.retry).toHaveBeenCalledTimes(1);
         expect(hooks.photos.retry, "読めている方まで読み直している").not.toHaveBeenCalled();
     });

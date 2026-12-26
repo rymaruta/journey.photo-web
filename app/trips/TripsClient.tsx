@@ -3,10 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import SignUpLoginLinks from "../components/SignUpLoginLinks";
+import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
+import { signInAskActions } from "../../lib/auth/signupBenefits";
 import LeaveUnsavedSheet, { type LeaveKind } from "../components/LeaveUnsavedSheet";
 import { useUnsavedWork } from "../../lib/utils/unsavedWork";
-import { ChevronDownIcon, ChevronUpIcon, MapIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { BriefcaseIcon, ChevronDownIcon, ChevronUpIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
 import { usePhotos } from "../../lib/hooks/usePhotos";
@@ -18,7 +19,6 @@ import { parseSavedKey, dedupeSavedKeys } from "../../lib/utils/savedSpotKey";
 import type { SpotRef } from "../../lib/data/spotLink";
 import { formatStoredDateTime } from "../../lib/utils/photoDate";
 import TripLightCard from "./TripLightCard";
-import { HIT_44 } from "../components/chipStyles";
 
 /**
  * 旅行プラン——**行きたい場所を「いつ・どの順で回るか」に並べる**画面。
@@ -92,10 +92,15 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
     if (!authLoading && !isAuthenticated) {
         return (
             <Shell en={en} count={null}>
-                <Empty
-                    text={en ? "Sign in to plan a trip." : "旅行プランを作るにはログインしてください。"}
+                <EmptyState
+                    icon={BriefcaseIcon}
+                    title={en ? "Log in to plan trips" : "ログインすると見られます"}
+                    message={en
+                        ? "Name a trip and arrange the places you want to visit day by day.\nYou'll come back here after signing up or logging in."
+                        : "旅に名前を付けて、行きたい場所を\n日ごとに並べられます。\n登録かログインが済むと、この画面に戻ってきます。"}
                     // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主。写真の無い頁なので真鍮の塗り）
-                    action={<SignUpLoginLinks locale={locale} next={ROUTES.TRIPS} variant="fill" testIdPrefix="trips-signin" />}
+                    {...signInAskActions(locale, ROUTES.TRIPS)}
+                    testId="trips-signin"
                 />
             </Shell>
         );
@@ -112,15 +117,6 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
     return (
         // **数を出すのは、聞けたときだけ**（失敗した回に「0件」と言い切らない）
         <Shell en={en} count={pending || failed ? null : plans.length}>
-            {failed && (
-                <p role="alert" className="mb-4 text-sm text-danger">
-                    {en ? "Couldn't load your trips. " : "旅行プランを読み込めませんでした。"}
-                    {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
-                    <button onClick={retry} className={`underline text-white/80 hover:text-white ${HIT_44}`}>
-                        {en ? "Try again" : "もう一度"}
-                    </button>
-                </p>
-            )}
             {/* **サーバーの言い分をそのまま出す。** 上限（403）と混雑（503）を
                 「保存に失敗しました」に潰すと、何をすれば直るか分からない */}
             {error && <p role="alert" className="mb-4 text-sm text-danger">{error}</p>}
@@ -152,22 +148,23 @@ export default function TripsClient({ spots }: { spots: Record<string, SpotRef> 
             </div>
 
             {pending ? (
-                <div className="rounded-2xl bg-surface ring-1 ring-line py-16 flex items-center justify-center" aria-busy>
-                    <p className="text-white/60 text-sm">{en ? "Loading…" : "読み込み中…"}</p>
-                </div>
+                <LoadingState kind="rows" locale={en ? "en" : "ja"} />
             ) : failed ? (
-                // 上の `role="alert"` が事情と再試行を出しているので、ここは黙る
-                null
+                <div role="alert">
+                    <ErrorState
+                        locale={en ? "en" : "ja"}
+                        title={en ? "Couldn't load your trips" : "旅行プランを\n読み込めませんでした"}
+                        safe={en ? "The trips you made are still there." : "作ったプランは、そのまま残っています。"}
+                        onRetry={retry}
+                    />
+                </div>
             ) : plans.length === 0 ? (
-                <Empty
-                    text={en ? "No trips yet." : "旅行プランはまだありません。"}
-                    action={
-                        <span className="text-white/60 text-xs">
-                            {en
-                                ? "Name a trip above, then add spots you saved."
-                                : "上でタイトルを付けて作ると、行きたい場所を並べられます。"}
-                        </span>
-                    }
+                <EmptyState
+                    icon={BriefcaseIcon}
+                    title={en ? "No trips yet" : "まだ旅行プランがありません"}
+                    message={en
+                        ? "Name a trip above to create it,\nthen arrange the places you want to visit day by day."
+                        : "上で旅に名前を付けて作ると、\n行きたい場所を日ごとに並べられます。"}
                 />
             ) : (
                 <>
@@ -520,16 +517,14 @@ function PlanEditor({ en, plan, spots, busy, saving, onDirtyChange, onUpdate }: 
 
             {/* 失敗は日の数だけ並べず、ここで1回だけ言う */}
             {choicesFailed && days.length > 0 && (
-                <p role="alert" className="m-0 text-xs text-danger">
-                    {en ? "Couldn't load your saved places. " : "行きたい場所を読み込めませんでした。"}
-                    <button
-                        type="button"
-                        onClick={() => { if (savedFailed) retrySaved(); if (photosFailed) retryPhotos(); }}
-                        className={`underline text-white/80 hover:text-white ${HIT_44}`}
-                    >
-                        {en ? "Try again" : "もう一度"}
-                    </button>
-                </p>
+                <div role="alert">
+                    <ErrorState
+                        compact
+                        locale={en ? "en" : "ja"}
+                        title={en ? "Couldn't load your saved places" : "行きたい場所を読み込めませんでした"}
+                        onRetry={() => { if (savedFailed) retrySaved(); if (photosFailed) retryPhotos(); }}
+                    />
+                </div>
             )}
 
             <div className="flex gap-2 flex-wrap">
@@ -675,17 +670,5 @@ function Shell({ en, count, children }: { en: boolean; count?: number | null; ch
             </div>
             {children}
         </main>
-    );
-}
-
-function Empty({ text, action }: { text: string; action: React.ReactNode }) {
-    return (
-        <div className="rounded-2xl bg-surface ring-1 ring-line py-16 flex flex-col items-center justify-center gap-3 text-center">
-            <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">
-                <MapIcon className="w-8 h-8 text-white/60" />
-            </div>
-            <p className="text-white/70 text-sm">{text}</p>
-            {action}
-        </div>
     );
 }
