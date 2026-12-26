@@ -16,7 +16,7 @@ beforeEach(() => resetSpotAutoLinkCache());
 describe("autoLinksFor", () => {
     it("同じ中身の読み込みなら、前の表をそのまま返す（作り直さない）", () => {
         const first = autoLinksFor(photos());
-        expect(Object.keys(first)).toHaveLength(17);
+        expect(Object.keys(first)).toHaveLength(19);
         expect(autoLinksFor(photos())).toBe(first);
     });
 

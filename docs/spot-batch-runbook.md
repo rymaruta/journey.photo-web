@@ -466,5 +466,9 @@ python3 scripts/spot-batch/o20_record_seen.py --batch 海外第1束   # state/wo
    理由つきで足す。**逆に、有名なのに数が小さい行**（城の行の番号が公園や山の項目、など）と、台本が「うち海外」に名前を出す**数の無い行**も見て、
    正しい数か `kind: fixed` の段を足す。もう一度流す。`npx vitest run lib/data/__tests__/spotFame.test.ts`
 
+2 は `content/spot-towns.json`（自治体そのものの行の一覧）も書く。写真の自動の結び（`lib/utils/spotAutoLink.ts` の決まり 4b）が、
+町と名所の両方に当たる写真を名所に結ぶのに使う。**新しい町の行が一覧に入らないと、その町の名所の写真が結ばれなくなる**ので、
+町なのに入っていない行は `kind: town` を足す（`spotAutoLink.test.ts` が、外れる名所の名前を出す）。
+
 台帳から行を外したとき（非公開に戻したときも）は、2 を引数なしで流し直す（外れた行の印が残ると試験が落ちる）。
 段の決め方（自治体・島・地名を抑える、国ごとにそろえる）は `scripts/spot-fame.mjs` の先頭に書いてある。

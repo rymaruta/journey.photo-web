@@ -71,6 +71,10 @@ describe("区分の鍵", () => {
         expect(shardKey({ region: { prefecture: "沖縄県" } })).toBe("jp-okinawa");
         expect(shardKey({ region: { country: "フランス", prefecture: "イヴリーヌ県" } })).toBe("fr");
         expect(shardKey({ region: { country: "日本", prefecture: "京都府" } })).toBe("jp-kyoto");
+        // アメリカは2つに割る（2026-12-26・500KB を超えた）
+        expect(shardKey({ region: { country: "アメリカ", prefecture: "ハワイ州" } })).toBe("us-pacific");
+        expect(shardKey({ region: { country: "アメリカ", prefecture: "ニューヨーク州" } })).toBe("us");
+        expect(shardKey({ region: { country: "アメリカ" } })).toBe("us");
     });
 
     it("表に無い国・県の分からない日本の行も、どこかの区分に入る（落とさない）", () => {
@@ -209,12 +213,14 @@ describe("実際の台帳", () => {
      * 索引の1行の目安は 400 バイト（minify）。2026-10-07 の実測は約 360 バイト（gzip 込みで約 80 バイト）。
      * 1万件で約 3.6MB（gzip 約 0.8MB）。超えるなら項目を見直すか、索引も地域で割る（設計の文書）
      * 2026-12-06: 海外の行は国名・地域名・読みが長く、平均が 400 バイトを超えた（7,250 件で 400.15）。
-     * 1行の目安を 420 バイトに上げた。1万件で約 4.2MB だが、索引そのものの上限（下の 4MB）と gzip の上限は別の検査で守る
+     * 1行の目安を 420 バイトに上げた。1万件で約 4.2MB だが、索引そのものの上限（下）と gzip の上限は別の検査で守る
+     * 2026-12-25: 公開が1万件を超えたので、索引そのものの上限を 4MB → 4.5MB に上げた（gzip は約 0.75MB）。
+     * 地域で割るのは、版 2 を読めるアプリが行き渡ってから（先に割ると、古いアプリの一覧が 1,079件に戻る）
      */
     it("索引の1行あたりの大きさが目安に収まる", () => {
         const perRow = Buffer.byteLength(indexJson, "utf8") / indexRows(feed.index).length;
         expect(perRow, `索引が1行 ${perRow.toFixed(0)} バイト`).toBeLessThan(420);
-        expect(Buffer.byteLength(indexJson, "utf8"), "索引そのものの上限（4MB・1万件まで）").toBeLessThan(4_000_000);
+        expect(Buffer.byteLength(indexJson, "utf8"), "索引そのものの上限（4.5MB）").toBeLessThan(4_500_000);
         expect(zlib.gzipSync(indexJson).length).toBeLessThan(1_000_000);
     });
 
