@@ -29715,19 +29715,6 @@
         "pickedBy": "auto"
       },
       {
-        "file": "File:Auf zur Goldelse (3998759524).jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Auf_zur_Goldelse_(3998759524).jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Auf_zur_Goldelse_%283998759524%29.jpg/1280px-Auf_zur_Goldelse_%283998759524%29.jpg",
-        "author": "marsupium photography",
-        "license": "CC BY-SA 2.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-        "dateTimeOriginal": "2009-08-04 10:32:56",
-        "licenseCode": "cc-by-sa-2.0",
-        "width": 1280,
-        "height": 1707,
-        "pickedBy": "auto"
-      },
-      {
         "file": "File:Berlin Siegessaeule Festival Lights.JPG",
         "pageUrl": "https://commons.wikimedia.org/wiki/File:Berlin_Siegessaeule_Festival_Lights.JPG",
         "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Berlin_Siegessaeule_Festival_Lights.JPG/1280px-Berlin_Siegessaeule_Festival_Lights.JPG",
@@ -29751,6 +29738,19 @@
         "licenseCode": "cc-by-sa-3.0-at",
         "width": 1280,
         "height": 1920,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Berlin-Siegessaeule-02-2016-gje.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Berlin-Siegessaeule-02-2016-gje.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Berlin-Siegessaeule-02-2016-gje.jpg/1280px-Berlin-Siegessaeule-02-2016-gje.jpg",
+        "author": "Gerd Eichmann",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-03-13 11:16:00",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "visual-review"
       }
     ]
@@ -57277,6 +57277,32 @@
         "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
         "height": 1920,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Project stechu of unity.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Project_stechu_of_unity.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Project_stechu_of_unity.jpg/1280px-Project_stechu_of_unity.jpg",
+        "author": "Stephen6393",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2020-08-12",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 1799,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Statue of Unity358.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Statue_of_Unity358.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Statue_of_Unity358.jpg/1280px-Statue_of_Unity358.jpg",
+        "author": "Prasad dhage",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2020-01-12 10:55:04",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "visual-review"
       }
     ]
