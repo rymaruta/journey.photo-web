@@ -12,7 +12,7 @@ const hasJa = (t: string) => /[぀-ヿ一-鿿]/.test(t);
 
 describe("英語の表示", () => {
     it("下の行（地図・スワイプ・お題）と読み上げの名前", () => {
-        render(<HomeMoreRows map={null} signedIn={false} locale="en" />);
+        render(<HomeMoreRows map={null} signedIn={false} photos={[]} locale="en" />);
         const nav = screen.getByRole("navigation", { name: "More ways to explore" });
         expect(hasJa(nav.textContent ?? ""), nav.textContent ?? "").toBe(false);
     });

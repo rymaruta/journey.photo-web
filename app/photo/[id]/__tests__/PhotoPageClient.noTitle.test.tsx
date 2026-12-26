@@ -136,9 +136,18 @@ describe("写真ページ: 題が無い写真のパンくず・構造化デー�
     }
 });
 
-// 前後の写真の札（見える文字）。旧い既定値の「無題」を出さない（題が無ければ今までどおり「写真」）
+// 前後の写真の札（見える文字）。旧い既定値の「無題」も、ただの「写真」も出さない（2026-12-26 owner）
 describe("写真ページ: 前後の写真の題", () => {
-    it("{ ja: 無題 } の前後の写真は「写真」と出す", async () => {
+    const titleOf = (el: Element | null) => el?.querySelector("span > span:last-child")?.textContent;
+    it("題が無ければ「<撮影地>の写真」、撮影地も無ければ「題のない写真」", async () => {
+        const src = "https://cdn.example.com/uploads/alice/0.webp";
+        const { container } = render(<PhotoPageClient photoId="p1" initialPhoto={NO_TITLE}
+            initialRelated={{ author: [], location: [], prev: { id: "p0", src, location: "南房総市, 日本" }, next: { id: "p2", src }, nearby: [] } as never} />);
+        await screen.findAllByRole("heading", { level: 1 });
+        expect(titleOf(container.querySelector('a[data-photo-id="p0"]'))).toBe("南房総市の写真");
+        expect(titleOf(container.querySelector('a[data-photo-id="p2"]'))).toBe("題のない写真");
+    });
+    it("{ ja: 無題 } の前後の写真は「題のない写真」と出す", async () => {
         const prev = { id: "p0", src: "https://cdn.example.com/uploads/alice/0.webp", title: { ja: "無題", en: "Untitled" } };
         const next = { id: "p2", src: "https://cdn.example.com/uploads/alice/2.webp", title: { ja: "夕焼け" } };
         const { container } = render(<PhotoPageClient photoId="p1" initialPhoto={{ ...NO_TITLE, title: { ja: "朝の湖" } } as unknown as Photo}
@@ -146,7 +155,7 @@ describe("写真ページ: 前後の写真の題", () => {
         await screen.findAllByRole("heading", { level: 1 });
         const prevLink = container.querySelector('a[data-photo-id="p0"]');
         const nextLink = container.querySelector('a[data-photo-id="p2"]');
-        expect(prevLink?.textContent).toContain("写真");
+        expect(titleOf(prevLink)).toBe("題のない写真");
         expect(nextLink?.textContent).toContain("夕焼け");
         expect(container.innerHTML).not.toMatch(/無題|Untitled/);
     });

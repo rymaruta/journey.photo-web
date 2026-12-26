@@ -629,7 +629,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
         <>
           {headingBlock}
           <MemberHome locale={loc} userId={userId!} scope={filters.scope ?? "all"} onScope={onHomeScope}
-                      recommended={filteredPhotos} allPhotos={PHOTOS} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
+                      recommended={filteredPhotos} allPhotos={PHOTOS} firstSeats={firstSeats} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                       placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
                       featured={hasFeatured && !narrowedNow && filters.scope === "featured" ? (
                         <FeaturedSections photos={PHOTOS} categoryNames={labels.category?.names ?? {}} locale={locale}

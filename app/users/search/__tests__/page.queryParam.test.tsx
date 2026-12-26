@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../../../components/FollowButton", () => ({ FollowAction: () => null }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, userId: "me", loading: false }) }));
 
-import UserSearchPage from "../page";
+import UserSearchPage from "../UserSearchClient";
 
 describe("人を探す頁の q", () => {
     it("URL の q を入力欄に入れ、その語で探す", async () => {
