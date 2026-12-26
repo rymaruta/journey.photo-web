@@ -422,15 +422,16 @@ describe("リポジトリに入っている候補・確定ファイル", () => {
     });
 
     it("🔴 候補ファイルにも NC・ND は入っておらず、写真の撮影位置を持たない", () => {
+        // 候補は約10万件。1件ごとに expect を呼ぶと上限の5秒に当たる（2026-12-26）ので、悪い物だけ集めて一度に比べる
+        const bad: string[] = [];
         for (const [spotId, entry] of Object.entries(candidates.spots)) {
-            expect(byId.has(spotId), spotId).toBe(true);
+            if (!byId.has(spotId)) bad.push(`${spotId}: 台帳に無い`);
             for (const c of entry.candidates) {
-                expect(isAllowedLicense(c.license), `${spotId} ${c.file}`).toBe(true);
-                expect(Object.keys(c)).not.toEqual(expect.arrayContaining(["lat"]));
-                expect(Object.keys(c)).not.toEqual(expect.arrayContaining(["lng"]));
-                expect(Object.keys(c)).not.toEqual(expect.arrayContaining(["coordinates"]));
+                if (!isAllowedLicense(c.license)) bad.push(`${spotId} ${c.file}: ${c.license}`);
+                if (["lat", "lng", "coordinates"].some((k) => k in c)) bad.push(`${spotId} ${c.file}: 撮影位置`);
             }
         }
+        expect(bad).toEqual([]);
     });
 });
 
