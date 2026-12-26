@@ -348,14 +348,19 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         const mark = () => { touched = true; };
         const evs = ["wheel", "touchstart", "keydown", "mousedown"] as const;
         evs.forEach((ev) => window.addEventListener(ev, mark, { passive: true, once: true }));
+        // ログイン前だけの札がログインの確かめのあとで地図の上に入り、寄せた先が 200px ほど下がる。行き先が変わったら寄せ直す
+        let aimed: number | null = null;
         const place = () => {
             if (touched) return;
             if (mine) {
                 if (Math.abs(window.scrollY - mine.y) > 24) window.scrollTo({ top: mine.y, behavior: "auto" });
-            } else if (window.scrollY < 1) {
+            } else if (window.scrollY < 1 || aimed !== null) {
                 const sec = wrapRef.current?.closest("section");
-                const header = siteHeaderHeight();
-                if (sec) window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - header - 8, behavior: "auto" });
+                if (!sec) return;
+                const top = sec.getBoundingClientRect().top + window.scrollY - siteHeaderHeight() - 8;
+                if (window.scrollY >= 1 && aimed !== null && Math.abs(top - aimed) <= 2) return;
+                aimed = top;
+                window.scrollTo({ top, behavior: "auto" });
             }
         };
         const raf = requestAnimationFrame(place);

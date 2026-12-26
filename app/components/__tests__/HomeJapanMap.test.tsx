@@ -1060,6 +1060,33 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
             }
         });
 
+        // 2026-12-26: ログイン前だけの札があとから地図の上に入り、寄せた地図が画面の下へ押し出されていた
+        it("寄せたあとで地図の上に物が入ったら、新しい位置へ寄せ直す（触ったあとは動かさない）", async () => {
+            for (const touch of [false, true]) {
+                window.history.replaceState(null, "", "/#pref=kanagawa");
+                let docTop = 500;
+                const y = vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
+                const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: docTop - window.scrollY, left: 0, width: 390, height: 400, right: 390, bottom: 900, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect);
+                const spy = vi.spyOn(window, "scrollTo").mockImplementation(((o: ScrollToOptions) => { y.mockReturnValue(o.top ?? 0); }) as typeof window.scrollTo);
+                try {
+                    mountFresh();
+                    // requestAnimationFrame は本物のまま（上の偽の時計に入れていない）
+                    await act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
+                    expect(spy.mock.calls.map(([o]) => (o as ScrollToOptions).top)).toEqual([500 - 64 - 8]);
+                    if (touch) fireEvent.wheel(window);
+                    docTop = 706;
+                    act(() => { vi.advanceTimersByTime(1500); });
+                    // 位置が同じなら2度は動かさない（0.4 秒後に1回だけ）
+                    expect(spy.mock.calls.map(([o]) => (o as ScrollToOptions).top)).toEqual(touch ? [428] : [428, 634]);
+                } finally {
+                    rect.mockRestore();
+                    spy.mockRestore();
+                    y.mockRestore();
+                    cleanup();
+                }
+            }
+        });
+
         it("閉じると覚えを消す（閉じたあとに戻ってきても開き直さない）", () => {
             mountFresh();
             fireEvent.click(link("kanagawa"), { detail: 1 });
