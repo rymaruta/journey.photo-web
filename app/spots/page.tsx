@@ -8,7 +8,7 @@ import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 import { spotAreaItemList } from "@/lib/data/spotSeo";
 import { spotCheckedClaim } from "@/lib/data/spotPageMeta";
 import { spotIndexTopics, firstSpotOgImage, spotTwitterMeta } from "@/lib/data/spotTopics";
-import { TopicChips, Lang } from "@/app/components/SpotTopicLists";
+import { TopicChips, Lang } from "@/app/components/SpotList";
 import SectionHead, { SectionTitle } from "@/app/components/SectionHead";
 import { ROUTES } from "@/lib/routes";
 import { spotIndexPhotos } from "@/lib/data/spotIndexPhotos";

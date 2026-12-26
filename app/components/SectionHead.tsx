@@ -19,13 +19,15 @@ import { ChevronRightIcon } from "@heroicons/react/24/outline";
  *   行き先が無ければ出さない。**先読みしない**（公開ページの `<Link>` は全部そう）
  */
 export default function SectionHead({
-    id, eyebrow, title, href, moreLabel, testId = "section-head", className = "mb-3",
+    id, eyebrow, title, aside, href, moreLabel, testId = "section-head", className = "mb-3",
 }: {
     id: string;
     /** 眉。**無ければ明朝 22 の題だけ**（iOS の `JPSectionHeading(eyebrow: nil)`・撮影地の頁の節・2026-10-31 束 2） */
     eyebrow?: React.ReactNode;
     /** 題（文字か、言語で出し分ける部品＝`Lang`） */
     title: React.ReactNode;
+    /** 題の右の短い注記（12・灰）。題が長くて並ばなければ下へ折れる */
+    aside?: React.ReactNode;
     href?: string;
     moreLabel?: string;
     testId?: string;
@@ -35,7 +37,12 @@ export default function SectionHead({
         <div className={`flex items-end justify-between gap-3 ${className}`} data-testid={testId}>
             <div className="min-w-0 flex-1 flex flex-col gap-1.5">
                 {eyebrow && <p aria-hidden="true" className="m-0 eyebrow eyebrow-line text-accent">{eyebrow}</p>}
-                <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>{title}</h2>
+                {aside
+                    ? <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>{title}</h2>
+                        <p className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>{aside}</p>
+                    </div>
+                    : <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>{title}</h2>}
             </div>
             {href && moreLabel && <MoreLink href={href} label={moreLabel} />}
         </div>

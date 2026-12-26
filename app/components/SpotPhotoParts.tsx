@@ -6,7 +6,8 @@
 // `/spots`（県・国・いまの季節の札）と県の頁（スポットの格子）が使う。
 //
 // - 写真そのものは `SpotPhoto.tsx`（ホームや季節の頁の札も同じ部品を使う）
-// - `CreditMark`: 札の右上の「©」。頁の下の「写真の出典」の、その写真の項目へ移る
+// - `CreditLink`: 一覧の札の写真の下の「出典」。頁の下の「写真の出典」の、その写真の行へ移る
+// - `CreditMark`: `/spots` の札の右上の「©」（行き先は同じ。入口の頁を組み直すときに `CreditLink` へ寄せる）
 // - `PhotoCredits`: 頁の下の「写真の出典」。**畳まず常に出す**（2026-11-10 秘書室の判断。CC BY・CC BY-SA は
 //   作者とライセンスの表示が条件で、どの写真の表示かが分かる形にする＝スポットの名前で並べる）
 
@@ -15,7 +16,6 @@ import Link from "next/link";
 import type { TopicCredit } from "@/lib/data/spotTopics";
 import { useLocale } from "@/app/i18n/context";
 import SectionHead from "./SectionHead";
-import { TopicCreditLine } from "./SpotTopicLists";
 
 /** 「写真の出典」の項目の `id`（札の © の行き先） */
 export const photoCreditId = (key: string) => `photo-credit-${key}`;
@@ -44,41 +44,74 @@ export function CreditMark({ creditKey, name, place }: { creditKey: string; name
     );
 }
 
+/**
+ * 札の写真の下の「出典」（12・下線・当たり 44×44）。押すと頁の下の、その写真の出典の行へ移る。
+ * 札のリンクの**外**に置く（リンクの中にリンクを入れない）。読み上げは写っているスポットの名前つき
+ */
+export function CreditLink({ creditKey, name, place, className = "" }: { creditKey: string; name: string; place?: string; className?: string }) {
+    const { locale } = useLocale();
+    const en = locale === "en";
+    const what = place ? (en ? `${name} (${place})` : `${name}（${place}）`) : name;
+    return (
+        <Link href={`#${photoCreditId(creditKey)}`} prefetch={false}
+              aria-label={en ? `Photo credits: ${what}` : `写真の出典: ${what}`} data-testid="credit-link"
+              className={`w-fit flex items-center justify-end min-h-[44px] min-w-[44px] text-text-3 hover:text-white underline underline-offset-[3px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded ${className}`}
+              style={{ fontSize: "12px", lineHeight: "16px" }}>
+            {en ? "Credits" : "出典"}
+        </Link>
+    );
+}
+
 export type PhotoCreditItem = { key: string; name: string; credit: TopicCredit };
 
+const CREDIT_A = "inline-flex items-center justify-end min-h-[44px] min-w-[44px] text-text-2 hover:text-white underline underline-offset-[3px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded";
+
+/** 写真 1 枚の出典の行: 左に名前と作者、右にライセンス（文面へ）と Commons（写真のページへ） */
+export function CreditRow({ item }: { item: PhotoCreditItem }) {
+    const { locale } = useLocale();
+    const en = locale === "en";
+    const { credit } = item;
+    // ライセンス名の無い写真は、求められた表記（`text`）をそのまま出す
+    const by = credit.license || !credit.text ? `${en ? "Photo: " : "写真: "}${credit.author}` : credit.text;
+    return (
+        <li id={photoCreditId(item.key)} data-testid="photo-credit-item"
+            className="scroll-mt-24 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 min-h-[48px] py-1 border-b border-line"
+            style={{ fontSize: "12px", lineHeight: "16px" }}>
+            <span className="min-w-0 wrap-anywhere">
+                <span className="block font-semibold text-white" style={{ fontSize: "13px", lineHeight: "18px" }}>{item.name}</span>
+                <span className="block text-text-3">{by}</span>
+            </span>
+            {credit.license && (credit.licenseUrl
+                ? <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer license" className={CREDIT_A}>{credit.license}</a>
+                : <span className="text-text-2 text-right">{credit.license}</span>)}
+            {credit.sourceUrl && <a href={credit.sourceUrl} target="_blank" rel="noopener noreferrer" aria-label="Wikimedia Commons" className={CREDIT_A}>Commons</a>}
+        </li>
+    );
+}
+
 /**
- * **頁の下の「写真の出典」**（畳まない）。1項目＝スポットの名前＋作者・ライセンス（文面へ）・出典（Commons へ）。
- * 項目の `id` が札の © の行き先（`<Link>` の移動は `:target` を立てないので、行き先の縁取りはしない）
+ * **頁の下の「写真の出典」**（畳まない・CC BY と CC BY-SA は作者とライセンスの表示が条件）。1 枚 1 行、PC は 3 列。
+ * `mark` はどこから移ってくるか（一覧の札は写真の下の「出典」、`/spots` の札は写真の右上の ©）
  */
-export function PhotoCredits({ items }: { items: PhotoCreditItem[] }) {
+export function PhotoCredits({ items, mark = "link", className = "mt-10 lg:mt-16" }: { items: PhotoCreditItem[]; mark?: "link" | "badge"; className?: string }) {
     const { locale } = useLocale();
     const en = locale === "en";
     if (items.length === 0) return null;
     return (
-        <section className="mt-10 mb-7" aria-labelledby="photo-credits" data-testid="photo-credits">
-            <SectionHead id="photo-credits" eyebrow={en ? "CREDITS" : "クレジット"}
-                title={<>{en ? "Photo credits" : "写真の出典"}
-                    <span aria-hidden="true" className="ml-2 align-baseline font-sans font-normal tabular-nums text-text-2" style={{ fontSize: "13px" }}>
-                        {en ? `${items.length}` : `${items.length}枚`}
-                    </span></>} />
-            <p className="m-0 mb-3 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                {en
-                    ? "Photo authors and licenses, by place. The © on a photo leads here."
-                    // 画面の文に内部の呼び名（「札」）を出さない（2026-11-10 確かめ役の指摘）
-                    : "写真の作者とライセンスです。写真の右上の © から、その写真の項目に移れます。"}
+        <section className={className} aria-labelledby="photo-credits" data-testid="photo-credits">
+            <SectionHead id="photo-credits" className="mb-1" title={<>{en ? "Photo credits" : "写真の出典"}
+                <span className="ml-2 align-baseline font-sans font-normal tabular-nums text-text-2" style={{ fontSize: "13px" }}>
+                    {en ? `${items.length} photo${items.length === 1 ? "" : "s"}` : `${items.length}枚`}
+                </span></>} />
+            <p className="m-0 mb-3 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                {mark === "badge"
+                    ? (en ? "Authors and licenses. The © on a photo leads to its entry here."
+                        : "写真の作者とライセンスです。写真の右上の © から、その写真の項目に移れます。")
+                    : (en ? "Authors and licenses. Select “Credits” under a photo to go to its line here."
+                        : "写真の作者とライセンスです。写真の下の「出典」を押すと、ここのその写真の行へ移ります。")}
             </p>
-            <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 m-0 p-0" style={{ listStyle: "none" }}>
-                {items.map((c) => (
-                    <li key={c.key} id={photoCreditId(c.key)} data-testid="photo-credit-item"
-                        className="scroll-mt-24 py-1.5 border-b border-line">
-                        {/* 1項目を1段落に（2026-11-10 実測: 名前と表示を2段にすると /spots の電話で一覧が 3,668px になった） */}
-                        <p className="m-0 text-white/60 wrap-anywhere" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                            <span className="text-white font-semibold" style={{ fontSize: "13px" }}>{c.name}</span>
-                            {"　"}
-                            <TopicCreditLine credit={c.credit} inline />
-                        </p>
-                    </li>
-                ))}
+            <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 m-0 p-0 border-t border-line" style={{ listStyle: "none" }}>
+                {items.map((c) => <CreditRow key={c.key} item={c} />)}
             </ol>
         </section>
     );

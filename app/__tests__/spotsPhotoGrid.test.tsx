@@ -219,7 +219,8 @@ describe("県の頁の静的 HTML（全県）", () => {
             const items = spotIndexItemsForArea(a.slug);
             expect(items.map((i) => i.slug)).toEqual(visibleSpotsInArea(a.slug).map((s) => s.slug));
             for (const it of items) {
-                const link = root.querySelector(`a[data-testid="spot-card"][href="/spots/${it.slug}"]`);
+                // 写真のある所は札、無い所は行（2026-12-26 の板）
+                const link = root.querySelector(`a[data-testid="${it.cover ? "spot-card" : "spot-row"}"][href="/spots/${it.slug}"]`);
                 expect(link, `${a.slug}/${it.slug}`).not.toBeNull();
                 expect(link!.textContent).toContain(it.name);
                 cards++;
@@ -234,12 +235,19 @@ describe("県の頁の静的 HTML（全県）", () => {
             }
             // 札の写真は飾り（名前は札の題が言う・2026-11-10 確かめ役の指摘 1）
             for (const img of root.querySelectorAll('img[data-testid="spot-photo"]')) expect(img.getAttribute("alt"), a.slug).toBe("");
-            // 札の下に出典を置かない（頁の下の一覧だけ）
-            for (const c of root.querySelectorAll('[data-testid="topic-credit"]')) expect(c.closest('[data-testid="photo-credits"]'), a.slug).not.toBeNull();
+            // 札の「出典」はどれも実在する行を指し、札のリンクの外にある
+            const marks = [...root.querySelectorAll('a[data-testid="credit-link"]')];
+            expect(marks.length, a.slug).toBe(withCredit.length);
+            const ids = new Set([...root.querySelectorAll('[data-testid="photo-credit-item"]')].map((e) => e.id));
+            for (const m of marks) {
+                expect(ids.has(m.getAttribute("href")!.slice(1)), m.getAttribute("href")!).toBe(true);
+                expect(m.parentElement!.closest("a")).toBeNull();
+            }
             for (const l of cityLinksForPrefecture(a.slug)) {
                 const el = root.querySelector(`[data-testid="area-city-links"] a[href="${l.href}"]`);
                 expect(el, l.href).not.toBeNull();
-                expect(el!.closest("details")).not.toBeNull();
+                // 2026-12-26 の板から畳まない（「〇〇で探す」の節）
+                expect(el!.closest("details")).toBeNull();
             }
         }
         expect(cards).toBeGreaterThan(1000);
@@ -257,9 +265,10 @@ describe("写真が無い・読めない札", () => {
     ];
     const renderArea = () => render(<LocaleProvider><SpotIndexClient spots={ITEMS} area={{ name: "福島県", nameEn: "Fukushima" }} /></LocaleProvider>);
 
-    it("県の頁: 写真の札は正方形・名前・市区町村（県名を繰り返さない）・説明は PC だけ・右上に ©", () => {
+    it("県の頁: 写真のある所は札（3:2・名前・市区町村・説明・写真の下に「出典」）、無い所は行", () => {
         renderArea();
-        const [card, empty] = screen.getAllByTestId("spot-card");
+        const card = screen.getByTestId("spot-card");
+        const row = screen.getByTestId("spot-row");
         expect(card.getAttribute("data-photo")).toBe("1");
         // 写真は飾り（名前を2回読まない）。リンクの読み上げは題と市区町村
         expect(card.querySelector("img")!.getAttribute("alt")).toBe("");
@@ -268,14 +277,21 @@ describe("写真が無い・読めない札", () => {
         expect(screen.queryByRole("link", { name: /あぶくま洞.*あぶくま洞/ })).toBeNull();
         expect(card.textContent).toContain("田村市");
         expect(card.textContent).not.toContain("福島県");
-        // PC だけ（狭い画面で隠す）。`hidden lg:block` は2行で切る指定を消すので使わない（`spotAreaCards.test.tsx`）
-        expect(screen.getByTestId("spot-card-summary").className.split(/\s+/)).toContain("max-lg:hidden");
-        expect(screen.getByTestId("credit-mark").getAttribute("href")).toBe("#photo-credit-abukuma");
-        expect(empty.getAttribute("data-photo")).toBe("0");
-        expect(empty.querySelector("img")).toBeNull();
+        expect(card.querySelector("img")!.parentElement!.className).toContain("aspect-[3/2]");
+        // 写真の上に字や押せる物を置かない
+        expect(card.querySelector("img")!.parentElement!.textContent).toBe("");
+        // 少ない県は、スマホでも説明を出す（多い県だけ隠す・`spotAreaCards.test.tsx`）
+        expect(screen.getByTestId("spot-card-summary").className).not.toContain("max-lg:hidden");
+        const mark = screen.getByTestId("credit-link");
+        expect(mark.getAttribute("href")).toBe("#photo-credit-abukuma");
+        expect(mark.getAttribute("aria-label")).toBe("写真の出典: あぶくま洞");
+        expect(mark.closest("a[data-testid=spot-card]")).toBeNull();
+        expect(within(screen.getByTestId("spots-without-photo")).getByTestId("spot-row")).toBe(row);
+        expect(row.querySelector("img")).toBeNull();
+        expect(row.textContent).toBe("写真なしの滝西郷村");
     });
 
-    it("県の頁: 写真が読めなければ名前だけの札に替わり、© も消える（出典の一覧は残す）", () => {
+    it("県の頁: 写真が読めなければ同じ大きさの枠に替わり、「出典」も消える（出典の一覧は残す）", () => {
         renderArea();
         const img = screen.getAllByTestId("spot-card")[0].querySelector("img")!;
         fireEvent.error(img);   // 1回目は札用の版を外して小さい版に戻す（`SpotPhoto`）
@@ -284,8 +300,8 @@ describe("写真が無い・読めない札", () => {
         const card = screen.getAllByTestId("spot-card")[0];
         expect(card.getAttribute("data-photo")).toBe("0");
         expect(card.querySelector("img")).toBeNull();
-        expect(screen.getAllByText("あぶくま洞").length).toBe(2 + 1);   // 札の箱・札の名前・出典の一覧
-        expect(screen.queryByTestId("credit-mark")).toBeNull();
+        expect(screen.getAllByText("あぶくま洞").length).toBe(1 + 1);   // 札の名前・出典の一覧（枠の中に名前を重ねない）
+        expect(screen.queryByTestId("credit-link")).toBeNull();
         expect(screen.getByTestId("photo-credits")).toBeTruthy();
     });
 
