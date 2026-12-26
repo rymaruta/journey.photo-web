@@ -16,7 +16,8 @@ import {
  *     PUT /user/admin/ai-config   設定を変える（全部の項目を送る。範囲の外が1つでもあれば 400 で何も変えない。
  *                                 写真の上限 `limits.photo` だけは、無ければ今の値を残す）
  *
- * 変えた値は、この Lambda ではすぐ、AI の口（`tripAi.ts`・`photoPlace.ts`）では最大 `CACHE_MS`（1分）で効く。
+ * 変えた値は、この Lambda ではすぐ、写真から撮影地を探す口（`photoPlace.ts`）では最大 `CACHE_MS`（1分）で効く。
+ * 🔴 旅行プランと「AI に頼む」の口（`tripAi.ts`）には、いまは効いていない（`aiConfig.ts` の「どの口に効くか」）。
  * 持ち方と決められる範囲は `aiConfig.ts`。
  */
 

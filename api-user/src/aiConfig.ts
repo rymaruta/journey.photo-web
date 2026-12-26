@@ -16,6 +16,12 @@ import { AI_LIMITS, GLOBAL_MONTH_COST_CAP, USER_MONTH_COST_CAP, type AiKind, typ
  *     serverAi    false でサーバーの AI を休ませる（みんな端末の AI で答える。費用 0）
  *     updatedAt / updatedBy
  *
+ * ## 🔴 どの口に効くか（2026-12-26 に権限を読んで分かった）
+ *
+ * いま効くのは**写真から撮影地を探す口だけ**。旅行プランと「AI に頼む」の口（`tripAi.ts`）は `loadAiConfig` を呼ぶが、
+ * その役（`serverless.trip-ai.yml` の `TripAiRole`）にこの行を読む権限が無く、いつも既定の値で動いている（前からの不具合）。
+ * 直すと保存済みの値がその場で効き始めるので、値を見てから別に直す
+ *
  * ## 🔴 決められる範囲（CLAUDE.md「AI の機能には必ず回数の上限を付ける」）
  *
  * - 1人の月の止めは 100円まで、全体の月の止めは 500円まで（AWS の予算の知らせと同じ）。0 にはできない（休ませるのは serverAi）

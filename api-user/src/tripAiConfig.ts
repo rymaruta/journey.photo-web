@@ -45,16 +45,18 @@ export const TRIP_AI_MODEL_ID = "amazon.nova-lite-v1:0";
 
 /**
  * 写真を見せるモデル（`photoPlace.ts`）。旅行プランと別に替えられるように分けてある。
+ * 2026-12-26 に公開の作例80枚で比べて決めた: 台帳に在る名前だけを出すと、当たり 23枚、間違い 10枚、3km 以内の別の場所 2枚、空 45枚。
+ * 1枚の素の額は 約0.16円（入力 約1,260・出力 約50 トークン）。処理は東京だけ。
  * `temperature` を書かないモデルは送らない（受け付けない物がある）。`extra` はそのモデルだけの設定。
  * 🔴 替えるときは一緒に: `MODEL_PRICES_USD` の単価、`serverless.trip-ai.yml` の役の Resource（`jp.` の形は推論プロファイルと
- *    東京・大阪のモデルの3つ。あの頭の注記）、`api/monitoring.yml` の見張り、プライバシーポリシー9節の「東京の地域で処理」
+ *    東京・大阪のモデルの3つ。あの頭の注記）、プライバシーポリシー9節の「東京の地域で処理」
  *    （`jp.` は大阪でも処理するので「日本の中で」に直す）
  */
 export type VisionModel = { id: string; temperature?: number; extra?: Record<string, unknown> };
-export const PHOTO_PLACE_MODEL: VisionModel = { id: "amazon.nova-lite-v1:0", temperature: 0 };
+export const PHOTO_PLACE_MODEL: VisionModel = { id: "qwen.qwen3-vl-235b-a22b", temperature: 0 };
 
 /**
- * 当たり具合を比べる候補（`scripts/measure-photo-place.ts` だけが使う。2026-12-26 に提供元のモデルの頁と東京の価格表で確かめた）。
+ * 上のモデルと当たり具合を比べる候補（`scripts/measure-photo-place.ts` だけが使う。2026-12-26 に提供元のモデルの頁と東京の価格表で確かめた）。
  * 選んだ条件: 画像を読める、Converse で呼べる、**処理が日本の中で終わる**（東京だけか、`jp.`＝東京と大阪だけ）。
  * 旅行プランのモデルのすぐ上の物は、東京からは `apac.`（ソウルやシンガポールも含む）でしか呼べないので外した。
  * `agreement` は、初めて呼ぶと利用の契約への同意（Marketplace の申し込み）になる会社の物。黙って同意しない
@@ -62,7 +64,6 @@ export const PHOTO_PLACE_MODEL: VisionModel = { id: "amazon.nova-lite-v1:0", tem
 export const PHOTO_PLACE_CANDIDATES: (VisionModel & { agreement: boolean })[] = [
     { id: "jp.amazon.nova-2-lite-v1:0", temperature: 0, agreement: false },
     { id: "jp.anthropic.claude-haiku-5-5", extra: { thinking: { type: "disabled" } }, agreement: true },
-    { id: "qwen.qwen3-vl-235b-a22b", temperature: 0, agreement: true },
 ];
 
 /** 呼ぶ地域。処理も東京の中だけ（on-demand の直接の呼び出し） */
@@ -118,7 +119,7 @@ export const PHOTO_PLACE_TIMEOUT_MS = 20_000;
  */
 export const MODEL_PRICES_USD: Record<string, { input: number; output: number }> = {
     "amazon.nova-lite-v1:0": { input: 0.072, output: 0.288 },
-    // 下は東京の価格表（2026-12-26 に読んだ、ふつうの段の値）。写真の候補（`PHOTO_PLACE_CANDIDATES`）
+    // 下は東京の価格表（2026-12-26 に読んだ、ふつうの段の値）。写真を見せるモデルと、比べる候補
     "jp.amazon.nova-2-lite-v1:0": { input: 0.396, output: 3.311 },
     "jp.anthropic.claude-haiku-5-5": { input: 0.11, output: 0.55 },
     "qwen.qwen3-vl-235b-a22b": { input: 0.64, output: 3.22 },
@@ -140,8 +141,8 @@ export const GLOBAL_MONTH_COST_CAP = 400_000;
 export const RESERVE_TOKENS: Record<AiKind, { input: number; output: number }> = {
     trip: { input: 4000, output: TRIP_AI_MAX_OUTPUT_TOKENS },
     ask: { input: 6000, output: ASK_MAX_OUTPUT_TOKENS },
-    // 画像は提供元の公開の目安で最大 約2,600（1.3K×1.3K。1024 までの写真は 1,300〜2,400）。頼みの文と合わせて多めに 6,000
-    photo: { input: 6000, output: PHOTO_PLACE_MAX_OUTPUT_TOKENS },
+    // 測った80枚の平均は、頼みの文と写真で 約1,260。写真は大きくても 1024×1024 なので、多めに 3,000
+    photo: { input: 3000, output: PHOTO_PLACE_MAX_OUTPUT_TOKENS },
 };
 
 /** トークン数 → 推定金額（1/1000 円・切り上げ） */

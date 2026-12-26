@@ -30,7 +30,7 @@ vi.mock("@aws-sdk/client-bedrock-runtime", () => ({
 const { handler } = await import("../photoPlace");
 const { cleanJpeg } = await import("../photoPlaceJpeg");
 const { readPlaces, PHOTO_PLACE_PROMPT } = await import("../photoPlaceAi");
-const { AI_LIMITS, GLOBAL_MONTH_COST_CAP, PHOTO_PLACE_MAX_BYTES, USER_MONTH_COST_CAP, estimateCost, reserveCost } = await import("../tripAiConfig");
+const { AI_LIMITS, GLOBAL_MONTH_COST_CAP, PHOTO_PLACE_MAX_BYTES, PHOTO_PLACE_MAX_OUTPUT_TOKENS, PHOTO_PLACE_MODEL, TRIP_AI_MODEL_ID, USER_MONTH_COST_CAP, estimateCost, reserveCost } = await import("../tripAiConfig");
 const { resetAiConfigForTest } = await import("../aiConfig");
 const { aiUseAllDayKey, aiUseAllMonthKey, aiUseKey } = await import("../tripAiKeys");
 
@@ -95,9 +95,33 @@ describe("上限と費用", () => {
         const l = { day: 20, month: 100 };
         expect(AI_LIMITS.photo).toEqual({ free: l, pro: l, admin: l });
     });
-    it("月100枚を、先に取る多めの額で使い切っても、1人の止めの内", () => {
-        expect(100 * reserveCost("photo")).toBeLessThan(USER_MONTH_COST_CAP);
-        expect(reserveCost("photo")).toBeGreaterThan(estimateCost(2600 + 1000, 300));
+    // 測った80枚の平均（入力 1,262・出力 53 トークン。止めの数え方で 約0.31円）
+    const measured = () => estimateCost(1262, 53, PHOTO_PLACE_MODEL.id);
+    it("月100枚を使い切っても、測った平均の倍かかっても、1人の止めの内", () => {
+        expect(measured()).toBeGreaterThan(300);
+        expect(measured()).toBeLessThan(330);
+        expect(100 * 2 * measured()).toBeLessThan(USER_MONTH_COST_CAP);
+    });
+    it("先に取る額は、1枚で使いうる最大（1024×1024 の写真と、上限いっぱいの答え）より多い", () => {
+        expect(reserveCost("photo")).toBeGreaterThan(estimateCost(1262 + 1024, PHOTO_PLACE_MAX_OUTPUT_TOKENS, PHOTO_PLACE_MODEL.id));
+    });
+    it("東京だけで処理する形のモデルを、測ったときと同じ温度 0 で呼ぶ", async () => {
+        says({ candidates: [] });
+        await ask();
+        const { input } = bedrockSend.mock.calls[0][0] as { input: any };
+        expect(input.modelId).toBe(PHOTO_PLACE_MODEL.id);
+        expect(input.modelId).not.toMatch(/^(jp|apac|global|us|eu|au|ca|in)\./);
+        expect(input.inferenceConfig).toEqual({ maxTokens: PHOTO_PLACE_MAX_OUTPUT_TOKENS, temperature: 0 });
+        expect(input.modelId).not.toBe(TRIP_AI_MODEL_ID);
+    });
+    it("AI の設定の行を読めない（権限が無いなど）ときは、既定の上限と止めで動く", async () => {
+        const send = fake.db!.send;
+        fake.db!.send = (async (cmd: { input: { Key: { id: string } } }) => {
+            if (cmd.input.Key.id === "config#ai") throw Object.assign(new Error("no"), { name: "AccessDeniedException" });
+            return send(cmd as never);
+        }) as typeof send;
+        says({ candidates: [KINKAKU] });
+        expect(await ask()).toMatchObject({ status: 200, body: { remaining: { day: 19, month: 99 } } });
     });
     it("無料の人が使えて、残りの枚数と、実際の量に直した額が残る", async () => {
         says({ candidates: [KINKAKU] });
@@ -105,7 +129,7 @@ describe("上限と費用", () => {
         expect(r.status).toBe(200);
         expect(r.headers?.["Cache-Control"]).toBe("no-store");
         expect(r.body).toEqual({ candidates: [KINKAKU], remaining: { day: 19, month: 99 } });
-        const cost = estimateCost(2600, 120);
+        const cost = estimateCost(2600, 120, PHOTO_PLACE_MODEL.id);
         expect(userRow()).toMatchObject({ photo: 1, photoDay26: 1, costMilliYen: cost });
         expect(allMonth()).toMatchObject({ costMilliYen: cost });
         expect(fake.db!.items.get(aiUseAllDayKey("2026-12-26"))).toMatchObject({ calls: 1, costMilliYen: cost });
