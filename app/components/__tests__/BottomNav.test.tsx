@@ -82,7 +82,7 @@ describe("画面下の5つのタブ", () => {
         const to = new URL(String(nav.push.mock.calls[0][0]), "https://example.com");
         expect(to.pathname).toBe(ROUTES.LOGIN);
         expect(to.searchParams.get("next")).toBe(ROUTES.UPLOAD);
-        expect(loginReason(to.searchParams.get("via"))).toMatch(/^投稿にはログインが必要です。/);
+        expect(loginReason(to.searchParams.get("via"))).toMatch(/^投稿にはログインが要ります。/);
         // シートは開かない
         expect(screen.queryByRole("dialog")).toBeNull();
     });

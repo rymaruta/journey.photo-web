@@ -122,6 +122,14 @@ describe("確認コードのメール（CustomMessage）", () => {
         }
     });
 
+    // 2026-12-26: 写真と確認コードの札が 4px でくっついて見えた。字は 12px 以上
+    it("写真と確認コードの札の間を空け、12px より小さい字を使わない", () => {
+        const html = verificationEmail("signup", "1").html;
+        expect(html).toMatch(/hero-opera-garnier[^>]*><\/td><\/tr><tr><td class="px" style="padding:16px 40px 0">/);
+        const sizes = [...html.matchAll(/font-size:(\d+)px/g)].map((m) => Number(m[1])).filter((n) => n > 0);
+        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+    });
+
     // メールの決まり: 表の組み、幅 600
     it("表で組み、幅は 600 まで", () => {
         const html = verificationEmail("signup", "1").html;

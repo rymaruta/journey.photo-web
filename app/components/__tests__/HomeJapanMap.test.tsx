@@ -1037,6 +1037,29 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
             spy.mockRestore();
         });
 
+        // 2026-12-26: `--header-h` は `calc(…)` の字で返り parseFloat が NaN で、帯が 72px の幅でもいつも 56 で寄せていた
+        it("覚えの無い #pref で開くと、上の帯の本当の高さのぶん下げて地図の頭へ寄せる", async () => {
+            vi.useRealTimers();
+            window.history.replaceState(null, "", "/#pref=kanagawa");
+            const header = document.createElement("header");
+            header.setAttribute("data-site-header", "");
+            Object.defineProperty(header, "offsetHeight", { value: 72 });
+            document.body.prepend(header);
+            // 字のまま返る変数を読む形へ戻っても気づけるように、本物と同じ値を置く
+            document.documentElement.style.setProperty("--header-h", "calc(72px + env(safe-area-inset-top, 0px))");
+            const spy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+            const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 500, left: 0, width: 390, height: 400, right: 390, bottom: 900, x: 0, y: 500, toJSON: () => ({}) } as DOMRect);
+            try {
+                mountFresh();
+                await waitFor(() => expect(spy).toHaveBeenCalledWith({ top: 500 - 72 - 8, behavior: "auto" }));
+            } finally {
+                rect.mockRestore();
+                spy.mockRestore();
+                header.remove();
+                document.documentElement.style.removeProperty("--header-h");
+            }
+        });
+
         it("閉じると覚えを消す（閉じたあとに戻ってきても開き直さない）", () => {
             mountFresh();
             fireEvent.click(link("kanagawa"), { detail: 1 });

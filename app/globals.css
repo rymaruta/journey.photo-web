@@ -135,6 +135,19 @@
 /* **眉ラベル**（iOS v2 の `jpEyebrow()`・板 02 Eyebrow: SF 600・11・字間 0.14em・大文字）。
    以前は11か所が手で書いていて、字間 0.12em / 0.16em / 1.5px・等幅の有無が割れていた。
    **色は呼ぶ側が決める**——黒地の上なら `text-accent`、写真の上なら白 */
+/* 読み物の箇条書き（教科書）。印は真鍮の短い線で、印と字の間は 12px（板の寸法）。
+   `list-style-type` の印のままにするのは、`list-style: none` だと Safari の読み上げが一覧と言わなくなるため */
+@utility list-dash {
+  list-style-type: "—";
+  padding-left: 1em;
+  & > li {
+    padding-left: 12px;
+  }
+  & > li::marker {
+    color: var(--color-accent);
+  }
+}
+
 @utility eyebrow {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

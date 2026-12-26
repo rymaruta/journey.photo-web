@@ -1,4 +1,6 @@
 import "react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
@@ -12,7 +14,7 @@ import { Diagram } from "../_parts/Diagrams";
  * 教科書の中身の間違い2つ（2026-12-23）。
  * - 図「露出の梯子」は「右ほど明るく写る」と書いてあるのに、シャッターと ISO の並びが逆だった
  * - 「よくある失敗」「まとめ」「撮影の手引き」は、印の色と字下げだけあって印そのものが出ていなかった
- *   （Tailwind の初期化が `ul` の印を消すので、`list-disc` を書かないと出ない）
+ *   （Tailwind の初期化が `ul` の印を消すので、印の指定を書かないと出ない）。印は真鍮の短い線（`globals.css` の `list-dash`）
  */
 describe("図「露出の梯子」", () => {
     /** 図に出ている順（左から右）に、その行の値を取り出す */
@@ -42,17 +44,24 @@ describe("図「露出の梯子」", () => {
     });
 });
 
-/** 字下げ（`pl-*`）のある `ul` は印を出すつもりの箇条書き。印の指定（`list-disc`）が無い物を集める */
+/** 印を外す（`list-none`）と書いていない `ul` は箇条書き。真鍮の線の指定（`list-dash`）が無い物を集める */
 const withoutMark = (root: HTMLElement) =>
     Array.from(root.querySelectorAll("main ul, article ul, section ul"))
-        .filter((u) => /(^|\s)pl-\d/.test(u.className) && !/(^|\s)list-disc(\s|$)/.test(u.className))
+        .filter((u) => !u.classList.contains("list-none") && !u.classList.contains("list-dash"))
         .map((u) => u.textContent?.slice(0, 24));
 
 describe("箇条書きの印", () => {
+    it("印は真鍮の線で、読み上げが一覧と分かる形（`list-style-type`）で出す", () => {
+        const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf-8");
+        const rule = css.slice(css.indexOf("@utility list-dash"), css.indexOf("@utility eyebrow {"));
+        expect(rule).toContain('list-style-type: "—"');
+        expect(rule).toMatch(/::marker \{\s*color: var\(--color-accent\)/);
+    });
+
     it("全部の章で、字下げした箇条書きに印が付く", async () => {
         for (const c of CHAPTERS) {
             const { container, unmount } = render(await ChapterPage({ params: Promise.resolve({ slug: c.slug }) }));
-            expect(container.querySelectorAll("ul.list-disc").length, c.slug).toBeGreaterThan(0);
+            expect(container.querySelectorAll("ul.list-dash").length, c.slug).toBeGreaterThan(0);
             expect(withoutMark(container), c.slug).toEqual([]);
             unmount();
         }
@@ -62,7 +71,7 @@ describe("箇条書きの印", () => {
         const { default: BasicsPage } = await import("../camera-basics/page");
         const { container } = render(await BasicsPage());
         expect(screen.getAllByTestId("learn-lesson").length).toBeGreaterThan(0);
-        expect(container.querySelectorAll("ul.list-disc").length).toBeGreaterThan(0);
+        expect(container.querySelectorAll("ul.list-dash").length).toBeGreaterThan(0);
         expect(withoutMark(container)).toEqual([]);
     });
 });
