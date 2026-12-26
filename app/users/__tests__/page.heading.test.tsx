@@ -34,7 +34,7 @@ describe("/users の見出し", () => {
     it("id が無くても見出しがある", async () => {
         params.current = new URLSearchParams("");
         render(<UsersPage />);
-        expect(await screen.findByText(/ユーザーIDが指定されていません/)).toBeInTheDocument();
+        expect(await screen.findByText(/見たい人が指定されていません/)).toBeInTheDocument();
         const hs = document.querySelectorAll("h1");
         expect(hs.length, "見出しが1つでない").toBe(1);
         // 文字も見る。個数だけだと ja/en の取り違えが素通りする（レビュー指摘）

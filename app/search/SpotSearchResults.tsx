@@ -70,10 +70,10 @@ export default function SpotSearchResults({ query, locale }: { query: string; lo
                 <h2 id="search-spot-heading" className="m-0 mb-2.5 eyebrow eyebrow-line text-accent">
                     {en ? "Shooting spots" : "観光スポット"}
                 </h2>
-                <div className="rounded-2xl bg-surface overflow-hidden">
-                    <ErrorState message={en ? "Couldn't load photo spots." : "観光スポットを読み込めませんでした。"}
-                                onRetry={retry} locale={en ? "en" : "ja"} />
-                </div>
+                {/* 頁のほかの所（写真）は読めているので、区画の中の形（1行と小さいボタン） */}
+                <ErrorState compact title={en ? "Couldn't load photo spots" : "観光スポットを読み込めませんでした"}
+                            safe={en ? "Photos are still shown below." : "写真は下にそのまま出ています。"}
+                            onRetry={retry} locale={en ? "en" : "ja"} />
             </section>
         );
     }

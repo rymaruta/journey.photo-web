@@ -57,13 +57,13 @@ describe("利用者検索の結果の読み上げ", () => {
     it("失敗のときは「もう一度」を出し、押すと聞き直す", () => {
         rows.failed = true;
         search("たろう");
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(rows.retry).toHaveBeenCalledTimes(1);
     });
 
     it("0件のときは「もう一度」を出さない", () => {
         search("たろう");
-        expect(screen.queryByRole("button", { name: "もう一度" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "もう一度読み込む" })).toBeNull();
     });
 
     it("案内の文は「\\n」で改行する（whitespace-pre-line）", () => {

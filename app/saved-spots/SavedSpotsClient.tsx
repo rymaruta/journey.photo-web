@@ -8,6 +8,7 @@ import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
 import { useLocale } from "../i18n/context";
 import { MapIcon } from "@heroicons/react/24/outline";
 import ListPageHeader from "../components/ListPageHeader";
+import WantFlagIcon from "../components/WantFlagIcon";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { ROUTES } from "../../lib/routes";
 import { signInAskActions } from "../../lib/auth/signupBenefits";
@@ -131,10 +132,11 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
         return (
             <Shell locale={locale} embedded={embedded}>
                 <EmptyState
-                    title={en ? "No places yet" : "行きたい場所はまだありません"}
+                    icon={WantFlagIcon}
+                    title={en ? "No places yet" : "まだ行きたい場所がありません"}
                     message={en
                         ? "Tap “Want to go” on a place to add it here. Sign in to see the places in your account."
-                        : "観光スポットの画面で「行きたい」を押すと、ここに並びます。ログインすると、アカウントの行きたい場所が出ます。"}
+                        : "観光スポットのページで「行きたい場所に入れる」を押すと、ここに並びます。アカウントに入れた場所は、ログインすると出ます。"}
                     // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主）
                     {...signInAskActions(locale, ROUTES.SAVED_SPOTS)}
                 />
@@ -152,13 +154,14 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
             {guest && <GuestNote en={en} />}
             {pending ? (
                 // 読み込み中は行と同じ形の灰の骨格（iOS `JPLoadingState(kind: .rows)`・0.3 秒より早ければ出さない）
-                <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="saved-spots-loading" />
+                <LoadingState kind="places" locale={locale === "en" ? "en" : "ja"} testId="saved-spots-loading" />
             ) : failed ? (
                 // **失敗した回に「まだありません」と言わない。** 何が起きたか → もう一度（`/favorites` と同じ形）。
                 // 件数も出さない（`Shell` の `count` が null）
                 <div role="alert">
                     <ErrorState
-                        message={en ? "Couldn't load your saved spots." : "行きたい場所を読み込めませんでした。"}
+                        title={en ? "Couldn't load your saved spots" : "行きたい場所を読み込めませんでした"}
+                        safe={en ? "The places you saved are still there." : "入れた場所は、そのまま残っています。"}
                         onRetry={retry}
                         locale={locale === "en" ? "en" : "ja"}
                     />
@@ -166,10 +169,11 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
             ) : entries.length === 0 ? (
                 // iOS: 何が無いか（見出し）→ どうすれば埋まるか → 一手「撮影スポットを探す」（地図のタブ＝Web は /map）
                 <EmptyState
-                    title={en ? "No places yet" : "行きたい場所はまだありません"}
+                    icon={WantFlagIcon}
+                    title={en ? "No places yet" : "まだ行きたい場所がありません"}
                     message={en
                         ? "Tap “Want to go” on a place to add it here."
-                        : "観光スポットの画面で「行きたい」を押すと、ここに並びます"}
+                        : "観光スポットのページで「行きたい場所に入れる」を押すと、ここに並びます。"}
                     action={{ label: en ? "Find photo spots" : "観光スポットを探す", href: ROUTES.MAP }}
                 />
             ) : (

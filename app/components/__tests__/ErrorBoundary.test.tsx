@@ -29,35 +29,35 @@ afterEach(() => { errorSpy.mockRestore(); });
 describe("ErrorBoundary", () => {
     it("落ちたらカードを出す", () => {
         render(<ErrorBoundary><Boom /></ErrorBoundary>);
-        expect(screen.getByText("予期しないエラーが発生しました")).toBeInTheDocument();
+        expect(screen.getByText("ページを表示できませんでした")).toBeInTheDocument();
     });
 
-    // **出口があること。** 「再試行」だけだと、決定的な失敗では押しても
+    // **出口があること。** 「もう一度表示する」だけだと、決定的な失敗では押しても
     // 同じカードに戻り、standalone では他に押す場所が無い
     it("カードから出る道がある", () => {
         render(<ErrorBoundary><Boom /></ErrorBoundary>);
-        const home = screen.getByRole("link", { name: "ホームへ" });
+        const home = screen.getByRole("link", { name: "ホームに戻る" });
         // **クライアント遷移では `hasError` が下りない**ので、素の `href` で
         // React の外へ出る必要がある（`next/link` にしない）
         expect(home.getAttribute("href"), "React の外へ出られない").toBe("/");
     });
 
-    it("再試行も残っている", () => {
+    it("もう一度表示する道も残っている", () => {
         render(<ErrorBoundary><Boom /></ErrorBoundary>);
-        expect(screen.getByRole("button", { name: "もう一度" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "もう一度表示する" })).toBeInTheDocument();
     });
 
     // 落ちていないときは中身をそのまま出す（カードを常時かぶせない）
     it("落ちていなければ中身を出す", () => {
         render(<ErrorBoundary><p>ふつうの画面</p></ErrorBoundary>);
         expect(screen.getByText("ふつうの画面")).toBeInTheDocument();
-        expect(screen.queryByRole("link", { name: "ホームへ" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "ホームに戻る" })).toBeNull();
     });
 
     // 呼び出し側が独自の画面を渡したときは、そちらを優先する
     it("fallback を渡されたら、そちらを出す", () => {
         render(<ErrorBoundary fallback={<p>専用の画面</p>}><Boom /></ErrorBoundary>);
         expect(screen.getByText("専用の画面")).toBeInTheDocument();
-        expect(screen.queryByRole("link", { name: "ホームへ" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "ホームに戻る" })).toBeNull();
     });
 });

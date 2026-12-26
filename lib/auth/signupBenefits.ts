@@ -24,6 +24,10 @@ export const SIGNUP_BENEFITS_HEADING = { ja: "登録するとできること", e
 export const SIGNUP_BENEFITS_SIGNUP = { ja: "新規登録", en: "Sign up" } as const;
 export const SIGNUP_BENEFITS_LOGIN = { ja: "ログイン", en: "Log in" } as const;
 
+/** ログインのお願い（トースト、空の頁、フォローのシート）の2つ。ボタンの言葉は「何をする」まで言う（2026-12-26） */
+export const SIGN_IN_ASK_SIGNUP = { ja: "新規登録する", en: "Sign up" } as const;
+export const SIGN_IN_ASK_LOGIN = { ja: "ログインする", en: "Log in" } as const;
+
 type Via = Parameters<typeof loginWithNext>[1];
 
 /**
@@ -51,8 +55,8 @@ export function signInAskActions(locale: string, currentPath?: string | null, vi
 } {
     const isJa = locale !== "en";
     return {
-        action: { label: isJa ? SIGNUP_BENEFITS_SIGNUP.ja : SIGNUP_BENEFITS_SIGNUP.en, href: signupBenefitsSignupHref(currentPath, via) },
-        secondaryAction: { label: isJa ? SIGNUP_BENEFITS_LOGIN.ja : SIGNUP_BENEFITS_LOGIN.en, href: signupBenefitsLoginHref(currentPath, via) },
+        action: { label: SIGN_IN_ASK_SIGNUP[isJa ? "ja" : "en"], href: signupBenefitsSignupHref(currentPath, via) },
+        secondaryAction: { label: SIGN_IN_ASK_LOGIN[isJa ? "ja" : "en"], href: signupBenefitsLoginHref(currentPath, via) },
     };
 }
 

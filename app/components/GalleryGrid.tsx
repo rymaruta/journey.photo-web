@@ -6,7 +6,7 @@ import { getLabels } from "../i18n/labels";
 import { useFavorites } from "../../lib/hooks/useFavorites";
 import { useLocalFavoritesShown } from "../../lib/hooks/useLocalFavoritesShown";
 import { HeartIcon } from "@heroicons/react/24/solid";
-import { HeartIcon as HeartOutlineIcon, Square2StackIcon } from "@heroicons/react/24/outline";
+import { HeartIcon as HeartOutlineIcon, PhotoIcon, Square2StackIcon } from "@heroicons/react/24/outline";
 import { ROUTES } from "../../lib/routes";
 import Thumb from "./Thumb";
 import { PhotoZoomSource } from "./PhotoZoom";
@@ -179,7 +179,7 @@ export default function GalleryGrid({
 
     if (!photos || photos.length === 0) {
         // 空は共通の形（`StateViews`・iOS の `EmptyState`）
-        return <EmptyState message={emptyMessage} testId="grid-empty" />;
+        return <EmptyState icon={PhotoIcon} message={emptyMessage} testId="grid-empty" />;
     }
 
     const shown = photos.slice(0, visible);

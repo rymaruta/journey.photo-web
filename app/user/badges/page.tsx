@@ -17,6 +17,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { ErrorState } from "../../components/StateViews";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
@@ -105,17 +106,6 @@ export default function BadgesPage() {
     // 数えるメダルの数は決まっているが、初期ユーザー・Pro のメダルは持っている人にだけ並ぶので、
     // 分母もその分だけ増える（持っていないものを分母に入れると、Web では取れないものを数えることになる）
 
-    const retryButton = (onRetry: () => void) => (
-        <button
-            type="button"
-            onClick={onRetry}
-            className="ml-2 text-accent hover:text-accent-strong underline-offset-2 hover:underline"
-            style={{ minHeight: 44, touchAction: "manipulation" }}
-        >
-            {en ? "Try again" : "もう一度"}
-        </button>
-    );
-
     return (
         <main className="min-h-screen bg-bg text-white">
             <div className="max-w-md mx-auto px-4 pt-10 pb-16">
@@ -142,10 +132,11 @@ export default function BadgesPage() {
                     {profile.state === "loading" ? (
                         <p className="text-[13px] text-white/60" role="status">{en ? "Loading…" : "読み込み中…"}</p>
                     ) : profile.state === "failed" || !pickerProfile ? (
-                        <p className="text-[13px] text-danger" role="alert">
-                            {en ? "Couldn't load your profile." : "プロフィールを読み込めませんでした。"}
-                            {retryButton(() => { setProfile({ state: "loading" }); void loadProfile(); })}
-                        </p>
+                        <div role="alert">
+                            <ErrorState compact locale={en ? "en" : "ja"}
+                                        title={en ? "Couldn't load your profile" : "プロフィールを読み込めませんでした"}
+                                        onRetry={() => { setProfile({ state: "loading" }); void loadProfile(); }} />
+                        </div>
                     ) : (
                         <button
                             ref={openerRef}
@@ -193,10 +184,12 @@ export default function BadgesPage() {
                     {shelf.state === "loading" ? (
                         <p className="text-[13px] text-white/60" role="status">{en ? "Loading…" : "読み込み中…"}</p>
                     ) : shelf.state === "failed" ? (
-                        <p className="text-[13px] text-danger" role="alert">
-                            {en ? "Couldn't load your medals." : "メダルを読み込めませんでした。"}
-                            {retryButton(() => { setShelf({ state: "loading" }); void loadShelf(); })}
-                        </p>
+                        <div role="alert">
+                            <ErrorState locale={en ? "en" : "ja"}
+                                        title={en ? "Couldn't load your medals" : "メダルを読み込めませんでした"}
+                                        safe={en ? "The medals you earned haven't been removed." : "手に入れたメダルが消えたわけではありません。"}
+                                        onRetry={() => { setShelf({ state: "loading" }); void loadShelf(); }} />
+                        </div>
                     ) : (
                         <>
                             {ownedCount === 0 && (

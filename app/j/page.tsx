@@ -124,7 +124,7 @@ function InviteView() {
                     <h1 className="sr-only">アルバムへの招待</h1>
                     <p className="text-sm text-white/85" role="alert">{error}</p>
                     <Link href={ROUTES.HOME} prefetch={false} className="inline-block mt-4 text-sm underline decoration-white/40 underline-offset-2">
-                        トップへ
+                        ホームに戻る
                     </Link>
                 </div>
             </main>

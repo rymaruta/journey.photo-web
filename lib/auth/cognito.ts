@@ -2,6 +2,7 @@ import { CognitoUserPool, AuthenticationDetails, CognitoUser, CognitoUserSession
 import { cognitoConfig, ADMIN_GROUP_NAME, USER_GROUP_NAME } from "./config";
 import { v4 as uuidv4 } from "uuid";
 import { log } from "../utils/log";
+import { connectionMessage } from "../utils/networkCopy";
 
 // Cognito User Poolの初期化（遅延初期化）
 function getUserPool(): CognitoUserPool {
@@ -574,7 +575,7 @@ export async function changePassword(oldPassword: string, newPassword: string): 
                     // **通信断を「セッション切れ」と言わない**（圏外でログインし直せと
                     // 言う形。台帳の NET-MSG と同じ判断）
                     if (isUnreachable(err)) {
-                        resolve({ success: false, error: "ネットワークにつながりません。接続を確認してもう一度お試しください" });
+                        resolve({ success: false, error: connectionMessage(false, "filled") });
                         return;
                     }
                     resolve({ success: false, error: "セッションが無効です。再度ログインしてください" });
@@ -617,7 +618,7 @@ export function changePasswordErrorMessage(name: string, err?: unknown): string 
         case "TooManyRequestsException":
             return "試行回数が多すぎます。しばらく待ってからもう一度お試しください";
         case "NetworkError":
-            return "ネットワークにつながりません。接続を確認してもう一度お試しください";
+            return connectionMessage(false, "filled");
         default:
             return (err as { message?: string } | undefined)?.message || "パスワードを変更できませんでした";
     }
@@ -663,7 +664,7 @@ export async function startEmailChange(newEmail: string): Promise<{ success: boo
             cognitoUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
                 if (err || !session || !session.isValid()) {
                     if (isUnreachable(err)) {
-                        resolve({ success: false, error: "ネットワークにつながりません。接続を確認してもう一度お試しください" });
+                        resolve({ success: false, error: connectionMessage(false, "filled") });
                         return;
                     }
                     resolve({ success: false, error: "セッションが無効です。再度ログインしてください" });
@@ -705,7 +706,7 @@ export async function confirmEmailChange(code: string): Promise<{ success: boole
             cognitoUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
                 if (err || !session || !session.isValid()) {
                     if (isUnreachable(err)) {
-                        resolve({ success: false, error: "ネットワークにつながりません。接続を確認してもう一度お試しください" });
+                        resolve({ success: false, error: connectionMessage(false, "filled") });
                         return;
                     }
                     resolve({ success: false, error: "セッションが無効です。再度ログインしてください" });
@@ -749,7 +750,7 @@ export function emailChangeErrorMessage(name: string, err?: unknown): string {
         case "TooManyRequestsException":
             return "試行回数が多すぎます。しばらく待ってからもう一度お試しください";
         case "NetworkError":
-            return "ネットワークにつながりません。接続を確認してもう一度お試しください";
+            return connectionMessage(false, "filled");
         default:
             return (err as { message?: string } | undefined)?.message || "メールアドレスを変更できませんでした";
     }
@@ -785,7 +786,7 @@ export async function signOutEverywhere(): Promise<{ success: boolean; error?: s
             cognitoUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
                 if (err || !session || !session.isValid()) {
                     if (isUnreachable(err)) {
-                        resolve({ success: false, error: "ネットワークにつながりません。接続を確認してもう一度お試しください" });
+                        resolve({ success: false, error: connectionMessage() });
                         return;
                     }
                     resolve({ success: false, error: "セッションが無効です。再度ログインしてください" });
@@ -825,7 +826,7 @@ export function globalSignOutErrorMessage(name: string, err?: unknown): string {
         case "TooManyRequestsException":
             return "試行回数が多すぎます。しばらく待ってからもう一度お試しください";
         case "NetworkError":
-            return "ネットワークにつながりません。接続を確認してもう一度お試しください";
+            return connectionMessage();
         default:
             return (err as { message?: string } | undefined)?.message || "すべての端末からログアウトできませんでした";
     }

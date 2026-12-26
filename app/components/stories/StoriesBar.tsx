@@ -44,7 +44,7 @@ import {
 import { grabHandle, handleMove, type HandleGrab } from "../../../lib/utils/storyTransform";
 import { useMusic } from "../../music/MusicContext";
 import SongSearchError from "../SongSearchError";
-import { HIT_44 } from "../chipStyles";
+import { ErrorState } from "../StateViews";
 
 
 /**
@@ -1181,13 +1181,8 @@ export default function StoriesBar() {
                 // 「誰も投稿していない」ように見えたまま気づけない。
                 // ※古い一覧が見えている間（groups あり）の失敗は**意図して**
                 //   無言にする——バーは装飾的で、古い表示が出ていれば実害が薄い
-                <p className="text-[12px] text-white/50 px-1 pb-1">
-                    {locale === "en" ? "Couldn't load stories. " : "ストーリーを読み込めませんでした。"}
-                    {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
-                    <button onClick={() => void loadStories()} className={`underline text-white/70 hover:text-white ${HIT_44}`}>
-                        {locale === "en" ? "Try again" : "もう一度"}
-                    </button>
-                </p>
+                <ErrorState compact className="px-1" locale={locale === "en" ? "en" : "ja"}
+                            title={locale === "en" ? "Couldn't load stories" : "ストーリーを読み込めませんでした"} onRetry={loadStories} />
             )}
             <div className="flex gap-4 overflow-x-auto no-scrollbar -mx-1 px-1 py-1">
                 {/* 自分の枠は常に1つだけ。すでに投稿があればリング＝自分のストーリー、

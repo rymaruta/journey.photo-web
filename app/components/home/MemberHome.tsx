@@ -16,6 +16,7 @@ import StickyTabRow from "../StickyTabRow";
 import TimelineFeed from "../TimelineFeed";
 import FeedSkeleton from "./FeedSkeleton";
 import { TAB_ON, TAB_OFF, TAB_BASE, TAB_ROW } from "../tabStyles";
+import { PhotoIcon } from "@heroicons/react/24/outline";
 import { EmptyState, ErrorState } from "../StateViews";
 import PlaceTiles from "./PlaceTiles";
 import MemberRail from "./MemberRail";
@@ -101,8 +102,10 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
 
     const recommendedPanel = recommended.length === 0 ? (
         !loaded && !failed ? <MosaicSkeleton />
-            : !loaded && failed ? <ErrorState className="py-16" locale={locale} testId="home-error" message={en ? "Couldn't load" : "読み込めませんでした"} onRetry={onRetry} />
-                : <EmptyState className="py-16" testId="gallery-empty" message={en ? "No photos found." : "該当する写真がありません。"}
+            : !loaded && failed ? <ErrorState locale={locale} testId="home-error" title={en ? "Couldn't load photos" : "写真を読み込めませんでした"}
+                          safe={en ? "The photos haven't been removed." : "写真が消えたわけではありません。"} onRetry={onRetry} />
+                : <EmptyState icon={PhotoIcon} testId="gallery-empty" title={en ? "No photos yet" : "まだ写真がありません"}
+                          message={en ? "Photos will appear here once they're posted.\nYou can find photo spots on the map." : "写真が投稿されると、ここに並びます。\n観光スポットは、地図から探せます。"}
                               action={{ label: en ? "Explore shooting places" : "撮影地を地図で探す", href: ROUTES.MAP }} />
     ) : (
         <>

@@ -96,13 +96,13 @@ describe("行きたい場所の一覧", () => {
         fetchMock.mockReturnValue(new Promise(() => { /* 返らない */ }));
         render(<SavedSpotsPage />);
         expect(screen.getByRole("status").textContent).toContain("読み込み中");
-        expect(screen.queryByText("行きたい場所はまだありません")).toBeNull();
+        expect(screen.queryByText("まだ行きたい場所がありません")).toBeNull();
     });
 
     it("本当に0件のときだけ「まだありません」と言う", async () => {
         fetchMock.mockResolvedValue(ok([]));
         render(<SavedSpotsPage />);
-        expect(await screen.findByText("行きたい場所はまだありません")).toBeTruthy();
+        expect(await screen.findByText("まだ行きたい場所がありません")).toBeTruthy();
     });
 
     // **失敗と0件を混ぜない。** 混ぜると、通信に失敗しただけの人に
@@ -112,7 +112,7 @@ describe("行きたい場所の一覧", () => {
         render(<SavedSpotsPage />);
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toContain("読み込めませんでした");
-        expect(within(alert).getByRole("button", { name: "もう一度" })).toBeTruthy();
+        expect(within(alert).getByRole("button", { name: "もう一度読み込む" })).toBeTruthy();
     });
 
     /**
@@ -126,16 +126,16 @@ describe("行きたい場所の一覧", () => {
         fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
         render(<SavedSpotsPage />);
         await screen.findByRole("alert");
-        expect(screen.queryByText("行きたい場所はまだありません")).toBeNull();
+        expect(screen.queryByText("まだ行きたい場所がありません")).toBeNull();
         expect(screen.queryByText(/すべての行きたい場所0/)).toBeNull();
     });
 
     it("未ログインなら、聞きに行かずログインへ誘う", () => {
         auth.isAuthenticated = false;
         render(<SavedSpotsPage />);
-        expect(screen.getByRole("link", { name: "ログイン" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "ログインする" })).toBeTruthy();
         // 新規登録も同じ所に1回で（札 journey.photo-ios#630、2026-11-15）
-        expect(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")).toBe("/signup?next=%2Fsaved-spots");
+        expect(screen.getByRole("link", { name: "新規登録する" }).getAttribute("href")).toBe("/signup?next=%2Fsaved-spots");
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -336,7 +336,7 @@ describe("行きたい場所の一覧", () => {
         it("0件・読み込み中・失敗では、地図の入口を出さない", async () => {
             fetchMock.mockResolvedValue(ok([]));
             render(<SavedSpotsPage />);
-            await screen.findByText("行きたい場所はまだありません");
+            await screen.findByText("まだ行きたい場所がありません");
             expect(screen.queryByRole("link", { name: "行きたい場所を地図で見る" })).toBeNull();
         });
 

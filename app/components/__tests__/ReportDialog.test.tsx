@@ -68,7 +68,7 @@ describe("通報のダイアログ", () => {
     it("補足も送る（空なら送らない）", async () => {
         open();
         await userEvent.click(screen.getByLabelText("その他"));
-        await userEvent.type(screen.getByLabelText("補足（任意）"), "  困っています  ");
+        await userEvent.type(screen.getByLabelText("補足（書かなくても送れます）"), "  困っています  ");
         await userEvent.click(screen.getByRole("button", { name: "通報する" }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         expect(body().note, "前後の空白を落としていない").toBe("困っています");
@@ -98,7 +98,7 @@ describe("通報のダイアログ", () => {
         open();
         await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
         await userEvent.click(screen.getByRole("button", { name: "通報する" }));
-        await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.any(String), "error"));
+        await waitFor(() => expect(mockToast).toHaveBeenCalledWith("通報できませんでした", "error", 6000, undefined, undefined, expect.stringContaining("理由と補足は残っています")));
         expect(onClose, "失敗したのに閉じている").not.toHaveBeenCalled();
     });
 
@@ -149,7 +149,7 @@ describe("通報のダイアログ", () => {
             await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
             await userEvent.click(screen.getByRole("checkbox", { name: /ブロックする/ }));
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
-            await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.any(String), "error"));
+            await waitFor(() => expect(mockToast).toHaveBeenCalledWith("通報できませんでした", "error", 6000, undefined, undefined, expect.stringContaining("理由と補足は残っています")));
             expect(urls()).toEqual(["/photos/p1/report"]);
         });
 
@@ -163,7 +163,7 @@ describe("通報のダイアログ", () => {
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
             await waitFor(() => expect(onClose).toHaveBeenCalled());
             expect(mockToast).toHaveBeenCalledWith(expect.stringContaining("通報を受け付けました"), "success");
-            expect(mockToast).toHaveBeenCalledWith(expect.stringContaining("ブロックはできませんでした"), "error");
+            expect(mockToast).toHaveBeenCalledWith("ブロックはできませんでした", "error", 6000, undefined, undefined, expect.stringContaining("もう一度お試しください"));
             expect(mockSevered).not.toHaveBeenCalled();
         });
 
@@ -191,14 +191,15 @@ describe("通報のダイアログ", () => {
         });
 
         /** 閉じても送信は続くので、「やめた」つもりの人がブロックされる */
-        it("送信中はキャンセルもチェックも押せない", async () => {
+        it("送信中は「やめる」もチェックも押せず、ボタンの言葉は替えない", async () => {
             let release: (v: unknown) => void = () => {};
             mockUserFetch.mockReturnValueOnce(new Promise((r) => { release = r; }));
             openWithTarget();
             await userEvent.click(screen.getByLabelText("広告、勧誘、スパム"));
             await userEvent.click(screen.getByRole("checkbox", { name: /ブロックする/ }));
             await userEvent.click(screen.getByRole("button", { name: "通報する" }));
-            expect(screen.getByRole("button", { name: "キャンセル" })).toBeDisabled();
+            expect(screen.getByRole("button", { name: "やめる" })).toBeDisabled();
+            expect(screen.getByRole("button", { name: "通報する" })).toBeDisabled();
             expect(screen.getByRole("checkbox", { name: /ブロックする/ })).toBeDisabled();
             await userEvent.keyboard("{Escape}");
             expect(onClose, "送信中に Escape で閉じた").not.toHaveBeenCalled();

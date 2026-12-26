@@ -609,13 +609,13 @@ export default function NotificationsBell() {
     const M = wide
         ? {
             title: 15, heading: 11, body: 13, time: 11,
-            avatar: "w-10 h-10", avatarIcon: "w-5 h-5", thumb: "w-10 h-10", emptyBell: "w-10 h-10",
+            avatar: "w-10 h-10", avatarIcon: "w-5 h-5", thumb: "w-10 h-10",
             // 貼り付く見出しの下地は**容器と同じ色**であること（透けると行が裏を通る）
             headingBg: "bg-surface-2",
         }
         : {
             title: 22, heading: 15, body: 14, time: 12,
-            avatar: "w-12 h-12", avatarIcon: "w-6 h-6", thumb: "w-14 h-14", emptyBell: "w-16 h-16",
+            avatar: "w-12 h-12", avatarIcon: "w-6 h-6", thumb: "w-14 h-14",
             headingBg: "bg-bg",
         };
 
@@ -743,20 +743,22 @@ export default function NotificationsBell() {
             style={{ paddingTop: wide ? 8 : 32, paddingBottom: wide ? 8 : 32 }}
         >
             {/* 失敗・読み込み中・0件は共通の形（`StateViews`・iOS の `ErrorBanner` と同じ並び）。
-                失敗は「もう一度試す」を出さない——このベルは POLL_MS ごとに勝手に取り直す */}
+                このベルは POLL_MS ごとに自分でも取り直すが、待たずに押せる「もう一度読み込む」も出す（2026-12-26・板 Notify_sheet_sp_error） */}
             {status === "error" ? (
                 <ErrorState
+                    title={locale === "en" ? "Couldn't load notifications" : "通知を読み込めませんでした"}
                     message={locale === "en"
-                        ? "Couldn't load notifications. Retrying shortly."
-                        : "通知を読み込めませんでした。しばらくすると取り直します。"}
+                        ? "Your notifications are still there.\nThis will also reload by itself shortly."
+                        : "届いた通知は消えていません。\nしばらくすると、自動でも読み直します。"}
+                    onRetry={load}
                     locale={locale === "en" ? "en" : "ja"}
                     testId="notifications-error"
                 />
             ) : status === "loading" ? (
-                <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="notifications-loading" />
+                <LoadingState kind="people" className="px-4" locale={locale === "en" ? "en" : "ja"} testId="notifications-loading" />
             ) : (
                 <EmptyState
-                    icon={<BellIcon className={M.emptyBell} />}
+                    icon={BellIcon}
                     title={locale === "en" ? "No notifications yet" : "まだ通知はありません"}
                     message={locale === "en"
                         ? "Likes, comments, story replies, and new followers will show up here."

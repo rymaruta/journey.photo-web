@@ -71,7 +71,7 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
         await waitFor(() => expect(screen.getByTestId("gallery-no-photo-spot-hit")).toBeInTheDocument());
         expect(screen.getByTestId("gallery-no-photo-spot-hit").textContent).toContain("「銀山温泉」の写真は、まだ投稿がありません。");
-        expect(screen.queryByText("条件に一致する写真がありません。")).toBeNull();
+        expect(screen.queryByText("条件に合う写真がありません")).toBeNull();
         expect(screen.queryByRole("button", { name: "フィルターをリセット" })).toBeNull();
         // 語のほかに絞っていなければ「絞り込みを外す」も出さない
         expect(screen.queryByRole("button", { name: "絞り込みを外す" })).toBeNull();
@@ -83,7 +83,7 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("銀山温泉"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
         await waitFor(() => expect(screen.getByTestId("search-results-head")).toBeInTheDocument());
-        expect(screen.queryByText("条件に一致する写真がありません。")).toBeNull();
+        expect(screen.queryByText("条件に合う写真がありません")).toBeNull();
         expect(screen.queryByTestId("gallery-no-photo-spot-hit")).toBeNull();
     });
 
@@ -91,6 +91,6 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         spotIndex.current = { rows: ROWS, pending: false };
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("見つからない語"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
-        await waitFor(() => expect(screen.getByText("条件に一致する写真がありません。")).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("条件に合う写真がありません")).toBeInTheDocument());
     });
 });

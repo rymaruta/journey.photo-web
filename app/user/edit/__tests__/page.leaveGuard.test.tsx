@@ -191,7 +191,7 @@ describe("/user/edit: 未保存のまま戻る", () => {
         const title = await loaded();
         fireEvent.change(title, { target: { value: "夕焼けの色" } });
         fireEvent.click(backLink());
-        fireEvent.click(await screen.findByRole("dialog"));
+        fireEvent.click((await screen.findByRole("dialog")).parentElement!.querySelector('[aria-hidden="true"]')!);
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         expect(screen.getByDisplayValue("夕焼けの色")).toBeInTheDocument();
         expect(mockPush, "閉じただけなのに移動している").not.toHaveBeenCalled();

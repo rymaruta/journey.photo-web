@@ -18,6 +18,8 @@ import { useGuestPrompt } from "../../lib/hooks/useGuestPrompt";
 import { ROUTES } from "../../lib/routes";
 import UserAvatar from "./UserAvatar";
 import ConfirmSheet from "./ConfirmSheet";
+import SendError from "./SendError";
+import { offlineMessage } from "../../lib/utils/networkCopy";
 import { EmptyState, ErrorState, LoadingState } from "./StateViews";
 import { loginWithNext } from "../../lib/routes";
 import { SIGNUP_BENEFITS_SIGNUP, signupBenefitsSignupHref } from "../../lib/auth/signupBenefits";
@@ -125,7 +127,11 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
             : "コメントを削除できませんでした。もう一度お試しください", "error");
     };
 
+    const [sendError, setSendError] = useState<string | null>(null);
     const submit = async () => {
+        // 送っている間の Ctrl/Cmd+Enter で「できませんでした」を出さない（1回目は届いている）
+        if (pending) return;
+        setSendError(null);
         const r = await add(text, replyingTo?.id);
         if (r.status === "ok") {
             setText("");
@@ -142,7 +148,9 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
         // この関数が作られた描画時点の値——つまり1回前の理由——になり、
         // 初回は必ず既定文、2回目に1回目の文言、とずれる。
         else if (r.status === "error") {
-            showToast(r.message ?? (locale === "en" ? "Failed to post" : "投稿に失敗しました"), "error");
+            // 押した所のすぐ上に出し、書いた文は消さない（消えていくトーストだと、直して送り直す間に読めなくなる）
+            setSendError(r.message ?? offlineMessage("written", locale === "en")
+                ?? (locale === "en" ? "Couldn't post. What you wrote is still here." : "コメントできませんでした。書いた文は残っています。"));
         }
     };
 
@@ -159,18 +167,21 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
             {/* 一覧 */}
             {/* 読み込み中・失敗・0件は共通の形（`StateViews`・iOS の `ErrorBanner` と同じ並び） */}
             {loading ? (
-                <LoadingState kind="rows" locale={locale} testId="comments-loading" />
+                <LoadingState kind="people" locale={locale} testId="comments-loading" />
             ) : loadError ? (
                 // 取得の失敗を「0件」と混ぜない。付いているコメントが
                 // 消えたように見える（admin 一覧・下書き一覧と同じ扱い）
                 <ErrorState
-                    message={locale === "en" ? "Couldn't load comments." : "コメントを読み込めませんでした。"}
+                    compact
+                    title={locale === "en" ? "Couldn't load comments" : "コメントを読み込めませんでした"}
+                    safe={locale === "en" ? "You can still view the photo." : "写真はそのまま見られます。"}
                     onRetry={reload}
                     locale={locale}
                     testId="comments-error"
                 />
             ) : items.length === 0 ? (
                 <EmptyState
+                    compact
                     message={locale === "en" ? "No comments yet. Be the first!" : "まだコメントがありません。最初のひとことを。"}
                     testId="comments-empty"
                 />
@@ -284,6 +295,7 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                     </button>
                 </div>
             )}
+            {isAuthenticated && sendError && <SendError message={sendError} testId="comment-send-error" className="mb-2" />}
             {isAuthenticated ? (
                 <div className="flex items-end gap-2">
                     {/* **Ctrl/Cmd+Enter に IME のガードは付けない。**
@@ -315,7 +327,7 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                     >
                         {pending
                             ? <div className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                            : (locale === "en" ? "Post" : "送信")}
+                            : sendError ? (locale === "en" ? "Send again" : "もう一度送る") : (locale === "en" ? "Post" : "送信")}
                     </button>
                 </div>
             ) : authLoading ? (
@@ -355,13 +367,12 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
             <p className="sr-only" role="status" aria-live="polite" data-testid="comment-posted-status">{announce}</p>
             <ConfirmSheet
                 open={pendingDelete !== null}
-                title={locale === "en" ? "Delete this comment?" : "このコメントを削除しますか？"}
-                showTitle
+                title={locale === "en" ? "Delete this comment?" : "このコメントを削除しますか"}
                 message={pendingDelete && (locale === "en"
                     ? `Deletes the comment by ${pendingDelete.name}. This cannot be undone.`
                     : `${pendingDelete.name}さんのコメントを削除します。元に戻せません。`)}
-                confirmLabel={locale === "en" ? "Delete" : "削除"}
-                cancelLabel={locale === "en" ? "Cancel" : "キャンセル"}
+                confirmLabel={locale === "en" ? "Delete" : "削除する"}
+                cancelLabel={locale === "en" ? "Cancel" : "やめる"}
                 onConfirm={() => void confirmDelete()}
                 onCancel={cancelDelete}
             />

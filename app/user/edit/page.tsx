@@ -24,10 +24,10 @@ import { formatStoredDateTime } from "../../../lib/utils/photoDate";
 import { changedFields, keepEdited } from "../../../lib/utils/changedFields";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
 import { useSignedOutNotice } from "../../../lib/hooks/useSignedOutNotice";
-import { useEscapeKey } from "../../../lib/hooks/useEscapeKey";
-import { useFocusTrap } from "../../../lib/hooks/useFocusTrap";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
+import { toastDeleteFailed } from "../../../lib/utils/deleteFailedToast";
 import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
+import DeleteConfirmModal from "../../components/DeleteConfirmModal";
 import { useUnsavedWork } from "../../../lib/utils/unsavedWork";
 import { collectOwnValues, toggleTag, hasTag, suggestTags, dropFragment, splitTags, type OwnValues } from "../../../lib/utils/ownValues";
 import { CATEGORY_CHOICES, isChosenCategory, toggleCategory } from "../../../lib/utils/categoryChoices";
@@ -453,7 +453,7 @@ function EditContent() {
             if (!res.ok) {
                 // サーバーは理由を返す（「画像の削除を完了できませんでした」など）。
                 // 押し直せば続きから消えるので、そう読める文言のまま出す。
-                showToast(await readApiError(res, isJa ? "削除に失敗しました" : "Failed to delete"), "error");
+                toastDeleteFailed(showToast, !isJa, await readApiError(res, ""));
                 return;
             }
             toastWithStaticPage(showToast,
@@ -470,8 +470,7 @@ function EditContent() {
             // 直らない失敗（セッション切れ・通信できない）を「通信に失敗
             // しました」に塗り潰していた。未ログインのまま画面に留めるように
             // したぶん、削除ボタンは素直に押せる位置にある
-            showToast(sessionErrorMessage(e)
-                ?? (isJa ? "通信に失敗しました" : "Network error"), "error");
+            toastDeleteFailed(showToast, !isJa, sessionErrorMessage(e));
         } finally {
             setDeleting(false);
             // **失敗しても閉じない。** サーバーは「押し直せば続きから消える」と
@@ -779,18 +778,8 @@ function EditContent() {
         }
     }, [location, placeSearching, isJa, showToast]);
 
-    // Escape でも閉じる。「StoryViewer と同じ形」と書いておきながら、
-    // あちらが持っている Escape の振り分けだけ移していなかった。
-    // 閉じられないと、フォーカスは押した「削除」ボタンに残ったままなので、
-    // Tab で進むと**オーバーレイの裏にある「保存する」**に届いてしまう。
-    useEscapeKey(confirmDelete && !deleting, () => setConfirmDelete(false));
     // 未保存のまま戻ろうとしたときの確認（`LeaveUnsavedSheet`）
     const [confirmLeave, setConfirmLeave] = useState(false);
-    // **裏は「保存する」**。Tab で抜けると、見えないまま Enter で公開できる
-    const confirmRef = useRef<HTMLDivElement | null>(null);
-    // 最初に当てるのはキャンセル（DOM 順の先頭は赤い「削除」）
-    const confirmCancelRef = useRef<HTMLButtonElement | null>(null);
-    useFocusTrap(confirmDelete, confirmRef, undefined, confirmCancelRef);
 
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
     if (gate === "no-group") return <MemberOnlyNotice locale={locale} />;
@@ -1220,19 +1209,6 @@ function EditContent() {
                 onStay={() => setConfirmLeave(false)}
             />
 
-            {/* 削除確認。取り消せない操作なので、装飾を減らして文字で選ばせる
-                （app/components/stories/StoryViewer.tsx と同じ形） */}
-            {/* safe-area は**クラスで**足す（下の `pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)]`）。
-                インライン style にするとどの utility より強く、`sm:pb-0` が
-                効かなくなって 640px 以上で中央寄せのカードが 6px ずれる。
-
-                🔴 **ここに中身を省いた形（`env(…)` の三点リーダ）を書かないこと。**
-                Tailwind は**コメントの中も走査して**クラスの候補を拾うので、
-                省略形がそのまま `calc(env(...))` という**壊れた CSS**として
-                出力に入る。`next build`（lightningcss）は警告だけで通すが、
-                `next dev`（turbopack）は解析に失敗して**リポジトリ全体が
-                500 になる**——実測でトップページが開かなかった。
-                見張りは `app/__tests__/tailwindArbitrary.test.ts`。 */}
             {sourceOpen && sourceStory?.story && userId && (
                 <StoryViewer
                     groups={[{ userId, displayName: sourceStory.story.displayName ?? "", items: [sourceStory.story] }]}
@@ -1245,76 +1221,17 @@ function EditContent() {
                 />
             )}
 
-            {confirmDelete && (
-                <div
-                    ref={confirmRef}
-                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] sm:pb-0"
-                    onClick={() => !deleting && setConfirmDelete(false)}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={isJa ? "この写真を削除しますか？" : "Delete this photo?"}
-                >
-                    <div className="w-full max-w-[340px] space-y-2" onClick={(e) => e.stopPropagation()}>
-                        <div className="rounded-2xl bg-surface-2/95 backdrop-blur-xl overflow-hidden">
-                            <p className="px-4 py-3.5 text-center text-[13px] text-white/55 leading-snug">
-                                {sourceStory?.story
-                                    ? (isJa
-                                        ? "この写真はストーリーから作りました。ストーリーも一緒に消すか選んでください。画像とコメントも消え、この操作は取り消せません。"
-                                        : "This photo was made from a story. Choose whether to delete the story too. The image, comments and likes will be deleted. This can't be undone.")
-                                    : isJa
-                                    ? "この写真を削除します。画像とコメントも消え、この操作は取り消せません。"
-                                    : "This photo will be deleted along with its image, comments and likes. This can't be undone."}
-                            </p>
-                            {sourceStory?.story ? (
-                                <>
-                                    {/* 2026-11-11 判断: 既定の選び方は無し。危険の色はストーリーも消える側だけ */}
-                                    <button
-                                        type="button"
-                                        onClick={() => void handleDelete("1")}
-                                        disabled={deleting}
-                                        className="w-full py-3.5 border-t border-line text-danger text-[17px] font-semibold hover:bg-white/5 active:bg-white/10 transition disabled:opacity-50 flex items-center justify-center gap-2"
-                                        style={{ touchAction: "manipulation" }}
-                                    >
-                                        {deleting && <div className="w-3.5 h-3.5 border-2 border-danger/40 border-t-danger rounded-full animate-spin" />}
-                                        {isJa ? "ストーリーも一緒に消す" : "Delete with the story"}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => void handleDelete("0")}
-                                        disabled={deleting}
-                                        className="w-full py-3.5 border-t border-line text-white text-[17px] font-semibold hover:bg-white/5 active:bg-white/10 transition disabled:opacity-50"
-                                        style={{ touchAction: "manipulation" }}
-                                    >
-                                        {isJa ? "写真だけ消す" : "Delete photo only"}
-                                    </button>
-                                </>
-                            ) : (
-                            <button
-                                type="button"
-                                // 元のストーリーがもう無いなら「写真だけ」を送る（古い動きで残りを巻き込まない）
-                                onClick={() => void handleDelete(sourceStory ? "0" : undefined)}
-                                disabled={deleting}
-                                className="w-full py-3.5 border-t border-line text-danger text-[17px] font-semibold hover:bg-white/5 active:bg-white/10 transition disabled:opacity-50 flex items-center justify-center gap-2"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                {deleting && <div className="w-3.5 h-3.5 border-2 border-danger/40 border-t-danger rounded-full animate-spin" />}
-                                {isJa ? "削除" : "Delete"}
-                            </button>
-                            )}
-                        </div>
-                        <button
-                            ref={confirmCancelRef}
-                            type="button"
-                            onClick={() => setConfirmDelete(false)}
-                            disabled={deleting}
-                            className="w-full py-3.5 rounded-2xl bg-surface-2/95 backdrop-blur-xl text-white text-[17px] font-semibold hover:bg-white/5 active:bg-white/10 transition disabled:opacity-50"
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            {isJa ? "キャンセル" : "Cancel"}
-                        </button>
-                    </div>
-                </div>
-            )}
+            {/* 元のストーリーがもう無いなら「写真だけ」を送る（古い動きで残りを巻き込まない）。
+                まだあるなら、既定の選び方は無し（どちらを押すかで決める・2026-11-11 判断） */}
+            <DeleteConfirmModal
+                photo={{ title }}
+                isOpen={confirmDelete}
+                locale={isJa ? "ja" : "en"}
+                deleting={deleting}
+                onClose={() => setConfirmDelete(false)}
+                onConfirm={() => void handleDelete(sourceStory ? "0" : undefined)}
+                onConfirmWithStory={sourceStory?.story ? () => void handleDelete("1") : undefined}
+            />
 
             {/* 固定アクションバー: 削除 / 下書き保存 / 公開する */}
             {/* 🔴 **下部タブバー（`BottomNav`・z-40）の上へ逃がす。**

@@ -74,7 +74,7 @@ describe("/qr", () => {
         mockUserPublicFetch.mockResolvedValueOnce(res(200, { userId: "u-9" }));
         render(<QrPage />);
         expect(await screen.findByRole("alert")).toHaveTextContent(NETWORK_UNREACHABLE_MESSAGE);
-        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        await userEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/users?id=u-9"));
     });
 

@@ -218,7 +218,7 @@ describe("LoginPage - 基本フロー", () => {
         await user.type(screen.getByPlaceholderText("you@example.com"), "user@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
         await user.click(screen.getByRole("button", { name: "ログイン" }));
-        expect(await screen.findByRole("alert")).toHaveTextContent("通信エラー");
+        expect(await screen.findByRole("alert")).toHaveTextContent("ログインできませんでした。通信を確かめて");
         expect(mockReplace).not.toHaveBeenCalled();
 
         await user.click(screen.getByRole("button", { name: "ログイン" }));

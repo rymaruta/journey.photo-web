@@ -11,7 +11,8 @@ import { useRouter, usePathname } from "next/navigation";
 // 「ログインする」「ログアウトする」「退会する」の4つの瞬間だけ。
 import { lookupSession } from "../../lib/auth/session";
 import { cognitoConfig } from "../../lib/auth/config";
-import { userFetch, NETWORK_UNREACHABLE_MESSAGE } from "../../lib/utils/api";
+import { userFetch } from "../../lib/utils/api";
+import { connectionMessage } from "../../lib/utils/networkCopy";
 import { log } from "../../lib/utils/log";
 import { reloadPage } from "../../lib/utils/reloadPage";
 import { resetFollowingCache } from "../../lib/hooks/useFollow";
@@ -459,7 +460,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 return {
                     success: false,
                     error: unreachable
-                        ? NETWORK_UNREACHABLE_MESSAGE
+                        ? connectionMessage()
                         : "ログインの有効期限が切れています。一度ログインし直してからお試しください",
                 };
             }

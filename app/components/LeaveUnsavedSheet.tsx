@@ -7,16 +7,16 @@ export type LeaveKind = "back" | "continue" | "close" | "post";
 
 const COPY: Record<LeaveKind, { ja: { message: string; confirm: string }; en: { message: string; confirm: string } }> = {
     back: {
-        ja: { message: "保存していない変更があります。戻ると、直した内容は失われます。", confirm: "保存せずに戻る" },
-        en: { message: "You have unsaved changes. If you go back, your edits will be lost.", confirm: "Discard and go back" },
+        ja: { message: "戻ると、直した内容は失われます。", confirm: "保存せずに戻る" },
+        en: { message: "If you go back, your edits will be lost.", confirm: "Discard and go back" },
     },
     continue: {
-        ja: { message: "保存していない変更があります。このまま進むと、直した内容は失われます。", confirm: "保存せずに進む" },
-        en: { message: "You have unsaved changes. If you continue, your edits will be lost.", confirm: "Discard and continue" },
+        ja: { message: "このまま進むと、直した内容は失われます。", confirm: "保存せずに進む" },
+        en: { message: "If you continue, your edits will be lost.", confirm: "Discard and continue" },
     },
     close: {
-        ja: { message: "保存していない変更があります。閉じると、直した内容は失われます。", confirm: "保存せずに閉じる" },
-        en: { message: "You have unsaved changes. If you close this, your edits will be lost.", confirm: "Discard and close" },
+        ja: { message: "閉じると、直した内容は失われます。", confirm: "保存せずに閉じる" },
+        en: { message: "If you close this, your edits will be lost.", confirm: "Discard and close" },
     },
     // 投稿の画面は、離れるときに書きかけを端末に控える（`uploadDraft`）。**「失われます」とは言わない**——
     // 控えられない端末もあるので「残ります」とも言わない
@@ -46,6 +46,7 @@ export default function LeaveUnsavedSheet({ open, locale, kind = "back", onLeave
             title={kind === "post"
                 ? (en ? "Your post isn't finished" : "投稿がまだ終わっていません")
                 : (en ? "You have unsaved changes" : "保存していない変更があります")}
+            tone="leave"
             message={copy.message}
             confirmLabel={copy.confirm}
             cancelLabel={en ? "Keep editing" : "編集を続ける"}

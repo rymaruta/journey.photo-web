@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>オフラインです | Journey Photo</title>
+<title>電波が届いていません | Journey Photo</title>
 <!--
   Service Worker がオフライン時に出す受け皿。
 
@@ -18,40 +18,60 @@
   オフライン機能ごと消える自壊コースだった。
 
   この受け皿は素の HTML なので、水和もチャンクも要らない。
+  絵も外に取りに行けないので、ロゴ（`logo-aperture.png` の写し）と印はこの中に書く。
+
+  形はエラー画面（`app/components/ErrorBoundary.tsx`）と同じ並び（2026-12-26）。
 -->
 <style>
   :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    background: #000000; color: #fff; text-align: center; padding: 24px;
+    margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+    background: #000000; color: #fff;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
   }
-  h1 { font-size: 1.125rem; font-weight: 600; margin: 0 0 12px; }
-  p { font-size: 0.875rem; line-height: 1.7; color: rgba(255,255,255,.6); margin: 0 0 20px; }
-  a {
-    display: inline-block; padding: 12px 24px; min-height: 44px; box-sizing: border-box;
-    border-radius: 9999px; background: #b8955a; color: #07090a; font-size: 0.875rem;
-    font-weight: 600; text-decoration: none;
+  .logo {
+    display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 16px;
+    font-family: ui-serif, "New York", Georgia, serif; font-size: 22px; font-weight: 700; letter-spacing: -.02em;
   }
-  a.sub { background: transparent; color: rgba(255,255,255,.75); margin-top: 8px; }
-  main a { margin: 0 4px; }
+  .logo img { width: 28px; height: 28px; }
+  main {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    padding: 56px 24px 120px; text-align: center;
+  }
+  svg { width: 40px; height: 40px; color: #9a9a9a; }
+  h1 {
+    margin: 0; font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 20px; line-height: 26px; font-weight: 700;
+  }
+  p { margin: 0; font-size: 13px; line-height: 20px; color: #b8b8b8; }
+  a {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 240px; padding: 0 24px;
+    border-radius: 9999px; font-weight: 600; text-decoration: none;
+  }
+  a.main { min-height: 50px; margin-top: 8px; background: #b8955a; color: #07090a; font-size: 16px; }
+  a.sub { min-height: 44px; color: #fff; font-size: 15px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  a:focus-visible { outline: 2px solid #C9A66B; outline-offset: 2px; }
+  @media (min-width: 1024px) {
+    .logo { width: 100%; max-width: 1184px; height: 72px; margin: 0 auto; padding: 0 32px; font-size: 24px; }
+    .logo img { width: 32px; height: 32px; }
+  }
 </style>
 </head>
 <body>
+  <div class="logo"><img src="data:image/png;base64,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" alt="" width="28" height="28">Journey Photo</div>
   <main>
-    <h1>オフラインです</h1>
-    <p>
-      通信が届いていません。<br>
-      一度開いたページは、そのまま開けることがあります。
-    </p>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9c5.5-5 12.5-5 18 0M6.5 12.5c3.5-3 7.5-3 11 0M9.8 16c1.4-1.1 3-1.1 4.4 0"/><circle cx="12" cy="19" r=".8"/><path d="M4 4l16 16"/></svg>
+    <h1>電波が届いていません</h1>
+    <p>このページを読み込めませんでした。<br>前に開いたページなら、開けることがあります。</p>
     <!--
       **開き直す道を先に置く。** ホーム画面から起動したアプリにはアドレスバーも
       引っ張って更新する操作も無く、電波が戻っても元のページを開き直せなかった
       （トップへ行くしか無かった）。この受け皿は元の URL のまま出るので、
       空の href（＝同じ URL）で開き直せる。JavaScript は使わない。
     -->
-    <a href="">もう一度読み込む</a>
-    <a href="/" class="sub">トップページを開く</a>
+    <a class="main" href="">もう一度読み込む</a>
+    <a class="sub" href="/">ホームに戻る</a>
   </main>
 </body>
 </html>

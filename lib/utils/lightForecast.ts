@@ -185,19 +185,19 @@ export function failureText(f: LightFailure, locale: LightLocale): { title: stri
         case "notPro":
             return en
                 ? { title: "For Pro members", body: "This week's sunrise and sunset forecast for your wishlist places is available to Journey Photo Pro members." }
-                : { title: "Pro の方の機能です", body: "行きたい場所の今週の朝焼けと夕焼けの予報は、Journey Photo Pro の方が使えます。" };
+                : { title: "Pro の方が使える機能です", body: "行きたい場所の今週の朝焼けと夕焼けの予報は、Journey Photo Pro の方が使えます。" };
         case "unavailable":
             return en
-                ? { title: "Forecasts are unavailable right now", body: "We can't reach the weather service. Please try again later." }
-                : { title: "いまは天気の予報を読めません", body: "天気の予報の受け取り先に繋がっていません。しばらくしてからもう一度開いてください。" };
+                ? { title: "Forecasts are unavailable right now", body: "The places you saved are still there.\nPlease try again later." }
+                : { title: "今は天気の予報を読めません", body: "行きたい場所はそのまま残っています。\nしばらくしてから、もう一度お試しください。" };
         case "signedOut":
             return en
-                ? { title: "Please sign in", body: "Sign in again, then reopen this page." }
-                : { title: "ログインが必要です", body: "ログインし直してから、もう一度開いてください。" };
+                ? { title: "You've been logged out", body: "Log in again and you'll come back to this page." }
+                : { title: "ログインが切れました", body: "もう一度ログインすると、このページに戻ります。" };
         default:
             return en
-                ? { title: "Couldn't load", body: "Check your connection and try again." }
-                : { title: "読み込めませんでした", body: "接続を確かめて、もう一度お試しください。" };
+                ? { title: "Couldn't load the forecast", body: "The places you saved are still there.\nCheck your connection and try again." }
+                : { title: "予報を読み込めませんでした", body: "行きたい場所はそのまま残っています。\n通信を確かめて、もう一度お試しください。" };
     }
 }
 

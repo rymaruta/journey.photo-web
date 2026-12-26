@@ -9,6 +9,8 @@ import { usePhotos } from "../../lib/hooks/usePhotos";
 import GalleryGrid from "../components/GalleryGrid";
 import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "../components/gridSizes";
 import ListPageHeader from "../components/ListPageHeader";
+import { BookmarkIcon } from "@heroicons/react/24/outline";
+import OfflineBand from "../components/OfflineBand";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { useLocale } from "../i18n/context";
 import { photoCategoryMap } from "../../lib/utils/categoryMap";
@@ -92,7 +94,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
             {en ? ")." : "）"}
         </>
     );
-    const loadingEl = <LoadingState kind="grid" locale={en ? "en" : "ja"} testId="saves-loading" />;
+    const loadingEl = <LoadingState kind="photos" locale={en ? "en" : "ja"} testId="saves-loading" />;
     return (
         <Root className={embedded ? "w-full text-white" : "p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full"}>
             {/* 見出しの型は iOS の一覧の頁と同じ（眉 → 明朝の題 → 一行）。
@@ -110,14 +112,8 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
 
             {/* 取りに行って失敗した回は、黙って短い一覧を出さない */}
             {failed && n > 0 && (
-                <p role="alert" className="mb-4 text-sm text-danger">
-                    {en
-                        ? "Couldn't load your saved photos. "
-                        : "保存した写真を読み込めませんでした。"}
-                    <button onClick={retry} className="underline text-white/80 hover:text-white" style={{ minHeight: 44 }}>
-                        {en ? "Try again" : "もう一度"}
-                    </button>
-                </p>
+                <OfflineBand className="mb-4" locale={en ? "en" : "ja"} what={en ? "all of your saved photos" : "保存した写真を"}
+                             note={en ? "Some photos may be missing" : "出ていない写真があるかもしれません"} onRetry={retry} />
             )}
 
             {pending && n === 0 ? (
@@ -127,9 +123,11 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
                 // 控えを持たない設計なので、ここが普通の経路（`/favorites` は端末の控えがある）
                 <div role="alert">
                     <ErrorState
+                        title={en ? "Couldn't load your saved photos" : "保存した写真を\n読み込めませんでした"}
                         message={en
-                            ? "Couldn't load your saved photos. Check your connection — some may have been removed."
-                            : "保存した写真を読み込めませんでした。通信の状態を確かめるか、消された写真かもしれません"}
+                            ? "Your saved photos haven't been removed.\nCheck your connection and try again."
+                            : "保存した写真が消えたわけではありません。\n通信を確かめて、もう一度お試しください。"}
+                        safe={en ? "Your saved photos haven't been removed." : "保存した写真が消えたわけではありません。"}
                         onRetry={retry}
                         locale={en ? "en" : "ja"}
                         testId="saves-error"
@@ -140,16 +138,22 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
                 // 0件なのではなく「まだ使えない」
                 !authLoading && !isAuthenticated ? (
                     <EmptyState
-                        message={en ? "Log in to keep photos here." : "写真を保存するにはログインしてください。"}
+                        icon={BookmarkIcon}
+                        title={en ? "Sign up to save photos" : "登録すると、写真を保存できます"}
+                        message={en
+                            ? "Open a photo and tap Save to keep it here.\nOnly you can see them.\nYou'll come back here after signing up or logging in."
+                            : "写真を開いて「保存」を押すと、ここに並びます。\n見られるのはあなただけです。\n登録かログインが済むと、この画面に戻ってきます。"}
                         // **戻り先を持たせる。** 素の `/login` だと、見に来た棚に戻れない
                         // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主）
                         {...signInAskActions(locale, ROUTES.SAVES)}
                     />
                 ) : (
                     <EmptyState
+                        icon={BookmarkIcon}
+                        title={en ? "No saved photos yet" : "まだ保存した写真がありません"}
                         message={en
-                            ? "No saved photos yet. Tap the bookmark on a photo to save it."
-                            : "保存した写真はまだありません。写真の詳細のしおりで保存できます"}
+                            ? "Open a photo and tap the bookmark to keep it here.\nOnly you can see them."
+                            : "写真を開いて、しおりの印を押すと、ここに並びます。\n見られるのはあなただけです。"}
                         action={{ label: en ? "Browse photos" : "写真を見に行く", href: ROUTES.HOME }}
                     />
                 )

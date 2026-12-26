@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { ArrowLeftIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import type { Photo } from "@/lib/data/photos";
 import { getLocalized } from "@/lib/data/photos";
 import { log } from "../../../lib/utils/log";
@@ -93,7 +94,7 @@ export default function DraftsPage() {
             <div className="max-w-3xl mx-auto px-4 py-8">
                 <div className="flex items-center justify-between gap-4 mb-6">
                     <div className="flex items-center gap-4">
-                        <Link href={ROUTES.HOME} aria-label={isJa ? "ホームへ" : "Back to home"} className="text-white/60 hover:text-white transition-colors">
+                        <Link href={ROUTES.HOME} aria-label={isJa ? "ホームに戻る" : "Back to home"} className="text-white/60 hover:text-white transition-colors">
                             <ArrowLeftIcon aria-hidden="true" className="w-5 h-5" />
                         </Link>
                         <h1 className="text-xl font-semibold">
@@ -117,36 +118,21 @@ export default function DraftsPage() {
                 </p>
 
                 {loadingDrafts ? (
-                    <div className="py-16 flex justify-center">
-                        <div className="w-8 h-8 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-                    </div>
+                    <LoadingState kind="photos" locale={isJa ? "ja" : "en"} />
                 ) : loadError ? (
-                    <div className="py-16 text-center text-white/50">
-                        <p className="text-sm mb-1">{isJa ? "下書きを読み込めませんでした" : "Could not load your drafts"}</p>
-                        <p className="text-xs mb-4">
-                            {isJa ? "消えたわけではありません。通信を確かめてもう一度お試しください。"
-                                : "Nothing was lost. Check your connection and try again."}
-                        </p>
-                        <button
-                            onClick={() => void load()}
-                            className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
-                            style={{ touchAction: "manipulation", minHeight: "44px" }}
-                        >
-                            {isJa ? "もう一度" : "Try again"}
-                        </button>
-                    </div>
+                    <ErrorState
+                        locale={isJa ? "ja" : "en"}
+                        title={isJa ? "下書きを読み込めませんでした" : "Couldn't load your drafts"}
+                        safe={isJa ? "下書きが消えたわけではありません。" : "Your drafts haven't been removed."}
+                        onRetry={load}
+                    />
                 ) : drafts.length === 0 ? (
-                    <div className="py-16 text-center text-white/50">
-                        <PhotoIcon className="w-12 h-12 mx-auto mb-3 text-white/20" />
-                        <p className="text-sm mb-4">{isJa ? "下書きはありません" : "No drafts yet"}</p>
-                        <Link
-                            href={ROUTES.UPLOAD}
-                            className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
-                            style={{ touchAction: "manipulation", minHeight: "44px" }}
-                        >
-                            {isJa ? "写真をアップロード" : "Upload photos"}
-                        </Link>
-                    </div>
+                    <EmptyState
+                        icon={PhotoIcon}
+                        title={isJa ? "まだ下書きがありません" : "No drafts yet"}
+                        message={isJa ? "投稿の画面で下書きに保存すると、ここに残ります。" : "Photos you save as drafts when posting stay here."}
+                        action={{ label: isJa ? "写真を追加する" : "Add photos", href: ROUTES.UPLOAD }}
+                    />
                 ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
                         {drafts.map((p) => {

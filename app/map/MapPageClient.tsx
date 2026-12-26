@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useLocale } from "../i18n/context";
 import { ROUTES } from "../../lib/routes";
+import { ErrorState } from "../components/StateViews";
 import PhotoMap, { photosWithCoords, type MapSelection } from "../components/PhotoMap";
 import MapPhotoSheet from "./MapPhotoSheet";
 import MapControls, { type MapView } from "./MapControls";
@@ -45,7 +46,7 @@ const WIDE_QUERY = "(min-width: 1024px)";
  */
 export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) {
     const { locale } = useLocale();
-    const { photos, loaded, failed } = usePhotos();
+    const { photos, loaded, failed, retry } = usePhotos();
     const en = locale === "en";
 
     const geo = useMemo(() => photosWithCoords(photos.filter((p) => p.published !== false)), [photos]);
@@ -256,10 +257,11 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                 // 「0枚・まだありません」が出たあと 18枚に変わった）
                 // `aria-busy` は「更新中だから待て」の合図。失敗の告知には付けない
                 // （付いたままだと支援技術が読み上げを抑える）
-                <div className="rounded-2xl ring-1 ring-line bg-surface px-6 py-16 text-center text-white/60 text-sm" aria-busy={!failed}>
+                <div className="rounded-2xl ring-1 ring-line bg-surface" aria-busy={!failed}>
                     {failed
-                        ? (en ? "Couldn't load photos. Check your connection and try again." : "写真を読み込めませんでした。通信を確かめて、もう一度お試しください。")
-                        : (en ? "Loading…" : "読み込み中…")}
+                        ? <ErrorState locale={en ? "en" : "ja"} title={en ? "Couldn't load photos" : "写真を読み込めませんでした"}
+                                      safe={en ? "The photos haven't been removed." : "写真が消えたわけではありません。"} onRetry={retry} />
+                        : <p className="m-0 px-6 py-16 text-center text-white/60 text-sm">{en ? "Loading…" : "読み込み中…"}</p>}
                 </div>
             ) : nothingToShow ? (
                 // **0枚は「まだ」と言う。** 位置情報は GPS 付きの写真を上げたとき、
@@ -273,7 +275,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                             : "GPS 付きの写真をアップロードするか、編集画面の「地図に出す位置」で場所を選ぶと、約1km の粒度でここに載ります。"}
                     </p>
                     <Link href={ROUTES.HOME} prefetch={false} className="inline-block mt-6 text-link hover:text-white underline underline-offset-4">
-                        {en ? "Back to home" : "ホームへ"}
+                        {en ? "Back to home" : "ホームに戻る"}
                     </Link>
                 </div>
             ) : (

@@ -51,8 +51,8 @@ describe("塗りの主ボタンは高さ 50、線の副ボタンは高さ 44（v
         ["app/components/accountFormStyles.ts", 4],
         ["app/user/profile/page.tsx", 1],
         ["app/user/edit/page.tsx", 1],
-        ["app/NotFoundClient.tsx", 1],
-        ["app/components/ErrorBoundary.tsx", 1],
+        // 404 とエラー画面の主ボタンは、空と失敗の共通の形（`STATE_ACTION_CLASS`・2026-12-26）
+        ["app/components/StateViews.tsx", 1],
         ["app/components/LegalGate.tsx", 1],
     ] as const)("%s の主ボタンは BTN_FILL（%i か所）で、py-3 の古い形が残っていない", (file, n) => {
         const src = read(file);
@@ -63,7 +63,6 @@ describe("塗りの主ボタンは高さ 50、線の副ボタンは高さ 44（v
 
     it.each([
         ["app/q/DailyQuizClient.tsx", 1],
-        ["app/user/light/page.tsx", 1],
     ] as const)("%s の線のボタンは BTN_LINE（%i か所）", (file, n) => {
         expect(count(read(file), "${BTN_LINE}")).toBe(n);
     });

@@ -308,7 +308,7 @@ describe("useComments: 断られた理由", () => {
         expect(r?.message).toBe("同じ写真へのコメントは10件までです");
     });
 
-    it("文言が無ければ既定文にする", async () => {
+    it("文言が無ければ渡さない（既定の文は画面が言う）", async () => {
         const result = await mounted();
         mockUserFetch.mockResolvedValue({
             ok: false, status: 500, json: async () => { throw new Error("not json"); },
@@ -316,7 +316,7 @@ describe("useComments: 断られた理由", () => {
 
         let r: Awaited<ReturnType<typeof result.current.add>> | undefined;
         await act(async () => { r = await result.current.add("こんにちは"); });
-        expect(r?.message).toBe("投稿に失敗しました");
+        expect(r?.message).toBeUndefined();
     });
 
     it("通信そのものが落ちたら、前回の理由を引きずらない", async () => {
@@ -329,7 +329,7 @@ describe("useComments: 断られた理由", () => {
         mockUserFetch.mockRejectedValue(new Error("offline"));
         let r: Awaited<ReturnType<typeof result.current.add>> | undefined;
         await act(async () => { r = await result.current.add("2件目"); });
-        expect(r?.message).toBe("通信に失敗しました");
+        expect(r).toEqual({ status: "error" });
     });
 
     it("通ったときは理由を付けない", async () => {
@@ -371,7 +371,7 @@ describe("useComments: 投稿の失敗の理由を塗り潰さない", () => {
 
     // **通信できないだけの回はログインの案内にしない。** 案内どおり
     // ログインし直そうにも、その通信も通らない
-    it("通信できないときは、ログインの案内ではなく その理由を返す", async () => {
+    it("通信できないときは、ログインの案内にも、サーバーの理由にも見せない", async () => {
         mockList([], 0);
         const { result } = renderHook(() => useComments("p1", true, 0));
         await waitFor(() => expect(result.current.loading).toBe(false));
@@ -380,10 +380,11 @@ describe("useComments: 投稿の失敗の理由を塗り潰さない", () => {
         let r: { status: string; message?: string } | undefined;
         await act(async () => { r = await result.current.add("いいね"); });
         expect(r?.status, "ログインの案内に倒している").toBe("error");
-        expect(r?.message).toBe(NETWORK_UNREACHABLE_MESSAGE);
+        // 言葉は画面が作る（書いた文が残っていることも一緒に言う・英語の画面で日本語を出さない）
+        expect(r?.message).toBeUndefined();
     });
 
-    it("理由の分からない失敗は、今までどおり「通信に失敗しました」", async () => {
+    it("理由の分からない失敗は、理由を付けずに返す（言葉は画面が作る）", async () => {
         mockList([], 0);
         const { result } = renderHook(() => useComments("p1", true, 0));
         await waitFor(() => expect(result.current.loading).toBe(false));
@@ -391,7 +392,7 @@ describe("useComments: 投稿の失敗の理由を塗り潰さない", () => {
         mockUserFetch.mockRejectedValue(new TypeError("Failed to fetch"));
         let r: { status: string; message?: string } | undefined;
         await act(async () => { r = await result.current.add("いいね"); });
-        expect(r?.message, "英語の技術文字列をそのまま出している").toBe("通信に失敗しました");
+        expect(r?.message, "英語の技術文字列をそのまま出している").toBeUndefined();
     });
 });
 

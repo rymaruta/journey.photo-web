@@ -78,7 +78,7 @@ describe("いいねした写真: 写真の一覧が届かないとき", () => {
         render(<FavoritesPage />);
         expect(screen.getByRole("alert").textContent).toContain("読み込めませんでした");
         expect(screen.queryByText("まだいいねした写真がありません")).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(photosState.retry).toHaveBeenCalledTimes(1);
         expect(likes.retry, "読めている方まで読み直している").not.toHaveBeenCalled();
     });
@@ -89,6 +89,8 @@ describe("いいねした写真: 写真の一覧が届かないとき", () => {
         photosState.failed = true;
         render(<FavoritesPage />);
         expect(screen.getByText("写真A")).toBeTruthy();
-        expect(screen.getByRole("alert").textContent).toContain("いいねした写真を読み込めませんでした");
+        // 写真は出ているので、赤い失敗ではなく上の帯で言う
+        expect(screen.getByTestId("offline-band").textContent).toContain("いいねした写真を読み込めませんでした");
+        expect(screen.getByTestId("offline-band").textContent).toContain("出ていない写真があるかもしれません");
     });
 });

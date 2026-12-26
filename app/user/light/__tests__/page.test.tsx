@@ -54,10 +54,10 @@ describe("光と天気の知らせ: 読めなかったとき", () => {
         respond(403, { error: "Pro の機能です" });
         render(<Page />);
         expect(await screen.findByTestId("light-failed-notPro")).toBeTruthy();
-        expect(screen.getByText("Pro の方の機能です")).toBeTruthy();
-        // 売らない: 購入・案内へのリンクやボタンが無い（戻るの1本だけ）
+        expect(screen.getByText("Pro の方が使える機能です")).toBeTruthy();
+        // 売らない: 購入・案内へのリンクやボタンが無い（設定へ戻る道だけ）
         const links = screen.queryAllByRole("link");
-        expect(links.map((a) => a.getAttribute("href"))).toEqual(["/user/settings"]);
+        expect(links.map((a) => a.getAttribute("href"))).toEqual(["/user/settings", "/user/settings"]);
         expect(screen.queryAllByRole("button")).toEqual([]);
         expect(document.body.textContent).not.toMatch(/購入|アップグレード|Pro について|About Pro|Subscribe/);
         expect(screen.queryByTestId("light-card")).toBeNull();
@@ -69,15 +69,15 @@ describe("光と天気の知らせ: 読めなかったとき", () => {
         render(<Page />);
         expect(await screen.findByTestId("light-failed-unavailable")).toBeTruthy();
         respond(200, { places: [], attribution: ATTR });
-        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        await userEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(screen.getByTestId("light-attribution")).toBeTruthy());
         expect(mockUserFetch).toHaveBeenCalledTimes(2);
     });
 
-    it("読み込み中は回る印だけ", () => {
+    it("読み込み中は骨組みだけ", () => {
         mockUserFetch.mockReturnValue(new Promise(() => {}));
         render(<Page />);
-        expect(screen.getByRole("status", { name: "読み込み中" })).toBeTruthy();
+        expect(screen.getByRole("status").textContent).toContain("読み込み中");
     });
 });
 
@@ -114,7 +114,7 @@ describe("光と天気の知らせ: 一覧", () => {
     it("0件でも出典は出す（空の案内と一緒に）", async () => {
         respond(200, { places: [], attribution: ATTR });
         render(<Page />);
-        expect(await screen.findByText("行きたい観光スポットがまだありません")).toBeTruthy();
+        expect(await screen.findByText("予報を出せる場所がまだありません")).toBeTruthy();
         expect(screen.getByTestId("light-attribution").getAttribute("href")).toBe(ATTR.legalUrl);
     });
 

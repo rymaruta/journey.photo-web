@@ -159,7 +159,7 @@ describe("C17 読み込み中・失敗", () => {
             expect(src, f).not.toContain("animate-spin");
         }
         const photo = read("app/photo/[id]/PhotoPageClient.tsx");
-        expect(photo).toContain('<LoadingState kind="rows"');
+        expect(photo).toContain('<LoadingState kind="photo"');
         expect(photo).toContain("<ErrorState");
         expect(photo).not.toContain("w-12 h-12 border-2 border-white/20 border-t-white/60 rounded-full animate-spin");
     });

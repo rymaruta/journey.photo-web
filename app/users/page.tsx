@@ -1,12 +1,12 @@
 "use client";
 
 import React, { Suspense } from "react";
-import Link from "next/link";
+import { ROUTES } from "../../lib/routes";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { UsersIcon } from "@heroicons/react/24/outline";
 import { useLocale } from "../i18n/context";
 import UserProfileClient from "./UserProfileClient";
-import { LoadingState } from "@/app/components/StateViews";
+import { EmptyState, LoadingState } from "@/app/components/StateViews";
 
 // クエリパラメータ版のプロフィールページ（/users?id=<userId>）。
 // ビルド時に存在するユーザーは静的生成された /users/<id>（OGP付き）が使われ、
@@ -19,23 +19,19 @@ function UsersPageInner() {
     if (!userId) {
         return (
             <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full">
-                <div className="flex flex-col items-center justify-center min-h-[60vh] text-center gap-4">
-                    {/* **見出しを1つ置く。** 読み上げは見出しでページを渡り歩くので、
-                        h1 が無いとこの画面には入口が無い（全141ページの走査で
-                        `/j` と並んで出た）。見た目は変えない */}
-                    <h1 className="sr-only">{locale === "en" ? "User" : "ユーザー"}</h1>
-                    <p className="text-white/60 text-sm">
-                        {locale === "en" ? "No user ID specified." : "ユーザーIDが指定されていません。"}
-                    </p>
-                    <Link
-                        href="/"
-                        prefetch={false}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-md transition-colors text-sm"
-                    >
-                        <ArrowLeftIcon className="w-4 h-4" />
-                        {locale === "en" ? "Back to home" : "ホームへ"}
-                    </Link>
-                </div>
+                {/* 読み上げは見出しでページを渡り歩くので、この画面の題を h1 にする */}
+                <h1 className="sr-only">{locale === "en" ? "People" : "ユーザー"}</h1>
+                <EmptyState
+                    className="min-h-[60vh]"
+                    icon={UsersIcon}
+                    headingLevel={2}
+                    title={locale === "en" ? "No one to show" : "見たい人が指定されていません"}
+                    message={locale === "en"
+                        ? "The link may be incomplete.\nYou can find people by name or @username."
+                        : "リンクが途中で切れているかもしれません。\n名前か @ユーザー名 で、人を探せます。"}
+                    action={{ label: locale === "en" ? "Find people" : "ユーザーを探す", href: ROUTES.USER_SEARCH }}
+                    secondaryAction={{ label: locale === "en" ? "Back to home" : "ホームに戻る", href: ROUTES.HOME }}
+                />
             </main>
         );
     }

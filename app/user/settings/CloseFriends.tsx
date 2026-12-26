@@ -16,11 +16,12 @@
 
 import { FIELD, FIELD_STYLE } from "../../components/fieldStyles";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ROUTES } from "../../../lib/routes";
 import { StarIcon as StarSolid } from "@heroicons/react/24/solid";
-import { StarIcon as StarOutline } from "@heroicons/react/24/outline";
+import { StarIcon as StarOutline, UsersIcon } from "@heroicons/react/24/outline";
 import { userFetch, userPublicFetch, readApiError, sessionErrorMessage } from "../../../lib/utils/api";
 import { usableUserRows, type UserRow } from "../../../lib/utils/userRows";
-import { LoadingState } from "../../components/StateViews";
+import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import UserAvatar from "../../components/UserAvatar";
 
 /** サーバーの `CLOSE_FRIENDS_MAX` と同じ */
@@ -89,6 +90,7 @@ export default function CloseFriends({ locale, userId }: Props) {
     const [saved, setSaved] = useState<Set<string>>(new Set());
     /** 画面で選んでいる人 */
     const [chosen, setChosen] = useState<Set<string>>(new Set());
+    const [attempt, setAttempt] = useState(0);
     const [query, setQuery] = useState("");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -137,7 +139,7 @@ export default function CloseFriends({ locale, userId }: Props) {
             }
         })();
         return () => { cancelled = true; abort.abort(); };
-    }, [userId]);
+    }, [userId, attempt]);
 
     const followingIds = useMemo(() => new Set(following.map((r) => r.id)), [following]);
     /** 選んであるのにフォロー中の一覧に出ない人（フォローを外した人など） */
@@ -228,19 +230,25 @@ export default function CloseFriends({ locale, userId }: Props) {
                 <p className="m-0 px-1 eyebrow eyebrow-line text-accent">{isJa ? `選んだ人 ${chosen.size}` : `${chosen.size} picked`}</p>
             )}
 
-            {state === "loading" && <LoadingState kind="rows" locale={isJa ? "ja" : "en"} />}
+            {state === "loading" && <LoadingState kind="people" locale={isJa ? "ja" : "en"} />}
             {state === "failed" && (
-                <p role="alert" className="text-xs text-danger">
-                    {isJa ? "読み込めませんでした。時間をおいてもう一度お試しください。" : "Couldn't load. Please try again later."}
-                </p>
+                <div role="alert">
+                    <ErrorState
+                        locale={isJa ? "ja" : "en"}
+                        title={isJa ? "親しい友達を読み込めませんでした" : "Couldn't load your close friends"}
+                        safe={isJa ? "選んだ人は、そのまま残っています。" : "The people you picked are still there."}
+                        onRetry={() => { setState("loading"); setAttempt((n) => n + 1); }}
+                    />
+                </div>
             )}
 
             {state === "ready" && following.length === 0 && outside.length === 0 && (
-                <p className="text-xs text-white/60">
-                    {isJa
-                        ? "フォローしている人がまだいません。フォローすると、ここから選べます。"
-                        : "You're not following anyone yet. Follow people to pick them here."}
-                </p>
+                <EmptyState
+                    icon={UsersIcon}
+                    title={isJa ? "まだフォローしている人がいません" : "You're not following anyone yet"}
+                    message={isJa ? "人をフォローすると、ここから親しい友達を選べます。" : "Follow people to pick them here."}
+                    action={{ label: isJa ? "人を探す" : "Find people", href: ROUTES.USER_SEARCH }}
+                />
             )}
 
             {state === "ready" && following.length > 0 && (

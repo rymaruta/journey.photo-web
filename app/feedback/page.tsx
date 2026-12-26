@@ -27,6 +27,8 @@ import {
     feedbackBody, feedbackDraftKey, screenFrom, sendFeedback, type FeedbackScreen,
 } from "../../lib/feedback";
 import { BTN_FILL } from "../components/buttonStyles";
+import SendError from "../components/SendError";
+import { offlineMessage } from "../../lib/utils/networkCopy";
 
 // 2026-11-11 判断: 形は設定の下の画面と同じ値（`SettingsParts.tsx` の `SETTINGS_TITLE_CLASS`・
 // `accountFormStyles.ts` の `SETTINGS_LABEL_CLASS`／`SETTINGS_PRIMARY_CLASS`）。**develop の枝にはその2つの部品がまだ無い**ので、
@@ -129,12 +131,14 @@ export default function FeedbackPage() {
                 setPhoto(null);
             }
             setError(result.offline
-                ? (en ? "You seem to be offline. Your note is kept here — send it again when you're connected."
-                    : "つながっていないようです。書いたものは残してあります。つながったらもう一度送ってください")
+                ? offlineMessage("written", en)
+                    ?? (en ? "Couldn't send. What you wrote is still here. Check your connection and try again."
+                        : "送れませんでした。書いた文は残っています。通信を確かめて、もう一度お試しください。")
                 : result.message);
         } catch {
             // ログインの確かめが届かなかった（`userFetch` が投げる）など。書いたものは残す
-            setError(en ? "Couldn't send. Please try again." : "送れませんでした。もう一度お試しください");
+            setError(offlineMessage("written", en)
+                ?? (en ? "Couldn't send. What you wrote is still here." : "送れませんでした。書いた文は残っています。"));
         } finally {
             setSending(false);
         }
@@ -213,7 +217,7 @@ export default function FeedbackPage() {
                                 )}
                             </div>
 
-                            {error && <p role="alert" className="m-0 text-[13px] leading-relaxed text-danger" data-testid="feedback-error">{error}</p>}
+                            {error && <SendError message={error} testId="feedback-error" />}
 
                             <button type="submit" className={PRIMARY_CLASS} disabled={!text.trim() || sending || preparing}
                                     data-testid="feedback-send">

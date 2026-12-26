@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
-// **写真が1枚も無い環境で「該当する写真がありません。」と出ていた。**
+// **写真が1枚も無い環境で「まだ写真がありません」と出ていた。**
 //
 // 絞り込みの空表示は `filteredPhotos.length === 0 && PHOTOS.length > 0` を
 // 要求するので、写真が0枚の環境（新しい環境・公開が全部消えた）はそこに
@@ -28,7 +28,7 @@ vi.mock("../components/FilterBar", () => ({ default: () => null }));
 // 既定文言に落ちたことが見えるよう、本物に近い形で出す
 vi.mock("../components/GalleryGrid", () => ({
     default: ({ photos }: { photos: unknown[] }) =>
-        photos.length === 0 ? <div>該当する写真がありません。</div> : <div>grid</div>,
+        photos.length === 0 ? <div>まだ写真がありません</div> : <div>grid</div>,
 }));
 vi.mock("../components/GalleryModal", () => ({ default: () => null }));
 vi.mock("../components/SearchParamWatcher", () => ({ default: () => null }));
@@ -60,7 +60,7 @@ describe("写真が1枚も無い環境のトップ", () => {
     // 文言は iOS にそろえる（owner の方針「iOS の今のアプリに合わせる」）。「さがす」の面の文言は変えない（下の件）
     it("ホームの0枚は iOS と同じ文言と一手（撮影地を地図で探す）", async () => {
         render(<ToastProvider><GalleryPageClient /></ToastProvider>);
-        await waitFor(() => expect(screen.getByText("該当する写真がありません。")).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("まだ写真がありません")).toBeInTheDocument());
         expect(screen.getByRole("link", { name: "撮影地を地図で探す" }).getAttribute("href")).toBe("/map");
     });
 
@@ -77,7 +77,7 @@ describe("写真が1枚も無い環境のトップ", () => {
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("見つからない語"));
 
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
-        await waitFor(() => expect(screen.getByText("条件に一致する写真がありません。")).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("条件に合う写真がありません")).toBeInTheDocument());
         expect(screen.queryByText("まだ写真がありません。"),
             "絞り込みで0件なのに「まだ無い」と言っている").toBeNull();
     });

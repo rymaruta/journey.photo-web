@@ -4,7 +4,8 @@ import React, { Suspense, useState, useEffect, useCallback, useMemo, useRef } fr
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePageBarHeight } from "../../../lib/hooks/useBottomBarHeight";
-import { ArrowLeftIcon, CheckIcon, LockClosedIcon } from "@heroicons/react/24/outline";
+import { ArrowLeftIcon, CheckIcon, ClockIcon, LockClosedIcon } from "@heroicons/react/24/outline";
+import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useToast } from "../../../lib/hooks/useToast";
@@ -18,7 +19,6 @@ import { HIGHLIGHT_TITLE_MAX, STORIES_PER_HIGHLIGHT, highlightRejection, type Hi
 import StoryTile from "../../components/stories/StoryTile";
 import StoryThumb from "../../components/stories/StoryThumb";
 import { RING_SEEN } from "../../components/stories/ring";
-import { HIT_44 } from "../../components/chipStyles";
 import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
 
 /**
@@ -256,12 +256,13 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                 </p>
 
                 {existingError && (
-                    <p className="text-sm text-white/70 mb-6 rounded-lg bg-surface ring-1 ring-line px-3 py-2">
-                        {isJa ? "いまの中身を読み込めませんでした。" : "Couldn't load this highlight. "}
-                        <button type="button" onClick={() => setExistingRetry((n) => n + 1)} className={`underline text-white/90 hover:text-white ml-1 ${HIT_44}`}>
-                            {isJa ? "もう一度" : "Try again"}
-                        </button>
-                    </p>
+                    <ErrorState
+                        compact
+                        className="mb-6"
+                        locale={isJa ? "ja" : "en"}
+                        title={isJa ? "今の中身を読み込めませんでした" : "Couldn't load this highlight"}
+                        onRetry={() => setExistingRetry((n) => n + 1)}
+                    />
                 )}
 
                 <label className="block text-sm text-white/60 mb-1" htmlFor="highlight-title">{isJa ? "名前" : "Name"}</label>
@@ -323,28 +324,21 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                 </div>
 
                 {archive === null && !loadError ? (
-                    <div className="py-16 flex justify-center">
-                        <div className="w-8 h-8 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-                    </div>
+                    <LoadingState kind="grid" locale={isJa ? "ja" : "en"} />
                 ) : loadError ? (
-                    <div className="py-16 text-center text-white/50">
-                        <p className="text-sm mb-4">{isJa ? "アーカイブを読み込めませんでした" : "Could not load your archive"}</p>
-                        <button
-                            onClick={() => void loadArchive()}
-                            className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
-                            style={{ touchAction: "manipulation", minHeight: "44px" }}
-                        >
-                            {isJa ? "もう一度" : "Try again"}
-                        </button>
-                    </div>
+                    <ErrorState
+                        locale={isJa ? "ja" : "en"}
+                        title={isJa ? "アーカイブを読み込めませんでした" : "Couldn't load your archive"}
+                        safe={isJa ? "ストーリーが消えたわけではありません。" : "Your stories haven't been removed."}
+                        onRetry={loadArchive}
+                    />
                 ) : stories.length === 0 ? (
-                    <div className="py-16 text-center text-white/50">
-                        <p className="text-sm">{isJa ? "アーカイブはまだありません" : "Nothing archived yet"}</p>
-                        <p className="text-xs mt-2 text-white/50">
-                            {isJa ? "投稿するときに「アーカイブに自動保存」を入にすると、24時間のあとにここから選べます"
-                                : "Turn on “Save to archive” when posting a story; after 24 hours it appears here."}
-                        </p>
-                    </div>
+                    <EmptyState
+                        icon={ClockIcon}
+                        title={isJa ? "まだアーカイブがありません" : "Nothing archived yet"}
+                        message={isJa ? "ストーリーを投稿するときに「アーカイブに自動保存」をオンにすると、24時間を過ぎた後にここから選べます。"
+                            : "Turn on “Save to archive” when posting a story; after 24 hours it appears here."}
+                    />
                 ) : (
                     <ul className="grid grid-cols-3 list-none p-0 m-0" style={{ gap: "2px" }}>
                         {stories.map((s) => {

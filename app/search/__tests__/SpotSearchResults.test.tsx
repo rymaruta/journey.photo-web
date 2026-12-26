@@ -112,7 +112,7 @@ describe("SpotSearchResults", () => {
         expect(err.textContent).toContain("観光スポットを読み込めませんでした。");
         expect(screen.queryByTestId("search-spot-results")).toBeNull();
         fetchMock.mockResolvedValue({ ok: true, json: async () => ROWS });
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(await screen.findByRole("link", { name: /銀山温泉/ })).toBeTruthy();
         expect(screen.queryByTestId("search-spot-error")).toBeNull();
     });

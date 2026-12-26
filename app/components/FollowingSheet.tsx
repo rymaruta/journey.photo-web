@@ -171,10 +171,11 @@ export default function FollowingSheet({ userId, kind, locale, onClose, openerRe
 
                 <div role="tabpanel" id="follow-panel" aria-labelledby={`follow-tab-${current}`} className="overflow-y-auto px-4">
                     {/* **「まだ来ていない」を「0人」と言わない**（台帳 0d）。灰の骨格（0.3 秒より早ければ出さない） */}
-                    {state === "loading" && <LoadingState kind="rows" locale={locale} />}
+                    {state === "loading" && <LoadingState kind="people" locale={locale} />}
                     {state === "failed" && (
                         <ErrorState
-                            message={en ? "Couldn't load the list." : "一覧を読み込めませんでした"}
+                            title={en ? "Couldn't load the list" : "一覧を読み込めませんでした"}
+                            safe={en ? "Profiles are still there." : "人のページは、そのまま見られます。"}
                             onRetry={() => setReload((n) => n + 1)}
                             locale={locale}
                         />

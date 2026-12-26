@@ -1,5 +1,6 @@
 "use client";
 
+import { toastDeleteFailed } from "../../lib/utils/deleteFailedToast";
 import { usablePhotoRows } from "../../lib/utils/apiRows";
 import { sanitizeProfile } from "../../lib/utils/profileShape";
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
@@ -38,6 +39,7 @@ import { ROUTES } from "../../lib/routes";
 import { toastWithStaticPage } from "../../lib/utils/staticPage";
 import UserAvatar from "../components/UserAvatar";
 import { EmptyState, LoadingState } from "../components/StateViews";
+import OfflineBand from "../components/OfflineBand";
 import { SectionTitle } from "../components/SectionHead";
 import ProfileMapTab from "./ProfileMapTab";
 import ProfileCover, { COVER_HEADER_PAD, CoverFrame, coverIsMissing, profileCoverUrl } from "../components/ProfileCover";
@@ -1168,7 +1170,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 // 押し直せば続きから消えるので、そう読める文言のまま出す
                 // （`/user/edit` の削除と同じ扱い）。シートは開いたままにして、
                 // その場でもう一度押せるようにする
-                showToast(await readApiError(res, locale === "en" ? "Failed to delete" : "削除に失敗しました"), "error");
+                toastDeleteFailed(showToast, locale === "en", await readApiError(res, ""));
                 return;
             }
             setPhotos((prev) => prev.filter((p) => p.id !== target.id));
@@ -1184,8 +1186,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 locale === "en" ? "Photo deleted" : "写真を削除しました",
                 await res.json().catch(() => null), locale !== "en");
         } catch (e) {
-            showToast(sessionErrorMessage(e)
-                ?? (locale === "en" ? "Failed to delete" : "削除に失敗しました"), "error");
+            toastDeleteFailed(showToast, locale === "en", sessionErrorMessage(e));
         } finally {
             // **必ず下ろす。** 立ったまま残ると、その写真だけ二度と消せなくなる
             setDeletingPhoto(false);
@@ -1245,27 +1246,20 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 // オーナーの一覧が「非公開が消えた」ように見える（SW-b9）
                 // スマホは見出しを外したので、ホーム画面から起動したとき時計の帯のぶん下げる（束 1 の確かめの直し）
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-[calc(12px+env(safe-area-inset-top,0px))] lg:pt-3" data-testid="profile-load-error">
-                    <p className="text-xs text-danger bg-danger/10 ring-1 ring-danger/20 rounded-lg px-3 py-2">
-                        {loadError === "ownPhotos"
-                            ? (locale === "en"
-                                ? "Couldn't load your photo list. Drafts and private photos are not shown. "
-                                : "自分の写真一覧を読み込めませんでした。下書きと非公開の写真は表示されていません。")
-                            : loadError === "photos"
-                                ? (locale === "en"
-                                    ? "Couldn't load the latest photos. "
-                                    : "最新の写真を読み込めませんでした。")
-                                : (locale === "en"
-                                    ? "Couldn't load this profile. "
-                                    : "プロフィールを読み込めませんでした。")}
-                        {/* 2026-12-21 判断: 「もう一度」にそろえる。文の中の下線のボタンは、行の高さを変えずに押せる所だけ 44 */}
-                        <button
-                            onClick={() => setReloadKey((k) => k + 1)}
-                            className={`underline text-white hover:text-white/80 ml-1 ${HIT_44}`}
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            {locale === "en" ? "Try again" : "もう一度"}
-                        </button>
-                    </p>
+                    {/* 前に読めた分は下に出したまま、上に帯（板 People_profile_sp_error・共通の形） */}
+                    <OfflineBand
+                        locale={locale === "en" ? "en" : "ja"}
+                        what={loadError === "ownPhotos" ? (locale === "en" ? "your photo list" : "自分の写真の一覧を")
+                            : loadError === "photos" ? (locale === "en" ? "the latest photos" : "最新の写真を")
+                                : (locale === "en" ? "this profile" : "プロフィールを")}
+                        // 自分の一覧だけは、出ていない物があると言わないと「消えた」と読める
+                        note={loadError === "ownPhotos"
+                            ? (locale === "en" ? "Drafts and private photos aren't shown" : "下書きと非公開の写真は出ていません")
+                            // 何も出ていないのに「出しています」と言わない（`/users?id=` は控えが無い）
+                            : postCount === 0 ? (locale === "en" ? "Check your connection and try again" : "通信を確かめて、もう一度お試しください")
+                                : (locale === "en" ? "Showing what loaded before" : "前に読めた分を出しています")}
+                        onRetry={() => setReloadKey((k) => k + 1)}
+                    />
                 </div>
             )}
             {/* ヒーロー: カバー写真を背景に、戻る/アバター/名前/統計/アクションを重ねる */}
@@ -1284,7 +1278,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         <Link
                             href="/"
                             prefetch={false}
-                            aria-label={locale === "en" ? "Back to home" : "ホームへ"}
+                            aria-label={locale === "en" ? "Back to home" : "ホームに戻る"}
                             // 写真の上のガラスの丸（44・2026-10-30 束 0b C12）。以前は 36・黒40%
                             className={GLASS_BTN}
                         >
@@ -1819,12 +1813,18 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     // 空の案内が一瞬出る）
                     // 待っている間は格子と同じ形の灰の骨組み（0.3 秒より早く届けば何も出さない）。
                     // 空は共通の形（`StateViews`・iOS の `EmptyState`）
-                    postCount === 0 ? (photosResolved ? (
+                    postCount === 0 ? (photosResolved ? loadError ? (
+                        // 読めなかった回に「まだ写真がありません」と言わない（読み直しは上の帯にある）
+                        <EmptyState compact className="text-center" testId="profile-posts-unavailable"
+                                    message={locale === "en" ? "Photos can't be shown right now." : "今は写真を表示できません。"} />
+                    ) : (
                         <EmptyState
-                            className="py-16"
-                            icon={<PhotoStackIcon className="w-7 h-7" />}
-                            message={locale === "en" ? "No photos yet." : "まだ写真がありません。"}
-                            action={isOwner ? { label: locale === "en" ? "Share your first photo" : "最初の写真を投稿", href: ROUTES.UPLOAD } : undefined}
+                            icon={PhotoStackIcon}
+                            title={locale === "en" ? "No photos yet" : "まだ写真がありません"}
+                            message={isOwner
+                                ? (locale === "en" ? "Your photos will appear here once you post one." : "最初の1枚を投稿すると、ここに並びます。")
+                                : (locale === "en" ? "Photos will appear here once they're posted." : "写真が投稿されると、ここに並びます。")}
+                            action={isOwner ? { label: locale === "en" ? "Share your first photo" : "最初の1枚を投稿する", href: ROUTES.UPLOAD } : undefined}
                             testId="profile-posts-empty"
                         />
                     ) : <LoadingState kind="grid" locale={locale === "en" ? "en" : "ja"} testId="profile-posts-loading" />) : (
