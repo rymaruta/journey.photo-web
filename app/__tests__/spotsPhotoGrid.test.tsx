@@ -160,6 +160,13 @@ describe("/spots の静的 HTML", () => {
         expect(root.querySelector('[data-testid="spots-season-shelf"] a[href="' + want.href + '"]')).not.toBeNull();
     });
 
+    // 2026-12-26: 横に流す枠は上下も切るので、札の外側に描くキーボードの枠（2px）が上・左・下で消えていた（実ブラウザで確認）
+    it("季節の棚は、キーボードの枠が切れない余白を上下と PC の左右に持つ", () => {
+        const row = root.querySelector('[data-testid="season-shelf-row"]')!.className.split(" ");
+        for (const c of ["overflow-x-auto", "py-1", "lg:px-1", "lg:scroll-px-1"]) expect(row).toContain(c);
+        for (const c of ["lg:px-0", "lg:overflow-visible"]) expect(row).not.toContain(c);
+    });
+
     it("畳んだ切り口（季節・桜紅葉雪・季節とテーマ・市区町村・テーマ）のリンクは HTML に全部ある", () => {
         const t = spotIndexTopics();
         const links = [...t.seasons, ...t.sakura, ...t.momiji, ...t.snow, ...t.seasonThemes, ...t.cities, ...t.themes.flatMap((g) => g.links)];

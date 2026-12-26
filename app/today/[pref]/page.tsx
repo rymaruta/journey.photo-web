@@ -102,7 +102,7 @@ export default async function TodayPrefPage({ params }: { params: Promise<{ pref
                 <div className="mt-1 lg:mt-3 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-16">
                     <div>
                         <p className="m-0 eyebrow text-accent">{place.pref.name} {place.capital}付近</p>
-                        <h1 className={`${SPOT_H1} mt-2 lg:mt-3`}>{`${place.shortName}の今日の`}<br />日の出と日の入り時刻</h1>
+                        <h1 className={`${SPOT_H1} mt-2 lg:mt-3`}>{`${place.shortName}の今日の`}<br />日の出と<span className="inline-block">日の入り時刻</span></h1>
                     </div>
                     <section aria-labelledby="today-now-heading" className="mt-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0" data-testid="today-now">
                         <TodayLightPanel coords={place.coords} headingId="today-now-heading"

@@ -130,6 +130,13 @@ describe("/today/<県>", () => {
         expect(main.getByRole("navigation", { name: "パンくずリスト" }).textContent).toBe("ホーム今日の日の出と日の入り");
     });
 
+    it("幅 320 でも、題は「日の入り時刻」の途中で折れず、2行になるボタンの字は縁に付かない", async () => {
+        const { container } = render(await prefEl("tokyo"));
+        expect(container.querySelector("h1")!.textContent).toBe("東京の今日の日の出と日の入り時刻");
+        expect(container.querySelector("h1 .inline-block")?.textContent).toBe("日の入り時刻");
+        expect(screen.getByRole("link", { name: "東京都の観光スポットをすべて見る" }).className.split(" ")).toContain("py-2");
+    });
+
     it("🔴 表は電話で組み替えても表として読める（役割と、見出しの列）", async () => {
         const { container } = render(await prefEl("tokyo"));
         const table = within(container).getByRole("table");

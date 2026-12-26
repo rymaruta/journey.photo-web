@@ -12,7 +12,7 @@ import { PhotoIcon } from "@heroicons/react/24/outline";
 import type { PhotoTile, SpotIndexPhotos } from "@/lib/data/spotIndexPhotos";
 import { useLocale } from "@/app/i18n/context";
 import SectionHead from "./SectionHead";
-import { BLEED, HeadCount } from "./SpotList";
+import { HeadCount } from "./SpotList";
 import { CreditLink } from "./SpotPhotoParts";
 import SpotPhoto, { usePhotoFailed } from "./SpotPhoto";
 
@@ -130,7 +130,8 @@ export function SeasonShelf({ seasonal }: { seasonal: SpotIndexPhotos["seasonal"
                 eyebrow={en ? "THIS SEASON" : "今の季節"}
                 title={<>{en ? `${name.en} photo spots` : `${name.ja}の観光スポット`}<HeadCount>{spots(seasonal.total, en)}</HeadCount></>}
                 href={seasonal.href} moreLabel={en ? "See all" : "すべて見る"} />
-            <ul className={`flex gap-3 overflow-x-auto no-scrollbar m-0 ${BLEED} lg:overflow-x-auto`}
+            {/* PC でも横に流すので、`BLEED`（PC は切らない）は使わない。上下と PC の左右の 4 は、キーボードの枠が端で切れないぶん */}
+            <ul className="flex gap-3 overflow-x-auto no-scrollbar m-0 -my-1 py-1 -mx-4 px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6 lg:-mx-1 lg:px-1 lg:scroll-px-1" data-testid="season-shelf-row"
                 style={{ listStyle: "none", scrollSnapType: "x proximity" }}>
                 {seasonal.spots.map((s) => (
                     <li key={s.slug} className="shrink-0 w-[200px]" style={{ scrollSnapAlign: "start" }}>
