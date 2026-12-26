@@ -26,7 +26,7 @@ export function seasonOfPeakMonth(month: number, southern: boolean): SpotSeason 
 
 const MONTH = "(1[0-2]|[1-9])";
 const PART = "(?:上旬|中旬|下旬|初旬|初め|初頭|半ば|中ごろ|中頃|末|\\d{1,2}日)?(?:ごろ|頃)?";
-const RANGE_RE = new RegExp(`(?<!\\d)${MONTH}月?の?${PART}(?:から|[〜～\\-ー–])(?:翌年?の?)?${MONTH}月`, "g");
+const RANGE_RE = new RegExp(`(?<!\\d)${MONTH}月?の?${PART}(?:から|[〜～\\-ー–]|に(?:始ま|はじま)(?:り|って)、?)(?:翌年?の?)?${MONTH}月`, "g");
 const MONTH_RE = new RegExp(`(?<!\\d)${MONTH}月`, "g");
 /** 終わりだけを言う月（「9月ごろまで」）。始まりが分からないので、見頃の月として読まない */
 const UNTIL_RE = new RegExp(`(?<!\\d)${MONTH}月の?${PART}まで`, "g");

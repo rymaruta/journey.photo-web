@@ -13,7 +13,7 @@ describe("文から月を読む", () => {
     it.each([
         ["例年3月下旬〜4月上旬", [3, 4]], ["10月下旬～11月上旬の約1週間", [10, 11]], ["12月から翌年3月まで", [1, 2, 3, 12]],
         ["５〜９月は高山植物", [5, 6, 7, 8, 9]], ["毎年5月の中ごろから10月の下旬ごろまで", [5, 6, 7, 8, 9, 10]],
-        ["11月の祭りの3日間", [11]], ["年末から4月初めごろ", [1, 2, 3, 4, 12]],
+        ["11月の祭りの3日間", [11]], ["5月11日に始まり、10月15日まで、夜の川で行われます", [5, 6, 7, 8, 9, 10]], ["年末から4月初めごろ", [1, 2, 3, 4, 12]],
         ["旧暦8月8日から3日間", []], ["9月ごろまでに沈む", []], ["まる1か月続く", []], ["2024年に開業", []],
     ] as const)("%s", (text, want) => {
         expect([...monthsIn(text)].sort((a, b) => a - b)).toEqual([...want]);
@@ -55,8 +55,11 @@ describe("本物の台帳", () => {
         expect(shelf.season).toBe("winter");
         expect(shelf.spots.map((s) => s.slug)).not.toContain("awa-odori");
     });
-    it("祭りは、どれも季節が1つに決まる", () => {
-        for (const s of topicSpots().filter((x) => x.category === "祭り")) expect(peakSeasonsOf(s).size, s.slug).toBe(1);
+    it("祭りは、どれも季節が決まる。続く期間が長い祭りは、かかる季節の全部に入る", () => {
+        for (const s of topicSpots().filter((x) => x.category === "祭り")) expect(peakSeasonsOf(s).size, s.slug).toBeGreaterThan(0);
+        const of = (slug: string) => [...peakSeasonsOf(by.get(slug)!)].sort();
+        expect(of("nagaragawa-ukai")).toEqual(["autumn", "spring", "summer"]);   // 5月11日〜10月15日
+        expect(of("takachiho-yokagura")).toEqual(["autumn", "winter"]);          // 11月中ごろ〜2月初め
     });
     it("雪景色の頁に、雪で行けないだけの所を出さない", () => {
         const snow = featureTopics("snow")[0].spots.map((s) => s.slug);
