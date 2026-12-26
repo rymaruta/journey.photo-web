@@ -210780,30 +210780,6 @@
       "height": 720
     }
   },
-  "cite-de-l-espace": {
-    "wikidata": "",
-    "file": "File:Cité de l´Espace-IMG 1709.jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Cit%C3%A9_de_l%C2%B4Espace-IMG_1709.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Cit%C3%A9_de_l%C2%B4Espace-IMG_1709.jpg/1280px-Cit%C3%A9_de_l%C2%B4Espace-IMG_1709.jpg",
-    "author": "Rama",
-    "license": "CC BY-SA 3.0 fr",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/fr/deed.en",
-    "licenseCode": "cc-by-sa-3.0-fr",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-26",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/cite-de-l-espace.jpg",
-      "width": 960,
-      "height": 639
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Cit%C3%A9_de_l%C2%B4Espace-IMG_1709.jpg/1280px-Cit%C3%A9_de_l%C2%B4Espace-IMG_1709.jpg",
-      "width": 1280,
-      "height": 852
-    }
-  },
   "lulea": {
     "wikidata": "",
     "file": "File:Luleå den 19 september 2011 Södra Hamn.jpg",
@@ -213400,30 +213376,6 @@
     },
     "large": {
       "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Shah_Alam_Blue_mosque_at_night.jpg/1280px-Shah_Alam_Blue_mosque_at_night.jpg",
-      "width": 1280,
-      "height": 853
-    }
-  },
-  "bintan-island": {
-    "wikidata": "",
-    "file": "File:Bintan Agro Resort.jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bintan_Agro_Resort.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Bintan_Agro_Resort.jpg/1280px-Bintan_Agro_Resort.jpg",
-    "author": "Jpatokal",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
-    "licenseCode": "cc-by-sa-4.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-26",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/bintan-island.jpg",
-      "width": 960,
-      "height": 640
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Bintan_Agro_Resort.jpg/1280px-Bintan_Agro_Resort.jpg",
       "width": 1280,
       "height": 853
     }
@@ -216680,30 +216632,6 @@
       "height": 964
     }
   },
-  "galleria-dellaccademia-firenze": {
-    "wikidata": "",
-    "file": "File:Firenze, galleria dell'accademia, tribuna del david 02.jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Firenze,_galleria_dell%27accademia,_tribuna_del_david_02.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Firenze%2C_galleria_dell%27accademia%2C_tribuna_del_david_02.jpg/1280px-Firenze%2C_galleria_dell%27accademia%2C_tribuna_del_david_02.jpg",
-    "author": "Francesco Bini",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "licenseCode": "cc-by-sa-4.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-26",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/galleria-dellaccademia-firenze.jpg",
-      "width": 960,
-      "height": 1439
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Firenze%2C_galleria_dell%27accademia%2C_tribuna_del_david_02.jpg/1280px-Firenze%2C_galleria_dell%27accademia%2C_tribuna_del_david_02.jpg",
-      "width": 1280,
-      "height": 1918
-    }
-  },
   "ancient-abdera": {
     "wikidata": "",
     "file": "File:Abdera.JPG",
@@ -217026,25 +216954,6 @@
       "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/California_Academy_of_Sciences_Indoor_Rainforest.jpg/1280px-California_Academy_of_Sciences_Indoor_Rainforest.jpg",
       "width": 1280,
       "height": 990
-    }
-  },
-  "manzanar": {
-    "wikidata": "",
-    "file": "File:Manzanar shrine.jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Manzanar_shrine.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Manzanar_shrine.jpg/960px-Manzanar_shrine.jpg",
-    "author": "Daniel Mayer at English Wikipedia",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "licenseCode": "cc-by-sa-3.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-26",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/manzanar.jpg",
-      "width": 960,
-      "height": 752
     }
   },
   "uss-lexington-cv-16": {
@@ -217517,30 +217426,6 @@
       "height": 853
     }
   },
-  "national-museum-of-art-of-romania": {
-    "wikidata": "",
-    "file": "File:Centre part of the façade of the Royal Palace in Bucharest (Romania), now the National Museum of Art of Romania.jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Centre_part_of_the_fa%C3%A7ade_of_the_Royal_Palace_in_Bucharest_(Romania),_now_the_National_Museum_of_Art_of_Romania.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Centre_part_of_the_fa%C3%A7ade_of_the_Royal_Palace_in_Bucharest_%28Romania%29%2C_now_the_National_Museum_of_Art_of_Romania.jpg/1280px-Centre_part_of_the_fa%C3%A7ade_of_the_Royal_Palace_in_Bucharest_%28Romania%29%2C_now_the_National_Museum_of_Art_of_Romania.jpg",
-    "author": "Neoclassicism Enthusiast",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "licenseCode": "cc-by-sa-4.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-26",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/national-museum-of-art-of-romania.jpg",
-      "width": 960,
-      "height": 521
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Centre_part_of_the_fa%C3%A7ade_of_the_Royal_Palace_in_Bucharest_%28Romania%29%2C_now_the_National_Museum_of_Art_of_Romania.jpg/1280px-Centre_part_of_the_fa%C3%A7ade_of_the_Royal_Palace_in_Bucharest_%28Romania%29%2C_now_the_National_Museum_of_Art_of_Romania.jpg",
-      "width": 1280,
-      "height": 695
-    }
-  },
   "old-havana": {
     "wikidata": "",
     "file": "File:Habana Vieja de noche.jpg",
@@ -217779,6 +217664,78 @@
       "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Berlin-Siegessaeule-02-2016-gje.jpg/1280px-Berlin-Siegessaeule-02-2016-gje.jpg",
       "width": 1280,
       "height": 853
+    }
+  },
+  "bintan-island": {
+    "wikidata": "",
+    "file": "File:Bintan north beach.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Bintan_north_beach.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Bintan_north_beach.jpg/1280px-Bintan_north_beach.jpg",
+    "author": "Seader",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "licenseCode": "cc0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-26",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/bintan-island.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Bintan_north_beach.jpg/1280px-Bintan_north_beach.jpg",
+      "width": 1280,
+      "height": 960
+    }
+  },
+  "galleria-dellaccademia-firenze": {
+    "wikidata": "",
+    "file": "File:Galleria del david di michelangelo 01.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Galleria_del_david_di_michelangelo_01.jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Galleria_del_david_di_michelangelo_01.jpg/1280px-Galleria_del_david_di_michelangelo_01.jpg",
+    "author": "Francesco Bini",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "licenseCode": "cc-by-sa-4.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-26",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/galleria-dellaccademia-firenze.jpg",
+      "width": 960,
+      "height": 640
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Galleria_del_david_di_michelangelo_01.jpg/1280px-Galleria_del_david_di_michelangelo_01.jpg",
+      "width": 1280,
+      "height": 853
+    }
+  },
+  "manzanar": {
+    "wikidata": "",
+    "file": "File:Manzanar (2011).JPG",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Manzanar_(2011).JPG",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Manzanar_%282011%29.JPG/1280px-Manzanar_%282011%29.JPG",
+    "author": "Nandaro",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "licenseCode": "cc-by-sa-3.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-26",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/manzanar.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Manzanar_%282011%29.JPG/1280px-Manzanar_%282011%29.JPG",
+      "width": 1280,
+      "height": 960
     }
   }
 }
