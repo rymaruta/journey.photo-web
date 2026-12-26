@@ -141,13 +141,13 @@ describe("ログインしていない人のホーム", () => {
         expect(credits.textContent).toContain("CC BY-SA 3.0");
     });
 
-    it("登録するとできること（4つ・新規登録／ログイン。写真の頁の札・ほかのお願いと同じ言葉）", () => {
+    it("登録するとできること（4つと、新規登録する、ログインする。写真の頁の札・ほかのお願いと同じ言葉）", () => {
         render(<Home />);
         const card = screen.getByTestId("signup-benefits");
         expect(within(card).getByRole("heading").textContent).toBe("登録するとできること");
         expect(within(card).getAllByRole("listitem")).toHaveLength(4);
-        expect(within(card).getByRole("link", { name: "新規登録" }).getAttribute("href")).toMatch(/^\/signup/);
-        expect(within(card).getByRole("link", { name: "ログイン" }).getAttribute("href")).toMatch(/^\/login/);
+        expect(within(card).getByRole("link", { name: "新規登録する" }).getAttribute("href")).toMatch(/^\/signup/);
+        expect(within(card).getByRole("link", { name: "ログインする" }).getAttribute("href")).toMatch(/^\/login/);
     });
 
     it("写真のリンクは全部 HTML に出す（ひと回りの5枚＋格子の残り＝全部）", () => {

@@ -275,6 +275,7 @@ export default function SpotPageClient({
                     buttonClassName={overPhoto ? GLASS_BTN : undefined}
                     buttonSize={overPhoto ? 44 : 40}
                     label={en ? "More" : "その他"}
+                    locale={en ? "en" : "ja"}
                     items={[
                         { key: "copy", label: en ? "Copy link" : "リンクをコピー", onSelect: () => void handleCopyLink() },
                         { key: "x", label: en ? "Share on X" : "Xで共有", onSelect: () => shareToTwitter(canonicalUrl, shareText, "spot") },

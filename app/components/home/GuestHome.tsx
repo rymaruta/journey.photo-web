@@ -198,7 +198,7 @@ export default function GuestHome({ locale, heading, hero = null, heroSetting, s
                 </div>
 
                 <div className="home-reveal pt-7">
-                    <SignUpBenefits locale={locale} variant="card" />
+                    <SignUpBenefits locale={locale} />
                 </div>
 
                 {rest.length > 0 && (
