@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import type { SpotSample } from "@/lib/data/spotSamples";
 import type { SpotCoverImage } from "@/lib/data/spots";
 import SpotHero from "../SpotHero";
@@ -23,9 +23,9 @@ const sample = (n: number, extra: Partial<SpotSample> = {}): SpotSample => ({
     sourceUrl: `https://commons.wikimedia.org/wiki/File:S${n}.jpg`, title: `S${n}`, ...extra,
 });
 
-const view = (props: { cover?: SpotCoverImage; samples?: SpotSample[]; showCoverCredit?: boolean } = {}) => render(
-    <SpotHero spot={{ name: "豊川稲荷" }} region="愛知県 豊川市" isJa
-              cover={props.cover} showCoverCredit={props.showCoverCredit ?? Boolean(props.cover)} samples={props.samples ?? []} />,
+const view = (props: { onEmpty?: (empty: boolean) => void; cover?: SpotCoverImage; samples?: SpotSample[]; showCoverCredit?: boolean } = {}) => render(
+    <SpotHero spot={{ name: "豊川稲荷" }} isJa
+              cover={props.cover} showCoverCredit={props.showCoverCredit ?? Boolean(props.cover)} samples={props.samples ?? []} onEmpty={props.onEmpty} />,
 );
 const imgs = () => Array.from(screen.getByTestId("spot-hero").querySelectorAll("img"));
 const count = () => screen.queryByTestId("spot-hero-count")?.textContent ?? null;
@@ -37,17 +37,26 @@ afterEach(() => {
 });
 
 describe("写真の箱の高さ", () => {
-    it("開いた画面に「行きたい」が入るように、スマホは画面の 32%・PC は 50%（最大 520px）で止める", () => {
+    it("開いた画面に「行きたい」が入るように、スマホは画面の 32% で止める。止めた分は幅を縮め、写真は切らない", () => {
         view({ cover: COVER, samples: [sample(1)] });
-        const box = screen.getByTestId("spot-hero-box");
-        expect(box.className.split(/\s+/)).toEqual(expect.arrayContaining(["max-h-[max(32svh,180px)]", "sm:max-h-[min(50svh,520px)]"]));
-        // 上の指定より強い、直書きの高さを残さない
-        expect(box.style.maxHeight).toBe("");
+        expect(screen.getByTestId("spot-hero").className).toContain("[--hero-max-h:max(32svh,180px)]");
+        const slide = screen.getAllByTestId("spot-hero-slide")[0];
+        expect(slide.className).toContain("var(--hero-max-h)");
+        expect(slide.style.aspectRatio).toBe("1.5 / 1");
+    });
+
+    it("箱の比は1枚目の写真の比。縦長と極端な横長は止める（箱だけが長くならない）", () => {
+        const ar = () => screen.getAllByTestId("spot-hero-slide")[0].style.aspectRatio;
+        const { unmount } = view({ cover: { ...COVER, aspectRatio: 0.7 } });
+        expect(ar()).toBe("1.3 / 1");
+        unmount();
+        view({ cover: { ...COVER, aspectRatio: 3.4 } });
+        expect(ar()).toBe("2.4 / 1");
     });
 });
 
 describe("写真の数", () => {
-    it("代表写真と作例を1つの列に並べ、右上に「1 / 3」（読み上げは「写真 1 / 3」）", () => {
+    it("代表写真と作例を1つの列に並べ、「1 / 3」（読み上げは「写真 1 / 3」）", () => {
         view({ cover: COVER, samples: [sample(1), sample(2)] });
         expect(imgs()).toHaveLength(3);
         expect(count()).toBe("写真 1 / 3");
@@ -55,16 +64,17 @@ describe("写真の数", () => {
         // 写真ごとに「写真 n / 3」と名乗る
         const slides = screen.getAllByTestId("spot-hero-slide");
         expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual(["写真 1 / 3", "写真 2 / 3", "写真 3 / 3"]);
-        // 右の端に次の写真をのぞかせる（36px）
-        expect(slides[0].style.width).toBe("calc(100% - 36px)");
+        // スマホは右の端に次の写真をのぞかせる。PC は箱いっぱい
+        expect(slides[0].className).toContain("calc(100%_-_40px)");
+        expect(slides[0].className).toContain("lg:w-full");
     });
 
-    it("1枚なら数も前後のボタンも出さず、写真は箱の幅いっぱい。キーの止まり先にもしない", () => {
+    it("1枚なら数も前後のボタンも出さず、スマホは本文と同じ余白の内側に置く。キーの止まり先にもしない", () => {
         view({ cover: COVER });
         expect(count()).toBeNull();
         expect(screen.queryByTestId("spot-hero-prev")).toBeNull();
         expect(screen.queryByTestId("spot-hero-next")).toBeNull();
-        expect(screen.getByTestId("spot-hero-slide").style.width).toBe("100%");
+        expect(screen.getByTestId("spot-hero-slide").className).toContain("calc(100%_-_32px)");
         expect(screen.getByTestId("spot-hero-slide").hasAttribute("aria-label")).toBe(false);
         expect(screen.getByTestId("spot-hero-track").hasAttribute("tabindex")).toBe(false);
     });
@@ -72,7 +82,7 @@ describe("写真の数", () => {
     it("作例だけでも列になる（代表写真の無い頁）", () => {
         view({ samples: [sample(1), sample(2)] });
         expect(count()).toBe("写真 1 / 2");
-        expect(screen.queryByTestId("spot-map-hero")).toBeNull();
+        expect(screen.queryByTestId("spot-hero-unreadable")).toBeNull();
     });
 });
 
@@ -94,14 +104,22 @@ describe("読めない画像は列から外す", () => {
         expect(count()).toBeNull();
     });
 
-    it("全部読めなければ地図の形。箱の高さは写真のときのまま（下が飛ばない）", () => {
-        view({ cover: COVER, samples: [sample(1)] });
-        for (const img of imgs()) fireEvent.error(img);
+    it("🔴 全部読めなければ「読み込めませんでした」（無いとは言わない）。押すと全部もう一度読みに行く", () => {
+        const onEmpty = vi.fn();
+        view({ cover: COVER, samples: [sample(1)], onEmpty });
+        // 圏外では何枚もほぼ同時に失敗する。1回の描き直しにまとまっても親へ知らせる
+        act(() => { for (const img of imgs()) img.dispatchEvent(new Event("error")); });
         expect(imgs()).toHaveLength(0);
-        expect(screen.getByTestId("spot-map-hero").textContent).toContain("代表写真はまだありません");
-        expect(screen.getByTestId("spot-hero-box").className).toContain("aspect-[4/3]");
+        const card = screen.getByRole("alert");
+        expect(card.textContent).toContain("写真を読み込めませんでした");
+        expect(card.textContent).not.toContain("まだありません");
+        expect(onEmpty.mock.calls).toEqual([[true]]);
         // 1枚も出せなければ出典の升ごと畳む（見えない升だけが黒い空白として残らない）
         expect(screen.queryByTestId("spot-hero-credits")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        expect(imgs()).toHaveLength(2);
+        expect(count()).toBe("写真 1 / 2");
+        expect(onEmpty).toHaveBeenLastCalledWith(false);
     });
 
     it("水和の前に失敗し終えた画像（onError が届かない）も、水和のあとに decode で見つけて外す", async () => {
@@ -123,17 +141,16 @@ describe("読めない画像は列から外す", () => {
         expect(imgs()).toHaveLength(2);
     });
 
-    it("写真が1枚も無い頁は、はじめから低い地図の形", () => {
+    it("写真が1枚も無い頁は、写真の箱を出さない", () => {
         view({});
-        expect(screen.getByTestId("spot-map-hero")).toBeTruthy();
-        expect(screen.getByTestId("spot-hero-box").className).toContain("aspect-[2/1]");
+        expect(screen.queryByTestId("spot-hero")).toBeNull();
     });
 });
 
 describe("出典の行は今見ている写真の分", () => {
     it("🔴 送ると出典が替わる。全部の出典は HTML に入り、今の1枚だけ見える", () => {
         view({ cover: COVER, samples: [sample(1)] });
-        expect(currentCredit()).toBe("Toyokawa Inari 01 / 写真: Akonnchiroll / CC BY-SA 4.0 / Wikimedia Commons（一部を切り抜いて表示）");
+        expect(currentCredit()).toBe("写真: Akonnchiroll「Toyokawa Inari 01」、CC BY-SA 4.0、Wikimedia Commons");
         const all = screen.getAllByTestId("spot-hero-credit");
         expect(all).toHaveLength(2);
         expect(all[1].className).toContain("invisible");
@@ -143,7 +160,7 @@ describe("出典の行は今見ている写真の分", () => {
 
         fireEvent.keyDown(screen.getByTestId("spot-hero-track"), { key: "ArrowRight" });
         expect(count()).toBe("写真 2 / 2");
-        expect(currentCredit()).toBe("S1 / 写真: 作者1 / CC BY-SA 4.0 / Wikimedia Commons");
+        expect(currentCredit()).toBe("写真: 作者1「S1」、CC BY-SA 4.0、Wikimedia Commons");
         expect(all[0].className).toContain("invisible");
     });
 
@@ -152,10 +169,12 @@ describe("出典の行は今見ている写真の分", () => {
         expect(screen.queryByTestId("spot-hero-credits")).toBeNull();
     });
 
-    it("代表写真は枠に合わせて切り抜き、作例は切り抜かない（元の縦横比のまま）", () => {
+    it("🔴 どの写真も切り抜かない（960px の写真を引き伸ばして切ると粗く見え、「切り抜いた」の断りも要る）", () => {
         view({ cover: COVER, samples: [sample(1)] });
-        expect(imgs()[0].className).toContain("object-cover");
-        expect(imgs()[1].className).toContain("object-contain");
+        for (const img of imgs()) {
+            expect(img.className).toContain("object-contain");
+            expect(img.className).not.toContain("object-cover");
+        }
     });
 });
 
@@ -174,13 +193,13 @@ describe("送り方", () => {
         expect(count()).toBe("写真 2 / 3");
     });
 
-    it("前と次のボタン（PC の幅だけ・当たり 44）。端では消さずに押せない形（止まり先が飛ばない）。輪は白", () => {
+    it("前と次のボタン（PC の幅だけ・当たり 44）。端では消さずに押せない形（止まり先が飛ばない）", () => {
         view({ cover: COVER, samples: [sample(1)] });
         const prev = screen.getByRole("button", { name: "前の写真" });
         const next = screen.getByRole("button", { name: "次の写真" });
         expect(prev.getAttribute("aria-disabled")).toBe("true");
         expect(next.hasAttribute("aria-disabled")).toBe(false);
-        expect(next.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "sm:inline-flex", "w-11", "h-11", "focus-visible:ring-white"]));
+        expect(next.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "sm:inline-flex", "w-11", "h-11", "focus-visible:ring-2"]));
         next.focus();
         fireEvent.click(next);
         expect(count()).toBe("写真 2 / 2");
@@ -253,10 +272,10 @@ describe("検索と読み込み", () => {
         expect(d.getAttribute("src")).toContain("S3");
     });
 
-    it("🔴 スマホでは 960px の版を選ばせる（申告は 320px）。640px 以上は枠の幅", () => {
+    it("🔴 スマホでは 960px の版を選ばせる（申告は 320px）。640px 以上は箱の幅", () => {
         view({ samples: [sample(1)] });
         const img = imgs()[0];
-        expect(img.getAttribute("sizes")).toBe("(min-width: 640px) calc(100vw - 36px), 320px");
+        expect(img.getAttribute("sizes")).toBe("(min-width: 1024px) 680px, (min-width: 640px) calc(100vw - 40px), 320px");
         expect(img.getAttribute("srcset")).toContain("500px-S1.jpg 500w");
         expect(img.getAttribute("srcset")).toContain("960px-S1.jpg 960w");
         expect(img.getAttribute("src")).toContain("960px-S1.jpg");
@@ -281,7 +300,7 @@ describe("検索と読み込み", () => {
 
     it("読めずに外した作例を親へ知らせる（頁の最後の注記を出せた写真だけで書くため）", () => {
         const gone = vi.fn();
-        render(<SpotHero spot={{ name: "豊川稲荷" }} region="" isJa cover={COVER} showCoverCredit samples={[sample(1), sample(2)]} onSamplesGone={gone} />);
+        render(<SpotHero spot={{ name: "豊川稲荷" }} isJa cover={COVER} showCoverCredit samples={[sample(1), sample(2)]} onSamplesGone={gone} />);
         fireEvent.error(imgs()[0]); // 代表写真は知らせない
         expect(gone).not.toHaveBeenCalled();
         fireEvent.error(imgs()[0]);

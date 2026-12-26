@@ -6,8 +6,8 @@ import type { Spot, SpotCoverImage } from "@/lib/data/spots";
 
 /**
  * 代表写真の出典の行（2026-10-11 レビュー）:
- *  - 題を頭に出す（CC BY / BY-SA 1.0〜3.0 は題の表示が条件）
- *  - 枠に合わせて切り抜いて出していることを添える（CC 4.0 の「変更の表示」）
+ *  - 題を出す（CC BY / BY-SA 1.0〜3.0 は題の表示が条件）
+ *  - 切り抜いていないので「切り抜いて表示」とは書かない（2026-12-26 から全体を見せる）
  */
 const auth = vi.hoisted(() => ({ isAuthenticated: false, loading: false }));
 vi.mock("../../auth/context", () => ({ useAuth: () => auth }));
@@ -38,13 +38,13 @@ const creditLine = (spot: Spot) => {
 };
 
 describe("代表写真の出典の行", () => {
-    it("題・作者・ライセンス・Commons・切り抜きの表示が1行に並ぶ", () => {
-        expect(creditLine(SPOT)).toBe("Takaya Shrine 01 / 写真: 撮った人 / CC BY-SA 3.0 / Wikimedia Commons（一部を切り抜いて表示）");
+    it("作者・題・ライセンス・Commons が1つの文に並ぶ", () => {
+        expect(creditLine(SPOT)).toBe("写真: 撮った人「Takaya Shrine 01」、CC BY-SA 3.0、Wikimedia Commons");
     });
 
     it("題が無ければ頭は「写真:」から", () => {
         expect(creditLine({ ...SPOT, coverImage: { ...COVER, title: undefined } }))
-            .toBe("写真: 撮った人 / CC BY-SA 3.0 / Wikimedia Commons（一部を切り抜いて表示）");
+            .toBe("写真: 撮った人、CC BY-SA 3.0、Wikimedia Commons");
     });
 });
 

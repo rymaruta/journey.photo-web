@@ -6,13 +6,12 @@ import type { Spot } from "@/lib/data/spots";
 import type { Photo } from "@/lib/data/photos";
 
 /**
- * 撮影スポットのページを iOS の `OfficialSpotView`（板 13）に揃えたところ（2026-09-29）。
+ * 観光スポットの頁の頭と節の形（2026-12-26 から板 Spot_detail の形。以前は iOS の `OfficialSpotView` に揃えていた）。
  *
- *  - 小見出し（公開は「撮影スポット」・下書きは「下書き（未確認）」）
- *  - 「[地域] · N枚の写真」（0枚のときは枚数を出さない・2026-11-09）
- *  - 行動3つ（行きたい・地図で見る・シェア）が横に等分
- *  - 写真の節（0枚の場所は「最初の1枚」の誘い）が本文より先（2026-11-09 から 0枚も前）
- *  - 公式サイトは行動の列ではなく本文の後ろ
+ *  - 小見出し（公開は「観光スポット」、下書きは「下書き（未確認）」）
+ *  - 主ボタン「行きたい場所に入れる」は全幅で1つ、その下に「地図で見る」「共有する」を2等分
+ *  - 写真の数や、人に見せない言葉（作例）を見出しの下に書かない
+ *  - 公式サイトは操作の列ではなくアクセスの節
  */
 const auth = vi.hoisted(() => ({ isAuthenticated: true, loading: false }));
 vi.mock("../../auth/context", () => ({ useAuth: () => auth }));
@@ -45,6 +44,13 @@ const SPOT: Spot = {
     createdAt: "2026-09-23T00:00:00.000Z",
     updatedAt: "2026-09-23T00:00:00.000Z",
 };
+const COVER = {
+    src: "/images/spots/takaya-jinja.jpg", alt: "高屋神社", aspectRatio: 1.5,
+    credit: "Someone", license: "cc-by-sa",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:X.jpg",
+    licenseLabel: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    checkedAt: "2026-09-26", verifiedPlace: true,
+};
 const PHOTO = { id: "p1", src: "https://cdn/p1.jpg", title: "t" } as Photo;
 const PAGE = "https://journey-photo.com/spots/takaya-jinja";
 
@@ -67,7 +73,7 @@ beforeEach(() => {
 /** 小見出し（見出しの上の等幅の1行）。パンくずの「撮影スポット」と取り違えない */
 const eyebrow = () => document.querySelector("header p.eyebrow")?.textContent;
 
-describe("観光スポットのページ（iOS の板 13 に揃えた形）", () => {
+describe("観光スポットのページの頭", () => {
     it("小見出しは公開なら「観光スポット」、下書きなら「下書き（未確認）」（下書きを観光スポットと名乗らない）", () => {
         const { unmount } = view();
         expect(eyebrow()).toBe("観光スポット");
@@ -108,100 +114,91 @@ describe("観光スポットのページ（iOS の板 13 に揃えた形）", ()
         expect(screen.getByTestId("spot-hero-count").textContent).toBe("写真 1 / 2");
     });
 
-    // **格子で3等分**（`flex-1` だと外箱で包んだ「行きたい」だけ 14px 狭くなった・実測 82/96/96）
-    it("行動は3つ（行きたい・地図で見る・シェア）が格子の3等分に直接並ぶ。公式サイトはその列に入れない", async () => {
+    it("主ボタンは全幅で1つ。その下に「地図で見る」「共有する」が2等分。公式サイトはアクセスの節", async () => {
         view();
-        const wish = await screen.findByRole("button", { name: "行きたい" });
+        const wish = await screen.findByRole("button", { name: "行きたい場所に入れる" });
         const map = screen.getByRole("link", { name: "地図で見る" });
-        const shareBtn = screen.getByRole("button", { name: "シェア" });
+        const shareBtn = screen.getByRole("button", { name: "共有する" });
+        expect(wish.style.minHeight).toBe("50px");
+        expect(wish.className.split(/\s+/)).toContain("w-full");
         const row = map.parentElement!;
-        expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid", "grid-cols-3"]));
-        // 3つとも格子の直接の子（外箱で包まない）・高さ 44・印は字の左（2026-12-02 判断・案の模型）
-        for (const el of [wish, map, shareBtn]) {
-            expect(el.parentElement, el.textContent!).toBe(row);
-            expect(el.style.minHeight, el.textContent!).toBe("44px");
-            expect(el.className.split(/\s+/), el.textContent!).not.toContain("flex-col");
-            expect(el.firstElementChild!.tagName.toLowerCase(), el.textContent!).toBe("svg");
-            // 印は縮ませない（狭い列で幅0まで潰れた）
-            expect(el.querySelector("svg")!.getAttribute("class"), el.textContent!).toContain("flex-shrink-0");
-        }
-        // PC は本文の列の幅で止める（スマホの形を横に引き伸ばさない）
-        expect(row.className).toContain("max-w-xl");
-        const site = screen.getByRole("link", { name: /公式サイト/ });
-        expect(row.contains(site), "公式サイトが行動の列に入っている").toBe(false);
-        // 本文（この場所の魅力）の後ろ
-        expect(before(screen.getByRole("heading", { name: "この観光スポットの魅力" }), site)).toBe(true);
+        expect(shareBtn.parentElement).toBe(row);
+        expect(row.contains(wish)).toBe(false);
+        expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid", "grid-cols-2"]));
+        for (const el of [map, shareBtn]) expect(el.querySelector("svg")!.getAttribute("class"), el.textContent!).toContain("flex-shrink-0");
+        // 塗りのボタンはこの頁の頭に1つだけ
+        expect(screen.getByTestId("spot-actions").querySelectorAll(".bg-primary, .bg-accent-fill")).toHaveLength(1);
+        const site = screen.getByRole("link", { name: "公式サイトを見る" });
+        expect(site.closest("section")!.getAttribute("aria-labelledby")).toBe("spot-access");
     });
 
-    it("未ログインの「行きたい」も格子の直接の子（この端末に入れるボタン）", () => {
+    it("🔴 主ボタンの色: 写真のある頁は白、写真の無い頁は真鍮", () => {
+        const { unmount } = view();
+        expect(screen.getByRole("button", { name: "行きたい場所に入れる" }).className).toContain("bg-accent-fill");
+        unmount();
+        view({ ...SPOT, coverImage: COVER } as Spot);
+        expect(screen.getByRole("button", { name: "行きたい場所に入れる" }).className).toContain("bg-primary");
+    });
+
+    it("未ログインでも同じ主ボタン（この端末に入れる）", () => {
         auth.isAuthenticated = false;
         try {
             view();
-            const wish = screen.getByRole("button", { name: "行きたい" });
-            expect(wish.parentElement).toBe(screen.getByRole("link", { name: "地図で見る" }).parentElement);
-            expect(wish.style.minHeight).toBe("44px");
-            // 未ログインでも印は旗（真鍮）
+            const wish = screen.getByRole("button", { name: "行きたい場所に入れる" });
+            expect(wish).toHaveProperty("disabled", false);
             expect(wish.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag");
         } finally {
             auth.isAuthenticated = true;
         }
     });
 
-    it("「行きたい」の印は真鍮の旗。地は入れる前が白 8%、入れたあとが真鍮 16%（塗った旗）", async () => {
-        fetchMock.mockResolvedValue({ ok: true, json: async () => ({ slugs: [] }) });
-        const { unmount } = view();
-        const off = await screen.findByRole("button", { name: "行きたい" });
-        await waitFor(() => expect(off).toHaveProperty("disabled", false));
-        expect(off.className.split(/\s+/)).toEqual(expect.arrayContaining(["bg-white/8", "text-white"]));
-        const flag = off.querySelector("svg")!;
-        expect(flag.getAttribute("data-icon")).toBe("want-flag");
-        expect(flag.getAttribute("class")).toContain("text-accent");
-        unmount();
+    it("入れたあとは線のボタンと「行きたい場所に入っています」（塗りのままだと、まだ押す物に見える）", async () => {
         fetchMock.mockResolvedValue({ ok: true, json: async () => ({ slugs: ["SPOT-takaya-jinja"] }) });
         view();
-        const saved = await screen.findByRole("button", { name: "保存済み" });
-        expect(saved.className.split(/\s+/)).toEqual(expect.arrayContaining(["bg-accent/16", "text-white"]));
-        expect(saved.className).not.toMatch(/(^|\s)bg-primary(\s|$)/);
-        expect(saved.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag-filled");
+        const saved = await screen.findByRole("button", { name: "行きたい場所に入っています" });
+        expect(saved.className).not.toMatch(/bg-(primary|accent-fill)/);
+        expect(saved.style.minHeight).toBe("50px");
         // ハートは使わない（写真の「いいね」と紛れる）
         expect(document.querySelector("[data-testid='spot-actions'] svg path[d^='M21 8.25']")).toBeNull();
     });
 
-    it("読み込みに失敗した断りは細い列ではなく行の下に1段で出す・再試行は押せる大きさ", async () => {
+    it("読み込みに失敗した断りは主ボタンの場所に出し、もう一度読み込める。地図と共有は残る", async () => {
         fetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         view();
         const alert = await screen.findByRole("alert");
-        // 格子は前の空きへ戻らない。後ろへ回さないと地図とシェアが3段目へ落ちる（Chromium 実測）。
-        // **語で完全一致を見る**（部分一致だと `sm:order-last` や綴り違いを通す）
-        expect(alert.className.split(/\s+/)).toEqual(expect.arrayContaining(["col-span-full", "order-last"]));
-        expect(alert.parentElement).toBe(screen.getByRole("link", { name: "地図で見る" }).parentElement);
-        expect(screen.getByRole("button", { name: "もう一度" }).className).toContain("min-h-[44px]");
+        expect(screen.getByTestId("spot-actions").contains(alert)).toBe(true);
+        expect(before(alert, screen.getByRole("link", { name: "地図で見る" }))).toBe(true);
+        const calls = fetchMock.mock.calls.length;
+        fetchMock.mockResolvedValue({ ok: true, json: async () => ({ slugs: [] }) });
+        fireEvent.click(screen.getByRole("button", { name: /もう一度読み込む/ }));
+        expect(await screen.findByRole("button", { name: "行きたい場所に入れる" })).toBeTruthy();
+        expect(fetchMock.mock.calls.length).toBeGreaterThan(calls);
     });
 
-    it("読み込み中も字は「行きたい」のまま（押せない・aria-busy）", () => {
+    it("読み込み中も字は「行きたい場所に入れる」のまま（押せない・aria-busy）", () => {
         fetchMock.mockReturnValue(new Promise(() => {}));
         view();
-        const wish = screen.getByRole("button", { name: "行きたい" });
+        const wish = screen.getByRole("button", { name: "行きたい場所に入れる" });
         expect(wish).toHaveProperty("disabled", true);
         expect(wish.getAttribute("aria-busy")).toBe("true");
     });
 
-    it("シェアはこのページの URL を配り、コピーに落ちたら知らせる", async () => {
+    it("「共有する」はこのページの URL を配り、コピーに落ちたら知らせる", async () => {
         share.shareUrl.mockResolvedValue("copied");
         view();
-        fireEvent.click(screen.getByRole("button", { name: "シェア" }));
+        fireEvent.click(screen.getByRole("button", { name: "共有する" }));
         await waitFor(() => expect(share.shareUrl).toHaveBeenCalledWith(PAGE, "高屋神社", "香川県 観音寺市", "spot"));
         await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith("リンクをクリップボードにコピーしました", "success"));
     });
 
-    it("シェアに失敗したら知らせる・閉じただけなら何も出さない", async () => {
+    it("共有に失敗したら知らせる・閉じただけなら何も出さない", async () => {
         share.shareUrl.mockResolvedValueOnce("failed");
         view();
-        fireEvent.click(screen.getByRole("button", { name: "シェア" }));
+        fireEvent.click(screen.getByRole("button", { name: "共有する" }));
         await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith("共有できませんでした", "error"));
         toast.showToast.mockReset();
         share.shareUrl.mockResolvedValueOnce("cancelled");
-        fireEvent.click(screen.getByRole("button", { name: "シェア" }));
+        fireEvent.click(screen.getByRole("button", { name: "共有する" }));
         await waitFor(() => expect(share.shareUrl).toHaveBeenCalledTimes(2));
         await new Promise((r) => setTimeout(r, 0));
         expect(toast.showToast).not.toHaveBeenCalled();
@@ -213,43 +210,24 @@ describe("観光スポットのページ（iOS の板 13 に揃えた形）", ()
         expect(document.querySelector("header h1")!.parentElement!.querySelector("p.flex")).toBeNull();
     });
 
-    // 2026-12-02 判断: 「みんなの写真」は説明（summary）のすぐ下。写真の数によらず同じ場所
-    it("「みんなの写真」は説明のすぐ下・本文（魅力）より先。写真があれば数を添える", () => {
+    it("写真があれば「みんなの写真」に数を添える", () => {
         view(SPOT, [PHOTO]);
-        const photos = screen.getByRole("heading", { name: /^みんなの写真\s*1枚$/ });
-        const summary = screen.getByTestId("spot-summary");
-        expect(before(summary, photos)).toBe(true);
-        expect(before(photos, screen.getByRole("heading", { name: "この観光スポットの魅力" }))).toBe(true);
-        expect(summary.nextElementSibling!.contains(photos)).toBe(true);
+        expect(screen.getByTestId("spot-photos-count").textContent).toBe("1枚");
+        expect(screen.getByRole("heading", { name: /^みんなの写真/ })).toBeTruthy();
     });
 
-    // 2026-12-02 判断（案の模型）: 0枚の場所も同じ場所に「まだ写真がありません」と「最初の1枚を載せる」の1行
-    it("写真が0枚の場所は、説明のすぐ下に「まだ写真がありません」と「最初の1枚を載せる」（数字の0は出さない）", () => {
+    it("写真が0枚の場所は「まだ写真がありません」と「最初の1枚を投稿する」（数字の0は出さない）", () => {
         view();
-        const head = screen.getByRole("heading", { name: "みんなの写真" });
-        expect(before(screen.getByTestId("spot-summary"), head)).toBe(true);
-        expect(before(head, screen.getByRole("heading", { name: "この観光スポットの魅力" }))).toBe(true);
         const invite = screen.getByTestId("spot-photos-invite");
         expect(invite.textContent).toContain("まだ写真がありません");
-        expect(screen.getAllByRole("link", { name: "最初の1枚を載せる" })).toHaveLength(1);
+        expect(screen.getAllByRole("link", { name: "最初の1枚を投稿する" })).toHaveLength(1);
         expect(screen.queryByTestId("spot-photos-count")).toBeNull();
         expect(document.body.textContent).not.toMatch(/まだ投稿されていません|写真（0）|0枚/);
     });
 
-    // iOS の `heroPhoto`: スマホは 4:3、出典は写真の下（写真に重ねて暗くしない）
-    it("代表写真はスマホで 4:3、出典は写真の箱の外（下）に出し、写真を暗くする幕を掛けない", () => {
-        view({
-            ...SPOT,
-            coverImage: {
-                src: "/images/spots/takaya-jinja.jpg", alt: "高屋神社", aspectRatio: 1.5,
-                credit: "Someone", license: "cc-by-sa",
-                sourceUrl: "https://commons.wikimedia.org/wiki/File:X.jpg",
-                licenseLabel: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-                checkedAt: "2026-09-26", verifiedPlace: true,
-            },
-        } as Spot);
+    it("出典は写真の箱の外（下）に出し、写真の上には何も重ねない", () => {
+        view({ ...SPOT, coverImage: COVER } as Spot);
         const box = screen.getByTestId("spot-hero-box");
-        expect(box.className.split(/\s+/)).toEqual(expect.arrayContaining(["aspect-[4/3]", "sm:aspect-[12/5]"]));
         const img = screen.getByRole("img", { name: "高屋神社" });
         expect(box.contains(img)).toBe(true);
         const credit = screen.getByRole("link", { name: "Wikimedia Commons" }).closest("p")!;
@@ -259,11 +237,9 @@ describe("観光スポットのページ（iOS の板 13 に揃えた形）", ()
         // 1枚だけなので数の札も前後のボタンも無い
         expect(Array.from(img.parentElement!.children).map((c) => c.tagName), "写真の上に何か重なっている").toEqual(["IMG"]);
         expect(screen.queryByTestId("spot-hero-count")).toBeNull();
-        // 出典の行は本文の列と同じ箱（最大幅まで・1152px を超えると外れた）
-        expect(credit.parentElement!.className.split(/\s+/)).toEqual(expect.arrayContaining(["mx-auto", "max-w-5xl", "lg:max-w-6xl"]));
     });
 
-    it("ほかのスポットの行は面の箱に、名前・距離・矢印（距離は iOS と同じ刻み）", () => {
+    it("ほかのスポットの行は線で区切り、写真の升・名前・距離・矢印（距離は iOS と同じ刻み）", () => {
         render(
             <ToastProvider>
                 <SpotGuideClient spot={SPOT} photos={[]} nearby={[]} locationPath={null} pageUrl={PAGE}
@@ -275,10 +251,9 @@ describe("観光スポットのページ（iOS の板 13 に揃えた形）", ()
                     ] }} />
             </ToastProvider>,
         );
-        // 見出しは節の見出しの部品（`SectionHead`・2026-10-31 束 2）の中なので、節から引く
         const list = screen.getByRole("heading", { name: "香川県の観光スポット" }).closest("section")!.querySelector("ul")!;
         expect(list.tagName).toBe("UL");
-        expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(["bg-surface", "rounded-2xl", "ring-line"]));
+        expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(["border-t", "border-line"]));
         const rows = Array.from(list.querySelectorAll("a"));
         expect(rows.map((a) => a.getAttribute("href"))).toEqual(["/spots/a", "/spots/b", "/spots/c"]);
         expect(rows[0].textContent).toContain("約12km");
@@ -286,16 +261,12 @@ describe("観光スポットのページ（iOS の板 13 に揃えた形）", ()
         // 座標が無い行は距離を出さない（`NaNkm` を出さない）
         expect(rows[2].textContent).not.toMatch(/km/);
         for (const a of rows) {
-            // 名前と地域の二行の行 64（iOS `JPHeight.tallRow`・2026-10-30 束 0b C11）
-            expect(a.className.split(/\s+/)).toContain("min-h-[64px]");
+            expect(a.className.split(/\s+/)).toContain("min-h-[72px]");
             expect(a.querySelectorAll("svg")).toHaveLength(2);   // 印と矢印
         }
     });
 });
 
-/**
- * **束 2（2026-10-31）で iOS の `OfficialSpotView` にそろえた所。** どれも直しを戻すと落ちる
- */
 describe("切れ目の無い長い名前（世界一長い地名など）", () => {
     it("英語の名前と出典のリンクは途中でも折り返す（スマホで頁が横に広がらない）", () => {
         const long = "Taumatawhakatangihangakoauauotamateaturipukakapikimaungahoronukupokaiwhenuakitanatahu";
@@ -309,36 +280,43 @@ describe("切れ目の無い長い名前（世界一長い地名など）", () =
     });
 });
 
-describe("観光スポットの頁の字と節（束 2）", () => {
-    it("題は明朝 36（どの幅でも同じ・2026-12-02 判断: 案の模型の寸法）。読みと地域は 14", () => {
-        view({ ...SPOT, reading: "たかやじんじゃ" } as Spot);
-        const h1 = screen.getByRole("heading", { level: 1, name: "高屋神社" });
-        expect(h1.style.fontSize).toBe("36px");
-        expect(screen.getByText("たかやじんじゃ").parentElement!.style.fontSize).toBe("14px");
-        expect(screen.getAllByTestId("spot-subtitle-part")[0].parentElement!.style.fontSize).toBe("14px");
+describe("観光スポットの頁の字と節", () => {
+    it("🔴 名前は句の切れ目で折る（「（天空／の鳥居）」と割れない）。読み上げと検索の文は変わらない", () => {
+        const name = "高屋神社 本宮（天空の鳥居）";
+        view({ ...SPOT, name } as Spot);
+        const h1 = screen.getByRole("heading", { level: 1 });
+        expect(h1.textContent).toBe(name);
+        expect([...h1.children].map((c) => c.textContent)).toEqual(["高屋神社 ", "本宮", "（天空の鳥居）"]);
     });
 
-    it("節の見出しは眉＋明朝 22（iOS の `sectionHeader`）。眉は iOS と同じ節だけ", () => {
+    it("節の見出しは眉＋明朝。眉は飾りなので読み上げない", () => {
         view();
-        const about = screen.getByRole("heading", { level: 2, name: "この観光スポットの魅力" });
-        expect(about.style.fontSize).toBe("22px");
-        const head = screen.getByTestId("head-spot-charm");
-        expect(head.querySelector("p.eyebrow")!.textContent).toBe("概要");
-        // 地図の節は眉なし
-        expect(screen.getByTestId("head-spot-map").querySelector("p.eyebrow")).toBeNull();
+        for (const [id, eye] of [["spot-charm", "見どころ"], ["spot-access", "行く前に"], ["spot-map", "位置"]]) {
+            const head = screen.getByTestId(`head-${id}`);
+            expect(head.querySelector("p.eyebrow")!.textContent).toBe(eye);
+            expect(head.querySelector("p.eyebrow")!.getAttribute("aria-hidden")).toBe("true");
+            expect(head.querySelector("h2")!.className).toContain("font-serif");
+        }
     });
 
-    it("撮影ガイドの文も本文 15（iOS の `JPFont.body`。以前は 14）", () => {
-        view({ ...SPOT, timeOfDayGuide: [{ time: "night", text: "ガス灯の夜景" }] } as Spot);
-        expect(screen.getByText("ガス灯の夜景").style.fontSize).toBe("15px");
+    it("🔴 出典の Wikidata の番号（Q…）は出さない。リンク先は同じ", () => {
+        view({
+            ...SPOT, verifiedBy: undefined, verifiedAt: undefined,
+            aiCheck: { checkedAt: "2026-12-22", delegatedBy: "運営の人", imageChecked: false, sources: [
+                { url: "https://ja.wikipedia.org/wiki/A", title: "Wikipedia「高屋神社」" },
+                { url: "https://www.wikidata.org/wiki/Q11622548", title: "Wikidata「Q11622548」（座標・所在地）" }] },
+        });
+        const box = screen.getByTestId("spot-ai-sources");
+        expect(box.textContent).not.toMatch(/Q\d+|・/);
+        expect(screen.getByRole("link", { name: "Wikidata（座標と所在地）" }).getAttribute("href")).toBe("https://www.wikidata.org/wiki/Q11622548");
+        expect(screen.getByRole("link", { name: "Wikipedia「高屋神社」" })).toBeTruthy();
     });
 
-    it("地図の札は行の形（二行の行 64・印 → 題 → 副 → ›）", () => {
+    it("地図の行は高さ 64 で、位置がおおよそだと書く", () => {
         view();
         const row = screen.getByTestId("spot-map-row");
-        expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(["min-h-[64px]", "rounded-2xl", "ring-line"]));
-        expect(row.querySelectorAll("svg")).toHaveLength(2);
-        expect(row.textContent).toContain("位置はおおよそです");
+        expect(row.className).toContain("min-h-[64px]");
+        expect(row.textContent).toContain("位置はおおよそです（約1km）");
     });
 
     it("「すべて見る ›」は共通の当たり 44（`MoreLink`）", () => {

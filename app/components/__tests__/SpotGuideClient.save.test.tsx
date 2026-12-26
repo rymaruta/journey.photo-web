@@ -56,20 +56,20 @@ describe("公式撮影地ガイドの「行きたい」", () => {
     it("ボタンが在る", async () => {
         fetchMock.mockResolvedValue({ ok: true, json: async () => ({ slugs: [] }) });
         view();
-        expect(await screen.findByRole("button", { name: "行きたい" })).toBeTruthy();
+        expect(await screen.findByRole("button", { name: "行きたい場所に入れる" })).toBeTruthy();
     });
 
     /// 🔴 **鍵に頭が付く。** 付けないと、同じ綴りの撮影地と同じ1件になる
     it("押すと `SPOT-<slug>` で保存する", async () => {
         fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ slugs: [] }) });
         view();
-        const btn = await screen.findByRole("button", { name: "行きたい" });
+        const btn = await screen.findByRole("button", { name: "行きたい場所に入れる" });
         // この札は、一覧を取りに行っている間も「行きたい」の字で出ていて、押せないだけ（`disabled`）。
         // 字だけを待つと、混んだ機械では押せないうちに押して何も起きず、落ちた（2026-12-22）。押せるようになるのを待つ
         await waitFor(() => expect((btn as HTMLButtonElement).disabled).toBe(false));
         fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ slugs: ["SPOT-takaya-jinja"] }) });
         btn.click();
-        await screen.findByRole("button", { name: "保存済み" });
+        await screen.findByRole("button", { name: "行きたい場所に入っています" });
         expect(fetchMock).toHaveBeenLastCalledWith(
             "/user/spots",
             expect.objectContaining({ body: JSON.stringify({ slug: "SPOT-takaya-jinja" }) }),

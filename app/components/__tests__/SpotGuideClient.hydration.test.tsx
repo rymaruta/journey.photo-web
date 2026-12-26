@@ -64,7 +64,8 @@ describe("光の時刻の水和", () => {
         expect(ssrSection).toBeTruthy();
         expect(ssrSection.querySelector("[data-testid=spot-today-light-date-placeholder]")).toBeTruthy();
         expect(ssrSection.textContent).not.toMatch(/\d{2}:\d{2}/);
-        expect(ssrSection.textContent).toContain("朝霧の川");
+        // 台帳の時間帯の文は撮影ガイドの方にあり、水和の前から HTML に入っている
+        expect(container.querySelector("[data-testid=spot-guide-times]")!.textContent).toContain("朝霧の川");
 
         // ブラウザで開いた日（冬至）
         vi.setSystemTime(new Date("2026-12-22T03:00:00Z"));

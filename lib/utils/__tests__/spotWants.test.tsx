@@ -69,12 +69,12 @@ describe("出す", () => {
         expect(W.parseSpotWants({ nope: 1 })).toBeNull();
     });
 
-    it("観光スポットの頁の題の下: 「今月の行きたい 1,284 · 全国1位」。数の無い観光スポットは出さない", async () => {
+    it("観光スポットの頁の題の下: 「今月の行きたい 1,284、全国 1位」。数の無い観光スポットは出さない", async () => {
         const { unmount } = render(<SpotWantsLine slug="shirakawago" />);
         const line = await screen.findByTestId("spot-wants-line");
         expect(line.textContent).toContain("今月の行きたい");
         expect(line.textContent).toContain("1,284");
-        expect(line.textContent).toContain("全国1位");
+        expect(line.textContent).toContain("全国 1位");
         unmount();
         render(<SpotWantsLine slug="few" />);
         await new Promise((r) => setTimeout(r, 20));

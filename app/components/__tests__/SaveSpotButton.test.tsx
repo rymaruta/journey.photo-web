@@ -178,7 +178,7 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
         expect(stored()).toEqual([{ k: "SPOT-fushimi-inari-taisha", name: "伏見稲荷大社", image: "/images/spots/f.jpg", place: "京都府 京都市伏見区" }]);
         expect(await screen.findByText("行きたい場所に入れました")).toBeTruthy();
         expect(screen.getByText("この端末に残ります。新規登録すると、ほかの端末でも見られます")).toBeTruthy();
-        const signup = new URL(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")!, "https://x.invalid");
+        const signup = new URL(screen.getByRole("link", { name: "新規登録する" }).getAttribute("href")!, "https://x.invalid");
         expect(signup.pathname).toBe("/signup");
         expect(signup.searchParams.get("next")).toBe("/spots/fushimi-inari-taisha");
         expect(signup.searchParams.get("via")).toBe("wish");
@@ -198,7 +198,11 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
         localStorage.setItem("jp.guestSpots", JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ k: `SPOT-s${i}` }))));
         render(<SaveSpotButton slug="new" name="new" locale="ja" kind="spot" />);
         screen.getByRole("button", { name: "行きたい" }).click();
-        expect(await screen.findByText("この端末に残せるのは 50 か所までです。新規登録すると、もっと残せます。")).toBeTruthy();
+        expect(await screen.findByText("この端末に残せるのは50か所までです")).toBeTruthy();
+        // 起きた事と、次にできる事（登録と一覧）を分けて出す
+        expect(screen.getByText("新規登録すると、もっと残せます。")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "新規登録する" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "行きたい場所を見る" }).getAttribute("href")).toBe("/saved-spots");
         expect(stored()).toHaveLength(50);
         expect(stored().some((s: { k: string }) => s.k === "SPOT-new")).toBe(false);
     });

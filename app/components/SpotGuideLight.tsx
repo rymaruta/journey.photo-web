@@ -3,18 +3,18 @@
 // app/components/SpotGuideLight.tsx
 //
 // **観光スポットの頁の光と星空の節**（`SpotGuideClient` から分けた・2026-12-02）。
-// 2026-12-02 判断（owner「Web の観光スポットの頁は推奨で」・案の模型の「4 Web の観光スポットの頁」）:
-// 「光の時刻」（その日の時刻）と「撮影の光」（月別の表）の2つの節を、**「光の時刻」の1つの節**にまとめた
-// （同じ眉「光」の節が頁に2つあり、間に本文が挟まっていた）。並びは その日の時刻 → 方角の振れ幅 → 月別の表（閉じた details）
-// → その県の今日の日の出と日の入りへのリンク。表は今までどおり HTML に入る（検索に読まれる）。
+// 並びは その日の時刻 → 方角の振れ幅 → 月別の表（閉じた details）→ その県の今日の日の出と日の入りへのリンク。
+// 表は HTML に入る（検索に読まれる）。
+// 2026-12-26（板 Spot_detail 11）: 題を中身どおり「日の出と日の入りの時刻」に。時間帯の撮り方の文は全部「撮影ガイド」へ移した
+// （同じ「朝」「夕方」の文が、時刻の札と撮影ガイドの2か所に割れていた）。
 
 import React from "react";
 import Link from "next/link";
-import { ChevronRightIcon, ChevronLeftIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon, ChevronRightIcon, ChevronLeftIcon } from "@heroicons/react/24/outline";
 import type { Spot } from "@/lib/data/spots";
-import SectionHead from "./SectionHead";
+import { CARD_BOX, Head, LG_CARD, PROSE } from "./SpotParts";
 import { lightCellText, lightLegend, type LightCalendar } from "../../lib/utils/lightCalendar";
-import { LIGHT_MAX_OFFSET, direction, lightDateLabel, lightNote, lightSheet, splitGuides, type LightBlock } from "../../lib/utils/spotLight";
+import { LIGHT_MAX_OFFSET, direction, lightDateLabel, lightNote, lightSheet, type LightBlock, type LightRowItem } from "../../lib/utils/spotLight";
 import { MILKY_WAY_MIN_ALTITUDE, NEW_MOON_MONTHS, directionSummary, milkyWaySummary, newMoonLabels, type SpotSky } from "../../lib/utils/spotSky";
 import { todayIn } from "../../lib/utils/sunTimes";
 import { ROUTES } from "@/lib/routes";
@@ -23,14 +23,10 @@ export const TIME_LABEL: Record<string, string> = {
     dawn: "夜明け", morning: "朝", day: "日中", goldenHour: "夕方", dusk: "日没後", night: "夜",
 };
 
-/**
- * 節の見出し（iOS の `SpotDetailParts.sectionHeader`＝`JPSectionHeading`: 眉＋明朝 22・2026-10-31 束 2）。
- * 眉は iOS が付けている節だけ（光の時刻・作例・魅力・撮影ガイド）。2026-12-02 判断: 日本語の表示では眉も日本語（光、作例、概要、撮り方。「概要」は iOS の読み上げと同じ）。英語の表示は英字のまま。
- * 以前は明朝 18 の題だけだった。部品は共通の `SectionHead`
- */
-export function Head({ id, eyebrow, children }: { id: string; eyebrow?: string; children: string }) {
-    return <SectionHead id={id} eyebrow={eyebrow} title={children} testId={`head-${id}`} />;
-}
+/** 線つきの行（表を開く行と、よその頁へ行く行）。PC の最後の行は下の線を引かない */
+const LINE_LIST = "border-b border-line lg:border-b-0";
+const LINE_ROW = "flex w-full min-h-[56px] items-center gap-3 border-t border-line py-3 text-white text-base hover:text-white/80 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
+const LINE_ICON = "h-4 w-4 flex-shrink-0 text-text-3";
 
 /**
  * **全ページ共通の計算表を畳む**（2026-11-09・Web 入口ページ監査の案A）。
@@ -38,17 +34,16 @@ export function Head({ id, eyebrow, children }: { id: string; eyebrow?: string; 
  * 約3,500ページで「他のページと重ならない文」が全体の約25%しか無かった（標本110の中央値）。
  * 表は**消さず `<details>` に入れる**——閉じていても HTML に残るので検索には読まれ、リンク・構造化データも変わらない。
  * 見えるのは、そのページ固有の要約（方角の振れ幅・天の川の見頃）と、開く行だけ。
- * 開く行は押せる所の決まりで高さ 44（`min-h-[44px]`）。JS 無しで開く
+ * 開く行は 56 の線つきの行（行ごと押せる）。JS 無しで開く
  */
 function CalcDetails({ summary, testId, children }: { summary: string; testId: string; children: React.ReactNode }) {
     return (
-        <details className="group mt-1" data-testid={testId}>
-            <summary className="flex items-center gap-1.5 min-h-[44px] cursor-pointer list-none text-white/70 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
-                     style={{ fontSize: "14px", lineHeight: "20px" }}>
-                <span aria-hidden="true" className="inline-block text-white/60 transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
-                <span>{summary}</span>
+        <details className="group" data-testid={testId}>
+            <summary className={`${LINE_ROW} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                <span className="min-w-0 flex-1">{summary}</span>
+                <ChevronDownIcon aria-hidden="true" className={`${LINE_ICON} transition-transform group-open:rotate-180 motion-reduce:transition-none`} />
             </summary>
-            {children}
+            <div className="pb-4">{children}</div>
         </details>
     );
 }
@@ -61,27 +56,21 @@ function zoneLabel(timeZone: string, isJa: boolean): string {
 }
 
 /**
- * 光の時刻の節の後半: 方角の振れ幅の要約と、月別の表（各月15日の計算値・閉じた `<details>`）。**天気・山の影は含まない**と書く。
- * 2026-12-02 判断: 以前は「撮影の光」という別の節だった。その日の時刻（`LightToday`）と同じ節にまとめた。
+ * 日の出と日の入りの節の、月別の表（各月15日の計算値・閉じた `<details>`）。**天気・山の影は含まない**と書く。
  * 時刻が出ない欄は理由の言葉（白夜・極夜・終日・沈まない・明け方まで）、日付をまたぐ時刻は「翌」。出てくる言葉だけ凡例に出す。
  * 狭い画面では表だけ横に流す（ページは横に溢れさせない）。数字は等幅でそろえる
  */
-function LightYear({ light, sky, isJa }: { light: LightCalendar; sky: SpotSky | null; isJa: boolean }) {
+function LightYear({ light, isJa }: { light: LightCalendar; isJa: boolean }) {
     // 320px の画面でも右端の列が隠れない幅（余白 12・見出しは折り返す・9d7ba04e のレビュー）
     const cell = "py-2 pr-3 whitespace-nowrap";
     const legend = lightLegend(light.rows, isJa);
-    // 方角の振れ幅の要約（6月21日ごろ・12月21日ごろ。計算から作る・2026-10-11）
-    const swing = sky ? directionSummary(sky, isJa) : "";
     /** 時刻の下に方角（「東北東 60°」）。時刻の無い日（白夜・極夜）は出さない */
     const withDirection = (text: string, deg: number | null | undefined) => {
         const d = direction(deg, isJa);
         return d ? <>{text}<span className="block font-sans text-white/60" style={{ fontSize: "12px", lineHeight: "16px" }}>{d}</span></> : text;
     };
     return (
-        <div className="mt-4" data-testid="spot-light-year">
-            {swing && (
-                <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="spot-light-swing">{swing}</p>
-            )}
+        <div data-testid="spot-light-year">
             <CalcDetails testId="spot-light-calc" summary={isJa ? "月ごとの日の出と日の入りの表（各月15日）" : "Monthly sunrise and sunset table (15th of each month)"}>
             <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left" style={{ fontSize: "13px", lineHeight: "18px" }}>
@@ -139,7 +128,7 @@ const noSubscribe = () => () => {};
  * そのぶん過ぎた新月が HTML に入るので、**水和のあとに**その土地の今日より前を隠す。最初の描画は
  * サーバーと同じ（全部の日付を出す）ので、水和でずれない
  */
-export function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
+export function NightSky({ sky, isJa, className = "" }: { sky: SpotSky; isJa: boolean; className?: string }) {
     const mw = sky.milkyWay;
     // その土地の今日。サーバーの描画と水和の間は null（全部の日付を出す）で、水和のあとに読む（`useAppOpenHref` と同じ形）
     const today = React.useSyncExternalStore(noSubscribe, () => todayIn(sky.timeZone), () => null);
@@ -149,11 +138,12 @@ export function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
     const from = isJa ? `${y}年${m}月` : `${MONTH_SHORT_EN[m - 1]} ${y}`;
     const cell = "py-2 pr-3 whitespace-nowrap";
     return (
-        <section className="pt-8" aria-labelledby="spot-night-sky" data-testid="spot-night-sky">
-            <Head id="spot-night-sky">{isJa ? "星空と天の川の時間" : "Night sky"}</Head>
-            <p className="m-0 mb-3 text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }} data-testid="spot-milky-way-summary">
+        <section className={`${LG_CARD} ${className}`} aria-labelledby="spot-night-sky" data-testid="spot-night-sky">
+            <Head id="spot-night-sky" eyebrow={isJa ? "夜" : "AFTER DARK"}>{isJa ? "星空と天の川の時間" : "Night sky"}</Head>
+            <p className={`m-0 mb-4 ${PROSE}`} data-testid="spot-milky-way-summary">
                 {milkyWaySummary(sky, isJa)}
             </p>
+            <div className={LINE_LIST}>
             <CalcDetails testId="spot-night-sky-calc" summary={isJa ? "月ごとの時刻、新月の日、計算の方法" : "Monthly times, new moons and how it is calculated"}>
             {mw.months.length > 0 && (
                 <div className="overflow-x-auto mb-2">
@@ -204,45 +194,78 @@ export function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
                     : `Milky Way: when the sun is below −18° (astronomical night) and the galactic centre (J2000 RA 17h45m40s, Dec −29°00′28″) is at least ${MILKY_WAY_MIN_ALTITUDE}° above the horizon (15th of each month, ${zoneLabel(sky.timeZone, false)}, months with 30 minutes or more). New-moon dates are in ${zoneLabel(sky.timeZone, false)}, for ${NEW_MOON_MONTHS} months from ${from}; past dates are hidden. Moonlight, weather, light pollution and terrain are not included.`}
             </p>
             </CalcDetails>
+            </div>
         </section>
     );
 }
 
 /**
- * **光の時刻**（その日の日の出・日の入りと方角、ゴールデンアワー・ブルーアワー・`lib/utils/spotLight.ts`）。
- * アプリの撮影スポットの画面（`OfficialSpotView` の光の時刻）と同じ段・同じ文。日付は前後に送れる。
- *
- * **今日はブラウザで決まる**（静的なページなので、ビルドの日の時刻を書き込まない）。最初の描画は
- * サーバーと同じにするため、時刻の行と日付の帯は水和のあとに出す（それまでは見えない仮の行で高さを取る）。
- * 節を出すかどうか・台帳の時間帯の文・注記は日付に依らないので、サーバーの HTML にも入る（検索にも読まれる）。
- * 水和のずれが無いことは `__tests__/SpotGuideClient.hydration.test.tsx` が見る
- */
-/**
- * 水和の前の仮の段（ふつうの日の3行ずつ）。値は空白だけ——数字を HTML に書くと、見えなくても
+ * 水和の前の仮の段（ふつうの日の3行ずつ）。項目の名前だけ出し、時刻の場所は灰の棒。値は空——数字を HTML に書くと、
  * 検索や読み上げに「00:00」が拾われうる
  */
 function placeholderBlocks(isJa: boolean): LightBlock[] {
     const blue = isJa ? "ブルーアワー" : "Blue hour";
     const golden = isJa ? "ゴールデンアワー" : "Golden hour";
-    const v = "\u00a0";
     return [
         { title: isJa ? "朝" : "Morning", isMorning: true, rows: [
-            { label: blue, value: v }, { label: isJa ? "日の出" : "Sunrise", value: v }, { label: golden, value: v }] },
+            { label: blue, value: "" }, { label: isJa ? "日の出" : "Sunrise", value: "" }, { label: golden, value: "" }] },
         { title: isJa ? "夕" : "Evening", isMorning: false, rows: [
-            { label: golden, value: v }, { label: isJa ? "日の入り" : "Sunset", value: v }, { label: blue, value: v }] },
+            { label: golden, value: "" }, { label: isJa ? "日の入り" : "Sunset", value: "" }, { label: blue, value: "" }] },
     ];
 }
 
-function LightToday({ spot, zone, isJa }: { spot: Spot; zone: string; isJa: boolean }) {
+/** 計算が終わるまでの灰の棒（動かさない） */
+const Bar = ({ w, h }: { w: number; h: number }) => <span className="inline-block rounded bg-surface-4 align-middle" style={{ width: w, height: h, maxWidth: "100%" }} />;
+
+/**
+ * 朝か夕の札の中。日の出（日の入り）の時刻を大きく、ブルーアワーとゴールデンアワーをその下に。
+ * 名前と時刻を横に並べるのは xl から（1024 では札の1つが 260 しかなく、「ゴールデンアワー」と時刻が途中で折れる）
+ */
+function LightBlockCard({ block, placeholder }: { block: LightBlock; placeholder: boolean }) {
+    const isSun = (r: LightRowItem) => /^(日の出|日の入り|Sunrise|Sunset)/.test(r.label);
+    const sun = block.rows.find(isSun);
+    const rest = block.rows.filter((r) => r !== sun);
+    const row = placeholder ? undefined : "spot-today-light-row";
+    return (
+        <div className="min-w-0 p-4 lg:px-6 lg:py-5 [&+&]:border-l [&+&]:border-line" data-testid="spot-today-light-block" aria-hidden={placeholder || undefined}>
+            <p className="m-0 eyebrow text-accent" style={{ fontSize: "12px", lineHeight: "16px" }}>{block.title}</p>
+            {sun && (
+                <dl className="m-0 mt-2 flex flex-col gap-1 xl:flex-row-reverse xl:flex-wrap xl:items-baseline xl:justify-end xl:gap-x-3" data-testid={row}>
+                    {/* 見た目は時刻が先（板）。読み上げは「日の出、時刻」の順 */}
+                    <dt className="order-2 text-sm text-text-2 xl:order-none">{sun.label}{sun.detail && <span className="tabular-nums">　{sun.detail}</span>}</dt>
+                    <dd className="order-1 m-0 text-3xl font-semibold text-white tabular-nums xl:order-none">{placeholder ? <Bar w={76} h={22} /> : sun.value}</dd>
+                </dl>
+            )}
+            {rest.length > 0 && (
+                <dl className={`m-0 flex flex-col gap-2 ${sun ? "mt-3 border-t border-line pt-3 lg:mt-4 lg:pt-4" : "mt-2"}`}>
+                    {rest.map((r) => (
+                        <div key={r.label} className="xl:flex xl:items-baseline xl:justify-between xl:gap-3" data-testid={row}>
+                            <dt className="text-xs text-text-3 xl:text-sm xl:text-text-2">{r.label}</dt>
+                            <dd className="m-0 text-base text-white tabular-nums">
+                                {placeholder ? <Bar w={92} h={14} /> : r.value}
+                                {r.detail && <span className="ml-2 text-sm text-text-3">{r.detail}</span>}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+        </div>
+    );
+}
+
+/**
+ * **その日の日の出と日の入り**（方角、ゴールデンアワー、ブルーアワー・`lib/utils/spotLight.ts`）。日付は前後に送れる。
+ *
+ * **今日はブラウザで決まる**（静的なページなので、ビルドの日の時刻を書き込まない）。最初の描画はサーバーと同じにするため、
+ * 時刻と日付は水和のあとに出し、それまでは同じ高さで項目の名前と灰の棒を出す（読み込んだあとに下が動かない）。
+ * 水和のずれが無いことは `__tests__/SpotGuideClient.hydration.test.tsx` が見る
+ */
+function LightToday({ spot, isJa }: { spot: Spot; isJa: boolean }) {
     const [now, setNow] = React.useState<Date | null>(null);
     const [offset, setOffset] = React.useState(0);
     React.useEffect(() => { setNow(new Date()); }, []);
     const sheet = now && spot.coords ? lightSheet(spot.region?.country, spot.coords, offset, now, isJa, spot.timeZone) : null;
-    const guides = splitGuides(spot.timeOfDayGuide ?? []);
-    // 水和の前は、ふつうの日と同じ段・同じ行数の**見えない仮の行**で高さを先に取っておく
-    // （読み込み後に時刻の行が出て、下の節が押し下げられないように）。時刻は作らない＝仮の値は見せない
     const blocks: LightBlock[] = sheet?.blocks ?? placeholderBlocks(isJa);
-    const placeholder = !sheet;
     const step = (d: number) => setOffset((o) => Math.min(Math.max(o + d, -LIGHT_MAX_OFFSET), LIGHT_MAX_OFFSET));
     const stepButton = (d: -1 | 1) => {
         const atEdge = d < 0 ? offset <= -LIGHT_MAX_OFFSET : offset >= LIGHT_MAX_OFFSET;
@@ -252,18 +275,18 @@ function LightToday({ spot, zone, isJa }: { spot: Spot; zone: string; isJa: bool
                     aria-label={d < 0 ? (isJa ? "前の日" : "Previous day") : (isJa ? "次の日" : "Next day")}
                     data-testid={d < 0 ? "spot-today-light-prev" : "spot-today-light-next"}
                     className="flex-shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-full text-white hover:bg-surface-2 disabled:opacity-30 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
-                <Icon className="w-4 h-4" aria-hidden />
+                <Icon className="w-5 h-5" aria-hidden />
             </button>
         );
     };
     return (
         <div data-testid="spot-today-light">
-            {/* 日付の帯の高さ（矢印 44px）を水和の前から取っておく */}
-            {!sheet && <div className="h-11 mb-2" aria-hidden data-testid="spot-today-light-date-placeholder" />}
+            {/* 日付の帯の高さ（矢印 44）を水和の前から取っておく */}
+            {!sheet && <div className="flex h-11 items-center pl-8" aria-hidden data-testid="spot-today-light-date-placeholder"><Bar w={128} h={16} /></div>}
             {sheet && (
-                <div className="flex items-center gap-1 mb-2">
+                <div className="-mx-3 flex items-center gap-1">
                     {stepButton(-1)}
-                    <span className="min-w-0 text-white tabular-nums" style={{ fontSize: "15px", lineHeight: "20px", fontWeight: 500 }}
+                    <span className="min-w-[128px] text-center text-white text-lg font-semibold tabular-nums"
                           aria-live="polite" data-testid="spot-today-light-date">
                         {lightDateLabel(sheet.ymd, offset, sheet.todayYMD, isJa)}
                     </span>
@@ -271,61 +294,27 @@ function LightToday({ spot, zone, isJa }: { spot: Spot; zone: string; isJa: bool
                     <span className="flex-1" />
                     {offset !== 0 && (
                         <button type="button" onClick={() => setOffset(0)} aria-label={isJa ? "今日に戻す" : "Back to today"}
-                                className="flex-shrink-0 min-w-11 h-11 px-2 font-semibold text-accent hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
-                                style={{ fontSize: "14px" }}>
+                                className="flex-shrink-0 min-w-11 h-11 px-3 text-sm font-semibold text-accent hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded">
                             {isJa ? "今日" : "Today"}
                         </button>
                     )}
                 </div>
             )}
             {blocks.length > 0 && (
-                <div className="rounded-2xl bg-surface ring-1 ring-line overflow-hidden">
-                    {blocks.map((b, i) => {
-                        const texts = b.isMorning ? guides.morning : guides.evening;
-                        return (
-                            <div key={b.title} className={`p-3.5 ${i > 0 ? "border-t border-line" : ""}`} data-testid="spot-today-light-block">
-                                <p className="m-0 mb-2 eyebrow text-accent">{b.title}</p>
-                                {b.rows.length > 0 && (
-                                    <dl className={`m-0 flex flex-col gap-1.5 ${placeholder ? "invisible" : ""}`} aria-hidden={placeholder || undefined}>
-                                        {b.rows.map((r) => (
-                                            <div key={r.label} className="flex items-baseline gap-2.5" data-testid={placeholder ? undefined : "spot-today-light-row"}>
-                                                <dt className="text-white/70" style={{ fontSize: "14px", lineHeight: "20px" }}>{r.label}</dt>
-                                                <dd className="m-0 ml-auto flex items-baseline gap-2.5 text-right">
-                                                    {r.detail && <span className="tabular-nums text-white/55" style={{ fontSize: "13px" }}>{r.detail}</span>}
-                                                    <span className="tabular-nums text-white" style={{ fontSize: "15px", fontWeight: 500 }}>{r.value}</span>
-                                                </dd>
-                                            </div>
-                                        ))}
-                                    </dl>
-                                )}
-                                {texts.length > 0 && (
-                                    <ul className={`m-0 p-0 flex flex-col gap-2 ${b.rows.length > 0 ? "mt-3" : ""}`} style={{ listStyle: "none" }}>
-                                        {texts.map((t) => (
-                                            <li key={t.time} className="flex gap-2.5">
-                                                <span className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-chip text-chip-text"
-                                                      style={{ fontSize: "12px", padding: "2px 10px", height: "22px" }}>
-                                                    {TIME_LABEL[t.time] ?? t.time}
-                                                </span>
-                                                <span className="text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }}>{t.text}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </div>
-                        );
-                    })}
+                <div className={`${CARD_BOX} mt-2 grid ${blocks.length > 1 ? "grid-cols-2" : ""}`}>
+                    {blocks.map((b) => <LightBlockCard key={b.title} block={b} placeholder={!sheet} />)}
                 </div>
             )}
-            <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>{lightNote(zone, isJa)}</p>
         </div>
     );
 }
 
 /**
- * **光の時刻**（1つの節）。その日の時刻は座標と時刻帯が引ける場所だけ（`zone`）、月別の表は計算できた場所だけ（`light`）。
- * どちらも無ければ節ごと出さない。日本のスポットは、その県の「今日の日の出と日の入り」へ（2026-11-07・海外は県の頁が無い）
+ * **日の出と日の入りの時刻**（1つの節）。その日の時刻は座標と時刻帯が引ける場所だけ（`zone`）、月別の表は計算できた場所だけ（`light`）。
+ * どちらも無ければ節ごと出さない。日本のスポットは、その県の「今日の日の出と日の入り」へ（2026-11-07・海外は県の頁が無い）。
+ * `wide` は写真の無い頁の PC: 幅いっぱいの段で、左に札、右 400 に注記と表
  */
-export function SpotLightSection({ spot, zone, light, sky, todayPref, isJa }: {
+export function SpotLightSection({ spot, zone, light, sky, todayPref, isJa, wide = false, className = "" }: {
     spot: Spot;
     zone: string | null;
     light: LightCalendar | null;
@@ -333,23 +322,35 @@ export function SpotLightSection({ spot, zone, light, sky, todayPref, isJa }: {
     /** その県の今日の頁（国内で表があるときだけ）。無ければ `null` */
     todayPref: { slug: string; name: string; nameEn: string } | null;
     isJa: boolean;
+    wide?: boolean;
+    className?: string;
 }) {
     if (!zone && !light) return null;
+    // 方角の振れ幅の要約（6月21日ごろ・12月21日ごろ。計算から作る・2026-10-11）
+    const swing = light && sky ? directionSummary(sky, isJa) : "";
     return (
-        <section className="pt-8" aria-labelledby="spot-light" data-testid="spot-light">
-            <Head id="spot-light" eyebrow={isJa ? "光" : "LIGHT"}>{isJa ? "おすすめの時間" : "Light"}</Head>
-            {zone && <LightToday spot={spot} zone={zone} isJa={isJa} />}
-            {light && <LightYear light={light} sky={sky} isJa={isJa} />}
-            {todayPref && (
-                <p className="m-0 mt-2" data-testid="spot-today-link">
-                    <Link href={ROUTES.TODAY_PREF(todayPref.slug)} prefetch={false}
-                          className="inline-flex min-h-[44px] items-center text-white/60 hover:text-white transition-colors"
-                          style={{ fontSize: "13px" }}>
-                        {isJa ? `${todayPref.name.replace(/[都府県]$/, "")}の今日の日の出と日の入りの時刻` : `Today's sunrise and sunset in ${todayPref.nameEn}`}
-                        <span aria-hidden="true" className="ml-1">›</span>
-                    </Link>
-                </p>
-            )}
+        <section className={className} aria-labelledby="spot-light" data-testid="spot-light">
+            <Head id="spot-light" eyebrow={isJa ? "光の時間" : "LIGHT"}>{isJa ? "日の出と日の入りの時刻" : "Sunrise and sunset times"}</Head>
+            <div className={wide && zone ? "lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-10" : ""}>
+                {zone && <LightToday spot={spot} isJa={isJa} />}
+                <div className="min-w-0">
+                    {zone && <p className="m-0 mt-3 text-xs text-text-3">{lightNote(zone, isJa)}</p>}
+                    {swing && <p className="m-0 mt-4 text-[13px] leading-[22px] text-text-2" data-testid="spot-light-swing">{swing}</p>}
+                    {(light || todayPref) && (
+                        <div className={`mt-4 ${LINE_LIST}`}>
+                            {light && <LightYear light={light} isJa={isJa} />}
+                            {todayPref && (
+                                <p className="m-0" data-testid="spot-today-link">
+                                    <Link href={ROUTES.TODAY_PREF(todayPref.slug)} prefetch={false} className={LINE_ROW}>
+                                        <span className="min-w-0 flex-1">{isJa ? `${todayPref.name.replace(/[都府県]$/, "")}の今日の日の出と日の入りの時刻` : `Today's sunrise and sunset in ${todayPref.nameEn}`}</span>
+                                        <ChevronRightIcon aria-hidden="true" className={LINE_ICON} />
+                                    </Link>
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </div>
         </section>
     );
 }

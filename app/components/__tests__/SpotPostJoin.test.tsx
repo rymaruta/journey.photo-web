@@ -108,10 +108,10 @@ describe("SpotPostJoin", () => {
         expect(join.textContent).toContain("Apple か Google で続けると、そのまま投稿の画面に進みます。");
         expect(screen.queryByRole("link", { name: "ここで撮った写真を載せる" })).toBeNull();
         // メールの道は登録の頁へ直に（戻り先は投稿の画面・来た理由は upload）
-        expect(screen.getByRole("link", { name: "メールアドレスで登録" }).getAttribute("href"))
+        expect(screen.getByRole("link", { name: "メールアドレスで登録する" }).getAttribute("href"))
             .toBe(`/signup?next=${encodeURIComponent(UPLOAD)}&via=upload`);
         // メールで登録済みの人の入口: ログインの頁へ（戻り先は同じ投稿の画面）
-        expect(screen.getByRole("link", { name: "ログイン" }).getAttribute("href"))
+        expect(screen.getByRole("link", { name: "ログインする" }).getAttribute("href"))
             .toBe(`/login?next=${encodeURIComponent(UPLOAD)}&via=upload`);
     });
 
