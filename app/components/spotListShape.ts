@@ -20,7 +20,8 @@ export type SpotTileItem = {
     summary?: string;
     /** 季節の一文・撮り方のこつ。`label` は真鍮の頭の語（「秋」「撮り方」） */
     note?: { label: string; text: string };
-    cover?: { src: string; credit: TopicCredit | null } | null;
+    /** `alt` は切り口の頁だけが渡す（県の頁の写真は飾り・`SpotPhoto` の注記） */
+    cover?: { src: string; alt?: string; credit: TopicCredit | null } | null;
 };
 
 /** 札の「出典」の行き先の一覧（写真のある所だけ） */

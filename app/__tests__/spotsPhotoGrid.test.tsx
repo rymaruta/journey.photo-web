@@ -291,6 +291,16 @@ describe("写真が無い・読めない札", () => {
         expect(row.textContent).toBe("写真なしの滝西郷村");
     });
 
+    it("県の頁: 「絞り込みを外す」を押すと「すべて」へフォーカスを渡す（消えたボタンに置き去りにしない）", () => {
+        render(<LocaleProvider><SpotIndexClient spots={ITEMS.map((s) => ({ ...s, category: "滝" }))} area={{ name: "福島県", nameEn: "Fukushima" }} /></LocaleProvider>);
+        fireEvent.click(screen.getByRole("switch", { name: /滝/ }));
+        const clear = screen.getByRole("button", { name: "絞り込みを外す" });
+        clear.focus();
+        fireEvent.click(clear);
+        expect(screen.queryByRole("button", { name: "絞り込みを外す" })).toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole("switch", { name: "すべて" }));
+    });
+
     it("県の頁: 写真が読めなければ同じ大きさの枠に替わり、「出典」も消える（出典の一覧は残す）", () => {
         renderArea();
         const img = screen.getAllByTestId("spot-card")[0].querySelector("img")!;

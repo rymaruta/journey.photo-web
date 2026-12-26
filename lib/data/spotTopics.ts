@@ -1241,7 +1241,7 @@ export function themeView(categorySlug: string, place: string, spots: readonly S
         heading: themeHeading(t),
         headingEn: themeHeadingEn(t),
         intro: themeIntro(t, cards),
-        lead: [`${t.place.name}の${t.category}${num(t.spots.length)}か所です。`, ...(cards.filter((c) => c.tip).length * 2 > cards.length ? ["撮り方のこつを添えています。"] : [])],
+        lead: [`${t.place.name}の${t.category}${num(t.spots.length)}か所です。`, ...(cards.length > 0 && cards.every((c) => c.tip) ? ["撮り方のこつを添えています。"] : [])],
         about: aboutText(themeIntro(t, cards), t.spots.length),
         noteLabel: { ja: "撮り方", en: "撮り方" },
         crumbs: parent,

@@ -14,6 +14,7 @@ import type { TopicGroup, TopicLink, TopicView } from "@/lib/data/spotTopics";
 import { useLocale } from "@/app/i18n/context";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
 import { ROUTES } from "@/lib/routes";
+import { focusTarget } from "./focusTarget";
 import SectionHead from "./SectionHead";
 import { CHIP_HIT, CHIP_OFF, CHIP_SIZE } from "./chipStyles";
 import { BLEED, ContinuedLine, HeadCount, NoPhotoSection, SpotTiles, TopicChips, layoutFor } from "./SpotList";
@@ -37,7 +38,7 @@ export function GroupIndex({ groups, title, beside }: { groups: readonly TopicGr
             <ul className={`flex flex-nowrap gap-x-1.5 m-0 py-1 -my-1 overflow-x-auto no-scrollbar lg:flex-wrap lg:gap-y-2.5 ${BLEED}`} style={{ listStyle: "none" }}>
                 {groups.map((g) => (
                     <li key={g.key} className="shrink-0">
-                        <Link href={`#${groupId(g.key)}`} prefetch={false} className={`${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full ${CHIP_OFF} transition-colors`} style={{ ...CHIP_SIZE, padding: "8px 10px" }}>
+                        <Link href={`#${groupId(g.key)}`} prefetch={false} onClick={focusTarget} className={`${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full ${CHIP_OFF} transition-colors`} style={{ ...CHIP_SIZE, padding: "8px 10px" }}>
                             {en ? g.nameEn : g.name}<span className="text-white/60 tabular-nums" style={{ fontSize: "12px" }}>{g.count}</span>
                         </Link>
                     </li>
@@ -88,7 +89,7 @@ export default function TopicSpots({ items, groups, back, about, between, tight 
                                 {en ? g.nameEn : g.name}<HeadCount>{en ? `${g.count} spot${g.count === 1 ? "" : "s"}` : `${g.count}か所`}</HeadCount>
                             </h2>
                             {i > 0 && back && (
-                                <Link href={`#${GROUP_INDEX_ID}`} prefetch={false}
+                                <Link href={`#${GROUP_INDEX_ID}`} prefetch={false} onClick={focusTarget}
                                       className="shrink-0 -my-2 inline-flex items-center gap-1 min-h-[44px] text-accent hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
                                       style={{ fontSize: "13px", lineHeight: "18px" }}>
                                     {en ? back.en : back.ja}<ChevronUpIcon aria-hidden="true" style={{ width: 16, height: 16 }} />

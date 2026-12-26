@@ -160,6 +160,22 @@
   }
 }
 
+/* 「出典」と写真の出典の行のリンク（12・下線・当たり 44）。数百枚の頁で1枚ごとに3回出るので、1つの名前にまとめて HTML を軽くする。
+   色と `flex`／`inline-flex` は呼ぶ側 */
+@utility credit-link {
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration-line: underline;
+  text-underline-offset: 3px;
+  @media (hover: hover) { &:hover { color: var(--color-white); } }
+  &:focus { outline: 2px solid transparent; outline-offset: 2px; }
+}
+
 /* **印の線は 1.6**（2026-10-30 束 0b C16・iOS の SF Symbols regular を目で比べた値・板 Components C16）。
    Heroicons の線の印（`data-slot="icon"`）のうち、**線を既定の 1.5 のまま持つものだけ**を選ぶ。
    🔴 `[stroke-width="1.5"]` で絞ること——SVG の属性は CSS に負ける（`:where()` の強さ 0 にも負ける）ので、

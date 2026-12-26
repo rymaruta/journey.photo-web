@@ -47,7 +47,7 @@ type Props = {
 function toTile(s: SpotIndexItem, areaName: string | undefined, isJa: boolean): SpotTileItem {
     const where = areaName && s.region.startsWith(`${areaName} `) ? s.region.slice(areaName.length + 1) : s.region === areaName ? "" : s.region;
     return {
-        slug: s.slug, name: s.name, summary: s.summary, cover: s.cover,
+        slug: s.slug, name: s.name, summary: s.summary, cover: s.cover && { src: s.cover.src, credit: s.cover.credit },
         sub: [s.stage === "review" ? (isJa ? "下書き" : "Draft") : "", where].filter(Boolean).join(" "),
     };
 }
@@ -88,6 +88,8 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
     const isJa = locale !== "en";
     const [theme, setTheme] = React.useState<string | null>(null);
     const firstGrid = React.useRef<HTMLDivElement | null>(null);
+    /** 「絞り込みを外す」は押すと消えるので、フォーカスを「すべて」へ渡す（頁の頭まで戻さない） */
+    const allChip = React.useRef<HTMLButtonElement | null>(null);
     const n = spots.length;
     // 運営未確認の下書きの数（下書きを建てる設定のときだけ在る）
     const draftCount = spots.filter((s) => s.stage === "review").length;
@@ -174,7 +176,7 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
             {themes.length > 0 && (
                 <div role="group" aria-label={isJa ? "テーマでしぼる" : "Filter by theme"} data-testid="spots-theme-row"
                      className={`flex flex-nowrap gap-x-1.5 mt-4 lg:mt-7 py-1 overflow-x-auto no-scrollbar lg:flex-wrap lg:gap-y-2.5 ${BLEED}`}>
-                    <button type="button" role="switch" aria-checked={theme === null} onClick={() => setTheme(null)}
+                    <button ref={allChip} type="button" role="switch" aria-checked={theme === null} onClick={() => setTheme(null)}
                             className={`${CHIP_HIT} shrink-0 inline-flex items-center rounded-full transition-colors ${theme === null ? CHIP_ON : CHIP_OFF}`}
                             style={CHIP_SIZE}>
                         {isJa ? "すべて" : "All"}
@@ -199,7 +201,7 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
                             <span className="font-semibold">{theme}</span>
                             <span className="ml-2 text-text-2 tabular-nums">{isJa ? `${shown.length}か所` : `${shown.length} spots`}</span>
                         </p>
-                        <button type="button" onClick={() => setTheme(null)}
+                        <button type="button" onClick={() => { setTheme(null); allChip.current?.focus(); }}
                                 className="inline-flex items-center min-h-[44px] font-semibold text-accent hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
                                 style={{ fontSize: "13px", lineHeight: "18px" }}>{isJa ? "絞り込みを外す" : "Clear filter"}</button>
                     </div>

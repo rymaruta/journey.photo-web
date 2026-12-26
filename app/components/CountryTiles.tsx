@@ -14,10 +14,11 @@ import type { TopicView } from "@/lib/data/spotTopics";
 import { useLocale } from "@/app/i18n/context";
 import { CHIP_HIT, CHIP_OFF, CHIP_ROW, CHIP_SIZE } from "./chipStyles";
 import CountryFlag from "./CountryFlag";
+import { focusTarget } from "./focusTarget";
 import SectionHead from "./SectionHead";
 import { HeadCount, TopicChips } from "./SpotList";
 import SpotPhoto, { usePhotoFailed } from "./SpotPhoto";
-import { CreditLink, CreditRow, photoCreditId } from "./SpotPhotoParts";
+import { CREDIT_ROWS, CreditLink, CreditRow, photoCreditId } from "./SpotPhotoParts";
 
 const anchor = (key: string) => `overseas-${key}`;
 const SMALL = { fontSize: "13px", lineHeight: "18px" } as const;
@@ -93,7 +94,7 @@ export default function CountryTiles({ countries, themes }: { countries: Oversea
                     <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
                         {countries.continents.map((g) => (
                             <li key={g.key}>
-                                <Link href={`#${anchor(g.key)}`} prefetch={false} className={`${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF} transition-colors`} style={CHIP_SIZE}>
+                                <Link href={`#${anchor(g.key)}`} prefetch={false} onClick={focusTarget} className={`${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF} transition-colors`} style={CHIP_SIZE}>
                                     {en ? g.nameEn : g.name}
                                 </Link>
                             </li>
@@ -124,7 +125,7 @@ export default function CountryTiles({ countries, themes }: { countries: Oversea
                         </span>
                         <Down />
                     </summary>
-                    <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 m-0 p-0 border-t border-line" style={{ listStyle: "none" }}>
+                    <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 m-0 p-0 border-t border-line" style={CREDIT_ROWS}>
                         {countries.credits.map((c) => <CreditRow key={c.key} item={c} />)}
                     </ol>
                 </details>

@@ -131,6 +131,7 @@ const tileSizes = (layout: TileLayout) => `(min-width: 64rem) 262px, (min-width:
 type HeadingTag = "h2" | "h3" | "h4";
 const NAME = "m-0 font-serif font-bold text-white wrap-anywhere [word-break:auto-phrase] group-hover:underline underline-offset-4";
 const NAME_SIZE = { fontSize: "17px", lineHeight: "24px" } as const;
+/** 札と行の文の字。並び（`ul`）に1回だけ付けて受け継ぐ（札ごとに書くと、数百枚の頁の HTML が重くなる） */
 const BODY = { fontSize: "13px", lineHeight: "20px" } as const;
 
 /**
@@ -138,14 +139,15 @@ const BODY = { fontSize: "13px", lineHeight: "20px" } as const;
  * どこでも折れてしまう。字は変えない（`<wbr>` だけ）
  */
 export function breakable(text: string): React.ReactNode {
-    const parts = text.split(/(?<=[＝・])|(?=（)/);
+    // 後ろ読み（`(?<=`）は使わない。iOS 16.3 までの Safari では構文の誤りになり、このファイルごと動かない
+    const parts = text.replace(/[＝・]|(?=（)/g, "$&\n").split("\n").filter(Boolean);
     return parts.length === 1 ? text : parts.map((x, i) => <React.Fragment key={i}>{i > 0 && <wbr />}{x}</React.Fragment>);
 }
 
 /** 季節の一文・撮り方のこつ。頭の語だけ真鍮（黒地の上） */
 function Note({ note, className }: { note: NonNullable<SpotTileItem["note"]>; className: string }) {
     return (
-        <p className={`m-0 mt-2 text-text-2 ${className}`} style={BODY} data-testid="spot-note">
+        <p className={`m-0 mt-2 text-text-2 ${className}`} data-testid="spot-note">
             <span className="mr-2 text-accent font-semibold">{note.label}</span>{note.text}
         </p>
     );
@@ -165,7 +167,7 @@ export function SpotTile({ s, layout, as: Name = "h2" }: { s: SpotTileItem; layo
                   className="group block rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
                 <span className={`relative flex items-center justify-center w-full aspect-[3/2] overflow-hidden rounded-xl bg-surface-2 ${photo ? "" : "ring-1 ring-inset ring-line"}`}>
                     {photo && s.cover
-                        ? <SpotPhoto src={s.cover.src} sizes={tileSizes(layout)} cell={3 / 2} onFail={fail}
+                        ? <SpotPhoto src={s.cover.src} alt={s.cover.alt} sizes={tileSizes(layout)} cell={3 / 2} onFail={fail}
                                      className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-[1.02] motion-reduce:transition-none" />
                         : <PhotoIcon aria-hidden="true" className="text-text-3" style={{ width: 24, height: 24 }} />}
                 </span>
@@ -176,7 +178,7 @@ export function SpotTile({ s, layout, as: Name = "h2" }: { s: SpotTileItem; layo
                 )}
                 {/* 狭い画面で隠すのは `max-lg:hidden`。`hidden lg:block` だと `line-clamp-2` の display を上書きして切れない */}
                 {s.summary && (
-                    <p className={`m-0 mt-2 text-text-2 ${two ? "max-lg:hidden line-clamp-2" : "sm:line-clamp-2"}`} style={BODY} data-testid="spot-card-summary">{s.summary}</p>
+                    <p className={`m-0 mt-2 text-text-2 ${two ? "max-lg:hidden line-clamp-2" : "sm:line-clamp-2"}`} data-testid="spot-card-summary">{s.summary}</p>
                 )}
                 {s.note && <Note note={s.note} className={two ? "line-clamp-3 lg:line-clamp-2" : "lg:line-clamp-2"} />}
             </Link>
@@ -189,7 +191,7 @@ export function SpotTile({ s, layout, as: Name = "h2" }: { s: SpotTileItem; layo
 /** 札の並び。`insert` は `at` 枚目のあとに段をまるごと使ってはさむ物（3 列でも 4 列でも行が欠けない数を渡す） */
 export function SpotTiles({ items, layout, as, insert }: { items: readonly SpotTileItem[]; layout: TileLayout; as?: HeadingTag; insert?: { at: number; node: React.ReactNode } | null }) {
     return (
-        <ul className={tileGrid(layout)} style={{ listStyle: "none" }} data-testid="spot-grid">
+        <ul className={tileGrid(layout)} style={{ listStyle: "none", ...BODY }} data-testid="spot-grid">
             {items.map((s, i) => (
                 <React.Fragment key={s.slug}>
                     {insert && i === insert.at && insert.node}
@@ -210,7 +212,7 @@ function SpotRow({ s, dense, namesOnly, as: Name }: { s: SpotTileItem; dense: bo
             {s.sub && <span className="block mt-0.5 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>{breakable(s.sub)}</span>}
             {!namesOnly && (s.note
                 ? <Note note={s.note} className={hide} />
-                : s.summary && <p className={`m-0 mt-2 text-text-2 ${hide}`} style={BODY}>{s.summary}</p>)}
+                : s.summary && <p className={`m-0 mt-2 text-text-2 ${hide}`}>{s.summary}</p>)}
         </Link>
     );
 }
@@ -240,7 +242,7 @@ export function NoPhotoSection({ id = "no-photo-spots", items, eyebrow, title, l
                 ? <h3 id={id} className="m-0 mb-2 font-serif font-bold text-white" style={NAME_SIZE}>{head}{count}</h3>
                 : <SectionHead className="mb-3 lg:mb-4" id={id} eyebrow={eyebrow} title={<>{head}{count}</>} />}
             <div className="border-t border-line">
-                <ul className={`grid m-0 p-0 ${dense ? "grid-cols-2 gap-x-3" : "grid-cols-1"} ${one ? "lg:grid-cols-3" : `sm:grid-cols-2 ${inGroup ? "lg:grid-cols-4" : "lg:grid-cols-3"}`} lg:gap-x-6`} style={{ listStyle: "none" }}>
+                <ul className={`grid m-0 p-0 ${dense ? "grid-cols-2 gap-x-3" : "grid-cols-1"} ${one ? "lg:grid-cols-3" : `sm:grid-cols-2 ${inGroup ? "lg:grid-cols-4" : "lg:grid-cols-3"}`} lg:gap-x-6`} style={{ listStyle: "none", ...BODY }}>
                     {items.map((s) => <li key={s.slug}><SpotRow s={s} dense={dense} namesOnly={namesOnly} as={inGroup ? "h4" : "h3"} /></li>)}
                 </ul>
             </div>

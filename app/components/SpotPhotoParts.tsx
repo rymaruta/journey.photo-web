@@ -15,6 +15,7 @@ import React from "react";
 import Link from "next/link";
 import type { TopicCredit } from "@/lib/data/spotTopics";
 import { useLocale } from "@/app/i18n/context";
+import { focusTarget } from "./focusTarget";
 import SectionHead from "./SectionHead";
 
 /** 「写真の出典」の項目の `id`（札の © の行き先） */
@@ -31,7 +32,7 @@ export function CreditMark({ creditKey, name, place }: { creditKey: string; name
     const en = locale === "en";
     const what = place ? (en ? `${name} (${place})` : `${name}（${place}）`) : name;
     return (
-        <Link href={`#${photoCreditId(creditKey)}`} prefetch={false}
+        <Link href={`#${photoCreditId(creditKey)}`} prefetch={false} onClick={focusTarget}
            aria-label={en ? `Photo credit: ${what}` : `写真の出典: ${what}`}
            data-testid="credit-mark"
            className="absolute top-0 right-0 z-10 flex items-center justify-center w-11 h-11 rounded-full focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white">
@@ -53,10 +54,9 @@ export function CreditLink({ creditKey, name, place, className = "" }: { creditK
     const en = locale === "en";
     const what = place ? (en ? `${name} (${place})` : `${name}（${place}）`) : name;
     return (
-        <Link href={`#${photoCreditId(creditKey)}`} prefetch={false}
+        <Link href={`#${photoCreditId(creditKey)}`} prefetch={false} onClick={focusTarget}
               aria-label={en ? `Photo credits: ${what}` : `写真の出典: ${what}`} data-testid="credit-link"
-              className={`w-fit flex items-center justify-end min-h-[44px] min-w-[44px] text-text-3 hover:text-white underline underline-offset-[3px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded ${className}`}
-              style={{ fontSize: "12px", lineHeight: "16px" }}>
+              className={`credit-link w-fit flex text-text-3 focus-visible:ring-2 focus-visible:ring-accent ${className}`}>
             {en ? "Credits" : "出典"}
         </Link>
     );
@@ -64,7 +64,10 @@ export function CreditLink({ creditKey, name, place, className = "" }: { creditK
 
 export type PhotoCreditItem = { key: string; name: string; credit: TopicCredit };
 
-const CREDIT_A = "inline-flex items-center justify-end min-h-[44px] min-w-[44px] text-text-2 hover:text-white underline underline-offset-[3px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded";
+const CREDIT_A = "credit-link inline-flex text-text-2 focus-visible:ring-2 focus-visible:ring-accent";
+
+/** 出典の行の並びの字（行ごとに書かず、並びから受け継ぐ） */
+export const CREDIT_ROWS = { listStyle: "none", fontSize: "12px", lineHeight: "16px" } as const;
 
 /** 写真 1 枚の出典の行: 左に名前と作者、右にライセンス（文面へ）と Commons（写真のページへ） */
 export function CreditRow({ item }: { item: PhotoCreditItem }) {
@@ -75,8 +78,7 @@ export function CreditRow({ item }: { item: PhotoCreditItem }) {
     const by = credit.license || !credit.text ? `${en ? "Photo: " : "写真: "}${credit.author}` : credit.text;
     return (
         <li id={photoCreditId(item.key)} data-testid="photo-credit-item"
-            className="scroll-mt-24 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 min-h-[48px] py-1 border-b border-line"
-            style={{ fontSize: "12px", lineHeight: "16px" }}>
+            className="scroll-mt-24 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 min-h-[48px] py-1 border-b border-line">
             <span className="min-w-0 wrap-anywhere">
                 <span className="block font-semibold text-white" style={{ fontSize: "13px", lineHeight: "18px" }}>{item.name}</span>
                 <span className="block text-text-3">{by}</span>
@@ -110,7 +112,7 @@ export function PhotoCredits({ items, mark = "link", className = "mt-10 lg:mt-16
                     : (en ? "Authors and licenses. Select “Credits” under a photo to go to its line here."
                         : "写真の作者とライセンスです。写真の下の「出典」を押すと、ここのその写真の行へ移ります。")}
             </p>
-            <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 m-0 p-0 border-t border-line" style={{ listStyle: "none" }}>
+            <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 m-0 p-0 border-t border-line" style={CREDIT_ROWS}>
                 {items.map((c) => <CreditRow key={c.key} item={c} />)}
             </ol>
         </section>

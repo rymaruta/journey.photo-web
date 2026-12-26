@@ -25,13 +25,13 @@ import TopicSpots, { GroupIndex, OtherCountries } from "./TopicSpots";
 /** JSON-LD を `<script>` に埋める形（`SpotGuidePage.tsx` と同じ。`</script>` で閉じられないように） */
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
 
-/** 札と行が読む項目だけにする（OGP 用の画像・代替文などは HTML に乗せない） */
+/** 札と行が読む項目だけにする（OGP 用の画像などは HTML に乗せない）。写真の代替文は今までどおり台帳の文 */
 function toTile(c: TopicCard, noteLabel: TopicView["noteLabel"]): SpotTileItem {
     const text = c.season ?? c.tip;
     return {
         slug: c.slug, name: c.name, sub: c.sub ?? c.region, ...(c.summary ? { summary: c.summary } : {}),
         ...(text && noteLabel ? { note: { label: noteLabel.ja, text } } : {}),
-        ...(c.cover ? { cover: { src: c.cover.src, credit: c.cover.credit } } : {}),
+        ...(c.cover ? { cover: { src: c.cover.src, alt: c.cover.alt, credit: c.cover.credit } } : {}),
     };
 }
 
@@ -130,7 +130,9 @@ export default function SpotTopicPage({ view, eyebrow, flag, countries }: {
                             </p>
                         )}
                     </div>
-                    {side && <HeadGroup g={side} id="topic-side" className="min-w-0 mt-3 lg:shrink-0 lg:w-[680px] lg:max-w-[58%]" />}
+                    {side && <HeadGroup g={side} id="topic-side" 
+                                     // 9つある季節の頁は、PC で2段に収まる幅（板 736）。題が短いので並ぶ
+                                     className={`min-w-0 mt-3 lg:shrink-0 lg:max-w-[58%] ${side.links.length > 7 ? "lg:w-[736px] xl:max-w-none" : "lg:w-[680px]"}`} />}
                     {view.groups && view.groupHead && <GroupIndex groups={view.groups} title={view.groupHead.title} beside={indexBeside} />}
                 </div>
                 {below && <HeadGroup g={below} id="topic-below" className="mt-5 lg:mt-8" />}

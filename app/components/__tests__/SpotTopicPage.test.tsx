@@ -15,10 +15,11 @@ vi.mock("../../../lib/utils/api", () => ({ userFetch: vi.fn().mockResolvedValue(
 vi.mock("../GalleryGrid", () => ({ default: () => <div data-testid="grid" /> }));
 
 import SpotTopicPage from "../SpotTopicPage";
+import { breakable } from "../SpotList";
 import SpotsEntry from "../SpotsEntry";
 import SpotGuideClient from "../SpotGuideClient";
 import { ToastProvider } from "../../../lib/hooks/useToast";
-import { themeView, countryView, seasonView, overseasView } from "@/lib/data/spotTopics";
+import { themeTopics, themePath, themeView, countryView, seasonView, overseasView } from "@/lib/data/spotTopics";
 import SpotAreaPage from "../../spots/area/[area]/page";
 import SpotIndexPage from "../../spots/page";
 
@@ -126,6 +127,45 @@ describe("SpotTopicPage", () => {
         expect(ld.itemListElement.map((x: { url?: string; item?: { url: string } }) => (x.url ?? x.item!.url).replace(/^https?:\/\/[^/]+/, ""))).toEqual(hrefs);
         // 県名は区切りにあるので、札の場所には書かない
         expect(screen.getAllByTestId("spot-card")[0].textContent).not.toContain("三重県 ");
+    });
+
+    it("🔴 頁の中のリンクは、行き先へフォーカスも移す（次の Tab で押した所まで引き戻さない）", () => {
+        render(<SpotTopicPage view={seasonView("autumn", "kinki")!} eyebrow={{ ja: "季節", en: "Season" }} />);
+        for (const a of [within(screen.getByTestId("spot-group-index")).getAllByRole("link")[2], screen.getAllByRole("link", { name: "県の一覧に戻る" })[1], screen.getAllByTestId("credit-link")[3]]) {
+            a.addEventListener("click", (e) => e.preventDefault());
+            fireEvent.click(a);
+            expect(document.activeElement?.id).toBe(a.getAttribute("href")!.slice(1));
+        }
+    });
+
+    it("札の写真の代替文は、台帳の文を今までどおり出す", () => {
+        const view = countryView("fr")!;
+        render(<SpotTopicPage view={view} eyebrow={{ ja: "国と地域", en: "Country" }} flag="fr" />);
+        const first = view.cards.find((c) => c.cover)!;
+        expect(first.cover!.alt).not.toBe("");
+        expect(screen.getAllByTestId("spot-card")[0].querySelector("img")!.getAttribute("alt")).toBe(first.cover!.alt);
+    });
+
+    it("「撮り方のこつを添えています」は、全部の札にこつがある頁だけに出す", () => {
+        const seen = { with: 0, without: 0 };
+        for (const t of themeTopics()) {
+            const view = themeView(t.categorySlug, themePath(t).split("/").pop()!)!;
+            const all = view.cards.every((c) => c.tip);
+            expect(view.lead!.join("").includes("撮り方のこつ"), view.heading).toBe(all);
+            seen[all ? "with" : "without"]++;
+        }
+        expect(seen.with).toBeGreaterThan(0);
+        expect(seen.without).toBeGreaterThan(0);
+    });
+
+    it("長い名前は、点の後ろとかっこの前で折れる（字は変えない）。後ろ読みの正規表現はブラウザ側に書かない", () => {
+        const { container } = render(<p>{breakable("オペラ・ガルニエ（パレ＝ガルニエ）")}</p>);
+        expect(container.innerHTML).toBe("<p>オペラ・<wbr>ガルニエ<wbr>（パレ＝<wbr>ガルニエ）</p>");
+        expect(breakable("清水寺")).toBe("清水寺");
+        for (const f of ["SpotList", "TopicSpots", "SpotIndexClient", "CountryTiles", "SpotPhotoParts"]) {
+            const code = readFileSync(join(process.cwd(), `app/components/${f}.tsx`), "utf8").replace(/^\s*\/\/.*$/gm, "");
+            expect(code, f).not.toMatch(/\(\?<[=!]/);
+        }
     });
 
     it("区切りの多い頁（海外の秋）は、目次を右の細い欄に積まない（左が大きく空く）", () => {
