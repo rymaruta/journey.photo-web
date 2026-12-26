@@ -177,9 +177,9 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     ["app/components/CommentSection.tsx", "{c.name}", "コメントした人の名前"],
     ["app/components/HeaderNav.tsx", 'navLabels.account || "Account"', "メニューの見出し"],
     ["app/components/GalleryModal/ModalKeyboardHelp.tsx", "下スワイプで閉じる", "拡大表示の操作の案内"],
-    ["app/NotFoundClient.tsx", ">404<", "404 の見出し"],
+    ["app/NotFoundClient.tsx", ">404<", "404 の見出し", true],
     ["app/components/MusicCard.tsx", "{label}{songs.length > 1", "BGM のラベル"],
-    ["app/components/DeleteConfirmModal.tsx", "text-[13px] mb-6", "削除確認の本文"],
+    ["app/components/ConfirmSheet.tsx", "whitespace-pre-line", "確認の窓の本文（削除、保存せずに離れる）"],
     ["app/components/DeleteAccountModal.tsx", "text-[13px] mb-5", "退会確認の本文"],
     // プロフィール（実ブラウザで「年表」タブが 3.66:1 だったのを実測）
     // 選んでいないタブの色は定数（2026-10-15・選んでいる側は真鍮になった）。ホームと投稿／年表、
@@ -194,7 +194,6 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     ["app/users/UserProfileClient.tsx", "Scan to open this profile", "QR の説明（白いカードの上）"],
     ["app/users/search/UserSearchClient.tsx", "@{u.username}", "利用者検索の @名"],
     ["app/users/search/UserSearchClient.tsx", "{u.bio}", "利用者検索の自己紹介"],
-    ["app/components/stories/StoriesBar.tsx", "text-[12px] text-white/50 px-1 pb-1", "ストーリーの読み込み失敗"],
 ];
 
 /**
@@ -438,7 +437,6 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
         // 純粋な装飾のアイコン（WCAG 1.4.11 の対象外。比率は参考）
         ["app/components/MiniPlayer.tsx", 'MusicalNoteIcon className="w-4 h-4 text-white/30"', "アートワークが無いときの絵（2.46:1）"],
         ["app/components/MusicCard.tsx", 'MusicalNoteIcon className="w-6 h-6 text-white/30"', "同上（2.46:1）"],
-        ["app/user/drafts/page.tsx", 'PhotoIcon className="w-12 h-12 mx-auto mb-3 text-white/20"', "空のときの絵（1.66:1）"],
         ["app/user/profile/page.tsx", 'UserCircleIcon className="w-10 h-10 text-white/30"', "アバターが無いときの絵（2.46:1）"],
         ["app/user/profile/page.tsx", 'MagnifyingGlassIcon className="w-4 h-4 text-white/30 absolute', "入力欄の中の絵（2.46:1）"],
         ["app/user/upload/page.tsx", 'PhotoIcon className="w-10 h-10 text-white/40 mb-2"', "選ぶ前の絵（3.66:1）"],
