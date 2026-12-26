@@ -86,3 +86,15 @@ export function photoTitleFor(photo: TitleSource | null | undefined, locale: "ja
     if (own) return { text: own, fromTitle: true };
     return { text: fallbackPhotoTitle(photo?.location, locale), fromTitle: false };
 }
+
+/**
+ * **ほかの写真へのリンクに書く題**（写真の頁の「新しい写真」「古い写真」、地図の札の読み上げ）。
+ *
+ * 題が無ければ「<撮影地>の写真」。撮影地も無ければ「題のない写真」——ただの「写真」だと、
+ * 「古い写真」の下に並んだときに表示の不具合に見える（2026-12-26 owner）
+ */
+export function photoLinkTitle(photo: TitleSource | null | undefined, locale: "ja" | "en"): string {
+    const { text, fromTitle } = photoTitleFor(photo, locale);
+    if (fromTitle || text !== fallbackPhotoTitle(null, locale)) return text;
+    return locale === "en" ? "Photo without a title" : "題のない写真";
+}
