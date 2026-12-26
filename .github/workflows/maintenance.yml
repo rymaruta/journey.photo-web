@@ -48,6 +48,7 @@ on:
           - unused-resources   # AWS に在るものと、このリポジトリが使っているものを突き合わせる（読み取りのみ・消さない）
           - purge-leftover-resources # 消した環境の残骸を消す（一覧に名前を書いたものだけ・既定は読むだけ・apply で実行）
           - content-opportunities # どこを直すと「検索に出せるページ」が増えるかを数える（読み取りのみ）
+          - photo-place-accuracy # 写真から撮影地を探す AI の当たり具合を、公開の作例で測り、モデルを比べる（表にも写真の置き場にも触れない・測って出すのは数だけ・既定は使う写真の題を出す0円の下見・apply で測る。1回 全モデル合わせて10円までで止まる。photo_place で選ぶ）
           - photo-colors      # 色タグが「写真の色」と合っているかの材料を出す（読み取りのみ・判定はしない）
           - orphan-uploads    # どの行からも参照されていないアップロード実体を探す
           - verify-upload     # **staging** で presign が本当に使えるか確かめる（apply が要る）
@@ -97,6 +98,10 @@ on:
         default: false
       stack_name:
         description: "stack-status で読むスタックの名前（空白かカンマ区切り）。空なら本番の Apple でサインイン・Google でログイン・user API"
+        type: string
+        default: ""
+      photo_place:
+        description: "photo-place-accuracy の選び方（空なら全部のモデル・頭から）。例: models=0,2 from=16。初めて使う会社のモデルの契約に同意してよいと owner が決めたときだけ agree を足す"
         type: string
         default: ""
       purge_older_than_days:
@@ -703,3 +708,17 @@ jobs:
         env:
           STAGE: staging
           USERS_TABLE: staging-photo-gallery-users
+
+      # 写真から撮影地を探す AI（`api-user/src/photoPlace.ts`）の当たり具合。口と同じ頼み方を公開の作例で試し、割合と秒数と費用だけを出す。
+      # 使うのは上の鍵の bedrock:InvokeModel だけ（権限が無ければ、その旨を出して止まる）。
+      # 先に、Bedrock の呼び出しの記録（入力と出力を残す設定。既定は切）が入っていないことも見る。プライバシーポリシー9節の
+      # 「写真と答えを残しません」の前提（読むだけ。設定の中身は出さない）
+      - name: 写真から撮影地を探す AI の当たり具合を測る
+        if: inputs.task == 'photo-place-accuracy'
+        # 台本は15分で自分で止まって結果を出す
+        timeout-minutes: 25
+        env:
+          PHOTO_PLACE_OPTIONS: ${{ inputs.photo_place }}
+        run: |
+          bash scripts/check-ai-logging.sh
+          npx tsx scripts/measure-photo-place.ts ${{ inputs.apply && '--apply' || '' }}

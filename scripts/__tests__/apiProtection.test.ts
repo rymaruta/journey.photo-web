@@ -96,9 +96,9 @@ describe("流量の上限（すべての口）", () => {
         }
     });
 
-    it("AI の口（POST /user/trip-ai）は、どの枝でも既定より厳しい", () => {
+    it.each(["POST /user/trip-ai", "POST /user/photo-place"])("AI の口（%s）は、どの枝でも既定より厳しい", (route) => {
         const def = defaultLimits(USER_YML);
-        const ai = routeSettings(USER_YML).filter((r) => r.route === "POST /user/trip-ai");
+        const ai = routeSettings(USER_YML).filter((r) => r.route === route);
         // Fn::If の3つの枝（Google あり・Apple だけ・どちらもなし）全部に
         expect(ai).toHaveLength(3);
         for (const r of ai) {
@@ -107,6 +107,36 @@ describe("流量の上限（すべての口）", () => {
             expect(r.rate).toBe(2);
             expect(r.burst).toBe(5);
         }
+    });
+
+    describe("AI の口の役（`serverless.trip-ai.yml`）", () => {
+        const yml = noComments(read("api-user", "serverless.trip-ai.yml"));
+        const cfg = read("api-user", "src", "tripAiConfig.ts");
+        const roleOf = (name: string) => new RegExp(`\\n {4}${name}:\\n([\\s\\S]*?)(?=\\n {4}\\w|$)`).exec(yml)![1];
+        const rows = (role: string) => role.split(/- Effect: Allow/).filter((s) => s.includes("dynamodb:LeadingKeys"))
+            .map((s) => ({ keys: [...s.matchAll(/- ([a-z]+#\S+)/g)].map((m) => m[1]), actions: [...s.matchAll(/- (dynamodb:\w+)/g)].map((m) => m[1]) }));
+        const models = (role: string) => [...role.matchAll(/foundation-model\/(\S+)/g)].map((m) => m[1]);
+        const COUNT = { keys: ["aiuse#*"], actions: ["dynamodb:GetItem", "dynamodb:UpdateItem"] };
+
+        it("2つの口は別の役で動く。どちらも写真の置き場に触れず、表をまとめて読めない", () => {
+            const role = (fn: string) => new RegExp(`\\n {2}${fn}:\\n[\\s\\S]*?role: (\\w+)`).exec(yml)![1];
+            expect([role("tripAi"), role("photoPlace")]).toEqual(["TripAiRole", "PhotoPlaceRole"]);
+            for (const r of ["TripAiRole", "PhotoPlaceRole"]) expect(roleOf(r)).not.toMatch(/s3:|dynamodb:(Scan|Query|Put|Delete)|"\*"|- '\*'/);
+        });
+        // 足すと、管理画面に前から保存されている値が、旅行プランと「AI に頼む」に黙って効き始める。
+        // 直すと決めたら、保存済みの値を見てから、この試験ごと替える（`aiConfig.ts` の「どの口に効くか」）
+        it("旅行プランの役は前のまま: 回数の行だけで、AI の設定の行は読まない。呼べるのは自分のモデルだけ", () => {
+            expect(rows(roleOf("TripAiRole"))).toEqual([COUNT]);
+            expect(models(roleOf("TripAiRole"))).toEqual([/TRIP_AI_MODEL_ID = "([^"]+)"/.exec(cfg)![1]]);
+        });
+        it("写真の役は、回数の行と、AI の設定の行を読むだけ。呼べるのは写真に決めたモデルだけで、東京だけ", () => {
+            const role = roleOf("PhotoPlaceRole");
+            expect(rows(role)).toEqual([COUNT, { keys: ["config#ai"], actions: ["dynamodb:GetItem"] }]);
+            // `jp.` の形（東京と大阪）に替えるときは、ポリシー9節の「東京の地域で処理します」も直す
+            expect(models(role)).toEqual([/PHOTO_PLACE_MODEL: VisionModel = \{ id: "([^"]+)"/.exec(cfg)![1]]);
+            expect(role).toContain("arn:aws:bedrock:ap-northeast-1::foundation-model/");
+            expect(role).not.toContain("inference-profile");
+        });
     });
 
     // 札 journey.photo-ios#798（2026-12-02・確かめ役の指摘 3）: ログインなしで呼べ、1回ごとに表を書くので絞る

@@ -65,7 +65,7 @@ const MOVED: Record<string, string[]> = {
     // 人の通報（`src/report.reportUser`）は移したのではなく新しい口（札 journey.photo-ios#782）
     "serverless.dm.yml": ["src/dm.handler", "src/report.reportUser"],
     // 移したのではなく新しい口（札 journey.photo-ios#621）。同じ段で配り、provider をそろえる決まりに乗せる
-    "serverless.trip-ai.yml": ["src/tripAi.handler"],
+    "serverless.trip-ai.yml": ["src/tripAi.handler", "src/photoPlace.handler"],
     // 移したのではなく新しい口（グループの DM・札 journey.photo-ios#582）。同じ段で配り、provider をそろえる決まりに乗せる
     "serverless.groups.yml": ["src/groups.handler"],
     // 移したのではなく新しい口（コメントにいいね・2026-12-12、自分の写真にいいねした人・2026-12-19）。同じ段で配り、provider をそろえる決まりに乗せる

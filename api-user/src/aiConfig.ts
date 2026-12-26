@@ -10,11 +10,17 @@ import { AI_LIMITS, GLOBAL_MONTH_COST_CAP, USER_MONTH_COST_CAP, type AiKind, typ
  *
  * photos 表の1行 `config#ai`（`sitehero#web` と同じ形）。`userId` も `src` も持たないので、写真の索引にも一覧にもビルドにも出ない。
  *
- *     limits      { ask: { free: {day, month}, pro: {day, month} }, trip: { 同じ } }   管理者は Pro と同じ値
+ *     limits      { ask: { free: {day, month}, pro: {day, month} }, trip: { 同じ }, photo: { 同じ } }   管理者は Pro と同じ値
  *     userCapYen  1人の月の止め（円）
  *     globalCapYen 全体の月の止め（円）
  *     serverAi    false でサーバーの AI を休ませる（みんな端末の AI で答える。費用 0）
  *     updatedAt / updatedBy
+ *
+ * ## 🔴 どの口に効くか（2026-12-26 に権限を読んで分かった）
+ *
+ * いま効くのは**写真から撮影地を探す口だけ**。旅行プランと「AI に頼む」の口（`tripAi.ts`）は `loadAiConfig` を呼ぶが、
+ * その役（`serverless.trip-ai.yml` の `TripAiRole`）にこの行を読む権限が無く、いつも既定の値で動いている（前からの不具合）。
+ * 直すと保存済みの値がその場で効き始めるので、値を見てから別に直す
  *
  * ## 🔴 決められる範囲（CLAUDE.md「AI の機能には必ず回数の上限を付ける」）
  *
@@ -47,13 +53,14 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
     limits: {
         ask: { free: { ...AI_LIMITS.ask.free }, pro: { ...AI_LIMITS.ask.pro } },
         trip: { free: { ...AI_LIMITS.trip.free }, pro: { ...AI_LIMITS.trip.pro } },
+        photo: { free: { ...AI_LIMITS.photo.free }, pro: { ...AI_LIMITS.photo.pro } },
     },
     userCapYen: USER_MONTH_COST_CAP / MILLI,
     globalCapYen: GLOBAL_MONTH_COST_CAP / MILLI,
     serverAi: true,
 };
 
-const KINDS: AiKind[] = ["ask", "trip"];
+const KINDS: AiKind[] = ["ask", "trip", "photo"];
 const TIERS: SetTier[] = ["free", "pro"];
 
 const isInt = (v: unknown, min: number, max: number): v is number =>
@@ -70,13 +77,19 @@ export const userCapOk = (v: unknown): v is number => isInt(v, 1, USER_CAP_MAX_Y
 export const globalCapOk = (v: unknown): v is number => isInt(v, 1, GLOBAL_CAP_MAX_YEN);
 
 /**
- * 送られた本文を設定に読む。どれか1つでも範囲の外なら、何を直せばよいかの文を返す（全部か何もしないか）
+ * 送られた本文を設定に読む。どれか1つでも範囲の外なら、何を直せばよいかの文を返す（全部か何もしないか）。
+ * 写真の上限（`limits.photo`・2026-12-26 に足した）だけは、無ければ `keep`（いまの設定）のまま残す
+ * ——前の版のアプリの管理画面は送ってこないので、保存できなくなったり、変えた値が消えたりしないように
  */
-export function parseAiConfig(raw: Record<string, unknown>): { ok: true; config: AiConfig } | { ok: false; error: string } {
+export function parseAiConfig(raw: Record<string, unknown>, keep: AiConfig = DEFAULT_AI_CONFIG): { ok: true; config: AiConfig } | { ok: false; error: string } {
     const limits = raw.limits as Record<string, unknown> | undefined;
     if (!limits || typeof limits !== "object") return { ok: false, error: "回数の上限がありません" };
-    const out = { ask: {}, trip: {} } as AiConfig["limits"];
+    const out = { ask: {}, trip: {}, photo: {} } as AiConfig["limits"];
     for (const kind of KINDS) {
+        if (kind === "photo" && limits.photo === undefined) {
+            out.photo = { free: { ...keep.limits.photo.free }, pro: { ...keep.limits.photo.pro } };
+            continue;
+        }
         const byTier = limits[kind] as Record<string, unknown> | undefined;
         for (const tier of TIERS) {
             const v = byTier?.[tier];
@@ -94,7 +107,7 @@ export function parseAiConfig(raw: Record<string, unknown>): { ok: true; config:
 export function readStoredConfig(row: Record<string, unknown> | null | undefined): AiConfig {
     if (!row) return DEFAULT_AI_CONFIG;
     const stored = (row.limits ?? {}) as Record<string, Record<string, unknown> | undefined>;
-    const limits = { ask: {}, trip: {} } as AiConfig["limits"];
+    const limits = { ask: {}, trip: {}, photo: {} } as AiConfig["limits"];
     for (const kind of KINDS) {
         for (const tier of TIERS) {
             const v = stored[kind]?.[tier];
@@ -118,7 +131,10 @@ export const CACHE_MS = 60_000;
 let current: AiConfig = DEFAULT_AI_CONFIG;
 let loadedAt = 0;
 
-/** 行を読み直す（1分以内に読んだならそのまま）。読めなかったら前の値のまま続ける（AI の口を止めない） */
+/**
+ * 行を読み直す（1分以内に読んだならそのまま）。読めなかったら前の値のまま続ける（AI の口を止めない）。
+ * `force`（管理画面の口）のときだけは投げる——既定の値を「今の設定」として見せたり、保存で上書きしたりしないように
+ */
 export async function loadAiConfig(now: number = Date.now(), force = false): Promise<AiConfig> {
     if (!force && loadedAt > 0 && now - loadedAt < CACHE_MS) return current;
     try {
@@ -126,6 +142,7 @@ export async function loadAiConfig(now: number = Date.now(), force = false): Pro
         current = readStoredConfig(res?.Item as Record<string, unknown> | undefined);
         loadedAt = now;
     } catch (e) {
+        if (force) throw e;
         console.error("aiConfig: 設定を読めませんでした（前の値で続けます）", (e as Error)?.name);
     }
     return current;
