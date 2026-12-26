@@ -1,9 +1,10 @@
 // app/learn/_parts/Diagrams.tsx（サーバーコンポーネント）
 //
-// **教科書の図（SVG）**（2026-11-04）。章のデータ（`Block.t === "diagram"`）が id で指す。
-// 色は黒地に合わせる: 真鍮 #C9A66B（強調）・白（主）・#9A9A9A（補助）・白 12%（線）。
-// 数値はすべて**目安**（図の下の説明に「目安」と書く）。装飾の図は読み上げに出さず、`role="img"` と
-// `aria-label` で内容を伝える。
+// **教科書の図**（2026-11-04。2026-12-26 の板 Learn で、スマホは縦に積む形に組み直した）。
+// 章のデータ（`Block.t === "diagram"`）が id で指す。
+// 以前は幅 560 の1枚の SVG で、スマホでは右が切れて横に動かしていた。今は絵だけを小さい SVG にし、
+// 並びと字は HTML で組む（同じ中身を、狭い画面では縦に、広い画面では横に並べる。中身を2つ持たない）。
+// 数値はすべて**目安**（図の下の説明に「目安」と書く）。全体を `role="img"` と `aria-label` で読み上げる。
 
 import React from "react";
 import type { DiagramId } from "@/lib/data/learn/diagramIds";
@@ -12,72 +13,80 @@ const BRASS = "#C9A66B";
 const WHITE = "#F0F0F0";
 const DIM = "#9A9A9A";
 const LINE = "rgba(255,255,255,0.14)";
-const FONT = "-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif";
 
-function Frame({ label, w = 640, h, children }: { label: string; w?: number; h: number; children: React.ReactNode }) {
-    return (
-        <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="block w-full h-auto" style={{ fontFamily: FONT }}>
-            <title>{label}</title>
-            {children}
-        </svg>
-    );
+const NOTE = "m-0 text-xs text-text-3";
+const FRAME = "ring-1 ring-inset ring-line-strong rounded-lg";
+
+function Fig({ label, className = "", children }: { label: string; className?: string; children: React.ReactNode }) {
+    return <div role="img" aria-label={label} className={`text-white [word-break:auto-phrase] ${className}`}>{children}</div>;
 }
 
-const T = ({ x, y, children, size = 14, fill = WHITE, anchor = "middle", weight = 400 }: {
-    x: number; y: number; children: React.ReactNode; size?: number; fill?: string; anchor?: "start" | "middle" | "end"; weight?: number;
-}) => <text x={x} y={y} fontSize={size} fill={fill} textAnchor={anchor} fontWeight={weight}>{children}</text>;
+const Pic = ({ box, children, className = "" }: { box: string; children: React.ReactNode; className?: string }) => (
+    <svg viewBox={box} aria-hidden="true" className={`block w-full h-auto ${className}`}>{children}</svg>
+);
+
+/** 絵と字の組。スマホは絵の右に字、広い画面は絵の下に字 */
+function Panel({ pic, title, sub, brass, picWidth = "7.5rem" }: { pic: React.ReactNode; title: string; sub?: string; brass?: string; picWidth?: string }) {
+    return (
+        <div className="grid grid-cols-[var(--pic)_minmax(0,1fr)] items-center gap-4 sm:block sm:text-center" style={{ "--pic": picWidth } as React.CSSProperties}>
+            {pic}
+            <div className="sm:mt-3">
+                <p className="m-0 text-base font-semibold">{title}</p>
+                {sub && <p className={`${NOTE} mt-0.5`}>{sub}</p>}
+                {brass && <p className="m-0 mt-0.5 text-xs text-accent">{brass}</p>}
+            </div>
+        </div>
+    );
+}
 
 /** F値ごとの絞りの穴。直径は F値に反比例（面積は F値の2乗に反比例＝1段ごとに半分） */
 function ApertureSizes() {
-    const fs = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16];
-    const base = 88; // F1.4 の直径（px）
     return (
-        <Frame label="F値ごとの絞りの穴の大きさ。F値が小さいほど穴が大きく、1段ごとに光の量は半分になる" h={230}>
-            {fs.map((f, i) => {
-                const d = (base * 1.4) / f;
-                const cx = 58 + i * 78;
-                return (
-                    <g key={f}>
-                        <circle cx={cx} cy={92} r={d / 2} fill={i < 3 ? BRASS : "none"} fillOpacity={i < 3 ? 0.18 : 0} stroke={BRASS} strokeWidth={1.6} />
-                        <T x={cx} y={178} size={16} weight={600}>F{f}</T>
-                    </g>
-                );
-            })}
-            <T x={44} y={206} size={12} fill={DIM} anchor="start">← 穴が大きい、光が多い、背景がぼける</T>
-            <T x={596} y={206} size={12} fill={DIM} anchor="end">穴が小さい、光が少ない、くっきり →</T>
-        </Frame>
+        <Fig label="F値ごとの絞りの穴の大きさ。F値が小さいほど穴が大きく、1段ごとに光の量は半分になる" className="[--f1_4:72px] sm:[--f1_4:92px]">
+            <div className="grid grid-cols-4 gap-x-1 gap-y-4 text-center sm:flex sm:justify-between sm:gap-0">
+                {[1.4, 2, 2.8, 4, 5.6, 8, 11, 16].map((f) => (
+                    <div key={f} data-f={f}>
+                        <div className={`flex items-center justify-center ${f < 5 ? "h-[72px]" : "h-6"} sm:h-[92px]`}>
+                            <span className={`block aspect-square rounded-full ring-[1.6px] ring-inset ring-accent ${f < 4 ? "bg-accent/18" : ""}`}
+                                  style={{ width: `calc(var(--f1_4) * ${(1.4 / f).toFixed(3)})` }} />
+                        </div>
+                        <p className="m-0 mt-1 sm:mt-5 text-sm sm:text-base font-semibold tabular-nums">F{f}</p>
+                    </div>
+                ))}
+            </div>
+            <p className={`${NOTE} mt-4 sm:hidden`}>上の段ほど穴が大きく、光が多く、背景がぼける。下の段ほど光が少なく、くっきり。</p>
+            <p className={`${NOTE} mt-3 hidden sm:flex justify-between`}><span>← 穴が大きい、光が多い、背景がぼける</span><span>穴が小さい、光が少ない、くっきり →</span></p>
+        </Fig>
     );
 }
 
-/** ピントの合う奥行き（被写界深度）の浅い／深い */
+/** ピントの合う奥行き（被写界深度）の浅い／深い。帯は左端と幅（%）で、被写体（50%）を必ず含む */
 function DepthOfField() {
-    const panel = (x: number, title: string, sub: string, near: number, far: number, blur: string) => (
-        <g transform={`translate(${x},0)`}>
-            <T x={150} y={26} size={15} weight={600}>{title}</T>
-            <T x={150} y={46} size={12} fill={DIM}>{sub}</T>
-            <rect x={near} y={66} width={far - near} height={96} fill={BRASS} fillOpacity={0.16} />
-            <line x1={near} y1={66} x2={near} y2={162} stroke={BRASS} strokeDasharray="4 4" />
-            <line x1={far} y1={66} x2={far} y2={162} stroke={BRASS} strokeDasharray="4 4" />
-            <line x1={0} y1={162} x2={300} y2={162} stroke={LINE} />
-            {/* カメラ */}
-            <rect x={6} y={100} width={26} height={30} rx={4} fill="none" stroke={WHITE} strokeWidth={1.4} />
-            <circle cx={36} cy={115} r={6} fill="none" stroke={WHITE} strokeWidth={1.4} />
-            {/* 被写体（ピントの位置） */}
-            <circle cx={150} cy={115} r={12} fill={WHITE} />
-            <T x={150} y={188} size={12} fill={DIM}>ピントを合わせた所</T>
-            <T x={150} y={208} size={12} fill={BRASS}>{blur}</T>
-        </g>
-    );
+    const items = [
+        { t: "浅い", s: "F値が小さい、近づく、望遠", left: 44, width: 12, c: "ここだけシャープ、前後はぼける" },
+        { t: "深い", s: "F値が大きい、離れる、広角", left: 24, width: 64, c: "広い範囲がシャープ" },
+    ];
     return (
-        <Frame label="ピントが合って見える範囲（被写界深度）。左は浅く背景が大きくぼける。右は深く奥まで見える" h={228}>
-            {panel(10, "浅い", "F値が小さい、近づく、望遠", 126, 174, "ここだけシャープ、前後はぼける")}
-            {panel(330, "深い", "F値が大きい、離れる、広角", 70, 260, "広い範囲がシャープ")}
-            <line x1={320} y1={20} x2={320} y2={210} stroke={LINE} />
-        </Frame>
+        <Fig label="ピントが合って見える範囲（被写界深度）。左は浅く背景が大きくぼける。右は深く奥まで見える" className="grid gap-5 sm:grid-cols-2 sm:gap-10">
+            {items.map((d) => (
+                <div key={d.t} className="sm:text-center">
+                    <p className="m-0 text-base font-semibold">{d.t}<span className="ml-3 text-xs font-normal text-text-3 sm:ml-0 sm:block">{d.s}</span></p>
+                    <div className="relative mt-2 h-[72px] border-b border-line-strong sm:h-24">
+                        <span className="absolute inset-y-0 border-x border-dashed border-accent bg-accent/18" style={{ left: `${d.left}%`, width: `${d.width}%` }} data-band={`${d.left},${d.width}`} />
+                        <svg viewBox="0 0 40 34" aria-hidden="true" className="absolute left-0 top-1/2 h-[26px] w-[30px] -translate-y-1/2" fill="none" stroke={WHITE} strokeWidth="1.8">
+                            <rect x="1" y="2" width="27" height="30" rx="4" /><circle cx="33" cy="17" r="6" />
+                        </svg>
+                        <span className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary" />
+                    </div>
+                    <p className={`${NOTE} mt-2 text-center`}>ピントを合わせた所</p>
+                    <p className="m-0 mt-0.5 text-center text-xs text-accent">{d.c}</p>
+                </div>
+            ))}
+        </Fig>
     );
 }
 
-/** シャッタースピードと動きの写り方 */
+/** シャッタースピードと動きの写り方。右へ動くので、流れた跡は左に残る */
 function ShutterMotion() {
     const items = [
         { t: "1/1000 秒", s: "止める", trail: 0 },
@@ -85,27 +94,23 @@ function ShutterMotion() {
         { t: "1/4 秒", s: "大きく流れる", trail: 110 },
     ];
     return (
-        <Frame label="同じ速さで動く被写体のシャッタースピード別の写り方。速いと止まり、遅いと流れた線になる" h={196}>
-            <defs>
-                <linearGradient id="trail" x1="1" x2="0">
-                    <stop offset="0" stopColor={WHITE} stopOpacity="0.85" />
-                    <stop offset="1" stopColor={WHITE} stopOpacity="0" />
-                </linearGradient>
-            </defs>
-            {items.map((it, i) => {
-                const x0 = 18 + i * 208;
-                return (
-                    <g key={it.t}>
-                        <rect x={x0} y={30} width={196} height={96} rx={10} fill="none" stroke={LINE} />
-                        {it.trail > 0 && <rect x={x0 + 150 - it.trail} y={68} width={it.trail} height={20} fill="url(#trail)" />}
-                        <circle cx={x0 + 150} cy={78} r={10} fill={WHITE} />
-                        <T x={x0 + 98} y={156} size={15} weight={600}>{it.t}</T>
-                        <T x={x0 + 98} y={178} size={12} fill={BRASS}>{it.s}</T>
-                    </g>
-                );
-            })}
-            <T x={320} y={18} size={12} fill={DIM}>右へ動く被写体（目安）</T>
-        </Frame>
+        <Fig label="同じ速さで動く被写体のシャッタースピード別の写り方。速いと止まり、遅いと流れた線になる">
+            <p className={`${NOTE} sm:text-center`}>右へ動く被写体（目安）</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3 sm:gap-3">
+                {items.map((it) => (
+                    <div key={it.t} className="grid grid-cols-[minmax(0,1fr)_96px] items-center gap-4 sm:block sm:text-center">
+                        <div className={`relative h-14 sm:h-24 ${FRAME}`}>
+                            {it.trail > 0 && <span className="absolute right-10 top-1/2 h-[18px] -translate-y-1/2 bg-linear-to-l from-primary/85 to-primary/0" style={{ width: it.trail }} />}
+                            <span className="absolute right-[30px] top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-primary" />
+                        </div>
+                        <div className="sm:mt-3">
+                            <p className="m-0 text-base font-semibold tabular-nums">{it.t}</p>
+                            <p className="m-0 text-xs text-accent">{it.s}</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </Fig>
     );
 }
 
@@ -117,21 +122,26 @@ function ExposureLadder() {
         { name: "ISO", vals: ["50", "100", "200", "400", "800"] },
     ];
     return (
-        <Frame label="露出の梯子。F値、シャッター、ISO を1つ隣へ動かすと、光の量が2倍または半分になる（1段）" h={262}>
-            <T x={320} y={22} size={13} fill={DIM}>左ほど暗い　→　右ほど明るく写る（F値は小さいほど明るい）</T>
-            {rows.map((r, ri) => (
-                <g key={r.name} transform={`translate(0,${44 + ri * 70})`}>
-                    <T x={14} y={32} size={14} weight={600} anchor="start" fill={BRASS}>{r.name}</T>
-                    {r.vals.map((v, i) => (
-                        <g key={v}>
-                            <rect x={110 + i * 100} y={8} width={92} height={40} rx={8} fill="none" stroke={LINE} />
-                            <T x={110 + i * 100 + 46} y={34} size={15}>{v}</T>
-                            {i > 0 && <T x={110 + i * 100 - 4} y={60} size={11} fill={DIM}>＋1段</T>}
-                        </g>
-                    ))}
-                </g>
+        <Fig label="露出の梯子。F値、シャッター、ISO を1つ隣へ動かすと、光の量が2倍または半分になる（1段）">
+            <p className={`${NOTE} flex flex-wrap justify-between sm:justify-center sm:gap-x-3`} data-ladder="guide">
+                <span>左ほど暗い</span><span className="hidden sm:inline">→</span><span>右ほど明るく写る</span>
+                <span className="w-full sm:w-auto">F値は小さいほど明るい</span>
+            </p>
+            {rows.map((r) => (
+                <div key={r.name} className="mt-4 sm:grid sm:grid-cols-[88px_minmax(0,1fr)] sm:items-center" data-ladder={r.name}>
+                    <p className="m-0 text-sm font-semibold text-accent sm:text-base">{r.name}</p>
+                    <div className="mt-2 grid grid-cols-5 gap-1 tabular-nums sm:mt-0 sm:gap-2 sm:pb-5">
+                        {r.vals.map((v, i) => (
+                            <span key={v} className={`relative flex h-10 items-center justify-center text-sm sm:text-base ${FRAME}`}>
+                                <span data-val>{v}</span>
+                                {i > 0 && <span className="absolute left-[-4px] top-full mt-1 hidden -translate-x-1/2 text-xs text-text-3 sm:block">＋1段</span>}
+                            </span>
+                        ))}
+                    </div>
+                </div>
             ))}
-        </Frame>
+            <p className={`${NOTE} mt-3 sm:hidden`}>となりへ1つ動かすと、1段（光の量が2倍か半分）</p>
+        </Fig>
     );
 }
 
@@ -144,61 +154,52 @@ function HistogramShapes() {
         { t: "コントラスト高", s: "両端に山", pts: "0,70 8,16 22,36 40,62 60,66 82,62 100,36 112,16 120,70" },
     ];
     return (
-        <Frame label="ヒストグラムの4つの形。左が暗い部分、右が明るい部分。山が左に寄れば暗く、右に寄れば明るい" h={222}>
-            {shapes.map((sh, i) => {
-                const x0 = 14 + i * 156;
-                return (
-                    <g key={sh.t} transform={`translate(${x0},20)`}>
-                        <rect x={0} y={0} width={140} height={84} rx={6} fill="none" stroke={LINE} />
-                        <g transform="translate(10,6)">
-                            <polygon points={sh.pts} fill={BRASS} fillOpacity={0.28} stroke={BRASS} strokeWidth={1.5} />
-                        </g>
-                        <T x={70} y={116} size={14} weight={600}>{sh.t}</T>
-                        <T x={70} y={136} size={12} fill={DIM}>{sh.s}</T>
-                    </g>
-                );
-            })}
-            <T x={20} y={190} size={12} fill={DIM} anchor="start">左端＝真っ黒</T>
-            <T x={620} y={190} size={12} fill={DIM} anchor="end">右端＝真っ白（白飛び）</T>
-            <line x1={150} y1={186} x2={410} y2={186} stroke={LINE} />
-            <T x={280} y={206} size={12} fill={DIM}>横軸＝明るさ　縦軸＝その明るさの量</T>
-        </Frame>
+        <Fig label="ヒストグラムの4つの形。左が暗い部分、右が明るい部分。山が左に寄れば暗く、右に寄れば明るい">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 text-center sm:grid-cols-4 sm:gap-x-4">
+                {shapes.map((sh) => (
+                    <div key={sh.t}>
+                        <div className={`px-2.5 pt-1.5 pb-2 ${FRAME}`}>
+                            <Pic box="0 0 120 71"><polygon points={sh.pts} fill={BRASS} fillOpacity={0.28} stroke={BRASS} strokeWidth={1.5} /></Pic>
+                        </div>
+                        <p className="m-0 mt-2 text-sm font-semibold sm:whitespace-nowrap">{sh.t}</p>
+                        <p className={NOTE}>{sh.s}</p>
+                    </div>
+                ))}
+            </div>
+            <p className={`${NOTE} mt-4 flex justify-between border-t border-line-strong pt-2`}><span>左端＝真っ黒</span><span>右端＝真っ白（白飛び）</span></p>
+            <p className={`${NOTE} mt-1 text-center`}>横軸＝明るさ　縦軸＝その明るさの量</p>
+        </Fig>
     );
 }
 
-/** 色温度の目盛り（目安） */
+/** 色温度の目盛り（目安）。スマホは上から下へ、広い画面は左から右へ、低い（オレンジ）→高い（青） */
 function ColorTemperature() {
-    const stops: { k: string; l: string; x: number }[] = [
-        { k: "約2000K", l: "ろうそく", x: 40 },
-        { k: "約3000K", l: "電球", x: 150 },
-        { k: "約4000K", l: "朝夕の日の光", x: 260 },
-        { k: "約5500K", l: "昼の日なた", x: 370 },
-        { k: "約6500K", l: "くもり", x: 480 },
-        { k: "約8000K", l: "日陰", x: 590 },
+    const stops: { k: string; l: string }[] = [
+        { k: "約2000K", l: "ろうそく" },
+        { k: "約3000K", l: "電球" },
+        { k: "約4000K", l: "朝夕の日の光" },
+        { k: "約5500K", l: "昼の日なた" },
+        { k: "約6500K", l: "くもり" },
+        { k: "約8000K", l: "日陰" },
     ];
     return (
-        <Frame label="光の色温度の目安。低いほどオレンジ、高いほど青っぽい" h={190}>
-            <defs>
-                <linearGradient id="kelvin" x1="0" x2="1">
-                    <stop offset="0" stopColor="#FF8A2B" />
-                    <stop offset="0.3" stopColor="#FFC27A" />
-                    <stop offset="0.55" stopColor="#FFF6EA" />
-                    <stop offset="0.8" stopColor="#CFE0FF" />
-                    <stop offset="1" stopColor="#8DB4FF" />
-                </linearGradient>
-            </defs>
-            <rect x={20} y={40} width={600} height={28} rx={14} fill="url(#kelvin)" />
-            {stops.map((s) => (
-                <g key={s.k}>
-                    <line x1={s.x} y1={68} x2={s.x} y2={82} stroke={LINE} />
-                    <T x={s.x} y={102} size={13} weight={600}>{s.k}</T>
-                    <T x={s.x} y={122} size={12} fill={DIM}>{s.l}</T>
-                </g>
-            ))}
-            <T x={20} y={28} size={12} fill={DIM} anchor="start">オレンジっぽい（低い）</T>
-            <T x={620} y={28} size={12} fill={DIM} anchor="end">青っぽい（高い）</T>
-            <T x={320} y={160} size={12} fill={BRASS}>ホワイトバランスは、この色を「白」に見えるよう打ち消す設定</T>
-        </Frame>
+        <Fig label="光の色温度の目安。低いほどオレンジ、高いほど青っぽい">
+            <p className={`${NOTE} flex justify-between`}><span>オレンジっぽい（低い）</span><span className="hidden sm:inline">青っぽい（高い）</span></p>
+            <div className="mt-2 grid grid-cols-[28px_minmax(0,1fr)] gap-x-4 sm:block">
+                <div className="rounded-full bg-[linear-gradient(to_bottom,var(--kelvin))] sm:h-7 sm:bg-[linear-gradient(to_right,var(--kelvin))]"
+                     style={{ "--kelvin": "#FF8A2B, #FFC27A 30%, #FFF6EA 55%, #CFE0FF 80%, #8DB4FF" } as React.CSSProperties} />
+                <div className="grid sm:grid-cols-6 sm:text-center">
+                    {stops.map((s) => (
+                        <p key={s.k} className="m-0 flex h-9 items-center gap-3 sm:block sm:h-auto sm:border-0 before:hidden sm:before:mx-auto sm:before:mb-1.5 sm:before:block sm:before:h-3.5 sm:before:w-px sm:before:bg-line-strong sm:before:content-['']">
+                            <span className="w-[4.5rem] text-sm font-semibold tabular-nums sm:block sm:w-auto">{s.k}</span>
+                            <span className="text-xs text-text-3 sm:block">{s.l}</span>
+                        </p>
+                    ))}
+                </div>
+            </div>
+            <p className={`${NOTE} mt-2 sm:hidden`}>青っぽい（高い）</p>
+            <p className="m-0 mt-3 text-xs text-accent sm:mt-5 sm:text-center">ホワイトバランスは、この色を「白」に見えるよう打ち消す設定</p>
+        </Fig>
     );
 }
 
@@ -210,52 +211,54 @@ function FocalAngles() {
         { mm: 85, deg: 29, c: "中望遠" },
         { mm: 200, deg: 12, c: "望遠" },
     ];
-    const ox = 230, oy = 214, len = 190;
+    const ox = 140, oy = 200, len = 190;
     return (
-        <Frame label="焦点距離と画角（フルサイズ換算の目安）。24mmは約84度、50mmは約47度、85mmは約29度、200mmは約12度" h={236}>
-            {lenses.map((l, i) => {
-                const a = (l.deg / 2) * Math.PI / 180;
-                const x1 = ox - Math.sin(a) * len, x2 = ox + Math.sin(a) * len, y = oy - Math.cos(a) * len;
-                return (
-                    <g key={l.mm}>
-                        <polygon points={`${ox},${oy} ${x1},${y} ${x2},${y}`} fill={BRASS} fillOpacity={0.07 + i * 0.02} stroke={BRASS} strokeOpacity={0.5 + i * 0.15} />
-                        <circle cx={470} cy={64 + i * 34} r={5} fill={BRASS} fillOpacity={0.4 + i * 0.2} />
-                        <T x={486} y={69 + i * 34} size={14} weight={600} anchor="start">{l.mm}mm　約{l.deg}°　{l.c}</T>
-                    </g>
-                );
-            })}
-            <circle cx={ox} cy={oy} r={7} fill={WHITE} />
-            <T x={ox} y={232} size={12} fill={DIM}>カメラ</T>
-        </Frame>
+        <Fig label="焦点距離と画角（フルサイズ換算の目安）。24mmは約84度、50mmは約47度、85mmは約29度、200mmは約12度"
+             className="grid gap-4 sm:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] sm:items-center sm:gap-10">
+            <div className="mx-auto w-full max-w-[17.5rem] sm:max-w-none">
+                <Pic box="0 0 280 210">
+                    {lenses.map((l, i) => {
+                        const a = (l.deg / 2) * Math.PI / 180;
+                        const dx = Math.sin(a) * len, y = (oy - Math.cos(a) * len).toFixed(1);
+                        return <polygon key={l.mm} points={`${ox},${oy} ${(ox - dx).toFixed(1)},${y} ${(ox + dx).toFixed(1)},${y}`} fill={BRASS} fillOpacity={0.07 + i * 0.02} stroke={BRASS} strokeOpacity={0.5 + i * 0.15} />;
+                    })}
+                    <circle cx={ox} cy={oy} r={7} fill={WHITE} />
+                </Pic>
+                <p className={`${NOTE} mt-1 text-center`}>カメラ</p>
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-1 sm:gap-y-3">
+                {lenses.map((l, i) => (
+                    <p key={l.mm} className="m-0 flex items-center gap-2 text-sm font-semibold tabular-nums sm:gap-3 sm:text-base">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" style={{ opacity: 0.4 + i * 0.2 }} />
+                        <span>{l.mm}mm　約{l.deg}°<span className="ml-2 font-normal text-text-2">{l.c}</span></span>
+                    </p>
+                ))}
+            </div>
+        </Fig>
     );
 }
 
-/** 光の向き（順光・サイド光・逆光）を上から見た図 */
+/** 光の向き（順光・サイド光・逆光）を上から見た図。カメラは下、被写体は中ほど */
 function LightDirection() {
     const items = [
-        { t: "順光", s: "後ろから当たる", sun: [150, 150] as const },
-        { t: "サイド光", s: "横から当たる", sun: [30, 70] as const },
-        { t: "逆光", s: "向こうから当たる", sun: [150, 10] as const },
+        { t: "順光", s: "後ろから当たる", sun: [170, 150] as const },
+        { t: "サイド光", s: "横から当たる", sun: [30, 72] as const },
+        { t: "逆光", s: "向こうから当たる", sun: [150, 14] as const },
     ];
     return (
-        <Frame label="光の向き。順光は被写体の正面、サイド光は横、逆光は後ろから光が当たる" h={252}>
-            {items.map((it, i) => {
-                const x0 = 12 + i * 208;
-                const [sx, sy] = it.sun;
-                const subj = { x: 100, y: 80 };
-                return (
-                    <g key={it.t} transform={`translate(${x0},14)`}>
-                        <rect x={0} y={0} width={196} height={170} rx={10} fill="none" stroke={LINE} />
-                        <circle cx={subj.x} cy={subj.y} r={16} fill={WHITE} />
-                        <circle cx={sx + 20} cy={sy + 8} r={10} fill={BRASS} />
-                        <line x1={sx + 20} y1={sy + 8} x2={subj.x} y2={subj.y} stroke={BRASS} strokeDasharray="3 4" />
-                        <rect x={86} y={134} width={28} height={22} rx={4} fill="none" stroke={WHITE} strokeWidth={1.4} />
-                        <T x={100} y={196} size={15} weight={600}>{it.t}</T>
-                        <T x={100} y={216} size={12} fill={DIM}>{it.s}</T>
-                    </g>
-                );
-            })}
-        </Frame>
+        <Fig label="光の向き。順光は被写体の正面、サイド光は横、逆光は後ろから光が当たる" className="grid gap-3 sm:grid-cols-3">
+            {items.map(({ t, s, sun: [x, y] }) => (
+                <Panel key={t} title={t} sub={s} pic={
+                    <div className={FRAME}><Pic box="0 0 196 164">
+                        <line x1={x} y1={y} x2={98} y2={72} stroke={BRASS} strokeWidth={1.5} strokeDasharray="3 4" />
+                        <circle cx={98} cy={72} r={16} fill={WHITE} />
+                        <circle cx={x} cy={y} r={10} fill={BRASS} data-sun={t} />
+                        <rect x={84} y={128} width={28} height={22} rx={4} fill="none" stroke={WHITE} strokeWidth={1.6} />
+                        <rect x={92} y={122} width={12} height={6} fill="none" stroke={WHITE} strokeWidth={1.6} />
+                    </Pic></div>
+                } />
+            ))}
+        </Fig>
     );
 }
 
@@ -266,94 +269,97 @@ function TimeOfDay() {
         { t: "午前", c: "#F6EBD5", s: "白っぽく明るい", sh: "影は短め" },
         { t: "昼", c: "#FFFFFF", s: "強く硬い光", sh: "影は真下、濃い" },
         { t: "夕方", c: "#F2B66B", s: "金色〜オレンジ", sh: "影は長い" },
-        { t: "夜", c: "#3E5A99", s: "人工光と青い空", sh: "—" },
+        { t: "夜", c: "#3E5A99", s: "人工光と青い空", sh: "" },
     ];
     return (
-        <Frame label="時間帯ごとの光の目安。朝夕は金色で影が長く、昼は強く硬い光で影が短い" h={196}>
-            {slots.map((s, i) => {
-                const x0 = 12 + i * 124;
-                return (
-                    <g key={s.t} transform={`translate(${x0},16)`}>
-                        <rect x={0} y={0} width={112} height={72} rx={10} fill={s.c} fillOpacity={0.9} />
-                        <T x={56} y={44} size={20} weight={700} fill="#111">{s.t}</T>
-                        <T x={56} y={108} size={13} weight={600}>{s.s}</T>
-                        <T x={56} y={130} size={12} fill={DIM}>{s.sh}</T>
-                    </g>
-                );
-            })}
-            <T x={320} y={186} size={12} fill={BRASS}>日の出、日の入りの前後 約1時間が「ゴールデンアワー」（季節、緯度で変わる）</T>
-        </Frame>
+        <Fig label="時間帯ごとの光の目安。朝夕は金色で影が長く、昼は強く硬い光で影が短い">
+            <div className="grid gap-2 sm:grid-cols-5 sm:gap-3">
+                {slots.map((s) => (
+                    <div key={s.t} className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-4 sm:block sm:text-center">
+                        <p className={`m-0 flex h-12 items-center justify-center rounded-lg text-base font-semibold sm:h-[72px] sm:text-xl ${s.t === "夜" ? "text-white" : "text-ink"}`} style={{ background: s.c }}>{s.t}</p>
+                        <p className="m-0 text-sm font-semibold sm:mt-3">{s.s}<span className="ml-3 text-xs font-normal text-text-3 sm:ml-0 sm:mt-1 sm:block">{s.sh}</span></p>
+                    </div>
+                ))}
+            </div>
+            <p className="m-0 mt-4 text-xs text-accent sm:text-center">日の出、日の入りの前後 約1時間が「ゴールデンアワー」（季節、緯度で変わる）</p>
+        </Fig>
     );
 }
 
-/** 手ぶれしにくい目安（焦点距離とシャッタースピード） */
-function HandheldRule() {
-    const rows = [
-        { mm: "24mm", ss: "1/30 秒", w: 40 },
-        { mm: "50mm", ss: "1/60 秒", w: 80 },
-        { mm: "100mm", ss: "1/125 秒", w: 160 },
-        { mm: "200mm", ss: "1/250 秒", w: 320 },
-    ];
+/** 横の棒の並び（長さは値に比例）。`unit` は値1あたりの幅で、スマホと広い画面で変える */
+function Bars({ rows, unit }: { rows: { name: string; value: number; text: string }[]; unit: string }) {
     return (
-        <Frame label="手持ちで手ぶれしにくいシャッタースピードの目安。焦点距離の分の1秒より速く（フルサイズ換算）" h={226}>
-            <T x={20} y={24} size={12} fill={DIM} anchor="start">焦点距離（フルサイズ換算）と、手持ちの目安シャッター（これより速く）</T>
-            {rows.map((r, i) => (
-                <g key={r.mm} transform={`translate(0,${40 + i * 44})`}>
-                    <T x={20} y={22} size={15} weight={600} anchor="start">{r.mm}</T>
-                    <rect x={110} y={6} width={r.w} height={22} rx={6} fill={BRASS} fillOpacity={0.5} />
-                    <T x={118 + r.w} y={22} size={14} anchor="start">{r.ss}</T>
-                </g>
+        <div className={`mt-3 grid gap-3 tabular-nums sm:gap-5 ${unit}`}>
+            {rows.map((r) => (
+                <p key={r.name} className="m-0 flex items-center gap-2 text-sm sm:text-base">
+                    <span className="w-[52px] shrink-0 font-semibold sm:w-20">{r.name}</span>
+                    <span className="h-5 shrink-0 rounded-md bg-accent-deep sm:h-[22px]" style={{ width: `calc(var(--u) * ${r.value})` }} data-bar={r.value} />
+                    <span>{r.text}</span>
+                </p>
             ))}
-            <T x={320} y={216} size={12} fill={DIM}>手ぶれ補正があれば数段ぶん余裕がある（効き方は機種で違う）</T>
-        </Frame>
+        </div>
     );
 }
 
+/** 手ぶれしにくい目安（焦点距離とシャッタースピード）。棒の長さは速さ（1/秒数）に比例 */
+function HandheldRule() {
+    const rows = [["24mm", 1, "1/30 秒"], ["50mm", 2, "1/60 秒"], ["100mm", 4, "1/125 秒"], ["200mm", 8, "1/250 秒"]] as const;
+    return (
+        <Fig label="手持ちで手ぶれしにくいシャッタースピードの目安。焦点距離の分の1秒より速く（フルサイズ換算）">
+            <p className={NOTE}>焦点距離（フルサイズ換算）と、手持ちの目安シャッター（これより速く）</p>
+            <Bars unit="[--u:20px] sm:[--u:40px]" rows={rows.map(([name, value, text]) => ({ name, value, text }))} />
+            <p className={`${NOTE} mt-3 sm:mt-5`}>手ぶれ補正があれば数段ぶん余裕がある（効き方は機種で違う）</p>
+        </Fig>
+    );
+}
 
 /** 同じ大きさの人物を、広角で近づく／望遠で離れて撮ったときの背景の違い */
 function PerspectiveCompression() {
-    const panel = (x: number, title: string, sub: string, mount: number, person: number, dist: string) => (
-        <g transform={`translate(${x},0)`}>
-            <rect x={0} y={24} width={290} height={150} rx={10} fill="none" stroke={LINE} />
-            <polygon points={`0,174 ${60},${174 - mount} 120,174`} fill={DIM} fillOpacity={0.35} />
-            <polygon points={`80,174 ${170},${174 - mount * 1.15} 260,174`} fill={DIM} fillOpacity={0.45} />
-            <circle cx={145} cy={174 - person - 12} r={12} fill={WHITE} />
-            <rect x={135} y={174 - person} width={20} height={person} rx={4} fill={WHITE} />
-            <T x={145} y={204} size={15} weight={600}>{title}</T>
-            <T x={145} y={224} size={12} fill={DIM}>{sub}</T>
-            <T x={145} y={244} size={12} fill={BRASS}>{dist}</T>
-        </g>
-    );
+    const items = [
+        { t: "広角（24mm）で近づく", s: "背景が小さく、遠くに見える", mount: 34, d: "人物との距離 近い" },
+        { t: "望遠（135mm）で離れる", s: "背景が大きく、迫って見える", mount: 98, d: "人物との距離 遠い" },
+    ];
     return (
-        <Frame label="同じ大きさの人物を撮るとき、広角で近づくと背景は小さく遠く、望遠で離れると背景は大きく迫って見える" h={262}>
-            {panel(20, "広角（24mm）で近づく", "背景が小さく、遠くに見える", 34, 66, "人物との距離 近い")}
-            {panel(330, "望遠（135mm）で離れる", "背景が大きく、迫って見える", 98, 66, "人物との距離 遠い")}
-        </Frame>
+        <Fig label="同じ大きさの人物を撮るとき、広角で近づくと背景は小さく遠く、望遠で離れると背景は大きく迫って見える" className="grid gap-5 text-center sm:grid-cols-2">
+            {items.map((p) => (
+                <div key={p.t}>
+                    <div className={`overflow-hidden ${FRAME}`}><Pic box="0 24 290 150">
+                        <polygon points={`0,174 60,${174 - p.mount} 120,174`} fill={DIM} fillOpacity={0.35} />
+                        <polygon points={`80,174 170,${(174 - p.mount * 1.15).toFixed(1)} 260,174`} fill={DIM} fillOpacity={0.45} />
+                        <circle cx={145} cy={96} r={12} fill={WHITE} />
+                        <rect x={135} y={108} width={20} height={66} rx={4} fill={WHITE} />
+                    </Pic></div>
+                    <p className="m-0 mt-3 text-base font-semibold">{p.t}</p>
+                    <p className={`${NOTE} mt-0.5`}>{p.s}</p>
+                    <p className="m-0 mt-0.5 text-xs text-accent">{p.d}</p>
+                </div>
+            ))}
+        </Fig>
     );
 }
 
-/** センサーの大きさ（同じ像の円の上に重ねた実寸比） */
+/** センサーの大きさ（同じ像の中心に重ねた実寸比。1mm = 12） */
 function CropFactor() {
-    const k = 12; // 1mm = 12px
     const boxes = [
-        { w: 36 * k, h: 24 * k, t: "フルサイズ 36×24mm", s: "換算 1倍", c: WHITE },
-        { w: 23.6 * k, h: 15.7 * k, t: "APS-C 23.6×15.7mm", s: "換算 約1.5倍", c: BRASS },
-        { w: 17.3 * k, h: 13 * k, t: "マイクロフォーサーズ 17.3×13mm", s: "換算 約2倍", c: "#9DB7E8" },
+        { w: 36, h: 24, t: "フルサイズ", mm: "36×24mm", s: "換算 1倍", c: WHITE },
+        { w: 23.6, h: 15.7, t: "APS-C", mm: "23.6×15.7mm", s: "換算 約1.5倍", c: BRASS },
+        { w: 17.3, h: 13, t: "マイクロフォーサーズ", mm: "17.3×13mm", s: "換算 約2倍", c: "#9DB7E8" },
     ];
-    const cx = 236, cy = 150;
     return (
-        <Frame label="センサーの大きさの比較。フルサイズが最も大きく、APS-Cは約1.5倍、マイクロフォーサーズは約2倍の換算になる" w={720} h={300}>
-            {boxes.map((b) => (
-                <rect key={b.t} x={cx - b.w / 2} y={cy - b.h / 2} width={b.w} height={b.h} fill="none" stroke={b.c} strokeWidth={2} />
-            ))}
-            {boxes.map((b, i) => (
-                <g key={b.t}>
-                    <rect x={470} y={54 + i * 68} width={14} height={14} fill="none" stroke={b.c} strokeWidth={2} />
-                    <T x={494} y={66 + i * 68} size={14} weight={600} anchor="start">{b.t}</T>
-                    <T x={494} y={86 + i * 68} size={12} fill={DIM} anchor="start">{b.s}</T>
-                </g>
-            ))}
-        </Frame>
+        <Fig label="センサーの大きさの比較。フルサイズが最も大きく、APS-Cは約1.5倍、マイクロフォーサーズは約2倍の換算になる"
+             className="grid gap-4 sm:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] sm:items-center sm:gap-8">
+            <Pic box="-218 -146 436 292">
+                {boxes.map((b) => <rect key={b.t} x={-b.w * 6} y={-b.h * 6} width={b.w * 12} height={b.h * 12} fill="none" stroke={b.c} strokeWidth={2.4} />)}
+            </Pic>
+            <div className="grid gap-3">
+                {boxes.map((b) => (
+                    <p key={b.t} className="m-0 flex gap-3 text-sm font-semibold tabular-nums">
+                        <span className="mt-0.5 h-3.5 w-3.5 shrink-0 border-2" style={{ borderColor: b.c }} />
+                        <span><span className="inline-block">{b.t}</span> <span className="inline-block">{b.mm}</span><span className="block text-xs font-normal text-text-3">{b.s}</span></span>
+                    </p>
+                ))}
+            </div>
+        </Fig>
     );
 }
 
@@ -366,18 +372,22 @@ function ToneCurve() {
         { t: "黒を持ち上げ", s: "しっとり、淡い", d: "M0,78 L100,0" },
     ];
     return (
-        <Frame label="トーンカーブの形。S字はメリハリが出て、逆S字はやわらかく、黒を持ち上げるとしっとり淡くなる" h={226}>
-            {panels.map((p, i) => (
-                <g key={p.t} transform={`translate(${24 + i * 154},18)`}>
-                    <rect x={0} y={0} width={110} height={110} fill="none" stroke={LINE} />
-                    <line x1={0} y1={110} x2={110} y2={0} stroke={LINE} strokeDasharray="3 4" />
-                    <g transform="translate(5,5) scale(1,1)"><svg x={0} y={0} width={100} height={100} viewBox="0 0 100 100"><path d={p.d} fill="none" stroke={BRASS} strokeWidth={2.4} /></svg></g>
-                    <T x={55} y={140} size={14} weight={600}>{p.t}</T>
-                    <T x={55} y={160} size={12} fill={DIM}>{p.s}</T>
-                </g>
-            ))}
-            <T x={320} y={208} size={12} fill={DIM}>横＝もとの明るさ（左が暗い、右が明るい）　縦＝仕上がりの明るさ</T>
-        </Frame>
+        <Fig label="トーンカーブの形。S字はメリハリが出て、逆S字はやわらかく、黒を持ち上げるとしっとり淡くなる">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-5 text-center sm:grid-cols-4">
+                {panels.map((p) => (
+                    <div key={p.t}>
+                        <Pic box="-2 -2 104 104" className="mx-auto max-w-[8rem]">
+                            <rect width={100} height={100} fill="none" stroke={LINE} />
+                            <line x1={0} y1={100} x2={100} y2={0} stroke={LINE} strokeDasharray="3 4" />
+                            <path d={p.d} fill="none" stroke={BRASS} strokeWidth={2.2} />
+                        </Pic>
+                        <p className="m-0 mt-2 text-sm font-semibold">{p.t}</p>
+                        <p className={NOTE}>{p.s}</p>
+                    </div>
+                ))}
+            </div>
+            <p className={`${NOTE} mt-4 sm:text-center`}><span className="inline-block">横＝もとの明るさ（左が暗い、右が明るい）</span>　<span className="inline-block">縦＝仕上がりの明るさ</span></p>
+        </Fig>
     );
 }
 
@@ -385,67 +395,69 @@ function ToneCurve() {
 function DevelopOrder() {
     const steps = ["選ぶ", "切り抜き、傾き", "色（WB）", "明るさ、コントラスト", "部分補正", "細部（シャープ、ノイズ）", "書き出し"];
     return (
-        <Frame label="現像の順番。選ぶ、切り抜きと傾き、色、明るさとコントラスト、部分補正、細部、書き出し" h={196}>
-            {steps.map((s, i) => {
-                const col = i % 4, row = Math.floor(i / 4);
-                const x = 20 + col * 154, y = 22 + row * 84;
-                return (
-                    <g key={s}>
-                        <rect x={x} y={y} width={138} height={60} rx={10} fill="none" stroke={i === steps.length - 1 ? BRASS : LINE} />
-                        <T x={x + 14} y={y + 24} size={12} fill={BRASS} anchor="start">{i + 1}</T>
-                        <T x={x + 69} y={y + 44} size={13} weight={600}>{s}</T>
-                    </g>
-                );
-            })}
-            <T x={320} y={186} size={12} fill={DIM}>大きな直しから、細かい直しへ（目安）</T>
-        </Frame>
+        <Fig label="現像の順番。選ぶ、切り抜きと傾き、色、明るさとコントラスト、部分補正、細部、書き出し">
+            <div className="grid gap-1.5 sm:grid-cols-4 sm:gap-3">
+                {steps.map((s, i) => (
+                    <p key={s} className={`m-0 flex min-h-10 items-center gap-3 rounded-lg px-3.5 text-sm font-semibold ring-1 ring-inset sm:min-h-16 sm:items-start sm:gap-2 sm:py-2.5 ${i === steps.length - 1 ? "ring-accent" : "ring-line-strong"}`}>
+                        <span className="text-xs leading-[18px] tabular-nums text-accent">{i + 1}</span>{s}
+                    </p>
+                ))}
+            </div>
+            <p className={`${NOTE} mt-3 sm:text-center`}>大きな直しから、細かい直しへ（目安）</p>
+        </Fig>
     );
 }
 
 /** フラッシュの直当てとバウンス */
 function FlashBounce() {
+    const flash = <rect x={10} y={76} width={22} height={28} rx={4} fill="none" stroke={WHITE} strokeWidth={1.6} />;
+    const floor = <line x1={0} y1={126} x2={270} y2={126} stroke={LINE} strokeWidth={1.4} />;
     return (
-        <Frame label="フラッシュの直当てとバウンス。直当ては硬い影、天井や壁に当てるバウンスは光が広がってやわらかい" h={236}>
-            <g transform="translate(10,0)">
-                <T x={150} y={24} size={15} weight={600}>直当て</T>
-                <line x1={20} y1={170} x2={290} y2={170} stroke={LINE} />
-                <circle cx={150} cy={140} r={14} fill={WHITE} />
-                <rect x={30} y={120} width={22} height={28} rx={4} fill="none" stroke={WHITE} strokeWidth={1.4} />
-                <line x1={52} y1={132} x2={134} y2={138} stroke={BRASS} strokeWidth={2} />
-                <ellipse cx={186} cy={165} rx={26} ry={5} fill={WHITE} fillOpacity={0.35} />
-                <T x={150} y={198} size={12} fill={DIM}>光が正面から一方向</T>
-                <T x={150} y={218} size={12} fill={BRASS}>影が硬く、背後にくっきり出る</T>
-            </g>
-            <g transform="translate(330,0)">
-                <T x={150} y={24} size={15} weight={600}>バウンス（天井、壁に当てる）</T>
-                <line x1={20} y1={50} x2={290} y2={50} stroke={WHITE} strokeWidth={2} />
-                <line x1={20} y1={170} x2={290} y2={170} stroke={LINE} />
-                <circle cx={150} cy={140} r={14} fill={WHITE} />
-                <rect x={30} y={120} width={22} height={28} rx={4} fill="none" stroke={WHITE} strokeWidth={1.4} />
-                <line x1={52} y1={120} x2={110} y2={52} stroke={BRASS} strokeWidth={2} />
-                <line x1={110} y1={52} x2={140} y2={126} stroke={BRASS} strokeWidth={2} strokeDasharray="4 3" />
-                <line x1={110} y1={52} x2={170} y2={124} stroke={BRASS} strokeWidth={2} strokeDasharray="4 3" />
-                <T x={150} y={198} size={12} fill={DIM}>光が広い面で反射してから当たる</T>
-                <T x={150} y={218} size={12} fill={BRASS}>影がやわらかい（天井が白いとき）</T>
-            </g>
-            <line x1={320} y1={16} x2={320} y2={226} stroke={LINE} />
-        </Frame>
+        <Fig label="フラッシュの直当てとバウンス。直当ては硬い影、天井や壁に当てるバウンスは光が広がってやわらかい" className="grid gap-6 text-center sm:grid-cols-2 sm:gap-10">
+            <div>
+                <p className="m-0 mb-2 text-base font-semibold">直当て</p>
+                <Pic box="0 0 270 130">
+                    {floor}{flash}
+                    <ellipse cx={166} cy={121} rx={26} ry={5} fill={WHITE} fillOpacity={0.35} />
+                    <circle cx={130} cy={96} r={14} fill={WHITE} />
+                    <line x1={32} y1={88} x2={114} y2={94} stroke={BRASS} strokeWidth={2} />
+                </Pic>
+                <p className={`${NOTE} mt-2`}>光が正面から一方向</p>
+                <p className="m-0 mt-0.5 text-xs text-accent">影が硬く、背後にくっきり出る</p>
+            </div>
+            <div>
+                <p className="m-0 mb-2 text-base font-semibold">バウンス（天井、壁に当てる）</p>
+                <Pic box="0 0 270 130">
+                    <line x1={0} y1={6} x2={270} y2={6} stroke={WHITE} strokeWidth={2} />
+                    {floor}{flash}
+                    <circle cx={130} cy={96} r={14} fill={WHITE} />
+                    <line x1={32} y1={76} x2={90} y2={8} stroke={BRASS} strokeWidth={2} />
+                    <path d="M90,8 L120,82 M90,8 L150,80" stroke={BRASS} strokeWidth={2} strokeDasharray="4 3" />
+                </Pic>
+                <p className={`${NOTE} mt-2`}>光が広い面で反射してから当たる</p>
+                <p className="m-0 mt-0.5 text-xs text-accent">影がやわらかい（天井が白いとき）</p>
+            </div>
+        </Fig>
     );
 }
 
 /** 青空を絞って撮ると、センサーのゴミが点で写る */
 function SensorDustTest() {
-    const dots = [[120, 80], [210, 112], [330, 70], [420, 130], [500, 92], [260, 150]];
+    const dots = [[96, 58], [186, 90], [306, 48], [396, 108], [350, 136]];
     return (
-        <Frame label="センサーのゴミの見つけ方。F11以上に絞って青空や白い壁を撮ると、ゴミが暗い点として写る" h={236}>
-            <rect x={24} y={22} width={440} height={170} rx={10} fill="#8DB4FF" fillOpacity={0.5} />
-            {dots.slice(0, 5).map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={4} fill="#0E0E0F" fillOpacity={0.75} />)}
-            <T x={244} y={214} size={12} fill={DIM}>絞り F11〜F16、ピントはぼかす、無地の明るい面で撮る</T>
-            <text x={490} y={64} fontSize={13} fill={WHITE} fontWeight={600}>写真の中の暗い点</text>
-            <text x={490} y={86} fontSize={12} fill={DIM}>＝ゴミが写った所</text>
-            <text x={490} y={116} fontSize={12} fill={BRASS}>同じ位置に出るなら</text>
-            <text x={490} y={134} fontSize={12} fill={BRASS}>センサー側のゴミ</text>
-        </Frame>
+        <Fig label="センサーのゴミの見つけ方。F11以上に絞って青空や白い壁を撮ると、ゴミが暗い点として写る" className="grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] sm:items-start sm:gap-6">
+            <div>
+                <Pic box="0 0 440 170">
+                    <rect width={440} height={170} rx={12} fill="#8DB4FF" fillOpacity={0.5} />
+                    {dots.map(([x, y]) => <circle key={x} cx={x} cy={y} r={4.5} fill="#0E0E0F" fillOpacity={0.75} />)}
+                </Pic>
+                <p className={`${NOTE} mt-2 sm:text-center`}>絞り F11〜F16、ピントはぼかす、無地の明るい面で撮る</p>
+            </div>
+            <div className="sm:pt-6">
+                <p className="m-0 text-sm font-semibold">写真の中の暗い点<span className="text-xs font-normal text-text-3 sm:block">＝ゴミが写った所</span></p>
+                <p className="m-0 mt-1 text-xs text-accent sm:mt-3">同じ位置に出るならセンサー側のゴミ</p>
+            </div>
+        </Fig>
     );
 }
 
@@ -457,45 +469,36 @@ function Backup321() {
         { t: "別の場所のコピー", s: "クラウドや、別の家に置く", n: "3つ目" },
     ];
     return (
-        <Frame label="バックアップの3-2-1。コピーを3つ、2種類の媒体に、1つは別の場所に置く" h={196}>
-            {boxes.map((b, i) => (
-                <g key={b.t} transform={`translate(${20 + i * 208},24)`}>
-                    <rect x={0} y={0} width={192} height={96} rx={12} fill="none" stroke={i === 2 ? BRASS : LINE} />
-                    <T x={96} y={30} size={12} fill={BRASS}>{b.n}</T>
-                    <T x={96} y={56} size={15} weight={600}>{b.t}</T>
-                    <T x={96} y={78} size={11} fill={DIM}>{b.s}</T>
-                </g>
-            ))}
-            <T x={320} y={150} size={14} weight={600}>3つのコピー、2種類の媒体、1つは別の場所</T>
-            <T x={320} y={172} size={12} fill={DIM}>火事、盗難、故障が、1か所で全部のコピーを失わせないための考え方</T>
-        </Frame>
+        <Fig label="バックアップの3-2-1。コピーを3つ、2種類の媒体に、1つは別の場所に置く">
+            <div className="grid gap-2 sm:grid-cols-3 sm:gap-4">
+                {boxes.map((b, i) => (
+                    <div key={b.t} className={`grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 rounded-lg px-4 py-3 ring-1 ring-inset sm:block sm:text-center sm:px-3 sm:py-4 ${i === 2 ? "ring-accent" : "ring-line-strong"}`}>
+                        <p className="m-0 text-xs text-accent">{b.n}</p>
+                        <div>
+                            <p className="m-0 text-base font-semibold sm:mt-2">{b.t}</p>
+                            <p className={`${NOTE} mt-0.5`}>{b.s}</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+            <p className="m-0 mt-4 text-sm font-semibold sm:text-center">3つのコピー、2種類の媒体、1つは別の場所</p>
+            <p className={`${NOTE} mt-1 sm:text-center`}>火事、盗難、故障が、1か所で全部のコピーを失わせないための考え方</p>
+        </Fig>
     );
 }
 
-/** 星が点で写るシャッター秒数の目安（500 ルール） */
+/** 星が点で写るシャッター秒数の目安（500 ÷ 焦点距離）。棒の長さは秒数に比例 */
 function StarTrailRule() {
-    const rows = [
-        { mm: "14mm", s: 35, t: "約35秒" },
-        { mm: "24mm", s: 20, t: "約20秒" },
-        { mm: "35mm", s: 14, t: "約14秒" },
-        { mm: "50mm", s: 10, t: "約10秒" },
-    ];
     return (
-        <Frame label="星を点で写すシャッター秒数の目安（500ルール）。焦点距離が長いほど短くする" h={236}>
-            <T x={20} y={22} size={12} fill={DIM} anchor="start">フルサイズ換算の焦点距離と、星が点で写りやすい秒数の目安（500 ÷ 焦点距離）</T>
-            {rows.map((r, i) => (
-                <g key={r.mm} transform={`translate(0,${40 + i * 40})`}>
-                    <T x={20} y={22} size={15} weight={600} anchor="start">{r.mm}</T>
-                    <rect x={100} y={6} width={r.s * 12} height={22} rx={6} fill={BRASS} fillOpacity={0.5} />
-                    <T x={108 + r.s * 12} y={22} size={14} anchor="start">{r.t}</T>
-                </g>
-            ))}
-            <T x={320} y={226} size={12} fill={DIM}>高画素のカメラでは、これより短めにすると星が点になりやすい（機種で違う）</T>
-        </Frame>
+        <Fig label="星を点で写すシャッター秒数の目安（500ルール）。焦点距離が長いほど短くする">
+            <p className={NOTE}>フルサイズ換算の焦点距離と、星が点で写りやすい秒数の目安（500 ÷ 焦点距離）</p>
+            <Bars unit="[--u:5px] sm:[--u:12px]" rows={([[14, 35], [24, 20], [35, 14], [50, 10]] as const).map(([mm, s]) => ({ name: `${mm}mm`, value: s, text: `約${s}秒` }))} />
+            <p className={`${NOTE} mt-3 sm:mt-5`}>高画素のカメラでは、これより短めにすると星が点になりやすい（機種で違う）</p>
+        </Fig>
     );
 }
 
-/** 料理を撮る角度 */
+/** 料理を撮る角度。皿は真上から見ると丸く、角度が付くほどつぶれ、真横では線になる */
 function ShootingAngle() {
     const items = [
         { t: "真上", s: "皿の模様、盛りつけの全体", ex: "ピザ、弁当、テーブル全体", k: 0 },
@@ -503,22 +506,19 @@ function ShootingAngle() {
         { t: "真横", s: "高さ、層を見せる", ex: "ハンバーガー、パフェ、ケーキ", k: 90 },
     ];
     return (
-        <Frame label="料理を撮る角度。真上は皿全体、斜め45度は立体感、真横は高さや層を見せる" h={232}>
-            {items.map((it, i) => {
-                const x0 = 12 + i * 208;
+        <Fig label="料理を撮る角度。真上は皿全体、斜め45度は立体感、真横は高さや層を見せる" className="grid gap-3 sm:grid-cols-3">
+            {items.map((it) => {
                 const a = (it.k * Math.PI) / 180;
                 return (
-                    <g key={it.t} transform={`translate(${x0},14)`}>
-                        <rect x={0} y={0} width={196} height={110} rx={10} fill="none" stroke={LINE} />
-                        <ellipse cx={98} cy={74} rx={50} ry={Math.max(8, 30 * Math.cos(a))} fill={WHITE} fillOpacity={0.12} stroke={WHITE} />
-                        <circle cx={98} cy={74 - Math.max(0, 14 * Math.sin(a))} r={14 - 3 * Math.sin(a)} fill={BRASS} fillOpacity={0.55} />
-                        <T x={98} y={138} size={15} weight={600}>{it.t}</T>
-                        <T x={98} y={158} size={12} fill={DIM}>{it.s}</T>
-                        <T x={98} y={178} size={12} fill={BRASS}>{it.ex}</T>
-                    </g>
+                    <Panel key={it.t} title={it.t} sub={it.s} brass={it.ex} pic={
+                        <div className={FRAME}><Pic box="0 0 196 110">
+                            <ellipse cx={98} cy={55 + 15 * Math.sin(a)} rx={42} ry={Math.max(3, 42 * Math.cos(a)).toFixed(1)} fill={WHITE} fillOpacity={0.12} stroke={WHITE} strokeWidth={1.4} data-plate={it.k} />
+                            <ellipse cx={98} cy={(55 - 3 * Math.sin(a)).toFixed(1)} rx={20} ry={(20 - 5 * Math.sin(a)).toFixed(1)} fill={BRASS} fillOpacity={0.55} />
+                        </Pic></div>
+                    } />
                 );
             })}
-        </Frame>
+        </Fig>
     );
 }
 
@@ -530,16 +530,18 @@ function ExposureCompensationSnow() {
         { t: "＋1.3", s: "白に近い（目安）", c: "#F3F3F3" },
     ];
     return (
-        <Frame label="雪や白い壁は、露出補正が0だとグレーに写りやすい。プラスにすると白に近づく" h={224}>
-            {items.map((it, i) => (
-                <g key={it.t} transform={`translate(${24 + i * 204},20)`}>
-                    <rect x={0} y={0} width={188} height={100} rx={10} fill={it.c} />
-                    <T x={94} y={138} size={15} weight={600}>{it.t}</T>
-                    <T x={94} y={158} size={12} fill={DIM}>{it.s}</T>
-                </g>
-            ))}
-            <T x={320} y={208} size={12} fill={BRASS}>カメラは「画面全体が平均的な明るさ」になるよう決めるので、白一色を暗く写しがち</T>
-        </Frame>
+        <Fig label="雪や白い壁は、露出補正が0だとグレーに写りやすい。プラスにすると白に近づく">
+            <div className="grid grid-cols-3 gap-2 text-center sm:gap-4">
+                {items.map((it) => (
+                    <div key={it.t}>
+                        <div className="h-[72px] rounded-lg sm:h-[104px]" style={{ background: it.c }} data-gray={it.c} />
+                        <p className="m-0 mt-2 text-base font-semibold">{it.t}</p>
+                        <p className={NOTE}>{it.s}</p>
+                    </div>
+                ))}
+            </div>
+            <p className="m-0 mt-4 text-xs text-accent sm:text-center">カメラは「画面全体が平均的な明るさ」になるよう決めるので、白一色を暗く写しがち</p>
+        </Fig>
     );
 }
 
@@ -567,14 +569,11 @@ const DIAGRAMS: Record<DiagramId, () => React.ReactElement> = {
 };
 
 export function Diagram({ id, caption }: { id: DiagramId; caption: string }) {
-    const Fig = DIAGRAMS[id];
+    const Body = DIAGRAMS[id];
     return (
-        <figure className="m-0 mt-6 rounded-2xl bg-surface ring-1 ring-line p-4 sm:p-5" data-testid="learn-diagram">
-            {/* 電話の幅では図の字が小さくなるので、図は 560 の幅を保って横に動かせる（頁は横に動かさない） */}
-            <div className="overflow-x-auto -mx-1 px-1" role="group" aria-label="図（横に動かせます）" tabIndex={0}>
-                <div style={{ minWidth: 560 }}><Fig /></div>
-            </div>
-            <figcaption className="mt-3 text-text-2" style={{ fontSize: "13px", lineHeight: "20px" }}>{caption}</figcaption>
+        <figure className="m-0 mt-6 rounded-2xl bg-surface p-4 ring-1 ring-inset ring-line lg:px-6 lg:py-5" data-testid="learn-diagram">
+            <Body />
+            <figcaption className="mt-4 border-t border-line pt-3 text-[13px] leading-5 text-text-2">{caption}</figcaption>
         </figure>
     );
 }

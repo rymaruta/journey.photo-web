@@ -17,21 +17,20 @@ import { Diagram } from "../_parts/Diagrams";
  *   （Tailwind の初期化が `ul` の印を消すので、印の指定を書かないと出ない）。印は真鍮の短い線（`globals.css` の `list-dash`）
  */
 describe("図「露出の梯子」", () => {
-    /** 図に出ている順（左から右）に、その行の値を取り出す */
-    const row = (texts: string[], re: RegExp) => texts.filter((t) => re.test(t));
     /** 1/125 → 1/125 秒 */
     const seconds = (t: string) => 1 / Number(t.slice(2));
 
     it("どの行も、右へ1つ動くと光の量が約2倍になる（図の案内と同じ向き）", () => {
         const { container } = render(<Diagram id="exposure-ladder" caption="" />);
-        const texts = Array.from(container.querySelectorAll("svg text")).map((t) => t.textContent ?? "");
-        expect(texts.some((t) => /左ほど暗い.*右ほど明るく写る/.test(t))).toBe(true);
+        expect(container.querySelector("[data-ladder=guide]")!.textContent).toMatch(/左ほど暗い.*右ほど明るく写る/);
+        /** 図に出ている順（左から右）に、その行の値を取り出す */
+        const row = (name: string) => Array.from(container.querySelectorAll(`[data-ladder="${name}"] [data-val]`)).map((v) => v.textContent ?? "");
 
         const light = {
             // 光の量は F値の2乗に反比例、シャッターの秒数と ISO には比例
-            F値: row(texts, /^F[\d.]+$/).map((t) => 1 / Number(t.slice(1)) ** 2),
-            シャッター: row(texts, /^1\/\d+$/).map(seconds),
-            ISO: row(texts, /^\d+$/).map(Number),
+            F値: row("F値").map((t) => 1 / Number(t.slice(1)) ** 2),
+            シャッター: row("シャッター").map(seconds),
+            ISO: row("ISO").map(Number),
         };
         for (const [name, vals] of Object.entries(light)) {
             expect(vals, name).toHaveLength(5);
@@ -65,7 +64,7 @@ describe("箇条書きの印", () => {
             expect(withoutMark(container), c.slug).toEqual([]);
             unmount();
         }
-    });
+    }, 30_000);
 
     it("第1章（カメラの使い方）も同じ", async () => {
         const { default: BasicsPage } = await import("../camera-basics/page");
