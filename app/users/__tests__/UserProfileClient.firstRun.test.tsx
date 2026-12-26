@@ -138,9 +138,10 @@ describe("公開一覧の取得が HTTP で失敗したとき", () => {
         ).toContain(PHOTOS_ERROR));
     });
 
-    it("失敗しても画面は進む（空の案内は出す・黙って固まらない）", async () => {
+    it("失敗しても画面は進む（骨組みのまま固まらない。「まだ写真がありません」とも言わない）", async () => {
         mockPublicFetch.mockResolvedValue({ ok: false, status: 503, json: async () => [] });
         render(<UserProfileClient userId={OWNER} />);
-        await waitFor(() => expect(screen.getByText(EMPTY)).toBeInTheDocument());
+        expect(await screen.findByTestId("profile-posts-unavailable")).toBeInTheDocument();
+        expect(screen.queryByText(EMPTY)).toBeNull();
     });
 });

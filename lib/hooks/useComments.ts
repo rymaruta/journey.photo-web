@@ -164,7 +164,8 @@ export function useComments(photoId: string, isAuthenticated: boolean, initialCo
             });
             if (!res.ok) {
                 const { readApiError } = await import("../utils/api");
-                return { status: "error", message: await readApiError(res, "投稿に失敗しました") };
+                // サーバーが理由を言わなかった回は渡さない（「書いた文は残っている」は画面が言う）
+                return { status: "error", message: (await readApiError(res, "")) || undefined };
             }
             const data = await res.json() as { comment?: CommentItem };
             if (data.comment) {

@@ -308,7 +308,7 @@ describe("useComments: 断られた理由", () => {
         expect(r?.message).toBe("同じ写真へのコメントは10件までです");
     });
 
-    it("文言が無ければ既定文にする", async () => {
+    it("文言が無ければ渡さない（既定の文は画面が言う）", async () => {
         const result = await mounted();
         mockUserFetch.mockResolvedValue({
             ok: false, status: 500, json: async () => { throw new Error("not json"); },
@@ -316,7 +316,7 @@ describe("useComments: 断られた理由", () => {
 
         let r: Awaited<ReturnType<typeof result.current.add>> | undefined;
         await act(async () => { r = await result.current.add("こんにちは"); });
-        expect(r?.message).toBe("投稿に失敗しました");
+        expect(r?.message).toBeUndefined();
     });
 
     it("通信そのものが落ちたら、前回の理由を引きずらない", async () => {

@@ -132,9 +132,11 @@ export default function BadgesPage() {
                     {profile.state === "loading" ? (
                         <p className="text-[13px] text-white/60" role="status">{en ? "Loading…" : "読み込み中…"}</p>
                     ) : profile.state === "failed" || !pickerProfile ? (
-                        <ErrorState compact locale={en ? "en" : "ja"}
-                                    title={en ? "Couldn't load your profile" : "プロフィールを読み込めませんでした"}
-                                    onRetry={() => { setProfile({ state: "loading" }); void loadProfile(); }} />
+                        <div role="alert">
+                            <ErrorState compact locale={en ? "en" : "ja"}
+                                        title={en ? "Couldn't load your profile" : "プロフィールを読み込めませんでした"}
+                                        onRetry={() => { setProfile({ state: "loading" }); void loadProfile(); }} />
+                        </div>
                     ) : (
                         <button
                             ref={openerRef}
@@ -182,10 +184,12 @@ export default function BadgesPage() {
                     {shelf.state === "loading" ? (
                         <p className="text-[13px] text-white/60" role="status">{en ? "Loading…" : "読み込み中…"}</p>
                     ) : shelf.state === "failed" ? (
-                        <ErrorState locale={en ? "en" : "ja"}
-                                    title={en ? "Couldn't load your medals" : "メダルを読み込めませんでした"}
-                                    safe={en ? "The medals you earned haven't been removed." : "手に入れたメダルが消えたわけではありません。"}
-                                    onRetry={() => { setShelf({ state: "loading" }); void loadShelf(); }} />
+                        <div role="alert">
+                            <ErrorState locale={en ? "en" : "ja"}
+                                        title={en ? "Couldn't load your medals" : "メダルを読み込めませんでした"}
+                                        safe={en ? "The medals you earned haven't been removed." : "手に入れたメダルが消えたわけではありません。"}
+                                        onRetry={() => { setShelf({ state: "loading" }); void loadShelf(); }} />
+                        </div>
                     ) : (
                         <>
                             {ownedCount === 0 && (

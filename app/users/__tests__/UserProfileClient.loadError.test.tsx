@@ -135,6 +135,17 @@ describe("プロフィールの取得失敗", () => {
         expect(screen.queryByTestId("profile-load-error")).toBeNull();
     });
 
+    // 控えの無い `/users?id=` で全部読めなかった回に「前に見た分を出しています」「まだ写真がありません」と言っていた
+    it("何も読めなかった回は、出している・写真が無い、のどちらも言わない", async () => {
+        mockUserPublicFetch.mockRejectedValue(new Error("network"));
+        mockPublicFetch.mockRejectedValue(new Error("network"));
+        render(<UserProfileClient userId={ME} />);
+        const band = await screen.findByTestId("profile-load-error");
+        expect(band.textContent).not.toContain("出しています");
+        expect(await screen.findByTestId("profile-posts-unavailable")).toBeInTheDocument();
+        expect(screen.queryByTestId("profile-posts-empty")).toBeNull();
+    });
+
     it("成功時は何も出さない", async () => {
         render(<UserProfileClient userId={ME} />);
         await waitFor(() => expect(mockUserPublicFetch).toHaveBeenCalled());

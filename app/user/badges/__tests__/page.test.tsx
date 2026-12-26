@@ -186,14 +186,14 @@ describe("自分の棚", () => {
     it("読み込みに失敗したら棚だけ失敗と出す（名前の横は使える）", async () => {
         serve({ userId: "me", badges: BADGES }, { badges: "fail" });
         render(<BadgesPage />);
-        expect(await screen.findByText(/メダルを読み込めませんでした/)).toBeInTheDocument();
+        expect((await screen.findByText(/メダルを読み込めませんでした/)).closest('[role="alert"]'), "読み上げに伝わらない").not.toBeNull();
         expect(screen.getByTestId("name-side-open")).toBeInTheDocument();
     });
 
     it("プロフィールが読めなければ名前の横だけ失敗と出す", async () => {
         serve({}, { profile: "fail" });
         render(<BadgesPage />);
-        expect(await screen.findByText(/プロフィールを読み込めませんでした/)).toBeInTheDocument();
+        expect((await screen.findByText(/プロフィールを読み込めませんでした/)).closest('[role="alert"]'), "読み上げに伝わらない").not.toBeNull();
         expect(await screen.findByTestId("medal-shelf")).toBeInTheDocument();
     });
 });

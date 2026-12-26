@@ -656,6 +656,11 @@ describe("すべての端末からログアウトの失敗を日本語にする"
         expect(globalSignOutErrorMessage("LimitExceededException")).toContain("しばらく待って");
         expect(globalSignOutErrorMessage("TooManyRequestsException")).toContain("しばらく待って");
         expect(globalSignOutErrorMessage("NetworkError")).toContain("通信できませんでした");
+        // 何も入力しない操作なので、圏外でも「入れた内容は残っています」と言わない
+        const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        expect(globalSignOutErrorMessage("NetworkError")).toContain("電波が届いていません");
+        expect(globalSignOutErrorMessage("NetworkError")).not.toContain("入れた内容");
+        onLine.mockRestore();
     });
 
     it("知らない種別は素のメッセージを通す（既定文で握り潰さない）", () => {

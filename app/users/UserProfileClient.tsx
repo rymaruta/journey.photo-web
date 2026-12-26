@@ -1255,7 +1255,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         // 自分の一覧だけは、出ていない物があると言わないと「消えた」と読める
                         note={loadError === "ownPhotos"
                             ? (locale === "en" ? "Drafts and private photos aren't shown" : "下書きと非公開の写真は出ていません")
-                            : undefined}
+                            // 何も出ていないのに「出しています」と言わない（`/users?id=` は控えが無い）
+                            : postCount === 0 ? (locale === "en" ? "Check your connection and try again" : "通信を確かめて、もう一度お試しください")
+                                : (locale === "en" ? "Showing what loaded before" : "前に読めた分を出しています")}
                         onRetry={() => setReloadKey((k) => k + 1)}
                     />
                 </div>
@@ -1811,7 +1813,11 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     // 空の案内が一瞬出る）
                     // 待っている間は格子と同じ形の灰の骨組み（0.3 秒より早く届けば何も出さない）。
                     // 空は共通の形（`StateViews`・iOS の `EmptyState`）
-                    postCount === 0 ? (photosResolved ? (
+                    postCount === 0 ? (photosResolved ? loadError ? (
+                        // 読めなかった回に「まだ写真がありません」と言わない（読み直しは上の帯にある）
+                        <EmptyState compact className="text-center" testId="profile-posts-unavailable"
+                                    message={locale === "en" ? "Photos can't be shown right now." : "今は写真を表示できません。"} />
+                    ) : (
                         <EmptyState
                             icon={PhotoStackIcon}
                             title={locale === "en" ? "No photos yet" : "まだ写真がありません"}

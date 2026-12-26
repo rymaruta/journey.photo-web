@@ -129,6 +129,8 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
 
     const [sendError, setSendError] = useState<string | null>(null);
     const submit = async () => {
+        // 送っている間の Ctrl/Cmd+Enter で「できませんでした」を出さない（1回目は届いている）
+        if (pending) return;
         setSendError(null);
         const r = await add(text, replyingTo?.id);
         if (r.status === "ok") {

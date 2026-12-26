@@ -102,6 +102,24 @@ describe("CommentSection: 断られた理由の表示", () => {
         expect(screen.getByTestId("comment-send-error").textContent).not.toContain("10件まで");
     });
 
+    it("サーバーが理由を言わない失敗でも、書いた文が残っていることを言う", async () => {
+        mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({ message: "Internal Server Error" }) });
+        await typeAndSend("きれい");
+        expect((await screen.findByTestId("comment-send-error")).textContent).toBe("コメントできませんでした。書いた文は残っています。");
+    });
+
+    // 送っている間にもう一度 Ctrl+Enter を押すと、1回目は届いているのに「できませんでした」が残っていた
+    it("送っている間の Ctrl+Enter で失敗を出さない", async () => {
+        let done!: (v: unknown) => void;
+        mockUserFetch.mockImplementation(() => new Promise((r) => { done = r; }));
+        await typeAndSend("いいね");
+        fireEvent.keyDown(screen.getByPlaceholderText("コメントを追加…"), { key: "Enter", ctrlKey: true });
+        await waitFor(() => expect(done).toBeTruthy());
+        done({ ok: true, json: async () => ({ comment: { id: "c1", uid: "me", name: "私", text: "いいね", t: "2026-08-20T00:00:00Z" } }) });
+        await waitFor(() => expect((screen.getByPlaceholderText("コメントを追加…") as HTMLTextAreaElement).value).toBe(""));
+        expect(screen.queryByTestId("comment-send-error")).toBeNull();
+    });
+
     it("通ったらトーストは出さず、入力欄を空にする", async () => {
         mockUserFetch.mockResolvedValue({
             ok: true,

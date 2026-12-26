@@ -786,7 +786,7 @@ export async function signOutEverywhere(): Promise<{ success: boolean; error?: s
             cognitoUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
                 if (err || !session || !session.isValid()) {
                     if (isUnreachable(err)) {
-                        resolve({ success: false, error: connectionMessage(false, "filled") });
+                        resolve({ success: false, error: connectionMessage() });
                         return;
                     }
                     resolve({ success: false, error: "セッションが無効です。再度ログインしてください" });
@@ -826,7 +826,7 @@ export function globalSignOutErrorMessage(name: string, err?: unknown): string {
         case "TooManyRequestsException":
             return "試行回数が多すぎます。しばらく待ってからもう一度お試しください";
         case "NetworkError":
-            return connectionMessage(false, "filled");
+            return connectionMessage();
         default:
             return (err as { message?: string } | undefined)?.message || "すべての端末からログアウトできませんでした";
     }
