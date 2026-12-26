@@ -93,7 +93,7 @@ describe("写真ページ: ハイドレーション前は隠さない", () => {
         try {
             render(<PhotoPageClient photoId="p1" initialPhoto={base} />);
             fireEvent.error(mainImage());
-            expect(screen.getByText("画像を読み込めません")).toBeInTheDocument();
+            expect(screen.getByText("写真を読み込めませんでした")).toBeInTheDocument();
         } finally { restore(); }
     });
 
@@ -165,7 +165,7 @@ describe("写真ページ: ハイドレーション由来の本体はブラウ�
             const { host, errors, cleanup } = await hydrate();
             try {
                 expect(errors).toEqual([]);
-                expect(host.textContent).toContain("画像を読み込めません");
+                expect(host.textContent).toContain("写真を読み込めませんでした");
                 expect(host.querySelector('img[alt="写真"]')).toBeNull();
             } finally { await cleanup(); }
         } finally { restore(); }

@@ -5,7 +5,7 @@ import type { Photo } from "@/lib/data/photos";
 
 /**
  * iOS 版にそろえた写真ページ（2026-10-21）:
- *  - スマホでは戻る・共有・「…」を写真の上のガラスの丸（44px）に重ね、上に黒のぼかし
+ *  - 戻ると「その他」は写真の上の行（2026-12-26 の板で、写真に重ねるのをやめた）
  *  - 写真を押すと全画面（`PhotoViewer`）。Esc で閉じ、開いたボタンへ戻る
  *  - 全画面で2回叩くといいね（いいね済みは消さない）
  *  - 撮影日時は表示しない（iOS PhotoDetailView と一致）
@@ -133,35 +133,23 @@ describe("写真ページ: 撮影者の表示（iOS authorRow との整合）", 
     });
 });
 
-// 2026-10-31 束 1 P1: iOS は写真の上に戻る・「…」の2つだけ（共有は「…」の中と操作の段へ）。共通の `GLASS_BTN`。
-// スマホではサイトの見出しを外し、写真を画面の上端から（`data-chromeless-phone`・globals.css）
-describe("写真ページ: 写真の上の戻る・「…」（A1・束 1 P1）", () => {
-    it("2つとも上の列にあり、当たりは 44px・写真の上ではガラスの丸（黒 55%＋ぼかし）。共有の丸は置かない", async () => {
+// 2026-12-26 の板 Photo_detail の2: 写真の上に何も重ねない。スマホでもサイトの帯を出す（owner の判断）
+describe("写真ページ: 戻るとその他の行", () => {
+    it("写真の外の行に字つきの「戻る」と「その他」。当たりは 44px。スマホの帯を消す印は付けない", async () => {
         const { container } = render(<PhotoPageClient photoId="p1" initialPhoto={BASE} />);
         await screen.findByText("朝の湖");
         const bar = screen.getByTestId("photo-top-bar");
-        // スマホは写真に重ねる（行のぶん写真を下げない）、PC は今までどおり行
-        expect(bar.className).toMatch(/(^| )absolute( |$)/);
-        expect(bar.className).toContain("lg:static");
-        for (const el of [screen.getByRole("link", { name: "ホームに戻る" }), screen.getByRole("button", { name: "その他" })]) {
-            expect(bar.contains(el)).toBe(true);
-            expect(el.className).toContain("w-[44px]");
-            expect(el.className).toContain("h-[44px]");
-            expect(el.className).toContain("bg-black/55");
-            expect(el.className).toContain("backdrop-blur");
-            expect(el.className).toContain("pointer-events-auto");
-        }
-        expect(bar.querySelector("button[aria-label='共有']"), "共有の丸は「…」の中へ").toBeNull();
-        expect(container.querySelector("main[data-chromeless-phone]"), "スマホでサイトの見出しを外す印").toBeTruthy();
-    });
-
-    it("写真の上の端に黒のぼかしを敷く（スマホだけ・押せない飾り）", async () => {
-        render(<PhotoPageClient photoId="p1" initialPhoto={BASE} />);
-        await screen.findByText("朝の湖");
-        const scrim = screen.getByTestId("photo-top-scrim");
-        expect(scrim.getAttribute("aria-hidden")).toBe("true");
-        expect(scrim.className).toContain("lg:hidden");
-        expect(scrim.className).toContain("pointer-events-none");
+        expect(bar.className).not.toMatch(/(^| )absolute( |$)/);
+        const back = screen.getByRole("link", { name: "ホームに戻る" });
+        expect(back.textContent, "字を見せる").toBe("ホームに戻る");
+        expect(back.className).toContain("min-h-[44px]");
+        const more = screen.getByRole("button", { name: "その他" });
+        expect(more.style.height).toBe("44px");
+        expect(bar.contains(back) && bar.contains(more)).toBe(true);
+        const hero = screen.getByTestId("photo-hero-open");
+        expect(bar.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING, "行は写真の前").toBeTruthy();
+        expect(bar.contains(hero)).toBe(false);
+        expect(container.querySelector("[data-chromeless-phone]"), "スマホでサイトの帯が消える").toBeNull();
     });
 });
 
@@ -175,7 +163,7 @@ describe("写真ページ: 撮影者の導線（iOS比較）", () => {
         // StoryAvatar のリンクは44pxの Tailwind h-11 を使用する（inline minHeightは不要）。
         expect(links[0].className).toContain("h-11");
         expect(links[1].className).toContain("min-h-[44px]");
-        expect(links[1].className).toContain("focus-visible:outline-2");
+        expect(links[1].className).toContain("focus-visible:ring-2");
         expect(links[1].textContent).toContain("アリス");
     });
 });
@@ -315,16 +303,17 @@ describe("写真ページ: 全画面で見る（A2）", () => {
         expect(await screen.findByTestId("photo-viewer")).toBeTruthy();
     });
 
-    it("写真を読み込めなかったときは、押しても開かない", async () => {
+    it("写真を読み込めなかったときは、全画面の代わりに「もう一度読み込む」を出し、押すと写真を作り直す", async () => {
         ready = false;   // まだ届いていない（読み込みの途中で失敗する形）
         const { container } = render(<PhotoPageClient photoId="p1" initialPhoto={BASE} />);
         await screen.findByText("朝の湖");
         const img = container.querySelector<HTMLImageElement>('[data-testid="photo-hero-open"] img')!;
         fireEvent.error(img);
-        const hero = screen.getByTestId("photo-hero-open");
-        fireEvent.click(hero);
-        await new Promise((r) => setTimeout(r, 50));
-        expect(screen.queryByTestId("photo-viewer")).toBeNull();
-        expect(hero.getAttribute("aria-haspopup")).toBeNull();
+        // 開くボタンの代わりに、やり直す札が出る。題はそのまま読める
+        expect(screen.queryByTestId("photo-hero-open")).toBeNull();
+        expect(screen.getByTestId("photo-image-error").textContent).toContain("写真を読み込めませんでした");
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("朝の湖");
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        expect(screen.getByTestId("photo-hero-open").querySelector("img")).toBeTruthy();
     });
 });

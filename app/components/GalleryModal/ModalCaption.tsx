@@ -167,7 +167,7 @@ export default function ModalCaption({
                 （`dynamicParams = false` なのでハード404）。行き止まりを
                 作らないために、リンクは個別ページ側だけに置く */}
             <div className="mt-3">
-                <ExifSpecs specs={buildExifSpecs(photo.exif, locale)} locale={locale} />
+                <ExifSpecs exif={photo.exif} locale={locale} />
             </div>
 
             {/* コメント数（個別ページで読める） */}

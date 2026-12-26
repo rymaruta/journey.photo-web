@@ -105,7 +105,7 @@ describe("写真ページ: 1投稿に複数枚", () => {
 
     it("何枚目かを読み上げにも伝える（点は aria-hidden）", () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={withExtra} />);
-        expect(screen.getByTestId("photo-page-dots").getAttribute("aria-hidden")).toBe("true");
+        expect(screen.getByTestId("photo-page-dots").closest("[aria-hidden='true']")).not.toBeNull();
         expect(screen.getByText("3枚中 1枚目")).toBeTruthy();
     });
 

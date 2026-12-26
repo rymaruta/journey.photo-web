@@ -114,7 +114,7 @@ export default function SaveSpotButton({
     const key = kind === "spot" ? spotSavedKey(slug) : slug;
     const saved = isSaved(key);
     const working = busy === key;
-    // 写真の詳細の「次の旅へ」（`trip`）も格子に直接並ぶ札なので、並べ方は `tile` と同じ扱い
+    // 写真の頁の「撮影地」の札（`trip`）も格子に直接並ぶ升なので、並べ方は `tile` と同じ扱い
     const trip = variant === "trip";
     const tile = variant === "tile" || trip;
     const base = trip ? TRIP_TILE : tile ? TILE : BTN;
@@ -122,8 +122,8 @@ export default function SaveSpotButton({
     // 丸い札は入れたあと白い塗りなので、旗は墨（`currentColor`・真鍮は黒地の上だけ）
     // タイルの印は縮ませない（狭い列で字に押されて幅0まで潰れた・英語の 320px）
     const iconClass = trip ? TRIP_ICON : tile ? TILE_WANT_ICON : "w-5 h-5";
-    const tileOff = trip ? TRIP_OFF : TILE_OFF;
-    const tileOn = trip ? TRIP_ON : TILE_ON;
+    const tileOff = trip ? "" : TILE_OFF;
+    const tileOn = trip ? "" : TILE_ON;
     const tileText = trip ? TRIP_TEXT : TILE_TEXT;
     const tileMinH = trip ? TRIP_MIN_H : TILE_MIN_H;
     // 英語も形によらず「Want to go」（アプリと同じ・2026-12-02。以前の丸い札は「Save to want-to-go」だった）
@@ -271,7 +271,7 @@ export default function SaveSpotButton({
        （押すと既に保存済みのものをもう一度保存することになる）。
        `/favorites` が同じ場面で同じ断りを出している */
     const alert = failed ? (
-        <p role="alert" className={tile ? "col-span-full order-last m-0 text-xs text-danger" : "text-xs text-danger"}>
+        <p role="alert" className={tile ? `col-span-full order-last m-0 text-xs text-danger ${trip ? "px-4 border-t border-line" : ""}` : "text-xs text-danger"}>
             {en ? "Couldn't load your saved spots. " : "行きたい場所を読み込めませんでした。"}
             {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
             <button onClick={retry}
@@ -328,16 +328,13 @@ export const TILE_OFF = "bg-white/8 text-white hover:bg-white/15";
 export const TILE_ON = "bg-accent/16 text-white hover:bg-accent/24";
 
 /**
- * **写真の詳細の「次の旅へ」の札**（iOS の `PhotoTripSection.chip`・2026-10-31 束 1 P7）。
- * 高さ 48（`JPHeight.field`）・角 14・地 白7%＋白8%の縁・**印は真鍮を左に、字は白 15 semibold を右に**。
- * 選んだら縁が真鍮（地は変えない）・印が塗りの旗。字は「行きたい」のまま（iOS も選んだ印と縁で見せる）。
- * 観光スポットの頁の行動の札（`TILE`・44・字 14）とは別の形——iOS も別の部品
+ * **写真の頁の「撮影地」の札の下の段**（行きたい、地図で見る、経路を調べる・板 Photo_detail の4・2026-12-26）。
+ * 札の中を線で区切った升で、縁も地も持たない。高さ 48・字 15 semibold の白・印は真鍮 18。
+ * 入れたあとは旗が塗りになる（字は変えない）
  */
 export const TRIP_TILE =
-    "inline-flex items-center justify-center gap-2 rounded-xl px-4 bg-chip " +
-    "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition";
+    "inline-flex w-full items-center justify-center gap-1.5 px-1 hover:bg-white/5 " +
+    "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent transition-colors";
 export const TRIP_MIN_H = 48;
-export const TRIP_TEXT = "truncate text-white text-[15px] leading-[20px] font-semibold";
+export const TRIP_TEXT = "whitespace-nowrap text-white text-[15px] leading-[20px] font-semibold";
 export const TRIP_ICON = "w-[18px] h-[18px] flex-shrink-0 text-accent";
-export const TRIP_OFF = "ring-1 ring-inset ring-line hover:bg-white/10";
-export const TRIP_ON = "ring-1 ring-inset ring-accent hover:bg-white/10";

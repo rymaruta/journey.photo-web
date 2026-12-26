@@ -67,9 +67,9 @@ const photo: Photo = {
 
 async function saveMv(url: string) {
     render(<PhotoPageClient photoId="p1" initialPhoto={photo} />);
-    const input = await screen.findByPlaceholderText(/YouTubeリンクを貼るとフル再生MVに/);
+    const input = await screen.findByPlaceholderText("YouTube のリンクを貼る");
     await userEvent.type(input, url);
-    await userEvent.click(screen.getByRole("button", { name: "MV設定" }));
+    await userEvent.click(screen.getByRole("button", { name: "ミュージックビデオを設定する" }));
 }
 
 beforeEach(() => {
@@ -113,7 +113,7 @@ describe("MV設定の失敗理由が伝わる", () => {
     it("MV を外す操作は止めない", async () => {
         mockUserFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
         render(<PhotoPageClient photoId="p1" initialPhoto={{ ...photo, songYoutubeUrl: "https://youtu.be/dQw4w9WgXcQ" } as unknown as Photo} />);
-        await userEvent.click(await screen.findByRole("button", { name: /MVを外す|Remove MV/ }));
+        await userEvent.click(await screen.findByRole("button", { name: "ミュージックビデオを外す" }));
         await waitFor(() => {
             const puts = mockUserFetch.mock.calls.filter((c) => (c[1] as { method?: string } | undefined)?.method === "PUT");
             expect(puts, "解除まで止めている").toHaveLength(1);
@@ -132,7 +132,7 @@ describe("MV設定の失敗理由が伝わる", () => {
     it("500 など文言の無い失敗は保存できなかった旨を出す（リンクのせいにしない）", async () => {
         mockUserFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
         await saveMv("https://www.youtube.com/watch?v=abc123");
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("MVを保存できませんでした", "error"));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("ミュージックビデオを保存できませんでした", "error"));
         expect(mockShowToast).not.toHaveBeenCalledWith("YouTubeリンクが正しくありません", "error");
     });
 
@@ -140,7 +140,7 @@ describe("MV設定の失敗理由が伝わる", () => {
         mockUserFetch.mockRejectedValueOnce(new Error("network down"));
         await saveMv("https://www.youtube.com/watch?v=abc123");
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
-            "通信に失敗しました。時間をおいてもう一度お試しください", "error"));
+            "通信できませんでした", "error", undefined, undefined, undefined, "もう一度お試しください。"));
     });
 
     it("トークン期限切れ（API GW の 401 定型）は再ログインの文言を出す", async () => {
@@ -163,7 +163,7 @@ describe("MV設定の失敗理由が伝わる", () => {
     it("保存できたら成功のトースト（今までどおり）", async () => {
         mockUserFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
         await saveMv("https://www.youtube.com/watch?v=abc123");
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("MVを設定しました 🎬", "success"));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("ミュージックビデオを設定しました", "success"));
     });
 });
 
@@ -178,7 +178,7 @@ describe("いいね・曲検索の失敗が画面に出る", () => {
         const heart = await screen.findByRole("button", { name: /いいね|Like/ });
         await userEvent.click(heart);
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("いいねを保存できませんでした"), "error"));
+            "いいねを保存できませんでした", "error", undefined, undefined, undefined, "もう一度お試しください。"));
     });
 
     // **押し直しても直らない失敗はそう言う。** フックが理由を運ぶように
@@ -199,7 +199,7 @@ describe("いいね・曲検索の失敗が画面に出る", () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({}) });
         mockSearchSongs.mockRejectedValue(new Error("down"));
         render(<PhotoPageClient photoId="p1" initialPhoto={photo} />);
-        await userEvent.click(await screen.findByRole("button", { name: /BGM/ }));
+        await userEvent.click(await screen.findByRole("button", { name: "この写真に曲を付ける" }));
         const box = await screen.findByPlaceholderText("曲名、アーティスト名");
         await userEvent.type(box, "なにか{Enter}");
         expect(await screen.findByText(/検索に失敗しました/)).toBeInTheDocument();
@@ -216,13 +216,13 @@ describe("曲検索: 閉じたら結果を捨てる", () => {
             { id: "s1", title: "まえのけっか", artist: "誰か", artwork: "", previewUrl: "", trackUrl: "" },
         ]);
         render(<PhotoPageClient photoId="p1" initialPhoto={photo} />);
-        await userEvent.click(await screen.findByRole("button", { name: /BGM/ }));
+        await userEvent.click(await screen.findByRole("button", { name: "この写真に曲を付ける" }));
         const box = await screen.findByPlaceholderText("曲名、アーティスト名");
         await userEvent.type(box, "たび{Enter}");
         expect(await screen.findByText("まえのけっか")).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
-        await userEvent.click(await screen.findByRole("button", { name: /BGM/ }));
+        await userEvent.click(await screen.findByRole("button", { name: "この写真に曲を付ける" }));
 
         expect(screen.queryByText("まえのけっか"), "前回の結果が残っている").toBeNull();
     });

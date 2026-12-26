@@ -63,12 +63,12 @@ async function typeAndSend(text: string) {
     render(<CommentSection photoId="p1" locale="ja" />);
     await waitFor(() => expect(mockUserPublicFetch).toHaveBeenCalled());
     fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: text } });
-    fireEvent.click(screen.getByRole("button", { name: "送信" }));
+    fireEvent.click(screen.getByRole("button", { name: "送信する" }));
 }
 
 /** ゴミ箱 →「このコメントを削除しますか」→ 削除 */
 function deleteWithConfirm() {
-    fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+    fireEvent.click(screen.getByRole("button", { name: "このコメントを削除する" }));
     const sheet = screen.getByRole("dialog", { name: "このコメントを削除しますか" });
     fireEvent.click(within(sheet).getByRole("button", { name: "削除する" }));
 }
@@ -97,7 +97,9 @@ describe("CommentSection: 断られた理由の表示", () => {
         await screen.findByTestId("comment-send-error");
 
         mockUserFetch.mockRejectedValue(new Error("offline"));
-        fireEvent.click(screen.getByRole("button", { name: "もう一度送る" }));
+        // 断られた理由があるとき（同じ文では通らない）は「もう一度送る」と言わない
+        fireEvent.click(screen.getByRole("button", { name: "送信する" }));
+        expect(await screen.findByRole("button", { name: "もう一度送る" })).toBeTruthy();
         await waitFor(() => expect(screen.getByTestId("comment-send-error").textContent).toContain("コメントできませんでした。書いた文は残っています。"));
         expect(screen.getByTestId("comment-send-error").textContent).not.toContain("10件まで");
     });
@@ -172,7 +174,7 @@ describe("CommentSection: 送ったコメントを見せる", () => {
         expect(status.getAttribute("aria-live")).toBe("polite");
         expect(status.textContent).toBe("");
         fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "送った" } });
-        fireEvent.click(screen.getByRole("button", { name: "送信" }));
+        fireEvent.click(screen.getByRole("button", { name: "送信する" }));
         await waitFor(() => expect(status.textContent).toBe("コメントを送りました"));
         // 並びは新しい順のまま（先頭が送った1件）
         const items = screen.getAllByRole("listitem");
@@ -203,7 +205,7 @@ describe("CommentSection: 送ったコメントを見せる", () => {
         render(<CommentSection photoId="p1" locale="ja" />);
         await screen.findByText("前からある");
         fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "x" } });
-        fireEvent.click(screen.getByRole("button", { name: "送信" }));
+        fireEvent.click(screen.getByRole("button", { name: "送信する" }));
         await screen.findByTestId("comment-send-error");
         expect(scrolled).toHaveLength(0);
         expect(screen.getByTestId("comment-posted-status").textContent).toBe("");
@@ -242,7 +244,7 @@ describe("CommentSection: 失敗表示中の投稿", () => {
         expect(await screen.findByText(/コメントを読み込めませんでした/)).toBeInTheDocument();
 
         fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "投稿できた" } });
-        fireEvent.click(screen.getByRole("button", { name: "送信" }));
+        fireEvent.click(screen.getByRole("button", { name: "送信する" }));
 
         expect(await screen.findByText("投稿できた")).toBeInTheDocument();
         expect(screen.queryByText(/読み込めませんでした/)).toBeNull();
@@ -262,7 +264,7 @@ describe("CommentSection: 消す前の確かめ", () => {
     it("ゴミ箱を押しただけでは消さず、誰のコメントかを言って聞く", async () => {
         render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
         expect(await screen.findByText("きれい")).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        fireEvent.click(screen.getByRole("button", { name: "このコメントを削除する" }));
 
         const sheet = screen.getByRole("dialog", { name: "このコメントを削除しますか" });
         expect(sheet.textContent).toContain("けんじさんのコメントを削除します。元に戻せません。");
@@ -274,11 +276,11 @@ describe("CommentSection: 消す前の確かめ", () => {
         render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
         expect(await screen.findByText("きれい")).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        fireEvent.click(screen.getByRole("button", { name: "このコメントを削除する" }));
         fireEvent.click(screen.getByRole("button", { name: "やめる" }));
         expect(screen.queryByRole("dialog")).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        fireEvent.click(screen.getByRole("button", { name: "このコメントを削除する" }));
         fireEvent.keyDown(document, { key: "Escape" });
         expect(screen.queryByRole("dialog")).toBeNull();
 
@@ -313,7 +315,7 @@ describe("CommentSection: 削除の失敗", () => {
 
         deleteWithConfirm();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("削除できませんでした"), "error"));
+            "コメントを削除できませんでした", "error", undefined, undefined, undefined, "もう一度お試しください。"));
         // ロールバックされて残っている
         expect(screen.getByText("消したい")).toBeInTheDocument();
     });
@@ -349,8 +351,7 @@ describe("CommentSection: 別タブで先に消されていた（404）", () => 
         // ここで確かめないと巻き戻す実装でも通ってしまう（レビューが実測）
         await new Promise((r) => setTimeout(r, 50));
         expect(screen.queryByText("消したい")).toBeNull();
-        expect(mockShowToast).not.toHaveBeenCalledWith(
-            expect.stringContaining("削除できませんでした"), "error");
+        expect(mockShowToast).not.toHaveBeenCalled();
     });
 });
 
@@ -374,7 +375,7 @@ describe("CommentSection: 設定ミスの 404 は成功にしない", () => {
 
         deleteWithConfirm();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("削除できませんでした"), "error"));
+            "コメントを削除できませんでした", "error", undefined, undefined, undefined, "もう一度お試しください。"));
         expect(screen.getByText("消したい")).toBeInTheDocument();   // 巻き戻る
     });
 });

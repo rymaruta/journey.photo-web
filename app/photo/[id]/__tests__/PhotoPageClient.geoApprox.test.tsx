@@ -46,7 +46,7 @@ const photo = (extra: Partial<Photo>): Photo => ({
 } as Photo);
 
 // 2026-10-31 束 1 P2・P4: 本文の上の「撮影日 · 撮影地」の行と、写真の右下の地図の丸を外した。
-// Google マップと撮影地マップの行き先は「…」の中へ移した（行き先は消さない）
+// Google マップの行き先は「…」の中、撮影地マップは「撮影地」の札（2026-12-26）
 const openMenu = () => fireEvent.click(screen.getByRole("button", { name: "その他" }));
 
 describe("Google マップの行き先（「…」の中）", () => {
@@ -69,25 +69,22 @@ describe("Google マップの行き先（「…」の中）", () => {
 });
 
 // 撮影地マップ（/map）のその位置へ。外部の Google マップとは別の内部リンク
-describe("撮影地マップへの導線（「…」の中）", () => {
+describe("撮影地マップへの導線（撮影地の札の「地図で見る」）", () => {
     it("座標があれば、その位置に寄せた /map へのリンクを出す", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={photo({})} />);
         await screen.findByText("テスト写真");
-        openMenu();
-        expect(screen.getByRole("menuitem", { name: "撮影地マップで見る" })).toHaveAttribute("href", "/map#12/48.86/2.35");
+        expect(screen.getByTestId("photo-trip-map")).toHaveAttribute("href", "/map#12/48.86/2.35");
     });
 
     it("おおよその座標（geoApprox）でも出す——地図の側は断りを付けてピンを立てている", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={photo({ geoApprox: true })} />);
         await screen.findByText("テスト写真");
-        openMenu();
-        expect(screen.getByRole("menuitem", { name: "撮影地マップで見る" })).toHaveAttribute("href", "/map#12/48.86/2.35");
+        expect(screen.getByTestId("photo-trip-map")).toHaveAttribute("href", "/map#12/48.86/2.35");
     });
 
     it("座標が無ければ出さない（地図にピンが無い）", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={photo({ coords: undefined })} />);
         await screen.findByText("テスト写真");
-        openMenu();
-        expect(screen.queryByRole("menuitem", { name: "撮影地マップで見る" })).toBeNull();
+        expect(screen.queryByTestId("photo-trip-map")).toBeNull();
     });
 });

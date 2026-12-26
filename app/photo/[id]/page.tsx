@@ -44,8 +44,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     
     if (!photo) {
         return {
-            title: "Photo Not Found",
-            description: "The photo you are looking for does not exist.",
+            title: "写真が見つかりません",
+            description: "削除されたか、URL が違うかもしれません。",
         };
     }
     

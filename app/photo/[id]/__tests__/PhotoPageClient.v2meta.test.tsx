@@ -1,13 +1,10 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { Photo } from "@/lib/data/photos";
 import type { SpotLink } from "@/lib/data/spotLink";
 
-/**
- * 写真の詳細の v2 の形（板 `PhotoDetail.dc.html`）: 撮影情報の要約と機材の行・
- * 写真の上の道しるべ・末尾の「この近くで撮られた写真 ／ 地図で見る」。
- */
+/** 写真の頁の撮影情報、撮影地の札の行、「この近くで撮られた写真」（板 Photo_detail・2026-12-26） */
 const auth = vi.hoisted(() => ({ isAuthenticated: false, userId: null as string | null, loading: false }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => auth }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
@@ -19,7 +16,6 @@ vi.mock("../../../../lib/utils/api", async (importOriginal) => ({
     userPublicFetch: vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })),
 }));
 vi.mock("../../../components/CommentSection", () => ({ default: () => null }));
-vi.mock("../../../components/RelatedPhotos", () => ({ default: () => null }));
 vi.mock("../../../components/MusicCard", () => ({ default: () => null }));
 vi.mock("../../../../lib/hooks/usePhotoLikes", () => ({
     usePhotoLikes: () => ({ liked: false, count: 0, pending: false, toggle: vi.fn() }),
@@ -41,66 +37,53 @@ const EXIF = { camera: "Canon EOS R6", lens: "RF24-70mm", aperture: "f/8", expos
 const NEAR = { id: "n1", src: "https://cdn.example.com/uploads/bob/n.webp", title: "近くの橋" } as unknown as Photo;
 const related = (nearby: Photo[]) => ({ author: [], location: [], prev: null, next: null, nearby });
 
-// 2026-10-31 束 1 P8: iOS の `ExifRow`。札で囲まない1行（要約つき）、開くと 4 つの升とカメラ・レンズの行
-describe("写真ページ: 撮影情報（iOS の形）", () => {
-    it("閉じた行に「24mm」「f/8」「1/125 s」「ISO 100」を余白で並べる。札（角 16 の地）で囲まない", async () => {
+describe("写真ページ: 撮影情報", () => {
+    it("初めから開いていて、4つの値（焦点距離、絞り、シャッター速度、ISO感度）と、カメラ・レンズの行が出る（同じ項目は二度出さない）", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={{ ...BASE, exif: EXIF } as Photo} />);
-        // 項目ごとの span（間は CSS の余白 ml-1.5。字の区切りは置かない・2026-12-02）
-        const line = await screen.findByTestId("exif-settings-line");
-        expect([...line.querySelectorAll(":scope > span")].map((s) => s.textContent)).toEqual(["24mm", "f/8", "1/125 s", "ISO 100"]);
-        const row = screen.getByTestId("photo-exif");
-        expect(row.className).not.toMatch(/rounded-2xl|bg-surface/);
-        expect(screen.getByRole("button", { name: /^撮影情報/ }).style.minHeight).toBe("44px");
+        const cells = await screen.findByTestId("photo-exif-cells");
+        expect([...cells.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["焦点距離", "絞り", "シャッター速度", "ISO感度"]);
+        expect([...cells.querySelectorAll("dd")].map((d) => d.textContent)).toEqual(["24mm", "f/8", "1/125秒", "100"]);
+        // 値を切らない（以前はスマホで「1/3…」になっていた）
+        for (const dd of cells.querySelectorAll("dd")) expect(dd.className).not.toContain("truncate");
+        const card = screen.getByTestId("photo-exif");
+        expect(card.querySelector("[hidden], button")).toBeNull();
+        expect(card.textContent).toContain("Canon EOS R6");
+        expect(card.textContent).toContain("RF24-70mm");
+        expect(card.textContent!.match(/シャッター速度/g)).toHaveLength(1);
     });
 
-    it("開くと 4 つの升（焦点距離・絞り・シャッター・ISO）と、カメラ・レンズの行（升と同じ項目は行に出さない）", async () => {
-        render(<PhotoPageClient photoId="p1" initialPhoto={{ ...BASE, exif: EXIF } as Photo} />);
-        const btn = await screen.findByRole("button", { name: /^撮影情報/ });
-        expect(btn.getAttribute("aria-expanded")).toBe("false");
-        fireEvent.click(btn);
-        expect(btn.getAttribute("aria-expanded")).toBe("true");
-        const cells = screen.getByTestId("photo-exif-cells");
-        expect([...cells.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["焦点距離", "絞り", "シャッター", "ISO"]);
-        expect([...cells.querySelectorAll("dd")].map((d) => d.textContent)).toEqual(["24mm", "f/8", "1/125 s", "100"]);
-        const detail = document.getElementById("photo-exif-detail")!;
-        expect(detail.textContent).toContain("Canon EOS R6");
-        expect(detail.textContent).toContain("RF24-70mm");
-        expect(detail.textContent).not.toContain("シャッター速度");
-    });
-
-    it("撮影設定の無い写真は要約も升も出さず、機種の行だけ", async () => {
+    it("撮影設定の無い写真は升を出さず、機種の行だけ", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={{ ...BASE, exif: { camera: "X-T5" } } as Photo} />);
         await screen.findByText("朝の湖");
-        expect(screen.queryByTestId("exif-settings-line")).toBeNull();
         expect(screen.queryByTestId("photo-exif-cells")).toBeNull();
-        expect(document.getElementById("photo-exif-detail")!.textContent).toContain("X-T5");
+        expect(screen.getByTestId("photo-exif").textContent).toContain("X-T5");
+    });
+
+    it("値が1つも無ければ節ごと出さない", async () => {
+        render(<PhotoPageClient photoId="p1" initialPhoto={BASE} />);
+        await screen.findByText("朝の湖");
+        expect(screen.queryByTestId("photo-exif")).toBeNull();
     });
 });
 
-// 2026-10-31 束 1 P2: iOS の `placeRow`（「📍 撮影地 · 撮影地の詳細」・写真の上の白い字・下線・当たり 44）
-describe("写真ページ: 道しるべ", () => {
-    // 2026-11-15（札 journey.photo-ios#625）: 裾は1行。中黒と「撮影地の詳細」の添え字はやめた
-    it("写真の裾に撮影地の1行（撮影地の頁へ・押す的は 44px・黒い札で囲まない）", async () => {
+describe("写真ページ: 撮影地の札の行", () => {
+    it("観光スポットが引けない写真は、撮影地の写真の一覧へ", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={BASE} />);
         await screen.findByText("朝の湖");
-        const link = screen.getByRole("link", { name: "撮影地: 銀山温泉" });
+        const link = screen.getByTestId("photo-place-link");
         expect(link.getAttribute("href")).toContain("/location/");
-        expect(link.textContent).not.toContain("撮影地の詳細");
-        expect(link.style.minHeight).toBe("44px");
-        expect(link.innerHTML).not.toMatch(/bg-black/);
+        expect(link.textContent).toContain("銀山温泉");
     });
 
-    it("台帳の観光スポットを指す写真は、裾の1行が観光スポット（名前 ›・観光スポットの頁へ）になる", async () => {
-        render(<PhotoPageClient photoId="p1" initialPhoto={BASE}
+    it("台帳の観光スポットを指す写真は、観光スポットの頁へ（行は1つだけ）。題の下も観光スポットの名前と県、市", async () => {
+        render(<PhotoPageClient photoId="p1" initialPhoto={{ ...BASE, location: "尾花沢" } as Photo}
                                 spotLink={{ slug: "ginzan-onsen", name: "銀山温泉", region: "山形県 尾花沢市" } as unknown as SpotLink} />);
         await screen.findByText("朝の湖");
         const row = screen.getByTestId("photo-spot-guide");
         expect(row.getAttribute("href")).toBe("/spots/ginzan-onsen");
-        expect(row.textContent).toBe("銀山温泉›");
-        expect(row.getAttribute("aria-label")).toBe("観光スポット: 銀山温泉");
-        // 行は1つだけ（撮影地の行は出さない・写真を覆う高さを減らす）
+        expect(row.textContent).toBe("観光スポット銀山温泉山形県 尾花沢市");
         expect(screen.queryByTestId("photo-place-link")).toBeNull();
-        expect(row.className).not.toMatch(/-my-/);
+        expect(screen.getByTestId("photo-place").textContent).toBe("銀山温泉山形県 尾花沢市");
     });
 });
 
@@ -111,7 +94,8 @@ describe("写真ページ: この近くで撮られた写真", () => {
         const section = await screen.findByTestId("photo-nearby");
         expect(section.textContent).toContain("この近くで撮られた写真");
         expect(section.querySelector("a[data-photo-id='n1']")?.getAttribute("href")).toContain("n1");
-        expect(screen.getByRole("link", { name: "地図で見る" }).getAttribute("href")).toMatch(/^\/map#/);
+        for (const map of screen.getAllByRole("link", { name: "地図で見る" })) expect(map.getAttribute("href")).toMatch(/^\/map#/);
+        expect(section.textContent).toContain("地図で見る");
     });
 
     it("近くに1枚も無ければ節ごと出さない", async () => {

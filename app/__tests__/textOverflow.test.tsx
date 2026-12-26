@@ -64,9 +64,10 @@ describe("長い文字列で横に流れない", () => {
 
     it("写真ページのタイトルと説明", () => {
         const src = read("app/photo/[id]/PhotoPageClient.tsx");
-        const title = src.split("\n").find((l) => l.includes("{titleText}</h1>"));
+        const title = src.split("\n").find((l) => l.includes("{titleText || fallbackHeading}</h1>"));
         expect(title, "タイトルに break-words が無い").toContain("break-words");
-        const desc = src.split("\n").find((l) => l.includes('className="text-text-2 break-words flex flex-col gap-3" style={{ fontSize: "15px"'));
+        const at = src.split("\n").findIndex((l) => l.includes("{paragraphs.map("));
+        const desc = src.split("\n").slice(Math.max(0, at - 2), at + 1).join("\n");
         expect(desc, "説明に break-words が無い").toContain("break-words");
     });
 

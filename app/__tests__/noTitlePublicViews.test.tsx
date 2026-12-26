@@ -76,7 +76,7 @@ describe("拡大表示（GalleryModal）", () => {
 describe("関連写真の帯（RelatedPhotos）", () => {
     for (const [name, t] of NO_TITLES) {
         it(`${name} → title 属性も見える題も出さず、alt は代わりの題`, () => {
-            const { container } = render(<RelatedPhotos title="同じ撮影地" photos={[P({ ...t, location: "板橋区" })]} locale="ja" />);
+            const { container } = render(<RelatedPhotos id="t" title="同じ撮影地" photos={[P({ ...t, location: "板橋区" })]} locale="ja" />);
             const link = container.querySelector('a[data-photo-id="p1"]');
             expect(link?.getAttribute("title") ?? "").toBe("");
             expect(imageName(container)).toBe("板橋区の写真");

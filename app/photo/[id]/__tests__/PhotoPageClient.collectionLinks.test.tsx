@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { Photo } from "@/lib/data/photos";
 import { collectionPath } from "@/lib/utils/collections";
 
@@ -60,12 +60,9 @@ const photo = {
 } as unknown as Photo;
 
 const hrefOf = (text: string | RegExp) => screen.getByText(text).closest("a")?.getAttribute("href");
-/** 撮影地のチップ（写真の上）。同じ地名が「撮影日 · 撮影地」の行にも出るので、`/location/` を指す a を引く */
+/** 撮影地の札の行。同じ地名が題の下にも出るので、`/location/` を指す a を引く */
 const locationHref = (text: string) =>
     screen.getAllByText(text).map((e) => e.closest("a")).find((a) => a?.getAttribute("href")?.includes("/location/"))?.getAttribute("href");
-/** 撮影情報は初期は畳まれている（中身は DOM に残る）。リンクの role で引くときは開く */
-// 2026-10-31 束 1 P8: 「詳しく見る」の字のボタンをやめ、「撮影情報」の行そのものが開け閉めのボタン
-const expandExif = () => { const b = screen.queryByRole("button", { name: /^撮影情報/ }); if (b && b.getAttribute("aria-expanded") !== "true") fireEvent.click(b); };
 
 describe("集約ページへの内部リンク", () => {
     it("タグは統合後のURLを指す", async () => {
@@ -98,10 +95,10 @@ describe("集約ページへの内部リンク", () => {
     it("カメラは保存済みの機種名からリンクする", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={photo} />);
         await screen.findByText("テスト写真");
-        expandExif();
         expect(hrefOf("SONY ILCE-7M3")).toBe(collectionPath("camera", "sony-ilce-7m3"));
-        // 写真の裾は「名前、市区町村」の1行（2026-11-15）。行き先は今までどおり撮影地の全文から作る
-        expect(locationHref("高屋神社、観音寺市"))
+        // 札の行は名前と県、市。行き先は今までどおり撮影地の全文から作る
+        expect(screen.getByTestId("photo-place-link").textContent).toBe("撮影地の写真高屋神社香川県 観音寺市");
+        expect(screen.getByTestId("photo-place-link").getAttribute("href"))
             .toBe(collectionPath("location", "香川県-観音寺市-高屋神社"));
     });
 });

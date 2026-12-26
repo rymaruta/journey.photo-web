@@ -156,7 +156,7 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     ["app/privacy/page.tsx", "最終更新日: {LAST_UPDATED}", "プライバシーポリシーの更新日"],
     // 子の <Link>（/70）を親と取り違えていたので、包む <p> を直接の目印にする
     // 2026-10-21: 案内の文は下に貼る「ログインしてコメント」の札になった（`text-text-2` を持つ）
-    ["app/components/CommentSection.tsx", '"Log in to comment" : "ログインしてコメント"', "コメントの案内（ログインしてコメント）", true],
+    ["app/components/CommentSection.tsx", '"Log in to comment" : "ログインしてコメントする"', "コメントの案内（ログインしてコメントする）", true],
     // `app/map/page.tsx` はサーバー側の殻になった（台帳をクライアントに
     // 載せないため）。文言を持つのは画面の方
     ["app/map/MapPageClient.tsx", "GPS 付きの写真をアップロード", "地図が空のときの案内"],
@@ -448,10 +448,8 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
         // ——シャッフル・リピートは「切」の状態で、隣の送りボタン（/60）と
         // 見分けが付かなくなっていた（実際に一度上げてしまい、戻した）
         ["app/components/AddToHomeScreenHint.tsx", '"-m-1 p-1 text-white/40 hover:text-white/70"', "閉じる（3.66:1）"],
-        ["app/components/CommentSection.tsx", "p-1 text-white/40 hover:text-danger", "コメントを削除（3.66:1）"],
         ["app/components/MiniPlayer.tsx", '"text-accent" : "text-white/40', "シャッフル・リピートの「切」（3.66:1）"],
         ["app/components/MiniPlayer.tsx", '"閉じる"} className={`p-1.5 text-white/40', "閉じる（3.66:1）"],
-        ["app/photo/[id]/PhotoPageClient.tsx", '"p-1.5 text-white/40 hover:text-white/70 active:scale-95', "MV を外す（3.66:1）"],
         ["app/user/profile/page.tsx", '"px-1.5 py-1 text-white/40 hover:text-danger', "曲を削除（3.66:1）"],
         ["app/users/UserProfileClient.tsx", "bg-black/0 text-white/0", "hover で初めて出る覆い（既定は完全に透明）"],
         // 地図のポップアップ（白地の `text-gray-600`）はもう無い。
