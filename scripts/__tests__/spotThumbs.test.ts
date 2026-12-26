@@ -207,7 +207,8 @@ describe("コミット済みの public/images/spots/thumb/", () => {
                 expect(thumb.isProgressive, name).toBe(true);
             }
         }
-    }, 60_000);
+        // 上限は 180 秒。再起動の直後はディスクから約2万枚を読むので、並べても 80 秒かかった（温まれば 14 秒）
+    }, 180_000);
 
     it("控えは public/ の外（配らない）", () => {
         expect(path.relative(path.join(SRC_DIR, "..", ".."), MANIFEST_PATH).startsWith("..")).toBe(true);
