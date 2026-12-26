@@ -151,7 +151,7 @@ export const MOSAIC_PAIR_SIZES = [
 ].join(", ");
 
 /**
- * **集約の頁（タグ・カテゴリ・機材）の並び**（`GalleryGrid` の `layout="editorial"`・iOS の `PhotoGrid`・板 12・2026-10-31 束 2）。
+ * **保存した写真とお気に入りの並び**（`GalleryGrid` の `layout="editorial"`・iOS の `PhotoGrid`・板 12・2026-10-31 束 2）。
  *
  * iOS と同じく **大きく1枚（16:10）→ 2枚（1:1）→ 2枚**、隙間 10・端の余白 10（本文の 16 から `-mx-[6px]`）・角 18。
  * 768px 以上は4列で、大きい1枚を 2×2 に置く（PC の幅の決まり W3: 並べる数だけ増やす）。容器は `max-w-6xl`（72rem）＋`px-4`。
@@ -211,3 +211,15 @@ export const SPOT_NEARBY_SIZES = "180px";
  * 「この撮影地の写真」の帯の1枚（iOS の `SpotDetailView.spotPhotos`: 幅 118・3:4・角 12・横に流す・2026-10-31 束 2）
  */
 export const SPOT_STRIP_SIZES = "118px";
+
+/**
+ * **タグ、カテゴリ、カメラの頁の並び**（`PhotoColumns`・2026-12-26 の板 Collections_list）。
+ * 1023px まで: 先頭の1枚は画面いっぱい、残りは2列（すき間 12、左右 16。640px から 24）。1024px から: 4列（すき間 20、中身 1120 まで）。
+ * 写真が1枚だけの頁は、1024px から幅 680
+ */
+export const COLUMNS_LEAD_SIZES = "(max-width:63.99rem) 100vw, (max-width:73.99rem) calc(25vw - 31px), 265px";
+export const COLUMNS_SIZES = "(max-width:39.99rem) calc(50vw - 22px), (max-width:63.99rem) calc(50vw - 30px), (max-width:73.99rem) calc(25vw - 31px), 265px";
+export const COLUMNS_SINGLE_SIZES = "(max-width:63.99rem) 100vw, 680px";
+
+/** 「ほかにこんな写真も」の小さい正方形の格子（`PhotoMiniGrid`）。スマホ3列、PC 6列、すき間 4 */
+export const MINI_GRID_SIZES = "(max-width:39.99rem) calc(33.33vw - 13.4px), (max-width:63.99rem) calc(33.33vw - 18.7px), (max-width:73.99rem) calc(16.67vw - 14px), 183.4px";

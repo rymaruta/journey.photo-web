@@ -10,6 +10,8 @@ import {
     collectionCopy,
     collectionPath,
     canonicalCollectionPath,
+    collectionIndexCopy,
+    collectionIndexPath,
     relatedEntries,
     type CollectionType,
 } from "@/lib/utils/collections";
@@ -66,6 +68,8 @@ export default async function CollectionPage({ type, slug }: { type: CollectionT
     });
     const breadcrumbData = generateBreadcrumbStructuredData([
         { name: "ホーム", url: siteConfig.url },
+        // 見えるパンくずと同じ段にする。タグには一覧の頁が無いので、ホームの次が自分の頁
+        ...(type === "tag" ? [] : [{ name: collectionIndexCopy(type, 0).breadcrumb, url: `${siteConfig.url}${collectionIndexPath(type)}` }]),
         { name: breadcrumb, url: pageUrl },
     ]);
 

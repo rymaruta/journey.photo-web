@@ -6,17 +6,13 @@ import { render, screen, within, fireEvent } from "@testing-library/react";
 import type { Photo } from "../../../lib/data/photos";
 import { sortForCollection } from "../../../lib/utils/photoOrder";
 import { slimForGrid } from "../../../lib/utils/related";
-import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "../gridSizes";
+import { COLUMNS_LEAD_SIZES, COLUMNS_SINGLE_SIZES, COLUMNS_SIZES } from "../gridSizes";
 
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
 
 const CollectionPageClient = (await import("../CollectionPageClient")).default;
 
-/**
- * **集約の頁（タグ・カテゴリ・機材）を iOS の `CollectionPhotosScreen`（板 12）にそろえた形**（2026-10-31 束 2）。
- * どれも直しを戻すと落ちる: 眉・明朝 32 の題・枚数の行・並べ替えのチップ（既定は人気）・
- * 大きく1枚 → 2枚 → 2枚の並び（隙間 10・角 18）・先頭の1枚の撮影地と @撮った人・押せるチップの相互リンク。
- */
+/** タグ、カテゴリ、カメラの頁の形（2026-12-26 の板 Collections_list） */
 const P = (o: Partial<Photo>): Photo => ({
     src: "https://cdn/x.jpg", thumbSrc: "https://cdn/x-512.webp", thumbSm: "https://cdn/x-256.webp", ...o,
 } as Photo);
@@ -30,10 +26,10 @@ const photos: Photo[] = [
     P({ id: "f", title: "橋", likes: 2, createdAt: "2026-02-01T00:00:00Z" }),
 ];
 
-const ids = () => [...document.querySelectorAll("[data-layout=editorial] a[data-photo-id]")].map((a) => a.getAttribute("data-photo-id"));
+const ids = () => [...document.querySelectorAll("[data-layout=columns] a[data-photo-id]")].map((a) => a.getAttribute("data-photo-id"));
 
-describe("集約の頁の見出し（iOS の板 12）", () => {
-    it("眉（真鍮）→ 明朝 32 の題 → 13 の枚数の行", () => {
+describe("集約の頁の見出し", () => {
+    it("眉（真鍮）→ 明朝の題 → 説明、枚数", () => {
         render(<CollectionPageClient photos={photos} heading="#森 の写真" description="説明" breadcrumb="タグ: 森" type="tag" />);
         const head = screen.getByTestId("collection-heading");
         const eyebrow = head.querySelector("p.eyebrow")!;
@@ -42,10 +38,10 @@ describe("集約の頁の見出し（iOS の板 12）", () => {
         expect(eyebrow.getAttribute("aria-hidden")).toBe("true");
         const h1 = within(head).getByRole("heading", { level: 1 });
         expect(h1.className).toContain("font-serif");
-        expect(h1.style.fontSize).toBe("32px");
+        expect(h1.className).toContain("text-[32px]");
         const count = screen.getByTestId("collection-count");
         expect(count.textContent).toBe("6枚");
-        expect(count.style.fontSize).toBe("13px");
+        expect(count.className).toContain("text-sm");
         // 説明文（検索に載せる文）は残す
         expect(screen.getByText("説明")).toBeTruthy();
     });
@@ -89,51 +85,63 @@ describe("並べ替え（人気・新着・撮影日。既定は人気）", () =
     });
 });
 
-describe("写真の並び（iOS の `PhotoGrid`: 大きく1枚 → 2枚 → 2枚）", () => {
-    it("大きい1枚は2列ぶん・2枚の段は正方形。隙間 10・角 18", () => {
-        render(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" />);
-        const grid = document.querySelector("[data-layout=editorial]") as HTMLElement;
-        expect(grid.style.gap).toBe("10px");
-        expect(grid.className).toContain("md:grid-cols-4");
-        const tiles = [...grid.querySelectorAll("[data-tile]")].map((t) => t.getAttribute("data-tile"));
-        expect(tiles).toEqual(["hero", "pair", "pair", "pair", "pair", "hero"]);
-        const first = grid.querySelector("[data-tile=hero]")!;
-        expect(first.className).toContain("col-span-2");
-        expect(first.className).toContain("md:row-span-2");
-        const link = first.querySelector("a")!;
-        expect(link.className).toContain("aspect-[16/10]");
-        expect(link.style.borderRadius).toBe("18px");
-        expect(grid.querySelector("[data-tile=pair] a")!.className).toContain("aspect-square");
+describe("写真の並び（切り抜かず、字は写真の下）", () => {
+    const cols = () => screen.getByTestId("photo-columns");
+
+    it("大きさの分かる写真はその比の枠、分からない写真は 4:3 の中に全体を収める", () => {
+        const list = [P({ id: "w", title: "横", width: 3000, height: 2000, likes: 9 }), P({ id: "t", title: "縦", width: 2000, height: 3000, likes: 8 }), P({ id: "u", title: "不明", likes: 7 })];
+        render(<CollectionPageClient photos={list} heading="h" description="d" breadcrumb="b" />);
+        const frame = (id: string) => cols().querySelector(`a[data-photo-id="${id}"] > span`) as HTMLElement;
+        expect(frame("w").style.aspectRatio).toMatch(/^1\.5\b/);
+        expect(frame("t").style.aspectRatio).toMatch(/^0\.6667\b/);
+        expect(frame("u").style.aspectRatio).toMatch(/^1\.3333\b/);
+        expect(frame("u").querySelector("picture img, img:not([aria-hidden])")!.className).toContain("object-contain!");
+        expect(frame("w").querySelector("picture img, img:not([aria-hidden])")!.className).not.toContain("object-contain");
     });
 
-    it("大きい1枚と2枚の段で sizes を分ける", () => {
+    it("写真の上に字を重ねない。題、カテゴリは写真の下、投稿者といいねは先頭の1枚だけ", () => {
         render(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" />);
-        const grid = document.querySelector("[data-layout=editorial]") as HTMLElement;
-        const sizesOf = (sel: string) => grid.querySelector(`${sel} img`)?.getAttribute("sizes")
-            ?? grid.querySelector(`${sel} source`)?.getAttribute("sizes");
-        expect(sizesOf("[data-tile=hero]")).toBe(EDITORIAL_HERO_SIZES);
-        expect(sizesOf("[data-tile=pair]")).toBe(EDITORIAL_PAIR_SIZES);
+        const links = [...cols().querySelectorAll("a[data-photo-id]")];
+        for (const a of links) expect(a.firstElementChild!.textContent, "写真の枠の中に字がある").toBe("");
+        expect(screen.getByTestId("lead-caption").textContent).toBe("夕方の街旅人A9");
+        expect(cols().querySelector('a[data-photo-id="a"]')!.textContent).toBe("朝の湖風景");
     });
 
-    it("先頭の1枚に撮影地（明朝）・@撮った人・いいねを重ねる（iOS の `LeadCaption`）", () => {
-        render(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" />);
-        const lead = screen.getAllByTestId("lead-caption");
-        expect(lead).toHaveLength(1);
-        // 人気の先頭は b（パリ・旅人A・9）
-        expect(lead[0].textContent).toContain("パリ");
-        expect(lead[0].textContent).toContain("@旅人A");
-        expect(lead[0].textContent).toContain("9");
-        expect(lead[0].querySelector("p.font-serif")!.textContent).toBe("パリ");
+    it("読み上げの名前に、題、カテゴリ、投稿者、いいねの数が入る", () => {
+        render(<CollectionPageClient photos={[photos[0]]} heading="h" description="d" breadcrumb="b" />);
+        expect(within(cols()).getByRole("link").getAttribute("aria-label")).toBe("朝の湖 風景 丸田 いいね 1件");
     });
 
-    it("2枚目以降は分類の眉と題（写真の上なので白）", () => {
+    it("先頭の1枚はスマホで端から端。先に読むのは3枚", () => {
         render(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" />);
-        fireEvent.click(within(screen.getByTestId("collection-sort")).getByText("新着"));
-        // 新着の2枚目が a（分類 landscape → 風景）
-        const tile = document.querySelector('[data-layout=editorial] a[data-photo-id="a"]')!;
-        expect(tile.querySelector("p.eyebrow")!.textContent).toBe("風景");
-        expect(tile.querySelector("p.eyebrow")!.className).toContain("text-white/75");
-        expect(tile.textContent).toContain("朝の湖");
+        expect(cols().querySelector("[data-tile=lead]")!.className).toContain("col-span-2");
+        expect(cols().querySelector("[data-tile=lead] a > span")!.className).toContain("-mx-4");
+        const imgs = [...cols().querySelectorAll("a[data-photo-id]")]
+            .map((a) => a.querySelector("picture img, img:not([aria-hidden])")!.getAttribute("loading"));
+        expect(imgs.map((l) => l === "eager")).toEqual([true, true, true, false, false, false]);
+    });
+
+    it("幅に合う `sizes` を出す（先頭、残り、1枚だけの頁）", () => {
+        const sizesOf = (sel: string) => cols().querySelector(`${sel} img`)?.getAttribute("sizes") ?? cols().querySelector(`${sel} source`)?.getAttribute("sizes");
+        const { unmount } = render(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" />);
+        expect(sizesOf("[data-tile=lead]")).toBe(COLUMNS_LEAD_SIZES);
+        expect(sizesOf("[data-tile=cell]")).toBe(COLUMNS_SIZES);
+        unmount();
+        render(<CollectionPageClient photos={[photos[0]]} heading="h" description="d" breadcrumb="b" />);
+        expect(sizesOf("[data-tile=lead]")).toBe(COLUMNS_SINGLE_SIZES);
+    });
+});
+
+describe("パンくず", () => {
+    const crumbs = () => {
+        const nav = screen.getByRole("navigation");
+        return [...nav.querySelectorAll("a, [aria-current]")].map((e) => [e.textContent, e.getAttribute("href")]);
+    };
+    it("カテゴリとカメラは一覧の頁をはさむ。タグは一覧の頁が無いので自分の名前を字で出す", () => {
+        const { rerender } = render(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="カテゴリ: 風景" type="category" />);
+        expect(crumbs()).toEqual([["ホーム", "/"], ["カテゴリの一覧", "/category"]]);
+        rerender(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="タグ: 海" type="tag" />);
+        expect(crumbs()).toEqual([["ホーム", "/"], ["タグ: 海", null]]);
     });
 });
 
@@ -147,31 +155,5 @@ describe("相互リンクは押せるチップ", () => {
         expect(link.className).toContain("bg-chip");
         expect(link.style.minHeight).toBe("36px");
         expect(screen.getByRole("heading", { level: 2, name: "関連タグ" }).className).toContain("font-serif");
-    });
-});
-
-describe("大きい1枚の高さ（束 2 の確かめ）", () => {
-    /**
-     * PC（768px 以上）で `aspect-auto h-full` にしていた頃は、隣に2枚の段が無い並び（1枚・2枚・最後に大きい1枚が残る）で
-     * 高さがほぼ 0 になった。**どの並びでも、大きい1枚は自分で正方形の高さを持つ**（2×2＋隙間で正方形）
-     */
-    it.each([1, 2, 4, 6])("写真 %i 枚: 大きい1枚はスマホ 16:10・PC 正方形で、高さを隣に任せない", (n) => {
-        render(<CollectionPageClient photos={photos.slice(0, n)} heading="h" description="d" breadcrumb="b" />);
-        const heroes = document.querySelectorAll("[data-layout=editorial] [data-tile=hero] a");
-        expect(heroes.length).toBeGreaterThan(0);
-        for (const a of heroes) {
-            expect(a.className).toContain("aspect-[16/10]");
-            expect(a.className).toContain("md:aspect-square");
-            expect(a.className).not.toContain("md:aspect-auto");
-            expect(a.className).not.toContain("md:h-full");
-        }
-    });
-
-    it("先に読むのは3枚（大きい1枚＋最初の2枚の段・ホームと同じ）", () => {
-        render(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" />);
-        const imgs = [...document.querySelectorAll("[data-layout=editorial] a[data-photo-id]")]
-            .map((a) => a.querySelector("picture img, img:not([aria-hidden])")!.getAttribute("loading"));
-        expect(imgs.slice(0, 3)).toEqual(["eager", "eager", "eager"]);
-        expect(imgs.slice(3).every((l) => l === "lazy")).toBe(true);
     });
 });

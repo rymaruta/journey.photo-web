@@ -7,6 +7,7 @@ import { useFavorites } from "../../lib/hooks/useFavorites";
 import { useLocalFavoritesShown } from "../../lib/hooks/useLocalFavoritesShown";
 import { HeartIcon } from "@heroicons/react/24/solid";
 import { HeartIcon as HeartOutlineIcon, PhotoIcon, Square2StackIcon } from "@heroicons/react/24/outline";
+import { useGrowingCount } from "../../lib/hooks/useGrowingCount";
 import { ROUTES } from "../../lib/routes";
 import Thumb from "./Thumb";
 import { PhotoZoomSource } from "./PhotoZoom";
@@ -87,7 +88,7 @@ type Props = {
     columnsClassName?: string;
     /**
      * **並べ方**（2026-10-31 束 2）。既定の `grid` は今までの 4:3 の格子。
-     * `editorial` は iOS の `PhotoGrid`（板 12・タグ・カテゴリ・機材の頁）と同じ
+     * `editorial` は iOS の `PhotoGrid`（板 12・保存した写真とお気に入り）と同じ
      * **大きく1枚（16:10）→ 2枚（1:1）→ 2枚**・隙間 10・角 18・白8%の縁。768px 以上は4列で大きい1枚を 2×2 に置く。
      * 列は自分で決めるので `columnsClassName` は読まない。`sizes` は2枚の段の1枚、`heroSizes` は大きい1枚
      * （`EDITORIAL_PAIR_SIZES` / `EDITORIAL_HERO_SIZES`）
@@ -153,29 +154,7 @@ export default function GalleryGrid({
     const labels = React.useMemo(() => getLabels(locale), [locale]);
     const emptyMessage = labels.gallery?.emptyMessage ?? (locale === "en" ? "No photos found." : "該当する写真がありません。");
     const total = photos?.length ?? 0;
-    const [visible, setVisible] = React.useState(GRID_INITIAL_VISIBLE);
-    const sentinelRef = React.useRef<HTMLDivElement>(null);
-
-    // **絞り込みが変わったら最初から。** 深くスクロールしてから絞り込むと、
-    // 数件しかないのに何百枚ぶんの枠が残る
-    React.useEffect(() => { setVisible(GRID_INITIAL_VISIBLE); }, [photos]);
-
-    React.useEffect(() => {
-        if (visible >= total) return;
-        // 監視できない環境（古いブラウザ・jsdom）では全部出す。
-        // **出さない方に倒すと、その環境では写真が60枚で打ち切られる**
-        if (typeof IntersectionObserver === "undefined") { setVisible(total); return; }
-        const el = sentinelRef.current;
-        if (!el) return;
-        // 下端に着く前に足す（800px ＝ スマホで約1画面ぶん手前）
-        const io = new IntersectionObserver((entries) => {
-            if (entries.some((e) => e.isIntersecting)) setVisible((v) => Math.min(v + GRID_STEP, total));
-        }, { rootMargin: "800px 0px" });
-        io.observe(el);
-        // **`visible` を依存に入れて作り直す。** 足したあとも番兵が画面に
-        // 入ったままだと、交差の状態が変わらないので二度と呼ばれない（＝止まる）
-        return () => io.disconnect();
-    }, [visible, total]);
+    const { visible, sentinelRef } = useGrowingCount(total, GRID_INITIAL_VISIBLE, GRID_STEP, photos);
 
     if (!photos || photos.length === 0) {
         // 空は共通の形（`StateViews`・iOS の `EmptyState`）
@@ -460,7 +439,7 @@ const GalleryItem = React.memo(function GalleryItem({
 });
 
 /**
- * **集約の頁の1枚**（iOS の `PhotoTile`／先頭は `LeadCaption`・板 12・2026-10-31 束 2）。
+ * **`editorial` の1枚**（iOS の `PhotoTile`／先頭は `LeadCaption`・板 12・2026-10-31 束 2）。
  *
  *   形     大きい1枚 16:10（768px 以上は 2×2 のマスいっぱい）・2枚の段 1:1・角 18・白8%の縁
  *   字     先頭の1枚: 撮影地（明朝 22）・@撮った人（12）・右にいいね（印＋等幅 12、0 のときは出さない）
