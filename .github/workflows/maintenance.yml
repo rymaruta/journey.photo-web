@@ -53,6 +53,7 @@ on:
           - orphan-uploads    # どの行からも参照されていないアップロード実体を探す
           - verify-upload     # **staging** で presign が本当に使えるか確かめる（apply が要る）
           - verify-invalidate # **staging** で削除時のエッジ掃除が Lambda の中で動くか確かめる（apply が要る）
+          - verify-photo-place # **staging** で写真から撮影地を探す口が本当に AI を呼べるか、公開の写真1枚で確かめる（apply が要る）
           - verify-origin-failover # **staging** でオリジングループが 404ページより先に効くか確かめる（動的化の関門）
           - restore-account   # 間違えて退会したアカウントを戻す（owner_user_id 空=直近の墓石一覧・指定=状況を読む・apply=墓石を消す）
           - set-verified      # 認証済みの印を付ける（target_user を指定・既定は読むだけ・apply で付ける・unverify で外す）
@@ -422,6 +423,15 @@ jobs:
           CLEANUP_FUNCTION: photo-gallery-stories-staging-cleanupStories
           # 管理API側（別サービス＝別の IAM・別の環境変数）も同じやり方で確かめる
           ADMIN_DELETE_FUNCTION: photo-gallery-api-staging-deletePhoto
+
+      - name: 写真から撮影地を探す口が、本当に AI を呼べるか確かめる（staging）
+        if: inputs.task == 'verify-photo-place'
+        run: npx tsx scripts/verify-photo-place.ts ${{ inputs.apply && '--apply' || '' }}
+        timeout-minutes: 5
+        env:
+          # 上の env は本番向けなので、ここで上書きする（台本も staging でなければ止まる）
+          PHOTOS_TABLE: staging-photo-gallery-photos
+          PHOTO_PLACE_FUNCTION: photo-gallery-trip-ai-staging-photoPlace
 
       - name: オリジングループが 404ページより先に効くか確かめる（staging）
         if: inputs.task == 'verify-origin-failover'
