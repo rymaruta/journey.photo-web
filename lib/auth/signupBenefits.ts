@@ -13,8 +13,8 @@ import { ROUTES, loginWithNext } from "../routes";
 export type SignUpBenefitId = "post" | "wantToGo" | "tripPlan" | "message";
 
 export const SIGNUP_BENEFITS: ReadonlyArray<{ id: SignUpBenefitId; ja: string; en: string }> = [
-    { id: "post", ja: "写真を載せる", en: "Post photos" },
-    { id: "wantToGo", ja: "行きたい場所を保存", en: "Save places to go" },
+    { id: "post", ja: "写真を投稿する", en: "Post photos" },
+    { id: "wantToGo", ja: "行きたい場所に入れる", en: "Save places to go" },
     { id: "tripPlan", ja: "旅行プランを仲間と作る", en: "Plan trips with friends" },
     { id: "message", ja: "メッセージで話す", en: "Chat in messages" },
 ];

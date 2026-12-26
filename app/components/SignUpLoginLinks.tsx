@@ -3,11 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import {
-    SIGNUP_BENEFITS_SIGNUP, SIGNUP_BENEFITS_LOGIN, signupBenefitsSignupHref, signupBenefitsLoginHref,
+    SIGN_IN_ASK_SIGNUP, SIGN_IN_ASK_LOGIN, signupBenefitsSignupHref, signupBenefitsLoginHref,
 } from "@/lib/auth/signupBenefits";
 
 /**
- * **ログインのお願いに並べる「新規登録」と「ログイン」**（札 journey.photo-ios#630、2026-11-15）。
+ * **ログインのお願いに並べる「新規登録する」と「ログインする」**（札 journey.photo-ios#630、2026-11-15）。
  *
  * owner「ログインのお願いあるけど、会員登録してない人には有効ではないので、会員登録もそこに出したい」。
  * 「ログインしてください」と頼む所（空の頁、コメントの欄、フォロー中の並び、払う画面の札）に、この2つを並べる。
@@ -18,7 +18,7 @@ import {
  * - `outline`: 写真のある画面（線のボタン。「登録するとできること」の段と同じ）
  * - `fill`: 写真の無い画面（主ボタンは真鍮の塗りに墨。デザインの板の決まり）
  *
- * 言葉は `lib/auth/signupBenefits.ts` と iOS の `SignInPrompt.signUpLabel` / `loginLabel` と同じ。
+ * 言葉は `lib/auth/signupBenefits.ts`（2026-12-26 から「〜する」まで言う）。
  */
 export default function SignUpLoginLinks({ locale, next, via, variant = "outline", testIdPrefix = "signin-ask", className = "" }: {
     locale: string;
@@ -38,12 +38,12 @@ export default function SignUpLoginLinks({ locale, next, via, variant = "outline
             <Link href={signupBenefitsSignupHref(next, via)} prefetch={false} data-testid={`${testIdPrefix}-signup`}
                   className={`inline-flex items-center justify-center px-5 rounded-full font-semibold no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${primary}`}
                   style={{ minHeight: 44, fontSize: "15px", touchAction: "manipulation" }}>
-                {isJa ? SIGNUP_BENEFITS_SIGNUP.ja : SIGNUP_BENEFITS_SIGNUP.en}
+                {isJa ? SIGN_IN_ASK_SIGNUP.ja : SIGN_IN_ASK_SIGNUP.en}
             </Link>
             <Link href={signupBenefitsLoginHref(next, via)} prefetch={false} data-testid={`${testIdPrefix}-login`}
-                  className="inline-flex items-center justify-center text-text-2 no-underline hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                  style={{ minHeight: 44, minWidth: 44, fontSize: "13px", touchAction: "manipulation" }}>
-                {isJa ? SIGNUP_BENEFITS_LOGIN.ja : SIGNUP_BENEFITS_LOGIN.en}
+                  className="inline-flex items-center justify-center text-white font-normal no-underline hover:text-white/80 rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                  style={{ minHeight: 44, minWidth: 44, fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" }}>
+                {isJa ? SIGN_IN_ASK_LOGIN.ja : SIGN_IN_ASK_LOGIN.en}
             </Link>
         </div>
     );

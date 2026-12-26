@@ -187,7 +187,7 @@ describe("さがす: 発見の節", () => {
 
 // アプリ v2 の節の見出し（iOS の `JPSectionHeading`）: 眉＋消える線 → 明朝 22 の題 → 灰の「すべて見る」
 describe("さがす: 節の見出しはアプリ v2 の形", () => {
-    it("眉（読み上げに出さない）・明朝の題・灰の「すべて見る」", () => {
+    it("眉（読み上げに出さない）・明朝の題・真鍮の「すべて見る」", () => {
         const { container } = render1([photo("a", { location: "香川県 観音寺市 高屋神社" })]);
         const heads = [...container.querySelectorAll('[data-testid="discover-section-head"]')];
         expect(heads.length).toBeGreaterThan(0);
@@ -202,7 +202,7 @@ describe("さがす: 節の見出しはアプリ v2 の形", () => {
             const more = h.querySelector("a");
             // 色・季節など、実在する「すべて見る」ページがない節にはリンクを置かない。
             if (more) {
-                expect(more.className, "行き先は合図ではない（真鍮にしない）").not.toContain("text-accent");
+                expect(more.className).toContain("text-accent");
                 expect(more.className).toContain("min-h-[44px]");
                 expect(more.getAttribute("href")).toBeTruthy();
             } else {

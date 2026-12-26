@@ -169,10 +169,10 @@ import { GLASS_BTN } from "../buttonStyles";
 import { STAT_LABEL_PX, STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS, STAT_FIGURE_LARGE_PX } from "../statCellStyle";
 
 describe("C10 節の見出し", () => {
-    it("「すべて見る」は iOS の MoreLink（13・text-2・›・当たり 44）で、SectionHead もそれを使う", () => {
+    it("「すべて見る」は MoreLink（13・真鍮・›・当たり 44。色は 2026-12-26 に Web だけ真鍮にした）で、SectionHead もそれを使う", () => {
         const src = read("app/components/SectionHead.tsx");
         expect(src).toContain("export function MoreLink");
-        expect(src).toMatch(/min-h-\[44px\] min-w-\[44px\] text-text-2/);
+        expect(src).toMatch(/min-h-\[44px\] min-w-\[44px\] text-accent/);
         expect(src).toContain("<MoreLink href={href} label={moreLabel} />");
         expect(src).toContain("export function SectionTitle");
     });

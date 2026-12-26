@@ -25,15 +25,15 @@ beforeEach(() => {
 });
 
 describe("登録するとできること（文と行き先）", () => {
-    it("4枚は iOS（SignUpBenefit）と同じ字、同じ順。中黒で区切らない", () => {
-        expect(SIGNUP_BENEFITS.map((b) => b.ja)).toEqual(["写真を載せる", "行きたい場所を保存", "旅行プランを仲間と作る", "メッセージで話す"]);
+    it("4つは iOS（SignUpBenefit）と同じ順。上の2つは押すと何をするかを言う形（2026-12-26 の板。iOS は「写真を載せる」「行きたい場所を保存」のまま）。中黒で区切らない", () => {
+        expect(SIGNUP_BENEFITS.map((b) => b.ja)).toEqual(["写真を投稿する", "行きたい場所に入れる", "旅行プランを仲間と作る", "メッセージで話す"]);
         expect(SIGNUP_BENEFITS_HEADING.ja).toBe("登録するとできること");
         for (const b of SIGNUP_BENEFITS) expect(b.ja).not.toMatch(/[・·]/);
-        // iOS の札の字と突き合わせる（片方だけ変えない）
+        // 下の2つは iOS の札の字と突き合わせる（片方だけ変えない）
         const ios = path.resolve(root, "../journey.photo-ios/Sources/JourneyPhoto/Core/Text/SignUpBenefits.swift");
         if (fs.existsSync(ios)) {
             const swift = fs.readFileSync(ios, "utf8");
-            for (const b of SIGNUP_BENEFITS) expect(swift).toContain(`L("${b.ja}"`);
+            for (const b of SIGNUP_BENEFITS.slice(2)) expect(swift).toContain(`L("${b.ja}"`);
         }
     });
 

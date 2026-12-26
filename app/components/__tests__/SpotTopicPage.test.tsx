@@ -287,21 +287,21 @@ describe("SpotsEntry（ホーム）", () => {
         expect(card.querySelector("img")?.getAttribute("src")).toBe("/images/spots/thumb/a.jpg");
         // 札に出すのは県だけ（案の札と同じ）
         expect(within(card).getByText("京都府")).toBeTruthy();
-        // ライセンスの行が先で切らない・文面へのリンク。作者の行だけ切る（全文は title）
-        const credit = sec.getByTestId("topic-credit");
-        const [licLine, authorLine] = Array.from(credit.querySelectorAll("p"));
-        expect(licLine.className).not.toContain("truncate");
-        expect(within(licLine).getByRole("link", { name: "CC BY-SA 4.0" }).getAttribute("href")).toBe("https://creativecommons.org/licenses/by-sa/4.0");
-        expect(within(authorLine).getByRole("link").getAttribute("href")).toBe("https://commons.wikimedia.org/wiki/File:A.jpg");
-        expect(authorLine.textContent).toBe("写真: Someone with a very long name indeed");
-        expect(credit.closest("a")).toBeNull();
+        // 出典は節の下に、折り畳まずに出す。観光スポットの名前、作者、ライセンス（文面へのリンク）、元のファイル
+        const credits = sec.getByTestId("home-season-credits");
+        expect(credits.closest("details")).toBeNull();
+        expect(credits.textContent).toContain("A寺");
+        expect(credits.textContent).toContain("Someone with a very long name indeed");
+        expect(within(credits).getByRole("link", { name: /CC BY-SA 4\.0/ }).getAttribute("href")).toBe("https://creativecommons.org/licenses/by-sa/4.0");
+        expect(within(credits).getByRole("link", { name: /Commons/ }).getAttribute("href")).toBe("https://commons.wikimedia.org/wiki/File:A.jpg");
+        expect(credits.closest("a")).toBeNull();
     });
 
-    it("PC の柱は3件までの行。出典は「写真の出典」に畳む（HTML には在る）", () => {
-        render(<SpotsEntry locale="ja" seasonal={seasonal} layout="rail" />);
-        const rail = within(screen.getByTestId("home-season-rail"));
-        expect(rail.getByRole("link", { name: /A寺/ }).getAttribute("href")).toBe("/spots/a");
-        expect(rail.getByTestId("home-photo-credits").textContent).toContain("Someone with a very long name indeed");
+    it("ログイン後の写真の列（column）でも同じ札と出典を出す", () => {
+        render(<SpotsEntry locale="ja" seasonal={seasonal} layout="column" />);
+        const sec = within(screen.getByTestId("home-season-spots"));
+        expect(sec.getByRole("link", { name: /A寺/ }).getAttribute("href")).toBe("/spots/a");
+        expect(sec.getByTestId("home-season-credits").textContent).toContain("Someone with a very long name indeed");
     });
 
     it("選べるスポットが無ければ何も出さない", () => {

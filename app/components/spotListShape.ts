@@ -5,8 +5,10 @@
 
 import type { TopicCredit } from "@/lib/data/spotTopics";
 
-/** 一覧の頁の幅（中身 1120・スマホの左右は 16）。上の余白はパンくずの当たり（44）が持つ */
-export const SPOT_MAIN = "min-h-screen text-white text-pretty bg-bg mx-auto w-full max-w-[1184px] px-4 sm:px-6 lg:px-8 lg:pt-2 pb-10";
+/** 頁の幅（中身 1120・スマホの左右は 16）。ホーム、探す、一覧で同じ */
+export const PAGE_BOX = "mx-auto w-full max-w-[1184px] px-4 sm:px-6 lg:px-8";
+/** 一覧の頁の箱。上の余白はパンくずの当たり（44）が持つ */
+export const SPOT_MAIN = `min-h-screen text-white text-pretty bg-bg ${PAGE_BOX} lg:pt-2 pb-10`;
 
 /** 頁の題（明朝・スマホ 32/38、PC 40/48）。文節で折る */
 export const SPOT_H1 = "font-serif text-[32px] leading-[38px] lg:text-[40px] lg:leading-[48px] font-bold m-0 min-w-0 wrap-anywhere [word-break:auto-phrase]";
