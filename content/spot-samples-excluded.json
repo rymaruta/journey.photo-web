@@ -30501,11 +30501,6 @@
   },
   {
     "spotId": "sp_b6abe87f5b9c",
-    "file": "File:HIYORIYAMA GAMOU2014.JPG",
-    "reason": "目で見て（visual-review）: 標識（看板）が主役"
-  },
-  {
-    "spotId": "sp_b6abe87f5b9c",
     "file": "File:日和山 - panoramio.jpg",
     "reason": "目で見て（visual-review）: 看板と路面が主役。津波で流される前の姿"
   },
@@ -63468,5 +63463,60 @@
     "spotId": "sp_fdadfc9aa026",
     "file": "File:Sehel Island Aswan 5.jpg",
     "reason": "目で見て（visual-review）: 動物の近接で、島の様子が分からない"
+  },
+  {
+    "spotId": "sp_1204c9663a00",
+    "file": "File:Maejima Nagashima.JPG",
+    "reason": "目で見て（visual-review）: 隣の前島の写真で、この島ではない"
+  },
+  {
+    "spotId": "sp_48129d751409",
+    "file": "File:Shimoda center townscape 8.jpg",
+    "reason": "目で見て（visual-review）: 下田の町の眺めで、寺が写っていない"
+  },
+  {
+    "spotId": "sp_b6abe87f5b9c",
+    "file": "File:震災による流失前の日和山 - panoramio.jpg",
+    "reason": "目で見て（visual-review）: 津波で山が消える前の写真で、いまの姿と違う"
+  },
+  {
+    "spotId": "sp_b6abe87f5b9c",
+    "file": "File:HIYORIYAMA GAMOU2004.JPG",
+    "reason": "目で見て（visual-review）: 津波で山が消える前の写真で、いまの姿と違う"
+  },
+  {
+    "spotId": "sp_b6abe87f5b9c",
+    "file": "File:HIYORIYAMA GAMOU2004 DistantVIEW.JPG",
+    "reason": "目で見て（visual-review）: 津波で山が消える前の写真で、いまの姿と違う"
+  },
+  {
+    "spotId": "sp_ecb4d7e4a76c",
+    "file": "File:Aichi Toyohashi c20250510 1646b.jpg",
+    "reason": "目で見て（visual-review）: 別の神社（吾妻田神明宮）の社殿"
+  },
+  {
+    "spotId": "sp_c782866cbba1",
+    "file": "File:SilifkeKale4.jpg",
+    "reason": "目で見て（visual-review）: シリフケ城（メルスィン県）の写真で、別の城"
+  },
+  {
+    "spotId": "sp_754d6498f464",
+    "file": "File:Buyeo 198.JPG",
+    "reason": "目で見て（visual-review）: 扶蘇山城の写真で、定林寺址ではない"
+  },
+  {
+    "spotId": "sp_9af29027d971",
+    "file": "File:小庠岛（20200819）.jpg",
+    "reason": "目で見て（visual-review）: 隣の島（小庠島）で、この島ではない"
+  },
+  {
+    "spotId": "sp_6b19bc8c66f2",
+    "file": "File:Ynys Gwelltog.jpg",
+    "reason": "目で見て（visual-review）: 隣の島（アニス・グウェルトグ）で、この島ではない"
+  },
+  {
+    "spotId": "sp_73d461e0ca4a",
+    "file": "File:Savanna towards the south-east from the south-west of Taita Hills Game Lodge within the Taita Hills Wildlife Sanctuary in Kenya 2.jpg",
+    "reason": "目で見て（visual-review）: タイタ・ヒルズの保護区の写真で、別の場所"
   }
 ]

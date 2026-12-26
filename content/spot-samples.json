@@ -32767,19 +32767,6 @@
     "name": "長島",
     "samples": [
       {
-        "file": "File:Maejima Nagashima.JPG",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Maejima_Nagashima.JPG",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Maejima_Nagashima.JPG/1280px-Maejima_Nagashima.JPG",
-        "author": "hyolee2",
-        "license": "CC BY-SA 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-        "dateTimeOriginal": "2012-04-28",
-        "licenseCode": "cc-by-sa-3.0",
-        "width": 1280,
-        "height": 960,
-        "pickedBy": "auto"
-      },
-      {
         "file": "File:Nagashima Takeshima bridge.JPG",
         "pageUrl": "https://commons.wikimedia.org/wiki/File:Nagashima_Takeshima_bridge.JPG",
         "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Nagashima_Takeshima_bridge.JPG/1280px-Nagashima_Takeshima_bridge.JPG",
@@ -127052,19 +127039,6 @@
         "width": 960,
         "height": 540,
         "pickedBy": "auto"
-      },
-      {
-        "file": "File:Shimoda center townscape 8.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Shimoda_center_townscape_8.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Shimoda_center_townscape_8.jpg/1280px-Shimoda_center_townscape_8.jpg",
-        "author": "Syced",
-        "license": "CC0",
-        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-        "dateTimeOriginal": "17 August 2022 (according to Exif data)",
-        "licenseCode": "cc0",
-        "width": 1280,
-        "height": 960,
-        "pickedBy": "auto"
       }
     ]
   },
@@ -190472,16 +190446,43 @@
     "name": "ラムジー島",
     "samples": [
       {
-        "file": "File:Ynys Gwelltog.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ynys_Gwelltog.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Ynys_Gwelltog.jpg/1280px-Ynys_Gwelltog.jpg",
-        "author": "Attribution details.",
+        "file": "File:Colourful Coastline, Ramsey Island - geograph.org.uk - 7843995.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Colourful_Coastline,_Ramsey_Island_-_geograph.org.uk_-_7843995.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Colourful_Coastline%2C_Ramsey_Island_-_geograph.org.uk_-_7843995.jpg/1280px-Colourful_Coastline%2C_Ramsey_Island_-_geograph.org.uk_-_7843995.jpg",
+        "author": "Colourful Coastline, Ramsey Island by Des Blenkinsopp",
         "license": "CC BY-SA 2.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "dateTimeOriginal": "2024-08-07",
         "licenseCode": "cc-by-sa-2.0",
         "width": 1280,
-        "height": 958,
+        "height": 794,
         "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Aber Mawr Shore - geograph.org.uk - 5404012.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Aber_Mawr_Shore_-_geograph.org.uk_-_5404012.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Aber_Mawr_Shore_-_geograph.org.uk_-_5404012.jpg/1280px-Aber_Mawr_Shore_-_geograph.org.uk_-_5404012.jpg",
+        "author": "Aber Mawr Shore by Alan Hughes",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "dateTimeOriginal": "2017-05-24",
+        "licenseCode": "cc-by-sa-2.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Cliffs and Twll y Gwyddel on Ramsey Island - geograph.org.uk - 8079644.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Cliffs_and_Twll_y_Gwyddel_on_Ramsey_Island_-_geograph.org.uk_-_8079644.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Cliffs_and_Twll_y_Gwyddel_on_Ramsey_Island_-_geograph.org.uk_-_8079644.jpg/1280px-Cliffs_and_Twll_y_Gwyddel_on_Ramsey_Island_-_geograph.org.uk_-_8079644.jpg",
+        "author": "Cliffs and Twll y Gwyddel on Ramsey Island by Roger D Kidd",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "dateTimeOriginal": "1984-08",
+        "licenseCode": "cc-by-sa-2.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -205684,26 +205685,39 @@
     "name": "ナイロビ国立公園",
     "samples": [
       {
-        "file": "File:Savanna towards the south-east from the south-west of Taita Hills Game Lodge within the Taita Hills Wildlife Sanctuary in Kenya 2.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Savanna_towards_the_south-east_from_the_south-west_of_Taita_Hills_Game_Lodge_within_the_Taita_Hills_Wildlife_Sanctuary_in_Kenya_2.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Savanna_towards_the_south-east_from_the_south-west_of_Taita_Hills_Game_Lodge_within_the_Taita_Hills_Wildlife_Sanctuary_in_Kenya_2.jpg/1280px-Savanna_towards_the_south-east_from_the_south-west_of_Taita_Hills_Game_Lodge_within_the_Taita_Hills_Wildlife_Sanctuary_in_Kenya_2.jpg",
-        "author": "Christopher T Cooper",
-        "license": "CC BY 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-        "dateTimeOriginal": "2011-12-16 13:53:39",
-        "licenseCode": "cc-by-3.0",
+        "file": "File:Nairobi National Park (August 2025), Zebra and city skyline.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nairobi_National_Park_(August_2025),_Zebra_and_city_skyline.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Nairobi_National_Park_%28August_2025%29%2C_Zebra_and_city_skyline.jpg/1280px-Nairobi_National_Park_%28August_2025%29%2C_Zebra_and_city_skyline.jpg",
+        "author": "Addshore",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "10 August 2025 (according to Exif data)",
+        "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
-        "height": 853,
+        "height": 965,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:A giraffe with a beautiful background of Nairobi City Skyline.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:A_giraffe_with_a_beautiful_background_of_Nairobi_City_Skyline.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/A_giraffe_with_a_beautiful_background_of_Nairobi_City_Skyline.jpg/1280px-A_giraffe_with_a_beautiful_background_of_Nairobi_City_Skyline.jpg",
+        "author": "Alexmbogo",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2020-06-13 05:09:58",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 688,
         "pickedBy": "visual-review"
       },
       {
-        "file": "File:At Nairobi National Park 2025 009.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:At_Nairobi_National_Park_2025_009.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/At_Nairobi_National_Park_2025_009.jpg/1280px-At_Nairobi_National_Park_2025_009.jpg",
-        "author": "Photograph by Mike Peel ( www.mikepeel.net ).",
+        "file": "File:Impalas, Nairobi National Park, Kenya (15402).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Impalas,_Nairobi_National_Park,_Kenya_(15402).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Impalas%2C_Nairobi_National_Park%2C_Kenya_%2815402%29.jpg/1280px-Impalas%2C_Nairobi_National_Park%2C_Kenya_%2815402%29.jpg",
+        "author": "Cactus0625",
         "license": "CC BY-SA 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "2025-08-10",
+        "dateTimeOriginal": "8 August 2025 (according to Exif data)",
         "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
         "height": 960,
@@ -207975,18 +207989,6 @@
         "width": 1280,
         "height": 960,
         "pickedBy": "visual-review"
-      },
-      {
-        "file": "File:Buyeo 198.JPG",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Buyeo_198.JPG",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Buyeo_198.JPG/1280px-Buyeo_198.JPG",
-        "author": "WaffenSS",
-        "license": "CC BY 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-        "licenseCode": "cc-by-3.0",
-        "width": 1280,
-        "height": 851,
-        "pickedBy": "auto"
       }
     ]
   },
@@ -274087,19 +274089,6 @@
     "name": "平潭島",
     "samples": [
       {
-        "file": "File:小庠岛（20200819）.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E5%B0%8F%E5%BA%A0%E5%B2%9B%EF%BC%8820200819%EF%BC%89.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/%E5%B0%8F%E5%BA%A0%E5%B2%9B%EF%BC%8820200819%EF%BC%89.jpg/1280px-%E5%B0%8F%E5%BA%A0%E5%B2%9B%EF%BC%8820200819%EF%BC%89.jpg",
-        "author": "Lhy123456",
-        "license": "CC BY-SA 4.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "2020-08-19 12:21:09",
-        "licenseCode": "cc-by-sa-4.0",
-        "width": 1280,
-        "height": 853,
-        "pickedBy": "visual-review"
-      },
-      {
         "file": "File:Pingtan Beach - panoramio.jpg",
         "pageUrl": "https://commons.wikimedia.org/wiki/File:Pingtan_Beach_-_panoramio.jpg",
         "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Pingtan_Beach_-_panoramio.jpg/1280px-Pingtan_Beach_-_panoramio.jpg",
@@ -274110,7 +274099,7 @@
         "licenseCode": "cc-by-3.0",
         "width": 1280,
         "height": 804,
-        "pickedBy": "auto"
+        "pickedBy": "visual-review"
       },
       {
         "file": "File:Haitan Ancient City.jpg",
@@ -274120,6 +274109,19 @@
         "license": "CC BY-SA 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2022-01-21 10:00:09",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Longfengtou Beach.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Longfengtou_Beach.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Longfengtou_Beach.jpg/1280px-Longfengtou_Beach.jpg",
+        "author": "Rui0110",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2019-08-01 05:41:13",
         "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
         "height": 960,
@@ -308993,42 +308995,42 @@
     "name": "廣瀬大社",
     "samples": [
       {
-        "file": "File:HIROSE TAISHA HARAIDOJINJA.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:HIROSE_TAISHA_HARAIDOJINJA.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/HIROSE_TAISHA_HARAIDOJINJA.jpg/1280px-HIROSE_TAISHA_HARAIDOJINJA.jpg",
-        "width": 1280,
-        "height": 720,
-        "author": "Zeter114514",
-        "license": "CC BY-SA 4.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "2022-02-19",
-        "licenseCode": "cc-by-sa-4.0",
-        "pickedBy": "visual-review"
-      },
-      {
-        "file": "File:HIROSE TAISHA HIYOSHIJINJA.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:HIROSE_TAISHA_HIYOSHIJINJA.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/HIROSE_TAISHA_HIYOSHIJINJA.jpg/1280px-HIROSE_TAISHA_HIYOSHIJINJA.jpg",
-        "width": 1280,
-        "height": 720,
-        "author": "Zeter114514",
-        "license": "CC BY-SA 4.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "2022-02-19",
-        "licenseCode": "cc-by-sa-4.0",
-        "pickedBy": "auto"
-      },
-      {
-        "file": "File:Hirose-taisha, Mikumari-jinja.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hirose-taisha,_Mikumari-jinja.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Hirose-taisha%2C_Mikumari-jinja.jpg/1280px-Hirose-taisha%2C_Mikumari-jinja.jpg",
-        "width": 1280,
-        "height": 851,
+        "file": "File:Hirose-taisha, haiden-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hirose-taisha,_haiden-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Hirose-taisha%2C_haiden-1.jpg/1280px-Hirose-taisha%2C_haiden-1.jpg",
         "author": "Saigen Jiro",
         "license": "CC0",
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-        "dateTimeOriginal": "2021-02-21 15:21:12",
+        "dateTimeOriginal": "2021-02-21 15:08:10",
         "licenseCode": "cc0",
+        "width": 1280,
+        "height": 846,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Hirose-taisha, honden.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hirose-taisha,_honden.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Hirose-taisha%2C_honden.jpg/1280px-Hirose-taisha%2C_honden.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2021-02-21 15:12:34",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 843,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Hirose-taisha, otorii.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hirose-taisha,_otorii.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Hirose-taisha%2C_otorii.jpg/1280px-Hirose-taisha%2C_otorii.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2021-02-21 14:58:12",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
         "pickedBy": "auto"
       }
     ]
@@ -322026,43 +322028,17 @@
     "name": "仙台 日和山",
     "samples": [
       {
-        "file": "File:震災による流失前の日和山 - panoramio.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E9%9C%87%E7%81%BD%E3%81%AB%E3%82%88%E3%82%8B%E6%B5%81%E5%A4%B1%E5%89%8D%E3%81%AE%E6%97%A5%E5%92%8C%E5%B1%B1_-_panoramio.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/%E9%9C%87%E7%81%BD%E3%81%AB%E3%82%88%E3%82%8B%E6%B5%81%E5%A4%B1%E5%89%8D%E3%81%AE%E6%97%A5%E5%92%8C%E5%B1%B1_-_panoramio.jpg/1280px-%E9%9C%87%E7%81%BD%E3%81%AB%E3%82%88%E3%82%8B%E6%B5%81%E5%A4%B1%E5%89%8D%E3%81%AE%E6%97%A5%E5%92%8C%E5%B1%B1_-_panoramio.jpg",
-        "width": 1280,
-        "height": 960,
-        "author": "suzune konoo",
-        "license": "CC BY-SA 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-        "dateTimeOriginal": "Taken on 28 March 2010",
-        "licenseCode": "cc-by-sa-3.0",
-        "pickedBy": "auto"
-      },
-      {
-        "file": "File:HIYORIYAMA GAMOU2004.JPG",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:HIYORIYAMA_GAMOU2004.JPG",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/HIYORIYAMA_GAMOU2004.JPG/1280px-HIYORIYAMA_GAMOU2004.JPG",
+        "file": "File:HIYORIYAMA GAMOU2014.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:HIYORIYAMA_GAMOU2014.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/HIYORIYAMA_GAMOU2014.JPG/1280px-HIYORIYAMA_GAMOU2014.JPG",
         "author": "タコノマクラ",
         "license": "CC BY-SA 3.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-        "dateTimeOriginal": "2004-04-29 13:51:46",
+        "dateTimeOriginal": "2014-05-27 12:53:08",
         "licenseCode": "cc-by-sa-3.0",
         "width": 1280,
-        "height": 850,
+        "height": 720,
         "pickedBy": "visual-review"
-      },
-      {
-        "file": "File:HIYORIYAMA GAMOU2004 DistantVIEW.JPG",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:HIYORIYAMA_GAMOU2004_DistantVIEW.JPG",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/HIYORIYAMA_GAMOU2004_DistantVIEW.JPG/1280px-HIYORIYAMA_GAMOU2004_DistantVIEW.JPG",
-        "author": "タコノマクラ",
-        "license": "CC BY-SA 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-        "dateTimeOriginal": "2004-04-29 13:53:51",
-        "licenseCode": "cc-by-sa-3.0",
-        "width": 1280,
-        "height": 850,
-        "pickedBy": "auto"
       }
     ]
   },
@@ -335567,7 +335543,7 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2022-02-16",
         "licenseCode": "cc-by-sa-4.0",
-        "pickedBy": "visual-review"
+        "pickedBy": "auto"
       },
       {
         "file": "File:TokorozawaShinmei-Kuradono2.jpg",
@@ -335581,6 +335557,19 @@
         "width": 1280,
         "height": 960,
         "pickedBy": "auto"
+      },
+      {
+        "file": "File:所沢神明社本殿.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%89%80%E6%B2%A2%E7%A5%9E%E6%98%8E%E7%A4%BE%E6%9C%AC%E6%AE%BF.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/%E6%89%80%E6%B2%A2%E7%A5%9E%E6%98%8E%E7%A4%BE%E6%9C%AC%E6%AE%BF.jpg/1280px-%E6%89%80%E6%B2%A2%E7%A5%9E%E6%98%8E%E7%A4%BE%E6%9C%AC%E6%AE%BF.jpg",
+        "author": "竹野和貴",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "28 December 2021, 13:51",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 1036,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -352521,16 +352510,16 @@
     "name": "キュルシャト城",
     "samples": [
       {
-        "file": "File:SilifkeKale4.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:SilifkeKale4.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/SilifkeKale4.jpg/1280px-SilifkeKale4.jpg",
+        "file": "File:Kozkalesi.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kozkalesi.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/3/31/Kozkalesi.jpg",
         "author": "Klaus-Peter Simon",
-        "license": "CC BY-SA 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-        "dateTimeOriginal": "2011-09-20",
-        "licenseCode": "cc-by-sa-3.0",
-        "width": 1280,
-        "height": 853,
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "1998-09-08",
+        "licenseCode": "cc-by-3.0",
+        "width": 684,
+        "height": 544,
         "pickedBy": "visual-review"
       }
     ]
@@ -360732,28 +360721,41 @@
     "name": "与論島 百合ヶ浜",
     "samples": [
       {
-        "file": "File:Yoron Port Kagoshima Kagoshima JAPAN.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yoron_Port_Kagoshima_Kagoshima_JAPAN.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Yoron_Port_Kagoshima_Kagoshima_JAPAN.jpg/1280px-Yoron_Port_Kagoshima_Kagoshima_JAPAN.jpg",
-        "author": "Rsa",
-        "license": "CC BY-SA 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-        "dateTimeOriginal": "2012-08-14",
-        "licenseCode": "cc-by-sa-3.0",
+        "file": "File:与論島の海.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E4%B8%8E%E8%AB%96%E5%B3%B6%E3%81%AE%E6%B5%B7.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/%E4%B8%8E%E8%AB%96%E5%B3%B6%E3%81%AE%E6%B5%B7.jpg/1280px-%E4%B8%8E%E8%AB%96%E5%B3%B6%E3%81%AE%E6%B5%B7.jpg",
+        "author": "ジャッキ―",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "dateTimeOriginal": "2025-01-15",
+        "licenseCode": "cc-by-4.0",
         "width": 1280,
         "height": 960,
         "pickedBy": "auto"
       },
       {
-        "file": "File:Yoron port.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yoron_port.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Yoron_port.jpg/1280px-Yoron_port.jpg",
-        "author": "ブルーノ・プラス",
-        "license": "CC BY-SA 4.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "2018-06",
-        "licenseCode": "cc-by-sa-4.0",
+        "file": "File:与論島のビーチ.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E4%B8%8E%E8%AB%96%E5%B3%B6%E3%81%AE%E3%83%93%E3%83%BC%E3%83%81.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/%E4%B8%8E%E8%AB%96%E5%B3%B6%E3%81%AE%E3%83%93%E3%83%BC%E3%83%81.jpg/1280px-%E4%B8%8E%E8%AB%96%E5%B3%B6%E3%81%AE%E3%83%93%E3%83%BC%E3%83%81.jpg",
+        "author": "ジャッキ―",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "dateTimeOriginal": "2025-01-15",
+        "licenseCode": "cc-by-4.0",
         "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Yurigahama.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yurigahama.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Yurigahama.jpg",
+        "author": "Japanese Wikipedia user Snap55",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2007-10-26",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 960,
         "height": 720,
         "pickedBy": "visual-review"
       }
@@ -419289,19 +419291,6 @@
         "width": 1280,
         "height": 854,
         "pickedBy": "visual-review"
-      },
-      {
-        "file": "File:Aichi Toyohashi c20250510 1646b.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Aichi_Toyohashi_c20250510_1646b.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Aichi_Toyohashi_c20250510_1646b.jpg/1280px-Aichi_Toyohashi_c20250510_1646b.jpg",
-        "author": "円周率３パーセント",
-        "license": "CC BY-SA 4.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "2025-05-10 16:46:53",
-        "licenseCode": "cc-by-sa-4.0",
-        "width": 1280,
-        "height": 853,
-        "pickedBy": "auto"
       }
     ]
   },
