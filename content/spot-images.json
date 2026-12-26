@@ -226260,5 +226260,29 @@
       "width": 1280,
       "height": 855
     }
+  },
+  "scottish-national-portrait-gallery": {
+    "wikidata": "",
+    "file": "File:Edinburgh IMG 4033 (14916244751).jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Edinburgh_IMG_4033_(14916244751).jpg",
+    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Edinburgh_IMG_4033_%2814916244751%29.jpg/1280px-Edinburgh_IMG_4033_%2814916244751%29.jpg",
+    "author": "Reading Tom from Reading, UK",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseCode": "cc-by-2.0",
+    "method": "commons-sample",
+    "pickedBy": "visual-review",
+    "fetchedAt": "2026-12-26",
+    "reviewedBy": null,
+    "local": {
+      "src": "/images/spots/scottish-national-portrait-gallery.jpg",
+      "width": 960,
+      "height": 720
+    },
+    "large": {
+      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Edinburgh_IMG_4033_%2814916244751%29.jpg/1280px-Edinburgh_IMG_4033_%2814916244751%29.jpg",
+      "width": 1280,
+      "height": 960
+    }
   }
 }
