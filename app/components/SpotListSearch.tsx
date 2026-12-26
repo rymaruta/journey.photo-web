@@ -321,7 +321,7 @@ export default function SpotListSearch({ areas, isJa, head, jump, shelf, credits
             )}
 
             {/* 静的HTMLの一覧。**消さずに隠す**（クローラー向けのリンクを HTML に残す）。結果があるあいだだけ隠す */}
-            <div hidden={covering} data-testid="spots-default-list" className="[&_h2]:scroll-mt-20">
+            <div hidden={covering} data-testid="spots-default-list" className="[&_h2]:scroll-mt-[calc(var(--header-h)+40px)]">
                 {children}
             </div>
             {credits && <div className={covering ? "max-lg:hidden" : undefined} data-testid="spots-credits">{credits}</div>}
