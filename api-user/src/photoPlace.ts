@@ -11,8 +11,9 @@
  *
  * - 上限は 1日20枚、月100枚（無料も Pro も同じ・同日 owner「１日マックス20枚月100枚がいい」）。無料の人も使える
  * - 額の止め（1人と全体）はほかの AI と同じ財布（`aiQuota.ts`）。呼ぶ前に多めに取り、呼んだあとで実際の量に直す
- * - **AI を呼んだ回は、答えが空でも、AI が落ちても1枚と数える。** 1枚の写真に AI は1回だけの決まりで、戻すと、AI が必ず
- *   落ちる画像を送り続けて上限をすり抜けられる。落ちた回は使った量が分からないので、先に取った額をそのまま残す
+ * - **AI を呼んだ回は、答えが空でも、画像のせいで落ちても、時間切れでも1枚と数える。** 戻すと、必ず落ちる画像を
+ *   送り続けて上限をすり抜けられる。使った量が分からないので、先に取った額をそのまま残す。
+ *   AI が処理していないと分かる失敗（`NOT_PROCESSED`）だけは、額も枚数も戻す（答えは同じ 200 の空）
  * - 🔴 写真も答えも残さない。表に書くのは数と額だけ、記録に出すのも数だけ。例外は種類の名前だけを出す（文は出さない。中身が混じりうる）
  * - 🔴 位置、題、説明、名前は受け取らない（`image` と `lang` のほかの欄は読まない）
  */
@@ -22,17 +23,29 @@ import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-r
 import { decodeBody, getUserId, isAdmin, json, jsonError, NO_STORE_ANYWHERE, parseJsonObject } from "./http";
 import { readLiveCaller } from "./liveCaller";
 import { isPro } from "./badgeKeys";
-import { limitReached, reserveUse, settleUse, viewOf } from "./aiQuota";
+import { limitReached, releaseUse, reserveUse, settleUse, viewOf } from "./aiQuota";
 import { loadAiConfig } from "./aiConfig";
-import { PHOTO_PLACE_MAX_BYTES, PHOTO_PLACE_TIMEOUT_MS, TRIP_AI_REGION, estimateCost, type TripAiTier } from "./tripAiConfig";
+import { PHOTO_PLACE_MAX_BYTES, PHOTO_PLACE_MODEL, PHOTO_PLACE_TIMEOUT_MS, TRIP_AI_REGION, estimateCost, type TripAiTier } from "./tripAiConfig";
 import { decodeImage } from "./photoPlaceJpeg";
 import { photoPlaceRequest, readPlaces, replyText, type PlaceCandidate, type PlaceLang } from "./photoPlaceAi";
 
 // 送り直さない（1枚に1回。送り直しは費用が見えないまま増える）
 const bedrock = new BedrockRuntimeClient({ region: TRIP_AI_REGION, maxAttempts: 1 });
 
-/** 本文の長さの上限（base64 は 4/3 倍。ほかの欄の分の余裕を足す） */
-const BODY_MAX = Math.ceil((PHOTO_PLACE_MAX_BYTES * 4) / 3) + 2048;
+/**
+ * 本文の長さの上限。base64 は 4/3 倍で、JSON の書き方によっては中の「/」が「\/」の2字になる（64字に1つ。多めに1割を見る）。
+ * 写真そのものの大きさは `decodeImage` が別に見る
+ */
+const BODY_MAX = Math.ceil(((PHOTO_PLACE_MAX_BYTES * 4) / 3) * 1.1) + 2048;
+
+/**
+ * AI が処理していないと分かる失敗（混雑、停止、権限）。費用が出ず、画像では起こせないので、額も枚数も戻す。
+ * 数えたままだと、Bedrock が止まった時に数人で全体のその日の枠を使い切り、ほかの AI まで止まる
+ */
+const NOT_PROCESSED = new Set([
+    "ThrottlingException", "ServiceUnavailableException", "AccessDeniedException", "ServiceQuotaExceededException",
+    "ModelNotReadyException", "ResourceNotFoundException",
+]);
 
 const isLang = (v: unknown): v is PlaceLang => v === "ja" || v === "en";
 
@@ -58,6 +71,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
 
         let candidates: PlaceCandidate[] = [];
         let spent = got.cost;
+        let processed = true;
         const log: Record<string, unknown> = { photoPlace: true, tier };
         try {
             const res = await bedrock.send(new ConverseCommand(photoPlaceRequest(image.bytes, body.lang)), {
@@ -66,14 +80,19 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             candidates = readPlaces(replyText(res), body.lang);
             const { inputTokens, outputTokens } = res.usage ?? {};
             // 使った量が返らなければ、先に取った額のまま
-            if (inputTokens) spent = estimateCost(inputTokens, outputTokens ?? 0);
+            if (inputTokens) spent = estimateCost(inputTokens, outputTokens ?? 0, PHOTO_PLACE_MODEL.id);
             Object.assign(log, { in: inputTokens ?? null, out: outputTokens ?? null });
         } catch (e) {
-            log.failed = (e as Error)?.name ?? "unknown";
+            const name = (e as Error)?.name ?? "unknown";
+            log.failed = name;
+            processed = !NOT_PROCESSED.has(name);
+            if (!processed) spent = 0;
         }
         console.log(JSON.stringify({ ...log, cost: spent, ms: Date.now() - now, candidates: candidates.length }));
-        await settleUse(userId, now, got.cost, spent);
-        return json(200, { candidates, remaining: { day: quota.day.remaining, month: quota.month.remaining } }, NO_STORE_ANYWHERE);
+        if (processed) await settleUse(userId, now, got.cost, spent);
+        else await releaseUse(userId, "photo", now, got.cost);
+        const back = processed ? 0 : 1;
+        return json(200, { candidates, remaining: { day: quota.day.remaining + back, month: quota.month.remaining + back } }, NO_STORE_ANYWHERE);
     } catch (e) {
         console.error("photoPlace: 失敗しました", (e as Error)?.name);
         return jsonError(500, "うまくいきませんでした。もう一度お試しください");

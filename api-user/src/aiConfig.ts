@@ -125,7 +125,10 @@ export const CACHE_MS = 60_000;
 let current: AiConfig = DEFAULT_AI_CONFIG;
 let loadedAt = 0;
 
-/** 行を読み直す（1分以内に読んだならそのまま）。読めなかったら前の値のまま続ける（AI の口を止めない） */
+/**
+ * 行を読み直す（1分以内に読んだならそのまま）。読めなかったら前の値のまま続ける（AI の口を止めない）。
+ * `force`（管理画面の口）のときだけは投げる——既定の値を「今の設定」として見せたり、保存で上書きしたりしないように
+ */
 export async function loadAiConfig(now: number = Date.now(), force = false): Promise<AiConfig> {
     if (!force && loadedAt > 0 && now - loadedAt < CACHE_MS) return current;
     try {
@@ -133,6 +136,7 @@ export async function loadAiConfig(now: number = Date.now(), force = false): Pro
         current = readStoredConfig(res?.Item as Record<string, unknown> | undefined);
         loadedAt = now;
     } catch (e) {
+        if (force) throw e;
         console.error("aiConfig: 設定を読めませんでした（前の値で続けます）", (e as Error)?.name);
     }
     return current;

@@ -117,7 +117,10 @@ describe("流量の上限（すべての口）", () => {
         expect(keyed.map((s) => [...s.matchAll(/- (aiuse#\*|config#\S+)/g)].map((m) => m[1]))).toEqual([["aiuse#*"], ["config#ai"]]);
         expect(keyed[1]).not.toMatch(/dynamodb:(Update|Put|Delete)/);
         expect(role).not.toMatch(/s3:|dynamodb:Scan|dynamodb:Query/);
-        expect([...role.matchAll(/foundation-model\/(\S+)/g)]).toHaveLength(1);
+        // 呼べるのは、旅行プランと写真に決めたモデルだけ（写真のモデルだけ替えて、役を直し忘れると落ちる）
+        const cfg = read("api-user", "src", "tripAiConfig.ts");
+        const used = [/TRIP_AI_MODEL_ID = "([^"]+)"/, /PHOTO_PLACE_MODEL: VisionModel = \{ id: "([^"]+)"/].map((r) => r.exec(cfg)![1].replace(/^jp\./, ""));
+        expect([...new Set([...role.matchAll(/foundation-model\/(\S+)/g)].map((m) => m[1]))].sort()).toEqual([...new Set(used)].sort());
     });
 
     // 札 journey.photo-ios#798（2026-12-02・確かめ役の指摘 3）: ログインなしで呼べ、1回ごとに表を書くので絞る

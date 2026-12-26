@@ -1,15 +1,16 @@
 /**
  * 写真から撮影地を探す（`photoPlace.ts`・2026-12-26 owner 承認）の、AI に渡す物と答えの読み方。
- * 当たり具合を測る道具（`scripts/measure-photo-place.ts`）も同じ物を使うので、表と Bedrock は読み込まない。
+ * 当たり具合を測る道具（`scripts/measure-photo-place.ts`）も同じ物を使うので、表と Bedrock は読み込まない（型だけ）。
  *
  * AI に渡すのは、決まりの文と写真1枚だけ（位置、題、説明、名前は受け取っていないので渡しようがない）。
  * 写真の中の字は**手がかりとしてだけ**読ませ、命令には従わせない。言葉の指示だけに頼らず、答えは `readPlaces` が
  * 形、長さ、数、字の種類で落とす。合格した名前のほかは何も画面に届かない
  */
 
+import type { ConverseCommandInput } from "@aws-sdk/client-bedrock-runtime";
 import { guardAnswer, injectionInData } from "./aiGuard";
 import { extractJson } from "./extractJson";
-import { PHOTO_PLACE_MAX_CANDIDATES, PHOTO_PLACE_MAX_OUTPUT_TOKENS, TRIP_AI_MODEL_ID } from "./tripAiConfig";
+import { PHOTO_PLACE_MAX_CANDIDATES, PHOTO_PLACE_MAX_OUTPUT_TOKENS, PHOTO_PLACE_MODEL, type VisionModel } from "./tripAiConfig";
 
 export type PlaceLang = "ja" | "en";
 export type PlaceCandidate = { name: string; nameEn: string; area: string; country: string; confidence: "high" | "mid" };
@@ -35,15 +36,16 @@ const ASK_BY_LANG: Record<PlaceLang, string> = {
 };
 
 /** AI への1回の頼み（Converse の形） */
-export function photoPlaceRequest(jpeg: Uint8Array, lang: PlaceLang) {
+export function photoPlaceRequest(jpeg: Uint8Array, lang: PlaceLang, model: VisionModel = PHOTO_PLACE_MODEL) {
     return {
-        modelId: TRIP_AI_MODEL_ID,
+        modelId: model.id,
         system: [{ text: PHOTO_PLACE_PROMPT }],
         messages: [{
             role: "user" as const,
             content: [{ image: { format: "jpeg" as const, source: { bytes: jpeg } } }, { text: ASK_BY_LANG[lang] }],
         }],
-        inferenceConfig: { maxTokens: PHOTO_PLACE_MAX_OUTPUT_TOKENS, temperature: 0 },
+        inferenceConfig: { maxTokens: PHOTO_PLACE_MAX_OUTPUT_TOKENS, ...(model.temperature === undefined ? {} : { temperature: model.temperature }) },
+        ...(model.extra ? { additionalModelRequestFields: model.extra as ConverseCommandInput["additionalModelRequestFields"] } : {}),
     };
 }
 
@@ -61,21 +63,27 @@ const SIGNS = " ー・＝=\\-‐–—'’ʻʼ\"“”&+.,、()（）/／々〆�
 const JA_OR_LATIN = new RegExp(`^[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Latin}\\p{Nd}\\p{M}${SIGNS}]+$`, "u");
 const LATIN = /^[\p{Script=Latin}\p{Nd}\p{M} \-‐–—'’ʻʼ"&+.,()/]+$/u;
 
-/** 連絡先、住所の番地、URL らしい物 */
+/** 連絡先、住所の番地、URL らしい物。「エルム通り1234」「1234 Elm Street」のような番地つきの通りも住所として落とす */
 const CONTACT = [
     /www\.|https?|\.(com|net|org|jp|info|io|co|me|app|dev|link|biz)\b|[a-z0-9-]{2,}\.[a-z]{2,}\//i,
     /\d{5,}|\d{2,4}[-‐–—ー ]\d{2,4}[-‐–—ー ]\d{2,4}/,
     /\d+[-‐–—]\d+|[\d一二三四五六七八九十]+丁目[\d一二三四五六七八九十]|番地|\d+番\d*号/,
+    /(町|通り|街|村|ストリート|アベニュー|ロード) ?\d+$/,
+    /^\d{1,5}[a-z]?,? .*\b(street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd|court|ct)\b/i,
+    /\b(street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\.? \d{1,5}$/i,
 ];
-/** 個人の家、人の呼び方 */
+/**
+ * 個人の家、人の呼び方。**敬称の無い人名の家（「山田邸」「田中一郎の家」）は落とせない**——公開の「旧岩崎邸」
+ * 「アンネ・フランクの家」と字の形が同じなので。そちらは決まりの文で防ぎ、アプリが台帳か地図に当たる名前だけを出して止める
+ */
 const PERSONAL = [
-    /自宅|私邸|個人宅|民家(?!園|集落|村|博物|の里)|の実家|(さん|氏|様|ちゃん|くん)(の?(家|宅|部屋|アパート)|方)|(?<!旧)宅$|.(さん|氏|ちゃん|くん)$/,
+    /自宅|私邸|個人宅|民家(?!園|集落|村|博物|の里)|の実家|(さん|氏|様|ちゃん|くん)(の?(家|住宅|宅|部屋|アパート)|方)|(?<![旧住])宅$|.(さん|氏|ちゃん|くん)$/,
     /\b(private|my|his|her|their) (house|home|residence|apartment)\b|['’]s (home|apartment)\b/i,
 ];
 /** 種類や広い範囲だけの名前（撮影地の役に立たない） */
 const VAGUE = new Set([
     "海", "山", "川", "湖", "空", "森", "滝", "島", "橋", "寺", "神社", "お寺", "寺院", "城", "塔", "公園", "庭園", "海岸", "海辺", "砂浜", "ビーチ", "港", "街", "町", "村", "都市",
-    "駅", "道", "道路", "通り", "広場", "教会", "大聖堂", "美術館", "博物館", "カフェ", "レストラン", "ホテル", "店", "市場", "建物", "家", "部屋", "室内", "不明", "日本", "海外", "ヨーロッパ", "アジア",
+    "駅", "道", "道路", "通り", "広場", "教会", "大聖堂", "美術館", "博物館", "カフェ", "レストラン", "ホテル", "店", "市場", "建物", "家", "住宅", "部屋", "室内", "不明", "日本", "海外", "ヨーロッパ", "アジア",
     "unknown", "none", "n/a", "beach", "park", "mountain", "city", "temple", "shrine", "church", "cafe", "restaurant",
 ]);
 const PREFECTURE = /^(北海道|東京都|京都府|大阪府|[\p{Script=Han}]{2,3}県)$/u;
