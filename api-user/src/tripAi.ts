@@ -60,16 +60,18 @@ import {
     TRIP_AI_MODEL_ID, TRIP_AI_REGION, estimateCost, reserveCost, type AiKind, type TripAiTier,
 } from "./tripAiConfig";
 import {
-    readQuota, releaseUse, reserveUse, serverTier, settleUse, takeHeld, usageOf, viewOf,
-    type LimitReason, type QuotaView, type Via,
+    NO_GLOBAL_USE, limitReached, readQuota, releaseUse, reserveUse, serverTier, settleUse, takeHeld, usageOf, viewOf,
+    type Via,
 } from "./aiQuota";
 import { REFUSAL, guardAnswer, injectionInData, refuseBeforeCall } from "./aiGuard";
 import { limitOf, loadAiConfig, serverAiOn } from "./aiConfig";
+import { extractJson } from "./extractJson";
 import { ASK_SYSTEM_PROMPT, ASK_UNREADABLE, askMessage, cleanQuestion, parseAnswer, parseHistory, parseSources, sourceTexts } from "./aiAsk";
 
 const bedrock = new BedrockRuntimeClient({ region: TRIP_AI_REGION });
 
 export type { Usage } from "./aiQuota";
+export { extractJson };
 
 // ---------- 入力 ----------
 
@@ -198,13 +200,6 @@ export function sanitizePlan(raw: unknown, cands: Candidate[], fixedDays: number
     return { title, days, stops, reason, dropped };
 }
 
-/** AI の文から最初の JSON の塊を読む */
-export function extractJson(text: string): unknown {
-    const m = /\{[\s\S]*\}/.exec(text);
-    if (!m) return null;
-    try { return JSON.parse(m[0]); } catch { return null; }
-}
-
 async function callModel(system: string, message: string, maxTokens: number): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
     const res = await bedrock.send(new ConverseCommand({
         modelId: TRIP_AI_MODEL_ID,
@@ -221,15 +216,6 @@ async function callModel(system: string, message: string, maxTokens: number): Pr
 const reply = (statusCode: number, body: unknown) => json(statusCode, body, NO_STORE_ANYWHERE);
 const ok = (body: unknown) => reply(200, body);
 
-const LIMIT_TEXT: Record<LimitReason, string> = {
-    day: "今日の AI の回数を使い切りました",
-    month: "今月の AI の回数を使い切りました",
-    userCost: "今月はこれ以上サーバーの AI を使えません",
-    global: "いまはサーバーの AI を休んでいます",
-};
-/** 上限に来た（429）。`reason` で何の上限かを返す。旅行プランの前からの形（`usage`）も添える */
-const limitReached = (reason: LimitReason, quota: QuotaView, usage?: ReturnType<typeof usageOf>) =>
-    reply(429, { error: LIMIT_TEXT[reason], code: "limit", reason, quota, ...(usage ? { usage } : {}) });
 const proOnly = () => reply(403, { error: "サーバーの AI は Pro の方だけ使えます", code: "pro_only", reason: "proOnly" });
 
 const isKind = (v: unknown): v is AiKind => v === "ask" || v === "trip";
@@ -282,7 +268,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 }
                 const r = await reserveUse(userId, tier, "trip", "device", now);
                 const used = typeof r.row.count === "number" ? r.row.count : 0;
-                if (!r.ok) return limitReached(r.reason, viewOf(tier, "trip", r.row, 0, now), usageOf(tier, limitOf("trip", tier).month, now));
+                if (!r.ok) return limitReached(r.reason, viewOf(tier, "trip", r.row, NO_GLOBAL_USE, now), usageOf(tier, limitOf("trip", tier).month, now));
                 return ok({ usage: usageOf(tier, used, now) });
             }
 
@@ -313,7 +299,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 }
                 const got = await acquireServer(userId, tier, "trip", now);
                 if (!got.ok) {
-                    return limitReached(got.reason, viewOf(tier, "trip", got.row, 0, now), usageOf(tier, limitOf("trip", tier).month, now));
+                    return limitReached(got.reason, viewOf(tier, "trip", got.row, NO_GLOBAL_USE, now), usageOf(tier, limitOf("trip", tier).month, now));
                 }
                 let out: Awaited<ReturnType<typeof callModel>>;
                 try {
@@ -328,7 +314,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 // 記録は数だけ（打った文・答えの中身は残さない）
                 console.log(JSON.stringify({ tripAi: "plan", tier, model: TRIP_AI_MODEL_ID, in: out.inputTokens, out: out.outputTokens, cost: spent, ok: !!plan, dropped: plan?.dropped ?? null }));
                 // AI を呼んだ回は、読み取れなくても回数を戻さない（2026-11-20 確かめ役の指摘。戻すと上限が効かない）
-                await settleUse(userId, now, got.cost, spent);
+                await settleUse(userId, "trip", now, got.cost, spent);
                 if (!plan) {
                     const q = await readQuota(userId, tier, now);
                     return reply(422, { error: "頼みを読み取れませんでした", code: "unreadable", usage: usageOf(tier, q.trip.month.used, now) });
@@ -359,7 +345,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 }
 
                 const got = await acquireServer(userId, tier, "ask", now);
-                if (!got.ok) return limitReached(got.reason, viewOf(tier, "ask", got.row, 0, now));
+                if (!got.ok) return limitReached(got.reason, viewOf(tier, "ask", got.row, NO_GLOBAL_USE, now));
                 let out: Awaited<ReturnType<typeof callModel>>;
                 try {
                     out = await callModel(ASK_SYSTEM_PROMPT, askMessage(text, history, sources), ASK_MAX_OUTPUT_TOKENS);
@@ -379,7 +365,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                 console.log(JSON.stringify({ tripAi: "ask", tier, model: TRIP_AI_MODEL_ID, in: out.inputTokens, out: out.outputTokens, cost: spent, refused: refused ? "after" : null, unreadable, general: parsed?.general ?? null }));
                 // 答えを取り出せなかった回も、AI を呼んだ回なので1回と数え、金額も残す（上限を緩めない・2026-12-01 判断）。
                 // アプリは unreadable を見て失敗の帯と「もう一度」にし、控えに残さない
-                await settleUse(userId, now, got.cost, spent);
+                await settleUse(userId, "ask", now, got.cost, spent);
                 const q = await readQuota(userId, tier, now);
                 if (!parsed) return reply(422, { error: "うまく答えられませんでした", code: "unreadable", unreadable: true, quota: q.ask });
                 if (refused) return ok({ answer: REFUSAL, general: false, refused: true, quota: q.ask });

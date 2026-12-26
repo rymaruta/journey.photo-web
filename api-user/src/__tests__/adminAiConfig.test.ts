@@ -115,6 +115,41 @@ describe("書く", () => {
     });
 });
 
+describe("写真から撮影地を探す上限（limits.photo・2026-12-26）", () => {
+    const photo = { free: { day: 7, month: 70 }, pro: { day: 8, month: 80 } };
+    it("既定は無料も Pro も 1日20枚、月100枚", async () => {
+        const l = { day: 20, month: 100 };
+        expect((await call(ev())).body.config.limits.photo).toEqual({ free: l, pro: l });
+    });
+    it("変えると効く。前の版のアプリが送ってこなくても、保存できて今の値が残る", async () => {
+        const b = good();
+        expect((await call(ev({ method: "PUT", body: { ...b, limits: { ...b.limits, photo } } }))).status).toBe(200);
+        expect(cfg.limitOf("photo", "free")).toEqual({ day: 7, month: 70 });
+        expect((await call(ev({ method: "PUT", body: b }))).status).toBe(200);
+        expect(store.get("config#ai")).toMatchObject({ limits: { photo } });
+        expect(cfg.limitOf("photo", "pro")).toEqual({ day: 8, month: 80 });
+    });
+    it("今の値を読めなければ 500 で、既定の値で上書きしない", async () => {
+        store.set("config#ai", { id: "config#ai", ...good(), limits: { ...good().limits, photo } });
+        const normal = mockSend.getMockImplementation()!;
+        mockSend.mockImplementation(async (cmd: { constructor: { name: string } }) => {
+            if (cmd.constructor.name === "GetCommand") throw new Error("down");
+            return normal(cmd);
+        });
+        expect((await call(ev({ method: "PUT", body: good() }))).status).toBe(500);
+        expect((await call(ev())).status).toBe(500);
+        expect(store.get("config#ai")).toMatchObject({ limits: { photo } });
+        // AI の口は、前の値で続ける
+        await expect(cfg.loadAiConfig(1_000_000)).resolves.toBeDefined();
+    });
+    it("範囲の外は 400", async () => {
+        const b = good();
+        const r = await call(ev({ method: "PUT", body: { ...b, limits: { ...b.limits, photo: { ...photo, free: { day: 0, month: 5 } } } } }));
+        expect(r.status).toBe(400);
+        expect(store.has("config#ai")).toBe(false);
+    });
+});
+
 describe("保存された行が壊れていたら", () => {
     it("その項目だけ既定に戻す", () => {
         const c = cfg.readStoredConfig({
