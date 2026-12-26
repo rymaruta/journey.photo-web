@@ -113,7 +113,7 @@ describe("光の時刻", () => {
         expect(blocks[0].textContent).toMatch(/東\S* \d+°/);
         expect(screen.getByTestId("spot-today-light-date").textContent).toContain("　今日");
         const note = screen.getByTestId("spot-light").textContent;
-        expect(note).toContain("時刻は日本時間。");
+        expect(note).toContain("時刻は日本時間で");
         expect(note).toContain("ゴールデンアワーは太陽の高さが 6° から −4°");
         // 台帳の文は撮影ガイドの「時間帯」に、1日の順で1回ずつ
         expect(section.textContent).not.toContain("朝霧の川");

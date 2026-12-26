@@ -28,8 +28,11 @@ export function Lang({ ja, en }: { ja: React.ReactNode; en: React.ReactNode }) {
     return <>{locale === "en" ? en : ja}</>;
 }
 
-/** 頁の頭のパンくず（字 13・当たり 44）。構造化データの `BreadcrumbList` と同じ段（自分の頁は書かない） */
-export function Crumbs({ items }: { items: ReadonlyArray<{ href: string; name: string; nameEn: string }> }) {
+/**
+ * 頁の頭のパンくず（字 13・当たり 44）。構造化データの `BreadcrumbList` と同じ段（自分の頁は書かない）。
+ * `current` は最後に自分の頁の名前を書くとき（上の階層がホームしか無い `/today`）
+ */
+export function Crumbs({ items, current }: { items: ReadonlyArray<{ href: string; name: string; nameEn: string }>; current?: string }) {
     const { locale } = useLocale();
     const en = locale === "en";
     return (
@@ -43,6 +46,12 @@ export function Crumbs({ items }: { items: ReadonlyArray<{ href: string; name: s
                     </Link>
                 </React.Fragment>
             ))}
+            {current && (
+                <>
+                    <ChevronRightIcon aria-hidden="true" className="shrink-0 text-text-3" style={{ width: 14, height: 14 }} />
+                    <span aria-current="page" className="px-1 text-text-2">{current}</span>
+                </>
+            )}
         </nav>
     );
 }
