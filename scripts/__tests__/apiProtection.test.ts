@@ -96,9 +96,9 @@ describe("流量の上限（すべての口）", () => {
         }
     });
 
-    it("AI の口（POST /user/trip-ai）は、どの枝でも既定より厳しい", () => {
+    it.each(["POST /user/trip-ai", "POST /user/photo-place"])("AI の口（%s）は、どの枝でも既定より厳しい", (route) => {
         const def = defaultLimits(USER_YML);
-        const ai = routeSettings(USER_YML).filter((r) => r.route === "POST /user/trip-ai");
+        const ai = routeSettings(USER_YML).filter((r) => r.route === route);
         // Fn::If の3つの枝（Google あり・Apple だけ・どちらもなし）全部に
         expect(ai).toHaveLength(3);
         for (const r of ai) {
@@ -107,6 +107,17 @@ describe("流量の上限（すべての口）", () => {
             expect(r.rate).toBe(2);
             expect(r.burst).toBe(5);
         }
+    });
+
+    // 2026-12-26 まで `config#ai` が読めず、管理画面で変えた上限と止めが AI の口に効いていなかった
+    it("AI の口の役は、回数の行と AI の設定の行だけに触れる（設定は読むだけ。写真の置き場と、ほかのモデルには触れない）", () => {
+        const role = noComments(read("api-user", "serverless.trip-ai.yml")).split("\n    TripAiRole:")[1];
+        const statements = role.split(/- Effect: Allow/).slice(1);
+        const keyed = statements.filter((s) => s.includes("dynamodb:LeadingKeys"));
+        expect(keyed.map((s) => [...s.matchAll(/- (aiuse#\*|config#\S+)/g)].map((m) => m[1]))).toEqual([["aiuse#*"], ["config#ai"]]);
+        expect(keyed[1]).not.toMatch(/dynamodb:(Update|Put|Delete)/);
+        expect(role).not.toMatch(/s3:|dynamodb:Scan|dynamodb:Query/);
+        expect([...role.matchAll(/foundation-model\/(\S+)/g)]).toHaveLength(1);
     });
 
     // 札 journey.photo-ios#798（2026-12-02・確かめ役の指摘 3）: ログインなしで呼べ、1回ごとに表を書くので絞る

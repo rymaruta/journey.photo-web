@@ -1,6 +1,6 @@
 /**
  * AI の回数と費用の止め（札 journey.photo-ios#652・owner 承認 2026-11-20「たのむ」）。
- * 旅行プランの AI（#621）と AI に頼むの両方を、ここ1か所で数える（`tripAi.ts` の口から使う）。
+ * 旅行プランの AI（#621）、AI に頼む、写真から撮影地を探す（`photoPlace.ts`・2026-12-26）を、ここ1か所で数える。
  *
  * ## 行（photos 表。表と GSI は増やさない・owner 承認）
  *
@@ -9,6 +9,7 @@
  *         tripDay<DD>    … 旅行プランのその日の回数（DD は日本時間の日。月の行なので月が替われば消える）
  *         ask            … AI に頼むの今月の回数
  *         askDay<DD>     … AI に頼むのその日の回数
+ *         photo / photoDay<DD> … 写真から撮影地を探す今月・その日の枚数（同じ行に欄が増えるだけ。表と GSI は増やさない）
  *         costMilliYen   … その人のサーバーの AI の今月の推定金額（1/1000 円）
  *         tripHeld<DD> / askHeld<DD> … その日に `reserve`（via: server）で先に取って、まだ AI を呼んでいない回の数。
  *                        日をまたいだら使えない（期限切れは数を戻さずに捨てる。1日の上限を2日分使う道を閉じる・2026-11-20 確かめ役の指摘）
@@ -28,6 +29,7 @@
 
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { json, NO_STORE_ANYWHERE } from "./http";
 import { reserveCost, type AiKind, type TripAiTier } from "./tripAiConfig";
 import { globalMonthCap, limitOf, serverAiOn, userMonthCap } from "./aiConfig";
 import { aiUseAllDayKey, aiUseAllMonthKey, aiUseKey, jstDate, jstDayOfMonth, jstMonth, resetsOn } from "./tripAiKeys";
@@ -40,7 +42,7 @@ export type QuotaView = {
     kind: AiKind;
     day: { used: number; limit: number; remaining: number };
     month: { used: number; limit: number; remaining: number; resetsOn: string };
-    /** いまサーバーの AI で1回読めるか（Pro と管理者で、1人と全体の止めに余りがある） */
+    /** いまサーバーの AI で1回読めるか（使える人で、1人と全体の止めに余りがある） */
     serverAllowed: boolean;
 };
 
@@ -50,7 +52,7 @@ export type Usage = { tier: TripAiTier; used: number; limit: number; remaining: 
 type Row = Record<string, unknown>;
 
 const dd = (now: number) => String(jstDayOfMonth(now).day).padStart(2, "0");
-const monthField = (kind: AiKind) => (kind === "trip" ? "count" : "ask");
+const monthField = (kind: AiKind) => (kind === "trip" ? "count" : kind);
 const dayField = (kind: AiKind, now: number) => `${kind}Day${dd(now)}`;
 const heldField = (kind: AiKind, now: number) => `${kind}Held${dd(now)}`;
 const COST = "costMilliYen";
@@ -60,6 +62,9 @@ const isCcf = (e: unknown) => (e as { name?: string } | null)?.name === "Conditi
 
 /** サーバーの AI を使えるのは Pro と管理者だけ（owner 承認 2026-11-20） */
 export const serverTier = (tier: TripAiTier) => tier !== "free";
+
+/** その使い道でサーバーの AI を使えるか。写真から撮影地を探すのは無料の人も使える（owner 承認 2026-12-26） */
+const serverAllowedFor = (kind: AiKind, tier: TripAiTier) => kind === "photo" || serverTier(tier);
 
 /** 全体の今日までに使ってよい累計（1/1000 円）。全体の月の止め（既定 400円）× 日 ÷ 月の日数 */
 export function globalAllowance(now: number): number {
@@ -82,7 +87,7 @@ export function viewOf(tier: TripAiTier, kind: AiKind, row: Row, globalCost: num
         kind,
         day: { used: d, limit: lim.day, remaining: Math.max(0, lim.day - d) },
         month: { used: m, limit: lim.month, remaining: Math.max(0, lim.month - m), resetsOn: resetsOn(now) },
-        serverAllowed: serverTier(tier)
+        serverAllowed: serverAllowedFor(kind, tier)
             && serverAiOn()
             && num(row[COST]) + est <= userMonthCap()
             && globalCost + est <= globalAllowance(now),
@@ -99,11 +104,12 @@ export function usageOf(tier: TripAiTier, used: number, now: number): Usage {
     return { tier, used, limit, remaining: Math.max(0, limit - used), resetsOn: resetsOn(now), countsDevice: tier === "free" };
 }
 
-/** 今の回数（両方の種類）と、全体の今月の推定金額 */
-export async function readQuota(uid: string, tier: TripAiTier, now: number): Promise<{ row: Row; globalCost: number; trip: QuotaView; ask: QuotaView }> {
+/** 今の回数（全部の種類）と、全体の今月の推定金額 */
+export async function readQuota(uid: string, tier: TripAiTier, now: number): Promise<{ row: Row; globalCost: number; trip: QuotaView; ask: QuotaView; photo: QuotaView }> {
     const [row, all] = await Promise.all([readRow(aiUseKey(uid, jstMonth(now))), readRow(aiUseAllMonthKey(jstMonth(now)))]);
     const globalCost = num(all[COST]);
-    return { row, globalCost, trip: viewOf(tier, "trip", row, globalCost, now), ask: viewOf(tier, "ask", row, globalCost, now) };
+    const view = (kind: AiKind) => viewOf(tier, kind, row, globalCost, now);
+    return { row, globalCost, trip: view("trip"), ask: view("ask"), photo: view("photo") };
 }
 
 /** 取れなかった理由（行を読み直して決める。月 → 日 → 1人の費用の順） */
@@ -114,6 +120,16 @@ function reasonOf(tier: TripAiTier, kind: AiKind, row: Row, via: Via, now: numbe
     if (via === "server") return "userCost";
     return "month";
 }
+
+const LIMIT_TEXT: Record<LimitReason, string> = {
+    day: "今日の AI の回数を使い切りました",
+    month: "今月の AI の回数を使い切りました",
+    userCost: "今月はこれ以上サーバーの AI を使えません",
+    global: "いまはサーバーの AI を休んでいます",
+};
+/** 上限に来た答え（429。AI の口で共通）。`reason` で何の上限かを返す。旅行プランの前からの形（`usage`）も添える */
+export const limitReached = (reason: LimitReason, quota: QuotaView, usage?: Usage) =>
+    json(429, { error: LIMIT_TEXT[reason], code: "limit", reason, quota, ...(usage ? { usage } : {}) }, NO_STORE_ANYWHERE);
 
 export type Reserved = { ok: true; row: Row; cost: number } | { ok: false; reason: LimitReason; row: Row };
 

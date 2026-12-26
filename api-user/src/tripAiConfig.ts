@@ -6,6 +6,8 @@
  *     AI に頼む: 無料 1日20回かつ月300回、Pro と管理者 1日50回かつ月1000回（2026-12-15 owner「1日20回とかは？」「pro は制限もっと緩めて」で、
  *       3回/10回と 20回/300回から上げた）。無料は端末の AI だけなので費用は増えない。Pro のサーバーの AI は下の1人の止め（月90円）と
  *       全体の止め（月400円）で止まり、止まったあとは端末の AI で答える（端末の回は費用 0）。だから回数を上げても費用の上限は変わらない
+ *     写真から撮影地を探す: 無料も Pro も管理者も 1日20枚かつ月100枚（2026-12-26 owner「１日マックス20枚月100枚がいい」）。
+ *       サーバーの AI だけで、無料の人も使える（同日 owner「無料ユーザーでも使える機能にしたい」）。額の止めはほかの AI と同じ財布
  *   端末の AI の回もサーバーで数える（どの道で読んでも同じ上限）。上限を変える・外すのは owner が決める（CLAUDE.md「AI の機能には必ず回数の上限を付ける」）。
  *   🔴 アプリの `TripAILimits`（journey.photo-ios `Sources/JourneyPhoto/Features/Trips/AI/TripAILimits.swift`）と同じ値にする。
  *   アプリはサーバーの返す `limit` を先に使い、自分の値は返事が無いときの表示だけに使う
@@ -21,12 +23,14 @@
  */
 
 export type TripAiTier = "free" | "pro" | "admin";
-export type AiKind = "trip" | "ask";
+/** `photo` は写真から撮影地を探す（`POST /user/photo-place`・`photoPlace.ts`） */
+export type AiKind = "trip" | "ask" | "photo";
 export type AiLimit = { day: number; month: number };
 
 export const AI_LIMITS: Record<AiKind, Record<TripAiTier, AiLimit>> = {
     trip: { free: { day: 5, month: 30 }, pro: { day: 20, month: 300 }, admin: { day: 20, month: 300 } },
     ask: { free: { day: 20, month: 300 }, pro: { day: 50, month: 1000 }, admin: { day: 50, month: 1000 } },
+    photo: { free: { day: 20, month: 100 }, pro: { day: 20, month: 100 }, admin: { day: 20, month: 100 } },
 };
 
 /** 旅行プランの月の上限（前からの返事 `usage.limit` の値） */
@@ -70,6 +74,20 @@ export const ASK_MAX_ANSWER = 600;
 /** 出力の上限（トークン） */
 export const ASK_MAX_OUTPUT_TOKENS = 500;
 
+// ---------- 写真から撮影地を探す（2026-12-26 owner 承認） ----------
+
+/** 受け取る写真（JPEG）の大きさの上限（バイト）。base64 にする前の大きさ */
+export const PHOTO_PLACE_MAX_BYTES = 700 * 1024;
+/** 長い辺の上限と、短い辺の下限（画素） */
+export const PHOTO_PLACE_MAX_EDGE = 1024;
+export const PHOTO_PLACE_MIN_EDGE = 64;
+/** 返す候補の数の上限 */
+export const PHOTO_PLACE_MAX_CANDIDATES = 8;
+/** 出力の上限（トークン）。候補8つぶんの JSON が収まる大きさ */
+export const PHOTO_PLACE_MAX_OUTPUT_TOKENS = 900;
+/** AI を待つ上限（ミリ秒）。Lambda の 25 秒より手前で切り、数えた分の後始末をしてから答える */
+export const PHOTO_PLACE_TIMEOUT_MS = 20_000;
+
 // ---------- 費用（推定金額） ----------
 
 /**
@@ -96,6 +114,8 @@ export const GLOBAL_MONTH_COST_CAP = 400_000;
 export const RESERVE_TOKENS: Record<AiKind, { input: number; output: number }> = {
     trip: { input: 4000, output: TRIP_AI_MAX_OUTPUT_TOKENS },
     ask: { input: 6000, output: ASK_MAX_OUTPUT_TOKENS },
+    // 画像は提供元の公開の目安で最大 約2,600（1.3K×1.3K。1024 までの写真は 1,300〜2,400）。頼みの文と合わせて多めに 6,000
+    photo: { input: 6000, output: PHOTO_PLACE_MAX_OUTPUT_TOKENS },
 };
 
 /** トークン数 → 推定金額（1/1000 円・切り上げ） */

@@ -115,6 +115,28 @@ describe("書く", () => {
     });
 });
 
+describe("写真から撮影地を探す上限（limits.photo・2026-12-26）", () => {
+    const photo = { free: { day: 7, month: 70 }, pro: { day: 8, month: 80 } };
+    it("既定は無料も Pro も 1日20枚、月100枚", async () => {
+        const l = { day: 20, month: 100 };
+        expect((await call(ev())).body.config.limits.photo).toEqual({ free: l, pro: l });
+    });
+    it("変えると効く。前の版のアプリが送ってこなくても、保存できて今の値が残る", async () => {
+        const b = good();
+        expect((await call(ev({ method: "PUT", body: { ...b, limits: { ...b.limits, photo } } }))).status).toBe(200);
+        expect(cfg.limitOf("photo", "free")).toEqual({ day: 7, month: 70 });
+        expect((await call(ev({ method: "PUT", body: b }))).status).toBe(200);
+        expect(store.get("config#ai")).toMatchObject({ limits: { photo } });
+        expect(cfg.limitOf("photo", "pro")).toEqual({ day: 8, month: 80 });
+    });
+    it("範囲の外は 400", async () => {
+        const b = good();
+        const r = await call(ev({ method: "PUT", body: { ...b, limits: { ...b.limits, photo: { ...photo, free: { day: 0, month: 5 } } } } }));
+        expect(r.status).toBe(400);
+        expect(store.has("config#ai")).toBe(false);
+    });
+});
+
 describe("保存された行が壊れていたら", () => {
     it("その項目だけ既定に戻す", () => {
         const c = cfg.readStoredConfig({

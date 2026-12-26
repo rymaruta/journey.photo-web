@@ -60,16 +60,18 @@ import {
     TRIP_AI_MODEL_ID, TRIP_AI_REGION, estimateCost, reserveCost, type AiKind, type TripAiTier,
 } from "./tripAiConfig";
 import {
-    readQuota, releaseUse, reserveUse, serverTier, settleUse, takeHeld, usageOf, viewOf,
-    type LimitReason, type QuotaView, type Via,
+    limitReached, readQuota, releaseUse, reserveUse, serverTier, settleUse, takeHeld, usageOf, viewOf,
+    type Via,
 } from "./aiQuota";
 import { REFUSAL, guardAnswer, injectionInData, refuseBeforeCall } from "./aiGuard";
 import { limitOf, loadAiConfig, serverAiOn } from "./aiConfig";
+import { extractJson } from "./extractJson";
 import { ASK_SYSTEM_PROMPT, ASK_UNREADABLE, askMessage, cleanQuestion, parseAnswer, parseHistory, parseSources, sourceTexts } from "./aiAsk";
 
 const bedrock = new BedrockRuntimeClient({ region: TRIP_AI_REGION });
 
 export type { Usage } from "./aiQuota";
+export { extractJson };
 
 // ---------- 入力 ----------
 
@@ -198,13 +200,6 @@ export function sanitizePlan(raw: unknown, cands: Candidate[], fixedDays: number
     return { title, days, stops, reason, dropped };
 }
 
-/** AI の文から最初の JSON の塊を読む */
-export function extractJson(text: string): unknown {
-    const m = /\{[\s\S]*\}/.exec(text);
-    if (!m) return null;
-    try { return JSON.parse(m[0]); } catch { return null; }
-}
-
 async function callModel(system: string, message: string, maxTokens: number): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
     const res = await bedrock.send(new ConverseCommand({
         modelId: TRIP_AI_MODEL_ID,
@@ -221,15 +216,6 @@ async function callModel(system: string, message: string, maxTokens: number): Pr
 const reply = (statusCode: number, body: unknown) => json(statusCode, body, NO_STORE_ANYWHERE);
 const ok = (body: unknown) => reply(200, body);
 
-const LIMIT_TEXT: Record<LimitReason, string> = {
-    day: "今日の AI の回数を使い切りました",
-    month: "今月の AI の回数を使い切りました",
-    userCost: "今月はこれ以上サーバーの AI を使えません",
-    global: "いまはサーバーの AI を休んでいます",
-};
-/** 上限に来た（429）。`reason` で何の上限かを返す。旅行プランの前からの形（`usage`）も添える */
-const limitReached = (reason: LimitReason, quota: QuotaView, usage?: ReturnType<typeof usageOf>) =>
-    reply(429, { error: LIMIT_TEXT[reason], code: "limit", reason, quota, ...(usage ? { usage } : {}) });
 const proOnly = () => reply(403, { error: "サーバーの AI は Pro の方だけ使えます", code: "pro_only", reason: "proOnly" });
 
 const isKind = (v: unknown): v is AiKind => v === "ask" || v === "trip";

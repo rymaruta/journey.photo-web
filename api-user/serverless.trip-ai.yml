@@ -1,20 +1,21 @@
 # AI で旅行プランを作る口（札 journey.photo-ios#621・owner 承認 2026-11-15「いいよ、進めて」・`src/tripAi.ts`）と、
 # AI に頼む（札 #652・owner 承認 2026-11-20「たのむ」。同じ口の `action: "ask"`）を、
+# 写真から撮影地を探す口（POST /user/photo-place・owner 承認 2026-12-26・`src/photoPlace.ts`）を、
 # user API とは**別のスタック**で配る（札 #552 の決まり。user API に口を足さない）。
 #
-# - 口は POST /user/trip-ai の1つ。URL は user API と同じ（HttpApiId を取り込み、経路だけ置く）
+# - 口は POST /user/trip-ai と POST /user/photo-place の2つ。URL は user API と同じ（HttpApiId を取り込み、経路だけ置く）
 # - ログインの確かめは user API が書き出す認可（`CognitoAuthorizerId`）を使う
 # - provider（環境変数と既定の役の権限）は user API と同じにしてある（`splitStacks.test.ts` が突き合わせる）。
 #   ただしこの口は**既定の役を使わず、自分の役（`TripAiRole`）で動く**:
 #     - Bedrock の InvokeModel を、使うモデル（`tripAiConfig.ts` の `TRIP_AI_MODEL_ID`）の東京の ARN だけに
-#     - photos 表は `aiuse#` の行の GetItem・UpdateItem だけ。users 表は退会の確かめの GetItem だけ
+#     - photos 表は `aiuse#` の行の GetItem・UpdateItem と、AI の設定の行（`config#ai`）の GetItem だけ。users 表は退会の確かめの GetItem だけ
 #   🔴 モデルを Claude Haiku 5.5（`jp.anthropic.claude-haiku-5-5`）に替えるときは、Resource を
 #      jp. の推論プロファイル（arn:aws:bedrock:ap-northeast-1:${aws:accountId}:inference-profile/jp.anthropic.claude-haiku-5-5）と
 #      東京・大阪のモデル（arn:aws:bedrock:ap-northeast-1::foundation-model/anthropic.claude-haiku-5-5、
 #      arn:aws:bedrock:ap-northeast-3::foundation-model/anthropic.claude-haiku-5-5）に替える（owner 承認の4）
 #
 # 戻すとき（順番を守る・`serverless.mapkit.yml` と同じ形）:
-#    1. `serverless.yml` の `RouteSettings` の3か所から `"POST /user/trip-ai"` を外し、`deploy-api.yml` の AI の口の段も外して、
+#    1. `serverless.yml` の `RouteSettings` の3か所から `"POST /user/trip-ai"` と `"POST /user/photo-place"` を外し、`deploy-api.yml` の AI の口の段も外して、
 #       user API を配る（段の流量の設定が経路を指したままスタックを消すと、次の user API の反映が「経路が無い」で落ちる）
 #    2. そのあとで `aws cloudformation delete-stack --stack-name photo-gallery-trip-ai-<stage>`
 #    🔴 CLAUDE.md の「先に別スタックを消してから user API に戻す」は、user API へ口を移し戻すときの話で、そのまま消すときには
@@ -163,6 +164,23 @@ functions:
             id:
               Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
 
+  # 写真を1枚だけ AI に見せて、撮影地の候補を返す（`src/photoPlace.ts`）。写真も答えも残さない。
+  # モデル・数える行・利用者の確かめが上と同じなので、同じ役で動かす（写真の置き場 S3 には触れない）
+  photoPlace:
+    handler: src/photoPlace.handler
+    role: TripAiRole
+    # 中では 20 秒で AI を待つのをやめる（`tripAiConfig.ts` の PHOTO_PLACE_TIMEOUT_MS）
+    timeout: 25
+    memorySize: 256
+    events:
+      - httpApi:
+          path: /user/photo-place
+          method: POST
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
 resources:
   Resources:
     TripAiRole:
@@ -205,6 +223,17 @@ resources:
                     ForAllValues:StringLike:
                       dynamodb:LeadingKeys:
                         - aiuse#*
+                # 管理画面で変えた上限と止め（`src/aiConfig.ts` の1行）を読むだけ。2026-12-26 まで無く、
+                # 読めずに既定の値のまま動いていた（管理画面で変えても AI の口に効かない）
+                - Effect: Allow
+                  Action:
+                    - dynamodb:GetItem
+                  Resource:
+                    - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:photosTable}
+                  Condition:
+                    ForAllValues:StringEquals:
+                      dynamodb:LeadingKeys:
+                        - config#ai
                 # 退会の確かめと Pro の確かめ（`readLiveCaller`）。users の行を読むだけ
                 - Effect: Allow
                   Action:
