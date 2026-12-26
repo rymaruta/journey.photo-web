@@ -461,6 +461,12 @@ describe("ログインと新規登録の頁ではタブを出さない", () => {
         const capsule = scrim.previousElementSibling as HTMLElement;
         expect(capsule.className).toContain("tabbar-capsule");
         expect(capsule.className.split(/\s+/)).toContain("z-[1]");
+        // 2026-12-25: 本文を透かさない。帯と同じ大きさで、すぐ上に貼る物へはみ出さない
+        expect(scrim.className.split(/\s+/)).toContain("inset-0");
+        expect(scrim.style.height).toBe("");
+        const css = readFileSync(resolve(__dirname, "../../globals.css"), "utf8");
+        const rule = css.slice(css.indexOf(".tabbar-scrim {"), css.indexOf("}", css.indexOf(".tabbar-scrim {")));
+        expect(rule).toMatch(/background:\s*var\(--color-bg\);/);
     });
 
     it("ログインの頁では帯の要素を隠し、ほかの頁へ移ると出す（同じ要素）", () => {
