@@ -1317,7 +1317,7 @@ resources:
   # monitoring-check で数を見てから上げる
   #
   # ほかより厳しくする口（RouteSettings）:
-  #   AI（`POST /user/trip-ai`・別スタック `serverless.trip-ai.yml`）… 秒 2 件・瞬間 5 件。Bedrock の呼び出しは
+  #   AI（`POST /user/trip-ai`・`POST /user/photo-place`・別スタック `serverless.trip-ai.yml`）… 秒 2 件・瞬間 5 件。Bedrock の呼び出しは
   #     本番の 14 日で最大 20/分（試していた 11-15）。回数と金額の上限はサーバーの表で数える（`tripAiConfig.ts`）が、
   #     数える前の呼び出しも Lambda を動かすので、口の前で絞る。🔴 経路が先に要るので `deploy-api.yml` はあちらを先に配る
   #   Apple の地図のトークン（`GET /mapkit/token`・別スタック `serverless.mapkit.yml`・札 journey.photo-ios#798）… 秒 2 件・瞬間 5 件。
@@ -1344,6 +1344,9 @@ resources:
               "POST /user/trip-ai":
                 ThrottlingRateLimit: 2
                 ThrottlingBurstLimit: 5
+              "POST /user/photo-place":
+                ThrottlingRateLimit: 2
+                ThrottlingBurstLimit: 5
               "GET /mapkit/token":
                 ThrottlingRateLimit: 2
                 ThrottlingBurstLimit: 5
@@ -1367,6 +1370,9 @@ resources:
                   "POST /user/trip-ai":
                     ThrottlingRateLimit: 2
                     ThrottlingBurstLimit: 5
+                  "POST /user/photo-place":
+                    ThrottlingRateLimit: 2
+                    ThrottlingBurstLimit: 5
                   "GET /mapkit/token":
                     ThrottlingRateLimit: 2
                     ThrottlingBurstLimit: 5
@@ -1385,6 +1391,9 @@ resources:
                     ThrottlingRateLimit: 10
                     ThrottlingBurstLimit: 20
                   "POST /user/trip-ai":
+                    ThrottlingRateLimit: 2
+                    ThrottlingBurstLimit: 5
+                  "POST /user/photo-place":
                     ThrottlingRateLimit: 2
                     ThrottlingBurstLimit: 5
                   "GET /mapkit/token":

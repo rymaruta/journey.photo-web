@@ -29,7 +29,7 @@ import { aiUseAllDayKey, aiUseAllMonthKey, datesOfMonth, jstMonth, jstPreviousMo
  * 行が無い月は `null`、記録の無い日は `days` に出さない（0 と「データなし」を取り違えさせない）。
  *
  * ## `people=1` の2026-12-18 判断
- * 機能ごと（旅行プラン、AI に頼む）の回数と、1人の止め（月90円）に届いた人数は、全体の行には無く、利用者ごとの行（`aiuse#<利用者>#<月>`）にしか無い。
+ * 機能ごと（旅行プラン、AI に頼む、写真から撮影地を探す）の回数と、1人の止め（月90円）に届いた人数は、全体の行には無く、利用者ごとの行（`aiuse#<利用者>#<月>`）にしか無い。
  * その行は索引に載らない（載せると一覧に紛れる）ので、読むには表の Scan しかない。表は写真やいいねも同居して増え続けるので、
  * ふだんの読み込みには入れず、運営が求めたときだけ、読む量（ページ数）と時間に上限を付けて数える。上限を越えたら数字を出さず `available: false`。
  * 毎回出したいなら、全体の月の行に機能ごとの回数と人数を足す（DB の欄の変更。owner の承認が要る）。
@@ -73,7 +73,7 @@ export type People = {
     /** 1人の月の止め（90円）に届いて、次の1回が取れない人数 */
     usersAtCostCap: number | null;
     /** 機能ごとの今月の回数（端末の AI の回も含む。サーバーで数えている回数） */
-    byKind: { trip: { calls: number }; ask: { calls: number } } | null;
+    byKind: { trip: { calls: number }; ask: { calls: number }; photo: { calls: number } } | null;
 };
 
 async function batchGet(ids: string[]): Promise<Map<string, Row>> {
@@ -111,8 +111,8 @@ export function monthUsageOf(month: string, rows: Map<string, Row>): MonthUsage 
 export async function countPeople(month: string, startedAt = Date.now()): Promise<People> {
     const none: People = { available: false, usersWithUse: null, usersAtCostCap: null, byKind: null };
     // 次の1回が取れなくなる金額（`aiQuota.ts` の条件 `cost <= 上限 - 先取り`）
-    const room = userMonthCap() - Math.min(reserveCost("trip"), reserveCost("ask"));
-    let users = 0, atCap = 0, trip = 0, ask = 0;
+    const room = userMonthCap() - Math.min(reserveCost("trip"), reserveCost("ask"), reserveCost("photo"));
+    let users = 0, atCap = 0, trip = 0, ask = 0, photo = 0;
     let start: Record<string, unknown> | undefined;
     let pages = 0;
     do {
@@ -121,8 +121,8 @@ export async function countPeople(month: string, startedAt = Date.now()): Promis
             TableName: PHOTOS_TABLE,
             // 全体の行（`aiuse#all#…`）と、日の行は除く。利用者の ID は UUID なので `#<月>` を含むのは月の行だけ
             FilterExpression: "begins_with(id, :p) AND NOT begins_with(id, :all) AND contains(id, :m)",
-            ProjectionExpression: "#t, #a, #c",
-            ExpressionAttributeNames: { "#t": "count", "#a": "ask", "#c": "costMilliYen" },
+            ProjectionExpression: "#t, #a, #p, #c",
+            ExpressionAttributeNames: { "#t": "count", "#a": "ask", "#p": "photo", "#c": "costMilliYen" },
             ExpressionAttributeValues: { ":p": "aiuse#", ":all": "aiuse#all#", ":m": `#${month}` },
             ExclusiveStartKey: start,
         }));
@@ -131,11 +131,12 @@ export async function countPeople(month: string, startedAt = Date.now()): Promis
             users++;
             trip += num(r.count);
             ask += num(r.ask);
+            photo += num(r.photo);
             if (has(r.costMilliYen) && r.costMilliYen > room) atCap++;
         }
         start = res.LastEvaluatedKey as Record<string, unknown> | undefined;
     } while (start);
-    return { available: true, usersWithUse: users, usersAtCostCap: atCap, byKind: { trip: { calls: trip }, ask: { calls: ask } } };
+    return { available: true, usersWithUse: users, usersAtCostCap: atCap, byKind: { trip: { calls: trip }, ask: { calls: ask }, photo: { calls: photo } } };
 }
 
 export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
