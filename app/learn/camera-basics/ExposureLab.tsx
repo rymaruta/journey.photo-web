@@ -10,13 +10,20 @@
 // - M（マニュアル）では自分で3つを決め、外れると露出計の針が振れる
 //
 // 絵は SVG（フィルタでぼかす・ざらつきを重ねる）。**実写の再現ではない**ことを画面に書く。
+// 動く前（書き出しの HTML・JavaScript なし）は、絵と「いまの設定」と読み取りの文だけを出し、動かないつまみは見せない。
+// つまみの場所は同じ高さで空けておく（動き始めても下の本文が動かない）。
 // 値が変わったら `aria-live` の要約で読み上げる。`prefers-reduced-motion` では動きの遷移を切る。
 
 import React, { useId, useMemo, useState } from "react";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import {
     APERTURES, SHUTTERS, ISOS, SCENES, METER_LIMIT,
     autoShutterIndex, exposureOffset, meterPosition, offsetText, sceneEffects, type SceneId,
 } from "@/lib/learn/exposure";
+import { BTN_LINE } from "@/app/components/buttonStyles";
+import { CHIP_HIT, CHIP_OFF, CHIP_ON, CHIP_SIZE } from "@/app/components/chipStyles";
+import { useHydrated } from "@/lib/hooks/useHydrated";
+import { ROUTES } from "@/lib/routes";
 
 type Mode = "A" | "M";
 
@@ -36,7 +43,49 @@ function describe(fx: ReturnType<typeof sceneEffects>): string {
     return parts.join("、");
 }
 
+/** 1つだけ選ぶチップの並び（撮影モード・場面） */
+function Choices<V extends string>({ label, items, value, onPick, className }: {
+    label: string; items: readonly (readonly [V, string])[]; value: V; onPick: (v: V) => void; className: string;
+}) {
+    return (
+        <div role="radiogroup" aria-label={label} className={className}>
+            <p aria-hidden="true" className="m-0 mb-2 text-xs text-text-3">{label}</p>
+            <div className="flex flex-wrap gap-x-2 gap-y-2.5">
+                {items.map(([v, text]) => (
+                    <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onPick(v)}
+                            className={`${CHIP_HIT} rounded-full ${value === v ? CHIP_ON : CHIP_OFF}`} style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>
+                        {text}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/** つまみ1本（名前・いまの値・線） */
+function Dial({ id, label, value, max, index, disabled = false, note, onChange }: {
+    id: string; label: string; value: string; max: number; index: number; disabled?: boolean; note?: string; onChange: (i: number) => void;
+}) {
+    return (
+        <div>
+            <label htmlFor={id} className="flex items-baseline justify-between text-sm text-text-2">
+                {label} <strong className="text-lg font-semibold tabular-nums text-white">{value}</strong>
+            </label>
+            <input
+                id={id} type="range" min={0} max={max} step={1} value={index} disabled={disabled}
+                aria-valuetext={note ? `${value}（カメラが選ぶ）` : value}
+                aria-describedby={note ? `${id}-note` : undefined}
+                onChange={(e) => onChange(Number(e.target.value))}
+                className="range-dial disabled:opacity-50"
+                style={{ "--at": index / max } as React.CSSProperties}
+            />
+            {note && <p id={`${id}-note`} className="m-0 text-xs text-text-3">{note}</p>}
+        </div>
+    );
+}
+
 export default function ExposureLab() {
+    const ready = useHydrated();
     const uid = useId();
     const [mode, setMode] = useState<Mode>("A");
     const [scene, setScene] = useState<SceneId>("cloudy");
@@ -73,53 +122,16 @@ export default function ExposureLab() {
     const night = scene === "night";
 
     return (
-        <section aria-labelledby={ids.heading} className="my-10 rounded-2xl bg-surface ring-1 ring-line p-4 sm:p-6" data-testid="exposure-lab">
-            <p aria-hidden="true" className="m-0 eyebrow eyebrow-line text-accent">試してみる</p>
-            <h2 id={ids.heading} className="m-0 mt-1.5 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: 1.35 }}>
-                数字を動かして、写真の変わり方を見る
-            </h2>
-            <p className="m-0 mt-2 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                絵で表した概念図です。実際の写真の明るさ、ぼけ、ぶれを正確に再現するものではありません。場面の明るさは一般的な目安です。
-            </p>
-
-            {/* 撮影モード（設定の選択＝独立した丸チップの radiogroup。選んだ側は白塗り＋チェック） */}
-            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <div role="radiogroup" aria-label="撮影モード" className="flex flex-wrap gap-2">
-                    {([["A", "A（絞り優先）"], ["M", "M（マニュアル）"]] as const).map(([m, label]) => (
-                        <button
-                            key={m}
-                            type="button"
-                            role="radio"
-                            aria-checked={mode === m}
-                            onClick={() => switchMode(m)}
-                            className={`inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full ring-1 font-semibold ${mode === m ? "bg-white text-ink ring-white" : "bg-transparent text-chip-text ring-line-strong hover:text-white"}`}
-                            style={{ fontSize: "14px", touchAction: "manipulation" }}
-                        >
-                            {mode === m && <span aria-hidden="true">✓</span>}
-                            {label}
-                        </button>
-                    ))}
-                </div>
-                <div role="radiogroup" aria-label="場面" className="flex flex-wrap gap-2">
-                    {SCENES.map((s) => (
-                        <button
-                            key={s.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={scene === s.id}
-                            onClick={() => setScene(s.id)}
-                            className={`inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full ring-1 ${scene === s.id ? "bg-white text-ink ring-white font-semibold" : "bg-transparent text-chip-text ring-line-strong hover:text-white"}`}
-                            style={{ fontSize: "14px", touchAction: "manipulation" }}
-                        >
-                            {scene === s.id && <span aria-hidden="true">✓</span>}
-                            {s.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            {/* 絵（明るさは CSS の filter、ぼけ・ぶれ・ざらつきは SVG のフィルタ） */}
-            <div className="mt-5 rounded-xl overflow-hidden ring-1 ring-line bg-black">
+        <section aria-labelledby={ids.heading} data-testid="exposure-lab"
+                 className="relative z-10 mt-10 lg:mt-16 lg:grid lg:w-[calc(100%+400px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,376px)] lg:items-start lg:gap-x-10 lg:rounded-2xl lg:bg-surface lg:p-8 lg:ring-1 lg:ring-inset lg:ring-line">
+            <div>
+                <p aria-hidden="true" className="m-0 eyebrow eyebrow-line text-accent">試してみる</p>
+                <h2 id={ids.heading} className="m-0 mt-2 font-serif text-2xl font-bold text-white [word-break:auto-phrase]">数字を動かして、写真の変わり方を見る</h2>
+                <p className="m-0 mt-2 text-xs text-text-3">
+                    絵で表した概念図です。実際の写真の明るさ、ぼけ、ぶれを正確に再現するものではありません。場面の明るさは一般的な目安です。
+                </p>
+                {/* 絵（明るさは CSS の filter、ぼけ・ぶれ・ざらつきは SVG のフィルタ） */}
+                <div className="mt-4 overflow-hidden rounded-xl bg-black lg:mt-5">
                 <svg
                     viewBox="0 0 640 400"
                     role="img"
@@ -195,104 +207,76 @@ export default function ExposureLab() {
                         <rect width="640" height="400" filter={`url(#${ids.grain})`} opacity={fx.grain.toFixed(3)} style={{ mixBlendMode: "overlay" }} data-testid="exposure-grain" />
                     )}
                 </svg>
+                </div>
+                <p className="m-0 mt-3 text-base text-white lg:mt-4 lg:leading-6" aria-live="polite" data-testid="exposure-summary">{summary}</p>
             </div>
 
-            {/* 露出計（−3〜+3 段・⅓ 段の目盛り）。針は飾りで、同じことを文字でも言う */}
-            <div className="mt-4">
-                <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-text-2" style={{ fontSize: "12px" }}>露出計</span>
-                    <span className={`font-semibold tabular-nums ${Math.abs(offset) < 1 / 6 ? "text-white" : "text-accent"}`} style={{ fontSize: "15px" }} data-testid="exposure-reading">
-                        {reading}{pegged ? "（振り切れ）" : ""}
-                    </span>
-                </div>
-                <div className="relative mt-2 h-8" aria-hidden="true">
-                    <div className="absolute inset-x-0 top-4 h-px bg-line-strong" />
-                    {Array.from({ length: METER_LIMIT * 6 + 1 }, (_, i) => {
-                        const whole = i % 3 === 0; // 1段ごとの長い目盛り。間は ⅓ 段
-                        return (
-                            <div key={i} className="absolute top-2" style={{ left: `${(i / (METER_LIMIT * 6)) * 100}%`, transform: "translateX(-50%)" }}>
-                                <div className={whole ? "w-px h-4 bg-text-2 mx-auto" : "w-px h-2 mt-1 bg-text-3 mx-auto"} />
-                            </div>
-                        );
-                    })}
-                    <div
-                        className="absolute top-0 w-0.5 h-8 bg-accent motion-safe:transition-[left] motion-safe:duration-150"
-                        style={{ left: `${meterPosition(offset) * 100}%`, transform: "translateX(-50%)" }}
-                        data-testid="exposure-needle"
-                    />
-                </div>
-                <div className="flex justify-between text-text-3 tabular-nums" style={{ fontSize: "12px" }} aria-hidden="true">
-                    <span>−3</span><span>−2</span><span>−1</span><span>0</span><span>＋1</span><span>＋2</span><span>＋3</span>
+            <div className="relative">
+                {!ready && (
+                    <div className="absolute inset-x-0 top-0" data-testid="exposure-waiting">
+                        <dl aria-label="いまの設定" className="m-0 mt-4 grid grid-cols-3 gap-2 border-y border-line py-4 tabular-nums lg:mt-0">
+                            {[["F値", aperture.label], ["シャッター", shutter.label], ["ISO 感度", iso.label]].map(([k, v]) => (
+                                <div key={k}><dt className="text-xs text-text-3">{k}</dt><dd className="m-0 text-lg font-semibold text-white">{v}</dd></div>
+                            ))}
+                        </dl>
+                        {/* 5秒たっても動かないときだけ出す（JavaScript が無くても出るように CSS で待つ） */}
+                        <div className="lab-late">
+                            <p className="m-0 mt-4 text-sm leading-5 text-text-2">数字を動かす道具を読み込めませんでした。本文と表は、このまま読めます。</p>
+                            <a href={`${ROUTES.LEARN_CAMERA_BASICS}/`} className={`${BTN_LINE} mt-3 inline-flex items-center gap-2 hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}>
+                                <ArrowPathIcon aria-hidden="true" className="h-5 w-5" />もう一度読み込む
+                            </a>
+                        </div>
+                    </div>
+                )}
+
+                {/* 順は PC の並び。スマホは動かした結果がすぐ見えるよう、露出計とつまみを先に見せる（order は見た目だけ） */}
+                <div className={`mt-4 flex flex-col gap-5 lg:mt-0 ${ready ? "" : "invisible"}`}>
+                    <Choices label="撮影モード" value={mode} onPick={switchMode} className="max-lg:order-5" items={[["A", "A（絞り優先）"], ["M", "M（マニュアル）"]]} />
+                    <Choices label="場面" value={scene} onPick={setScene} className="max-lg:order-6" items={SCENES.map((x) => [x.id, x.label] as const)} />
+
+                    {/* 露出計（−3〜+3 段・⅓ 段の目盛り）。針は飾りで、同じことを文字でも言う */}
+                    <div className="lg:border-t lg:border-line lg:pt-5">
+                        <div className="flex items-baseline justify-between gap-3">
+                            <span className="text-sm text-text-2">露出計</span>
+                            <span className={`text-base font-semibold tabular-nums ${Math.abs(offset) < 1 / 6 ? "text-white" : "text-accent"}`} data-testid="exposure-reading">
+                                {reading}{pegged ? "（振り切れ）" : ""}
+                            </span>
+                        </div>
+                        <div className="relative mx-1.5 mt-2 h-8" aria-hidden="true">
+                            <div className="absolute inset-x-0 top-4 h-px bg-line-strong" />
+                            {Array.from({ length: METER_LIMIT * 6 + 1 }, (_, i) => (
+                                <div key={i} className={`absolute w-px ${i % 3 === 0 ? "top-2 h-4 bg-text-2" : "top-3 h-2 bg-text-3"}`} style={{ left: `${(i / (METER_LIMIT * 6)) * 100}%` }} />
+                            ))}
+                            <div
+                                className="absolute top-0 h-8 w-0.5 -translate-x-1/2 bg-accent motion-safe:transition-[left] motion-safe:duration-150"
+                                style={{ left: `${meterPosition(offset) * 100}%` }}
+                                data-testid="exposure-needle"
+                            />
+                        </div>
+                        {/* 数字は目盛りの真下。両端だけ内側に寄せる */}
+                        <div className="relative mx-1.5 h-4 text-xs tabular-nums text-text-3" aria-hidden="true">
+                            {["−3", "−2", "−1", "0", "＋1", "＋2", "＋3"].map((t, i) => (
+                                <span key={t} className={`absolute top-0 ${i === 0 ? "-left-1.5" : i === 6 ? "-right-1.5" : "-translate-x-1/2"}`} style={i % 6 ? { left: `${(i / 6) * 100}%` } : undefined}>{t}</span>
+                            ))}
+                        </div>
+                    </div>
+
+                    <Dial id={ids.ap} label="F値" value={aperture.label} max={APERTURES.length - 1} index={apIdx} onChange={setApIdx} />
+                    <Dial id={ids.sh} label="シャッター" value={shutter.label} max={SHUTTERS.length - 1} index={shIdx} disabled={mode === "A"}
+                          note={mode === "A" ? "A モードでは、明るさに合わせてカメラが選びます" : undefined} onChange={setManualShIdx} />
+                    <Dial id={ids.iso} label="ISO 感度" value={iso.label} max={ISOS.length - 1} index={isoIdx} onChange={setIsoIdx} />
+
+                    <div className="flex min-h-[52px] items-center justify-between gap-3 border-t border-line max-lg:min-h-16 max-lg:border-b">
+                        <span id={ids.hand} className="text-base text-white">手持ちで撮る（切ると三脚）</span>
+                        <button type="button" role="switch" aria-checked={handheld} aria-labelledby={ids.hand} onClick={() => setHandheld((v) => !v)}
+                                className="flex min-h-[44px] w-[51px] shrink-0 items-center rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent" style={{ touchAction: "manipulation" }}>
+                            <span className={`relative block h-[31px] w-[51px] rounded-full transition-colors ${handheld ? "bg-accent-deep" : "bg-white/20"}`}>
+                                <span className={`absolute left-0.5 top-0.5 h-[27px] w-[27px] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.4)] transition-transform ${handheld ? "translate-x-5" : ""}`} />
+                            </span>
+                        </button>
+                    </div>
                 </div>
             </div>
-
-            {/* 操作 */}
-            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-5">
-                <div>
-                    <label htmlFor={ids.ap} className="flex items-baseline justify-between text-text-2" style={{ fontSize: "13px" }}>
-                        F値 <strong className="text-white tabular-nums" style={{ fontSize: "18px" }}>{aperture.label}</strong>
-                    </label>
-                    <input
-                        id={ids.ap}
-                        type="range"
-                        min={0}
-                        max={APERTURES.length - 1}
-                        step={1}
-                        value={apIdx}
-                        aria-valuetext={aperture.label}
-                        onChange={(e) => setApIdx(Number(e.target.value))}
-                        className="w-full min-h-[44px] accent-accent"
-                    />
-                </div>
-                <div>
-                    <label htmlFor={ids.sh} className="flex items-baseline justify-between text-text-2" style={{ fontSize: "13px" }}>
-                        シャッター <strong className="text-white tabular-nums" style={{ fontSize: "18px" }}>{shutter.label}</strong>
-                    </label>
-                    <input
-                        id={ids.sh}
-                        type="range"
-                        min={0}
-                        max={SHUTTERS.length - 1}
-                        step={1}
-                        value={shIdx}
-                        disabled={mode === "A"}
-                        aria-valuetext={mode === "A" ? `${shutter.label}（カメラが選ぶ）` : shutter.label}
-                        aria-describedby={mode === "A" ? `${ids.sh}-auto` : undefined}
-                        onChange={(e) => setManualShIdx(Number(e.target.value))}
-                        className="w-full min-h-[44px] accent-accent disabled:opacity-50"
-                    />
-                    {mode === "A" && (
-                        <p id={`${ids.sh}-auto`} className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                            A モードでは、明るさに合わせてカメラが選びます
-                        </p>
-                    )}
-                </div>
-                <div>
-                    <label htmlFor={ids.iso} className="flex items-baseline justify-between text-text-2" style={{ fontSize: "13px" }}>
-                        ISO 感度 <strong className="text-white tabular-nums" style={{ fontSize: "18px" }}>{iso.label}</strong>
-                    </label>
-                    <input
-                        id={ids.iso}
-                        type="range"
-                        min={0}
-                        max={ISOS.length - 1}
-                        step={1}
-                        value={isoIdx}
-                        aria-valuetext={iso.label}
-                        onChange={(e) => setIsoIdx(Number(e.target.value))}
-                        className="w-full min-h-[44px] accent-accent"
-                    />
-                </div>
-            </div>
-
-            <label htmlFor={ids.hand} className="mt-3 inline-flex items-center gap-2 min-h-[44px] text-text-2 cursor-pointer" style={{ fontSize: "14px" }}>
-                <input id={ids.hand} type="checkbox" checked={handheld} onChange={(e) => setHandheld(e.target.checked)} className="w-5 h-5 accent-accent" />
-                手持ちで撮る（外すと三脚）
-            </label>
-
-            <p className="m-0 mt-3 text-white" style={{ fontSize: "14px", lineHeight: "22px" }} aria-live="polite" data-testid="exposure-summary">
-                {summary}
-            </p>
         </section>
     );
 }
