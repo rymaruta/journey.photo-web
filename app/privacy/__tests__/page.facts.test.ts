@@ -124,6 +124,22 @@ describe("プライバシーポリシーの数が実装と合っている", () =
     });
 });
 
+describe("写真から撮影地を探す AI の説明が実装と合っている（2026-12-26）", () => {
+    it("9節に、本人が選んだときだけ、送る物、残さないこと、Amazon の側で残りうる場合を書いてある", () => {
+        const s9 = sectionOf(9);
+        for (const phrase of [
+            "はじめの確認で承諾したときだけ使います", "その写真1枚だけです", "位置情報、撮影日時、お名前、題や説明は送りません",
+            "当サイトのサーバーに残しません", "写っている人がだれかを調べることには使いません", "Amazon が保存して確かめ", "あなたが選ぶまで撮影地には入りません",
+        ]) expect(s9, `9節に「${phrase}」が無い`).toContain(phrase);
+        expect(sectionOf(5)).toContain("写真そのものを AI に見せて探すのは、あなたがそう選んだときだけです");
+    });
+    it("実装は、要求の image と lang だけを読み、東京で処理する", () => {
+        const src = read("api-user/src/photoPlace.ts");
+        expect([...new Set([...src.matchAll(/\bbody\.(\w+)/g)].map((m) => m[1]))].sort()).toEqual(["image", "lang"]);
+        expect(read("api-user/src/tripAiConfig.ts")).toContain('TRIP_AI_REGION = "ap-northeast-1"');
+    });
+});
+
 describe("すれちがいの説明が仕組みの事実と合っている", () => {
     it("暗号化していないと言い、暗号化していると言わない", () => {
         expect(page).toContain("この内容は暗号化していません");
