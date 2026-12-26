@@ -181,9 +181,9 @@ describe("上限と費用", () => {
         expect(logs.join("\n")).not.toContain(SECRET);
     });
     it.each(["ThrottlingException", "ServiceUnavailableException", "AccessDeniedException", "ServiceQuotaExceededException"])(
-        "AI が処理していない失敗（%s）は 200 の空で、枚数も額も、全体の額も戻す", async (name) => {
+        "AI が処理していない失敗（%s）は 503 で答え、枚数も額も、全体の額も戻す", async (name) => {
             bedrockSend.mockRejectedValueOnce(Object.assign(new Error("x"), { name }));
-            expect(await ask()).toMatchObject({ status: 200, body: { candidates: [], remaining: { day: 20, month: 100 } } });
+            expect(await ask()).toMatchObject({ status: 503, body: { code: "ai_busy" } });
             expect(userRow()).toMatchObject({ photo: 0, photoDay26: 0, costMilliYen: 0 });
             expect(allMonth()).toMatchObject({ costMilliYen: 0 });
             expect(logs.join("\n")).toContain(name);
