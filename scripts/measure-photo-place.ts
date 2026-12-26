@@ -2,7 +2,7 @@
  * 写真から撮影地を探す AI（`api-user/src/photoPlace.ts`・2026-12-26 owner 承認）の当たり具合を測り、モデルを比べる。
  *
  * 答えの分かっている公開の写真（観光スポットの作例。代表写真は使わない）80枚の並びを頭から、口とまったく同じ頼み方、
- * 同じ掃除、同じ検査に通して、**数だけ**を出す。どのモデルにも同じ写真を見せる。読むだけで、表にも写真の置き場にも触れない。
+ * 同じ掃除、同じ検査に通して、数と、答えた場所の名前を出す。どのモデルにも同じ写真を見せる。読むだけで、表にも写真の置き場にも触れない。
  *
  *     npx tsx scripts/measure-photo-place.ts           どの写真を使うか（場所とファイル名）と候補の数だけ。AI も画像も呼ばない。0円
  *     npx tsx scripts/measure-photo-place.ts --apply   測る（Maintenance の `photo-place-accuracy`）
@@ -15,6 +15,7 @@
  * - 画像は Wikimedia から2秒に1回、1本だけで取る（CLAUDE.md の決まり）。429 は `retry-after` のとおり待つ
  * - 費用は、1回の実行の全モデル合わせて素の額（1ドル 160円）で10円を越えないところで止める。AI は1枚に1回だけで、送り直さない
  * - 始めから15分で止め、そこまでの分の結果を出す（段の上限で切られて数が残らないのを避ける）
+ * - AI の答え（場所の名前だけ）を `ANSWER` の行に出す。見せるのは公開の作例なので、だれの写真の中身も出ない
  * - 記録にモデルの名前を出さない（「候補1」と書く）。利用者の枠（`aiuse#`）には数えない
  */
 import { execFileSync } from "node:child_process";
@@ -143,6 +144,8 @@ async function main() {
             }
         }
         rows.push(row);
+        // アプリの照合の決まりを、AI を呼び直さずに試せるように（公開の作例の、場所の名前だけ）
+        for (const [label, x] of row.by) console.log(`ANSWER ${JSON.stringify({ label, spotId: pick.spotId, truth: row.truth.name, got: x.got })}`);
     }
 
     // 残ったモデルの全部が答えた写真だけで比べる（同じ写真でそろえる）
