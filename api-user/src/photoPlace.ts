@@ -10,7 +10,8 @@
  *     → 401・410（退会）は `tripAi.ts` と同じ
  *
  * - 上限は 1日20枚、月100枚（無料も Pro も同じ・同日 owner「１日マックス20枚月100枚がいい」）。無料の人も使える
- * - 額の止め（1人と全体）はほかの AI と同じ財布（`aiQuota.ts`）。呼ぶ前に多めに取り、呼んだあとで実際の量に直す
+ * - 額の止め（1人と全体）はほかの AI と同じ財布（`aiQuota.ts`）。写真の分は全体の止めの半分（月200円）までで、日割りは無い。
+ *   呼ぶ前に多めに取り、呼んだあとで実際の量に直す
  * - **AI を呼んだ回は、答えが空でも、画像のせいで落ちても、時間切れでも1枚と数える。** 戻すと、必ず落ちる画像を
  *   送り続けて上限をすり抜けられる。使った量が分からないので、先に取った額をそのまま残す。
  *   AI が処理していないと分かる失敗（`NOT_PROCESSED`）だけは、額も枚数も戻す（答えは同じ 200 の空）
@@ -23,7 +24,7 @@ import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-r
 import { decodeBody, getUserId, isAdmin, json, jsonError, NO_STORE_ANYWHERE, parseJsonObject } from "./http";
 import { readLiveCaller } from "./liveCaller";
 import { isPro } from "./badgeKeys";
-import { limitReached, releaseUse, reserveUse, settleUse, viewOf } from "./aiQuota";
+import { NO_GLOBAL_USE, limitReached, releaseUse, reserveUse, settleUse, viewOf } from "./aiQuota";
 import { loadAiConfig } from "./aiConfig";
 import { PHOTO_PLACE_MAX_BYTES, PHOTO_PLACE_MODEL, PHOTO_PLACE_TIMEOUT_MS, TRIP_AI_REGION, estimateCost, type TripAiTier } from "./tripAiConfig";
 import { decodeImage } from "./photoPlaceJpeg";
@@ -66,7 +67,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         await loadAiConfig(now);
         const tier: TripAiTier = isAdmin(event) ? "admin" : isPro(live.row, now) ? "pro" : "free";
         const got = await reserveUse(userId, tier, "photo", "server", now);
-        const quota = viewOf(tier, "photo", got.row, 0, now);
+        const quota = viewOf(tier, "photo", got.row, NO_GLOBAL_USE, now);
         if (!got.ok) return limitReached(got.reason, quota);
 
         let candidates: PlaceCandidate[] = [];
@@ -89,7 +90,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             if (!processed) spent = 0;
         }
         console.log(JSON.stringify({ ...log, cost: spent, ms: Date.now() - now, candidates: candidates.length }));
-        if (processed) await settleUse(userId, now, got.cost, spent);
+        if (processed) await settleUse(userId, "photo", now, got.cost, spent);
         else await releaseUse(userId, "photo", now, got.cost);
         const back = processed ? 0 : 1;
         return json(200, { candidates, remaining: { day: quota.day.remaining + back, month: quota.month.remaining + back } }, NO_STORE_ANYWHERE);
