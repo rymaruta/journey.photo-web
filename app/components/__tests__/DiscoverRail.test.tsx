@@ -111,6 +111,14 @@ describe("柱の中身", () => {
         expect(text).toContain("機材から探す");
     });
 
+    it("カテゴリの丸は、PC の列が 88 より狭ければ列に合わせて縮む（1024 で頁の右端からはみ出していた）", () => {
+        const { container } = draw([photo("a", { category: "landscape" }), photo("b", { category: "landscape" })]);
+        const dot = container.querySelector('[aria-labelledby="rail-categories"] li .rounded-full')!;
+        expect(dot.className).toContain("lg:w-full");
+        expect(dot.className).not.toContain("lg:w-[88px]");
+        expect(dot.closest("li")!.className).toContain("lg:min-w-0");
+    });
+
     it("🔴 件数を絞る（柱が画面の高さを超えると貼り付きが効かない）", () => {
         const { container } = draw(many("location", 8));
         const spots = itemLinks(container).filter((a) => /location|search\?/.test(a.getAttribute("href") ?? ""));

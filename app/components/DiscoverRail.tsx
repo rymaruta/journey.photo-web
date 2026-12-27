@@ -199,11 +199,11 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
                         {categories.map((c) => {
                             const cv = cover("category", c);
                             return (
-                                <li key={c.slug} className="min-w-[64px] lg:w-[88px]">
+                                <li key={c.slug} className="min-w-[64px] lg:w-[88px] lg:min-w-0">
                                     <Link href={linkTo(photos, "category", c.slug)} prefetch={false}
                                           className="flex flex-col items-center gap-2 text-center text-white no-underline rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                                           style={{ touchAction: "manipulation" }}>
-                                        <span className="relative block flex-shrink-0 rounded-full overflow-hidden bg-surface-4 w-[64px] h-[64px] lg:w-[88px] lg:h-[88px]">
+                                        <span className="relative block flex-shrink-0 rounded-full overflow-hidden bg-surface-4 w-[64px] lg:w-full aspect-square">
                                             {cv && <Thumb photo={cv} alt="" sizes="(min-width: 64rem) 88px, 64px" cellAspect={1} />}
                                         </span>
                                         <span style={{ fontSize: "13px", lineHeight: "18px" }}>{categoryDisplayMap[c.slug] ?? c.label}</span>

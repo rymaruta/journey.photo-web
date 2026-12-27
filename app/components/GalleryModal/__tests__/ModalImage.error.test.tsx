@@ -24,6 +24,17 @@ describe("モーダルの画像が取れないとき", () => {
         expect(screen.queryByRole("img", { name: "写真を読み込み中" }), "待っている面が残っている").toBeNull();
     });
 
+    it("撮影地の無い写真では、撮影地が出ているとは言わない", () => {
+        const { unmount } = render(<ModalImage src="https://cdn/gone.jpg" alt="湖" hasPlace={false} />);
+        fireEvent.error(img()!);
+        expect(screen.getByTestId("modal-image-error")).toHaveTextContent("題は、");
+        expect(screen.getByTestId("modal-image-error")).not.toHaveTextContent("撮影地");
+        unmount();
+        render(<ModalImage src="https://cdn/gone.jpg" alt="湖" hasPlace />);
+        fireEvent.error(img()!);
+        expect(screen.getByTestId("modal-image-error")).toHaveTextContent("題と撮影地は、");
+    });
+
     it("「もう一度読み込む」で、同じ写真を取り直す（以前は閉じて開き直すしかなかった）", () => {
         render(<ModalImage src="https://cdn/gone.jpg" alt="湖" />);
         fireEvent.error(img()!);

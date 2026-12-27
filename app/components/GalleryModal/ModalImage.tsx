@@ -11,10 +11,12 @@ type Props = {
     alt: string;
     srcAvif?: string;
     focalPoint?: { x: number; y: number };
+    /** 撮影地を持つ写真か（失敗の文で、出ていない撮影地を「出ています」と言わない） */
+    hasPlace?: boolean;
     locale?: Locale;
 };
 
-export default function ModalImage({ src, alt, srcAvif, focalPoint, locale = "ja" }: Props) {
+export default function ModalImage({ src, alt, srcAvif, focalPoint, hasPlace = true, locale = "ja" }: Props) {
     const [imageError, setImageError] = useState(false);
     const [imageLoading, setImageLoading] = useState(true);
     const en = locale === "en";
@@ -25,7 +27,7 @@ export default function ModalImage({ src, alt, srcAvif, focalPoint, locale = "ja
             <div data-image-error="" className="absolute inset-0 flex items-center justify-center bg-surface overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 <ErrorState locale={en ? "en" : "ja"} testId="modal-image-error" className="!py-6"
                             title={en ? "Couldn't load the photo" : "写真を読み込めませんでした"}
-                            message={en ? "The title and place are still shown." : <>題と撮影地は、<span className="lg:hidden">下に</span>そのまま出ています。</>}
+                            message={en ? `The title${hasPlace ? " and place are" : " is"} still shown.` : <>題{hasPlace && "と撮影地"}は、<span className="lg:hidden">下に</span>そのまま出ています。</>}
                             onRetry={() => { setImageLoading(true); setImageError(false); }} />
             </div>
         );

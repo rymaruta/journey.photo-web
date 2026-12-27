@@ -10,11 +10,9 @@ import { ROUTES } from "../../lib/routes";
 import { parseDailyQuiz, quizStorageKey, QUIZ_TIME_ZONE, type DailyQuiz } from "../../lib/utils/dailyQuiz";
 import { todayIn } from "../../lib/utils/sunTimes";
 
-/** 出典の1行。**真ん中を省く**——作者名（頭）を切り、ライセンス名（尾）は残す（iOS の `.truncationMode(.middle)`） */
-type Credit = { head: string; tail: string };
-
-function creditOf(c: { author: string; license?: string; text?: string } | null | undefined, en: boolean): Credit | undefined {
-    return c ? { head: `${en ? "Photo: " : "写真: "}${c.text || c.author}`, tail: c.license ? ` / ${c.license}` : "" } : undefined;
+/** 出典の文。狭い幅では折り返す（切らない） */
+function creditOf(c: { author: string; license?: string; text?: string } | null | undefined, en: boolean): string | undefined {
+    return c ? `${en ? "Photo: " : "写真: "}${c.text || c.author}${c.license ? ` / ${c.license}` : ""}` : undefined;
 }
 
 /** 索引の小さい版は絶対の URL で入っているので、同じサイトの場所に直す（札用の版と選び分けられる・`SpotPhoto`） */
@@ -85,10 +83,8 @@ export function QuizCard({ locale, testId = "search-quiz-entry" }: { locale: "ja
                                 : (en ? "Guess the spot from four choices" : "4つの中から撮影地を当てる")}
                         </span>
                         {credit && (
-                            <span className="flex min-w-0 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="top-card-credit">
-                                <span className="truncate min-w-0">{credit.head}</span>
-                                {credit.tail && <span className="flex-shrink-0 whitespace-pre">{credit.tail}</span>}
-                            </span>
+                            // 切らずに折り返す。狭い幅で撮った人の名前が「写…」になり、出典が読めなかった
+                            <span className="block wrap-anywhere text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="top-card-credit">{credit}</span>
                         )}
                     </span>
                     <ChevronRightIcon aria-hidden="true" className="lg:hidden flex-none text-text-3" style={{ width: 16, height: 16 }} />

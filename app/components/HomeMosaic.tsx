@@ -116,8 +116,8 @@ export function HomeTile({ photo, locale, large = false, squareOnWide = false, l
                         </span>
                     )}
                     <span className="block text-text-2 wrap-anywhere" style={{ fontSize: "12px", lineHeight: "16px", marginTop: place ? 2 : 0 }}>
-                        {author}
-                        {ago && <>{" "}<span className="text-text-3 whitespace-nowrap" style={{ marginLeft: 4 }}>{ago}</span></>}
+                        <span style={{ marginRight: 4 }}>{author}</span>
+                        {ago && <>{" "}<span className="text-text-3 whitespace-nowrap">{ago}</span></>}
                         {extraCount > 0 && (
                             <span className="block text-text-3 tabular-nums" style={{ marginTop: 2 }}>{isJa ? `${extraCount + 1}枚の投稿` : `${extraCount + 1} photos`}</span>
                         )}

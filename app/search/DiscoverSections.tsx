@@ -285,8 +285,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                                                 aria-label={isJa ? `${t.label.ja}（${t.note.ja}）、${c.count}枚` : `${t.label.en} (${t.note.en}), ${c.count} photos`}
                                                 className={`flex flex-col items-center gap-2 w-full pt-1 rounded-xl ${FOCUS}`}
                                                 style={{ touchAction: "manipulation" }}>
-                                            <span className={`relative block rounded-full overflow-hidden bg-surface-4 ${on ? "ring-2 ring-accent ring-offset-2 ring-offset-bg" : ""}`}
-                                                  style={{ width: "64px", height: "64px" }}>
+                                            <span className={`relative block w-full max-w-[64px] aspect-square rounded-full overflow-hidden bg-surface-4 ${on ? "ring-2 ring-accent ring-offset-2 ring-offset-bg" : ""}`}>
                                                 <Thumb photo={c.photos[0]} alt="" sizes="64px" cellAspect={1} />
                                             </span>
                                             <span aria-hidden="true" className="block text-center">

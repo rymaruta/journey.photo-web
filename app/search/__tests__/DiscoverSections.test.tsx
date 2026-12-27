@@ -137,7 +137,10 @@ describe("さがす: 発見の節", () => {
         const colors = screen.getByTestId("discover-colors");
         const btns = [...colors.querySelectorAll("button")];
         expect(btns.map((b) => b.getAttribute("aria-label"))).toEqual(["青（空と海）、1枚", "オレンジ（夕日）、1枚"]);
-        expect((btns[0].querySelector("span") as HTMLElement).style.width).toBe("64px");
+        // 丸は 64 まで。列がそれより狭い幅（320）では列に合わせて縮む（固定だと隣の丸に重なった）
+        const dot = btns[0].querySelector("span") as HTMLElement;
+        expect(dot.className).toMatch(/w-full max-w-\[64px\] aspect-square/);
+        expect(dot.style.width).toBe("");
         expect(colors.className, "5 等分の位置に左から").toContain("grid-cols-5");
         fireEvent.click(btns[1]);
         expect(btns[1].getAttribute("aria-pressed")).toBe("true");

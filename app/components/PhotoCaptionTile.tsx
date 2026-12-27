@@ -48,8 +48,8 @@ export default function PhotoCaptionTile({ photo, href, onOpen, title, alt, cate
                 <span className="min-w-0">
                     {title && <span aria-hidden={alt.includes(title) ? true : undefined} className="block font-serif font-bold wrap-anywhere text-[17px] leading-[24px] mb-[2px]">{title}</span>}
                     <span className="block text-text-2 wrap-anywhere" style={small}>
-                        {author}
-                        {ago && <>{" "}<span className="text-text-3 whitespace-nowrap" style={{ marginLeft: 4 }}>{ago}</span></>}
+                        <span style={{ marginRight: 4 }}>{author}</span>
+                        {ago && <>{" "}<span className="text-text-3 whitespace-nowrap">{ago}</span></>}
                     </span>
                     {(category || extraCount > 0) && (
                         <span className="block text-text-3 tabular-nums mt-[2px]" style={small}>
