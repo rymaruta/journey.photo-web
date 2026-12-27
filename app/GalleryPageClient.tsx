@@ -698,12 +698,8 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
       {/* 今日の一問（2026-11-12・デザインの案 第10章: ホームの上の札は最大3枚・一問は「さがす」の先頭へ。iOS と同じ）。
           何も探していない間だけ（発見の面と同じ） */}
       {searchDiscovering && (
-        <div className="mb-4" data-testid="search-quiz-row">
-          <QuizCard locale={locale === "en" ? "en" : "ja"} />
-        </div>
-      )}
-      {searchDiscovering && (
-        <DiscoverSections photos={PHOTOS} locale={locale} categoryDisplayMap={categoryDisplayMap} onOpenPhoto={openById} />
+        <DiscoverSections photos={PHOTOS} locale={locale} categoryDisplayMap={categoryDisplayMap} onOpenPhoto={openById}
+                          quiz={<QuizCard locale={locale === "en" ? "en" : "ja"} />} />
       )}
 
       <>

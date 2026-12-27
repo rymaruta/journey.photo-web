@@ -187,6 +187,12 @@ describe("日ごとのファイルの読み取り", () => {
         expect(parseDailyQuiz(good(), "2026-10-01")).toEqual(buildDailyQuiz(pool, "2026-10-01"));
     });
 
+    it("写真の小さい版の場所を落とさない（落とすと、小さい札でも元の大きい写真を読む）", () => {
+        const q = good();
+        q.photo.thumbUrl = "https://journey-photo.com/images/spots/thumb/a.jpg";
+        expect(parseDailyQuiz(q, "2026-10-01")!.photo.thumbUrl).toBe(q.photo.thumbUrl);
+    });
+
     it("日付違い・選択肢が4つでない・正解が無い・同じ選択肢・写真が https でない・作者が無いは読まない", () => {
         const bad: ((q: ReturnType<typeof good>) => void)[] = [
             (q) => { q.date = "2026-10-02"; },
