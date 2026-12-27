@@ -161,6 +161,10 @@ const EXEMPT: Array<[string, string, string]> = [
      "今日の一問の写真。公式ガイドの代表写真と同じ値（`spotFeed.ts` の `image.url`＝"
      + "サイトの `/images/spots/<slug>.jpg`）。**利用者が上げた写真ではない**ので"
      + "`publicImageUrl` を通す対象ではない。日ごとのファイル（`quizFeed.ts`）から受け取る"],
+    ["app/trips/TripLightCard.tsx", "spotRowThumbPath(shown.slug)",
+     "旅行プランの光の時刻の札に付ける、観光スポットの小さい写真（サイトの `/images/spots/thumb/…`）。**利用者が上げた写真ではない**"],
+    ["app/trips/tripParts.tsx", "src",
+     "旅行プランの行の写真（`tripItems.ts` の `itemThumb`＝同じ `/images/spots/thumb/…`）。上と同じ値"],
     // (a) 自分の配信ではない
     ["app/components/SpotHero.tsx", "x.srcSet",
      "上と同じ作例の縮小版（`lib/utils/commonsThumb.ts` が Commons の標準の幅の URL を作る）"],

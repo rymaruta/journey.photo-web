@@ -93,8 +93,11 @@ export default function SaveSpotButton({
     kind?: "location" | "spot";
     /** 見た目。既定は撮影地ページの丸い札（上の注記） */
     variant?: "pill" | "primary" | "tile" | "trip" | "icon";
-    /** `primary` の塗り。写真のある画面は白、写真の無い画面は真鍮（主ボタンの決まり） */
-    tone?: "white" | "brass";
+    /**
+     * `primary` の塗り。写真のある画面は白、写真の無い画面は真鍮（主ボタンの決まり）。
+     * `line` は、すぐ上に主の操作がある所（今日の一問の答え）。入れる前から高さ 44 の線のボタン
+     */
+    tone?: "white" | "brass" | "line";
     /** `primary` の幅（既定は親の幅いっぱい） */
     className?: string;
     /** 並べる側が1回だけ引いた行きたい場所（上の「一覧に何個も並べるとき」）。渡すとこのボタンは引かない */
@@ -205,7 +208,8 @@ export default function SaveSpotButton({
         const focus = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-[0.98] transition";
         const box = `inline-flex items-center justify-center gap-2 ${className || "w-full"} ${focus}`;
         // 線のボタンでも、主ボタンの場所では高さ 50・字 16（入れた前後で頁が動かない）
-        const line = { minHeight: 50, fontSize: 16, lineHeight: "22px", touchAction: "manipulation" } as const;
+        const second = tone === "line";
+        const line = { minHeight: second ? 44 : 50, fontSize: second ? 15 : 16, lineHeight: "22px", touchAction: "manipulation" } as const;
         if (failed) {
             return (
                 <div className={className}>
@@ -228,7 +232,7 @@ export default function SaveSpotButton({
         return (
             <button type="button" onClick={onClick} disabled={unknown || working}
                     aria-pressed={unknown ? undefined : saved} aria-busy={unknown || working} style={line}
-                    className={`${box} disabled:opacity-50 ${saved
+                    className={`${box} disabled:opacity-50 ${saved || second
                         ? `${BTN_LINE} hover:bg-white/5`
                         : `${BTN_FILL} ${tone === "brass" ? "bg-accent-fill" : "bg-primary"} text-ink hover:brightness-110`}`}>
                 {saved

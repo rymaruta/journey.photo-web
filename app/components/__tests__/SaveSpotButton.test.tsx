@@ -54,6 +54,15 @@ describe("行きたいボタン", () => {
         expect(btn.className).not.toContain("bg-primary");
     });
 
+    it("すぐ上に主の操作がある所（tone=line）では、入れる前から高さ 44 の線のボタン", async () => {
+        fetchMock.mockResolvedValue(ok([]));
+        render(<SaveSpotButton slug="haguro" name="羽黒山" locale="ja" kind="spot" variant="primary" tone="line" />);
+        const btn = await screen.findByRole("button", { name: "行きたい場所に入れる" });
+        expect(btn.className).not.toMatch(/bg-(primary|accent-fill)/);
+        expect(btn.className).toContain("ring-line-strong");
+        expect(btn.style.minHeight).toBe("44px");
+    });
+
     // **まだ分からない間は押させない**（`aria-pressed` も名乗らない）
     it("読み込み中は押せず、押されているとも名乗らない", () => {
         fetchMock.mockReturnValue(new Promise(() => { /* 返らない */ }));
