@@ -14,6 +14,7 @@
  * - 下の画面（ブロックした人など）も同じ入れ物（`SettingsShell`）で組む——iOS の `SettingsPage` と同じ
  */
 
+import ToggleSwitch from "../../components/ToggleSwitch";
 import React from "react";
 import Link from "next/link";
 import { ArrowLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
@@ -151,30 +152,7 @@ export function SettingsToggleRow({ label, detail, on, disabled, onToggle, testI
                 <span className="text-[15px] leading-[20px] text-white">{label}</span>
                 {detail && <span className="text-[12px] leading-[1.55] text-white/60">{detail}</span>}
             </span>
-            <button
-                type="button"
-                role="switch"
-                aria-checked={on}
-                aria-label={label}
-                disabled={disabled}
-                onClick={onToggle}
-                className="flex-shrink-0 flex items-center disabled:opacity-60"
-                style={{ width: "51px", minHeight: "44px", touchAction: "manipulation" }}
-            >
-                <span
-                    className={`relative block rounded-full transition-colors ${on ? "bg-accent-deep" : "bg-white/20"}`}
-                    style={{ width: "51px", height: "31px" }}
-                >
-                    <span
-                        className="absolute rounded-full bg-white transition-transform"
-                        style={{
-                            width: "27px", height: "27px", top: "2px", left: "2px",
-                            boxShadow: "0 1px 3px rgba(0,0,0,0.4)",
-                            transform: on ? "translateX(20px)" : "translateX(0)",
-                        }}
-                    />
-                </span>
-            </button>
+            <ToggleSwitch on={on} label={label} disabled={disabled} onToggle={onToggle} />
         </div>
     );
 }

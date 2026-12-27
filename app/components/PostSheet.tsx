@@ -140,7 +140,7 @@ export default function PostSheet({ onClose, locale, restoreRef, storyBarHere }:
                 style={{ fontFeatureSettings: '"palt"' }}
             >
                 <div className="flex items-center justify-between pl-5 pr-3 pt-3 pb-2 border-b border-line">
-                    <h2 id={titleId} className="text-[20px] font-bold tracking-wide text-white m-0">{isJa ? "投稿する" : "Create"}</h2>
+                    <h2 id={titleId} className="text-[17px] leading-6 font-semibold text-white m-0">{isJa ? "投稿する" : "Create"}</h2>
                     <button type="button" onClick={onClose}
                             aria-label={isJa ? "閉じる" : "Close"}
                             className="w-[44px] h-[44px] rounded-full text-white/70 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors"
@@ -156,8 +156,8 @@ export default function PostSheet({ onClose, locale, restoreRef, storyBarHere }:
                             <PhotoIcon className="w-[28px] h-[28px]" />
                         </span>
                         <span className="min-w-0">
-                            <span className="block text-[18px] font-bold tracking-wide text-white leading-snug">{isJa ? "写真を投稿" : "Post a photo"}</span>
-                            <span className="block text-[14px] text-white/70 mt-1 leading-relaxed">{isJa ? "ずっと残る1枚。公開すると個別ページができる" : "Stays for good. Public photos get their own page."}</span>
+                            <span className="block text-[17px] leading-6 font-semibold text-white">{isJa ? "写真を投稿" : "Post a photo"}</span>
+                            <span className="block text-sm leading-[18px] text-text-2 mt-0.5 whitespace-pre-line">{isJa ? "ずっと残ります。\n公開すると、ページができます。" : "Stays for good.\nPublic photos get their own page."}</span>
                         </span>
                     </button>
                     <button type="button" onClick={pickStory}
@@ -168,8 +168,8 @@ export default function PostSheet({ onClose, locale, restoreRef, storyBarHere }:
                             <ClockIcon className="w-[28px] h-[28px] text-white" />
                         </span>
                         <span className="min-w-0">
-                            <span className="block text-[18px] font-bold tracking-wide text-white leading-snug">{isJa ? "ストーリーを投稿" : "Post a story"}</span>
-                            <span className="block text-[14px] text-white/70 mt-1 leading-relaxed">{isJa ? "24時間で消える。写真か短い動画" : "Disappears in 24 hours. Photo or short video."}</span>
+                            <span className="block text-[17px] leading-6 font-semibold text-white">{isJa ? "ストーリーを投稿" : "Post a story"}</span>
+                            <span className="block text-sm leading-[18px] text-text-2 mt-0.5 whitespace-pre-line">{isJa ? "24時間で消えます。\n写真か、60秒までの動画。" : "Disappears in 24 hours.\nA photo, or a video up to 60 seconds."}</span>
                         </span>
                     </button>
                 </div>

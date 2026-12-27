@@ -166,14 +166,14 @@ describe("PostSheet", () => {
 
     // 640px 未満は root が 14px なので、rem の指定は端末で縮む（`w-11` → 38.5px）。
     // 押せる面と字は px で固定していることを見る
-    it("× と絵は px で 44 / 56、字は 20/18/14（rem で縮まない）", () => {
+    it("× と絵は px で 44 / 56、字は 17/17/13（rem で縮まない）", () => {
         render(<Harness />);
         const dialog = openSheet();
         expect(screen.getByRole("button", { name: "閉じる" }).className).toMatch(/w-\[44px\] h-\[44px\]/);
         expect(dialog.querySelectorAll(".w-\\[56px\\]").length).toBe(2);
-        expect(dialog.querySelector("h2")?.className).toMatch(/text-\[20px\]/);
-        expect(dialog.querySelectorAll(".text-\\[18px\\]").length).toBe(2);
-        expect(dialog.querySelectorAll(".text-\\[14px\\]").length).toBe(2);
+        expect(dialog.querySelector("h2")?.className).toMatch(/text-\[17px\]/);
+        expect(dialog.querySelectorAll("span.text-\\[17px\\]").length).toBe(2);
+        expect(dialog.querySelectorAll("span.text-sm").length).toBe(2);
     });
 });
 
@@ -246,7 +246,7 @@ describe("PostSheet: 書きかけのある画面からストーリーを選ぶ",
             render(<Page work="uploading" />);
             openSheet();
             fireEvent.click(screen.getByRole("button", { name: /ストーリーを投稿/ }));
-            expect(alert).toHaveBeenCalledWith(expect.stringContaining("アップロード中です"));
+            expect(alert).toHaveBeenCalledWith(expect.stringContaining("写真を送っています"));
             expect(open).not.toHaveBeenCalled();
             expect(nav.push).not.toHaveBeenCalled();
         } finally {

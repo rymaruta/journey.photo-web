@@ -255,7 +255,7 @@ export default function AlbumsPage() {
     /** 自分が作ったアルバムと重ならない、参加しているアルバム */
     const joinedOthers = othersOf(joinedAll, (albums ?? []).map((a) => a.id));
 
-    if (gate === "no-group") return <MemberOnlyNotice locale={locale} />;
+    if (gate === "no-group") return <MemberOnlyNotice kind="album" locale={locale} />;
     // **送り返さないと決めた回は、画面も出す。**
     //
     // ここでスピナーに落とすと、打ちかけを守るために送り返さなかった意味が

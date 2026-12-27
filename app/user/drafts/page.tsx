@@ -77,7 +77,7 @@ export default function DraftsPage() {
     useSignedImageRefetch(reloadSigned, isAuthenticated);
 
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
-    if (gate === "no-group") return <MemberOnlyNotice locale={locale} />;
+    if (gate === "no-group") return <MemberOnlyNotice kind="edit" locale={locale} />;
     if (loading || (!isAuthenticated && loadingDrafts)) {
         return (
             <main className="min-h-screen bg-bg flex items-center justify-center">

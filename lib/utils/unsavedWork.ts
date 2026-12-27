@@ -15,8 +15,8 @@ export type UnsavedWork = "edits" | "post" | "uploading";
 /** 上げている最中に離れようとしたときの文（投稿の画面の ✕ と、下のタブの「投稿」のシート） */
 export function uploadingAlert(locale: string): string {
     return locale === "en"
-        ? "An upload is in progress. Stop the upload before leaving."
-        : "アップロード中です。先に「やめる」で中断してから閉じてください。";
+        ? "Your photos are being sent. Press Stop before leaving."
+        : "写真を送っています。先に「やめる」を押してから移ってください。";
 }
 
 const held = new Map<object, UnsavedWork>();
