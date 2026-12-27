@@ -153,6 +153,7 @@ describe("比べる候補のモデルを呼ぶ前の確かめ", () => {
     it("選び方の文字を読み、知らない物は断る", () => {
         expect(readOptions("", 4)).toEqual({ models: [0, 1, 2, 3], from: 0, agree: false });
         expect(readOptions(" models=0,2  from=16 agree", 4)).toEqual({ models: [0, 2], from: 16, agree: true });
+        expect(readOptions("models=0 from=140", 4)).toEqual({ models: [0], from: 140, agree: false });
         for (const bad of ["models=4", "models=", "from=abc", "$(id)", "--apply"]) expect(readOptions(bad, 4)).toBeNull();
     });
     it("モデルごとの設定が頼みに入り、受け付けない温度は送らない", () => {

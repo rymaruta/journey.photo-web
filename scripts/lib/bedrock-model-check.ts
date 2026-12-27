@@ -44,7 +44,7 @@ export function checkModel(model: { id: string; agreement: boolean }, aws: Aws, 
 export function readOptions(raw: string, models: number): { models: number[]; from: number; agree: boolean } | null {
     const out = { models: Array.from({ length: models }, (_, i) => i), from: 0, agree: false };
     for (const w of raw.trim().split(/\s+/).filter(Boolean)) {
-        const m = /^models=(\d(?:,\d)*)$/.exec(w), f = /^from=(\d{1,2})$/.exec(w);
+        const m = /^models=(\d(?:,\d)*)$/.exec(w), f = /^from=(\d{1,3})$/.exec(w);
         if (m) {
             out.models = [...new Set(m[1].split(",").map(Number))];
             if (out.models.some((i) => i >= models)) return null;
