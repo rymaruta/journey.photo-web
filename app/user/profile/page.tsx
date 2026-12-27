@@ -12,7 +12,7 @@ import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useToast } from "../../../lib/hooks/useToast";
 import { usernameLengthError, USERNAME_MAX } from "../../../lib/utils/usernameRule";
-import { AUTH_REQUIRED_MESSAGE, SESSION_EXPIRED_MESSAGE, userFetch, readApiError, sessionErrorMessage } from "../../../lib/utils/api";
+import { userFetch, readApiError, sessionErrorMessage } from "../../../lib/utils/api";
 import { changedFields } from "../../../lib/utils/changedFields";
 import { sanitizeProfile } from "../../../lib/utils/profileShape";
 import { parseMusicEmbed, musicServiceLabel, type SongResult } from "../../../lib/utils/music";
@@ -25,7 +25,7 @@ import { useMusic } from "../../music/MusicContext";
 import SongArtwork from "../../components/SongArtwork";
 import SectionHead from "../../components/SectionHead";
 import SignInToSee from "../../components/SignInToSee";
-import EditBar, { SaveButton, SaveProblem, useHeadOutOfView } from "../../components/EditBar";
+import EditBar, { SaveButton, SaveProblem, saveProblemOf, signedOutProblem, useHeadOutOfView, type SaveProblemText } from "../../components/EditBar";
 import { ErrorState, LoadingState } from "../../components/StateViews";
 import { PAGE_BOX } from "../../components/spotListShape";
 import { ROUTES } from "../../../lib/routes";
@@ -203,7 +203,7 @@ export default function ProfileEditPage() {
     const [fetching, setFetching] = useState(true);
     const [saving, setSaving] = useState(false);
     /** 保存できなかった理由。「保存する」のすぐ下に、次に押すまで出しておく */
-    const [saveProblem, setSaveProblem] = useState<{ title: string; message: string } | null>(null);
+    const [saveProblem, setSaveProblem] = useState<SaveProblemText | null>(null);
     const { ref: headRef, wide, stuck } = useHeadOutOfView<HTMLDivElement>();
     const [avatarUploading, setAvatarUploading] = useState(false);
     const [coverUploading, setCoverUploading] = useState(false);
@@ -568,18 +568,7 @@ export default function ProfileEditPage() {
         await runSongSearch(songQuery);
     };
 
-    /** 保存できなかったことを言う。理由があれば先に、書いた物が残っていることを後に（`retry`＝押し直せば通りうる失敗） */
-    const failSave = (reason: string, retry = false) => {
-        const en = locale === "en";
-        const kept = en ? "What you wrote is still here. Press Save again." : "書いた内容は残っています。もう一度「保存する」を押してください。";
-        const head = reason && !/[。．.!！?？]$/.test(reason) ? `${reason}${en ? "." : "。"}` : reason;
-        setSaveProblem({
-            title: reason === AUTH_REQUIRED_MESSAGE || reason === SESSION_EXPIRED_MESSAGE
-                ? (en ? "You are signed out" : "ログインが切れました")
-                : (en ? "Couldn't save" : "保存できませんでした"),
-            message: retry ? [head, kept].filter(Boolean).join(en ? " " : "") : head,
-        });
-    };
+    const failSave = (reason: string, retry = false) => setSaveProblem(saveProblemOf(reason, locale, retry));
 
     const handleSave = async () => {
         // 読み込めていない状態で保存すると、PUT が全置換なので既存の項目が
@@ -751,11 +740,7 @@ export default function ProfileEditPage() {
 
     const waiting = loading || fetching;
     const signedOut = !loading && !isAuthenticated;
-    const problem = signedOut
-        ? (en
-            ? { title: "You are signed out", message: "This can't be saved yet. Sign in again in another tab, then save." }
-            : { title: "ログインが切れました", message: "この内容はまだ保存できません。別のタブでログインし直してから、もう一度「保存する」を押してください。" })
-        : saveProblem;
+    const problem = signedOut ? signedOutProblem(locale) : saveProblem;
     const save = waiting ? null : (
         <SaveButton locale={locale} onSave={() => void handleSave()} busy={saving} disabled={avatarUploading || loadFailed}
                     size={wide && !stuck ? "page" : "bar"} className={wide && !stuck ? "min-w-[160px]" : ""} />

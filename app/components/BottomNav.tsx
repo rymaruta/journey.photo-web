@@ -233,7 +233,8 @@ export default function BottomNav() {
         // 中央が欠けるとバーの形が崩れる。権限が無い人の事情は
         // `useMemberGate` が投稿画面で出す（同じ文言を2か所に書かない）。
         // 来た理由（`upload`）も運ぶ——無いとログイン画面が投稿の説明ではなく汎用の1行を出す（2026-12-23）
-        track("nav_click", { area, dest: "post" });
+        // 頁の中のボタン（アーカイブの0件）は、帯やメニューの数に混ぜない
+        if (area !== "page") track("nav_click", { area, dest: "post" });
         if (!isAuthenticated) {
             router.push(loginWithNext(ROUTES.UPLOAD, "upload"));
             return;

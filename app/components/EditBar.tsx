@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowPathIcon, ChevronLeftIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useIsWide } from "../../lib/hooks/useIsWide";
+import { AUTH_REQUIRED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "../../lib/utils/api";
 import { BTN_FILL } from "./buttonStyles";
 
 /** 行の中の塗り（副ボタンと同じ 44。行の高さ 56 に収める） */
@@ -37,8 +38,33 @@ export function SaveButton({ locale, onSave, busy = false, disabled = false, siz
     );
 }
 
+export type SaveProblemText = { title: string; message: string };
+
+/**
+ * 保存できなかったときの言葉。理由があれば先に、書いた物が残っていることを後に。
+ * `retry` は押し直せば通りうる失敗（通信、サーバー）。入れ方の間違いは理由だけを言う
+ */
+export function saveProblemOf(reason: string, locale: string, retry: boolean): SaveProblemText {
+    const en = locale === "en";
+    const kept = en ? "Nothing you entered is lost. Press Save again." : "書いた内容は残っています。もう一度「保存する」を押してください。";
+    const head = reason && !/[。．.!！?？]$/.test(reason) ? `${reason}${en ? "." : "。"}` : reason;
+    return {
+        title: reason === AUTH_REQUIRED_MESSAGE || reason === SESSION_EXPIRED_MESSAGE
+            ? (en ? "You are signed out" : "ログインが切れました")
+            : (en ? "Couldn't save" : "保存できませんでした"),
+        message: retry ? [head, kept].filter(Boolean).join(en ? " " : "") : head,
+    };
+}
+
+/** 書きかけがある間にログインが切れたとき（別のタブでログアウトした、など） */
+export function signedOutProblem(locale: string): SaveProblemText {
+    return locale === "en"
+        ? { title: "You are signed out", message: "This can't be saved yet. Sign in again in another tab, then save." }
+        : { title: "ログインが切れました", message: "この内容はまだ保存できません。別のタブでログインし直してから、もう一度「保存する」を押してください。" };
+}
+
 /** 保存できなかった知らせ。「保存する」のすぐ下に、消えずに出る（下から出る知らせは数秒で消える） */
-export function SaveProblem({ title, message, className = "" }: { title: string; message: string; className?: string }) {
+export function SaveProblem({ title, message, className = "" }: SaveProblemText & { className?: string }) {
     return (
         <div role="alert" data-testid="save-problem"
              className={`flex items-start gap-3 rounded-xl bg-bg px-4 py-3.5 ring-1 ring-inset ring-danger ${className}`}>

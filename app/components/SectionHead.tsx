@@ -61,11 +61,12 @@ export default function SectionHead({
 /**
  * **「すべて見る ›」**（板の `.more`）。13・真鍮・右に › 16・当たり 44×44。先読みしない
  */
-export function MoreLink({ href, label, testId }: { href: string; label: string; testId?: string }) {
+export function MoreLink({ href, label, testId, onClick }: { href: string; label: string; testId?: string; onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void }) {
     return (
         <Link
             href={href}
             prefetch={false}
+            onClick={onClick}
             data-testid={testId}
             className="flex-shrink-0 inline-flex items-center justify-end gap-1 min-h-[44px] min-w-[44px] text-accent hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
             style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}
