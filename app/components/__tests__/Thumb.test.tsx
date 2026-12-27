@@ -73,8 +73,9 @@ describe("派生の実際の幅を申告する", () => {
         );
         expect(container.querySelector('source[type="image/webp"]')?.getAttribute("srcset")).toBe(`${A} 192w, ${B} 384w`);
         const grid = readFileSync(join(__dirname, "../GalleryGrid.tsx"), "utf8");
-        // さがすの札（`searchTiles`・2026-10-31 束 1 S9）は縦 3:4。どちらもマスの形を渡す
-        expect(grid).toMatch(/cellAspect=\{searchTiles \? 3 \/ 4 : 4 \/ 3\}/);
+        expect(grid).toMatch(/cellAspect=\{4 \/ 3\}/);
+        // 探すの札は正方形（2026-12-26 の板）
+        expect(readFileSync(join(__dirname, "../PhotoCaptionTile.tsx"), "utf8")).toMatch(/cellAspect=\{1\}/);
     });
 });
 

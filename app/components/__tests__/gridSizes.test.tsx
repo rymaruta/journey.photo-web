@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import GalleryGrid from "../GalleryGrid";
-import { GRID_SIZES_5XL, GRID_SIZES_6XL, GRID_SIZES_SEARCH, MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES, EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES,
+import { GRID_SIZES_5XL, GRID_SIZES_6XL, GRID_SIZES_SEARCH, SEARCH_PLACE_SIZES, MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES, EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES,
     COLUMN_HERO_SIZES, COLUMN_PAIR_SIZES, FEED_SIZES, HOME_GRID_SIZES, HOME_GRID_COLUMN_SIZES } from "../gridSizes";
 import type { Photo } from "@/lib/data/photos";
 
@@ -78,14 +78,13 @@ const MEASURED_5XL: Array<[number, number]> = [
 const MEASURED_6XL: Array<[number, number]> = [
     [320, 142], [390, 177], [639, 301.5], [640, 199], [641, 199], [768, 241], [1024, 244], [1280, 276], [1536, 276],
 ];
-/**
- * 「さがす」（2026-10-31 束 1 で柱をやめた 1 列の並び・iOS の `SearchGrid` の縦 3:4・隙間 10）。
- * 列は 電話 2 → 768 で 3 → 1024 で 4（W3）。Chromium で `next dev` を配って結果の格子の1枚目の幅を読んだ（2026-10-31）
- */
+/** 「探す」の写真の札（正方形・2026-12-26 の板）。Chromium で `next dev` を配って読んだ（2026-12-26） */
 const MEASURED_SEARCH: Array<[number, number]> = [
-    [320, 139], [390, 174], [639, 298.5], [640, 291], [641, 291.5], [767, 354.5], [768, 228],
-    [1023, 313], [1024, 232.5], [1151, 264.25], [1152, 264.5], [1280, 264.5], [1536, 264.5],
+    [320, 138], [390, 173], [639, 297.5], [640, 290], [641, 290.5], [767, 353.5], [768, 232],
+    [1023, 317], [1024, 228], [1151, 259.75], [1183, 267.75], [1184, 268], [1280, 268], [1536, 268],
 ];
+/** 「探す」の撮影地の札（3:2）とおすすめ（3:4）。スマホは固定の幅で横に送る */
+const MEASURED_SEARCH_PLACE: Array<[number, number]> = [[320, 156], [1023, 156], [1024, 143], [1151, 164.16], [1183, 169.5], [1184, 169.66], [1536, 169.66]];
 
 /**
  * ホームの写真の並び。Chromium で `next dev` を配って `img` の幅を読んだ（2026-12-26 の板の形で取り直し）。
@@ -155,6 +154,7 @@ describe("グリッドの sizes が実際の幅と合っている", () => {
     });
 
     it.each([
+        ["探すの撮影地の札", SEARCH_PLACE_SIZES, MEASURED_SEARCH_PLACE],
         ["ログイン後の列の大きい1枚", COLUMN_HERO_SIZES, MEASURED_COLUMN_HERO],
         ["ログイン後の列の2枚の段", COLUMN_PAIR_SIZES, MEASURED_COLUMN_PAIR],
         ["フォロー中の投稿", FEED_SIZES, MEASURED_FEED],
@@ -192,7 +192,7 @@ describe("グリッドの sizes が実際の幅と合っている", () => {
             return d === null || Math.abs(d - actual) / actual > TOLERANCE;
         });
         // 640〜767（3 列 → 2 列に変えた幅）と 1024（柱が無くなり 4 列になった幅）は以前の式では合わない
-        // （768 以上の 3 列と 1152 以上は、たまたま以前の式とほぼ同じ幅になる）
+        // （768 以上の 3 列と、箱が頭打ちになる幅は、たまたま以前の式とほぼ同じ幅になる）
         expect(bad.map(([vw]) => vw), "以前の式でも通る＝この判定は空回りしている").toEqual(expect.arrayContaining([640, 641, 767, 1024]));
     });
 
