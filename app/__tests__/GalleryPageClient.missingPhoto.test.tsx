@@ -304,7 +304,7 @@ describe("遷移で ?photo= が届いたとき（再マウントされない）"
             new URLSearchParams(window.location.search).get("category"), "絞りが外れていない",
         ).toBeNull());
         expect(new URLSearchParams(window.location.search).get("photo"), "開けるのに id を落としている").toBe("p1");
-        expect(mockShowToast.mock.calls.map((c) => String(c[0])).join("\n")).toMatch(/絞り込みを解除して/);
+        expect(mockShowToast.mock.calls.map((c) => String(c[0])).join("\n")).toMatch(/絞り込みを外して/);
     });
 
     // API の一覧がまだ届いていないときも同じ
@@ -348,7 +348,7 @@ describe("絞り込みで外れている写真を名指しされたとき", () =
             "絞り込みが残ったまま（＝写真は開けない）",
         ).toBeNull());
         expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("絞り込みを解除"), "info");
+            expect.stringContaining("絞り込みを外して"), "info");
         // 名指しされた写真は URL に残る（開いた状態）
         expect(new URLSearchParams(window.location.search).get("photo")).toBe("p2");
     });
@@ -361,7 +361,7 @@ describe("絞り込みで外れている写真を名指しされたとき", () =
         rerender(<GalleryPageClient />);
         await new Promise((r) => setTimeout(r, 20));
 
-        const cleared = mockShowToast.mock.calls.filter((c) => String(c[0]).includes("絞り込みを解除"));
+        const cleared = mockShowToast.mock.calls.filter((c) => String(c[0]).includes("絞り込みを外して"));
         expect(cleared, "同じ写真でトーストを繰り返している").toHaveLength(1);
     });
 

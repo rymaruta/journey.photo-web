@@ -32,16 +32,16 @@ const nameOf = (a: HTMLElement) => {
 };
 
 describe("HomeMosaic", () => {
-    it("大きく1枚（16:9）→ 2枚（1:1）→ 2枚 の順に並ぶ（1枚ずつの項目・大きい1枚は2列ぶん）", () => {
+    it("大きく1枚（写真の比のまま）→ 2枚（正方形）→ 2枚 の順に並ぶ（1枚ずつの項目・大きい1枚は2列ぶん）", () => {
         const { container } = render(<HomeMosaic photos={["a", "b", "c", "d", "e", "f"].map((i) => photo(i))} locale="ja" />);
         const list = container.querySelector("ol")!;
         expect(list.className).toContain("grid-cols-2");
-        expect(list.style.gap).toBe("4px");
         const items = Array.from(list.children);
         expect(items).toHaveLength(6);                     // 写真1枚ごと（段ごとではない）
         expect(items.map((li) => li.className.includes("col-span-2"))).toEqual([true, false, false, false, false, true]);
-        const ratio = tiles(container).map((a) => a.style.aspectRatio);
-        expect(ratio).toEqual(["16 / 9", "1 / 1", "1 / 1", "1 / 1", "1 / 1", "16 / 9"]);
+        // 大きさの分からない写真の大きい1枚は 4:3 の枠
+        const ratio = tiles(container).map((a) => Number((a.firstElementChild as HTMLElement).style.getPropertyValue("--frame")));
+        expect(ratio.map((r) => Math.round(r * 100) / 100)).toEqual([1.33, 1, 1, 1, 1, 1.33]);
     });
 
     it("一覧が1枚ずれても、ほかの写真を作り直さない（段ごとの key だと全部作り直していた）", () => {
@@ -69,7 +69,7 @@ describe("HomeMosaic", () => {
     // 🔴 **名前は中身から組む**（`aria-label` を付けない）。別の文を `aria-label` に書いていたので、
     // 見えている文字（撮影地・名前・数）と読み上げの名前が食い違い、Lighthouse の
     // label-content-name-mismatch がトップの全タイルで落ちていた（2026-09-30 本番で実測）
-    it("読み上げの名前は見えている文字をそのまま含む（写真の説明 → 撮影地 → 撮った人 → 複数枚 → いいね）", () => {
+    it("読み上げの名前は見えている文字をそのまま含む（写真の説明 → 撮影地 → 撮った人 → 何枚の投稿か → いいね）", () => {
         const { container } = render(<HomeMosaic
             photos={[photo("a", { extraImages: [{ src: "https://cdn/x.jpg" }] } as Partial<Photo>)]} locale="ja" />);
         const a = tiles(container)[0];
@@ -80,8 +80,7 @@ describe("HomeMosaic", () => {
         let at = 0;
         for (const v of visible) { const i = name.indexOf(v, at); expect(i, `${v} が名前に無い: ${name}`).toBeGreaterThanOrEqual(0); at = i + v.length; }
         expect(name.startsWith("題a")).toBe(true);        // 先頭は写真の説明（題）
-        expect(name).toContain("複数枚の投稿");
-        expect(name).toMatch(/、複数枚の投稿、いいね 3件$/);
+        expect(name).toMatch(/2枚の投稿 ?、いいね 3件$/);
     });
 
     it("サーバーが入れた「無題」は読まない・英語の1件は単数", () => {
@@ -96,11 +95,32 @@ describe("HomeMosaic", () => {
         expect((screen.getByRole("img") as HTMLImageElement).style.objectPosition).toBe("20% 80%");
     });
 
-    it("スマホでは画面の端から端まで（本文の余白を打ち消す）・角丸なし", () => {
+    it("スマホでも本文の幅に収め、角は 14（端から端まで出すのは、最初の画面の写真とフォロー中の投稿だけ）", () => {
         const { container } = render(<HomeMosaic photos={[photo("a")]} locale="ja" />);
-        const list = container.querySelector("ol")!;
-        expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(["-mx-4", "sm:mx-0"]));
-        expect(tiles(container)[0].className).not.toMatch(/rounded/);
+        expect(container.querySelector("ol")!.className).not.toContain("-mx-4");
+        expect(tiles(container)[0].firstElementChild!.className).toContain("rounded-xl");
+    });
+
+    it("大きい1枚は写真の比のまま全体を見せる（縦長 4:5 と横長 1.91:1 を越える写真だけ枠を止める）", () => {
+        const ratioOf = (w: number, h: number) => {
+            const { container, unmount } = render(<HomeMosaic photos={[photo("a", { width: w, height: h } as Partial<Photo>)]} locale="ja" />);
+            const box = tiles(container)[0].firstElementChild as HTMLElement;
+            const got = [Number(box.style.getPropertyValue("--frame")), box.querySelector("img")!.className.includes("!object-contain")];
+            unmount();
+            return got;
+        };
+        expect(ratioOf(3000, 2000)).toEqual([1.5, true]);
+        expect(ratioOf(1000, 2000)).toEqual([0.8, true]);
+        expect(ratioOf(4000, 1000)).toEqual([1.91, true]);
+    });
+
+    it("🔴 写真の上には何も重ねない（明るい写真でも字が読める）", () => {
+        const { container } = render(<HomeMosaic photos={[photo("a", { extraImages: [{ src: "https://cdn/x.jpg" }] } as Partial<Photo>), photo("b")]} locale="ja" firstPostIds={new Set(["a"])} />);
+        for (const a of tiles(container)) {
+            const box = a.firstElementChild as HTMLElement;
+            expect(box.textContent).toBe("");
+            expect(box.querySelectorAll("svg")).toHaveLength(0);
+        }
     });
 
     it("各1枚は写真ページへのリンク。題・撮影地・撮った人・いいねの数を読み上げる", () => {
@@ -112,7 +132,7 @@ describe("HomeMosaic", () => {
         expect(label).toMatch(/、いいね 3件$/);
     });
 
-    it("写真の上に撮影地（最初の区切りまで）と「名前 ◯日前」を重ねる（「·」で区切らない）。2枚の段は名前だけ", () => {
+    it("写真の下に撮影地（最初の区切りまで）と「名前 ◯日前」（「·」で区切らない）。小さい札にも同じ物を出す", () => {
         const { container } = render(<HomeMosaic photos={["a", "b", "c"].map((i) => photo(i))} locale="ja" />);
         const [hero, pair] = tiles(container);
         expect(hero.textContent).toContain("パリ");
@@ -120,12 +140,12 @@ describe("HomeMosaic", () => {
         expect(hero.textContent).toContain("丸田 2日前");
         expect(hero.textContent, "名前と時期を「·」で区切っている").not.toContain("·");
         expect(pair.textContent).toContain("丸田");
-        expect(pair.textContent).not.toContain("日前");
+        expect(pair.textContent).toContain("2日前");
     });
 
-    it("撮影地が無い写真は文字を重ねないが、誰の写真かは読ませる", () => {
+    it("撮影地が無い写真は題の行ごと出さないが、誰の写真かは出す", () => {
         const { container } = render(<HomeMosaic photos={[photo("a", { location: "" })]} locale="ja" />);
-        expect(tiles(container)[0].querySelector("p.font-serif")).toBeNull();
+        expect(tiles(container)[0].querySelector(".font-serif")).toBeNull();
         expect(nameOf(tiles(container)[0])).toContain("丸田");
     });
 
@@ -134,16 +154,17 @@ describe("HomeMosaic", () => {
         expect(html).not.toContain("日前");
     });
 
-    it("右下にいいねの数、複数枚の投稿には右上の印", () => {
+    it("写真の下にいいねの数と「2枚の投稿」。いいねが 0 なら数もハートも出さない", () => {
         const { container } = render(<HomeMosaic
             photos={[photo("a", { likes: 12, extraImages: [{ src: "https://cdn/x.jpg" }] } as Partial<Photo>), photo("b")]}
             locale="ja" />);
         const [first, second] = tiles(container);
-        expect(first.querySelector(".tabular-nums")?.textContent).toBe("12");
-        expect(first.querySelectorAll("svg").length).toBe(2);   // ハート＋複数枚の印
-        expect(second.querySelectorAll("svg").length).toBe(1);  // ハートだけ
-        expect(nameOf(first)).toContain("複数枚の投稿");
-        expect(nameOf(second)).not.toContain("複数枚の投稿");
+        expect(first.querySelector("[aria-hidden].tabular-nums")?.textContent).toBe("12");
+        expect(first.textContent).toContain("2枚の投稿");
+        expect(second.textContent).not.toContain("枚の投稿");
+        const { container: zero } = render(<HomeMosaic photos={[photo("z", { likes: 0 })]} locale="ja" />);
+        expect(zero.querySelectorAll("svg")).toHaveLength(0);
+        expect(zero.textContent).not.toContain("いいね");
     });
 
     it("画像の大きさの申告は段の種類で分ける", () => {
@@ -157,12 +178,12 @@ describe("HomeMosaic", () => {
     });
 
     // alt は「題（撮影地）」の形で撮影地を含む。重ねた撮影地も読ませると、同じ地名が続けて二度読まれた
-    it("写真の説明が撮影地を含むなら、重ねた撮影地は読ませない（同じ地名を二度読まない）", () => {
+    it("写真の説明が撮影地を含むなら、下の撮影地は読ませない（同じ地名を二度読まない）", () => {
         const { container } = render(<HomeMosaic photos={[photo("a"), photo("b", { alt: "夕日の港" } as Partial<Photo>)]} locale="ja" />);
         const [a, b] = tiles(container);
         const nameA = nameOf(a);
         expect(nameA.split("パリ").length - 1, nameA).toBe(1);
-        // 説明が撮影地を含まない写真は、重ねた撮影地を読ませる
+        // 説明が撮影地を含まない写真は、下の撮影地を読ませる
         expect(nameOf(b)).toContain("パリ");
     });
 
@@ -194,16 +215,11 @@ describe("HomeMosaic", () => {
         expect(renderToString(<HomeMosaic photos={photos} locale="ja" firstPostIds={new Set(["b"])} />)).not.toContain("はじめての投稿");
     });
 
-    it("はじめての投稿の印の形は板のガラス（黒 55%＋ぼかし 18＋白 10% の縁）で、iOS の `jpGlass` とそろう（2026-11-15）", () => {
+    it("はじめての投稿の印は写真の下の真鍮の字（写真の上のガラスの札をやめた・2026-12-26）", () => {
         const { container } = render(<HomeMosaic photos={[photo("a")]} locale="ja" firstPostIds={new Set(["a"])} />);
         const mark = container.querySelector('[data-testid="home-first-post"]') as HTMLElement;
-        expect(mark.className.split(/\s+/)).toEqual(expect.arrayContaining(
-            ["rounded-full", "text-white", "bg-black/55", "backdrop-blur-[18px]", "ring-1", "ring-inset", "ring-glass-line", "font-semibold"]));
-        // 真鍮は写真の上では沈むので使わない（板「写真の上には白しか置かない」）
-        expect(mark.className).not.toMatch(/accent/);
-        expect(mark.style.height).toBe("24px");
-        expect(mark.style.fontSize).toBe("12px");
-        expect(mark.textContent).toBe("、はじめての投稿");
+        expect(mark.className).toContain("text-accent");
+        expect(mark.textContent).toBe("はじめての投稿");
     });
 });
 

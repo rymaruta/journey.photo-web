@@ -12,11 +12,13 @@ type Props = {
     alt: string;
     srcAvif?: string;
     focalPoint?: { x: number; y: number };
+    /** 撮影地を持つ写真か（失敗の文で、出ていない撮影地を「出ています」と言わない） */
+    hasPlace?: boolean;
     locale?: Locale;
 };
 
 /** 写真のモーダルの写真。待つ間は写真と同じ大きさの灰の面、読めないときは理由と「もう一度読み込む」 */
-export default function ModalImage({ src, alt, srcAvif, focalPoint, locale = "ja" }: Props) {
+export default function ModalImage({ src, alt, srcAvif, focalPoint, hasPlace = true, locale = "ja" }: Props) {
     const [imageError, setImageError] = useState(false);
     const [imageLoading, setImageLoading] = useState(true);
     const en = locale === "en";
@@ -28,7 +30,7 @@ export default function ModalImage({ src, alt, srcAvif, focalPoint, locale = "ja
                  onClick={(e) => e.stopPropagation()}>
                 <StateMark icon={ExclamationTriangleIcon} tone="muted" />
                 <StateTitle text={en ? "Couldn't load the photo" : "写真を読み込めませんでした"} />
-                <StateMessage>{en ? "The title and place are still shown here." : <>題と撮影地は、<span className="lg:hidden">下に</span>そのまま出ています。</>}</StateMessage>
+                <StateMessage>{en ? `The title${hasPlace ? " and place are" : " is"} still shown here.` : <>題{hasPlace && "と撮影地"}は、<span className="lg:hidden">下に</span>そのまま出ています。</>}</StateMessage>
                 <RetryButton locale={locale} onRetry={() => { setImageLoading(true); setImageError(false); }} />
             </div>
         );

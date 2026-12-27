@@ -1419,8 +1419,8 @@ async function runHomeMapChecks(browser, eng) {
     check(`[${eng}] 地図: 県の本物のリンクが 47 本・地方チップは 全国＋9`, base.links === 47 && base.chips === "全国,北海道,東北,関東,中部,近畿,中国,四国,九州,沖縄", JSON.stringify(base));
     check(`[${eng}] 地図: 縦スクロールを奪わない（touch-action: pan-y）・長押しで選択が出ない・横に溢れない`, /pan-y/.test(base.ta) && base.sel === "none" && base.over <= 1, JSON.stringify(base));
     check(`[${eng}] 地図: 眉が日本語（日本地図）`, base.eyebrow.includes("日本地図") && !base.eyebrow.includes("PHOTO SPOTS"), base.eyebrow);
-    const sizes = await page.evaluate(() => [...document.querySelectorAll('.jm-rchip, [data-testid="home-japan-map-close"]')].map((e) => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); }));
-    check(`[${eng}] 地図: 地方チップが 44px 以上`, sizes.length >= 10 && sizes.every((s) => s >= 43.9), JSON.stringify(sizes));
+    const sizes = await page.evaluate(() => [...document.querySelectorAll('.jm-rchip, [data-testid="home-japan-map-close"]')].map((e) => { const r = e.getBoundingClientRect(), pre = getComputedStyle(e, "::before"); return Math.min(r.width, r.height - (parseFloat(pre.top) || 0) - (parseFloat(pre.bottom) || 0)); }));
+    check(`[${eng}] 地図: 地方チップの当たりが 44px 以上`, sizes.length >= 10 && sizes.every((s) => s >= 43.9), JSON.stringify(sizes));
 
     // ── 何も押さずに待つ（2026-11-12 owner「なんも押してないのに県を選ぶというのわかりづらい」）──
     // 以前は地図が見えて 1.2 秒で、初見の手がかりの動きが本物のなぞりと同じ輪・札・強調・「触れている」を 2.8 秒出していた
@@ -1472,7 +1472,7 @@ async function runHomeMapChecks(browser, eng) {
     s = await state();
     check(`[${eng}] 地図: 拡大した地方で東京をひと押し → その場に帯が開く（URL は #pref=tokyo・頁は移動しない）`, opened && s.open === "true" && s.hash === "#pref=tokyo" && page.url() === `${home}#pref=tokyo`, JSON.stringify(s));
     const txt = (await panel.textContent()) ?? "";
-    check(`[${eng}] 地図: 帯に県名・件数・「すべて見る」が出る`, txt.includes("東京都") && /観光スポット \d+件/.test(txt) && txt.includes("観光スポットをすべて見る"), txt.slice(0, 80));
+    check(`[${eng}] 地図: 帯に県名・か所の数・「すべて見る」が出る`, txt.includes("東京都") && /観光スポット \d+か所/.test(txt) && txt.includes("観光スポットをすべて見る"), txt.slice(0, 80));
     await page.waitForTimeout(400);
     const fit = await page.evaluate(() => {
         const r = document.querySelector('[data-testid="home-japan-map-panel"]').getBoundingClientRect();

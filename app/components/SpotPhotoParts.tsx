@@ -68,6 +68,23 @@ export function CreditRow({ item }: { item: PhotoCreditItem }) {
 }
 
 /**
+ * **区画のすぐ下の「写真の出典」**（畳まない・2026-12-26 の板 Home）。札ごとに小さく書く代わりに、1 枚 1 行でまとめる。
+ * `lgLimit` は PC で見せる札の数（それより後ろの札を PC で隠す区画では、出典の行も一緒に隠す）
+ */
+export function SectionCredits({ items, testId, lgLimit }: { items: PhotoCreditItem[]; testId?: string; lgLimit?: number }) {
+    const { locale } = useLocale();
+    if (items.length === 0) return null;
+    return (
+        <div className="mt-3" data-testid={testId}>
+            <p className="m-0 mb-1.5 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>{locale === "en" ? "Photo credits" : "写真の出典"}</p>
+            <ul className={`grid grid-cols-1 lg:grid-cols-3 gap-x-8 m-0 p-0 border-t border-line ${lgLimit === 4 ? "lg:[&>li:nth-child(n+5)]:hidden" : ""}`} style={CREDIT_ROWS}>
+                {items.map((c) => <CreditRow key={c.key} item={c} />)}
+            </ul>
+        </div>
+    );
+}
+
+/**
  * **頁の下の「写真の出典」**（畳まない・CC BY と CC BY-SA は作者とライセンスの表示が条件）。1 枚 1 行、PC は 3 列。
  */
 export function PhotoCredits({ items, className = "mt-10 lg:mt-16" }: { items: PhotoCreditItem[]; className?: string }) {

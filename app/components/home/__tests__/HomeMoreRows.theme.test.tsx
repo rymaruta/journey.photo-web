@@ -26,7 +26,7 @@ describe("ホームの「今週のお題」", () => {
         const s = pickOfWeek(seats.spots)!;
         expect(row()!.getAttribute("href")).toBe(`/spots/${s.slug}`);
         expect(row()!.textContent).toContain(`今週のお題「${s.name}」`);
-        expect(row()!.textContent).toContain("最初の1枚を募集中");
+        expect(row()!.textContent).toContain("1枚目を募集中");
         expect(row()!.textContent).not.toMatch(/[・·]/);
     });
     it("替わりの観光スポットも無ければ、行を出さない", () => {

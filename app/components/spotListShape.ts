@@ -5,8 +5,10 @@
 
 import type { TopicCredit } from "@/lib/data/spotTopics";
 
-/** 観光スポットの頁の幅（中身 1120・スマホの左右は 16）。上の余白は頁が決める */
-export const SPOT_FRAME = "min-h-screen text-white text-pretty bg-bg mx-auto w-full max-w-[1184px] px-4 sm:px-6 lg:px-8 pb-10";
+/** 頁の幅（中身 1120・スマホの左右は 16）。ホーム、探す、一覧で同じ */
+export const PAGE_BOX = "mx-auto w-full max-w-[1184px] px-4 sm:px-6 lg:px-8";
+/** 観光スポットの頁の箱。上の余白は頁が決める */
+export const SPOT_FRAME = `min-h-screen text-white text-pretty bg-bg ${PAGE_BOX} pb-10`;
 /** 一覧の頁。上の余白はパンくずの当たり（44）が持つ */
 export const SPOT_MAIN = `${SPOT_FRAME} lg:pt-2`;
 

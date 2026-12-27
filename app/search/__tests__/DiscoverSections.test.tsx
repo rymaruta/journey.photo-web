@@ -63,26 +63,28 @@ describe("季節の観光スポット導線", () => {
         expect([...section.querySelectorAll("a")].map((a) => a.textContent)).toEqual([
             "Spring", "Summer", "Autumn", "Winter",
         ]);
-        expect([...section.querySelectorAll("a")].every((a) => a.className.includes("min-h-12"))).toBe(true);
+        expect([...section.querySelectorAll("a")].every((a) => a.className.includes("min-h-[56px]"))).toBe(true);
     });
-    it("撮影地が無いときは季節導線を出さない", () => {
-        render1([photo("a")]);
-        expect(screen.queryByTestId("discover-seasons")).toBeNull();
+    // 観光スポットの季節の頁へのリンクなので、投稿の撮影地とは関わりなくいつも出す（2026-12-26 の板 Search_changes）
+    it("撮影地が無くても季節は出す（写真の節だけが消える）", () => {
+        const { container } = render1([]);
+        expect(screen.getByTestId("discover-seasons").querySelectorAll("a")).toHaveLength(4);
+        expect([...container.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["季節から探す"]);
     });
 });
 
 describe("さがす: 発見の節", () => {
-    it("撮影地の札は 156×116・角 14・名前は写真の上（明朝 18）・枚数を出さない（S5）", () => {
+    it("撮影地の札は 3:2・角 14・名前は写真の下（明朝 17・写真に字を重ねない）・枚数を出さない", () => {
         const { container } = render1([
             photo("a", { location: "香川県 観音寺市 高屋神社" }), photo("b", { location: "香川県 観音寺市 高屋神社" }),
         ]);
         const card = container.querySelector('a[href*="/location/"]') as HTMLElement;
-        expect(card.style.width).toBe("156px");
-        expect(card.style.height).toBe("116px");
-        expect(card.className).toContain("rounded-xl");
+        const box = card.querySelector('[data-testid="place-photo"]')!;
+        expect(box.className.split(/\s+/)).toEqual(expect.arrayContaining(["aspect-[3/2]", "rounded-xl"]));
+        expect(box.textContent, "写真の上に字を重ねている").toBe("");
         const name = card.querySelector(".font-serif") as HTMLElement;
         expect(name.textContent).toBe("高屋神社");
-        expect(name.style.fontSize).toBe("18px");
+        expect(name.style.fontSize).toBe("17px");
         expect(card.textContent, "枚数を外した").not.toMatch(/枚/);
     });
 
@@ -110,7 +112,7 @@ describe("さがす: 発見の節", () => {
         expect(screen.getByRole("link", { name: "地図で見る" }).getAttribute("href")).toBe("/map");
     });
 
-    it("おすすめ（S4）: owner が選んだ写真をカテゴリごとに 120×160 の帯で・「すべて見る」はカテゴリの頁へ", () => {
+    it("おすすめ（S4）: owner が選んだ写真をカテゴリごとに 3:4 の帯で・「すべて見る」はカテゴリの頁へ", () => {
         render1([
             photo("a", { category: "landscape", featured: true }), photo("b", { category: "landscape", featured: true }),
             photo("c", { category: "nature" }),
@@ -118,15 +120,15 @@ describe("さがす: 発見の節", () => {
         const picks = screen.getByTestId("discover-picks");
         const tiles = [...picks.querySelectorAll("a")];
         expect(tiles.map((a) => a.getAttribute("href"))).toEqual(expect.arrayContaining([expect.stringContaining("a"), expect.stringContaining("b")]));
-        expect((tiles[0] as HTMLElement).style.width).toBe("120px");
-        expect((tiles[0] as HTMLElement).style.height).toBe("160px");
+        expect(tiles[0].className).toContain("aspect-[3/4]");
+        expect(tiles[0].parentElement!.className.split(/\s+/)).toEqual(expect.arrayContaining(["w-[120px]", "lg:w-auto"]));
         expect(screen.getByRole("heading", { name: "おすすめ" })).toBeTruthy();
         // 日本語の表示の眉はカテゴリの名前だけ（英字の PICKS を出さない・2026-12-02）
         expect(document.body.textContent).toContain("風景おすすめ");
         expect(document.body.textContent).not.toContain("PICKS");
     });
 
-    it("色から探す（S8）: 写真の丸 62＋題材の名前。押すとその色の写真が開き、押し直すと閉じる", () => {
+    it("色から探す（S8）: 写真の丸 64＋色の名前。押すとその色の写真が開き、押し直すと閉じる", () => {
         render1([
             photo("a", { dominantColor: "#3a7bd5", category: "landscape" }),
             photo("b", { dominantColor: "#ff8c00", category: "landscape" }),
@@ -135,11 +137,19 @@ describe("さがす: 発見の節", () => {
         const colors = screen.getByTestId("discover-colors");
         const btns = [...colors.querySelectorAll("button")];
         expect(btns.map((b) => b.getAttribute("aria-label"))).toEqual(["青（空と海）、1枚", "オレンジ（夕日）、1枚"]);
-        expect((btns[0].querySelector("span") as HTMLElement).style.width).toBe("62px");
+        // 丸は 64 まで。列がそれより狭い幅（320）では列に合わせて縮む（固定だと隣の丸に重なった）
+        const dot = btns[0].querySelector("span") as HTMLElement;
+        expect(dot.className).toMatch(/w-full max-w-\[64px\] aspect-square/);
+        expect(dot.style.width).toBe("");
         expect(colors.className, "5 等分の位置に左から").toContain("grid-cols-5");
         fireEvent.click(btns[1]);
         expect(btns[1].getAttribute("aria-pressed")).toBe("true");
         expect(screen.getByTestId("open-grid").textContent, "料理の写真は夕日に入れない").toBe("b");
+        const shelf = screen.getByTestId("discover-open-shelf");
+        expect(shelf.querySelector("h3")!.textContent).toBe("オレンジ（夕日）の写真");
+        expect(shelf.textContent).toContain("1枚");
+        // 押した区画のすぐ下に開く（機材の下まで飛ばさない）
+        expect(shelf.previousElementSibling!.contains(colors)).toBe(true);
         fireEvent.click(btns[1]);
         expect(screen.queryByTestId("open-grid")).toBeNull();
     });
@@ -153,9 +163,10 @@ describe("さがす: 発見の節", () => {
         const gear = screen.getByTestId("discover-gear");
         const btns = [...gear.querySelectorAll("button")];
         expect(btns.map((b) => b.getAttribute("aria-label"))).toEqual(["広角で撮る 〜35mm", "標準で撮る 36〜70mm", "望遠で撮る 71mm〜"]);
-        expect(btns[0].className).toContain("min-h-[88px]");
+        expect(btns[0].className).toContain("min-h-[96px]");
         fireEvent.click(btns[2]);
         expect(screen.getByTestId("open-grid").textContent).toBe("c");
+        expect(screen.getByRole("heading", { name: "望遠で撮った写真" })).toBeTruthy();
         expect(screen.getByRole("link", { name: /機種で見る/ }).getAttribute("href")).toBe("/camera");
     });
 
@@ -164,11 +175,6 @@ describe("さがす: 発見の節", () => {
         expect(container.querySelector('a[href*="/location/"]'), "撮影地が無いのに節が出ている").toBeNull();
         expect(screen.queryByTestId("discover-gear"), "機材が無いのに節が出ている").toBeNull();
         expect(screen.queryByText(/写真の多い撮影地/)).toBeNull();
-    });
-
-    it("🔴 何も無ければ部品ごと描かない", () => {
-        const { container } = render1([photo("a")]);
-        expect(container.innerHTML).toBe("");
     });
 
     it("代表写真は、その撮影地に入る写真から選ぶ（別の綴りで保存された写真にも当たる）", () => {
@@ -187,7 +193,7 @@ describe("さがす: 発見の節", () => {
 
 // アプリ v2 の節の見出し（iOS の `JPSectionHeading`）: 眉＋消える線 → 明朝 22 の題 → 灰の「すべて見る」
 describe("さがす: 節の見出しはアプリ v2 の形", () => {
-    it("眉（読み上げに出さない）・明朝の題・灰の「すべて見る」", () => {
+    it("眉（読み上げに出さない）・明朝の題・真鍮の「すべて見る」", () => {
         const { container } = render1([photo("a", { location: "香川県 観音寺市 高屋神社" })]);
         const heads = [...container.querySelectorAll('[data-testid="discover-section-head"]')];
         expect(heads.length).toBeGreaterThan(0);
@@ -202,7 +208,7 @@ describe("さがす: 節の見出しはアプリ v2 の形", () => {
             const more = h.querySelector("a");
             // 色・季節など、実在する「すべて見る」ページがない節にはリンクを置かない。
             if (more) {
-                expect(more.className, "行き先は合図ではない（真鍮にしない）").not.toContain("text-accent");
+                expect(more.className).toContain("text-accent");
                 expect(more.className).toContain("min-h-[44px]");
                 expect(more.getAttribute("href")).toBeTruthy();
             } else {

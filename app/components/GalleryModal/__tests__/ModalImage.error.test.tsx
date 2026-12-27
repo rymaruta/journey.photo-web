@@ -33,6 +33,17 @@ describe("モーダルの画像が取れないとき", () => {
         expect(screen.getByRole("img", { name: "写真を読み込み中" })).toBeInTheDocument();
     });
 
+    it("撮影地の無い写真では、撮影地が出ているとは言わない", () => {
+        const { unmount } = render(<ModalImage src="https://cdn/gone.jpg" alt="湖" hasPlace={false} />);
+        fireEvent.error(img()!);
+        expect(document.body).toHaveTextContent("題は、");
+        expect(document.body).not.toHaveTextContent("撮影地");
+        unmount();
+        render(<ModalImage src="https://cdn/gone.jpg" alt="湖" hasPlace />);
+        fireEvent.error(img()!);
+        expect(document.body).toHaveTextContent("題と撮影地は、");
+    });
+
     // **控えも捨てる。** SW は写真をキャッシュ優先で持っていて寿命が無い
     // ので、キャプティブポータルの HTML を控えた端末は再読込しても直らない
     it("読み込めなかった写真の控えを捨てる", async () => {

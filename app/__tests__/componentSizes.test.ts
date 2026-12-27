@@ -20,7 +20,7 @@ describe("チップは高さ 34・字 13（v2 の .chip）", () => {
     it.each([
         ["app/components/FilterBar.tsx", 2],
         ["app/components/SpotIndexClient.tsx", 2],
-        ["app/components/DiscoverRail.tsx", 2],
+        ["app/components/DiscoverRail.tsx", 1],
         // app/search/DiscoverSections.tsx は 2026-10-31 束 1 S7 で機種名のチップを外した（機材は札 3 枚）
         // SpotGuideClient の「この撮影スポットが載っている一覧」のチップは 2026-11-09 に SpotNext へ移った
         ["app/components/SpotNext.tsx", 1],

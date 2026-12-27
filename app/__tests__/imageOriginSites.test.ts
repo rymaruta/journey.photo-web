@@ -139,21 +139,12 @@ const EXEMPT: Array<[string, string, string]> = [
      "地図の観光スポットのピンの写真の丸（iOS の `SpotMapMarker`・2026-10-31 束 2）。`MapSpotList` の行と同じ値"
      + "（`SpotPin.cover.src`）で、利用者が上げた写真ではない。サーバー側（`lib/data/spotLink.ts` の `spotPins`）で解いた形から受け取る"],
     ["app/components/CountryFlag.tsx", "img.src", "サイトに同梱した国旗（`public/flags/`）が水和の前に読めなかったときの確かめ。いま描いている場所をもう1回読むだけ"],
-    ["app/components/QuizCard.tsx", "imageUrl",
-     "「さがす」の先頭の今日の一問の札（2026-12-02 にホームの上段の札 `HomeTopCards` から切り出した）の写真。"
-     + "今日の一問の写真（`quiz.photo.thumbUrl`／`url`＝下の `DailyQuizClient` と同じ値）だけ。**利用者が上げた写真ではない**"],
     ["app/components/home/PlaceTiles.tsx", "c.src",
      "ホームの「場所から探す」の札（2026-12-02 札 journey.photo-ios#796）の写真。台帳 `lib/data/homePlaceTiles.ts` に書いた"
      + "サイトの中の縮小版（`/images/home-places/<県>.jpg`）。**利用者が上げた写真ではない**"],
-    ["app/components/home/SavedSpotsShelf.tsx", "card.src",
-     "ホームの行きたい場所の棚（2026-12-02）の観光スポットの代表写真。スポットの検索の索引（`spotSearchFeed.ts` の `image.src`＝"
-     + "`spotCoverImage` のサイト内のパスかそのサムネ）。**利用者が上げた写真ではない**（撮影地の写真は `Thumb` を通す）"],
     ["app/components/home/HomeHero.tsx", "hero.src",
      "ホームの最初の画面の季節の写真（2026-12-16・デザインの板 頁27）。`homeHero` が台帳の代表写真（`spotCoverImage` の"
      + "サイト内のパス `/images/spots/…`）を選び、ビルド時に props で渡す。利用者が上げた写真ではない"],
-    ["app/components/SpotsEntry.tsx", "s.src",
-     "ホームの「いまの季節の観光スポット」の写真。上と同じ値（`homeSeasonalSpots`）で、"
-     + "ビルド時にサーバーが選んで props で渡す。利用者が上げた写真ではない"],
     ["app/components/SpotHero.tsx", "x.src",
      "観光スポットの頁の上の写真の列（2026-12-02・代表写真と作例）。**利用者が上げた写真ではない**。代表写真は運営が台帳"
      + "（`content/spots.json`）に書いたサイト内のパス（`/spots/x.jpg`）で、"
@@ -186,7 +177,6 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/Footer.tsx", '"/logo-aperture.png"', "フッターとiOSアプリ案内の固定ロゴ。public/配下のサイト相対パスなので配信ドメインの変換は不要"],
     ["app/components/AppInstallCard.tsx", '"/logo-aperture.png"', "iOSアプリのご案内の札の固定ロゴ（2026-11-06・ホーム・記事・フッターに置く）。同じサイト相対パス"],
     ["app/components/AppTopBanner.tsx", '"/icon-192.png?v=aperture"', "iPhone の Safari 以外の頁の上の帯のアプリのアイコン（2026-11-20・札 #666）。public/配下のサイト相対パス"],
-    ["app/search/SpotSearchResults.tsx", "src", "公式観光スポットの検索用サムネイル。spot-search.jsonのimage.srcはサイト内の固定画像パスで、利用者の投稿画像ではない"],
     ["app/components/AuthPhotoBand.tsx", "AUTH_MARK_SRC", "ログイン・登録の画面の固定ロゴ（余白を切った印 `/logo-aperture-mark.png`・public/配下のサイト相対パス）"],
     ["app/layout.tsx", '"/logo-aperture.png"', "ヘッダーのロゴ（`public/` に置いた固定の絵。相対パスなので既にサイトのドメイン）"],
     ["app/components/ProfileNameMarks.tsx", "proMarkImage(style, size)", "Pro の印（`public/badges/` に置いた固定の SVG。相対パス）"],

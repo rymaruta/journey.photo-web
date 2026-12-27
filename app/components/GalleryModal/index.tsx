@@ -293,7 +293,7 @@ export default function GalleryModal({
             {...photoZoomTargetProps(p.id)}
         >
             <div className="relative w-full h-full" {...swipeHandlers} onClick={handleImageTap}>
-                <ModalImage key={p.id} src={p.src} srcAvif={p.srcAvif} alt={altText} focalPoint={p.focalPoint} locale={locale} />
+                <ModalImage key={p.id} src={p.src} srcAvif={p.srcAvif} alt={altText} focalPoint={p.focalPoint} hasPlace={!!locationText.trim()} locale={locale} />
                 {/* ダブルタップいいねのハート */}
                 {heartBurstKey > 0 && (
                     <div

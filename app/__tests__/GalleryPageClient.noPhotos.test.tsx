@@ -64,6 +64,16 @@ describe("写真が1枚も無い環境のトップ", () => {
         expect(screen.getByRole("link", { name: "撮影地を地図で探す" }).getAttribute("href")).toBe("/map");
     });
 
+    // 2026-12-26 の板 Search_results_sp_none「写真が1枚も無いとき」: 文だけで行き止まりにしない
+    it("探すの0枚は、今すぐ探せる観光スポットへ案内する。数と並べ替えは出さない", async () => {
+        window.history.replaceState({}, "", "/search");
+        render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
+        const empty = await screen.findByTestId("gallery-empty");
+        expect(empty.textContent).toContain("まだ写真がありません");
+        expect(screen.getByRole("link", { name: "観光スポットを探す" }).getAttribute("href")).toBe("/spots");
+        expect(screen.queryByText("0枚")).toBeNull();
+    });
+
     // 絞り込みで0件になった側は、今までどおり「条件に一致する写真が
     // ありません。」——**取り違えると、外すべき条件があることが伝わらない**。
     // **絞り込みは「さがす」の持ち場**になったので、そちらの面で見る
@@ -74,6 +84,8 @@ describe("写真が1枚も無い環境のトップ", () => {
             title: { ja: "写真", en: "Photo" }, category: "street", tags: [],
             date: "2026-01-01", createdAt: "2026-01-01", published: true,
         }];
+        // 観光スポットの索引は読めて、どこにも当たらない（読めないときは別の言い方になる）
+        vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => [{ s: "x", n: "銀山温泉", g: "山形県" }] })));
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("見つからない語"));
 
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);

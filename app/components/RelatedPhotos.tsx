@@ -44,7 +44,7 @@ export default function RelatedPhotos({ id, title, photos, locale, fallbackAlt, 
         <section aria-labelledby={id} className={`min-w-0 ${className}`} data-testid={testId}>
             <div className="mb-4 flex min-h-[44px] items-center justify-between gap-3">
                 <h2 id={id} className="m-0 min-w-0 font-serif text-2xl font-bold text-white break-words">{title}</h2>
-                {more && <MoreLink href={more.href} label={more.label} tone="accent" />}
+                {more && <MoreLink href={more.href} label={more.label} />}
             </div>
             <div className="grid grid-cols-4 gap-1">
                 {photos.map((p) => {

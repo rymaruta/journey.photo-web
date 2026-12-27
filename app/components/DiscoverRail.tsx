@@ -11,6 +11,8 @@ import { dedupeCameraName } from "@/lib/utils/cameraName";
 import Thumb from "./Thumb";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 import { placeParts, placeLine } from "../../lib/utils/placeName";
+import { MoreLink } from "./SectionHead";
+import { BLEED } from "./SpotList";
 
 /**
  * ホームの PC の右の柱＝**写真で見つける発見エリア**。
@@ -114,27 +116,13 @@ function linkTo(photos: Photo[], type: "category" | "location" | "camera", slug:
     return resolveNotFoundRedirect(path) ?? path;
 }
 
-/**
- * 節の見出し。**セリフ体＋細い罫**。
- *
- * ブランドの声はヘッダーのロゴが既に決めている（`font-serif`）ので、
- * **新しい字体は持ち込まない**——同じ `font-serif` を見出しに使うだけ。
- */
-function RailHead({ id, title, href, more }: { id: string; title: string; href?: string; more: string }) {
+/** 小見出し（明朝 17＋右に「すべて見る」）。区画の眉「写真から探す」の下に4つ並ぶので、節の見出し（22）より小さくする */
+function SubHead({ id, title, href, more }: { id: string; title: string; href?: string; more: string }) {
     return (
-        <div className="flex items-baseline justify-between gap-3 mb-2.5">
-            <h2 id={id} className="m-0 font-serif font-bold text-white tracking-wide"
-                style={{ fontSize: "15px", lineHeight: "20px" }}>
-                {title}
-            </h2>
+        <div className="flex items-center justify-between gap-3 min-h-[44px] mb-2">
+            <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "17px", lineHeight: "24px" }}>{title}</h2>
             {/* 行き先の無い節（タグ）は「すべて見る」を出さない */}
-            {href && (
-                <Link href={href} prefetch={false}
-                   className="flex-shrink-0 text-white/55 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
-                   style={{ fontSize: "12px", lineHeight: "16px" }}>
-                    {more} <span aria-hidden="true">›</span>
-                </Link>
-            )}
+            {href && <MoreLink href={href} label={more} />}
         </div>
     );
 }
@@ -142,6 +130,7 @@ function RailHead({ id, title, href, more }: { id: string; title: string; href?:
 export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Props) {
     const isJa = locale !== "en";
     const more = isJa ? "すべて見る" : "See all";
+    const countOf = (n: number) => (isJa ? `${n}枚` : `${n} ${n === 1 ? "photo" : "photos"}`);
 
     const categories = React.useMemo(
         () => collectEntries(photos, "category").slice(0, SHOWN_CATEGORIES), [photos]);
@@ -156,39 +145,43 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
         (type: "category" | "location" | "camera", e: CollectionEntry) => coverOf(photos, type, e.slug),
         [photos]);
 
+    const chip = (key: string, href: string, label: React.ReactNode, count: number) => (
+        <li key={key}>
+            <Link href={href} prefetch={false} className={`${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full ${CHIP_OFF} transition-colors`}
+                  style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>
+                {label}
+                <span className="text-text-3 tabular-nums" style={{ fontSize: "12px" }}>{countOf(count)}</span>
+            </Link>
+        </li>
+    );
+
+    if (spots.length + categories.length + cameras.length + tags.length === 0) return null;
     return (
-        <div className="flex flex-col gap-7">
-            {/* ── 撮影地: 写真のタイル ───────────────────────────────
-                前は 56px の四角＋文字の行だった。**この柱でいちばん
-                「旅」が伝わるのは地名ではなく写真**なので、2列のタイルにして
-                名前と枚数を写真の上に置く */}
+        <nav aria-label={isJa ? "写真から探す" : "Browse photos"} data-testid="home-discover">
+            <p aria-hidden="true" className="m-0 mb-2 eyebrow eyebrow-line text-accent">{isJa ? "写真から探す" : "Browse photos"}</p>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-16 lg:gap-y-8 lg:items-start">
             {spots.length > 0 && (
-                <section aria-labelledby="rail-spots">
+                <section aria-labelledby="rail-spots" className="min-w-0">
                     {/* **「人気」とは呼ばない。** 数えているのは投稿の枚数だけ */}
-                    <RailHead id="rail-spots" title={isJa ? "撮影地から探す" : "By place"}
-                              href={collectionIndexPath("location")} more={more} />
-                    <ul className="grid grid-cols-2 gap-2 m-0 p-0" style={{ listStyle: "none" }}>
+                    <SubHead id="rail-spots" title={isJa ? "撮影地から探す" : "By place"}
+                             href={collectionIndexPath("location")} more={more} />
+                    <ul className={`flex gap-3 overflow-x-auto no-scrollbar snap-x m-0 p-0 ${BLEED} lg:grid lg:grid-cols-4 lg:gap-4`} style={{ listStyle: "none" }}>
                         {spots.map((s) => {
                             const c = cover("location", s);
+                            const line = placeLine(s.label, isJa);
                             return (
-                                <li key={s.slug}>
+                                <li key={s.slug} className="shrink-0 w-[140px] lg:w-auto min-w-0 snap-start">
                                     <Link href={linkTo(photos, "location", s.slug)} prefetch={false}
-                                       className="group block relative overflow-hidden rounded-xl bg-surface ring-1 ring-line focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                                       style={{ aspectRatio: "1 / 1", touchAction: "manipulation" }}>
-                                        {c && <Thumb photo={c} alt="" sizes="200px" />}
-                                        <span aria-hidden="true"
-                                              className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-                                        <span className="absolute inset-x-0 bottom-0 p-2">
-                                            {/* 見出しは具体的な部分だけ・地域は2行目（`placeParts`） */}
-                                            <span className="block text-white font-medium truncate"
-                                                  style={{ fontSize: "12px", lineHeight: "16px" }} title={s.label}>{placeParts(s.label).title}</span>
-                                            {/* 地域が長くても**枚数は切らない** */}
-                                            <span className="flex text-white/80"
-                                                  style={{ fontSize: "12px", lineHeight: "15px" }}>
-                                                {/* 地域と枚数の間は余白（「・」で区切らない・2026-12-02） */}
-                                                {placeLine(s.label, isJa) && <span className="truncate min-w-0">{placeLine(s.label, isJa)}</span>}
-                                                <span className={`shrink-0${placeLine(s.label, isJa) ? " ml-1.5" : ""}`}>{isJa ? `${s.count}枚` : `${s.count} photos`}</span>
-                                            </span>
+                                          className="block rounded-xl text-white no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                                          style={{ touchAction: "manipulation" }}>
+                                        <span className="relative block overflow-hidden rounded-xl bg-surface-4" style={{ aspectRatio: "1 / 1" }}>
+                                            {c && <Thumb photo={c} alt="" sizes="(min-width: 64rem) 143px, 140px" cellAspect={1} />}
+                                        </span>
+                                        {/* 見出しは具体的な部分だけ、地域は下の行（`placeParts`）。地域が長くても**枚数は切らない** */}
+                                        <span className="block mt-2 font-serif font-bold wrap-anywhere" style={{ fontSize: "15px", lineHeight: "22px" }} title={s.label}>{placeParts(s.label).title}</span>
+                                        <span className="flex text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                                            {line && <span className="truncate min-w-0">{line}</span>}
+                                            <span className={`shrink-0 tabular-nums${line ? " ml-1.5" : ""}`}>{countOf(s.count)}</span>
                                         </span>
                                     </Link>
                                 </li>
@@ -198,27 +191,22 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
                 </section>
             )}
 
-            {/* ── カテゴリ: 丸い写真 ─────────────────────────────── */}
             {categories.length > 0 && (
-                <section aria-labelledby="rail-categories">
-                    <RailHead id="rail-categories" title={isJa ? "カテゴリから探す" : "By category"}
-                              href={collectionIndexPath("category")} more={more} />
-                    <ul className="grid grid-cols-4 gap-2 m-0 p-0" style={{ listStyle: "none" }}>
+                <section aria-labelledby="rail-categories" className="min-w-0">
+                    <SubHead id="rail-categories" title={isJa ? "カテゴリから探す" : "By category"}
+                             href={collectionIndexPath("category")} more={more} />
+                    <ul className="flex justify-between lg:justify-start gap-2 lg:gap-6 m-0 p-0" style={{ listStyle: "none" }}>
                         {categories.map((c) => {
                             const cv = cover("category", c);
                             return (
-                                <li key={c.slug}>
+                                <li key={c.slug} className="min-w-[64px] lg:w-[88px] lg:min-w-0">
                                     <Link href={linkTo(photos, "category", c.slug)} prefetch={false}
-                                       className="block text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full"
-                                       style={{ touchAction: "manipulation" }}>
-                                        <span className="block relative rounded-full overflow-hidden bg-surface ring-1 ring-line mx-auto"
-                                              style={{ width: "64px", height: "64px" }}>
-                                            {cv && <Thumb photo={cv} alt="" sizes="64px" />}
+                                          className="flex flex-col items-center gap-2 text-center text-white no-underline rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                          style={{ touchAction: "manipulation" }}>
+                                        <span className="relative block flex-shrink-0 rounded-full overflow-hidden bg-surface-4 w-[64px] lg:w-full aspect-square">
+                                            {cv && <Thumb photo={cv} alt="" sizes="(min-width: 64rem) 88px, 64px" cellAspect={1} />}
                                         </span>
-                                        <span className="block mt-1.5 text-white truncate"
-                                              style={{ fontSize: "12px", lineHeight: "15px" }}>
-                                            {categoryDisplayMap[c.slug] ?? c.label}
-                                        </span>
+                                        <span style={{ fontSize: "13px", lineHeight: "18px" }}>{categoryDisplayMap[c.slug] ?? c.label}</span>
                                     </Link>
                                 </li>
                             );
@@ -227,47 +215,27 @@ export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Pro
                 </section>
             )}
 
-            {/* ── 機材: 文字のチップのまま ─────────────────────────
-                **写真にしない。** 機材に紐づく代表写真は「その機材で撮った1枚」
-                でしかなく、機材そのものの絵ではない。丸くすると撮影地・
-                カテゴリと同じ重さに見えて、写真の意味が3種類に割れる */}
-            {cameras.length > 0 && (
-                <section aria-labelledby="rail-cameras">
-                    <RailHead id="rail-cameras" title={isJa ? "機材から探す" : "By camera"}
-                              href={collectionIndexPath("camera")} more={more} />
-                    <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
-                        {cameras.map((c) => (
-                            <li key={c.slug}>
-                                <Link href={linkTo(photos, "camera", c.slug)} prefetch={false}
-                                   className={`${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full ${CHIP_OFF} transition-colors`}
-                                   style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>
-                                    {c.label}
-                                    <span className="text-white/60" style={{ fontSize: "12px" }}>{c.count}</span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-
-            {/* ── タグ: 検索に載るタグページへ（機材と同じ文字のチップ） ── */}
-            {tags.length > 0 && (
-                <section aria-labelledby="rail-tags">
-                    <RailHead id="rail-tags" title={isJa ? "タグから探す" : "By tag"} more={more} />
-                    <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
-                        {tags.map((t) => (
-                            <li key={t.slug}>
-                                <Link href={collectionPath("tag", t.slug)} prefetch={false}
-                                   className={`${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full ${CHIP_OFF} transition-colors`}
-                                   style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>
-                                    #{t.label.replace(/^#/, "")}
-                                    <span className="text-white/60" style={{ fontSize: "12px" }}>{t.count}</span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-        </div>
+            {/* 機材とタグは PC で 1:2 に並べる。機材は写真にしない（紐づく写真は「その機材で撮った1枚」で、機材の絵ではない） */}
+            <div className="grid grid-cols-1 gap-6 lg:col-span-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-16 lg:items-start">
+                {cameras.length > 0 && (
+                    <section aria-labelledby="rail-cameras" className="min-w-0">
+                        <SubHead id="rail-cameras" title={isJa ? "機材から探す" : "By camera"}
+                                 href={collectionIndexPath("camera")} more={more} />
+                        <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
+                            {cameras.map((c) => chip(c.slug, linkTo(photos, "camera", c.slug), c.label, c.count))}
+                        </ul>
+                    </section>
+                )}
+                {tags.length > 0 && (
+                    <section aria-labelledby="rail-tags" className="min-w-0">
+                        <SubHead id="rail-tags" title={isJa ? "タグから探す" : "By tag"} more={more} />
+                        <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
+                            {tags.map((t) => chip(t.slug, collectionPath("tag", t.slug), `#${t.label.replace(/^#/, "")}`, t.count))}
+                        </ul>
+                    </section>
+                )}
+            </div>
+            </div>
+        </nav>
     );
 }

@@ -3,7 +3,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import GalleryGrid from "../GalleryGrid";
-import { GRID_SIZES_5XL, GRID_SIZES_6XL, GRID_SIZES_SEARCH, MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES, COLUMNS_LEAD_SIZES, COLUMNS_SIZES, COLUMNS_SINGLE_SIZES, MINI_GRID_SIZES, EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "../gridSizes";
+import { GRID_SIZES_5XL, COLUMNS_LEAD_SIZES, COLUMNS_SIZES, COLUMNS_SINGLE_SIZES, MINI_GRID_SIZES, GRID_SIZES_6XL, GRID_SIZES_SEARCH, SEARCH_PLACE_SIZES, MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES, EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES,
+    COLUMN_HERO_SIZES, COLUMN_PAIR_SIZES, FEED_SIZES, HOME_GRID_SIZES, HOME_GRID_COLUMN_SIZES } from "../gridSizes";
 import type { Photo } from "@/lib/data/photos";
 
 /**
@@ -29,17 +30,32 @@ import type { Photo } from "@/lib/data/photos";
 /** `sizes` の式を、指定の画面幅で解く（ブラウザがやることの最小版） */
 const ROOT_PX = 16; // `sizes` の rem は**ブラウザの既定**で解かれる（実測）
 
+/** 括弧の外の「,」だけで切る（`min(640px, calc(…))` を割らない） */
+function splitTop(sizes: string): string[] {
+    const out = [""];
+    let depth = 0;
+    for (const c of sizes) {
+        if (c === "(") depth++;
+        if (c === ")") depth--;
+        if (c === "," && depth === 0) out.push("");
+        else out[out.length - 1] += c;
+    }
+    return out;
+}
+
 function resolveSizes(sizes: string, viewport: number): number | null {
     const unit = (n: string, u: string) =>
         u === "vw" ? (parseFloat(n) / 100) * viewport : u === "rem" ? parseFloat(n) * ROOT_PX : parseFloat(n);
     const len = (raw: string): number | null => {
         const s = raw.trim();
+        const min = s.match(/^min\((.+),\s*(calc\(.+\)|[^,]+)\)$/);
+        if (min) return Math.min(len(min[1])!, len(min[2])!);
         const calc = s.match(/^calc\(\s*([\d.]+)(vw|rem|px)\s*-\s*([\d.]+)(vw|rem|px)\s*\)$/);
         if (calc) return unit(calc[1], calc[2]) - unit(calc[3], calc[4]);
         const one = s.match(/^([\d.]+)(vw|rem|px)$/);
         return one ? unit(one[1], one[2]) : null;
     };
-    for (const part of sizes.split(",")) {
+    for (const part of splitTop(sizes)) {
         const t = part.trim();
         const m = t.match(/^\(max-width:\s*([\d.]+)(px|rem)\)\s+(.+)$/);
         if (!m) return len(t);              // 条件なし＝最後の受け皿
@@ -62,28 +78,36 @@ const MEASURED_5XL: Array<[number, number]> = [
 const MEASURED_6XL: Array<[number, number]> = [
     [320, 142], [390, 177], [639, 301.5], [640, 199], [641, 199], [768, 241], [1024, 244], [1280, 276], [1536, 276],
 ];
-/**
- * 「さがす」（2026-10-31 束 1 で柱をやめた 1 列の並び・iOS の `SearchGrid` の縦 3:4・隙間 10）。
- * 列は 電話 2 → 768 で 3 → 1024 で 4（W3）。Chromium で `next dev` を配って結果の格子の1枚目の幅を読んだ（2026-10-31）
- */
+/** 「探す」の写真の札（正方形・2026-12-26 の板）。Chromium で `next dev` を配って読んだ（2026-12-26） */
 const MEASURED_SEARCH: Array<[number, number]> = [
-    [320, 139], [390, 174], [639, 298.5], [640, 291], [641, 291.5], [767, 354.5], [768, 228],
-    [1023, 313], [1024, 232.5], [1151, 264.25], [1152, 264.5], [1280, 264.5], [1536, 264.5],
+    [320, 138], [390, 173], [639, 297.5], [640, 290], [641, 290.5], [767, 353.5], [768, 232],
+    [1023, 317], [1024, 228], [1151, 259.75], [1183, 267.75], [1184, 268], [1280, 268], [1536, 268],
 ];
+/** 「探す」の撮影地の札（3:2）とおすすめ（3:4）。スマホは固定の幅で横に送る */
+const MEASURED_SEARCH_PLACE: Array<[number, number]> = [[320, 156], [1023, 156], [1024, 143], [1151, 164.16], [1183, 169.5], [1184, 169.66], [1536, 169.66]];
 
 /**
- * ホームの写真の並び（`HomeMosaic`）。大きい1枚と2枚の段の1枚。Chromium で `next dev` を
- * 配って `a[data-photo-id]` の幅を読んだ（2026-09-29、640px 未満は root 14px を外した 2026-10-30 に取り直し）。
- * 608〜639px は `max-w-xl`（576px）＋左右 16px の 608px で頭打ちになる（以前は 504＋28 の 532px）
+ * ホームの写真の並び。Chromium で `next dev` を配って `img` の幅を読んだ（2026-12-26 の板の形で取り直し）。
+ * 640px 未満は本文の幅、640〜1023px は 592 の1列、1024px 以上は
+ * ログイン前（page）が大きい1枚の右に小さい4枚、ログイン後（column）が 640 の列（柱 352 を引いた残りで頭打ち）
  */
 const MEASURED_MOSAIC_HERO: Array<[number, number]> = [
-    [320, 320], [390, 390], [531, 531], [600, 600], [607, 607], [608, 608], [639, 608],
-    [640, 576], [768, 576], [1023, 576], [1024, 640], [1280, 640], [1536, 640],
+    [320, 288], [390, 358], [531, 499], [640, 592], [768, 592], [1023, 592],
+    [1024, 564.77], [1100, 610.95], [1183, 661.39], [1184, 662], [1280, 662], [1536, 662],
 ];
 const MEASURED_MOSAIC_PAIR: Array<[number, number]> = [
-    [320, 158], [390, 193], [531, 263.5], [600, 298], [607, 301.5], [608, 302], [639, 302],
-    [640, 286], [768, 286], [1023, 286], [1024, 318], [1280, 318], [1536, 318],
+    [320, 138], [390, 173], [531, 243.5], [640, 290], [768, 290], [1023, 290],
+    [1024, 183.61], [1100, 198.52], [1183, 214.8], [1184, 215], [1280, 215], [1536, 215],
 ];
+const MEASURED_COLUMN_HERO: Array<[number, number]> = [[390, 358], [768, 592], [1024, 576], [1100, 640], [1280, 640], [1536, 640]];
+const MEASURED_COLUMN_PAIR: Array<[number, number]> = [[390, 173], [768, 290], [1024, 282], [1100, 314], [1280, 314], [1536, 314]];
+/** フォロー中の投稿。スマホは画面の端から端まで */
+const MEASURED_FEED: Array<[number, number]> = [[320, 320], [390, 390], [768, 592], [1024, 576], [1100, 640], [1280, 640]];
+/** 詰めた格子。ログイン前は PC 6列、ログイン後は3列のまま */
+const MEASURED_HOME_GRID: Array<[number, number]> = [
+    [320, 93.33], [390, 116.66], [531, 163.66], [640, 194.66], [1023, 194.66], [1024, 156.66], [1183, 183.16], [1280, 183.33], [1536, 183.33],
+];
+const MEASURED_HOME_GRID_COLUMN: Array<[number, number]> = [[390, 116.66], [768, 194.66], [1024, 189.33], [1100, 210.66], [1280, 210.66], [1536, 210.66]];
 
 const TOLERANCE = 0.02; // 実測との差は2%まで（式を実測に合わせたので絞れる）
 
@@ -145,6 +169,21 @@ describe("グリッドの sizes が実際の幅と合っている", () => {
         expect(Math.abs(declared! - actual) / actual).toBeLessThanOrEqual(TOLERANCE);
     });
 
+    it.each([
+        ["探すの撮影地の札", SEARCH_PLACE_SIZES, MEASURED_SEARCH_PLACE],
+        ["ログイン後の列の大きい1枚", COLUMN_HERO_SIZES, MEASURED_COLUMN_HERO],
+        ["ログイン後の列の2枚の段", COLUMN_PAIR_SIZES, MEASURED_COLUMN_PAIR],
+        ["フォロー中の投稿", FEED_SIZES, MEASURED_FEED],
+        ["ホームの詰めた格子", HOME_GRID_SIZES, MEASURED_HOME_GRID],
+        ["ログイン後の詰めた格子", HOME_GRID_COLUMN_SIZES, MEASURED_HOME_GRID_COLUMN],
+    ])("%s: どの画面幅でも実測に合う", (_name, sizes, measured) => {
+        const off = measured.filter(([vw, actual]) => {
+            const d = resolveSizes(sizes, vw);
+            return d === null || Math.abs(d - actual) / actual > TOLERANCE;
+        });
+        expect(off).toEqual([]);
+    });
+
     it.each(MEASURED_MOSAIC_HERO)("ホームの大きい1枚: 画面幅 %ipx で実測 %ipx に合う", (vw, actual) => {
         const declared = resolveSizes(MOSAIC_HERO_SIZES, vw);
         expect(declared).not.toBeNull();
@@ -169,7 +208,7 @@ describe("グリッドの sizes が実際の幅と合っている", () => {
             return d === null || Math.abs(d - actual) / actual > TOLERANCE;
         });
         // 640〜767（3 列 → 2 列に変えた幅）と 1024（柱が無くなり 4 列になった幅）は以前の式では合わない
-        // （768 以上の 3 列と 1152 以上は、たまたま以前の式とほぼ同じ幅になる）
+        // （768 以上の 3 列と、箱が頭打ちになる幅は、たまたま以前の式とほぼ同じ幅になる）
         expect(bad.map(([vw]) => vw), "以前の式でも通る＝この判定は空回りしている").toEqual(expect.arrayContaining([640, 641, 767, 1024]));
     });
 
@@ -192,7 +231,7 @@ describe("グリッドの sizes が実際の幅と合っている", () => {
 
     // **容器に上限があるので、いちばん広いときは vw で申告してはいけない。**
     it.each([["5xl", GRID_SIZES_5XL], ["6xl", GRID_SIZES_6XL], ["さがす", GRID_SIZES_SEARCH], ["ホームの大きい1枚", MOSAIC_HERO_SIZES], ["ホームの2枚の段", MOSAIC_PAIR_SIZES], ["お気に入りの大きい1枚", EDITORIAL_HERO_SIZES], ["お気に入りの2枚の段", EDITORIAL_PAIR_SIZES], ["タグなどの頁の先頭", COLUMNS_LEAD_SIZES], ["タグなどの頁の残り", COLUMNS_SIZES], ["1枚だけの頁", COLUMNS_SINGLE_SIZES], ["小さい格子", MINI_GRID_SIZES]])("%s: 最後の受け皿は固定px（vw ではない）", (_n, sizes) => {
-        const last = sizes.split(",").pop()!.trim();
+        const last = splitTop(sizes).pop()!.trim();
         // 固定幅の計算（rem と px だけの calc）も可。vw を含むものは不可
         expect(last).toMatch(/^([\d.]+(px|rem)|calc\(\s*[\d.]+(px|rem)\s+-\s+[\d.]+(px|rem)\s*\))$/);   // `-` の前後は空白が要る（無いと CSS として無効）
     });

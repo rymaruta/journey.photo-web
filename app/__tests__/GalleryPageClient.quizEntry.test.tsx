@@ -56,12 +56,12 @@ describe("「さがす」の今日の一問の札（2026-11-12・ホームの札
     it("何も探していない間、さがすの先頭に出る。行き先は /q・先読みしない", async () => {
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
         const entry = await screen.findByTestId("search-quiz-entry");
-        // 形はホームの札と同じ（背 116・真鍮の眉）
-        expect(entry.className.split(/\s+/)).toContain("h-[116px]");
         expect(entry.querySelector(".eyebrow")!.className).toContain("text-accent");
         expect(entry.getAttribute("href")).toBe("/q");
         expect(entry.textContent).toContain("この写真はどこ？");
         expect(entry.textContent).toContain("今日の一問");
+        // 取れない日は写真なし。灰色の枠を残さない（PC の 3:2 の空き地）
+        await waitFor(() => expect(entry.querySelector(".aspect-\\[3\\/2\\], .lg\\:aspect-\\[3\\/2\\]")).toBeNull());
     });
 });
 
@@ -81,12 +81,14 @@ describe("今日の一問の札の写真と出典（その日のファイルが�
             render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
             const entry = await screen.findByTestId("search-quiz-entry");
             await waitFor(() => expect(entry.querySelector("img")?.getAttribute("src")).toBe("https://upload.wikimedia.org/a.jpg"));
+            // 並べ替えは幅だけで。写真も出典も1つ（2枚読まない）
+            expect(entry.querySelectorAll("img")).toHaveLength(1);
             expect(entry.textContent).toContain("写真: Taro / CC BY 4.0");
-            // 出典は1行で、**真ん中を省く**（作者を切り、ライセンス名は切らない）
+            // 出典は**切らずに折り返す**（320 の幅で撮った人の名前が「写…」になっていた）
             const credit = screen.getByTestId("top-card-credit");
-            expect(credit.firstElementChild!.className).toContain("truncate");
-            expect(credit.lastElementChild!.textContent).toBe(" / CC BY 4.0");
-            expect(credit.lastElementChild!.className).toContain("flex-shrink-0");
+            expect(credit.textContent).toMatch(/^写真: .+ \/ CC BY 4\.0$/);
+            expect(credit.className).toContain("wrap-anywhere");
+            expect(credit.className + credit.innerHTML).not.toMatch(/truncate|line-clamp/);
             expect(entry.textContent).toContain("答えました");
         } finally {
             window.localStorage.removeItem(`journey-photo:quiz:${ymd}`);

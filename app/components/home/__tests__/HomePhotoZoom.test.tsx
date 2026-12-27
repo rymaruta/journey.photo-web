@@ -21,7 +21,7 @@ const photo = (id: string): Photo => ({ id, src: `https://cdn/${id}.jpg`, title:
 
 describe("ホーム: 写真を開く動きの印", () => {
     it("ほかの新しい写真（HomePhotoGrid）の札は、どれも写真の箱を PhotoZoomSource で包む", () => {
-        const { container } = render(<HomePhotoGrid photos={[photo("a"), photo("b"), photo("c")]} locale="ja" />);
+        const { container } = render(<HomePhotoGrid gridId="new" photos={[photo("a"), photo("b"), photo("c")]} locale="ja" moreLabel="もっと見る" />);
         const links = Array.from(container.querySelectorAll<HTMLAnchorElement>("a[data-photo-id]"));
         expect(links).toHaveLength(3);
         for (const a of links) {

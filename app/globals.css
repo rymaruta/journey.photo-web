@@ -222,17 +222,18 @@
   stroke-width: 1.6;
 }
 
-/* **ホームの「撮影スポットを県から探す」の1本のリンク**（`HomeSpotEntry.tsx`・2026-11-09・提案書の寸法）。
-   108 本のリンクに同じクラス列を書くと書き出しの HTML が約 50KB 太る（HTML は no-store で毎回落ちる）ので、
-   1つの名前にまとめた。電話は「名前の」／「撮影スポット 件数」の2行・sm（640）以上は1行で件数が右端。
-   高さ 44 以上（行全体が当たり）・字は 12 以上・真鍮の内側 2px の輪・白8%の下線・触ると白＋白5%の地 */
+/* **ホームの「観光スポットを県から探す」の1本のリンク**（`HomeSpotEntry.tsx`・2026-12-26 の板の寸法）。
+   132 本のリンクに同じクラス列を書くと書き出しの HTML が約 50KB 太るので、1つの名前にまとめた。
+   電話は「名前の」「観光スポット」「〇か所」の3段（行 60）・lg（1024）以上は1行（行 44）で数が右端 */
 @utility home-spot-link {
-  display: block;
-  min-height: 44px;
-  padding-block: 5px;
-  font-size: 13px;
-  line-height: 18px; /* 行の箱（strut）を 18 に固定。継承の 24 だと2行の札が 53px まで膨らむ */
-  color: var(--color-text-2);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 60px;
+  padding-block: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-3);
   border-bottom: 1px solid var(--color-line);
   overflow-wrap: anywhere;
   touch-action: manipulation;
@@ -245,46 +246,48 @@
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
   }
-  @media (min-width: 640px) {
-    display: flex;
+  @media (min-width: 64rem) {
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-block: 4px;
+    min-height: 44px;
+    padding-block: 3px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-text-2);
   }
 }
-/* 名前と「撮影スポット」を包む。電話は `contents`（2行に割る）・sm 以上は1つの塊 */
+/* 名前と「観光スポット」を包む。電話は `contents`（段に割る）・lg 以上は1つの塊 */
 @utility home-spot-text {
   display: contents;
-  @media (min-width: 640px) {
+  @media (min-width: 64rem) {
     display: block;
     min-width: 0;
   }
 }
-/* 「<名前>の」13／18。電話は行を割る */
+/* 「<名前>の」。電話は 12・600・白 */
 @utility home-spot-name {
-  display: block;
-  font-size: 13px;
-  line-height: 18px;
-  @media (min-width: 640px) {
-    display: inline;
+  font-weight: 600;
+  color: #fff;
+  @media (min-width: 64rem) {
+    font-weight: 400;
+    color: inherit;
   }
 }
-/* 「撮影スポット」12（電話）→ 13（sm 以上） */
+/* 「観光スポット」。PC で名前が長くて入らないときは、この語の頭で折る */
 @utility home-spot-noun {
-  font-size: 12px;
-  line-height: 18px;
-  @media (min-width: 640px) {
-    font-size: 13px;
+  @media (min-width: 64rem) {
+    display: inline-block;
   }
 }
-/* 件数 12・text-3・等幅数字 */
+/* 数 12・text-3・等幅数字 */
 @utility home-spot-count {
   font-size: 12px;
   line-height: 16px;
   color: var(--color-text-3);
   font-variant-numeric: tabular-nums;
-  @media (min-width: 640px) {
+  @media (min-width: 64rem) {
     flex-shrink: 0;
   }
 }
@@ -867,16 +870,20 @@ body {
 
 /* 地図の入れ物。幅は画面の 7 割の高さまで（スマホで縦長が画面を埋めない）。**縦のスクロールを奪わない**（`touch-action: pan-y`・横寄りの動きだけ JS が受ける）。
    長押しで選択・メニュー・拡大鏡が出ない（`user-select` / `-webkit-touch-callout`）。左右の余白 16px は地図の外（iOS の左端の戻るスワイプと、縦に逃げたい指のため） */
-.jm-col { width: min(100%, 420px, calc(72vh * var(--jm-ar))); width: min(100%, 420px, calc(72svh * var(--jm-ar))); margin-inline: auto; }
-@media (min-width: 768px) { .jm-col { margin-inline: 0; } }
-.jm-wrap { position: relative; border-radius: 16px; background: var(--color-bg); overflow: hidden; width: 100%; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; outline: none; }
+.jm-col { width: min(100%, 480px, calc(72vh * var(--jm-ar))); width: min(100%, 480px, calc(72svh * var(--jm-ar))); margin-inline: auto; }
+/* 形は画面ではなく**置き場の幅**で決める（`@container jmap`・`HomeJapanMap`）。広い置き場は地図 480 と、右に県の札 */
+@container jmap (min-width: 900px) { .jm-col { width: 100%; margin-inline: 0; } }
+.jm-wrap { position: relative; border-radius: 16px; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line); overflow: hidden; width: 100%; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; outline: none; }
 .jm-wrap:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 .jm-wrap.jm-tracing { cursor: crosshair; }
-.jm-chips { display: flex; gap: 8px; height: 52px; padding-top: 8px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+/* 地方のチップ（板のチップと同じ 36・当たりは上下 4 ずつ広げて 44・選んでいる物は真鍮の塗り）。せまい置き場は横に流し、広い置き場は折り返す */
+.jm-chips { display: flex; gap: 8px 6px; margin-inline: -16px; padding: 4px 16px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+@container jmap (min-width: 480px) { .jm-chips { margin-inline: 0; padding: 0; overflow: visible; flex-wrap: wrap; } }
 .jm-chips::-webkit-scrollbar { display: none; }
-.jm-rchip { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 99px; background: rgb(255 255 255 / 0.07); box-shadow: inset 0 0 0 1px var(--color-line); color: #d4d4d4; font-size: 13px; border: 0; cursor: pointer; white-space: nowrap; }
-.jm-rchip:hover { background: rgb(255 255 255 / 0.15); color: #fff; }
-.jm-rchip.jm-on { background: var(--color-accent-deep); color: #fff; font-weight: 600; box-shadow: inset 0 0 0 2px var(--color-accent); }
+.jm-rchip, .jm-chip { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--color-chip); box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-chip-text); font-size: 13px; line-height: 18px; white-space: nowrap; cursor: pointer; }
+.jm-rchip::before, .jm-chip::before { content: ""; position: absolute; inset: -4px 0; }
+.jm-rchip:hover, .jm-chip:hover { background: rgb(255 255 255 / 0.15); color: #fff; }
+.jm-rchip.jm-on, .jm-chip.jm-on { background: var(--color-accent); color: var(--color-ink); font-weight: 600; box-shadow: none; }
 .jm-rchip:focus-visible, .jm-tlink:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 /* 地図の上の固定欄（36px）: 触れている名前。字を 12px 以上に保つ */
 .jm-bar { height: 36px; display: flex; align-items: center; font-size: 13px; line-height: 18px; color: var(--color-text-2); white-space: nowrap; overflow: hidden; }
@@ -908,43 +915,46 @@ body {
 .jm-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--color-text-2); text-decoration: underline; text-underline-offset: 3px; }
 .jm-link:hover { color: #fff; }
 .jm-link:focus-visible, .jm-open:focus-visible, .jm-chip:focus-visible, .jm-dens-label:focus-within { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-/* 文字ボタン（県の一覧から選ぶ）: 真鍮の文字リンク・44px */
-.jm-tlink { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; color: var(--color-accent); font-size: 14px; font-weight: 600; cursor: pointer; }
-.jm-tlink-b { display: flex; }
-.jm-open { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 8px; padding: 0 16px; border-radius: 14px; background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px rgb(201 166 107 / 0.4); color: #fff; font-size: 15px; font-weight: 600; }
+/* 文字ボタン（県の一覧から選ぶ）: 真鍮の字と開閉の印・44px */
+.jm-tlink { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; background: none; border: 0; color: var(--color-accent); font-size: 15px; line-height: 20px; font-weight: 600; cursor: pointer; }
+.jm-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-top: 8px; padding: 0 16px; border-radius: 14px; background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px rgb(201 166 107 / 0.4); color: #fff; font-size: 15px; font-weight: 600; }
 .jm-open:hover { background: #241d10; }
-.jm-chip { min-height: 44px; padding: 0 14px; border-radius: 99px; background: rgb(255 255 255 / 0.07); color: #d4d4d4; box-shadow: inset 0 0 0 1px var(--color-line); border: 0; font-size: 13px; cursor: pointer; }
-.jm-chip:hover { background: rgb(255 255 255 / 0.15); color: #fff; }
-.jm-chip.jm-on { background: var(--color-accent-deep); color: #fff; font-weight: 600; box-shadow: inset 0 0 0 2px var(--color-accent); }
-.jm-pick { display: inline-flex; align-items: center; gap: 6px; }
 .jm-pick-n { font-size: 12px; color: var(--color-text-3); }
-.jm-pick.jm-on .jm-pick-n { color: #fff; }
+.jm-pick.jm-on .jm-pick-n { color: rgb(7 9 10 / 0.7); }
 .jm-legend i { width: 16px; height: 16px; border-radius: 4px; display: inline-block; border: 1px solid rgb(255 255 255 / 0.42); }
 /* 県の一覧チップ（地図の外・地方ごと・押すと地図の県が強調される） */
-.jm-list { margin: 4px 0 8px; padding: 12px 12px 4px; border-radius: 14px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+.jm-list { margin: 4px 0 8px; padding: 8px 16px; border-radius: 16px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+@container jmap (min-width: 900px) { .jm-list { padding: 8px 20px; } }
 .jm-list[hidden] { display: none; }
-.jm-list-g { margin-bottom: 10px; }
-.jm-list-h { margin-bottom: 4px; font-size: 12px; letter-spacing: 0.1em; color: var(--color-accent); font-weight: 600; }
+.jm-list-g { padding: 12px 0; }
+.jm-list-g + .jm-list-g { border-top: 1px solid var(--color-line); }
+/* 地方の名前は、置き場が 480px から左に置く */
+@container jmap (min-width: 480px) { .jm-list-g { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; } }
+.jm-list-h { font-size: 12px; line-height: 36px; color: var(--color-accent); font-weight: 600; }
 
 /* **県を選ぶ帯**（2026-11-09）。スマホは地図の下に貼り付く**枠 164px**（`position: sticky`・下のタブ・再生バーの上）。
    **県を選んだときだけ出す**（2026-11-20 owner 判断「このでかい枠が常に出てきて嫌だ」。選んでいないときは枠を出さず、地図を全部見せる）。
-   地図の高さは変えない（当たりの計算が動かない）。広い画面（768px〜）は右の札（`md:sticky md:top-20`・高さは中身なり） */
+   地図の高さは変えない（当たりの計算が動かない）。広い置き場（900px〜）は地図の右の札（高さは中身なり） */
 .jm-sheet { border-radius: 16px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); padding: 12px 16px; min-height: 164px; }
 .jm-sheet:focus { outline: none; }
 .jm-sheet:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.jm-close { flex: none; width: 44px; height: 44px; margin: -6px -8px 0 0; border: 0; border-radius: 22px; background: rgb(255 255 255 / 0.07); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.jm-close { flex: none; width: 44px; height: 44px; margin: -4px -4px 0 0; border: 0; border-radius: 22px; background: var(--color-chip); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .jm-close:hover { background: rgb(255 255 255 / 0.15); }
 .jm-close:focus-visible, .jm-spot:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.jm-spot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 4px 0; border-top: 1px solid var(--color-line); }
+.jm-spot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 6px 0; border-top: 1px solid var(--color-line); }
 .jm-spots li:first-child .jm-spot { border-top: 0; }
 .jm-spot:hover { background: rgb(255 255 255 / 0.04); }
-@media (max-width: 767.98px) {
+@container jmap (max-width: 899.98px) {
   .jm-sheet { position: sticky; bottom: calc(var(--bottom-bar-h, 84px) + var(--mini-player-h, 0px) + 8px); z-index: 20; margin-top: 10px; height: 164px; overflow: hidden; background: var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-line-strong), 0 -10px 28px rgb(0 0 0 / 0.55); }
   /* 枠が固定なので、スポットの行は出さず、名前を 1 行に（行は広い画面の札で） */
   .jm-spots { display: none; }
   .jm-near:not(.jm-near-keep) { display: none; }
 }
-@media (min-width: 768px) { .jm-names-line { display: none; } }
+@container jmap (min-width: 900px) {
+  .jm-sheet { padding: 20px 24px 24px; }
+  .jm-names-line { display: none; }
+  .jm-open { margin-top: 16px; }
+}
 @media (prefers-reduced-motion: reduce) { .jm-sh, .jm-frame { transition: none; } .jm-prog.go circle { animation-duration: 1ms; } }
 
 /* **写真・動画を長押し・ドラッグで保存させない（2026-11-12 owner）。**

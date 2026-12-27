@@ -53,10 +53,10 @@ describe("日本地図: 47県のリンクは頁側と一致", () => {
         expect([...hrefs].sort()).toEqual(spotAreas().filter((a) => a.region !== null).map((a) => ROUTES.SPOT_AREA(a.slug)).sort());
     });
 
-    it("読み上げの名前は「神奈川県の観光スポット、N件」で、N は県の頁が並べる件数", () => {
+    it("読み上げの名前は「神奈川県の観光スポット、Nか所」で、N は県の頁が並べる件数", () => {
         for (const [slug, n] of data.areas) {
             const l = links.find((x) => x.slug === slug)!;
-            expect(l.attrs, slug).toContain(`aria-label="${NAME.get(slug)}の観光スポット、${n}件"`);
+            expect(l.attrs, slug).toContain(`aria-label="${NAME.get(slug)}の観光スポット、${n}か所"`);
             expect(n, slug).toBe(spotIndexItemsForArea(slug).length);
         }
     }, 120_000);
@@ -89,7 +89,8 @@ describe("日本地図: HTML が太らない", () => {
     });
 
     it("県の形は defs に1回だけ（<use> で使い回す・パスの二重書きが無い）", () => {
-        expect(html.match(/<path /g)).toHaveLength(47);
+        // 県の形だけを数える（ボタンの印も <path> を持つ）
+        expect(html.match(/<path [^>]*data-s=|<path [^>]*class="jm-sh /g)).toHaveLength(47);
         expect((html.match(/<use /g) ?? []).length).toBeLessThan(47 * 3 + 5);
     });
 });
@@ -143,11 +144,12 @@ describe("日本地図: CSS（なぞり・当たり・縦スクロール）", ()
         expect(html).not.toContain("<use ");
         expect(html.match(/<rect class="jm-hit"/g)).toHaveLength(47);
     });
-    it("指の輪 54px・札は高さ 56px・幅 112px 以上・固定欄 36px・地方チップは 44px", () => {
+    it("指の輪 54px・札は高さ 56px・幅 112px 以上・固定欄 36px・地方チップは見た目 36・当たり 44", () => {
         expect(rule(".jm-finger, .jm-prog")).toMatch(/width:\s*54px;\s*height:\s*54px/);
         expect(rule(".jm-tip")).toMatch(/min-width:\s*112px;\s*height:\s*56px/);
         expect(rule(".jm-bar")).toMatch(/height:\s*36px/);
-        expect(rule(".jm-rchip")).toMatch(/min-height:\s*44px;\s*min-width:\s*44px/);
+        expect(rule(".jm-rchip, .jm-chip")).toMatch(/min-height:\s*36px;\s*min-width:\s*44px/);
+        expect(css).toMatch(/\.jm-rchip::before, \.jm-chip::before \{[^}]*inset:\s*-4px 0/);
     });
     it("動きを減らす設定では、地図の色の変化の動き・長押しの輪の一周を止める", () => {
         expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.jm-sh, \.jm-frame \{ transition: none; \} \.jm-prog\.go circle \{ animation-duration: 1ms/);
@@ -241,12 +243,12 @@ describe("日本地図: 県ごとの上位の数件（静的データ）", () =>
 
 describe("日本地図: CSS（下の帯＝常設の枠 164px・再生バー・広い画面）", () => {
     const css = read("app/globals.css");
-    it("スマホは地図の下に貼り付く常設の枠（高さ 164px・押し出さない）。下のタブと再生バー（--mini-player-h）のぶん上がる", () => {
-        expect(css).toMatch(/@media \(max-width: 767\.98px\) \{\s*\.jm-sheet \{[^}]*position:\s*sticky;\s*bottom:\s*calc\(var\(--bottom-bar-h, 84px\) \+ var\(--mini-player-h, 0px\) \+ 8px\)[^}]*height:\s*164px;\s*overflow:\s*hidden/);
+    it("狭い置き場（900px 未満）は地図の下に貼り付く常設の枠（高さ 164px・押し出さない）。下のタブと再生バー（--mini-player-h）のぶん上がる", () => {
+        expect(css).toMatch(/@container jmap \(max-width: 899\.98px\) \{\s*\.jm-sheet \{[^}]*position:\s*sticky;\s*bottom:\s*calc\(var\(--bottom-bar-h, 84px\) \+ var\(--mini-player-h, 0px\) \+ 8px\)[^}]*height:\s*164px;\s*overflow:\s*hidden/);
     });
-    it("押す所は 44px 以上: 閉じる 44×44・スポットの行 48px", () => {
+    it("押す所は 44px 以上: 閉じる 44×44・スポットの行 60px", () => {
         expect(css).toMatch(/\.jm-close\s*\{[^}]*width:\s*44px;\s*height:\s*44px/);
-        expect(css).toMatch(/\.jm-spot\s*\{[^}]*min-height:\s*48px/);
+        expect(css).toMatch(/\.jm-spot\s*\{[^}]*min-height:\s*60px/);
     });
     it("押せる状態の見えない部品（地方チップ・一覧チップ・閉じる）は、焦点の輪が真鍮 2px", () => {
         expect(css).toMatch(/\.jm-rchip:focus-visible, \.jm-tlink:focus-visible \{ outline: 2px solid var\(--color-accent\)/);
@@ -334,7 +336,7 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
             mountFresh();
             expect(screen.getAllByText(/県の一覧から選ぶ/)).toHaveLength(1);
             expect(document.querySelectorAll(`button[aria-controls="home-japan-map-list"]`)).toHaveLength(1);
-            expect(screen.getByTestId("home-japan-map-list-toggle").className).toContain("jm-tlink-b");
+            expect(screen.getByTestId("home-japan-map-list-toggle").className).toContain("jm-tlink");
         });
 
         it("地方を押すと案内は「県を押すと」に替わる（枠は出ない）。県を選ぶと枠が出て案内は消え、閉じると枠の無い状態に戻る", () => {
@@ -702,7 +704,7 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
             await tap(...px(240, 252));
             expect(screen.getAllByRole("button", { name: /県の一覧から選ぶ/ })[0].getAttribute("aria-expanded")).toBe("true");
             expect(screen.getByTestId("home-japan-map-status").textContent).toContain("県の一覧から選べます");
-            fireEvent.click(screen.getByRole("button", { name: "神奈川県、" + data.areas.find((a) => a[0] === "kanagawa")![1] + "件" }));
+            fireEvent.click(screen.getByRole("button", { name: "神奈川県、" + data.areas.find((a) => a[0] === "kanagawa")![1] + "か所" }));
             expect(isOpen()).toBe(true);
             expect(panelEl().textContent).toContain("神奈川県");
             err.mockRestore();
@@ -735,7 +737,7 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
             expect(list.querySelectorAll(':scope > [role="group"]')).toHaveLength(9);
             expect(list.querySelectorAll('[role="group"] [role="group"]')).toHaveLength(3);
             const kana = list.querySelector<HTMLButtonElement>('button[data-pick="kanagawa"]')!;
-            expect(kana.getAttribute("aria-label")).toMatch(/^神奈川県、\d+件$/);
+            expect(kana.getAttribute("aria-label")).toMatch(/^神奈川県、\d+か所$/);
             fireEvent.click(kana);
             expect(stageOf()).toBe("関東");
             expect(isOpen()).toBe(true);
@@ -841,12 +843,12 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
             expect(calls()).toEqual(["map_pref_select", "map_pref_select", "map_pref_select"]);
         });
 
-        it("県を選ぶと「神奈川県を選びました。観光スポット N件。」を読み上げ、表示する件数と同じ N", () => {
+        it("県を選ぶと「神奈川県を選びました。観光スポット Nか所。」を読み上げ、表示する件数と同じ N", () => {
             mountFresh();
             fireEvent.click(link("kanagawa"), { detail: 1 });
             const n = data.areas.find((a) => a[0] === "kanagawa")![1];
-            expect(screen.getByTestId("home-japan-map-status").textContent).toBe(`神奈川県を選びました。観光スポット ${n}件。`);
-            expect(panelEl().textContent).toContain(`観光スポット ${n}件`);
+            expect(screen.getByTestId("home-japan-map-status").textContent).toBe(`神奈川県を選びました。観光スポット ${n}か所。`);
+            expect(panelEl().textContent).toContain(`観光スポット ${n}か所`);
         });
     });
 
@@ -1099,7 +1101,7 @@ describe("日本地図: 操作（地方チップ・タップ・なぞり・一�
     it("件数の濃淡は初期オフ。チェックで色の段と凡例が出る", () => {
         mountFresh();
         expect(document.querySelector(".jm-dens")).toBeNull();
-        fireEvent.click(screen.getByRole("checkbox", { name: /件数の濃淡/ }));
+        fireEvent.click(screen.getByRole("checkbox", { name: /か所の数の濃淡|数の濃淡|件数の濃淡/ }));
         expect(document.querySelector(".jm-dens")).not.toBeNull();
         expect(screen.getByTestId("home-japan-map-legend")).toBeInTheDocument();
         expect(document.querySelectorAll("path.jm-b0, path.jm-b1, path.jm-b2, path.jm-b3").length).toBe(47);
@@ -1149,11 +1151,12 @@ describe("日本地図: 県の一覧の中部の小見出し", () => {
         expect(list.querySelector('[role="group"][aria-label="近畿"] [data-pick="mie"]')).not.toBeNull();
     });
 
-    it("小見出しの形はほかの画面と同じ部品（AreaSubhead）で、読み上げは囲みの名前が言う", () => {
-        const heads = [...list.querySelectorAll("[data-area-subhead]")];
+    it("小見出しは県のチップの左に置く字（12px）で、読み上げは囲みの名前が言う", () => {
+        const heads = [...list.querySelectorAll<HTMLElement>('[data-testid="home-japan-map-subarea"] > p')];
         expect(heads.map((h) => h.textContent)).toEqual(["北陸", "甲信越", "東海"]);
         for (const h of heads) {
-            expect(h.getAttribute("class")).toContain("font-semibold text-text-3");
+            expect(h.getAttribute("class")).toContain("text-text-3");
+            expect(h.style.fontSize).toBe("12px");
             expect(h.getAttribute("aria-hidden")).toBe("true");
         }
         // 47県のチップは落とさない

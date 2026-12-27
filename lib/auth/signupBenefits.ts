@@ -21,7 +21,7 @@ export const SIGNUP_BENEFITS: ReadonlyArray<{ id: SignUpBenefitId; ja: string; e
 ];
 
 export const SIGNUP_BENEFITS_HEADING = { ja: "登録するとできること", en: "What you can do with an account" } as const;
-/** ホームの最初の画面の登録のボタン */
+/** 登録の頁へのボタンの言葉 */
 export const SIGNUP_BENEFITS_SIGNUP = { ja: "新規登録", en: "Sign up" } as const;
 
 /** ログインのお願い（トースト、空の頁、フォローのシート）の2つ。ボタンの言葉は「何をする」まで言う（2026-12-26） */

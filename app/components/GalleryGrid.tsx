@@ -11,6 +11,7 @@ import { useGrowingCount } from "../../lib/hooks/useGrowingCount";
 import { ROUTES } from "../../lib/routes";
 import Thumb from "./Thumb";
 import { PhotoZoomSource } from "./PhotoZoom";
+import PhotoCaptionTile from "./PhotoCaptionTile";
 import { photoAltText } from "../../lib/utils/photoAlt";
 import { photoOwnTitle } from "../../lib/utils/photoTitle";
 import { editorialLargeIndexes, shortPlace } from "../../lib/utils/editorialLayout";
@@ -59,10 +60,7 @@ type Props = {
      * 1つも変わらない。
      */
     priorityCount?: number;
-    /**
-     * **「さがす」の写真の札**（iOS の `SearchGrid`・2026-10-31 束 1 S9）: 縦 3:4・角 14・隙間 10。
-     * 題・撮影地の帯はそのまま。既定（4:3・角なし・隙間 4/6）は他の画面の形
-     */
+    /** **「探す」の写真の札**（`PhotoCaptionTile`・題を写真の下に出す正方形の札）。既定（4:3・字を重ねる）は他の画面の形 */
     searchTiles?: boolean;
     /**
      * `<picture>` の `sizes`。**画面の容器ごとに違うので呼ぶ側が必ず渡す。**
@@ -171,11 +169,11 @@ export default function GalleryGrid({
         {/* 写真同士は少し余白を空けて呼吸させる（ユーザー好みで gap-0 から変更）。
             `editorial` は iOS の `PhotoGrid`: 端の余白 10（本文の 16 から 6 戻す）・隙間 10。
             768px 以上は4列で、大きい1枚（2×2）の右に2枚の段を2つ詰める（`grid-flow-dense`）。
-            「さがす」（`searchTiles`）は隙間 10 の格子（束 1 S9） */}
+            「探す」（`searchTiles`）は横 12・縦 20、PC は 16 と 24 */}
         <div
             className={editorial
                 ? "grid grid-cols-2 md:grid-cols-4 md:grid-flow-dense -mx-[6px] md:mx-0"
-                : `grid ${columnsClassName} ${searchTiles ? "gap-2.5" : "gap-1 sm:gap-1.5"}`}
+                : `grid ${columnsClassName} ${searchTiles ? "gap-x-3 gap-y-5 lg:gap-x-4 lg:gap-y-6" : "gap-1 sm:gap-1.5"}`}
             style={editorial ? { gap: EDITORIAL_GAP } : undefined}
             data-layout={layout}
             data-tiles={searchTiles ? "search" : undefined}
@@ -296,6 +294,21 @@ const GalleryItem = React.memo(function GalleryItem({
         );
     }
 
+    // 新しいタブや別ウィンドウで開く操作は邪魔しない
+    const openHere = opensHere ? (e: React.MouseEvent) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        if (onOpenPhoto(photo.id)) e.preventDefault();
+    } : undefined;
+
+    if (searchTiles) {
+        return (
+            <PhotoCaptionTile
+                photo={photo} href={href} onOpen={openHere} title={localizedTitle} alt={localizedAlt} category={categoryLabel}
+                sizes={sizes} priority={isPriority} objectPosition={objectPosition} liked={isFav} extraCount={extraCount} locale={locale}
+            />
+        );
+    }
+
     return (
         <div className="w-full m-0 p-0">
             {/* タップで個別ページへ直接遷移する。まだ静的ページが無い新着写真は
@@ -339,11 +352,7 @@ const GalleryItem = React.memo(function GalleryItem({
             <Link
                 href={href}
                 prefetch={false}
-                onClick={opensHere ? (e) => {
-                    // 新しいタブ・別ウィンドウで開く操作は邪魔しない
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                    if (onOpenPhoto(photo.id)) e.preventDefault();
-                } : undefined}
+                onClick={openHere}
                 className="block w-full p-0 border-0 bg-transparent cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
                 aria-label={localizedTitle ? `${localizedTitle} を開く` : "写真を開く"}
                 title={localizedTitle}
@@ -351,8 +360,8 @@ const GalleryItem = React.memo(function GalleryItem({
                 data-photo-id={photo.id}
             >
                 <div
-                    className={`relative w-full overflow-hidden ${searchTiles ? "rounded-xl" : ""}`}
-                    style={{ paddingTop: searchTiles ? "133.333%" : "75%", backgroundColor: placeholderColor, fontSize: 0, lineHeight: 0 }}
+                    className="relative w-full overflow-hidden"
+                    style={{ paddingTop: "75%", backgroundColor: placeholderColor, fontSize: 0, lineHeight: 0 }}
                 >
                     <div className="absolute inset-0" aria-hidden={true} />
 
@@ -366,7 +375,7 @@ const GalleryItem = React.memo(function GalleryItem({
                             priority={isPriority}
                             objectPosition={objectPosition}
                             // マスは 4:3（上の paddingTop: 75%）
-                            cellAspect={searchTiles ? 3 / 4 : 4 / 3}
+                            cellAspect={4 / 3}
                         />
                     </PhotoZoomSource>
 

@@ -60,8 +60,8 @@ describe("拡大表示（GalleryModal）", () => {
                 await waitFor(() => expect(share.shareUrl).toHaveBeenCalled());
                 expect((share.shareUrl.mock.calls[0] as unknown[])[1]).toBe(want);
                 expect(container.innerHTML).not.toMatch(/無題|Untitled/);
-                // **見える題は出さない**（代わりの題を画面に出さない）
-                expect(container.querySelector("h2"), "見える題に代わりの題が出ている").toBeNull();
+                // **見える題は空のまま**（代わりの題を画面に出さない）。題の見出しごと出さない
+                expect(container.querySelector("#modal-title, h2"), "見える題に代わりの題が出ている").toBeNull();
             });
         }
     }

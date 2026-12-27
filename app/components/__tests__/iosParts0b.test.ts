@@ -168,10 +168,10 @@ import { GLASS_BTN } from "../buttonStyles";
 import { STAT_LABEL_PX, STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS, STAT_FIGURE_LARGE_PX } from "../statCellStyle";
 
 describe("C10 節の見出し", () => {
-    it("「すべて見る」は iOS の MoreLink（13・text-2・›・当たり 44）で、SectionHead もそれを使う", () => {
+    it("「すべて見る」は MoreLink（13・真鍮・›・当たり 44。色は 2026-12-26 に Web だけ真鍮にした）で、SectionHead もそれを使う", () => {
         const src = read("app/components/SectionHead.tsx");
         expect(src).toContain("export function MoreLink");
-        expect(src).toMatch(/min-h-\[44px\] min-w-\[44px\][^`]*"text-text-2 hover:text-white"/);
+        expect(src).toMatch(/min-h-\[44px\] min-w-\[44px\] text-accent/);
         expect(src).toContain("<MoreLink href={href} label={moreLabel} />");
         expect(src).toContain("export function SectionTitle");
     });
@@ -263,11 +263,8 @@ describe("束 0b の確かめの直し", () => {
         expect(tag).toContain("${FIELD}");
         expect(tag).toMatch(/fontSize: "16px"/);
     });
-    it("絞り込みの横に流すチップの並びは上下 5px の余白を持つ（当たり 44 が並びの中に収まる）", () => {
-        const src = read("app/components/FilterBar.tsx");
-        const m = src.match(/const WRAPPING_ROW = "([^"]*)"/);
-        expect(m).not.toBeNull();
-        const cls = m![1].split(/\s+/);
-        expect(cls).toEqual(expect.arrayContaining(["py-[5px]", "-my-[5px]", "overflow-x-auto"]));
+    it("横に流すチップの並びは上下 4px の余白を持つ（36 の丸と合わせて当たり 44 が並びの中に収まる）", () => {
+        const cls = read("app/components/ChipRow.tsx").match(/className=\{`(flex flex-1 [^`$]*)/)![1].trim().split(/\s+/);
+        expect(cls).toEqual(expect.arrayContaining(["py-1", "overflow-x-auto"]));
     });
 });
