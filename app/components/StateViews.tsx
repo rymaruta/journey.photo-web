@@ -110,7 +110,7 @@ export function RetryButton({ onRetry, busy = false, locale = "ja", inline = fal
     );
 }
 
-export function EmptyState({ title, message, action, secondaryAction, icon, headingLevel, compact = false, lineAction: LineIcon, className = "", testId = "state-empty" }: {
+export function EmptyState({ title, message, action, secondaryAction, icon, headingLevel, compact = false, lineAction, className = "", testId = "state-empty" }: {
     /** 「まだ〜がありません」。`compact` のときだけ省ける */
     title?: string;
     /** 「〜すると、〜します」。区画の中（`compact`）では、ここに1行で書く */
@@ -124,13 +124,14 @@ export function EmptyState({ title, message, action, secondaryAction, icon, head
     /** 画面の手がかりの絵。三角は使わない——0件は失敗ではない */
     icon?: StateIcon;
     headingLevel?: number;
-    /** ボタンを線の形にして、この印を付ける（同じ画面にもう主の操作の塗りがあるとき。ホームの写真の区画） */
-    lineAction?: StateIcon;
+    /** ボタンを線の形にして、この印を付ける（`true` なら印なし。同じ画面にもう主の操作の塗りがあるとき。ホームの写真の区画） */
+    lineAction?: StateIcon | true;
     /** 区画の中の小さな空（すぐ下に入力欄があるとき）。印もボタンも出さず1行だけ */
     compact?: boolean;
     className?: string;
     testId?: string;
 }) {
+    const LineIcon = lineAction === true ? null : lineAction;
     if (compact) {
         return <p className={`m-0 pt-2 pb-4 text-sm text-text-2 ${className}`} data-testid={testId}>{message}</p>;
     }
@@ -140,13 +141,13 @@ export function EmptyState({ title, message, action, secondaryAction, icon, head
             {title && <StateTitle text={title} level={headingLevel} />}
             {message && <StateMessage>{message}</StateMessage>}
             {action && (action.href !== undefined ? (
-                <Link href={action.href} prefetch={false} onClick={action.onClick} className={`mt-2 ${LineIcon ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
+                <Link href={action.href} prefetch={false} onClick={action.onClick} className={`mt-2 ${lineAction ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
                       style={{ touchAction: "manipulation" }}>
                     {LineIcon && <LineIcon aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />}
                     {action.label}
                 </Link>
             ) : (
-                <button type="button" onClick={action.onClick} className={`mt-2 ${LineIcon ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
+                <button type="button" onClick={action.onClick} className={`mt-2 ${lineAction ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
                         style={{ touchAction: "manipulation" }}>
                     {LineIcon && <LineIcon aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />}
                     {action.label}
@@ -297,8 +298,10 @@ export type LoadingKind = "grid" | "photos" | "people" | "places" | "rows" | "ph
  * 読み込み中。読み上げは「読み込み中」1つ（骨組みの一つずつを読ませない）。
  * **光は流さない**（`animate-pulse` も付けない）——「視差効果を減らす」の人に止める手間を掛けない
  */
-export function LoadingState({ kind = "grid", locale = "ja", className = "", testId = "state-loading", delayMs = LOADING_REVEAL_MS }: {
+export function LoadingState({ kind = "grid", bones, locale = "ja", className = "", testId = "state-loading", delayMs = LOADING_REVEAL_MS }: {
     kind?: LoadingKind;
+    /** その画面だけの骨組み（お知らせ、設定など）。渡すと `kind` は使わない */
+    bones?: React.ReactNode;
     locale?: "ja" | "en";
     className?: string;
     testId?: string;
@@ -313,7 +316,7 @@ export function LoadingState({ kind = "grid", locale = "ja", className = "", tes
     return (
         <div role="status" className={`w-full ${className}`} data-testid={testId} data-revealed={revealed ? "true" : "false"}>
             <span className="sr-only">{locale === "en" ? "Loading" : "読み込み中"}</span>
-            {revealed && <div aria-hidden="true" data-testid={`${testId}-bones`}><Bones kind={kind} /></div>}
+            {revealed && <div aria-hidden="true" data-testid={`${testId}-bones`}>{bones ?? <Bones kind={kind} />}</div>}
         </div>
     );
 }

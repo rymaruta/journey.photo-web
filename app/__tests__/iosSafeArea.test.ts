@@ -41,7 +41,8 @@ describe("上の安全領域（ホーム画面から起動したとき）", () =
             expect(src, f).not.toMatch(/top-\[64px\]/);
             expect(src, f).not.toMatch(/top-\[72px\]/);
             // 上のアプリの帯（`AppTopBanner`・2026-11-20 札 #666）が見えている間は、その高さ（`--app-banner-h`）も足す
-            expect(src, f).toContain("top-[calc(var(--header-h)_+_var(--app-banner-h,0px))]");
+            // お知らせは下から出るシートなので、さらに 8 空ける（2026-12-27）
+            expect(src, f).toMatch(/top-\[calc\(var\(--header-h\)_\+_var\(--app-banner-h,0px\)(_\+_8px)?\)\]/);
         }
         const css = read("app/globals.css");
         expect(css).toMatch(/--header-h:\s*calc\(64px \+ env\(safe-area-inset-top/);
