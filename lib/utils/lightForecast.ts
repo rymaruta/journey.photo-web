@@ -203,17 +203,17 @@ export function failureText(f: LightFailure, locale: LightLocale): { title: stri
 
 // ─── 言葉 ───────────────────────────────────────────────
 
-type Moment = "morning" | "evening" | "night";
-const MOMENTS: readonly Moment[] = ["morning", "evening", "night"];
-const momentRank = (m: Moment) => MOMENTS.indexOf(m);
+export type LightMoment = "morning" | "evening" | "night";
+const MOMENTS: readonly LightMoment[] = ["morning", "evening", "night"];
+const momentRank = (m: LightMoment) => MOMENTS.indexOf(m);
 const chanceRank = (c: LightChance) => (c === "high" ? 2 : c === "mid" ? 1 : 0);
 
-const WORD: Record<Moment, { ja: string; en: string }> = {
+const WORD: Record<LightMoment, { ja: string; en: string }> = {
     morning: { ja: "朝焼け", en: "Morning glow" },
     evening: { ja: "夕焼け", en: "Evening glow" },
     night: { ja: "夜景", en: "Night view" },
 };
-const EVENT: Record<Moment, { ja: string; en: string }> = {
+const EVENT: Record<LightMoment, { ja: string; en: string }> = {
     morning: { ja: "日の出", en: "Sunrise" },
     evening: { ja: "日の入り", en: "Sunset" },
     night: { ja: "ブルーアワー", en: "Blue hour" },
@@ -234,8 +234,8 @@ export function shortClock(clock: string): string {
     return /^0\d:\d\d$/.test(clock) ? clock.slice(1) : clock;
 }
 
-const outlookIn = (m: Moment, d: LightDay) => (m === "morning" ? d.morning : m === "evening" ? d.evening : d.night);
-const clockIn = (m: Moment, d: LightDay) => (m === "morning" ? d.sunrise : m === "evening" ? d.sunset : d.eveningBlue?.start ?? null);
+const outlookIn = (m: LightMoment, d: LightDay) => (m === "morning" ? d.morning : m === "evening" ? d.evening : d.night);
+const clockIn = (m: LightMoment, d: LightDay) => (m === "morning" ? d.sunrise : m === "evening" ? d.sunset : d.eveningBlue?.start ?? null);
 
 // ─── 暦 ─────────────────────────────────────────────────
 
@@ -292,7 +292,7 @@ function dateWithWeekday(ymd: string, locale: LightLocale): string {
 
 // ─── いちばん良い時間帯 ─────────────────────────────────
 
-type Pick = { day: LightDay; offset: number; moment: Moment; outlook: LightOutlook | null };
+type Pick = { day: LightDay; offset: number; moment: LightMoment; outlook: LightOutlook | null };
 
 /** これから来る時間帯（日の順・朝夕夜の順）。**今日の、目印の時刻を過ぎた時間帯は選ばない** */
 function upcoming(place: LightPlace, now: Date): Pick[] {
@@ -328,16 +328,6 @@ function best(place: LightPlace, now: Date): Pick | null {
 
 // ─── 札 ─────────────────────────────────────────────────
 
-/** 色の四角（板 LightAlert の4色を見込みの種類に当てた・iOS と同じ）。予報の無い場所は暗い灰 */
-export type LightTone = "morning" | "evening" | "night" | "low" | "none";
-export const TONE_COLOR: Record<LightTone, string> = {
-    morning: "#4a3b32",
-    evening: "#2f3a45",
-    night: "#27352c",
-    low: "#3d3346",
-    none: "#222222",
-};
-
 export type LightCard = {
     key: string;
     name: string;
@@ -347,7 +337,8 @@ export type LightCard = {
     weather: string;
     /** 右下: 「朝焼け 見えそう」。低いときは「難しそう」だけ（板の4枚目） */
     kind: string;
-    tone: LightTone;
+    /** どの時間帯か（左の四角の印）。予報の無い場所は null＝時計の印 */
+    moment: LightMoment | null;
     chance: LightChance | null;
     /** 真鍮の縁（見込み「高」のうちいちばん早い1枚） */
     isBest: boolean;
@@ -369,7 +360,7 @@ function cardFor(place: LightPlace, now: Date, locale: LightLocale): { card: Lig
     const pick = best(place, now);
     if (!pick) {
         return {
-            card: { key: place.key, name, when: en ? "No sun times this week" : "今週のおすすめの時間はありません", weather: en ? "No forecast" : "予報なし", kind: "", tone: "none", chance: null, isBest: false },
+            card: { key: place.key, name, when: en ? "No sun times this week" : "今週のおすすめの時間はありません", weather: en ? "No forecast" : "予報なし", kind: "", moment: null, chance: null, isBest: false },
             sort: [2, 0, 0],
         };
     }
@@ -377,7 +368,7 @@ function cardFor(place: LightPlace, now: Date, locale: LightLocale): { card: Lig
     const sort: [number, number, number] = [pick.outlook ? 0 : 1, pick.offset, momentRank(pick.moment)];
     if (!pick.outlook) {
         return {
-            card: { key: place.key, name, when, weather: en ? "No forecast" : "予報なし", kind: en ? "Sun times only" : "おすすめの時間だけ", tone: "none", chance: null, isBest: false },
+            card: { key: place.key, name, when, weather: en ? "No forecast" : "予報なし", kind: en ? "Sun times only" : "おすすめの時間だけ", moment: null, chance: null, isBest: false },
             sort,
         };
     }
@@ -386,7 +377,7 @@ function cardFor(place: LightPlace, now: Date, locale: LightLocale): { card: Lig
         ? chanceWord("low", locale)
         : `${WORD[pick.moment][locale]}${en ? ", " : " "}${chanceWord(chance, locale)}`;
     return {
-        card: { key: place.key, name, when, weather: weatherWord(weather, locale), kind, tone: chance === "low" ? "low" : pick.moment, chance, isBest: false },
+        card: { key: place.key, name, when, weather: weatherWord(weather, locale), kind, moment: pick.moment, chance, isBest: false },
         sort,
     };
 }
@@ -406,7 +397,20 @@ export function lightCards(forecast: LightForecast, now: Date, locale: LightLoca
 export type LightDayLine = {
     date: string;
     title: string;
-    items: { event: string; outlook: string; chance: LightChance | null }[];
+    items: {
+        moment: LightMoment;
+        /** 「日の出 5:42」 */
+        event: string;
+        /** 「5:42」。時刻が無ければ空 */
+        clock: string;
+        /** 「朝焼け」 */
+        word: string;
+        /** 「見えそう」「予報なし」 */
+        outlook: string;
+        /** 「晴れ」。予報が無ければ空 */
+        weather: string;
+        chance: LightChance | null;
+    }[];
 };
 
 /** 今日から先の日を、朝・夕・夜の行ずつ（過ぎた時間帯も日の中には残す） */
@@ -421,16 +425,29 @@ export function weekLines(place: LightPlace, now: Date, locale: LightLocale): Li
             const clock = clockIn(m, day);
             const o = outlookIn(m, day);
             if (!clock && !o) return [];
-            const event = EVENT[m][locale] + (clock ? ` ${shortClock(clock.clock)}` : "");
-            const outlook = o
-                ? `${WORD[m][locale]} ${chanceWord(o.chance, locale)}${locale === "en" ? ", " : "、"}${weatherWord(o.weather, locale)}`
-                : `${WORD[m][locale]} ${locale === "en" ? "no forecast" : "予報なし"}`;
-            return [{ event, outlook, chance: o?.chance ?? null }];
+            const at = clock ? shortClock(clock.clock) : "";
+            return [{
+                moment: m,
+                event: EVENT[m][locale] + (at ? ` ${at}` : ""),
+                clock: at,
+                word: WORD[m][locale],
+                outlook: o ? chanceWord(o.chance, locale) : locale === "en" ? "No forecast" : "予報なし",
+                weather: o ? weatherWord(o.weather, locale) : "",
+                chance: o?.chance ?? null,
+            }];
         });
         if (items.length === 0) continue;
         out.push({ date: day.date, title: offset <= 1 ? dayWord(day.date, today, locale) : dateWithWeekday(day.date, locale), items });
     }
     return out;
+}
+
+/** 開いた7日の表（PC）の列の題。「朝焼け（日の出）」 */
+export function momentHeads(locale: LightLocale): { moment: LightMoment; label: string }[] {
+    return MOMENTS.map((moment) => ({
+        moment,
+        label: locale === "en" ? `${WORD[moment].en} (${EVENT[moment].en.toLowerCase()})` : `${WORD[moment].ja}（${EVENT[moment].ja}）`,
+    }));
 }
 
 // ─── 注記 ───────────────────────────────────────────────

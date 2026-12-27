@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 const mockUserFetch = vi.hoisted(() => vi.fn());
 let mockLocale = "ja";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/user/light" }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: mockLocale }) }));
 vi.mock("../../../../lib/utils/api", async (importActual) => ({
@@ -123,7 +123,7 @@ describe("光と天気の知らせ: 一覧", () => {
         respond(200, { places: [], note: "天気は外部の予報から。", attribution: ATTR });
         render(<Page />);
         const a = await screen.findByTestId("light-attribution");
-        expect(a.textContent).toBe("Weather: Apple WeatherData sources");
+        expect(a.textContent).toBe("Apple WeatherOther data sources");
         expect(document.body.textContent).not.toContain("天気は外部の予報から。");
         // 2026-10-11: 手を加えた旨（WeatherKit の決まり）を英語の注記にも出す
         expect(document.body.textContent).toContain("Estimates calculated by Journey Photo from Apple Weather data. Chances are a guide and can be wrong.");
@@ -163,6 +163,6 @@ describe("光と天気の知らせ: Apple Weather の商標（ロゴ）", () => 
         const a = await screen.findByTestId("light-attribution");
         await waitFor(() => expect(mockFetch).toHaveBeenCalled());
         expect(screen.queryByTestId("light-attribution-logo")).toBeNull();
-        expect(a.textContent).toBe("天気: Apple Weatherデータの出典");
+        expect(a.textContent).toBe("Apple Weatherほかのデータの出典");
     });
 });

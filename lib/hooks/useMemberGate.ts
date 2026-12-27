@@ -32,8 +32,9 @@ export type MemberGate = "loading" | "anonymous" | "no-group" | "ok";
  *   「保存せずに戻る」）を通らずに文章ごと消える。ログインが切れた側は
  *   どのみち保存できないが、**書いたものを消してよい理由にはならない**。
  *   呼び出し側は「保存できない」ことを画面で伝えること。
+ * @param send 偽なら送らない。頁の側が「ログインすると見られます」（`SignInToSee`）を出すとき
  */
-export function useMemberGate(hasUnsavedWork = false, via?: LoginVia): MemberGate {
+export function useMemberGate(hasUnsavedWork = false, via?: LoginVia, send = true): MemberGate {
     const { isAuthenticated, isAdminUser, isGeneralUser, loading } = useAuth();
 
     const state: MemberGate = loading
@@ -49,7 +50,7 @@ export function useMemberGate(hasUnsavedWork = false, via?: LoginVia): MemberGat
     // 送り方（`replace` と戻り先）は `useLoginRedirect` に集めた
     // ——`/user/profile` と `/user/settings` が同じことを書いていた
     // `via` は呼ぶ画面が決める（投稿の画面だけ `upload`。編集・下書き・アルバムは付けず、汎用の1行）
-    useLoginRedirect(state === "anonymous" && !hasUnsavedWork, via);
+    useLoginRedirect(send && state === "anonymous" && !hasUnsavedWork, via);
 
     return state;
 }
