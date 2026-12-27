@@ -73,7 +73,7 @@ describe("書き出しとブラウザで並びが同じ", () => {
 });
 
 describe("ログインの頁の写真の帯", () => {
-    it("外枠では描かない（頁の `AuthPhotoBand` の裏に隠れて、余分に落とすだけになる）", () => {
+    it("外枠では描かない（頁の `AuthPhotoGrid` の裏に隠れて、余分に落とすだけになる）", () => {
         const src = readFileSync("app/login/layout.tsx", "utf8");
         expect(src).not.toMatch(/<img|loadAllPhotos/);
     });

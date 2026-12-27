@@ -364,8 +364,8 @@ describe("confirmForgotPassword", () => {
     });
 
     it.each([
-        ["CodeMismatchException", "確認コードが正しくありません"],
-        ["ExpiredCodeException", "確認コードの有効期限が切れています"],
+        ["CodeMismatchException", "確認コードが違います。\nメールの数字と見比べてください。"],
+        ["ExpiredCodeException", "確認コードの期限が切れています。"],
     ])("%s は日本語で伝える", async (code, expected) => {
         fail({ code, message: "Invalid verification code provided." });
         expect((await confirmForgotPassword("u", "123456", "Password1!")).error).toBe(expected);
@@ -373,12 +373,14 @@ describe("confirmForgotPassword", () => {
 
     // **登録の有無を教えない。** 未登録でも forgotPassword は成功を返すので、
     // 利用者はこの画面まで来る。ここで未登録だけ別の文面（汎用のエラー）に
-    // なると、「確認コードが正しくありません」と比べて登録の有無が分かる
+    // なると、確認コード違いの文と比べて登録の有無が分かる
     it("未登録でも、確認コード違いと同じ文面にする", async () => {
         fail({ code: "UserNotFoundException", message: "Username/client id combination not found." });
         const res = await confirmForgotPassword("nobody@example.com", "123456", "Password1!");
         expect(res.success).toBe(false);
-        expect(res.error, "未登録だけ文面が違う（登録の有無が分かる）").toBe("確認コードが正しくありません");
+        expect(res.error, "未登録だけ文面が違う（登録の有無が分かる）").toBe("確認コードが違います。\nメールの数字と見比べてください。");
+        // 画面は `code` で置き場所を決めるので、ここも同じにする
+        expect(res.code).toBe("CodeMismatchException");
     });
 
     // **AWS の英文をそのまま出さない**
@@ -411,7 +413,7 @@ describe("forgotPassword", () => {
         fail({ code: "LimitExceededException", message: "Attempt limit exceeded, please try after some time." });
         const res = await forgotPassword("a@example.com");
         expect(res.success).toBe(false);
-        expect(res.error, "英語のまま出している").toBe("しばらく時間をおいてからもう一度お試しください");
+        expect(res.error, "英語のまま出している").toBe("しばらく時間をおいてから、もう一度お試しください。");
     });
 });
 

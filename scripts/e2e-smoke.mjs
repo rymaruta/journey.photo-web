@@ -1813,7 +1813,7 @@ async function runFederatedChecks(browser, eng) {
                 };
             });
             check(`${tag}: Apple → Google → メールの欄の順に並ぶ`, !!r.apple && !!r.google && !!r.email && r.apple.top < r.google.top && r.google.top < r.email.top
-                && /Apple でサインイン.*またはメールアドレスで/.test(r.text), JSON.stringify({ a: r.apple, g: r.google, e: r.email }));
+                && /Apple で続ける.*またはメールアドレスで/.test(r.text), JSON.stringify({ a: r.apple, g: r.google, e: r.email }));
             check(`${tag}: Apple のボタンの当たりは 44 以上・Google の部品は 40`, !!r.apple && r.apple.h >= 44 && !!r.google && r.google.h >= 40, JSON.stringify({ a: r.apple, g: r.google }));
             check(`${tag}: 横に送らない`, r.scrollW <= r.innerW, `${r.scrollW} > ${r.innerW}`);
             // 2026-11-25 owner「バランス悪く見える」: Apple と Google は同じ白の形（Google の部品は `outline`）、同じ高さ・幅・左端
@@ -1836,16 +1836,16 @@ async function runFederatedChecks(browser, eng) {
                 return { scrollY: Math.round(scrollY), innerH: innerHeight, barShown, hits };
             });
             check(`${tag}: ログインの頁は下のタブを出さない`, !open.barShown, JSON.stringify(open));
-            check(`${tag}: 開いた直後に、送らずにパスワードの欄・ログイン・アカウントを作るが全部見えて押せる`, open.scrollY === 0 && open.hits.every(([, , ok]) => ok), JSON.stringify(open));
+            check(`${tag}: 開いた直後に、送らずにパスワードの欄・ログインする・新規登録するが全部見えて押せる`, open.scrollY === 0 && open.hits.every(([, , ok]) => ok), JSON.stringify(open));
             check(`${tag}: Apple に渡す戻り先は /login・ポップアップ`, r.init?.redirectURI === `http://localhost:${PORT}/login` && r.init?.usePopup === true && r.init?.clientId === APPLE_WEB, JSON.stringify(r.init));
             await page.locator('[data-testid="federated-apple"]').click();
-            await page.waitForSelector("#login-form-error", { timeout: 10000 });
+            await page.waitForSelector("#login-fed-error", { timeout: 10000 });
             const post = posts.find((p) => p.url.endsWith("/auth/apple"));
             const hashed = post ? await page.evaluate(async (raw) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))), (b) => b.toString(16).padStart(2, "0")).join(""), post.body.nonce) : "";
             check(`${tag}: 押すと Apple を開き、ID トークンと元の nonce をサーバーへ渡す`, !!post && post.body.identityToken === "smoke.apple.token" && hashed === r.init.nonce,
                 post ? JSON.stringify({ ...post.body, nonce: "…" }) : "送っていない");
-            const err = await page.locator("#login-form-error").textContent();
-            check(`${tag}: 断られたらサーバーの一文を出す`, err === "サインイン中です。少し待ってからお試しください", String(err));
+            const err = await page.locator("#login-fed-error").textContent();
+            check(`${tag}: 断られたらサーバーの一文を出す`, err === "サインイン中です。少し待ってからお試しください。", String(err));
             const real = bag.pageErrors.filter((m) => !isExpectedNetworkNoise(m));
             check(`${tag}: 実行時のJSエラーが無い`, real.length === 0, real.slice(0, 2).join(" / "));
             // 登録の頁にも出る

@@ -1006,3 +1006,9 @@ video {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
 }
+
+/* 骨組みを 0.3 秒たってから見せる（JavaScript が動く前の HTML でも同じ）。待ちの残りは `--reveal-wait` で渡せる */
+@utility reveal-late {
+  animation: reveal-late 0s var(--reveal-wait, 300ms) both;
+}
+@keyframes reveal-late { from { opacity: 0; } to { opacity: 1; } }

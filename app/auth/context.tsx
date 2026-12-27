@@ -60,7 +60,7 @@ type AuthContextType = {
     isGeneralUser: boolean;
     userId: string | null;
     loading: boolean;
-    login: (username: string, password: string) => Promise<{ success: boolean; error?: string; needsVerification?: boolean; userId?: string }>;
+    login: (username: string, password: string) => Promise<{ success: boolean; error?: string; needsVerification?: boolean; code?: string; userId?: string }>;
     /** Apple・Google のサーバーが返した券で入る（札 journey.photo-ios#730）。成功のあとの片付けはメールのログインと同じ */
     loginWithTicket: (username: string, challengeAnswer: string) => Promise<{ success: boolean; error?: string; userId?: string }>;
     logout: () => void;
@@ -356,7 +356,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             } else {
                 log.error("AuthContext: ログイン失敗", result.error);
                 setAuthState((prev) => ({ ...prev, loading: false }));
-                return { success: false, error: result.error || "ログインに失敗しました", needsVerification: result.needsVerification };
+                return { success: false, error: result.error || "ログインに失敗しました", needsVerification: result.needsVerification, code: result.code };
             }
         } catch (error: unknown) {
             log.error("AuthContext: ログイン例外", error);

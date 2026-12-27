@@ -23,6 +23,8 @@ export async function signIn(username: string, password: string): Promise<{
     error?: string;
     groups?: string[];
     needsVerification?: boolean;
+    /** Cognito の例外の名前。画面は、失敗の文の置き場所と次の一手をこれで決める */
+    code?: string;
 }> {
     return new Promise((resolve) => {
         try {
@@ -94,15 +96,13 @@ export async function signIn(username: string, password: string): Promise<{
                     // （AWS の資格情報が無い）。設定がどうであれ、画面が
                     // 教えないようにしておく。
                     if (err.code === "NotAuthorizedException" || err.code === "UserNotFoundException") {
-                        errorMessage = "メールアドレスまたはパスワードが正しくありません";
+                        errorMessage = "メールアドレスまたはパスワードが正しくありません。";
                     } else if (err.code === "UserNotConfirmedException") {
-                        resolve({ success: false, error: "メールアドレスの確認が完了していません", needsVerification: true });
+                        resolve({ success: false, error: "メールアドレスの確認が済んでいません。", needsVerification: true, code: err.code });
                         return;
                     } else if (err.code === "PasswordResetRequiredException") {
-                        // 管理者がパスワードをリセットした状態。**進む先を言う**
-                        // ——以前は英語の "Password reset required for the user."
-                        // が出るだけで、画面のどこへ行けばよいか分からなかった
-                        errorMessage = "パスワードの再設定が必要です。「パスワードを忘れた」から再設定してください";
+                        // 管理者がパスワードをリセットした状態。画面は `code` を見て「パスワードを決め直す」を出す
+                        errorMessage = "パスワードの再設定が必要です。";
                     } else if (err.code === "InvalidParameterException") {
                         errorMessage = "入力内容に誤りがあります";
                     } else if (err.message?.includes("SECRET_HASH")) {
@@ -112,6 +112,7 @@ export async function signIn(username: string, password: string): Promise<{
                     resolve({
                         success: false,
                         error: errorMessage,
+                        code: err.code,
                     });
                 },
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -322,7 +323,7 @@ export async function isAuthenticated(): Promise<boolean> {
 }
 
 // パスワードリセットコードを送信
-export async function forgotPassword(username: string): Promise<{ success: boolean; error?: string }> {
+export async function forgotPassword(username: string): Promise<{ success: boolean; error?: string; code?: string }> {
     return new Promise((resolve) => {
         try {
             const userPool = getUserPool();
@@ -337,8 +338,8 @@ export async function forgotPassword(username: string): Promise<{ success: boole
                         resolve({ success: true });
                         return;
                     }
-                    if (err.code === "LimitExceededException") msg = "しばらく時間をおいてからもう一度お試しください";
-                    resolve({ success: false, error: msg });
+                    if (err.code === "LimitExceededException") msg = "しばらく時間をおいてから、もう一度お試しください。";
+                    resolve({ success: false, error: msg, code: err.code });
                 },
             });
         } catch (e) {
@@ -352,7 +353,7 @@ export async function confirmForgotPassword(
     username: string,
     code: string,
     newPassword: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
     return new Promise((resolve) => {
         try {
             const userPool = getUserPool();
@@ -364,11 +365,13 @@ export async function confirmForgotPassword(
                     // 未登録もコード違いと同じ文面にする（forgotPassword が未登録でも
                     // 成功を返すので、ここで文面が分かれると登録の有無が分かる）
                     if (err.code === "CodeMismatchException" || err.code === "UserNotFoundException") {
-                        msg = "確認コードが正しくありません";
+                        msg = "確認コードが違います。\nメールの数字と見比べてください。";
+                        resolve({ success: false, error: msg, code: "CodeMismatchException" });
+                        return;
                     }
-                    if (err.code === "ExpiredCodeException") msg = "確認コードの有効期限が切れています";
+                    if (err.code === "ExpiredCodeException") msg = "確認コードの期限が切れています。";
                     if (err.code === "InvalidPasswordException") msg = PASSWORD_RULE_MESSAGE;
-                    resolve({ success: false, error: msg });
+                    resolve({ success: false, error: msg, code: err.code });
                 },
             });
         } catch (e) {

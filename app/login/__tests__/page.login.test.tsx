@@ -13,7 +13,7 @@ vi.mock("../../auth/context", () => ({
 }));
 vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("../../../lib/auth/cognito", () => ({
-    forgotPassword: vi.fn(), confirmForgotPassword: vi.fn(), PASSWORD_RULE_MESSAGE: "rule",
+    forgotPassword: vi.fn(), confirmForgotPassword: vi.fn(),
 }));
 vi.mock("next/link", () => ({
     default: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
@@ -35,7 +35,7 @@ describe("LoginPage - login の計測（2026-11-04）", () => {
         render(<LoginPage />);
         await user.type(screen.getByLabelText(/メールアドレス/), "leak@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Secret1!x");
-        await user.click(screen.getByRole("button", { name: /^ログイン$/ }));
+        await user.click(screen.getByRole("button", { name: /^ログインする$/ }));
     }
 
     it("ログインに成功したら login method=email を1回。メールもパスワードも送らない", async () => {
