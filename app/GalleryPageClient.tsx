@@ -231,6 +231,9 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   const [shortParam, setShortParam] = React.useState<string | null>(null);
   // 一度開いて閉じた写真を、同じ ?photo= のまま開き直さないための記録
   const dismissedRef = React.useRef<string | null>(null);
+  // この `?photo=` はもう開いた、の記録。下の効果は一覧や URL が変わるたびにも走るので、これが無いと
+  // **「次の写真」へ送った直後に最初の写真へ戻る**（前後のボタンも矢印キーも効かない・2026-12-27）
+  const openedRef = React.useRef<string | null>(null);
   // 「見つかりません」を同じ写真について2回言わないための記録。
   // 上の dismissedRef とは**別物**（あちらは開くのを止めるゲート）
   const notFoundRef = React.useRef<string | null>(null);
@@ -244,6 +247,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     // （通知からその写真を2回開こうとすると2回目が無反応になっていた）。
     if (!photoParam) {
       dismissedRef.current = null;
+      openedRef.current = null;
       notFoundRef.current = null;
       // **URL から ?photo= が消えたら閉じる。**
       //
@@ -266,7 +270,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
       if (prevPhotoParam) close();
       return;
     }
-    if (photoParam === dismissedRef.current) return;
+    if (photoParam === dismissedRef.current || photoParam === openedRef.current) return;
 
     // **預けるのは「開けなかった」と決まってから。**
     // 試す前に預けると、開いたあとで同じ効果がもう一度走ったときに
@@ -305,7 +309,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
       setPendingPhoto(photoParam);
       return;
     }
-    if (openById(photoParam)) { dismissedRef.current = null; return; }
+    if (openById(photoParam)) { dismissedRef.current = null; openedRef.current = photoParam; return; }
 
     // **開けなかったことを伝える。**
     //

@@ -203,7 +203,11 @@ export default function useGallery(
         ...ownFilters,
     }), [urlFilters, ownFilters]);
 
-    const [currentIndex, setCurrentIndex] = useState<number | null>(null);
+    /**
+     * 開いている写真。**番号ではなく id で持つ**——一覧は後から届いて入れ替わる（ビルド時の控え → API の一覧）ので、
+     * 番号で持つと、新しい写真が頭に入った瞬間に開いている写真が1枚ずれる
+     */
+    const [currentId, setCurrentId] = useState<string | null>(null);
 
     const filteredPhotos = useMemo(() => {
         let arr = PHOTOS.slice();
@@ -345,8 +349,10 @@ export default function useGallery(
         filteredPhotosRef.current = filteredPhotos;
     }, [filteredPhotos]);
 
+    const openIndex = currentId === null ? -1 : filteredPhotos.findIndex((p) => p.id === currentId);
+    const currentIndex = openIndex === -1 ? null : openIndex;
     /** モーダルで開いている写真のID（閉じているときは undefined） */
-    const openPhotoId = currentIndex === null ? undefined : filteredPhotos[currentIndex]?.id;
+    const openPhotoId = currentIndex === null ? undefined : filteredPhotos[currentIndex].id;
 
     // フィルターが変わるたびに URL を更新（pushせず replaceState で履歴を汚さない）。
     //
@@ -523,34 +529,31 @@ export default function useGallery(
     // 戻り値は状態ではなく一覧から決める
     const open = useCallback((i: number) => {
         const photo = filteredPhotosRef.current[i];
-        if (!photo) { setCurrentIndex(null); return; }
-        runPhotoZoom(photo.id, "open", () => setCurrentIndex(i));
+        if (!photo) { setCurrentId(null); return; }
+        runPhotoZoom(photo.id, "open", () => setCurrentId(photo.id));
     }, []);
 
     /** 写真IDでモーダルを開く（見つからなければ何もしない）。格子の札と URL の ?photo= から */
     const openById = useCallback((id: string) => {
-        const i = filteredPhotosRef.current.findIndex((p) => p.id === id);
-        if (i !== -1) runPhotoZoom(id, "open", () => setCurrentIndex(i));
-        return i !== -1;
+        const found = filteredPhotosRef.current.some((p) => p.id === id);
+        if (found) runPhotoZoom(id, "open", () => setCurrentId(id));
+        return found;
     }, []);
 
     const close = useCallback(() => {
         const id = openPhotoIdRef.current;
-        if (!id) { setCurrentIndex(null); return; }
-        runPhotoZoom(id, "close", () => setCurrentIndex(null));
+        if (!id) { setCurrentId(null); return; }
+        runPhotoZoom(id, "close", () => setCurrentId(null));
     }, []);
 
-    const next = useCallback(() =>
-        setCurrentIndex((i) => {
-            const len = filteredPhotosRef.current.length;
-            return i === null ? null : len ? (i + 1) % len : null;
-        }), []);
-
-    const prev = useCallback(() =>
-        setCurrentIndex((i) => {
-            const len = filteredPhotosRef.current.length;
-            return i === null ? null : len ? (i - 1 + len) % len : null;
-        }), []);
+    /** いま開いている写真から `step` 枚先の id（端は反対の端へつながる） */
+    const step = useCallback((by: 1 | -1) => setCurrentId((id) => {
+        const list = filteredPhotosRef.current;
+        const i = list.findIndex((p) => p.id === id);
+        return i === -1 ? null : list[(i + by + list.length) % list.length].id;
+    }), []);
+    const next = useCallback(() => step(1), [step]);
+    const prev = useCallback(() => step(-1), [step]);
 
     const updateFilters = useCallback((next: Partial<GalleryFilters>) => {
         setOwnFilters((s) => ({ ...s, ...next }));
