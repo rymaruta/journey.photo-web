@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useLocale } from "../i18n/context";
 import { ROUTES } from "../../lib/routes";
@@ -21,7 +21,7 @@ import MapSpotList from "./MapSpotList";
 import { useSpotSearchIndex } from "../../lib/hooks/useSpotSearchIndex";
 import { searchSpotRows } from "../../lib/utils/spots";
 import { PAGE_BOX } from "../components/spotListShape";
-import { TAB_BASE, TAB_OFF, TAB_ON, TAB_ROW } from "../components/tabStyles";
+import { MAP_HEIGHT, MapListTabs, MapRowBones, num, useMapTop, type ListTab, type MapListTab } from "./mapParts";
 import { MagnifyingGlassIcon, PhotoIcon } from "@heroicons/react/24/outline";
 
 /** 選んでいるものの控えの鍵（同じタブの中だけ・`useReturnState`） */
@@ -32,34 +32,6 @@ const WIDE_QUERY = "(min-width: 1024px)";
 
 /** 断りの字 */
 const NOTE = { fontSize: "12px", lineHeight: "16px" } as const;
-
-/**
- * 地図の高さ。スマホは地図の上端（`--map-top`）から画面のいちばん下まで（下のタブの後ろまで敷く。Apple のロゴと「リーガル」は
- * `PhotoMap` の `bleed` がタブの上へ上げる）。下限は 280px と「見えている高さ（画面 − ヘッダー − タブ − 24）」の小さい方
- * ——横向きの iPhone で、地図の下へ抜けにくくしない（`iosSafeArea.test.ts` が値で確かめる）。
- * PC は見出しの下から、断り文を残して画面の下まで
- */
-const MAP_HEIGHT = "h-[max(min(280px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_24px)),calc(100dvh_-_var(--map-top,320px)))] lg:h-[calc(100vh_-_var(--header-h)_-_72px)] lg:min-h-[480px]";
-
-/** 一覧の行の骨組み（出来上がりと同じ高さ） */
-function MapRowBones({ n }: { n: number }) {
-    return (
-        <div aria-hidden="true">
-            {Array.from({ length: n }, (_, i) => (
-                <div key={i} className="flex items-center gap-3 min-h-[72px] py-2 border-b border-line">
-                    <span className="flex-none w-[56px] h-[56px] rounded-lg bg-surface-4" />
-                    <span className="flex-1 flex flex-col gap-2">
-                        <span className="block h-4 w-[56%] rounded-sm bg-surface-4" />
-                        <span className="block h-3 w-[34%] rounded-sm bg-surface-4" />
-                    </span>
-                </div>
-            ))}
-        </div>
-    );
-}
-
-type ListTab = "spots" | "photos";
-const num = (n: number) => n.toLocaleString("en-US");
 
 /**
  * 撮影地マップ（/map）。位置情報を持つ公開写真を地図に載せる。
@@ -243,26 +215,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     // **押しても一覧へ切り替えない**（切り替えると地図ごと消え、範囲を外すボタンにも届かなくなる）。絞るだけにする
     const onSearchArea = useCallback((b: MapBounds | null) => setArea(b), []);
 
-    /**
-     * 地図の枠の上端（頁の上からの px）を `--map-top` に出す。スマホの地図は、ここから画面のいちばん下まで。
-     * 上に並ぶもの（題、チップ、範囲の帯、現在地の知らせ）で上端が変わるので、それらの大きさが変わるたびに測り直す
-     */
-    const headRef = useRef<HTMLDivElement>(null);
-    const mapColRef = useRef<HTMLDivElement>(null);
-    useLayoutEffect(() => {
-        const col = mapColRef.current;
-        if (!col) return;
-        const measure = () => {
-            const top = (col.querySelector(".photo-map-frame") ?? col).getBoundingClientRect().top + window.scrollY;
-            if (Number.isFinite(top) && top > 0) col.style.setProperty("--map-top", `${Math.round(top)}px`);
-        };
-        measure();
-        window.addEventListener("resize", measure);
-        const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-        ro?.observe(col);
-        if (headRef.current) ro?.observe(headRef.current);
-        return () => { window.removeEventListener("resize", measure); ro?.disconnect(); };
-    }, [view, mapReady]);
+    const { headRef, mapColRef } = useMapTop(`${view}${mapReady}`);
 
     const filtering = !!query.trim() || category !== "all" || !!area;
     const clearAll = useCallback(() => { setQuery(""); setCategory("all"); setArea(null); }, []);
@@ -304,18 +257,10 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
         ? `Pins are placed to within about 1 km.${approxCount > 0 ? ` ${approxCount} photo${approxCount === 1 ? " is" : "s are"} placed from the place name.` : ""}`
         : `ピンの位置は、約1km単位のおおよその場所です。${approxCount > 0 ? `写真${approxCount}枚は、地名から決めた場所に置いています。` : ""}`;
 
-    const tabs: { key: ListTab; label: string; count: number | null }[] = [
+    const tabs: MapListTab[] = [
         { key: "spots", label: en ? "Photo spots" : "観光スポット", count: shownSpots.length },
         { key: "photos", label: en ? "Photos" : "写真", count: photosPending ? null : filtered.length },
     ];
-    const onTabKey = (e: React.KeyboardEvent) => {
-        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-        e.preventDefault();
-        const next: ListTab = activeTab === "spots" ? "photos" : "spots";
-        setTab(next);
-        document.getElementById(`map-tab-${next}`)?.focus();
-    };
-
     const h1 = (
         <h1 className="m-0 font-serif font-bold text-white text-[20px] leading-[26px] max-[359px]:text-[18px] lg:text-[26px] lg:leading-[32px]">{en ? "Map" : "撮影地マップ"}</h1>
     );
@@ -400,20 +345,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                 {/* 一覧。スマホでは「一覧」を選んだときだけ見せる（リンクは HTML に残す）。中だけで送る箱にはしない */}
                 <div className={`mt-1.5 lg:mt-4 ${view === "list" ? "" : "hidden lg:block"}`} data-testid="map-lists">
                     {hasSpots && (
-                        <div role="tablist" aria-label={en ? "Which list" : "一覧の種類"} className={TAB_ROW}>
-                            {tabs.map((t) => {
-                                const on = activeTab === t.key;
-                                return (
-                                    <button key={t.key} type="button" role="tab" id={`map-tab-${t.key}`} aria-selected={on}
-                                            aria-controls={`map-panel-${t.key}`} tabIndex={on ? 0 : -1}
-                                            onClick={() => setTab(t.key)} onKeyDown={onTabKey}
-                                            className={`${TAB_BASE} ${on ? TAB_ON : TAB_OFF}`} style={{ touchAction: "manipulation" }}>
-                                        {t.label}
-                                        {t.count !== null && <span className="ml-1.5 font-normal tabular-nums">{num(t.count)}</span>}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        <MapListTabs tabs={tabs} active={activeTab} onChange={setTab} label={en ? "Which list" : "一覧の種類"} />
                     )}
                     {hasSpots && (
                         <section id="map-panel-spots" role="tabpanel" aria-labelledby="map-tab-spots" hidden={activeTab !== "spots"}>

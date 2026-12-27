@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, MapIcon } from "@heroicons/react/24/outline";
+import { ChevronLeftIcon, MapIcon } from "@heroicons/react/24/outline";
 import WantFlagIcon from "../../components/WantFlagIcon";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
@@ -14,10 +14,13 @@ import { parseSavedKey, dedupeSavedKeys } from "../../../lib/utils/savedSpotKey"
 import { photosInCollection } from "../../../lib/utils/collections";
 import type { SpotPin } from "../../../lib/data/spotLink";
 import PhotoMap, { photosWithCoords, type MapSelection } from "../../components/PhotoMap";
-import ListPageHeader from "../../components/ListPageHeader";
+import { PAGE_BOX } from "../../components/spotListShape";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import MapPhotoSheet from "../../map/MapPhotoSheet";
 import MapSpotSheet from "../../map/MapSpotSheet";
+import MapSpotList from "../../map/MapSpotList";
+import MapPhotoList from "../../map/MapPhotoList";
+import { MAP_HEIGHT, MapListTabs, useMapTop, type ListTab } from "../../map/mapParts";
 
 /**
  * 行きたい場所を地図で見る（iOS `SavedSpotsMapView`・マイページの「地図で見る」の行き先）。
@@ -25,6 +28,7 @@ import MapSpotSheet from "../../map/MapSpotSheet";
  * 2026-11-04 判断（札 #478）: 地図の部品は `/map` のもの（`PhotoMap`・各シート）をそのまま使い、
  * **立てるのは保存したものだけ**にする——公式の撮影スポット（座標を持つもの）と、
  * 保存した撮影地の写真（位置情報のあるもの）。サーバーの口は増やさない（一覧は `useSavedSpots` が引く）。
+ * 1024px 以上は左に一覧、右に地図、スマホは頭のすぐ下から画面の下まで地図（一覧は「一覧に戻る」の先・板 Map_saved）。
  * 本人だけが見られる頁なので noindex（親の `layout.tsx`）。
  */
 export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin[] }) {
@@ -46,7 +50,11 @@ export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin
         return { spotSlugs: spotSet, locationSlugs: locSet };
     }, [slugs]);
 
-    const pins = React.useMemo(() => spots.filter((s) => spotSlugs.has(s.slug)), [spots, spotSlugs]);
+    // 並びは「行きたい場所」の一覧と同じ（入れた順・新しい順）
+    const pins = React.useMemo(() => {
+        const bySlug = new Map(spots.filter((s) => spotSlugs.has(s.slug)).map((s) => [s.slug, s]));
+        return [...spotSlugs].map((slug) => bySlug.get(slug)).filter((s): s is SpotPin => !!s);
+    }, [spots, spotSlugs]);
     const geo = React.useMemo(() => {
         if (locationSlugs.length === 0) return [];
         const byId = new Map<string, (typeof photos)[number]>();
@@ -71,74 +79,122 @@ export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin
     const spotSheet = spotSlug ? pins.find((s) => s.slug === spotSlug) ?? null : null;
 
     const total = pins.length + geo.length;
-    const back = (
-        <Link href={ROUTES.SAVED_SPOTS} prefetch={false} className="inline-flex items-center gap-1 text-text-2 hover:text-white" style={{ minHeight: 44, fontSize: "13px" }}>
-            <ArrowLeftIcon className="w-4 h-4" aria-hidden="true" />
-            {en ? "Back to the list" : "一覧に戻る"}
-        </Link>
+    const hasSpots = pins.length > 0;
+    const hasPhotos = geo.length > 0;
+    const [tab, setTab] = React.useState<ListTab>("spots");
+    // 片方しか無いときはタブを置かず、ある方の一覧だけを出す
+    const activeTab: ListTab = hasSpots && hasPhotos ? tab : hasSpots ? "spots" : "photos";
+    const { headRef, mapColRef } = useMapTop(String(total > 0));
+
+    const head = (
+        <div ref={headRef}>
+            <div className="flex items-center h-[48px] lg:h-[64px]">
+                <Link href={ROUTES.SAVED_SPOTS} prefetch={false}
+                      className="inline-flex items-center gap-1 lg:gap-1.5 -ml-1 min-h-[44px] pr-2 rounded text-white no-underline hover:text-white/80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                      style={{ fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" }}>
+                    <ChevronLeftIcon aria-hidden="true" className="shrink-0 w-[16px] h-[16px]" />
+                    {en ? "Back to the list" : "一覧に戻る"}
+                </Link>
+            </div>
+            <p aria-hidden="true" className="m-0 mt-2 lg:mt-0 eyebrow text-accent">{en ? "Want to go" : "行きたい場所"}</p>
+            <h1 id="site-title" className="m-0 mt-2 font-serif font-bold text-white text-[26px] leading-[32px]">{en ? "Want to go, on the map" : "行きたい場所を地図で"}</h1>
+            <p className="m-0 mt-2 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                {en ? "The photo spots and places you added, on one map." : "入れた観光スポットと撮影地を、ひとつの地図で。"}
+            </p>
+        </div>
     );
+
+    const waiting = authLoading || pending || (slugs.length > 0 && !loaded && pins.length === 0);
+    if (!waiting && isAuthenticated && !failed && total > 0) {
+        const counts = [
+            hasSpots && (en ? `${pins.length} photo spot${pins.length === 1 ? "" : "s"}` : `観光スポット ${pins.length}か所`),
+            hasPhotos && (en ? `${geo.length} photo${geo.length === 1 ? "" : "s"}` : `写真 ${geo.length}枚`),
+        ].filter(Boolean).join(en ? " and " : "と");
+        return (
+            <main className={`${PAGE_BOX} lg:pb-5 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-6 lg:items-start`}>
+                <div className="min-w-0">
+                    {head}
+                    {spotSheet && <MapSpotSheet spot={spotSheet} onClose={() => setSpotSlug(null)} locale={L} />}
+                    {selection && sheetPhotos.length > 0 && (
+                        <MapPhotoSheet
+                            photos={sheetPhotos}
+                            index={selection.index}
+                            onIndexChange={(index) => setSelection((s) => (s ? { ...s, index } : s))}
+                            onClose={() => setSelection(null)}
+                            locale={L}
+                        />
+                    )}
+                    <div className="hidden lg:block mt-4">
+                        {hasSpots && hasPhotos && (
+                            <MapListTabs active={activeTab} onChange={setTab} label={en ? "Which list" : "一覧の種類"} tabs={[
+                                { key: "spots", label: en ? "Photo spots" : "観光スポット", count: pins.length },
+                                { key: "photos", label: en ? "Photos" : "写真", count: geo.length },
+                            ]} />
+                        )}
+                        {hasSpots && (
+                            <section id="map-panel-spots" {...(hasPhotos ? { role: "tabpanel", "aria-labelledby": "map-tab-spots" } : {})} hidden={activeTab !== "spots"}>
+                                <h2 className="sr-only">{en ? "Photo spots" : "観光スポット"}</h2>
+                                <MapSpotList spots={pins} pageKey={pins} locale={L} />
+                            </section>
+                        )}
+                        {hasPhotos && (
+                            <section id="map-panel-photos" {...(hasSpots ? { role: "tabpanel", "aria-labelledby": "map-tab-photos" } : {})} hidden={activeTab !== "photos"}>
+                                <h2 className="sr-only">{en ? "Photos" : "写真"}</h2>
+                                <MapPhotoList photos={geo} locale={L} />
+                            </section>
+                        )}
+                    </div>
+                </div>
+                {/* 数の行はスマホでは地図の上、PC では地図の下（同じ物の並べ替え） */}
+                <div ref={mapColRef} className="min-w-0 mt-3 lg:mt-6 flex flex-col lg:sticky lg:top-[calc(var(--header-h)_+_24px)]">
+                    <p className="m-0 mb-3 lg:order-2 lg:mb-0 lg:mt-3 text-text-3 tabular-nums" style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="saved-map-count">
+                        {en ? `${counts} on the map` : `${counts}を地図に出しています`}
+                    </p>
+                    <PhotoMap
+                        photos={geo}
+                        locale={L}
+                        onSelect={onSelect}
+                        selectedId={selection ? sheetPhotos[Math.min(selection.index, sheetPhotos.length - 1)]?.id ?? null : null}
+                        sheetOpen={(!!selection && sheetPhotos.length > 0) || !!spotSheet}
+                        spots={pins}
+                        onSelectSpot={onSelectSpot}
+                        selectedSpotSlug={spotSheet?.slug ?? null}
+                        initialFit="pins"
+                        bleed
+                        className={MAP_HEIGHT}
+                    />
+                </div>
+            </main>
+        );
+    }
 
     let body: React.ReactNode;
     if (!authLoading && !isAuthenticated) {
         body = <EmptyState
             icon={WantFlagIcon}
             title={en ? "Sign up to see them on a map" : "新規登録すると地図で見られます"}
-            message={en ? "The photo spots and places you want to visit appear on one map." : "行きたい場所に入れた観光スポットと撮影地が、\nひとつの地図に並びます。"}
+            message={en
+                ? "The photo spots and places you add to Want to go\nappear on one map.\nPlaces kept on this device are in the list."
+                : "行きたい場所に入れた観光スポットと撮影地が、\nひとつの地図に並びます。\nこの端末に残した場所は、一覧で見られます。"}
             // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主）
             {...signInAskActions(locale, ROUTES.SAVED_SPOTS)} />;
-    } else if (pending || (slugs.length > 0 && !loaded && pins.length === 0)) {
+    } else if (waiting) {
         body = <LoadingState kind="places" locale={L} />;
     } else if (failed) {
         body = <ErrorState title={en ? "Couldn't load your saved spots" : "行きたい場所を読み込めませんでした"}
                            safe={en ? "The places you saved are still there." : "入れた場所は、そのまま残っています。"}
                            onRetry={retry} locale={L} />;
-    } else if (total === 0) {
+    } else {
         body = <EmptyState
             icon={MapIcon}
             title={en ? "Nothing to show on the map" : "地図に出せる場所がありません"}
             message={en ? "Spots without a location can't be placed on the map.\nYou can always see them in the list." : "位置が分からない場所は、地図に出せません。\n一覧からは、いつでも見られます。"}
             action={{ label: en ? "Back to the list" : "一覧に戻る", href: ROUTES.SAVED_SPOTS }} />;
-    } else {
-        body = (
-            <>
-                <PhotoMap
-                    photos={geo}
-                    locale={L}
-                    onSelect={onSelect}
-                    selectedId={null}
-                    sheetOpen={!!selection || !!spotSheet}
-                    spots={pins}
-                    onSelectSpot={onSelectSpot}
-                    selectedSpotSlug={spotSheet?.slug ?? null}
-                    initialFit="pins"
-                    className="h-[62vh] min-h-[320px] lg:h-[calc(100vh-260px)] lg:min-h-[480px]"
-                />
-                {spotSheet && <MapSpotSheet spot={spotSheet} onClose={() => setSpotSlug(null)} locale={L} />}
-                {selection && sheetPhotos.length > 0 && (
-                    <MapPhotoSheet
-                        photos={sheetPhotos}
-                        index={selection.index}
-                        onIndexChange={(index) => setSelection((s) => (s ? { ...s, index } : s))}
-                        onClose={() => setSelection(null)}
-                        locale={L}
-                    />
-                )}
-                <p className="text-text-3 mt-3" style={{ fontSize: "12px" }} data-testid="saved-map-count">
-                    {en ? `${pins.length} spots and ${geo.length} photos on the map` : `観光スポット ${pins.length}か所と写真 ${geo.length}枚を地図に出しています`}
-                </p>
-            </>
-        );
     }
 
     return (
-        <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full pb-28">
-            {back}
-            <ListPageHeader
-                titleId="site-title"
-                eyebrow={en ? "WANT TO GO" : "行きたい場所"}
-                title={en ? "Want to go, on the map" : "行きたい場所を地図で"}
-                description={en ? "Spots you saved, on one map." : "保存した観光スポットと撮影地を、ひとつの地図で。"}
-            />
+        <main className={`${PAGE_BOX} min-h-screen pb-10`}>
+            {head}
             {body}
         </main>
     );

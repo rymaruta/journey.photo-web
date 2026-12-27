@@ -179,7 +179,7 @@ describe("高さとスクロール", () => {
      * 「見えている高さ（画面 − ヘッダー − タブ − 24）」の小さい方
      */
     it("地図は画面の下端まで敷き、下限はスマホの見えている高さを超えない", () => {
-        const src = code("app/map/MapPageClient.tsx");
+        const src = code("app/map/mapParts.tsx");
         expect(src).not.toMatch(/(?<![\w:-])min-h-\[320px\]/);
         const m = /MAP_HEIGHT =\s*"h-\[([^\]]+)\] lg:h-/.exec(src);
         expect(m, "地図の高さの class が見つからない").not.toBeNull();
@@ -205,7 +205,7 @@ describe("高さとスクロール", () => {
         expect(274 + heightOf(portrait)).toBe(844);
         expect(354 + heightOf({ ...portrait, top: 354 })).toBe(844);
         // 下端まで敷くなら、余白を渡していること（渡さないと Apple のロゴがタブの裏に入る）
-        expect(src).toMatch(/\n\s+bleed\n/);
+        for (const f of ["app/map/MapPageClient.tsx", "app/saved-spots/map/SavedSpotsMapClient.tsx"]) expect(code(f), f).toMatch(/\n\s+bleed\n\s+className=\{MAP_HEIGHT\}/);
         expect(code("app/components/PhotoMap.tsx")).toContain("setBottomInset");
     });
 });

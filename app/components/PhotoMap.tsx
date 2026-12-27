@@ -61,6 +61,8 @@ const SPOT_CELL_PX = 88;
 const LOCATE_ZOOM = 12;
 /** シートを開いた間に、押したピンの下端が来てよい上の限り（操作のボタンの段 8＋44 と、ピンの背 44） */
 const PIN_TOP_CLEAR = 100;
+/** ピンが全部入る範囲に合わせるときの余白（右上の操作のボタン 12＋44 に、端のピンが隠れない） */
+const PINS_PADDING = 68;
 /** 束を押して寄るときの余白 */
 const FIT_PADDING = 48;
 
@@ -409,7 +411,7 @@ export default function PhotoMap({
                     ...photosRef.current.map((p) => ({ id: p.id, lat: p.coords.lat, lng: p.coords.lng })),
                     ...spotsRef.current.map((s) => ({ id: s.slug, lat: s.lat, lng: s.lng })),
                 ]);
-                if (b) return { bounds: b, padding: 32, maxZoom: 12 };
+                if (b) return { bounds: b, padding: PINS_PADDING, maxZoom: 12 };
                 // **写真があとから届いたら、一度だけそこへ寄る**（人が動かしたら取り消す）
                 autoFitPendingRef.current = true;
             }
@@ -541,7 +543,7 @@ export default function PhotoMap({
         if (autoFitPendingRef.current && photos.length > 0) {
             autoFitPendingRef.current = false;
             const b = boundsOf(photos.map((p) => ({ id: p.id, lat: p.coords.lat, lng: p.coords.lng })));
-            if (b) engine.fitBounds(b, { padding: 32, maxZoom: 12 });
+            if (b) engine.fitBounds(b, { padding: PINS_PADDING, maxZoom: 12 });
         }
         draw();
     }, [photos, draw]);
