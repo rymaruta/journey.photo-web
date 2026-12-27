@@ -1,15 +1,13 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { arcControls, countriesText, countryParts, routeShape, TRAVEL_WORDS, type LatLng } from "../../lib/utils/travelRoute";
 import { STAT_FIGURE_LARGE_PX } from "../components/statCellStyle";
 import { MoreLink } from "../components/SectionHead";
-import SpacedParts from "../components/SpacedParts";
 
 /**
- * 人の頁とマイページの「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。
+ * 人の頁とマイページの、タブ「旅」のいちばん上に置く「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。
  *
  * - 真鍮の眉ラベル「旅の記録」と、右へ消えていく真鍮の細線。右端に一番古い写真の年
  * - **数字が主**: 距離は SF の等幅数字（数の段と同じ semibold）に小さな灰の km、国と地域は右
@@ -22,7 +20,8 @@ import SpacedParts from "../components/SpacedParts";
  *
  * 真鍮は黒い地の上だけ（このページの本文は黒地）。数字は白（真鍮は合図と飾りの色）。
  *
- * **人のページにも出す**（2026-10-21・iOS の `TravelRecordSection(isMine: false)`）。数はその人の
+ * **頭の下からタブ「旅」の中へ移した**（2026-12-27 owner。頭に残すのは1行だけ・`TripsSummaryLine`）。
+ * 人のページにも出すこと（2026-10-21・iOS の `TravelRecordSection(isMine: false)`）は変わらない。数はその人の
  * 公開写真だけから作る（呼ぶ側の `profileTripPhotos`）。**押して撮影地マップへ行けるのは本人だけ**
  * ——地図は全員の写真なので、人のページで押せると「この人の旅の続き」に見えて別のものへ連れて行く。
  * マイページは数を2つ横に並べ、下の行に「移動の線を見る」と「撮影地マップで見る」を置く（板 Mypage_own・2026-12-26。
@@ -259,7 +258,13 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
                     {countries.length > 0 && (
                         <div className="min-w-0 flex-1" data-testid="travel-countries">
                             <p className={figure}>{countries.length}<span className={unit}>{isJa ? "の国と地域" : countries.length === 1 ? "country or region" : "countries and regions"}</span></p>
-                            <p className="m-0 text-xs text-text-3">{countriesText(countries, isJa)}</p>
+                            {/* 狭い画面でも、国の名前と「ほか…」の途中では折らない（「オーストリ／ア」になっていた） */}
+                            <p className="m-0 text-xs text-text-3">
+                                {(countriesText(countries, isJa).match(isJa ? / |[^、 ]+、?/g : / |\S+/g) ?? []).map((part, i) => (
+                                    // 空白は塊の外に置く（中に入れると、そこで折れずに横へはみ出す）
+                                    part === " " ? part : <span key={i} className="whitespace-nowrap">{part}</span>
+                                ))}
+                            </p>
                         </div>
                     )}
                 </div>
@@ -273,7 +278,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
     }
 
     const figures = (
-        <span className="mt-1 flex items-start justify-between gap-3">
+        <span className="mt-1 flex items-start justify-between gap-3 lg:justify-start lg:gap-16">
             {km !== null ? (
                 <span className="min-w-0" data-testid="travel-distance" title={distanceNote}>
                     <span className="block leading-none whitespace-nowrap">
@@ -281,17 +286,18 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
                         <span className="text-text-2" style={{ fontSize: "13px", marginLeft: "3px" }}>km</span>
                     </span>
                     <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>{w("distance")}</span>
-                    <span className="block text-text-3" style={{ fontSize: "12px" }} data-testid="travel-distance-caption">{w("distanceCaption")}</span>
+                    <span className="block text-text-3 [word-break:auto-phrase]" style={{ fontSize: "12px" }} data-testid="travel-distance-caption">{w("distanceCaption")}</span>
                 </span>
             ) : null}
             {countries.length > 0 && (
-                <span className={`min-w-0 ${km !== null ? "text-right" : ""}`} data-testid="travel-countries">
+                <span className={`min-w-0 ${km !== null ? "text-right lg:text-left" : ""}`} data-testid="travel-countries">
                     <span className="block leading-none tabular-nums" style={{ fontSize: "20px", fontWeight: 600, paddingTop: "8px" }}>{countries.length}</span>
                     <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>
                         {w("countries")}
                     </span>
-                    <span className="block truncate text-text-3" style={{ fontSize: "12px", maxWidth: "12rem" }}>
-                        <SpacedParts parts={countryParts(countries, isJa)} />
+                    {/* 名前の途中では折らない。入らなければ次の行へ（省かない） */}
+                    <span className={`flex flex-wrap gap-x-2 text-xs text-text-3 ${km !== null ? "justify-end lg:justify-start" : ""}`} style={{ maxWidth: "12rem" }}>
+                        {countryParts(countries, isJa).map((name) => <span key={name} className="whitespace-nowrap">{name}</span>)}
                     </span>
                 </span>
             )}

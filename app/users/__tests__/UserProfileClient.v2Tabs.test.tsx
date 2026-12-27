@@ -100,10 +100,10 @@ describe("下線の札（v2）", () => {
         expect(screen.getByRole("tab", { name: "保存" }).getAttribute("aria-selected")).toBe("true");
     });
 
-    it("他人のプロフィールはiOSと同じ投稿・マップの2タブ", async () => {
+    it("他人のプロフィールは投稿・マップ・旅の3タブ（2026-12-27 owner）", async () => {
         render(<UserProfileClient userId={OWNER} />);
         await screen.findByRole("heading", { level: 1 });
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["投稿", "マップ"]);
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["投稿", "マップ", "旅"]);
         expect(screen.queryByRole("tab", { name: "年表" })).toBeNull();
     });
 
@@ -117,7 +117,7 @@ describe("下線の札（v2）", () => {
     it("選んでいる札は真鍮の字と真鍮の下線、ほかは灰", () => {
         render(<UserProfileClient userId={OWNER} />);
         const [posts, map] = screen.getAllByRole("tab");
-        // 他人のページは「投稿・マップ」。非選択状態も確認する。
+        // 他人のページは「投稿・マップ・旅」。非選択状態も確認する。
         expect(posts.className).toContain(TAB_ON);
         expect(posts.className).toContain("shadow-[inset_0_-2px_0_var(--color-accent)]");
         expect(map.textContent).toBe("マップ");
@@ -175,5 +175,19 @@ describe("1件見て戻ったときの札", () => {
         goBack();
         render(<UserProfileClient userId="77777777-7777-4777-8777-777777777777" />);
         expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("人のページの旅のタブも同じ（旅の一冊を見て戻る）", async () => {
+        mockGetCurrentSession.mockResolvedValue(null);
+        const { unmount } = render(<UserProfileClient userId={OWNER} />);
+        fireEvent.click(await screen.findByRole("tab", { name: "旅" }));
+        unmount();
+        goBack();
+        render(<UserProfileClient userId={OWNER} />);
+        expect(screen.getByRole("tab", { name: "旅" }).getAttribute("aria-selected")).toBe("true");
+        expect(screen.getByTestId("profile-trips-panel")).toBeInTheDocument();
+        // 写真が届くまで「まだ旅はありません」と言わない
+        expect(screen.queryByText("まだ旅はありません")).toBeNull();
+        expect(await screen.findByTestId("trip-shelf-cover")).toBeInTheDocument();
     });
 });

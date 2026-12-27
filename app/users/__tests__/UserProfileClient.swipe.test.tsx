@@ -82,17 +82,19 @@ describe("UserProfileClient - タブの横スワイプ（タッチ操作の保�
         expect(screen.queryByRole("tab", { name: /Footprints|足あと/ })).toBeNull();
     });
 
-    it("人のページは投稿・マップのみ", () => {
+    it("人のページは投稿・マップ・旅", () => {
         render(<UserProfileClient userId="nobody" />);
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Posts", "Map"]);
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Posts", "Map", "Trips"]);
     });
 
-    it("左スワイプで投稿からマップに移り、右端では止まる", () => {
+    it("左スワイプで投稿 → マップ → 旅 と移り、右端では止まる", () => {
         render(<UserProfileClient userId="nobody" />);
         swipe("left");
         expect(activeTab()).toContain("Map");
         swipe("left");
-        expect(activeTab()).toContain("Map");
+        expect(activeTab()).toContain("Trips");
+        swipe("left");
+        expect(activeTab()).toContain("Trips");
     });
 
     it("左端で右スワイプしても投稿のまま", () => {

@@ -71,13 +71,19 @@ async function show(viewer: string | null) {
     await screen.findByText("2");
 }
 
+/** 2026-12-27: 旅の記録の中身はタブ「旅」の中 */
+const openTrips = async () => {
+    fireEvent.click(screen.getByRole("tab", { name: "旅" }));
+    return screen.findByTestId("travel-record");
+};
+
 describe("旅の記録", () => {
     // 2026-10-31 束 1 U5: 線の絵は畳んで始め、眉の右の「線を見る ⌄」で開く（iOS の `routeStartsFolded`）。
     // 開け閉めのボタンをリンクの中に入れないよう、リンクは数字の塊だけ
     // 2026-12-26（板 Mypage_own）: 数の塊ごとのリンクをやめ、下の「撮影地マップで見る」を行き先の言葉にした
     it("本人のページでは、距離・国・撮影地マップへのリンク。線は畳んで始め「移動の線を見る」で開く", async () => {
         await show(OWNER);
-        const block = await screen.findByTestId("travel-record");
+        const block = await openTrips();
         const link = within(block).getByRole("link", { name: "撮影地マップで見る" });
         expect(link.getAttribute("href")).toBe("/map");
         expect(block.querySelectorAll("a")).toHaveLength(1);
@@ -101,6 +107,7 @@ describe("旅の記録", () => {
 
     it("距離の数字は等幅の semibold、km は小さく灰", async () => {
         await show(OWNER);
+        await openTrips();
         const value = (await screen.findByTestId("travel-distance")).querySelector(".tabular-nums") as HTMLElement;
         expect(value.className).toContain("font-semibold");
         const km = value.querySelector("span")!;
@@ -113,14 +120,14 @@ describe("旅の記録", () => {
     // （公開写真だけで数えること・ブロックの関係なら出さないことは `UserProfileClient.trips.test.tsx`）
     it("他人のページにも出すが、全員の地図へは連れて行かない（押せない）", async () => {
         await show("55555555-5555-4555-8555-555555555555");
-        const block = await screen.findByTestId("travel-record");
+        const block = await openTrips();
         expect(block.querySelector("a")).toBeNull();
         expect(screen.queryByRole("link", { name: /撮影地マップを開く/ })).toBeNull();
     });
 
     it("未ログインでも同じ（出すが押せない）", async () => {
         await show(null);
-        const block = await screen.findByTestId("travel-record");
+        const block = await openTrips();
         expect(block.querySelector("a")).toBeNull();
     });
 });
