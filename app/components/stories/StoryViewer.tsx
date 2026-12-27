@@ -249,7 +249,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     /**
      * 返信の帯を出すか。
      *
-     * **投稿者が「返信を許可」を切っていたら出さない**（`allowReplies`。
+     * **投稿者が「返信を受け付ける」を切っていたら出さない**（`allowReplies`。
      * 無い＝受ける＝この列が生まれる前の投稿）。押しても 403 が返るだけの
      * 欄を置かないため——断るのはサーバー（`postStoryReply`）で、
      * ここは入口を出さないだけ。**画面側だけの防御にしない。**
@@ -553,6 +553,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * 写真の下がちらつく。長押しと言えるだけ押してから出す
      */
     const [pressing, setPressing] = useState(false);
+    const pausedRef = useRef(false);
     useEffect(() => {
         if (!pressing) return;
         const id = window.setTimeout(() => setPressing(false), LONG_PRESS_MS);
@@ -560,7 +561,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     }, [pressing]);
 
     const onZonePointerDown = useCallback((e: React.PointerEvent) => {
-        setPressing(true);
+        // 前から止めていたなら、押しても「再開する」を引っ込めない
+        setPressing(!pausedRef.current);
         pressRef.current = { t: Date.now(), x: e.clientX, y: e.clientY };
         swipedRef.current = false;
         setPaused((prev) => { pressPausedRef.current = !prev; return true; });
@@ -629,6 +631,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const [paused, setPaused] = useState(() =>
         typeof window !== "undefined" && typeof window.matchMedia === "function"
         && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    pausedRef.current = paused;
     // **入力中・送信中・シートを開いている間は進めない。** 打っている途中で
     // 次へ送られると、書いた相手と違う人に届く（Instagram も入力中は止まる）。
     // **`replySending` を入れ忘れていた**——絵文字を押した時点で入力欄に
@@ -1265,8 +1268,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         <div
             data-story-zone={side}
             className={`absolute inset-y-0 z-10 ${side === "left"
-                ? "left-0 w-1/3 lg:w-[calc((100%-400px)/3)]"
-                : "right-0 w-2/3 lg:right-[400px] lg:w-[calc((100%-400px)*2/3)]"}`}
+                ? "left-0 w-1/3 side:w-[calc((100%-var(--side-col))/3)]"
+                : "right-0 w-2/3 side:right-[var(--side-col)] side:w-[calc((100%-var(--side-col))*2/3)]"}`}
             style={{ touchAction: "pinch-zoom", WebkitTapHighlightColor: "transparent" }}
             onClick={(e) => { if (wasTap(e)) { if (side === "left") goPrev(); else goNext(); } }}
             onPointerDown={onZonePointerDown}
@@ -1288,13 +1291,13 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         >
             {/* **写真に重なるのは、投稿した人が置いた文字、スタンプ、投票だけ**（2026-12-26 の板・owner 承知）。
                 スマホは上の帯（進み具合、名前、「…」、閉じる）→ 写真 → 撮影地と曲 → ひとこと → 返信。
-                PC は写真を左に大きく、右の列 400 に同じ物を並べる */}
-            <div className="relative w-full h-full lg:w-[min(calc(100vw-176px),1360px)] lg:h-[min(calc(100dvh-64px),920px)]">
-            <div className="relative w-full h-full flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_minmax(0,1fr)] lg:bg-surface lg:rounded-2xl lg:overflow-hidden lg:ring-1 lg:ring-line">
+                PC は写真を左に大きく、右の列 400 に同じ物を並べる。横に倒したスマホも左右に並べる（列は 320・`side:`） */}
+            <div className="relative w-full h-full pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] [--side-col:320px] lg:[--side-col:400px] lg:p-0 lg:w-[min(calc(100vw-176px),1360px)] lg:h-[min(calc(100dvh-64px),920px)]">
+            <div className="relative w-full h-full flex flex-col side:grid side:grid-cols-[minmax(0,1fr)_var(--side-col)] side:grid-rows-[auto_minmax(0,1fr)] lg:bg-surface lg:rounded-2xl lg:overflow-hidden lg:ring-1 lg:ring-line">
 
             {/* 上の帯。押す面（z-10）と、写真に置いた文字（z-25）より前 */}
             <div
-                className="relative z-30 flex-none px-4 pb-1 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-line lg:px-6 lg:pb-0"
+                className="relative z-30 flex-none px-4 pb-1 side:col-start-2 side:row-start-1 lg:border-l lg:border-line lg:px-6 lg:pb-0"
                 data-testid="story-head"
             >
                 <div className="flex gap-1 pt-[max(12px,calc(env(safe-area-inset-top,0px)+8px))] lg:pt-6" role="progressbar"
@@ -1373,7 +1376,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 ref={mediaAreaRef}
                 data-testid="story-media"
                 // 縦長は上の帯のすぐ下から。横長だけ、余りを上下に分けて真ん中に置く
-                className={`relative w-full flex-1 min-h-0 ${ratio !== null && ratio >= 0.9 ? "mt-auto" : ""} max-h-[var(--cap)] flex items-center justify-center lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:mt-0 lg:max-h-none lg:bg-black`}
+                className={`relative w-full flex-1 min-h-0 ${ratio !== null && ratio >= 0.9 ? "mt-auto" : ""} max-h-[var(--cap)] flex items-center justify-center side:col-start-1 side:row-start-1 side:row-span-2 side:mt-0 side:max-h-none lg:bg-black`}
                 style={{ "--cap": mediaError ? "none" : `calc(100vw / ${ratio ?? 2 / 3})` } as React.CSSProperties}
             >
                 {isVideo ? (
@@ -1450,7 +1453,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 {/* **読み込み中だと分かるようにする。** ストーリーは `src` しか持たない（サムネも
                     ぼかしも無い）ので、落とし終わるまで出せる絵が無い。写真の置き場所と回る印を先に出す */}
                 {!mediaReady && !mediaError && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-surface-4 pointer-events-none lg:inset-x-auto lg:aspect-[2/3] lg:h-full lg:max-w-full" aria-hidden="true">
+                    <div className="absolute inset-0 flex items-center justify-center bg-surface-4 pointer-events-none side:inset-x-auto side:aspect-[2/3] side:h-full side:max-w-full" aria-hidden="true">
                         <div className="w-7 h-7 rounded-full border-2 border-white/25 border-t-white/80 animate-spin" />
                     </div>
                 )}
@@ -1488,7 +1491,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
             {/* 写真の下（PC は右の列）。スマホでは並びの1段ずつになり（`contents`）、余りは返信の上へ寄る。
                 **空いている所は押す面へ通す**（`pointer-events-none`）——当たりを持たせると、送りも払いも効かない帯ができる */}
-            <div className={`contents lg:flex-col lg:col-start-2 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-line lg:px-6 lg:pb-6 ${insights !== null && wide ? "lg:hidden" : "lg:flex"}`}>
+            <div className={`contents side:flex-col side:col-start-2 side:row-start-2 side:min-h-0 side:overflow-y-auto lg:border-l lg:border-line lg:px-6 lg:pb-6 ${insights !== null && wide ? "lg:hidden" : "side:flex"}`}>
                 <div className="relative z-20 flex-none px-4 pt-1 lg:px-0 lg:pt-2 pointer-events-none" data-testid="story-info">
                     {/* 撮影地と曲の段。**何も無くても高さを取っておく**——止めたときの「再開する」が
                         ここに出るので、取っておかないと写真が動く。

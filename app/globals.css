@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* **写真を左、操作の列を右に並べてよい幅か**（ストーリーを見る画面と作る画面）。PC に加えて、横に倒したスマホ。
+   高さが 480px 以下の横長で上下に積むと、写真が親指ほどの大きさになる（844x390 で高さ 90px）。
+   幅の下限は、縦のままキーボードで背が縮んだ端末を横置きと取り違えないため */
+@custom-variant side {
+  @media (min-width: 64rem), (min-width: 35rem) and (max-height: 30rem) { @slot; }
+}
+
 /* **デザインシステム「黒塗りの真鍮」v2（2026-10-15・iOS 版と同じ値）。**
    出どころは iOS の `BrandPalette.swift`・`WebTheme.swift`・`JPMetrics.swift`（origin/main）と、
    アーティファクト「デザインシステム v2」の `DesignSystem.dc.html`・`Components.dc.html`。

@@ -474,7 +474,7 @@ export default function StoriesBar() {
      * **手で打った地名にまでそれが効いていた**——設定を切っている人は
      * 自動入力を受けないので、欄に在る文字は必ず自分で打ったものなのに、
      * 投稿すると黙って落ちていた（残しても撮影地の無い写真になる）。
-     * 「位置情報を表示」を画面に出したことで、**入のまま送られない**という
+     * 「撮影地を表示する」を画面に出したことで、**入のまま送られない**という
      * 嘘が利用者から見えるようになったので、来歴で分ける。
      *
      * 打ち直したら外す（自分で決めた文字は自分のもの）。
@@ -510,7 +510,7 @@ export default function StoriesBar() {
     /** 返信を受けるか。既定は受ける */
     const [allowReplies, setAllowReplies] = useState(true);
     /**
-     * 位置情報を表示するか。既定は表示する。
+     * 撮影地を表示するか。既定は表示する。
      *
      * **新しい列は作らない。** 切ったら `location` / `coords` を**送らない**
      * ——保存されていない位置は、一覧にも、残した写真にも、地図にも出ない。
@@ -661,6 +661,7 @@ export default function StoriesBar() {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const loadStories = useCallback(async () => {
+        setLoading(true);
         try {
             // ストーリーはログインユーザー限定。認証トークン付きで取得する。
             const { userFetch } = await import("../../../lib/utils/api");
@@ -675,6 +676,8 @@ export default function StoriesBar() {
                 // ここで下ろさないと、成功なのにエラー行が復活する
                 setGroups(groupStories(data, userId));
                 setLoadError(false);
+            } else {
+                setLoadError(true);   // 配列でない応答は「誰も投稿していない」ではない
             }
         } catch (e) {
             log.warn("stories fetch error:", e);
@@ -939,14 +942,14 @@ export default function StoriesBar() {
         //     両方で見ていて、こちらは選択時の1回だけだった）。
         //     **ただし効かせるのは GPS から来た地名だけ**（`locationFromGpsRef`）
         //     ——設定を切っている人は自動入力を受けないので、欄に在る文字は
-        //     必ず手で打ったもの。そこまで落としていたので、「位置情報を表示」が
+        //     必ず手で打ったもの。そこまで落としていたので、「撮影地を表示する」が
         //     入のまま何も送られない、という嘘になっていた
         //   - **座標は送る前に丸める。** 写真のアップロード画面は
         //     `page.tsx:870` で同じことをしている
         const gpsOn = (() => {
             try { return localStorage.getItem("jp_gps_autofill") !== "0"; } catch { return true; }
         })();
-        //   - **「位置情報を表示」を切っていたら送らない。** 保存しなければ、
+        //   - **「撮影地を表示する」を切っていたら送らない。** 保存しなければ、
         //     一覧にも、残した写真の撮影地にも、地図にも出ない（隠すのでは
         //     なく持たない）
         const sendLocation = draft.mediaType === "image" && showLocation
@@ -1716,7 +1719,7 @@ export default function StoriesBar() {
 
                 {/* 一覧が無いときは、読み込み中、読めなかった、0件を**同じ場所で言い分ける**（混ぜると、失敗が
                     「誰も投稿していない」に見える）。前の一覧が残っている間の失敗は意図して黙る */}
-                {groups.length === 0 && (loading ? (
+                {groups.length === 0 && (loading && !loadError ? (
                     [0, 1, 2, 3].map((k) => (
                         <span key={k} data-testid="story-skeleton" aria-hidden="true" className={CELL}>
                             <span className="m-1 w-[64px] h-[64px] rounded-full bg-surface-2" />
@@ -1726,9 +1729,11 @@ export default function StoriesBar() {
                 ) : loadError ? (
                     <div role="alert" className="flex-1 min-w-0 self-center">
                         <p className="m-0 text-sm text-white">{locale === "en" ? "Couldn't load stories" : "ストーリーを読み込めませんでした"}</p>
-                        <button type="button" onClick={() => void loadStories()}
-                                className={`min-h-[44px] text-sm font-semibold text-accent hover:text-accent-strong rounded ${FOCUS}`}
+                        {/* 読み直す間も置いたまま印を出す（骨格に替えると、また失敗したときに何も起きなかったように見え、フォーカスも落ちる） */}
+                        <button type="button" onClick={() => { if (!loading) void loadStories(); }} aria-disabled={loading || undefined}
+                                className={`inline-flex items-center gap-1.5 min-h-[44px] aria-disabled:opacity-50 text-sm font-semibold text-accent hover:text-accent-strong rounded ${FOCUS}`}
                                 style={{ touchAction: "manipulation" }}>
+                            {loading && <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 16, height: 16 }} />}
                             {locale === "en" ? "Load again" : "もう一度読み込む"}
                         </button>
                     </div>
@@ -1756,7 +1761,7 @@ export default function StoriesBar() {
             />
 
             {/* 投稿する前の画面。上の帯、写真、選んだ道具の欄を縦に並べ、**写真に何も重ねない**（2026-12-27 の板）。
-                PC は左に写真、右に道具の列 */}
+                PC と横に倒したスマホは、左に写真、右に道具の列（`side:`） */}
             {draft && (
                 <div
                     ref={draftRef}
@@ -1810,11 +1815,11 @@ export default function StoriesBar() {
                         </span>
                     </div>
 
-                    <div className={`flex-1 min-h-0 flex flex-col ${photoOnly ? "" : "lg:grid lg:grid-cols-[minmax(0,1fr)_400px]"}`}>
-                    <div className="flex-[1_0_auto] flex flex-col min-w-0 lg:min-h-0 lg:py-3.5 lg:px-8">
+                    <div className={`flex-1 min-h-0 flex flex-col ${photoOnly ? "" : "side:grid side:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_400px]"} pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] lg:px-0`}>
+                    <div className="flex-[1_0_auto] flex flex-col min-w-0 side:min-h-0 lg:py-3.5 lg:px-8">
                         {/* **写真の大きさで伸び縮みさせない**（`relative` の枠に `absolute` で入れる）。
                             枠は残りの高さ。道具の欄が長いときも、画面の3割は写真に残す */}
-                        <div className="relative flex-1 min-h-[30dvh]">
+                        <div className="relative flex-1 min-h-[30dvh] side:min-h-0">
                         <div
                             ref={draftMediaAreaRef}
                             data-testid="story-draft-media"

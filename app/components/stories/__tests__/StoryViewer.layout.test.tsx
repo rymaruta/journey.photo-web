@@ -1,4 +1,6 @@
 import React from "react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
@@ -106,5 +108,41 @@ describe("失敗を無言にしない", () => {
         const alert = await screen.findByRole("alert");
         expect(screen.getByTestId("story-info")).toContainElement(alert);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
+    });
+});
+
+describe("背の低い横置きと、フォーカスの戻り先", () => {
+    it("横に倒したスマホでも、写真を左、字とボタンを右の列に並べる（積むと写真が親指ほどになる）", () => {
+        view(false);
+        for (const [id, col] of [["story-media", "side:col-start-1"], ["story-head", "side:col-start-2"]]) {
+            expect(screen.getByTestId(id).className).toContain(col);
+        }
+        expect(screen.getByTestId("story-info").parentElement!.className).toContain("side:col-start-2");
+        const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+        expect(css).toMatch(/@custom-variant side \{\s*@media \(min-width: 64rem\), \(min-width: 35rem\) and \(max-height: 30rem\)/);
+    });
+
+    it("PC で反応の一覧を閉じたら、押した札へフォーカスが戻る（effect が2度走っても）", async () => {
+        asDesktop();
+        render(<React.StrictMode><StoryViewer
+            groups={[{ userId: "me", displayName: "旅子", items: [{ id: "s1", userId: "me", ...base }] }] as unknown as StoryGroup[]}
+            initialGroupIndex={0} locale="ja" isAuthenticated ownUserId="me" onSeen={() => undefined} onClose={() => undefined} /></React.StrictMode>);
+        const pill = screen.getByRole("button", { name: "見た人の一覧を開く" });
+        pill.focus();
+        // ブラウザは隠れた物にフォーカスを当てない（一覧の間、札の列は `lg:hidden`）。happy-dom は当てるので、同じ動きにする
+        const focus = pill.focus.bind(pill);
+        pill.focus = (o?: FocusOptions) => { if (!pill.closest(".lg\\:hidden")) focus(o); };
+        fireEvent.click(pill);
+        const list = screen.getByTestId("story-insights");
+        fireEvent.click(within(list).getByRole("button", { name: "閉じる" }));
+        await waitFor(() => expect(pill).toHaveFocus());
+    });
+
+    it("前から止めているときは、写真を押しても「再開する」が消えない", () => {
+        view(false);
+        fireEvent.keyDown(document, { key: " " });
+        expect(screen.getByRole("button", { name: /再開する/ })).toBeInTheDocument();
+        fireEvent.pointerDown(document.querySelector('[data-story-zone="right"]')!, { clientX: 10, clientY: 10 });
+        expect(screen.getByRole("button", { name: /再開する/ })).toBeInTheDocument();
     });
 });

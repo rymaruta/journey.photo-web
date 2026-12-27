@@ -8,7 +8,6 @@ import {
 } from "@/lib/utils/storyText";
 import type { MediaBox } from "@/lib/hooks/useMediaBox";
 import { useStoryFonts } from "../WebFontLoader";
-import { HIT_44 } from "../chipStyles";
 import { ROTATE_STEP_DEG, ROTATE_STEP_DEG_COARSE, stepSize } from "@/lib/utils/storyTransform";
 
 /**
@@ -214,8 +213,9 @@ export default function StoryTextOverlay({
                             maxWidth: "86%",
                             // スタンプは絵文字なので字体を当てない（端末の絵文字が出る）
                             ...(font ? { fontFamily: font.css, fontWeight: font.weight } : {}),
+                            // 丸めない。下書きの写真は見る画面より小さいので、丸めた差で折り返しが変わる
                             fontSize: box
-                                ? `${Math.round(box.width * t.size)}px`
+                                ? `${+(box.width * t.size).toFixed(2)}px`
                                 : `${(t.size * 100).toFixed(1)}vw`,
                             lineHeight: 1.25,
                             // 下地が「塗り」のときは、選んだ色が下地になり文字が反転する
@@ -241,7 +241,8 @@ export default function StoryTextOverlay({
                                 ? (
                                     <span className="block" data-story-vote>
                                         <span className="block font-bold" style={{ marginBottom: "0.4em" }}>{vote.question}</span>
-                                        <span className="flex gap-2" style={{ fontSize: "0.9em" }}>
+                                        {/* 隙間も字の大きさに比例させる。px だと、小さい下書きでだけ選択肢が折り返す */}
+                                        <span className="flex" style={{ fontSize: "0.9em", gap: "0.4em" }}>
                                             {vote.options.map((opt, k) => {
                                                 const choice: StoryVoteChoice = k === 0 ? "a" : "b";
                                                 const counts = voteState?.counts;
@@ -278,8 +279,9 @@ export default function StoryTextOverlay({
                                                         aria-label={locale === "en" ? `Vote "${opt}"` : `「${opt}」に投票`}
                                                         // 親（この段全体）は `pointer-events-none`。**ボタンだけ**受ける
                                                         // ——左右のタップ領域（z-10）より上（Z=25）なので押しても進まない
-                                                        // 小さく置かれた投票でも、当たりは 44 を割らない（`HIT_44`）
-                                                        className={`pointer-events-auto flex-1 rounded-full text-center disabled:opacity-60 ${HIT_44}`}
+                                                        // 小さく置かれた投票でも、当たりは 44 を割らない。**広げるのは外側へだけ**——真ん中から
+                                                        // 広げると右の当たりが左の字にかぶり、1回しか入れられない票が逆に入る
+                                                        className={`pointer-events-auto flex-1 rounded-full text-center disabled:opacity-60 relative before:absolute before:top-1/2 before:-translate-y-1/2 before:w-[max(100%,44px)] before:h-[max(100%,44px)] before:content-[''] ${k === 0 ? "before:right-0" : "before:left-0"}`}
                                                         style={{ ...pill, font: "inherit", color: "inherit", cursor: "pointer" }}
                                                     >
                                                         {opt}

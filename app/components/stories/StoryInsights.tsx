@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowPathIcon, ChatBubbleOvalLeftIcon, EyeIcon, HeartIcon } from "@heroicons/react/24/outline";
 import UserAvatar from "../UserAvatar";
 import SheetFrame from "../SheetFrame";
@@ -45,12 +45,13 @@ export default function StoryInsights({
     const en = locale === "en";
     const closeRef = useRef<HTMLButtonElement | null>(null);
     // PC は列の中に出すので、フォーカスを「閉じる」へ移し、閉じたら押した札へ戻す（スマホは `SheetFrame` がする）
+    // 戻り先は最初の描画で1度だけ控える（effect の中で控えると、2度目には自分の「閉じる」を覚える）
+    const [opener] = useState(() => document.activeElement as HTMLElement | null);
     useEffect(() => {
         if (!wide) return;
-        const from = document.activeElement as HTMLElement | null;
         closeRef.current?.focus({ preventScroll: true });
-        return () => from?.focus?.({ preventScroll: true });
-    }, [wide]);
+        return () => opener?.focus?.({ preventScroll: true });
+    }, [wide, opener]);
     const title = en ? "Story activity" : "ストーリーの反応";
     const split = splitStoryReplies(replies ?? []);
     const kind = !repliesSplit ? "both" : tab === "replies" ? "replies" : "reactions";

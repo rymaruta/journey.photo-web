@@ -238,3 +238,31 @@ describe("StoriesBar - 削除が 500 で失敗した", () => {
         expect(listCalls).toHaveLength(1);
     });
 });
+
+describe("StoriesBar - 読み直しと、形の違う応答", () => {
+    it("読み直す間は、押したボタンを残したまま二度押しを止める（フォーカスを落とさない）", async () => {
+        authState.current = { isAuthenticated: true, userId: "me" };
+        let finish: (v: unknown) => void = () => undefined;
+        mockUserFetch.mockReset()
+            .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+            .mockImplementationOnce(() => new Promise((r) => { finish = r; }));
+        render(<StoriesBar />);
+        const again = await screen.findByRole("button", { name: "もう一度読み込む" });
+        again.focus();
+        fireEvent.click(again);
+        await waitFor(() => expect(again).toHaveAttribute("aria-disabled", "true"));
+        fireEvent.click(again);
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalledTimes(2));
+        finish({ ok: false, status: 500, json: async () => ({}) });
+        await waitFor(() => expect(again).not.toHaveAttribute("aria-disabled"));
+        expect(again).toHaveFocus();
+    });
+
+    it("配列でない応答を「誰も投稿していない」にしない", async () => {
+        authState.current = { isAuthenticated: true, userId: "me" };
+        mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => ({ message: "x" }) });
+        render(<StoriesBar />);
+        expect(await screen.findByText("ストーリーを読み込めませんでした")).toBeInTheDocument();
+        expect(screen.queryByText("ストーリーを投稿する")).toBeNull();
+    });
+});
