@@ -93,7 +93,9 @@ export default function ShareMenu({ url, title, text, contentType, locale, class
     const label = en ? "Share this place" : "この撮影地を共有する";
 
     return (
-        <div ref={rootRef} className={`relative ${className}`}>
+        <div ref={rootRef} className={`relative ${className}`}
+             // Tab で窓の外へ出たら閉じる（開いたまま下の中身に被さらない）。別の窓へ移っただけ（行き先なし）では閉じない
+             onBlur={(e) => { if (open === "popover" && e.relatedTarget && !rootRef.current?.contains(e.relatedTarget)) close(); }}>
             <button ref={buttonRef} type="button" aria-haspopup="dialog" aria-expanded={open !== null}
                     onClick={() => setOpen((v) => (v ? null : window.matchMedia?.(WIDE)?.matches ? "popover" : "sheet"))}
                     className={`${BTN_LINE} inline-flex w-full items-center justify-center gap-2 whitespace-nowrap hover:bg-white/5 active:scale-[0.98] transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}

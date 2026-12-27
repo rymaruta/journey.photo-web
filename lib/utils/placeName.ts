@@ -338,18 +338,23 @@ const ADDRESS_NOISE = /^(〒?\d{3}[-−ー]?\d{4}|\d{4,6}|\d+(?:[-−ー]\d+)+|\
 /**
  * **一覧の札、行、チップに出す名前**（題と、その下の小さい地域）。保存された文字列は変えない。
  * 郵便番号、番地、道路名を落とし、住所が「, 」で長く続く名前（外国の地名の検索から来た物）は
- * 先頭を題に、最後の国名だけを地域にする
+ * 先頭を題に、都道府県と市区町村だけを地域にする（都道府県が分からなければ国名）
  *
  *     "兼六園 920-0936"                         → 兼六園 / ""
  *     "ヴェルサイユ, Versailles, 78000, フランス" → ヴェルサイユ / フランス
+ *     "兼六園, 金沢市, 石川県, 920-0936, 日本"    → 兼六園 / 石川県 金沢市
  */
 export function placeListParts(label: string): PlaceParts {
     const raw = (label ?? "").trim();
     const segments = raw.split(/\s*[,、，]\s*/).filter((s) => s && !ADDRESS_NOISE.test(s));
-    if (segments.length > 2) {
+    // 狭い方から書いた住所だけ（「東京都, 渋谷区, 代々木」は場所の名前が後ろにある）
+    if (segments.length > 2 && !["country", "prefecture"].includes(areaKind(segments[0]))) {
         const head = placeListParts(segments[0]);
-        const country = segments.slice(1).filter((s) => areaKind(s) === "country").pop();
-        return { ...head, context: [country, head.context].filter(Boolean).join(" ") };
+        const around = segments.slice(1);
+        const last = (kind: PlaceKind) => around.filter((s) => areaKind(s, true) === kind && !s.endsWith("郡")).pop();
+        const pref = last("prefecture");
+        const area = pref ? [pref, last("municipality")] : [last("country")];
+        return { ...head, context: [...area, head.context].filter(Boolean).join(" ") };
     }
     const clean = raw.split(/([\s　,、，]+)/).reduce<string[]>((out, t, i, all) => {
         if (i % 2 === 1) return out;

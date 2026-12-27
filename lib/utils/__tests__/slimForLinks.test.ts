@@ -144,6 +144,12 @@ describe("集約ページのグリッドに渡す写真を絞る", () => {
         }
     });
 
+    // 落とすと、縦横を切らない並び（`PhotoColumns`）が全部「大きさ不明」の枠と黒い余白になる
+    it("写真の縦横の大きさを残す", () => {
+        const sized = { ...FULL, width: 3000, height: 4000, aspectRatio: 0.75 } as Photo;
+        expect(slimForGrid(sized)).toMatchObject({ width: 3000, height: 4000, aspectRatio: 0.75 });
+    });
+
     it("読まない項目は落とす", () => {
         const out = slimForGrid(FULL) as unknown as Record<string, unknown>;
         // `likes`・`createdAt` は 2026-10-31（束 2）から残す: 集約の頁の並べ替え（人気・新着）と先頭の1枚のいいね

@@ -388,6 +388,38 @@ describe("観光スポット詳細: ヘッダーと代表画像", () => {
         expect(screen.getByText("2枚中 1枚目")).toBeTruthy();
     });
 
+    it("写真に焦点を置いたまま送ると、焦点も次の写真へ移る（続けて矢印で送れる）", () => {
+        render(<SpotPageClient {...base} photos={["a", "b", "c", "d", "e", "f"].map((id) => ({ id })) as never} />);
+        screen.getByRole("link", { name: "この写真を開く" }).focus();
+        for (let i = 2; i <= 6; i++) {
+            fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+            expect(screen.getByText(`6枚中 ${i}枚目`)).toBeTruthy();
+            expect(document.activeElement?.closest("li")?.getAttribute("aria-hidden")).toBe("false");
+        }
+    });
+
+    it("前後のボタンで送ったときは、焦点を写真へ奪わない", () => {
+        render(<SpotPageClient {...base} />);
+        const next = screen.getByRole("button", { name: "次の写真" });
+        next.focus();
+        fireEvent.click(next);
+        expect(document.activeElement).toBe(next);
+    });
+
+    it("PC の共有の小さい窓は、焦点が外へ出たら閉じる", () => {
+        vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(min-width: 64rem)", addEventListener() {}, removeEventListener() {} }));
+        try {
+            render(<SpotPageClient {...base} />);
+            fireEvent.click(screen.getByRole("button", { name: "共有する" }));
+            const pop = screen.getByTestId("share-popover");
+            const rows = pop.querySelectorAll<HTMLElement>("[data-share-row]");
+            act(() => rows[1].focus());
+            expect(screen.queryByTestId("share-popover")).not.toBeNull();
+            act(() => screen.getByRole("link", { name: "この写真を開く" }).focus());
+            expect(screen.queryByTestId("share-popover")).toBeNull();
+        } finally { vi.unstubAllGlobals(); }
+    });
+
     it("写真の下に、題（押すとその場で拡大）と投稿者を出す", async () => {
         render(<SpotPageClient {...base} photos={[{ id: "p1", title: "朝の凱旋門", displayName: "みなと" }] as never} />);
         const cap = screen.getByTestId("spot-carousel-caption");

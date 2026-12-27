@@ -341,7 +341,10 @@ const GRID_FIELDS = ["focalPoint", "category", "alt", "location",
     //   `likes` … 「人気」の並べ替えと、先頭の1枚の右下のいいねの数
     //   `createdAt` / `date` … 「新着」「撮影日」の並べ替え（EXIF は重いので載せない＝`date` の無い写真は撮影日の末尾）
     //   `displayName` … 先頭の1枚の「@撮った人」
-    "likes", "createdAt", "date", "displayName"] as const;
+    "likes", "createdAt", "date", "displayName",
+    // **写真の縦横の比**（`PhotoColumns` の枠と、`Thumb` の派生の選び方）。落とすと、大きさの分かる写真まで
+    // 「分からない写真」の 4:3 の枠に黒い余白つきで収まる
+    "width", "height", "aspectRatio"] as const;
 
 function pick(p: Photo, keys: readonly string[]): Photo {
     const out: Record<string, unknown> = {};

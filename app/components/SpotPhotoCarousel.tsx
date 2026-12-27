@@ -44,6 +44,13 @@ export default function SpotPhotoCarousel({ photos, locale, onOpen }: {
     const target = useRef<number | null>(null);
     const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(settle.current), []);
+    /** 写真のリンクに焦点があるまま送ったか。離れた写真のリンクは消えるので、焦点を次の写真へ渡す（続けて矢印が効く） */
+    const carryFocus = useRef(false);
+    useEffect(() => {
+        if (!carryFocus.current) return;
+        carryFocus.current = false;
+        boxRef.current?.children[shown]?.querySelector("a")?.focus({ preventScroll: true });
+    }, [shown]);
 
     const step = () => (boxRef.current?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
     const sync = useCallback(() => {
@@ -63,6 +70,7 @@ export default function SpotPhotoCarousel({ photos, locale, onOpen }: {
         const wrap = Math.abs(next - shown) > 1;
         const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
         target.current = next;
+        carryFocus.current = !!boxRef.current?.contains(document.activeElement);
         setShown(next);
         boxRef.current?.scrollTo?.({ left: next * (step() + GAP), behavior: wrap || still ? "instant" : "smooth" });
     };
@@ -115,7 +123,7 @@ export default function SpotPhotoCarousel({ photos, locale, onOpen }: {
                 <p className="m-0 min-w-0">
                     {title && (
                         <Link href={ROUTES.PHOTO(now.id)} prefetch={false} onClick={(e) => openInPlace(e, () => onOpen(now.id))}
-                              className="relative mr-3 text-accent underline underline-offset-4 decoration-accent/60 wrap-anywhere hover:text-white before:absolute before:inset-x-0 before:-inset-y-[14px] before:content-['']"
+                              className="relative mr-3 text-accent underline underline-offset-4 decoration-accent/60 wrap-anywhere hover:text-white before:absolute before:inset-x-0 before:-inset-y-[15px] before:content-['']"
                               style={{ touchAction: "manipulation" }}>{title}</Link>
                     )}
                     {now.displayName?.trim() && <span className="inline-block">{en ? "Photo: " : "写真: "}{now.displayName.trim()}</span>}
