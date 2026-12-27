@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { TripPlan } from "../../../lib/hooks/useTripPlans";
 
 /**
@@ -11,7 +11,7 @@ import TripLightCard from "../TripLightCard";
 
 const SPOTS = {
     sp_g: { slug: "ginzan-onsen", name: "銀山温泉" },
-    sp_s: { slug: "santa-claus-village", name: "サンタクロース村" },
+    sp_s: { slug: "santa-claus-village", name: "サンタクロース村", noThumb: true as const },
 };
 const BODIES: Record<string, unknown> = {
     "ginzan-onsen": { slug: "ginzan-onsen", spotId: "sp_g", name: "銀山温泉", coords: { lat: 38.58, lng: 140.53 },
@@ -48,10 +48,10 @@ describe("旅行プランの当日モード", () => {
         vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
         render(<TripLightCard plans={[plan("2026-10-10", "2026-10-11", [["sp_g"], []])]} spots={SPOTS} en={false} />);
         const card = await screen.findByTestId("trip-light");
-        expect(card.textContent).toContain("明日1日目10/10");
+        expect(card.textContent).toContain("明日1日目10月10日（土）");
         expect(screen.getByRole("link", { name: "銀山温泉" }).getAttribute("href")).toBe("/spots/ginzan-onsen");
         // Web の sunTimes.test.ts と同じ値（銀山温泉 2026-10-10）
-        expect(card.textContent).toContain("16:32–17:24");
+        expect(card.textContent).toContain("16:32〜17:24");
         expect(card.textContent).toContain("17:08");
         expect(card.textContent).toContain("秋: 滝のまわりが紅葉する。");
         expect(card.textContent).toContain("天気や、山と建物の影は含みません");
@@ -62,9 +62,9 @@ describe("旅行プランの当日モード", () => {
         vi.setSystemTime(new Date("2026-07-15T03:00:00Z"));
         render(<TripLightCard plans={[plan("2026-07-15", "2026-07-15", [["sp_s"]])]} spots={SPOTS} en={false} />);
         const card = await screen.findByTestId("trip-light");
-        expect(card.textContent).toContain("今日1日目7/15");
+        expect(card.textContent).toContain("今日1日目7月15日（水）");
         expect(card.textContent).toContain("翌00:05");
-        expect(card.textContent).toContain("21:57–（明け方まで）");
+        expect(card.textContent).toContain("21:57〜（明け方まで）");
     });
 
     it("2日前・帰ったあと・本文が読めない日は何も出さない", async () => {
@@ -102,14 +102,14 @@ describe("旅行プランの当日モード", () => {
         await waitFor(() => expect(screen.getByTestId("trip-light").textContent).toContain("今日1日目"));
     });
 
-    it("スポット名はリンクと分かる形（真鍮・下線）で、的は 44px", async () => {
+    it("写真と名前がまとめて1つのリンク。小さい写真の無い所は、写真の枠を出さない", async () => {
         vi.setSystemTime(new Date("2026-10-09T03:00:00Z"));
         render(<TripLightCard plans={[plan("2026-10-10", "2026-10-11", [["sp_g"], []])]} spots={SPOTS} en={false} />);
         const link = await screen.findByRole("link", { name: "銀山温泉" });
-        expect(link.className).toContain("text-accent");
-        expect(link.className).toContain("underline");
-        expect(link.className).toContain("py-[10px]");
-        expect(link.className).toContain("-my-[10px]");
+        expect(link.querySelector("img")?.getAttribute("src")).toBe("/images/spots/thumb/ginzan-onsen.jpg");
+        cleanup();
+        render(<TripLightCard plans={[plan("2026-10-10", "2026-10-11", [["sp_s"], []])]} spots={SPOTS} en={false} />);
+        expect((await screen.findByRole("link", { name: "サンタクロース村" })).querySelector("img")).toBeNull();
     });
 
     it("1件目が読めなければ次の観光スポットへ", async () => {

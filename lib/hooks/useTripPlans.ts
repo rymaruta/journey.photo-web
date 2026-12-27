@@ -114,7 +114,7 @@ export type TripPlans = {
     update: (planId: string, patch: Partial<Pick<TripPlan, "title" | "startDate" | "endDate" | "days">>) => Promise<boolean>;
     /** 消す */
     remove: (planId: string) => Promise<boolean>;
-    /** 直近の失敗の言い分（サーバーの文言）。成功すると消える */
+    /** 直近の失敗の言い分（サーバーの文言）。言い分が無いとき（通信が切れた）は空文字で、文は画面が決める。成功すると消える */
     error: string | null;
 };
 
@@ -174,13 +174,12 @@ export function useTripPlans(isAuthenticated: boolean, authLoading: boolean): Tr
     /**
      * 書き込みの共通部。**応答の一覧をそのまま映す**。
      * 失敗したらサーバーの言い分を `error` に置く（403 の上限・503 の混雑を
-     * 「保存に失敗しました」に潰さない）。
+     * 「できませんでした」に潰さない）。
      */
     const write = useCallback(async (
         key: string,
         path: string,
         init: RequestInit,
-        fallback: string,
     ): Promise<TripPlan[] | null> => {
         if (writing.current) return null;
         writing.current = key;
@@ -198,20 +197,21 @@ export function useTripPlans(isAuthenticated: boolean, authLoading: boolean): Tr
                         ? { ...f, plans: f.plans.map((p) => (p.planId === now.planId ? now : p)) }
                         : f));
                 }
-                setError(typeof data?.error === "string" && data.error ? data.error : fallback);
+                setError(typeof data?.error === "string" && data.error ? data.error : "");
                 return null;
             }
             if (!res.ok) {
-                setError(await readApiError(res, fallback));
+                setError(await readApiError(res, ""));
                 return null;
             }
             const list = readPlans(await res.json());
-            if (list === null) { setError(fallback); return null; }
+            if (list === null) { setError(""); return null; }
             setFetched({ token, plans: list, failed: false });
             return list;
         } catch (e) {
             log.warn("旅行プランを更新できませんでした:", e);
-            setError(e instanceof Error ? e.message : fallback);
+            // ブラウザの通信の失敗（TypeError）は英語の定型なので出さない
+            setError(e instanceof Error && !(e instanceof TypeError) ? e.message : "");
             return null;
         } finally {
             writing.current = null;
@@ -225,7 +225,7 @@ export function useTripPlans(isAuthenticated: boolean, authLoading: boolean): Tr
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ title }),
-        }, "作成に失敗しました");
+        });
         // **新しく増えた1件を返す**（応答の先頭とは限らない、とは考えない
         // ——サーバーは新しい順に積むが、増えた ID で見る方が壊れにくい）
         return list?.find((p) => !before.has(p.planId)) ?? null;
@@ -242,12 +242,12 @@ export function useTripPlans(isAuthenticated: boolean, authLoading: boolean): Tr
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(rev !== undefined ? { ...patch, rev } : patch),
-        }, "保存に失敗しました");
+        });
         return list !== null;
     }, [write, current]);
 
     const remove = useCallback(async (planId: string) => {
-        const list = await write(planId, `/user/trips/${encodeURIComponent(planId)}`, { method: "DELETE" }, "削除に失敗しました");
+        const list = await write(planId, `/user/trips/${encodeURIComponent(planId)}`, { method: "DELETE" });
         return list !== null;
     }, [write]);
 

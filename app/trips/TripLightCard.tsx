@@ -2,12 +2,16 @@
 
 import React from "react";
 import Link from "next/link";
+import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { TripPlan } from "../../lib/hooks/useTripPlans";
 import type { SpotRef } from "../../lib/data/spotLink";
 import { spotBodyUrl } from "../../lib/utils/spotUpload";
 import { spotTimeZone, todayIn } from "../../lib/utils/sunTimes";
 import { dayLightCells, lightCellText, type DayLight } from "../../lib/utils/lightCalendar";
 import { parseTripSpotBody, seasonOfMonth, tripLightCandidates } from "../../lib/utils/tripLight";
+import { ROUTES } from "../../lib/routes";
+import { spotRowThumbPath } from "../../lib/utils/spotThumbPath";
+import { tripDayText } from "../../lib/utils/tripDates";
 import SpacedParts from "@/app/components/SpacedParts";
 
 /**
@@ -22,6 +26,8 @@ type Shown = {
     planId: string;
     slug: string;
     name: string;
+    /** 小さい写真が在る */
+    thumb: boolean;
     ymd: string;
     isTomorrow: boolean;
     dayNumber: number;
@@ -85,7 +91,7 @@ export default function TripLightCard({ plans, spots, en }: { plans: readonly Tr
                         if (!body || !cells) continue;
                         const season = seasonOfMonth(Number(cand.ymd.slice(5, 7)));
                         setShown({
-                            planId: plan.planId, slug, name: body.name, ymd: cand.ymd,
+                            planId: plan.planId, slug, name: body.name, thumb: !spots[spotId]?.noThumb, ymd: cand.ymd,
                             isTomorrow: cand.isTomorrow, dayNumber: cand.dayNumber, cells,
                             guide: body.seasonalGuide.find((g) => g.season === season) ?? null,
                         });
@@ -105,44 +111,62 @@ export default function TripLightCard({ plans, spots, en }: { plans: readonly Tr
     }, [key, spots, today]);
 
     if (!shown) return null;
-    const [m, d] = [Number(shown.ymd.slice(5, 7)), Number(shown.ymd.slice(8, 10))];
     const when = shown.isTomorrow ? (en ? "Tomorrow" : "明日") : (en ? "Today" : "今日");
+    const dayName = en ? `Day ${shown.dayNumber}` : `${shown.dayNumber}日目`;
+    const date = tripDayText(shown.ymd, en);
+    // 「16:41–17:33」の線は、画面の言葉にそろえて「〜」にする（英語はそのまま）
+    const time = (cell: Parameters<typeof lightCellText>[0]) => lightCellText(cell, !en).replace(/–/g, en ? "–" : "〜");
     const rows: [string, string][] = [
-        [en ? "Sunrise" : "日の出", lightCellText(shown.cells.sunrise, !en)],
-        [en ? "Evening golden hour" : "夕方のゴールデンアワー", lightCellText(shown.cells.eveningGolden, !en)],
-        [en ? "Sunset" : "日の入り", lightCellText(shown.cells.sunset, !en)],
+        [en ? "Sunrise" : "日の出", time(shown.cells.sunrise)],
+        [en ? "Evening golden hour" : "夕方のゴールデンアワー", time(shown.cells.eveningGolden)],
+        [en ? "Sunset" : "日の入り", time(shown.cells.sunset)],
     ];
+    const note = "m-0 text-xs text-text-3 [word-break:auto-phrase]";
     return (
-        <section className="mb-4 rounded-2xl bg-surface p-4" aria-labelledby="trip-light-title" data-testid="trip-light">
-            <p className="m-0 eyebrow text-accent">
-                <SpacedParts parts={[when, en ? `Day ${shown.dayNumber}` : `${shown.dayNumber}日目`, `${m}/${d}`]} />
-            </p>
-            <h2 id="trip-light-title" className="m-0 mt-1 font-serif font-bold text-white" style={{ fontSize: "18px", lineHeight: "24px" }}>
-                {/* リンクは真鍮・下線（押せると分かる）。的は 44px——上下の余白 10px を同じだけの負の余白で
-                    打ち消すので、見た目の行（24px）と札の並びは変わらない */}
-                <Link href={`/spots/${shown.slug}`} prefetch={false}
-                      className="inline-block py-[10px] -my-[10px] text-accent underline underline-offset-4 decoration-1 hover:text-accent-strong">
-                    {shown.name}
-                </Link>
-            </h2>
-            <dl className="m-0 mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5" style={{ fontSize: "14px", lineHeight: "20px" }}>
-                {rows.map(([label, value]) => (
-                    <React.Fragment key={label}>
-                        <dt className="text-white/60">{label}</dt>
-                        <dd className="m-0 font-sans tabular-nums text-white/90">{value}</dd>
-                    </React.Fragment>
-                ))}
-            </dl>
-            {shown.guide && (
-                <p className="m-0 mt-3 text-white/85" style={{ fontSize: "14px", lineHeight: "22px" }}>
-                    <span className="text-white/60">{(SEASON[shown.guide.season] ?? SEASON.winter)[en ? 1 : 0]}: </span>
-                    {shown.guide.text}
+        <section className="mt-5 lg:mt-8 rounded-2xl bg-surface ring-1 ring-inset ring-line p-4 lg:p-5 lg:pr-8 lg:flex lg:items-center lg:gap-8" aria-labelledby="trip-light-title" data-testid="trip-light">
+            <Link href={`${ROUTES.SPOTS}/${shown.slug}`} prefetch={false} aria-labelledby="trip-light-title"
+                  className="group flex items-center gap-4 lg:gap-8 min-h-[44px] lg:flex-1 lg:min-w-0 no-underline rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                  style={{ touchAction: "manipulation" }}>
+                {shown.thumb && (
+                    // `next/image` は静的書き出しで最適化が効かない。隣の字が名前を言うので alt は空
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={spotRowThumbPath(shown.slug)} alt="" width={240} height={180} decoding="async"
+                         className="flex-none w-[96px] lg:w-[240px] aspect-[4/3] object-cover rounded-xl bg-surface-4" />
+                )}
+                <div className="flex-1 min-w-0">
+                    <p className="m-0 eyebrow text-accent">
+                        <SpacedParts parts={[when, dayName]} />
+                        {date && <span className="hidden lg:inline ml-1.5">{date}</span>}
+                    </p>
+                    <div className="mt-1 flex items-center gap-2">
+                        <h2 id="trip-light-title" className="m-0 min-w-0 font-serif font-bold text-white text-[22px] leading-[28px] wrap-anywhere [word-break:auto-phrase] group-hover:text-accent">
+                            {shown.name}
+                        </h2>
+                        <ChevronRightIcon aria-hidden="true" className="hidden lg:block flex-none text-accent" style={{ width: 16, height: 16 }} />
+                    </div>
+                    {date && <p className="m-0 mt-0.5 text-xs text-text-3 lg:hidden">{date}</p>}
+                </div>
+                <ChevronRightIcon aria-hidden="true" className="flex-none text-text-3 lg:hidden" style={{ width: 16, height: 16 }} />
+            </Link>
+            <div className="mt-3 pt-3 border-t border-line lg:mt-0 lg:pt-0 lg:border-t-0 lg:flex-none lg:max-w-[420px]">
+                <dl className="m-0 flex flex-wrap justify-between gap-y-2 lg:justify-start lg:gap-x-6">
+                    {rows.map(([label, value], i) => (
+                        <div key={label} className={i > 0 ? "pl-4 lg:pl-6 border-l border-line" : ""}>
+                            <dt className="text-xs text-text-3 whitespace-nowrap">{label}</dt>
+                            <dd className="m-0 mt-0.5 font-semibold tabular-nums text-white whitespace-nowrap text-[15px] leading-[22px] lg:text-[20px] lg:leading-[26px]">{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+                {shown.guide && (
+                    <p className="m-0 mt-2 text-[13px] leading-[18px] text-text-2 [word-break:auto-phrase]">
+                        {(SEASON[shown.guide.season] ?? SEASON.winter)[en ? 1 : 0]}: {shown.guide.text}
+                    </p>
+                )}
+                <p className={`${note} mt-2`}>
+                    {en ? "Calculated in local time. Weather and shadows from terrain are not included."
+                        : "現地時刻の計算値。天気や、山と建物の影は含みません。"}
                 </p>
-            )}
-            <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                {en ? "Calculated in local time. Weather and shadows from terrain are not included."
-                    : "現地時刻の計算値。天気や、山と建物の影は含みません。"}
-            </p>
+            </div>
         </section>
     );
 }

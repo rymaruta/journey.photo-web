@@ -237,14 +237,17 @@ export function spotLinksById(): Record<string, SpotLink> {
  * **訪問のたびに落ちるバイト**になる。
  *
  * `SpotLink` の部分型にしてあるので、`SpotLink` を渡す側はそのまま通る。
+ *
+ * `noThumb` は小さい写真が**無い**印（画面は知れないので、ビルドのときに調べる）。写真の場所は綴りから
+ * 組み立てる（`spotRowThumbPath`）。9割を超える所に写真があるので、少ない方に付けて HTML を増やさない
  */
-export type SpotRef = Pick<SpotLink, "slug" | "name">;
+export type SpotRef = Pick<SpotLink, "slug" | "name"> & { noThumb?: true };
 
-/** 旅行プランに渡す一覧。`spotId` で引ける形で、**名前と綴りだけ** */
+/** 旅行プランに渡す一覧。`spotId` で引ける形で、**名前と綴りと、小さい写真の有無だけ** */
 export function spotRefsById(): Record<string, SpotRef> {
     const out: Record<string, SpotRef> = {};
     for (const spot of visibleSpots(SPOTS)) {
-        out[spot.spotId] = { slug: spot.slug, name: spot.name };
+        out[spot.spotId] = { slug: spot.slug, name: spot.name, ...(hasSpotRowThumb(spot) ? {} : { noThumb: true as const }) };
     }
     return out;
 }
