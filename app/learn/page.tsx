@@ -40,7 +40,7 @@ function Rows({ id, eyebrow, title, items, covers }: { id: string; eyebrow: stri
                         <li key={a.id} className="border-b border-line">
                             {/* スマホは「写真｜眉と題」の下に説明と時間、PC は写真の右に全部（時間は眉の右） */}
                             <TrackedLink contentType="article" href={a.href} prefetch={false} data-testid="learn-card" style={{ touchAction: "manipulation" }}
-                                         className={`group grid h-full py-4 lg:py-5 text-sm leading-5 text-text-2 ${cover ? "grid-cols-[112px_minmax(0,1fr)] gap-x-3 lg:grid-cols-[184px_minmax(0,1fr)] lg:gap-x-5 lg:grid-rows-[auto_1fr]" : ""} ${FOCUS} focus-visible:ring-inset`}>
+                                         className={`group grid h-full py-4 lg:py-5 text-sm leading-5 text-text-2 ${cover ? "grid-cols-[112px_minmax(0,1fr)] gap-x-3 lg:grid-cols-[184px_minmax(0,1fr)] lg:gap-x-5" : ""} lg:grid-rows-[auto_1fr] ${FOCUS} focus-visible:ring-inset`}>
                                 {cover && (
                                     <span className="relative block aspect-[3/2] self-center overflow-hidden rounded-xl bg-surface-2 lg:row-span-2 lg:self-start">
                                         <Thumb photo={cover} alt={photoAltText(cover, "ja")} sizes="(min-width: 64rem) 184px, 112px" cellAspect={3 / 2} />
@@ -102,7 +102,7 @@ export default async function LearnPage() {
             <main className={LEARN_MAIN} data-testid="learn-index">
                 <Breadcrumbs crumbs={crumbs} />
                 {/* スマホの見た目は 題 → ボタン → 写真 → 説明（order）。HTML の順は 題 → 説明 → ボタン → 写真 */}
-                <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:grid-rows-[auto_1fr] lg:gap-x-14">
+                <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_min(640px,54vw)] lg:grid-rows-[auto_1fr] lg:gap-x-14">
                     <LearnHeader
                         index
                         eyebrow="撮影ガイド"
@@ -113,7 +113,7 @@ export default async function LearnPage() {
                         <div className="mt-6 lg:mt-0">
                             <p aria-hidden="true" className="m-0 eyebrow text-accent">{first.eyebrow}</p>
                             <h2 className="m-0 mt-2 font-serif text-3xl font-bold text-white [word-break:auto-phrase]">
-                                <TrackedLink contentType="article" href={first.href} prefetch={false} className={`rounded hover:underline underline-offset-4 ${FOCUS}`}>{first.title}</TrackedLink>
+                                <TrackedLink contentType="article" href={first.href} prefetch={false} className={`relative rounded hover:underline underline-offset-4 before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] ${FOCUS}`}>{first.title}</TrackedLink>
                             </h2>
                         </div>
                         <p className="m-0 mt-3 text-sm leading-5 text-text-2 max-lg:order-3 lg:mt-1.5">{first.description}</p>

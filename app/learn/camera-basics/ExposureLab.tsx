@@ -222,7 +222,7 @@ export default function ExposureLab() {
                         {/* 5秒たっても動かないときだけ出す（JavaScript が無くても出るように CSS で待つ） */}
                         <div className="lab-late">
                             <p className="m-0 mt-4 text-sm leading-5 text-text-2">数字を動かす道具を読み込めませんでした。本文と表は、このまま読めます。</p>
-                            <a href={`${ROUTES.LEARN_CAMERA_BASICS}/`} className={`${BTN_LINE} mt-3 inline-flex items-center gap-2 hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}>
+                            <a href={ROUTES.LEARN_CAMERA_BASICS} className={`${BTN_LINE} mt-3 inline-flex items-center gap-2 hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}>
                                 <ArrowPathIcon aria-hidden="true" className="h-5 w-5" />もう一度読み込む
                             </a>
                         </div>

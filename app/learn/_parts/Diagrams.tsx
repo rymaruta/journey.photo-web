@@ -99,7 +99,7 @@ function ShutterMotion() {
             <div className="mt-2 grid gap-2 sm:grid-cols-3 sm:gap-3">
                 {items.map((it) => (
                     <div key={it.t} className="grid grid-cols-[minmax(0,1fr)_96px] items-center gap-4 sm:block sm:text-center">
-                        <div className={`relative h-14 sm:h-24 ${FRAME}`}>
+                        <div className={`relative h-14 overflow-hidden sm:h-24 ${FRAME}`}>
                             {it.trail > 0 && <span className="absolute right-10 top-1/2 h-[18px] -translate-y-1/2 bg-linear-to-l from-primary/85 to-primary/0" style={{ width: it.trail }} />}
                             <span className="absolute right-[30px] top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-primary" />
                         </div>
