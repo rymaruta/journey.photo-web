@@ -23,7 +23,7 @@ const mockSignOutEverywhere = vi.hoisted(() => vi.fn());
 // ブロック一覧は別のテスト（`BlockedUsers.test.tsx`）が見る
 vi.mock("../BlockedUsers", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: mockReplace }) }));
-vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
+vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false, logout: vi.fn() }) }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 vi.mock("../../../../lib/utils/api", async (importActual) => ({
@@ -77,12 +77,11 @@ describe("すべての端末からログアウト", () => {
     });
 
     it("失敗したら理由を出し、送り出さない", async () => {
-        mockSignOutEverywhere.mockResolvedValue({ success: false, error: "ネットワークにつながりません。接続を確認してもう一度お試しください" });
+        mockSignOutEverywhere.mockResolvedValue({ success: false, failure: "network" });
         await openLoaded();
         await userEvent.click(btn());
 
-        await waitFor(() => expect(lastToast()?.[1]).toBe("error"));
-        expect(lastToast()?.[0]).toContain("ネットワーク");
+        expect(await screen.findByRole("alert")).toHaveTextContent("ログアウトできませんでした。");
         expect(mockReplace, "失敗したのにログイン画面へ送っている").not.toHaveBeenCalled();
     });
 

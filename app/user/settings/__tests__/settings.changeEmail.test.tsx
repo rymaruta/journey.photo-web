@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 /**
@@ -26,7 +26,7 @@ const mockConfirmEmailChange = vi.hoisted(() => vi.fn());
 // ブロック一覧は別のテスト（`BlockedUsers.test.tsx`）が見る
 vi.mock("../BlockedUsers", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
-vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
+vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false, logout: vi.fn() }) }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 vi.mock("../../../../lib/utils/api", async (importActual) => ({
@@ -54,6 +54,7 @@ async function openLoaded() {
 
 const newEmailBox = () => screen.getByLabelText("新しいメールアドレス");
 const sendBtn = () => screen.getByRole("button", { name: /確認コードを送る/ });
+const changeBtn = () => screen.getByRole("button", { name: "メールアドレスを変える" });
 const lastToast = () => mockShowToast.mock.calls.at(-1);
 
 /** 1段目を通して、コード入力の段まで進める */
@@ -61,7 +62,9 @@ async function reachCodeStep(addr = "new@example.com") {
     await openLoaded();
     await userEvent.type(newEmailBox(), addr);
     await userEvent.click(sendBtn());
-    return screen.findByLabelText(`${addr} に送ったコード`);
+    const box = await screen.findByLabelText("確認コード（6桁）");
+    expect(screen.getByText("コードを送った先").nextSibling, "どこに届いたか分からない").toHaveTextContent(addr);
+    return box;
 }
 
 beforeEach(() => {
@@ -80,30 +83,28 @@ describe("メールアドレスを変える", () => {
 
     it("空のうちは送れない", async () => {
         await openLoaded();
-        expect(sendBtn()).toBeDisabled();
+        expect(sendBtn()).toHaveAttribute("aria-disabled", "true");
         await userEvent.type(newEmailBox(), "new@example.com");
-        expect(sendBtn()).toBeEnabled();
+        expect(sendBtn()).not.toHaveAttribute("aria-disabled");
     });
 
     it("押すと新しいアドレスにコードを送り、コード入力の段へ進む", async () => {
         await reachCodeStep();
         expect(mockStartEmailChange).toHaveBeenCalledWith("new@example.com");
-        // **どこに届いたかを言い続ける**（欄を書き換えられても分かるように）
-        expect(screen.getByLabelText("new@example.com に送ったコード")).toBeInTheDocument();
-        expect(lastToast()?.[0]).toContain("いまのアドレスでログインできます");
+        expect(screen.getByText("コードを入れ終わるまでは、old@example.com でログインできます。")).toBeInTheDocument();
     });
 
     // **段が飛ばないこと。** 送れていないのにコードの段へ進むと、
     // 届かないコードを待つ画面で詰まる
     it("送るのに失敗したら、コードの段へ進まない", async () => {
-        mockStartEmailChange.mockResolvedValue({ success: false, error: "そのメールアドレスは使えません。別のアドレスをお試しください" });
+        mockStartEmailChange.mockResolvedValue({ success: false, failure: "taken" });
         await openLoaded();
         await userEvent.type(newEmailBox(), "taken@example.com");
         await userEvent.click(sendBtn());
 
-        await waitFor(() => expect(lastToast()?.[1]).toBe("error"));
-        expect(lastToast()?.[0]).toContain("使えません");
-        expect(screen.queryByLabelText(/に送ったコード/), "送れていないのにコードの段へ進んでいる").toBeNull();
+        expect(await screen.findByRole("alert")).toHaveTextContent("このアドレスは使えません。");
+        expect(newEmailBox()).toHaveAttribute("aria-invalid", "true");
+        expect(screen.queryByLabelText(/確認コード/), "送れていないのにコードの段へ進んでいる").toBeNull();
         // 打った内容は残す（打ち直させない）
         expect((newEmailBox() as HTMLInputElement).value).toBe("taken@example.com");
     });
@@ -113,15 +114,14 @@ describe("メールアドレスを変える", () => {
         await userEvent.type(newEmailBox(), "old@example.com");
         await userEvent.click(sendBtn());
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(lastToast()?.[0]).toContain("同じ");
+        expect(await screen.findByRole("alert")).toHaveTextContent("いまのアドレスと同じです。");
         expect(mockStartEmailChange, "送る前に断れるのに往復している").not.toHaveBeenCalled();
     });
 
     it("コードで確定すると、ログインに使うアドレスが新しい方になる", async () => {
         const code = await reachCodeStep();
         await userEvent.type(code, "123456");
-        await userEvent.click(screen.getByRole("button", { name: /メールアドレスを変更する/ }));
+        await userEvent.click(changeBtn());
 
         await waitFor(() => expect(mockConfirmEmailChange).toHaveBeenCalledWith("123456"));
         await waitFor(() => expect(lastToast()?.[1]).toBe("success"));
@@ -132,23 +132,53 @@ describe("メールアドレスを変える", () => {
     });
 
     it("コードが違えば段に留まり、理由を出す", async () => {
-        mockConfirmEmailChange.mockResolvedValue({ success: false, error: "確認コードが違います" });
+        mockConfirmEmailChange.mockResolvedValue({ success: false, failure: "code" });
         const code = await reachCodeStep();
         await userEvent.type(code, "000000");
-        await userEvent.click(screen.getByRole("button", { name: /メールアドレスを変更する/ }));
+        await userEvent.click(changeBtn());
 
-        await waitFor(() => expect(lastToast()?.[1]).toBe("error"));
-        expect(lastToast()?.[0]).toBe("確認コードが違います");
-        expect(screen.getByLabelText("new@example.com に送ったコード")).toBeInTheDocument();
+        expect(await screen.findByRole("alert")).toHaveTextContent("確認コードが違います。");
+        expect((screen.getByLabelText("確認コード（6桁）") as HTMLInputElement).value, "入れた数字が消えている").toBe("000000");
         expect(screen.getByText("old@example.com"), "確定していないのにアドレスが入れ替わっている").toBeInTheDocument();
     });
 
     // **やめる道を残す。** コードが届かない人がここで詰まると設定画面から出るしか無い
     it("やめると1段目に戻れる", async () => {
         await reachCodeStep();
-        await userEvent.click(screen.getByRole("button", { name: /やめる/ }));
+        await userEvent.click(screen.getByRole("button", { name: "別のアドレスにする" }));
         expect(await screen.findByLabelText("新しいメールアドレス")).toBeInTheDocument();
-        expect(screen.queryByLabelText(/に送ったコード/)).toBeNull();
+        expect(screen.queryByLabelText(/確認コード/)).toBeNull();
+    });
+
+    it("6桁に足りなければ、送らずに言う", async () => {
+        await userEvent.type(await reachCodeStep(), "48");
+        await userEvent.click(changeBtn());
+        expect(await screen.findByRole("alert")).toHaveTextContent("6桁の数字を入れてください。");
+        expect(mockConfirmEmailChange).not.toHaveBeenCalled();
+    });
+
+    it("送った直後の60秒は送り直せず、過ぎたら同じアドレスへ送り直せる", async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setInterval", "clearInterval"] });
+        try {
+            const code = await reachCodeStep();
+            await userEvent.type(code, "123");
+            expect(screen.queryByRole("button", { name: "コードを送り直す" })).toBeNull();
+            expect(screen.getByText(/^送り直しは\d+秒後から$/)).toBeInTheDocument();
+            await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+            await userEvent.click(screen.getByRole("button", { name: "コードを送り直す" }));
+            await waitFor(() => expect(lastToast()?.[0]).toBe("確認コードを送り直しました"));
+            expect(mockStartEmailChange.mock.calls).toEqual([["new@example.com"], ["new@example.com"]]);
+            expect((code as HTMLInputElement).value).toBe("");
+        } finally { vi.useRealTimers(); }
+    });
+
+    it("ログインが切れていたら、効かないボタンを「ログインし直す」に替える", async () => {
+        mockStartEmailChange.mockResolvedValue({ success: false, failure: "session" });
+        await openLoaded();
+        await userEvent.type(newEmailBox(), "new@example.com");
+        await userEvent.click(sendBtn());
+        expect(await screen.findByRole("button", { name: "ログインし直す" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /確認コードを送る/ })).toBeNull();
     });
 
     // **この画面はプロフィールを保存しない。**
@@ -174,7 +204,7 @@ describe("メールアドレスを変える", () => {
     it("読めなかったときは「読み込み中」のまま止まらない", async () => {
         mockGetCurrentEmail.mockResolvedValue(null);
         render(<SettingsPage />);
-        expect(await screen.findByText(/読み取れませんでした/)).toBeInTheDocument();
+        expect(await screen.findByText("読み込めませんでした")).toBeInTheDocument();
         expect(screen.queryByText(/読み込み中/)).toBeNull();
         // **それでも変更はできる**（読めないことと変えられないことは別）
         expect(screen.getByLabelText("新しいメールアドレス")).toBeInTheDocument();

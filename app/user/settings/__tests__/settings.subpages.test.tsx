@@ -10,7 +10,7 @@ import { render, screen } from "@testing-library/react";
  */
 
 const mockReplace = vi.hoisted(() => vi.fn());
-const mockUserFetch = vi.hoisted(() => vi.fn((_url: string) => new Promise(() => {})));
+const mockUserFetch = vi.hoisted(() => vi.fn<(url: string) => Promise<unknown>>(() => new Promise(() => {})));
 const mockAuth = vi.hoisted(() => ({ value: { isAuthenticated: true, loading: false, userId: "me" } as Record<string, unknown> }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: mockReplace }) }));
@@ -78,9 +78,9 @@ describe("設定の下の画面", () => {
         expect(terms.textContent).toContain("投稿できるもの、禁止事項、投稿した写真の権利");
     });
 
-    it("パスワードを変える: 主ボタンは「変える」（真鍮の塗りに墨）", async () => {
+    it("パスワードを変える: 主ボタンは「パスワードを変える」（真鍮の塗りに墨）", async () => {
         render(<pages.password />);
-        const btn = await screen.findByRole("button", { name: "変える" });
+        const btn = await screen.findByRole("button", { name: "パスワードを変える" });
         expect(btn.className).toMatch(/bg-accent-fill/);
         expect(btn.className).toMatch(/text-ink/);
     });

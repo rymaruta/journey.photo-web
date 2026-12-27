@@ -1,199 +1,165 @@
 "use client";
 
 /**
- * パスワードを変える（iOS `ChangePasswordView`・板 `ChangePassword.dc.html`・2026-11-04 に設定の下の画面へ移した）。
- *
- * 中身は設定（`/user/settings`）に1枚で並べていたものをそのまま移した。並びは iOS と同じ:
- * 明朝 30 の題 → いまのパスワード → 新しいパスワード（下に決まり）→ 「変える」（写真の無い画面の主ボタン＝真鍮の塗りに墨）。
+ * パスワードを変える（iOS `ChangePasswordView`・板 Settings 20）。
  *
  * **すべての端末からログアウト**は Web だけの口（iOS に無い）。パスワードを変えても他の端末は
  * ログインしたまま（Cognito は変更で既存のトークンを失効させない）なので、同じ画面の下に置く
  * ——「誰かに入られたかも」と思った人が来るのはここ。消す操作ではないので危ない色にしない。
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { useLocale } from "../../../i18n/context";
 import { useToast } from "../../../../lib/hooks/useToast";
 import { ROUTES } from "../../../../lib/routes";
-import {
-    changePassword,
-    PASSWORD_RULE_MESSAGE,
-    getCurrentEmail,
-    signOutEverywhere,
-} from "../../../../lib/auth/cognito";
-import { SETTINGS_CARD, SettingsRowButton, SettingsShell } from "../SettingsParts";
-import { SETTINGS_INPUT_CLASS, SETTINGS_LABEL_CLASS, SETTINGS_PRIMARY_CLASS } from "../../../components/accountFormStyles";
+import { changePassword, getCurrentEmail, signOutEverywhere } from "../../../../lib/auth/cognito";
+import { PASSWORD_RULE, passwordProblem } from "../../../../lib/auth/passwordRule";
+import { BTN_LINE } from "../../../components/buttonStyles";
+import { FORM_HELP, FORM_INPUT, FORM_LABEL, SubmitButton } from "../../../components/formParts";
+import SectionHead from "../../../components/SectionHead";
+import SendError from "../../../components/SendError";
+import { actionProblem, ReloginButton, type Problem } from "../accountProblem";
+import { SettingsShell } from "../SettingsParts";
 
 export default function ChangePasswordPage() {
     const { locale } = useLocale();
     const en = locale === "en";
-    const router = useRouter();
-    const { showToast } = useToast();
+    return (
+        <SettingsShell title={en ? "Change password" : "パスワードを変える"} section="account"
+                       lead={en ? "Set a new password for logging in." : "ログインに使うパスワードを、新しい物に変えます。"}
+                       guest={en ? "Log in to change your password." : "パスワードを変えるには、ログインが要ります。"}>
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-x-12">
+                <PasswordForm en={en} />
+                <SignOutAll en={en} />
+            </div>
+        </SettingsShell>
+    );
+}
 
-    const [curPassword, setCurPassword] = useState("");
-    const [newPassword, setNewPassword] = useState("");
-    const [changingPassword, setChangingPassword] = useState(false);
+function PasswordForm({ en }: { en: boolean }) {
+    const { showToast } = useToast();
+    const [current, setCurrent] = useState("");
+    const [next, setNext] = useState("");
+    const [busy, setBusy] = useState(false);
+    /** 欄の下に出す誤り。`rule` は決まりの文をそのまま赤くする */
+    const [wrong, setWrong] = useState<"current" | "rule" | "same" | null>(null);
+    const [problem, setProblem] = useState<Problem | null>(null);
     // パスワード管理（キーチェーン）がどのアカウントのパスワードかを知る手がかり（下の <form> の注記）
-    const [currentEmail, setCurrentEmail] = useState<string | null>(null);
-    // すべての端末からログアウト。**いまの端末も含む**ので、押した人はここもログインし直しになる（画面でそう言う）
-    const [signingOutAll, setSigningOutAll] = useState(false);
+    const [email, setEmail] = useState<string | null>(null);
+    const currentRef = useRef<HTMLInputElement | null>(null);
+    const nextRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
         let aborted = false;
-        void getCurrentEmail().then((e) => { if (!aborted) setCurrentEmail(e); });
+        void getCurrentEmail().then((e) => { if (!aborted) setEmail(e); });
         return () => { aborted = true; };
     }, []);
 
-    /**
-     * **送る前に断るのは、こちらで確かめられる条件だけ。**
-     *
-     * プールの規則は8文字以上＋英大小・数字・記号（`provision-env.js:410`）だが、
-     * **本番のプールが今もその設定かはコードからは確かめられない**——
-     * ここで規則を写して厳しく断ると、プールが通すパスワードを画面だけが
-     * 拒む側に倒れる。なので長さと空欄と「同じもの」だけ見て、残りは
-     * サーバーの `InvalidPasswordException` に言わせる。
-     */
-    const handleChangePassword = async () => {
-        if (changingPassword) return;
-        if (!curPassword || !newPassword) return;
-        if (newPassword.length < 8) {
-            showToast(PASSWORD_RULE_MESSAGE, "error");
-            return;
-        }
-        if (newPassword === curPassword) {
-            showToast(en ? "The new password is the same as the current one." : "いまのパスワードと同じです", "error");
-            return;
-        }
-        setChangingPassword(true);
-        try {
-            const result = await changePassword(curPassword, newPassword);
-            if (!result.success) {
-                showToast(result.error || (en ? "Failed to change password." : "パスワードを変更できませんでした"), "error");
-                return;
-            }
+    const fail = (w: "current" | "rule" | "same") => { setWrong(w); (w === "current" ? currentRef : nextRef).current?.focus(); };
+
+    const submit = async () => {
+        if (busy || !current || !next) return;
+        setWrong(null);
+        setProblem(null);
+        if (passwordProblem(next)) { fail("rule"); return; }
+        if (next === current) { fail("same"); return; }
+        setBusy(true);
+        const r = await changePassword(current, next);
+        setBusy(false);
+        if (r.success) {
             // **打った中身を画面に残さない。** 次に誰かがこの端末を触ったとき、
             // 入力欄に残っていると読める（`type="password"` でも devtools で見える）
-            setCurPassword("");
-            setNewPassword("");
-            // Cognito はパスワードを変えてもいまのトークンを失効させないので、
-            // ログインし直す必要は無い。**そう言わないと「他の端末はどうなる？」に
-            // 答えられない**ので、そこまで書く
-            showToast(en
-                ? "Password changed. You stay signed in on this device; other devices stay signed in until their session expires."
-                : "パスワードを変更しました。この端末はログインしたままです（他の端末は、そのセッションが切れるまでログインしたままになります）", "success");
-        } finally {
-            setChangingPassword(false);
-        }
+            setCurrent("");
+            setNext("");
+            showToast(en ? "Password changed" : "パスワードを変えました", "success");
+        } else if (r.failure === "password") fail("current");
+        else if (r.failure === "input") fail("rule");
+        else setProblem(actionProblem(r.failure, en, en ? { message: "Couldn't change your password.", note: "Press again." } : { message: "パスワードを変えられませんでした。", note: "もう一度押してください。" }));
     };
 
-    /**
-     * **パスワードを変えても他の端末は生きたまま**——Cognito はパスワードの
-     * 変更で既存のトークンを失効させない。漏れたかもしれない端末を止める
-     * 手段がサイトに1つも無かったので、その口。
-     */
-    const handleSignOutEverywhere = async () => {
-        if (signingOutAll) return;
-        setSigningOutAll(true);
-        try {
-            const result = await signOutEverywhere();
-            if (!result.success) {
-                showToast(result.error || (en ? "Failed to sign out." : "ログアウトできませんでした"), "error");
-                return;
-            }
-            showToast(en
-                ? "Signed out on all devices. Please sign in again."
-                : "すべての端末からログアウトしました。もう一度ログインしてください", "success");
-            // **ここもログアウトしている**ので、ログイン画面へ送る。
-            // 残すと「ログイン中の顔のまま、押すたびに失敗する」状態になる
-            router.replace(ROUTES.LOGIN);
-        } finally {
-            setSigningOutAll(false);
-        }
-    };
-
-    const title = en ? "Change password" : "パスワードを変える";
+    const rule = en ? "At least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol (such as !@#$%)." : PASSWORD_RULE;
+    const nextWrong = wrong === "rule" ? rule : wrong === "same" ? (en ? "That's your current password. Enter a different one." : "いまのパスワードと同じです。別のパスワードを入れてください。") : null;
     return (
-        <SettingsShell title={title} section="account"
-                       lead={en ? "Set a new password for logging in." : "ログインに使うパスワードを、新しい物に変えます。"}
-                       guest={en ? "Log in to change your password." : "パスワードを変えるには、ログインが要ります。"}>
-            {/* **パスワードの変更は <form> で送り、ユーザー名の欄も置く。**
+        <section aria-labelledby="password-new">
+            <SectionHead id="password-new" eyebrow={en ? "Password" : "パスワード"} title={en ? "Set a new password" : "新しいパスワードを決める"} />
+            {/* **<form> で送り、ユーザー名の欄も置く。**
                 iOS のパスワード管理（キーチェーン）は、フォームの送信と
                 `autocomplete="username"` の欄を手がかりに「パスワードを
                 更新しますか」と聞く。ボタンの onClick だけで送っていた頃は
                 新しいパスワードを覚えず、次のログインで古い方が入って失敗した。
                 ユーザー名の欄は見せない（`hidden` で支援技術からも外れる。読み取り専用）。 */}
-            <form
-                className="flex flex-col gap-4"
-                onSubmit={(e) => { e.preventDefault(); void handleChangePassword(); }}
-            >
-                <input
-                    type="text"
-                    name="username"
-                    autoComplete="username"
-                    value={currentEmail ?? ""}
-                    readOnly
-                    hidden
-                    aria-label={en ? "Username" : "ユーザー名"}
-                    tabIndex={-1}
-                />
-                <div>
-                    <label className={SETTINGS_LABEL_CLASS} htmlFor="settings-current-password">
-                        {en ? "Current password" : "いまのパスワード"}
-                    </label>
-                    <input
-                        id="settings-current-password"
-                        type="password"
-                        // ブラウザとパスワード管理に「いまのもの」と伝える。付けないと新しい方を保存候補にされる
-                        autoComplete="current-password"
-                        value={curPassword}
-                        onChange={(e) => setCurPassword(e.target.value)}
-                        disabled={changingPassword}
-                        className={SETTINGS_INPUT_CLASS}
-                    />
-                </div>
-                <div>
-                    <label className={SETTINGS_LABEL_CLASS} htmlFor="settings-new-password">
-                        {en ? "New password" : "新しいパスワード"}
-                    </label>
-                    <input
-                        id="settings-new-password"
-                        type="password"
-                        autoComplete="new-password"
-                        // **満たせないと進めない条件は、読み上げにも渡す**
-                        aria-describedby="settings-password-rule"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        disabled={changingPassword}
-                        className={SETTINGS_INPUT_CLASS}
-                    />
-                    {/* 板には無いが残す（iOS も同じ）——決まりを知らずに打つと、送ってから断られる */}
-                    <p id="settings-password-rule" className="mt-1.5 px-1 text-xs text-text-3 leading-relaxed">
-                        {PASSWORD_RULE_MESSAGE}
-                    </p>
-                </div>
-                <div className="pt-2">
-                    <button
-                        type="submit"
-                        // **押せるのに必ず失敗する形にしない。** 空欄のうちは押しても往復するだけ
-                        disabled={changingPassword || !curPassword || !newPassword}
-                        className={SETTINGS_PRIMARY_CLASS}
-                        style={{ touchAction: "manipulation" }}
-                    >
-                        {changingPassword && <span aria-hidden="true" className="w-4 h-4 border-2 border-ink/30 border-t-ink rounded-full animate-spin" />}
-                        {changingPassword ? (en ? "Changing…" : "変えています…") : (en ? "Change" : "変える")}
-                    </button>
-                </div>
+            <form noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+                <input type="text" name="username" autoComplete="username" value={email ?? ""} readOnly hidden aria-label={en ? "Username" : "ユーザー名"} tabIndex={-1} />
+                <label className={FORM_LABEL} htmlFor="settings-current-password">{en ? "Current password" : "いまのパスワード"}</label>
+                {/* 「いまのもの」と伝える。付けないと新しい方を保存候補にされる */}
+                <input ref={currentRef} id="settings-current-password" type="password" autoComplete="current-password"
+                       aria-invalid={wrong === "current"} aria-describedby={wrong === "current" ? "settings-current-error" : undefined}
+                       value={current} onChange={(e) => { setCurrent(e.target.value); if (wrong === "current") setWrong(null); }} disabled={busy} className={FORM_INPUT} />
+                {wrong === "current" && <SendError id="settings-current-error" className="mt-2" message={en ? "That isn't your current password.\nEnter it again." : "いまのパスワードが違います。\nもう一度入れてください。"} />}
+                <label className={`${FORM_LABEL} mt-5`} htmlFor="settings-new-password">{en ? "New password" : "新しいパスワード"}</label>
+                {/* **満たせないと進めない条件は、読み上げにも渡す** */}
+                <input ref={nextRef} id="settings-new-password" type="password" autoComplete="new-password" aria-invalid={!!nextWrong} aria-describedby="settings-password-rule"
+                       value={next} onChange={(e) => { setNext(e.target.value); if (wrong !== "current") setWrong(null); }} disabled={busy} className={FORM_INPUT} />
+                {nextWrong ? <SendError id="settings-password-rule" className="mt-2" message={nextWrong} /> : <p id="settings-password-rule" className={`${FORM_HELP} [word-break:auto-phrase]`}>{rule}</p>}
+                {problem && <SendError message={problem.message} note={problem.note} className="mt-5" />}
+                {problem?.relogin
+                    ? <ReloginButton en={en} className="mt-3 lg:w-[240px]" />
+                    // **押せるのに必ず失敗する形にしない。** 空欄のうちは押しても往復するだけ
+                    : <SubmitButton busy={busy} disabled={!current || !next} className={`${problem ? "mt-3" : "mt-6"} lg:w-[240px]`}>{en ? "Change password" : "パスワードを変える"}</SubmitButton>}
             </form>
+        </section>
+    );
+}
 
-            <div className={`${SETTINGS_CARD} mt-8`}>
-                <SettingsRowButton
-                    title={en ? "Sign out on all devices" : "すべての端末からログアウトする"}
-                    detail={en ? "Signs out everywhere, including this device. Changing your password alone doesn't log other devices out." : "この端末も含めて、すべての端末からログアウトします。パスワードを変えただけでは、ほかの端末はログインしたままです。"}
-                    onClick={() => void handleSignOutEverywhere()}
-                    busy={signingOutAll}
-                />
-            </div>
-        </SettingsShell>
+/**
+ * **パスワードを変えても他の端末は生きたまま**——Cognito はパスワードの
+ * 変更で既存のトークンを失効させない。漏れたかもしれない端末を止める口
+ */
+function SignOutAll({ en }: { en: boolean }) {
+    const router = useRouter();
+    const { showToast } = useToast();
+    const [busy, setBusy] = useState(false);
+    const [problem, setProblem] = useState<Problem | null>(null);
+
+    const signOutAll = async () => {
+        if (busy) return;
+        setBusy(true);
+        setProblem(null);
+        const r = await signOutEverywhere();
+        setBusy(false);
+        if (r.success) {
+            showToast(en ? "Logged out on all devices" : "すべての端末からログアウトしました", "success");
+            // **ここもログアウトしている**ので、ログイン画面へ送る。
+            // 残すと「ログイン中の顔のまま、押すたびに失敗する」状態になる
+            router.replace(ROUTES.LOGIN);
+            return;
+        }
+        // 欄は無いので、「入れた内容は残っています」の要る失敗（通信）も1つの文で言う
+        setProblem(r.failure === "session" || r.failure === "limit"
+            ? actionProblem(r.failure, en, { message: "" })
+            : { message: en ? "Couldn't log out.\nPress again." : "ログアウトできませんでした。\nもう一度押してください。" });
+    };
+
+    return (
+        <section aria-labelledby="password-devices" className="mt-12 lg:mt-0">
+            <SectionHead id="password-devices" eyebrow={en ? "Logged-in devices" : "ログイン中の端末"} title={en ? "Log out everywhere" : "まとめてログアウト"} />
+            <p className="m-0 text-sm text-text-2 whitespace-pre-line [word-break:auto-phrase]">
+                {en
+                    ? "This logs you out on every device, including this one.\nChanging your password alone doesn't log other devices out.\nUse this if someone else may have used your account."
+                    : "この端末も含めて、すべての端末からログアウトします。\nパスワードを変えただけでは、ほかの端末はログインしたままです。\n誰かに使われたかもしれないときに押してください。"}
+            </p>
+            {problem && <SendError message={problem.message} note={problem.note} className="mt-4" />}
+            {problem?.relogin
+                ? <ReloginButton en={en} line className="mt-3 lg:w-auto" />
+                : (
+                    <button type="button" onClick={() => void signOutAll()} disabled={busy} aria-busy={busy || undefined} style={{ touchAction: "manipulation" }}
+                            className={`${BTN_LINE} ${problem ? "mt-3" : "mt-4"} w-full lg:w-auto inline-flex items-center justify-center gap-2 transition hover:bg-white/5 disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}>
+                        {busy && <ArrowPathIcon aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />}
+                        {en ? "Log out on all devices" : "すべての端末からログアウトする"}
+                    </button>
+                )}
+        </section>
     );
 }

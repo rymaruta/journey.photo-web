@@ -53,13 +53,13 @@ export function Switch({ label, on, disabled, onToggle, testId, describedBy }: {
  * `reason` は今押せない訳（ボタンの下に出し、読み上げでも結ぶ）。`disabled` にしないのは、訳を聞けるようにし、押した人のフォーカスを失わないため。
  * **押せない間も submit は届く**ので、送る側でも確かめる
  */
-export function SubmitButton({ children, busy = false, reason, testId, className = "" }: {
-    children: React.ReactNode; busy?: boolean; reason?: string | null; testId?: string; className?: string;
+export function SubmitButton({ children, busy = false, disabled = false, reason, testId, className = "" }: {
+    children: React.ReactNode; busy?: boolean; disabled?: boolean; reason?: string | null; testId?: string; className?: string;
 }) {
     const id = useId();
     return (
         <>
-            <button type="submit" data-testid={testId} aria-disabled={busy || !!reason || undefined} aria-busy={busy || undefined} aria-describedby={reason ? id : undefined}
+            <button type="submit" data-testid={testId} aria-disabled={busy || disabled || !!reason || undefined} aria-busy={busy || undefined} aria-describedby={reason ? id : undefined}
                     className={`${BTN_FILL} flex w-full items-center justify-center gap-2 bg-accent-fill text-ink transition hover:brightness-110 active:scale-[0.98] aria-disabled:opacity-50 aria-disabled:cursor-default aria-disabled:hover:brightness-100 aria-disabled:active:scale-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${className}`}>
                 {busy && <ArrowPathIcon aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" />}
                 {children}
