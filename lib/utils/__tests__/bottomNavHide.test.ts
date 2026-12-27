@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { nextBarHidden, hidesBarOnScroll, BAR_SHOW_TOP } from "@/app/components/BottomNav";
-import { shortPlaceLine } from "@/lib/utils/metaPlace";
+import { placeNameAndRegion } from "@/lib/utils/metaPlace";
 
 // 2026-11-15（札 journey.photo-ios#625）: 写真の頁（スマホ）は、下へ送ると下の帯を隠し、上へ戻すと出す
 describe("下の帯を送ると隠す", () => {
@@ -25,18 +25,17 @@ describe("下の帯を送ると隠す", () => {
     });
 });
 
-describe("写真の裾の撮影地の1行", () => {
-    it("名前と市区町村だけ（住所の全文・国は出さない）", () => {
-        expect(shortPlaceLine("国営昭和記念公園, 立川市, 東京, 日本")).toBe("国営昭和記念公園、立川市");
-        expect(shortPlaceLine("ひろめ市場, 追手筋, 追手筋一丁目, 廿代町, 高知市, 高知県, 780-8571, 日本")).toBe("ひろめ市場、高知市");
-        expect(shortPlaceLine("香川県 観音寺市 高屋神社")).toBe("高屋神社、観音寺市");
+describe("写真の頁の撮影地（名前と、県と市）", () => {
+    const line = (v?: string) => { const { name, region } = placeNameAndRegion(v); return [name, region]; };
+    it("名前と、県、市の順。住所の全文と国は出さない", () => {
+        expect(line("国営昭和記念公園, 立川市, 東京, 日本")).toEqual(["国営昭和記念公園", "立川市"]);
+        expect(line("ひろめ市場, 追手筋, 追手筋一丁目, 廿代町, 高知市, 高知県, 780-8571, 日本")).toEqual(["ひろめ市場", "高知県 高知市"]);
+        expect(line("香川県 観音寺市 高屋神社")).toEqual(["高屋神社", "香川県 観音寺市"]);
     });
-    it("切れない名前はそのまま・空は空", () => {
-        expect(shortPlaceLine("山中湖")).toBe("山中湖");
-        expect(shortPlaceLine("")).toBe("");
-        expect(shortPlaceLine(undefined)).toBe("");
-    });
-    it("中黒を使わない", () => {
-        expect(shortPlaceLine("国営昭和記念公園, 立川市, 東京, 日本")).not.toMatch(/[·・]/);
+    it("切れない名前はそのまま、空は空。中黒を使わない", () => {
+        expect(line("山中湖")).toEqual(["山中湖", ""]);
+        expect(line("")).toEqual(["", ""]);
+        expect(line(undefined)).toEqual(["", ""]);
+        expect(line("国営昭和記念公園, 立川市, 東京, 日本").join("")).not.toMatch(/[·・]/);
     });
 });

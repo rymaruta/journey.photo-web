@@ -25,7 +25,7 @@ import { visibleSpots, isPublished } from "../utils/spotGuide";
 import { spotCoverImage, spotCoverSize } from "./spotImages";
 import { spotThumbSrc, spotThumbExists } from "./spotThumbs";
 import { COUNTRY_SHARD_KEYS } from "./spotFeedShards";
-import { REGIONS, prefectureByName, OVERSEAS_SLUG, OVERSEAS_NAME, type RegionName } from "./prefectures";
+import { REGIONS, PREFECTURES, prefectureByName, OVERSEAS_SLUG, OVERSEAS_NAME, type RegionName } from "./prefectures";
 import { appItunes, siteConfig, generateItemListStructuredData, generateBreadcrumbStructuredData, pageRobots, shareOgImage, shareImageUrl } from "../utils/seo";
 import { ROUTES } from "../routes";
 import { titleWidth } from "../utils/titleWidth";
@@ -162,6 +162,10 @@ export type TopicCard = {
      * 「〈国〉 〈種類〉」で来た人に、一覧のまま撮り方の要点まで読めるようにする
      */
     tip?: string;
+    /** 季節の案内の文（台帳の `seasonalGuide`）。季節・紅葉などの見どころの頁だけに入れる（`seasonNote`） */
+    season?: string;
+    /** 名前の下の行。無ければ `region`。場所が題や区切りで分かる頁は、その分を省くか種類にする */
+    sub?: string;
     /**
      * 代表写真（`spotCoverImage`＝スポットの頁と同じ判断）。**サムネが在ればサムネ**
      * （短い辺 240px・`spotThumbs.ts`）。`credit` は表示が条件のとき（CC BY 系）の文字
@@ -184,6 +188,22 @@ export type TopicLink = {
     flag?: string;
 };
 
+type Label = { ja: string; en: string };
+
+/** 関連する切り口の1区画 */
+export type RelatedGroup = {
+    heading: string; headingEn: string; links: TopicLink[];
+    /** 見出しの上の小さい語（「県」「種類」） */
+    eyebrow?: Label;
+    /** 頁の頭（導入文のそば）に置く区画 */
+    head?: "side" | "below";
+    /** 区画の字のボタン（「秋の観光スポットをすべて見る 2,414か所」） */
+    more?: TopicLink & { text: Label };
+};
+
+/** 札の並びの区切り（県ごと・国ごと・地方ごと）。`count` 件ずつ `cards` の先頭から取る */
+export type TopicGroup = { key: string; name: string; nameEn: string; count: number };
+
 /** 頁の中身（`SpotTopicPage` が描く） */
 export type TopicView = {
     path: string;
@@ -197,7 +217,20 @@ export type TopicView = {
     crumbs: Array<{ name: string; nameEn: string; href: string }>;
     cards: TopicCard[];
     /** 関連する切り口（見出しごと） */
-    related: Array<{ heading: string; headingEn: string; links: TopicLink[] }>;
+    related: RelatedGroup[];
+    /**
+     * 画面の導入文（1文ずつ）。持つ頁は、長い `intro` を札の後ろの「この一覧について」に置く（`about`）。
+     * 🔴 `intro` は説明（`description`）の元なので、画面の都合で変えない
+     */
+    lead?: string[];
+    /** 「この一覧について」の文（`intro` の数え方を画面の言葉に揃えたもの） */
+    about?: string;
+    /** 札に添える一文の頭の語（「秋」「撮り方」） */
+    noteLabel?: Label;
+    /** 札の並びの区切り。無ければ区切らない */
+    groups?: TopicGroup[];
+    /** 区切りの目次の題（「県から選ぶ」）と、戻る字（「県の一覧に戻る」） */
+    groupHead?: { title: Label; back: Label };
     /** 説明（`description`）に足す事実（導入文の後ろ・数えた件数だけ） */
     descriptionExtra?: string;
     /**
@@ -208,7 +241,11 @@ export type TopicView = {
     /** 頁ごとに組んだ説明。無ければ導入文＋`descriptionExtra`（`topicDescription`）。テーマの頁だけが持つ（`themeDescription`） */
     description?: string;
     /** その地域の撮影スポットの一覧の頁（国・県）へのリンク。導入文のすぐ下に出す（テーマの頁・#527） */
-    placeLink?: TopicLink;
+    placeLink?: TopicLink & { text?: Label };
+    /** 関連の区画の後ろに置く字のボタン（市区町村の頁 → 県の一覧） */
+    tailLink?: TopicLink;
+    /** 海外の頁のテーマを種類ごとにまとめたもの（リンクは `related` と同じ） */
+    themeGroups?: Array<{ name: string; nameEn: string; links: TopicLink[] }>;
     /** OGP の画像（**元の大きさ**の代表写真・サムネではない）。クライアントへは渡さない */
     ogImage?: { src: string; alt: string; width?: number; height?: number };
     /** 検索に出すか（件数の線。国は `MIN_INDEXABLE_COUNTRY` 件以上）。頁の robots とサイトマップは、さらに `spotListIndexable` を通す */
@@ -631,6 +668,57 @@ export function topicCards(spots: readonly Spot[]): TopicCard[] {
     const cards = spots.map(toTopicCard);
     return [...cards.filter((c) => c.cover), ...cards.filter((c) => !c.cover)];
 }
+
+/** 季節の案内の文。**年の入った文は外す**（「2019年は…」のような、古くなる事実を一覧に広げない） */
+export function seasonNote(s: Spot, season: SpotSeason): string | undefined {
+    const text = (s.seasonalGuide ?? []).filter((g) => g?.season === season).map((g) => g.text?.trim() ?? "").join("");
+    return text.split(/(?<=。)/).filter((x) => !/\d{4}年/.test(x)).join("").trim() || undefined;
+}
+/** 札に季節の一文を添える */
+function withSeason(cards: readonly TopicCard[], spots: readonly Spot[], season: SpotSeason): TopicCard[] {
+    const bySlug = new Map(spots.map((s) => [s.slug, s]));
+    return cards.map((c) => {
+        const note = seasonNote(bySlug.get(c.slug)!, season);
+        return note ? { ...c, season: note } : c;
+    });
+}
+
+/** 3桁ごとの区切り（言葉の設定に左右されない） */
+const num = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
+/** 「この一覧について」の文。数え方は「か所」、場所は「観光スポット」に揃える */
+function aboutText(intro: string, total: number): string {
+    return intro.replaceAll("全件に", `${num(total)}か所すべてに`)
+        .replace(/(\d+)件/g, (_, k: string) => `${num(Number(k))}か所`)
+        .replace(/(?<!観光)スポット(?=を|は|が)/g, "観光スポット");
+}
+
+/** 札を区切りごとに並べ直す（区切りの中は写真のある所が先のまま） */
+function grouped(cards: readonly TopicCard[], spots: readonly Spot[], keyOf: (s: Spot) => string, order: ReadonlyArray<Omit<TopicGroup, "count">>): { cards: TopicCard[]; groups: TopicGroup[] } {
+    const bySlug = new Map(spots.map((s) => [s.slug, s]));
+    const buckets = new Map<string, TopicCard[]>();
+    for (const c of cards) {
+        const k = keyOf(bySlug.get(c.slug)!);
+        const list = buckets.get(k);
+        if (list) list.push(c); else buckets.set(k, [c]);
+    }
+    const known = order.filter((g) => buckets.has(g.key));
+    // 表に無い区切りの行も落とさない
+    const rest = [...buckets.keys()].filter((k) => !known.some((g) => g.key === k)).map((k) => ({ key: k, name: "そのほか", nameEn: "Other" }));
+    const groups = [...known, ...rest].map((g) => ({ ...g, count: buckets.get(g.key)!.length }));
+    return { cards: groups.flatMap((g) => buckets.get(g.key)!), groups };
+}
+
+const cityOf = (s: Spot) => s.region?.city?.trim() ?? "";
+/** 海外の場所の行。市だけ（無ければ州や県）。「3区」のように区しか無い所は、街の名前を持つ県の欄 */
+export function foreignPlace(s: Spot): string {
+    const city = cityOf(s);
+    return city && !/^第?\d+区$/.test(city) ? city : s.region?.prefecture?.trim() || city;
+}
+/** 札の名前の下の行を替える */
+const withSub = (cards: readonly TopicCard[], spots: readonly Spot[], sub: (s: Spot) => string): TopicCard[] => {
+    const bySlug = new Map(spots.map((s) => [s.slug, s]));
+    return cards.map((c) => ({ ...c, sub: sub(bySlug.get(c.slug)!) }));
+};
 
 /**
  * OGP の画像の1枚（**サイトに置いた代表写真**・横 960px。サムネの 240px ではない）。寸法つき。
@@ -1077,6 +1165,7 @@ const OVERSEAS_CRUMB = () => ({ name: OVERSEAS_NAME, nameEn: "Outside Japan", hr
 export function overseasView(spots: readonly Spot[] = SPOTS): TopicView {
     const countries = countryTopics(spots);
     const total = countries.reduce((n, c) => n + c.spots.length, 0);
+    const themes = themeTopics(spots).filter((t) => t.place.kind === "country");
     const top = countries.slice(0, 3).map((c) => `${c.name}${c.spots.length}件`).join("、");
     return {
         path: ROUTES.SPOT_AREA(OVERSEAS_SLUG),
@@ -1089,11 +1178,13 @@ export function overseasView(spots: readonly Spot[] = SPOTS): TopicView {
         cards: [],
         related: [
             { heading: "国と地域で探す", headingEn: "By country or region", links: countries.map(countryLink) },
-            {
-                heading: "海外のテーマ", headingEn: "Themes outside Japan",
-                links: themeTopics(spots).filter((t) => t.place.kind === "country").map(themeLink),
-            },
+            { heading: "海外のテーマ", headingEn: "Themes outside Japan", links: themes.map(themeLink) },
         ].filter((g) => g.links.length > 0),
+        lead: total > 0 ? [`海外の観光スポット${num(total)}件を、${countries.length}の国と地域に分けています。`, `多いのは${top}です。`] : [],
+        themeGroups: [...new Set(themes.map((t) => t.categorySlug))].map((slug) => {
+            const list = themes.filter((t) => t.categorySlug === slug);
+            return { name: list[0].category, nameEn: categoryEn(slug), links: list.map(themeLink) };
+        }),
         indexable: true,
         members: countries.flatMap((c) => c.spots),
         descriptionExtra: timeGuideNote(countries.flatMap((c) => c.spots)),
@@ -1114,10 +1205,10 @@ export function countryView(code: string, spots: readonly Spot[] = SPOTS): Topic
         headingEn: countryHeadingEn(t),
         intro: countryIntro(t, cards),
         crumbs: [OVERSEAS_CRUMB()],
-        cards,
+        cards: withSub(cards, t.spots, foreignPlace),
         related: [
-            { heading: `${t.name}のテーマ`, headingEn: `Themes in ${countryEn(code)}`, links: themes.map(themeLink) },
-            { heading: "ほかの国と地域", headingEn: "Other countries and regions", links: countryTopics(spots).filter((c) => c.code !== code).slice(0, 12).map(countryLink) },
+            { head: "below" as const, heading: `${t.name}のテーマ`, headingEn: `Themes in ${countryEn(code)}`, links: themes.map(themeLink) },
+            { eyebrow: { ja: "海外", en: "Outside Japan" }, heading: "ほかの国と地域", headingEn: "Other countries and regions", links: countryTopics(spots).filter((c) => c.code !== code).slice(0, 12).map(countryLink) },
         ].filter((g) => g.links.length > 0),
         indexable: t.spots.length >= MIN_INDEXABLE_COUNTRY,
         members: t.spots,
@@ -1150,12 +1241,17 @@ export function themeView(categorySlug: string, place: string, spots: readonly S
         heading: themeHeading(t),
         headingEn: themeHeadingEn(t),
         intro: themeIntro(t, cards),
+        lead: [`${t.place.name}の${t.category}${num(t.spots.length)}か所です。`, ...(cards.length > 0 && cards.every((c) => c.tip) ? ["撮り方のこつを添えています。"] : [])],
+        about: aboutText(themeIntro(t, cards), t.spots.length),
+        noteLabel: { ja: "撮り方", en: "撮り方" },
         crumbs: parent,
-        cards,
+        // 場所は題にあるので、県の頁は市区町村だけ、国の頁は街だけにする
+        cards: t.place.kind === "prefecture" ? withSub(cards, t.spots, cityOf) : t.place.kind === "country" ? withSub(cards, t.spots, foreignPlace) : cards,
         related: [
-            { heading: `${t.place.name}のほかのテーマ`, headingEn: `Other themes in ${placeEn(t.place)}`, links: samePlace.map(themeLink) },
-            { heading: `ほかの地域の${t.category}`, headingEn: `${categoryEn(t.categorySlug)} in other areas`, links: sameCategory.map(themeLink) },
+            { eyebrow: { ja: "テーマ", en: "Theme" }, heading: `${t.place.name}のほかのテーマ`, headingEn: `Other themes in ${placeEn(t.place)}`, links: samePlace.map(themeLink) },
+            { eyebrow: { ja: "地域", en: "Area" }, heading: `ほかの地域の${t.category}`, headingEn: `${categoryEn(t.categorySlug)} in other areas`, links: sameCategory.map(themeLink) },
             {
+                eyebrow: { ja: "季節", en: "Season" },
                 heading: `季節で探す（${t.category}）`, headingEn: `${categoryEn(t.categorySlug)} by season`,
                 links: seasonThemeTopics(spots).filter((x) => x.categorySlug === t.categorySlug).map(seasonThemeLink),
             },
@@ -1170,6 +1266,12 @@ export function themeView(categorySlug: string, place: string, spots: readonly S
     };
 }
 
+/** 県の観光スポットの一覧へのリンク */
+function prefectureLink(name: string, nameEn: string, areaSlug: string, spots: readonly Spot[]): TopicLink {
+    const k = topicSpots(spots).filter((s) => isJapan(s) && s.region?.prefecture === name).length;
+    return { ...link(ROUTES.SPOT_AREA(areaSlug), `${name}の観光スポット`, k), labelEn: `Photo spots in ${nameEn}` };
+}
+
 /** テーマの頁から、その国・県の撮影スポットの一覧へ（地方には一覧の頁が無いので無し） */
 function themePlaceLink(t: ThemeTopic, spots: readonly Spot[]): TopicLink | undefined {
     if (t.place.kind === "country") {
@@ -1177,9 +1279,7 @@ function themePlaceLink(t: ThemeTopic, spots: readonly Spot[]): TopicLink | unde
         return c ? { ...link(ROUTES.SPOT_COUNTRY(c.code), countryHeading(c), c.spots.length), labelEn: countryHeadingEn(c) } : undefined;
     }
     if (t.place.kind === "prefecture") {
-        const name = t.place.name;
-        const k = topicSpots(spots).filter((s) => isJapan(s) && s.region?.prefecture === name).length;
-        return { ...link(ROUTES.SPOT_AREA(t.place.areaSlug), `${name}の観光スポット`, k), labelEn: `Photo spots in ${placeEn(t.place)}` };
+        return prefectureLink(t.place.name, placeEn(t.place), t.place.areaSlug, spots);
     }
     return undefined;
 }
@@ -1222,6 +1322,13 @@ function seasonTopCards(t: SeasonTopic, subs: readonly SeasonTopic[]): TopicCard
     return order.filter((s) => keep.has(s.spotId)).map((s) => cards.get(s.spotId)!);
 }
 
+/** 区切りの目次の題と、区切りの右の「一覧に戻る」 */
+const GROUP_HEAD = {
+    prefecture: { title: { ja: "県から選ぶ", en: "Choose a prefecture" }, back: { ja: "県の一覧に戻る", en: "Back to prefectures" } },
+    country: { title: { ja: "国と地域から選ぶ", en: "Choose a country or region" }, back: { ja: "国の一覧に戻る", en: "Back to countries" } },
+    region: { title: { ja: "地方から選ぶ", en: "Choose a region" }, back: { ja: "地方の一覧に戻る", en: "Back to regions" } },
+} as const;
+
 export function seasonView(season: string, area: string | null, spots: readonly Spot[] = SPOTS): TopicView | null {
     const all = seasonTopics(spots);
     const t = all.find((x) => x.season === season && x.area === area);
@@ -1230,21 +1337,41 @@ export function seasonView(season: string, area: string | null, spots: readonly 
     const subs = all.filter((x) => x.season === t.season && x.area !== null);
     const cards = t.area ? topicCards(t.spots) : seasonTopCards(t, subs);
     const otherSeasons = all.filter((x) => x.season !== t.season && x.area === t.area);
+    const n = t.spots.length;
+    const lead = !t.area
+        ? [cards.length < n ? `国内外${num(n)}か所のうち${cards.length}か所を載せています。` : `国内外の${num(n)}か所を載せています。`, ...(cards.length < n ? ["ほかは地方別のページにあります。"] : [])]
+        : [];
+    // 地方の頁は県ごと、海外の頁は国ごとに区切る（県が1つの北海道は区切らない）
+    const overseas = t.area === OVERSEAS_SLUG;
+    const withNote = withSeason(cards, t.spots, t.season);
+    const g = !t.area ? null : overseas
+        ? grouped(withSub(withNote, t.spots, foreignPlace), t.spots, (s) => countryCode(s.region?.country) ?? "other",
+            countryTopics(spots).map((c) => ({ key: c.code, name: c.name, nameEn: countryEn(c.code) })))
+        : grouped(withSub(withNote, t.spots, cityOf), t.spots, (s) => prefectureByName(s.region?.prefecture)?.slug ?? "other",
+            PREFECTURES.map((p) => ({ key: p.slug, name: p.name, nameEn: p.nameEn })));
+    const split = g && g.groups.length > 1 ? g : null;
+    if (t.area) lead.push(split ? `${num(n)}か所を、${overseas ? "国" : "県"}ごとに並べています。` : `${num(n)}か所です。`);
     return {
         path: seasonPath(t),
         heading: seasonHeading(t),
         headingEn: seasonHeadingEn(t),
         intro: seasonIntro(t, cards),
+        lead,
+        about: aboutText(seasonIntro(t, cards), n),
+        noteLabel: { ja: SEASON_JA[t.season], en: SEASON_JA[t.season] },
         crumbs: t.area ? [{ name: seasonHeading(top), nameEn: seasonHeadingEn(top), href: seasonPath(top) }] : [],
-        cards,
+        cards: g ? g.cards : withNote,
+        ...(split ? { groups: split.groups, groupHead: overseas ? GROUP_HEAD.country : GROUP_HEAD.prefecture } : {}),
         related: [
             {
+                eyebrow: { ja: "地方", en: "Region" }, ...(t.area ? {} : { head: "side" as const }),
                 heading: t.area ? `ほかの地方の${SEASON_JA[t.season]}` : "地方で探す",
                 headingEn: t.area ? `${SEASON_EN[t.season]} in other regions` : "By region",
                 links: subs.filter((x) => x !== t).map(seasonLink),
             },
-            { heading: "ほかの季節", headingEn: "Other seasons", links: otherSeasons.map(seasonLink) },
+            { eyebrow: { ja: "季節", en: "Season" }, heading: "ほかの季節", headingEn: "Other seasons", links: otherSeasons.map(seasonLink) },
             {
+                eyebrow: { ja: "種類", en: "Type" },
                 heading: `${SEASON_JA[t.season]}の観光スポットを種類で探す`, headingEn: `${SEASON_EN[t.season]} by type`,
                 links: t.area ? [] : seasonThemeTopics(spots).filter((x) => x.season === t.season).map(seasonThemeLink),
             },
@@ -1384,12 +1511,16 @@ export function cityView(prefSlug: string, city: string, spots: readonly Spot[] 
         heading: cityHeading(t),
         headingEn: cityHeadingEn(t),
         intro: cityIntro(t, cards),
+        lead: [aboutText(cityIntro(t, cards), t.spots.length)],
         crumbs: [{ name: t.prefName, nameEn: t.prefNameEn, href: ROUTES.SPOT_AREA(t.prefSlug) }],
-        cards,
+        // 場所は題にあるので、名前の下は種類にする
+        cards: withSub(cards, t.spots, (s) => s.category ?? ""),
+        // 見出しに県の名前があるので、チップは市区町村と種類だけにする
         related: [
-            { heading: `${t.prefName}のほかの市区町村`, headingEn: `Other cities in ${t.prefNameEn}`, links: sameRegion.map(cityLink) },
-            { heading: `${t.prefName}のテーマ`, headingEn: `Themes in ${t.prefNameEn}`, links: themes.map(themeLink) },
+            { eyebrow: { ja: "市区町村", en: "City" }, heading: `${t.prefName}のほかの市区町村`, headingEn: `Other cities in ${t.prefNameEn}`, links: sameRegion.map((x) => ({ ...cityLink(x), label: x.city, labelEn: x.city })) },
+            { eyebrow: { ja: "テーマ", en: "Theme" }, heading: `${t.prefName}のテーマ`, headingEn: `Themes in ${t.prefNameEn}`, links: themes.map((x) => ({ ...themeLink(x), label: x.category, labelEn: categoryEn(x.categorySlug) })) },
         ].filter((g) => g.links.length > 0),
+        tailLink: prefectureLink(t.prefName, t.prefNameEn, t.prefSlug, spots),
         indexable: true,
         members: t.spots,
         descriptionExtra: timeGuideNote(t.spots),
@@ -1404,6 +1535,9 @@ export function seasonThemeView(season: string, categorySlug: string, spots: rea
     if (!t) return null;
     const cards = topicCards(t.spots);
     const top = seasonTopics(spots).find((x) => x.season === t.season && x.area === null);
+    const g = grouped(withSeason(cards, t.spots, t.season), t.spots, (s) => { const r = regionOf(s); return r ? REGION_SLUGS[r] : OVERSEAS_SLUG; },
+        [...REGIONS.map((r) => ({ key: REGION_SLUGS[r], name: REGION_LABEL[r], nameEn: REGION_EN[r] })), { key: OVERSEAS_SLUG, name: OVERSEAS_NAME, nameEn: "Outside Japan" }]);
+    const split = g.groups.length > 1;
     return {
         path: seasonThemePath(t),
         // 2026-11-24（#701）: 県・テーマの頁と同じく、検索の題に「写真と」と名所の名前を入れる（画面の見出しは今のまま）
@@ -1411,11 +1545,15 @@ export function seasonThemeView(season: string, categorySlug: string, spots: rea
         heading: seasonThemeHeading(t),
         headingEn: seasonThemeHeadingEn(t),
         intro: seasonThemeIntro(t, cards),
+        lead: [`${num(t.spots.length)}か所${split ? "を、地方ごとに並べています。" : "です。"}`],
+        about: aboutText(seasonThemeIntro(t, cards), t.spots.length),
+        noteLabel: { ja: SEASON_JA[t.season], en: SEASON_JA[t.season] },
         crumbs: top ? [{ name: seasonHeading(top), nameEn: seasonHeadingEn(top), href: seasonPath(top) }] : [],
-        cards,
+        cards: g.cards,
+        ...(split ? { groups: g.groups, groupHead: GROUP_HEAD.region } : {}),
         related: [
-            { heading: `${SEASON_JA[t.season]}のほかの種類`, headingEn: `Other types in ${SEASON_EN[t.season]}`, links: all.filter((x) => x.season === t.season && x !== t).map(seasonThemeLink) },
-            { heading: `ほかの季節の${t.category}`, headingEn: `${categoryEn(t.categorySlug)} in other seasons`, links: all.filter((x) => x.categorySlug === t.categorySlug && x !== t).map(seasonThemeLink) },
+            { eyebrow: { ja: "種類", en: "Type" }, heading: `${SEASON_JA[t.season]}のほかの種類`, headingEn: `Other types in ${SEASON_EN[t.season]}`, links: all.filter((x) => x.season === t.season && x !== t).map(seasonThemeLink) },
+            { eyebrow: { ja: "季節", en: "Season" }, heading: `ほかの季節の${t.category}`, headingEn: `${categoryEn(t.categorySlug)} in other seasons`, links: all.filter((x) => x.categorySlug === t.categorySlug && x !== t).map(seasonThemeLink) },
         ].filter((g) => g.links.length > 0),
         indexable: true,
         members: t.spots,
@@ -1490,34 +1628,49 @@ export function featureView(feature: FeatureKey, place: string | null, spots: re
     const prefsInRegion = t.place?.kind === "region"
         ? subs.filter((x) => x.place!.kind === "prefecture" && (x.place as { region: string }).region === t.place!.region) : [];
     const lk = (x: FeatureTopic) => featureLink(feature, x);
+    const n = t.spots.length;
+    const pref = t.place?.kind === "prefecture";
+    const withNote = withSeason(cards, t.spots, def.season);
     return {
         path: featurePath(feature, t),
         heading: featureHeading(feature, t),
         headingEn: featureHeadingEn(feature, t),
         intro: featureIntro(feature, t, cards),
+        lead: [
+            t.place ? `${t.place.name}の${num(n)}か所です。` : cards.length < n ? `全国${num(n)}か所のうち${cards.length}か所を載せています。` : `全国の${num(n)}か所を載せています。`,
+            def.peakNote,
+        ],
+        about: aboutText(featureIntro(feature, t, cards), n),
+        noteLabel: { ja: sj, en: sj },
         crumbs: t.place ? [{ name: `${def.noun}の観光スポット`, nameEn: def.headEn, href: featurePath(feature, hub) }] : [],
-        cards,
-        related: [
-            { heading: "地方で探す", headingEn: "By region", links: t.place ? [] : subs.filter((x) => x.place!.kind === "region").map(lk) },
-            { heading: "県で探す", headingEn: "By prefecture", links: t.place ? prefsInRegion.map(lk) : subs.filter((x) => x.place!.kind === "prefecture").map(lk) },
+        cards: pref ? withSub(withNote, t.spots, cityOf) : withNote,
+        ...(t.place ? { placeLink: { ...lk(hub), label: `全国の${def.noun}の観光スポット`, labelEn: `${def.headEn} in Japan`,
+            text: { ja: `全国の${def.noun}の観光スポットを見る`, en: `${def.headEn} in Japan` } } } : {}),
+        related: ([
+            { eyebrow: { ja: "地方", en: "Region" }, head: "side" as const, heading: "地方で探す", headingEn: "By region", links: t.place ? [] : subs.filter((x) => x.place!.kind === "region").map(lk) },
+            { eyebrow: { ja: "県", en: "Prefecture" }, heading: "県で探す", headingEn: "By prefecture", links: t.place ? prefsInRegion.map(lk) : subs.filter((x) => x.place!.kind === "prefecture").map(lk) },
             {
+                eyebrow: { ja: "地方と県", en: "Area" },
                 heading: `ほかの地方と県の${def.noun}`, headingEn: "Other areas",
                 links: t.place ? subs.filter((x) => x !== t && !prefsInRegion.includes(x)).slice(0, 12).map(lk) : [],
             },
-            { heading: `${sj}の観光スポット`, headingEn: `${se} photo spots`, links: seasonTop ? [seasonLink(seasonTop)] : [] },
             {
+                eyebrow: { ja: "種類", en: "Type" },
+                // 季節の全体の頁へは、チップ1つの区画にせず、この区画の字のボタンで行く
+                ...(seasonTop ? { more: { ...seasonLink(seasonTop), text: { ja: `${sj}の観光スポットをすべて見る`, en: `All ${se.toLowerCase()} photo spots` } } } : {}),
                 heading: `${sj}の観光スポットを種類で探す`, headingEn: `${se} by type`,
                 links: seasonThemeTopics(spots).filter((x) => x.season === def.season).map(seasonThemeLink),
             },
             // ほかの見どころ（桜・紅葉・雪景色の行き来）。まとめの頁だけ
             {
+                eyebrow: { ja: "見どころ", en: "Highlights" },
                 heading: "ほかの季節の見どころ", headingEn: "Other seasonal highlights",
                 links: t.place ? [] : FEATURE_KEYS.filter((k) => k !== feature).flatMap((k) => {
                     const h = featureTopics(k, spots).find((x) => x.place === null);
                     return h ? [featureLink(k, h)] : [];
                 }),
             },
-        ].filter((g) => g.links.length > 0),
+        ] satisfies RelatedGroup[]).filter((g: RelatedGroup) => g.links.length > 0 || !!g.more),
         indexable: true,
         members: t.spots,
         // 題・説明は「紅葉 見頃」「〇〇 紅葉 名所」に合わせて頁ごとに組む（2026-11-18・`featureTitle`）
@@ -1569,7 +1722,7 @@ export function firstSpotOgImage(
  *
  * 切り口の頁（国・テーマ・季節）はパンくずと `ItemList` と代表写真の OGP を持っていたのに、
  * 一番数の多い入口の県の頁（47頁）だけ、どれも無かった（実ビルドで数えた）。
- * 並びは**画面と同じ**（`spotIndexItemsForArea` ＝ `visibleSpotsInArea` の順）。
+ * 並びは**画面と同じ**（写真のある所が先・`topicCards`。県の頁は写真の無い所を後ろの行にまとめる）。
  * 画像は切り口の頁と同じ判断（写真のある先頭の行の、元の大きさの代表写真）
  */
 export function areaStructuredData(area: { slug: string; name: string }, spots: readonly Spot[]) {
@@ -1581,9 +1734,10 @@ export function areaStructuredData(area: { slug: string; name: string }, spots: 
         { name: "観光スポット", url: abs(ROUTES.SPOTS) },
         { name: area.name, url: abs(path) },
     ]);
-    const items = spots.map((s) => ({ name: s.name, url: abs(`${ROUTES.SPOTS}/${s.slug}`) }));
+    const cards = topicCards(spots);
+    const items = cards.map((c) => ({ name: c.name, url: abs(`${ROUTES.SPOTS}/${c.slug}`) }));
     const itemList = items.length > 0 ? generateItemListStructuredData(heading, items) : null;
-    const og = ogImageOf(spots, topicCards(spots));
+    const og = ogImageOf(spots, cards);
     const ogImage = og
         ? {
             url: og.src.startsWith("http") ? og.src : abs(og.src),

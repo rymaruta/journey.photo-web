@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* **写真を左、操作の列を右に並べてよい幅か**（ストーリーを見る画面と作る画面）。PC に加えて、横に倒したスマホ。
+   高さが 480px 以下の横長で上下に積むと、写真が親指ほどの大きさになる（844x390 で高さ 90px）。
+   幅の下限は、縦のままキーボードで背が縮んだ端末を横置きと取り違えないため */
+@custom-variant side {
+  @media (min-width: 64rem), (min-width: 35rem) and (max-height: 30rem) { @slot; }
+}
+
 /* **デザインシステム「黒塗りの真鍮」v2（2026-10-15・iOS 版と同じ値）。**
    出どころは iOS の `BrandPalette.swift`・`WebTheme.swift`・`JPMetrics.swift`（origin/main）と、
    アーティファクト「デザインシステム v2」の `DesignSystem.dc.html`・`Components.dc.html`。
@@ -29,7 +36,6 @@
   --color-surface-8: #2c2c2e;    /* つながったセグメントの選んだ側 */
   --color-line: rgb(255 255 255 / 0.08);  /* 区切り線（v2 hairline・白8%）。札の縁・行の間・チップの縁。部品の縁が要る所は line-strong か outline */
   --color-line-strong: rgb(255 255 255 / 0.14); /* 線のボタン・入力欄の縁（v2 line・白14%） */
-  --color-glass-line: rgb(255 255 255 / 0.10); /* 写真の上のガラスの縁（iOS `jpGlass` の白10%・束 0b C12）。黒地の線（line）とは別の役 */
   --color-outline: #666666;      /* 3:1 が要る部品の縁（黒の上で 3.66） */
   --color-primary: #f0f0f0;      /* 白の塗り（白 94%・v1 は 92% の #ebebeb）。上の字は ink */
   --color-ink: #07090a;          /* 白・真鍮の塗りに載せる文字（墨） */
@@ -64,7 +70,7 @@
      以前は電話の幅で `html { font-size: 14px }` にしていて、rem で書いた字が全部 0.875 倍
      （本文 14・小 12.25・注 10.5＝最小 12 を下回る）になっていた。根の字は 16 のまま触らず、
      Tailwind の段の名前を iOS の役に置き換える。**px で持つ**（根の字に左右されない）。
-       text-xs   12 caption   … 注記・@名・日時（本文系の最小。眉ラベルの 11 は `eyebrow`）
+       text-xs   12 caption   … 注記・@名・日時（本文系の最小。眉ラベル `eyebrow` も 12）
        text-sm   13 footnote  … 副文・文字ボタン
        text-base 15 body      … 本文・説明（.subheadline。入力欄はタッチ端末で 16 のまま・下の規則）
        text-lg   17 headline  … ナビ・シートの題
@@ -132,14 +138,27 @@
   --font-scribble: "Yomogi", "Yomogi Fallback";
 }
 
-/* **眉ラベル**（iOS v2 の `jpEyebrow()`・板 02 Eyebrow: SF 600・11・字間 0.14em・大文字）。
+/* 読み物の箇条書き（教科書）。印は真鍮の短い線で、印と字の間は 12px（板の寸法）。
+   `list-style-type` の印のままにするのは、`list-style: none` だと Safari の読み上げが一覧と言わなくなるため */
+@utility list-dash {
+  list-style-type: "—";
+  padding-left: 1em;
+  & > li {
+    padding-left: 12px;
+  }
+  & > li::marker {
+    color: var(--color-accent);
+  }
+}
+
+/* **眉ラベル**（iOS v2 の `jpEyebrow()`・板 02 Eyebrow: SF 600・字間 0.14em・大文字）。**字は 12**（2026-12-26 の板: いちばん小さい字は 12。iOS は 11）。
    以前は11か所が手で書いていて、字間 0.12em / 0.16em / 1.5px・等幅の有無が割れていた。
    **色は呼ぶ側が決める**——黒地の上なら `text-accent`、写真の上なら白 */
 @utility eyebrow {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -160,25 +179,44 @@
   }
 }
 
-/* **選んだチップの ✓**（2026-10-30 束 0b C5・iOS の `PillChip`）。`chipStyles.ts` の `CHIP_ON` が付ける。
-   字の色（墨）で描く・10px・字との間 4。`order: -1` で字の前へ（チップは flex で組む）。飾りなので読み上げに出ない */
-@utility chip-check {
-  &::after {
-    content: "";
-    order: -1;
-    flex-shrink: 0;
-    width: 10px;
-    height: 10px;
-    margin-inline-end: 4px;
-    background-color: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.5 2.5L10 3.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5l2.5 2.5L10 3.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
-  /* 字との間を作る `gap-1.5`（6px）を持つチップでは、✓ と字の間が 6＋4＝10 になる。iOS は 4（`PillChip` の
-     `JPSpace.xxs`）なので、gap のぶん詰める（2026-10-30 束 0b の見直し） */
-  &:where(.gap-1\.5)::after {
-    margin-inline-end: -2px;
-  }
+/* **つまみ**（教科書の露出の道具・2026-12-26 の板 Learn 17）。線 4・左側は真鍮・丸 28 の白・当たり 44。
+   `--at` は今の位置（0〜1）。丸の中心は両端で半径 14 だけ内側に来るので、塗りの境目も同じ式で合わせる */
+@utility range-dial {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  cursor: pointer;
+  background: linear-gradient(90deg, var(--color-accent) calc(14px + (100% - 28px) * var(--at)), #39393d 0) center / 100% 4px no-repeat;
+  &:disabled { cursor: default; }
+  &::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; border-radius: 9999px; background: #fff; }
+  &::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 9999px; background: #fff; }
+  &:focus { outline: 2px solid transparent; }
+  &:focus-visible { outline: 2px solid var(--color-accent); border-radius: 6px; }
+}
+
+/* 5秒たってから出す（露出の道具が動き始めないときの文とボタン。JavaScript が無くても出る） */
+@utility lab-late {
+  visibility: hidden;
+  animation: lab-late 0s 5s forwards;
+}
+@keyframes lab-late { to { visibility: visible; } }
+
+/* 「出典」と写真の出典の行のリンク（12・下線・当たり 44）。数百枚の頁で1枚ごとに3回出るので、1つの名前にまとめて HTML を軽くする。
+   色と `flex`／`inline-flex` は呼ぶ側 */
+@utility credit-link {
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration-line: underline;
+  text-underline-offset: 3px;
+  @media (hover: hover) { &:hover { color: var(--color-white); } }
+  &:focus { outline: 2px solid transparent; outline-offset: 2px; }
 }
 
 /* **印の線は 1.6**（2026-10-30 束 0b C16・iOS の SF Symbols regular を目で比べた値・板 Components C16）。
@@ -190,17 +228,18 @@
   stroke-width: 1.6;
 }
 
-/* **ホームの「撮影スポットを県から探す」の1本のリンク**（`HomeSpotEntry.tsx`・2026-11-09・提案書の寸法）。
-   108 本のリンクに同じクラス列を書くと書き出しの HTML が約 50KB 太る（HTML は no-store で毎回落ちる）ので、
-   1つの名前にまとめた。電話は「名前の」／「撮影スポット 件数」の2行・sm（640）以上は1行で件数が右端。
-   高さ 44 以上（行全体が当たり）・字は 12 以上・真鍮の内側 2px の輪・白8%の下線・触ると白＋白5%の地 */
+/* **ホームの「観光スポットを県から探す」の1本のリンク**（`HomeSpotEntry.tsx`・2026-12-26 の板の寸法）。
+   132 本のリンクに同じクラス列を書くと書き出しの HTML が約 50KB 太るので、1つの名前にまとめた。
+   電話は「名前の」「観光スポット」「〇か所」の3段（行 60）・lg（1024）以上は1行（行 44）で数が右端 */
 @utility home-spot-link {
-  display: block;
-  min-height: 44px;
-  padding-block: 5px;
-  font-size: 13px;
-  line-height: 18px; /* 行の箱（strut）を 18 に固定。継承の 24 だと2行の札が 53px まで膨らむ */
-  color: var(--color-text-2);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 60px;
+  padding-block: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-3);
   border-bottom: 1px solid var(--color-line);
   overflow-wrap: anywhere;
   touch-action: manipulation;
@@ -213,46 +252,48 @@
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
   }
-  @media (min-width: 640px) {
-    display: flex;
+  @media (min-width: 64rem) {
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-block: 4px;
+    min-height: 44px;
+    padding-block: 3px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-text-2);
   }
 }
-/* 名前と「撮影スポット」を包む。電話は `contents`（2行に割る）・sm 以上は1つの塊 */
+/* 名前と「観光スポット」を包む。電話は `contents`（段に割る）・lg 以上は1つの塊 */
 @utility home-spot-text {
   display: contents;
-  @media (min-width: 640px) {
+  @media (min-width: 64rem) {
     display: block;
     min-width: 0;
   }
 }
-/* 「<名前>の」13／18。電話は行を割る */
+/* 「<名前>の」。電話は 12・600・白 */
 @utility home-spot-name {
-  display: block;
-  font-size: 13px;
-  line-height: 18px;
-  @media (min-width: 640px) {
-    display: inline;
+  font-weight: 600;
+  color: #fff;
+  @media (min-width: 64rem) {
+    font-weight: 400;
+    color: inherit;
   }
 }
-/* 「撮影スポット」12（電話）→ 13（sm 以上） */
+/* 「観光スポット」。PC で名前が長くて入らないときは、この語の頭で折る */
 @utility home-spot-noun {
-  font-size: 12px;
-  line-height: 18px;
-  @media (min-width: 640px) {
-    font-size: 13px;
+  @media (min-width: 64rem) {
+    display: inline-block;
   }
 }
-/* 件数 12・text-3・等幅数字 */
+/* 数 12・text-3・等幅数字 */
 @utility home-spot-count {
   font-size: 12px;
   line-height: 16px;
   color: var(--color-text-3);
   font-variant-numeric: tabular-nums;
-  @media (min-width: 640px) {
+  @media (min-width: 64rem) {
     flex-shrink: 0;
   }
 }
@@ -280,19 +321,10 @@
   }
 }
 
-/* **スマホではサイトの見出しを出さない頁**（2026-10-31 束 1 P1・U1）。写真の詳細と人のページは、iOS と同じく
-   写真（カバー）を画面の上端から敷き、戻る・「…」を写真の上のガラスの丸に置く。頁の側が
-   `data-chromeless-phone` を持つときだけ、1024px 未満で見出し（`layout.tsx` の `data-site-header`）を外す。
-   下の札（`BottomNav`）は残すので、どの頁へも行ける。見出しの高さの変数も 0（貼る面・送る先の余白が見出しのぶん空かない）。
-   境目は下のタブを出す・出さない（`lg`）と同じ rem で書く（px だと、標準の字を小さくした人で上の帯と下のタブが両方消える）。
-   PC（1024px 以上）は今までどおり見出しを出す（PC の幅の決まり W8） */
-@media not all and (min-width: 64rem) {
-  body:has([data-chromeless-phone]) [data-site-header] {
-    display: none;
-  }
-  :root:has([data-chromeless-phone]) {
-    --header-h: 0px;
-  }
+/* **書く頁（投稿、写真の編集）は、共通の上の帯を貼り付けずに流す。** 主の操作を持つ行（`data-post-bar` の中）が
+   貼り付くので、2本そろうと狭い画面の本文が 120px 隠れる */
+body:has([data-post-bar]) [data-site-header] {
+  position: relative;
 }
 
 /* 四辺の安全領域ぶんの内側の余白。`sm:` などの幅の条件と組み合わせて使う
@@ -553,140 +585,67 @@ body {
   border-radius: 14px;
 }
 
-/* 束（同じ升にまとまった写真）。iOS の束の形（2026-10-31 束 2 M3）: 後ろに白55%の札をもう1枚ずらして重ね、
-   前の札に先頭の1枚、右上に件数のバッジ */
-.photo-map-cluster__stack {
-  position: relative;
-  display: block;
-  width: 47px;
-  height: 47px;
-}
-.photo-map-cluster__back {
-  position: absolute;
-  left: 3px;
-  top: 3px;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.55);
-}
-.photo-map-cluster__stack > .photo-map-pin {
-  position: absolute;
-  left: 0;
-  top: 0;
-}
-
-/* 件数のバッジ（iOS の `CountBadge`: 真鍮の地・墨の字・12 の太い等幅数字・高さ 20・黒 2 の縁）。
-   地図の上でも真鍮は黒の縁で切り離す（iOS と同じ） */
-.map-count-badge {
-  position: absolute;
-  top: -8px;
-  right: -10px;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 8px;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: #C9A66B;
-  color: #07090A;
-  border: 2px solid #000;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-/* ───────── 写真のピン（iOS の板 Map の `.pin`・2026-10-31 束 2 M3） ─────────
-
-   **44 の角丸 12 の白い札に、2 の余白で写真（角 10）。** 影は付けない（iOS 2026-10-28 の判断・白い札の縁で
-   地図から浮く）。尖りは無く、下端が座標（`PhotoMap.tsx` の `anchor: "bottom"`）。 */
-
+/* 写真のピン: 44 の角丸 10 の写真に、白い縁 2。尖りは無く、下端が座標（`PhotoMap.tsx` の `anchor: "bottom"`） */
 .photo-map-pin {
   display: block;
   position: relative;
   width: 44px;
   height: 44px;
-  box-sizing: border-box;
-  padding: 2px;
-  border-radius: 12px;
-  background: #fff;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #2a2a2c;
+  box-shadow: 0 0 0 2px #fff, 0 4px 12px rgb(0 0 0 / 0.5);
 }
 
 /* 幅と高さは px で決める（Tailwind の preflight の `img { height: auto }` と、地図の部品の画像の規則に負けない2クラス）。
    負けると、読み込み前は幅0・読み込み後は元画像の幅（256px）になり、ピンが地図いっぱいに広がる */
 .photo-map-pin .photo-map-pin__img {
   display: block;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   max-width: none;
-  border-radius: 10px;
   object-fit: cover;
-  background: #2a2a2c;
 }
 
-/* 選んだピン。**大きくして真鍮の光の輪**（撮影スポットのピンと同じ作法）。
-   座標は下端（44x44 の外枠）なので、横は増えた分の半分、**縦は増えた分だけ**引き上げる
-   （下端の座標を動かさない） */
+/* 選んだピン。大きさは変えず（座標が動いて見えない）、縁を真鍮にして外に光の輪。観光スポットのピンも同じ輪 */
 .photo-map-pin.is-selected {
-  width: 64px;
-  height: 64px;
-  padding: 3px;
-  border-radius: 16px;
-  margin-left: -10px;
-  margin-top: -20px;
-  box-shadow: 0 0 0 8px rgb(201 166 107 / 0.35);
-}
-.photo-map-pin.is-selected .photo-map-pin__img {
-  width: 58px;
-  height: 58px;
-  border-radius: 13px;
+  box-shadow: 0 0 0 3px #C9A66B, 0 0 0 7px rgb(201 166 107 / 0.35);
 }
 
-/* 撮影地マップの、押したピンの中身。
+/* 束（同じ升にまとまった写真）: 先頭の1枚と、そのすぐ下に枚数の札（真鍮の地に墨の字） */
+.photo-map-cluster__stack {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.map-count-label {
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: #C9A66B;
+  color: #07090A;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
 
-   **スマホ**は画面の下に浮かぶシート（`position: fixed`・`MapPhotoSheet` の
-   インラインの style が `bottom` を持つ）。
-
-   **1024px 以上は左の列の中に置く**（普通の流れに戻す）。PC は「左に検索と
-   一覧・右に地図」（owner の指示書 §14）で、地図の右には操作のボタン・
-   左下には「このエリアを検索」が在る。**地図に重ねると、そのどちらも覆う**
-   ——Chromium で実測（1024x768）: 地図の枠が 592px しかないため、
-   枠いっぱいのシート（x 428..980）が現在地のボタン（x 940..984）と
-   「このエリアを検索」（x 424..578・y 589..625）の上に乗り、どちらも
-   押せなくなっていた。
-
-   そのため `MapPhotoSheet` は**左の列の DOM に置く**（一覧の手前）。
-   スマホでは `fixed` なので DOM の位置に関係なく画面の下に出る。
-   `bottom` はインラインの style だが、`position: static` では読まれないので
-   打ち消しは要らない。 */
-/* **低い画面ではシートを詰める。** 320x640 では 260px のシートが地図の
-   2/3 を覆い、上端へ逃がした操作のボタンまで届かなかった（Chromium で実測）。
-   主のサムネを小さくし、説明を1行にすると 205px 前後まで下がる。
-   1024px 以上は左の列の板なので対象外。 */
+/* 押したピンの中身（`MapSheetFrame`）。スマホは画面の下に固定のシート、1024px 以上は左の列の札（普通の流れ）。
+   低い画面のスマホでは、横長の写真も左に置いて、シートが地図を覆いきらないようにする */
 @media (max-height: 700px) and (max-width: 1023px) {
-  /* **`!important` が要る。** 寸法はインラインの style（px で書く決まり）で
-     持っているので、クラスでは勝てない。ここは「この画面幅・高さのときだけ
-     上書きする」1か所なので、詳細度を上げても打ち消し合いにならない */
-  .map-sheet .map-sheet__thumb {
-    width: 96px !important;
-    height: 114px !important;
-  }
-  .map-sheet .map-sheet__desc {
-    -webkit-line-clamp: 1 !important;
-  }
+  .map-sheet .map-sheet__thumb { width: 112px; }
+  .map-sheet .map-sheet__desc { -webkit-line-clamp: 1; }
+  .map-sheet .map-sheet__low { display: flex; align-items: flex-start; gap: 12px; }
+  .map-sheet .map-sheet__low-photo { flex: none; width: 46%; }
+  .map-sheet .map-sheet__low-text { margin-top: 0; }
 }
-
 @media (min-width: 1024px) {
-  .map-sheet {
-    position: static;
-    margin-top: 12px;
-  }
-  .map-sheet > * {
-    max-width: none;
-  }
+  .map-sheet { position: static; }
 }
 
 /* 予備の地図（MapLibre）の出所の帯（OpenFreeMap・© OpenMapTiles・OpenStreetMap）。**消さない・隠さない**。
@@ -696,7 +655,12 @@ body {
 .photo-map-shell .maplibregl-ctrl-attrib-inner {
   background: rgb(0 0 0 / 0.72);
   color: rgb(255 255 255 / 0.7);
-  font-size: 11px;
+  font-size: 12px;
+}
+/* 下を覆う物（下のタブ、シート）があるぶん、出所の帯を上げる（`PhotoMap` の `applyInset`） */
+.photo-map-shell .maplibregl-ctrl-bottom-right,
+.photo-map-shell .maplibregl-ctrl-bottom-left {
+  bottom: var(--map-inset, 0px);
 }
 /* 帯は印より上（印の重なり順は 1〜4・`PhotoMap.tsx`） */
 .photo-map-shell .maplibregl-ctrl-bottom-right,
@@ -730,77 +694,40 @@ body {
   box-sizing: border-box;
 }
 
-/* ───────── 公式撮影地ガイドのピン（`/map`） ─────────
-
-   **写真のピンと形を分ける。** 写真入りの丸（`.photo-map-pin`）と同じ見た目に
-   すると「ここに写真がある」と読める。こちらは**運営が台帳に書いた地点**で、
-   投稿が0枚でも立つ。現在地を丸い点にしてあるのと同じ判断。
-   押せる範囲 44 の外枠（`.spot-map-pin-icon`）の真ん中に、見た目の丸（32／40）を置く（2026-10-31 束 2 の確かめ） */
-
-/* 公式スポットの束（広く見ているとき）。**写真の束（真鍮の地に白い字）と逆に組む**
-   ——白地に真鍮（`--color-accent-deep`）の枠と字。スポットのピンと同じ配色なので
-   「スポットがまとまっている」と読める。字は #796440 on #fff で 5.66:1。外枠は `.spot-map-cluster`（36 の丸） */
+/* ───────── 観光スポットのピンと束 ─────────
+   **写真のピン（白い縁の四角）と形を分ける**: 写真が0枚でも立つ地点なので「ここに写真がある」と読ませない。
+   束は白地に真鍮の縁と墨の数字（44）。1か所は真鍮の丸 32 に墨のカメラ。押せる範囲は 44（外枠） */
 .spot-map-cluster__badge {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  background: #ffffff;
-  color: #796440;
-  font-weight: 700;
+  background: #f0f0f0;
+  color: #07090A;
+  font-weight: 600;
   font-size: 13px;
-  box-shadow: 0 0 0 2.5px #796440, 0 2px 8px rgba(0, 0, 0, 0.4);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #C9A66B, 0 4px 12px rgb(0 0 0 / 0.5);
 }
-
-/* ───────── 撮影スポットのピン（iOS の `SpotMapMarker`・2026-10-31 束 2 M3） ─────────
-   写真の無いスポット: **真鍮の丸 32 に墨のカメラの印・白92%の縁 2**。
-   代表写真があれば: **写真の丸 40・真鍮の縁 3**（読めなければ真鍮の地）。
-   写真のピン（白い角丸の札）と形で見分ける。尖りは無く、下端が座標。
-   以前は白地に真鍮の枠の丸に、真鍮の点と尖りだった */
 .spot-map-pin {
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  box-sizing: border-box;
   width: 32px;
   height: 32px;
   border-radius: 9999px;
   background: #C9A66B;
   color: #07090A;
-  border: 2px solid rgb(255 255 255 / 0.92);
-  transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.92), 0 4px 12px rgb(0 0 0 / 0.5);
 }
 .spot-map-pin__icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
-.spot-map-pin.has-photo {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #C9A66B;
-  overflow: hidden;
-}
-.spot-map-pin .spot-map-pin__img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  object-fit: cover;
-  border-radius: 9999px;
-}
-
-/* 選んだピン（iOS: 1.27 倍・真鍮 16% の光の輪 10・ばね 0.3 秒）。下端を座標に残すため下を軸に大きくする。
-   動きを減らす設定なら動かさない */
 .spot-map-pin.is-selected {
-  transform: scale(1.27);
-  transform-origin: 50% 100%;
-  box-shadow: 0 0 0 10px rgb(201 166 107 / 0.16);
-}
-@media (prefers-reduced-motion: reduce) {
-  .spot-map-pin { transition: none; }
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgb(201 166 107 / 0.35);
 }
 
 /* **ホームの日本地図**（`HomeJapanMap.tsx`・2026-11-09・案C「地方 → 県・長押し/横寄りでなぞる・離して選択」。仕様の正本は提案書 v4）。
@@ -835,16 +762,20 @@ body {
 
 /* 地図の入れ物。幅は画面の 7 割の高さまで（スマホで縦長が画面を埋めない）。**縦のスクロールを奪わない**（`touch-action: pan-y`・横寄りの動きだけ JS が受ける）。
    長押しで選択・メニュー・拡大鏡が出ない（`user-select` / `-webkit-touch-callout`）。左右の余白 16px は地図の外（iOS の左端の戻るスワイプと、縦に逃げたい指のため） */
-.jm-col { width: min(100%, 420px, calc(72vh * var(--jm-ar))); width: min(100%, 420px, calc(72svh * var(--jm-ar))); margin-inline: auto; }
-@media (min-width: 768px) { .jm-col { margin-inline: 0; } }
-.jm-wrap { position: relative; border-radius: 16px; background: var(--color-bg); overflow: hidden; width: 100%; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; outline: none; }
+.jm-col { width: min(100%, 480px, calc(72vh * var(--jm-ar))); width: min(100%, 480px, calc(72svh * var(--jm-ar))); margin-inline: auto; }
+/* 形は画面ではなく**置き場の幅**で決める（`@container jmap`・`HomeJapanMap`）。広い置き場は地図 480 と、右に県の札 */
+@container jmap (min-width: 900px) { .jm-col { width: 100%; margin-inline: 0; } }
+.jm-wrap { position: relative; border-radius: 16px; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line); overflow: hidden; width: 100%; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; outline: none; }
 .jm-wrap:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 .jm-wrap.jm-tracing { cursor: crosshair; }
-.jm-chips { display: flex; gap: 8px; height: 52px; padding-top: 8px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+/* 地方のチップ（板のチップと同じ 36・当たりは上下 4 ずつ広げて 44・選んでいる物は真鍮の塗り）。せまい置き場は横に流し、広い置き場は折り返す */
+.jm-chips { display: flex; gap: 8px 6px; margin-inline: -16px; padding: 4px 16px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+@container jmap (min-width: 480px) { .jm-chips { margin-inline: 0; padding: 0; overflow: visible; flex-wrap: wrap; } }
 .jm-chips::-webkit-scrollbar { display: none; }
-.jm-rchip { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 99px; background: rgb(255 255 255 / 0.07); box-shadow: inset 0 0 0 1px var(--color-line); color: #d4d4d4; font-size: 13px; border: 0; cursor: pointer; white-space: nowrap; }
-.jm-rchip:hover { background: rgb(255 255 255 / 0.15); color: #fff; }
-.jm-rchip.jm-on { background: var(--color-accent-deep); color: #fff; font-weight: 600; box-shadow: inset 0 0 0 2px var(--color-accent); }
+.jm-rchip, .jm-chip { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--color-chip); box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-chip-text); font-size: 13px; line-height: 18px; white-space: nowrap; cursor: pointer; }
+.jm-rchip::before, .jm-chip::before { content: ""; position: absolute; inset: -4px 0; }
+.jm-rchip:hover, .jm-chip:hover { background: rgb(255 255 255 / 0.15); color: #fff; }
+.jm-rchip.jm-on, .jm-chip.jm-on { background: var(--color-accent); color: var(--color-ink); font-weight: 600; box-shadow: none; }
 .jm-rchip:focus-visible, .jm-tlink:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 /* 地図の上の固定欄（36px）: 触れている名前。字を 12px 以上に保つ */
 .jm-bar { height: 36px; display: flex; align-items: center; font-size: 13px; line-height: 18px; color: var(--color-text-2); white-space: nowrap; overflow: hidden; }
@@ -876,43 +807,46 @@ body {
 .jm-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--color-text-2); text-decoration: underline; text-underline-offset: 3px; }
 .jm-link:hover { color: #fff; }
 .jm-link:focus-visible, .jm-open:focus-visible, .jm-chip:focus-visible, .jm-dens-label:focus-within { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-/* 文字ボタン（県の一覧から選ぶ）: 真鍮の文字リンク・44px */
-.jm-tlink { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; color: var(--color-accent); font-size: 14px; font-weight: 600; cursor: pointer; }
-.jm-tlink-b { display: flex; }
-.jm-open { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 8px; padding: 0 16px; border-radius: 14px; background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px rgb(201 166 107 / 0.4); color: #fff; font-size: 15px; font-weight: 600; }
+/* 文字ボタン（県の一覧から選ぶ）: 真鍮の字と開閉の印・44px */
+.jm-tlink { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; background: none; border: 0; color: var(--color-accent); font-size: 15px; line-height: 20px; font-weight: 600; cursor: pointer; }
+.jm-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-top: 8px; padding: 0 16px; border-radius: 14px; background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px rgb(201 166 107 / 0.4); color: #fff; font-size: 15px; font-weight: 600; }
 .jm-open:hover { background: #241d10; }
-.jm-chip { min-height: 44px; padding: 0 14px; border-radius: 99px; background: rgb(255 255 255 / 0.07); color: #d4d4d4; box-shadow: inset 0 0 0 1px var(--color-line); border: 0; font-size: 13px; cursor: pointer; }
-.jm-chip:hover { background: rgb(255 255 255 / 0.15); color: #fff; }
-.jm-chip.jm-on { background: var(--color-accent-deep); color: #fff; font-weight: 600; box-shadow: inset 0 0 0 2px var(--color-accent); }
-.jm-pick { display: inline-flex; align-items: center; gap: 6px; }
 .jm-pick-n { font-size: 12px; color: var(--color-text-3); }
-.jm-pick.jm-on .jm-pick-n { color: #fff; }
+.jm-pick.jm-on .jm-pick-n { color: rgb(7 9 10 / 0.7); }
 .jm-legend i { width: 16px; height: 16px; border-radius: 4px; display: inline-block; border: 1px solid rgb(255 255 255 / 0.42); }
 /* 県の一覧チップ（地図の外・地方ごと・押すと地図の県が強調される） */
-.jm-list { margin: 4px 0 8px; padding: 12px 12px 4px; border-radius: 14px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+.jm-list { margin: 4px 0 8px; padding: 8px 16px; border-radius: 16px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+@container jmap (min-width: 900px) { .jm-list { padding: 8px 20px; } }
 .jm-list[hidden] { display: none; }
-.jm-list-g { margin-bottom: 10px; }
-.jm-list-h { margin-bottom: 4px; font-size: 12px; letter-spacing: 0.1em; color: var(--color-accent); font-weight: 600; }
+.jm-list-g { padding: 12px 0; }
+.jm-list-g + .jm-list-g { border-top: 1px solid var(--color-line); }
+/* 地方の名前は、置き場が 480px から左に置く */
+@container jmap (min-width: 480px) { .jm-list-g { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; } }
+.jm-list-h { font-size: 12px; line-height: 36px; color: var(--color-accent); font-weight: 600; }
 
 /* **県を選ぶ帯**（2026-11-09）。スマホは地図の下に貼り付く**枠 164px**（`position: sticky`・下のタブ・再生バーの上）。
    **県を選んだときだけ出す**（2026-11-20 owner 判断「このでかい枠が常に出てきて嫌だ」。選んでいないときは枠を出さず、地図を全部見せる）。
-   地図の高さは変えない（当たりの計算が動かない）。広い画面（768px〜）は右の札（`md:sticky md:top-20`・高さは中身なり） */
+   地図の高さは変えない（当たりの計算が動かない）。広い置き場（900px〜）は地図の右の札（高さは中身なり） */
 .jm-sheet { border-radius: 16px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); padding: 12px 16px; min-height: 164px; }
 .jm-sheet:focus { outline: none; }
 .jm-sheet:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.jm-close { flex: none; width: 44px; height: 44px; margin: -6px -8px 0 0; border: 0; border-radius: 22px; background: rgb(255 255 255 / 0.07); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.jm-close { flex: none; width: 44px; height: 44px; margin: -4px -4px 0 0; border: 0; border-radius: 22px; background: var(--color-chip); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .jm-close:hover { background: rgb(255 255 255 / 0.15); }
 .jm-close:focus-visible, .jm-spot:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.jm-spot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 4px 0; border-top: 1px solid var(--color-line); }
+.jm-spot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 6px 0; border-top: 1px solid var(--color-line); }
 .jm-spots li:first-child .jm-spot { border-top: 0; }
 .jm-spot:hover { background: rgb(255 255 255 / 0.04); }
-@media (max-width: 767.98px) {
+@container jmap (max-width: 899.98px) {
   .jm-sheet { position: sticky; bottom: calc(var(--bottom-bar-h, 84px) + var(--mini-player-h, 0px) + 8px); z-index: 20; margin-top: 10px; height: 164px; overflow: hidden; background: var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-line-strong), 0 -10px 28px rgb(0 0 0 / 0.55); }
   /* 枠が固定なので、スポットの行は出さず、名前を 1 行に（行は広い画面の札で） */
   .jm-spots { display: none; }
   .jm-near:not(.jm-near-keep) { display: none; }
 }
-@media (min-width: 768px) { .jm-names-line { display: none; } }
+@container jmap (min-width: 900px) {
+  .jm-sheet { padding: 20px 24px 24px; }
+  .jm-names-line { display: none; }
+  .jm-open { margin-top: 16px; }
+}
 @media (prefers-reduced-motion: reduce) { .jm-sh, .jm-frame { transition: none; } .jm-prog.go circle { animation-duration: 1ms; } }
 
 /* **写真・動画を長押し・ドラッグで保存させない（2026-11-12 owner）。**
@@ -964,3 +898,9 @@ video {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
 }
+
+/* 骨組みを 0.3 秒たってから見せる（JavaScript が動く前の HTML でも同じ）。待ちの残りは `--reveal-wait` で渡せる */
+@utility reveal-late {
+  animation: reveal-late 0s var(--reveal-wait, 300ms) both;
+}
+@keyframes reveal-late { from { opacity: 0; } to { opacity: 1; } }

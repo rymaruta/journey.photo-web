@@ -9,6 +9,9 @@ const baseValues: FilterValues = { category: "all", selectedTags: [], query: "",
 function setup(over: Partial<React.ComponentProps<typeof FilterBar>> = {}) {
     const onChange = vi.fn();
     render(
+        <>
+        {/* 並べ替えは、写真の見出しの右（この id の置き場）へ描かれる */}
+        <div id="search-sort-slot" />
         <FilterBar
             categories={["nature", "landscape"]}
             tags={["swan", "lake", "moss", "tree", "paris", "night", "igloo", "sauna"]}
@@ -16,13 +19,14 @@ function setup(over: Partial<React.ComponentProps<typeof FilterBar>> = {}) {
             onChange={onChange}
             locale="ja"
             {...over}
-        />,
+        />
+        </>,
     );
     return { onChange };
 }
 
 describe("FilterBar", () => {
-    it("チップは iOS の色: 未選択は白7%＋白8%の縁＋#D4D4D4、選択中は白＋墨の600", () => {
+    it("チップは iOS の色: 未選択は白7%＋白8%の縁＋#D4D4D4、選択中は真鍮＋墨の600", () => {
         setup({ values: { ...baseValues, category: "nature", selectedTags: ["swan"] } });
         const cls = (el: HTMLElement) => el.className.split(/\s+/);
         for (const off of [screen.getByRole("button", { name: "すべて" }), screen.getByRole("switch", { name: /lake/ })]) {
@@ -33,9 +37,9 @@ describe("FilterBar", () => {
             expect(cls(off)).not.toContain("focus:ring-0");
         }
         for (const on of [screen.getByRole("button", { name: "自然" }), screen.getByRole("switch", { name: /swan/ })]) {
-            expect(cls(on)).toEqual(expect.arrayContaining(["bg-primary", "text-ink", "font-semibold"]));
+            expect(cls(on)).toEqual(expect.arrayContaining(["bg-accent", "text-ink", "font-semibold"]));
             expect(cls(on)).not.toContain("ring-line");
-            // 選択中の輪は内側の墨（白い地の上で真鍮は 1.93:1 で見えない・外側だと行で上下が切れる）
+            // 選択中の輪は内側の墨（真鍮の塗りの上で真鍮の輪は見えない・外側だと行で上下が切れる）
             expect(cls(on)).toEqual(expect.arrayContaining(["ring-inset", "focus-visible:ring-2", "focus-visible:ring-ink"]));
             expect(cls(on)).not.toContain("focus-visible:ring-accent");
         }
@@ -101,22 +105,36 @@ describe("FilterBar", () => {
 
     it("クリアボタンはタグ選択時のみ表示され、クリックで全解除する", () => {
         const { onChange } = setup({ values: { ...baseValues, selectedTags: ["swan", "lake"] } });
-        const clear = screen.getByRole("button", { name: "選択を解除" });
+        const clear = screen.getByRole("button", { name: "タグを外す" });
         fireEvent.click(clear);
         expect(onChange).toHaveBeenCalledWith({ selectedTags: [] });
     });
 
     it("タグ未選択ならクリアボタンは出ない", () => {
         setup();
-        expect(screen.queryByRole("button", { name: "選択を解除" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "タグを外す" })).toBeNull();
     });
 
     // 以前は辞書に actions が無く、日本語UIでも英語の "Clear" が出ていた。
     // 言語ごとに正しい文言が出ることを固定する。
     it("クリアボタンの文言は言語で切り替わる", () => {
         setup({ locale: "en", values: { ...baseValues, selectedTags: ["swan"] } });
-        expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "選択を解除" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Clear tags" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "タグを外す" })).toBeNull();
+    });
+
+    // 欄の ✕ と段の「タグを外す」は、消えるものが違う
+    it("欄の ✕ は「検索を消す」。言葉だけを消し、選んだタグは残す", () => {
+        vi.useFakeTimers();
+        try {
+            const { onChange } = setup({ values: { ...baseValues, query: "京都", selectedTags: ["swan"] } });
+            fireEvent.click(screen.getByRole("button", { name: "検索を消す" }));
+            vi.advanceTimersByTime(350);
+            expect(onChange).toHaveBeenCalledWith({ query: "" });
+            expect(onChange).not.toHaveBeenCalledWith(expect.objectContaining({ selectedTags: [] }));
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("検索入力は300msのデバウンス後に onChange が呼ばれる", async () => {
@@ -149,7 +167,7 @@ describe("FilterBar", () => {
 describe("並び替えメニューを閉じる", () => {
     it("外側の pointerdown で閉じる", () => {
         setup();
-        fireEvent.click(screen.getByRole("button", { name: /並び替え|新しい順/ }));
+        fireEvent.click(screen.getByRole("button", { name: /並べ替え/ }));
         expect(screen.getByRole("listbox")).toBeInTheDocument();
 
         fireEvent.pointerDown(document.body);
@@ -159,7 +177,7 @@ describe("並び替えメニューを閉じる", () => {
 
     it("メニューの中の pointerdown では閉じない", () => {
         setup();
-        fireEvent.click(screen.getByRole("button", { name: /並び替え|新しい順/ }));
+        fireEvent.click(screen.getByRole("button", { name: /並べ替え/ }));
         const menu = screen.getByRole("listbox");
 
         fireEvent.pointerDown(menu);
@@ -179,14 +197,14 @@ describe("並び替えメニューを閉じる", () => {
 describe("並び替えボタンの aria-controls", () => {
     it("閉じている間は、存在しない id を指さない", () => {
         setup();
-        const btn = screen.getByRole("button", { expanded: false, name: /並び|順/ });
+        const btn = screen.getByRole("button", { expanded: false, name: /並べ替え 新しい順/ });
         expect(btn.getAttribute("aria-controls"), "閉じているのに id を指している").toBeNull();
         expect(document.getElementById("sort-menu")).toBeNull();
     });
 
     it("開いたら指す。そしてその id は実在する", () => {
         setup();
-        fireEvent.click(screen.getByRole("button", { expanded: false, name: /並び|順/ }));
+        fireEvent.click(screen.getByRole("button", { expanded: false, name: /並べ替え 新しい順/ }));
         const btn = screen.getByRole("button", { expanded: true });
         const ref = btn.getAttribute("aria-controls");
         expect(ref, "開いているのに指していない").toBe("sort-menu");
@@ -195,31 +213,32 @@ describe("並び替えボタンの aria-controls", () => {
 });
 
 /**
- * **PC では左の柱に置く**（`/search` の ≥1024px・指示書 4・11・17）。
- *
- * jsdom はメディアクエリを解かないので、ここで見られるのは
- * 「`lg:` のクラスが付いているか」まで。実際の位置は Chromium で測った
- * （台帳の「PC の設計を入れた」の節）。
+ * **PC の形**（2026-12-26 の板 Search_results_pc）。jsdom はメディアクエリを解かないので、ここで見られるのはクラスまで。
+ * 位置は実ブラウザの絵で板と見比べた
  */
-describe("PC の柱（/search の ≥1024px）", () => {
-    it("🔴 並び替えの一覧は PC で左に揃える（右揃えのままだと柱からはみ出す）", () => {
+describe("PC の形", () => {
+    it("🔴 並べ替えの一覧は右にそろえる（ボタンは頁の右の端なので、左にそろえると画面の外へ出る）", () => {
         setup();
-        fireEvent.click(screen.getByRole("button", { expanded: false, name: /並び|順/ }));
-        const menu = document.getElementById("sort-menu")!;
-        // 柱では箱がボタンの幅（約76px）まで縮むので、`right-0` のままだと
-        // 幅 130px の一覧の左端が **x=-14** になる（実測・スクロールでも出てこない）
-        expect(menu.className, "PC で左揃えに切り替えていない").toContain("lg:left-0");
-        expect(menu.className, "右揃えを外していない（両方効くと右が勝つ）").toContain("lg:right-auto");
+        fireEvent.click(screen.getByRole("button", { expanded: false, name: /並べ替え/ }));
+        const cls = document.getElementById("sort-menu")!.className.split(/\s+/);
+        expect(cls).toContain("right-0");
+        expect(cls).not.toContain("lg:left-0");
     });
 
-    it("🔴 溢れる行は、PC では折り返す（横スクロールは指の作法）", () => {
+    it("🔴 チップの段は PC で折り返す（横に送るのは指の作法）", () => {
         setup();
         const rows = [...document.querySelectorAll("div")].filter((d) => d.className.includes("overflow-x-auto"));
-        expect(rows.length, "溢れる行が見つからない").toBeGreaterThan(0);
+        expect(rows.length, "横に送る段が見つからない").toBeGreaterThan(0);
         for (const r of rows) {
-            expect(r.className, "PC で折り返させていない").toContain("lg:flex-wrap");
-            // `overflow-x-auto` と `flex-wrap` は共存できないので、戻してから折り返す
-            expect(r.className, "`overflow-visible` に戻していない＝折り返しが効かない").toContain("lg:overflow-visible");
+            // 送る箱を PC では無かったことにし（`contents`）、チップを外の折り返す箱へ直に並べる
+            expect(r.className, "PC でも横に送る箱のまま").toContain("lg:contents");
+            expect(r.parentElement!.className, "PC で折り返させていない").toContain("lg:flex-wrap");
         }
+    });
+
+    it("カテゴリもタグも無ければ、名前だけの段を出さない", () => {
+        setup({ categories: [], tags: [] });
+        expect(screen.queryByTestId("search-category-chips")).toBeNull();
+        expect(screen.queryByTestId("filter-tag-chips")).toBeNull();
     });
 });

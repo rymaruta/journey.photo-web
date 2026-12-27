@@ -2,11 +2,11 @@
 
 import AudiencePicker from "../../components/AudiencePicker";
 import { audienceForSave, audienceRank, readAudience, type Audience } from "../../../lib/utils/audience";
-import React, { useState, useMemo, useCallback, useEffect, useRef, Suspense } from "react";
-import { usePageBarHeight } from "../../../lib/hooks/useBottomBarHeight";
+import React, { useState, useCallback, useEffect, useRef, Suspense } from "react";
+import { useIsWide } from "../../../lib/hooks/useIsWide";
 import CropFramePicker from "../../components/CropFramePicker";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PhotoIcon, XMarkIcon, MapPinIcon, CalendarIcon, PlusIcon, PaperAirplaneIcon, CheckCircleIcon, ExclamationTriangleIcon, CameraIcon } from "@heroicons/react/24/outline";
+import { CalendarIcon, CheckIcon, ExclamationTriangleIcon, InformationCircleIcon, MapPinIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useToast } from "../../../lib/hooks/useToast";
 import { useAuth } from "../../auth/context";
 import AddToHomeScreenHint from "../../components/AddToHomeScreenHint";
@@ -20,7 +20,7 @@ import { saveUploadDraft, readUploadDraft, clearUploadDraft, allowUploadDraft, d
 import { ROUTES } from "../../../lib/routes";
 import { formatStoredDateTime } from "../../../lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
-import { uploadingAlert, useUnsavedWork } from "../../../lib/utils/unsavedWork";
+import { useUnsavedWork } from "../../../lib/utils/unsavedWork";
 import { userFacingUploadError, UPLOAD_FAILED_MESSAGE } from "./errorText";
 import { CANCEL_DISCARD_WAIT_MS } from "./cancelWait";
 import { unstrippableMessage, gifRejectedLabel } from "../../../lib/utils/uploadRejection";
@@ -28,55 +28,29 @@ import { usablePhotoRows } from "../../../lib/utils/apiRows";
 import type { Photo } from "../../../lib/data/photos";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
 import { readThemeTag } from "../../../lib/utils/weeklyTheme";
-import { collectOwnValues, toggleTag, hasTag, suggestTags, dropFragment, uniqueTags, type OwnValues } from "../../../lib/utils/ownValues";
+import { collectOwnValues, toggleTag, hasTag, uniqueTags, type OwnValues } from "../../../lib/utils/ownValues";
 import { presignAndPut } from "../../../lib/utils/uploadToS3";
 import { readSpotParam, spotBodyUrl, parseSpotBody, coversSpot, spotIdToSend, type SpotUploadTarget } from "../../../lib/utils/spotUpload";
 import { SPOT_MATCH_URL, parseSpotMatchIndex, uploadSpotIndex, autoUploadSpot, uploadSpotFields, autoOffFor, type UploadSpotIndex, type BannerDismissal } from "../../../lib/utils/spotUploadAuto";
-import { CATEGORY_CHOICES, isChosenCategory, toggleCategory } from "../../../lib/utils/categoryChoices";
-import { TAG_CHOICES } from "../../../lib/utils/tagChoices";
 import { normalizeInspiredId, inspiredPickFrom, inspiredWasDropped, InspiredCarrier, type InspiredPick } from "../../../lib/utils/inspired";
 import { getLocalized } from "../../../lib/data/photos";
 import { publicImageUrl } from "../../../lib/utils/seo";
 // 上限は lib/utils/uploadLimits.ts に置く（api-user 側と対。理由はあちらに書いた）
 import { PHOTO_LIMIT_PER_USER, PHOTO_IMAGES_MAX } from "../../../lib/utils/uploadLimits";
 import SpacedParts from "@/app/components/SpacedParts";
-
-/**
- * **最終版モック（`docs/mockups/07-post-create.jpg`）から測った寸法。**
- *
- * 測り方はモックの README のとおり——シートの端末画面の幅を 393 CSS px と
- * 置いて比を取る。この1枚は画面が **x=347..732（386画素）** なので
- * **1画素 ≈ 1.018 CSS px**（家の中の丸め誤差は ±1px）。
- *
- *     部品                    モックの画素        使う値
- *     左右の余白              12                  12px
- *     ヘッダーの中身の高さ     32                  バー全体 52px
- *     「下書き保存」のピル      93×32               高さ 32px・角丸 full
- *     ヒーロー                362×157             幅いっぱい・**16/7**（≒369×161）
- *     サムネ                  60×78               **64×80（4:5）**・間 6px
- *     題の入力欄（1行）        362×37              高さ 40px
- *     キャプション            362×80              高さ 80px
- *     チップ                  高さ 31             高さ 32px・角丸 full
- *     タグの入力欄            高さ 35             高さ 40px
- *     位置情報の行            高さ 44             高さ 44px
- *     「投稿する」            362×45              幅いっぱい・高さ 46px・角丸 full
- *     見出しの字（漢字 0.88em）字高 11.2          13px
- *     行のラベルの字           字高 12.2           14px
- *     カウンタの字             字高 10.2           12px
- *     「投稿する」の字         字高 15.3           17px
- *
- * **入力欄の中の字だけはモックより大きい 16px。** 16px 未満だと iOS が
- * 焦点を当てた瞬間に画面を拡大する（この画面は前から `fontSize: "16px"` を
- * 直書きしている）。モックの実測は約 15px。
- */
-
-/**
- * 画面の幅。**モックは iPhone だけなので、PC は別に組む**（owner の指示）。
- * 1024px 未満は 560px で頭打ちにして横に伸ばさない（伸ばすとヒーローだけが
- * 巨大になり、モックの比が崩れる）。1024px 以上は「写真の列 ＋ 入力の列」の
- * 2段組み（`lg:` の指定）。
- */
-const COLUMN = "mx-auto w-full max-w-[560px] lg:max-w-[980px] px-3";
+import SectionHead from "../../components/SectionHead";
+import SendError from "../../components/SendError";
+import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
+import { BACK_BTN, CARD, FOCUS_RING, PHOTO_SIDE, POST_GRID, POST_H1, STICKY_ROW, WHITE_BTN, WHITE_BTN_WIDE } from "../../components/postShape";
+import { PAGE_BOX } from "../../components/spotListShape";
+import { BTN_LINE } from "../../components/buttonStyles";
+import { FIELD_LABEL_CLASS } from "../../components/accountFormStyles";
+import { CategoryField, ClearButton, PostField, POST_AREA_CLASS, POST_FIELD_CLASS, POST_FIELD_STYLE, SwitchRow, TagField } from "../../components/PostFields";
+import { isOffline, saveFailure, SaveUnclearError, sendFailureText, sentText } from "./sendText";
+import {
+    AddPhotosTile, ArrivalBand, CameraButton, OriginCard, PickCard, SaveInDoubtBand, SignedOutBand, UploadBones, UploadGuest,
+    UPLOAD_TITLE, WhatComesNext, type Arrival,
+} from "./parts";
 
 type Status = "pending" | "uploading" | "done" | "error";
 
@@ -286,10 +260,6 @@ function UploadPageInner() {
         } catch { /* ignore */ }
     }, [inspiredParam]);
 
-    /** 下の帯の高さを `--page-bar-h` に出す（`body` がそのぶん下を空ける）。
-     *  **`--bottom-bar-h` には書かない**——このファイルの下の帯のコメントが
-     *  「この画面からは書かない」と言っているのはそちらの変数のこと */
-    const pageBarRef = usePageBarHeight();
     const [items, setItems] = useState<Item[]>([]);
     /**
      * 認証ゲート。**取り込んだ写真があるときは送り返させない**——
@@ -304,7 +274,7 @@ function UploadPageInner() {
     // 件数で見ると「もう上がっている写真」について「まだ上げられません」と
     // 嘘をつくことになる
     const pendingWork = items.some((i) => i.status !== "done");
-    const gate = useMemberGate(pendingWork, "upload");
+    const gate = useMemberGate(pendingWork, false);
     /** 送り返さずに留めている状態（未ログインだが、まだ上げていない写真がある） */
     const holdingWork = gate === "anonymous" && pendingWork;
     const [category, setCategory] = useState("");
@@ -362,21 +332,6 @@ function UploadPageInner() {
      * リロード以外に出る手段が無く、リロードすると S3 に孤児が残る。
      * ストーリーの投稿（`StoriesBar`）が同じ理由で先に直してある形を借りる
      */
-    /**
-     * **ログインが切れたことを伝える。** 送り返さないぶん、黙っていると
-     * 「公開」を押しても失敗し続ける画面に取り残される。一度だけ出す
-     */
-    const toldSignedOut = useRef(false);
-    useEffect(() => {
-        // ログインし直したら札を下ろす（二度目を無言にしない）
-        if (gate === "ok") { toldSignedOut.current = false; return; }
-        if (!holdingWork || toldSignedOut.current) return;
-        toldSignedOut.current = true;
-        showToast(locale === "en"
-            ? "You are signed out. These photos can't be uploaded yet — sign in again in another tab, then publish."
-            : "ログインが切れました。この写真はまだ上げられません。別のタブでログインし直してから、もう一度お試しください", "error");
-    }, [gate, holdingWork, locale, showToast]);
-
     const uploadAbortRef = useRef<AbortController | null>(null);
     /**
      * 「やめる」を押してから止まるまで。**ボタンを消さずに名前を変える**
@@ -395,6 +350,22 @@ function UploadPageInner() {
     const [metaJobs, setMetaJobs] = useState(0);
     const metaLoading = metaJobs > 0;
     const [fileError, setFileError] = useState<string | null>(null);
+    /** 写真がどう入ったか（書きかけ、共有）。題の下の帯で言う */
+    const [arrival, setArrival] = useState<Arrival | null>(null);
+    /** 送れなかったときの「何が起きたか」と「次にする事」。押したボタンのすぐ下に残す */
+    const [report, setReport] = useState<{ message: string; note: string } | null>(null);
+    /** 保存の途中でやめた。同じ投稿が2つできないよう、押し直す前に確かめてもらう */
+    const [saveInDoubt, setSaveInDoubt] = useState(false);
+    /**
+     * 送れなかった知らせが見える所まで戻す。「投稿する」の行は貼り付いているので、下の欄を書いたまま押せる。
+     * 知らせは頁の頭に出るため、動かさないと「押したのに何も起きない」に見える。見えているときは動かさない
+     */
+    const noticesRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (report || saveInDoubt) noticesRef.current?.scrollIntoView?.({ block: "nearest" });
+    }, [report, saveInDoubt]);
+    /** いま送っている回の写真の ID（上の行の「1/3枚」） */
+    const [round, setRound] = useState<readonly string[]>([]);
     const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // GPS からの撮影地自動入力（プライバシー配慮でオフにできる。設定は保持）
@@ -411,6 +382,7 @@ function UploadPageInner() {
     // チェックボックスがハイドレーション不一致になる。ref なら描画に
     // 関わらないので、その副作用が無い。
     const [gpsAutofill, setGpsAutofill] = useState(true);
+    const [gpsSaveFailed, setGpsSaveFailed] = useState(false);
     const gpsAutofillRef = useRef(true);
     const applyGpsAutofill = useCallback((next: boolean) => {
         gpsAutofillRef.current = next;
@@ -445,12 +417,11 @@ function UploadPageInner() {
         // （レビューの指摘で気づいた）。黙るのは**戻らなかったときに
         // 倒れる先が安全側**（地名が入らない）だから。
         applyGpsAutofill(next);
+        setGpsSaveFailed(false);
         if (!saved && !next) {
-            showToast(locale === "en"
-                ? "Turned off here, but this device can't save the setting — check it again next time."
-                : "この画面ではオフにしました。ただし設定を保存できないので、次に開いたときの状態は保証できません。", "error");
+            setGpsSaveFailed(true);
         }
-    }, [applyGpsAutofill, showToast, locale]);
+    }, [applyGpsAutofill]);
 
     // アンマウント時の Object URL 解放用に最新の items を ref で保持
     // （useEffect([]) のクロージャは初期の空配列しか見えないため）
@@ -502,23 +473,6 @@ function UploadPageInner() {
      * datalist で「前に何と書いたか」を出す。選ばずに自由入力もできる。
      */
     const [ownValues, setOwnValues] = useState<OwnValues>({ locations: [], categories: [] });
-    // **候補は打ちかけの文字で絞る。** 枠は12個だが owner のタグは実データで
-    // 59種あり、絞らないと上位12種しか選べない（残り47種は打つしかない＝
-    // 打つから表記が割れる）。理由と実測は `suggestTags` に書いた
-    const tagSuggestions = useMemo(() => suggestTags(TAG_CHOICES, tags, TAG_CHOICES.length), [tags]);
-    /**
-     * いま選んでいるタグ（モック④の「#サントリーニ ✕」の並び）。
-     * **欄はカンマ区切りの文字列のまま**なので、ここで切り出すだけ——
-     * 状態を2つ持つと「欄に打った字」と「チップ」がずれる。
-     */
-    const chosenTags = useMemo(() => {
-        // **`tagKey` で畳む。** 生の綴りで並べると `桜, 桜` が React の
-        // 同じ key で2つ並び（開発ビルドで警告・並び替えで壊れる）、
-        // `自然, nature` は**2つ出るのに ✕ が両方消す**（`toggleTag` は
-        // キーで外すため）。畳んだ結果は**最初に打った綴り**を残す。
-        // 保存（`handleUploadAll` の `tagList`）も同じ関数で畳む
-        return uniqueTags(tags);
-    }, [tags]);
 
     useEffect(() => {
         if (loading || !isAuthenticated) return;
@@ -799,10 +753,8 @@ function UploadPageInner() {
         // 控えのより広い範囲で上書きしない（どの順で起きても開く方へ倒れない）
         const fromDraft = readAudience(d.audience);
         setAudience((cur) => (audienceRank(fromDraft) < audienceRank(cur) ? cur : fromDraft));
-        showToast(locale === "en"
-            ? `Restored what you were writing (${restored.length} photo(s)).`
-            : `書きかけを戻しました（${restored.length}枚）`, "info");
-    }, [locale, showToast, themeTag]);
+        setArrival({ kind: "draft", count: restored.length });
+    }, [themeTag]);
 
     const shareImportedRef = useRef(false);
     useEffect(() => {
@@ -840,9 +792,7 @@ function UploadPageInner() {
             // SW が保存に失敗した場合も、見た目は同じ
             if (!res.ok || (fromShare && !res.payload)) {
                 if (fromShare) {
-                    showToast(locale === "en"
-                        ? "Couldn't read the shared photos on this device. Please pick them from the button below."
-                        : "共有された写真をこの端末から読み取れませんでした。下のボタンから選んでください。", "error");
+                    setArrival({ kind: "shareFailed" });
                 }
                 return;
             }
@@ -872,9 +822,7 @@ function UploadPageInner() {
             // **受け付けた枚数で言う。** 共有された数で言うと、GIF・画像でない・50MB超を
             // 断った回に「3 枚を取り込みました」と「1件をスキップしました」が並び、
             // 画面に2枚しか無い。1枚も受け付けなかった回は、スキップの文だけにする
-            if (imported > 0) {
-                showToast(locale === "en" ? `${imported} photo(s) imported` : `${imported} 枚を取り込みました`, "success");
-            }
+            if (imported > 0) setArrival({ kind: "shared", count: imported });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fromShare, loading, isAuthenticated]);
@@ -926,27 +874,29 @@ function UploadPageInner() {
         const reasons: string[] = [];
         if (tooLarge.length > 0) {
             reasons.push(locale === "en"
-                ? `over 50MB: ${names(tooLarge)}`
-                : `50MBを超える: ${names(tooLarge)}`);
+                ? `Over 50MB: ${names(tooLarge)}`
+                : `50MBを超えています: ${names(tooLarge)}`);
         }
         if (notImage.length > 0) {
             reasons.push(locale === "en"
-                ? `not an image: ${names(notImage)}`
-                : `画像ではない: ${names(notImage)}`);
+                ? `Not photos: ${names(notImage)}`
+                : `写真ではありません: ${names(notImage)}`);
         }
         if (cannotStrip.length > 0) {
             reasons.push(`${gifRejectedLabel(locale)}: ${names(cannotStrip)}`);
         }
         if (reasons.length > 0) {
             // **理由を足したら、ここも足す。** 数え漏らすと
-            // 「0件をスキップしました（GIF は…: cat.gif）」になる
+            // 「0枚を選べませんでした」になる
             // ——すぐ上のコメントが書いている「落ちた枚数が伝わらない」に戻る
             const skipped = tooLarge.length + notImage.length + cannotStrip.length;
             setFileError(locale === "en"
-                ? `Skipped ${skipped} file(s) — ${reasons.join(" / ")}`
-                : `${skipped}件をスキップしました（${reasons.join(" / ")}）`);
+                ? `${skipped} file(s) couldn't be added.\n${reasons.join("\n")}`
+                : `${skipped}枚を選べませんでした。\n${reasons.join("\n")}`);
         }
         if (accepted.length === 0) return 0;
+        // 選び直せたので「読み取れませんでした」は下げる
+        setArrival((a) => (a?.kind === "shareFailed" ? null : a));
 
         // 共有シート経由のタイトルは単一ファイルのときのみ適用、テキストは全ファイルの説明に適用
         const sharedTitle = shared?.title?.trim() && accepted.length === 1 ? shared.title.trim() : "";
@@ -1002,17 +952,6 @@ function UploadPageInner() {
         // マウント時の addFiles を掴んでいるので、state だと復元前の
         // 初期値（true）に張り付く。
         if (gpsAutofillRef.current) {
-            // **位置情報が1枚も無かったら、そう言う。** iPhone の「写真を撮る」で
-            // 撮った写真は、iOS が位置情報を外して渡す（写真ライブラリからでも
-            // 設定次第で外れる）。黙っていると、自動入力が壊れているのか
-            // 写真に無いのか分からない（#10）。画面を離れていたら言わない
-            // （全画面共通のトーストなので、よその画面に出る）。長めに出す
-            if (!leftPageRef.current && exifResults.length > 0
-                && exifResults.every((r) => r.meta.latitude === undefined || r.meta.longitude === undefined)) {
-                showToast(locale === "en"
-                    ? "No location data in the photo(s), so the place wasn't filled in. (Photos taken with the camera from this screen often have location removed.)"
-                    : "写真に位置情報が無かったので、撮影地は入れていません（この画面のカメラで撮った写真は、位置情報が外れていることがあります）", "info", 6000);
-            }
             for (const r of exifResults) {
                 if (leftPageRef.current) break;   // 画面を離れた。続きは投げない
                 // **毎回トグルを見る。** 入るときに1回見るだけだと、待っている
@@ -1032,9 +971,9 @@ function UploadPageInner() {
         } finally {
             setMetaJobs((n) => Math.max(0, n - 1));
         }
-        // 受け付けた枚数（断ったファイルは数えない）。共有シートの「N 枚を取り込みました」が使う
+        // 受け付けた枚数（断ったファイルは数えない）。「共有された写真をN枚取り込みました」が使う
         return accepted.length;
-    }, [locale, showToast]);
+    }, [locale]);
 
     const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files ?? []);
@@ -1146,31 +1085,28 @@ function UploadPageInner() {
 
     /**
      * 元の写真を送ったのに付かなかった（元の写真が非公開・削除・ブロックになった）ことを言う。
-     * 投稿自体は成功している。応答に写真が無い・読めない回は分からないので黙る（`inspiredWasDropped`）
+     * 「投稿しました」のトーストの2行目に出す。投稿自体は成功している。応答に写真が無い・読めない回は分からないので黙る（`inspiredWasDropped`）
      */
-    const noteInspiredDropped = useCallback((sent: string, res: Response) => {
-        void (async () => {
-            try {
-                const json = await res.json() as { photo?: unknown } | null;
-                if (!inspiredWasDropped(sent, json?.photo)) return;
-                showToast(locale === "en"
-                    ? "Posted, but the original photo couldn't be attached (it may have been made private or deleted)."
-                    : "投稿しました。元の写真は付けられませんでした（非公開になったか、削除された可能性があります）", "info");
-            } catch { /* 読めなければ黙る */ }
-        })();
-    }, [locale, showToast]);
+    const checkInspiredDropped = useCallback(async (sent: string, res: Response): Promise<boolean> => {
+        try {
+            const json = await res.json() as { photo?: unknown } | null;
+            return inspiredWasDropped(sent, json?.photo);
+        } catch { return false; /* 読めなければ黙る */ }
+    }, []);
 
     const handleUploadAll = useCallback(async (published: boolean) => {
         const pending = items.filter((it) => it.status === "pending" || it.status === "error");
-        if (pending.length === 0) {
-            showToast(locale === "en" ? "Nothing to upload" : "アップロードする写真がありません", "error");
-            return;
-        }
+        if (pending.length === 0) return;
 
         // 前の回が仕掛けた移動を止める。全部上がった直後の 1.5 秒に写真を足して
         // 押し直すと、2回目の途中で前の回のタイマーが画面を移していた
         if (redirectTimerRef.current) { clearTimeout(redirectTimerRef.current); redirectTimerRef.current = null; }
         setUploading(true);
+        setRound(pending.map((it) => it.id));
+        setReport(null);
+        setSaveInDoubt(false);
+        setArrival(null);
+        setFileError(null);
         track("upload_start", { photo_count: pending.length });
         abortedBySwitchRef.current = false;
         setStopping(false);
@@ -1189,31 +1125,6 @@ function UploadPageInner() {
             const apiFetch = userFetch;
 
             const tagList = tags ? uniqueTags(tags) : undefined;
-            // 編集画面と同じ理由（`app/user/edit/page.tsx` を見よ）。
-            // 上限は画面に対応物が無く、超えた分は 200 のまま消える
-            if (tagList && tagList.length > TAGS_MAX) {
-                showToast(locale === "en"
-                    ? `Up to ${TAGS_MAX} tags (${tagList.length}). The rest won't be saved`
-                    : `タグは${TAGS_MAX}個までです（${tagList.length}個）。超えた分は保存されません`, "error");
-            }
-            // **タグ1つの長さも切られる**（件数だけ見ていた）。欄に
-            // `maxLength` は置けない——上限は**タグ1つあたり**なので、
-            // カンマ区切りの1入力に当てると「サーバーは受け付けるのに
-            // 入力できない」に倒れる。編集画面と同じ扱いで告げるだけ
-            const longTag = tagList?.reduce((n, t) => Math.max(n, t.length), 0) ?? 0;
-            if (longTag > TAG_LEN_MAX) {
-                showToast(locale === "en"
-                    ? `Up to ${TAG_LEN_MAX} characters per tag (${longTag}). The rest won't be saved`
-                    : `タグ1つは${TAG_LEN_MAX}字までです（${longTag}字）。超えた分は保存されません`, "error");
-            }
-            // **文字数で見る**（この画面は説明を文字列で送るので、段落数は効かない）
-            const longDesc = pending.find((it) => it.description.trim().length > DESC_STRING_MAX);
-            if (longDesc) {
-                showToast(locale === "en"
-                    ? `Up to ${DESC_STRING_MAX} characters in the description. The rest won't be saved`
-                    : `説明は${DESC_STRING_MAX}字までです。超えた分は保存されません`, "error");
-            }
-
             /**
              * **1件の投稿にまとめるか。** 2枚以上あるときだけ意味を持つ。
              * 枚数が上限（`PHOTO_IMAGES_MAX`）を超えるときは、まとめずに
@@ -1230,16 +1141,21 @@ function UploadPageInner() {
             }> = [];
 
             let successCount = 0;
+            /** 元の写真が付いたかの答え（応答の本文を読む分だけ待つ） */
+            let inspiredCheck: Promise<boolean> | null = null;
             // **失敗は別に数える。** やめたときは「上げていない残り」が出るので
             // `pending.length - successCount` は使えない（手を付けていない
             // 写真まで「失敗」に数えてしまう）
             let failCount = 0;
+            let firstFailedId: string | undefined;
             let failReason: UploadErrorReason | undefined;   // 計測用（最初の失敗の理由）
             let cancelled = false;
             /** まとめた保存の要求を送ったあとにやめた（サーバーで保存が通っているかもしれない） */
             let stoppedDuringGroupSave = false;
             /** まとめた保存の要求を出して、まだ応答を受け取っていない */
             let groupSaveSent = false;
+            /** 保存の要求は出したが、通ったか分からない写真があった（5xx か、応答が来る前の通信断） */
+            let inDoubt = false;
             for (const item of pending) {
                 // **1枚ごとに見る。** 5枚選んで2枚目でやめたとき、残りを上げ始めない
                 if (signal.aborted) { cancelled = true; break; }
@@ -1249,6 +1165,8 @@ function UploadPageInner() {
                 // catch から見える必要があるので try の外に置く
                 let reservedKey: string | undefined;
                 let reservedThumbKey: string | undefined;
+                /** この写真の保存の要求を出した */
+                let saveSent = false;
                 try {
                     // メタデータを除去できたものだけ上げる（消せない形式は上げない）
                     let uploadFile: File;
@@ -1261,7 +1179,7 @@ function UploadPageInner() {
                         // 場合は**形式が正しい JPEG** なので、言われたとおりに
                         // 保存し直しても同じ結果になる（袋小路だった）。
                         updateItem(item.id, { status: "error", error: unstrippableMessage(e, locale) });
-                        failCount++; failReason ??= "unsupported_file";
+                        failCount++; failReason ??= "unsupported_file"; firstFailedId ??= item.id;
                         continue;
                     }
                     updateItem(item.id, { progress: 20 });
@@ -1283,7 +1201,7 @@ function UploadPageInner() {
                         // 文言の決まりごとは `uploadToS3.ts` に書いてある）
                         const put = await presignAndPut(uploadFile, {
                             signal,
-                            startFailed: locale === "en" ? "Could not start the upload." : "アップロードを開始できませんでした。",
+                            startFailed: locale === "en" ? "Could not start sending." : "送信を始められませんでした。",
                             putFailed: UPLOAD_FAILED_MESSAGE,
                             onKeyReserved: (k) => {
                                 reservedKey = k;
@@ -1398,6 +1316,7 @@ function UploadPageInner() {
 
                     // 元の写真。**投稿のうち1枚だけ**に載せる（`InspiredCarrier`）
                     const inspiredId = inspiredCarrierRef.current.idToSend(item.id, inspired?.id);
+                    saveSent = true;
                     const saveResponse = await apiFetch("/upload/save", {
                         method: "POST",
                         signal,
@@ -1434,12 +1353,12 @@ function UploadPageInner() {
                     if (!saveResponse.ok) {
                         // 4xx は確実に保存されていない（次の写真に引き継ぐ）。5xx は届いたか分からないので持ち越す
                         if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(item.id);
-                        throw new Error(await readApiError(saveResponse,
+                        throw new (saveResponse.status >= 500 ? SaveUnclearError : Error)(await readApiError(saveResponse,
                             locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
                     }
                     if (inspiredId) {
                         inspiredCarrierRef.current.saved(item.id);
-                        noteInspiredDropped(inspiredId, saveResponse);
+                        inspiredCheck = checkInspiredDropped(inspiredId, saveResponse);
                     }
                     updateItem(item.id, { status: "done", progress: 100 });
                     successCount++;
@@ -1484,8 +1403,10 @@ function UploadPageInner() {
                     // オフラインの fetch は "Failed to fetch" を投げる。そのまま
                     // 出していたので、画面に英語の技術文字列が並んでいた。
                     // 見せてよいのは、こちらが日本語で組み立てたものだけ
-                    updateItem(item.id, { status: "error", error: userFacingUploadError(err) });
-                    failCount++; failReason ??= uploadErrorReason(err);
+                    const why = saveFailure(err, saveSent, locale);
+                    updateItem(item.id, { status: "error", error: why.error });
+                    if (why.inDoubt) inDoubt = true;
+                    failCount++; failReason ??= uploadErrorReason(err); firstFailedId ??= item.id;
                 }
             }
 
@@ -1567,12 +1488,12 @@ function UploadPageInner() {
                     groupSaveSent = saveResponse.status >= 500;
                     if (!saveResponse.ok) {
                         if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(c.id);
-                        throw new Error(await readApiError(saveResponse,
+                        throw new (saveResponse.status >= 500 ? SaveUnclearError : Error)(await readApiError(saveResponse,
                             locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
                     }
                     if (inspiredId) {
                         inspiredCarrierRef.current.saved(c.id);
-                        noteInspiredDropped(inspiredId, saveResponse);
+                        inspiredCheck = checkInspiredDropped(inspiredId, saveResponse);
                     }
                     for (const g of group) updateItem(g.item.id, { status: "done", progress: 100 });
                     successCount = group.length;
@@ -1600,8 +1521,9 @@ function UploadPageInner() {
                         // やめた回もこちらに入る——文が「ことがあります」なのはそのため
                         stoppedDuringGroupSave = groupSaveSent;
                     } else {
-                        const msg = userFacingUploadError(err);
-                        for (const g of group) updateItem(g.item.id, { status: "error", error: msg });
+                        const why = saveFailure(err, groupSaveSent, locale);
+                        if (why.inDoubt) inDoubt = true;
+                        for (const g of group) updateItem(g.item.id, { status: "error", error: why.error });
                         failCount = group.length; failReason ??= uploadErrorReason(err);
                     }
                 }
@@ -1617,71 +1539,43 @@ function UploadPageInner() {
                 // 上げ終わったぶんは残る（画面にも「完了」で出ている）。
                 // やめたことだけ伝えて、この画面に留まる（遷移しない）
                 if (stoppedDuringGroupSave) {
-                    showToast(locale === "en"
-                        ? "Stopped while saving. The post may already have been saved — check your profile before posting again."
-                        : "保存の途中でやめました。投稿がすでに保存されていることがあります。押し直す前にプロフィールで確かめてください", "info", 6000);
+                    // 押し直す前に確かめてもらう文なので、消えるトーストにしない
+                    setSaveInDoubt(true);
                 } else {
-                    showToast(locale === "en"
-                        ? (successCount > 0 ? `Stopped. ${successCount} uploaded.` : "Stopped uploading")
-                        : (successCount > 0 ? `やめました（${successCount}枚は完了）` : "アップロードをやめました"), "info");
+                    showToast(locale === "en" ? "Stopped sending" : "送るのをやめました", "info", 4000, undefined, undefined,
+                        successCount > 0 ? (locale === "en" ? `${successCount} already sent.` : `${successCount}枚は送り終わっています。`) : undefined);
                 }
-                // **失敗したことは、やめても伝える。** ここは `return` で抜けるので、
-                // 下の「N 件失敗しました」に届かない——本当に落ちた写真が
-                // あった回だけ、その通知が静かに消えていた
-                if (failCount > 0) {
-                    showToast(locale === "en" ? `${failCount} upload(s) failed` : `${failCount} 件失敗しました`, "error");
-                }
+                // **失敗したことは、やめても伝える。** 本当に落ちた写真があった回だけ、その理由が消えていた
+                if (failCount > 0) setReport(sendFailureText({ failed: failCount, sent: successCount, total: failCount + successCount, nothingSaved: groupMode, inDoubt, published, offline: isOffline(), locale }));
                 return;
             }
             if (failCount > 0) track("upload_error", { reason: failReason ?? "other" });
-            // まとめる回で落ちた写真があった＝**まだ何も投稿していない**。下の
-            // 「N 件失敗しました」（N＝選んだ全部）だと、上がった写真まで失敗に見え、
-            // 何をすればよいかも分からない
-            if (groupIncomplete) {
-                showToast(locale === "en"
-                    ? `${failCount} photo(s) couldn't be uploaded, so nothing was posted yet. Try again, or remove those photos and post.`
-                    : `${failCount}枚を上げられなかったため、まだ投稿していません。もう一度押すか、上げられなかった写真を外してから投稿してください`, "error");
-                return;
-            }
             if (successCount > 0 && published) track("upload_complete", { photo_count: successCount });
+            // 元の写真を付けられなかったか。応答の本文が届かない回線では待ち続けない
+            let originalDropped = false;
+            if (inspiredCheck) await waitAtMost((inspiredCheck as Promise<boolean>).then((d) => { originalDropped = d; }), CANCEL_DISCARD_WAIT_MS);
+            const droppedNote = originalDropped
+                ? (locale === "en"
+                    ? "The original photo couldn't be attached. It may have been made private or deleted."
+                    : "元の写真は付けられませんでした。非公開になったか、削除された可能性があります。")
+                : "";
+            if (failCount > 0) {
+                const text = sendFailureText({ failed: failCount, sent: successCount, total: pending.length, nothingSaved: groupMode, inDoubt, published, offline: isOffline(), locale });
+                setReport(droppedNote ? { ...text, note: `${text.note}\n${droppedNote}` } : text);
+                // 直す写真を大きく出しておく（まとめる回の欄は1枚目のまま）
+                if (firstFailedId) setSelectedId(firstFailedId);
+            }
             if (successCount > 0) {
-                // **まとめた回は「1件の投稿」と言う。** 「5枚アップロード
-                // しました」だと5件できたように読める（枠も1つしか減らない）。
-                // **ここで `return` しない**——下の「N 件失敗しました」に
-                // 届かなくなる（上げ損ねた写真があった回だけ、その通知が
-                // 静かに消える。`2a90081e` で一度踏んだ形）
-                showToast(
-                    groupMode
-                        ? (published
-                            ? (locale === "en"
-                                ? `Posted 1 photo set (${successCount} photos)`
-                                : `${successCount}枚を1件の投稿にしました`)
-                            : (locale === "en"
-                                ? `Saved 1 draft (${successCount} photos). Fill in details later and publish.`
-                                : `${successCount}枚を1件の下書きにしました。あとで編集して公開できます`))
-                        : (published
-                            ? (locale === "en" ? `${successCount} photo(s) uploaded` : `${successCount} 枚アップロードしました`)
-                            : (locale === "en"
-                                ? `Saved ${successCount} draft(s). Fill in details later and publish.`
-                                : `${successCount} 枚を下書き保存しました。あとで編集して公開できます`)),
-                    "success",
-                );
                 // **絞った写真はウェブサイトに載らない**（静的サイトにも、ホームの一覧にも
-                // 出ない）。言わないと「上げたのに無い＝失敗した」と読める
+                // 出ない）。言わないと「投稿したのに無い＝失敗した」と読める
                 const restricted = published && audience !== "everyone";
-                if (restricted) {
-                    showToast(locale === "en"
-                        ? (audience === "followers"
-                            ? "Shared with your followers only — it won't appear on the website."
-                            : "Shared with your close friends only — it won't appear on the website.")
-                        : (audience === "followers"
-                            ? "フォロワーのみに公開しました。ウェブサイトには載りません。"
-                            : "親しい友達だけに公開しました。ウェブサイトには載りません。"), "info");
-                }
                 // 全件成功時に遷移（items はループ開始時のクロージャなのでカウントで判定する）。
                 // 公開はトップへ、下書きは下書き一覧へ。**絞った写真はトップに出ない**ので、
                 // 自分の写真が並ぶプロフィールへ（持ち主には全件見える）
                 if (successCount === pending.length) {
+                    const done = sentText({ count: successCount, grouped: groupMode, published, audience, locale });
+                    showToast(done.message, "success", droppedNote ? 6000 : 4000, undefined, undefined,
+                        [done.detail, droppedNote].filter(Boolean).join(locale === "en" ? " " : "") || undefined);
                     // 全部上がったので、書きかけの控えは要らない
                     clearOwnDraft();
                     // **スポットに紐付けて全体に公開した回は、そのスポットの画面へ戻す。**
@@ -1705,39 +1599,28 @@ function UploadPageInner() {
                     }
                 }
             }
-            if (successCount < pending.length) {
-                showToast(
-                    locale === "en"
-                        ? `${pending.length - successCount} upload(s) failed`
-                        : `${pending.length - successCount} 件失敗しました`,
-                    "error",
-                );
-            }
         } finally {
             setUploading(false);
             setStopping(false);
             uploadAbortRef.current = null;
         }
-    }, [items, category, tags, gpsAutofill, locale, router, showToast, updateItem, discardKeys, albumId, asOnePost, clearOwnDraft, audience, userId, spot, inspired, noteInspiredDropped, autoIndex, autoChoice, dismissal]);
+    }, [items, category, tags, gpsAutofill, locale, router, showToast, updateItem, discardKeys, albumId, asOnePost, clearOwnDraft, audience, userId, spot, inspired, checkInspiredDropped, autoIndex, autoChoice, dismissal]);
+
+    /** 「閉じる」を押したが、まだ投稿していない写真がある */
+    const [askingClose, setAskingClose] = useState(false);
+    const wide = useIsWide();
+    /** このブラウザで開けなかった写真 */
+    const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
 
     /**
-     * **押したボタンが消える・押せなくなるとき、フォーカスを次の操作へ渡す。**
+     * **押したボタンが消えるとき、フォーカスを次の操作へ渡す。** 渡さないと実ブラウザは `<body>` に落とし、
+     * キーボードや読み上げの人は先頭から探し直す。起きる所は2つ:
+     * - 「この写真を外す」で最後の1枚を外す → 写真を選ぶ入口へ（残りがあれば、ボタンは同じ場所に残る）
+     * - 「投稿する」を押すと「やめる」に替わる → 「やめる」へ。終わったら「投稿する」へ戻す
      *
-     * 渡さないと実ブラウザはフォーカスを `<body>` に落とし、キーボードや読み上げの
-     * 人は先頭から Tab で探し直すことになる。起きる所は3つ:
-     * - サムネの ✕: 要素ごと消える → 隣の写真の ✕、無ければ写真を選ぶ入口へ
-     * - ヒーローの ✕ で最後の1枚を外す: 空の状態に置き換わる → 写真を選ぶ入口へ
-     * - 「投稿する」: 押した瞬間に disabled になる → 現れる「やめる」へ。
-     *   止め終えて「やめる」が消えたら「投稿する」へ戻す
-     *
-     * **フォーカスがまだ生きた要素にあるなら動かさない**（ヒーローの ✕ は残る・
-     * 別の欄へ移った人を引き戻さない）。
-     *
-     * 写真を選ぶ入口の枠線は `focus-within` ではなく `has-[:focus-visible]` で
-     * 出す——`focus-within` は指やマウスで外した人にも効くので、ここでフォーカスを
-     * 渡すと、以前はキーボードの人にしか出なかった強調の枠が残っていた。
+     * **フォーカスがまだ生きた要素にあるなら動かさない**（別の欄へ移った人を引き戻さない）
      */
-    const focusAfterRemoveRef = useRef<string | null>(null);
+    const focusFilesRef = useRef(false);
     const stopBtnRef = useRef<HTMLButtonElement | null>(null);
     const postBtnRef = useRef<HTMLButtonElement | null>(null);
     const focusIsLost = () => {
@@ -1745,14 +1628,17 @@ function UploadPageInner() {
         return !a || a === document.body || !a.isConnected || a.disabled === true;
     };
     useEffect(() => {
-        const target = focusAfterRemoveRef.current;
-        if (!target) return;
-        focusAfterRemoveRef.current = null;
-        if (!focusIsLost()) return;
-        const el = document.querySelector<HTMLElement>(
-            target === "files" ? "#files-input" : `[data-remove-for="${CSS.escape(target)}"]`);
-        el?.focus({ preventScroll: true });
+        if (!focusFilesRef.current) return;
+        focusFilesRef.current = false;
+        if (focusIsLost()) document.querySelector<HTMLElement>("#files-input")?.focus({ preventScroll: true });
     }, [items]);
+    /** 見ている写真を外し、となりの写真を出す（先頭へ戻さない） */
+    const removeSelected = (id: string) => {
+        const at = items.findIndex((i) => i.id === id);
+        setSelectedId((items[at + 1] ?? items[at - 1])?.id ?? null);
+        if (items.length === 1) focusFilesRef.current = true;
+        removeItem(id);
+    };
     const focusWasUploadingRef = useRef(false);
     useEffect(() => {
         const was = focusWasUploadingRef.current;
@@ -1767,15 +1653,9 @@ function UploadPageInner() {
     // **送り返さないと決めた回は、画面も出す。** ここでスピナーに落とすと
     // 「取り込んだ写真を消さない」ために送り返さなかった意味が無い
     // （見えないまま止まるだけで、選び直すのと同じことになる）
-    if (gate !== "ok" && !holdingWork) {
-        return (
-            <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-3xl mx-auto w-full flex items-center justify-center">
-                <div className="w-12 h-12 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-            </main>
-        );
-    }
+    if (gate === "anonymous" && !holdingWork) return <UploadGuest locale={locale} />;
+    if (gate !== "ok" && !holdingWork) return <UploadBones locale={locale} />;
 
-    const doneCount = items.filter((i) => i.status === "done").length;
     const pendingCount = items.filter((i) => i.status === "pending" || i.status === "error").length;
     /** 撮影日と座標（EXIF）をまだ読んでいる写真がある（下書き保存はこれを待つ） */
     const exifPending = items.some((i) => (i.status === "pending" || i.status === "error") && !i.metaRead);
@@ -1785,6 +1665,8 @@ function UploadPageInner() {
      * 気づけない（保存は成功して、あとで開くと足りない）
      */
     const tooManyToGroup = pendingCount > PHOTO_IMAGES_MAX;
+    /** 「この3枚を…」の数。送っている間も、押したときの枚数のまま言う */
+    const groupable = uploading ? round.length : pendingCount;
     /** 押したときに1件の投稿になるか（ボタンの文言に出す） */
     const willBeOnePost = pendingCount <= 1 || (asOnePost && !tooManyToGroup);
     const isJa = locale !== "en";
@@ -1792,20 +1674,20 @@ function UploadPageInner() {
     const spotSummary = (target: SpotUploadTarget): string => {
         const waiting = items.filter((i) => i.status !== "done");
         if (waiting.length === 0) {
-            return isJa ? "この観光スポットの写真として投稿します" : "Your photos will be posted to this spot";
+            return isJa ? "この観光スポットの写真として投稿します。" : "Your photos will be posted to this spot.";
         }
         if (asOnePost && waiting.length > 1 && waiting.length <= PHOTO_IMAGES_MAX) {
             return spotIdToSend(target, waiting[0])
-                ? (isJa ? "この投稿をスポットに紐付けます" : "This post will be linked to the spot")
-                : (isJa ? "1枚目が離れた場所の写真か、撮影地にスポット名が無いため、紐付けません" : "Not linked: the first photo is far away or its place doesn't include the spot name");
+                ? (isJa ? "この投稿を観光スポットのページに載せます。" : "This post will appear on the spot's page.")
+                : (isJa ? "1枚目が離れた場所の写真か、撮影地に観光スポットの名前が無いため、載せません。" : "Not shown on the spot's page: the first photo is far away, or its place doesn't include the spot's name.");
         }
         const linked = waiting.filter((i) => spotIdToSend(target, i)).length;
         if (linked === waiting.length) {
-            return isJa ? `${linked}枚をスポットに紐付けます` : `${linked} photo(s) will be linked`;
+            return isJa ? `${linked}枚を観光スポットのページに載せます。` : `${linked} photo(s) will appear on the spot's page.`;
         }
         return isJa
-            ? `${waiting.length}枚中${linked}枚を紐付けます（離れた場所の写真と、撮影地に観光スポットの名前が無い写真は紐付けません）`
-            : `${linked} of ${waiting.length} will be linked (photos far away or without the spot name in the place are not)`;
+            ? `${waiting.length}枚中${linked}枚を載せます。離れた場所の写真と、撮影地に観光スポットの名前が無い写真は載せません。`
+            : `${linked} of ${waiting.length} will appear on the spot's page. Photos taken far away, or without the spot's name in the place, won't.`;
     };
 
     /** サムネで選んでいる写真（ヒーローに出る）。消えた ID・未設定のときは先頭 */
@@ -1842,862 +1724,496 @@ function UploadPageInner() {
         return { itemId: editing.id, name, on: autoOffFor(autoChoice, dismissal, editing.id, id) !== true };
     })();
     const editingNo = editing ? items.findIndex((i) => i.id === editing.id) + 1 : 0;
+    /** 保存は全体の字数で切る。入力は塞がない（塞ぐと、サーバーが受ける字まで書けない） */
+    const descriptionError = editing && editing.description.trim().length > DESC_STRING_MAX
+        ? (isJa ? `${editing.description.trim().length - DESC_STRING_MAX}字多いです。\n${DESC_STRING_MAX}字を超えた分は保存されません。`
+            : `${editing.description.trim().length - DESC_STRING_MAX} characters over.\nAnything past ${DESC_STRING_MAX} won't be saved.`)
+        : null;
+    /**
+     * 大きく出していない写真の、長すぎる説明。別々に投稿する回は全部の説明が保存されるので、
+     * 見えていない分も言う（共有シートの文は全部の写真に入る）。まとめる回は1枚目しか使わない
+     */
+    const longElsewhere = groupMode ? [] : items.flatMap((it, i) => {
+        const over = it.description.trim().length - DESC_STRING_MAX;
+        return it.status !== "done" && it.id !== editing?.id && over > 0 ? [{ no: i + 1, over }] : [];
+    });
     /** 上げ終わった写真の欄は触らせない（サーバーの値と食い違う） */
     const fieldsLocked = uploading || editing?.status === "done";
 
-    /**
-     * 欄の見た目（モックの実測）。**入力の字だけ 16px**——それ未満だと
-     * iOS が焦点を当てた瞬間に画面を拡大する。
-     */
-    const fieldCls = "w-full px-3 bg-surface-2 border border-line rounded-field text-white placeholder:text-white/40 focus:outline-none focus:border-accent transition-colors disabled:opacity-50";
-    const fieldStyle: React.CSSProperties = { fontSize: "16px" };
-    const labelStyle: React.CSSProperties = { fontSize: "13px" };
-    const labelCls = "block font-semibold text-white/80 mb-2";
-    const counterCls = "mt-1 text-right text-white/50";
-    const counterStyle: React.CSSProperties = { fontSize: "12px" };
-    /** チップ（モック 高さ32・角丸 full）。`chipTapSpacing.test.tsx` が高さの前提を持つ */
-    const chipCls = "px-3 rounded-full ring-1 inline-flex items-center transition-colors disabled:opacity-40";
-    const chipStyle: React.CSSProperties = { minHeight: "32px", fontSize: "13px", touchAction: "manipulation" };
-
-    /**
-     * ヘッダーの ✕。**確認を挟まない**——ブラウザの戻るボタンで前からできる
-     * ことと同じで、ここだけ関門を作っても抜け道が残る。
-     *
-     * ⚠️ **「何も残らない」わけではない。** S3 への PUT は通ったが
-     * `/upload/save` で落ちた写真は `item.uploaded` に控えてあり（押し直せば
-     * 使い回せるように、わざと消していない）、この画面を離れると
-     * **誰も辿れない実体として S3 に残る**。掃除しているのは「✕ で1枚消した」
-     * 回だけ（`removeItem` → `discardUploaded`）で、それは**この差分より前から
-     * そう**——閉じ際にまとめて捨てるのは振る舞いの追加なので、ここでは
-     * 事実だけ書き残す。
-     *
-     * 履歴が無いとき（共有シートから直接開いた回）だけトップへ逃がす。
-     */
-    const closeComposer = () => {
-        // 送信中に画面を離れるとS3への転送と投稿保存が不整合になるため、
-        // 中断ボタンの既存処理を使ってから閉じてもらう。
-        if (uploading) {
-            window.alert(uploadingAlert(locale));
-            return;
-        }
-        // iOS版と同様、未完了の投稿を誤って閉じないよう確認する。
-        // アップロード済みでも保存未完了の写真は、S3に孤立する可能性がある。
-        const hasUnfinished = uploading || items.some((item) => item.status !== "done");
-        if (hasUnfinished && typeof window !== "undefined") {
-            const message = locale === "en"
-                ? "You have an unfinished post. Leave without finishing?"
-                : "投稿が完了していません。編集内容を残さずに閉じますか？";
-            if (!window.confirm(message)) return;
-        }
+    /** この画面を閉じる。履歴が無いとき（共有シートから直接開いた回）だけトップへ */
+    const leave = () => {
         if (typeof window !== "undefined" && window.history.length > 1) router.back();
         else router.push(ROUTES.HOME);
     };
+    /** 送っている間は「閉じる」を出さない（「やめる」だけ）ので、ここへは来ない */
+    const closeComposer = () => { if (pendingWork) setAskingClose(true); else leave(); };
+
+    const count = items.length;
+    const mypageHref = userId ? ROUTES.USER_PROFILE(userId) : ROUTES.HOME;
+    const limitText = PHOTO_LIMIT_PER_USER.toLocaleString("en-US");
+    /** 開けない写真の理由。1文目を題、残りを説明にする */
+    const cannotOpen = unstrippableMessage(new UnstrippableFileError("", "undecodable"), locale).split(isJa ? /(?=壊れて)/ : /(?=It may)/);
+    const failed = items.filter((i) => i.status === "error");
+
+    /** いま送っている回の進み。まとめる回は S3 へ送り終えた時点（90%）で1枚と数える */
+    const inRound = round.map((id) => items.find((i) => i.id === id)).filter((i): i is Item => !!i);
+    const isSent = (i: Item) => i.status === "done" || (i.status === "uploading" && i.progress >= 90);
+    const sentCount = inRound.filter(isSent).length;
+    const sentRatio = inRound.length === 0 ? 0
+        : inRound.reduce((n, i) => n + (isSent(i) ? 100 : i.status === "uploading" ? i.progress : 0), 0) / inRound.length;
+
+    const showStates = uploading || items.some((i) => i.status === "done" || i.status === "error");
+    /** 小さい写真の下の1語。まとめる回に落ちたときの、送り終えている写真も「済み」 */
+    const stateOf = (it: Item): "done" | "error" | "sending" | "waiting" | null => {
+        if (!showStates) return null;
+        if (it.status === "error") return "error";
+        if (isSent(it)) return "done";
+        if (it.status === "uploading") return "sending";
+        if (uploading) return "waiting";
+        // 別々の投稿では「投稿まで済んだ」だけが済み（送り終えただけの写真は、まだ投稿していない）
+        return it.uploaded && willBeOnePost ? "done" : null;
+    };
+
+    const closeButton = (
+        <button type="button" onClick={closeComposer} className={BACK_BTN} style={{ touchAction: "manipulation" }}>
+            <XMarkIcon aria-hidden="true" className="w-4 h-4" />
+            {isJa ? "閉じる" : "Close"}
+        </button>
+    );
+    const progressText = (
+        <p role="status" className="m-0 min-w-0 text-[15px] leading-5 font-semibold tabular-nums">
+            {isJa ? "写真を送っています" : "Sending photos"}<span className="ml-3">{sentCount}/{inRound.length}{isJa ? "枚" : ""}</span>
+        </p>
+    );
+    const progressLine = (
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-white/12">
+            <div className="h-full bg-accent transition-[width]" style={{ width: `${sentRatio}%` }} />
+        </div>
+    );
+    /**
+     * **送っている間はここが「やめる」になる。** S3 への PUT は素の `fetch` なので、応答が返らない回線では
+     * これが無いとリロード以外に出る手段が無い（しかも S3 に孤児が残る）
+     */
+    const stopButton = (
+        <button
+            type="button"
+            ref={stopBtnRef}
+            onClick={() => {
+                if (stopping) return;
+                setStopping(true);
+                uploadAbortRef.current?.abort(new DOMException("cancelled", "AbortError"));
+            }}
+            // `disabled` にしない。実ブラウザは focus 中の要素が disabled になると blur する
+            aria-disabled={stopping}
+            // 「投稿する」を Enter で押すとフォーカスがここへ移るので、押しっぱなしの Enter で止めない
+            onKeyDown={(e) => { if (e.repeat && e.key === "Enter") e.preventDefault(); }}
+            className={`flex-none inline-flex items-center justify-center ${BTN_LINE} hover:bg-white/10 transition-colors aria-disabled:opacity-40 ${FOCUS_RING}`}
+            style={{ touchAction: "manipulation" }}
+        >
+            {stopping ? (isJa ? "止めています…" : "Stopping…") : (isJa ? "やめる" : "Stop")}
+        </button>
+    );
+    /** 写真のある画面の主の操作なので白。情報を読む数秒は、撮影日と撮影地が入る前に投稿させない */
+    const postButton = count > 0 && (
+        <button
+            type="button"
+            ref={postBtnRef}
+            onClick={() => handleUploadAll(true)}
+            disabled={metaLoading || pendingCount === 0}
+            className={wide ? WHITE_BTN_WIDE : WHITE_BTN}
+            style={{ touchAction: "manipulation" }}
+        >
+            {metaLoading
+                ? (isJa ? "情報を読んでいます…" : "Reading photo info…")
+                : willBeOnePost
+                    ? (isJa ? "投稿する" : "Post")
+                    : (isJa ? `${pendingCount}件を投稿する` : `Post ${pendingCount} items`)}
+        </button>
+    );
+    /**
+     * 必須の欄は無い。**地名の引き当ては待たない**（あとで編集画面で足せる）が、**撮影日と座標（EXIF）の
+     * 読み取りは待つ**——読む前に押すと送らずに保存し、画面に出た撮影日と食い違った（2026-12-10 点検）
+     */
+    const draftButton = count > 0 && !uploading && (
+        <button
+            type="button"
+            onClick={() => handleUploadAll(false)}
+            disabled={pendingCount === 0 || exifPending}
+            className={`flex-none inline-flex items-center justify-center ${BTN_LINE} ${wide ? "min-h-[50px]" : ""} hover:bg-white/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${FOCUS_RING}`}
+            style={{ touchAction: "manipulation" }}
+        >
+            {isJa ? "下書きに保存する" : "Save as draft"}
+        </button>
+    );
+    const addToHome = <div className={`${PAGE_BOX} empty:hidden lg:pt-6`}><AddToHomeScreenHint /></div>;
+
+    /** 題の下に並べる知らせ。押したボタンのすぐ下なので、起きた事と次にする事がここで分かる */
+    const notices = (
+        <div ref={noticesRef} className={`${PAGE_BOX} scroll-mt-[calc(env(safe-area-inset-top,0px)+72px)] lg:scroll-mt-36 flex flex-col gap-2 pb-4 lg:pb-0 lg:pt-6 empty:hidden`}>
+            {report && failed.length > 0 && <SendError message={report.message} note={report.note} testId="upload-report" className="mb-2" />}
+            {holdingWork && <SignedOutBand isJa={isJa} />}
+            {saveInDoubt && <SaveInDoubtBand isJa={isJa} mypageHref={mypageHref} />}
+            {arrival && (arrival.kind === "shareFailed" || count > 0) && <ArrivalBand arrival={arrival} isJa={isJa} />}
+            {/* **観光スポットの頁から来たとき。** 載るのは近くで撮った写真だけなので、何枚が載るかも実数で言う */}
+            {spot && (
+                <OriginCard testId="upload-spot-banner" lead={<MapPinIcon aria-hidden="true" className="flex-none w-5 h-5 text-accent" />}
+                            eyebrow={isJa ? "観光スポット" : "Spot"} title={spot.name} note={spotSummary(spot)}
+                            action={isJa ? "外す" : "Remove"} actionLabel={isJa ? `観光スポット「${spot.name}」を外す` : `Remove ${spot.name}`}
+                            onAction={removeSpot} disabled={uploading} />
+            )}
+            {!spot && spotFailed && (
+                <OriginCard testId="upload-spot-banner" lead={<ExclamationTriangleIcon aria-hidden="true" className="flex-none w-5 h-5 text-accent" />}
+                            note={isJa ? "観光スポットの情報を読み込めませんでした。このまま投稿すると、観光スポットのページには載りません。"
+                                : "Couldn't load the spot. Photos posted now won't appear on its page."}
+                            action={isJa ? "閉じる" : "Dismiss"} onAction={removeSpot} disabled={uploading} />
+            )}
+            {/* **「この写真を見て撮りに行く」から来たとき。** 元の写真を小さく見せ、「外す」で普通の投稿に戻せる */}
+            {inspired && (
+                <OriginCard testId="upload-inspired"
+                            lead={
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={publicImageUrl(inspired.thumb)} alt="" loading="lazy" decoding="async"
+                                     className="flex-none w-11 h-11 rounded-lg object-cover bg-surface-2" />
+                            }
+                            eyebrow={isJa ? "この写真を見て撮影" : "Inspired by this photo"}
+                            title={getLocalized(inspired.title, isJa ? "ja" : "en")
+                                || getLocalized(inspired.title, isJa ? "en" : "ja")
+                                || inspired.location
+                                || (isJa ? "無題" : "Untitled")}
+                            note={(inspired.location || inspired.displayName)
+                                ? <SpacedParts parts={[inspired.location, inspired.displayName && (isJa ? `${inspired.displayName}さんの写真` : `Photo by ${inspired.displayName}`)]} />
+                                : undefined}
+                            action={isJa ? "外す" : "Remove"} actionLabel={isJa ? "元の写真を外す" : "Remove the original photo"}
+                            onAction={removeInspired} disabled={uploading} />
+            )}
+        </div>
+    );
+
+    /** 残り枚数。取れていなければ何も出さない（推測した数字は見せない）。全部使った回は札が言う */
+    const slotsLeft = remainingSlots !== null && (remainingSlots > 0
+        ? <p className="m-0 text-xs leading-4 text-text-3 tabular-nums">{isJa
+            ? `あと${remainingSlots.toLocaleString("en-US")}枚投稿できます（1人${limitText}枚まで）。`
+            : `You can post ${remainingSlots.toLocaleString("en-US")} more (up to ${limitText} per person).`}</p>
+        : count > 0
+            ? <SendError className="text-xs" message={isJa ? `上限の${limitText}枚に届きました。写真を削除すると、また投稿できます。` : `You've reached the ${limitText}-photo limit. Delete a photo to make room.`} />
+            : null);
+
+    /** 選んだ瞬間に効く設定なので、写真を選ぶ前から見せる */
+    const gpsSwitch = (
+        <div>
+            <SwitchRow
+                label={isJa ? "写真の位置情報から撮影地を入れる" : "Fill in the place from the photo's location"}
+                detail={isJa ? <>自動で入るのは市区町村までです。<br className="lg:hidden" />場所の名前は書き足せます。</> : "Only the city is filled in. You can add the name of the place."}
+                on={gpsAutofill} onToggle={toggleGpsAutofill} disabled={uploading}
+            />
+            {gpsSaveFailed && (
+                <SendError className="mt-2" message={isJa ? "この端末に設定を保存できませんでした。" : "This device couldn't save the setting."}
+                           note={isJa ? "今はオフになっています。次に開いたときは、もう一度確かめてください。" : "It's off for now. Check it again next time you open this page."} />
+            )}
+        </div>
+    );
 
     return (
-        <main className="min-h-screen bg-bg text-white">
-            {/* ── ヘッダー（モック①⑧）。✕ ／ 題 ／ 下書き保存 ──
-                高さ52px・下書き保存は青のピル（93×32画素 → 32px・角丸 full）。
-                共通ヘッダー（`app/layout.tsx` の `sticky top-0`）の下に重ねる
-                ので、こちらは `sticky` にしない——2本のバーが同時に貼り付くと
-                狭い画面で本文が 116px ぶん隠れる */}
-            <div className="border-b border-line bg-bar">
-                <div className={`${COLUMN} grid grid-cols-[44px_1fr_auto] items-center gap-2`} style={{ minHeight: "52px" }}>
-                    <button
-                        type="button"
-                        onClick={closeComposer}
-                        aria-label={isJa ? "投稿の作成をやめる" : "Close"}
-                        className="justify-self-start inline-flex items-center justify-center rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors"
-                        style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
-                    >
-                        <XMarkIcon className="w-6 h-6" />
-                    </button>
-                    <h1 className="text-center font-semibold" style={{ fontSize: "16px" }}>
-                        {isJa ? "新規投稿" : "New post"}
-                    </h1>
-                    {/* 下書き保存: 必須項目なしで非公開保存。あとで編集して公開できる。
-                        **地名の引き当てを待たない**——下書きは公開ではないので、
-                        場所は後から編集画面で足せる。公開だけが待つ
-                        （場所の無いまま公開される事故を過去に踏んでいるため）。
-                        **ただし写真の撮影日と座標（EXIF）の読み取りは待つ**（2026-12-10 点検）——
-                        読む前に押すと日付と座標を送らずに保存し、あとで画面にだけ撮影日が出て
-                        保存された中身と食い違った（年表が投稿日で並ぶ）。読むのは一瞬で、外へは聞かない */}
-                    <button
-                        type="button"
-                        onClick={() => handleUploadAll(false)}
-                        disabled={uploading || pendingCount === 0 || exifPending}
-                        className="justify-self-end px-4 rounded-full bg-accent-fill text-ink font-semibold hover:brightness-110 transition disabled:opacity-40 disabled:cursor-not-allowed"
-                        style={{ minHeight: "32px", fontSize: "13px", touchAction: "manipulation" }}
-                    >
-                        {isJa ? "下書き保存" : "Save draft"}
-                    </button>
-                </div>
-            </div>
-
-            {/* iOS向け「ホーム画面に追加」ヒント（該当時のみ表示） */}
-            <div className={COLUMN}>
-                <AddToHomeScreenHint />
-            </div>
-
-            {/* **撮影スポットの帯**（スポットの画面から来たときだけ）。どこに紐付くかを
-                見せ、「外す」で普通の投稿に戻せる。**付くのは近くで撮った写真だけ**なので、
-                選んだ写真のうち何枚が付くかも実数で出す */}
-            {(spot || spotFailed) && (
-                <div className={`${COLUMN} pt-3`}>
-                    <div className="flex items-center gap-3 rounded-2xl bg-surface ring-1 ring-line px-3.5 py-2.5" data-testid="upload-spot-banner">
-                        <MapPinIcon className="w-5 h-5 shrink-0 text-accent" aria-hidden="true" />
-                        <div className="min-w-0 flex-1">
-                            {spot ? (
-                                <>
-                                    <p className="m-0 text-white/60" style={{ fontSize: "12px" }}>
-                                        {isJa ? "観光スポット" : "Shooting spot"}
-                                    </p>
-                                    <p className="m-0 font-medium truncate" style={{ fontSize: "15px" }}>{spot.name}</p>
-                                    <p className="m-0 text-white/70" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                        {spotSummary(spot)}
-                                    </p>
-                                </>
-                            ) : (
-                                <p className="m-0 text-white/70" style={{ fontSize: "13px", lineHeight: "20px" }}>
-                                    {isJa
-                                        ? "観光スポットの情報を読み込めませんでした。このまま投稿すると、スポットには紐付きません。"
-                                        : "Couldn't load the spot. Photos posted now won't be linked to it."}
-                                </p>
-                            )}
-                        </div>
-                        <button
-                            type="button"
-                            onClick={removeSpot}
-                            disabled={uploading}
-                            className="shrink-0 rounded-full px-3 text-white/80 ring-1 ring-line hover:bg-white/10 disabled:opacity-40"
-                            style={{ minHeight: "44px", fontSize: "13px" }}
-                            aria-label={spot ? (isJa ? `観光スポット「${spot.name}」を外す` : `Unlink ${spot.name}`) : (isJa ? "閉じる" : "Dismiss")}
-                        >
-                            {spot ? (isJa ? "外す" : "Unlink") : (isJa ? "閉じる" : "Dismiss")}
-                        </button>
-                    </div>
-                </div>
-            )}
-
-            {/* **「この写真を見て撮影」の欄**（写真の詳細の「この写真を見て撮りに行く」から来たときだけ）。
-                元の写真の小さな札（題・撮影地・作者）を見せ、「外す」で付けずに投稿できる。
-                見た目は撮影スポットの帯・写真ページの `InspiredByLine` に揃える（新しい見た目を増やさない） */}
-            {inspired && (
-                <div className={`${COLUMN} pt-3`}>
-                    <div className="flex items-center gap-3 rounded-2xl bg-surface ring-1 ring-line px-3.5 py-2.5" data-testid="upload-inspired">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={publicImageUrl(inspired.thumb)} alt="" loading="lazy" decoding="async"
-                             className="shrink-0 rounded-xl object-cover bg-surface-2"
-                             style={{ width: "44px", height: "44px" }} />
-                        <div className="min-w-0 flex-1">
-                            <p className="m-0 text-white/60" style={{ fontSize: "12px" }}>
-                                {isJa ? "この写真を見て撮影" : "Inspired by this photo"}
-                            </p>
-                            <p className="m-0 font-medium truncate" style={{ fontSize: "15px" }}>
-                                {getLocalized(inspired.title, isJa ? "ja" : "en")
-                                    || getLocalized(inspired.title, isJa ? "en" : "ja")
-                                    || inspired.location
-                                    || (isJa ? "無題" : "Untitled")}
-                            </p>
-                            {(inspired.location || inspired.displayName) && (
-                                <p className="m-0 text-white/70 truncate" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                    <SpacedParts parts={[inspired.location, inspired.displayName && (isJa ? `${inspired.displayName} さんの写真` : `by ${inspired.displayName}`)]} />
-                                </p>
-                            )}
-                        </div>
-                        <button
-                            type="button"
-                            onClick={removeInspired}
-                            disabled={uploading}
-                            className="shrink-0 rounded-full px-3 text-white/80 ring-1 ring-line hover:bg-white/10 disabled:opacity-40"
-                            style={{ minHeight: "44px", fontSize: "13px" }}
-                            aria-label={isJa ? "元の写真を外す" : "Remove the original photo"}
-                        >
-                            {isJa ? "外す" : "Remove"}
-                        </button>
-                    </div>
-                </div>
-            )}
-
-            {/* 1024px 以上は「写真の列 ／ 入力の列」の2段組み（モックは iPhone
-                だけなので、横に引き伸ばさず別に組む）。写真の列は貼り付けて
-                おく——右の欄を打っている間も、どの写真の話かが見えている */}
-            <div className={`${COLUMN} pb-40 lg:grid lg:grid-cols-[minmax(0,392px)_minmax(0,1fr)] lg:gap-8 lg:items-start`}>
-
-                {/* ───────── 写真（モック①②） ───────── */}
-                <div className="pt-3 lg:sticky lg:top-[calc(var(--header-h)_+_16px)]">
-                    {selected ? (
-                        <>
-                            {/* ヒーロー（モック①）。中身は `CropFramePicker`
-                                ——一覧に出る範囲をドラッグで決める既存の機能で、
-                                焦点は写真ごとに保存される。
-                                **モックの比（362×157画素＝ほぼ 16/7）に切り詰めない。**
-                                あの枠に `object-contain` で入れると、縦長でも 3:2 でも
-                                左右が黒帯になる（実ブラウザで確認した）。切り抜きの
-                                白枠は**写真そのものの形**の上に描く道具なので、
-                                写真を歪めない側を採る */}
-                            <div className="relative overflow-hidden rounded-2xl bg-black ring-1 ring-line">
-                                <CropFramePicker
-                                    key={selected.preview}
-                                    src={selected.preview}
-                                    hint={isJa
-                                        ? "白い枠が一覧に表示されます（ドラッグで移動）"
-                                        : "White frame = shown in the grid (drag to move)"}
-                                    focalPoint={selected.focalPoint}
-                                    onChange={(focalPoint) => updateItem(selected.id, { focalPoint })}
-                                    // **このブラウザで開けなかった写真**（PC の Chrome で選んだ
-                                    // HEIC など。`addFiles` が断るのは「画像でない」「GIF」
-                                    // 「50MB超」だけなので、種別が画像で開けないファイルは
-                                    // ここまで来る）。文言は公開を押したときに出るものと
-                                    // 同じにする（画面ごとに書き分けない）
-                                    fallback={
-                                        <div className="relative bg-black flex flex-col items-center justify-center gap-2 h-40 px-6 text-center text-white/60">
-                                            <PhotoIcon className="w-8 h-8" />
-                                            <p style={{ fontSize: "12px" }}>{unstrippableMessage(new UnstrippableFileError("", "undecodable"), locale)}</p>
-                                        </div>
-                                    }
-                                />
-                                {/* 「1/5」（モック①）。**枚数は選んだ実数**で、絵ではない。
-                                    **モックは左下だが、ここは左上に置く**——切り抜きの
-                                    説明（`CropFramePicker` の帯・中央下）と実測で重なった
-                                    （393px 幅で帯は左端 35px から・バッジは 12〜54px）。
-                                    帯は編集画面と共有の部品なので、こちらが避ける */}
-                                {items.length > 1 && (
-                                    <span
-                                        className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-white"
-                                        style={{ fontSize: "12px" }}
-                                    >
-                                        {selectedNo}/{items.length}
-                                    </span>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        if (items.length === 1) focusAfterRemoveRef.current = "files";
-                                        removeItem(selected.id);
-                                    }}
-                                    disabled={uploading || selected.status === "uploading"}
-                                    className="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white transition-colors disabled:opacity-30 z-10"
-                                    aria-label={isJa ? "表示中の写真を外す" : "Remove the photo shown above"}
-                                    style={{ touchAction: "manipulation" }}
-                                >
-                                    <XMarkIcon className="w-5 h-5" />
-                                </button>
+        <main className="min-h-screen bg-bg text-white pb-16" data-post-bar="">
+            {/* ── 上の行 ── 共通の上の帯は流し（globals の `data-post-bar`）、この行だけを貼り付ける。
+                時計のぶんは、行の上に塗りを足して空ける（頁の先頭では共通の帯の下に隠れる） */}
+            {wide ? (
+                <>
+                    <div className={`${PAGE_BOX} flex items-center h-16`}>{!uploading && closeButton}</div>
+                    <div className={`${STICKY_ROW} ${count > 0 ? "sticky" : "relative"}`}>
+                        <div className={PAGE_BOX}>
+                            <div className="flex items-end justify-between gap-6 py-6 pt-3 border-b border-line">
+                                <div className="min-w-0">
+                                    <h1 className={POST_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1>
+                                    <p className="m-0 mt-2 text-[15px] leading-[22px] text-text-2">{isJa ? "タイトルや撮影地は、書かなくても投稿できます。" : "A title and a place are optional."}</p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    {uploading ? <>{progressText}{stopButton}</> : <>{draftButton}{postButton}</>}
+                                </div>
                             </div>
+                        </div>
+                        {uploading && progressLine}
+                    </div>
+                    {addToHome}
+                </>
+            ) : (
+                <>
+                    <div className={`${STICKY_ROW} sticky flex items-center justify-between gap-3 h-14 pr-4 border-b border-line ${uploading ? "pl-4" : "pl-1"}`}>
+                        {uploading ? <>{progressText}{stopButton}{progressLine}</> : <>{closeButton}{postButton}</>}
+                    </div>
+                    <div className="pt-5">{addToHome}</div>
+                    <div className={`${PAGE_BOX} pb-4`}><h1 className={POST_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1></div>
+                </>
+            )}
+            {notices}
 
-                            {/* サムネ帯（モック①）。64×80（4:5・実測 60×78画素）・間6px。
-                                10枚でも収まらないので横に流す */}
-                            <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={isJa ? "選んだ写真" : "Selected photos"}>
-                                {items.map((it, i) => (
-                                    <div key={it.id} className="relative flex-shrink-0">
-                                        <button
-                                            type="button"
-                                            onClick={() => setSelectedId(it.id)}
-                                            aria-current={it.id === selected.id}
-                                            aria-label={isJa ? `${i + 1}枚目を選ぶ` : `Select photo ${i + 1}`}
-                                            className={`block overflow-hidden rounded-lg ring-2 transition-colors ${it.id === selected.id ? "ring-accent" : "ring-transparent hover:ring-white/30"}`}
-                                            style={{ width: "64px", height: "80px", touchAction: "manipulation" }}
-                                        >
-                                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                                            <img src={it.preview} alt="" className="w-full h-full object-cover" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                focusAfterRemoveRef.current = (items[i + 1] ?? items[i - 1])?.id ?? "files";
-                                                removeItem(it.id);
-                                            }}
-                                            data-remove-for={it.id}
-                                            disabled={uploading || it.status === "uploading"}
-                                            // **語は変えない**（元から「削除」）。足すのは何枚目かだけ
-                                            aria-label={isJa ? `${i + 1}枚目を削除` : `Remove photo ${i + 1}`}
-                                            // **24px を下回らない**（WCAG 2.5.8・AA）。
-                                            // この的は 64×80 の「選ぶ」ボタンの上に乗るので、
-                                            // 小さい的に許される「間隔の例外」は使えない
-                                            // ——大きさそのもので満たす
-                                            className="absolute top-0.5 right-0.5 rounded-full bg-black/70 hover:bg-black/90 text-white transition-colors disabled:opacity-30 inline-flex items-center justify-center"
-                                            style={{ width: "24px", height: "24px", touchAction: "manipulation" }}
-                                        >
-                                            <XMarkIcon className="w-3.5 h-3.5" />
-                                        </button>
-                                        {/* 状態（上げている最中・完了・失敗）はこの1枚の下に出す */}
-                                        {it.status === "uploading" && (
-                                            <div className="absolute inset-x-0 bottom-0 h-1 bg-black/50">
-                                                <div className="h-full bg-accent transition-all" style={{ width: `${it.progress}%` }} />
-                                            </div>
-                                        )}
+            {!selected || !editing ? (
+                <div className={PAGE_BOX}>
+                    <div className="lg:mx-auto lg:mt-10 lg:max-w-[560px]">
+                        <PickCard onPick={handleFileSelect} isJa={isJa} full={remainingSlots === 0} mypageHref={mypageHref} />
+                        {fileError && <SendError message={fileError} testId="upload-skipped" className="mt-3" />}
+                        {slotsLeft && <div className="mt-1.5">{slotsLeft}</div>}
+                        <div className="mt-3">{gpsSwitch}</div>
+                        <WhatComesNext isJa={isJa} />
+                    </div>
+                </div>
+            ) : (
+                <div className={POST_GRID}>
+                    <div>
+                        {/* ── 写真 ── 上に載せるのは白い枠だけ。字と操作は下に出す */}
+                        <div className="overflow-hidden lg:rounded-xl">
+                            <CropFramePicker
+                                key={selected.preview}
+                                src={selected.preview}
+                                label={isJa ? "一覧に出る範囲。白い枠を動かして決められます" : "The area shown in lists. Drag the white frame to choose it"}
+                                focalPoint={selected.focalPoint}
+                                onChange={uploading ? undefined : (focalPoint) => updateItem(selected.id, { focalPoint })}
+                                onLoadError={() => setBroken((cur) => new Set(cur).add(selected.id))}
+                                // このブラウザで開けない写真（PC の Chrome で選んだ HEIC など）。送る前に理由を出す
+                                fallback={
+                                    <div className="flex flex-col items-center gap-3 min-h-40 px-6 py-10 bg-surface text-center">
+                                        <PhotoIcon aria-hidden="true" className="text-text-3" strokeWidth={1.4} style={{ width: 40, height: 40 }} />
+                                        <p className="m-0 text-[15px] leading-[22px] font-semibold">{cannotOpen[0].replace(/[。.]\s*$/, "")}</p>
+                                        <p className="m-0 max-w-[420px] text-sm text-text-2 [word-break:auto-phrase] [text-wrap:pretty]">{cannotOpen[1]}</p>
                                     </div>
-                                ))}
-                                {/* 「追加する（1-10枚）」（モック①）。**枚数はサーバーと
-                                    同じ定数**（`PHOTO_IMAGES_MAX`）から出す */}
-                                <label
-                                    htmlFor="files-input"
-                                    className="flex-shrink-0 flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line text-white/70 cursor-pointer hover:border-accent has-[:focus-visible]:border-accent transition-colors"
-                                    style={{ width: "64px", height: "80px", touchAction: "manipulation" }}
-                                >
-                                    <PlusIcon className="w-5 h-5" />
-                                    {/* **枚数は書かない。** モックは「（1-10枚）」だが、
-                                        `PHOTO_IMAGES_MAX` は**1件の投稿に入る枚数**の上限で、
-                                        選べる枚数ではない（既定は N枚 → N件の投稿）。
-                                        10枚の話は「1件の投稿にまとめる」の説明が持つ */}
-                                    <span className="text-center leading-tight" style={{ fontSize: "12px" }}>
-                                        {isJa ? "追加する" : "Add"}
-                                    </span>
-                                    <input
-                                        id="files-input"
-                                        type="file"
-                                        multiple
-                                        className="sr-only"
-                                        accept="image/*"
-                                        onChange={handleFileSelect}
-                                        disabled={uploading}
-                                    />
-                                </label>
-                            </div>
-                        </>
-                    ) : (
-                        /* 1枚も選んでいないとき。モックに「空の状態」は無いので、
-                           ヒーローと同じ枠に選ぶ導線を置く。
-                           **入力は sr-only にする（hidden にしない）。**
-                           `hidden` は display:none なので、その input は**フォーカス
-                           できない**——`<label>` 自体もタブ順に入らないので、
-                           キーボードだけの人は写真を選ぶ手段が無く、このページで
-                           何もできなかった（ドロップも貼り付けも `ref.click()` も無い）。
-                           sr-only なら見た目はそのままで、Tab で届き Enter で開ける。 */
-                        <label
-                            htmlFor="files-input"
-                            className="flex flex-col items-center justify-center w-full rounded-2xl border-2 border-dashed border-line cursor-pointer hover:border-accent has-[:focus-visible]:border-accent transition-colors"
-                            style={{ touchAction: "manipulation", minHeight: "180px" }}
-                        >
-                            <PhotoIcon className="w-10 h-10 text-white/40 mb-2" />
-                            <p className="font-semibold text-white/70" style={{ fontSize: "14px" }}>
-                                {isJa ? "タップして写真を選ぶ" : "Tap to choose photos"}
-                            </p>
-                            <p className="text-white/50 mt-1" style={{ fontSize: "12px" }}>
-                                {isJa ? "複数選択OK、1枚50MBまで" : "Multiple selection supported (max 50MB each)"}
-                            </p>
-                            <input
-                                id="files-input"
-                                type="file"
-                                multiple
-                                className="sr-only"
-                                accept="image/*"
-                                onChange={handleFileSelect}
-                                disabled={uploading}
+                                }
                             />
-                        </label>
-                    )}
-
-                    {/* カメラ直撮り（スマホで背面カメラを直接起動）。ギャラリー選択とは別入力にする */}
-                    <label
-                        htmlFor="camera-input"
-                        className="mt-2 flex items-center justify-center gap-2 w-full rounded-xl bg-surface-2 ring-1 ring-line hover:brightness-125 focus-within:ring-accent transition cursor-pointer text-white/80"
-                        style={{ touchAction: "manipulation", minHeight: "44px", fontSize: "14px" }}
-                    >
-                        <CameraIcon className="w-5 h-5 text-white/60" />
-                        {isJa ? "写真を撮る" : "Take a photo"}
-                        <input
-                            id="camera-input"
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            className="sr-only"
-                            onChange={handleFileSelect}
-                            disabled={uploading}
-                        />
-                    </label>
-
-                    {/* 残り枚数。**上限に当たるまで見えなかった**ので、選ぶ前に出す。
-                        取れていなければ何も出さない（推測した数字は見せない）。 */}
-                    {remainingSlots !== null && (
-                        <p className={`mt-2 ${remainingSlots === 0 ? "text-white flex items-start gap-1" : "text-white/50"}`} style={{ fontSize: "12px" }}>
-                            {remainingSlots === 0 && <ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />}
-                            {remainingSlots === 0
-                                ? (isJa
-                                    ? `アップロードの上限（${PHOTO_LIMIT_PER_USER}枚）に達しています。写真を削除すると空きができます。`
-                                    : `Upload limit reached (${PHOTO_LIMIT_PER_USER}). Delete a photo to make room.`)
-                                : (isJa
-                                    ? `あと${remainingSlots}枚アップロードできます（${PHOTO_LIMIT_PER_USER}枚まで）`
-                                    : `${remainingSlots} of ${PHOTO_LIMIT_PER_USER} uploads left`)}
-                        </p>
-                    )}
-
-                    {fileError && <p role="alert" className="mt-2 text-danger" style={{ fontSize: "13px" }}>{fileError}</p>}
-
-                    {/* **1件の投稿にまとめる**（モックは1投稿＝複数枚だが、この画面の
-                        既定は今までどおり「N枚選ぶ → N件の投稿」。既定を変えると
-                        owner の使い方が黙って変わるので owner 判断のまま据え置き）。
-                        **2枚以上あるときだけ出す**——1枚のときは押せる物が増えるだけ */}
-                    {pendingCount > 1 && (
-                        <div className="mt-3 rounded-xl bg-surface ring-1 ring-line p-3">
-                            <label
-                                className={`flex items-center gap-2 select-none ${tooManyToGroup ? "opacity-50" : "cursor-pointer"}`}
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                <input
-                                    type="checkbox"
-                                    checked={asOnePost && !tooManyToGroup}
-                                    onChange={(e) => setAsOnePost(e.target.checked)}
-                                    disabled={uploading || tooManyToGroup}
-                                    aria-describedby="group-hint"
-                                    className="w-4 h-4 accent-[#796440]"
-                                />
-                                <span className="text-white/80" style={{ fontSize: "13px" }}>
-                                    {isJa
-                                        ? `この${pendingCount}枚を1件の投稿にまとめる`
-                                        : `Post these ${pendingCount} photos as one post`}
-                                </span>
-                            </label>
-                            <p id="group-hint" className="mt-1 text-white/50" style={{ fontSize: "12px" }}>
-                                {tooManyToGroup
-                                    ? (isJa
-                                        ? `1件の投稿に入れられるのは${PHOTO_IMAGES_MAX}枚までです（${pendingCount}枚を選んでいます）。`
-                                        : `One post can hold up to ${PHOTO_IMAGES_MAX} photos (${pendingCount} selected).`)
-                                    : (asOnePost
-                                        ? (isJa
-                                            ? "題、説明、撮影地は1枚目のものを使います。"
-                                            : "Title, description and location come from the first photo.")
-                                        : (isJa
-                                            ? "オフのときは、1枚ずつ別々の投稿になります。"
-                                            : "Off: each photo becomes its own post."))}
-                            </p>
                         </div>
-                    )}
-                </div>
-
-                {/* ───────── 入力（モック③④⑤） ───────── */}
-                <div className="pt-4 lg:pt-3">
-                    {/* 前に使った値を候補に出す（選ばずに自由入力もできる） */}
-                    <datalist id="own-categories">
-                        {ownValues.categories.map((v) => <option key={v} value={v} />)}
-                    </datalist>
-                    <datalist id="own-locations">
-                        {ownValues.locations.map((v) => <option key={v} value={v} />)}
-                    </datalist>
-
-                    {editing ? (
-                        <>
-                            {/* ── タイトル（モック③） ── */}
-                            <div>
-                                <label htmlFor="post-title" className={labelCls} style={labelStyle}>
-                                    {isJa ? "タイトル（任意）" : "Title (optional)"}
-                                </label>
-                                <input
-                                    id="post-title"
-                                    type="text"
-                                    value={editing.title}
-                                    onChange={(e) => updateItem(editing.id, { title: e.target.value })}
-                                    maxLength={TITLE_MAX}
-                                    // **見えている placeholder と同じ言葉にする。**
-                                    // `aria-label` は placeholder を上書きするので、
-                                    // 違う語を書くと**見えている言葉と読み上げる言葉が
-                                    // 別物**になる（音声操作は読み上げる名前で当てるので、
-                                    // 「場所をタップ」が効かなくなる）。`（任意）` も
-                                    // 落とすと、任意であることが読み上げにだけ届かない
-                                    aria-label={isJa
-                                        ? `${editingNo}枚目のタイトル（任意）`
-                                        : `Title of photo ${editingNo} (optional)`}
-                                    placeholder={isJa ? "タイトル（任意）" : "Title (optional)"}
-                                    className={fieldCls}
-                                    style={{ ...fieldStyle, height: "40px" }}
-                                    disabled={fieldsLocked}
-                                />
-                                {/* 文字数カウンタ（モック③）。**上限はこの実装の本物の数**
-                                    ——モックの「16/50」は絵で、サーバーは 200 まで受ける
-                                    （`scripts/__tests__/limitParity.test.ts` が対で見張る） */}
-                                <p className={counterCls} style={counterStyle}>{editing.title.length}/{TITLE_MAX}</p>
+                        <div className={PHOTO_SIDE}>
+                            {/* 送れなかった理由は写真のすぐ下。読み上げの割り込みは上の1回だけにする（50枚落ちると50回鳴る） */}
+                            {failed.length > 0 && (
+                                <ul className="list-none m-0 mt-3 p-0 flex flex-col gap-1">
+                                    {failed.map((it) => (
+                                        <li key={it.id} className="flex items-start gap-2 text-sm leading-[18px] text-danger">
+                                            <ExclamationTriangleIcon aria-hidden="true" className="flex-none w-4 h-4 mt-px" />
+                                            <span className="min-w-0 break-words [word-break:auto-phrase]">
+                                                {isJa ? `${items.indexOf(it) + 1}枚目: ` : `Photo ${items.indexOf(it) + 1}: `}{it.error ?? (isJa ? "送れませんでした" : "Couldn't be sent")}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            <div className="mt-1 flex items-center justify-between gap-3 min-h-[44px]">
+                                <p className="m-0 flex-none text-sm font-semibold tabular-nums">{isJa ? `${count}枚中 ${selectedNo}枚目` : `Photo ${selectedNo} of ${count}`}</p>
+                                {uploading ? (
+                                    <p className="m-0 text-xs text-text-3 text-right">{isJa ? "送り終わるまで、内容は変えられません。" : "You can't make changes until this finishes."}</p>
+                                ) : (
+                                    <button type="button" onClick={() => removeSelected(selected.id)}
+                                            className={`flex-none inline-flex items-center min-h-[44px] text-sm text-text-2 hover:text-white rounded ${FOCUS_RING}`} style={{ touchAction: "manipulation" }}>
+                                        {isJa ? "この写真を外す" : "Remove this photo"}
+                                    </button>
+                                )}
                             </div>
+                            {!broken.has(selected.id) && <p className="m-0 text-xs leading-4 text-text-3">
+                                {isJa ? <>白い枠の中が、一覧に出ます。枠は<span className="lg:hidden">指で</span>動かせます。</> : "The area inside the white frame is shown in lists. You can move it."}
+                            </p>}
 
-                            {/* ── キャプション（モック③） ── */}
-                            <div className="mt-3">
-                                <label htmlFor="post-caption" className={labelCls} style={labelStyle}>
-                                    {isJa ? "キャプション" : "Caption"}
-                                </label>
-                                <textarea
-                                    id="post-caption"
-                                    value={editing.description}
-                                    onChange={(e) => updateItem(editing.id, { description: e.target.value })}
-                                    // **見えているラベル（「キャプション」）を名前に含める。**
-                                    // WCAG 2.5.3（Label in Name）——音声操作は見えている
-                                    // 言葉で当てるので、「キャプション」と読める欄が
-                                    // 「説明」としか名乗らないと、その欄にだけ当たらない。
-                                    // placeholder も同じ語に揃える（下の見張りが対で見る）
-                                    aria-label={isJa
-                                        ? `${editingNo}枚目のキャプション（任意）`
-                                        : `Caption of photo ${editingNo} (optional)`}
-                                    placeholder={isJa ? "キャプション（任意）" : "Caption (optional)"}
-                                    className={`${fieldCls} resize-none py-2.5 break-words`}
-                                    style={{ ...fieldStyle, height: "80px" }}
-                                    disabled={fieldsLocked}
-                                />
-                                <p className={counterCls} style={counterStyle}>{editing.description.length}/{DESC_STRING_MAX}</p>
-                            </div>
-                        </>
-                    ) : null}
-
-                    {/* ── カテゴリ・タグ（モック④）。**全写真に共通** ──
-                        「全写真に適用」は見えている文にしか書いていなかった。
-                        読み上げでは箱の外の独立した1文なので、中のカテゴリ・タグが
-                        「この1枚ぶん」なのか「全部ぶん」なのか分からない */}
-                    {items.length > 0 && (
-                        <div role="group" aria-labelledby="upload-common" className="mt-4">
-                            <p id="upload-common" className="text-white/50 mb-3" style={{ fontSize: "12px" }}>
-                                {isJa ? "カテゴリとタグは全写真に適用されます" : "Category and tags are applied to all photos"}
-                            </p>
-
-                            {/* **見出しを欄の `<label>` にする。** `<p>` のままだと、下の自由入力の
-                                欄は placeholder しか名前を持たず、文字を打つと名前が消える
-                                読み上げがある。チップの集まりは `aria-label` で別に名乗る */}
-                            <label htmlFor="post-category" className={labelCls} style={labelStyle}>
-                                {isJa ? "カテゴリ（テーマ）" : "Category (theme)"}
-                            </label>
-                            {/* **カテゴリは決まった選択肢から選ぶ**（owner の
-                                「風景、建築、人物、動物など狭めた選択肢にしたい」）。
-                                すぐ下のタグのチップと同じ形（`role="switch"`・選択中は
-                                青地 ＋ 押し直すと外れる）だが、**カテゴリは1つしか
-                                持てない**ので別のチップを押すと置き換わる。
-                                **語彙はモックと違う**（モックは 絶景/グルメ/街歩き/
-                                文化・歴史/自然/人物）。入れ替えると `/category/<slug>` の
-                                集約ページと既に保存された写真の付け直しが要るので、
-                                ここは owner 判断のまま据え置き（`docs/redesign-2026-09.md` P4）。
-                                **自由入力は残す**（owner の判断）＝下の欄は消していない */}
-                            <div className="flex flex-wrap gap-2" role="group" aria-label={isJa ? "カテゴリを選ぶ" : "Choose a category"}>
-                                {CATEGORY_CHOICES.map((c) => {
-                                    const on = isChosenCategory(category, c);
+                            {/* 小さい写真は選ぶだけ。外すのは上の「この写真を外す」1か所 */}
+                            <div className="-mx-1 mt-3 flex items-start gap-2 overflow-x-auto p-1 pb-2" role="group" aria-label={isJa ? "選んだ写真" : "Selected photos"}>
+                                {items.map((it, i) => {
+                                    const state = stateOf(it);
                                     return (
-                                        <button
-                                            key={c}
-                                            type="button"
-                                            onClick={() => setCategory((cur) => toggleCategory(cur, c))}
-                                            disabled={uploading}
-                                            role="switch"
-                                            aria-checked={on}
-                                            // 名前を種別で分ける（すぐ下のタグのチップと綴りが
-                                            // 重なる語がある。見えている語はそのまま含める）
-                                            aria-label={isJa ? `カテゴリ: ${c}` : `Category: ${c}`}
-                                            className={`${chipCls} ${on ? "bg-primary text-ink font-medium ring-primary" : "bg-surface-2 ring-line text-white/80 hover:brightness-125"}`}
-                                            style={chipStyle}
-                                        >
-                                            {c}
-                                        </button>
+                                        <div key={it.id} className="flex-none w-[64px]">
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedId(it.id)}
+                                                aria-current={it.id === selected.id}
+                                                aria-label={isJa ? `${i + 1}枚目を選ぶ` : `Select photo ${i + 1}`}
+                                                aria-describedby={state ? `photo-state-${it.id}` : undefined}
+                                                className="block w-[64px] h-[80px] rounded-md overflow-hidden bg-surface-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+                                                style={{ touchAction: "manipulation", ...(it.id === selected.id ? { boxShadow: "0 0 0 2px #000, 0 0 0 4px var(--color-accent)" } : {}) }}
+                                            >
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img src={it.preview} alt="" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+                                            </button>
+                                            {state && (
+                                                <div id={`photo-state-${it.id}`} className="relative pt-2 flex items-center justify-center gap-0.5 text-xs leading-4">
+                                                    {state === "sending" && (
+                                                        <span aria-hidden="true" className="absolute inset-x-0 top-[3px] h-1 bg-white/12">
+                                                            <span className="block h-full bg-accent transition-[width]" style={{ width: `${it.progress}%` }} />
+                                                        </span>
+                                                    )}
+                                                    <PhotoState state={state} isJa={isJa} />
+                                                </div>
+                                            )}
+                                        </div>
                                     );
                                 })}
+                                {!uploading && <AddPhotosTile onPick={handleFileSelect} isJa={isJa} />}
                             </div>
-                            <input
-                                id="post-category"
-                                type="text"
-                                value={category}
-                                onChange={(e) => setCategory(e.target.value)}
-                                maxLength={CATEGORY_MAX}
-                                placeholder={isJa ? "カテゴリ（一覧に無い語はここに）" : "Category: something else"}
-                                className={`${fieldCls} mt-2`}
-                                list="own-categories"
-                                style={{ ...fieldStyle, height: "40px" }}
-                                disabled={uploading}
-                            />
-
-                            <label htmlFor="post-tags" className={`${labelCls} mt-4`} style={labelStyle}>
-                                {isJa ? `タグ（最大${TAGS_MAX}個）` : `Tags (up to ${TAGS_MAX})`}
-                            </label>
-                            {/* 選んでいるタグ（モック④の「#サントリーニ ✕」）。
-                                **押すと外れる**（`toggleTag` は入っていれば外す） */}
-                            {chosenTags.length > 0 && (
-                                <div className="flex flex-wrap gap-2 mb-2" role="group" aria-label={isJa ? "選んでいるタグ" : "Chosen tags"}>
-                                    {chosenTags.map((t) => (
-                                        <button
-                                            key={t}
-                                            type="button"
-                                            onClick={() => setTags((cur) => toggleTag(cur, t))}
-                                            disabled={uploading}
-                                            aria-label={isJa ? `タグ「${t}」を外す` : `Remove tag ${t}`}
-                                            className={`${chipCls} gap-1 bg-chip ring-line text-chip-text hover:brightness-125`}
-                                            style={chipStyle}
-                                        >
-                                            #{t}
-                                            <XMarkIcon className="w-3.5 h-3.5" />
-                                        </button>
-                                    ))}
+                            {fileError && <SendError message={fileError} testId="upload-skipped" className="mt-2" />}
+                            {longElsewhere.length > 0 && (
+                                <SendError testId="upload-long-elsewhere" className="mt-2"
+                                    message={isJa
+                                        ? `${longElsewhere.map((l) => `${l.no}枚目の説明が${l.over}字多いです。`).join("\n")}\n${DESC_STRING_MAX}字を超えた分は保存されません。`
+                                        : `${longElsewhere.map((l) => `Photo ${l.no}: description is ${l.over} characters over.`).join("\n")}\nAnything past ${DESC_STRING_MAX} won't be saved.`} />
+                            )}
+                            {!uploading && (
+                                <div className="mt-2 flex flex-col items-start gap-x-4 gap-y-1.5 lg:flex-row lg:items-center">
+                                    <CameraButton onPick={handleFileSelect} isJa={isJa} />
+                                    {slotsLeft}
                                 </div>
                             )}
-                            {/* **タグはカンマ区切りの1欄のまま**（モックは1つずつ足す形）。
-                                サーバーの上限は**タグ1つあたり**なので、欄に `maxLength` を
-                                置くと「サーバーは受け付けるのに入力できない」に倒れる。
-                                Enter で1つ確定する形にすると、日本語の変換確定の Enter を
-                                拾う（`app/__tests__/imeEnterGuard.test.ts` の題材）ので、
-                                **入力の仕組みは変えずに見た目だけモックに寄せた** */}
-                            <input
-                                id="post-tags"
-                                type="text"
-                                value={tags}
-                                onChange={(e) => setTags(e.target.value)}
-                                // iPhone が先頭を大文字にし（`Nature`）、自動修正で綴りを変える
-                                autoCapitalize="none"
-                                autoCorrect="off"
-                                spellCheck={false}
-                                placeholder={isJa ? "タグ（カンマ区切り）" : "Tags (comma-separated)"}
-                                className={fieldCls}
-                                style={{ ...fieldStyle, height: "40px" }}
-                                disabled={uploading}
-                            />
-                            {/* タグはカンマ区切りなので datalist が効かない（欄全体を
-                                置き換えてしまう）。**押して選ぶチップにする**——押し直すと外れ、
-                                選んでいるものは青地で出す（一覧の絞り込みと同じ `role="switch"`）。 */}
-                            {tagSuggestions.length > 0 && (
-                                <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label={isJa ? "タグの候補" : "Tag choices"}>
-                                    {tagSuggestions.map((t: string) => {
-                                        const on = hasTag(tags, t);
-                                        return (
-                                            <button
-                                                key={t}
-                                                type="button"
-                                                onClick={() => setTags((cur) => toggleTag(dropFragment(TAG_CHOICES, cur), t))}
-                                                disabled={uploading}
-                                                role="switch"
-                                                aria-checked={on}
-                                                className={`${chipCls} ${on ? "bg-primary text-ink font-medium ring-primary" : "bg-chip ring-line text-chip-text hover:brightness-125"}`}
-                                                style={chipStyle}
-                                            >
-                                                #{t}
-                                            </button>
-                                        );
-                                    })}
+
+                            {/* **1件の投稿にまとめる**（既定はオフ＝N枚選ぶと N件の投稿）。2枚以上あるときだけ */}
+                            {(pendingCount > 1 || (uploading && inRound.length > 1)) && (
+                                <div className={`mt-4 ${CARD} pt-2 pb-3.5`}>
+                                    <SwitchRow
+                                        strong
+                                        label={isJa ? `この${groupable}枚を1件の投稿にまとめる` : `Post these ${groupable} photos as one post`}
+                                        on={asOnePost && groupable <= PHOTO_IMAGES_MAX}
+                                        onToggle={() => setAsOnePost((v) => !v)}
+                                        disabled={uploading || groupable > PHOTO_IMAGES_MAX}
+                                        detail={groupable > PHOTO_IMAGES_MAX
+                                            ? (isJa ? `1件に入れられるのは${PHOTO_IMAGES_MAX}枚までです（${groupable}枚を選んでいます）。`
+                                                : `One post can hold up to ${PHOTO_IMAGES_MAX} photos (${groupable} selected).`)
+                                            : asOnePost
+                                                ? (isJa ? `タイトル、説明、撮影地は1枚目のものを使います。1件に入るのは${PHOTO_IMAGES_MAX}枚までです。`
+                                                    : `The title, description, and place come from the first photo. Up to ${PHOTO_IMAGES_MAX} photos per post.`)
+                                                : (isJa ? "1枚ずつ別々の投稿になります。" : "Each photo becomes its own post.")}
+                                    />
                                 </div>
                             )}
                         </div>
-                    )}
 
-                    {/* ── 位置情報（モック⑤） ──
-                        モックは「地図から検索して候補から選ぶ」形だが、**この画面に
-                        その仕組みは無い**（`docs/redesign-2026-09.md` P5。地名検索は
-                        編集画面の `searchPlaces` にしかなく、移植は機能の追加＝
-                        デザインの範囲を越える）。**動かない「>」は置かない**——
-                        いまある撮影地の欄を、モックの行の形で出す */}
-                    {editing && (
-                        <div className="mt-4">
-                            <label htmlFor="post-location" className={labelCls} style={labelStyle}>
-                                {isJa ? "位置情報" : "Location"}
-                            </label>
-                            <div className="flex items-center gap-2 rounded-field bg-surface-2 border border-line px-3 focus-within:border-accent transition-colors" style={{ minHeight: "44px" }}>
-                                <MapPinIcon className="w-5 h-5 text-accent flex-shrink-0" />
+                        {/* ── 撮影地 ── 写真から入る物と、その切り替えを1か所に */}
+                        <section aria-labelledby="post-place" className={`${PHOTO_SIDE} mt-10 lg:mt-12`}>
+                            <SectionHead id="post-place" eyebrow={isJa ? "どこで撮ったか" : "Where you took it"} title={isJa ? "撮影地" : "Place"} className="mb-4" />
+                            <label htmlFor="post-location" className={FIELD_LABEL_CLASS}>{isJa ? "撮影地（任意）" : "Place (optional)"}</label>
+                            <datalist id="own-locations">{ownValues.locations.map((v) => <option key={v} value={v} />)}</datalist>
+                            <div className="flex items-center gap-2 min-h-12 pl-[14px] rounded-field bg-surface-2 border border-line-strong focus-within:border-white/30 transition-colors">
+                                <MapPinIcon aria-hidden="true" className="flex-none w-5 h-5 text-accent" />
                                 <input
                                     id="post-location"
                                     type="text"
                                     value={editing.location}
                                     onChange={(e) => updateItem(editing.id, { location: e.target.value })}
                                     maxLength={LOCATION_MAX}
-                                    // 見えているラベル（「位置情報」）を名前に含める（上と同じ理由）
-                                    aria-label={isJa
-                                        ? `${editingNo}枚目の位置情報（任意）`
-                                        : `Location of photo ${editingNo} (optional)`}
-                                    placeholder={isJa ? "位置情報（任意）" : "Location (optional)"}
-                                    className="flex-1 min-w-0 bg-transparent text-white placeholder:text-white/40 focus:outline-none disabled:opacity-50"
+                                    // 見えているラベルの語を名前に含める（音声操作は見えている言葉で当てる）
+                                    aria-label={isJa ? `${editingNo}枚目の撮影地（任意）` : `Place of photo ${editingNo} (optional)`}
+                                    placeholder={isJa ? "例: 山口県 長門市" : "e.g. Nagato, Yamaguchi"}
+                                    className="flex-1 min-w-0 h-11 bg-transparent text-white placeholder:text-text-3 focus:outline-none disabled:opacity-60"
                                     list="own-locations"
-                                    style={fieldStyle}
+                                    style={POST_FIELD_STYLE}
                                     disabled={fieldsLocked}
                                 />
-                                {editing.location && (
-                                    <button
-                                        type="button"
-                                        onClick={() => updateItem(editing.id, { location: "" })}
-                                        disabled={fieldsLocked}
-                                        aria-label={isJa ? "撮影地を空にする" : "Clear location"}
-                                        className="flex-shrink-0 -m-1 p-1 text-white/60 hover:text-white transition-colors"
-                                        style={{ touchAction: "manipulation" }}
-                                    >
-                                        <XMarkIcon className="w-5 h-5" />
-                                    </button>
-                                )}
+                                {editing.location
+                                    ? <ClearButton label={isJa ? "撮影地を空にする" : "Clear the place"} onClick={() => updateItem(editing.id, { location: "" })} disabled={fieldsLocked} />
+                                    : <span className="w-2" />}
                             </div>
-                            {/* 撮影日（EXIF から読めたときだけ）。読めなければ**欄ごと出さない** */}
-                            {editing.dateTimeOriginal && (
-                                <p className="mt-2 inline-flex items-center gap-1 text-white/50" style={{ fontSize: "12px" }}>
-                                    <CalendarIcon className="w-4 h-4" />
-                                    {/* 保存されている通りに出す。toLocaleDateString だと
-                                        UTC より西の端末で**保存される日付より1日前**が
-                                        確認画面に出て、写真ページの表示とも食い違う。 */}
-                                    {formatStoredDateTime(editing.dateTimeOriginal, isJa ? "ja" : "en")}
+                            {/* iPhone のカメラで撮った写真は、iOS が位置情報を外して渡す。黙っていると、
+                                自動入力が壊れているのか写真に無いのか分からない。撮影地を書けば消える */}
+                            {gpsAutofill && !editing.location && editing.metaRead && editing.status !== "done"
+                                && (editing.latitude === undefined || editing.longitude === undefined) && (
+                                <p role="status" data-testid="upload-no-gps" className="m-0 mt-2 flex items-start gap-2 text-sm leading-[18px] text-text-2">
+                                    <InformationCircleIcon aria-hidden="true" className="flex-none w-4 h-4 mt-px text-accent" />
+                                    <span className="[word-break:auto-phrase]">{isJa
+                                        ? "写真に位置情報が無いので、撮影地は入れていません。この画面で撮った写真は、位置情報が外れていることがあります。"
+                                        : "This photo has no location data, so the place wasn't filled in. Photos taken from this screen often have it removed."}</span>
                                 </p>
                             )}
+                            {editing.dateTimeOriginal && (
+                                <p className="m-0 mt-2 flex items-center gap-1.5 text-xs leading-4 text-text-3 tabular-nums">
+                                    <CalendarIcon aria-hidden="true" className="flex-none w-4 h-4" />
+                                    {/* 保存されている通りに出す。toLocaleDateString だと UTC より西の端末で1日前が出る */}
+                                    {isJa ? `撮影日 ${formatStoredDateTime(editing.dateTimeOriginal, "ja")}（写真から）` : `Taken ${formatStoredDateTime(editing.dateTimeOriginal, "en")} (from the photo)`}
+                                </p>
+                            )}
+                            <div className="mt-3">{gpsSwitch}</div>
                             {editingAutoSpot && (
-                                <div className="mt-3 rounded-2xl bg-surface ring-1 ring-line px-3.5 py-3" data-testid="upload-auto-spot">
-                                    <div className="flex items-center gap-3" style={{ minHeight: "44px" }}>
-                                        <span id="upload-auto-spot-label" className="flex-1 min-w-0 text-white" style={{ fontSize: "15px", lineHeight: "21px" }}>
-                                            {isJa ? `観光スポット「${editingAutoSpot.name}」のページにも載せる` : `Also show on the “${editingAutoSpot.name}” spot page`}
-                                        </span>
-                                        {/* 切り替え（板 UploadIOS）。入りは真鍮の地（黒い札の上）・切りは灰。押せる所は 44pt */}
-                                        <button
-                                            type="button"
-                                            role="switch"
-                                            aria-checked={editingAutoSpot.on}
-                                            aria-labelledby="upload-auto-spot-label"
-                                            disabled={fieldsLocked}
-                                            onClick={() => setAutoChoice((cur) => new Map(cur).set(editingAutoSpot.itemId, !editingAutoSpot.on))}
-                                            className="relative flex-shrink-0 flex items-center justify-center disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full"
-                                            style={{ minWidth: "51px", minHeight: "44px", touchAction: "manipulation" }}
-                                        >
-                                            <span aria-hidden="true" className={`relative block rounded-full transition-colors ${editingAutoSpot.on ? "bg-accent" : "bg-white/20"}`}
-                                                  style={{ width: "51px", height: "31px" }}>
-                                                <span className={`absolute top-[2px] block rounded-full transition-all ${editingAutoSpot.on ? "bg-ink" : "bg-white"}`}
-                                                      style={{ width: "27px", height: "27px", left: editingAutoSpot.on ? "22px" : "2px" }} />
-                                            </span>
-                                        </button>
-                                    </div>
-                                    <p className="m-0 mt-1 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                        {editingAutoSpot.on
-                                            ? (isJa ? "撮影地の名前と写真の位置から、自動で選んであります。投稿のあと、観光スポットのページに並びます。ここで撮っていなければ外してください。"
-                                                : "Chosen automatically from the place name and photo location. It will appear on the spot page. Turn off if you didn’t take it here.")
-                                            : (isJa ? "観光スポットのページには載せずに投稿します。" : "This photo won’t be shown on the spot page.")}
-                                    </p>
+                                <div className={`mt-3 ${CARD} pt-3 pb-3.5`} data-testid="upload-auto-spot">
+                                    <SwitchRow
+                                        strong
+                                        label={isJa ? `観光スポット「${editingAutoSpot.name}」のページにも載せる` : `Also show on the “${editingAutoSpot.name}” page`}
+                                        on={editingAutoSpot.on}
+                                        onToggle={() => setAutoChoice((cur) => new Map(cur).set(editingAutoSpot.itemId, !editingAutoSpot.on))}
+                                        disabled={fieldsLocked}
+                                        detail={editingAutoSpot.on
+                                            ? (isJa ? "撮影地の名前と写真の位置から、自動で選びました。ここで撮っていなければ外してください。"
+                                                : "Chosen from the place name and the photo's location. Turn it off if you didn't take it here.")
+                                            : (isJa ? "観光スポットのページには載せずに投稿します。" : "It won't be shown on the spot's page.")}
+                                    />
                                 </div>
                             )}
-                        </div>
-                    )}
-
-                    {/* GPS 自動入力トグル。**写真を選ぶ前から見えている**必要がある
-                        （取り込みの瞬間に効く設定なので、選んでから出しても遅い） */}
-                    <label className="flex items-center gap-2 mt-3 cursor-pointer select-none" style={{ touchAction: "manipulation" }}>
-                        <input
-                            type="checkbox"
-                            checked={gpsAutofill}
-                            onChange={toggleGpsAutofill}
-                            disabled={uploading}
-                            className="w-4 h-4 accent-[#796440]"
-                        />
-                        <span className="text-white/60" style={{ fontSize: "12px" }}>
-                            <MapPinIcon className="w-3.5 h-3.5 inline -mt-0.5 mr-0.5" />
-                            {isJa
-                                ? "写真のGPSから撮影地を自動入力（市区町村レベル）"
-                                : "Auto-fill shooting location from photo GPS (city level)"}
-                        </span>
-                    </label>
-
-                    {/* **公開範囲**（iOS の新規投稿と同じ三択）。サーバーは前から `audience`
-                        を受けていた（`api-user/src/upload.ts`・`sanitizeAudience`）——以前ここに
-                        「データにもAPIにも無い」と書いてあったのは、その後に入った API を
-                        見落とした古い記述。既定は全体に公開（絞るとウェブサイトに載らない）。
-
-                        **BGM の行は置かない**（モック⑥）。投稿時に曲を付ける口が無い
-                        （`/upload/save` は `song` を受け取らない）。公開したあと写真ページで
-                        付ける経路だけがあり、**動かないボタンとしては出さない**
-                        （owner の指示 2026-09-22）。モックの「人気」「評価」の類も同じ理由で無い */}
-                    {/* **写真を選んでから出す。** 写真0枚では控え（離れても戻れる仕組み）が
-                        残らないので、先に絞ってから設定へ行って戻ると、黙って全体に公開に
-                        戻っていた（公開範囲は写真に付くもの。iOS も写真を選んだあとの画面） */}
-                    {items.length > 0 && (
-                        <div className="mt-4">
-                            <AudiencePicker value={audience} onChange={setAudience} locale={locale} disabled={uploading} />
-                        </div>
-                    )}
-
-                    {/* 上げ終わった・失敗した写真の状態。
-                        ここは role="alert" にしない。逐次ループなので、
-                        50枚失敗すれば assertive な割り込みが50回起きる。
-                        まとめは「N 件失敗しました」のトーストが出していて、
-                        Toast は元から role="alert" を持っている。 */}
-                    {items.some((i) => i.status === "done" || i.status === "error") && (
-                        <ul className="mt-4 space-y-1">
-                            {items.map((it, i) => (
-                                it.status === "done" ? (
-                                    <li key={it.id} className="text-success inline-flex items-center gap-1" style={{ fontSize: "12px" }}>
-                                        <CheckCircleIcon className="w-4 h-4" />{i + 1}{isJa ? "枚目: アップロード完了" : ": Uploaded"}
-                                    </li>
-                                ) : it.status === "error" ? (
-                                    <li key={it.id} className="text-danger inline-flex items-center gap-1 break-words" style={{ fontSize: "12px" }}>
-                                        <ExclamationTriangleIcon className="w-4 h-4 flex-shrink-0" />{i + 1}{isJa ? "枚目: " : ": "}{it.error ?? (isJa ? "失敗" : "Failed")}
-                                    </li>
-                                ) : null
-                            ))}
-                        </ul>
-                    )}
-                </div>
-            </div>
-
-            {/* ── 投稿する（モック⑨）。画面の下に固定 ──
-                **常駐のタブバー（`BottomNav`）の上に置く。** 同じ `bottom-0` に
-                並べると、DOM で後ろにいるあちら（z-40）が覆いかぶさって
-                **「投稿する」が押せない位置**にあった。かといって `z-50` で
-                覆い返すと、隠れたタブバーの5つのボタンが**フォーカスだけ
-                受け取れる**状態になる（WCAG 2.4.11・Enter で投稿シートが開き、
-                書きかけが消える）。だから覆わずに**上へ逃がす**。
-                高さはタブバー自身が `--bottom-bar-h` に実測値（safe-area 込み）を
-                出しているので、それを読む。**この画面からは書かない**
-                ——両方が同じ変数に書くと、あとから描いた方の高さで
-                `MiniPlayer` が浮く。落とし先の `env(safe-area-inset-bottom)` は
-                タブバーが無い状況（将来そのページが出たとき）の受け皿 */}
-            {items.length > 0 && (
-                <div ref={pageBarRef} className="fixed left-0 right-0 bg-bar border-t border-line p-3 z-50"
-                    style={{ bottom: "var(--bottom-bar-h, env(safe-area-inset-bottom, 0px))" }}>
-                    <div className={`${COLUMN} flex items-center gap-2`}>
-                        {/* **アップロード中にやめられるようにする。** 押している間は
-                            公開も下書き保存も無効で、しかも S3 への PUT は素の `fetch`
-                            （`userFetch` の20秒の打ち切りは経路外）なので、応答が返らない
-                            回線では**リロード以外に出る手段が無かった**——しかもリロード
-                            すると S3 に孤児が残る。ストーリーの投稿が同じ理由で先に
-                            直してある形（`StoriesBar`）を借りる。
-                            上げ終わったぶんはそのまま残す（画面にも「完了」で出ている） */}
-                        {uploading && (
-                            <button
-                                ref={stopBtnRef}
-                                onClick={() => {
-                                    if (stopping) return;
-                                    setStopping(true);
-                                    uploadAbortRef.current?.abort(new DOMException("cancelled", "AbortError"));
-                                }}
-                                // **`disabled` にしない。** 実ブラウザは focus 中の
-                                // 要素が disabled になると blur するので、
-                                // 「消さずに残す」理由（フォーカスを失わせない）を
-                                // 自分で潰していた。手本の `StoriesBar` も
-                                // disabled にせず名前だけ変えている
-                                aria-disabled={stopping}
-                                // 「投稿する」を Enter で押すとフォーカスがここへ移るので、
-                                // **押しっぱなしの Enter（自動の繰り返し）で止めない**
-                                onKeyDown={(e) => { if (e.repeat && e.key === "Enter") e.preventDefault(); }}
-                                className={`px-4 text-white/80 hover:text-white font-semibold rounded-full ring-1 ring-line transition-colors flex-shrink-0${stopping ? " opacity-50" : ""}`}
-                                style={{ touchAction: "manipulation", minHeight: "46px", fontSize: "15px" }}
-                            >
-                                {stopping
-                                    ? (isJa ? "中断中…" : "Stopping…")
-                                    : (isJa ? "やめる" : "Stop")}
-                            </button>
-                        )}
-                        <button
-                            ref={postBtnRef}
-                            onClick={() => handleUploadAll(true)}
-                            disabled={uploading || metaLoading || pendingCount === 0}
-                            className="flex-1 lg:flex-none lg:w-[420px] lg:ml-auto inline-flex items-center justify-center gap-2 bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                            style={{ touchAction: "manipulation", minHeight: "46px", fontSize: "17px" }}
-                        >
-                            <PaperAirplaneIcon className="w-5 h-5" aria-hidden="true" />
-                            {uploading
-                                ? (isJa ? "アップロード中..." : "Uploading...")
-                                : metaLoading
-                                    ? (isJa ? "撮影情報を読み取り中…" : "Reading photo info...")
-                                    : willBeOnePost
-                                        ? (isJa ? "投稿する" : "Post")
-                                        : (isJa ? `${pendingCount}件を投稿する` : `Post ${pendingCount} items`)}
-                        </button>
+                        </section>
                     </div>
-                    {doneCount > 0 && (
-                        <p className={`${COLUMN} mt-1 text-white/50`} style={{ fontSize: "12px" }}>
-                            {isJa ? `${doneCount}/${items.length} 枚がアップロード済み` : `${doneCount}/${items.length} uploaded`}
-                        </p>
-                    )}
+
+                    <div className="px-4 sm:px-6 lg:px-0">
+                        <section aria-labelledby="post-about" className="mt-10 lg:mt-0">
+                            <SectionHead id="post-about" eyebrow={isJa ? "写真のこと" : "About the photo"} title={isJa ? "タイトルと説明" : "Title and description"} className="mb-4" />
+                            <div className="flex flex-col gap-4">
+                                <PostField id="post-title" label={isJa ? "タイトル（任意）" : "Title (optional)"} count={editing.title.length} max={TITLE_MAX}>
+                                    <input
+                                        id="post-title"
+                                        type="text"
+                                        value={editing.title}
+                                        onChange={(e) => updateItem(editing.id, { title: e.target.value })}
+                                        maxLength={TITLE_MAX}
+                                        aria-label={isJa ? `${editingNo}枚目のタイトル（任意）` : `Title of photo ${editingNo} (optional)`}
+                                        className={POST_FIELD_CLASS}
+                                        style={POST_FIELD_STYLE}
+                                        disabled={fieldsLocked}
+                                    />
+                                </PostField>
+                                <PostField id="post-caption" label={isJa ? "説明（任意）" : "Description (optional)"} count={editing.description.length} max={DESC_STRING_MAX} error={descriptionError}>
+                                    <textarea
+                                        id="post-caption"
+                                        value={editing.description}
+                                        onChange={(e) => updateItem(editing.id, { description: e.target.value })}
+                                        aria-label={isJa ? `${editingNo}枚目の説明（任意）` : `Description of photo ${editingNo} (optional)`}
+                                        aria-invalid={descriptionError ? true : undefined}
+                                        aria-describedby={descriptionError ? "post-caption-error" : undefined}
+                                        className={POST_AREA_CLASS}
+                                        style={POST_FIELD_STYLE}
+                                        disabled={fieldsLocked}
+                                    />
+                                </PostField>
+                            </div>
+                        </section>
+
+                        <section aria-labelledby="post-find" className="mt-10 lg:mt-12">
+                            <SectionHead id="post-find" eyebrow={isJa ? "見つけてもらう" : "Help people find it"} title={isJa ? "カテゴリとタグ" : "Category and tags"} className="" />
+                            <p id="upload-common" className="m-0 mt-1 mb-4 text-sm text-text-3">{isJa ? "選んだ写真すべてに付きます。" : "Added to all the photos you chose."}</p>
+                            <div role="group" aria-labelledby="post-find" aria-describedby="upload-common" className="flex flex-col gap-6">
+                                <CategoryField id="post-category" value={category} onChange={setCategory} own={ownValues.categories} maxLength={CATEGORY_MAX} disabled={uploading} locale={locale} />
+                                <TagField id="post-tags" value={tags} onChange={setTags} max={TAGS_MAX} lenMax={TAG_LEN_MAX} disabled={uploading} locale={locale} />
+                            </div>
+                        </section>
+
+                        {/* 公開範囲は写真に付くもの。写真0枚では控え（離れても戻れる仕組み）が残らないので、
+                            選んでから出す。既定は全体に公開（絞るとウェブサイトに載らない） */}
+                        <section aria-labelledby="post-audience" className="mt-10 lg:mt-12">
+                            <SectionHead id="post-audience" eyebrow={isJa ? "公開" : "Sharing"} title={isJa ? "公開範囲" : "Who can see it"} className="mb-4" />
+                            <AudiencePicker labelledBy="post-audience" value={audience} onChange={setAudience} locale={locale} disabled={uploading} />
+                        </section>
+
+                        {!wide && draftButton && (
+                            <div className="mt-6 pt-6 border-t border-line">
+                                {draftButton}
+                                <p className="m-0 mt-1.5 text-xs leading-4 text-text-3">{isJa ? "あなただけに見えます。あとで編集して公開できます。" : "Only you can see it. You can edit and publish it later."}</p>
+                            </div>
+                        )}
+                    </div>
                 </div>
             )}
+            <LeaveUnsavedSheet open={askingClose} locale={isJa ? "ja" : "en"} kind="composer"
+                               onStay={() => setAskingClose(false)} onLeave={() => { setAskingClose(false); leave(); }} />
         </main>
     );
 }
 
+/** 小さい写真の下の「済み／送信中／待ち／失敗」 */
+function PhotoState({ state, isJa }: { state: "done" | "error" | "sending" | "waiting"; isJa: boolean }) {
+    if (state === "done") return <span className="inline-flex items-center gap-0.5 text-success"><CheckIcon aria-hidden="true" className="w-3.5 h-3.5" />{isJa ? "済み" : "Sent"}</span>;
+    if (state === "error") return <span className="inline-flex items-center gap-0.5 text-danger"><ExclamationTriangleIcon aria-hidden="true" className="w-3.5 h-3.5" />{isJa ? "失敗" : "Failed"}</span>;
+    if (state === "sending") return <span className="text-white">{isJa ? "送信中" : "Sending"}</span>;
+    return <span className="text-text-3">{isJa ? "待ち" : "Waiting"}</span>;
+}
+
 export default function UploadPage() {
+    // 事前描画で焼かれるのはこの fallback。JS が走る前に見えるのはここなので、題と札の形を持たせる
     return (
-        <Suspense fallback={
-            <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-3xl mx-auto w-full flex items-center justify-center">
-                {/* **事前描画で焼かれるのはこの fallback。** JS が走る前に見えるのは
-                    ここなので、ランドマークと見出しを持たせる
-                    （`sr-only` は position:absolute で描画に影響しない） */}
-                <h1 className="sr-only">新しい投稿を作成</h1>
-                <div className="w-12 h-12 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-            </main>
-        }>
+        <Suspense fallback={<UploadBones />}>
             <UploadPageInner />
         </Suspense>
     );

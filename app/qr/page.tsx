@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { usePrivateLinkToken } from "../../lib/hooks/usePrivateLinkToken";
 import { userPublicFetch, sessionErrorMessage } from "../../lib/utils/api";
 import { ROUTES } from "../../lib/routes";
-import { LoadingState } from "../components/StateViews";
+import { QrCodeIcon } from "@heroicons/react/24/outline";
+import { ErrorState, STATE_ACTION_CLASS, STATE_LAYOUT, StateMark, StateMessage, StateTitle } from "../components/StateViews";
 
 /**
  * プロフィールの QR の着地点（`/qr?t=<合図>`・札 journey.photo-ios#545・2026-11-12）。
@@ -23,8 +24,9 @@ import { LoadingState } from "../components/StateViews";
  */
 
 const QR_UNUSABLE_TITLE = "この QR コードは使えません";
-const QR_UNUSABLE_HINT = "相手に新しい QR コードを出してもらってください";
+const QR_UNUSABLE_HINT = "新しい QR コードに替わったのかもしれません。\n相手に、今の QR コードを出してもらってください。";
 const QR_FAILED = "QR コードを確かめられませんでした";
+const QR_SAFE = "QR コードを読み取り直さなくても、\n下のボタンで確かめ直せます。";
 
 /** 合図の形（サーバーの `isValidQrToken` と同じ）。形の悪いものは口を叩かずに「使えません」 */
 const TOKEN_RE = /^[A-Za-z0-9_-]{32,64}$/;
@@ -32,7 +34,7 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{32,64}$/;
 type View =
     | { kind: "loading" }
     | { kind: "unusable" }
-    | { kind: "failed"; message: string };
+    | { kind: "failed"; reason?: string };
 
 function QrLanding() {
     // 合図は state に持ち、URL からはすぐ外す（GA4・履歴に残さない・`usePrivateLinkToken`）
@@ -71,80 +73,84 @@ function QrLanding() {
                     setView({ kind: "unusable" });
                     return;
                 }
-                setView({ kind: "failed", message: QR_FAILED });
+                setView({ kind: "failed" });
             } catch (e) {
                 if (!alive) return;
-                setView({ kind: "failed", message: sessionErrorMessage(e) ?? QR_FAILED });
+                setView({ kind: "failed", reason: sessionErrorMessage(e) ?? undefined });
             }
         })();
         return () => { alive = false; };
     }, [token, attempt]);
 
-    if (view.kind === "loading") {
-        return (
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                <h1 className="sr-only">プロフィールの QR コード</h1>
-                <div className="w-full max-w-sm"><LoadingState kind="rows" /></div>
-            </main>
-        );
-    }
-
-    if (view.kind === "failed") {
-        return (
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                <div className="text-center max-w-sm">
-                    <h1 className="sr-only">プロフィールの QR コード</h1>
-                    <p className="text-sm text-white/85" role="alert">{view.message}</p>
-                    <button
-                        type="button"
-                        onClick={() => setAttempt((n) => n + 1)}
-                        className="mt-5 rounded-full bg-accent-fill text-ink text-sm px-5 py-2.5"
-                        style={{ minHeight: 44 }}
-                    >
-                        もう一度
-                    </button>
-                </div>
-            </main>
-        );
-    }
+    if (view.kind === "loading") return <Opening />;
 
     return (
-        <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-            <div className="text-center max-w-sm flex flex-col items-center">
-                {/* 使えない QR の印（斜線の入った QR・資料 第10章の模型と同じ形） */}
-                <span className="w-14 h-14 rounded-full border border-white/20 grid place-items-center text-white/80 mb-4" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="4" y="4" width="6" height="6" rx="1" />
-                        <rect x="14" y="4" width="6" height="6" rx="1" />
-                        <rect x="4" y="14" width="6" height="6" rx="1" />
-                        <path d="M14 14h2v2M18 18h2v2M3 21L21 3" />
-                    </svg>
-                </span>
-                <h1 className="font-serif text-xl leading-snug">{QR_UNUSABLE_TITLE}</h1>
-                <p className="text-sm text-white/70 mt-2">{QR_UNUSABLE_HINT}</p>
-                <Link
-                    href={ROUTES.HOME}
-                    prefetch={false}
-                    className="inline-flex items-center justify-center mt-6 rounded-full bg-accent-fill text-ink text-sm px-6 py-2.5"
-                    style={{ minHeight: 44 }}
-                >
-                    みんなの写真を見る
-                </Link>
+        <main className="bg-bg text-white">
+            {view.kind === "failed" ? (
+                <div role="alert">
+                    <ErrorState
+                        headingLevel={1}
+                        title={QR_FAILED}
+                        // 理由（圏外など）が分かっているときは、共通の文の代わりにそれを出す
+                        message={view.reason && `${view.reason.replace(/。$/, "")}。\n${QR_SAFE}`}
+                        safe={QR_SAFE}
+                        onRetry={() => setAttempt((n) => n + 1)}
+                        className="lg:pt-20"
+                    />
+                </div>
+            ) : (
+                <div className={`${STATE_LAYOUT} lg:pt-20`}>
+                    <StateMark icon={QrOffIcon} tone="muted" />
+                    <StateTitle level={1} text={QR_UNUSABLE_TITLE} />
+                    <StateMessage>{QR_UNUSABLE_HINT}</StateMessage>
+                    <Link href={ROUTES.HOME} prefetch={false} className={`mt-2 ${STATE_ACTION_CLASS}`}>みんなの写真を見る</Link>
+                </div>
+            )}
+        </main>
+    );
+}
+
+/** 使えない QR の印（QR に白い斜線。斜線の下は黒く抜く） */
+function QrOffIcon({ strokeWidth, ...props }: React.SVGProps<SVGSVGElement>) {
+    return (
+        <svg viewBox="0 0 24 24" fill="none" {...props}>
+            <QrCodeIcon width={24} height={24} strokeWidth={strokeWidth} />
+            <path d="M3 21 21 3" stroke="var(--color-bg)" strokeWidth={4} />
+            <path d="M3 21 21 3" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
+        </svg>
+    );
+}
+
+/** 確かめている間。事前描画で焼かれるのもこの形なので、見出しと main をここに置く */
+function Opening() {
+    const bone = "bg-surface-4";
+    return (
+        <main className="bg-bg text-white">
+            <div role="status" className={`${STATE_LAYOUT} px-4! lg:px-0! lg:pt-20`}>
+                <StateMark icon={QrCodeIcon} tone="accent" />
+                <StateTitle level={1} text="プロフィールを開いています" />
+                <StateMessage>QR コードを確かめて、相手のプロフィールへ進みます。</StateMessage>
+                <div aria-hidden="true" className="mt-5 w-full rounded-2xl bg-surface ring-1 ring-line p-4 lg:p-5">
+                    <div className="flex items-center gap-4">
+                        <div className={`${bone} w-16 h-16 flex-none rounded-full`} />
+                        <div className="flex-1 flex flex-col gap-2.5">
+                            <div className={`${bone} h-4 w-[56%] rounded-md`} />
+                            <div className={`${bone} h-3 w-[36%] rounded-md`} />
+                        </div>
+                    </div>
+                    <div className="mt-4 grid grid-cols-3 gap-1">
+                        {[0, 1, 2].map((i) => <div key={i} className={`${bone} aspect-square rounded-md`} />)}
+                    </div>
+                </div>
             </div>
         </main>
     );
 }
 
 export default function QrPage() {
-    // `useSearchParams` は Suspense の中で使う（静的な書き出しの前提・`/j` と同じ形）。
-    // **事前描画で焼かれるのはこの fallback** なので、見出しと main をここにも置く
+    // `useSearchParams` は Suspense の中で使う（静的な書き出しの前提・`/j` と同じ形）
     return (
-        <Suspense fallback={
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                <h1 className="sr-only">プロフィールの QR コード</h1>
-                <p className="text-sm text-white/60">読み込み中…</p>
-            </main>
-        }>
+        <Suspense fallback={<Opening />}>
             <QrLanding />
         </Suspense>
     );

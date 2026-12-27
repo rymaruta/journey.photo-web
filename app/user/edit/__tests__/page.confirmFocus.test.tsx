@@ -38,22 +38,22 @@ beforeEach(() => {
 describe("/user/edit の削除確認: 最初のフォーカス", () => {
     async function openConfirm() {
         render(<EditPage />);
-        const del = await screen.findByRole("button", { name: "削除" });
+        const del = await screen.findByRole("button", { name: "この写真を削除する" });
         fireEvent.click(del);
         return screen.findByRole("dialog");
     }
 
-    it("キャンセル側に入る（赤い「削除」ではなく）", async () => {
+    it("「やめる」に入る（赤い「削除」ではなく）", async () => {
         await openConfirm();
         await waitFor(() => {
-            expect(document.activeElement).toBe(screen.getByRole("button", { name: "キャンセル" }));
+            expect(document.activeElement).toBe(screen.getByRole("button", { name: "やめる" }));
         });
     });
 
     it("確定ボタンには入らない", async () => {
         const dialog = await openConfirm();
         const confirm = Array.from(dialog.querySelectorAll("button"))
-            .find((b) => b.textContent?.trim() === "削除");
+            .find((b) => b.textContent?.trim() === "削除する");
         expect(confirm).toBeTruthy();
         expect(document.activeElement).not.toBe(confirm);
     });

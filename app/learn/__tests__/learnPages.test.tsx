@@ -1,6 +1,7 @@
 import { LEARN_ARTICLES } from "@/lib/data/learn/articles";
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderToString } from "react-dom/server";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 
 /**
@@ -38,6 +39,14 @@ describe("/learn（一覧）", () => {
         expect(ldOf(container).map((x) => x["@type"])).toEqual(["BreadcrumbList", "CollectionPage"]);
     });
 
+    // 写真の行だけに段の指定があると、写真の無い章で題と説明の間が空く（隣の行の高さに引き伸ばされる）
+    it("写真の無い章の行も、題と説明の間が空かない", async () => {
+        render(await LearnPage());
+        const plain = screen.getAllByTestId("learn-card").slice(1).filter((a) => !a.querySelector("img, [role=img]"));
+        expect(plain.length).toBeGreaterThan(0);
+        for (const a of plain) expect(a.className).toContain("lg:grid-rows-[auto_1fr]");
+    });
+
     it("メタデータ: canonical・検索に出す・共有カード", () => {
         expect(String(indexMeta.title)).toBe("写真とカメラの教科書");
         expect(indexMeta.alternates?.canonical).toMatch(/\/learn$/);
@@ -47,6 +56,13 @@ describe("/learn（一覧）", () => {
 });
 
 describe("/learn/camera-basics", () => {
+    it("自分の頁への読み直しのリンクは、canonical と同じ綴り（末尾の / を付けない）", async () => {
+        const root = document.createElement("div");
+        root.innerHTML = renderToString(await CameraBasicsPage());
+        const again = Array.from(root.querySelectorAll("a")).find((a) => a.textContent === "もう一度読み込む");
+        expect(again?.getAttribute("href")).toBe("/learn/camera-basics");
+    });
+
     it("全レッスン・要点・実例（本物の写真の撮影設定）・FAQ・構造化データ", async () => {
         const { container } = render(await CameraBasicsPage());
         expect(screen.getAllByTestId("learn-lesson")).toHaveLength(LESSONS.length);

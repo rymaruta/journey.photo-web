@@ -74,7 +74,7 @@ describe("場所の呼び名（画面の言葉）", () => {
     });
 
     it("マップの一覧・地図の札・クイズは公式の頁を「観光スポット」と呼ぶ", () => {
-        expect(readFileSync(join(ROOT, "app/map/MapSpotList.tsx"), "utf8")).toContain('"観光スポット"');
+        expect(readFileSync(join(ROOT, "app/map/MapPageClient.tsx"), "utf8")).toContain('"観光スポット"');
         for (const f of ["app/map/MapSpotSheet.tsx", "app/q/DailyQuizClient.tsx", "app/components/SpotLinkCard.tsx"]) {
             expect(readFileSync(join(ROOT, f), "utf8")).toContain('"観光スポットを見る"');
         }

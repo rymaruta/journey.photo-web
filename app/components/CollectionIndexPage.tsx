@@ -1,9 +1,7 @@
 // app/components/CollectionIndexPage.tsx（サーバーコンポーネント）
 // 種別ごとの**索引ページ**（`/category` `/location` `/camera`）。
-// 中身はエントリの一覧だけなので、クライアント部品には委譲しない
-// （押せるものはリンクだけ＝JS が要らない）。
+// 中身はエントリの一覧だけ。写真のある札（地域、カテゴリ、カメラ）と行（場所）に並べる。
 
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadAllPhotos } from "@/lib/server/photos";
 import {
@@ -11,13 +9,21 @@ import {
     collectionPath,
     collectionIndexPath,
     collectionIndexCopy,
-    isIndexableCollection,
+    photosInCollection,
     categoryDisplayName,
     type CollectionType,
 } from "@/lib/utils/collections";
 import { dedupeCameraName } from "@/lib/utils/cameraName";
-import { placeParts } from "@/lib/utils/placeName";
+import { placeListParts } from "@/lib/utils/placeName";
+import { slimForCover } from "@/lib/utils/related";
 import { siteConfig, generateBreadcrumbStructuredData } from "@/lib/utils/seo";
+import type { Photo } from "@/lib/data/photos";
+import { CollectionCrumbs } from "./CollectionHead";
+import { HeadCount, Lang } from "./SpotList";
+import { PhotoCard, PlaceLine } from "./PlaceLine";
+import SectionHead from "./SectionHead";
+import { SPOT_H1, SPOT_MAIN } from "./spotListShape";
+import { COLLECTION_EYEBROW, COLLECTION_INDEX_EN, INDEX_CARD_GRID, INDEX_CARD_SIZES } from "./collectionShape";
 
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
 
@@ -67,95 +73,93 @@ export default async function CollectionIndexPage({ type }: { type: CollectionTy
             : type === "camera" ? (dedupeCameraName(label) ?? label)
                 : label;
 
+    /** その項目の1枚目（一覧の順＝新しい順）。札と行の写真に使う分だけ渡す */
+    const coverOf = (slug: string, row = false): Photo | null => {
+        const first = photosInCollection(photos, type, slug)[0];
+        return first ? slimForCover(first, row) : null;
+    };
+
     return (
         <>
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbData) }} />
-            <main className="mx-auto max-w-6xl px-4 py-8">
-                <nav aria-label="パンくずリスト" className="mb-3 text-sm text-white/60">
-                    <Link href="/" prefetch={false} className="hover:text-white/90">ホーム</Link>
-                    <span className="mx-2" aria-hidden>/</span>
-                    <span className="text-white/80">{breadcrumb}</span>
-                </nav>
-
-                <h1 className="mb-2 text-2xl font-semibold tracking-tight">{heading}</h1>
-                <p className="mb-6 text-sm text-white/70">{description}</p>
+            <main className={SPOT_MAIN}>
+                <CollectionCrumbs items={[{ href: "/", name: "ホーム", nameEn: "Home" }]} current={breadcrumb} currentEn={COLLECTION_INDEX_EN[type]} />
+                <p aria-hidden="true" className="m-0 mt-1 eyebrow text-accent lg:mt-3"><Lang {...COLLECTION_EYEBROW[type]} /></p>
+                <h1 className={`${SPOT_H1} mt-2 lg:mt-3`}>{heading}</h1>
+                <p className="m-0 mt-2 max-w-[40rem] text-base text-text-2 lg:mt-3">{description}</p>
 
                 {/* **全部並べる**（`collectEntries` の順＝枚数の多い順）。
-                    枚数を添えるのは、押す前にどれが厚いページか分かるようにするため
-                    ——`CollectionPageClient` の相互リンクと同じ形に揃えてある */}
+                    枚数を添えるのは、押す前にどれが厚いページか分かるようにするため */}
                 {type === "location" ? (
-                    <LocationGroups entries={entries} />
+                    <LocationGroups entries={entries} coverOf={coverOf} />
                 ) : (
-                <ul className="flex flex-wrap gap-2 m-0 p-0" style={{ listStyle: "none" }}>
-                    {entries.map((e) => (
-                        <li key={e.slug}>
-                            {/* **先読みしない**（公開ページの `<Link>` は全部そう。
-                                理由は `app/components/GalleryGrid.tsx` のカードの注記） */}
-                            <Link
-                                href={collectionPath(type, e.slug)}
-                                prefetch={false}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface ring-1 ring-line text-sm text-white/80 hover:bg-white/10 hover:text-white transition-colors"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                {type === "tag" ? `#${labelOf(e.slug, e.label)}` : labelOf(e.slug, e.label)}
-                                <span className="text-white/50 text-xs">{e.count}</span>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
+                    <ul className={`${INDEX_CARD_GRID} mt-8 lg:mt-12`} style={{ listStyle: "none" }}>
+                        {entries.map((e, i) => (
+                            <li key={e.slug} className="min-w-0">
+                                <PhotoCard href={collectionPath(type, e.slug)} photo={coverOf(e.slug)} sizes={INDEX_CARD_SIZES} priority={i < 2}
+                                           name={type === "tag" ? `#${labelOf(e.slug, e.label)}` : labelOf(e.slug, e.label)}
+                                           sub={<PhotoCount n={e.count} />} />
+                            </li>
+                        ))}
+                    </ul>
                 )}
-
-                {/* **検索に載る線を、読む人にも書いておく。** 枚数の少ないページは
-                    `noindex` だがサイト内からは見られる（`isIndexableCollection`）。
-                    ここに出しておくと「なぜ検索に出ないページがあるか」が分かる */}
-                <p className="mt-6 text-xs text-white/60">
-                    {`検索に載せているのは ${entries.filter((e) => isIndexableCollection(e.count, type)).length} 件です（写真が少ないページはサイト内からのみ）。`}
-                </p>
             </main>
         </>
     );
 }
 
+function PhotoCount({ n }: { n: number }) {
+    return <Lang ja={`${n}枚`} en={n === 1 ? "1 photo" : `${n} photos`} />;
+}
+
 /**
  * **撮影地の索引は「地域」と「場所」に分けて並べる**（2026-09-30 のレビュー: 「フランス」
  * 「パリ」「フランス ヴェルサイユ」が同じ一覧に並び、地域の写真の束と具体的な撮影地の
- * 違いが伝わらない・長い住所がそのまま見出しになる）。
+ * 違いが伝わらない・長い住所がそのまま見出しになる）。写真の多い地域が先（2026-12-26 の板）。
  *
- * 見出しは具体的な部分だけ（`placeParts`）、地域はその後ろに小さく添える。
+ * 見出しは具体的な部分だけ（`placeListParts`）、地域は小さく添える。郵便番号、番地、道路名は出さない。
  * **行き先は元の文字列のスラッグのまま**（`collectionPath`）——共有 URL・保存済みの場所は変わらない。
  * 分け方は文字列からの推定なので、「場所」を公式の撮影スポットとは名乗らない。
  */
-function LocationGroups({ entries }: { entries: { slug: string; label: string; count: number }[] }) {
-    const rows = entries.map((e) => ({ ...e, parts: placeParts(e.label) }));
+function LocationGroups({ entries, coverOf }: { entries: { slug: string; label: string; count: number }[]; coverOf: (slug: string, row?: boolean) => Photo | null }) {
+    const rows = entries.map((e) => ({ ...e, parts: placeListParts(e.label) }));
     const areas = rows.filter((r) => r.parts.kind !== "place");
     const places = rows.filter((r) => r.parts.kind === "place");
-    const group = (id: string, title: string, note: string, list: typeof rows) => list.length > 0 && (
-        <section aria-labelledby={id} className="mb-6">
-            <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "16px", lineHeight: "24px" }}>{title}</h2>
-            <p className="m-0 mb-2 text-white/70" style={{ fontSize: "13px", lineHeight: "20px" }}>{note}</p>
-            <ul className="flex flex-wrap gap-2 m-0 p-0" style={{ listStyle: "none" }}>
-                {list.map((e) => (
-                    <li key={e.slug}>
-                        <Link
-                            href={collectionPath("location", e.slug)}
-                            prefetch={false}
-                            title={e.label}
-                            className="inline-flex items-baseline gap-1.5 px-3 py-1.5 rounded-full bg-surface ring-1 ring-line text-sm text-white/85 hover:bg-white/10 hover:text-white transition-colors"
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            {e.parts.title}
-                            {e.parts.context && <span className="text-white/60 text-xs">{e.parts.context}</span>}
-                            <span className="text-white/60 text-xs">{e.count}</span>
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-        </section>
-    );
+    const count = (n: number) => <HeadCount><Lang ja={`${n}か所`} en={n === 1 ? "1 place" : `${n} places`} /></HeadCount>;
     return (
         <>
-            {group("loc-places", "場所", "撮影した場所の名前で集めた写真", places)}
-            {group("loc-areas", "地域", "国、都道府県、市区町村の名前で集めた写真（その地域の中のいろいろな場所を含みます）", areas)}
+            {areas.length > 0 && (
+                <section aria-labelledby="loc-areas" className="mt-8 lg:mt-12">
+                    <SectionHead id="loc-areas" className="mb-2" eyebrow={<Lang ja="地域" en="AREAS" />}
+                                 title={<><Lang ja="国や地域から探す" en="Browse by country or area" />{count(areas.length)}</>} />
+                    <p className="m-0 mb-4 text-sm text-text-2">
+                        <Lang ja="国、都道府県、市区町村の名前で集めた写真（その地域の中のいろいろな場所を含みます）"
+                              en="Photos grouped by country, prefecture or city, including many places within each area." />
+                    </p>
+                    <ul className={INDEX_CARD_GRID} style={{ listStyle: "none" }}>
+                        {areas.map((e, i) => (
+                            <li key={e.slug} className="min-w-0">
+                                <PhotoCard href={collectionPath("location", e.slug)} photo={coverOf(e.slug)} sizes={INDEX_CARD_SIZES} priority={i < 2}
+                                           name={e.parts.title} fullName={e.label}
+                                           sub={<>{e.parts.context && <span className="mr-3">{e.parts.context}</span>}<PhotoCount n={e.count} /></>} />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            {places.length > 0 && (
+                <section aria-labelledby="loc-places" className="mt-10 lg:mt-16">
+                    <SectionHead id="loc-places" className="mb-2" eyebrow={<Lang ja="場所" en="PLACES" />}
+                                 title={<><Lang ja="場所の名前から探す" en="Browse by place name" />{count(places.length)}</>} />
+                    <p className="m-0 mb-2 text-sm text-text-2"><Lang ja="撮影した場所の名前で集めた写真" en="Photos grouped by the name of the place." /></p>
+                    <ul className="m-0 p-0 lg:grid lg:grid-cols-2 lg:gap-x-10 xl:grid-cols-3" style={{ listStyle: "none" }}>
+                        {places.map((e) => (
+                            <PlaceLine key={e.slug} href={collectionPath("location", e.slug)} photo={coverOf(e.slug, true)}
+                                       name={e.parts.title} area={e.parts.context} fullName={e.label} value={<PhotoCount n={e.count} />} />
+                        ))}
+                    </ul>
+                </section>
+            )}
         </>
     );
 }

@@ -7,7 +7,7 @@ import { collectEntries, slugify, type CollectionEntry } from "./collections";
 import { haversineKm } from "./journey";
 import { photoIsInLocation } from "./related";
 import { dedupeCameraName } from "./cameraName";
-import { splitStoredDate } from "./photoDate";
+import { EN_MONTHS, splitStoredDate } from "./photoDate";
 
 /**
  * **このファイルは「無い情報を作らない」ための境界。**
@@ -197,6 +197,21 @@ export type SpotFacts = {
     /** よく付いているタグ（多い順・生の表記） */
     tags: Array<{ label: string; slug: string; count: number }>;
 };
+
+/**
+ * 撮影時期を年と月で（日まで出すとスマホの幅で3行に折れる）。年は省かない
+ *
+ *     2025年4月〜10月 / 2024年10月〜2025年4月 / 2025年4月
+ */
+export function periodMonths(period: { from: string; to: string } | null, locale: "ja" | "en"): string | null {
+    const a = splitStoredDate(period?.from);
+    const b = splitStoredDate(period?.to);
+    if (!a || !b) return null;
+    const month = (m: number) => EN_MONTHS[m - 1].slice(0, 3);
+    if (a.y === b.y && a.m === b.m) return locale === "en" ? `${month(a.m)} ${a.y}` : `${a.y}年${a.m}月`;
+    if (locale === "en") return `${month(a.m)}${a.y === b.y ? "" : ` ${a.y}`} – ${month(b.m)} ${b.y}`;
+    return `${a.y}年${a.m}月〜${a.y === b.y ? "" : `${b.y}年`}${b.m}月`;
+}
 
 /** 「YYYY-MM-DD」まで（時刻は落とす）。並べ替えにも表示にも使える形 */
 function ymd(value: unknown): string | null {

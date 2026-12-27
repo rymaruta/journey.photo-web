@@ -6,6 +6,7 @@ import {
     nearbySpots,
     spotFacts,
     spotDetail,
+    periodMonths,
 } from "../spot";
 import { collectEntries } from "../collections";
 import type { Photo } from "../../data/photos";
@@ -320,4 +321,16 @@ describe("実データ（app/data/photos.json）", () => {
         const matched = photos.filter((p) => (p.location ?? "").includes("パリ"));
         expect(spotDetail(photos, "パリ", matched).facts.photoCount).toBe(paris.count);
     });
+});
+
+describe("撮影時期の年と月（`periodMonths`）", () => {
+    it.each([
+        ["2025-04-12", "2025-10-03", "2025年4月〜10月", "Apr – Oct 2025"],
+        ["2024-10-02", "2025-04-01", "2024年10月〜2025年4月", "Oct 2024 – Apr 2025"],
+        ["2025-04-01", "2025-04-30", "2025年4月", "Apr 2025"],
+    ])("%s から %s", (from, to, ja, en) => {
+        expect(periodMonths({ from, to }, "ja")).toBe(ja);
+        expect(periodMonths({ from, to }, "en")).toBe(en);
+    });
+    it("撮影日が無ければ null", () => expect(periodMonths(null, "ja")).toBeNull());
 });

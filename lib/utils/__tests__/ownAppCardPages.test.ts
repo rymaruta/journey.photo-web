@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { LEARN_RESERVED_SEGMENTS, pageHasOwnAppCard } from "../spotDetailPath";
+import { HELP_PAGES } from "@/lib/data/helpPages";
+import { APP_ONLY_HELP_SLUGS, LEARN_RESERVED_SEGMENTS, pageHasOwnAppCard } from "../spotDetailPath";
 
 /**
  * 本文にアプリの札（`AppInstallCard`）を出している頁と `pageHasOwnAppCard` が一致するかの見張り
@@ -77,7 +78,6 @@ function routesWithCard(): string[] {
  * `false` は「部品は読むが本文に札を出さない」道で、理由を書いて試験で確かめる。
  */
 const EXPECTED: Record<string, boolean> = {
-    "/learn/[slug]": true, // 教科書の章（`ChapterBody`・placement=article）
     "/spots/[slug]": true, // 撮影スポット詳細（`SpotNext`・placement=spot_detail）
 };
 
@@ -85,7 +85,6 @@ describe("本文にアプリの札がある頁 ＝ pageHasOwnAppCard", () => {
     it("札を描く部品が見つかる（見張りが空振りしていない）", () => {
         expect(renderers.map((f) => relative(ROOT, f)).sort()).toEqual([
             "app/components/SpotNext.tsx",
-            "app/learn/_parts/ChapterBody.tsx",
         ]);
     });
 
@@ -109,7 +108,13 @@ describe("本文にアプリの札がある頁 ＝ pageHasOwnAppCard", () => {
         expect(sources.get(join(ROOT, "app/GalleryPageClient.tsx"))).not.toMatch(/<AppInstallCard[\s/>]/);
     });
 
-    it("教科書の予約語は app/learn の下の静的な道と一致し、そこでは札を出す側（章ではない）", () => {
+    it("使い方は、題の下に「App Store で入手する」がある頁だけフッターの札を出さない（台帳の appOnly と一致）", () => {
+        expect([...APP_ONLY_HELP_SLUGS].sort()).toEqual(HELP_PAGES.filter((p) => p.appOnly).map((p) => p.slug).sort());
+        for (const p of HELP_PAGES) expect(pageHasOwnAppCard(`/help/${p.slug}`), p.slug).toBe(!!p.appOnly);
+        expect(pageHasOwnAppCard("/help")).toBe(false);
+    });
+
+    it("教科書の予約語は app/learn の下の静的な道と一致し、章も含めてフッターの札を出す", () => {
         const dir = join(ROOT, "app/learn");
         const names = readdirSync(dir, { withFileTypes: true })
             .filter((d) => d.isDirectory() && !d.name.startsWith("[") && !d.name.startsWith("_") && !SKIP_DIRS.has(d.name)
@@ -118,5 +123,7 @@ describe("本文にアプリの札がある頁 ＝ pageHasOwnAppCard", () => {
         expect([...LEARN_RESERVED_SEGMENTS].sort()).toEqual(names);
         for (const n of names) expect(pageHasOwnAppCard(`/learn/${n}`), n).toBe(false);
         expect(pageHasOwnAppCard("/learn")).toBe(false);
+        // 2026-12-26（板 Learn 5）: 章の本文の札をやめ、足もとの1枚にした
+        expect(pageHasOwnAppCard("/learn/motion")).toBe(false);
     });
 });

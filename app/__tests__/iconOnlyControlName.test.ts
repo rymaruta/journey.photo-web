@@ -50,6 +50,8 @@ export function namelessIconControls(raw: string, file: string): string[] {
         const inner = src.slice((m.index ?? 0) + chunk.length, close);
         if (inner.length > 200) continue;                         // 大きい塊は別物
         if (!/<\w*Icon\b|<svg\b/.test(inner)) continue;            // 絵が無い
+        // `<Lang ja=… en=… />`（言語で出し分ける部品）は、字が属性にある＝名前になる
+        if (/<Lang\s+ja=/.test(inner)) continue;
         /**
          * **中身が「アイコンのタグだけ」のときにだけ挙げる。**
          *

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { displayWhiteBalance, exifSettingsParts, exifGearParts } from "../exifDisplay";
+import { displayWhiteBalance, exifSettingsParts, exifSettingsCells } from "../exifDisplay";
 import { readFileSync } from "node:fs";
 
 /**
@@ -63,10 +63,15 @@ describe("v2 の撮影情報の1行", () => {
         expect(exifSettingsParts({})).toBeUndefined();
         expect(exifSettingsParts(undefined)).toBeUndefined();
     });
-    it("機材の1行の項目は 機種とレンズ", () => {
-        expect(exifGearParts({ camera: "Hasselblad X2D II 100C", lens: "XCD 35-100E" }))
-            .toEqual(["Hasselblad X2D II 100C", "XCD 35-100E"]);
-        expect(exifGearParts({ camera: "SONY ILCE-7M3" })).toEqual(["SONY ILCE-7M3"]);
-        expect(exifGearParts({ lens: " " })).toBeUndefined();
+});
+
+describe("撮影設定の4つの升（写真の頁と写真のモーダル）", () => {
+    it("名前と値。値の無い升は出さない。日本語は「1/125秒」「ISO感度」、英語は「1/125 s」「ISO」", () => {
+        const exif = { focalLength: "24mm", aperture: "8", exposure: "1/125s", iso: 100 };
+        expect(exifSettingsCells(exif).map((c) => [c.label, c.value]))
+            .toEqual([["焦点距離", "24mm"], ["絞り", "f/8"], ["シャッター速度", "1/125秒"], ["ISO感度", "100"]]);
+        expect(exifSettingsCells(exif, "en").map((c) => c.value)).toEqual(["24mm", "f/8", "1/125 s", "100"]);
+        expect(exifSettingsCells({ exposure: "2s", iso: 0 }).map((c) => c.value)).toEqual(["2秒"]);
+        expect(exifSettingsCells(undefined)).toEqual([]);
     });
 });

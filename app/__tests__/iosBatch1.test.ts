@@ -8,32 +8,25 @@ import path from "node:path";
  */
 const read = (p: string) => fs.readFileSync(path.join(__dirname, "..", "..", p), "utf8");
 
-describe("P1・U1: スマホではサイトの見出しを外す頁", () => {
-    it("見出しに印があり、`data-chromeless-phone` を持つ頁で 1024px 未満だけ外す", () => {
+// 2026-12-26 owner: スマホでも上の帯を出す（写真の頁に続き、人の頁も）。外す仕組みごと無くした
+describe("サイトの見出しは、どの頁でもスマホで出す", () => {
+    it("見出しを外す印と CSS が残っていない", () => {
+        for (const f of ["app/globals.css", "app/users/UserProfileClient.tsx", "app/photo/[id]/PhotoPageClient.tsx", "scripts/e2e-smoke.mjs"]) {
+            expect(read(f), f).not.toContain("chromeless");
+        }
+        // 見出しの高さを測る側（ホームの日本地図）の印は残す
         expect(read("app/layout.tsx")).toMatch(/<header[\s\S]{0,200}data-site-header=""/);
-        const css = read("app/globals.css");
-        const block = css.slice(css.indexOf("@media not all and (min-width: 64rem)"));
-        expect(block).toMatch(/body:has\(\[data-chromeless-phone\]\) \[data-site-header\] \{\s*display: none;/);
-        // 見出しの高さの変数も 0（送る先の余白が無い見出しのぶん空かない）
-        expect(block).toMatch(/:root:has\(\[data-chromeless-phone\]\) \{\s*--header-h: 0px;/);
     });
 
-    it("写真の詳細と人のページはその印を持つ", () => {
-        expect(read("app/photo/[id]/PhotoPageClient.tsx")).toContain('data-chromeless-phone=""');
-        expect(read("app/users/UserProfileClient.tsx")).toContain('<main className="min-h-screen text-white bg-bg" data-chromeless-phone="">');
-    });
-
-    it("スモークは写真ページ・人のページのスマホでメニューではなく「見出しが消えて戻るが押せる」を見て、メニューは PC で見る", () => {
+    it("スモークは人のページと写真の頁のスマホで、帯のメニューが使えることを見る", () => {
         const smoke = read("scripts/e2e-smoke.mjs");
-        expect(smoke).toContain("await expectChromelessPhone(page, `[${eng}] プロフィール`");
-        expect(smoke).not.toContain("await expectMenuWorks(page, `[${eng}] プロフィール`)");
+        for (const label of ["プロフィール", "写真ページ", "個別ページ"]) {
+            expect(smoke).toContain(`await expectMenuWorks(page, \`[\${eng}] ${label}\`)`);
+        }
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] プロフィール(デスクトップ)`)");
-        expect(smoke).toContain("await expectChromelessPhone(page, `[${eng}] 写真ページ`");
-        expect(smoke).not.toContain("await expectMenuWorks(page, `[${eng}] 写真ページ`)");
-        // ホームの一覧から開いた写真の頁（個別ページ）も同じ
-        expect(smoke).toContain("await expectChromelessPhone(page, `[${eng}] 個別ページ`");
-        expect(smoke).not.toContain("await expectMenuWorks(page, `[${eng}] 個別ページ`)");
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] 写真ページ(デスクトップ)`)");
+        // 札は `role=tab`。`aria-pressed` で探すと1つも見つからず、検査が黙って飛ぶ
+        expect(smoke).toContain("button[data-profile-tab][aria-selected]");
     });
 });
 
@@ -41,7 +34,7 @@ describe("U6: 人のページの訪れた場所のチップは外し、マップ
     it("チップの節（visited-places）を描かない・マップの札を持つ", () => {
         const src = read("app/users/UserProfileClient.tsx");
         expect(src).not.toContain('data-testid="visited-places"');
-        expect(src).toContain('const VISITOR_TABS: TabKey[] = ["posts", "map"];');
+        expect(src).toContain('const VISITOR_TABS: TabKey[] = ["posts", "map", "trips"];');
         expect(src).toContain("<ProfileMapTab photos={visiblePhotos}");
     });
 });
@@ -57,9 +50,6 @@ describe("S1: スモークのさがすは、対象の「写真」でチップを
 describe("束 1 の確かめの直し", () => {
     it("本人のページにもマップの札（訪れた場所を見る手立てを失わない）", () => {
         expect(read("app/users/UserProfileClient.tsx")).toContain('const OWNER_TABS: TabKey[] = ["posts", "trips", "wishlist", "favorites"];');
-    });
-    it("人のページの読み込み失敗の札も、時計の帯のぶん下げる", () => {
-        expect(read("app/users/UserProfileClient.tsx")).toMatch(/pt-\[calc\(12px\+env\(safe-area-inset-top,0px\)\)\] lg:pt-3" data-testid="profile-load-error"/);
     });
     it("消した useBlurColors を注記が指したままにしない", () => {
         expect(read("lib/color/buckets.ts")).not.toMatch(/画面は `useBlurColors` が決めたぶんだけ差し替えて渡す/);

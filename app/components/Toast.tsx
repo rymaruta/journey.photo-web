@@ -6,6 +6,8 @@
 import React, { useEffect, useRef } from "react";
 import { XMarkIcon, CheckCircleIcon, ExclamationCircleIcon, InformationCircleIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
+import { SIGN_IN_ASK_SIGNUP } from "../../lib/auth/signupBenefits";
+import { BTN_LINE } from "./buttonStyles";
 import { useToast, type Toast as ToastType } from "../../lib/hooks/useToast";
 
 function ToastItem({ toast }: { toast: ToastType }) {
@@ -46,6 +48,39 @@ function ToastItem({ toast }: { toast: ToastType }) {
                 return <span className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0"><InformationCircleIcon className="w-[18px] h-[18px] text-white/60" /></span>;
         }
     };
+
+    // ログインの案内（2つの行き先を持つ知らせ・板 Common_login_prompt）。スマホは文の下にボタン2つ、PC は丸い1行。
+    // 塗りは頁の主の操作だけに残すので、案内のボタンは線にする
+    if (toast.action && toast.secondaryAction && !toast.detail) {
+        const link = "inline-flex items-center justify-center whitespace-nowrap no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+        const close = (cls: string) => (
+            <button type="button" onClick={handleClose} aria-label={toast.action?.label === SIGN_IN_ASK_SIGNUP.en ? "Close" : "案内を閉じる"}
+                    className={`w-[44px] h-[44px] flex-shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${cls}`}
+                    style={{ touchAction: "manipulation" }}>
+                <XMarkIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
+            </button>
+        );
+        return (
+            <div data-testid="toast-prompt" role="alert" aria-live="polite"
+                 className={`w-full lg:w-auto bg-surface-6 ring-1 ring-inset ring-line-strong rounded-3xl lg:rounded-full shadow-[0_8px_24px_rgb(0_0_0/0.5)] pt-2 pr-1 pb-4 pl-4 lg:py-2 lg:pr-2 lg:pl-5 lg:flex lg:items-center lg:gap-3 transition-all duration-300 ease-out ${isVisible && !isRemoving ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"}`}>
+                <div className="flex items-center">
+                    <p className="m-0 flex-1 min-w-0 text-base font-semibold text-white">{toast.message}</p>
+                    {close("inline-flex lg:hidden")}
+                </div>
+                <div className="flex items-center gap-2 mt-1 pr-3 lg:mt-0 lg:pr-0">
+                    <Link href={toast.action.href} prefetch={false} onClick={() => removeToast(toast.id)} data-testid="toast-action"
+                          className={`${link} flex-1 lg:flex-none ${BTN_LINE} hover:bg-white/10`} style={{ touchAction: "manipulation" }}>
+                        {toast.action.label}
+                    </Link>
+                    <Link href={toast.secondaryAction.href} prefetch={false} onClick={() => removeToast(toast.id)} data-testid="toast-secondary-action"
+                          className={`${link} min-h-[44px] px-4 rounded-full text-[15px] leading-5 text-white hover:bg-white/10`} style={{ touchAction: "manipulation" }}>
+                        {toast.secondaryAction.label}
+                    </Link>
+                </div>
+                {close("hidden lg:inline-flex")}
+            </div>
+        );
+    }
 
     const actions = (
         <>
@@ -108,7 +143,7 @@ function ToastItem({ toast }: { toast: ToastType }) {
             <button
                 onClick={handleClose}
                 className="p-1.5 rounded-full hover:bg-white/10 active:scale-90 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 flex-shrink-0"
-                aria-label="通知を閉じる"
+                aria-label="お知らせを閉じる"
             >
                 <XMarkIcon className="w-4 h-4 text-white/50 hover:text-white/90" />
             </button>
@@ -123,17 +158,22 @@ export default function ToastContainer() {
 
     return (
         <div
-            className="fixed inset-x-0 z-[100] flex flex-col items-center gap-2 px-4 pointer-events-none"
+            // シートが開いている間は、その上に出す（PC は中央の札で下に重ならないので、高さを 0 にする）
+            className="fixed inset-x-0 z-[100] lg:[--sheet-h:0px] flex flex-col items-center gap-2 px-4 pointer-events-none"
             // **下部タブバー（と画面ごとの下の帯）の上に出す。** 以前は
             // ホームへ戻る帯のぶんしか空けておらず、タブバーの上に重なって、
             // 出ている間はタブが押せなかった（前面・`pointer-events-auto`）。
             // タブバーの高さは安全領域込みでバー自身が `--bottom-bar-h` に出す。
             // 出る前（と出ない画面）は同じ見積もり（`globals.css` の body と同じ式）
-            style={{ bottom: "calc(var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px)) + var(--page-bar-h, 0px) + 16px)" }}
+            // シートが画面いっぱいに近いときは、上へはみ出さない所（上から 140px）で止める
+            style={{
+                bottom: "calc(var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px)) + 16px)",
+                marginBottom: "max(0px, min(var(--sheet-h, 0px), 100dvh - 156px) - var(--bottom-bar-h, 84px))",
+            }}
             aria-live="assertive"
         >
             {toasts.map((toast) => (
-                <div key={toast.id} className="pointer-events-auto">
+                <div key={toast.id} className={`pointer-events-auto ${toast.action && toast.secondaryAction && !toast.detail ? "w-full lg:w-auto" : ""}`}>
                     <ToastItem toast={toast} />
                 </div>
             ))}

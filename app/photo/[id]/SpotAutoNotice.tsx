@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { LockClosedIcon } from "@heroicons/react/24/outline";
+import { BTN_LINE } from "../../components/buttonStyles";
 import { useToast } from "../../../lib/hooks/useToast";
 import { sessionErrorMessage } from "../../../lib/utils/api";
 import { SPOT_AUTO_OFF } from "../../../lib/utils/spotAutoLink";
@@ -42,10 +44,8 @@ export default function SpotAutoNotice({ photoId, spotName, off, onChange, local
                 return;
             }
             onChange(nextOff);
-            showToast(nextOff
-                ? (isJa ? "外しました。反映まで少し時間がかかります" : "Removed. It may take a little while to update.")
-                : (isJa ? "元に戻しました。反映まで少し時間がかかります" : "Restored. It may take a little while to update."),
-            "success");
+            showToast(nextOff ? (isJa ? "外しました" : "Removed") : (isJa ? "元に戻しました" : "Restored"), "success",
+                undefined, undefined, undefined, isJa ? "反映まで少し時間がかかります。" : "It may take a little while to update.");
         } catch (e) {
             showToast(sessionErrorMessage(e)
                 ?? (isJa ? "通信に失敗しました。時間をおいてもう一度お試しください" : "Network error. Please try again."), "error");
@@ -55,29 +55,28 @@ export default function SpotAutoNotice({ photoId, spotName, off, onChange, local
     };
 
     return (
-        <section className="rounded-2xl bg-surface ring-1 ring-line p-4 flex flex-col gap-2"
+        <section className="rounded-2xl bg-surface ring-1 ring-inset ring-line p-4"
                  aria-labelledby="photo-spot-auto" data-testid="spot-auto-notice">
-            <span className="text-accent font-semibold" style={{ fontSize: "11px", letterSpacing: "0.12em" }}>
+            <p className="m-0 eyebrow flex items-center gap-1.5 text-accent">
+                <LockClosedIcon aria-hidden="true" style={{ width: 14, height: 14 }} />
                 {isJa ? "あなたにだけ表示" : "Only you can see this"}
-            </span>
-            <h2 id="photo-spot-auto" className="m-0 text-white font-semibold" style={{ fontSize: "16px", lineHeight: "22px" }}>
+            </p>
+            <h2 id="photo-spot-auto" className="m-0 mt-2 text-base font-semibold text-white text-balance [word-break:auto-phrase]">
                 {off
                     ? (isJa ? `観光スポット「${spotName}」のページから外しています` : `Removed from the “${spotName}” spot page`)
                     : (isJa ? `観光スポット「${spotName}」のページに並んでいます` : `Shown on the “${spotName}” spot page`)}
             </h2>
-            <p className="m-0 text-white/70" style={{ fontSize: "13px", lineHeight: "20px" }}>
+            <p className="m-0 mt-1 text-sm text-text-2">
                 {off
                     ? (isJa ? "観光スポットのページには並びません。同じ場所なら元に戻せます。" : "It won’t appear on the spot page. Restore it if this is the same place.")
                     : (isJa ? "撮影地の名前と写真の位置から、自動で選びました。違う場所なら外してください。"
                         : "Linked automatically by place name and location. Remove it if this is a different place.")}
             </p>
-            <div>
-                <button type="button" onClick={() => save(!off)} disabled={saving}
-                        className="inline-flex items-center rounded-full ring-1 ring-line text-white hover:bg-surface-2 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                        style={{ fontSize: "15px", padding: "0 18px", minHeight: "44px" }}>
-                    {off ? (isJa ? "元に戻す" : "Restore") : (isJa ? "違う場所なので外す" : "Different place — remove")}
-                </button>
-            </div>
+            <button type="button" onClick={() => save(!off)} disabled={saving}
+                    className={`mt-3 inline-flex items-center justify-center ${BTN_LINE} hover:bg-white/5 disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
+                    style={{ touchAction: "manipulation" }}>
+                {off ? (isJa ? "元に戻す" : "Restore") : (isJa ? "違う場所なので外す" : "Different place, remove")}
+            </button>
         </section>
     );
 }

@@ -6,7 +6,7 @@ import { ja } from "@/app/i18n/labels";
 
 /**
  * いいねした写真の頁の見出しの型と状態（2026-11-04・札 #478・iOS `FavoritesView`）。
- * 眉「いいね N枚」（2026-12-02 から日本語）→ 明朝の題 → 一行 → 先頭が大きな1枚。読み込み中は灰の骨格、失敗は失敗の形。
+ * 眉 → 明朝の題と枚数 → 一文 → 写真（2026-12-26 の板 Saved_photos）。読み込み中は灰の骨格、失敗は失敗の形。
  */
 const photos = [
     { id: "a", src: "https://cdn.example.com/uploads/a.jpg", title: { ja: "写真A" }, tags: [] },
@@ -29,20 +29,20 @@ beforeEach(() => {
 });
 
 describe("いいねした写真: 見出しの型", () => {
-    it("眉に枚数・明朝の題・iOS と同じ一行", () => {
+    it("明朝の題の右に枚数、何の一覧かの一文、保存した写真への道", () => {
         local.ids = ["a", "b"];
         render(<FavoritesPage />);
-        expect(screen.getByText("いいね 2枚")).toBeTruthy();
+        expect(screen.getByTestId("list-page-header-count").textContent).toBe("2枚");
         const h1 = screen.getByRole("heading", { level: 1, name: "いいねした写真" });
         expect(h1.className).toContain("font-serif");
-        expect(screen.getByText(/ハートを押した写真。作者に届き/)).toBeTruthy();
-        expect(screen.getByText(/しおりで保存した写真はマイページの「保存」に/)).toBeTruthy();
+        expect(screen.getByText("いいねは、撮った人に届きます。")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "保存した写真を見る" }).getAttribute("href")).toBe("/saves");
     });
 
-    it("聞いている間は枚数を言わない（眉は数なし）。灰の骨格を出す", () => {
+    it("聞いている間は枚数を言わない。灰の骨格を出す", () => {
         likes.pending = true;
         render(<FavoritesPage />);
-        expect(screen.getByText("いいね")).toBeTruthy();
+        expect(screen.queryByTestId("list-page-header-count")).toBeNull();
         expect(screen.getByRole("status").textContent).toContain("読み込み中");
     });
 
@@ -78,7 +78,7 @@ describe("いいねした写真: 写真の一覧が届かないとき", () => {
         render(<FavoritesPage />);
         expect(screen.getByRole("alert").textContent).toContain("読み込めませんでした");
         expect(screen.queryByText("まだいいねした写真がありません")).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(photosState.retry).toHaveBeenCalledTimes(1);
         expect(likes.retry, "読めている方まで読み直している").not.toHaveBeenCalled();
     });
@@ -89,6 +89,7 @@ describe("いいねした写真: 写真の一覧が届かないとき", () => {
         photosState.failed = true;
         render(<FavoritesPage />);
         expect(screen.getByText("写真A")).toBeTruthy();
-        expect(screen.getByRole("alert").textContent).toContain("いいねした写真を読み込めませんでした");
+        // 写真は出ているので、赤い失敗ではなく並びの上の1行で言う
+        expect(screen.getByTestId("favorites-partial").textContent).toContain("読み込めなかった写真があります。");
     });
 });

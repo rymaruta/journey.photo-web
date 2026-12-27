@@ -28,7 +28,7 @@ function setup(w: number, h: number, focalPoint?: { x: number; y: number }) {
     render(
         <CropFramePicker
             src="blob:x"
-            hint="白い枠が一覧に表示されます（ドラッグで移動）"
+            label="一覧に出る範囲。白い枠を動かして決められます"
             focalPoint={focalPoint}
             onChange={onChange}
             fallback={<p>開けませんでした</p>}
@@ -43,9 +43,11 @@ function setup(w: number, h: number, focalPoint?: { x: number; y: number }) {
 beforeEach(() => { vi.restoreAllMocks(); });
 
 describe("一覧の切り抜き枠", () => {
-    it("案内を出す", () => {
-        setup(400, 200);
-        expect(screen.getByText(/ドラッグで移動/)).toBeTruthy();
+    it("枠の名前を読み上げに渡し、写真の上に字を載せない", () => {
+        const { img } = setup(400, 200);
+        const group = screen.getByRole("group", { name: /一覧に出る範囲/ });
+        expect(group.contains(img)).toBe(true);
+        expect(group.textContent).toBe("");
     });
 
     // **横長なら左右だけ。** 短い辺（高さ）は枠と同じ長さなので動く余地が無い。

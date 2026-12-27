@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 
 // **「さがす」で観光スポットは見つかったのに、写真が0件だと大きな空の札と「フィルターをリセット」が出ていた。**
 // リセットは語も消すので、押すと見つかった観光スポットまで消えた（2026-12-21・最高の案「新しい案」8）。
@@ -39,9 +39,9 @@ vi.mock("../../lib/hooks/usePhotos", () => ({
 }));
 vi.mock("../data/photos.json", () => ({ default: [] }));
 // 観光スポットの索引（節と空の札の両方が同じ hook を使う）
-const spotIndex = vi.hoisted(() => ({ current: { rows: null as unknown[] | null, pending: false } }));
+const spotIndex = vi.hoisted(() => ({ current: { rows: null as unknown[] | null, pending: false, failed: false, retry: () => {} } }));
 vi.mock("../../lib/hooks/useSpotSearchIndex", () => ({
-    useSpotSearchIndex: (q: string) => (q ? spotIndex.current : { rows: null, pending: false }),
+    useSpotSearchIndex: (q: string) => (q ? spotIndex.current : { rows: null, pending: false, failed: false, retry: () => {} }),
     loadSpotSearchIndex: async () => spotIndex.current.rows,
 }));
 
@@ -57,7 +57,7 @@ beforeEach(async () => {
         title: { ja: "写真", en: "Photo" }, category: "street", tags: [],
         date: "2026-01-01", createdAt: "2026-01-01", published: true,
     }];
-    spotIndex.current = { rows: null, pending: false };
+    spotIndex.current = { rows: null, pending: false, failed: false, retry: vi.fn() };
     const { resetFollowingCache } = await import("../../lib/hooks/useFollow");
     resetFollowingCache();
 });
@@ -66,31 +66,66 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
     const ROWS = [{ s: "ginzan-onsen", n: "銀山温泉", r: "ぎんざんおんせん", g: "山形県" }];
 
     it("観光スポットが当たったら、大きな空の札とリセットは出さず1行の文。語は残す", async () => {
-        spotIndex.current = { rows: ROWS, pending: false };
+        spotIndex.current = { rows: ROWS, pending: false, failed: false, retry: vi.fn() };
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("銀山温泉"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
         await waitFor(() => expect(screen.getByTestId("gallery-no-photo-spot-hit")).toBeInTheDocument());
         expect(screen.getByTestId("gallery-no-photo-spot-hit").textContent).toContain("「銀山温泉」の写真は、まだ投稿がありません。");
-        expect(screen.queryByText("条件に一致する写真がありません。")).toBeNull();
+        expect(screen.queryByText("条件に合う写真がありません")).toBeNull();
         expect(screen.queryByRole("button", { name: "フィルターをリセット" })).toBeNull();
         // 語のほかに絞っていなければ「絞り込みを外す」も出さない
         expect(screen.queryByRole("button", { name: "絞り込みを外す" })).toBeNull();
         expect(screen.getByTestId("search-spot-results")).toBeInTheDocument();
+        // 次の一手は上の区画へ。押すと見出しへ焦点が移る
+        screen.getByRole("button", { name: "上の観光スポットを見る" }).click();
+        expect(document.activeElement).toBe(screen.getByRole("heading", { name: "観光スポット" }));
     });
 
     it("索引を読んでいる間は、0件の札を出さない（あとから上に節が出て跳ねない）", async () => {
-        spotIndex.current = { rows: null, pending: true };
+        spotIndex.current = { rows: null, pending: true, failed: false, retry: vi.fn() };
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("銀山温泉"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
         await waitFor(() => expect(screen.getByTestId("search-results-head")).toBeInTheDocument());
-        expect(screen.queryByText("条件に一致する写真がありません。")).toBeNull();
+        expect(screen.queryByText("条件に合う写真がありません")).toBeNull();
         expect(screen.queryByTestId("gallery-no-photo-spot-hit")).toBeNull();
     });
 
     it("観光スポットにも当たらなければ、今までどおりの空の札", async () => {
-        spotIndex.current = { rows: ROWS, pending: false };
+        spotIndex.current = { rows: ROWS, pending: false, failed: false, retry: vi.fn() };
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("見つからない語"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
-        await waitFor(() => expect(screen.getByText("条件に一致する写真がありません。")).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("条件に合う写真がありません")).toBeInTheDocument());
+        // 絞っていないので「絞り込み」とは言わない。押すと言葉だけ消える
+        fireEvent.click(screen.getByRole("button", { name: "検索を消す" }));
+        await waitFor(() => expect(new URLSearchParams(window.location.search).get("q")).toBeNull());
+    });
+
+    it("カテゴリでも絞っているときは「絞り込みを外す」。言葉は残し、カテゴリだけ戻す", async () => {
+        spotIndex.current = { rows: ROWS, pending: false, failed: false, retry: vi.fn() };
+        window.history.replaceState({}, "", "/?category=street&q=" + encodeURIComponent("銀山温泉"));
+        render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
+        await screen.findByTestId("gallery-no-photo-spot-hit");
+        fireEvent.click(screen.getByRole("button", { name: "絞り込みを外す" }));
+        await waitFor(() => expect(new URLSearchParams(window.location.search).get("category")).toBeNull());
+        expect(new URLSearchParams(window.location.search).get("q")).toBe("銀山温泉");
+    });
+
+    it("言葉も絞りもあって何も当たらなければ、押すと何が外れるかをボタンの字で言う", async () => {
+        spotIndex.current = { rows: ROWS, pending: false, failed: false, retry: vi.fn() };
+        window.history.replaceState({}, "", "/?category=street&q=" + encodeURIComponent("見つからない語"));
+        render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
+        fireEvent.click(await screen.findByRole("button", { name: "言葉と絞り込みを外す" }));
+        await waitFor(() => expect(window.location.search).toBe(""));
+    });
+
+    it("観光スポットを読めず写真も0件なら、写真は「まだ投稿がありません」とだけ言い、上の観光スポットへは送らない", async () => {
+        spotIndex.current = { rows: null, pending: false, failed: true, retry: vi.fn() };
+        window.history.replaceState({}, "", "/?q=" + encodeURIComponent("銀山温泉"));
+        render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
+        const err = await screen.findByTestId("search-spot-error");
+        expect(err.textContent, "写真が無いのに「写真の結果は見られます」と言っている").not.toContain("写真の結果は");
+        expect(screen.getByTestId("gallery-no-photo-spot-hit").textContent).toBe("「銀山温泉」の写真は、まだ投稿がありません。");
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        expect(spotIndex.current.retry).toHaveBeenCalledTimes(1);
     });
 });

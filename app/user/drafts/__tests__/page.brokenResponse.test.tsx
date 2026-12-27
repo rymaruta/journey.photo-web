@@ -50,7 +50,7 @@ describe("下書きの取得が想定と違ったとき", () => {
     it("本当に0件なら『ありません』を出す", async () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => [] });
         render(<DraftsPage />);
-        expect(await screen.findByText(/下書きはありません/)).toBeInTheDocument();
+        expect(await screen.findByText(/まだ下書きがありません/)).toBeInTheDocument();
     });
 
     // 読めない行が混じっても、残りの下書きは出る

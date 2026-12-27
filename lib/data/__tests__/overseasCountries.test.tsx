@@ -70,7 +70,9 @@ describe("海外の頁", () => {
         const html = render(await SpotAreaPage({ params: Promise.resolve({ area: "overseas" }) }));
         const view = overseasView();
         expect(html).toMatch(/<h1[^>]*>海外の観光スポット<\/h1>/);
-        expect(html).toContain(view.intro);
+        // 画面では件数に桁区切りを入れる。説明（description）の元の `intro` は変えない
+        expect(html).toContain(view.lead!.join(""));
+        expect(view.lead!.join("").replace(/(\d),(\d)/g, "$1$2")).toBe(view.intro);
         expect(html).toContain("国と地域で探す");
         expect(topicStructuredData(view).itemList!.itemListElement).toHaveLength(view.related[0].links.length);
         const imgs = html.match(/<img [^>]*>/g)!;
@@ -86,9 +88,10 @@ describe("海外の頁", () => {
         for (const c of overseasCountries().credits) expect(html).toContain(c.name);
     });
 
-    it("国の頁: 見出しの文字はそのまま、左に国旗。ほかの国と地域のリンクにも小さい国旗", async () => {
+    it("国の頁: 見出しの文字はそのまま、国旗はスマホが眉の左、PC が題の左。ほかの国と地域のリンクにも小さい国旗", async () => {
         const html = render(await SpotCountryPage({ params: Promise.resolve({ area: "overseas", country: "gb" }) }));
-        expect(html).toMatch(/<img src="\/flags\/gb\.svg" alt="" width="60" height="45"[^>]*>\s*<h1[^>]*>イギリスの観光スポット<\/h1>/);
+        expect(html).toMatch(/<img src="\/flags\/gb\.svg" alt="" width="28" height="21"[^>]*lg:hidden[^>]*>\s*<p[^>]*>国と地域<\/p>/);
+        expect(html).toMatch(/<img src="\/flags\/gb\.svg" alt="" width="48" height="36"[^>]*max-lg:hidden[^>]*>\s*<h1[^>]*>イギリスの観光スポット<\/h1>/);
         const others = countryView("gb")!.related.find((g) => g.heading === "ほかの国と地域")!.links;
         for (const l of others) expect(html).toContain(`src="${flagSrc(l.flag!)}"`);
         // 国ではないリンク（テーマ）には付けない

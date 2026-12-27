@@ -6,8 +6,8 @@ import type { Photo } from "../../lib/data/photos";
 import { publicImageUrl } from "../../lib/utils/seo";
 
 /**
- * **ログイン・登録の上の写真の帯とワードマーク**（iOS `SignInView.tileHeader`・`brand`・板 SignIn・2026-11-04）。
- * iOS はログインと登録が同じ画面の切り替えなので、Web の2つの頁も同じ部品で同じ形にする。
+ * **登録の頁の上の写真の帯とワードマーク**（iOS `SignInView.tileHeader`・`brand`・板 SignIn・2026-11-04）。
+ * ログインの頁は 2026-12-26 に、字を写真に重ねない `AuthPhotoGrid` へ移した（登録の頁の見た目は owner の判断待ち）。
  *
  *     帯         高さ 235・4列×3段の公開写真を -4° 傾け、左右に 20 はみ出し上へ 30。溶けは iOS `SignInLayout.fadeStops`
  *                （上 10% → 50% で 22% → 82% で 62% → 下端で黒。写真が下まで見える）
@@ -24,7 +24,8 @@ import { publicImageUrl } from "../../lib/utils/seo";
 // **型は Photo[] と名指しする**（2026-11-24・journey.photo-ios#717）: staging は写真が0件のことがあり、`photos.json` が `[]` だと
 // 読み込んだ型が `never[]` になって `photo.published` で next build が落ちた（他の所の `PHOTOS_JSON as Photo[]` と同じ）
 const publishedPhotos = PHOTOS_JSON as Photo[];
-const bandPhotos = publishedPhotos.filter((photo) => photo.published && photo.src && (!("sensitive" in photo) || photo.sensitive !== true)).slice(0, 12);
+/** 帯とログインの頁の写真（`AuthPhotoGrid`）が同じ並びを使う */
+export const bandPhotos = publishedPhotos.filter((photo) => photo.published && photo.src && (!("sensitive" in photo) || photo.sensitive !== true)).slice(0, 12);
 
 export function AuthPhotoBand() {
     // 飾りなので読み上げない

@@ -11,15 +11,18 @@ import { useIsWide } from "@/lib/hooks/useIsWide";
 import { nextTabIndex } from "@/lib/utils/tabKeys";
 import { ROUTES } from "@/lib/routes";
 import HomeMosaic from "../HomeMosaic";
+import SectionHead from "../SectionHead";
 import SpotsEntry from "../SpotsEntry";
 import StickyTabRow from "../StickyTabRow";
 import TimelineFeed from "../TimelineFeed";
 import FeedSkeleton from "./FeedSkeleton";
 import { TAB_ON, TAB_OFF, TAB_BASE, TAB_ROW } from "../tabStyles";
+import { MapIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { EmptyState, ErrorState } from "../StateViews";
 import PlaceTiles from "./PlaceTiles";
 import MemberRail from "./MemberRail";
 import HomeMoreRows from "./HomeMoreRows";
+import HomePhotoGrid from "./HomePhotoGrid";
 import { GUEST_FIRST_RING, MosaicSkeleton } from "./GuestHome";
 
 /**
@@ -56,8 +59,8 @@ export const HOME_PANEL_MIN_HEIGHT = "calc(100dvh - var(--header-h) - 57px)";
  *
  * 押す回数: フォロー中の新着を見る 約1.6画面送ってタブ → 開いてすぐ／フォロー中の写真にいいね 3回 → 1回。
  *
- * **PC（1024px 以上）は真ん中にフォロー中、右の柱に自分・「写真を投稿する」・メッセージ・行きたい場所**（`MemberRail`）。
- * 柱はどちらのタブでも同じ（タブを替えても見出しと並びが横へ跳ねない）。真ん中の幅は 520px（案の幅・写真の派生 512w に合う）。
+ * **PC（1024px 以上）は真ん中にフォロー中、右の柱（352）に自分、メッセージ、行きたい場所**（`MemberRail`）。
+ * 柱はどちらのタブでも同じ（タブを替えても見出しと並びが横へ跳ねない）。写真の列は 640px（2026-12-26 の板。投稿するは上の帯にあるので柱には置かない）。
  *
  * 行きたい場所はここで1回だけ引いて、フォロー中（旗と棚）と柱に配る
  */
@@ -100,29 +103,32 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
     }, [active, onScope]);
 
     const recommendedPanel = recommended.length === 0 ? (
-        !loaded && !failed ? <MosaicSkeleton />
-            : !loaded && failed ? <ErrorState className="py-16" locale={locale} testId="home-error" message={en ? "Couldn't load" : "読み込めませんでした"} onRetry={onRetry} />
-                : <EmptyState className="py-16" testId="gallery-empty" message={en ? "No photos found." : "該当する写真がありません。"}
-                              action={{ label: en ? "Explore shooting places" : "撮影地を地図で探す", href: ROUTES.MAP }} />
+        !loaded && !failed ? <MosaicSkeleton layout="column" />
+            : !loaded && failed ? <ErrorState locale={locale} testId="home-error" title={en ? "Couldn't load photos" : "写真を読み込めませんでした"}
+                          safe={en ? "Photos under Following are still there." : "「フォロー中」の写真は、そのまま見られます。"} onRetry={onRetry} />
+                : <EmptyState icon={PhotoIcon} testId="gallery-empty" title={en ? "No photos yet" : "まだ写真がありません"}
+                          message={en ? "Photos will appear here once they're posted.\nYou can find photo spots on the map." : "写真が投稿されると、ここに並びます。\n観光スポットは、地図から探せます。"}
+                              lineAction={MapIcon} action={{ label: en ? "Explore shooting places" : "撮影地を地図で探す", href: ROUTES.MAP }} />
     ) : (
-        <>
+        <div className="flex flex-col gap-10 pt-5 pb-2">
             {featured}
-            <HomeMosaic photos={recommended.slice(0, GUEST_FIRST_RING) as Photo[]} locale={locale} priorityCount={3} firstPostIds={firstPostIds} />
+            <HomeMosaic layout="column" photos={recommended.slice(0, GUEST_FIRST_RING) as Photo[]} locale={locale} priorityCount={3} firstPostIds={firstPostIds} />
             {/* 場所の札と季節は、写真のひと回りの後ろ（PC も真ん中。柱は自分の節が持つ） */}
-            <div className="flex flex-col gap-7 py-7">
-                <PlaceTiles cards={placeCards} locale={locale} />
-                <SpotsEntry locale={locale} seasonal={seasonal} />
-            </div>
+            <PlaceTiles cards={placeCards} locale={locale} layout="column" />
+            <SpotsEntry locale={locale} seasonal={seasonal} layout="column" />
             {recommended.length > GUEST_FIRST_RING && (
-                <HomeMosaic photos={recommended.slice(GUEST_FIRST_RING) as Photo[]} locale={locale} priorityCount={0} firstPostIds={firstPostIds} />
+                <section aria-labelledby="home-rest-photos" data-testid="home-rest-photos">
+                    <SectionHead id="home-rest-photos" eyebrow={en ? "Everyone's photos" : "みんなの写真"} title={en ? "More photos" : "ほかの写真"} className="mb-4" />
+                    <HomePhotoGrid gridId="recommended" photos={recommended.slice(GUEST_FIRST_RING)} locale={locale} layout="column" moreLabel={en ? "Show more photos" : "写真をもっと見る"} />
+                </section>
             )}
-            <div className="pt-7"><HomeMoreRows map={map} signedIn photos={allPhotos} firstSeats={firstSeats} locale={locale} /></div>
-        </>
+            <HomeMoreRows map={map} signedIn photos={allPhotos} firstSeats={firstSeats} locale={locale} layout="column" />
+        </div>
     );
 
     return (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:items-start" data-testid="home-member">
-            <div className="w-full max-w-xl mx-auto lg:max-w-[520px]">
+        <div className="lg:grid lg:grid-cols-[minmax(0,640px)_352px] lg:justify-between lg:gap-x-8 lg:items-start lg:pt-4" data-testid="home-member">
+            <div className="w-full max-w-[592px] mx-auto lg:max-w-none">
                 {offlineBand}
                 <StoriesBar />
                 {/* 切り替えは写真の一覧の頭。**下へ送ると見出しの下に留まる**（iOS の `pinnedFeedRow`・`StickyTabRow`） */}
@@ -150,7 +156,7 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
             {/* **PC のときだけ組む**（2026-12-02 確かめ役）。CSS で隠すだけだと、スマホでも見えない柱がフォローの数（`GET /users/{自分}/follow`）と
                 行きたい場所の札を引いていた。幅は `useIsWide`（静的な HTML と最初の描画はスマホの形） */}
             {wide && (
-                <aside className="hidden lg:block lg:sticky lg:top-[calc(var(--header-h)_+_16px)] lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)] lg:overflow-y-auto no-scrollbar pt-2"
+                <aside className="hidden lg:block lg:sticky lg:top-[calc(var(--header-h)_+_16px)] lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)] lg:overflow-y-auto no-scrollbar pt-3"
                        data-testid="home-rail" aria-label={en ? "You" : "あなた"}>
                     <MemberRail userId={userId} locale={locale} photos={allPhotos} spots={spots} />
                 </aside>
@@ -166,8 +172,8 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
 export function MemberHomeSkeleton({ locale }: { locale: "ja" | "en" }) {
     // 本物（`MemberHome`）と同じグリッドと真ん中の段の幅。確かめ終わって中身に替わっても横へ跳ばない
     return (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:items-start" aria-busy="true">
-            <div className="w-full max-w-xl mx-auto lg:max-w-[520px]">
+        <div className="lg:grid lg:grid-cols-[minmax(0,640px)_352px] lg:justify-between lg:gap-x-8 lg:items-start lg:pt-4" aria-busy="true">
+            <div className="w-full max-w-[592px] mx-auto lg:max-w-none">
                 {/* 輪は自分の1つ（ログインした人の輪の列はまず自分から） */}
                 <div aria-hidden="true" className="flex py-2" style={{ minHeight: 96 }}>
                     <span className="rounded-full bg-surface-4" style={{ width: 66, height: 66 }} />

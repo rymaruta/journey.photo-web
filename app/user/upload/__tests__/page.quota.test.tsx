@@ -59,8 +59,9 @@ const photos = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`
 // 「テストを実装に合わせて直す」形になり、守っている性質が分からなくなる
 // （100 → 1000 に動かしたときに8本が一斉に落ちた）。
 const LIMIT = PHOTO_LIMIT_PER_USER;
-/** 「あと N 枚アップロードできます（… 枚まで）」 */
-const remainText = (used: number) => `あと${LIMIT - used}枚アップロードできます（${LIMIT}枚まで）`;
+const LIMIT_TEXT = LIMIT.toLocaleString("en-US");
+/** 「あと N 枚投稿できます（1人 … 枚まで）。」 */
+const remainText = (used: number) => `あと${LIMIT - used}枚投稿できます（1人${LIMIT_TEXT}枚まで）。`;
 
 beforeEach(() => {
     authState.current = { isAuthenticated: true, isAdminUser: false, isGeneralUser: true, loading: false };
@@ -77,8 +78,11 @@ describe("アップロードの残り枚数", () => {
     it("上限に達していたら、空ける方法まで書く", async () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => photos(LIMIT) });
         render(<UploadPage />);
-        expect(await screen.findByText(new RegExp(`上限（${LIMIT}枚）に達しています`))).toBeInTheDocument();
-        expect(screen.getByText(/削除すると空きができます/)).toBeInTheDocument();
+        expect(await screen.findByText(`上限の${LIMIT_TEXT}枚に届きました`)).toBeInTheDocument();
+        expect(screen.getByText(/削除すると、また投稿できます/)).toBeInTheDocument();
+        // 選んでも送れないので、写真を選ぶ口は出さない（行き先はマイページ）
+        expect(document.querySelector('input[type="file"]')).toBeNull();
+        expect(screen.getByRole("link", { name: "マイページで写真を選ぶ" })).toBeInTheDocument();
     });
 
     // 推測した数字を見せるより、出さない方がよい
@@ -87,7 +91,7 @@ describe("アップロードの残り枚数", () => {
         render(<UploadPage />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         await new Promise((r) => setTimeout(r, 20));
-        expect(screen.queryByText(/アップロードできます/)).toBeNull();
+        expect(screen.queryByText(/枚投稿できます/)).toBeNull();
         expect(screen.queryByText(/上限/)).toBeNull();
     });
 
@@ -101,7 +105,7 @@ describe("アップロードの残り枚数", () => {
         render(<UploadPage />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         await new Promise((r) => setTimeout(r, 20));
-        expect(screen.queryByText(/アップロードできます/)).toBeNull();
+        expect(screen.queryByText(/枚投稿できます/)).toBeNull();
         expect(screen.queryByText(/上限/)).toBeNull();
     });
 });

@@ -48,7 +48,7 @@ describe("ほかの呼び名、関連する言葉", () => {
     it("選んだ語を「、」でつないで魅力の節に出す（空白入りの綴りと地名は出さない）", () => {
         view(SPOT);
         const line = screen.getByTestId("spot-aliases");
-        expect(line.textContent).toBe("ほかの呼び名、関連する言葉：清水の舞台、音羽の滝");
+        expect(line.textContent).toBe("ほかの呼び名、関連する言葉: 清水の舞台、音羽の滝");
         expect(line.closest("section")?.getAttribute("aria-labelledby")).toBe("spot-charm");
         expect(line.textContent).not.toMatch(/[・·]/);
     });

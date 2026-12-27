@@ -96,7 +96,7 @@ describe("ダブルタップいいね", () => {
                 : { ok: true, json: async () => ({ likes: 2 }) }));
         render(view(0));
         // サーバーの答え（いいね済み）が画面に届くまで待つ
-        await screen.findByRole("button", { name: "いいねを取り消す" });
+        await screen.findByRole("button", { name: /^いいね済み/ });
         const area = tapArea();
         fireEvent.click(area, { clientX: 100, clientY: 200 });
         fireEvent.click(area, { clientX: 102, clientY: 201 });
@@ -105,7 +105,7 @@ describe("ダブルタップいいね", () => {
         const mutations = mockUserFetch.mock.calls.filter((c) => String(c[0]).includes("/like")
             && ["POST", "DELETE"].includes(String((c[1] as { method?: string } | undefined)?.method)));
         expect(mutations, "2回叩きでいいねを外した").toEqual([]);
-        expect(screen.getByRole("button", { name: "いいねを取り消す" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: /^いいね済み/ })).toBeTruthy();
     });
     // 2026-10-30: 負荷の高い検査で上の試験がまれに落ちた。いいね済みが画面に出た**その瞬間**
     // （描いたあとの effect がまだ走っていない間）に2回叩くと、`likedRef` の古い「未いいね」を
@@ -118,7 +118,7 @@ describe("ダブルタップいいね", () => {
         const { container } = render(view(0));
         let tapped = false;
         const observer = new MutationObserver(() => {
-            if (tapped || !screen.queryByRole("button", { name: "いいねを取り消す" })) return;
+            if (tapped || !screen.queryByRole("button", { name: /^いいね済み/ })) return;
             tapped = true;
             const area = tapArea();
             fireEvent.click(area, { clientX: 100, clientY: 200 });

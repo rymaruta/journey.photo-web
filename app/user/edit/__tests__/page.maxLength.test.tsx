@@ -40,8 +40,8 @@ beforeEach(() => {
 describe("/user/edit: サーバーの上限を入力にも入れる", () => {
     it.each([
         ["タイトル", "200"],
-        ["場所", "200"],
-        ["カテゴリ", "100"],
+        ["撮影地", "200"],
+        ["カテゴリ（1つ）", "100"],
     ])("%s は maxLength=%s", async (label, max) => {
         render(<EditPage />);
         const el = await screen.findByLabelText(label).catch(() => null)

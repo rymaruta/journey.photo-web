@@ -123,11 +123,13 @@ describe("ストーリーへの返信（見る側）", () => {
         expect(JSON.parse((replyPosts()[0][1] as { body: string }).body)).toEqual({ emoji: STORY_REACTIONS[1] });
     });
 
-    // モック⑥ の帯には空でも ➤ が置かれている。**押しても何も起きない
-    // ボタンにしない**——打つまでは押せない
+    // 「送信する」は欄に触れてから、ハートと同じ場所に出す（2026-12-27 の板）。
+    // **押しても何も起きないボタンにしない**——打つまでは押せない
     it("➤ は打つまで押せない", async () => {
         view(othersGroups());
-        const send = await screen.findByLabelText("送信");
+        expect(screen.queryByLabelText("送信する")).toBeNull();
+        await userEvent.click(await screen.findByLabelText(/さんに返信$/));
+        const send = screen.getByLabelText("送信する");
         expect(send, "空なのに送信を押せる").toBeDisabled();
         await userEvent.type(screen.getByLabelText(/さんに返信$/), "きれい！");
         expect(send).toBeEnabled();
@@ -136,7 +138,7 @@ describe("ストーリーへの返信（見る側）", () => {
     it("一言を打って送れる", async () => {
         view(othersGroups());
         await userEvent.type(await screen.findByLabelText(/さんに返信$/), "きれい！");
-        await userEvent.click(screen.getByLabelText("送信"));
+        await userEvent.click(screen.getByLabelText("送信する"));
 
         await waitFor(() => expect(replyPosts()).toHaveLength(1));
         expect(JSON.parse((replyPosts()[0][1] as { body: string }).body)).toEqual({ text: "きれい！" });
@@ -325,7 +327,7 @@ describe("届いたリアクション・返信（投稿者側）", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         const fill = document.querySelector(".story-progress-fill") as HTMLElement | null;
         expect(fill?.style.animationPlayState, "シートを開いている間も進んでいる").toBe("paused");
     });
@@ -333,7 +335,7 @@ describe("届いたリアクション・返信（投稿者側）", () => {
     it("0件のときはボタンを出さない", async () => {
         view(ownGroups());
         await screen.findByLabelText("閉じる");
-        expect(screen.queryByLabelText("届いたリアクションと返信を見る"), "押しても何も無いボタンを出している").toBeNull();
+        expect(screen.queryByLabelText(/^リアクションと返信 \d+件の一覧を開く$/), "押しても何も無いボタンを出している").toBeNull();
     });
 
     it("届いていれば数を出し、開くと中身を読みに行く", async () => {
@@ -347,7 +349,7 @@ describe("届いたリアクション・返信（投稿者側）", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(2));
-        const btn = await screen.findByLabelText("届いたリアクションと返信を見る");
+        const btn = await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/);
         expect(btn.textContent).toContain("2");
 
         // **開くまでシートの中身は出ない。**
@@ -369,7 +371,7 @@ describe("届いたリアクション・返信（投稿者側）", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         expect(await screen.findByText("リアクションと返信を読み込めませんでした")).toBeInTheDocument();
         expect(screen.queryByText("まだリアクションも返信もありません"), "失敗を0件と言っている").toBeNull();
     });
@@ -383,7 +385,7 @@ describe("届いたリアクション・返信（投稿者側）", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         expect(await screen.findByText("リアクションと返信を読み込めませんでした")).toBeInTheDocument();
     });
 });
@@ -411,8 +413,8 @@ describe("届いたリアクション・返信から、その人をブロック�
     it("押すとその人をブロックする", async () => {
         withReply();
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
-        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
+        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
 
         await waitFor(() => expect(blockCalls()).toHaveLength(1));
         expect(blockCalls()[0][0]).toBe("/users/u2/block");
@@ -433,8 +435,8 @@ describe("届いたリアクション・返信から、その人をブロック�
         const off = mod.subscribeFollowingSet(() => seen.push("changed"));
         try {
             view(ownGroups(1));
-            await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
-            await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+            await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
+            await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
             await waitFor(() => expect(blockCalls()).toHaveLength(1));
             await waitFor(() => expect(seen, "一覧が古いまま（写真が出続ける）").toHaveLength(1));
         } finally { off(); }
@@ -450,8 +452,8 @@ describe("届いたリアクション・返信から、その人をブロック�
         withReply();
         const onBlocked = vi.fn();
         view(ownGroups(1), { onBlocked });
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
-        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
+        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
         await waitFor(() => expect(blockCalls()).toHaveLength(1));
         await waitFor(() => expect(onBlocked, "リングが残ったままになる").toHaveBeenCalledWith("u2"));
     });
@@ -473,8 +475,8 @@ describe("届いたリアクション・返信から、その人をブロック�
         });
         const onBlocked = vi.fn();
         view(ownGroups(1), { onBlocked });
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
-        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
+        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
         await waitFor(() => expect(blockCalls()).toHaveLength(1));
         // **その場に出す**（`replyError` と同じ形。トーストにすると
         // `useToast` の Provider がこの部品に必要になり、単体で描けなくなる）
@@ -500,8 +502,8 @@ describe("届いたリアクション・返信から、その人をブロック�
         const off = mod.subscribeFollowingSet(() => seen.push("changed"));
         try {
             view(ownGroups(1));
-            await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
-            await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+            await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
+            await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
             await waitFor(() => expect(blockCalls()).toHaveLength(1));
             expect(seen, "効いていないのに一覧を捨てている").toHaveLength(0);
         } finally { off(); }
@@ -524,8 +526,8 @@ describe("届いたリアクション・返信から、その人をブロック�
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
-        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
+        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
         expect(await screen.findByRole("alert"), "押しても何も起きないように見える").toBeInTheDocument();
     });
 
@@ -554,14 +556,14 @@ describe("届いたリアクション・返信から、その人をブロック�
                 { id: "s2", src: "https://cdn/x/b.jpg", userId: "me", createdAt: "2026-07-04T11:00:00Z", expiresAt: "2099-07-05T11:00:00Z", replyCount: 1 },
             ],
         }]);
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
-        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
+        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
         await screen.findByRole("alert");
 
         // 返信シートを閉じて次のストーリーへ（他のテストと同じ矢印キー）
-        await userEvent.click(screen.getAllByLabelText("閉じる").slice(-1)[0]);
+        await userEvent.click(screen.getByText("閉じる"));
         fireEvent.keyDown(document, { key: "ArrowRight" });
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
 
         expect(screen.queryByRole("alert"), "前のストーリーの失敗を持ち越している").toBeNull();
     });
@@ -582,12 +584,12 @@ describe("届いたリアクション・返信から、その人をブロック�
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
-        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
+        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
         await waitFor(() => expect(blockCalls()).toHaveLength(1));
 
         expect(screen.queryByText("ブロック済み"), "効いていないのにブロック済みと出ている").toBeNull();
-        expect(await screen.findByLabelText("しつこい人 さんをブロック"), "押し直せない").toBeInTheDocument();
+        expect(await screen.findByLabelText("しつこい人 さんをブロックする"), "押し直せない").toBeInTheDocument();
     });
 
     // **押す前に、何が起きるかを言う。** ブロックは相手とのフォローを
@@ -597,7 +599,7 @@ describe("届いたリアクション・返信から、その人をブロック�
     it("押す前に、フォローも外れることと解除の場所を出す", async () => {
         withReply();
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         const note = await screen.findByText(/お互いのフォローも外れます/);
         expect(note.textContent, "解除の場所を言っていない").toContain("設定の「ブロックした人」");
     });
@@ -614,7 +616,7 @@ describe("届いたリアクション・返信から、その人をブロック�
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         await screen.findByText("退会したユーザー");
         expect(screen.queryByText(/お互いのフォローも外れます/)).toBeNull();
     });
@@ -623,9 +625,9 @@ describe("届いたリアクション・返信から、その人をブロック�
     it("全員ブロックし終えたら、その一文も消える", async () => {
         withReply();
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         await screen.findByText(/お互いのフォローも外れます/);
-        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+        await userEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
         await screen.findByText("ブロック済み");
         expect(screen.queryByText(/お互いのフォローも外れます/)).toBeNull();
     });
@@ -642,7 +644,7 @@ describe("届いたリアクション・返信から、その人をブロック�
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(ownGroups(1));
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         await screen.findByText("退会したユーザー");
         expect(screen.queryByLabelText(/さんをブロック/)).toBeNull();
     });

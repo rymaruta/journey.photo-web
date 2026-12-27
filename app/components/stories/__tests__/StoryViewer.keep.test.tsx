@@ -111,7 +111,7 @@ describe("ストーリーを写真として残す", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         expect(keepPosts()[0][0]).toBe("/stories/s1/keep");
     });
@@ -126,31 +126,32 @@ describe("ストーリーを写真として残す", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
-        const link = await screen.findByText("写真にしました");
-        expect(link.closest("a")?.getAttribute("href")).toBe("/user/edit?id=p-1");
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
+        expect(await screen.findByText("写真にしました。下書きに入っています。")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "下書きを編集する" }).getAttribute("href")).toBe("/user/edit?id=p-1");
     });
 
     // 既に残してあるストーリーを開き直したとき（サーバーが `keptAs` を返す）
     it("既に残してあれば、最初から導線を出す", async () => {
         view(own({ keptAs: "p-9" }));
-        const link = await screen.findByText("写真にしました");
-        expect(link.closest("a")?.getAttribute("href")).toBe("/user/edit?id=p-9");
-        expect(screen.queryByLabelText("写真として残す"), "残してあるのに押させている").toBeNull();
+        // もう公開しているかもしれないので「下書きに入っています」とは言わない
+        expect(await screen.findByText("写真にしました。")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "写真を編集する" }).getAttribute("href")).toBe("/user/edit?id=p-9");
+        expect(screen.queryByRole("button", { name: "写真として残す" }), "残してあるのに押させている").toBeNull();
     });
 
     // 写真の行は画像が前提（サムネも AVIF も sharp が作る）
     it("動画には出さない", async () => {
         view(own({ mediaType: "video" }));
         await screen.findByLabelText("閉じる");
-        expect(screen.queryByLabelText("写真として残す")).toBeNull();
+        expect(screen.queryByRole("button", { name: "写真として残す" })).toBeNull();
     });
 
     it("他人のストーリーには出さない", async () => {
         view(others());
         // 段そのものは出ている（キャプションがある）ことを先に確かめる
         expect(await screen.findByText("友人のキャプション")).toBeInTheDocument();
-        expect(screen.queryByLabelText("写真として残す"), "他人の写真を自分のギャラリーに入れられる").toBeNull();
+        expect(screen.queryByRole("button", { name: "写真として残す" }), "他人の写真を自分のギャラリーに入れられる").toBeNull();
     });
 
     it("失敗したら理由を出す（残したことにしない）", async () => {
@@ -161,9 +162,9 @@ describe("ストーリーを写真として残す", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         expect(await screen.findByRole("alert")).toBeInTheDocument();
-        expect(screen.queryByText("写真にしました"), "失敗したのに残したと出ている").toBeNull();
+        expect(screen.queryByText(/写真にしました/), "失敗したのに残したと出ている").toBeNull();
     });
 
     // **応答を待っている間は進めない。** 進むと、残した手応えが別の1枚に出る
@@ -178,7 +179,7 @@ describe("ストーリーを写真として残す", () => {
             return { ok: true, json: async () => ({}) };
         });
         view(own());
-        fireEvent.click(await screen.findByLabelText("写真として残す"));
+        fireEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(
             (document.querySelector(".story-progress-fill") as HTMLElement | null)?.style.animationPlayState,
             "応答を待っている間も進んでいる",
@@ -191,7 +192,7 @@ describe("ストーリーを写真として残す", () => {
         // ——本番の Deploy Site を1回落とした当のもの（下の afterEach を見よ）
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         release();
-        await screen.findByText("写真にしました");
+        await screen.findByText(/写真にしました/);
     });
 
     // **実時間で待たない。** 以前はここで `setTimeout(30)` を挟んでいたが、
@@ -216,7 +217,7 @@ describe("ストーリーを写真として残す", () => {
             return { ok: true, json: async () => ({}) };
         });
         view(own());
-        fireEvent.click(await screen.findByLabelText("写真として残す"));
+        fireEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
 
         fireEvent.keyDown(document, { key: "ArrowRight" });
@@ -233,17 +234,11 @@ describe("ストーリーを写真として残す", () => {
             // 判定とその後始末（`setKeeping(false)`）まで進める
             for (let i = 0; i < 10; i++) await Promise.resolve();
         });
-        expect(screen.queryByText("写真にしました"), "別の1枚に手応えが出ている").toBeNull();
+        expect(screen.queryByText(/写真にしました/), "別の1枚に手応えが出ている").toBeNull();
     });
 });
 
 
-// **キャプションが潰れないこと。** ピルは全部 `flex-shrink-0` なので、
-// 「残す」を足したぶん縮むのはキャプションだけ——実測（390px）で幅 35px、
-// 320px では**ピルが画面の外**へ出ていた（押せない部分ができる）。
-// jsdom は CSS を評価しないので、**綴りで縛るしかない**（実際の寸法は
-// Playwright で測って確かめた: 3つ並ぶと折り返って 358px、
-// ピル1つなら今までどおり横に 251px）。
 // 見る側に「どこで」が伝わる（Instagram のロケーションと同じ）。
 // 名前の段の下に置くのは、下端の段が既に3つのピルで埋まっているため
 describe("ストーリーの撮影地", () => {
@@ -261,14 +256,16 @@ describe("ストーリーの撮影地", () => {
     });
 });
 
+// 写真の下は段を分けた（2026-12-27 の板）。ひとことは札と同じ段に並ばないので、潰れない。
+// 札は3つ並ぶと 320px に入らないので折り返す（jsdom は CSS を評価しないので綴りで縛る）
 describe("下の段のレイアウト", () => {
-    it("段は折り返し、キャプションは最小幅を持つ", async () => {
+    it("ひとことは札と別の段で、札の段は折り返す", async () => {
         view(own({ caption: "夕暮れの港" }));
         const cap = await screen.findByText("夕暮れの港");
-        const row = cap.parentElement!;
-        expect(row.className, "折り返さないとピルが画面の外へ出る").toContain("flex-wrap");
-        expect(cap.className, "最小幅が無いとキャプションが潰れる").toContain("min-w-32");
-        expect(cap.className, "収まらないときに次の段へ落ちる基準が無い").toContain("basis-32");
+        expect(screen.getByTestId("story-info")).toContainElement(cap);
+        const pill = screen.getByLabelText("見た人の一覧を開く");
+        expect(screen.getByTestId("story-own")).toContainElement(pill);
+        expect(pill.parentElement!.className, "折り返さないと札が画面の外へ出る").toContain("flex-wrap");
     });
 });
 
@@ -294,7 +291,7 @@ describe("残すときに、一覧用のサムネも作って送る", () => {
     it("サムネ・代表色・ぼかしを一緒に送る", async () => {
         withUpload();
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         const body = JSON.parse((keepPosts()[0][1] as { body: string }).body);
         expect(body.thumbUrl, "一覧が原寸を読む").toBe("https://cdn/uploads/me/t.webp");
@@ -310,7 +307,7 @@ describe("残すときに、一覧用のサムネも作って送る", () => {
             ? { ok: false, status: 403 }
             : { ok: true, status: 200, blob: async () => new Blob(["x"], { type: "image/jpeg" }) })));
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         const body = JSON.parse((keepPosts()[0][1] as { body: string }).body);
         expect("thumbUrl" in body, "存在しないファイルを指している").toBe(false);
@@ -321,9 +318,9 @@ describe("残すときに、一覧用のサムネも作って送る", () => {
         withUpload();
         mockThumb.mockResolvedValue(null as unknown as File);
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
-        expect(await screen.findByText("写真にしました")).toBeInTheDocument();
+        expect(await screen.findByText(/写真にしました/)).toBeInTheDocument();
     });
 });
 
@@ -358,7 +355,7 @@ describe("画像のバイト列は、まず同一オリジンから取り直す"
         const f = vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(["x"], { type: "image/jpeg" }) }));
         vi.stubGlobal("fetch", f);
         view(cdnStory());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         expect(imageFetches(f)[0], "別オリジンのまま取りに行っている（CORS で必ず落ちる）")
             .toBe("/uploads/me/a.jpg");
@@ -380,7 +377,7 @@ describe("画像のバイト列は、まず同一オリジンから取り直す"
             : { ok: true, status: 200, blob: async () => new Blob(["x"], { type: "image/jpeg" }) }));
         vi.stubGlobal("fetch", f);
         view(cdnStory());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         expect(imageFetches(f)).toEqual(["/uploads/me/a.jpg", "https://cdn.example.com/uploads/me/a.jpg"]);
         const body = JSON.parse((keepPosts()[0][1] as { body: string }).body);
@@ -411,7 +408,7 @@ describe("残せなかったら、上げたサムネを捨てる", () => {
     it("`/keep` が失敗したら捨てる", async () => {
         withKeepResult(async () => ({ ok: false, status: 403, json: async () => ({}) }));
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(discards()).toHaveLength(1));
         expect(JSON.parse((discards()[0][1] as { body: string }).body).key).toBe("uploads/me/t.webp");
     });
@@ -421,7 +418,7 @@ describe("残せなかったら、上げたサムネを捨てる", () => {
     it("通信が落ちても捨てる", async () => {
         withKeepResult(async () => { throw new Error("offline"); });
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(discards()).toHaveLength(1));
     });
 
@@ -430,16 +427,16 @@ describe("残せなかったら、上げたサムネを捨てる", () => {
     it("既に残してあった（already）ときも捨てる", async () => {
         withKeepResult(async () => ({ ok: true, json: async () => ({ photoId: "p-1", already: true }) }));
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(discards()).toHaveLength(1));
     });
 
     it("残せたときは捨てない（使われている実体を消さない）", async () => {
         withKeepResult(async () => ({ ok: true, json: async () => ({ photoId: "p-1" }) }));
         view(own());
-        await userEvent.click(await screen.findByLabelText("写真として残す"));
+        await userEvent.click(await screen.findByRole("button", { name: "写真として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
-        await screen.findByText("写真にしました");
+        await screen.findByText(/写真にしました/);
         expect(discards(), "使われているサムネを消している").toHaveLength(0);
     });
 });

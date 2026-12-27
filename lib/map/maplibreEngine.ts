@@ -51,6 +51,17 @@ export function createMaplibreEngine(container: HTMLElement, opts: EngineOptions
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
 
+    // 出所の帯は CSS（`--map-inset`）で同じだけ上げる
+    const setInset = (px: number) => map.setPadding({ top: 0, left: 0, right: 0, bottom: Math.max(0, Math.round(px)) });
+    if (opts.bottomInset) {
+        setInset(opts.bottomInset);
+        // 範囲で開いたときは、覆いを引いた所にもう一度合わせる（余白だけ足すと上へずれる）
+        if ("bounds" in init) {
+            const b = init.bounds;
+            map.fitBounds([[b.west, b.south], [b.east, b.north]], { padding: init.padding, maxZoom: init.maxZoom - off, animate: false });
+        }
+    }
+
     const markers = new Map<string, { m: Marker; el: HTMLElement }>();
     const animate = !opts.reduceMotion;
 
@@ -109,6 +120,7 @@ export function createMaplibreEngine(container: HTMLElement, opts: EngineOptions
             if (map.isStyleLoaded()) apply();
             else map.once("styledata", apply);
         },
+        setBottomInset: setInset,
         resize() {
             map.resize();
         },

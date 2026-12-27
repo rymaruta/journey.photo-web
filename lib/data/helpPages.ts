@@ -49,6 +49,8 @@ export type HelpPage = {
     /** 3行 */
     lines: [string, string, string];
     folds?: HelpFold[];
+    /** このサイトに画面が無い機能の頁だけ: 題の下に出す、使える所の1文と、もう持っている人への1行（板 Static 6） */
+    appOnly?: { note: string; have: string };
 };
 
 /** この台帳を書くときに読んだ本番の iPhone のアプリの版（TestFlight の `testflight/1.1.83` = iOS main c6aebb7b） */
@@ -70,6 +72,10 @@ export const HELP_PAGES: HelpPage[] = [
         title: "すれちがい乗車券の使い方",
         cardTitle: "すれちがい乗車券",
         summary: "旅先で近くにいた人と、写真のカードを交換",
+        appOnly: {
+            note: "すれちがい乗車券は、iPhone のアプリで使えます。このサイトに乗車券の画面はありません。",
+            have: "お持ちなら、アプリの設定から始められます。",
+        },
         description:
             "Journey Photo の iPhone のアプリの、すれちがい乗車券の使い方。オンにする所、カードに載るもの、Bluetooth で読めるもの、カードが届かないときをまとめました。",
         scope: IPHONE,
@@ -115,6 +121,10 @@ export const HELP_PAGES: HelpPage[] = [
         title: "メッセージの使い方",
         cardTitle: "メッセージ",
         summary: "フォローしている人と1対1で話す",
+        appOnly: {
+            note: "メッセージは、iPhone のアプリで読んだり送ったりできます。このサイトに会話の画面はありません。",
+            have: "お持ちなら、アプリの右上の吹き出しから開けます。",
+        },
         description:
             "Journey Photo の iPhone のアプリの、メッセージの使い方。送り方、リクエストと承認、送れる数、通報とブロック、会話の削除をまとめました。",
         scope: IPHONE,
@@ -147,6 +157,10 @@ export const HELP_PAGES: HelpPage[] = [
         title: "旅のトランクと硬貨の使い方",
         cardTitle: "旅のトランクと硬貨",
         summary: "投稿のお礼で、トランクが育つ",
+        appOnly: {
+            note: "旅のトランクは、iPhone のアプリで使えます。このサイトにトランクの画面はありません。",
+            have: "お持ちなら、アプリの右上の ≡ から開けます。",
+        },
         description:
             "Journey Photo の iPhone のアプリの、旅のトランクと硬貨の使い方。硬貨のもらい方、カプセルの機械と部品、ラベルの貼り方をまとめました。",
         scope: IPHONE,
@@ -294,6 +308,13 @@ export const HELP_PAGES: HelpPage[] = [
             "招待リンクには期限があり、作り直すと前のリンクは使えなくなります。アルバムを消しても、写真そのものは消えません。",
         ],
     },
+];
+
+/** 目次の3つの組（したい事から探す・2026-12-26 の板 Static 2）。各頁の下の「ほかの使い方」は台帳の順のまま */
+export const HELP_GROUPS: Array<{ id: string; eyebrow: string; title: string; slugs: string[] }> = [
+    { id: "help-group-post", eyebrow: "投稿", title: "写真を残す", slugs: ["post", "stories", "trunk"] },
+    { id: "help-group-travel", eyebrow: "旅先", title: "旅に出る", slugs: ["tourist-spots", "want-to-go", "pass"] },
+    { id: "help-group-people", eyebrow: "仲間", title: "人とつながる", slugs: ["messages", "albums", "safety"] },
 ];
 
 export function helpPageBySlug(slug: string): HelpPage | undefined {

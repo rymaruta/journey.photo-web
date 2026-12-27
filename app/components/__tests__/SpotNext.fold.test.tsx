@@ -9,7 +9,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 vi.mock("../openInApp", () => ({ useAppOpenHref: () => "" }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
 
-import SpotNext from "../SpotNext";
+import { SpotTopics } from "../SpotNext";
 
 const topics = (n: number) => Array.from({ length: n }, (_, i) => ({ href: `/spots/theme/t${i}`, label: `一覧${i}`, count: i + 1 }));
 
@@ -22,7 +22,7 @@ const layoutRowsOf = (perRow: number) => {
     });
 };
 
-const view = (n: number) => render(<SpotNext isJa slug="goryokaku" hasSamples={false} list={null} hasNearby={false} topics={topics(n)} />);
+const view = (n: number) => render(<SpotTopics isJa topics={topics(n)} />);
 const chips = () => screen.getAllByTestId("spot-topic-chip");
 const visible = () => chips().filter((li) => !li.classList.contains("invisible"));
 
@@ -76,7 +76,7 @@ describe("一覧のチップを2行で畳む", () => {
     it("🔴 測る前（水和の前）から「ほかの一覧」の場所を取っておき、測ってから見せる（中身が動かない）", async () => {
         layoutRowsOf(3);
         const { renderToString } = await import("react-dom/server");
-        const html = renderToString(<SpotNext isJa slug="goryokaku" hasSamples={false} list={null} hasNearby={false} topics={topics(8)} />);
+        const html = renderToString(<SpotTopics isJa topics={topics(8)} />);
         // 水和の前の HTML にもボタンの場所がある（見えない形）
         expect(html).toMatch(/data-testid="spot-topics-more"[^>]*class="invisible /);
         view(8);

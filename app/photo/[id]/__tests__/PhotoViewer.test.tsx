@@ -75,10 +75,10 @@ describe("PhotoViewer", () => {
         expect(p.onClose).toHaveBeenCalled();
     });
 
-    it("「1 / 2」を等幅の数字で出し、読み上げは「2枚中1枚目」", () => {
+    it("「1 / 2」を等幅の数字で出し、読み上げは「2枚中 1枚目」", () => {
         setup();
         expect(screen.getByText("1 / 2").className).toContain("tabular-nums");
-        expect(screen.getByText("2枚中1枚目")).toBeTruthy();
+        expect(screen.getByText("2枚中 1枚目")).toBeTruthy();
     });
 
     it("`+` で拡大、`0` で戻す。Esc で閉じる", () => {
@@ -93,9 +93,31 @@ describe("PhotoViewer", () => {
 
     it("下のいいねは数まで読ませ、押した状態は aria-pressed", () => {
         const p = setup({ liked: true });
-        const btn = screen.getByRole("button", { name: "いいね 3件" });
+        const btn = screen.getByRole("button", { name: "いいねする 3件" });
         expect(btn.getAttribute("aria-pressed")).toBe("true");
         fireEvent.click(btn);
         expect(p.onToggleLike).toHaveBeenCalledTimes(1);
+    });
+
+    // 2026-12-26（板 Photo_viewer）: 写真に何も重ねない。操作は写真の枠の外の帯に置く
+    it("写真の枠の中にボタンが無く、閉じる、前後、いいねは枠の外にある。拡大中は前後を出さない", () => {
+        setup();
+        expect(stage().querySelectorAll("button")).toHaveLength(0);
+        expect(stage().className).not.toMatch(/(^| )absolute( |$)/);
+        for (const name of ["閉じる", "前の写真", "次の写真", "いいねする 3件"]) {
+            const b = screen.getByRole("button", { name });
+            expect(stage().contains(b), name).toBe(false);
+            expect(b.className, name).toMatch(/h-\[44px\]/);
+        }
+        pinch(100, 250);
+        expect(screen.queryByRole("button", { name: "次の写真" })).toBeNull();
+        expect(screen.getByRole("button", { name: "いいねする 3件" })).toBeTruthy();
+    });
+
+    it("1枚だけなら枚数と前後を出さない。いいねが0件なら数を出さない", () => {
+        setup({ images: IMAGES.slice(0, 1), likeCount: 0 });
+        expect(screen.queryByText(/\d \/ \d/)).toBeNull();
+        expect(screen.queryByRole("button", { name: "次の写真" })).toBeNull();
+        expect(screen.getByRole("button", { name: "いいねする" }).textContent).toBe("");
     });
 });

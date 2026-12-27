@@ -9,7 +9,7 @@ import { getLocalized, getLocalizedParagraphs } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { relativeTime } from "@/lib/utils/relativeTime";
-import { shortPlace } from "@/lib/utils/editorialLayout";
+import { photoFrameAspect, shortPlace } from "@/lib/utils/editorialLayout";
 import { slugify } from "@/lib/utils/collections";
 import { shareUrl } from "@/lib/utils/share";
 import { siteConfig } from "@/lib/utils/seo";
@@ -20,12 +20,11 @@ import type { SavedSpots } from "@/lib/hooks/useSavedSpots";
 import SaveSpotButton from "../SaveSpotButton";
 import Thumb from "../Thumb";
 import { PhotoZoomSource } from "../PhotoZoom";
+import { FEED_SIZES } from "../gridSizes";
 
-/** 写真の縦横の比は 4:5（縦長）〜 1.91:1（横長）に収める（インスタと同じ幅。高さは先に取り、読み込みのあとに飛ばない） */
+/** 写真の枠の比。4:5（縦長）〜 1.91:1（横長）に収める（`photoFrameAspect`・高さは先に取り、読み込みのあとに飛ばない） */
 export function feedAspect(photo: Pick<Photo, "width" | "height" | "aspectRatio">): number {
-    const raw = photo.aspectRatio ?? (photo.width && photo.height ? photo.width / photo.height : 4 / 3);
-    if (!Number.isFinite(raw) || raw <= 0) return 4 / 3;
-    return Math.min(1.91, Math.max(0.8, raw));
+    return photoFrameAspect(photo).frame;
 }
 
 /** コメントへ。静的な写真の頁があればコメントの節（`photo-comments-heading`）へ、無ければ写真を開く道（`/?photo=`） */
@@ -50,7 +49,7 @@ function useAfterHydration(): boolean {
  * **フォロー中の写真の1枚**（インスタのホームの1投稿・札 journey.photo-ios#796・2026-12-02 owner「ホームの案いいね！」）。
  *
  * 形は案の模型（`.p-post`）:
- *   撮った人の行（頭文字の丸 36・名前 14 の太字・場所 12・右に時刻）
+ *   撮った人の行（頭文字の丸 40・名前 15 の太字・場所 12・右に時刻）
  *   → 写真（幅いっぱい・比は 4:5〜1.91:1・押すと写真の頁）
  *   → 操作の行（いいね・コメント・送る　…　行きたい）
  *   → 「いいね N件」・名前と説明（2行まで）・「コメント N件をすべて見る」
@@ -112,15 +111,15 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
         <article className="border-b border-line pb-3" data-testid="feed-post" data-photo-id={photo.id}
                  aria-label={isJa ? `${name}の写真` : `Photo by ${name}`}>
             {/* 撮った人の行 */}
-            <div className="flex items-center gap-2.5 px-4 sm:px-0" style={{ minHeight: 56 }}>
-                <span aria-hidden="true" className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-surface-3 text-white font-semibold"
-                      style={{ width: 36, height: 36, fontSize: "14px" }}>
+            <div className="flex items-center gap-3 px-4 sm:px-0" style={{ minHeight: 60 }}>
+                <span aria-hidden="true" className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-surface-3 text-white font-serif font-bold"
+                      style={{ width: 40, height: 40, fontSize: "15px" }}>
                     {Array.from(name)[0]}
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col">
                     {profile
-                        ? <Link href={profile} prefetch={false} className="font-semibold text-white truncate hover:underline" style={{ fontSize: "14px", lineHeight: "20px" }}>{name}</Link>
-                        : <span className="font-semibold text-white truncate" style={{ fontSize: "14px", lineHeight: "20px" }}>{name}</span>}
+                        ? <Link href={profile} prefetch={false} className="font-semibold text-white truncate hover:underline" style={{ fontSize: "15px", lineHeight: "22px" }}>{name}</Link>
+                        : <span className="font-semibold text-white truncate" style={{ fontSize: "15px", lineHeight: "22px" }}>{name}</span>}
                     {place && <span className="text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}>{place}</span>}
                 </span>
                 {ago && <span className="flex-shrink-0 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>{ago}</span>}
@@ -128,18 +127,18 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
 
             {/* 写真（押すと写真の頁）。高さは比で先に取る */}
             <Link href={href} prefetch={false} data-photo-id={photo.id}
-                  className="relative block overflow-hidden sm:rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-                  style={{ aspectRatio: String(feedAspect(photo)), backgroundColor: photo.dominantColor ?? "var(--color-surface)", touchAction: "manipulation" }}>
+                  className="relative block overflow-hidden sm:rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                  style={{ aspectRatio: String(feedAspect(photo)), backgroundColor: photo.dominantColor ?? "var(--color-surface-4)", touchAction: "manipulation" }}>
                 {/* 押すと、ここから写真が広がって開く（`PhotoZoomSource`） */}
                 <PhotoZoomSource photoId={photo.id}>
-                    <Thumb photo={photo} alt={alt} sizes="(min-width: 1024px) 520px, 100vw" cellAspect={feedAspect(photo)}
+                    <Thumb photo={photo} alt={alt} sizes={FEED_SIZES} cellAspect={feedAspect(photo)} className="!object-contain"
                            priority={priority} highPriority={priority} />
                 </PhotoZoomSource>
             </Link>
 
             {/* 操作の行（いいね・コメント・送る　…　行きたい） */}
             {/* 当たりは 44・隣の中心は 50 以上離す（人間工学の「必ず」3） */}
-            <div className="flex items-center gap-1.5 px-2 sm:px-0 sm:-mx-2.5" style={{ minHeight: 48 }}>
+            <div className="flex items-center gap-1.5 mt-1 px-1.5 sm:px-0 sm:-mx-2.5" style={{ minHeight: 48 }}>
                 <button type="button" onClick={() => void onLike()} disabled={pending}
                         aria-pressed={liked} aria-label={isJa ? `いいね ${likeCount}件` : `Like, ${likeCount}`}
                         data-testid="feed-like" className={iconBtn} style={iconBox}>
@@ -162,16 +161,16 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
 
             {/* いいねの数・説明・コメント */}
             <div className="flex flex-col gap-1 px-4 sm:px-0">
-                <p className="m-0 font-semibold text-white tabular-nums" style={{ fontSize: "14px", lineHeight: "20px" }}>
+                <p className="m-0 font-semibold text-white tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }}>
                     {isJa ? `いいね ${likeCount.toLocaleString()}件` : `${likeCount.toLocaleString()} ${likeCount === 1 ? "like" : "likes"}`}
                 </p>
                 {caption && (
-                    <p className="m-0 text-white line-clamp-2 wrap-anywhere" style={{ fontSize: "14px", lineHeight: "20px" }}>
+                    <p className="m-0 text-white line-clamp-2 wrap-anywhere" style={{ fontSize: "15px", lineHeight: "22px" }}>
                         <span className="font-semibold mr-2">{name}</span>{caption}
                     </p>
                 )}
                 {comments > 0 && (
-                    <Link href={commentsHref(photo.id)} prefetch={false} className="self-start inline-flex items-center text-text-3 hover:text-white"
+                    <Link href={commentsHref(photo.id)} prefetch={false} className="self-start inline-flex items-center text-text-2 hover:text-white"
                           style={{ minHeight: 44, fontSize: "13px", lineHeight: "18px" }}>
                         {isJa ? `コメント ${comments}件をすべて見る` : `View all ${comments} comments`}
                     </Link>

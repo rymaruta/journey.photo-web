@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { isIOS, isIOSSafari } from "@/lib/utils/pwa";
 import type { Photo } from "../../lib/data/photos";
-import { clusterPoints, boundsOf, type GeoPoint } from "../../lib/utils/mapClusters";
+import { InformationCircleIcon, MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ErrorState } from "./StateViews";
+import { clusterPoints, boundsOf, project, unproject, type GeoPoint } from "../../lib/utils/mapClusters";
 import type { SpotPin } from "../../lib/data/spotLink";
 import {
     JAPAN_BOUNDS, MAP_MIN_ZOOM, MAP_MAX_ZOOM, chooseInitialView, readSavedView, saveView, clearSavedView,
@@ -12,7 +14,7 @@ import { expandBounds, isInBounds, type MapBounds, type MapViewport } from "../.
 import { photoTitleFor } from "../../lib/utils/photoTitle";
 import type { EngineEvents, EngineKind, InitialView, MapEngine, MarkerSpec } from "../../lib/map/engine";
 import {
-    CLUSTER_PX, PIN_PX, SPOT_CLUSTER_PX, SPOT_PIN_HIT_PX,
+    CLUSTER_LABEL_PX, PIN_PX, SPOT_CLUSTER_PX, SPOT_PIN_HIT_PX,
     hereDot, markerShell, photoClusterBody, photoPinBody, spotClusterBody, spotPinBody,
 } from "./map/mapPins";
 
@@ -50,22 +52,27 @@ const drawArea = (b: MapBounds) => expandBounds(b, DRAW_MARGIN);
 /** 写真の束の升（px）。**ピンの直径より大きく取る**——小さいと隣り合うピンの絵が重なって、下のピンが押せない */
 const CELL_PX = 56;
 /**
- * 公式スポットの束の升（px）。**束の丸（36px）の2倍ほど**にする——束は升の中の重心に
+ * 公式スポットの束の升（px）。**束の丸（44px）の2倍**にする——束は升の中の重心に
  * 立つので、升が丸に近い大きさだと隣の升の束と重なる（44px で日本全体を見ると数字が重なって読めなかった。
  * 72px でも隣の升の束が端どうしで重なったので 88px にした・2026-12-02 の Playwright の絵）
  */
 const SPOT_CELL_PX = 88;
 /** 「現在地」で寄るズーム。写真の座標は約1km に丸めてあるので、これ以上寄せない */
 const LOCATE_ZOOM = 12;
+/** シートを開いた間に、押したピンの下端が来てよい上の限り（操作のボタンの段 8＋44 と、ピンの背 44） */
+const PIN_TOP_CLEAR = 100;
+/** ピンが全部入る範囲に合わせるときの余白（右上の操作のボタン 12＋44 に、端のピンが隠れない） */
+const PINS_PADDING = 68;
 /** 束を押して寄るときの余白 */
 const FIT_PADDING = 48;
 
 /** 地図の言葉（同じ言葉を2か所に書かない） */
 const words = (en: boolean) => ({
-    region: en ? "Map of shooting locations" : "撮影地マップ",
-    loading: en ? "Loading the map…" : "地図を読み込み中…",
-    failed: en ? "Couldn't show the map. Check your connection and try again." : "地図を表示できませんでした。通信を確かめて、もう一度お試しください。",
-    retry: en ? "Try again" : "もう一度",
+    region: en ? "Map of photos and photo spots" : "撮影地と観光スポットの地図",
+    loading: en ? "Loading the map" : "地図を読み込んでいます",
+    failed: en ? "Couldn't show the map" : "地図を表示できませんでした",
+    check: en ? "Check your connection and try again." : "通信を確かめて、もう一度お試しください。",
+    inList: en ? "The places that loaded are in the list." : "読み込めた場所は「一覧」で見られます。",
 });
 
 /**
@@ -96,6 +103,7 @@ const words = (en: boolean) => ({
 export default function PhotoMap({
     photos, locale, onSelect, selectedId, onSearchArea, areaActive = false, sheetOpen = false, className = "",
     spots = EMPTY_SPOTS, onSelectSpot, selectedSpotSlug = null, initialFit = "japan", onViewportChange, onLocated,
+    bleed = false,
 }: {
     photos: readonly MapPhoto[];
     locale: "ja" | "en";
@@ -114,7 +122,7 @@ export default function PhotoMap({
     onSelect?: (selection: MapSelection | null) => void;
     /** いま選ばれている写真（そのピンを大きく出す） */
     selectedId?: string | null;
-    /** 「このエリアを検索」。`null` は指定の解除 */
+    /** 「この範囲で探す」。`null` は指定の解除 */
     onSearchArea?: (bounds: MapBounds | null) => void;
     /** 範囲の指定が効いているか（ボタンの文言が変わる） */
     areaActive?: boolean;
@@ -123,6 +131,11 @@ export default function PhotoMap({
      * シートは画面の下に固定で出て地図の下を覆い、95% の不透明なので薄く透けて見えたまま押せない（`2922526f`）
      */
     sheetOpen?: boolean;
+    /**
+     * 頁の地図（`/map`・行きたい場所の地図）。1024px 未満は左右と下の端まで敷き、下のタブに覆われるぶん
+     * Apple のロゴと「リーガル」を上げる（隠れると利用の決まりに反する）
+     */
+    bleed?: boolean;
     /** 外枠の見た目（高さなど）。既定はスマホの1画面ぶん */
     className?: string;
     /**
@@ -146,8 +159,8 @@ export default function PhotoMap({
      */
     const canvasRef = useRef<HTMLDivElement>(null);
     const engineRef = useRef<MapEngine | null>(null);
-    /** ピンの DOM（id → 要素）。選択が変わっても描き直さず、クラスだけ付け替える */
-    const pinElsRef = useRef(new Map<string, HTMLElement>());
+    /** 写真のピンと束の DOM（印の鍵 → 中身と、入っている写真）。選択が変わっても描き直さず、クラスだけ付け替える */
+    const pinElsRef = useRef(new Map<string, { el: HTMLElement; ids: readonly string[] }>());
     /** 公式スポットのピンの DOM（スラッグ → 中身の要素）。写真のピンと同じ扱い */
     const spotElsRef = useRef(new Map<string, HTMLElement>());
     // 最新の値を effect の外から読む。**依存に入れない**——入れると親が作り直すたびに地図ごと建て直す
@@ -159,6 +172,8 @@ export default function PhotoMap({
     onSelectRef.current = onSelect;
     const onSelectSpotRef = useRef(onSelectSpot);
     onSelectSpotRef.current = onSelectSpot;
+    const bleedRef = useRef(bleed);
+    bleedRef.current = bleed;
     const selectedIdRef = useRef(selectedId);
     selectedIdRef.current = selectedId;
     const selectedSpotRef = useRef(selectedSpotSlug);
@@ -190,7 +205,7 @@ export default function PhotoMap({
     /** 作り直し（失敗したときの「もう一度」だけ）の合図 */
     const [attempt, setAttempt] = useState(0);
     /**
-     * 人が地図を動かしたか。**「このエリアを検索」は動かしたあとだけ出す**（2026-12-02 owner）。
+     * 人が地図を動かしたか。**「この範囲で探す」は動かしたあとだけ出す**（2026-12-02 owner）。
      * 開いたばかりの地図で押しても、見えている全部を選ぶだけで意味が無い
      */
     const [moved, setMoved] = useState(false);
@@ -259,7 +274,7 @@ export default function PhotoMap({
                     return { shell, body };
                 });
                 body!.classList.toggle("is-selected", selected);
-                pinElsRef.current.set(photo.id, body!);
+                pinElsRef.current.set(key, { el: body!, ids: [photo.id] });
                 specs.push({ key, lat: c.lat, lng: c.lng, el: shell, anchor: "bottom", z: 2, priority: selected ? "required" : "high", onActivate: activate });
                 continue;
             }
@@ -272,12 +287,18 @@ export default function PhotoMap({
             const activate = on(key, splittable
                 ? () => fitTo(inner)
                 : () => select({ photos: c.items.map((it) => it.photo), index: 0 }));
-            const { shell } = reuse(key, [c.items[0].photo], () => {
-                const shell = markerShell("photo-map-cluster", en ? `${n} photos` : `${n}枚`, { w: CLUSTER_PX, h: CLUSTER_PX }, activate);
-                shell.appendChild(photoClusterBody(c.items[0].photo, n));
-                return { shell };
+            const ids = c.items.map((it) => it.id);
+            const selected = !!selectedId && ids.includes(selectedId);
+            const { shell, body } = reuse(key, [c.items[0].photo], () => {
+                const shell = markerShell("photo-map-cluster", en ? `${n} photos` : `写真 ${n}枚`, { w: PIN_PX, h: PIN_PX }, activate);
+                shell.dataset.below = String(CLUSTER_LABEL_PX);
+                const body = photoClusterBody(c.items[0].photo, n, en);
+                shell.appendChild(body);
+                return { shell, body: body.firstElementChild as HTMLElement };
             });
-            specs.push({ key, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 2, priority: "high", onActivate: activate });
+            body!.classList.toggle("is-selected", selected);
+            pinElsRef.current.set(key, { el: body!, ids });
+            specs.push({ key, lat: c.lat, lng: c.lng, el: shell, anchor: "center", z: 2, priority: selected ? "required" : "high", onActivate: activate });
         }
 
         /**
@@ -291,12 +312,12 @@ export default function PhotoMap({
             const selected = sp.slug === selectedSpotRef.current;
             const activate = on(key, () => onSelectSpotRef.current?.(sp.slug));
             const { shell, body } = reuse(key, [sp, selected], () => {
-                // 「公式」は人が確かめた行だけ（`stage`）。下書きはそう名乗る
-                const label = sp.stage === "published"
+                // 確かめていない行は、そう名乗る
+                const label = !sp.draft
                     ? (en ? `${sp.name} (photo spot)` : `${sp.name}（観光スポット）`)
                     : (en ? `${sp.name} (spot, draft)` : `${sp.name}（観光スポット、下書き）`);
                 const shell = markerShell("spot-map-pin-icon", label, { w: SPOT_PIN_HIT_PX, h: SPOT_PIN_HIT_PX }, activate);
-                const body = spotPinBody(sp, selected);
+                const body = spotPinBody(selected);
                 shell.appendChild(body);
                 return { shell, body };
             });
@@ -340,6 +361,27 @@ export default function PhotoMap({
         engine.setMarkers(specs);
     }, []);
 
+    /**
+     * 地図の下で覆われている高さを描き手へ伝える。**1024px 未満だけ**（PC はシートが左の列に出て、下のタブも無い）。
+     * 覆うのは、開いているシート（`.map-sheet`）か、端まで敷いた地図（`bleed`）の下のタブ
+     */
+    const coveredHeight = useCallback((): number => {
+        const frame = containerRef.current?.getBoundingClientRect();
+        if (!frame || typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 1024px)").matches) return 0;
+        const bar = Number.parseFloat(document.documentElement.style.getPropertyValue("--bottom-bar-h")) || 0;
+        const tab = bleedRef.current ? bar : 0;
+        const sheet = document.querySelector(".map-sheet")?.getBoundingClientRect();
+        const under = sheet && sheet.height > 0 ? frame.bottom - sheet.top : 0;
+        // 見える所がほとんど残らない低い画面では、シートのぶんは数えない（狭すぎて地図が引きすぎになる）
+        return Math.max(tab, under > 0 && frame.height - under >= 96 ? under : 0);
+    }, []);
+    const applyInset = useCallback(() => {
+        const px = coveredHeight();
+        containerRef.current?.style.setProperty("--map-inset", `${Math.round(px)}px`);
+        engineRef.current?.setBottomInset(px);
+        return px;
+    }, [coveredHeight]);
+
     const emitViewport = useCallback(() => {
         const engine = engineRef.current;
         if (!engine || !onViewportRef.current) return;
@@ -369,7 +411,7 @@ export default function PhotoMap({
                     ...photosRef.current.map((p) => ({ id: p.id, lat: p.coords.lat, lng: p.coords.lng })),
                     ...spotsRef.current.map((s) => ({ id: s.slug, lat: s.lat, lng: s.lng })),
                 ]);
-                if (b) return { bounds: b, padding: 32, maxZoom: 12 };
+                if (b) return { bounds: b, padding: PINS_PADDING, maxZoom: 12 };
                 // **写真があとから届いたら、一度だけそこへ寄る**（人が動かしたら取り消す）
                 autoFitPendingRef.current = true;
             }
@@ -408,7 +450,9 @@ export default function PhotoMap({
             try {
                 const mod = await import("../../lib/map/createMapEngine");
                 if (cancelled) return;
-                const opts = { initial, locale: localeRef.current, reduceMotion, minZoom: MAP_MIN_ZOOM, maxZoom: MAP_MAX_ZOOM, events };
+                const bottomInset = coveredHeight();
+                containerRef.current?.style.setProperty("--map-inset", `${Math.round(bottomInset)}px`);
+                const opts = { initial, locale: localeRef.current, reduceMotion, minZoom: MAP_MIN_ZOOM, maxZoom: MAP_MAX_ZOOM, bottomInset, events };
                 const engine = fallback ? await mod.createFallbackEngine(el, opts) : await mod.createMapEngine(el, opts);
                 if (cancelled) { engine.destroy(); return; }
                 engineRef.current = engine;
@@ -429,7 +473,7 @@ export default function PhotoMap({
             engineRef.current?.destroy();
             engineRef.current = null;
         };
-    }, [attempt, draw, emitViewport]);
+    }, [attempt, draw, emitViewport, coveredHeight]);
 
     // 言葉が変わったら地名だけ替える（地図は作り直さない）。印の読み上げの名前は、控えた要素を捨てて作り直す
     useEffect(() => {
@@ -448,21 +492,58 @@ export default function PhotoMap({
         const ro = new ResizeObserver(() => {
             if (el.clientWidth === 0 || el.clientHeight === 0) return;
             engineRef.current?.resize();
+            applyInset();
         });
         ro.observe(el);
         return () => ro.disconnect();
-    }, []);
+    }, [applyInset]);
+
+    /**
+     * シートが開いたら、覆われた高さを伝え、**押したピンが見える所に無ければ寄せる**（1024px 未満だけ）。
+     * シートは写真が届くと高くなるので、大きさが変わるたびに見直す
+     */
+    const ready = engineKind !== null;
+    useEffect(() => {
+        if (!ready) return;
+        const settle = () => {
+            const inset = applyInset();
+            const engine = engineRef.current;
+            const box = containerRef.current;
+            if (!engine || !box || !sheetOpen || window.matchMedia?.("(min-width: 1024px)").matches) return;
+            const at = spotsRef.current.find((sp) => sp.slug === selectedSpotSlug) ?? photosRef.current.find((p) => p.id === selectedId)?.coords;
+            if (!at) return;
+            const v = engine.getView();
+            const c = project(v.lat, v.lng, v.zoom);
+            const q = project(at.lat, at.lng, v.zoom);
+            const half = (box.clientHeight - inset) / 2;
+            const x = box.clientWidth / 2 + q.x - c.x;
+            const y = half + q.y - c.y;
+            // 上は操作のボタンの段（52）とピンの背、下は余白
+            const top = PIN_TOP_CLEAR;
+            const bottom = box.clientHeight - inset - 16;
+            if (x > 32 && x < box.clientWidth - 32 && y >= top && y <= bottom) return;
+            const y2 = Math.max(Math.min(half + PIN_PX / 2, bottom), Math.min(top, bottom));
+            const next = unproject(q.x, q.y - (y2 - half), v.zoom);
+            engine.setView({ lat: next.lat, lng: next.lng, zoom: v.zoom });
+        };
+        settle();
+        const sheet = sheetOpen ? document.querySelector(".map-sheet") : null;
+        if (!sheet || typeof ResizeObserver === "undefined") return;
+        const ro = new ResizeObserver(settle);
+        ro.observe(sheet);
+        return () => ro.disconnect();
+    }, [ready, sheetOpen, selectedId, selectedSpotSlug, applyInset]);
 
     // 写真の配列が変わったら、地図を作り直さずにピンだけ描き直す
     useEffect(() => {
         const engine = engineRef.current;
         if (!engine) return;
-        // 「このエリアを検索」で範囲を決めたら取り消す（解除したときに急に飛ばない）
+        // 「この範囲で探す」で範囲を決めたら取り消す（解除したときに急に飛ばない）
         if (areaActiveRef.current) autoFitPendingRef.current = false;
         if (autoFitPendingRef.current && photos.length > 0) {
             autoFitPendingRef.current = false;
             const b = boundsOf(photos.map((p) => ({ id: p.id, lat: p.coords.lat, lng: p.coords.lng })));
-            if (b) engine.fitBounds(b, { padding: 32, maxZoom: 12 });
+            if (b) engine.fitBounds(b, { padding: PINS_PADDING, maxZoom: 12 });
         }
         draw();
     }, [photos, draw]);
@@ -474,7 +555,7 @@ export default function PhotoMap({
 
     // **選ばれたピンは描き直さずにクラスだけ付け替える。** 描き直すと画像の要求がやり直しになり、押すたびにピンが一瞬消える
     useEffect(() => {
-        for (const [id, el] of pinElsRef.current) el.classList.toggle("is-selected", id === selectedId);
+        for (const { el, ids } of pinElsRef.current.values()) el.classList.toggle("is-selected", !!selectedId && ids.includes(selectedId));
     }, [selectedId, photos]);
 
     // 公式スポットも同じ（描き直さずクラスだけ）。**ただし選んだスポットが束の中にいるときは描き直す**
@@ -575,136 +656,112 @@ export default function PhotoMap({
         setMoved(false);
     }, [onSearchArea, areaActive]);
 
-    // 操作ボタンの共通の見た目。**px で書く**（指の的 44px を割らない・2026-10-30 束 0a）
-    const ctrl = "flex items-center justify-center rounded-full bg-surface-2/90 backdrop-blur-sm text-white ring-1 ring-white/15 shadow-lg shadow-black/40 hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-50";
-    const ctrlSize = { width: "44px", height: "44px", touchAction: "manipulation" } as const;
-    const ready = engineKind !== null;
+    // 操作のボタン。面は角 12・一段明るい地・白14%の線（板 Map_main）。地図の絵が透けない地にして、どの絵の上でも読める
+    const panel = "bg-surface-5 text-white ring-1 ring-inset ring-line-strong rounded-field";
+    const ctrl = "flex items-center justify-center w-[44px] h-[44px] rounded-field text-white hover:bg-white/10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent disabled:opacity-50";
     const showSearch = !!onSearchArea && ready && (areaActive || moved);
+    const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" } as const;
 
     return (
-        <div
-            // **`isolate` は外枠にも要る。** 操作ボタンの `z-[1001]` がページ全体の土俵に出て `z-50` の固定ヘッダーを
-            // 追い越さないよう、外枠でスタッキングコンテキストを作る（`2922526f`）
-            className={`photo-map-frame relative isolate w-full rounded-2xl overflow-hidden ring-1 ring-line ${className || "h-[70vh] min-h-[320px]"}`}
-            data-map-engine={engineKind ?? "loading"}
-        >
-            <div
-                ref={containerRef}
-                role="region"
-                aria-label={t.region}
-                // **`isolate` を外さない。** 地図の中の重なり順（印・出所の帯）をここに閉じ込める
-                className="photo-map-shell isolate absolute inset-0"
-                data-testid="photo-map"
-            >
-                <div ref={canvasRef} style={{ width: "100%", height: "100%" }} />
-            </div>
-
-            {/* 読み込み中・失敗。**地図の上に重ねる**（枠の大きさを変えない＝読み込みのあとで下が飛ばない） */}
-            {!ready && !failed && (
-                <p role="status" className="pointer-events-none absolute inset-0 z-[1000] m-0 flex items-center justify-center text-white/60"
-                   style={{ fontSize: "13px" }} data-testid="map-loading">
-                    {t.loading}
-                </p>
-            )}
-            {failed && (
-                <div role="alert" className="absolute inset-0 z-[1000] flex flex-col items-center justify-center text-center text-white/80"
-                     style={{ gap: "12px", padding: "16px", fontSize: "13px" }} data-testid="map-failed">
-                    <p className="m-0">{t.failed}</p>
-                    <button type="button" onClick={() => setAttempt((n) => n + 1)}
-                            className="rounded-full bg-white text-black font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                            style={{ minHeight: "44px", padding: "0 20px", fontSize: "14px", touchAction: "manipulation" }}>
-                        {t.retry}
-                    </button>
-                </div>
-            )}
-
-            {/* 操作のボタン。**地図の容器の外**に置くので地図のドラッグ・ホイールに触られない。
-                `z-[1001]` は地図の中の部品より前。`isolate` の中なのでページには出ない */}
-            <div
-                // シートが開いている間は**1段の横並びで上端へ逃がす**（1024px 未満）。縦積みのままだと
-                // 320x640 のような低い画面では上端へ寄せてもシートの下に入る
-                className={`absolute right-4 z-[1001] flex items-center ${
-                    sheetOpen
-                        ? "top-2 flex-row-reverse lg:top-1/2 lg:-translate-y-1/2 lg:flex-col"
-                        : "top-1/2 -translate-y-1/2 flex-col"
-                }`}
-                data-testid="map-controls-stack"
-                style={{ gap: "12px" }}
-            >
-                {/* ＋ と − は1つの丸にまとめる（モックと同じ）。シートが開いている間だけ横に寝かせる */}
-                <div className={`flex overflow-hidden rounded-full bg-surface-2/90 backdrop-blur-sm ring-1 ring-white/15 shadow-lg shadow-black/40 ${
-                    sheetOpen ? "flex-row-reverse lg:flex-col" : "flex-col"
-                }`}>
-                    <button
-                        type="button" onClick={() => zoomBy(1)} disabled={!ready}
-                        aria-label={en ? "Zoom in" : "拡大"}
-                        className="flex items-center justify-center text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70 disabled:opacity-50"
-                        style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
-                    >
-                        <svg viewBox="0 0 20 20" aria-hidden="true" style={{ width: "20px", height: "20px" }} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                            <path d="M10 4v12M4 10h12" />
-                        </svg>
-                    </button>
-                    <span className={sheetOpen ? "w-px self-stretch bg-white/15 lg:w-auto lg:h-px" : "h-px bg-white/15"} aria-hidden="true" />
-                    <button
-                        type="button" onClick={() => zoomBy(-1)} disabled={!ready}
-                        aria-label={en ? "Zoom out" : "縮小"}
-                        className="flex items-center justify-center text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70 disabled:opacity-50"
-                        style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
-                    >
-                        <svg viewBox="0 0 20 20" aria-hidden="true" style={{ width: "20px", height: "20px" }} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                            <path d="M4 10h12" />
-                        </svg>
-                    </button>
-                </div>
-
-                <button
-                    type="button" onClick={locate} disabled={locating || !ready}
-                    aria-label={en ? "Go to my location" : "現在地へ移動"}
-                    className={ctrl} style={ctrlSize}
-                    data-testid="map-locate"
-                >
-                    {/* 照準の印。現在地の「点」とは別の絵にする */}
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: "22px", height: "22px" }} fill="none" stroke="currentColor" strokeWidth="1.8">
-                        <circle cx="12" cy="12" r="6" />
-                        <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" />
-                        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" strokeLinecap="round" />
-                    </svg>
-                </button>
-            </div>
-
-            {/* 「このエリアを検索」。**地図を動かしたあとだけ出す**（範囲が効いている間は「解除」として出す）。
-                上端の真ん中（Apple のマップと同じ置き場）。下に置くと、出所の表示（Apple のロゴ・OpenStreetMap）と重なる */}
-            {showSearch && (
-                <button
-                    type="button" onClick={searchArea}
-                    className={`absolute left-1/2 -translate-x-1/2 z-[1001] inline-flex items-center whitespace-nowrap rounded-full bg-surface-2/90 backdrop-blur-sm text-white ring-1 ring-accent/60 shadow-lg shadow-black/40 hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-                        // シートが開いている間は、上端の横並びのボタンの下の段へ（1024px 未満）
-                        sheetOpen ? "top-16 lg:top-3" : "top-3"
-                    }`}
-                    style={{ height: "36px", paddingLeft: "12px", paddingRight: "14px", gap: "6px", fontSize: "13px", touchAction: "manipulation" }}
-                    data-testid="map-search-area"
-                >
-                    <svg viewBox="0 0 20 20" aria-hidden="true" className="text-accent" style={{ width: "16px", height: "16px" }} fill="currentColor">
-                        <path d="M10 2a5 5 0 0 0-5 5c0 3.6 4.3 10.1 4.5 10.4a.6.6 0 0 0 1 0C10.7 17.1 15 10.6 15 7a5 5 0 0 0-5-5Zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />
-                    </svg>
-                    {areaActive
-                        ? (en ? "Clear this area" : "範囲の指定を解除")
-                        : (en ? "Search this area" : "このエリアを検索")}
-                </button>
-            )}
-
-            {/* 現在地が取れなかったときの断り。**読み上げにも届ける** */}
+        <div>
+            {/* 現在地が取れなかったときの断り。**地図の上には重ねず、すぐ上の帯で言う**（直し方の道順まで読める幅を取る） */}
             {locateError && (
-                <p
-                    role="status"
-                    className="absolute left-4 z-[1001] rounded-xl bg-surface-2/95 backdrop-blur-sm ring-1 ring-white/15 text-white/90"
-                    // **右は空けておく。** 操作のボタン（44px ＋ 余白）が右上へ逃げている場合がある
-                    style={{ top: "64px", maxWidth: "calc(100% - 88px)", padding: "8px 12px", fontSize: "13px", lineHeight: "18px" }}
-                >
-                    {locateError}
-                </p>
+                <div role="status" className="mb-3 flex items-start gap-2.5 rounded-xl bg-accent-soft pl-4 pr-1 text-text-2" data-testid="map-locate-error">
+                    <InformationCircleIcon aria-hidden="true" className="flex-none w-[20px] h-[20px] mt-3.5 text-accent" />
+                    <p className="m-0 flex-1 min-w-0 py-3.5" style={{ fontSize: "13px", lineHeight: "20px" }}>{locateError}</p>
+                    <button type="button" onClick={() => setLocateError("")} aria-label={en ? "Close this message" : "お知らせを閉じる"}
+                            className="flex-none inline-flex items-center justify-center w-[44px] h-[44px] mt-0.5 rounded-full text-text-3 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+                        <XMarkIcon aria-hidden="true" className="w-[16px] h-[16px]" />
+                    </button>
+                </div>
             )}
+            <div
+                // **`isolate` は外枠にも要る。** 操作のボタンの `z-[1001]` がページ全体の土俵に出て、`z-50` の固定ヘッダーを
+                // 追い越さないよう、外枠でスタッキングコンテキストを作る（`2922526f`）
+                className={`photo-map-frame relative isolate overflow-hidden ${
+                    bleed
+                        ? "-mx-4 sm:-mx-6 lg:mx-0 border-t border-line lg:border-t-0 lg:rounded-xl lg:ring-1 lg:ring-line"
+                        : "w-full rounded-xl ring-1 ring-line"
+                } ${className || "h-[70vh] min-h-[320px]"}`}
+                data-map-engine={engineKind ?? "loading"}
+            >
+                <div
+                    ref={containerRef}
+                    role="region"
+                    aria-label={t.region}
+                    // **`isolate` を外さない。** 地図の中の重なり順（印・出所の帯）をここに閉じ込める
+                    className="photo-map-shell isolate absolute inset-0"
+                    data-testid="photo-map"
+                >
+                    <div ref={canvasRef} style={{ width: "100%", height: "100%" }} />
+                </div>
+
+                {/* 読み込み中と失敗は**地図の枠の中**（枠の大きさを変えない＝読み込みのあとで下が飛ばない） */}
+                {!ready && !failed && (
+                    <p role="status" className="pointer-events-none absolute inset-0 z-[1000] m-0 flex items-center justify-center text-text-2"
+                       style={{ fontSize: "13px" }} data-testid="map-loading">
+                        {t.loading}
+                    </p>
+                )}
+                {failed && (
+                    <div role="alert" className="absolute inset-0 z-[1000] flex overflow-y-auto bg-surface-2" data-testid="map-failed">
+                        <ErrorState className="my-auto" locale={en ? "en" : "ja"} title={t.failed}
+                                    message={bleed ? `${t.check}\n${t.inList}` : t.check}
+                                    safe={bleed ? t.inList : undefined}
+                                    onRetry={() => { setAttempt((n) => n + 1); }} />
+                    </div>
+                )}
+
+                {/* 操作のボタン。**地図の容器の外**に置くので、地図のドラッグとホイールに触られない。
+                    シートが開いている間は、1024px 未満だけ1段の横並びにする（縦積みのままだとシートの下に入る） */}
+                {!failed && (
+                    <div
+                        className={`absolute right-3 z-[1001] flex gap-2 ${sheetOpen ? "top-2 flex-row-reverse lg:top-3 lg:flex-col" : "top-3 flex-col"}`}
+                        data-testid="map-controls-stack"
+                    >
+                        <div className={`flex overflow-hidden ${panel} ${sheetOpen ? "flex-row-reverse lg:flex-col" : "flex-col"}`}>
+                            <button type="button" onClick={() => zoomBy(1)} disabled={!ready}
+                                    aria-label={en ? "Zoom in on the map" : "地図を拡大する"} className={ctrl} style={{ touchAction: "manipulation" }}>
+                                <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" {...stroke}><path d="M12 5v14M5 12h14" /></svg>
+                            </button>
+                            <span className={sheetOpen ? "w-px self-stretch bg-line-strong lg:w-auto lg:h-px" : "h-px bg-line-strong"} aria-hidden="true" />
+                            <button type="button" onClick={() => zoomBy(-1)} disabled={!ready}
+                                    aria-label={en ? "Zoom out of the map" : "地図を縮小する"} className={ctrl} style={{ touchAction: "manipulation" }}>
+                                <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" {...stroke}><path d="M5 12h14" /></svg>
+                            </button>
+                        </div>
+                        <div className={panel}>
+                            <button type="button" onClick={locate} disabled={locating || !ready}
+                                    aria-label={en ? "Move to my location" : "現在地へ動かす"} className={ctrl} style={{ touchAction: "manipulation" }}
+                                    data-testid="map-locate">
+                                {/* 照準の印。現在地の「点」とは別の絵にする */}
+                                <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" {...stroke}>
+                                    <circle cx="12" cy="12" r="6" />
+                                    <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" />
+                                    <path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* 「この範囲で探す」。**地図を動かしたあとだけ出す**（範囲が効いている間は「範囲を外す」として出す）。
+                    上の真ん中。シートが開いている間は、1024px 未満だけ操作のボタンと同じ段の左へ */}
+                {showSearch && (
+                    <button
+                        type="button" onClick={searchArea}
+                        className={`absolute z-[1001] inline-flex items-center gap-2 min-h-[44px] px-4 whitespace-nowrap rounded-full bg-surface-5 text-white font-semibold ring-1 ring-inset ring-accent/60 shadow-lg shadow-black/40 hover:bg-surface-3 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                            sheetOpen ? "left-3 top-2 lg:left-1/2 lg:-translate-x-1/2 lg:top-3" : "left-1/2 -translate-x-1/2 top-3"}`}
+                        style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}
+                        data-testid="map-search-area"
+                    >
+                        {areaActive
+                            ? <XMarkIcon aria-hidden="true" className="w-[16px] h-[16px] text-accent" />
+                            : <MagnifyingGlassIcon aria-hidden="true" className="w-[16px] h-[16px] text-accent" />}
+                        {areaActive ? (en ? "Clear area" : "範囲を外す") : (en ? "Search this area" : "この範囲で探す")}
+                    </button>
+                )}
+            </div>
         </div>
     );
 }

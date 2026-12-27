@@ -23,7 +23,7 @@ vi.mock("../../../lib/hooks/usePhotos", () => ({
     usePhotos: () => ({ photos, loaded: photosState.loaded, failed: photosState.failed, retry: mockRetryPhotos }),
 }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: ja }) }));
-vi.mock("../../auth/context", () => ({ useAuth: () => auth }));
+vi.mock("../../auth/context", () => ({ useAuth: () => ({ ...auth, userId: auth.isAuthenticated ? "me" : null }) }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../../../lib/utils/api", async (importActual) => {
     const actual = await importActual<typeof import("../../../lib/utils/api")>();
@@ -32,6 +32,8 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
 
 const SavesPage = (await import("../page")).default;
 
+/** 題の右の枚数（出していなければ null） */
+const count = () => screen.queryByTestId("list-page-header-count")?.textContent ?? null;
 const ok = (photoIds: string[]) => ({ ok: true, json: async () => ({ photoIds }) });
 
 beforeEach(() => {
@@ -47,7 +49,7 @@ describe("保存した写真のページ", () => {
     it("`/user/saves` を引く（いいねの口は叩かない）", async () => {
         mockUserFetch.mockResolvedValue(ok(["b"]));
         render(<SavesPage />);
-        await waitFor(() => expect(screen.getByText("保存 1枚")).toBeTruthy());
+        await waitFor(() => expect(count()).toBe("1枚"));
         expect(mockUserFetch).toHaveBeenCalledWith("/user/saves", expect.anything());
         for (const c of mockUserFetch.mock.calls) expect(String(c[0])).not.toContain("like");
     });
@@ -55,10 +57,11 @@ describe("保存した写真のページ", () => {
     // **いいねした写真と見分けが付くこと。** どちらも「集めた写真」に
     // 見えるので、題だけでなく「投稿者には伝わらない」ことも言う
     it("いいねした写真とは別物だと画面に書いてある", async () => {
+        mockUserFetch.mockResolvedValue(ok(["b"]));
         render(<SavesPage />);
         expect(screen.getByRole("heading", { name: "保存した写真" })).toBeTruthy();
-        await waitFor(() => expect(screen.getByText(/作者には届きません/)).toBeTruthy());
-        const link = screen.getByRole("link", { name: "メニューの「いいねした写真」" });
+        await waitFor(() => expect(screen.getByText("撮った人には知らされません。")).toBeTruthy());
+        const link = screen.getByRole("link", { name: "いいねした写真を見る" });
         expect(link.getAttribute("href")).toBe("/favorites");
     });
 
@@ -67,7 +70,7 @@ describe("保存した写真のページ", () => {
     it("保存した順（新しい順）に並べる", async () => {
         mockUserFetch.mockResolvedValue(ok(["c", "a"]));
         render(<SavesPage />);
-        await waitFor(() => expect(screen.getByText("保存 2枚")).toBeTruthy());
+        await waitFor(() => expect(count()).toBe("2枚"));
         const shown = screen.getAllByText(/^写真[ABC]$/).map((el) => el.textContent);
         expect(shown).toEqual(["写真C", "写真A"]);
     });
@@ -75,7 +78,7 @@ describe("保存した写真のページ", () => {
     it("一覧に無い写真（非公開になったぶん）は出さない", async () => {
         mockUserFetch.mockResolvedValue(ok(["z", "a"]));
         render(<SavesPage />);
-        await waitFor(() => expect(screen.getByText("保存 1枚")).toBeTruthy());
+        await waitFor(() => expect(count()).toBe("1枚"));
     });
 
     // 聞いている途中に「0 件」と言い切ると、別の端末で保存したぶんが
@@ -83,7 +86,7 @@ describe("保存した写真のページ", () => {
     it("届くまでは「0件」と言わない", () => {
         mockUserFetch.mockImplementation(() => new Promise(() => {}));
         render(<SavesPage />);
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
         expect(screen.getByRole("status").textContent).toContain("読み込み中");
     });
 
@@ -94,8 +97,8 @@ describe("保存した写真のページ", () => {
         expect(alert.textContent).toContain("読み込めませんでした");
 
         mockUserFetch.mockResolvedValue(ok(["a"]));
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
-        await waitFor(() => expect(screen.getByText("保存 1枚")).toBeTruthy());
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        await waitFor(() => expect(count()).toBe("1枚"));
     });
 
     // **失敗を「まだありません」と言い換えない。** 警告を出したうえで
@@ -106,9 +109,9 @@ describe("保存した写真のページ", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         render(<SavesPage />);
         await screen.findByRole("alert");
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
-        expect(screen.queryByText(/詳細のしおりで保存できます/)).toBeNull();
-        expect(screen.queryByText("保存 0枚")).toBeNull();
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
+        expect(screen.queryByText(/「保存する」を押すと、ここに並びます/)).toBeNull();
+        expect(count()).toBeNull();
     });
 
     // 棚が持っているのは ID だけ。写真の一覧が届いていなければ、保存が
@@ -119,10 +122,9 @@ describe("保存した写真のページ", () => {
         mockUserFetch.mockResolvedValue(ok(["a"]));
         render(<SavesPage />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
-        // 件数は聞き終えるまで言わない（眉は数なしの「保存」のまま）
-        expect(screen.getByText("保存")).toBeTruthy();
-        expect(screen.queryByText(/保存\s\d/)).toBeNull();
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
+        // 件数は聞き終えるまで言わない
+        expect(count()).toBeNull();
     });
 
     it("写真の一覧を取れなかった回も、失敗として扱う", async () => {
@@ -131,7 +133,7 @@ describe("保存した写真のページ", () => {
         render(<SavesPage />);
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toContain("読み込めませんでした");
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
     });
 
     // 棚だけ読み直していたので、写真の一覧の失敗は何度押しても直らなかった
@@ -140,7 +142,7 @@ describe("保存した写真のページ", () => {
         photosState.failed = true;
         render(<SavesPage />);
         await screen.findByRole("alert");
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(mockRetryPhotos, "押しても写真の一覧を読み直していない").toHaveBeenCalledTimes(1);
         expect(mockUserFetch, "読めている棚まで読み直している").toHaveBeenCalledTimes(1);
     });
@@ -151,7 +153,7 @@ describe("保存した写真のページ", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         render(<SavesPage />);
         // 棚を待っている間は読み込み中のまま。ボタンが出るのは、棚の失敗も分かったあと
-        fireEvent.click(await screen.findByRole("button", { name: "もう一度" }));
+        fireEvent.click(await screen.findByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledTimes(2));
         expect(mockRetryPhotos).toHaveBeenCalledTimes(1);
     });
@@ -161,31 +163,31 @@ describe("保存した写真のページ", () => {
     it("未ログインにはログインへの導線を出す（「まだありません」ではなく）", async () => {
         auth.isAuthenticated = false;
         render(<SavesPage />);
-        const login = await screen.findByRole("link", { name: "ログイン" });
-        expect(screen.queryByText(/保存した写真はまだありません/)).toBeNull();
+        const login = await screen.findByRole("link", { name: "ログインする" });
+        expect(screen.queryByText(/まだ保存した写真がありません/)).toBeNull();
         expect(mockUserFetch).not.toHaveBeenCalled();
         // **戻り先を持たせる。** 素の `/login` だと、ログインしたあと
         // マイページへ飛ばされて、見に来た棚に戻れない
         expect(login.getAttribute("href")).toBe("/login?next=%2Fsaves");
         // 新規登録も同じ所に1回で（札 journey.photo-ios#630、2026-11-15）
-        expect(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")).toBe("/signup?next=%2Fsaves");
+        expect(screen.getByRole("link", { name: "新規登録する" }).getAttribute("href")).toBe("/signup?next=%2Fsaves");
     });
 
     it("ログイン中で0件なら、押し方を案内する", async () => {
         render(<SavesPage />);
-        await waitFor(() => expect(screen.getByText(/保存した写真はまだありません/)).toBeTruthy());
-        expect(screen.getByText(/詳細のしおりで保存できます/)).toBeTruthy();
+        await waitFor(() => expect(screen.getByText(/まだ保存した写真がありません/)).toBeTruthy());
+        expect(screen.getByText(/「保存する」を押すと、ここに並びます/)).toBeTruthy();
     });
 });
 
 // 2026-11-04（札 #478）: 見出しの型と、マイページの札の中（embedded）の見出し
 describe("見出しの型と札の中", () => {
-    it("単独の頁: 眉「保存」→ 明朝の題 → 一行（iOS の一覧の頁と同じ型）", async () => {
+    it("単独の頁: 眉 → 明朝の題と枚数 → 一文。枚数は見出しの文に入れない", async () => {
         mockUserFetch.mockResolvedValue(ok(["b"]));
         render(<SavesPage />);
         const h1 = screen.getByRole("heading", { level: 1, name: "保存した写真" });
         expect(h1.className).toContain("font-serif");
-        await waitFor(() => expect(screen.getByText("保存 1枚")).toBeTruthy());
+        await waitFor(() => expect(count()).toBe("1枚"));
     });
 
     it("札の中（embedded）では見出しを出さない（札の名前と同じ語を重ねない）", async () => {
@@ -194,9 +196,32 @@ describe("見出しの型と札の中", () => {
         render(<Content embedded />);
         await waitFor(() => expect(screen.getByText("写真B")).toBeTruthy());
         expect(screen.queryByRole("heading", { name: /保存した写真/ })).toBeNull();
-        expect(screen.queryByText(/^保存/)).toBeNull();
+        expect(count()).toBeNull();
         // 一文は格子の下（iOS `savedArea`）
-        expect(screen.getByText(/作者には届きません/)).toBeTruthy();
+        expect(screen.getByText("撮った人には知らされません。")).toBeTruthy();
+    });
+
+    // 読めた写真は残し、並びの上に1行で知らせる（赤い字にしない）
+    it("一部だけ読めなかった回は、読めた写真を残して1行で知らせる", async () => {
+        photosState.failed = true;
+        mockUserFetch.mockResolvedValue(ok(["b"]));
+        render(<SavesPage />);
+        expect((await screen.findByTestId("saves-partial")).textContent).toContain("読み込めなかった写真があります。");
+        expect(screen.getByText("写真B")).toBeTruthy();
+        expect(screen.queryByRole("alert")).toBeNull();
+        // 全部ではないかもしれないので、枚数は言わない
+        expect(count()).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        expect(mockRetryPhotos).toHaveBeenCalledTimes(1);
+    });
+
+    // どちらの行き先もログインしてからの物なので、ログイン前は案内だけにする
+    it("ログイン前は「マイページに戻る」も「いいねした写真を見る」も出さない", async () => {
+        auth.isAuthenticated = false;
+        render(<SavesPage />);
+        await screen.findByRole("link", { name: "新規登録する" });
+        expect(screen.queryByRole("link", { name: "マイページに戻る" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "いいねした写真を見る" })).toBeNull();
     });
 
     it("0件の一手は「写真を見に行く」（ホームへ）", async () => {

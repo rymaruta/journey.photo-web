@@ -1,136 +1,60 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { CameraIcon } from "@heroicons/react/24/solid";
 import type { SpotPin } from "../../lib/data/spotLink";
 import { ROUTES } from "../../lib/routes";
 import { spotRowThumbPath } from "../../lib/utils/spotThumbPath";
-import SpotThumbMark from "../components/SpotThumbMark";
+import PlaceName from "../components/PlaceName";
+import { BTN_LINE } from "../components/buttonStyles";
+import MapListRow, { ROW_NAME, ROW_NAME_SIZE } from "./MapListRow";
 
-/**
- * 地図に出ている**公式撮影スポット**の一覧。
- *
- * ## 写真の一覧（`MapPhotoList`）と同じ作法
- *
- * **行そのものをリンクにする。** あちらの docstring が理由を書いている
- * ——「押すと選ぶだけ、にすると読み上げの人が辿り着けない」。地図を
- * 操作できない人（読み上げ・キーボード）にとって、ここが**ガイドへの
- * 唯一の経路**になる。
- *
- * ## 出さないもの
- *
- * **「人気」「評価」「訪問者数」「写真の枚数」は出さない。** 台帳は
- * 数を持っていないし、並べると順位の表に見える（owner の指示 2026-09-22）。
- * 出すのは台帳が実際に持っている値（代表写真・名前・地域）だけ。
- *
- * **並びは渡された順。** `/map` は地図の見えている範囲の中を近い順に並べて渡す（2026-12-02 owner・`sortByViewport`）。
- * 枚数順・人気順にはしない（順位の表に見える）。地図を動かして並びが変わっても、「もっと見る」で広げた件数は保つ
- * （`pageKey`＝絞り込みの結果が同じ間は、並びが変わっても同じ一覧とみなす）。
- *
- * **寸法は px。** 以前は 640px 未満で root が 14px に落ちていた（2026-10-30 束 0a で外した）。
- */
-/** 最初に並べる件数。**全件（1,079件）を一度に並べない**——PC でも一覧が縦に伸び続け、
- *  写真の一覧に届かない。絞り込み（語・範囲）で減らすのが本筋で、残りは押して足す */
+/** 1回に足す件数。**全件（7,500件）を一度に並べない**。減らすのは絞り込みで、残りは押して足す */
 const PAGE = 30;
 
-export default function MapSpotList({ spots, total = spots.length, searching = false, locale, pageKey = spots }: {
+/**
+ * 地図に出ている観光スポットの一覧（地図の「観光スポット」のタブ）。
+ *
+ * **「人気」「評価」「訪問者数」「写真の枚数」は出さない**（owner の指示 2026-09-22。並べると順位の表に見える）。
+ * 並びは渡された順（見えている範囲の中を近い順・`sortByViewport`）。地図を動かして並びが変わっても、広げた件数は保つ
+ * （`pageKey`＝絞り込みの結果が同じ間は同じ一覧とみなす）。0件の案内は呼ぶ側（`MapPageClient`）が出す
+ */
+export default function MapSpotList({ spots, locale, pageKey = spots }: {
     /** 絞り込み（語と範囲）を通したあとのスポット */
     spots: readonly SpotPin[];
-    /** 絞る前の件数（0 なら台帳が空＝節ごと出さない） */
-    total?: number;
-    /** 名前の索引を待っている（読み・英語名で当たるかまだ分からない） */
-    searching?: boolean;
     locale: "ja" | "en";
-    /** 「もっと見る」の件数を先頭に戻す合図（変わったら30件に戻す）。並べ替えただけの配列を渡すときは、並べる前の配列を渡す */
+    /** 件数を先頭の30件に戻す合図。並べ替えただけの配列を渡すときは、並べる前の配列を渡す */
     pageKey?: unknown;
 }) {
     const en = locale === "en";
-    // 何件まで出すか。**絞り込みが変わったら（配列が変わったら）先頭の30件に戻る**
-    // ——どの配列に対する件数かを一緒に持つ（effect で戻さない）
+    // **どの配列に対する件数かを一緒に持つ**（絞り込みが変わったら先頭に戻る。effect で戻さない）
     const [pager, setPager] = useState<{ of: unknown; n: number }>({ of: pageKey, n: PAGE });
     const limit = pager.of === pageKey ? pager.n : PAGE;
-    if (total === 0) return null;
-    // **絞った結果が0件でも節は消さない**——消すと「スポットが無い」のか「絞りで消えた」のか
-    // 分からない。理由を1行で言う
-    if (spots.length === 0) {
-        return (
-            <section aria-labelledby="map-spot-list-heading" style={{ marginTop: "12px" }}>
-                <h2 id="map-spot-list-heading" className="m-0 font-serif font-bold text-white"
-                    style={{ fontSize: "14px", lineHeight: "20px", marginBottom: "4px" }}>
-                    {en ? "Photo spots" : "観光スポット"}
-                </h2>
-                <p className="m-0 text-white/70" style={{ fontSize: "13px", lineHeight: "20px" }} data-testid="map-spot-empty">
-                    {searching
-                        ? (en ? "Searching spots…" : "観光スポットを探しています…")
-                        : (en ? "No spots match the search or area." : "検索語や範囲に当たる観光スポットはありません。")}
-                </p>
-            </section>
-        );
-    }
-    const shown = spots.slice(0, limit);
+    const left = (spots.length - limit).toLocaleString("en-US");
 
     return (
-        <section aria-labelledby="map-spot-list-heading" style={{ marginTop: "12px" }}>
-            <h2
-                id="map-spot-list-heading"
-                className="m-0 font-serif font-bold text-white"
-                style={{ fontSize: "14px", lineHeight: "20px", marginBottom: "8px" }}
-            >
-                {/* 全部が下書きなら見出しもそう名乗る（「公式」は人が確かめた行だけ） */}
-                {spots.every((s) => s.stage !== "published")
-                    ? (en ? "Shooting spots (drafts)" : "観光スポット（下書き）")
-                    : (en ? "Photo spots" : "観光スポット")}
-            </h2>
-            {/* iOS の地図のリストの行（`PhotoMapView.spotRow`・板 MapList・2026-10-31 束 2 M1）:
-                札に入れず黒地に直に、行の下に白8%の線・高さ 64。左に地図のピンと同じ印（写真があれば写真の丸 40・
-                真鍮の縁 2、無ければ真鍮の丸に墨のカメラ・白92%の縁 2）→ 明朝 18 の名前 → 12 の副（text-3）→ ›。
-                以前は面の札（角 16）に 56 の四角い写真・14 の名前だった */}
+        <>
             <ul className="list-none m-0 p-0" data-testid="map-spot-list">
-                {shown.map((s) => (
+                {spots.slice(0, limit).map((s) => (
                     <li key={s.slug}>
-                        <Link
-                            href={`${ROUTES.SPOTS}/${s.slug}`}
-                            prefetch={false}
-                            className="flex items-center min-h-[64px] py-3 border-b border-line hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-                            style={{ gap: "12px" }}
-                            data-testid="map-spot-row"
-                        >
-                            {/* 代表写真。**権利の判断はサーバー側で済んでいる**ので、
-                                在れば出す・無ければ真鍮の丸にカメラの印を置くだけ */}
-                            <SpotThumbMark
-                                src={s.cover?.src ?? (s.thumb ? spotRowThumbPath(s.slug) : undefined)}
-                                fallback={
-                                    <span className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-accent text-ink"
-                                          style={{ width: "40px", height: "40px", boxShadow: "inset 0 0 0 2px rgb(255 255 255 / 0.92)" }}>
-                                        <CameraIcon className="w-[16px] h-[16px]" aria-hidden="true" />
-                                    </span>
-                                } />
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate font-serif font-bold text-white" style={{ fontSize: "18px", lineHeight: "24px" }}>
-                                    {s.name}
-                                </span>
-                                <span className="block truncate text-text-3 tabular-nums" style={{ fontSize: "12px", lineHeight: "16px", marginTop: "2px" }}>
-                                    {s.stage === "published"
-                                        ? (en ? "Photo spot" : "観光スポット")
-                                        : (en ? "Photo spot (draft)" : "観光スポット（下書き）")}
-                                    {s.region ? <span className="ml-1.5">{s.region}</span> : null}
-                                </span>
+                        {/* 写真を出してよいかの判断はサーバー側で済んでいる（`hasSpotRowThumb`） */}
+                        <MapListRow href={`${ROUTES.SPOTS}/${s.slug}`} src={s.thumb ? spotRowThumbPath(s.slug) : undefined} testId="map-spot-row">
+                            <span className={ROW_NAME} style={ROW_NAME_SIZE}><PlaceName name={s.name} /></span>
+                            <span className="block truncate text-text-3 mt-0.5" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                                {/* 確かめていない行は、そう名乗る */}
+                                {s.draft && <span className="mr-1.5">{en ? "Draft" : "観光スポット（下書き）"}</span>}
+                                {s.region}
                             </span>
-                            <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: "14px", height: "14px", strokeWidth: 2 }} />
-                        </Link>
+                        </MapListRow>
                     </li>
                 ))}
             </ul>
             {spots.length > limit && (
                 <button type="button" onClick={() => setPager({ of: pageKey, n: limit + PAGE })}
-                        className="rounded-full px-4 text-white/80 ring-1 ring-line hover:bg-white/10"
-                        style={{ minHeight: "44px", fontSize: "13px" }}
-                        data-testid="map-spot-more">
-                    {en ? `Show more (${spots.length - limit} left)` : `さらに表示（残り${spots.length - limit}か所）`}
+                        className={`mt-4 w-full ${BTN_LINE} hover:bg-white/10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
+                        style={{ touchAction: "manipulation" }} data-testid="map-spot-more">
+                    {en ? `Show more (${left} left)` : `さらに表示する（残り${left}か所）`}
                 </button>
             )}
-        </section>
+        </>
     );
 }

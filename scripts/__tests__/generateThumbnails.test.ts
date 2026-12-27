@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { keyFromSrc, thumbKeyFor, derivativeKey, shouldProcess, needsThumb, needsMeta, needsDerivatives, needsExtraImage, needsExtraImages, EXTRA_IMAGE_FIELDS, buildMetaFields, hexFromChannel, isMissingObject, exitCodeFor } = require("../generate-thumbnails.js");
+const { keyFromSrc, thumbKeyFor, derivativeKey, shouldProcess, needsThumb, needsMeta, needsDerivatives, needsExtraImage, needsExtraImages, EXTRA_IMAGE_FIELDS, generateDerivatives, buildMetaFields, hexFromChannel, isMissingObject, exitCodeFor } = require("../generate-thumbnails.js");
 
 describe("keyFromSrc", () => {
     it("CloudFront URL から S3 キーを取り出す", () => {
@@ -41,7 +41,7 @@ describe("thumbKeyFor", () => {
 describe("shouldProcess / needsThumb / needsMeta", () => {
     const src = "https://cdn.example.com/uploads/p1.jpg";
     const thumbSrc = "https://cdn.example.com/uploads/p1_thumb.webp";
-    const derivatives = { thumbAvif: "https://cdn/x_thumb.avif", thumbSm: "https://cdn/x_thumb_sm.webp", thumbSmAvif: "https://cdn/x_thumb_sm.avif", srcAvif: "https://cdn/x_lg.avif" };
+    const derivatives = { thumbAvif: "https://cdn/x_thumb.avif", thumbSm: "https://cdn/x_thumb_sm.webp", thumbSmAvif: "https://cdn/x_thumb_sm.avif", thumbMdAvif: "https://cdn/x_thumb_md.avif", srcAvif: "https://cdn/x_lg.avif" };
     const fullMeta = { dominantColor: "#123456", width: 4000, height: 3000, aspectRatio: 1.3333, blurDataURL: "data:image/webp;base64,UklGRAAA", ...derivatives };
 
     it("thumbSrc もメタも無い写真は対象（thumb+meta）", () => {
@@ -282,7 +282,7 @@ describe("2枚目以降（extraImages）の派生", () => {
     const done = {
         src: `${CDN}/uploads/u1/a.jpg`, thumbSrc: "x", dominantColor: "#111111",
         width: 1, height: 1, aspectRatio: 1, blurDataURL: "d",
-        thumbAvif: "x", thumbSm: "x", thumbSmAvif: "x", srcAvif: "x",
+        thumbAvif: "x", thumbSm: "x", thumbSmAvif: "x", thumbMdAvif: "x", srcAvif: "x",
     };
     /** 全部埋まった2枚目 */
     const filled = Object.fromEntries([
@@ -342,5 +342,34 @@ describe("2枚目以降（extraImages）の派生", () => {
         ).map((m) => m[1]).filter((f) => f !== "src");
         expect(typeFields.length, "型を読めていない").toBeGreaterThan(5);
         expect([...EXTRA_IMAGE_FIELDS].sort()).toEqual([...typeFields].sort());
+    });
+});
+
+/** 2026-12-26 owner「写真の解像度が低くなりすぎてる気がする」。512 と 1600 の間に 960 を足した */
+describe("中くらいの版（960・`thumbMdAvif`）", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const sharp = require("sharp");
+    class PutObjectCommand { input: Record<string, unknown>; constructor(input: Record<string, unknown>) { this.input = input; } }
+    const run = async (existing?: Record<string, string>) => {
+        const sent: Record<string, unknown>[] = [];
+        const s3 = { send: async (c: PutObjectCommand) => { sent.push(c.input); } };
+        const buf = await sharp({ create: { width: 1800, height: 1200, channels: 3, background: "#345" } }).jpeg().toBuffer();
+        const fields = await generateDerivatives({ sharp, s3, PutObjectCommand }, buf, "uploads/u1/a.jpg", existing);
+        return { fields, sent };
+    };
+
+    it("長い辺 960 の AVIF を `_thumb_md` に置く", async () => {
+        const { fields, sent } = await run();
+        expect(fields.thumbMdAvif).toMatch(/\/uploads\/u1\/a_thumb_md\.avif$/);
+        const put = sent.find((p) => p.Key === "uploads/u1/a_thumb_md.avif")!;
+        expect(put.ContentType).toBe("image/avif");
+        const meta = await sharp(put.Body).metadata();
+        expect([meta.width, meta.height]).toEqual([960, 640]);
+    });
+
+    it("🔴 もう持っている版は作り直さない（960 だけ無い写真で、1600 の AVIF まで作らない）", async () => {
+        const { fields, sent } = await run({ thumbAvif: "x", thumbSm: "x", thumbSmAvif: "x", srcAvif: "x" });
+        expect(Object.keys(fields)).toEqual(["thumbMdAvif"]);
+        expect(sent.map((p) => p.Key)).toEqual(["uploads/u1/a_thumb_md.avif"]);
     });
 });

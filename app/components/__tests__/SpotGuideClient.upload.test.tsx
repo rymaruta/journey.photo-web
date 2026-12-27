@@ -46,13 +46,13 @@ beforeEach(() => {
 describe("スポットの画面から投稿へ", () => {
     it("写真が0枚: 投稿のリンクがスポットを運ぶ", () => {
         view();
-        const link = screen.getByRole("link", { name: "最初の1枚を載せる" });
+        const link = screen.getByRole("link", { name: "最初の1枚を投稿する" });
         expect(link.getAttribute("href")).toBe("/user/upload?spot=ginzan-onsen");
     });
 
     it("写真がある場所にも、スポットを運ぶ投稿のリンクがある", () => {
         view([{ id: "p1", src: "/uploads/a.jpg", title: "a", spotId: SPOT.spotId } as Photo]);
-        const link = screen.getByRole("link", { name: "ここで撮った写真を載せる" });
+        const link = screen.getByRole("link", { name: "写真を投稿する" });
         expect(link.getAttribute("href")).toBe("/user/upload?spot=ginzan-onsen");
     });
 
@@ -71,7 +71,7 @@ describe("スポットの画面から投稿へ", () => {
                                  photos={[]} nearby={[]} locationPath={null} />
             </ToastProvider>,
         );
-        const link = screen.getByRole("link", { name: "最初の1枚を載せる" });
+        const link = screen.getByRole("link", { name: "最初の1枚を投稿する" });
         expect(link.getAttribute("href")).toBe("/user/upload");
     });
 

@@ -8,7 +8,7 @@ import { render, screen } from "@testing-library/react";
 //   → プロフィールの色 → マイBGM
 // 以前の Web は ユーザー名 → 表示名 → 自己紹介 → 居住地 → テーマカラー → Instagram → ウェブサイト で、節の見出しが無かった
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -46,8 +46,8 @@ describe("プロフィールの編集: 欄の順（iOS と同じ）", () => {
             "profile-section-links", "profile-home-location", "profile-instagram", "profile-website",
             "profile-theme-color",
         ]);
-        expect(screen.getByRole("heading", { level: 2, name: "基本情報" })).toBeInTheDocument();
-        expect(screen.getByRole("heading", { level: 2, name: "場所とリンク" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 2, name: "名前と自己紹介" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 2, name: "居住地とリンク" })).toBeInTheDocument();
     });
 
     it("題は iOS と同じ「プロフィールの編集」", async () => {

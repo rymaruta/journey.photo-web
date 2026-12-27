@@ -7,7 +7,7 @@ import { HIT_44 } from "./chipStyles";
 import { FIELD } from "./fieldStyles";
 import React, { Fragment, useCallback, useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { ChatBubbleOvalLeftIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useComments, type CommentItem } from "../../lib/hooks/useComments";
 import { threadComments } from "../../lib/utils/commentThreads";
 import { splitMentions } from "../../lib/utils/commentMentions";
@@ -18,9 +18,11 @@ import { useGuestPrompt } from "../../lib/hooks/useGuestPrompt";
 import { ROUTES } from "../../lib/routes";
 import UserAvatar from "./UserAvatar";
 import ConfirmSheet from "./ConfirmSheet";
+import SendError from "./SendError";
+import { offlineMessage } from "../../lib/utils/networkCopy";
 import { EmptyState, ErrorState, LoadingState } from "./StateViews";
 import { loginWithNext } from "../../lib/routes";
-import { SIGNUP_BENEFITS_SIGNUP, signupBenefitsSignupHref } from "../../lib/auth/signupBenefits";
+import { INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE, FOLLOW_OFF } from "./buttonStyles";
 
 type Props = {
     photoId: string;
@@ -32,23 +34,19 @@ type Props = {
 /** 「返信」の読み上げ（誰に返すか） */
 function replyLabel(c: CommentItem, locale: "ja" | "en"): string {
     const who = c.name;
-    return locale === "en" ? `Reply to ${who}` : `${who}さんに返信`;
+    return locale === "en" ? `Reply to ${who}` : `${who}さんに返信する`;
 }
 
 /**
- * @param hideHeading 親がタブ（「コメント (N)」）で見出しを持つときに true。
- * @param onCountChange 件数が変わったら親へ（タブの数字を更新する）
+ * 見出しは持たない（写真の頁の「コメント N件」が持つ）。
+ * @param onCountChange 件数が変わったら親へ（見出しと操作の段の数字を更新する）
  */
-export default function CommentSection({ photoId, photoOwnerId, locale, initialCount = 0, hideHeading = false, onCountChange }: Props & { hideHeading?: boolean; onCountChange?: (n: number) => void }) {
+export default function CommentSection({ photoId, photoOwnerId, locale, initialCount = 0, onCountChange }: Props & { onCountChange?: (n: number) => void }) {
     // ログイン後にこの写真へ戻す（サイト内パスだけを通す safeNextPath 経由）。
     // 戻り先が無いと、コメントしようとしていた写真を見失う。
     const loginHref = typeof window === "undefined"
         ? ROUTES.LOGIN
         : loginWithNext(window.location.pathname + window.location.search, "comment");   // 2026-11-09: via=comment（ログイン画面が理由を言う）
-    // 新規登録の行き先（同じ戻り先と via。札 journey.photo-ios#630）
-    const signupHref = typeof window === "undefined"
-        ? ROUTES.SIGNUP
-        : signupBenefitsSignupHref(window.location.pathname + window.location.search, "comment");
     // authLoading = ログイン状態がまだ分からない期間。ここを見ないと、
     // ログイン済みの人にも一瞬「ログインするとコメントできます」が出て、
     // その間にリンクを押すとログインページ経由で別の場所へ飛ばされる。
@@ -121,11 +119,17 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
         // 失敗すると楽観削除がロールバックし、コメントが一瞬消えて黙って戻る。
         // 投稿は理由を出すのに削除だけ無言だった（SW-b3）
         if (!ok) showToast(locale === "en"
-            ? "Couldn't delete the comment. Please try again."
-            : "コメントを削除できませんでした。もう一度お試しください", "error");
+            ? "Couldn't delete the comment"
+            : "コメントを削除できませんでした", "error", undefined, undefined, undefined,
+            locale === "en" ? "Please try again." : "もう一度お試しください。");
     };
 
+    // `reason`: サーバーが断った理由（同じ物を送り直しても通らないので、ボタンは「送信する」のまま）
+    const [sendError, setSendError] = useState<{ text: string; reason: boolean } | null>(null);
     const submit = async () => {
+        // 送っている間の Ctrl/Cmd+Enter で「できませんでした」を出さない（1回目は届いている）
+        if (pending) return;
+        setSendError(null);
         const r = await add(text, replyingTo?.id);
         if (r.status === "ok") {
             setText("");
@@ -142,85 +146,85 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
         // この関数が作られた描画時点の値——つまり1回前の理由——になり、
         // 初回は必ず既定文、2回目に1回目の文言、とずれる。
         else if (r.status === "error") {
-            showToast(r.message ?? (locale === "en" ? "Failed to post" : "投稿に失敗しました"), "error");
+            // 押した所のすぐ上に出し、書いた文は消さない（消えていくトーストだと、直して送り直す間に読めなくなる）
+            setSendError({
+                reason: !!r.message,
+                text: r.message ?? offlineMessage("written", locale === "en")
+                    ?? (locale === "en" ? "Couldn't post. What you wrote is still here." : "コメントできませんでした。書いた文は残っています。"),
+            });
         }
     };
 
     return (
-        <section className={hideHeading ? "" : "pt-5 border-t border-line"}>
-            <div className="flex items-center gap-1.5 mb-3" hidden={hideHeading}>
-                <ChatBubbleOvalLeftIcon className="w-4 h-4 text-white/50" />
-                <h2 className="text-sm font-semibold text-white/70">
-                    {locale === "en" ? "Comments" : "コメント"}
-                    {count > 0 && <span className="ml-1.5 text-white/50 tabular-nums">{count}</span>}
-                </h2>
-            </div>
-
+        <div>
             {/* 一覧 */}
             {/* 読み込み中・失敗・0件は共通の形（`StateViews`・iOS の `ErrorBanner` と同じ並び） */}
             {loading ? (
-                <LoadingState kind="rows" locale={locale} testId="comments-loading" />
+                <LoadingState kind="people" locale={locale} testId="comments-loading" />
             ) : loadError ? (
                 // 取得の失敗を「0件」と混ぜない。付いているコメントが
                 // 消えたように見える（admin 一覧・下書き一覧と同じ扱い）
                 <ErrorState
-                    message={locale === "en" ? "Couldn't load comments." : "コメントを読み込めませんでした。"}
+                    compact
+                    title={locale === "en" ? "Couldn't load comments" : "コメントを読み込めませんでした"}
+                    safe={locale === "en" ? "You can still view the photo." : "写真はそのまま見られます。"}
                     onRetry={reload}
                     locale={locale}
                     testId="comments-error"
                 />
             ) : items.length === 0 ? (
                 <EmptyState
+                    compact
                     message={locale === "en" ? "No comments yet. Be the first!" : "まだコメントがありません。最初のひとことを。"}
                     testId="comments-empty"
                 />
             ) : (
-                <ul ref={listRef} className="space-y-3.5">
+                <ul ref={listRef} className="m-0 p-0 flex flex-col gap-5" style={{ listStyle: "none" }}>
                     {threadComments(items).map(({ comment: c, isReply }) => {
                         const canDelete = isAuthenticated && (c.uid === userId || (photoOwnerId && photoOwnerId === userId));
                         // 返信は1段下げ、顔を小さく（iOS と同じ・2026-11-11）
                         return (
                             <li key={c.id} id={`comment-${c.id}`}
-                                className={`flex items-start gap-2.5 rounded-lg transition-colors duration-500${isReply ? " pl-9" : ""}${jumpedTo === c.id ? " bg-white/[0.08]" : ""}`}
+                                className={`flex items-start gap-3 rounded-lg transition-colors duration-500${isReply ? " pl-11" : ""}${jumpedTo === c.id ? " bg-white/[0.08]" : ""}`}
                                 data-reply={isReply ? "true" : undefined} data-jumped={jumpedTo === c.id ? "true" : undefined}>
                                 {/* 退会した人のプロフィールはもう無い（墓石になり、
                                     公開APIは空を返す）。リンクを出すと「開いても
                                     何も無いページ」へ誘うので、名前とアイコンだけ出す。 */}
                                 {c.deleted ? (
-                                    <span className="flex-shrink-0 mt-0.5">
-                                        <UserAvatar userId="" className="w-7 h-7" iconClassName="w-4 h-4" />
+                                    <span className="flex-shrink-0">
+                                        <UserAvatar userId="" className={isReply ? "w-6 h-6" : "w-8 h-8"} iconClassName="w-4 h-4" />
                                     </span>
                                 ) : (
-                                    <Link href={ROUTES.USER_PROFILE(c.uid)} prefetch={false} className={`flex-shrink-0 mt-0.5 ${HIT_44}`}>
-                                        <UserAvatar userId={c.uid} name={c.name} className="w-7 h-7" iconClassName="w-4 h-4" />
+                                    <Link href={ROUTES.USER_PROFILE(c.uid)} prefetch={false} className={`flex-shrink-0 ${HIT_44}`}>
+                                        <UserAvatar userId={c.uid} name={c.name} className={isReply ? "w-6 h-6" : "w-8 h-8"} iconClassName="w-4 h-4" />
                                     </Link>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-2">
+                                    <div className={`flex items-center gap-2 ${isReply ? "min-h-6" : "min-h-8"}`}>
                                         {c.deleted ? (
-                                            <span className="text-[13px] font-semibold text-white/50 truncate">
+                                            <span className="text-sm font-semibold text-text-3 truncate">
                                                 {c.name}
                                             </span>
                                         ) : (
-                                            // 当たりは上下を 12 ずつ広げて 44（`truncate` は擬似要素を切るので余白で広げる・2026-11-15）
-                                            <Link href={ROUTES.USER_PROFILE(c.uid)} prefetch={false} className="text-[13px] font-semibold text-white/85 hover:underline truncate py-3 -my-3 min-w-[44px]">
+                                            // 当たりは上下を 13、左右を 9 ずつ広げる（2文字の名前で 44）（`truncate` は擬似要素を切るので余白で広げる・2026-11-15）
+                                            <Link href={ROUTES.USER_PROFILE(c.uid)} prefetch={false} className="text-sm font-semibold text-white hover:underline truncate px-[9px] -mx-[9px] py-[13px] -my-[13px]">
                                                 {c.name}
                                             </Link>
                                         )}
-                                        <span className="text-[12px] text-white/50 flex-shrink-0">{relativeTime(c.t, locale)}</span>
+                                        <span className="text-xs text-text-3 flex-shrink-0">{relativeTime(c.t, locale)}</span>
                                         {canDelete && (
                                             <button
                                                 type="button"
                                                 onClick={() => setPendingDelete(c)}
-                                                aria-label={locale === "en" ? "Delete comment" : "コメントを削除"}
-                                                className={`ml-auto flex-shrink-0 p-1 text-white/40 hover:text-danger transition ${HIT_44}`}
+                                                aria-label={locale === "en" ? "Delete this comment" : "このコメントを削除する"}
+                                                className={`ml-auto flex-shrink-0 p-0.5 text-text-3 hover:text-danger transition ${HIT_44}`}
                                                 style={{ touchAction: "manipulation" }}
                                             >
-                                                <TrashIcon className="w-3.5 h-3.5" />
+                                                <TrashIcon className="w-4 h-4" aria-hidden="true" />
                                             </button>
                                         )}
                                     </div>
-                                    <p className="text-sm text-white/80 whitespace-pre-wrap break-words leading-snug mt-0.5">
+                                    <p className="m-0 text-base text-white whitespace-pre-wrap break-words">
                                         {/* 返信の相手の名前（黒地の上の合図なので真鍮）。退会した相手はリンクにしない */}
                                         {c.replyTo && (c.replyTo.deleted ? (
                                             <span className="text-white/50 mr-1">@{c.replyTo.name}</span>
@@ -244,10 +248,10 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                                             type="button"
                                             onClick={() => { setReplyingTo(c); inputRef.current?.focus(); }}
                                             aria-label={replyLabel(c, locale)}
-                                            className="-my-2.5 -ml-1 px-1 text-[12px] font-semibold text-white/60 hover:text-white"
+                                            className="-mt-2 -mb-3.5 inline-flex items-center text-xs font-semibold text-text-2 hover:text-white rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                                             style={{ minHeight: "44px", minWidth: "44px", touchAction: "manipulation" }}
                                         >
-                                            {locale === "en" ? "Reply" : "返信"}
+                                            {locale === "en" ? "Reply" : "返信する"}
                                         </button>
                                     )}
                                 </div>
@@ -260,30 +264,33 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
             {/* 入力欄。**画面の下に貼る**（iOS の写真の詳細と同じ・2026-10-21）。一覧の後ろに置き、
                 コメントの段が画面に入っている間は下の案内（`BottomNav`・`--bottom-bar-h`）の**すぐ上**に
                 留まる——下の案内と重ならない。段を過ぎれば一緒に流れる（`sticky`）。
-                **ログインしていない人にも同じ場所に「ログインしてコメント」**（44 の当たり）。
+                **ログインしていない人にも同じ場所に「ログインしてコメントする」**。
                 **再生バー（`MiniPlayer`）が出ている間はそのぶん上がる**（`--mini-player-h`・2026-10-21 判断）。
                 同じ所に重なり、入力欄が再生バーの裏に入っていた */}
             <div
                 data-testid="comment-composer"
-                className="sticky z-30 mt-4 -mx-4 px-4 lg:mx-0 lg:px-0 pt-2.5 pb-2.5 bg-bg/95 backdrop-blur border-t border-line"
+                className="sticky z-30 mt-3 -mb-2 -mx-4 px-4 lg:mx-0 lg:px-0 py-2 bg-bg/95 backdrop-blur"
                 style={{ bottom: "calc(var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px)) + var(--mini-player-h, 0px))" }}
             >
             {isAuthenticated && replyingTo && (
-                <div className="flex items-center justify-between text-[12px] text-white/60 mb-1.5" data-testid="comment-replying">
+                <div className="mb-2 flex min-h-[44px] items-center justify-between rounded-field bg-surface-2 pl-[14px] pr-1 text-sm text-text-2" data-testid="comment-replying">
                     <span className="truncate">
-                        {locale === "en" ? `Replying to ${replyingTo.name}` : `${replyingTo.name}さんに返信中`}
+                        {locale === "en"
+                            ? <>Replying to <span className="font-semibold text-white">{replyingTo.name}</span></>
+                            : <><span className="font-semibold text-white">{replyingTo.name}</span>さんに返信中</>}
                     </span>
                     <button
                         type="button"
                         onClick={() => setReplyingTo(null)}
                         aria-label={locale === "en" ? "Cancel reply" : "返信をやめる"}
-                        className="flex items-center justify-end flex-shrink-0 text-white/60 hover:text-white"
-                        style={{ minHeight: "44px", minWidth: "44px", margin: "-8px 0", touchAction: "manipulation" }}
+                        className="flex items-center justify-center flex-shrink-0 text-white hover:text-white/80 rounded-full focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                        style={{ minHeight: "44px", minWidth: "44px", touchAction: "manipulation" }}
                     >
                         <XMarkIcon className="w-4 h-4" aria-hidden="true" />
                     </button>
                 </div>
             )}
+            {isAuthenticated && sendError && <SendError message={sendError.text} testId="comment-send-error" className="mb-2" />}
             {isAuthenticated ? (
                 <div className="flex items-end gap-2">
                     {/* **Ctrl/Cmd+Enter に IME のガードは付けない。**
@@ -304,67 +311,58 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                         rows={1}
                         maxLength={500}
                         aria-label={locale === "en" ? "Comment" : "コメント"}
-                        className={`flex-1 min-w-0 px-[14px] py-[9px] resize-none ${FIELD}`}
-                        style={{ fontSize: "16px", minHeight: "44px", maxHeight: "120px", lineHeight: "26px" }}
+                        aria-invalid={sendError ? true : undefined}
+                        // `disabled` にしない。送っている間にフォーカスが外れ、スマホのキーボードが閉じる
+                        readOnly={pending}
+                        className={`block flex-1 min-w-0 px-[14px] py-3 resize-none field-sizing-content read-only:opacity-60 ${FIELD} ${sendError ? "!ring-danger" : ""}`}
+                        style={{ fontSize: "16px", minHeight: "48px", maxHeight: "134px", lineHeight: "22px" }}
                     />
+                    {/* 字が入るまでは線、入ったら白（写真のある画面なので真鍮の塗りにしない）。送っている間は字を替えず、前に印を付ける */}
                     <button
+                        type="button"
                         onClick={() => void submit()}
                         disabled={pending || !text.trim()}
-                        className="flex-shrink-0 px-4 py-2 bg-accent-fill text-ink text-sm font-semibold rounded-full hover:brightness-110 active:scale-95 transition disabled:opacity-40 disabled:cursor-not-allowed"
-                        style={{ touchAction: "manipulation", minHeight: "44px" }}
+                        aria-busy={pending || undefined}
+                        className={`flex-shrink-0 gap-1.5 disabled:cursor-not-allowed ${INLINE_BTN} ${pending || !text.trim() ? INLINE_LINE : FOLLOW_OFF}`}
+                        style={{ ...INLINE_BTN_STYLE, minHeight: "48px", touchAction: "manipulation" }}
                     >
-                        {pending
-                            ? <div className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                            : (locale === "en" ? "Post" : "送信")}
+                        {pending && <ArrowPathIcon aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />}
+                        {sendError && !sendError.reason ? (locale === "en" ? "Send again" : "もう一度送る") : (locale === "en" ? "Post" : "送信する")}
                     </button>
                 </div>
             ) : authLoading ? (
                 // 判定中は入力欄の高さだけ確保する。ここで「ログインしてください」を
                 // 出すと、ログイン済みの人にも一瞬表示されて誤操作を誘う。
-                <div className="h-[44px]" aria-hidden={true} />
+                <div className="h-[48px]" aria-hidden={true} />
             ) : (
                 // 戻り先を添える。無いとログイン後に自分のプロフィールへ
                 // 飛ばされ、コメントしようとしていた写真を見失う。
                 // 見た目は入力欄の形（押すとログインへ）。写真のある画面なので真鍮の塗りにしない
-                <div className="flex items-center gap-3">
-                    <Link
-                        href={loginHref}
-                        prefetch={false}
-                        data-testid="comment-login"
-                        // 入力欄と同じ形（角 12、白8%の縁、2026-10-30 束 0b C6）
-                        className="flex items-center flex-1 min-w-0 rounded-field bg-surface-2 ring-1 ring-inset ring-line px-[14px] text-text-2 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                        style={{ minHeight: "44px", fontSize: "15px", touchAction: "manipulation" }}
-                    >
-                        {locale === "en" ? "Log in to comment" : "ログインしてコメント"}
-                    </Link>
-                    {/* 新規登録も並べる（札 journey.photo-ios#630、2026-11-15）。まだ登録していない人はここから1回で登録の頁へ。
-                        写真のある画面なので線のボタン（「登録するとできること」と同じ形） */}
-                    <Link
-                        href={signupHref}
-                        prefetch={false}
-                        data-testid="comment-signup"
-                        className="inline-flex items-center justify-center flex-shrink-0 px-4 rounded-full border border-line-strong text-white font-semibold no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                        style={{ minHeight: "44px", fontSize: "15px", touchAction: "manipulation" }}
-                    >
-                        {locale === "en" ? SIGNUP_BENEFITS_SIGNUP.en : SIGNUP_BENEFITS_SIGNUP.ja}
-                    </Link>
-                </div>
+                // 1つだけ（板 Photo_detail の9）。登録はログインの頁と、頁の下の札から行ける
+                <Link
+                    href={loginHref}
+                    prefetch={false}
+                    data-testid="comment-login"
+                    className="flex items-center rounded-field bg-surface-2 ring-1 ring-inset ring-line px-[14px] text-text-3 no-underline hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    style={{ minHeight: "48px", fontSize: "16px", touchAction: "manipulation" }}
+                >
+                    {locale === "en" ? "Log in to comment" : "ログインしてコメントする"}
+                </Link>
             )}
             </div>
             {/* 送れたことの読み上げ（1回だけ）。見た目は送った1件が先頭に出ることで伝える */}
             <p className="sr-only" role="status" aria-live="polite" data-testid="comment-posted-status">{announce}</p>
             <ConfirmSheet
                 open={pendingDelete !== null}
-                title={locale === "en" ? "Delete this comment?" : "このコメントを削除しますか？"}
-                showTitle
+                title={locale === "en" ? "Delete this comment?" : "このコメントを削除しますか"}
                 message={pendingDelete && (locale === "en"
                     ? `Deletes the comment by ${pendingDelete.name}. This cannot be undone.`
                     : `${pendingDelete.name}さんのコメントを削除します。元に戻せません。`)}
-                confirmLabel={locale === "en" ? "Delete" : "削除"}
-                cancelLabel={locale === "en" ? "Cancel" : "キャンセル"}
+                confirmLabel={locale === "en" ? "Delete" : "削除する"}
+                cancelLabel={locale === "en" ? "Cancel" : "やめる"}
                 onConfirm={() => void confirmDelete()}
                 onCancel={cancelDelete}
             />
-        </section>
+        </div>
     );
 }

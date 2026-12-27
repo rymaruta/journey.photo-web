@@ -12,7 +12,12 @@ vi.mock("../../../../lib/utils/api", async (importActual) => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
 }));
 
+vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 import SearchHiddenSetting from "../SearchHiddenSetting";
+import { useOwnSettings } from "../ownSettings";
+
+/** 画面（`page.tsx`）と同じく、値は `useOwnSettings` が1回だけ読んで渡す */
+const Harness = () => <SearchHiddenSetting locale="ja" own={useOwnSettings()} />;
 
 const LABEL = "Google などの検索に出さない";
 const profile = (body: Record<string, unknown>, put: { ok: boolean; status?: number } = { ok: true }) =>
@@ -21,27 +26,27 @@ const profile = (body: Record<string, unknown>, put: { ok: boolean; status?: num
         return { ok: true, status: 200, json: async () => body };
     });
 
-beforeEach(() => { mockUserFetch.mockReset(); });
+beforeEach(() => { mockUserFetch.mockReset(); localStorage.clear(); });
 
 describe("設定: Google などの検索に出さない", () => {
     it("既定（項目が無い）はオフ", async () => {
         profile({ userId: "u1" });
-        render(<SearchHiddenSetting locale="ja" />);
+        render(<Harness />);
         const sw = await screen.findByRole("switch", { name: LABEL });
         expect(sw.getAttribute("aria-checked")).toBe("false");
-        expect(sw.style.minHeight).toBe("44px");
+        expect(sw.className).toMatch(/min-h-\[44px\]/);
     });
 
     it("読めたら「プライバシー」の節として描く（iOS の設定と同じ呼び名）", async () => {
         profile({ userId: "u1" });
-        render(<SearchHiddenSetting locale="ja" />);
+        render(<Harness />);
         const sw = await screen.findByRole("switch", { name: LABEL });
         expect(sw.closest("section")?.querySelector("h2")?.textContent).toBe("プライバシー");
     });
 
     it("押すと searchHidden: true だけを送る", async () => {
         profile({ userId: "u1", searchHidden: false });
-        render(<SearchHiddenSetting locale="ja" />);
+        render(<Harness />);
         const sw = await screen.findByRole("switch", { name: LABEL });
         await userEvent.click(sw);
         const put = mockUserFetch.mock.calls.find((c) => (c[1] as RequestInit | undefined)?.method === "PUT");
@@ -51,18 +56,32 @@ describe("設定: Google などの検索に出さない", () => {
 
     it("送れなければ元に戻して知らせる", async () => {
         profile({ userId: "u1", searchHidden: true }, { ok: false, status: 500 });
-        render(<SearchHiddenSetting locale="ja" />);
+        render(<Harness />);
         const sw = await screen.findByRole("switch", { name: LABEL });
         await userEvent.click(sw);
         await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("true"));
-        expect(await screen.findByRole("alert")).toBeTruthy();
+        // 隠せたのかどうかが、文だけで分かる
+        expect((await screen.findByRole("alert")).textContent).toContain("設定は前のままです。");
     });
 
-    it("プロフィールが読めなければ節ごと出さない（見出しだけの空の札を作らない）", async () => {
+    // 2026-12-26 板 Settings 7: 前は節ごと消えて、訳も次の一手も分からなかった
+    it("読めなければ節を残し、入切の代わりに「もう一度読み込む」を出す。読み直すと戻る", async () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
-        const { container } = render(<SearchHiddenSetting locale="ja" />);
-        await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        await new Promise((r) => setTimeout(r, 0));
-        expect(container.innerHTML).toBe("");
+        render(<Harness />);
+        const retry = await screen.findByRole("button", { name: "もう一度読み込む" });
+        expect(screen.getByRole("heading", { name: "プライバシー" })).toBeInTheDocument();
+        expect(screen.getByText(/今の設定を読み込めませんでした。/)).toBeInTheDocument();
+        expect(screen.queryByRole("switch"), "今の値が分からないまま切り替えさせている").toBeNull();
+
+        profile({ userId: "u1", searchHidden: true });
+        await userEvent.click(retry);
+        expect((await screen.findByRole("switch", { name: LABEL })).getAttribute("aria-checked")).toBe("true");
+    });
+
+    it("読む前から節の場所を取る（入切はまだ出さない）", () => {
+        mockUserFetch.mockReturnValue(new Promise(() => {}));
+        render(<Harness />);
+        expect(screen.getByText(LABEL)).toBeInTheDocument();
+        expect(screen.queryByRole("switch")).toBeNull();
     });
 });

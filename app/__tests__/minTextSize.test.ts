@@ -3,24 +3,10 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
- * **本文系の字は 12px 以上**（2026-10-15・iOS v2 の `WebTheme.minBodyText`・板 02 字の段）。
- * 11px は眉ラベル（大文字・字間を空けた短い見出し）だけ。10px はどこにも使わない。
- *
- * 眉ラベルは**同じ行（style だけの行なら上2行）に字間の指定がある**ことで見分ける
- * （`uppercase`・`tracking-*`・`letterSpacing`・`eyebrow`）。眉ラベルは `globals.css` の `eyebrow` に部品化した（束B）。
- *
- * 免除:
- *   - 下のタブの名前（`BottomNav`・10px）: 5つを 320px の幅に並べるので 12px では
- *     「マイページ」が収まらない。iOS も系統のタブバーの 10pt
- *
- * 写真ページ・人のページも見る（2026-10-15 に束 C・D を合わせたので免除を外した）
+ * **字は 12px 以上**（2026-12-26 の板: いちばん小さい字を 12 に。眉ラベルも下のタブの名前も）。
+ * 以前は眉ラベルの 11 と下のタブの 10 を許していた。
  */
 const ROOT = process.cwd();
-const EXEMPT_FILES = new Set<string>([]);
-const EXEMPT_DIRS: string[] = [];
-const EXEMPT_LINES: Array<[string, string]> = [
-    ["app/components/BottomNav.tsx", 'fontSize: "10px"'],
-];
 
 function walk(dir: string, out: string[] = []): string[] {
     for (const name of readdirSync(dir)) {
@@ -32,28 +18,23 @@ function walk(dir: string, out: string[] = []): string[] {
     return out;
 }
 
-const SMALL = /text-\[1[01]px\]|fontSize: "1[01]px"/;
-const EYEBROW = /uppercase|tracking-|letterSpacing|\beyebrow\b/;
+const SMALL = /text-\[(?:9|1[01])(?:\.\d+)?px\]|fontSize: "(?:9|1[01])(?:\.\d+)?px"|fontSize: (?:9|1[01])\b/;
+const CSS_SMALL = /font-size:\s*(?:9|1[01])(?:\.\d+)?px/;
 
-describe("本文系の字は 12px 以上（11px は眉ラベルだけ）", () => {
-    it("10px・眉ラベル以外の 11px が無い", () => {
+describe("字は 12px 以上", () => {
+    it("9〜11px を直に書いた所が無い", () => {
         const bad: string[] = [];
         for (const abs of [...walk(join(ROOT, "app")), ...walk(join(ROOT, "lib"))]) {
-            const rel = relative(ROOT, abs).split("\\").join("/");
-            if (EXEMPT_FILES.has(rel) || EXEMPT_DIRS.some((d) => rel.startsWith(d))) continue;
-            const lines = readFileSync(abs, "utf8").split("\n");
-            lines.forEach((line, i) => {
+            readFileSync(abs, "utf8").split("\n").forEach((line, i) => {
                 if (!SMALL.test(line) || /^\s*(\/\/|\*|\/\*|\{\/\*)/.test(line)) return;
-                if (EXEMPT_LINES.some(([f, s]) => f === rel && line.includes(s))) return;
-                const is10 = /text-\[10px\]|fontSize: "10px"/.test(line);
-                const ctx = /className/.test(line) ? line : lines.slice(Math.max(0, i - 2), i + 1).join("\n");
-                if (is10 || !EYEBROW.test(ctx)) bad.push(`${rel}:${i + 1} ${line.trim().slice(0, 90)}`);
+                bad.push(`${relative(ROOT, abs)}:${i + 1} ${line.trim().slice(0, 90)}`);
             });
         }
         expect(bad).toEqual([]);
     });
 
-    it("免除の行が実在する（古くなった免除を残さない）", () => {
-        for (const [f, s] of EXEMPT_LINES) expect(readFileSync(join(ROOT, f), "utf8")).toContain(s);
+    it("globals.css にも無い（眉ラベル `eyebrow` を含む）", () => {
+        const css = readFileSync(join(ROOT, "app/globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+        expect(css.split("\n").filter((l) => CSS_SMALL.test(l))).toEqual([]);
     });
 });

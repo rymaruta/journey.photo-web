@@ -20,7 +20,7 @@ export default function AreaBackToMap({ slug, name }: { slug: string; name: stri
     const show = useSyncExternalStore(() => () => {}, () => readMapReturn()?.pref === slug, () => false);
     if (!show) return null;
     return (
-        <div className="mx-auto w-full max-w-5xl lg:max-w-6xl px-4 sm:px-6 md:px-8 pt-3" data-testid="area-back-to-map">
+        <div className="mx-auto w-full max-w-[1184px] px-4 sm:px-6 lg:px-8" data-testid="area-back-to-map">
             <Link href={`/${prefHash(slug)}`} prefetch={false} className="inline-flex items-center min-h-[44px] text-[13px] text-text-2 underline underline-offset-4 hover:text-white">
                 ‹ ホームの地図に戻る（{name}）
             </Link>

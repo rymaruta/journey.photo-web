@@ -41,7 +41,9 @@ import type { MapView } from "../utils/mapView";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opts: EngineOptions): MapEngine {
-    const size = () => ({ width: container.clientWidth || 1, height: container.clientHeight || 1 });
+    let inset = Math.max(0, opts.bottomInset ?? 0);
+    // Apple の地図の範囲（`region`）は、余白（`padding`）を引いた所の範囲（本番の 5.81.72 で測った・2026-12-27）
+    const size = () => ({ width: container.clientWidth || 1, height: Math.max(1, container.clientHeight - inset) });
     const clampZoom = (z: number) => Math.max(opts.minZoom, Math.min(opts.maxZoom, z));
     const toRegion = (r: Region) => new mk.CoordinateRegion(new mk.Coordinate(r.lat, r.lng), new mk.CoordinateSpan(r.latDelta, r.lngDelta));
     const startView: MapView = "view" in opts.initial
@@ -60,6 +62,7 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         showsUserLocationControl: false,
         showsUserLocation: false,
         showsScale: hidden,
+        padding: new mk.Padding(0, 0, inset, 0),
         region: toRegion(regionForView({ ...startView, zoom: clampZoom(startView.zoom) }, size())),
     });
 
@@ -106,7 +109,7 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         // `convertCoordinateToPointOnPage` は頁の座標（送った分を含む）。枠の位置もそろえる
         const left = rect.left + (typeof window !== "undefined" ? window.scrollX : 0);
         const top = rect.top + (typeof window !== "undefined" ? window.scrollY : 0);
-        const zoneTop = rect.height - LEGAL_ZONE.height;
+        const zoneTop = rect.height - inset - LEGAL_ZONE.height;
         // 🔴 **先に全部を測り、そのあとでまとめて書く**（2026-12-13 判断）。測る・書くを1件ずつ交互にすると、
         // 書いたあとの測りのたびに頁の組み直しが走り、印の数だけ画面が止まる（印が多いと数秒）。
         // 大きさは印に書いてある px を先に使う（`markerShell` が付ける。測らずに済む）
@@ -121,7 +124,8 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
             const w = Number.parseFloat(spec.el.style.width) || spec.el.offsetWidth || 0;
             const h = Number.parseFloat(spec.el.style.height) || spec.el.offsetHeight || 0;
             const x = p.x - left;
-            const bottom = (p.y - top) + (spec.anchor === "center" ? h / 2 : 0);
+            // 写真の束は、枠の下に枚数の札が出る（`data-below`・`mapPins.ts`）
+            const bottom = (p.y - top) + (spec.anchor === "center" ? h / 2 : 0) + (Number(spec.el.dataset.below) || 0);
             hide.push([spec.el, x - w / 2 < LEGAL_ZONE.width && bottom > zoneTop]);
         }
         for (const [el, overLegal] of hide) {
@@ -210,6 +214,13 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         },
         setLocale(locale) {
             (mk as { language: string }).language = locale;
+        },
+        setBottomInset(px) {
+            const next = Math.max(0, Math.round(px));
+            if (next === inset) return;
+            inset = next;
+            map.padding = new mk.Padding(0, 0, inset, 0);
+            keepLegalClear();
         },
         resize() {
             // Apple の地図は枠の大きさの変化を自分で拾う

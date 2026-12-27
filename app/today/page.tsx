@@ -12,9 +12,13 @@ import { siteConfig, generateItemListStructuredData } from "@/lib/utils/seo";
 import { learnMetadata } from "@/lib/learn/seo";
 import { PREFECTURES } from "@/lib/data/prefectures";
 import { shortPrefName, TODAY_HUB_TITLE } from "@/lib/data/todayPlaces";
-import { Breadcrumbs, JsonLd, LearnHeader, breadcrumbData } from "@/app/learn/_parts/LearnParts";
+import { JsonLd, breadcrumbData } from "@/app/learn/_parts/LearnParts";
+import { Crumbs } from "@/app/components/SpotList";
+import SectionHead from "@/app/components/SectionHead";
+import { SPOT_H1, SPOT_MAIN } from "@/app/components/spotListShape";
 import TodayHub from "./TodayHub";
 import PrefChips from "./PrefChips";
+import { JUMP_TARGETS, PREF_LIST_ID } from "./todayShape";
 
 const DESCRIPTION = "現在地または都道府県を選ぶと、今日の日の出、日の入り時刻、朝夕のゴールデンアワーとブルーアワー、近くの観光スポットがわかります。座標と日付から計算した目安で、開いた日の値を表示します。";
 
@@ -31,32 +35,27 @@ export default function TodayHubPage() {
         <>
             <JsonLd data={breadcrumbData(crumbs)} />
             <JsonLd data={prefList} />
-            <main className="min-h-screen bg-bg text-white px-4 sm:px-6 md:px-8 pt-6 pb-24 mx-auto w-full max-w-5xl" data-testid="today-index">
-                <Breadcrumbs crumbs={crumbs} />
-                <LearnHeader
-                    eyebrow="日の出と日の入り"
-                    title="今日の日の出と日の入り時刻"
-                    lead="日の出、日の入りの時刻と方位、朝夕のゴールデンアワーとブルーアワー、近くの観光スポットを、今日の日付で調べられます。現在地で調べるか、県を選んでください。"
-                />
+            <main className={`${SPOT_MAIN} ${JUMP_TARGETS}`} data-testid="today-index">
+                <Crumbs items={[{ href: ROUTES.HOME, name: "ホーム", nameEn: "Home" }]} current="今日の日の出と日の入り" />
+                <div className="mt-1 lg:mt-3">
+                    <TodayHub>
+                        <h1 className={SPOT_H1}>今日の日の出と<span className="inline-block">日の入り時刻</span></h1>
+                        <p className="m-0 mt-2 text-base text-text-2 lg:mt-4 lg:leading-[26px] lg:[word-break:auto-phrase]">
+                            日の出、日の入りの時刻と方位、朝夕のゴールデンアワーとブルーアワー、近くの観光スポットを、今日の日付で調べられます。現在地で調べるか、県を選んでください。
+                        </p>
+                    </TodayHub>
+                </div>
 
-                <section aria-labelledby="today-here-heading" className="mb-10">
-                    <h2 id="today-here-heading" className="m-0 mb-3 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>現在地で調べる</h2>
-                    <TodayHub />
-                </section>
-
-                <section aria-labelledby="today-pref-heading" className="mb-10">
-                    <h2 id="today-pref-heading" className="m-0 mb-1 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>県を選んで調べる</h2>
-                    <p className="m-0 mb-4 max-w-2xl text-text-2" style={{ fontSize: "13px", lineHeight: "20px" }}>
-                        県庁所在地の市付近の座標で計算した、今日の値と月ごとの時刻表です。
-                    </p>
+                <section aria-labelledby={PREF_LIST_ID} className="mt-10 lg:mt-16">
+                    <SectionHead id={PREF_LIST_ID} eyebrow="47都道府県" title="県を選んで調べる" className="mb-3" />
+                    <p className="m-0 mb-4 text-sm text-text-2">県庁所在地の市付近の座標で計算した、今日の値と月ごとの時刻表です。</p>
                     <PrefChips />
                 </section>
 
-                <section aria-labelledby="today-about-heading">
-                    <h2 id="today-about-heading" className="m-0 mb-2 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>このページの値について</h2>
-                    <p className="m-0 max-w-3xl text-text-2" style={{ fontSize: "15px", lineHeight: "26px" }}>
-                        値は座標と日付から端末の中で計算した目安で、国立天文台などの公式の暦ではありません。天気や、山と建物の影は含みません。
-                        時刻は日本時間（Asia/Tokyo）です。計算の方法と誤差は、各県のページに書いてあります。
+                <section aria-labelledby="today-about-heading" className="mt-10 lg:mt-16 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-16">
+                    <SectionHead id="today-about-heading" eyebrow="計算について" title="このページの値について" className="mb-4 lg:mb-0" />
+                    <p className="m-0 text-base leading-[26px] text-text-2">
+                        値は座標と日付から、この端末の中で計算した目安で、国立天文台などの公式の暦ではありません。天気や、山と建物の影は含みません。時刻は日本時間です。計算の方法と誤差は、各県のページに書いてあります。
                     </p>
                 </section>
             </main>

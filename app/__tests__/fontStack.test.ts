@@ -245,11 +245,11 @@ describe("眉ラベル", () => {
         expect(css).not.toMatch(/(^|[\s,}])h[1-6]\s*(,[^{]*)?\{[^}]*font-size/);
     });
 
-    it("`globals.css` が `eyebrow` を v2 の値（600・11・字間 0.14em・大文字・数字の字）で定義している", () => {
+    it("`globals.css` が `eyebrow` を v2 の値（600・12・字間 0.14em・大文字・数字の字）で定義している", () => {
         const m = /@utility eyebrow\s*\{([^}]*)\}/.exec(read("app/globals.css"));
         expect(m, "eyebrow が無い").not.toBeNull();
         expect(m![1]).toMatch(/font-family:\s*var\(--font-mono\)/);
-        expect(m![1]).toMatch(/font-size:\s*11px/);
+        expect(m![1]).toMatch(/font-size:\s*12px/);
         expect(m![1]).toMatch(/font-weight:\s*600/);
         expect(m![1]).toMatch(/letter-spacing:\s*0\.14em/);
         expect(m![1]).toMatch(/text-transform:\s*uppercase/);

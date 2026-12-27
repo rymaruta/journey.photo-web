@@ -74,11 +74,11 @@ async function pickOne() {
     const { container } = render(<UploadPage />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByText(/全写真に適用/);
+    await screen.findByText(/選んだ写真すべてに付きます/);
 }
 
 
-const tagsField = () => screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+const tagsField = () => screen.getByLabelText("タグ（30個まで）") as HTMLInputElement;
 
 /** `/upload/save` に送ったタグ */
 const savedTags = () => mockUserFetch.mock.calls

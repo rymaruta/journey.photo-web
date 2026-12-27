@@ -4,12 +4,13 @@
 // 他人のプロフィールにはフォローボタン。
 
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronRightIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
-import { INLINE_BTN, INLINE_BTN_STYLE, FOLLOW_ON, FOLLOW_OFF, FOLLOW_LIST_MIN_W, PROFILE_FOLLOW_BTN, PROFILE_FOLLOW_STYLE, PROFILE_FOLLOW_OFF, PROFILE_FOLLOW_ON } from "./buttonStyles";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
+import { INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE, FOLLOW_ON, FOLLOW_OFF, FOLLOW_LIST_MIN_W, PROFILE_FOLLOW_BTN, PROFILE_FOLLOW_OFF, PROFILE_FOLLOW_ON } from "./buttonStyles";
 import { useFollow } from "../../lib/hooks/useFollow";
 import { useToast } from "../../lib/hooks/useToast";
+import { toastFailed } from "../../lib/utils/failedToast";
 import { track } from "../../lib/utils/analytics";
-import { STAT_NUMBER_PX, STAT_LABEL_PX, STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS } from "./statCellStyle";
+import { STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS } from "./statCellStyle";
 import FollowingSheet, { type FollowListKind } from "./FollowingSheet";
 import FollowLoginSheet from "./FollowLoginSheet";
 import { hasFollowAfterLogin, clearFollowAfterLogin } from "../../lib/utils/followAfterLogin";
@@ -23,13 +24,13 @@ type Props = {
      * どの場面のボタンか。**大きさと文言だけが違う**（押したときの処理・
      * 楽観更新・エラーの返し分けは `useFollow` の1本で共有する）。
      *
-     * - `profile` … プロフィールのアクション行。「フォローする」
-     * - `outline` … 写真ページ。短い「フォロー」（名前は以前の形の名残。形はもう線ではない）
+     * - `profile` … 人の頁の主の操作。「フォローする」
+     * - `outline` … 写真の頁とホームの「おすすめの人」。線の「フォローする」（2026-12-26・板 Photo_detail の1。
+     *   白い塗りはその画面の主の操作だけに残す）
      * - `followBack` … 通知一覧の「フォローバック」（モック 05 の注釈③）。**文言も変える**——通知の文脈では
      *   「フォロー」ではなく、相手のフォローに返す操作だから
-     * - `list` … 人を探すの一覧の行。「フォローする」・幅の下限 96（押し替えで揺れない）
-     * 形は2つ（2026-10-30 束 0b C8）: `profile` は人のページの大きい札（iOS `ProfileFollowButtonLabel`・40・15）、
-     * ほかは行の中の小ボタン（iOS `FollowPill`・36・13・`INLINE_BTN`）
+     * - `list` … 人を探すとフォローの一覧の行。線の「フォローする」・幅 108 にそろえる
+     * 形は2つ: `profile` は人の頁の大きい札（`PROFILE_FOLLOW_BTN`）、ほかは行の中の小ボタン（36・13・`INLINE_BTN`）
      *
      * **2つ目のフォローボタンを作らないための prop。** 見た目のために
      * 別コンポーネントを立てると、`useFollow` を2か所から呼ぶことになり、
@@ -65,125 +66,49 @@ type Props = {
 };
 
 /**
- * @param variant "stats" は最終版モックのマイページ用——投稿数と同じ行に並ぶ
- *   「数字が上・ラベルが下」の形（ピルではない）。既定の "pill" は今までどおり
+ * フォロワーとフォロー中の数（人の頁の数の行に、投稿の数と並べる）。数が上、名前が下。
+ *
+ * **まだ分からない間は数を出さず「…」**——`?? EMPTY` の 0/0 をそのまま描いていた頃は、取得が落ちた人が
+ * 「フォロワー 0」と言い切られていた。行ごと消すと、数が届いた瞬間に下の中身が全部動く。
+ *
+ * 押すと一覧が開く。0人のとき、数が届く前、未ログイン（一覧の口が断る）では押させない
  */
-// **`variant` は `Omit` で外す。** `Props.variant` は `FollowAction` 用の
-// 3つ（profile / outline / followBack）で、こちらの2つ（pill / stats）と
-// 交わらない——外さずに `&` すると型が `never` になり、`variant="stats"` を
-// 渡している呼び出し側が落ちる（develop を取り込んだときに実際に落ちた）
-export default function FollowButton({ targetUserId, isAuthenticated, locale, variant = "pill" }: Omit<Props, "isOwner" | "variant"> & { isOwner?: boolean; variant?: "pill" | "stats" }) {
+export default function FollowButton({ targetUserId, isAuthenticated, locale }: Pick<Props, "targetUserId" | "isAuthenticated" | "locale">) {
     const { followers, following, countsKnown } = useFollow(targetUserId, isAuthenticated);
     const [sheet, setSheet] = useState<FollowListKind | null>(null);
     const followingBtnRef = useRef<HTMLButtonElement>(null);
     const followersBtnRef = useRef<HTMLButtonElement>(null);
-
-
-    // **自分の行を持つ。** 以前は「投稿・いいね」と同じ行に並べるために
-    // ラッパー無しのフラグメントを返していたが、フォロー中／フォロワーは
-    // 次の行に置く（owner の指示）。
-    //
-    // **行ごと消さない。** `countsKnown` は毎回 false から始まるので、
-    // 行ごと消すと**初回描画には必ず無く**、数が届いた瞬間に約33pxの行が
-    // 挿入されて自己紹介より下（サイト・タブ・写真グリッド）が全部動く。
-    // すぐ上の「投稿・いいね」は同じ問題に `photosResolved ? postCount : "…"`
-    // で答えている。**数字だけ `…` にすれば**「0人と言い切らない」を守った
-    // まま行の高さが動かない。
     const shown = (n: number) => (countsKnown ? n.toLocaleString() : "…");
 
-    if (variant === "stats") {
-        // 数字が上・ラベルが下。押せるときだけボタンにする（0人・取得前は押させない）
-        const cell = (n: number, label: string, kind: FollowListKind, ref: React.RefObject<HTMLButtonElement | null>) => {
-            const open = isAuthenticated && countsKnown && n > 0;
-            const inner = (
-                <>
-                    <span className={`${STAT_NUMBER_CLASS} truncate`} style={{ fontSize: `${STAT_NUMBER_PX}px` }} title={shown(n)}>{shown(n)}</span>
-                    <span className={STAT_LABEL_CLASS} style={{ fontSize: `${STAT_LABEL_PX}px` }}>{label}</span>
-                </>
-            );
-            return open ? (
-                <button type="button" ref={ref} onClick={() => setSheet(kind)} aria-haspopup="dialog"
-                        className={`${STAT_CELL_CLASS} hover:opacity-80 active:scale-95 transition`}
-                        style={{ touchAction: "manipulation", minHeight: "44px" }}>
-                    {inner}
-                </button>
-            ) : <div className={STAT_CELL_CLASS}>{inner}</div>;
-        };
-        return (
+    const cell = (n: number, label: string, kind: FollowListKind, ref: React.RefObject<HTMLButtonElement | null>) => {
+        const inner = (
             <>
-                {cell(followers, locale === "en" ? "followers" : "フォロワー", "followers", followersBtnRef)}
-                {cell(following, locale === "en" ? "following" : "フォロー中", "following", followingBtnRef)}
-                {sheet && (
-                    <FollowingSheet
-                        userId={targetUserId}
-                        kind={sheet}
-                        locale={locale}
-                        onClose={() => setSheet(null)}
-                        openerRef={sheet === "following" ? followingBtnRef : followersBtnRef}
-                    />
-                )}
+                <span className={STAT_NUMBER_CLASS} title={shown(n)}>{shown(n)}</span>
+                <span className={STAT_LABEL_CLASS}>{label}</span>
             </>
         );
-    }
-
+        return isAuthenticated && countsKnown && n > 0 ? (
+            <button type="button" ref={ref} onClick={() => setSheet(kind)} aria-haspopup="dialog"
+                    className={`${STAT_CELL_CLASS} min-w-[44px] rounded-sm hover:opacity-80 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                    style={{ touchAction: "manipulation" }}>
+                {inner}
+            </button>
+        ) : <div className={STAT_CELL_CLASS}>{inner}</div>;
+    };
     return (
-        <div className="flex flex-wrap items-center gap-2 -mt-2 mb-4">
-            {/* カウントピル（全員に表示）。フォロー中 → フォロワー の順。
-                **まだ分からない間は数を出さない**——`?? EMPTY` の 0/0 を
-                そのまま描いていた頃は、取得が落ちた人が「フォロワー 0」と
-                言い切られていた（本当に0人の人と区別が付かない）。 */}
-            {/* 0人のときと、数が届く前は押させない（開いても空／押せる・
-                押せないが途中で変わる）。未ログインは一覧の口が断る */}
-            {isAuthenticated && countsKnown && following > 0 ? (
-                <button
-                    type="button"
-                    ref={followingBtnRef}
-                    onClick={() => setSheet("following")}
-                    aria-haspopup="dialog"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-black/30 backdrop-blur-md ring-1 ring-line px-3 py-1.5 hover:bg-black/50 active:scale-95 transition"
-                    style={{ touchAction: "manipulation" }}
-                >
-                    <span className="text-sm font-bold tabular-nums leading-none">{shown(following)}</span>
-                    <span className="text-[12px] text-white/60">{locale === "en" ? "following" : "フォロー中"}</span>
-                    {/* **押せると分かるようにする。** 押せない側のピルと
-                        `hover:` しか違わないと、スマホでは見分けが付かない */}
-                    <ChevronRightIcon className="w-3 h-3 text-white/60" aria-hidden="true" />
-                </button>
-            ) : (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-black/30 backdrop-blur-md ring-1 ring-line px-3 py-1.5">
-                    <span className="text-sm font-bold tabular-nums leading-none">{shown(following)}</span>
-                    <span className="text-[12px] text-white/60">{locale === "en" ? "following" : "フォロー中"}</span>
-                </div>
-            )}
-            {isAuthenticated && countsKnown && followers > 0 ? (
-                <button
-                    type="button"
-                    ref={followersBtnRef}
-                    onClick={() => setSheet("followers")}
-                    aria-haspopup="dialog"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-black/30 backdrop-blur-md ring-1 ring-line px-3 py-1.5 hover:bg-black/50 active:scale-95 transition"
-                    style={{ touchAction: "manipulation" }}
-                >
-                    <span className="text-sm font-bold tabular-nums leading-none">{shown(followers)}</span>
-                    <span className="text-[12px] text-white/60">{locale === "en" ? "followers" : "フォロワー"}</span>
-                    <ChevronRightIcon className="w-3 h-3 text-white/60" aria-hidden="true" />
-                </button>
-            ) : (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-black/30 backdrop-blur-md ring-1 ring-line px-3 py-1.5">
-                    <span className="text-sm font-bold tabular-nums leading-none">{shown(followers)}</span>
-                    <span className="text-[12px] text-white/60">{locale === "en" ? "followers" : "フォロワー"}</span>
-                </div>
-            )}
+        <>
+            {cell(followers, locale === "en" ? "followers" : "フォロワー", "followers", followersBtnRef)}
+            {cell(following, locale === "en" ? "following" : "フォロー中", "following", followingBtnRef)}
             {sheet && (
                 <FollowingSheet
                     userId={targetUserId}
                     kind={sheet}
                     locale={locale}
-                    openerRef={sheet === "following" ? followingBtnRef : followersBtnRef}
                     onClose={() => setSheet(null)}
+                    openerRef={sheet === "following" ? followingBtnRef : followersBtnRef}
                 />
             )}
-        </div>
+        </>
     );
 }
 
@@ -243,7 +168,7 @@ export function FollowAction({ targetUserId, isOwner, isAuthenticated, locale, v
     if (hideWhenFollowing && (!resolved || isFollowing)) return null;
 
     const onClick = async () => {
-        const { result, message } = await toggle();
+        const { result, message, unfollowing } = await toggle();
         if (result === "auth-required") {
             // 2026-11-20 判断（札 #664）: 未ログインは案内の板。以前の小さな info のトースト（2026-11-09 の `useGuestPrompt`）は
             // 気付きにくく（owner「サイズが小さい気がして気付きにくいかも」）、ログイン後もフォローされなかった。
@@ -256,9 +181,11 @@ export function FollowAction({ targetUserId, isOwner, isAuthenticated, locale, v
             // `already`（取り直したら既にフォロー中）はここを通らない。送っていないので言わない
             showToast(locale === "en" ? "Following" : "フォローしました", "success");
         } else if (result === "error") {
-            // サーバーの理由をそのまま出す（「自分はフォローできません」など）。
-            // 一語に潰していた頃は、直せるものも直せない案内になっていた
-            showToast(message ?? (locale === "en" ? "Something went wrong" : "うまくいきませんでした"), "error");
+            // サーバーの理由があればそのまま出す（「自分はフォローできません」など）。無いときは何ができなかったかを言う
+            if (message) showToast(message, "error");
+            else toastFailed(showToast, unfollowing
+                ? { ja: "フォローを外せませんでした", en: "Couldn't unfollow" }
+                : { ja: "フォローできませんでした", en: "Couldn't follow" }, locale);
         }
     };
 
@@ -274,13 +201,12 @@ export function FollowAction({ targetUserId, isOwner, isAuthenticated, locale, v
             disabled={pending || !resolved}
             aria-pressed={isFollowing}
             aria-label={ariaLabel}
-            // 2026-10-30 束 0b C8: 人のページは iOS の `ProfileFollowButtonLabel`（40・15・フォロー中は線と ▾）、
-            // 写真の詳細・お知らせ・一覧は `FollowPill`（36・13）。以前は場面ごとに 真鍮の線（写真）・白塗り 44（人）・32（お知らせ）と割れていた
+            // 人の頁は主の操作の白い塗り、写真の頁と一覧の行は線、お知らせの「フォローバック」は白の小ボタン（`buttonStyles.ts`）
             className={variant === "profile"
                 ? `${PROFILE_FOLLOW_BTN} flex-shrink-0 ${isFollowing ? PROFILE_FOLLOW_ON : PROFILE_FOLLOW_OFF}`
-                : `${INLINE_BTN} flex-shrink-0 ${isFollowing ? FOLLOW_ON : FOLLOW_OFF}`}
+                : `${INLINE_BTN} flex-shrink-0 ${isFollowing ? FOLLOW_ON : compact ? FOLLOW_OFF : INLINE_LINE}`}
             style={variant === "profile"
-                ? { ...PROFILE_FOLLOW_STYLE, touchAction: "manipulation" }
+                ? { touchAction: "manipulation" }
                 : { ...INLINE_BTN_STYLE, ...(variant === "list" ? { minWidth: FOLLOW_LIST_MIN_W } : {}), touchAction: "manipulation" }}
         >
             {isFollowing
@@ -289,9 +215,7 @@ export function FollowAction({ targetUserId, isOwner, isAuthenticated, locale, v
                     : (locale === "en" ? "Following" : "フォロー中"))
                 : compact
                     ? (locale === "en" ? "Follow back" : "フォローバック")
-                    : variant === "outline"
-                        ? (locale === "en" ? "Follow" : "フォロー")
-                        : (locale === "en" ? "Follow" : "フォローする")}
+                    : (locale === "en" ? "Follow" : "フォローする")}
         </button>
         {loginSheet && (
             <FollowLoginSheet

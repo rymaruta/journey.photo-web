@@ -312,13 +312,13 @@ export function relatedCollectionPhotos(
  * 使うのは `RelatedPhotos`（`id` / `title` / `dominantColor` ＋ `Thumb`）と
  * 前後のリンク（`id` / `title`）だけ。`Thumb` が読むのは
  * `src` / `thumbSrc` / `thumbSm` / `thumbAvif` / `thumbSmAvif` /
- * `blurDataURL` の6つで、`alt` は呼び出し側が prop で渡す。
+ * `thumbMdAvif` / `blurDataURL` の7つで、`alt` は呼び出し側が prop で渡す。
  *
  * **消す側ではなく残す側を並べる。** 「要らないものを消す」形にすると、
  * 新しい項目が増えた日に黙って載る（台帳の型: `PRIVATE_FIELDS` を
  * 「落とす一覧」で持っていて、増えた属性が公開JSONに出た）。
  */
-const THUMB_FIELDS = ["src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "blurDataURL"] as const;
+const THUMB_FIELDS = ["src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "thumbMdAvif", "blurDataURL"] as const;
 /**
  * 回遊リンク（関連写真の帯・近くの写真・前後）が読む項目。
  * `alt` / `location` は画像の alt（`photoAltText`）のため（2026-10-22）。落としていた間は、題の無い写真の
@@ -341,7 +341,10 @@ const GRID_FIELDS = ["focalPoint", "category", "alt", "location",
     //   `likes` … 「人気」の並べ替えと、先頭の1枚の右下のいいねの数
     //   `createdAt` / `date` … 「新着」「撮影日」の並べ替え（EXIF は重いので載せない＝`date` の無い写真は撮影日の末尾）
     //   `displayName` … 先頭の1枚の「@撮った人」
-    "likes", "createdAt", "date", "displayName"] as const;
+    "likes", "createdAt", "date", "displayName",
+    // **写真の縦横の比**（`PhotoColumns` の枠と、`Thumb` の派生の選び方）。落とすと、大きさの分かる写真まで
+    // 「分からない写真」の 4:3 の枠に黒い余白つきで収まる
+    "width", "height", "aspectRatio"] as const;
 
 function pick(p: Photo, keys: readonly string[]): Photo {
     const out: Record<string, unknown> = {};
@@ -354,6 +357,15 @@ function pick(p: Photo, keys: readonly string[]): Photo {
 
 export function slimForLinks(p: Photo): Photo {
     return pick(p, [...LINK_FIELDS, ...THUMB_FIELDS]);
+}
+
+/**
+ * 名前の横や上に**写真だけ**を出す札と行（撮影地の索引、近くの撮影地）に要る項目。題や撮影地は札の側が字で持つ。
+ * 56 の行は 256 の派生だけでよい（`row`）。50 行並ぶ頁の HTML が、使わない URL で重くならない
+ */
+export function slimForCover(p: Photo, row = false): Photo {
+    if (!p.thumbSrc) return pick(p, ["id", ...THUMB_FIELDS]);
+    return pick(p, row ? ["id", "thumbSrc", "thumbSm", "thumbSmAvif"] : ["id", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "width", "height"]);
 }
 
 /**

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+// ↑ 札の `<picture>` を描く（happy-dom は画像を「読めなかった」と扱い、写真の代わりの絵になる）
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, within } from "@testing-library/react";
@@ -20,13 +22,17 @@ vi.mock("../../../lib/server/photos", () => ({ loadAllPhotos: async () => photos
 const CollectionIndexPage = (await import("../CollectionIndexPage")).default;
 const { collectEntries, collectionPath } = await import("../../../lib/utils/collections");
 
+vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
+
 describe("撮影地の索引", () => {
     it("「場所」と「地域」の2つの節に分ける", async () => {
         const { container } = render(await CollectionIndexPage({ type: "location" }) as React.ReactElement);
         const places = container.querySelector("[aria-labelledby='loc-places']") as HTMLElement;
         const areas = container.querySelector("[aria-labelledby='loc-areas']") as HTMLElement;
-        expect(within(places).getByRole("heading").textContent).toBe("場所");
-        expect(within(areas).getByRole("heading").textContent).toBe("地域");
+        expect(within(places).getByRole("heading").textContent).toBe("場所の名前から探す2か所");
+        expect(within(areas).getByRole("heading").textContent).toBe("国や地域から探す3か所");
+        // 写真の多い「地域」が先（2026-12-26 の板）
+        expect(areas.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         const text = (el: HTMLElement) => [...el.querySelectorAll("a")].map((a) => a.textContent);
         expect(text(places).join("|")).toMatch(/高屋神社/);
         expect(text(places).join("|")).toMatch(/山中湖/);
@@ -40,9 +46,16 @@ describe("撮影地の索引", () => {
         const { container } = render(await CollectionIndexPage({ type: "location" }) as React.ReactElement);
         const link = [...container.querySelectorAll("a")].find((a) => (a.textContent ?? "").includes("高屋神社"))!;
         expect(link.textContent!.startsWith("高屋神社"), link.textContent!).toBe(true);
-        expect(link.querySelector("span")?.textContent).toBe("香川県 観音寺市");
+        expect(link.textContent).toBe("高屋神社香川県 観音寺市1枚");
         // 元の文字列は title に残す（どの撮影地のページか分かる）
         expect(link.getAttribute("title")).toBe("香川県 観音寺市 高屋神社");
+    });
+
+    it("札と行に、その場所の写真が付く", async () => {
+        const { container } = render(await CollectionIndexPage({ type: "location" }) as React.ReactElement);
+        for (const a of container.querySelectorAll("section a")) {
+            expect(a.querySelector("picture img"), a.textContent ?? "").toBeTruthy();
+        }
     });
 
     it("行き先は元の文字列のスラッグのまま（全件・共有 URL を壊さない）", async () => {

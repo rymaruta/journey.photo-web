@@ -26,6 +26,8 @@ export function useSongSearch() {
     const [results, setResults] = useState<SongResult[]>([]);
     const [searching, setSearching] = useState(false);
     const [error, setError] = useState(false);
+    /** 探し終えて0件だった（まだ探していない、と見分ける） */
+    const [notFound, setNotFound] = useState(false);
     const gen = useRef(0);
 
     const search = useCallback(async (raw: string) => {
@@ -34,10 +36,12 @@ export function useSongSearch() {
         const my = ++gen.current;
         setSearching(true);
         setError(false);
+        setNotFound(false);
         try {
             const found = await searchSongs(q);
             if (my !== gen.current) return;   // もっと新しい検索が走っている
             setResults(found);
+            setNotFound(found.length === 0);
         } catch {
             if (my === gen.current) {
                 setResults([]);
@@ -60,8 +64,9 @@ export function useSongSearch() {
         gen.current++;
         setResults([]);
         setError(false);
+        setNotFound(false);
         setSearching(false);
     }, []);
 
-    return { results, searching, error, search, clear };
+    return { results, searching, error, notFound, search, clear };
 }

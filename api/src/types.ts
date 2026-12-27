@@ -10,6 +10,7 @@ export type PhotoImage = {
     thumbAvif?: string;
     thumbSm?: string;
     thumbSmAvif?: string;
+    thumbMdAvif?: string;
     width?: number;
     height?: number;
     dominantColor?: string;
@@ -32,6 +33,7 @@ export type Photo = {
     thumbSm?: string;
     thumbAvif?: string;
     thumbSmAvif?: string;
+    thumbMdAvif?: string;
     blurDataURL?: string;
     /** 2枚目以降。削除の列挙に必ず通す */
     extraImages?: PhotoImage[];

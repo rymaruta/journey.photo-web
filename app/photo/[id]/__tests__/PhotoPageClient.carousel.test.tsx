@@ -29,7 +29,6 @@ vi.mock("../../../../lib/utils/api", async (importOriginal) => ({
 }));
 vi.mock("../../../components/CommentSection", () => ({ default: () => null }));
 vi.mock("../../../components/RelatedPhotos", () => ({ default: () => null }));
-vi.mock("../../../components/ProfileLink", () => ({ default: () => null }));
 vi.mock("../../../components/MusicCard", () => ({ default: () => null }));
 vi.mock("../../../../lib/hooks/usePhotoLikes", () => ({
     usePhotoLikes: () => ({ liked: false, count: 0, pending: false, toggle: vi.fn(async () => ({ ok: true })) }),
@@ -105,7 +104,7 @@ describe("写真ページ: 1投稿に複数枚", () => {
 
     it("何枚目かを読み上げにも伝える（点は aria-hidden）", () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={withExtra} />);
-        expect(screen.getByTestId("photo-page-dots").getAttribute("aria-hidden")).toBe("true");
+        expect(screen.getByTestId("photo-page-dots").closest("[aria-hidden='true']")).not.toBeNull();
         expect(screen.getByText("3枚中 1枚目")).toBeTruthy();
     });
 

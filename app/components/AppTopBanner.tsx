@@ -111,7 +111,7 @@ export default function AppTopBanner() {
             }}
         >
             <div
-                className="mx-auto flex max-w-5xl items-center gap-2 pl-1 pr-4 transition-transform duration-300 ease-out motion-reduce:transition-none"
+                className="mx-auto flex max-w-[1184px] items-center gap-2 pl-1 pr-4 transition-transform duration-300 ease-out motion-reduce:transition-none"
                 style={{ height: APP_TOP_BANNER_HEIGHT, transform: entered ? "translateY(0)" : "translateY(-100%)" }}
             >
                 <button

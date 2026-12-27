@@ -58,7 +58,7 @@ export function deriveUploadKey(v: unknown): string {
  */
 export const MEDIA_FIELDS = [
     "key", "src", "srcOriginal", "srcAvif", "src256",
-    "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif",
+    "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "thumbMdAvif",
 ] as const;
 
 /**

@@ -98,7 +98,7 @@ export type Story = {
      */
     allowReplies?: boolean;
     /**
-     * 「アーカイブに自動保存」。立っていると24時間後に消えず、本人だけが
+     * 「アーカイブに残す」。立っていると24時間後に消えず、本人だけが
      * `/user/archive` で見られる。**本人にしか入っていない**（`getStories` が
      * 他人から落とす）。画面はこれで「残す」を出さない——残した写真と実体を
      * 共有するので、写真を消すとアーカイブごと消える（サーバーも 409 で断る）
@@ -242,7 +242,9 @@ export function groupStories(stories: Story[], ownUserId?: string | null): Story
  * 同じ文字を出す。**期限の時刻ではない**——ビューアの見出し（`timeSince`）と同じ元
  */
 export function storyDayLabel(createdAt: string, locale: "ja" | "en"): string {
-    return new Date(createdAt).toLocaleDateString(locale === "ja" ? "ja-JP" : "en-US");
+    const d = new Date(createdAt);
+    const year = d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" as const };
+    return d.toLocaleDateString(locale === "ja" ? "ja-JP" : "en-US", { ...year, month: locale === "ja" ? "long" : "short", day: "numeric" });
 }
 
 // 既読管理（localStorage）。期限切れ分は掃除する。

@@ -89,26 +89,26 @@ describe("検索窓の見た目と静的HTML", () => {
 });
 
 describe("絞り込み", () => {
-    it("打つたびに絞る（Enter 不要）。結果は既存の一覧の行（リンク・地域・丸い印）で、件数を出す", async () => {
+    it("打つたびに絞る（Enter 不要）。結果は共通の一覧の行（リンク・地域・写真 56）で、件数を出す", async () => {
         const { container } = render(<Page />);
         type("ギンザン");
-        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toBe("公開中の観光スポットのうち 1件が当たりました。"));
+        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toMatch(/^「.+」の観光スポットが 1か所見つかりました。$/));
         const results = screen.getByTestId("spots-search-results");
         const link = within(results).getByRole("link", { name: /銀山温泉/ });
         expect(link.getAttribute("href")).toBe("/spots/ginzan-onsen");
         expect(link.textContent).toContain("山形県 尾花沢市");
-        // 小さい版の写真が在る行は丸い印（img）、無い行はピン
+        // 小さい版の写真が在る行は写真（img）、無い行はピン
         expect(container.querySelector('img[src="/images/spots/thumb/ginzan-onsen.jpg"]')).not.toBeNull();
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(fetch).toHaveBeenCalledWith("/app/data/spot-search.json");
         type("ギンザンおんせん");
-        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toBe("公開中の観光スポットのうち 1件が当たりました。"));
+        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toMatch(/^「.+」の観光スポットが 1か所見つかりました。$/));
     });
 
     it("県名で当たったとき、県の一覧へのリンクも出す。結果がある間は静的な一覧を隠す（DOM には残す）", async () => {
         render(<Page />);
         type("山形");
-        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toBe("公開中の観光スポットのうち 3件が当たりました。"));
+        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toMatch(/^「.+」の観光スポットが 3か所見つかりました。$/));
         const areas = screen.getByTestId("spots-search-areas");
         expect(within(areas).getByRole("link", { name: /山形県/ }).getAttribute("href")).toBe("/spots/area/yamagata");
         const list = screen.getByTestId("spots-default-list");
@@ -116,13 +116,18 @@ describe("絞り込み", () => {
         expect(within(list).getByTestId("topic-sections")).toBeTruthy(); // 消えてはいない
     });
 
-    it("0件: 「見つかりません」と、県の一覧への導線（隠さない一覧）", async () => {
+    it("0件: 「見つかりませんでした」と「検索を消す」、県の一覧への導線（隠さない一覧）", async () => {
         render(<Page />);
         type("ぞぞぞぞ");
         await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toContain("見つかりません"));
         const list = screen.getByTestId("spots-default-list");
         expect(list.hasAttribute("hidden")).toBe(false);
         expect(within(list).getByRole("link", { name: /京都府/ }).getAttribute("href")).toBe("/spots/area/kyoto");
+        // 押すと欄の ✕ と同じ（ふだんの一覧へ戻り、打ち直せるよう欄にフォーカス）
+        fireEvent.click(within(screen.getByTestId("spots-search-empty")).getByRole("button", { name: "検索を消す" }));
+        expect(input().value).toBe("");
+        expect(document.activeElement).toBe(input());
+        expect(screen.queryByTestId("spots-search-empty")).toBeNull();
     });
 
     it("クリアすると、ふだんの一覧に戻る", async () => {
@@ -135,11 +140,46 @@ describe("絞り込み", () => {
         expect(screen.getByTestId("spots-default-list").hasAttribute("hidden")).toBe(false);
     });
 
-    it("索引が取れなかったら、その旨を言う（固まらない）", async () => {
-        vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
+    it("🔴 結果があるあいだ、PC に残る棚と出典は電話でだけ隠す。近道は隠す", async () => {
+        render(
+            <LocaleProvider>
+                <SpotAreaIndexClient areas={AREAS} total={5} draftCount={0} jumps={JUMPS} photos={{
+                    areaCovers: {}, countries: [], countryTotal: 0, credits: [{ key: "yamadera", name: "山寺", credit: { author: "A", license: "CC BY 4.0" } }],
+                    seasonal: { season: "winter", href: "/spots/season/winter", total: 1, spots: [{ slug: "yamadera", name: "山寺", region: "山形県", cover: { src: "/y.jpg", creditKey: "yamadera" } }] },
+                }} />
+            </LocaleProvider>,
+        );
+        const parts = ["spots-shelf-column", "spots-credits"].map((id) => screen.getByTestId(id));
+        const jump = screen.getByTestId("spots-jump-band").parentElement!;
+        for (const el of parts) expect(el.className).not.toContain("max-lg:hidden");
+        type("山形");
+        await waitFor(() => screen.getByTestId("spots-search-results"));
+        for (const el of parts) { expect(el.className).toContain("max-lg:hidden"); expect(el.hasAttribute("hidden")).toBe(false); }
+        expect(jump.hasAttribute("hidden")).toBe(true);
+    });
+
+    it("🔴 索引が取れなかったら、その旨を言い、一覧と地域の行は残す。「もう一度読み込む」で同じ語のまま取り直す", async () => {
+        let answer: (r: Response) => void = () => {};
+        const fetchMock = vi.fn(async () => new Response("", { status: 500 }));
+        vi.stubGlobal("fetch", fetchMock);
         render(<Page />);
         type("山形");
-        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toContain("準備ができませんでした"));
+        const band = await screen.findByTestId("spots-search-failed");
+        expect(screen.getByTestId("spots-search-status").textContent).toContain("準備ができませんでした");
+        expect(band.textContent).toContain("下の一覧は使えます");
+        expect(screen.getByTestId("spots-default-list").hasAttribute("hidden")).toBe(false);
+        expect(within(screen.getByTestId("spots-search-areas")).getByRole("link", { name: /山形県/ })).toBeTruthy();
+        fetchMock.mockImplementationOnce(() => new Promise<Response>((res) => { answer = res; }));
+        const retry = within(band).getByRole("button", { name: "もう一度読み込む" });
+        fireEvent.click(retry);
+        // 読み直している間も帯と一覧は出したまま、押せなくする（引っ込めると、また駄目だったときに画面が2回跳ねる）
+        await waitFor(() => expect(retry.getAttribute("aria-disabled")).toBe("true"));
+        expect(screen.getByTestId("spots-default-list").hasAttribute("hidden")).toBe(false);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        answer(new Response(JSON.stringify(ROWS), { status: 200 }));
+        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toBe("「山形」の観光スポットが 3か所見つかりました。"));
+        expect(screen.queryByTestId("spots-search-failed")).toBeNull();
+        expect(input().value).toBe("山形");
     });
 
     it("語が空のあいだは索引を取りに行かない（探さない人に130KBを配らない）", () => {
@@ -162,7 +202,7 @@ describe("日本語入力（IME）", () => {
         expect(fetch).not.toHaveBeenCalled();
         type("銀山");
         fireEvent.compositionEnd(input());
-        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toBe("公開中の観光スポットのうち 1件が当たりました。"));
+        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toMatch(/^「.+」の観光スポットが 1か所見つかりました。$/));
     });
 
     it("変換の確定の Enter ではキーボードを閉じない。ふつうの Enter では閉じる", () => {
@@ -191,7 +231,7 @@ describe("URL の ?q=", () => {
         window.history.replaceState(null, "", "/spots?q=%E5%B1%B1%E5%AF%BA");
         render(<Page />);
         await waitFor(() => expect(input().value).toBe("山寺"));
-        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toBe("公開中の観光スポットのうち 1件が当たりました。"));
+        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toMatch(/^「.+」の観光スポットが 1か所見つかりました。$/));
     });
 
     it("結果のリンクを押す直前に URL へ流す（250ms 待たずに離れても、戻ると復元される）", async () => {
@@ -222,29 +262,28 @@ describe("計測", () => {
 
 /**
  * **見づらさの直し**（2026-11-09・owner「見づらい」）。本番 390px の実測: 県のチップは高さ 34（押せる範囲 44）・地は黒との差 1.12:1・
- * 件数 12px・縁は白8%。県の札（高さ 48・名前 15 semibold・件数 13・縁 白14%）と、ページ内の近道の帯にした。
+ * 件数 12px・縁は白8%。写真の札とページ内の近道の帯にした。形は 2026-12-26 の板（名前と数は写真の下）。
  */
 describe("県の札とページ内の近道", () => {
     // 2026-11-10 案A（札 rymaruta/journey.photo-ios#516）: 県の一覧は写真の札。写真を渡さなければ「名前だけの札」
-    it("県の札は県の頁へのリンクで、名前 15px・件数 12px。写真の無い札は名前だけ（縁 白14%・件数は text-2）", () => {
+    it("県の札は県の頁へのリンクで、名前は明朝 17、数は「か所」。写真の無い札は枠の中に名前（縁 白14%・件数は text-2）", () => {
         render(<Page />);
         const tile = screen.getByRole("link", { name: /山形県/ });
         expect(tile.getAttribute("href")).toBe("/spots/area/yamagata");
         expect(tile.getAttribute("data-photo")).toBe("0");
         expect(tile.querySelector("img")).toBeNull();
-        expect(tile.className).toContain("aspect-square");
-        expect(tile.className).toContain("ring-line-strong");
-        const name = within(tile).getByText("山形県");
-        const count = within(tile).getByText("3");
-        expect(name.style.fontSize).toBe("15px");
-        expect(count.style.fontSize).toBe("12px");
-        expect(count.className).toContain("text-text-2");
+        const name = within(tile).getByText("山形県");   // 1回だけ（2回なら getByText が落ちる）
+        expect(name.className).toContain("text-lg");
+        expect(name.className).toContain("font-serif");
+        expect(name.parentElement!.className).toContain("aspect-square");
+        expect(name.parentElement!.className).toContain("ring-line-strong");
+        expect(within(tile).getByText("3か所").className).toContain("text-text-2");
     });
 
-    it("地方の見出しに、その地方の件数が出る", () => {
+    it("地方の見出しに、その地方の県の数と件数が出る", () => {
         render(<Page />);
-        expect(document.getElementById("spots-region-東北")!.textContent).toBe("東北3件");
-        expect(document.getElementById("spots-region-近畿")!.textContent).toBe("近畿2件");
+        expect(document.getElementById("spots-region-東北")!.textContent).toBe("東北1県3か所");
+        expect(document.getElementById("spots-region-近畿")!.textContent).toBe("近畿1府2か所");
     });
 
     it("近道の帯: 描いている地方と、渡された節だけが並び、行き先は同じページの見出し（死んだリンクが無い）", () => {
@@ -255,8 +294,8 @@ describe("県の札とページ内の近道", () => {
         // 地方の行き先は実在する見出し
         expect(document.getElementById("spots-region-東北")).not.toBeNull();
         expect(document.getElementById("spots-region-近畿")).not.toBeNull();
-        // 押せる範囲 44（CHIP_HIT: 上下 5px ずつ広げる）
-        for (const a of within(band).getAllByRole("link")) expect(a.className).toContain("before:-inset-y-[5px]");
+        // 押せる範囲 44（CHIP_HIT: 見た目 36 の上下を 4px ずつ広げる）
+        for (const a of within(band).getAllByRole("link")) expect(a.className).toContain("before:-inset-y-[4px]");
     });
 
     it("節が無ければ、その行き先は出さない。近道の帯は静的HTMLにも入っている", () => {
@@ -266,12 +305,13 @@ describe("県の札とページ内の近道", () => {
         expect(html).toContain('href="#spots-region-東北"');
     });
 
-    it("検索結果の「地域の一覧を見る」も同じ県の札", async () => {
+    it("検索結果の「地域の一覧を見る」は、県の名前と数の1行（高さ 56）", async () => {
         render(<Page />);
         type("山形");
         await waitFor(() => screen.getByTestId("spots-search-areas"));
         const tile = within(screen.getByTestId("spots-search-areas")).getByRole("link", { name: /山形県/ });
-        expect(tile.style.minHeight).toBe("48px");
+        expect(tile.className).toContain("min-h-[56px]");
+        expect(tile.textContent).toBe("山形県の観光スポット3か所");
     });
 });
 
@@ -283,7 +323,7 @@ describe("読み上げ欄・IME・フォーカス・ちらつき・計測", () =
         const before = screen.getByRole("status");
         expect(before.textContent).toBe("");
         type("ぎんざん");
-        await waitFor(() => expect(before.textContent).toBe("公開中の観光スポットのうち 2件が当たりました。".replace("2件", "1件")));
+        await waitFor(() => expect(before.textContent).toBe("「ぎんざん」の観光スポットが 1か所見つかりました。"));
         expect(screen.getByRole("status")).toBe(before);   // 作り直していない
         type("");
         await waitFor(() => expect(before.textContent).toBe(""));
@@ -294,7 +334,7 @@ describe("読み上げ欄・IME・フォーカス・ちらつき・計測", () =
         render(<Page />);
         fireEvent.compositionStart(input());            // 終わりが来ない
         fireEvent.input(input(), { target: { value: "山寺" }, isComposing: false });
-        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toContain("1件"));
+        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toContain("1か所"));
     });
 
     it("IME: 変換の途中で入力欄を離れたら、字に追いついて絞り込む", async () => {
@@ -303,7 +343,7 @@ describe("読み上げ欄・IME・フォーカス・ちらつき・計測", () =
         type("山寺");
         expect(screen.queryByTestId("spots-search-results")).toBeNull();
         fireEvent.blur(input());
-        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toContain("1件"));
+        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toContain("1か所"));
     });
 
     it("「さらに表示」を押したら、新しく出た最初の行にフォーカスが移る", async () => {
@@ -330,7 +370,7 @@ describe("読み上げ欄・IME・フォーカス・ちらつき・計測", () =
     it("復元された ?q= では spots_search を送らない（打ったときだけ）", async () => {
         window.history.replaceState(null, "", "/spots?q=%E5%B1%B1%E5%AF%BA");
         render(<Page />);
-        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toContain("1件"));
+        await waitFor(() => expect(screen.getByTestId("spots-search-status").textContent).toContain("1か所"));
         await new Promise((r) => setTimeout(r, 1800));
         expect(trackMock).not.toHaveBeenCalled();
     }, 8000);

@@ -1,5 +1,5 @@
 /**
- * ホームの写真の並び（iOS の `EditorialLayout`・板 01c と同じ規則）。
+ * 写真の並び（iOS の `EditorialLayout`・板 01c と同じ規則）。
  *
  * **大きく1枚 → 2枚 → 2枚** の繰り返し（5枚でひと回り）。写真の縦横比は使わない
  * ——位置で決まるリズムなので、読み込んでから高さが変わって画面が跳ねることがない。
@@ -41,7 +41,7 @@ export function editorialRows<T>(items: readonly T[]): EditorialRow<T>[] {
 
 /**
  * **大きく出す写真の番号**（並びの何番目か）。`editorialRows` の段を、写真1枚ごとの印に開いたもの。
- * 写真1枚ごとに `<li>` を作る並び（ホームの `HomeMosaic`・集約の頁の `GalleryGrid` の `editorial`）が使う。
+ * 写真1枚ごとに `<li>` を作る並び（ホームの `HomeMosaic`）が使う。
  * id で引かない——同じ写真が2回入ったときに両方とも大きく出て、2枚の段に穴が空く
  */
 export function editorialLargeIndexes<T>(items: readonly T[]): Set<number> {
@@ -55,7 +55,21 @@ export function editorialLargeIndexes<T>(items: readonly T[]): Set<number> {
 }
 
 /**
- * 写真に重ねる撮影地の短い名前（iOS の `HomeTileText.place`）。**最初の区切りまで**
+ * **写真を1枚で見せる枠の比**（幅 ÷ 高さ・2026-12-26 の板「切り抜かず全体」）。写真の比のまま、細長すぎる物だけ
+ * `min`〜`max` に収める（枠からはみ出す分は切らずに、枠の中へ全体を収めて出す）。高さを先に取るので、読み込んでも跳ねない。
+ * 大きさの分からない古い写真は 4:3 の枠に全体を収める
+ */
+export function photoFrameAspect(
+    photo: { width?: number; height?: number; aspectRatio?: number }, min = 0.8, max = 1.91,
+): { frame: number; exact: boolean } {
+    const raw = photo.aspectRatio ?? (photo.width && photo.height ? photo.width / photo.height : NaN);
+    if (!Number.isFinite(raw) || raw <= 0) return { frame: 4 / 3, exact: false };
+    const frame = Math.min(max, Math.max(min, raw));
+    return { frame, exact: frame === raw };
+}
+
+/**
+ * 写真の下に出す撮影地の短い名前（iOS の `HomeTileText.place`）。**最初の区切りまで**
  * （「パリ, フランス」→「パリ」）。無ければ空。
  */
 export function shortPlace(location: string | null | undefined): string {

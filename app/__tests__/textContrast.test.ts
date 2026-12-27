@@ -153,13 +153,10 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     ["app/components/accountFormStyles.ts", "text-[13px] text-white/70", "パスワード再設定への導線（パスワードを忘れた）"],
     ["app/components/accountFormStyles.ts", "leading-relaxed text-white/60", "ログイン・登録の欄の下の注記"],
     ["app/components/Footer.tsx", "© Journey Photo", "全ページに出る著作権表示"],
-    ["app/privacy/page.tsx", "最終更新日: {LAST_UPDATED}", "プライバシーポリシーの更新日"],
+    ["app/components/LegalParts.tsx", "最終更新日: {updated}", "規約とプライバシーポリシーの更新日"],
     // 子の <Link>（/70）を親と取り違えていたので、包む <p> を直接の目印にする
     // 2026-10-21: 案内の文は下に貼る「ログインしてコメント」の札になった（`text-text-2` を持つ）
-    ["app/components/CommentSection.tsx", '"Log in to comment" : "ログインしてコメント"', "コメントの案内（ログインしてコメント）", true],
-    // `app/map/page.tsx` はサーバー側の殻になった（台帳をクライアントに
-    // 載せないため）。文言を持つのは画面の方
-    ["app/map/MapPageClient.tsx", "GPS 付きの写真をアップロード", "地図が空のときの案内"],
+    ["app/components/CommentSection.tsx", '"Log in to comment" : "ログインしてコメントする"', "コメントの案内（ログインしてコメントする）", true],
     // 画面に出る文字が変数で、目印にできないもの。コードの断片を目印にする
     ["app/components/FilterBar.tsx", "showCount ? <span", "絞り込みのチップの件数"],
     ["app/components/CollectionPageClient.tsx", "{r.count}", "関連する集約ページの件数"],
@@ -176,25 +173,24 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     ["app/components/CommentSection.tsx", "{relativeTime(c.t, locale)}", "コメントの時刻"],
     ["app/components/CommentSection.tsx", "{c.name}", "コメントした人の名前"],
     ["app/components/HeaderNav.tsx", 'navLabels.account || "Account"', "メニューの見出し"],
-    ["app/components/GalleryModal/ModalKeyboardHelp.tsx", "下スワイプで閉じる", "拡大表示の操作の案内"],
-    ["app/NotFoundClient.tsx", ">404<", "404 の見出し"],
+    ["app/components/GalleryModal/ModalKeyboardHelp.tsx", "下へなぞると閉じます", "拡大表示の操作の案内"],
+    ["app/NotFoundClient.tsx", ">404<", "404 の見出し", true],
     ["app/components/MusicCard.tsx", "{label}{songs.length > 1", "BGM のラベル"],
-    ["app/components/DeleteConfirmModal.tsx", "text-[13px] mb-6", "削除確認の本文"],
-    ["app/components/DeleteAccountModal.tsx", "text-[13px] mb-5", "退会確認の本文"],
+    ["app/components/ConfirmSheet.tsx", "whitespace-pre-line", "確認の窓の本文（削除、保存せずに離れる）"],
+    ["app/components/DeleteAccountModal.tsx", "You can't undo this.", "削除の確認の、元に戻せないという文"],
     // プロフィール（実ブラウザで「年表」タブが 3.66:1 だったのを実測）
     // 選んでいないタブの色は定数（2026-10-15・選んでいる側は真鍮になった）。ホームと投稿／年表、
     // 本人の札の並びのリンク（行きたい場所／保存）が使う
     ["app/components/tabStyles.ts", "export const TAB_OFF", "非選択のタブ（ホーム・投稿／年表・行きたい場所／保存）"],
-    ["app/users/UserProfileClient.tsx", "うち非公開", "本人にだけ出る非公開の枚数"],
+    ["app/users/UserProfileClient.tsx", "profile-private-note", "本人にだけ出る非公開の枚数"],
     // 投稿タブと年表タブの2か所に同じものがある（両方見る）
     // **子で上書きされたら気づけない**ので、文字そのものの行も見る
     ["app/users/UserProfileClient.tsx", "No photos yet", "写真が0枚のときの案内（文字）", true],
     // 訪問者が届くのに残っていた分（レビュー指摘）
     ["app/users/UserProfileClient.tsx", "musicServiceLabel(songEmbed.service)", "BGM の配信元（Spotify など）"],
-    ["app/users/UserProfileClient.tsx", "Scan to open this profile", "QR の説明（白いカードの上）"],
+    ["app/users/ProfileQrSheet.tsx", "Scan to open this profile", "QR の説明"],
     ["app/users/search/UserSearchClient.tsx", "@{u.username}", "利用者検索の @名"],
     ["app/users/search/UserSearchClient.tsx", "{u.bio}", "利用者検索の自己紹介"],
-    ["app/components/stories/StoriesBar.tsx", "text-[12px] text-white/50 px-1 pb-1", "ストーリーの読み込み失敗"],
 ];
 
 /**
@@ -350,16 +346,16 @@ describe("見張りの下地が、実際の下地と同じ色", () => {
  * 明るい塗りのまま）。`bg-white` を見ていなかったので、撮影スポット一覧の
  * 選んだテーマの件数が白地に白のまま通っていた。
  *
- * **`CHIP_ON`（`app/components/chipStyles.ts`・中身は `bg-primary`）も塗りとして見る。**
+ * **`CHIP_ON`（`app/components/chipStyles.ts`・中身は真鍮の `bg-accent`）も塗りとして見る。**
  * チップの色を定数に移したら、行に `bg-primary` の綴りが無くなり、この検査が
  * 絞り込みとスポット一覧のチップを黙って見なくなった（件数の下限は満たすので空振りにもならない）。
  */
 describe("app 全体: 明るい塗りに白い文字を載せない", () => {
-    it("CHIP_ON は明るい塗り（bg-primary）のまま——変えたら上の走査の見方も変える", async () => {
+    it("CHIP_ON は明るい塗り（bg-accent）のまま——変えたら上の走査の見方も変える", async () => {
         const { CHIP_ON } = await import("../components/chipStyles");
-        expect(CHIP_ON.split(/\s+/)).toContain("bg-primary");
+        expect(CHIP_ON.split(/\s+/)).toContain("bg-accent");
         // 定数の中身は .tsx の走査に入らないので、ここで墨であることを見る
-        expect(CHIP_ON).not.toMatch(/(^|\s|:)text-white/);   // hover:・focus-visible: の白も（白い地に白）
+        expect(CHIP_ON).not.toMatch(/(^|\s|:)text-white/);   // hover:・focus-visible: の白も（明るい地に白）
     });
 
     it("bg-accent-fill / bg-primary / bg-white の行に text-white が無い", async () => {
@@ -438,10 +434,6 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
         // 純粋な装飾のアイコン（WCAG 1.4.11 の対象外。比率は参考）
         ["app/components/MiniPlayer.tsx", 'MusicalNoteIcon className="w-4 h-4 text-white/30"', "アートワークが無いときの絵（2.46:1）"],
         ["app/components/MusicCard.tsx", 'MusicalNoteIcon className="w-6 h-6 text-white/30"', "同上（2.46:1）"],
-        ["app/user/drafts/page.tsx", 'PhotoIcon className="w-12 h-12 mx-auto mb-3 text-white/20"', "空のときの絵（1.66:1）"],
-        ["app/user/profile/page.tsx", 'UserCircleIcon className="w-10 h-10 text-white/30"', "アバターが無いときの絵（2.46:1）"],
-        ["app/user/profile/page.tsx", 'MagnifyingGlassIcon className="w-4 h-4 text-white/30 absolute', "入力欄の中の絵（2.46:1）"],
-        ["app/user/upload/page.tsx", 'PhotoIcon className="w-10 h-10 text-white/40 mb-2"', "選ぶ前の絵（3.66:1）"],
         ["app/components/Thumb.tsx", '<svg className="w-8 h-8 text-white/40"', "画像を読めなかったときの絵（3.66:1）"],
         ["app/components/UserAvatar.tsx", "${iconClassName} text-white/40", "アバターが無いときの既定の絵（3.66:1）"],
         ["app/components/FilterBar.tsx", '"!text-white/70 animate-pulse" : ""', "入力欄の中の絵（3.01:1）"],
@@ -450,12 +442,8 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
         // ——シャッフル・リピートは「切」の状態で、隣の送りボタン（/60）と
         // 見分けが付かなくなっていた（実際に一度上げてしまい、戻した）
         ["app/components/AddToHomeScreenHint.tsx", '"-m-1 p-1 text-white/40 hover:text-white/70"', "閉じる（3.66:1）"],
-        ["app/components/CommentSection.tsx", "p-1 text-white/40 hover:text-danger", "コメントを削除（3.66:1）"],
         ["app/components/MiniPlayer.tsx", '"text-accent" : "text-white/40', "シャッフル・リピートの「切」（3.66:1）"],
         ["app/components/MiniPlayer.tsx", '"閉じる"} className={`p-1.5 text-white/40', "閉じる（3.66:1）"],
-        ["app/photo/[id]/PhotoPageClient.tsx", '"p-1.5 text-white/40 hover:text-white/70 active:scale-95', "MV を外す（3.66:1）"],
-        ["app/user/profile/page.tsx", '"px-1.5 py-1 text-white/40 hover:text-danger', "曲を削除（3.66:1）"],
-        ["app/users/UserProfileClient.tsx", "bg-black/0 text-white/0", "hover で初めて出る覆い（既定は完全に透明）"],
         // 地図のポップアップ（白地の `text-gray-600`）はもう無い。
         // 写真の中身は黒地のボトムシート（`app/map/MapPhotoSheet.tsx`）が
         // 描くので、この走査の前提（黒地）にそのまま乗る

@@ -2,56 +2,53 @@
 
 import React from "react";
 import Link from "next/link";
+import { EnvelopeIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { ROUTES } from "../../lib/routes";
 import { siteConfig } from "../../lib/utils/seo";
+import { EmptyState, STATE_ACTION_CLASS, STATE_LAYOUT, StateMark, StateMessage, StateTitle } from "./StateViews";
+
+/** 何の画面で出しているか。題だけが変わる */
+export type MemberOnlyKind = "post" | "edit" | "album";
+const TITLE: Record<MemberOnlyKind, { ja: string; en: string }> = {
+    post: { ja: "まだ投稿できる状態に\nなっていません", en: "This account can't post yet" },
+    edit: { ja: "まだ編集できる状態に\nなっていません", en: "This account can't edit photos yet" },
+    album: { ja: "まだアルバムを使える状態に\nなっていません", en: "This account can't use albums yet" },
+};
 
 /**
- * ログイン済みなのに投稿の権限が無い人に出す。
+ * ログイン済みなのに投稿の権限が無い人に出す（板 Upload_post_sp_noperm）。
  *
- * 以前はここでログイン画面へ送り返していたが、`/login` はログイン済みだと
- * 元のページへ押し返すので**無限に往復**していた。直す手段は本人には
- * 無いので、せめて何が起きているかと、行き先を出す。
+ * ログイン画面へは送り返さない——`/login` はログイン済みだと元のページへ押し返すので、**無限に往復**する。
+ * 直す手段は連絡しか無いので、それを主のボタンにする。**宛先が未設定のときは出さない**
+ * （プライバシーポリシーも同じ環境変数を見ていて「準備中です」と出す＝行き止まりが増えるだけ）
  */
-export default function MemberOnlyNotice({ locale = "ja" }: { locale?: string }) {
+export default function MemberOnlyNotice({ locale = "ja", kind = "post" }: { locale?: string; kind?: MemberOnlyKind }) {
     const en = locale === "en";
+    const mail = siteConfig.contactEmail;
+    const title = TITLE[kind][en ? "en" : "ja"];
+    const message = en
+        ? `Sign-up sometimes doesn't finish setting up the account.\nSigning in again won't fix it.\n${mail ? "Get in touch and we'll set it up for you." : "The site owner has to set it up."}`
+        : `登録の最後の処理が終わらなかったときに起きます。\nログインし直しても直りません。\n${mail ? "ご連絡いただければ、こちらで設定します。" : "運営側での設定が必要です。"}`;
+    const home = en ? "Back to home" : "ホームに戻る";
     return (
-        <main className="p-6 min-h-screen text-white bg-bg max-w-3xl mx-auto w-full flex items-center justify-center">
-            <div className="text-center space-y-4">
-                <p className="text-sm text-white/80">
-                    {en
-                        ? "This account can't post yet."
-                        : "このアカウントにはまだ投稿の権限が付いていません。"}
-                </p>
-                <p className="text-xs text-white/50 leading-relaxed">
-                    {en
-                        ? (siteConfig.contactEmail
-                            ? "Sign-up sometimes doesn't finish setting up the account. Signing in again won't fix it — please get in touch and we'll set it up."
-                            : "Sign-up sometimes doesn't finish setting up the account. Signing in again won't fix it; the site owner has to set it up.")
-                        : (siteConfig.contactEmail
-                            ? "登録の最後の処理が完了しなかったときに起きます。ログインし直しても直りません。お手数ですが、ご連絡いただければこちらで設定します。"
-                            : "登録の最後の処理が完了しなかったときに起きます。ログインし直しても直りません。運営側での設定が必要です。")}
-                </p>
-                {/* **「ご連絡ください」と書いておきながら連絡先が無かった。**
-                    この画面に落ちた人はアップロード・下書き・編集・アルバムが
-                    全部開けず、直す手段は連絡しかないのに、出口は
-                    「ギャラリーに戻る」だけだった。
-                    **宛先が未設定のときはプライバシーポリシーへ送らない**
-                    ——あちらも同じ環境変数を見ていて「準備中です」と出す＝
-                    1ホップの行き止まりが2ホップになるだけ（一度そうしていた）。 */}
-                <div className="flex flex-col items-center gap-3">
-                    {siteConfig.contactEmail && (
-                        <a
-                            href={`mailto:${siteConfig.contactEmail}`}
-                            className="inline-block text-sm text-white/80 underline hover:text-white"
-                        >
-                            {en ? "Contact us" : "問い合わせる"}
-                        </a>
-                    )}
-                    <Link href={ROUTES.HOME} className="inline-block text-sm text-white/60 underline hover:text-white">
-                        {en ? "Back to home" : "ホームへ"}
+        <main className="min-h-screen bg-bg text-white pt-10 lg:pt-16">
+            {mail ? (
+                <div className={STATE_LAYOUT}>
+                    <StateMark icon={LockClosedIcon} tone="accent" />
+                    <StateTitle text={title} level={1} />
+                    <StateMessage>{message}</StateMessage>
+                    <a href={`mailto:${mail}`} className={`mt-2 gap-2 ${STATE_ACTION_CLASS}`}>
+                        <EnvelopeIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
+                        {en ? "Contact us" : "問い合わせる"}
+                    </a>
+                    <Link href={ROUTES.HOME} prefetch={false}
+                          className="inline-flex items-center justify-center min-h-[44px] px-4 text-[15px] font-semibold text-accent hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-full">
+                        {home}
                     </Link>
                 </div>
-            </div>
+            ) : (
+                <EmptyState icon={LockClosedIcon} title={title} headingLevel={1} message={message} action={{ label: home, href: ROUTES.HOME }} />
+            )}
         </main>
     );
 }

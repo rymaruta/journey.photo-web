@@ -44,6 +44,9 @@ export function takeCameBack(at: string = here()): boolean {
     }
 }
 
+/** `takeCameBack` と同じ見分けを、**使い切らずに**見る（同じ頁に何個もある部品用）。頁の中の移動だけ */
+export function peekCameBack(at: string = here()): boolean { return poppedTo === at; }
+
 /** その頁を離れるとき。頁の中の `#` への移動でも `popstate` は来るので、残っていれば消す */
 export function forgetCameBack(at: string): void {
     if (poppedTo === at) poppedTo = null;

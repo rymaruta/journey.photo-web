@@ -103,12 +103,12 @@ function jpgNames(): Set<string> {
 }
 
 /**
- * 撮影スポットの写真の小さい版（`images/spots/thumb/<名前>.jpg`・2026-10-08）は**元の写真から作るもの**で、
+ * 撮影スポットの写真の小さい版（`images/spots/thumb/<名前>.jpg`・2026-10-08）と札用の版（`card/`・2026-12-26）は**元の写真から作るもの**で、
  * 元を消すと本番のビルドが一緒に消す（`scripts/spot-thumbs.mjs`）。写真を消した PR がサムネを
  * 消し忘れても、ここで本番の反映（Run tests）を止めない。元の写真はこれまでどおり見る
  */
 function isDerivedThumb(file: string): boolean {
-    return /^images\/spots\/thumb\/[^/]+\.jpg$/.test(file);
+    return /^images\/spots\/(thumb\/[^/]+\.jpg|card\/[^/]+\.avif)$/.test(file);
 }
 
 /**

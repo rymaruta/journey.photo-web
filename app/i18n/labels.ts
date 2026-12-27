@@ -42,7 +42,11 @@ export type Labels = {
         clearTags: string;
     };
     search: {
+        /** 欄の見本の字（390 幅で切れない長さ） */
         placeholder: string;
+        /** 欄の読み上げの名前 */
+        fieldName: string;
+        /** 欄の ✕ の読み上げの名前 */
         clear: string;
         /**
          * `/search` の `<h1>`。
@@ -57,7 +61,6 @@ export type Labels = {
     };
     gallery?: {
         emptyMessage?: string;
-        resultsCount?: string;
     };
     navigation?: {
         works?: string;
@@ -112,14 +115,13 @@ const enLabels: Labels = {
     },
     sort: {
         label: "Sort",
-        options: { new: "Newest", old: "Oldest", popular: "Popular" },
+        options: { new: "Newest", old: "Oldest", popular: "Most liked" },
     },
     tags: { title: "Tags" },
-    actions: { clearTags: "Clear" },
-    search: { placeholder: "Search photos", clear: "Clear", heading: "Find photos" },
+    actions: { clearTags: "Clear tags" },
+    search: { placeholder: "Places, photo spots or tags", fieldName: "Search photos and photo spots", clear: "Clear search", heading: "Find photos" },
     gallery: {
         emptyMessage: "No photos found.",
-        resultsCount: "Results",
     },
     navigation: {
         works: "Works",
@@ -174,15 +176,14 @@ export const ja: Labels = {
         },
     },
     sort: {
-        label: "並び替え",
-        options: { new: "新しい順", old: "古い順", popular: "人気順" },
+        label: "並べ替え",
+        options: { new: "新しい順", old: "古い順", popular: "いいねの多い順" },
     },
     tags: { title: "タグ" },
-    actions: { clearTags: "選択を解除" },
-    search: { placeholder: "写真を検索（タイトル、説明、タグなど）", clear: "クリア", heading: "写真を探す" },
+    actions: { clearTags: "タグを外す" },
+    search: { placeholder: "撮影地、観光スポット、タグで探す", fieldName: "写真と観光スポットを検索", clear: "検索を消す", heading: "写真を探す" },
     gallery: {
         emptyMessage: "該当する写真がありません。",
-        resultsCount: "結果",
     },
     navigation: {
         works: "作品",

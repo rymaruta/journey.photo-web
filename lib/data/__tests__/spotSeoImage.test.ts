@@ -308,7 +308,7 @@ describe("実データ（2026-10-22）", () => {
         const cover = client.props!.spot!.coverImage!;
         expect(cover.src).toBe(`/images/spots/${hit.slug}.jpg`);
         expect(cover.src).not.toBe(SPOT_IMAGES[hit.slug].large!.src);
-        const { container } = render(createElement(SpotHero, { spot: hit, region: "", cover, showCoverCredit: true, samples: [], isJa: true }));
+        const { container } = render(createElement(SpotHero, { spot: hit, cover, showCoverCredit: true, samples: [], isJa: true }));
         const first = container.querySelector("img")!;
         expect(first.getAttribute("src")).toBe(cover.src);
         expect(first.getAttribute("fetchpriority")).toBe("high");

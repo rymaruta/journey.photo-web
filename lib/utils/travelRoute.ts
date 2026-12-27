@@ -265,14 +265,17 @@ export const TRAVEL_WORDS = {
 } as const;
 
 /**
- * 国の並びの区切り。**owner が 2026-10-24 に選んだ「/」**（「フランス/スペイン/イギリス」・iOS の `TravelRoute.countriesSeparator`）。
- * 前後に空きを入れない。英語も同じ「/」。2026-12-02 に Web だけ「、」にしていたのを戻した（アプリの `WebWordingAlignmentTests`）
+ * 国の名前の並び（人の頁の旅の記録）。3つまで、あとは「ほかN」。台湾や香港などの地域も数えるので「か国」は付けない。
+ * 画面は余白で分けて並べる（`SpacedParts`・2026-12-26 の板。以前は斜線でつないでいた）
  */
-export const COUNTRIES_SEPARATOR = "/";
-
-/** 名前の並びを1行に。3つまで、あとは「 ほかN」（台湾や香港などの地域も数えるので「か国」は付けない・iOS の `TravelRoute.countriesLine` と同じ字） */
-export function countriesLine(names: ReadonlyArray<string>, isJa = true, limit = 3): string {
-    if (names.length <= limit) return names.join(COUNTRIES_SEPARATOR);
+export function countryParts(names: ReadonlyArray<string>, isJa = true, limit = 3): string[] {
     const rest = names.length - limit;
-    return names.slice(0, limit).join(COUNTRIES_SEPARATOR) + (isJa ? ` ほか${rest}` : ` +${rest}`);
+    return [...names.slice(0, limit), ...(rest > 0 ? [isJa ? `ほか${rest}` : `+${rest}`] : [])];
+}
+
+/** 国の名前を1文に（自分の頁の旅の記録）。2つまで、あとは「 ほか2の国と地域」 */
+export function countriesText(names: ReadonlyArray<string>, isJa = true, limit = 2): string {
+    const rest = names.length - limit;
+    const head = names.slice(0, limit).join(isJa ? "、" : ", ");
+    return rest > 0 ? head + (isJa ? ` ほか${rest}の国と地域` : ` +${rest} more`) : head;
 }

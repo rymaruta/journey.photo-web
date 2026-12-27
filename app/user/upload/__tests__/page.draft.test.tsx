@@ -72,6 +72,9 @@ function savedBody(): Record<string, unknown> | null {
     return call ? JSON.parse((call[1] as { body: string }).body) : null;
 }
 
+/** 「書きかけを戻しました（1枚）。」の帯が出ているか */
+const restored = () => !!screen.queryByText(/書きかけを戻しました/);
+
 beforeEach(() => {
     q.search = "";
     auth.loading = false;
@@ -120,7 +123,7 @@ describe("アップロード画面: 書きかけの控え", () => {
         const { container } = render(<UploadPage />);
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "IMG_0001.jpg", { type: "image/jpeg" }));
-        await userEvent.type(screen.getByPlaceholderText("タグ（カンマ区切り）"), "桜");
+        await userEvent.type(screen.getByLabelText("タグ（30個まで）"), "桜");
         hide();
         await waitFor(() => expect(draft.save).toHaveBeenCalled());
         const saved = draft.save.mock.calls.at(-1)![0] as { items: { file: File }[]; tags: string };
@@ -133,7 +136,7 @@ describe("アップロード画面: 書きかけの控え", () => {
         const { container } = render(<UploadPage />);
         await ready();
         await ownDraft(container);
-        await userEvent.click(screen.getByRole("button", { name: "表示中の写真を外す" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         draft.clear.mockClear(); draft.save.mockClear();
         hide();
         await waitFor(() => expect(draft.clear).toHaveBeenCalled());
@@ -155,8 +158,8 @@ describe("アップロード画面: 書きかけの控え", () => {
             items: [{ file: new File(["x"], "IMG_0002.jpg", { type: "image/jpeg" }), title: "夕焼け", description: "", location: "" }],
         });
         render(<UploadPage />);
-        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(true));
-        expect((screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement).value).toBe("海");
+        await waitFor(() => expect(restored()).toBe(true));
+        expect((screen.getByLabelText("タグ（30個まで）") as HTMLInputElement).value).toBe("海");
         expect(screen.getByDisplayValue("夕焼け")).toBeTruthy();
     });
 
@@ -187,7 +190,7 @@ describe("アップロード画面: 書きかけの控え", () => {
             items: [{ file: new File(["x"], "IMG_0005.jpg", { type: "image/jpeg" }), title: "", description: "", location: "" }],
         });
         render(<UploadPage />);
-        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(true));
+        await waitFor(() => expect(restored()).toBe(true));
         expect(screen.getByRole("radio", { name: /全体に公開/ })).toBeChecked();
     });
 
@@ -223,7 +226,7 @@ describe("アップロード画面: 書きかけの控え", () => {
         const { unmount, container } = render(<UploadPage />);
         await ready();
         await ownDraft(container);
-        await userEvent.click(screen.getByRole("button", { name: "表示中の写真を外す" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         draft.clear.mockClear();
         unmount();
         await waitFor(() => expect(draft.clear, "写真が無いまま離れたのに、古い控えが残る").toHaveBeenCalled());
@@ -404,8 +407,8 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         q.search = `tag=${encodeURIComponent(theme)}`;
         draft.read.mockResolvedValue(sample());
         render(<UploadPage />);
-        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(true));
-        const tags = (screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement).value;
+        await waitFor(() => expect(restored()).toBe(true));
+        const tags = (screen.getByLabelText("タグ（30個まで）") as HTMLInputElement).value;
         const list = tags.split(/[,、]/).map((t) => t.trim()).filter(Boolean);
         expect(list, "控えを戻したらお題のタグが消えた").toContain(theme);
         expect(list, "控えのタグも残す").toContain("海");
@@ -417,7 +420,7 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         draft.read.mockResolvedValue(sample());
         const { container } = render(<UploadPage />);
         await ready();
-        expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました")), "アルバムの画面に書きかけを戻した").toBe(false);
+        expect(restored(), "アルバムの画面に書きかけを戻した").toBe(false);
         expect(screen.queryByDisplayValue("前に書いた題")).toBeNull();
         // この画面で選んで隠れても、控え（普通の画面の書きかけ）を上書きしない
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
@@ -436,7 +439,7 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         draft.read.mockResolvedValue(sample());
         const { container } = render(<UploadPage />);
         await ready();
-        expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(false);
+        expect(restored()).toBe(false);
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "insp.jpg", { type: "image/jpeg" }));
         await hide();
@@ -453,7 +456,7 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         await ready();
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "dated.jpg", { type: "image/jpeg" }));
-        const btn = await screen.findByRole("button", { name: "下書き保存" });
+        const btn = await screen.findByRole("button", { name: "下書きに保存する" });
         expect(btn, "撮影日を読む前に押せる").toBeDisabled();
         await act(async () => { finish({ dateTimeOriginal: "2025-10-12T06:31:00" }); });
         await waitFor(() => expect(btn).not.toBeDisabled());
@@ -467,8 +470,8 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
     it("🔴 控えを戻したあと、下書き保存が押せる", async () => {
         draft.read.mockResolvedValue(sample());
         render(<UploadPage />);
-        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました"))).toBe(true));
-        await waitFor(() => expect(screen.getByRole("button", { name: "下書き保存" })).not.toBeDisabled());
+        await waitFor(() => expect(restored()).toBe(true));
+        await waitFor(() => expect(screen.getByRole("button", { name: "下書きに保存する" })).not.toBeDisabled());
     });
 
     // 35acd704 のレビュー: アルバムの画面で控えを一切書かないと、iOS がページを捨てたときに
@@ -485,14 +488,14 @@ describe("アップロード画面: 書きかけの控え（2026-12-10 点検）
         mockShowToast.mockReset();
         draft.read.mockResolvedValue({ ...sample(), albumId: "a1" });
         render(<UploadPage />);
-        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました")), "同じアルバムの画面に戻さない").toBe(true));
+        await waitFor(() => expect(restored(), "同じアルバムの画面に戻さない").toBe(true));
     });
 
     it("🔴 アルバムで書いた控えは普通の画面に戻さず、普通の画面は自分の置き場に書く", async () => {
         draft.read.mockResolvedValue({ ...sample(), albumId: "a1" });
         const { container } = render(<UploadPage />);
         await ready();
-        expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("書きかけを戻しました")), "アルバムの写真を普通の画面に戻した").toBe(false);
+        expect(restored(), "アルバムの写真を普通の画面に戻した").toBe(false);
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "plain.jpg", { type: "image/jpeg" }));
         await hide();

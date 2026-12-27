@@ -6,10 +6,10 @@ import type { StoryGroup } from "@/lib/stories";
 /**
  * ストーリーとそこから作った写真の関係（2026-11-11 判断・owner「関係を明確にして」）。
  *
- *   - 写真にしたストーリーには「写真にしました ›」の札（押すとその写真へ）
- *   - 消す確認は「写真も一緒に消す」「ストーリーだけ消す」の2つ（既定の選び方は無し）。
+ *   - 写真にしたストーリーには「写真にしました。」と「写真を編集する」（押すとその写真へ）
+ *   - 消す確認は「写真も一緒に削除する」「ストーリーだけ削除する」の2つ（塗りは「ストーリーだけ」）。
  *     写真のいいね・コメントがあれば数を添える
- *   - 写真にしていなければ今までどおり「削除」1つ
+ *   - 写真にしていなければ「削除する」1つ
  */
 
 const mockPublicFetch = vi.hoisted(() => vi.fn());
@@ -35,7 +35,7 @@ const view = (groups: StoryGroup[], onDelete = vi.fn().mockResolvedValue(true)) 
 };
 const openDelete = async () => {
     fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-    fireEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "ストーリーを削除する" }));
 };
 
 beforeEach(() => {
@@ -43,40 +43,43 @@ beforeEach(() => {
 });
 
 describe("写真にしたストーリー: 関係の札", () => {
-    it("「写真にしました ›」を出し、押すとその写真（編集の画面）へ", () => {
+    // 札は、印の付いた文と「写真を編集する」のボタンに分けた（2026-12-27 の板）
+    it("「写真にしました。」を出し、「写真を編集する」でその写真へ", () => {
         view(own({ keptAs: "p-9" }));
-        const link = screen.getByText("写真にしました").closest("a");
-        expect(link?.getAttribute("href")).toBe("/user/edit?id=p-9");
+        expect(screen.getByText("写真にしました。")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "写真を編集する" }).getAttribute("href")).toBe("/user/edit?id=p-9");
     });
 
     it("写真にしていなければ札は出ない", () => {
         view(own());
-        expect(screen.queryByText("写真にしました")).toBeNull();
+        expect(screen.queryByText(/写真にしました/)).toBeNull();
     });
 });
 
 describe("写真にしたストーリー: 消す確認", () => {
-    it("2つの選び方を出す（危険の色は写真も消える側）", async () => {
+    it("2つの選び方を出す（塗りは「ストーリーだけ」。写真まで消える側は線にして、間違えて押しにくくする）", async () => {
         view(own({ keptAs: "p-9" }));
         await openDelete();
-        const both = await screen.findByRole("button", { name: "写真も一緒に消す" });
-        const only = screen.getByRole("button", { name: "ストーリーだけ消す" });
+        const both = await screen.findByRole("button", { name: "写真も一緒に削除する" });
+        const only = screen.getByRole("button", { name: "ストーリーだけ削除する" });
+        // 2026-12-27 の板で逆にした。取り返しのつかない方を、いちばん目立つボタンにしない
+        expect(only.className).toContain("bg-danger-fill");
+        expect(both.className, "写真まで消える側を塗りにしている").not.toContain("bg-danger-fill");
         expect(both.className).toContain("danger");
-        expect(only.className, "ストーリーだけ消す側を危険の色にしている").not.toContain("danger");
-        expect(screen.queryByRole("button", { name: "削除" }), "1つだけの「削除」が残っている").toBeNull();
+        expect(screen.queryByRole("button", { name: "削除する" }), "1つだけの「削除する」が残っている").toBeNull();
     });
 
-    it("「写真も一緒に消す」は写真の id を渡す", async () => {
+    it("「写真も一緒に削除する」は写真の id を渡す", async () => {
         const onDelete = view(own({ keptAs: "p-9" }));
         await openDelete();
-        fireEvent.click(await screen.findByRole("button", { name: "写真も一緒に消す" }));
+        fireEvent.click(await screen.findByRole("button", { name: "写真も一緒に削除する" }));
         await waitFor(() => expect(onDelete).toHaveBeenCalledWith("s1", "p-9"));
     });
 
-    it("「ストーリーだけ消す」は写真の id を渡さない", async () => {
+    it("「ストーリーだけ削除する」は写真の id を渡さない", async () => {
         const onDelete = view(own({ keptAs: "p-9" }));
         await openDelete();
-        fireEvent.click(await screen.findByRole("button", { name: "ストーリーだけ消す" }));
+        fireEvent.click(await screen.findByRole("button", { name: "ストーリーだけ削除する" }));
         await waitFor(() => expect(onDelete).toHaveBeenCalledWith("s1"));
     });
 
@@ -87,33 +90,33 @@ describe("写真にしたストーリー: 消す確認", () => {
         expect(await screen.findByText(/いいね 3、コメント 2 も消えます/)).toBeTruthy();
     });
 
-    it("写真にしていなければ今までどおり「削除」1つ", async () => {
+    it("写真にしていなければ「削除する」1つ", async () => {
         view(own());
         await openDelete();
-        expect(await screen.findByRole("button", { name: "削除" })).toBeTruthy();
-        expect(screen.queryByRole("button", { name: "写真も一緒に消す" })).toBeNull();
+        expect(await screen.findByRole("button", { name: "削除する" })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "写真も一緒に削除する" })).toBeNull();
     });
 });
 
 describe("期限が切れた1本には「残す」を出さない（サーバーは期限切れを 404 で断る）", () => {
     it("棚から開いた（archivedAt）1本には出さない", () => {
         view(own({ archive: true, archivedAt: "2026-11-10T10:00:00Z", expiresAt: "2026-11-10T10:00:00Z" }));
-        expect(screen.queryByLabelText("写真として残す"), "押すと必ず 404 になるボタンを出している").toBeNull();
+        expect(screen.queryByRole("button", { name: "写真として残す" }), "押すと必ず 404 になるボタンを出している").toBeNull();
     });
 
     it("期限の時刻を過ぎた1本にも出さない", () => {
         view(own({ expiresAt: "2020-01-01T00:00:00Z" }));
-        expect(screen.queryByLabelText("写真として残す")).toBeNull();
+        expect(screen.queryByRole("button", { name: "写真として残す" })).toBeNull();
     });
 
     it("期限が切れていても、写真にしてあれば札は出す", () => {
         view(own({ archivedAt: "2026-11-10T10:00:00Z", keptAs: "p-9" }));
-        expect(screen.getByText("写真にしました")).toBeTruthy();
+        expect(screen.getByText("写真にしました。")).toBeTruthy();
     });
 
     it("生きている1本には出す", () => {
         view(own());
-        expect(screen.getByLabelText("写真として残す")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "写真として残す" })).toBeTruthy();
     });
 
     it("判定: 棚の印・期限（同時刻は切れている）", () => {

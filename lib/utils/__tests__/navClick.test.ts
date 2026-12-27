@@ -19,7 +19,7 @@ describe("nav_click の仕様", () => {
     it("app_store_click の placement に spot_detail がある（既存の値も残る）", () => {
         // spot_open_app は観光スポットの頁の「アプリで開く」（2026-11-18・札 journey.photo-ios#545。2026-11-29 からアプリの札）
         // top_banner・header は iPhone の上の帯とヘッダーの「アプリ」（2026-11-20・札 journey.photo-ios#666）
-        expect([...APP_STORE_PLACEMENTS]).toEqual(["footer", "banner", "article", "home", "spot_detail", "spot_open_app", "top_banner", "header", "top_banner_open", "header_open"]);
+        expect([...APP_STORE_PLACEMENTS]).toEqual(["footer", "banner", "article", "home", "spot_detail", "spot_open_app", "top_banner", "header", "top_banner_open", "header_open", "help"]);
         expect(sanitizeParams("app_store_click", { placement: "spot_detail" })).toEqual({ placement: "spot_detail" });
     });
 
@@ -90,9 +90,10 @@ describe("入口の文言の禁止語", () => {
 // 2026-11-10 札 #515: 本文に自分のアプリの札がある頁（フッターの札を出さない頁）
 describe("pageHasOwnAppCard", () => {
     // 2026-12-02（札 journey.photo-ios#796）: ホームは本文の札をやめた
-    it("観光スポット詳細・教科書の章だけ（一覧との一致は ownAppCardPages.test.ts）", () => {
-        for (const p of ["/spots/goryokaku", "/spots/goryokaku/", "/learn/autumn-leaves"]) expect(pageHasOwnAppCard(p), p).toBe(true);
-        for (const p of ["/", "/spots", "/spots/sakura", "/spots/area/hokkaido", "/search", "/learn", "/learn/camera-basics", "/terms", "", null, undefined]) {
+    // 教科書の章も本文の札をやめ、足もとの1枚にした（2026-12-27）
+    it("観光スポット詳細だけ（一覧との一致は ownAppCardPages.test.ts）", () => {
+        for (const p of ["/spots/goryokaku", "/spots/goryokaku/"]) expect(pageHasOwnAppCard(p), p).toBe(true);
+        for (const p of ["/", "/spots", "/spots/sakura", "/spots/area/hokkaido", "/search", "/learn", "/learn/autumn-leaves", "/learn/camera-basics", "/terms", "", null, undefined]) {
             expect(pageHasOwnAppCard(p), String(p)).toBe(false);
         }
     });

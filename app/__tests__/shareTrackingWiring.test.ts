@@ -21,7 +21,8 @@ function walk(dir: string, out: string[] = []): string[] {
     return out;
 }
 
-const CT = /["'](photo|spot|quiz|trip)["']\s*\)/;
+// `ShareMenu` は必須の `contentType` を受け取って渡す（下で、必須のままなのを見る）
+const CT = /(?:["'](photo|spot|quiz|trip)["']|\bcontentType)\s*\)/;
 
 describe("共有の呼び出しは、何を共有したかを渡している", () => {
     const calls: Array<{ file: string; line: string }> = [];
@@ -35,6 +36,10 @@ describe("共有の呼び出しは、何を共有したかを渡している", (
 
     it("呼び出しが見つかる（探し損ねて空で通らない）", () => {
         expect(calls.length).toBeGreaterThanOrEqual(10);
+    });
+
+    it("`ShareMenu` の `contentType` は必須（省けると、渡し忘れが型で止まらない）", () => {
+        expect(readFileSync("app/components/ShareMenu.tsx", "utf8")).toMatch(/\bcontentType: ShareContentType;/);
     });
 
     it.each(calls.map((c) => [c.file, c.line]))("%s: %s", (_file, line) => {

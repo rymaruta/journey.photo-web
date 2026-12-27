@@ -11,7 +11,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 
 const { default: DeleteConfirmModal } = await import("../DeleteConfirmModal");
-const { default: DeleteAccountModal } = await import("../DeleteAccountModal");
+const { default: DeleteAccountSheet } = await import("../DeleteAccountModal");
+/** この試験が見るのは閉じ方と戻り先だけ。失敗の文は `DeleteAccountModal.test.tsx` が見る */
+const DeleteAccountModal = (p: Omit<React.ComponentProps<typeof DeleteAccountSheet>, "onRelogin" | "failure" | "pro">) =>
+    <DeleteAccountSheet {...p} onRelogin={vi.fn()} failure={null} pro={false} />;
 
 const photo = { id: "p1", title: "夕焼け", src: "https://cdn/p1.jpg" } as never;
 const esc = () => fireEvent.keyDown(document, { key: "Escape" });
@@ -44,7 +47,7 @@ describe("写真の削除確認: Escape で閉じる", () => {
 
     it("ダイアログに名前がある（読み上げで何のダイアログか分かる）", () => {
         render(<DeleteConfirmModal photo={photo} isOpen onClose={vi.fn()} onConfirm={vi.fn()} locale="ja" deleting={false} />);
-        expect(screen.getByRole("dialog")).toHaveAttribute("aria-label", "この写真を削除しますか？");
+        expect(screen.getByRole("dialog")).toHaveAttribute("aria-label", "この写真を削除しますか");
     });
 });
 
@@ -65,7 +68,7 @@ describe("退会確認: Escape で閉じる", () => {
 
     it("ダイアログに名前がある", () => {
         render(<DeleteAccountModal isOpen openerRef={{ current: null }} onClose={vi.fn()} onConfirm={vi.fn()} locale="ja" deleting={false} />);
-        expect(screen.getByRole("dialog")).toHaveAttribute("aria-label", "本当に退会しますか？");
+        expect(screen.getByRole("dialog")).toHaveAttribute("aria-label", "アカウントを削除しますか");
     });
 });
 
@@ -115,9 +118,9 @@ describe("削除確認: Tab が外へ漏れない", () => {
 // 変更前はフォーカスが起動元に残っていたので、確認シートの上で Enter を
 // 打っても何も起きなかった。
 describe("削除確認: 最初のフォーカスは確定ボタンではない", () => {
-    it("キャンセル側に入る", () => {
+    it("「やめる」に入る", () => {
         render(<DeleteConfirmModal photo={photo} isOpen onClose={vi.fn()} onConfirm={vi.fn()} locale="ja" deleting={false} />);
-        expect(document.activeElement).toBe(screen.getByRole("button", { name: "キャンセル" }));
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "やめる" }));
     });
 
     it("確定ボタン（削除する）には入らない", () => {
@@ -126,11 +129,9 @@ describe("削除確認: 最初のフォーカスは確定ボタンではない",
     });
 });
 
-// React は autoFocus をエフェクトより前に当てるので、既定の戻り先
-// （開いた瞬間の activeElement）は**このモーダルの中の入力欄**になる。
-// 閉じるとその要素ごと消えてフォーカスが body に落ちる——「戻さないと
-// body に落ちる」が、戻しているつもりで起きていた。
-describe("退会確認: 閉じたら起動元へ戻る（autoFocus に奪われない）", () => {
+// 開いたら題に当てる（欄に当てるとスマホではキーボードが説明を隠す・板 Settings 15）。
+// 閉じたら、窓と一緒に消える題ではなく、開いた行へ戻す。
+describe("退会確認: 閉じたら起動元へ戻る（窓の中の題に奪われない）", () => {
     function Harness({ open }: { open: boolean }) {
         const opener = React.useRef<HTMLButtonElement | null>(null);
         return (
@@ -143,14 +144,13 @@ describe("退会確認: 閉じたら起動元へ戻る（autoFocus に奪われ�
         );
     }
 
-    it("autoFocus の入力欄ではなく、退会ボタンへ戻す", () => {
+    it("開いたら題、閉じたら退会ボタン", () => {
         const { rerender } = render(<Harness open={false} />);
         const opener = screen.getByText("退会する");
         opener.focus();
 
         rerender(<Harness open />);
-        // 開いている間は確認語の入力欄（autoFocus）にいる
-        expect(document.activeElement).toBe(screen.getByPlaceholderText("退会"));
+        expect(document.activeElement).toBe(screen.getByRole("heading", { name: "アカウントを削除しますか" }));
 
         rerender(<Harness open={false} />);
         expect(document.activeElement).toBe(opener);
@@ -174,7 +174,7 @@ describe("確認シートの背景ロック", () => {
     });
 
     it("退会確認: 同じ", () => {
-        // 戻り先は必須（省略すると autoFocus に奪われるため）。ここでは
+        // 戻り先は必須。ここでは
         // フォーカスの行方は見ないので、空の ref で足りる
         const opener = { current: null };
         const { rerender } = render(

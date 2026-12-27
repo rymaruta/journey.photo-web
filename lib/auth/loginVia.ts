@@ -22,25 +22,28 @@ export function parseLoginVia(v: string | null | undefined): LoginVia | null {
     return v != null && (LOGIN_VIAS as readonly string[]).includes(v) ? (v as LoginVia) : null;
 }
 
+/** 途中から来た人への案内（板 Auth_login_sp_via）。`need` は要る理由、`get` は得られる事 */
+export type LoginReason = { need: string | null; get: string };
+
 /**
- * ログイン画面に出す「理由と得られるもの」（1〜2行）。`via` が無い・許可外は汎用の1行。
- * **40字前後に詰める**（390px・14pt で2行、320px でも3行まで。ログインの欄と「アカウントを作る」を画面の下へ押し出さない）。
+ * ログイン画面に出す「要る理由」と「得られる事」の2行。`via` が無い・許可外は `get` だけの汎用の1行。
+ * 言い方は「〜にはログインが要ります」に揃える（2026-12-26）。ログイン前に開いた投稿の画面とも同じ。
  * ログイン・登録の画面は日本語だけなので、画面用は日本語。英語はトースト側（`GUEST_PROMPT_COPY`）が持つ。
  */
-const LOGIN_REASON_JA: Record<LoginVia, string> = {
-    wish: "行きたい場所の保存にはログインが必要です。ログインすると、あとで見返せます。",
-    like: "いいねにはログインが必要です。ログインすると、好きな写真をあとで見返せます。",
-    save: "写真の保存にはログインが必要です。ログインすると、あとで見返せます。",
-    follow: "フォローにはログインが必要です。ログインすると、フォロー中の人の写真が見られます。",
-    comment: "コメントにはログインが必要です。ログインすると、撮った人に感想を届けられます。",
-    upload: "投稿にはログインが必要です。ログインすると、あなたの写真を公開できます。",
-    swipe: "選んだ場所の地図にはログインが必要です。ログインすると、行きたい場所に移ります。",
+const LOGIN_REASON_JA: Record<LoginVia, { need: string; get: string }> = {
+    wish: { need: "行きたい場所の保存にはログインが要ります", get: "ログインすると、あとで見返せます。" },
+    like: { need: "いいねにはログインが要ります", get: "ログインすると、好きな写真をあとで見返せます。" },
+    save: { need: "写真の保存にはログインが要ります", get: "ログインすると、あとで見返せます。" },
+    follow: { need: "フォローにはログインが要ります", get: "ログインすると、フォロー中の人の写真が見られます。" },
+    comment: { need: "コメントにはログインが要ります", get: "ログインすると、撮った人に感想を届けられます。" },
+    upload: { need: "投稿にはログインが要ります", get: "ログインすると、あなたの写真を公開できます。" },
+    swipe: { need: "選んだ場所を地図で見るにはログインが要ります", get: "ログインすると、選んだ場所が行きたい場所に入ります。" },
 };
 export const LOGIN_REASON_GENERIC_JA = "ログインすると、いいね、コメント、投稿ができます。";
 
-export function loginReason(via: string | null | undefined): string {
+export function loginReason(via: string | null | undefined): LoginReason {
     const v = parseLoginVia(via);
-    return v ? LOGIN_REASON_JA[v] : LOGIN_REASON_GENERIC_JA;
+    return v ? LOGIN_REASON_JA[v] : { need: null, get: LOGIN_REASON_GENERIC_JA };
 }
 
 /** 登録画面の1行（便益）。`via` ごとには変えない */

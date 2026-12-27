@@ -81,8 +81,12 @@ export function activeTab(pathname: string, who: { myId?: string | null; profile
         return who.myId && viewed && viewed === who.myId ? "me" : null;
     }
     if (pathname.startsWith("/user/")) return "me";
+    // 自分だけの一覧（マイページから開く頁）。ログインしていなければ、どのタブでもない（板 Trips_changes の8・Saved_spots_sp）
+    if (who.myId && MY_PAGES.test(pathname)) return "me";
     return null;
 }
+/** 行きたい場所（と地図）、保存した写真、いいねした写真、旅行プラン */
+const MY_PAGES = /^\/(saved-spots|saves|favorites|trips)(\/|$)/;
 
 /**
  * **タブの無いページでは、来た元のタブのまま光らせる**（2026-10-30 判断・束 0a・比較の板 C3）。
@@ -233,7 +237,8 @@ export default function BottomNav() {
         // 中央が欠けるとバーの形が崩れる。権限が無い人の事情は
         // `useMemberGate` が投稿画面で出す（同じ文言を2か所に書かない）。
         // 来た理由（`upload`）も運ぶ——無いとログイン画面が投稿の説明ではなく汎用の1行を出す（2026-12-23）
-        track("nav_click", { area, dest: "post" });
+        // 頁の中のボタン（アーカイブの0件）は、帯やメニューの数に混ぜない
+        if (area !== "page") track("nav_click", { area, dest: "post" });
         if (!isAuthenticated) {
             router.push(loginWithNext(ROUTES.UPLOAD, "upload"));
             return;
@@ -288,7 +293,7 @@ export default function BottomNav() {
 
     // カプセルの中の1マス。選んでいるマスは真鍮＋黒55%の丸い面（`Tab`）
     const cell = "flex flex-col items-center justify-center gap-[2px] rounded-full min-h-[44px]";
-    const labelStyle: React.CSSProperties = { fontSize: "10px", lineHeight: "12px", letterSpacing: "0.02em" };
+    const labelStyle: React.CSSProperties = { fontSize: "12px", lineHeight: "14px", letterSpacing: "0.02em", whiteSpace: "nowrap" };
     const iconStyle: React.CSSProperties = { width: "22px", height: "22px" };
 
     return (

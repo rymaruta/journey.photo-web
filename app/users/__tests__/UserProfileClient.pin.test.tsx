@@ -38,6 +38,7 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 import UserProfileClient from "../UserProfileClient";
+import { cardMenus, choose, pinnedCards } from "./photoMenu";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const session = (sub: string) => ({ getIdToken: () => ({ payload: { sub } }) });
@@ -64,7 +65,7 @@ async function openAsOwner(profile: Record<string, unknown>) {
         return Promise.resolve({ ok: true, json: async () => [photo("p1"), photo("p2")] });
     });
     render(<UserProfileClient userId={ME} />);
-    await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
+    await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
 }
 
 beforeEach(() => {
@@ -89,7 +90,7 @@ describe("ピン留めの送り方", () => {
     it("配列ではなく「どの1枚をどうするか」を送る", async () => {
         // 手元のプロフィールは p9 を知らない（開いた時点では空だった）
         await openAsOwner({ userId: ME, displayName: "旅人" });
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
+        choose("先頭に固定する");
 
         await waitFor(() => expect(putBodies()).toHaveLength(1));
         const body = putBodies()[0];
@@ -100,7 +101,7 @@ describe("ピン留めの送り方", () => {
 
     it("解除も1枚単位で送る", async () => {
         await openAsOwner({ userId: ME, displayName: "旅人", pinnedPhotoIds: ["p1"] });
-        fireEvent.click(screen.getAllByTitle("ピン留め解除")[0]);
+        choose("固定をやめる");
 
         await waitFor(() => expect(putBodies()).toHaveLength(1));
         expect(putBodies()[0]).toEqual({ pinPhotoId: "p1", pin: false });
@@ -118,15 +119,15 @@ describe("ピン留めの送り方", () => {
             return Promise.resolve({ ok: true, json: async () => [photo("p1"), photo("p2")] });
         });
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
-        expect(screen.queryAllByTitle("ピン留め解除")).toHaveLength(0);
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
+        expect(pinnedCards()).toHaveLength(0);
 
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
+        choose("先頭に固定する");
 
         // 見込みでは1枚だが、サーバーの返り値を取り込んで2枚になる。
         // 取り込まないと、次にもう1枚押したとき手元は「まだ1枚」のつもりで
         // 上限（3枚）の案内も出せず、サーバーの実態とずれ続ける。
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(2));
+        await waitFor(() => expect(pinnedCards()).toHaveLength(2));
     });
 
     it("サーバーが断った理由をそのまま出す（「保存に失敗しました」で潰さない）", async () => {
@@ -139,12 +140,12 @@ describe("ピン留めの送り方", () => {
             return Promise.resolve({ ok: true, json: async () => [photo("p1"), photo("p2")] });
         });
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
+        choose("先頭に固定する");
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("ピン留めは3枚までです", "error"));
         // 見込みで付けた星は戻す
-        await waitFor(() => expect(screen.queryAllByTitle("ピン留め解除")).toHaveLength(0));
+        await waitFor(() => expect(pinnedCards()).toHaveLength(0));
     });
 
     // 手元が「3枚」と思い込んでいると、以前は**要求すら投げずに**断っていた。
@@ -161,8 +162,8 @@ describe("ピン留めの送り方", () => {
             return Promise.resolve({ ok: true, json: async () => [photo("p1"), photo("p2")] });
         });
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
+        choose("先頭に固定する");
 
         await waitFor(() => expect(putBodies()).toHaveLength(1));
         expect(putBodies()[0]).toEqual({ pinPhotoId: "p1", pin: true });
@@ -183,14 +184,14 @@ describe("ピン留めの送り方", () => {
             return Promise.resolve({ ok: true, json: async () => [photo("p1"), photo("p2")] });
         });
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
-        expect(screen.queryAllByTitle("ピン留め解除")).toHaveLength(0);
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
+        expect(pinnedCards()).toHaveLength(0);
 
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
+        choose("先頭に固定する");
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("ピン留めは3枚までです", "error"));
         // 巻き戻しで終わらず、サーバーの一覧に揃う（p1・p2 が星）
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(2));
+        await waitFor(() => expect(pinnedCards()).toHaveLength(2));
     });
 });
 
@@ -202,30 +203,19 @@ describe("ピン留めの送り方", () => {
 // した写真の星が消える一方、サーバーの枠（上限3）は埋まったまま——
 // 4枚目を留めようとすると 409「ピン留めは3枚までです」が出続け、
 // 解除ボタンは星の付いた写真にしか無いので画面から直せない。
-// **hover でしか見えないボタンが、写真の上に乗っていた。**
-//
-// Tailwind の `hover:` は `@media (hover: hover)` 付きで出力されるので、
-// タッチ端末では**タップしても現れない**。`z-10` で写真のリンクより上に
-// あるため、セルの隅を触ると気づかないまま非公開になる／ピンが外れる。
-// ポインタで指せる端末は今までどおり hover、そうでない端末では薄く見せる。
+// **写真の上にボタンを載せない**（2026-12-26 の板）。以前は四隅に hover でしか見えない丸があり、タッチ端末では
+// セルの隅を触ると気づかないまま非公開になった。いまは写真の下の「…」1つで、消す・隠すは必ず一覧から選ぶ
 describe("オーナー専用ボタンの見え方", () => {
-    it("タッチ端末では最初から見える（hover 頼みにしない）", async () => {
-        mockGetCurrentSession.mockResolvedValue(session(ME));
-        mockUserPublicFetch.mockResolvedValue({ ok: true, json: async () => ({ userId: ME }) });
-        mockUserFetch.mockImplementation((url: string) =>
-            url === "/user/profile"
-                ? Promise.resolve({ ok: true, json: async () => ({ userId: ME }) })
-                : Promise.resolve({ ok: true, json: async () => [photo("p1")] }));
-
-        render(<UserProfileClient userId={ME} />);
-        const pin = (await screen.findAllByTitle("先頭にピン留め"))[0];
-
-        // hover が無い端末向けの見た目を持っている（クラス名で固定する。
-        // jsdom は @media (hover) を解決しないので、ここだけは名前で見る）
-        expect(pin.className, "hover でしか見えないまま（タッチでは透明）")
-            .toMatch(/\[@media\(hover:none\)\]:bg-black/);
-        // `title` はタッチでは読めないので、読み上げ用の名前も要る
-        expect(pin.getAttribute("aria-label"), "読み上げ用の名前が無い").toBe("先頭にピン留め");
+    it("写真の下の「…」1つにまとめ、写真の上（リンクの中）にはボタンを置かない", async () => {
+        await openAsOwner({ userId: ME });
+        const button = cardMenus()[0];
+        expect(button.getAttribute("aria-label")).toBe("「p1」の操作（固定、公開、編集、削除）");
+        expect(button.style.width).toBe("44px");
+        const card = button.closest("li")!;
+        expect(card.querySelector("a button, a [role=button]")).toBeNull();
+        expect(card.querySelectorAll("button")).toHaveLength(1);
+        // hover を条件に出す物が残っていない
+        expect(card.innerHTML).not.toContain("hover:none");
     });
 });
 
@@ -251,7 +241,7 @@ describe("オーナーが見るピン留め", () => {
         render(<UserProfileClient userId={ME} />);
 
         await waitFor(() => expect(
-            screen.getAllByTitle("ピン留め解除"),
+            pinnedCards(),
             "非公開にしたピンの星が消えている（外す手段が無くなる）",
         ).toHaveLength(2));
     });
@@ -272,8 +262,8 @@ describe("オーナーが見るピン留め", () => {
 
         render(<UserProfileClient userId={ME} />);
 
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
-        expect(screen.getAllByTitle("ピン留め解除"), "読めなかっただけでピンを消している").toHaveLength(1);
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
+        expect(pinnedCards(), "読めなかっただけでピンを消している").toHaveLength(1);
     });
 
     // **一覧をピンに待たせない。** `Promise.all` で束ねていたので、星の
@@ -329,10 +319,10 @@ describe("オーナーが見るピン留め", () => {
         });
 
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(1));
+        await waitFor(() => expect(pinnedCards()).toHaveLength(1));
 
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(2));
+        choose("先頭に固定する");
+        await waitFor(() => expect(pinnedCards()).toHaveLength(2));
 
         // ここで読み込み時の取得が「押す前の一覧」を持って着地する
         await act(async () => {
@@ -341,7 +331,7 @@ describe("オーナーが見るピン留め", () => {
         });
 
         await waitFor(() => expect(
-            screen.getAllByTitle("ピン留め解除"),
+            pinnedCards(),
             "留めたばかりのピンが巻き戻っている",
         ).toHaveLength(2));
     });
@@ -373,10 +363,10 @@ describe("オーナーが見るピン留め", () => {
         });
 
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(1));
+        await waitFor(() => expect(pinnedCards()).toHaveLength(1));
 
         // 待っている間に別の写真を留めようとして、失敗する
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
+        choose("先頭に固定する");
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("保存に失敗しました", "error"));
 
         // 1本目が遅れて着地しても、番号が進んでいるので捨てられる
@@ -387,7 +377,7 @@ describe("オーナーが見るピン留め", () => {
 
         // 取り直しで、非公開の p2 のぶんも星が付く
         await waitFor(() => expect(
-            screen.getAllByTitle("ピン留め解除"),
+            pinnedCards(),
             "捨てたまま取り直していない（非公開のピンが外せない）",
         ).toHaveLength(2));
     });
@@ -417,17 +407,17 @@ describe("オーナーが見るピン留め", () => {
         });
 
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
 
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);   // p1（保留）
+        choose("先頭に固定する");   // p1（保留）
         await waitFor(() => expect(putCount).toBe(1));
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);   // p2（即失敗）
+        choose("先頭に固定する");   // p2（即失敗）
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("保存に失敗しました", "error"));
 
         await act(async () => { failFirst!(); await new Promise((r) => setTimeout(r, 20)); });
 
         await waitFor(() => expect(
-            screen.queryAllByTitle("ピン留め解除"),
+            pinnedCards(),
             "サーバーに無い星が残っている",
         ).toHaveLength(0));
     });
@@ -446,14 +436,14 @@ describe("オーナーが見るピン留め", () => {
         });
 
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(1));
+        await waitFor(() => expect(pinnedCards()).toHaveLength(1));
 
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);   // p2 を留めようとして失敗
+        choose("先頭に固定する");   // p2 を留めようとして失敗
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("保存に失敗しました", "error"));
         await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
         // 元から留まっていた p1 は残る（巻き戻しぶんだけ戻る）
-        expect(screen.getAllByTitle("ピン留め解除"), "壊れた応答で星を消している").toHaveLength(1);
+        expect(pinnedCards(), "壊れた応答で星を消している").toHaveLength(1);
     });
 
     /**
@@ -497,16 +487,16 @@ describe("オーナーが見るピン留め", () => {
         });
 
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(1));
+        await waitFor(() => expect(pinnedCards()).toHaveLength(1));
 
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);   // p2（保留）
+        choose("先頭に固定する");   // p2（保留）
         await waitFor(() => expect(putCount).toBe(1));
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);   // p3（成功）
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(2));
+        choose("先頭に固定する");   // p3（成功）
+        await waitFor(() => expect(pinnedCards()).toHaveLength(2));
 
         await act(async () => { failFirst!(); await new Promise((r) => setTimeout(r, 20)); });
 
-        expect(screen.getAllByTitle("ピン留め解除"),
+        expect(pinnedCards(),
             "追い越された失敗の後始末が、成功した星を消している").toHaveLength(2);
     });
 
@@ -533,9 +523,9 @@ describe("オーナーが見るピン留め", () => {
         });
 
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(1));
+        await waitFor(() => expect(pinnedCards()).toHaveLength(1));
 
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
+        choose("先頭に固定する");
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("保存に失敗しました", "error"));
         await act(async () => {
             resolveFirstProfile!({ ok: true, json: async () => ({ userId: ME, pinnedPhotoIds: ["p1", "p2"] }) });
@@ -543,7 +533,7 @@ describe("オーナーが見るピン留め", () => {
         });
 
         await waitFor(() => expect(
-            screen.getAllByTitle("ピン留め解除"),
+            pinnedCards(),
             "通信断のあと取り直していない（非公開のピンが外せない）",
         ).toHaveLength(2));
     });
@@ -562,10 +552,10 @@ describe("オーナーが見るピン留め", () => {
 
         render(<UserProfileClient userId={ME} />);
 
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
         // 少し待っても消えない（取得は済んでいる）
         await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-        expect(screen.getAllByTitle("ピン留め解除"), "キーが無いのにピンを消している").toHaveLength(1);
+        expect(pinnedCards(), "キーが無いのにピンを消している").toHaveLength(1);
     });
 });
 
@@ -582,8 +572,8 @@ describe("トークンが無いとき", () => {
             return Promise.resolve({ ok: true, json: async () => [photo("p1"), photo("p2")] });
         });
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
+        choose("先頭に固定する");
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(AUTH_REQUIRED_MESSAGE, "error"));
     });
@@ -596,8 +586,8 @@ describe("トークンが無いとき", () => {
             return Promise.resolve({ ok: true, json: async () => [photo("p1"), photo("p2")] });
         });
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
+        choose("先頭に固定する");
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("保存に失敗しました", "error"));
     });
@@ -628,18 +618,18 @@ describe("応答の追い越し", () => {
         });
 
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
 
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);   // p1（保留）
+        choose("先頭に固定する");   // p1（保留）
         await waitFor(() => expect(putCount).toBe(1));
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);   // p2（成功して着地）
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(1));
+        choose("先頭に固定する");   // p2（成功して着地）
+        await waitFor(() => expect(pinnedCards()).toHaveLength(1));
 
         await act(async () => { failFirst!(); await Promise.resolve(); });
 
         // p2 の星は残る（p1 の失敗は自分の分だけ諦める）
         await waitFor(() => expect(
-            screen.getAllByTitle("ピン留め解除"),
+            pinnedCards(),
             "追い越された失敗が、あとから押した星を消している",
         ).toHaveLength(1));
     });
@@ -665,17 +655,17 @@ describe("応答の追い越し", () => {
         });
 
         render(<UserProfileClient userId={ME} />);
-        await waitFor(() => expect(screen.getAllByTitle(/ピン留め/).length).toBeGreaterThan(0));
+        await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
 
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);   // p1（応答は保留）
+        choose("先頭に固定する");   // p1（応答は保留）
         await waitFor(() => expect(putCount).toBe(1));
-        fireEvent.click(screen.getAllByTitle("先頭にピン留め")[0]);   // p2（先に返る）
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(2));
+        choose("先頭に固定する");   // p2（先に返る）
+        await waitFor(() => expect(pinnedCards()).toHaveLength(2));
 
         // ここで1本目が遅れて届く。中身は ["p1"]（1枚）
         await act(async () => { resolveFirst!(); await Promise.resolve(); });
 
         // 2枚のまま。追い越された応答は捨てる
-        await waitFor(() => expect(screen.getAllByTitle("ピン留め解除")).toHaveLength(2));
+        await waitFor(() => expect(pinnedCards()).toHaveLength(2));
     });
 });

@@ -58,13 +58,24 @@ async function openSongPicker() {
     await screen.findByText("あなた");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "story.jpg", { type: "image/jpeg" }));
-    // BGM の道具を開く（1度に1つだけ開く・最終版モック 08）
-    await userEvent.click(await screen.findByRole("tab", { name: "BGM" }));
-    await userEvent.click(await screen.findByRole("button", { name: /曲|音楽|BGM/ }));
+    // 「曲」の道具を開くと、探す欄がすぐ出る（2026-12-27 から「曲を付ける」は無い）
+    await userEvent.click(await screen.findByRole("tab", { name: "曲" }));
     return container;
 }
 
 describe("ストーリー作成の曲試聴", () => {
+    // 「閉じる」を無くしたので、片づけるのは道具を替えたとき（停止のボタンが画面から消える）
+    it("ほかの道具を押したら試聴を止める", async () => {
+        const paused = vi.fn();
+        Object.defineProperty(HTMLMediaElement.prototype, "pause", { configurable: true, writable: true, value: paused });
+        await openSongPicker();
+        await userEvent.type(screen.getByPlaceholderText("曲名かアーティスト名"), "あ{Enter}");
+        await userEvent.click(await screen.findByRole("button", { name: /試聴/ }));
+        paused.mockClear();
+        await userEvent.click(screen.getByRole("tab", { name: "公開設定" }));
+        expect(paused, "鳴ったまま停止のボタンが消えた").toHaveBeenCalled();
+    });
+
     it("試聴を始める前に、鳴っている BGM を止める", async () => {
         await openSongPicker();
         await userEvent.type(screen.getByPlaceholderText("曲名かアーティスト名"), "なにか{Enter}");
@@ -120,7 +131,7 @@ describe("ストーリー作成の曲試聴", () => {
 
         mockSearchSongs.mockRejectedValue(new Error("network"));
         await userEvent.type(screen.getByPlaceholderText("曲名かアーティスト名"), "い{Enter}");
-        await screen.findByText(/検索に失敗/);
+        await screen.findByText("曲を探せませんでした");
 
         expect(paused, "検索が落ちたのに鳴り続けている").toHaveBeenCalled();
     });

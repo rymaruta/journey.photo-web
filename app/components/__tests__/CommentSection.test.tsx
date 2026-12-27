@@ -63,14 +63,14 @@ async function typeAndSend(text: string) {
     render(<CommentSection photoId="p1" locale="ja" />);
     await waitFor(() => expect(mockUserPublicFetch).toHaveBeenCalled());
     fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: text } });
-    fireEvent.click(screen.getByRole("button", { name: "送信" }));
+    fireEvent.click(screen.getByRole("button", { name: "送信する" }));
 }
 
-/** ゴミ箱 →「このコメントを削除しますか？」→ 削除 */
+/** ゴミ箱 →「このコメントを削除しますか」→ 削除 */
 function deleteWithConfirm() {
-    fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
-    const sheet = screen.getByRole("dialog", { name: "このコメントを削除しますか？" });
-    fireEvent.click(within(sheet).getByRole("button", { name: "削除" }));
+    fireEvent.click(screen.getByRole("button", { name: "このコメントを削除する" }));
+    const sheet = screen.getByRole("dialog", { name: "このコメントを削除しますか" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "削除する" }));
 }
 
 describe("CommentSection: 断られた理由の表示", () => {
@@ -82,8 +82,10 @@ describe("CommentSection: 断られた理由の表示", () => {
 
         await typeAndSend("11件目");
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(mockShowToast).toHaveBeenCalledWith("同じ写真へのコメントは10件までです", "error");
+        // 送れなかった知らせは、数秒で消えるトーストではなく入力欄の上に残す（2026-12-26）
+        expect((await screen.findByTestId("comment-send-error")).textContent).toContain("同じ写真へのコメントは10件までです");
+        expect(mockShowToast).not.toHaveBeenCalled();
+        expect((screen.getByPlaceholderText("コメントを追加…") as HTMLTextAreaElement).value, "書いた文が消えた").toBe("11件目");
     });
 
     it("2回目に1回目の文言を出さない（別の理由には別の文言）", async () => {
@@ -92,12 +94,32 @@ describe("CommentSection: 断られた理由の表示", () => {
             json: async () => ({ error: "同じ写真へのコメントは10件までです" }),
         });
         await typeAndSend("11件目");
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledTimes(1));
+        await screen.findByTestId("comment-send-error");
 
         mockUserFetch.mockRejectedValue(new Error("offline"));
-        fireEvent.click(screen.getByRole("button", { name: "送信" }));
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledTimes(2));
-        expect(mockShowToast).toHaveBeenLastCalledWith("通信に失敗しました", "error");
+        // 断られた理由があるとき（同じ文では通らない）は「もう一度送る」と言わない
+        fireEvent.click(screen.getByRole("button", { name: "送信する" }));
+        expect(await screen.findByRole("button", { name: "もう一度送る" })).toBeTruthy();
+        await waitFor(() => expect(screen.getByTestId("comment-send-error").textContent).toContain("コメントできませんでした。書いた文は残っています。"));
+        expect(screen.getByTestId("comment-send-error").textContent).not.toContain("10件まで");
+    });
+
+    it("サーバーが理由を言わない失敗でも、書いた文が残っていることを言う", async () => {
+        mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({ message: "Internal Server Error" }) });
+        await typeAndSend("きれい");
+        expect((await screen.findByTestId("comment-send-error")).textContent).toBe("コメントできませんでした。書いた文は残っています。");
+    });
+
+    // 送っている間にもう一度 Ctrl+Enter を押すと、1回目は届いているのに「できませんでした」が残っていた
+    it("送っている間の Ctrl+Enter で失敗を出さない", async () => {
+        let done!: (v: unknown) => void;
+        mockUserFetch.mockImplementation(() => new Promise((r) => { done = r; }));
+        await typeAndSend("いいね");
+        fireEvent.keyDown(screen.getByPlaceholderText("コメントを追加…"), { key: "Enter", ctrlKey: true });
+        await waitFor(() => expect(done).toBeTruthy());
+        done({ ok: true, json: async () => ({ comment: { id: "c1", uid: "me", name: "私", text: "いいね", t: "2026-08-20T00:00:00Z" } }) });
+        await waitFor(() => expect((screen.getByPlaceholderText("コメントを追加…") as HTMLTextAreaElement).value).toBe(""));
+        expect(screen.queryByTestId("comment-send-error")).toBeNull();
     });
 
     it("通ったらトーストは出さず、入力欄を空にする", async () => {
@@ -152,7 +174,7 @@ describe("CommentSection: 送ったコメントを見せる", () => {
         expect(status.getAttribute("aria-live")).toBe("polite");
         expect(status.textContent).toBe("");
         fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "送った" } });
-        fireEvent.click(screen.getByRole("button", { name: "送信" }));
+        fireEvent.click(screen.getByRole("button", { name: "送信する" }));
         await waitFor(() => expect(status.textContent).toBe("コメントを送りました"));
         // 並びは新しい順のまま（先頭が送った1件）
         const items = screen.getAllByRole("listitem");
@@ -183,8 +205,8 @@ describe("CommentSection: 送ったコメントを見せる", () => {
         render(<CommentSection photoId="p1" locale="ja" />);
         await screen.findByText("前からある");
         fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "x" } });
-        fireEvent.click(screen.getByRole("button", { name: "送信" }));
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
+        fireEvent.click(screen.getByRole("button", { name: "送信する" }));
+        await screen.findByTestId("comment-send-error");
         expect(scrolled).toHaveLength(0);
         expect(screen.getByTestId("comment-posted-status").textContent).toBe("");
     });
@@ -205,7 +227,7 @@ describe("CommentSection: 一覧の取得失敗", () => {
         expect(await screen.findByText(/コメントを読み込めませんでした/)).toBeInTheDocument();
         expect(screen.queryByText(/まだコメントがありません/)).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(await screen.findByText("きれい")).toBeInTheDocument();
     });
 });
@@ -222,7 +244,7 @@ describe("CommentSection: 失敗表示中の投稿", () => {
         expect(await screen.findByText(/コメントを読み込めませんでした/)).toBeInTheDocument();
 
         fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "投稿できた" } });
-        fireEvent.click(screen.getByRole("button", { name: "送信" }));
+        fireEvent.click(screen.getByRole("button", { name: "送信する" }));
 
         expect(await screen.findByText("投稿できた")).toBeInTheDocument();
         expect(screen.queryByText(/読み込めませんでした/)).toBeNull();
@@ -242,23 +264,23 @@ describe("CommentSection: 消す前の確かめ", () => {
     it("ゴミ箱を押しただけでは消さず、誰のコメントかを言って聞く", async () => {
         render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
         expect(await screen.findByText("きれい")).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        fireEvent.click(screen.getByRole("button", { name: "このコメントを削除する" }));
 
-        const sheet = screen.getByRole("dialog", { name: "このコメントを削除しますか？" });
+        const sheet = screen.getByRole("dialog", { name: "このコメントを削除しますか" });
         expect(sheet.textContent).toContain("けんじさんのコメントを削除します。元に戻せません。");
-        expect(document.activeElement, "消す側に指が乗っている").toBe(within(sheet).getByRole("button", { name: "キャンセル" }));
+        expect(document.activeElement, "消す側に指が乗っている").toBe(within(sheet).getByRole("button", { name: "やめる" }));
         expect(mockUserFetch, "聞く前に消している").not.toHaveBeenCalled();
     });
 
-    it("キャンセルと Escape では消さない", async () => {
+    it("「やめる」と Escape では消さない", async () => {
         render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
         expect(await screen.findByText("きれい")).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
-        fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+        fireEvent.click(screen.getByRole("button", { name: "このコメントを削除する" }));
+        fireEvent.click(screen.getByRole("button", { name: "やめる" }));
         expect(screen.queryByRole("dialog")).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: "コメントを削除" }));
+        fireEvent.click(screen.getByRole("button", { name: "このコメントを削除する" }));
         fireEvent.keyDown(document, { key: "Escape" });
         expect(screen.queryByRole("dialog")).toBeNull();
 
@@ -266,7 +288,7 @@ describe("CommentSection: 消す前の確かめ", () => {
         expect(screen.getByText("きれい")).toBeInTheDocument();
     });
 
-    it("「削除」で、その1件を1回だけ消す", async () => {
+    it("「削除する」で、その1件を1回だけ消す", async () => {
         render(<CommentSection photoId="p1" locale="ja" photoOwnerId="me" />);
         expect(await screen.findByText("きれい")).toBeInTheDocument();
         deleteWithConfirm();
@@ -293,7 +315,7 @@ describe("CommentSection: 削除の失敗", () => {
 
         deleteWithConfirm();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("削除できませんでした"), "error"));
+            "コメントを削除できませんでした", "error", undefined, undefined, undefined, "もう一度お試しください。"));
         // ロールバックされて残っている
         expect(screen.getByText("消したい")).toBeInTheDocument();
     });
@@ -329,8 +351,7 @@ describe("CommentSection: 別タブで先に消されていた（404）", () => 
         // ここで確かめないと巻き戻す実装でも通ってしまう（レビューが実測）
         await new Promise((r) => setTimeout(r, 50));
         expect(screen.queryByText("消したい")).toBeNull();
-        expect(mockShowToast).not.toHaveBeenCalledWith(
-            expect.stringContaining("削除できませんでした"), "error");
+        expect(mockShowToast).not.toHaveBeenCalled();
     });
 });
 
@@ -354,7 +375,7 @@ describe("CommentSection: 設定ミスの 404 は成功にしない", () => {
 
         deleteWithConfirm();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("削除できませんでした"), "error"));
+            "コメントを削除できませんでした", "error", undefined, undefined, undefined, "もう一度お試しください。"));
         expect(screen.getByText("消したい")).toBeInTheDocument();   // 巻き戻る
     });
 });
@@ -436,6 +457,15 @@ describe("CommentSection: 変換中の送信", () => {
         expect(body.text).toBe("今日");
     });
 
+    // `disabled` にすると、送っている間にフォーカスが外れてスマホのキーボードが閉じ、続けて書けない
+    it("送っている間も入力欄は押せなくならず、書き直しだけを止める", async () => {
+        mockUserFetch.mockReturnValue(new Promise(() => {}));
+        await typeAndKey("今日", { keyCode: 13, isComposing: false });
+        const box = screen.getByRole("textbox", { name: "コメント" }) as HTMLTextAreaElement;
+        await waitFor(() => expect(box.readOnly).toBe(true));
+        expect(box.disabled).toBe(false);
+    });
+
     // 修飾キーの無い Enter は今までどおり改行（送信しない）
     it("Enter だけでは送信しない", async () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ id: "c1" }) });
@@ -481,8 +511,8 @@ describe("CommentSection: セッションが切れていたとき", () => {
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
         // 2026-11-09: 「ログイン」のリンク付き（戻り先は今の頁・via=comment）
         expect(mockShowToast).toHaveBeenLastCalledWith("コメントするにはログインしてください", "info", 6000,
-            { label: "新規登録", href: expect.stringMatching(/^\/signup\?.*via=comment/) },
-            { label: "ログイン", href: expect.stringMatching(/^\/login\?.*via=comment/) });
+            { label: "新規登録する", href: expect.stringMatching(/^\/signup\?.*via=comment/) },
+            { label: "ログインする", href: expect.stringMatching(/^\/login\?.*via=comment/) });
     });
 
     it("打った文字は消さない（送り直せる）", async () => {

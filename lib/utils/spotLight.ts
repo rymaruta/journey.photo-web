@@ -237,15 +237,11 @@ export function lightBlocksFor(ymd: string, coords: { lat: number; lng: number }
 
 /** 撮影ガイドの時間帯の並び（アプリの `SpotBodyText.timeOrder` と同じ） */
 export const TIME_ORDER = ["dawn", "morning", "day", "goldenHour", "dusk", "night"] as const;
-/** 朝の段に並べる時間帯（夜明け・朝） */
-export const MORNING_TIMES: readonly string[] = ["dawn", "morning"];
-/** 夕の段に並べる時間帯（夕方の斜光・日没後） */
-export const EVENING_TIMES: readonly string[] = ["goldenHour", "dusk"];
 
 type TimeOfDay = { time: string; text: string };
 
 /** 決まった順に並べる（同じ時間帯どうしは元の順）。知らない時間帯は後ろ */
-function ordered<T extends TimeOfDay>(list: readonly T[]): T[] {
+export function orderedTimes<T extends TimeOfDay>(list: readonly T[]): T[] {
     const rank = (t: string) => {
         const i = (TIME_ORDER as readonly string[]).indexOf(t);
         return i < 0 ? TIME_ORDER.length : i;
@@ -253,27 +249,12 @@ function ordered<T extends TimeOfDay>(list: readonly T[]): T[] {
     return list.map((v, i) => ({ v, i })).sort((a, b) => rank(a.v.time) - rank(b.v.time) || a.i - b.i).map((x) => x.v);
 }
 
-/** 台帳の `timeOfDayGuide` を朝・夕に分ける */
-export function splitGuides<T extends TimeOfDay>(list: readonly T[]): { morning: T[]; evening: T[] } {
-    const o = ordered(list);
-    return { morning: o.filter((t) => MORNING_TIMES.includes(t.time)), evening: o.filter((t) => EVENING_TIMES.includes(t.time)) };
-}
-
-/**
- * 撮影ガイドの「時間帯」に出す文。光の時刻の節を出すときは、そちらに並べたぶんを除いた残り（日中・夜）。
- * 節を出さないときは全部（並びは台帳のまま＝これまでの画面を変えない）
- */
-export function guideTimes<T extends TimeOfDay>(list: readonly T[], lightShown: boolean): T[] {
-    if (!lightShown) return [...list];
-    return list.filter((t) => !MORNING_TIMES.includes(t.time) && !EVENING_TIMES.includes(t.time));
-}
-
-/** 節の下の注記（アプリの `SpotLight.note` と同じ文） */
+/** 節の下の注記（観光スポットの頁と今日の頁で同じ文）。2026-12-26 に言い回しを直し、アプリの `SpotLight.note` とは今ずれている */
 export function lightNote(timeZone: string, isJa = true): string {
-    const clock = timeZone === "Asia/Tokyo"
-        ? (isJa ? "時刻は日本時間。" : "Times in Japan Standard Time.")
-        : (isJa ? `時刻は現地時間（${timeZone}）。` : `Times in local time (${timeZone}).`);
-    return clock + (isJa
-        ? "端末で計算した値です。ゴールデンアワーは太陽の高さが 6° から −4°、ブルーアワーは −4° から −6° の間。方角は北から時計回り。天気や、山と建物の影は含みません。"
-        : " Calculated on this device. Golden hour is when the sun is between 6° and −4°, blue hour between −4° and −6°. Directions are measured clockwise from north. Weather and shadows from terrain or buildings are not included.");
+    if (!isJa) {
+        const clock = timeZone === "Asia/Tokyo" ? "Times in Japan Standard Time" : `Times in local time (${timeZone})`;
+        return `${clock}, estimated on this device. Golden hour is when the sun is between 6° and −4°, blue hour between −4° and −6°. Directions are measured clockwise from north. Weather and shadows from terrain or buildings are not included.`;
+    }
+    const clock = timeZone === "Asia/Tokyo" ? "日本時間" : `現地時間（${timeZone}）`;
+    return `時刻は${clock}で、この端末で計算した目安です。ゴールデンアワーは太陽の高さが 6° から −4°、ブルーアワーは −4° から −6° の間。方位は北から時計回り。天気や、山と建物の影は含みません。`;
 }

@@ -41,8 +41,7 @@ vi.mock("amazon-cognito-identity-js", () => ({
 import {
     signIn, getCurrentSession, lookupSession, signUp, confirmSignUp,
     getCurrentUserGroups, isAdmin, isGeneralUser, forgotPassword, confirmForgotPassword,
-    resendConfirmationCode, PASSWORD_RULE_MESSAGE, changePasswordErrorMessage,
-    emailChangeErrorMessage, globalSignOutErrorMessage,
+    resendConfirmationCode, PASSWORD_RULE_MESSAGE, accountFailure, startEmailChange,
 } from "../cognito";
 
 beforeEach(() => {
@@ -258,7 +257,12 @@ describe("confirmSignUp", () => {
         );
         const result = await confirmSignUp("uuid", "bad-code");
         expect(result.success).toBe(false);
-        expect(result.error).toContain("確認コードが正しくありません");
+        expect(result.error).toBe("確認コードが違います。\nメールの数字と見比べてください。");
+    });
+
+    it("期限切れは、コードの違いと別の文（再設定の画面と同じ言い方）", async () => {
+        mockConfirmReg.mockImplementation((_code: string, _f: boolean, cb: (e: { name: string }) => void) => cb({ name: "ExpiredCodeException" }));
+        expect((await confirmSignUp("uuid", "123456")).error).toBe("確認コードの期限が切れています。");
     });
 
     it("成功 → success:true", async () => {
@@ -336,9 +340,10 @@ describe("resendConfirmationCode", () => {
     // 通信断はライブラリが `name = "Error"` にする（`code = "NetworkError"`）。
     // 恒久の一覧に当たらないので控えが残る＝正しい倒れ方
     it("通信断は恒久の名前にならない（控えを残せる）", async () => {
-        fail({ name: "Error", message: "Network error" });
+        fail({ name: "Error", code: "NetworkError", message: "Network error" } as { name: string });
         const res = await resendConfirmationCode("uuid");
-        expect(res.code).toBe("Error");
+        // 名前は `code` にしか入らない。`name` を返すと、画面が通信の失敗を見分けられない（2026-12-27 まで "Error" を返していた）
+        expect(res.code).toBe("NetworkError");
         expect(res.error).not.toContain("Network error");
     });
 });
@@ -364,8 +369,8 @@ describe("confirmForgotPassword", () => {
     });
 
     it.each([
-        ["CodeMismatchException", "確認コードが正しくありません"],
-        ["ExpiredCodeException", "確認コードの有効期限が切れています"],
+        ["CodeMismatchException", "確認コードが違います。\nメールの数字と見比べてください。"],
+        ["ExpiredCodeException", "確認コードの期限が切れています。"],
     ])("%s は日本語で伝える", async (code, expected) => {
         fail({ code, message: "Invalid verification code provided." });
         expect((await confirmForgotPassword("u", "123456", "Password1!")).error).toBe(expected);
@@ -373,12 +378,14 @@ describe("confirmForgotPassword", () => {
 
     // **登録の有無を教えない。** 未登録でも forgotPassword は成功を返すので、
     // 利用者はこの画面まで来る。ここで未登録だけ別の文面（汎用のエラー）に
-    // なると、「確認コードが正しくありません」と比べて登録の有無が分かる
+    // なると、確認コード違いの文と比べて登録の有無が分かる
     it("未登録でも、確認コード違いと同じ文面にする", async () => {
         fail({ code: "UserNotFoundException", message: "Username/client id combination not found." });
         const res = await confirmForgotPassword("nobody@example.com", "123456", "Password1!");
         expect(res.success).toBe(false);
-        expect(res.error, "未登録だけ文面が違う（登録の有無が分かる）").toBe("確認コードが正しくありません");
+        expect(res.error, "未登録だけ文面が違う（登録の有無が分かる）").toBe("確認コードが違います。\nメールの数字と見比べてください。");
+        // 画面は `code` で置き場所を決めるので、ここも同じにする
+        expect(res.code).toBe("CodeMismatchException");
     });
 
     // **AWS の英文をそのまま出さない**
@@ -411,7 +418,7 @@ describe("forgotPassword", () => {
         fail({ code: "LimitExceededException", message: "Attempt limit exceeded, please try after some time." });
         const res = await forgotPassword("a@example.com");
         expect(res.success).toBe(false);
-        expect(res.error, "英語のまま出している").toBe("しばらく時間をおいてからもう一度お試しください");
+        expect(res.error, "英語のまま出している").toBe("しばらく時間をおいてから、もう一度お試しください。");
     });
 });
 
@@ -562,105 +569,27 @@ describe("lookupSession", () => {
     });
 });
 
-/**
- * **ログイン中にパスワードを変えたとき、失敗の理由が次の一手に繋がるか。**
- *
- * Cognito の素のメッセージは英語で、しかも `InvalidPasswordException` は
- * 規則を部分的にしか言わない（`PASSWORD_RULE_MESSAGE` のコメントを見よ）。
- * 訳し分けを**純関数のまま**直接見る。
- */
-describe("パスワード変更の失敗を日本語にする", () => {
-    it("いまのパスワードが違う（セッション切れとは言わない）", () => {
-        const m = changePasswordErrorMessage("NotAuthorizedException");
-        expect(m).toContain("いまのパスワードが違います");
-        // ここまで来ている＝セッションは有効。「ログインし直して」は嘘になる
-        expect(m).not.toContain("ログインし直");
+/** 設定の頁（パスワード、メール、まとめてログアウト）は、訳を見て文と出す所を決める */
+describe("本人の変更が止まった訳", () => {
+    const kind = (code: string, action = "startEmailChange", message = "") => accountFailure(action, { code, message });
+
+    it("いまのパスワードが違うのと、ログイン切れを分ける（どちらも同じ例外の名前で来る）", () => {
+        expect(kind("NotAuthorizedException", "changePassword", "Incorrect username or password.")).toBe("password");
+        expect(kind("NotAuthorizedException", "changePassword", "Access Token has been revoked")).toBe("session");
+        expect(kind("NotAuthorizedException", "signOutEverywhere", "Access Token has been revoked")).toBe("session");
     });
 
-    it("規則を満たさないときは、規則を全部言う", () => {
-        expect(changePasswordErrorMessage("InvalidPasswordException")).toBe(PASSWORD_RULE_MESSAGE);
-        expect(changePasswordErrorMessage("InvalidParameterException")).toBe(PASSWORD_RULE_MESSAGE);
-    });
+    it.each([
+        ["InvalidPasswordException", "input"], ["InvalidParameterException", "input"], ["AliasExistsException", "taken"],
+        ["CodeMismatchException", "code"], ["ExpiredCodeException", "expired"],
+        ["LimitExceededException", "limit"], ["TooManyRequestsException", "limit"], ["NetworkError", "network"], ["SomeNewException", "failed"],
+    ])("%s は %s", (code, expected) => expect(kind(code)).toBe(expected));
 
-    it("回数制限と通信断を分ける", () => {
-        expect(changePasswordErrorMessage("LimitExceededException")).toContain("しばらく待って");
-        expect(changePasswordErrorMessage("TooManyRequestsException")).toContain("しばらく待って");
-        expect(changePasswordErrorMessage("NetworkError")).toContain("ネットワーク");
-    });
-
-    // **知らない種別を既定文で握り潰さない。** 潰すと、本当の理由が
-    // 画面にもログにも出なくなる
-    it("知らない種別は素のメッセージを通す", () => {
-        expect(changePasswordErrorMessage("SomeNewException", { message: "なにか新しい理由" }))
-            .toBe("なにか新しい理由");
-    });
-
-    it("素のメッセージも無ければ、それと分かる既定文に落とす", () => {
-        expect(changePasswordErrorMessage("SomeNewException")).toBe("パスワードを変更できませんでした");
-        expect(changePasswordErrorMessage("", {})).toBe("パスワードを変更できませんでした");
-    });
-});
-
-/**
- * **メールアドレス変更の失敗を、次の一手が分かる日本語にする。**
- *
- * ここは「送る」と「確定する」の2段ぶんの失敗が混ざるので、
- * どちらの段の話かが読み取れないと詰む（コードを打ち直すのか、
- * 別のアドレスにするのか）。
- */
-describe("メールアドレス変更の失敗を日本語にする", () => {
-    // **登録済みかどうかを教えない。** 言うと、当てずっぽうに打った人に
-    // 他人の登録の有無を教えることになる（A-5 で塞いだのと同じ向き）
-    it("使われているアドレスでも「登録済み」とは言わない", () => {
-        const m = emailChangeErrorMessage("AliasExistsException");
-        expect(m).toContain("使えません");
-        expect(m).not.toContain("登録");
-        expect(m).not.toContain("既に");
-    });
-
-    it("コードの間違いと期限切れを分ける（打ち直すのか送り直すのか）", () => {
-        expect(emailChangeErrorMessage("CodeMismatchException")).toContain("違います");
-        const expired = emailChangeErrorMessage("ExpiredCodeException");
-        expect(expired).toContain("期限");
-        expect(expired).toContain("送り直");
-    });
-
-    it("形式・回数制限・通信断を分ける", () => {
-        expect(emailChangeErrorMessage("InvalidParameterException")).toContain("形式");
-        expect(emailChangeErrorMessage("LimitExceededException")).toContain("しばらく待って");
-        expect(emailChangeErrorMessage("TooManyRequestsException")).toContain("しばらく待って");
-        expect(emailChangeErrorMessage("NetworkError")).toContain("ネットワーク");
-    });
-
-    it("知らない種別は素のメッセージを通す（既定文で握り潰さない）", () => {
-        expect(emailChangeErrorMessage("SomeNewException", { message: "新しい理由" })).toBe("新しい理由");
-        expect(emailChangeErrorMessage("SomeNewException")).toBe("メールアドレスを変更できませんでした");
-    });
-});
-
-/**
- * **すべての端末からログアウトしたときの失敗。**
- *
- * ここは「もう失効している」と「本当に失敗した」を混ぜてはいけない
- * ——前者は**目的を達している**ので、やり直させる文言にすると
- * 押し続ける人を作る。
- */
-describe("すべての端末からログアウトの失敗を日本語にする", () => {
-    it("もう失効しているときは、達成として伝える（やり直させない）", () => {
-        const m = globalSignOutErrorMessage("NotAuthorizedException");
-        expect(m).toContain("すでにログアウト");
-        expect(m).not.toContain("もう一度お試し");
-    });
-
-    it("回数制限と通信断を分ける", () => {
-        expect(globalSignOutErrorMessage("LimitExceededException")).toContain("しばらく待って");
-        expect(globalSignOutErrorMessage("TooManyRequestsException")).toContain("しばらく待って");
-        expect(globalSignOutErrorMessage("NetworkError")).toContain("ネットワーク");
-    });
-
-    it("知らない種別は素のメッセージを通す（既定文で握り潰さない）", () => {
-        expect(globalSignOutErrorMessage("SomeNewException", { message: "新しい理由" })).toBe("新しい理由");
-        expect(globalSignOutErrorMessage("SomeNewException")).toBe("すべての端末からログアウトできませんでした");
+    it("セッションを確かめる所で届かなかったら、ログイン切れとは言わない", async () => {
+        mockGetCurrentUser.mockReturnValue({ getSession: (cb: (e: unknown, s: null) => void) => cb({ code: "NetworkError" }, null) });
+        expect(await startEmailChange("a@example.com")).toEqual({ success: false, failure: "network" });
+        mockGetCurrentUser.mockReturnValue(null);
+        expect(await startEmailChange("a@example.com")).toEqual({ success: false, failure: "session" });
     });
 });
 
@@ -675,6 +604,15 @@ describe("例外の名前（code）を返す", () => {
         const r = await signUp("a@example.com", "pw");
         expect(r.success).toBe(false);
         expect(r.code).toBe("InvalidPasswordException");
+    });
+
+    // ライブラリは通信の失敗を `name = "Error"`、`code = "NetworkError"` で渡す（`lib/Client.js`）
+    it("signUp と confirmSignUp: 通信の失敗は NetworkError", async () => {
+        const err = Object.assign(new Error("Network error"), { code: "NetworkError" });
+        mockSignUp.mockImplementation((...a: unknown[]) => (a[4] as (e: Error) => void)(err));
+        expect((await signUp("a@example.com", "Password1!")).code).toBe("NetworkError");
+        mockConfirmReg.mockImplementation((_c: string, _f: boolean, cb: (e: Error) => void) => cb(err));
+        expect((await confirmSignUp("uuid", "123456")).code).toBe("NetworkError");
     });
 
     it("signUp: 登録済みでも名前が付く", async () => {

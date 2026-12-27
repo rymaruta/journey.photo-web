@@ -52,9 +52,9 @@ vi.mock("../../data/photos.json", () => ({ default: [] }));
 
 import UserProfileClient from "../UserProfileClient";
 
-const EMPTY = "まだ写真がありません。";
+const EMPTY = "まだ写真がありません";
 const CTA = "最初の写真を投稿";
-const PHOTOS_ERROR = "最新の写真を読み込めませんでした。";
+const PHOTOS_ERROR = "最新の写真を読み込めませんでした";
 
 /** 手で解決できる Promise（「まだ返ってきていない」を作る） */
 function deferred<T>() {
@@ -133,14 +133,15 @@ describe("公開一覧の取得が HTTP で失敗したとき", () => {
 
         render(<UserProfileClient userId={OWNER} />);
         await waitFor(() => expect(
-            screen.getByText(PHOTOS_ERROR, { exact: false }),
+            screen.getByTestId("profile-load-error").textContent,
             "500 を無言で「0枚」にしている",
-        ).toBeInTheDocument());
+        ).toContain(PHOTOS_ERROR));
     });
 
-    it("失敗しても画面は進む（空の案内は出す・黙って固まらない）", async () => {
+    it("失敗しても画面は進む（骨組みのまま固まらない。「まだ写真がありません」とも言わない）", async () => {
         mockPublicFetch.mockResolvedValue({ ok: false, status: 503, json: async () => [] });
         render(<UserProfileClient userId={OWNER} />);
-        await waitFor(() => expect(screen.getByText(EMPTY)).toBeInTheDocument());
+        expect(await screen.findByTestId("profile-posts-unavailable")).toBeInTheDocument();
+        expect(screen.queryByText(EMPTY)).toBeNull();
     });
 });

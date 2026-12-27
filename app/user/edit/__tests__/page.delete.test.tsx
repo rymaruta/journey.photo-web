@@ -54,7 +54,7 @@ beforeEach(() => {
 async function confirmButton() {
     const dialog = await screen.findByRole("dialog");
     const { getByRole } = await import("@testing-library/react").then((m) => m.within(dialog));
-    return getByRole("button", { name: "削除" });
+    return getByRole("button", { name: "削除する" });
 }
 
 async function openEditor() {
@@ -65,15 +65,15 @@ async function openEditor() {
 describe("写真の削除", () => {
     it("確認を挟む。押しただけでは消さない", async () => {
         await openEditor();
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
 
-        expect(await screen.findByText(/取り消せません/)).toBeInTheDocument();
+        expect(await screen.findByText(/元に戻せません/)).toBeInTheDocument();
         expect(deleteCalls()).toHaveLength(0);
     });
 
     it("確認してから DELETE /photos/{id} を投げ、公開中だった写真は自分のプロフィールへ戻る", async () => {
         await openEditor();
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         await userEvent.click(await confirmButton());
 
         await waitFor(() => expect(deleteCalls()).toHaveLength(1));
@@ -94,7 +94,7 @@ describe("写真の削除", () => {
             return Promise.resolve({ ok: true, json: async () => ({ success: true, staticStale: true }) });
         });
         await openEditor();
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         await userEvent.click(await confirmButton());
 
         await waitFor(() => expect(deleteCalls()).toHaveLength(1));
@@ -106,7 +106,7 @@ describe("写真の削除", () => {
 
     it("掃除が頼めていれば、余計なことは言わない", async () => {
         await openEditor();
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         await userEvent.click(await confirmButton());
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
         expect(String(mockShowToast.mock.calls[0][0])).toBe("写真を削除しました");
@@ -120,7 +120,7 @@ describe("写真の削除", () => {
             return Promise.resolve({ ok: true, json: async () => { throw new SyntaxError("Unexpected token <"); } });
         });
         await openEditor();
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         await userEvent.click(await confirmButton());
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("写真を削除しました", "success"));
@@ -133,18 +133,18 @@ describe("写真の削除", () => {
             return Promise.resolve({ ok: true, json: async () => ({ success: true }) });
         });
         await openEditor();
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         await userEvent.click(await confirmButton());
         await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(ROUTES.DRAFTS));
         expect(mockReplace).toHaveBeenCalledTimes(1);
     });
 
-    it("キャンセルしたら消さない", async () => {
+    it("「やめる」なら消さない", async () => {
         await openEditor();
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
-        await userEvent.click(await screen.findByRole("button", { name: "キャンセル" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
+        await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
 
-        await waitFor(() => expect(screen.queryByText(/取り消せません/)).toBeNull());
+        await waitFor(() => expect(screen.queryByText(/元に戻せません/)).toBeNull());
         expect(deleteCalls()).toHaveLength(0);
     });
 
@@ -161,11 +161,11 @@ describe("写真の削除", () => {
             });
         });
         await openEditor();
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         await userEvent.click(await confirmButton());
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("画像の削除を完了できませんでした"), "error"));
+            "削除を終えられませんでした", "error", 6000, undefined, undefined, expect.stringContaining("画像の削除を完了できませんでした")));
         expect(mockPush).not.toHaveBeenCalled();
         expect(mockReplace, "失敗したのに遷移している").not.toHaveBeenCalled();
         // 押し直せるように開いたまま
@@ -176,7 +176,7 @@ describe("写真の削除", () => {
     // （退会が v1 スコープ外と書いているのと同じ）。約束は実態に合わせる。
     it("確認の文言が、実際に消すものだけを言う", async () => {
         await openEditor();
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         const text = (await screen.findByRole("dialog")).textContent ?? "";
         expect(text).toContain("画像とコメント");
         expect(text).not.toContain("いいね");
@@ -213,26 +213,26 @@ describe("ストーリーから作った写真", () => {
         expect(screen.queryByRole("button", { name: /ストーリーから作った写真/ })).toBeNull();
     });
 
-    it("消す確認は2つ。「写真だけ消す」は withStory=0、「ストーリーも一緒に消す」は withStory=1", async () => {
+    it("消す確認は2つ。「写真だけ削除する」は withStory=0、「ストーリーも一緒に削除する」は withStory=1", async () => {
         world({ ...PHOTO, keptFrom: "s1" }, [STORY]);
         await openEditor();
         await screen.findByRole("button", { name: /ストーリーから作った写真/ });
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         const d = await dialogButtons();
-        expect(d.queryByRole("button", { name: "削除" }), "1つだけの「削除」が残っている").toBeNull();
-        expect(d.getByRole("button", { name: "ストーリーも一緒に消す" }).className).toContain("text-danger");
-        expect(d.getByRole("button", { name: "写真だけ消す" }).className).not.toContain("text-danger");
-        await userEvent.click(d.getByRole("button", { name: "写真だけ消す" }));
+        expect(d.queryByRole("button", { name: "削除する" }), "1つだけの「削除」が残っている").toBeNull();
+        expect(d.getByRole("button", { name: "ストーリーも一緒に削除する" }).className).toContain("text-danger");
+        expect(d.getByRole("button", { name: "写真だけ削除する" }).className).not.toContain("text-danger");
+        await userEvent.click(d.getByRole("button", { name: "写真だけ削除する" }));
         await waitFor(() => expect(deleteCalls()).toHaveLength(1));
         expect(deleteCalls()[0][0]).toBe("/photos/p1?withStory=0");
     });
 
-    it("「ストーリーも一緒に消す」は withStory=1", async () => {
+    it("「ストーリーも一緒に削除する」は withStory=1", async () => {
         world({ ...PHOTO, fromStory: "s1" }, [STORY]);
         await openEditor();
         await screen.findByRole("button", { name: /ストーリーから作った写真/ });
-        await userEvent.click(screen.getByRole("button", { name: "削除" }));
-        await userEvent.click((await dialogButtons()).getByRole("button", { name: "ストーリーも一緒に消す" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
+        await userEvent.click((await dialogButtons()).getByRole("button", { name: "ストーリーも一緒に削除する" }));
         await waitFor(() => expect(deleteCalls()).toHaveLength(1));
         expect(deleteCalls()[0][0]).toBe("/photos/p1?withStory=1");
     });

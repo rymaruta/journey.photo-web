@@ -3,26 +3,30 @@
  *
  * 2026-11-15 判断（owner「アカウント登録画面は何も変えたくない」→ 案C）: 登録の頁（`app/signup`）と
  * ログインの頁（`app/login`）は変えない。**ログインしていない人に、トップの並びの途中と写真の頁で、
- * 控えめな案内（札4枚）を出す**（`app/components/SignUpBenefits.tsx`）。押した先は今の `/signup` と `/login` のまま。
+ * 控えめな案内（札1枚）を出す**（`app/components/SignUpBenefits.tsx`）。押した先は今の `/signup` と `/login` のまま。
  *
- * 4枚は輪の順（載せる → 行きたい場所 → 旅行プランを仲間と → 話す）。iOS のホームの段
- * （`SignUpBenefit`、`HomeSignUpBenefitsView`）と同じ字、同じ順にそろえる。中黒で区切らない。
+ * 4つは輪の順（投稿する → 行きたい場所 → 旅行プランを仲間と → 話す）。iOS のホームの段
+ * （`SignUpBenefit`、`HomeSignUpBenefitsView`）と同じ順。中黒で区切らない。2026-12-26 の板で Web の上の2つを
+ * 「写真を投稿する」「行きたい場所に入れる」に変えた（iOS は「写真を載せる」「行きたい場所を保存」のまま）。
  */
 import { ROUTES, loginWithNext } from "../routes";
 
 export type SignUpBenefitId = "post" | "wantToGo" | "tripPlan" | "message";
 
 export const SIGNUP_BENEFITS: ReadonlyArray<{ id: SignUpBenefitId; ja: string; en: string }> = [
-    { id: "post", ja: "写真を載せる", en: "Post photos" },
-    { id: "wantToGo", ja: "行きたい場所を保存", en: "Save places to go" },
+    { id: "post", ja: "写真を投稿する", en: "Post photos" },
+    { id: "wantToGo", ja: "行きたい場所に入れる", en: "Save places to go" },
     { id: "tripPlan", ja: "旅行プランを仲間と作る", en: "Plan trips with friends" },
     { id: "message", ja: "メッセージで話す", en: "Chat in messages" },
 ];
 
 export const SIGNUP_BENEFITS_HEADING = { ja: "登録するとできること", en: "What you can do with an account" } as const;
-/** 札の下の2つ（押した先は今の登録の頁とログインの頁） */
+/** 登録の頁へのボタンの言葉 */
 export const SIGNUP_BENEFITS_SIGNUP = { ja: "新規登録", en: "Sign up" } as const;
-export const SIGNUP_BENEFITS_LOGIN = { ja: "ログイン", en: "Log in" } as const;
+
+/** ログインのお願い（トースト、空の頁、フォローのシート）の2つ。ボタンの言葉は「何をする」まで言う（2026-12-26） */
+export const SIGN_IN_ASK_SIGNUP = { ja: "新規登録する", en: "Sign up" } as const;
+export const SIGN_IN_ASK_LOGIN = { ja: "ログインする", en: "Log in" } as const;
 
 type Via = Parameters<typeof loginWithNext>[1];
 
@@ -51,8 +55,8 @@ export function signInAskActions(locale: string, currentPath?: string | null, vi
 } {
     const isJa = locale !== "en";
     return {
-        action: { label: isJa ? SIGNUP_BENEFITS_SIGNUP.ja : SIGNUP_BENEFITS_SIGNUP.en, href: signupBenefitsSignupHref(currentPath, via) },
-        secondaryAction: { label: isJa ? SIGNUP_BENEFITS_LOGIN.ja : SIGNUP_BENEFITS_LOGIN.en, href: signupBenefitsLoginHref(currentPath, via) },
+        action: { label: SIGN_IN_ASK_SIGNUP[isJa ? "ja" : "en"], href: signupBenefitsSignupHref(currentPath, via) },
+        secondaryAction: { label: SIGN_IN_ASK_LOGIN[isJa ? "ja" : "en"], href: signupBenefitsLoginHref(currentPath, via) },
     };
 }
 

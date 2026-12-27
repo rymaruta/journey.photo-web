@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { isHevcVideo } from "../../../lib/utils/videoCodec";
 import { seekWhenReady } from "../../../lib/utils/mediaSeek";
-import { PlusIcon, XMarkIcon, MusicalNoteIcon, TrashIcon, ChevronDoubleUpIcon, EyeIcon, EyeSlashIcon, MapPinIcon, FaceSmileIcon } from "@heroicons/react/24/outline";
+import { AdjustmentsHorizontalIcon, ArrowPathIcon, ChartBarIcon, CheckIcon, ChevronDoubleUpIcon, EyeIcon, FaceSmileIcon, MapPinIcon, MusicalNoteIcon, PlusIcon, TrashIcon, UsersIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { onStoryFileHandoff, takeHandedStoryFile } from "@/lib/utils/storyHandoff";
 import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
 import UserAvatar from "../UserAvatar";
@@ -43,45 +43,23 @@ import {
 } from "../../../lib/utils/storyText";
 import { grabHandle, handleMove, type HandleGrab } from "../../../lib/utils/storyTransform";
 import { useMusic } from "../../music/MusicContext";
-import SongSearchError from "../SongSearchError";
-import { HIT_44 } from "../chipStyles";
+import SendError from "../SendError";
+import ToggleSwitch from "../ToggleSwitch";
+import { BTN_FILL, BTN_LINE, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../buttonStyles";
+import { CHIP_HIT, CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../chipStyles";
+import { FIELD } from "../fieldStyles";
+import { TAB_BASE, TAB_OFF, TAB_ON } from "../tabStyles";
+import { useIsWide } from "../../../lib/hooks/useIsWide";
+import { userFacingError } from "../../../lib/utils/errorText";
 
 
-/**
- * 公開設定の入／切。**モックのスイッチの形**。
- *
- * 押せるものは `<button role="switch">`（このリポジトリが
- * `FilterBar` や投稿画面のチップで使っている形）。**寸法は px で書く**
- * ——以前は 640px 未満で root が 14px に落ちて、`rem` だと摘まむところが縮んだ（2026-10-30 束 0a で外した）
- * （CLAUDE.md）。44×24px の軌道に 20px の玉で、指で押せる高さを保つ。
- */
-function SettingSwitch({ label, checked, onChange, disabled }: {
-    label: string; checked: boolean; onChange: (next: boolean) => void; disabled?: boolean;
-}) {
-    return (
-        <div className="flex items-center justify-between gap-3">
-            <span className="text-white/80" style={{ fontSize: "13px" }}>{label}</span>
-            <button
-                type="button"
-                role="switch"
-                aria-checked={checked}
-                aria-label={label}
-                disabled={disabled}
-                onClick={() => onChange(!checked)}
-                className={`relative rounded-full transition-colors flex-shrink-0 disabled:opacity-40 ${checked ? "bg-white" : "bg-white/20"}`}
-                style={{ width: "44px", height: "24px", touchAction: "manipulation" }}
-            >
-                <span
-                    className={`absolute rounded-full transition-transform ${checked ? "bg-black" : "bg-white/70"}`}
-                    style={{
-                        width: "20px", height: "20px", top: "2px", left: "2px",
-                        transform: checked ? "translateX(20px)" : "translateX(0)",
-                    }}
-                />
-            </button>
-        </div>
-    );
-}
+const FOCUS = "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+/** 丸の並びの1人ぶん（丸 72・名前・間 8） */
+const CELL = "w-[72px] flex-none flex flex-col items-center gap-2";
+/** 印だけのボタン（消す、足す、再生）。押せる広さ 44 */
+const ICON_BTN = `w-[44px] h-[44px] flex-none inline-flex items-center justify-center rounded-full text-white hover:bg-white/10 active:scale-95 transition disabled:opacity-35 ${FOCUS}`;
+/** 書く欄。**字は 16**——小さいと iPhone の Safari が、触れた瞬間に画面ごと拡大する */
+const INPUT_STYLE = { minHeight: 48, padding: "0 14px", fontSize: 16 } as const;
 
 // 画像ストーリーの表示秒数。投稿者が選べる（既定5秒）
 const STORY_DEFAULT_DURATION_SEC = 5;
@@ -141,13 +119,12 @@ type Draft = {
     mediaType: "image" | "video";
 };
 
-/** 作成画面の道具（最終版モック 08 の「編集ツール」）。カメラ・ライブラリは持たない */
-type StoryTool = "text" | "sticker" | "location" | "song";
+/** 作成画面の道具。カメラ・ライブラリは持たない */
+type StoryTool = "text" | "sticker" | "location" | "song" | "settings";
 
 /**
- * ツールの行の中身。**並びはモックのまま**（テキスト → 位置情報 → BGM →
- * スタンプ）。文字の「Aa」は絵文字ではなく字形なので、アイコンではなく
- * その2文字を出す（モックも同じ）。
+ * 道具の並び（文字、撮影地、曲、スタンプ、公開設定）。文字の「Aa」は絵文字ではなく字形なので、アイコンではなく
+ * その2文字を出す。
  */
 const STORY_TOOLS: ReadonlyArray<{
     key: StoryTool;
@@ -155,10 +132,11 @@ const STORY_TOOLS: ReadonlyArray<{
     ja: string;
     en: string;
 }> = [
-    { key: "text", Icon: ({ className }) => <span className={className} style={{ fontSize: "17px", fontWeight: 700, lineHeight: 1 }}>Aa</span>, ja: "テキスト", en: "Text" },
-    { key: "location", Icon: ({ className }) => <MapPinIcon className={className} />, ja: "位置情報", en: "Location" },
-    { key: "song", Icon: ({ className }) => <MusicalNoteIcon className={className} />, ja: "BGM", en: "Music" },
+    { key: "text", Icon: ({ className }) => <span className={className} style={{ fontSize: "17px", fontWeight: 600, lineHeight: "20px", textAlign: "center" }}>Aa</span>, ja: "文字", en: "Text" },
+    { key: "location", Icon: ({ className }) => <MapPinIcon className={className} />, ja: "撮影地", en: "Location" },
+    { key: "song", Icon: ({ className }) => <MusicalNoteIcon className={className} />, ja: "曲", en: "Music" },
     { key: "sticker", Icon: ({ className }) => <FaceSmileIcon className={className} />, ja: "スタンプ", en: "Stickers" },
+    { key: "settings", Icon: ({ className }) => <AdjustmentsHorizontalIcon className={className} />, ja: "公開設定", en: "Sharing" },
 ];
 
 export default function StoriesBar() {
@@ -172,6 +150,8 @@ export default function StoriesBar() {
     const [groups, setGroups] = useState<StoryGroup[]>([]);
     // 取得の失敗を「誰も投稿していない」と混ぜない（コメント一覧と同じ型）
     const [loadError, setLoadError] = useState(false);
+    /** 最初の1回をまだ読んでいる。**分からないうちに「誰も投稿していない」と見せない**（丸の骨格を出す） */
+    const [loading, setLoading] = useState(true);
     const [seen, setSeen] = useState<Set<string>>(new Set());
     const [viewerGroup, setViewerGroup] = useState<number | null>(null);
     const [posting, setPosting] = useState(false);
@@ -185,37 +165,40 @@ export default function StoriesBar() {
      * **サーバーがこれを繋いで**書く。2か所で持たない。
      */
     const [texts, setTexts] = useState<StoryText[]>([]);
+    const textsRef = useRef(texts);
+    textsRef.current = texts;
+    /** 消したあとに残りの1つが選ばれただけのときは、道具を替えない（スタンプを消したら文字の欄へ飛ぶ、を防ぐ） */
+    const keepToolRef = useRef(false);
     /** いま直している文字。操作の欄はこれに効く */
     const [selected, setSelected] = useState<number | null>(null);
     /** 掴んでいる間は文字を少し透かす（下の写真を確かめられるように） */
     const [dragging, setDragging] = useState(false);
-    /**
-     * 操作の欄を畳んで**写真だけ**にする。
-     *
-     * 320×568 の実測で、指で触れる写真は**上の 57% まで**（残りは操作の欄）。
-     * 文字を掴んで運べば下へも置けるが、**置いたあと見えない**し、
-     * 空いている所を指して決めることもできない
-     * （owner:「指で決めれるようにしよう」）。
-     * 畳めば写真が全部出て、どこでも指で決められる。
-     */
+    /** 道具を消して**写真だけ**にする（owner:「指で決めれるようにしよう」。大きく見ながら置ける） */
     const [photoOnly, setPhotoOnly] = useState(false);
+    /** 戻ったら、押した目の印へフォーカスを返す（押したボタンごと消えるので） */
+    const eyeRef = useRef<HTMLButtonElement | null>(null);
+    const wasPhotoOnlyRef = useRef(false);
+    useEffect(() => {
+        if (wasPhotoOnlyRef.current && !photoOnly) eyeRef.current?.focus({ preventScroll: true });
+        wasPhotoOnlyRef.current = photoOnly;
+    }, [photoOnly]);
+    /** PC の形（左に写真、右に道具の列） */
+    const wide = useIsWide();
     /**
-     * いま開いている道具（最終版モック 08 の「編集ツール」）。
-     *
-     * **1度に1つだけ開く。** 以前は文字・スタンプ・撮影地・曲・表示時間・
-     * 公開設定が全部縦に積まれていて、320×568 の実測で**写真が 95px しか
-     * 見えていなかった**——置き場所を決められない。モックはツールの行を1本
-     * 置いて、押したものの欄だけ出す形。
-     *
-     * 既定は文字——「開いて打つだけで1つ目が置ける」を守る（＋を押させない）。
-     * モックの「カメラ」「ライブラリ」は**出さない**。写真は下書きを開く前に
-     * 選んでおり、差し替えの機能が無い（押しても効かない的を置かない）。
+     * 選んだ道具。null はまだ選んでいない（スマホは公開設定、PC は文字から始まる・`activeTool`）。
+     * **1度に1つだけ開く**——全部積むと、320×568 で写真が 95px しか見えなかった。
+     * 「カメラ」「ライブラリ」は出さない（写真の差し替えの機能が無い）
      */
-    const [composerTool, setComposerTool] = useState<StoryTool>("text");
+    const [composerTool, setComposerTool] = useState<StoryTool | null>(null);
+    /** 投稿できなかった理由。**画面の中に残す**（短い知らせは読む前に消える）。`retry` は、同じ物を送り直せば通りうるか */
+    const [postError, setPostError] = useState<{ reason: string; retry: boolean } | null>(null);
+    const postErrorBtnRef = useRef<HTMLButtonElement | null>(null);
+    // 押した「投稿する」は消えるので、次に押す物へフォーカスを移す
+    useEffect(() => { if (postError) postErrorBtnRef.current?.focus({ preventScroll: true }); }, [postError]);
     /**
      * 文字の見せ方の欄は**1度に1つだけ開く**。
      *
-     * 字体・色・大きさ・下地を全部並べると、320×568 で操作の欄が 276px
+     * 字体・色・大きさ・背景を全部並べると、320×568 で操作の欄が 276px
      * ——画面の**半分**を食っていた（owner:「画面の範囲奪いすぎてる」）。
      * タブ1段＋開いた1段にすれば、置く相手の写真がその分だけ広く見える。
      */
@@ -239,6 +222,15 @@ export default function StoriesBar() {
     const currentText = current && isStoryTextItem(current) ? current : null;
     /** いま選んでいるものが**投票のとき**だけ中身を返す（問いと2択の欄に効く） */
     const currentVote = current && isStoryVote(current) ? current : null;
+
+    // 写真の上の物を押したら、それを直せる道具を開く。**指を離してから**——掴んでいる間に欄の高さが
+    // 変わると、写真の大きさが動いて文字が指から外れる
+    useEffect(() => {
+        if (selected === null || dragging) return;
+        const it = textsRef.current[selected];
+        if (it && !keepToolRef.current) setComposerTool(isStoryTextItem(it) ? "text" : "sticker");
+    }, [selected, dragging]);
+    useEffect(() => { keepToolRef.current = false; }, [texts]);
 
     /** 選んでいる**文字**の見せ方を変える（スタンプには当てない） */
     const patchSelected = useCallback((patch: Partial<StoryTextItem>) => {
@@ -349,6 +341,7 @@ export default function StoriesBar() {
      */
     const removeSelected = useCallback(() => {
         if (selected === null) return;
+        keepToolRef.current = true;
         setTexts((prev) => {
             const next = prev.filter((_, i) => i !== selected);
             setSelected(next.length > 0 ? next.length - 1 : null);
@@ -481,7 +474,7 @@ export default function StoriesBar() {
      * **手で打った地名にまでそれが効いていた**——設定を切っている人は
      * 自動入力を受けないので、欄に在る文字は必ず自分で打ったものなのに、
      * 投稿すると黙って落ちていた（残しても撮影地の無い写真になる）。
-     * 「位置情報を表示」を画面に出したことで、**入のまま送られない**という
+     * 「撮影地を表示する」を画面に出したことで、**入のまま送られない**という
      * 嘘が利用者から見えるようになったので、来歴で分ける。
      *
      * 打ち直したら外す（自分で決めた文字は自分のもの）。
@@ -498,13 +491,12 @@ export default function StoriesBar() {
      * 離脱の札）で塞いでいて、こちらだけ無かった。
      */
     const draftGenRef = useRef(0);
-    // ストーリーBGM（任意・1曲）
+    // ストーリーの曲（任意・1曲）
     const [draftSong, setDraftSong] = useState<SongResult | null>(null);
-    const [songPickerOpen, setSongPickerOpen] = useState(false);
     const [songQuery, setSongQuery] = useState("");
     // 検索そのものは共有のフック（3画面で同じものを書いていた）
     const {
-        results: songResults, searching: songSearching, error: songSearchError,
+        results: songResults, searching: songSearching, error: songSearchError, notFound: songNotFound,
         search: runSongSearch, clear: clearSongSearch,
     } = useSongSearch();
     // 曲の「好きな部分」= 30秒プレビュー内の開始位置（秒）
@@ -518,7 +510,7 @@ export default function StoriesBar() {
     /** 返信を受けるか。既定は受ける */
     const [allowReplies, setAllowReplies] = useState(true);
     /**
-     * 位置情報を表示するか。既定は表示する。
+     * 撮影地を表示するか。既定は表示する。
      *
      * **新しい列は作らない。** 切ったら `location` / `coords` を**送らない**
      * ——保存されていない位置は、一覧にも、残した写真にも、地図にも出ない。
@@ -528,7 +520,7 @@ export default function StoriesBar() {
      */
     const [showLocation, setShowLocation] = useState(true);
     /**
-     * アーカイブに自動保存。**2026-11-11 判断（owner「最初からオンでいい」・iOS とそろえる）:
+     * アーカイブに残す。**2026-11-11 判断（owner「最初からオンでいい」・iOS とそろえる）:
      * 既定は入、最後に選んだ値を人ごとに覚える**（`lib/utils/storyArchivePref.ts`）。
      * 入にしたぶんだけ、期限切れの掃除が消さずに棚へ移す（本人だけが
      * `/user/archive` で見られる）。「24時間で消える約束」を守るのはここ
@@ -655,9 +647,21 @@ export default function StoriesBar() {
         stopPreview();
         await runSongSearch(songQuery);
     };
+    /** 道具を替える。**曲を探すのをやめる道はこれだけ**なので、聴いている曲と探した結果も片づける */
+    const pickTool = (key: StoryTool) => {
+        if (key !== "song") {
+            stopPreview();
+            clearSongSearch();
+            setSongQuery("");
+        }
+        // 投票の欄を開いているときにもう一度「スタンプ」を押したら、選ぶのをやめてスタンプの一覧へ戻す
+        if (key === "sticker" && composerTool === "sticker" && currentVote) setSelected(null);
+        setComposerTool(key);
+    };
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const loadStories = useCallback(async () => {
+        setLoading(true);
         try {
             // ストーリーはログインユーザー限定。認証トークン付きで取得する。
             const { userFetch } = await import("../../../lib/utils/api");
@@ -672,10 +676,14 @@ export default function StoriesBar() {
                 // ここで下ろさないと、成功なのにエラー行が復活する
                 setGroups(groupStories(data, userId));
                 setLoadError(false);
+            } else {
+                setLoadError(true);   // 配列でない応答は「誰も投稿していない」ではない
             }
         } catch (e) {
             log.warn("stories fetch error:", e);
             setLoadError(true);
+        } finally {
+            setLoading(false);
         }
     }, [userId]);
 
@@ -695,6 +703,7 @@ export default function StoriesBar() {
         if (!isAuthenticated) {
             setGroups([]);
             setLoadError(false);   // 前のセッションの失敗表示を持ち越さない
+            setLoading(true);
             return;
         }
         setSeen(loadSeenStoryIds());
@@ -733,9 +742,10 @@ export default function StoriesBar() {
         setTexts([]);
         setSelected(null);
         setPhotoOnly(false);
+        setComposerTool(null);
+        setPostError(null);
         setTool("font");
         setDraftSong(null);
-        setSongPickerOpen(false);
         setSongQuery("");
         clearSongSearch();   // 開き直したときに前回の結果と失敗を出さない
         setSongStart(0);
@@ -847,7 +857,7 @@ export default function StoriesBar() {
                     );
                 } else {
                     log.error("story video prepare failed:", e);
-                    showToast(locale === "en" ? "Failed to prepare the video" : "動画の準備に失敗しました", "error");
+                    showToast(locale === "en" ? "Couldn't prepare the video. Please try again." : "動画を準備できませんでした。もう一度お試しください。", "error");
                 }
                 return;
             }
@@ -932,14 +942,14 @@ export default function StoriesBar() {
         //     両方で見ていて、こちらは選択時の1回だけだった）。
         //     **ただし効かせるのは GPS から来た地名だけ**（`locationFromGpsRef`）
         //     ——設定を切っている人は自動入力を受けないので、欄に在る文字は
-        //     必ず手で打ったもの。そこまで落としていたので、「位置情報を表示」が
+        //     必ず手で打ったもの。そこまで落としていたので、「撮影地を表示する」が
         //     入のまま何も送られない、という嘘になっていた
         //   - **座標は送る前に丸める。** 写真のアップロード画面は
         //     `page.tsx:870` で同じことをしている
         const gpsOn = (() => {
             try { return localStorage.getItem("jp_gps_autofill") !== "0"; } catch { return true; }
         })();
-        //   - **「位置情報を表示」を切っていたら送らない。** 保存しなければ、
+        //   - **「撮影地を表示する」を切っていたら送らない。** 保存しなければ、
         //     一覧にも、残した写真の撮影地にも、地図にも出ない（隠すのでは
         //     なく持たない）
         const sendLocation = draft.mediaType === "image" && showLocation
@@ -949,6 +959,7 @@ export default function StoriesBar() {
             ? { lat: Math.round(storyCoords.lat * 100) / 100, lng: Math.round(storyCoords.lng * 100) / 100 }
             : null;
         setPosting(true);
+        setPostError(null);
         stopPreview();
         // **投稿中でもやめられるようにする。** 以前は投稿ボタンもキャンセルも
         // `disabled={posting}` で、応答が返らない回線では全画面の下書きから
@@ -981,13 +992,14 @@ export default function StoriesBar() {
                     uploadFile = await toUploadSafeFile(draft.file, 1440, 0.85);
                 } catch (e) {
                     if (e instanceof UnstrippableFileError) {
-                        showToast(unstrippableMessage(e, locale), "error");
+                        // 同じ写真を送り直しても通らないので、「もう一度投稿する」は出さない
+                        setPostError({ reason: unstrippableMessage(e, locale), retry: false });
                     } else {
                         log.error("story image prepare failed:", e);
-                        showToast(
-                            locale === "en" ? "Failed to prepare the image" : "画像の準備に失敗しました",
-                            "error",
-                        );
+                        setPostError({
+                            reason: locale === "en" ? "Couldn't prepare the image. Please try again." : "画像を準備できませんでした。もう一度お試しください。",
+                            retry: true,
+                        });
                     }
                     return; // setPosting(false) は下の finally が担当する
                 }
@@ -1006,12 +1018,10 @@ export default function StoriesBar() {
                 }),
             });
             if (!presignedRes.ok) {
-                // ステータス番号だけを投げると、下の catch が「投稿に失敗しました」に
-                // まとめてしまう。サーバーは断る理由を文章で返している
+                // サーバーは断る理由を文章で返している
                 // （枚数を確認できなかった 503、上限の 403 など）ので、それを出す。
                 const { readApiError } = await import("../../../lib/utils/api");
-                throw new Error(await readApiError(presignedRes,
-                    locale === "en" ? "Could not prepare the upload." : "アップロードの準備に失敗しました。"));
+                throw new Error(await readApiError(presignedRes, ""));
             }
             const { presignedUrl, publicUrl, key, contentType } = await presignedRes.json() as { presignedUrl: string; publicUrl: string; key?: string; contentType?: string };
 
@@ -1038,7 +1048,7 @@ export default function StoriesBar() {
             });
             if (!s3Res.ok) {
                 log.error("story S3 upload failed:", s3Res.status);
-                throw new Error(locale === "en" ? "Could not upload the file." : "ファイルをアップロードできませんでした。");
+                throw new Error("");
             }
 
             // **表示名は取りに行かない。** ここで `GET /user/profile` を待って
@@ -1083,15 +1093,21 @@ export default function StoriesBar() {
                 // 投稿上限（429）はユーザーにそのまま伝える
                 if (saveRes.status === 429) {
                     const err = await saveRes.json().catch(() => ({})) as { error?: string };
-                    showToast(err.error ?? (locale === "en" ? "Daily story limit reached" : "投稿上限に達しています"), "error");
+                    const limit = err.error ?? (locale === "en" ? "You've reached the story limit for 24 hours" : "24時間の投稿上限に達しています");
+                    // 数えるのは直近24時間（サーバーの `countRecentStories`）。すぐ押しても通らない
+                    setPostError({
+                        reason: locale === "en"
+                            ? `${limit}. You can post again 24 hours after your oldest one. Your work stays here until you close this screen.`
+                            : `${limit.replace(/。$/, "")}。いちばん古い投稿から24時間たつと、また投稿できます。書いた文字と選んだ曲は、この画面を閉じるまで残ります。`,
+                        retry: false,
+                    });
                     return;
                 }
                 // `save ${status}` のような番号だけの文字列を投げない。
                 // catch は e.message をそのまま出すので、利用者に「save 500」が
                 // 見えていた。サーバーの理由を読めればそれを出す。
                 const { readApiError } = await import("../../../lib/utils/api");
-                throw new Error(await readApiError(saveRes,
-                    locale === "en" ? "Failed to post story" : "ストーリーの投稿に失敗しました"));
+                throw new Error(await readApiError(saveRes, ""));
             }
             // 保存済み。印を消して、ここから先の失敗では実体を消さない。
             // ※ 現状、保存成功後に投げる await は無い（loadStories は内部で
@@ -1119,8 +1135,14 @@ export default function StoriesBar() {
             // 固定文言で塗り潰していた頃は、枚数を確認できなかった 503 も
             // 上限の 403 も、全部「投稿に失敗しました」になっていて、
             // 利用者は何をすれば通るのか分からなかった。
-            const fallback = locale === "en" ? "Failed to post story" : "ストーリーの投稿に失敗しました";
-            showToast(e instanceof Error && e.message ? e.message : fallback, "error");
+            // 理由が無いとき（通信が切れたなど）だけ電波の文。英語の技術文字列（"Failed to fetch"）は出さない
+            const kept = texts.length > 0 || draftSong;
+            setPostError({
+                reason: userFacingError(e, locale === "en"
+                    ? `${kept ? "Your text and song are still here. " : ""}Try again when you have a better signal.`
+                    : `${kept ? "書いた文字と選んだ曲は残っています。" : ""}電波の良いところで、もう一度お試しください。`),
+                retry: true,
+            });
         } finally {
             postAbortRef.current = null;
             setPosting(false);
@@ -1143,10 +1165,10 @@ export default function StoriesBar() {
             if (!res.ok && !await isGoneResponse(res)) {
                 // **サーバーの理由をそのまま出す。** 画像を消せなかったときは
                 // 行を残して 500 を返す（＝押し直せば続きから消える）ので、
-                // 「削除に失敗しました」だけだと、もう一度押せばよいことが
+                // 「削除できませんでした」だけだと、もう一度押せばよいことが
                 // 伝わらない
                 throw new Error(await readApiError(res,
-                    locale === "en" ? "Failed to delete" : "削除に失敗しました"));
+                    locale === "en" ? "Couldn't delete it. Please try again." : "削除できませんでした。もう一度お試しください。"));
             }
             }
             showToast(locale === "en" ? "Story deleted" : "ストーリーを削除しました", "success");
@@ -1159,8 +1181,7 @@ export default function StoriesBar() {
             // `TypeError: Failed to fetch`（Safari は "Load failed"）が
             // 飛んでくる。素で出すと英語の技術文字列が画面に並ぶ
             // ——アップロード画面が同じ事故で作った境界を使う
-            const { userFacingError } = await import("../../../lib/utils/errorText");
-            showToast(userFacingError(e, locale === "en" ? "Failed to delete" : "削除に失敗しました"), "error");
+            showToast(userFacingError(e, locale === "en" ? "Couldn't delete it. Please try again." : "削除できませんでした。もう一度お試しください。"), "error");
             return false;
         }
     }, [locale, showToast, loadStories]);
@@ -1174,56 +1195,497 @@ export default function StoriesBar() {
     const ownDisplayName = ownGroupIdx >= 0 ? groups[ownGroupIdx].displayName : ownName?.displayName;
     const ownUnseen = ownGroupIdx >= 0 && hasUnseen(groups[ownGroupIdx], seen);
 
+    const en = locale === "en";
+    const isVideoDraft = draft?.mediaType === "video";
+    /** 開いている道具。スマホは公開設定から始まる（そのまま投稿する人は、確かめて押すだけになる）。PC は公開設定がいつも見えているので文字から */
+    const activeTool: StoryTool = composerTool && !(composerTool === "settings" && wide) && !(composerTool === "location" && isVideoDraft)
+        ? composerTool
+        : wide ? "text" : "settings";
+    /** 写真が枠の幅いっぱいのときは角を丸めない（画面の端まで続いて見える） */
+    const draftRound = draftMediaBox && draftMediaBox.left > 8 ? "rounded-xl" : "";
+    const full = texts.length >= STORY_TEXTS_MAX;
+
+    const audienceLine = (cls: string) => (
+        <p className={`m-0 min-w-0 flex items-center gap-1.5 text-sm text-text-2 ${cls}`}>
+            <UsersIcon aria-hidden="true" className="flex-none max-[359px]:hidden" style={{ width: 16, height: 16 }} />
+            <span className="min-w-0">{en ? "Only your followers can see it. Gone in 24 hours." : "フォロワーだけに表示、24時間で消えます"}</span>
+        </p>
+    );
+
+    /** 選んでいる物の下の段。消す、手前へ、足す。**選んでいるときだけ出す物**は、押しても効かない的を置かないため */
+    const itemActions = (kind: "text" | "sticker") => {
+        // 道具と違う種類を選んでいる間は、その種類の「消す」を出さない（文字の欄にスタンプの消すが並ぶと取り違える）
+        const own = current && (kind === "text") === isStoryTextItem(current) ? current : null;
+        return (
+        <div className="flex items-center justify-between gap-2 min-h-[44px]">
+            <p id="story-text-style-label" className="m-0 min-w-0 text-xs text-text-3">
+                {own
+                    ? (en ? "Drag it on the photo to move" : "写真の上でなぞると動きます")
+                    : (en ? "Tap one on the photo to edit it" : "写真の上の物を押すと直せます")}
+            </p>
+            <div className="flex-none flex items-center -mr-2.5">
+                {own && (
+                    <button type="button" onClick={removeSelected} className={ICON_BTN} style={{ touchAction: "manipulation" }}
+                            aria-label={isStoryStamp(own)
+                                ? (en ? "Delete this sticker" : "このスタンプを消す")
+                                : isStoryVote(own)
+                                    ? (en ? "Delete this poll" : "この投票を消す")
+                                    : (en ? "Delete this text" : "この文字を消す")}>
+                        <TrashIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
+                    </button>
+                )}
+                {/* いちばん手前へ（**並びが重なり順**）。1つだけなら重なりようが無い */}
+                {own && texts.length > 1 && (
+                    <button type="button" onClick={bringSelectedToFront} className={ICON_BTN} style={{ touchAction: "manipulation" }}
+                            aria-label={en ? "Bring to front" : "いちばん手前へ出す"}>
+                        <ChevronDoubleUpIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
+                    </button>
+                )}
+                {kind === "text" && <button type="button" onClick={addText} disabled={full} className={ICON_BTN} style={{ touchAction: "manipulation" }}
+                        aria-label={en ? "Add another text" : "文字を足す"}>
+                    <PlusIcon aria-hidden="true" style={{ width: 22, height: 22 }} />
+                </button>}
+            </div>
+        </div>
+        );
+    };
+
+    /** 大きさのつまみ（段階のチップでは違いが見分けられなかった・owner「文字の大きさも変えたいよね」） */
+    const sizeSlider = (label: string, value: number, onChange: (v: number) => void, small: React.ReactNode, big: React.ReactNode) => (
+        <div className="flex items-center gap-3 min-h-[44px]">
+            <span className="flex-none text-xs text-text-2" aria-hidden="true">{small}</span>
+            <input type="range" min={STORY_SIZE_MIN} max={STORY_SIZE_MAX} step={STORY_SIZE_STEP} value={value}
+                   onChange={(e) => onChange(Number(e.target.value))} aria-label={label}
+                   className="flex-1 min-w-0 accent-white" style={{ height: 44 }} />
+            <span className="flex-none text-lg font-semibold text-white" aria-hidden="true">{big}</span>
+        </div>
+    );
+    const sizeWords = en ? ["S", "L"] : ["小", "大"];
+    const fullNote = full && (
+        <p className="m-0 mt-2 text-xs text-text-2">
+            {en
+                ? `Up to ${STORY_TEXTS_MAX} texts and stickers in total. Delete one to add another.`
+                : `文字とスタンプは合わせて${STORY_TEXTS_MAX}個までです。足すには、どれか1つを消してください。`}
+        </p>
+    );
+
+    const textPanel = () => (
+        <>
+            {/* **打つ欄は1つ。** 選んでいる文字を直す。選んでいなければ、打った時点で新しくできる */}
+            <input
+                type="text"
+                value={currentText?.text ?? ""}
+                onChange={(e) => editText(e.target.value)}
+                maxLength={STORY_TEXT_LEN_MAX}
+                disabled={full && !currentText}
+                placeholder={en ? "Type here" : "文字を入れる"}
+                aria-label={en ? "Text" : "文字"}
+                className={`w-full ${FIELD} ring-line-strong disabled:opacity-50`}
+                style={INPUT_STYLE}
+            />
+            {full && !currentText && fullNote}
+            {texts.length > 0 && itemActions("text")}
+            {/* 見せ方は**文字を選んでいるときだけ**（選んでいないと押しても効かない） */}
+            {currentText && (
+                <>
+                    {/* 1度に1つだけ開く（owner「画面の範囲奪いすぎてる」）。写真がその分だけ広く見える */}
+                    <div role="tablist" aria-label={en ? "Text style" : "文字の見せ方"} className="flex border-b border-line">
+                        {([
+                            ["font", en ? "Font" : "字体"],
+                            ["color", en ? "Color" : "色"],
+                            ["size", en ? "Size" : "大きさ"],
+                            ["bg", en ? "Background" : "背景"],
+                        ] as const).map(([k, label]) => (
+                            <button key={k} type="button" role="tab" aria-selected={tool === k} onClick={() => setTool(k)}
+                                    className={`flex-1 justify-center ${TAB_BASE} ${tool === k ? TAB_ON : TAB_OFF} ${FOCUS}`}
+                                    style={{ touchAction: "manipulation" }}>
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    {/* どの欄でも高さを変えない（色の2段ぶん）。変えると、選び替えるたびに写真の大きさが動く */}
+                    <div role="tabpanel" aria-label={en ? "Text style" : "文字の見せ方"} className="pt-4 min-h-[116px]">
+                        {tool === "font" && (
+                            <div className="-mx-4 px-4 py-1 flex gap-1.5 overflow-x-auto no-scrollbar lg:mx-0 lg:px-0 lg:flex-wrap lg:gap-y-2.5 lg:overflow-visible" role="group" aria-label={en ? "Font" : "字体"}>
+                                {/* 各書体で名前を描く——手書き2種の字の表はこの欄を開いたときだけ読む（`app/fonts/storyFonts.ts`） */}
+                                <StoryFontsLoader />
+                                {STORY_FONT_KEYS.map((k) => (
+                                    <button key={k} type="button" role="switch" aria-checked={currentText.font === k} onClick={() => patchSelected({ font: k })}
+                                            className={`flex-none rounded-full transition-colors ${CHIP_HIT} ${currentText.font === k ? CHIP_ON : CHIP_OFF}`}
+                                            style={{ ...CHIP_SIZE, touchAction: "manipulation", fontFamily: STORY_FONTS[k].css, fontWeight: STORY_FONTS[k].weight }}>
+                                        {STORY_FONTS[k].label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {tool === "color" && (
+                            <div className="grid grid-cols-6 gap-y-2 justify-items-center" role="group" aria-label={en ? "Color" : "色"}>
+                                {STORY_COLOR_KEYS.map((k) => {
+                                    const on = currentText.color === k;
+                                    return (
+                                        <button key={k} type="button" role="switch" aria-checked={on} onClick={() => patchSelected({ color: k })}
+                                                aria-label={STORY_COLORS[k].label}
+                                                className={`w-[44px] h-[44px] flex items-center justify-center rounded-full ${FOCUS}`}
+                                                style={{ touchAction: "manipulation" }}>
+                                            <span aria-hidden="true"
+                                                  className={`w-[36px] h-[36px] rounded-full flex items-center justify-center ${on ? "ring-2 ring-white ring-offset-2 ring-offset-black" : "ring-1 ring-inset ring-line-strong"}`}
+                                                  style={{ background: STORY_COLORS[k].hex, color: k === "black" ? "#fff" : "#000" }}>
+                                                {on && <CheckIcon style={{ width: 16, height: 16, strokeWidth: 2.5 }} />}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                        {tool === "size" && sizeSlider(en ? "Text size" : "文字の大きさ", currentText.size ?? STORY_SIZE_DEFAULT,
+                            (v) => patchSelected({ size: clampStoryTextSize(v) }), "A", "A")}
+                        {tool === "bg" && (
+                            <div className="flex flex-wrap gap-x-1.5 gap-y-2.5 py-1" role="group" aria-label={en ? "Text background" : "文字の背景"}>
+                                {STORY_BGS.map((k) => (
+                                    <button key={k} type="button" role="switch" aria-checked={currentText.bg === k} onClick={() => patchSelected({ bg: k })}
+                                            className={`flex-none rounded-full transition-colors ${CHIP_HIT} ${currentText.bg === k ? CHIP_ON : CHIP_OFF}`}
+                                            style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>
+                                        {k === "none" ? (en ? "None" : "なし") : k === "soft" ? (en ? "Dim" : "うすい黒") : (en ? "Filled" : "塗りつぶし")}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </>
+            )}
+        </>
+    );
+
+    const stickerPanel = () => (
+        <>
+            {currentVote ? (
+                <div role="group" aria-label={en ? "Poll" : "投票"}>
+                    {/* 上限は保存側と同じ定数（超えた分は保存で切られる——打てたのに消える、を作らない） */}
+                    <label className="block">
+                        <span className="block text-sm text-text-2 mb-1.5">{en ? "Question" : "質問"}</span>
+                        <input type="text" value={currentVote.question} onChange={(e) => patchVote({ question: e.target.value })}
+                               maxLength={STORY_VOTE_QUESTION_MAX} placeholder={en ? `Up to ${STORY_VOTE_QUESTION_MAX} characters` : `${STORY_VOTE_QUESTION_MAX}文字まで`}
+                               className={`w-full ${FIELD} ring-line-strong`} style={INPUT_STYLE} />
+                    </label>
+                    <div className="mt-3 flex gap-3">
+                        {currentVote.options.map((opt, k) => (
+                            <label key={k} className="flex-1 min-w-0">
+                                <span className="block text-sm text-text-2 mb-1.5">{en ? `Option ${k + 1}` : `選択肢${k + 1}`}</span>
+                                <input type="text" value={opt}
+                                       onChange={(e) => {
+                                           const next: [string, string] = [...currentVote.options];
+                                           next[k] = e.target.value;
+                                           patchVote({ options: next });
+                                       }}
+                                       maxLength={STORY_VOTE_OPTION_MAX} placeholder={en ? `Up to ${STORY_VOTE_OPTION_MAX}` : `${STORY_VOTE_OPTION_MAX}文字まで`}
+                                       className={`w-full ${FIELD} ring-line-strong`} style={INPUT_STYLE} />
+                            </label>
+                        ))}
+                    </div>
+                    {/* 欠けは**ここで言う**（送る前に止めているので、理由が無いと投稿ボタンが黙って押せないだけになる） */}
+                    {!isCompleteStoryVote(currentVote) && (
+                        <p className="m-0 mt-2 text-xs text-text-2" role="status">
+                            {en ? "Fill in the question and both options to post." : "質問と2つの選択肢を書くと投稿できます。"}
+                        </p>
+                    )}
+                </div>
+            ) : (
+                <>
+                    {/* スタンプ。文字が1つも無くても置ける。上限は文字と合わせて数える */}
+                    <div className="grid grid-cols-6 gap-y-2 justify-items-center" role="group" aria-label={en ? "Stickers" : "スタンプ"}>
+                        {STORY_STAMP_KEYS.map((k) => (
+                            <button key={k} type="button" onClick={() => addStamp(k)} disabled={full} aria-label={STORY_STAMPS[k].label}
+                                    className={`w-[44px] h-[44px] rounded-full bg-chip flex items-center justify-center hover:bg-white/12 active:scale-95 transition disabled:opacity-35 ${FOCUS}`}
+                                    style={{ fontSize: 22, lineHeight: 1, touchAction: "manipulation" }}>
+                                <span aria-hidden="true">{STORY_STAMPS[k].glyph}</span>
+                            </button>
+                        ))}
+                    </div>
+                    {/* **投票は1つのストーリーに1つ**（票をストーリー単位で数える）。置いたら押せなくして、理由を書く */}
+                    <button type="button" onClick={addVote} disabled={hasVote || full}
+                            className={`mt-3 w-full inline-flex items-center justify-center gap-2 hover:bg-white/5 transition-colors disabled:opacity-35 ${BTN_LINE} ${FOCUS}`}
+                            style={{ touchAction: "manipulation" }}>
+                        <ChartBarIcon aria-hidden="true" style={{ width: 18, height: 18 }} />
+                        {en ? "Add a poll" : "投票を足す"}
+                    </button>
+                    {hasVote && !full && (
+                        <p className="m-0 mt-2 text-xs text-text-2">{en ? "One poll per story." : "投票は1つのストーリーに1つです。"}</p>
+                    )}
+                    {fullNote}
+                </>
+            )}
+            {current && !currentText && <div className="mt-1">{itemActions("sticker")}</div>}
+            {/* **スタンプと投票は大きさだけ。** 字体や色は効かない。傾きは角の丸と `[` `]` */}
+            {(currentVote || (current && isStoryStamp(current))) && sizeSlider(
+                currentVote ? (en ? "Poll size" : "投票の大きさ") : (en ? "Sticker size" : "スタンプの大きさ"),
+                current!.size, (v) => transformText(selected!, { size: v }), sizeWords[0], sizeWords[1])}
+        </>
+    );
+
+    /** 撮影地。写真の位置の記録から自動で入る（設定 `jp_gps_autofill` が切なら入らない）。空だと、残した写真がどこにも繋がらない */
+    const locationPanel = () => (
+        <>
+            <label htmlFor="story-draft-location" className="block text-sm text-text-2 mb-1.5">{en ? "Location (optional)" : "撮影地（任意）"}</label>
+            <input
+                id="story-draft-location"
+                type="text"
+                value={storyLocation}
+                onChange={(e) => {
+                    // 打ち直した文字は本人のもの（GPS の印を外す）
+                    locationFromGpsRef.current = false;
+                    setStoryLocation(e.target.value);
+                }}
+                maxLength={200}
+                className={`w-full ${FIELD} ring-line-strong`}
+                style={INPUT_STYLE}
+            />
+            <p className="m-0 mt-2 text-xs text-text-3">
+                {en ? "With a location, a photo you keep from this story goes on the map." : "書いておくと、写真として残したときに地図に載ります。"}
+            </p>
+        </>
+    );
+
+    const playButton = (song: SongResult, label: string, onPlay: () => void) => (
+        <button type="button" onClick={() => previewingId === song.id ? stopPreview() : onPlay()} className={ICON_BTN} style={{ touchAction: "manipulation" }} aria-label={label}>
+            {previewingId === song.id
+                ? <PauseIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
+                : <PlayIcon aria-hidden="true" style={{ width: 20, height: 20 }} />}
+        </button>
+    );
+    const songNames = (song: SongResult) => (
+        <span className="min-w-0 flex-1">
+            <span className="block truncate text-base text-white">{song.title}</span>
+            <span className="block truncate text-xs text-text-3">{song.artist}</span>
+        </span>
+    );
+
+    const songPanel = () => draftSong ? (
+        <>
+            <div className="flex items-center gap-3 min-h-[56px]">
+                <SongArtwork src={draftSong.artwork} className="w-[44px] h-[44px] rounded-lg object-cover bg-chip flex-none" />
+                {songNames(draftSong)}
+                <span className="flex-none flex items-center -mr-2.5">
+                    {playButton(draftSong, previewingId === draftSong.id ? (en ? "Pause" : "停止") : (en ? "Play" : "再生"),
+                        () => playPreview(draftSong, songStart, songWindowSec))}
+                    <button type="button" onClick={() => { stopPreview(); setDraftSong(null); setSongStart(0); }} className={ICON_BTN}
+                            style={{ touchAction: "manipulation" }} aria-label={en ? "Remove song" : "曲を外す"}>
+                        <XMarkIcon aria-hidden="true" style={{ width: 22, height: 22 }} />
+                    </button>
+                </span>
+            </div>
+            {/* 流す所。乗る範囲を白枠で示し、その中だけを繰り返し鳴らす。動画は長さが可変で、曲は動画の長さぶん
+                流れるので選べない（動かないバーを出すと、壊れて見える） */}
+            {isVideoDraft ? (
+                <p className="m-0 mt-2 text-xs text-text-3">
+                    {en ? "Plays from the start for the length of the video. You can't pick the part." : "動画の長さぶん、曲の頭から流れます。流す所は選べません。"}
+                </p>
+            ) : (
+                <div className="mt-2">
+                    <div className="flex items-center justify-between gap-3 mb-2 text-sm">
+                        <span className="text-text-2">{en ? "Pick the part to play" : "流す所を選ぶ"}</span>
+                        <span className="text-white tabular-nums">
+                            {fmtSec(songStart)}{en ? " to " : " から "}{fmtSec(Math.min(SONG_PREVIEW_SEC, songStart + songWindowSec))}
+                        </span>
+                    </div>
+                    {/* バーのどこを押しても、押した位置が範囲の中央になる（透明な range だと iOS では見えないつまみを掴まないと動かない） */}
+                    <div
+                        ref={trimBarRef}
+                        role="slider"
+                        tabIndex={posting ? -1 : 0}
+                        aria-label={locale === "en" ? "Song start position" : "曲の開始位置"}
+                        aria-valuemin={0}
+                        aria-valuemax={maxSongStart}
+                        aria-valuenow={Math.min(songStart, maxSongStart)}
+                        aria-valuetext={`${fmtSec(songStart)}${en ? " to " : " から "}${fmtSec(Math.min(SONG_PREVIEW_SEC, songStart + songWindowSec))}`}
+                        onPointerDown={(e) => {
+                            if (posting) return;
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                            setTrimDragging(true);
+                            applyTrimFromPointer(e.clientX);
+                        }}
+                        onPointerMove={(e) => {
+                            if (!trimDragging) return;
+                            e.preventDefault();
+                            applyTrimFromPointer(e.clientX);
+                        }}
+                        onPointerUp={(e) => {
+                            setTrimDragging(false);
+                            try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+                        }}
+                        onPointerCancel={() => setTrimDragging(false)}
+                        onKeyDown={(e) => {
+                            const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+                            if (step === 0 && e.key !== "Home" && e.key !== "End") return;
+                            e.preventDefault();
+                            const next = e.key === "Home" ? 0 : e.key === "End" ? maxSongStart : songStart + step;
+                            applyTrimStart(next);
+                        }}
+                        className={`relative h-12 rounded-field bg-surface-2 ring-1 ring-inset ring-line overflow-hidden select-none ${posting ? "opacity-50" : "cursor-pointer"} focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                        // 縦スクロールにドラッグを取られないようにする
+                        style={{ touchAction: "none", WebkitTapHighlightColor: "transparent" }}
+                    >
+                        {/* 選ばれている範囲 */}
+                        <div
+                            className={`absolute inset-y-0 bg-white/25 ring-2 ring-white/70 rounded-lg pointer-events-none ${trimDragging ? "" : "transition-[left] duration-75"}`}
+                            style={{
+                                left: `${(songStart / SONG_PREVIEW_SEC) * 100}%`,
+                                width: `${(songWindowSec / SONG_PREVIEW_SEC) * 100}%`,
+                            }}
+                        >
+                            {/* 掴めることが分かるつまみ */}
+                            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-1 rounded-full bg-white/80" />
+                        </div>
+                        {/* 再生位置 */}
+                        {previewingId === draftSong.id && (
+                            <div
+                                className="absolute inset-y-0 w-[2px] bg-white pointer-events-none"
+                                style={{ left: `${(previewTime / SONG_PREVIEW_SEC) * 100}%` }}
+                            />
+                        )}
+                    </div>
+                    <p className="m-0 mt-2 text-xs text-text-3">
+                        {en ? `Plays for ${songWindowSec}s, the same as the story.` : `表示する長さと同じ${songWindowSec}秒が流れます。`}
+                    </p>
+                </div>
+            )}
+        </>
+    ) : (
+        <>
+            <div className="flex gap-2">
+                <input
+                    type="text"
+                    value={songQuery}
+                    onChange={(e) => setSongQuery(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { e.preventDefault(); void searchDraftSongs(); } }}
+                    placeholder={en ? "Song or artist" : "曲名かアーティスト名"}
+                    aria-label={en ? "Song or artist" : "曲名かアーティスト名"}
+                    autoFocus
+                    className={`flex-1 min-w-0 ${FIELD} ring-line-strong`}
+                    style={INPUT_STYLE}
+                />
+                <button type="button" onClick={() => void searchDraftSongs()} disabled={songSearching || !songQuery.trim()}
+                        aria-label={en ? "Search" : "探す"}
+                        className={`flex-none min-w-[72px] inline-flex items-center justify-center hover:bg-white/5 transition-colors disabled:opacity-40 ${BTN_LINE} ${FOCUS}`}
+                        style={{ minHeight: 48, touchAction: "manipulation" }}>
+                    {songSearching ? <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 18, height: 18 }} /> : (en ? "Search" : "探す")}
+                </button>
+            </div>
+            {songSearching ? (
+                <p role="status" className="m-0 mt-2 text-xs text-text-2">{en ? "Searching…" : "曲を探しています…"}</p>
+            ) : songSearchError ? (
+                <div className="mt-1 flex items-center justify-between gap-3 min-h-[44px]">
+                    <SendError message={en ? "Couldn't search for songs" : "曲を探せませんでした"} className="min-w-0 flex-1" />
+                    <button type="button" onClick={() => void searchDraftSongs()}
+                            className={`flex-none min-h-[44px] text-sm font-semibold text-accent hover:text-accent-strong rounded ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+                        {en ? "Search again" : "もう一度探す"}
+                    </button>
+                </div>
+            ) : songNotFound ? (
+                <p role="status" className="m-0 mt-2 text-xs text-text-2">
+                    {en ? "No songs matched. Try a shorter title or the artist's name." : "合う曲が見つかりませんでした。曲名を短くするか、アーティスト名で探してください。"}
+                </p>
+            ) : songResults.length > 0 && (
+                <ul className="list-none m-0 mt-2 p-0 divide-y divide-line">
+                    {songResults.map((r) => (
+                        <li key={r.id} className="flex items-center gap-3 min-h-[60px]">
+                            <SongArtwork src={r.artwork} className="w-[44px] h-[44px] rounded-lg object-cover bg-chip flex-none" />
+                            {songNames(r)}
+                            {/* 決める前に聴いて確かめられる */}
+                            {playButton(r, previewingId === r.id ? (en ? `Pause ${r.title}` : `${r.title} を停止`) : (en ? `Play ${r.title}` : `${r.title} を試聴`), () => playPreview(r))}
+                            <button type="button"
+                                    onClick={() => { stopPreview(); setDraftSong(r); setSongStart(0); clearSongSearch(); setSongQuery(""); }}
+                                    aria-label={en ? `Use ${r.title}` : `${r.title} を使う`}
+                                    className={`flex-none ${INLINE_BTN} ${INLINE_LINE}`} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
+                                {en ? "Use" : "使う"}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </>
+    );
+
+    /**
+     * 公開設定。**公開範囲の選択は置かない**——ストーリーはフォロワーだけが見る
+     * （2026-09-22・owner の判断。経緯は `api-user/src/storyVisibility.ts`）。
+     * アーカイブは、最後に選んだ値を人ごとに覚える（2026-11-11 判断）
+     */
+    const settingsRows = () => (
+        <div className="divide-y divide-line" role="group" aria-label={en ? "Sharing" : "公開設定"}>
+            {/* 表示する長さ（写真だけ。動画は動画の長さで決まる） */}
+            {!isVideoDraft && (
+                <div className="flex items-center justify-between gap-3 min-h-[52px]" role="group" aria-labelledby="story-duration-label">
+                    <span id="story-duration-label" className="text-base text-white">{en ? "Show for" : "表示する長さ"}</span>
+                    <span className="flex-none flex gap-2">
+                        {STORY_DURATION_CHOICES.map((s) => (
+                            <button key={s} type="button" aria-pressed={durationSec === s}
+                                    onClick={() => {
+                                        setDurationSec(s);
+                                        // 長くしたら、曲の範囲が30秒を超えないように詰める
+                                        setSongStart((v) => Math.min(v, Math.max(0, SONG_PREVIEW_SEC - s)));
+                                    }}
+                                    className={`rounded-full transition-colors ${CHIP_HIT} ${durationSec === s ? CHIP_ON : CHIP_OFF}`}
+                                    style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>
+                                {s}{en ? "s" : "秒"}
+                            </button>
+                        ))}
+                    </span>
+                </div>
+            )}
+            {([
+                [en ? "Allow replies" : "返信を受け付ける", allowReplies, () => setAllowReplies((v) => !v)],
+                [en ? "Keep in archive" : "アーカイブに残す", archive, () => changeArchive(!archive)],
+                // **位置は写真だけ**（動画の位置はサーバーも受けない）
+                ...(isVideoDraft ? [] : [[en ? "Show location" : "撮影地を表示する", showLocation, () => setShowLocation((v) => !v)]]),
+            ] as Array<[string, boolean, () => void]>).map(([label, on, toggle]) => (
+                <div key={label} className="flex items-center justify-between gap-3 min-h-[52px]">
+                    <span className="text-base text-white" aria-hidden="true">{label}</span>
+                    <ToggleSwitch on={on} label={label} onToggle={toggle} />
+                </div>
+            ))}
+        </div>
+    );
+
     return (
         <div className="mb-5">
-            {loadError && groups.length === 0 && (
-                // 失敗をバー空表示と混ぜない。他の人のストーリーが
-                // 「誰も投稿していない」ように見えたまま気づけない。
-                // ※古い一覧が見えている間（groups あり）の失敗は**意図して**
-                //   無言にする——バーは装飾的で、古い表示が出ていれば実害が薄い
-                <p className="text-[12px] text-white/50 px-1 pb-1">
-                    {locale === "en" ? "Couldn't load stories. " : "ストーリーを読み込めませんでした。"}
-                    {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
-                    <button onClick={() => void loadStories()} className={`underline text-white/70 hover:text-white ${HIT_44}`}>
-                        {locale === "en" ? "Try again" : "もう一度"}
-                    </button>
-                </p>
-            )}
-            <div className="flex gap-4 overflow-x-auto no-scrollbar -mx-1 px-1 py-1">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 lg:-mx-1 lg:px-1 py-1" aria-busy={loading || undefined}>
                 {/* 自分の枠は常に1つだけ。すでに投稿があればリング＝自分のストーリー、
                     右下の「+」で追加投稿。まだ無ければ「+」だけを出す。 */}
-                {isAuthenticated && userId && (
-                    <div className="relative flex flex-col items-center gap-1.5 flex-shrink-0">
+                {userId && (
+                    <div className={`relative ${CELL}`}>
                         <button
                             onClick={() => { if (ownGroupIdx >= 0) setViewerGroup(ownGroupIdx); else fileInputRef.current?.click(); }}
                             disabled={posting}
-                            className="disabled:opacity-50 group"
+                            className={`disabled:opacity-50 group rounded-full ${FOCUS}`}
                             style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                             aria-label={ownGroupIdx >= 0
                                 ? (locale === "en" ? "View your story" : "自分のストーリーを見る")
                                 : (locale === "en" ? "Add a story" : "ストーリーを追加")}
                         >
                             <div
-                                className="rounded-full p-[2.5px] group-active:scale-95 transition-transform"
-                                style={{ background: ownGroupIdx >= 0 ? (ownUnseen ? RING_UNSEEN : RING_SEEN) : "rgba(255,255,255,0.1)" }}
+                                className="rounded-full p-0.5 group-active:scale-95 transition-transform"
+                                style={{ background: ownGroupIdx >= 0 ? (ownUnseen ? RING_UNSEEN : RING_SEEN) : "transparent" }}
                             >
-                                <div className="rounded-full p-[2.5px] bg-bg">
+                                <div className="rounded-full p-0.5 bg-bg">
                                     <UserAvatar userId={userId} name={ownDisplayName} username={ownName?.username} className="w-[64px] h-[64px]" iconClassName="w-8 h-8" />
                                 </div>
                             </div>
                         </button>
+                        {/* 「＋」は白。真鍮は新着の輪だけに使い、合図をはっきりさせる（2026-12-27 の板）。見た目 24・押せる広さ 44 */}
                         <button
                             onClick={() => fileInputRef.current?.click()}
                             disabled={posting}
-                            className="absolute top-[50px] right-0 w-[22px] h-[22px] rounded-full ring-[3px] ring-bg bg-accent-fill text-ink flex items-center justify-center active:scale-90 transition disabled:opacity-50"
+                            className={`absolute top-[36px] -right-2 w-[44px] h-[44px] rounded-full flex items-center justify-center active:scale-90 transition ${FOCUS}`}
                             style={{ touchAction: "manipulation" }}
                             aria-label={locale === "en" ? "Add a story" : "ストーリーを追加"}
                         >
-                            {posting
-                                ? <div className="w-3 h-3 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                                : <PlusIcon className="w-3.5 h-3.5" strokeWidth={3} />}
+                            <span aria-hidden="true" className="w-[24px] h-[24px] rounded-full ring-2 ring-bg bg-primary text-ink flex items-center justify-center">
+                                {posting
+                                    ? <ArrowPathIcon className="motion-safe:animate-spin" style={{ width: 16, height: 16 }} />
+                                    : <PlusIcon style={{ width: 16, height: 16 }} strokeWidth={2} />}
+                            </span>
                         </button>
-                        <span className="text-[12px] text-white/70 leading-none">
+                        <span className="text-xs text-text-2">
                             {locale === "en" ? "Your story" : "あなた"}
                         </span>
                     </div>
@@ -1237,23 +1699,53 @@ export default function StoriesBar() {
                         <button
                             key={group.userId}
                             onClick={() => setViewerGroup(idx)}
-                            className="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+                            className={`group rounded-field ${CELL} ${FOCUS}`}
                             style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                         >
                             <div
-                                className="rounded-full p-[2.5px] group-active:scale-95 transition-transform"
+                                className="rounded-full p-0.5 group-active:scale-95 transition-transform"
                                 style={{ background: unseen ? RING_UNSEEN : RING_SEEN }}
                             >
-                                <div className="rounded-full p-[2.5px] bg-bg">
+                                <div className="rounded-full p-0.5 bg-bg">
                                     <UserAvatar userId={group.userId} name={group.displayName} className="w-[64px] h-[64px]" iconClassName="w-8 h-8" />
                                 </div>
                             </div>
-                            <span className={`text-[12px] max-w-[68px] truncate leading-none ${unseen ? "text-white/90" : "text-white/50"}`}>
+                            <span className={`text-xs max-w-full truncate ${unseen ? "text-text-2" : "text-text-3"}`}>
                                 {group.displayName}
                             </span>
                         </button>
                     );
                 })}
+
+                {/* 一覧が無いときは、読み込み中、読めなかった、0件を**同じ場所で言い分ける**（混ぜると、失敗が
+                    「誰も投稿していない」に見える）。前の一覧が残っている間の失敗は意図して黙る */}
+                {groups.length === 0 && (loading && !loadError ? (
+                    [0, 1, 2, 3].map((k) => (
+                        <span key={k} data-testid="story-skeleton" aria-hidden="true" className={CELL}>
+                            <span className="m-1 w-[64px] h-[64px] rounded-full bg-surface-2" />
+                            <span className="my-0.5 w-[44px] h-[12px] rounded bg-surface-2" />
+                        </span>
+                    ))
+                ) : loadError ? (
+                    <div role="alert" className="flex-1 min-w-0 self-center">
+                        <p className="m-0 text-sm text-white">{locale === "en" ? "Couldn't load stories" : "ストーリーを読み込めませんでした"}</p>
+                        {/* 読み直す間も置いたまま印を出す（骨格に替えると、また失敗したときに何も起きなかったように見え、フォーカスも落ちる） */}
+                        <button type="button" onClick={() => { if (!loading) void loadStories(); }} aria-disabled={loading || undefined}
+                                className={`inline-flex items-center gap-1.5 min-h-[44px] aria-disabled:opacity-50 text-sm font-semibold text-accent hover:text-accent-strong rounded ${FOCUS}`}
+                                style={{ touchAction: "manipulation" }}>
+                            {loading && <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 16, height: 16 }} />}
+                            {locale === "en" ? "Load again" : "もう一度読み込む"}
+                        </button>
+                    </div>
+                ) : (
+                    <button type="button" onClick={() => fileInputRef.current?.click()} disabled={posting}
+                            className={`flex-1 min-w-0 self-center text-left rounded-field ${FOCUS}`} style={{ minHeight: 44, touchAction: "manipulation" }}>
+                        <span className="block text-sm font-semibold text-white">{locale === "en" ? "Post a story" : "ストーリーを投稿する"}</span>
+                        <span className="block mt-1 text-xs text-text-3">
+                            {locale === "en" ? "Show your followers a photo or short video that's gone in 24 hours." : "24時間で消える写真や短い動画を、フォロワーに見せられます。"}
+                        </span>
+                    </button>
+                ))}
             </div>
 
             <input
@@ -1268,7 +1760,8 @@ export default function StoriesBar() {
                 }}
             />
 
-            {/* 投稿プレビュー（キャプション入力つき） */}
+            {/* 投稿する前の画面。上の帯、写真、選んだ道具の欄を縦に並べ、**写真に何も重ねない**（2026-12-27 の板）。
+                PC と横に倒したスマホは、左に写真、右に道具の列（`side:`） */}
             {draft && (
                 <div
                     ref={draftRef}
@@ -1277,941 +1770,270 @@ export default function StoriesBar() {
                     aria-modal="true"
                     aria-labelledby="story-draft-title"
                 >
-                    {/* 写真は画面いっぱいの背面に固定。入力欄はその上に重ねるので、
-                        キャプションや曲を入れている間もずっと写真を見ていられる。 */}
-                    {/* 🔴 **PC は別設計**（指示書 4・11・17「スマホ画面をそのまま横に
-                        引き伸ばさない」）。1024px 以上では**左に写真・右に操作の列**。
-                        写真の面をここで左半分に閉じると、`mediaBox` の実測も一緒に
-                        狭まるので、置いた文字の位置は**割合のまま**正しく乗る */}
+                    {/* 上の帯。投稿はここ——欄が伸びても落ちない（台帳 STORY-4） */}
                     <div
-                        ref={draftMediaAreaRef}
-                        className="absolute inset-0 lg:right-[400px] flex items-center justify-center"
-                        // **掴むのは文字そのもの。** 複数置けるので、絵のどこを
-                        // 掴んでも「いま選んでいる1つ」が飛んでくる形にはできない
-                        // （どれを動かしたいのかが決まらない）。掴んだ文字を選び、
-                        // 指が離れるまでその1つだけを動かす。追随は
-                        // `setPointerCapture` に任せる（指が文字から出ても続く）
-                        // **余白は「タップで外す・なぞって動かす」。**
-                        //
-                        // 文字そのものを掴む形だけだと、操作の欄に隠れた文字に
-                        // 指が届かない。選んでいる間は写真のどこをなぞっても
-                        // その文字が付いてくるようにする——判定は
-                        // `lib/utils/tap.ts`（ストーリーの送りと同じしきい値）。
-                        // 文字の上で止めた pointerdown は上の `<p>` が受けて
-                        // 伝えないので、ここには来ない
-                        onPointerDown={(e) => {
-                            if (posting) return;
-                            bgPressRef.current = { t: Date.now(), x: e.clientX, y: e.clientY };
-                            const area = draftMediaAreaRef.current;
-                            if (typeof area?.setPointerCapture === "function") area.setPointerCapture(e.pointerId);
-                        }}
-                        onPointerMove={(e) => {
-                            // **ハンドルが先。** 角を掴んでいる間は、
-                            // 同じ指の動きを「文字を運ぶ」に流さない
-                            // （流すと、回しながら文字が指を追って飛んでいく）。
-                            //
-                            // **掴んだ指のぶんだけ見る。** 囲みは画面いっぱい
-                            // （`absolute inset-0`）なので、端末を支える親指が
-                            // 触れれば別の `pointerId` がここへ来る。見分けずに
-                            // 通すと、その指の座標で回転が決まって**文字が飛ぶ**。
-                            // 掴んでいる間は他の指を丸ごと無視する
-                            const h = handleGrabRef.current;
-                            if (h) {
-                                if (e.pointerId === h.pointerId) {
-                                    transformText(h.index, handleMove(h.grab, e.clientX, e.clientY));
-                                }
-                                return;
-                            }
-                            // 余白から始めたなぞりは、**選んでいる文字**を連れていく
-                            const press = bgPressRef.current;
-                            if (press && draggingIndexRef.current === null
-                                && selected !== null && movedBeyondTap(press, e.clientX, e.clientY)) {
-                                draggingIndexRef.current = selected;
-                                setDragging(true);
-                            }
-                            const i = draggingIndexRef.current;
-                            if (i === null) return;
-                            moveTextTo(i, e.clientX, e.clientY);
-                        }}
-                        onPointerUp={(e) => {
-                            // **ハンドルを離した回は、タップの判定に入れない。**
-                            //
-                            // **控えは必ず落とす。** 以前はここで早く `return`
-                            // していたので `bgPressRef` が残り、別の指
-                            // （端末を支える親指）の pointerup を拾った回に
-                            // **掴み続けている指の次の動きで文字がそこへ飛んだ**。
-                            // 掴んだ指以外では回転を終わらせない
-                            const h = handleGrabRef.current;
-                            if (h) {
-                                bgPressRef.current = null;
-                                if (e.pointerId === h.pointerId) {
-                                    handleGrabRef.current = null;
-                                    setDragging(false);
-                                }
-                                return;
-                            }
-                            // 動かさずに離した＝タップ。選択を外して、ほかの欄を戻す
-                            const press = bgPressRef.current;
-                            bgPressRef.current = null;
-                            if (press && draggingIndexRef.current === null
-                                && !movedBeyondTap(press, e.clientX, e.clientY)) {
-                                setSelected(null);
-                            }
-                            draggingIndexRef.current = null;
-                            setDragging(false);
-                        }}
-                        onPointerCancel={() => {
-                            handleGrabRef.current = null;
-                            bgPressRef.current = null;
-                            draggingIndexRef.current = null;
-                            setDragging(false);
-                        }}
-                        // 選んでいる間は、端末のスクロールに指を取られない
-                        style={selected !== null && !posting ? { touchAction: "none" } : undefined}
+                        className={`flex-none grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[359px]:grid-cols-[auto_minmax(0,1fr)_auto] items-center text-center min-h-[56px] px-4 lg:min-h-[72px] lg:px-8 lg:border-b lg:border-line box-content ${photoOnly ? "sr-only" : ""}`}
+                        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
                     >
-                        {/* ⚠️ **`max-w-full max-h-full`（`w-full h-full` ではない）。**
-                            `w-full h-full` だと要素は画面いっぱいで、絵はその中で
-                            letterbox される——`getBoundingClientRect` が返すのは
-                            **要素**なので、絵の矩形が取れない。見る側
-                            （`StoryViewer`）は `max-w/max-h` で要素が絵に縮むので、
-                            揃えないと**置いた場所と出る場所がずれる**（実測で
-                            ずれていた）。見た目は変わらない——どちらも同じように
-                            letterbox される */}
-                        {draft.mediaType === "video" ? (
-                            <video ref={attachDraftMedia} src={draft.previewUrl} className="block max-w-full max-h-full object-contain" controls playsInline muted loop autoPlay onLoadedData={measureDraftMedia} />
-                        ) : (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img ref={attachDraftMedia} src={draft.previewUrl} alt="" className="block max-w-full max-h-full object-contain" onLoad={measureDraftMedia} />
-                        )}
-                        {/* 置いた文字。**見る側とまったく同じ部品**——別々に描くと
-                            「置いた場所と出る場所が違う」になる */}
-                        {texts.length > 0 && (
-                            <StoryTextOverlay
-                                texts={texts}
-                                box={draftMediaBox}
-                                dimmed={dragging}
-                                selectedIndex={selected}
-                                locale={locale}
-                                onNudge={posting ? undefined : nudgeText}
-                                onTransform={posting ? undefined : transformText}
-                                onGrabHandle={posting ? undefined : grabTextHandle}
-                                onPickIndex={posting ? undefined : (i, e) => {
-                                    e.preventDefault();
-                                    // **囲みへ伝えない。** 囲みの pointerdown は
-                                    // 「余白をさわった＝選択を外す」なので、
-                                    // 伝わると選んだ直後に外れる
-                                    e.stopPropagation();
-                                    setSelected(i);
-                                    draggingIndexRef.current = i;
-                                    setDragging(true);
-                                    // 掴んだ文字から指が出ても追随させる。捕まえるのは
-                                    // **囲み**（動かす計算がそこの座標を使う）。
-                                    //
-                                    // ⚠️ **持っているか確かめてから呼ぶ。** 無い環境
-                                    // （jsdom で実際に踏んだ）では投げ、ハンドラの中で
-                                    // 投げると**その場で掴みごと壊れる**。追随しなく
-                                    // なるだけで、動かすこと自体は続けられる
-                                    const area = draftMediaAreaRef.current;
-                                    if (typeof area?.setPointerCapture === "function") area.setPointerCapture(e.pointerId);
-                                }}
-                            />
-                        )}
-                    </div>
-                    {/* 上下のスクリム（文字と写真が重なっても読めるように）。
-                        **畳んでいる間は下を出さない**——下の 2/3 を暗くするので、
-                        置いた姿を見るための画面なのに**本番より暗く見える**
-                        （実測: 畳んだ画面で写真の下半分が沈んでいた） */}
-                    <div className="absolute inset-x-0 lg:right-[400px] top-0 h-28 bg-gradient-to-b from-black/70 to-transparent pointer-events-none" />
-                    {!photoOnly && (
-                        <div className="absolute inset-x-0 lg:right-[400px] bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/60 to-transparent pointer-events-none lg:hidden" />
-                    )}
-
-                    {/* 🔴 **上部のバー**（最終版モック 08）。左に「キャンセル」、
-                        右に投稿。モックは右が「下書き保存」と「次へ」だが、
-                        下書きも確認画面も**機能が無い**ので出さない
-                        （指示書「未実装の設定を、動作するボタンとして表示しない」）。
-                        題は読み上げの拠り所なので残す（画面には出さない）。 */}
-                    {/* ⚠️ **`z-10`。** PC では操作の欄が右の列（`lg:absolute`）になり、
-                        DOM の後ろに居るぶん**このバーの上に乗る**——実測で
-                        「ストーリーに投稿」が欄の下に潜って押せなかった */}
-                    <div className="relative z-10 flex items-center justify-between gap-2 px-3 py-2" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
-                        <h2 id="story-draft-title" className="sr-only">
-                            {locale === "en" ? "New story" : "新しいストーリー"}
+                        <span className="justify-self-start">
+                            {/* 閉じるしか無い失敗では、下の「閉じる」と2つ並べない */}
+                            {!photoOnly && (postError === null || postError.retry) && (
+                                <button
+                                    ref={draftCancelRef}
+                                    type="button"
+                                    // **投稿中も押せる。** 押したら要求を中断して畳む
+                                    onClick={() => {
+                                        if (posting) { postAbortRef.current?.abort(new DOMException("cancelled", "AbortError")); return; }
+                                        closeDraft();
+                                    }}
+                                    className={`min-h-[44px] min-w-[44px] text-left text-base text-white hover:text-white/80 rounded ${FOCUS}`}
+                                    style={{ touchAction: "manipulation" }}
+                                    aria-label={posting ? (en ? "Stop posting" : "投稿をやめる") : (en ? "Cancel" : "キャンセル")}
+                                >
+                                    {posting ? (en ? "Stop" : "やめる") : (en ? "Cancel" : "キャンセル")}
+                                </button>
+                            )}
+                        </span>
+                        <h2 id="story-draft-title" className="m-0 text-sm lg:text-lg font-semibold text-white">
+                            {en ? "New story" : "新しいストーリー"}
                         </h2>
-                        <button
-                            ref={draftCancelRef}
-                            // **投稿中も押せる。** 押したら要求を中断して畳む
-                            onClick={() => {
-                                if (posting) { postAbortRef.current?.abort(new DOMException("cancelled", "AbortError")); return; }
-                                closeDraft();
-                            }}
-                            className="flex-shrink-0 px-2 py-2 text-white/90 hover:text-white drop-shadow text-sm"
-                            style={{ touchAction: "manipulation" }}
-                            aria-label={posting
-                                ? (locale === "en" ? "Stop posting" : "投稿をやめる")
-                                : (locale === "en" ? "Cancel" : "キャンセル")}
-                        >
-                            {posting
-                                ? (locale === "en" ? "Stop" : "やめる")
-                                : (locale === "en" ? "Cancel" : "キャンセル")}
-                        </button>
-                        <div className="flex items-center gap-1">
-                        {/* **写真だけにする。** 操作の欄が写真の下半分を覆っていて、
-                            置いたあとの姿が見えない／空いている所を指せない。
-                            畳めば写真が全部出て、どこでも指で決められる */}
-                        <button
-                            onClick={() => setPhotoOnly((v) => !v)}
-                            disabled={posting}
-                            aria-pressed={photoOnly}
-                            className="p-2 text-white/80 hover:text-white drop-shadow disabled:opacity-40"
-                            aria-label={photoOnly
-                                ? (locale === "en" ? "Show controls" : "操作に戻る")
-                                : (locale === "en" ? "Show photo only" : "写真だけ見る")}
-                        >
-                            {photoOnly ? <EyeSlashIcon className="w-6 h-6" /> : <EyeIcon className="w-6 h-6" />}
-                        </button>
-                        {/* 🔴 **投稿はここ**（モックの「次へ」の位置）。
-                            以前は画面の最下部にあり、欄が伸びると**画面外へ落ちた**
-                            （台帳 STORY-4）。上のバーは固定なので、これから何を
-                            足しても落ちない。 */}
-                        <button
-                            onClick={() => void handlePost()}
-                            disabled={posting || voteIncomplete}
-                            className="flex-shrink-0 px-5 py-2 rounded-full bg-accent-fill text-ink text-sm font-semibold hover:brightness-110 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            {posting && <div className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />}
-                            {posting
-                                ? (locale === "en" ? "Posting..." : "投稿中...")
-                                : (locale === "en" ? "Share to story" : "ストーリーに投稿")}
-                        </button>
-                        </div>
+                        <span className="justify-self-end">
+                            {!photoOnly && !postError && (
+                                <button
+                                    type="button"
+                                    onClick={() => { if (!posting) void handlePost(); }}
+                                    // 投稿している間は言葉を替えず、輪の印を前に足して薄くする
+                                    aria-disabled={posting || undefined}
+                                    disabled={voteIncomplete}
+                                    className={`min-h-[44px] px-4 lg:px-5 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary text-ink text-sm lg:text-base font-semibold whitespace-nowrap hover:brightness-110 transition disabled:opacity-50 aria-disabled:opacity-50 aria-disabled:cursor-default ${FOCUS}`}
+                                    style={{ touchAction: "manipulation" }}
+                                >
+                                    {posting && <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 16, height: 16 }} />}
+                                    {en ? "Post" : "投稿する"}
+                                </button>
+                            )}
+                        </span>
                     </div>
-                    <div className="flex-1 min-h-0" />
-                    {/* **動かしている間は操作の欄を引っ込める。** 画面の下半分が
-                        欄なので、下の方へ置こうとすると自分で見えない
-                        ——「置いた場所が見えないまま置く」ことになる。
-                        消すのは見た目だけ（指は写真を掴んだままなので、
-                        `pointer-events` を切っても掴みは切れない） */}
-                    {photoOnly ? (
-                        // **戻る道を必ず出す。** 畳んだまま出られないと、
-                        // 投稿もやめることもできなくなる
-                        <div className="relative flex justify-center pb-2" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>
-                            <button
-                                onClick={() => setPhotoOnly(false)}
-                                className="px-6 py-3 rounded-full bg-accent-fill text-ink text-sm font-semibold active:scale-95 transition"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                {locale === "en" ? "Done" : "完了"}
-                            </button>
-                        </div>
-                    ) : (
-                    <>
-                    <div
-                        className={`relative px-4 pt-3 pb-1 space-y-2 max-h-[60%] overflow-y-auto no-scrollbar transition-opacity lg:absolute lg:right-0 lg:top-0 lg:bottom-0 lg:w-[400px] lg:max-h-none lg:pt-[72px] lg:pb-6 lg:bg-bar/80 lg:backdrop-blur-md lg:border-l lg:border-line ${dragging ? "opacity-0 pointer-events-none" : "opacity-100"}`}
-                    >
-                        {/* 🔴 **編集ツールの行**（最終版モック 08 の⑥）。
-                            押したものの欄だけ下に出る。モックは6つ（カメラ・
-                            ライブラリ・テキスト・位置情報・BGM・スタンプ）だが、
-                            **写真の差し替えは持っていない**ので前の2つは出さない。
-                            動画には撮影地が無いので位置情報も出さない
-                            （`toUploadSafeVideo` が GPS を落とし、サーバーも受けない）。
-                            ⚠️ 大きさは px（以前は 640px 未満で root が 14px だった（2026-10-30 束 0a で外した）） */}
+
+                    <div className={`flex-1 min-h-0 flex flex-col ${photoOnly ? "" : "side:grid side:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_400px]"} pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] lg:px-0`}>
+                    <div className="flex-[1_0_auto] flex flex-col min-w-0 side:min-h-0 lg:py-3.5 lg:px-8">
+                        {/* **写真の大きさで伸び縮みさせない**（`relative` の枠に `absolute` で入れる）。
+                            枠は残りの高さ。道具の欄が長いときも、画面の3割は写真に残す */}
+                        <div className="relative flex-1 min-h-[30dvh] side:min-h-0">
                         <div
-                            role="tablist"
-                            aria-label={locale === "en" ? "Story tools" : "編集ツール"}
-                            className="flex gap-2 overflow-x-auto no-scrollbar pb-1"
+                            ref={draftMediaAreaRef}
+                            data-testid="story-draft-media"
+                            className="absolute inset-0 flex items-center justify-center"
+                            // **掴むのは文字そのもの。** 掴んだ文字を選び、指が離れるまでその1つだけを動かす。
+                            // **余白は「タップで外す・なぞって動かす」**——選んでいる間は、写真のどこを
+                            // なぞってもその文字が付いてくる。判定は `lib/utils/tap.ts`（送りと同じしきい値）
+                            onPointerDown={(e) => {
+                                if (posting) return;
+                                bgPressRef.current = { t: Date.now(), x: e.clientX, y: e.clientY };
+                                const area = draftMediaAreaRef.current;
+                                if (typeof area?.setPointerCapture === "function") area.setPointerCapture(e.pointerId);
+                            }}
+                            onPointerMove={(e) => {
+                                // **ハンドルが先。** 角を掴んでいる間は、
+                                // 同じ指の動きを「文字を運ぶ」に流さない
+                                // （流すと、回しながら文字が指を追って飛んでいく）。
+                                //
+                                // **掴んだ指のぶんだけ見る。** 囲みは画面いっぱい
+                                // （`absolute inset-0`）なので、端末を支える親指が
+                                // 触れれば別の `pointerId` がここへ来る。見分けずに
+                                // 通すと、その指の座標で回転が決まって**文字が飛ぶ**。
+                                // 掴んでいる間は他の指を丸ごと無視する
+                                const h = handleGrabRef.current;
+                                if (h) {
+                                    if (e.pointerId === h.pointerId) {
+                                        transformText(h.index, handleMove(h.grab, e.clientX, e.clientY));
+                                    }
+                                    return;
+                                }
+                                // 余白から始めたなぞりは、**選んでいる文字**を連れていく
+                                const press = bgPressRef.current;
+                                if (press && draggingIndexRef.current === null
+                                    && selected !== null && movedBeyondTap(press, e.clientX, e.clientY)) {
+                                    draggingIndexRef.current = selected;
+                                    setDragging(true);
+                                }
+                                const i = draggingIndexRef.current;
+                                if (i === null) return;
+                                moveTextTo(i, e.clientX, e.clientY);
+                            }}
+                            onPointerUp={(e) => {
+                                // **ハンドルを離した回は、タップの判定に入れない。**
+                                //
+                                // **控えは必ず落とす。** 以前はここで早く `return`
+                                // していたので `bgPressRef` が残り、別の指
+                                // （端末を支える親指）の pointerup を拾った回に
+                                // **掴み続けている指の次の動きで文字がそこへ飛んだ**。
+                                // 掴んだ指以外では回転を終わらせない
+                                const h = handleGrabRef.current;
+                                if (h) {
+                                    bgPressRef.current = null;
+                                    if (e.pointerId === h.pointerId) {
+                                        handleGrabRef.current = null;
+                                        setDragging(false);
+                                    }
+                                    return;
+                                }
+                                // 動かさずに離した＝タップ。選択を外して、ほかの欄を戻す
+                                const press = bgPressRef.current;
+                                bgPressRef.current = null;
+                                if (press && draggingIndexRef.current === null
+                                    && !movedBeyondTap(press, e.clientX, e.clientY)) {
+                                    setSelected(null);
+                                }
+                                draggingIndexRef.current = null;
+                                setDragging(false);
+                            }}
+                            onPointerCancel={() => {
+                                handleGrabRef.current = null;
+                                bgPressRef.current = null;
+                                draggingIndexRef.current = null;
+                                setDragging(false);
+                            }}
+                            // 選んでいる間は、端末のスクロールに指を取られない
+                            style={selected !== null && !posting ? { touchAction: "none" } : undefined}
                         >
+                            {/* ⚠️ **`max-w-full max-h-full`（`w-full h-full` ではない）。** 要素が絵に縮むので、
+                                測った矩形がそのまま絵の矩形になる。見る側（`StoryViewer`）と揃えないと、
+                                **置いた場所と出る場所がずれる**（実測） */}
+                            {isVideoDraft ? (
+                                <video ref={attachDraftMedia} src={draft.previewUrl} className={`block max-w-full max-h-full object-contain ${draftRound}`} controls playsInline muted loop autoPlay onLoadedData={measureDraftMedia} />
+                            ) : (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img ref={attachDraftMedia} src={draft.previewUrl} alt="" className={`block max-w-full max-h-full object-contain ${draftRound}`} draggable={false} onLoad={measureDraftMedia} />
+                            )}
+                            {/* 置いた文字。**見る側とまったく同じ部品**——別々に描くと
+                                「置いた場所と出る場所が違う」になる */}
+                            {texts.length > 0 && (
+                                <StoryTextOverlay
+                                    texts={texts}
+                                    box={draftMediaBox}
+                                    dimmed={dragging}
+                                    selectedIndex={selected}
+                                    locale={locale}
+                                    onNudge={posting ? undefined : nudgeText}
+                                    onTransform={posting ? undefined : transformText}
+                                    onGrabHandle={posting ? undefined : grabTextHandle}
+                                    onPickIndex={posting ? undefined : (i, e) => {
+                                        e.preventDefault();
+                                        // **囲みへ伝えない。** 囲みの pointerdown は
+                                        // 「余白をさわった＝選択を外す」なので、
+                                        // 伝わると選んだ直後に外れる
+                                        e.stopPropagation();
+                                        setSelected(i);
+                                        draggingIndexRef.current = i;
+                                        setDragging(true);
+                                        // 掴んだ文字から指が出ても追随させる。捕まえるのは
+                                        // **囲み**（動かす計算がそこの座標を使う）。
+                                        //
+                                        // ⚠️ **持っているか確かめてから呼ぶ。** 無い環境
+                                        // （jsdom で実際に踏んだ）では投げ、ハンドラの中で
+                                        // 投げると**その場で掴みごと壊れる**。追随しなく
+                                        // なるだけで、動かすこと自体は続けられる
+                                        const area = draftMediaAreaRef.current;
+                                        if (typeof area?.setPointerCapture === "function") area.setPointerCapture(e.pointerId);
+                                    }}
+                                />
+                            )}
+                        </div>
+                        </div>
+                        {postError && !photoOnly && (
+                            <div className="flex-none px-4 pt-3 lg:px-0 lg:w-full lg:max-w-[480px] lg:mx-auto">
+                                <SendError
+                                    message={en ? "Couldn't post your story" : "投稿できませんでした"}
+                                    note={postError.reason}
+                                />
+                                {postError.retry ? (
+                                    <button ref={postErrorBtnRef} type="button" onClick={() => void handlePost()} disabled={voteIncomplete}
+                                            className={`mt-3 w-full ${BTN_FILL} bg-primary text-ink hover:brightness-110 transition disabled:opacity-50 ${FOCUS}`}
+                                            style={{ touchAction: "manipulation" }}>
+                                        {en ? "Post again" : "もう一度投稿する"}
+                                    </button>
+                                ) : (
+                                    <button ref={postErrorBtnRef} type="button" onClick={closeDraft}
+                                            className={`mt-3 w-full hover:bg-white/5 transition-colors ${BTN_LINE} ${FOCUS}`}
+                                            style={{ minHeight: 50, touchAction: "manipulation" }}>
+                                        {en ? "Close" : "閉じる"}
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                        {photoOnly ? (
+                            // **戻る道を必ず出す。** 畳んだまま出られないと、投稿もやめることもできなくなる
+                            <div className="flex-none px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom,0px))] lg:pb-0 flex justify-center">
+                                <button autoFocus type="button" onClick={() => setPhotoOnly(false)}
+                                        className={`w-full lg:w-auto lg:min-w-[240px] hover:bg-white/5 transition-colors ${BTN_LINE} ${FOCUS}`}
+                                        style={{ touchAction: "manipulation" }}>
+                                    {en ? "Back to editing" : "編集に戻る"}
+                                </button>
+                            </div>
+                        ) : !posting && (
+                            <div className="flex-none flex items-center gap-2 max-[359px]:gap-0 min-h-[44px] pl-4 pr-1 lg:px-0 lg:mt-1 lg:justify-center">
+                                {/* **誰に届くかは、どの道具でも言う。** PC は右の列の「公開設定」の下 */}
+                                {!wide && audienceLine("flex-1")}
+                                <button ref={eyeRef} type="button" onClick={() => setPhotoOnly(true)}
+                                        className={`flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] text-sm text-white lg:text-text-2 hover:text-white rounded ${FOCUS}`}
+                                        style={{ touchAction: "manipulation" }}
+                                        aria-label={en ? "Show photo only" : "写真だけ見る"}>
+                                    <EyeIcon aria-hidden="true" style={{ width: wide ? 16 : 20, height: wide ? 16 : 20 }} />
+                                    {wide && (en ? "Show photo only" : "写真だけ見る")}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    {posting ? (
+                        <p role="status" className="flex-none m-0 px-4 pt-4 pb-10 lg:border-l lg:border-line lg:px-6 text-center text-sm text-text-2">
+                            {en ? "Posting your story. Keep this screen open." : "投稿しています。この画面を開いたままにしてください。"}
+                        </p>
+                    ) : !photoOnly && (
+                    <div data-testid="story-draft-tools" className="flex-[0_1_auto] min-h-0 overflow-y-auto overscroll-contain px-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] lg:border-l lg:border-line lg:px-6 lg:pt-6 lg:pb-6 flex flex-col">
+                        {/* 道具の並び。1度に1つだけ開く。動画に撮影地は無い（GPS は `toUploadSafeVideo` が落とし、
+                            サーバーも受けない）。PC は公開設定をいつも下に出すので、道具には入れない */}
+                        <div role="tablist" aria-label={en ? "Story tools" : "編集ツール"} className="flex-none flex gap-1">
                             {STORY_TOOLS
-                                .filter((t) => t.key !== "location" || draft.mediaType === "image")
-                                .map(({ key, Icon, ja, en }) => (
+                                .filter((t) => (t.key !== "location" || !isVideoDraft) && (t.key !== "settings" || !wide))
+                                .map(({ key, Icon, ja, en: enLabel }) => (
                                 <button
                                     key={key}
+                                    id={`story-tool-${key}`}
                                     type="button"
                                     role="tab"
-                                    aria-selected={composerTool === key}
-                                    onClick={() => setComposerTool(key)}
-                                    disabled={posting}
-                                    className="flex-shrink-0 flex flex-col items-center gap-1 disabled:opacity-40"
-                                    style={{ width: "60px", touchAction: "manipulation" }}
+                                    aria-selected={activeTool === key}
+                                    onClick={() => pickTool(key)}
+                                    className={`flex-1 min-w-0 min-h-[66px] flex flex-col items-center gap-1.5 rounded-field ${FOCUS}`}
+                                    style={{ touchAction: "manipulation" }}
                                 >
-                                    <span
-                                        aria-hidden="true"
-                                        className={`rounded-full flex items-center justify-center ring-1 transition ${composerTool === key
-                                            ? "bg-primary text-ink ring-primary"
-                                            : "bg-black/55 text-white/85 ring-white/15"}`}
-                                        style={{ width: "48px", height: "48px" }}
-                                    >
-                                        <Icon className="w-6 h-6" />
+                                    <span aria-hidden="true" className={`w-[44px] h-[44px] rounded-full flex items-center justify-center transition-colors ${activeTool === key ? "bg-accent text-ink" : "bg-chip text-chip-text"}`}>
+                                        <Icon className="w-5 h-5" />
                                     </span>
-                                    <span className="text-white/75 truncate max-w-full" style={{ fontSize: "12px" }}>
-                                        {locale === "en" ? en : ja}
+                                    <span className={`text-xs max-w-full truncate ${activeTool === key ? "text-accent font-semibold" : "text-text-2"}`}>
+                                        {en ? enLabel : ja}
                                     </span>
                                 </button>
                             ))}
                         </div>
-
-                        {composerTool === "text" && (
-                        <>
-                        {/* **打つ欄は1つ。** いま選んでいる文字を直す。
-                            まだ1つも無ければ、打った時点で1つ目ができる
-                            （今までどおり「開いて打つだけ」で置ける） */}
-                        <div className="flex items-center gap-2">
-                            <input
-                                type="text"
-                                value={currentText?.text ?? ""}
-                                onChange={(e) => editText(e.target.value)}
-                                maxLength={STORY_TEXT_LEN_MAX}
-                                placeholder={texts.length === 0
-                                    ? (locale === "en" ? "Add a caption..." : "キャプションを追加...")
-                                    : (locale === "en" ? "Edit this text..." : "この文字を直す...")}
-                                disabled={posting}
-                                aria-label={locale === "en" ? "Text" : "文字"}
-                                className="flex-1 min-w-0 px-4 py-3 bg-black/55 backdrop-blur-sm ring-1 ring-line rounded-full text-white text-sm placeholder:text-white/40 focus:outline-none focus:bg-black/70"
-                                style={{ fontSize: "16px" }}
-                            />
+                        <div role="tabpanel" aria-labelledby={`story-tool-${activeTool}`} className="flex-none pt-3 lg:pb-6">
+                            {activeTool === "text" && textPanel()}
+                            {activeTool === "sticker" && stickerPanel()}
+                            {activeTool === "location" && locationPanel()}
+                            {activeTool === "song" && songPanel()}
+                            {activeTool === "settings" && settingsRows()}
                         </div>
-
-                        </>
-                        )}
-
-                        {composerTool === "sticker" && (
-                        <>
-                        {/* 文字の見せ方。**打ってから出す**——文字が無いうちは
-                            動かすものも飾るものも無い（押しても効かない欄を置かない）。
-
-                            ⚠️ 大きさは px で書く。以前は 640px 未満の root が 14px で、
-                            rem の指定が端末で縮んだ（`w-11` は 38.5px・2026-10-30 束 0a で外した）。
-                            間隔も `gap-2`（24px 以上）——`gap-1.5` だと（当時の root 14px で）
-                            5.25px になり、隣の的と重なる（`5960be33` で実測） */}
-                        {/* **スタンプ。** 押すと写真の上に置かれる。
-                            **文字が1つも無くても出す**——スタンプだけの投稿は
-                            ありうる（`caption` が空になるだけで、それが正しい）。
-
-                            上限は文字と合わせて数える（`STORY_TEXTS_MAX`）
-                            ——多いほど読めなくなるのは絵柄も同じ。
-                            ⚠️ 大きさは px（以前は 640px 未満で root が 14px だった（2026-10-30 束 0a で外した）） */}
-                        <div className="space-y-1">
-                            <p id="story-stamp-label" className="text-[12px] text-white/70 px-1">
-                                {texts.length >= STORY_TEXTS_MAX
-                                    ? (locale === "en" ? `Stickers (max ${STORY_TEXTS_MAX} items)` : `スタンプ（合わせて${STORY_TEXTS_MAX}個まで）`)
-                                    : (locale === "en" ? "Stickers" : "スタンプ")}
-                            </p>
-                            <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-labelledby="story-stamp-label">
-                                {STORY_STAMP_KEYS.map((k) => (
-                                    <button
-                                        key={k}
-                                        type="button"
-                                        onClick={() => addStamp(k)}
-                                        disabled={posting || texts.length >= STORY_TEXTS_MAX}
-                                        aria-label={STORY_STAMPS[k].label}
-                                        className="flex-shrink-0 rounded-full bg-black/55 ring-1 ring-white/15 flex items-center justify-center active:scale-90 transition disabled:opacity-40"
-                                        style={{ width: "40px", height: "40px", minWidth: "40px", fontSize: "20px", lineHeight: 1 }}
-                                    >
-                                        <span aria-hidden>{STORY_STAMPS[k].glyph}</span>
-                                    </button>
-                                ))}
-                                {/* **投票（2択）。** 絵柄の並びの最後に1つ。
-                                    **1投稿に1つ**なので、置いたら押せなくする
-                                    （押せるのに保存で消える、を作らない） */}
-                                <button
-                                    type="button"
-                                    onClick={addVote}
-                                    disabled={posting || hasVote || texts.length >= STORY_TEXTS_MAX}
-                                    aria-label={hasVote
-                                        ? (locale === "en" ? "Poll (one per story)" : "投票（1投稿に1つ）")
-                                        : (locale === "en" ? "Add a poll" : "投票を置く")}
-                                    className="flex-shrink-0 rounded-full bg-black/55 ring-1 ring-white/15 text-white/85 flex items-center justify-center active:scale-90 transition disabled:opacity-40"
-                                    style={{ height: "40px", minWidth: "40px", padding: "0 12px", fontSize: "12px", fontWeight: 700 }}
-                                >
-                                    {locale === "en" ? "Poll" : "投票"}
-                                </button>
-                            </div>
-                        </div>
-                        </>
-                        )}
-
-                        {/* 選んでいるものを直す欄。**文字とスタンプの道具のときだけ**
-                            ——撮影地や曲を触っている間は関係が無い */}
-                        {(composerTool === "text" || composerTool === "sticker") && texts.length > 0 && (
-                            <div className="space-y-2" role="group" aria-labelledby="story-text-style-label">
-                                <div className="flex items-center justify-between gap-2 px-1">
-                                    {/* **1行に収める。** 折り返すと右のボタンとぶつかる（実測） */}
-                                    <p id="story-text-style-label" className="text-[12px] text-white/70 truncate">
-                                        {locale === "en" ? "Drag to move, tap to select" : "なぞって移動、触って選択"}
-                                    </p>
-                                    <div className="flex gap-2 flex-shrink-0">
-                                        {/* 消す。**選んでいるときだけ**（押しても効かない的を置かない）。
-                                            **打つ欄ではなくここ**——文字の道具でしか消せないと、
-                                            スタンプや投票を置いた人が消せなくなる */}
-                                        {current && (
-                                            <button
-                                                type="button"
-                                                onClick={removeSelected}
-                                                disabled={posting}
-                                                aria-label={isStoryStamp(current)
-                                                    ? (locale === "en" ? "Delete this sticker" : "このスタンプを消す")
-                                                    : isStoryVote(current)
-                                                        ? (locale === "en" ? "Delete this poll" : "この投票を消す")
-                                                        : (locale === "en" ? "Delete this text" : "この文字を消す")}
-                                                className="flex-shrink-0 rounded-full bg-black/55 ring-1 ring-white/15 text-white/85 flex items-center justify-center active:scale-90 transition disabled:opacity-40"
-                                                style={{ width: "36px", height: "36px" }}
-                                            >
-                                                <TrashIcon className="w-4 h-4" />
-                                            </button>
-                                        )}
-                                        {/* いちばん手前へ（**並びが重なり順**）。
-                                            2つ以上あるときだけ——1つだけなら重なりようが無い */}
-                                        {current && texts.length > 1 && (
-                                            <button
-                                                type="button"
-                                                onClick={bringSelectedToFront}
-                                                disabled={posting}
-                                                aria-label={locale === "en" ? "Bring to front" : "いちばん手前へ"}
-                                                className="rounded-full bg-black/55 ring-1 ring-white/15 text-white/85 flex items-center justify-center active:scale-90 transition"
-                                                style={{ width: "36px", height: "36px" }}
-                                            >
-                                                <ChevronDoubleUpIcon className="w-4 h-4" />
-                                            </button>
-                                        )}
-                                        {/* もう1つ置く。上限まで */}
-                                        <button
-                                            type="button"
-                                            onClick={addText}
-                                            disabled={posting || texts.length >= STORY_TEXTS_MAX}
-                                            aria-label={locale === "en" ? "Add another text" : "文字を追加"}
-                                            className="rounded-full bg-black/55 ring-1 ring-white/15 text-white/85 flex items-center justify-center active:scale-90 transition disabled:opacity-40"
-                                            style={{ width: "36px", height: "36px" }}
-                                        >
-                                            <PlusIcon className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* 字体・色・大きさ・下地は**選んでいるときだけ**。
-                                    選んでいないと `patchSelected` が何もしないので、
-                                    出したままだと**押しても効かない的**が並ぶ */}
-                                {/* **スタンプを選んでいるときは、大きさだけ。**
-                                    字体・色・下地は絵柄に効かない——出すと
-                                    「押しても効かない的」が並ぶ（このファイルが
-                                    既に文字について書いている判断を、絵柄にも当てる）。
-                                    傾きは角のハンドルと `[` `]`（欄を増やさない） */}
-                                {current && isStoryStamp(current) && (
-                                <div className="flex items-center gap-3">
-                                    <span className="text-white/70 flex-shrink-0" style={{ fontSize: "12px" }} aria-hidden="true">小</span>
-                                    <input
-                                        type="range"
-                                        min={STORY_SIZE_MIN}
-                                        max={STORY_SIZE_MAX}
-                                        step={STORY_SIZE_STEP}
-                                        value={current.size}
-                                        onChange={(e) => transformText(selected!, { size: Number(e.target.value) })}
-                                        disabled={posting}
-                                        aria-label={locale === "en" ? "Sticker size" : "スタンプの大きさ"}
-                                        className="flex-1 min-w-0 accent-white"
-                                        style={{ height: "36px" }}
-                                    />
-                                    <span className="text-white/70 flex-shrink-0" style={{ fontSize: "17px", lineHeight: 1 }} aria-hidden="true">大</span>
-                                </div>
-                                )}
-
-                                {/* **投票を選んでいるときは、問い・2択・大きさ。**
-                                    字体・色・下地は出さない（カードの見た目は1種類）。
-                                    上限は保存側と同じ定数（超えた分は保存で切られる
-                                    ——ここで止めておけば「打てたのに消える」が無い）。
-                                    ⚠️ 大きさは px（以前は 640px 未満で root が 14px だった（2026-10-30 束 0a で外した）） */}
-                                {currentVote && (
-                                <div className="space-y-2" role="group" aria-label={locale === "en" ? "Poll" : "投票"}>
-                                    <input
-                                        type="text"
-                                        value={currentVote.question}
-                                        onChange={(e) => patchVote({ question: e.target.value })}
-                                        maxLength={STORY_VOTE_QUESTION_MAX}
-                                        disabled={posting}
-                                        aria-label={locale === "en" ? "Poll question" : "投票の問い"}
-                                        className="w-full rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-line text-white px-4 outline-none focus:bg-black/70"
-                                        // ⚠️ **16px**。これより小さいと iOS Safari が焦点を当てた瞬間に
-                                        // 画面ごと拡大する（この画面の他の入力欄も全部 16px で揃えてある）
-                                        style={{ height: "40px", fontSize: "16px" }}
-                                    />
-                                    <div className="flex gap-2">
-                                        {currentVote.options.map((opt, k) => (
-                                            <input
-                                                key={k}
-                                                type="text"
-                                                value={opt}
-                                                onChange={(e) => {
-                                                    const next: [string, string] = [...currentVote.options];
-                                                    next[k] = e.target.value;
-                                                    patchVote({ options: next });
-                                                }}
-                                                maxLength={STORY_VOTE_OPTION_MAX}
-                                                disabled={posting}
-                                                aria-label={locale === "en" ? `Option ${k + 1}` : `選択肢${k + 1}`}
-                                                className="flex-1 min-w-0 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-line text-white px-4 text-center outline-none focus:bg-black/70"
-                                                // ⚠️ 16px（上の問いと同じ理由——iOS Safari の拡大）
-                                                style={{ height: "40px", fontSize: "16px" }}
-                                            />
-                                        ))}
-                                    </div>
-                                    {/* 欠けは**ここで言う**（送る前に止めているので、理由が無いと
-                                        投稿ボタンが黙って押せないだけになる） */}
-                                    {!isCompleteStoryVote(currentVote) && (
-                                        <p className="text-white/85 px-1" style={{ fontSize: "12px" }} role="status">
-                                            {locale === "en" ? "Fill in the question and both options to post" : "問いと2つの選択肢を入れると投稿できます"}
-                                        </p>
-                                    )}
-                                    <div className="flex items-center gap-3">
-                                        <span className="text-white/70 flex-shrink-0" style={{ fontSize: "12px" }} aria-hidden="true">小</span>
-                                        <input
-                                            type="range"
-                                            min={STORY_SIZE_MIN}
-                                            max={STORY_SIZE_MAX}
-                                            step={STORY_SIZE_STEP}
-                                            value={currentVote.size}
-                                            onChange={(e) => transformText(selected!, { size: Number(e.target.value) })}
-                                            disabled={posting}
-                                            aria-label={locale === "en" ? "Poll size" : "投票の大きさ"}
-                                            className="flex-1 min-w-0 accent-white"
-                                            style={{ height: "36px" }}
-                                        />
-                                        <span className="text-white/70 flex-shrink-0" style={{ fontSize: "17px", lineHeight: 1 }} aria-hidden="true">大</span>
-                                    </div>
-                                </div>
-                                )}
-
-                                {currentText && (
-                                <>
-                                {/* 🔴 **1度に1つだけ開く。** 字体・色・大きさ・下地を
-                                    全部並べると、320×568 で操作の欄が 276px
-                                    ——画面の半分を食っていた（owner:「画面の範囲
-                                    奪いすぎてる」）。置く相手の写真がその分だけ広く見える */}
-                                <div role="tablist" aria-label={locale === "en" ? "Text style" : "文字の見せ方"} className="flex gap-2">
-                                    {([
-                                        ["font", locale === "en" ? "Font" : "字体"],
-                                        ["color", locale === "en" ? "Color" : "色"],
-                                        ["size", locale === "en" ? "Size" : "大きさ"],
-                                        ["bg", locale === "en" ? "Box" : "下地"],
-                                    ] as const).map(([k, label]) => (
-                                        <button
-                                            key={k}
-                                            type="button"
-                                            role="tab"
-                                            aria-selected={tool === k}
-                                            disabled={posting}
-                                            onClick={() => setTool(k)}
-                                            className={`flex-1 rounded-full transition ${tool === k ? "bg-white/20 text-white ring-1 ring-white/40" : "text-white/60"}`}
-                                            style={{ minHeight: "36px", fontSize: "12px" }}
-                                        >
-                                            {label}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                <div role="tabpanel" aria-label={locale === "en" ? "Text style" : "文字の見せ方"}>
-                                {tool === "font" && (
-                                <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label={locale === "en" ? "Font" : "字体"}>
-                                    {/* 字体を選ぶボタンは各書体で名前を描く——手書き2種の字の表はこの欄を開いたときだけ読む
-                                        （`app/fonts/storyFonts.ts`。見る側は `StoryTextOverlay` が読む） */}
-                                    <StoryFontsLoader />
-                                    {STORY_FONT_KEYS.map((k) => (
-                                        <button
-                                            key={k}
-                                            type="button"
-                                            role="switch"
-                                            aria-checked={currentText?.font === k}
-                                            disabled={posting}
-                                            onClick={() => patchSelected({ font: k })}
-                                            className={`flex-shrink-0 px-3 rounded-full ring-1 transition ${currentText?.font === k ? "bg-primary text-ink ring-primary" : "bg-black/55 text-white/85 ring-white/15"}`}
-                                            style={{ minHeight: "36px", fontFamily: STORY_FONTS[k].css, fontWeight: STORY_FONTS[k].weight, fontSize: "13px" }}
-                                        >
-                                            {STORY_FONTS[k].label}
-                                        </button>
-                                    ))}
-                                </div>
-                                )}
-
-                                {tool === "color" && (
-                                <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label={locale === "en" ? "Color" : "色"}>
-                                    {STORY_COLOR_KEYS.map((k) => (
-                                        <button
-                                            key={k}
-                                            type="button"
-                                            role="switch"
-                                            aria-checked={currentText?.color === k}
-                                            disabled={posting}
-                                            onClick={() => patchSelected({ color: k })}
-                                            aria-label={STORY_COLORS[k].label}
-                                            className={`flex-shrink-0 rounded-full ring-2 transition ${currentText?.color === k ? "ring-white" : "ring-white/25"}`}
-                                            style={{ width: "32px", height: "32px", minWidth: "32px", background: STORY_COLORS[k].hex }}
-                                        />
-                                    ))}
-                                </div>
-                                )}
-
-                                {tool === "size" && (
-                                <>
-                                {/* 大きさ。**段階ではなくつまみ。**
-                                    4段階のチップ（A A A A）で出していたが、並べても
-                                    違いが見分けられず**気づかれなかった**
-                                    （owner:「文字の大きさも変えたいよね」）。
-                                    つまみなら何ができるか一目で分かり、矢印キーでも動く */}
-                                <div className="flex items-center gap-3">
-                                    <span className="text-[12px] text-white/70 flex-shrink-0" style={{ fontWeight: 700, fontSize: "12px" }} aria-hidden="true">A</span>
-                                    <input
-                                        type="range"
-                                        min={STORY_SIZE_MIN}
-                                        max={STORY_SIZE_MAX}
-                                        step={STORY_SIZE_STEP}
-                                        value={currentText?.size ?? STORY_SIZE_DEFAULT}
-                                        onChange={(e) => patchSelected({ size: clampStoryTextSize(Number(e.target.value)) })}
-                                        disabled={posting}
-                                        aria-label={locale === "en" ? "Text size" : "文字の大きさ"}
-                                        className="flex-1 min-w-0 accent-white"
-                                        style={{ height: "36px" }}
-                                    />
-                                    <span className="text-white/70 flex-shrink-0" style={{ fontWeight: 700, fontSize: "19px", lineHeight: 1 }} aria-hidden="true">A</span>
-                                </div>
-                                </>
-                                )}
-
-                                {tool === "bg" && (
-                                <div className="flex gap-2 overflow-x-auto no-scrollbar">
-                                    <div className="flex gap-2 flex-shrink-0" role="group" aria-label={locale === "en" ? "Text background" : "文字の下地"}>
-                                        {STORY_BGS.map((k) => (
-                                            <button
-                                                key={k}
-                                                type="button"
-                                                role="switch"
-                                                aria-checked={currentText?.bg === k}
-                                                disabled={posting}
-                                                onClick={() => patchSelected({ bg: k })}
-                                                className={`flex-shrink-0 px-3 rounded-full ring-1 transition ${currentText?.bg === k ? "bg-primary text-ink ring-primary" : "bg-black/55 text-white/85 ring-white/15"}`}
-                                                style={{ minHeight: "36px", fontSize: "12px" }}
-                                            >
-                                                {k === "none"
-                                                    ? (locale === "en" ? "No box" : "下地なし")
-                                                    : k === "soft"
-                                                        ? (locale === "en" ? "Dim box" : "うす下地")
-                                                        : (locale === "en" ? "Filled" : "塗り")}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                )}
-                                </div>
-                                </>
-                                )}
+                        {wide && (
+                            <div className="flex-none mt-auto pt-5 border-t border-line">
+                                <h3 className="m-0 text-base font-semibold text-white">{en ? "Sharing" : "公開設定"}</h3>
+                                <div className="mt-1 mb-2">{audienceLine("")}</div>
+                                {settingsRows()}
                             </div>
                         )}
-
-                        {/* **動画には出さない。** 位置は写真の EXIF から来るもので、
-                            動画は `toUploadSafeVideo` が GPS を落としている
-                            （サーバーも動画の位置は受けない）。押しても効かない
-                            欄を置かない（ツールの行にも出していない） */}
-                        {composerTool === "location" && draft.mediaType === "image" && (
-                        <>
-                        {/* **撮影地（任意）。** 写真の GPS から自動で入る
-                            （設定 `jp_gps_autofill` がオフなら入らない）。
-                            ここを埋めておくと、あとで「残す」を押したときに
-                            **そのまま地図に載る写真**になる——空だと本人が
-                            編集画面で打つまで何にも繋がらない */}
-                        <input
-                            type="text"
-                            value={storyLocation}
-                            onChange={(e) => {
-                                // 打ち直した文字は本人のもの（GPS の印を外す）
-                                locationFromGpsRef.current = false;
-                                setStoryLocation(e.target.value);
-                            }}
-                            maxLength={200}
-                            disabled={posting}
-                            placeholder={locale === "en" ? "Where? (optional)" : "撮影地（任意）"}
-                            aria-label={locale === "en" ? "Shooting location" : "撮影地"}
-                            className="w-full px-4 py-2.5 bg-black/55 backdrop-blur-sm ring-1 ring-line rounded-full text-white text-sm placeholder:text-white/40 focus:outline-none focus:bg-black/70"
-                            style={{ fontSize: "16px" }}
-                        />
-                        </>
-                        )}
-
-                        {/* ストーリーBGM（任意） */}
-                        {composerTool === "song" && (
-                        <>
-                        {draftSong ? (
-                            <div className="rounded-2xl bg-black/50 backdrop-blur-sm ring-1 ring-line p-2.5 space-y-2.5">
-                                <div className="flex items-center gap-2.5">
-                                    <SongArtwork src={draftSong.artwork} className="w-9 h-9 rounded-lg object-cover bg-white/10 flex-shrink-0" />
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-xs text-white truncate">{draftSong.title}</p>
-                                        <p className="text-[12px] text-white/50 truncate">{draftSong.artist}</p>
-                                    </div>
-                                    <button
-                                        onClick={() => previewingId === draftSong.id ? stopPreview() : playPreview(draftSong, songStart, songWindowSec)}
-                                        disabled={posting}
-                                        className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center active:scale-90 transition flex-shrink-0"
-                                        aria-label={previewingId === draftSong.id ? (locale === "en" ? "Pause" : "停止") : (locale === "en" ? "Play" : "再生")}
-                                    >
-                                        {previewingId === draftSong.id
-                                            ? <PauseIcon className="w-4 h-4 text-white" />
-                                            : <PlayIcon className="w-4 h-4 text-white" />}
-                                    </button>
-                                    <button onClick={() => { stopPreview(); setDraftSong(null); setSongStart(0); }} disabled={posting} className="p-1 text-white/50 hover:text-white active:scale-90 transition flex-shrink-0" aria-label={locale === "en" ? "Remove song" : "曲を外す"}>
-                                        <XMarkIcon className="w-4 h-4" />
-                                    </button>
-                                </div>
-
-                                {/* 好きな部分。ストーリーに乗る範囲を白枠で示し、その中だけを
-                                    繰り返し再生する（インスタと同じ考え方）。秒数を頭で考えなくていい。
-                                    動画は長さが可変で、曲は動画の長さぶん流れるため区間を選ぶ意味がない
-                                    （可動域ゼロのバーを出すと「ドラッグしても動かない」ように見える）。 */}
-                                {draft.mediaType === "video" ? (
-                                    <p className="text-[12px] text-white/50">
-                                        {locale === "en"
-                                            ? "Plays from the start, for the length of the video."
-                                            : "動画の長さぶん、曲の頭から流れます"}
-                                    </p>
-                                ) : (
-                                <div>
-                                    <div className="flex items-center justify-between mb-1.5">
-                                        <span className="text-[12px] text-white/60">
-                                            {locale === "en" ? "Drag to pick the part" : "ドラッグで好きな部分を選ぶ"}
-                                        </span>
-                                        <span className="text-[12px] text-white/80 tabular-nums">
-                                            {fmtSec(songStart)} – {fmtSec(Math.min(SONG_PREVIEW_SEC, songStart + songWindowSec))}
-                                        </span>
-                                    </div>
-                                    {/* バーのどこを押しても、押した位置が範囲の中央になる。
-                                        透明な range 入力だと iOS では見えないつまみを掴まないと
-                                        動かず「反応しない」ため、ポインタを直接扱う。 */}
-                                    <div
-                                        ref={trimBarRef}
-                                        role="slider"
-                                        tabIndex={posting ? -1 : 0}
-                                        aria-label={locale === "en" ? "Song start position" : "曲の開始位置"}
-                                        aria-valuemin={0}
-                                        aria-valuemax={maxSongStart}
-                                        aria-valuenow={Math.min(songStart, maxSongStart)}
-                                        aria-valuetext={`${fmtSec(songStart)} – ${fmtSec(Math.min(SONG_PREVIEW_SEC, songStart + songWindowSec))}`}
-                                        onPointerDown={(e) => {
-                                            if (posting) return;
-                                            e.currentTarget.setPointerCapture(e.pointerId);
-                                            setTrimDragging(true);
-                                            applyTrimFromPointer(e.clientX);
-                                        }}
-                                        onPointerMove={(e) => {
-                                            if (!trimDragging) return;
-                                            e.preventDefault();
-                                            applyTrimFromPointer(e.clientX);
-                                        }}
-                                        onPointerUp={(e) => {
-                                            setTrimDragging(false);
-                                            try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
-                                        }}
-                                        onPointerCancel={() => setTrimDragging(false)}
-                                        onKeyDown={(e) => {
-                                            const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
-                                            if (step === 0 && e.key !== "Home" && e.key !== "End") return;
-                                            e.preventDefault();
-                                            const next = e.key === "Home" ? 0 : e.key === "End" ? maxSongStart : songStart + step;
-                                            applyTrimStart(next);
-                                        }}
-                                        className={`relative h-12 rounded-lg bg-white/10 overflow-hidden select-none ${posting ? "opacity-50" : "cursor-pointer"} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60`}
-                                        // 縦スクロールにドラッグを取られないようにする
-                                        style={{ touchAction: "none", WebkitTapHighlightColor: "transparent" }}
-                                    >
-                                        {/* 選ばれている範囲 */}
-                                        <div
-                                            className={`absolute inset-y-0 bg-white/25 ring-2 ring-white/70 rounded-lg pointer-events-none ${trimDragging ? "" : "transition-[left] duration-75"}`}
-                                            style={{
-                                                left: `${(songStart / SONG_PREVIEW_SEC) * 100}%`,
-                                                width: `${(songWindowSec / SONG_PREVIEW_SEC) * 100}%`,
-                                            }}
-                                        >
-                                            {/* 掴めることが分かるつまみ */}
-                                            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-1 rounded-full bg-white/80" />
-                                        </div>
-                                        {/* 再生位置 */}
-                                        {previewingId === draftSong.id && (
-                                            <div
-                                                className="absolute inset-y-0 w-[2px] bg-white pointer-events-none"
-                                                style={{ left: `${(previewTime / SONG_PREVIEW_SEC) * 100}%` }}
-                                            />
-                                        )}
-                                    </div>
-                                    <p className="mt-1.5 text-[12px] text-white/50">
-                                        {locale === "en"
-                                            ? `Plays ${songWindowSec}s from here, matching the story length.`
-                                            : `ここから${songWindowSec}秒（ストーリーの表示時間ぶん）が流れます`}
-                                    </p>
-                                </div>
-                                )}
-                            </div>
-                        ) : songPickerOpen ? (
-                            <div className="rounded-2xl bg-black/60 backdrop-blur-sm ring-1 ring-line p-2.5 space-y-2">
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={songQuery}
-                                        onChange={(e) => setSongQuery(e.target.value)}
-                                        onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { e.preventDefault(); void searchDraftSongs(); } }}
-                                        placeholder={locale === "en" ? "Song or artist" : "曲名かアーティスト名"}
-                                        autoFocus
-                                        className="flex-1 min-w-0 px-3 py-2 bg-white/10 rounded-full text-white text-sm placeholder:text-white/40 focus:outline-none focus:bg-white/15"
-                                        style={{ fontSize: "16px" }}
-                                    />
-                                    <button onClick={() => void searchDraftSongs()} disabled={songSearching || !songQuery.trim()}
-                                        className="px-3.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition text-xs text-white disabled:opacity-40 min-w-[56px]">
-                                        {songSearching
-                                            ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" />
-                                            : (locale === "en" ? "Search" : "検索")}
-                                    </button>
-                                    <button onClick={() => { stopPreview(); setSongPickerOpen(false); clearSongSearch(); setSongQuery(""); }}
-                                        className="px-2 text-xs text-white/50 hover:text-white/80 active:scale-95 transition">
-                                        {locale === "en" ? "Cancel" : "閉じる"}
-                                    </button>
-                                </div>
-                                {songSearchError && (
-                                    <SongSearchError />
-                                )}
-                                {songResults.length > 0 && (
-                                    <ul className="rounded-xl bg-black/40 divide-y divide-white/5 overflow-hidden max-h-44 overflow-y-auto no-scrollbar">
-                                        {songResults.map((r) => (
-                                            <li key={r.id} className="flex items-center gap-1 pr-2">
-                                                {/* 試聴（曲を決める前に雰囲気を確かめられる）*/}
-                                                <button
-                                                    onClick={() => previewingId === r.id ? stopPreview() : playPreview(r)}
-                                                    className="relative w-8 h-8 ml-2 my-2 rounded overflow-hidden flex-shrink-0 active:scale-90 transition"
-                                                    aria-label={previewingId === r.id
-                                                        ? (locale === "en" ? `Pause ${r.title}` : `${r.title} を停止`)
-                                                        : (locale === "en" ? `Play ${r.title}` : `${r.title} を試聴`)}
-                                                >
-                                                    <SongArtwork src={r.artwork} className="w-full h-full object-cover bg-white/10" />
-                                                    <span className="absolute inset-0 bg-black/45 flex items-center justify-center">
-                                                        {previewingId === r.id
-                                                            ? <PauseIcon className="w-4 h-4 text-white" />
-                                                            : <PlayIcon className="w-4 h-4 text-white" />}
-                                                    </span>
-                                                </button>
-                                                <button
-                                                    onClick={() => { stopPreview(); setDraftSong(r); setSongStart(0); setSongPickerOpen(false); clearSongSearch(); setSongQuery(""); }}
-                                                    className="flex-1 min-w-0 flex items-center gap-2.5 py-2 hover:bg-white/10 active:bg-white/15 transition text-left"
-                                                >
-                                                    <div className="min-w-0 flex-1">
-                                                        <p className="text-xs text-white truncate">{r.title}</p>
-                                                        <p className="text-[12px] text-white/50 truncate">{r.artist}</p>
-                                                    </div>
-                                                    <span className="text-[12px] text-white/50 flex-shrink-0">{locale === "en" ? "Set" : "設定"}</span>
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </div>
-                        ) : (
-                            <button
-                                onClick={() => setSongPickerOpen(true)}
-                                disabled={posting}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-line hover:bg-black/70 text-white/85 text-xs active:scale-95 transition"
-                            >
-                                <MusicalNoteIcon className="w-4 h-4 text-white" />
-                                {locale === "en" ? "Add music" : "曲を付ける"}
-                            </button>
-                        )}
-                        </>
-                        )}
-
-                        {/* 🔴 **文字を置いている間は、設定の欄を畳む。**
-                            320×568 の実測で**写真が 95px しか見えていなかった**
-                            ——文字をどこへ置くか決められない。表示時間と公開設定は
-                            最後に1回さわるもので、置いている最中には要らない。
-                            写真の余白をさわると選択が外れて戻る。 */}
-                        {selected === null && (
-                        <>
-                        {/* 表示時間（画像のみ。動画は動画の長さで決まる）*/}
-                        {draft.mediaType === "image" && (
-                            <div className="flex items-center gap-2">
-                                <span className="text-[12px] text-white/60 flex-shrink-0">
-                                    {locale === "en" ? "Duration" : "表示時間"}
-                                </span>
-                                <div className="flex gap-1.5">
-                                    {STORY_DURATION_CHOICES.map((s) => (
-                                        <button
-                                            key={s}
-                                            onClick={() => {
-                                                setDurationSec(s);
-                                                // 表示時間を伸ばしたら、曲の範囲が30秒を超えないように詰める
-                                                setSongStart((v) => Math.min(v, Math.max(0, SONG_PREVIEW_SEC - s)));
-                                            }}
-                                            disabled={posting}
-                                            aria-pressed={durationSec === s}
-                                            className={`px-3 py-1.5 rounded-full text-xs transition active:scale-95 ${durationSec === s
-                                                ? "bg-primary text-ink font-semibold"
-                                                : "bg-black/55 backdrop-blur-sm ring-1 ring-line text-white/70"}`}
-                                        >
-                                            {s}
-                                            {locale === "en" ? "s" : "秒"}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* 公開設定（モックの「公開設定」）。
-                            🔴 **公開範囲の選択は置かない。** ストーリーは
-                            フォロワーだけが見る（2026-09-22・owner の判断。
-                            経緯は `api-user/src/storyVisibility.ts`）。
-                            「親しい友達」を足すときは人を選ぶ一覧から作る */}
-                        <div className="rounded-2xl bg-black/50 backdrop-blur-sm ring-1 ring-line p-3 space-y-3">
-                            <p className="text-white/50" style={{ fontSize: "12px" }}>
-                                {locale === "en" ? "Sharing" : "公開設定"}
-                            </p>
-
-                            {/* **誰に届くかは言う。** 選べないからこそ、
-                                投稿する前に分かるようにしておく */}
-                            <p className="text-white/60" style={{ fontSize: "12px" }}>
-                                {locale === "en"
-                                    ? "Only your followers can see your stories."
-                                    : "ストーリーはフォロワーだけに表示されます。"}
-                            </p>
-
-                            <SettingSwitch
-                                label={locale === "en" ? "Allow replies" : "返信を許可"}
-                                checked={allowReplies}
-                                onChange={setAllowReplies}
-                                disabled={posting}
-                            />
-
-                            {/* 既定は入・最後に選んだ値を人ごとに覚える（2026-11-11 判断）。
-                                入にしたぶんだけ本人のアーカイブに残る。モックの「アーカイブに自動保存」 */}
-                            <SettingSwitch
-                                label={locale === "en" ? "Save to archive" : "アーカイブに自動保存"}
-                                checked={archive}
-                                onChange={changeArchive}
-                                disabled={posting}
-                            />
-
-                            {/* **位置情報は写真だけ。** 動画は `toUploadSafeVideo` が
-                                GPS を落としていて、サーバーも動画の位置を受けない
-                                ——すぐ上の撮影地の欄と同じ条件で出す */}
-                            {draft.mediaType === "image" && (
-                                <SettingSwitch
-                                    label={locale === "en" ? "Show location" : "位置情報を表示"}
-                                    checked={showLocation}
-                                    onChange={setShowLocation}
-                                    disabled={posting}
-                                />
-                            )}
-                        </div>
-                        </>
-                        )}
-
                     </div>
-
-                    {/* 投稿のボタンは**上のバー**（モックの「次へ」の位置）。
-                        下端は安全領域のぶんだけ空ける */}
-                    <div className="relative" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 8px)" }} />
-                    </>
                     )}
+                    </div>
                 </div>
             )}
 

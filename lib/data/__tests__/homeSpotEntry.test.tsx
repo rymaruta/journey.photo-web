@@ -38,13 +38,17 @@ describe("ホームの県から探す: リンクの集合", () => {
     it("リンクの文字は「神奈川県の観光スポット」のように全部書く（件数は別の span）", () => {
         const labels = [...html.matchAll(/<a [^>]*>(.*?)<\/a>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
         expect(labels).toHaveLength(hrefs.length);
-        for (const l of labels) expect(l).toMatch(/^.+の観光スポット \d+件$/);
-        expect(labels).toContain("神奈川県の観光スポット 46件".replace("46", String(spotAreas().find((a) => a.slug === "kanagawa")!.count)));
+        for (const l of labels) expect(l).toMatch(/^.+の観光スポット \d+か所$/);
+        expect(labels).toContain("神奈川県の観光スポット 46か所".replace("46", String(spotAreas().find((a) => a.slug === "kanagawa")!.count)));
     });
 
     it("最初から HTML に出る（折りたたまない・隠さない）", () => {
         // 眉ラベルの飾り（aria-hidden）は別。リンクを包む要素が隠れていないこと
-        expect(html).not.toMatch(/<details|<summary|display:\s*none|(^|[\s"])hidden([\s"=]|$)|\bsr-only\b/);
+        // 見出しの下の説明文は、幅で折り返しと「右の」を出し分ける。ここで守るのは県と国の並びの方
+        const lists = html.slice(html.indexOf("<ul"));
+        expect(html.indexOf("<ul")).toBeGreaterThan(0);
+        expect(html).not.toMatch(/<details|<summary/);
+        expect(lists).not.toMatch(/<details|<summary|display:\s*none|(^|[\s"])hidden([\s"=]|$)|\bsr-only\b/);
         expect(html).not.toMatch(/aria-hidden="true"[^>]*>(<[^>]+>)*<a /);
         expect(html).toContain("href=\"/spots/area/kanagawa\"");
         expect(html).toContain("神奈川県の");
@@ -70,7 +74,7 @@ describe("ホームの県から探す: 件数は行き先の頁と同じ", () =>
     it("画面に出る件数の文字は data の件数と一致する", () => {
         const nums = new Map(data.areas);
         for (const p of PREFECTURES) {
-            const m = html.match(new RegExp(`href="${ROUTES.SPOT_AREA(p.slug)}"[^>]*>.*?(\\d+)件</span>`));
+            const m = html.match(new RegExp(`href="${ROUTES.SPOT_AREA(p.slug)}"[^>]*>.*?(\\d+)か所</span>`));
             expect(Number(m?.[1]), p.slug).toBe(nums.get(p.slug));
         }
     });
@@ -130,10 +134,10 @@ describe("ホームの県から探す: 作り・見た目の決まり", () => {
         expect(html).toContain('<section aria-labelledby="home-spot-entry-h"');
         expect(html).toMatch(/<h2 id="home-spot-entry-h"[^>]*>観光スポットを県から探す<\/h2>/);
         const h3 = [...html.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map((m) => m[1]);
-        expect(h3).toEqual([`国内（${data.areas.length}都道府県）`, `海外（${countryTopics().length}か国）`]);
+        expect(h3).toEqual([`国内（${data.areas.length}都道府県）`, `海外（${countryTopics().length}の国と地域）`]);
         const h4 = [...html.matchAll(/<h4[^>]*>(.*?)<\/h4>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
-        expect(h4.slice(0, 3)).toEqual(["北海道1道", "東北6都道府県", "関東7都道府県"]);
-        expect(h4).toContain("ヨーロッパ" + `${data.continents[0].countries.length}か国`);
+        expect(h4.slice(0, 3)).toEqual(["北海道1道", "東北6県", "関東1都6県"]);
+        expect(h4).toContain("ヨーロッパ" + `${data.continents[0].countries.length}の国と地域`);
     });
 
     // 2026-12-02 判断（札 journey.photo-ios#797・アプリの `PrefectureAreas`）
@@ -181,12 +185,12 @@ describe("ホームの県から探す: 作り・見た目の決まり", () => {
         expect(link).toContain("border-bottom: 1px solid var(--color-line)");
         // 触ったときの変化（色だけでなく地も）
         expect(link).toMatch(/&:hover \{[^}]*color: #fff;[^}]*background-color: rgb\(255 255 255 \/ 0\.05\)/);
-        // 件数は右端（sm 以上）。名前は 2 行に割る（電話）
-        expect(link).toMatch(/@media \(min-width: 640px\) \{[^}]*justify-content: space-between/);
+        // 数は右端（PC）。名前は 2 行に割る（電話）
+        expect(link).toMatch(/@media \(min-width: 64rem\) \{[^}]*justify-content: space-between/);
     });
 
-    it("字は 12px 以上（名前 13・「観光スポット」12→13・件数 12）", () => {
-        for (const n of ["home-spot-name", "home-spot-noun", "home-spot-count"]) {
+    it("字は 12px 以上（電話は名前も「観光スポット」も数も 12・PC は 13）", () => {
+        for (const n of ["home-spot-link", "home-spot-count"]) {
             const sizes = [...utility(n).matchAll(/font-size:\s*(\d+)px/g)].map((m) => Number(m[1]));
             expect(sizes.length, n).toBeGreaterThan(0);
             for (const px of sizes) expect(px, n).toBeGreaterThanOrEqual(12);

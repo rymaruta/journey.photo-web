@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
  * ハイライトを作る・直す画面（`/user/highlights`）。モックの作成画面＝
  * 題・表紙・チェック付きのグリッド。
  *
- *   - 未ログインはログインへ（戻り先付き）
+ *   - 未ログインは案内とログインの道を出す（戻り先付き）
  *   - グリッドはアーカイブ（新しい順）。印の無い投稿は押せず、理由が付く
  *   - 選ぶと印が付き、最初の1枚が表紙。表紙は選んだ中から替えられる
  *   - 保存は**投稿順（古い→新しい）**で送る（押した順ではない）
@@ -26,7 +26,7 @@ const query = vi.hoisted(() => ({ id: null as string | null }));
 // **`useRouter` は本物と同じく同じオブジェクトを返す。** 毎回新しく作ると
 // 依存に持つ効果がレンダーごとに走り直し、本物では起きない挙動を試すことになる
 const router = vi.hoisted(() => ({ push: (...a: unknown[]) => mockPush(...a), replace: (...a: unknown[]) => mockReplace(...a) }));
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/highlights",
     useRouter: () => router,
     useSearchParams: () => ({ get: (k: string) => (k === "id" ? query.id : null) }),
 }));
@@ -37,6 +37,9 @@ vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: 
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
     userPublicFetch: vi.fn(),
+    AUTH_REQUIRED_MESSAGE: "ログインが切れました。もう一度ログインしてください",
+    SESSION_EXPIRED_MESSAGE: "ログインの期限が切れました",
+    sessionErrorMessage: () => null,
     isGoneResponse: async (r: { status: number }) => r.status === 404,
     readApiError: async (r: { json: () => Promise<{ error?: string }> }, f: string) => (await r.json()).error ?? f,
 }));
@@ -66,10 +69,9 @@ const api = (archive: unknown = ARCHIVE) => async (url: string, init?: { method?
     if (url.startsWith("/highlights/") && init?.method === "DELETE") return { ok: true, status: 200, json: async () => ({ ok: true }) };
     return { ok: true, status: 200, json: async () => ({}) };
 };
-/** グリッド（3列の ul）のタイル */
+/** グリッド（`highlight-stories`）のタイル */
 const gridTiles = async () => {
-    const lists = await screen.findAllByRole("list");
-    const grid = lists.find((l) => l.classList.contains("grid"))!;
+    const grid = await screen.findByTestId("highlight-stories");
     return within(grid).getAllByRole("listitem");
 };
 const tileButton = (li: HTMLElement) => within(li).getByRole("button");
@@ -88,11 +90,12 @@ beforeEach(() => {
 });
 
 describe("ハイライトの作成画面", () => {
-    it("未ログインはログインへ（戻り先付き）", async () => {
+    it("未ログインは案内とログインの道を出す（戻り先付き）", async () => {
         authState.current = { isAuthenticated: false, loading: false, userId: null };
         render(<Page />);
-        await waitFor(() => expect(mockReplace).toHaveBeenCalled());
-        expect(String(mockReplace.mock.calls[0][0])).toContain(encodeURIComponent("/user/highlights"));
+        const link = await screen.findByRole("link", { name: "ログインする" });
+        expect(link.getAttribute("href")).toContain(encodeURIComponent("/user/highlights"));
+        expect(mockReplace, "黙ってログインの頁へ送っている").not.toHaveBeenCalled();
         expect(mockUserFetch).not.toHaveBeenCalled();
     });
 
@@ -104,7 +107,7 @@ describe("ハイライトの作成画面", () => {
         const locked = tileButton(lis[0]);
         expect(locked, "印の無い投稿が押せる").toBeDisabled();
         expect(locked.getAttribute("aria-label")).toMatch(/アーカイブ/);
-        expect(screen.getByText(/鍵のついた投稿/)).toBeInTheDocument();
+        expect(screen.getByText(/鍵の印のストーリー/)).toBeInTheDocument();
         // 押せるタイルは「選ぶ」もの
         expect(tileButton(lis[1]).getAttribute("aria-pressed")).toBe("false");
     });
@@ -116,7 +119,7 @@ describe("ハイライトの作成画面", () => {
         render(<Page />);
         const lis = await gridTiles();
         expect(tileButton(lis[0]), "死んだ列で押せなくしている").not.toBeDisabled();
-        expect(screen.queryByText(/鍵のついた投稿/)).toBeNull();
+        expect(screen.queryByText(/鍵の印のストーリー/)).toBeNull();
     });
 
     it("選ぶと印が付き、最初の1枚が表紙。保存は投稿順で、表紙つき", async () => {
@@ -127,7 +130,7 @@ describe("ハイライトの作成画面", () => {
         await userEvent.click(tileButton(lis[2]));
         expect(tileButton(lis[1]).getAttribute("aria-pressed")).toBe("true");
         expect(within(lis[1]).getByText("表紙")).toBeInTheDocument();
-        expect(screen.getByText("2/100")).toBeInTheDocument();
+        expect(screen.getByText(/^2本を選んでいます/)).toBeInTheDocument();
 
         // 表紙を s1 に替える
         const covers = within(screen.getByRole("list", { name: "表紙を選ぶ" })).getAllByRole("button");
@@ -137,7 +140,7 @@ describe("ハイライトの作成画面", () => {
         expect(within(lis[1]).queryByText("表紙")).toBeNull();
 
         await userEvent.type(screen.getByLabelText("名前"), "北海道");
-        await userEvent.click(screen.getByRole("button", { name: "保存" }));
+        await userEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(sent("POST")).toHaveLength(1));
         expect(sent("POST")[0].url).toBe("/highlights");
         expect(sent("POST")[0].body, "押した順のまま送っている").toEqual({ title: "北海道", storyIds: [S1.id, S2.id], coverStoryId: S1.id });
@@ -148,14 +151,14 @@ describe("ハイライトの作成画面", () => {
     it("名前が空・選択が空なら保存できない", async () => {
         render(<Page />);
         const lis = await gridTiles();
-        expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "保存する" })).toHaveAttribute("aria-disabled", "true");
         await userEvent.click(tileButton(lis[1]));
-        expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "保存する" })).toHaveAttribute("aria-disabled", "true");
         await userEvent.type(screen.getByLabelText("名前"), "x");
-        expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "保存する" })).not.toHaveAttribute("aria-disabled");
         // 外すと表紙も消え、保存できなくなる
         await userEvent.click(tileButton(lis[1]));
-        expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "保存する" })).toHaveAttribute("aria-disabled", "true");
         expect(screen.queryByRole("list", { name: "表紙を選ぶ" })).toBeNull();
     });
 
@@ -169,23 +172,24 @@ describe("ハイライトの作成画面", () => {
         const lis = await gridTiles();
         await userEvent.click(tileButton(lis[1]));
         await userEvent.type(screen.getByLabelText("名前"), "x");
-        await userEvent.click(screen.getByRole("button", { name: "保存" }));
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining("見つからないストーリー"), "error"));
+        await userEvent.click(screen.getByRole("button", { name: "保存する" }));
+        // 数秒で消える知らせではなく、「保存する」のそばに残す
+        expect((await screen.findByRole("alert")).textContent).toContain("見つからないストーリー");
         expect(mockPush).not.toHaveBeenCalled();
-        expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "保存する" })).not.toHaveAttribute("aria-disabled");
     });
 
     it("取得に失敗したら「0件」ではなく失敗として出す", async () => {
         mockUserFetch.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
         render(<Page />);
         expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
-        expect(screen.queryByText(/まだありません/)).toBeNull();
+        expect(screen.queryByText(/まだアーカイブがありません/)).toBeNull();
     });
 
     it("本当に0件なら案内を出す", async () => {
         mockUserFetch.mockImplementation(api([]));
         render(<Page />);
-        expect(await screen.findByText(/まだありません/)).toBeInTheDocument();
+        expect(await screen.findByText(/まだアーカイブがありません/)).toBeInTheDocument();
     });
 });
 
@@ -209,7 +213,7 @@ describe("ハイライトの編集（?id=）", () => {
         expect(within(lis[1]).getByText("表紙")).toBeInTheDocument();
         // s1 を外して保存
         await userEvent.click(tileButton(lis[2]));
-        await userEvent.click(screen.getByRole("button", { name: "保存" }));
+        await userEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(sent("PUT")).toHaveLength(1));
         expect(sent("PUT")[0].url).toBe(`/highlights/${HID}`);
         expect(sent("PUT")[0].body).toEqual({ title: "旧", storyIds: [S2.id], coverStoryId: S2.id });
@@ -223,13 +227,13 @@ describe("ハイライトの編集（?id=）", () => {
             .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: HID, title: "旧", coverStoryId: S2.id, items: [S2] }) });
         render(<Page />);
         await gridTiles();
-        expect(await screen.findByText(/いまの中身を読み込めませんでした/)).toBeInTheDocument();
+        expect(await screen.findByText(/ハイライトの中身を読み込めませんでした/)).toBeInTheDocument();
         expect(mockReplace, "失敗なのにマイページへ戻している").not.toHaveBeenCalled();
-        expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
-        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        expect(screen.getByRole("button", { name: "保存する" })).toHaveAttribute("aria-disabled", "true");
+        await userEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect((screen.getByLabelText("名前") as HTMLInputElement).value).toBe("旧"));
-        expect(screen.queryByText(/いまの中身を読み込めませんでした/)).toBeNull();
-        expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
+        expect(screen.queryByText(/ハイライトの中身を読み込めませんでした/)).toBeNull();
+        expect(screen.getByRole("button", { name: "保存する" })).not.toHaveAttribute("aria-disabled");
     });
 
     // ハイライトの1枚を本人がアーカイブから消していた。黙って落とさず1行で知らせ、
@@ -241,9 +245,9 @@ describe("ハイライトの編集（?id=）", () => {
         });
         render(<Page />);
         await gridTiles();
-        expect(await screen.findByText(/1本はアーカイブから消えている/)).toBeInTheDocument();
-        expect(screen.getByText("1/100")).toBeInTheDocument();
-        await userEvent.click(screen.getByRole("button", { name: "保存" }));
+        expect(await screen.findByText(/1本はアーカイブから削除されています/)).toBeInTheDocument();
+        expect(screen.getByText(/^1本を選んでいます/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(sent("PUT")).toHaveLength(1));
         expect(sent("PUT")[0].body).toEqual({ title: "旧", storyIds: [S2.id], coverStoryId: S2.id });
     });
@@ -264,7 +268,7 @@ describe("ハイライトの編集（?id=）", () => {
         });
         render(<Page />);
         await gridTiles();
-        await userEvent.click(screen.getByRole("button", { name: "このハイライトを削除" }));
+        await userEvent.click(screen.getByRole("button", { name: "このハイライトを削除する" }));
         expect(sent("DELETE"), "確認せずに消している").toHaveLength(0);
         await userEvent.click(screen.getByRole("button", { name: "削除する" }));
         await waitFor(() => expect(sent("DELETE")).toHaveLength(1));
@@ -279,13 +283,13 @@ describe("ハイライトの編集（?id=）", () => {
         query.id = null;
         render(<Page />);
         await gridTiles();
-        expect(screen.queryByRole("button", { name: "このハイライトを削除" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "このハイライトを削除する" })).toBeNull();
     });
 });
 
 // 選んだ物と名前が、左上の「戻る」1つで確認なしに消えていた。写真の編集、プロフィールの編集と同じ形で聞く
 describe("保存していない変更があるとき", () => {
-    const back = () => screen.getByRole("link", { name: "戻る" });
+    const back = () => screen.getByRole("link", { name: "マイページに戻る" });
     const sheet = () => screen.queryByRole("dialog", { name: /保存していない/ });
 
     it("何も選んでいなければ、聞かずに戻る", async () => {
@@ -352,9 +356,9 @@ describe("保存していない変更があるとき", () => {
 
         authState.current = { isAuthenticated: false, loading: false, userId: null };
         rerender(<Page />);
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining("ログインが切れました"), "error"));
+        expect((await screen.findByRole("alert")).textContent).toContain("ログインが切れました");
         expect(mockReplace, "書きかけごとログイン画面へ送っている").not.toHaveBeenCalled();
         expect(screen.getByDisplayValue("北海道")).toBeInTheDocument();
-        expect(screen.getByText("1/100"), "選んだ物が消えて見える").toBeInTheDocument();
+        expect(screen.getByText(/^1本を選んでいます/), "選んだ物が消えて見える").toBeInTheDocument();
     });
 });

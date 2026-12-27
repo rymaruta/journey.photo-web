@@ -1,30 +1,34 @@
 "use client";
 
 import React, { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { usePageBarHeight } from "../../../lib/hooks/useBottomBarHeight";
-import { ArrowLeftIcon, CheckIcon, LockClosedIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, ClockIcon, LockClosedIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useToast } from "../../../lib/hooks/useToast";
 import { log } from "../../../lib/utils/log";
-import { ROUTES, loginWithNext } from "../../../lib/routes";
+import { ROUTES } from "../../../lib/routes";
 import { useStoryArchive } from "../../../lib/hooks/useStoryArchive";
-import { useSignedOutNotice } from "../../../lib/hooks/useSignedOutNotice";
+import { useIsWide } from "../../../lib/hooks/useIsWide";
+import { openPostEntry } from "../../../lib/utils/postEntry";
+import { toastFailed } from "../../../lib/utils/failedToast";
 import { useUnsavedWork } from "../../../lib/utils/unsavedWork";
 import { groupStories, storyDayLabel, type Story } from "@/lib/stories";
 import { HIGHLIGHT_TITLE_MAX, STORIES_PER_HIGHLIGHT, highlightRejection, type HighlightDetail } from "@/lib/highlights";
 import StoryTile from "../../components/stories/StoryTile";
 import StoryThumb from "../../components/stories/StoryThumb";
-import { RING_SEEN } from "../../components/stories/ring";
-import { HIT_44 } from "../../components/chipStyles";
+import ConfirmSheet from "../../components/ConfirmSheet";
+import EditBar, { SaveButton, SaveProblem, saveProblemOf, signedOutProblem, type SaveProblemText } from "../../components/EditBar";
+import SectionHead, { MoreLink } from "../../components/SectionHead";
+import SignInToSee from "../../components/SignInToSee";
+import { PAGE_BOX } from "../../components/spotListShape";
 import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
 
 /**
- * ハイライトを作る・直す（⑦）。モックの作成画面＝**題・表紙・チェック付きの
- * グリッド**。
+ * ハイライトを作る・直す（⑦・板 Mypage_highlights）。題、表紙、ストーリーを選ぶ升目。
  *
+ * - 「保存する」は、スマホでは上の行、PC では貼り付く左の列。どちらも下まで選んだ後にそのまま押せる
  * - グリッドはアーカイブ（`GET /stories/archive`）そのもの。タイルは
  *   `/user/archive` と同じ `StoryTile`
  * - 🔴 **ハイライトは本人とフォロワーだけが見る**（ストーリーと同じ相手。
@@ -55,7 +59,10 @@ function hasEdits(now: Draft, saved: Draft): boolean {
         || now.cover !== saved.cover;
 }
 
-const inputCls = "w-full bg-surface-2 border border-line-strong rounded-field px-3.5 py-2.5 text-sm text-white placeholder:text-white/50 focus:outline-none focus:border-white/30 focus:bg-white/[0.08] transition-colors";
+const inputCls = "w-full min-h-[48px] rounded-field bg-surface-2 px-[14px] text-[16px] text-white ring-1 ring-inset ring-line-strong placeholder:text-text-3 focus:outline-hidden focus:ring-2 focus:ring-accent";
+/** 選んだ印（真鍮の丸に✓）と、まだの印（白い輪） */
+const PICKED = "inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-accent text-ink";
+const NOT_PICKED = "h-5 w-5 flex-shrink-0 rounded-full ring-[1.5px] ring-inset ring-text-3";
 
 function HighlightEditor({ editingId }: { editingId: string | null }) {
     const { isAuthenticated, loading, userId: signedInId } = useAuth();
@@ -71,8 +78,9 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
     // 一覧の読み方は `/user/archive` と同じ（`useStoryArchive`）
     const { items: archive, loadError, load: loadArchive } = useStoryArchive(isAuthenticated);
     const [title, setTitle] = useState("");
-    /** 下の帯の高さを `--page-bar-h` に出す（`body` がそのぶん下を空ける） */
-    const pageBarRef = usePageBarHeight();
+    const wide = useIsWide();
+    /** 保存できなかった理由。「保存する」のすぐ下に、次に押すまで出しておく */
+    const [saveProblem, setSaveProblem] = useState<SaveProblemText | null>(null);
     /** 選んだ ID（押した順。保存時に投稿順へ並べ直す） */
     const [selected, setSelected] = useState<string[]>([]);
     const [cover, setCover] = useState<string | null>(null);
@@ -84,6 +92,7 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const deleteRef = useRef<HTMLButtonElement>(null);
 
     /** 保存してある中身（新しく作るときは空）。いまの選択と比べて、書きかけがあるかを見る */
     const [saved, setSaved] = useState<Draft>(EMPTY_DRAFT);
@@ -99,13 +108,6 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
         e.preventDefault();
         setLeavingTo(href);
     };
-
-    // **`useMemberGate` は使わない**（`/user/archive` と同じ）。あれは投稿の権限（グループ）の門で、
-    // ハイライトはログインだけで作れる。書きかけがある間は送り返さず、保存できないことを伝える
-    useEffect(() => {
-        if (!loading && !isAuthenticated && !dirty) router.replace(loginWithNext(ROUTES.HIGHLIGHT_EDITOR(editingId ?? undefined)));
-    }, [loading, isAuthenticated, dirty, router, editingId]);
-    useSignedOutNotice(loading ? "loading" : isAuthenticated ? "ok" : "anonymous", dirty, locale);
 
     /**
      * 直すとき: 今の題・中身・表紙。**同じ id で読むのは1回。**
@@ -186,6 +188,7 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
         const ids = chosen.map((s) => s.id);
         if (!name) { showToast(isJa ? "ハイライトの名前を入れてください" : "Give the highlight a name", "error"); return; }
         if (ids.length === 0) { showToast(isJa ? "ストーリーを1つ以上選んでください" : "Pick at least one story", "error"); return; }
+        setSaveProblem(null);
         setSaving(true);
         try {
             const { userFetch, readApiError } = await import("../../../lib/utils/api");
@@ -193,16 +196,20 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
             const res = editingId
                 ? await userFetch(`/highlights/${encodeURIComponent(editingId)}`, { method: "PUT", body })
                 : await userFetch("/highlights", { method: "POST", body });
-            if (!res.ok) throw new Error(await readApiError(res, isJa ? "保存に失敗しました" : "Failed to save"));
+            if (!res.ok) {
+                setSaveProblem(saveProblemOf(await readApiError(res, ""), locale, true));
+                setSaving(false);
+                return;
+            }
             showToast(isJa ? (editingId ? "ハイライトを更新しました" : "ハイライトを作りました") : (editingId ? "Highlight updated" : "Highlight created"), "success");
             router.push(ROUTES.USER_PROFILE(userId));
         } catch (e) {
             log.error("highlight save error:", e);
-            const { userFacingError } = await import("../../../lib/utils/errorText");
-            showToast(userFacingError(e, isJa ? "保存に失敗しました" : "Failed to save"), "error");
+            const { sessionErrorMessage } = await import("../../../lib/utils/api");
+            setSaveProblem(saveProblemOf(sessionErrorMessage(e) ?? "", locale, true));
             setSaving(false);
         }
-    }, [userId, saving, title, chosen, cover, editingId, isJa, showToast, router]);
+    }, [userId, saving, title, chosen, cover, editingId, isJa, locale, showToast, router]);
 
     const remove = useCallback(async () => {
         if (!userId || !editingId || deleting) return;
@@ -211,259 +218,247 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
             const { userFetch, isGoneResponse, readApiError } = await import("../../../lib/utils/api");
             const res = await userFetch(`/highlights/${encodeURIComponent(editingId)}`, { method: "DELETE" });
             // 404 は「もう無い」＝目的は達している
-            if (!res.ok && !await isGoneResponse(res)) throw new Error(await readApiError(res, isJa ? "削除に失敗しました" : "Failed to delete"));
+            if (!res.ok && !await isGoneResponse(res)) throw new Error(await readApiError(res, ""));
             showToast(isJa ? "ハイライトを削除しました（ストーリーはアーカイブに残ります）" : "Highlight deleted (stories stay in your archive)", "success");
             router.push(ROUTES.USER_PROFILE(userId));
         } catch (e) {
             log.error("highlight delete error:", e);
             const { userFacingError } = await import("../../../lib/utils/errorText");
-            showToast(userFacingError(e, isJa ? "削除に失敗しました" : "Failed to delete"), "error");
+            const reason = userFacingError(e, "");
+            if (reason) showToast(reason, "error");
+            else toastFailed(showToast, { ja: "削除できませんでした", en: "Couldn't delete it" }, locale);
             setDeleting(false);
             setConfirmDelete(false);
         }
-    }, [userId, editingId, deleting, isJa, showToast, router]);
+    }, [userId, editingId, deleting, isJa, locale, showToast, router]);
 
-    // 書きかけがある間は、ログインが切れても画面を残す
-    if (!userId || ((loading || !isAuthenticated) && !dirty)) {
-        return (
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                <h1 className="sr-only">{isJa ? "ハイライト" : "Highlight"}</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        );
+    // ログインしていないと分かったら案内で止める（書きかけがある間は画面を残す）。
+    // **`useMemberGate` は使わない**（`/user/archive` と同じ）。あれは投稿の権限（グループ）の門で、
+    // ハイライトはログインだけで作れる
+    if (!loading && !isAuthenticated && !dirty) {
+        return <SignInToSee page={{ ja: "ハイライト", en: "Highlights" }} locale={locale} />;
     }
 
-    const dayLabel = (s: Story) => storyDayLabel(s.createdAt, isJa ? "ja" : "en");
+    const lc = isJa ? "ja" as const : "en" as const;
+    const heading = editingId ? (isJa ? "ハイライトを編集" : "Edit highlight") : (isJa ? "ハイライトを作る" : "New highlight");
+    if (!userId || (loading && !dirty)) return <Waiting title={heading} isJa={isJa} />;
+
+    const dayLabel = (s: Story) => storyDayLabel(s.createdAt, lc);
     const backHref = ROUTES.USER_PROFILE(userId);
-    const canSave = existingLoaded && !saving && title.trim() !== "" && chosen.length > 0;
+    const canSave = existingLoaded && title.trim() !== "" && chosen.length > 0;
+    const problem = !loading && !isAuthenticated ? signedOutProblem(locale) : saveProblem;
+    const problemBox = problem && <SaveProblem {...problem} />;
+    const saveButton = (size: "bar" | "page") => (
+        <SaveButton locale={locale} onSave={() => void save()} busy={saving} disabled={!canSave} size={size} className={size === "page" ? "w-full" : ""} />
+    );
+    const deleteRow = editingId && (
+        <div className="mt-8 border-t border-line pt-2">
+            <button
+                ref={deleteRef}
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-md text-base font-semibold text-danger hover:brightness-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                style={{ touchAction: "manipulation" }}
+            >
+                <TrashIcon aria-hidden="true" className="h-5 w-5" />
+                {isJa ? "このハイライトを削除する" : "Delete this highlight"}
+            </button>
+        </div>
+    );
 
     return (
-        <main className="min-h-screen bg-bg text-white">
-            <div className="max-w-3xl mx-auto px-4 py-8 pb-32">
-                <div className="flex items-center gap-4 mb-6">
-                    <Link href={backHref} prefetch={false} onClick={guardLeave(backHref)} className="text-white/60 hover:text-white transition-colors" aria-label={isJa ? "戻る" : "Back"}>
-                        <ArrowLeftIcon className="w-5 h-5" />
-                    </Link>
-                    <h1 className="text-xl font-semibold">
-                        {editingId ? (isJa ? "ハイライトを編集" : "Edit highlight") : (isJa ? "ハイライトを作る" : "New highlight")}
-                    </h1>
-                </div>
+        <main className={`min-h-screen bg-bg text-white ${PAGE_BOX} pb-16`}>
+            <EditBar href={backHref} label={isJa ? "マイページに戻る" : "Back to your page"} onClick={guardLeave(backHref)}
+                     action={wide ? null : saveButton("bar")} below={wide ? null : problemBox} />
 
-                <p className="text-sm text-white/50 mb-6">
-                    {isJa
-                        ? "アーカイブのストーリーを束ねて、マイページに輪として置きます。ハイライトはフォロワーだけに表示されます。"
-                        : "Bundle archived stories into a ring on your profile. Only your followers can see them."}
-                </p>
+            <div className="lg:grid lg:grid-cols-[352px_minmax(0,1fr)] lg:items-start lg:gap-16">
+                <div className="pt-5 lg:sticky lg:top-[calc(var(--header-h)+24px)] lg:pt-0">
+                    <Heading title={heading} isJa={isJa} />
 
-                {existingError && (
-                    <p className="text-sm text-white/70 mb-6 rounded-lg bg-surface ring-1 ring-line px-3 py-2">
-                        {isJa ? "いまの中身を読み込めませんでした。" : "Couldn't load this highlight. "}
-                        <button type="button" onClick={() => setExistingRetry((n) => n + 1)} className={`underline text-white/90 hover:text-white ml-1 ${HIT_44}`}>
-                            {isJa ? "もう一度" : "Try again"}
-                        </button>
-                    </p>
-                )}
+                    {existingError && (
+                        <ErrorState
+                            compact
+                            className="mt-4"
+                            locale={lc}
+                            title={isJa ? "ハイライトの中身を読み込めませんでした" : "Couldn't load this highlight"}
+                            onRetry={() => setExistingRetry((n) => n + 1)}
+                        />
+                    )}
 
-                <label className="block text-sm text-white/60 mb-1" htmlFor="highlight-title">{isJa ? "名前" : "Name"}</label>
-                <input
-                    id="highlight-title"
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value.slice(0, HIGHLIGHT_TITLE_MAX))}
-                    maxLength={HIGHLIGHT_TITLE_MAX}
-                    placeholder={isJa ? "例: 北海道 2026" : "e.g. Hokkaido 2026"}
-                    className={inputCls}
-                    style={{ minHeight: "44px" }}
-                />
-                <p className="text-xs text-white/50 mt-1 mb-6 tabular-nums">{title.length}/{HIGHLIGHT_TITLE_MAX}</p>
+                    <div className="mt-6 lg:mt-8">
+                        <label className="mb-1.5 block text-sm font-semibold text-text-2" htmlFor="highlight-title">{isJa ? "名前" : "Name"}</label>
+                        <input
+                            id="highlight-title"
+                            type="text"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value.slice(0, HIGHLIGHT_TITLE_MAX))}
+                            maxLength={HIGHLIGHT_TITLE_MAX}
+                            placeholder={isJa ? "例: 北海道 2026" : "e.g. Hokkaido 2026"}
+                            className={inputCls}
+                        />
+                        <p className="m-0 mt-1.5 text-right text-xs text-text-3 tabular-nums">{title.length}/{HIGHLIGHT_TITLE_MAX}</p>
+                    </div>
 
-                {missing > 0 && (
-                    <p className="text-xs text-white/60 mb-3">
-                        {isJa ? `${missing}本はアーカイブから消えているため、保存すると外れます` : `${missing} ${missing === 1 ? "story is" : "stories are"} no longer in your archive and will be dropped on save`}
-                    </p>
-                )}
-
-                {chosen.length > 0 && (
-                    <div className="mb-6">
-                        <p className="text-sm text-white/60 mb-2">{isJa ? "表紙（選んだ中から）" : "Cover (from your selection)"}</p>
-                        <ul className="flex gap-3 overflow-x-auto no-scrollbar list-none p-0 m-0 py-1" aria-label={isJa ? "表紙を選ぶ" : "Choose a cover"}>
-                            {chosen.map((s) => {
-                                const isCover = cover === s.id;
-                                return (
-                                    <li key={s.id} className="flex-shrink-0">
-                                        <button
-                                            type="button"
-                                            onClick={() => setCover(s.id)}
-                                            aria-pressed={isCover}
-                                            aria-label={isJa ? `${dayLabel(s)} のストーリーを表紙にする` : `Use story from ${dayLabel(s)} as cover`}
-                                            className="rounded-full p-[2.5px] active:scale-95 transition-transform"
-                                            style={{ background: isCover ? "#ffffff" : RING_SEEN, touchAction: "manipulation" }}
-                                        >
-                                            <span className="block rounded-full p-[2.5px] bg-black">
-                                                <span className="relative block rounded-full overflow-hidden bg-white/10" style={{ width: "48px", height: "48px" }}>
+                    {chosen.length > 0 && (
+                        <div className="mt-4">
+                            <p className="m-0 text-sm font-semibold text-text-2">{isJa ? "表紙（選んだ中から）" : "Cover (from your selection)"}</p>
+                            <ul className="no-scrollbar -mx-4 m-0 flex list-none items-start gap-3 overflow-x-auto px-4 pb-1 pt-1 lg:mx-0 lg:flex-wrap lg:px-0" aria-label={isJa ? "表紙を選ぶ" : "Choose a cover"}>
+                                {chosen.map((s) => {
+                                    const isCover = cover === s.id;
+                                    return (
+                                        <li key={s.id} className="flex-shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => setCover(s.id)}
+                                                aria-pressed={isCover}
+                                                aria-label={isJa ? `${dayLabel(s)}のストーリーを表紙にする` : `Use story from ${dayLabel(s)} as cover`}
+                                                className="flex w-16 flex-col items-center gap-2 pt-1 rounded-md focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+                                                style={{ touchAction: "manipulation" }}
+                                            >
+                                                <span className={`relative block h-14 w-14 overflow-hidden rounded-full bg-surface-4 ring-2 ring-offset-2 ring-offset-bg ${isCover ? "ring-accent" : "ring-white/20"}`}>
                                                     <StoryThumb src={s.src} mediaType={s.mediaType} />
                                                 </span>
-                                            </span>
-                                        </button>
-                                    </li>
+                                                {isCover && <span className="text-xs font-semibold text-accent">{isJa ? "表紙" : "Cover"}</span>}
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    )}
+
+                    {wide && (
+                        <div className="mt-8">
+                            {saveButton("page")}
+                            {problemBox ? <div className="mt-3">{problemBox}</div> : !editingId && (
+                                <p className="m-0 mt-3 text-center text-xs text-text-3">{isJa ? "保存すると、マイページに輪が出ます。" : "Once saved, it appears on your page."}</p>
+                            )}
+                            {deleteRow}
+                        </div>
+                    )}
+                </div>
+
+                <section aria-labelledby="highlight-pick" className="mt-8 min-w-0 lg:mt-0">
+                    <SectionHead
+                        id="highlight-pick"
+                        eyebrow={isJa ? "アーカイブから" : "From your archive"}
+                        title={isJa ? "ストーリーを選ぶ" : "Pick stories"}
+                        className="mb-3"
+                        action={<MoreLink href={ROUTES.STORY_ARCHIVE} label={isJa ? "アーカイブを見る" : "View archive"} onClick={guardLeave(ROUTES.STORY_ARCHIVE)} />}
+                    />
+                    {missing > 0 && (
+                        <p className="m-0 mb-3 text-sm text-text-2" role="status">
+                            {isJa ? `${missing}本はアーカイブから削除されています。保存すると、このハイライトから外れます。` : `${missing} ${missing === 1 ? "story is" : "stories are"} no longer in your archive and will be dropped on save.`}
+                        </p>
+                    )}
+                    {stories.length > 0 && (
+                        <p className="m-0 mb-3 text-sm text-text-2 tabular-nums">
+                            {isJa ? `${chosen.length}本を選んでいます（${STORIES_PER_HIGHLIGHT}本まで）` : `${chosen.length} selected (up to ${STORIES_PER_HIGHLIGHT})`}
+                        </p>
+                    )}
+
+                    {archive === null && !loadError ? (
+                        <LoadingState kind="stories" locale={lc} />
+                    ) : loadError ? (
+                        <ErrorState
+                            locale={lc}
+                            title={isJa ? "アーカイブを読み込めませんでした" : "Couldn't load your archive"}
+                            safe={isJa ? "ストーリーが消えたわけではありません。" : "Your stories haven't been removed."}
+                            onRetry={loadArchive}
+                        />
+                    ) : stories.length === 0 ? (
+                        <EmptyState
+                            icon={ClockIcon}
+                            title={isJa ? "まだアーカイブがありません" : "Nothing archived yet"}
+                            message={isJa ? "ストーリーを投稿するときに「アーカイブに残す」をオンにすると、24時間を過ぎた後にここから選べます。"
+                                : "Turn on “Keep in archive” when posting a story; after 24 hours it appears here."}
+                            action={{ label: isJa ? "ストーリーを投稿する" : "Post a story", onClick: () => openPostEntry("page", null) }}
+                        />
+                    ) : (
+                        <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0 lg:grid-cols-5 lg:gap-4" data-testid="highlight-stories">
+                            {stories.map((s) => {
+                                const label = dayLabel(s);
+                                const reason = highlightRejection(s, isJa);
+                                const isSelected = selected.includes(s.id);
+                                return (
+                                    <StoryTile
+                                        key={s.id}
+                                        story={s}
+                                        label={label}
+                                        locale={lc}
+                                        ariaLabel={reason
+                                            ? `${label}: ${reason}`
+                                            : (isJa ? `${label}のストーリーを${isSelected ? "外す" : "選ぶ"}` : `${isSelected ? "Remove" : "Add"} story from ${label}`)}
+                                        onClick={() => toggle(s)}
+                                        disabled={reason !== null}
+                                        pressed={reason ? undefined : isSelected}
+                                        mark={reason
+                                            ? <LockClosedIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
+                                            : isSelected
+                                                ? <span aria-hidden="true" className={PICKED}><CheckIcon className="h-3.5 w-3.5" strokeWidth={2.4} /></span>
+                                                : <span aria-hidden="true" className={NOT_PICKED} />}
+                                        note={reason
+                                            ? <span className="basis-full">{isJa ? "選べません" : "Can't be added"}</span>
+                                            : isSelected && cover === s.id && <span className="font-semibold text-accent">{isJa ? "表紙" : "Cover"}</span>}
+                                    />
                                 );
                             })}
                         </ul>
-                    </div>
-                )}
+                    )}
 
-                <div className="flex items-baseline justify-between mb-2">
-                    <p className="text-sm text-white/60">
-                        {isJa ? "ストーリーを選ぶ" : "Pick stories"}
-                        <span className="ml-2 text-xs text-white/50 tabular-nums">{chosen.length}/{STORIES_PER_HIGHLIGHT}</span>
-                    </p>
-                    <Link href={ROUTES.STORY_ARCHIVE} prefetch={false} onClick={guardLeave(ROUTES.STORY_ARCHIVE)} className="text-xs text-white/60 hover:text-white transition-colors">
-                        {isJa ? "アーカイブを見る →" : "View archive →"}
-                    </Link>
-                </div>
-
-                {archive === null && !loadError ? (
-                    <div className="py-16 flex justify-center">
-                        <div className="w-8 h-8 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-                    </div>
-                ) : loadError ? (
-                    <div className="py-16 text-center text-white/50">
-                        <p className="text-sm mb-4">{isJa ? "アーカイブを読み込めませんでした" : "Could not load your archive"}</p>
-                        <button
-                            onClick={() => void loadArchive()}
-                            className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
-                            style={{ touchAction: "manipulation", minHeight: "44px" }}
-                        >
-                            {isJa ? "もう一度" : "Try again"}
-                        </button>
-                    </div>
-                ) : stories.length === 0 ? (
-                    <div className="py-16 text-center text-white/50">
-                        <p className="text-sm">{isJa ? "アーカイブはまだありません" : "Nothing archived yet"}</p>
-                        <p className="text-xs mt-2 text-white/50">
-                            {isJa ? "投稿するときに「アーカイブに自動保存」を入にすると、24時間のあとにここから選べます"
-                                : "Turn on “Save to archive” when posting a story; after 24 hours it appears here."}
+                    {stories.some((s) => highlightRejection(s, isJa)) && (
+                        <p className="m-0 mt-4 flex items-start gap-2 text-xs text-text-3">
+                            <LockClosedIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
+                            <span>{isJa ? "鍵の印のストーリーは「アーカイブに残す」がオフだったので、ハイライトには入れられません。"
+                                : "Stories with a lock weren’t saved to your archive, so they can’t go into a highlight."}</span>
                         </p>
-                    </div>
-                ) : (
-                    <ul className="grid grid-cols-3 list-none p-0 m-0" style={{ gap: "2px" }}>
-                        {stories.map((s) => {
-                            const label = dayLabel(s);
-                            const reason = highlightRejection(s, isJa);
-                            const isSelected = selected.includes(s.id);
-                            return (
-                                <StoryTile
-                                    key={s.id}
-                                    story={s}
-                                    label={label}
-                                    ariaLabel={reason
-                                        ? `${label}: ${reason}`
-                                        : (isJa ? `${label} のストーリーを${isSelected ? "外す" : "選ぶ"}` : `${isSelected ? "Remove" : "Add"} story from ${label}`)}
-                                    onClick={() => toggle(s)}
-                                    disabled={reason !== null}
-                                    pressed={reason ? undefined : isSelected}
-                                >
-                                    {reason ? (
-                                        <span className="absolute inset-0 flex items-center justify-center" title={reason}>
-                                            <LockClosedIcon className="w-6 h-6 text-white/90 drop-shadow" aria-hidden="true" />
-                                        </span>
-                                    ) : (
-                                        <span
-                                            className={`absolute right-1 top-1 w-[22px] h-[22px] rounded-full flex items-center justify-center ring-2 ring-white ${isSelected ? "bg-primary text-ink" : "bg-black/40"}`}
-                                            aria-hidden="true"
-                                        >
-                                            {isSelected && <CheckIcon className="w-3.5 h-3.5" strokeWidth={3} />}
-                                        </span>
-                                    )}
-                                    {isSelected && cover === s.id && (
-                                        <span className="absolute left-1 top-1 px-1.5 py-0.5 rounded bg-primary text-ink font-semibold" style={{ fontSize: "12px" }}>
-                                            {isJa ? "表紙" : "Cover"}
-                                        </span>
-                                    )}
-                                </StoryTile>
-                            );
-                        })}
-                    </ul>
-                )}
-
-                {stories.some((s) => highlightRejection(s, isJa)) && (
-                    <p className="text-xs text-white/50 mt-3">
-                        {isJa ? "鍵のついた投稿は「アーカイブに自動保存」が入っていないので、ハイライトには入れられません。"
-                            : "Locked stories weren’t saved to your archive, so they can’t go into a highlight."}
-                    </p>
-                )}
+                    )}
+                    {!wide && deleteRow}
+                </section>
             </div>
 
             <LeaveUnsavedSheet
                 open={leavingTo !== null}
-                locale={isJa ? "ja" : "en"}
+                locale={lc}
                 kind={leavingTo === backHref ? "back" : "continue"}
                 onLeave={() => { if (leavingTo) { setLeavingTo(null); router.push(leavingTo); } }}
                 onStay={() => setLeavingTo(null)}
             />
+            <ConfirmSheet
+                open={confirmDelete}
+                title={isJa ? "このハイライトを削除しますか？" : "Delete this highlight?"}
+                message={isJa ? "ハイライトだけが消えます。中のストーリーは、アーカイブに残ります。" : "Only the highlight is removed. Its stories stay in your archive."}
+                confirmLabel={isJa ? "削除する" : "Delete"}
+                cancelLabel={isJa ? "やめる" : "Cancel"}
+                onConfirm={() => void remove()}
+                onCancel={() => setConfirmDelete(false)}
+                busy={deleting}
+                openerRef={deleteRef}
+            />
+        </main>
+    );
+}
 
-            {/* 🔴 **下部タブバー（`BottomNav`・z-40）の上へ逃がす。**
-                `bottom-0` に固定していたので、**この帯がタブバーの裏に入り、
-                「保存」も「キャンセル」も押せなかった**（実測: 保存の座標を
-                クリックすると書き込みは1件も飛ばず、タブバーの「マイページ」に
-                当たって遷移した。390px と 1280px の両方）。
+function Heading({ title, isJa }: { title: string; isJa: boolean }) {
+    return (
+        <>
+            <h1 className="m-0 font-serif text-3xl font-bold lg:text-[32px] lg:leading-[38px]">{title}</h1>
+            <p className="m-0 mt-2 text-sm text-text-2 lg:text-base">
+                {isJa
+                    ? "アーカイブのストーリーをまとめて、マイページに輪として置きます。ハイライトはフォロワーだけに表示されます。"
+                    : "Bundle archived stories into a ring on your page. Only your followers can see highlights."}
+            </p>
+        </>
+    );
+}
 
-                **`z-50` で覆い返すだけにはしない。** 隠れたタブの5つのボタンが
-                **フォーカスだけ受け取れる**状態になる（WCAG 2.4.11）。
-                `app/user/upload/page.tsx` が同じ不具合を先に直していて、
-                その理由まで書いてある——**同じ形に揃える**。
-
-                高さはタブバー自身が `--bottom-bar-h` に実測値（safe-area 込み）を
-                出しているので、それを読む。**この画面からは書かない**。
-                落とし先の `env(safe-area-inset-bottom)` はタブバーが無い状況の受け皿。
-                safe-area は変数に含まれるので、`paddingBottom` で二重に空けない。 */}
-            <div ref={pageBarRef} className="fixed inset-x-0 z-50 bg-black/90 backdrop-blur-md border-t border-line px-4 py-3"
-                style={{ bottom: "var(--bottom-bar-h, env(safe-area-inset-bottom, 0px))" }}>
-                <div className="max-w-3xl mx-auto flex items-center gap-3">
-                    {editingId && (
-                        confirmDelete ? (
-                            <div className="flex items-center gap-2 text-sm">
-                                <span className="text-white/70">{isJa ? "削除しますか？" : "Delete?"}</span>
-                                <button
-                                    type="button"
-                                    onClick={() => void remove()}
-                                    disabled={deleting}
-                                    className="px-3 py-2 rounded-full bg-danger-fill text-white text-sm font-semibold disabled:opacity-50"
-                                    style={{ touchAction: "manipulation", minHeight: "44px" }}
-                                >
-                                    {deleting ? (isJa ? "削除中…" : "Deleting…") : (isJa ? "削除する" : "Delete")}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setConfirmDelete(false)}
-                                    disabled={deleting}
-                                    className="px-3 py-2 rounded-full text-white/70 text-sm"
-                                    style={{ touchAction: "manipulation", minHeight: "44px" }}
-                                >
-                                    {isJa ? "やめる" : "Cancel"}
-                                </button>
-                            </div>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => setConfirmDelete(true)}
-                                className="px-3 py-2 text-sm text-danger hover:underline"
-                                style={{ touchAction: "manipulation", minHeight: "44px" }}
-                            >
-                                {isJa ? "このハイライトを削除" : "Delete this highlight"}
-                            </button>
-                        )
-                    )}
-                    <button
-                        type="button"
-                        onClick={() => void save()}
-                        disabled={!canSave}
-                        className="ml-auto px-6 py-2.5 bg-accent-fill text-ink text-sm font-semibold rounded-full hover:brightness-110 transition-colors disabled:opacity-50"
-                        style={{ touchAction: "manipulation", minHeight: "44px" }}
-                    >
-                        {saving ? (isJa ? "保存中…" : "Saving…") : (isJa ? "保存" : "Save")}
-                    </button>
-                </div>
+/** 認証を確かめる前と、事前描画の形。題と骨組みを先に出す */
+function Waiting({ title, isJa }: { title: string; isJa: boolean }) {
+    return (
+        <main className={`min-h-screen bg-bg text-white ${PAGE_BOX} pb-16`}>
+            <div className="pt-[76px] lg:grid lg:grid-cols-[352px_minmax(0,1fr)] lg:items-start lg:gap-16 lg:pt-16">
+                <div><Heading title={title} isJa={isJa} /></div>
+                <LoadingState kind="stories" locale={isJa ? "ja" : "en"} className="mt-8 lg:mt-0" />
             </div>
         </main>
     );
@@ -478,13 +473,8 @@ function KeyedEditor() {
 
 export default function HighlightEditorPage() {
     return (
-        <Suspense fallback={
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                {/* 事前描画で焼かれるのはこの fallback。見出しを持たせる */}
-                <h1 className="sr-only">ハイライト</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        }>
+        // 事前描画で焼かれるのはこの fallback（`?id=` を読む前なので、作る・編集を言い分けない）
+        <Suspense fallback={<Waiting title="ハイライト" isJa />}>
             <KeyedEditor />
         </Suspense>
     );

@@ -32,14 +32,14 @@ describe("長い文字列で横に流れない", () => {
 
     // レビューで見つかった取りこぼし。**同じデータを描く場所が3つ残っていた**
     //   - モーダルのキャプション（写真ページと同じタイトル・説明）
-    //   - `ProfileLink` の表示名（サーバーは100文字まで通す。実測で
+    //   - モーダルの撮影者の表示名（サーバーは100文字まで通す。実測で
     //     幅375pxのとき要素幅871px・`scrollWidth` 879 ＝ページごと流れる）
     //   - 通知の本文（パネルは `overflow-hidden` なので流れない代わりに
     //     名前が丸ごと読めなくなる。実測で名前の右端896px・パネル右端320px）
     it.each([
-        ["app/components/GalleryModal/ModalCaption.tsx", "{titleText}</div>"],
+        ["app/components/GalleryModal/ModalCaption.tsx", "{titleText}</h2>"],
         ["app/components/GalleryModal/ModalCaption.tsx", 'role="note"'],
-        ["app/components/ProfileLink.tsx", "{displayName}"],
+        ["app/components/GalleryModal/ModalCaption.tsx", "{photo.displayName}</span>"],
     ])("%s の %s", (rel, needle) => {
         const src = read(rel);
         // 属性の値（`name={displayName}`）は字として描いていないので飛ばす（2026-12-01・顔の頭文字に名前を渡した）
@@ -54,19 +54,18 @@ describe("長い文字列で横に流れない", () => {
 
     it("通知の本文", () => {
         const src = read("app/components/NotificationsBell.tsx");
-        // 字の大きさは**寸法表（`M.body`）から渡す**ようになったので、
-        // 目印から `text-[13px]` が消えた（スマホ 14px / PC 13px の2つを
-        // 持つため）。色と行送りの指定で行を特定する
-        const line = src.split("\n").find((l) => l.includes('className="text-white/85 leading-snug'));
+        // 目印は文の色。言葉の切れ目で折る指定（`auto-phrase`）だけでは、空白の無い長い名前は折れない
+        const line = src.split("\n").find((l) => l.includes('className="m-0 text-white/90 '));
         expect(line, "通知の本文を描く行が見つからない").toBeDefined();
         expect(line, "break-words が無い（長い表示名がパネルの外へ出て読めない）").toContain("break-words");
     });
 
     it("写真ページのタイトルと説明", () => {
         const src = read("app/photo/[id]/PhotoPageClient.tsx");
-        const title = src.split("\n").find((l) => l.includes("{titleText}</h1>"));
+        const title = src.split("\n").find((l) => l.includes("{titleText || fallbackHeading}</h1>"));
         expect(title, "タイトルに break-words が無い").toContain("break-words");
-        const desc = src.split("\n").find((l) => l.includes('className="text-text-2 break-words flex flex-col gap-3" style={{ fontSize: "15px"'));
+        const at = src.split("\n").findIndex((l) => l.includes("{paragraphs.map("));
+        const desc = src.split("\n").slice(Math.max(0, at - 2), at + 1).join("\n");
         expect(desc, "説明に break-words が無い").toContain("break-words");
     });
 
@@ -89,42 +88,26 @@ describe("画面下に固定したものは safe-area を空ける", () => {
         read(rel).replace(/\/\*[\s\S]*?\*\//g, " ")
             .split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 
-    it.each([
-        ["app/user/upload/page.tsx", "アップロードバー"],
-        ["app/user/edit/page.tsx", "保存・削除バー"],
-    ])("%s（%s）", (rel) => {
-        const code = codeOf(rel);
-        // `style={{ ... safe-area-inset-bottom ... }}` の形で入っていること
-        expect(code, "env(safe-area-inset-bottom) を実装で使っていない（ホームインジケーターに被る）")
-            .toMatch(/style=\{\{[^}]*safe-area-inset-bottom/);
-    });
-
     // **safe-area はクラスで足す。** インライン style はどの utility より
     // 強いので、`sm:pb-0` のようなレスポンシブ指定を殺す（実測: 幅640px
     // 以上で中央寄せのカードが 6px ずれていた）
-    it("削除確認シートは sm:pb-0 を殺さない", () => {
-        const code = codeOf("app/user/edit/page.tsx");
-        const line = code.split("\n").find((l) => l.includes("items-end sm:items-center"));
-        expect(line, "確認シートの行が見つからない").toBeDefined();
-        expect(line, "safe-area をクラスで足していない").toContain("safe-area-inset-bottom");
-        expect(line, "sm:pb-0 が消えている").toContain("sm:pb-0");
-        const next = code.split("\n")[code.split("\n").indexOf(line!) + 1] ?? "";
-        expect(next, "インライン style で上書きしている（sm:pb-0 が効かない）")
-            .not.toContain("paddingBottom");
+    it("確認の窓は、PC の余白（lg:p-6）を殺さない", () => {
+        // 編集画面の手書きの窓は、共通の入れ物（`SheetFrame`）に寄せた（2026-12-26）
+        const code = codeOf("app/components/SheetFrame.tsx");
+        expect(code, "safe-area をクラスで足していない").toMatch(/pb-\[max\([^\]]*safe-area-inset-bottom[^\]]*\]\s+lg:p-6/);
+        expect(code, "インライン style で上書きしている（lg:p-6 が効かない）").not.toContain("paddingBottom");
     });
 
     // 画面下に固定するものを新しく足したときに気づけるように、
     // 数そのものを固定する（増えたら「safe-area を見たか」を確かめる）。
     //
     // **目印は `fixed bottom-0` ではなく「下辺いっぱいに張る」形**（2026-09-22）。
-    // 投稿作成のバーは常駐のタブバー（`BottomNav`）を覆わないよう
-    // `bottom` を `--bottom-bar-h` ぶん持ち上げたので、`bottom-0` を持たない。
-    // `fixed inset-0` の覆い（編集画面の確認シート2つ）は数えない
-    it("固定バーは2本（増えたら safe-area を確かめる）", () => {
+    // 投稿と編集の下のバーは無くした（主の操作は上の行）。
+    it("固定バーは無い（増えたら safe-area を確かめる）", () => {
         const bars = ["app/user/upload/page.tsx", "app/user/edit/page.tsx"]
             .map(codeOf)
             .map((c) => (c.match(/fixed (?:bottom-0 )?left-0 right-0/g) ?? []).length)
             .reduce((a, b) => a + b, 0);
-        expect(bars).toBe(2);
+        expect(bars).toBe(0);
     });
 });

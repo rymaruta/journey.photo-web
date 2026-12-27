@@ -72,3 +72,7 @@ scripts/spot-batch/__pycache__/
 
 # サイトの CSS（`npm run build` が作る・2026-11-29 `scripts/build-site-css.js`）
 /public/styles/site.css
+
+# 観光スポットの写真の札用の版（`scripts/spot-thumbs.mjs` が作る・約280MB・2026-12-26）
+/public/images/spots/card/
+/scripts/spot-cards.manifest.json

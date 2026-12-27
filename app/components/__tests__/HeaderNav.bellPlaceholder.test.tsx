@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePat
 const release = vi.hoisted(() => ({ go: () => {} }));
 vi.mock("../NotificationsBell", async () => {
     await new Promise<void>((r) => { release.go = r; });
-    return { default: () => <button aria-label="通知" style={{ minWidth: 44, minHeight: 44 }} /> };
+    return { default: () => <button aria-label="お知らせ" style={{ minWidth: 44, minHeight: 44 }} /> };
 });
 
 import HeaderNav from "../HeaderNav";
@@ -33,7 +33,7 @@ describe("HeaderNav のベルの席", () => {
         expect(ph.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(nav.contains(ph)).toBe(true);
         release.go();
-        await screen.findByRole("button", { name: "通知" });
+        await screen.findByRole("button", { name: "お知らせ" });
         expect(screen.queryByTestId("bell-placeholder")).toBeNull();
     });
 });

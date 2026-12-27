@@ -1,15 +1,22 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, { useState, useCallback, useMemo, useRef } from "react";
 import { useStoryArchive } from "../../../lib/hooks/useStoryArchive";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, ArchiveBoxIcon } from "@heroicons/react/24/outline";
+import { ChevronRightIcon, ClockIcon, PlusIcon } from "@heroicons/react/24/outline";
+import BackRow from "../../components/BackRow";
+import OwnPageHead, { OWN_HEAD_ACTION } from "../../components/OwnPageHead";
+import SignInToSee from "../../components/SignInToSee";
+import { BTN_FILL } from "../../components/buttonStyles";
+import { PAGE_BOX } from "../../components/spotListShape";
+import { openPostEntry } from "../../../lib/utils/postEntry";
+import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useToast } from "../../../lib/hooks/useToast";
+import { toastFailed } from "../../../lib/utils/failedToast";
 import { log } from "../../../lib/utils/log";
-import { ROUTES, loginWithNext } from "../../../lib/routes";
+import { ROUTES } from "../../../lib/routes";
 import { groupStories, storyDayLabel, storyDeletePaths, type Story } from "@/lib/stories";
 import StoryViewer from "../../components/stories/StoryViewer";
 import StoryTile from "../../components/stories/StoryTile";
@@ -18,7 +25,7 @@ import StoryTile from "../../components/stories/StoryTile";
  * ストーリーのアーカイブ（24時間で消えたあと、本人だけが見る）。
  *
  * 中身は `GET /stories/archive` が返す**ストーリーの行そのもの**——
- * 「アーカイブに自動保存」を入にして投稿し、期限が切れたもの。新しい
+ * 「アーカイブに残す」を入にして投稿し、期限が切れたもの。新しい
  * 置き場は無く、見せ方も `StoryViewer` をそのまま使う（自分のストーリー
  * として開くので、削除はできる・「残す」は出ない・閲覧者と返信は出ない）。
  *
@@ -32,10 +39,8 @@ import StoryTile from "../../components/stories/StoryTile";
  * マイページの輪はハイライト（⑦）で、アーカイブそのものは輪にしない
  * （本人だけのものを、誰でも見る場所に並べない）。
  *
- * 一覧は3列・縦長（9:16）のタイル（`StoryTile`。ハイライトの作成画面と
- * 同じ絵）。ストーリーは縦長なので、下書きの正方形ではなく実物の形で
- * 並べる。モックにはアーカイブ単体の画面が無いので、足すのは最小限
- * ——押すと開く、だけ。
+ * 一覧はスマホ3列、PC 8列の縦長（9:16）のタイル（`StoryTile`。ハイライトの作成画面と
+ * 同じ絵・板 Mypage_archive）。日付と「写真にしました」は写真の下に置く。
  */
 
 /** その日の鍵（見ている人の時計で。UTC の日付で切ると深夜の投稿が翌日に寄る） */
@@ -52,7 +57,6 @@ export default function StoryArchivePage() {
     const { isAuthenticated, loading, userId } = useAuth();
     const { locale } = useLocale();
     const { showToast } = useToast();
-    const router = useRouter();
     const isJa = locale === "ja";
 
     // 一覧の読み方はハイライトの作成画面と同じ（`useStoryArchive`）
@@ -65,12 +69,6 @@ export default function StoryArchivePage() {
      * が同じ理由で「閉じてから取り直す」）
      */
     const removedRef = useRef<Set<string>>(new Set());
-
-    // 未ログインはログインへ（戻り先付き）。下書きの一覧は回り続ける作りだが、
-    // ここは URL で来る画面なので、行き止まりにしない
-    useEffect(() => {
-        if (!loading && !isAuthenticated) router.replace(loginWithNext(ROUTES.STORY_ARCHIVE));
-    }, [loading, isAuthenticated, router]);
 
     /**
      * 自分の束（古い→新しい）。形の壊れた行を落とすのも、並べるのも、
@@ -117,7 +115,7 @@ export default function StoryArchivePage() {
                     // **棚へ移った行は掃除が来ない**（`deleteStory` の注記）ので、
                     // 実体を消したあと行の削除が転ぶと、押し直しだけが道。理由を
                     // そのまま出して押し直しを促す
-                    throw new Error(await readApiError(res, isJa ? "削除に失敗しました" : "Failed to delete"));
+                    throw new Error(await readApiError(res, ""));
                 }
             }
             removedRef.current.add(storyId);
@@ -126,99 +124,87 @@ export default function StoryArchivePage() {
         } catch (e) {
             log.error("story archive delete error:", e);
             const { userFacingError } = await import("../../../lib/utils/errorText");
-            showToast(userFacingError(e, isJa ? "削除に失敗しました" : "Failed to delete"), "error");
+            const reason = userFacingError(e, "");
+            if (reason) showToast(reason, "error");
+            else toastFailed(showToast, { ja: "削除できませんでした", en: "Couldn't delete it" }, locale);
             return false;
         }
-    }, [isJa, showToast]);
+    }, [isJa, locale, showToast]);
 
-    if (loading || !isAuthenticated) {
-        return (
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                {/* **事前描画で焼かれるのはこの枝**（認証を確かめる前）。
-                    JS が走る前に見えるのはここなので見出しを持たせる */}
-                <h1 className="sr-only">{isJa ? "アーカイブ" : "Archive"}</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        );
-    }
+    // ここは URL で来る画面なので、ログイン前は何の画面かとログインの道を出す
+    if (!loading && !isAuthenticated) return <SignInToSee page={{ ja: "アーカイブ", en: "Your archive" }} locale={locale} />;
 
     const lc = isJa ? "ja" as const : "en" as const;
-    const dayLabel = (s: Story) => storyDayLabel(s.createdAt, lc);
+    // **事前描画で焼かれるのは、認証を確かめる前のこの形**（題と骨組み）
+    const waiting = loading || (items === null && !loadError);
+    const none = !waiting && !loadError && descending.length === 0;
 
     return (
         <main className="min-h-screen bg-bg text-white">
-            <div className="max-w-3xl mx-auto px-4 py-8">
-                <div className="flex items-center gap-4 mb-6">
-                    <Link href={ROUTES.HOME} className="text-white/60 hover:text-white transition-colors" aria-label={isJa ? "戻る" : "Back"}>
-                        <ArrowLeftIcon className="w-5 h-5" />
-                    </Link>
-                    <h1 className="text-xl font-semibold">
-                        {isJa ? "アーカイブ" : "Archive"}
-                        {descending.length > 0 && <span className="ml-2 text-sm text-white/50">{descending.length}</span>}
-                    </h1>
-                </div>
+            <div className={`${PAGE_BOX} pb-16`}>
+                <BackRow href={userId ? ROUTES.USER_PROFILE(userId) : ROUTES.HOME} label={isJa ? "マイページに戻る" : "Back to your page"} />
+                <OwnPageHead
+                    title={isJa ? "アーカイブ" : "Archive"}
+                    count={descending.length > 0 ? (isJa ? `${descending.length}本` : String(descending.length)) : undefined}
+                    lead={isJa
+                        ? <>「アーカイブに残す」をオンにして投稿したストーリーが、<br className="hidden lg:inline" />24時間を過ぎた後もここに残ります。<br className="lg:hidden" />見られるのはあなただけです。</>
+                        : "Stories you posted with “Keep in archive” stay here after 24 hours. Only you can see them."}
+                    action={!none && (
+                        <Link href={ROUTES.HIGHLIGHT_EDITOR()} prefetch={false} className={`${OWN_HEAD_ACTION} ${BTN_FILL}`} style={{ touchAction: "manipulation" }}>
+                            <PlusIcon aria-hidden="true" className="h-5 w-5" />
+                            {isJa ? "ハイライトを作る" : "New highlight"}
+                        </Link>
+                    )}
+                />
 
-                <p className="text-sm text-white/50 mb-6">
-                    {isJa
-                        ? "「アーカイブに自動保存」を入にして投稿したストーリーが、24時間のあともここに残ります。見られるのはあなただけです。"
-                        : "Stories you posted with “Save to archive” stay here after 24 hours. Only you can see them."}
-                </p>
-
-                {items === null && !loadError ? (
-                    <div className="py-16 flex justify-center">
-                        <div className="w-8 h-8 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-                    </div>
+                {waiting ? (
+                    <LoadingState kind="stories" locale={lc} className="mt-6 lg:mt-8" />
                 ) : loadError ? (
-                    <div className="py-16 text-center text-white/50">
-                        <p className="text-sm mb-1">{isJa ? "アーカイブを読み込めませんでした" : "Could not load your archive"}</p>
-                        <p className="text-xs mb-4">
-                            {isJa ? "消えたわけではありません。通信を確かめてもう一度お試しください。"
-                                : "Nothing was lost. Check your connection and try again."}
-                        </p>
-                        <button
-                            onClick={() => void load()}
-                            className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
-                            style={{ touchAction: "manipulation", minHeight: "44px" }}
-                        >
-                            {isJa ? "もう一度" : "Try again"}
-                        </button>
-                    </div>
-                ) : descending.length === 0 ? (
-                    <div className="py-16 text-center text-white/50">
-                        <ArchiveBoxIcon className="w-12 h-12 mx-auto mb-3 text-white/50" />
-                        <p className="text-sm">{isJa ? "アーカイブはまだありません" : "Nothing archived yet"}</p>
-                        <p className="text-xs mt-2 text-white/50">
-                            {isJa ? "投稿するときに「アーカイブに自動保存」を入にすると、ここに残ります"
-                                : "Turn on “Save to archive” when posting a story to keep it here."}
-                        </p>
-                    </div>
+                    <ErrorState
+                        locale={lc}
+                        title={isJa ? "アーカイブを読み込めませんでした" : "Couldn't load your archive"}
+                        safe={isJa ? "ストーリーが消えたわけではありません。" : "Your stories haven't been removed."}
+                        onRetry={load}
+                    />
+                ) : none ? (
+                    <EmptyState
+                        icon={ClockIcon}
+                        title={isJa ? "まだアーカイブがありません" : "Nothing archived yet"}
+                        message={isJa ? "ストーリーを投稿するときに「アーカイブに残す」をオンにすると、24時間を過ぎた後もここに残ります。"
+                            : "Turn on “Keep in archive” when posting a story to keep it here after 24 hours."}
+                        action={{ label: isJa ? "ストーリーを投稿する" : "Post a story", onClick: () => openPostEntry("page", null) }}
+                    />
                 ) : (
-                    <ul className="grid grid-cols-3 list-none p-0 m-0" style={{ gap: "2px" }}>
-                        {descending.map((s) => {
-                            const label = dayLabel(s);
-                            return (
-                                <StoryTile
-                                    key={s.id}
-                                    story={s}
-                                    label={label}
-                                    ariaLabel={isJa ? `${label} のストーリーを開く` : `Open story from ${label}`}
-                                    onClick={() => openStory(s)}
-                                    after={typeof s.keptAs === "string" && s.keptAs ? (
-                                        // 関係の札「写真にしました ›」（2026-11-11 判断）。押すとその写真（下書きは編集の画面）へ。
-                                        // 写真の上に置くので白（ガラスの札）
-                                        <Link
-                                            href={ROUTES.EDIT(s.keptAs)}
-                                            className="absolute left-1 top-1 inline-flex items-center gap-0.5 min-h-11 px-2 rounded-full bg-black/60 text-white font-semibold"
-                                            style={{ fontSize: "12px", touchAction: "manipulation" }}
-                                        >
-                                            {isJa ? "写真にしました" : "Made into a photo"}
-                                            <span aria-hidden="true">›</span>
-                                        </Link>
-                                    ) : undefined}
-                                />
-                            );
-                        })}
-                    </ul>
+                    <section aria-label={isJa ? "残っているストーリー" : "Archived stories"} className="mt-6 lg:mt-8">
+                        <p className="m-0 text-xs text-text-3">{isJa ? "押すと大きく開きます。削除するときも、開いた画面から。" : "Press one to open it. You can delete it from there."}</p>
+                        <ul className="m-0 mt-3 grid list-none grid-cols-3 gap-x-2 gap-y-4 p-0 lg:grid-cols-8 lg:gap-x-4 lg:gap-y-6">
+                            {descending.map((s) => {
+                                const label = storyDayLabel(s.createdAt, lc);
+                                return (
+                                    <StoryTile
+                                        key={s.id}
+                                        story={s}
+                                        label={label}
+                                        locale={lc}
+                                        ariaLabel={isJa ? `${label}のストーリーを開く` : `Open story from ${label}`}
+                                        onClick={() => openStory(s)}
+                                        after={typeof s.keptAs === "string" && s.keptAs ? (
+                                            // 「写真にしました ›」（2026-11-11 判断）。押すとその写真（下書きは編集の画面）へ。写真の下の行に置く
+                                            <Link
+                                                href={ROUTES.EDIT(s.keptAs)}
+                                                prefetch={false}
+                                                className="relative inline-flex min-h-[24px] items-center gap-0.5 whitespace-nowrap rounded-sm text-sm font-semibold text-accent no-underline before:absolute before:inset-x-0 before:-bottom-2.5 before:-top-2.5 before:content-[''] hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                                style={{ touchAction: "manipulation" }}
+                                            >
+                                                {isJa ? "写真にしました" : "Now a photo"}
+                                                <ChevronRightIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
+                                            </Link>
+                                        ) : undefined}
+                                    />
+                                );
+                            })}
+                        </ul>
+                    </section>
                 )}
             </div>
 

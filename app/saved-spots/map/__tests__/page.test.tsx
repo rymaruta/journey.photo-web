@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { Photo } from "@/lib/data/photos";
 
 /**
@@ -28,7 +28,7 @@ vi.mock("../../../map/MapSpotSheet", () => ({ default: () => null }));
 
 const Client = (await import("../SavedSpotsMapClient")).default;
 
-const pin = (slug: string) => ({ slug, name: slug, region: "", lat: 1, lng: 1, cover: null, stage: "published" });
+const pin = (slug: string) => ({ slug, name: slug, region: "", lat: 1, lng: 1 });
 
 beforeEach(() => {
     auth.isAuthenticated = true;
@@ -48,7 +48,27 @@ describe("行きたい場所の地図", () => {
         expect(screen.getByTestId("photo-map")).toBeTruthy();
         expect(mapProps.last?.spots.map((s) => s.slug)).toEqual(["a"]);
         expect(screen.getByRole("heading", { level: 1 }).className).toContain("font-serif");
-        expect(screen.getByTestId("saved-map-count").textContent).toContain("観光スポット 1か所");
+        expect(screen.getByTestId("saved-map-count").textContent).toBe("観光スポット 1か所を地図に出しています");
+        // 片方しか無いのでタブは置かない。一覧（PC）にも入れた物だけ
+        expect(screen.queryByRole("tab")).toBeNull();
+        expect(screen.getAllByTestId("map-spot-row")).toHaveLength(1);
+    });
+
+    it("一覧の並びは、行きたい場所に入れた順（台帳の順ではない）", () => {
+        saved.slugs = ["SPOT-b", "SPOT-a"];
+        render(<Client spots={[pin("a"), pin("b")] as never} />);
+        expect(screen.getAllByTestId("map-spot-row").map((r) => r.getAttribute("href"))).toEqual(["/spots/b", "/spots/a"]);
+    });
+
+    it("観光スポットと写真の両方があれば、一覧はタブで替える", () => {
+        saved.slugs = ["SPOT-a", "パリ"];
+        photosState.photos = [{ id: "p1", src: "https://cdn/p1.jpg", location: "パリ", published: true, lat: 1, title: { ja: "塔" } } as unknown as Photo];
+        render(<Client spots={[pin("a"), pin("b")] as never} />);
+        expect(screen.getByTestId("saved-map-count").textContent).toBe("観光スポット 1か所と写真 1枚を地図に出しています");
+        expect(screen.getByTestId("map-photo-row")).not.toBeVisible();
+        fireEvent.click(screen.getByRole("tab", { name: /^写真/ }));
+        expect(screen.getByTestId("map-photo-row")).toBeVisible();
+        expect(screen.getByTestId("map-spot-row")).not.toBeVisible();
     });
 
     it("読み込み中は地図も「ありません」も出さない", () => {
@@ -62,8 +82,8 @@ describe("行きたい場所の地図", () => {
     it("失敗は失敗として出し、再試行を置く（0件と言わない）", () => {
         saved.failed = true;
         render(<Client spots={[pin("a")] as never} />);
-        expect(screen.getByText("行きたい場所を読み込めませんでした。")).toBeTruthy();
-        expect(screen.getByRole("button", { name: "もう一度" })).toBeTruthy();
+        expect(screen.getByText("行きたい場所を読み込めませんでした")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "もう一度読み込む" })).toBeTruthy();
         expect(screen.queryByText("地図に出せる場所がありません")).toBeNull();
     });
 
@@ -72,16 +92,16 @@ describe("行きたい場所の地図", () => {
         render(<Client spots={[pin("a")] as never} />);
         expect(screen.queryByTestId("photo-map")).toBeNull();
         expect(screen.getByText("地図に出せる場所がありません")).toBeTruthy();
-        expect(screen.getAllByRole("link", { name: /一覧にもどる/ })[0].getAttribute("href")).toBe("/saved-spots");
+        expect(screen.getAllByRole("link", { name: /一覧に戻る/ })[0].getAttribute("href")).toBe("/saved-spots");
     });
 
     it("未ログインはログインへ（戻り先つき）", () => {
         auth.isAuthenticated = false;
         render(<Client spots={[pin("a")] as never} />);
-        const link = screen.getByRole("link", { name: "ログイン" });
+        const link = screen.getByRole("link", { name: "ログインする" });
         expect(link.getAttribute("href")).toContain("/login");
         expect(link.getAttribute("href")).toContain(encodeURIComponent("/saved-spots"));
         // 新規登録も同じ所に1回で（札 journey.photo-ios#630、2026-11-15）
-        expect(screen.getByRole("link", { name: "新規登録" }).getAttribute("href")).toBe("/signup?next=%2Fsaved-spots");
+        expect(screen.getByRole("link", { name: "新規登録する" }).getAttribute("href")).toBe("/signup?next=%2Fsaved-spots");
     });
 });

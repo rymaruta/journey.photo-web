@@ -106,8 +106,10 @@ describe("共有シート経由の取り込みと GPS 自動入力の設定", ()
     it("別タブで切ったら、こちらの設定も切れる", async () => {
         localStorage.setItem("jp_gps_autofill", "1");
         render(<UploadPage />);
-        const box = await screen.findByRole("checkbox", { name: /撮影地を自動入力/ });
-        await waitFor(() => expect((box as HTMLInputElement).checked).toBe(true));
+        // 写真を選ぶ前と後で置き場所が変わるので、毎回引き直す
+        const box = () => screen.getByRole("switch", { name: /位置情報から撮影地を入れる/ });
+        await screen.findByText(/選んだ写真すべてに付きます/);
+        await waitFor(() => expect(box()).toHaveAttribute("aria-checked", "true"));
 
         // 別タブが切った
         localStorage.setItem("jp_gps_autofill", "0");
@@ -115,7 +117,7 @@ describe("共有シート経由の取り込みと GPS 自動入力の設定", ()
             window.dispatchEvent(new StorageEvent("storage", { key: "jp_gps_autofill", newValue: "0" }));
         });
 
-        await waitFor(() => expect((box as HTMLInputElement).checked).toBe(false));
+        await waitFor(() => expect(box()).toHaveAttribute("aria-checked", "false"));
     });
 
     // 関係ないキーの変更で設定を読み直しても害は無いが、
@@ -123,15 +125,17 @@ describe("共有シート経由の取り込みと GPS 自動入力の設定", ()
     it("別のキーの変更では読み直さない", async () => {
         localStorage.setItem("jp_gps_autofill", "1");
         render(<UploadPage />);
-        const box = await screen.findByRole("checkbox", { name: /撮影地を自動入力/ });
-        await waitFor(() => expect((box as HTMLInputElement).checked).toBe(true));
+        // 写真を選ぶ前と後で置き場所が変わるので、毎回引き直す
+        const box = () => screen.getByRole("switch", { name: /位置情報から撮影地を入れる/ });
+        await screen.findByText(/選んだ写真すべてに付きます/);
+        await waitFor(() => expect(box()).toHaveAttribute("aria-checked", "true"));
 
         // 値は変えておくが、知らせるキーは別物。読み直したら false になる
         localStorage.setItem("jp_gps_autofill", "0");
         await act(async () => {
             window.dispatchEvent(new StorageEvent("storage", { key: "jp_other", newValue: "1" }));
         });
-        expect((box as HTMLInputElement).checked).toBe(true);
+        expect(box()).toHaveAttribute("aria-checked", "true");
     });
 });
 
@@ -152,11 +156,11 @@ describe("受け付けなかったファイルの伝え方", () => {
 
         render(<UploadPage />);
 
-        const msg = await screen.findByText(/スキップしました/);
+        const msg = await screen.findByText(/選べませんでした/);
         // 片方だけではなく両方の理由が残っている
         expect(msg.textContent).toContain("でかい.jpg");
         expect(msg.textContent).toContain("しょるい.pdf");
-        expect(msg.textContent).toContain("2件");
+        expect(msg.textContent).toContain("2枚");
         // 通る1枚は取り込まれている
         await waitFor(() => expect(mockExtractExif).toHaveBeenCalled());
     });
@@ -172,8 +176,8 @@ describe("地名を引いている間", () => {
         render(<UploadPage />);
         await waitFor(() => expect(mockReverseGeocode).toHaveBeenCalled());
 
-        const draft = screen.getByRole("button", { name: "下書き保存" });
-        const publish = screen.getByRole("button", { name: /読み取り中/ });
+        const draft = screen.getByRole("button", { name: "下書きに保存する" });
+        const publish = screen.getByRole("button", { name: /情報を読んでいます/ });
         expect(draft, "地名を待たされて下書きも押せない").toBeEnabled();
         expect(publish, "場所が無いまま公開できてしまう").toBeDisabled();
     });
@@ -190,7 +194,7 @@ describe("地名を引いている間", () => {
         await waitFor(() => expect(calls).toBe(1));
 
         // 1枚目を引いたあとの待ち（1.1秒）の間に切る
-        const box = await screen.findByRole("checkbox", { name: /撮影地を自動入力/ });
+        const box = await screen.findByRole("switch", { name: /位置情報から撮影地を入れる/ });
         await act(async () => { (box as HTMLElement).click(); });
         await new Promise((r) => setTimeout(r, 1400));
         expect(calls, "切ったのに残りの写真を引いている").toBe(1);

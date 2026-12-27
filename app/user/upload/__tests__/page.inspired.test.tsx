@@ -195,6 +195,6 @@ describe("アップロード画面: この写真を見て撮影（?inspiredBy=�
         await pick(container);
         await publish();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("元の写真は付けられませんでした"), "info"));
+            expect.stringContaining("投稿しました"), "success", expect.any(Number), undefined, undefined, expect.stringContaining("元の写真は付けられませんでした")));
     });
 });

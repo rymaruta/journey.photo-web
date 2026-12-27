@@ -26,7 +26,6 @@ vi.mock("../../../../lib/utils/api", async (importOriginal) => ({
 }));
 vi.mock("../../../components/CommentSection", () => ({ default: () => null }));
 vi.mock("../../../components/RelatedPhotos", () => ({ default: () => null }));
-vi.mock("../../../components/ProfileLink", () => ({ default: () => null }));
 vi.mock("../../../components/MusicCard", () => ({ default: () => null }));
 vi.mock("../../../../lib/hooks/usePhotoLikes", () => ({
     usePhotoLikes: () => ({ liked: false, count: 0, pending: false, toggle: vi.fn(async () => ({ ok: true })) }),
@@ -59,7 +58,7 @@ describe("静的データに無い写真 × API失敗", () => {
         expect(await screen.findByText("写真を読み込めませんでした")).toBeInTheDocument();
         expect(screen.queryByText("写真が見つかりません")).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(await screen.findByRole("heading", { name: "新着" })).toBeInTheDocument();
     });
 

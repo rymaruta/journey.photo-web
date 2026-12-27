@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { haversineKm } from "@/lib/utils/journey";
 import { nearbyIndexRows } from "@/lib/data/todayPlaces";
 import TodayHub, { NEARBY_INDEX_URL } from "../TodayHub";
@@ -12,7 +12,7 @@ import TodayHub, { NEARBY_INDEX_URL } from "../TodayHub";
  *   - 位置は**ボタンを押したときだけ**聞く（開いただけでは聞かない）
  *   - 近くのスポットの索引は**位置が取れたあとにだけ**読む（押す前は読まない）
  *   - 座標は GA4 にもネットワークにも出ない（読む URL に座標は付かず、body も無い）・保存しない・URL に入れない
- *   - 断られた・取れない・日本の外のときは、県を選ぶ一覧に倒す
+ *   - 断られた・取れない・日本の外のときは、理由と「県を選ぶ」（頁の下の県の一覧へ送る）を出す
  */
 const ROWS = nearbyIndexRows();
 const TOKYO = { latitude: 35.6812, longitude: 139.7671 };
@@ -121,8 +121,12 @@ describe("現在地で調べる", () => {
         press();
         expect((await screen.findByTestId("today-error")).textContent).toContain("許可されませんでした");
         expect(fetchSpy).not.toHaveBeenCalled();
-        expect(screen.getByTestId("today-error").textContent).toContain("下の一覧から県を選んで");
+        const pick = within(screen.getByTestId("today-error")).getByRole("link", { name: "県を選ぶ" });
+        expect(pick.getAttribute("href")).toBe("#today-pref-heading");
         expect(screen.queryByTestId("today-result")).toBeNull();
+        // 札は押す前の形に戻り、値の骨組みを残さない
+        expect(screen.getByTestId("today-preview")).toBeTruthy();
+        expect(screen.queryByTestId("today-here")).toBeNull();
     });
 
     it("取得できない・時間切れ・非対応も案内に倒す", async () => {
@@ -169,7 +173,50 @@ describe("現在地で調べる", () => {
         press();
         await screen.findByTestId("today-result");
         await waitFor(() => expect(screen.getByTestId("today-here").getAttribute("data-ready")).toBe("true"));
-        expect(screen.getByTestId("today-nearby-failed").textContent).toContain("下の一覧から県を選んで");
+        const failed = within(screen.getByTestId("today-nearby-failed"));
+        expect(failed.getByRole("link", { name: "県を選ぶ" }).getAttribute("href")).toBe("#today-pref-heading");
+        // その場で読み直せる。位置は聞き直さない
+        fetchSpy.mockImplementation(async () => ({ ok: true, json: async () => ROWS }));
+        fireEvent.click(failed.getByRole("button", { name: "もう一度読み込む" }));
+        await screen.findByTestId("today-nearby");
+        expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId("today-nearby-failed")).toBeNull();
+    });
+
+    it("圏外では理由を「電波が届いていません」にし、開けない県の頁へは案内しない", async () => {
+        geolocationReturns(TOKYO);
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        fetchSpy.mockImplementation(async () => { throw new Error("offline"); });
+        render(<TodayHub />);
+        press();
+        const failed = await screen.findByTestId("today-nearby-failed");
+        expect(failed.textContent).toContain("電波が届いていません");
+        expect(within(failed).queryByRole("link")).toBeNull();
+        expect(within(failed).getByRole("button", { name: "もう一度読み込む" })).toBeTruthy();
+    });
+
+    it("🔴 押す前は名前だけの札。取っている間は同じ場所に骨組み（仮の値を出さない）。取れたら値と、見出しへのフォーカス", async () => {
+        let ok: PosCb = () => {};
+        getCurrentPosition = vi.fn((cb: PosCb) => { ok = cb; });
+        Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition }, configurable: true });
+        render(<TodayHub />);
+        const preview = screen.getByTestId("today-preview");
+        expect(preview.textContent).toContain("現在地で分かること");
+        expect(preview.textContent).not.toMatch(/\d{2}:\d{2}/);
+        press();
+        expect(screen.queryByTestId("today-preview")).toBeNull();
+        const panel = screen.getByTestId("today-here");
+        expect(panel.getAttribute("aria-busy")).toBe("true");
+        expect(panel.textContent).not.toMatch(/\d{2}:\d{2}/);
+        expect(within(panel).getAllByTestId("today-bone")).toHaveLength(9);
+        // 押している間にもう一度押しても、位置を2回聞かない（フォーカスを失わせないよう disabled にはしない）
+        expect(screen.getByTestId("today-locate").getAttribute("aria-disabled")).toBe("true");
+        press();
+        expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+        ok({ coords: TOKYO });
+        const heading = await screen.findByRole("heading", { name: "現在地の今日の光" });
+        await waitFor(() => expect(document.activeElement).toBe(heading));
+        expect(within(screen.getByTestId("today-here")).queryAllByTestId("today-bone")).toHaveLength(0);
     });
 
     it("壊れた索引（HTML など）は並べない", async () => {

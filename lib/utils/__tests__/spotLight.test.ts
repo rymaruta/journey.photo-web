@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { sunTimes, clockIn } from "../sunTimes";
 import {
-    LIGHT_MAX_OFFSET, compass, direction, guideTimes, lightBlocksFor, lightDateLabel, lightNote, lightSheet,
-    spanText, splitGuides, ymdAt,
+    LIGHT_MAX_OFFSET, compass, direction, orderedTimes, lightBlocksFor, lightDateLabel, lightNote, lightSheet,
+    spanText, ymdAt,
 } from "../spotLight";
 
 /**
@@ -157,21 +157,17 @@ describe("日付", () => {
 
 describe("注記・台帳の文", () => {
     it("注記", () => {
-        expect(lightNote(TOKYO_TZ).startsWith("時刻は日本時間。")).toBe(true);
-        expect(lightNote("Europe/Paris").startsWith("時刻は現地時間（Europe/Paris）。")).toBe(true);
+        expect(lightNote(TOKYO_TZ).startsWith("時刻は日本時間で、この端末で計算した目安です。")).toBe(true);
+        expect(lightNote("Europe/Paris").startsWith("時刻は現地時間（Europe/Paris）で、")).toBe(true);
         expect(lightNote(TOKYO_TZ)).toContain("ゴールデンアワーは太陽の高さが 6° から −4°");
         expect(lightNote(TOKYO_TZ, false)).toContain("Golden hour is when the sun is between 6° and −4°");
     });
 
-    it("夜明け・朝は朝の段、夕方の斜光・日没後は夕の段、日中・夜は撮影ガイドに残す", () => {
+    it("撮影ガイドの「時間帯」は1日の順（同じ時間帯どうしは元の順、知らない時間帯は後ろ）", () => {
         const list = [
-            { time: "night", text: "夜景" }, { time: "goldenHour", text: "夕日" },
-            { time: "dawn", text: "朝霧" }, { time: "day", text: "日中" }, { time: "dusk", text: "残照" },
+            { time: "night", text: "夜景" }, { time: "goldenHour", text: "夕日" }, { time: "???", text: "不明" },
+            { time: "dawn", text: "朝霧" }, { time: "day", text: "日中" }, { time: "dusk", text: "残照" }, { time: "dawn", text: "朝焼け" },
         ];
-        const split = splitGuides(list);
-        expect(split.morning.map((t) => t.time)).toEqual(["dawn"]);
-        expect(split.evening.map((t) => t.time)).toEqual(["goldenHour", "dusk"]);
-        expect(guideTimes(list, true).map((t) => t.time)).toEqual(["night", "day"]);
-        expect(guideTimes(list, false).map((t) => t.time)).toEqual(["night", "goldenHour", "dawn", "day", "dusk"]);
+        expect(orderedTimes(list).map((t) => t.text)).toEqual(["朝霧", "朝焼け", "日中", "夕日", "残照", "夜景", "不明"]);
     });
 });

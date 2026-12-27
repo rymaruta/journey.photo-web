@@ -150,8 +150,8 @@ describe("同じ写真が同じタグを2つの表記で持つとき", () => {
 
         const tabi = chips().filter((l) => l.startsWith("旅") || l.startsWith("#旅"));
         expect(tabi, `旅のチップ: ${JSON.stringify(tabi)}`).toHaveLength(1);
-        // 件数バッジは2件以上のときだけ出る（1件なら数字なし）
-        expect(tabi[0], "1枚を2枚と数えている").not.toMatch(/\(\d+\)/);
+        // 件数は1枚でも出す（2026-12-26 の板）
+        expect(tabi[0], "1枚を2枚と数えている").toMatch(/ \(1\)$/);
     });
 
     // 同数のときの代表が、写真の並び順で入れ替わらないこと。
@@ -179,17 +179,17 @@ describe("絞り込み中のタグの件数", () => {
         window.history.replaceState({}, "", "/?category=food");
         render(<GalleryPageClient surface="search" />);
         showChips();
-        await waitFor(() => expect(screen.getByText(/結果: 4 件/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("4枚")).toBeInTheDocument());
 
         const fuji = chips().filter((l) => l.toLowerCase().startsWith("fuji"));
-        expect(fuji, "全体の枚数を出している（押すと結果と食い違う）").toEqual(["fuji"]);
+        expect(fuji, "全体の枚数を出している（押すと結果と食い違う）").toEqual(["fuji (1)"]);
     });
 
     it("結果に1枚も無いタグはチップに出さない", async () => {
         window.history.replaceState({}, "", "/?category=food");
         render(<GalleryPageClient surface="search" />);
         showChips();
-        await waitFor(() => expect(screen.getByText(/結果: 4 件/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("4枚")).toBeInTheDocument());
 
         expect(chips().some((l) => l.startsWith("night")),
             "押しても0件のチップが並んでいる").toBe(false);
@@ -253,8 +253,8 @@ describe("選択中のタグの救済", () => {
         render(<GalleryPageClient surface="search" />);
         showChips();
 
-        await waitFor(() => expect(screen.getByText(/条件に一致する写真がありません/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText(/条件に合う写真がありません/)).toBeInTheDocument());
         const labels = screen.getAllByRole("switch").map((el) => el.getAttribute("aria-label") ?? "");
-        expect(labels, "解除するチップまで消えている").toContain("night");
+        expect(labels, "解除するチップまで消えている").toContain("night (1)");
     });
 });

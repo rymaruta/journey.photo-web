@@ -267,36 +267,22 @@ async function expectMenuWorks(page, label) {
     }
 }
 
-/**
- * **スマホでサイトの見出しを外す頁**（写真の詳細・人のページ・2026-10-31 束 1 P1・U1）。
- * iOS と同じく写真（カバー）を画面の上端から敷き、戻る・「…」を写真の上のガラスの丸に置く
- * （`globals.css` の `data-chromeless-phone`）。メニューの確かめの代わりに、見出しが本当に消えて
- * 頁の戻る（ホームへ）が覆われずに押せることを見る。メニューそのものは PC の幅（下のデスクトップ）で見る
- */
-async function expectChromelessPhone(page, label, backSelector) {
+/** 頁の戻る（ホームへ）が、ほかの物に覆われずに押せる */
+async function expectBackPressable(page, label, backSelector) {
     // 一覧から来たときは、写真が広がる動き（View Transitions・`lib/utils/photoZoom.ts`）の間、
     // 当たりは頁の根（<html>）に向く。動き終わってから当たりを見る（動きは 380ms）
     await page.waitForFunction(
         () => !document.getAnimations().some((a) => String(a.effect?.pseudoElement ?? "").startsWith("::view-transition")),
         null, { timeout: 3000 },
     ).catch(() => {});
-    const r = await page.evaluate((sel) => {
-        const header = document.querySelector("[data-site-header]");
+    const covered = await page.evaluate((sel) => {
         const back = document.querySelector(sel);
-        let covered = "no-back";
-        if (back) {
-            const b = back.getBoundingClientRect();
-            const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-            covered = top && (back === top || back.contains(top)) ? "ok" : `covered-by:${top?.tagName}`;
-        }
-        return {
-            marked: !!document.querySelector("[data-chromeless-phone]"),
-            headerHidden: !!header && getComputedStyle(header).display === "none",
-            back: covered,
-        };
+        if (!back) return "no-back";
+        const b = back.getBoundingClientRect();
+        const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return top && (back === top || back.contains(top)) ? "ok" : `covered-by:${top?.tagName}`;
     }, backSelector);
-    check(`${label}: スマホではサイトの見出しを出さない`, r.marked && r.headerHidden, JSON.stringify(r));
-    check(`${label}: 戻るが写真の上で押せる`, r.back === "ok", r.back);
+    check(`${label}: 戻るが押せる`, covered === "ok", covered);
 }
 
 // 1エンジン分の検査一式（モバイル context + デスクトップ context）。
@@ -360,8 +346,9 @@ async function runChecks(browser, eng) {
                 h1Detail = `url=${page.url()} 写真=${pid} h1=${found.length}件${found.length ? ` [${found.join(", ")}]` : ""}`;
             }
             check(`[${eng}] 個別ページが表示される`, h1, h1Detail);
-            // 写真の詳細はスマホでサイトの見出しを外す（束 1 P1）。メニューは PC の幅（下のデスクトップ）で見る
-            await expectChromelessPhone(page, `[${eng}] 個別ページ`, "[data-testid='photo-top-bar'] a[href='/']");
+            // 写真の頁はスマホでも上の帯を出す（2026-12-26）。「戻る」とメニューの両方を見る
+            await expectBackPressable(page, `[${eng}] 個別ページ`, "[data-testid='photo-top-bar'] a[href='/']");
+            await expectMenuWorks(page, `[${eng}] 個別ページ`);
         }
 
         // ビルド前の新着写真フォールバック: /?photo=<id> でモーダルが開く
@@ -383,7 +370,7 @@ async function runChecks(browser, eng) {
             // `publicImageUrl` を通し忘れる、`<picture>` の組み方を崩す——は
             // **この判定が無い限りスモークを素通りする**。実際このブロックは
             // 「モーダルが開く・URL が残る・閉じる」しか見ておらず、
-            // **中身が「画像を読み込めません」でも全部緑**だった（変異で確認）。
+            // **中身が「写真を読み込めませんでした」でも全部緑**だった（変異で確認）。
             //
             // 見るのは2つだけ:
             //   (a) `ModalImage` の失敗表示（`imageError`）が出ていないこと
@@ -406,19 +393,19 @@ async function runChecks(browser, eng) {
                 while (Date.now() < deadline) {
                     img = dlg.querySelector('[data-e2e="viewer-image"]');
                     if (img?.complete) break;
-                    if ((dlg.textContent ?? "").includes("画像を読み込めません")) break;
+                    if ((dlg.textContent ?? "").includes("写真を読み込めませんでした")) break;
                     await new Promise((r) => setTimeout(r, 150));
                 }
                 return {
                     dialog: true,
-                    errorShown: (dlg.textContent ?? "").includes("画像を読み込めません"),
+                    errorShown: (dlg.textContent ?? "").includes("写真を読み込めませんでした"),
                     found: !!img,
                     complete: img?.complete ?? false,
                     naturalWidth: img?.naturalWidth ?? 0,
                     currentSrc: img?.currentSrc ?? "",
                 };
             });
-            check(`[${eng}] ビューア: 「画像を読み込めません」が出ていない`,
+            check(`[${eng}] ビューア: 「写真を読み込めませんでした」が出ていない`,
                 !viewer.errorShown, viewer.currentSrc);
             check(`[${eng}] ビューア: 原寸の写真が出る`,
                 viewer.found && viewer.complete && viewer.naturalWidth > 0,
@@ -464,21 +451,23 @@ async function runChecks(browser, eng) {
         await gotoSettled(page, `http://localhost:${PORT}/users/${profiles[0].replace(/\.html$/, "")}`);
         check(`[${eng}] プロフィール: ハイドレーション完了`, await waitForHydration(page));
         const clicked = await page.evaluate(() => {
-            const tabs = [...document.querySelectorAll("button[data-profile-tab][aria-pressed]")];
-            const inactive = tabs.find((t) => t.getAttribute("aria-pressed") === "false");
+            const tabs = [...document.querySelectorAll("button[data-profile-tab][aria-selected]")];
+            const inactive = tabs.find((t) => t.getAttribute("aria-selected") === "false");
             if (!inactive) return null;
             inactive.setAttribute("data-e2e-tab", "1");
             inactive.click();
             return true;
         });
+        check(`[${eng}] プロフィールに押せる札がある`, !!clicked);
         if (clicked) {
             const switched = await page.waitForFunction(
-                () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-pressed") === "true",
+                () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-selected") === "true",
                 undefined, { timeout: 4000 },
             ).then(() => true).catch(() => false);
             check(`[${eng}] プロフィールのタブが切り替わる`, switched);
         }
-        await expectChromelessPhone(page, `[${eng}] プロフィール`, "main[data-chromeless-phone] a[href='/'][aria-label]");
+        await expectBackPressable(page, `[${eng}] プロフィール`, "[data-testid='profile-top-bar'] a[href='/']");
+        await expectMenuWorks(page, `[${eng}] プロフィール`);
     }
 
     // 撮影地マップ（`/map`）。**このスモークが一度も開いていなかった**のに、
@@ -563,7 +552,8 @@ async function runChecks(browser, eng) {
         check(`[${eng}] 写真ページ: 壊れた画像が無い`, detail.broken === 0, `broken=${detail.broken}`);
         check(`[${eng}] 写真ページ: 回遊の導線がある`, detail.outLinks > 0, `links=${detail.outLinks}`);
         check(`[${eng}] 写真ページ: ほかの写真への導線がある`, detail.otherPhotos > 0, `links=${detail.otherPhotos}`);
-        await expectChromelessPhone(page, `[${eng}] 写真ページ`, "[data-testid='photo-top-bar'] a[href='/']");
+        await expectBackPressable(page, `[${eng}] 写真ページ`, "[data-testid='photo-top-bar'] a[href='/']");
+        await expectMenuWorks(page, `[${eng}] 写真ページ`);
     }
 
     // 集約ページ（タグ／カテゴリ／撮影地／機材）。**生成の 86/140 がここ**で、
@@ -806,14 +796,14 @@ async function runChecks(browser, eng) {
         await gotoSettled(page, `http://localhost:${PORT}/spots/ginzan-onsen`);
         await waitForHydration(page);
         const uploadHrefs = await page.evaluate(() =>
-            [...document.querySelectorAll("a")].filter((a) => /ここで撮った写真を載せる|最初の1枚を載せる/.test(a.textContent ?? "")).map((a) => a.getAttribute("href")));
+            [...document.querySelectorAll("a")].filter((a) => /写真を投稿する|最初の1枚を投稿する/.test(a.textContent ?? "")).map((a) => a.getAttribute("href")));
         check(`[${eng}] ガイド: 投稿のリンクがスポットを運ぶ`,
             uploadHrefs.length > 0 && uploadHrefs.every((h) => h === "/user/upload?spot=ginzan-onsen"), JSON.stringify(uploadHrefs));
-        // おすすめの時間の節の月別の表は**建てた HTML に入っている**こと（検索に読ませるため・画面が後から描くのではない）
+        // 日の出と日の入りの節の月別の表は**建てた HTML に入っている**こと（検索に読ませるため・画面が後から描くのではない）
         const lightRows = await page.evaluate(() => document.querySelectorAll("[data-testid='spot-light'] tbody tr").length);
         const rawHtml = fs.readFileSync(path.join(OUT, "spots", "ginzan-onsen.html"), "utf8");
-        check(`[${eng}] ガイド: おすすめの時間の月別の表（12か月・静的な HTML に入っている）`,
-            lightRows === 12 && rawHtml.includes("spot-light") && rawHtml.includes("おすすめの時間") && !rawHtml.includes("光の時刻"), `行=${lightRows}`);
+        check(`[${eng}] ガイド: 日の出と日の入りの月別の表（12か月・静的な HTML に入っている）`,
+            lightRows === 12 && rawHtml.includes("spot-light") && rawHtml.includes("日の出と日の入りの時刻") && !rawHtml.includes("光の時刻"), `行=${lightRows}`);
 
         if (fs.existsSync(path.join(OUT, "map.html"))) {
             await gotoSettled(page, `http://localhost:${PORT}/map`);
@@ -886,7 +876,7 @@ async function runChecks(browser, eng) {
             await waitForHydration(page);
             const shape = await page.evaluate(() => ({
                 h1: document.querySelector("h1")?.textContent ?? "",
-                figures: document.querySelectorAll("main > figure svg[role='img']").length,
+                figures: document.querySelectorAll("main figure svg[role='img']").length,
                 lines: document.querySelectorAll("[data-testid='help-lines'] > li").length,
                 overflow: document.documentElement.scrollWidth - window.innerWidth,
             }));
@@ -922,7 +912,7 @@ async function runChecks(browser, eng) {
         await waitForHydration(dpage);
         await expectMenuWorks(dpage, `[${eng}] プロフィール(デスクトップ)`);
     }
-    // 写真ページは**スマホでは見出しを外す**ので（`expectChromelessPhone`）、メニューは PC の幅で見る
+    // 写真ページのメニューを PC の幅でも見る
     if (photoPages.length > 0) {
         await gotoSettled(dpage, `http://localhost:${PORT}/photo/${encodeURIComponent(photoPages[0].replace(/\.html$/, ""))}`);
         await waitForHydration(dpage);
@@ -1021,7 +1011,7 @@ let SIGNED_IN_PROFILE = null;
  *   48件の誤報を出した（実測）
  * - 包んでいる `<label>` も名前として数える（`for=` だけではない）
  */
-const SIGNED_IN_AUDIT = `(() => {
+const SIGNED_IN_AUDIT = `(async () => {
   const name = (el) => {
     const al = el.getAttribute('aria-label'); if (al && al.trim()) return al.trim();
     const lb = el.getAttribute('aria-labelledby');
@@ -1058,10 +1048,21 @@ const SIGNED_IN_AUDIT = `(() => {
     const r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) continue;
     if (r.bottom <= 0 || r.top >= innerHeight) continue;
-    const x = Math.min(innerWidth - 1, Math.max(1, r.left + r.width / 2));
-    const y = Math.min(innerHeight - 1, Math.max(1, r.top + r.height / 2));
-    const hit = document.elementFromPoint(x, y);
-    if (hit && !el.contains(hit) && !hit.contains(el)) {
+    const over = () => {
+      const q = el.getBoundingClientRect();
+      const x = Math.min(innerWidth - 1, Math.max(1, q.left + q.width / 2));
+      const y = Math.min(innerHeight - 1, Math.max(1, q.top + q.height / 2));
+      const hit = document.elementFromPoint(x, y);
+      return hit && !el.contains(hit) && !hit.contains(el) ? hit : null;
+    };
+    let hit = over();
+    // 送った先で消える帯（写真の編集の、題が隠れた間だけの行）は、1回目は画面がまだ追いついていない。
+    // 覆われていた物だけ、落ち着いてからもう一度測る。まだ在って、まだ覆われていれば本物
+    if (hit) {
+      await new Promise((ok) => setTimeout(ok, 200));
+      hit = el.isConnected && visible(el) ? over() : null;
+    }
+    if (hit) {
       out.covered.push(name(el).slice(0, 28) + ' <- ' + hit.tagName + '.' + String(hit.className).slice(0, 40));
     }
   }
@@ -1413,8 +1414,8 @@ async function runHomeMapChecks(browser, eng) {
     check(`[${eng}] 地図: 県の本物のリンクが 47 本・地方チップは 全国＋9`, base.links === 47 && base.chips === "全国,北海道,東北,関東,中部,近畿,中国,四国,九州,沖縄", JSON.stringify(base));
     check(`[${eng}] 地図: 縦スクロールを奪わない（touch-action: pan-y）・長押しで選択が出ない・横に溢れない`, /pan-y/.test(base.ta) && base.sel === "none" && base.over <= 1, JSON.stringify(base));
     check(`[${eng}] 地図: 眉が日本語（日本地図）`, base.eyebrow.includes("日本地図") && !base.eyebrow.includes("PHOTO SPOTS"), base.eyebrow);
-    const sizes = await page.evaluate(() => [...document.querySelectorAll('.jm-rchip, [data-testid="home-japan-map-close"]')].map((e) => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); }));
-    check(`[${eng}] 地図: 地方チップが 44px 以上`, sizes.length >= 10 && sizes.every((s) => s >= 43.9), JSON.stringify(sizes));
+    const sizes = await page.evaluate(() => [...document.querySelectorAll('.jm-rchip, [data-testid="home-japan-map-close"]')].map((e) => { const r = e.getBoundingClientRect(), pre = getComputedStyle(e, "::before"); return Math.min(r.width, r.height - (parseFloat(pre.top) || 0) - (parseFloat(pre.bottom) || 0)); }));
+    check(`[${eng}] 地図: 地方チップの当たりが 44px 以上`, sizes.length >= 10 && sizes.every((s) => s >= 43.9), JSON.stringify(sizes));
 
     // ── 何も押さずに待つ（2026-11-12 owner「なんも押してないのに県を選ぶというのわかりづらい」）──
     // 以前は地図が見えて 1.2 秒で、初見の手がかりの動きが本物のなぞりと同じ輪・札・強調・「触れている」を 2.8 秒出していた
@@ -1466,7 +1467,7 @@ async function runHomeMapChecks(browser, eng) {
     s = await state();
     check(`[${eng}] 地図: 拡大した地方で東京をひと押し → その場に帯が開く（URL は #pref=tokyo・頁は移動しない）`, opened && s.open === "true" && s.hash === "#pref=tokyo" && page.url() === `${home}#pref=tokyo`, JSON.stringify(s));
     const txt = (await panel.textContent()) ?? "";
-    check(`[${eng}] 地図: 帯に県名・件数・「すべて見る」が出る`, txt.includes("東京都") && /観光スポット \d+件/.test(txt) && txt.includes("観光スポットをすべて見る"), txt.slice(0, 80));
+    check(`[${eng}] 地図: 帯に県名・か所の数・「すべて見る」が出る`, txt.includes("東京都") && /観光スポット \d+か所/.test(txt) && txt.includes("観光スポットをすべて見る"), txt.slice(0, 80));
     await page.waitForTimeout(400);
     const fit = await page.evaluate(() => {
         const r = document.querySelector('[data-testid="home-japan-map-panel"]').getBoundingClientRect();
@@ -1807,7 +1808,7 @@ async function runFederatedChecks(browser, eng) {
                 };
             });
             check(`${tag}: Apple → Google → メールの欄の順に並ぶ`, !!r.apple && !!r.google && !!r.email && r.apple.top < r.google.top && r.google.top < r.email.top
-                && /Apple でサインイン.*またはメールアドレスで/.test(r.text), JSON.stringify({ a: r.apple, g: r.google, e: r.email }));
+                && /Apple で続ける.*またはメールアドレスで/.test(r.text), JSON.stringify({ a: r.apple, g: r.google, e: r.email }));
             check(`${tag}: Apple のボタンの当たりは 44 以上・Google の部品は 40`, !!r.apple && r.apple.h >= 44 && !!r.google && r.google.h >= 40, JSON.stringify({ a: r.apple, g: r.google }));
             check(`${tag}: 横に送らない`, r.scrollW <= r.innerW, `${r.scrollW} > ${r.innerW}`);
             // 2026-11-25 owner「バランス悪く見える」: Apple と Google は同じ白の形（Google の部品は `outline`）、同じ高さ・幅・左端
@@ -1830,16 +1831,16 @@ async function runFederatedChecks(browser, eng) {
                 return { scrollY: Math.round(scrollY), innerH: innerHeight, barShown, hits };
             });
             check(`${tag}: ログインの頁は下のタブを出さない`, !open.barShown, JSON.stringify(open));
-            check(`${tag}: 開いた直後に、送らずにパスワードの欄・ログイン・アカウントを作るが全部見えて押せる`, open.scrollY === 0 && open.hits.every(([, , ok]) => ok), JSON.stringify(open));
+            check(`${tag}: 開いた直後に、送らずにパスワードの欄・ログインする・新規登録するが全部見えて押せる`, open.scrollY === 0 && open.hits.every(([, , ok]) => ok), JSON.stringify(open));
             check(`${tag}: Apple に渡す戻り先は /login・ポップアップ`, r.init?.redirectURI === `http://localhost:${PORT}/login` && r.init?.usePopup === true && r.init?.clientId === APPLE_WEB, JSON.stringify(r.init));
             await page.locator('[data-testid="federated-apple"]').click();
-            await page.waitForSelector("#login-form-error", { timeout: 10000 });
+            await page.waitForSelector("#login-fed-error", { timeout: 10000 });
             const post = posts.find((p) => p.url.endsWith("/auth/apple"));
             const hashed = post ? await page.evaluate(async (raw) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))), (b) => b.toString(16).padStart(2, "0")).join(""), post.body.nonce) : "";
             check(`${tag}: 押すと Apple を開き、ID トークンと元の nonce をサーバーへ渡す`, !!post && post.body.identityToken === "smoke.apple.token" && hashed === r.init.nonce,
                 post ? JSON.stringify({ ...post.body, nonce: "…" }) : "送っていない");
-            const err = await page.locator("#login-form-error").textContent();
-            check(`${tag}: 断られたらサーバーの一文を出す`, err === "サインイン中です。少し待ってからお試しください", String(err));
+            const err = await page.locator("#login-fed-error").textContent();
+            check(`${tag}: 断られたらサーバーの一文を出す`, err === "サインイン中です。少し待ってからお試しください。", String(err));
             const real = bag.pageErrors.filter((m) => !isExpectedNetworkNoise(m));
             check(`${tag}: 実行時のJSエラーが無い`, real.length === 0, real.slice(0, 2).join(" / "));
             // 登録の頁にも出る

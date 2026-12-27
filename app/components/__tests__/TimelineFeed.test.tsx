@@ -184,8 +184,8 @@ describe("TimelineFeed（フォロー中を1枚ずつ）", () => {
     it("一覧の取得に失敗したら、そう言って取り直せる", async () => {
         follow.fetch.mockRejectedValueOnce(new Error("500")).mockResolvedValueOnce(new Set(["A"]));
         render(<Feed />);
-        expect(await screen.findByText("フォロー中の人を読み込めませんでした。")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        expect(await screen.findByText(/フォロー中の人を\s*読み込めませんでした/)).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(postIds()).toEqual(["a-new", "a-old"]));
     });
 
@@ -201,15 +201,15 @@ describe("TimelineFeed（フォロー中を1枚ずつ）", () => {
         const retry = vi.fn();
         photosState.current = { photos: [], loading: false, loaded: false, failed: true, retry };
         render(<Feed />);
-        expect(await screen.findByText("読み込めませんでした")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        expect(await screen.findByText(/フォロー中の人の写真を\s*読み込めませんでした/)).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(retry).toHaveBeenCalledTimes(1);
     });
 
     it("フォロー先が1枚も上げていなければ、空の知らせ", async () => {
         follow.fetch.mockResolvedValue(new Set(["C"]));
         render(<Feed />);
-        expect(await screen.findByRole("heading", { name: "フォロー中の人の写真はまだありません" })).toBeTruthy();
+        expect(await screen.findByRole("heading", { name: /フォロー中の人の写真は\s*まだありません/ })).toBeTruthy();
         expect(screen.getByRole("link", { name: "写真や人を探す" }).getAttribute("href")).toBe("/search");
     });
 

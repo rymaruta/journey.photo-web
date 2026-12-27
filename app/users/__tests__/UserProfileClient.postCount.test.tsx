@@ -64,11 +64,8 @@ describe("プロフィールの「投稿 N」", () => {
 
         await waitFor(() => expect(screen.getByText("3")).toBeInTheDocument());
         const stats = document.querySelector('[data-testid="profile-stats"]');
-        const avatar = document.querySelector('[data-avatar-frame]');
         expect(stats, "本人の統計が表示される").not.toBeNull();
-        expect(avatar, "本人のアバターが表示される").not.toBeNull();
-        expect(stats?.parentElement).toBe(avatar?.parentElement?.parentElement);
-        expect(screen.getByText("（うち非公開 1）"),
+        expect(screen.getByText("3枚のうち、1枚は非公開です"),
             "本人の N（下書き込み）が、訪問者や OGP の N と食い違ったまま説明が無い").toBeInTheDocument();
     });
 
@@ -76,7 +73,7 @@ describe("プロフィールの「投稿 N」", () => {
         render(<UserProfileClient userId={OWNER} />);
 
         await waitFor(() => expect(screen.getByText("2")).toBeInTheDocument());
-        expect(screen.queryByText(/うち非公開/), "他人の非公開の枚数が漏れている").toBeNull();
+        expect(screen.queryByText(/非公開です/), "他人の非公開の枚数が漏れている").toBeNull();
     });
 
     it("非公開が1枚も無ければ、本人にも出さない", async () => {
@@ -86,6 +83,6 @@ describe("プロフィールの「投稿 N」", () => {
         render(<UserProfileClient userId={OWNER} />);
 
         await waitFor(() => expect(screen.getByText("2")).toBeInTheDocument());
-        expect(screen.queryByText(/うち非公開/)).toBeNull();
+        expect(screen.queryByText(/非公開です/)).toBeNull();
     });
 });

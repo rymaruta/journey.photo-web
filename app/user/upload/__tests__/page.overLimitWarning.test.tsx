@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 /**
@@ -83,10 +83,10 @@ async function pickOne() {
     const { container } = render(<UploadPage />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByText(/全写真に適用/);
+    await screen.findByText(/選んだ写真すべてに付きます/);
 }
 
-const tagsField = () => screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+const tagsField = () => screen.getByLabelText("タグ（30個まで）") as HTMLInputElement;
 
 async function publish() {
     const btn = await screen.findByRole("button", { name: /投稿する/ });
@@ -94,15 +94,16 @@ async function publish() {
     await userEvent.click(btn);
 }
 
-const warnings = () => mockShowToast.mock.calls.filter((c) => c[1] === "error").map((c) => String(c[0]));
+/** 欄の下に出たままの知らせ（消えるトーストにはしない） */
+const warnings = () => [document.getElementById("post-tags-error")?.textContent ?? ""];
 
 describe("アップロード画面: 黙って切られる上限を告げる", () => {
     // 🔴 これが足りていなかった分
-    it("51字のタグで「タグ1つは50字まで」と言う", async () => {
+    it("51字のタグは、欄の下で「1つ50字まで」と言う", async () => {
         await pickOne();
         await userEvent.type(tagsField(), "a".repeat(51));
         await publish();
-        await waitFor(() => expect(warnings().join(" / "), "黙って切られている").toMatch(/タグ1つは50字までです（51字）/));
+        await waitFor(() => expect(warnings().join(" / "), "黙って切られている").toMatch(/51字あります。1つ50字まで/));
     });
 
     it("50字ちょうどなら言わない", async () => {
@@ -110,15 +111,15 @@ describe("アップロード画面: 黙って切られる上限を告げる", ()
         await userEvent.type(tagsField(), "a".repeat(50));
         await publish();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(warnings().join(" / "), "正当な入力を断っている").not.toMatch(/タグ1つ/);
+        expect(warnings().join(" / "), "正当な入力を断っている").toBe("");
     });
 
     // 前から在った側。**同じ画面の対なので一緒に縛る**（片方だけ直す型を避ける）
-    it("31個のタグで「タグは30個まで」と言う", async () => {
+    it("31個のタグは、欄の下で「1個外して」と言う", async () => {
         await pickOne();
         await userEvent.type(tagsField(), Array.from({ length: 31 }, (_, i) => `t${i}`).join(","));
         await publish();
-        await waitFor(() => expect(warnings().join(" / ")).toMatch(/タグは30個までです（31個）/));
+        await waitFor(() => expect(warnings().join(" / ")).toMatch(/31個あります。1個外して/));
     });
 
     it("30個ちょうどなら言わない", async () => {
@@ -126,7 +127,7 @@ describe("アップロード画面: 黙って切られる上限を告げる", ()
         await userEvent.type(tagsField(), Array.from({ length: 30 }, (_, i) => `t${i}`).join(","));
         await publish();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(warnings().join(" / ")).not.toMatch(/タグは30個/);
+        expect(warnings().join(" / ")).toBe("");
     });
 
     it("上限に触れなければ、上限の話は1つも出さない", async () => {
@@ -135,5 +136,29 @@ describe("アップロード画面: 黙って切られる上限を告げる", ()
         await publish();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
         expect(warnings().join(" / ")).not.toMatch(/超えた分は保存されません/);
+    });
+});
+
+describe("大きく出していない写真の、長すぎる説明", () => {
+    /** 2枚選び、1枚目に 2,003字を書いてから2枚目を大きく出す */
+    async function writeLongThenLookAway() {
+        const { container } = render(<UploadPage />);
+        await userEvent.upload(container.querySelector('input[type="file"]') as HTMLInputElement,
+            ["a", "b"].map((n) => new File(["x"], `${n}.jpg`, { type: "image/jpeg" })));
+        const field = await waitFor(() => document.getElementById("post-caption") as HTMLTextAreaElement);
+        fireEvent.change(field, { target: { value: "あ".repeat(2003) } });
+        await userEvent.click(screen.getByRole("button", { name: "2枚目を選ぶ" }));
+    }
+
+    it("別々に投稿する回は、どの写真が何字多いかを言う", async () => {
+        await writeLongThenLookAway();
+        expect(screen.getByTestId("upload-long-elsewhere")).toHaveTextContent(/1枚目の説明が3字多いです。.*2000字を超えた分は保存されません/);
+    });
+
+    it("その写真を大きく出している間は欄の下で言うので、重ねない", async () => {
+        await writeLongThenLookAway();
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を選ぶ" }));
+        expect(screen.queryByTestId("upload-long-elsewhere")).toBeNull();
+        expect(document.getElementById("post-caption-error")).toHaveTextContent("3字多いです");
     });
 });

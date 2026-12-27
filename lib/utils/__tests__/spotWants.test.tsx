@@ -9,7 +9,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<Record<string, unknown>>()),
 vi.mock("../../../app/i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 
 const W = await import("../spotWants");
-const { SpotWantsLine, AreaWantsTop } = await import("../../../app/components/SpotWants");
+const { SpotWantsLine, AreaWantsTop, useAreaWants } = await import("../../../app/components/SpotWants");
 
 const FILE = {
     month: "2026-11", updatedAt: "x",
@@ -69,12 +69,12 @@ describe("出す", () => {
         expect(W.parseSpotWants({ nope: 1 })).toBeNull();
     });
 
-    it("観光スポットの頁の題の下: 「今月の行きたい 1,284 · 全国1位」。数の無い観光スポットは出さない", async () => {
+    it("観光スポットの頁の題の下: 「今月の行きたい 1,284、全国 1位」。数の無い観光スポットは出さない", async () => {
         const { unmount } = render(<SpotWantsLine slug="shirakawago" />);
         const line = await screen.findByTestId("spot-wants-line");
         expect(line.textContent).toContain("今月の行きたい");
         expect(line.textContent).toContain("1,284");
-        expect(line.textContent).toContain("全国1位");
+        expect(line.textContent).toContain("全国 1位");
         unmount();
         render(<SpotWantsLine slug="few" />);
         await new Promise((r) => setTimeout(r, 20));
@@ -82,10 +82,14 @@ describe("出す", () => {
     });
 
     it("県の一覧の頭: その県の観光スポットから3つ", async () => {
-        render(<AreaWantsTop spots={[{ slug: "monet", name: "モネの池", city: "関市" }, { slug: "shirakawago", name: "白川郷" }, { slug: "nothing", name: "数なし" }]} />);
+        const spots = [{ slug: "monet", name: "モネの池", city: "関市" }, { slug: "shirakawago", name: "白川郷" }, { slug: "nothing", name: "数なし" }];
+        const Area = () => <AreaWantsTop wants={useAreaWants(spots)} />;
+        render(<Area />);
         const top = await screen.findByTestId("area-wants-top");
         const rows = [...top.querySelectorAll("li")].map((li) => li.textContent);
         expect(rows).toHaveLength(2);
+        // 右の数が何の数かを言う
+        expect(top.textContent).toContain("行きたい場所に入れた人の数");
         expect(rows[0]).toContain("白川郷");
         expect(rows[1]).toContain("モネの池");
         expect(top.querySelector("a")!.getAttribute("href")).toBe("/spots/shirakawago");

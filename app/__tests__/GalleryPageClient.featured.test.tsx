@@ -47,8 +47,9 @@ describe("トップの「おすすめ」", () => {
     it("印の付いた写真を、カテゴリごとに出す", () => {
         render(<GalleryPageClient />);
         openFeatured();
-        expect(screen.getByRole("heading", { name: "おすすめ" }), "節ごと出ていない").toBeInTheDocument();
-        // 別名（建物）も表を通した名前で出る
+        expect(screen.getAllByTestId("featured-group")).toHaveLength(2);
+        expect(screen.getAllByText("運営が選んだ写真")).toHaveLength(2);
+        // 分類の名前を見出しにする（タブ「おすすめ」のすぐ下に同じ言葉を重ねない・2026-12-26）。別名（建物）も表を通した名前で出る
         expect(screen.getByRole("heading", { name: "建築" })).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "風景" })).toBeInTheDocument();
     });
@@ -67,7 +68,8 @@ describe("トップの「おすすめ」", () => {
         photosRef.list = PHOTOS;
         render(<GalleryPageClient />);
         openFeatured();
-        const ids = [...document.querySelectorAll("a[data-photo-id]")].map((a) => a.getAttribute("data-photo-id"));
+        // 上の「運営が選んだ写真」の段にも同じ写真が出るので、下の並びだけを見る
+        const ids = [...document.querySelectorAll("a[data-photo-id]")].filter((a) => !a.closest("[data-testid=featured-group]")).map((a) => a.getAttribute("data-photo-id"));
         expect(ids).toEqual(["f2", "f1", "n1"]);
     });
 
@@ -76,7 +78,7 @@ describe("トップの「おすすめ」", () => {
         photosRef.list = PHOTOS.map((p) => ({ ...p, featured: false }));
         render(<GalleryPageClient />);
         openFeatured();
-        expect(screen.queryByRole("heading", { name: "おすすめ" }), "空の節が残っている").toBeNull();
+        expect(screen.queryByTestId("featured-group"), "空の節が残っている").toBeNull();
         // **行き止まりにしない**——以前は「まだおすすめは選ばれていません。」だけだった
         expect(screen.queryByText("まだおすすめは選ばれていません。")).toBeNull();
         expect(document.querySelectorAll("a[data-photo-id]").length, "写真の並びが出ていない").toBeGreaterThan(0);
@@ -90,13 +92,13 @@ describe("トップの「おすすめ」", () => {
         window.history.replaceState({}, "", "/?q=%E3%81%82");
         render(<GalleryPageClient />);
         openFeatured();
-        expect(screen.queryByRole("heading", { name: "おすすめ" }), "絞り込みの上に無関係な写真が並ぶ").toBeNull();
+        expect(screen.queryByTestId("featured-group"), "絞り込みの上に無関係な写真が並ぶ").toBeNull();
     });
 
     it("カテゴリで絞っているときも出さない", () => {
         window.history.replaceState({}, "", "/?category=landscape");
         render(<GalleryPageClient />);
         openFeatured();
-        expect(screen.queryByRole("heading", { name: "おすすめ" })).toBeNull();
+        expect(screen.queryByTestId("featured-group")).toBeNull();
     });
 });

@@ -37,6 +37,7 @@ export type Photo = {
     thumbAvif?: string;   // 512 AVIF（レスポンシブ/AVIF 派生）
     thumbSm?: string;     // 256 WebP
     thumbSmAvif?: string; // 256 AVIF
+    thumbMdAvif?: string; // 960 AVIF（大きめの札・2倍以上の細かさの画面）
     srcAvif?: string;     // 詳細用（≤1600）AVIF
     /**
      * 2枚目以降（1投稿に複数枚。表紙は `src` のまま）。

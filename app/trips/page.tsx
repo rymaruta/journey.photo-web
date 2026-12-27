@@ -10,8 +10,8 @@ import { spotRefsById } from "../../lib/data/spotLink";
  * `content/spots.json` を読むと**全文がこのページのチャンクに載る**
  * （`lib/data/spotLink.ts` が実測つきで書いている）。
  * 🔴 **解いただけでは足りない。** props は HTML に埋め込まれるので、
- * 渡したぶんが訪問のたびに落ちる。画面が読むのは `name` と `slug` の
- * 2つだけなので、そこまで絞って渡す（`spotRefsById`。実測で71%減）。
+ * 渡したぶんが訪問のたびに落ちる。画面が読むのは `name` と `slug` と、
+ * 小さい写真の有無だけなので、そこまで絞って渡す（`spotRefsById`）。
  *
  * 静的書き出し（`output: export`）なので、これはビルド時に1回だけ走る。
  */

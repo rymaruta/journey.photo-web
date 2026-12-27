@@ -81,12 +81,12 @@ describe("AppInstallCard", () => {
         expect(cls).not.toContain("text-white");
     });
 
-    it("見出しは明朝、眉ラベルは真鍮、字は 11px 以上（眉だけ 11）", () => {
+    it("見出しは明朝、眉ラベルは真鍮、字は眉も含めて 12px 以上", () => {
         render(<AppInstallCard placement="home" />);
         const card = screen.getByTestId("app-install-card");
         const ps = Array.from(card.querySelectorAll("p")) as HTMLElement[];
         expect(ps[0].className).toContain("text-accent");
-        expect(parseInt(ps[0].style.fontSize, 10)).toBeGreaterThanOrEqual(11);
+        expect(parseInt(ps[0].style.fontSize, 10)).toBeGreaterThanOrEqual(12);
         expect(ps[1].className).toContain("font-serif");
         for (const p of ps.slice(1)) expect(parseInt(p.style.fontSize, 10), p.textContent!).toBeGreaterThanOrEqual(12);
     });

@@ -48,6 +48,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { HomeAreaRow } from "@/lib/data/homeSpotEntry";
 import { PREFECTURES, PREFECTURE_AREAS } from "@/lib/data/prefectures";
 import { MAP_H, MAP_W, OKINAWA_FRAME, PREFECTURE_SHAPES } from "@/lib/data/prefectureShapes";
@@ -65,7 +66,6 @@ import { withNextHistoryState } from "@/lib/utils/historyState";
 import { clearMapReturn, readMapReturn, saveMapReturn } from "@/lib/utils/mapReturn";
 import { ROUTES } from "@/lib/routes";
 import SectionHead from "./SectionHead";
-import AreaSubhead from "./AreaSubhead";
 import TrackedLink from "./TrackedLink";
 import { track } from "@/lib/utils/analytics";
 
@@ -106,6 +106,14 @@ function regionLabelAt(r: RegionName): readonly [number, number] {
 /** 地方チップ */
 const CHIPS = ["全国", ...REGION_ORDER] as const;
 type ChipName = (typeof CHIPS)[number];
+
+/**
+ * 上の帯の高さ（px）。`--header-h` は `calc(…)` のままの字で返り `parseFloat` が NaN になる（いつも見積もりの値だった）ので、
+ * 帯そのものを測る。帯を出さない頁の形では 0。帯が見つからないときだけスマホの 64
+ */
+function siteHeaderHeight(): number {
+    return document.querySelector<HTMLElement>("[data-site-header]")?.offsetHeight ?? 64;
+}
 
 function slugOf(target: EventTarget | null): string | null {
     const a = target instanceof Element ? target.closest("a[data-s]") : null;
@@ -275,7 +283,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         track("nav_click", { area: "home_entry", dest: "map_pref_select" });
         setSel(slug);
         setRove(slug);
-        setAnnounce(`${NAME.get(slug)}を選びました。観光スポット ${counts.get(slug) ?? 0}件。`);
+        setAnnounce(`${NAME.get(slug)}を選びました。観光スポット ${counts.get(slug) ?? 0}か所。`);
         const target = regionForSelection(slug);
         if (target !== stageRef.current) gotoStage(target);
         revealPending.current = slug;
@@ -340,14 +348,19 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         const mark = () => { touched = true; };
         const evs = ["wheel", "touchstart", "keydown", "mousedown"] as const;
         evs.forEach((ev) => window.addEventListener(ev, mark, { passive: true, once: true }));
+        // ログイン前だけの札がログインの確かめのあとで地図の上に入り、寄せた先が 200px ほど下がる。行き先が変わったら寄せ直す
+        let aimed: number | null = null;
         const place = () => {
             if (touched) return;
             if (mine) {
                 if (Math.abs(window.scrollY - mine.y) > 24) window.scrollTo({ top: mine.y, behavior: "auto" });
-            } else if (window.scrollY < 1) {
+            } else if (window.scrollY < 1 || aimed !== null) {
                 const sec = wrapRef.current?.closest("section");
-                const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 56;
-                if (sec) window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - header - 8, behavior: "auto" });
+                if (!sec) return;
+                const top = sec.getBoundingClientRect().top + window.scrollY - siteHeaderHeight() - 8;
+                if (window.scrollY >= 1 && aimed !== null && Math.abs(top - aimed) <= 2) return;
+                aimed = top;
+                window.scrollTo({ top, behavior: "auto" });
             }
         };
         const raf = requestAnimationFrame(place);
@@ -371,7 +384,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         if (focusSheetPending.current) { focusSheetPending.current = false; sheetRef.current?.focus({ preventScroll: true }); }
         const sheet = sheetRef.current, svg = svgRef.current, sh = shapeOf(sel);
         if (!sheet || !svg || !sh || typeof window.matchMedia !== "function") return;
-        if (!window.matchMedia("(max-width: 767.98px)").matches) return; // 広い画面は札が右にあり、地図を覆わない
+        if (getComputedStyle(sheet).position !== "sticky") return; // 広い置き場では札が右にあり、地図を覆わない
         const r = svg.getBoundingClientRect();
         // 県の中心＋外接箱の高さの半分（上限 40px）の位置を、帯の上に出す（県の下側が帯に潜らないように）。
         // 拡大中の地図は、地方の画面に向けて動いている途中なので、行き先の viewBox で数える
@@ -383,7 +396,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         const barH = parseFloat(root.getPropertyValue("--bottom-bar-h"));
         const bar = Number.isNaN(barH) ? 84 : barH;
         const mini = parseFloat(root.getPropertyValue("--mini-player-h")) || 0; // 再生バーが出ている間は、そのぶん帯も上がる
-        const header = parseFloat(root.getPropertyValue("--header-h")) || 56;
+        const header = siteHeaderHeight();
         const covered = sheet.getBoundingClientRect().height + bar + mini + 8;
         const lo = header + 24, hi = window.innerHeight - covered - 40;
         if (hi <= lo) return;
@@ -394,7 +407,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
     // ---- 札・輪の位置（指の位置は画面の px・`position: fixed`） ----
     const safeRect = useCallback(() => {
         const root = getComputedStyle(document.documentElement);
-        const header = parseFloat(root.getPropertyValue("--header-h")) || 56;
+        const header = siteHeaderHeight();
         const bar = parseFloat(root.getPropertyValue("--bottom-bar-h")) || 0;
         return { left: 0, right: window.innerWidth, top: header + 8, bottom: window.innerHeight - bar };
     }, []);
@@ -705,7 +718,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
     const hovRegion = hov && hov.k === "region" ? hov.region : null;
     const chipOn: ChipName = stage ?? (sel ? regionOf(sel) : "全国");
     const legend = [
-        `〜${cuts[0]}件`, `${cuts[0] + 1}〜${cuts[1]}件`, `${cuts[1] + 1}〜${cuts[2]}件`, `${cuts[2] + 1}件〜`,
+        `〜${cuts[0]}か所`, `${cuts[0] + 1}〜${cuts[1]}か所`, `${cuts[1] + 1}〜${cuts[2]}か所`, `${cuts[2] + 1}か所〜`,
     ];
     const LEGEND_FILL = ["#1e1a12", "#3b301d", "#6b5937", "#a8864f"];
 
@@ -718,7 +731,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
         if (hov.k === "switch") return { n: full, sub: `${regionOf(hov.slug)}へ移る`, cancel: false };
         const r = regionOf(hov.slug);
         const pre = stage !== null && !isDirectRegion(r) ? `${r}、` : "";
-        return { n: full, sub: `${pre}${counts.get(hov.slug) ?? 0}件`, cancel: false };
+        return { n: full, sub: `${pre}${counts.get(hov.slug) ?? 0}か所`, cancel: false };
     })();
 
     /** 地図の上の固定欄（36px）の文 */
@@ -738,34 +751,35 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
     return (
         <section
             aria-labelledby={HEADING_ID}
-            className="pt-2 pb-6 text-white"
+            // 置き場の幅で形を決める（`jmap`・globals.css）。ホームの PC（1120）は地図の右に県の札、ログイン後の列（640）とスマホは縦に積む
+            className="@container/jmap text-white"
             data-testid="home-japan-map"
             onKeyDown={onSectionKeyDown}
         >
-            <SectionHead id={HEADING_ID} eyebrow="日本地図" title="観光スポットを地図から探す" className="mb-0" testId="home-japan-map-head" />
+            <SectionHead id={HEADING_ID} eyebrow="日本地図" title="観光スポットを地図から探す" className="mb-3" testId="home-japan-map-head" />
             <Link href={`#${SPOT_LIST_ID}`} prefetch={false} className="sr-only focus:not-sr-only focus:inline-flex focus:items-center focus:min-h-[44px] focus:text-text-2 focus:underline focus:underline-offset-4 jm-skip" data-testid="home-japan-map-skip">
                 地図を飛ばして文字の一覧へ
             </Link>
-            {/* スマホは普通の縦並び（帯が地図の下に貼り付く `position: sticky` の入れ物をここにする）。広い画面（768px〜）だけ2列 */}
-            <div className="mt-3 md:grid md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:gap-x-7 md:items-start">
+            {/* 地方チップ（実ボタン）。なぞれない人・キーボード・音声操作の主な道 */}
+            <div className="jm-chips" role="group" aria-label="地方" data-testid="home-japan-map-chips">
+                {CHIPS.map((c) => (
+                    <button
+                        key={c}
+                        type="button"
+                        className={`jm-rchip${chipOn === c ? " jm-on" : ""}`}
+                        aria-pressed={chipOn === c}
+                        data-chip={c}
+                        onClick={() => { if (c === "全国") goAll(); else goRegion(c); }}
+                    >
+                        {c}
+                    </button>
+                ))}
+            </div>
+            {/* 固定欄: 触れている名前（札が指の下・画面の端で出せないときの保険・小さい県の確認）。読み上げは別（aria-live の文） */}
+            <div className="jm-bar" aria-hidden="true" data-testid="home-japan-map-bar">{bar}</div>
+            {/* 帯（県の札）は、せまい置き場では地図の下に貼り付く（`position: sticky` の入れ物がここ）。広い置き場は2列 */}
+            <div className="@min-[900px]/jmap:grid @min-[900px]/jmap:grid-cols-[480px_minmax(0,1fr)] @min-[900px]/jmap:gap-x-8 @min-[900px]/jmap:items-start">
                 <div className="jm-col" style={{ "--jm-ar": MAP_W / MAP_H } as React.CSSProperties}>
-                    {/* 地方チップ（実ボタン）。なぞれない人・キーボード・音声操作の主な道 */}
-                    <div className="jm-chips" role="group" aria-label="地方" data-testid="home-japan-map-chips">
-                        {CHIPS.map((c) => (
-                            <button
-                                key={c}
-                                type="button"
-                                className={`jm-rchip${chipOn === c ? " jm-on" : ""}`}
-                                aria-pressed={chipOn === c}
-                                data-chip={c}
-                                onClick={() => { if (c === "全国") goAll(); else goRegion(c); }}
-                            >
-                                {c}
-                            </button>
-                        ))}
-                    </div>
-                    {/* 固定欄: 触れている名前（札が指の下・画面の端で出せないときの保険・小さい県の確認）。読み上げは別（aria-live の文） */}
-                    <div className="jm-bar" aria-hidden="true" data-testid="home-japan-map-bar">{bar}</div>
                     <div
                         ref={wrapRef}
                         className={`jm-wrap${dens ? " jm-dens" : ""}${tracing ? " jm-tracing" : ""}`}
@@ -807,7 +821,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
                                         key={sh[0]}
                                         href={ROUTES.SPOT_AREA(sh[0])}
                                         prefetch={false}
-                                        aria-label={`${NAME.get(sh[0])}の観光スポット、${counts.get(sh[0])}件`}
+                                        aria-label={`${NAME.get(sh[0])}の観光スポット、${counts.get(sh[0])}か所`}
                                         data-s={sh[0]}
                                         aria-expanded={rove === null ? undefined : sel === sh[0]}
                                         aria-controls={sel === sh[0] ? SHEET_ID : undefined}
@@ -895,13 +909,13 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
                         role="region"
                         aria-label={`${selName}の観光スポット`}
                         data-open="true"
-                        className="jm-sheet md:mt-0 md:sticky md:top-20"
+                        className="jm-sheet"
                         data-testid="home-japan-map-panel"
                     >
                         <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                                 <h3 className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "28px" }}>{selName}</h3>
-                                <p className="m-0 mt-0.5 text-text-2 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }}>観光スポット {selCount}件</p>
+                                <p className="m-0 mt-0.5 text-text-2 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }}>観光スポット {selCount}か所</p>
                             </div>
                             <button type="button" className="jm-close" aria-label="観光スポットの一覧を閉じる" data-testid="home-japan-map-close" onClick={() => closeSheet(true)}>
                                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
@@ -912,15 +926,15 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
                             <p className="jm-names-line m-0 mt-1 truncate text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{selTops.map((t) => t[1]).join("、")}ほか</p>
                         )}
                         {selTops.length > 0 && (
-                            <ul className="jm-spots m-0 mt-2 p-0 list-none" data-testid="home-japan-map-spots">
+                            <ul className="jm-spots m-0 mt-3 p-0 list-none" data-testid="home-japan-map-spots">
                                 {selTops.map((t) => (
                                     <li key={t[0]}>
                                         <Link href={`/spots/${t[0]}`} prefetch={false} className="jm-spot" onClick={rememberMap}>
                                             <span className="min-w-0">
-                                                <span className="block truncate font-semibold text-white" style={{ fontSize: "15px", lineHeight: "20px" }}>{t[1]}</span>
+                                                <span className="block truncate font-serif font-bold text-white" style={{ fontSize: "17px", lineHeight: "24px" }}>{t[1]}</span>
                                                 {t[2] && <span className="block truncate text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>{t[2]}</span>}
                                             </span>
-                                            <span aria-hidden="true" className="text-text-3">›</span>
+                                            <ChevronRightIcon aria-hidden="true" className="shrink-0 text-text-3" style={{ width: 16, height: 16 }} />
                                         </Link>
                                     </li>
                                 ))}
@@ -928,12 +942,12 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
                         )}
                         {selCount > 0 && (
                             <TrackedLink href={ROUTES.SPOT_AREA(sel)} className="jm-open" data-testid="home-japan-map-open" navArea="home_entry" navDest="map_pref" onClick={rememberMap}>
-                                <span>{selName}の観光スポットをすべて見る</span><span aria-hidden="true">›</span>
+                                <span>{selName}の観光スポットをすべて見る</span><ChevronRightIcon aria-hidden="true" className="shrink-0" style={{ width: 16, height: 16 }} />
                             </TrackedLink>
                         )}
                         <div className={`jm-near${selCount === 0 ? " jm-near-keep" : ""}`}>
-                            <p className="m-0 mt-2.5 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>近くの県</p>
-                            <div className="mt-1 flex flex-wrap gap-1.5">
+                            <p className="m-0 mt-5 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>近くの県</p>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
                                 {selNear.map((n) => (
                                     <button key={n} type="button" className="jm-chip" onClick={() => { focusSheetPending.current = true; selectPref(n, true); }}>{NAME.get(n)}</button>
                                 ))}
@@ -944,69 +958,75 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
                 {/* 開閉・拡大の確定を読み上げる（焦点は動かさない）。なぞり中の名前は読まない */}
                 <p className="sr-only" role="status" aria-live="polite" data-testid="home-japan-map-status">{announce}</p>
 
-                <div className="md:col-start-1">
-                    {/* 県の一覧チップ（地図の外・全県・地方ごと）。触れる・焦点を当てると地図の県が強調される */}
-                    <button
-                        type="button"
-                        className="jm-tlink jm-tlink-b"
-                        data-testid="home-japan-map-list-toggle"
-                        aria-expanded={listOpen}
-                        aria-controls={LIST_ID}
-                        onClick={() => setListOpen((o) => !o)}
-                    >
-                        県の一覧から選ぶ <span aria-hidden="true">{listOpen ? "‹" : "›"}</span>
-                    </button>
-                    <div id={LIST_ID} className="jm-list" hidden={!listOpen} data-testid="home-japan-map-list" onMouseLeave={() => { if (hovRef.current && !tracingRef.current) setHov(null); }}>
-                        {REGION_ORDER.map((r) => {
-                            // 2026-12-02: 中部は北陸、甲信越、東海の小見出しに分ける（`/spots`、ホームの文字の一覧、今日の頁と同じ `AreaSubhead`）
-                            const subareas = PREFECTURE_AREAS.find((a) => a.name === r)?.subareas ?? [];
-                            const chips = (slugs: readonly string[]) => (
-                                <div className="flex flex-wrap gap-1.5">
-                                    {slugs.filter((x) => among.has(x)).map((slug) => (
-                                        <button
-                                            key={slug}
-                                            type="button"
-                                            className={`jm-chip jm-pick${sel === slug ? " jm-on" : ""}`}
-                                            data-pick={slug}
-                                            aria-pressed={sel === slug}
-                                            aria-label={`${NAME.get(slug)}、${counts.get(slug) ?? 0}件`}
-                                            onClick={() => { setHov(null); selectPref(slug, true); }}
-                                            onMouseEnter={() => setHov({ k: "pref", slug })}
-                                            onFocus={() => setHov({ k: "pref", slug })}
-                                            onBlur={() => setHov(null)}
-                                        >
-                                            {SHORT(slug)}<span className="jm-pick-n tabular-nums" aria-hidden="true">{counts.get(slug) ?? 0}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            );
-                            const parts = subareas.filter((sub) => sub.slugs.some((x) => among.has(x)));
-                            return (
-                                <div key={r} role="group" aria-label={r} className="jm-list-g">
-                                    <p className="m-0 jm-list-h" aria-hidden="true">{r}</p>
-                                    {subareas.length === 0 ? chips(membersOf(r)) : parts.map((sub, i) => (
-                                        <div key={sub.name} role="group" aria-label={sub.name} data-testid="home-japan-map-subarea">
-                                            <AreaSubhead as="p" hidden first={i === 0}>{sub.name}</AreaSubhead>
-                                            {chips(sub.slugs)}
-                                        </div>
-                                    ))}
-                                </div>
-                            );
-                        })}
-                    </div>
-                    <Link href={`#${SPOT_LIST_ID}`} prefetch={false} className="jm-link" data-testid="home-japan-map-textlink">すべての県を文字で見る ›</Link>
-                    <label className="jm-dens-label flex items-center gap-2 min-h-[44px] text-text-2" style={{ fontSize: "13px" }}>
-                        <input type="checkbox" className="w-5 h-5 m-0" style={{ accentColor: "#b8955a" }} checked={dens} onChange={(e) => setDens(e.target.checked)} />
-                        件数の濃淡を付ける
-                    </label>
-                    {dens && (
-                        <div className="jm-legend flex flex-wrap gap-x-3.5 gap-y-1.5 pb-1.5 text-text-2" style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="home-japan-map-legend">
-                            {legend.map((t, i) => (
-                                <span key={t} className="inline-flex items-center gap-1.5"><i style={{ background: LEGEND_FILL[i] }} />{t}</span>
-                            ))}
-                        </div>
-                    )}
+            </div>
+            <div className="mt-2 @min-[900px]/jmap:flex @min-[900px]/jmap:flex-wrap @min-[900px]/jmap:items-center @min-[900px]/jmap:gap-x-8">
+                {/* 県の一覧チップ（地図の外・全県・地方ごと）。触れる・焦点を当てると地図の県が強調される */}
+                <button
+                    type="button"
+                    className="jm-tlink"
+                    data-testid="home-japan-map-list-toggle"
+                    aria-expanded={listOpen}
+                    aria-controls={LIST_ID}
+                    onClick={() => setListOpen((o) => !o)}
+                >
+                    県の一覧から選ぶ
+                    <ChevronDownIcon aria-hidden="true" className={`shrink-0 transition-transform motion-reduce:transition-none ${listOpen ? "rotate-180" : ""}`} style={{ width: 16, height: 16 }} />
+                </button>
+                {/* 一覧は、せまい置き場ではボタンのすぐ下、広い置き場では3つの並びの下に幅いっぱい */}
+                <div id={LIST_ID} className="jm-list @min-[900px]/jmap:order-last @min-[900px]/jmap:basis-full" hidden={!listOpen} data-testid="home-japan-map-list" onMouseLeave={() => { if (hovRef.current && !tracingRef.current) setHov(null); }}>
+                    {REGION_ORDER.map((r) => {
+                        // 2026-12-02: 中部は北陸、甲信越、東海に分ける（ここは小見出しを左に置く）
+                        const subareas = PREFECTURE_AREAS.find((a) => a.name === r)?.subareas ?? [];
+                        const chips = (slugs: readonly string[]) => (
+                            <div className="flex flex-wrap gap-x-1.5 gap-y-2">
+                                {slugs.filter((x) => among.has(x)).map((slug) => (
+                                    <button
+                                        key={slug}
+                                        type="button"
+                                        className={`jm-chip jm-pick${sel === slug ? " jm-on" : ""}`}
+                                        data-pick={slug}
+                                        aria-pressed={sel === slug}
+                                        aria-label={`${NAME.get(slug)}、${counts.get(slug) ?? 0}か所`}
+                                        onClick={() => { setHov(null); selectPref(slug, true); }}
+                                        onMouseEnter={() => setHov({ k: "pref", slug })}
+                                        onFocus={() => setHov({ k: "pref", slug })}
+                                        onBlur={() => setHov(null)}
+                                    >
+                                        {SHORT(slug)}<span className="jm-pick-n tabular-nums" aria-hidden="true">{counts.get(slug) ?? 0}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        );
+                        const parts = subareas.filter((sub) => sub.slugs.some((x) => among.has(x)));
+                        return (
+                            <div key={r} role="group" aria-label={r} className="jm-list-g">
+                                <p className="m-0 jm-list-h" aria-hidden="true">{r}</p>
+                                {subareas.length === 0 ? chips(membersOf(r)) : (
+                                    <div className="grid gap-3">
+                                        {parts.map((sub) => (
+                                            <div key={sub.name} role="group" aria-label={sub.name} className="flex gap-3" data-testid="home-japan-map-subarea">
+                                                <p className="m-0 w-12 flex-none text-text-3" style={{ fontSize: "12px", lineHeight: "36px" }} aria-hidden="true">{sub.name}</p>
+                                                {chips(sub.slugs)}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
                 </div>
+                <div><Link href={`#${SPOT_LIST_ID}`} prefetch={false} className="jm-link" data-testid="home-japan-map-textlink">すべての県を文字で見る</Link></div>
+                <label className="jm-dens-label flex items-center gap-2 min-h-[44px] text-text-2" style={{ fontSize: "13px" }}>
+                    <input type="checkbox" className="w-5 h-5 m-0" style={{ accentColor: "#b8955a" }} checked={dens} onChange={(e) => setDens(e.target.checked)} />
+                    件数の濃淡を付ける
+                </label>
+                {dens && (
+                    <div className="jm-legend @min-[900px]/jmap:basis-full flex flex-wrap gap-x-3.5 gap-y-1.5 pb-1.5 text-text-2" style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="home-japan-map-legend">
+                        {legend.map((t, i) => (
+                            <span key={t} className="inline-flex items-center gap-1.5"><i style={{ background: LEGEND_FILL[i] }} />{t}</span>
+                        ))}
+                    </div>
+                )}
             </div>
             {/* 指の輪・進み具合の輪・名前の札（画面に固定・`document.body` へ。祖先の transform に影響されない） */}
             {mounted && createPortal(

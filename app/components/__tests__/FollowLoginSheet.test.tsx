@@ -69,30 +69,31 @@ describe("未ログインでフォローを押したときの案内の板", () =
         expect(btn).toHaveAttribute("aria-haspopup", "dialog");
         fireEvent.click(btn);
 
-        const dialog = await screen.findByRole("dialog", { name: "旅人Aさんをフォローするにはログイン" });
+        const dialog = await screen.findByRole("dialog", { name: /^旅人Aさんをフォローするには\s*ログインしてください$/ });
         expect(dialog).toHaveAttribute("aria-modal", "true");
         expect(screen.getByText("@tabibito_a")).toBeInTheDocument();
         expect(screen.getByTestId("avatar")).toBeInTheDocument();
         // 小さなトーストは出さない（以前の形）
         expect(showToast).not.toHaveBeenCalled();
 
-        const primary = screen.getByRole("link", { name: "ログインしてフォロー" });
-        const signup = screen.getByRole("link", { name: "新しく登録" });
+        // 主は新規登録、隣にログイン（ログインの案内のトーストと同じ並び・2026-12-26）
+        const signup = screen.getByRole("link", { name: "新規登録する" });
+        const login = screen.getByRole("link", { name: "ログインする" });
         expect(screen.getByRole("button", { name: "閉じる" })).toBeInTheDocument();
         // 戻り先に今の頁と合言葉を載せる（登録の頁もログインの頁へ同じ next を運ぶ）
-        await waitFor(() => expect(primary.getAttribute("href")).toContain(encodeURIComponent(`/users/${T}?${FOLLOW_AFTER_LOGIN_PARAM}=`)));
-        expect(primary.getAttribute("href")!.startsWith("/login?next=")).toBe(true);
+        await waitFor(() => expect(login.getAttribute("href")).toContain(encodeURIComponent(`/users/${T}?${FOLLOW_AFTER_LOGIN_PARAM}=`)));
+        expect(login.getAttribute("href")!.startsWith("/login?next=")).toBe(true);
         expect(signup.getAttribute("href")!.startsWith("/signup?next=")).toBe(true);
         // 開いたら主の操作にフォーカス
-        await waitFor(() => expect(document.activeElement).toBe(primary));
+        await waitFor(() => expect(document.activeElement).toBe(signup));
     });
 
-    it("名前が無くても板は出る（見出しは「フォローするにはログイン」）", async () => {
+    it("名前が無くても板は出る（見出しは「フォローするにはログインしてください」）", async () => {
         view({ targetName: undefined, targetHandle: undefined });
         const btn = await screen.findByRole("button", { name: "フォローする" });
         await waitFor(() => expect(btn).not.toBeDisabled());
         fireEvent.click(btn);
-        expect(await screen.findByRole("dialog", { name: "フォローするにはログイン" })).toBeInTheDocument();
+        expect(await screen.findByRole("dialog", { name: /^フォローするには\s*ログインしてください$/ })).toBeInTheDocument();
     });
 
     it.each([
@@ -107,18 +108,18 @@ describe("未ログインでフォローを押したときの案内の板", () =
         await screen.findByRole("dialog");
         // 板は `await` のあとで開くので、画面に出てから Esc を受け付けるまでにすき間がある。混んだ機械で、その間に
         // 押して落ちた（2026-12-27）。同じ副作用の並びで主の操作へフォーカスが移るのを待ってから閉じる
-        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "ログインしてフォロー" })));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("follow-login-signup")));
         doClose();
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         expect(sessionStorage.getItem(KEY)).toBeNull();
     });
 
-    it("「ログインしてフォロー」を押した瞬間に、このタブへ印を書く", async () => {
+    it.each(["新規登録する", "ログインする"])("「%s」を押した瞬間に、このタブへ印を書く", async (label) => {
         view();
         const btn = await screen.findByRole("button", { name: "フォローする" });
         await waitFor(() => expect(btn).not.toBeDisabled());
         fireEvent.click(btn);
-        const primary = await screen.findByRole("link", { name: "ログインしてフォロー" });
+        const primary = await screen.findByRole("link", { name: label });
         await waitFor(() => expect(primary.getAttribute("href")).toContain(FOLLOW_AFTER_LOGIN_PARAM));
         expect(sessionStorage.getItem(KEY)).toBeNull();     // 開いただけでは書かない
         fireEvent.click(primary);
@@ -218,10 +219,10 @@ describe("ログインから戻ったら1回だけフォローする", () => {
 describe("ほかのフォローのボタン（写真の詳細など）も同じ板", () => {
     it.each(["outline", "list"] as const)("variant=%s", async (variant) => {
         view({ variant });
-        const btn = await screen.findByRole("button", { name: variant === "outline" ? "フォロー" : "フォローする" });
+        const btn = await screen.findByRole("button", { name: "フォローする" });
         await waitFor(() => expect(btn).not.toBeDisabled());
         fireEvent.click(btn);
-        expect(await screen.findByRole("dialog", { name: "旅人Aさんをフォローするにはログイン" })).toBeInTheDocument();
+        expect(await screen.findByRole("dialog", { name: /^旅人Aさんをフォローするには\s*ログインしてください$/ })).toBeInTheDocument();
         expect(showToast).not.toHaveBeenCalled();
     });
 });

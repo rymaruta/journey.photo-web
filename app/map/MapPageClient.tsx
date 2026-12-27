@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useLocale } from "../i18n/context";
 import { ROUTES } from "../../lib/routes";
+import { EmptyState, ErrorState, RetryButton } from "../components/StateViews";
 import PhotoMap, { photosWithCoords, type MapSelection } from "../components/PhotoMap";
 import MapPhotoSheet from "./MapPhotoSheet";
-import MapControls, { type MapView } from "./MapControls";
+import MapControls, { MapViewSwitch, type MapView } from "./MapControls";
 import MapPhotoList from "./MapPhotoList";
 import { collectionPath, slugify } from "../../lib/utils/collections";
 import {
@@ -20,13 +20,18 @@ import MapSpotSheet from "./MapSpotSheet";
 import MapSpotList from "./MapSpotList";
 import { useSpotSearchIndex } from "../../lib/hooks/useSpotSearchIndex";
 import { searchSpotRows } from "../../lib/utils/spots";
-import { HIT_44 } from "../components/chipStyles";
+import { PAGE_BOX } from "../components/spotListShape";
+import { MAP_HEIGHT, MapListTabs, MapRowBones, num, useMapTop, type ListTab, type MapListTab } from "./mapParts";
+import { MagnifyingGlassIcon, PhotoIcon } from "@heroicons/react/24/outline";
 
 /** 選んでいるものの控えの鍵（同じタブの中だけ・`useReturnState`） */
 const MAP_FILTER_KEY = "photo-map:filter";
 
 /** PC の並び（左に一覧、右に地図）か。Tailwind の `lg:` と同じ幅 */
 const WIDE_QUERY = "(min-width: 1024px)";
+
+/** 断りの字 */
+const NOTE = { fontSize: "12px", lineHeight: "16px" } as const;
 
 /**
  * 撮影地マップ（/map）。位置情報を持つ公開写真を地図に載せる。
@@ -35,17 +40,15 @@ const WIDE_QUERY = "(min-width: 1024px)";
  * おおよその位置（`geoApprox`）。どちらも「街」までしか分からない粒度で、
  * 地名（テキスト）として既に公開している以上の情報は出ない。
  *
- * ## 画面の組み方（最終版モック `06-map.jpg` ＋ owner の指示書 §14）
+ * ## 画面の組み方（板 Map_main）
  *
- * - **1024px 未満**（スマホ）は**モックのとおり**——検索欄 → 絞り込みのチップ
- *   → 地図／リストの切り替え → 地図（またはリスト）→ 押したピンのシート。
- *   見出しは**読み上げにだけ出す**（モックの画面に題は無い。検索欄が先頭）
- * - **1024px 以上**（PC）は**左に検索と一覧・右に地図**。モックを横に
- *   引き伸ばさない。切り替えの必要が無いので「地図／リスト」は出さない
+ * - **1024px 未満**は、題と「地図、一覧」の切り替え → 検索 → 絞り込み → 数 → 地図（または一覧）→ 押したピンのシート
+ * - **1024px 以上**は、左に題、数、検索、絞り込み、一覧、右に地図（送っても留まる）。切り替えは出さない
+ * - 一覧は「観光スポット」と「写真」のタブ。**両方のリンクを HTML に残し、見せる方だけ替える**（検索と読み上げの経路）
  */
 export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) {
     const { locale } = useLocale();
-    const { photos, loaded, failed } = usePhotos();
+    const { photos, loaded, failed, retry } = usePhotos();
     const en = locale === "en";
 
     const geo = useMemo(() => photosWithCoords(photos.filter((p) => p.published !== false)), [photos]);
@@ -57,7 +60,8 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     const [query, setQuery] = useState("");
     const [category, setCategory] = useState("all");
     const [view, setView] = useState<MapView>("map");
-    /** 「このエリアを検索」で決めた範囲。`null` は指定なし */
+    const [tab, setTab] = useState<ListTab>("spots");
+    /** 「この範囲で探す」で決めた範囲。`null` は指定なし */
     const [area, setArea] = useState<MapBounds | null>(null);
     /** 地図がいま見ている所（動き終わるたび・一覧を近い順に並べる） */
     const [viewport, setViewport] = useState<MapViewport | null>(null);
@@ -91,11 +95,12 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
         setArea(saved.area);
         setViewport(saved.viewport);
         setView(saved.view);
+        setTab(saved.tab);
         const wide = typeof window.matchMedia === "function" && window.matchMedia(WIDE_QUERY).matches;
         if (saved.view === "list" && !wide) setMapReady(false);
     }, []);
     useReturnState(MAP_FILTER_KEY, {
-        query, category, view,
+        query, category, view, tab,
         area: located ? null : area,
         viewport: located ? null : viewport,
     } satisfies MapFilterState, restoreFilters);
@@ -207,257 +212,201 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     const locationSlug = currentLocation ? slugify(currentLocation, "location") : "";
     const relatedHref = locationSlug ? collectionPath("location", locationSlug) : "";
 
-    // **押しても一覧へ切り替えない。** 最初は切り替えていたが、実ブラウザで
-    // 触ると地図ごと消えるのが驚きだったうえ、「範囲の指定を解除」は地図の上に
-    // 在るので**押した直後に届かなくなっていた**（Playwright で実測: 押した
-    // あと地図の列が `display: none` になり、解除のボタンが見えない）。
-    // いまは絞るだけ——上の断り（「このエリアの写真 N件」）が出て、
-    // 一覧で見たければ「リスト」を押す
+    // **押しても一覧へ切り替えない**（切り替えると地図ごと消え、範囲を外すボタンにも届かなくなる）。絞るだけにする
     const onSearchArea = useCallback((b: MapBounds | null) => setArea(b), []);
 
-    /**
-     * 地図の列の上端（頁の上からの px）を `--map-top` に出す。スマホの地図の高さは「画面の高さ − これ − 下のタブ」で決める
-     * （Apple のロゴと「リーガル」をタブの裏に入れない）。上に並ぶもの（チップ・断り・数の行）で上端が変わるので、
-     * それらが変わったときと、画面の大きさが変わったときに測り直す
-     */
-    const mapColRef = useRef<HTMLDivElement>(null);
-    useLayoutEffect(() => {
-        const el = mapColRef.current;
-        if (!el) return;
-        const measure = () => {
-            const top = el.getBoundingClientRect().top + window.scrollY;
-            if (Number.isFinite(top) && top > 0) el.style.setProperty("--map-top", `${Math.round(top)}px`);
-        };
-        measure();
-        window.addEventListener("resize", measure);
-        return () => window.removeEventListener("resize", measure);
-    }, [area, categories.length, loaded, approxCount, spots.length, view]);
+    const { headRef, mapColRef } = useMapTop(`${view}${mapReady}`);
 
-    const emptyHint = !loaded && geo.length === 0
-        ? (en ? "Loading photos…" : "写真を読み込み中…")
-        : query || category !== "all" || area
-        ? (en ? "No photos match. Try clearing the search or filters." : "該当する写真がありません。検索や絞り込みを外してみてください。")
-        : undefined;
+    const filtering = !!query.trim() || category !== "all" || !!area;
+    const clearAll = useCallback(() => { setQuery(""); setCategory("all"); setArea(null); }, []);
 
-    // 位置情報のある写真が1枚も無い／まだ届いていないときは、地図も操作も出さない。
-    // **公式スポットがあれば地図は出す**——以前は写真が0枚だと、スポットが1,000件あっても
-    // 地図ごと消えていた（写真の少ない環境・写真の取得に失敗した回）
-    const nothingToShow = geo.length === 0 && spots.length === 0;
+    /** 写真をまだ1度も受け取っていない（「0枚」と言わない） */
+    const photosPending = !loaded && geo.length === 0;
+    const photosFailed = photosPending && failed;
+    const hasSpots = spots.length > 0;
+    // 場所を1つも出せないとき。**写真が0枚でも、観光スポットがあれば地図は出す**
+    const nothing = !hasSpots && geo.length === 0;
+    const activeTab: ListTab = hasSpots ? tab : "photos";
+    const L = en ? "en" : "ja";
+
+    const noPhotosYet = (
+        <EmptyState
+            icon={PhotoIcon}
+            title={en ? "No photos to show on the map yet" : "まだ地図に出せる写真がありません"}
+            message={en
+                ? "Post a photo with location data, or choose its place on the photo edit screen, and it appears here to within about 1 km."
+                : "位置情報の付いた写真を投稿するか、\n写真の編集で「地図に出す位置」を選ぶと、\n約1km単位の位置で地図に載ります。"}
+            action={{ label: en ? "Post a photo" : "写真を投稿する", href: ROUTES.UPLOAD }}
+        />
+    );
+    const noMatch = (title: string, message: string) => (
+        <EmptyState icon={MagnifyingGlassIcon} title={title} message={message} testId="map-no-match"
+                    action={{ label: en ? "Clear all filters" : "条件をすべて外す", onClick: clearAll }} />
+    );
+
+    /** 数の行。絞っているときは「全部の中のいくつ」で言う（絞ったあとの数だけだと、サイト全体の数に読める） */
+    const spotCount = !hasSpots ? "" : shownSpots.length === spots.length
+        ? (en ? `${num(spots.length)} photo spots` : `観光スポット ${num(spots.length)}か所`)
+        : (en ? `${num(shownSpots.length)} of ${num(spots.length)} photo spots` : `観光スポット ${num(spots.length)}か所中 ${num(shownSpots.length)}か所`);
+    const photoCount = photosFailed ? "" : photosPending
+        ? (en ? "loading photos" : "写真を読み込んでいます")
+        : filtered.length === geo.length
+        ? (en ? `${num(geo.length)} photo${geo.length === 1 ? "" : "s"}` : `写真 ${num(geo.length)}枚`)
+        : (en ? `${num(filtered.length)} of ${num(geo.length)} photos` : `写真 ${num(geo.length)}枚中 ${num(filtered.length)}枚`);
+    const approxNote = en
+        ? `Pins are placed to within about 1 km.${approxCount > 0 ? ` ${approxCount} photo${approxCount === 1 ? " is" : "s are"} placed from the place name.` : ""}`
+        : `ピンの位置は、約1km単位のおおよその場所です。${approxCount > 0 ? `写真${approxCount}枚は、地名から決めた場所に置いています。` : ""}`;
+
+    const tabs: MapListTab[] = [
+        { key: "spots", label: en ? "Photo spots" : "観光スポット", count: shownSpots.length },
+        { key: "photos", label: en ? "Photos" : "写真", count: photosPending ? null : filtered.length },
+    ];
+    const h1 = (
+        <h1 className="m-0 font-serif font-bold text-white text-[20px] leading-[26px] max-[359px]:text-[18px] lg:text-[26px] lg:leading-[32px]">{en ? "Map" : "撮影地マップ"}</h1>
+    );
+
+    // 地図にも一覧にも出せる物が無い（写真が読めなかった、位置の分かる写真がまだ無い）。地図は作らない
+    if (nothing && (loaded || failed)) {
+        return (
+            <main className={`${PAGE_BOX} pt-[25px] pb-10 lg:pt-6`}>
+                {h1}
+                {failed && !loaded
+                    ? <ErrorState locale={L} title={en ? "Couldn't load places" : "場所を読み込めませんでした"}
+                                  safe={en ? "Check your connection and try again." : "通信を確かめて、もう一度お試しください。"} onRetry={retry} />
+                    : noPhotosYet}
+            </main>
+        );
+    }
 
     return (
-        <main className="mx-auto w-full max-w-[1400px] px-4 pt-4 pb-28 lg:px-6">
-            {/* **見出しは読み上げにだけ。** モックの画面に題は無く、先頭は検索欄。
-                消してしまうと読み上げの人がこのページが何かを掴めないので残す */}
-            <h1 className="sr-only">{en ? "Map" : "撮影地マップ"}</h1>
-
-            {nothingToShow && !loaded ? (
-                // **まだ届いていないなら「まだ」と言わない。** 手元の断面に座標が
-                // 無いだけで、API の一覧には有ることがある（実測: 4秒の回線で
-                // 「0枚・まだありません」が出たあと 18枚に変わった）
-                // `aria-busy` は「更新中だから待て」の合図。失敗の告知には付けない
-                // （付いたままだと支援技術が読み上げを抑える）
-                <div className="rounded-2xl ring-1 ring-line bg-surface px-6 py-16 text-center text-white/60 text-sm" aria-busy={!failed}>
-                    {failed
-                        ? (en ? "Couldn't load photos. Check your connection and try again." : "写真を読み込めませんでした。通信を確かめて、もう一度お試しください。")
-                        : (en ? "Loading…" : "読み込み中…")}
-                </div>
-            ) : nothingToShow ? (
-                // **0枚は「まだ」と言う。** 位置情報は GPS 付きの写真を上げたとき、
-                // または撮影地名から補ったとき・編集画面で選んだときに付く。
-                // 無い状態を「地図が壊れた」と読ませない
-                <div className="rounded-2xl ring-1 ring-line bg-surface px-6 py-16 text-center text-white/60 text-sm">
-                    <p>{en ? "No photos with location yet." : "位置情報のある写真はまだありません。"}</p>
-                    <p className="mt-2 text-white/60">
-                        {en
-                            ? "Photos uploaded with GPS data, or given a place from the edit screen, appear here (rounded to about 1 km)."
-                            : "GPS 付きの写真をアップロードするか、編集画面の「地図に出す位置」で場所を選ぶと、約1km の粒度でここに載ります。"}
-                    </p>
-                    <Link href={ROUTES.HOME} prefetch={false} className="inline-block mt-6 text-link hover:text-white underline underline-offset-4">
-                        {en ? "Back to home" : "ホームへ"}
-                    </Link>
-                </div>
-            ) : (
-                <div className="lg:flex lg:items-start lg:gap-6">
-                    {/* 左（PC）／上（スマホ）: 検索・チップ・切り替え・一覧 */}
-                    <div className="lg:w-[360px] lg:flex-shrink-0">
+        <main className={`${PAGE_BOX} pb-10 lg:pb-5 lg:pt-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-6 lg:items-start ${view === "map" ? "max-lg:pb-0" : ""}`}>
+            <div className="min-w-0">
+                {/* 題、数、検索、絞り込み。スマホの数の行は絞り込みの下、PC は題のすぐ下（板 Map_main）＝同じ物の並べ替え */}
+                <div ref={headRef} className="flex flex-col">
+                    <div className="flex items-center justify-between gap-3 pt-3 lg:pt-0">
+                        {h1}
+                        <MapViewSwitch view={view} onChange={setView} locale={locale} className="lg:hidden" />
+                    </div>
+                    <div className="mt-3 lg:order-2 lg:mt-4">
                         <MapControls
                             query={query}
                             onQueryChange={setQuery}
                             categories={categories}
                             category={category}
                             onCategoryChange={setCategory}
-                            view={view}
-                            onViewChange={setView}
                             locale={locale}
                         />
-
-                        {/* 範囲を絞っているときの断り＋解除。モックの
-                            「このエリアの写真／12件の写真／×」に当たる */}
-                        {area && (
-                            <div
-                                className="flex items-center justify-between rounded-2xl bg-surface-2/70 ring-1 ring-line text-white"
-                                style={{ marginTop: "12px", padding: "8px 8px 8px 14px", gap: "8px", fontSize: "13px" }}
-                                data-testid="map-area-note"
-                            >
-                                <span>
-                                    {en
-                                        ? `This area: ${filtered.length} photo${filtered.length === 1 ? "" : "s"}${spots.length > 0 ? `, ${shownSpots.length} spot${shownSpots.length === 1 ? "" : "s"}` : ""}`
-                                        : `このエリアの写真 ${filtered.length}件${spots.length > 0 ? `、観光スポット ${shownSpots.length}か所` : ""}`}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setArea(null)}
-                                    // 2026-12-21 判断: 見た目の丸は 32px のまま、押せる所だけ 44（`HIT_44`）
-                                    className={`flex-shrink-0 rounded-full text-white/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${HIT_44}`}
-                                    style={{ minWidth: "32px", minHeight: "32px", touchAction: "manipulation" }}
-                                    aria-label={en ? "Clear this area" : "範囲の指定を解除"}
-                                >
-                                    ×
-                                </button>
-                            </div>
-                        )}
-
-                        {/* 押したピンの中身。**地図の中には描かない**ので、地図の高さに
-                            縛られない。**左の列の DOM に置く**のは PC のため
-                            ——1024px 以上では普通の流れに戻り、一覧の上の板になる
-                            （地図に重ねると右の操作ボタンと「このエリアを検索」を
-                            覆う。実ブラウザで測って分かった）。スマホでは
-                            `position: fixed` なので、DOM のこの位置は効かない */}
-                        {/* 公式スポットのシート。**写真のシートと同じ場所**に出るので、
-                            両方は出さない（押した方を採る＝`onSelect` / `onSelectSpot`）。
-                            部品は分けてある——公式スポットには写真のサムネも撮影日も
-                            説明も無く、1つに詰めると片方では必ず半分が `null` になる */}
-                        {spotSheet && (
-                            <MapSpotSheet spot={spotSheet} onClose={closeSpot} locale={locale} />
-                        )}
-
-                        {sheet && (
-                            <MapPhotoSheet
-                                photos={sheet.photos}
-                                index={sheet.index}
-                                onIndexChange={setIndex}
-                                onClose={closeSheet}
-                                locale={locale}
-                                related={related}
-                                relatedTotal={sameLocation.length}
-                                relatedHref={relatedHref}
-                            />
-                        )}
-
-                        {/* 何枚が残っているか。**「まだ届いていない」ときは
-                            この枝に入らない**ので、ここの 0 は「絞り込みで
-                            消えた 0」だけ（実測: 4秒の回線で「0枚」→「18枚」と
-                            出ていたのを分けた経緯がある）。
-
-                            **絞っているときは分数で出す。** 「位置情報のある写真 5枚」
-                            のまま数だけ絞られた値にすると、**サイト全体で5枚しか
-                            位置情報を持っていない**と読める嘘になる */}
-                        <p className="text-white/60 tabular-nums" style={{ marginTop: "12px", fontSize: "12px" }} data-testid="map-count">
-                            {/* 写真がまだ届いていない（スポットだけで地図を出している）間は「0枚」と言わない */}
-                            {!loaded && geo.length === 0
-                                ? (failed
-                                    ? (en ? "Couldn't load photos." : "写真を読み込めませんでした。")
-                                    : (en ? "Loading photos…" : "写真を読み込み中…"))
-                                : filtered.length === geo.length
-                                ? (en
-                                    ? `${geo.length} photo${geo.length === 1 ? "" : "s"} with location`
-                                    : `位置情報のある写真 ${geo.length}枚`)
-                                : (en
-                                    ? `${filtered.length} of ${geo.length} shown`
-                                    : `${geo.length}枚中 ${filtered.length}枚を表示`)}
-                            {/* **スポットは別の行で数える**（写真の枚数と混ぜない） */}
-                            {spots.length > 0 && (
-                                <span className="block" data-testid="map-spot-count">
-                                    {shownSpots.length === spots.length
-                                        ? (en ? `${spots.length} shooting spots` : `観光スポット ${spots.length}か所`)
-                                        : (en ? `${shownSpots.length} of ${spots.length} spots shown` : `観光スポット ${spots.length}か所中 ${shownSpots.length}か所を表示`)}
-                                </span>
-                            )}
-                        </p>
-                        {/* 位置の出どころの断り。**一覧の上の数の行に置く**（2026-12-02 owner「下の注記が下のタブに隠れない」）。
-                            地図の下に置いていた頃は、スマホでも PC でも下のタブの裏に入っていた（390x844 で注記の上端 771・タブの上端 760、
-                            1280x900 で 812 と 816・Playwright で測った）。**小さい字なので色は薄くしない** */}
-                        <p className="text-white/60" style={{ marginTop: "2px", fontSize: "12px" }} data-testid="map-approx-note">
-                            {en ? "Pins are rounded to about 1 km. " : "ピンの位置は約1km の粒度に丸めています。"}
-                            {approxCount > 0 && (en
-                                ? `${approxCount} pin${approxCount === 1 ? "" : "s"} are approximate (from place names).`
-                                : `${approxCount}枚は地名から引いたおおよその位置です。`)}
-                        </p>
-
-                        {/* 公式撮影スポットの一覧。**タブで写真と分けない**
-                            ——地図は1つで、公式スポットのピンと写真のピンが
-                            同時に立つ。ここは「地図を操作できない人のための
-                            ガイドへの経路」で、`MapPhotoList` と同じ役目。
-                            **絞り込み（語と範囲）に連動する**（2026-09-30 から。
-                            以前は連動せず全件が残っていた）——`filterMapSpots` を見よ */}
-                        {/* **スマホでは「リスト」を押したときだけ**（写真の一覧と同じ）。以前は
-                            地図より前に常に置かれ、全件（1,079件）をスクロールしないと地図に
-                            届かなかった。PC は左の列に常に出す（地図は右にある） */}
-                        <div className={view === "list" ? "" : "hidden lg:block"}>
-                            <MapSpotList
-                                spots={listSpots}
-                                pageKey={shownSpots}
-                                total={spots.length}
-                                searching={spotIndexPending}
-                                locale={locale}
-                            />
-                        </div>
-
-                        {/* 一覧。**PC では常に出す**（切り替えはスマホだけ）。
-
-                            **以前あった `sr-only` の一覧は、これに置き換えた。**
-                            両方置くと同じリンクが2組 DOM に並び、片方だけ直す事故が
-                            起きる。地図を操作できない人（読み上げ・キーボード）の
-                            経路が細るのではないか——を実ブラウザで確かめた
-                            （Chromium・390x844）:
-
-                                ピンの tabindex / role           0 / button
-                                読み上げに出る名前               撮影地（例「フィンランド」）
-                                Tab で最初のピンに届くまで       14回
-                                Enter でシートが開く             開く
-
-                            単独のピンは `circleMarker`（**フォーカスできない**）から
-                            `Marker`（`keyboard: true`）に変えたので、**経路はむしろ
-                            増えている**——地図の上を Tab で回れるようになったうえ、
-                            「リスト」を押せばこの一覧に来られる */}
-                        <div
-                            className={`${view === "list" ? "" : "hidden lg:block"} lg:overflow-y-auto lg:max-h-[calc(100vh-300px)] lg:pr-1`}
-                            style={{ marginTop: "8px" }}
-                        >
-                            <MapPhotoList photos={listPhotos} locale={locale} emptyHint={emptyHint} />
-                        </div>
                     </div>
-
-                    {/* 右（PC）／下（スマホ）: 地図 */}
-                    <div ref={mapColRef} className={`${view === "map" ? "" : "hidden lg:block"} lg:flex-1 lg:min-w-0`} style={{ marginTop: "12px" }}>
-                        {/* **スマホの下限は「画面に見えている高さ」を超えない。** 固定の 320px
-                            だと、横向きの iPhone（高さ 390px）ではヘッダーとタブバーを引いた
-                            見える高さ（約240px）より高くなり、地図の上の1本指はページでなく
-                            地図を動かすので、地図の下へ抜けにくかった */}
-                        {mapReady && <PhotoMap
-                            photos={filtered}
-                            locale={locale}
-                            onSelect={onSelect}
-                            selectedId={current?.id ?? null}
-                            onSearchArea={onSearchArea}
-                            areaActive={!!area}
-                            sheetOpen={!!sheet || !!spotSheet}
-                            spots={pinSpots}
-                            onSelectSpot={onSelectSpot}
-                            selectedSpotSlug={spotSheet?.slug ?? null}
-                            onViewportChange={setViewport}
-                            onLocated={onLocated}
-                            // スマホは「画面の高さ − 地図の上端 − 下のタブ（安全域込み）− 12」（2026-12-02 判断・本番の画面写真）。
-                            // 地図の左下の Apple のロゴと「リーガル」を、下のタブより上に出す（利用の決まり）。56vh の固定では、
-                            // 絞り込みのチップと注記の2行が地図の上に増えた本番の 390x844 で、地図が 320〜793 になりタブ（760〜）の裏に入った。
-                            // 地図の上端は `--map-top`（下の `useLayoutEffect` が測る）。下限は 280px と「見えている高さ（画面 − ヘッダー −
-                            // タブ − 24）」の小さい方——横向きの iPhone（高さ 390px）で、下限が見えている高さを超えて地図の下へ抜けにくく
-                            // ならないように（`iosSafeArea.test.ts` が値で確かめる）
-                            className="h-[max(min(280px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_24px)),calc(100dvh_-_var(--map-top,320px)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_12px))] lg:h-[calc(100vh-200px)] lg:min-h-[480px]"
-                        />}
+                    {view === "list" && !filtering && (
+                        <p className="m-0 mt-2 text-text-2 lg:hidden" style={NOTE} data-testid="map-approx-note">{approxNote}</p>
+                    )}
+                    <div className={`mt-2 lg:order-1 lg:mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-text-2 text-[12px] leading-[16px] lg:text-[13px] lg:leading-[18px] ${
+                        // 一覧ではタブが数を言う。絞っているときと写真が読めないときだけ、スマホの一覧でも出す
+                        view === "list" && !filtering && !photosFailed ? "max-lg:hidden" : ""}`}>
+                        <p className="m-0 tabular-nums" data-testid="map-count" role="status">
+                            {nothing
+                                ? (en ? "Loading places" : "場所を読み込んでいます")
+                                : [spotCount, photoCount].filter(Boolean).join(en ? ", " : "、")}
+                            {photosFailed && <span className="block">{en ? "Couldn't load photos" : "写真を読み込めませんでした"}</span>}
+                        </p>
+                        {photosFailed
+                            ? <RetryButton onRetry={retry} locale={L} inline testId="map-photos-retry" />
+                            : view === "map" && !nothing && !filtering && <span className="text-text-3 lg:hidden">{en ? "Within about 1 km" : "位置は約1km単位"}</span>}
                     </div>
+                    {area && (
+                        <div className="mt-3 lg:order-3 flex items-center justify-between gap-3 min-h-[44px] rounded-xl bg-surface-2 pl-3.5 pr-1.5 ring-1 ring-inset ring-line text-white"
+                             style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="map-area-note">
+                            <span>{en ? "Showing only this area" : "この範囲だけを表示しています"}</span>
+                            <button type="button" onClick={() => setArea(null)}
+                                    className="flex-none min-h-[44px] px-2 font-semibold text-accent hover:text-accent-strong rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                    style={{ touchAction: "manipulation" }} data-testid="map-area-clear">
+                                {en ? "Clear area" : "範囲を外す"}
+                            </button>
+                        </div>
+                    )}
                 </div>
-            )}
+
+                {/* 押したピンの中身。スマホは画面の下に固定（`map-sheet`）、PC は検索と一覧の間の札。
+                    **左の列の DOM に置く**（地図に重ねると、地図の操作のボタンを覆う）。写真と観光スポットを同時には出さない */}
+                {spotSheet && <MapSpotSheet spot={spotSheet} onClose={closeSpot} locale={locale} />}
+                {sheet && (
+                    <MapPhotoSheet
+                        photos={sheet.photos}
+                        index={sheet.index}
+                        onIndexChange={setIndex}
+                        onClose={closeSheet}
+                        locale={locale}
+                        related={related}
+                        relatedTotal={sameLocation.length}
+                        relatedHref={relatedHref}
+                    />
+                )}
+
+                {/* 一覧。スマホでは「一覧」を選んだときだけ見せる（リンクは HTML に残す）。中だけで送る箱にはしない */}
+                <div className={`mt-1.5 lg:mt-4 ${view === "list" ? "" : "hidden lg:block"}`} data-testid="map-lists">
+                    {hasSpots && (
+                        <MapListTabs tabs={tabs} active={activeTab} onChange={setTab} label={en ? "Which list" : "一覧の種類"} />
+                    )}
+                    {hasSpots && (
+                        <section id="map-panel-spots" role="tabpanel" aria-labelledby="map-tab-spots" hidden={activeTab !== "spots"}>
+                            <h2 className="sr-only">{en ? "Photo spots" : "観光スポット"}</h2>
+                            {listSpots.length > 0 ? (
+                                <MapSpotList spots={listSpots} pageKey={shownSpots} locale={locale} />
+                            ) : spotIndexPending ? (
+                                <div role="status" data-testid="map-spot-searching">
+                                    <p className="m-0 py-3 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{en ? "Searching photo spots" : "観光スポットを探しています"}</p>
+                                    <MapRowBones n={3} />
+                                </div>
+                            ) : noMatch(
+                                en ? "No photo spots match" : "条件に合う観光スポットがありません",
+                                en ? "Clearing the search or the area\nmakes them easier to find." : "検索の言葉か範囲を外すと、\n見つかりやすくなります。",
+                            )}
+                        </section>
+                    )}
+                    <section id="map-panel-photos" {...(hasSpots ? { role: "tabpanel", "aria-labelledby": "map-tab-photos" } : {})} hidden={activeTab !== "photos"}>
+                        <h2 className="sr-only">{en ? "Photos" : "写真"}</h2>
+                        {photosFailed
+                            ? <ErrorState locale={L} title={en ? "Couldn't load photos" : "写真を読み込めませんでした"}
+                                          safe={en ? "The photos haven't been removed." : "写真が消えたわけではありません。"} onRetry={retry} />
+                            : photosPending
+                            ? <div role="status" data-testid="map-photos-loading"><span className="sr-only">{en ? "Loading photos" : "写真を読み込んでいます"}</span><MapRowBones n={3} /></div>
+                            : listPhotos.length > 0
+                            ? <MapPhotoList photos={listPhotos} locale={locale} />
+                            : filtering && geo.length > 0
+                            ? noMatch(
+                                en ? "No photos match" : "条件に合う写真がありません",
+                                en ? "Clearing the search, category or area\nmakes them easier to find." : "検索の言葉、カテゴリ、範囲を外すと、\n見つかりやすくなります。",
+                            )
+                            : noPhotosYet}
+                    </section>
+                </div>
+            </div>
+
+            <div ref={mapColRef} className={`mt-3 lg:mt-0 lg:sticky lg:top-[calc(var(--header-h)_+_24px)] min-w-0 ${view === "map" ? "" : "hidden lg:block"}`}>
+                {nothing ? (
+                    // 場所が届く前は、出来上がりと同じ大きさの枠だけ（地図は、出す物が分かってから作る）
+                    <div className={`photo-map-frame flex items-center justify-center bg-surface-2 text-text-2 -mx-4 sm:-mx-6 lg:mx-0 lg:rounded-2xl ${MAP_HEIGHT}`}
+                         style={{ fontSize: "13px" }} aria-busy="true">{en ? "Loading the map" : "地図を読み込んでいます"}</div>
+                ) : mapReady && (
+                    <PhotoMap
+                        photos={filtered}
+                        locale={locale}
+                        onSelect={onSelect}
+                        selectedId={current?.id ?? null}
+                        onSearchArea={onSearchArea}
+                        areaActive={!!area}
+                        sheetOpen={!!sheet || !!spotSheet}
+                        spots={pinSpots}
+                        onSelectSpot={onSelectSpot}
+                        selectedSpotSlug={spotSheet?.slug ?? null}
+                        onViewportChange={setViewport}
+                        onLocated={onLocated}
+                        bleed
+                        className={MAP_HEIGHT}
+                    />
+                )}
+                <p className="hidden lg:block m-0 mt-3 text-text-3" style={NOTE} data-testid="map-approx-note-wide">{approxNote}</p>
+            </div>
         </main>
     );
 }

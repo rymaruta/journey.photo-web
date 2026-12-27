@@ -77,7 +77,7 @@ describe("アップロード: キーボードで写真を選べる", () => {
 
     it("ファイル入力を display:none にしない（フォーカスできなくなる）", async () => {
         const { container } = render(<UploadPage />);
-        await screen.findByRole("checkbox");   // 描画が終わるまで待つ
+        await screen.findByRole("switch");   // 描画が終わるまで待つ
 
         const inputs = fileInputs(container);
         expect(inputs.length).toBeGreaterThan(0);
@@ -95,7 +95,7 @@ describe("アップロード: キーボードで写真を選べる", () => {
 
     it("どのファイル入力もラベルと結ばれている（押す手段がある）", async () => {
         const { container } = render(<UploadPage />);
-        await screen.findByRole("checkbox");
+        await screen.findByRole("switch");
 
         for (const el of fileInputs(container)) {
             const byFor = el.id ? container.querySelector(`label[for="${el.id}"]`) : null;
@@ -107,7 +107,7 @@ describe("アップロード: キーボードで写真を選べる", () => {
     // 見えない入力にフォーカスが移ったとき、どこにいるか分かるようにする
     it("入力を包むラベルが focus-within で見た目を変える", async () => {
         const { container } = render(<UploadPage />);
-        await screen.findByRole("checkbox");
+        await screen.findByRole("switch");
 
         for (const el of fileInputs(container)) {
             // **祖先**に付いていること。`querySelector` で子孫を探していた頃は、
@@ -137,19 +137,19 @@ describe("アップロード: サーバーの上限を入力にも入れる", ()
 
     it("カテゴリは maxLength=100", async () => {
         await withOnePhoto();
-        const el = await screen.findByPlaceholderText(/カテゴリ/);
+        const el = await screen.findByLabelText(/^カテゴリ（/);
         expect(el.getAttribute("maxlength")).toBe("100");
     });
 
     it("タイトルは maxLength=200", async () => {
         await withOnePhoto();
-        const el = await screen.findByPlaceholderText(/タイトル/);
+        const el = await screen.findByLabelText(/枚目のタイトル/);
         expect(el.getAttribute("maxlength")).toBe("200");
     });
 
     it("タグには maxLength を入れない（上限はタグ1つあたりなので）", async () => {
         await withOnePhoto();
-        const el = await screen.findByPlaceholderText(/タグ/);
+        const el = await screen.findByLabelText(/^タグ（/);
         expect(el.getAttribute("maxlength")).toBeNull();
     });
 });

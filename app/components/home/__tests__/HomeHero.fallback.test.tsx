@@ -101,8 +101,8 @@ describe("トップの大きな写真が読めないとき", () => {
         fireEvent.error(second().querySelector("img")!);
         const links = screen.getAllByTestId("home-hero-photo");
         expect(links.map((l) => l.getAttribute("data-kind"))).toEqual(["user", "spot"]);
-        expect(links.map((l) => l.getAttribute("data-hero-i"))).toEqual(["0", "1"]);
-        expect(screen.getAllByTestId("home-hero-caption").map((c) => c.getAttribute("data-hero-i"))).toEqual(["0", "1"]);
+        expect(links.map((l) => l.closest("figure")!.getAttribute("data-hero-i"))).toEqual(["0", "1"]);
+        expect(screen.getAllByTestId("home-hero-caption").map((c) => c.closest("figure")!.getAttribute("data-hero-i"))).toEqual(["0", "1"]);
     });
 });
 

@@ -4,8 +4,9 @@ import React from "react";
 import { tagKey } from "@/lib/utils/collections";
 import { categoryChipMap } from "@/lib/utils/categoryMap";
 import FilterBar from "./components/FilterBar";
+import ChipRow from "./components/ChipRow";
 import DiscoverSections from "./search/DiscoverSections";
-import SpotSearchResults from "./search/SpotSearchResults";
+import SpotSearchResults, { SPOT_RESULTS_ID } from "./search/SpotSearchResults";
 import { useSpotSearchIndex } from "../lib/hooks/useSpotSearchIndex";
 import { searchSpotRows } from "../lib/utils/spots";
 import FeaturedSections from "./components/FeaturedSections";
@@ -22,17 +23,20 @@ import { firstPostPhotoIds } from "@/lib/utils/homeFeed";
 import { usePhotos } from "../lib/hooks/usePhotos";
 import { useToast } from "../lib/hooks/useToast";
 import { useAuth } from "./auth/context";
-import { EmptyState } from "./components/StateViews";
+import { ChevronRightIcon, MagnifyingGlassIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import { EmptyState, ErrorState } from "./components/StateViews";
 import { QuizCard } from "./components/QuizCard";
 import type { HomeSeasonal } from "../lib/data/spotTopics";
 import type { HomePlaceCard } from "../lib/data/homePlaceTiles";
 import type { HomeHeroData, HomeStats, HomeFirstSeats } from "../lib/data/homeHero";
 import type { HeroSetting } from "@/lib/utils/homeHeroPhoto";
 import { useMySaves } from "../lib/hooks/useMySaves";
+import { PAGE_BOX } from "./components/spotListShape";
 import GuestHome from "./components/home/GuestHome";
 import MemberHome, { MemberHomeSkeleton, type HomeTabKey } from "./components/home/MemberHome";
 import { HIDE_WHEN_SIGNED_IN_ATTR, SHOW_WHEN_SIGNED_IN_ATTR, clearSignedInHint, markSignedInHintReady } from "../lib/utils/signedInHint";
-import OfflineBand from "./components/home/OfflineBand";
+import SectionHead from "./components/SectionHead";
+import OfflineBand from "./components/OfflineBand";
 import Link from "next/link";
 import { ROUTES } from "../lib/routes";
 import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "./components/chipStyles";
@@ -89,6 +93,10 @@ type Props = {
   firstSeats?: HomeFirstSeats | null;
 };
 
+/** 文の下の字のボタン（板 `.txt`） */
+const TEXT_ACTION = "mt-1 inline-flex items-center min-h-[44px] min-w-[44px] font-semibold rounded text-accent hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+const TEXT_ACTION_STYLE = { fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" } as const;
+
 const NO_CARDS: readonly HomePlaceCard[] = [];
 
 export default function GalleryPageClient({ surface = "home", seasonalSpots = null, entryMap = null, placeCards = NO_CARDS, hero = null, heroSetting, stats = null, builtAt = 0, firstSeats = null }: Props) {
@@ -136,13 +144,11 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   useSearchTracking(filters.query, scopedPhotos.length);
   /**
    * 上の観光スポットの節に当たりがあるか、まだ索引を読んでいるか（2026-12-21・最高の案「新しい案」8・ひゃんさん「まかせる」）。
-   * 「銀山温泉」のように写真の無い語では、観光スポットが見つかっても下に大きな「条件に一致する写真がありません」と
-   * 「フィルターをリセット」が出ていた。リセットは語も消すので、押すと見つかった観光スポットまで消えた。
-   * 読み込みの間に「一致する写真がありません」だけが見え、あとから上に節が差し込まれて画面が跳ねてもいた。
-   * 索引は節（`SpotSearchResults`）と同じ控え（`loadSpotSearchIndex`）を使う＝取りに行くのは1回
+   * 索引は1か所で取り、節（`SpotSearchResults`）にも同じ答えを渡す（「もう一度読み込む」のあとに、上と下で言うことが割れない）
    */
   const spotQuery = surface !== "home" && (searchScope === "all" || searchScope === "places") ? filters.query.trim() : "";
-  const { rows: spotRows, pending: spotsPending } = useSpotSearchIndex(spotQuery);
+  const spotIndex = useSpotSearchIndex(spotQuery);
+  const spotRows = spotIndex.rows;
   const spotHitCount = React.useMemo(
     () => (spotQuery && spotRows ? searchSpotRows(spotRows, spotQuery).length : 0), [spotRows, spotQuery]);
   // 語のほかに絞っているもの（カテゴリ・タグ・対象・フォロー中）。あれば「絞り込みを外す」（語は残す）
@@ -225,6 +231,9 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   const [shortParam, setShortParam] = React.useState<string | null>(null);
   // 一度開いて閉じた写真を、同じ ?photo= のまま開き直さないための記録
   const dismissedRef = React.useRef<string | null>(null);
+  // この `?photo=` はもう開いた、の記録。下の効果は一覧や URL が変わるたびにも走るので、これが無いと
+  // **「次の写真」へ送った直後に最初の写真へ戻る**（前後のボタンも矢印キーも効かない・2026-12-27）
+  const openedRef = React.useRef<string | null>(null);
   // 「見つかりません」を同じ写真について2回言わないための記録。
   // 上の dismissedRef とは**別物**（あちらは開くのを止めるゲート）
   const notFoundRef = React.useRef<string | null>(null);
@@ -238,6 +247,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     // （通知からその写真を2回開こうとすると2回目が無反応になっていた）。
     if (!photoParam) {
       dismissedRef.current = null;
+      openedRef.current = null;
       notFoundRef.current = null;
       // **URL から ?photo= が消えたら閉じる。**
       //
@@ -260,7 +270,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
       if (prevPhotoParam) close();
       return;
     }
-    if (photoParam === dismissedRef.current) return;
+    if (photoParam === dismissedRef.current || photoParam === openedRef.current) return;
 
     // **預けるのは「開けなかった」と決まってから。**
     // 試す前に預けると、開いたあとで同じ効果がもう一度走ったときに
@@ -299,7 +309,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
       setPendingPhoto(photoParam);
       return;
     }
-    if (openById(photoParam)) { dismissedRef.current = null; return; }
+    if (openById(photoParam)) { dismissedRef.current = null; openedRef.current = photoParam; return; }
 
     // **開けなかったことを伝える。**
     //
@@ -333,7 +343,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
         setFilters({ category: "all", selectedTags: [], query: "", scope: "all" });
         showToast(locale === "en"
           ? "Cleared the filters to open this photo."
-          : "絞り込みを解除して、この写真を開きました。", "info");
+          : "絞り込みを外して、この写真を開きました。", "info");
       }
       return;
     }
@@ -502,16 +512,12 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   /**
    * ログインの前のホームの PC の右の柱の下（場所の札と季節の観光スポットの後ろ）に置く、カテゴリ・撮影地・機材・タグの入口。
    *
-   * **同じものを二度作らない**——「さがす」の発見の節（`DiscoverSections`）を柱の形で出すだけ。
-   * 2026-12-02（札 journey.photo-ios#796）: 案の柱には無いが残した。**トップから集約ページ（`/tag/*`・索引の頁）へ渡す
+   * **同じものを二度作らない**——「さがす」の発見の節（`DiscoverSections`）と同じ数え方と行き先を使う（`DiscoverRail`）。
+   * 2026-12-02（札 journey.photo-ios#796）: **トップから集約ページ（`/tag/*`・索引の頁）へ渡す
    * リンクはここだけ**（`lib/server/sitemap.ts`・`collectionIndexPath` の注記）で、ホームのリンクの数を減らさない（検索の入口）。
    * **架空の数字は出さない**（owner の指示書）。出るのはカテゴリ・撮影地・機材と、その実際の枚数だけ
    */
-  const discoverRail = (
-    <nav aria-label={locale === "en" ? "Browse photos" : "写真を探す"}>
-      <DiscoverRail photos={PHOTOS} locale={locale} categoryDisplayMap={categoryDisplayMap} />
-    </nav>
-  );
+  const discoverRail = <DiscoverRail photos={PHOTOS} locale={locale} categoryDisplayMap={categoryDisplayMap} />;
 
   const renderSubtitle = (sub?: string | string[]) => {
     if (!sub) return null;
@@ -547,15 +553,6 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     ? (labels.search?.heading ?? (locale === "en" ? "Find photos" : "写真を探す"))
     : (labels.site?.title ?? "Gallery");
 
-  /**
-   * **PC は両方 6xl に広げる**（指示書 4・11・17「スマホ画面をそのまま横に
-   * 引き伸ばさない」／owner 2026-09-22「1280px 幅で左右に大きな余白が
-   * 残る問題を解消する。ただし無理に画面幅いっぱいへ引き伸ばさない」）。
-   *
-   * **上限は 6xl**——写真ページ（`lg:max-w-6xl`）・集約ページと同じ箱。
-   * 7xl にするとヘッダー（`max-w-5xl`）とロゴの左端が片側128px ずれる。
-   * 狭い画面（< 1024px）は今までどおり `max-w-5xl`。
-   */
   const loc = locale === "en" ? "en" : "ja";
   /** ホームをログインしている人の形で描くか（確かめ中と静的 HTML はログインの前の形＝検索から来た人に出す形） */
   const member = surface === "home" && !authLoading && isAuthenticated && !!userId;
@@ -565,10 +562,10 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
    * （上のバーとストーリーの輪が頭。案の模型どおり）。文言は変えない（一言だけ 2026-12-02 に「何ができるか」へ）
    */
   const headingBlock = (
-    <div className={member ? "sr-only" : isSearch ? "sm:mb-4" : ""}>
-      {/* 探すは明朝 32（アプリ v2 の探すの題・板 Search の h1）。トップは 26（画面の題・Title 1）、パソコンは 30 */}
+    <div className={member ? "sr-only" : ""}>
+      {/* 探すは明朝 32、PC は 40（2026-12-26 の板 Search）。トップは 26、パソコンは 30 */}
       <h1 id="site-title" className={isSearch
-          ? "font-serif font-bold m-0 mb-3 sm:mb-0 text-[32px] leading-[1.25]" /* 束 1: iOS の探すの題（`JPFont.photoTitle` 32） */
+          ? "font-serif font-bold m-0 text-[32px] leading-[38px] lg:text-[40px] lg:leading-[48px]"
           : "font-serif font-bold m-0 text-[26px] leading-[1.25] sm:text-3xl"}>
         {heading}
       </h1>
@@ -576,40 +573,80 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     </div>
   );
   /**
-   * **ログインの前のホームに季節の写真があるとき**の見出し（写真の上に重ねる・デザインの板 頁27 の 27b）。
+   * **ログインの前のホームに大きな写真があるとき**の見出し（2026-12-26 の板 Home。写真には重ねず、写真の横と下に置く）。
    * h1 の文は同じ（サイト名と h1 は owner が決める）で、小さく眉の位置に置く。大きく見せるのは一言（`site.tagline`・`<p>`）
    */
   const tagline = labels.site?.tagline ?? [];
   const subtitleText = Array.isArray(labels.site?.subtitle) ? labels.site!.subtitle.join(" ") : (labels.site?.subtitle ?? "");
+  // スマホでは最初の読点で折る（1行に入りきらず、「探せます。」だけが次の行に残るのを防ぐ）
+  const subtitleCut = subtitleText.indexOf("、") + 1;
   const heroHeading = (
     <div data-testid="home-hero-heading">
-      <h1 id="site-title" className="font-serif font-bold m-0 text-white/85 text-[13px] leading-[1.4] tracking-[0.1em]">
+      <h1 id="site-title" className="m-0 eyebrow text-accent">
         {heading}
       </h1>
       {tagline.length > 0 && (
-        <p className="font-serif font-bold m-0 mt-2 text-white text-[30px] leading-[1.3] sm:text-[40px] lg:text-[46px]" data-testid="home-tagline">
+        <p className="font-serif font-bold m-0 mt-2 lg:mt-3 text-white text-[32px] leading-[38px] lg:text-[40px] lg:leading-[48px]" data-testid="home-tagline">
           {tagline.map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{line}</React.Fragment>)}
         </p>
       )}
       {subtitleText && (
-        <p id="site-subtitle" className="m-0 mt-2 text-white/85 text-sm leading-normal [word-break:auto-phrase]">{subtitleText}</p>
+        <p id="site-subtitle" className="m-0 mt-2 lg:mt-4 text-text-2 text-[15px] leading-[22px]">
+          {subtitleCut > 0 ? <>{subtitleText.slice(0, subtitleCut)}<br className="sm:hidden" />{subtitleText.slice(subtitleCut)}</> : subtitleText}
+        </p>
       )}
     </div>
   );
   /** 一覧が取れなかったときの帯（下には前に見た写真をそのまま出す・空のときは各面の「もう一度」） */
   const offlineBand = photosFailed && !photosLoaded && PHOTOS.length > 0
-    ? <OfflineBand locale={loc} onRetry={retryPhotos} />
+    ? <OfflineBand testId={isSearch ? "search-offline" : "home-offline"} className={isSearch ? "-mt-3 mb-4 lg:-mt-8 lg:mb-8" : "mt-4 mb-4 lg:mb-0"} what={loc === "en" ? "photos" : "写真を"} locale={loc} onRetry={retryPhotos} />
     : null;
 
+  /** 語は残し、対象、カテゴリ、タグだけを戻す。`scope` も戻す（URL から来た `?scope=following` を、探すではここでしか外せない） */
+  const clearNarrowing = () => { setSearchScope("all"); setFilters({ category: "all", selectedTags: [], scope: "all" }); };
+  const clearAll = () => { setSearchScope("all"); setFilters({ category: "all", selectedTags: [], query: "", sort: "new", scope: "all" }); };
+  /** 上の観光スポットの区画へ送り、見出しへ焦点を渡す（読み上げとキーボードもそこから続く） */
+  const showSpotResults = () => {
+    const h = document.getElementById(SPOT_RESULTS_ID);
+    if (!h) return;
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+    h.scrollIntoView({ block: "center", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const hasQuery = filters.query.trim() !== "";
+  const spotsShown = !!spotQuery && (spotHitCount > 0 || spotIndex.failed || spotIndex.pending);
+  /** 写真の区画ごと、空か失敗の形に替えるか（観光スポットの側に何か出ているときは、区画を残して文で言う） */
+  const photosEmptyNow = isSearch && scopedPhotos.length === 0 && (PHOTOS.length === 0 || !spotsShown);
+  const STATE_TIGHT = "!px-2 !pt-10 !pb-2";
+  const en = loc === "en";
+  const emptyPhotos = !photosEmptyNow ? null : PHOTOS.length === 0 ? (
+    photosFailed && !photosLoaded ? (
+      // 読めなかったのに「まだありません」と言わない
+      <ErrorState title={en ? "Couldn't load photos" : "写真を読み込めませんでした"} safe={en ? "Photo spot pages you've opened before are still available." : "観光スポットのページは、前に開いた分を見られます。"}
+                  onRetry={retryPhotos} locale={loc} headingLevel={2} className={STATE_TIGHT} testId="gallery-error" />
+    ) : (
+      <EmptyState icon={PhotoIcon} title={en ? "No photos yet" : "まだ写真がありません"} headingLevel={2}
+                  message={en ? "Photos will appear here once they're posted.\nYou can look for photo spots right now." : "写真が投稿されると、ここに並びます。\n観光スポットは、今すぐ探せます。"}
+                  action={{ label: en ? "Find photo spots" : "観光スポットを探す", href: ROUTES.SPOTS }} className={STATE_TIGHT} testId="gallery-empty" />
+    )
+  ) : (
+    // 押すと何が外れるかを、ボタンの字で言い分ける
+    <EmptyState icon={MagnifyingGlassIcon} title={en ? "No matching photos" : "条件に合う写真がありません"} headingLevel={2}
+                message={hasQuery && narrowedBeyondQuery ? (en ? "Try a shorter word or clear some filters." : "言葉を短くするか、絞り込みを外すと、\n見つかることがあります。")
+                  : hasQuery ? (en ? "Try a shorter word." : "言葉を短くすると、見つかることがあります。")
+                  : (en ? "Try clearing the filters." : "絞り込みを外すと、見つかることがあります。")}
+                action={hasQuery && narrowedBeyondQuery ? { label: en ? "Clear search and filters" : "言葉と絞り込みを外す", onClick: clearAll }
+                  : hasQuery ? { label: en ? "Clear search" : "検索を消す", onClick: () => setFilters({ query: "" }) }
+                  : { label: en ? "Clear filters" : "絞り込みを外す", onClick: clearNarrowing }}
+                className={STATE_TIGHT} testId="gallery-no-match" />
+  );
+
   /**
-   * **PC は 6xl に広げる**（指示書 4・11・17「スマホ画面をそのまま横に引き伸ばさない」／owner 2026-09-22
-   * 「1280px 幅で左右に大きな余白が残る問題を解消する。ただし無理に画面幅いっぱいへ引き伸ばさない」）。
-   * **上限は 6xl**——写真ページ（`lg:max-w-6xl`）・集約ページと同じ箱。狭い画面（< 1024px）は `max-w-5xl`。
+   * **幅は 1184（中 1120）**（2026-12-26 の板）。観光スポットの頁と同じ箱（`PAGE_BOX`）なので、頁を移っても左端がずれない。
+   * ログインの前のホームは、大きな写真を画面の上端から始めるので上の余白を持たない
    */
   return (
-    <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg mx-auto w-full max-w-5xl lg:max-w-6xl">
-      {surface !== "home" ? headingBlock : null}
-
+    <main className={`${PAGE_BOX} min-h-screen text-white bg-bg ${surface === "home" ? "" : "pt-6 lg:pt-12 pb-10 lg:pb-16"}`}>
       {/* **ホーム**（2026-12-02 札 journey.photo-ios#796・owner「ホームの案いいね！」）。ログインの前とあとで役目を分ける:
           前は写真と「場所から探す」を最初の画面に（`GuestHome`）、あとはフォロー中の新着と投稿・メッセージ・行きたい場所を近くに（`MemberHome`）。
           `?photo=` の扱い（下）と写真の一覧・絞り込みの状態はどちらも同じものを見る */}
@@ -622,7 +659,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
         <div {...(authLoading ? { [HIDE_WHEN_SIGNED_IN_ATTR]: "" } : {})}>
         <GuestHome locale={loc} heading={hero ? heroHeading : headingBlock} hero={hero} heroSetting={heroSetting} stats={stats} builtAt={builtAt} firstSeats={firstSeats} photos={filteredPhotos} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                    placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
-                   discover={discoverRail} checking={authLoading} />
+                   discover={discoverRail} />
         </div>
         </>
       ) : surface === "home" ? (
@@ -632,43 +669,39 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
                       recommended={filteredPhotos} allPhotos={PHOTOS} firstSeats={firstSeats} loaded={photosLoaded} failed={photosFailed} onRetry={retryPhotos}
                       placeCards={placeCards} seasonal={seasonalSpots} map={entryMap} firstPostIds={firstPostIds} offlineBand={offlineBand}
                       featured={hasFeatured && !narrowedNow && filters.scope === "featured" ? (
-                        <FeaturedSections photos={PHOTOS} categoryNames={labels.category?.names ?? {}} locale={locale}
-                                          categoryDisplayMap={categoryDisplayMap} onOpenPhoto={openById} />
+                        <FeaturedSections photos={PHOTOS} categoryNames={labels.category?.names ?? {}} locale={locale} />
                       ) : null} />
         </>
       ) : (
       /**
-       * **「さがす」は電話と同じ 1 列の順**（2026-10-31 束 1 S1・S2・S9・W7・iOS の `SearchView`）:
+       * **「探す」**（2026-12-26 の板 Search）。
        *
-       *     検索欄 → 対象のチップ（すべて・写真・人・タグ・撮影地）
-       *     ［何も探していない間］発見の面（撮影地・おすすめ・色・機材）
-       *     ［探している間］カテゴリ・タグのチップ → 撮影スポットの結果
-       *     結果の見出し（件数・右に並べ替え）→ 写真の札（縦 3:4・2 列〜）
+       *     見出し → 検索欄 → 対象のチップ（すべて、写真、人、タグ、撮影地）
+       *     ［探している間］カテゴリとタグの段 → 観光スポットの結果
+       *     ［何も探していない間］今日の一問、撮影地、季節、色、機材
+       *     写真（眉、見出し、枚数、右に並べ替え）→ 札
        *
-       * 以前は ≥1024px で左に絞り込みの柱を置いた 2 カラムで、カテゴリのチップが検索欄より上、
-       * タグのチップがいつも出ていた。PC も同じ順を中央に（容器 72rem）——節の中の札が横に増えるだけ
+       * PC は見出しの右に検索欄とチップを置く。言葉を打つ前と後で、対象のチップの場所は変わらない
        */
       <div data-testid="search-surface">
+      {offlineBand}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-12 lg:items-start">
+      {headingBlock}
       <FilterBar
         categories={categories}
         tags={tags}
         values={filters}
         onChange={setFilters}
-        className="mb-6"
         locale={locale}
         categoryDisplayMap={categoryDisplayMap}
         tagCounts={tagCounts}
-        layout="search"
-        // カテゴリは「人」以外で出す（iOS の `SearchView`: `showsPhotos`）。「人」は頁へのリンクなので選ばれた状態にならない。
-        // 2026-10-31 束 1 の確かめの直し: 以前は「タグ」「撮影地」でカテゴリのチップを消し、選んだカテゴリが
-        // 見えないまま効いていた（外す手立てが無かった）
+        // カテゴリは対象が何でも出す（「タグ」「撮影地」で消すと、選んだカテゴリが見えないまま効く）
         showCategories={!searchDiscovering}
-        // タグは「撮影地」では出さない（iOS の `showsTagChips`）。撮影地へ切り替えるときに選んだタグを外す（下の onClick）
+        // タグは「撮影地」では出さない。撮影地へ切り替えるときに選んだタグを外す（下の onClick）
         showTags={!searchDiscovering && searchScope !== "places"}
         scopeRow={
-          // 対象のチップ（iOS の `SearchScope`・C5 の形）。「人」は人を探す頁へ（Web は別の頁で同じことができる）
-          <div role="group" aria-label={locale === "en" ? "Search in" : "探す対象"}
-               className="flex gap-1.5 -mx-1 px-1 py-[5px] -my-[5px] overflow-x-auto no-scrollbar" data-testid="search-scope">
+          // 「人」は人を探す頁へ（別の頁へ移ると分かるように「›」を付ける）
+          <ChipRow id="search-row-scope" label={loc === "en" ? "Search in" : "対象"} labelOnlyWide testId="search-scope">
             {SEARCH_SCOPES.map((sc) => {
               const label = locale === "en" ? sc.en : sc.ja;
               const cls = `${CHIP_HIT} inline-flex items-center justify-center rounded-full text-[13px] transition-colors flex-shrink-0`;
@@ -677,8 +710,9 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
                 const q = filters.query.trim();
                 return (
                   <Link key={sc.key} href={q ? `${ROUTES.USER_SEARCH}?q=${encodeURIComponent(q)}` : ROUTES.USER_SEARCH} prefetch={false}
-                        className={`${cls} ${CHIP_OFF}`} style={{ ...CHIP_SIZE, touchAction: "manipulation" }} data-scope="people">
+                        className={`${cls} gap-1.5 ${CHIP_OFF}`} style={{ ...CHIP_SIZE, touchAction: "manipulation" }} data-scope="people">
                     {label}
+                    <ChevronRightIcon aria-hidden="true" style={{ width: 14, height: 14 }} />
                   </Link>
                 );
               }
@@ -695,86 +729,64 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
                 </button>
               );
             })}
-          </div>
+          </ChipRow>
         }
       />
+      </div>
+      {!searchDiscovering && <div aria-hidden="true" className="max-lg:hidden mt-6 border-b border-line" />}
 
-      {/* **撮影スポットの結果**（語を打ったときだけ・当たりが無ければ何も出さない・対象が「すべて」「撮影地」のとき）。
-          写真の結果とは別の節で、件数も混ぜない。写真が0枚でも撮影地ガイドへ案内する（2026-09-30 のレビュー） */}
-      {(searchScope === "all" || searchScope === "places") && <SpotSearchResults query={filters.query} locale={locale} />}
-
-      {/* 発見の面（何も探していない間だけ・iOS の `isDiscovering`）。**絞り込みに連動させない**——「いま何があるか」を出す面 */}
-      {/* 今日の一問（2026-11-12・デザインの案 第10章: ホームの上の札は最大3枚・一問は「さがす」の先頭へ。iOS と同じ）。
-          何も探していない間だけ（発見の面と同じ） */}
-      {searchDiscovering && (
-        <div className="mb-4" data-testid="search-quiz-row">
-          <QuizCard locale={locale === "en" ? "en" : "ja"} />
-        </div>
-      )}
-      {searchDiscovering && (
-        <DiscoverSections photos={PHOTOS} locale={locale} categoryDisplayMap={categoryDisplayMap} onOpenPhoto={openById} />
+      {(searchScope === "all" || searchScope === "places") && (
+        <SpotSearchResults query={filters.query} locale={locale} index={spotIndex} hasPhotos={scopedPhotos.length > 0} />
       )}
 
-      <>
-        {/* 結果の見出し: 件数（13・text-2・等幅の数字）と、右に並べ替え（`FilterBar` が `#search-sort-slot` へ描く） */}
-        <div className="flex items-center justify-between gap-3 mb-2" data-testid="search-results-head">
-          <p className="m-0 text-text-2 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }}>
-            {/* 語で探しているときは「写真」と名乗る——上に撮影スポットの節が出るので、「結果: 0件」だとスポットまで0件に読める */}
-            {filters.query.trim()
-              ? (locale === "en" ? `Photos: ${scopedPhotos.length}` : `写真: ${scopedPhotos.length} 件`)
-              : locale === "en"
-                ? `${labels.gallery?.resultsCount ?? "Results"}: ${scopedPhotos.length}`
-                : `${labels.gallery?.resultsCount ?? "結果"}: ${scopedPhotos.length} 件`}
-          </p>
-          <div id="search-sort-slot" className="relative min-h-[44px] flex items-center" />
-        </div>
+      {/* 何も探していない間だけ。**絞り込みに連動させない**（「いま何があるか」を出す面） */}
+      {searchDiscovering && (
+        <DiscoverSections photos={PHOTOS} locale={locale} categoryDisplayMap={categoryDisplayMap} onOpenPhoto={openById}
+                          quiz={<QuizCard locale={loc} />} />
+      )}
 
-        {scopedPhotos.length === 0 && PHOTOS.length === 0 ? (
-          // **絞り込んでいないのに「該当」と言わない。**（写真が1枚も無い環境）
-          <EmptyState className="py-16" message={locale === "en" ? "No photos yet." : "まだ写真がありません。"} testId="gallery-empty" />
-        ) : scopedPhotos.length === 0 && PHOTOS.length > 0 && spotQuery && spotsPending ? (
-          // 観光スポットの索引を読んでいる間は「0件」と言わない（あとから上に節が出て跳ねない）
-          null
-        ) : scopedPhotos.length === 0 && PHOTOS.length > 0 && spotHitCount > 0 ? (
-          // 観光スポットは見つかった: 大きな空の札は出さず、1行で次の一手を言う。語は消さない
-          <div className="py-4" data-testid="gallery-no-photo-spot-hit">
-            <p className="m-0 text-text-2" style={{ fontSize: "14px", lineHeight: "22px" }}>
-              {locale === "en"
-                ? `No photos of "${filters.query.trim()}" yet. The spot pages above have sample shots and the best seasons.`
-                : `「${filters.query.trim()}」の写真は、まだ投稿がありません。上の観光スポットの頁で作例と見頃を見られます。`}
-            </p>
-            {narrowedBeyondQuery && (
-              <button type="button"
-                      onClick={() => { setSearchScope("all"); setFilters({ category: "all", selectedTags: [], scope: "all" }); }}
-                      className="mt-2 rounded-full px-4 text-white/80 ring-1 ring-line hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      style={{ minHeight: "44px", fontSize: "13px", touchAction: "manipulation" }}>
-                {locale === "en" ? "Clear filters" : "絞り込みを外す"}
-              </button>
-            )}
-          </div>
-        ) : scopedPhotos.length === 0 && PHOTOS.length > 0 ? (
-          <EmptyState
-            className="py-16"
-            message={locale === "en" ? "No photos match the current filters." : "条件に一致する写真がありません。"}
-            // `scope` も戻す。「さがす」にはタブが無いので、URL から来た `?scope=following`（一覧が空になる）をここでしか外せない
-            action={{
-              label: locale === "en" ? "Reset filters" : "フィルターをリセット",
-              onClick: () => { setSearchScope("all"); setFilters({ category: "all", selectedTags: [], query: "", sort: "new", scope: "all" }); },
-            }}
-            testId="gallery-no-match"
-          />
-        ) : (
-          <GalleryGrid
-            sizes={GRID_SIZES_SEARCH}
-            columnsClassName={GRID_COLUMNS_SEARCH}
-            photos={scopedPhotos}
-            locale={locale}
-            categoryDisplayMap={categoryDisplayMap}
-            onOpenPhoto={openById}
-            searchTiles
-          />
-        )}
-      </>
+      {photosEmptyNow ? emptyPhotos : (
+        <section aria-labelledby="search-photos" className={searchDiscovering ? "mt-10 lg:mt-16" : spotsShown ? `${spotHitCount > 0 && scopedPhotos.length > 0 ? "mt-10" : "mt-6"} lg:mt-16` : "mt-5 lg:mt-12"}>
+          {/* 0枚のときは数と並べ替えを出さない。並べ替えの置き場は残す（`FilterBar` が `#search-sort-slot` へ描く） */}
+          <SectionHead id="search-photos" testId="search-results-head" className="mb-3" eyebrow={loc === "en" ? "Photos" : "写真"} title={loc === "en" ? "Everyone's photos" : "みんなの写真"}
+                       count={scopedPhotos.length === 0 ? undefined : loc === "en" ? `${scopedPhotos.length} photo${scopedPhotos.length === 1 ? "" : "s"}` : `${scopedPhotos.length}枚`}
+                       action={<div id="search-sort-slot" className={`relative flex-none items-center min-h-[44px] ${scopedPhotos.length === 0 ? "hidden" : "flex"}`} />} />
+          {scopedPhotos.length > 0 ? (
+            <GalleryGrid
+              sizes={GRID_SIZES_SEARCH}
+              columnsClassName={GRID_COLUMNS_SEARCH}
+              photos={scopedPhotos}
+              locale={locale}
+              categoryDisplayMap={categoryDisplayMap}
+              onOpenPhoto={openById}
+              // 何も探していない間は写真がずっと下なので、先に読まない
+              priorityCount={searchDiscovering ? 0 : 4}
+              searchTiles
+            />
+          ) : !spotIndex.pending && (
+            // 写真は0枚で、観光スポットは当たったか、読めなかった。大きな空の札は出さず、文と次の一手を1つだけ。語は消さない
+            <div className="pt-2" data-testid="gallery-no-photo-spot-hit">
+              <p className="m-0" style={{ fontSize: "15px", lineHeight: "22px" }}>
+                {loc === "en" ? `No photos of "${filters.query.trim()}" yet.` : `「${filters.query.trim()}」の写真は、まだ投稿がありません。`}
+              </p>
+              {spotHitCount > 0 && (
+                <p className="m-0 mt-1 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                  {loc === "en" ? "The spot pages above have photos and the best seasons." : "上の観光スポットのページで、写真と見頃を見られます。"}
+                </p>
+              )}
+              {narrowedBeyondQuery ? (
+                <button type="button" onClick={clearNarrowing} className={TEXT_ACTION} style={TEXT_ACTION_STYLE}>
+                  {loc === "en" ? "Clear filters" : "絞り込みを外す"}
+                </button>
+              ) : spotHitCount > 0 && (
+                <button type="button" onClick={showSpotResults} className={TEXT_ACTION} style={TEXT_ACTION_STYLE}>
+                  {loc === "en" ? "See the photo spots above" : "上の観光スポットを見る"}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
       </div>
       )}
 

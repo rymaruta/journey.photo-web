@@ -42,14 +42,14 @@ beforeEach(() => {
     window.history.replaceState(null, "", "/spots/ginzan-onsen");
 });
 
-describe("光の時刻: 月別の表（2026-12-02 から「光の時刻」の節の中）", () => {
+describe("光の時刻: 月別の表（「日の出と日の入りの時刻」の節の中）", () => {
     it("12か月の行・日本時間・天気や影は含まないと書く", () => {
         view(lightCalendar(SPOT.coords, undefined));
         const section = screen.getByTestId("spot-light");
         // 「撮影の光」という別の節は無い（その日の時刻と同じ節にまとめた）
-        expect(screen.getByRole("heading", { name: "おすすめの時間" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "日の出と日の入りの時刻" })).toBeTruthy();
         expect(screen.queryByRole("heading", { name: "撮影の光" })).toBeNull();
-        expect(screen.getAllByRole("heading", { name: "おすすめの時間" })).toHaveLength(1);
+        expect(screen.getAllByRole("heading", { name: "日の出と日の入りの時刻" })).toHaveLength(1);
         expect(section.querySelector("[data-testid='spot-today-light']")).toBeTruthy();
         const rows = section.querySelectorAll("tbody tr");
         expect(rows).toHaveLength(12);
@@ -84,7 +84,7 @@ describe("光の時刻: 月別の表（2026-12-02 から「光の時刻」の節
 
 /**
  * **光の時刻**（その日の段・`lib/utils/spotLight.ts`）。アプリの撮影スポットの画面と同じ段・同じ文。
- * 台帳の朝・夕の文はこの節へ移り、撮影ガイドの「時間帯」には日中・夜だけが残る
+ * 台帳の時間帯の文は、朝から夜の順で撮影ガイドの「時間帯」に全部まとまる（この節は時刻だけ・2026-12-26）
  */
 describe("光の時刻", () => {
     const GUIDED: Spot = {
@@ -101,25 +101,27 @@ describe("光の時刻", () => {
         </ToastProvider>,
     );
 
-    it("朝・夕の段（ブルー → 日の出＋方角 → ゴールデン、夕は逆順）と注記", () => {
+    it("朝と夕の札（日の出と方角を大きく、その下にブルーアワーとゴールデンアワーを来る順に）と注記", () => {
         viewSpot(GUIDED);
         const section = screen.getByTestId("spot-today-light");
-        expect(screen.getByRole("heading", { name: "おすすめの時間" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "日の出と日の入りの時刻" })).toBeTruthy();
         const blocks = section.querySelectorAll("[data-testid=spot-today-light-block]");
         expect(blocks).toHaveLength(2);
-        const labels = (b: Element) => [...b.querySelectorAll("[data-testid=spot-today-light-row] dt")].map((d) => d.textContent);
-        expect(labels(blocks[0])).toEqual(["ブルーアワー", "日の出", "ゴールデンアワー"]);
-        expect(labels(blocks[1])).toEqual(["ゴールデンアワー", "日の入り", "ブルーアワー"]);
+        const labels = (b: Element) => [...b.querySelectorAll("[data-testid=spot-today-light-row] dt")].map((d) => d.firstChild!.textContent);
+        expect(labels(blocks[0])).toEqual(["日の出", "ブルーアワー", "ゴールデンアワー"]);
+        expect(labels(blocks[1])).toEqual(["日の入り", "ゴールデンアワー", "ブルーアワー"]);
         expect(blocks[0].textContent).toMatch(/東\S* \d+°/);
         expect(screen.getByTestId("spot-today-light-date").textContent).toContain("　今日");
-        expect(section.textContent).toContain("時刻は日本時間。");
-        expect(section.textContent).toContain("ゴールデンアワーは太陽の高さが 6° から −4°");
-        // 台帳の文: 朝は朝の段、日没後は夕の段、夜は撮影ガイドに残る
-        expect(blocks[0].textContent).toContain("朝霧の川");
-        expect(blocks[1].textContent).toContain("日没後の残照");
-        expect(section.textContent).not.toContain("ガス灯の夜景");
-        expect(screen.getByRole("heading", { name: "撮影ガイド" }).closest("section")!.textContent).toContain("ガス灯の夜景");
-        expect(screen.getByRole("heading", { name: "撮影ガイド" }).closest("section")!.textContent).not.toContain("朝霧の川");
+        const note = screen.getByTestId("spot-light").textContent;
+        expect(note).toContain("時刻は日本時間で");
+        expect(note).toContain("ゴールデンアワーは太陽の高さが 6° から −4°");
+        // 台帳の文は撮影ガイドの「時間帯」に、1日の順で1回ずつ
+        expect(section.textContent).not.toContain("朝霧の川");
+        const times = screen.getByTestId("spot-guide-times").textContent!;
+        const at = ["朝霧の川", "日没後の残照", "ガス灯の夜景"].map((t) => times.indexOf(t));
+        expect(at.every((i) => i >= 0)).toBe(true);
+        expect([...at].sort((a, b) => a - b)).toEqual(at);
+        for (const t of ["朝霧の川", "日没後の残照", "ガス灯の夜景"]) expect(screen.getAllByText(t)).toHaveLength(1);
     });
 
     it("前後の日へ送れる・今日に戻せる", () => {

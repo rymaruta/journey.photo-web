@@ -45,7 +45,7 @@ export type HighlightDetail = {
  */
 export function highlightRejection(s: Story, isJa: boolean): string | null {
     if (s.archive !== true) {
-        return isJa ? "「アーカイブに自動保存」が入っていない投稿は入れられません"
+        return isJa ? "「アーカイブに残す」が入っていない投稿は入れられません"
             : "Only stories saved to your archive can be added";
     }
     return null;

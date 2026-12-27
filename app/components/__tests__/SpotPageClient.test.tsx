@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render as rtlRender, screen, fireEvent, within, act } from "@testing-library/react";
 import { resetPhotoZoomState } from "@/lib/utils/photoZoom";
-import { ToastProvider } from "../../../lib/hooks/useToast";
+import { ToastProvider, useToast } from "../../../lib/hooks/useToast";
 
 /**
  * 撮影スポット詳細の画面。
@@ -78,6 +78,7 @@ vi.mock("../Thumb", () => ({
 const lastOpenResult = vi.hoisted(() => ({ value: undefined as boolean | undefined }));
 
 import SpotPageClient from "../SpotPageClient";
+import { SPOT_PAIR_SIZES, SPOT_STRIP_SIZES } from "../gridSizes";
 
 /**
  * **`ToastProvider` の中で描く。** 保存ボタンが `useToast` を使うため。
@@ -96,7 +97,6 @@ const base = {
     summary: null,
     heading: "パリの写真",
     description: "パリで撮影した旅の写真3枚を掲載。",
-    breadcrumb: "撮影地: パリ",
     photos: [{ id: "p1" }, { id: "p2" }] as never,
     nearbyPhotos: [] as never,
     facts: { photoCount: 2, photographerCount: 1, period: null, cameras: [], tags: [] },
@@ -162,9 +162,9 @@ describe("観光スポット詳細", () => {
     it("概要・写真・地図の中身が、切り替えなしで全部出る", () => {
         const { container } = render(<SpotPageClient {...base} coords={{ lat: 48.86, lng: 2.34, approx: true }} />);
         expect(container.textContent).toContain(base.description);          // 概要
-        expect(container.textContent).toContain("撮影時期");                 // 統計
-        expect(screen.getByTestId("spot-photo-strip")).toBeTruthy();         // 写真（iOS と同じ横の帯・束 2）
-        expect(screen.getByRole("link", { name: "地図で見る" })).toBeTruthy();   // 地図（iOS の行動の札・束 2）
+        expect(screen.getByTestId("spot-facts").textContent).toContain("2枚");   // 数
+        expect(screen.getByTestId("spot-photo-strip")).toBeTruthy();         // 写真
+        expect(screen.getByRole("link", { name: "地図で見る" })).toBeTruthy();   // 地図
     });
 
     // **タブという仕掛けごと持たない。** 残っていると「隠す入れ物」が
@@ -175,16 +175,17 @@ describe("観光スポット詳細", () => {
         expect(screen.queryByRole("tablist")).toBeNull();
     });
 
-    // **無い情報を作らない。** 0 や推測で埋めず「—」と書く
-    it("撮影時期が無ければ「—」（勝手に埋めない）", () => {
-        render(<SpotPageClient {...base} />);
-        const term = screen.getByText("撮影時期");
-        expect(term.parentElement!.textContent).toContain("—");
+    // **無い情報を作らない。** 値の無い項目は「—」も出さず、項目ごと置かない（2026-12-26 の板）
+    it("撮影時期が無ければ、項目ごと出さない（勝手に埋めない）", () => {
+        const { container } = render(<SpotPageClient {...base} />);
+        expect(container.textContent).not.toContain("撮影時期");
+        expect(container.textContent).not.toContain("—");
+        expect(screen.getByTestId("spot-facts").querySelectorAll("dt")).toHaveLength(2);
     });
 
-    it("撮影時期があれば範囲で出す", () => {
+    it("撮影時期があれば、年と月で範囲を出す", () => {
         render(<SpotPageClient {...base} facts={{ ...base.facts, period: { from: "2023-05-01", to: "2024-10-12" } }} />);
-        expect(screen.getByText("撮影時期").parentElement!.textContent).toMatch(/2023.*〜.*2024/);
+        expect(screen.getByTestId("spot-facts").querySelector("div:last-child dd")!.textContent).toBe("2023年5月〜2024年10月");
     });
 
     /**
@@ -239,14 +240,13 @@ describe("観光スポット詳細", () => {
 describe("地図タブ", () => {
     it("座標が無ければ「位置がまだ無い」と言い切る（空の地図を出さない）", () => {
         render(<SpotPageClient {...base} />);
-        expect(screen.getByText(/地図に出せる位置がまだありません/)).toBeTruthy();
+        expect(screen.getByText("この撮影地は、まだ地図に出せる位置がありません。")).toBeTruthy();
     });
 
     // **`geoApprox` を正確な GPS と区別する**（`sanitizeCoords` の丸めの断りも出す）
     it("推定の位置なら、そう断る", () => {
         const { container } = render(<SpotPageClient {...base} coords={{ lat: 48.86, lng: 2.34, approx: true }} />);
-        expect(container.textContent).toContain("約1km");
-        expect(container.textContent).toContain("地名から引いたおおよその位置");
+        expect(container.textContent).toContain("地名から引いた、おおよその位置です。");
     });
 
     it("正確な位置なら「地名から引いた」とは書かない", () => {
@@ -256,7 +256,7 @@ describe("地図タブ", () => {
     });
 });
 
-// 2026-10-31 束 2: 呼び名を「近くの撮影地」に（写真から導く場所＝撮影地）。札は iOS の `nearbyCard` を横に流す
+// 2026-10-31 束 2: 呼び名を「近くの撮影地」に（写真から導く場所＝撮影地）。スマホは札を横に流し、PC は行
 describe("近くの撮影地", () => {
     const nearby = [
         { label: "ヴェルサイユ", count: 2, path: "/location/v", km: 17.3, approx: true, cover: null },
@@ -296,29 +296,58 @@ describe("近くの撮影地", () => {
  * owner の「デザインだけ完成して操作できない画面は作らない」に反する。
  */
 describe("観光スポット詳細: ヘッダーと代表画像", () => {
-    it("戻るは `/` へのリンク（`router.back()` を使わない＝サイトの外へ出さない）", () => {
+    it("パンくずは「ホーム › 撮影地の一覧」（`router.back()` を使わない＝サイトの外へ出さない）", () => {
         render(<SpotPageClient {...base} />);
-        const back = screen.getByRole("link", { name: "ホームへ" });
-        expect(back.getAttribute("href")).toBe("/");
+        const nav = screen.getByRole("navigation");
+        expect(within(nav).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]))
+            .toEqual([["ホーム", "/"], ["撮影地の一覧", "/location"]]);
+    });
+
+    it("写真の上に、字もボタンも載せない", () => {
+        render(<SpotPageClient {...base} />);
+        const box = screen.getByTestId("spot-carousel");
+        expect(box.textContent).toBe("");
+        expect(box.querySelector("button")).toBeNull();
     });
 
     it("共有は canonical を渡す（`window.location` から組み立てない）", async () => {
-        render(<SpotPageClient {...base} />);
-        fireEvent.click(screen.getByRole("button", { name: "共有" }));
-        await screen.findByRole("link", { name: "ホームへ" });
-        expect(shareMocks.shareUrl).toHaveBeenCalledWith(
-            "https://journey-photo.com/location/パリ", "パリの写真", base.description, "spot",
-        );
+        vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { share: vi.fn() }));
+        try {
+            render(<SpotPageClient {...base} />);
+            fireEvent.click(screen.getByRole("button", { name: "共有する" }));
+            const sheet = screen.getByRole("dialog", { name: "この撮影地を共有する" });
+            fireEvent.click(within(sheet).getByRole("button", { name: "共有する" }));
+            await act(async () => {});
+            expect(shareMocks.shareUrl).toHaveBeenCalledWith(
+                "https://journey-photo.com/location/パリ", "パリの写真", base.description, "spot",
+            );
+            expect(screen.queryByRole("dialog")).toBeNull();
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
-    // **場所には「相手」が居ない。** 通報・ブロック・非表示は人や投稿への
-    // 操作なので、押しても何も起きない項目を並べない
-    it("⋯ に出るのは共有の3つだけ（通報・ブロックは出さない）", () => {
+    // **場所には「相手」が居ない。** 通報・ブロックは人や投稿への操作なので並べない。
+    // 端末の共有の窓が無い環境（この試験の環境）では、いちばん上の「共有する」の行を出さない
+    it("共有のシートに出るのは、コピーと X と LINE だけ", () => {
         render(<SpotPageClient {...base} />);
-        fireEvent.click(screen.getByRole("button", { name: "その他" }));
-        const items = screen.getAllByRole("menuitem").map((el) => el.textContent);
-        expect(items).toEqual(["リンクをコピー", "Xで共有", "LINEで共有"]);
-        expect(items.some((t) => (t ?? "").includes("通報"))).toBe(false);
+        fireEvent.click(screen.getByRole("button", { name: "共有する" }));
+        const rows = screen.getByRole("dialog").querySelectorAll("li button");
+        expect([...rows].map((b) => b.textContent)).toEqual([
+            "リンクをコピーする", "X で共有する（別のサイトを開きます）", "LINE で共有する（別のサイトを開きます）"]);
+        fireEvent.click(rows[1]);
+        expect(shareMocks.shareToTwitter).toHaveBeenCalledWith("https://journey-photo.com/location/パリ", "パリの写真", "spot");
+    });
+
+    it("リンクをコピーできなかったら、そう言って次の一手を添える", async () => {
+        shareMocks.copyToClipboard.mockResolvedValueOnce(false);
+        const seen = vi.fn();
+        const Spy = () => { const { toasts } = useToast(); seen(toasts.map((t) => [t.message, t.detail])); return null; };
+        rtlRender(<ToastProvider><Spy /><SpotPageClient {...base} /></ToastProvider>);
+        fireEvent.click(screen.getByRole("button", { name: "共有する" }));
+        fireEvent.click(screen.getByRole("button", { name: "リンクをコピーする" }));
+        await act(async () => {});
+        expect(seen).toHaveBeenLastCalledWith([["リンクをコピーできませんでした", "もう一度お試しください。"]]);
     });
 
     it("代表画像は1枚目で、押すとその写真へ行ける", () => {
@@ -331,23 +360,74 @@ describe("観光スポット詳細: ヘッダーと代表画像", () => {
     // 飾りになる（モック②は「枚数と現在の表示位置」と書いている）
     it("次の写真を押すと 1/2 → 2/2 になり、行き先も入れ替わる", () => {
         render(<SpotPageClient {...base} />);
-        expect(screen.getByText("1/2")).toBeTruthy();
+        expect(screen.getByText("1 / 2")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "次の写真" }));
-        expect(screen.getByText("2/2")).toBeTruthy();
+        expect(screen.getByText("2 / 2")).toBeTruthy();
         expect(screen.getByRole("link", { name: "この写真を開く" }).getAttribute("href")).toContain("p2");
     });
 
     it("端では折り返す（前の写真で最後の1枚へ）", () => {
         render(<SpotPageClient {...base} />);
         fireEvent.click(screen.getByRole("button", { name: "前の写真" }));
-        expect(screen.getByText("2/2")).toBeTruthy();
+        expect(screen.getByText("2 / 2")).toBeTruthy();
     });
 
     it("1枚しか無ければ「1/1」も前/次も出さない", () => {
         render(<SpotPageClient {...base} photos={[{ id: "only" }] as never} />);
         expect(screen.getByRole("link", { name: "この写真を開く" })).toBeTruthy();
-        expect(screen.queryByText("1/1")).toBeNull();
+        expect(screen.queryByText("1 / 1")).toBeNull();
         expect(screen.queryByRole("button", { name: "次の写真" })).toBeNull();
+    });
+
+    it("左右のキーでも送れて、送るたびに何枚目かを読む", () => {
+        render(<SpotPageClient {...base} />);
+        const hero = screen.getByRole("link", { name: "この写真を開く" });
+        fireEvent.keyDown(hero, { key: "ArrowRight" });
+        expect(screen.getByText("2枚中 2枚目").getAttribute("aria-live")).toBe("polite");
+        fireEvent.keyDown(screen.getByTestId("spot-carousel"), { key: "ArrowLeft" });
+        expect(screen.getByText("2枚中 1枚目")).toBeTruthy();
+    });
+
+    it("写真に焦点を置いたまま送ると、焦点も次の写真へ移る（続けて矢印で送れる）", () => {
+        render(<SpotPageClient {...base} photos={["a", "b", "c", "d", "e", "f"].map((id) => ({ id })) as never} />);
+        screen.getByRole("link", { name: "この写真を開く" }).focus();
+        for (let i = 2; i <= 6; i++) {
+            fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+            expect(screen.getByText(`6枚中 ${i}枚目`)).toBeTruthy();
+            expect(document.activeElement?.closest("li")?.getAttribute("aria-hidden")).toBe("false");
+        }
+    });
+
+    it("前後のボタンで送ったときは、焦点を写真へ奪わない", () => {
+        render(<SpotPageClient {...base} />);
+        const next = screen.getByRole("button", { name: "次の写真" });
+        next.focus();
+        fireEvent.click(next);
+        expect(document.activeElement).toBe(next);
+    });
+
+    it("PC の共有の小さい窓は、焦点が外へ出たら閉じる", () => {
+        vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(min-width: 64rem)", addEventListener() {}, removeEventListener() {} }));
+        try {
+            render(<SpotPageClient {...base} />);
+            fireEvent.click(screen.getByRole("button", { name: "共有する" }));
+            const pop = screen.getByTestId("share-popover");
+            const rows = pop.querySelectorAll<HTMLElement>("[data-share-row]");
+            act(() => rows[1].focus());
+            expect(screen.queryByTestId("share-popover")).not.toBeNull();
+            act(() => screen.getByRole("link", { name: "この写真を開く" }).focus());
+            expect(screen.queryByTestId("share-popover")).toBeNull();
+        } finally { vi.unstubAllGlobals(); }
+    });
+
+    it("写真の下に、題（押すとその場で拡大）と投稿者を出す", async () => {
+        render(<SpotPageClient {...base} photos={[{ id: "p1", title: "朝の凱旋門", displayName: "みなと" }] as never} />);
+        const cap = screen.getByTestId("spot-carousel-caption");
+        expect(cap.textContent).toBe("朝の凱旋門写真: みなと");
+        const link = within(cap).getByRole("link", { name: "朝の凱旋門" });
+        expect(link.getAttribute("href")).toContain("p1");
+        fireEvent.click(link);
+        expect((await screen.findByTestId("modal")).getAttribute("data-current")).toBe("p1");
     });
 
     it("写真が無ければ代表画像の枠ごと出さない", () => {
@@ -553,8 +633,7 @@ describe("観光スポット詳細: ヒーローと格子", () => {
         expect(imgs).toHaveLength(2);
         for (const img of imgs) {
             expect(img.getAttribute("data-priority")).toBe("false");
-            // iOS と同じ幅 118 の1枚
-            expect(img.getAttribute("data-sizes")).toBe("118px");
+            expect(img.getAttribute("data-sizes")).toBe(SPOT_PAIR_SIZES);
         }
     });
 
@@ -577,92 +656,76 @@ describe("観光スポット詳細: ヒーローと格子", () => {
     });
 });
 
-/**
- * ── iOS の `SpotDetailView` にそろえた形（2026-10-31 束 2 L1〜L7）─────
- * どれも直しを戻すと落ちる
- */
-describe("撮影地の頁: iOS の形", () => {
-    it("L1 戻る・共有・⋯ は代表写真の上のガラスの丸（見出しの下に別の行を作らない）", () => {
-        render(<SpotPageClient {...base} />);
-        const row = screen.getByTestId("spot-top-row");
-        expect(row.closest("section")).not.toBeNull();   // 代表写真の節の中
-        expect(row.className).toContain("absolute");
-        const back = screen.getByRole("link", { name: "ホームへ" });
-        expect(back.className).toContain("w-[44px]");
-        expect(back.className).toContain("bg-black/55");
-    });
+/** 2026-12-26 の板（Collections_location）の形。どれも直しを戻すと落ちる */
+describe("撮影地の頁の形", () => {
+    const area = (label: string) => ({ label, count: 5, path: `/location/${label}` });
 
-    it("L1 写真の無い撮影地は見出しの下の素の行のまま", () => {
-        render(<SpotPageClient {...base} photos={[] as never} />);
-        expect(screen.getByTestId("spot-top-row").className).not.toContain("absolute");
-    });
-
-    it("L2 代表写真は 4:3、数の札は右下（右上は操作の丸）", () => {
-        render(<SpotPageClient {...base} />);
-        const box = screen.getByRole("link", { name: "この写真を開く" }).firstElementChild as HTMLElement;
-        expect(box.style.paddingTop).toBe("75%");
-        const count = screen.getByTestId("spot-hero-count");
-        expect(count.className).toContain("bottom-3");
-        expect(count.className).toContain("bg-black/55");
-    });
-
-    it("L3 題は明朝 32、所在地は 15 を「・」で区切る", () => {
-        render(<SpotPageClient {...base} broader={[{ label: "フランス", count: 5, path: "/location/f" }, { label: "ヨーロッパ", count: 9, path: "/location/e" }]} />);
+    it("題の文はそのまま、先頭の地域だけ小さい行に分けて広い撮影地へのリンクにする", () => {
+        render(<SpotPageClient {...base} name="山口県 長門市 元乃隅神社" heading="山口県 長門市 元乃隅神社の写真"
+            broader={[area("山口県"), area("山口県 長門市"), area("日本")]} />);
         const h1 = screen.getByRole("heading", { level: 1 });
-        expect(h1.className).toContain("font-serif");
-        expect(h1.style.fontSize).toBe("32px");
+        expect(h1.textContent).toBe("山口県 長門市 元乃隅神社の写真");
+        expect(within(h1).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]))
+            .toEqual([["山口県", "/location/山口県"], ["長門市", "/location/山口県 長門市"]]);
+        // 題に出てこない広い撮影地だけ、題の下のピンの行に出す
         const line = screen.getByTestId("spot-place-line");
-        expect(line.style.fontSize).toBe("15px");
-        // 広い撮影地は「・」で区切らず、リンクを並べる（2026-12-02）
-        expect(line.textContent).toContain("フランスヨーロッパ");
+        expect(within(line).getAllByRole("link").map((a) => a.textContent)).toEqual(["日本"]);
         expect(line.textContent).not.toMatch(/[・·]/);
     });
 
-    it("L4 行動の札は「行きたい・シェア・地図で見る」の3枚（高さ 44・観光スポットの頁と同じ札・2026-12-02）", () => {
+    it("広い撮影地の頁が無い地域は、リンクにせず字だけ", () => {
+        render(<SpotPageClient {...base} name="香川県 観音寺市 高屋神社" heading="香川県 観音寺市 高屋神社の写真" />);
+        const h1 = screen.getByRole("heading", { level: 1 });
+        expect(h1.textContent).toBe("香川県 観音寺市 高屋神社の写真");
+        expect(within(h1).queryByRole("link")).toBeNull();
+    });
+
+    it("主の操作は「行きたい場所に入れる」1つ（白）、下に「地図で見る」「共有する」（線）", () => {
         render(<SpotPageClient {...base} coords={{ lat: 48.86, lng: 2.34, approx: false }} />);
-        const row = screen.getByTestId("spot-actions");
-        expect(row.className).toContain("grid-cols-3");
-        const items = Array.from(row.children) as HTMLElement[];
-        expect(items.map((el) => el.textContent)).toEqual(["行きたい", "シェア", "地図で見る"]);
-        for (const el of items) expect(el.style.minHeight).toBe("44px");
+        const box = screen.getByTestId("spot-actions");
+        const items = [...box.querySelectorAll("a, button")];
+        expect(items.map((el) => el.textContent)).toEqual(["行きたい場所に入れる", "地図で見る", "共有する"]);
+        expect(items.filter((el) => el.className.includes("bg-primary"))).toHaveLength(1);
     });
 
-    it("L4 座標が無ければ地図の札を置かず2枚", () => {
+    it("位置が無ければ「地図で見る」を出さず、共有だけ", () => {
         render(<SpotPageClient {...base} />);
-        const row = screen.getByTestId("spot-actions");
-        expect(row.className).toContain("grid-cols-2");
-        expect(row.children).toHaveLength(2);
+        expect(screen.queryByRole("link", { name: "地図で見る" })).toBeNull();
+        expect(screen.getByRole("button", { name: "共有する" })).toBeTruthy();
     });
 
-    it("L5 数は札の面に値（17）を上、名前（12）を下", () => {
-        render(<SpotPageClient {...base} />);
-        const facts = screen.getByTestId("spot-facts");
-        const first = facts.firstElementChild as HTMLElement;
-        expect(first.className).toContain("flex-col-reverse");
-        expect(first.className).toContain("rounded-2xl");
-        expect((first.querySelector("dd") as HTMLElement).style.fontSize).toBe("17px");
+    it("節の並びは、写真 → 説明 → 観光スポット → 近く → ほかの撮影地。見出しの大きさは1種類", () => {
+        render(<SpotPageClient {...base} related={[{ label: "香川県 観音寺市 高屋神社", count: 3, path: "/location/t" }]}
+            guides={[{ slug: "a", name: "A", region: null, cover: null, stage: "published" } as never]}
+            nearby={[{ label: "山中湖", count: 2, path: "/location/y", km: 0.8, approx: false, cover: null }]} />);
+        const h2 = screen.getAllByRole("heading", { level: 2 });
+        expect(h2.map((h) => h.textContent)).toEqual([
+            "この撮影地の写真2枚", "この撮影地について", "この撮影地にある観光スポット", "近くの撮影地", "ほかの撮影地"]);
+        for (const h of h2) expect(h.style.fontSize).toBe("22px");
+        // チップは名前と地域に分ける。行き先は変えない
+        const chip = screen.getByRole("link", { name: /高屋神社/ });
+        expect(chip.textContent).toBe("高屋神社香川県 観音寺市3");
+        expect(chip.getAttribute("href")).toBe("/location/t");
+        expect(chip.style.minHeight).toBe("36px");
     });
 
-    it("L6 チップは押せるチップの型（`chipStyles`）、節の見出しは明朝 22", () => {
-        render(<SpotPageClient {...base} related={[{ label: "東京", count: 3, path: "/location/t" }]}
-            facts={{ ...base.facts, tags: [{ slug: "paris", label: "paris", count: 2 }] } as never} />);
-        const tag = screen.getByRole("link", { name: /#paris/ });
-        expect(tag.className).toContain("bg-chip");
-        expect(tag.style.minHeight).toBe("34px");
-        const related = screen.getByRole("heading", { level: 2, name: "他の撮影地" });
-        expect(related.className).toContain("font-serif");
-        expect(related.style.fontSize).toBe("22px");
+    it("「中にある撮影地」のチップは、今の頁の地域を繰り返さない", () => {
+        render(<SpotPageClient {...base} name="山口県" heading="山口県の写真" narrower={[{ label: "山口県 長門市 元乃隅神社", count: 5, path: "/location/m" }]} />);
+        expect(screen.getByRole("link", { name: /元乃隅神社/ }).textContent).toBe("元乃隅神社長門市5");
     });
 
-    it("L7 写真は幅 118・3:4 の帯、近くの撮影地は幅 180 の札を横に流す", () => {
-        const nearby = [{ label: "山中湖", count: 2, path: "/location/y", km: 0.8, approx: false, cover: null }] as never;
-        render(<SpotPageClient {...base} nearby={nearby} />);
-        const first = screen.getByTestId("spot-photo-strip").firstElementChild as HTMLElement;
-        expect(first.style.width).toBe("118px");
-        expect((first.querySelector("a") as HTMLElement).style.aspectRatio).toBe("3 / 4");
-        const card = screen.getByTestId("spot-nearby").firstElementChild as HTMLElement;
-        expect(card.style.width).toBe("180px");
-        expect(screen.getByRole("heading", { level: 2, name: "この撮影地の写真（2）" })).toBeTruthy();
+    it("写真が1枚の頁は、同じ写真を並べる区画を出さない。2枚は切り抜かず、3枚からは正方形の帯", () => {
+        const P = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, src: "https://x/a.jpg", width: 3000, height: 2000 })) as never;
+        const one = render(<SpotPageClient {...base} photos={P(1)} />);
+        expect(screen.queryByTestId("spot-photo-strip")).toBeNull();
+        expect(document.querySelector('a[href*="p0"]')).toBeTruthy();
+        one.unmount();
+        const two = render(<SpotPageClient {...base} photos={P(2)} />);
+        expect((strip().querySelector("a > span") as HTMLElement).style.aspectRatio).toMatch(/^1\.5\b/);
+        two.unmount();
+        render(<SpotPageClient {...base} photos={P(3)} />);
+        expect(strip().querySelector("a > span")!.className).toContain("aspect-square");
+        expect(strip().querySelector("img")!.getAttribute("data-sizes")).toBe(SPOT_STRIP_SIZES);
     });
 });
 
@@ -709,7 +772,7 @@ describe("観光スポット詳細: 写真を開く動き", () => {
         render(<SpotPageClient {...base} />);
         const strip = screen.getByTestId("spot-photo-strip");
         expect(Array.from(strip.querySelectorAll("[data-photo-zoom-source]")).map((e) => e.getAttribute("data-photo-zoom-source"))).toEqual(["p1", "p2"]);
-        const hero = document.querySelector("section [data-photo-zoom-source]");
+        const hero = screen.getByTestId("spot-carousel").querySelector("[data-photo-zoom-source]");
         expect(hero?.getAttribute("data-photo-zoom-source")).toBe("p1");
     });
 

@@ -42,8 +42,8 @@ describe("行き止まりからの遷移は replace で書く", () => {
         ["lib/hooks/useLoginRedirect.ts", "loginWithNext(", 1, 0],
         ["app/login/page.tsx", "nextPath ?? (", 2, 0],
         ["app/signup/page.tsx", "isAuthenticated) router", 1, 0],
-        // 「写真が見つかりません」と削除後の2本が replace、保存後の1本が push
-        ["app/user/edit/page.tsx", "ROUTES.DRAFTS)", 2, 1],
+        // 削除後が replace、保存後が push（見つからないときは送り返さず、その場で案内する）
+        ["app/user/edit/page.tsx", "ROUTES.DRAFTS)", 1, 1],
     ];
 
     it.each(SITES)("%s の「%s」は replace %d 本 / push %d 本", (file, needle, replaces, pushes) => {

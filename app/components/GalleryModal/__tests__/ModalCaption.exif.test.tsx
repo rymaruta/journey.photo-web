@@ -20,7 +20,6 @@ vi.mock("../../../music/MusicContext", () => ({
 vi.mock("next/link", () => ({
     default: ({ children, ...p }: { children: React.ReactNode }) => <a {...p}>{children}</a>,
 }));
-vi.mock("../../ProfileLink", () => ({ default: () => null }));
 
 import ModalCaption from "../ModalCaption";
 
@@ -39,10 +38,6 @@ const renderWith = (camera: string) =>
             locationText=""
             mapText=""
             categoryDisplayMap={{}}
-            currentUrl="https://journey-photo.com/?photo=p1"
-            shareText="共有"
-            onShare={() => undefined}
-            onCopyLink={() => undefined}
         />,
     );
 

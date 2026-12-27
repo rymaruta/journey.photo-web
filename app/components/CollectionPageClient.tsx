@@ -2,13 +2,16 @@
 
 import React from "react";
 import Link from "next/link";
-import GalleryGrid from "./GalleryGrid";
+import { CollectionCrumbs } from "./CollectionHead";
+import PhotoColumns from "./PhotoColumns";
+import PhotoMiniGrid from "./PhotoMiniGrid";
 import SectionHead from "./SectionHead";
-import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "./gridSizes";
+import { COLLECTION_EYEBROW, COLLECTION_INDEX_EN } from "./collectionShape";
+import { SPOT_H1, SPOT_MAIN } from "./spotListShape";
 import { CHIP_OFF, CHIP_ON, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 import { useLocale } from "../i18n/context";
 import type { Photo } from "@/lib/data/photos";
-import type { CollectionType } from "@/lib/utils/collections";
+import { collectionIndexCopy, collectionIndexPath, type CollectionType } from "@/lib/utils/collections";
 import { COLLECTION_SORTS, sortForCollection, type CollectionSort } from "@/lib/utils/photoOrder";
 
 type RelatedLink = { label: string; count: number; path: string };
@@ -28,20 +31,9 @@ type Props = {
 
 const RELATED_HEADING: Record<CollectionType, { ja: string; en: string }> = {
     tag: { ja: "関連タグ", en: "Related tags" },
-    location: { ja: "他の撮影地", en: "More locations" },
-    category: { ja: "他のカテゴリ", en: "More categories" },
-    camera: { ja: "他のカメラ", en: "More cameras" },
-};
-
-/**
- * 題の上の眉（iOS の `CollectionScreen.eyebrow(for:)`・板 TagPhotos の「TAG」）。**何で集めた一覧か**を先に読ませる。
- * 飾りなので読み上げには出さない（題が同じことを言う）。2026-12-02 判断: 日本語の表示では日本語の眉（英語の表示は英字のまま）
- */
-export const COLLECTION_EYEBROW: Record<CollectionType, { ja: string; en: string }> = {
-    tag: { ja: "タグ", en: "TAG" },
-    location: { ja: "撮影地", en: "PLACE" },
-    category: { ja: "カテゴリ", en: "CATEGORY" },
-    camera: { ja: "カメラ", en: "CAMERA" },
+    location: { ja: "ほかの撮影地", en: "More locations" },
+    category: { ja: "ほかのカテゴリ", en: "More categories" },
+    camera: { ja: "ほかのカメラ", en: "More cameras" },
 };
 
 /** 並べ替えのチップの名前（iOS の `GallerySort.chipLabel`） */
@@ -52,16 +44,14 @@ const SORT_LABEL: Record<CollectionSort, { ja: string; en: string }> = {
 };
 
 /**
- * タグ/場所/カテゴリ/カメラの集約ページ本体（iOS の `CollectionPhotosScreen`・板 12 にそろえた・2026-10-31 束 2）。
+ * タグ、カテゴリ、カメラの頁の本体（2026-12-26 の板 Collections_list）。
  *
- *     眉（真鍮・TAG など）→ 明朝 32 の題 → 13 の枚数（等幅の数字）
- *     説明文（15・text-2。iOS の `lede` の場所。検索に載せる文なので Web は残す）
- *     並べ替えのチップ（人気・新着・撮影日。既定は人気＝iOS と同じ）
- *     写真の並び（大きく1枚 → 2枚 → 2枚・`GalleryGrid` の `editorial`）
+ *     パンくず → 眉（真鍮）→ 明朝の題 → 説明（検索に載せる文）
+ *     枚数と並べ替えのチップ（人気、新着、撮影日。既定は人気）。スマホは説明の下で左にチップ、PC は題の右
+ *     写真（`PhotoColumns`・切り抜かず、字は写真の下）
+ *     写真の少ない頁だけ「ほかにこんな写真も」（小さい正方形）→ 関連のチップ
  *
- * 2026-10-31 判断: **パンくずは残す**（iOS には無い）。構造化データ（BreadcrumbList）が指す見える道で、
- * 「ホーム」への内部リンクでもある。見た目だけ静かに（12・text-3）して題より目立たせない。
- * 以前は 14px のゴシックの題・白70% の説明と括弧の枚数・4:3 の2列の格子だった。
+ * 見えるパンくずは構造化データ（`CollectionPage`）と同じ段。タグには一覧の頁が無いので、自分の頁の名前を字で出す
  */
 export default function CollectionPageClient({ photos, heading, description, breadcrumb, type = "tag", related = [], nearby = [] }: Props) {
     const { locale } = useLocale();
@@ -69,61 +59,63 @@ export default function CollectionPageClient({ photos, heading, description, bre
     const [sort, setSort] = React.useState<CollectionSort>("popular");
     const sorted = React.useMemo(() => sortForCollection(photos, sort), [photos, sort]);
     const count = photos.length;
+    const home = { href: "/", name: "ホーム", nameEn: "Home" };
 
     return (
-        <main className="mx-auto max-w-6xl px-4 pt-4 pb-8">
-            <nav aria-label="パンくずリスト" className="mb-3 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="collection-breadcrumb">
-                <Link href="/" prefetch={false} className="hover:text-white">ホーム</Link>
-                <span className="mx-1.5" aria-hidden>/</span>
-                <span>{breadcrumb}</span>
-            </nav>
+        <main className={SPOT_MAIN}>
+            {type === "tag"
+                ? <CollectionCrumbs items={[home]} current={breadcrumb} currentEn={breadcrumb.replace(/^タグ: /, "Tag: ")} />
+                : <CollectionCrumbs items={[home, {
+                    href: collectionIndexPath(type), name: collectionIndexCopy(type, 0).breadcrumb, nameEn: COLLECTION_INDEX_EN[type] ?? "",
+                }]} />}
 
-            {/* 見出し（iOS の `heading`: 眉 → 題 → 枚数。間 4） */}
-            <header className="flex flex-col gap-1 mb-3" data-testid="collection-heading">
-                <p aria-hidden="true" className="m-0 eyebrow text-accent">{en ? COLLECTION_EYEBROW[type].en : COLLECTION_EYEBROW[type].ja}</p>
-                <h1 className="m-0 font-serif font-bold text-white line-clamp-2" style={{ fontSize: "32px", lineHeight: 1.25 }}>{heading}</h1>
-                <p className="m-0 text-text-2 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="collection-count">
-                    {en ? `${count} ${count === 1 ? "photo" : "photos"}` : `${count}枚`}
-                </p>
-            </header>
-            <p className="m-0 mb-3 text-text-2" style={{ fontSize: "15px", lineHeight: 1.6 }}>{description}</p>
-
-            {/* 並べ替え（iOS の `PillChip` の横の並び）。写真が1枚なら並べ替えても同じなので出さない */}
-            {count > 1 && (
-                <div role="group" aria-label={en ? "Sort" : "並べ替え"} className={`${CHIP_ROW} mb-3`} data-testid="collection-sort">
-                    {COLLECTION_SORTS.map((s) => (
-                        <button
-                            key={s}
-                            type="button"
-                            aria-pressed={sort === s}
-                            onClick={() => setSort(s)}
-                            className={`${CHIP_HIT} inline-flex items-center justify-center rounded-full transition-colors ${sort === s ? CHIP_ON : CHIP_OFF}`}
-                            style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
-                        >
-                            {SORT_LABEL[s][en ? "en" : "ja"]}
-                        </button>
-                    ))}
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-x-10">
+                <header data-testid="collection-heading">
+                    <p aria-hidden="true" className="m-0 mt-1 eyebrow text-accent lg:mt-3">{COLLECTION_EYEBROW[type][en ? "en" : "ja"]}</p>
+                    <h1 className={`${SPOT_H1} mt-2 lg:mt-3`}>{heading}</h1>
+                    <p className="m-0 mt-2 max-w-[40rem] text-base text-text-2 lg:mt-3">{description}</p>
+                </header>
+                <div className="mt-4 flex items-center justify-between gap-4 lg:mt-0 lg:justify-end">
+                    {/* 写真が1枚なら並べ替えても同じなので出さない */}
+                    {count > 1 && (
+                        <div role="group" aria-label={en ? "Sort" : "並べ替え"} className={`${CHIP_ROW} lg:order-2`} data-testid="collection-sort">
+                            {COLLECTION_SORTS.map((s) => (
+                                <button
+                                    key={s}
+                                    type="button"
+                                    aria-pressed={sort === s}
+                                    onClick={() => setSort(s)}
+                                    className={`${CHIP_HIT} inline-flex items-center justify-center rounded-full transition-colors ${sort === s ? CHIP_ON : CHIP_OFF}`}
+                                    style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
+                                >
+                                    {SORT_LABEL[s][en ? "en" : "ja"]}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    <p className="m-0 flex-shrink-0 text-sm text-text-2 tabular-nums" data-testid="collection-count">
+                        {en ? `${count} ${count === 1 ? "photo" : "photos"}` : `${count}枚`}
+                    </p>
                 </div>
-            )}
+            </div>
 
-            {/* 先に読むのは大きい1枚＋最初の2枚の段＝3枚（ホームと同じ・2026-10-31 束 2 の確かめ）。既定の 8 枚は画面の外まで先に読む */}
-            <GalleryGrid photos={sorted} locale={locale} layout="editorial" sizes={EDITORIAL_PAIR_SIZES} heroSizes={EDITORIAL_HERO_SIZES} priorityCount={3} />
+            <div className="mt-5 lg:mt-8">
+                <PhotoColumns photos={sorted} locale={locale} />
+            </div>
 
-            {/* **写真が少ないページにだけ。** 1枚だけのページは、それ自体は
-                このサイトにしか無い写真でも「見るものが1つ」で終わる。
-                近い写真を出すと読む価値が出て、押せば個別ページへ回遊する。
-                節の見出しは iOS の `SpotDetailParts.sectionHeader`（眉なし・明朝 22） */}
+            {/* **写真が少ないページにだけ。** 1枚だけのページは「見るものが1つ」で終わる。
+                近い写真を出すと読む価値が出て、押せば個別ページへ回遊する */}
             {nearby.length > 0 && (
-                <section aria-labelledby="collection-nearby" className="mt-8">
-                    <SectionHead id="collection-nearby" title={en ? "You might also like" : "ほかにこんな写真も"} />
-                    <GalleryGrid photos={nearby} locale={locale} layout="editorial" sizes={EDITORIAL_PAIR_SIZES} heroSizes={EDITORIAL_HERO_SIZES} priorityCount={0} />
+                <section aria-labelledby="collection-nearby" className="mt-10 lg:mt-16">
+                    <SectionHead id="collection-nearby" className="mb-4" eyebrow={en ? "MORE PHOTOS" : "みんなの写真"} title={en ? "You might also like" : "ほかにこんな写真も"} />
+                    <PhotoMiniGrid photos={nearby} locale={locale} />
                 </section>
             )}
 
             {/* 同タイプの他ページへの相互リンク（回遊・SEO）。押せるチップ（`chipStyles`） */}
             {related.length > 0 && (
-                <section aria-labelledby="collection-related" className="mt-8">
-                    <SectionHead id="collection-related" title={RELATED_HEADING[type]?.[en ? "en" : "ja"] ?? "関連ページ"} />
+                <section aria-labelledby="collection-related" className="mt-10 lg:mt-16">
+                    <SectionHead id="collection-related" className="mb-4" eyebrow={en ? "SEE ALSO" : "あわせて見る"} title={RELATED_HEADING[type]?.[en ? "en" : "ja"] ?? "関連ページ"} />
                     <ul className={CHIP_ROW} data-testid="collection-related">
                         {related.map((r) => (
                             // **先読みしない。** 一覧で何本も出るリンクなので、画面に入るたびに

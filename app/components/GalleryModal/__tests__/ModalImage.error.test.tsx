@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-// **「画像を読み込めません」の分岐にテストが1本も無かった**（レビュー指摘）。
+// **「写真を読み込めませんでした」の分岐にテストが1本も無かった**（レビュー指摘）。
 // 実装は前からあるが、消しても誰も気づかない状態だった。モーダルは
 // 写真が絶対配置（`absolute inset-0`）なので、失敗すると**真っ黒な枠**に
 // なり、閉じるボタン以外に手がかりが無くなる。
@@ -12,16 +12,36 @@ import ModalImage from "../ModalImage";
 const img = () => document.body.querySelector("img[alt='湖']") as HTMLImageElement | null;
 
 describe("モーダルの画像が取れないとき", () => {
-    it("理由を出し、スピナーは止める", () => {
+    it("理由を出し、待つ間の面は消す", () => {
         render(<ModalImage src="https://cdn/gone.jpg" alt="湖" />);
         expect(img()).not.toBeNull();
 
         fireEvent.error(img()!);
 
-        expect(screen.getByText("画像を読み込めません")).toBeInTheDocument();
+        expect(screen.getByText("写真を読み込めませんでした")).toBeInTheDocument();
         // 取れなかった img を残さない（真っ黒な枠のまま回り続けない）
         expect(img(), "失敗した img を残している").toBeNull();
-        expect(document.body.querySelector(".animate-spin"), "スピナーが回りっぱなし").toBeNull();
+        expect(screen.queryByRole("img", { name: "写真を読み込み中" }), "待つ間の面が残っている").toBeNull();
+    });
+
+    it("「もう一度読み込む」で写真を取り直す", () => {
+        render(<ModalImage src="https://cdn/gone.jpg" alt="湖" />);
+        fireEvent.error(img()!);
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        expect(img(), "写真を取り直していない").not.toBeNull();
+        expect(screen.queryByText("写真を読み込めませんでした")).toBeNull();
+        expect(screen.getByRole("img", { name: "写真を読み込み中" })).toBeInTheDocument();
+    });
+
+    it("撮影地の無い写真では、撮影地が出ているとは言わない", () => {
+        const { unmount } = render(<ModalImage src="https://cdn/gone.jpg" alt="湖" hasPlace={false} />);
+        fireEvent.error(img()!);
+        expect(document.body).toHaveTextContent("題は、");
+        expect(document.body).not.toHaveTextContent("撮影地");
+        unmount();
+        render(<ModalImage src="https://cdn/gone.jpg" alt="湖" hasPlace />);
+        fireEvent.error(img()!);
+        expect(document.body).toHaveTextContent("題と撮影地は、");
     });
 
     // **控えも捨てる。** SW は写真をキャッシュ優先で持っていて寿命が無い
@@ -52,7 +72,7 @@ describe("モーダルの画像が取れないとき", () => {
         render(<ModalImage src="https://cdn/ok.jpg" alt="湖" />);
         fireEvent.load(img()!);
 
-        expect(screen.queryByText("画像を読み込めません")).toBeNull();
+        expect(screen.queryByText("写真を読み込めませんでした")).toBeNull();
         expect(img()).not.toBeNull();
         expect(document.body.querySelector(".animate-spin")).toBeNull();
     });

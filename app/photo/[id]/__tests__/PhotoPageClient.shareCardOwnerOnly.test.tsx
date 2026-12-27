@@ -21,7 +21,6 @@ vi.mock("../../../../lib/utils/api", async (importOriginal) => ({
 }));
 vi.mock("../../../components/CommentSection", () => ({ default: () => null }));
 vi.mock("../../../components/RelatedPhotos", () => ({ default: () => null }));
-vi.mock("../../../components/ProfileLink", () => ({ default: () => null }));
 vi.mock("../../../components/MusicCard", () => ({ default: () => null }));
 vi.mock("../../../../lib/hooks/usePhotoLikes", () => ({
     usePhotoLikes: () => ({ liked: false, count: 0, pending: false, toggle: vi.fn(async () => ({ ok: true })) }),
@@ -53,20 +52,20 @@ describe("共有画像の保存は持ち主だけ", () => {
     it("ログインしていない人には出さない（リンクの共有は残す）", async () => {
         const items = await openMenu();
         expect(items.filter((t) => SAVE.test(t))).toEqual([]);
-        expect(items).toEqual(expect.arrayContaining(["共有", "リンクをコピー", "Xで共有", "LINEで共有"]));
+        expect(items).toEqual(expect.arrayContaining(["共有する", "リンクをコピーする", "X で共有する", "LINE で共有する"]));
     });
 
     it("ログインしている他人には出さない", async () => {
         authState.current = { isAuthenticated: true, userId: "someone-else", loading: false };
         const items = await openMenu();
         expect(items.filter((t) => SAVE.test(t))).toEqual([]);
-        expect(items).toContain("リンクをコピー");
+        expect(items).toContain("リンクをコピーする");
     });
 
     it("持ち主には3つの比率を出す", async () => {
         authState.current = { isAuthenticated: true, userId: "owner-1", loading: false };
         const items = await openMenu();
-        expect(items.filter((t) => SAVE.test(t))).toEqual(["共有画像を保存（4:5）", "共有画像を保存（9:16）", "共有画像を保存（1:1）"]);
+        expect(items.filter((t) => SAVE.test(t))).toEqual(["共有画像を保存する（4:5）", "共有画像を保存する（9:16）", "共有画像を保存する（1:1）"]);
     });
 
     it("ログインの確かめ中は出さない（持ち主と分かってから出す）", async () => {

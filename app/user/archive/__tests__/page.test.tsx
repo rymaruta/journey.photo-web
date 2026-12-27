@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
  *
  * 中身はサーバー（`GET /stories/archive`）が返す行そのもので、見せ方は
  * `StoryViewer` をそのまま使う。ここで見るのは画面の責務だけ:
- *   - 未ログインはログインへ（戻り先付き）
+ *   - 未ログインは案内とログインの道（戻り先付き）
  *   - 新しい順に並べ、押した1枚から**その日の束**で開く（ビューアは
  *     古い→新しいに送る。束をアーカイブ全体にすると進捗の線が消える）
  *   - 取得の失敗を「0件」に混ぜない（下書きの一覧と同じ判断）
@@ -22,7 +22,7 @@ const authState = vi.hoisted(() => ({ current: { isAuthenticated: true, loading:
 /** ビューアに渡った props（開き方を見るだけなので、中身は描かない） */
 const viewerProps = vi.hoisted(() => ({ last: null as Record<string, unknown> | null }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: mockReplace }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/archive", useRouter: () => ({ push: vi.fn(), replace: mockReplace }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => authState.current }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
@@ -74,13 +74,12 @@ beforeEach(() => {
 });
 
 describe("アーカイブの画面", () => {
-    it("未ログインはログインへ（戻り先付き）", async () => {
+    it("未ログインは案内とログインの道を出す（戻り先付き）", async () => {
         authState.current = { isAuthenticated: false, loading: false, userId: null };
         render(<Page />);
-        await waitFor(() => expect(mockReplace).toHaveBeenCalled());
-        const to = String(mockReplace.mock.calls[0][0]);
-        expect(to).toContain("/login");
-        expect(to, "戻り先が付いていない").toContain(encodeURIComponent("/user/archive"));
+        const link = await screen.findByRole("link", { name: "ログインする" });
+        expect(link.getAttribute("href"), "戻り先が付いていない").toContain(encodeURIComponent("/user/archive"));
+        expect(mockReplace, "黙ってログインの頁へ送っている").not.toHaveBeenCalled();
         expect(mockUserFetch, "未ログインなのに取りにいっている").not.toHaveBeenCalled();
     });
 
@@ -126,15 +125,26 @@ describe("アーカイブの画面", () => {
         render(<Page />);
         const lis = await tiles();
         // 2026-07-04 の投稿。期限（7/5）を出していたら落ちる
-        expect(lis[0].textContent, "期限の日付を出している").toMatch(/2026\/7\/4|2026-7-4|7\/4/);
-        expect(lis[0].textContent).not.toMatch(/7\/5/);
+        expect(lis[0].textContent, "期限の日付を出している").toMatch(/7月4日/);
+        expect(lis[0].textContent).not.toMatch(/7月5日/);
+    });
+
+    // 写真の上には何も重ねない（2026-12-27）。日付も「写真にしました」も写真の下で、リンクは押すボタンの外
+    it("写真の上に字を重ねない。「写真にしました」は別のリンク", async () => {
+        mockUserFetch.mockImplementation(api([story("s1", "2026-07-04T10:00:00Z", { keptAs: "p9" })]));
+        render(<Page />);
+        const [li] = await tiles();
+        expect(li.querySelector("img")!.parentElement!.textContent).toBe("");
+        const link = within(li).getByRole("link", { name: "写真にしました" });
+        expect(link.getAttribute("href")).toContain("p9");
+        expect(link.closest("button")).toBeNull();
     });
 
     it("取得に失敗したら「0件」ではなく失敗として出す", async () => {
         mockUserFetch.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({}) }));
         render(<Page />);
         expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
-        expect(screen.queryByText(/まだありません/)).toBeNull();
+        expect(screen.queryByText(/まだアーカイブがありません/)).toBeNull();
     });
 
     it("配列でない応答も失敗（0件に混ぜない）", async () => {
@@ -146,7 +156,7 @@ describe("アーカイブの画面", () => {
     it("本当に0件なら「まだありません」", async () => {
         mockUserFetch.mockImplementation(api([]));
         render(<Page />);
-        expect(await screen.findByText(/まだありません/)).toBeInTheDocument();
+        expect(await screen.findByText(/まだアーカイブがありません/)).toBeInTheDocument();
     });
 
     it("読めない行は落として、残りは出す（`groupStories` の規則）", async () => {

@@ -71,7 +71,7 @@ const view = (photos: Photo[] = []) => render(
 
 describe("観光スポットの頁の投稿の誘い（未ログイン）", () => {
     // 2026-12-02 判断: 0枚の行は説明のすぐ下（最初の画面の中）にあるので、読み込みのあとに差し替えない。押したら行の下へ段を開く
-    it("🔴 写真が0枚: 「まだ写真がありません ｜ 最初の1枚を載せる」の1行は崩さず、押すと行の下に「Apple で続ける」とメールの道", async () => {
+    it("🔴 写真が0枚: 「まだ写真がありません ｜ 最初の1枚を投稿する」の札は崩さず、押すと札の中の下に「Apple で続ける」とメールの道", async () => {
         view();
         const invite = screen.getByTestId("spot-photos-invite");
         await waitFor(() => expect(within(invite).getByTestId("spot-post-join").querySelector("button")).toBeTruthy());
@@ -79,24 +79,24 @@ describe("観光スポットの頁の投稿の誘い（未ログイン）", () =
         // 設定を読み終えても、行はそのまま・段は見せない（高さ 0 で隠す）
         expect(panel.dataset.open).toBeUndefined();
         expect(panel.hasAttribute("inert")).toBe(true);
-        const link = within(invite).getByRole("link", { name: "最初の1枚を載せる" });
+        const link = within(invite).getByRole("link", { name: "最初の1枚を投稿する" });
         expect(within(invite).getByText("まだ写真がありません")).toBeTruthy();
         // 出せる宛先が届くと、行のボタンが「開く」ボタンとして名乗る（それまで待つ）
         await waitFor(() => expect(link.getAttribute("aria-expanded")).toBe("false"));
         fireEvent.click(link);
         expect(panel.dataset.open).toBe("true");
         expect(within(invite).getByRole("button", { name: "Apple で続ける" })).toBeTruthy();
-        expect(within(invite).getByRole("link", { name: "メールアドレスで登録" }).getAttribute("href"))
+        expect(within(invite).getByRole("link", { name: "メールアドレスで登録する" }).getAttribute("href"))
             .toBe(`/signup?next=${encodeURIComponent("/user/upload?spot=ginzan-onsen")}&via=upload`);
-        expect(within(invite).getByRole("link", { name: "ログイン" }).getAttribute("href"))
+        expect(within(invite).getByRole("link", { name: "ログインする" }).getAttribute("href"))
             .toBe(`/login?next=${encodeURIComponent("/user/upload?spot=ginzan-onsen")}&via=upload`);
         // 行のボタンは消えない
-        expect(within(invite).getByRole("link", { name: "最初の1枚を載せる" })).toBe(link);
+        expect(within(invite).getByRole("link", { name: "最初の1枚を投稿する" })).toBe(link);
     });
 
     it("写真がある頁: 一覧の下に同じ形", async () => {
         view([{ id: "p1", src: "/uploads/a.jpg", title: "a", spotId: SPOT.spotId } as Photo]);
         expect(await screen.findByRole("button", { name: "Apple で続ける" })).toBeTruthy();
-        expect(screen.queryByRole("link", { name: "ここで撮った写真を載せる" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "写真を投稿する" })).toBeNull();
     });
 });

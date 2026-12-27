@@ -6,8 +6,7 @@ import { useCloseOnHeaderPress } from "../../lib/hooks/useCloseOnHeaderPress";
 import { useIsWide } from "../../lib/hooks/useIsWide";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { BellIcon, ChatBubbleOvalLeftIcon, UserPlusIcon, XMarkIcon, CheckIcon, CameraIcon, PhotoIcon } from "@heroicons/react/24/outline";
-import { HeartIcon } from "@heroicons/react/24/solid";
+import { BellIcon, ChatBubbleOvalLeftIcon, HeartIcon, UserPlusIcon, CheckIcon, CameraIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { userFetch } from "../../lib/utils/api";
 import { useLocale } from "../i18n/context";
 import { useAuth } from "../auth/context";
@@ -23,6 +22,7 @@ import { lockBodyScroll, unlockBodyScroll } from "../../lib/utils/scrollLock";
 import { nextTabIndex } from "../../lib/utils/tabKeys";
 import { calendarDaysAgo, pastDay } from "../../lib/utils/relativeTime";
 import { EmptyState, ErrorState, LoadingState } from "./StateViews";
+import OfflineBand from "./OfflineBand";
 import { badgeImage, badgeLabel, isBadgeKey } from "../../lib/data/badges";
 
 type Notif = {
@@ -149,6 +149,31 @@ export function inTab(type: string, tab: NotifTab): boolean {
     }
     return type === tab;
 }
+
+/**
+ * 行の文と、時刻の左に置く種類の印（板 Notify の6・2026-12-27）。「<名前>さんが」の後ろに続ける。
+ * 印は**どれも灰の線**——真鍮は「新着」と選んだ種類だけ。メダルは左の絵で分かるので印を付けない（文も別の形）。
+ * ここに無い種類は文を出さない（以前は知らない種類が全部「旅立たせました！」になっていた）
+ */
+type LineIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
+const LINE: Partial<Record<Notif["type"], { icon: LineIcon; ja: string; en: string }>> = {
+    follow: { icon: UserPlusIcon, ja: "あなたをフォローしました", en: "followed you" },
+    like: { icon: HeartIcon, ja: "あなたの写真にいいねしました", en: "liked your photo" },
+    comment: { icon: ChatBubbleOvalLeftIcon, ja: "あなたの写真にコメントしました", en: "commented on your photo" },
+    storyreply: { icon: ChatBubbleOvalLeftIcon, ja: "あなたのストーリーに返信しました", en: "replied to your story" },
+    storymention: { icon: ChatBubbleOvalLeftIcon, ja: "ストーリーであなたをメンションしました", en: "mentioned you in a story" },
+    commentreply: { icon: ChatBubbleOvalLeftIcon, ja: "あなたのコメントに返信しました", en: "replied to your comment" },
+    commentmention: { icon: ChatBubbleOvalLeftIcon, ja: "コメントであなたをメンションしました", en: "mentioned you in a comment" },
+    inspired: { icon: CameraIcon, ja: "あなたの写真を見て撮影しました", en: "took a photo inspired by yours" },
+    storyshare: { icon: PhotoIcon, ja: "あなたの写真をストーリーで紹介しました", en: "shared your photo in a story" },
+};
+
+/** その種類だけ0件のときの案内（印はその種類の物・板 Notify_sheet_sp_empty） */
+const TAB_EMPTY: Record<Exclude<NotifTab, "all">, { icon: LineIcon; ja: [string, string]; en: [string, string] }> = {
+    like: { icon: HeartIcon, ja: ["まだいいねは届いていません", "写真にいいねが付くと、ここに並びます。"], en: ["No likes yet", "Likes on your photos will show up here."] },
+    comment: { icon: ChatBubbleOvalLeftIcon, ja: ["まだコメントは届いていません", "コメントや返信が届くと、ここに並びます。"], en: ["No comments yet", "Comments and replies will show up here."] },
+    follow: { icon: UserPlusIcon, ja: ["まだフォローは届いていません", "フォローされると、ここに並びます。"], en: ["No follows yet", "New followers will show up here."] },
+};
 
 /**
  * 時間の区分。モック 05 の注釈⑤（「今日」「昨日」「今週」）と対。
@@ -580,94 +605,47 @@ export default function NotificationsBell() {
         .map((bucket) => ({ bucket, rows: shownRows.filter(({ n }) => bucketOf(n.t, now, newSince) === bucket) }))
         .filter((g) => g.rows.length > 0);
 
-    // ───────── 寸法表（スマホ＝モックの実測／PC＝別に設計） ─────────
-    //
-    // **owner の指示（2026-09-22）で2つ持つ。** スマホはモック 05 の画素から
-    // 測った値、PC は**横に引き伸ばさない**別の値。
-    //
-    // 測り方は `docs/mockups/README.md` のとおり——端末画面の幅を 393px と
-    // して比を取る。この画像は**画面の中身が x=289..666（377 画像px）**
-    // だったので **1 画像px ≒ 1.042 CSS px**。
-    //
-    // 🔴 **端の明るい2px は画面ではなく筐体の縁。** 最初そこを画面の端と
-    // 読んで x=275..680（410px）で測り、左の余白を 30px と出していた。
-    // 生の画素を並べると「縁の輝き（200超）→ 黒い額縁（0〜5）→ 画面の下地
-    // （15）」の3層で、**下地が始まるのは 289** だった。
-    //
-    //     要素              実測(画像px)  → CSS px    採った値
-    //     アバター              46           48         48
-    //     サムネイル            53×54        55×56      56
-    //     区分の見出し（墨）    14           16         15
-    //     本文（墨）            12           14         14
-    //     タブの錠剤           106×34       110×35      高さ36
-    //     フォローバック       117×28       122×29      高さ32（指のため上げた）
-    //     左右の余白            19 / 10      20 / 10    16
-    //
-    // 文字は墨の高さから逆算する（漢字 ≈ 0.88em）。**左右の余白だけ
-    // モックに従わない**——19px と 10px で非対称＝生成画像の揺れなので、
-    // サイトの刻み（16px）に寄せた。片側だけ合わせる方が歪む。
-    const M = wide
-        ? {
-            title: 15, heading: 11, body: 13, time: 11,
-            avatar: "w-10 h-10", avatarIcon: "w-5 h-5", thumb: "w-10 h-10", emptyBell: "w-10 h-10",
-            // 貼り付く見出しの下地は**容器と同じ色**であること（透けると行が裏を通る）
-            headingBg: "bg-surface-2",
-        }
-        : {
-            title: 22, heading: 15, body: 14, time: 12,
-            avatar: "w-12 h-12", avatarIcon: "w-6 h-6", thumb: "w-14 h-14", emptyBell: "w-16 h-16",
-            headingBg: "bg-bg",
-        };
+    // **寸法は PC とスマホで同じ**（板 Notify の5・2026-12-27）。文 15・時刻 12・見出し 13・顔 44・写真 56・左右の余白 20。
+    // 以前は2つの表を持ち、PC は文 13・時刻 11・写真 40 だった
+    const AVATAR = "w-[44px] h-[44px]";
+    const AVATAR_ICON = "w-6 h-6";
+    const lang = locale === "en" ? "en" : "ja";
 
     /**
      * 上の行（題・すべて既読にする・閉じる）。
      *
-     * **スマホと PC で同じものを使う。** 中身を2か所に書くと、片方だけ
-     * 直した差分が必ず出る（このリポジトリが何度も踏んでいる形）。
-     * 違うのは寸法表（`M`）と、閉じるボタンを出すかだけ。
+     * スマホは下から出るシートの頭（左に「閉じる」、中央に題）、PC は左に題。「すべて既読にする」は1つだけ書いて両方で使う
      */
-    const header = (
-        <div
-            className="flex items-center gap-1 border-b border-white/5 flex-shrink-0"
-            style={{ paddingLeft: 16, paddingRight: wide ? 16 : 4, minHeight: wide ? 44 : 56 }}
+    const title = <h2 className="m-0 font-semibold text-white" style={{ fontSize: 17, lineHeight: "24px" }}>{locale === "en" ? "Notifications" : "お知らせ"}</h2>;
+    // **未読があるときだけ出す。** 開いた時点で既読にする（`toggleOpen`）ので、常に置くと「押しても何も起きないボタン」になる。
+    // 出るのは「開けたまま新しい分が届いた」とき（60秒ごとの取り直し）。消えるのは点だけで「新着」の見出しは残る（`markAllRead`）
+    const readAll = unread > 0 && (
+        <button
+            type="button"
+            onClick={markAllRead}
+            className="inline-flex items-center justify-end gap-1 rounded font-semibold text-accent whitespace-nowrap hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+            style={{ fontSize: 13, lineHeight: "18px", minHeight: 44, touchAction: "manipulation" }}
         >
-            <h2 className="flex-1 min-w-0 font-semibold text-white" style={{ fontSize: M.title }}>
-                {locale === "en" ? "Notifications" : "通知"}
-            </h2>
-            {/* **未読があるときだけ出す。**
-                モック 05 の注釈⑦ は常に置いているが、この実装は**開いた時点で
-                既読にする**（`toggleOpen`）ので、開いた直後の `unread` は必ず 0
-                ——常に置くと「押しても何も起きないボタン」になる。owner の
-                「未実装の設定を、動作するボタンとして表示しない」に従い、
-                **仕事があるときだけ**出す。
-                実際に出るのは「開けたまま新しい通知が届いた」とき（60秒ごとの
-                ポーリングが `unread` を持ち帰る）。押すと消えるのはバッジだけで、
-                **「新着」の見出しは残る**（`markAllRead` の doc を見よ）。 */}
-            {unread > 0 && (
-                <button
-                    type="button"
-                    onClick={markAllRead}
-                    className="inline-flex items-center gap-1 rounded-full text-link hover:bg-white/10 transition flex-shrink-0"
-                    style={{ fontSize: 12, minHeight: 36, paddingLeft: 10, paddingRight: 10, touchAction: "manipulation" }}
-                >
-                    <CheckIcon className="w-4 h-4" aria-hidden="true" />
-                    {locale === "en" ? "Mark all read" : "すべて既読にする"}
-                </button>
-            )}
-            {/* 全画面のシートは**画面の中に閉じる口が要る**（PC の板は外側を
-                押せば閉じるが、シートの外側は画面の外）。ベルを押しても
-                閉じられるが、一覧を見ている人の指はベルまで戻らない */}
-            {!wide && (
-                <button
-                    type="button"
-                    onClick={closePanel}
-                    aria-label={locale === "en" ? "Close notifications" : "通知を閉じる"}
-                    className="inline-flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition flex-shrink-0"
-                    style={{ width: 44, height: 44, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
-                >
-                    <XMarkIcon className="w-6 h-6" />
-                </button>
-            )}
+            <CheckIcon style={{ width: 16, height: 16 }} aria-hidden="true" />
+            {locale === "en" ? "Mark all read" : "すべて既読にする"}
+        </button>
+    );
+    const header = wide ? (
+        <div className="flex items-center justify-between gap-3 flex-shrink-0 px-5 pt-1" style={{ minHeight: 56 }}>{title}{readAll}</div>
+    ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center flex-shrink-0 px-5" style={{ height: 44 }}>
+            {/* シートは**画面の中に閉じる口が要る**（ベルは後ろの暗い所に隠れる） */}
+            <button
+                type="button"
+                onClick={closePanel}
+                aria-label={locale === "en" ? "Close notifications" : "お知らせを閉じる"}
+                className="justify-self-start rounded text-white hover:text-white/80 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                style={{ fontSize: 17, lineHeight: "24px", minHeight: 44, minWidth: 44, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+            >
+                {locale === "en" ? "Close" : "閉じる"}
+            </button>
+            {title}
+            <span className="justify-self-end inline-flex">{readAll}</span>
         </div>
     );
 
@@ -690,9 +668,8 @@ export default function NotificationsBell() {
     const tabs = items.length > 0 ? (
         <div
             role="tablist"
-            aria-label={locale === "en" ? "Filter notifications" : "通知の絞り込み"}
-            className="flex gap-2 overflow-x-auto no-scrollbar border-b border-white/5 flex-shrink-0"
-            style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 8, paddingBottom: 8 }}
+            aria-label={locale === "en" ? "Filter notifications" : "お知らせの絞り込み"}
+            className="flex gap-1.5 overflow-x-auto no-scrollbar border-b border-line flex-shrink-0 px-5 pt-2 pb-3"
         >
             {NOTIF_TABS.map((key) => {
                 const selected = tab === key;
@@ -708,11 +685,7 @@ export default function NotificationsBell() {
                         tabIndex={selected ? 0 : -1}
                         onClick={() => setTab(key)}
                         onKeyDown={onTabKeyDown}
-                        // **選択中は白の塗り（`primary`）に墨。** デザインシステムの
-                        // 「白＝位置と選択」。真鍮は合図の色で、選択状態は担わない
-                        // 非選択は `/70`（`/46` が下限・`textContrast.test.ts`）
-                        // 2026-10-30 束 0b C5: 共通のチップ（34・白8%の縁・選ぶと ✓・当たり 44）にそろえる。
-                        // 並びは上下 8 の余白を持つので、当たりの上下 5 は並びの中に収まる
+                        // 選択中は真鍮の塗りに墨（共通のチップ・36・当たり 44）。上下の当たり 4 は並びの余白に収まる
                         className={`${CHIP_HIT} flex-shrink-0 inline-flex items-center rounded-full transition ${selected ? CHIP_ON : CHIP_OFF}`}
                         style={{
                             ...CHIP_SIZE,
@@ -720,7 +693,7 @@ export default function NotificationsBell() {
                             WebkitTapHighlightColor: "transparent",
                         }}
                     >
-                        {TAB_LABEL[key][locale === "en" ? "en" : "ja"]}
+                        {TAB_LABEL[key][lang]}
                     </button>
                 );
             })}
@@ -736,33 +709,30 @@ export default function NotificationsBell() {
      */
     const empty = (
         <div
-            // スマホは残りの高さを取って**中央に置く**（モックの空の状態と同じ）。
-            // PC の板は高さが中身で決まるので、余白だけで足りる
-            className={`flex flex-col items-center justify-center text-center ${wide ? "" : "flex-1 min-h-0"}`}
-            // 左右の余白は中の部品（`StateViews` の p-6＝24）が持つ
-            style={{ paddingTop: wide ? 8 : 32, paddingBottom: wide ? 8 : 32 }}
+            // スマホは残りの高さを取って**中央に置く**。PC の板は高さが中身で決まる
+            className={`flex flex-col items-center ${status === "loading" ? "" : "justify-center py-2"} text-center overflow-y-auto ${wide ? "" : "flex-1 min-h-0"}`}
         >
             {/* 失敗・読み込み中・0件は共通の形（`StateViews`・iOS の `ErrorBanner` と同じ並び）。
-                失敗は「もう一度試す」を出さない——このベルは POLL_MS ごとに勝手に取り直す */}
+                このベルは POLL_MS ごとに自分でも取り直すが、待たずに押せる「もう一度読み込む」も出す（板 Notify_sheet_sp_error） */}
             {status === "error" ? (
                 <ErrorState
+                    title={locale === "en" ? "Couldn't load notifications" : "お知らせを読み込めませんでした"}
                     message={locale === "en"
-                        ? "Couldn't load notifications. Retrying shortly."
-                        : "通知を読み込めませんでした。しばらくすると取り直します。"}
-                    locale={locale === "en" ? "en" : "ja"}
+                        ? "Your notifications are still there.\nThis will also reload by itself shortly."
+                        : "届いたお知らせは消えていません。\nしばらくすると、自動でも読み直します。"}
+                    onRetry={load}
+                    locale={lang}
                     testId="notifications-error"
                 />
             ) : status === "loading" ? (
-                <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="notifications-loading" />
+                <LoadingState bones={<NotifBones />} locale={lang} testId="notifications-loading" />
             ) : (
                 <EmptyState
-                    icon={<BellIcon className={M.emptyBell} />}
-                    title={locale === "en" ? "No notifications yet" : "まだ通知はありません"}
+                    icon={BellIcon}
+                    title={locale === "en" ? "No notifications yet" : "まだお知らせはありません"}
                     message={locale === "en"
-                        ? "Likes, comments, story replies, and new followers will show up here."
-                        : "いいね、コメント、ストーリーへの返信、フォローがここに届きます。"}
-                    // モックの「空の状態」にある「写真を投稿する」。
-                    // **実在する画面へ送る**（`ROUTES.UPLOAD` = `/user/upload`）。絵だけのボタンは置かない
+                        ? "Post a photo and its likes and comments will arrive here.\nNew followers, story replies, and medals arrive here too."
+                        : "写真を投稿すると、いいねやコメントがここに届きます。\nフォロー、ストーリーへの返信、メダルも届きます。"}
                     action={{ label: locale === "en" ? "Post a photo" : "写真を投稿する", href: ROUTES.UPLOAD, onClick: closePanel }}
                     testId="notifications-empty"
                 />
@@ -770,7 +740,7 @@ export default function NotificationsBell() {
         </div>
     );
 
-    /** 一覧（区分の見出し＋行）。スマホは残りの高さいっぱい、PC は 384px で頭打ち */
+    /** 一覧（区分の見出し＋行）。スマホは残りの高さいっぱい、PC は画面の下から 24 上まで（板の高さの上限は箱が持つ） */
     const list = (
         <div
             id="notif-tabpanel"
@@ -781,29 +751,52 @@ export default function NotificationsBell() {
             // など）は、これが無いと**キーボードだけでは一覧を送れない**
             // （WCAG 2.1.1）
             tabIndex={0}
-            className={wide
-                ? "max-h-96 overflow-y-auto overscroll-contain no-scrollbar"
-                : "flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar"}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar pb-6 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         >
+            {/* **前に読めた分は残し、新しい分を読めなかったことを上で言う**（板 Notify の11）。古い一覧を最新だと思わせない。
+                読み直せたら `status` が戻って消える */}
+            {status === "error" && (
+                <div role="status" className="px-5 pt-3">
+                    <OfflineBand
+                        failed={{
+                            title: locale === "en" ? "Couldn't load new ones"
+                                : <><span className="inline-block">新しい分を</span><span className="inline-block">読み込めませんでした</span></>,
+                            note: locale === "en" ? "Showing what you've seen before" : "前に見た分を出しています",
+                        }}
+                        locale={lang}
+                        onRetry={load}
+                        testId="notifications-stale"
+                        className="!bg-accent-soft"
+                    />
+                </div>
+            )}
             {/* **そのタブだけ空**のときは、全体が0件のときと別の文を出す。
                 同じ「まだ届いていません」にすると、絞っていることを忘れた人に
                 **通知が消えた**ように見える */}
-            {groups.length === 0 ? (
+            {groups.length === 0 && tab !== "all" ? (
                 <EmptyState
-                    message={locale === "en" ? "Nothing in this tab yet." : "このタブに届いた通知はまだありません。"}
+                    icon={TAB_EMPTY[tab].icon}
+                    title={TAB_EMPTY[tab][lang][0]}
+                    message={`${TAB_EMPTY[tab][lang][1]}\n${locale === "en" ? "Everything else is under “All”." : "ほかのお知らせは「すべて」で見られます。"}`}
+                    lineAction
+                    action={{
+                        label: locale === "en" ? "See all notifications" : "すべてのお知らせを見る",
+                        // 押したボタンは消えるので、選ばれたチップへフォーカスを移す
+                        onClick: () => { setTab("all"); document.getElementById("notif-tab-all")?.focus(); },
+                    }}
                     testId="notifications-tab-empty"
                 />
             ) : groups.map(({ bucket, rows }) => (
-                <section key={bucket}>
+                <section key={bucket} className="mt-2">
                     {/* 見出しは貼り付ける（繰ると、いま何の区分を見ているか
                         分からなくなる）。**透けない下地**を敷かないと行が裏を通る */}
                     <h3
-                        className={`sticky top-0 z-10 ${M.headingBg} font-semibold ${bucket === "new" ? "text-link" : "text-white/50"}`}
-                        style={{ fontSize: M.heading, letterSpacing: "0.08em", paddingLeft: 16, paddingRight: 16, paddingTop: 6, paddingBottom: 6 }}
+                        className={`m-0 sticky top-0 z-10 bg-surface-5 px-5 pt-2 pb-1 font-semibold ${bucket === "new" ? "text-accent" : "text-text-2"}`}
+                        style={{ fontSize: 13, lineHeight: "18px" }}
                     >
-                        {BUCKET_LABEL[bucket][locale === "en" ? "en" : "ja"]}
+                        {BUCKET_LABEL[bucket][lang]}
                     </h3>
-                    <ul className="divide-y divide-white/5">
+                    <ul className="m-0 p-0" style={{ listStyle: "none" }}>
                         {rows.map(({ n, key }) => {
                             // **退会した人のフォロー通知は、開く先が墓石になる。**
                             // フォローの通知は写真を持たないので、代わりの行き先も
@@ -843,93 +836,38 @@ export default function NotificationsBell() {
                             // 墓石で、サーバーも 404 を返す）。相手が分からない
                             // 行にも出さない。
                             const canFollowBack = n.type === "follow" && !isDeleted && !!byUser;
+                            const line = LINE[n.type];
                             const body = (
                                 <>
                                     <div className="min-w-0 flex-1">
                                         {/* `break-words`: 表示名は100文字まで通るので、
                                             空白の無い名前だと枠の外に出て**丸ごと読めなくなる**
                                             （実測: 名前の右端896px に対しパネル右端320px） */}
-                                        <p className="text-white/85 leading-snug break-words" style={{ fontSize: M.body }}>
-                                            {n.type === "follow" ? (
-                                                <>
-                                                    <UserPlusIcon className="w-3.5 h-3.5 text-link inline -mt-0.5 mr-1" />
-                                                    {locale === "en"
-                                                        ? <><span className="font-semibold">{n.byName}</span> followed you</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがあなたをフォローしました</>}
-                                                </>
-                                            ) : n.type === "like" ? (
-                                                <>
-                                                    <HeartIcon className="w-3.5 h-3.5 text-white inline -mt-0.5 mr-1" />
-                                                    {locale === "en"
-                                                        ? <><span className="font-semibold">{n.byName}</span> liked your photo</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがあなたの写真にいいねしました</>}
-                                                </>
-                                            ) : n.type === "storyreply" ? (
-                                                <>
-                                                    <ChatBubbleOvalLeftIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
-                                                    {locale === "en"
-                                                        ? <><span className="font-semibold">{n.byName}</span> replied to your story</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがあなたのストーリーに返信しました</>}
-                                                </>
-                                            ) : n.type === "storymention" ? (
-                                                <>
-                                                    <ChatBubbleOvalLeftIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
-                                                    {locale === "en"
-                                                        ? <><span className="font-semibold">{n.byName}</span> mentioned you in a story</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがストーリーであなたをメンションしました</>}
-                                                </>
-                                            ) : n.type === "badge" ? (
+                                        {/* 文は言葉の切れ目で折る（使えないブラウザは今までどおり）。名前だけを太く白く */}
+                                        <p className="m-0 text-white/90 break-words [word-break:auto-phrase]" style={{ fontSize: 15, lineHeight: "22px" }}>
+                                            {n.type === "badge" ? (
                                                 // 名前は画面の表から（言語に合わせる）。知らない鍵はサーバーが入れた名前
                                                 locale === "en"
-                                                    ? <>You earned the <span className="font-semibold">{badgeKey ? badgeLabel(badgeKey, badgeTier, "en") : n.byName}</span> medal</>
-                                                    : <><span className="font-semibold">{badgeKey ? badgeLabel(badgeKey, badgeTier, "ja") : n.byName}</span>のメダルを手に入れました</>
-                                            ) : n.type === "inspired" ? (
-                                                <>
-                                                    <CameraIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
-                                                    {locale === "en"
-                                                        ? <><span className="font-semibold">{n.byName}</span> took a photo inspired by yours</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがあなたの写真を見て撮影しました</>}
-                                                </>
-                                            ) : n.type === "storyshare" ? (
-                                                <>
-                                                    <PhotoIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
-                                                    {locale === "en"
-                                                        ? <><span className="font-semibold">{n.byName}</span> shared your photo in a story</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがあなたの写真をストーリーで紹介しました</>}
-                                                </>
-                                            ) : n.type === "commentreply" ? (
-                                                <>
-                                                    <ChatBubbleOvalLeftIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
-                                                    {locale === "en"
-                                                        ? <><span className="font-semibold">{n.byName}</span> replied to your comment</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがあなたのコメントに返信しました</>}
-                                                </>
-                                            ) : n.type === "commentmention" ? (
-                                                <>
-                                                    <ChatBubbleOvalLeftIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
-                                                    {locale === "en"
-                                                        ? <><span className="font-semibold">{n.byName}</span> mentioned you in a comment</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがコメントであなたをメンションしました</>}
-                                                </>
-                                            ) : n.type === "comment" ? (
-                                                <>
-                                                    <ChatBubbleOvalLeftIcon className="w-3.5 h-3.5 text-accent inline -mt-0.5 mr-1" />
-                                                    {locale === "en"
-                                                        ? <><span className="font-semibold">{n.byName}</span> commented on your photo</>
-                                                        : <><span className="font-semibold">{n.byName}</span> さんがあなたの写真にコメントしました</>}
-                                                    {/* 本文の1行（2026-11-18・案 B4、板 Notifications「：「稜線の色がきれいですね」」）。
-                                                        古い行（抜粋を持たない）・消されたコメントは今までどおりの文だけ */}
-                                                    {typeof n.text === "string" && n.text.trim() !== "" && (
-                                                        <span data-testid="notif-comment-excerpt">
-                                                            {locale === "en" ? `: “${n.text}”` : `：「${n.text}」`}
-                                                        </span>
-                                                    )}
-                                                </>
-                                            ) : null /* 知らない種類は何も出さない。
-                                                以前はここが「旅立たせました！」の分岐で、
-                                                将来わけの分からない通知が全部その文言で出る作りだった */}
+                                                    ? <>You earned the <b className="font-semibold text-white">{badgeKey ? badgeLabel(badgeKey, badgeTier, "en") : n.byName}</b> medal</>
+                                                    : <><b className="font-semibold text-white">{badgeKey ? badgeLabel(badgeKey, badgeTier, "ja") : n.byName}</b>のメダルを手に入れました</>
+                                            ) : line && (
+                                                locale === "en"
+                                                    ? <><b className="font-semibold text-white">{n.byName}</b> {line.en}</>
+                                                    : <><b className="font-semibold text-white">{n.byName}</b>さんが{line.ja}</>
+                                            )}
                                         </p>
-                                        <p className="text-white/50" style={{ fontSize: M.time, marginTop: 2 }}>{fmtTime(n.t, bucket)}</p>
+                                        {/* 本文の抜粋（80字まで）は次の行に。古い行（抜粋を持たない）と消されたコメントは文だけ。
+                                            鉤括弧の左の空きの分だけ内へ寄せ、文の左端とそろえる */}
+                                        {n.type === "comment" && typeof n.text === "string" && n.text.trim() !== "" && (
+                                            <p data-testid="notif-comment-excerpt" className="m-0 mt-0.5 text-text-2 break-words"
+                                               style={{ fontSize: 13, lineHeight: "18px", textIndent: locale === "en" ? undefined : "-0.5em" }}>
+                                                {locale === "en" ? `“${n.text}”` : `「${n.text}」`}
+                                            </p>
+                                        )}
+                                        <p className="m-0 mt-1 flex items-center gap-1 text-text-3 tabular-nums" style={{ fontSize: 12, lineHeight: "16px" }}>
+                                            {line && <line.icon aria-hidden="true" data-testid="notif-kind" className="flex-shrink-0" strokeWidth={1.6} style={{ width: 14, height: 14 }} />}
+                                            {fmtTime(n.t, bucket)}
+                                        </p>
                                     </div>
                                     {/* どの写真のことかが分かるよう、右端にその写真を出す */}
                                     {/* **ストーリーのサムネは出さない。** 返信の通知が持つ
@@ -938,15 +876,14 @@ export default function NotificationsBell() {
                                         なる。写真の通知は消えない限り出し続けてよい */}
                                     {n.type !== "follow" && n.type !== "storyreply" && n.type !== "storymention" && n.photoSrc && byUser && (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={publicImageUrl(n.photoSrc)} alt="" loading="lazy" className={`${M.thumb} rounded-lg object-cover bg-white/10 flex-shrink-0`} />
+                                        <img src={publicImageUrl(n.photoSrc)} alt="" loading="lazy" className="w-[56px] h-[56px] rounded-lg object-cover bg-white/10 flex-shrink-0" />
                                     )}
                                 </>
                             );
                             return (
                                 <li
                                     key={key}
-                                    className="flex items-start gap-3 hover:bg-white/5 transition-colors"
-                                    style={{ paddingLeft: 16, paddingRight: 16, paddingTop: 12, paddingBottom: 12 }}
+                                    className="relative flex items-start gap-3 px-5 py-3 hover:bg-white/5 transition-colors after:absolute after:inset-x-5 after:bottom-0 after:h-px after:bg-line after:content-[''] last:after:hidden"
                                 >
                                     {/* 左のアイコンは相手のプロフィールへ。
                                         名前だけだと、名前未設定の人は既定名で表示されて
@@ -955,30 +892,30 @@ export default function NotificationsBell() {
                                         // メダルの通知は、相手の顔の代わりにメダルの絵
                                         medalSrc ? (
                                             // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={medalSrc} alt="" loading="lazy" className={`${M.avatar} flex-shrink-0 object-contain`} data-testid="notif-medal" />
+                                            <img src={medalSrc} alt="" loading="lazy" className={`${AVATAR} flex-shrink-0 object-contain`} data-testid="notif-medal" />
                                         ) : (
                                             <span className="flex-shrink-0">
-                                                <UserAvatar userId="" className={M.avatar} iconClassName={M.avatarIcon} />
+                                                <UserAvatar userId="" className={AVATAR} iconClassName={AVATAR_ICON} />
                                             </span>
                                         )
                                     ) : isDeleted ? (
                                         // 退会した人。名前は既にサーバーが伏せてある
                                         <span className="flex-shrink-0">
-                                            <UserAvatar userId="" className={M.avatar} iconClassName={M.avatarIcon} />
+                                            <UserAvatar userId="" className={AVATAR} iconClassName={AVATAR_ICON} />
                                         </span>
                                     ) : byUser ? (
                                         <Link
                                             href={ROUTES.USER_PROFILE(byUser)}
                                             onClick={closePanel}
-                                            aria-label={locale === "en" ? `Open ${n.byName}'s profile` : `${n.byName} さんのプロフィール`}
+                                            aria-label={locale === "en" ? `Open ${n.byName}'s profile` : `${n.byName}さんのプロフィール`}
                                             className="flex-shrink-0 rounded-full active:scale-95 transition"
                                             style={{ touchAction: "manipulation" }}
                                         >
-                                            <UserAvatar userId={byUser} name={n.byName} className={M.avatar} iconClassName={M.avatarIcon} />
+                                            <UserAvatar userId={byUser} name={n.byName} className={AVATAR} iconClassName={AVATAR_ICON} />
                                         </Link>
                                     ) : n.photoSrc ? (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={publicImageUrl(n.photoSrc)} alt="" loading="lazy" className={`${M.avatar} rounded-lg object-cover bg-white/10 flex-shrink-0`} />
+                                        <img src={publicImageUrl(n.photoSrc)} alt="" loading="lazy" className={`${AVATAR} rounded-lg object-cover bg-white/10 flex-shrink-0`} />
                                     ) : (
                                         // **空の `src` を出さない。** 右端のサムネ（上）には
                                         // `n.photoSrc &&` のガードがあるのに、ここだけ無かった。
@@ -986,7 +923,7 @@ export default function NotificationsBell() {
                                         // （実測）、灰色の四角が黙って残る。人型のアイコンに
                                         // 落として「誰かからの通知」と分かる形にする
                                         <span className="flex-shrink-0">
-                                            <UserAvatar userId="" className={M.avatar} iconClassName={M.avatarIcon} />
+                                            <UserAvatar userId="" className={AVATAR} iconClassName={AVATAR_ICON} />
                                         </span>
                                     )}
                                     {goesNowhere ? (
@@ -1020,7 +957,7 @@ export default function NotificationsBell() {
                                                 // 人数ぶん続いて区別が付かない
                                                 ariaLabel={locale === "en"
                                                     ? `Follow ${n.byName} back`
-                                                    : `${n.byName} さんをフォローバック`}
+                                                    : `${n.byName}さんをフォローバック`}
                                                 // **返し終わったら消す。** 残すと「フォロー中」
                                                 // ＝押すと解除のボタンが、密に並ぶ行の中に
                                                 // 32px で居座る（誤タップで無確認に解除される）
@@ -1043,7 +980,7 @@ export default function NotificationsBell() {
             <button
                 ref={bellRef}
                 onClick={toggleOpen}
-                aria-label={locale === "en" ? "Notifications" : "通知"}
+                aria-label={locale === "en" ? "Notifications" : "お知らせ"}
                 aria-describedby={unread > 0 ? unreadDescId : undefined}
                 aria-expanded={open}
                 // **探す・メニューと同じ丸い押し面**（iOS v2: 箱なし・44px・アイコン17px・線1.6）。
@@ -1056,7 +993,7 @@ export default function NotificationsBell() {
                     真鍮＝合図）。以前は数字入りの丸（「9+」まで）だった。
                     **数は読み上げに渡す**——点は `aria-hidden` にし、「未読 N 件」を画面に
                     出さない説明文としてボタンに結ぶ（`aria-describedby`）。ボタンの名前は
-                    「通知」のまま据え置く（名前に数を混ぜると、数が変わるたびに呼び名が変わる）。
+                    「お知らせ」のまま据え置く（名前に数を混ぜると、数が変わるたびに呼び名が変わる）。
                     寸法は px で固定する（以前は 640px 未満の root が 14px で rem が縮んでいた（2026-10-30 束 0a で外した）） */}
                 {unread > 0 && (
                     <span
@@ -1079,50 +1016,76 @@ export default function NotificationsBell() {
             )}
 
             {open && (wide ? (
-                /* ───── PC（1024px 以上）: ベルから吊る板 ─────
-                   **モックを横に伸ばさない**（owner の指示）。一覧は
-                   `NOTIFS_MAX = 50` で頭打ちなので、板のまま高さで繰る。
-                   幅だけ 320px → 384px に広げた（本文を 14px にすると
-                   320px では2行が3行に割れる）。 */
+                /* ───── PC（1024px 以上）: 頁の右端にそろえた板 ─────
+                   幅 420・高さは画面の下から 24 上まで（中身が少なければ中身の高さ）。地は不透明（ぼかさない）。
+                   後ろは暗くせず、頁も動かせる。右端はメニューの板と同じ、頁の中身の右端 */
                 <>
                     {createPortal(
                         <div className="fixed inset-0 z-40" onClick={closePanel} aria-hidden="true" />,
                         document.body,
                     )}
-                    <div className="absolute right-0 top-full mt-2 z-50 w-96 max-w-[85vw] rounded-2xl bg-surface-2/95 backdrop-blur-md ring-1 ring-line shadow-2xl overflow-hidden story-media-in">
+                    <div
+                        role="region"
+                        aria-label={locale === "en" ? "Notifications" : "お知らせ"}
+                        data-testid="notifications-panel"
+                        className="fixed z-50 flex flex-col w-[420px] rounded-2xl bg-surface-5 ring-1 ring-inset ring-line shadow-[0_24px_64px_rgb(0_0_0/0.6)] overflow-hidden story-media-in"
+                        style={{
+                            top: "calc(var(--header-h) + var(--app-banner-h, 0px) + 8px)",
+                            right: "max(32px, calc((100% - 1184px) / 2 + 32px))",
+                            maxHeight: "calc(100dvh - var(--header-h) - var(--app-banner-h, 0px) - 32px)",
+                        }}
+                    >
                         {header}
                         {tabs}
                         {items.length === 0 ? empty : list}
                     </div>
                 </>
             ) : createPortal(
-                /* ───── スマホ: モックのとおり「1画面ぶんの通知一覧」 ─────
-                   **body へポータルする。** ヘッダーが `backdrop-blur` を
-                   持つと、CSS 仕様により固定配置の**包含ブロックが
-                   ヘッダーになる**——ベルの中に置いたままでは
-                   `fixed inset-0` が画面いっぱいにならない（いまのヘッダーは
-                   ぼかしを持たないが、戻しても壊れないよう出したまま。
-                   `HeaderNav` がメニューを body へ出しているのと同じ）。
-
-                   **ヘッダーの下から始める。** モックもヘッダー（ロゴ・
-                   探す・ベル・メニュー）を残したまま下に一覧を敷いているので、
-                   `HeaderNav` のメニューと同じく、ヘッダーの実際の高さ
-                   （`--header-h`・上の安全領域込み）に合わせる。ベルがそのまま
-                   閉じる口として残る。 */
+                /* ───── スマホ: 下から出るシート（上の角 24・つまみ・後ろは暗く） ─────
+                   いま居た頁の上に開いたことが分かる形（板 Notify の3）。上の帯のすぐ下までいっぱいに開くので、見える件数は
+                   全画面の頃とほぼ同じ。body へポータルする（帯の重なりの順に左右されない） */
+                <div className="fixed inset-0 z-[60]" role="presentation">
+                <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={closePanel} data-testid="notifications-backdrop" />
                 <div
                     ref={sheetRef}
                     role="dialog"
                     aria-modal="true"
-                    aria-label={locale === "en" ? "Notifications" : "通知"}
-                    className="fixed left-0 right-0 bottom-0 top-[calc(var(--header-h)_+_var(--app-banner-h,0px))] z-50 flex flex-col bg-bg"
+                    aria-label={locale === "en" ? "Notifications" : "お知らせ"}
+                    className="absolute left-0 right-0 bottom-0 top-[calc(var(--header-h)_+_var(--app-banner-h,0px)_+_8px)] flex flex-col pt-2 rounded-t-3xl bg-surface-5 text-white overflow-hidden story-media-in"
                     // ホームインジケーターの下に一覧の最後の行が隠れないように
                     style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
                 >
+                    <div aria-hidden="true" className="flex-shrink-0 w-9 h-[5px] mb-1 rounded-full bg-white/30 mx-auto" />
                     {header}
                     {tabs}
                     {items.length === 0 ? empty : list}
+                </div>
                 </div>,
                 document.body,
+            ))}
+        </div>
+    );
+}
+
+/** 読み込み中の骨組み（種類のチップ4つと、顔の丸、文2行、時刻、右の写真を4行）。板の地に近い色なので白 7% で描く */
+function NotifBones() {
+    const bone = "bg-white/7 rounded-md";
+    return (
+        <div className="text-left">
+            <div className="flex gap-1.5 px-5 pt-2 pb-3 border-b border-line">
+                {[66, 66, 80, 80].map((w, i) => <div key={i} className={`${bone} !rounded-full`} style={{ width: w, height: 36 }} />)}
+            </div>
+            <div className={`${bone} mx-5 mt-[14px]`} style={{ width: 40, height: 14 }} />
+            {["90%", "78%", "100%", "82%"].map((w, i) => (
+                <div key={w} className={`mx-5 flex items-start gap-3 py-3 ${i < 3 ? "border-b border-line" : ""}`}>
+                    <div className={`${bone} !rounded-full flex-shrink-0`} style={{ width: 44, height: 44 }} />
+                    <div className="flex-1 min-w-0 pt-1 flex flex-col gap-2 pr-6">
+                        <div className={bone} style={{ width: w, height: 14 }} />
+                        <div className={bone} style={{ width: "56%", height: 14 }} />
+                        <div className={bone} style={{ width: 44, height: 12 }} />
+                    </div>
+                    <div className={`${bone} flex-shrink-0 !rounded-lg`} style={{ width: 56, height: 56 }} />
+                </div>
             ))}
         </div>
     );

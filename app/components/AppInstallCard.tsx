@@ -3,6 +3,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { useLocale } from "../i18n/context";
 import { track, type AppStorePlacement } from "../../lib/utils/analytics";
+import { BTN_LINE } from "./buttonStyles";
 import { HIDE_ON_ANDROID_ATTR } from "../../lib/utils/androidHide";
 
 export const APP_STORE_URL = "https://apps.apple.com/jp/app/id6814335283";
@@ -28,7 +29,7 @@ export const APP_STORE_URL = "https://apps.apple.com/jp/app/id6814335283";
 /** 札の文の差し替え（観光スポットの頁が、その頁の強みを言う・2026-11-29 判断） */
 export type AppCardCopy = { eyebrow: string; title: ReactNode; body: ReactNode };
 
-export default function AppInstallCard({ placement, className = "", compact = false, copy, openHref, openLabel, openPlacement }: {
+export default function AppInstallCard({ placement, className = "", compact = false, quiet = false, copy, openHref, openLabel, openPlacement }: {
     placement: AppStorePlacement;
     className?: string;
     /** 札の眉・題・副文。無ければ今の文（行きたい場所の保存と、観光スポットの地図） */
@@ -47,6 +48,8 @@ export default function AppInstallCard({ placement, className = "", compact = fa
      * 「App Storeで入手」のまま）。**md 以上は今までの大きさ**（PC の見た目は変えない）。フッター（2026-11-10 札 #515）が使う
      */
     compact?: boolean;
+    /** 主の操作がほかにある頁の形（観光スポットの頁・2026-12-26 板 Spot_detail）。縦に積み、ボタンは線。右の列（幅 400）に入る */
+    quiet?: boolean;
 }) {
     const { locale } = useLocale();
     const en = locale === "en";
@@ -58,6 +61,34 @@ export default function AppInstallCard({ placement, className = "", compact = fa
     if (isAndroid) return null;
     const opens = Boolean(openHref && openLabel);
     const storeLabel = en ? "Get it on the App Store" : "App Storeで入手";
+    const link = {
+        // アプリで開くリンクは同じタブで開く（入っていない人は、開いた頁が App Store へ移す・`openInApp.ts`）
+        href: opens ? openHref : APP_STORE_URL,
+        ...(opens ? {} : { target: "_blank", rel: "noopener noreferrer" }),
+        "data-testid": "app-install-action",
+        onClick: () => track("app_store_click", { placement: opens && openPlacement ? openPlacement : placement }),
+    };
+    const eyebrow = copy ? copy.eyebrow : (en ? "iOS APP" : "iOSアプリ");
+    const title = copy ? copy.title : (en ? "Take it on your trips" : "旅先でも、アプリで。");
+    const body = copy ? copy.body : en
+        ? "Save places you want to go and browse the photo-spot map."
+        // 文節ごとにまとめて、折り返しが読点の後ろに来るようにする（「地図。」だけが次の行に落ちない）
+        : <><span className="inline-block">行きたい場所の保存と、</span><span className="inline-block">観光スポットの地図。</span></>;
+
+    if (quiet) {
+        return (
+            <section aria-label={en ? "iOS app" : "iOSアプリのご案内"} data-testid="app-install-card" data-placement={placement}
+                     {...{ [HIDE_ON_ANDROID_ATTR]: "" }} className={`rounded-xl bg-accent-soft p-5 text-left lg:p-6 ${className}`}>
+                <p className="m-0 eyebrow normal-case text-accent" style={{ fontSize: "12px", lineHeight: "16px" }}>{copy ? copy.eyebrow : en ? "iPhone app" : "iPhone のアプリ"}</p>
+                <p className="m-0 mt-2 font-serif text-xl font-bold text-white">{title}</p>
+                <p className="m-0 mt-1 text-[13px] leading-5 text-text-2">{body}</p>
+                <a {...link} className={`${BTN_LINE} mt-3 inline-flex items-center justify-center hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
+                   style={{ touchAction: "manipulation" }}>
+                    {opens ? openLabel : en ? storeLabel : "App Store で入手する"}
+                </a>
+            </section>
+        );
+    }
 
     return (
         <section
@@ -73,28 +104,21 @@ export default function AppInstallCard({ placement, className = "", compact = fa
                     <img src="/logo-aperture.png" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async"
                          className={`${compact ? "h-10 w-10 md:h-14 md:w-14" : "h-14 w-14"} shrink-0 rounded-xl object-contain`} />
                     <div className="min-w-0">
-                        <p className="m-0 text-accent" style={{ fontSize: "11px", lineHeight: "16px", letterSpacing: "0.08em" }}>
-                            {copy ? copy.eyebrow : (en ? "iOS APP" : "iOSアプリ")}
+                        <p className="m-0 text-accent" style={{ fontSize: "12px", lineHeight: "16px", letterSpacing: "0.08em" }}>
+                            {eyebrow}
                         </p>
                         <p className={`m-0 mt-1 font-serif font-bold text-white ${compact ? "text-[18px] leading-6 md:text-[20px] md:leading-7" : ""}`}
                            style={compact ? undefined : { fontSize: "20px", lineHeight: "28px" }}>
-                            {copy ? copy.title : (en ? "Take it on your trips" : "旅先でも、アプリで。")}
+                            {title}
                         </p>
                         <p className={`m-0 mt-1 text-text-2 ${compact ? "text-[12px] leading-4 md:text-[13px] md:leading-5" : ""}`}
                            style={{ ...(compact ? {} : { fontSize: "13px", lineHeight: "20px" }), lineBreak: "strict", textWrap: "pretty" }}>
-                            {copy ? copy.body : en
-                                ? "Save places you want to go and browse the photo-spot map."
-                                // 文節ごとにまとめて、折り返しが読点の後ろに来るようにする（「地図。」だけが次の行に落ちない）
-                                : <><span className="inline-block">行きたい場所の保存と、</span><span className="inline-block">観光スポットの地図。</span></>}
+                            {body}
                         </p>
                     </div>
                 </div>
-                {/* アプリで開くリンクは同じタブで開く（入っていない人は、開いた頁が App Store へ移す・`openInApp.ts`） */}
                 <a
-                    href={opens ? openHref : APP_STORE_URL}
-                    {...(opens ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-                    data-testid="app-install-action"
-                    onClick={() => track("app_store_click", { placement: opens && openPlacement ? openPlacement : placement })}
+                    {...link}
                     aria-label={compact && !opens ? storeLabel : undefined}
                     className={`inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent-fill py-3 font-semibold text-ink transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:w-auto md:shrink-0 md:px-6 ${compact ? "shrink-0 px-4" : "w-full px-6"}`}
                     style={{ fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" }}

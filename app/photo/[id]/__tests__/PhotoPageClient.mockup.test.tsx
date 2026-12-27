@@ -7,7 +7,7 @@ import type { Photo } from "@/lib/data/photos";
 import { resetGuestPromptThrottle } from "../../../../lib/hooks/useGuestPrompt";
 
 /**
- * 最終版モックの並び（owner「全て完全一致するまで」）。
+ * 写真の頁の並び（板 Photo_detail・2026-12-26）。
  *
  * 見ているのは**並びと、静的HTMLに残すべきものが DOM に残ること**。
  * 押し心地（いいね・保存・フォロー・コメント）は各フックと部品のテストが持つ。
@@ -36,9 +36,9 @@ vi.mock("../../../components/FollowButton", () => ({
     default: () => null,
 }));
 vi.mock("../../../components/CommentSection", () => ({
-    default: ({ hideHeading, onCountChange }: { hideHeading?: boolean; onCountChange?: (n: number) => void }) => (
-        <div data-comments data-hide-heading={String(!!hideHeading)}>
-            <button type="button" onClick={() => onCountChange?.(24)}>コメントが届いた</button>
+    default: ({ onCountChange }: { onCountChange?: (n: number) => void }) => (
+        <div data-comments>
+            <button type="button" onClick={() => onCountChange?.(25)}>コメントが届いた</button>
         </div>
     ),
 }));
@@ -75,43 +75,43 @@ beforeEach(() => {
     saveState.current = { saved: false, pending: false, toggle: vi.fn(async () => ({ ok: true })) };
 });
 
-describe("写真ページ: 最終版モックの並び", () => {
-    // 2026-10-31 束 1 P4・P11: iOS の写真の詳細の順（題 → 日時 → 本文 → 作者 → 操作 → 撮影情報 → タグ → 関連 → コメント）。
-    // 以前は 題 → 作者 → 日時と住所 → 本文 → タグ → 操作 → タブ
-    // 2026-11-15（札 journey.photo-ios#625）: コメントの節は操作の段のすぐ後（DOM の順＝スマホの並び）。PC は `lg:order-last` で列の最後
-    it("並び: ヒーロー → 題 → 日時 → 本文 → 作者行 → 操作の段 → コメントの節 → 撮影情報 → タグ", async () => {
+describe("写真ページ: 板の並び", () => {
+    // コメントは操作の段のすぐ後（2026-11-15 owner 判断・札 journey.photo-ios#625）。撮影情報の後にカテゴリとタグ
+    it("並び（HTML の順）: 写真 → 題 → 撮影地 → 本文 → 撮った人 → 操作の段 → コメント → 撮影地の札 → 撮影情報 → カテゴリとタグ", async () => {
         page();
         await screen.findByText("夕陽に染まる白い街");
-        const hero = screen.getByAltText(/夕陽に染まる白い街/);
-        const title = screen.getByRole("heading", { level: 1 });
+        const order = [
+            screen.getByAltText(/夕陽に染まる白い街/), screen.getByRole("heading", { level: 1 }), screen.getByTestId("photo-place"),
+            screen.getByText(/エーゲ海に沈む夕日/), screen.getByRole("link", { name: "Haruto" }), screen.getByTestId("photo-like"),
+            screen.getByRole("heading", { name: "コメント 24件" }), screen.getByTestId("photo-trip"), screen.getByTestId("photo-exif"),
+            screen.getByRole("link", { name: "カテゴリ 風景" }), screen.getByRole("link", { name: "#ギリシャ" }),
+        ];
+        order.slice(1).forEach((el, i) => expect(before(order[i], el), `${i + 1} 番目の並びが違う`).toBe(true));
         expect(screen.queryByTestId("photo-shot-stamp")).toBeNull();
-        const body = screen.getByText(/エーゲ海に沈む夕日/);
-        const author = screen.getByRole("link", { name: "Haruto" });
-        const like = screen.getByRole("button", { name: /^いいね \d/ });
-        const exif = screen.getByTestId("photo-exif");
-        const tag = screen.getByRole("link", { name: "#ギリシャ" });
-        const comments = screen.getByRole("heading", { name: "コメント 24件" });
-        for (const [a, b] of [[hero, title], [title, body], [body, author], [author, like], [like, comments], [comments, exif], [exif, tag]] as const) {
-            expect(before(a, b), "並びが iOS と違う").toBe(true);
-        }
         expect(screen.queryByRole("tablist"), "コメントと関連写真の切り替えは無くした").toBeNull();
-        // PC（1024px 以上）は今までどおり列の最後へ（見た目の並びを変えない）
-        expect(screen.getByTestId("photo-comments").className).toContain("lg:order-last");
-        expect(screen.getByTestId("photo-comments").parentElement!.className).toMatch(/(^|\s)flex flex-col/);
     });
 
-    // 束 1 P2: 写真の裾は「📍 撮影地 · 撮影地の詳細」の行だけ（地図の丸は外し、「…」の中へ）
-    it("写真の裾: 撮影地の行は /location/ へ、地図は「…」の中の /map#… へ", async () => {
+    // PC の2列は見た目の置き場所だけで作る（HTML の順は上のまま）。左に写真とカテゴリとコメント、右に題と撮影地
+    it("PC は左に写真、カテゴリとタグ、コメント。右に題からの情報と撮影地の札", async () => {
         page();
         await screen.findByText("夕陽に染まる白い街");
+        const cell = (id: string) => screen.getByTestId(id).className;
+        for (const id of ["photo-comments", "photo-extra"]) expect(cell(id), id).toContain("lg:col-start-1");
+        for (const id of ["photo-details", "photo-side"]) expect(cell(id), id).toContain("lg:col-start-2");
+        expect(screen.getByTestId("photo-columns").className).toContain("lg:grid-cols-[minmax(0,1fr)_360px]");
+    });
+
+    // 写真の上には何も重ねない。撮影地は題の下の字、行き先は「撮影地」の札
+    it("撮影地: 題の下に名前、札の行は /location/ へ、「地図で見る」は /map#… へ。写真の中にリンクは無い", async () => {
+        page();
+        await screen.findByText("夕陽に染まる白い街");
+        expect(screen.getByTestId("photo-place").querySelector("a"), "題の下は字だけ").toBeNull();
         const place = screen.getByTestId("photo-place-link");
         expect(place.getAttribute("href")).toContain("/location/");
-        // 2026-11-15: 裾は1行（名前と市区町村）。「· 撮影地の詳細」の添え字はやめた
-        expect(place.textContent).not.toContain("撮影地の詳細");
         expect(place.textContent).not.toMatch(/[·・]/);
-        expect(screen.queryByTestId("photo-map-button"), "写真の上の地図の丸は外した").toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "その他" }));
-        expect(screen.getByRole("menuitem", { name: "撮影地マップで見る" }).getAttribute("href")).toMatch(/^\/map#/);
+        expect(screen.getByTestId("photo-trip-map").getAttribute("href")).toMatch(/^\/map#/);
+        expect(screen.getByTestId("photo-trip").contains(place)).toBe(true);
+        expect(document.querySelector("[data-photo-zoom-target] a")).toBeNull();
     });
 
     it("作者行: アバター・名前・@名・枠線のフォロー。自分の写真にはフォローを出さない", async () => {
@@ -138,38 +138,45 @@ describe("写真ページ: 最終版モックの並び", () => {
         expect(screen.queryByTestId("photo-shot-stamp")).toBeNull();
     });
 
-    // 束 1 P6: 印だけ（「保存」「シェア」の字を外す）・数は 0 より大きいときだけ・下に髪線
-    it("操作の段: ♡ の数・💬 の数・保存・共有（印だけ）", async () => {
+    // 塗りは「いいねする」1つだけ。ほかの3つは線で、どれも字つき
+    it("操作の段: 白い「いいねする 342」1つと、線の「コメント 24」「保存する」「共有する」", async () => {
         page();
         await screen.findByText("夕陽に染まる白い街");
-        // 見えている数（342）が読み上げの名前にも入る（Lighthouse の label-content-name-mismatch）
-        const like = screen.getByRole("button", { name: "いいね 342件" });
-        expect(like.textContent).toContain("342");
+        const like = screen.getByRole("button", { name: /^いいねする ?342$/ });
         expect(like.getAttribute("aria-pressed")).toBe("false");
-        expect(screen.getByRole("button", { name: /コメント 24件/ })).toBeTruthy();
-        const save = screen.getByRole("button", { name: "保存" });
-        const share = screen.getByRole("button", { name: "共有" });
-        expect(save.textContent, "字を外した").toBe("");
-        expect(share.textContent, "字を外した").toBe("");
-        expect(save.className, "保存も白（以前は真鍮）").not.toContain("text-accent");
+        expect(like.className).toContain("bg-primary");
+        const subs = [/^コメント ?24$/, "保存する", "共有する"].map((name) => screen.getByRole("button", { name }));
+        for (const b of subs) {
+            expect(b.className).toContain("ring-line-strong");
+            expect(b.className).not.toMatch(/(^| )bg-(primary|accent-fill)/);
+        }
+        const filled = [...screen.getByTestId("photo-details").querySelectorAll("button")].filter((b) => /(^| )bg-(primary|accent-fill)( |$)/.test(b.className));
+        expect(filled, "塗りのボタンは1つだけ").toEqual([like]);
     });
 
-    it("数が 0 の操作は数を出さない（「0」が並ぶと空の画面に見える・iOS と同じ）", async () => {
+    it("数が 0 の操作は数を出さない（「0」が並ぶと空の画面に見える）。コメントの見出しも「コメント」だけ", async () => {
         page({ commentCount: 0 } as Partial<Photo>);
         await screen.findByText("夕陽に染まる白い街");
-        const c = screen.getByRole("button", { name: "コメントを見る" });
-        expect(c.textContent).toBe("");
+        expect(screen.getByTestId("photo-go-comments").textContent).toBe("コメント");
+        expect(screen.getByRole("heading", { name: "コメント" }).textContent).toBe("コメント");
+    });
+
+    it("保存したあとは「保存済み」", async () => {
+        saveState.current = { ...saveState.current, saved: true };
+        page();
+        await screen.findByText("夕陽に染まる白い街");
+        expect(screen.getByRole("button", { name: "保存済み" }).getAttribute("aria-pressed")).toBe("true");
     });
 
     it("保存: 未ログインは「失敗」ではなく案内", async () => {
         saveState.current.toggle = vi.fn(async () => ({ ok: false, requiresAuth: true }));
         page();
         await screen.findByText("夕陽に染まる白い街");
-        fireEvent.click(screen.getByRole("button", { name: "保存" }));
+        fireEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
             "写真を保存するにはログインしてください", "info", 6000,
-            { label: "新規登録", href: expect.stringMatching(/^\/signup\?.*via=save/) },
-            { label: "ログイン", href: expect.stringMatching(/^\/login\?.*via=save/) }));
+            { label: "新規登録する", href: expect.stringMatching(/^\/signup\?.*via=save/) },
+            { label: "ログインする", href: expect.stringMatching(/^\/login\?.*via=save/) }));
     });
 
     // 2026-11-09: 未ログインのいいねも、赤い失敗ではなく「ログイン」リンク付きの案内（保存・フォロー・コメントと同じ見せ方）
@@ -177,22 +184,19 @@ describe("写真ページ: 最終版モックの並び", () => {
         likeState.result = { ok: false, requiresAuth: true };
         page();
         await screen.findByText("夕陽に染まる白い街");
-        fireEvent.click(screen.getByRole("button", { name: "いいね 342件" }));
+        fireEvent.click(screen.getByTestId("photo-like"));
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
             "いいねするにはログインしてください", "info", 6000,
-            { label: "新規登録", href: expect.stringMatching(/^\/signup\?.*via=like/) },
-            { label: "ログイン", href: expect.stringMatching(/^\/login\?.*via=like/) }));
+            { label: "新規登録する", href: expect.stringMatching(/^\/signup\?.*via=like/) },
+            { label: "ログインする", href: expect.stringMatching(/^\/login\?.*via=like/) }));
         expect(mockShowToast).not.toHaveBeenCalledWith(expect.stringContaining("保存できませんでした"), "error");
     });
 
-    it("🔴 撮影情報は初期は畳まれているが、機材のリンクは DOM に残る（静的HTMLに焼く）", async () => {
+    it("撮影情報は初めから開いていて、機材のリンクが見える", async () => {
         page();
         await screen.findByText("夕陽に染まる白い街");
-        const detail = document.getElementById("photo-exif-detail")!;
-        expect(detail.hasAttribute("hidden"), "初期から開いている").toBe(true);
         expect(screen.getByText(/Canon EOS R6/).closest("a")?.getAttribute("href")).toContain("/camera/");
-        fireEvent.click(screen.getByRole("button", { name: /撮影情報/ }));
-        expect(detail.hasAttribute("hidden")).toBe(false);
+        expect(screen.getByTestId("photo-exif").querySelector("[hidden], button"), "開閉のボタンは無くした").toBeNull();
     });
 
     it("🔴 コメントと関連写真は縦に節で（切り替えをやめた）。コメントの数は節の見出しに出る", async () => {
@@ -200,28 +204,27 @@ describe("写真ページ: 最終版モックの並び", () => {
         await screen.findByText("夕陽に染まる白い街");
         expect(screen.queryAllByRole("tab")).toHaveLength(0);
         expect(document.getElementById("photo-panel-related")).toBeNull();
-        expect(document.querySelector("[data-comments]")?.getAttribute("data-hide-heading")).toBe("true");
         const h = screen.getByRole("heading", { name: "コメント 24件" });
-        expect(h.textContent).toBe("コメント24");
+        expect(h.textContent).toBe("コメント 24件");
         fireEvent.click(screen.getByText("コメントが届いた"));
-        expect(screen.getByRole("heading", { name: "コメント 24件" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "コメント 25件" })).toBeTruthy();
     });
 
-    it("💬 を押すとコメントの節へ送る", async () => {
+    it("「コメント」を押すとコメントの節へ送る", async () => {
         const scroll = vi.fn();
         Element.prototype.scrollIntoView = scroll;
         page();
         await screen.findByText("夕陽に染まる白い街");
-        fireEvent.click(screen.getByRole("button", { name: /コメント 24件/ }));
+        fireEvent.click(screen.getByTestId("photo-go-comments"));
         expect(scroll).toHaveBeenCalled();
         expect(scroll.mock.contexts[0]).toBe(screen.getByTestId("photo-comments"));
     });
 
-    it("⋯ メニュー: 共有・リンクをコピー・X・LINE・地図。通報はログイン中の他人の写真だけ", async () => {
+    it("「その他」のメニュー: 共有、リンクのコピー、X、LINE、Google マップ。通報はログイン中の他人の写真だけ", async () => {
         const { unmount } = page();
         await screen.findByText("夕陽に染まる白い街");
         fireEvent.click(screen.getByRole("button", { name: "その他" }));
-        expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["共有", "リンクをコピー", "Xで共有", "LINEで共有", "撮影地マップで見る", "Google マップで開く"]);
+        expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["共有する", "リンクをコピーする", "X で共有する", "LINE で共有する", "Google マップで開く"]);
         unmount();
         authState.current = { isAuthenticated: true, userId: "viewer", loading: false };
         page();
@@ -233,20 +236,20 @@ describe("写真ページ: 最終版モックの並び", () => {
     it("1枚だけならヒーローにスワイプの手を付けない（縦スクロールを奪わない）", async () => {
         page();
         await screen.findByText("夕陽に染まる白い街");
-        const hero = screen.getByAltText(/夕陽に染まる白い街/).closest("div.relative.w-full")?.parentElement as HTMLElement;
+        const hero = screen.getByTestId("photo-hero-open").parentElement as HTMLElement;
         expect(hero.style.touchAction).toBe("");
     });
 });
 
-// 押したあとも**名前は変えない**（押した状態は aria-pressed が伝える）。「いいねを取り消す」＋
-// 「押されています」だと状態が二重で意味が逆に取れる（`ModalControls` の注記と同じ理由）
-it("押したあとも名前は「いいね 342件」のまま、aria-pressed が true", async () => {
+it("いいねしたあとは線の「いいね済み」（塗りが外れる）。aria-pressed が true", async () => {
     likeState.liked = true;
     try {
         page();
         await screen.findByText("夕陽に染まる白い街");
-        const like = screen.getByRole("button", { name: "いいね 342件" });
+        const like = screen.getByRole("button", { name: /^いいね済み ?342$/ });
         expect(like.getAttribute("aria-pressed")).toBe("true");
+        expect(like.className).not.toContain("bg-primary");
+        expect(like.className).toContain("ring-line-strong");
     } finally {
         likeState.liked = false;
     }

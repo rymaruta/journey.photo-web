@@ -57,7 +57,7 @@ export function ProMark({ pro, style = "iris", size = 20, locale }: {
  *
  * 2026-10-11 判断: 中身は棚（板 `Shelf.dc.html` の「獲得したメダル」・`MedalShelf`）に**置き換えた**。
  * 縦の一覧と棚を並べると同じものが2つの形で出るだけになる。下の1行は中身の説明
- * （人の進み具合は公開されていない）。取った日付は棚の板に無いので落とした。
+ * （人の進み具合は公開されていない）と、取った日。
  * 自分のページで開いたときだけ、自分の棚（`/user/badges`・進み具合と名前の横の設定）への道を置く
  */
 function MedalListDialog({ badges, ownerName, locale, onClose, restoreRef, manageHref }: {
@@ -77,7 +77,7 @@ function MedalListDialog({ badges, ownerName, locale, onClose, restoreRef, manag
         return () => unlockBodyScroll();
     }, []);
     const list = ownedBadges(badges);
-    const title = locale === "en" ? `${ownerName}'s medals` : `${ownerName}のメダル`;
+    const title = locale === "en" ? `${ownerName}'s medals` : `${ownerName}さんのメダル`;
     return (
         <div
             ref={dialogRef}
@@ -88,38 +88,41 @@ function MedalListDialog({ badges, ownerName, locale, onClose, restoreRef, manag
             data-testid="medal-list"
         >
             <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
-            <div className="relative z-10 w-full max-w-sm max-h-[80vh] flex flex-col rounded-3xl bg-surface ring-1 ring-line shadow-2xl shadow-black/60 story-media-in">
-                <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                    <h2 className="text-base font-bold tracking-tight text-white truncate">{title}</h2>
+            <div className="relative z-10 w-full max-w-md lg:max-w-[480px] max-h-[84dvh] flex flex-col rounded-3xl bg-surface-5 ring-1 ring-inset ring-line shadow-2xl shadow-black/60 story-media-in">
+                <div className="flex items-center justify-between gap-3 px-4 lg:px-6 pt-2 lg:pt-4 pb-2">
+                    <h2 className="m-0 min-w-0 flex items-baseline gap-2 text-lg font-bold text-white">
+                        <span className="truncate">{title}</span>
+                        <span className="shrink-0 text-sm font-normal text-text-3 tabular-nums">{locale === "en" ? list.length : `${list.length}個`}</span>
+                    </h2>
                     <button
                         ref={closeRef}
                         type="button"
                         onClick={onClose}
                         aria-label={locale === "en" ? "Close" : "閉じる"}
                         className="flex-shrink-0 inline-flex items-center justify-center rounded-full text-white/60 hover:text-white hover:bg-white/[0.06] transition"
-                        style={{ width: 44, height: 44, marginRight: -10 }}
+                        style={{ width: 44, height: 44, marginRight: -8 }}
                     >
                         <XMarkIcon className="w-5 h-5" />
                     </button>
                 </div>
                 {list.length === 0 ? (
-                    <p className="px-5 pb-6 text-white/50 text-[13px]">
-                        {locale === "en" ? "No medals yet." : "まだメダルはありません。"}
+                    <p className="m-0 px-4 lg:px-6 pb-6 text-sm text-text-2">
+                        {locale === "en" ? "No medals yet." : "まだメダルがありません。"}
                     </p>
                 ) : (
-                    <div className="overflow-y-auto overscroll-contain px-4 pb-4">
+                    <div className="overflow-y-auto overscroll-contain px-4 lg:px-6 pb-5">
                         <MedalShelf items={othersShelf(badges, locale)} locale={locale} />
                     </div>
                 )}
                 {manageHref && (
-                    <Link
-                        href={manageHref}
-                        prefetch={false}
-                        className="mx-5 mb-5 inline-flex items-center justify-center text-[13px] text-accent hover:text-accent-strong transition"
-                        style={{ minHeight: 44, touchAction: "manipulation" }}
-                    >
-                        {locale === "en" ? "Medals and name marks →" : "メダルと名前の横の設定 →"}
-                    </Link>
+                    <div className="shrink-0 flex justify-center px-4 py-1 border-t border-line">
+                        <Link href={manageHref} prefetch={false}
+                              className="inline-flex items-center gap-1 min-h-[44px] rounded text-[15px] leading-5 font-semibold text-accent no-underline hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                              style={{ touchAction: "manipulation" }}>
+                            {locale === "en" ? "Medals and name marks" : "メダルと名前の横の設定"}
+                            <ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
+                        </Link>
+                    </div>
                 )}
             </div>
         </div>

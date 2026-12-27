@@ -15,6 +15,7 @@
  *    だから nonce と提供元の準備は**押す前**に済ませておく。
  */
 import { userPublicFetch, readApiError } from "../utils/api";
+import { connectionMessage } from "../utils/networkCopy";
 
 export type FederatedProvider = "apple" | "google";
 
@@ -193,8 +194,6 @@ export async function runApple(prep: ApplePrepared): Promise<{ identityToken: st
 
 export const FEDERATED_FAIL_MESSAGE = "ログインできませんでした。もう一度お試しください";
 const FEDERATED_FAIL_MESSAGE_EN = "Couldn't sign in. Please try again.";
-const OFFLINE_MESSAGE = "ネットワークにつながりません。接続を確認してもう一度お試しください";
-const OFFLINE_MESSAGE_EN = "Can't connect to the network. Check your connection and try again.";
 
 /** 決まった失敗の一文（英語の頁は英語・2026-11-29） */
 export function federatedFailMessage(en = false): string {
@@ -226,7 +225,7 @@ export async function exchangeWithServer(
             body: JSON.stringify(body),
         });
     } catch {
-        throw new FederatedShownError(en ? OFFLINE_MESSAGE_EN : OFFLINE_MESSAGE);
+        throw new FederatedShownError(connectionMessage(en));
     }
     if (!res.ok) throw new FederatedShownError(await readApiError(res, FEDERATED_FAIL_MESSAGE));
     const data = await res.json() as { username?: unknown; challengeAnswer?: unknown; created?: unknown };

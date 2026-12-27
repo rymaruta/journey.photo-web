@@ -25,15 +25,15 @@ beforeEach(() => {
 });
 
 describe("登録するとできること（文と行き先）", () => {
-    it("4枚は iOS（SignUpBenefit）と同じ字、同じ順。中黒で区切らない", () => {
-        expect(SIGNUP_BENEFITS.map((b) => b.ja)).toEqual(["写真を載せる", "行きたい場所を保存", "旅行プランを仲間と作る", "メッセージで話す"]);
+    it("4つは iOS（SignUpBenefit）と同じ順。上の2つは押すと何をするかを言う形（2026-12-26 の板。iOS は「写真を載せる」「行きたい場所を保存」のまま）。中黒で区切らない", () => {
+        expect(SIGNUP_BENEFITS.map((b) => b.ja)).toEqual(["写真を投稿する", "行きたい場所に入れる", "旅行プランを仲間と作る", "メッセージで話す"]);
         expect(SIGNUP_BENEFITS_HEADING.ja).toBe("登録するとできること");
         for (const b of SIGNUP_BENEFITS) expect(b.ja).not.toMatch(/[・·]/);
-        // iOS の札の字と突き合わせる（片方だけ変えない）
+        // 下の2つは iOS の札の字と突き合わせる（片方だけ変えない）
         const ios = path.resolve(root, "../journey.photo-ios/Sources/JourneyPhoto/Core/Text/SignUpBenefits.swift");
         if (fs.existsSync(ios)) {
             const swift = fs.readFileSync(ios, "utf8");
-            for (const b of SIGNUP_BENEFITS) expect(swift).toContain(`L("${b.ja}"`);
+            for (const b of SIGNUP_BENEFITS.slice(2)) expect(swift).toContain(`L("${b.ja}"`);
         }
     });
 
@@ -55,24 +55,17 @@ describe("登録するとできること（文と行き先）", () => {
 });
 
 describe("SignUpBenefits（画面）", () => {
-    it("未ログイン: 真鍮の眉ラベル、札4枚（登録の頁へ）、新規登録、ログイン", () => {
+    it("未ログイン: 1枚の札に、見出し、できること4つ（字だけ）、「新規登録する」「ログインする」の1組", () => {
         render(<SignUpBenefits locale="ja" />);
-        const section = screen.getByTestId("signup-benefits");
-        const heading = within(section).getByRole("heading", { name: "登録するとできること" });
-        expect(heading.className).toContain("text-accent");
-        const cards = SIGNUP_BENEFITS.map((b) => within(section).getByTestId(`signup-benefit-${b.id}`));
-        expect(cards.map((c) => c.textContent)).toEqual(SIGNUP_BENEFITS.map((b) => b.ja));
-        for (const c of cards) {
-            expect(c.getAttribute("href")).toBe("/signup?next=%2Fphoto%2Fabc");
-            expect(c.style.minHeight).toBe("44px");
-        }
-        expect(within(section).getByTestId("signup-benefits-signup").getAttribute("href")).toBe("/signup?next=%2Fphoto%2Fabc");
-        const login = within(section).getByTestId("signup-benefits-login");
-        expect(login.getAttribute("href")).toBe("/login?next=%2Fphoto%2Fabc");
-        expect(login.style.minHeight).toBe("44px");
-        // 写真の上の印は白（真鍮は黒地の上の眉ラベルだけ）
-        expect(section.querySelectorAll("svg.text-white")).toHaveLength(4);
-        expect(section.innerHTML).not.toContain("accent-fill");
+        const card = screen.getByTestId("signup-benefits");
+        expect(within(card).getByRole("heading", { name: "登録するとできること" })).toBeTruthy();
+        expect(within(card).getAllByRole("listitem").map((li) => li.textContent)).toEqual(SIGNUP_BENEFITS.map((b) => b.ja));
+        const links = within(card).getAllByRole("link");
+        expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+            ["新規登録する", "/signup?next=%2Fphoto%2Fabc"], ["ログインする", "/login?next=%2Fphoto%2Fabc"],
+        ]);
+        // 写真のある画面なので、塗りを足さない（主の操作は「いいねする」1つ）
+        for (const a of links) expect(a.className).not.toMatch(/(^| )bg-(primary|accent-fill)( |$)/);
     });
 
     it("ログイン中と確かめ中は何も描かない", () => {
@@ -86,9 +79,9 @@ describe("SignUpBenefits（画面）", () => {
 });
 
 describe("置き場所", () => {
-    it("ログインの前のホーム（1枚の札）と写真の頁に配線し、登録とログインの頁は変えない", () => {
-        // 2026-12-02（札 journey.photo-ios#796）: ホームは写真のひと回り・場所の札・季節の後ろに1枚の札（`variant="card"`）
-        expect(read("app/components/home/GuestHome.tsx")).toContain('<SignUpBenefits locale={locale} variant="card" />');
+    it("ログインの前のホームと写真の頁に配線し、登録とログインの頁は変えない", () => {
+        // 2026-12-02（札 journey.photo-ios#796）: ホームは写真のひと回り、場所の札、季節の後ろ
+        expect(read("app/components/home/GuestHome.tsx")).toContain('<SignUpBenefits locale={locale} />');
         expect(read("app/photo/[id]/PhotoPageClient.tsx")).toContain("<SignUpBenefits locale=");
         expect(read("app/signup/page.tsx")).not.toContain("SignUpBenefits");
         expect(read("app/login/page.tsx")).not.toContain("SignUpBenefits");

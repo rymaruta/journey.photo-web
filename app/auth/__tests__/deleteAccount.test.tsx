@@ -27,11 +27,7 @@ vi.mock("next/navigation", () => ({
     useRouter: () => stableRouter,
     usePathname: () => "/user/profile",
 }));
-vi.mock("../../../lib/utils/api", async () => {
-    const actual = await vi.importActual<typeof import("../../../lib/utils/api")>("../../../lib/utils/api");
-    // 文言は**本物**を使う（写すと、片方だけ変えたときに気づけない）
-    return { userFetch: mockUserFetch, NETWORK_UNREACHABLE_MESSAGE: actual.NETWORK_UNREACHABLE_MESSAGE };
-});
+vi.mock("../../../lib/utils/api", () => ({ userFetch: mockUserFetch }));
 // テスト環境は NEXT_PUBLIC_* が無く cognitoConfig が空になり、checkAuth が
 // 「設定なし」経路で止まって成功経路を測れない。設定ありとして通す
 vi.mock("../../../lib/auth/config", () => ({ cognitoConfig: { userPoolId: "pool-test", clientId: "client-test" } }));
@@ -117,7 +113,7 @@ const clickDelete = async () => {
 };
 const result = async () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).not.toBe(""), WAIT);
-    return JSON.parse(screen.getByRole("status").textContent!) as { success: boolean; error?: string };
+    return JSON.parse(screen.getByRole("status").textContent!) as { success: boolean; failure?: string };
 };
 
 beforeEach(() => {
@@ -153,7 +149,7 @@ describe("退会: 消す前に、後段が通ることを確かめる", () => {
             (c) => (c[1] as { method?: string } | undefined)?.method === "DELETE");
         expect(deletes).toHaveLength(0);
         expect(mockCognitoDelete).not.toHaveBeenCalled();
-        expect(r.error).toContain("ログインし直して");
+        expect(r.failure).toBe("session");
     });
 
     it("セッションがそもそも無ければ何も消さない", async () => {
@@ -173,18 +169,32 @@ describe("退会: 消す前に、後段が通ることを確かめる", () => {
 
         const r = await result();
         expect(r.success).toBe(false);
-        expect(r.error).toContain("削除されました");
-        expect(r.error).toContain("アカウント自体の削除だけが残っています");
-        // 「退会処理に失敗しました」だけ、では読み手に何も伝わらない
-        expect(r.error).not.toBe("アカウントの削除に失敗しました");
+        // 画面はこの値で「アカウントの削除だけが残っています」と言う（`DeleteAccountModal.test.tsx`）
+        expect(r.failure).toBe("accountOnly");
     });
 
     it("サーバー側が落ちたら Cognito は消さない（消えないアカウントを残さない）", async () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         await clickDelete();
 
-        expect((await result()).success).toBe(false);
+        // 始めた後なので「写真の一部は消えていることがある」側
+        expect(await result()).toEqual({ success: false, failure: "stopped" });
         expect(mockCognitoDelete).not.toHaveBeenCalled();
+    });
+
+    it("送った後に通信が切れたときも、途中で止まったと言う（サーバーでは進んでいることがある）", async () => {
+        mockUserFetch.mockRejectedValue(new Error("network"));
+        await clickDelete();
+        expect(await result()).toEqual({ success: false, failure: "stopped" });
+    });
+
+    it("圏外と分かっているなら、何も始めない", async () => {
+        const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        try {
+            await clickDelete();
+            expect(await result()).toEqual({ success: false, failure: "offline" });
+            expect(mockUserFetch).not.toHaveBeenCalled();
+        } finally { online.mockRestore(); }
     });
 
     it("両方通れば成功し、サインアウトしてトップへ戻す", async () => {
@@ -328,14 +338,13 @@ describe("checkAuth がお気に入りのキーを向け直す", () => {
 // `userFetch` からは `ed2649a0` で取り除いた同じ嘘が、ここだけ残っていた。
 describe("退会: 確かめられなかったとき", () => {
     it("「ログインし直して」ではなく、通信できないと伝える", async () => {
-        const { NETWORK_UNREACHABLE_MESSAGE } = await import("../../../lib/utils/api");
         unreachable.value = true;
         mockGetCurrentSession.mockResolvedValue(null);
 
         await clickDelete();
         const r = await result();
         expect(r.success).toBe(false);
-        expect(r.error).toBe(NETWORK_UNREACHABLE_MESSAGE);
+        expect(r.failure).toBe("unreachable");
         // **不可逆な削除には進まない**（止め方は変えていない）
         expect(mockUserFetch, "確かめられていないのに消しにいっている").not.toHaveBeenCalled();
         expect(mockCognitoDelete).not.toHaveBeenCalled();
@@ -347,7 +356,7 @@ describe("退会: 確かめられなかったとき", () => {
 
         await clickDelete();
         const r = await result();
-        expect(r.error).toContain("ログインの有効期限が切れています");
+        expect(r.failure).toBe("session");
         expect(mockUserFetch).not.toHaveBeenCalled();
     });
 });

@@ -88,7 +88,7 @@ describe("マイページのハイライト", () => {
     it("本人にはアーカイブへの入口が出る（訪問者には出ない）", async () => {
         mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: OWNER } }) });
         render(<UserProfileClient userId={OWNER} />);
-        const link = await screen.findByRole("link", { name: "アーカイブ →" });
+        const link = await screen.findByRole("link", { name: /^アーカイブ/ });
         expect(link.getAttribute("href")).toBe("/user/archive");
     });
 
@@ -96,7 +96,7 @@ describe("マイページのハイライト", () => {
         render(<UserProfileClient userId={OWNER} />);
         expect(await screen.findByText("旅人")).toBeInTheDocument();
         await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-        expect(screen.queryByRole("link", { name: "アーカイブ →" })).toBeNull();
+        expect(screen.queryByRole("link", { name: /^アーカイブ/ })).toBeNull();
     });
 
     it("本人には0件でも「新規」が出る", async () => {

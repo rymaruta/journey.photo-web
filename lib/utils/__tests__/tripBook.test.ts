@@ -132,7 +132,7 @@ describe("日（TripBookFactsTests）", () => {
 
     it("撮影日（日付だけ）は時刻帯に関係なく書いてある日（testTakenDateIgnoresTheTimeZone）", () => {
         const t = trips([photo("a", { date: "2026-09-12" }), photo("b", { date: "2026-09-14" })], "America/Los_Angeles");
-        expect(dateRange(t[0].start, t[0].end)).toBe("2026.09.12 — 09.14");
+        expect(dateRange(t[0].start, t[0].end)).toBe("2026.09.12〜09.14");
     });
 
     it("同じ日の中は投稿の時刻順（日→投稿時刻→元の並び）", () => {
@@ -148,9 +148,9 @@ describe("日（TripBookFactsTests）", () => {
 
 describe("文字と数（TripBookFactsTests）", () => {
     it("期間の範囲", () => {
-        expect(dateRange(day("2026-09-12"), day("2026-09-14"))).toBe("2026.09.12 — 09.14");
+        expect(dateRange(day("2026-09-12"), day("2026-09-14"))).toBe("2026.09.12〜09.14");
         expect(dateRange(day("2026-09-12"), day("2026-09-12"))).toBe("2026.09.12");
-        expect(dateRange(day("2025-12-30"), day("2026-01-02"))).toBe("2025.12.30 — 2026.01.02");
+        expect(dateRange(day("2025-12-30"), day("2026-01-02"))).toBe("2025.12.30〜2026.01.02");
         expect(monthDay(day("2026-09-03"))).toBe("09.03");
     });
 
@@ -203,9 +203,9 @@ describe("文字と数（TripBookFactsTests）", () => {
         const t = trips([photo("a", { date: "2026-09-12", location: "金沢" }), photo("b", { date: "2026-09-14", location: "金沢" })]);
         const text = shareText(t[0]);
         expect(text.startsWith("金沢の旅")).toBe(true);
-        expect(text).toContain("2026.09.12 — 09.14");
+        expect(text).toContain("2026.09.12〜09.14");
         expect(text).not.toContain("http");
-        expect(tripLine(t[0])).toBe("2026.09.12 — 09.14、3日間、2枚");
+        expect(tripLine(t[0])).toBe("2026.09.12〜09.14、3日間、2枚");
     });
 });
 
@@ -349,7 +349,7 @@ describe("実データ（app/data/photos.json の撮影日のある8枚）と同
         const shelf = shelfTrips(REAL, TOKYO);
         expect(shelf.map((t) => [tripTitle(t), tripLine(t)])).toEqual([
             ["山中湖の旅", "2026.04.29、1日間、2枚"],
-            ["パリの旅", "2024.10.11 — 10.12、2日間、2枚"],
+            ["パリの旅", "2024.10.11〜10.12、2日間、2枚"],
         ]);
     });
 });

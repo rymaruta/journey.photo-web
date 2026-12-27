@@ -7,20 +7,10 @@ import { publicImageUrl } from "@/lib/utils/seo";
 const CLOUDFRONT_URL = process.env.NEXT_PUBLIC_CLOUDFRONT_URL ?? "";
 
 /**
- * 帯の高さ（iOS の `ProfileCover.height` 240・2026-10-31 束 1 U1。以前は板の 180）。
- * **PC（1024px 以上）は 320**（PC の幅の決まり W6）。どちらもクラス（`COVER_HEIGHT_CLASS`）で切り替える
+ * 帯の形（板 People_profile / Mypage_own・2026-12-26）。スマホは端から端の高さ 112、PC は右の列の幅で 3:1・角 14。
+ * 上に戻るの丸や顔を重ねないので、下を黒へ溶かさない
  */
-export const COVER_HEIGHT_PX = 240;
-export const COVER_HEIGHT_LG_PX = 320;
-/** 帯の下端へアイコンを引き上げる量（iOS の `avatarOverlap` 44・顔 88 の半分。以前は板の 50） */
-export const COVER_AVATAR_OVERLAP_PX = 44;
-/** 帯の高さのクラス（電話 240・PC 320） */
-export const COVER_HEIGHT_CLASS = "h-[240px] lg:h-[320px]";
-/**
- * カバーのある人の顔の行の上の余白: 帯の高さ − 重なり 44 − 上の戻る・「…」の列（約 68＝上 12＋丸 44＋下 8・時計の帯は別）。
- * 240 − 44 − 68 = 128・PC は 320 − 44 − 68 = 208
- */
-export const COVER_HEADER_PAD = "pt-[128px] lg:pt-[208px]";
+export const COVER_BAND = "h-[112px] lg:h-auto lg:aspect-[3/1] lg:rounded-xl";
 
 /**
  * カバー写真の置き場（`profiles/<uid>/cover`・`api-user/src/profile.ts`）。**固定キーで中身が
@@ -35,13 +25,11 @@ export function profileCoverUrl(userId: string, cacheBust?: string | number): st
 /**
  * プロフィールの上に敷くカバー写真（板 05c・31・iOS の `ProfileCover`・2026-10-11 owner）。
  *
- * 2026-09-22 に一度外した（最終版モックに無かった）。iOS で板（05c・05d・31）に入ったので戻す。
- *
  * **設定していない人には帯を出さない**（板 05d・MyPageNoCover）。`profiles/<uid>/cover` は
  * 無ければ読み込みに失敗するので、**出せたときだけ**帯を広げる。灰色の空き地や壊れた写真の記号は
  * 写真が主役の画面で場所を取るだけになる。読み込み中も高さ 0（無い人で見出しが跳ねない）。
  *
- * 出せたかどうかは `onLoaded` で返す（見出しを帯の下端に重ねるため）。
+ * 出せたかどうかは `onLoaded` で返す（本人の頁で、無いときだけ額縁を出すため）。
  *
  * ⚠️ **カバーが無い人のページは、開くたびに `profiles/<uid>/cover` へ1本要求して 4xx を受ける。**
  * 有無はプロフィールの応答に載っていないので、聞いてみるしかない（iOS も同じ）。直すには
@@ -77,7 +65,7 @@ export default function ProfileCover({ userId, onLoaded, className = "" }: {
             aria-hidden="true"
             data-testid="profile-cover"
             data-state={state}
-            className={`absolute inset-x-0 top-0 overflow-hidden pointer-events-none ${state === "loaded" ? COVER_HEIGHT_CLASS : "h-0"} ${className}`}
+            className={`relative overflow-hidden ${state === "loaded" ? COVER_BAND : "h-0"} ${className}`}
         >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -88,8 +76,6 @@ export default function ProfileCover({ userId, onLoaded, className = "" }: {
                 onLoad={() => settle(true)}
                 onError={() => settle(false)}
             />
-            {/* 下の 110px を黒へ溶かす（アイコンと名前が乗る側） */}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-bg to-transparent" style={{ height: "110px" }} />
         </div>
     );
 }
@@ -115,7 +101,7 @@ export async function coverIsMissing(url: string): Promise<boolean> {
 /**
  * カバーが無いときの**自分のページだけ**の額縁（#304・板 52 MyPageCoverFrame・2026-10-18）。
  *
- * 帯の場所に真鍮の細い縁（黒地の上なので真鍮）と「ここにあなたの1枚」。灰色の塗りは置かない・責める言い方をしない。
+ * カバーの帯と同じ場所、同じ高さに真鍮の細い縁（黒地の上なので真鍮）と「ここにあなたの1枚」。灰色の塗りは置かない・責める言い方をしない。
  * 押すとプロフィールの編集のカバーの候補へ。**ほかの人のページには出さない**（黒のまま・板 31）——
  * 出すかどうかは呼び出し側（本人で、カバーが無いと分かったとき）が決める
  */
@@ -127,8 +113,7 @@ export function CoverFrame({ href, locale }: { href: string; locale: string }) {
             prefetch={false}
             data-testid="cover-frame"
             aria-label={en ? "Choose a cover. Your photo goes here" : "カバーを選ぶ。ここにあなたの1枚"}
-            className="absolute inset-x-3 top-3 flex flex-col items-center gap-2 rounded-xl border border-accent/80 pt-[30px] text-accent"
-            style={{ height: `${COVER_HEIGHT_PX - 30}px` }}
+            className={`flex flex-col items-center justify-center gap-1 lg:gap-2 rounded-xl border border-accent/80 text-accent no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${COVER_BAND}`}
         >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m21 16-5-5-8 8" />

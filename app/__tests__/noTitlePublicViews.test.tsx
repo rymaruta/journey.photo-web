@@ -26,7 +26,7 @@ vi.mock("../../lib/utils/share", () => share);
 const GalleryModal = (await import("../components/GalleryModal")).default;
 const RelatedPhotos = (await import("../components/RelatedPhotos")).default;
 const MapPhotoList = (await import("../map/MapPhotoList")).default;
-const { PhotoCard } = await import("../users/UserProfileClient");
+const { PhotoCard } = await import("../users/ProfilePhotoCard");
 
 const P = (over: Record<string, unknown>): Photo => ({
     id: "p1", src: "https://cdn.example.com/uploads/u1/p1.jpg", userId: "u1", tags: [], ...over,
@@ -56,13 +56,12 @@ describe("拡大表示（GalleryModal）", () => {
                     onClose={vi.fn()} onNext={vi.fn()} onPrev={vi.fn()} locale="ja" />);
                 expect(screen.getByRole("dialog").getAttribute("aria-label")).toBe(want);
                 share.shareUrl.mockClear();
-                fireEvent.click(screen.getAllByRole("button", { name: "共有" })[0]);
+                fireEvent.click(screen.getAllByRole("button", { name: "共有する" })[0]);
                 await waitFor(() => expect(share.shareUrl).toHaveBeenCalled());
                 expect((share.shareUrl.mock.calls[0] as unknown[])[1]).toBe(want);
                 expect(container.innerHTML).not.toMatch(/無題|Untitled/);
-                // **見える題は空のまま**（代わりの題を画面に出さない）。題の箱は
-                // `ModalCaption` の `font-medium` の div
-                expect(container.querySelector("div.font-medium.break-words")?.textContent, "見える題に代わりの題が出ている").toBe("");
+                // **見える題は空のまま**（代わりの題を画面に出さない）。題の見出しごと出さない
+                expect(container.querySelector("#modal-title, h2"), "見える題に代わりの題が出ている").toBeNull();
             });
         }
     }
@@ -76,7 +75,7 @@ describe("拡大表示（GalleryModal）", () => {
 describe("関連写真の帯（RelatedPhotos）", () => {
     for (const [name, t] of NO_TITLES) {
         it(`${name} → title 属性も見える題も出さず、alt は代わりの題`, () => {
-            const { container } = render(<RelatedPhotos title="同じ撮影地" photos={[P({ ...t, location: "板橋区" })]} locale="ja" />);
+            const { container } = render(<RelatedPhotos id="t" title="同じ撮影地" photos={[P({ ...t, location: "板橋区" })]} locale="ja" />);
             const link = container.querySelector('a[data-photo-id="p1"]');
             expect(link?.getAttribute("title") ?? "").toBe("");
             expect(imageName(container)).toBe("板橋区の写真");
@@ -103,11 +102,11 @@ describe("プロフィールの写真（PhotoCard）", () => {
     for (const [name, t] of NO_TITLES) {
         // 2026-12-21: 名前と alt は写真の頁と同じ `photoAltText`。撮影地があれば撮影地で名乗る、何も無ければ「写真を開く」
         it(`${name} → 撮影地あり: 「板橋区 を開く」、撮影地なし: 「写真を開く」、「無題」を出さない`, () => {
-            const { container, unmount } = render(<PhotoCard photo={P({ ...t, location: "板橋区" })} locale="ja" isOwner={false} />);
+            const { container, unmount } = render(<PhotoCard photo={P({ ...t, location: "板橋区" })} locale="ja" />);
             expect(container.querySelector("a")?.getAttribute("aria-label")).toBe("板橋区 を開く");
             expect(container.innerHTML).not.toMatch(/無題|Untitled/);
             unmount();
-            const r = render(<PhotoCard photo={P({ ...t })} locale="ja" isOwner={false} />);
+            const r = render(<PhotoCard photo={P({ ...t })} locale="ja" />);
             expect(r.container.querySelector("a")?.getAttribute("aria-label")).toBe("写真を開く");
             expect(r.container.innerHTML).not.toMatch(/無題|Untitled/);
         });

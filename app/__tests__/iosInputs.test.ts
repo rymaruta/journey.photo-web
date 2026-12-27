@@ -72,7 +72,7 @@ describe("#33 検索欄", () => {
                 found.push(rel);
                 // 自前の ✕ = 欄の後ろ（同じ入れ物の中）に「消す／クリア」のボタンがある
                 const after = src.slice(i, i + 3000);
-                const hasOwnClear = /aria-label=\{[^}]*(Clear|クリア|消す)/.test(after);
+                const hasOwnClear = /aria-label=\{[^}]*([Cc]lear|クリア|消す)/.test(after);
                 // 共通の検索欄の定数（`fieldStyles.ts` の SEARCH_FIELD）は印を持つ（2026-10-30 束 0b C6）
                 const marked = tag.includes("search-own-clear") || /\{SEARCH_FIELD\}|\$\{SEARCH_FIELD\}/.test(tag);
                 expect(marked, `${rel}: 自前の ✕ ${hasOwnClear ? "あり" : "なし"}`).toBe(hasOwnClear);
@@ -108,11 +108,10 @@ describe("#28 Instagram の欄", () => {
     });
 
     it("タグの欄も先頭を大文字にしない", () => {
-        expect(inputById(code("app/user/edit/page.tsx"), "edit-tags")).toContain('autoCapitalize="none"');
-        const up = code("app/user/upload/page.tsx");
-        const i = up.indexOf("onChange={(e) => setTags(e.target.value)}");
-        const tag = up.slice(up.lastIndexOf("<input", i), up.indexOf("/>", i));
-        expect(tag).toContain('autoCapitalize="none"');
+        const field = code("app/components/PostFields.tsx");
+        const tag = field.slice(field.indexOf("function TagField"));
+        expect(tag.slice(tag.indexOf("<input"), tag.indexOf("/>", tag.indexOf("<input")))).toContain('autoCapitalize="none"');
+        for (const p of ["upload", "edit"]) expect(code(`app/user/${p}/page.tsx`)).toContain("<TagField");
     });
 });
 
@@ -131,18 +130,16 @@ describe("#27 パスワードの変更", () => {
         const form = src.slice(formStart, src.indexOf("</form>", i));
         expect(form).toMatch(/onSubmit=/);
         expect(form).toMatch(/autoComplete="username"/);
-        expect(form).toMatch(/type="submit"/);
+        expect(form, "送るボタンが無い").toMatch(/<SubmitButton|type="submit"/);
     });
 });
 
 describe("#2 の副作用: 16px に上げた欄が横に押し出さない", () => {
-    it("共同アルバムの名前の欄は min-w-0 で縮める（320px 幅で「作る」が右へはみ出した）", () => {
+    it("共同アルバムの招待リンクの欄は min-w-0 で縮める（320px 幅で隣のボタンが右へはみ出した）", () => {
         const src = code("app/user/albums/page.tsx");
-        for (const id of ['id="album-title"', "id={`rename-${a.id}`}"]) {
-            const i = src.indexOf(id);
-            const tag = src.slice(src.lastIndexOf("<input", i), src.indexOf("/>", i));
-            expect(tag, id).toMatch(/flex-1 min-w-0/);
-        }
+        const i = src.indexOf('id="album-invite"');
+        const tag = src.slice(src.lastIndexOf("<input", i), src.indexOf("/>", i));
+        expect(tag).toMatch(/flex-1 min-w-0/);
     });
 });
 
@@ -178,10 +175,16 @@ describe("#45 動画の上限は、何が収まるかを伝える", () => {
 describe("#23・#54 タッチ端末（hover が無い）でも出す", () => {
     it("アバターを上げている間のスピナーは hover を待たずに出る", () => {
         const src = code("app/user/profile/page.tsx");
-        expect(src).toMatch(/avatarUploading \? "opacity-100" : "opacity-0 group-hover:opacity-100"/);
+        // 顔の写真に重ねず、横のボタンの中に出す（2026-12-27）
+        expect(src).toMatch(/\{avatarUploading \? spinner : <CameraIcon/);
+        expect(src).not.toContain("group-hover:opacity-100");
     });
     it("曲の試聴の ▶ はタッチ端末では常に出る", () => {
-        expect(code("app/user/profile/page.tsx")).toContain("[@media(hover:none)]:opacity-100");
+        // ジャケットに重ねず、行の中のいつも見えるボタンにした（2026-12-27）
+        const src = code("app/user/profile/page.tsx");
+        const btn = src.slice(src.indexOf("onClick={() => togglePreview(song)}"), src.indexOf("<PlayIcon"));
+        expect(btn).toContain("ICON_BTN");
+        expect(btn).not.toContain("opacity-0");
     });
 });
 
@@ -199,13 +202,10 @@ describe("#32 位置情報を断られたとき（iPhone）", () => {
 });
 
 describe("#50 押せる大きさ（44px）", () => {
-    it("写真モーダルの共有ボタンは幅も 44px", () => {
-        const src = code("app/components/GalleryModal/ModalCaption.tsx");
-        const style = src.slice(src.indexOf("const SHARE_STYLE"), src.indexOf("};", src.indexOf("const SHARE_STYLE")));
-        expect(style).toMatch(/minWidth:\s*"44px"/);
-    });
-    it("撮影者のリンクは見た目を動かさずに押せる高さを足す", () => {
-        expect(code("app/components/ProfileLink.tsx")).toContain("py-[10px] -my-[10px]");
+    it("写真モーダルの字のボタンは高さも幅も 44px", () => {
+        expect(code("app/components/GalleryModal/ModalActions.tsx")).toMatch(/const TEXT = `[^`]*min-h-\[44px\] min-w-\[44px\]/);
+        expect(code("app/components/GalleryModal/index.tsx")).toMatch(/const TEXT_BTN = `[^`]*min-h-\[44px\] min-w-\[44px\]/);
+        expect(code("app/components/GalleryModal/ModalCaption.tsx")).toMatch(/group flex min-h-\[44px\]/);
     });
     it("ヘッダーのロゴは押せる高さ 44px", () => {
         expect(code("app/layout.tsx")).toMatch(/href="\/"[\s\S]{0,200}min-h-\[44px\]/);

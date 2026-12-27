@@ -35,10 +35,7 @@ const nodePath = require("path");
  */
 const EXEMPT: Array<[string, string]> = [
     ["app/user/albums/page.tsx", "自分のアルバム"],
-    ["app/user/drafts/page.tsx", "自分の下書き"],
-    ["app/user/archive/page.tsx", "自分のストーリーのアーカイブ（本人だけ）"],
     ["app/user/edit/page.tsx", "自分の写真の編集"],
-    ["app/user/profile/page.tsx", "自分のプロフィール設定"],
     // 2026-11-04: 設定の `<Link>` は部品（行・戻る）へ移した。部品は先読みしていないが、設定とその下の画面
     // （ログインした本人だけが描かれる）だけで使う
     ["app/user/settings/SettingsParts.tsx", "設定とその下の画面の部品（ログインした本人だけが描かれる）"],

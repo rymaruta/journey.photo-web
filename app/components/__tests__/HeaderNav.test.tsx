@@ -116,14 +116,14 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         setRole("general");
         render(<HeaderNav />);
         // ベルはログイン中だけ遅れて読み込む（`next/dynamic`・2026-11-11 札 #527）
-        await screen.findByRole("button", { name: "通知" }, { timeout: BELL_WAIT_MS });
+        await screen.findByRole("button", { name: "お知らせ" }, { timeout: BELL_WAIT_MS });
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
         // `<a>`（Link）で戻ったアバターも数えるよう、リンクとボタンの両方を見る
         const controls = Array.from(nav.querySelectorAll("a, button"));
         // 先頭の「投稿する」は PC（1024px 以上）だけ（2026-12-24）。スマホで見えるのは後ろの3つ
         expect(controls[0].textContent).toBe("投稿する");
         expect(controls[0].className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:inline-flex"]));
-        expect(controls.slice(1).map((b) => b.getAttribute("aria-label"))).toEqual(["メッセージ", "通知", "メニューを開く"]);
+        expect(controls.slice(1).map((b) => b.getAttribute("aria-label"))).toEqual(["メッセージ、iPhone のアプリで読めます", "お知らせ", "メニューを開く"]);
     });
 
     // 2026-12-02（札 #796 の確かめ役）: 押せるものの中心を 50 以上空ける（隙間 8）。360px 未満は入りきらないので、ふきだしを ☰ の中へ移し、
@@ -137,7 +137,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         expect(screen.getByTestId("menu-unread-dot")).toBeTruthy();
         await openMenu();
         const row = screen.getByTestId("menu-messages");
-        expect(row.textContent).toBe("メッセージ未読 2件");
+        expect(row.textContent).toBe("メッセージiPhone のアプリで読めます未読 2件");
         expect(row.closest("li")!.className).toContain("min-[360px]:hidden");
         expect(screen.queryByTestId("menu-unread-dot"), "開いている間（×）に点を残している").toBeNull();
     });
@@ -152,7 +152,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
     it("ヘッダーの押せるものはどれも箱を持たない丸い面（iOS v2: 44px 固定・アイコン17px・線1.6）", async () => {
         setRole("general");
         render(<HeaderNav />);
-        await screen.findByRole("button", { name: "通知" }, { timeout: BELL_WAIT_MS });
+        await screen.findByRole("button", { name: "お知らせ" }, { timeout: BELL_WAIT_MS });
         const nav = screen.getByRole("navigation", { name: "ヘッダー" });
         const buttons = Array.from(nav.querySelectorAll('a, button:not([data-testid="header-post"])')) as HTMLElement[];
         expect(buttons).toHaveLength(3);

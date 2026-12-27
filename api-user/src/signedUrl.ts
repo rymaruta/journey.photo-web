@@ -140,7 +140,7 @@ export function signUrl(
  * 期限なしで取れる**——鍵をかけた玄関の横に窓が開いている形。
  */
 export const IMAGE_FIELDS = [
-    "src", "thumbSrc", "src256", "thumbAvif", "thumbSm", "thumbSmAvif", "srcAvif",
+    "src", "thumbSrc", "src256", "thumbAvif", "thumbSm", "thumbSmAvif", "thumbMdAvif", "srcAvif",
 ] as const;
 
 export function signPhotoImages<T extends Record<string, unknown>>(

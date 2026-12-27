@@ -3,14 +3,14 @@
 // **使い方（/help）の頁で共通の部品**（2026-11-12・札 journey.photo-ios#517）。
 //
 // 見た目はデザインの板「黒塗りの真鍮」と今の Web の頁（`SpotTopicPage`・教科書の頁）に合わせる:
-// 黒地・h1 は明朝・眉ラベルは真鍮・副文は text-2・札は surface に白8% の縁・本文系の最小 12・押せるもの 44。
+// 黒地・h1 は明朝・眉ラベルは真鍮・副文は text-2・札は surface に白8% の縁・本文系の最小 12・押せるもの 44。頁の幅は上の帯と同じ（2026-12-26 の板 Static）。
 // 真鍮は黒地の上だけ（絵の写真の色面の上には置かない）。
-//
-// develop にも同じ形で入れるので、main にしか無い部品（教科書の `LearnParts`）には頼らない。
 
 import React from "react";
 import Link from "next/link";
+import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
+import type { Crumb } from "@/app/components/PageCrumbs";
 import { ROUTES } from "@/lib/routes";
 import { appItunes, siteConfig, generateBreadcrumbStructuredData, shareOgImage, shareImageUrl, INDEXABLE_ROBOTS } from "@/lib/utils/seo";
 
@@ -21,9 +21,7 @@ export function JsonLd({ data }: { data: unknown }) {
     return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />;
 }
 
-export type Crumb = { name: string; href: string };
-
-/** 使い方のパンくず（ホーム / 使い方 / …）。画面と構造化データで同じ段 */
+/** 使い方のパンくず（ホーム / 使い方 / …）。各頁では今いる頁の段を画面に出さない（すぐ下の h1 と同じ文）。構造化データは3段のまま */
 export function helpCrumbs(current?: Crumb): Crumb[] {
     const base: Crumb[] = [{ name: "ホーム", href: ROUTES.HOME }, { name: "使い方", href: ROUTES.HELP }];
     return current ? [...base, current] : base;
@@ -33,28 +31,13 @@ export function breadcrumbData(crumbs: Crumb[]) {
     return generateBreadcrumbStructuredData(crumbs.map((c) => ({ name: c.name, url: `${siteConfig.url}${c.href === "/" ? "" : c.href}` })));
 }
 
-/** 画面のパンくず。最後の段（今いる頁）はリンクにせず `aria-current` */
-export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
+/** 真鍮の「すべて見る」の形の字のリンク（目次へ戻る道、畳んだ札の中の行き先） */
+export function HelpTextLink({ href, children }: { href: string; children: React.ReactNode }) {
     return (
-        <nav aria-label="パンくずリスト" className="mb-2 text-text-2" style={{ fontSize: "12px", lineHeight: "18px" }}>
-            <ol className="m-0 p-0 list-none flex flex-wrap items-center">
-                {crumbs.map((c, i) => {
-                    const last = i === crumbs.length - 1;
-                    return (
-                        <li key={c.href} className="inline-flex items-center">
-                            {i > 0 && <span className="mx-1.5 text-text-3" aria-hidden="true">/</span>}
-                            {last ? (
-                                <span aria-current="page" className="text-text-2">{c.name}</span>
-                            ) : (
-                                <Link href={c.href} prefetch={false} className="inline-flex items-center min-h-[44px] hover:text-white transition-colors">
-                                    {c.name}
-                                </Link>
-                            )}
-                        </li>
-                    );
-                })}
-            </ol>
-        </nav>
+        <Link href={href} prefetch={false} className="inline-flex items-center gap-1 min-h-[44px] rounded text-sm font-semibold text-accent hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+            {children}
+            <ChevronRightIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+        </Link>
     );
 }
 

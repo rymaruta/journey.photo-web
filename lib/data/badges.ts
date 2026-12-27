@@ -139,7 +139,7 @@ export const TIER_NAMES: Record<number, { ja: string; en: string }> = {
 type Rule = { lines: readonly number[]; ja: string; en: string };
 const places = (ja: string, en: string): Rule => ({ lines: [3, 10, 20, 30], ja: `${ja}を{n}か所で撮った`, en: `Photographed {n} ${en}` });
 const BADGE_RULES: Record<Exclude<FixedBadgeKey, "earlyUser" | "first" | "supporter" | "seasons">, Rule> = {
-    photos: { lines: [10, 30, 100, 500], ja: "写真を{n}枚載せた", en: "Posted {n} photos" },
+    photos: { lines: [10, 30, 100, 500], ja: "写真を{n}枚投稿した", en: "Posted {n} photos" },
     spots: { lines: [10, 30, 80, 200], ja: "観光スポット{n}か所で撮った", en: "Photographed {n} travel spots" },
     books: { lines: [3, 10, 20, 30], ja: "旅を{n}冊にまとめた", en: "{n} travel books" },
     wish: { lines: [3, 10, 20, 30], ja: "行きたい場所{n}か所で撮った", en: "Photographed {n} wishlist spots" },
@@ -184,8 +184,8 @@ export function badgeDescription(key: BadgeKey, tier: number, locale: "ja" | "en
             ? `Was Pro in ${n.en.toLowerCase()} ${season.year}`
             : `${season.year}年の${n.ja}（${n.months}）を Pro で過ごした`;
     }
-    if (key === "first") return locale === "en" ? "Posted a first photo" : "はじめて写真を載せた";
-    if (key === "earlyUser") return locale === "en" ? "Joined by Oct 31, 2026" : "2026年10月31日までに登録した";
+    if (key === "first") return locale === "en" ? "Posted a first photo" : "はじめて写真を投稿した";
+    if (key === "earlyUser") return locale === "en" ? "Joined soon after launch" : "公開まもない頃に登録した";
     if (key === "supporter") return locale === "en" ? "Supports Journey Photo with Pro" : "Journey Photo Pro のサポーター";
     if (key === "seasons") return SEASON_RULES[Math.min(Math.max(tier, 1), SEASON_RULES.length) - 1][locale];
     const rule = BADGE_RULES[key as keyof typeof BADGE_RULES];

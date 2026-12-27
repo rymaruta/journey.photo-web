@@ -8,7 +8,7 @@ import { ROUTES } from "../../lib/routes";
 import { OVERSEAS_SLUG } from "../../lib/data/prefectures";
 import AppInstallCard from "./AppInstallCard";
 import TrackedLink from "./TrackedLink";
-import { pageHasOwnAppCard } from "../../lib/utils/spotDetailPath";
+import { isLearnChapterPath, pageHasOwnAppCard } from "../../lib/utils/spotDetailPath";
 import type { NavDest } from "../../lib/utils/analytics";
 
 /**
@@ -24,8 +24,9 @@ export default function Footer() {
     const { locale, labels } = useLocale();
     const navLabels = labels.navigation || {};
     const en = locale === "en";
-    // 本文に自分のアプリの札がある頁（ホーム・撮影スポット詳細・教科書の章）では、フッターの札は出さない（`spotDetailPath.ts`）
-    const showBanner = !pageHasOwnAppCard(usePathname());
+    // 本文に自分のアプリの札がある頁（撮影スポット詳細）では、フッターの札は出さない（`spotDetailPath.ts`）
+    const pathname = usePathname();
+    const showBanner = !pageHasOwnAppCard(pathname);
 
     // さがす。2列で読むと対になる並び: 地図・一覧 → 桜・紅葉 → 雪景色・海外 → 春・夏 → 秋・冬
     // 撮影スポットの行き先は nav_click（area=footer）を数える。地図は以前どおり数えない
@@ -63,12 +64,12 @@ export default function Footer() {
     const columnsClass = "grid grid-cols-2 justify-items-start gap-x-4";
 
     return (
-        <footer className="border-t border-line bg-bg" style={{ paddingBottom: "var(--page-bar-h, 0px)" }}>
+        <footer className="border-t border-line bg-bg">
             {/* **左揃え**（2026-11-06 owner「フッターの左揃えなどの整列感大事にして」）。
                 ご案内の札 → ブランド（左）｜探す・学ぶ（右）→ © と規約の1行。どの行も同じ左端から始まる */}
-            <div className="mx-auto max-w-5xl px-6 py-10 text-left md:px-8 md:py-12">
+            <div className="mx-auto max-w-[1184px] px-4 py-10 text-left sm:px-6 lg:px-8 md:py-12">
                 {/* 電話の幅は 11-09 承認の小さい形（PC は今までの大きさ） */}
-                {showBanner && <AppInstallCard placement="banner" compact />}
+                {showBanner && <AppInstallCard placement={isLearnChapterPath(pathname) ? "article" : "banner"} compact />}
 
                 <div className={`${showBanner ? "mt-10" : ""} grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12`}>
                     <div className="flex flex-col items-start gap-3">

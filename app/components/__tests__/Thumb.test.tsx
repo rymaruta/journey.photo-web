@@ -24,6 +24,18 @@ describe("buildSrcSet", () => {
         expect(buildSrcSet(A, undefined)).toBe(`${A} 256w`);
         expect(buildSrcSet(undefined, undefined)).toBeUndefined();
     });
+    it("960 の版があれば最後に足す（正方形のマスでは高さ＝640 を申告する）", () => {
+        const C = "https://cdn.example/c960.avif";
+        expect(buildSrcSet(A, B, { width: 3000, height: 2000 }, 1, C)).toBe(`${A} 171w, ${B} 341w, ${C} 640w`);
+    });
+    it("🔴 `thumbMdAvif` を持つ写真は、AVIF の候補に出る（WebP には出ない）", () => {
+        const { container } = render(<Thumb alt="x" photo={{
+            src: "https://cdn.example/a.jpg", thumbSrc: B, thumbSm: A,
+            thumbAvif: "https://cdn.example/b.avif", thumbSmAvif: "https://cdn.example/a.avif", thumbMdAvif: "https://cdn.example/md.avif",
+        }} />);
+        expect(container.querySelector('source[type="image/avif"]')!.getAttribute("srcset")).toMatch(/md\.avif 960w$/);
+        expect(container.querySelector('source[type="image/webp"]')!.getAttribute("srcset")).not.toContain("960w");
+    });
 });
 
 // 派生は長辺で縮めているので、`512w` が本当に幅 512 なのは横長だけ。
@@ -61,8 +73,9 @@ describe("派生の実際の幅を申告する", () => {
         );
         expect(container.querySelector('source[type="image/webp"]')?.getAttribute("srcset")).toBe(`${A} 192w, ${B} 384w`);
         const grid = readFileSync(join(__dirname, "../GalleryGrid.tsx"), "utf8");
-        // さがすの札（`searchTiles`・2026-10-31 束 1 S9）は縦 3:4。どちらもマスの形を渡す
-        expect(grid).toMatch(/cellAspect=\{searchTiles \? 3 \/ 4 : 4 \/ 3\}/);
+        expect(grid).toMatch(/cellAspect=\{4 \/ 3\}/);
+        // 探すの札は正方形（2026-12-26 の板）
+        expect(readFileSync(join(__dirname, "../PhotoCaptionTile.tsx"), "utf8")).toMatch(/cellAspect=\{1\}/);
     });
 });
 

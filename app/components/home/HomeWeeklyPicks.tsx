@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
@@ -23,7 +23,7 @@ export function useWeeklyPicks(photos: readonly Photo[], builtAt: number): Weekl
 }
 
 /**
- * **今週の5枚**（2026-12-16・デザインの板 頁27 の 27c）。大きく1枚、その下に小さな枠を横に並べる。
+ * **今週の5枚**（2026-12-16・デザインの板 頁27 の 27c）。大きく1枚（切り抜かず全体）と、小さな枠。
  * 3枚に満たない週は節ごと出さない（`weeklyPicks` が `null` を返す。見出しだけの節や、1枚だけの節を作らない）
  */
 export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
@@ -50,32 +50,31 @@ export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
     const caption = [base, heroNote].filter(Boolean).join(en ? " " : "") || null;
 
     return (
-        <section aria-labelledby="home-picks" data-testid="home-picks" data-mode={picks.mode} className="pb-7">
-            <SectionHead id="home-picks" eyebrow={eyebrow} title={title} className="mb-1" testId="home-picks-head" />
-            {caption ? (
-                <p className="m-0 mb-3 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="home-picks-caption">{caption}</p>
-            ) : <div className="mb-2" />}
-            <ul className="-mx-4 sm:mx-0 m-0 p-0 flex flex-col" style={{ gap: 4, listStyle: "none" }}>
-                <li className="m-0 p-0 min-w-0">
-                    <HomeTile photo={big} locale={locale} large firstPost={!!firstPostIds?.has(String(big.id))} />
-                </li>
-                <li className="m-0 p-0 min-w-0">
-                    <ul className="m-0 p-0 grid" style={{ gap: 4, listStyle: "none", gridTemplateColumns: `repeat(${small.length}, minmax(0, 1fr))` }}
-                        data-testid="home-picks-row">
-                        {small.map((p) => (
-                            <li key={p.id} className="m-0 p-0 min-w-0">
-                                <Link href={ROUTES.PHOTO(p.id)} prefetch={false} data-photo-id={p.id}
-                                      className="relative block overflow-hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-                                      style={{ aspectRatio: "1 / 1", backgroundColor: p.dominantColor ?? "var(--color-surface)", touchAction: "manipulation" }}>
-                                    <PhotoZoomSource photoId={p.id}>
-                                        <Thumb photo={p} alt={photoAltText(p, locale)} sizes="(min-width: 1024px) 160px, 25vw" cellAspect={1} />
-                                    </PhotoZoomSource>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </li>
-            </ul>
+        <section aria-labelledby="home-picks" data-testid="home-picks" data-mode={picks.mode}>
+            <SectionHead id="home-picks" eyebrow={eyebrow} title={title} className="mb-4" testId="home-picks-head"
+                         aside={caption ? <span data-testid="home-picks-caption">{caption}</span> : undefined} />
+            {/* PC は左に大きい1枚、右に小さい枠（2列）。スマホは大きい1枚の下に小さい枠を1段で */}
+            <div className="lg:grid lg:grid-cols-[minmax(0,662fr)_minmax(0,442fr)] lg:gap-4 lg:items-start">
+                <HomeTile photo={big} locale={locale} large firstPost={!!firstPostIds?.has(String(big.id))} />
+                <ul className="m-0 p-0 mt-3 lg:mt-0 grid gap-2 lg:gap-3 grid-cols-[repeat(var(--n),minmax(0,1fr))] lg:grid-cols-2"
+                    style={{ "--n": small.length, listStyle: "none" } as React.CSSProperties} data-testid="home-picks-row">
+                    {small.map((p, k) => {
+                        // PC は2列。奇数の最後は横いっぱいにして、右下に穴を空けない
+                        const wide = k === small.length - 1 && k % 2 === 0;
+                        return (
+                        <li key={p.id} className={`m-0 p-0 min-w-0 ${wide ? "lg:col-span-2" : ""}`}>
+                            <Link href={ROUTES.PHOTO(p.id)} prefetch={false} data-photo-id={p.id}
+                                  className={`relative block overflow-hidden rounded-xs lg:rounded-xl aspect-square ${wide ? "lg:aspect-[2/1]" : ""} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
+                                  style={{ backgroundColor: p.dominantColor ?? "var(--color-surface-4)", touchAction: "manipulation" }}>
+                                <PhotoZoomSource photoId={p.id}>
+                                    <Thumb photo={p} alt={photoAltText(p, locale)} sizes={wide ? "(min-width: 1184px) 442px, (min-width: 64rem) 38vw, 33vw" : "(min-width: 1184px) 215px, (min-width: 64rem) 19vw, 33vw"} cellAspect={1} />
+                                </PhotoZoomSource>
+                            </Link>
+                        </li>
+                        );
+                    })}
+                </ul>
+            </div>
         </section>
     );
 }

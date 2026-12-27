@@ -132,34 +132,36 @@ describe("入力欄の角", () => {
         expect(bad).toEqual([]);
     });
 
-    it("欄の class の定数（inputCls・inputClass・fieldCls・SETTINGS_INPUT_CLASS）は rounded-field", () => {
+    it("欄の class の定数（inputCls・inputClass・fieldCls・SETTINGS_INPUT_CLASS・FIELD_LOOK）は rounded-field", () => {
         const bad: string[] = [];
         let seen = 0;
         for (const [rel, src] of files()) {
-            for (const m of src.matchAll(/(?:const|let)\s+(inputCls|inputClass|fieldCls|SETTINGS_INPUT_CLASS)\s*=\s*["`]([^"`]*)["`]/g)) {
+            for (const m of src.matchAll(/(?:const|let)\s+(inputCls|inputClass|fieldCls|SETTINGS_INPUT_CLASS|FIELD_LOOK)\s*=\s*["`]([^"`]*)["`]/g)) {
                 seen++;
                 if (!/\brounded-field\b/.test(m[2])) bad.push(`${rel} ${m[1]}`);
             }
         }
         // 2026-11-04: ログイン・登録・設定の下の画面の欄は部品の定数（`accountFormStyles.ts`・.ts なので上の走査の外）に寄せた。下で別に見る
-        expect(seen).toBeGreaterThan(3);
+        // 投稿の欄も共通の `PostFields` に寄せた
+        expect(seen).toBeGreaterThanOrEqual(2);
         expect(bad).toEqual([]);
         const shared = readFileSync(join(ROOT, "app/components/accountFormStyles.ts"), "utf8");
+        expect(readFileSync(join(ROOT, "app/components/PostFields.tsx"), "utf8")).toContain("POST_FIELD_CLASS = `${SETTINGS_INPUT_CLASS} ");
         expect(shared).toMatch(/SETTINGS_INPUT_CLASS =\s*"[^"]*\brounded-field\b/);
     });
 
     it("欄を包む枠（投稿の位置情報）と、欄の前の「@」も同じ角", () => {
         expect(readFileSync(join(ROOT, "app/user/upload/page.tsx"), "utf8"))
-            .toMatch(/<div className="flex items-center gap-2 rounded-field bg-surface-2 border border-line px-3 focus-within:/);
-        expect(readFileSync(join(ROOT, "app/user/profile/page.tsx"), "utf8")).toContain("rounded-l-field\">@</span>");
+            .toMatch(/<div className="flex items-center gap-2 [^"]*rounded-field bg-surface-2 border border-line-strong focus-within:/);
+        expect(readFileSync(join(ROOT, "app/user/profile/page.tsx"), "utf8")).toMatch(/const FIELD_BOX = `[^`]*\$\{FIELD_LOOK\}[^`]*`;[\s\S]*<div className=\{FIELD_BOX\}>\s*<span aria-hidden="true" className="text-text-3">@<\/span>/);
     });
 });
 
 describe("根の字 14px を外したあとの残り（束 0a の確かめ）", () => {
     it("写真の詳細の失敗の見出しは iOS の stateTitle（明朝 20）", () => {
         const src = readFileSync(join(ROOT, "app/photo/[id]/PhotoPageClient.tsx"), "utf8");
-        // 読み込めなかった方は共通の失敗の形（`ErrorState`・明朝 20・2026-10-30 束 0b C17）、無い方は h1 のまま
-        expect(src.match(/<h1 className="font-serif text-xl font-bold mb-4">/g)?.length).toBe(1);
+        // 読み込めなかった方は共通の失敗の形（`ErrorState`・明朝 20・2026-10-30 束 0b C17）、無い方も共通の空の形（`EmptyState`・2026-12-26）
+        expect(src).toMatch(/<EmptyState[\s\S]{0,120}headingLevel=\{1\}/);
         expect(src).toMatch(/<ErrorState[\s\S]{0,120}headingLevel=\{1\}/);
         expect(src).not.toMatch(/<h1 className="text-3xl font-bold mb-4">/);
     });

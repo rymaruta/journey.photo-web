@@ -1,9 +1,12 @@
 import React from "react";
 import Link from "next/link";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { HomeSeasonal } from "../../lib/data/spotTopics";
 import { TopicCreditLine } from "./SpotTopicLists";
 import SectionHead, { MoreLink } from "./SectionHead";
+import SpotPhoto from "./SpotPhoto";
+import { BLEED, BLEED_COLUMN, breakable } from "./SpotList";
+import { SectionCredits } from "./SpotPhotoParts";
 
 const SEASON_LABEL = {
     spring: { ja: "春", en: "Spring" },
@@ -15,96 +18,62 @@ const SEASON_LABEL = {
 /** 札に出すのは県（または国）だけ（「北海道 上川郡美瑛町」→「北海道」）。案の札と同じ */
 const prefOf = (region: string) => region.split(/\s+/)[0] ?? region;
 
+/** 読めない写真があっても、札の並びは変えない（地の色のまま） */
+const keep = () => {};
+/** PC は4列×1段に収める（残りはスマホの横の並びで見られ、リンクは HTML に残る） */
+const PC_CARDS = 4;
+
 /**
- * ホームの**今の季節の観光スポット**（札 journey.photo-ios#796・2026-12-02 owner「ホームの案いいね！」）。
- *
- * 形は案の模型（`seasonRow` と PC の `c-rows`）:
- *   - `row`（スマホ）… 節の見出し（眉「今の季節」→ 明朝 22「冬の観光スポット」→ 右に「すべて」）、
- *     その下に横へ流す札（写真 4:3・角 14、名前 14 の太字、県 12）。CC BY は作者とライセンスが条件なので、
- *     札の下に出典の行（`TopicCreditLine` の `compact`）を必ず置く
- *   - `rail`（PC の右の柱）… 小さい写真 44 と名前・県・› の行を3件。出典は節の下の「写真の出典」に畳む
- *
- * 2026-12-02 判断: 以前の「見出しの行を置かず、80px の札に先頭の札が見出しを兼ねる」形（写真の並びを押し下げない工夫）は、
- * 案で節を写真の後ろへ移したので要らなくなった。見出しは他の節と同じ `SectionHead` にそろえる。
- * 以前の1行の入口（`HomeEntryRow`）は、上段の札をやめて使う所が無くなったので消した。
+ * ホームの**今の季節の観光スポット**（2026-12-26 の板 Home）。スマホは横に流す札（幅 200）、PC は4列。
+ * 写真 3:2・角 14、名前は明朝 17、県 13。**CC BY は作者とライセンスが条件**なので、出典は区画のすぐ下に畳まず並べる。
  *
  * 🔴 **台帳（`SPOTS`）をここで読まない。** 並べる数件は**ビルド時にサーバーが選んで**（`homeSeasonalSpots`・`app/page.tsx`）
  * 名前・場所・写真の場所だけを props で渡す（読めば数千件の JSON がトップの JS に乗る）。
  */
-export default function SpotsEntry({ locale, seasonal = null, layout = "row" }: {
+export default function SpotsEntry({ locale, seasonal = null, layout = "page" }: {
     locale: "ja" | "en";
     seasonal?: HomeSeasonal | null;
-    layout?: "row" | "rail";
+    /** `column`（ログイン後の 640 の列）は PC でも横に流す札のまま */
+    layout?: "page" | "column";
 }) {
     if (!seasonal || seasonal.spots.length === 0) return null;
     const en = locale === "en";
     const label = SEASON_LABEL[seasonal.season];
-    const title = en ? `${label.en} spots` : `${label.ja}の観光スポット`;
-    const headingId = `home-season-spots-${layout}`;
-
-    if (layout === "rail") {
-        const spots = seasonal.spots.slice(0, 3);
-        return (
-            <section aria-labelledby={headingId} data-testid="home-season-rail">
-                <RailHead id={headingId} title={title} href={seasonal.href} more={en ? "See all" : "すべて見る"} />
-                <ul className="m-0 p-0 flex flex-col" style={{ listStyle: "none" }}>
-                    {spots.map((s) => (
-                        <li key={s.slug}>
-                            <Link href={`/spots/${s.slug}`} prefetch={false}
-                                  className="flex items-center gap-3 rounded-lg py-1.5 hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                                  style={{ minHeight: 56, touchAction: "manipulation" }}>
-                                <span className="relative flex-shrink-0 overflow-hidden rounded-lg bg-surface-2" style={{ width: 44, height: 44 }}>
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={s.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
-                                </span>
-                                <span className="flex-1 min-w-0 flex flex-col">
-                                    <span className="font-serif font-bold text-white truncate" style={{ fontSize: "15px", lineHeight: "20px" }}>{s.name}</span>
-                                    <span className="text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}>{prefOf(s.region)}</span>
-                                </span>
-                                <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: 14, height: 14, strokeWidth: 2 }} />
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-                <PhotoCredits credits={spots.flatMap((s) => (s.credit ? [{ key: s.slug, name: s.name, credit: s.credit }] : []))} en={en} />
-            </section>
-        );
-    }
-
+    const page = layout === "page";
     return (
-        <section aria-labelledby={headingId} data-testid="home-season-spots">
-            <SectionHead id={headingId} eyebrow={en ? "This season" : "今の季節"} title={title}
-                         href={seasonal.href} moreLabel={en ? "See all" : "すべて見る"} testId="home-season-head" />
-            <ul className="flex gap-3 overflow-x-auto no-scrollbar m-0 p-0 -mx-4 px-4 sm:mx-0 sm:px-0" style={{ listStyle: "none", scrollSnapType: "x proximity", scrollPaddingLeft: 16 }}>
-                {seasonal.spots.map((s) => (
-                    <li key={s.slug} className="shrink-0 w-[128px] min-w-0" style={{ scrollSnapAlign: "start" }}>
+        <section aria-labelledby="home-season-spots" data-testid="home-season-spots">
+            <SectionHead id="home-season-spots" eyebrow={en ? "This season" : "今の季節"} title={en ? `${label.en} spots` : `${label.ja}の観光スポット`}
+                         href={seasonal.href} moreLabel={en ? "See all" : "すべて見る"} className="mb-4" testId="home-season-head" />
+            <ul className={`flex gap-3 overflow-x-auto no-scrollbar m-0 p-0 snap-x ${page ? `${BLEED} lg:grid lg:grid-cols-4 lg:gap-6` : BLEED_COLUMN}`} style={{ listStyle: "none" }}>
+                {seasonal.spots.map((s, i) => (
+                    <li key={s.slug} className={`shrink-0 w-[200px] min-w-0 snap-start ${page ? `lg:w-auto ${i >= PC_CARDS ? "lg:hidden" : ""}` : ""}`}>
                         <Link href={`/spots/${s.slug}`} prefetch={false}
-                              className="flex flex-col gap-1.5 rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                              className="flex flex-col gap-2.5 rounded-xl text-white no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                               style={{ touchAction: "manipulation" }}>
-                            <span className="relative block w-full overflow-hidden rounded-xl bg-surface-2" style={{ aspectRatio: "4 / 3" }}>
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={s.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+                            <span className="relative block w-full overflow-hidden rounded-xl bg-surface-4" style={{ aspectRatio: "3 / 2" }}>
+                                <SpotPhoto src={s.src} sizes={page ? "(min-width: 64rem) 262px, 200px" : "200px"} cell={3 / 2} onFail={keep} />
                             </span>
-                            <span className="flex flex-col">
-                                <span className="font-semibold text-white truncate" style={{ fontSize: "14px", lineHeight: "20px" }}>{s.name}</span>
-                                <span className="text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}>{prefOf(s.region)}</span>
+                            <span className="block">
+                                <span className="block font-serif font-bold wrap-anywhere" style={{ fontSize: "17px", lineHeight: "24px" }}>{breakable(s.name)}</span>
+                                <span className="block text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{prefOf(s.region)}</span>
                             </span>
                         </Link>
-                        {/* CC BY・CC BY-SA は作者とライセンスの表示が条件。札の外（リンクの外）に置く */}
-                        {s.credit && <div className="mt-1"><TopicCreditLine credit={s.credit} compact /></div>}
                     </li>
                 ))}
             </ul>
+            <SectionCredits testId="home-season-credits" lgLimit={page ? PC_CARDS : undefined}
+                            items={seasonal.spots.flatMap((s) => (s.credit ? [{ key: s.slug, name: s.name, credit: s.credit }] : []))} />
         </section>
     );
 }
 
 /** PC の右の柱の節の見出し（明朝 17＋右に「すべて見る ›」＝`MoreLink`・案の `.c-box h5`）。眉は置かない（柱は狭い） */
-export function RailHead({ id, title, href, more }: { id: string; title: string; href?: string; more?: string }) {
+export function RailHead({ id, title, href, more, aside }: { id: string; title: string; href?: string; more?: string; aside?: string }) {
     return (
-        <div className="flex items-center justify-between gap-3 mb-1">
+        <div className="flex items-center justify-between gap-3 min-h-[44px] mb-1">
             <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "17px", lineHeight: "24px" }}>{title}</h2>
             {href && more && <MoreLink href={href} label={more} />}
+            {aside && <span className="text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>{aside}</span>}
         </div>
     );
 }
@@ -121,9 +90,10 @@ export function PhotoCredits({ credits, en, testId = "home-photo-credits" }: {
 }) {
     if (credits.length === 0) return null;
     return (
-        <details className="mt-1" data-testid={testId}>
-            <summary className="inline-flex items-center min-h-[44px] cursor-pointer text-text-3 hover:text-white" style={{ fontSize: "12px", lineHeight: "16px" }}>
+        <details className="group mt-1" data-testid={testId}>
+            <summary className="inline-flex items-center gap-1 min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden text-text-2 hover:text-white rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent" style={{ fontSize: "13px", lineHeight: "18px" }}>
                 {en ? "Photo credits" : "写真の出典"}
+                <ChevronDownIcon aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" style={{ width: 16, height: 16 }} />
             </summary>
             <ul className="m-0 p-0 flex flex-col gap-1 pb-2" style={{ listStyle: "none" }}>
                 {credits.map((c) => (

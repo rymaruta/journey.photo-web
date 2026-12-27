@@ -50,7 +50,7 @@ const view = (initialItemIndex = 1) => {
 };
 const shown = () => document.querySelector("img.story-media-in")?.getAttribute("src") ?? "";
 /** 左のタップ領域（払う場所はどちらでも同じ判定） */
-const zone = (c: HTMLElement) => c.querySelector(".w-1\\/3") as HTMLElement;
+const zone = (c: HTMLElement) => c.querySelector('[data-story-zone="left"]') as HTMLElement;
 
 /**
  * 実際の指の動き: 押す → 離す → `click`。
@@ -108,7 +108,7 @@ describe("上下のスワイプ（モック⑤）", () => {
     it("上へ払うと操作シートが出る", async () => {
         const { container } = view();
         swipe(zone(container), 0, -120);
-        expect(await screen.findByRole("button", { name: "一時停止" })).toBeInTheDocument();
+        expect(await screen.findByRole("menuitem", { name: "一時停止する" })).toBeInTheDocument();
     });
 
     // 閉じるのは戻れない操作。指の揺れで閉じない

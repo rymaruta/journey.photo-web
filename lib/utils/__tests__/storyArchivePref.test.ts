@@ -3,7 +3,7 @@ import {
     readStoryArchive, writeStoryArchive, removeStoryArchiveUserData, STORY_ARCHIVE_DEFAULT,
 } from "../storyArchivePref";
 
-// ストーリーの「アーカイブに自動保存」の覚え（2026-11-11 判断・iOS の `StoryArchivePreference` とそろえる）
+// ストーリーの「アーカイブに残す」の覚え（2026-11-11 判断・iOS の `StoryArchivePreference` とそろえる）
 describe("storyArchivePref", () => {
     beforeEach(() => localStorage.clear());
 

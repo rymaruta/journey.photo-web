@@ -10,7 +10,7 @@ const mockUserFetch = vi.hoisted(() => vi.fn());
 const mockSafe = vi.hoisted(() => vi.fn<(f: File, maxPx?: number) => Promise<File>>(async (f) => f));
 const mockBytes = vi.hoisted(() => vi.fn());
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
@@ -98,10 +98,9 @@ describe("カバーを自分の投稿から選ぶ", () => {
     });
 
     it("アイコンを端末から上げたときも kind: avatar でお礼を頼む", async () => {
-        const { container } = render(<ProfilePage />);
+        render(<ProfilePage />);
         await screen.findByDisplayValue("こんにちは");
-        const inputs = container.querySelectorAll<HTMLInputElement>('input[type="file"]');
-        await userEvent.upload(inputs[1], new File(["x"], "me.jpg", { type: "image/jpeg" }));
+        await userEvent.upload(screen.getByLabelText<HTMLInputElement>("プロフィール写真のファイル"), new File(["x"], "me.jpg", { type: "image/jpeg" }));
         await waitFor(() => expect(rewardBodies()).toEqual([{ kind: "avatar" }]));
     });
 

@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 // 2026-10-11: 390px で Pro マークの形の3択が「絞り羽／根」「PRO／の札」と2行に折れていた
 // （札と同じ行に置き、選択肢の幅が max-w-[290px] の中で約 85px）。札を上の行、選択肢を下の行に
-// 横いっぱい（iOS と同じ）。公式の印の段もそろえる。冒頭の説明は文の切れ目で折る。
+// 横いっぱい（iOS と同じ）。公式の印の段もそろえる。
 
 const mockUserFetch = vi.hoisted(() => vi.fn());
 vi.mock("../../../../lib/utils/api", async (importActual) => ({
@@ -32,21 +32,29 @@ describe("名前の横の設定: 390px で選択肢の文字が折れない並�
     it("Pro マークの形: 札が上の行、選択肢は下の行に横いっぱい（幅の上限なし）", () => {
         renderSheet();
         for (const id of ["name-side-pro-mark", "name-side-verified"]) {
-            const fs = screen.getByTestId(id);
-            // 札と選択肢を横に並べない
-            expect(fs.className).not.toContain("flex");
-            const [label, group] = [...fs.children].filter((el) => el.tagName !== "LEGEND");
-            expect(label.className).toMatch(/(^|\s)(block|flex)(\s|$)/);
+            const [label, group] = [...screen.getByTestId(id).children].filter((el) => el.tagName !== "LEGEND");
+            expect(label.tagName).toBe("P");
             expect(group.className).toContain("w-full");
             expect(group.className).not.toMatch(/max-w-/);
         }
         expect(screen.getByRole("radio", { name: /絞り羽根/ })).toBeTruthy();
     });
 
-    it("冒頭の説明は文の切れ目で折る（「す。」だけ落とさない）", () => {
+    // 開く人のいちばんの目的はメダル。印を多く持つ人ほど下に隠れていた（2026-12-26）
+    it("飾るメダルが、印の段より先に並ぶ", () => {
         renderSheet();
-        const spans = [...screen.getByTestId("name-side-lead").querySelectorAll("span.inline-block")];
-        expect(spans.map((s) => s.textContent)).toEqual(["名前の横に出すメダルを1つ選びます。", "もう一度押すと外れます。"]);
+        const medals = screen.getByRole("heading", { name: "飾るメダル" });
+        for (const id of ["name-side-pro-mark", "name-side-verified"]) {
+            expect(medals.compareDocumentPosition(screen.getByTestId(id)) & Node.DOCUMENT_POSITION_FOLLOWING, id).toBeTruthy();
+        }
+    });
+
+    it("Pro の注記は、Pro の人にだけ見せる", () => {
+        const { unmount } = renderSheet();
+        expect(screen.getByText(/Pro の間だけ出ます/)).toBeTruthy();
+        unmount();
+        render(<NameSideSheet profile={{ ...profile, pro: false }} locale="ja" onClose={() => {}} onSaved={() => {}} restoreRef={{ current: null }} showToast={() => {}} />);
+        expect(screen.queryByText(/Pro の間/)).toBeNull();
     });
 
     it("メダルの名前の段はひとかたまりで折る（「続けた年（1年／目）」にしない）", () => {
@@ -95,7 +103,7 @@ describe("名前の横の設定: 初期メンバーの印", () => {
         // 決めた後はメダルを選んでも下見から消えない
         fireEvent.click(screen.getByRole("button", { name: "最初の一枚" }));
         expect(screen.getByTestId("name-side-preview").querySelector("[data-testid=early-mark]")).not.toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "決める" }));
+        fireEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         expect(JSON.parse(mockUserFetch.mock.calls[0][1].body)).toEqual({ displayBadge: "first", earlyMarkOn: true });
     });
@@ -118,7 +126,7 @@ describe("名前の横の設定: 初期メンバーの印", () => {
         open(early);
         fireEvent.click(screen.getByTestId("name-side-early").querySelector("input[value=off]")!);
         expect(screen.getByTestId("name-side-preview").querySelector("[data-testid=early-mark]")).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "決める" }));
+        fireEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         expect(JSON.parse(mockUserFetch.mock.calls[0][1].body)).toEqual({ earlyMarkOn: false });
     });

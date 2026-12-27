@@ -10,6 +10,18 @@
 //     public/images/spots/<slug>.jpg         元（横 960px・`localize-spot-images.mjs`）
 //     public/images/spots/thumb/<slug>.jpg   サムネ（短い辺 240px・品質 70・プログレッシブ）
 //
+// **サイトの札用の版も作る**（2026-12-26 owner「写真の解像度が低くなりすぎてる気がする」）。上のサムネは
+// アプリの 40pt の丸のために決めた大きさで、サイトの札（電話で約170px・PC で約210px、画面は2〜3倍の細かさ）に
+// 出すと、要る画素の 0.45〜0.7 倍しか無かった。**短い辺 480px** の版を別に置き、`srcset` で出し分ける
+// （`lib/utils/spotThumbPath.ts` の `spotCardSrcSet`）:
+//
+//     public/images/spots/card/<slug>.avif   札用（短い辺 480px・AVIF 品質 45・平均 約27KB）
+//
+// AVIF なのは通信量のため（同じ見た目の JPEG は平均 約50KB。`/spots` は電話で開いてすぐ60枚あまり読む）。
+// AVIF を読めない古いブラウザは、読み損ねたあと画面がサムネ（JPEG）へ戻す。
+// 約1万枚で 約280MB になるので**コミットしない**（`.gitignore`）。本番のビルドが作り、GitHub Actions の
+// キャッシュで次の回へ持ち越す（`deploy.yml`）。無い札は、画面がサムネへ戻す（`SpotPhoto`）。
+//
 // アプリ向けの JSON は**サムネのファイルが在るときだけ** `image.thumbUrl` を出す
 // （`lib/data/spotThumbs.ts`・`lib/data/spotFeed.ts`）。
 //
@@ -29,6 +41,7 @@
 
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -44,6 +57,14 @@ export const THUMB_DIR = path.join(SRC_DIR, THUMB_DIR_NAME);
 /** 短い辺の長さ（px）。長い辺は縦横比のまま（切り抜かない） */
 export const THUMB_SHORT_SIDE = 240;
 export const THUMB_QUALITY = 70;
+
+/** 札用の版（コミットしない）の置き場・大きさ・控え。`lib/utils/spotThumbPath.ts` の `SPOT_CARD_DIR` と同じ */
+export const CARD_DIR_NAME = "card";
+export const CARD_DIR = path.join(SRC_DIR, CARD_DIR_NAME);
+export const CARD_SHORT_SIDE = 480;
+export const CARD_QUALITY = 45;
+/** AVIF に掛ける手間（0〜9）。1 にしても 1KB しか縮まないのに、作る時間は3倍近くなる（2026-12-26 実測） */
+const AVIF_EFFORT = 0;
 
 /**
  * 元の寸法から、サムネの寸法。**短い辺を `short` に**し、長い辺は縦横比のまま（四捨五入）。
@@ -65,21 +86,23 @@ async function orientedSize(input) {
 }
 
 /** 1枚のサムネを作る（Buffer かファイルのパス → JPEG の Buffer と寸法） */
-export async function makeSpotThumb(input) {
+export async function makeSpotThumb(input, { short = THUMB_SHORT_SIDE, quality = THUMB_QUALITY, format = "jpg" } = {}) {
     const src = await orientedSize(input);
-    const size = thumbSizeFor(src.width, src.height);
-    const { data, info } = await sharp(input)
+    const size = thumbSizeFor(src.width, src.height, short);
+    const encode = (p) => format === "avif"
+        ? p.avif({ quality, effort: AVIF_EFFORT })
+        : p.jpeg({ quality, progressive: true, mozjpeg: true });
+    const { data, info } = await encode(sharp(input)
         .rotate()
         // 寸法は自分で決めた値を渡す（sharp の丸めに任せない＝テストと見張りが同じ式で数えられる）
-        .resize({ width: size.width, height: size.height, fit: "fill" })
-        .jpeg({ quality: THUMB_QUALITY, progressive: true, mozjpeg: true })
+        .resize({ width: size.width, height: size.height, fit: "fill" }))
         .toBuffer({ resolveWithObject: true });
     return { data, width: info.width, height: info.height };
 }
 
-function listJpg(dir) {
+function listImages(dir, ext = ".jpg") {
     try {
-        return fs.readdirSync(dir).filter((n) => n.endsWith(".jpg") && fs.statSync(path.join(dir, n)).isFile()).sort();
+        return fs.readdirSync(dir).filter((n) => n.endsWith(ext) && fs.statSync(path.join(dir, n)).isFile()).sort();
     } catch {
         return [];
     }
@@ -92,6 +115,8 @@ function listJpg(dir) {
  * 丸の写真と、フィードの作者・ライセンス（新しい写真のもの）が食い違う
  */
 export const MANIFEST_PATH = path.join(ROOT, "scripts", "spot-thumbs.manifest.json");
+/** 札用の版の控え。版と一緒に持ち越すので、これもコミットしない（`.gitignore`） */
+export const CARD_MANIFEST_PATH = path.join(ROOT, "scripts", "spot-cards.manifest.json");
 
 export function sha1Of(file) {
     return crypto.createHash("sha1").update(fs.readFileSync(file)).digest("hex");
@@ -142,39 +167,53 @@ export async function syncSpotThumbs({
     manifestPath = srcDir === SRC_DIR ? MANIFEST_PATH : path.join(thumbDir, "manifest.json"),
     force = false,
     check = false,
+    short = THUMB_SHORT_SIDE,
+    quality = THUMB_QUALITY,
+    format = "jpg",
 } = {}) {
     const result = { total: 0, created: [], removed: [], failed: [], missing: [], stale: [], orphans: [] };
-    const sources = listJpg(srcDir);
+    const sources = listImages(srcDir);
     result.total = sources.length;
-    const sourceSet = new Set(sources);
-    result.orphans = listJpg(thumbDir).filter((n) => !sourceSet.has(n));
+    /** 置く名前（元の名前の拡張子だけ替える） */
+    const outName = (name) => name.replace(/\.jpg$/, `.${format}`);
+    const outSet = new Set(sources.map(outName));
+    result.orphans = listImages(thumbDir, `.${format}`).filter((n) => !outSet.has(n));
+    // 札用の版は、大きさ・品質・形式も控えに入れる。Actions のキャッシュが古い設定の版を持ち越しても作り直せる
+    // （サムネの控えはコミット済みなので、形を変えない）
+    const stampOf = (sha) => format === "jpg" ? sha : `${sha}:${short}:${format}${quality}`;
     const manifest = readManifest(manifestPath);
     const next = {};
     if (!check) fs.mkdirSync(thumbDir, { recursive: true });
-    for (const name of sources) {
+    const one = async (name) => {
         const srcPath = path.join(srcDir, name);
-        const thumbPath = path.join(thumbDir, name);
+        const thumbPath = path.join(thumbDir, outName(name));
         try {
-            const sha = sha1Of(srcPath);
+            const stamp = stampOf(sha1Of(srcPath));
             let reason = force ? "force" : null;
             if (!reason && !fs.existsSync(thumbPath)) reason = "missing";
-            if (!reason && manifest[name] !== sha) reason = "stale";
+            if (!reason && manifest[name] !== stamp) reason = "stale";
             if (check) {
                 if (reason === "missing") result.missing.push(name);
                 if (reason === "stale") result.stale.push(name);
-                continue;
+                return;
             }
             if (reason) {
-                writeAtomic(thumbPath, (await makeSpotThumb(srcPath)).data);
+                writeAtomic(thumbPath, (await makeSpotThumb(srcPath, { short, quality, format })).data);
                 result.created.push(name);
             }
-            next[name] = sha;
+            next[name] = stamp;
         } catch (e) {
             result.failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
             // 作れなかったら古いサムネも残さない（フィードは在るかだけを見る＝古い写真の丸を出さない）
             if (!check) fs.rmSync(thumbPath, { force: true });
         }
-    }
+    };
+    // 札用の版は約1万枚。1枚ずつだと長いので、コアの数だけ並べる（どの順に終わっても、出す一覧は名前順に直す）
+    const queue = sources.values();
+    await Promise.all(Array.from({ length: Math.max(1, os.availableParallelism()) }, async () => {
+        for (const name of queue) await one(name);
+    }));
+    for (const list of [result.created, result.missing, result.stale, result.failed]) list.sort();
     if (!check) {
         // 元の無いサムネは消す（元を消した・名前を変えた）。配っても誰も指さないが、残すと溜まる
         for (const name of result.orphans) {
@@ -199,9 +238,15 @@ async function main() {
         if (bad > 0) console.log("  → node scripts/spot-thumbs.mjs で揃う（本番のビルドも同じことをする）");
         process.exit(bad > 0 || r.failed.length > 0 ? 1 : 0);
     }
+    // 札用の版（コミットしない）
+    const cards = await syncSpotThumbs({
+        thumbDir: CARD_DIR, manifestPath: CARD_MANIFEST_PATH, short: CARD_SHORT_SIDE, quality: CARD_QUALITY, format: "avif", force,
+    });
+    console.log(`[spot-thumbs] 札用: 作った ${cards.created.length}・消した ${cards.removed.length}・作れなかった ${cards.failed.length}`);
+    for (const f of cards.failed) console.log(`  札用を作れなかった: ${f}`);
     console.log(`[spot-thumbs] 元 ${r.total} 枚・作った ${r.created.length}・消した ${r.removed.length}・作れなかった ${r.failed.length}`);
     for (const f of r.failed) console.log(`  作れなかった: ${f}`);
-    process.exit(r.failed.length > 0 ? 1 : 0);
+    process.exit(r.failed.length > 0 || cards.failed.length > 0 ? 1 : 0);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

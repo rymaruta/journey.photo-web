@@ -71,9 +71,9 @@ async function openOwnStoryAndDelete() {
     await userEvent.click(await screen.findByLabelText("自分のストーリーを見る"));
     // 削除の入口は右上の「…」の中（モック09 ⑦⑧）
     await userEvent.click(await screen.findByLabelText("ストーリーの操作"));
-    await userEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "ストーリーを削除する" }));
     // 確認ダイアログの「削除」を押す
-    await userEvent.click(await screen.findByRole("button", { name: "削除" }));
+    await userEvent.click(await screen.findByRole("button", { name: "削除する" }));
 }
 
 /** 自分のストーリーを開いて削除ボタンまで進める */
@@ -103,10 +103,10 @@ describe("ストーリー削除が断られたとき", () => {
             expect.stringContaining("もう一度"), "error"));
     });
 
-    it("理由が無ければ、これまでどおりの文言にする", async () => {
+    it("理由が無ければ、決まった文言にする", async () => {
         await openAndDelete({ ok: false, status: 502, json: async () => { throw new Error("not json"); } });
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("削除に失敗しました", "error"));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("削除できませんでした。もう一度お試しください。", "error"));
     });
 
     // **ここが今回入れた漏れ。** `userFetch` は `fetch` をそのまま返すので、
@@ -127,7 +127,7 @@ describe("ストーリー削除が断られたとき", () => {
         render(<StoriesBar />);
         await openOwnStoryAndDelete();
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("削除に失敗しました", "error"));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("削除できませんでした。もう一度お試しください。", "error"));
         const shown = String(mockShowToast.mock.calls[0][0]);
         expect(shown, "英語の技術文字列がそのまま出ている").not.toContain("Failed to fetch");
     });

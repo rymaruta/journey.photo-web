@@ -90,7 +90,7 @@ describe("人が確かめた撮影地ガイド", () => {
     it("帯は出ず、「情報の最終確認: 日付（運営）」が出る", () => {
         view(VERIFIED);
         expect(screen.queryByRole("note")).toBeNull();
-        expect(screen.getByText("情報の最終確認: 2026-09-25（運営）")).toBeTruthy();
+        expect(screen.getByText("情報の最終確認: 2026年9月25日（運営）")).toBeTruthy();
         const link = screen.getByRole("link", { name: /^公式サイト/ });
         expect(link.getAttribute("rel")).not.toContain("nofollow");
         expect(link.textContent).not.toContain("未確認");
@@ -115,7 +115,7 @@ describe("AI 照合で公開した撮影地ガイド（owner の委任・2026-09
         expect(screen.queryByText(/（運営）/)).toBeNull();
         const source = screen.getByRole("link", { name: "Wikipedia「高屋神社」" });
         expect(source.getAttribute("href")).toBe("https://ja.wikipedia.org/wiki/%E9%AB%98%E5%B1%8B%E7%A5%9E%E7%A4%BE");
-        expect(screen.getByText(/AI 照合 2026-09-26/)).toBeTruthy();
+        expect(screen.getByText(/AI 照合 2026年9月26日/)).toBeTruthy();
     });
 });
 
@@ -135,11 +135,11 @@ describe("Commons の写真の出典（2026-09-26）", () => {
     it("写真を頭に出し、作者・ライセンスの文面へのリンク・出典へのリンクを添える（CC BY-SA の表示条件）", () => {
         view(WITH_PHOTO);
         expect(screen.getByRole("img", { name: "高屋神社" }).getAttribute("src")).toBe("/images/spots/takaya-jinja.jpg");
-        expect(screen.queryByText("代表写真はまだありません")).toBeNull();
+        expect(screen.queryByTestId("spot-hero-unreadable")).toBeNull();
         const license = screen.getByRole("link", { name: "CC BY-SA 4.0" });
         expect(license.getAttribute("href")).toBe("https://creativecommons.org/licenses/by-sa/4.0");
         const source = screen.getByRole("link", { name: "Wikimedia Commons" });
         expect(source.getAttribute("href")).toBe("https://commons.wikimedia.org/wiki/File:X.jpg");
-        expect(source.parentElement!.textContent).toContain("写真: Someone / CC BY-SA 4.0 / Wikimedia Commons");
+        expect(source.parentElement!.textContent).toContain("写真: Someone、CC BY-SA 4.0、Wikimedia Commons");
     });
 });

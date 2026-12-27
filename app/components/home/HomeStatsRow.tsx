@@ -76,14 +76,14 @@ export default function HomeStatsRow({ stats, locale }: { stats: HomeStats; loca
 
     return (
         <>
-            <dl ref={ref} className="m-0 mt-4 flex items-stretch max-w-xl mx-auto lg:mx-0" data-testid="home-stats" suppressHydrationWarning>
+            <dl ref={ref} className="m-0 mt-4 pt-3 lg:mt-8 lg:pt-5 flex items-stretch border-t border-line" data-testid="home-stats" suppressHydrationWarning>
                 {([
                     [stats.spots, en ? "Tourist spots" : "観光スポット"],
                     [stats.countries, en ? "Countries and regions" : "国と地域"],
                     [stats.prefectures, en ? "Prefectures" : "都道府県"],
                 ] as const).map(([n, label], i) => (
-                    <div key={label} className={`flex-1 flex flex-col-reverse items-center gap-0.5 ${i > 0 ? "border-l border-line" : ""}`}>
-                        <dt className="text-text-2" style={{ fontSize: "12px", lineHeight: "16px" }}>{label}</dt>
+                    <div key={label} className={`flex-1 min-w-0 flex flex-col-reverse justify-end gap-0.5 ${i > 0 ? "border-l border-line pl-4 lg:pl-6" : ""}`}>
+                        <dt className="text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>{label}</dt>
                         <dd className="m-0 font-semibold text-white tabular-nums" style={{ fontSize: "22px", lineHeight: "28px", letterSpacing: "-0.01em" }}>
                             {/* 台本が先に 0 にするので、水和の食い違いはこの文字だけ許す */}
                             <span data-count-to={n} suppressHydrationWarning>{n.toLocaleString("en-US")}</span>

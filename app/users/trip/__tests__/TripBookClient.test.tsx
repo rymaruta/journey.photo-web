@@ -51,17 +51,17 @@ describe("旅の一冊", () => {
     it("表紙・数・たどった場所・日ごとのページ", async () => {
         render(<TripBookClient userId={OWNER} photoId="fk" />);
         const book = await screen.findByTestId("trip-book");
-        // 題は明朝の h1（いちばん多い撮影地）。眉ラベルは写真の上なので白（真鍮ではない）
+        // 題は明朝の h1（いちばん多い撮影地）。眉ラベルは黒地の上なので真鍮
         const h1 = within(book).getByRole("heading", { level: 1 });
         expect(h1.textContent).toBe("金沢の旅");
         expect(h1.className).toContain("font-serif");
         const eyebrow = screen.getByTestId("trip-book-eyebrow");
         expect(eyebrow.textContent).toContain("旅の一冊");
         expect(eyebrow.textContent).not.toContain("TRIP BOOK");
-        expect(eyebrow.className).not.toContain("text-accent");
-        expect(book.textContent).toContain("2026.09.12 — 09.143日間");
+        expect(eyebrow.className).toContain("text-accent");
+        expect(book.textContent).toContain("2026.09.12〜09.143日間");
         // 表紙はいいねがいちばん多い1枚
-        expect(book.querySelector("header img")?.getAttribute("src")).toContain("2.jpg");
+        expect(screen.getByTestId("trip-book-cover").querySelector("img")?.getAttribute("src")).toContain("2.jpg");
         // 数: 3枚・2撮影地・約 67km（下書き・限定は入らない）
         const stats = screen.getByTestId("trip-book-stats");
         // dl は札（dt）が先・数（dd）が後（見た目は逆順に描く）
@@ -87,7 +87,7 @@ describe("旅の一冊", () => {
         const [url, title, text] = mockShare.mock.calls[0] as string[];
         expect(url).toBe(window.location.href);
         expect(title).toBe("金沢の旅");
-        expect(text).toBe("金沢の旅\n2026.09.12 — 09.14、3日間、3枚\n撮影: 旅人");
+        expect(text).toBe("金沢の旅\n2026.09.12〜09.14、3日間、3枚\n撮影: 旅人");
     });
 
     it("人の一冊・ログインしていない人には「この一冊を送る」を出さない（2026-10-21 判断: iOS にそろえる）", async () => {
@@ -127,6 +127,15 @@ describe("旅の一冊", () => {
         render(<TripBookClient userId={OWNER} photoId="draft" />);
         expect(await screen.findByTestId("trip-book-missing")).toBeTruthy();
         expect(screen.queryByTestId("trip-book")).toBeNull();
+    });
+
+    it("読み込めなかったときは「見つかりません」と言わず、読み直しを置く", async () => {
+        mockPublicFetch.mockRejectedValueOnce(new Error("offline"));
+        render(<TripBookClient userId={OWNER} photoId="kz1" />);
+        expect(await screen.findByText("旅を読み込めませんでした")).toBeTruthy();
+        expect(screen.queryByTestId("trip-book-missing")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        expect(await screen.findByTestId("trip-book")).toBeTruthy();
     });
 
     it("ブロックしている人の一冊は出さない", async () => {

@@ -37,6 +37,9 @@ const album = (extra: Record<string, unknown> = {}) => ({
     id: "alb-1", title: "北欧の冬", memberCount: 2, ...extra,
 });
 
+/** 5日と少し先＝「あと6日」 */
+const soon = () => new Date(Date.now() + 5.5 * 86_400_000).toISOString();
+
 beforeEach(() => {
     gate.current = "ok";
     mockPush.mockReset();
@@ -65,6 +68,26 @@ describe("アルバムの一覧", () => {
         expect(await screen.findByRole("alert")).toHaveTextContent("読み込めませんでした");
     });
 
+    // 作れたのに一覧を読み直せないと、名前の欄が空になるだけで何も増えず、もう一度作ってしまう
+    it("作ったあとの読み直しに失敗したら、出していた一覧を残してそう言い、もう一度読める", async () => {
+        let down = false;
+        mockUserFetch.mockImplementation((_url: string, init?: { method?: string }) => {
+            if (init?.method === "POST") { down = true; return Promise.resolve({ ok: true, json: async () => ({}) }); }
+            return Promise.resolve(down ? { ok: false, status: 500 }
+                : { ok: true, json: async () => ({ albums: [album()] }) });
+        });
+        render(<AlbumsPage />);
+        await screen.findByText("北欧の冬");
+        await userEvent.type(screen.getByLabelText("新しいアルバムの名前"), "夏");
+        await userEvent.click(screen.getByRole("button", { name: "アルバムを作る" }));
+        const band = await screen.findByTestId("albums-stale");
+        expect(band).toHaveTextContent("アルバムを読み込めませんでした");
+        expect(screen.getByText("北欧の冬")).toBeInTheDocument();
+        down = false;
+        await userEvent.click(screen.getByTestId("albums-stale-retry"));
+        await waitFor(() => expect(screen.queryByTestId("albums-stale")).toBeNull());
+    });
+
     it("会員でなければ案内を出す", () => {
         gate.current = "no-group";
         render(<AlbumsPage />);
@@ -73,24 +96,56 @@ describe("アルバムの一覧", () => {
 });
 
 describe("招待リンク", () => {
-    it("そのまま配れる形で出る", async () => {
-        mockUserFetch.mockResolvedValue({
-            ok: true,
-            json: async () => ({ albums: [album({ inviteToken: "a".repeat(32) })] }),
-        });
+    it("コピーすると、そのまま配れる形で写す", async () => {
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ albums: [album({ inviteToken: "a".repeat(32), inviteExpiresAt: soon() })] }) });
+        const user = userEvent.setup();
+        const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
         render(<AlbumsPage />);
+        await user.click(await screen.findByRole("button", { name: "リンクをコピーする" }));
         // **`/j?t=` の形はサーバーと画面で対。** ここが違うと配ったリンクが開かない
-        expect(await screen.findByText(new RegExp(`/j\\?t=${"a".repeat(32)}`))).toBeInTheDocument();
+        expect(write).toHaveBeenCalledWith(expect.stringContaining(`/j?t=${"a".repeat(32)}`));
+        expect(screen.getByRole("button", { name: "コピーしました" })).toBeInTheDocument();
+        expect(screen.queryByText(/\/j\?t=/), "写せたのに生の字を見せている").toBeNull();
+    });
+
+    it("写せなかったときだけ、リンクの字を見せる", async () => {
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ albums: [album({ inviteToken: "a".repeat(32), inviteExpiresAt: soon() })] }) });
+        const user = userEvent.setup();
+        vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("no"));
+        render(<AlbumsPage />);
+        await user.click(await screen.findByRole("button", { name: "リンクをコピーする" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("コピーできませんでした");
+        expect(screen.getByText(new RegExp(`/j\\?t=${"a".repeat(32)}`))).toBeInTheDocument();
+    });
+
+    it("期限までの日数を出し、切れていれば作り直しを促す", async () => {
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ albums: [
+            album({ inviteToken: "a".repeat(32), inviteExpiresAt: soon() }),
+            album({ id: "alb-2", title: "夏", inviteToken: "b".repeat(32), inviteExpiresAt: "2020-01-01T00:00:00Z" }),
+        ] }) });
+        render(<AlbumsPage />);
+        expect(await screen.findByText("あと6日使えます")).toBeInTheDocument();
+        expect(screen.getByText("招待リンクの期限が切れています")).toBeInTheDocument();
+        expect(screen.getAllByRole("button", { name: "リンクをコピーする" }), "切れたリンクを配らせている").toHaveLength(1);
+        expect(screen.getByRole("button", { name: "招待リンクを作り直す" })).toBeInTheDocument();
+    });
+
+    it("作れなかったら、札の中に理由を残す", async () => {
+        mockUserFetch.mockImplementation((url: string, init?: { method?: string }) =>
+            Promise.resolve(init?.method === "POST" ? { ok: false, status: 500 } : { ok: true, json: async () => ({ albums: [album()] }) }));
+        render(<AlbumsPage />);
+        await userEvent.click(await screen.findByRole("button", { name: "招待リンクを作る" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent(/招待リンクを作れませんでした。\s*もう一度お試しください。/);
     });
 
     // **書かないと、配ったリンクが黙って切れる**
     it("作り直すと前のリンクが死ぬことを書く", async () => {
         mockUserFetch.mockResolvedValue({
             ok: true,
-            json: async () => ({ albums: [album({ inviteToken: "a".repeat(32) })] }),
+            json: async () => ({ albums: [album({ inviteToken: "a".repeat(32), inviteExpiresAt: soon() })] }),
         });
         render(<AlbumsPage />);
-        expect(await screen.findByText(/前のリンクは使えなくなります/)).toBeInTheDocument();
+        expect((await screen.findAllByText(/前のリンクは使えなくなります/)).length).toBeGreaterThan(0);
     });
 
     it("まだ無ければ「作る」を出す", async () => {
@@ -108,7 +163,7 @@ describe("招待リンク", () => {
     it("取り消すと DELETE を叩く", async () => {
         mockUserFetch.mockResolvedValue({
             ok: true,
-            json: async () => ({ albums: [album({ inviteToken: "a".repeat(32) })] }),
+            json: async () => ({ albums: [album({ inviteToken: "a".repeat(32), inviteExpiresAt: soon() })] }),
         });
         render(<AlbumsPage />);
         await userEvent.click(await screen.findByRole("button", { name: "取り消す" }));
@@ -120,8 +175,8 @@ describe("招待リンク", () => {
 describe("アルバムを作る", () => {
     it("名前を入れて作ると POST /albums を叩く", async () => {
         render(<AlbumsPage />);
-        await userEvent.type(await screen.findByLabelText("アルバムの名前"), "夏の旅");
-        await userEvent.click(screen.getByRole("button", { name: "作る" }));
+        await userEvent.type(await screen.findByLabelText("新しいアルバムの名前"), "夏の旅");
+        await userEvent.click(screen.getByRole("button", { name: "アルバムを作る" }));
         await waitFor(() => {
             const call = mockUserFetch.mock.calls.find((c) => c[0] === "/albums" && c[1]?.method === "POST");
             expect(call, "作る口を叩いていない").toBeTruthy();
@@ -131,9 +186,9 @@ describe("アルバムを作る", () => {
 
     it("名前が空なら叩かない", async () => {
         render(<AlbumsPage />);
-        await screen.findByRole("button", { name: "作る" });
+        await screen.findByRole("button", { name: "アルバムを作る" });
         mockUserFetch.mockClear();
-        await userEvent.click(screen.getByRole("button", { name: "作る" }));
+        await userEvent.click(screen.getByRole("button", { name: "アルバムを作る" }));
         expect(mockUserFetch.mock.calls.some((c) => c[1]?.method === "POST")).toBe(false);
     });
 
@@ -144,9 +199,10 @@ describe("アルバムを作る", () => {
                 ? { ok: false, status: 403, _msg: "アルバムは50個までです" }
                 : { ok: true, json: async () => ({ albums: [] }) }));
         render(<AlbumsPage />);
-        await userEvent.type(await screen.findByLabelText("アルバムの名前"), "51個目");
-        await userEvent.click(screen.getByRole("button", { name: "作る" }));
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("アルバムは50個までです", "error"));
+        await userEvent.type(await screen.findByLabelText("新しいアルバムの名前"), "51個目");
+        await userEvent.click(screen.getByRole("button", { name: "アルバムを作る" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("アルバムは50個までです");
+        expect(screen.getByDisplayValue("51個目"), "打った名前が消えている").toBeInTheDocument();
     });
 });
 
@@ -154,11 +210,11 @@ describe("アルバムを作る", () => {
 describe("名前を変える", () => {
     it("保存すると PATCH を叩き、一覧を取り直す", async () => {
         render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "名前を変える" }));
-        const input = screen.getByLabelText("アルバムの新しい名前");
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の名前を変える" }));
+        const input = screen.getByLabelText("アルバムの名前");
         await userEvent.clear(input);
         await userEvent.type(input, "夏の旅");
-        await userEvent.click(screen.getByRole("button", { name: "保存" }));
+        await userEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => {
             const call = mockUserFetch.mock.calls.find((c) => c[0] === "/albums/alb-1" && c[1]?.method === "PATCH");
             expect(call, "名前を変える口を叩いていない").toBeTruthy();
@@ -168,10 +224,10 @@ describe("名前を変える", () => {
 
     it("空なら叩かない", async () => {
         render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "名前を変える" }));
-        await userEvent.clear(screen.getByLabelText("アルバムの新しい名前"));
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の名前を変える" }));
+        await userEvent.clear(screen.getByLabelText("アルバムの名前"));
         mockUserFetch.mockClear();
-        await userEvent.click(screen.getByRole("button", { name: "保存" }));
+        await userEvent.click(screen.getByRole("button", { name: "保存する" }));
         expect(mockUserFetch.mock.calls.some((c) => c[1]?.method === "PATCH")).toBe(false);
     });
 
@@ -181,9 +237,9 @@ describe("名前を変える", () => {
                 ? { ok: false, status: 404, _msg: "アルバムが見つかりません" }
                 : { ok: true, json: async () => ({ albums: [album()] }) }));
         render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "名前を変える" }));
-        await userEvent.click(screen.getByRole("button", { name: "保存" }));
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("アルバムが見つかりません", "error"));
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の名前を変える" }));
+        await userEvent.click(screen.getByRole("button", { name: "保存する" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("アルバムが見つかりません");
     });
 });
 
@@ -191,31 +247,41 @@ describe("消す", () => {
     // **押し間違いで消させない。** 削除は元に戻せない
     it("いきなり消さず、一度聞く", async () => {
         render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "消す" }));
-        expect(screen.getByRole("dialog", { name: "アルバムを消す" })).toBeInTheDocument();
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」を削除する" }));
+        expect(screen.getByRole("dialog", { name: "このアルバムを削除しますか" })).toBeInTheDocument();
         expect(mockUserFetch.mock.calls.some((c) => c[1]?.method === "DELETE"), "確認せずに消している").toBe(false);
     });
 
     // **写真は消えない**ことを伝える（アルバムは束ねているだけ）
     it("写真は残ることを書く", async () => {
         render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "消す" }));
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」を削除する" }));
         expect(screen.getByText(/写真そのものは消えません/)).toBeInTheDocument();
     });
 
     it("確認して消すと DELETE を叩く", async () => {
         render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "消す" }));
-        const dialog = screen.getByRole("dialog", { name: "アルバムを消す" });
-        await userEvent.click(within(dialog).getByRole("button", { name: "消す" }));
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」を削除する" }));
+        const dialog = screen.getByRole("dialog", { name: "このアルバムを削除しますか" });
+        await userEvent.click(within(dialog).getByRole("button", { name: "削除する" }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith(
             "/albums/alb-1", expect.objectContaining({ method: "DELETE" })));
     });
 
+    it("消せなかったら、窓を開いたまま理由を残す", async () => {
+        mockUserFetch.mockImplementation((url: string, init?: { method?: string }) =>
+            Promise.resolve(init?.method === "DELETE" ? { ok: false, status: 500 } : { ok: true, json: async () => ({ albums: [album()] }) }));
+        render(<AlbumsPage />);
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」を削除する" }));
+        const dialog = screen.getByRole("dialog", { name: "このアルバムを削除しますか" });
+        await userEvent.click(within(dialog).getByRole("button", { name: "削除する" }));
+        expect(await within(dialog).findByRole("alert")).toHaveTextContent("アルバムは残っています");
+    });
+
     it("やめれば何もしない", async () => {
         render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "消す" }));
-        const dialog = screen.getByRole("dialog", { name: "アルバムを消す" });
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」を削除する" }));
+        const dialog = screen.getByRole("dialog", { name: "このアルバムを削除しますか" });
         await userEvent.click(within(dialog).getByRole("button", { name: "やめる" }));
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(mockUserFetch.mock.calls.some((c) => c[1]?.method === "DELETE")).toBe(false);
@@ -223,43 +289,36 @@ describe("消す", () => {
 });
 
 /**
- * 🔴 **押せるのに何も起きないボタンを作らない。**
- *
- * この画面だけ `aria-disabled` を使っていて、**見た目はそのまま押せるのに
- * 押しても何も起きなかった**——`create` / `rename` は名前が空だと黙って
- * `return` する。知らせも出ないので「壊れている」としか見えない。
- * 実ブラウザで「作る」を押して確かめた（要求0・トースト無し・画面の変化無し）。
- *
- * リポジトリの他の3か所（`/user/highlights` の保存・`/user/settings` の
- * パスワード変更・`ReportDialog` の送信）は**本物の `disabled` ＋ 薄くする**
- * で揃っている。**3つ目の表現を作らない**（PM の線）ので、そちらへ寄せる。
+ * 🔴 **押せるのに何も起きないボタンを作らない。** 空で押したら、足りない物を欄の下に言う
+ * （以前は黙って戻るだけで、壊れているようにしか見えなかった）
  */
-describe("空の入力で押せてしまわない", () => {
-    it("名前が空のあいだ「作る」は押せない（見た目でも分かる）", async () => {
+describe("空の入力で押したとき", () => {
+    it("作る: 空白だけでも、足りない物を言う", async () => {
         render(<AlbumsPage />);
         await screen.findByText("北欧の冬");
-        const create = screen.getByRole("button", { name: "作る" });
-        expect(create, "空でも押せる（押しても何も起きない）").toBeDisabled();
-        expect(create.className, "押せないのに見た目が変わらない").toContain("disabled:opacity-50");
-
-        await userEvent.type(screen.getByLabelText("アルバムの名前"), "北欧の夏");
-        expect(create, "名前を入れても押せないまま").toBeEnabled();
+        await userEvent.type(screen.getByLabelText("新しいアルバムの名前"), "   ");
+        await userEvent.click(screen.getByRole("button", { name: "アルバムを作る" }));
+        expect(screen.getByRole("alert")).toHaveTextContent("アルバムの名前を入れてください。");
+        expect(screen.getByLabelText("新しいアルバムの名前")).toHaveFocus();
     });
 
-    it("空白だけの名前でも押せない（trim して判定する）", async () => {
+    it("名前の変更: 空なら、足りない物を言う", async () => {
         render(<AlbumsPage />);
-        await screen.findByText("北欧の冬");
-        await userEvent.type(screen.getByLabelText("アルバムの名前"), "   ");
-        expect(screen.getByRole("button", { name: "作る" }), "空白だけで押せる").toBeDisabled();
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の名前を変える" }));
+        await userEvent.clear(screen.getByLabelText("アルバムの名前"));
+        await userEvent.click(screen.getByRole("button", { name: "保存する" }));
+        expect(screen.getByRole("alert")).toHaveTextContent("アルバムの名前を入れてください。");
     });
+});
 
-    it("名前を空にした「保存」（名前の変更）も押せない", async () => {
+describe("ログインしていない人", () => {
+    it("ログインの頁へ送らず、何の画面かと、登録とログインの道を出す", () => {
+        gate.current = "anonymous";
         render(<AlbumsPage />);
-        await screen.findByText("北欧の冬");
-        await userEvent.click(screen.getByRole("button", { name: "名前を変える" }));
-        const input = await screen.findByLabelText("アルバムの新しい名前");
-        await userEvent.clear(input);
-        expect(screen.getByRole("button", { name: "保存" }), "空のまま保存が押せる").toBeDisabled();
+        expect(screen.getByText(/共同アルバムは、ログインした人だけの画面です。/)).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "新規登録する" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("共同アルバム");
+        expect(mockUserFetch).not.toHaveBeenCalled();
     });
 });
 
@@ -268,34 +327,34 @@ describe("空の入力で押せてしまわない", () => {
 describe("消す確認のフォーカス", () => {
     it("開くとフォーカスが中に入り、Esc で閉じる", async () => {
         render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "消す" }));
-        const dialog = screen.getByRole("dialog", { name: "アルバムを消す" });
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」を削除する" }));
+        const dialog = screen.getByRole("dialog", { name: "このアルバムを削除しますか" });
         await waitFor(() => expect(dialog.contains(document.activeElement), "フォーカスが中に入っていない").toBe(true));
         await userEvent.keyboard("{Escape}");
-        await waitFor(() => expect(screen.queryByRole("dialog", { name: "アルバムを消す" })).toBeNull());
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "このアルバムを削除しますか" })).toBeNull());
     });
 });
 
 // 2026-11-04（札 #478・iOS `AlbumsView`）: 見出しの型・招待リンクから参加・参加しているアルバム
 describe("見出しと招待リンクから参加（iOS の型）", () => {
-    it("題は明朝の「アルバム」＋一行（「共同アルバム」の太字ゴシックではない）", async () => {
+    it("題は明朝の「共同アルバム」＋一行", async () => {
         render(<AlbumsPage />);
         const h1 = await screen.findByRole("heading", { level: 1 });
-        expect(h1).toHaveTextContent(/^アルバム$/);
+        expect(h1).toHaveTextContent(/^共同アルバム$/);
         expect(h1.className).toContain("font-serif");
-        expect(screen.getByText("招待リンクで、旅の仲間と写真を集めます")).toBeInTheDocument();
+        expect(screen.getByText("招待リンクで、旅の仲間と写真を集めます。")).toBeInTheDocument();
     });
 
     it("作ったアルバムの節は眉で言う（札の名前と重ねない）", async () => {
         render(<AlbumsPage />);
-        expect(await screen.findByText("作ったアルバム")).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { level: 2, name: "作ったアルバム" })).toBeInTheDocument();
     });
 
     it("貼ったリンクからトークンを取り出して /j へ送る（その場では参加させない）", async () => {
         const user = userEvent.setup();
         render(<AlbumsPage />);
         await screen.findByText("北欧の冬");
-        await user.type(screen.getByLabelText("リンクか招待コード"), "https://journey-photo.com/j?t=abc123");
+        await user.type(screen.getByRole("textbox", { name: "招待リンクから参加する" }), "https://journey-photo.com/j?t=abc123");
         await user.click(screen.getByRole("button", { name: "開く" }));
         expect(mockPush).toHaveBeenCalledWith("/j?t=abc123");
         // POST /join は叩かない
@@ -306,7 +365,7 @@ describe("見出しと招待リンクから参加（iOS の型）", () => {
         const user = userEvent.setup();
         render(<AlbumsPage />);
         await screen.findByText("北欧の冬");
-        await user.type(screen.getByLabelText("リンクか招待コード"), "abc123");
+        await user.type(screen.getByRole("textbox", { name: "招待リンクから参加する" }), "abc123");
         await user.click(screen.getByRole("button", { name: "開く" }));
         expect(mockPush).toHaveBeenCalledWith("/j?t=abc123");
     });
@@ -315,16 +374,18 @@ describe("見出しと招待リンクから参加（iOS の型）", () => {
         const user = userEvent.setup();
         render(<AlbumsPage />);
         await screen.findByText("北欧の冬");
-        await user.type(screen.getByLabelText("リンクか招待コード"), "https://example.com/");
+        await user.type(screen.getByRole("textbox", { name: "招待リンクから参加する" }), "https://example.com/");
         await user.click(screen.getByRole("button", { name: "開く" }));
         expect(mockPush).not.toHaveBeenCalled();
         expect(screen.getByRole("alert")).toHaveTextContent("招待リンクを読み取れませんでした");
     });
 
-    it("空のあいだ「開く」は押せない", async () => {
+    it("空で「開く」を押したら、貼る物を言う", async () => {
         render(<AlbumsPage />);
         await screen.findByText("北欧の冬");
-        expect(screen.getByRole("button", { name: "開く" })).toBeDisabled();
+        await userEvent.click(screen.getByRole("button", { name: "開く" }));
+        expect(screen.getByRole("alert")).toHaveTextContent("招待リンクを貼ってください。");
+        expect(mockPush).not.toHaveBeenCalled();
     });
 
     it("参加しているアルバム: この端末の控えを出し、自分が作った分とは重ねない・消せる", async () => {
@@ -350,7 +411,7 @@ describe("見出しと招待リンクから参加（iOS の型）", () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ albums: [] }) });
         render(<AlbumsPage />);
         expect(await screen.findByRole("heading", { name: "まだアルバムがありません" })).toBeInTheDocument();
-        expect(screen.getByText("アルバムを作って招待リンクを送ると、仲間の写真がここに集まります")).toBeInTheDocument();
+        expect(screen.getByText(/アルバムを作って招待リンクを送ると、\s*仲間の写真がここに集まります/)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "アルバムを作る" })).toBeInTheDocument();
     });
 });

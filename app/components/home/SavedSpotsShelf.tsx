@@ -11,16 +11,25 @@ import { loadSpotSearchIndex } from "@/lib/hooks/useSpotSearchIndex";
 import type { SpotSearchRow } from "@/lib/utils/spots";
 import Thumb from "../Thumb";
 import SectionHead from "../SectionHead";
+import SpotPhoto from "../SpotPhoto";
+import { BLEED_COLUMN } from "../SpotList";
 import { PhotoCredits, RailHead } from "../SpotsEntry";
 
 /** 棚に並べる数（それより多ければ「すべて」から一覧へ） */
 const SHELF_MAX = 10;
 
-type ShelfCard = {
+export type SavedPlaceCard = {
     key: string;
+    kind: "spot" | "location";
     href: string | null;
     name: string;
     note: string;
+    /** 観光スポットの地域の全部（「香川県 観音寺市」）。棚は県だけの `note` を使う */
+    region: string;
+    /** 撮影地の写真の枚数（集約の頁と同じ数え方）。まだ分からなければ無い */
+    count?: number;
+    /** 索引は読めたのに、その中に無い観光スポット（頁が無くなった） */
+    missing: boolean;
     photo: Photo | null;
     src: string | null;
     credit: NonNullable<SpotSearchRow["image"]>["credit"] | null;
@@ -31,10 +40,11 @@ type ShelfCard = {
  *
  * - 撮影地（`/location/<撮影地>`）… 名前は集約の頁と同じ関数（`collectEntries`）から、絵はその撮影地の
  *   いいねの多い公開の写真（写真の頁へは行かない。押すと撮影地の頁）
+ * - 並べる数は `max` まで（棚は 10、行きたい場所の頁は全部）
  * - 観光スポット（`SPOT-<スラッグ>`）… 名前と絵はスポットの検索の索引（`loadSpotSearchIndex`・代表写真と出典）から。
- *   **索引は観光スポットが1件でもあるときだけ読む**（`SavedSpotsClient` の埋め込みと同じ）
+ *   **索引は観光スポットが1件でもあるときだけ読む**
  */
-export function useSavedSpotCards(slugs: readonly string[], photos: readonly Photo[], locale: "ja" | "en" = "ja"): ShelfCard[] {
+export function useSavedSpotCards(slugs: readonly string[], photos: readonly Photo[], locale: "ja" | "en" = "ja", max: number = SHELF_MAX): SavedPlaceCard[] {
     const needsIndex = slugs.some((k) => parseSavedKey(k).kind === "spot");
     const [rows, setRows] = React.useState<Map<string, SpotSearchRow> | null>(null);
     React.useEffect(() => {
@@ -48,13 +58,15 @@ export function useSavedSpotCards(slugs: readonly string[], photos: readonly Pho
 
     return React.useMemo(() => {
         const entries = new Map(collectEntries([...photos], "location").map((e) => [e.slug, e]));
-        return dedupeSavedKeys(slugs).slice(0, SHELF_MAX).map((key): ShelfCard => {
+        return dedupeSavedKeys(slugs).slice(0, max).map((key): SavedPlaceCard => {
             const parsed = parseSavedKey(key);
             if (parsed.kind === "spot") {
                 const row = rows?.get(parsed.slug);
                 return {
-                    key, href: row ? `${ROUTES.SPOTS}/${parsed.slug}` : null,
-                    name: row?.n ?? decodeSavedSlug(parsed.slug), note: row?.g?.split(/\s+/)[0] ?? "",
+                    key, kind: "spot", href: row ? `${ROUTES.SPOTS}/${parsed.slug}` : null,
+                    // スラッグの無い壊れた鍵（`SPOT-`）は鍵そのもの。名前が空だと、本人が外す手段を失う
+                    name: row?.n ?? (decodeSavedSlug(parsed.slug) || key), note: row?.g?.split(/\s+/)[0] ?? "",
+                    region: row?.g ?? "", missing: !!rows && !row,
                     photo: null, src: row?.image?.src ?? null, credit: row?.image?.credit ?? null,
                 };
             }
@@ -63,18 +75,20 @@ export function useSavedSpotCards(slugs: readonly string[], photos: readonly Pho
                 ? [...photosInCollection([...photos], "location", parsed.slug)].sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0))[0] ?? null
                 : null;
             return {
-                key, href: collectionPath("location", parsed.slug),
+                key, kind: "location", region: "", missing: false, count: entry?.count, href: collectionPath("location", parsed.slug),
                 name: entry?.label ?? decodeSavedSlug(parsed.slug), note: entry ? (locale === "en" ? `${entry.count} ${entry.count === 1 ? "photo" : "photos"}` : `${entry.count}枚`) : "",
                 photo: cover, src: null, credit: null,
             };
         });
-    }, [slugs, photos, rows, locale]);
+    }, [slugs, photos, rows, locale, max]);
 }
 
-function CardImage({ card, sizes }: { card: ShelfCard; sizes: string }) {
-    if (card.photo) return <Thumb photo={card.photo} alt="" sizes={sizes} />;
-    // eslint-disable-next-line @next/next/no-img-element
-    if (card.src) return <img src={card.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />;
+/** 読めない写真があっても、札の並びは変えない（地の色のまま） */
+const keep = () => {};
+
+function CardImage({ card, sizes, cell }: { card: SavedPlaceCard; sizes: string; cell: number }) {
+    if (card.photo) return <Thumb photo={card.photo} alt="" sizes={sizes} cellAspect={cell} />;
+    if (card.src) return <SpotPhoto src={card.src} sizes={sizes} cell={cell} onFail={keep} />;
     return null;
 }
 
@@ -83,11 +97,11 @@ function CardImage({ card, sizes }: { card: ShelfCard; sizes: string }) {
  *
  * 計画する（行きたい場所）をホームから1回で。**0件なら出さない**（何も無い段で画面を押し下げない）。
  * まだ分からない・引けなかったときも出さない（棚は脇役。読み込みの骨組みで写真の並びを動かさない）。
- * 形は案の模型（`.p-shelf`）: 節の見出し（眉・明朝 22・右に「すべて」）→ 横に流す札（写真 4:3・角 14・名前と県）。PC はフィードの中に出さない（右の柱が同じ節を持つ）。
- * PC の右の柱では行（小さい写真 44・名前・県・›）を3件（`layout="rail"`）
+ * 形は案の模型（`.p-shelf`）: 節の見出し（眉・明朝 22・右に「すべて」）→ 横に流す札（幅 160・写真 3:2・角 14・名前は明朝 17・県）。PC はフィードの中に出さない（右の柱が同じ節を持つ）。
+ * PC の右の柱では行（写真 56・名前・県・›）を3件（`layout="rail"`）
  */
 export default function SavedSpotsShelf({ cards, locale, layout = "row" }: {
-    cards: readonly ShelfCard[];
+    cards: readonly SavedPlaceCard[];
     locale: "ja" | "en";
     layout?: "row" | "rail";
 }) {
@@ -100,9 +114,9 @@ export default function SavedSpotsShelf({ cards, locale, layout = "row" }: {
     if (layout === "rail") {
         const top = cards.slice(0, 3);
         return (
-            <section aria-labelledby="home-wants-rail" data-testid="home-wants-rail">
+            <section aria-labelledby="home-wants-rail" className="pt-5 border-t border-line" data-testid="home-wants-rail">
                 <RailHead id="home-wants-rail" title={title} href={ROUTES.SAVED_SPOTS} more={more} />
-                <ul className="m-0 p-0 flex flex-col" style={{ listStyle: "none" }}>
+                <ul className="m-0 p-0 divide-y divide-line" style={{ listStyle: "none" }}>
                     {top.map((c) => (
                         <li key={c.key}>
                             <RowLink card={c} />
@@ -115,24 +129,26 @@ export default function SavedSpotsShelf({ cards, locale, layout = "row" }: {
     }
 
     return (
-        <section aria-labelledby="home-wants" data-testid="home-wants" className="py-4 px-4 sm:px-0 lg:hidden border-b border-line">
-            <SectionHead id="home-wants" eyebrow={en ? "Next trip" : "次の旅へ"} title={title} href={ROUTES.SAVED_SPOTS} moreLabel={more} testId="home-wants-head" />
-            <ul className="flex gap-3 overflow-x-auto no-scrollbar m-0 p-0 -mx-4 px-4 sm:mx-0 sm:px-0" style={{ listStyle: "none", scrollSnapType: "x proximity", scrollPaddingLeft: 16 }}>
+        <section aria-labelledby="home-wants" data-testid="home-wants" className="pt-2 pb-1 px-4 sm:px-0 lg:hidden border-b border-line">
+            <SectionHead id="home-wants" eyebrow={en ? "Next trip" : "次の旅へ"} title={title} href={ROUTES.SAVED_SPOTS} moreLabel={more} className="mb-4" testId="home-wants-head" />
+            <ul className={`flex gap-3 overflow-x-auto no-scrollbar snap-x m-0 p-0 ${BLEED_COLUMN}`} style={{ listStyle: "none" }}>
                 {cards.map((c) => {
                     const inner = (
                         <>
-                            <span className="relative block w-full overflow-hidden rounded-xl bg-surface-2" style={{ aspectRatio: "4 / 3" }}>
-                                <CardImage card={c} sizes="128px" />
+                            <span className="relative block w-full overflow-hidden rounded-xl bg-surface-4" style={{ aspectRatio: "3 / 2" }}>
+                                <CardImage card={c} sizes="160px" cell={3 / 2} />
                             </span>
-                            <span className="font-semibold text-white line-clamp-2 wrap-anywhere" style={{ fontSize: "14px", lineHeight: "20px" }}>{c.name}</span>
-                            {c.note && <span className="text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}>{c.note}</span>}
+                            <span className="block">
+                                <span className="font-serif font-bold text-white line-clamp-2 wrap-anywhere" style={{ fontSize: "17px", lineHeight: "24px" }}>{c.name}</span>
+                                {c.note && <span className="block text-text-2 truncate" style={{ fontSize: "13px", lineHeight: "18px" }}>{c.note}</span>}
+                            </span>
                         </>
                     );
                     return (
-                        <li key={c.key} className="shrink-0 w-[128px] min-w-0" style={{ scrollSnapAlign: "start" }}>
+                        <li key={c.key} className="shrink-0 w-[160px] min-w-0 snap-start">
                             {c.href
-                                ? <Link href={c.href} prefetch={false} className="flex flex-col gap-1.5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-xl" style={{ touchAction: "manipulation" }}>{inner}</Link>
-                                : <span className="flex flex-col gap-1.5">{inner}</span>}
+                                ? <Link href={c.href} prefetch={false} className="flex flex-col gap-2 no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent rounded-xl" style={{ touchAction: "manipulation" }}>{inner}</Link>
+                                : <span className="flex flex-col gap-2">{inner}</span>}
                         </li>
                     );
                 })}
@@ -142,21 +158,21 @@ export default function SavedSpotsShelf({ cards, locale, layout = "row" }: {
     );
 }
 
-function RowLink({ card }: { card: ShelfCard }) {
+function RowLink({ card }: { card: SavedPlaceCard }) {
     const body = (
         <>
-            <span className="relative flex-shrink-0 overflow-hidden rounded-lg bg-surface-2" style={{ width: 44, height: 44 }}>
-                <CardImage card={card} sizes="44px" />
+            <span className="relative flex-shrink-0 overflow-hidden rounded-lg bg-surface-2" style={{ width: 56, height: 56 }}>
+                <CardImage card={card} sizes="56px" cell={1} />
             </span>
             <span className="flex-1 min-w-0 flex flex-col">
-                <span className="font-serif font-bold text-white truncate" style={{ fontSize: "15px", lineHeight: "20px" }}>{card.name}</span>
+                <span className="font-serif font-bold text-white truncate" style={{ fontSize: "17px", lineHeight: "24px" }}>{card.name}</span>
                 {card.note && <span className="text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}>{card.note}</span>}
             </span>
-            {card.href && <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: 14, height: 14, strokeWidth: 2 }} />}
+            {card.href && <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: 16, height: 16 }} />}
         </>
     );
-    const cls = "flex items-center gap-3 rounded-lg py-1.5";
+    const cls = "flex items-center gap-3 rounded-lg py-2 no-underline";
     return card.href
-        ? <Link href={card.href} prefetch={false} className={`${cls} hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`} style={{ minHeight: 56, touchAction: "manipulation" }}>{body}</Link>
-        : <span className={cls} style={{ minHeight: 56 }}>{body}</span>;
+        ? <Link href={card.href} prefetch={false} className={`${cls} hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`} style={{ minHeight: 72, touchAction: "manipulation" }}>{body}</Link>
+        : <span className={cls} style={{ minHeight: 72 }}>{body}</span>;
 }

@@ -56,6 +56,6 @@ describe("nearbySpotsForPhoto", () => {
         // 写真が結ばれた撮影スポット自身を「近く」から除くため、その spotId を渡す
         expect(src).toMatch(/nearbySpots=\{photo \? nearbySpotsForPhoto\(\{ \.\.\.photo, spotId \}\) : \[\]\}/);
         const client = readFileSync(join(__dirname, "../../../app/photo/[id]/PhotoPageClient.tsx"), "utf8");
-        expect(client).toContain("<SpotRows rows={nearbySpots}");
+        expect(client).toContain("<SpotLineRows rows={nearbySpots}");
     });
 });

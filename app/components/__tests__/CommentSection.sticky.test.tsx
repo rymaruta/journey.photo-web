@@ -7,7 +7,7 @@ import { render, screen, waitFor } from "@testing-library/react";
  *
  * - 入力欄は一覧の**後ろ**に置き、`sticky` で下に留める（上に置いたままの sticky は下に貼り付かない）
  * - 留める高さは下の案内（`BottomNav`）の実寸 `--bottom-bar-h` のすぐ上——案内と重ならない
- * - ログインしていない人にも同じ場所に「ログインしてコメント」（当たり 44・戻り先つき）
+ * - ログインしていない人にも同じ場所に「ログインしてコメントする」（高さ 48・戻り先つき）
  */
 const auth = vi.hoisted(() => ({ value: { isAuthenticated: false, userId: null as string | null, loading: false } }));
 const mockUserPublicFetch = vi.hoisted(() => vi.fn());
@@ -36,9 +36,9 @@ beforeEach(() => {
 });
 
 describe("コメントの入力欄（下に貼る）", () => {
-    it("ログインしていない人には「ログインしてコメント」を下の案内のすぐ上に貼る", async () => {
+    it("ログインしていない人には「ログインしてコメントする」を下の案内のすぐ上に貼る", async () => {
         window.history.replaceState(null, "", "/photo/p1");
-        render(<CommentSection photoId="p1" locale="ja" hideHeading />);
+        render(<CommentSection photoId="p1" locale="ja" />);
         await screen.findByText("きれい");
         const bar = screen.getByTestId("comment-composer");
         expect(bar.className).toContain("sticky");
@@ -49,25 +49,22 @@ describe("コメントの入力欄（下に貼る）", () => {
         const list = screen.getByText("きれい").closest("ul")!;
         expect(list.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         const login = screen.getByTestId("comment-login");
-        expect(login.textContent).toBe("ログインしてコメント");
+        expect(login.textContent).toBe("ログインしてコメントする");
         expect(login.getAttribute("href")).toContain("next=");
-        expect(login.style.minHeight).toBe("44px");
-        // 新規登録も同じ所に1回で（札 journey.photo-ios#630、2026-11-15）
-        const signup = screen.getByTestId("comment-signup");
-        expect(signup.textContent).toBe("新規登録");
-        expect(signup.getAttribute("href")).toMatch(/^\/signup\?next=.*via=comment/);
-        expect(signup.style.minHeight).toBe("44px");
+        expect(login.style.minHeight).toBe("48px");
+        // 板はボタン1つ。新規登録はログインの頁と、頁の下の「登録するとできること」から
+        expect(bar.querySelectorAll("a, button")).toHaveLength(1);
     });
 
-    it("ログインしている人は入力欄と送信が下に貼られる（44 の高さ）", async () => {
+    it("ログインしている人は入力欄と送信が下に貼られる（48 の高さ）", async () => {
         auth.value = { isAuthenticated: true, userId: "me", loading: false };
-        render(<CommentSection photoId="p1" locale="ja" hideHeading />);
+        render(<CommentSection photoId="p1" locale="ja" />);
         await waitFor(() => expect(screen.getByText("きれい")).toBeTruthy());
         const bar = screen.getByTestId("comment-composer");
         const box = bar.querySelector("textarea")!;
-        expect(box.style.minHeight).toBe("44px");
+        expect(box.style.minHeight).toBe("48px");
         expect(box.getAttribute("aria-label")).toBe("コメント");
-        expect(screen.getByRole("button", { name: "送信" }).style.minHeight).toBe("44px");
+        expect(screen.getByRole("button", { name: "送信する" }).style.minHeight).toBe("48px");
         expect(screen.queryByTestId("comment-login")).toBeNull();
     });
 });

@@ -42,7 +42,7 @@ async function mounted(err: unknown) {
             ? Promise.reject(err)
             : Promise.resolve({ ok: true, json: async () => ({ liked: false }) }));
     render(<GalleryModal photos={photos} currentIndex={0} onClose={vi.fn()} onNext={vi.fn()} onPrev={vi.fn()} locale="ja" />);
-    return await screen.findByRole("button", { name: "いいね" });
+    return await screen.findByRole("button", { name: /^いいねする/ });
 }
 /** 出たトーストを `種類:文言` で（**種類も見る**——失敗を緑で出しても気づけない） */
 const toasts = () => mockShowToast.mock.calls.map((c) => `${String(c[1] ?? "success")}:${String(c[0])}`);
@@ -90,5 +90,15 @@ describe("モーダルのいいね: どの押し方でも理由を出す", () =>
     it("知らせは赤（失敗を緑で出さない）", async () => {
         await likeWith(new Error(AUTH_REQUIRED_MESSAGE));
         expect(toasts()[0].startsWith("error:"), "失敗を成功として出している").toBe(true);
+    });
+});
+
+// 写真の頁と同じ2段の形（板 Photo_detail の「知らせ」）。以前はモーダルだけ1行に続けて書いていた
+describe("モーダルの失敗の知らせ: 何ができなかったかと、次にすることを分ける", () => {
+    it("いいね", async () => {
+        fireEvent.click(await mounted(new Error("x")));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
+        const c = mockShowToast.mock.calls[0];
+        expect([c[0], c[1], c[5]]).toEqual(["いいねを保存できませんでした", "error", "もう一度お試しください。"]);
     });
 });

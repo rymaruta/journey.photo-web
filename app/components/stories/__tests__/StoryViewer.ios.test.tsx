@@ -1,5 +1,5 @@
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import type { StoryGroup } from "@/lib/stories";
 
@@ -41,6 +41,7 @@ const view = (items: unknown[]) => {
 };
 
 let playImpl: (this: HTMLMediaElement) => Promise<void>;
+afterEach(() => { vi.unstubAllGlobals(); });
 beforeEach(() => {
     playImpl = () => Promise.resolve();
     Object.defineProperty(HTMLMediaElement.prototype, "play", {
@@ -87,7 +88,7 @@ describe("#3 自動で次へ進んでも BGM が鳴る", () => {
         ]);
         // 1本目で音をオンにする（シートの「音を出す」）
         fireEvent.click(screen.getByRole("button", { name: /その他|メニュー|操作/ }));
-        fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+        fireEvent.click(screen.getByRole("menuitem", { name: "音を出す" }));
         // 2本目へ（新しい <video> が音ありで自動再生を試みる → iOS は断る）
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
         const v2 = document.querySelector("video")!;
@@ -114,11 +115,11 @@ describe("#3 鳴らし直しの途中で止めた・送ったときは一時停�
         };
         view(twoVideos());
         fireEvent.click(screen.getByRole("button", { name: /その他|メニュー|操作/ }));
-        fireEvent.click(screen.getByRole("button", { name: "音を出す" }));
+        fireEvent.click(screen.getByRole("menuitem", { name: "音を出す" }));
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
         await act(async () => { fireEvent.loadedData(document.querySelector("video")!); });
         await act(async () => { for (let k = 0; k < 5; k++) await Promise.resolve(); });
-        expect(screen.queryByRole("button", { name: "再開" }), "中断を「断られた」と読んで止めた").toBeNull();
+        expect(screen.queryByRole("button", { name: /^再開する|動画を再生する/ }), "中断を「断られた」と読んで止めた").toBeNull();
     });
 
     it("消音でも断られて止めたのは、送ったら解く（先の画像まで止まったままにしない）", async () => {
@@ -130,9 +131,10 @@ describe("#3 鳴らし直しの途中で止めた・送ったときは一時停�
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
         await act(async () => { fireEvent.loadedData(document.querySelector("video")!); });
         await act(async () => { for (let k = 0; k < 5; k++) await Promise.resolve(); });
-        expect(screen.getByRole("button", { name: "再開" }), "低電力モードの前提が作れていない").toBeTruthy();
+        // 自動で始められなかったときだけは、主のボタンで「動画を再生する」と言う（2026-12-27 の板）
+        expect(screen.getByRole("button", { name: "動画を再生する" }), "低電力モードの前提が作れていない").toBeTruthy();
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
-        expect(screen.queryByRole("button", { name: "再開" }), "画像まで止まったまま").toBeNull();
+        expect(screen.queryByRole("button", { name: /^再開する|動画を再生する/ }), "画像まで止まったまま").toBeNull();
     });
 });
 
@@ -156,12 +158,12 @@ describe("#3 自動再生の一時停止の印（レビューで見張りが無�
         await act(async () => { for (let k = 0; k < 5; k++) await Promise.resolve(); });
         // 自動再生を断られて止まった → 同じストーリーで自分で再開 → 自分で止める → 送る
         unlocked = true;
-        await act(async () => { fireEvent.click(screen.getByRole("button", { name: "再開" })); });
-        expect(screen.queryByRole("button", { name: "再開" }), "再開できていない（前提）").toBeNull();
+        await act(async () => { fireEvent.click(screen.getByRole("button", { name: "動画を再生する" })); });
+        expect(screen.queryByRole("button", { name: /^再開する|動画を再生する/ }), "再開できていない（前提）").toBeNull();
         await act(async () => { fireEvent.keyDown(document, { key: " " }); });
-        expect(screen.getByRole("button", { name: "再開" }), "自分で止められていない（前提）").toBeTruthy();
+        expect(screen.getByRole("button", { name: /^再開する/ }), "自分で止められていない（前提）").toBeTruthy();
         await act(async () => { fireEvent.click(screen.getByRole("button", { name: "次のストーリー" })); });
-        expect(screen.queryByRole("button", { name: "再開" }), "自分で止めたのに、送ったら解かれた").toBeTruthy();
+        expect(screen.queryByRole("button", { name: /^再開する/ }), "自分で止めたのに、送ったら解かれた").toBeTruthy();
     });
 
     it("曲付きの画像で消音の自動再生まで断られても、「音を出す」を押せばそのタップの中で鳴らす", async () => {
@@ -176,7 +178,7 @@ describe("#3 自動再生の一時停止の印（レビューで見張りが無�
         await act(async () => { for (let k = 0; k < 5; k++) await Promise.resolve(); });
         expect(audioCalls, "前提: 自動で鳴らそうとしていない").toContain(true);
         audioCalls.length = 0;
-        await act(async () => { fireEvent.click(screen.getByRole("button", { name: "音を出す" })); });
+        await act(async () => { fireEvent.click(screen.getByRole("button", { name: "音を出す（曲1）" })); });
         expect(audioCalls, "「音を出す」を押しても鳴らしていない").toContain(false);
     });
 });
@@ -184,7 +186,7 @@ describe("#3 自動再生の一時停止の印（レビューで見張りが無�
 describe("#5 上下の払い", () => {
     it("タップ領域はブラウザに指の動きを取らせない（取られると pointercancel で払いが消える）", () => {
         view([item("s1")]);
-        const zones = [...document.querySelectorAll<HTMLElement>("div.absolute.z-10")].filter((z) => z.style.top === "80px");
+        const zones = [...document.querySelectorAll<HTMLElement>("[data-story-zone]")];
         expect(zones).toHaveLength(2);
         // pan を許すとブラウザが指を取る。ピンチでの拡大は残す（弱視の人が拡大できるように）
         for (const z of zones) expect(z.style.touchAction).toBe("pinch-zoom");
@@ -192,11 +194,11 @@ describe("#5 上下の払い", () => {
 
     it("pointercancel が来たら押し始めを捨て、長押しの一時停止も解く", () => {
         view([item("s1")]);
-        const zone = [...document.querySelectorAll<HTMLElement>("div.absolute.z-10")].find((z) => z.style.top === "80px")!;
+        const zone = document.querySelector<HTMLElement>("[data-story-zone]")!;
         fireEvent.pointerDown(zone, { clientX: 10, clientY: 300 });
         fireEvent.pointerCancel(zone);
         // 止まったままなら「再生」ボタンが出ている
-        expect(screen.queryByRole("button", { name: "再開" }), "長押しの一時停止が残った").toBeNull();
+        expect(screen.queryByRole("button", { name: /^再開する/ }), "長押しの一時停止が残った").toBeNull();
     });
 });
 
@@ -210,10 +212,13 @@ describe("#41 VoiceOver から前後に送れる", () => {
 });
 
 describe("#48 操作シートがダイアログと名乗る", () => {
-    it("「…」のシートは role=dialog・aria-modal・名前を持つ", () => {
+    it("「…」のシートは role=dialog・aria-modal・名前を持つ（スマホの幅）", () => {
+        vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
         view([item("s1")]);
         fireEvent.click(screen.getByRole("button", { name: /その他|メニュー|操作/ }));
         const d = screen.getByRole("dialog", { name: "ストーリーの操作" });
         expect(d.getAttribute("aria-modal")).toBe("true");
+        // 見る画面そのものがフォーカスを閉じ込める窓なので、シートはその中に描く（外だと中へ入れない）
+        expect(screen.getByRole("dialog", { name: "ストーリー" })).toContainElement(d);
     });
 });

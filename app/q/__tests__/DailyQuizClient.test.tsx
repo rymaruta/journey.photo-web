@@ -16,7 +16,7 @@ const share = vi.hoisted(() => vi.fn(async () => "shared"));
 const copy = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("../../../lib/utils/share", () => ({ shareUrl: share, copyToClipboard: copy }));
 vi.mock("../../components/SaveSpotButton", () => ({
-    default: ({ slug, kind }: { slug: string; kind: string }) => <span data-testid="save">{`${kind}:${slug}`}</span>,
+    default: ({ slug, kind, tone }: { slug: string; kind: string; tone?: string }) => <span data-testid="save" data-tone={tone}>{`${kind}:${slug}`}</span>,
 }));
 
 import DailyQuizClient from "../DailyQuizClient";
@@ -60,9 +60,46 @@ afterEach(() => {
 });
 
 describe("今日の一問", () => {
+    it("眉、日付、問いを合わせて1つの見える見出し。答えるまでは答え方を言う", async () => {
+        render(<DailyQuizClient />);
+        const h1 = await screen.findByRole("heading", { level: 1, name: "今日の一問 10月1日 この写真はどこ？" });
+        expect(h1.className).not.toContain("sr-only");
+        expect(screen.getByText(/すぐに正解が分かります/)).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "銀山温泉" }));
+        expect(screen.queryByText(/すぐに正解が分かります/)).toBeNull();
+    });
+
+    it("写真は切り抜かず、答えの塗りのボタンは「観光スポットを見る」だけ", async () => {
+        render(<DailyQuizClient />);
+        const img = await screen.findByRole("img", { name: "今日の一問の写真" });
+        expect(img.className).toContain("object-contain");
+        expect(img.className).not.toContain("object-cover");
+        fireEvent.click(screen.getByRole("button", { name: "銀山温泉" }));
+        const result = screen.getByTestId("quiz-result");
+        expect([...result.querySelectorAll("a, button")].filter((e) => /bg-(primary|accent-fill)/.test(e.className)).map((e) => e.textContent)).toEqual(["観光スポットを見る"]);
+        expect(screen.getByTestId("save").dataset.tone).toBe("line");
+    });
+
+    it("答えたら結果の全体が見える所まで送る（開き直しただけなら送らない）", async () => {
+        const scroll = vi.fn();
+        Element.prototype.scrollIntoView = scroll;
+        try {
+            const { unmount } = render(<DailyQuizClient />);
+            fireEvent.click(await screen.findByRole("button", { name: "銀山温泉" }));
+            expect(scroll).toHaveBeenCalledTimes(1);
+            expect(scroll.mock.contexts[0]).toBe(screen.getByTestId("quiz-result"));
+            unmount();
+            render(<DailyQuizClient />);
+            await screen.findByTestId("quiz-result");
+            expect(scroll).toHaveBeenCalledTimes(1);
+        } finally {
+            delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+        }
+    });
+
     it("日本時間の暦日のファイルを読み、写真の出典を答える前から出す", async () => {
         render(<DailyQuizClient />);
-        await screen.findByText("この写真はどこ？");
+        await screen.findByRole("button", { name: "銀山温泉" });
         expect(fetchMock).toHaveBeenCalledWith("/app/data/quiz/2026-10-01.json");
         expect(screen.getByText(/撮影者A/)).toBeTruthy();
         expect(screen.getByRole("link", { name: "CC BY-SA 4.0" }).getAttribute("href")).toContain("creativecommons.org");
@@ -84,7 +121,7 @@ describe("今日の一問", () => {
         expect(choices).toHaveLength(4);
         for (const b of choices) expect(b.disabled).toBe(true);
         // フォーカスは結果の見出しへ（そこで名前まで読まれる・読み上げの領域は別に置かない）
-        await waitFor(() => expect(document.activeElement?.textContent).toBe("正解。銀山温泉"));
+        await waitFor(() => expect(document.activeElement?.textContent).toBe("正解です。銀山温泉"));
         expect(screen.queryByRole("status")).toBeNull();
     });
 
@@ -93,11 +130,11 @@ describe("今日の一問", () => {
         fireEvent.click(await screen.findByRole("button", { name: "銀山温泉" }));
 
         // 共有シートの無い端末（jsdom の既定）
-        fireEvent.click(screen.getByRole("button", { name: "結果を共有" }));
+        fireEvent.click(screen.getByRole("button", { name: "結果を共有する" }));
         await waitFor(() => expect(copy).toHaveBeenCalled());
         const copied = (copy.mock.calls[0] as unknown as [string])[0];
         expect(copied).toContain("10/1");
-        expect(copied).toContain("✓");
+        expect(copied).toContain("今日の一問 10/1 正解");
         expect(copied).toMatch(/\/q$/);
         expect(copied).not.toContain("銀山温泉");
         expect(share).not.toHaveBeenCalled();
@@ -105,11 +142,11 @@ describe("今日の一問", () => {
         // 共有シートのある端末
         Object.defineProperty(navigator, "share", { value: vi.fn(), configurable: true });
         try {
-            fireEvent.click(screen.getByRole("button", { name: "結果を共有" }));
+            fireEvent.click(screen.getByRole("button", { name: "結果を共有する" }));
             await waitFor(() => expect(share).toHaveBeenCalled());
             const [url, , text] = share.mock.calls[0] as unknown as [string, string, string];
             expect(url).toMatch(/\/q$/);
-            expect(text).toContain("✓");
+            expect(text).toContain("今日の一問 10/1 正解");
             expect(text).not.toContain("銀山温泉");
         } finally {
             delete (navigator as unknown as { share?: unknown }).share;
@@ -122,18 +159,18 @@ describe("今日の一問", () => {
         try {
             render(<DailyQuizClient />);
             fireEvent.click(await screen.findByRole("button", { name: "銀山温泉" }));
-            fireEvent.click(screen.getByRole("button", { name: "結果を共有" }));
+            fireEvent.click(screen.getByRole("button", { name: "結果を共有する" }));
             await waitFor(() => expect(copy).toHaveBeenCalled());
-            expect((copy.mock.calls[0] as unknown as [string])[0]).toMatch(/✓[\s\S]*\/q$/);
+            expect((copy.mock.calls[0] as unknown as [string])[0]).toMatch(/ 10\/1 正解\n[\s\S]*\/q$/);
         } finally {
             delete (navigator as unknown as { share?: unknown }).share;
         }
     });
 
-    it("白地は自分が選んだもの・外したら自分の選択に赤の縁、正解は「✓ 正解」の字", async () => {
+    it("白地は自分が選んだもの・外したら自分の選択に赤の縁と「選んだ答え」、正解は薄い真鍮の地と「正解」", async () => {
         render(<DailyQuizClient />);
         fireEvent.click(await screen.findByRole("button", { name: "山寺" }));
-        const chosen = screen.getByRole("button", { name: "山寺" });
+        const chosen = screen.getByRole("button", { name: "山寺 選んだ答え" });
         const answer = screen.getByRole("button", { name: /銀山温泉/ });
         expect(chosen.className).toContain("bg-primary");
         expect(chosen.getAttribute("aria-pressed")).toBe("true");
@@ -141,9 +178,10 @@ describe("今日の一問", () => {
         expect(answer.className).not.toContain("bg-primary");
         // 正解は字で示す。真鍮の輪はフォーカスの印と紛れるので付けない
         expect(answer.className).not.toContain("ring-accent");
-        expect(answer.textContent).toContain("✓ 正解");
-        // ✓ は飾り（読み上げの名前に入れない）
-        expect(answer.querySelector("[aria-hidden='true']")?.textContent).toBe("✓ ");
+        expect(answer.className).toContain("bg-accent-soft");
+        expect(answer).toHaveAccessibleName("銀山温泉 正解");
+        // 印は飾り（読み上げの名前に入れない）
+        expect(answer.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
         // 移った先は本物の見出し
         await waitFor(() => expect(document.activeElement?.tagName).toBe("H2"));
         const heading = document.activeElement as HTMLElement;
@@ -152,7 +190,7 @@ describe("今日の一問", () => {
         expect(heading.className).not.toMatch(/(^|\s)outline-(hidden|none)(\s|$)/);
         // 読み上げの名前は親の大文字化を継がない
         expect(heading.querySelector(".sr-only")?.className).toContain("normal-case");
-        await waitFor(() => expect(document.activeElement?.textContent).toBe("残念。銀山温泉"));
+        await waitFor(() => expect(document.activeElement?.textContent).toBe("残念、正解はこちら。銀山温泉"));
     });
 
     it("端末に残せなくても答えられる", async () => {
@@ -168,13 +206,13 @@ describe("今日の一問", () => {
 
     it("開いたまま日付をまたいで戻ってきたら、今日の問題を読み直す", async () => {
         render(<DailyQuizClient />);
-        await screen.findByText("この写真はどこ？");
+        await screen.findByRole("button", { name: "銀山温泉" });
         fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => QUIZ("2026-10-02") }));
         vi.setSystemTime(new Date("2026-10-01T15:30:00Z"));
         document.dispatchEvent(new Event("visibilitychange"));
         // 待ちは 5 秒。既定の 1 秒だと、全部のテストを並べて流す重い時に読み直しが間に合わず落ちた（2026-10-11）
         await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith("/app/data/quiz/2026-10-02.json"), { timeout: 5000 });
-        expect(await screen.findByText(/2026\.10\.02/, undefined, { timeout: 5000 })).toBeTruthy();
+        expect(await screen.findByText("10月2日", undefined, { timeout: 5000 })).toBeTruthy();
     }, 15_000);
 
     it("前日に答えたまま日付をまたぐと、今日の問題は答えていない状態で出る", async () => {
@@ -184,14 +222,14 @@ describe("今日の一問", () => {
         fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => QUIZ("2026-10-02") }));
         vi.setSystemTime(new Date("2026-10-01T15:30:00Z"));
         document.dispatchEvent(new Event("visibilitychange"));
-        await screen.findByText(/2026\.10\.02/);
+        await screen.findByText("10月2日");
         expect(screen.queryByTestId("quiz-result")).toBeNull();
         expect((screen.getByRole("button", { name: "銀山温泉" }) as HTMLButtonElement).disabled).toBe(false);
     });
 
     it("同じ日のうちに戻ってきても読み直さない", async () => {
         render(<DailyQuizClient />);
-        await screen.findByText("この写真はどこ？");
+        await screen.findByRole("button", { name: "銀山温泉" });
         document.dispatchEvent(new Event("visibilitychange"));
         await new Promise((r) => setTimeout(r, 20));
         expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -213,19 +251,19 @@ describe("今日の一問", () => {
 
         window.localStorage.setItem("journey-photo:quiz:2026-10-01", "sp_999999999999");
         render(<DailyQuizClient />);
-        await screen.findByText("この写真はどこ？");
+        await screen.findByRole("button", { name: "銀山温泉" });
         expect(screen.queryByTestId("quiz-result")).toBeNull();
     });
 
     it("ファイルが無い日・中身が違う日は「まだありません」", async () => {
         fetchMock.mockImplementation(async () => ({ ok: false, status: 404, json: async () => null }));
         const { unmount } = render(<DailyQuizClient />);
-        expect(await screen.findByText(/今日の一問はまだありません/)).toBeTruthy();
+        expect(await screen.findByText(/今日の一問は、まだありません/)).toBeTruthy();
         unmount();
 
         fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => QUIZ("2026-09-30") }));
         render(<DailyQuizClient />);
-        expect(await screen.findByText(/今日の一問はまだありません/)).toBeTruthy();
+        expect(await screen.findByText(/今日の一問は、まだありません/)).toBeTruthy();
     });
 
     it("読めなかったときは断りと再読み込み（「まだありません」と言わない）", async () => {
@@ -233,8 +271,8 @@ describe("今日の一問", () => {
         render(<DailyQuizClient />);
         expect(await screen.findByRole("alert")).toBeTruthy();
         expect(screen.queryByText(/まだありません/)).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
-        await screen.findByText("この写真はどこ？");
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        await screen.findByRole("button", { name: "銀山温泉" });
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 });

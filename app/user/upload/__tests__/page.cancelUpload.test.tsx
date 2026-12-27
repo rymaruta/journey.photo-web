@@ -178,7 +178,7 @@ describe("アップロード中にやめる", () => {
 
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
         await waitFor(() => expect(screen.getByRole("button", { name: /投稿する/ })).not.toBeDisabled());
-        expect(toasts()).toContain("info:アップロードをやめました");
+        expect(toasts()).toContain("info:送るのをやめました");
     });
 
     // **押した状態から必ず抜ける。** catch の中で投げると、以前は
@@ -210,7 +210,7 @@ describe("アップロード中にやめる", () => {
         expect(document.querySelector(".text-danger"), "やめただけなのに赤い注意書きが出ている").toBeNull();
         // **看板そのものを見る。** ここを見ていなかったので、
         // 「やめました」を出して遷移しない分岐を**丸ごと消しても緑**だった
-        expect(toasts(), "やめたと伝えていない").toContain("info:アップロードをやめました");
+        expect(toasts(), "やめたと伝えていない").toContain("info:送るのをやめました");
         expect(toasts().filter((t) => t.startsWith("error:")), "やめただけなのに失敗を出している").toEqual([]);
         expect(mockPush, "やめたのに画面を移している").not.toHaveBeenCalled();
     });
@@ -243,7 +243,7 @@ describe("アップロード中にやめる", () => {
 
         expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/save"),
             "やめたのに保存まで進んでいる").toBe(false);
-        expect(toasts()).toContain("info:アップロードをやめました");
+        expect(toasts()).toContain("info:送るのをやめました");
     });
 
     // **やめたときは打ち消しを待つ。** 投げっぱなしだと、利用者は DELETE が
@@ -269,10 +269,10 @@ describe("アップロード中にやめる", () => {
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
 
         await waitFor(() => expect(finishDiscard, "捨てにいっていない").not.toBeNull());
-        expect(toasts(), "捨て終わる前に畳んでいる").not.toContain("info:アップロードをやめました");
+        expect(toasts(), "捨て終わる前に畳んでいる").not.toContain("info:送るのをやめました");
         // **止まるまでの間もボタンは残す。** 押した瞬間に消すと、そこに居た
         // フォーカスが `<body>` へ落ちる（キーボード・読み上げの人は位置を失う）
-        const stopping = screen.getByRole("button", { name: "中断中…" });
+        const stopping = screen.getByRole("button", { name: "止めています…" });
         // **`disabled` にはしない。** 実ブラウザは focus 中の要素が disabled に
         // なると blur するので、「消さずに残す」理由を自分で潰すことになる
         expect(stopping, "disabled にするとフォーカスが落ちる").not.toBeDisabled();
@@ -280,7 +280,7 @@ describe("アップロード中にやめる", () => {
         expect(screen.queryByRole("button", { name: "やめる" }), "押したのに名前が変わっていない").toBeNull();
 
         finishDiscard!();
-        await waitFor(() => expect(toasts()).toContain("info:アップロードをやめました"));
+        await waitFor(() => expect(toasts()).toContain("info:送るのをやめました"));
     });
     // 【A-2 の再現】中断が保存の応答に競り負けた場合。`abort()` は決着済みの
     // Promise を巻き戻せないので、`cancelled` が立たないまま成功の道を通る
@@ -309,9 +309,9 @@ describe("アップロード中にやめる", () => {
 
         // 1枚が保存し終わっているので「公開」は 0枚 で押せないまま。
         // 見るのは畳み方（成功として祝うか、やめたと伝えるか）
-        await waitFor(() => expect(toasts().length, "まだ畳んでいない").toBeGreaterThan(1));
-        expect(toasts().some((t) => t.startsWith("info:やめました")), "やめたのに成功として畳んでいる").toBe(true);
-        expect(toasts().some((t) => t.includes("枚アップロードしました")), "やめたのに成功を祝っている").toBe(false);
+        await waitFor(() => expect(toasts().length, "まだ畳んでいない").toBeGreaterThan(0));
+        expect(toasts().some((t) => t.startsWith("info:送るのをやめました")), "やめたのに成功として畳んでいる").toBe(true);
+        expect(toasts().some((t) => t.includes("投稿しました")), "やめたのに成功を祝っている").toBe(false);
         expect(mockPush, "やめたのに画面を移している").not.toHaveBeenCalled();
     });
 
@@ -336,7 +336,7 @@ describe("アップロード中にやめる", () => {
         await waitFor(() => expect(screen.getByRole("button", { name: /投稿する/ })).not.toBeDisabled());
         expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/save"),
             "やめたのに保存まで進んでいる").toBe(false);
-        expect(toasts()).toContain("info:アップロードをやめました");
+        expect(toasts()).toContain("info:送るのをやめました");
     });
     // 【A-1】捨てるのを待つのは正しいが、待ち先は `userFetch`
     //（セッション最大10秒＋要求20秒）をキーごとに直列で回す。返らない回線
@@ -359,9 +359,9 @@ describe("アップロード中にやめる", () => {
         await waitFor(() => expect(
             mockUserFetch.mock.calls.some((c) => c[0] === "/upload/discard"), "捨てにいっていない").toBe(true));
 
-        await waitFor(() => expect(toasts(), "上限を過ぎても畳まない").toContain("info:アップロードをやめました"),
+        await waitFor(() => expect(toasts(), "上限を過ぎても畳まない").toContain("info:送るのをやめました"),
             { timeout: 3_000 });
-        expect(screen.queryByRole("button", { name: "中断中…" }), "止めたまま戻らない").toBeNull();
+        expect(screen.queryByRole("button", { name: "止めています…" }), "止めたまま戻らない").toBeNull();
     });
 
     // **控えたサムネのキーも捨てる。** ここを見ていなかったので、
@@ -394,7 +394,7 @@ describe("アップロード中にやめる", () => {
         await waitFor(() => expect(n, "サムネの PUT まで進んでいない").toBe(2));
 
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
-        await waitFor(() => expect(toasts()).toContain("info:アップロードをやめました"));
+        await waitFor(() => expect(toasts()).toContain("info:送るのをやめました"));
 
         const discarded = mockUserFetch.mock.calls
             .filter((c) => c[0] === "/upload/discard")
@@ -437,7 +437,7 @@ describe("アップロード中にやめる", () => {
         const publish = await screen.findByRole("button", { name: /投稿する/ });
         await waitFor(() => expect(publish).not.toBeDisabled());
         await userEvent.click(publish);
-        await waitFor(() => expect(toasts().some((t) => t.includes("アップロードしました"))).toBe(true));
+        await waitFor(() => expect(toasts().some((t) => t.includes("投稿しました"))).toBe(true));
 
         // 移る前に1枚足して押し直す（今度の PUT は返らない）
         hang = true;
@@ -483,7 +483,7 @@ describe("アップロード中にやめる", () => {
         await userEvent.click(publish);
         await waitFor(() => expect(n, "サムネの PUT まで進んでいない").toBe(2));
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
-        await waitFor(() => expect(toasts()).toContain("info:アップロードをやめました"));
+        await waitFor(() => expect(toasts()).toContain("info:送るのをやめました"));
 
         // 押し直す（今度は全部通る）
         hang = false;
@@ -506,9 +506,12 @@ describe("アップロード中にやめる", () => {
         const publish = await screen.findByRole("button", { name: /投稿する/ });
         await waitFor(() => expect(publish).not.toBeDisabled());
         await userEvent.click(publish);
+        // 送っている間は進みと「やめる」だけ。閉じる・投稿する・下書きは出さない
+        expect(await screen.findByText("写真を送っています")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /閉じる|投稿する|下書き|写真を外す/ })).toBeNull();
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
 
-        await waitFor(() => expect(toasts()).toContain("info:アップロードをやめました"));
+        await waitFor(() => expect(toasts()).toContain("info:送るのをやめました"));
         expect(toasts().filter((t) => t.startsWith("error:")), "やめただけなのに失敗を出している").toEqual([]);
         expect(document.querySelector(".text-danger"), "やめただけなのに赤い注意書きが出ている").toBeNull();
     });
@@ -531,7 +534,7 @@ describe("アップロード中にやめる", () => {
         await waitFor(() => expect(n, "サムネの PUT まで進んでいない").toBe(2));
 
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
-        await waitFor(() => expect(toasts()).toContain("info:アップロードをやめました"));
+        await waitFor(() => expect(toasts()).toContain("info:送るのをやめました"));
         expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/save"),
             "やめたのに保存まで進んでいる").toBe(false);
         // **止めた場所も見る。** 保存の手前に門があるので「保存に進まない」
@@ -569,7 +572,7 @@ describe("アップロード中にやめる", () => {
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
         finishSave!();
 
-        await waitFor(() => expect(toasts().some((t) => t.startsWith("info:やめました"))).toBe(true));
+        await waitFor(() => expect(toasts().some((t) => t.startsWith("info:送るのをやめました"))).toBe(true));
         expect(mockUserFetch.mock.calls.filter((c) => c[0] === "/upload/presigned-url").length,
             "やめたのに2枚目を上げ始めている").toBe(1);
     }, 15_000);   // 取り込みだけで 2.2 秒（1枚 1.1 秒）かかる
@@ -599,9 +602,9 @@ describe("アップロード中にやめる", () => {
         await userEvent.click(publish);
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
 
-        await waitFor(() => expect(toasts()).toContain("info:アップロードをやめました"));
-        expect(toasts(), "落ちた1枚のことを伝えていない").toContain("error:1 件失敗しました");
-        // やめて手を付けていない残りは「失敗」に数えない
-        expect(toasts().filter((t) => t.startsWith("error:")).length, "やめた残りまで失敗に数えている").toBe(1);
+        await waitFor(() => expect(toasts()).toContain("info:送るのをやめました"));
+        // やめて手を付けていない残りは「失敗」に数えない（1枚だけ）。理由は写真の下にも残る
+        expect((await screen.findByTestId("upload-report")).textContent, "落ちた1枚のことを伝えていない").toContain("1枚を送れなかった");
+        expect(screen.getByText(/アップロード上限に達しています/)).toBeInTheDocument();
     }, 15_000);
 });

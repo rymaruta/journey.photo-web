@@ -174,9 +174,9 @@ export function newestGuestSpot(): GuestSpot | null {
     return readGuestSpots().find((g) => !!g.name) ?? null;
 }
 
-/** 上限で入れられなかったときの知らせ（観光スポットの頁と払う画面で同じ文） */
-export function guestSpotsFullMessage(en: boolean): string {
+/** 上限で入れられなかったときの知らせを2段で（太字の文と、下の小さい説明） */
+export function guestSpotsFullParts(en: boolean): { title: string; detail: string } {
     return en
-        ? `This device can keep up to ${GUEST_SPOTS_MAX} places. Sign up to keep more.`
-        : `この端末に残せるのは ${GUEST_SPOTS_MAX} か所までです。新規登録すると、もっと残せます。`;
+        ? { title: `This device can keep up to ${GUEST_SPOTS_MAX} places`, detail: "Sign up to keep more." }
+        : { title: `この端末に残せるのは${GUEST_SPOTS_MAX}か所までです`, detail: "新規登録すると、もっと残せます。" };
 }

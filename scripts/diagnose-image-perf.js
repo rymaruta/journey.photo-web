@@ -19,6 +19,7 @@ const FIELDS = [
     ["thumbSm", "一覧用サムネ(256px)"],
     ["thumbAvif", "サムネのAVIF"],
     ["thumbSmAvif", "小サムネのAVIF"],
+    ["thumbMdAvif", "中くらいのサムネのAVIF(960px)"],
     ["srcAvif", "本体のAVIF"],
     ["blurDataURL", "読み込み中のぼかし"],
     ["dominantColor", "読み込み前の下地色"],

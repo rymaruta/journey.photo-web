@@ -125,7 +125,7 @@ describe("ハイライトの輪", () => {
         view({ isOwner: true, isAuthenticated: true, ownUserId: OWNER });
         const add = await screen.findByRole("link", { name: "ハイライトを作る" });
         expect(add.getAttribute("href")).toBe("/user/highlights");
-        const edit = await screen.findByRole("link", { name: "ハイライト「北海道」を編集" });
+        const edit = await screen.findByRole("link", { name: "ハイライト「北海道」を編集する" });
         expect(edit.getAttribute("href")).toBe(`/user/highlights?id=${H1}`);
     });
 
@@ -179,7 +179,7 @@ describe("ハイライトの輪", () => {
         mockUserFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
         view();
         expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
-        await userEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        await userEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(await screen.findByRole("button", { name: /北海道/ })).toBeTruthy();
         expect(screen.queryByText(/読み込めませんでした/)).toBeNull();
     });

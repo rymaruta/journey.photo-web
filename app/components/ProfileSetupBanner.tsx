@@ -8,6 +8,7 @@ import { useLocale } from "../i18n/context";
 import { userFetch } from "../../lib/utils/api";
 import { ROUTES } from "../../lib/routes";
 import { setOwnName } from "../../lib/utils/ownName";
+import { PAGE_BOX } from "./spotListShape";
 
 /**
  * 表示名が未設定のログインユーザーに、名前を決めてもらうよう促す。
@@ -65,22 +66,24 @@ export default function ProfileSetupBanner() {
     if (!isAuthenticated || !needsName) return null;
 
     return (
-        <div className="mx-4 mt-3 rounded-2xl bg-white/[0.07] ring-1 ring-line px-4 py-3 flex items-center gap-3">
-            <p className="min-w-0 flex-1 text-sm text-white/85 leading-snug">
-                {isJa ? "名前を決めましょう" : "Pick a name"}
-                <span className="block text-xs text-white/50 mt-0.5">
-                    {isJa
-                        ? "未設定だと「名前未設定さん」と表示され、検索でも見つけてもらえません。"
-                        : "Without one you show up as “No name yet” and can’t be found in search."}
-                </span>
-            </p>
-            <Link
-                href={ROUTES.PROFILE_EDIT}
-                className="flex-shrink-0 px-4 py-2 rounded-full bg-accent-fill text-ink text-sm font-semibold hover:brightness-110 active:scale-[0.98] transition"
-                style={{ touchAction: "manipulation" }}
-            >
-                {isJa ? "決める" : "Set"}
-            </Link>
+        <div className={`${PAGE_BOX} pt-3`}>
+            <div className="rounded-2xl bg-white/[0.07] ring-1 ring-line px-4 py-3 flex items-center gap-3">
+                <p className="min-w-0 flex-1 text-sm text-white/85 leading-snug">
+                    {isJa ? "名前を決めましょう" : "Pick a name"}
+                    <span className="block text-xs text-white/50 mt-0.5">
+                        {isJa
+                            ? "未設定だと「名前未設定さん」と表示され、検索でも見つけてもらえません。"
+                            : "Without one you show up as “No name yet” and can’t be found in search."}
+                    </span>
+                </p>
+                <Link
+                    href={ROUTES.PROFILE_EDIT}
+                    className="flex-shrink-0 inline-flex items-center min-h-[44px] px-4 rounded-full bg-accent-fill text-ink text-sm font-semibold hover:brightness-110 active:scale-[0.98] transition"
+                    style={{ touchAction: "manipulation" }}
+                >
+                    {isJa ? "決める" : "Set"}
+                </Link>
+            </div>
         </div>
     );
 }

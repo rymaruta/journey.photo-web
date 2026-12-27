@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { userPublicFetch, userFetch, readApiError, AUTH_REQUIRED_MESSAGE } from "../utils/api";
 import { log } from "../utils/log";
+import { userFacingError } from "../utils/errorText";
 import { track } from "../utils/analytics";
 
 // フォロー。フォロー中の userId 集合はセッション内キャッシュ（useGoTo の goSet と同型）。
@@ -152,11 +153,12 @@ export type FollowToggle = {
      * 送っていないので「フォローしました」は出さない（ボタンの姿だけ直す）。
      */
     result: "followed" | "unfollowed" | "already" | "auth-required" | "error";
-    /** 出す文言（サーバー由来を優先）。auth-required と already では未設定のこともある */
+    /** 断られた理由（サーバーの文、または確かめられなかったという文）。理由が分からない失敗では無い */
     message?: string;
+    /** 失敗したのが外す方か（画面が「フォローできませんでした」「フォローを外せませんでした」を言い分ける） */
+    unfollowing?: boolean;
 };
 
-const FOLLOW_FAILED = "フォローの操作に失敗しました。時間をおいてもう一度お試しください";
 /** 一覧が取れないまま送らない、と伝えたときの文言（iOS の人のページと同じ） */
 const FOLLOW_STATUS_UNKNOWN = "フォローの状態を確かめられませんでした";
 
@@ -431,9 +433,9 @@ export function useFollow(targetUserId: string | undefined, isAuthenticated: boo
     }, [targetUserId, isAuthenticated, withCounts]);
 
     const toggle = useCallback(async (): Promise<FollowToggle> => {
-        if (!targetUserId) return { result: "error", message: FOLLOW_FAILED };
+        if (!targetUserId) return { result: "error" };
         if (!isAuthenticated) return { result: "auth-required" };
-        if (busyRef.current) return { result: "error", message: FOLLOW_FAILED };
+        if (busyRef.current) return { result: "error", unfollowing: isFollowing };
         busyRef.current = true;
         setPending(true);
 
@@ -490,7 +492,7 @@ export function useFollow(targetUserId: string | undefined, isAuthenticated: boo
             // 時間をおいて…」/ 404「ユーザーが見つかりません」/ 400「自分は
             // フォローできません」）。番号だけ投げると全部「うまくいきません
             // でした」になり、直せるものも直せない案内になる。
-            if (!res.ok) throw new Error(await readApiError(res, FOLLOW_FAILED));
+            if (!res.ok) throw new Error(await readApiError(res, ""));
             const data = await res.json() as { followers?: number };
             // ここも同じ——`following` を知らないまま `followers` だけ書くと、
             // 知らない方が 0 として残る
@@ -537,11 +539,9 @@ export function useFollow(targetUserId: string | undefined, isAuthenticated: boo
             // 「うまくいきませんでした」では直らない。押し直させない
             const msg = e instanceof Error ? e.message : "";
             if (msg === AUTH_REQUIRED_MESSAGE) return { result: "auth-required", message: msg };
-            // 通信できないだけの回はログインの案内にしない（ログインし直す
-            // 通信も通らない）。**分岐は書かない**——すぐ下の `msg ||` が
-            // そのまま文言を返すので、足しても振る舞いが変わらない
-            // （変異で確かめたら消しても全緑だった＝死にコード）
-            return { result: "error", message: msg || FOLLOW_FAILED };
+            // 通信できないだけの回はログインの案内にしない（ログインし直す通信も通らない）。
+            // 英語の技術の文（"Failed to fetch"）は理由として渡さない
+            return { result: "error", message: userFacingError(e, "") || undefined, unfollowing: was };
         } finally {
             busyRef.current = false;
             setPending(false);

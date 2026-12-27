@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 /**
  * **旅の記録**（v2 の板 MyPage・案 H1「星図」。iOS の `TravelRecordView` と同じ形）。
@@ -71,27 +71,32 @@ async function show(viewer: string | null) {
     await screen.findByText("2");
 }
 
+/** 2026-12-27: 旅の記録の中身はタブ「旅」の中 */
+const openTrips = async () => {
+    fireEvent.click(screen.getByRole("tab", { name: "旅" }));
+    return screen.findByTestId("travel-record");
+};
+
 describe("旅の記録", () => {
     // 2026-10-31 束 1 U5: 線の絵は畳んで始め、眉の右の「線を見る ⌄」で開く（iOS の `routeStartsFolded`）。
     // 開け閉めのボタンをリンクの中に入れないよう、リンクは数字の塊だけ
-    it("本人のページでは、眉ラベル・距離・国を出して撮影地マップへのリンク。線は畳んで始め「線を見る」で開く", async () => {
+    // 2026-12-26（板 Mypage_own）: 数の塊ごとのリンクをやめ、下の「撮影地マップで見る」を行き先の言葉にした
+    it("本人のページでは、距離・国・撮影地マップへのリンク。線は畳んで始め「移動の線を見る」で開く", async () => {
         await show(OWNER);
-        const block = await screen.findByTestId("travel-record");
-        const link = block.querySelector("a")!;
-        expect(link, "リンクになっていない").toBeTruthy();
+        const block = await openTrips();
+        const link = within(block).getByRole("link", { name: "撮影地マップで見る" });
         expect(link.getAttribute("href")).toBe("/map");
-        // 名前に数え方と行き先を入れる（中の字は読ませない）
-        expect(link.getAttribute("aria-label")).toMatch(/^旅の記録。旅した距離 \d[\d,]* キロメートル、撮影地を直線で結んだ合計で、実際に歩いた、乗った距離ではありません。訪れた国と地域 1、日本。撮影地マップを開く$/);
-        expect(block.textContent).toContain("旅の記録");
-        expect(block.textContent, "一番古い写真の年が無い").toContain("2024 年から");
-        expect(screen.getByTestId("travel-distance").textContent).toMatch(/^\d[\d,]*km旅した距離撮影地を直線で結んだ合計$/);
+        expect(block.querySelectorAll("a")).toHaveLength(1);
+        expect(within(block).getByRole("heading", { name: "旅の記録" })).toBeInTheDocument();
+        expect(block.textContent, "一番古い写真の年が無い").toContain("2024年から");
+        // 数え方（直線の合計で、実際の移動ではない）は読み上げにも届く
+        expect(screen.getByTestId("travel-distance").textContent).toMatch(/^\d[\d,]*km旅した距離（直線の合計）実際に歩いた、乗った距離ではありません$/);
         // 国は撮影地に国名が書かれた写真だけ（「大阪」からは日本を当てない＝1のまま）
-        expect(screen.getByTestId("travel-countries").textContent).toBe("1国と地域日本");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("1の国と地域日本");
         expect(screen.queryByTestId("travel-route"), "線は畳んで始める").toBeNull();
         const toggle = screen.getByTestId("travel-route-toggle");
-        expect(toggle.textContent).toBe("線を見る");
+        expect(toggle.textContent).toBe("移動の線を見る");
         expect(toggle.getAttribute("aria-expanded")).toBe("false");
-        expect(link.contains(toggle), "開け閉めはリンクの外").toBe(false);
         fireEvent.click(toggle);
         expect(toggle.textContent).toBe("畳む");
         // 線は区間の数だけ（東京 → 大阪の1本）
@@ -100,14 +105,14 @@ describe("旅の記録", () => {
         expect(route.querySelectorAll("[data-seg]")).toHaveLength(1);
     });
 
-    it("距離の数字は等幅・数の段と同じ太さ（semibold）、km は小さく灰", async () => {
+    it("距離の数字は等幅の semibold、km は小さく灰", async () => {
         await show(OWNER);
+        await openTrips();
         const value = (await screen.findByTestId("travel-distance")).querySelector(".tabular-nums") as HTMLElement;
-        expect(value, "等幅数字になっていない").toBeTruthy();
-        expect(value.style.fontWeight).toBe("600");
-        const km = value.nextElementSibling as HTMLElement;
+        expect(value.className).toContain("font-semibold");
+        const km = value.querySelector("span")!;
         expect(km.textContent).toBe("km");
-        expect(km.className).toContain("text-text-2");
+        expect(km.className).toContain("text-text-3");
     });
 
     // 2026-10-21: 人のページにも出す（iOS の `ProfileTravelRecord`）。ただし押せない
@@ -115,14 +120,14 @@ describe("旅の記録", () => {
     // （公開写真だけで数えること・ブロックの関係なら出さないことは `UserProfileClient.trips.test.tsx`）
     it("他人のページにも出すが、全員の地図へは連れて行かない（押せない）", async () => {
         await show("55555555-5555-4555-8555-555555555555");
-        const block = await screen.findByTestId("travel-record");
+        const block = await openTrips();
         expect(block.querySelector("a")).toBeNull();
         expect(screen.queryByRole("link", { name: /撮影地マップを開く/ })).toBeNull();
     });
 
     it("未ログインでも同じ（出すが押せない）", async () => {
         await show(null);
-        const block = await screen.findByTestId("travel-record");
+        const block = await openTrips();
         expect(block.querySelector("a")).toBeNull();
     });
 });
@@ -130,23 +135,19 @@ describe("旅の記録", () => {
 // **線の引き方もモックに合わせた。** 数字の行は「下に1本」だけで上には無い。
 // 元に戻す変異が、字の大きさのテストでは素通りする
 describe("線の引き方", () => {
-    it("数字の行の上に線を引かない", async () => {
+    it("スマホの数字の行の上に線を引かない（PC は左の列の区切りだけ）", async () => {
         await show(OWNER);
-        const lab = screen.getAllByText("投稿").find((e) => e.style.fontSize)!;
-        const row = lab.parentElement!.parentElement!;
-        expect(row.getAttribute("data-testid")).toBe("profile-stats");
-        expect(row.className, "上にも線が戻っている").not.toMatch(/border-y|border-t/);
+        const row = screen.getByTestId("profile-stats");
+        expect(row.className, "上にも線が戻っている").not.toMatch(/(^| )border-(y|t)/);
     });
 });
 
 describe("数字の行の字の大きさ", () => {
-    /** ラベルの span（インラインの fontSize を持つ方）と、その直前の数字の span */
+    /** ラベルと、その直前の数字の字の大きさのクラス */
     const sizesOf = (label: string) => {
-        const lab = screen.getAllByText(label).find((e) => e.style.fontSize);
-        expect(lab, `${label} のラベルが見つからない`).toBeTruthy();
-        const num = lab!.previousElementSibling as HTMLElement | null;
-        expect(num, `${label} の数字が見つからない`).toBeTruthy();
-        return { label: lab!.style.fontSize, number: num!.style.fontSize };
+        const lab = within(screen.getByTestId("profile-stats")).getByText(label);
+        const size = (e: Element | null) => e?.className.split(/\s+/).find((c) => /^text-(xs|sm|base|lg|xl)$/.test(c));
+        return { label: size(lab), number: size(lab.previousElementSibling) };
     };
 
     // **2つのファイルが同じ数字を持たないように `statCellStyle.ts` から読む。**
@@ -157,8 +158,6 @@ describe("数字の行の字の大きさ", () => {
         const posts = sizesOf("投稿");
         const followers = sizesOf("フォロワー");
         expect(followers, "同じ行なのに字の大きさが割れている").toEqual(posts);
-        expect(posts.number, "数字が小さいまま（モックの実測は 20px）").toBe("20px");
-        // 名前は iOS の `ProfileStat` の 12（2026-10-30 束 0b C14・以前はモック実測の 13）
-        expect(posts.label).toBe("12px");
+        expect(posts).toEqual({ label: "text-xs", number: "text-lg" });
     });
 });

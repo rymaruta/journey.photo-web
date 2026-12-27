@@ -25,17 +25,17 @@ export function unstrippableMessage(err: unknown, locale: Locale): string {
     const en = locale === "en";
     if (reason === "undecodable") {
         return en
-            ? "This image couldn't be opened. It may be corrupted or too large — please export it again at a smaller size."
-            : "この画像を開けませんでした。壊れているか大きすぎます。小さいサイズで書き出し直してください。";
+            ? "This photo couldn't be opened. It may be corrupted, too large, or in a format this browser can't open. Please export it as a smaller JPEG."
+            : "この写真を開けませんでした。壊れているか、大きすぎるか、このブラウザで開けない形式です。小さい JPEG で書き出し直してください。";
     }
     if (reason === "too-many-pixels") {
         return en
-            ? "This image has too many pixels to process. Please export it at a smaller size."
-            : "この画像は画素数が多すぎて扱えません。小さいサイズで書き出し直してください。";
+            ? "This photo has too many pixels to process. Please export it at a smaller size."
+            : "この写真は画素数が多すぎて扱えません。小さいサイズで書き出し直してください。";
     }
     return en
-        ? "This format can't be uploaded safely. Please save it as JPEG or PNG and try again."
-        : "この形式は安全にアップロードできません。JPEG か PNG で保存し直してください。";
+        ? "This format can't be sent safely. Please save it as JPEG or PNG and try again."
+        : "この形式の写真は安全に送れません。JPEG か PNG で保存し直してください。";
 }
 
 /**
@@ -58,5 +58,5 @@ export function gifRejectedMessage(locale: Locale): string {
 
 /** 複数ファイルの理由をまとめて出す画面（写真グリッド）が使う短い札 */
 export function gifRejectedLabel(locale: Locale): string {
-    return locale === "en" ? "GIF can't have its location data removed" : "GIF は位置情報を取り除けない";
+    return locale === "en" ? "GIF can't have its location data removed" : "GIF は位置情報を取り除けません";
 }

@@ -21,15 +21,16 @@ describe("chipStyles", () => {
         }
     });
 
-    it("輪の色は、非選択が真鍮・選択中が墨（白い地で真鍮は 1.93:1）", () => {
+    it("輪の色は、非選択が真鍮・選択中が墨（真鍮の地に真鍮の輪は溶ける）", () => {
         expect(cls(CHIP_OFF)).toContain("focus-visible:ring-accent");
         expect(cls(CHIP_ON)).toContain("focus-visible:ring-ink");
         expect(cls(CHIP_ON)).not.toContain("focus-visible:ring-accent");
     });
 
-    it("iOS の色: 非選択は bg-chip＋白12%の縁＋chip-text、選択中は primary＋墨の600", () => {
+    it("iOS の色: 非選択は bg-chip＋白12%の縁＋chip-text、選択中は真鍮の塗り＋墨の600（白は写真の画面の主ボタンだけ・2026-12-26 の板 Common 26）", () => {
         expect(cls(CHIP_OFF)).toEqual(expect.arrayContaining(["bg-chip", "text-chip-text", "ring-1", "ring-line"]));
-        expect(cls(CHIP_ON)).toEqual(expect.arrayContaining(["bg-primary", "text-ink", "font-semibold"]));
+        expect(cls(CHIP_ON)).toEqual(expect.arrayContaining(["bg-accent", "text-ink", "font-semibold"]));
+        expect(cls(CHIP_ON)).not.toContain("bg-primary");
     });
 
     it("使う側で輪を消す・ずらす指定を足していない（後に並んで forced-colors の輪を消す）", () => {

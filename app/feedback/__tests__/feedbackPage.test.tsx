@@ -28,6 +28,8 @@ import { feedbackDraftKey, forgetFeedbackDrafts } from "../../../lib/feedback";
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
     window.localStorage.clear();
     window.history.replaceState(null, "", "/feedback");
     auth.isAuthenticated = true;
@@ -74,12 +76,12 @@ describe("戻り先", () => {
     it("設定から来たら設定へ戻す", async () => {
         window.history.replaceState(null, "", "/feedback?from=settings");
         render(<FeedbackPage />);
-        const back = await screen.findByRole("link", { name: "設定" });
+        const back = await screen.findByRole("link", { name: "設定に戻る" });
         expect(back.getAttribute("href")).toBe("/user/settings");
     });
     it("ほかはトップへ", async () => {
         render(<FeedbackPage />);
-        expect((await screen.findByRole("link", { name: "戻る" })).getAttribute("href")).toBe("/");
+        expect((await screen.findByRole("link", { name: "ホームに戻る" })).getAttribute("href")).toBe("/");
     });
 });
 
@@ -100,12 +102,56 @@ describe("写真だけ送れなかったあと", () => {
         await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
         await screen.findByText("写真を1枚添えました");
         await userEvent.click(screen.getByTestId("feedback-send"));
-        expect(await screen.findByText("ご意見は届きました。写真は送れませんでした")).toBeTruthy();
+        expect(await screen.findByText(/ご意見は届きました。写真は送れませんでした。\s写真も送るときは/)).toBeTruthy();
         expect((screen.getByTestId("feedback-text") as HTMLTextAreaElement).value).toBe("");
         await userEvent.type(screen.getByTestId("feedback-text"), "2回目");
         await userEvent.click(screen.getByTestId("feedback-send"));
         await waitFor(() => expect(sent).toHaveLength(2));
         expect(sent[1].text).toBe("2回目");
         expect(sent[0].id).not.toBe(sent[1].id);
+    });
+});
+
+describe("送れない訳と、失敗の出る所（板 Static 16〜19）", () => {
+    it("何も書いていない間は訳を言い、押しても送らない", async () => {
+        render(<FeedbackPage />);
+        const send = await screen.findByRole("button", { name: "送信する" });
+        expect(send).toHaveAccessibleDescription("何か書くと送れます");
+        await userEvent.click(send);
+        expect(mockUserFetch).not.toHaveBeenCalled();
+        await userEvent.type(screen.getByTestId("feedback-text"), "a");
+        expect(send).not.toHaveAttribute("aria-disabled");
+    });
+
+    it("添えた写真を小さく見せ、「外す」で元の行に戻る。大きすぎる写真は写真の行の下で言う", async () => {
+        const { container } = render(<FeedbackPage />);
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
+        expect(await screen.findByRole("img", { name: "添えた写真" })).toHaveAttribute("src", "blob:preview");
+        await userEvent.click(screen.getByRole("button", { name: "外す" }));
+        const big = new File(["x"], "b.jpg", { type: "image/jpeg" });
+        Object.defineProperty(big, "size", { value: 11 * 1024 * 1024 });
+        await userEvent.upload(input, big);
+        expect((await screen.findByTestId("feedback-photo-error")).textContent).toBe("写真が大きすぎます（最大10MB）。\n別の写真を選んでください。");
+        expect(screen.queryByTestId("feedback-error")).toBeNull();
+    });
+
+    it("返事が欲しいを入れて送ると、その印が届く。届いた後は見出しと「もう1つ送る」", async () => {
+        render(<FeedbackPage />);
+        await userEvent.type(await screen.findByTestId("feedback-text"), "よい");
+        await userEvent.click(screen.getByRole("switch", { name: "返事が欲しい" }));
+        await userEvent.click(screen.getByTestId("feedback-send"));
+        expect(await screen.findByRole("heading", { name: "届きました" })).toBeTruthy();
+        expect(JSON.parse(String(mockUserFetch.mock.calls[0][1].body)).wantsReply).toBe(true);
+        await userEvent.click(screen.getByRole("button", { name: "もう1つ送る" }));
+        expect((screen.getByTestId("feedback-text") as HTMLTextAreaElement).value).toBe("");
+    });
+
+    it("ログイン前の人には返事の行を出さず、ログインが要らないことを言う", async () => {
+        auth.isAuthenticated = false;
+        auth.userId = null;
+        render(<FeedbackPage />);
+        expect(await screen.findByText(/ログインは要りません。/)).toBeTruthy();
+        expect(screen.queryByRole("switch")).toBeNull();
     });
 });

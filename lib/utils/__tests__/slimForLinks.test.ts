@@ -20,6 +20,7 @@ const FULL = {
     id: "p1", title: { ja: "題", en: "T" }, dominantColor: "#123456",
     src: "https://cdn/a.jpg", thumbSrc: "https://cdn/a-512.webp", thumbSm: "https://cdn/a-256.webp",
     thumbAvif: "https://cdn/a-512.avif", thumbSmAvif: "https://cdn/a-256.avif",
+    thumbMdAvif: "https://cdn/a-960.avif",
     blurDataURL: "data:image/webp;base64,zz",
     // グリッドが読む（切り抜きの中心・alt の材料）。**フィクスチャに無いと、
     // `pick` が undefined を飛ばすので「落としている」に見える**——
@@ -41,7 +42,7 @@ describe("回遊リンクに渡す写真を絞る", () => {
     it("画面が読む項目は全部残る", () => {
         const out = slimForLinks(FULL) as unknown as Record<string, unknown>;
         for (const k of ["id", "title", "dominantColor", "alt", "location",
-            "src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "blurDataURL"]) {
+            "src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "thumbMdAvif", "blurDataURL"]) {
             expect(out[k], `${k} が落ちている（サムネか題が消える）`)
                 .toEqual((FULL as unknown as Record<string, unknown>)[k]);
         }
@@ -136,11 +137,17 @@ describe("集約ページのグリッドに渡す写真を絞る", () => {
     it("グリッドが読む項目は全部残る", () => {
         const out = slimForGrid(FULL) as unknown as Record<string, unknown>;
         for (const k of ["id", "title", "dominantColor", "alt", "location",
-            "src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "blurDataURL",
+            "src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "thumbMdAvif", "blurDataURL",
             // グリッド固有（切り抜きの中心・分類名・alt の材料）
             "focalPoint", "category", "alt", "location"]) {
             expect(out[k], `${k} が落ちている`).toEqual((FULL as unknown as Record<string, unknown>)[k]);
         }
+    });
+
+    // 落とすと、縦横を切らない並び（`PhotoColumns`）が全部「大きさ不明」の枠と黒い余白になる
+    it("写真の縦横の大きさを残す", () => {
+        const sized = { ...FULL, width: 3000, height: 4000, aspectRatio: 0.75 } as Photo;
+        expect(slimForGrid(sized)).toMatchObject({ width: 3000, height: 4000, aspectRatio: 0.75 });
     });
 
     it("読まない項目は落とす", () => {

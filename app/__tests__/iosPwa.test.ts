@@ -11,7 +11,7 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf8");
 describe("#9 オフラインの受け皿", () => {
     it("同じ URL を開き直す道がある（ホーム画面のアプリにはアドレスバーも更新の操作も無い）", () => {
         const html = read("public/offline.html").replace(/<!--[\s\S]*?-->/g, "");
-        expect(html).toMatch(/<a href="">[^<]+<\/a>/);
+        expect(html).toMatch(/<a class="main" href="">[^<]+<\/a>/);
         // 受け皿は JavaScript を使わない（水和も要らない形のまま）
         expect(html).not.toMatch(/<script/i);
     });

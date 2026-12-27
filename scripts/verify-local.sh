@@ -198,6 +198,9 @@ build_site() { # build_site  — 本番と同じ環境変数で建てる
     # サイトの CSS（名前を変えない `/styles/site.css`・2026-11-29 判断）。本番（`prepare-static-build.js`）と同じく
     # app/api を退避したあとに作る（Tailwind が class を探す範囲をそろえる）。作れなければ next build に進まない
     local rc=0
+    # 観光スポットの写真の小さい版（本番の `prepare-static-build.js` と同じ）。無いまま建てると、札の写真が
+    # 一度読み損ねてから小さい版に戻る形になり、本番と違う物を試すことになる。2回目からは数秒
+    node "$ROOT/scripts/spot-thumbs.mjs" || echo "写真の小さい版を作れなかった物があります（続けます）"
     node "$ROOT/scripts/build-site-css.js" || rc=$?
     [ $rc -eq 0 ] && { env "${PROD_BUILD_ENV[@]}" npx next build; rc=$?; }
     [ -d "$ROOT/_api_build_backup" ] && { rm -rf "$ROOT/app/api"; mv "$ROOT/_api_build_backup" "$ROOT/app/api"; }
@@ -222,6 +225,7 @@ for (const ph of photos) {
     ph.thumbAvif   = `${b}_thumb.avif`;
     ph.thumbSm     = `${b}_thumb_sm.webp`;
     ph.thumbSmAvif = `${b}_thumb_sm.avif`;
+    ph.thumbMdAvif = `${b}_thumb_md.avif`;
     ph.srcAvif     = `${b}_lg.avif`;
     n++;
 }

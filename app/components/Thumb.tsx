@@ -50,11 +50,12 @@ export function thumbDescriptor(edge: number, shape: Shape, cellAspect?: number)
     return Math.max(1, Math.round(effective));
 }
 
-/** 256/512 の srcset 文字列を組み立てる（無い分は除外） */
-function buildSrcSet(w256?: string, w512?: string, shape: Shape = {}, cellAspect?: number): string | undefined {
+/** 256/512/960 の srcset 文字列を組み立てる（無い分は除外）。960 は AVIF だけ（`thumbMdAvif`） */
+function buildSrcSet(w256?: string, w512?: string, shape: Shape = {}, cellAspect?: number, w960?: string): string | undefined {
     const parts: string[] = [];
     if (w256) parts.push(`${publicImageUrl(w256)} ${thumbDescriptor(256, shape, cellAspect)}w`);
     if (w512) parts.push(`${publicImageUrl(w512)} ${thumbDescriptor(512, shape, cellAspect)}w`);
+    if (w960) parts.push(`${publicImageUrl(w960)} ${thumbDescriptor(960, shape, cellAspect)}w`);
     return parts.length ? parts.join(", ") : undefined;
 }
 
@@ -79,7 +80,7 @@ function useHydratedFromHtml(): boolean {
 }
 
 type Props = {
-    photo: Pick<Photo, "src" | "thumbSrc" | "thumbAvif" | "thumbSm" | "thumbSmAvif" | "blurDataURL">
+    photo: Pick<Photo, "src" | "thumbSrc" | "thumbAvif" | "thumbSm" | "thumbSmAvif" | "thumbMdAvif" | "blurDataURL">
         & Partial<Pick<Photo, "width" | "height" | "aspectRatio">>;
     alt: string;
     sizes?: string;
@@ -158,7 +159,7 @@ export default function Thumb({ photo, alt, sizes, priority = false, highPriorit
         setError(false);
         setPhase("unknown");
     }
-    const avifSet = (photo.thumbSmAvif || photo.thumbAvif) ? buildSrcSet(photo.thumbSmAvif, photo.thumbAvif, photo, cellAspect) : undefined;
+    const avifSet = (photo.thumbSmAvif || photo.thumbAvif) ? buildSrcSet(photo.thumbSmAvif, photo.thumbAvif, photo, cellAspect, photo.thumbMdAvif) : undefined;
     const webpSet = photo.thumbSm ? buildSrcSet(photo.thumbSm, photo.thumbSrc, photo, cellAspect) : undefined;
     const high = priority && (highPriority ?? true);
     if (preloadImage && !error) preloadThumb({ avifSet, webpSet, fallback, sizes });

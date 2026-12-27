@@ -108,12 +108,25 @@ async function uploadAndFail() {
     await waitFor(() => expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/save")).toBe(true));
 }
 
+describe("保存の答えが 5xx のとき", () => {
+    // サーバーでは保存が通っていることがある（504 など）。言い切ると、入れ直して2件目ができる
+    it("「まだ投稿していません」と言い切らず、そのまま押し直すよう言う", async () => {
+        await uploadAndFail();
+        const report = await screen.findByTestId("upload-report");
+        expect(report).toHaveTextContent("投稿できたか確かめられませんでした");
+        expect(report).toHaveTextContent("写真を外さずに");
+        expect(report).not.toHaveTextContent("まだ投稿していません");
+    });
+});
+
 describe("保存に失敗した項目を捨てるとき", () => {
     it("S3 に上がったキーを消しに行く（孤児を残さない）", async () => {
         await uploadAndFail();
         expect(discardCalls()).toHaveLength(0);   // 捨てるまでは消さない
 
-        await userEvent.click(await screen.findByRole("button", { name: "1枚目を削除" }));
+        await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
+
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
 
         await waitFor(() => expect(discardCalls()).toHaveLength(1));
         const [, init] = discardCalls()[0] as [string, { method: string; body: string }];
@@ -126,7 +139,7 @@ describe("保存に失敗した項目を捨てるとき", () => {
     // updater の外に出す「規約どおりの直し方」は逆効果になる）。
     it("削除を連打しても DELETE は1回", async () => {
         await uploadAndFail();
-        const btn = await screen.findByRole("button", { name: "1枚目を削除" });
+        const btn = await screen.findByRole("button", { name: "この写真を外す" });
         await userEvent.click(btn);
         await userEvent.click(btn).catch(() => { /* 消えていれば押せない */ });
 
@@ -151,7 +164,9 @@ describe("保存に失敗した項目を捨てるとき", () => {
         await userEvent.click(publish);
         await waitFor(() => expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/save")).toBe(true));
 
-        await userEvent.click(await screen.findByRole("button", { name: "1枚目を削除" }));
+        await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
+
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         await new Promise((r) => setTimeout(r, 20));
         expect(discardCalls()).toHaveLength(0);
     });

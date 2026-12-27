@@ -110,55 +110,40 @@ const EXEMPT: Array<[string, string, string]> = [
     ["lib/auth/federated.ts", "src",
      "画像ではなく、Apple と Google のサインインの部品（`<script>`）を読む口（`loadScript`・札 journey.photo-ios#730）。"
      + "渡すのは同じファイルの決まった2つの URL（`APPLE_SCRIPT_URL`・`GOOGLE_SCRIPT_URL`）だけで、写真の URL は来ない"],
-    ["app/composition/page.tsx", "photoUrl", "端末内で選択した画像の blob: URL のみを表示し、サーバーにはアップロードしない"],
+    ["app/composition/page.tsx", "url", "選んだファイルが開けるかと縦横の比を、先に裏で読んで確かめる。上と同じ blob: URL"],
+    ["app/composition/page.tsx", "photo.url", "端末内で選択した画像の blob: URL のみを表示し、サーバーにはアップロードしない"],
     ["app/components/SpotLinkCard.tsx", "spot.cover!.src",
      "写真詳細に出す公式ガイドの代表写真。`SpotGuideClient` と同じ値。"
      + "台帳をクライアントに載せないため、サーバー側（`lib/data/spotLink.ts`）で"
      + "解いた `SpotLink` から受け取る"],
-    ["app/map/MapSpotSheet.tsx", "spot.cover.src",
-     "地図で公式スポットのピンを押したときの代表写真。**利用者が上げた写真では"
-     + "ない**——運営が台帳（`content/spots.json`）に書いたサイト内のパスで、"
-     + "CloudFront の写真URLではないので `publicImageUrl` を通す対象ではない。"
-     + "権利の判断はサーバー側（`lib/data/spotLink.ts` の `toSpotLink`）で済ませてある"],
+    ["app/components/SpotLinkRow.tsx", "cover.src", "撮影地の頁の観光スポットの行。`SpotLinkCard` と同じ `SpotLink` を受け取る"],
     ["app/components/SpotThumbMark.tsx", "src",
-     "観光スポットの一覧の行の丸い印（地図の下の一覧 `MapSpotList`・近くの観光スポット `SpotRows`・2026-11-04）。"
-     + "渡されるのは台帳の代表写真（`SpotPin.cover`）か、サイトに同梱した小さい版（`spotRowThumbPath(slug)`＝`/images/spots/thumb/<slug>.jpg`）だけ。"
+     "観光スポットの一覧の行の丸い印（近くの観光スポット `SpotRows`・2026-11-04）。"
+     + "渡されるのは台帳の代表写真か、サイトに同梱した小さい版（`spotRowThumbPath(slug)`＝`/images/spots/thumb/<slug>.jpg`）だけ。"
      + "**利用者が上げた写真ではない**。出してよいかの判断はサーバー側（`lib/data/spotThumbs.ts` の `hasSpotRowThumb`）で済ませてある"],
-    ["app/components/SpotPhotoParts.tsx", "src",
-     "観光スポットの写真の札（2026-11-10・案A）。県の頁（`/spots/area/<県>`）のカードと、`/spots` の県・国・いまの季節の札の代表写真。"
-     + "季節・テーマの頁と同じ値（`topicCardCover`＝`spotCoverImage` のサイト内のパスかそのサムネ・2026-10-22）。"
+    ["app/components/SpotRows.tsx", "src",
+     "観光スポットの頁の「近く」と県の一覧の行の写真（`SquareThumb`・2026-12-26）。渡すのはサイトに同梱した小さい版"
+     + "（`spotRowThumbPath(slug)`）だけで、出してよいかの判断は上の `SpotThumbMark` と同じ `hasSpotRowThumb`"],
+    ["app/components/SpotPhoto.tsx", "src",
+     "観光スポットの写真の共通の部品（2026-11-10・案A。一覧・`/spots`・海外・ホームの札）。"
+     + "どの頁も同じ値（`topicCardCover`＝`spotCoverImage` のサイト内のパスかそのサムネ・2026-10-22）。"
      + "利用者が上げた写真ではない。台帳をクライアントに載せないため"
      + "サーバー側（`lib/data/spotLink.ts` の `spotIndexItemsForArea`・`lib/data/spotIndexPhotos.ts`）で解いた形から受け取る"],
-    ["app/components/SpotPhotoParts.tsx", "img.currentSrc || img.src",
+    ["app/components/SpotPhoto.tsx", "srcSet", "上の写真の札用の版（`spotCardSrcSet` がサイト内のパスから作る）"],
+    ["app/components/SpotPhoto.tsx", "img.currentSrc || img.src",
      "上の札の写真が水和の前に壊れて見えたときの読み直し（2026-11-10）。いま描いている `<img>` と同じ場所をもう1回読むだけで、新しい URL は作らない"],
     ["lib/map/mapkitLoader.ts", "MAPKIT_SCRIPT_URL",
      "画像ではなく、Apple の地図（MapKit JS）の読み込みの札（`<script>` の src・札 journey.photo-ios#798）。"
      + "Apple の決まった置き場（cdn.apple-mapkit.com）から読むもので、利用者が上げた写真ではない"],
-    ["app/components/map/mapPins.ts", "coverSrc",
-     "地図の観光スポットのピンの写真の丸（iOS の `SpotMapMarker`・2026-10-31 束 2）。`MapSpotList` の行と同じ値"
-     + "（`SpotPin.cover.src`）で、利用者が上げた写真ではない。サーバー側（`lib/data/spotLink.ts` の `spotPins`）で解いた形から受け取る"],
-    ["app/components/SpotTopicLists.tsx", "c.cover.src",
-     "切り口の頁（国・テーマ・季節・2026-10-11）のカードの代表写真。`SpotGuideClient` と同じ値"
-     + "（`spotCoverImage`）のサイト内のパスかそのサムネ（`/images/spots/thumb/…`）。"
-     + "利用者が上げた写真ではない。サーバー側（`lib/data/spotTopics.ts`）で解いた形から受け取る"],
-    ["app/components/QuizCard.tsx", "imageUrl",
-     "「さがす」の先頭の今日の一問の札（2026-12-02 にホームの上段の札 `HomeTopCards` から切り出した）の写真。"
-     + "今日の一問の写真（`quiz.photo.thumbUrl`／`url`＝下の `DailyQuizClient` と同じ値）だけ。**利用者が上げた写真ではない**"],
+    ["app/map/MapListRow.tsx", "src",
+     "地図の一覧の行の写真。渡すのは `MapSpotList`（サイトに置いた小さい版 `spotRowThumbPath`）と `MapPhotoList`（`publicImageUrl` を通した値）だけ"],
+    ["app/components/CountryFlag.tsx", "img.src", "サイトに同梱した国旗（`public/flags/`）が水和の前に読めなかったときの確かめ。いま描いている場所をもう1回読むだけ"],
     ["app/components/home/PlaceTiles.tsx", "c.src",
      "ホームの「場所から探す」の札（2026-12-02 札 journey.photo-ios#796）の写真。台帳 `lib/data/homePlaceTiles.ts` に書いた"
      + "サイトの中の縮小版（`/images/home-places/<県>.jpg`）。**利用者が上げた写真ではない**"],
-    ["app/components/home/SavedSpotsShelf.tsx", "card.src",
-     "ホームの行きたい場所の棚（2026-12-02）の観光スポットの代表写真。スポットの検索の索引（`spotSearchFeed.ts` の `image.src`＝"
-     + "`spotCoverImage` のサイト内のパスかそのサムネ）。**利用者が上げた写真ではない**（撮影地の写真は `Thumb` を通す）"],
     ["app/components/home/HomeHero.tsx", "hero.src",
      "ホームの最初の画面の季節の写真（2026-12-16・デザインの板 頁27）。`homeHero` が台帳の代表写真（`spotCoverImage` の"
      + "サイト内のパス `/images/spots/…`）を選び、ビルド時に props で渡す。利用者が上げた写真ではない"],
-    ["app/components/home/HomeFirstSeats.tsx", "s.src",
-     "ホームの「最初の1枚の席」の写真（2026-12-16・頁27）。上の季節の観光スポットと同じ値（`homeSeasonalSpots`）を"
-     + "`homeFirstSeats` が選んで渡す。利用者の写真がまだ無い観光スポットの代表写真で、利用者が上げた写真ではない"],
-    ["app/components/SpotsEntry.tsx", "s.src",
-     "ホームの「いまの季節の観光スポット」の写真。上と同じ値（`homeSeasonalSpots`）で、"
-     + "ビルド時にサーバーが選んで props で渡す。利用者が上げた写真ではない"],
     ["app/components/SpotHero.tsx", "x.src",
      "観光スポットの頁の上の写真の列（2026-12-02・代表写真と作例）。**利用者が上げた写真ではない**。代表写真は運営が台帳"
      + "（`content/spots.json`）に書いたサイト内のパス（`/spots/x.jpg`）で、"
@@ -176,12 +161,17 @@ const EXEMPT: Array<[string, string, string]> = [
      "今日の一問の写真。公式ガイドの代表写真と同じ値（`spotFeed.ts` の `image.url`＝"
      + "サイトの `/images/spots/<slug>.jpg`）。**利用者が上げた写真ではない**ので"
      + "`publicImageUrl` を通す対象ではない。日ごとのファイル（`quizFeed.ts`）から受け取る"],
+    ["app/trips/TripLightCard.tsx", "spotRowThumbPath(shown.slug)",
+     "旅行プランの光の時刻の札に付ける、観光スポットの小さい写真（サイトの `/images/spots/thumb/…`）。**利用者が上げた写真ではない**"],
+    ["app/trips/tripParts.tsx", "src",
+     "旅行プランの行の写真（`tripItems.ts` の `itemThumb`＝同じ `/images/spots/thumb/…`）。上と同じ値"],
     // (a) 自分の配信ではない
     ["app/components/SpotHero.tsx", "x.srcSet",
      "上と同じ作例の縮小版（`lib/utils/commonsThumb.ts` が Commons の標準の幅の URL を作る）"],
     ["app/components/MiniPlayer.tsx", "artwork", "曲のアートワーク（`safeSongArtworkUrl` を通した別オリジン）"],
     ["app/components/MusicCard.tsx", "artwork", "曲のアートワーク（MiniPlayer と同じ値）"],
     ["app/components/SongArtwork.tsx", "safe", "曲のアートワーク専用の部品（許可リストを通した値）"],
+    ["app/components/ErrorBoundary.tsx", "\"/logo-aperture.png\"", "同梱のロゴ（サイトの中のファイル）"],
     ["app/components/stories/StoriesBar.tsx", "song.previewUrl", "曲の試聴（iTunes の音源）"],
     ["app/user/profile/page.tsx", "song.previewUrl", "曲の試聴（iTunes の音源・プロフィールの一覧）"],
 
@@ -190,7 +180,6 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/Footer.tsx", '"/logo-aperture.png"', "フッターとiOSアプリ案内の固定ロゴ。public/配下のサイト相対パスなので配信ドメインの変換は不要"],
     ["app/components/AppInstallCard.tsx", '"/logo-aperture.png"', "iOSアプリのご案内の札の固定ロゴ（2026-11-06・ホーム・記事・フッターに置く）。同じサイト相対パス"],
     ["app/components/AppTopBanner.tsx", '"/icon-192.png?v=aperture"', "iPhone の Safari 以外の頁の上の帯のアプリのアイコン（2026-11-20・札 #666）。public/配下のサイト相対パス"],
-    ["app/search/SpotSearchResults.tsx", "src", "公式観光スポットの検索用サムネイル。spot-search.jsonのimage.srcはサイト内の固定画像パスで、利用者の投稿画像ではない"],
     ["app/components/AuthPhotoBand.tsx", "AUTH_MARK_SRC", "ログイン・登録の画面の固定ロゴ（余白を切った印 `/logo-aperture-mark.png`・public/配下のサイト相対パス）"],
     ["app/layout.tsx", '"/logo-aperture.png"', "ヘッダーのロゴ（`public/` に置いた固定の絵。相対パスなので既にサイトのドメイン）"],
     ["app/components/ProfileNameMarks.tsx", "proMarkImage(style, size)", "Pro の印（`public/badges/` に置いた固定の SVG。相対パス）"],
@@ -198,7 +187,7 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/ProfileNameMarks.tsx", "src", "名前の横のメダル（`badgeImage`。`public/badges/` に置いた固定の WebP。相対パス）"],
     // メダルの棚と名前の横の設定（2026-10-11）。どれも `badgeImage`（同上）
     ["app/components/MedalShelf.tsx", "src", "メダルの棚の絵（`badgeImage`・同上）"],
-    ["app/user/badges/NameSideSheet.tsx", "chosenSrc", "名前の横の下見のメダル（`badgeImage`・同上）"],
+    ["app/user/badges/NamePreview.tsx", "src", "名前の横の下見のメダル（`badgeImage`・同上）"],
     ["app/user/badges/NameSideSheet.tsx", "src", "持っているメダルの絵（`badgeImage`・同上）"],
     ["app/user/badges/page.tsx", "currentSrc", "いま名前の横に飾っているメダル（`badgeImage`・同上）"],
     ["app/components/NotificationsBell.tsx", "medalSrc", "メダルの通知の絵（`badgeImage`・同上）"],
@@ -209,16 +198,17 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/stories/StoriesBar.tsx", "draft.previewUrl", "下書きの blob: URL（まだ上げていない）"],
     ["app/components/stories/StoriesBar.tsx", "url", "長さを測るための blob: URL"],
     ["app/user/profile/page.tsx", "avatarPreview", "選んだ直後の data: URL"],
-    ["app/user/profile/page.tsx", "coverPreview", "選んだ直後の data: URL"],
+    ["app/user/profile/page.tsx", "coverPreview || currentCoverUrl", "選んだ直後の data: URL か、組み立てるところ（`profileCoverUrl`）で通した値"],
     ["app/user/light/page.tsx", "logo.x1", "Apple Weather の商標。Apple の配る画像をそのまま使う決まり（自分の配信ではない）"],
     ["app/user/light/page.tsx", "`${logo.x1} 1x, ${logo.x2} 2x, ${logo.x3} 3x`", "同上（1x・2x・3x）"],
     ["app/user/upload/page.tsx", "it.preview", "サムネ帯の blob: URL（まだ上げていない・端末の中だけ）"],
+    ["app/feedback/page.tsx", "preview", "意見に添える写真の blob: URL（まだ上げていない・端末の中だけ）"],
     // 切り抜きプレビューは `app/components/CropFramePicker.tsx` へ切り出した
     // （アップロードと編集で共用）。**呼ぶ側で使い分ける**——
     // アップロードは端末の blob: URL をそのまま、編集は保存済みの URL を
     // `publicImageUrl` に通してから渡す
     ["app/components/CropFramePicker.tsx", "src", "切り抜きプレビュー（blob: URL も受け取る部品。通すのは呼ぶ側）"],
-    ["app/users/UserProfileClient.tsx", "qrDataUrl", "QRコードは data: URL"],
+    ["app/users/ProfileQrSheet.tsx", "src", "QRコードは data: URL"],
     ["lib/utils/image.ts", "url", "圧縮の前に読む `URL.createObjectURL(file)`（端末の中だけ）"],
 
     // (c) 同じ部品の中で既に通している（描画で見るテストが対）
@@ -228,7 +218,6 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/UserAvatar.tsx", "url", "組み立てるところで通している"],
     ["app/user/profile/page.tsx", "currentAvatarUrl", "組み立てるところで通している"],
     ["app/components/ProfileCover.tsx", "url", "組み立てるところ（`profileCoverUrl`）で通している"],
-    ["app/user/profile/page.tsx", "currentCoverUrl", "組み立てるところ（`profileCoverUrl`）で通している"],
     ["lib/hooks/useImagePreloader.ts", "url", "`preloadImage` の入口で通している（`useImagePreloader.origin.test.ts` が `Image` に入った値で見る）"],
 ];
 

@@ -122,9 +122,9 @@ describe("観光スポット索引のペイロード", () => {
      *     name + slug だけ  28,294 バイト   → **68,749 バイト（71%）が余分**
      *
      * 画面が読むのは `name`（項目の見出し）と `slug`（保存済みの行きたい
-     * 場所との突き合わせ）の2つだけ。`/trips` の HTML も `no-cache` で配る。
+     * 場所との突き合わせ）と `noThumb`（小さい写真が無い印）だけ。`/trips` の HTML も `no-cache` で配る。
      */
-    it("`/trips` は name と slug だけを渡している", () => {
+    it("`/trips` は name と slug と、小さい写真の有無だけを渡している", () => {
         const tripsSrc = readFileSync(join(process.cwd(), "app", "trips", "page.tsx"), "utf8");
         expect(tripsSrc, "spotRefsById() を使っていない").toContain("spotRefsById()");
         expect(/spots=\{\s*spotLinksById\(\s*\)\s*\}/.test(tripsSrc),
@@ -133,7 +133,7 @@ describe("観光スポット索引のペイロード", () => {
         const refs = spotRefsById();
         const keys = new Set<string>();
         for (const v of Object.values(refs)) for (const k of Object.keys(v)) keys.add(k);
-        expect([...keys].sort(), "name と slug 以外を運んでいる").toEqual(["name", "slug"]);
+        expect([...keys].sort(), "name と slug と noThumb 以外を運んでいる").toEqual(["name", "noThumb", "slug"]);
 
         const full = JSON.stringify(spotLinksById()).length;
         const light = JSON.stringify(refs).length;

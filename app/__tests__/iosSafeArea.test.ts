@@ -41,38 +41,19 @@ describe("上の安全領域（ホーム画面から起動したとき）", () =
             expect(src, f).not.toMatch(/top-\[64px\]/);
             expect(src, f).not.toMatch(/top-\[72px\]/);
             // 上のアプリの帯（`AppTopBanner`・2026-11-20 札 #666）が見えている間は、その高さ（`--app-banner-h`）も足す
-            expect(src, f).toContain("top-[calc(var(--header-h)_+_var(--app-banner-h,0px))]");
+            // お知らせは下から出るシートなので、さらに 8 空ける（2026-12-27）
+            expect(src, f).toMatch(/top-\[calc\(var\(--header-h\)_\+_var\(--app-banner-h,0px\)(_\+_8px)?\)\]/);
         }
         const css = read("app/globals.css");
         expect(css).toMatch(/--header-h:\s*calc\(64px \+ env\(safe-area-inset-top/);
         expect(css).toMatch(/--header-h:\s*calc\(72px \+ env\(safe-area-inset-top/);
     });
 
-    it("写真モーダルが四辺の安全領域の内側に収まる（スマホは黒い内枠、広い画面は外枠で空ける）", () => {
-        const css = read("app/globals.css");
-        const util = css.slice(css.indexOf("@utility pad-safe"), css.indexOf("}", css.indexOf("@utility pad-safe")));
-        for (const side of ["top", "right", "bottom", "left"]) {
-            expect(util).toContain(`padding-${side}: env(safe-area-inset-${side}`);
-        }
+    it("写真モーダルが四辺の安全領域を空ける（上は「閉じる」の帯の地で塗り、下は文章の最後の余白に足す）", () => {
         const src = code("app/components/GalleryModal/index.tsx");
-        // 外枠は押すと閉じる半透明の面。スマホでここを空けると、帯が透けて
-        // 押すと閉じる（レビューで指摘）。スマホは内枠（黒）の側で空ける
-        const overlay = src.slice(src.indexOf('role="dialog"'), src.indexOf(">", src.indexOf("className=", src.indexOf('role="dialog"'))));
-        // `max-sm:pad-safe` も「sm:pad-safe」を含むので、前に文字が付かない形で探す
-        // （含むだけで見ると、出し分けを逆にしても通ってしまう）
-        expect(overlay).toMatch(/(?<![\w:-])sm:pad-safe/);
-        expect(overlay).not.toMatch(/max-sm:pad-safe/);
-        expect(overlay).not.toMatch(/(?<![\w:-])pad-safe/);
-        const inner = src.slice(src.indexOf("max-sm:pad-safe") - 200, src.indexOf("max-sm:pad-safe") + 200);
-        expect(inner).toContain("bg-black");
-    });
-
-    it("キャプションの高さの上限から、上下の安全領域を引いている（引かないと共有の行が切れる）", () => {
-        const src = code("app/components/GalleryModal/ModalCaption.tsx");
-        // 2026-11-15: 上限は CSS の変数（640px 以上だけ `sm:max-h-[var(--gm-cap-max)]` が読む）
-        const line = src.split("\n").find((l) => l.includes('"--gm-cap-max" as string]:')) ?? "";
-        expect(line).toContain("safe-area-inset-top");
-        expect(line).toContain("safe-area-inset-bottom");
+        expect(src).toMatch(/sticky top-0[^"]*bg-black pt-\[env\(safe-area-inset-top,0px\)\]/);
+        expect(src).toContain("max-lg:pl-[env(safe-area-inset-left,0px)] max-lg:pr-[env(safe-area-inset-right,0px)]");
+        expect(src).toContain("pb-[calc(32px+env(safe-area-inset-bottom,0px))]");
     });
 });
 
@@ -91,25 +72,30 @@ describe("横向きの iPhone", () => {
     });
 
     it("横に貼り付く柱は、ヘッダーの高さを直書きしない", () => {
-        const home = ["app/components/home/GuestHome.tsx", "app/components/home/MemberHome.tsx"];
-        for (const f of [...home, "app/components/SpotGuideClient.tsx", "app/user/upload/page.tsx"]) {
+        // 右の柱があるのはログインしている人のホームだけ（ログインしていない人の PC は 2026-12-26 に1列にした）
+        const home = ["app/components/home/MemberHome.tsx"];
+        for (const f of [...home, "app/components/SpotGuideClient.tsx"]) {
             expect(code(f), f).not.toContain("lg:top-[88px]");
         }
         // ホームの柱（2026-12-02 札 journey.photo-ios#796）は切り替えの行をまたがない（行は真ん中の列の中）ので、見出しの下 16 に留まる
-        for (const f of [...home, "app/components/SpotGuideClient.tsx", "app/user/upload/page.tsx"]) {
+        for (const f of home) {
             expect(code(f), f).toContain("lg:top-[calc(var(--header-h)_+_16px)]");
         }
         // 上端を安全領域ぶん下げたら、高さの上限も同じ変数から引く。
         // 88px 前提の上限のままだと、下端がタブバーの裏に潜る（iPad・ホーム画面起動）
-        for (const f of ["app/components/home/GuestHome.tsx", "app/components/home/MemberHome.tsx", "app/components/SpotGuideClient.tsx"]) {
+        for (const f of [...home, "app/components/SpotGuideClient.tsx"]) {
             expect(code(f), f).not.toContain("100vh-168px");
         }
         // 下部タブは実寸の変数（safe-area 込み）で引く。決め打ちの数だと
         // タブの形が変わったときに柱の下端が潜る（カプセル化で 4px 潜った）
-        expect(code("app/components/SpotGuideClient.tsx")).toContain("lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)]");
-        for (const f of ["app/components/home/GuestHome.tsx", "app/components/home/MemberHome.tsx"]) {
+        for (const f of home) {
             expect(code(f), f).toContain("lg:max-h-[calc(100vh_-_var(--header-h)_-_var(--bottom-bar-h,84px)_-_32px)]");
         }
+    });
+
+    // 2026-12-26（板 Spot_detail）: 観光スポットの頁の右の列は貼り付けない（札の中だけが動く形をやめた）。貼り付けるなら上の決まりに戻す
+    it("観光スポットの頁の右の列は貼り付けず、中だけで動かない", () => {
+        expect(code("app/components/SpotGuideClient.tsx")).not.toMatch(/sticky|overflow-y-auto|max-h-\[calc/);
     });
 
     it("ヘッダーの地は本文の左右の余白を打ち消して端まで届く", () => {
@@ -131,20 +117,15 @@ describe("横向きの iPhone", () => {
 
 describe("下の安全領域（ホームへ戻る帯）", () => {
     it("下から出るシートが帯のぶんを下に足す", () => {
-        expect(code("app/components/ReportDialog.tsx")).toMatch(/paddingBottom:\s*"calc\([^"]*safe-area-inset-bottom/);
-        expect(code("app/user/albums/page.tsx")).toMatch(/paddingBottom:\s*"calc\([^"]*safe-area-inset-bottom/);
+        // 通報、確認、フォローの誘いの共通の入れ物（2026-12-26）
+        expect(code("app/components/SheetFrame.tsx")).toMatch(/pb-\[max\(32px,calc\(env\(safe-area-inset-bottom/);
     });
 });
 
 describe("iOS Safari の細部", () => {
-    it("写真モーダルのボタンのぼかしに -webkit- 付きも書く（React はインラインに接頭辞を足さない）", () => {
-        const src = code("app/components/GalleryModal/ModalControls.tsx");
-        expect(src).toMatch(/WebkitBackdropFilter:/);
-    });
-
     it("中でスクロールする面は、端で画面全体を弾ませない", () => {
-        expect(code("app/components/GalleryModal/ModalCaption.tsx")).toContain("overscroll-contain");
-        expect(code("app/components/ReportDialog.tsx")).toContain("overscroll-contain");
+        expect(code("app/components/GalleryModal/index.tsx")).toContain("overflow-y-auto overscroll-contain");
+        expect(code("app/components/SheetFrame.tsx")).toContain("overscroll-contain");
         expect(code("app/components/NotificationsBell.tsx")).toContain("overscroll-contain");
     });
 });
@@ -173,7 +154,7 @@ describe("高さとスクロール", () => {
     it("「コメントを見る」の行き先は、ヘッダーの高さぶん手前で止まる", () => {
         const src = code("app/photo/[id]/PhotoPageClient.tsx");
         // 2026-10-31 束 1 P11: 送る先はタブではなくコメントの節（`commentsRef`）
-        expect(src).toMatch(/ref=\{commentsRef\}[^>]*\s+style=\{\{ scrollMarginTop:\s*"var\(--header-h\)"/);
+        expect(src).toMatch(/ref=\{commentsRef\}[^>]*\s+style=\{\{ scrollMarginTop:\s*"calc\(var\(--header-h\) - 20px\)"/);
     });
 
     it("遷移のスクロールはなめらかにしない（Next 16 は html の data 属性を見て遷移の間だけ切る）", () => {
@@ -185,22 +166,23 @@ describe("高さとスクロール", () => {
     });
 
     it("退会の確認は入り切らないときスクロールできる（横向きで上下が切れていた）", () => {
+        // 入れ物は共通（`SheetFrame`）。説明が送れて、欄とボタンは下に残る
+        expect(code("app/components/SheetFrame.tsx")).toMatch(/max-h-\[90dvh\] overflow-y-auto/);
         const src = code("app/components/DeleteAccountModal.tsx");
-        const outer = src.slice(src.indexOf("ref={dialogRef}"), src.indexOf("role=\"dialog\""));
-        expect(outer).toContain("overflow-y-auto");
-        expect(outer).not.toContain("items-center");
-        expect(src).toContain("my-auto");
+        expect(src).toContain("<SheetFrame");
+        expect(src).toMatch(/className="sticky -bottom-8[^"]*bg-surface-5"/);
     });
 
     /**
-     * 地図の高さ（スマホ）の CSS の式を、画面の大きさを入れて実際に計算して確かめる（2026-12-02・札 journey.photo-ios#798）。
-     * 高さは「画面 − 地図の上端 − 下のタブ − 12」（Apple のロゴと「リーガル」をタブの裏に入れない）で、下限は
-     * 280px と「見えている高さ（画面 − ヘッダー − タブ − 24）」の小さい方
+     * 地図の高さ（スマホ）の CSS の式を、画面の大きさを入れて実際に計算して確かめる（2026-12-02、journey.photo-ios#798）。
+     * 地図は上端から**画面のいちばん下まで**（下のタブの後ろまで敷く・板 Map_main_sp）。Apple のロゴと「リーガル」は、
+     * `bleed` を渡された `PhotoMap` が余白を描き手へ渡してタブの上へ上げる。下限は 280px と
+     * 「見えている高さ（画面 − ヘッダー − タブ − 24）」の小さい方
      */
-    it("地図の下限は、スマホでは見えている高さを超えない", () => {
-        const src = code("app/map/MapPageClient.tsx");
+    it("地図は画面の下端まで敷き、下限はスマホの見えている高さを超えない", () => {
+        const src = code("app/map/mapParts.tsx");
         expect(src).not.toMatch(/(?<![\w:-])min-h-\[320px\]/);
-        const m = /className="h-\[([^\]]+)\] lg:h-/.exec(src);
+        const m = /MAP_HEIGHT =\s*"h-\[([^\]]+)\] lg:h-/.exec(src);
         expect(m, "地図の高さの class が見つからない").not.toBeNull();
         /** class の式を px の数に直して計算する（`var()` は与えた値、`env()` は 0） */
         const heightOf = (vars: { vh: number; header: number; top: number; bar: number }) => {
@@ -208,7 +190,7 @@ describe("高さとスクロール", () => {
                 .replace(/_/g, " ")
                 .replace(/var\(--bottom-bar-h,calc\(max\(22px,env\(safe-area-inset-bottom,0px\)\) \+ 62px\)\)/g, String(vars.bar))
                 .replace(/var\(--header-h\)/g, String(vars.header))
-                .replace(/var\(--map-top,320px\)/g, String(vars.top))
+                .replace(/var\(--map-top,\d+px\)/g, String(vars.top))
                 .replace(/100dvh/g, String(vars.vh))
                 .replace(/(\d+)px/g, "$1")
                 .replace(/\bmax\(/g, "Math.max(").replace(/\bmin\(/g, "Math.min(").replace(/\bcalc\(/g, "(");
@@ -219,11 +201,12 @@ describe("高さとスクロール", () => {
         const landscape = { vh: 390, header: 64, top: 300, bar: 84 };
         expect(heightOf(landscape)).toBeLessThanOrEqual(390 - 64 - 84);
         expect(heightOf(landscape)).toBeGreaterThan(150);
-        // 縦の 390x844（本番の画面写真の形・地図の上端 320）: 地図の下端がタブ（844 − 84 = 760）より上
-        const portrait = { vh: 844, header: 64, top: 320, bar: 84 };
-        expect(320 + heightOf(portrait)).toBeLessThanOrEqual(844 - 84);
-        expect(heightOf(portrait)).toBeGreaterThan(400);
-        // 上端が下がっても（チップ・断りが増えた）、下端はタブより上のまま
-        expect(380 + heightOf({ ...portrait, top: 380 })).toBeLessThanOrEqual(844 - 84);
+        // 縦の 390x844: 上端がどこでも、下端は画面の下とちょうど同じ（頁が無駄に伸びない）
+        const portrait = { vh: 844, header: 64, top: 274, bar: 84 };
+        expect(274 + heightOf(portrait)).toBe(844);
+        expect(354 + heightOf({ ...portrait, top: 354 })).toBe(844);
+        // 下端まで敷くなら、余白を渡していること（渡さないと Apple のロゴがタブの裏に入る）
+        for (const f of ["app/map/MapPageClient.tsx", "app/saved-spots/map/SavedSpotsMapClient.tsx"]) expect(code(f), f).toMatch(/\n\s+bleed\n\s+className=\{MAP_HEIGHT\}/);
+        expect(code("app/components/PhotoMap.tsx")).toContain("setBottomInset");
     });
 });

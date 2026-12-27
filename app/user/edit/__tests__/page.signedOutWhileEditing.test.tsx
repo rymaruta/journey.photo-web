@@ -168,14 +168,13 @@ describe("留めている間に押せるもの", () => {
         await waitFor(() => expect(toasts().length).toBeGreaterThan(0));
 
         mockUserFetch.mockRejectedValue(new Error(AUTH_REQUIRED_MESSAGE));
-        // 画面下の「削除」→ 確認シートの中の「削除」（同じ名前なので
-        // ダイアログの中から取る）
-        fireEvent.click(screen.getByRole("button", { name: "削除" }));
+        // 画面下の「削除」→ 確認シートの中の「削除する」
+        fireEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         const sheet = await screen.findByRole("dialog");
         const confirm = Array.from(sheet.querySelectorAll("button"))
-            .find((b) => b.textContent?.trim() === "削除")!;
+            .find((b) => b.textContent?.trim() === "削除する")!;
         fireEvent.click(confirm);
-        await waitFor(() => expect(toasts()).toContain(AUTH_REQUIRED_MESSAGE));
+        await waitFor(() => expect(mockShowToast.mock.calls.at(-1)?.[5]).toBe(AUTH_REQUIRED_MESSAGE));
         expect(toasts(), "削除だけ塗り潰している").not.toContain("通信に失敗しました");
     });
 

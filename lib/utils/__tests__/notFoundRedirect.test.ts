@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import {
     resolveNotFoundRedirect, notFoundRedirectScript, NOT_FOUND_REDIRECT_ATTR, NOT_FOUND_REDIRECT_CSS,
-    NOT_FOUND_REDIRECT_FALLBACK_MS, SHOW_WHEN_REDIRECTING_ATTR, HIDE_WHEN_REDIRECTING_ATTR,
+    NOT_FOUND_REDIRECT_FALLBACK_MS, NOT_FOUND_SECTION_ATTR, NOT_FOUND_SECTIONS, notFoundSection, SHOW_WHEN_REDIRECTING_ATTR, HIDE_WHEN_REDIRECTING_ATTR,
 } from "../notFoundRedirect";
 
 describe("resolveNotFoundRedirect", () => {
@@ -77,7 +77,10 @@ describe("notFoundRedirectScript", () => {
         return { replaced: replaced as string | null, timers };
     }
 
-    afterEach(() => document.documentElement.removeAttribute(NOT_FOUND_REDIRECT_ATTR));
+    afterEach(() => {
+        document.documentElement.removeAttribute(NOT_FOUND_REDIRECT_ATTR);
+        document.documentElement.removeAttribute(NOT_FOUND_SECTION_ATTR);
+    });
 
     const PATHS = [
         "/photo/abc-123", "/photo/abc.html", "/photo/abc/", "/photo/a%20b", "/photo/a b",
@@ -104,6 +107,22 @@ describe("notFoundRedirectScript", () => {
         expect(timers).toHaveLength(1);
         timers[0]();
         expect(document.documentElement.hasAttribute(NOT_FOUND_REDIRECT_ATTR)).toBe(false);
+    });
+
+    it.each([
+        ["/spots/zzz", "spots"], ["/spots/area/zzz", "spots"], ["/spots/season/x.html", "spots"], ["/food/zzz", "spots"],
+        ["/learn/zzz", "learn"], ["/today/zzz", "today"], ["/photo/a/b", "search"], ["/users/u1", "search"], ["/tag/x", "search"],
+        ["/category/x", "category"], ["/location/x", "location"], ["/camera/x", "camera"],
+        ["/help/zzz", "home"], ["/spotsx/a", "home"], ["/", "home"],
+    ])("%s は %s の 404（スクリプトも関数と同じ印を付ける）", (path, section) => {
+        expect(notFoundSection(path)).toBe(section);
+        run(path);
+        expect(document.documentElement.getAttribute(NOT_FOUND_SECTION_ATTR) ?? "home").toBe(section);
+    });
+
+    it("CSS: どの場所でも、その場所の印を持たない道は隠す（印が無ければホームの道だけ）", () => {
+        expect(NOT_FOUND_REDIRECT_CSS).toContain(`html:not([${NOT_FOUND_SECTION_ATTR}])`);
+        for (const { key } of NOT_FOUND_SECTIONS) expect(NOT_FOUND_REDIRECT_CSS).toContain(`html[${NOT_FOUND_SECTION_ATTR}="${key}"]`);
     });
 
     it("スクリプトは </script> で抜けられない形（< を含む規則も逃がす）", () => {

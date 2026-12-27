@@ -1,30 +1,25 @@
 "use client";
 
+import { toastDeleteFailed } from "../../lib/utils/deleteFailedToast";
 import { usablePhotoRows } from "../../lib/utils/apiRows";
 import { sanitizeProfile } from "../../lib/utils/profileShape";
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
-import Thumb from "../components/Thumb";
-import { PhotoZoomSource } from "../components/PhotoZoom";
 import Link from "next/link";
-import { ChevronLeftIcon, EllipsisHorizontalIcon, GlobeAltIcon, EyeSlashIcon, LinkIcon, PencilSquareIcon, PlusIcon, PhotoIcon as PhotoStackIcon, ChatBubbleOvalLeftIcon, MusicalNoteIcon, ChevronDownIcon, QrCodeIcon, NoSymbolIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { BriefcaseIcon, ChatBubbleOvalLeftIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, GlobeAltIcon, LinkIcon, LockClosedIcon, NoSymbolIcon, PaperAirplaneIcon, PencilSquareIcon, PhotoIcon, PlusIcon, QrCodeIcon, TrophyIcon } from "@heroicons/react/24/outline";
 import { parseMusicEmbed, musicServiceLabel } from "../../lib/utils/music";
 import { swipeDirection, stepInList } from "../../lib/utils/swipe";
 import { nextTabIndex } from "../../lib/utils/tabKeys";
 import { routeCoordinates, connectKm, countriesInOrder, firstYear } from "../../lib/utils/travelRoute";
 import TravelRecord from "./TravelRecord";
-import { TripShelfList, ProfileTripsLine } from "./TripShelf";
+import { TripShelfList, TripsSummaryLine } from "./TripShelf";
 import { profileTripPhotos, shelfTrips } from "../../lib/utils/tripBook";
 import { hapticTap } from "../../lib/utils/haptics";
 import MusicCard from "../components/MusicCard";
 import FollowButton, { FollowAction } from "../components/FollowButton";
-import { HeartIcon, StarIcon, UserGroupIcon, LockClosedIcon } from "@heroicons/react/24/solid";
-import { StarIcon as StarIconOutline } from "@heroicons/react/24/outline";
 import { useLocale } from "../i18n/context";
 import { useToast } from "../../lib/hooks/useToast";
 import type { Photo } from "@/lib/data/photos";
-import { fallbackPhotoTitle } from "@/lib/utils/photoTitle";
-import { photoAltText } from "@/lib/utils/photoAlt";
-import { HIT_44, HIT_44_AREA } from "../components/chipStyles";
+import { HIT_44 } from "../components/chipStyles";
 import { log } from "../../lib/utils/log";
 // **公開ページ**（サイトマップに載る）なので、未ログインの訪問者にも描かれる。
 // 薄い入口から引いて、端末に痕跡が無ければ認証 SDK を読み込まない
@@ -32,17 +27,22 @@ import { getCurrentSession } from "../../lib/auth/session";
 import { noteFollowSevered } from "../../lib/hooks/useFollow";
 import { copyToClipboard, shareToTwitter, shareToLine } from "../../lib/utils/share";
 import { publicFetch, userFetch, userPublicFetch, readApiError, sessionErrorMessage } from "../../lib/utils/api";
-import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
-import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import { ROUTES } from "../../lib/routes";
 import { toastWithStaticPage } from "../../lib/utils/staticPage";
 import UserAvatar from "../components/UserAvatar";
 import { EmptyState, LoadingState } from "../components/StateViews";
-import { SectionTitle } from "../components/SectionHead";
+import OfflineBand from "../components/OfflineBand";
 import ProfileMapTab from "./ProfileMapTab";
-import ProfileCover, { COVER_HEADER_PAD, CoverFrame, coverIsMissing, profileCoverUrl } from "../components/ProfileCover";
+import ProfileQrSheet from "./ProfileQrSheet";
+import { PhotoCard } from "./ProfilePhotoCard";
+import BackRow from "../components/BackRow";
+import MoreMenu, { type MoreMenuItem } from "../components/MoreMenu";
+import ConfirmSheet from "../components/ConfirmSheet";
+import { PAGE_BOX } from "../components/spotListShape";
+import { toastFailed } from "../../lib/utils/failedToast";
+import ProfileCover, { CoverFrame, coverIsMissing, profileCoverUrl } from "../components/ProfileCover";
 import ProfileHandleLine from "../components/ProfileHandleLine";
-import { STAT_NUMBER_PX, STAT_LABEL_PX, STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS } from "../components/statCellStyle";
+import { STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS } from "../components/statCellStyle";
 import PostSheet from "../components/PostSheet";
 import dynamic from "next/dynamic";
 import DeleteConfirmModal from "../components/DeleteConfirmModal";
@@ -51,15 +51,13 @@ import PHOTOS_JSON from "../data/photos.json";
 import VerifiedBadge from "../components/VerifiedBadge";
 import EarlyMemberMark from "../components/EarlyMemberMark";
 import { ProMark, NameBadge, MedalsButton } from "../components/ProfileNameMarks";
-import type { BadgeKey, BadgeMap, ProMarkStyle } from "../../lib/data/badges";
-import { readAudience } from "../../lib/utils/audience";
+import { ownedBadges, type BadgeKey, type BadgeMap, type ProMarkStyle } from "../../lib/data/badges";
 import { TAB_ON, TAB_OFF, TAB_BASE } from "../components/tabStyles";
 import { useSignedImageRefetch } from "../../lib/hooks/useSignedImageRefetch";
 import { useReturnState } from "../../lib/hooks/useReturnState";
 import ProfileColorRing from "../components/ProfileColorRing";
-import { GLASS_BTN, GLASS_ICON_STYLE } from "../components/buttonStyles";
+import { INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../components/buttonStyles";
 import { UGC_LINK_REL } from "@/lib/utils/linkRel";
-import SpacedParts from "@/app/components/SpacedParts";
 
 type SongEntry = {
     title: string;
@@ -134,281 +132,18 @@ const SavedSpotsPanel = dynamic(() => import("../saved-spots/SavedSpotsClient"),
 const SavedPhotosPanel = dynamic(() => import("../saves/SavedPhotosContent"), { ssr: false });
 
 type TabKey = "posts" | "map" | "trips" | "wishlist" | "favorites";
-/** iOS ProfileTab.tabs(isMe:) と同じタブ順。保存系は本人にだけ表示する。 */
+/** 本人は iOS の ProfileTab と同じ順。人の頁は「旅」も持つ（2026-12-27 owner）。保存系は本人にだけ出す */
 const OWNER_TABS: TabKey[] = ["posts", "trips", "wishlist", "favorites"];
-const VISITOR_TABS: TabKey[] = ["posts", "map"];
+const VISITOR_TABS: TabKey[] = ["posts", "map", "trips"];
 const ALL_TABS: readonly TabKey[] = ["posts", "map", "trips", "wishlist", "favorites"];
 /** 開いている札の控えの鍵（同じタブの中だけ・`useReturnState`） */
 const PROFILE_TAB_KEY = "profile:tab";
 
+/** 最初の行のぶんだけ先に読む（3列） */
 const PROFILE_PRIORITY_THUMBS = 3;
+/** ストーリーとハイライトの見出し。スマホは丸の並びだけで分かるので読み上げだけ、PC は眉で見せる */
+const RINGS_HEADING = "sr-only lg:not-sr-only lg:mb-3 lg:eyebrow lg:eyebrow-line lg:text-accent";
 
-/**
- * 写真タイルの読み上げ用の名前。**純関数**（画面を建てずに固定できる）。
- *
- * 🔴 **`alt` 任せにしない。** タイルの中身は `Thumb` だけなので、
- * サムネの読み込みが落ちると `<img>` ごと絵の受け皿に差し替わり、
- * **リンクの名前が消える**（実測で30本とも）。題を持たない写真でも同じ
- * （`alt=""` は「装飾画像」の意味）。
- *
- * **いいねの数も名前に入れる。** ホバーの帯は `aria-hidden` にしたので、
- * ここに入れないと読み上げから消える（`aria-label` は中身を上書きする）。
- */
-export function photoCardLabel(title: string, likeCount: number, locale: string): string {
-    const en = locale === "en";
-    const base = title ? (en ? `Open ${title}` : `${title} を開く`) : (en ? "Open photo" : "写真を開く");
-    if (!(likeCount > 0)) return base;
-    return en ? `${base} (${likeCount} likes)` : `${base}（いいね ${likeCount}）`;
-}
-
-/** テストから直に描く（`__tests__/photoCardTitle.test.tsx`） */
-export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = false, onTogglePin, coverSelected = false, onSetCover, priority = false, onDelete }: {
-    photo: Photo;
-    locale: string;
-    isOwner: boolean;
-    onTogglePublish?: (id: string, published: boolean) => void;
-    pinned?: boolean;
-    onTogglePin?: (id: string, pin: boolean) => void;
-    coverSelected?: boolean;
-    onSetCover?: (id: string) => void;
-    priority?: boolean;
-    /**
-     * **消す本人にだけ渡す。** 一覧から消せなかったので、写真を1枚ずつ
-     * 開いて `/user/edit` まで行く必要があった（サーバーの
-     * `DELETE /photos/{id}` も確認シートも前からある）。
-     * 取り消せない操作なので、**押しても消えない**——共有の
-     * `DeleteConfirmModal` を必ず挟む。
-     */
-    onDelete?: (photo: Photo) => void;
-}) {
-    // 旧い「無題」は題として扱わない（空なら `photoCardLabel` が「写真を開く」に落とす）
-    // 2026-12-21 判断: alt と名前は写真の頁と同じ `photoAltText`（題（撮影地）→ 撮影地 → 「写真」）。題の無い写真でも
-    // 撮影地があれば名前に出す。何も無いときの決まり文句（「写真」）だけは名前に入れず「写真を開く」に任せる
-    const loc = locale === "en" ? "en" : "ja";
-    const altText = photoAltText(photo, loc);
-    const title = altText === fallbackPhotoTitle(undefined, loc) ? "" : altText;
-    const isHidden = photo.published === false;
-    // **公開範囲を絞った写真の印**（持ち主の一覧にだけ来る）。絞った写真はウェブサイトに
-    // 載らないので、印が無いと「なぜトップに無いのか」が分からない
-    const audience = readAudience((photo as { audience?: unknown }).audience);
-    const audienceLabel = audience === "followers"
-        ? (locale === "en" ? "Followers" : "フォロワーのみ")
-        : audience === "closeFriends"
-            ? (locale === "en" ? "Close friends" : "親しい友達")
-            : null;
-
-    const likeCount = typeof photo.likes === "number" && photo.likes > 0 ? photo.likes : 0;
-    // 複数枚の印。**壊れた要素は数えない**（「1/3」と出して開くと2枚、を作らない）
-    const extraCount = Array.isArray(photo.extraImages)
-        ? photo.extraImages.filter((i) => typeof i?.src === "string" && !!i.src).length
-        : 0;
-
-    return (
-        <div className="relative overflow-hidden group" style={{ paddingTop: "125%" }}>
-            {/* **先読みしない。** 一覧で何本も出るリンクなので、画面に入るたびに
-                行き先の RSC の控え（`no-cache` 配信）を落とし直す。理由と実測は
-                `app/components/GalleryGrid.tsx` のカードのコメントに書いた */}
-            <Link
-                href={ROUTES.PHOTO(photo.id)}
-                prefetch={false}
-                /**
-                 * 🔴 **名前を `alt` 任せにしない。**
-                 *
-                 * このタイルの中身は `Thumb` だけで、`alt` は題。だから
-                 * **サムネの読み込みが落ちた瞬間にリンクの名前が消える**
-                 * ——`Thumb` は失敗すると `<img>` ごと絵の受け皿に差し替える
-                 * ので、残るのは `aria-hidden` の svg だけ。実測（Chromium・
-                 * 画像を落とせない状態）で、このページの**30本すべてが
-                 * 名前の無いリンク**になった。題を持たない写真でも同じ
-                 * （`alt=""` ＝装飾画像の意味になる）。
-                 *
-                 * `GalleryGrid` は同じ状況でも名前が残る（あちらは
-                 * `aria-label` を持っている）。揃える。
-                 */
-                aria-label={`${photoCardLabel(title, likeCount, locale)}${audienceLabel ? (locale === "en" ? ` (${audienceLabel})` : `（${audienceLabel}）`) : ""}`}
-                className={`absolute inset-0 overflow-hidden bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${isHidden ? "opacity-40" : ""}`}
-                style={photo.dominantColor ? { backgroundColor: photo.dominantColor } : undefined}
-            >
-                {/* Thumb が AVIF/256・blur-up・エラー表示まで内包する。押すと、この場所から写真が広がって開く */}
-                <PhotoZoomSource photoId={photo.id}>
-                    <Thumb
-                        photo={photo}
-                        alt={altText}
-                        sizes="(max-width:640px) 33vw, (max-width:1024px) 33vw, 340px"
-                        priority={priority}
-                        className="transition-transform duration-300 group-hover:scale-[1.04]"
-                    />
-                </PhotoZoomSource>
-                {/* 複数枚の印（モック）。**壊れた要素は数えない**
-                    （「1/3」と出して開くと2枚、を作らない） */}
-                {extraCount > 0 && (
-                    <span className="absolute top-1 right-1 rounded-full bg-black/60 backdrop-blur-sm text-white pointer-events-none"
-                          style={{ fontSize: "12px", lineHeight: "14px", padding: "2px 6px" }}
-                          aria-hidden="true">
-                        1/{extraCount + 1}
-                    </span>
-                )}
-                {/* **絵だけの小さな丸で、削除ボタンの上に積む。** 四隅は持ち主のボタン
-                    （左下の削除・右下の編集・左上のピン・右上の枚数と公開の切り替え）で
-                    埋まっていて、文字つきの印は削除ボタンの下に隠れていた。
-                    **星は使わない**——ピン留めしていないときのピンボタンが「暗い丸に輪郭の星」で、
-                    同じ見た目になり、押せるボタンと押せない印が見分けられなかった。
-                    親しい友達は鍵（選んだ人だけに限る）、フォロワーのみは人。意味は名前が伝える。
-                    高さはタイルの縦の中央（幅 320px の端末で上のピンボタンと重なっていた） */}
-                {audienceLabel && (
-                    <span className="absolute left-1.5 inline-flex items-center justify-center rounded-full bg-black/60 backdrop-blur-sm text-white pointer-events-none"
-                          style={{ top: "50%", marginTop: -11, width: 22, height: 22 }}
-                          title={audienceLabel}
-                          aria-hidden="true">
-                        {audience === "closeFriends"
-                            ? <LockClosedIcon className="w-3.5 h-3.5" />
-                            : <UserGroupIcon className="w-3.5 h-3.5" />}
-                    </span>
-                )}
-                {/* ホバー: いいね数オーバーレイ。
-                    **読み上げからは外す**（`aria-hidden`）——この数は上の
-                    `aria-label` に入れてあるので、外さないと二重に読まれる。
-                    そもそもホバーでしか見えない飾りで、すぐ上の「1/N」の印も
-                    同じ理由で外してある */}
-                {likeCount > 0 && (
-                    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <HeartIcon className="w-5 h-5 text-white" />
-                        <span className="text-white font-semibold text-sm tabular-nums">{likeCount}</span>
-                    </div>
-                )}
-            </Link>
-
-            {/* 2026-12-21 判断: 四隅の持ち主の道具（ピン、公開、カバーか編集、削除）は、見た目の丸（約28px）のまま
-                押せる所だけ 44（`HIT_44_AREA`。もう absolute で置いてあるので relative は足さない）。タイルの端では少し切れる */}
-            {/* ピン留め: オーナーはトグル、訪問者にはバッジ */}
-            {isOwner && onTogglePin ? (
-                <button
-                    onClick={(e) => { e.preventDefault(); onTogglePin(photo.id, !pinned); }}
-                    className={`absolute top-1.5 left-1.5 p-1.5 rounded-full transition-colors z-10 ${HIT_44_AREA} ${
-                        pinned
-                            ? "bg-primary text-ink"
-                            : OWNER_CHIP_IDLE
-                    }`}
-                    title={pinned ? (locale === "en" ? "Unpin" : "ピン留め解除") : (locale === "en" ? "Pin to top" : "先頭にピン留め")}
-                    // `title` はタッチでは読めない（ツールチップが出ない）
-                    aria-label={pinned ? (locale === "en" ? "Unpin" : "ピン留め解除") : (locale === "en" ? "Pin to top" : "先頭にピン留め")}
-                >
-                    {pinned ? <StarIcon className="w-4 h-4" /> : <StarIconOutline className="w-4 h-4" />}
-                </button>
-            ) : pinned ? (
-                <span className="absolute top-1.5 left-1.5 p-1 rounded-full bg-black/50 text-white z-10 pointer-events-none">
-                    <StarIcon className="w-3.5 h-3.5" />
-                </span>
-            ) : null}
-
-            {/* 自分のプロフィール: 公開/非公開トグル */}
-            {isOwner && (
-                <button
-                    // **`isHidden` をそのまま渡す**（`publish` の意味で）。
-                    // `!isHidden` だと「いまの状態を送り直す」ことになり、
-                    // 公開中の写真の「非公開にする」で `published: true` が飛んで
-                    // 何も変わらないまま「公開しました」と出ていた（実測）
-                    onClick={(e) => { e.preventDefault(); onTogglePublish?.(photo.id, isHidden); }}
-                    className={`absolute top-1.5 right-1.5 p-1.5 rounded-full transition-colors z-10 ${HIT_44_AREA} ${
-                        isHidden
-                            ? "bg-black/80 text-white/80 hover:bg-black"
-                            : OWNER_CHIP_IDLE
-                    }`}
-                    title={isHidden ? (locale === "en" ? "Show" : "公開する") : (locale === "en" ? "Hide" : "非公開にする")}
-                    aria-label={isHidden ? (locale === "en" ? "Show" : "公開する") : (locale === "en" ? "Hide" : "非公開にする")}
-                >
-                    <EyeSlashIcon className="w-4 h-4" />
-                </button>
-            )}
-
-            {/* 旅アルバムのカバー選択（オーナーのみ・右下） */}
-            {isOwner && onSetCover && (
-                <button
-                    onClick={(e) => { e.preventDefault(); onSetCover(photo.id); }}
-                    className={`absolute bottom-1.5 right-1.5 p-1.5 rounded-full transition-colors z-10 ${HIT_44_AREA} ${
-                        coverSelected
-                            ? "bg-primary text-ink"
-                            : OWNER_CHIP_IDLE
-                    }`}
-                    aria-label={coverSelected
-                        ? (locale === "en" ? "Cover (tap to reset)" : "カバー中（タップで自動に戻す）")
-                        : (locale === "en" ? "Use as cover" : "この写真をカバーにする")}
-                    title={coverSelected
-                        ? (locale === "en" ? "Cover (tap to reset)" : "カバー中（タップで自動に戻す）")
-                        : (locale === "en" ? "Use as cover" : "この写真をカバーにする")}
-                >
-                    <PhotoStackIcon className="w-4 h-4" />
-                </button>
-            )}
-
-            {/* 編集（オーナーのみ・右下）。
-                **削除だけ足して編集を置いてきていた。** 一覧から消せるようにした
-                ときの理由（「写真を1枚ずつ開いて `/user/edit` まで行く必要が
-                あった」）は編集にそのまま当てはまるのに、導線は削除にしか
-                無かった——台帳がいちばん多く記録している「入口が2つあるのに
-                片方だけ」の型。
-
-                **`isOwner` だけで出す**（呼び出し側の旗を増やさない）。投稿と
-                年表の2つのグリッドがどちらも `isOwner` を渡すので、片方だけに
-                付く形にそもそもならない。
-
-                カバー選択中（`onSetCover`）は右下が埋まっているので出さない。
-                置き場所を削除の隣にしないのは、**取り消せない操作の隣に
-                取り消せる操作を並べない**ため（誤タップの行き先が変わる）。 */}
-            {isOwner && !onSetCover && (
-                <Link
-                    href={ROUTES.EDIT(photo.id)}
-                    // 一覧で何本も出るリンク。行き先の控えを落とし直さない
-                    // （カードのリンクと同じ理由）
-                    prefetch={false}
-                    className={`absolute bottom-1.5 right-1.5 p-1.5 rounded-full transition-colors z-10 ${HIT_44_AREA} ${OWNER_CHIP_IDLE}`}
-                    aria-label={locale === "en" ? "Edit this photo" : "この写真を編集"}
-                    title={locale === "en" ? "Edit this photo" : "この写真を編集"}
-                >
-                    <PencilSquareIcon className="w-4 h-4" />
-                </Link>
-            )}
-
-            {/* 削除（オーナーのみ・左下）。**押しただけでは消えない**——確認シートを挟む */}
-            {isOwner && onDelete && (
-                <button
-                    onClick={(e) => { e.preventDefault(); onDelete(photo); }}
-                    className={`absolute bottom-1.5 left-1.5 p-1.5 rounded-full transition-colors z-10 hover:text-danger ${HIT_44_AREA} ${OWNER_CHIP_IDLE}`}
-                    aria-label={locale === "en" ? "Delete this photo" : "この写真を削除"}
-                    title={locale === "en" ? "Delete this photo" : "この写真を削除"}
-                >
-                    <TrashIcon className="w-4 h-4" />
-                </button>
-            )}
-
-            {/* 非公開バッジ。削除ボタンが出るときは重ならないよう右へ寄せる */}
-            {isOwner && isHidden && (
-                <div className={`absolute bottom-1.5 ${onDelete ? "left-10" : "left-1.5"} px-1.5 py-0.5 bg-black/80 rounded text-xs text-white/70 pointer-events-none`}>
-                    {locale === "en" ? "Hidden" : "非公開"}
-                </div>
-            )}
-        </div>
-    );
-}
-
-/**
- * オーナー専用の小さなボタン（ピン留め・非公開・カバー）の未選択時の見た目。
- *
- * **`hover:` だけだとタッチ端末では永久に透明。** Tailwind の `hover:` は
- * `@media (hover: hover)` 付きで出力されるので、スマホではタップしても
- * 現れない——**見えないボタンが写真の上（`z-10`）に乗っている**状態で、
- * セルの隅を触ると気づかないまま非公開になる／ピンが外れる。
- * ポインタで指せる端末では今までどおり hover で出し、そうでない端末
- * （＝タッチ）では最初から薄く見せる。
- */
-const OWNER_CHIP_IDLE =
-    "bg-black/0 text-white/0 hover:bg-black/60 hover:text-white/80"
-    + " [@media(hover:none)]:bg-black/45 [@media(hover:none)]:text-white/70";
-
-// 旅アルバムのカード。カバー写真 + タイトル + 期間/枚数/距離。タップで写真を展開。
-// オーナーは展開時に旅の名前を編集できる（カスタム名はプロフィールに保存され全員に見える）。
-// /users/<id>（静的生成・OGP付き）と /users?id=<id>（新規ユーザー向けフォールバック）の
-// 両方から使われる。
 /**
  * @param initialBio ビルド時に分かっている自己紹介（`/users/<id>` の静的生成だけが渡す）。
  *   **JS が走る前の本文に出すため**——実測でこのページの静的本文は**131文字**
@@ -732,11 +467,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const tabOrder = isOwner ? OWNER_TABS : VISITOR_TABS;
     const tabOrderRef = useRef(tabOrder);
     tabOrderRef.current = tabOrder;
-    // 札に無い `trips`（人のページの「すべての旅」）を開いている間は、先頭の札を Tab の止まり先にする
+    // 札に無い中身を開いている間（本人と分かる前にマップを開いた、など）は、先頭の札を Tab の止まり先にする
     const focusTab = tabOrder.includes(tab) ? tab : tabOrder[0];
-    const [shareOpen, setShareOpen] = useState(false);
-    // カバー写真が出せたか（出せたときだけ見出しを帯の下端へ重ねる・`ProfileCover`）
-    const [hasCover, setHasCover] = useState(false);
     // カバーが**無いと確かめられたか**（読み込み中・分からないときは false）。本人にだけ額縁を出す（#304・板 52）。
     // 2026-10-18 見直し: 絵を読めなかっただけ（圏外など）では出さない——HEAD が 404 を返したときだけ（`coverIsMissing`）
     const [coverMissing, setCoverMissing] = useState(false);
@@ -759,12 +491,12 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // 開いたときの一覧が、この画面で押した解除よりあとから着地して
     // 「ブロック中」に戻さないための番号
     const blockLookup = useRef(0);
+    /** ブロックを確かめる窓（お互いのフォローが外れて戻らないので、押す前に言う） */
+    const [blockAsk, setBlockAsk] = useState(false);
     // プロフィールQRコード（対面共有用）
     const [qrOpen, setQrOpen] = useState(false);
-
-    // 共有メニューも同じ。閉じる手段が `fixed inset-0` の**マウス専用
-    // オーバーレイ**しか無く、QR だけ直して隣を直していなかった。
-    useEscapeKey(shareOpen, () => setShareOpen(false));
+    /** 「…」のボタン。メニュー、確かめる窓、QR を閉じたら、ここへフォーカスを戻す */
+    const moreBtnRef = useRef<HTMLButtonElement | null>(null);
 
     /**
      * この人からの反応を受け取らない。
@@ -804,6 +536,12 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         blockLookup.current += 1;
         setBlocking(true);
         const next = !blocked;
+        const failed = (why: string) => {
+            if (why) showToast(why, "error");
+            else toastFailed(showToast, next
+                ? { ja: "ブロックできませんでした", en: "Couldn't block" }
+                : { ja: "ブロックを解除できませんでした", en: "Couldn't unblock" }, locale);
+        };
         try {
             const res = await userFetch(`/users/${encodeURIComponent(userId)}/block`, {
                 method: next ? "POST" : "DELETE",
@@ -829,47 +567,24 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 // 解除（`next === false`）では撃たない。ブロックを外しても
                 // フォローは戻らないので、直すものが無い。
                 if (next) noteFollowSevered(userId);
-                // **状態を断定しない。** `blocked` はこの画面で押した結果しか
-                // 持たない（開き直すと戻る）ので、既にブロック済みの相手に
-                // 押しても `blockUser` は冪等に 200 を返す。「ブロック
-                // しました」「外れました」と言い切ると、何も変わっていない
-                // のに変わったように読める（2回目は外れていない）
+                const en = locale === "en";
+                const who = displayName ? (en ? displayName : `${displayName}さん`) : (en ? "this user" : "この人");
+                // 解除の場所（設定）まで言う。ここでしかブロックしない人は、戻せる所をほかで知れない
                 showToast(next
-                    ? (locale === "en"
-                        ? "This user is blocked. They can't reply, comment, or follow you, and follows in both directions are removed. You can unblock from Settings."
-                        // **解除の場所まで言う。** 言っているのは
-                        // `StoryViewer` の注意書きだけで、**プロフィールから
-                        // ブロックした人はどこで戻せるか受け取っていなかった**
-                        // ——コミットに「他の2か所は場所まで言っている」と
-                        // 書いたが、1か所だけだった（レビューの指摘）
-                        // 行き先は**設定**（2026-09-21 に移設）
-                        : "この人をブロック中です。返信、コメント、フォローができなくなり、お互いのフォローは外れます。解除は設定の「ブロックした人」からできます。")
-                    : (locale === "en" ? "Unblocked." : "ブロックを解除しました。"), "success");
+                    ? (en ? `You blocked ${who}. You can unblock them from “Blocked users” in Settings.`
+                        : `${who}をブロックしました。解除は、設定の「ブロックした人」からできます。`)
+                    : (en ? "Unblocked" : "ブロックを解除しました"), "success", next ? 6000 : 3000);
             } else {
-                showToast(await readApiError(res, locale === "en" ? "Couldn't do that." : "できませんでした"), "error");
+                failed(await readApiError(res, ""));
             }
         } catch {
-            showToast(locale === "en" ? "Couldn't do that." : "できませんでした", "error");
+            failed("");
         } finally {
             setBlocking(false);
+            setBlockAsk(false);
         }
-    }, [userId, blocked, blocking, locale, showToast]);
+    }, [userId, blocked, blocking, displayName, locale, showToast]);
 
-    // Escape で閉じる。共有メニューから開くので、押した瞬間にその
-    // ボタン自体がアンマウントされ、フォーカスは body に落ちる。
-    // 閉じる手段が「ページ最後尾の閉じるボタンまで Tab で辿る」しか
-    // 無かった（aria-modal と言いながら背後が全部たどれる）。
-    useEscapeKey(qrOpen, () => setQrOpen(false));
-    // 共有メニューから開くので、押した瞬間に起動元がアンマウントされて
-    // フォーカスが body に落ちる。中へ入れて、閉じたら戻す
-    const qrRef = useRef<HTMLDivElement | null>(null);
-    // **戻り先を明示する。** 上のコメントのとおり、開く時点で起動元
-    // （メニュー項目）は既に消えていて `activeElement` は body。
-    // 渡さないと閉じたあと body に落ちたまま＝次の Tab がページ先頭から。
-    // 問題は書いてあったのに、渡すのを忘れていた。
-    const shareBtnRef = useRef<HTMLButtonElement | null>(null);
-    useFocusTrap(qrOpen, qrRef, shareBtnRef);
-    const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
     const [mvOpen, setMvOpen] = useState(false);
 
 
@@ -898,6 +613,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
     const swallowClickRef = useRef(false);
     const onTabPointerDown = useCallback((e: React.PointerEvent) => {
+        // 写真の「…」のシートは body の直下に出るが、出来事は React の親へ伝わる。ここの外の指は数えない
+        if (!e.currentTarget.contains(e.target as Node)) { swipeStartRef.current = null; return; }
         // **地図（マップの札）の中で始まる操作は拾わない**——地図を横に動かすたびに札が替わる
         if ((e.target as Element | null)?.closest?.(".photo-map-shell")) { swipeStartRef.current = null; return; }
         swipeStartRef.current = { x: e.clientX, y: e.clientY };
@@ -1064,6 +781,15 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const shownUsername = userProfile ? userProfile.username : initialUsername;
 
     const pinnedPhotoIds = useMemo(() => userProfile?.pinnedPhotoIds ?? [], [userProfile?.pinnedPhotoIds]);
+    /** 左の列（PC で残る）の高さ。画面より高いときは、下の端まで見えてから止まるように `top` を引く */
+    const asideRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        const el = asideRef.current;
+        if (!el || typeof ResizeObserver === "undefined") return;
+        const ro = new ResizeObserver(() => el.style.setProperty("--aside-h", `${el.offsetHeight}px`));
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
     const togglePin = useCallback(async (photoId: string, pin: boolean) => {
         const cur = userProfile?.pinnedPhotoIds ?? [];
         // **上限の判定はサーバーに任せる。** ここで `cur.length >= 3` を
@@ -1075,8 +801,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         await saveProfilePatch(
             { pinnedPhotoIds: next },
             pin
-                ? (locale === "en" ? "Pinned to top ⭐" : "先頭にピン留めしました ⭐")
-                : (locale === "en" ? "Unpinned" : "ピン留めを解除しました"),
+                ? (locale === "en" ? "Pinned to top" : "先頭に固定しました")
+                : (locale === "en" ? "Unpinned" : "固定をやめました"),
             // **配列ではなく増減を送る。** この画面はプロフィールを開いた
             // ときに1回読むだけなので、PC のタブを開いたままスマホで
             // ピン留めすると、次に PC でピン留めしたときスマホの分が
@@ -1086,14 +812,12 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         );
     }, [userProfile?.pinnedPhotoIds, saveProfilePatch, locale]);
 
-    // 投稿タブの表示順: ピン留めが先頭
-    const orderedPhotos = useMemo(() => {
-        if (pinnedPhotoIds.length === 0) return visiblePhotos;
+    // 投稿タブの並び: 固定した写真が先頭、あとは新しい順
+    const [pinnedPhotos, restPhotos] = useMemo(() => {
         const pinned = pinnedPhotoIds
             .map((id) => visiblePhotos.find((p) => p.id === id))
             .filter((p): p is Photo => !!p);
-        const rest = visiblePhotos.filter((p) => !pinnedPhotoIds.includes(p.id));
-        return [...pinned, ...rest];
+        return [pinned, pinned.length > 0 ? visiblePhotos.filter((p) => !pinnedPhotoIds.includes(p.id)) : visiblePhotos];
     }, [visiblePhotos, pinnedPhotoIds]);
 
     // 旅の記録（案 H1「星図」）: 旅した距離、その線、訪れた国と地域。
@@ -1104,9 +828,10 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // タイムゾーンで変わりえた。**日時を読めない写真は入れない**（つなぐ順が決まらない
     // 写真を、いちばん古い場所として数えると1脚ぶん距離が増える）。
     //
-    // **人のページにも出す**（2026-10-21・iOS の `ProfileTravelRecord`・owner「他人のプロフィールでも
-    // 旅の記録を」）。人のページは**その人の公開写真だけ**から作り（`profileTripPhotos`）、
-    // **ブロックの関係なら何も作らない**。本人は今までどおり自分の写真すべて。
+    // **置き場所はタブ「旅」の中**（2026-12-27 owner）。頭の下には1行だけ残し、押すとタブが開く。
+    // 人のページにも出す（2026-10-21 owner）のは変わらず、頭に中身ごと出す形だけをやめた。
+    // 人のページは**その人の公開写真だけ**から作り（`profileTripPhotos`）、**ブロックの関係なら
+    // 何も作らない**。本人は自分の写真すべて。
     const tripPhotos = useMemo(
         () => profileTripPhotos(publishedPhotos, !isOwner && blocked),
         [publishedPhotos, isOwner, blocked],
@@ -1127,12 +852,21 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // 一冊のページ（`/users/trip`）は誰が開いても公開写真から作るので、本人の棚にだけ
     // 非公開の一冊が並ぶと、押した先で「見つかりません」になる
     const trips = useMemo(() => shelfTrips(tripPhotos), [tripPhotos]);
+    const tabBarRef = useRef<HTMLDivElement | null>(null);
+    /** 頭の下の1行から旅のタブを開く。押した行は離れた所にあるので、タブへフォーカスを移し、見えにくければ上へ送る */
     const showTrips = useCallback(() => {
         setTab("trips");
-        // 人のページには旅の札が無いので、開いた棚そのものへ送る（描いたあと）
-        requestAnimationFrame(() => document.querySelector("[data-testid=profile-trips-panel]")?.scrollIntoView?.({ block: "nearest" }));
+        requestAnimationFrame(() => {
+            document.getElementById("profile-tab-trips")?.focus({ preventScroll: true });
+            const bar = tabBarRef.current;
+            const box = bar?.getBoundingClientRect();
+            // 72 は上の帯の高さ。画面の下の方にあるときも、開いた中身が見えないので送る
+            if (!box || (box.top >= 72 && box.top <= window.innerHeight * 0.6)) return;
+            // `auto` だと `html` の `scroll-behavior: smooth` に従うので、動きを減らす人には `instant` で言い切る
+            const still = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+            bar?.scrollIntoView?.({ block: "start", behavior: still ? "instant" : "smooth" });
+        });
     }, []);
-
 
     // テーマソング: 保存された URL を埋め込みプレイヤーに変換（好きな部分の開始・終了つき）
     const songEmbed = useMemo(
@@ -1168,7 +902,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 // 押し直せば続きから消えるので、そう読める文言のまま出す
                 // （`/user/edit` の削除と同じ扱い）。シートは開いたままにして、
                 // その場でもう一度押せるようにする
-                showToast(await readApiError(res, locale === "en" ? "Failed to delete" : "削除に失敗しました"), "error");
+                toastDeleteFailed(showToast, locale === "en", await readApiError(res, ""));
                 return;
             }
             setPhotos((prev) => prev.filter((p) => p.id !== target.id));
@@ -1184,8 +918,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 locale === "en" ? "Photo deleted" : "写真を削除しました",
                 await res.json().catch(() => null), locale !== "en");
         } catch (e) {
-            showToast(sessionErrorMessage(e)
-                ?? (locale === "en" ? "Failed to delete" : "削除に失敗しました"), "error");
+            toastDeleteFailed(showToast, locale === "en", sessionErrorMessage(e));
         } finally {
             // **必ず下ろす。** 立ったまま残ると、その写真だけ二度と消せなくなる
             setDeletingPhoto(false);
@@ -1228,716 +961,520 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         // copyToClipboard は投げずに真偽値を返す（他の画面は移行済みで、
         // ここだけ try/catch が残っていた）。catch は死んでいたので、
         // クリップボードに書けない環境でも「コピーしました」と出ていた。
-        const copied = await copyToClipboard(shareUrl);
-        showToast(
-            copied
-                ? (locale === "en" ? "Link copied!" : "リンクをコピーしました")
-                : (locale === "en" ? "Failed to copy" : "コピーに失敗しました"),
-            copied ? "success" : "error",
-        );
+        if (await copyToClipboard(shareUrl)) showToast(locale === "en" ? "Link copied" : "リンクをコピーしました", "success");
+        else toastFailed(showToast, { ja: "リンクをコピーできませんでした", en: "Couldn't copy the link" }, locale);
     }, [locale, showToast, shareUrl]);
 
-    return (
-        // 2026-10-31 束 1 U1: スマホではサイトの見出しを外し、カバーを画面の上端から（iOS の人のページ・`globals.css`）
-        <main className="min-h-screen text-white bg-bg" data-chromeless-phone="">
-            {loadError && (
-                // 取得の失敗を無言にしない。プロフィールが「未設定の人」に、
-                // オーナーの一覧が「非公開が消えた」ように見える（SW-b9）
-                // スマホは見出しを外したので、ホーム画面から起動したとき時計の帯のぶん下げる（束 1 の確かめの直し）
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-[calc(12px+env(safe-area-inset-top,0px))] lg:pt-3" data-testid="profile-load-error">
-                    <p className="text-xs text-danger bg-danger/10 ring-1 ring-danger/20 rounded-lg px-3 py-2">
-                        {loadError === "ownPhotos"
-                            ? (locale === "en"
-                                ? "Couldn't load your photo list. Drafts and private photos are not shown. "
-                                : "自分の写真一覧を読み込めませんでした。下書きと非公開の写真は表示されていません。")
-                            : loadError === "photos"
-                                ? (locale === "en"
-                                    ? "Couldn't load the latest photos. "
-                                    : "最新の写真を読み込めませんでした。")
-                                : (locale === "en"
-                                    ? "Couldn't load this profile. "
-                                    : "プロフィールを読み込めませんでした。")}
-                        {/* 2026-12-21 判断: 「もう一度」にそろえる。文の中の下線のボタンは、行の高さを変えずに押せる所だけ 44 */}
-                        <button
-                            onClick={() => setReloadKey((k) => k + 1)}
-                            className={`underline text-white hover:text-white/80 ml-1 ${HIT_44}`}
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            {locale === "en" ? "Try again" : "もう一度"}
-                        </button>
-                    </p>
+    const en = locale === "en";
+    const lang = en ? "en" : "ja";
+    const shownName = displayName ?? (en ? "Anonymous" : "ユーザー");
+    const showPosts = () => setTab("posts");
+
+    // 「…」の中身（板 People_profile_sp_menu）。ブロックは、ログインした人がほかの人の頁を見ているときだけ
+    // （口が断るので、ログイン前と本人には出さない）
+    const menuItems: MoreMenuItem[] = [
+        { key: "copy", icon: LinkIcon, label: en ? "Copy link" : "リンクをコピーする", onSelect: () => void handleShareProfile() },
+        { key: "x", icon: PaperAirplaneIcon, external: true, label: en ? "Share on X" : "X で共有する", onSelect: () => shareToTwitter(shareUrl, displayName ?? "") },
+        { key: "line", icon: ChatBubbleOvalLeftIcon, external: true, label: en ? "Share on LINE" : "LINE で共有する", onSelect: () => shareToLine(shareUrl, displayName ?? "") },
+        { key: "qr", icon: QrCodeIcon, label: en ? "Show QR code" : "QRコードを表示する", onSelect: () => setQrOpen(true) },
+        ...(!isOwner && viewerAuthed ? [blocked
+            ? { key: "unblock", icon: NoSymbolIcon, label: en ? "Unblock" : "ブロックを解除する", onSelect: () => void toggleBlock() }
+            : {
+                key: "block", icon: NoSymbolIcon, danger: true, label: en ? "Block this user" : "この人をブロックする",
+                note: en ? "Follows in both directions are removed too" : "お互いのフォローも外れます", onSelect: () => setBlockAsk(true),
+            }] : []),
+    ];
+
+    const errorBand = loadError && (
+        // 取得の失敗を無言にしない。プロフィールが「未設定の人」に、オーナーの一覧が「非公開が消えた」ように見える。
+        // 前に読めた分は下に出したまま、上に帯を置く
+        <div className={isOwner ? "mb-3" : "pt-3"} data-testid="profile-load-error">
+            <OfflineBand
+                locale={lang}
+                what={loadError === "ownPhotos" ? (en ? "your photo list" : "自分の写真の一覧を")
+                    : loadError === "photos" ? (en ? "the latest photos" : "最新の写真を")
+                        : (en ? "this profile" : "プロフィールを")}
+                // 自分の一覧だけは、出ていない物があると言わないと「消えた」と読める
+                note={loadError === "ownPhotos"
+                    ? (en ? "Drafts and private photos aren't shown" : "下書きと非公開の写真は出ていません")
+                    // 何も出ていないのに「出しています」と言わない（`/users?id=` は控えが無い）
+                    : postCount === 0 ? (en ? "Check your connection and try again" : "通信を確かめて、もう一度お試しください")
+                        : (en ? "Showing what loaded before" : "前に読めた分を出しています")}
+                onRetry={() => setReloadKey((k) => k + 1)}
+            />
+        </div>
+    );
+
+    const showDistance = travel.geoCount >= 2 && travel.distanceKm >= 1;
+    // 距離は2枚以上、1km 以上のときだけ（同じ町の中だけの数字は出さない）。国と地域は、撮影地に国名が
+    // 書かれた写真だけを数える（`visitedCountries.ts`）
+    const travelLine = (
+        <TripsSummaryLine
+            distanceKm={showDistance ? travel.distanceKm : null}
+            countryCount={travel.countries.length}
+            tripCount={trips.length}
+            isJa={!en}
+            onOpen={showTrips}
+        />
+    );
+    const tripsPanel = !isOwner && blocked ? (
+        // 作らないと決めているので、「旅が無い」とは言わない
+        <EmptyState compact className="text-center" testId="profile-trips-blocked"
+                    message={en ? "Trips by people you've blocked aren't shown." : "ブロックした人の旅は表示していません。"} />
+    ) : loadError && postCount === 0 ? (
+        <EmptyState compact className="text-center" testId="profile-trips-unavailable"
+                    message={en ? "Trips can't be shown right now." : "今は旅を表示できません。"} />
+    ) : (
+        <>
+            {(showDistance || travel.countries.length > 0) && (
+                <div className="mb-7">
+                    <TravelRecord
+                        distanceKm={showDistance ? travel.distanceKm : null}
+                        countries={travel.countries}
+                        coordinates={travel.coordinates}
+                        firstYear={travel.firstYear}
+                        // 撮影地マップは全員の写真なので、入口は本人の頁だけ（人の頁では「この人の旅の続き」に見える）
+                        href={isOwner ? ROUTES.MAP : undefined}
+                        isMine={isOwner}
+                        locale={locale}
+                    />
                 </div>
             )}
-            {/* ヒーロー: カバー写真を背景に、戻る/アバター/名前/統計/アクションを重ねる */}
-            {/* **カバー写真を戻した**（2026-10-11 owner・板 05c・31・iOS と同じ）。
-                2026-09-22 に一度やめた（当時の最終版モックに無かった）。設定していない人には
-                帯を出さない（板 05d）——`ProfileCover` が出せたときだけ広げる */}
-            <div className="relative">
-                <ProfileCover userId={userId} onLoaded={(ok) => { setHasCover(ok); setCoverFailed(!ok); }} />
-                {showCoverFrame && <CoverFrame href="/user/profile#cover-pick" locale={locale} />}
-                {/* 束 1 W6: 顔・名前・数・旅の記録は中央 680 の列（PC でも横に広げない・字と部品は電話と同じ値） */}
-                <div className="relative max-w-2xl lg:max-w-[680px] mx-auto px-4">
-                    {/* 上部バー: 戻る（左）+ 共有（右）。どちらもカバー上のガラスボタンで
-                        背景に関わらず視認性を確保し、左右対称でバランスを取る。 */}
-                    {/* 束 1 U1: 見出しを外したので、ホーム画面から起動したときは時計の帯のぶん下げる（PC は見出しがあるので 0） */}
-                    <div className="pt-[calc(12px+env(safe-area-inset-top,0px))] lg:pt-4 mb-2 flex items-center justify-between">
-                        <Link
-                            href="/"
-                            prefetch={false}
-                            aria-label={locale === "en" ? "Back to home" : "ホームへ"}
-                            // 写真の上のガラスの丸（44・2026-10-30 束 0b C12）。以前は 36・黒40%
-                            className={GLASS_BTN}
-                        >
-                            <ChevronLeftIcon aria-hidden="true" style={GLASS_ICON_STYLE} />
-                        </Link>
-                        {/* 「…」（iOS の人のページの右上・束 1 U1）: 共有・QR・ブロックをまとめたメニュー。以前は共有の印 */}
-                        <div className="relative">
-                            <button
-                                ref={shareBtnRef}
-                                onClick={() => setShareOpen((v) => !v)}
-                                aria-haspopup="menu"
-                                aria-expanded={shareOpen}
-                                className={`${GLASS_BTN} ${shareOpen ? "!bg-primary !text-ink" : ""}`}
-                                title={locale === "en" ? "More" : "その他"}
-                                aria-label={locale === "en" ? "Share and more" : "共有とその他の操作"}
-                            >
-                                <EllipsisHorizontalIcon aria-hidden="true" style={GLASS_ICON_STYLE} />
-                            </button>
+            {/* 最初から持っている写真で旅ができていれば待たない（戻ったときに高さが先に決まる）。無いとは、届いてから言う */}
+            {photosResolved || trips.length > 0
+                ? <TripShelfList trips={trips} userId={userId} isJa={!en} onShowPosts={showPosts} postHref={isOwner ? ROUTES.UPLOAD : undefined} />
+                : <LoadingState kind="rows" locale={lang} testId="profile-trips-loading" />}
+        </>
+    );
 
-                            {shareOpen && (
-                                <>
-                                    <div className="fixed inset-0 z-40" onClick={() => setShareOpen(false)} aria-hidden="true" />
-                                    <div role="menu" className="absolute right-0 top-full mt-2 z-50 w-48 rounded-2xl bg-surface-2/95 backdrop-blur-md ring-1 ring-line shadow-2xl overflow-hidden story-media-in">
-                                        <button
-                                            role="menuitem"
-                                            onClick={() => { setShareOpen(false); void handleShareProfile(); }}
-                                            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white/85 hover:bg-white/10 active:bg-white/15 transition text-left"
-                                        >
-                                            <LinkIcon className="w-[18px] h-[18px] text-white/50" />
-                                            {locale === "en" ? "Copy link" : "リンクをコピー"}
-                                        </button>
-                                        <button
-                                            role="menuitem"
-                                            onClick={() => { setShareOpen(false); shareToTwitter(shareUrl, displayName ?? ""); }}
-                                            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white/85 hover:bg-white/10 active:bg-white/15 transition text-left border-t border-white/5"
-                                        >
-                                            <svg className="w-[18px] h-[18px] text-white/50" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                                            {locale === "en" ? "Share on X" : "Xで共有"}
-                                        </button>
-                                        <button
-                                            role="menuitem"
-                                            onClick={() => { setShareOpen(false); shareToLine(shareUrl, displayName ?? ""); }}
-                                            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white/85 hover:bg-white/10 active:bg-white/15 transition text-left border-t border-white/5"
-                                        >
-                                            <ChatBubbleOvalLeftIcon className="w-[18px] h-[18px] text-emerald-400/80" />
-                                            {locale === "en" ? "Share on LINE" : "LINEで共有"}
-                                        </button>
-                                        <button
-                                            role="menuitem"
-                                            onClick={() => {
-                                                setShareOpen(false);
-                                                setQrOpen(true);
-                                                if (!qrDataUrl) {
-                                                    void import("qrcode").then((QRCode) =>
-                                                        QRCode.toDataURL(shareUrl, { width: 512, margin: 1 })
-                                                            .then(setQrDataUrl)
-                                                            .catch(() => { /* 生成失敗時はスピナーのまま */ }),
-                                                    );
-                                                }
-                                            }}
-                                            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white/85 hover:bg-white/10 active:bg-white/15 transition text-left border-t border-white/5"
-                                        >
-                                            <QrCodeIcon className="w-[18px] h-[18px] text-white/50" />
-                                            {locale === "en" ? "QR code" : "QRコードを表示"}
-                                        </button>
-                                        {/* **他人のプロフィールにだけ出す。** ログインしていない人は
-                                            口が断るので出さない。自分は自分をブロックできない */}
-                                        {!isOwner && viewerAuthed && (
-                                            <button
-                                                role="menuitem"
-                                                onClick={() => { setShareOpen(false); void toggleBlock(); }}
-                                                disabled={blocking}
-                                                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white/85 hover:bg-white/10 active:bg-white/15 transition text-left border-t border-white/5 disabled:opacity-50"
-                                            >
-                                                <NoSymbolIcon className="w-[18px] h-[18px] text-white/50 flex-shrink-0" />
-                                                {blocked
-                                                    ? (locale === "en" ? "Unblock" : "ブロックを解除")
-                                                    : (locale === "en" ? "Block this user" : "この人をブロック")}
-                                            </button>
-                                        )}
-                                        {/* **押す前に、戻せないことを言う。**
-                                            ブロックは両向きのフォローを切り、
-                                            解除しても**戻らない**（`BlockedUsers` が
-                                            そう書いている）。それを、無害な4項目
-                                            （リンク・X・LINE・QR）の隣に確認なしで
-                                            置いていた。`StoryViewer` 側は押す前に
-                                            出しているのに、こちらは押したあとの
-                                            トーストで初めて言っていた */}
-                                        {!isOwner && viewerAuthed && !blocked && (
-                                            <p className="px-4 pb-3 text-[12px] text-white/60 leading-relaxed border-t border-white/5 pt-2">
-                                                {locale === "en"
-                                                    ? "Blocking also removes follows in both directions. Unblocking does not restore them."
-                                                    : "ブロックすると、お互いのフォローも外れます。解除しても戻りません。"}
-                                            </p>
-                                        )}
-                                    </div>
-                                </>
-                            )}
-                        </div>
+    // 本人だけの置き場（板 Mypage_own の「あなたの棚」）。スマホは4つ並び、PC は説明つきの行。
+    // 中身は本人しか読めないので、人の頁には出さない
+    const shelf = [
+        { href: ROUTES.DRAFTS, icon: PencilSquareIcon, label: en ? "Drafts" : "下書き", note: en ? "Photos before you publish them" : "公開する前の写真", count: photosResolved && loadError !== "ownPhotos" ? hiddenCount : 0, unit: "枚" },
+        { href: ROUTES.STORY_ARCHIVE, icon: ClockIcon, label: en ? "Archive" : "アーカイブ", note: en ? "Stories older than 24 hours" : "24時間を過ぎたストーリー", count: 0, unit: "" },
+        { href: ROUTES.TRIPS, icon: BriefcaseIcon, label: en ? "Trip plans" : "旅行プラン", note: en ? "Trips you're planning" : "これから行く旅の予定", count: 0, unit: "" },
+        { href: ROUTES.BADGES, icon: TrophyIcon, label: en ? "Medals" : "メダル", note: en ? "Choose one to show by your name" : "名前の横に飾る1つを選べます", count: ownedBadges(userProfile?.badges).length, unit: "件" },
+    ];
+
+    const photoGrid = (list: Photo[], offset: number) => (
+        <ul className="m-0 grid list-none grid-cols-3 gap-1 p-0" data-testid="profile-grid">
+            {list.map((photo, i) => (
+                <li key={photo.id} className="min-w-0">
+                    <PhotoCard
+                        photo={photo}
+                        locale={locale}
+                        priority={offset + i < PROFILE_PRIORITY_THUMBS}
+                        pinned={pinnedPhotoIds.includes(photo.id)}
+                        own={isOwner ? {
+                            onTogglePin: (id, pin) => void togglePin(id, pin),
+                            onTogglePublish: (id, publish) => void handleTogglePublish(id, publish),
+                            onDelete: setPhotoToDelete,
+                        } : undefined}
+                    />
+                </li>
+            ))}
+        </ul>
+    );
+
+    return (
+        <main className="min-h-screen bg-bg pb-10 text-white">
+            <div className={PAGE_BOX}>
+                {!isOwner && errorBand}
+                <BackRow href="/" label={en ? "Back to Home" : "ホームに戻る"} className="-mr-3 sm:-mr-2.5" testId="profile-top-bar">
+                    <MoreMenu
+                        label={en ? "Share and more" : "共有とその他の操作"}
+                        buttonRef={moreBtnRef}
+                        buttonSize={44}
+                        locale={lang}
+                        items={menuItems}
+                    />
+                </BackRow>
+                {isOwner && errorBand}
+
+                {/* スマホは カバー → 人 → 写真 の縦。PC は左 340 に人、右にカバーと写真（板 People_profile_pc / Mypage_own_pc） */}
+                <div className="lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
+                    <div className="-mx-4 sm:-mx-6 lg:col-start-2 lg:row-start-1 lg:mx-0">
+                        <ProfileCover userId={userId} onLoaded={(ok) => setCoverFailed(!ok)} />
+                        {showCoverFrame && <div className="px-4 sm:px-6 lg:px-0"><CoverFrame href="/user/profile#cover-pick" locale={locale} /></div>}
                     </div>
 
-                    {/* プロフィールヘッダー: アバターだけがカバーバンドの下端に重なり、
-                        名前と一言はカバーの外（黒背景）に置く。カバー写真の柄と
-                        文字が重なって読みにくくなるのを避けるため。 */}
-                    {/* **PC は横に使う**（owner の指示書 2026-09-22:「PCでは
-                        プロフィールヘッダーを横方向に活用し、写真一覧を複数カラムで」）。
-                        スマホ（1024px 未満）は最終版モックのまま縦に積む */}
                     <div
-                        className={`pb-5 ${hasCover || showCoverFrame ? COVER_HEADER_PAD : "pt-2"}`}
-                        // カバーがあればアイコンを帯の下端に重ねる（iOS: 240 の帯に 44・PC は 320）。
-                        // 上の戻る・「…」の列の下から数える（`COVER_HEADER_PAD`）
+                        ref={asideRef}
+                        // 人の頁だけ、PC で写真を見ている間も左に残す。自分の頁は中身が長いので一緒に流す
+                        className={`lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start ${isOwner ? "" : "lg:sticky lg:top-[min(calc(var(--header-h)+24px),calc(100vh-var(--aside-h,0px)-24px))]"}`}
+                        data-testid="profile-aside"
                     >
-                        {/* 束 1 U2: 顔（88・黒 4 の縁）を左、フォロー（C8）を右に、下でそろえる（iOS の `header`）。
-                            以前はフォローが名前の右にあった */}
-                        <div className="flex items-end justify-between gap-3">
-                        {/* アバター（黒 4px の縁・2026-10-15 iOS v2）。以前は回るオーロラの輪
-                            （その人のテーマ色のグラデーション）だったが、輪は「未見のストーリー」の
-                            合図の形なので、ここで回すと合図と紛れる。縁はカバーの写真の上で顔を切り出す。
-                            2026-11-29 判断: その人が選んだプロフィールの色を、写真の縁に直に 2px の一色の線で出す
-                            （回さない・すき間なし＝ストーリーの輪と形が違う。iOS の `ProfileColorRing` と同じ・`profileColorRing`）。
-                            なし・黒い地で見えにくい色は出さない。
-                            本人には右下に「＋」（投稿する）——モックと同じ */}
-                        <div className="relative w-fit rounded-full lg:flex-shrink-0">
-                            <div className="rounded-full border-4 border-bg bg-bg" data-avatar-frame>
-                                <div className="relative rounded-full">
-                                    <UserAvatar userId={userId} name={displayName} username={shownUsername} className={hasCover || showCoverFrame ? "w-[88px] h-[88px]" : "w-[72px] h-[72px]"} iconClassName="w-11 h-11" />
-                                    <ProfileColorRing themeColor={userProfile?.themeColor} />
-                                </div>
+                        {/* スマホは顔の右に名前とウェブサイト。PC は顔、名前、自己紹介、ウェブサイトの順に積む */}
+                        <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-4 pt-3 lg:flex lg:flex-col lg:pt-0" data-testid="profile-header-main">
+                            {/* 本人が選んだ色の細い輪は、顔の縁に直に描く（すき間のあるストーリーの輪と見分けるため・`profileColorRing`） */}
+                            <div className="relative row-span-2 w-fit self-start rounded-full" data-avatar-frame>
+                                <UserAvatar userId={userId} name={displayName} username={shownUsername} className="h-[72px] w-[72px] lg:h-[104px] lg:w-[104px]" iconClassName="h-11 w-11" />
+                                <ProfileColorRing themeColor={userProfile?.themeColor} />
                             </div>
-                            {isOwner && (
-                                <button
-                                    ref={postBtnRef}
-                                    type="button"
-                                    onClick={() => setPostOpen(true)}
-                                    aria-haspopup="dialog"
-                                    aria-expanded={postOpen}
-                                    aria-label={locale === "en" ? "Create" : "投稿する"}
-                                    className="absolute -right-2 -bottom-2 inline-flex items-center justify-center rounded-full hover:brightness-110 active:scale-95 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
-                                    style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
+                            <div className="min-w-0 lg:mt-5">
+                                <h1 className="m-0 flex min-w-0 items-center gap-2 font-sans text-3xl font-bold text-white">
+                                    {/* 名前だけを切り詰め、印は縮ませない（長い名前でも印が消えない） */}
+                                    <span className="truncate">{shownName}</span>
+                                    <VerifiedBadge verified={userProfile?.verified} size={20} locale={locale} />
+                                    {/* 並びは owner の決定: 名前 → 封印 → Pro の印 → 初期メンバーの印 → 選んだメダル */}
+                                    <ProMark pro={userProfile?.pro} style={userProfile?.proMarkStyle} size={20} locale={lang} />
+                                    <EarlyMemberMark shown={userProfile?.earlyMark} size={20} locale={locale} />
+                                    <NameBadge
+                                        badges={userProfile?.badges}
+                                        displayBadge={userProfile?.displayBadge}
+                                        ownerName={shownName}
+                                        locale={lang}
+                                        manageHref={isOwner ? ROUTES.BADGES : undefined}
+                                    />
+                                </h1>
+                                <ProfileHandleLine username={shownUsername} homeLocation={userProfile?.homeLocation} locale={lang} className="lg:mt-1" />
+                            </div>
+                            {userProfile?.website && /^https?:\/\//.test(userProfile.website) && (
+                                <a
+                                    href={userProfile.website}
+                                    target="_blank"
+                                    rel={UGC_LINK_REL}
+                                    className="col-start-2 -mt-2.5 -mb-[13px] inline-flex min-h-[44px] max-w-full items-center gap-1.5 self-start justify-self-start rounded-sm text-sm text-accent no-underline hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent lg:order-last lg:mt-1 lg:mb-0"
                                 >
-                                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent-fill text-ink ring-[3px] ring-bg"><PlusIcon aria-hidden="true" style={{ width: "16px", height: "16px" }} strokeWidth={2.5} /></span>
-                                </button>
+                                    <GlobeAltIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
+                                    <span className="truncate">{userProfile.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}</span>
+                                </a>
+                            )}
+                            {shownBio && (
+                                // `break-words` を落とさない（空きの無い長い URL で、頁全体が横に流れる）
+                                <p className="col-span-2 m-0 mt-3 whitespace-pre-wrap break-words text-base text-text-2 [word-break:auto-phrase] lg:mt-4">{shownBio}</p>
                             )}
                         </div>
-                            {isOwner && (
-                    <div className="flex min-w-0 flex-1 items-end gap-1.5 pl-2 pb-1 [&>*]:min-w-0" data-testid="profile-stats">
-                        <div className={`${STAT_CELL_CLASS} min-w-0 min-h-11`}>
-                            <span className={STAT_NUMBER_CLASS} style={{ fontSize: `${STAT_NUMBER_PX}px` }}>{photosResolved ? postCount : "…"}</span>
-                            <span className={STAT_LABEL_CLASS} style={{ fontSize: `${STAT_LABEL_PX}px` }}>{locale === "en" ? "posts" : "投稿"}</span>
-                            {photosResolved && hiddenCount > 0 && (
-                                <span className="block text-white/50 mt-1" style={{ fontSize: "12px" }}>
-                                    {locale === "en" ? `(${hiddenCount} private)` : `（うち非公開 ${hiddenCount}）`}
-                                </span>
-                            )}
-                        </div>
-                        <FollowButton
-                            targetUserId={userId}
-                            isOwner={isOwner}
-                            isAuthenticated={viewerAuthed}
-                            locale={locale as "ja" | "en"}
-                            variant="stats"
-                        />
-                    </div>
-                            )}
+
+                        {/* 数と、その頁の主の操作。スマホは1行、PC は線の下に数、その下に幅いっぱいのボタン。
+                            **届く前に「0投稿」と言い切らない**（ビルドのあとに登録した人の頁で起きていた） */}
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 lg:block">
+                            <div className={`flex whitespace-nowrap lg:gap-8 lg:border-t lg:border-line lg:pt-3 ${isOwner ? "gap-3" : "gap-5"}`} data-testid="profile-stats">
+                                <div className={STAT_CELL_CLASS}>
+                                    <span className={STAT_NUMBER_CLASS}>{photosResolved ? postCount.toLocaleString() : "…"}</span>
+                                    <span className={STAT_LABEL_CLASS}>{en ? "posts" : "投稿"}</span>
+                                </div>
+                                <FollowButton targetUserId={userId} isAuthenticated={viewerAuthed} locale={lang} />
+                            </div>
                             {/* **ブロック中は出さない**（サーバーは必ず断るので、押せる形で置くと失敗する操作へ誘う）。
-                                `key` で張り直さない——張り直すと二重送信の番人（`busyRef`）が外れる */}
+                                `key` で張り直さない（張り直すと二重送信の番人 `busyRef` が外れる） */}
                             {!isOwner && !blocked && (
-                                <div className="flex-shrink-0 pb-1" data-testid="profile-follow">
+                                <div className="lg:mt-4" data-testid="profile-follow">
                                     <FollowAction
                                         targetUserId={userId}
                                         isOwner={isOwner}
                                         isAuthenticated={viewerAuthed}
-                                        locale={locale as "ja" | "en"}
+                                        locale={lang}
                                         // ログインの案内の板に「誰を」を出す（札 #664）
                                         targetName={displayName ?? undefined}
                                         targetHandle={shownUsername ?? undefined}
                                     />
                                 </div>
                             )}
-                        </div>
-
-                        <div className="lg:flex-1 lg:min-w-0" data-testid="profile-header-main">
-                        {/* 名前 + @ユーザー名 + フォローボタン（同じ行の右端）。
-                            縦の場所を使わずに主要アクションを見せるため。名前は truncate し、
-                            ボタン側は縮ませないので、長い名前でも崩れない。 */}
-                        <div className="mt-3 mb-1 flex items-start gap-3">
-                            <div className="min-w-0 flex-1">
-                                {/* 束 1 U3: 名前は明朝 26（iOS `JPFont.screenTitle`）。以前はゴシック 24／30 */}
-                                <h1 className="font-serif font-bold flex items-center gap-2 min-w-0 m-0" style={{ fontSize: "26px", lineHeight: 1.3 }}>
-                                    {/* 名前だけを切り詰め、印は縮ませない（長い名前でも印が消えない） */}
-                                    <span className="truncate">{displayName ?? (locale === "en" ? "Anonymous" : "ユーザー")}</span>
-                                    <VerifiedBadge verified={userProfile?.verified} size={20} locale={locale} />
-                                    {/* 並びは owner の決定: 名前 → 封印 → Pro の印 → 初期メンバーの印 → 選んだメダル */}
-                                    <ProMark pro={userProfile?.pro} style={userProfile?.proMarkStyle} size={20} locale={locale === "en" ? "en" : "ja"} />
-                                    <EarlyMemberMark shown={userProfile?.earlyMark} size={20} locale={locale} />
-                                    <NameBadge
-                                        badges={userProfile?.badges}
-                                        displayBadge={userProfile?.displayBadge}
-                                        ownerName={displayName ?? (locale === "en" ? "Anonymous" : "ユーザー")}
-                                        locale={locale === "en" ? "en" : "ja"}
-                                        manageHref={isOwner ? ROUTES.BADGES : undefined}
-                                    />
-                                </h1>
-                                <ProfileHandleLine
-                                    username={shownUsername}
-                                    homeLocation={userProfile?.homeLocation}
-                                    locale={locale === "en" ? "en" : "ja"}
-                                    className="mt-0.5"
-                                />
-                            </div>
                             {isOwner && (
-                                // モックはここに枠線の「プロフィールを編集」（投稿はアバターの＋へ）。
-                                // 人のページのフォローは顔の行の右へ移した（束 1 U2）
                                 <Link
                                     href={ROUTES.PROFILE_EDIT}
-                                    aria-label={locale === "en" ? "Edit profile" : "プロフィールを編集"}
                                     prefetch={false}
-                                    className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-transparent ring-1 ring-white/15 text-white hover:bg-white/10 font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
-                                    style={{ fontSize: "13px", lineHeight: "18px", padding: "8px 14px", touchAction: "manipulation", minHeight: "44px" }}
+                                    className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-[14px] text-[15px] font-semibold leading-5 text-ink no-underline transition hover:brightness-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent lg:mt-4 lg:min-h-[50px] lg:w-full lg:text-[16px]"
+                                    style={{ touchAction: "manipulation" }}
                                 >
-                                    {locale === "en" ? "Edit" : "編集"}
+                                    <PencilSquareIcon aria-hidden="true" className="hidden h-5 w-5 lg:block" />
+                                    {en ? "Edit profile" : "プロフィールを編集"}
                                 </Link>
                             )}
                         </div>
 
-                        {/* 自己紹介: 名前のすぐ下（従来ステータスがあった位置）に置く。
-                            **`break-words` を落とさない**——URL は `/` で折り返さないので
-                            1語として扱われ、**ページ全体が横に流れる**（実測: 幅375pxで
-                            55文字、320pxで50文字の URL から `scrollWidth` が超える。
-                            自己紹介は300文字まで入る）。ストーリーのキャプションと
-                            コメント本文には最初から付いていた */}
-                        {shownBio && (
-                            // 束 1 U3: 本文 15・text-2・行送り 1.7（iOS の `about` の行・`lineSpacing(6)`）。以前は 14・白85%
-                            <p className="text-text-2 whitespace-pre-wrap break-words mt-2 mb-1" style={{ fontSize: "15px", lineHeight: 1.7 }}>{shownBio}</p>
+                        {isOwner && (
+                            // 人が見たときの数との食い違い（非公開は人の頁の数に入らない）を、本人にだけ言う。
+                            // 投稿の入口はスマホだけ。PC は上の帯の「投稿」がいつも見えている
+                            <div className="mt-1 flex min-h-[44px] items-center justify-between gap-3 lg:mt-3 lg:min-h-0">
+                                {photosResolved && hiddenCount > 0 ? (
+                                    <p className="m-0 flex items-center gap-1.5 text-xs text-text-3 tabular-nums" data-testid="profile-private-note">
+                                        <LockClosedIcon aria-hidden="true" className="h-3.5 w-3.5 flex-shrink-0" />
+                                        {en ? `${hiddenCount} of ${postCount} photos ${hiddenCount === 1 ? "is" : "are"} private` : `${postCount}枚のうち、${hiddenCount}枚は非公開です`}
+                                    </p>
+                                ) : <span />}
+                                <button
+                                    ref={postBtnRef}
+                                    type="button"
+                                    onClick={() => setPostOpen(true)}
+                                    aria-haspopup="dialog"
+                                    aria-expanded={postOpen}
+                                    className={`flex-shrink-0 lg:hidden ${INLINE_BTN} ${INLINE_LINE} gap-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
+                                    style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}
+                                >
+                                    <PlusIcon aria-hidden="true" className="h-4 w-4" />
+                                    {en ? "Post" : "投稿する"}
+                                </button>
+                            </div>
                         )}
 
-                    {/* 数字の行（最終版モック）: 投稿 ／ フォロワー ／ フォロー中。
-                        縦線で区切り、数字が上・ラベルが下。
-                        **いいねの合計はモックに無いので出さない**（本人以外に見せる
-                        意味が薄く、実データも 0）。「うち非公開」は本人だけの情報なので
-                        投稿の数字の下に小さく残す。
-                        **届く前に「0投稿」と言い切らない**——実測で応答を保持すると
-                        5秒・20秒・45秒のいずれでも「0投稿」だった。ビルド後に登録した
-                        人（定期ビルドは週1なので最大7日）のプロフィールが該当する */}
-                    {!isOwner && (
-                    <div className="flex items-end gap-2 py-4 border-b border-line" data-testid="profile-stats">
-                        <div className={`${STAT_CELL_CLASS} min-w-0 min-h-11`}>
-                            <span className={STAT_NUMBER_CLASS} style={{ fontSize: `${STAT_NUMBER_PX}px` }}>{photosResolved ? postCount : "…"}</span>
-                            <span className={STAT_LABEL_CLASS} style={{ fontSize: `${STAT_LABEL_PX}px` }}>{locale === "en" ? "posts" : "投稿"}</span>
-                            {photosResolved && hiddenCount > 0 && (
-                                <span className="block text-white/50 mt-1" style={{ fontSize: "12px" }}>
-                                    {locale === "en" ? `(${hiddenCount} private)` : `（うち非公開 ${hiddenCount}）`}
+                        {!isOwner && <div className="mt-1 lg:mt-3">{travelLine}</div>}
+
+                        {/* マイBGM: プレイリスト（検索曲・最大5曲）優先、URL貼付は埋め込み */}
+                        {(userProfile?.songs?.length || (userProfile?.songPreviewUrl && userProfile?.songTitle)) ? (
+                            <div className={`lg:mt-6 ${isOwner ? "mt-2" : "mt-3"}`}>
+                                <MusicCard
+                                    queueKey={`bgm:${userId}`}
+                                    songs={userProfile.songs?.length
+                                        ? userProfile.songs
+                                        : [{
+                                            title: userProfile.songTitle!,
+                                            artist: userProfile.songArtist,
+                                            artwork: userProfile.songArtwork,
+                                            previewUrl: userProfile.songPreviewUrl!,
+                                            trackUrl: userProfile.songTrackUrl,
+                                        }]}
+                                    label={en ? "My BGM" : "マイBGM"}
+                                    locale={locale}
+                                    row
+                                />
+                            </div>
+                        ) : songEmbed && (
+                            <div className={`overflow-hidden rounded-2xl bg-surface ring-1 ring-inset ring-line lg:mt-6 ${isOwner ? "mt-2" : "mt-3"}`}>
+                                <div className="flex min-h-[44px] items-center gap-1.5 px-3 text-xs">
+                                    <span className="font-semibold text-accent">{en ? "My BGM" : "マイBGM"}</span>
+                                    <span className="ml-auto text-text-3">{musicServiceLabel(songEmbed.service)}</span>
+                                    {/* MV(YouTube)は大きいので折りたたみ式 */}
+                                    {songEmbed.service === "youtube" && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setMvOpen((v) => !v)}
+                                            aria-expanded={mvOpen}
+                                            className="inline-flex min-h-[44px] items-center gap-0.5 rounded-sm text-sm text-text-2 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                        >
+                                            {mvOpen ? (en ? "Hide" : "畳む") : (en ? "Play MV" : "MVを開く")}
+                                            <ChevronDownIcon aria-hidden="true" className={`h-4 w-4 transition-transform ${mvOpen ? "rotate-180" : ""}`} />
+                                        </button>
+                                    )}
+                                </div>
+                                {songEmbed.service === "youtube" ? (
+                                    mvOpen && (
+                                        <div className="relative w-full" style={{ aspectRatio: "16 / 9" }}>
+                                            <iframe
+                                                src={songEmbed.embedUrl}
+                                                title="マイBGM"
+                                                className="absolute inset-0 h-full w-full"
+                                                allow="encrypted-media; picture-in-picture; web-share"
+                                                referrerPolicy="strict-origin-when-cross-origin"
+                                                loading="lazy"
+                                            />
+                                        </div>
+                                    )
+                                ) : (
+                                    <iframe
+                                        src={songEmbed.embedUrl}
+                                        title="マイBGM"
+                                        className="w-full"
+                                        style={{ height: songEmbed.height ?? 152 }}
+                                        allow="encrypted-media; autoplay; clipboard-write"
+                                        loading="lazy"
+                                    />
+                                )}
+                            </div>
+                        )}
+
+                        {/* ストーリー（24時間で消える投稿）は本人の頁だけ。出るのは自分とフォローしている人のぶんで、人の頁に置く筋が無い。
+                            ハイライトは本人とフォロワーにだけ届く（`api-user/src/storyVisibility.ts`）。0件なら本人以外には何も描かない */}
+                        {isOwner && (
+                            <div className="mt-4 lg:mt-8">
+                                <h2 className={RINGS_HEADING}>{en ? "Stories and highlights" : "ストーリーとハイライト"}</h2>
+                                <StoriesBar />
+                            </div>
+                        )}
+                        <HighlightsRow
+                            className={`-mx-4 sm:-mx-6 lg:mx-0 ${isOwner ? "-mt-2" : "mt-3 lg:mt-8"}`}
+                            heading={isOwner ? undefined : <h2 className={RINGS_HEADING}>{en ? "Highlights" : "ハイライト"}</h2>}
+                            userId={userId}
+                            displayName={shownName}
+                            isOwner={isOwner}
+                            isAuthenticated={viewerAuthed}
+                            ownUserId={isOwner ? userId : null}
+                            locale={lang}
+                        />
+
+                        {isOwner && (
+                            <section aria-labelledby="profile-shelf-heading" className="mt-4 lg:mt-8" data-testid="profile-shelf">
+                                <h2 id="profile-shelf-heading" className="m-0 eyebrow eyebrow-line text-accent">{en ? "Your shelf" : "あなたの棚"}</h2>
+                                <ul className="m-0 mt-2 grid list-none grid-cols-4 rounded-2xl bg-surface px-1 ring-1 ring-inset ring-line lg:block lg:divide-y lg:divide-line lg:px-4">
+                                    {shelf.map(({ href, icon: Icon, label, note, count, unit }) => (
+                                        <li key={href} className="min-w-0">
+                                            <Link href={href} prefetch={false}
+                                                  aria-label={count > 0 ? (en ? `${label}, ${count}` : `${label} ${count}${unit}`) : label}
+                                                  className="flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-lg text-white no-underline transition-colors hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent lg:min-h-[56px] lg:flex-row lg:justify-start lg:gap-3"
+                                                  style={{ touchAction: "manipulation" }}>
+                                                <Icon aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-accent" />
+                                                <span className="min-w-0 whitespace-nowrap text-xs font-semibold lg:flex-1 lg:text-base">
+                                                    <span className="lg:block">{label}</span>
+                                                    {count > 0 && <span className="ml-1 text-text-3 tabular-nums lg:hidden">{count}</span>}
+                                                    <span className="hidden truncate text-xs font-normal text-text-3 lg:block">{note}</span>
+                                                </span>
+                                                {count > 0 && <span className="hidden text-sm text-text-3 tabular-nums lg:inline">{count}</span>}
+                                                <ChevronRightIcon aria-hidden="true" className="hidden h-5 w-5 flex-shrink-0 text-text-3 lg:block" />
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+
+                        {isOwner && <div className="mt-2 lg:mt-4">{travelLine}</div>}
+                    </div>
+
+                    <div className="mt-1 min-w-0 lg:col-start-2 lg:row-start-2 lg:mt-2">
+                        {/* タブ。押し直しても外れないので `aria-pressed` ではなく本物のタブにする（矢印の計算は `lib/utils/tabKeys.ts`）。
+                            本人は 投稿 / 旅 / 行きたい場所 / 保存、人は 投稿 / マップ / 旅 と、右端に持っているメダル */}
+                        <div ref={tabBarRef} className="flex scroll-mt-[var(--header-h)] items-stretch gap-3 overflow-x-auto border-b border-line no-scrollbar">
+                            <div role="tablist" aria-label={en ? "Profile sections" : "プロフィールの表示"} className="flex gap-6">
+                                {([
+                                    { key: "posts", label: en ? "Posts" : "投稿" },
+                                    { key: "map", label: en ? "Map" : "マップ" },
+                                    { key: "trips", label: en ? "Trips" : "旅" },
+                                    { key: "wishlist", label: en ? "Want to go" : "行きたい場所" },
+                                    { key: "favorites", label: en ? "Saved" : "保存" },
+                                ] as const).filter(({ key }) => tabOrder.includes(key)).map(({ key, label }) => {
+                                    const active = tab === key;
+                                    return (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            role="tab"
+                                            id={`profile-tab-${key}`}
+                                            aria-selected={active}
+                                            aria-controls={`profile-panel-${key}`}
+                                            // roving tabindex（停止点は選択中の1つだけ）
+                                            tabIndex={key === focusTab ? 0 : -1}
+                                            onClick={() => setTab(key)}
+                                            onKeyDown={onTabKeyDown}
+                                            data-profile-tab={key}
+                                            // 字が2文字の札も押せる幅を 44 にする（見た目の間 24 は変えない）
+                                            className={`${HIT_44} ${TAB_BASE} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${active ? TAB_ON : TAB_OFF}`}
+                                            style={{ touchAction: "manipulation" }}
+                                        >
+                                            {label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {!isOwner && (
+                                <span className="ml-auto flex-shrink-0">
+                                    <MedalsButton badges={userProfile?.badges} ownerName={shownName} locale={lang} />
                                 </span>
                             )}
                         </div>
-                        <FollowButton
-                            targetUserId={userId}
-                            isOwner={isOwner}
-                            isAuthenticated={viewerAuthed}
-                            locale={locale as "ja" | "en"}
-                            variant="stats"
-                        />
-                    </div>
-                    )}
 
-                    {/* 旅の記録（v2 の板 MyPage・案 H1「星図」。iOS の `TravelRecordView` と同じ形）。
-                        以前は「総移動距離」の1行（紙飛行機のアイコン＋数字）だった。
-                        **人のページにも出す**（2026-10-21・iOS の `ProfileTravelRecord` と同じ。その人の
-                        公開写真だけ・ブロックの関係なら出さない・写真が届いてから）。ただし**押せるのは
-                        本人のページだけ**——押した先の撮影地マップ（`/map`）は**全員の写真**なので、
-                        人のページで押せると「この人の旅の続き」に見えて別のものへ連れて行く。
-                        距離は2枚以上・1km 以上のときだけ（同じ町の中だけの数字は出さない）。
-                        国・地域は撮影地に国名が書かれた写真だけを数える（`visitedCountries.ts`）。 */}
-                    {(isOwner || photosResolved) && (() => {
-                        const showDistance = travel.geoCount >= 2 && travel.distanceKm >= 1;
-                        if (!showDistance && travel.countries.length === 0) return null;
-                        return (
-                            <TravelRecord
-                                distanceKm={showDistance ? travel.distanceKm : null}
-                                countries={travel.countries}
-                                coordinates={travel.coordinates}
-                                firstYear={travel.firstYear}
-                                href={isOwner ? ROUTES.MAP : undefined}
-                                isMine={isOwner}
-                                locale={locale}
-                            />
-                        );
-                    })()}
-
-                    {/* 訪れた場所のチップは廃止。人のプロフィールでは「マップ」タブ、
-                        本人は旅の記録から撮影地マップへ移動できる。 */}
-                    {/* 旅の一冊（板 UserProfile F33「旅」・iOS の `ProfileTripsLine`）。いちばん新しい一冊の札と、
-                        2冊以上なら「すべての旅 · N冊」（旅のタブへ）。一冊も無ければ節ごと出さない */}
-                    {photosResolved && trips.length > 0 && (
-                        <ProfileTripsLine trips={trips} userId={userId} isJa={locale !== "en"} onShowAll={showTrips} />
-                    )}
-
-                    {userProfile?.website && (
-                        <div className="flex flex-wrap gap-3">
-                            {userProfile.website && /^https?:\/\//.test(userProfile.website) && (
-                                <a
-                                    href={userProfile.website}
-                                    target="_blank"
-                                    rel={UGC_LINK_REL}
-                                    className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white/80 transition-colors"
-                                >
-                                    <GlobeAltIcon className="w-3.5 h-3.5" />
-                                    <span className="truncate max-w-[180px]">{userProfile.website.replace(/^https?:\/\//, "")}</span>
-                                </a>
-                            )}
-                        </div>
-                    )}
-
-                    {/* マイBGM: プレイリスト（検索曲・最大5曲）優先、URL貼付は埋め込み */}
-                    {(userProfile?.songs?.length || (userProfile?.songPreviewUrl && userProfile?.songTitle)) ? (
-                        <div className="mt-4">
-                            <MusicCard
-                                queueKey={`bgm:${userId}`}
-                                songs={userProfile.songs?.length
-                                    ? userProfile.songs
-                                    : [{
-                                        title: userProfile.songTitle!,
-                                        artist: userProfile.songArtist,
-                                        artwork: userProfile.songArtwork,
-                                        previewUrl: userProfile.songPreviewUrl!,
-                                        trackUrl: userProfile.songTrackUrl,
-                                    }]}
-                                label={locale === "en" ? "My BGM" : "マイBGM"}
-                                locale={locale}
-                                // 札の行 64（束 1 U8・Web だけのマイ BGM を iOS の札の行の形で残す）
-                                row
-                            />
-                        </div>
-                    ) : songEmbed && (
-                        <div className="mt-4 rounded-2xl bg-surface ring-1 ring-line overflow-hidden max-w-md">
-                            <div className="flex items-center gap-1.5 px-3.5 py-2.5">
-                                <MusicalNoteIcon className="w-3.5 h-3.5 text-accent" />
-                                <span className="text-[11px] tracking-widest uppercase text-white/50">{locale === "en" ? "My BGM" : "マイBGM"}</span>
-                                <span className="ml-auto text-[12px] text-white/50">{musicServiceLabel(songEmbed.service)}</span>
-                                {/* MV(YouTube)は大きいので折りたたみ式 */}
-                                {songEmbed.service === "youtube" && (
-                                    <button
-                                        onClick={() => setMvOpen((v) => !v)}
-                                        aria-expanded={mvOpen}
-                                        // 2026-12-21 判断: 行の高さを変えずに押せる所だけ 44（`HIT_44`）
-                                        className={`inline-flex items-center gap-0.5 text-[12px] text-white/60 hover:text-white active:scale-95 transition ${HIT_44}`}
-                                    >
-                                        {mvOpen ? (locale === "en" ? "Hide" : "畳む") : (locale === "en" ? "Play MV" : "MVを開く")}
-                                        <ChevronDownIcon className={`w-3.5 h-3.5 transition-transform ${mvOpen ? "rotate-180" : ""}`} />
-                                    </button>
-                                )}
-                            </div>
-                            {songEmbed.service === "youtube" ? (
-                                mvOpen && (
-                                    <div className="relative w-full" style={{ aspectRatio: "16 / 9" }}>
-                                        <iframe
-                                            src={songEmbed.embedUrl}
-                                            title="マイBGM"
-                                            className="absolute inset-0 w-full h-full"
-                                            allow="encrypted-media; picture-in-picture; web-share"
-                                            referrerPolicy="strict-origin-when-cross-origin"
-                                            loading="lazy"
+                        {/* タブの中身。横に払うと隣のタブへ（地図の中で始まる操作は除く） */}
+                        <div
+                            data-testid="tab-swipe-area"
+                            onPointerDown={onTabPointerDown}
+                            onPointerUp={onTabPointerUp}
+                            onClickCapture={onTabClickCapture}
+                            onPointerCancel={() => { swipeStartRef.current = null; swallowClickRef.current = false; }}
+                            style={{ touchAction: "pan-y" }}
+                        >
+                            {tab === "posts" && (
+                                <div role="tabpanel" id="profile-panel-posts" aria-labelledby="profile-tab-posts">
+                                    {/* **待っている間に「無い」と言わない**（写真がある人の頁でも、空の案内が一瞬出る） */}
+                                    {postCount === 0 ? (photosResolved ? loadError ? (
+                                        // 読めなかった回に「まだ写真がありません」と言わない（読み直しは上の帯にある）
+                                        <EmptyState compact className="text-center" testId="profile-posts-unavailable"
+                                                    message={en ? "Photos can't be shown right now." : "今は写真を表示できません。"} />
+                                    ) : isOwner ? (
+                                        <EmptyState
+                                            icon={PhotoIcon}
+                                            title={en ? "No photos yet" : "まだ写真がありません"}
+                                            message={en ? "Your photos will appear here once you post one." : "最初の1枚を投稿すると、ここに並びます。"}
+                                            action={{ label: en ? "Share your first photo" : "最初の1枚を投稿する", href: ROUTES.UPLOAD }}
+                                            testId="profile-posts-empty"
                                         />
-                                    </div>
-                                )
-                            ) : (
-                                <iframe
-                                    src={songEmbed.embedUrl}
-                                    title="マイBGM"
-                                    className="w-full"
-                                    style={{ height: songEmbed.height ?? 152 }}
-                                    allow="encrypted-media; autoplay; clipboard-write"
-                                    loading="lazy"
-                                />
+                                    ) : (
+                                        <EmptyState
+                                            icon={PhotoIcon}
+                                            title={en ? "No photos yet" : "まだ写真がありません"}
+                                            message={en
+                                                ? "Photos will appear here once they're posted.\nFollow them so you don't miss any."
+                                                : `${displayName ? `${displayName}さん` : "この人"}が写真を投稿すると、ここに並びます。\nフォローしておくと見逃しません。`}
+                                            action={{ label: en ? "Find photos by others" : "ほかの人の写真を探す", href: "/" }}
+                                            lineAction
+                                            testId="profile-posts-empty"
+                                        />
+                                    ) : <LoadingState kind="grid" locale={lang} testId="profile-posts-loading" />) : (
+                                        <>
+                                            <h2 className="sr-only">{en ? "Photos" : "投稿した写真"}</h2>
+                                            {pinnedPhotos.length > 0 && (
+                                                <>
+                                                    <h3 className={`mx-0 mb-2 eyebrow text-accent lg:mt-4 ${isOwner ? "mt-4" : "mt-3"}`}>{en ? "Pinned" : "固定した写真"}</h3>
+                                                    {photoGrid(pinnedPhotos, 0)}
+                                                </>
+                                            )}
+                                            {restPhotos.length > 0 && (
+                                                <>
+                                                    <h3 className={`mx-0 mb-2 eyebrow text-accent ${pinnedPhotos.length === 0 ? "mt-3 lg:mt-4" : isOwner ? "mt-3" : "mt-5"}`}>{en ? "Newest first" : "新しい順"}</h3>
+                                                    {photoGrid(restPhotos, pinnedPhotos.length)}
+                                                </>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* この人の公開写真の地図。一度開いたら隠すだけ（上の `mapOpened`） */}
+                            {mapOpened && (
+                                <div role="tabpanel" id="profile-panel-map" aria-labelledby="profile-tab-map" className="pt-3 -mx-4 sm:mx-0" hidden={tab !== "map"}>
+                                    {photosResolved
+                                        ? <ProfileMapTab photos={visiblePhotos} locale={lang} onShowPosts={showPosts} />
+                                        : <LoadingState kind="rows" locale={lang} testId="profile-map-loading" />}
+                                </div>
+                            )}
+
+                            {/* 旅の記録と、公開写真から自動でまとまる旅の棚 */}
+                            {tab === "trips" && (
+                                <div role="tabpanel" id="profile-panel-trips" aria-labelledby="profile-tab-trips" className={isOwner ? "pt-5" : "pt-3"} data-testid="profile-trips-panel">
+                                    {tripsPanel}
+                                </div>
+                            )}
+                            {tabWaitsForOwner && <LoadingState kind="rows" locale={lang} testId="profile-tab-restoring" />}
+                            {isOwner && tab === "wishlist" && (
+                                <div role="tabpanel" id="profile-panel-wishlist" aria-labelledby="profile-tab-wishlist" className="pt-4" data-testid="profile-wishlist-panel">
+                                    <SavedSpotsPanel spots={{}} embedded />
+                                </div>
+                            )}
+                            {isOwner && tab === "favorites" && (
+                                <div role="tabpanel" id="profile-panel-favorites" aria-labelledby="profile-tab-favorites" className="pt-4" data-testid="profile-favorites-panel">
+                                    <SavedPhotosPanel embedded />
+                                </div>
                             )}
                         </div>
-                    )}
-
-
-                    {/* **編集は名前の右の枠線ボタン、投稿はアバターの「＋」へ移した**
-                        （最終版モック）。ここに在った2つ並びのボタン行は無くなった。
-                        `postBtnRef` は `PostSheet` の戻り先として＋ボタンが持つ */}
-                    {/* 2026-10-11 判断: 本人の「下書き →」〜「メダル →」と人の「メダル N →」は**右列の中**
-                        （件数の下）に置く。右列の外に置いていたので、PC（lg の横並び）では3つ目の列として
-                        カバーの帯の右上に浮いていた。スマホは縦に積むので並びは変わらない */}
-
-                    {isOwner && (
-                        <div className="mt-2 text-center">
-                            <Link
-                                href={ROUTES.DRAFTS}
-                                prefetch={false}
-                                className="inline-flex items-center justify-center px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                {locale === "en" ? "Drafts →" : "下書き →"}
-                            </Link>
-                            {/* ストーリーのアーカイブ（本人だけ）。輪はハイライトで、
-                                アーカイブそのものは輪にしない——入口はここ */}
-                            <Link
-                                href={ROUTES.STORY_ARCHIVE}
-                                prefetch={false}
-                                className="inline-flex items-center justify-center px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                {locale === "en" ? "Archive →" : "アーカイブ →"}
-                            </Link>
-                            {/* 旅行プラン（本人だけ）。**他人のページには出さない**
-                                ——中身は本人しか読めないので、押しても
-                                「ログインしてください」にしかならない
-                                （計画書 §11「本人のページだけ」） */}
-                            <Link
-                                href={ROUTES.TRIPS}
-                                prefetch={false}
-                                className="inline-flex items-center justify-center px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                {locale === "en" ? "Trips →" : "旅行プラン →"}
-                            </Link>
-                            {/* メダルの棚と名前の横の設定（本人だけ・2026-10-11） */}
-                            <Link href={ROUTES.BADGES} prefetch={false} className="inline-flex items-center justify-center px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors" style={{ touchAction: "manipulation", minHeight: 44 }}>
-                                {locale === "en" ? "Medals →" : "メダル →"}
-                            </Link>
-                        </div>
-                    )}
-                    {/* 人のページのメダルの入口は、切り替えの札の右端へ移した（束 1 U9） */}
-                    </div>{/* /PC の右列 */}
-
                     </div>
-                </div>
-            </div>
-
-            {/* ストーリー（24時間で消える投稿）。**本人のページだけ**——出るのは
-                自分とフォローしている人のぶんで、他人のページに置く筋が無い */}
-            {isOwner && (
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pb-2">
-                    <StoriesBar />
-                </div>
-            )}
-
-            {/* ハイライト（アーカイブから束ねた輪・⑦）。**誰のページにも、誰にでも出る**
-                ——それがハイライトの役目（本人だけのアーカイブは輪にしない）。
-                0件なら本人以外には何も描かない。本人には「新規」と鉛筆が付く */}
-            <HighlightsRow
-                userId={userId}
-                displayName={displayName ?? (locale === "en" ? "Anonymous" : "ユーザー")}
-                isOwner={isOwner}
-                isAuthenticated={viewerAuthed}
-                ownUserId={isOwner ? userId : null}
-                locale={locale as "ja" | "en"}
-            />
-
-            {/* コンテンツ（黒背景）: 投稿 / マップ / 年表。束 1 W6: 写真の格子は中央 1200 */}
-            <div className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-8">
-                {/* タブバー。
-                    🔴 **`aria-pressed` のボタンではなく、本物のタブにする。**
-                    `aria-pressed` は「押して入り切りする」という意味なので、
-                    **押し直しても外れない**この2つに付けると嘘になる
-                    （読み上げは「押されています」と言うのに、もう一度押しても
-                    何も起きない）。写真ページと通知ベルは既に
-                    `role="tab"` ＋ `aria-selected` ＋ 矢印キーで、
-                    計算は `lib/utils/tabKeys.ts` に1つ。**3つ目を別の形にしない。**
-                    見た目は変えていない（属性とキー操作だけ）。 */}
-                {/* v2 の板（MyPage・UserProfile）の下線の札: 左寄せの字だけ・間 22・選んでいる札は
-                    真鍮の字と真鍮の下線 2px（黒地の上なので真鍮・owner の好み）・下に髪線。
-                    **本人は投稿 / 旅の記録 / 行きたい場所 / 保存の4タブ**。
-                    保存系は実際の tabpanel として切り替え、既存ページと同じサーバー保存データを読む。
-                    3つ目の「旅」は**旅の一冊の棚**（板の「旅の記録」のタブ・iOS の `TripShelfList`・2026-10-21）。
-                    その人の公開写真から、3日空くまでを1つの旅・2枚から一冊にまとめる（`lib/utils/tripBook.ts`） */}
-                <div className="flex items-end gap-[22px] border-b border-line mb-[2px] overflow-x-auto" style={{ scrollbarWidth: "none" }}>
-                <div
-                    role="tablist"
-                    aria-label={locale === "en" ? "Profile sections" : "プロフィールの表示"}
-                    className="flex gap-[22px]"
-                >
-                    {([
-                        { key: "posts", label: locale === "en" ? "Posts" : "投稿" },
-                        { key: "map", label: locale === "en" ? "Map" : "マップ" },
-                        { key: "trips", label: locale === "en" ? "Trips" : "旅の記録" },
-                        { key: "wishlist", label: locale === "en" ? "Want to go" : "行きたい場所" },
-                        { key: "favorites", label: locale === "en" ? "Saved" : "保存" },
-                    ] as const).filter(({ key }) => tabOrder.includes(key)).map(({ key, label }) => {
-                        const active = tab === key;
-                        return (
-                            <button
-                                key={key}
-                                type="button"
-                                role="tab"
-                                id={`profile-tab-${key}`}
-                                aria-selected={active}
-                                aria-controls={`profile-panel-${key}`}
-                                // roving tabindex（停止点は選択中の1つだけ）
-                                tabIndex={key === focusTab ? 0 : -1}
-                                onClick={() => setTab(key)}
-                                onKeyDown={onTabKeyDown}
-                                data-profile-tab={key}
-                                // 選んでいるタブは真鍮＋太字＋2px の下線（`tabStyles.ts`・iOS v2・ホームのタブと同じ定数）。
-                                // 並びと寸法は v2 の板の下線の札（字だけ・高さ 44・15px）。以前はアイコン付きで
-                                // その人のテーマ色の線を上辺に引いていた（白字のまま・`text-xs`）
-                                className={`${TAB_BASE} ${active ? TAB_ON : TAB_OFF}`}
-                                style={{ height: "44px", touchAction: "manipulation" }}
-                            >
-                                {label}
-                            </button>
-                        );
-                    })}
-                </div>
-                {/* 人のページ: 持っているメダルの一覧（Web だけ・名前の横に選んでいない人にも入口）。札の右端の字のボタン（束 1 U9） */}
-                {!isOwner && (
-                    <span className="ml-auto flex-shrink-0">
-                        <MedalsButton badges={userProfile?.badges} ownerName={displayName ?? (locale === "en" ? "Anonymous" : "ユーザー")} locale={locale === "en" ? "en" : "ja"} />
-                    </span>
-                )}
-                </div>
-
-                {/* タブ内容: 横スワイプでタブ切替。地図の中で始まる操作だけ除外
-                     */}
-                <div
-                    data-testid="tab-swipe-area"
-                    onPointerDown={onTabPointerDown}
-                    onPointerUp={onTabPointerUp}
-                    onClickCapture={onTabClickCapture}
-                    onPointerCancel={() => { swipeStartRef.current = null; swallowClickRef.current = false; }}
-                    style={{ touchAction: "pan-y" }}
-                >
-                {/* 投稿タブ */}
-                {tab === "posts" && (
-                    // **`role="tabpanel"` で包む。** タブが `aria-controls` で
-                    // 指す先が無いと、支援技術が「どれの中身か」を辿れない
-                    <div role="tabpanel" id="profile-panel-posts" aria-labelledby="profile-tab-posts">
-                    {// 分かるまでは何も出さない。**待っている間に「無い」と
-                    // 言わない**（言ってしまうと、写真がある人のページでも
-                    // 空の案内が一瞬出る）
-                    // 待っている間は格子と同じ形の灰の骨組み（0.3 秒より早く届けば何も出さない）。
-                    // 空は共通の形（`StateViews`・iOS の `EmptyState`）
-                    postCount === 0 ? (photosResolved ? (
-                        <EmptyState
-                            className="py-16"
-                            icon={<PhotoStackIcon className="w-7 h-7" />}
-                            message={locale === "en" ? "No photos yet." : "まだ写真がありません。"}
-                            action={isOwner ? { label: locale === "en" ? "Share your first photo" : "最初の写真を投稿", href: ROUTES.UPLOAD } : undefined}
-                            testId="profile-posts-empty"
-                        />
-                    ) : <LoadingState kind="grid" locale={locale === "en" ? "en" : "ja"} testId="profile-posts-loading" />) : (
-                        // **スマホ（640px 未満）は端から端まで**（iOS の格子と同じ・2026-10-21）。外枠の左右 16px を打ち消す
-                        // 束 1 W3: 電話・タブレットは 3 列、1024 以上 4 列、1440 以上 5 列（隙間 2・4:5 は iOS の `ProfileV2` のまま）
-                        <div className="grid grid-cols-3 lg:grid-cols-4 min-[1440px]:grid-cols-5 gap-[2px] pb-8 -mx-4 sm:mx-0" data-testid="profile-grid">
-                            {orderedPhotos.map((photo, i) => (
-                                <PhotoCard
-                                    key={photo.id}
-                                    priority={i < PROFILE_PRIORITY_THUMBS}
-                                    onDelete={isOwner ? setPhotoToDelete : undefined}
-                                    photo={photo}
-                                    locale={locale}
-                                    isOwner={isOwner}
-                                    onTogglePublish={handleTogglePublish}
-                                    pinned={pinnedPhotoIds.includes(photo.id)}
-                                    onTogglePin={isOwner ? (id, pin) => void togglePin(id, pin) : undefined}
-                                />
-                            ))}
-                        </div>
-                    )
-                    }
-                    </div>
-                )}
-
-                {/* マップの札（人のページ・束 1 U6）: この人の公開写真の地図。一度開いたら隠すだけ（上の `mapOpened`） */}
-                {mapOpened && (
-                    <div role="tabpanel" id="profile-panel-map" aria-labelledby="profile-tab-map" className="pt-2 pb-8 -mx-4 sm:mx-0"
-                         hidden={tab !== "map"}>
-                        {photosResolved
-                            ? <ProfileMapTab photos={visiblePhotos} locale={locale === "en" ? "en" : "ja"} />
-                            : <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="profile-map-loading" />}
-                    </div>
-                )}
-
-                {/* 旅の一冊の棚（公開写真から自動でまとまる）。本人は札、人のページは「すべての旅」から（札は無い・束 1 U7） */}
-                {tab === "trips" && (
-                    <div {...(tabOrder.includes("trips")
-                            ? { role: "tabpanel", id: "profile-panel-trips", "aria-labelledby": "profile-tab-trips" }
-                            : { role: "region", "aria-labelledby": "profile-trips-all-heading" })}
-                         className="pt-4 pb-8" data-testid="profile-trips-panel">
-                        {!tabOrder.includes("trips") && (
-                            <SectionTitle id="profile-trips-all-heading" className="mb-3">
-                                <SpacedParts parts={locale === "en" ? ["All trips", trips.length] : ["すべての旅", `${trips.length}冊`]} />
-                            </SectionTitle>
-                        )}
-                        {photosResolved
-                            ? <TripShelfList trips={trips} userId={userId} isJa={locale !== "en"} />
-                            : <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="profile-trips-loading" />}
-                    </div>
-                )}
-                {tabWaitsForOwner && <LoadingState kind="rows" locale={locale === "en" ? "en" : "ja"} testId="profile-tab-restoring" />}
-                {isOwner && tab === "wishlist" && (
-                    <div role="tabpanel" id="profile-panel-wishlist" aria-labelledby="profile-tab-wishlist" className="pt-4 pb-8" data-testid="profile-wishlist-panel">
-                        <SavedSpotsPanel spots={{}} embedded />
-                    </div>
-                )}
-                {isOwner && tab === "favorites" && (
-                    <div role="tabpanel" id="profile-panel-favorites" aria-labelledby="profile-tab-favorites" className="pt-4 pb-8" data-testid="profile-favorites-panel">
-                        <SavedPhotosPanel embedded />
-                    </div>
-                )}
                 </div>
             </div>
 
             {/* 投稿する（写真／ストーリーの2択）。「＋」と同じ部品 */}
             {postOpen && <PostSheet onClose={closePost} locale={locale} restoreRef={postBtnRef} storyBarHere={() => isOwner} />}
 
-            {/* プロフィールQRコード */}
             {qrOpen && (
-                <div
-                    ref={qrRef}
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm px-6"
-                    onClick={() => setQrOpen(false)}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={locale === "en" ? "Profile QR code" : "プロフィールQRコード"}
-                >
-                    <div
-                        className="w-full max-w-[300px] rounded-3xl bg-white p-6 text-center shadow-2xl story-media-in"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {qrDataUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={qrDataUrl} // ダイアログ名（プロフィールQRコード）と直下の説明で足りるので、
-                                // 画像そのものは飾り扱いにする（同じことを二度読ませない）
-                                alt="" className="w-full rounded-xl" />
-                        ) : (
-                            <div className="aspect-square flex items-center justify-center">
-                                <div className="w-8 h-8 border-2 border-black/20 border-t-black/60 rounded-full animate-spin" />
-                            </div>
-                        )}
-                        <p className="mt-3 text-sm font-bold text-black truncate">
-                            {displayName ?? (locale === "en" ? "Profile" : "プロフィール")}
-                        </p>
-                        <p className="mt-0.5 text-[12px] text-black/55">
-                            {locale === "en" ? "Scan to open this profile" : "スキャンしてプロフィールを開く"}
-                        </p>
-                        <button
-                            onClick={() => setQrOpen(false)}
-                            className="mt-4 w-full py-2.5 rounded-full bg-black text-white text-sm font-semibold active:scale-[0.98] transition"
-                        >
-                            {locale === "en" ? "Close" : "閉じる"}
-                        </button>
-                    </div>
-                </div>
+                <ProfileQrSheet url={shareUrl} name={shownName} username={shownUsername} locale={lang}
+                                onClose={() => setQrOpen(false)} openerRef={moreBtnRef} />
             )}
+            <ConfirmSheet
+                open={blockAsk}
+                title={en ? `Block ${displayName ?? "this user"}?` : `${displayName ? `${displayName}さん` : "この人"}をブロックしますか`}
+                message={en
+                    ? "They won't be able to reply, comment, or follow you, and follows in both directions are removed. Unblocking doesn't restore them."
+                    : "返信、コメント、フォローができなくなり、お互いのフォローも外れます。ブロックを解除しても、フォローは戻りません。"}
+                confirmLabel={en ? "Block" : "ブロックする"}
+                cancelLabel={en ? "Cancel" : "やめる"}
+                onConfirm={() => void toggleBlock()}
+                onCancel={() => setBlockAsk(false)}
+                busy={blocking}
+                openerRef={moreBtnRef}
+            />
             <DeleteConfirmModal
                 photo={photoToDelete}
                 isOpen={!!photoToDelete}
                 onClose={() => setPhotoToDelete(null)}
                 onConfirm={handleDeletePhoto}
-                locale={locale as "ja" | "en"}
+                locale={lang}
                 deleting={deletingPhoto}
             />
         </main>

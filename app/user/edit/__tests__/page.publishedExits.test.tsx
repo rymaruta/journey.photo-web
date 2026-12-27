@@ -61,7 +61,7 @@ describe("保存のトースト", () => {
         world(false);
         render(<EditPage />);
         await screen.findByDisplayValue("湖");
-        await userEvent.click(screen.getByRole("button", { name: "下書き保存" }));
+        await userEvent.click(screen.getByRole("button", { name: "下書きのまま保存する" }));
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("下書きを保存しました", "success"));
         expect(mockShowToast).not.toHaveBeenCalledWith("非公開にしました", "success");
     });
@@ -95,7 +95,7 @@ describe("公開済みの写真を編集するとき", () => {
         render(<EditPage />);
         await screen.findByDisplayValue("湖");
 
-        expect(screen.queryByRole("button", { name: "下書き保存" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "下書きのまま保存する" })).toBeNull();
         // 非公開にしたいときは、そう書いてあるボタンから
         expect(screen.getByRole("button", { name: "非公開にする" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "保存する" })).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe("公開済みの写真を編集するとき", () => {
         render(<EditPage />);
         await screen.findByDisplayValue("湖");
 
-        expect(screen.getByRole("button", { name: "下書き保存" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "下書きのまま保存する" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "公開する" })).toBeInTheDocument();
     });
 });

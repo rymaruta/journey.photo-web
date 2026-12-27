@@ -96,7 +96,7 @@ async function pick(container: HTMLElement, n: number) {
     await screen.findByRole("button", { name: /投稿する/ });
 }
 
-const groupBox = () => screen.queryByRole("checkbox", { name: /1件の投稿にまとめる/ });
+const groupBox = () => screen.queryByRole("switch", { name: /1件の投稿にまとめる/ });
 
 async function publish() {
     const btn = await screen.findByRole("button", { name: /投稿する/ });
@@ -197,8 +197,8 @@ describe("1件の投稿にまとめる", () => {
         expect(savedBodies(), "やめたのに投稿が1件できている").toHaveLength(0);
         // 保存の要求を出していないので、「保存されているかも」とは言わない
         const infos = mockShowToast.mock.calls.map((c) => String(c[0]));
-        expect(infos).toContain("アップロードをやめました");
-        expect(infos.some((m) => m.startsWith("保存の途中でやめました"))).toBe(false);
+        expect(infos).toContain("送るのをやめました");
+        expect(screen.queryByTestId("upload-save-in-doubt")).toBeNull();
     });
 
     // 🔴 2026-12-10 点検。やめた回、上げ終わった1枚目が「アップロード中」のまま
@@ -223,7 +223,8 @@ describe("1件の投稿にまとめる", () => {
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
         await waitFor(() => expect(screen.getByRole("button", { name: /投稿する/ })).not.toBeDisabled());
         // 1枚目は外せる（固まっていない）
-        expect(screen.getByRole("button", { name: "1枚目を削除" }), "1枚目が「アップロード中」のまま固まっている").not.toBeDisabled();
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を選ぶ" }));
+        expect(screen.getByRole("button", { name: "この写真を外す" }), "1枚目が「送信中」のまま固まっている").not.toBeDisabled();
 
         hang = false;
         await publish();
@@ -231,6 +232,37 @@ describe("1件の投稿にまとめる", () => {
         const b = savedBodies()[0];
         expect(b.key, "表紙が1枚目でない（1枚目が投稿から抜けた）").toBe("uploads/me/p0.jpg");
         expect((b.extraImages as unknown[]).length, "3枚のうち抜けた写真がある").toBe(2);
+    });
+
+    it("別々の投稿で2枚目だけ落ちたら、その写真を大きく出し、知らせの所まで戻す", async () => {
+        let puts = 0;
+        vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+            url === "https://s3/put" && ++puts === 2 ? { ok: false, status: 403 } : { ok: true, status: 200, json: async () => ({}) }));
+        // 「投稿する」は貼り付いているので、頁の下で押すと、頭に出る知らせが画面の外になる
+        const scrolled: Element[] = [];
+        const spy = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { scrolled.push(this); });
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        await publish();
+        const report = await screen.findByTestId("upload-report");
+        expect(report).toHaveTextContent("3件のうち1件を投稿できませんでした");
+        expect(screen.getByText("3枚中 2枚目")).toBeInTheDocument();
+        await waitFor(() => expect(scrolled.some((el) => el.contains(report)), "知らせが見える所まで戻していない").toBe(true));
+        spy.mockRestore();
+    });
+
+    // 表紙を外して押し直すと2件目ができうるので、「送れなかった写真を外して」と勧めない
+    it("まとめた保存の途中で通信が切れたら、通ったか分からないことを言い、外すことを勧めない", async () => {
+        const ok = mockUserFetch.getMockImplementation()!;
+        mockUserFetch.mockImplementation((url: string) =>
+            url === "/upload/save" ? Promise.reject(new TypeError("Failed to fetch")) : ok(url));
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        await userEvent.click(groupBox()!);
+        await publish();
+        const report = await screen.findByTestId("upload-report");
+        expect(report).toHaveTextContent("投稿できたか確かめられませんでした");
+        expect(report).not.toHaveTextContent(/まだ投稿していません|送れなかった写真を外して/);
     });
 
     // 🔴 2026-12-10 点検（ブラウザで再現）。1枚目が落ちると2枚目が表紙になり、
@@ -249,13 +281,17 @@ describe("1件の投稿にまとめる", () => {
         const { container } = render(<UploadPage />);
         await pick(container, 3);
         await userEvent.click(groupBox()!);
-        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "1枚目に書いた題");
+        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "1枚目に書いた題");
         const btn = await screen.findByRole("button", { name: /投稿する/ });
         await waitFor(() => expect(btn).not.toBeDisabled());
         await userEvent.click(btn);
         await waitFor(() => expect(
-            mockShowToast.mock.calls.some(([m]) => typeof m === "string" && m.includes("まだ投稿していません")),
-        ).toBe(true));
+            screen.queryByTestId("upload-report")?.textContent ?? "",
+        ).toContain("まだ投稿していません"));
+        // 落ちた写真を大きく出し、小さい写真の下に「失敗」と「済み」を分けて出す
+        expect(screen.getByText("3枚中 1枚目")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "1枚目を選ぶ" })).toHaveAccessibleDescription("失敗");
+        expect(screen.getByRole("button", { name: "2枚目を選ぶ" }), "送り終えた写真まで失敗に見える").toHaveAccessibleDescription("済み");
         expect(savedBodies(), "1枚落ちたのに、残りだけで投稿した").toHaveLength(0);
 
         failFirst = false;
@@ -274,9 +310,10 @@ describe("1件の投稿にまとめる", () => {
         const { container } = render(<UploadPage />);
         await pick(container, 3);
         await userEvent.click(groupBox()!);
-        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "残したい題");
-        await userEvent.type(screen.getByPlaceholderText("キャプション（任意）"), "残したい説明");
-        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "残したい題");
+        await userEvent.type(screen.getByLabelText(/枚目の説明（任意）/), "残したい説明");
+        await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         await publish();
         await waitFor(() => expect(savedBodies()).toHaveLength(1));
         expect(savedBodies()[0].title, "表紙を外したら題が消えた").toBe("残したい題");
@@ -294,8 +331,9 @@ describe("1件の投稿にまとめる", () => {
         await userEvent.upload(input, Array.from({ length: PHOTO_IMAGES_MAX - 1 },
             (_, i) => new File(["x"], `more${i}.jpg`, { type: "image/jpeg" })));
         await userEvent.click(screen.getByRole("button", { name: "1枚目を選ぶ" }));
-        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "1枚目だけの題");
-        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "1枚目だけの題");
+        await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         await publish();
         await waitFor(() => expect(savedBodies().length).toBeGreaterThan(0));
         expect(savedBodies().map((b) => b.title), "外した写真の題が別の投稿に付いた").not.toContain("1枚目だけの題");
@@ -305,8 +343,9 @@ describe("1件の投稿にまとめる", () => {
         const { container } = render(<UploadPage />);
         await pick(container, 2);
         await userEvent.click(groupBox()!);
-        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "2枚のときの題");
-        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "2枚のときの題");
+        await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         await publish();
         await waitFor(() => expect(savedBodies()).toHaveLength(1));
         expect(savedBodies()[0].title).toBe("2枚のときの題");
@@ -317,12 +356,13 @@ describe("1件の投稿にまとめる", () => {
         await pick(container, 3);
         // まとめる前に、2枚目に自分の題を書いておく
         await userEvent.click(screen.getByRole("button", { name: "2枚目を選ぶ" }));
-        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "2枚目の題");
+        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "2枚目の題");
         await userEvent.click(groupBox()!);
         // まとめた欄（表紙＝1枚目）に書く
-        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "表紙の題");
-        await userEvent.type(screen.getByPlaceholderText("キャプション（任意）"), "表紙の説明");
-        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
+        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "表紙の題");
+        await userEvent.type(screen.getByLabelText(/枚目の説明（任意）/), "表紙の説明");
+        await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         await publish();
         await waitFor(() => expect(savedBodies()).toHaveLength(1));
         expect(savedBodies()[0].title, "2枚目が自分で書いた題を上書きした").toBe("2枚目の題");
@@ -349,7 +389,7 @@ describe("1件の投稿にまとめる", () => {
         await publish();
         await waitFor(() => expect(
             mockShowToast.mock.calls.some(([m]) => typeof m === "string" && m.includes("1件の投稿")),
-            "「N枚アップロードしました」だと N 件できたように読める",
+            "「N件を投稿しました」だと N 件できたように読める",
         ).toBe(true));
     });
 });
@@ -381,12 +421,12 @@ describe("まとめた保存の最中にやめる", () => {
         await userEvent.click(groupBox()!);
         await publish();
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
-        await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+        await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|止めています…)$/ })).toBeNull());
 
         const calls = mockShowToast.mock.calls.map((c) => [String(c[0]), c[1]]);
         expect(calls.filter(([, kind]) => kind === "error"), "やめただけなのに失敗と言っている").toEqual([]);
         // 保存の要求は送ったあとなので、通っているかもしれないことを言う
-        expect(calls.map(([m]) => m).some((m) => m.startsWith("保存の途中でやめました")), "保存の途中だったことを言っていない").toBe(true);
+        expect(screen.getByTestId("upload-save-in-doubt").textContent, "保存の途中だったことを言っていない").toContain("保存の途中でやめました");
         // 「エラー」の印（失敗した写真の文）が出ていない
         expect(screen.queryByText(/保存できませんでした|失敗/)).toBeNull();
 
@@ -425,11 +465,11 @@ describe("まとめた保存の要求を出す前にやめる", () => {
             expect(vi.mocked(globalThis.fetch).mock.calls.filter((c) => c[0] === "https://s3/put")).toHaveLength(2);
             await userEvent.click(screen.getByRole("button", { name: "やめる" }));
             release!();
-            await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+            await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|止めています…)$/ })).toBeNull());
             expect(savedBodies(), "やめたのに保存を送っている").toHaveLength(0);
             const infos = mockShowToast.mock.calls.map((c) => String(c[0]));
-            expect(infos).toContain("アップロードをやめました");
-            expect(infos.some((m) => m.startsWith("保存の途中でやめました"))).toBe(false);
+            expect(infos).toContain("送るのをやめました");
+            expect(screen.queryByTestId("upload-save-in-doubt")).toBeNull();
         } finally {
             vi.mocked(exifModule.extractCameraExif).mockImplementation(async () => ({}));
         }
@@ -464,9 +504,8 @@ describe("まとめた保存が 5xx を返し、その本文を読む間にや�
             await waitFor(() => expect(releaseBody).not.toBeNull());
             await userEvent.click(screen.getByRole("button", { name: "やめる" }));
             releaseBody!();
-            await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
-            const infos = mockShowToast.mock.calls.map((c) => String(c[0]));
-            expect(infos.some((m) => m.startsWith("保存の途中でやめました")), infos.join(" / ")).toBe(true);
+            await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|止めています…)$/ })).toBeNull());
+            expect(screen.getByTestId("upload-save-in-doubt").textContent).toContain("保存の途中でやめました");
         } finally {
             spy.mockRestore();
         }
@@ -501,10 +540,10 @@ describe("まとめた保存が 4xx を返し、その本文を読む間にや�
             await waitFor(() => expect(releaseBody).not.toBeNull());
             await userEvent.click(screen.getByRole("button", { name: "やめる" }));
             releaseBody!();
-            await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+            await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|止めています…)$/ })).toBeNull());
             const infos = mockShowToast.mock.calls.map((c) => String(c[0]));
             expect(infos.some((m) => m.startsWith("保存の途中でやめました")), infos.join(" / ")).toBe(false);
-            expect(infos).toContain("アップロードをやめました");
+            expect(infos).toContain("送るのをやめました");
         } finally {
             spy.mockRestore();
         }

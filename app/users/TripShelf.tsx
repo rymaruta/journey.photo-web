@@ -2,20 +2,21 @@
 
 import React from "react";
 import Link from "next/link";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
+import { BriefcaseIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import SectionHead from "../components/SectionHead";
+import { EmptyState } from "../components/StateViews";
 import Thumb from "../components/Thumb";
 import { shortPlace } from "../../lib/utils/editorialLayout";
 import {
-    coverOf, tripBookPath, tripLine, tripLineParts, tripTitle, tripDays, daysLabel, photoCountLabel, type Trip,
+    coverOf, tripBookPath, tripLine, tripLineParts, tripTitle, type Trip,
 } from "../../lib/utils/tripBook";
 import SpacedParts from "@/app/components/SpacedParts";
 
 /**
- * **旅の棚**（iOS の `Features/Trips/TripShelf.swift`・板 Trips / UserProfile F33・2026-10-21 に Web へ）。
+ * **旅の棚**（iOS の `Features/Trips/TripShelf.swift`・板 People_profile_sp_trips・2026-12-26）。
  *
- * - いちばん新しい一冊は**大きな表紙の札**（高さ 190・角 16）。写真の上に下から黒 72% の溶け、
- *   明朝の題と「期間 · 日数 · 枚数」。**写真の上なので字は白だけ**（真鍮は置かない）
- * - 2冊目からは**写真つきの行**（高さ 72・左に 72×56 の写真・明朝の題・等幅数字の1行・下に髪線）
+ * - いちばん新しい一冊は**写真の全体**を見せ、明朝の題と日付をその下に置く。写真の上には何も載せない
+ * - 2冊目からは**写真つきの行**（高さ 72・左に 56 角の写真・明朝の題・日付、日数、枚数・右に ›）
  * - 下に、どうやって旅になるかの説明を**旅があっても**出す（1冊できた途端に「なぜこの写真は
  *   旅になっていないのか」が分からなくならないように）
  *
@@ -25,11 +26,6 @@ import SpacedParts from "@/app/components/SpacedParts";
  */
 
 const display = (s: string) => shortPlace(s) || s;
-
-/** 持ち主が選んだ見せたい位置（`CropFramePicker`・`HomeMosaic` と同じ読み方） */
-export function focalPosition(p: { focalPoint?: { x: number; y: number } }): string | undefined {
-    return p.focalPoint ? `${Math.round(p.focalPoint.x * 100)}% ${Math.round(p.focalPoint.y * 100)}%` : undefined;
-}
 
 export function tripName(trip: Trip, isJa: boolean): string {
     return tripTitle(trip, isJa, display);
@@ -42,31 +38,24 @@ export function shelfExplanation(isJa: boolean): string {
         : "Two or more public photos taken around the same time become a trip";
 }
 
-/** 表紙の札。**フォーカスの枠は白**（写真の上には白しか置かない。真鍮の枠は写真に溶ける・2026-10-21） */
+const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+const TITLE = "block font-serif font-bold text-white wrap-anywhere [word-break:auto-phrase]";
+
+/** いちばん新しい一冊（写真はそのままの比。寸法の無い写真だけ 3:2 に収める） */
 function CoverCard({ trip, userId, isJa }: { trip: Trip; userId: string; isJa: boolean }) {
     const cover = coverOf(trip);
     const title = tripName(trip, isJa);
     const line = tripLine(trip, isJa);
+    const ratio = (cover?.width && cover.height ? cover.width / cover.height : cover?.aspectRatio) || 1.5;
     return (
-        <Link
-            href={tripBookPath(userId, trip)}
-            prefetch={false}
-            data-testid="trip-shelf-cover"
-            aria-label={`${title}${isJa ? "、" : ", "}${line}`}
-            className="relative block overflow-hidden rounded-2xl ring-1 ring-inset ring-line focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            style={{ height: "190px", touchAction: "manipulation" }}
-        >
-            {cover && (
-                <Thumb photo={cover} alt="" sizes="(max-width:640px) 100vw, 640px" cellAspect={2}
-                       objectPosition={focalPosition(cover)} />
-            )}
-            {/* 下の黒 72% から、高さの 65% の所で 0 に（読める地を敷く。全面に膜は掛けない） */}
-            <span aria-hidden="true" className="absolute inset-0"
-                  style={{ background: "linear-gradient(to top, rgb(0 0 0 / 0.72) 0%, rgb(0 0 0 / 0) 65%)" }} />
-            <span className="absolute left-4 right-4 bottom-[14px] flex flex-col gap-0.5">
-                <span className="font-serif font-bold text-white line-clamp-2" style={{ fontSize: "24px", lineHeight: 1.25 }}>{title}</span>
-                <span className="tabular-nums truncate" style={{ fontSize: "13px", color: "rgb(255 255 255 / 0.78)" }}><SpacedParts parts={tripLineParts(trip, isJa)} /></span>
+        <Link href={tripBookPath(userId, trip)} prefetch={false} data-testid="trip-shelf-cover"
+              aria-label={`${title}${isJa ? "、" : ", "}${line}`}
+              className={`block rounded-xl no-underline ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+            <span className="relative block overflow-hidden rounded-xl bg-surface-4" style={{ aspectRatio: String(ratio) }}>
+                {cover && <Thumb photo={cover} alt="" sizes="(max-width: 1023px) calc(100vw - 32px), 740px" cellAspect={ratio} />}
             </span>
+            <span className={`${TITLE} mt-3 text-2xl`}>{title}</span>
+            <span className="mt-1 block text-sm text-text-2 tabular-nums"><SpacedParts parts={tripLineParts(trip, isJa)} /></span>
         </Link>
     );
 }
@@ -76,94 +65,88 @@ function Row({ trip, userId, isJa }: { trip: Trip; userId: string; isJa: boolean
     const title = tripName(trip, isJa);
     const line = tripLine(trip, isJa);
     return (
-        <Link
-            href={tripBookPath(userId, trip)}
-            prefetch={false}
-            data-testid="trip-shelf-row"
-            aria-label={`${title}${isJa ? "、" : ", "}${line}`}
-            className="flex items-center gap-[14px] py-2 border-b border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            style={{ minHeight: "72px", touchAction: "manipulation" }}
-        >
-            <span className="relative flex-shrink-0 overflow-hidden rounded-lg bg-surface" style={{ width: "72px", height: "56px" }}>
-                {cover && <Thumb photo={cover} alt="" sizes="72px" cellAspect={72 / 56} />}
+        <Link href={tripBookPath(userId, trip)} prefetch={false} data-testid="trip-shelf-row"
+              aria-label={`${title}${isJa ? "、" : ", "}${line}`}
+              className={`flex min-h-[72px] items-center gap-3 border-b border-line py-2 no-underline ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+            <span className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-surface-4">
+                {cover && <Thumb photo={cover} alt="" sizes="56px" cellAspect={1} />}
             </span>
-            <span className="min-w-0 flex-1 flex flex-col gap-0.5">
-                <span className="font-serif font-bold text-white line-clamp-2" style={{ fontSize: "18px", lineHeight: 1.3 }}>{title}</span>
-                <span className="text-text-3 tabular-nums truncate" style={{ fontSize: "12px" }}><SpacedParts parts={tripLineParts(trip, isJa)} /></span>
+            <span className="min-w-0 flex-1">
+                <span className={`${TITLE} text-lg`}>{title}</span>
+                <span className="mt-0.5 block text-xs text-text-3 tabular-nums"><SpacedParts parts={tripLineParts(trip, isJa)} /></span>
             </span>
+            <ChevronRightIcon aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-text-3" />
         </Link>
     );
 }
 
-/** 旅のタブの中身（表紙の札＋行＋説明）。0冊なら説明だけ */
-export function TripShelfList({ trips, userId, isJa }: { trips: Trip[]; userId: string; isJa: boolean }) {
+/** タブ「旅」の棚（見出し、いちばん新しい一冊、行、説明）。0冊なら次の一手 */
+export function TripShelfList({ trips, userId, isJa, onShowPosts, postHref }: {
+    trips: Trip[]; userId: string; isJa: boolean;
+    /** 0冊のとき、投稿のタブへ戻す（人の頁） */
+    onShowPosts?: () => void;
+    /** 0冊のとき、写真を投稿する（本人の頁） */
+    postHref?: string;
+}) {
+    if (trips.length === 0) {
+        return (
+            <div data-testid="trip-shelf">
+                <EmptyState title={isJa ? "まだ旅はありません" : "No trips yet"} message={shelfExplanation(isJa)} icon={BriefcaseIcon}
+                            action={postHref ? { label: isJa ? "写真を投稿する" : "Add a photo", href: postHref }
+                                : onShowPosts ? { label: isJa ? "投稿を見る" : "See posts", onClick: onShowPosts } : undefined}
+                            lineAction={postHref ? undefined : true} />
+            </div>
+        );
+    }
     return (
-        <div className="flex flex-col gap-2.5" data-testid="trip-shelf">
-            {trips.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 py-16 text-center">
-                    <p className="m-0 font-serif font-bold text-white" style={{ fontSize: "20px" }}>{isJa ? "まだ旅はありません" : "No trips yet"}</p>
-                    <p className="m-0 text-text-2" style={{ fontSize: "15px", lineHeight: 1.6 }}>{shelfExplanation(isJa)}</p>
+        <section aria-labelledby="trip-shelf-heading" data-testid="trip-shelf">
+            <SectionHead id="trip-shelf-heading" testId="trip-shelf-head" className="mb-3"
+                         eyebrow={isJa ? "写真から自動でまとまった旅" : "Made from photos"}
+                         title={isJa ? "旅" : "Trips"}
+                         count={isJa ? `${trips.length}冊` : trips.length} />
+            <CoverCard trip={trips[0]} userId={userId} isJa={isJa} />
+            {trips.length > 1 && (
+                <div className="mt-3 flex flex-col border-t border-line">
+                    {trips.slice(1).map((t) => <Row key={t.id} trip={t} userId={userId} isJa={isJa} />)}
                 </div>
-            ) : (
-                <>
-                    <CoverCard trip={trips[0]} userId={userId} isJa={isJa} />
-                    {trips.length > 1 && (
-                        <div className="flex flex-col">
-                            {trips.slice(1).map((t) => <Row key={t.id} trip={t} userId={userId} isJa={isJa} />)}
-                        </div>
-                    )}
-                    <p className="m-0 mt-1 text-text-3" style={{ fontSize: "12px", lineHeight: 1.6 }}>{shelfExplanation(isJa)}</p>
-                </>
             )}
-        </div>
+            <p className="m-0 mt-3 text-xs text-text-3 [word-break:auto-phrase]">{shelfExplanation(isJa)}</p>
+        </section>
     );
 }
 
 /**
- * プロフィールの見出しの「旅」の行（iOS の `ProfileTripsLine`・板 UserProfile F33: 数 → 旅）。
- * いちばん新しい一冊の小さな札と、2冊以上なら「すべての旅 · N冊」（押すと旅のタブへ）
+ * 頭の下の**旅の記録の1行**（押すとタブ「旅」が開く）。数え方、線、国の名前、旅の棚は全部タブの中。
+ *
+ * 2026-12-27 owner の判断: 旅の記録と旅の札を頭に出していた形（2026-10-21・2026-10-31）を、この1行と
+ * タブ「旅」に分けた。写真の格子の1段目が最初の画面に入り、旅がある事も頭で分かる。
+ * 最初の HTML にも出る（数だけなので軽い。写真が届いてから足すと、下の格子が押し下がる）
  */
-export function ProfileTripsLine({ trips, userId, isJa, onShowAll }: {
-    trips: Trip[]; userId: string; isJa: boolean; onShowAll: () => void;
+export function TripsSummaryLine({ distanceKm, countryCount, tripCount, isJa, onOpen }: {
+    /** 旅した距離。null なら言わない */
+    distanceKm: number | null; countryCount: number; tripCount: number; isJa: boolean; onOpen: () => void;
 }) {
-    const latest = trips[0];
-    if (!latest) return null;
-    const cover = coverOf(latest);
-    const title = tripName(latest, isJa);
-    const facts = [daysLabel(tripDays(latest), isJa), photoCountLabel(latest.photos.length, isJa)];
-    // 2026-10-31 束 1 U7（iOS の `ProfileTripsLine`）: 静かな見出し「旅」（12・白60%）、その下に幅いっぱいの札 1 枚
-    // （44・角 12・地 surface・白8% の縁（色の段の決まり `designTokens.test.ts`）・左に 44 の表紙・題は明朝 18・日数と枚数 12 白72%・›）、2冊以上なら「すべての旅 N冊 ›」（区切りは余白・2026-12-02）。
-    // 以前は真鍮の眉「旅の一冊」と、字の大きさ 14 の小さな札を横に並べていた
+    const facts = [
+        distanceKm !== null && `${Math.round(distanceKm).toLocaleString("ja-JP")} km`,
+        countryCount > 0 && (isJa ? `${countryCount}の国と地域` : `${countryCount} ${countryCount === 1 ? "country or region" : "countries and regions"}`),
+        tripCount > 0 && (isJa ? `旅${tripCount}冊` : `${tripCount} ${tripCount === 1 ? "trip" : "trips"}`),
+    ].filter((x): x is string => !!x);
+    if (facts.length === 0) return null;
+    const label = isJa ? "旅の記録" : "Travel log";
     return (
-        <section aria-labelledby="profile-trips-heading" className="mb-4 flex flex-col gap-2" data-testid="profile-trips">
-            <h2 id="profile-trips-heading" className="m-0 font-medium text-white/60" style={{ fontSize: "12px", lineHeight: "16px" }}>{isJa ? "旅" : "Trips"}</h2>
-            <Link
-                href={tripBookPath(userId, latest)}
-                prefetch={false}
-                data-testid="profile-trip"
-                aria-label={isJa ? `旅 ${title}、${facts.join("、")}` : `Trip ${title}, ${facts.join(", ")}`}
-                className="flex items-center gap-2.5 w-full rounded-field bg-surface ring-1 ring-inset ring-line overflow-hidden pr-3 hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                style={{ minHeight: "44px", touchAction: "manipulation" }}
-            >
-                <span className="relative flex-shrink-0 overflow-hidden bg-surface" style={{ width: "44px", height: "44px" }}>
-                    {cover && <Thumb photo={cover} alt="" sizes="44px" cellAspect={1} />}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-serif font-bold text-white" style={{ fontSize: "18px", lineHeight: "24px" }}>{title}</span>
-                <span className="flex-shrink-0 text-white/72 tabular-nums" style={{ fontSize: "12px" }}><SpacedParts parts={facts} /></span>
-                <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: "13px", height: "13px", strokeWidth: 2 }} />
-            </Link>
-            {trips.length > 1 && (
-                <button
-                    type="button"
-                    onClick={onShowAll}
-                    data-testid="profile-trips-all"
-                    className="self-start inline-flex items-center gap-1.5 text-text-2 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
-                    style={{ minHeight: "44px", fontSize: "13px", touchAction: "manipulation" }}
-                >
-                    <span className="tabular-nums"><SpacedParts parts={isJa ? ["すべての旅", `${trips.length}冊`] : ["All trips", trips.length]} /></span>
-                    <ChevronRightIcon aria-hidden="true" className="text-text-3" style={{ width: "11px", height: "11px", strokeWidth: 2 }} />
-                </button>
-            )}
-        </section>
+        <button
+            type="button"
+            onClick={onOpen}
+            data-testid="profile-trips-line"
+            aria-label={isJa ? `${label}、${facts.join("、")}。タブ「旅」を開く` : `${label}, ${facts.join(", ")}. Open the Trips tab`}
+            className={`flex min-h-[44px] w-full items-center gap-3 rounded-sm text-left text-sm text-text-2 transition-colors hover:text-white ${FOCUS}`}
+            style={{ touchAction: "manipulation" }}
+        >
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 tabular-nums min-[360px]:gap-x-3">
+                <span className="font-semibold text-white">{label}</span>
+                {facts.map((fact) => <span key={fact} className="whitespace-nowrap">{fact}</span>)}
+            </span>
+            <ChevronRightIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-text-3" />
+        </button>
     );
 }
