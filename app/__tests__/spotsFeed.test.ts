@@ -277,7 +277,9 @@ describe("実際の台帳で作った索引", () => {
      * 区分は1つ 500KB・索引は1行 400B の上限を同じファイルが見る
      */
     it("`**` と書き手の名前が無い", () => {
-        expect(json).not.toContain("**");
+        // 写真の作者名は外の人の表記のまま出す（Flickr の「**jpg」さんなど）ので、`**` は作者名を除いて見る
+        const text = JSON.stringify(items, (key, value) => (key === "author" ? undefined : value));
+        expect(text).not.toContain("**");
         expect(json).not.toContain("claude");
     });
 });
