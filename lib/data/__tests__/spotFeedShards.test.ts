@@ -3,8 +3,8 @@ import zlib from "node:zlib";
 import rawLedger from "../../../content/spots.json";
 import legacyFreeze from "../../../content/spots-feed-legacy.json";
 import type { Spot } from "../spots";
-import type { SpotImage } from "../spotImages";
-import { buildSpotFeed, legacySpotFeed, LEGACY_SPOT_IDS, toSpotFeedItem } from "../spotFeed";
+import { SPOT_IMAGES, type SpotImage } from "../spotImages";
+import { buildSpotFeed, legacySpotFeed, LEGACY_SPOT_IDS, spotImageRatio, toSpotFeedItem } from "../spotFeed";
 import {
     buildSpotShardFeed, fingerprint, shardKey, spotFeedFileJson, spotFeedFiles, spotShardFeed,
     COUNTRY_SHARD_KEYS, OTHER_KEY, SPOT_FEED_VERSION,
@@ -16,7 +16,7 @@ import * as route from "../../../app/app/data/spot-feed/[file]/route";
  *
  * 見張るもの:
  *   1. 索引と詳細が食い違わない（索引の全行が、その `shard` の詳細に1回だけ在る・詳細は `spots.json` の行と同じ）
- *   2. 索引に文を入れない（季節・時間帯は種類だけ・写真は有無だけ）
+ *   2. 索引に文を入れない（季節・時間帯は種類だけ・写真は有無と縦横比だけ）
  *   3. 大きさの上限（索引の1行・区分の1つ）
  *   4. 古いアプリの `spots.json` は固定した行のまま、今の上限に収まる
  *   5. 区分の指紋が iOS の `ValidatorStore.fingerprint` と同じ式
@@ -153,6 +153,54 @@ describe("索引と詳細（固定の台帳）", () => {
         for (const banned of ["春の文", "夕日の文", "概要の文", "summary", "image\"", "draftedAt", "verifiedAt", "長い説明"]) {
             expect(json, `${banned} が索引に乗っている`).not.toContain(banned);
         }
+    });
+});
+
+describe("ar（写真の縦横比・2026-12-27 アプリの頭の写真を切らずに見せる）", () => {
+    const sized = (width: number, height: number) =>
+        ({ ...image, local: { src: "/images/spots/x.jpg", width, height } }) as SpotImage;
+
+    it("幅 ÷ 高さを小数3桁に丸める。寸法が無い・0・負・数でないものは出さない", () => {
+        expect(spotImageRatio(sized(960, 640))).toBe(1.5);
+        expect(spotImageRatio(sized(960, 720))).toBe(1.333);
+        expect(spotImageRatio(sized(640, 960))).toBe(0.667);
+        expect(spotImageRatio(image), "サイトに置いていない写真").toBeUndefined();
+        expect(spotImageRatio(undefined)).toBeUndefined();
+        for (const [w, h] of [[0, 640], [960, 0], [-960, 640], [NaN, 640], [Infinity, 640]]) {
+            expect(spotImageRatio(sized(w, h)), `${w}x${h}`).toBeUndefined();
+        }
+    });
+
+    it("索引（hasImage の隣）と詳細（image の中）に同じ値で載る。分からない行は鍵ごと出さない", () => {
+        const built = buildSpotShardFeed([spot("has-a"), spot("bare-b"), spot("none-c")],
+            { "has-a": sized(960, 720), "bare-b": image });
+        const rows = built.index.shards.flatMap((s) => s.spots);
+        const detail = [...built.shardJson.values()].flatMap((j) => JSON.parse(j) as { slug: string; image?: { ar?: number } }[]);
+        const has = rows.find((r) => r.slug === "has-a")!;
+        expect([has.hasImage, has.ar]).toEqual([true, 1.333]);
+        expect(detail.find((r) => r.slug === "has-a")!.image!.ar).toBe(1.333);
+        const bare = rows.find((r) => r.slug === "bare-b")!;
+        expect(bare.hasImage).toBe(true);
+        expect("ar" in bare).toBe(false);
+        expect("ar" in detail.find((r) => r.slug === "bare-b")!.image!).toBe(false);
+        expect("ar" in rows.find((r) => r.slug === "none-c")!).toBe(false);
+    });
+
+    it("本番の索引: サイトに置いた写真のある行は全部、元の寸法どおりの縦横比を持つ", () => {
+        const rows = spotShardFeed().index.shards.flatMap((s) => s.spots);
+        expect(rows.filter((r) => r.hasImage && SPOT_IMAGES[r.slug]?.local && !r.ar).map((r) => r.slug), "写真を置いたのに寸法が無い").toEqual([]);
+        expect(rows.filter((r) => r.ar).length).toBeGreaterThan(1000);
+        expect(rows.filter((r) => !r.hasImage && r.ar !== undefined)).toEqual([]);
+        for (const r of rows) {
+            if (!r.ar) continue;
+            const { width, height } = SPOT_IMAGES[r.slug].local!;
+            expect(Math.abs(r.ar - width / height), r.slug).toBeLessThanOrEqual(0.0005001);
+        }
+    });
+
+    /** 前の版のアプリが読む `spots.json` は形を変えない（上限 1,000KB に迫っている） */
+    it("古い spots.json には載せない", () => {
+        expect(legacySpotFeed(buildSpotFeed(ledger)).filter((s) => s.image && "ar" in s.image)).toEqual([]);
     });
 });
 
