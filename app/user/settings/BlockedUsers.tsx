@@ -18,20 +18,29 @@
  */
 
 import React, { useCallback, useEffect, useState } from "react";
-import { userFetch, readApiError, sessionErrorMessage } from "../../../lib/utils/api";
+import { AUTH_REQUIRED_MESSAGE, userFetch } from "../../../lib/utils/api";
 import { usableUserRows, type UserRow } from "../../../lib/utils/userRows";
 import UserAvatar from "../../components/UserAvatar";
-import { UserIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, UserIcon } from "@heroicons/react/24/outline";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
-import { INLINE_BTN, INLINE_BTN_STYLE } from "../../components/buttonStyles";
+import { BTN_FILL, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../../components/buttonStyles";
+import SendError from "../../components/SendError";
+import { useRelogin } from "../../../lib/hooks/useRelogin";
+import { useToast } from "../../../lib/hooks/useToast";
+import { ROUTES } from "../../../lib/routes";
+import { offlineMessage } from "../../../lib/utils/networkCopy";
+import { PEOPLE_LIST, PeopleBones, PersonLines } from "./SettingsParts";
 
 export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
     const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
     const [users, setUsers] = useState<UserRow[]>([]);
     const [busy, setBusy] = useState<string | null>(null);
-    /** 解除が効かなかった理由（押した場所の近くに1行出す） */
     const [attempt, setAttempt] = useState(0);
-    const [actionError, setActionError] = useState<string | null>(null);
+    /** 解除が効かなかった人と理由。その人の行のすぐ下に出す。`session` はログイン切れ */
+    const [failed, setFailed] = useState<{ id: string; session: boolean; offline: string | null } | null>(null);
+    const en = locale === "en";
+    const { showToast } = useToast();
+    const relogin = useRelogin();
 
     useEffect(() => {
         let cancelled = false;
@@ -59,36 +68,25 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
     const unblock = useCallback(async (id: string) => {
         if (busy) return;
         setBusy(id);
-        setActionError(null);
+        setFailed(null);
         try {
             const res = await userFetch(`/users/${encodeURIComponent(id)}/block`, { method: "DELETE" });
             // **効いたときだけ画面から消す。** 失敗を成功に見せると
             // 「解除したのにまだ届かない」で二度目の落胆になる
-            if (res.ok) { setUsers((prev) => prev.filter((u) => u.id !== id)); return; }
-            // **失敗を無言にしない。** ボタンが「解除しています…」から
-            // 戻って行が残るだけなので、効かなかったのか・まだなのか・
-            // 押し方が悪いのかが分からなかった。**ここはブロック解除の
-            // 唯一の口**で、`StoryViewer` と `UserProfileClient` が
-            // 「解除は設定の『ブロックした人』から」と案内する到達先。
-            // 同じファイルの取得失敗は文言で伝えているのに、ここだけ黙っていた
-            setActionError(await readApiError(res, locale === "en"
-                ? "Couldn't unblock. Please try again." : "解除できませんでした。もう一度お試しください"));
+            if (res.ok) {
+                setUsers((prev) => prev.filter((u) => u.id !== id));
+                showToast(en ? "Unblocked" : "ブロックを解除しました", "success");
+            } else setFailed({ id, session: res.status === 401, offline: null });
         } catch (e) {
-            // 圏外とセッション切れを混ぜない（同じファイルの取得側と同じ形）
-            setActionError(sessionErrorMessage(e) ?? (locale === "en"
-                ? "Couldn't unblock. Please try again." : "解除できませんでした。もう一度お試しください"));
+            setFailed({ id, session: e instanceof Error && e.message === AUTH_REQUIRED_MESSAGE, offline: offlineMessage(undefined, en) });
         } finally {
             setBusy(null);
         }
-        // `locale` を入れる（文言を読むようになったので、古い値を掴まない）
-    }, [busy, locale]);
+    }, [busy, en, showToast]);
 
     // **取得に失敗したら、そう言う。** 黙って消すと、ストーリーの返信欄が
     // 「解除は設定の『ブロックした人』からできます」と案内している先が
     // **何も無い行き止まり**になる（解除の口はここしかない）。
-    // 2026-11-04: 下の画面（`/user/settings/blocked`）になったので、iOS の `BlockedUsersView` と同じく
-    // 失敗は理由と読み直し・読み込み中は灰の骨格・0人は「ブロックしている人はいません」と言う
-    // （設定の中に一覧ごと開いていた頃は「普段は空の節」なので黙っていた）
     if (state === "failed") {
         return (
             <div role="alert">
@@ -102,7 +100,7 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
             </div>
         );
     }
-    if (state === "loading") return <LoadingState kind="people" locale={locale} />;
+    if (state === "loading") return <LoadingState bones={<PeopleBones right="h-9 w-20" />} locale={locale} />;
     if (users.length === 0) {
         return (
             <EmptyState
@@ -110,51 +108,57 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
                 icon={UserIcon}
                 title={locale === "en" ? "No one is blocked" : "ブロックしている人はいません"}
                 message={locale === "en" ? "You can block someone from the menu on their profile." : "相手のプロフィールの「…」から、ブロックできます。"}
+                action={{ label: en ? "Back to Settings" : "設定に戻る", href: ROUTES.SETTINGS }}
+                lineAction
             />
         );
     }
 
+    const nameOf = (u: UserRow) => u.deleted
+        // サーバーが返す `name` は日本語固定なので、画面で出し分ける
+        ? (en ? "Deleted user" : "退会したユーザー")
+        : (u.name ?? (en ? "User" : "旅人"));
     return (
-        <div className="flex flex-col gap-3">
-            {/* 解除が効かなかった理由。**一覧の上**に置く——押したボタンは
-                行の中にあるが、行は消えないので近くに1行あれば足りる */}
-            {actionError && (
-                <p role="alert" className="m-0 px-1 text-sm text-danger">{actionError}</p>
-            )}
-            {/* 板 v2: 人の行は 64、下に白 8% の区切り線（iOS `JPHeight.tallRow`）。札にしない */}
-            <ul className="m-0 p-0 list-none">
-                {users.map((u) => (
-                    <li key={u.id} className="flex items-center gap-3 min-h-[64px] border-b border-line">
-                        {/* **プロフィールへは飛ばさない**（iOS と同じ。プロフィールはブロック中を見ておらず、
-                            「フォローする」が出て押すとサーバーに断られる） */}
-                        <UserAvatar userId={u.deleted ? "" : u.id} name={u.deleted ? null : u.name} username={u.deleted ? null : u.username}
-                            className="w-11 h-11 flex-shrink-0" iconClassName="w-6 h-6" />
-                        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                            {/* **退会した人はここで出し分ける。** サーバーが返す `name` は日本語固定なので、
-                                そのまま出すと英語表示の人にも「退会したユーザー」が出る。解除は押せるままにする
-                                ——押せないと外せなくなる */}
-                            <span className={`truncate text-[14px] font-semibold ${u.deleted ? "text-white/60" : "text-white"}`}>
-                                {u.deleted
-                                    ? (locale === "en" ? "Deleted user" : "退会したユーザー")
-                                    : (u.name ?? (locale === "en" ? "User" : "旅人"))}
-                            </span>
-                            {!u.deleted && u.username && <span className="truncate text-xs text-text-3">@{u.username}</span>}
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => void unblock(u.id)}
-                            disabled={busy === u.id}
-                            // 線のボタン（白14%の縁・13 semibold・見た目 36・押せる高さ 44＝`INLINE_BTN`）
-                            className={`${INLINE_BTN} flex-shrink-0 text-white ring-1 ring-inset ring-line-strong hover:bg-white/10`}
-                            style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}
-                        >
-                            {busy === u.id
-                                ? (locale === "en" ? "Unblocking…" : "解除しています…")
-                                : (locale === "en" ? "Unblock" : "解除")}
-                        </button>
-                    </li>
-                ))}
+        <>
+            <ul className={`${PEOPLE_LIST} lg:-mt-2`}>
+                {users.map((u) => {
+                    const name = nameOf(u);
+                    const bad = failed?.id === u.id ? failed : null;
+                    return (
+                        <li key={u.id} className="border-b border-line py-2">
+                            {/* **プロフィールへは飛ばさない**（iOS と同じ。プロフィールはブロック中を見ておらず、
+                                「フォローする」が出て押すとサーバーに断られる） */}
+                            <div className="flex items-center gap-3 min-h-[48px]">
+                                <UserAvatar userId={u.deleted ? "" : u.id} name={u.deleted ? null : u.name} username={u.deleted ? null : u.username}
+                                            className="w-11 h-11 flex-shrink-0" iconClassName="w-6 h-6" />
+                                <PersonLines name={name} sub={!u.deleted && u.username ? `@${u.username}` : undefined} quiet={u.deleted} />
+                                {/* 退会した人も押せるままにする（押せないと外せなくなる） */}
+                                {!bad?.session && (
+                                    <button type="button" onClick={() => void unblock(u.id)} disabled={busy === u.id} aria-busy={busy === u.id || undefined}
+                                            aria-label={en ? `Unblock ${name}` : `${name}のブロックを解除する`}
+                                            className={`${INLINE_BTN} ${INLINE_LINE} flex-shrink-0 gap-1.5`} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
+                                        {busy === u.id && <ArrowPathIcon aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />}
+                                        {en ? "Unblock" : "解除する"}
+                                    </button>
+                                )}
+                            </div>
+                            {bad && (
+                                <SendError className="mt-1 mb-2" message={bad.session
+                                    ? (en ? "You've been logged out.\nPlease log in again." : "ログインが切れました。\nログインし直してください。")
+                                    : bad.offline ?? (en ? `Couldn't unblock ${name}.\nPress "Unblock" again.` : `${name}さんのブロックを解除できませんでした。\nもう一度「解除する」を押してください。`)} />
+                            )}
+                            {bad?.session && (
+                                <button type="button" onClick={() => void relogin()} className={`${BTN_FILL} mb-2 w-full bg-accent-fill text-ink hover:brightness-110 transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white`} style={{ touchAction: "manipulation" }}>
+                                    {en ? "Log in again" : "ログインし直す"}
+                                </button>
+                            )}
+                        </li>
+                    );
+                })}
             </ul>
-        </div>
+            <p className="m-0 mt-4 text-sm text-text-3 [word-break:auto-phrase]">
+                {en ? "When you unblock someone, you'll see each other's posts again. Follows aren't restored." : "解除すると、お互いの投稿がまた見えるようになります。フォローは元に戻りません。"}
+            </p>
+        </>
     );
 }

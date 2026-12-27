@@ -7,10 +7,16 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import PageCrumbs from "@/app/components/PageCrumbs";
+import SectionHead from "@/app/components/SectionHead";
+import { CARD } from "@/app/components/rowStyles";
+import { SPOT_H1, SPOT_MAIN } from "@/app/components/spotListShape";
 import { ROUTES } from "@/lib/routes";
 import { HELP_PAGES, CHECKED_APP_VERSION, helpPageBySlug } from "@/lib/data/helpPages";
+import HelpAppStore from "../HelpAppStore";
 import HelpFigure from "../HelpFigure";
-import { Breadcrumbs, JsonLd, breadcrumbData, helpCrumbs, helpMetadata } from "../HelpParts";
+import { HelpTextLink, JsonLd, breadcrumbData, helpCrumbs, helpMetadata } from "../HelpParts";
 
 // 静的エクスポート: 台帳の slug だけ生成し、それ以外は 404
 export const dynamicParams = false;
@@ -36,79 +42,83 @@ export default async function HelpPage({ params }: { params: Promise<{ slug: str
     return (
         <>
             <JsonLd data={breadcrumbData(crumbs)} />
-            <main className="min-h-screen bg-bg text-white px-4 sm:px-6 md:px-8 pt-6 pb-24 mx-auto w-full max-w-3xl" data-testid="help-page">
-                <Breadcrumbs crumbs={crumbs} />
-                <header className="mb-5">
-                    {/* 眉は「使い方」と使える所。中黒で区切らず、余白で分ける（2026-11-12 owner の好み） */}
-                    <p className="m-0 mb-2 flex flex-wrap gap-x-3 eyebrow normal-case text-accent">
-                        <span>使い方</span>
-                        <span data-testid="help-scope">{page.scope}</span>
-                    </p>
-                    <h1 className="m-0 font-serif font-bold text-white wrap-anywhere" style={{ fontSize: "clamp(26px, 5vw, 36px)", lineHeight: 1.3 }}>
-                        {page.title}
-                    </h1>
-                </header>
+            <main className={SPOT_MAIN} data-testid="help-page">
+                <PageCrumbs crumbs={crumbs} current="none" />
+                {/* PC は左に題と案内、右に絵（手順の3つまで最初の画面に入る）。スマホは題 → 案内 → 絵 → 手順 */}
+                <div className="mt-1 lg:mt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_560px] lg:items-start lg:gap-12 xl:gap-16">
+                    <header>
+                        {/* 眉は「使い方」と使える所。中黒で区切らず、余白で分ける（2026-11-12 owner の好み） */}
+                        <p className="m-0 flex flex-wrap gap-x-3 eyebrow normal-case text-accent">
+                            <span>使い方</span>
+                            <span data-testid="help-scope">{page.scope}</span>
+                        </p>
+                        <h1 className={`${SPOT_H1} mt-2 lg:mt-3 text-balance`}>{page.title}</h1>
+                        {page.appOnly && (
+                            <>
+                                <p className="m-0 mt-2 lg:mt-3 lg:max-w-[440px] text-base text-text-2 text-pretty lg:text-balance [word-break:auto-phrase]" data-testid="help-app-only">{page.appOnly.note}</p>
+                                <HelpAppStore have={page.appOnly.have} />
+                            </>
+                        )}
+                    </header>
+                    <figure className="m-0 mt-6 lg:mt-0 rounded-xl bg-surface ring-1 ring-inset ring-line p-3 lg:p-4">
+                        <HelpFigure slug={page.slug} label={page.figureLabel} />
+                    </figure>
+                </div>
 
-                <figure className="m-0 rounded-2xl bg-surface ring-1 ring-line p-3 sm:p-4">
-                    <HelpFigure slug={page.slug} label={page.figureLabel} />
-                </figure>
-
-                <ol className="m-0 mt-5 p-0 list-none flex flex-col gap-3" data-testid="help-lines">
+                <ol className="m-0 mt-2 p-0 list-none lg:mt-10 lg:grid lg:grid-cols-3 lg:gap-10" data-testid="help-lines">
                     {page.lines.map((line, i) => (
-                        <li key={i} className="flex gap-3">
-                            <span aria-hidden="true" className="shrink-0 tabular-nums text-text-3" style={{ fontSize: "15px", lineHeight: "26px", minWidth: "1.2em" }}>{i + 1}</span>
-                            <span className="text-white/90 wrap-anywhere" style={{ fontSize: "16px", lineHeight: "26px" }}>{line}</span>
+                        <li key={i} className={`grid grid-cols-[28px_minmax(0,1fr)] py-4 border-line ${i > 0 ? "border-t" : "lg:border-t"} lg:block lg:pb-0`}>
+                            <span aria-hidden="true" className="tabular-nums text-lg font-semibold text-accent">{i + 1}</span>
+                            <span className="block lg:mt-1 text-base leading-[26px] text-[#e6e6e6] text-pretty wrap-anywhere [word-break:auto-phrase]">{line}</span>
                         </li>
                     ))}
                 </ol>
 
-                {page.folds && page.folds.length > 0 && (
-                    <div className="mt-6 rounded-2xl bg-surface ring-1 ring-line overflow-hidden" data-testid="help-folds">
-                        {page.folds.map((fold, i) => (
-                            <details key={fold.title} className={`group ${i > 0 ? "border-t border-line" : ""}`}>
-                                <summary className="flex items-center justify-between gap-3 min-h-[52px] px-4 cursor-pointer list-none text-white [&::-webkit-details-marker]:hidden" style={{ fontSize: "15px", lineHeight: "22px" }}>
-                                    <span>{fold.title}</span>
-                                    <span aria-hidden="true" className="text-text-3 transition-transform group-open:rotate-45" style={{ fontSize: "20px", lineHeight: "20px" }}>＋</span>
-                                </summary>
-                                <ul className="m-0 px-4 pb-4 pl-8 flex flex-col gap-2 list-disc text-text-2" style={{ fontSize: "14px", lineHeight: "22px" }}>
-                                    {fold.items.map((item) => <li key={item} className="wrap-anywhere">{item}</li>)}
-                                </ul>
-                                {fold.links && (
-                                    <p className="m-0 px-4 pb-3">
-                                        {fold.links.map((l) => (
-                                            <Link key={l.href} href={l.href} prefetch={false} className="inline-flex items-center min-h-[44px] text-accent underline underline-offset-4 hover:text-accent-strong" style={{ fontSize: "14px" }}>
-                                                {l.label}
-                                            </Link>
-                                        ))}
-                                    </p>
-                                )}
-                            </details>
-                        ))}
+                <div className={`mt-6 lg:mt-16 lg:grid lg:items-start ${page.folds ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)] xl:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 xl:gap-16" : "lg:max-w-[656px]"}`}>
+                    <div>
+                        {page.folds && (
+                            <section aria-labelledby="help-more">
+                                <SectionHead id="help-more" eyebrow="くわしく" title="知っておくこと" className="mb-4" />
+                                <div className={`${CARD} overflow-hidden`} data-testid="help-folds">
+                                    {page.folds.map((fold, i) => (
+                                        <details key={fold.title} className={`group ${i > 0 ? "border-t border-line" : ""}`}>
+                                            <summary className="flex items-center justify-between gap-3 min-h-[56px] px-4 lg:px-5 cursor-pointer list-none text-base font-semibold text-white [&::-webkit-details-marker]:hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+                                                <span>{fold.title}</span>
+                                                <ChevronDownIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-text-3 transition-transform group-open:rotate-180" />
+                                            </summary>
+                                            <ul className="m-0 pr-4 pl-[calc(16px+1em)] lg:pr-5 lg:pl-[calc(20px+1em)] pb-5 flex flex-col gap-2.5 list-dash text-base text-text-2">
+                                                {fold.items.map((item) => <li key={item} className="text-pretty wrap-anywhere [word-break:auto-phrase]">{item}</li>)}
+                                            </ul>
+                                            {fold.links && (
+                                                <p className="m-0 px-4 lg:px-5 pb-3 -mt-2">
+                                                    {fold.links.map((l) => <HelpTextLink key={l.href} href={l.href}>{l.label}</HelpTextLink>)}
+                                                </p>
+                                            )}
+                                        </details>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
+                        <p className={`m-0 text-xs text-text-3 ${page.folds ? "mt-4" : ""}`} data-testid="help-version">
+                            このページは iPhone のアプリ {CHECKED_APP_VERSION} の時点の内容です。
+                        </p>
                     </div>
-                )}
 
-                {/* App Store への札は置かない（フッターの先頭にアプリのご案内の札が出る・同じ札を2枚にしない） */}
-                <p className="m-0 mt-6 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="help-version">
-                    このページは iPhone のアプリ {CHECKED_APP_VERSION} の時点の内容です。
-                </p>
-
-                <nav aria-labelledby="help-others" className="mt-10 border-t border-line pt-6">
-                    <h2 id="help-others" className="m-0 mb-2 eyebrow text-accent">ほかの使い方</h2>
-                    <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-x-6" data-testid="help-others">
-                        {others.map((p) => (
-                            <li key={p.slug}>
-                                <Link href={ROUTES.HELP_PAGE(p.slug)} prefetch={false} className="flex items-center min-h-[44px] text-white/90 hover:text-white wrap-anywhere" style={{ fontSize: "15px" }}>
-                                    {p.title}
-                                </Link>
-                            </li>
-                        ))}
-                        <li>
-                            <Link href={ROUTES.HELP} prefetch={false} className="flex items-center min-h-[44px] text-accent underline underline-offset-4 hover:text-accent-strong" style={{ fontSize: "15px" }}>
-                                使い方の目次
-                            </Link>
-                        </li>
-                    </ul>
-                </nav>
+                    <nav aria-labelledby="help-others" className={`mt-10 ${page.folds ? "lg:mt-0" : ""}`} data-testid="help-others">
+                        <SectionHead id="help-others" eyebrow="つづけて読む" title="ほかの使い方" className="mb-2" />
+                        <ul className="m-0 p-0 list-none divide-y divide-line">
+                            {others.map((p) => (
+                                <li key={p.slug}>
+                                    <Link href={ROUTES.HELP_PAGE(p.slug)} prefetch={false} className="flex items-center justify-between gap-3 min-h-[48px] rounded text-base text-white wrap-anywhere hover:text-accent transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+                                        {p.title}
+                                        <ChevronRightIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-text-3" />
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="m-0 mt-4"><HelpTextLink href={ROUTES.HELP}>使い方の目次</HelpTextLink></p>
+                    </nav>
+                </div>
             </main>
         </>
     );

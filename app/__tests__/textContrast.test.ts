@@ -153,7 +153,7 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     ["app/components/accountFormStyles.ts", "text-[13px] text-white/70", "パスワード再設定への導線（パスワードを忘れた）"],
     ["app/components/accountFormStyles.ts", "leading-relaxed text-white/60", "ログイン・登録の欄の下の注記"],
     ["app/components/Footer.tsx", "© Journey Photo", "全ページに出る著作権表示"],
-    ["app/privacy/page.tsx", "最終更新日: {LAST_UPDATED}", "プライバシーポリシーの更新日"],
+    ["app/components/LegalParts.tsx", "最終更新日: {updated}", "規約とプライバシーポリシーの更新日"],
     // 子の <Link>（/70）を親と取り違えていたので、包む <p> を直接の目印にする
     // 2026-10-21: 案内の文は下に貼る「ログインしてコメント」の札になった（`text-text-2` を持つ）
     ["app/components/CommentSection.tsx", '"Log in to comment" : "ログインしてコメントする"', "コメントの案内（ログインしてコメントする）", true],
@@ -177,7 +177,7 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     ["app/NotFoundClient.tsx", ">404<", "404 の見出し", true],
     ["app/components/MusicCard.tsx", "{label}{songs.length > 1", "BGM のラベル"],
     ["app/components/ConfirmSheet.tsx", "whitespace-pre-line", "確認の窓の本文（削除、保存せずに離れる）"],
-    ["app/components/DeleteAccountModal.tsx", "text-[13px] mb-5", "退会確認の本文"],
+    ["app/components/DeleteAccountModal.tsx", "You can't undo this.", "削除の確認の、元に戻せないという文"],
     // プロフィール（実ブラウザで「年表」タブが 3.66:1 だったのを実測）
     // 選んでいないタブの色は定数（2026-10-15・選んでいる側は真鍮になった）。ホームと投稿／年表、
     // 本人の札の並びのリンク（行きたい場所／保存）が使う

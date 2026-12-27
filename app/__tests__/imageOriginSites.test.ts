@@ -187,7 +187,7 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/ProfileNameMarks.tsx", "src", "名前の横のメダル（`badgeImage`。`public/badges/` に置いた固定の WebP。相対パス）"],
     // メダルの棚と名前の横の設定（2026-10-11）。どれも `badgeImage`（同上）
     ["app/components/MedalShelf.tsx", "src", "メダルの棚の絵（`badgeImage`・同上）"],
-    ["app/user/badges/NameSideSheet.tsx", "chosenSrc", "名前の横の下見のメダル（`badgeImage`・同上）"],
+    ["app/user/badges/NamePreview.tsx", "src", "名前の横の下見のメダル（`badgeImage`・同上）"],
     ["app/user/badges/NameSideSheet.tsx", "src", "持っているメダルの絵（`badgeImage`・同上）"],
     ["app/user/badges/page.tsx", "currentSrc", "いま名前の横に飾っているメダル（`badgeImage`・同上）"],
     ["app/components/NotificationsBell.tsx", "medalSrc", "メダルの通知の絵（`badgeImage`・同上）"],
@@ -202,6 +202,7 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/user/light/page.tsx", "logo.x1", "Apple Weather の商標。Apple の配る画像をそのまま使う決まり（自分の配信ではない）"],
     ["app/user/light/page.tsx", "`${logo.x1} 1x, ${logo.x2} 2x, ${logo.x3} 3x`", "同上（1x・2x・3x）"],
     ["app/user/upload/page.tsx", "it.preview", "サムネ帯の blob: URL（まだ上げていない・端末の中だけ）"],
+    ["app/feedback/page.tsx", "preview", "意見に添える写真の blob: URL（まだ上げていない・端末の中だけ）"],
     // 切り抜きプレビューは `app/components/CropFramePicker.tsx` へ切り出した
     // （アップロードと編集で共用）。**呼ぶ側で使い分ける**——
     // アップロードは端末の blob: URL をそのまま、編集は保存済みの URL を

@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import SheetFrame, { SheetTitle } from "./SheetFrame";
+import SendError from "./SendError";
 import { BTN_FILL, BTN_LINE } from "./buttonStyles";
 
 /** 線の副ボタンの、消す側の色 */
@@ -25,6 +26,8 @@ type Props = {
     tone?: "delete" | "leave";
     /** もう1つの消し方（ストーリーから作った写真の「ストーリーも一緒に削除する」）。多く消える側なので塗りにしない */
     also?: { label: string; onClick: () => void };
+    /** 消せなかった理由。窓を開いたまま、消すボタンの上に残す */
+    error?: string | null;
     /** 消している間。どれも押せず、閉じない。言葉は替えず、押した側に印を足す */
     busy?: boolean;
     openerRef?: React.RefObject<HTMLElement | null>;
@@ -45,7 +48,7 @@ export default function ConfirmSheet(props: Props) {
     return <Sheet {...props} />;
 }
 
-function Sheet({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, tone = "delete", also, busy = false, openerRef }: Props) {
+function Sheet({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, tone = "delete", also, error, busy = false, openerRef }: Props) {
     const cancelRef = useRef<HTMLButtonElement | null>(null);
     // 押した側にだけ印を出す（どちらを消しているかが分かる）
     const [pressed, setPressed] = useState<"confirm" | "also">("confirm");
@@ -64,8 +67,9 @@ function Sheet({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel,
         <SheetFrame label={title} onClose={onCancel} closable={!busy} openerRef={openerRef} initialFocusRef={cancelRef}>
             <SheetTitle>{title}</SheetTitle>
             {message && <p className="m-0 mt-2 text-sm text-text-2 break-words whitespace-pre-line [word-break:auto-phrase]">{message}</p>}
+            {error && !busy && <SendError message={error} className="mt-4" />}
             {/* 主を先に置き、PC では右端に来るように並びを返す（3つあるときは幅に入らないので縦のまま） */}
-            <div className={`mt-6 flex flex-col items-stretch ${tone === "leave" ? "gap-1" : "gap-3"} ${also ? "" : "lg:flex-row-reverse lg:justify-start lg:items-center lg:gap-3"}`}>
+            <div className={`${error && !busy ? "mt-3" : "mt-6"} flex flex-col items-stretch ${tone === "leave" ? "gap-1" : "gap-3"} ${also ? "" : "lg:flex-row-reverse lg:justify-start lg:items-center lg:gap-3"}`}>
                 {tone === "leave" ? (
                     <>
                         {cancel(`${FILL} bg-accent-fill text-ink hover:brightness-110 focus-visible:ring-white`)}

@@ -78,7 +78,7 @@ describe("C6 入力欄", () => {
         ["app/components/FilterBar.tsx", "SEARCH_FIELD"],
         ["app/users/search/UserSearchClient.tsx", "SEARCH_FIELD"],
         ["app/map/MapControls.tsx", "SEARCH_FIELD"],
-        ["app/user/settings/CloseFriends.tsx", "FIELD"],
+        ["app/user/settings/CloseFriends.tsx", "FORM_INPUT"],
         ["app/components/CommentSection.tsx", "FIELD"],
     ])("%s の欄は共通の形（%s）", (f, name) => {
         const src = read(f);

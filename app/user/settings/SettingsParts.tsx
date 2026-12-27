@@ -1,252 +1,340 @@
 "use client";
 
 /**
- * **設定とその下の画面の部品**（iOS の `SettingsPage`・`SettingsGroup`・`JPRowLabel`・`SettingsActionLabel`、
- * 板 `Settings.dc.html`・2026-11-04 に iOS の今の形へそろえた）。
+ * **設定とその下の頁の部品**（板 Settings・2026-12-26）。
  *
- *     画面   左寄せの明朝 30 の大見出し（左右 4 の内側）→ 節と節の間 32
- *     節     真鍮の眉ラベル（11・600・字間 0.14em・大文字）→ 8 → 札
- *     札     地 #0E0E0F・白8%の縁・角 16（`CARD`）。行と行の間は白8%の線
- *     行     最小 54・上下 13・左右 14・間 12。名前 15/20 → 説明 12（白60%）→ 右に値（13・等幅数字）と ›
+ *     頁     「（どこ）に戻る」→ 題（明朝 26/32、PC 32/38）→ 何の頁かの1文。PC は下に線、左 240 に節の一覧、右に中身
+ *     節     真鍮の眉ラベル（右へ消える線）→ 12 → 札。節の間 32（PC 40）
+ *     行     スマホは高さ 64 で名前の下に説明（12）、PC は高さ 56 で右の列に説明（13）
  *
- * - 行の絵は出さない（板 v2: Pro の行の Pro マークだけ。Web は Pro を売らないのでその行も無い）
- * - 危ない行（アカウントの削除）は名前ごと danger（#F0565A）。**系統の赤は使わない**
- * - 下の画面（ブロックした人など）も同じ入れ物（`SettingsShell`）で組む——iOS の `SettingsPage` と同じ
+ * - 行の絵は出さない。危ない行（アカウントの削除）は名前だけ danger
+ * - 下の頁（ブロックした人など）も同じ入れ物（`SettingsShell`）で組む
  */
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, ArrowTopRightOnSquareIcon, ChevronRightIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
-import { useLoginRedirect } from "../../../lib/hooks/useLoginRedirect";
+import { BackLink, Switch } from "../../components/formParts";
+import GuestNotice from "../../components/GuestNotice";
+import SendError from "../../components/SendError";
 import { LoadingState } from "../../components/StateViews";
-import { CARD, ROW_CHEVRON } from "../../components/rowStyles";
+import TocSpy from "../../components/TocSpy";
+import { CARD } from "../../components/rowStyles";
+import { PAGE_BOX, SPOT_FRAME } from "../../components/spotListShape";
 import { ROUTES } from "../../../lib/routes";
 
-/** 寸法（iOS `SettingsLayout`・`JPRowLabel`）。テストで見張る */
-export const SETTINGS_LAYOUT = {
-    /** 大見出し（明朝 30・iOS `SettingsLayout.titleSize`） */
-    titleSize: 30,
-    /** 節と節の間（`JPSpace.section`） */
-    sectionGap: 32,
-    /** 眉ラベルと札の間（`SettingsLayout.headerSpacing`） */
-    headerGap: 8,
-    /** 行の最小の高さ（`JPRowLabel` の `minHeight: 54`） */
-    rowMinHeight: 54,
-} as const;
+/** 節の順（iOS の新しい設定の順。「旅の準備」は Web だけ）。PC の左の一覧と、頁の節の見出しで共用 */
+export const SETTINGS_SECTIONS = [
+    { id: "account", ja: "アカウント", en: "Account" },
+    { id: "pro", ja: "Pro", en: "Pro" },
+    { id: "audience", ja: "見せる相手", en: "Who can see" },
+    { id: "privacy", ja: "プライバシー", en: "Privacy" },
+    { id: "plan", ja: "旅の準備", en: "Plan a trip" },
+    { id: "photos", ja: "旅と写真", en: "Trips & photos" },
+    { id: "help", ja: "ヘルプ", en: "Help" },
+    { id: "leave", ja: "ログアウトと削除", en: "Log out & delete" },
+] as const;
+export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
 
-/** 大見出し（明朝 30・700・行の高さ 1.3・左右 4）。iOS `JPFont.display(30)` は Shippori Mincho B1 **Bold** */
-export const SETTINGS_TITLE_CLASS = "m-0 px-1 font-serif font-bold text-white text-[30px] leading-[1.3]";
+const anchorOf = (id: SettingsSectionId) => `settings-${id}`;
+const NAV_ID = "settings-nav";
 
-/** 札（行を束ねる）。行の間に白8%の線 */
-export const SETTINGS_CARD = `${CARD} flex flex-col divide-y divide-line`;
+/** 行を束ねる札。行の間の線は、字の左右の端にそろえる */
+export const SETTINGS_CARD = `${CARD} px-4 lg:px-5 flex flex-col divide-y divide-line`;
 
-const ROW_BASE =
-    "flex items-center gap-3 px-[14px] py-[13px] min-h-[54px] text-left w-full hover:bg-white/5 active:bg-white/[0.06] transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent disabled:opacity-40 disabled:cursor-not-allowed";
+const ROW = "flex items-center gap-3 lg:gap-6 min-h-[64px] lg:min-h-[56px] py-2.5 lg:py-0 w-full text-left no-underline text-white hover:text-white/80 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent disabled:opacity-50 disabled:cursor-default";
+const ROW_MARK = "h-4 w-4 shrink-0 text-text-3";
+/** 名前と説明の並び（スマホは上下、PC は 272 と残り） */
+const TEXT = "flex-1 min-w-0 lg:flex lg:items-center lg:gap-6";
+const NAME = "block text-base lg:w-[272px] lg:shrink-0";
+const DETAIL = "block text-xs text-text-3 lg:mt-0 lg:flex-1 lg:min-w-0 lg:text-sm lg:text-text-2 text-pretty [word-break:auto-phrase]";
 
-/**
- * 節（真鍮の眉ラベル＋札）。見出しの無い節（ログアウト・アカウントの削除）は札だけ。
- * 眉は節の見出し（h2）として読ませる——iOS も `.isHeader`
- */
-export function SettingsGroup({ title, children, testId }: {
-    title?: string;
+/** 節。札が2つある節（ログアウトと削除）は `bare` で、中に札を自分で置く */
+export function SettingsGroup({ id, children, testId, bare = false }: {
+    id: SettingsSectionId;
     children: React.ReactNode;
     testId?: string;
+    bare?: boolean;
 }) {
+    const { locale } = useLocale();
+    const { ja, en } = SETTINGS_SECTIONS.find((s) => s.id === id)!;
     return (
-        <section className="flex flex-col gap-2" data-testid={testId}>
-            {title && <h2 className="m-0 px-1 eyebrow text-accent">{title}</h2>}
-            <div className={SETTINGS_CARD}>{children}</div>
+        // 上に固定の帯があるので、飛んだときに見出しが隠れないよう余白を取る
+        <section id={anchorOf(id)} className="scroll-mt-24 mt-8 lg:mt-10 first:mt-0" data-testid={testId}>
+            <h2 className="m-0 mb-3 eyebrow eyebrow-line normal-case! text-accent">{locale === "en" ? en : ja}</h2>
+            {bare ? children : <div className={SETTINGS_CARD}>{children}</div>}
         </section>
     );
 }
 
-function RowText({ title, detail, color }: { title: string; detail?: React.ReactNode; color?: "danger" | "accent" }) {
-    const titleColor = color === "danger" ? "text-danger" : color === "accent" ? "text-accent" : "text-white";
-    return (
-        <span className="flex-1 min-w-0 flex flex-col gap-[3px]">
-            <span className={`text-[15px] leading-[20px] ${titleColor}`}>{title}</span>
-            {detail && <span className="text-[12px] leading-[1.55] text-white/60">{detail}</span>}
-        </span>
-    );
-}
-
-function RowTail({ value, chevron }: { value?: string; chevron: boolean }) {
-    return (
-        <>
-            {value && <span className="flex-shrink-0 text-[13px] text-white/60 tabular-nums whitespace-nowrap">{value}</span>}
-            {chevron && <ChevronRightIcon aria-hidden="true" className={ROW_CHEVRON} style={{ strokeWidth: 2.5 }} />}
-        </>
-    );
-}
-
-/** 下の画面・ほかの画面へ行く行（›つき）。**先読みしない**（本人だけの画面・`linkPrefetch.test.ts`） */
-export function SettingsRowLink({ href, title, detail, value, color, testId, external }: {
+/** ほかの頁へ行く行。**先読みしない**（本人だけの画面・`linkPrefetch.test.ts`） */
+export function SettingsRowLink({ href, title, detail, testId, external }: {
     href: string;
     title: string;
-    detail?: React.ReactNode;
-    value?: string;
-    color?: "danger" | "accent";
+    detail: string;
     testId?: string;
     /** `mailto:` など、サイトの中の頁ではない行き先 */
     external?: boolean;
 }) {
-    const body = <><RowText title={title} detail={detail} color={color} /><RowTail value={value} chevron /></>;
-    if (external) {
-        return <a href={href} className={ROW_BASE} style={{ touchAction: "manipulation" }} data-testid={testId}>{body}</a>;
-    }
+    const body = (
+        <>
+            <span className={TEXT}><span className={NAME}>{title}</span><span className={`${DETAIL} mt-0.5`}>{detail}</span></span>
+            {external ? <ArrowTopRightOnSquareIcon aria-hidden="true" className={ROW_MARK} /> : <ChevronRightIcon aria-hidden="true" className={ROW_MARK} />}
+        </>
+    );
+    const rest = { className: ROW, style: { touchAction: "manipulation" }, "data-testid": testId } as const;
+    return external ? <a href={href} {...rest}>{body}</a> : <Link href={href} prefetch={false} {...rest}>{body}</Link>;
+}
+
+/** その場で効く行、窓を開く行（ログアウト、アカウントの削除）。待つ間も言葉は替えず、回る印を足す */
+export function SettingsRowButton({ title, detail, onClick, danger = false, chevron = false, busy = false, ref }: {
+    title: string;
+    detail: string;
+    onClick: () => void;
+    danger?: boolean;
+    chevron?: boolean;
+    busy?: boolean;
+    ref?: React.Ref<HTMLButtonElement>;
+}) {
     return (
-        <Link href={href} prefetch={false} className={ROW_BASE} style={{ touchAction: "manipulation" }} data-testid={testId}>
-            {body}
-        </Link>
+        <button ref={ref} type="button" onClick={onClick} disabled={busy} aria-busy={busy || undefined} className={ROW} style={{ touchAction: "manipulation" }}>
+            <span className={TEXT}><span className={`${NAME} ${danger ? "text-danger" : ""}`}>{title}</span><span className={`${DETAIL} mt-0.5`}>{detail}</span></span>
+            {busy && <ArrowPathIcon aria-hidden="true" className="h-4 w-4 shrink-0 motion-safe:animate-spin" />}
+            {chevron && <ChevronRightIcon aria-hidden="true" className={ROW_MARK} />}
+        </button>
     );
 }
 
-/** その場で効く行・別の窓を開く行（ログアウト・アカウントの削除）。矢印は行き先があるときだけ */
-export const SettingsRowButton = React.forwardRef<HTMLButtonElement, {
-    title: string;
-    detail?: React.ReactNode;
-    onClick: () => void;
-    color?: "danger" | "accent";
-    chevron?: boolean;
-    disabled?: boolean;
-    busy?: boolean;
-    testId?: string;
-}>(function SettingsRowButton({ title, detail, onClick, color, chevron = false, disabled, busy, testId }, ref) {
-    return (
-        <button
-            ref={ref}
-            type="button"
-            onClick={onClick}
-            disabled={disabled}
-            aria-busy={busy || undefined}
-            className={ROW_BASE}
-            style={{ touchAction: "manipulation" }}
-            data-testid={testId}
-        >
-            <RowText title={title} detail={detail} color={color} />
-            {busy && <span aria-hidden="true" className="flex-shrink-0 w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
-            <RowTail chevron={chevron} />
-        </button>
-    );
-});
+const Bone = ({ w, className = "" }: { w: string; className?: string }) => <span className={`block rounded-sm bg-surface-4 ${className}`} style={{ width: w }} />;
 
-/**
- * 入切の行（板のトグル 51×31・入は accent-deep に白い玉・押せる高さは 44px）。
- * 2026-11-11: 「光と天気の知らせ」（`LightAlertSettings`）にあった形を、「検索エンジンに
- * プロフィールを表示しない」（`SearchHiddenSetting`・#526）と分け合うためにここへ移した（写しを作らない）。
- */
-export function SettingsToggleRow({ label, detail, on, disabled, onToggle, testId }: {
+/** 入切の行。`loading` は今の値を読む前（名前は出し、説明とつまみは同じ場所に骨組み）。`error` は同じ行の中の、説明のすぐ下 */
+export function SettingsToggleRow({ label, detail, on, disabled, onToggle, loading = false, error, testId }: {
     label: string;
-    detail?: React.ReactNode;
+    detail: string;
     on: boolean;
     disabled?: boolean;
     onToggle: () => void;
+    loading?: boolean;
+    error?: string | null;
     testId?: string;
 }) {
     return (
-        <div className="flex items-center gap-3 px-[14px] py-[13px] min-h-[54px]" data-testid={testId}>
-            <span className="flex-1 min-w-0 flex flex-col gap-1">
-                <span className="text-[15px] leading-[20px] text-white">{label}</span>
-                {detail && <span className="text-[12px] leading-[1.55] text-white/60">{detail}</span>}
-            </span>
-            <button
-                type="button"
-                role="switch"
-                aria-checked={on}
-                aria-label={label}
-                disabled={disabled}
-                onClick={onToggle}
-                className="flex-shrink-0 flex items-center disabled:opacity-60"
-                style={{ width: "51px", minHeight: "44px", touchAction: "manipulation" }}
-            >
-                <span
-                    className={`relative block rounded-full transition-colors ${on ? "bg-accent-deep" : "bg-white/20"}`}
-                    style={{ width: "51px", height: "31px" }}
-                >
-                    <span
-                        className="absolute rounded-full bg-white transition-transform"
-                        style={{
-                            width: "27px", height: "27px", top: "2px", left: "2px",
-                            boxShadow: "0 1px 3px rgba(0,0,0,0.4)",
-                            transform: on ? "translateX(20px)" : "translateX(0)",
-                        }}
-                    />
+        <div className="py-3 lg:min-h-[72px]" data-testid={testId}>
+            <div className="flex items-center gap-4 lg:gap-6 lg:min-h-[48px]">
+                <span className={TEXT}>
+                    <span className={NAME}>{label}</span>
+                    {loading ? (
+                        // 字のまま透かして高さを合わせ、その上に骨を置く（読めたときに下の行が動かない）
+                        <span aria-hidden="true" className={`${DETAIL} mt-1 leading-[18px] whitespace-pre-line text-transparent! select-none`}>
+                            <span className="rounded-sm bg-surface-4 box-decoration-clone">{detail}</span>
+                        </span>
+                    ) : <span className={`${DETAIL} mt-1 leading-[18px] whitespace-pre-line`}>{detail}</span>}
                 </span>
-            </button>
+                {loading
+                    ? <span aria-hidden="true" className="my-[6.5px] h-[31px] w-[51px] shrink-0 rounded-full bg-surface-4" />
+                    : <Switch label={label} on={on} disabled={disabled} onToggle={onToggle} />}
+            </div>
+            {error && <SendError message={error} className="mt-2 lg:mt-1 lg:ml-[296px]" />}
         </div>
     );
 }
 
-/** 札の中の注記（行ではない1文・iOS `SettingsView.note`） */
-export function SettingsNote({ children, tone = "muted", role }: {
-    children: React.ReactNode;
-    tone?: "muted" | "danger";
-    role?: "alert" | "status";
-}) {
+/** ログインを確かめている間の、設定のはじめの4節の骨組み（中身と同じ位置） */
+export function SettingsTopBones() {
+    const rows: Array<[SettingsSectionId, Array<[string, string]>]> = [
+        ["account", [["52%", "66%"], ["46%", "78%"]]], ["pro", [["50%", "72%"]]],
+        ["audience", [["28%", "84%"], ["38%", "70%"]]], ["privacy", [["86%", "94%"]]],
+    ];
     return (
-        <p role={role} className={`m-0 px-[14px] py-3 text-xs leading-relaxed ${tone === "danger" ? "text-danger" : "text-text-3"}`}>
-            {children}
+        <div>
+            {rows.map(([id, bars]) => (
+                <SettingsGroup key={id} id={id}>
+                    {bars.map(([a, b]) => (
+                        <div key={a} className="flex flex-col justify-center gap-2 min-h-[64px] lg:min-h-[56px]"><Bone w={a} className="h-[14px]" /><Bone w={b} className="h-[10px] lg:hidden" /></div>
+                    ))}
+                </SettingsGroup>
+            ))}
+        </div>
+    );
+}
+
+/** PC の左の節の一覧。設定の頁では今の節に付いて動き、下の頁では入っている節を示す（押すと設定のその節へ） */
+function SectionNav({ current }: { current: SettingsSectionId | "spy" }) {
+    const { locale } = useLocale();
+    const spy = current === "spy";
+    return (
+        <nav id={NAV_ID} aria-label={locale === "en" ? "Settings sections" : "設定の節"} className="hidden lg:block -mt-3.5 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
+            <ul className="m-0 p-0 list-none border-l border-line">
+                {SETTINGS_SECTIONS.map((s) => (
+                    <li key={s.id}>
+                        <Link href={`${spy ? "" : ROUTES.SETTINGS}#${anchorOf(s.id)}`} prefetch={false} aria-current={!spy && s.id === current ? "true" : undefined}
+                              className="flex items-center min-h-[44px] px-4 -ml-px text-[15px] leading-5 text-text-2 no-underline hover:text-white transition-colors aria-[current]:text-accent aria-[current]:font-semibold aria-[current]:shadow-[inset_2px_0_0_var(--color-accent)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+                            {locale === "en" ? s.en : s.ja}
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    );
+}
+
+/** 下の頁の「保存する」。長い一覧でも押せるよう、送っても上の帯のすぐ下に残す */
+export type SettingsSave = {
+    label: string;
+    onPress: () => void;
+    disabled?: boolean;
+    busy?: boolean;
+    /** 送ったあとの帯に出す1行（保存していない数か、保存できない訳） */
+    note?: string;
+    failed?: boolean;
+};
+
+function SaveButton({ save, className }: { save: SettingsSave; className: string }) {
+    const off = save.disabled || save.busy;
+    return (
+        <button type="button" onClick={off ? undefined : save.onPress} aria-disabled={off || undefined} aria-busy={save.busy || undefined}
+                className={`shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-accent-fill text-ink font-semibold hover:brightness-110 aria-disabled:opacity-50 aria-disabled:cursor-default aria-disabled:hover:brightness-100 transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white ${className}`}
+                style={{ touchAction: "manipulation" }}>
+            {save.busy && <ArrowPathIcon aria-hidden="true" className="h-[18px] w-[18px] motion-safe:animate-spin" />}
+            {save.label}
+        </button>
+    );
+}
+
+function SaveNote({ save, className = "" }: { save: SettingsSave; className?: string }) {
+    return (
+        <p className={`m-0 flex items-start gap-2 text-sm whitespace-pre-line [word-break:auto-phrase] ${save.failed ? "text-danger" : "text-accent"} ${className}`}>
+            {save.failed && <ExclamationTriangleIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}<span>{save.note}</span>
         </p>
     );
 }
 
+/** 「設定に戻る」と「保存する」の帯の高さ */
+const BAR_H = 56;
+
+/** `ref` の要素が、上の帯の下へ送られて見えなくなったか */
+function usePassed(ref: React.RefObject<HTMLElement | null>, on: boolean): boolean {
+    const [passed, setPassed] = useState(false);
+    useEffect(() => {
+        if (!on) return;
+        const check = () => {
+            const bottom = ref.current?.getBoundingClientRect().bottom;
+            const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+            setPassed(window.scrollY > 0 && bottom !== undefined && bottom <= header + BAR_H);
+        };
+        window.addEventListener("scroll", check, { passive: true });
+        window.addEventListener("resize", check);
+        return () => { window.removeEventListener("scroll", check); window.removeEventListener("resize", check); };
+    }, [ref, on]);
+    return passed;
+}
+
 /**
- * 設定と、その下の画面の入れ物（iOS `SettingsPage`）。
+ * 設定と、その下の頁の入れ物。
  *
  * - **門はログインだけ見る**（`useMemberGate` を使わない。投稿権限の付かなかった人にも退会とパスワードの変更は要る）
- * - 判定中・送り返すまでの間は中身を描かない（未ログインに1描画ぶん見えていた）。読み込み中は灰の骨格（`LoadingState`）
- * - 戻る: いちばん上の設定はトップへ、下の画面は設定へ（iOS の「< 設定」）
+ * - 確かめている間は、戻る道と題と1文を同じ位置に先に出し、その下だけ骨組み。**事前描画で焼かれるのはこの枝**
+ * - ログインしていない人には、何も言わずに移さず案内を出す（`GuestNotice`）
  */
-export function SettingsShell({ title, back, children, intro, testId = "settings-shell" }: {
+export function SettingsShell({ title, lead, section, guest, save, guestNote, bones, children, testId = "settings-shell" }: {
     title: string;
-    /** 戻り先。無ければトップ */
-    back?: { href: string; label: string };
-    /** 大見出しのすぐ下の説明（13・text-2・iOS のブロックした人など） */
-    intro?: React.ReactNode;
+    /** 題のすぐ下の、何の頁かの1文 */
+    lead: string;
+    /** 左の一覧の今の節。`spy` は設定の頁。無ければ一覧を出さない */
+    section?: SettingsSectionId | "spy";
+    /** ログインしていない人への案内の1文目 */
+    guest: string;
+    guestNote?: string;
+    save?: SettingsSave;
+    /** 確かめている間の骨組み */
+    bones?: React.ReactNode;
     children?: React.ReactNode;
     testId?: string;
 }) {
     const { isAuthenticated, loading } = useAuth();
     const { locale } = useLocale();
     const en = locale === "en";
-    useLoginRedirect(!loading && !isAuthenticated);
+    const top = section === "spy";
+    const headRef = useRef<HTMLElement | null>(null);
+    const showSave = !!save && !loading && isAuthenticated;
+    const passed = usePassed(headRef, showSave);
 
-    if (loading || !isAuthenticated) {
-        return (
-            <main className="min-h-screen bg-bg text-white">
-                {/* **事前描画で焼かれるのはこの枝**（認証を確かめる前）。JS が走る前に見えるのはここなので見出しを持たせる */}
-                <h1 className="sr-only">{title}</h1>
-                <div className="max-w-sm mx-auto px-4 pt-24">
-                    <LoadingState kind="rows" locale={en ? "en" : "ja"} />
-                </div>
-            </main>
-        );
+    if (!loading && !isAuthenticated) {
+        return <main className={SPOT_FRAME}><GuestNotice title={title} message={guest} note={guestNote} locale={locale} /></main>;
     }
-
-    const backTo = back ?? { href: ROUTES.HOME, label: en ? "Back" : "戻る" };
+    const back = top ? (en ? "Back to Home" : "ホームに戻る") : (en ? "Back to Settings" : "設定に戻る");
+    const body = loading ? <LoadingState kind="rows" bones={bones} locale={en ? "en" : "ja"} /> : children;
     return (
-        <main className="min-h-screen bg-bg text-white" data-testid={testId}>
-            <div className="max-w-sm mx-auto px-4 pt-12 pb-16">
-                <Link
-                    href={backTo.href}
-                    // ログイン後の画面なので先読みの免除側（`linkPrefetch.test.ts` の EXEMPT）
-                    prefetch={false}
-                    className="inline-flex items-center gap-1.5 min-h-[44px] text-xs text-white/60 hover:text-white transition-colors mb-4"
-                    style={{ touchAction: "manipulation" }}
-                >
-                    <ArrowLeftIcon aria-hidden="true" className="w-3 h-3" />
-                    {backTo.label}
-                </Link>
-                <div className="flex flex-col" style={{ gap: `${SETTINGS_LAYOUT.sectionGap}px` }}>
-                    <div className="flex flex-col gap-1.5">
-                        <h1 className={SETTINGS_TITLE_CLASS}>{title}</h1>
-                        {intro && <p className="m-0 px-1 text-[13px] leading-[18px] text-text-2">{intro}</p>}
+        <main className={`${SPOT_FRAME} lg:pb-[72px]`} data-testid={loading ? undefined : testId}>
+            {showSave ? (
+                <>
+                    {/* スマホは戻る道と「保存する」が同じ帯。PC は題の右に置き、題が隠れたら帯を出す */}
+                    <div className="lg:hidden sticky top-[var(--header-h)] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 bg-bg border-b border-line" data-testid="settings-save-bar">
+                        <div className="flex items-center justify-between gap-3" style={{ minHeight: BAR_H }}>
+                            <BackLink href={ROUTES.SETTINGS}>{back}</BackLink>
+                            <SaveButton save={save} className="min-h-[44px] px-5 text-[15px]" />
+                        </div>
+                        {passed && save.note && <SaveNote save={save} className="pb-2.5" />}
                     </div>
-                    {children}
+                    <BackLink href={ROUTES.SETTINGS} className="hidden lg:flex">{back}</BackLink>
+                    {passed && (
+                        <div className="hidden lg:block fixed inset-x-0 top-[var(--header-h)] z-30 bg-bg border-b border-line">
+                            <div className={`${PAGE_BOX} flex items-center gap-6 py-2`}>
+                                <BackLink href={ROUTES.SETTINGS} className="lg:h-11!">{back}</BackLink>
+                                <p className="m-0 min-w-0 flex-1 truncate font-serif font-bold text-lg text-white">{title}</p>
+                                {save.note && <SaveNote save={save} />}
+                                <SaveButton save={save} className="min-h-[44px] min-w-[160px] px-5 text-[15px]" />
+                            </div>
+                        </div>
+                    )}
+                </>
+            ) : <BackLink href={top ? ROUTES.HOME : ROUTES.SETTINGS}>{back}</BackLink>}
+            <header ref={headRef} className={`${showSave ? "pt-5 lg:flex lg:items-end lg:justify-between lg:gap-8" : "pt-2"} lg:pt-0 lg:pb-6 lg:border-b lg:border-line`}>
+                <div className="min-w-0">
+                    <h1 className="m-0 font-serif font-bold text-3xl lg:text-4xl text-white [word-break:auto-phrase]">{title}</h1>
+                    <p className="m-0 mt-2 text-sm lg:text-base text-text-2 text-pretty [word-break:auto-phrase]">{lead}</p>
                 </div>
-            </div>
+                {showSave && <SaveButton save={save} className="hidden! lg:inline-flex! min-h-[50px] min-w-[160px] px-6 text-[16px]" />}
+            </header>
+            {section ? (
+                <div className="mt-6 lg:mt-10 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-16">
+                    <SectionNav current={section} />
+                    <div className="min-w-0">{body}</div>
+                    {/* 中身が出てから節を探す */}
+                    {top && !loading && <TocSpy navId={NAV_ID} fromTop />}
+                </div>
+            ) : <div className="mt-6 lg:mt-10">{body}</div>}
         </main>
+    );
+}
+
+/** 人の一覧（ブロックした人、親しい友達）。スマホは1列、PC は2列。行は 64 で下に線 */
+export const PEOPLE_LIST = "m-0 p-0 list-none lg:grid lg:grid-cols-2 lg:gap-x-8";
+
+/** 名前と @名。名前を出せない人（退会など）は `quiet` */
+export function PersonLines({ name, sub, quiet }: { name: string; sub?: string; quiet?: boolean }) {
+    return (
+        <span className="flex-1 min-w-0 flex flex-col">
+            <span className={`truncate text-base font-semibold leading-5 ${quiet ? "text-text-3" : "text-white"}`}>{name}</span>
+            {sub && <span className="truncate text-xs text-text-3">{sub}</span>}
+        </span>
+    );
+}
+
+/** 人の行の骨組み。右は押す所の形 */
+export function PeopleBones({ right }: { right: string }) {
+    const bone = "bg-white/6";
+    return (
+        <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">
+            {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-3 min-h-[64px] border-b border-line">
+                    <span className={`${bone} h-11 w-11 rounded-full shrink-0`} />
+                    <span className="flex-1 flex flex-col gap-2"><span className={`${bone} h-3.5 w-2/5 rounded`} /><span className={`${bone} h-3 w-3/5 rounded`} /></span>
+                    <span className={`${bone} ${right} rounded-full shrink-0`} />
+                </div>
+            ))}
+        </div>
     );
 }

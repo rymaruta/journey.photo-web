@@ -13,8 +13,10 @@ import React from "react";
 import Link from "next/link";
 import { ArrowTopRightOnSquareIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import TrackedLink from "../../components/TrackedLink";
+import PageCrumbs, { type Crumb } from "@/app/components/PageCrumbs";
 import SectionHead from "@/app/components/SectionHead";
 import Thumb from "@/app/components/Thumb";
+import TocSpy from "@/app/components/TocSpy";
 import { SPOT_MAIN } from "@/app/components/spotListShape";
 import type { Photo } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
@@ -25,7 +27,6 @@ import { exifSettingsCells } from "@/lib/utils/exifDisplay";
 import { cameraOf } from "@/lib/learn/examples";
 import { LEARN_ARTICLES, LEARN_TITLE, type LearnArticle } from "@/lib/data/learn/articles";
 import InlineText from "./InlineText";
-import TocSpy from "./TocSpy";
 
 /** 頁の外枠。行の頭に「ー」や小さい字を置かない（`line-break: strict`） */
 export const LEARN_MAIN = `${SPOT_MAIN} [line-break:strict]`;
@@ -44,8 +45,6 @@ export function JsonLd({ data }: { data: unknown }) {
     return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />;
 }
 
-export type Crumb = { name: string; href: string };
-
 /** 教科書のパンくず（ホーム / 写真とカメラの教科書 / …）。画面と構造化データで同じ段 */
 export function learnCrumbs(current?: Crumb): Crumb[] {
     const base: Crumb[] = [{ name: "ホーム", href: ROUTES.HOME }, { name: LEARN_TITLE, href: ROUTES.LEARN }];
@@ -56,33 +55,9 @@ export function breadcrumbData(crumbs: Crumb[]) {
     return generateBreadcrumbStructuredData(crumbs.map((c) => ({ name: c.name, url: `${siteConfig.url}${c.href === "/" ? "" : c.href}` })));
 }
 
-/**
- * 画面のパンくず。最後の段（今いる頁）はリンクにせず `aria-current`。
- * 章ではスマホに出さない（すぐ下の h1 と同じ長い題が2回並ぶため）。読み上げと構造化データには残す
- */
+/** 画面のパンくず。章ではスマホに今いる頁の段を出さない（すぐ下の h1 と同じ長い題が2回並ぶため。読み上げと構造化データには残す） */
 export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
-    return (
-        <nav aria-label="パンくずリスト" className="-ml-1 text-sm text-text-2">
-            <ol className="m-0 p-0 list-none flex flex-wrap items-center gap-x-1">
-                {crumbs.map((c, i) => {
-                    const last = i === crumbs.length - 1;
-                    const hidden = last && crumbs.length > 2;
-                    return (
-                        <li key={c.href} className={`inline-flex items-center gap-1 ${hidden ? "max-lg:sr-only" : ""}`}>
-                            {i > 0 && <ChevronRightIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-text-3" />}
-                            {last ? (
-                                <span aria-current="page" className="px-1">{c.name}</span>
-                            ) : (
-                                <Link href={c.href} prefetch={false} className={`inline-flex items-center min-h-[44px] min-w-[44px] px-1 rounded hover:text-white transition-colors ${FOCUS}`}>
-                                    {c.name}
-                                </Link>
-                            )}
-                        </li>
-                    );
-                })}
-            </ol>
-        </nav>
-    );
+    return <PageCrumbs crumbs={crumbs} current={crumbs.length > 2 ? "lg" : "shown"} />;
 }
 
 /** 題の「｜」の後ろを、折れてよい切れ目にする（字は変えない） */

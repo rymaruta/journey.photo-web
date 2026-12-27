@@ -12,7 +12,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { lookupSession } from "../../lib/auth/session";
 import { cognitoConfig } from "../../lib/auth/config";
 import { userFetch } from "../../lib/utils/api";
-import { connectionMessage } from "../../lib/utils/networkCopy";
+import { isOffline } from "../../lib/utils/networkCopy";
 import { log } from "../../lib/utils/log";
 import { reloadPage } from "../../lib/utils/reloadPage";
 import { resetFollowingCache } from "../../lib/hooks/useFollow";
@@ -23,6 +23,7 @@ import { clearSeenStories, setSeenStoriesUser, removeSeenStoriesUserData } from 
 import { setFavoritesUser, removeFavoritesUserData } from "../../lib/hooks/useFavorites";
 import { removeStoryArchiveUserData } from "../../lib/utils/storyArchivePref";
 import { setOwnName } from "../../lib/utils/ownName";
+import { writeProHint } from "../../lib/utils/proHint";
 
 /**
  * アカウントを離れるとき（ログアウト・退会）に、端末に残る
@@ -52,6 +53,8 @@ function clearAccountLocalState(): void {
     clearSeenStories();
     // 読んであった自分の名前（自分の顔の頭文字・`ownName`）も次の人に残さない
     setOwnName(null);
+    // 設定の Pro の行の場所取りの印も同じ
+    writeProHint(false);
 }
 
 type AuthContextType = {
@@ -64,8 +67,18 @@ type AuthContextType = {
     /** Apple・Google のサーバーが返した券で入る（札 journey.photo-ios#730）。成功のあとの片付けはメールのログインと同じ */
     loginWithTicket: (username: string, challengeAnswer: string) => Promise<{ success: boolean; error?: string; userId?: string }>;
     logout: () => void;
-    deleteAccount: () => Promise<{ success: boolean; error?: string }>;
+    deleteAccount: () => Promise<DeleteAccountResult>;
 };
+
+/**
+ * 退会が止まった所。画面が言う文（アカウントが残っているか、次に何をするか）はこれで決まる。
+ *   offline / unreachable 始める前に届かなかった（何も消えていない）
+ *   session               ログインが切れていた（何も消えていない）
+ *   stopped               始めた後に止まった（写真の一部が消えていることがある）
+ *   accountOnly           写真とプロフィールは消え、アカウントだけが残った
+ */
+export type DeleteAccountFailure = "offline" | "unreachable" | "session" | "stopped" | "accountOnly";
+type DeleteAccountResult = { success: true } | { success: false; failure: DeleteAccountFailure };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -449,21 +462,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // 「失敗した」と言われているので、消えたことに気づく手がかりが無い。
     //
     // 不可逆な削除の前に、後段が通ることを先に確かめる。
-    const deleteAccount = useCallback(async (): Promise<{ success: boolean; error?: string }> => {
+    const deleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
+        const stop = (failure: DeleteAccountFailure): DeleteAccountResult => ({ success: false, failure });
+        // 圏外と分かっているなら始めない（送ってから切れると、どこまで消えたか言えなくなる）
+        if (isOffline()) return stop("offline");
         try {
-            // **止めること自体は変えない**（不可逆な削除の前に後段が通ることを
-            // 確かめる）。分けるのは**理由**だけ——確かめられなかっただけの回に
-            // 「ログインし直して」と言うのは嘘で、しかもその通信も通らない。
-            // `userFetch` から取り除いた同じ嘘が、ここだけ残っていた
+            // **確かめられなかっただけの回に「ログインし直して」と言わない**（その通信も通らない）
             const { session, unreachable } = await lookupSession();
-            if (!session || !session.isValid()) {
-                return {
-                    success: false,
-                    error: unreachable
-                        ? connectionMessage()
-                        : "ログインの有効期限が切れています。一度ログインし直してからお試しください",
-                };
-            }
+            if (!session || !session.isValid()) return stop(unreachable ? "unreachable" : "session");
 
             // **打ち切りを伸ばす。** サーバーは残り6秒になるまで使い切る設計で
             // 最長23秒かかる（`api-user/serverless.yml` の timeout: 29 と
@@ -473,28 +479,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // アカウントが残る」になる
             const res = await userFetch("/user/account", { method: "DELETE", timeoutMs: 35_000 });
             if (!res.ok) {
-                // サーバーの文言を捨てない。写真の削除に失敗した 500 は
-                // 「アカウントはまだ削除されていません…」と状況まで言って
-                // くれる（api-user/src/account.ts）。固定文だけだと、
-                // アカウントが残っているのか消えたのか読み取れない。
-                let serverError = "";
-                try {
-                    const data = await res.json() as { error?: unknown };
-                    if (typeof data.error === "string") serverError = data.error;
-                } catch { /* JSON でなければ既定文 */ }
-                return { success: false, error: serverError || "退会処理に失敗しました。時間をおいてもう一度お試しください" };
+                log.error("AuthContext: 退会のデータ削除が失敗", res.status);
+                return stop(res.status === 401 ? "session" : "stopped");
             }
             const { deleteAccount: cognitoDeleteAccount, signOut } = await import("../../lib/auth/cognito");
             const del = await cognitoDeleteAccount();
             if (!del.success) {
-                // ここに来た時点で**サーバー側のデータはもう消えている**。
-                // 「失敗しました」とだけ返すと、何も起きなかったように読める。
+                // ここに来た時点で**サーバー側のデータはもう消えている**
                 log.error("AuthContext: データ削除後に Cognito 削除が失敗", del.error);
-                return {
-                    success: false,
-                    error: "写真とプロフィールは削除されました。アカウント自体の削除だけが残っています。"
-                        + "お手数ですが、もう一度ログインしてから退会をお試しください",
-                };
+                return stop("accountOnly");
             }
             // useCallback の deps は [router] のままにする（authState を読むと
             // stale closure になる）。userId は手元の session から取る
@@ -525,8 +518,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             router.push("/");
             return { success: true };
         } catch (error) {
+            // 送った後に切れたときも、サーバーでは進んでいることがある
             log.error("AuthContext: 退会処理例外", error);
-            return { success: false, error: error instanceof Error ? error.message : "退会処理中にエラーが発生しました" };
+            return stop("stopped");
         }
     }, [router, markResolved]);
 

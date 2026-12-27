@@ -1,5 +1,5 @@
 /**
- * メダルの棚（デザインの板 `Shelf.dc.html`「獲得したメダル」）。3つの棚板に分け、3列の札に、絵・名前・下の1行。
+ * メダルの棚（デザインの板 `Shelf.dc.html`と Badges_medals・2026-12-26）。3つの棚板に分け、絵、名前、下の1行を並べる。
  * まだのもの（自分の棚だけ）は灰色で薄く置く。
  *
  * 使うのは2か所: 自分の棚（`/user/badges`・下の1行は「あと◯で銀」）と、
@@ -11,23 +11,16 @@ import { badgeImage } from "../../lib/data/badges";
 import { shelfSections, type ShelfItem } from "../../lib/data/badgeShelf";
 
 /**
- * 取った日（その段を初めて取った日）。日付まで・日本時間。
- * 以前の縦の一覧（`MedalListDialog`）が出していたものを、棚の形でも小さく添える
- * （2026-10-11: 棚に置き換えたときに一度落としたが、owner の判断なしに情報を減らさないので戻した）
- *
- * 2026-10-11 判断: 形は板の数字の書き方（`2024.05.12`）の短い形にする。「2026年3月15日」は
- * 3列の札（390px で中の幅 約 87px）に収まらず「日」だけ次の行に落ちていた。日英とも同じ形で、
- * 札の中では折り返さない（`whitespace-nowrap`）。
+ * 取った日（その段を初めて取った日）。日付まで・日本時間。形はほかの頁と同じ「2026年3月15日」
+ * （以前の短い形「2026.03.15」は、札の枠の中に収めるためだった。枠をやめて入るようになった・2026-12-26）
  */
-export function formatMedalDate(at: string): string {
+export function formatMedalDate(at: string, locale: "ja" | "en"): string {
     const t = Date.parse(at);
     if (Number.isNaN(t)) return "";
     try {
-        const parts = new Intl.DateTimeFormat("en-US", {
-            year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Tokyo",
-        }).formatToParts(t);
-        const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-        return `${get("year")}.${get("month")}.${get("day")}`;
+        return new Intl.DateTimeFormat(locale === "en" ? "en-US" : "ja-JP", {
+            year: "numeric", month: locale === "en" ? "short" : "long", day: "numeric", timeZone: "Asia/Tokyo",
+        }).format(t);
     } catch {
         return "";
     }
@@ -50,74 +43,74 @@ export function MedalName({ label }: { label: string }) {
     );
 }
 
-/** 3つの棚板（投稿と旅、光と季節、行った場所）。まだのものを並べる自分の棚では、棚板ごとの数も出す */
-export default function MedalShelf({ items, locale }: { items: ShelfItem[]; locale: "ja" | "en" }) {
-    const withCount = items.some((i) => !i.owned);
+/**
+ * 3つの棚板（投稿と旅、光と季節、行った場所）。1つずつの枠は無く、棚板ごとに細い線を1本。
+ * `own`（自分の棚）は、棚板ごとの数と、何で数えるかも出し、PC では1行に6個。人の窓は PC で4個
+ */
+export default function MedalShelf({ items, locale, own = false }: { items: ShelfItem[]; locale: "ja" | "en"; own?: boolean }) {
     return (
-        <div className="flex flex-col gap-6" data-testid="medal-shelf">
+        <div className={`flex flex-col ${own ? "gap-10" : "gap-4"}`} data-testid="medal-shelf">
             {shelfSections(items, locale).map((s) => (
                 <section key={s.id} aria-label={s.title} data-testid="medal-shelf-section">
-                    <div className="mb-2 flex items-baseline justify-between">
-                        <h3 className="text-[13px] font-semibold text-white">{s.title}</h3>
-                        {withCount && (
-                            <span className="text-[12px] text-white/60 tabular-nums">
+                    <div className={`flex items-start justify-between gap-3 border-b border-line ${own ? "pb-3" : "pb-2"}`}>
+                        <div className="min-w-0">
+                            <h3 className="m-0 font-serif font-bold text-lg text-white">{s.title}</h3>
+                            {own && <p className="m-0 mt-1 text-xs text-text-3 whitespace-pre-line lg:whitespace-normal [word-break:auto-phrase]">{s.hint}</p>}
+                        </div>
+                        {own && (
+                            <span className="shrink-0 text-sm leading-6! text-text-2 tabular-nums" data-testid="medal-shelf-count">
                                 {s.items.filter((i) => i.owned).length} / {s.items.length}
                             </span>
                         )}
                     </div>
-                    <MedalGrid items={s.items} locale={locale} />
+                    <MedalGrid items={s.items} locale={locale} own={own} />
                 </section>
             ))}
         </div>
     );
 }
 
-function MedalGrid({ items, locale }: { items: ShelfItem[]; locale: "ja" | "en" }) {
+function MedalGrid({ items, locale, own }: { items: ShelfItem[]; locale: "ja" | "en"; own: boolean }) {
+    const size = own ? "w-[72px] h-[72px] lg:w-[88px] lg:h-[88px]" : "w-[72px] h-[72px]";
     return (
-        <ul className="grid grid-cols-3 gap-2.5">
+        <ul className={`m-0 p-0 list-none grid grid-cols-3 gap-x-2 ${own ? "mt-5 gap-y-6 lg:grid-cols-6 lg:gap-x-3" : "mt-2 gap-y-3 lg:grid-cols-4"}`}>
             {items.map((b) => {
                 // 季節の章で絵の無い年は null → 同じ大きさの空き（並びをそろえる）
                 const src = badgeImage(b.key, b.tier, false);
+                const date = b.at ? formatMedalDate(b.at, locale) : "";
                 return (
-                    <li
-                        key={b.key}
-                        className="flex flex-col items-center gap-1 px-1 py-2.5 rounded-xl bg-[#0B0B0B] ring-1 ring-inset ring-[#1F1F1F] text-center"
-                        data-owned={b.owned ? "true" : "false"}
-                        data-testid="medal-shelf-item"
-                    >
+                    <li key={b.key} className="min-w-0 flex flex-col items-center text-center" data-owned={b.owned ? "true" : "false"} data-testid="medal-shelf-item">
                         {src ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                                src={src}
-                                alt=""
-                                width={72}
-                                height={72}
-                                loading="lazy"
-                                style={{ width: 72, height: 72, opacity: b.owned ? 1 : 0.35, filter: b.owned ? "none" : "grayscale(1)" }}
-                            />
+                            <img src={src} alt="" width={88} height={88} loading="lazy" className={`${size} ${b.owned ? "" : "grayscale opacity-35"}`} />
                         ) : (
-                            <span aria-hidden="true" style={{ width: 72, height: 72 }} />
+                            <span aria-hidden="true" className={size} />
                         )}
-                        <div className="min-w-0">
-                            <p className="text-[12px] font-semibold text-white leading-snug">
-                                <MedalName label={b.label} />
-                                {/* まだのものは灰色だけで分けない（読み上げにも伝える） */}
-                                {!b.owned && <span className="sr-only">{locale === "en" ? " (not yet)" : "（まだ）"}</span>}
-                            </p>
-                            {b.sub && (
-                                // 1字だけ次の行に落ちないよう、行の長さをならす。折る所は文節の切れ目
-                                // （`auto-phrase`・対応するブラウザだけ。無ければならすだけ）（2026-10-11 判断）
-                                <p className="text-[12px] text-white/60 leading-snug tabular-nums text-balance [word-break:auto-phrase]" data-testid="medal-shelf-sub">{b.sub}</p>
-                            )}
-                            {b.at && formatMedalDate(b.at) && (
-                                <p className="text-[12px] text-white/50 leading-snug tabular-nums whitespace-nowrap" data-testid="medal-shelf-date">
-                                    {formatMedalDate(b.at)}
-                                </p>
-                            )}
-                        </div>
+                        <p className={`m-0 mt-2.5 text-xs font-semibold text-balance [word-break:auto-phrase] ${b.owned ? "text-white" : "text-text-2"}`}>
+                            <MedalName label={b.label} />
+                            {/* まだのものは灰色だけで分けない（読み上げにも伝える） */}
+                            {!b.owned && <span className="sr-only">{locale === "en" ? " (not yet)" : "（まだ）"}</span>}
+                        </p>
+                        {/* 1字だけ次の行に落ちないよう、行の長さをならし、文節の切れ目で折る */}
+                        {b.sub && <p className={`m-0 mt-0.5 text-xs tabular-nums text-balance [word-break:auto-phrase] ${b.owned ? "text-text-2" : "text-text-3"}`} data-testid="medal-shelf-sub">{b.sub}</p>}
+                        {date && <p className="m-0 mt-0.5 text-xs text-text-3 tabular-nums whitespace-nowrap" data-testid="medal-shelf-date">{date}</p>}
                     </li>
                 );
             })}
         </ul>
+    );
+}
+
+/** 棚の形の骨組み（読み込み中） */
+export function MedalShelfBones() {
+    return (
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-x-2 gap-y-6 lg:gap-x-3">
+            {Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="flex flex-col items-center">
+                    <div className="w-[72px] h-[72px] lg:w-[88px] lg:h-[88px] rounded-full bg-surface-4" />
+                    <div className="mt-3 h-3 w-[72px] rounded bg-surface-4" /><div className="mt-1.5 h-3 w-[52px] rounded bg-surface-4" />
+                </div>
+            ))}
+        </div>
     );
 }

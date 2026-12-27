@@ -22,7 +22,7 @@ const mockChangePassword = vi.hoisted(() => vi.fn());
 // ブロック一覧は別のテスト（`BlockedUsers.test.tsx`）が見る
 vi.mock("../BlockedUsers", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
-vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
+vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false, logout: vi.fn() }) }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 vi.mock("../../../../lib/utils/api", async (importActual) => ({
@@ -30,8 +30,6 @@ vi.mock("../../../../lib/utils/api", async (importActual) => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
 }));
 vi.mock("../../../components/DeleteAccountModal", () => ({ default: () => null }));
-// **実物を土台にする。** `PASSWORD_RULE_MESSAGE` を列挙から落とすと、
-// 画面に出る規則の文が undefined になって判定が空回りする
 vi.mock("../../../../lib/auth/cognito", async (importActual) => ({
     ...(await importActual<typeof import("../../../../lib/auth/cognito")>()),
     changePassword: (...a: unknown[]) => mockChangePassword(...a),
@@ -39,7 +37,7 @@ vi.mock("../../../../lib/auth/cognito", async (importActual) => ({
 
 // 2026-11-04: 設定の下の画面（`/user/settings/password`）へ移した（iOS と同じく行 → 画面）
 const SettingsPage = (await import("../password/page")).default;
-const { PASSWORD_RULE_MESSAGE } = await import("../../../../lib/auth/cognito");
+const { PASSWORD_RULE } = await import("../../../../lib/auth/passwordRule");
 
 const ok = (data: unknown) => ({ ok: true, json: async () => data });
 
@@ -52,7 +50,7 @@ async function openLoaded() {
 
 const cur = () => screen.getByLabelText("いまのパスワード");
 const next = () => screen.getByLabelText("新しいパスワード");
-const changeBtn = () => screen.getByRole("button", { name: /^変える$/ });
+const changeBtn = () => screen.getByRole("button", { name: "パスワードを変える" });
 const lastToast = () => mockShowToast.mock.calls.at(-1);
 
 beforeEach(() => {
@@ -64,12 +62,12 @@ beforeEach(() => {
 describe("ログイン中にパスワードを変える", () => {
     it("欄が2つあり、空のうちは押せない", async () => {
         await openLoaded();
-        expect(changeBtn()).toBeDisabled();
+        expect(changeBtn()).toHaveAttribute("aria-disabled", "true");
         await userEvent.type(cur(), "Old-pass1");
         // 片方だけではまだ押せない（押しても往復するだけ）
-        expect(changeBtn()).toBeDisabled();
+        expect(changeBtn()).toHaveAttribute("aria-disabled", "true");
         await userEvent.type(next(), "New-pass1");
-        expect(changeBtn()).toBeEnabled();
+        expect(changeBtn()).not.toHaveAttribute("aria-disabled");
     });
 
     it("いまのパスワードと新しいパスワードを、その順で渡す", async () => {
@@ -102,7 +100,7 @@ describe("ログイン中にパスワードを変える", () => {
         expect(mockChangePassword).not.toHaveBeenCalled();
     });
 
-    it("成功したら欄を空にして、他の端末がどうなるかまで言う", async () => {
+    it("成功したら欄を空にする（ほかの端末がどうなるかは、下の節に書いてある）", async () => {
         await openLoaded();
         await userEvent.type(cur(), "Old-pass1");
         await userEvent.type(next(), "New-pass1");
@@ -112,30 +110,29 @@ describe("ログイン中にパスワードを変える", () => {
         // **打った中身を画面に残さない**
         expect((cur() as HTMLInputElement).value).toBe("");
         expect((next() as HTMLInputElement).value).toBe("");
-        expect(lastToast()?.[0]).toContain("他の端末");
+        expect(lastToast()?.[0]).toBe("パスワードを変えました");
     });
 
-    it("失敗したらサーバーの理由を出し、欄は残す（打ち直させない）", async () => {
-        mockChangePassword.mockResolvedValue({ success: false, error: "いまのパスワードが違います" });
+    it("いまのパスワードが違えばその欄の下に言い、欄は残す（打ち直させない）", async () => {
+        mockChangePassword.mockResolvedValue({ success: false, failure: "password" });
         await openLoaded();
         await userEvent.type(cur(), "Wrong-pass1");
         await userEvent.type(next(), "New-pass1");
         await userEvent.click(changeBtn());
 
-        await waitFor(() => expect(lastToast()?.[1]).toBe("error"));
-        expect(lastToast()?.[0]).toBe("いまのパスワードが違います");
+        expect(await screen.findByRole("alert")).toHaveTextContent("いまのパスワードが違います。");
+        expect(cur()).toHaveAttribute("aria-invalid", "true");
         expect((next() as HTMLInputElement).value, "失敗したのに打った内容が消えている").toBe("New-pass1");
     });
 
     // 送る前に断れるものは断る（往復を1回無駄にしない）
-    it("8文字未満は送らずに規則を出す", async () => {
+    it("決まりに足りなければ、送らずに決まりの文を赤くする", async () => {
         await openLoaded();
         await userEvent.type(cur(), "Old-pass1");
         await userEvent.type(next(), "Ab1!");
         await userEvent.click(changeBtn());
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(lastToast()?.[0]).toBe(PASSWORD_RULE_MESSAGE);
+        expect(await screen.findByRole("alert")).toHaveTextContent(PASSWORD_RULE);
         expect(mockChangePassword, "送る前に断れるのに往復している").not.toHaveBeenCalled();
     });
 
@@ -145,8 +142,26 @@ describe("ログイン中にパスワードを変える", () => {
         await userEvent.type(next(), "Same-pass1");
         await userEvent.click(changeBtn());
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(lastToast()?.[0]).toContain("同じ");
+        expect(await screen.findByRole("alert")).toHaveTextContent("いまのパスワードと同じです。");
         expect(mockChangePassword).not.toHaveBeenCalled();
+    });
+
+    it("届かなかったときは、入れた内容が残っていることも言う", async () => {
+        mockChangePassword.mockResolvedValue({ success: false, failure: "network" });
+        await openLoaded();
+        await userEvent.type(cur(), "Old-pass1");
+        await userEvent.type(next(), "New-pass1");
+        await userEvent.click(changeBtn());
+        expect(await screen.findByRole("alert")).toHaveTextContent("通信できませんでした。入れた内容は残っています。");
+    });
+
+    it("いまのパスワードが違えば、その欄にフォーカスが当たる", async () => {
+        mockChangePassword.mockResolvedValue({ success: false, failure: "password" });
+        await openLoaded();
+        await userEvent.type(cur(), "Old-pass1");
+        await userEvent.type(next(), "New-pass1");
+        await userEvent.click(changeBtn());
+        await screen.findByRole("alert");
+        expect(cur()).toHaveFocus();
     });
 });

@@ -17,6 +17,7 @@ const mockShowToast = vi.fn();
 const mockReplace = vi.hoisted(() => vi.fn());
 const mockAuth = vi.hoisted(() => ({ value: { isAuthenticated: true, loading: false, deleteAccount: vi.fn() } as Record<string, unknown> }));
 const mockLogout = vi.hoisted(() => vi.fn());
+const mockUserFetch = vi.hoisted(() => vi.fn());
 
 // ブロック一覧・親しい友達は別のテストが見る。**設定の中に描かれたら分かる印**を出す
 vi.mock("../BlockedUsers", () => ({ default: () => <div data-testid="blocked-list-inline" /> }));
@@ -26,7 +27,16 @@ vi.mock("../LightAlertSettings", () => ({ default: () => null }));
 // プライバシーの節（Google などの検索に出さない）は `SearchHiddenSetting.test.tsx` が見る。ここでは置き場所だけ（印を出す）
 vi.mock("../SearchHiddenSetting", () => ({ default: () => <div data-testid="search-hidden-inline" /> }));
 vi.mock("../../../components/DeleteAccountModal", () => ({
-    default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div data-testid="delete-modal-open" /> : null),
+    default: ({ isOpen, onConfirm, onRelogin, failure }: { isOpen: boolean; onConfirm: () => void; onRelogin: () => void; failure: string | null }) => (isOpen ? (
+        <div data-testid="delete-modal-open">
+            <button data-testid="delete-modal-confirm" onClick={onConfirm} /><button data-testid="delete-modal-relogin" onClick={onRelogin} />
+            <p>{`failure:${failure}`}</p>
+        </div>
+    ) : null),
+}));
+vi.mock("../../../../lib/utils/api", async (importActual) => ({
+    ...(await importActual<typeof import("../../../../lib/utils/api")>()),
+    userFetch: (...a: unknown[]) => mockUserFetch(...a),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: mockReplace }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ logout: mockLogout, ...mockAuth.value }) }));
@@ -44,6 +54,7 @@ beforeEach(() => {
     mockShowToast.mockReset();
     mockReplace.mockReset();
     mockLogout.mockReset().mockResolvedValue(undefined);
+    mockUserFetch.mockReset().mockResolvedValue({ ok: true, status: 200, json: async () => ({ pro: true }) });
     mockAuth.value = { isAuthenticated: true, loading: false, deleteAccount: vi.fn() };
     vi.resetModules();
 });
@@ -64,31 +75,26 @@ const open = async (contactEmail = CONTACT) => {
     await screen.findByRole("heading", { name: "設定" });
 };
 
-describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () => {
-    // 🔴 iOS の `SettingsOutline.Part` と同じ順（Web に中身の在る節だけ）。お知らせ（プッシュ）は Web に無い
-    // 2026-12-10: 呼び名は iOS の新しい設定と同じ（見せる相手・プライバシー・旅と写真・ヘルプ）。
-    // プライバシーの節は `SearchHiddenSetting` が読めたときだけ描く（ここでは印に差し替えている）
-    it("節は Pro → 旅の準備 → 見せる相手 → (プライバシー) → 旅と写真 → ヘルプ → アカウント の順", async () => {
+describe("設定の骨格（板 Settings・2026-12-26）", () => {
+    // 🔴 設定で変えられることを上に、ほかの頁への入口を下に。iOS の新しい設定と同じ順（「旅の準備」は Web だけ）
+    it("節は アカウント → Pro → 見せる相手 → プライバシー → 旅の準備 → 旅と写真 → ヘルプ → ログアウトと削除 の順", async () => {
         await open();
-        expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent))
-            .toEqual(["Pro", "旅の準備", "見せる相手", "旅と写真", "ヘルプ", "アカウント"]);
-    });
-
-    // 2026-11-11 owner 承認（journey.photo-ios#526）: 見せる相手 の次、旅と写真 の前に置く
-    it("「Google などの検索に出さない」の節は 見せる相手 と 旅と写真 の間にある", async () => {
-        await open();
-        const privacy = screen.getByTestId("search-hidden-inline");
-        expect(privacy.closest("section"), "ほかの節の中に入っている").toBeNull();
-        const audience = screen.getByRole("heading", { name: "見せる相手" }).closest("section")!;
-        const trips = screen.getByRole("heading", { name: "旅と写真" }).closest("section")!;
-        expect(audience.nextElementSibling).toBe(privacy);
-        expect(privacy.nextElementSibling).toBe(trips);
+        const order = [...document.querySelectorAll("h2, [data-testid=search-hidden-inline]")].map((h) => h.textContent || "プライバシー");
+        expect(order).toEqual(["アカウント", "Pro", "見せる相手", "プライバシー", "旅の準備", "旅と写真", "ヘルプ", "ログアウトと削除"]);
+        // PC の左の一覧も同じ順で、行き先の節が頁の中に在る（プライバシーの節は印に差し替えている）
+        const nav = screen.getByRole("navigation", { name: "設定の節" });
+        const links = [...nav.querySelectorAll("a")];
+        expect(links.map((l) => l.textContent)).toEqual(order);
+        for (const l of links) {
+            if (l.textContent === "プライバシー") continue;
+            expect(document.getElementById(l.getAttribute("href")!.slice(1)), `${l.textContent} の行き先が無い`).not.toBeNull();
+        }
     });
 
     it("見せる相手 は 親しい友達 → ブロックした人 の順（iOS と同じ）", async () => {
         await open();
         const section = screen.getByRole("heading", { name: "見せる相手" }).closest("section")!;
-        expect([...section.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["親しい友達", "ブロックした人"]);
+        expect([...section.querySelectorAll("a > span:first-child > span:first-child")].map((a) => a.textContent)).toEqual(["親しい友達", "ブロックした人"]);
     });
 
     it("節の見出しは真鍮の眉ラベル（白50%の小見出しではない）", async () => {
@@ -96,16 +102,33 @@ describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () =>
         for (const h of screen.getAllByRole("heading", { level: 2 })) {
             expect(h.className, `${h.textContent} の見出しが眉ラベルでない`).toMatch(/\beyebrow\b/);
             expect(h.className).toMatch(/\btext-accent\b/);
-            expect(h.className).not.toMatch(/text-white\/50/);
         }
     });
 
-    it("大見出しは明朝 30（iOS `SettingsLayout.titleSize`）", async () => {
+    it("どの行にも、開くと何ができるかの1文が付く", async () => {
         await open();
-        const h1 = screen.getByRole("heading", { level: 1, name: "設定" });
-        expect(h1.className).toMatch(/font-serif/);
-        expect(h1.className).toMatch(/text-\[30px\]/);
-        expect(h1.className).toMatch(/font-bold/);
+        const rows = document.querySelectorAll("main section a, main section button");
+        expect(rows.length).toBe(15);
+        for (const r of rows) expect(r.querySelector("span > span + span")?.textContent, `${r.textContent} に説明が無い`).toMatch(/。$/);
+    });
+
+    it("題の下に、何の頁かの1文を出す", async () => {
+        await open();
+        expect(screen.getByText("ログインの情報と、見せる相手を変えられます。")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "ホームに戻る" })).toHaveAttribute("href", "/");
+    });
+
+    // 前は Pro の行とプライバシーの節が、同じ物を別々に読んでいた
+    it("自分の設定（/user/profile）を読むのは1回だけ", async () => {
+        await open();
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
+        expect(mockUserFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("読めなかったとき、Pro の節の下に誰に見えてもよい1文を出す", async () => {
+        mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+        await open();
+        expect(await screen.findByText("一部の設定を読み込めませんでした。")).toBeInTheDocument();
     });
 
     it.each([
@@ -116,6 +139,7 @@ describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () =>
         ["親しい友達", "/user/settings/close-friends"],
         ["いいねした写真", "/favorites"],
         ["構図一覧", "/composition"],
+        ["使い方", "/help"],
         ["利用規約とプライバシーポリシー", "/user/settings/legal"],
         ["メールアドレスを変える", "/user/settings/email"],
         ["パスワードを変える", "/user/settings/password"],
@@ -123,8 +147,9 @@ describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () =>
         await open();
         const link = screen.getByRole("link", { name: new RegExp(`^${name}`) });
         expect(link).toHaveAttribute("href", href);
-        // 板 v2: 行は最小 54
-        expect(link.className).toMatch(/min-h-\[54px\]/);
+        // スマホは名前の下に説明が入る 64、PC は1列の 56
+        expect(link.className).toMatch(/min-h-\[64px\]/);
+        expect(link.className).toMatch(/lg:min-h-\[56px\]/);
     });
 
     // 🔴 iOS ではブロックした人・親しい友達は別の画面。設定の中に一覧ごと開かない
@@ -142,19 +167,14 @@ describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () =>
         expect(screen.queryByRole("link", { name })).toBeNull();
     });
 
-    it("ログアウトとアカウントの削除は見出しの無い別々の札", async () => {
+    it("ログアウトとアカウントの削除は、いちばん下の節の別々の札（押し間違い）", async () => {
         await open();
-        const logout = screen.getByRole("button", { name: "ログアウト" });
-        const del = screen.getByRole("button", { name: /アカウントの削除/ });
-        const logoutCard = logout.closest("section")!;
-        const delCard = del.closest("section")!;
-        expect(logoutCard).not.toBe(delCard);
-        expect(logoutCard.querySelector("h2")).toBeNull();
-        expect(delCard.querySelector("h2")).toBeNull();
-        // 削除が最後
-        const sections = Array.from(document.querySelectorAll("section"));
-        expect(sections.at(-1)).toBe(delCard);
-        expect(sections.at(-2)).toBe(logoutCard);
+        const logoutCard = screen.getByTestId("settings-logout");
+        const delCard = screen.getByTestId("settings-delete");
+        expect(logoutCard).toContainElement(screen.getByRole("button", { name: /^ログアウト/ }));
+        expect(delCard).toContainElement(screen.getByRole("button", { name: /アカウントの削除/ }));
+        expect(logoutCard.nextElementSibling).toBe(delCard);
+        expect(Array.from(document.querySelectorAll("section")).at(-1)).toContainElement(delCard);
     });
 
     it("アカウントの削除は名前ごと danger（系統の赤ではない）で、押すと退会の窓を開く", async () => {
@@ -169,7 +189,7 @@ describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () =>
 
     it("ログアウトは確認なしでログアウトする（白い行・矢印なし）", async () => {
         await open();
-        const btn = screen.getByRole("button", { name: "ログアウト" });
+        const btn = screen.getByRole("button", { name: /^ログアウト/ });
         expect(btn.querySelector("svg"), "ログアウトに矢印が付いている").toBeNull();
         await userEvent.click(btn);
         expect(mockLogout).toHaveBeenCalledTimes(1);
@@ -212,35 +232,36 @@ describe("設定の骨格（iOS `SettingsView` の並び・2026-11-04）", () =>
 });
 
 describe("設定の門", () => {
-    it("未ログインならログインへ送る（戻り先を添えて）", async () => {
+    // 2026-12-26 板 Settings 10: 前は灰の棒のまま、何も言わずにログインの頁へ移していた
+    it("未ログインなら移さず、何の画面かと、戻り先つきの登録とログインの道を出す", async () => {
         mockAuth.value = { isAuthenticated: false, loading: false, deleteAccount: vi.fn() };
+        window.history.replaceState(null, "", "/user/settings");
         await renderSettings();
-        await waitFor(() => expect(mockReplace).toHaveBeenCalled());
-        expect(String(mockReplace.mock.calls[0][0])).toContain("/login");
+        expect(mockReplace).not.toHaveBeenCalled();
+        expect(screen.getByRole("heading", { level: 1, name: "設定" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 2, name: "ログインすると見られます" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "新規登録する" })).toHaveAttribute("href", "/signup?next=%2Fuser%2Fsettings");
+        expect(screen.getByRole("link", { name: "ログインする" })).toHaveAttribute("href", "/login?next=%2Fuser%2Fsettings");
+        // 退会したい人が、どこからできるかを探し回らない（App Store の審査 5.1.1(v)）
+        expect(screen.getByText(/アカウントの削除も、ログインの後に/)).toBeInTheDocument();
     });
 
-    // 🔴 **送り返すまでの間も描かない。** `loading` だけ見ていたので、
-    // 未ログインで開くと `router.replace` が効くまでの1描画ぶん、
-    // メールアドレス・パスワード・退会の並んだ画面が**丸ごと見えていた**
-    // （移設元の `/user/profile` は `loading || fetching` で塞いでいた）
-    it("未ログインの間は中身を描かない（送り返すまでの1描画も）", async () => {
+    it("未ログインの間は中身を描かない", async () => {
         mockAuth.value = { isAuthenticated: false, loading: false, deleteAccount: vi.fn() };
         await renderSettings();
-
-        expect(screen.queryByRole("heading", { name: "アカウント" }),
-            "未ログインに設定の中身が見えている").toBeNull();
+        expect(screen.queryByRole("heading", { name: "アカウント" }), "未ログインに設定の中身が見えている").toBeNull();
         expect(screen.queryByRole("link", { name: /パスワードを変える/ })).toBeNull();
         expect(screen.queryByRole("button", { name: /アカウントの削除/ })).toBeNull();
-        // 見出しは読み上げ向けに残す（事前描画で焼かれる枝）
-        expect(screen.getByRole("heading", { name: "設定" })).toBeInTheDocument();
+        expect(mockUserFetch).not.toHaveBeenCalled();
     });
 
-    it("判定中はまだ送らない（灰の骨格のまま・回る輪ではない）", async () => {
+    it("確かめている間は、題と1文を先に出し、その下だけ骨組み（回る輪ではない）", async () => {
         mockAuth.value = { isAuthenticated: false, loading: true, deleteAccount: vi.fn() };
         await renderSettings();
-        expect(mockReplace, "認証の確認が終わる前に送り返している").not.toHaveBeenCalled();
-        // 読み込み中は iOS `JPLoadingState` と同じ灰の骨格（`StateViews.LoadingState`）
+        expect(screen.getByRole("heading", { level: 1, name: "設定" })).toBeInTheDocument();
+        expect(screen.getByText("ログインの情報と、見せる相手を変えられます。")).toBeInTheDocument();
         expect(screen.getByTestId("state-loading")).toBeInTheDocument();
+        expect(screen.queryByTestId("guest-notice"), "確かめる前にログインを頼んでいる").toBeNull();
         expect(document.querySelector(".animate-spin"), "回る輪が残っている").toBeNull();
     });
 
@@ -258,5 +279,31 @@ describe("設定の門", () => {
         expect(screen.getByRole("link", { name: /パスワードを変える/ })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /アカウントの削除/ })).toBeInTheDocument();
         expect(mockReplace).not.toHaveBeenCalled();
+    });
+});
+
+// 2026-12-26 板 Settings 13: 前は窓を閉じて、消える知らせだけを出していた（アカウントが残ったのか分からない）
+describe("アカウントの削除の結果", () => {
+    const openDelete = async (result: unknown) => {
+        mockAuth.value = { isAuthenticated: true, loading: false, deleteAccount: vi.fn(async () => result) };
+        await open();
+        await userEvent.click(screen.getByRole("button", { name: /アカウントの削除/ }));
+        await userEvent.click(screen.getByTestId("delete-modal-confirm"));
+    };
+    it("失敗したら窓を閉じず、訳を窓に渡す", async () => {
+        await openDelete({ success: false, failure: "stopped" });
+        expect(await screen.findByText("failure:stopped")).toBeInTheDocument();
+        expect(mockShowToast).not.toHaveBeenCalled();
+    });
+    it("終わったら知らせる", async () => {
+        await openDelete({ success: true });
+        await waitFor(() => expect(mockShowToast.mock.calls[0]?.[0]).toMatch(/^アカウントを削除しました。/));
+    });
+    it("ログインし直すは、先にログアウトしてから、設定へ戻る道つきでログインの頁へ", async () => {
+        window.history.replaceState(null, "", "/user/settings");
+        await openDelete({ success: false, failure: "session" });
+        await userEvent.click(screen.getByTestId("delete-modal-relogin"));
+        await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/login?next=%2Fuser%2Fsettings"));
+        expect(mockLogout.mock.invocationCallOrder[0]).toBeLessThan(mockReplace.mock.invocationCallOrder[0]);
     });
 });

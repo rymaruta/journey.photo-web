@@ -131,18 +131,16 @@ describe("#27 パスワードの変更", () => {
         const form = src.slice(formStart, src.indexOf("</form>", i));
         expect(form).toMatch(/onSubmit=/);
         expect(form).toMatch(/autoComplete="username"/);
-        expect(form).toMatch(/type="submit"/);
+        expect(form, "送るボタンが無い").toMatch(/<SubmitButton|type="submit"/);
     });
 });
 
 describe("#2 の副作用: 16px に上げた欄が横に押し出さない", () => {
-    it("共同アルバムの名前の欄は min-w-0 で縮める（320px 幅で「作る」が右へはみ出した）", () => {
+    it("共同アルバムの招待リンクの欄は min-w-0 で縮める（320px 幅で隣のボタンが右へはみ出した）", () => {
         const src = code("app/user/albums/page.tsx");
-        for (const id of ['id="album-title"', "id={`rename-${a.id}`}"]) {
-            const i = src.indexOf(id);
-            const tag = src.slice(src.lastIndexOf("<input", i), src.indexOf("/>", i));
-            expect(tag, id).toMatch(/flex-1 min-w-0/);
-        }
+        const i = src.indexOf('id="album-invite"');
+        const tag = src.slice(src.lastIndexOf("<input", i), src.indexOf("/>", i));
+        expect(tag).toMatch(/flex-1 min-w-0/);
     });
 });
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LEGAL_LINK, LEGAL_LIST, LegalPage, Section } from "@/app/components/LegalParts";
 import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
 import { ROUTES } from "@/lib/routes";
 
@@ -30,22 +31,9 @@ export const metadata: Metadata = {
     },
 };
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-    return (
-        <section className="pt-6 mt-6 border-t border-line first:mt-0 first:pt-0 first:border-t-0">
-            <h2 className="text-base font-semibold mb-2.5">{title}</h2>
-            <div className="text-sm text-white/75 leading-relaxed space-y-2.5">{children}</div>
-        </section>
-    );
-}
-
 export default function TermsPage() {
     return (
-        <main className="mx-auto max-w-3xl px-4 py-10">
-            <h1 className="text-2xl font-bold tracking-tight">利用規約</h1>
-            <p className="mt-1.5 text-xs text-white/50">最終更新日: {LAST_UPDATED}</p>
-
-            <div className="mt-8">
+        <LegalPage title="利用規約" updated={LAST_UPDATED} path={ROUTES.TERMS}>
                 <Section title="1. はじめに">
                     <p>
                         {siteConfig.name}（{siteConfig.url}、以下「当サイト」）は、旅の写真を公開・閲覧するための個人運営のウェブサイトです。
@@ -57,13 +45,13 @@ export default function TermsPage() {
                     </p>
                     <p>
                         個人情報の取り扱いについては
-                        <Link href={ROUTES.PRIVACY} prefetch={false} className="underline decoration-white/30 underline-offset-2 hover:text-white">プライバシーポリシー</Link>
+                        <Link href={ROUTES.PRIVACY} prefetch={false} className={LEGAL_LINK}>プライバシーポリシー</Link>
                         をご覧ください。
                     </p>
                 </Section>
 
                 <Section title="2. アカウント">
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>写真を投稿するには、アカウントの登録が必要です。メールアドレスのほか、「Apple でサインイン」や「Google でログイン」でも登録できます。閲覧だけであれば登録は要りません。</li>
                         <li>パスワードや、ログインに使う Apple や Google のアカウントの管理は、ご自身の責任でお願いします。心当たりのない利用に気づいた場合は、設定から「すべての端末からログアウト」を行い、パスワード（Apple や Google でログインしている場合はそのアカウントのパスワード）を変更してください。</li>
                         <li>1つのアカウントを複数人で共有しないでください。</li>
@@ -72,7 +60,7 @@ export default function TermsPage() {
                 </Section>
 
                 <Section title="3. 投稿できるもの">
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>画像は JPEG / PNG / WebP / AVIF / HEIC、ストーリーの動画は MP4 / WebM / MOV を受け付けます。</li>
                         <li>1ファイルあたり 50MB まで、1アカウントあたり 1,000枚までです。</li>
                         <li>ストーリーは投稿から24時間で自動的に消えます。残したいものは「ギャラリーに残す」で写真として保存できます。</li>
@@ -85,12 +73,12 @@ export default function TermsPage() {
 
                 <Section title="4. 禁止事項">
                     {/* 2026-11-25（App Store の審査 1.2 の差し戻し・journey.photo-ios#604）: 「一切許さない」と「消す・止める」を節の頭に書く */}
-                    <p id="zero-tolerance" className="rounded-lg border border-line bg-white/[0.04] px-3.5 py-3 text-white/90">
+                    <p id="zero-tolerance" className="rounded-xl bg-surface ring-1 ring-inset ring-line-strong px-4 py-3.5">
                         <strong className="font-semibold text-white">不適切な投稿や、ほかの利用者へのいやがらせは一切許しません。</strong>
                         見つけた場合や通報を受けた場合は、運営が内容を確かめ、違反した投稿を速やかに削除し、投稿した人の利用を止めます。
                     </p>
                     <p>当サイトの利用にあたり、次の行為を禁止します。</p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>他人の著作権・肖像権・プライバシーその他の権利を侵害する投稿</li>
                         <li>ご自身に権利のない写真・動画の投稿（他人が撮影したもの、web上から取得したものなど）</li>
                         <li>被写体となった方の同意を得ていない、その方の権利を害するおそれのある投稿</li>
@@ -104,7 +92,7 @@ export default function TermsPage() {
                     <p>
                         メッセージ（DM）では、上の禁止事項に加えて、次の行為を禁止します。
                     </p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>脅し、いやがらせ、しつこい連絡、相手が望まないメッセージの繰り返しの送信</li>
                         <li>性的な内容、性的な関係を求める内容のメッセージ</li>
                         <li>18歳未満の方への不適切な接触、会う約束をするなどの誘い出し</li>
@@ -123,8 +111,8 @@ export default function TermsPage() {
                 </Section>
 
                 <Section title="5. 投稿された内容の権利">
-                    <ul className="list-disc pl-5 space-y-1">
-                        <li><strong className="text-white/90">投稿された写真・動画・文章の著作権は、投稿された方に帰属します。</strong>当サイトがその権利を取得することはありません。</li>
+                    <ul className={LEGAL_LIST}>
+                        <li><strong className="text-white">投稿された写真・動画・文章の著作権は、投稿された方に帰属します。</strong>当サイトがその権利を取得することはありません。</li>
                         <li>
                             当サイトは、投稿された内容を当サイト上で表示・配信するために必要な範囲（サムネイルなど表示用の画像を作る、検索エンジンに載せる、サイト内の一覧や地図に出す、など）でのみ利用します。
                         </li>
@@ -138,7 +126,7 @@ export default function TermsPage() {
                     <p>
                         次のいずれかに当てはまると運営が判断した投稿・アカウントについては、事前の通知なく削除・非公開・利用停止とする場合があります。
                     </p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>本規約の禁止事項に当てはまるとき</li>
                         <li>法令または裁判所・行政機関の命令に反するとき</li>
                         <li>権利者からの申し立てがあり、これに応じる必要があると判断したとき</li>
@@ -150,7 +138,7 @@ export default function TermsPage() {
                 </Section>
 
                 <Section title="7. 免責">
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>当サイトは個人が運営しており、常時の稼働や、投稿された内容が失われないことを保証するものではありません。大切な写真は必ずご自身の手元にも保管してください。</li>
                         <li>サーバーの障害、通信の不具合、外部サービスの停止などにより、一時的に利用できないことがあります。</li>
                         <li>利用者どうしのやり取りや、利用者と第三者との間に生じたトラブルについて、当サイトは責任を負いません。</li>
@@ -171,7 +159,7 @@ export default function TermsPage() {
 
                 <Section title="10. お問い合わせ">
                     {siteConfig.contactEmail ? (
-                        <p>本規約に関するお問い合わせは <a href={`mailto:${siteConfig.contactEmail}`} className="underline decoration-white/30 underline-offset-2 hover:text-white">{siteConfig.contactEmail}</a> までご連絡ください。</p>
+                        <p>本規約に関するお問い合わせは <a href={`mailto:${siteConfig.contactEmail}`} className={LEGAL_LINK}>{siteConfig.contactEmail}</a> までご連絡ください。</p>
                     ) : (
                         <p>お問い合わせ先は準備中です。</p>
                     )}
@@ -179,16 +167,16 @@ export default function TermsPage() {
 
                 {/* 英語の要約（App Store の審査は英語で読む・2026-11-25）。日本語の本文が正 */}
                 <Section title="English summary">
-                    <div lang="en" className="space-y-2.5">
+                    <div lang="en" className="flex flex-col gap-3">
                         <p>
                             These Terms of Use apply to the {siteConfig.name} website and the {siteConfig.name} iOS app, and also serve as the app&apos;s end user license agreement (EULA).
                             The app asks you to agree to these terms before you sign in or sign up. The Japanese text above is the official version.
                         </p>
                         <p>
-                            <strong className="font-semibold text-white/90">We have zero tolerance for objectionable content and abusive users.</strong>{" "}
+                            <strong className="font-semibold text-white">We have zero tolerance for objectionable content and abusive users.</strong>{" "}
                             When we find or receive a report of content that breaks these terms, we review it, promptly remove it, and ban the user who posted it.
                         </p>
-                        <ul className="list-disc pl-5 space-y-1">
+                        <ul className={LEGAL_LIST}>
                             <li>Prohibited: harassment or attacks on any person or group, sexual or obscene content, violent or discriminatory content, content that infringes copyright, portrait or privacy rights, impersonation, spam, and illegal activity.</li>
                             <li>In messages, threats, repeated unwanted contact, sexual messages and inappropriate contact with minors are also prohibited.</li>
                             <li>You can report photos, comments, profiles, messages and stories, and block other users, from the &ldquo;&hellip;&rdquo; menu.</li>
@@ -196,7 +184,6 @@ export default function TermsPage() {
                         </ul>
                     </div>
                 </Section>
-            </div>
-        </main>
+        </LegalPage>
     );
 }

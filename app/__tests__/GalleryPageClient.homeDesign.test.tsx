@@ -323,7 +323,7 @@ describe("ログインしている人のホーム", () => {
         try {
             render(<Home />);
             const err = await screen.findByTestId("member-rail-messages-error");
-            expect(err.textContent).toContain("メッセージを読み込めませんでした。");
+            expect(err.textContent).toContain("メッセージを読み込めませんでした届いた会話は消えていません。");
             api.dmFail = false;
             fireEvent.click(within(err).getByRole("button", { name: "もう一度読み込む" }));
             await waitFor(() => expect(within(screen.getByTestId("member-rail-messages")).getByText("京都の秋")).toBeTruthy());

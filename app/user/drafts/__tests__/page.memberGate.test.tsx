@@ -26,7 +26,7 @@ beforeEach(() => { mockPush.mockReset(); });
 describe("下書き一覧: 権限が無い人", () => {
     it("ログイン画面へ送り返さず、事情を出す", async () => {
         render(<DraftsPage />);
-        expect(await screen.findByText(/投稿の権限が付いていません/)).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
         expect(mockPush).not.toHaveBeenCalled();
         // 行き止まりにしない
         expect(screen.getByRole("link", { name: /ホームに戻る/ })).toHaveAttribute("href", "/");

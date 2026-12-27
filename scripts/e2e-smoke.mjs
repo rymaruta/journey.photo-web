@@ -892,7 +892,7 @@ async function runChecks(browser, eng) {
             await waitForHydration(page);
             const shape = await page.evaluate(() => ({
                 h1: document.querySelector("h1")?.textContent ?? "",
-                figures: document.querySelectorAll("main > figure svg[role='img']").length,
+                figures: document.querySelectorAll("main figure svg[role='img']").length,
                 lines: document.querySelectorAll("[data-testid='help-lines'] > li").length,
                 overflow: document.documentElement.scrollWidth - window.innerWidth,
             }));

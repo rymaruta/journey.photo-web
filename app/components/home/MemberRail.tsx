@@ -2,10 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ChevronRightIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import type { Photo } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
-import { ErrorState } from "../StateViews";
+import { LoadingState, OFFLINE_TITLE, RetryButton, STATE_RETRY_CLASS } from "../StateViews";
+import OfflineIcon from "../OfflineIcon";
+import { useOffline } from "@/lib/hooks/useOffline";
 import { useOwnName } from "@/lib/utils/ownName";
 import { useFollow } from "@/lib/hooks/useFollow";
 import { useDmInbox, retryDmInbox } from "@/lib/hooks/useDmInbox";
@@ -37,6 +39,10 @@ export default function MemberRail({ userId, locale, photos, spots }: {
     const { followers, countsKnown } = useFollow(userId, true);
     const myCount = React.useMemo(() => photos.filter((p) => p.userId === userId).length, [photos, userId]);
     const inbox = useDmInbox(userId);
+    const offline = useOffline();
+    const lang = en ? "en" : "ja";
+    const FailedIcon = offline ? OfflineIcon : ExclamationTriangleIcon;
+    const noMessages = inbox.status === "ready" && inbox.items.length === 0;
     const wantCards = useSavedSpotCards(spots.pending || spots.failed ? NONE : spots.slugs, photos, locale);
     const messages = ROUTES.HELP_PAGE("messages");
 
@@ -86,21 +92,47 @@ export default function MemberRail({ userId, locale, photos, spots }: {
                             );
                         })}
                     </ul>
-                ) : (
-                    inbox.status === "failed" ? (
-                        // 読めなかったら、その場で読み直せるようにする（区画の中の失敗の形）
-                        <ErrorState compact testId="member-rail-messages-error" locale={en ? "en" : "ja"}
-                                    title={en ? "Couldn't load your messages" : "メッセージを読み込めませんでした"}
-                                    onRetry={() => retryDmInbox(userId)} />
-                    ) : (
-                        <p className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "18px", minHeight: 18 }} data-testid="member-rail-messages-note">
-                            {inbox.status === "ready"
-                                ? (en ? "No messages yet. You can send them in the iPhone app." : "まだメッセージはありません。iPhone のアプリから送れます。")
-                                : null}
+                ) : inbox.status === "failed" ? (
+                    // 読めなかったら、何が無事かを言って、その場で読み直せるようにする
+                    <div role="alert" className="flex items-start gap-3 mt-2 mb-2" data-testid="member-rail-messages-error">
+                        <FailedIcon aria-hidden="true" className="flex-shrink-0 mt-px text-text-3" strokeWidth={1.6} style={{ width: 20, height: 20 }} />
+                        <div className="flex-1 min-w-0">
+                            <p className="m-0 font-semibold text-white" style={{ fontSize: "15px", lineHeight: "22px" }}>
+                                {offline ? OFFLINE_TITLE[lang] : en ? "Couldn't load your messages" : "メッセージを読み込めませんでした"}
+                            </p>
+                            <p className="m-0 mt-1 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                                {en ? "Your conversations are still there." : "届いた会話は消えていません。"}
+                            </p>
+                            <RetryButton onRetry={() => retryDmInbox(userId)} locale={lang} className="mt-4" />
+                        </div>
+                    </div>
+                ) : noMessages ? (
+                    <div data-testid="member-rail-messages-note">
+                        <p className="m-0 mt-2 font-semibold text-white" style={{ fontSize: "15px", lineHeight: "22px" }}>{en ? "No messages yet" : "まだメッセージはありません"}</p>
+                        <p className="m-0 mt-1 text-text-2 text-pretty [word-break:auto-phrase]" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                            {en ? "Send or receive one in the iPhone app, and the latest two will show up here." : "iPhone のアプリで送ったり届いたりすると、最近の2件がここに出ます。"}
                         </p>
-                    )
+                        <Link href={messages} prefetch={false} data-testid="member-rail-messages-link" className={`mt-4 no-underline ${STATE_RETRY_CLASS}`}>
+                            {en ? "How to send them in the app" : "アプリでの送り方を見る"}
+                        </Link>
+                    </div>
+                ) : (
+                    // 2行ぶんの席を先に取る。読めた瞬間に、下の「行きたい場所」が動かない
+                    <LoadingState delayMs={0} locale={lang} testId="member-rail-messages-loading" bones={
+                        <div className="divide-y divide-line">
+                            {[["32%", "72%"], ["44%", "60%"]].map(([a, b]) => (
+                                <div key={a} className="flex items-center gap-3 py-2" style={{ minHeight: 64 }}>
+                                    <span className="flex-shrink-0 rounded-full bg-surface-4" style={{ width: 40, height: 40 }} />
+                                    <span className="flex-1 flex flex-col gap-2">
+                                        <span className="rounded-sm bg-surface-4" style={{ width: a, height: 14 }} />
+                                        <span className="rounded-sm bg-surface-4" style={{ width: b, height: 14 }} />
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    } />
                 )}
-                <TextLink href={messages} testId="member-rail-messages-link">{en ? "How to read them in the app" : "アプリでの読み方を見る"}</TextLink>
+                {!noMessages && <TextLink href={messages} testId="member-rail-messages-link">{en ? "How to read them in the app" : "アプリでの読み方を見る"}</TextLink>}
             </section>
 
             <SavedSpotsShelf cards={wantCards} locale={locale} layout="rail" />

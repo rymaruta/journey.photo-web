@@ -12,7 +12,8 @@ vi.mock("../../../../lib/utils/api", async (importActual) => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
-vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
+const auth = vi.hoisted(() => ({ current: { isAuthenticated: true, loading: false, userId: "me" as string | null } }));
+vi.mock("../../../auth/context", () => ({ useAuth: () => auth.current }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 
@@ -30,11 +31,11 @@ const PROGRESS = {
 const ok = (body: unknown) => Promise.resolve({ ok: true, json: async () => body });
 const fail = () => Promise.resolve({ ok: false, status: 500, json: async () => ({}) });
 
-function serve(profile: unknown, opts: { badges?: "ok" | "fail"; profile?: "ok" | "fail"; put?: unknown; putRes?: () => Promise<unknown> } = {}) {
+function serve(profile: unknown, opts: { badges?: "ok" | "fail" | "none"; profile?: "ok" | "fail"; put?: unknown; putRes?: () => Promise<unknown> } = {}) {
     mockUserFetch.mockImplementation((url: string, init?: { method?: string }) => {
         if (url === "/user/profile" && init?.method === "PUT") return opts.putRes ? opts.putRes() : ok(opts.put ?? profile);
         if (url === "/user/profile") return opts.profile === "fail" ? fail() : ok(profile);
-        if (url === "/user/badges") return opts.badges === "fail" ? fail() : ok({ badges: BADGES, progress: PROGRESS });
+        if (url === "/user/badges") return opts.badges === "fail" ? fail() : opts.badges === "none" ? ok({ badges: {}, progress: PROGRESS }) : ok({ badges: BADGES, progress: PROGRESS });
         return ok({});
     });
 }
@@ -45,11 +46,12 @@ const puts = () => mockUserFetch.mock.calls
 beforeEach(() => {
     mockUserFetch.mockReset();
     mockShowToast.mockReset();
+    auth.current = { isAuthenticated: true, loading: false, userId: "me" };
 });
 
 async function openSheet() {
     await userEvent.click(await screen.findByTestId("name-side-open"));
-    return screen.getByRole("dialog", { name: "名前の横" });
+    return screen.getByRole("dialog", { name: "名前の横の設定" });
 }
 
 describe("名前の横の設定", () => {
@@ -73,7 +75,7 @@ describe("名前の横の設定", () => {
         serve({ userId: "me", pro: true, proMarkStyle: "none", verified: true, badges: BADGES, displayBadge: "first" });
         render(<BadgesPage />);
         const dialog = await openSheet();
-        await userEvent.click(within(dialog).getByRole("button", { name: "決める" }));
+        await userEvent.click(within(dialog).getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         expect(puts()).toEqual([]);
     });
@@ -85,7 +87,7 @@ describe("名前の横の設定", () => {
         await userEvent.click(within(dialog).getByRole("button", { name: "都道府県（銅）" }));
         await userEvent.click(within(within(dialog).getByRole("group", { name: "Pro マークの形" })).getByRole("radio", { name: "外す" }));
         await userEvent.click(within(within(dialog).getByRole("group", { name: "公式の印" })).getByRole("radio", { name: "外す" }));
-        await userEvent.click(within(dialog).getByRole("button", { name: "決める" }));
+        await userEvent.click(within(dialog).getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(puts()).toEqual([{ displayBadge: "prefectures", proMarkStyle: "none", verifiedMarkOff: true }]));
     });
 
@@ -97,7 +99,7 @@ describe("名前の横の設定", () => {
         expect(within(dialog).queryByRole("group", { name: "Pro マークの形" })).toBeNull();
         await userEvent.click(within(within(dialog).getByRole("group", { name: "公式の印" })).getByRole("radio", { name: "付ける" }));
         await userEvent.click(within(dialog).getByRole("button", { name: "最初の一枚" }));
-        await userEvent.click(within(dialog).getByRole("button", { name: "決める" }));
+        await userEvent.click(within(dialog).getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(puts()).toEqual([{ displayBadge: null, verifiedMarkOff: false }]));
     });
 
@@ -115,12 +117,12 @@ describe("保存のあと・失敗", () => {
     it("保存できたら、札がサーバーの返した姿になる（替えたメダルの名前）", async () => {
         serve(base, { put: { ...base, displayBadge: "prefectures" } });
         render(<BadgesPage />);
-        expect((await screen.findByTestId("name-side-open")).textContent).toContain("最初の一枚");
+        expect((await screen.findByTestId("name-side-current")).textContent).toContain("最初の一枚");
         const dialog = await openSheet();
         await userEvent.click(within(dialog).getByRole("button", { name: "都道府県（銅）" }));
-        await userEvent.click(within(dialog).getByRole("button", { name: "決める" }));
+        await userEvent.click(within(dialog).getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-        expect(screen.getByTestId("name-side-open").textContent).toContain("都道府県（銅）");
+        expect(screen.getByTestId("name-side-current").textContent).toContain("都道府県（銅）");
         expect(mockShowToast).toHaveBeenCalledWith("保存しました", "success");
     });
 
@@ -129,8 +131,8 @@ describe("保存のあと・失敗", () => {
         render(<BadgesPage />);
         const dialog = await openSheet();
         await userEvent.click(within(dialog).getByRole("button", { name: "最初の一枚" }));
-        await userEvent.click(within(dialog).getByRole("button", { name: "決める" }));
-        await waitFor(() => expect(screen.getByTestId("name-side-open").textContent).toContain("メダルを選んでいません"));
+        await userEvent.click(within(dialog).getByRole("button", { name: "保存する" }));
+        await waitFor(() => expect(screen.getByTestId("name-side-current").textContent).toContain("メダルを選んでいません"));
     });
 
     it("応答の本文が読めないときは、送った分を手元で重ねる", async () => {
@@ -138,8 +140,8 @@ describe("保存のあと・失敗", () => {
         render(<BadgesPage />);
         const dialog = await openSheet();
         await userEvent.click(within(dialog).getByRole("button", { name: "朝の光（銀）" }));
-        await userEvent.click(within(dialog).getByRole("button", { name: "決める" }));
-        await waitFor(() => expect(screen.getByTestId("name-side-open").textContent).toContain("朝の光（銀）"));
+        await userEvent.click(within(dialog).getByRole("button", { name: "保存する" }));
+        await waitFor(() => expect(screen.getByTestId("name-side-current").textContent).toContain("朝の光（銀）"));
     });
 
     it("断られたら（400）サーバーの文言をエラーで出し、シートは閉じない", async () => {
@@ -147,11 +149,11 @@ describe("保存のあと・失敗", () => {
         render(<BadgesPage />);
         const dialog = await openSheet();
         await userEvent.click(within(dialog).getByRole("button", { name: "都道府県（銅）" }));
-        await userEvent.click(within(dialog).getByRole("button", { name: "決める" }));
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("まだ手に入れていないメダルは選べません", "error"));
-        expect(screen.getByRole("dialog", { name: "名前の横" })).toBeInTheDocument();
+        await userEvent.click(within(dialog).getByRole("button", { name: "保存する" }));
+        expect(await within(dialog).findByRole("alert")).toHaveTextContent("まだ手に入れていないメダルは選べません");
+        expect(screen.getByRole("dialog", { name: "名前の横の設定" })).toBeInTheDocument();
         // 札は元のまま
-        expect(screen.getByTestId("name-side-open").textContent).toContain("最初の一枚");
+        expect(screen.getByTestId("name-side-current").textContent).toContain("最初の一枚");
     });
 
     it("PRO の札は横長の枠で描く（選択肢・下見とも）", async () => {
@@ -161,13 +163,13 @@ describe("保存のあと・失敗", () => {
         const preview = within(dialog).getByTestId("name-side-preview").querySelector("[data-testid=pro-mark]") as HTMLElement;
         expect([preview.style.width, preview.style.height]).toEqual(["35px", "20px"]);
         const group = within(dialog).getByRole("group", { name: "Pro マークの形" });
-        const option = within(group).getByRole("radio", { name: / PRO$/ }).closest("label")!.querySelector("img") as HTMLElement;
+        const option = within(group).getByRole("radio", { name: /PRO$/ }).closest("label")!.querySelector("img") as HTMLElement;
         expect([option.style.width, option.style.height]).toEqual(["28px", "16px"]);
     });
 });
 
 describe("自分の棚", () => {
-    it("3つの棚板に分け、持っているものに「あと◯で銀」、まだのものは灰色で「あと◯枚」", async () => {
+    it("3つの棚板に分け、持っているものに「あと◯で銀」、まだのものは灰色で「あと◯枚で銅」", async () => {
         serve({ userId: "me", badges: BADGES });
         render(<BadgesPage />);
         const shelf = await screen.findByTestId("medal-shelf");
@@ -177,23 +179,59 @@ describe("自分の棚", () => {
         expect(pref.textContent).toContain("あと7か所で銀");
         const night = items.find((li) => li.textContent?.includes("夜の光"))!;
         expect(night).toHaveAttribute("data-owned", "false");
-        expect(night.textContent).toContain("あと5枚");
+        expect(night.textContent).toContain("あと5枚で銅");
         expect(screen.getByTestId("badges-count").textContent).toBe("3 / 20");
-        expect(within(shelf).getAllByRole("heading", { level: 3 }).map((h) => h.parentElement?.textContent))
-            .toEqual(["投稿と旅1 / 5", "光と季節1 / 6", "行った場所1 / 9"]);
+        expect(within(shelf).getAllByTestId("medal-shelf-section").map((sec) => `${sec.getAttribute("aria-label")} ${within(sec).getByTestId("medal-shelf-count").textContent}`))
+            .toEqual(["投稿と旅 1 / 5", "光と季節 1 / 6", "行った場所 1 / 9"]);
     });
 
     it("読み込みに失敗したら棚だけ失敗と出す（名前の横は使える）", async () => {
         serve({ userId: "me", badges: BADGES }, { badges: "fail" });
         render(<BadgesPage />);
-        expect((await screen.findByText(/メダルを読み込めませんでした/)).closest('[role="alert"]'), "読み上げに伝わらない").not.toBeNull();
+        expect((await screen.findByText(/メダルを\s*読み込めませんでした/)).closest('[role="alert"]'), "読み上げに伝わらない").not.toBeNull();
         expect(screen.getByTestId("name-side-open")).toBeInTheDocument();
     });
 
     it("プロフィールが読めなければ名前の横だけ失敗と出す", async () => {
         serve({}, { profile: "fail" });
         render(<BadgesPage />);
-        expect((await screen.findByText(/プロフィールを読み込めませんでした/)).closest('[role="alert"]'), "読み上げに伝わらない").not.toBeNull();
+        expect((await screen.findByText(/いま飾っているメダルを読み込めませんでした/)).closest('[role="alert"]'), "読み上げに伝わらない").not.toBeNull();
         expect(await screen.findByTestId("medal-shelf")).toBeInTheDocument();
+    });
+
+    it("持っているものを先に並べ、まだのものの名前には段を付けない", async () => {
+        serve({ userId: "me", badges: BADGES });
+        render(<BadgesPage />);
+        const sec = within(await screen.findByTestId("medal-shelf")).getByRole("region", { name: "光と季節" });
+        const items = within(sec).getAllByTestId("medal-shelf-item");
+        expect(items.map((li) => li.getAttribute("data-owned"))).toEqual(["true", "false", "false", "false", "false", "false"]);
+        expect(items.find((li) => li.textContent?.includes("夜の光"))!.textContent).not.toContain("（銅）");
+    });
+});
+
+describe("0個のとき", () => {
+    it("投稿への一手を出し、飾るメダルのボタンは出さない", async () => {
+        serve({ userId: "me", badges: {} }, { badges: "none" });
+        render(<BadgesPage />);
+        expect(await screen.findByRole("link", { name: "写真を投稿する" })).toHaveAttribute("href", "/user/upload");
+        expect(screen.getByRole("heading", { name: "手に入るメダル" })).toBeInTheDocument();
+        expect(screen.queryByTestId("name-side-open")).toBeNull();
+    });
+
+    it("付け外しできる印を持つ人には、設定への1行を残す", async () => {
+        serve({ userId: "me", verified: true, badges: {} }, { badges: "none" });
+        render(<BadgesPage />);
+        await screen.findByRole("link", { name: "写真を投稿する" });
+        expect(screen.getByTestId("name-side-open")).toHaveTextContent("公式の印はここで付け外しできます");
+    });
+});
+
+describe("ログインしていない人", () => {
+    it("ログインの頁へ送らず、何の頁かと道を出す", () => {
+        auth.current = { isAuthenticated: false, loading: false, userId: null };
+        render(<BadgesPage />);
+        expect(screen.getByText(/手に入れたメダルが、ここに並びます/)).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "新規登録する" })).toBeInTheDocument();
+        expect(mockUserFetch).not.toHaveBeenCalled();
     });
 });

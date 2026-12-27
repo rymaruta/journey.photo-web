@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { LEARN_RESERVED_SEGMENTS, pageHasOwnAppCard } from "../spotDetailPath";
+import { HELP_PAGES } from "@/lib/data/helpPages";
+import { APP_ONLY_HELP_SLUGS, LEARN_RESERVED_SEGMENTS, pageHasOwnAppCard } from "../spotDetailPath";
 
 /**
  * 本文にアプリの札（`AppInstallCard`）を出している頁と `pageHasOwnAppCard` が一致するかの見張り
@@ -105,6 +106,12 @@ describe("本文にアプリの札がある頁 ＝ pageHasOwnAppCard", () => {
         expect(pageHasOwnAppCard("/")).toBe(false);
         expect(pageHasOwnAppCard("/search")).toBe(false);
         expect(sources.get(join(ROOT, "app/GalleryPageClient.tsx"))).not.toMatch(/<AppInstallCard[\s/>]/);
+    });
+
+    it("使い方は、題の下に「App Store で入手する」がある頁だけフッターの札を出さない（台帳の appOnly と一致）", () => {
+        expect([...APP_ONLY_HELP_SLUGS].sort()).toEqual(HELP_PAGES.filter((p) => p.appOnly).map((p) => p.slug).sort());
+        for (const p of HELP_PAGES) expect(pageHasOwnAppCard(`/help/${p.slug}`), p.slug).toBe(!!p.appOnly);
+        expect(pageHasOwnAppCard("/help")).toBe(false);
     });
 
     it("教科書の予約語は app/learn の下の静的な道と一致し、章も含めてフッターの札を出す", () => {

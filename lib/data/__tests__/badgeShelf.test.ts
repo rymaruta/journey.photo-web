@@ -135,13 +135,13 @@ describe("棚の進み具合", () => {
         expect(progressText("morning", progress.morning, true, "ja")).toBe("あと25枚で銀");
         expect(progressText("books", progress.books, true, "ja")).toBe("あと3冊で銀");
         expect(progressText("first", progress.first, true, "ja")).toBe("達成");
-        expect(progressText("night", progress.night, false, "ja")).toBe("あと5枚");
+        expect(progressText("night", progress.night, false, "ja")).toBe("あと5枚で銅");
         expect(progressText("morning", progress.morning, true, "en")).toBe("25 more photos for Silver");
         // 進み具合が無い（応答に載っていない）ときは「達成」と言い切らない
         expect(progressText("countries", undefined, true, "ja")).toBe("");
     });
 
-    it("自分の棚: 表の順に、持っているものとまだの数えるメダル。Pro のメダル・初期ユーザーはまだなら並べない", () => {
+    it("自分の棚: 持っているもの、まだの数えるメダルの順（それぞれの中は表の順）。Pro のメダル・初期ユーザーはまだなら並べない", () => {
         const badges = {
             first: { tier: 1, at: AT }, prefectures: { tier: 1, at: AT }, morning: { tier: 1, at: AT },
             books: { tier: 1, at: AT }, earlyUser: { tier: 1, at: AT },
@@ -151,10 +151,14 @@ describe("棚の進み具合", () => {
         expect(items.filter((i) => !i.owned).map((i) => i.key)).toEqual([
             "photos", "spots", "wish", "evening", "night", "seasons", "months", "place",
             "countries", "ends", "mountain", "coast", "water", "island", "castle", "shrine"]);
+        // 灰色の物を間に挟まない。まだの物の名前に段を付けると、持っているように読める
+        expect(items.slice(0, 5).every((i) => i.owned)).toBe(true);
+        expect(items.find((i) => i.key === "mountain")?.label).toBe("山");
+        expect(items.find((i) => i.key === "prefectures")?.label).toBe("都道府県（銅）");
         expect(items.find((i) => i.key === "prefectures")?.sub).toBe("あと7か所で銀");
-        expect(items.find((i) => i.key === "night")?.sub).toBe("あと5枚");
+        expect(items.find((i) => i.key === "night")?.sub).toBe("あと5枚で銅");
         // 1段だけの章は中身の説明
-        expect(items.find((i) => i.key === "earlyUser")?.sub).toBe("2026年10月31日までに登録した");
+        expect(items.find((i) => i.key === "earlyUser")?.sub).toBe("公開まもない頃に登録した");
         expect(items.some((i) => ["supporter", "supporterYear"].includes(i.key))).toBe(false);
     });
 
@@ -173,15 +177,15 @@ describe("「あと◯」の単位", () => {
         expect(progressText("photos", p(228, 500, 3), true, "ja")).toBe("あと272枚で虹");
         expect(progressText("spots", p(24, 30), true, "ja")).toBe("あと6か所で銀");
         expect(progressText("prefectures", p(12, 20), true, "ja")).toBe("あと8か所で銀");
-        expect(progressText("countries", p(1, 3, 0), false, "ja")).toBe("あと2か所");
-        expect(progressText("wish", p(2, 3, 0), false, "ja")).toBe("あと1か所");
+        expect(progressText("countries", p(1, 3, 0), false, "ja")).toBe("あと2か所で銅");
+        expect(progressText("wish", p(2, 3, 0), false, "ja")).toBe("あと1か所で銅");
         expect(progressText("months", p(5, 6), true, "ja")).toBe("あと1か月で銀");
         expect(progressText("ends", p(1, 2), true, "ja")).toBe("あと1か所で銀");
         expect(progressText("night", p(34, 50), true, "ja")).toBe("あと16枚で銀");
     });
 
     it("四季は季節の数で言う（サーバーの countSeasons）", () => {
-        expect(progressText("seasons", p(1, 2, 0), false, "ja")).toBe("あと1つの季節");
+        expect(progressText("seasons", p(1, 2, 0), false, "ja")).toBe("あと1つの季節で銅");
         expect(progressText("seasons", p(7, 12, 3), true, "ja")).toBe("あと5つの季節で虹");
     });
 
@@ -191,15 +195,15 @@ describe("「あと◯」の単位", () => {
     });
 
     it("英語: 1 のときは単数", () => {
-        expect(progressText("night", p(9, 10, 0), false, "en")).toBe("1 more photo to earn");
+        expect(progressText("night", p(9, 10, 0), false, "en")).toBe("1 more photo for Bronze");
         expect(progressText("books", p(7, 10), true, "en")).toBe("3 more books for Silver");
         expect(progressText("castle", p(19, 20, 2), true, "en")).toBe("1 more place for Gold");
     });
 
     it("英語: 都道府県は prefecture、国と地域と行けた場所は数だけ（アプリと同じ）", () => {
         expect(progressText("prefectures", p(13, 30), true, "en")).toBe("17 more prefectures for Silver");
-        expect(progressText("countries", p(1, 3, 0), false, "en")).toBe("2 more to earn");
-        expect(progressText("wish", p(2, 3, 0), false, "en")).toBe("1 more to earn");
+        expect(progressText("countries", p(1, 3, 0), false, "en")).toBe("2 more for Bronze");
+        expect(progressText("wish", p(2, 3, 0), false, "en")).toBe("1 more for Bronze");
     });
 
     it("場所を数えるメダルは、日本語では全部「か所」", () => {
@@ -217,8 +221,8 @@ describe("棚の3つの棚板", () => {
         const badges = { earlyUser: { tier: 1, at: AT }, supporter: { tier: 1, at: AT }, supporterYear: { tier: 1, at: AT }, proAutumn2026: { tier: 1, at: AT, year: 2026 } };
         const s = shelfSections(ownShelf(badges, {}, "ja"), "ja");
         expect(s.map((x) => [x.title, x.items.length])).toEqual([["投稿と旅", 8], ["光と季節", 7], ["行った場所", 9]]);
-        expect(s[0].items.map((i) => i.key)).toEqual(["first", "photos", "spots", "books", "wish", "earlyUser", "supporter", "supporterYear"]);
-        expect(s[1].items.at(-1)?.key).toBe("proAutumn2026");
+        expect(s[0].items.map((i) => i.key)).toEqual(["earlyUser", "supporter", "supporterYear", "first", "photos", "spots", "books", "wish"]);
+        expect(s[1].items[0].key).toBe("proAutumn2026");
         expect(s.flatMap((x) => x.items).length).toBe(BADGE_KEYS.length + 1);
     });
 

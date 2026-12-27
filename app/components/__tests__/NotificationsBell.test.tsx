@@ -117,7 +117,7 @@ describe("NotificationsBell", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(screen.getByText(/さんがあなたの写真にいいねしました/)).toBeInTheDocument();
         expect(screen.getByText(/さんがあなたの写真にコメントしました/)).toBeInTheDocument();
     });
@@ -130,7 +130,7 @@ describe("NotificationsBell", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(screen.queryByText(/旅立たせました/)).toBeNull();
         expect(screen.queryByText(/行きたいリストに追加/)).toBeNull();
     });
@@ -140,7 +140,7 @@ describe("NotificationsBell", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         const links = screen.getAllByRole("link");
         // ROUTES.PHOTO はホームの写真モーダルを開く /?photo=<id> 形式
         expect(links.map((a) => a.getAttribute("href"))).toEqual(["/?photo=p1", "/?photo=p2", "/?photo=p3"]);
@@ -156,8 +156,8 @@ describe("NotificationsBell", () => {
         expect(dot.style.width).toBe("8px");
         expect(dot.style.height).toBe("8px");
         expect(dot.className.split(/\s+/)).toContain("bg-accent");
-        // ボタンの名前は「通知」のまま、数は説明として読まれる
-        const bell = screen.getByRole("button", { name: "通知" });
+        // ボタンの名前は「お知らせ」のまま、数は説明として読まれる
+        const bell = screen.getByRole("button", { name: "お知らせ" });
         expect(bell).toHaveAccessibleDescription("未読 12 件");
         // 説明文そのものは隠す（読み上げを1行ずつ進めたときに二度読ませない）
         expect(document.getElementById(bell.getAttribute("aria-describedby")!)!.hidden).toBe(true);
@@ -171,7 +171,7 @@ describe("NotificationsBell", () => {
         // ⚠️ 初期値も 0 なので、捕まえられるのは「0 を別の値に変える」形の不具合だけ（load にタイマーを挟むと偽の緑になる）
         await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
         expect(unreadDot()).toBeNull();
-        expect(screen.getByRole("button", { name: "通知" }).getAttribute("aria-describedby")).toBeNull();
+        expect(screen.getByRole("button", { name: "お知らせ" }).getAttribute("aria-describedby")).toBeNull();
     });
 
     it("未読数バッジを表示し、開くと既読化リクエストを送る", async () => {
@@ -179,7 +179,7 @@ describe("NotificationsBell", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(unreadDot()).toBe("2"));
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(unreadDot()).toBeNull();
         await waitFor(() => {
             expect(mockUserFetch).toHaveBeenCalledWith("/user/notifications", { method: "PUT" });
@@ -202,7 +202,7 @@ describe("NotificationsBell", () => {
                 ? Promise.resolve(fetchOk({}))
                 : new Promise((res) => { release = res; }));
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(unreadDot()).toBeNull();
 
         // ここで「既読化より前に投げた GET」が返ってくる
@@ -224,13 +224,13 @@ describe("NotificationsBell", () => {
 
         // 1本目（遅い）: 古い一覧と unread: 5
         mockUserFetch.mockImplementationOnce(() => new Promise((res) => { releaseSlow = res; }));
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));   // 開く（unread 0 なので既読化は走らない）
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));   // 閉じる
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開く（unread 0 なので既読化は走らない）
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 閉じる
 
         // 2本目（速い）: 新着1件
         const fresh = [{ ...ITEMS[0], photoId: "p9" }];
         mockUserFetch.mockResolvedValueOnce(fetchOk({ items: fresh, unread: 1 }));
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         await waitFor(() => expect(unreadDot()).toBe("1"));
 
         // ここで1本目が返る
@@ -244,11 +244,11 @@ describe("NotificationsBell", () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: [], unread: 0 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         // **実際に届く種類だけを案内する。** 以前ここは「行きたいリスト追加」
         // 「旅立ちの報告」という**存在しない機能**を案内していた。
-        // 種類を足したらこの文にも足す（ストーリーへの返信を追加）
-        expect(screen.getByText(/いいね、コメント、ストーリーへの返信、フォローがここに届きます/)).toBeInTheDocument();
+        // 種類を足したらこの文にも足す（2026-12-27 にメダルを追加）
+        expect(screen.getByText(/いいねやコメントがここに届きます。\s*フォロー、ストーリーへの返信、メダルも届きます/)).toBeInTheDocument();
     });
 });
 
@@ -280,7 +280,7 @@ describe("通知の時刻", () => {
         }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         // **「今日」も「昨日」も見出し側**（行は時刻を出す。見出しと語を
         // 重ねない）。`selector` を書かないと、行の表示を1つも確かめずに緑になる
@@ -304,7 +304,7 @@ describe("通知の時刻", () => {
         }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         expect(await screen.findByText(/旅子/)).toBeInTheDocument();
         expect(screen.queryByText(/NaN|Invalid/)).toBeNull();
@@ -316,7 +316,7 @@ describe("通知が0件のときの案内", () => {
         mockUserFetch.mockResolvedValue(fetchOk(body));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
     it("存在しない機能の名前を出さない", async () => {
@@ -326,10 +326,10 @@ describe("通知が0件のときの案内", () => {
         expect(text, "作る側の無い『旅立ち』を案内している").not.toMatch(/旅立/);
     });
 
-    it("実際に届く3種類を案内する", async () => {
+    it("実際に届く種類を案内する", async () => {
         await open({ items: [], unread: 0 });
         const text = screen.getByText(/ここに届きます/).textContent ?? "";
-        for (const kind of ["いいね", "コメント", "フォロー"]) {
+        for (const kind of ["いいね", "コメント", "フォロー", "ストーリーへの返信", "メダル"]) {
             expect(text, `${kind} の通知は実在するのに案内していない`).toMatch(kind);
         }
     });
@@ -344,14 +344,14 @@ describe("通知の取得に失敗したとき", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         expect(screen.queryByText(/ここに届きます/), "失敗を「0件」と言っている").toBeNull();
         expect(screen.getByText(/読み込めませんでした/)).toBeInTheDocument();
     });
 
     // **200 だが本文の形がおかしい場合も同じ。** 行のふるいを足したとき
-    // `?? []` にしたので「まだ通知はありません」の案内が出ていた
+    // `?? []` にしたので「まだお知らせはありません」の案内が出ていた
     // ——このファイルの `status` のコメントが禁じているとおりの状態
     it.each([
         ["items が配列でない", { items: { a: 1 } }],
@@ -360,7 +360,7 @@ describe("通知の取得に失敗したとき", () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => body });
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         expect(screen.queryByText(/ここに届きます/), "失敗を「0件」と言っている").toBeNull();
         expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
@@ -378,16 +378,44 @@ describe("通知の取得に失敗したとき", () => {
         });
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(await screen.findByText(/たびこ/)).toBeInTheDocument();
         expect(screen.queryByText(/読み込めませんでした/)).toBeNull();
+    });
+
+    // 前に読めた分があるときの失敗は、以前は何も出なかった（古い一覧が最新に見える）
+    it("前に読めた分があれば、一覧を残したまま上の帯で伝え、読み直せたら消える", async () => {
+        const list = fetchOk({ items: [{ type: "like", photoId: "p9", photoSrc: "https://c/p9.webp", byName: "たびこ", byId: "u1", t: "2026-09-01T00:00:00Z" }], unread: 0 });
+        mockUserFetch.mockResolvedValue(list);
+        render(<NotificationsBell />);
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
+        mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
+        expect(await screen.findByTestId("notifications-stale")).toHaveTextContent("新しい分を読み込めませんでした");
+        expect(screen.getByText(/たびこ/), "失敗で一覧ごと消えた").toBeInTheDocument();
+        mockUserFetch.mockResolvedValue(list);
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        await waitFor(() => expect(screen.queryByTestId("notifications-stale")).toBeNull());
+    });
+
+    it("種類の印は時刻の行に置く（名前の左端をそろえる）。メダルには付けない", async () => {
+        mockUserFetch.mockResolvedValue(fetchOk({ items: [
+            { type: "like", photoId: "p9", photoSrc: "https://c/p9.webp", byName: "たびこ", byId: "u1", t: "2026-09-01T00:00:00Z" },
+            { type: "badge", photoId: "", photoSrc: "", byName: "山", key: "mountain", tier: 1, t: "2026-08-01T00:00:00Z" },
+        ], unread: 0 }));
+        render(<NotificationsBell />);
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
+        const kinds = await screen.findAllByTestId("notif-kind");
+        expect(kinds).toHaveLength(1);
+        expect(kinds[0].closest("p")).not.toBe(screen.getByText(/たびこ/).closest("p"));
     });
 
     it("通信が落ちたときも同じ", async () => {
         mockUserFetch.mockRejectedValue(new TypeError("Failed to fetch"));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(screen.queryByText(/ここに届きます/)).toBeNull();
     });
 
@@ -395,7 +423,7 @@ describe("通知の取得に失敗したとき", () => {
     it("まだ返ってきていないうちは「0件」と言わない", async () => {
         mockUserFetch.mockReturnValue(new Promise(() => { }));
         render(<NotificationsBell />);
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(screen.queryByText(/ここに届きます/), "届く前に「0件」と言っている").toBeNull();
     });
 });
@@ -423,7 +451,7 @@ describe("写真も送り主も分からない通知", () => {
         }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         expect(await screen.findByText(/旅子/)).toBeInTheDocument();
         const empty = Array.from(document.body.querySelectorAll("img"))
@@ -448,7 +476,7 @@ describe("写真も送り主も分からない通知", () => {
         }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         await screen.findByText(/旅子/);
         expect(Array.from(document.body.querySelectorAll("img")).filter((el) => !el.getAttribute("src")),
@@ -463,7 +491,7 @@ describe("写真も送り主も分からない通知", () => {
         }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         await screen.findByText(/旅子/);
         expect(Array.from(document.body.querySelectorAll("img"))
@@ -498,7 +526,7 @@ describe("退会した人からの通知", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(hrefs().filter((h) => h?.includes("gone-sub")),
             "墓石になったプロフィールへ誘っている").toEqual([]);
     });
@@ -508,7 +536,7 @@ describe("退会した人からの通知", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         // 名前（サーバーが伏せた文言）は出る。導線だけ出さない
         expect(screen.getAllByText("退会したユーザー").length).toBeGreaterThan(0);
         expect(hrefs().filter((h) => h?.includes("gone-sub")),
@@ -520,7 +548,7 @@ describe("退会した人からの通知", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         // いいねの通知はその写真へ飛べる。フォローの通知は飛び先が無い
         expect(hrefs()).toEqual(["/?photo=p1"]);
     });
@@ -541,7 +569,7 @@ describe("退会した人からの通知", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(hrefs()).toEqual(["/users?id=live-sub", "/?photo=p1"]);
     });
 });
@@ -604,7 +632,7 @@ describe("ストーリーへの返信の通知", () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: [reply], unread: 1 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(screen.getByText(/さんがあなたのストーリーに返信しました/)).toBeInTheDocument();
     });
 
@@ -614,7 +642,7 @@ describe("ストーリーへの返信の通知", () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: [reply], unread: 1 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         const hrefs = Array.from(document.querySelectorAll("a")).map((a) => a.getAttribute("href"));
         expect(hrefs.some((h) => String(h).includes("story-1")), "存在しない写真ページへ送っている").toBe(false);
@@ -625,7 +653,7 @@ describe("ストーリーへの返信の通知", () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: [], unread: 0 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(screen.getByText(/ストーリーへの返信/)).toBeInTheDocument();
     });
 });
@@ -640,7 +668,7 @@ describe("ストーリーのメンションの通知（札 #505）", () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: [mention], unread: 1 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
     it("文面を出す（空の行にしない）", async () => {
@@ -680,7 +708,7 @@ describe("通知のタブ", () => {
         mockUserFetch.mockResolvedValue(fetchOk(body));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
     const tab = (name: string) => screen.getByRole("tab", { name });
@@ -730,8 +758,12 @@ describe("通知のタブ", () => {
         await openWith({ items: [MIXED[1]], unread: 0 });   // いいね1件だけ
         fireEvent.click(tab("フォロー"));
 
-        expect(screen.getByText(/このタブに届いた通知はまだありません/)).toBeInTheDocument();
+        expect(screen.getByText("まだフォローは届いていません")).toBeInTheDocument();
         expect(screen.queryByText(/ここに届きます/), "0件の案内に化けている").toBeNull();
+        // 「消えた」と思わせないように、「すべて」へ戻る一手を置く。押したボタンは消えるので、フォーカスはチップへ
+        fireEvent.click(screen.getByRole("button", { name: "すべてのお知らせを見る" }));
+        expect(tab("すべて").getAttribute("aria-selected")).toBe("true");
+        expect(document.activeElement).toBe(tab("すべて"));
     });
 
     // 絞ったまま閉じると、次に届いた別の種別が**バッジには出るのに
@@ -741,8 +773,8 @@ describe("通知のタブ", () => {
         fireEvent.click(tab("フォロー"));
         expect(screen.queryByText(/いいね太郎/)).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));   // 閉じる
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));   // 開き直す
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 閉じる
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開き直す
         expect(await screen.findByText(/いいね太郎/)).toBeInTheDocument();
     });
 });
@@ -758,7 +790,7 @@ describe("通知の見出し（新着・今日・今週）", () => {
         mockUserFetch.mockResolvedValue(fetchOk(body));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
     it("未読のぶんが「新着」、残りが時間の区分に入る", async () => {
@@ -811,7 +843,7 @@ describe("通知の見出し（新着・今日・今週）", () => {
             items: [{ type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "新着の人", t: JUST_NOW }],
             unread: 0,
         }));
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         expect(await screen.findByRole("heading", { name: "新着" })).toBeInTheDocument();
         await waitFor(() => expect(unreadDot(), "バッジが残っている").toBeNull());
@@ -829,15 +861,15 @@ describe("通知の見出し（新着・今日・今週）", () => {
             render(<NotificationsBell />);
             await tick(0);
 
-            fireEvent.click(screen.getByRole("button", { name: "通知" }));   // 開く（既読化）
+            fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開く（既読化）
             await tick(0);
             expect(heading("新着")).toBeInTheDocument();
 
-            fireEvent.click(screen.getByRole("button", { name: "通知" }));   // 閉じる
+            fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 閉じる
             mockUserFetch.mockResolvedValue(fetchOk({ items: [ROW], unread: 0 }));
             await tick(61_000);                                              // 常駐ぶんの取り直し
 
-            fireEvent.click(screen.getByRole("button", { name: "通知" }));   // 開き直す
+            fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開き直す
             await tick(0);
             expect(heading("新着"), "読み終わったのに「新着」が残っている").toBeNull();
             expect(heading("今日")).toBeInTheDocument();
@@ -864,7 +896,7 @@ describe("通知の見出し（新着・今日・今週）", () => {
             render(<NotificationsBell />);
             await tick(0);
 
-            fireEvent.click(screen.getByRole("button", { name: "通知" }));   // 開く
+            fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開く
             await tick(0);
             expect(heading("新着")).toBeInTheDocument();
 
@@ -876,7 +908,7 @@ describe("通知の見出し（新着・今日・今週）", () => {
             mockUserFetch.mockResolvedValue(fetchOk({ items: [ROW], unread: 0 }));
             await tick(61_000);
 
-            fireEvent.click(screen.getByRole("button", { name: "通知" }));   // 開き直す
+            fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開き直す
             await tick(0);
             expect(heading("新着"), "外側で閉じたぶんだけ境界が下がっていない").toBeNull();
         } finally {
@@ -937,7 +969,7 @@ describe("通知の見出し（新着・今日・今週）", () => {
 // 緑のまま壊れていた形。
 describe("「新着」の境界（レビューで出た穴）", () => {
     const heading = (name: string) => screen.queryByRole("heading", { name });
-    const bell = () => screen.getByRole("button", { name: "通知" });
+    const bell = () => screen.getByRole("button", { name: "お知らせ" });
 
     // 🔴 「開いている間は下げない」だけだと、境界を下げられるのは
     // **閉じている間に走った常駐ポーリング**（60秒に1回・裏タブでは走らない）
@@ -1085,7 +1117,7 @@ describe("通知のタブ（キーボード）", () => {
         }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
     const tab = (name: string) => screen.getByRole("tab", { name });
 
@@ -1159,7 +1191,7 @@ describe("通知のタブ（キーボード）", () => {
 
 
 describe("通知パネルを閉じる", () => {
-    const bell = () => screen.getByRole("button", { name: "通知" });
+    const bell = () => screen.getByRole("button", { name: "お知らせ" });
 
     const openPanel = async () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: ITEMS, unread: 0 }));
@@ -1241,7 +1273,7 @@ describe("通知パネルを閉じる", () => {
 
 
 describe("行の key と見出しの階層", () => {
-    const bell = () => screen.getByRole("button", { name: "通知" });
+    const bell = () => screen.getByRole("button", { name: "お知らせ" });
 
     // 🔴 key に並びの番号（`-${i}`）を混ぜていたので、**先頭に1件挿入されると
     // 以降の行の key が全部ずれ、全部作り直される**。リンクに当たっていた
@@ -1286,7 +1318,7 @@ describe("行の key と見出しの階層", () => {
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(bell());
 
-        expect(screen.getByRole("heading", { level: 2, name: "通知" }),
+        expect(screen.getByRole("heading", { level: 2, name: "お知らせ" }),
             "パネルの題が見出しになっていない").toBeInTheDocument();
         expect(screen.getByRole("heading", { level: 3, name: "今日" })).toBeInTheDocument();
         // h2 を飛ばして h3 から始まっていない
@@ -1299,42 +1331,42 @@ describe("行の key と見出しの階層", () => {
 // モック 05（通知画面・最終版）に合わせた作り直し（2026-09-22）
 // ────────────────────────────────────────────────────────────
 
-describe("1画面ぶんの通知一覧（スマホ）と PC の板", () => {
+describe("下から出るシート（スマホ）と PC の板", () => {
     const ONE = [{ type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "旅子", t: dayAt(0, 12) }];
 
     const open = async (body: unknown = { items: ONE, unread: 0 }) => {
         mockUserFetch.mockResolvedValue(fetchOk(body));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
-    it("スマホでは1画面ぶんのシートになる（モックのとおり）", async () => {
+    it("スマホでは上の帯のすぐ下までのシートになり、後ろの暗い所でも閉じる", async () => {
         await open();
-        const sheet = screen.getByRole("dialog", { name: "通知" });
-        expect(sheet, "全画面のシートになっていない").toBeInTheDocument();
-        // **ヘッダーの下から始める**（モックもロゴとベルを残している）。
-        // 画面の一番上から覆うと、閉じる手段がシートの中だけになる。
+        const sheet = screen.getByRole("dialog", { name: "お知らせ" });
+        expect(sheet, "シートになっていない").toBeInTheDocument();
+        // **ヘッダーの 8 下から始める**（いま居た頁の上に開いたことが分かる・2026-12-27 の板）。
         // 高さは安全領域込みの変数で見る（ホーム画面から起動したときは
         // ヘッダーが時計・電池の帯のぶん高くなる）
         // 上のアプリの帯が見えている間はその高さも足す（`--app-banner-h`・2026-11-20 札 #666）
-        expect(sheet.className).toContain("top-[calc(var(--header-h)_+_var(--app-banner-h,0px))]");
-        expect(sheet.className).toContain("fixed");
+        expect(sheet.className).toContain("top-[calc(var(--header-h)_+_var(--app-banner-h,0px)_+_8px)]");
+        fireEvent.click(screen.getByTestId("notifications-backdrop"));
+        expect(screen.queryByRole("dialog"), "暗い所を押しても閉じない").toBeNull();
     });
 
     it("スマホのシートは body へ出す（ヘッダーが backdrop-blur を持っても閉じ込められない）", async () => {
         await open();
-        const sheet = screen.getByRole("dialog", { name: "通知" });
+        const sheet = screen.getByRole("dialog", { name: "お知らせ" });
         // ベルの隣に置いたままだと、ヘッダーが `position: fixed` の
         // 包含ブロックになるので画面いっぱいにならない
-        expect(sheet.parentElement, "シートが body の直下に無い").toBe(document.body);
+        expect(sheet.parentElement?.parentElement, "シートが body の直下に無い").toBe(document.body);
     });
 
-    it("スマホには閉じるボタンがある（外側が画面の外なので押せない）", async () => {
+    it("スマホには閉じるボタンがある（ベルは後ろに隠れる）", async () => {
         await open();
-        expect(screen.getByRole("dialog", { name: "通知" })).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "通知を閉じる" }));
-        expect(screen.queryByRole("dialog", { name: "通知" }), "閉じるボタンで閉じない").toBeNull();
+        expect(screen.getByRole("dialog", { name: "お知らせ" })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "お知らせを閉じる" }));
+        expect(screen.queryByRole("dialog", { name: "お知らせ" }), "閉じるボタンで閉じない").toBeNull();
     });
 
     it("PC ではベルから吊る板のまま（全画面にしない・モックを横に伸ばさない）", async () => {
@@ -1344,7 +1376,7 @@ describe("1画面ぶんの通知一覧（スマホ）と PC の板", () => {
         expect(screen.queryByRole("dialog"), "PC まで全画面のシートになっている").toBeNull();
         expect(document.querySelector("div.fixed.inset-0"), "PC の外側の覆いが無い").not.toBeNull();
         // 閉じるボタンは PC には出さない（外側を押せば閉じる）
-        expect(screen.queryByRole("button", { name: "通知を閉じる" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "お知らせを閉じる" })).toBeNull();
     });
 
     it("PC で板を開いたまま上の帯の行き先を押すと、板を閉じる（移った先に残さない）", async () => {
@@ -1368,7 +1400,7 @@ describe("すべて既読にする（モックの注釈⑦）", () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: [ROW], unread: 0 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(screen.queryByRole("button", { name: label }),
             "未読が無いのに「すべて既読にする」が出ている").toBeNull();
     });
@@ -1380,7 +1412,7 @@ describe("すべて既読にする（モックの注釈⑦）", () => {
             mockUserFetch.mockResolvedValue(fetchOk({ items: [ROW], unread: 0 }));
             render(<NotificationsBell />);
             await tick(0);
-            fireEvent.click(screen.getByRole("button", { name: "通知" }));
+            fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
             await tick(0);
             expect(screen.queryByRole("button", { name: label })).toBeNull();
 
@@ -1409,7 +1441,7 @@ describe("すべて既読にする（モックの注釈⑦）", () => {
             mockUserFetch.mockResolvedValue(fetchOk({ items: [ROW], unread: 1 }));
             render(<NotificationsBell />);
             await tick(0);
-            fireEvent.click(screen.getByRole("button", { name: "通知" }));   // ここで既読化される
+            fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // ここで既読化される
             await tick(0);
             expect(screen.queryByRole("heading", { name: "新着" })).toBeInTheDocument();
 
@@ -1441,7 +1473,7 @@ describe("フォローバック（モックの注釈③）", () => {
         ));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
     it("フォローの通知にだけ出る", async () => {
@@ -1487,12 +1519,12 @@ describe("1件も無いとき（モックの「空の状態」）", () => {
         mockUserFetch.mockResolvedValue(body);
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
     it("見出しと「写真を投稿する」を出す", async () => {
         await openEmpty(fetchOk({ items: [], unread: 0 }));
-        expect(await screen.findByText("まだ通知はありません")).toBeInTheDocument();
+        expect(await screen.findByText("まだお知らせはありません")).toBeInTheDocument();
         const cta = screen.getByRole("link", { name: "写真を投稿する" });
         // **実在する画面へ送る**（絵だけのボタンは置かない）
         expect(cta.getAttribute("href")).toBe("/user/upload");
@@ -1501,7 +1533,7 @@ describe("1件も無いとき（モックの「空の状態」）", () => {
     it("読み込めなかったときは「通知が無い」と言い切らない", async () => {
         await openEmpty({ ok: false, json: async () => ({}) });
         expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
-        expect(screen.queryByText("まだ通知はありません"), "失敗を0件として描いている").toBeNull();
+        expect(screen.queryByText("まだお知らせはありません"), "失敗を0件として描いている").toBeNull();
         expect(screen.queryByRole("link", { name: "写真を投稿する" }),
             "取れなかったのに投稿を勧めている").toBeNull();
     });
@@ -1528,7 +1560,7 @@ describe("モックに在るが、作る側がコードに無いもの（出さ�
         ));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         // 運営からのお知らせを**書き込む経路がどこにも無い**ので、タブを置くと
         // 必ず空になる。お知らせが無い以上「アクティビティ」は「すべて」と
@@ -1568,7 +1600,7 @@ describe("「新着」の下では、行が暦日の語を落とさない（レ�
         }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         // 2件とも未読＝「新着」に吸い上げられる（暦日の見出しが出ない）
         expect(await screen.findByRole("heading", { name: "新着" })).toBeInTheDocument();
@@ -1588,7 +1620,7 @@ describe("「新着」の下では、行が暦日の語を落とさない（レ�
         }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         expect(await screen.findByRole("heading", { name: "昨日" })).toBeInTheDocument();
         expect(screen.getByText("23:00")).toBeInTheDocument();
@@ -1603,7 +1635,7 @@ describe("全画面のシートは裏のページを止める", () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: ONE, unread: 0 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
     it("スマホ: 開いている間は body を固定し、閉じたら戻す", async () => {
@@ -1613,7 +1645,7 @@ describe("全画面のシートは裏のページを止める", () => {
         // 裏のページが動く（スクロール連鎖）
         await open();
         expect(document.body.style.overflow, "裏のページが止まっていない").toBe("hidden");
-        fireEvent.click(screen.getByRole("button", { name: "通知を閉じる" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせを閉じる" }));
         expect(document.body.style.overflow, "閉じたのに固定が残っている").not.toBe("hidden");
     });
 
@@ -1633,12 +1665,12 @@ describe("フォローバックの安全と読み上げ", () => {
         ));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
     it("誰をフォローバックするのかを読み上げに出す", async () => {
         await open([]);
-        expect(await screen.findByRole("button", { name: "Ken さんをフォローバック" })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Kenさんをフォローバック" })).toBeInTheDocument();
     });
 
     it("既に返している相手には出さない（誤タップで無確認に解除させない）", async () => {
@@ -1659,7 +1691,7 @@ describe("NotificationsBell: メダルの通知（type: badge）", () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: [BADGE], unread: 1 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         // **片側だけ足すと何も出ない**（notify.ts と対）——文面が出ることが本題
         expect(screen.getByText(/のメダルを手に入れました/).textContent).toBe("朝の光（銀）のメダルを手に入れました");
@@ -1673,7 +1705,7 @@ describe("NotificationsBell: メダルの通知（type: badge）", () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: [{ ...BADGE, key: "future", byName: "新しいメダル" }], unread: 0 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         expect(screen.getByText(/のメダルを手に入れました/).textContent).toBe("新しいメダルのメダルを手に入れました");
         expect(document.querySelector("[data-testid=notif-medal]")).toBeNull();
     });
@@ -1692,9 +1724,9 @@ describe("NotificationsBell: この写真を見て撮影の通知（type: inspir
         ));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
-        expect(screen.getByText(/さんがあなたの写真を見て撮影しました/).textContent).toBe("旅子 さんがあなたの写真を見て撮影しました");
+        expect(screen.getByText(/さんがあなたの写真を見て撮影しました/).textContent).toBe("旅子さんがあなたの写真を見て撮影しました");
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain("/?photo=new-1");
         expect(document.querySelector('img[src="https://c/new-1.webp"]')).not.toBeNull();
@@ -1713,10 +1745,10 @@ describe("NotificationsBell: 紹介と返信の通知（#541）", () => {
         ));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
-        expect(screen.getByText(/さんがあなたの写真をストーリーで紹介しました/).textContent).toBe("そら さんがあなたの写真をストーリーで紹介しました");
-        expect(screen.getByText(/さんがあなたのコメントに返信しました/).textContent).toBe("みか さんがあなたのコメントに返信しました");
+        expect(screen.getByText(/さんがあなたの写真をストーリーで紹介しました/).textContent).toBe("そらさんがあなたの写真をストーリーで紹介しました");
+        expect(screen.getByText(/さんがあなたのコメントに返信しました/).textContent).toBe("みかさんがあなたのコメントに返信しました");
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain("/?photo=mine-1");
         expect(hrefs).toContain("/?photo=p-2");
@@ -1742,7 +1774,7 @@ describe("NotificationsBell: 紹介と返信の通知（#541）", () => {
         ));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         await waitFor(() => expect(screen.getByText(/さんがあなたのコメントに返信しました/)).toBeTruthy());
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain(`/photo/${built}#comment-c9`);
@@ -1760,12 +1792,13 @@ describe("NotificationsBell: 紹介と返信の通知（#541）", () => {
         ));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         await waitFor(() => expect(screen.getByText(/霧の人/)).toBeTruthy());
         expect(screen.getByText(/霧の人/).closest("p")?.textContent)
-            .toBe("霧の人 さんがあなたの写真にコメントしました：「稜線の色がきれいですね」");
-        expect(screen.getByText(/朝凪/).closest("p")?.textContent).toBe("朝凪 さんがあなたの写真にコメントしました");
-        expect(screen.getAllByTestId("notif-comment-excerpt")).toHaveLength(1);
+            .toBe("霧の人さんがあなたの写真にコメントしました");
+        expect(screen.getByText(/朝凪/).closest("p")?.textContent).toBe("朝凪さんがあなたの写真にコメントしました");
+        // 本文は文と分けて、次の行に出す
+        expect(screen.getAllByTestId("notif-comment-excerpt").map((e) => e.textContent)).toEqual(["「稜線の色がきれいですね」"]);
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain(`/photo/${built}#comment-c5`);
         expect(hrefs).toContain("/?photo=p-old");
@@ -1791,9 +1824,9 @@ describe("NotificationsBell: コメントで呼んだ知らせ（#901）", () =>
         ));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "通知" }));
+        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         await waitFor(() => expect(screen.getByText(/さんがコメントであなたをメンションしました/)).toBeTruthy());
-        expect(screen.getByText(/さんがコメントであなたをメンションしました/).textContent).toBe("そら さんがコメントであなたをメンションしました");
+        expect(screen.getByText(/さんがコメントであなたをメンションしました/).textContent).toBe("そらさんがコメントであなたをメンションしました");
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain(`/photo/${built}#comment-c3`);
         const { inTab } = await import("../NotificationsBell");

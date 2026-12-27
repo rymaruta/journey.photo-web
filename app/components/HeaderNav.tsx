@@ -293,9 +293,9 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                         aria-hidden="true"
                     />
 
-                    {/* Menu panel */}
+                    {/* Menu panel。360px 未満は 52% だと 166 しか無く、「写真とカメラの教科書」と「メッセージ」の行が切れるので広げる */}
                     <div
-                        className="absolute top-2 right-4 md:right-8 w-[52%] max-w-[220px] rounded-2xl ring-1 ring-line shadow-2xl overflow-x-hidden overflow-y-auto overscroll-contain story-media-in"
+                        className="absolute top-2 right-4 md:right-8 w-[52%] max-w-[220px] max-[359px]:w-[264px] max-[359px]:max-w-none rounded-2xl ring-1 ring-line shadow-2xl overflow-x-hidden overflow-y-auto overscroll-contain story-media-in"
                         // **画面が低いときは中でスクロールさせる。** 横向きの iPhone
                         // （高さ 390px）ではログイン中の項目が入り切らず、「設定」
                         // 「ログアウト」が画面の外に出ていた（実測: パネルの下端 489px）。
@@ -340,6 +340,12 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                         {locale === "en" ? "Photography guides" : "写真とカメラの教科書"}
                                     </button>
                                 </li>
+                                {/* 使い方（2026-12-26 の板 Static 1）: 頁はあるのに、Web からの入口が無かった。足もとには足さない（全部の頁のリンクが増える） */}
+                                <li style={{ margin: 0, padding: 0 }}>
+                                    <button onClick={() => handleNavigation(ROUTES.HELP)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
+                                        {locale === "en" ? "How to use" : "使い方"}
+                                    </button>
+                                </li>
                                 {/* 投稿（PC のログイン前だけ・2026-12-24）: ログイン中は上の帯に「投稿する」がある。押すとログインへ（来た理由つき） */}
                                 {wideMenu && !loading && !isAuthenticated && (
                                     <li style={{ margin: 0, padding: 0 }}>
@@ -353,8 +359,14 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                     <li className="min-[360px]:hidden" style={{ margin: 0, padding: 0 }}>
                                         <button onClick={() => handleNavigation(ROUTES.HELP_PAGE("messages"))} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}
                                                 data-testid="menu-messages">
-                                            {locale === "en" ? "Messages" : "メッセージ"}
-                                            {dmUnread > 0 && <span className="ml-2 text-accent tabular-nums" style={{ fontSize: "13px" }}>{locale === "en" ? `${dmUnread} unread` : `未読 ${dmUnread}件`}</span>}
+                                            <span className="flex items-center justify-between gap-2">
+                                            {/* 上の帯のふきだしと同じひとこと（行き先はアプリでの読み方の頁） */}
+                                            <span className="min-w-0 flex flex-col">
+                                                {locale === "en" ? "Messages" : "メッセージ"}
+                                                <span className="text-text-2 [word-break:auto-phrase]" style={{ fontSize: "12px", lineHeight: "16px" }}>{locale === "en" ? "Read them in the iPhone app" : "iPhone のアプリで読めます"}</span>
+                                            </span>
+                                            {dmUnread > 0 && <span className="flex-shrink-0 font-semibold text-accent tabular-nums" style={{ fontSize: "13px" }}>{locale === "en" ? `${dmUnread} unread` : `未読 ${dmUnread}件`}</span>}
+                                            </span>
                                         </button>
                                     </li>
                                 )}

@@ -216,18 +216,18 @@ describe("見えているラベルは入力欄に結ばれている", () => {
         expect(danglingRefs(container)).toEqual([]);
     });
 
-    // **取り消せない操作の唯一の関門。** 「`退会` と入力してください」が
+    // **取り消せない操作の唯一の関門。** 「`削除` と入力してください」が
     // 入力欄の名前になっていないと、読み上げでは何を打てばいいか分からない
     it("退会の確認欄は、指示そのものが名前になる", () => {
         const opener = React.createRef<HTMLButtonElement>();
-        const { container } = render(
+        render(
             <DeleteAccountModal isOpen openerRef={opener} onClose={() => {}} onConfirm={() => {}}
-                deleting={false} locale="ja" />);
-        expect(orphanLabels(container)).toEqual([]);
-        const input = container.querySelector("input[type=text]") as HTMLInputElement;
-        const label = [...container.querySelectorAll("label")]
+                deleting={false} locale="ja" onRelogin={() => {}} failure={null} pro={false} />);
+        expect(orphanLabels(document.body)).toEqual([]);
+        const input = document.querySelector("input[type=text]") as HTMLInputElement;
+        const label = [...document.querySelectorAll("label")]
             .find((l) => (l as HTMLLabelElement).control === input);
-        expect(label?.textContent).toContain("退会");
+        expect(label?.textContent).toContain("削除");
         // 別の `aria-label` を被せると、見えている指示は読み上げられない
         expect(input.getAttribute("aria-label")).toBeNull();
     });

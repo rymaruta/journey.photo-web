@@ -64,6 +64,6 @@ describe("sendFeedback", () => {
             post: async () => json(200, { ok: true, id: ID, upload: { url: "https://s3.example/put", contentType: "image/jpeg" } }),
             put: async () => new Response(null, { status: 403 }), signedIn: false,
         });
-        expect(r).toEqual({ ok: false, offline: false, message: "ご意見は届きました。写真は送れませんでした", textDelivered: true });
+        expect(r).toEqual({ ok: false, offline: false, message: "ご意見は届きました。写真は送れませんでした。\n写真も送るときは、写真を添えて、ひとこと書いて送ってください。", textDelivered: true });
     });
 });
