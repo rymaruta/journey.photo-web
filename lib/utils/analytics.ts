@@ -61,7 +61,7 @@ export const SELECT_CONTENT_TYPES = ["spot", "photo", "article"] as const;
 // spot_open_app … 観光スポットの頁の「アプリで開く」（2026-11-18・札 journey.photo-ios#545。2026-11-29 からアプリの札のボタン）。押した先はアプリか App Store
 // top_banner … iPhone の Safari 以外の頁のいちばん上の帯 / header … ヘッダーの「アプリ」（2026-11-20・札 journey.photo-ios#666）
 // top_banner_open・header_open … 同じ2つを、写真・人・QR・観光スポットの頁で押した（その頁をアプリで開く・2026-12-16 札 journey.photo-ios#545）
-export const APP_STORE_PLACEMENTS = ["footer", "banner", "article", "home", "spot_detail", "spot_open_app", "top_banner", "header", "top_banner_open", "header_open"] as const;
+export const APP_STORE_PLACEMENTS = ["footer", "banner", "article", "home", "spot_detail", "spot_open_app", "top_banner", "header", "top_banner_open", "header_open", "help"] as const;
 /**
  * `nav_click`（どの入口が使われたか・2026-11-09 owner「任せる」・デザイナーの提案書の節5）。
  * `area` … 入口の置き場所。`dest` … 行き先の種類（URL・slug・検索語は送らない）。

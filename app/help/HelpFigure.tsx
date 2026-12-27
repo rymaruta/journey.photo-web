@@ -9,7 +9,7 @@
 //   - 真鍮（#C9A66B）は**黒い地の上だけ**（押す所の印・地図のピン・硬貨）。写真の上には置かない
 //   - 写真の部分は**抽象の色面**（グラデーション）。利用者の写真は使わない（2026-11-12 owner「他人の写真は、その人のもの」）
 //   - 危険の色は #F0565A（ブロック・通報の行）
-//   - 字は 12 以上（絵の座標で 12。頁の幅では 12 より大きく出る）。目次の札の小さい絵では字を隠す（`.fig-text`）
+//   - 字は 12 以上（絵の座標で 12。頁の幅では 12 より大きく出る）。目次のスマホの小さい絵では字を帯にする（`.fig-bar`）
 
 import React from "react";
 
@@ -63,14 +63,19 @@ function PhotoDefs({ id }: { id: string }) {
 
 const photo = (id: string, i: number) => `url(#${id}-p${i % PHOTO_GRADIENTS.length})`;
 
-/** 絵の中の字（目次の小さい絵では隠す） */
+/** 絵の中の字。目次のスマホの小さい絵では、字の代わりに同じ長さの帯を描く（字だけ消すと、中身の無い箱に見えるため） */
 function T({ x, y, children, fill = C.text3, size = 12, anchor = "middle", weight }: {
     x: number; y: number; children: React.ReactNode; fill?: string; size?: number; anchor?: "start" | "middle" | "end"; weight?: number;
 }) {
+    const w = [...String(children)].length * size * 0.92;
+    const left = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x;
     return (
-        <text className="fig-text" x={x} y={y} fill={fill} fontSize={size} textAnchor={anchor} fontWeight={weight}>
-            {children}
-        </text>
+        <>
+            <text className="fig-text" x={x} y={y} fill={fill} fontSize={size} textAnchor={anchor} fontWeight={weight}>
+                {children}
+            </text>
+            <rect className="fig-bar hidden" x={+left.toFixed(1)} y={+(y - size * 0.72).toFixed(1)} width={+w.toFixed(1)} height={+(size * 0.6).toFixed(1)} rx={+(size * 0.3).toFixed(1)} fill={fill} opacity={0.8} />
+        </>
     );
 }
 
@@ -189,10 +194,10 @@ function Post({ id }: { id: string }) {
             {/* 下のタブ */}
             <rect x={20} y={140} width={280} height={50} rx={14} fill={C.s1} stroke={C.hair} />
             {[52, 106, 214, 268].map((x) => <circle key={x} cx={x} cy={160} r={7} fill="none" stroke={C.text3} strokeWidth={1.6} />)}
-            <rect x={150} y={150} width={20} height={20} rx={5} fill="none" stroke={C.text} strokeWidth={1.8} />
-            <path d="M160 155 V165 M155 160 H165" stroke={C.text} strokeWidth={1.8} />
-            <Ring cx={160} cy={160} r={18} />
-            <T x={160} y={186} fill={C.text} size={12}>投稿</T>
+            <rect x={150} y={148} width={20} height={20} rx={5} fill="none" stroke={C.text} strokeWidth={1.8} />
+            <path d="M160 153 V163 M155 158 H165" stroke={C.text} strokeWidth={1.8} />
+            <Ring cx={160} cy={158} r={16} />
+            <T x={160} y={187} fill={C.text} size={12}>投稿</T>
         </>
     );
 }
@@ -308,7 +313,7 @@ export function hasHelpFigure(slug: string): boolean {
 }
 
 /**
- * 1枚の絵。`compact` は目次の札の小さい絵（字を隠して、読み上げからも外す——札の題が同じことを言う）。
+ * 1枚の絵。`compact` は目次の絵（読み上げから外す——札の題が同じことを言う）。スマホの幅（112）では字を帯にし、PC は字を出す。
  * `idPrefix` は同じ頁に何枚も描くときに、グラデーションの id がぶつからないようにする
  */
 export default function HelpFigure({ slug, label, compact = false, idPrefix = "help" }: {
@@ -321,7 +326,7 @@ export default function HelpFigure({ slug, label, compact = false, idPrefix = "h
         <svg
             viewBox="0 0 320 200"
             width="100%"
-            className={compact ? "block [&_.fig-text]:hidden" : "block"}
+            className={compact ? "block max-lg:[&_.fig-text]:hidden max-lg:[&_.fig-bar]:block" : "block"}
             style={{ fontFamily: "inherit" }}
             {...(compact ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
             data-testid="help-figure"

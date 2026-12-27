@@ -340,6 +340,12 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                         {locale === "en" ? "Photography guides" : "写真とカメラの教科書"}
                                     </button>
                                 </li>
+                                {/* 使い方（2026-12-26 の板 Static 1）: 頁はあるのに、Web からの入口が無かった。足もとには足さない（全部の頁のリンクが増える） */}
+                                <li style={{ margin: 0, padding: 0 }}>
+                                    <button onClick={() => handleNavigation(ROUTES.HELP)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
+                                        {locale === "en" ? "How to use" : "使い方"}
+                                    </button>
+                                </li>
                                 {/* 投稿（PC のログイン前だけ・2026-12-24）: ログイン中は上の帯に「投稿する」がある。押すとログインへ（来た理由つき） */}
                                 {wideMenu && !loading && !isAuthenticated && (
                                     <li style={{ margin: 0, padding: 0 }}>
