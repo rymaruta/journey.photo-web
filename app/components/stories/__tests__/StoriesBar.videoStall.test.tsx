@@ -82,7 +82,7 @@ describe("動画のメタデータが返らないとき", () => {
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("動画を読み込めませんでした", "error"));
         expect(revoked, "解放していない（最大50MB がタブに残る）").toContain("blob:dead");
         expect(putCalls(), "読めていないのに上げている").toHaveLength(0);
-        expect(screen.queryByRole("button", { name: /ストーリーに投稿/ }),
+        expect(screen.queryByRole("button", { name: "投稿する" }),
             "読めていないのに下書きへ進んでいる").toBeNull();
         restore.mockRestore();
     });

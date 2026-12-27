@@ -505,7 +505,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // ハート一覧を端末に残さない
             if (deletedUserId) removeFavoritesUserData(deletedUserId);
             if (deletedUserId) removeSeenStoriesUserData(deletedUserId);
-            // ストーリーの「アーカイブに自動保存」の覚え（2026-11-11）
+            // ストーリーの「アーカイブに残す」の覚え（2026-11-11）
             if (deletedUserId) removeStoryArchiveUserData(deletedUserId);
             markResolved(false, false);
             setAuthState({

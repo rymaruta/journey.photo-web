@@ -74,15 +74,15 @@ async function pick(file: File) {
     await screen.findByText("あなた");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, file);
-    await screen.findByRole("button", { name: /ストーリーに投稿/ }, { timeout: 5000 });
+    await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
 }
 const pickImage = () => pick(new File(["img"], "a.jpg", { type: "image/jpeg" }));
-/** 撮影地の欄は「位置情報」の道具の中（1度に1つだけ開く・最終版モック 08） */
+/** 撮影地の欄は「撮影地」の道具の中（1度に1つだけ開く） */
 const openLocationTool = async () => {
-    await userEvent.click(screen.getByRole("tab", { name: "位置情報" }));
+    await userEvent.click(screen.getByRole("tab", { name: "撮影地" }));
 };
 const post = async () => {
-    await userEvent.click(screen.getByRole("button", { name: /ストーリーに投稿/ }));
+    await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
     await waitFor(() => expect(posted()).toHaveLength(1));
     return posted()[0] as Record<string, unknown>;
 };
@@ -102,7 +102,7 @@ describe("公開設定: 公開範囲は選ばせない", () => {
     // **選べないからこそ、誰に届くかは言う**
     it("フォロワーだけに出ると書いてある", async () => {
         await pickImage();
-        expect(screen.getByText(/ストーリーはフォロワーだけに表示されます/)).toBeTruthy();
+        expect(screen.getByText(/フォロワーだけに表示、24時間で消えます/)).toBeTruthy();
     });
 
     // 送ると、古い版のサーバーがその値で絞る（画面には選ぶ口が無いので直せない）
@@ -112,15 +112,15 @@ describe("公開設定: 公開範囲は選ばせない", () => {
     });
 });
 
-describe("公開設定: アーカイブに自動保存", () => {
+describe("公開設定: アーカイブに残す", () => {
     // 2026-11-11 判断（owner「最初からオンでいい」・iOS とそろえる）: **既定は入**、
     // 最後に選んだ値を人ごとに覚える（`lib/utils/storyArchivePref.ts`）
-    const toggle = () => screen.getByRole("switch", { name: "アーカイブに自動保存" });
+    const toggle = () => screen.getByRole("switch", { name: "アーカイブに残す" });
     const reopen = async () => {
         await userEvent.click(screen.getByRole("button", { name: /キャンセル|閉じる/ }));
         const input = document.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["img2"], "b.jpg", { type: "image/jpeg" }));
-        await screen.findByRole("button", { name: /ストーリーに投稿/ }, { timeout: 5000 });
+        await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
     };
 
     it("初めては入で、archive: true を送る", async () => {
@@ -162,34 +162,35 @@ describe("公開設定: アーカイブに自動保存", () => {
     });
 });
 
-describe("公開設定: 返信を許可", () => {
+describe("公開設定: 返信を受け付ける", () => {
     it("既定は入で、その値は送らない", async () => {
         await pickImage();
-        expect(screen.getByRole("switch", { name: "返信を許可" })).toHaveAttribute("aria-checked", "true");
+        expect(screen.getByRole("switch", { name: "返信を受け付ける" })).toHaveAttribute("aria-checked", "true");
         expect(await post()).not.toHaveProperty("allowReplies");
     });
 
     it("切ると allowReplies: false を送る", async () => {
         await pickImage();
-        await userEvent.click(screen.getByRole("switch", { name: "返信を許可" }));
-        expect(screen.getByRole("switch", { name: "返信を許可" })).toHaveAttribute("aria-checked", "false");
+        await userEvent.click(screen.getByRole("switch", { name: "返信を受け付ける" }));
+        expect(screen.getByRole("switch", { name: "返信を受け付ける" })).toHaveAttribute("aria-checked", "false");
         expect((await post()).allowReplies).toBe(false);
     });
 });
 
-describe("公開設定: 位置情報を表示", () => {
+describe("公開設定: 撮影地を表示する", () => {
     const withGps = async () => {
         mockExtract.mockResolvedValue({ latitude: 35.4567, longitude: 139.6321 });
         mockReverse.mockResolvedValue("横浜市");
         await pickImage();
         await openLocationTool();
-        await waitFor(() => expect((screen.getByLabelText("撮影地") as HTMLInputElement).value).toBe("横浜市"));
+        await waitFor(() => expect((screen.getByRole("textbox", { name: "撮影地（任意）" }) as HTMLInputElement).value).toBe("横浜市"));
     };
-    /** 「位置情報を表示」は公開設定の中（道具の欄とは別に常に出ている） */
+    const openTool = (name: string) => userEvent.click(screen.getByRole("tab", { name }));
 
     it("既定は入。地名と座標をそのまま送る", async () => {
         await withGps();
-        expect(screen.getByRole("switch", { name: "位置情報を表示" })).toHaveAttribute("aria-checked", "true");
+        await openTool("公開設定");
+        expect(screen.getByRole("switch", { name: "撮影地を表示する" })).toHaveAttribute("aria-checked", "true");
         const body = await post();
         expect(body.location).toBe("横浜市");
         expect(body.coords).toBeDefined();
@@ -199,7 +200,8 @@ describe("公開設定: 位置情報を表示", () => {
     // 撮影地（`storyKeep.ts`）にも、地図にも出ない
     it("切ると地名も座標も送らない", async () => {
         await withGps();
-        await userEvent.click(screen.getByRole("switch", { name: "位置情報を表示" }));
+        await openTool("公開設定");
+        await userEvent.click(screen.getByRole("switch", { name: "撮影地を表示する" }));
         const body = await post();
         expect(body, "切ったのに地名を送っている").not.toHaveProperty("location");
         expect(body, "切ったのに座標を送っている").not.toHaveProperty("coords");
@@ -207,24 +209,27 @@ describe("公開設定: 位置情報を表示", () => {
 
     it("切っても撮影地の欄の文字は消さない（入れ直せる）", async () => {
         await withGps();
-        await userEvent.click(screen.getByRole("switch", { name: "位置情報を表示" }));
-        expect((screen.getByLabelText("撮影地") as HTMLInputElement).value).toBe("横浜市");
-        await userEvent.click(screen.getByRole("switch", { name: "位置情報を表示" }));
+        await openTool("公開設定");
+        await userEvent.click(screen.getByRole("switch", { name: "撮影地を表示する" }));
+        await openTool("撮影地");
+        expect((screen.getByRole("textbox", { name: "撮影地（任意）" }) as HTMLInputElement).value).toBe("横浜市");
+        await openTool("公開設定");
+        await userEvent.click(screen.getByRole("switch", { name: "撮影地を表示する" }));
         expect((await post()).location).toBe("横浜市");
     });
 
     // **設定（`jp_gps_autofill`）が効くのは、GPS から来た地名だけ。**
     //
     // 設定を切っている人は自動入力を受けないので、欄に在る文字は必ず自分で
-    // 打ったもの。そこまで落としていたので、「位置情報を表示」が入のままで
+    // 打ったもの。そこまで落としていたので、「撮影地を表示する」が入のままで
     // **何も送られない**——画面に出した入切がそのまま嘘になっていた
     it("GPS 自動入力を切っていても、手で打った撮影地は送る", async () => {
         localStorage.setItem("jp_gps_autofill", "0");
         await pickImage();
         await openLocationTool();
-        expect((screen.getByLabelText("撮影地") as HTMLInputElement).value,
+        expect((screen.getByRole("textbox", { name: "撮影地（任意）" }) as HTMLInputElement).value,
             "前提が崩れている（設定オフなのに自動で入っている）").toBe("");
-        await userEvent.type(screen.getByLabelText("撮影地"), "京都 嵐山");
+        await userEvent.type(screen.getByRole("textbox", { name: "撮影地（任意）" }), "京都 嵐山");
         expect((await post()).location, "手で打った撮影地が落ちている").toBe("京都 嵐山");
     });
 
@@ -237,8 +242,8 @@ describe("公開設定: 位置情報を表示", () => {
 
     it("GPS で入った地名を打ち直したら、設定を切られても送る（本人の文字）", async () => {
         await withGps();
-        await userEvent.clear(screen.getByLabelText("撮影地"));
-        await userEvent.type(screen.getByLabelText("撮影地"), "嵐山 竹林の小径");
+        await userEvent.clear(screen.getByRole("textbox", { name: "撮影地（任意）" }));
+        await userEvent.type(screen.getByRole("textbox", { name: "撮影地（任意）" }), "嵐山 竹林の小径");
         localStorage.setItem("jp_gps_autofill", "0");
         expect((await post()).location).toBe("嵐山 竹林の小径");
     });
@@ -263,10 +268,10 @@ describe("公開設定: 位置情報を表示", () => {
         });
         await pick(new File(["vid"], "a.mp4", { type: "video/mp4" }));
         spy.mockRestore();
-        expect(screen.queryByLabelText("撮影地"), "前提が崩れている（動画に撮影地の欄が出ている）").toBeNull();
-        expect(screen.queryByRole("switch", { name: "位置情報を表示" })).toBeNull();
+        expect(screen.queryByRole("tab", { name: "撮影地" }), "前提が崩れている（動画に撮影地の欄が出ている）").toBeNull();
+        expect(screen.queryByRole("switch", { name: "撮影地を表示する" })).toBeNull();
         // 公開範囲と返信は動画にも要る
-        expect(screen.getByRole("switch", { name: "返信を許可" })).toBeTruthy();
+        expect(screen.getByRole("switch", { name: "返信を受け付ける" })).toBeTruthy();
     });
 });
 
@@ -275,14 +280,14 @@ describe("公開設定: 下書きを閉じたら戻す", () => {
     // （画面は閉じているので気づけない）
     it("閉じて選び直すと既定に戻っている", async () => {
         await pickImage();
-        await userEvent.click(screen.getByRole("switch", { name: "返信を許可" }));
-        await userEvent.click(screen.getByRole("switch", { name: "位置情報を表示" }));
+        await userEvent.click(screen.getByRole("switch", { name: "返信を受け付ける" }));
+        await userEvent.click(screen.getByRole("switch", { name: "撮影地を表示する" }));
         await userEvent.click(screen.getByRole("button", { name: /キャンセル|閉じる/ }));
 
         const input = document.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["img2"], "b.jpg", { type: "image/jpeg" }));
-        await screen.findByRole("button", { name: /ストーリーに投稿/ }, { timeout: 5000 });
-        expect(screen.getByRole("switch", { name: "返信を許可" })).toHaveAttribute("aria-checked", "true");
-        expect(screen.getByRole("switch", { name: "位置情報を表示" })).toHaveAttribute("aria-checked", "true");
+        await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+        expect(screen.getByRole("switch", { name: "返信を受け付ける" })).toHaveAttribute("aria-checked", "true");
+        expect(screen.getByRole("switch", { name: "撮影地を表示する" })).toHaveAttribute("aria-checked", "true");
     });
 });

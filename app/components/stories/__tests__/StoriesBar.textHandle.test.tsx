@@ -71,7 +71,7 @@ async function pickImage() {
     await screen.findByText("あなた");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["img"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByRole("button", { name: /ストーリーに投稿/ }, { timeout: 5000 });
+    await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
 }
 
 const overlay = () => document.querySelector('[role="dialog"] p[style*="translate"]') as HTMLElement;
@@ -93,7 +93,9 @@ const shownRotate = () => {
     return m ? Number(m[1]) : 0;
 };
 
+/** 文字は「文字」の道具の中（スマホは「公開設定」から始まる） */
 const type = async (text: string) => {
+    await userEvent.click(screen.getByRole("tab", { name: "文字" }));
     await userEvent.type(screen.getByRole("textbox", { name: "文字" }), text);
 };
 
@@ -216,8 +218,8 @@ describe("角のハンドル（StoriesBar の配線）", () => {
  *  3. **上限は文字と合わせて数える**
  */
 /**
- * 道具の欄を開く（最終版モック 08 の「編集ツール」）。**1度に1つだけ開く**
- * ので、スタンプと投票は「スタンプ」を開いてから、文字は「テキスト」を
+ * 道具の欄を開く（「編集ツール」）。**1度に1つだけ開く**
+ * ので、スタンプと投票は「スタンプ」を開いてから、文字は「文字」を
  * 開いてから触る。
  */
 const openTool = async (name: string) => {
@@ -244,7 +246,7 @@ describe("スタンプ（StoriesBar の配線）", () => {
     it("スタンプを選んでいる間は、字体・色・下地の欄を出さない", async () => {
         await pickImageWithStickers();
         await userEvent.click(stamps()[0]);
-        for (const name of ["字体", "色", "下地"]) {
+        for (const name of ["字体", "色", "背景"]) {
             expect(screen.queryByRole("tab", { name }), `${name} の欄が出ている`).toBeNull();
         }
         // 大きさは効くので出す
@@ -254,13 +256,16 @@ describe("スタンプ（StoriesBar の配線）", () => {
     // 文字を選び直せば、文字の欄が戻る
     it("文字を選び直すと、字体の欄が戻る", async () => {
         await pickImageWithStickers();
-        await openTool("テキスト");
+        await openTool("文字");
         await type("朝");
         await openTool("スタンプ");
         await userEvent.click(stamps()[0]);
         expect(screen.queryByRole("tab", { name: "字体" })).toBeNull();
         // 置いた文字を触って選び直す
-        fireEvent.pointerDown(placed()[0]);
+        fireEvent.pointerDown(placed()[0], { pointerId: 1 });
+        // 欄が替わるのは**指を離してから**（掴んでいる間に写真の大きさが動くと、文字が指から外れる）
+        expect(screen.queryByRole("tab", { name: "字体" })).toBeNull();
+        fireEvent.pointerUp(placed()[0], { pointerId: 1 });
         expect(screen.getByRole("tab", { name: "字体" })).toBeInTheDocument();
     });
 
@@ -282,6 +287,7 @@ describe("スタンプ（StoriesBar の配線）", () => {
         for (let i = 0; i < STORY_TEXTS_MAX; i++) await userEvent.click(stamps()[0]);
         expect(placed()).toHaveLength(STORY_TEXTS_MAX);
         expect(stamps()[0], "上限を超えて置ける").toBeDisabled();
+        expect(screen.getByText(/合わせて5個までです/), "押せない理由が無い").toBeInTheDocument();
     });
 });
 
@@ -298,7 +304,7 @@ describe("スタンプを置いたあとに打つ", () => {
     it("スタンプを置いてから打つと、新しい文字ができる", async () => {
         await pickImageWithStickers();
         await userEvent.click(stamps()[0]);
-        await openTool("テキスト");
+        await openTool("文字");
         expect(placed()).toHaveLength(1);
 
         await type("朝の空");
@@ -333,7 +339,7 @@ describe("スタンプを置いたあとに打つ", () => {
  *     `text` が生えない——⑨-2 で踏んだスプレッドの穴を投票でも塞ぐ）
  *  4. 問いを直すと写真の上のカードに反映される
  */
-const voteButton = () => screen.queryByRole("button", { name: /投票を置く|投票（1投稿に1つ）/ });
+const voteButton = () => screen.queryByRole("button", { name: "投票を足す" });
 const voteCard = () => document.querySelector("[data-story-vote]") as HTMLElement | null;
 
 describe("投票スタンプ（StoriesBar の配線）", () => {
@@ -352,22 +358,22 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
     it("置いたら2つ目は押せない", async () => {
         await pickImageWithStickers();
         await userEvent.click(voteButton()!);
+        // 置いた直後は書く欄になる。もう一度「スタンプ」を押すと一覧へ戻る
+        expect(voteButton()).toBeNull();
+        await openTool("スタンプ");
         expect(voteButton(), "2つ目が押せる").toBeDisabled();
-        // トグルではない（押し直して外せない）ので `aria-pressed` は付けない。
-        // 理由は名前で伝える
-        expect(voteButton()!.hasAttribute("aria-pressed")).toBe(false);
-        expect(voteButton()!.getAttribute("aria-label")).toBe("投票（1投稿に1つ）");
+        expect(screen.getByText("投票は1つのストーリーに1つです。"), "押せない理由が無い").toBeInTheDocument();
         expect(document.querySelectorAll("[data-story-vote]")).toHaveLength(1);
     });
 
     it("投票を選んでいる間は、問い・2択・大きさの欄が出て、字体の欄は出ない", async () => {
         await pickImageWithStickers();
         await userEvent.click(voteButton()!);
-        expect(screen.getByRole("textbox", { name: "投票の問い" })).toBeInTheDocument();
+        expect(screen.getByRole("textbox", { name: "質問" })).toBeInTheDocument();
         expect(screen.getByRole("textbox", { name: "選択肢1" })).toBeInTheDocument();
         expect(screen.getByRole("textbox", { name: "選択肢2" })).toBeInTheDocument();
         expect(screen.getByRole("slider", { name: "投票の大きさ" })).toBeInTheDocument();
-        for (const name of ["字体", "色", "下地"]) {
+        for (const name of ["字体", "色", "背景"]) {
             expect(screen.queryByRole("tab", { name }), `${name} の欄が出ている`).toBeNull();
         }
     });
@@ -375,7 +381,7 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
     it("問いと選択肢を直すと、カードに反映される", async () => {
         await pickImageWithStickers();
         await userEvent.click(voteButton()!);
-        const q = screen.getByRole("textbox", { name: "投票の問い" });
+        const q = screen.getByRole("textbox", { name: "質問" });
         await userEvent.clear(q);
         await userEvent.type(q, "また来たい？");
         const o2 = screen.getByRole("textbox", { name: "選択肢2" });
@@ -397,7 +403,7 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
     it("投票を置いてから打つと、新しい文字ができる（投票は問いのまま）", async () => {
         await pickImageWithStickers();
         await userEvent.click(voteButton()!);
-        await openTool("テキスト");
+        await openTool("文字");
         await type("朝の空");
         expect(placed(), "文字が増えていない").toHaveLength(2);
         expect(voteCard()!.textContent, "投票の中身が変わっている").toContain("この景色、好き？");
@@ -414,12 +420,12 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
     it("選択肢を空にすると投稿できず、理由が出る。入れ直すと戻る", async () => {
         await pickImageWithStickers();
         await userEvent.click(voteButton()!);
-        const post = () => screen.getByRole("button", { name: "ストーリーに投稿" });
+        const post = () => screen.getByRole("button", { name: "投稿する" });
         expect(post()).toBeEnabled();
         expect(screen.queryByRole("status")).toBeNull();
         await userEvent.clear(screen.getByRole("textbox", { name: "選択肢2" }));
         expect(post(), "欠けた投票のまま投稿できる").toBeDisabled();
-        expect(screen.getByRole("status").textContent).toContain("問いと2つの選択肢");
+        expect(screen.getByRole("status").textContent).toContain("質問と2つの選択肢");
         await userEvent.type(screen.getByRole("textbox", { name: "選択肢2" }), "うーん");
         expect(post()).toBeEnabled();
         expect(screen.queryByRole("status")).toBeNull();
@@ -429,10 +435,10 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
     it("問いが空白だけでも投稿できない", async () => {
         await pickImageWithStickers();
         await userEvent.click(voteButton()!);
-        const q = screen.getByRole("textbox", { name: "投票の問い" });
+        const q = screen.getByRole("textbox", { name: "質問" });
         await userEvent.clear(q);
         await userEvent.type(q, "   ");
-        expect(screen.getByRole("button", { name: "ストーリーに投稿" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "投稿する" })).toBeDisabled();
     });
 
     /**
@@ -443,7 +449,7 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
     it("問いと選択肢の欄は 16px（iOS で画面が拡大しない）", async () => {
         await pickImageWithStickers();
         await userEvent.click(voteButton()!);
-        for (const name of ["投票の問い", "選択肢1", "選択肢2"]) {
+        for (const name of ["質問", "選択肢1", "選択肢2"]) {
             const el = screen.getByRole("textbox", { name });
             expect(el.style.fontSize, `${name} が 16px でない`).toBe("16px");
         }
@@ -463,10 +469,10 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
 });
 
 describe("文字の欄の案内（2026-11-30・「・」で区切らない）", () => {
-    it("「なぞって移動、触って選択」と「、」で続ける", async () => {
+    it("「写真の上でなぞると動きます」と言う（中黒で並べない）", async () => {
         await pickImage();
         await type("朝");
         const hint = document.getElementById("story-text-style-label");
-        expect(hint?.textContent).toBe("なぞって移動、触って選択");
+        expect(hint?.textContent).toBe("写真の上でなぞると動きます");
     });
 });

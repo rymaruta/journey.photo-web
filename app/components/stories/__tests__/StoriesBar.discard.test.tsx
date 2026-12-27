@@ -76,7 +76,7 @@ async function postStory() {
     await screen.findByText("あなた");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "story.jpg", { type: "image/jpeg" }));
-    const post = await screen.findByRole("button", { name: /ストーリーに投稿/ });
+    const post = await screen.findByRole("button", { name: "投稿する" });
     await userEvent.click(post);
 }
 
@@ -96,7 +96,11 @@ describe("ストーリー投稿が断られたとき", () => {
         expect(init.method).toBe("DELETE");
         expect(JSON.parse(init.body)).toEqual({ key: KEY });
         // 断られた理由はそのまま伝える
-        expect(mockShowToast).toHaveBeenCalledWith("本日の投稿上限に達しています", "error");
+        // （2026-12-27 から画面の中に残す。短い知らせは読む前に消える）。送り直しても通らないので「閉じる」だけ
+        expect(await screen.findByText(/本日の投稿上限に達しています。いちばん古い投稿から24時間/)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "もう一度投稿する" })).toBeNull();
+        expect(screen.getByRole("button", { name: "閉じる" })).toHaveFocus();
+        expect(mockShowToast).not.toHaveBeenCalled();
     });
 
     it("投稿が通れば実体は消さない（ストーリーが使っている）", async () => {
@@ -124,9 +128,8 @@ describe("ストーリー投稿が断られたとき", () => {
 
         await postStory();
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
-            "枚数を確認できませんでした。時間をおいてもう一度お試しください", "error",
-        ));
+        expect(await screen.findByText("枚数を確認できませんでした。時間をおいてもう一度お試しください")).toBeInTheDocument();
+        expect(screen.getByText("投稿できませんでした")).toBeInTheDocument();
     });
 });
 
@@ -148,7 +151,11 @@ describe("保存が例外で終わったとき", () => {
         const [, init] = discardCalls()[0] as [string, { body: string }];
         expect(JSON.parse(init.body)).toEqual({ key: KEY });
         // 失敗自体は伝える
-        expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), "error");
+        expect(await screen.findByText("電波の良いところで、もう一度お試しください。"), "英語の技術文字列か、何も出ていない").toBeInTheDocument();
+        // その場で送り直せる
+        mockUserFetch.mockClear().mockImplementation(api());
+        await userEvent.click(screen.getByRole("button", { name: "もう一度投稿する" }));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("ストーリーを投稿しました", "success"));
     });
 });
 

@@ -51,11 +51,8 @@ async function openSongPicker() {
     await screen.findByText("あなた");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "story.jpg", { type: "image/jpeg" }));
-    // BGM の道具を開く（1度に1つだけ開く・最終版モック 08）
-    await userEvent.click(await screen.findByRole("tab", { name: "BGM" }));
-    // 曲を選ぶ画面を開く
-    const openBtn = await screen.findByRole("button", { name: /曲|音楽|BGM/ });
-    await userEvent.click(openBtn);
+    // 「曲」の道具を開くと、探す欄がすぐ出る（2026-12-27 から「曲を付ける」は無い）
+    await userEvent.click(await screen.findByRole("tab", { name: "曲" }));
     return container;
 }
 
@@ -94,7 +91,18 @@ describe("曲検索: 失敗を伝える", () => {
         await openSongPicker();
         const box = screen.getByPlaceholderText("曲名かアーティスト名");
         await userEvent.type(box, "なにか{Enter}");
-        expect(await screen.findByText(/検索に失敗しました/)).toBeInTheDocument();
+        expect(await screen.findByText("曲を探せませんでした")).toBeInTheDocument();
+    });
+});
+
+// 0件と「まだ探していない」を見分ける（以前は0件だと何も出ず、押しても無反応に見えた）
+describe("曲検索: 0件", () => {
+    it("探し終えて0件なら、探し方を言う。探す前は言わない", async () => {
+        mockSearchSongs.mockResolvedValue([]);
+        await openSongPicker();
+        expect(screen.queryByText(/合う曲が見つかりませんでした/)).toBeNull();
+        await userEvent.type(screen.getByPlaceholderText("曲名かアーティスト名"), "なにか{Enter}");
+        expect(await screen.findByText(/合う曲が見つかりませんでした/)).toBeInTheDocument();
     });
 });
 
@@ -102,17 +110,16 @@ describe("曲検索: 失敗を伝える", () => {
 // 単体テストでは守れない（フックは正しく、呼ばない画面が問題になる）。
 // 実際、`clear` の呼び出しを2画面から消しても111件が全緑だった。
 describe("曲検索: 閉じたら結果を捨てる", () => {
-    it("ピッカーを閉じて開き直すと、前回の結果が残っていない", async () => {
+    it("ほかの道具へ替えて戻ると、前回の結果が残っていない", async () => {
         mockSearchSongs.mockResolvedValue([song("まえのけっか")]);
         await openSongPicker();
         const box = screen.getByPlaceholderText("曲名かアーティスト名");
         await userEvent.type(box, "たび{Enter}");
         await waitFor(() => expect(screen.getByText("まえのけっか")).toBeInTheDocument());
 
-        // 閉じる
-        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
-        // 開き直す
-        await userEvent.click(await screen.findByRole("button", { name: /曲|音楽|BGM/ }));
+        // ほかの道具へ替えて、戻る
+        await userEvent.click(screen.getByRole("tab", { name: "公開設定" }));
+        await userEvent.click(screen.getByRole("tab", { name: "曲" }));
 
         expect(screen.queryByText("まえのけっか"), "前回の結果が残っている").toBeNull();
     });
