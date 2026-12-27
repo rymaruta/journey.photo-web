@@ -157,7 +157,7 @@ export function shardKey(item: Pick<SpotFeedItem, "region">): string {
 }
 
 /**
- * 索引の1行。**文は入れない**（季節・時間帯は「種類」だけ・写真は「有る」だけ）。
+ * 索引の1行。**文は入れない**（季節・時間帯は「種類」だけ・写真は「有る」と縦横比だけ）。
  * 名前の鍵は `spots.json` の行と同じ（アプリは同じ読み方で読む）
  */
 export type SpotIndexRow = {
@@ -183,6 +183,12 @@ export type SpotIndexRow = {
     sights?: SpotSight[];
     /** 写真（`image`）が詳細にある */
     hasImage?: true;
+    /**
+     * その写真の縦横比（幅 ÷ 高さ・小数3桁まで・`spotImageRatio`）。2026-12-27。詳細の `image.ar` と同じ値。
+     * アプリの観光スポットの頁が、写真の住所が届く前から枠の高さを決めるために読む（届いてから下の字を動かさない）。
+     * 分からない行は鍵ごと出さない。鍵を `ar` と短くしたのは、約1万行の索引に載るから
+     */
+    ar?: number;
     /**
      * 頁に代表写真か作例がある（`spotPageHasEditorialPhotos`・利用者の写真は数えない）。2026-11-29。
      * アプリの「最初の1枚」の誘いが、写真の並ぶ頁に誘わないために読む。**頁の写真の数え方（`spotPageEditorialPhotoCount`）と同じ関数**
@@ -259,6 +265,7 @@ export function toSpotIndexRow(item: SpotFeedItem, spot: Spot | undefined): Spot
         times: item.timeOfDayGuide?.length ? item.timeOfDayGuide.map((g) => g.time) : undefined,
         sights: sights.length ? sights : undefined,
         hasImage: item.image ? (true as const) : undefined,
+        ar: item.image?.ar,
         pagePhotos: spot && spotPageHasEditorialPhotos(spot) ? (true as const) : undefined,
         fame: SPOT_FAME[item.spotId] || undefined,
     });
