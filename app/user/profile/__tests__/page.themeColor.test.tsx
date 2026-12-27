@@ -11,7 +11,7 @@ const mockShowToast = vi.fn();
 const mockUserFetch = vi.fn();
 
 vi.mock("next/navigation", () => ({
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("../../../auth/context", () => ({
     useAuth: () => ({ isAuthenticated: true, loading: false }),

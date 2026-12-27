@@ -242,7 +242,9 @@ export function groupStories(stories: Story[], ownUserId?: string | null): Story
  * 同じ文字を出す。**期限の時刻ではない**——ビューアの見出し（`timeSince`）と同じ元
  */
 export function storyDayLabel(createdAt: string, locale: "ja" | "en"): string {
-    return new Date(createdAt).toLocaleDateString(locale === "ja" ? "ja-JP" : "en-US");
+    const d = new Date(createdAt);
+    const year = d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" as const };
+    return d.toLocaleDateString(locale === "ja" ? "ja-JP" : "en-US", { ...year, month: locale === "ja" ? "long" : "short", day: "numeric" });
 }
 
 // 既読管理（localStorage）。期限切れ分は掃除する。

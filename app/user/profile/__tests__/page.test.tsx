@@ -9,7 +9,7 @@ const mockUserFetch = vi.fn();
 // ブロック一覧は境界として外す（`GET /user/blocks` を勝手に呼ぶので、
 // この画面の「何を送ったか」の数え上げに混ざる）。中身は
 vi.mock("next/navigation", () => ({
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 vi.mock("../../../auth/context", () => ({
@@ -69,10 +69,11 @@ describe("プロフィール編集: 読み込み失敗時に保存させない",
 
         // GET の1回だけ。PUT は投げていない
         expect(mockUserFetch).toHaveBeenCalledTimes(1);
-        expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("読み込めていません"),
-            "error",
-        );
+        // 押せないことは薄い字と `aria-disabled` で言い、理由は頁の中に出ている
+        expect(save).toHaveAttribute("aria-disabled", "true");
+        expect(screen.getByText(/読み込めるまで保存を止めています/)).toBeInTheDocument();
+        // 空の欄を見せると、書き直して保存してしまう
+        expect(document.querySelector("#profile-bio")).toBeNull();
     });
 
     it("ネットワークごと失敗した場合も同じ", async () => {

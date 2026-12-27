@@ -114,14 +114,15 @@ describe("メダルの入口は右列の中（件数の下）", () => {
         expect(btn.closest("span")!.className).toContain("ml-auto");
     });
 
-    it("本人のページ: 「下書き →」〜「メダル →」も右列の中", async () => {
+    it("本人のページ: メダルは「あなたの棚」の行（下書き、アーカイブと同じ並び）", async () => {
         mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: ME } }) });
         profileResponse({ userId: ME, displayName: "旅人", badges });
-        const { container } = render(<UserProfileClient userId={ME} />);
-        const medals = await screen.findByRole("link", { name: "メダル →" });
-        const main = container.querySelector("[data-testid=profile-header-main]")!;
-        expect(main.contains(medals)).toBe(true);
-        expect(main.contains(screen.getByRole("link", { name: "下書き →" }))).toBe(true);
+        render(<UserProfileClient userId={ME} />);
+        const shelf = await screen.findByTestId("profile-shelf");
+        const rows = within(shelf).getAllByRole("link");
+        expect(rows.map((a) => a.getAttribute("href"))).toEqual(["/user/drafts", "/user/archive", "/trips", "/user/badges"]);
+        // 数を取り終わるまでは名前だけ
+        await waitFor(() => expect(rows[3].textContent).toContain("2"));
     });
 });
 

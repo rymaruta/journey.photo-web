@@ -5,7 +5,12 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
-import { ArrowLeftIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import { PhotoIcon, PlusIcon } from "@heroicons/react/24/outline";
+import BackRow from "../../components/BackRow";
+import OwnPageHead, { OWN_HEAD_ACTION } from "../../components/OwnPageHead";
+import SignInToSee from "../../components/SignInToSee";
+import { BTN_FILL } from "../../components/buttonStyles";
+import { PAGE_BOX } from "../../components/spotListShape";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import type { Photo } from "@/lib/data/photos";
 import { getLocalized } from "@/lib/data/photos";
@@ -16,10 +21,9 @@ import { useMemberGate } from "../../../lib/hooks/useMemberGate";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
 import { publicImageUrl } from "@/lib/utils/seo";
 import { useSignedImageRefetch } from "@/lib/hooks/useSignedImageRefetch";
-import SpacedParts from "@/app/components/SpacedParts";
 
 export default function DraftsPage() {
-    const { isAuthenticated, isAdminUser, isGeneralUser, loading } = useAuth();
+    const { isAuthenticated, isAdminUser, isGeneralUser, userId } = useAuth();
     const { locale } = useLocale();
     const isJa = locale === "ja";
 
@@ -29,7 +33,8 @@ export default function DraftsPage() {
     // 保存した下書きが消えたように見える（実際はサーバーに残っている）。
     const [loadError, setLoadError] = useState(false);
 
-    const gate = useMemberGate();
+    // 未ログインは送らず、何の画面かを出す（`SignInToSee`）
+    const gate = useMemberGate(false, undefined, false);
 
     const load = useCallback(async () => {
         setLoadingDrafts(true);
@@ -78,108 +83,95 @@ export default function DraftsPage() {
 
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
     if (gate === "no-group") return <MemberOnlyNotice locale={locale} />;
-    if (loading || (!isAuthenticated && loadingDrafts)) {
-        return (
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                {/* **事前描画で焼かれるのはこの枝**（認証を確かめる前）。
-                    JS が走る前に見えるのはここなので見出しを持たせる */}
-                <h1 className="sr-only">下書き</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        );
-    }
+    if (gate === "anonymous") return <SignInToSee page={{ ja: "下書き", en: "Drafts" }} locale={locale} />;
+
+    const lc = isJa ? "ja" as const : "en" as const;
+    // **事前描画で焼かれるのは、認証を確かめる前のこの形**（題と骨組み）。JS が走る前に見えるのもここ
+    const waiting = gate === "loading" || loadingDrafts;
+    const none = !waiting && !loadError && drafts.length === 0;
+    // 0件のあいだは下の「まだ下書きがありません」が同じ行き先のボタンを持つので、上には出さない
+    const add = !none && (
+        <Link href={ROUTES.UPLOAD} prefetch={false} className={`${OWN_HEAD_ACTION} ${BTN_FILL}`} style={{ touchAction: "manipulation" }}>
+            <PlusIcon aria-hidden="true" className="h-5 w-5" />
+            {isJa ? "写真を追加する" : "Add photos"}
+        </Link>
+    );
 
     return (
         <main className="min-h-screen bg-bg text-white">
-            <div className="max-w-3xl mx-auto px-4 py-8">
-                <div className="flex items-center justify-between gap-4 mb-6">
-                    <div className="flex items-center gap-4">
-                        <Link href={ROUTES.HOME} aria-label={isJa ? "ホームに戻る" : "Back to home"} className="text-white/60 hover:text-white transition-colors">
-                            <ArrowLeftIcon aria-hidden="true" className="w-5 h-5" />
-                        </Link>
-                        <h1 className="text-xl font-semibold">
-                            {isJa ? "下書き" : "Drafts"}
-                            {drafts.length > 0 && <span className="ml-2 text-sm text-white/50">{drafts.length}</span>}
-                        </h1>
-                    </div>
-                    <Link
-                        href={ROUTES.UPLOAD}
-                        className="px-3.5 py-2 text-sm bg-white/10 hover:bg-white/20 rounded-full ring-1 ring-white/15 transition-colors"
-                        style={{ touchAction: "manipulation" }}
-                    >
-                        {isJa ? "写真を追加" : "Add photos"}
-                    </Link>
-                </div>
+            <div className={`${PAGE_BOX} pb-16`}>
+                <BackRow href={userId ? ROUTES.USER_PROFILE(userId) : ROUTES.HOME} label={isJa ? "マイページに戻る" : "Back to your page"} />
+                <OwnPageHead
+                    title={isJa ? "下書き" : "Drafts"}
+                    count={drafts.length > 0 ? (isJa ? `${drafts.length}枚` : String(drafts.length)) : undefined}
+                    lead={isJa
+                        ? <>写真を下書きに保存しておくと、あとでタイトルや撮影地を入れて公開できます。<br className="hidden lg:inline" />下書きは、あなただけに見えます。</>
+                        : "Keep photos as drafts, then add a title and location and publish them later. Only you can see your drafts."}
+                    action={add}
+                />
 
-                <p className="text-sm text-white/50 mb-6">
-                    {isJa
-                        ? "撮った写真を下書きに保存しておき、あとでタイトル等を入れて公開できます。"
-                        : "Keep photos as drafts, then add details and publish them later."}
-                </p>
-
-                {loadingDrafts ? (
-                    <LoadingState kind="photos" locale={isJa ? "ja" : "en"} />
+                {waiting ? (
+                    <LoadingState kind="drafts" locale={lc} className="mt-6 lg:mt-8" />
                 ) : loadError ? (
                     <ErrorState
-                        locale={isJa ? "ja" : "en"}
+                        locale={lc}
                         title={isJa ? "下書きを読み込めませんでした" : "Couldn't load your drafts"}
+                        message={isJa ? "下書きが消えたわけではありません。\n通信を確かめて、もう一度お試しください。" : "Your drafts haven't been removed.\nCheck your connection and try again."}
                         safe={isJa ? "下書きが消えたわけではありません。" : "Your drafts haven't been removed."}
                         onRetry={load}
                     />
-                ) : drafts.length === 0 ? (
+                ) : none ? (
                     <EmptyState
                         icon={PhotoIcon}
                         title={isJa ? "まだ下書きがありません" : "No drafts yet"}
-                        message={isJa ? "投稿の画面で下書きに保存すると、ここに残ります。" : "Photos you save as drafts when posting stay here."}
+                        message={isJa ? "投稿の画面で「下書きに保存する」を押すと、\nここに残ります。" : "Photos you save as drafts when posting stay here."}
                         action={{ label: isJa ? "写真を追加する" : "Add photos", href: ROUTES.UPLOAD }}
                     />
                 ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-                        {drafts.map((p) => {
-                            const title = getLocalized(p.title, locale) || (typeof p.title === "string" ? p.title : "");
-                            // 写真ページ（PhotoPageClient の shotAt）と同じ整形。
-                            // 以前は生の値（"2024-10-12T08:30:15+09:00" 等）を
-                            // そのまま出していた。整形できない値は出さない。
-                            // exif 側が整形できない文字列でも、有効な date が
-                            // あればそちらを出す（|| で先に選ぶと丸ごと消える）。
-                            const lc = isJa ? "ja" as const : "en" as const;
-                            const dateText = formatStoredDateTime(p.exif?.dateTimeOriginal, lc)
-                                ?? formatStoredDateTime(p.date, lc) ?? "";
-                            return (
-                                <Link
-                                    key={p.id}
-                                    href={ROUTES.EDIT(p.id)}
-                                    className="group block rounded-xl overflow-hidden bg-surface ring-1 ring-line hover:ring-white/25 transition"
-                                    style={{ touchAction: "manipulation" }}
-                                >
-                                    <div className="relative aspect-square bg-surface" style={{ backgroundColor: p.dominantColor ?? undefined }}>
-                                        {(p.thumbSrc || p.src) && (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img
-                                                src={publicImageUrl(p.thumbSrc || p.src)}
-                                                alt=""
-                                                loading="lazy"
-                                                className="absolute inset-0 w-full h-full object-cover"
-                                            />
-                                        )}
-                                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-[12px] text-white/90 ring-1 ring-white/15">
-                                            {isJa ? "下書き" : "Draft"}
-                                        </span>
-                                    </div>
-                                    <div className="p-2">
-                                        <p className="text-xs text-white/80 truncate">
-                                            {title || (isJa ? "無題" : "Untitled")}
-                                        </p>
-                                        {(p.location || dateText) && (
-                                            <p className="text-[12px] text-white/50 truncate">
-                                                <SpacedParts parts={[p.location, dateText]} />
-                                            </p>
-                                        )}
-                                    </div>
-                                </Link>
-                            );
-                        })}
-                    </div>
+                    <section aria-label={isJa ? "下書きの写真" : "Your drafts"} className="mt-6 lg:mt-8">
+                        <p className="m-0 text-xs text-text-3">{isJa ? "押すと、続きを書いて公開できます。" : "Open one to finish and publish it."}</p>
+                        <ul className="m-0 mt-3 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+                            {drafts.map((p) => {
+                                const title = getLocalized(p.title, locale) || (typeof p.title === "string" ? p.title : "");
+                                // 写真ページ（PhotoPageClient の shotAt）と同じ整形。
+                                // 以前は生の値（"2024-10-12T08:30:15+09:00" 等）を
+                                // そのまま出していた。整形できない値は出さない。
+                                // exif 側が整形できない文字列でも、有効な date が
+                                // あればそちらを出す（|| で先に選ぶと丸ごと消える）。
+                                const dateText = formatStoredDateTime(p.exif?.dateTimeOriginal, lc)
+                                    ?? formatStoredDateTime(p.date, lc) ?? "";
+                                return (
+                                    <li key={p.id} className="min-w-0">
+                                        <Link
+                                            href={ROUTES.EDIT(p.id)}
+                                            prefetch={false}
+                                            className="group block rounded-xl text-white no-underline focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                                            style={{ touchAction: "manipulation" }}
+                                        >
+                                            <span className="relative block aspect-square overflow-hidden rounded-xl bg-surface-4" style={{ backgroundColor: p.dominantColor ?? undefined }}>
+                                                {(p.thumbSrc || p.src) && (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img
+                                                        src={publicImageUrl(p.thumbSrc || p.src)}
+                                                        alt=""
+                                                        loading="lazy"
+                                                        className="absolute inset-0 w-full h-full object-cover"
+                                                    />
+                                                )}
+                                            </span>
+                                            {title
+                                                ? <span className="mt-2 line-clamp-2 font-serif text-lg font-semibold">{title}</span>
+                                                : <span className="mt-2.5 block text-base text-text-3">{isJa ? "無題" : "Untitled"}</span>}
+                                            <span className={`block truncate text-sm ${p.location ? "text-text-2" : "text-text-3"}`}>
+                                                {p.location || (isJa ? "撮影地なし" : "No location")}
+                                            </span>
+                                            {dateText && <span className="mt-0.5 block text-xs text-text-3 tabular-nums">{dateText}</span>}
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
                 )}
             </div>
         </main>

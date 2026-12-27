@@ -1,5 +1,6 @@
 "use client";
 
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useLocale } from "../i18n/context";
 
 /**
@@ -18,8 +19,19 @@ import { useLocale } from "../i18n/context";
  * 既に `lib/hooks/useSongSearch.ts` に1本化してあり、**文言だけが
  * 複製のまま**だった。
  */
-export default function SongSearchError() {
+export default function SongSearchError({ mark = false }: {
+    /** 頁の中（プロフィールの編集）の形。印を前に置き、13 の字で2行に分ける */
+    mark?: boolean;
+}) {
     const { locale } = useLocale();
+    if (mark) {
+        return (
+            <p className="m-0 flex items-start gap-2 text-sm text-danger" role="alert">
+                <ExclamationTriangleIcon aria-hidden="true" className="mt-px h-4 w-4 flex-shrink-0" />
+                <span>{locale === "en" ? "Couldn't search for songs." : "曲を検索できませんでした。"}<br />{locale === "en" ? "Search again." : "もう一度検索してください。"}</span>
+            </p>
+        );
+    }
     return (
         <p className="text-xs text-danger" role="alert">
             {locale === "en" ? "Search failed. Try again." : "検索に失敗しました。もう一度お試しください。"}

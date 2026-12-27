@@ -285,24 +285,6 @@ async function expectBackPressable(page, label, backSelector) {
     check(`${label}: 戻るが押せる`, covered === "ok", covered);
 }
 
-/**
- * **スマホでサイトの見出しを外す頁**（人のページ・2026-10-31 束 1 U1）。
- * iOS と同じくカバーを画面の上端から敷き、戻る・「…」を写真の上のガラスの丸に置く
- * （`globals.css` の `data-chromeless-phone`）。メニューの確かめの代わりに、見出しが本当に消えて
- * 頁の戻る（ホームへ）が覆われずに押せることを見る。メニューそのものは PC の幅（下のデスクトップ）で見る
- */
-async function expectChromelessPhone(page, label, backSelector) {
-    const r = await page.evaluate(() => {
-        const header = document.querySelector("[data-site-header]");
-        return {
-            marked: !!document.querySelector("[data-chromeless-phone]"),
-            headerHidden: !!header && getComputedStyle(header).display === "none",
-        };
-    });
-    check(`${label}: スマホではサイトの見出しを出さない`, r.marked && r.headerHidden, JSON.stringify(r));
-    await expectBackPressable(page, label, backSelector);
-}
-
 // 1エンジン分の検査一式（モバイル context + デスクトップ context）。
 async function runChecks(browser, eng) {
     // ── モバイル（タッチ）context ──
@@ -469,21 +451,23 @@ async function runChecks(browser, eng) {
         await gotoSettled(page, `http://localhost:${PORT}/users/${profiles[0].replace(/\.html$/, "")}`);
         check(`[${eng}] プロフィール: ハイドレーション完了`, await waitForHydration(page));
         const clicked = await page.evaluate(() => {
-            const tabs = [...document.querySelectorAll("button[data-profile-tab][aria-pressed]")];
-            const inactive = tabs.find((t) => t.getAttribute("aria-pressed") === "false");
+            const tabs = [...document.querySelectorAll("button[data-profile-tab][aria-selected]")];
+            const inactive = tabs.find((t) => t.getAttribute("aria-selected") === "false");
             if (!inactive) return null;
             inactive.setAttribute("data-e2e-tab", "1");
             inactive.click();
             return true;
         });
+        check(`[${eng}] プロフィールに押せる札がある`, !!clicked);
         if (clicked) {
             const switched = await page.waitForFunction(
-                () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-pressed") === "true",
+                () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-selected") === "true",
                 undefined, { timeout: 4000 },
             ).then(() => true).catch(() => false);
             check(`[${eng}] プロフィールのタブが切り替わる`, switched);
         }
-        await expectChromelessPhone(page, `[${eng}] プロフィール`, "main[data-chromeless-phone] a[href='/'][aria-label]");
+        await expectBackPressable(page, `[${eng}] プロフィール`, "[data-testid='profile-top-bar'] a[href='/']");
+        await expectMenuWorks(page, `[${eng}] プロフィール`);
     }
 
     // 撮影地マップ（`/map`）。**このスモークが一度も開いていなかった**のに、

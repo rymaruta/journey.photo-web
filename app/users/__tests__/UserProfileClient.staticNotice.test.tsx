@@ -35,6 +35,7 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 import UserProfileClient from "../UserProfileClient";
+import { cardsWith, choose } from "./photoMenu";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const session = (sub: string) => ({ getIdToken: () => ({ payload: { sub } }) });
@@ -53,8 +54,9 @@ async function toggleFirstPhoto(published: boolean, putResponse: unknown) {
             ? Promise.resolve(reply(putResponse))
             : Promise.resolve({ ok: true, json: async () => [{ ...photo("p1"), published }] }));
     render(<UserProfileClient userId={ME} />);
-    const btn = await screen.findByTitle(published ? "非公開にする" : "公開する");
-    fireEvent.click(btn);
+    const item = published ? "非公開にする" : "公開する";
+    await waitFor(() => expect(cardsWith(item)).toHaveLength(1));
+    choose(item);
     await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
     const put = mockUserFetch.mock.calls.find((c) => c[1]?.method === "PUT");
     return {
@@ -93,9 +95,10 @@ describe("プロフィールの公開トグル", () => {
     // 文言だけ見ていると、画面に書き戻す向き（`setPhotos`）が逆でも気づけない
     it("押した結果が画面に出る（ボタンが裏返り、非公開の件数が増える）", async () => {
         await toggleFirstPhoto(true, { success: true });
-        expect(await screen.findByTitle("公開する"), "非公開にしたのにボタンが変わらない").toBeInTheDocument();
-        expect(screen.queryByTitle("非公開にする")).toBeNull();
-        expect(screen.getByText(/うち非公開\s*1/)).toBeInTheDocument();
+        await waitFor(() => expect(cardsWith("公開する"), "非公開にしたのに項目が変わらない").toHaveLength(1));
+        expect(cardsWith("非公開にする")).toHaveLength(0);
+        expect(screen.getByTestId("profile-private-note").textContent).toBe("1枚のうち、1枚は非公開です");
+        expect(screen.getByTestId("own-photo-state").textContent).toBe("非公開");
     });
 
     // 効くようになった今は、連打で「画面は公開・サーバーは非公開」を作れる
@@ -109,17 +112,17 @@ describe("プロフィールの公開トグル", () => {
                 ? new Promise<unknown>((resolve) => { release = () => resolve(reply({ success: true })); })
                 : Promise.resolve({ ok: true, json: async () => [photo("p1")] }));
         render(<UserProfileClient userId={ME} />);
-        const btn = await screen.findByTitle("非公開にする");
-        fireEvent.click(btn);
-        fireEvent.click(btn);
-        fireEvent.click(btn);
+        await waitFor(() => expect(cardsWith("非公開にする")).toHaveLength(1));
+        choose("非公開にする");
+        choose("非公開にする");
+        choose("非公開にする");
         const puts = () => mockUserFetch.mock.calls.filter((c) => c[1]?.method === "PUT");
         await waitFor(() => expect(puts().length).toBeGreaterThan(0));
         expect(puts(), "応答を待たずに重ねて投げている").toHaveLength(1);
         // 決着したら、また押せる
         release?.();
-        await waitFor(() => expect(screen.getByTitle("公開する")).toBeInTheDocument());
-        fireEvent.click(screen.getByTitle("公開する"));
+        await waitFor(() => expect(cardsWith("公開する")).toHaveLength(1));
+        choose("公開する");
         await waitFor(() => expect(puts()).toHaveLength(2));
     });
 });
@@ -150,7 +153,8 @@ describe("公開トグル: セッション切れ・通信できないとき", ()
                 ? Promise.reject(err)
                 : Promise.resolve({ ok: true, json: async () => [photo("p1")] }));
         render(<UserProfileClient userId={ME} />);
-        fireEvent.click(await screen.findByTitle("非公開にする"));
+        await waitFor(() => expect(cardsWith("非公開にする")).toHaveLength(1));
+        choose("非公開にする");
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
         return String(mockShowToast.mock.calls[0][0]);
     }

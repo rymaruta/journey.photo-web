@@ -41,15 +41,16 @@ describe("塗りの主ボタンは高さ 50、線の副ボタンは高さ 44（v
         expect(f).toEqual(expect.arrayContaining(["min-h-[50px]", "text-[16px]", "font-semibold", "rounded-full"]));
         const l = BTN_LINE.split(/\s+/);
         expect(l).toEqual(expect.arrayContaining(["min-h-[44px]", "text-[15px]", "font-semibold", "rounded-full", "ring-1", "ring-line-strong"]));
+        // 編集の頁の「保存する」。頁の中では主ボタンの形、貼り付く行の中では 44
+        expect(read("app/components/EditBar.tsx")).toContain('size === "bar" ? BAR : BTN_FILL');
         // 色は持たない（写真のある画面は白、無い画面は真鍮——画面が決める）
         expect(BTN_FILL).not.toMatch(/\bbg-/);
     });
 
     it.each([
         // 2026-11-04: ログイン・設定の下の画面の主ボタン・線のボタンは部品の定数（主2・線1）。
-        // 2026-11-24（#432）: 黒地の主ボタン（真鍮の塗り・AUTH_ACCENT_PRIMARY_CLASS）を足した。設定の分は 2026-12-26 に共通の SubmitButton へ移した
+        // 2026-11-24（#432）: 黒地の主ボタン（真鍮の塗り・AUTH_ACCENT_PRIMARY_CLASS）を足した。設定の分は共通の SubmitButton、プロフィールの分は EditBar へ移した（2026-12-26）
         ["app/components/accountFormStyles.ts", 3],
-        ["app/user/profile/page.tsx", 1],
         ["app/user/edit/page.tsx", 1],
         // 404 とエラー画面の主ボタンは、空と失敗の共通の形（`STATE_ACTION_CLASS`・2026-12-26）
         ["app/components/StateViews.tsx", 1],

@@ -198,7 +198,7 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/stories/StoriesBar.tsx", "draft.previewUrl", "下書きの blob: URL（まだ上げていない）"],
     ["app/components/stories/StoriesBar.tsx", "url", "長さを測るための blob: URL"],
     ["app/user/profile/page.tsx", "avatarPreview", "選んだ直後の data: URL"],
-    ["app/user/profile/page.tsx", "coverPreview", "選んだ直後の data: URL"],
+    ["app/user/profile/page.tsx", "coverPreview || currentCoverUrl", "選んだ直後の data: URL か、組み立てるところ（`profileCoverUrl`）で通した値"],
     ["app/user/light/page.tsx", "logo.x1", "Apple Weather の商標。Apple の配る画像をそのまま使う決まり（自分の配信ではない）"],
     ["app/user/light/page.tsx", "`${logo.x1} 1x, ${logo.x2} 2x, ${logo.x3} 3x`", "同上（1x・2x・3x）"],
     ["app/user/upload/page.tsx", "it.preview", "サムネ帯の blob: URL（まだ上げていない・端末の中だけ）"],
@@ -208,7 +208,7 @@ const EXEMPT: Array<[string, string, string]> = [
     // アップロードは端末の blob: URL をそのまま、編集は保存済みの URL を
     // `publicImageUrl` に通してから渡す
     ["app/components/CropFramePicker.tsx", "src", "切り抜きプレビュー（blob: URL も受け取る部品。通すのは呼ぶ側）"],
-    ["app/users/UserProfileClient.tsx", "qrDataUrl", "QRコードは data: URL"],
+    ["app/users/ProfileQrSheet.tsx", "src", "QRコードは data: URL"],
     ["lib/utils/image.ts", "url", "圧縮の前に読む `URL.createObjectURL(file)`（端末の中だけ）"],
 
     // (c) 同じ部品の中で既に通している（描画で見るテストが対）
@@ -218,7 +218,6 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/UserAvatar.tsx", "url", "組み立てるところで通している"],
     ["app/user/profile/page.tsx", "currentAvatarUrl", "組み立てるところで通している"],
     ["app/components/ProfileCover.tsx", "url", "組み立てるところ（`profileCoverUrl`）で通している"],
-    ["app/user/profile/page.tsx", "currentCoverUrl", "組み立てるところ（`profileCoverUrl`）で通している"],
     ["lib/hooks/useImagePreloader.ts", "url", "`preloadImage` の入口で通している（`useImagePreloader.origin.test.ts` が `Image` に入った値で見る）"],
 ];
 

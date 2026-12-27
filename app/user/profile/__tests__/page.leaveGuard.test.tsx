@@ -9,7 +9,7 @@ import { currentUnsavedWork } from "@/lib/utils/unsavedWork";
 
 const mockUserFetch = vi.hoisted(() => vi.fn());
 const mockPush = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush, replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/profile", useRouter: () => ({ push: mockPush, replace: vi.fn() }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false, userId: "u1" }) }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -48,7 +48,7 @@ const loaded = async () => {
     render(<ProfilePage />);
     return await screen.findByDisplayValue("こんにちは") as HTMLTextAreaElement;
 };
-const back = () => screen.getByRole("link", { name: "戻る" });
+const back = () => screen.getByRole("link", { name: "マイページに戻る" });
 
 describe("/user/profile: 書きかけのまま戻る", () => {
     it("行き先はホームではなく自分のプロフィール", async () => {
@@ -83,7 +83,7 @@ describe("/user/profile: 書きかけのまま戻る", () => {
     // 打つ項目だけでなく、選び直した曲も保存していなければ失われる
     it("曲を外しただけでも聞く", async () => {
         await loaded();
-        fireEvent.click(screen.getAllByRole("button", { name: "削除" })[0]);
+        fireEvent.click(screen.getAllByRole("button", { name: /を外す$/ })[0]);
         expect(fireEvent.click(back()), "曲を外したのに黙って戻している").toBe(false);
     });
 
@@ -104,7 +104,7 @@ describe("/user/profile: 書きかけのまま戻る", () => {
         expect(currentUnsavedWork(), "打ちかけがあるのに知らせていない").toBe("edits");
         fireEvent.change(bio, { target: { value: "こんにちは" } });
         expect(currentUnsavedWork(), "元に戻したのに知らせたまま").toBeNull();
-        fireEvent.click(screen.getAllByRole("button", { name: "削除" })[0]);
+        fireEvent.click(screen.getAllByRole("button", { name: /を外す$/ })[0]);
         expect(currentUnsavedWork(), "曲を外したのに知らせていない").toBe("edits");
     });
 });

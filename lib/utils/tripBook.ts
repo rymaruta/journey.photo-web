@@ -308,12 +308,12 @@ export function tripTitle(trip: Pick<Trip, "place">, isJa = true, display: (s: s
     return isJa ? `${place}の旅` : `Trip to ${place}`;
 }
 
-/** 期間（「2026.09.12 — 09.14」）。同じ日なら1つ、年をまたいだら終わりにも年 */
+/** 期間（「2026.09.12〜09.14」）。同じ日なら1つ、年をまたいだら終わりにも年 */
 export function dateRange(start: number, end: number): string {
     const s = ymdOf(start), e = ymdOf(end);
     const first = `${s.y}.${pad(s.m)}.${pad(s.d)}`;
     if (start === end) return first;
-    return `${first} — ${s.y === e.y ? "" : `${e.y}.`}${pad(e.m)}.${pad(e.d)}`;
+    return `${first}〜${s.y === e.y ? "" : `${e.y}.`}${pad(e.m)}.${pad(e.d)}`;
 }
 
 /** 日の段の日付（「09.12」） */
@@ -337,7 +337,7 @@ export function tripLineParts(trip: Trip, isJa = true): string[] {
     return [dateRange(trip.start, trip.end), daysLabel(tripDays(trip), isJa), photoCountLabel(trip.photos.length, isJa)];
 }
 
-/** 同じ1行を文で（読み上げ・共有の文。「2026.09.12 — 09.14、3日間、24枚」） */
+/** 同じ1行を文で（読み上げ・共有の文。「2026.09.12〜09.14、3日間、24枚」） */
 export function tripLine(trip: Trip, isJa = true): string {
     return tripLineParts(trip, isJa).join(isJa ? "、" : ", ");
 }

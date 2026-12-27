@@ -48,10 +48,12 @@ describe("ユーザー検索の戻るボタン", () => {
     it("このタブの最初の1画面なら、トップへ送る（サイトの外へ出さない）", () => {
         withHistoryLength(1, () => {
             render(<SearchPage />);
-            fireEvent.click(screen.getByLabelText("戻る"));
+            const back = screen.getByRole("link", { name: "戻る" });
+            expect(back.getAttribute("href")).toBe("/");
+            // 止めていなければ `fireEvent` は true（＝リンクのとおりトップへ行く）
+            expect(fireEvent.click(back), "トップへの移動まで止めている").toBe(true);
         });
         expect(mockBack, "戻り先が無いのに back() を呼んでいる").not.toHaveBeenCalled();
-        expect(mockPush).toHaveBeenCalledWith("/");
     });
 
     // **境界そのものを挟む。** length=3 だけだと `<= 1` を `<= 2` に
@@ -59,7 +61,7 @@ describe("ユーザー検索の戻るボタン", () => {
     it("サイト内で1回でも進んでいれば戻る（境界）", () => {
         withHistoryLength(2, () => {
             render(<SearchPage />);
-            fireEvent.click(screen.getByLabelText("戻る"));
+            fireEvent.click(screen.getByRole("link", { name: "戻る" }));
         });
         expect(mockBack, "1回遷移してきたのにトップへ飛ばしている").toHaveBeenCalledTimes(1);
         expect(mockPush).not.toHaveBeenCalled();
@@ -68,7 +70,7 @@ describe("ユーザー検索の戻るボタン", () => {
     it("サイト内から来ていれば、これまでどおり戻る", () => {
         withHistoryLength(3, () => {
             render(<SearchPage />);
-            fireEvent.click(screen.getByLabelText("戻る"));
+            fireEvent.click(screen.getByRole("link", { name: "戻る" }));
         });
         expect(mockBack).toHaveBeenCalledTimes(1);
         expect(mockPush, "前の画面に戻れるのにトップへ飛ばしている").not.toHaveBeenCalled();

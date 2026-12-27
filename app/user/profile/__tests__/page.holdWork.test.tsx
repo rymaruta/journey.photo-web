@@ -19,7 +19,7 @@ const mockUserFetch = vi.fn();
 const mockReplace = vi.fn();
 const authState = vi.hoisted(() => ({ current: { isAuthenticated: true, loading: false } }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: mockReplace }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: mockReplace }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => authState.current }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
@@ -37,8 +37,8 @@ const ProfilePage = (await import("../page")).default;
 
 const STORED = { userId: "u1", username: "tabibito", displayName: "旅人", bio: "こんにちは" };
 const toasts = () => mockShowToast.mock.calls.map((c) => String(c[0]));
-/** 種別まで見る（`/user/edit` の `typed()` と同じ形） */
-const typed = () => mockShowToast.mock.calls.map((c) => `${String(c[1] ?? "")}:${String(c[0])}`);
+/** 「保存する」のすぐ下に出しておく、保存できない知らせ */
+const told = () => screen.queryByRole("alert")?.textContent ?? "";
 
 beforeEach(() => {
     authState.current = { isAuthenticated: true, loading: false };
@@ -63,15 +63,9 @@ describe("プロフィール編集: ログインが切れたときに打ちか�
         authState.current = { isAuthenticated: false, loading: false };
         rerender(<ProfilePage />);
 
-        await waitFor(() => expect(toasts().some((t) => t.includes("保存できません"))).toBe(true));
-        // **文言と種別まで見る。** `保存できません` の部分一致だけだと、
-        // 「ログインが切れました」と「別のタブでログインし直してから」
-        // ——**唯一の対処法**——を落としても、緑（success）で出しても通る
-        // （`/user/edit` は `error:` の接頭辞まで見ている）
-        expect(typed().some((t) => t.startsWith("error:")), "知らせを緑で出している").toBe(true);
-        const told = toasts().find((t) => t.includes("保存できません")) ?? "";
-        expect(told, "何が起きたか言っていない").toContain("ログインが切れました");
-        expect(told, "唯一の対処法が落ちている").toContain("別のタブで");
+        await waitFor(() => expect(told()).toContain("まだ保存できません"));
+        expect(told(), "何が起きたか言っていない").toContain("ログインが切れました");
+        expect(told(), "唯一の対処法が落ちている").toContain("別のタブで");
         expect(mockReplace, "打ちかけごと画面を作り直している").not.toHaveBeenCalled();
         // 打った文字は残っている
         expect(screen.getByDisplayValue("こんにちは！")).toBeInTheDocument();
@@ -79,15 +73,16 @@ describe("プロフィール編集: ログインが切れたときに打ちか�
 
     // **打ちかけが無ければ今までどおり。** 留めすぎると、ログインが切れた
     // 人が使えない画面に残り続ける
-    it("打ちかけが無ければ、今までどおり送り返す", async () => {
+    it("打ちかけが無ければ、ログインの案内に替わる", async () => {
         render(<ProfilePage />);
         await screen.findByDisplayValue("こんにちは");
 
         authState.current = { isAuthenticated: false, loading: false };
         render(<ProfilePage />);
 
-        await waitFor(() => expect(mockReplace).toHaveBeenCalled());
-        expect(String(mockReplace.mock.calls[0][0])).toContain("/login");
+        const link = await screen.findByRole("link", { name: "ログインする" });
+        expect(link.getAttribute("href")).toContain(`next=${encodeURIComponent("/user/profile")}`);
+        expect(mockReplace, "黙ってログインの頁へ送っている").not.toHaveBeenCalled();
     });
 
     // **保存が済んだら、留めるのをやめる。**
@@ -152,9 +147,8 @@ describe("プロフィール編集: ログインが切れたときに打ちか�
         authState.current = { isAuthenticated: false, loading: false };
         rerender(<ProfilePage />);
 
-        await waitFor(() => expect(mockReplace, `${field}: 空白だけで留まり続けている`).toHaveBeenCalled());
-        expect(toasts().some((t) => t.includes("保存できません")),
-            "保存できたのに「保存できません」と言っている").toBe(false);
+        await waitFor(() => expect(screen.queryByTestId("sign-in-to-see"), `${field}: 空白だけで留まり続けている`).not.toBeNull());
+        expect(told(), "保存できたのに「保存できません」と言っている").toBe("");
     });
 
     // 判定中（`loading`）を「未ログイン」と混ぜない
@@ -162,6 +156,7 @@ describe("プロフィール編集: ログインが切れたときに打ちか�
         authState.current = { isAuthenticated: false, loading: true };
         render(<ProfilePage />);
         await waitFor(() => expect(mockUserFetch).not.toHaveBeenCalled());
+        expect(screen.queryByTestId("sign-in-to-see"), "判定が終わる前に案内を出している").toBeNull();
         expect(mockReplace, "判定が終わる前に送り返している").not.toHaveBeenCalled();
     });
 
@@ -171,17 +166,15 @@ describe("プロフィール編集: ログインが切れたときに打ちか�
 
         authState.current = { isAuthenticated: false, loading: false };
         rerender(<ProfilePage />);
-        await waitFor(() => expect(toasts().filter((t) => t.includes("保存できません"))).toHaveLength(1));
+        await waitFor(() => expect(told()).toContain("ログインが切れました"));
 
         authState.current = { isAuthenticated: true, loading: false };
         rerender(<ProfilePage />);
+        await waitFor(() => expect(told(), "ログインし直したのに出したまま").toBe(""));
         authState.current = { isAuthenticated: false, loading: false };
         rerender(<ProfilePage />);
 
-        await waitFor(() => expect(
-            toasts().filter((t) => t.includes("保存できません")),
-            "二度目が無言になっている",
-        ).toHaveLength(2));
+        await waitFor(() => expect(told(), "二度目が無言になっている").toContain("ログインが切れました"));
     });
 });
 
@@ -192,7 +185,7 @@ describe("プロフィール編集: ログインし直したときに打ちか�
     const relogin = async (rerender: (ui: React.ReactElement) => void) => {
         authState.current = { isAuthenticated: false, loading: false };
         rerender(<ProfilePage />);
-        await waitFor(() => expect(toasts().some((t) => t.includes("保存できません"))).toBe(true));
+        await waitFor(() => expect(told()).toContain("まだ保存できません"));
         authState.current = { isAuthenticated: true, loading: false };
         rerender(<ProfilePage />);
         await waitFor(() => expect(reads()).toBe(2));

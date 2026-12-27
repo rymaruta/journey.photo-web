@@ -64,11 +64,14 @@ describe("利用者検索の結果の読み上げ", () => {
     it("0件のときは「もう一度」を出さない", () => {
         search("たろう");
         expect(screen.queryByRole("button", { name: "もう一度読み込む" })).toBeNull();
+        // 次の一手は、欄へ戻って打ち直すこと
+        fireEvent.click(screen.getByRole("button", { name: "別の名前で探す" }));
+        expect(screen.getByRole("searchbox")).toHaveFocus();
     });
 
-    it("案内の文は「\\n」で改行する（whitespace-pre-line）", () => {
+    it("案内の文はスマホだけ途中で改行する（PC は1行）", () => {
         render(<UserSearchPage />);
         const hint = screen.getByText(/名前か @ユーザー名 で探せます。/);
-        expect(hint.className).toContain("whitespace-pre-line");
+        expect(hint.querySelector("br")?.className).toBe("lg:hidden");
     });
 });

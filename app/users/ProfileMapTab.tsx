@@ -17,7 +17,11 @@ const PhotoMap = dynamic(() => import("../components/PhotoMap"), { ssr: false })
  * 以前の Web は「訪れた場所」のチップ（多い順に 3 つ）だった——iOS はチップを外し、この札で地図に出す。
  * 座標のある写真が 1 枚も無ければ空の案内（地図の枠を出さない）
  */
-export default function ProfileMapTab({ photos, locale }: { photos: readonly Photo[]; locale: "ja" | "en" }) {
+export default function ProfileMapTab({ photos, locale, onShowPosts }: {
+    photos: readonly Photo[]; locale: "ja" | "en";
+    /** 0件のとき、投稿のタブへ戻す */
+    onShowPosts: () => void;
+}) {
     const pins = useMemo(() => photosWithCoords(photos), [photos]);
     const [sheet, setSheet] = useState<MapSelection | null>(null);
     const onSelect = useCallback((s: MapSelection | null) => setSheet(s), []);
@@ -28,6 +32,8 @@ export default function ProfileMapTab({ photos, locale }: { photos: readonly Pho
                 icon={MapIcon}
                 title={locale === "en" ? "No photos with a location yet" : "撮影地の分かる写真は\nまだありません"}
                 message={locale === "en" ? "Pins will appear here once photos with a location are public." : "撮影地の入った写真が公開されると、ここの地図にピンが立ちます。"}
+                action={{ label: locale === "en" ? "See posts" : "投稿を見る", onClick: onShowPosts }}
+                lineAction
                 testId="profile-map-empty"
             />
         );

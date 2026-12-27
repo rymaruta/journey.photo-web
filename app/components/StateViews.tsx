@@ -218,14 +218,15 @@ const Lines = ({ a, b, className = "" }: { a: string; b: string; className?: str
     <div className={`flex flex-col gap-2 ${className}`}><Bar w={a} /><Bar w={b} h={12} /></div>
 );
 
-/** 絵と2行の並び。人は丸い 44、場所は 56 の角丸 */
-function RowBones({ picture }: { picture: "person" | "place" }) {
+/** 絵と2行の並び。人は丸い 44、場所は 56 の角丸。`pill` は行の右のフォローのボタン */
+function RowBones({ picture, pill = false }: { picture: "person" | "place"; pill?: boolean }) {
     return (
         <div className="flex flex-col divide-y divide-line">
             {[0, 1, 2].map((i) => (
-                <div key={i} className="flex items-center gap-3 py-2" style={{ minHeight: 56 }}>
+                <div key={i} className="flex items-center gap-3 py-2" style={{ minHeight: pill ? 64 : 56 }}>
                     <div className={`${BONE} flex-shrink-0 ${picture === "person" ? "w-[44px] h-[44px] rounded-full" : "w-[56px] h-[56px] rounded-lg"}`} />
                     <Lines a="60%" b="36%" className="flex-1" />
+                    {pill && <div className={`${BONE} h-[36px] w-[108px] flex-shrink-0 rounded-full`} />}
                 </div>
             ))}
         </div>
@@ -265,6 +266,8 @@ function Bones({ kind }: { kind: LoadingKind }) {
             );
         case "people":
             return <RowBones picture="person" />;
+        case "users":
+            return <RowBones picture="person" pill />;
         case "places":
             return <RowBones picture="place" />;
         case "wants":
@@ -307,6 +310,46 @@ function Bones({ kind }: { kind: LoadingKind }) {
                     </div>
                 </div>
             );
+        case "book":
+            // 旅の一冊: 表紙 → 題 → 日付 → 数3つ
+            return (
+                <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+                    <div className={`${BONE} aspect-[4/3] rounded-xl`} />
+                    <div className="pt-5 lg:pt-0">
+                        <Bar w="70%" h={28} />
+                        <div className="mt-3"><Bar w="44%" /></div>
+                        <div className="mt-5 flex gap-2">
+                            {[0, 1, 2].map((i) => <div key={i} className={`${BONE} h-[44px] flex-1 rounded-sm`} />)}
+                        </div>
+                    </div>
+                </div>
+            );
+        case "form":
+            // プロフィールの編集: 顔 → 欄（高さ 48）が2つと、文の欄
+            return (
+                <div className="flex flex-col gap-4">
+                    <div className="flex items-center gap-4"><div className={`${BONE} h-24 w-24 rounded-full`} /><Bar w="120px" /></div>
+                    {[["64px", 48], ["80px", 48], ["64px", 112]].map(([w, h], i) => (
+                        <div key={i} className="flex flex-col gap-2"><Bar w={String(w)} /><div className={`${BONE} rounded-field`} style={{ height: Number(h) }} /></div>
+                    ))}
+                </div>
+            );
+        case "drafts":
+            // 下書き: 正方形と2行
+            return (
+                <div className="grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+                    {[0, 1, 2, 3].map((i) => (
+                        <div key={i} className={i > 1 ? "hidden lg:block" : ""}><div className={`${BONE} aspect-square rounded-xl`} /><Lines a="70%" b="45%" className="mt-2.5" /></div>
+                    ))}
+                </div>
+            );
+        case "stories":
+            // アーカイブ、ハイライト: 縦長 9:16 の升目
+            return (
+                <div className="grid grid-cols-3 gap-x-2 gap-y-4 lg:grid-cols-5 lg:gap-x-4 lg:gap-y-6">
+                    {Array.from({ length: 6 }, (_, i) => <div key={i} className={`${BONE} aspect-[9/16] rounded-md ${i === 5 ? "lg:hidden" : ""}`} />)}
+                </div>
+            );
         case "rows":
             return (
                 <div className="flex flex-col divide-y divide-line">
@@ -320,17 +363,18 @@ function Bones({ kind }: { kind: LoadingKind }) {
 
 /**
  * 骨組みの形。**これから出る中身と同じ形を選ぶ**（読み終わったときに中身がずれない）。
- *   grid 3列の正方形（人の頁の投稿）／ photos 大きい1枚と2列（下書き）／ columns 写真と下の3行の並び（保存した写真、いいねした写真）
- *   people 丸い絵と2行 ／ places 56 の角丸の絵と2行 ／ rows 絵の無い行（設定など）
- *   photo 写真1枚の頁 ／ wants 行きたい場所の頁。フォロー中の流れは `home/FeedSkeleton`
+ *   grid 3列の正方形（人の頁の投稿）／ photos 大きい1枚と2列 ／ columns 写真と下の3行の並び（保存した写真、いいねした写真）
+ *   people 丸い絵と2行 ／ users people の右にフォローのボタン ／ places 56 の角丸の絵と2行 ／ rows 絵の無い行（設定など）
+ *   photo 写真1枚の頁 ／ wants 行きたい場所の頁 ／ book 旅の一冊 ／ form 編集の欄 ／ drafts 下書き ／ stories 縦長の升目
+ *   フォロー中の流れは `home/FeedSkeleton`
  */
-export type LoadingKind = "grid" | "photos" | "people" | "places" | "rows" | "photo" | "wants" | "columns";
+export type LoadingKind = "grid" | "photos" | "columns" | "people" | "users" | "places" | "rows" | "photo" | "wants" | "book" | "form" | "drafts" | "stories";
 
 /**
  * 読み込み中。読み上げは「読み込み中」1つ（骨組みの一つずつを読ませない）。
  * **光は流さない**（`animate-pulse` も付けない）——「視差効果を減らす」の人に止める手間を掛けない
  */
-export function LoadingState({ kind = "grid", bones, locale = "ja", className = "", testId = "state-loading", delayMs = LOADING_REVEAL_MS }: {
+export function LoadingState({ kind = "grid", bones, locale = "ja", className = "", testId = "state-loading", delayMs = LOADING_REVEAL_MS, still = false }: {
     kind?: LoadingKind;
     /** その画面だけの骨組み（お知らせ、設定など）。渡すと `kind` は使わない */
     bones?: React.ReactNode;
@@ -338,6 +382,8 @@ export function LoadingState({ kind = "grid", bones, locale = "ja", className = 
     className?: string;
     testId?: string;
     delayMs?: number;
+    /** 読み込み中ではなく、読めなかった間の控え（「読み込み中」と読み上げない） */
+    still?: boolean;
 }) {
     const [revealed, setRevealed] = useState(delayMs <= 0);
     useEffect(() => {
@@ -346,8 +392,8 @@ export function LoadingState({ kind = "grid", bones, locale = "ja", className = 
         return () => window.clearTimeout(t);
     }, [delayMs]);
     return (
-        <div role="status" className={`w-full ${className}`} data-testid={testId} data-revealed={revealed ? "true" : "false"}>
-            <span className="sr-only">{locale === "en" ? "Loading" : "読み込み中"}</span>
+        <div role={still ? undefined : "status"} className={`w-full ${className}`} data-testid={testId} data-revealed={revealed ? "true" : "false"}>
+            {!still && <span className="sr-only">{locale === "en" ? "Loading" : "読み込み中"}</span>}
             {revealed && <div aria-hidden="true" data-testid={`${testId}-bones`}>{bones ?? <Bones kind={kind} />}</div>}
         </div>
     );

@@ -16,18 +16,19 @@ const SONGS = [
     { title: "Lemon", artist: "米津玄師", previewUrl: "https://audio-ssl.itunes.apple.com/b.m4a" },
 ];
 
-/** 2026-10-31 束 1 U8: 人のページのマイ BGM は札の行 64（iOS の札の行の形・比較の板 ProfileCompare の 8） */
+/** 2026-12-26（板 People_profile の 5）: 塗りをやめた低い札。前・再生・次は 44 の印 */
 describe("MusicCard の札の行（row）", () => {
-    it("64 の行に 眉（何曲目）・題 15・歌い手 12・再生 44。見出しの段や点の送りは出さない", () => {
+    it("眉（何曲目）・曲名・歌い手と、44 の印が3つ。再生は線の丸（真鍮の塗りにしない）", () => {
         render(<MusicCard queueKey="bgm:u1" songs={SONGS} label="マイBGM" locale="ja" row />);
-        const r = screen.getByTestId("music-row");
-        expect(r.className).toContain("min-h-[64px]");
-        expect(r.textContent).toContain("マイBGM 1/2");
-        expect(screen.getByText("LADY").style.fontSize).toBe("15px");
-        expect(screen.getByText("米津玄師").style.fontSize).toBe("12px");
-        const btn = screen.getByRole("button", { name: "再生" });
-        expect(btn.className).toContain("w-11");
-        expect(btn.className).toContain("bg-accent-fill");
+        const r = screen.getByRole("group", { name: "マイBGM" });
+        expect(r).toBe(screen.getByTestId("music-row"));
+        expect(r.textContent).toContain("マイBGM1/2");
+        expect(r.textContent).toContain("LADY");
+        expect(r.textContent).toContain("米津玄師");
+        for (const name of ["前の曲", "再生する", "次の曲"]) expect(screen.getByRole("button", { name }).className).toContain("h-11 w-11");
+        const btn = screen.getByRole("button", { name: "再生する" });
+        expect(btn.className).toContain("ring-line-strong");
+        expect(btn.className).not.toContain("bg-accent-fill");
         fireEvent.click(btn);
         expect(play).toHaveBeenCalled();
     });

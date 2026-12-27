@@ -23,7 +23,7 @@ describe("札", () => {
         ]), NOW, "ja");
         expect(cards.map((x) => x.key)).toEqual(["near-mid", "near-high", "far-high"]);
         expect(cards.map((x) => x.isBest)).toEqual([false, true, false]);
-        expect(cards[0]).toMatchObject({ when: "明日、日の入り 17:21", weather: "くもり時々晴れ", kind: "夕焼け 五分五分", tone: "evening" });
+        expect(cards[0]).toMatchObject({ when: "明日、日の入り 17:21", weather: "くもり時々晴れ", kind: "夕焼け 五分五分", moment: "evening" });
         expect(cards[1].kind).toBe("朝焼け 見えそう");
     });
 
@@ -31,7 +31,7 @@ describe("札", () => {
         const cards = lightCards(fc([
             place("low", [d("2026-10-12", { sunrise: c("2026-10-11T20:42:00Z", "05:42"), morning: { weather: "rain", chance: "low" } })]),
         ]), NOW, "ja");
-        expect(cards[0]).toMatchObject({ isBest: false, kind: "難しそう", tone: "low", weather: "雨" });
+        expect(cards[0]).toMatchObject({ isBest: false, kind: "難しそう", chance: "low", weather: "雨" });
     });
 
     it("今日のもう過ぎた時間帯は選ばない（朝焼けを昼に勧めない）", () => {
@@ -50,7 +50,7 @@ describe("札", () => {
             place("fc", [d("2026-10-15", { sunrise: c("2026-10-14T20:45:00Z", "05:45"), morning: { weather: "clear", chance: "mid" } })]),
         ]), NOW, "en");
         expect(cards.map((x) => x.key)).toEqual(["fc", "nofc"]);
-        expect(cards[1]).toMatchObject({ weather: "No forecast", kind: "Sun times only", tone: "none", when: "Tomorrow, Sunrise 5:42" });
+        expect(cards[1]).toMatchObject({ weather: "No forecast", kind: "Sun times only", moment: null, when: "Tomorrow, Sunrise 5:42" });
     });
 
     it("日本語の画面: 予報の無い場所は「おすすめの時間だけ」・時刻の無い週は「今週のおすすめの時間はありません」（2026-12-21 owner）", () => {
@@ -69,8 +69,8 @@ describe("札", () => {
         ]), NOW, "ja");
         expect(lines[0].title).toBe("明日");
         expect(lines[0].items).toEqual([
-            { event: "日の出 5:42", outlook: "朝焼け 見えそう、晴れ", chance: "high" },
-            { event: "日の入り 17:21", outlook: "夕焼け 予報なし", chance: null },
+            { moment: "morning", event: "日の出 5:42", clock: "5:42", word: "朝焼け", outlook: "見えそう", weather: "晴れ", chance: "high" },
+            { moment: "evening", event: "日の入り 17:21", clock: "17:21", word: "夕焼け", outlook: "予報なし", weather: "", chance: null },
         ]);
         expect(lines[1].title).toBe("10月15日（木）");
     });

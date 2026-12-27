@@ -84,13 +84,13 @@ describe("人のページの旅の記録", () => {
         const spoken = block.querySelector(".sr-only")!;
         expect(spoken.textContent).toContain("公開写真から");
         expect(spoken.textContent).not.toContain("撮影地マップを開く");
-        const visible = [...spoken.parentElement!.children].filter((c) => c !== spoken);
-        expect(visible.length).toBeGreaterThan(0);
-        for (const c of visible) expect(c.getAttribute("aria-hidden")).toBe("true");
+        for (const id of ["travel-distance", "travel-countries"]) {
+            expect(screen.getByTestId(id).closest('[aria-hidden="true"]'), `${id} をもう一度読む`).not.toBeNull();
+        }
         // 線は畳んで始める（束 1 U5）。開いてから数える
         fireEvent.click(screen.getByTestId("travel-route-toggle"));
         // フォロワー限定（アメリカ）は国に入らない
-        expect(screen.getByTestId("travel-countries").textContent).toBe("2国と地域フランス/スペイン");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("2国と地域フランススペイン");
         // パリ → バルセロナの1区間（ニューヨークへの線は無い）
         expect(screen.getByTestId("travel-route").querySelectorAll("[data-seg]")).toHaveLength(1);
     });
@@ -116,9 +116,11 @@ describe("旅の一冊", () => {
         expect(card.textContent).toContain("2日間2枚");
         expect(card.querySelector(".font-serif")!.textContent, "題は明朝 18").toBe("東京の旅");
         expect(line.querySelector("h2")!.textContent).toBe("旅");
-        fireEvent.click(within(line).getByTestId("profile-trips-all"));
+        const all = within(line).getByTestId("profile-trips-all");
+        expect(all.textContent).toMatch(/^すべての旅\s?2冊$/);
+        fireEvent.click(all);
         expect(screen.queryByRole("tab", { name: "旅" }), "人のページに旅の札は並べない").toBeNull();
-        const panel = screen.getByRole("region", { name: /^すべての旅\s?2冊$/ });
+        const panel = screen.getByRole("region", { name: "すべての旅" });
         const shelf = within(panel).getByTestId("trip-shelf");
         // 新しい一冊が大きな表紙の札、2冊目からは行
         expect(within(shelf).getByTestId("trip-shelf-cover").textContent).toContain("東京の旅");
@@ -126,7 +128,7 @@ describe("旅の一冊", () => {
         expect(rows).toHaveLength(1);
         // 題は短い形（「パリ, フランス」→「パリ」）・数字の1行
         expect(rows[0].textContent).toContain("パリの旅");
-        expect(rows[0].textContent).toContain("2024.10.11 — 10.122日間2枚");
+        expect(rows[0].textContent).toContain("2024.10.11〜10.122日間2枚");
         expect(rows[0].getAttribute("href")).toBe(`/users/trip?id=${OWNER}&p=paris`);
     });
 
@@ -140,10 +142,11 @@ describe("旅の一冊", () => {
 });
 
 describe("写真の格子", () => {
-    it("スマホでは端から端まで（外枠の左右を打ち消す）・PC は今まで", async () => {
+    it("3列の正方形・すき間 4px。スマホも左右の余白を残す（端から端までは敷かない）", async () => {
         await show(null);
-        const grid = screen.getByTestId("profile-grid");
-        expect(grid.className).toContain("-mx-4");
-        expect(grid.className).toContain("sm:mx-0");
+        const grid = screen.getAllByTestId("profile-grid")[0];
+        expect(grid.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid-cols-3", "gap-1"]));
+        expect(grid.className).not.toContain("-mx-");
+        expect(grid.querySelector(".aspect-square")).not.toBeNull();
     });
 });

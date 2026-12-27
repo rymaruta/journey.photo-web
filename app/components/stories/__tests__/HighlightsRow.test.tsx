@@ -125,7 +125,7 @@ describe("ハイライトの輪", () => {
         view({ isOwner: true, isAuthenticated: true, ownUserId: OWNER });
         const add = await screen.findByRole("link", { name: "ハイライトを作る" });
         expect(add.getAttribute("href")).toBe("/user/highlights");
-        const edit = await screen.findByRole("link", { name: "ハイライト「北海道」を編集" });
+        const edit = await screen.findByRole("link", { name: "ハイライト「北海道」を編集する" });
         expect(edit.getAttribute("href")).toBe(`/user/highlights?id=${H1}`);
     });
 

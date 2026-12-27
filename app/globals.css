@@ -29,7 +29,6 @@
   --color-surface-8: #2c2c2e;    /* つながったセグメントの選んだ側 */
   --color-line: rgb(255 255 255 / 0.08);  /* 区切り線（v2 hairline・白8%）。札の縁・行の間・チップの縁。部品の縁が要る所は line-strong か outline */
   --color-line-strong: rgb(255 255 255 / 0.14); /* 線のボタン・入力欄の縁（v2 line・白14%） */
-  --color-glass-line: rgb(255 255 255 / 0.10); /* 写真の上のガラスの縁（iOS `jpGlass` の白10%・束 0b C12）。黒地の線（line）とは別の役 */
   --color-outline: #666666;      /* 3:1 が要る部品の縁（黒の上で 3.66） */
   --color-primary: #f0f0f0;      /* 白の塗り（白 94%・v1 は 92% の #ebebeb）。上の字は ink */
   --color-ink: #07090a;          /* 白・真鍮の塗りに載せる文字（墨） */
@@ -312,21 +311,6 @@
 @media (min-width: 768px) {
   :root {
     --header-h: calc(72px + env(safe-area-inset-top, 0px));
-  }
-}
-
-/* **スマホではサイトの見出しを出さない頁**（2026-10-31 束 1 P1・U1）。写真の詳細と人のページは、iOS と同じく
-   写真（カバー）を画面の上端から敷き、戻る・「…」を写真の上のガラスの丸に置く。頁の側が
-   `data-chromeless-phone` を持つときだけ、1024px 未満で見出し（`layout.tsx` の `data-site-header`）を外す。
-   下の札（`BottomNav`）は残すので、どの頁へも行ける。見出しの高さの変数も 0（貼る面・送る先の余白が見出しのぶん空かない）。
-   境目は下のタブを出す・出さない（`lg`）と同じ rem で書く（px だと、標準の字を小さくした人で上の帯と下のタブが両方消える）。
-   PC（1024px 以上）は今までどおり見出しを出す（PC の幅の決まり W8） */
-@media not all and (min-width: 64rem) {
-  body:has([data-chromeless-phone]) [data-site-header] {
-    display: none;
-  }
-  :root:has([data-chromeless-phone]) {
-    --header-h: 0px;
   }
 }
 

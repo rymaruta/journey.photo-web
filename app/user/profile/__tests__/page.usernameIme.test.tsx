@@ -17,7 +17,7 @@ const mockUserFetch = vi.fn();
 // ブロック一覧は境界として外す（`GET /user/blocks` を勝手に呼ぶので、
 // この画面の「何を送ったか」の数え上げに混ざる）。中身は
 vi.mock("next/navigation", () => ({
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("../../../auth/context", () => ({
     useAuth: () => ({ isAuthenticated: true, loading: false }),
@@ -149,13 +149,13 @@ describe("曲検索: 空の語", () => {
             fireEvent.keyDown(box, { key: "Enter", keyCode: 13, isComposing: false });
             await waitFor(() => expect(screen.getByText("なにか")).toBeInTheDocument());
 
-            await userEvent.click(screen.getByRole("button", { name: /なにかを試聴/ }));
-            await screen.findByRole("button", { name: /なにかを停止/ });
+            await userEvent.click(screen.getByRole("button", { name: "「なにか」を試聴する" }));
+            await screen.findByRole("button", { name: "「なにか」の試聴を止める" });
 
             fireEvent.change(box, { target: { value: "" } });
             fireEvent.keyDown(box, { key: "Enter", keyCode: 13, isComposing: false });
 
-            expect(screen.queryByRole("button", { name: /なにかを停止/ }), "試聴が止まっている")
+            expect(screen.queryByRole("button", { name: "「なにか」の試聴を止める" }), "試聴が止まっている")
                 .toBeInTheDocument();
         } finally { play.mockRestore(); pause.mockRestore(); }
     });

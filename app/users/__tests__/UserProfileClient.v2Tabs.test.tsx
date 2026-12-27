@@ -63,7 +63,7 @@ describe("iOS profile header parity", () => {
         asOwner();
         const { container } = render(<UserProfileClient userId={OWNER} />);
         const edit = await screen.findByRole("link", { name: "プロフィールを編集" });
-        expect(edit.textContent).toBe("編集");
+        expect(edit.textContent).toBe("プロフィールを編集");
         await waitFor(() => expect(container.querySelector("[data-avatar-frame]")?.innerHTML).toContain("72px"));
     });
 });
@@ -74,10 +74,10 @@ describe("下線の札（v2）", () => {
         render(<UserProfileClient userId={OWNER} />);
         await screen.findByRole("link", { name: "プロフィールを編集" });
         const tablist = screen.getByRole("tablist");
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["投稿", "旅の記録", "行きたい場所", "保存"]);
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["投稿", "旅", "行きたい場所", "保存"]);
         const want = screen.getByRole("tab", { name: "行きたい場所" });
         expect(tablist.contains(want)).toBe(true);
-        expect(want.style.height).toBe("44px");
+        expect(want.className).toContain("min-h-[44px]");
         fireEvent.click(want);
         expect(want.getAttribute("aria-selected")).toBe("true");
         expect(screen.getByTestId("profile-wishlist-panel").getAttribute("aria-labelledby")).toBe(want.id);
@@ -124,7 +124,7 @@ describe("下線の札（v2）", () => {
         expect(map.className).toContain(TAB_OFF);
         expect(map.className).not.toContain("text-accent");
         expect(map.className).not.toContain("shadow-[");
-        expect(posts.style.height).toBe("44px");
+        expect(posts.className).toContain("min-h-[44px]");
     });
 });
 
@@ -175,21 +175,5 @@ describe("1件見て戻ったときの札", () => {
         goBack();
         render(<UserProfileClient userId="77777777-7777-4777-8777-777777777777" />);
         expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true");
-    });
-});
-
-describe("写真の格子（v2）", () => {
-    // 2026-10-31 束 1 W3: PC の幅の決まり（1024 以上 4 列・1440 以上 5 列）。字・隙間・4:5 は電話と同じ
-    it("3列・すき間 2px・縦長 4:5、PC は 4 列（1024〜）・5 列（1440〜）", async () => {
-        render(<UserProfileClient userId={OWNER} />);
-        const panel = document.getElementById("profile-panel-posts")!;
-        await screen.findByRole("heading", { level: 1 });
-        const grid = panel.querySelector(".grid") as HTMLElement;
-        expect(grid.className).toContain("grid-cols-3");
-        expect(grid.className).toContain("gap-[2px]");
-        expect(grid.className).toContain("lg:grid-cols-4");
-        expect(grid.className).toContain("min-[1440px]:grid-cols-5");
-        const tile = grid.firstElementChild as HTMLElement;
-        expect(tile.style.paddingTop, "4:5 になっていない").toBe("125%");
     });
 });

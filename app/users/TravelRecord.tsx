@@ -3,17 +3,18 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { arcControls, countriesLine, routeShape, TRAVEL_WORDS, type LatLng } from "../../lib/utils/travelRoute";
+import { arcControls, countriesText, countryParts, routeShape, TRAVEL_WORDS, type LatLng } from "../../lib/utils/travelRoute";
 import { STAT_FIGURE_LARGE_PX } from "../components/statCellStyle";
+import { MoreLink } from "../components/SectionHead";
+import SpacedParts from "../components/SpacedParts";
 
 /**
- * マイページの「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。
+ * 人の頁とマイページの「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。
  *
  * - 真鍮の眉ラベル「旅の記録」と、右へ消えていく真鍮の細線。右端に一番古い写真の年
  * - **数字が主**: 距離は SF の等幅数字（数の段と同じ semibold）に小さな灰の km、国と地域は右
  * - **言葉はアプリと同じ**（2026-12-02 札 journey.photo-ios#806・`TRAVEL_WORDS`）: 「旅した距離」の下に「撮影地を直線で結んだ合計」、
  *   国は「国と地域」。「実際に歩いた、乗った距離ではありません」は読み上げと、触れたときの説明（`title`）で言う
- *   （アプリは数字を押すと出る説明。Web の数字の塊は撮影地マップへのリンクなので、押して説明を出す形は取らない）
  * - **写真をつないだ線**（`lib/utils/travelRoute.ts`）: 距離と同じ写真・同じ順に撮影地を結んだ形を、
  *   ごく薄い経度・緯度の格子の上に。古い区間ほど薄い真鍮、一番新しい点だけ明るい真鍮
  * - 画面に出たとき**一度だけ**古い順に線を引く。`prefers-reduced-motion` の人には動かさない
@@ -24,7 +25,8 @@ import { STAT_FIGURE_LARGE_PX } from "../components/statCellStyle";
  * **人のページにも出す**（2026-10-21・iOS の `TravelRecordSection(isMine: false)`）。数はその人の
  * 公開写真だけから作る（呼ぶ側の `profileTripPhotos`）。**押して撮影地マップへ行けるのは本人だけ**
  * ——地図は全員の写真なので、人のページで押せると「この人の旅の続き」に見えて別のものへ連れて行く。
- * `href` を渡さなければ、押せない塊（`role="group"`）で描く。
+ * マイページは数を2つ横に並べ、下の行に「移動の線を見る」と「撮影地マップで見る」を置く（板 Mypage_own・2026-12-26。
+ * 以前は数字の塊がリンクで、押せるように見えなかった）
  */
 
 /** 線の高さ（iOS と同じ 100。上下 26 は弧のふくらみの分） */
@@ -183,7 +185,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
     /** 撮影地（距離と同じ写真・同じ順） */
     coordinates: LatLng[];
     firstYear: number | null;
-    /** 押した先（本人のページだけ）。無ければ押せない */
+    /** 撮影地マップの行き先（本人のページだけ）。あれば自分の頁の形で描く */
     href?: string;
     /** 本人の記録か。人の記録は「公開写真の」と読み上げる */
     isMine?: boolean;
@@ -202,7 +204,6 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
         countries.length > 0
             ? (isJa ? `訪れた国と地域 ${countries.length}、${countries.join("、")}` : `Countries and regions visited, ${countries.length}: ${countries.join(", ")}`)
             : null,
-        href ? (isJa ? "撮影地マップを開く" : "Open the photo map") : null,
     ].filter(Boolean).join(isJa ? "。" : ". ");
 
     // 束 1 U5（iOS の `TravelRecordSection.routeStartsFolded`）: **線の絵は畳んで始める**。眉の右の「線を見る ⌄」で開く。
@@ -210,34 +211,66 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
     const [routeOpen, setRouteOpen] = useState(false);
     const hasRoute = km !== null && coordinates.length >= 2;
 
-    // 眉ラベル（`eyebrow`）。右へ消える真鍮の線（55% → 0）の後ろに「◯年から」と開け閉めを置くので、線は手で置く
-    const eyebrow = (
-        <span className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="flex-shrink-0 eyebrow text-accent">{isJa ? "旅の記録" : "TRAVEL LOG"}</span>
-            <span aria-hidden="true" className="flex-1 h-px"
-                  style={{ background: "linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 55%, transparent), transparent)" }} />
-            {firstYear !== null && (
-                <span aria-hidden="true" className="flex-shrink-0 text-text-3 tabular-nums" style={{ fontSize: "12px", fontWeight: 500 }}>
-                    {isJa ? `${firstYear} 年から` : `Since ${firstYear}`}
-                </span>
-            )}
-            {hasRoute && (
-                // 開け閉め（見た目は「すべて見る ›」と同じ・13・text-2・当たり 44）。真鍮にしない（合図ではなく操作）
-                <button
-                    type="button"
-                    onClick={() => setRouteOpen((v) => !v)}
-                    aria-expanded={routeOpen}
-                    aria-controls="travel-route-box"
-                    data-testid="travel-route-toggle"
-                    className="flex-shrink-0 inline-flex items-center justify-end gap-1 text-text-2 hover:text-white transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
-                    style={{ minHeight: "44px", minWidth: "44px", fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}
-                >
-                    {routeOpen ? (isJa ? "畳む" : "Hide") : (isJa ? "線を見る" : "Show route")}
-                    <ChevronDownIcon aria-hidden="true" className={routeOpen ? "rotate-180" : ""} style={{ width: 12, height: 12, strokeWidth: 2 }} />
-                </button>
-            )}
-        </span>
+    // 開け閉め（13・text-2・当たり 44）。真鍮にしない（合図ではなく操作）
+    const toggle = hasRoute && (
+        <button
+            type="button"
+            onClick={() => setRouteOpen((v) => !v)}
+            aria-expanded={routeOpen}
+            aria-controls="travel-route-box"
+            data-testid="travel-route-toggle"
+            className="flex-shrink-0 inline-flex items-center gap-1 min-h-[44px] min-w-[44px] text-sm text-text-2 hover:text-white transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+            style={{ touchAction: "manipulation" }}
+        >
+            {routeOpen ? (isJa ? "畳む" : "Hide") : href ? (isJa ? "移動の線を見る" : "Show route") : (isJa ? "線を見る" : "Show route")}
+            <ChevronDownIcon aria-hidden="true" className={`h-4 w-4 ${routeOpen ? "rotate-180" : ""}`} />
+        </button>
     );
+    const heading = (
+        <div className="flex items-center gap-3">
+            <h2 className="m-0 flex-1 eyebrow eyebrow-line text-accent">{isJa ? "旅の記録" : "Travel log"}</h2>
+            {firstYear !== null && (
+                <span className="flex-shrink-0 text-xs text-text-3 tabular-nums">{isJa ? `${firstYear}年から` : `Since ${firstYear}`}</span>
+            )}
+            {!href && toggle}
+        </div>
+    );
+    const route = hasRoute && (
+        <div id="travel-route-box" className="mt-3" hidden={!routeOpen}>
+            {routeOpen && <TravelRoute coordinates={coordinates} />}
+        </div>
+    );
+
+    if (href) {
+        const figure = "m-0 text-xl font-semibold tabular-nums text-white";
+        const unit = "ml-1 text-xs font-normal text-text-3";
+        return (
+            <section data-testid="travel-record">
+                {heading}
+                <div className="mt-2 flex items-start gap-4">
+                    {km !== null && (
+                        <div className="flex-shrink-0" data-testid="travel-distance" title={distanceNote}>
+                            <p className={figure}>{km}<span className={unit}>km</span></p>
+                            <p className="m-0 text-xs text-text-3">{isJa ? "旅した距離（直線の合計）" : "Distance (straight lines)"}</p>
+                            {/* 触れて読む説明（`title`）は画面を読み上げる人に届かないので、同じ文をここにも置く */}
+                            <span className="sr-only">{w("distanceNotTravelled")}</span>
+                        </div>
+                    )}
+                    {countries.length > 0 && (
+                        <div className="min-w-0 flex-1" data-testid="travel-countries">
+                            <p className={figure}>{countries.length}<span className={unit}>{isJa ? "の国と地域" : countries.length === 1 ? "country or region" : "countries and regions"}</span></p>
+                            <p className="m-0 text-xs text-text-3">{countriesText(countries, isJa)}</p>
+                        </div>
+                    )}
+                </div>
+                {route}
+                <div className="flex items-center justify-between gap-3">
+                    {toggle || <span />}
+                    <MoreLink href={href} label={isJa ? "撮影地マップで見る" : "Open the photo map"} />
+                </div>
+            </section>
+        );
+    }
 
     const figures = (
         <span className="mt-1 flex items-start justify-between gap-3">
@@ -250,15 +283,15 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
                     <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>{w("distance")}</span>
                     <span className="block text-text-3" style={{ fontSize: "12px" }} data-testid="travel-distance-caption">{w("distanceCaption")}</span>
                 </span>
-            ) : <span />}
+            ) : null}
             {countries.length > 0 && (
-                <span className="min-w-0 text-right" data-testid="travel-countries">
+                <span className={`min-w-0 ${km !== null ? "text-right" : ""}`} data-testid="travel-countries">
                     <span className="block leading-none tabular-nums" style={{ fontSize: "20px", fontWeight: 600, paddingTop: "8px" }}>{countries.length}</span>
                     <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>
                         {w("countries")}
                     </span>
                     <span className="block truncate text-text-3" style={{ fontSize: "12px", maxWidth: "12rem" }}>
-                        {countriesLine(countries, isJa)}
+                        <SpacedParts parts={countryParts(countries, isJa)} />
                     </span>
                 </span>
             )}
@@ -266,30 +299,12 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
     );
 
     return (
-        <div data-testid="travel-record" className="block mb-5 pt-1 pb-2">
-            {eyebrow}
-            {href ? (
-                <Link
-                    href={href}
-                    prefetch={false}
-                    aria-label={label}
-                    className="block rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    style={{ touchAction: "manipulation", minHeight: "44px" }}
-                >
-                    {figures}
-                </Link>
-            ) : (
-                // 押せない塊。**読み上げは1回だけ**——まとめた1文を読ませ、見た目の字は読ませない（2026-10-21 判断）
-                <span className="block">
-                    <span className="sr-only">{label}</span>
-                    <span aria-hidden="true" className="block">{figures}</span>
-                </span>
-            )}
-            {hasRoute && (
-                <span id="travel-route-box" className="block mt-3" hidden={!routeOpen}>
-                    {routeOpen && <TravelRoute coordinates={coordinates} />}
-                </span>
-            )}
-        </div>
+        <section data-testid="travel-record">
+            {heading}
+            {/* **読み上げは1回だけ**——まとめた1文を読ませ、見た目の字は読ませない（2026-10-21 判断） */}
+            <span className="sr-only">{label}</span>
+            <span aria-hidden="true" className="block">{figures}</span>
+            {route}
+        </section>
     );
 }

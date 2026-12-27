@@ -13,7 +13,7 @@ const mockShowToast = vi.hoisted(() => vi.fn());
 const mockUserFetch = vi.hoisted(() => vi.fn());
 const mockSafe = vi.hoisted(() => vi.fn<(f: File, maxPx?: number) => Promise<File>>(async (f) => f));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
 let mockLocale = "ja";
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: mockLocale }) }));
@@ -56,18 +56,21 @@ const presignBodies = () => mockUserFetch.mock.calls
     .filter((c) => c[0] === "/profile/avatar/presigned-url")
     .map((c) => JSON.parse(String((c[1] as RequestInit).body)) as Record<string, unknown>);
 
-async function upload(idx: number) {
+/** 顔とカバーのどちらのファイル欄か（読み上げの名前で選ぶ） */
+const fileInput = (what: "avatar" | "cover") => screen.getByLabelText<HTMLInputElement>(
+    what === "avatar" ? /^(プロフィール写真のファイル|Profile photo file)$/ : /^(カバー写真のファイル|Cover photo file)$/);
+
+async function upload(what: "avatar" | "cover") {
     const { container } = render(<ProfilePage />);
     await screen.findByDisplayValue("こんにちは");
-    const inputs = container.querySelectorAll<HTMLInputElement>('input[type="file"]');
-    expect(inputs.length).toBe(2);
-    await userEvent.upload(inputs[idx], jpg());
+    expect(container.querySelectorAll('input[type="file"]').length).toBe(2);
+    await userEvent.upload(fileInput(what), jpg());
     return container;
 }
 
 describe("カバー写真を変える", () => {
     it("presign に type: \"cover\" を付け、S3 に no-store で PUT し、カバーの文言で知らせる", async () => {
-        await upload(0);
+        await upload("cover");
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("カバー写真を更新しました", "success"));
         expect(presignBodies()).toEqual([{ fileType: "image/jpeg", type: "cover" }]);
         // カバーの大きさで縮める（アイコンの 512 ではない）
@@ -79,7 +82,7 @@ describe("カバー写真を変える", () => {
     });
 
     it("アイコンの presign には type を付けない（今までどおり）", async () => {
-        await upload(1);
+        await upload("avatar");
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("プロフィール写真を更新しました", "success"));
         expect(presignBodies()).toEqual([{ fileType: "image/jpeg" }]);
         expect(mockSafe.mock.calls[0][1]).toBe(512);
@@ -87,22 +90,27 @@ describe("カバー写真を変える", () => {
 
     it("英語の画面では、アイコン・カバーの成功と失敗の文言も英語", async () => {
         mockLocale = "en";
-        await upload(1);
+        await upload("avatar");
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Profile photo updated", "success"));
         mockShowToast.mockReset();
         mockFetch.mockResolvedValue({ ok: false });
-        const inputs = document.querySelectorAll<HTMLInputElement>('input[type="file"]');
-        await userEvent.upload(inputs[1], jpg());
+        await userEvent.upload(fileInput("avatar"), jpg());
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Couldn't upload the profile photo", "error"));
         mockShowToast.mockReset();
-        await userEvent.upload(inputs[0], jpg());
+        await userEvent.upload(fileInput("cover"), jpg());
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Couldn't upload the cover photo", "error"));
     });
 
-    it("「カバーを変える」は 44px で押せる", async () => {
+    // 写真の上には字もボタンも置かない。変えるボタンは写真の横と下にあり、押せる範囲は 44 ある
+    it("「写真を変える」「端末の写真から選ぶ」は写真の外にあり、44px で押せる", async () => {
         render(<ProfilePage />);
-        const btn = await screen.findByRole("button", { name: /カバーを変える/ });
-        expect(btn.style.minHeight).toBe("44px");
+        const face = await screen.findByRole("button", { name: "写真を変える" });
+        const cover = screen.getByRole("button", { name: "端末の写真から選ぶ" });
+        for (const b of [face, cover]) {
+            expect(b.className).toContain("before:-inset-y-[4px]");
+            expect(b.querySelector("img")).toBeNull();
+        }
+        expect(screen.getByTestId("profile-avatar").querySelector("button")).toBeNull();
     });
 });
 

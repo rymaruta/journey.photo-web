@@ -37,6 +37,8 @@ type Props = {
     buttonClassName?: string;
     buttonSize?: number;
     locale?: "ja" | "en";
+    /** 項目の上に置く頭（写真の題と、今の状態）。読むだけで押せない */
+    header?: React.ReactNode;
 };
 
 /** スマホか（PC の境目 `lg` より狭いか）。開く瞬間に見る */
@@ -54,7 +56,7 @@ function isPhone(): boolean {
  *   中身が無ければボタンごと出さない（押しても何も無いボタンを置かない）
  * - 一覧は `role="menu"`／`menuitem`。矢印キーで移動、Escape で戻る
  */
-export default function MoreMenu({ items, label, buttonRef, className = "", buttonClassName, buttonSize = 40, locale = "ja" }: Props) {
+export default function MoreMenu({ items, label, buttonRef, className = "", buttonClassName, buttonSize = 40, locale = "ja", header }: Props) {
     const [open, setOpen] = useState<"list" | "sheet" | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -131,7 +133,8 @@ export default function MoreMenu({ items, label, buttonRef, className = "", butt
         }
         return (
             <button key={it.key} type="button" role="menuitem"
-                    onClick={() => { setOpen(null); it.onSelect?.(); }} className={cls} style={style}>
+                    // PC の一覧は項目ごと消えるので、先にボタンへ戻す（項目が窓を開くなら、窓はここを戻り先として覚える）
+                    onClick={() => { if (!sheet) btnRef.current?.focus({ preventScroll: true }); setOpen(null); it.onSelect?.(); }} className={cls} style={style}>
                 {body}
             </button>
         );
@@ -161,11 +164,13 @@ export default function MoreMenu({ items, label, buttonRef, className = "", butt
                     onKeyDown={onMenuKey}
                     className="absolute right-0 top-full mt-1 z-30 min-w-[180px] whitespace-nowrap rounded-xl bg-surface-2 ring-1 ring-line shadow-lg shadow-black/40 py-1"
                 >
+                    {header && <div role="presentation" className="border-b border-line px-4 pt-1.5 pb-2.5 mb-1 whitespace-normal max-w-[260px]">{header}</div>}
                     {items.map((it) => renderItem(it, false))}
                 </div>
             )}
             {open === "sheet" && (
                 <SheetFrame label={label} onClose={() => setOpen(null)} openerRef={btnRef} testId="more-menu-sheet">
+                    {header && <div className="pb-3">{header}</div>}
                     <div ref={menuRef} id={menuId} role="menu" aria-label={label} onKeyDown={onMenuKey} className="divide-y divide-line">
                         {items.map((it) => renderItem(it, true))}
                     </div>

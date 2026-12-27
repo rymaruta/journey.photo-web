@@ -132,11 +132,11 @@ describe("入力欄の角", () => {
         expect(bad).toEqual([]);
     });
 
-    it("欄の class の定数（inputCls・inputClass・fieldCls・SETTINGS_INPUT_CLASS）は rounded-field", () => {
+    it("欄の class の定数（inputCls・inputClass・fieldCls・SETTINGS_INPUT_CLASS・FIELD_LOOK）は rounded-field", () => {
         const bad: string[] = [];
         let seen = 0;
         for (const [rel, src] of files()) {
-            for (const m of src.matchAll(/(?:const|let)\s+(inputCls|inputClass|fieldCls|SETTINGS_INPUT_CLASS)\s*=\s*["`]([^"`]*)["`]/g)) {
+            for (const m of src.matchAll(/(?:const|let)\s+(inputCls|inputClass|fieldCls|SETTINGS_INPUT_CLASS|FIELD_LOOK)\s*=\s*["`]([^"`]*)["`]/g)) {
                 seen++;
                 if (!/\brounded-field\b/.test(m[2])) bad.push(`${rel} ${m[1]}`);
             }
@@ -151,7 +151,7 @@ describe("入力欄の角", () => {
     it("欄を包む枠（投稿の位置情報）と、欄の前の「@」も同じ角", () => {
         expect(readFileSync(join(ROOT, "app/user/upload/page.tsx"), "utf8"))
             .toMatch(/<div className="flex items-center gap-2 rounded-field bg-surface-2 border border-line px-3 focus-within:/);
-        expect(readFileSync(join(ROOT, "app/user/profile/page.tsx"), "utf8")).toContain("rounded-l-field\">@</span>");
+        expect(readFileSync(join(ROOT, "app/user/profile/page.tsx"), "utf8")).toMatch(/const FIELD_BOX = `[^`]*\$\{FIELD_LOOK\}[^`]*`;[\s\S]*<div className=\{FIELD_BOX\}>\s*<span aria-hidden="true" className="text-text-3">@<\/span>/);
     });
 });
 
