@@ -393,6 +393,12 @@ export async function confirmForgotPassword(
 export const PASSWORD_RULE_MESSAGE =
     "パスワードは8文字以上で、英大文字、小文字、数字、記号（!@#$%など）をそれぞれ1文字以上含める必要があります";
 
+/**
+ * 例外の名前。**つながらなかったときは `name` が "Error" のままで、名前は `code`（"NetworkError"）にしか入らない**
+ * （`amazon-cognito-identity-js` の `lib/Client.js`）。`name` だけを返すと、画面が通信の失敗を見分けられない
+ */
+const errorCode = (err: { name?: string; code?: string }): string | undefined => err.code ?? err.name;
+
 // 新規ユーザー登録
 // このプールは AliasAttributes:email なので username は UUID、email は属性として渡す
 export async function signUp(email: string, password: string): Promise<{
@@ -432,10 +438,10 @@ export async function signUp(email: string, password: string): Promise<{
                         msg = `メールアドレスの形式か、${PASSWORD_RULE_MESSAGE}`;
                     }
                     if (err.name === "UsernameExistsException" || err.name === "AliasExistsException") {
-                        resolve({ success: false, error: "このメールアドレスはすでに登録されています", aliasExists: true, code: err.name });
+                        resolve({ success: false, error: "このメールアドレスはすでに登録されています", aliasExists: true, code: errorCode(err) });
                         return;
                     }
-                    resolve({ success: false, error: msg, code: err.name });
+                    resolve({ success: false, error: msg, code: errorCode(err) });
                     return;
                 }
                 resolve({ success: true, username });
@@ -484,8 +490,8 @@ export async function confirmSignUp(username: string, code: string, clientMetada
                         return;
                     }
                     let msg = "確認に失敗しました。しばらくしてからもう一度お試しください";
-                    if (err.name === "CodeMismatchException") msg = "確認コードが正しくありません";
-                    if (err.name === "ExpiredCodeException") msg = "確認コードの有効期限が切れています。再送してください";
+                    if (err.name === "CodeMismatchException") msg = "確認コードが違います。\nメールの数字と見比べてください。";
+                    if (err.name === "ExpiredCodeException") msg = "確認コードの期限が切れています。";
                     // forceAliasCreation を false にしたので、そのメールが既に
                     // 他のアカウントで使われていると、ここで止まる（＝正しい）。
                     // 生の英語文言のままだと何が起きたのか分からないので置き換える。
@@ -497,7 +503,7 @@ export async function confirmSignUp(username: string, code: string, clientMetada
                         msg = "このメールアドレスはすでに別のアカウントで使われています。" +
                             "そのアカウントでログインするか、パスワードをお忘れの場合は再設定してください。";
                     }
-                    resolve({ success: false, error: msg, code: err.name });
+                    resolve({ success: false, error: msg, code: errorCode(err) });
                     return;
                 }
                 resolve({ success: true });
@@ -534,7 +540,7 @@ export async function resendConfirmationCode(username: string): Promise<{
                 if (err) {
                     let msg = "再送に失敗しました。しばらくしてからもう一度お試しください";
                     if (err.name === "LimitExceededException") msg = "送信回数の上限に達しました。しばらく時間をおいてからもう一度お試しください";
-                    resolve({ success: false, error: msg, code: err.name });
+                    resolve({ success: false, error: msg, code: errorCode(err) });
                     return;
                 }
                 resolve({ success: true });

@@ -257,7 +257,12 @@ describe("confirmSignUp", () => {
         );
         const result = await confirmSignUp("uuid", "bad-code");
         expect(result.success).toBe(false);
-        expect(result.error).toContain("確認コードが正しくありません");
+        expect(result.error).toBe("確認コードが違います。\nメールの数字と見比べてください。");
+    });
+
+    it("期限切れは、コードの違いと別の文（再設定の画面と同じ言い方）", async () => {
+        mockConfirmReg.mockImplementation((_code: string, _f: boolean, cb: (e: { name: string }) => void) => cb({ name: "ExpiredCodeException" }));
+        expect((await confirmSignUp("uuid", "123456")).error).toBe("確認コードの期限が切れています。");
     });
 
     it("成功 → success:true", async () => {
@@ -335,9 +340,10 @@ describe("resendConfirmationCode", () => {
     // 通信断はライブラリが `name = "Error"` にする（`code = "NetworkError"`）。
     // 恒久の一覧に当たらないので控えが残る＝正しい倒れ方
     it("通信断は恒久の名前にならない（控えを残せる）", async () => {
-        fail({ name: "Error", message: "Network error" });
+        fail({ name: "Error", code: "NetworkError", message: "Network error" } as { name: string });
         const res = await resendConfirmationCode("uuid");
-        expect(res.code).toBe("Error");
+        // 名前は `code` にしか入らない。`name` を返すと、画面が通信の失敗を見分けられない（2026-12-27 まで "Error" を返していた）
+        expect(res.code).toBe("NetworkError");
         expect(res.error).not.toContain("Network error");
     });
 });
@@ -598,6 +604,15 @@ describe("例外の名前（code）を返す", () => {
         const r = await signUp("a@example.com", "pw");
         expect(r.success).toBe(false);
         expect(r.code).toBe("InvalidPasswordException");
+    });
+
+    // ライブラリは通信の失敗を `name = "Error"`、`code = "NetworkError"` で渡す（`lib/Client.js`）
+    it("signUp と confirmSignUp: 通信の失敗は NetworkError", async () => {
+        const err = Object.assign(new Error("Network error"), { code: "NetworkError" });
+        mockSignUp.mockImplementation((...a: unknown[]) => (a[4] as (e: Error) => void)(err));
+        expect((await signUp("a@example.com", "Password1!")).code).toBe("NetworkError");
+        mockConfirmReg.mockImplementation((_c: string, _f: boolean, cb: (e: Error) => void) => cb(err));
+        expect((await confirmSignUp("uuid", "123456")).code).toBe("NetworkError");
     });
 
     it("signUp: 登録済みでも名前が付く", async () => {

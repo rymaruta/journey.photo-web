@@ -45,7 +45,8 @@ export const AUTH_TOP_PAD_CLASS = "pt-[clamp(96px,calc(100svh_-_702px),142px)] [
  * 字の大きさと押せる大きさ（44 以上）は変えない
  */
 export const AUTH_STACK_CLASS = "flex flex-col gap-3 [@media(max-height:720px)]:gap-2";
-export const AUTH_INPUT_CLASS = `${SETTINGS_INPUT_CLASS} [@media(max-height:720px)]:h-11`;
+/** 誤りのある欄は `aria-invalid` で枠を赤くする（`LOGIN_INPUT_CLASS` と同じ） */
+export const AUTH_INPUT_CLASS = `${SETTINGS_INPUT_CLASS} aria-invalid:border-danger [@media(max-height:720px)]:h-11`;
 
 /**
  * **ログインの頁の形**（板 Auth_login_sp・2026-12-26）。登録の頁は前の形（`AUTH_*`）のまま。
