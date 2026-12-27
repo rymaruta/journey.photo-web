@@ -67,7 +67,7 @@ export default function Footer() {
         <footer className="border-t border-line bg-bg">
             {/* **左揃え**（2026-11-06 owner「フッターの左揃えなどの整列感大事にして」）。
                 ご案内の札 → ブランド（左）｜探す・学ぶ（右）→ © と規約の1行。どの行も同じ左端から始まる */}
-            <div className="mx-auto max-w-5xl px-6 py-10 text-left md:px-8 md:py-12">
+            <div className="mx-auto max-w-[1184px] px-4 py-10 text-left sm:px-6 lg:px-8 md:py-12">
                 {/* 電話の幅は 11-09 承認の小さい形（PC は今までの大きさ） */}
                 {showBanner && <AppInstallCard placement={isLearnChapterPath(pathname) ? "article" : "banner"} compact />}
 

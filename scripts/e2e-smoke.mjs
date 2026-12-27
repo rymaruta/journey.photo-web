@@ -1011,7 +1011,7 @@ let SIGNED_IN_PROFILE = null;
  *   48件の誤報を出した（実測）
  * - 包んでいる `<label>` も名前として数える（`for=` だけではない）
  */
-const SIGNED_IN_AUDIT = `(() => {
+const SIGNED_IN_AUDIT = `(async () => {
   const name = (el) => {
     const al = el.getAttribute('aria-label'); if (al && al.trim()) return al.trim();
     const lb = el.getAttribute('aria-labelledby');
@@ -1048,10 +1048,21 @@ const SIGNED_IN_AUDIT = `(() => {
     const r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) continue;
     if (r.bottom <= 0 || r.top >= innerHeight) continue;
-    const x = Math.min(innerWidth - 1, Math.max(1, r.left + r.width / 2));
-    const y = Math.min(innerHeight - 1, Math.max(1, r.top + r.height / 2));
-    const hit = document.elementFromPoint(x, y);
-    if (hit && !el.contains(hit) && !hit.contains(el)) {
+    const over = () => {
+      const q = el.getBoundingClientRect();
+      const x = Math.min(innerWidth - 1, Math.max(1, q.left + q.width / 2));
+      const y = Math.min(innerHeight - 1, Math.max(1, q.top + q.height / 2));
+      const hit = document.elementFromPoint(x, y);
+      return hit && !el.contains(hit) && !hit.contains(el) ? hit : null;
+    };
+    let hit = over();
+    // 送った先で消える帯（写真の編集の、題が隠れた間だけの行）は、1回目は画面がまだ追いついていない。
+    // 覆われていた物だけ、落ち着いてからもう一度測る。まだ在って、まだ覆われていれば本物
+    if (hit) {
+      await new Promise((ok) => setTimeout(ok, 200));
+      hit = el.isConnected && visible(el) ? over() : null;
+    }
+    if (hit) {
       out.covered.push(name(el).slice(0, 28) + ' <- ' + hit.tagName + '.' + String(hit.className).slice(0, 40));
     }
   }

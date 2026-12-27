@@ -323,12 +323,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   paddingRight: "env(safe-area-inset-right, 0px)",
                 }}
               >
-                {/* **左右の余白は `px-4 sm:px-6 md:px-8`**（以前は `px-6 md:px-8`）。iOS の画面の
-                    余白は 16px で、`px-4` も 16px（以前は 640px 未満の root が 14px で 14px だった（2026-10-30 束 0a で外した））。
-                    **スマホ幅（640px 未満）では、どの画面の本文とも左端が揃う**（本文も `px-4`）。
-                    ⚠️ 640px 以上は画面ごとに本文の形が違い（`px-4` だけ・`max-w-2xl` で中央寄せ・
-                    `lg:max-w-6xl` など）、ヘッダーと揃わない画面がある。揃えるなら本文側の作業 */}
-                <div className="relative max-w-5xl mx-auto flex items-center justify-between h-[64px] md:h-[72px] px-4 sm:px-6 md:px-8">
+                {/* **幅と左右の余白は、頁の中身（`spotListShape` の `PAGE_BOX`）と同じ。** ロゴと題の左端がそろう
+                    （2026-12-27。以前は 1024 で、中身が 1184 になった頁とずれていた） */}
+                <div className="relative max-w-[1184px] mx-auto flex items-center justify-between h-[64px] md:h-[72px] px-4 sm:px-6 lg:px-8">
                   {/* **文字を大きくしたときに譲る側。** `min-w-0` が無いと flex の
                       既定（`min-width:auto`）で縮まず、文字サイズ200%でヘッダーが
                       画面から 27px はみ出して**全ページが横スクロール**していた
