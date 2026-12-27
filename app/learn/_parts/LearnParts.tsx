@@ -16,6 +16,7 @@ import TrackedLink from "../../components/TrackedLink";
 import PageCrumbs, { type Crumb } from "@/app/components/PageCrumbs";
 import SectionHead from "@/app/components/SectionHead";
 import Thumb from "@/app/components/Thumb";
+import TocSpy from "@/app/components/TocSpy";
 import { SPOT_MAIN } from "@/app/components/spotListShape";
 import type { Photo } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
@@ -26,7 +27,6 @@ import { exifSettingsCells } from "@/lib/utils/exifDisplay";
 import { cameraOf } from "@/lib/learn/examples";
 import { LEARN_ARTICLES, LEARN_TITLE, type LearnArticle } from "@/lib/data/learn/articles";
 import InlineText from "./InlineText";
-import TocSpy from "./TocSpy";
 
 /** 頁の外枠。行の頭に「ー」や小さい字を置かない（`line-break: strict`） */
 export const LEARN_MAIN = `${SPOT_MAIN} [line-break:strict]`;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LEGAL_LINK, LEGAL_LIST, LegalPage, Section } from "@/app/components/LegalParts";
 import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
+import { ROUTES } from "@/lib/routes";
 
 // プライバシーポリシー。実際にこのサイトが行っている処理だけを書く（雛形の丸写しをしない）。
 // 内容を変えたときは「最終更新日」も必ず更新すること。
@@ -73,27 +74,11 @@ export const metadata: Metadata = {
     },
 };
 
-/** 題の頭の番号（「5. 機能ごとの…」の 5）から、見出しの印 `section-5` を作る */
-function sectionAnchor(title: string): string | undefined {
-    const n = /^(\d+)\. /.exec(title)?.[1];
-    return n ? `section-${n}` : undefined;
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-    return (
-        <section className="pt-6 mt-6 border-t border-line first:mt-0 first:pt-0 first:border-t-0">
-            {/* 上に固定の帯があるので、飛んだときに見出しが帯の下に隠れないよう余白を取る */}
-            <h2 id={sectionAnchor(title)} className="text-base font-semibold mb-2.5 scroll-mt-20">{title}</h2>
-            <div className="text-sm text-white/75 leading-relaxed space-y-2.5">{children}</div>
-        </section>
-    );
-}
-
 /** 5節の機能ごとの見出しと、その下の一言の要約 */
 function Feature({ title, summary }: { title: string; summary: string }) {
     return (
         <>
-            <p className="pt-1"><strong className="text-white/90">{title}</strong></p>
+            <p className="mt-2"><strong className="text-white">{title}</strong></p>
             <p>{summary}</p>
         </>
     );
@@ -101,11 +86,7 @@ function Feature({ title, summary }: { title: string; summary: string }) {
 
 export default function PrivacyPage() {
     return (
-        <main className="mx-auto max-w-3xl px-4 py-10">
-            <h1 className="text-2xl font-bold tracking-tight">プライバシーポリシー</h1>
-            <p className="mt-1.5 text-xs text-white/50">最終更新日: {LAST_UPDATED}</p>
-
-            <div className="mt-8">
+        <LegalPage title="プライバシーポリシー" updated={LAST_UPDATED} path={ROUTES.PRIVACY}>
                 <Section title="1. はじめに">
                     <p>
                         {siteConfig.name}（{siteConfig.url}、以下「当サイト」）は、旅の写真を公開・閲覧するための個人運営のウェブサイトです。
@@ -115,14 +96,14 @@ export default function PrivacyPage() {
                 </Section>
 
                 <Section title="2. 取得する情報">
-                    <p><strong className="text-white/90">閲覧するだけの方から取得する情報</strong></p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <p><strong className="text-white">閲覧するだけの方から取得する情報</strong></p>
+                    <ul className={LEGAL_LIST}>
                         <li>アクセス解析による利用状況（閲覧ページ、参照元、おおよその地域、ブラウザ・端末の種類など）</li>
                         <li>ブラウザ内の保存領域（localStorage）に保存する表示設定（お気に入りにした写真のID、表示言語、ヒントを閉じたかどうかなど）。これらは端末内にのみ保存され、当サイトのサーバーには送信されません（「行きたい」の数を数えるための端末ごとの番号を除きます。「5. 機能ごとの情報の扱い」の「みんなの「行きたい」」）。</li>
                         <li>ログインせずに「行きたい」にした場所の印（観光スポットや撮影地の頁、写真の頁、地図、今日のクイズで押したものと、観光スポットを払う画面（/swipe）で右へ払ったもの。場所を表す文字列と、その名前、地名、写真の画像の場所だけ、最大50件）と、観光スポットを払う画面で見た観光スポットの控え。どちらもブラウザ内の保存領域に保存します。「行きたい」の印は、ログインしたときに、ご自身の「行きたい場所」としてサーバーへ移し、端末からは消します（サーバーへ送るのは場所を表す文字列だけです）。見た観光スポットの控えは端末内にのみ保存し、サーバーには送信しません。</li>
                     </ul>
-                    <p className="pt-1"><strong className="text-white/90">アカウント登録・写真投稿をされる方から取得する情報</strong></p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <p className="mt-2"><strong className="text-white">アカウント登録・写真投稿をされる方から取得する情報</strong></p>
+                    <ul className={LEGAL_LIST}>
                         <li>メールアドレス、パスワード（認証基盤である Amazon Cognito が管理します。当サイトはパスワードを保持しません）</li>
                         <li>Apple でサインイン、または Google でログインを使うと、その会社から、アカウントを見分ける番号と、メールアドレス、名前（Apple は初めての時だけ。Apple の「メールを非公開」を選んだ場合は、Apple の転送用のアドレス）を受け取ります。当サイトは、この番号を利用者IDと結び付けて保存します。パスワードは受け取りません。</li>
                         <li>Apple でサインインでは、退会のときに連携を取り消すため、Apple から受け取る更新用の鍵を保存し、退会のときに Apple に取り消しを頼みます。Google からは、更新用の鍵を受け取りません。</li>
@@ -142,15 +123,15 @@ export default function PrivacyPage() {
                 <Section title="3. 写真の位置情報（GPS）の扱い">
                     <p>
                         アップロードされた写真は、保存する前にブラウザまたはアプリの中で再圧縮されます。この処理により
-                        <strong className="text-white/90">写真ファイルに埋め込まれた GPS 座標などのメタデータは取り除かれます</strong>。
+                        <strong className="text-white">写真ファイルに埋め込まれた GPS 座標などのメタデータは取り除かれます</strong>。
                         公開される画像ファイルから正確な撮影位置が読み取られることはありません。
                     </p>
                     <p>
                         撮影地を地図で扱うための座標は、次の場合に保存されます。保存するのは、サーバーで
-                        <strong className="text-white/90">おおよそ1km程度の精度に丸めた値</strong>のみです。
+                        <strong className="text-white">おおよそ1km程度の精度に丸めた値</strong>のみです。
                         保存した座標は、公開した写真とともに地図などに表示されます。
                     </p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>ウェブサイト: アップロード画面の「写真のGPSから撮影地を自動入力」がオンのとき（初期状態はオンです。いつでもオフにできます）</li>
                         <li>
                             iPhone アプリ: 写真に位置情報があり、次のどれかに当たるとき。撮影地の欄が空のまま投稿したとき／写真の位置から自動で入った撮影地名を変えずに投稿したとき／撮影地が写真の近くの観光スポットを指しているとき。
@@ -177,7 +158,7 @@ export default function PrivacyPage() {
                     <p>
                         プロフィールは、ログインしていない方を含め、誰でも閲覧できます。公開されるのは次の項目です。
                     </p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>利用者ID、プロフィールの更新日時</li>
                         <li>ご自身で設定した項目: 表示名、ユーザー名、アイコン、カバー写真、自己紹介、居住地、ひとこと、外部リンク（Instagram・ウェブサイト）、テーマの色、プロフィールの曲、旅アルバムの名前・カバー・曲、ピン留めした写真（公開中で、公開範囲を絞っていない写真のみ）</li>
                         <li>
@@ -213,7 +194,7 @@ export default function PrivacyPage() {
                         title="ストーリー"
                         summary="24時間で一覧から消える投稿です。誰が見たかは投稿した方に表示されます。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>ストーリーには、写真のほか、60秒までの動画を投稿できます。動画には撮ったときの音声が入ります。iPhone アプリがマイクを使うのは、ストーリーの動画を撮っている間だけです。動画のファイルに埋め込まれた位置情報は、送る前に取り除きます。</li>
                         <li>ストーリーを見ると、見た方の利用者ID・表示名・見た時刻を記録し、投稿した方に表示します。この記録は、ストーリーの期限が切れて消えるとき、またはアーカイブに移るときに消します。</li>
                         <li>ストーリーを見たかどうかは、見た方ご自身の画面（端末を替えても同じ表示になるように）にも使います。他の方の閲覧の記録は、他の方には返しません。</li>
@@ -230,7 +211,7 @@ export default function PrivacyPage() {
                         title="メッセージ（DM・iPhone アプリ）"
                         summary="フォローしている相手との、1対1の会話です。文字のほか、公開されている写真や観光スポットを送れます。動画は送れません。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>
                             保存するもの: メッセージの本文、送った方の利用者ID、送った時刻、会話の相手、受信箱に出す最後のメッセージの抜粋と未読の数、1日に送った数と新しく始めた会話の数（上限を守るための数だけで、本文は含みません）。
                             目的は、メッセージを届けて表示すること、未読を知らせること、迷惑な使い方を防ぐことです。
@@ -265,7 +246,7 @@ export default function PrivacyPage() {
                         title="グループの会話（iPhone アプリ）"
                         summary="お互いにフォローしている方を入れて、最大30人で話せます。会話を読めるのはメンバーだけです。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>
                             保存するもの: グループの名前、メンバーと招待中の方の利用者ID、断った方と外された方の記録、メッセージの本文、送った方と時刻、送った写真のID、どこまで読んだか、通知を止めているか、1日に送った数。
                             目的は、会話をメンバーに表示すること、未読と新しいメッセージを知らせること、迷惑な使い方を防ぐことです。
@@ -284,7 +265,7 @@ export default function PrivacyPage() {
                         title="旅行プランの共有（仲間）"
                         summary="旅行プランを共有すると、招いた仲間と一緒に日程を作り、プランの中で話せます。共有しないプランは、これまでどおりご本人だけが見られます。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>
                             仲間に見えるもの: プランの題・日付・日程（どの場所を何日目に置いたか、項目のひとこと）、仲間の名前（表示名とユーザー名）、
                             誰がどの場所を日程に足したか、プランの中の会話（メッセージの本文・送った方・送った時刻）。
@@ -324,7 +305,7 @@ export default function PrivacyPage() {
                         title="一緒に行った人（iPhone アプリ）"
                         summary="写真に、一緒に行った人を付けられます。名前がほかの方に出るのは、その方が認めてからです。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>付けられるのは写真の持ち主だけで、相手はお互いにフォローしている方だけです。1枚に5人まで付けられます。付けられた方には、アプリの中とプッシュ通知でお知らせします。</li>
                         <li>認めるまで、名前は写真の持ち主と付けられたご本人にだけ見えます。認めると、アプリでその写真を見られる、ログインしている方に名前が出ます。ウェブサイトには出しません。</li>
                         <li>付けられた方は、断ることも、認めたあとに外れることもできます。写真の持ち主も、いつでも外せます。</li>
@@ -335,7 +316,7 @@ export default function PrivacyPage() {
                         title="その日のことば（iPhone アプリ）"
                         summary="旅の一冊の日ごとに残せる短い文です。ご本人だけが見られます。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>一冊をほかの方に見せても、ことばは表示しません。</li>
                         <li>保存するのは、日付と文だけです（1日200字まで、400日分まで）。文は暗号化していません。サーバーに保存された文は、運営が技術的には読める状態にあります。</li>
                         <li>文の下書きは、写真の題、場所、時刻から、iPhone の中の AI が作ります。下書きのために、これらをサーバーへ送ることはありません。残した文だけをサーバーに保存します。</li>
@@ -346,14 +327,14 @@ export default function PrivacyPage() {
                         title="すれちがい（iPhone アプリ）"
                         summary="近くにいるアプリの利用者と、選んだ公開写真1枚を Bluetooth でカードとして交換する機能です。送る内容は暗号化していません。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>初期状態はオフです。オンにすると、「乗車券」に選んだご自身の公開写真1枚をカードとして交換します。いつでもオフにできます。</li>
                         <li>
                             オンの間、端末は次の内容を Bluetooth の電波で出します: 乗車券の写真のID、ひとこと（20字まで）、乗車券の「発」「着」の字（6字まで）、居住地を出すかどうかの印、券面の種類。
                             連絡先・位置・端末の識別子は出しません。
                         </li>
                         <li>
-                            <strong className="text-white/90">この内容は暗号化していません。</strong>
+                            <strong className="text-white">この内容は暗号化していません。</strong>
                             アプリ以外の機器も含め、近くの Bluetooth 機器から読み取ることができ、写真のIDから公開中の写真の一覧を通じて持ち主が分かります。
                             出す値は乗車券を変えるまで同じで、日ごとに変わる仕組みはありません。ブロックした相手の端末にも届くことがあります。
                         </li>
@@ -375,13 +356,13 @@ export default function PrivacyPage() {
                         title="旅のトランク（iPhone アプリ）"
                         summary="公開した投稿ごとにラベルや硬貨が届き、トランクに貼って集める機能です。トランクの見た目と貼ったラベルなどは、ログインしている他の方もあなたのプロフィールから見られます（設定で止められます）。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>
                             写真を公開すると、投稿ごとにラベルと硬貨が配られます（1日の数などの上限があります）。サーバーには、ラベル（撮影地の名前・国、季節、時間帯、節目、配られた日時、トランクに貼った位置）、
                             選んだトランクの型、硬貨の枚数、部品・かけら・付けている部品、ラベルを受け取るかどうかの設定、トランクを見せるかどうかの設定、手荷物タグに載せるラベルの選び（枠ごとに、貼ったラベルのうちどれを載せるか。「おまかせ」「タグを外す」も含む）、トランクに入れたわたしの乗車券（写真のID・ひとこと・発と着の字・券面・「発」に居住地の都道府県を出すかどうか）を保存します。
                         </li>
                         <li>
-                            <strong className="text-white/90">他の方に見えるもの:</strong>
+                            <strong className="text-white">他の方に見えるもの:</strong>
                             ログインしている方は、あなたのプロフィールからトランクを見られます。見えるのは、トランクの型、貼ったラベル（図案と貼った位置。トランクの背面に貼ったものも含みます）、手荷物タグに載せるラベルの選び（下の見せ方で見せられるラベルを選んでいる枠だけ。それ以外の枠は「おまかせ」として見せます）、付けている部品、公開している投稿の数、
                             トランクの中のメダル（公開プロフィールと同じもの）、会員証（いま Pro かどうかだけ。サポーターの番号・始めた時期・月数は出しません）、
                             わたしの乗車券（入れる設定にしている場合だけ。乗車券の写真・ひとこと・発と着の字・券面・「発」に居住地の都道府県を出すかどうか）です。
@@ -392,7 +373,7 @@ export default function PrivacyPage() {
                             わたしの乗車券も、その写真があなたの公開中の写真であるときだけ見せます。
                         </li>
                         <li>
-                            <strong className="text-white/90">他の方に見えないもの:</strong>
+                            <strong className="text-white">他の方に見えないもの:</strong>
                             手持ちのラベル、硬貨の枚数、部品箱とかけら、ラベルを受け取るかどうかの設定、受け取ったすれちがいのカード、ラベルの元の写真のID、上の地名などの確かめが済んでいないラベルの地名と日付。
                         </li>
                         <li>
@@ -416,7 +397,7 @@ export default function PrivacyPage() {
                         title="光と天気の知らせ・プッシュ通知（iPhone アプリ）"
                         summary="お知らせを iPhone に届けます。Pro の方には、行きたい場所の天気と光の見込みを知らせます。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>
                             アプリで通知を許可すると、通知の宛先を表す端末ごとの番号（Apple が発行するもの）をサーバーに保存し、いいね・コメント・フォローなどのお知らせを Apple のプッシュ通知サービス（APNs）経由で送ります。
                             通知の文面には、操作した方の名前などが含まれます。宛先は1人につき10台分まで保存し、アプリで通知を受け取らない設定にしたとき、ログアウトしたとき、同じ端末で別の方がログインしたとき、退会したとき、Apple から無効と知らされたときに外します。
@@ -435,7 +416,7 @@ export default function PrivacyPage() {
                         title="意見を送る"
                         summary="アプリやサイトについての意見を、運営に送れます。ログインしていなくても送れます。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>
                             保存するもの: 書いた本文、添えた写真（任意・位置と撮影情報を消したもの）、送った画面の名前、アプリの版、OS の版（機種名や端末の識別子は含みません）、返事が欲しいかどうか、送った日時。
                             ログインしている場合は利用者IDも保存し、返事が欲しい方にはアプリのお知らせなどで返事をします。位置は保存しません。
@@ -460,7 +441,7 @@ export default function PrivacyPage() {
                         title="Pro の購入（iPhone アプリ）"
                         summary="App Store の定期購入です。支払いは Apple が処理し、当サイトは購入の記録だけを持ちます。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>Pro は App Store の自動更新の定期購入です。当サイトはクレジットカードなどの支払い情報を受け取りません。ウェブサイトでは販売していません。</li>
                         <li>購入するときに、あなたの利用者IDから作った購入者の目印を Apple に渡し、購入とアカウントを結び付けます。</li>
                         <li>
@@ -474,7 +455,7 @@ export default function PrivacyPage() {
                         title="みんなの「行きたい」（観光スポットの人気）"
                         summary="観光スポットごとの月の「行きたい」の数を数えて公開します。誰が「行きたい」にしたかは公開しません。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>Web でもアプリでも、観光スポットの写真を右へ払ったとき、観光スポットの頁で「行きたい」を押したときに、その観光スポットと、端末ごとに作るでたらめな番号を当サイトのサーバーへ送り、観光スポットごとの月の数を数えます。ログインしていても、番号を名前、メールアドレス、利用者IDと結び付けません。</li>
                         <li>同じ端末から同じ観光スポットを数えるのは月1回です。この重なりを止める記録は翌々月に消します。</li>
                         <li>荒らしを防ぐため、通信元のIPアドレスを日替わりの値と混ぜた符号にして、その日の件数だけを数えます。IPアドレスそのものは保存せず、符号と日替わりの値は2日以内に消します。</li>
@@ -485,7 +466,7 @@ export default function PrivacyPage() {
                         title="端末の中だけで動く機能（iPhone アプリ）"
                         summary="次の機能は、写真や位置を当サイトのサーバーへ送りません。"
                     />
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>端末の写真から旅を見つける機能: 許可した場合、写真ライブラリの撮影日時と位置を端末の中で読んで旅を見つけます。旅の名前を調べるときだけ、約1kmに丸めた位置を Apple の地図サービスに渡します。</li>
                         <li>投稿するときの撮影地の候補: 写真の位置の近くにある場所（お寺、公園、お店など）を候補に出します。近くの場所を調べるときだけ、約1kmに丸めた位置を Apple の地図サービスに渡します。位置の無い写真では、写真ライブラリを読む許可がある場合に、同じ頃に撮った写真の位置を端末の中で使います。候補を選ぶまで撮影地には入りません。写真そのものを AI に見せて探すのは、あなたがそう選んだときだけです（「9. 第三者への提供・委託先」）。</li>
                         <li>観光スポットまでの経路: 位置情報の利用を許可している場合に、いる場所からの時間と道順を調べるため、丸めていない現在地を Apple の地図サービスに渡します。当サイトのサーバーへは送らず、保存もしません。</li>
@@ -496,7 +477,7 @@ export default function PrivacyPage() {
                 </Section>
 
                 <Section title="6. 利用目的">
-                    <ul className="list-disc pl-5 space-y-1">
+                    <ul className={LEGAL_LIST}>
                         <li>写真ギャラリーの表示・運営</li>
                         <li>アカウントの認証、投稿された写真の管理</li>
                         <li>お知らせ・プッシュ通知の送信、Pro の提供</li>
@@ -515,7 +496,7 @@ export default function PrivacyPage() {
                     </p>
                     <p>
                         収集の仕組みや Google におけるデータの利用については、
-                        <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" className="text-link hover:text-link underline underline-offset-2">
+                        <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" className={LEGAL_LINK}>
                             Google のポリシーと規約
                         </a>
                         をご確認ください。ブラウザの設定で Cookie を無効にすることで、収集を拒否することもできます。
@@ -529,7 +510,7 @@ export default function PrivacyPage() {
                     </p>
                     <p>
                         Cookie を無効にする方法や Google AdSense に関する詳細は、
-                        <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer" className="text-link hover:text-link underline underline-offset-2">
+                        <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer" className={LEGAL_LINK}>
                             広告 – ポリシーと規約 – Google
                         </a>
                         をご確認ください。
@@ -538,10 +519,10 @@ export default function PrivacyPage() {
 
                 <Section title="9. 第三者への提供・委託先">
                     <p>当サイトは、法令に基づく場合を除き、取得した情報を第三者に販売・提供しません。ただし、運営のために以下のサービスを利用しています。</p>
-                    <ul className="list-disc pl-5 space-y-1">
-                        <li><strong className="text-white/90">Amazon Web Services</strong> — 写真・データの保存、配信、認証（Cognito）</li>
+                    <ul className={LEGAL_LIST}>
+                        <li><strong className="text-white">Amazon Web Services</strong> — 写真・データの保存、配信、認証（Cognito）</li>
                         <li>
-                            <strong className="text-white/90">Amazon Web Services（Amazon Bedrock）</strong> — iPhone アプリの「AI で旅行プランを作る」と、
+                            <strong className="text-white">Amazon Web Services（Amazon Bedrock）</strong> — iPhone アプリの「AI で旅行プランを作る」と、
                             「探す」の欄で AI に頼む・聞く機能。東京の地域で処理します。
                             旅行プランで送るのは、入力した頼みの文、候補の観光スポットの名前と種類、今の日程の中身だけです。
                             「探す」で送るのは、入力した文と、その直前の2往復（質問と答え）、答えに使う観光スポットや使い方の頁の公開の内容だけです。
@@ -551,7 +532,7 @@ export default function PrivacyPage() {
                             端末の中の AI（Apple Intelligence）を使える iPhone では、端末の中で処理し、文を送りません（利用回数だけを数えます）
                         </li>
                         <li>
-                            <strong className="text-white/90">Amazon Web Services（Amazon Bedrock）で写真から撮影地を探す</strong> — iPhone アプリの投稿の画面と、投稿の下書きで、位置情報の無い写真の撮影地を AI で探す機能。東京の地域で処理します。
+                            <strong className="text-white">Amazon Web Services（Amazon Bedrock）で写真から撮影地を探す</strong> — iPhone アプリの投稿の画面と、投稿の下書きで、位置情報の無い写真の撮影地を AI で探す機能。東京の地域で処理します。
                             あなたが「AI に写真を見せて探す」を選び、はじめの確認で承諾したときだけ使います。承諾したあとは、位置情報の無い写真で、端末の中で撮影地の候補が見つからないときに、その写真を送ります。
                             投稿の下書きの写真は、アプリを開いている間と閉じた直後の短い間に、裏で1枚ずつ送ります。位置情報も撮影地も無い写真だけです。
                             1回に送るのは、小さくしたその写真1枚だけです。位置情報、撮影日時、お名前、題や説明は送りません。写真に写っている人や物、文字は、そのまま AI に渡ります。写っている人がだれかを調べることには使いません。
@@ -560,18 +541,18 @@ export default function PrivacyPage() {
                             ただし、児童の性的な画像の疑いがあると自動で判定された写真は、Amazon が保存して確かめ、関係する機関に届け出ることがあります。
                             答えは候補として出すだけで、あなたが選ぶまで撮影地には入りません
                         </li>
-                        <li><strong className="text-white/90">Google</strong> — Google でログイン</li>
-                        <li><strong className="text-white/90">Google アナリティクス</strong> — アクセス解析（ウェブサイトのみ）</li>
-                        <li><strong className="text-white/90">OpenStreetMap（Nominatim）</strong> — 撮影地名の解決と撮影地の候補の検索（座標は約1kmに丸めた値、または入力した語のみ送信）</li>
-                        <li><strong className="text-white/90">Apple</strong> — Apple でサインイン、App Store（Pro の購入と取引の確認）、プッシュ通知（APNs）、天気予報（WeatherKit。観光スポットの座標のみ送信）、曲の検索（検索した語のみ送信）。アプリでは、旅やすれちがいの場所の名前と、投稿の撮影地の候補（近くの場所）を調べるために、約1kmに丸めた位置を Apple の地図サービスに渡します。観光スポットまでの経路では、時間と道順を調べるため、丸めていない現在地を渡します</li>
+                        <li><strong className="text-white">Google</strong> — Google でログイン</li>
+                        <li><strong className="text-white">Google アナリティクス</strong> — アクセス解析（ウェブサイトのみ）</li>
+                        <li><strong className="text-white">OpenStreetMap（Nominatim）</strong> — 撮影地名の解決と撮影地の候補の検索（座標は約1kmに丸めた値、または入力した語のみ送信）</li>
+                        <li><strong className="text-white">Apple</strong> — Apple でサインイン、App Store（Pro の購入と取引の確認）、プッシュ通知（APNs）、天気予報（WeatherKit。観光スポットの座標のみ送信）、曲の検索（検索した語のみ送信）。アプリでは、旅やすれちがいの場所の名前と、投稿の撮影地の候補（近くの場所）を調べるために、約1kmに丸めた位置を Apple の地図サービスに渡します。観光スポットまでの経路では、時間と道順を調べるため、丸めていない現在地を渡します</li>
                     </ul>
                     <p>次のものは、当サイトのサーバーを通さず、閲覧している方のブラウザやアプリが直接つなぎます。そのため、閲覧している方の IP アドレスなどが各社に届きます。</p>
-                    <ul className="list-disc pl-5 space-y-1">
-                        <li><strong className="text-white/90">Apple の地図（MapKit JS）</strong>（cdn.apple-mapkit.com など） — ウェブサイトの地図の表示</li>
-                        <li><strong className="text-white/90">OpenFreeMap</strong>（tiles.openfreemap.org） — Apple の地図を使えないときに出す、予備の地図の表示（地図のデータは OpenStreetMap）</li>
-                        <li><strong className="text-white/90">YouTube・Spotify・Apple Music</strong> — プロフィールなどに貼られた曲の埋め込み（YouTube は通常の埋め込み（youtube.com）を使い、Cookie を使うことがあります）</li>
-                        <li><strong className="text-white/90">Apple（曲の試聴とジャケット画像）</strong> — 検索で選んだ曲の試聴の音声とジャケット画像（audio-ssl.itunes.apple.com・mzstatic.com）。ウェブサイトのブラウザも iPhone アプリも、Apple に直接つなぎます</li>
-                        <li><strong className="text-white/90">YouTube（iPhone アプリ）</strong> — プロフィールの曲の「フル尺」を開いたときに、アプリの中で出す YouTube の埋め込みの再生画面。IP アドレスや再生の記録などが Google に直接届き、Google が Cookie などを使うことがあります</li>
+                    <ul className={LEGAL_LIST}>
+                        <li><strong className="text-white">Apple の地図（MapKit JS）</strong>（cdn.apple-mapkit.com など） — ウェブサイトの地図の表示</li>
+                        <li><strong className="text-white">OpenFreeMap</strong>（tiles.openfreemap.org） — Apple の地図を使えないときに出す、予備の地図の表示（地図のデータは OpenStreetMap）</li>
+                        <li><strong className="text-white">YouTube・Spotify・Apple Music</strong> — プロフィールなどに貼られた曲の埋め込み（YouTube は通常の埋め込み（youtube.com）を使い、Cookie を使うことがあります）</li>
+                        <li><strong className="text-white">Apple（曲の試聴とジャケット画像）</strong> — 検索で選んだ曲の試聴の音声とジャケット画像（audio-ssl.itunes.apple.com・mzstatic.com）。ウェブサイトのブラウザも iPhone アプリも、Apple に直接つなぎます</li>
+                        <li><strong className="text-white">YouTube（iPhone アプリ）</strong> — プロフィールの曲の「フル尺」を開いたときに、アプリの中で出す YouTube の埋め込みの再生画面。IP アドレスや再生の記録などが Google に直接届き、Google が Cookie などを使うことがあります</li>
                     </ul>
                 </Section>
 
@@ -590,8 +571,8 @@ export default function PrivacyPage() {
                     <p>
                         アカウントをお持ちの方は、設定ページのいちばん下の「アカウントの削除」から退会（アカウント削除）を行えます。この操作は取り消せません。
                     </p>
-                    <p><strong className="text-white/90">退会すると削除されるもの</strong></p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <p><strong className="text-white">退会すると削除されるもの</strong></p>
+                    <ul className={LEGAL_LIST}>
                         <li>アカウント（メールアドレスなど）、プロフィール、アイコン・カバー写真</li>
                         <li>投稿した写真・ストーリー（アーカイブを含む）と、それらに付いたコメント・返信。公開済みのページも作り直して取り除きます</li>
                         <li>フォロー中の一覧、いいね・保存した写真の一覧、行きたい場所、旅行プラン、親しい友達、ブロック、お知らせ、ご自身が作った共同アルバムとハイライト</li>
@@ -608,8 +589,8 @@ export default function PrivacyPage() {
                         <li>Pro の取引とあなたのアカウントの結び付け</li>
                         <li>アプリでは、その端末に残っているすれちがいの記録と設定など、あなたの控え</li>
                     </ul>
-                    <p className="pt-1"><strong className="text-white/90">退会しても残るもの</strong></p>
-                    <ul className="list-disc pl-5 space-y-1">
+                    <p className="mt-2"><strong className="text-white">退会しても残るもの</strong></p>
+                    <ul className={LEGAL_LIST}>
                         <li>退会済みであることの記録（利用者ID・ユーザー名・退会日時）。退会したアカウントが復活するのを防ぎ、コメントの名前を伏せるために使います。現在、この記録を自動で消す期限は設けていません</li>
                         <li>他の方の写真に書いたコメントと、他の方のストーリーへの返信・質問への答え（その写真・ストーリーが削除されるまで）。書いたときの名前と利用者IDも一緒に残りますが、表示するときは「退会したユーザー」と表示します</li>
                         <li>他の方のストーリーでメンションされたときに保存された、あなたの利用者IDと名前（そのストーリーが消えるまで。表示するときは「退会したユーザー」と表示します）</li>
@@ -644,7 +625,7 @@ export default function PrivacyPage() {
                     {siteConfig.contactEmail ? (
                         <p>
                             本ポリシーに関するお問い合わせは{" "}
-                            <a href={`mailto:${siteConfig.contactEmail}`} className="text-link hover:text-link underline underline-offset-2">
+                            <a href={`mailto:${siteConfig.contactEmail}`} className={LEGAL_LINK}>
                                 {siteConfig.contactEmail}
                             </a>{" "}
                             までご連絡ください。
@@ -659,11 +640,6 @@ export default function PrivacyPage() {
                         本ポリシーの内容は、必要に応じて変更することがあります。変更した場合は、本ページに掲載するとともに最終更新日を更新します。
                     </p>
                 </Section>
-            </div>
-
-            <div className="mt-10 pt-6 border-t border-line">
-                <Link href="/" prefetch={false} className="text-sm text-white/60 hover:text-white transition-colors">← ホームに戻る</Link>
-            </div>
-        </main>
+        </LegalPage>
     );
 }
