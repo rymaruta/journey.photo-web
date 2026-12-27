@@ -157,6 +157,8 @@ function EmailForm({ en }: { en: boolean }) {
         if (r.success) {
             setCode("");
             setWait(RESEND_WAIT);
+            // 押したボタンは待つ秒の字に替わる
+            inputRef.current?.focus();
             showToast(en ? "Code sent again" : "確認コードを送り直しました", "success");
         } else if (r.failure === "session") {
             setProblem(actionProblem(r.failure, en, { message: "" }));
@@ -195,7 +197,7 @@ function EmailForm({ en }: { en: boolean }) {
                         {/* **本人の連絡先**なので `email`（パスワード管理を汚さない） */}
                         <input ref={inputRef} id="settings-new-email" type="email" autoComplete="email" inputMode="email"
                                aria-invalid={!!fieldError} aria-describedby={fieldError ? "settings-email-error" : "settings-email-note"}
-                               value={address} onChange={(e) => { setAddress(e.target.value); setFieldError(null); }} disabled={busy === "send"} className={FORM_INPUT} />
+                               value={address} onChange={(e) => { setAddress(e.target.value); setFieldError(null); }} readOnly={busy === "send"} className={FORM_INPUT} />
                         {fieldError
                             ? <SendError id="settings-email-error" message={fieldError} className="mt-2" />
                             : (
@@ -216,7 +218,7 @@ function EmailForm({ en }: { en: boolean }) {
                         <label className={FORM_LABEL} htmlFor="settings-email-code">{en ? "Confirmation code (6 digits)" : "確認コード（6桁）"}</label>
                         <input ref={inputRef} id="settings-email-code" type="text" autoComplete="one-time-code" inputMode="numeric"
                                aria-invalid={!!fieldError} aria-describedby={fieldError ? "settings-code-error" : "settings-code-note"}
-                               value={code} onChange={(e) => { setCode(e.target.value); setFieldError(null); }} disabled={busy === "confirm"} className={`${FORM_INPUT} tracking-[0.15em]`} />
+                               value={code} onChange={(e) => { setCode(e.target.value); setFieldError(null); }} readOnly={busy === "confirm"} className={`${FORM_INPUT} tracking-[0.15em]`} />
                         {fieldError
                             ? <SendError id="settings-code-error" message={fieldError} className="mt-2" />
                             : <p id="settings-code-note" className={FORM_HELP}>{en ? "The code works for 24 hours." : "届いたコードは24時間使えます。"}</p>}

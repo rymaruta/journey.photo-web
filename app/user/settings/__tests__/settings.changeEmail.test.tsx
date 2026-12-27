@@ -142,6 +142,31 @@ describe("メールアドレスを変える", () => {
         expect(screen.getByText("old@example.com"), "確定していないのにアドレスが入れ替わっている").toBeInTheDocument();
     });
 
+    // 送っている間に欄を `disabled` にすると、返事のすぐ後ではまだ当てられず、フォーカスが頁の頭に落ちる
+    it("断られた欄にフォーカスが当たる（アドレスもコードも）", async () => {
+        mockStartEmailChange.mockResolvedValueOnce({ success: false, failure: "taken" });
+        mockConfirmEmailChange.mockResolvedValue({ success: false, failure: "code" });
+        await openLoaded();
+        await userEvent.type(newEmailBox(), "taken@example.com");
+        await userEvent.click(sendBtn());
+        await screen.findByRole("alert");
+        expect(newEmailBox()).toHaveFocus();
+        await userEvent.click(sendBtn());
+        const code = await screen.findByLabelText("確認コード（6桁）");
+        await userEvent.type(code, "000000");
+        await userEvent.click(changeBtn());
+        await screen.findByRole("alert");
+        expect(code).toHaveFocus();
+    });
+
+    it("ログインが切れていたら、押したボタンと入れ替わる「ログインし直す」にフォーカスが移る", async () => {
+        mockStartEmailChange.mockResolvedValue({ success: false, failure: "session" });
+        await openLoaded();
+        await userEvent.type(newEmailBox(), "new@example.com");
+        await userEvent.click(sendBtn());
+        expect(await screen.findByRole("button", { name: "ログインし直す" })).toHaveFocus();
+    });
+
     // **やめる道を残す。** コードが届かない人がここで詰まると設定画面から出るしか無い
     it("やめると1段目に戻れる", async () => {
         await reachCodeStep();

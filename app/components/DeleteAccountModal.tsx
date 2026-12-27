@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowPathIcon, ChatBubbleLeftIcon, StarIcon, UserIcon, UsersIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import type { DeleteAccountFailure } from "@/app/auth/context";
@@ -85,6 +85,9 @@ function Inner({ onClose, onConfirm, onRelogin, locale, deleting, failure, pro, 
     // 欄に当てるとスマホではキーボードが説明を隠すので、最初は題に当てる
     const titleRef = useRef<HTMLHeadingElement | null>(null);
     const relogin = failure === "accountOnly" || failure === "session" ? RELOGIN_COPY[failure] : null;
+    // 窓は開いたまま中身だけが替わり、押したボタンが消える（`SheetFrame` が当てるのは開いた時だけ）
+    const swapped = !!relogin;
+    useEffect(() => { if (swapped) titleRef.current?.focus({ preventScroll: true }); }, [swapped]);
     const title = relogin ? relogin.title[lang] : en ? "Delete your account?" : "アカウントを削除しますか";
     const ready = typed.trim() === word && !deleting;
     const heading = <h2 ref={titleRef} tabIndex={-1} className="m-0 mt-3 lg:mt-0 text-lg font-semibold text-white focus:outline-hidden">{title}</h2>;

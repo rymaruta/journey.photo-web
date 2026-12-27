@@ -127,6 +127,7 @@ describe("人のメダルの棚（2026-10-11）", () => {
         expect(dialog.textContent).toContain("2026年10月1日");
         // 人の棚に自分の設定への道は置かない
         expect(dialog.querySelector("a[href='/user/badges']")).toBeNull();
+        expect(screen.getByText("2個")).toBeInTheDocument();
     });
 
     it("1つも持っていなければ入口を出さない", () => {
@@ -138,12 +139,5 @@ describe("人のメダルの棚（2026-10-11）", () => {
         render(<NameBadge badges={badges} displayBadge="first" ownerName="旅人" locale="ja" manageHref="/user/badges" />);
         fireEvent.click(screen.getByTestId("name-badge"));
         expect(screen.getByRole("link", { name: /メダルと名前の横の設定/ })).toHaveAttribute("href", "/user/badges");
-    });
-
-    it("「メダル」と数から開いても、同じ道と、持っている数が出る", () => {
-        render(<MedalsButton badges={badges} ownerName="旅人" locale="ja" manageHref="/user/badges" />);
-        fireEvent.click(screen.getByRole("button", { name: "メダル 2" }));
-        expect(screen.getByRole("link", { name: /メダルと名前の横の設定/ })).toHaveAttribute("href", "/user/badges");
-        expect(screen.getByText("2個")).toBeInTheDocument();
     });
 });

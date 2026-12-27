@@ -164,6 +164,8 @@ export default function CloseFriends({ locale, userId }: Props) {
     const overLimit = chosen.size > CLOSE_FRIENDS_MAX;
 
     const toggle = (id: string) => {
+        // 選び直したら「もう一度押してください」を下げる（変更が無くなると、押せないボタンを押すよう言い続ける）
+        setError((e) => (e === "session" ? e : null));
         setChosen((prev) => {
             const next = new Set(prev);
             if (next.has(id)) next.delete(id); else next.add(id);

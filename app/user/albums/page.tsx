@@ -11,6 +11,7 @@ import ConfirmSheet from "../../components/ConfirmSheet";
 import { BackLink, FORM_HELP, FORM_INPUT, FORM_LABEL, SubmitButton } from "../../components/formParts";
 import GuestNotice from "../../components/GuestNotice";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
+import OfflineBand from "../../components/OfflineBand";
 import { CARD } from "../../components/rowStyles";
 import SectionHead from "../../components/SectionHead";
 import SendError from "../../components/SendError";
@@ -272,6 +273,10 @@ export default function AlbumsPage() {
                 <h1 className="m-0 font-serif font-bold text-3xl lg:text-4xl text-white">{h1}</h1>
                 <p className="m-0 mt-2 lg:mt-3 text-sm lg:text-base text-text-2">{en ? "Gather photos with your travel companions using an invite link." : "招待リンクで、旅の仲間と写真を集めます。"}</p>
             </header>
+            {/* 作る、作り直す、取り消すが効いたあとの読み直しに失敗した。黙ると、効いていないと思ってもう一度押す */}
+            {loadError && loaded && (
+                <OfflineBand what={en ? "your albums" : "アルバムを"} locale={en ? "en" : "ja"} onRetry={load} testId="albums-stale" className="mt-6" />
+            )}
             {checking ? (
                 <LoadingState className="mt-6 lg:mt-10" locale={en ? "en" : "ja"} bones={(
                     <div className="lg:max-w-[360px]">

@@ -96,12 +96,12 @@ function PasswordForm({ en }: { en: boolean }) {
                 {/* 「いまのもの」と伝える。付けないと新しい方を保存候補にされる */}
                 <input ref={currentRef} id="settings-current-password" type="password" autoComplete="current-password"
                        aria-invalid={wrong === "current"} aria-describedby={wrong === "current" ? "settings-current-error" : undefined}
-                       value={current} onChange={(e) => { setCurrent(e.target.value); if (wrong === "current") setWrong(null); }} disabled={busy} className={FORM_INPUT} />
+                       value={current} onChange={(e) => { setCurrent(e.target.value); if (wrong === "current") setWrong(null); }} readOnly={busy} className={FORM_INPUT} />
                 {wrong === "current" && <SendError id="settings-current-error" className="mt-2" message={en ? "That isn't your current password.\nEnter it again." : "いまのパスワードが違います。\nもう一度入れてください。"} />}
                 <label className={`${FORM_LABEL} mt-5`} htmlFor="settings-new-password">{en ? "New password" : "新しいパスワード"}</label>
                 {/* **満たせないと進めない条件は、読み上げにも渡す** */}
                 <input ref={nextRef} id="settings-new-password" type="password" autoComplete="new-password" aria-invalid={!!nextWrong} aria-describedby="settings-password-rule"
-                       value={next} onChange={(e) => { setNext(e.target.value); if (wrong !== "current") setWrong(null); }} disabled={busy} className={FORM_INPUT} />
+                       value={next} onChange={(e) => { setNext(e.target.value); if (wrong !== "current") setWrong(null); }} readOnly={busy} className={FORM_INPUT} />
                 {nextWrong ? <SendError id="settings-password-rule" className="mt-2" message={nextWrong} /> : <p id="settings-password-rule" className={`${FORM_HELP} [word-break:auto-phrase]`}>{rule}</p>}
                 {problem && <SendError message={problem.message} note={problem.note} className="mt-5" />}
                 {problem?.relogin

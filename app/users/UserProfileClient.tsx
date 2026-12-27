@@ -1788,7 +1788,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 {/* 人のページ: 持っているメダルの一覧（Web だけ・名前の横に選んでいない人にも入口）。札の右端の字のボタン（束 1 U9） */}
                 {!isOwner && (
                     <span className="ml-auto flex-shrink-0">
-                        <MedalsButton badges={userProfile?.badges} ownerName={displayName ?? (locale === "en" ? "Anonymous" : "ユーザー")} locale={locale === "en" ? "en" : "ja"} manageHref={isOwner ? ROUTES.BADGES : undefined} />
+                        <MedalsButton badges={userProfile?.badges} ownerName={displayName ?? (locale === "en" ? "Anonymous" : "ユーザー")} locale={locale === "en" ? "en" : "ja"} />
                     </span>
                 )}
                 </div>

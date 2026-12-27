@@ -185,12 +185,10 @@ export function NameBadge({ badges, displayBadge, ownerName, locale, manageHref 
  * 人のページの「メダル」の入口（名前の横にメダルを選んでいない人にも、持っていれば一覧へ行ける）。
  * 持っていなければ何も描かない。開く一覧は名前の横のメダルと同じ（`MedalListDialog`）
  */
-export function MedalsButton({ badges, ownerName, locale, manageHref }: {
+export function MedalsButton({ badges, ownerName, locale }: {
     badges?: BadgeMap;
     ownerName: string;
     locale: Locale;
-    /** 自分のページのときだけ: 自分の棚への道（どこから開いても同じ物が並ぶ） */
-    manageHref?: string;
 }) {
     const [open, setOpen] = useState(false);
     const btnRef = useRef<HTMLButtonElement | null>(null);
@@ -220,7 +218,6 @@ export function MedalsButton({ badges, ownerName, locale, manageHref }: {
                     locale={locale}
                     onClose={() => setOpen(false)}
                     restoreRef={btnRef}
-                    manageHref={manageHref}
                 />,
                 document.body,
             )}

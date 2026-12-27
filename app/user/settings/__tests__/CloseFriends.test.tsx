@@ -95,6 +95,17 @@ describe("親しい友達", () => {
         await waitFor(() => expect(writes(), "効いた分まで送り直している").toEqual(["PUT /user/close-friends/u3"]));
     });
 
+    it("保存に失敗したあと選び直したら、「もう一度押してください」を下げる", async () => {
+        serve([], [{ id: "u2", name: "佐藤" }], (url) => !url.endsWith("/u2"));
+        view();
+        await userEvent.click(await pick("佐藤"));
+        await userEvent.click(await saveBtn());
+        await screen.findByRole("alert");
+        await userEvent.click(await pick("佐藤"));
+        expect(await saveBtn()).toHaveAttribute("aria-disabled", "true");
+        expect(screen.queryByText(/もう一度「保存する」を押してください/), "押せないボタンを押すよう言い続ける").toBeNull();
+    });
+
     /**
      * **退会の印はフォロー一覧の `deleted: true` だけ。** 公開プロフィールは退会した人にも
      * 名前の無い人にも同じ 200 `{ userId }` を返すので、そちらでは分からない

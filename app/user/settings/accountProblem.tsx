@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import type { AccountFailure } from "../../../lib/auth/cognito";
 import { useRelogin } from "../../../lib/hooks/useRelogin";
 import { isOffline } from "../../../lib/utils/networkCopy";
@@ -29,8 +29,11 @@ export function actionProblem(failure: AccountFailure, en: boolean, failed: Prob
 /** ログインが切れていたときに、押しても失敗するボタンと入れ替える */
 export function ReloginButton({ en, line, className = "" }: { en: boolean; line?: boolean; className?: string }) {
     const relogin = useRelogin();
+    const ref = useRef<HTMLButtonElement | null>(null);
+    // 押したボタンが消えるとフォーカスが頁の頭に落ちるので、受け取る（ほかの欄に居る人からは奪わない）
+    useEffect(() => { if (document.activeElement === document.body) ref.current?.focus(); }, []);
     return (
-        <button type="button" onClick={() => void relogin()} style={{ touchAction: "manipulation" }}
+        <button ref={ref} type="button" onClick={() => void relogin()} style={{ touchAction: "manipulation" }}
                 className={`w-full inline-flex items-center justify-center transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${line ? `${BTN_LINE} hover:bg-white/5` : `${BTN_FILL} bg-accent-fill text-ink hover:brightness-110`} ${className}`}>
             {en ? "Log in again" : "ログインし直す"}
         </button>

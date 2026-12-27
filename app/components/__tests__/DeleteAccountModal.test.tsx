@@ -79,4 +79,13 @@ describe("アカウントの削除の確認", () => {
         await userEvent.click(screen.getByRole("button", { name: "ログインし直す" }));
         expect(props.onRelogin).toHaveBeenCalledTimes(1);
     });
+
+    it("押した後にログインし直す形へ替わったら、題にフォーカスを移す（押したボタンが消えて頁の頭に落ちるため）", async () => {
+        const { again } = setup();
+        await userEvent.type(screen.getByRole("textbox"), "削除");
+        await userEvent.click(del());
+        again({ deleting: true });
+        again({ failure: "accountOnly" });
+        expect(screen.getByRole("heading", { name: "アカウントの削除だけが残っています" })).toHaveFocus();
+    });
 });

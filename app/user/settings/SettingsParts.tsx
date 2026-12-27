@@ -180,13 +180,6 @@ function SectionNav({ current }: { current: SettingsSectionId | "spy" }) {
     );
 }
 
-/**
- * 設定と、その下の頁の入れ物。
- *
- * - **門はログインだけ見る**（`useMemberGate` を使わない。投稿権限の付かなかった人にも退会とパスワードの変更は要る）
- * - 確かめている間は、戻る道と題と1文を同じ位置に先に出し、その下だけ骨組み。**事前描画で焼かれるのはこの枝**
- * - ログインしていない人には、何も言わずに移さず案内を出す（`GuestNotice`）
- */
 /** 下の頁の「保存する」。長い一覧でも押せるよう、送っても上の帯のすぐ下に残す */
 export type SettingsSave = {
     label: string;
@@ -238,6 +231,13 @@ function usePassed(ref: React.RefObject<HTMLElement | null>, on: boolean): boole
     return passed;
 }
 
+/**
+ * 設定と、その下の頁の入れ物。
+ *
+ * - **門はログインだけ見る**（`useMemberGate` を使わない。投稿権限の付かなかった人にも退会とパスワードの変更は要る）
+ * - 確かめている間は、戻る道と題と1文を同じ位置に先に出し、その下だけ骨組み。**事前描画で焼かれるのはこの枝**
+ * - ログインしていない人には、何も言わずに移さず案内を出す（`GuestNotice`）
+ */
 export function SettingsShell({ title, lead, section, guest, save, guestNote, bones, children, testId = "settings-shell" }: {
     title: string;
     /** 題のすぐ下の、何の頁かの1文 */

@@ -68,6 +68,26 @@ describe("アルバムの一覧", () => {
         expect(await screen.findByRole("alert")).toHaveTextContent("読み込めませんでした");
     });
 
+    // 作れたのに一覧を読み直せないと、名前の欄が空になるだけで何も増えず、もう一度作ってしまう
+    it("作ったあとの読み直しに失敗したら、出していた一覧を残してそう言い、もう一度読める", async () => {
+        let down = false;
+        mockUserFetch.mockImplementation((_url: string, init?: { method?: string }) => {
+            if (init?.method === "POST") { down = true; return Promise.resolve({ ok: true, json: async () => ({}) }); }
+            return Promise.resolve(down ? { ok: false, status: 500 }
+                : { ok: true, json: async () => ({ albums: [album()] }) });
+        });
+        render(<AlbumsPage />);
+        await screen.findByText("北欧の冬");
+        await userEvent.type(screen.getByLabelText("新しいアルバムの名前"), "夏");
+        await userEvent.click(screen.getByRole("button", { name: "アルバムを作る" }));
+        const band = await screen.findByTestId("albums-stale");
+        expect(band).toHaveTextContent("アルバムを読み込めませんでした");
+        expect(screen.getByText("北欧の冬")).toBeInTheDocument();
+        down = false;
+        await userEvent.click(screen.getByTestId("albums-stale-retry"));
+        await waitFor(() => expect(screen.queryByTestId("albums-stale")).toBeNull());
+    });
+
     it("会員でなければ案内を出す", () => {
         gate.current = "no-group";
         render(<AlbumsPage />);

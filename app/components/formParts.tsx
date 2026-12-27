@@ -14,8 +14,11 @@ import { BTN_FILL } from "./buttonStyles";
 export const FORM_LABEL = "block mb-1.5 text-sm font-semibold text-text-2";
 /** 欄の下の説明（12） */
 export const FORM_HELP = "m-0 mt-1.5 text-xs text-text-3";
-/** 欄（高さ 48）。誤りのある欄は `aria-invalid` で枠を赤くする。字はタッチ端末で 16（globals の規則） */
-const FIELD_FACE = "w-full rounded-field bg-surface-2 border border-line-strong text-[16px] leading-[22px] text-white placeholder:text-text-3 focus:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent aria-invalid:border-danger transition-colors disabled:opacity-60";
+/**
+ * 欄（高さ 48）。誤りのある欄は `aria-invalid` で枠を赤くする。**送っている間は `disabled` でなく `readOnly`**
+ * （`disabled` は中のフォーカスを失い、返事のすぐ後に当て直すこともできない）。字はタッチ端末で 16（globals の規則）
+ */
+const FIELD_FACE = "w-full rounded-field bg-surface-2 border border-line-strong text-[16px] leading-[22px] text-white placeholder:text-text-3 focus:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent aria-invalid:border-danger transition-colors read-only:opacity-60";
 export const FORM_INPUT = `${FIELD_FACE} h-12 px-[14px]`;
 export const FORM_AREA = `${FIELD_FACE} block min-h-[168px] px-[14px] py-3 resize-none`;
 

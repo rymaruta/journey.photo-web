@@ -154,4 +154,14 @@ describe("ログイン中にパスワードを変える", () => {
         await userEvent.click(changeBtn());
         expect(await screen.findByRole("alert")).toHaveTextContent("通信できませんでした。入れた内容は残っています。");
     });
+
+    it("いまのパスワードが違えば、その欄にフォーカスが当たる", async () => {
+        mockChangePassword.mockResolvedValue({ success: false, failure: "password" });
+        await openLoaded();
+        await userEvent.type(cur(), "Old-pass1");
+        await userEvent.type(next(), "New-pass1");
+        await userEvent.click(changeBtn());
+        await screen.findByRole("alert");
+        expect(cur()).toHaveFocus();
+    });
 });
