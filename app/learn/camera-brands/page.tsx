@@ -83,7 +83,7 @@ export default async function CameraBrandsPage() {
                     <p aria-hidden="true" className="m-0 mb-4 eyebrow eyebrow-line text-accent">メーカーごと</p>
                     <nav aria-label="メーカーへ移動" className={CHIP_ROW}>
                         {BRANDS.map((b) => (
-                            <a key={b.id} href={`#${b.id}`} className={`${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF}`} style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>{b.name}</a>
+                            <Link key={b.id} href={`#${b.id}`} prefetch={false} className={`${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF}`} style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>{b.name}</Link>
                         ))}
                     </nav>
 

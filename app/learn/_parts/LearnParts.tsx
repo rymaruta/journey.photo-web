@@ -159,10 +159,10 @@ export function LearnArticle({ eyebrow, title, lead, cover, tocTitle, toc, child
                     <ol className="m-0 mt-2 p-0 list-none border-t border-line text-sm text-[#e6e6e6]">
                         {items.map((s, i) => (
                             <li key={s.id} className="border-b border-line">
-                                <a href={`#${s.id}`} className={`group flex items-center gap-3 min-h-12 lg:min-h-11 py-1.5 hover:text-white aria-[current]:font-semibold aria-[current]:text-accent focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent`}>
+                                <Link href={`#${s.id}`} prefetch={false} className={`group flex items-center gap-3 min-h-12 lg:min-h-11 py-1.5 hover:text-white aria-[current]:font-semibold aria-[current]:text-accent focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent`}>
                                     <span className="w-[18px] shrink-0 text-xs tabular-nums text-text-3 group-aria-[current]:text-accent">{i < toc.length && String(i + 1).padStart(2, "0")}</span>
                                     <span className="min-w-0 flex-1 [word-break:auto-phrase]">{s.title}</span>
-                                </a>
+                                </Link>
                             </li>
                         ))}
                     </ol>
