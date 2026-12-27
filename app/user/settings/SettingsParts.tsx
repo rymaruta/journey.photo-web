@@ -11,9 +11,9 @@
  * - 下の頁（ブロックした人など）も同じ入れ物（`SettingsShell`）で組む
  */
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowPathIcon, ArrowTopRightOnSquareIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, ArrowTopRightOnSquareIcon, ChevronRightIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { BackLink, Switch } from "../../components/formParts";
@@ -22,7 +22,7 @@ import SendError from "../../components/SendError";
 import { LoadingState } from "../../components/StateViews";
 import TocSpy from "../../components/TocSpy";
 import { CARD } from "../../components/rowStyles";
-import { SPOT_FRAME } from "../../components/spotListShape";
+import { PAGE_BOX, SPOT_FRAME } from "../../components/spotListShape";
 import { ROUTES } from "../../../lib/routes";
 
 /** 節の順（iOS の新しい設定の順。「旅の準備」は Web だけ）。PC の左の一覧と、頁の節の見出しで共用 */
@@ -187,7 +187,58 @@ function SectionNav({ current }: { current: SettingsSectionId | "spy" }) {
  * - 確かめている間は、戻る道と題と1文を同じ位置に先に出し、その下だけ骨組み。**事前描画で焼かれるのはこの枝**
  * - ログインしていない人には、何も言わずに移さず案内を出す（`GuestNotice`）
  */
-export function SettingsShell({ title, lead, section, guest, guestNote, bones, children, testId = "settings-shell" }: {
+/** 下の頁の「保存する」。長い一覧でも押せるよう、送っても上の帯のすぐ下に残す */
+export type SettingsSave = {
+    label: string;
+    onPress: () => void;
+    disabled?: boolean;
+    busy?: boolean;
+    /** 送ったあとの帯に出す1行（保存していない数か、保存できない訳） */
+    note?: string;
+    failed?: boolean;
+};
+
+function SaveButton({ save, className }: { save: SettingsSave; className: string }) {
+    const off = save.disabled || save.busy;
+    return (
+        <button type="button" onClick={off ? undefined : save.onPress} aria-disabled={off || undefined} aria-busy={save.busy || undefined}
+                className={`shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-accent-fill text-ink font-semibold hover:brightness-110 aria-disabled:opacity-50 aria-disabled:cursor-default aria-disabled:hover:brightness-100 transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white ${className}`}
+                style={{ touchAction: "manipulation" }}>
+            {save.busy && <ArrowPathIcon aria-hidden="true" className="h-[18px] w-[18px] motion-safe:animate-spin" />}
+            {save.label}
+        </button>
+    );
+}
+
+function SaveNote({ save, className = "" }: { save: SettingsSave; className?: string }) {
+    return (
+        <p className={`m-0 flex items-start gap-2 text-sm whitespace-pre-line [word-break:auto-phrase] ${save.failed ? "text-danger" : "text-accent"} ${className}`}>
+            {save.failed && <ExclamationTriangleIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />}<span>{save.note}</span>
+        </p>
+    );
+}
+
+/** 「設定に戻る」と「保存する」の帯の高さ */
+const BAR_H = 56;
+
+/** `ref` の要素が、上の帯の下へ送られて見えなくなったか */
+function usePassed(ref: React.RefObject<HTMLElement | null>, on: boolean): boolean {
+    const [passed, setPassed] = useState(false);
+    useEffect(() => {
+        if (!on) return;
+        const check = () => {
+            const bottom = ref.current?.getBoundingClientRect().bottom;
+            const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+            setPassed(window.scrollY > 0 && bottom !== undefined && bottom <= header + BAR_H);
+        };
+        window.addEventListener("scroll", check, { passive: true });
+        window.addEventListener("resize", check);
+        return () => { window.removeEventListener("scroll", check); window.removeEventListener("resize", check); };
+    }, [ref, on]);
+    return passed;
+}
+
+export function SettingsShell({ title, lead, section, guest, save, guestNote, bones, children, testId = "settings-shell" }: {
     title: string;
     /** 題のすぐ下の、何の頁かの1文 */
     lead: string;
@@ -196,6 +247,7 @@ export function SettingsShell({ title, lead, section, guest, guestNote, bones, c
     /** ログインしていない人への案内の1文目 */
     guest: string;
     guestNote?: string;
+    save?: SettingsSave;
     /** 確かめている間の骨組み */
     bones?: React.ReactNode;
     children?: React.ReactNode;
@@ -205,19 +257,46 @@ export function SettingsShell({ title, lead, section, guest, guestNote, bones, c
     const { locale } = useLocale();
     const en = locale === "en";
     const top = section === "spy";
+    const headRef = useRef<HTMLElement | null>(null);
+    const showSave = !!save && !loading && isAuthenticated;
+    const passed = usePassed(headRef, showSave);
 
     if (!loading && !isAuthenticated) {
         return <main className={SPOT_FRAME}><GuestNotice title={title} message={guest} note={guestNote} locale={locale} /></main>;
     }
+    const back = top ? (en ? "Back to Home" : "ホームに戻る") : (en ? "Back to Settings" : "設定に戻る");
     const body = loading ? <LoadingState kind="rows" bones={bones} locale={en ? "en" : "ja"} /> : children;
     return (
         <main className={`${SPOT_FRAME} lg:pb-[72px]`} data-testid={loading ? undefined : testId}>
-            <BackLink href={top ? ROUTES.HOME : ROUTES.SETTINGS}>
-                {top ? (en ? "Back to Home" : "ホームに戻る") : (en ? "Back to Settings" : "設定に戻る")}
-            </BackLink>
-            <header className="pt-2 lg:pt-0 lg:pb-6 lg:border-b lg:border-line">
-                <h1 className="m-0 font-serif font-bold text-3xl lg:text-4xl text-white [word-break:auto-phrase]">{title}</h1>
-                <p className="m-0 mt-2 text-sm lg:text-base text-text-2 text-pretty [word-break:auto-phrase]">{lead}</p>
+            {showSave ? (
+                <>
+                    {/* スマホは戻る道と「保存する」が同じ帯。PC は題の右に置き、題が隠れたら帯を出す */}
+                    <div className="lg:hidden sticky top-[var(--header-h)] z-30 -mx-4 px-4 sm:-mx-6 sm:px-6 bg-bg border-b border-line" data-testid="settings-save-bar">
+                        <div className="flex items-center justify-between gap-3" style={{ minHeight: BAR_H }}>
+                            <BackLink href={ROUTES.SETTINGS}>{back}</BackLink>
+                            <SaveButton save={save} className="min-h-[44px] px-5 text-[15px]" />
+                        </div>
+                        {passed && save.note && <SaveNote save={save} className="pb-2.5" />}
+                    </div>
+                    <BackLink href={ROUTES.SETTINGS} className="hidden lg:flex">{back}</BackLink>
+                    {passed && (
+                        <div className="hidden lg:block fixed inset-x-0 top-[var(--header-h)] z-30 bg-bg border-b border-line">
+                            <div className={`${PAGE_BOX} flex items-center gap-6 py-2`}>
+                                <BackLink href={ROUTES.SETTINGS} className="lg:h-11!">{back}</BackLink>
+                                <p className="m-0 min-w-0 flex-1 truncate font-serif font-bold text-lg text-white">{title}</p>
+                                {save.note && <SaveNote save={save} />}
+                                <SaveButton save={save} className="min-h-[44px] min-w-[160px] px-5 text-[15px]" />
+                            </div>
+                        </div>
+                    )}
+                </>
+            ) : <BackLink href={top ? ROUTES.HOME : ROUTES.SETTINGS}>{back}</BackLink>}
+            <header ref={headRef} className={`${showSave ? "pt-5 lg:flex lg:items-end lg:justify-between lg:gap-8" : "pt-2"} lg:pt-0 lg:pb-6 lg:border-b lg:border-line`}>
+                <div className="min-w-0">
+                    <h1 className="m-0 font-serif font-bold text-3xl lg:text-4xl text-white [word-break:auto-phrase]">{title}</h1>
+                    <p className="m-0 mt-2 text-sm lg:text-base text-text-2 text-pretty [word-break:auto-phrase]">{lead}</p>
+                </div>
+                {showSave && <SaveButton save={save} className="hidden! lg:inline-flex! min-h-[50px] min-w-[160px] px-6 text-[16px]" />}
             </header>
             {section ? (
                 <div className="mt-6 lg:mt-10 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-16">
@@ -228,5 +307,34 @@ export function SettingsShell({ title, lead, section, guest, guestNote, bones, c
                 </div>
             ) : <div className="mt-6 lg:mt-10">{body}</div>}
         </main>
+    );
+}
+
+/** 人の一覧（ブロックした人、親しい友達）。スマホは1列、PC は2列。行は 64 で下に線 */
+export const PEOPLE_LIST = "m-0 p-0 list-none lg:grid lg:grid-cols-2 lg:gap-x-8";
+
+/** 名前と @名。名前を出せない人（退会など）は `quiet` */
+export function PersonLines({ name, sub, quiet }: { name: string; sub?: string; quiet?: boolean }) {
+    return (
+        <span className="flex-1 min-w-0 flex flex-col">
+            <span className={`truncate text-base font-semibold leading-5 ${quiet ? "text-text-3" : "text-white"}`}>{name}</span>
+            {sub && <span className="truncate text-xs text-text-3">{sub}</span>}
+        </span>
+    );
+}
+
+/** 人の行の骨組み。右は押す所の形 */
+export function PeopleBones({ right }: { right: string }) {
+    const bone = "bg-white/6";
+    return (
+        <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">
+            {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-3 min-h-[64px] border-b border-line">
+                    <span className={`${bone} h-11 w-11 rounded-full shrink-0`} />
+                    <span className="flex-1 flex flex-col gap-2"><span className={`${bone} h-3.5 w-2/5 rounded`} /><span className={`${bone} h-3 w-3/5 rounded`} /></span>
+                    <span className={`${bone} ${right} rounded-full shrink-0`} />
+                </div>
+            ))}
+        </div>
     );
 }

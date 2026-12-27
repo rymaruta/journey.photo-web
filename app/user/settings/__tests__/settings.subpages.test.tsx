@@ -10,6 +10,7 @@ import { render, screen } from "@testing-library/react";
  */
 
 const mockReplace = vi.hoisted(() => vi.fn());
+const mockUserFetch = vi.hoisted(() => vi.fn((_url: string) => new Promise(() => {})));
 const mockAuth = vi.hoisted(() => ({ value: { isAuthenticated: true, loading: false, userId: "me" } as Record<string, unknown> }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: mockReplace }) }));
@@ -17,7 +18,11 @@ vi.mock("../../../auth/context", () => ({ useAuth: () => mockAuth.value }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("../BlockedUsers", () => ({ default: () => <div data-testid="blocked-body" /> }));
-vi.mock("../CloseFriends", () => ({ default: ({ userId }: { userId: string }) => <div data-testid="close-friends-body">{userId}</div> }));
+/** 親しい友達は、頁の入れ物ごと `CloseFriends` が描く。中身の読み込みは返さないでおく（`CloseFriends.test.tsx` が見る） */
+vi.mock("../../../../lib/utils/api", async (importActual) => ({
+    ...(await importActual<typeof import("../../../../lib/utils/api")>()),
+    userFetch: mockUserFetch,
+}));
 vi.mock("../../../../lib/auth/cognito", async (importActual) => ({
     ...(await importActual<typeof import("../../../../lib/auth/cognito")>()),
     getCurrentEmail: async () => "me@example.com",
@@ -57,9 +62,9 @@ describe("設定の下の画面", () => {
         expect(screen.getByTestId("blocked-body")).toBeInTheDocument();
     });
 
-    it("親しい友達: 自分の id を渡して部品を描く", async () => {
+    it("親しい友達: 自分の id を渡して読みに行く", () => {
         render(<pages.closeFriends />);
-        expect((await screen.findByTestId("close-friends-body")).textContent).toBe("me");
+        expect(mockUserFetch.mock.calls.map((c) => c[0])).toContain("/users/me/following");
     });
 
     it("利用規約とプライバシーポリシー: 2つの頁へ、中身の1文つきの行", async () => {

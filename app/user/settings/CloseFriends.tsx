@@ -14,15 +14,20 @@
  * 送るのは差分だけで、1人ずつ（サーバーが1人ずつしか受けない）。
  */
 
-import { FIELD, FIELD_STYLE } from "../../components/fieldStyles";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ROUTES } from "../../../lib/routes";
-import { StarIcon as StarSolid } from "@heroicons/react/24/solid";
-import { StarIcon as StarOutline, UsersIcon } from "@heroicons/react/24/outline";
-import { userFetch, userPublicFetch, readApiError, sessionErrorMessage } from "../../../lib/utils/api";
+import { CheckIcon, MagnifyingGlassIcon, UsersIcon } from "@heroicons/react/24/outline";
+import { AUTH_REQUIRED_MESSAGE, userFetch, userPublicFetch } from "../../../lib/utils/api";
 import { usableUserRows, type UserRow } from "../../../lib/utils/userRows";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import UserAvatar from "../../components/UserAvatar";
+import { FORM_INPUT } from "../../components/formParts";
+import SectionHead from "../../components/SectionHead";
+import SendError from "../../components/SendError";
+import { useRelogin } from "../../../lib/hooks/useRelogin";
+import { useToast } from "../../../lib/hooks/useToast";
+import { offlineMessage } from "../../../lib/utils/networkCopy";
+import { PEOPLE_LIST, PeopleBones, PersonLines, SettingsShell } from "./SettingsParts";
 
 /** サーバーの `CLOSE_FRIENDS_MAX` と同じ */
 export const CLOSE_FRIENDS_MAX = 200;
@@ -71,7 +76,11 @@ async function lookupNames(ids: string[], signal: AbortSignal): Promise<Map<stri
     return out;
 }
 
-type Props = { locale: "ja" | "en"; userId: string };
+/** 「選んだ人」に顔を並べる数。残りは「ほか 3人」 */
+const FACES = 5;
+
+/** `userId` は、ログインを確かめ終わるまで無い */
+type Props = { locale: "ja" | "en"; userId: string | null };
 
 export default function CloseFriends({ locale, userId }: Props) {
     const isJa = locale !== "en";
@@ -93,10 +102,12 @@ export default function CloseFriends({ locale, userId }: Props) {
     const [attempt, setAttempt] = useState(0);
     const [query, setQuery] = useState("");
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [done, setDone] = useState(false);
+    const [error, setError] = useState<"failed" | "session" | { offline: string } | null>(null);
+    const { showToast } = useToast();
+    const relogin = useRelogin();
 
     useEffect(() => {
+        if (!userId) return;
         let cancelled = false;
         // 閉じたら名前の問い合わせも止める（最大200件を最後まで引かない）
         const abort = new AbortController();
@@ -142,8 +153,8 @@ export default function CloseFriends({ locale, userId }: Props) {
     }, [userId, attempt]);
 
     const followingIds = useMemo(() => new Set(following.map((r) => r.id)), [following]);
-    /** 選んであるのにフォロー中の一覧に出ない人（フォローを外した人など） */
-    const outside = useMemo(() => [...chosen].filter((id) => !followingIds.has(id)), [chosen, followingIds]);
+    /** 選んであるのにフォロー中の一覧に出ない人（フォローを外した人など）。チェックを外しても、保存するまでは残す（付け直せる） */
+    const outside = useMemo(() => [...new Set([...saved, ...chosen])].filter((id) => !followingIds.has(id)), [saved, chosen, followingIds]);
     const q = query.trim().toLowerCase();
     const shown = q
         ? following.filter((r) => `${r.name ?? ""} ${r.username ?? ""}`.toLowerCase().includes(q))
@@ -153,7 +164,6 @@ export default function CloseFriends({ locale, userId }: Props) {
     const overLimit = chosen.size > CLOSE_FRIENDS_MAX;
 
     const toggle = (id: string) => {
-        setDone(false);
         setChosen((prev) => {
             const next = new Set(prev);
             if (next.has(id)) next.delete(id); else next.add(id);
@@ -165,7 +175,6 @@ export default function CloseFriends({ locale, userId }: Props) {
         if (saving || !dirty || overLimit) return;
         setSaving(true);
         setError(null);
-        setDone(false);
         const add = [...chosen].filter((id) => !saved.has(id));
         const remove = [...saved].filter((id) => !chosen.has(id));
         // **効いた分だけ `saved` を進める。** 途中で落ちたら、残りは画面に
@@ -174,148 +183,177 @@ export default function CloseFriends({ locale, userId }: Props) {
         try {
             for (const id of remove) {
                 const res = await userFetch(`/user/close-friends/${encodeURIComponent(id)}`, { method: "DELETE" });
-                if (!res.ok) throw new Error(await readApiError(res, isJa ? "保存できませんでした" : "Couldn't save"));
+                if (!res.ok) throw new Error(res.status === 401 ? AUTH_REQUIRED_MESSAGE : String(res.status));
                 nowSaved.delete(id);
             }
             for (const id of add) {
                 const res = await userFetch(`/user/close-friends/${encodeURIComponent(id)}`, { method: "PUT" });
-                if (!res.ok) throw new Error(await readApiError(res, isJa ? "保存できませんでした" : "Couldn't save"));
+                if (!res.ok) throw new Error(res.status === 401 ? AUTH_REQUIRED_MESSAGE : String(res.status));
                 nowSaved.add(id);
             }
-            setDone(true);
+            showToast(isJa ? "親しい友達を保存しました" : "Close friends saved", "success");
         } catch (e) {
-            setError(sessionErrorMessage(e) ?? (e instanceof Error && e.message ? e.message : (isJa ? "保存できませんでした" : "Couldn't save")));
+            const offline = offlineMessage("filled", !isJa);
+            setError(e instanceof Error && e.message === AUTH_REQUIRED_MESSAGE ? "session" : offline ? { offline } : "failed");
         } finally {
             setSaved(nowSaved);
             setSaving(false);
         }
-    }, [saving, dirty, overLimit, chosen, saved, isJa]);
+    }, [saving, dirty, overLimit, chosen, saved, isJa, showToast]);
 
-    const row = (id: string, name: string | undefined, username?: string, deleted?: boolean) => {
+    /** 名前が無ければ @名、それも無ければ id の頭（行ごとに読み上げが区別できるように） */
+    const personOf = (id: string) => {
+        const r = following.find((f) => f.id === id);
+        const l: Looked = r ? { name: r.name, username: r.username } : looked.get(id) ?? {};
+        const at = l.username ? `@${l.username}` : undefined;
+        if (l.deleted) return { ...l, label: isJa ? "退会したユーザー" : "Deleted user", sub: undefined, quiet: true };
+        if (l.name) return { ...l, label: l.name, sub: at, quiet: false };
+        if (at) return { ...l, label: at, sub: undefined, quiet: false };
+        return { ...l, label: isJa ? "旅人" : "User", sub: isJa ? `名前を確かめられない人（${id.slice(0, 6)}）` : `Couldn't check the name (${id.slice(0, 6)})`, quiet: false };
+    };
+    const face = (id: string, p: Looked, size: string) => (
+        <UserAvatar userId={p.deleted ? "" : id} name={p.deleted ? null : p.name} username={p.deleted ? null : p.username} className={`${size} shrink-0`} iconClassName="w-6 h-6" />
+    );
+    const row = (id: string) => {
+        const p = personOf(id);
         const on = chosen.has(id);
-        // 名前が無ければ @ユーザー名、それも無ければ id の頭（行ごとに読み上げが区別できるように）
-        const label = deleted
-            ? (isJa ? "退会した人" : "Deleted account")
-            : name ?? (username ? `@${username}` : (isJa ? `名前の分からない人（${id.slice(0, 6)}）` : `Unknown user (${id.slice(0, 6)})`));
         return (
-            <li key={id} className="flex items-center gap-3 py-2">
-                <UserAvatar userId={id} name={deleted ? null : name} username={deleted ? null : username} className="w-9 h-9" iconClassName="w-5 h-5" />
-                <span className="flex-1 min-w-0 truncate text-sm text-white/90">{label}</span>
-                <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={isJa ? `${label} を親しい友達にする` : `Add ${label} to close friends`}
-                    onClick={() => toggle(id)}
-                    disabled={saving}
-                    className={`inline-flex items-center justify-center rounded-full transition disabled:opacity-40 ${on ? "text-accent" : "text-white/50 hover:text-white/80"}`}
-                    style={{ minWidth: 44, minHeight: 44, touchAction: "manipulation" }}
-                >
-                    {on ? <StarSolid className="w-6 h-6" /> : <StarOutline className="w-6 h-6" />}
+            <li key={id} className="border-b border-line">
+                <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(id)} disabled={saving}
+                        aria-label={[p.label, p.sub].filter(Boolean).join(" ")}
+                        className="w-full flex items-center gap-3 min-h-[64px] py-2 rounded text-left transition disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                        style={{ touchAction: "manipulation" }}>
+                    {face(id, p, "w-11 h-11")}
+                    <PersonLines name={p.label} sub={p.sub} quiet={p.quiet} />
+                    <span aria-hidden="true" className={`shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full ${on ? "bg-accent text-ink" : "ring-2 ring-inset ring-text-3"}`}>
+                        {on && <CheckIcon className="w-4 h-4" strokeWidth={2} />}
+                    </span>
                 </button>
             </li>
         );
     };
 
-    return (
-        // 2026-11-04: 設定の下の画面（`/user/settings/close-friends`）になったので、札と小見出しをやめて
-        // iOS `CloseFriendsView` の形に（説明 13・text-2 → 真鍮の眉「選んだ人 N」→ 一覧。読み込み中は灰の骨格）
-        <div className="flex flex-col gap-3">
-            <p className="m-0 px-1 text-[13px] leading-[18px] text-text-2">
-                {isJa
-                    ? "公開範囲を「親しい友達」にした写真は、選んだ人だけが見られます。相手には知らせません。"
-                    : "Photos shared with Close friends are visible only to the people you pick. They won't be notified."}
-            </p>
-            {state === "ready" && (
-                <p className="m-0 px-1 eyebrow eyebrow-line text-accent">{isJa ? `選んだ人 ${chosen.size}` : `${chosen.size} picked`}</p>
-            )}
+    const changed = [...chosen].filter((id) => !saved.has(id)).length + [...saved].filter((id) => !chosen.has(id)).length;
+    const over = chosen.size - CLOSE_FRIENDS_MAX;
+    const again = isJa ? "\nもう一度「保存する」を押してください。" : "\nPress \"Save\" again.";
+    const SESSION = isJa ? "ログインが切れました。\nログインし直してください。" : "You've been logged out.\nPlease log in again.";
+    /** 「選んだ人」の下に出す訳。`short` は送ったあとの帯に出す短い形 */
+    const problem = over > 0
+        ? { text: isJa ? `選べるのは${CLOSE_FRIENDS_MAX}人までです。${over}人減らすと保存できます。` : `You can pick up to ${CLOSE_FRIENDS_MAX} people. Remove ${over} to save.` }
+        : error === "session"
+        ? { text: SESSION, note: isJa ? "まだ保存していない変更は、ログインの後に\n選び直してください。" : "Pick your unsaved changes again after you log in." }
+        : error === "failed"
+        ? { text: (isJa ? "保存できませんでした。選んだ人は残っています。" : "Couldn't save. Your picks are still here.") + again, short: (isJa ? "保存できませんでした。" : "Couldn't save.") + again }
+        : error ? { text: error.offline } : null;
+    const unsaved = !dirty ? undefined : isJa ? `${changed}人の変更を、まだ保存していません` : `${changed} unsaved ${changed === 1 ? "change" : "changes"}`;
+    const none = following.length === 0 && outside.length === 0 && saved.size === 0;
+    const picked = [...chosen];
+    const shell = {
+        title: isJa ? "親しい友達" : "Close friends",
+        lead: isJa ? "公開範囲を「親しい友達」にした写真は、選んだ人だけが見られます。選んだことは、相手に知らせません。" : "Photos shared with Close friends are visible only to the people you pick. They won't be notified.",
+        guest: isJa ? "親しい友達は、ログインした人だけの画面です。" : "Close friends is for people who are logged in.",
+        section: "audience" as const,
+    };
+    const lang = isJa ? "ja" : "en";
 
-            {state === "loading" && <LoadingState kind="people" locale={isJa ? "ja" : "en"} />}
-            {state === "failed" && (
-                <div role="alert">
-                    <ErrorState
-                        locale={isJa ? "ja" : "en"}
-                        title={isJa ? "親しい友達を読み込めませんでした" : "Couldn't load your close friends"}
-                        safe={isJa ? "選んだ人は、そのまま残っています。" : "The people you picked are still there."}
-                        onRetry={() => { setState("loading"); setAttempt((n) => n + 1); }}
-                    />
-                </div>
-            )}
-
-            {state === "ready" && following.length === 0 && outside.length === 0 && (
-                <EmptyState
-                    icon={UsersIcon}
-                    title={isJa ? "まだフォローしている人がいません" : "You're not following anyone yet"}
-                    message={isJa ? "人をフォローすると、ここから親しい友達を選べます。" : "Follow people to pick them here."}
-                    action={{ label: isJa ? "人を探す" : "Find people", href: ROUTES.USER_SEARCH }}
-                />
-            )}
-
-            {state === "ready" && following.length > 0 && (
-                <>
-                    <label className="block">
-                        <span className="sr-only">{isJa ? "名前で探す" : "Search by name"}</span>
-                        <input
-                            type="search"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder={isJa ? "名前で探す" : "Search by name"}
-                            className={`w-full ${FIELD}`}
-                            style={FIELD_STYLE}
+    if (state !== "ready" || none) {
+        return (
+            <SettingsShell {...shell}>
+                {state === "loading" && <LoadingState bones={<PeopleBones right="h-7 w-7" />} locale={lang} />}
+                {state === "failed" && (
+                    <div role="alert">
+                        <ErrorState
+                            locale={lang}
+                            title={isJa ? "親しい友達を読み込めませんでした" : "Couldn't load your close friends"}
+                            safe={isJa ? "選んだ人は、そのまま残っています。" : "The people you picked are still there."}
+                            onRetry={() => { setState("loading"); setAttempt((n) => n + 1); }}
                         />
-                    </label>
+                    </div>
+                )}
+                {state === "ready" && (
+                    <EmptyState
+                        icon={UsersIcon}
+                        title={isJa ? "まだフォローしている人がいません" : "You're not following anyone yet"}
+                        message={isJa ? "人をフォローすると、ここから親しい友達を選べます。" : "Follow people to pick them here."}
+                        action={{ label: isJa ? "人を探す" : "Find people", href: ROUTES.USER_SEARCH }}
+                    />
+                )}
+            </SettingsShell>
+        );
+    }
+
+    const relog = error === "session";
+    return (
+        <SettingsShell {...shell} save={{
+            label: relog ? (isJa ? "ログインし直す" : "Log in again") : (isJa ? "保存する" : "Save"),
+            onPress: () => void (relog ? relogin() : save()),
+            disabled: !relog && (!dirty || overLimit),
+            busy: saving,
+            note: problem ? problem.short ?? problem.text : unsaved,
+            failed: !!problem,
+        }}>
+            <section aria-labelledby="cf-picked">
+                <SectionHead id="cf-picked" eyebrow={isJa ? "写真を見られる人" : "Can see these photos"} title={isJa ? "選んだ人" : "Picked"} count={isJa ? `${chosen.size}人` : chosen.size}
+                             action={unsaved && !problem && <p className="hidden lg:block m-0 text-sm text-accent">{unsaved}</p>} />
+                {picked.length === 0
+                    ? <p className="m-0 text-sm text-text-2">{isJa ? "まだ誰も選んでいません。" : "No one yet."}</p>
+                    : (
+                        <ul className="m-0 p-0 list-none flex flex-wrap items-center gap-2 lg:gap-x-6" data-testid="cf-faces">
+                            {picked.slice(0, FACES).map((id) => {
+                                const p = personOf(id);
+                                return (
+                                    <li key={id} className="flex items-center gap-2">
+                                        {face(id, p, "w-10 h-10 lg:w-8 lg:h-8")}
+                                        <span className="sr-only lg:not-sr-only lg:max-w-[140px] lg:truncate text-sm text-white">{p.label}</span>
+                                    </li>
+                                );
+                            })}
+                            {picked.length > FACES && <li className="ml-1 lg:ml-0 text-sm text-text-3">{isJa ? `ほか ${picked.length - FACES}人` : `and ${picked.length - FACES} more`}</li>}
+                        </ul>
+                    )}
+                {problem
+                    ? <SendError message={problem.text} note={problem.note} className="mt-3" />
+                    : unsaved && <p className="lg:hidden m-0 mt-3 text-sm text-accent">{unsaved}</p>}
+            </section>
+
+            {following.length > 0 && (
+                <section aria-labelledby="cf-following" className="mt-10 lg:mt-14">
+                    <SectionHead id="cf-following" eyebrow={isJa ? "選べる人" : "Pick from"} title={isJa ? "フォロー中の人" : "People you follow"} count={isJa ? `${followingTotal}人` : followingTotal} />
+                    <div className="relative">
+                        <MagnifyingGlassIcon aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-text-3" />
+                        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={isJa ? "名前で探す" : "Search by name"}
+                               placeholder={isJa ? "名前で探す" : "Search by name"} className={`${FORM_INPUT} pl-[42px]!`} />
+                    </div>
                     {shown.length === 0
-                        ? <p className="text-xs text-white/60">{isJa ? "見つかりませんでした" : "No matches"}</p>
-                        : <ul className="divide-y divide-white/5 max-h-80 overflow-y-auto">{shown.map((r) => row(r.id, r.name, r.username))}</ul>}
+                        ? (
+                            <EmptyState className="mt-6" icon={MagnifyingGlassIcon} headingLevel={3}
+                                title={isJa ? `「${query.trim()}」に合う人がいません` : `No one matches "${query.trim()}"`}
+                                message={isJa ? "フォロー中の人の、名前とユーザー名から探しています。" : "Searching the names and usernames of people you follow."}
+                                action={{ label: isJa ? "探す文字を消す" : "Clear search", onClick: () => setQuery("") }} lineAction />
+                        )
+                        : <ul className={`${PEOPLE_LIST} mt-2`}>{shown.map((r) => row(r.id))}</ul>}
                     {listCut && followingTotal > following.length && (
-                        <p className="text-[12px] text-white/60">
+                        <p className="m-0 mt-4 text-sm text-text-3">
                             {isJa
                                 ? `フォロー中 ${followingTotal}人のうち、新しい ${following.length}人を表示しています。`
                                 : `Showing the ${following.length} most recent of ${followingTotal} people you follow.`}
                         </p>
                     )}
-                </>
+                </section>
             )}
 
-            {state === "ready" && outside.length > 0 && (
-                <div className="pt-1">
-                    <p className="text-xs font-semibold text-white/80">{isJa ? "上の一覧に出ない人" : "Not in the list above"}</p>
-                    {/* **「フォローを外した人」と決めつけない。** 一覧は新しい50人までなので、
-                        まだフォロー中の古い人もここに来る（外すよう促すことになっていた） */}
-                    <p className="text-[12px] text-white/60 mt-0.5">
+            {outside.length > 0 && (
+                <section aria-labelledby="cf-outside" className="mt-10">
+                    <h2 id="cf-outside" className="m-0 font-serif font-bold text-lg text-white">{isJa ? "上の一覧に出ない人" : "Not in the list above"}</h2>
+                    {/* **「フォローを外した人」と決めつけない。** 一覧は新しい50人までなので、まだフォロー中の古い人もここに来る */}
+                    <p className="m-0 mt-1 text-sm text-text-2 [word-break:auto-phrase]">
                         {isJa
-                            ? "フォローを外した人、上の一覧に入りきらない人、退会した人などです。星を外して保存すると、その人には「親しい友達」の写真が見えなくなります。"
-                            : "People you've unfollowed, people beyond the list above, or deleted accounts. Unstar and save to stop sharing Close friends photos with them."}
+                            ? "フォローを外した人、退会した人、上の一覧に入りきらない人です。チェックを外して保存すると、「親しい友達」の写真が見えなくなります。"
+                            : "People you've unfollowed, deleted accounts, or people beyond the list above. Uncheck and save to stop sharing Close friends photos with them."}
                     </p>
-                    <ul className="divide-y divide-white/5">{outside.map((id) => {
-                        const l = looked.get(id);
-                        return row(id, l?.name, l?.username, l?.deleted);
-                    })}</ul>
-                </div>
+                    <ul className={`${PEOPLE_LIST} mt-2`}>{outside.map(row)}</ul>
+                </section>
             )}
-
-            {state === "ready" && (
-                <div className="flex items-center justify-end gap-3 pt-1">
-                    {overLimit && (
-                        <p role="alert" className="mr-auto text-xs text-danger">
-                            {isJa
-                                ? `選べるのは ${CLOSE_FRIENDS_MAX} 人までです（いま ${chosen.size} 人）。減らすと保存できます。`
-                                : `You can pick up to ${CLOSE_FRIENDS_MAX} people (now ${chosen.size}). Remove some to save.`}
-                        </p>
-                    )}
-                    {error && <p role="alert" className="mr-auto text-xs text-danger">{error}</p>}
-                    {done && !dirty && <p role="status" className="mr-auto text-xs text-white/70">{isJa ? "保存しました" : "Saved"}</p>}
-                    <button
-                        type="button"
-                        onClick={() => void save()}
-                        disabled={!dirty || overLimit || saving}
-                        className="rounded-full bg-accent-fill text-ink px-5 text-sm font-semibold hover:brightness-110 disabled:bg-white/10 disabled:text-white/50 transition"
-                        style={{ minHeight: 44, touchAction: "manipulation" }}
-                    >
-                        {saving ? (isJa ? "保存中…" : "Saving…") : (isJa ? "保存" : "Save")}
-                    </button>
-                </div>
-            )}
-        </div>
+        </SettingsShell>
     );
 }

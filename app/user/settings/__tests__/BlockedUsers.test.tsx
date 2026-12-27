@@ -17,7 +17,15 @@ vi.mock("../../../../lib/utils/api", async (importActual) => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
 }));
 
+const mockToast = vi.hoisted(() => vi.fn());
+const mockRelogin = vi.hoisted(() => vi.fn());
+vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockToast }) }));
+vi.mock("../../../../lib/hooks/useRelogin", () => ({ useRelogin: () => mockRelogin }));
+vi.mock("../../../auth/context", () => ({ useAuth: () => ({}) }));
+vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
+
 import BlockedUsers from "../BlockedUsers";
+import { AUTH_REQUIRED_MESSAGE } from "../../../../lib/utils/api";
 
 const view = () => render(<BlockedUsers locale="ja" />);
 const listOk = (users: unknown) => mockUserFetch.mockImplementation((url: string, init?: { method?: string }) => {
@@ -35,7 +43,7 @@ describe("ブロックした人の一覧と解除", () => {
     it("名前を出し、押すと解除して一覧から消す", async () => {
         listOk([{ id: "u2", name: "しつこい人" }]);
         view();
-        await userEvent.click(await screen.findByRole("button", { name: "解除" }));
+        await userEvent.click(await screen.findByRole("button", { name: /のブロックを解除する$/ }));
         await waitFor(() => expect(deletes()).toHaveLength(1));
         expect(deletes()[0][0]).toBe("/users/u2/block");
         await waitFor(() => expect(screen.queryByText("しつこい人")).toBeNull());
@@ -50,10 +58,10 @@ describe("ブロックした人の一覧と解除", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view();
-        await userEvent.click(await screen.findByRole("button", { name: "解除" }));
+        await userEvent.click(await screen.findByRole("button", { name: /のブロックを解除する$/ }));
         await waitFor(() => expect(deletes()).toHaveLength(1));
         expect(await screen.findByText("しつこい人"), "効いていないのに消えている").toBeInTheDocument();
-        expect(await screen.findByRole("button", { name: "解除" }), "押し直せない").toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: /のブロックを解除する$/ }), "押し直せない").toBeInTheDocument();
     });
 
     // 普通の人には一生関係の無い節。空なら丸ごと出さない
@@ -76,10 +84,12 @@ describe("ブロックした人の一覧と解除", () => {
             return Promise.resolve({ ok: true, json: async () => ({ users: [{ id: "u2", name: "しつこい人" }] }) });
         });
         view();
-        await userEvent.click(await screen.findByRole("button", { name: "解除" }));
+        await userEvent.click(await screen.findByRole("button", { name: /のブロックを解除する$/ }));
         await waitFor(() => expect(deletes()).toHaveLength(1));
 
-        expect(await screen.findByRole("alert"), "押しても何も起きないように見える").toBeInTheDocument();
+        expect(await screen.findByRole("alert"), "押しても何も起きないように見える")
+            .toHaveTextContent("しつこい人さんのブロックを解除できませんでした。");
+        expect(screen.getByRole("alert").closest("li"), "どの人のことか分からない").toHaveTextContent("しつこい人");
         // 効いていないので行は残す（押し直せる）
         expect(screen.getByText("しつこい人")).toBeInTheDocument();
     });
@@ -90,18 +100,30 @@ describe("ブロックした人の一覧と解除", () => {
             return Promise.resolve({ ok: true, json: async () => ({ users: [{ id: "u2", name: "しつこい人" }] }) });
         });
         view();
-        await userEvent.click(await screen.findByRole("button", { name: "解除" }));
+        await userEvent.click(await screen.findByRole("button", { name: /のブロックを解除する$/ }));
         await waitFor(() => expect(deletes()).toHaveLength(1));
         expect(await screen.findByRole("alert")).toBeInTheDocument();
+    });
+
+    it("ログイン切れのときは、効かない「解除する」を外し、ログインし直す道を出す", async () => {
+        mockUserFetch.mockImplementation((url: string, init?: { method?: string }) => init?.method === "DELETE"
+            ? Promise.reject(new Error(AUTH_REQUIRED_MESSAGE))
+            : Promise.resolve({ ok: true, json: async () => ({ users: [{ id: "u2", name: "しつこい人" }] }) }));
+        view();
+        await userEvent.click(await screen.findByRole("button", { name: /のブロックを解除する$/ }));
+        await userEvent.click(await screen.findByRole("button", { name: "ログインし直す" }));
+        expect(mockRelogin).toHaveBeenCalled();
+        expect(screen.queryByRole("button", { name: /のブロックを解除する$/ })).toBeNull();
     });
 
     // **成功した回に理由を出さない**（押すたびに赤い1行が残らないこと）
     it("解除できたら、理由は出さない", async () => {
         listOk([{ id: "u2", name: "しつこい人" }]);
         view();
-        await userEvent.click(await screen.findByRole("button", { name: "解除" }));
+        await userEvent.click(await screen.findByRole("button", { name: /のブロックを解除する$/ }));
         await waitFor(() => expect(screen.queryByText("しつこい人")).toBeNull());
         expect(screen.queryByRole("alert"), "成功したのに理由を出している").toBeNull();
+        expect(mockToast).toHaveBeenCalledWith("ブロックを解除しました", "success");
     });
 
     // 2026-11-04: 下の画面になったので、0人は iOS と同じく言葉で言う（以前は設定の中の節で、黙って消していた）
@@ -109,7 +131,7 @@ describe("ブロックした人の一覧と解除", () => {
         listOk([]);
         view();
         expect(await screen.findByText("ブロックしている人はいません")).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "解除" })).toBeNull();
+        expect(screen.queryByRole("button", { name: /のブロックを解除する$/ })).toBeNull();
     });
 
     it("読み込み中は灰の骨格（回る輪・文字だけにしない）", async () => {
@@ -131,7 +153,7 @@ describe("ブロックした人の一覧と解除", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         view();
         expect(await screen.findByText(/読み込めませんでした/)).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "解除" }), "空の一覧を見せている").toBeNull();
+        expect(screen.queryByRole("button", { name: /のブロックを解除する$/ }), "空の一覧を見せている").toBeNull();
     });
 
     it("通信ごと落ちても同じ", async () => {
@@ -149,7 +171,7 @@ describe("ブロックした人の一覧と解除", () => {
             return Promise.resolve({ ok: true, json: async () => ({}) });
         });
         view();
-        expect(await screen.findByRole("button", { name: "解除" })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: /のブロックを解除する$/ })).toBeInTheDocument();
     });
 
     // 1件壊れていても画面ごと落とさない（`ErrorBoundary` のカードで
@@ -157,8 +179,8 @@ describe("ブロックした人の一覧と解除", () => {
     it("形の壊れた行が混ざっても、残りは出す", async () => {
         listOk([null, { name: "IDが無い" }, { id: "u3" }, "文字列"]);
         view();
-        expect(await screen.findByRole("button", { name: "解除" })).toBeInTheDocument();
-        expect(screen.getAllByRole("button", { name: "解除" })).toHaveLength(1);
+        expect(await screen.findByRole("button", { name: /のブロックを解除する$/ })).toBeInTheDocument();
+        expect(screen.getAllByRole("button", { name: /のブロックを解除する$/ })).toHaveLength(1);
     });
 
     // 名前が引けなかった人も解除できないと意味が無い
@@ -195,7 +217,7 @@ describe("ブロックした人の一覧と解除", () => {
     it("退会した人でも解除できる", async () => {
         listOk([{ id: "u2", name: "退会前の名前", deleted: true }]);
         view();
-        await userEvent.click(await screen.findByRole("button", { name: "解除" }));
+        await userEvent.click(await screen.findByRole("button", { name: /のブロックを解除する$/ }));
         await waitFor(() => expect(deletes()).toHaveLength(1));
         expect(deletes()[0][0]).toBe("/users/u2/block");
     });
