@@ -8,6 +8,7 @@ import {
 } from "@/lib/utils/storyText";
 import type { MediaBox } from "@/lib/hooks/useMediaBox";
 import { useStoryFonts } from "../WebFontLoader";
+import { HIT_44 } from "../chipStyles";
 import { ROTATE_STEP_DEG, ROTATE_STEP_DEG_COARSE, stepSize } from "@/lib/utils/storyTransform";
 
 /**
@@ -253,10 +254,14 @@ export default function StoryTextOverlay({
                                                 const pctA = total > 0 && counts ? Math.round((counts.a / total) * 100) : null;
                                                 const pct = pctA === null ? null : choice === "a" ? pctA : 100 - pctA;
                                                 const mine = voteState?.myVote === choice;
+                                                // 見る側で、押せず割合も無い（自分の投票にまだ票が無い、ハイライトから開いた）ときは
+                                                // 灰色の丸をやめて、細い線で分けた字だけにする——丸だと押せるボタンに見える
+                                                const plain = !editable && !canVote && pct === null;
                                                 const pill: React.CSSProperties = {
                                                     padding: "0.35em 0.6em",
+                                                    ...(plain ? { borderRadius: 0, borderLeft: k === 1 ? "1px solid rgba(0,0,0,0.2)" : undefined } : {}),
                                                     // 数が見えるときは、割合ぶんを薄く塗る（棒グラフの代わり）
-                                                    background: pct === null
+                                                    background: plain ? "transparent" : pct === null
                                                         ? "rgba(0,0,0,0.08)"
                                                         : `linear-gradient(90deg, rgba(0,0,0,0.18) ${pct}%, rgba(0,0,0,0.06) ${pct}%)`,
                                                     fontWeight: mine ? 700 : undefined,
@@ -273,7 +278,8 @@ export default function StoryTextOverlay({
                                                         aria-label={locale === "en" ? `Vote "${opt}"` : `「${opt}」に投票`}
                                                         // 親（この段全体）は `pointer-events-none`。**ボタンだけ**受ける
                                                         // ——左右のタップ領域（z-10）より上（Z=25）なので押しても進まない
-                                                        className="pointer-events-auto flex-1 rounded-full text-center disabled:opacity-60"
+                                                        // 小さく置かれた投票でも、当たりは 44 を割らない（`HIT_44`）
+                                                        className={`pointer-events-auto flex-1 rounded-full text-center disabled:opacity-60 ${HIT_44}`}
                                                         style={{ ...pill, font: "inherit", color: "inherit", cursor: "pointer" }}
                                                     >
                                                         {opt}

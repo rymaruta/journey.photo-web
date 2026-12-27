@@ -71,8 +71,8 @@ beforeEach(() => {
 async function blockFromViewer() {
     render(<StoriesBar />);
     fireEvent.click(await screen.findByRole("button", { name: "自分のストーリーを見る" }));
-    fireEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
-    fireEvent.click(await screen.findByLabelText("しつこい人 さんをブロック"));
+    fireEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
+    fireEvent.click(await screen.findByLabelText("しつこい人 さんをブロックする"));
     await waitFor(() => expect(mockUserFetch.mock.calls.some(
         (c) => String(c[0]).includes("/block") && (c[1] as { method?: string })?.method === "POST")).toBe(true));
 }
@@ -96,7 +96,7 @@ describe("返信一覧からブロックしたあと、ストーリーのバー�
         fireEvent.click(await screen.findByRole("button", { name: "自分のストーリーを見る" }));
         await closeViewer();
 
-        await waitFor(() => expect(screen.queryByLabelText("届いたリアクションと返信を見る")).toBeNull());
+        await waitFor(() => expect(screen.queryByLabelText(/^リアクションと返信 \d+件の一覧を開く$/)).toBeNull());
         expect(listCalls(), "押していないのに取り直している").toHaveLength(1);
     });
 
@@ -108,7 +108,7 @@ describe("返信一覧からブロックしたあと、ストーリーのバー�
 
         fireEvent.click(await screen.findByRole("button", { name: "自分のストーリーを見る" }));
         await closeViewer();
-        await waitFor(() => expect(screen.queryByLabelText("届いたリアクションと返信を見る")).toBeNull());
+        await waitFor(() => expect(screen.queryByLabelText(/^リアクションと返信 \d+件の一覧を開く$/)).toBeNull());
         expect(listCalls(), "札を下ろしていない").toHaveLength(2);
     });
 });

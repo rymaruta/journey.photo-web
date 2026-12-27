@@ -169,8 +169,8 @@ describe("StoriesBar - 削除したら 404 だった", () => {
         fireEvent.click(await screen.findByRole("button", { name: "自分のストーリーを見る" }));
         // 削除 → 確認
         fireEvent.click(await screen.findByLabelText("ストーリーの操作"));
-        fireEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
-        fireEvent.click(await screen.findByRole("button", { name: "削除" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "ストーリーを削除する" }));
+        fireEvent.click(await screen.findByRole("button", { name: "削除する" }));
 
         // 取り直しに到達している（throw していたら来ない）
         await waitFor(() => {
@@ -205,8 +205,8 @@ describe("StoriesBar - 削除が 500 で失敗した", () => {
         render(<StoriesBar />);
         fireEvent.click(await screen.findByRole("button", { name: "自分のストーリーを見る" }));
         fireEvent.click(await screen.findByLabelText("ストーリーの操作"));
-        fireEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
-        fireEvent.click(await screen.findByRole("button", { name: "削除" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "ストーリーを削除する" }));
+        fireEvent.click(await screen.findByRole("button", { name: "削除する" }));
 
         await waitFor(() => {
             const deletes = mockUserFetch.mock.calls.filter(

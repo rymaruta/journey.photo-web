@@ -7,9 +7,14 @@ import { dropCachedPhoto } from "../../../lib/utils/photoCache";
 import { publicImageUrl } from "@/lib/utils/seo";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/utils/scrollLock";
-import { HeartIcon, PaperAirplaneIcon, XMarkIcon, EyeIcon, NoSymbolIcon, SpeakerWaveIcon, SpeakerXMarkIcon, TrashIcon, MusicalNoteIcon, PhotoIcon, ChatBubbleOvalLeftIcon, MapPinIcon, EllipsisHorizontalIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
-import StoryActionSheet, { type StorySheetItem } from "./StoryActionSheet";
+import { ArrowPathIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, EyeIcon, FlagIcon, HeartIcon, NoSymbolIcon, PaperAirplaneIcon, PauseIcon, PhotoIcon, PlayIcon, SpeakerWaveIcon, SpeakerXMarkIcon, TrashIcon, ChatBubbleOvalLeftIcon, MapPinIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { FIELD } from "../fieldStyles";
+import MoreMenu, { type MoreMenuItem } from "../MoreMenu";
+import ConfirmSheet from "../ConfirmSheet";
+import SendError from "../SendError";
+import { ErrorState } from "../StateViews";
+import { BTN_FILL, BTN_LINE } from "../buttonStyles";
+import StoryInsights, { type InsightsTab } from "./StoryInsights";
 import ReportDialog from "../ReportDialog";
 import Link from "next/link";
 import { ROUTES } from "@/lib/routes";
@@ -22,13 +27,14 @@ import { hasStoryTextItem, type StoryVoteChoice, type StoryVoteState } from "@/l
 import { useMusic } from "../../music/MusicContext";
 import { useFocusTrap, isBehindPriorityOverlay } from "../../../lib/hooks/useFocusTrap";
 import { isImeKey } from "@/lib/utils/ime";
-import { wasShortTap, type PressPoint } from "@/lib/utils/tap";
+import { LONG_PRESS_MS, wasShortTap, type PressPoint } from "@/lib/utils/tap";
 import { swipeDirection, verticalSwipeDirection } from "@/lib/utils/swipe";
-import { splitStoryReplies, STORY_REACTIONS, type StoryReply } from "@/lib/stories";
+import { STORY_REACTIONS, type StoryReply } from "@/lib/stories";
 import StoryTextOverlay from "./StoryTextOverlay";
 import { useMediaBox } from "@/lib/hooks/useMediaBox";
 import { fetchImageBytes } from "@/lib/utils/imageBytes";
 import { songStartSec } from "@/lib/utils/songStart";
+import { useIsWide } from "@/lib/hooks/useIsWide";
 
 /** 返信の本文の上限。**サーバーの `TEXT_MAX` と対**（api-user/src/storyReplies.ts）。
  *  画面だけ緩いと、打てるのに保存で黙って切られる */
@@ -166,12 +172,12 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * ⚠️ 種類ごとの数（`reactionCount`）が無い応答のときだけ、合計の `replyCount` で
      * 「リアクションと返信」を1つに出す（`repliesSplit`）。`"reactions"` の中身はそのとき両方
      */
-    const [insights, setInsights] = useState<null | "viewers" | "reactions" | "replies">(null);
+    const [insights, setInsights] = useState<null | InsightsTab>(null);
     const viewersOpen = insights !== null;
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
     /**
-     * 「…」の操作シート（モック09 ⑦⑧）。一時停止、音、文字の出し入れ、
+     * 「…」の一覧。一時停止、音、文字の出し入れ、
      * 〇〇 をブロック、通報するを、右上の1つの入口にまとめる
      */
     const [menuOpen, setMenuOpen] = useState(false);
@@ -183,6 +189,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      */
     const [textsHidden, setTextsHidden] = useState(false);
     const menuBtnRef = useRef<HTMLButtonElement | null>(null);
+    /** PC は写真の右に操作の列を置く。反応の一覧とリアクションの出し方もここで変わる */
+    const wide = useIsWide();
     // 返信（見た人 → 投稿者）。**ストーリーごとに必ずリセットする**
     // ——打ちかけのまま次へ送られると、**書いた相手と違う人に届く**
     const [replyText, setReplyText] = useState("");
@@ -207,6 +215,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // 届いたリアクション・返信（投稿者だけ）
     const [replies, setReplies] = useState<StoryReply[] | null>(null);
     const [repliesError, setRepliesError] = useState(false);
+    const [repliesRetry, setRepliesRetry] = useState(0);
     const repliesOpen = insights === "reactions" || insights === "replies";
     // 写真として残す（このサイトにしかない向き。消えるもの → 検索に出るもの）
     const [keeping, setKeeping] = useState(false);
@@ -233,16 +242,12 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const isOwnStory = !!ownUserId && group?.userId === ownUserId;
     /** リアクションと返信を分けて出せるか。1件も届いていなければ数は要らない（`insights` の doc） */
     const repliesSplit = typeof item?.reactionCount === "number" || !((item?.replyCount ?? 0) > 0);
-    const split = splitStoryReplies(replies ?? []);
-    /** 開いているタブの中身 */
-    const replyRows = !repliesSplit ? replies ?? [] : insights === "replies" ? split.texts : split.reactions;
-    const panelWords = repliesOpen ? replyPanelWords(locale, !repliesSplit ? "both" : insights === "replies" ? "replies" : "reactions") : null;
     // 非同期の中から「今どれを表示しているか」を見るための控え。
     // state を閉じ込めると送信を始めた時点の値になる
     const itemIdRef = useRef<string | undefined>(item?.id);
     itemIdRef.current = item?.id;
     /**
-     * 返信の帯を出すか。**キャプションの位置がこれで決まる**ので1か所で持つ。
+     * 返信の帯を出すか。
      *
      * **投稿者が「返信を許可」を切っていたら出さない**（`allowReplies`。
      * 無い＝受ける＝この列が生まれる前の投稿）。押しても 403 が返るだけの
@@ -250,14 +255,6 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * ここは入口を出さないだけ。**画面側だけの防御にしない。**
      */
     const showReplyBar = !isOwnStory && isAuthenticated && item?.allowReplies !== false;
-    /**
-     * 左右のタップ領域の下端。**下に何か在るぶんだけ空ける。**
-     * 返信の帯（`showReplyBar`）か、自分のストーリーの段（閲覧者・返信・
-     * 残す）が出るときだけ。どちらも無ければ 0——空けたままだと
-     * **画面の下 88px が何も受けない帯**になる。
-     */
-    const zoneBottom = showReplyBar || isOwnStory ? 88 : 0;
-
     // 表示したストーリーを既読にする（端末側）
     useEffect(() => {
         if (item) onSeen(item.id);
@@ -282,7 +279,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         const target = item.id;
         setVoting(true);
         setVoteError(null);
-        const fallback = locale === "en" ? "Could not send your vote" : "投票を送れませんでした";
+        const fallback = locale === "en" ? "Couldn't send your vote. Tap it again." : "投票を送れませんでした。もう一度押してください。";
         try {
             const { userFetch, readApiError } = await import("../../../lib/utils/api");
             const res = await userFetch(`/stories/${encodeURIComponent(target)}/vote`, {
@@ -334,11 +331,9 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
     // 自分のストーリー表示中は閲覧者リストを取得
     /**
-     * 開き直したときに引き直すための世代。
-     *
-     * **前回が失敗していたときだけ**進める。閲覧者の数はシートを開く前の
-     * ボタンに出るので取得は先に走る＝毎回引き直すと成功した回まで
-     * 往復が増える（Lambda の同時実行はアカウント全体で10）。
+     * 引き直すための世代。**前回が失敗していたときだけ**進める
+     * （開き直したときと「もう一度読み込む」）。見た人の数は一覧を開く前の
+     * 札に出るので取得は先に走る＝毎回引き直すと成功した回まで往復が増える。
      */
     const [viewersRetry, setViewersRetry] = useState(0);
 
@@ -351,15 +346,16 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setInsights(null);
     }, [item?.id]);
 
-    // **失敗した回は、開き直したときに引き直す。**
-    // 入れていなかったので、閉じて開き直しても取り直さず（再試行ボタンも
-    // 無い）、抜けるには別のストーリーへ移って戻るしかなかった
-    // ——その手順は画面から読み取れない。**すぐ下の返信一覧は
-    // `repliesOpen` を deps に入れていて開き直せば取り直す**＝
-    // 同じファイル内で扱いが割れていた
-    useEffect(() => {
-        if (viewersOpen && viewersError) setViewersRetry((n) => n + 1);
-    }, [viewersOpen, viewersError]);
+    const retryViewers = useCallback(() => {
+        setViewers(null);
+        setViewersError(false);
+        setViewersRetry((n) => n + 1);
+    }, []);
+    /** 反応の一覧を開く。見た人を読めていなかったら、開くときに引き直す（返信の一覧は開くたびに読む） */
+    const openInsights = useCallback((tab: InsightsTab) => {
+        if (viewersError) retryViewers();
+        setInsights(tab);
+    }, [viewersError, retryViewers]);
 
     useEffect(() => {
         // **アーカイブ（`archivedAt` あり）では引かない。** サーバーは期限切れに
@@ -412,23 +408,19 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // 再生し直し用のカウンタ。進捗アニメーション/動画/BGM を最初から流し直す
     const [replay, setReplay] = useState(0);
     // 写真そのものが取れなかったストーリー（削除・期限切れの掃除の直後、
-    // `uploads/` の 403 など）。**理由を出す**——`alt=""` の `<img>` は
-    // 失敗すると 0x0 に潰れるので、以前は真っ黒のまま表示秒数
-    // （最大15秒）待たされていた。
+    // `uploads/` の 403 など）。理由と次の一手（もう一度読み込む、次のストーリーを
+    // 見る）を出し、**進み具合は止める**——読んでいる途中で次へ送られると押せない。
     //
-    // **動画と扱いが違うのは、時間切れが来るかどうかが違うから。**
-    // 動画の進捗バーは `v.duration` が有限のときだけ書く（上の rAF）ので、
-    // 読み込めなかった動画は NaN のままバーが1ミリも進まず `onEnded` も
-    // 来ない——`onError={goNext}` を外すと**永久に固まる**。画像の進捗は
-    // 画像と無関係な CSS アニメーション（`onAnimationEnd={goNext}`）なので、
-    // 理由を出して待たせても必ず次へ進む。だから画像は飛ばさない
-    // （飛ばすと、1枚しか無い人のリングが「押しても無反応」に見える）。
+    // **動画は飛ばす。** 読み込めなかった動画は `onEnded` が来ないので、
+    // `onError={goNext}` を外すと固まる。
     const [mediaError, setMediaError] = useState(false);
     // BGM の頭出し判定用（「再生し直しで値が変わったか」を見る）
     const lastReplayRef = useRef(0);
     const lastAudioItemRef = useRef<string | null>(null);
     /** いまの一時停止が「自動再生を断られた」せいか（送ったら解く） */
     const pausedByAutoplayRef = useRef(false);
+    /** 同じことを画面にも出す（動画の下の「動画を再生する」） */
+    const [autoplayBlocked, setAutoplayBlocked] = useState(false);
     /** 止まっているか（タップの処理から読む。`frozen` はこの下で決まる） */
     const frozenRef = useRef(false);
 
@@ -552,11 +544,23 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * 払ったあとに必ず来る `click` が素通りする——実測では、左へ払って
      * 次へ進んだ直後に**左のタップ領域の `click` が前へ戻し**、その場に
      * 留まって見えた（上へ払ったときは、戻った先でストーリーが変わり
-     * 操作シートが閉じた）。押し始めで毎回 false に戻す。
+     * 「…」が閉じた）。押し始めで毎回 false に戻す。
      */
     const swipedRef = useRef(false);
 
+    /**
+     * 押した直後か。短く押して前後へ進むたびに「止めています」が一瞬出ると、
+     * 写真の下がちらつく。長押しと言えるだけ押してから出す
+     */
+    const [pressing, setPressing] = useState(false);
+    useEffect(() => {
+        if (!pressing) return;
+        const id = window.setTimeout(() => setPressing(false), LONG_PRESS_MS);
+        return () => window.clearTimeout(id);
+    }, [pressing]);
+
     const onZonePointerDown = useCallback((e: React.PointerEvent) => {
+        setPressing(true);
         pressRef.current = { t: Date.now(), x: e.clientX, y: e.clientY };
         swipedRef.current = false;
         setPaused((prev) => { pressPausedRef.current = !prev; return true; });
@@ -566,11 +570,12 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * 指を離した。長押しで止めたときだけ再開する。
      *
      * **払った向きで振り分ける**（モック⑤「ジェスチャー操作」）:
-     * 左右で前後のストーリー、下で閉じる、上で操作シート。
+     * 左右で前後のストーリー、下で閉じる、上で「…」の一覧。
      * 払ったと決めたら `pressRef` を捨てる——残すと、このあと必ず来る
      * `click` が「短いタップ」と読んで**送りが二重に効く**。
      */
     const onZonePointerUp = useCallback((e: React.PointerEvent) => {
+        setPressing(false);
         if (pressPausedRef.current) {
             pressPausedRef.current = false;
             setPaused(false);
@@ -582,7 +587,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         const swiped = () => { swipedRef.current = true; pressRef.current = null; };
         const vertical = verticalSwipeDirection(dx, dy);
         if (vertical === 1) { swiped(); onClose(); return; }
-        if (vertical === -1) { swiped(); setMenuOpen(true); return; }
+        // 「…」を押したのと同じ（開き方とフォーカスの戻し先を2通り持たない）
+        if (vertical === -1) { swiped(); menuBtnRef.current?.click(); return; }
         const horizontal = swipeDirection(dx, dy);
         if (horizontal === 1) { swiped(); goNext(); return; }
         if (horizontal === -1) { swiped(); goPrev(); }
@@ -593,6 +599,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * 再開し、押し始めを捨てる（この後の `pointerleave` で払いと読ませない）。
      */
     const onZonePointerCancel = useCallback(() => {
+        setPressing(false);
         if (pressPausedRef.current) {
             pressPausedRef.current = false;
             setPaused(false);
@@ -644,9 +651,9 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * まるまる表示時間が使える（`frozen` は一時停止と同じ道具で、
      * 動画の `pause()` にもそのまま効く）。
      *
-     * `mediaError` のときは**待たない**——出る絵が無いので、待つと
-     * 進まないまま固まる（`onError` は `goNext` へ繋がっている動画と違い、
-     * 画像は理由を出して止まる作りなので、そこで凍ると押すまで動かない）。
+     * `mediaError`（写真を読めなかった）の間も進めない。画面に「もう一度
+     * 読み込む」と「次のストーリーを見る」が出ていて、押して進める
+     * （2026-12-26 まではボタンが無かったので、進ませて固まるのを防いでいた）。
      */
     /**
      * 🔴 **「まだ」へ戻すのに effect を使わない。**
@@ -683,30 +690,43 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const mediaAreaRef = useRef<HTMLDivElement | null>(null);
     const { attach: attachMediaBox, box: mediaBox, measure: measureMediaBox } = useMediaBox(mediaAreaRef);
 
+    /**
+     * 写真や動画の横÷縦。**写真の置き場所の高さを、幅いっぱいに出したときの高さで止める**
+     * ために要る——止めないと、横長の写真の下が大きく空き、撮影地と返信が写真から離れる。
+     * どの1枚の値かも持つ（`readyKey` と同じ理由。次の1枚に前の比を当てない）
+     */
+    const [measured, setMeasured] = useState<{ id: string; ratio: number } | null>(null);
+    const itemId = item?.id;
+    const noteRatio = useCallback((w: number, h: number) => {
+        if (itemId && w > 0 && h > 0) setMeasured({ id: itemId, ratio: w / h });
+    }, [itemId]);
+    const ratio = measured && measured.id === itemId ? measured.ratio : null;
+
     const attachMedia = useCallback((img: HTMLImageElement | null) => {
         attachMediaBox(img);
         if (!img?.complete) return;
         if (img.naturalWidth === 0) setMediaError(true);
-        else setMediaReady(true);
-    }, [setMediaReady, attachMediaBox]);
+        else { noteRatio(img.naturalWidth, img.naturalHeight); setMediaReady(true); }
+    }, [setMediaReady, attachMediaBox, noteRatio]);
 
     /** 動画も同じ（`readyState >= HAVE_CURRENT_DATA` なら最初の絵は出せる） */
     const attachVideo = useCallback((v: HTMLVideoElement | null) => {
         videoRef.current = v;
         attachMediaBox(v);
+        if (v && v.readyState >= 1) noteRatio(v.videoWidth, v.videoHeight);
         if (v && v.readyState >= 2) setMediaReady(true);
-    }, [setMediaReady, attachMediaBox]);
+    }, [setMediaReady, attachMediaBox, noteRatio]);
 
     const frozen = paused || viewersOpen || confirmDelete || repliesOpen || replyFocused || replySending || keeping
         || voting
-        // 操作シート・報告の間も進めない（開いたときと押したときで対象がずれる）
+        // 「…」・通報の間も進めない（開いたときと押したときで対象がずれる）
         || menuOpen || reportOpen
-        || (!mediaReady && !mediaError);
+        || !mediaReady;
     frozenRef.current = frozen;
     // 自分で再開したら「自動再生を断られた」印は消す（そのあと自分で止めた
     // 一時停止を、送ったときに解いてしまわないように）
     useEffect(() => {
-        if (!paused) pausedByAutoplayRef.current = false;
+        if (!paused) { pausedByAutoplayRef.current = false; setAutoplayBlocked(false); }
     }, [paused]);
 
     // 画像の進捗は CSS アニメーション（60fps・再描画なし）が駆動し、
@@ -723,12 +743,12 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             // 来ないので先へ進まない（進行バーも止まる）。消音にすると
             // スピーカーの表示も「消音」に揃う（音が出ていないのに「オン」の
             // 見た目を残さない）。消音でも断られたら（低電力モード）一時停止
-            // にして「再生」ボタンを出す——押せばその操作の中で鳴らせる。
+            // にして「動画を再生する」を出す——押せばその操作の中で鳴らせる。
             const notAllowed = (e: unknown) => (e as { name?: string } | null)?.name === "NotAllowedError";
             if (!notAllowed(err)) return;
             // 一時停止は「断られた」ときだけ。鳴らし直しの途中でシートを開いた・
             // 送った（`AbortError`）ときまで止めると、閉じても送っても止まったまま残る
-            const blocked = () => { pausedByAutoplayRef.current = true; setPaused(true); };
+            const blocked = () => { pausedByAutoplayRef.current = true; setAutoplayBlocked(true); setPaused(true); };
             if (!v.muted) {
                 v.muted = true;
                 setMuted(true);
@@ -738,6 +758,16 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             }
         });
     }, [frozen, item]);
+
+    /**
+     * 再開する。**鳴らすのはこのタップの中で。** 自動再生を断られて止めた
+     * （低電力モード）あとは、操作の中の play() しか通らない
+     */
+    const resume = useCallback(() => {
+        setPaused(false);
+        void videoRef.current?.play()?.catch?.(() => { /* 下の effect に任せる */ });
+        if (itemHasSongRef.current) void audioRef.current?.play()?.catch?.(() => { /* 同上 */ });
+    }, []);
 
     // 自動再生を断られて止めたのは、そのストーリーだけの事情。次へ送ったら解く
     // （残すと、その先の画像まで止まったまま進まない）
@@ -858,6 +888,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     useEffect(() => {
         if (!repliesOpen || !item || !isOwnStory) return;
         let aborted = false;
+        setRepliesError(false);   // 読み直す間は骨組みを出す（前の失敗を残さない）
         void (async () => {
             try {
                 const { userFetch } = await import("../../../lib/utils/api");
@@ -877,7 +908,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             }
         })();
         return () => { aborted = true; };
-    }, [repliesOpen, item, isOwnStory]);
+    }, [repliesOpen, item, isOwnStory, repliesRetry]);
 
     /**
      * このストーリーをギャラリーに残す。
@@ -921,7 +952,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 body: JSON.stringify(extra.fields),
             });
             if (!res.ok) {
-                const msg = await readApiError(res, locale === "en" ? "Couldn't keep it." : "残せませんでした");
+                const msg = await readApiError(res, keepFailedMessage(locale));
                 if (stillHere()) setKeepError(msg);
                 return;
             }
@@ -931,10 +962,10 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             thumbUsed = data.already !== true;
             if (!stillHere()) return;
             if (typeof data.photoId === "string" && data.photoId) setKeptPhotoId(data.photoId);
-            else setKeepError(locale === "en" ? "Couldn't keep it." : "残せませんでした");
+            else setKeepError(keepFailedMessage(locale));
         } catch (e) {
             const { sessionErrorMessage } = await import("../../../lib/utils/api");
-            if (stillHere()) setKeepError(sessionErrorMessage(e) ?? (locale === "en" ? "Couldn't keep it." : "残せませんでした"));
+            if (stillHere()) setKeepError(sessionErrorMessage(e) ?? (keepFailedMessage(locale)));
         } finally {
             if (thumbKey && !thumbUsed) {
                 const { userFetch } = await import("../../../lib/utils/api");
@@ -996,12 +1027,13 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     }, [blocking, onBlocked, locale]);
 
     /**
-     * 「〇〇 をブロック」（モック⑧。2026-11-30 に「このユーザーを非表示」から iOS の名前へ）。ブロックする操作で、
+     * 「〇〇 をブロックする」。ブロックする操作で、
      * **効いたらこの画面を閉じる**——閉じないと、いま非表示にした相手の
      * ストーリーがそのまま目の前に残る（バーの取り直しは親がやる）。
      */
     const hideAuthor = useCallback(async () => {
         if (!group?.userId) return;
+        // 効かなかった理由は写真の下に出る（`blockError`）
         if (await blockSender(group.userId)) onClose();
     }, [group?.userId, blockSender, onClose]);
 
@@ -1068,8 +1100,10 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             if (reportOpen) return;
             // 同意画面が上にある間も何もしない（見えないストーリーを送らない）
             if (isBehindPriorityOverlay()) return;
-            if (confirmDelete || viewersOpen || repliesOpen || menuOpen) {
-                if (e.key === "Escape") { setConfirmDelete(false); setInsights(null); setMenuOpen(false); }
+            // 確認の窓と「…」は自分で Escape を聞く（削除している間は閉じない、もあちらが決める）
+            if (confirmDelete || menuOpen) return;
+            if (viewersOpen) {
+                if (e.key === "Escape") setInsights(null);
                 return;
             }
             if (e.key === "Escape") onClose();
@@ -1081,7 +1115,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         };
         document.addEventListener("keydown", onKey);
         return () => document.removeEventListener("keydown", onKey);
-    }, [onClose, goNext, goPrev, confirmDelete, viewersOpen, repliesOpen, menuOpen, reportOpen]);
+    }, [onClose, goNext, goPrev, confirmDelete, viewersOpen, menuOpen, reportOpen]);
 
     // **Tab を中に閉じ込める。** `aria-modal="true"` を付けた8つのうち、
     // ここと StoriesBar の投稿プレビューだけ管理が無かった。全画面
@@ -1097,10 +1131,10 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const closeBtnRef = useRef<HTMLButtonElement | null>(null);
     useFocusTrap(true, rootRef, undefined, closeBtnRef);
 
-    // 表示中のストーリーが変わったら確認シートと操作シートを閉じる。
+    // 表示中のストーリーが変わったら確認シートと通報を閉じる（「…」の間は進まない）。
     // 開いたときの対象と、押したときの対象がずれないようにする
     // （「報告」も同じ理由。別のストーリーを報告してしまう）。
-    useEffect(() => { setConfirmDelete(false); setMenuOpen(false); setReportOpen(false); }, [item?.id]);
+    useEffect(() => { setConfirmDelete(false); setReportOpen(false); }, [item?.id]);
 
     // 背景スクロールロック。**共通の実装に寄せた**（`lib/utils/scrollLock.ts`）。
     // ここは `overflow: hidden` だけの自前実装で、あちらのコメントが
@@ -1123,116 +1157,237 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
     if (!group || !item) return null;
 
+    const en = locale === "en";
     /**
-     * 「…」の操作シートの中身（モック⑦⑧）。**押しても何も起きない項目は
-     * 出さない**——音の無いストーリーに「ミュート」、文字の無い写真に
-     * 「テキストを非表示」を置かない（このリポジトリの決まり）。
-     * 自分のストーリーには「このユーザーを非表示」「報告」を出さず、
-     * 代わりに削除を出す。
+     * 「…」の中身。**押しても何も起きない項目は出さない**——音の無いストーリーに
+     * 「音を出す」、文字の無い写真に「文字を隠す」を置かない。自分のストーリーには
+     * ブロックと通報を出さず、代わりに削除を出す。
+     * 音と文字の印は、押したあとの姿を表す（「音を出す」は鳴る印）。
      */
     const hasAudio = isVideo || !!item.song;
-    /** 左下に出すチップ（撮影地・BGM）が1つでも在るか */
-    // 紹介した写真への「写真を見る」も、この段に出す（2026-11-11・#541）
-    const hasBottomChips = (!!item.location && item.locationOnPhoto !== true) || !!item.song || !!item.sharedPhotoId;
     const hasTexts = !!item.texts?.length || !!item.caption;
     /**
-     * 下のひとことの欄を出すか。**文字の項目が在るときだけ隠す**——そのとき
+     * ひとことを写真の下に出すか。**文字の項目が在るときだけ隠す**——そのとき
      * `caption` は置いた文字を繋いだもので、写真の上に描かれている。
      * 投票・スタンプだけのときの `caption` は送られたひとことで、ここにしか
      * 出ない。判定はサーバー（`createStory`）と同じ1本
      */
     const showCaption = !!item.caption && !hasStoryTextItem(item.texts) && !textsHidden;
-    const sheetItems: StorySheetItem[] = [
+    const soundLabel = muted ? (en ? "Unmute" : "音を出す") : (en ? "Mute" : "音を消す");
+    const SoundIcon = muted ? SpeakerWaveIcon : SpeakerXMarkIcon;
+    const menuItems: MoreMenuItem[] = [
         {
             key: "pause",
-            label: paused
-                ? (locale === "en" ? "Resume" : "再開")
-                : (locale === "en" ? "Pause" : "一時停止"),
-            icon: paused ? <PlayIcon className="w-5 h-5" /> : <PauseIcon className="w-5 h-5" />,
-            onSelect: () => setPaused((v) => !v),
+            label: paused ? (en ? "Resume" : "再開する") : (en ? "Pause" : "一時停止する"),
+            icon: paused ? PlayIcon : PauseIcon,
+            onSelect: () => { if (paused) resume(); else setPaused(true); },
         },
-        ...(hasAudio ? [{
-            key: "mute",
-            label: muted
-                ? (locale === "en" ? "Unmute" : "音を出す")
-                : (locale === "en" ? "Mute" : "音を消す"),
-            icon: muted ? <SpeakerXMarkIcon className="w-5 h-5" /> : <SpeakerWaveIcon className="w-5 h-5" />,
-            onSelect: toggleMuted,
-        }] : []),
+        ...(hasAudio ? [{ key: "mute", label: soundLabel, icon: SoundIcon, onSelect: toggleMuted }] : []),
         ...(hasTexts ? [{
             key: "texts",
-            label: textsHidden
-                ? (locale === "en" ? "Show text" : "文字を出す")
-                : (locale === "en" ? "Hide text" : "文字を隠す"),
-            // モックの印はアイコンではなく「Aa」
-            icon: <span className="text-[15px] font-semibold leading-none">Aa</span>,
+            label: textsHidden ? (en ? "Show text" : "文字を出す") : (en ? "Hide text" : "文字を隠す"),
+            icon: LettersIcon,
             onSelect: () => setTextsHidden((v) => !v),
         }] : []),
         ...(!isOwnStory && isAuthenticated ? [{
             key: "hide",
-            // 押すとブロックする（`hideAuthor` → `blockSender`）。名前は動きどおり iOS と同じ「〇〇 をブロック」
             label: blockLabel(locale, group.displayName),
-            icon: <NoSymbolIcon className="w-5 h-5" />,
+            icon: NoSymbolIcon,
             onSelect: () => { void hideAuthor(); },
-            disabled: blocking === group.userId,
         }, {
             key: "report",
-            label: locale === "en" ? "Report" : "通報する",
-            icon: <ExclamationTriangleIcon className="w-5 h-5" />,
+            label: en ? "Report" : "通報する",
+            icon: FlagIcon,
             onSelect: () => setReportOpen(true),
             danger: true,
         }] : []),
         ...(isOwnStory && onDelete ? [{
             key: "delete",
-            label: locale === "en" ? "Delete story" : "ストーリーを削除",
-            icon: <TrashIcon className="w-5 h-5" />,
+            label: en ? "Delete story" : "ストーリーを削除する",
+            icon: TrashIcon,
             onSelect: () => setConfirmDelete(true),
             danger: true,
         }] : []),
     ];
 
+    const showPlace = !!item.location && item.locationOnPhoto !== true;
+    const pausedShown = paused && !pressing;
+    const resumeButton = (
+        <button type="button" onClick={resume} className={INFO_BTN} style={{ touchAction: "manipulation" }}>
+            <PlayIcon aria-hidden="true" className="flex-none" style={{ width: 16, height: 16 }} />
+            <span className="min-w-0">
+                <span className="block text-sm font-semibold">{en ? "Resume" : "再開する"}</span>
+                <span className="block text-xs text-text-3">{en ? "Paused" : "止めています"}</span>
+            </span>
+        </button>
+    );
+    const songName = item.song && item.songOnPhoto !== true
+        ? [item.song.title, item.song.artist].filter(Boolean).join(en ? ", " : "、")
+        : "";
+    const hasNext = i < group.items.length - 1 || g < groups.length - 1;
+    const canKeep = isOwnStory && item.mediaType !== "video" && !keptId && !isStoryShelved(item);
+    /** 自分の1本で、写真の下に出す物が無い。「再開する」は「24時間で消えます」の説明の場所に出し、写真の下に段を取らない */
+    const pauseInNote = canKeep && !showCaption && !showPlace && !item.song && !item.sharedPhotoId;
+    const pills: Array<{ key: InsightsTab; label: string; text: string; value: string | null; icon: typeof EyeIcon }> = !isOwnStory ? [] : [
+        // アーカイブでは「見た人」を出さない——必ず 0 人で、押しても何も無い
+        ...(item.archivedAt ? [] : [{
+            key: "viewers" as const,
+            label: en ? "Open viewers" : "見た人の一覧を開く",
+            text: en ? "Viewers" : "見た人",
+            // 読めなかったら数を出さない。記号にも差し替えない（押せば一覧が理由を出す）
+            value: viewersError ? null : viewers === null ? "..." : en ? String(viewers.length) : `${viewers.length}人`,
+            icon: EyeIcon,
+        }]),
+        ...ownReplyPills(locale, item).map((p) => ({
+            key: p.key as InsightsTab, label: p.label, text: p.text, value: String(p.count),
+            icon: p.key === "replies" ? ChatBubbleOvalLeftIcon : HeartIcon,
+        })),
+    ];
+    /** 前へ・次へ。PC は枠の外の丸いボタン、スマホは読み上げからだけ（指は写真の左右を押す） */
+    const stepButton = (dir: "prev" | "next") => (
+        <button
+            type="button"
+            onClick={dir === "prev" ? goPrev : goNext}
+            aria-label={dir === "prev" ? (en ? "Previous story" : "前のストーリー") : (en ? "Next story" : "次のストーリー")}
+            className={`sr-only lg:not-sr-only lg:absolute lg:top-1/2 lg:-translate-y-1/2 ${dir === "prev" ? "lg:-left-[66px]" : "lg:-right-[66px]"} lg:w-[44px] lg:h-[44px] lg:inline-flex lg:items-center lg:justify-center lg:rounded-full lg:ring-1 lg:ring-inset lg:ring-line-strong text-white lg:hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+            style={{ touchAction: "manipulation" }}
+        >
+            {dir === "prev"
+                ? <ChevronLeftIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
+                : <ChevronRightIcon aria-hidden="true" style={{ width: 20, height: 20 }} />}
+        </button>
+    );
+    /** 写真の左右を押す面。**`touch-action: pinch-zoom`（1本指の払いは自前で読む）。**
+        `manipulation` だと縦の指の動きをブラウザがスクロールとして取り、iOS はゴムのように
+        弾ませる——動き出した時点で `pointercancel` が来て `pointerup` が来ず、上下の払い
+        （閉じる・「…」）が効かなかった（#5）。ピンチでの拡大は残す（弱視の人のため） */
+    const zone = (side: "left" | "right") => (
+        <div
+            data-story-zone={side}
+            className={`absolute inset-y-0 z-10 ${side === "left"
+                ? "left-0 w-1/3 lg:w-[calc((100%-400px)/3)]"
+                : "right-0 w-2/3 lg:right-[400px] lg:w-[calc((100%-400px)*2/3)]"}`}
+            style={{ touchAction: "pinch-zoom", WebkitTapHighlightColor: "transparent" }}
+            onClick={(e) => { if (wasTap(e)) { if (side === "left") goPrev(); else goNext(); } }}
+            onPointerDown={onZonePointerDown}
+            onPointerUp={onZonePointerUp}
+            onPointerLeave={onZonePointerUp}
+            onPointerCancel={onZonePointerCancel}
+            aria-hidden="true"
+        />
+    );
+    const reactionsOpen = wide || replyOpen;
+
     return (
         <div
             ref={rootRef}
-            className="fixed inset-0 z-[90] bg-black flex items-center justify-center select-none"
+            className="fixed inset-0 z-[90] bg-black text-white select-none lg:flex lg:items-center lg:justify-center"
             role="dialog"
             aria-modal="true"
-            aria-label={locale === "en" ? "Stories" : "ストーリー"}
+            aria-label={en ? "Stories" : "ストーリー"}
         >
-            {/* アンビエント背景: メディアをぼかして letterbox を埋める（黒帯の安っぽさを消す） */}
-            {!isVideo && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                    key={`bg-${item.id}`}
-                    src={publicImageUrl(item.src)}
-                    alt=""
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-40 pointer-events-none"
-                    draggable={false}
-                />
-            )}
+            {/* **写真に重なるのは、投稿した人が置いた文字、スタンプ、投票だけ**（2026-12-26 の板・owner 承知）。
+                スマホは上の帯（進み具合、名前、「…」、閉じる）→ 写真 → 撮影地と曲 → ひとこと → 返信。
+                PC は写真を左に大きく、右の列 400 に同じ物を並べる */}
+            <div className="relative w-full h-full lg:w-[min(calc(100vw-176px),1360px)] lg:h-[min(calc(100dvh-64px),920px)]">
+            <div className="relative w-full h-full flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_minmax(0,1fr)] lg:bg-surface lg:rounded-2xl lg:overflow-hidden lg:ring-1 lg:ring-line">
 
-            {/* **PC は別に設計する**（指示書 4・11・17）。スマホは今までどおり
-                画面いっぱい。1024px 以上では**縦長の1枚に収める**——
-                ヘッダーも返信の帯も `absolute` でこの入れ物に付くので、
-                幅いっぱいに引き伸ばすと、名前が左端・閉じるが右端で 1,200px
-                離れる（実測 1280px 幅）。まわりはぼかした写真のまま
-                （上の背景はこの外側に置いてある）。 */}
-            <div className="relative w-full h-full flex flex-col lg:w-[430px] lg:h-[min(90vh,820px)] lg:rounded-2xl lg:overflow-hidden lg:shadow-2xl lg:shadow-black/60 lg:ring-1 lg:ring-line">
+            {/* 上の帯。押す面（z-10）と、写真に置いた文字（z-25）より前 */}
+            <div
+                className="relative z-30 flex-none px-4 pb-1 lg:col-start-2 lg:row-start-1 lg:border-l lg:border-line lg:px-6 lg:pb-0"
+                data-testid="story-head"
+            >
+                <div className="flex gap-1 pt-[max(12px,calc(env(safe-area-inset-top,0px)+8px))] lg:pt-6" role="progressbar"
+                     aria-label={en
+                         ? `${i + 1} of ${group.items.length}${frozen ? ", paused" : ""}`
+                         : `${group.items.length}本中${i + 1}本目${frozen ? "、止まっています" : ""}`}>
+                    {group.items.map((s, idx) => {
+                        const done = idx < i;
+                        const active = idx === i;
+                        return (
+                            <div key={s.id} className="flex-1 h-[3px] rounded-full bg-white/30 overflow-hidden">
+                                {active ? (
+                                    isVideo ? (
+                                        // 動画: rAF が毎フレーム書く（補間は要らない）
+                                        <div
+                                            ref={progressBarRef}
+                                            className="h-full w-full bg-white rounded-full story-progress-video"
+                                            style={{ transform: "translateX(-100%)" }}
+                                        />
+                                    ) : (
+                                        // 画像: CSS アニメーションが 0→100% を滑らかに駆動
+                                        <div
+                                            key={`${item.id}-${replay}`}
+                                            className="h-full w-full bg-white rounded-full story-progress-fill"
+                                            style={{
+                                                animationDuration: `${storyDurationMs(item.durationSec)}ms`,
+                                                animationPlayState: frozen ? "paused" : "running",
+                                            }}
+                                            onAnimationEnd={goNext}
+                                        />
+                                    )
+                                ) : (
+                                    <div
+                                        className="h-full w-full bg-white rounded-full"
+                                        style={{ transform: done ? "translateX(0)" : "translateX(-100%)" }}
+                                    />
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+                <div className="mt-2 lg:mt-4 flex items-center gap-2.5 min-h-[44px]">
+                    <UserAvatar userId={group.userId} name={group.displayName} className="w-9 h-9 flex-none" iconClassName="w-5 h-5" />
+                    <div className="min-w-0 flex-1">
+                        <p className="m-0 truncate text-[15px] leading-5 font-semibold">{group.displayName}</p>
+                        <p className="m-0 truncate text-xs text-text-3">{timeSince(item.createdAt, locale)}</p>
+                    </div>
+                    <div className="flex-none flex items-center -mr-2.5">
+                        <MoreMenu
+                            items={menuItems}
+                            label={en ? "Story options" : "ストーリーの操作"}
+                            buttonRef={menuBtnRef}
+                            buttonSize={44}
+                            locale={locale}
+                            inline
+                            onOpenChange={setMenuOpen}
+                        />
+                        <button
+                            ref={closeBtnRef}
+                            type="button"
+                            onClick={onClose}
+                            aria-label={en ? "Close" : "閉じる"}
+                            className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full text-white/85 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            style={{ touchAction: "manipulation" }}
+                        >
+                            <XMarkIcon aria-hidden="true" style={{ width: 24, height: 24 }} />
+                        </button>
+                    </div>
+                </div>
+                <hr className="hidden lg:block m-0 mt-4 border-0 border-t border-line" />
+            </div>
 
-            {/* メディア。写真そのものには何も重ねない（構図を隠さないため） */}
-            <div ref={mediaAreaRef} className="relative flex-1 min-h-0 w-full flex items-center justify-center">
+            {/* 写真。**置き場所の高さは、幅いっぱいに出したときの高さまで**（`--cap`）。
+                撮影地と曲を写真のすぐ下に付ける。縦長で入り切らないときは写真の方が縮む */}
+            <div
+                ref={mediaAreaRef}
+                data-testid="story-media"
+                // 縦長は上の帯のすぐ下から。横長だけ、余りを上下に分けて真ん中に置く
+                className={`relative w-full flex-1 min-h-0 ${ratio !== null && ratio >= 0.9 ? "mt-auto" : ""} max-h-[var(--cap)] flex items-center justify-center lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:mt-0 lg:max-h-none lg:bg-black`}
+                style={{ "--cap": mediaError ? "none" : `calc(100vw / ${ratio ?? 2 / 3})` } as React.CSSProperties}
+            >
                 {isVideo ? (
                     <video
                         key={item.id}
                         ref={attachVideo}
                         src={publicImageUrl(item.src)}
-                        className="block max-w-full max-h-full object-contain rounded-lg story-media-in"
+                        className="block max-w-full max-h-full object-contain story-media-in"
                         autoPlay
                         playsInline
                         // 曲が付いている動画は動画側を常に消す。両方を muted に
                         // 連動させると、ミュート解除で動画の音とBGMが同時に鳴る。
                         muted={muted || !!item.song}
+                        onLoadedMetadata={(e) => noteRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
                         // **最初の絵が出せるようになるまで待つ**（画像と同じ）。
                         // 動画の進捗は `currentTime` で描くので止まったままだが、
                         // `frozen` は `pause()` にも効くので**読み込み中に
@@ -1242,10 +1397,24 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                         onError={goNext}
                     />
                 ) : mediaError ? (
-                    // 文言は iOS のストーリーの同じ所（`StoryViewerView` の「写真を読み込めませんでした」）と揃える（2026-11-30）
-                    <div className="flex flex-col items-center justify-center text-white/60 gap-2 px-6 text-center">
-                        <PhotoIcon className="w-10 h-10" />
-                        <p className="text-sm">{locale === "en" ? "Couldn't load the photo" : "写真を読み込めませんでした"}</p>
+                    <div className="relative z-20 flex flex-col items-center">
+                        <ErrorState
+                            title={en ? "Couldn't load the photo" : "写真を読み込めませんでした"}
+                            message={en
+                                ? "The story is still there.\nTry again when you have a better signal."
+                                : "ストーリーは消えていません。\n電波の良いところで、もう一度お試しください。"}
+                            onRetry={restart}
+                            locale={locale}
+                            className="!pb-0"
+                        />
+                        {hasNext && (
+                            <button type="button" onClick={goNext}
+                                    className="mt-2 inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full text-sm text-text-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                    style={{ touchAction: "manipulation" }}>
+                                {en ? "Go to the next story" : "次のストーリーを見る"}
+                                <ChevronRightIcon aria-hidden="true" style={{ width: 16, height: 16 }} />
+                            </button>
+                        )}
                     </div>
                 ) : (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -1254,16 +1423,15 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                         src={publicImageUrl(item.src)}
                         // 写真に焼き込んだ文字は絵なので、読み上げにはここで渡す（`photoText`）
                         alt={typeof item.photoText === "string" ? item.photoText : ""}
-                        className="block max-w-full max-h-full object-contain rounded-lg story-media-in"
+                        className="block max-w-full max-h-full object-contain story-media-in"
                         draggable={false}
                         ref={attachMedia}
-                        onLoad={() => { setMediaReady(true); measureMediaBox(); }}
+                        onLoad={(e) => { noteRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight); setMediaReady(true); measureMediaBox(); }}
                         onError={(e) => { setMediaError(true); void dropCachedPhoto(e.currentTarget.currentSrc || e.currentTarget.src); }}
                     />
                 )}
 
-                {/* 置いた場所の文字。**下の帯には出さない**（同じ文言が2か所に出る）。
-                    描き方は下書きの画面と同じ部品——別々に書くと「置いた場所と
+                {/* 置いた場所の文字。描き方は下書きの画面と同じ部品——別々に書くと「置いた場所と
                     出る場所が違う」になり、置き直しても直らない */}
                 {item.texts?.length && !mediaError && !textsHidden ? (
                     <StoryTextOverlay
@@ -1279,20 +1447,20 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     />
                 ) : null}
 
-                {/* **読み込み中だと分かるようにする。** ストーリーは `src` しか
-                    持たない（写真と違ってサムネも下地色もぼかしも無い）ので、
-                    落とし終わるまで出せる絵が無い。せめて「止まっている」のか
-                    「読んでいる」のかは見えるようにする。
-                    **絵の上には重ねない**——出たあとは消える */}
+                {/* **読み込み中だと分かるようにする。** ストーリーは `src` しか持たない（サムネも
+                    ぼかしも無い）ので、落とし終わるまで出せる絵が無い。写真の置き場所と回る印を先に出す */}
                 {!mediaReady && !mediaError && (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+                    <div className="absolute inset-0 flex items-center justify-center bg-surface-4 pointer-events-none lg:inset-x-auto lg:aspect-[2/3] lg:h-full lg:max-w-full" aria-hidden="true">
                         <div className="w-7 h-7 rounded-full border-2 border-white/25 border-t-white/80 animate-spin" />
                     </div>
                 )}
             </div>
 
-            {/* ストーリーBGM音源（表示中のストーリーに追従） */}
-            {/* **ストーリーごとに作り直さない（`key` を付けない）。** iOS は
+            {zone("left")}
+            {zone("right")}
+
+            {/* ストーリーBGM音源（表示中のストーリーに追従）。
+                **ストーリーごとに作り直さない（`key` を付けない）。** iOS は
                 「タップで音を出してよいと許した」ことを**要素ごと**に覚える。
                 作り直すと自動で次へ進んだ2本目から許可が引き継がれず、
                 音をオンにしていても BGM が鳴らなかった（#3）。曲の無い
@@ -1318,683 +1486,260 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     }}
                 />
 
-            {/* 上部グラデーション + プログレスバー + ヘッダー */}
-            {/* z-20: 下のタップ領域(z-10)より前面。ノッチ端末では safe-area の分だけ
-                ヘッダーが下がり、曲チップがタップ領域に潜って押せなくなるため。 */}
-            <div className="absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/70 to-transparent pt-2 pb-8 px-2 pointer-events-none">
-                {/* 寸法はアーティファクトの板（StoryViewer.dc.html）に合わせる:
-                    高さ3px・角丸2px・間隔4px・左右10px。**px で書く**——以前は 640px 未満の
-                    root が 14px で `gap-1` は 3.5px、`px-2` は 7px に縮んでいた（実測・2026-10-30 束 0a で外した）。
-                    外側が 7px なので、ここで +3px して 10px にする。
-                    `role="group"` を付けるのは、**素の div の `aria-label` は読み上げに
-                    渡らない**ため（板は div のままだが、それでは名前が届かない）。 */}
-                <div className="flex gap-[4px] mb-3 px-[3px]" role="progressbar"
-                     aria-label={locale === "en"
-                         ? `${i + 1} of ${group.items.length}${frozen ? ", paused" : ""}`
-                         : `${group.items.length}本中${i + 1}本目${frozen ? "、止まっています" : ""}`}
-                     style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
-                    {group.items.map((s, idx) => {
-                        const done = idx < i;
-                        const active = idx === i;
-                        return (
-                            <div key={s.id} className="flex-1 h-[3px] rounded-[2px] bg-white/30 overflow-hidden">
-                                {active ? (
-                                    isVideo ? (
-                                        // 動画: rAF が毎フレーム scaleX を書く（補間は要らない）
-                                        <div
-                                            ref={progressBarRef}
-                                            className="h-full w-full bg-white rounded-[2px] story-progress-video"
-                                            style={{ transform: "translateX(-100%)" }}
-                                        />
-                                    ) : (
-                                        // 画像: CSS アニメーションが 0→100% を滑らかに駆動
-                                        <div
-                                            key={`${item.id}-${replay}`}
-                                            className="h-full w-full bg-white rounded-[2px] story-progress-fill"
-                                            style={{
-                                                animationDuration: `${storyDurationMs(item.durationSec)}ms`,
-                                                animationPlayState: frozen ? "paused" : "running",
-                                            }}
-                                            onAnimationEnd={goNext}
-                                        />
-                                    )
-                                ) : (
-                                    <div
-                                        className="h-full w-full bg-white rounded-[2px]"
-                                        style={{ transform: done ? "translateX(0)" : "translateX(-100%)" }}
-                                    />
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
-                <div className="flex items-start gap-2 px-1 pr-24">
-                    {/* 板（StoryViewer.dc.html）は 34px。`w-8` は 640px 未満で 28px に縮むので px で書く */}
-                    <UserAvatar userId={group.userId} name={group.displayName} className="w-[34px] h-[34px]" iconClassName="w-[22px] h-[22px]" />
-                    <div className="min-w-0">
-                        {/* モック② のヘッダー: 1段目が名前、2段目が細い字の1行。
-                            時刻を名前の隣から2段目へ移した——モックの並びで、
-                            名前に使える幅も広がる（長い表示名が先に潰れていた）。
-
-                            🔴 **撮影地はここには出さない。** モックはヘッダー（②）と
-                            左下のチップ（④）の両方に場所を描いているが、あちらは
-                            「イタリア・アマルフィ」と「アマルフィ, イタリア」で
-                            粒度が違う。**こちらが持っている `location` は1つの
-                            文字列**なので、両方に出すと**同じ文字が画面に2度**
-                            並ぶ（実測: 「横浜 みなとみらい」が上下に重なる）。
-                            押せる方（④・チップ）に寄せる。 */}
-                        <div className="text-[14px] font-semibold text-white drop-shadow truncate">{group.displayName}</div>
-                        <p className="text-[12px] text-white/[0.82] drop-shadow truncate max-w-full">
-                            {timeSince(item.createdAt, locale)}
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {/* 閉じる / ミュート切り替え。**置いた文字・投票（z-25）より上**——
-                投稿者が右上に置いた投票の `<button>` に閉じるが覆われないように */}
-            <div className="absolute top-3 right-2 z-[26] flex items-center gap-1" style={{ marginTop: "env(safe-area-inset-top, 0px)" }}>
-                {/* モック②⑦⑧: 右上は「…」と「✕」の2つだけ。一時停止、音、
-                    文字の出し入れ、削除、〇〇 をブロック、通報するは、この
-                    1つの入口（操作シート）にまとめる——以前は最大4つの
-                    アイコンが並び、置いた文字や投票と重なっていた */}
-                {sheetItems.length > 0 && (
-                    <button
-                        ref={menuBtnRef}
-                        onClick={() => setMenuOpen(true)}
-                        aria-label={locale === "en" ? "Story options" : "ストーリーの操作"}
-                        aria-haspopup="dialog"
-                        aria-expanded={menuOpen}
-                        className="flex items-center justify-center text-white/80 hover:text-white"
-                        style={{ touchAction: "manipulation", width: "44px", height: "44px" }}
-                    >
-                        <EllipsisHorizontalIcon className="w-6 h-6" />
-                    </button>
-                )}
-                <button
-                    ref={closeBtnRef}
-                    onClick={onClose}
-                    aria-label={locale === "en" ? "Close" : "閉じる"}
-                    className="flex items-center justify-center text-white/80 hover:text-white"
-                    style={{ touchAction: "manipulation", width: "44px", height: "44px" }}
-                >
-                    <XMarkIcon className="w-6 h-6" />
-                </button>
-            </div>
-
-            {/* タップ領域: 左1/3で戻る、右2/3で進む。長押しで一時停止。
-                長押し・スワイプでは移動しない（キャプションを読むために止めたのに
-                指を離した瞬間に話が進んでしまうのを防ぐ）。
-
-                **下を空けるのは、下に何か在るときだけ。**
-                88px は返信の帯（高さ約124px）と、自分のストーリーの
-                閲覧者・返信・残すの段のためのもの。**返信を切った他人の
-                ストーリー**ではどちらも出ないので、空けたままだと
-                **画面の下 88px が何も受けない帯**になる——同じ画面なのに、
-                返信を許した人のストーリーとだけ挙動が割れる。
-                自分のストーリー側は今までどおり（あちらは段が出る）。 */}
-            <div
-                className="absolute left-0 w-1/3 z-10"
-                // **`touch-action: pinch-zoom`（1本指の払いは自前で読む）。** `manipulation` だと
-                // 縦の指の動きをブラウザがスクロールとして取り、iOS はゴムのように
-                // 弾ませる——動き出した時点で `pointercancel` が来て `pointerup` が
-                // 来ず、上下の払い（閉じる・メニュー）が効かなかった（#5）。
-                // 画面は全画面の固定表示で、ここにスクロールするものは無い。
-                // ピンチでの拡大は残す（`none` にすると弱視の人が拡大できない）
-                style={{ top: 80, bottom: zoneBottom, touchAction: "pinch-zoom", WebkitTapHighlightColor: "transparent" }}
-                onClick={(e) => { if (wasTap(e)) goPrev(); }}
-                onPointerDown={onZonePointerDown}
-                onPointerUp={onZonePointerUp}
-                onPointerLeave={onZonePointerUp}
-                onPointerCancel={onZonePointerCancel}
-                aria-hidden="true"
-            />
-            <div
-                className="absolute right-0 w-2/3 z-10"
-                // **`touch-action: pinch-zoom`（1本指の払いは自前で読む）。** `manipulation` だと
-                // 縦の指の動きをブラウザがスクロールとして取り、iOS はゴムのように
-                // 弾ませる——動き出した時点で `pointercancel` が来て `pointerup` が
-                // 来ず、上下の払い（閉じる・メニュー）が効かなかった（#5）。
-                // 画面は全画面の固定表示で、ここにスクロールするものは無い。
-                // ピンチでの拡大は残す（`none` にすると弱視の人が拡大できない）
-                style={{ top: 80, bottom: zoneBottom, touchAction: "pinch-zoom", WebkitTapHighlightColor: "transparent" }}
-                onClick={(e) => { if (wasTap(e)) goNext(); }}
-                onPointerDown={onZonePointerDown}
-                onPointerUp={onZonePointerUp}
-                onPointerLeave={onZonePointerUp}
-                onPointerCancel={onZonePointerCancel}
-                aria-hidden="true"
-            />
-            {/* **読み上げ（VoiceOver）から前後に送る手段。** 上の2つのタップ領域は
-                指で押す・払う面で、読み上げでは触れない（iPhone には矢印キーも
-                無い）。無いと「前へ」は手段が0で、「次へ」は自動で進むのを待つ
-                しかなかった（#41）。見た目には出さない。 */}
-            <div className="sr-only">
-                <button type="button" onClick={goPrev}>
-                    {locale === "en" ? "Previous story" : "前のストーリー"}
-                </button>
-                <button type="button" onClick={goNext}>
-                    {locale === "en" ? "Next story" : "次のストーリー"}
-                </button>
-            </div>
-
-            {/* 一時停止の印（モック09 の状態例「一時停止状態」）。**止まっている
-                ことが画面で分かる**——これまでは進行バーが止まるだけで、
-                長押しで止めたのか読み込みで止まっているのか見分けが付かなかった。
-                押すと再開する（読み上げは「再開」。操作シートと iOS に揃える。絵はモックのとおり⏸）。
-                出すのは**本当に一時停止しているときだけ**——読み込み中や
-                シートを開いている間（どちらも `frozen`）には出さない */}
-            {paused && !menuOpen && !confirmDelete && !viewersOpen && !repliesOpen && !reportOpen && (
-                <div className="absolute inset-0 z-[24] flex items-center justify-center pointer-events-none">
-                    <button
-                        onClick={() => {
-                            setPaused(false);
-                            // **鳴らすのはこのタップの中で。** 自動再生を断られて
-                            // 止めた（低電力モード）あとは、操作の中の play() しか通らない
-                            void videoRef.current?.play()?.catch?.(() => { /* 下の effect に任せる */ });
-                            if (itemHasSongRef.current) void audioRef.current?.play()?.catch?.(() => { /* 同上 */ });
-                        }}
-                        aria-label={locale === "en" ? "Resume" : "再開"}
-                        className="pointer-events-auto w-16 h-16 rounded-full bg-black/45 backdrop-blur-sm ring-1 ring-white/20 text-white flex items-center justify-center active:scale-95 transition"
-                        style={{ touchAction: "manipulation" }}
-                    >
-                        <PauseIcon className="w-7 h-7" />
-                    </button>
-                </div>
-            )}
-
-            {/* 画面下: 閲覧者数（自分のみ）とキャプションを同じ段に並べる。
-                **置いた場所の文字が在るときは、この段には出さない**
-                （同じ文言が写真の上と下に二重に出る）。投票・スタンプだけの
-                ときは出す——`caption` は送られたひとことの全文（`showCaption`） */}
-            {(hasBottomChips || isOwnStory || showCaption) && (
-                <div
-                    /* モック④: **撮影地と BGM のチップは写真の左下**（返信欄のすぐ上）。
-                       以前はどちらもヘッダーの中に在り、名前の下に3段が積み上がって
-                       いた。チップの列と、既存の段（閲覧者・返信・残す・キャプション）を
-                       **1つの入れ物**に縦に積む——位置を決める式（下の `marginBottom`）が
-                       2か所に分かれると、返信の帯が出たときにどちらかが帯に潜る。
-
-                       **空いている所はタップを通す**（`pointer-events-none`）。
-                       この段は左右のタップ領域（z-10）より前面なので、囲いに
-                       当たり判定を持たせると**送りが効かない帯**ができる */
-                    className="absolute bottom-4 left-4 right-4 z-20 flex flex-col items-start gap-2 pointer-events-none"
-                    /* **返信の帯（高さ約124px）に完全に隠れていた。**
-                       実測（390x844）でキャプションの高さの100%が帯と重なり、
-                       36px は入力欄そのものの下に沈んでいた（`bg-black/55` +
-                       `backdrop-blur` なので判読不能）。帯が出る条件のときだけ
-                       その分持ち上げる。**位置を上げるだけ**——キャプションを
-                       帯の中へ移すのは見た目の作り直しになる */
-                    style={{
-                        marginBottom: showReplyBar
-                            ? "calc(7.5rem + env(safe-area-inset-bottom, 0px))"
-                            : "env(safe-area-inset-bottom, 0px)",
-                    }}
-                >
-                    {/* 撮影地のチップ。**押せる先を持たない**——ストーリーの撮影地は
-                        まだ写真が1枚も無い場所でもよく、`/location/<スラッグ>` は
-                        ビルド時に在る場所しか作られない（静的書き出し）。
-                        行き止まりのリンクを置くくらいなら、出すのは文字だけにする */}
-                    {item.location && item.locationOnPhoto !== true && (
-                        <span className="max-w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-white/15 text-white/90 text-[12px]">
-                            <MapPinIcon className="w-3.5 h-3.5 flex-shrink-0 text-white/70" aria-hidden="true" />
-                            <span className="truncate">{item.location}</span>
-                        </span>
-                    )}
-                    {/* BGM のチップ。押すと音の入り切り（この画面で音を出せる唯一の
-                        一手。操作シートの「音を出す」「音を消す」と同じ状態を切り替える） */}
-                    {item.song && (
-                        <button
-                            onClick={(e) => { e.stopPropagation(); toggleMuted(); }}
-                            className="pointer-events-auto max-w-full inline-flex items-center gap-1.5 px-3 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-white/15 text-white/90 text-[12px] active:scale-95 transition"
-                            style={{ touchAction: "manipulation", minHeight: "36px" }}
-                            aria-label={muted ? (locale === "en" ? "Unmute" : "音を出す") : (locale === "en" ? "Mute" : "音を消す")}
-                        >
-                            {muted
-                                ? <SpeakerXMarkIcon className="w-3.5 h-3.5 flex-shrink-0 text-white/60" />
-                                : <MusicalNoteIcon className="w-3.5 h-3.5 flex-shrink-0 text-white" />}
-                            {/* 曲の札を写真に焼き込んだ1本は曲名を出さない（写真の上と2度出る）。
-                                ボタン（音を出す／止める）は残す */}
-                            {item.songOnPhoto !== true && (
-                                <span className="truncate">
-                                    {item.song.title}{item.song.artist ? ` — ${item.song.artist}` : ""}
+            {/* 写真の下（PC は右の列）。スマホでは並びの1段ずつになり（`contents`）、余りは返信の上へ寄る。
+                **空いている所は押す面へ通す**（`pointer-events-none`）——当たりを持たせると、送りも払いも効かない帯ができる */}
+            <div className={`contents lg:flex-col lg:col-start-2 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-line lg:px-6 lg:pb-6 ${insights !== null && wide ? "lg:hidden" : "lg:flex"}`}>
+                <div className="relative z-20 flex-none px-4 pt-1 lg:px-0 lg:pt-2 pointer-events-none" data-testid="story-info">
+                    {/* 撮影地と曲の段。**何も無くても高さを取っておく**——止めたときの「再開する」が
+                        ここに出るので、取っておかないと写真が動く。
+                        撮影地は字だけ（まだ写真の無い場所には頁が無く、行き止まりのリンクになる） */}
+                    {!pauseInNote && (
+                    <div className="flex items-center gap-3 min-h-[44px] lg:flex-col lg:items-start lg:gap-0">
+                        {showPlace ? (
+                            <p className="m-0 min-w-0 flex-1 lg:flex-none lg:max-w-full flex items-center gap-1.5 lg:gap-2 lg:min-h-[44px] text-sm text-text-2">
+                                <MapPinIcon aria-hidden="true" className="flex-none" style={{ width: 16, height: 16 }} />
+                                <span className="truncate">{item.location}</span>
+                            </p>
+                        ) : <span aria-hidden="true" className="flex-1 lg:hidden" />}
+                        {pausedShown && !autoplayBlocked ? (
+                            resumeButton
+                        ) : item.song ? (
+                            <button type="button" onClick={(e) => { e.stopPropagation(); toggleMuted(); }}
+                                    aria-label={songName ? (en ? `${soundLabel} (${songName})` : `${soundLabel}（${songName}）`) : soundLabel}
+                                    className={INFO_BTN} style={{ touchAction: "manipulation" }}>
+                                <SoundIcon aria-hidden="true" className="flex-none" style={{ width: 16, height: 16 }} />
+                                <span className="min-w-0">
+                                    <span className="block text-sm font-semibold">{soundLabel}</span>
+                                    {/* 曲の札を写真に焼き込んだ1本は曲名を出さない（写真の上と2度出る） */}
+                                    {songName && <span className="block truncate text-xs text-text-3">{songName}</span>}
                                 </span>
-                            )}
-                            {muted && (
-                                <span className="text-[12px] text-white/50 flex-shrink-0">
-                                    {locale === "en" ? "Tap for sound" : "タップで再生"}
-                                </span>
-                            )}
-                        </button>
-                    )}
-                    {/* 閲覧者・返信・残す・キャプションの段（従来どおり横に並べ、
-                        溢れたら折り返す） */}
-                    <div className="w-full flex flex-wrap items-center gap-2">
-                    {/* **紹介した写真へ**（2026-11-11・journey.photo-ios#541 の ①）。写真を札にしたストーリーだけ。
-                        写真の上なので白（ガラス）。行き先は写真の頁（`ROUTES.PHOTO`・頁の無い写真は `/?photo=`） */}
-                    {item.sharedPhotoId && (
-                        <Link
-                            href={ROUTES.PHOTO(item.sharedPhotoId)}
-                            // 閉じてから移る（`/?photo=` は同じホームの頁なので、閉じないと上に残る）
-                            onClick={() => onClose()}
-                            className="pointer-events-auto flex-shrink-0 inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-black/55 border border-line backdrop-blur-md text-white text-sm font-semibold"
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            <PhotoIcon className="w-4 h-4" aria-hidden="true" />
-                            {locale === "en" ? "View photo" : "写真を見る"}
-                            <span aria-hidden="true">›</span>
-                        </Link>
-                    )}
-                    {/* アーカイブでは出さない——必ず 0 人で、押しても何も無い
-                        ボタンを置かない（すぐ下の返信バッジと同じ線） */}
-                    {isOwnStory && !item.archivedAt && (
-                        <button
-                            onClick={() => setInsights("viewers")}
-                            aria-label={locale === "en" ? "Viewers" : "見た人の一覧"}
-                            className="pointer-events-auto flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/60 text-white/80 hover:text-white text-xs backdrop-blur-sm"
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            <EyeIcon className="w-4 h-4" />
-                            {/* **失敗したら数字を出さない。** `viewers === null` だけを
-                                見ていたので、読み込めなかったときも "..." のまま
-                                永久に止まっていた（再取得は無い）。シートの本文は
-                                「読み込めませんでした」と出るのに、同じ画面の
-                                ここだけ「取得中」に見える。
-                                **記号（`—` など）に差し替えない**——このリポジトリの
-                                前例は `FollowButton` の「まだ分からない間は出さない」で、
-                                新しい記号を勝手に足さない。押せばシートが理由を出す */}
-                            {viewersError
-                                ? null
-                                : viewers === null
-                                ? "..."
-                                : locale === "en"
-                                    ? `${viewers.length} viewer${viewers.length === 1 ? "" : "s"}`
-                                    : `見た人 ${viewers.length}人`}
-                        </button>
-                    )}
-                    {/* 届いたリアクションと返信（投稿者だけ）。数はストーリーの行が
-                        持っているので、開かない限り読みに行かない。
-                        **0件のときは出さない**——押しても何も無いボタンを
-                        常に置かない */}
-                    {isOwnStory && ownReplyPills(locale, item).map((pill) => (
-                        <button
-                            key={pill.key}
-                            onClick={() => setInsights(pill.key)}
-                            aria-label={pill.label}
-                            className="pointer-events-auto flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/60 text-white/80 hover:text-white text-xs backdrop-blur-sm"
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            <ChatBubbleOvalLeftIcon className="w-4 h-4" />
-                            {pill.text}
-                        </button>
-                    ))}
-                    {/* **消えるもの → 残るもの。** ストーリーは24時間で消えて
-                        検索にも出ないが、写真には個別ページも地図も集約ページも
-                        ある。この1枚だけ、**下書きの写真**として残す
-                        （公開は編集画面で本人が押す）。動画は写真の行にできない */}
-                    {/* **「アーカイブに自動保存」の投稿にも出す**（2026-11-11）。前は実体を共有して
-                        写真を消すとアーカイブごと消えるので出さなかった。今はサーバーが画像を写して
-                        切り離す（`storyKeptMedia.ts`） */}
-                    {isOwnStory && item.mediaType !== "video" && (
-                        keptId ? (
-                            <Link
-                                /* **関係の札「写真にしました ›」**（2026-11-11 判断）。押すとその写真へ。
-                                   写真は下書きで作るので、行き先は編集の画面（`ROUTES.EDIT`）。
-                                   写真の上に置くので白（上の「写真を見る」と同じガラスの札） */
-                                href={ROUTES.EDIT(keptId)}
-                                className="pointer-events-auto flex-shrink-0 inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full bg-black/55 border border-line backdrop-blur-md text-white text-sm font-semibold"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                <PhotoIcon className="w-4 h-4" aria-hidden="true" />
-                                {locale === "en" ? "Made into a photo" : "写真にしました"}
-                                <span aria-hidden="true">›</span>
-                            </Link>
-                        ) : isStoryShelved(item) ? null : (
-                            // **期限が切れた1本（棚・ハイライトから開いた）には出さない**——サーバーは
-                            // 期限切れを 404 で断る（`storyKeep.ts` の `isStoryExpired`・掃除との競合を広げない）
-                            <button
-                                onClick={() => void keepToGallery()}
-                                disabled={keeping}
-                                aria-label={locale === "en" ? "Keep as photo" : "写真として残す"}
-                                className="pointer-events-auto flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/60 text-white/80 hover:text-white text-xs backdrop-blur-sm disabled:opacity-50"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                <PhotoIcon className="w-4 h-4" />
-                                {keeping
-                                    ? (locale === "en" ? "Keeping…" : "残しています…")
-                                    : (locale === "en" ? "Keep" : "残す")}
                             </button>
-                        )
+                        ) : null}
+                        {/* 紹介した写真へ（journey.photo-ios#541）。行き先は写真の頁 */}
+                        {item.sharedPhotoId && (
+                            <Link
+                                href={ROUTES.PHOTO(item.sharedPhotoId)}
+                                prefetch={false}
+                                // 閉じてから移る（`/?photo=` は同じホームの頁なので、閉じないと上に残る）
+                                onClick={() => onClose()}
+                                className={`pointer-events-auto flex-none inline-flex items-center gap-1 min-h-[44px] text-sm font-semibold text-accent hover:text-accent-strong no-underline`}
+                                style={{ touchAction: "manipulation" }}
+                            >
+                                {en ? "View photo" : "写真を見る"}
+                                <ChevronRightIcon aria-hidden="true" style={{ width: 16, height: 16 }} />
+                            </Link>
+                        )}
+                    </div>
                     )}
                     {showCaption && (
-                        /* **潰れるならキャプションは次の段へ。** ピルは全部
-                           `flex-shrink-0` なので、縮むのはここだけ——3つ並ぶと
-                           実測（390px）で幅 35px、320px では**ピルが画面の外**へ
-                           出ていた。最小幅（8rem）を持たせると、収まらないときだけ
-                           折り返る。ピルが1つのときは今までどおり横に並ぶ
-                           （実測 390px で 251px）＝**見た目は変えていない** */
-                        <p className="min-w-32 basis-32 flex-1 text-white text-sm leading-snug whitespace-pre-wrap break-words line-clamp-3 drop-shadow pointer-events-none">
-                            {item.caption}
-                        </p>
+                        <p className="m-0 pb-1 lg:pb-0 lg:mt-3 text-base whitespace-pre-wrap break-words line-clamp-3 lg:line-clamp-none">{item.caption}</p>
                     )}
-                    </div>
+                    {/* 電池を節約する設定などで、動画が自動で始まらなかった。押したその中でだけ鳴らせる */}
+                    {autoplayBlocked && (
+                        <button type="button" onClick={resume}
+                                className={`pointer-events-auto mt-2 w-full inline-flex items-center justify-center gap-2 ${BTN_FILL} bg-primary text-ink hover:brightness-110 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                                style={{ touchAction: "manipulation" }}>
+                            <PlayIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
+                            {en ? "Play the video" : "動画を再生する"}
+                        </button>
+                    )}
+                    {/* 押した所のすぐ下で言う。投票のボタンはそのまま残るので、もう一度押せる */}
+                    {voteError && <SendError message={voteError} className="py-1" />}
+                    {!isOwnStory && blockError && <SendError message={blockError} className="py-1" />}
                 </div>
-            )}
 
-            {voteError && (
-                <p
-                    // **z は投票カード（25）と閉じる段（26）より上、返信の帯（30）より下。**
-                    // z-20 だと、下寄りに置かれた白い投票カード自体が文言を覆う
-                    className="absolute inset-x-4 z-[27] text-center text-[12px] text-white"
-                    // **返信の帯（bottom-0・z-30・高さ約 7.5rem）の上に出す。**
-                    // `keepError` と同じ位置（bottom-16）に置くと帯の裏に隠れる
-                    // ——あちらは自分のストーリー（帯が出ない）限定の文言。
-                    // 票を入れられる条件は帯が出る条件とほぼ同じなので、
-                    // キャプションと同じぶん持ち上げる
-                    style={{
-                        bottom: showReplyBar
-                            ? "calc(7.5rem + 8px + env(safe-area-inset-bottom, 0px))"
-                            : "calc(4rem + env(safe-area-inset-bottom, 0px))",
-                    }}
-                    role="alert"
-                ><span className="inline-flex items-start gap-1 rounded-xl bg-black/55 px-3 py-1"><ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />{voteError}</span></p>
-            )}
+                {isOwnStory && (
+                    <div className="relative z-20 flex-none mt-auto px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom,0px))] lg:px-0 lg:pt-6 lg:pb-0" data-testid="story-own">
+                        {pills.length > 0 && (
+                            <div className="flex flex-wrap gap-2 max-[359px]:[&_svg]:hidden">
+                                {pills.map(({ key, label, text, value, icon: Icon }) => (
+                                    <button key={key} type="button" onClick={() => openInsights(key)} aria-label={label} aria-haspopup="dialog"
+                                            className="flex-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2 rounded-full bg-chip ring-1 ring-inset ring-line-strong whitespace-nowrap hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                            style={{ touchAction: "manipulation" }}>
+                                        <Icon aria-hidden="true" className="flex-none" style={{ width: 16, height: 16 }} />
+                                        <span className="text-xs text-text-2">{text}</span>
+                                        {value !== null && <span className="text-sm font-semibold tabular-nums">{value}</span>}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {/* **消えるもの → 残るもの。** ストーリーは24時間で消えて検索にも出ないが、写真には頁も地図もある。
+                            この1枚を**下書きの写真**として残す（公開は編集画面で本人が押す）。動画は写真にできない。
+                            期限が切れた1本（棚・ハイライトから開いた）には出さない——サーバーが 404 で断る */}
+                        {canKeep && (
+                            <>
+                                {keepError && <SendError message={keepError} className="mt-3" />}
+                                <button type="button" onClick={() => void keepToGallery()} aria-disabled={keeping || undefined}
+                                        className={`mt-3 w-full inline-flex items-center justify-center gap-2 ${BTN_FILL} bg-primary text-ink hover:brightness-110 aria-disabled:opacity-50 aria-disabled:cursor-default transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                                        style={{ touchAction: "manipulation" }}>
+                                    {keeping
+                                        ? <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 20, height: 20 }} />
+                                        : <PhotoIcon aria-hidden="true" style={{ width: 20, height: 20 }} />}
+                                    {en ? "Keep as photo" : "写真として残す"}
+                                </button>
+                                {!showCaption && (
+                                    <div className="mt-1 -mb-2 min-h-[44px] flex items-center justify-center">
+                                    {pauseInNote && pausedShown ? resumeButton : (
+                                    <p className="m-0 text-center text-xs text-text-3">
+                                        {en ? "Stories disappear after 24 hours. Keeping it makes a draft photo." : "24時間で消えます。残すと、写真の下書きになります。"}
+                                    </p>
+                                    )}
+                                    </div>
+                                )}
+                            </>
+                        )}
+                        {keptId && (
+                            <>
+                                {/* 前に残した写真は、もう公開しているかもしれない。「下書きに入っています」はいま残したときだけ */}
+                                <p role="status" className="m-0 mt-4 flex items-center justify-center gap-2 text-sm text-text-2">
+                                    <CheckIcon aria-hidden="true" className="flex-none" style={{ width: 16, height: 16 }} />
+                                    {keptPhotoId
+                                        ? (en ? "Made into a photo. It's in your drafts." : "写真にしました。下書きに入っています。")
+                                        : (en ? "Made into a photo." : "写真にしました。")}
+                                </p>
+                                <Link href={ROUTES.EDIT(keptId)} prefetch={false}
+                                      className={`mt-3 flex w-full items-center justify-center no-underline hover:bg-white/5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${BTN_LINE}`}
+                                      style={{ minHeight: 50, touchAction: "manipulation" }}>
+                                    {keptPhotoId ? (en ? "Edit draft" : "下書きを編集する") : (en ? "Edit photo" : "写真を編集する")}
+                                </Link>
+                            </>
+                        )}
+                    </div>
+                )}
 
-            {keepError && isOwnStory && (
-                <p
-                    className="absolute inset-x-4 bottom-16 z-20 text-center text-[12px] text-white"
-                    style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
-                    role="alert"
-                ><span className="inline-flex items-start gap-1 rounded-xl bg-black/55 px-3 py-1"><ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />{keepError}</span></p>
-            )}
-
-            {/* **見た人が反応する道。** 自分のストーリーには出さない
-                （送れない）。未ログインにも出さない——押してから断るのは
-                いちばん不親切な形で、このリポジトリは会員限定の操作を
-                最初から出さない側に揃えている */}
-            {showReplyBar && (
-                <div
-                    className="absolute inset-x-0 bottom-0 z-30 px-3 pt-8 pb-3 bg-gradient-to-t from-black/80 to-transparent"
-                    style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}
-                    /* **`stopPropagation` は要らない**（一度書いて外した）。
-                       左右のタップ領域は**兄弟**の要素で、しかもこの帯は
-                       その前面（z-30 対 z-10）。React のイベントは親へ上がる
-                       だけなので、兄弟の送り操作には最初から届かない。
-                       共通の親にも click は付いていない＝**死にコードだった**
-                       （外しても挙動は変わらないことを変異で確認） */
-                >
-                    {replySent ? (
-                        <p className="text-center text-white/80 text-xs py-2.5" role="status">
-                            {locale === "en" ? "Sent" : "送りました"}
-                        </p>
-                    ) : (
-                        <>
-                            {/* 絵文字の列。**入力に触れてから出す**——モック⑥ の帯は
-                                「返信する」と ♡ と ➤ の1段で、絵文字は
-                                出ていない。触れたら閉じないのは、**閉じる側に
-                                倒すと押せない**から（触った瞬間にフォーカスが
-                                外れて列ごと消える）。次のストーリーへ移るか、
-                                送り終えたら畳む */}
-                            {replyOpen && (
-                                <div className="flex items-center justify-center gap-1 pb-2">
-                                    {STORY_REACTIONS.map((emoji) => (
-                                        <button
-                                            key={emoji}
-                                            onClick={() => void sendReply({ emoji })}
-                                            disabled={replySending}
-                                            aria-label={locale === "en" ? `React ${emoji}` : `${emoji} で反応する`}
-                                            className="text-2xl leading-none px-1.5 py-1 rounded-full active:scale-90 transition disabled:opacity-40"
-                                            style={{ touchAction: "manipulation" }}
-                                        >
-                                            {emoji}
+                {/* **見た人が反応する道。** 自分のストーリーには出さない（送れない）。未ログインにも
+                    出さない——押してから断るのはいちばん不親切な形 */}
+                {showReplyBar && (
+                    <div className="relative z-20 flex-none mt-auto px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom,0px))] lg:px-0 lg:pt-6 lg:pb-0" data-testid="story-reply">
+                        {replySent ? (
+                            <p className="m-0 flex items-center justify-center gap-2 min-h-[48px] text-base" role="status">
+                                <CheckIcon aria-hidden="true" className="flex-none text-success" style={{ width: 20, height: 20 }} />
+                                {en ? "Sent" : "送りました"}
+                            </p>
+                        ) : (
+                            <>
+                                {/* 6つのリアクション。スマホは欄に触れてから、PC は場所があるので最初から。
+                                    触れたら畳まない——触った瞬間に欄からフォーカスが外れて消えると、押せない */}
+                                {wide && (
+                                    <p className="m-0 mb-3 text-sm text-text-2 truncate">
+                                        {en ? `Send ${group.displayName} a reaction` : `${group.displayName} さんに気持ちを送る`}
+                                    </p>
+                                )}
+                                {reactionsOpen && (
+                                    <div className="mb-3 lg:mb-4 flex justify-between gap-1" role="group" aria-label={en ? "Send a reaction" : "リアクションを送る"}>
+                                        {STORY_REACTIONS.map((emoji) => (
+                                            <button
+                                                key={emoji}
+                                                type="button"
+                                                onClick={() => void sendReply({ emoji })}
+                                                disabled={replySending}
+                                                aria-label={en ? `React ${emoji}` : `${emoji} で反応する`}
+                                                className="w-[48px] h-[48px] min-w-[44px] shrink inline-flex items-center justify-center rounded-full bg-chip text-2xl leading-none hover:bg-white/12 active:scale-95 transition disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                                style={{ touchAction: "manipulation" }}
+                                            >
+                                                {emoji}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                                {/* **送れなかったら、欄のすぐ上に理由と「もう一度送る」。** 打った文は欄に残っている */}
+                                {replyError && (
+                                    <div className="flex items-center justify-between gap-3 mb-1 min-h-[44px]">
+                                        <SendError message={replyError} className="min-w-0 flex-1" />
+                                        {replyRetry && (
+                                            <button type="button" onClick={() => void sendReply(replyRetry)} disabled={replySending}
+                                                    className="flex-none min-h-[44px] text-sm font-semibold text-accent hover:text-accent-strong disabled:opacity-40 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                                    style={{ touchAction: "manipulation" }}>
+                                                {en ? "Try again" : "もう一度送る"}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="text"
+                                        value={replyText}
+                                        onChange={(e) => setReplyText(e.target.value)}
+                                        /* **打っている間は進めない。** 入力中に次へ送られると、書いた相手と違う人に届く */
+                                        onFocus={() => { setReplyFocused(true); setReplyOpen(true); }}
+                                        onBlur={() => setReplyFocused(false)}
+                                        /* **変換確定の Enter で送らない。** 「きょう」を
+                                           「今日」に変換した瞬間に飛ぶ（`lib/utils/ime.ts`） */
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter" && !isImeKey(e.nativeEvent) && replyText.trim()) {
+                                                e.preventDefault();
+                                                void sendReply({ text: replyText.trim() });
+                                            }
+                                        }}
+                                        maxLength={STORY_REPLY_MAX}
+                                        disabled={replySending}
+                                        placeholder={en ? "Reply" : "返信する"}
+                                        aria-label={replyLabel(locale, group.displayName)}
+                                        className={`min-w-0 flex-1 ${FIELD} ring-line-strong`}
+                                        style={{ minHeight: 48, borderRadius: 9999, padding: "0 16px", fontSize: 16 }}
+                                    />
+                                    {/* 書く前はハート（いちばん多い反応をひと押しで）、書き始めたら同じ場所が「送信する」に変わる。
+                                        ハートはリアクションの先頭にもある。絵文字は一覧から採る（ここに書き写さない） */}
+                                    {reactionsOpen ? (
+                                        <button type="button" onClick={() => void sendReply({ text: replyText.trim() })}
+                                                disabled={replySending || !replyText.trim()}
+                                                aria-label={en ? "Send" : "送信する"}
+                                                className="flex-none w-[44px] h-[44px] inline-flex items-center justify-center rounded-full bg-primary text-ink hover:brightness-110 active:scale-95 transition disabled:opacity-35 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                                style={{ touchAction: "manipulation" }}>
+                                            <PaperAirplaneIcon aria-hidden="true" style={{ width: 22, height: 22 }} />
                                         </button>
-                                    ))}
-                                </div>
-                            )}
-                            {/* **送れなかったら、欄のすぐ上に理由と「もう一度送る」。**
-                                打った文は欄に残っている（iOS と同じ形）。色は危険の色 */}
-                            {replyError && (
-                                <div className="flex items-center justify-center gap-3 pb-1.5" role="alert">
-                                    <p className="text-[12px] text-danger">{replyError}</p>
-                                    {replyRetry && (
-                                        <button
-                                            onClick={() => void sendReply(replyRetry)}
-                                            disabled={replySending}
-                                            className="text-[12px] font-semibold text-danger underline underline-offset-2 disabled:opacity-40 active:scale-95 transition"
-                                            style={{ touchAction: "manipulation", minHeight: "44px" }}
-                                        >
-                                            {locale === "en" ? "Try again" : "もう一度送る"}
+                                    ) : (
+                                        <button type="button" onClick={() => void sendReply({ emoji: STORY_REACTIONS[0] })} disabled={replySending}
+                                                aria-label={en ? "Send a like" : "いいねを送る"}
+                                                className="flex-none w-[44px] h-[44px] inline-flex items-center justify-center rounded-full hover:bg-white/10 active:scale-95 transition disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                                style={{ touchAction: "manipulation" }}>
+                                            <HeartIcon aria-hidden="true" style={{ width: 24, height: 24 }} />
                                         </button>
                                     )}
                                 </div>
-                            )}
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="text"
-                                    value={replyText}
-                                    onChange={(e) => setReplyText(e.target.value)}
-                                    /* **打っている間は進めない。** 入力中に次へ送られると、
-                                       書いた相手と違う人に届く */
-                                    onFocus={() => { setReplyFocused(true); setReplyOpen(true); }}
-                                    onBlur={() => setReplyFocused(false)}
-                                    /* **変換確定の Enter で送らない。** 「きょう」を
-                                       「今日」に変換した瞬間に飛ぶ（`lib/utils/ime.ts`） */
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter" && !isImeKey(e.nativeEvent) && replyText.trim()) {
-                                            e.preventDefault();
-                                            void sendReply({ text: replyText.trim() });
-                                        }
-                                    }}
-                                    maxLength={STORY_REPLY_MAX}
-                                    disabled={replySending}
-                                    placeholder={locale === "en" ? "Reply" : "返信する"}
-                                    aria-label={replyLabel(locale, group.displayName)}
-                                    className="min-w-0 flex-1 px-4 py-2.5 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-white/20 text-white text-[16px] placeholder:text-white/50 focus:outline-none focus:ring-white/40"
-                                />
-                                {/* ♡: いちばん多い反応をひと押しで送る（モック⑥
-                                    「いいね（♡）で気持ちを伝えられます」）。
-                                    送る中身は絵文字の列の先頭と同じもので、
-                                    一覧（`STORY_REACTIONS`）から採る——**絵文字を
-                                    ここに書き写さない**（サーバーと突き合わせている
-                                    のはあの一覧の方） */}
-                                <button
-                                    onClick={() => void sendReply({ emoji: STORY_REACTIONS[0] })}
-                                    disabled={replySending}
-                                    aria-label={locale === "en" ? "Send a like" : "いいねを送る"}
-                                    className="flex-shrink-0 flex items-center justify-center text-white/90 hover:text-white disabled:opacity-40 active:scale-90 transition"
-                                    style={{ touchAction: "manipulation", width: "44px", height: "44px" }}
-                                >
-                                    <HeartIcon className="w-6 h-6" />
-                                </button>
-                                {/* ➤: 打った文字を送る。**空のときは押せない**——
-                                    押しても何も起きないボタンにしない（モックの絵は
-                                    入力が空の状態で、この印が薄く置かれている） */}
-                                <button
-                                    onClick={() => void sendReply({ text: replyText.trim() })}
-                                    disabled={replySending || !replyText.trim()}
-                                    aria-label={locale === "en" ? "Send" : "送信"}
-                                    className="flex-shrink-0 flex items-center justify-center text-white/90 hover:text-white disabled:opacity-30 active:scale-90 transition"
-                                    style={{ touchAction: "manipulation", width: "44px", height: "44px" }}
-                                >
-                                    <PaperAirplaneIcon className="w-6 h-6" />
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </div>
-            )}
-
-            {/* 閲覧者リスト（ボトムシート） */}
-            {/* 反応の一覧（モック09 の状態例「リアクション・閲覧者リスト」）。
-                **シートは1枚。タブで「見た人」「リアクション」「返信」を
-                切り替える**——以前は同じ形のボトムシートが2枚在り、見出しも
-                閉じるも2か所に書いてあった。数はどちらも実データ
-                （作り物は出さない）。 */}
-            {insights !== null && isOwnStory && (
-                <div className="absolute inset-0 z-30 bg-black/40 backdrop-blur-sm" onClick={() => setInsights(null)}>
-                    <div
-                        className="absolute inset-x-0 bottom-0 bg-surface-2 ring-1 ring-line rounded-t-3xl max-h-[60%] flex flex-col shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                        style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-                    >
-                        {/* グラバー */}
-                        <div className="flex justify-center pt-2.5 pb-1">
-                            <span className="w-9 h-1 rounded-full bg-white/20" />
-                        </div>
-                        <div className="px-2 py-1 border-b border-line flex items-center justify-between gap-2">
-                            <div className="flex items-center" role="tablist" aria-label={locale === "en" ? "Story insights" : "ストーリーの反応"}>
-                                {([
-                                    ["viewers", locale === "en" ? "Viewers" : "見た人",
-                                        // 取得中・失敗のときは数を出さない（ピルと同じ扱い）
-                                        viewersError ? null : viewers === null ? "…" : String(viewers.length)],
-                                    // 数は、読めた一覧があればその行数、まだなら
-                                    // サーバーが行に持っている数（開かなくても分かる）
-                                    ...(repliesSplit ? [
-                                        ["reactions", replyPanelWords(locale, "reactions").tab,
-                                            repliesError ? null : String(replies ? split.reactions.length : item.reactionCount ?? 0)],
-                                        ["replies", replyPanelWords(locale, "replies").tab,
-                                            repliesError ? null : String(replies ? split.texts.length : item.textReplyCount ?? 0)],
-                                    ] as const : [
-                                        ["reactions", replyPanelWords(locale, "both").tab,
-                                            repliesError ? null : String(item.replyCount ?? replies?.length ?? 0)],
-                                    ] as const),
-                                ] as const).map(([key, label, count]) => {
-                                    const active = insights === key || (!repliesSplit && repliesOpen && key === "reactions");
-                                    return (
-                                        <button
-                                            key={key}
-                                            role="tab"
-                                            aria-selected={active}
-                                            onClick={() => setInsights(key)}
-                                            className={`px-3 py-2.5 text-sm transition-colors ${active ? "text-white font-semibold" : "text-white/50 hover:text-white/80"}`}
-                                            style={{ touchAction: "manipulation", minHeight: "44px" }}
-                                        >
-                                            {label}
-                                            {count !== null && <span className="ml-1.5 text-white/50 font-normal tabular-nums">{count}</span>}
-                                            {/* 選んでいる方に下線（タブだと分かる印） */}
-                                            {active && <span className="block h-0.5 mt-1 -mb-1 rounded-full bg-white" />}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                            <button onClick={() => setInsights(null)} className="p-2 text-white/60 hover:text-white" aria-label={locale === "en" ? "Close" : "閉じる"}>
-                                <XMarkIcon className="w-5 h-5" />
-                            </button>
-                        </div>
-                        {insights === "viewers" && (
-                        <div className="overflow-y-auto p-2">
-                            {(viewers ?? []).length === 0 ? (
-                                <p className="text-xs text-white/50 text-center py-8">
-                                    {viewersError
-                                        ? (locale === "en"
-                                            ? "Couldn't load viewers."
-                                            : "見た人を読み込めませんでした")
-                                        : (locale === "en"
-                                            ? "No viewers yet."
-                                            : "まだ見た人はいません（ログインしている人が見たときだけ記録されます）")}
-                                </p>
-                            ) : (
-                                (viewers ?? []).map((v) => (
-                                    <div key={v.userId} className="flex items-center gap-3 px-3 py-2.5">
-                                        {/* 退会した人はアバターも出さない（返信一覧・コメント欄と同じ扱い） */}
-                                        <UserAvatar userId={v.deleted ? "" : v.userId} name={v.deleted ? null : v.displayName} className="w-9 h-9" iconClassName="w-5 h-5" />
-                                        <span className={`text-sm flex-1 truncate ${v.deleted ? "text-white/60" : "text-white/90"}`}>
-                                            {v.displayName || (locale === "en" ? "User" : "ユーザー")}
-                                        </span>
-                                        {v.at && <span className="text-[12px] text-white/50">{timeSince(v.at, locale)}</span>}
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                        )}
-                        {panelWords && (
-                        <div className="overflow-y-auto p-2">
-                            {replyRows.length === 0 ? (
-                                <p className="text-xs text-white/50 text-center py-8">
-                                    {repliesError ? panelWords.failed : panelWords.empty}
-                                </p>
-                            ) : (
-                                replyRows.map((r) => (
-                                    <div key={r.id} className="flex items-start gap-3 px-3 py-2.5">
-                                        {/* 退会した人はプロフィールへ飛ばさない
-                                            （開いても墓石。コメント欄と同じ扱い） */}
-                                        <UserAvatar userId={r.deleted ? "" : r.uid} name={r.deleted ? null : r.name} className="w-9 h-9 flex-shrink-0" iconClassName="w-5 h-5" />
-                                        <div className="min-w-0 flex-1">
-                                            <p className="text-[13px] text-white/90 truncate">{r.name}</p>
-                                            <p className="text-sm text-white leading-snug break-words">
-                                                {r.emoji ? <span className="text-xl leading-none">{r.emoji}</span> : r.text}
-                                            </p>
-                                        </div>
-                                        <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                                            <span className="text-[12px] text-white/50">{timeSince(r.t, locale)}</span>
-                                            {/* 退会した人には出さない（もう届かない）。
-                                                濃さは `/50`——黒地で 4.5:1 に届く最小
-                                                （`/40` は 3.66:1。既存の走査が捕まえた） */}
-                                            {!r.deleted && (blockedIds.has(r.uid) ? (
-                                                <span className="text-[12px] text-white/50">
-                                                    {locale === "en" ? "Blocked" : "ブロック済み"}
-                                                </span>
-                                            ) : (
-                                                <button
-                                                    onClick={() => void blockSender(r.uid)}
-                                                    disabled={blocking === r.uid}
-                                                    aria-label={locale === "en" ? `Block ${r.name}` : `${r.name} さんをブロック`}
-                                                    className="text-[12px] text-white/50 hover:text-danger disabled:opacity-40 active:scale-95 transition"
-                                                    style={{ touchAction: "manipulation" }}
-                                                >
-                                                    {blocking === r.uid
-                                                        ? (locale === "en" ? "Blocking…" : "ブロックしています…")
-                                                        : (locale === "en" ? "Block" : "ブロック")}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                ))
-                            )}
-                            {/* **何が起きるかと、戻し方を先に言う。** ブロックは
-                                相手とのフォローを**両向きに切る**（`block.ts`）。
-                                黙って切ると「フォロワーが1人減った」だけが残る。
-                                押してから出しても遅い（確認ダイアログを増やす
-                                かわりに、ボタンと同じ画面に1行置く）。
-                                出すのはボタンが1つでも出ているときだけ */}
-                            {replyRows.some((r) => !r.deleted && !blockedIds.has(r.uid)) && (
-                                <p className="pt-1 text-[12px] text-white/60 leading-relaxed">
-                                    {locale === "en"
-                                        ? "Blocking also removes follows in both directions. You can unblock from Settings."
-                                        // 行き先は**設定**（2026-09-21 にプロフィール編集から移設）。
-                                        // `BlockedUsers` は `/user/settings` の「プライバシー」に居る
-                                        : "ブロックすると、お互いのフォローも外れます。解除は設定の「ブロックした人」からできます。"}
-                                </p>
-                            )}
-                            {/* ブロックが効かなかった理由（`replyError` と同じ形） */}
-                            {blockError && (
-                                <p className="pt-1.5 text-center text-[12px] text-danger" role="alert">{blockError}</p>
-                            )}
-                        </div>
+                            </>
                         )}
                     </div>
+                )}
+            </div>
+
+            {insights !== null && isOwnStory && (
+                <div className="contents lg:flex lg:flex-col lg:col-start-2 lg:row-start-2 lg:min-h-0 lg:border-l lg:border-line lg:px-6 lg:pt-2 lg:pb-6">
+                    <StoryInsights
+                        // 幅が境目をまたいだら作り直す（シートと列でフォーカスの戻し方が違う）
+                        key={wide ? "column" : "sheet"}
+                        tab={insights}
+                        onTab={setInsights}
+                        onClose={() => setInsights(null)}
+                        wide={wide}
+                        locale={locale}
+                        viewers={viewers}
+                        viewersError={viewersError}
+                        onRetryViewers={retryViewers}
+                        replies={replies}
+                        repliesError={repliesError}
+                        onRetryReplies={() => setRepliesRetry((n) => n + 1)}
+                        repliesSplit={repliesSplit}
+                        counts={{ reactions: item.reactionCount ?? 0, texts: item.textReplyCount ?? 0, both: item.replyCount ?? 0 }}
+                        blockedIds={blockedIds}
+                        blocking={blocking}
+                        onBlock={(uid) => { void blockSender(uid); }}
+                        blockError={blockError}
+                    />
                 </div>
             )}
+            </div>
+            {stepButton("prev")}
+            {stepButton("next")}
+            </div>
 
-            {/* 「…」の操作シート（モック09 のストーリーメニュー） */}
-            {menuOpen && (
-                <StoryActionSheet
-                    items={sheetItems}
-                    onClose={() => setMenuOpen(false)}
-                    cancelLabel={locale === "en" ? "Cancel" : "キャンセル"}
-                    label={locale === "en" ? "Story actions" : "ストーリーの操作"}
-                    openerRef={menuBtnRef}
-                />
-            )}
-
-            {/* 報告（モック⑧）。**写真ページと同じ部品**——ストーリーの行は
-                写真と同じ表に在るので、`POST /photos/{id}/report` がそのまま効く
-                （サーバーは `story: true` を控える） */}
+            {/* 通報。**写真ページと同じ部品**——ストーリーの行は写真と同じ表に在るので、
+                `POST /photos/{id}/report` がそのまま効く（サーバーは `story: true` を控える） */}
             {reportOpen && (
                 <ReportDialog
                     photoId={item.id}
                     blockTargetId={!isOwnStory && group?.userId ? group.userId : undefined}
-                    // 通報と一緒にブロックしたら、「このユーザーを非表示」と同じ
+                    // 通報と一緒にブロックしたら、「〇〇 をブロックする」と同じ
                     // 後片付け（ブロック済みの印・バーの取り直し・この画面を閉じる）
                     onBlocked={(uid) => {
                         setBlockedIds((prev) => new Set(prev).add(uid));
@@ -2007,50 +1752,32 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 />
             )}
 
-            {/* 削除の確認。**同じシートの部品**で、説明文と赤い1項目だけを出す */}
-            {confirmDelete && (
-                <StoryActionSheet
-                    // 2026-11-11 判断（owner「ストーリーとそこから作った写真の関係を明確にして」）:
-                    // 写真にしたストーリーは「写真も一緒に消す」「ストーリーだけ消す」を選ぶ（既定の選び方は無し）。
-                    // 危険の色は写真も消える側だけ。写真にしていなければ今までどおり
-                    items={keptId ? [{
-                        key: "delete-with-photo",
-                        label: locale === "en" ? "Delete with the photo" : "写真も一緒に消す",
-                        danger: true,
-                        busy: deleting,
-                        closeOnSelect: false,
-                        onSelect: () => { void handleDelete(keptId); },
-                    }, {
-                        key: "delete-story-only",
-                        label: locale === "en" ? "Delete story only" : "ストーリーだけ消す",
-                        disabled: deleting,
-                        closeOnSelect: false,
-                        onSelect: () => { void handleDelete(); },
-                    }] : [{
-                        key: "delete",
-                        label: locale === "en" ? "Delete" : "削除",
-                        danger: true,
-                        busy: deleting,
-                        // 閉じない——消えるまでの間、進捗を出す場所が無くなる
-                        closeOnSelect: false,
-                        onSelect: () => { void handleDelete(); },
-                    }]}
-                    description={keptId
-                        ? keptDeleteDescription(locale, keptCounts)
-                        : locale === "en"
-                        ? STORY_DELETE_DESCRIPTION.en
-                        : STORY_DELETE_DESCRIPTION.ja}
-                    onClose={() => { if (!deleting) setConfirmDelete(false); }}
-                    cancelLabel={locale === "en" ? "Cancel" : "キャンセル"}
-                    openerRef={menuBtnRef}
-                />
-            )}
-
-            </div>
+            {/* 削除の確認。写真にしたストーリーは「ストーリーだけ」を主にする（2026-12-26 の板）。
+                写真まで消える方は塗りにせず、間違えて押しにくくする */}
+            <ConfirmSheet
+                open={confirmDelete}
+                inline
+                title={en ? "Delete this story?" : "このストーリーを削除しますか"}
+                message={keptId ? keptDeleteDescription(locale, keptCounts) : STORY_DELETE_DESCRIPTION[locale]}
+                confirmLabel={keptId ? (en ? "Delete story only" : "ストーリーだけ削除する") : (en ? "Delete" : "削除する")}
+                also={keptId ? { label: en ? "Delete with the photo" : "写真も一緒に削除する", onClick: () => { void handleDelete(keptId); } } : undefined}
+                cancelLabel={en ? "Cancel" : "やめる"}
+                busy={deleting}
+                onConfirm={() => { void handleDelete(); }}
+                onCancel={() => setConfirmDelete(false)}
+                openerRef={menuBtnRef}
+            />
         </div>
     );
 }
 
+/** 写真の下の「音を出す」「再開する」。字2行と印、幅は 200 まで */
+const INFO_BTN = "pointer-events-auto flex-none max-w-[200px] min-h-[44px] inline-flex items-center gap-2 text-left rounded hover:text-white/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+/** 「文字を隠す」の印（板は「Aa」の字） */
+function LettersIcon({ className, style }: React.SVGProps<SVGSVGElement>) {
+    return <span aria-hidden="true" className={`${className ?? ""} inline-flex items-center justify-center text-[14px] leading-none font-semibold text-white`} style={style}>Aa</span>;
+}
 /**
  * ストーリーを消すときの説明（写真にしていない1本）。iOS の削除の確認と同じ文（2026-11-30）。
  * 見た人と絵文字のリアクションは消える。文字の返信は相手とのメッセージに届いているので残る
@@ -2060,40 +1787,29 @@ export const STORY_DELETE_DESCRIPTION = {
     en: "Your viewers and reactions will be deleted. Text replies stay in Messages. This can't be undone.",
 } as const;
 
-/** 反応のシートの言葉。`"both"` は、種類ごとの数が無い応答のとき（`repliesSplit`） */
-export function replyPanelWords(locale: "ja" | "en", kind: "reactions" | "replies" | "both"): { tab: string; empty: string; failed: string } {
-    const en = locale === "en";
-    if (kind === "reactions") return en
-        ? { tab: "Reactions", empty: "No reactions yet.", failed: "Couldn't load reactions." }
-        : { tab: "リアクション", empty: "まだリアクションはありません", failed: "リアクションを読み込めませんでした" };
-    if (kind === "replies") return en
-        ? { tab: "Replies", empty: "No replies yet.", failed: "Couldn't load replies." }
-        : { tab: "返信", empty: "まだ返信はありません", failed: "返信を読み込めませんでした" };
-    return en
-        ? { tab: "Reactions & replies", empty: "No reactions or replies yet.", failed: "Couldn't load reactions and replies." }
-        : { tab: "リアクションと返信", empty: "まだリアクションも返信もありません", failed: "リアクションと返信を読み込めませんでした" };
-}
-
-/** 自分のストーリーの足元に出す入口。0件のものは出さない。種類ごとの数が無い応答なら、合計で1つ */
+/** 自分のストーリーの数の札。0件のものは出さない。種類ごとの数が無い応答なら、合計で1つ */
 export function ownReplyPills(
     locale: "ja" | "en",
     item: { replyCount?: number; reactionCount?: number; textReplyCount?: number },
-): Array<{ key: "reactions" | "replies"; label: string; text: string }> {
+): Array<{ key: "reactions" | "replies"; label: string; text: string; count: number }> {
     const en = locale === "en";
+    const pill = (key: "reactions" | "replies", text: string, count: number) =>
+        ({ key, text, count, label: en ? `Open ${text.toLowerCase()} (${count})` : `${text} ${count}件の一覧を開く` });
     if (typeof item.reactionCount !== "number") {
         const n = item.replyCount ?? 0;
-        return n > 0 ? [{
-            key: "reactions",
-            label: en ? "Reactions and replies" : "届いたリアクションと返信を見る",
-            text: en ? `${n} reaction${n === 1 ? "" : "s"} & repl${n === 1 ? "y" : "ies"}` : `リアクションと返信 ${n}件`,
-        }] : [];
+        return n > 0 ? [pill("reactions", en ? "Reactions & replies" : "リアクションと返信", n)] : [];
     }
     const r = item.reactionCount;
     const t = item.textReplyCount ?? 0;
     return [
-        ...(r > 0 ? [{ key: "reactions" as const, label: en ? "Reactions" : "届いたリアクションを見る", text: en ? `${r} reaction${r === 1 ? "" : "s"}` : `リアクション ${r}` }] : []),
-        ...(t > 0 ? [{ key: "replies" as const, label: en ? "Replies" : "届いた返信を見る", text: en ? `${t} repl${t === 1 ? "y" : "ies"}` : `返信 ${t}` }] : []),
+        ...(r > 0 ? [pill("reactions", en ? "Reactions" : "リアクション", r)] : []),
+        ...(t > 0 ? [pill("replies", en ? "Replies" : "返信", t)] : []),
     ];
+}
+
+/** 写真として残せなかったときの文。すぐ下のボタンは残っている */
+export function keepFailedMessage(locale: "ja" | "en"): string {
+    return locale === "en" ? "Couldn't keep it. Tap the button again." : "残せませんでした。もう一度押してください。";
 }
 
 /** 返信を送れなかったときの文（iOS と同じ）。横に「もう一度送る」を出す */
@@ -2101,11 +1817,11 @@ export function replyFailedMessage(locale: "ja" | "en"): string {
     return locale === "en" ? "Couldn't send your reply" : "返信を送れませんでした";
 }
 
-/** 操作シートの「〇〇 をブロック」。名前が無いときは「この人をブロック」（iOS と同じ） */
+/** 「…」の「〇〇 をブロックする」。名前が無いときは「この人をブロックする」 */
 export function blockLabel(locale: "ja" | "en", name: string | null | undefined): string {
     const n = name?.trim();
     if (locale === "en") return n ? `Block ${n}` : "Block this person";
-    return n ? `${n} をブロック` : "この人をブロック";
+    return n ? `${n} をブロックする` : "この人をブロックする";
 }
 
 /** 返信欄の読み上げの名前「〇〇 さんに返信」（iOS と同じ） */
@@ -2117,18 +1833,21 @@ export function replyLabel(locale: "ja" | "en", name: string | null | undefined)
 
 /**
  * 写真にしたストーリーを消すときの説明（2026-11-11 判断）。写真のいいね・コメントがあれば数を添える。
- * 「捨てる」は使わない（何が起きるかで言う）
+ * 「捨てる」は使わない（何が起きるかで言う）。元に戻せないことは最後に置く
  */
 export function keptDeleteDescription(locale: "ja" | "en", counts: { likes: number; comments: number } | null): string {
-    const head = locale === "en"
-        ? "You made a photo from this story. Choose whether to delete the photo too. This can't be undone."
-        : "このストーリーから写真を作っています。写真も一緒に消すか選んでください。この操作は取り消せません。";
-    if (!counts || (counts.likes === 0 && counts.comments === 0)) return head;
-    const parts = locale === "en"
-        ? [counts.likes > 0 ? `${counts.likes} like${counts.likes === 1 ? "" : "s"}` : "", counts.comments > 0 ? `${counts.comments} comment${counts.comments === 1 ? "" : "s"}` : ""]
-        : [counts.likes > 0 ? `いいね ${counts.likes}` : "", counts.comments > 0 ? `コメント ${counts.comments}` : ""];
-    const list = parts.filter(Boolean).join(locale === "en" ? " and " : "、");
-    return locale === "en"
-        ? `${head} Deleting the photo also removes its ${list}.`
-        : `${head}写真を消すと、${list} も消えます。`;
+    const en = locale === "en";
+    const head = en
+        ? "You made a photo from this story. Choose whether to delete the photo too."
+        : "このストーリーから写真を作っています。写真も一緒に削除するか選んでください。";
+    const end = en ? "This can't be undone." : "元に戻せません。";
+    const n = counts ?? { likes: 0, comments: 0 };
+    const parts = en
+        ? [n.likes > 0 ? `${n.likes} like${n.likes === 1 ? "" : "s"}` : "", n.comments > 0 ? `${n.comments} comment${n.comments === 1 ? "" : "s"}` : ""]
+        : [n.likes > 0 ? `いいね ${n.likes}` : "", n.comments > 0 ? `コメント ${n.comments}` : ""];
+    const list = parts.filter(Boolean).join(en ? " and " : "、");
+    if (!list) return en ? `${head} ${end}` : `${head}${end}`;
+    return en
+        ? `${head} Deleting the photo also removes its ${list}. ${end}`
+        : `${head}写真を削除すると、${list} も消えます。${end}`;
 }

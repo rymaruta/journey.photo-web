@@ -160,9 +160,8 @@ describe("投票スタンプ（見る側）", () => {
         await userEvent.click(screen.getByRole("button", { name: "「はい」に投票" }));
         const alert = await screen.findByRole("alert");
         expect(alert, "サーバーの文言を出していない").toHaveTextContent("送信に失敗しました");
-        // **返信の帯（bottom-0・高さ約 7.5rem）の上に出す**——`keepError` の位置
-        // （bottom-16）だと帯の裏に隠れ、押したのに何も起きないように見える
-        expect(alert.style.bottom, "返信の帯の裏に隠れる位置").toContain("7.5rem");
+        // 写真のすぐ下の段に出す（2026-12-27。前は写真に重ねていて、帯の裏に隠れない高さを数で決めていた）
+        expect(screen.getByTestId("story-info"), "返信の帯や写真に重なる").toContainElement(alert);
         expect(voteButtons(), "失敗したのに押せなくなっている").toHaveLength(2);
     });
 
@@ -239,7 +238,7 @@ describe("投票スタンプ（見る側）", () => {
     });
 
     // 返信を切った人のストーリー（帯が出ない）では、文言は下に寄せる
-    it("返信の帯が無いときは、失敗の文言を帯のぶん持ち上げない", async () => {
+    it("返信の帯が無いときも、失敗の文言は同じ段に出す", async () => {
         mockUserFetch.mockImplementation(async (url: string) => (
             String(url).includes("/vote")
                 ? { ok: false, status: 500, json: async () => ({ error: "送信に失敗しました" }) }
@@ -249,10 +248,7 @@ describe("投票スタンプ（見る側）", () => {
         expect(screen.queryByLabelText(/さんに返信$/), "帯が出ている（前提が崩れている）").toBeNull();
         await userEvent.click(screen.getByRole("button", { name: "「はい」に投票" }));
         const alert = await screen.findByRole("alert");
-        expect(alert.style.bottom).toContain("4rem");
-        expect(alert.style.bottom).not.toContain("7.5rem");
-        // 投票カード（z-25）と閉じる段（z-26）より上・返信の帯（z-30）より下
-        expect(alert.className).toContain("z-[27]");
+        expect(screen.getByTestId("story-info")).toContainElement(alert);
     });
 
     // ハイライトから開いた他人のアーカイブ（`archivedAt` あり）。サーバーは期限切れに

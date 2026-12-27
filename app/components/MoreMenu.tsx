@@ -39,6 +39,10 @@ type Props = {
     locale?: "ja" | "en";
     /** 項目の上に置く頭（写真の題と、今の状態）。読むだけで押せない */
     header?: React.ReactNode;
+    /** 全画面の重なりの中で使う（ストーリー）。シートを置いた所に描く——外へ出すと重なりの後ろに隠れる */
+    inline?: boolean;
+    /** 開いた、閉じたを親へ知らせる（ストーリーは開いている間、先へ進めない） */
+    onOpenChange?: (open: boolean) => void;
 };
 
 /** スマホか（PC の境目 `lg` より狭いか）。開く瞬間に見る */
@@ -56,13 +60,21 @@ function isPhone(): boolean {
  *   中身が無ければボタンごと出さない（押しても何も無いボタンを置かない）
  * - 一覧は `role="menu"`／`menuitem`。矢印キーで移動、Escape で戻る
  */
-export default function MoreMenu({ items, label, buttonRef, className = "", buttonClassName, buttonSize = 40, locale = "ja", header }: Props) {
+export default function MoreMenu({ items, label, buttonRef, className = "", buttonClassName, buttonSize = 40, locale = "ja", header, inline = false, onOpenChange }: Props) {
     const [open, setOpen] = useState<"list" | "sheet" | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const innerBtnRef = useRef<HTMLButtonElement>(null);
     const btnRef = buttonRef ?? innerBtnRef;
     const menuId = useId();
+    const isOpen = open !== null;
+    const notifyRef = useRef(onOpenChange);
+    notifyRef.current = onOpenChange;
+    useEffect(() => {
+        if (!isOpen) return;
+        notifyRef.current?.(true);
+        return () => notifyRef.current?.(false);
+    }, [isOpen]);
 
     useEffect(() => {
         if (open !== "list") return;
@@ -169,7 +181,7 @@ export default function MoreMenu({ items, label, buttonRef, className = "", butt
                 </div>
             )}
             {open === "sheet" && (
-                <SheetFrame label={label} onClose={() => setOpen(null)} openerRef={btnRef} testId="more-menu-sheet">
+                <SheetFrame inline={inline} label={label} onClose={() => setOpen(null)} openerRef={btnRef} testId="more-menu-sheet">
                     {header && <div className="pb-3">{header}</div>}
                     <div ref={menuRef} id={menuId} role="menu" aria-label={label} onKeyDown={onMenuKey} className="divide-y divide-line">
                         {items.map((it) => renderItem(it, true))}

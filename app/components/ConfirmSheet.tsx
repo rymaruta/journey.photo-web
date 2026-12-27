@@ -31,6 +31,8 @@ type Props = {
     /** 消している間。どれも押せず、閉じない。言葉は替えず、押した側に印を足す */
     busy?: boolean;
     openerRef?: React.RefObject<HTMLElement | null>;
+    /** 置いた所に描く（全画面のストーリーの中。外へ出すと後ろに隠れる） */
+    inline?: boolean;
 };
 
 const BTN = "w-full lg:w-auto inline-flex items-center justify-center gap-2 transition aria-disabled:opacity-50 aria-disabled:cursor-default focus:outline-none focus-visible:ring-2";
@@ -48,7 +50,7 @@ export default function ConfirmSheet(props: Props) {
     return <Sheet {...props} />;
 }
 
-function Sheet({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, tone = "delete", also, error, busy = false, openerRef }: Props) {
+function Sheet({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel, tone = "delete", also, error, busy = false, openerRef, inline }: Props) {
     const cancelRef = useRef<HTMLButtonElement | null>(null);
     // 押した側にだけ印を出す（どちらを消しているかが分かる）
     const [pressed, setPressed] = useState<"confirm" | "also">("confirm");
@@ -64,7 +66,7 @@ function Sheet({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel,
         </button>
     );
     return (
-        <SheetFrame label={title} onClose={onCancel} closable={!busy} openerRef={openerRef} initialFocusRef={cancelRef}>
+        <SheetFrame inline={inline} label={title} onClose={onCancel} closable={!busy} openerRef={openerRef} initialFocusRef={cancelRef}>
             <SheetTitle>{title}</SheetTitle>
             {message && <p className="m-0 mt-2 text-sm text-text-2 break-words whitespace-pre-line [word-break:auto-phrase]">{message}</p>}
             {error && !busy && <SendError message={error} className="mt-4" />}
