@@ -365,7 +365,7 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 `GET /highlights/{userId}` / `GET /highlights/{userId}/{id}`
 
 **共同アルバム**
-`GET,POST /albums` / `PATCH,DELETE /albums/{id}` /
+`GET,POST /albums` / `GET,PATCH,DELETE /albums/{id}`（GET は持ち主だけ。`?before=<写真の id>` で続き） /
 `POST,DELETE /albums/{id}/invite` / `POST /invites/{token}/join`
 
 **行きたい場所・旅行プラン**
