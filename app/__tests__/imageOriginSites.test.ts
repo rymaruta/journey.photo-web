@@ -110,7 +110,8 @@ const EXEMPT: Array<[string, string, string]> = [
     ["lib/auth/federated.ts", "src",
      "画像ではなく、Apple と Google のサインインの部品（`<script>`）を読む口（`loadScript`・札 journey.photo-ios#730）。"
      + "渡すのは同じファイルの決まった2つの URL（`APPLE_SCRIPT_URL`・`GOOGLE_SCRIPT_URL`）だけで、写真の URL は来ない"],
-    ["app/composition/page.tsx", "photoUrl", "端末内で選択した画像の blob: URL のみを表示し、サーバーにはアップロードしない"],
+    ["app/composition/page.tsx", "url", "選んだファイルが開けるかと縦横の比を、先に裏で読んで確かめる。上と同じ blob: URL"],
+    ["app/composition/page.tsx", "photo.url", "端末内で選択した画像の blob: URL のみを表示し、サーバーにはアップロードしない"],
     ["app/components/SpotLinkCard.tsx", "spot.cover!.src",
      "写真詳細に出す公式ガイドの代表写真。`SpotGuideClient` と同じ値。"
      + "台帳をクライアントに載せないため、サーバー側（`lib/data/spotLink.ts`）で"
