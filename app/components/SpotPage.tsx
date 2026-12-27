@@ -23,6 +23,8 @@ import {
     collectionCopy,
     collectionPath,
     canonicalCollectionPath,
+    collectionIndexCopy,
+    collectionIndexPath,
     relatedEntries,
     slugify,
 } from "@/lib/utils/collections";
@@ -120,6 +122,8 @@ export default async function SpotPage({ slug }: { slug: string }) {
     const galleryData = generateStructuredData(matched, { name: heading, description, url: pageUrl });
     const breadcrumbData = generateBreadcrumbStructuredData([
         { name: "ホーム", url: siteConfig.url },
+        // 見えるパンくずと同じ段（一覧の頁をはさむ）
+        { name: collectionIndexCopy("location", 0).breadcrumb, url: `${siteConfig.url}${collectionIndexPath("location")}` },
         { name: breadcrumb, url: pageUrl },
     ]);
 
@@ -137,7 +141,6 @@ export default async function SpotPage({ slug }: { slug: string }) {
                 summary={master?.summary ?? null}
                 heading={heading}
                 description={description}
-                breadcrumb={breadcrumb}
                 // **ビューアのぶんまで持たせる**（`slimForViewer`）。
                 // 格子だけの絞り（`slimForGrid`）を渡していたので、その場で
                 // 拡大したときに説明文・撮影情報・投稿者・BGM・原寸の AVIF が

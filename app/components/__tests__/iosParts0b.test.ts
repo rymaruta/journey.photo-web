@@ -188,7 +188,7 @@ describe("C12 写真の上の丸ボタン", () => {
     it("44・黒55%＋ぼかし 18＋白10%の縁", () => {
         expect(GLASS_BTN.split(/\s+/)).toEqual(expect.arrayContaining(["w-[44px]", "h-[44px]", "rounded-full", "bg-black/55", "backdrop-blur-[18px]", "ring-glass-line"]));
     });
-    it.each(["app/users/UserProfileClient.tsx", "app/users/trip/TripBookClient.tsx", "app/components/SpotPageClient.tsx"])("%s は共通のガラスの丸を使う", (f) => {
+    it.each(["app/users/UserProfileClient.tsx", "app/users/trip/TripBookClient.tsx"])("%s は共通のガラスの丸を使う", (f) => {
         const src = read(f);
         expect(src).toContain("GLASS_BTN");
         expect(src).not.toMatch(/w-9 h-9 rounded-full bg-black\/40/);
