@@ -35,6 +35,8 @@ const MOVED: Record<string, string[]> = {
     "serverless.albums.yml": [
         "src/albums.createAlbum", "src/albums.listAlbums", "src/albums.renameAlbum", "src/albums.deleteAlbum",
         "src/albums.createInvite", "src/albums.revokeInvite", "src/albums.joinAlbum", "src/albums.getInvite",
+        // 持ち主がアルバムの中を見る口は、移したのではなく新しい口（2026-12-27・札 journey.photo-ios#1099）
+        "src/albums.getOwnAlbum",
     ],
     // お金のメモ（`src/tripMoney.handler`）は移したのではなく新しい口。同じまとまりなので同じスタックに置く
     "serverless.trips.yml": [

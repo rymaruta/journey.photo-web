@@ -1,5 +1,5 @@
 /**
- * 共同アルバム（案C）。作成・一覧・招待リンクの発行と取り消し・招待の閲覧。
+ * 共同アルバム（案C）。作成・一覧・持ち主が中を見る・招待リンクの発行と取り消し・招待の閲覧。
  *
  * 判定は `invite.ts`（DynamoDB も HTTP も触らない層）に置いてある。
  * ここは「その判定を、実際の行に当てる」だけ。
@@ -33,7 +33,7 @@ import { GetCommand, PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/l
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 // **公開範囲を絞った写真を、招待リンクの下見に出さない**（下の `getInvite`）
 import { isRestrictedRow } from "./sanitize";
-import { getUserId, jsonError, json, readJsonBody, NO_STORE_ANYWHERE } from "./http";
+import { getUserId, jsonError, json, readJsonBody, NO_STORE, NO_STORE_ANYWHERE } from "./http";
 import { sanitizeText } from "./sanitize";
 import {
     newInviteToken, isValidInviteToken, inviteState, inviteRejection,
@@ -42,6 +42,8 @@ import {
     albumMemberKey, photoOwnerOf, stringList, type InviteItem,
 } from "./invite";
 import { assertLiveCaller } from "./liveCaller";
+import { groupAlbumPhotos, isAlbumId } from "./groupAlbum";
+import { isPhotoId } from "./photoVisibility";
 
 type AlbumItem = {
     id: string;
@@ -237,6 +239,34 @@ export const listAlbums: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
             .catch((e) => console.error(`listAlbums: 一覧の掃除に失敗（${userId}）:`, e));
     }
     return json(200, { albums });
+};
+
+/**
+ * GET /albums/{id}?before= — 自分が作ったアルバムの中（**持ち主だけ**・新しい順の1頁・`next`（写真の id）があれば続き）。
+ *
+ * 2026-12-27（札 journey.photo-ios#1099）: 中を見る口が招待リンク（`getInvite`）しか無く、リンクを作っていない・
+ * 期限が切れた持ち主は、自分のアルバムを開けなかった。
+ *
+ * 写真は `groupAlbumPhotos` が、見る人（持ち主）に今見せてよいものだけを、表示に要る欄だけで返す
+ * （下書き・ストーリー・公開範囲・ブロック。アルバムの持ち主でも、仲間の「親しい友達」の写真は見せない）。
+ * **招待のトークンは返さない**（一覧が返す。ここでは要らない）。書き込みもしない
+ */
+export const getOwnAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
+    const userId = getUserId(event);
+    if (!userId) return jsonError(401, "認証が必要です");
+    const albumId = event.pathParameters?.id;
+    // 強整合で読む（作った直後・写真を足した直後に開くため）。
+    // 持ち主でない・無い・グループの写真は同じ 404（実在を教えない）
+    const album = isAlbumId(albumId) ? await getAlbum(albumId, true) : null;
+    if (!album || album.ownerId !== userId || isGroupAlbum(album)) return jsonError(404, "アルバムが見つかりません");
+
+    const before = event.queryStringParameters?.before;
+    const page = await groupAlbumPhotos({ photoIds: stringList(album.photoIds) }, userId, null, isPhotoId(before) ? before : undefined);
+    return json(200, {
+        album: { id: albumId, title: album.title ?? "", createdAt: album.createdAt ?? "", memberCount: memberCountOf(album) },
+        photos: page.photos,
+        next: page.next,
+    }, NO_STORE);
 };
 
 /** POST /albums/{id}/invite — 招待リンクを発行する（前のリンクは取り消す） */
