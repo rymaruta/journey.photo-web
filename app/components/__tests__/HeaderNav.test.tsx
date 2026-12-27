@@ -123,7 +123,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         // 先頭の「投稿する」は PC（1024px 以上）だけ（2026-12-24）。スマホで見えるのは後ろの3つ
         expect(controls[0].textContent).toBe("投稿する");
         expect(controls[0].className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:inline-flex"]));
-        expect(controls.slice(1).map((b) => b.getAttribute("aria-label"))).toEqual(["メッセージ", "お知らせ", "メニューを開く"]);
+        expect(controls.slice(1).map((b) => b.getAttribute("aria-label"))).toEqual(["メッセージ、iPhone のアプリで読めます", "お知らせ", "メニューを開く"]);
     });
 
     // 2026-12-02（札 #796 の確かめ役）: 押せるものの中心を 50 以上空ける（隙間 8）。360px 未満は入りきらないので、ふきだしを ☰ の中へ移し、
@@ -137,7 +137,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         expect(screen.getByTestId("menu-unread-dot")).toBeTruthy();
         await openMenu();
         const row = screen.getByTestId("menu-messages");
-        expect(row.textContent).toBe("メッセージ未読 2件");
+        expect(row.textContent).toBe("メッセージiPhone のアプリで読めます未読 2件");
         expect(row.closest("li")!.className).toContain("min-[360px]:hidden");
         expect(screen.queryByTestId("menu-unread-dot"), "開いている間（×）に点を残している").toBeNull();
     });

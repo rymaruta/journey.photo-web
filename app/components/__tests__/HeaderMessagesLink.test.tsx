@@ -29,10 +29,23 @@ beforeEach(() => {
 describe("HeaderMessagesLink", () => {
     it("未読の会話の数を件数バッジで出し、名前でも言う。行き先はメッセージの使い方", async () => {
         render(<HeaderMessagesLink />);
-        const link = await screen.findByRole("link", { name: "メッセージ 未読 2件" });
+        const link = await screen.findByRole("link", { name: "メッセージ 未読 2件、iPhone のアプリで読めます" });
         expect(link.getAttribute("href")).toBe("/help/messages");
         expect(screen.getByTestId("header-messages-badge").textContent).toBe("2");
         expect(screen.getByTestId("header-messages-badge").className).toContain("bg-accent");
+    });
+
+    // 押す前に行き先を言う（板 Dm の2）。札はマウスとキーボードの画面だけ・ふだんは描かない（幅を取らない）
+    it("PC の小さな札が行き先を言う（読み上げには二度出さない）。100件以上は 99+ を右へずらす", async () => {
+        dm.body = { unread: 120, items: [] };
+        render(<HeaderMessagesLink />);
+        const badge = await screen.findByTestId("header-messages-badge");
+        expect(badge.textContent).toBe("99+");
+        expect(badge.style.left).toBe("22px");
+        const tip = screen.getByTestId("header-messages-tip");
+        expect(tip).toHaveTextContent("未読 120件iPhone のアプリで読めます");
+        expect(tip.getAttribute("aria-hidden")).toBe("true");
+        expect(tip.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:group-hover:flex", "lg:group-focus-visible:flex"]));
     });
 
     it("2つ描いても受信箱は1回だけ引く（ヘッダーと PC の柱で分け合う）", async () => {
@@ -45,7 +58,7 @@ describe("HeaderMessagesLink", () => {
         dm.status = 500;
         render(<HeaderMessagesLink />);
         await waitFor(() => expect(dm.calls).toBe(1));
-        expect(screen.getByRole("link", { name: "メッセージ" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "メッセージ、iPhone のアプリで読めます" })).toBeTruthy();
         expect(screen.queryByTestId("header-messages-badge")).toBeNull();
     });
 
@@ -56,7 +69,7 @@ describe("HeaderMessagesLink", () => {
         first.unmount();
         dm.status = 200;
         render(<HeaderMessagesLink />);
-        await screen.findByRole("link", { name: "メッセージ 未読 2件" });
+        await screen.findByRole("link", { name: "メッセージ 未読 2件、iPhone のアプリで読めます" });
         expect(dm.calls).toBe(2);
     });
 
