@@ -73,13 +73,13 @@ describe("YouTube のリンクの判定が、画面とサーバーで同じ", ()
      * ⚠️ **500文字を超えると答えが割れる**（サーバーだけが `slice(0, 500)` する）。
      * 現実的な YouTube の URL では届かないが、**入力欄に上限が無かった**ので
      * 理屈上は作れた。曲のリンク欄は既に 500 なので、そちらに揃えた
-     * （`app/photo/[id]/PhotoPageClient.tsx` の `maxLength`）。
+     * （`app/photo/[id]/PhotoSongSection.tsx` の `maxLength`）。
      */
     it("500文字の上限は、画面の入力欄で縛る", async () => {
         const { readFileSync } = await import("node:fs");
         const { join } = await import("node:path");
-        const src = readFileSync(join(__dirname, "..", "..", "..", "app", "photo", "[id]", "PhotoPageClient.tsx"), "utf8");
-        const m = /placeholder=\{photoYtUrl[\s\S]{0,600}?maxLength=\{(\d+)\}/.exec(src);
+        const src = readFileSync(join(__dirname, "..", "..", "..", "app", "photo", "[id]", "PhotoSongSection.tsx"), "utf8");
+        const m = /id="photo-mv-url"[\s\S]{0,900}?maxLength=\{(\d+)\}/.exec(src);
         expect(m, "MV の入力欄の maxLength を読めていない").not.toBeNull();
         expect(Number(m![1]), "サーバーの切り詰め（500）と違う").toBe(500);
     });

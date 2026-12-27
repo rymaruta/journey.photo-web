@@ -85,11 +85,25 @@ export function SectionCredits({ items, testId, lgLimit }: { items: PhotoCreditI
 }
 
 /**
+ * 静的な HTML に書く出典の行の数（県の頁と入口は、ここに全部収まる）。残りは開いた直後に足す（作者とライセンスは水和用のデータにも入っているので、
+ * 1,700 枚の季節の頁では同じ中身を2回書いて圧縮後 110KB 重くなっていた・2026-12-27 実測）
+ */
+export const CREDITS_IN_HTML = 200;
+
+/**
  * **頁の下の「写真の出典」**（畳まない・CC BY と CC BY-SA は作者とライセンスの表示が条件）。1 枚 1 行、PC は 3 列。
  */
 export function PhotoCredits({ items, className = "mt-10 lg:mt-16" }: { items: PhotoCreditItem[]; className?: string }) {
     const { locale } = useLocale();
     const en = locale === "en";
+    const [all, setAll] = React.useState(items.length <= CREDITS_IN_HTML);
+    React.useEffect(() => { React.startTransition(() => setAll(true)); }, []);
+    // 後から足した行を指して開いた人（共有された `#photo-credit-…`）は、行ができてから移す
+    React.useEffect(() => {
+        if (!all || items.length <= CREDITS_IN_HTML) return;
+        const i = items.findIndex((c) => `#${photoCreditId(c.key)}` === window.location.hash);
+        if (i >= CREDITS_IN_HTML) document.getElementById(photoCreditId(items[i].key))?.scrollIntoView();
+    }, [all, items]);
     if (items.length === 0) return null;
     return (
         <section className={className} aria-labelledby="photo-credits" data-testid="photo-credits">
@@ -102,7 +116,7 @@ export function PhotoCredits({ items, className = "mt-10 lg:mt-16" }: { items: P
                     : "写真の作者とライセンスです。写真の下の「出典」を押すと、ここのその写真の行へ移ります。"}
             </p>
             <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 m-0 p-0 border-t border-line" style={CREDIT_ROWS}>
-                {items.map((c) => <CreditRow key={c.key} item={c} />)}
+                {(all ? items : items.slice(0, CREDITS_IN_HTML)).map((c) => <CreditRow key={c.key} item={c} />)}
             </ol>
         </section>
     );
