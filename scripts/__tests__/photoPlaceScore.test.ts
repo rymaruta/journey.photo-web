@@ -94,12 +94,15 @@ describe("当たりの決め方", () => {
 
 describe("測る道具の決まり", () => {
     const src = readFileSync(join(process.cwd(), "scripts/measure-photo-place.ts"), "utf8");
-    it("既定では AI も画像も呼ばず、表と置き場の道具を持たない。候補の名前を記録に出さない", () => {
+    it("既定では AI も画像も呼ばず、表と置き場の道具を持たない。答えた名前は公開の作例の1行だけ", () => {
         expect(src.indexOf('includes("--apply")')).toBeLessThan(src.indexOf("new BedrockRuntimeClient"));
         // 記録にモデルの ID を出さない
         for (const line of src.split("\n").filter((l) => /console\./.test(l))) expect(line).not.toMatch(/model\.id|modelId/);
         expect(src).not.toMatch(/client-dynamodb|lib-dynamodb|client-s3|\.\/dynamodb/);
-        for (const line of src.split("\n").filter((l) => /console\./.test(l))) expect(line).not.toMatch(/\.got\b|truth|nameEn|replyText/);
+        // 答えた場所の名前を出すのは `ANSWER` の1行だけ（測るのは公開の作例だけなので、だれの写真の中身も出ない）
+        const lines = src.split("\n").filter((l) => /console\./.test(l));
+        expect(lines.filter((l) => l.includes("`ANSWER ${"))).toHaveLength(1);
+        for (const line of lines.filter((l) => !l.includes("`ANSWER ${"))) expect(line).not.toMatch(/\.got\b|truth|nameEn|replyText/);
         // 使う写真の題（公開の作例）を出すのは、下見のときだけ
         expect(src.indexOf("p.file}")).toBeLessThan(src.indexOf("new BedrockRuntimeClient"));
     });

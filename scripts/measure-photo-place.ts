@@ -1,7 +1,7 @@
 /**
  * 写真から撮影地を探す AI（`api-user/src/photoPlace.ts`・2026-12-26 owner 承認）の当たり具合を測り、モデルを比べる。
  *
- * 答えの分かっている公開の写真（観光スポットの作例。代表写真は使わない）80枚の並びを頭から、口とまったく同じ頼み方、
+ * 答えの分かっている公開の写真（観光スポットの作例。代表写真は使わない）280枚の並びを頭から、口とまったく同じ頼み方、
  * 同じ掃除、同じ検査に通して、数と、答えた場所の名前を出す。どのモデルにも同じ写真を見せる。読むだけで、表にも写真の置き場にも触れない。
  *
  *     npx tsx scripts/measure-photo-place.ts           どの写真を使うか（場所とファイル名）と候補の数だけ。AI も画像も呼ばない。0円
@@ -37,6 +37,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** 1回の実行の費用の止め（1/1000 円。素の額で数える） */
 const BUDGET = 10_000;
 const GAP_MS = 2_000;
+/** 並びの長さ。頭の80枚は前に測ったので、続き（from=80 から200枚）も測れるように延ばす（頭の並びは変わらない） */
+const TOTAL = 280;
 /** 時間の止め。1枚の取得で待つのは最大 約8分なので、Maintenance の段の上限（25分）の内に収まる */
 const TIME_MS = 15 * 60_000;
 const UA = "journey-photo-measure/1.0 (https://journey-photo.com)";
@@ -93,7 +95,7 @@ async function main() {
     const spots = read<LedgerSpot[]>("spots.json");
     const samples = read<Record<string, { samples: Sample[] }>>("spot-samples.json");
     const covers = new Set(Object.values(read<Record<string, { file?: string }>>("spot-images.json")).map((v) => v.file ?? ""));
-    const picks = pickSamples(spots, samples, read<Record<string, number>>("spot-fame.json"), covers).slice(options.from);
+    const picks = pickSamples(spots, samples, read<Record<string, number>>("spot-fame.json"), covers, TOTAL).slice(options.from);
     const byId = new Map(spots.map((s) => [s.spotId, s]));
     let runners = options.models.map((i) => all[i]);
     if (!process.argv.includes("--apply")) {
@@ -145,7 +147,7 @@ async function main() {
         }
         rows.push(row);
         // アプリの照合の決まりを、AI を呼び直さずに試せるように（公開の作例の、場所の名前だけ）
-        for (const [label, x] of row.by) console.log(`ANSWER ${JSON.stringify({ label, spotId: pick.spotId, truth: row.truth.name, got: x.got })}`);
+        for (const [label, x] of row.by) console.log(`ANSWER ${JSON.stringify({ label, spotId: pick.spotId, file: pick.file, truth: row.truth.name, got: x.got })}`);
     }
 
     // 残ったモデルの全部が答えた写真だけで比べる（同じ写真でそろえる）
