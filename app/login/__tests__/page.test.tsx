@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // ──────────────────────────────────────────────────────────────
@@ -588,6 +588,21 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         await user.click(screen.getByRole("button", { name: "コードを送り直す" }));
         expect(screen.getByRole("heading", { name: "パスワードを忘れた" })).toBeInTheDocument();
         expect(screen.getByLabelText("メールアドレス")).toHaveValue("u@example.com");
+    });
+
+    it("再設定: コードの違いを返されたら、直す欄へ移る（送っている間もフォーカスを失わない）", async () => {
+        let answer!: (v: unknown) => void;
+        mockConfirmForgotPassword.mockReturnValue(new Promise((r) => { answer = r; }));
+        const { user, press } = await toConfirm();
+        await user.type(screen.getByLabelText("確認コード"), "123456");
+        await user.type(screen.getByLabelText("新しいパスワード"), "Password1!");
+        await press();
+        // 答えが戻るのは画面が「送っている間」の形に描き直されたあと
+        await waitFor(() => expect(screen.getByLabelText("確認コード")).toHaveAttribute("readonly"));
+        await act(async () => { answer({ success: false, error: "確認コードが違います。", code: "CodeMismatchException" }); });
+        expect(await screen.findByText("確認コードが違います。")).toBeInTheDocument();
+        expect(screen.getByLabelText("確認コード")).toHaveFocus();
+        expect(screen.getByLabelText("確認コード")).not.toHaveAttribute("readonly");
     });
 
     it("再設定: 送りすぎは、待てば送れることを言う", async () => {

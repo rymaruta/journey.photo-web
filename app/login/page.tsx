@@ -313,7 +313,9 @@ function LoginForm() {
         const wrong = errors[name];
         const pair = failure?.pair && (name === "email" || name === "password");
         return {
-            id, "data-field": name, required: true, disabled: submitting, className: LOGIN_INPUT_CLASS,
+            id, "data-field": name, required: true, className: `${LOGIN_INPUT_CLASS} read-only:opacity-60`,
+            // 送っている間は `disabled` でなく `readOnly`。`disabled` だとフォーカスが外れ、断られてすぐ直す欄へ移すこともできない
+            readOnly: submitting,
             onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
                 set(e.target.value);
                 if (wrong) setErrors((prev) => ({ ...prev, [name]: undefined }));

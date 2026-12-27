@@ -293,7 +293,7 @@ export default function BottomNav() {
 
     // カプセルの中の1マス。選んでいるマスは真鍮＋黒55%の丸い面（`Tab`）
     const cell = "flex flex-col items-center justify-center gap-[2px] rounded-full min-h-[44px]";
-    const labelStyle: React.CSSProperties = { fontSize: "12px", lineHeight: "14px", letterSpacing: "0.02em" };
+    const labelStyle: React.CSSProperties = { fontSize: "12px", lineHeight: "14px", letterSpacing: "0.02em", whiteSpace: "nowrap" };
     const iconStyle: React.CSSProperties = { width: "22px", height: "22px" };
 
     return (
