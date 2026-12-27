@@ -26,7 +26,7 @@
       "spots": [ { "spotId": "…", "slug": "…", "name": "…", "nameEn": "…", "reading": "…",
                    "aliases": ["…"], "region": { "prefecture": "…", "city": "…" },
                    "coords": { "lat": 0, "lng": 0 }, "category": "…", "stage": "published",
-                   "seasons": ["spring"], "times": ["goldenHour"], "hasImage": true } ] } ] }
+                   "seasons": ["spring"], "times": ["goldenHour"], "hasImage": true, "ar": 1.333 } ] } ] }
 ```
 
 - 行の項目は**画面が要るものだけ**（iOS の利用者を全部洗った結果）:
@@ -36,6 +36,8 @@
   - 季節・時間帯で絞る（さがす・ホームの季節の札と段・見頃のお知らせ・旅行プランの候補）:
     `seasons`・`times`（**種類だけ。文は詳細**）
   - 写真のある場所だけ出す札（ホーム・旅行プランの候補）: `hasImage`（**有無だけ。URL と出典は詳細**）
+  - 観光スポットの頁の頭の写真の枠: `ar`（写真の縦横比 幅 ÷ 高さ・小数3桁・2026-12-27。詳細の `image.ar` と同じ値）。
+    写真の住所が届く前に枠の高さを決める。元は `content/spot-images.json` の `local` の寸法。分からない行は鍵ごと出さない
   - 近くの撮影地・行きたい場所の鍵: `coords`・`slug`・`spotId`
 - 入れないもの: 概要・写真（URL・作者・ライセンス）・季節/時間帯の文・`draftedAt`・`verifiedAt`・
   時刻帯（`timeZone`・別の枝で台帳に足す）。どれも**その場所を開いた・札に出したときだけ要る**ので詳細に置く。
