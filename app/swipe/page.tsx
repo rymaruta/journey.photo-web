@@ -12,10 +12,10 @@ export default function SwipePage() {
             <SwipeClient head={<>
                 <p className="m-0 eyebrow text-accent">行き先を探す</p>
                 <h1 className="m-0 mt-1 lg:mt-3 font-serif font-bold text-[22px] leading-[28px] lg:text-[40px] lg:leading-[48px]">
-                    <span className="lg:block">スワイプで</span><span className="lg:block">行きたい場所を探す</span>
+                    <span className="inline-block lg:block">スワイプで</span><span className="inline-block lg:block">行きたい場所を探す</span>
                 </h1>
                 <p className="m-0 mt-1 lg:mt-3 text-text-2 text-[13px] leading-[18px] lg:text-[15px] lg:leading-[22px]">
-                    <span className="lg:block">右へスワイプすると行きたい、</span><span className="lg:block">左へスワイプすると見送る。</span>
+                    <span className="inline-block lg:block">右へスワイプすると行きたい、</span><span className="inline-block lg:block">左へスワイプすると見送る。</span>
                 </p>
             </>} />
         </main>

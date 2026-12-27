@@ -151,7 +151,7 @@ export default function TripLightCard({ plans, spots, en }: { plans: readonly Tr
             <div className="mt-3 pt-3 border-t border-line lg:mt-0 lg:pt-0 lg:border-t-0 lg:flex-none lg:max-w-[420px]">
                 <dl className="m-0 flex flex-wrap justify-between gap-y-2 lg:justify-start lg:gap-x-6">
                     {rows.map(([label, value], i) => (
-                        <div key={label} className={i > 0 ? "pl-4 lg:pl-6 border-l border-line" : ""}>
+                        <div key={label} className={i > 0 ? "pl-4 max-[359px]:pl-2 lg:pl-6 border-l border-line" : ""}>
                             <dt className="text-xs text-text-3 whitespace-nowrap">{label}</dt>
                             <dd className="m-0 mt-0.5 font-semibold tabular-nums text-white whitespace-nowrap text-[15px] leading-[22px] lg:text-[20px] lg:leading-[26px]">{value}</dd>
                         </div>

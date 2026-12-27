@@ -486,6 +486,15 @@ describe("日程の並べ替えとリンク", () => {
         expect(document.activeElement).toBe(button("「高屋神社」を下へ"));
     });
 
+    it("幅 360 に満たない画面では、名前が1段を使い切り、操作は次の段へ回る（名前が1字ずつ折れない）", () => {
+        openPlan();
+        const row = button("「高屋神社」を外す").closest("li") as HTMLElement;
+        expect(row.className).toContain("max-[359px]:flex-wrap");
+        expect((row.firstElementChild as HTMLElement).className).toContain("max-[359px]:basis-full");
+        // 出発と帰着も、曜日が切れる幅では縦に積む
+        expect(document.querySelector("[class*='max-[374px]:flex-col']")?.contains(screen.getByLabelText("出発"))).toBe(true);
+    });
+
     it("並べ替えた順で保存する", async () => {
         openPlan();
         fireEvent.click(button("「パリ」を下へ"));

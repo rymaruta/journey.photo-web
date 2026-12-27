@@ -98,7 +98,7 @@ export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin
             </div>
             <p aria-hidden="true" className="m-0 mt-2 lg:mt-0 eyebrow text-accent">{en ? "Want to go" : "行きたい場所"}</p>
             <h1 id="site-title" className="m-0 mt-2 font-serif font-bold text-white text-[26px] leading-[32px]">{en ? "Want to go, on the map" : "行きたい場所を地図で"}</h1>
-            <p className="m-0 mt-2 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>
+            <p className="m-0 mt-2 text-text-2 [word-break:auto-phrase]" style={{ fontSize: "13px", lineHeight: "18px" }}>
                 {en ? "The photo spots and places you added, on one map." : "入れた観光スポットと撮影地を、ひとつの地図で。"}
             </p>
         </div>
@@ -147,7 +147,7 @@ export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin
                 </div>
                 {/* 数の行はスマホでは地図の上、PC では地図の下（同じ物の並べ替え） */}
                 <div ref={mapColRef} className="min-w-0 mt-3 lg:mt-6 flex flex-col lg:sticky lg:top-[calc(var(--header-h)_+_24px)]">
-                    <p className="m-0 mb-3 lg:order-2 lg:mb-0 lg:mt-3 text-text-3 tabular-nums" style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="saved-map-count">
+                    <p className="m-0 mb-3 lg:order-2 lg:mb-0 lg:mt-3 text-text-3 tabular-nums [word-break:auto-phrase]" style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="saved-map-count">
                         {en ? `${counts} on the map` : `${counts}を地図に出しています`}
                     </p>
                     <PhotoMap

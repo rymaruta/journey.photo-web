@@ -225,6 +225,20 @@ describe("撮影地マップのボトムシート", () => {
     });
 
     // 変換中の Escape は「変換の取り消し」。閉じてはいけない（`useEscapeKey` と同じ）
+    it("一覧のタブの上の矢印は触らない（PC はシートとタブが並ぶ）", () => {
+        const { onIndexChange } = setup([photo("a"), photo("b")]);
+        const list = document.createElement("div");
+        list.setAttribute("role", "tablist");
+        const tab = list.appendChild(document.createElement("button"));
+        document.body.appendChild(list);
+        const seen = vi.fn();
+        tab.addEventListener("keydown", seen);
+        fireEvent.keyDown(tab, { key: "ArrowRight" });
+        expect(onIndexChange).not.toHaveBeenCalled();
+        expect(seen).toHaveBeenCalledTimes(1);
+        list.remove();
+    });
+
     it("IME の変換中の Escape では閉じない", () => {
         const { onClose } = setup([photo("a")]);
         fireEvent.keyDown(document, { key: "Escape", isComposing: true });

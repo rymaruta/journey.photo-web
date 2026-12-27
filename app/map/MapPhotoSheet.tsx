@@ -61,6 +61,8 @@ export default function MapPhotoSheet({
             if (isBehindPriorityOverlay()) return;
             const t = e.target as HTMLElement | null;
             if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+            // PC は一覧のタブがシートの隣に見えている。タブの上の矢印はタブのもの（選んでいない側へは矢印でしか行けない）
+            if (t?.closest?.("[role=tablist]")) return;
             e.preventDefault();
             e.stopPropagation();   // 地図を動かさない（シートが開いている間は送りが優先）
             go(e.key === "ArrowRight" ? 1 : -1);

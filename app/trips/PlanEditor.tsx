@@ -223,7 +223,7 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
                         </p>
                     </div>
                 )}
-                <div className={`flex max-[359px]:flex-col gap-3 ${wide ? "mt-6" : plan.shared ? "" : "mt-4"}`}>
+                <div className={`flex max-[374px]:flex-col gap-3 ${wide ? "mt-6" : plan.shared ? "" : "mt-4"}`}>
                     <DateField en={en} wide={wide} id={`start-${plan.planId}`} label={en ? "From" : "出発"} value={start} onChange={(v) => onChange({ ...draft, start: v })} />
                     <DateField en={en} wide={wide} id={`end-${plan.planId}`} label={en ? "To" : "帰着"} value={end} onChange={(v) => onChange({ ...draft, end: v })} />
                 </div>
@@ -242,7 +242,7 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
                                     <div className="flex items-center justify-between gap-3 border-b border-line">
                                         <h3 className="m-0 min-w-0 font-semibold text-white text-[17px] leading-[24px]">
                                             {name}
-                                            {date && <span className="ml-2 font-normal text-[13px] leading-[18px] text-text-2 tabular-nums">{date}</span>}
+                                            {date && <span className="ml-2 inline-block font-normal text-[13px] leading-[18px] text-text-2 tabular-nums">{date}</span>}
                                         </h3>
                                         <button type="button" onClick={() => setDays(days.filter((_, i) => i !== di))}
                                                 aria-label={en ? `Delete day ${di + 1}` : `${name}を削除する`} className={`flex-none ${QUIET}`} style={TOUCH}>
@@ -386,7 +386,7 @@ function ItemRow({ en, label, note, href, src, moveKey, onUp, onDown, onRemove }
     onRemove: () => void;
 }) {
     const move = `flex-none inline-flex items-center justify-center w-[44px] h-[44px] rounded-full text-white enabled:hover:bg-white/10 disabled:opacity-30 transition ${FOCUS}`;
-    const place = "flex-1 min-w-0 flex items-center gap-3 min-h-[72px] py-2";
+    const place = "flex-1 max-[359px]:basis-full min-w-0 flex items-center gap-3 min-h-[72px] py-2";
     const body = <>
         <PlacePicture src={src} />
         <span className="flex-1 min-w-0">
@@ -395,7 +395,8 @@ function ItemRow({ en, label, note, href, src, moveKey, onUp, onDown, onRemove }
         </span>
     </>;
     return (
-        <li className="flex items-center gap-1 border-b border-line last:border-b-0">
+        // 幅 360 に満たない画面では、名前が1字ずつ折れるので、操作を次の段の右へ送る
+        <li className="flex max-[359px]:flex-wrap max-[359px]:justify-end max-[359px]:pb-2 items-center gap-1 border-b border-line last:border-b-0">
             {href
                 ? <Link href={href} prefetch={false} aria-label={label} className={`${place} no-underline rounded hover:bg-white/5 ${FOCUS}`} style={TOUCH}>{body}</Link>
                 : <span className={place}>{body}</span>}
@@ -424,16 +425,17 @@ function ItemRow({ en, label, note, href, src, moveKey, onUp, onDown, onRemove }
  */
 function DateField({ en, wide, id, label, value, onChange }: { en: boolean; wide: boolean; id: string; label: string; value: string; onChange: (v: string) => void }) {
     const [typing, setTyping] = React.useState(false);
-    // スマホの欄は幅が 160 ほどで年まで入らない。年は、すぐ上の期間の行が言う
+    // スマホの欄は幅が 160 ほどで年まで入らない。年は、すぐ上の期間の行が言う。
+    // 2桁の月日（12月26日（土））でも曜日が切れないよう、スマホは字と印を小さくし、幅 375 に満たなければ縦に積む
     const text = tripDayText(value, en, wide ? undefined : Number(value.slice(0, 4)));
     return (
         <div className="flex-1 min-w-0">
             <label htmlFor={id} className={LABEL}>{label}</label>
             <div className={`relative h-[48px] focus-within:ring-2 focus-within:ring-accent ${FIELD_LOOK}`}>
                 {!typing && (
-                    <span aria-hidden="true" className={`absolute inset-0 px-[12px] lg:px-[14px] flex items-center gap-1 lg:gap-2 text-[16px] leading-[22px] tabular-nums ${text ? "text-white" : "text-text-3"}`}>
+                    <span aria-hidden="true" className={`absolute inset-0 px-[10px] lg:px-[14px] flex items-center lg:gap-2 text-[15px] lg:text-[16px] leading-[22px] tabular-nums ${text ? "text-white" : "text-text-3"}`}>
                         <span className="flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{text || (en ? "Pick a date" : "日付を選ぶ")}</span>
-                        <CalendarIcon className="flex-none" style={{ width: 20, height: 20 }} />
+                        <CalendarIcon className="flex-none w-[18px] h-[18px] lg:w-[20px] lg:h-[20px]" />
                     </span>
                 )}
                 <input
