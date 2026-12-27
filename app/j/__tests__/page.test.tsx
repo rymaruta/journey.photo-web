@@ -68,23 +68,35 @@ describe("招待ページ: 閲覧", () => {
     // そこで戻り先が消えていた（登録を終えると自分の空プロフィールへ）
     it("未登録の人には新規登録も出す（戻り先つき）", async () => {
         render(<InvitePage />);
-        const link = await screen.findByRole("link", { name: "新規登録" });
+        const link = await screen.findByRole("link", { name: "新規登録する" });
         expect(link.getAttribute("href")).toBe(`/signup?next=${encodeURIComponent(`/j?t=${"a".repeat(32)}`)}`);
     });
 
     it("見るだけならログインが要らないと伝える", async () => {
         render(<InvitePage />);
-        expect(await screen.findByText(/見るだけならログインは要りません/)).toBeInTheDocument();
+        expect(await screen.findByText(/見るだけなら、ログインは要りません/)).toBeInTheDocument();
     });
 });
 
 describe("招待ページ: 断るとき", () => {
-    // **理由をそのまま出す。** サーバーは期限切れ・取り消し・見つからないを
-    // 書き分けている。同じ文言に潰すと、送り直せばよいのかが分からない
-    it("サーバーの理由をそのまま出す", async () => {
-        mockUserPublicFetch.mockResolvedValue({ ok: false, status: 410, _msg: "この招待リンクは期限が切れています" });
+    // **訳を書き分ける。** 同じ文に潰すと、送り直してもらえばよいのかが分からない
+    it.each([
+        [410, "この招待リンクは期限が切れています。送った人にもう一度もらってください", /期限が切れています/],
+        [410, "この招待リンクは取り消されています", /取り消されています/],
+        [404, "この招待リンクは見つかりません", /見つかりません/],
+    ])("%i「%s」を、それぞれの題で言い、ホームへの道を出す", async (status, _msg, title) => {
+        mockUserPublicFetch.mockResolvedValue({ ok: false, status, _msg });
         render(<InvitePage />);
-        expect(await screen.findByRole("alert")).toHaveTextContent("期限が切れています");
+        expect(await screen.findByRole("heading", { level: 1 , name: title })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "ホームに戻る" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "もう一度読み込む" })).toBeNull();
+    });
+
+    it("サーバーの不調では、リンクは生きているので、もう一度を出す", async () => {
+        mockUserPublicFetch.mockResolvedValueOnce({ ok: false, status: 503 });
+        render(<InvitePage />);
+        await userEvent.click(await screen.findByRole("button", { name: "もう一度読み込む" }));
+        expect(await screen.findByText("北欧の冬")).toBeInTheDocument();
     });
 
     it("トークンが無ければ読みに行かない", async () => {
@@ -119,6 +131,22 @@ describe("招待ページ: 参加", () => {
             `/invites/${"a".repeat(32)}/join`, expect.objectContaining({ method: "POST" }));
     });
 
+    it("人数は、はじめて参加した時だけ1人増やす", async () => {
+        render(<InvitePage />);
+        await userEvent.click(await screen.findByRole("button", { name: "参加する" }));
+        expect(await screen.findByText("4人が参加")).toBeInTheDocument();
+        expect(screen.getByText("参加しました")).toBeInTheDocument();
+    });
+
+    it("この端末の控えにあるアルバムは、初めから参加済みの形", async () => {
+        auth.current = { isAuthenticated: true, loading: false, userId: "me-2" };
+        localStorage.setItem("journey:joined-albums:me-2", JSON.stringify([{ id: "alb-1", title: "北欧の冬", token: "x" }]));
+        render(<InvitePage />);
+        expect(await screen.findByText("参加済みのアルバムです")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "参加する" })).toBeNull();
+        expect(screen.getByRole("link", { name: "写真を追加する" })).toBeInTheDocument();
+    });
+
     // 招待リンクは共有されるので、同じ人が二度開くのは普通に起きる
     it("既に参加していれば、そう言う", async () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ joined: true, already: true }) });
@@ -126,6 +154,7 @@ describe("招待ページ: 参加", () => {
         await userEvent.click(await screen.findByRole("button", { name: /参加する/ }));
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
             "すでにこのアルバムに参加しています", "success"));
+        expect(screen.getByText("3人が参加"), "増えていないのに人数を足している").toBeInTheDocument();
         // それでも導線は出す（写真は足せる）
         expect(await screen.findByRole("link", { name: /写真を追加/ })).toBeInTheDocument();
     });
@@ -134,7 +163,7 @@ describe("招待ページ: 参加", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 403, _msg: "このアルバムは50人までです" });
         render(<InvitePage />);
         await userEvent.click(await screen.findByRole("button", { name: /参加する/ }));
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("このアルバムは50人までです", "error"));
+        expect(await screen.findByRole("alert")).toHaveTextContent("このアルバムは50人までです");
         expect(screen.queryByRole("link", { name: /写真を追加/ })).toBeNull();
     });
 });
@@ -195,7 +224,7 @@ describe("招待ページ: 参加したアルバムを覚える", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 403, _msg: "参加できません" });
         render(<InvitePage />);
         await userEvent.click(await screen.findByRole("button", { name: /参加する/ }));
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
+        expect(await screen.findByRole("alert")).toHaveTextContent("参加できません");
         expect(localStorage.getItem("journey:joined-albums:me-1")).toBeNull();
     });
 });
