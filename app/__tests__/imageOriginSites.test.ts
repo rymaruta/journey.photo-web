@@ -115,6 +115,7 @@ const EXEMPT: Array<[string, string, string]> = [
      "写真詳細に出す公式ガイドの代表写真。`SpotGuideClient` と同じ値。"
      + "台帳をクライアントに載せないため、サーバー側（`lib/data/spotLink.ts`）で"
      + "解いた `SpotLink` から受け取る"],
+    ["app/components/SpotLinkRow.tsx", "cover.src", "撮影地の頁の観光スポットの行。`SpotLinkCard` と同じ `SpotLink` を受け取る"],
     ["app/components/SpotThumbMark.tsx", "src",
      "観光スポットの一覧の行の丸い印（地図の下の一覧 `MapSpotList`・近くの観光スポット `SpotRows`・2026-11-04）。"
      + "渡されるのは台帳の代表写真（`SpotPin.cover`）か、サイトに同梱した小さい版（`spotRowThumbPath(slug)`＝`/images/spots/thumb/<slug>.jpg`）だけ。"
