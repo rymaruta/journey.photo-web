@@ -33,10 +33,10 @@ export function isLearnChapterPath(pathname: string | null | undefined): boolean
  * 「本文に札のある頁ではフッターの札を出さない」）。この頁ではフッターの札（`banner`）を出さない（同じ札が1頁に2枚並ばない）。
  *  - ホーム（`/`）は 2026-12-02（札 journey.photo-ios#796）から本文に札を持たない（ログインの前は「アプリで開く」のボタン）。フッターの札を出す
  *  - 撮影スポット詳細（`/spots/<slug>`・`spot_detail`）
- *  - 教科書の章（`/learn/<slug>`・読み終えた所に `article`。2026-11-10 秘書室の判断で足した）
+ *  - 教科書の章は 2026-12-26（板 Learn 5）から本文に札を持たない。フッターの札を出し、押した数の区分（`article`）はそのまま使う
  * **本文に札を足した頁はここにも足す。** 漏れは `lib/utils/__tests__/ownAppCardPages.test.ts` が
  * ソースの読み込みのつながり（`AppInstallCard` を描く部品 → それを読む page.tsx）を数えて見張る。
  */
 export function pageHasOwnAppCard(pathname: string | null | undefined): boolean {
-    return isSpotDetailPath(pathname) || isLearnChapterPath(pathname);
+    return isSpotDetailPath(pathname);
 }

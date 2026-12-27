@@ -110,11 +110,13 @@ const EXEMPT: Array<[string, string, string]> = [
     ["lib/auth/federated.ts", "src",
      "画像ではなく、Apple と Google のサインインの部品（`<script>`）を読む口（`loadScript`・札 journey.photo-ios#730）。"
      + "渡すのは同じファイルの決まった2つの URL（`APPLE_SCRIPT_URL`・`GOOGLE_SCRIPT_URL`）だけで、写真の URL は来ない"],
-    ["app/composition/page.tsx", "photoUrl", "端末内で選択した画像の blob: URL のみを表示し、サーバーにはアップロードしない"],
+    ["app/composition/page.tsx", "url", "選んだファイルが開けるかと縦横の比を、先に裏で読んで確かめる。上と同じ blob: URL"],
+    ["app/composition/page.tsx", "photo.url", "端末内で選択した画像の blob: URL のみを表示し、サーバーにはアップロードしない"],
     ["app/components/SpotLinkCard.tsx", "spot.cover!.src",
      "写真詳細に出す公式ガイドの代表写真。`SpotGuideClient` と同じ値。"
      + "台帳をクライアントに載せないため、サーバー側（`lib/data/spotLink.ts`）で"
      + "解いた `SpotLink` から受け取る"],
+    ["app/components/SpotLinkRow.tsx", "cover.src", "撮影地の頁の観光スポットの行。`SpotLinkCard` と同じ `SpotLink` を受け取る"],
     ["app/components/SpotThumbMark.tsx", "src",
      "観光スポットの一覧の行の丸い印（地図の下の一覧 `MapSpotList`・近くの観光スポット `SpotRows`・2026-11-04）。"
      + "渡されるのは台帳の代表写真（`SpotPin.cover`）か、サイトに同梱した小さい版（`spotRowThumbPath(slug)`＝`/images/spots/thumb/<slug>.jpg`）だけ。"

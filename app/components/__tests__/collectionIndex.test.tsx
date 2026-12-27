@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
+// ↑ 札の `<picture>` を描く（happy-dom は画像を「読めなかった」と扱い、写真の代わりの絵になる）
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import type { Photo } from "../../../lib/data/photos";
 
 /**
@@ -40,6 +42,7 @@ const photos: Photo[] = [
     P({ id: "e", category: "nature", location: "札幌", exif: { camera: "Nikon Z6" } }),
 ];
 
+vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
 vi.mock("../../../lib/server/photos", () => ({ loadAllPhotos: async () => photos }));
 
 const CollectionIndexPage = (await import("../CollectionIndexPage")).default;
@@ -73,11 +76,12 @@ describe("索引ページ（すべて見るの行き先）", () => {
         expect(landscape!.textContent, "枚数が出ていない").toContain("3");
     });
 
-    // **検索に載る線を画面にも書く。** 索引には全件並ぶが、写真が少ない
-    // ページは `noindex`（`isIndexableCollection`）。food と nature は1枚ずつ
-    it("検索に載せている件数を書いている", async () => {
-        render(await CollectionIndexPage({ type: "category" }) as React.ReactElement);
-        expect(screen.getByText(/検索に載せているのは 1 件/), "線の説明が出ていない").toBeInTheDocument();
+    // 「検索に載せているのは 6 件です」は検索エンジンの都合の話で、訪れた人には通じないので出さない（2026-12-26 の板）
+    it("検索に載せる件数の話を画面に出さない", async () => {
+        const { container } = render(await CollectionIndexPage({ type: "category" }) as React.ReactElement);
+        expect(container.textContent).not.toMatch(/検索に載せて/);
+        // 全部の札に写真が付く
+        expect(container.querySelectorAll("li picture img")).toHaveLength(collectEntries(photos, "category").length);
     });
 
     it("見出しは1つで、パンくずからホームへ戻れる", async () => {

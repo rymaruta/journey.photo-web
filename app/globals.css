@@ -173,6 +173,30 @@
   }
 }
 
+/* **つまみ**（教科書の露出の道具・2026-12-26 の板 Learn 17）。線 4・左側は真鍮・丸 28 の白・当たり 44。
+   `--at` は今の位置（0〜1）。丸の中心は両端で半径 14 だけ内側に来るので、塗りの境目も同じ式で合わせる */
+@utility range-dial {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  cursor: pointer;
+  background: linear-gradient(90deg, var(--color-accent) calc(14px + (100% - 28px) * var(--at)), #39393d 0) center / 100% 4px no-repeat;
+  &:disabled { cursor: default; }
+  &::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; border-radius: 9999px; background: #fff; }
+  &::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 9999px; background: #fff; }
+  &:focus { outline: 2px solid transparent; }
+  &:focus-visible { outline: 2px solid var(--color-accent); border-radius: 6px; }
+}
+
+/* 5秒たってから出す（露出の道具が動き始めないときの文とボタン。JavaScript が無くても出る） */
+@utility lab-late {
+  visibility: hidden;
+  animation: lab-late 0s 5s forwards;
+}
+@keyframes lab-late { to { visibility: visible; } }
+
 /* 「出典」と写真の出典の行のリンク（12・下線・当たり 44）。数百枚の頁で1枚ごとに3回出るので、1つの名前にまとめて HTML を軽くする。
    色と `flex`／`inline-flex` は呼ぶ側 */
 @utility credit-link {

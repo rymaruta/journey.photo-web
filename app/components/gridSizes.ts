@@ -128,8 +128,7 @@ export const GRID_SIZES_6XL = [
  * 640〜1023px は 36rem（576px）、1024px 以上は PC の2カラムの1本目＝40rem（640px）。
  *
  * ⚠️ **40rem（640px）より広げない。** `Thumb` の派生は **512w まで**なので、箱を
- * 広げるほど引き伸ばしになる（640px で 1.25倍）。`SPOT_HERO_SIZES` が同じ理由で
- * 640px に止めているのと同じ線。広げたいなら `generate-thumbnails.js` の variants に
+ * 広げるほど引き伸ばしになる（640px で 1.25倍）。広げたいなら `generate-thumbnails.js` の variants に
  * 大きい派生を足すのが先（owner の指示 2026-09-22:「無理に画面幅いっぱいへ引き伸ばさない」）。
  * Chromium で実測（2026-09-29・`gridSizes.test.tsx` の表）。
  *
@@ -151,7 +150,7 @@ export const MOSAIC_PAIR_SIZES = [
 ].join(", ");
 
 /**
- * **集約の頁（タグ・カテゴリ・機材）の並び**（`GalleryGrid` の `layout="editorial"`・iOS の `PhotoGrid`・板 12・2026-10-31 束 2）。
+ * **保存した写真とお気に入りの並び**（`GalleryGrid` の `layout="editorial"`・iOS の `PhotoGrid`・板 12・2026-10-31 束 2）。
  *
  * iOS と同じく **大きく1枚（16:10）→ 2枚（1:1）→ 2枚**、隙間 10・端の余白 10（本文の 16 から `-mx-[6px]`）・角 18。
  * 768px 以上は4列で、大きい1枚を 2×2 に置く（PC の幅の決まり W3: 並べる数だけ増やす）。容器は `max-w-6xl`（72rem）＋`px-4`。
@@ -176,38 +175,29 @@ export const EDITORIAL_PAIR_SIZES = [
 ].join(", ");
 
 /**
- * 撮影スポット詳細（`/location/*`）の代表画像（ヒーロー）。
+ * 撮影地の頁（`/location/*`・2026-12-26 の板 Collections_location）。
  *
- * **640px 未満は左右いっぱい**（`-mx-4`）なので `100vw`。
- * **640px 以上は 640px で頭打ち**にして中央に置く。
- *
- * ⚠️ **箱を 640px で止めているのは、`Thumb` の派生が 512w までだから。**
- * 容器（`max-w-6xl` ＝ 72rem）いっぱいに広げると、PC で
- * **1120px の箱に 512px の絵**を引き伸ばすことになる（実測: Chromium
- * 1280px 幅で箱 1120px ＝ 2.2倍）。写真が主役のサイトで、いちばん大きく
- * 出す1枚がいちばん粗い、という形になる。
- *
- * ホームの並び（`MOSAIC_HERO_SIZES`）が同じ理由で箱を 40rem（640px）に収めているのと**同じ判断**
- * ——「画像は一覧と同じ `Thumb`（512px の派生まで）。押せば写真ページで
- * 原寸に近い方が出る」。ヒーローは**大きく見せる入口**であって原寸の
- * 置き場ではない。
- *
- * 派生をもっと大きい幅まで作るなら（`generate-thumbnails.js` の variants）、
- * ここと箱の上限を一緒に上げる。**片方だけ上げない**——申告だけ伸ばすと
- * 存在しない候補を求めて 512w に落ち、粗さは変わらないまま `sizes` だけが嘘になる。
+ * いちばん上の写真: 1023px までは画面の端から端（2枚以上は次の写真を 36px のぞかせる）、
+ * 1024px からは左の列（中身 1120 − 右の列 400 − 間 40 ＝ 680）。
+ * ⚠️ **680 より広げない。** `Thumb` の派生は WebP が 512w、AVIF が 960w までで、広げるほど粗くなる
  */
-export const SPOT_HERO_SIZES = [
-    "(max-width:639px) 100vw",
-    "640px",
-].join(", ");
+export const SPOT_HERO_SIZES = "(max-width:63.99rem) calc(100vw - 40px), (max-width:73.99rem) calc(100vw - 504px), 680px";
+export const SPOT_HERO_SINGLE_SIZES = "(max-width:63.99rem) 100vw, (max-width:73.99rem) calc(100vw - 504px), 680px";
+/** 「この撮影地の写真」の帯の1枚（正方形・スマホ 148、PC 208） */
+export const SPOT_STRIP_SIZES = "(max-width:63.99rem) 148px, 208px";
+/** 写真が2枚の頁は、半分ずつ並べる（すき間 12・PC は 680 の中） */
+export const SPOT_PAIR_SIZES = "(max-width:39.99rem) calc(50vw - 22px), (max-width:63.99rem) calc(50vw - 30px), 334px";
+/** 「近くの撮影地」の札（スマホ 200 の 3:2）と行（PC 56） */
+export const SPOT_NEARBY_SIZES = "(max-width:63.99rem) 200px, 56px";
 
 /**
- * 「近くの撮影地」の札（iOS の `SpotDetailParts.nearbyCard`: 幅 180 の横に流す札・2026-10-31 束 2）。
- * 幅は画面によらず 180 なので式は持たない。以前は 2〜4列の格子だった
+ * **タグ、カテゴリ、カメラの頁の並び**（`PhotoColumns`・2026-12-26 の板 Collections_list）。
+ * 1023px まで: 先頭の1枚は画面いっぱい、残りは2列（すき間 12、左右 16。640px から 24）。1024px から: 4列（すき間 20、中身 1120 まで）。
+ * 写真が1枚だけの頁は、1024px から幅 680
  */
-export const SPOT_NEARBY_SIZES = "180px";
+export const COLUMNS_LEAD_SIZES = "(max-width:63.99rem) 100vw, (max-width:73.99rem) calc(25vw - 31px), 265px";
+export const COLUMNS_SIZES = "(max-width:39.99rem) calc(50vw - 22px), (max-width:63.99rem) calc(50vw - 30px), (max-width:73.99rem) calc(25vw - 31px), 265px";
+export const COLUMNS_SINGLE_SIZES = "(max-width:63.99rem) 100vw, 680px";
 
-/**
- * 「この撮影地の写真」の帯の1枚（iOS の `SpotDetailView.spotPhotos`: 幅 118・3:4・角 12・横に流す・2026-10-31 束 2）
- */
-export const SPOT_STRIP_SIZES = "118px";
+/** 「ほかにこんな写真も」の小さい正方形の格子（`PhotoMiniGrid`）。スマホ3列、PC 6列、すき間 4 */
+export const MINI_GRID_SIZES = "(max-width:39.99rem) calc(33.33vw - 13.4px), (max-width:63.99rem) calc(33.33vw - 18.7px), (max-width:73.99rem) calc(16.67vw - 14px), 183.4px";

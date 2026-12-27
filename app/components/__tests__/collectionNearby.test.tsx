@@ -130,3 +130,17 @@ describe("集約ページが渡す写真は絞ってある", () => {
         expect(html, "JSON-LD が出ていない").toContain("ImageGallery");
     });
 });
+
+describe("構造化データのパンくず（見えるパンくずと同じ段）", () => {
+    const names = async (type: "tag" | "category", slug: string) => {
+        const html = JSON.stringify(await CollectionPage({ type, slug }));
+        const block = html.slice(html.indexOf("BreadcrumbList"));
+        return [...block.matchAll(/\\"name\\":\\"([^"\\]+)\\"/g)].map((m) => m[1]).slice(0, 3);
+    };
+    it("カテゴリは一覧の頁をはさむ。タグは一覧の頁が無いので2段のまま", async () => {
+        expect(await names("category", "landscape")).toEqual(["ホーム", "カテゴリの一覧", expect.stringContaining("カテゴリ: ")]);
+        const tag = await names("tag", "雲海");
+        expect(tag[0]).toBe("ホーム");
+        expect(tag).toHaveLength(2);
+    });
+});

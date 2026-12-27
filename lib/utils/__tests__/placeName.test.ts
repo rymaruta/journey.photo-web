@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import rawLedger from "../../../content/spots.json";
-import { placeParts, placeLine, areaKind, COUNTRIES, OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT, PREFECTURES } from "../placeName";
+import { leadingAreas, placeListParts, placeParts, placeLine, areaKind, COUNTRIES, OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT, PREFECTURES } from "../placeName";
 
 /**
  * 撮影地の文字列を「見出し／どこの／地域か」に分ける（表示専用・データは変えない）。
@@ -92,5 +92,45 @@ describe("placeParts", () => {
         expect(added.length).toBeGreaterThan(0);
         expect(added.filter((n) => ([...n].length <= 3 && !/市$/.test(n)) || generic.test(n))).toEqual([]);
         expect(OVERSEAS_AREAS_IN_CONTEXT.filter((n) => OVERSEAS_AREAS.includes(n))).toEqual([]);
+    });
+});
+
+describe("一覧に出す名前（`placeListParts`）", () => {
+    it.each([
+        ["石川県 金沢市 兼六園 920-0936", "兼六園", "石川県 金沢市"],
+        ["石川県 志賀町 世界一長いベンチ 国道249号 925-0499", "世界一長いベンチ", "石川県 志賀町"],
+        ["ヴェルサイユ, Versailles, Yvelines, イル＝ド＝フランス地域圏, フランス・メトロポリテーヌ, 78000, フランス", "ヴェルサイユ", "フランス"],
+        ["香川県 観音寺市 高屋神社", "高屋神社", "香川県 観音寺市"],
+        // 住所が長く続く日本の名前は「日本」だけにせず、県と市まで（本番にある書き方）
+        ["兼六園, 金沢市, 石川県, 920-0936, 日本", "兼六園", "石川県 金沢市"],
+        ["ひろめ市場, 追手筋, 追手筋一丁目, 廿代町, 高知市, 高知県, 780-8571, 日本", "ひろめ市場", "高知県 高知市"],
+        ["アクアイグニス, 1, 大羽根園青葉町, 菰野町, 三重郡, 三重県, 510-1233, 日本", "アクアイグニス", "三重県 菰野町"],
+        ["瀋陽市, 遼寧省, 中国", "瀋陽市", "中国"],
+        // 広い方から書いた名前は、場所の名前を落とさない
+        ["東京都, 渋谷区, 代々木公園", "代々木公園", "東京都 渋谷区"],
+        ["パリ, フランス", "パリ", "フランス"],
+        ["オペラ・ガルニエ（パリ）", "オペラ・ガルニエ", "パリ"],
+        // 数字の入った名前は住所と取り違えない
+        ["豊川稲荷 1000本のぼり", "豊川稲荷 1000本のぼり", ""],
+        // 落とすと何も残らない名前は、そのまま出す
+        ["920-0936", "920-0936", ""],
+    ])("%s", (label, title, context) => {
+        const p = placeListParts(label);
+        expect([p.title, p.context]).toEqual([title, context]);
+    });
+});
+
+describe("題の先頭の地域を分ける（`leadingAreas`）", () => {
+    it.each([
+        ["山口県 長門市 元乃隅神社", ["山口県", "長門市"], "元乃隅神社"],
+        ["長野県 南木曽町 妻籠宿", ["長野県", "南木曽町"], "妻籠宿"],
+        ["フランス ヴェルサイユ", ["フランス"], "ヴェルサイユ"],
+        ["山口県", [], "山口県"],
+        ["パリ, フランス", [], "パリ, フランス"],
+        ["オペラ・ガルニエ（パリ）", [], "オペラ・ガルニエ（パリ）"],
+    ])("%s", (label, areas, rest) => {
+        expect(leadingAreas(label)).toEqual({ areas, rest });
+        // 字と順は変わらない（h1 の文を変えない）
+        expect([...areas, rest].join(" ")).toBe(label);
     });
 });

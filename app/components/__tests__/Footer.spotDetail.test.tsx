@@ -38,12 +38,12 @@ describe("フッターのアプリの札", () => {
         expect(screen.getByTestId("app-install-card").getAttribute("data-placement")).toBe("banner");
     });
 
-    // 2026-11-10 秘書室の判断: 教科書の章は読み終えた所に自分の札（placement=article）がある
-    it("教科書の章（/learn/<slug>）では出さない", () => {
+    // 2026-12-26（板 Learn 5）: 章の本文の札をやめ、足もとの1枚にした。押した数の区分は今までと同じ article
+    it("教科書の章（/learn/<slug>）では1枚だけ出し、区分は article", () => {
         for (const p of ["/learn/autumn-leaves", "/learn/focus-and-blur/"]) {
             path.current = p;
             const { unmount } = render(<Footer />);
-            expect(screen.queryByTestId("app-install-card"), p).toBeNull();
+            expect(screen.getAllByTestId("app-install-card").map((c) => c.getAttribute("data-placement")), p).toEqual(["article"]);
             unmount();
         }
     });
