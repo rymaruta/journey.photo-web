@@ -1,13 +1,13 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import type { StoryGroup } from "@/lib/stories";
 
 // **止める手段が「押しっぱなし」しか無かった。** 読む速さは人によって違うのに、
 // 指を離すと進む＝自分で決められない。キーボードだけの人には手段が無い
 // （キーは Escape と ← → だけだった）。スペースで止められ、
-// **止まっていることが画面で分かる**（モック09 の「一時停止状態」＝
-// 中央の丸い印。押すと再開する）。止める入口は右上の「…」の操作シート。
+// **止まっていることが画面で分かる**（写真の下の「再開する」「止めています」。
+// 2026-12-27 に中央の丸い印から移した）。止める入口は右上の「…」の操作シート。
 
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../../../../lib/utils/api", () => ({
@@ -70,28 +70,30 @@ describe("ストーリーの自動送りを止める", () => {
         expect(playState()).toBe("running");
     });
 
-    it("操作シートの「一時停止」で止まり、中央の印を押すと再開する", () => {
+    it("操作シートの「一時停止」で止まり、写真の下の「再開する」で動き出す", () => {
         view();
-        // 止まっている間は中央に印が出ていない
-        expect(screen.queryByLabelText("再開")).toBeNull();
+        // 動いている間は出ていない
+        expect(screen.queryByRole("button", { name: /^再開する/ })).toBeNull();
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        fireEvent.click(screen.getByRole("button", { name: "一時停止" }));
+        fireEvent.click(screen.getByRole("menuitem", { name: "一時停止する" }));
         expect(playState()).toBe("paused");
-        // モック09 の「一時停止状態」——止まっていることが画面で分かる
-        fireEvent.click(screen.getByLabelText("再開"));
+        // 止まっていることが画面で分かる。印は写真の上に重ねず、写真の下に字で出す（2026-12-27 の板）
+        fireEvent.click(screen.getByRole("button", { name: /^再開する/ }));
         expect(playState()).toBe("running");
-        expect(screen.queryByLabelText("再開")).toBeNull();
+        expect(screen.queryByRole("button", { name: /^再開する/ })).toBeNull();
     });
 
-    // シートの下に印が透けると、押す対象が2つ見える。止めたあとに
-    // シートを開き直しても、印は引っ込む
-    it("操作シートを開いている間、中央の印は出ない", () => {
+    // 前は中央の印を引っ込めていた。いまは写真の下の字なので、段が動かないように置いたままにし、
+    // 「…」からも同じ言葉で再開できる
+    it("止めているときの「…」は「再開する」を出し、押すと動き出す", () => {
         view();
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        fireEvent.click(screen.getByRole("button", { name: "一時停止" }));
-        expect(screen.getByLabelText("再開"), "止めたのに印が出ていない").toBeInTheDocument();
+        fireEvent.click(screen.getByRole("menuitem", { name: "一時停止する" }));
+        expect(screen.getByRole("button", { name: /^再開する/ }), "止めたのに印が出ていない").toBeInTheDocument();
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        expect(screen.queryByLabelText("再開"), "シートの下に印が重なっている").toBeNull();
+        expect(screen.queryByRole("menuitem", { name: "一時停止する" })).toBeNull();
+        fireEvent.click(screen.getByRole("menuitem", { name: "再開する" }));
+        expect(playState()).toBe("running");
     });
 
     it("スペースキーでも止まる（キーボードだけの人の唯一の手段）", () => {
@@ -106,7 +108,7 @@ describe("ストーリーの自動送りを止める", () => {
      * **止まっていることが読み上げにも届く**（板 `StoryViewerReply.dc.html` が
      * `aria-label="4本中2本目、止まっています"` と書いている）。
      *
-     * 画面では中央に印が出るので目で見れば分かるが、読み上げだけの人には
+     * 画面では「止めています」と出るので目で見れば分かるが、読み上げだけの人には
      * 「進んでいるのか止まっているのか」を知る手がかりが1つも無かった。
      */
     it("止めると、進行バーの読み上げ名にも「止まっています」が付く", () => {
@@ -124,8 +126,8 @@ describe("ストーリーの自動送りを止める", () => {
     it("シートで止めたあと、画面に触れて離しても止まったまま", () => {
         const { container } = view();
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        fireEvent.click(screen.getByRole("button", { name: "一時停止" }));
-        const zone = container.querySelector(".w-1\\/3")!;
+        fireEvent.click(screen.getByRole("menuitem", { name: "一時停止する" }));
+        const zone = container.querySelector('[data-story-zone="left"]')!;
         fireEvent.pointerDown(zone, { clientX: 10, clientY: 10 });
         fireEvent.pointerUp(zone);
         expect(playState(), "ボタンで止めたのに指を離して再開している").toBe("paused");
@@ -134,7 +136,7 @@ describe("ストーリーの自動送りを止める", () => {
     // 逆向き: 長押しで止めたぶんは、指を離したら今までどおり再開する
     it("長押しで止めたぶんは、指を離すと再開する", () => {
         const { container } = view();
-        const zone = container.querySelector(".w-1\\/3")!;
+        const zone = container.querySelector('[data-story-zone="left"]')!;
         fireEvent.pointerDown(zone, { clientX: 10, clientY: 10 });
         expect(playState()).toBe("paused");
         fireEvent.pointerUp(zone);
@@ -149,7 +151,7 @@ describe("ストーリーの自動送りを止める", () => {
         view();
         expect(playState()).toBe("paused");
         // 進めなくなってはいけない: 押せば再開する
-        fireEvent.click(screen.getByLabelText("再開"));
+        fireEvent.click(screen.getByRole("button", { name: /^再開する/ }));
         expect(playState()).toBe("running");
     });
 
@@ -217,13 +219,20 @@ describe("絵が出るまで、時間を進めない", () => {
         }
     });
 
-    /** 出る絵が無いなら待たない（待つと押すまで動かない） */
-    it("読み込みに失敗したら、待たずに止まらない", () => {
+    /** 前は待たずに進めていた。読めない間に次へ流れると直す間が無いので、止めて「もう一度読み込む」を出す（2026-12-27 の板） */
+    it("読み込みに失敗したら進まず、読み直せる", async () => {
+        // happy-dom の画像は最初から complete（大きさ0）で、読み直した途端に「失敗」と読まれる。まだ読んでいない形にする
+        const spy = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
         const { container } = render(
             <StoryViewer groups={groups} initialGroupIndex={0} locale="ja" ownUserId="me" isAuthenticated onSeen={vi.fn()} onClose={vi.fn()} />,
         );
         const img = container.querySelector("img.story-media-in")!;
         fireEvent.error(img);
-        expect(playState(), "出る絵が無いのに待ち続けている").toBe("running");
+        expect(playState(), "理由を読む前に次へ流れる").toBe("paused");
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        await waitFor(() => expect(document.querySelector("img.story-media-in"), "読み直しを始めていない").toBeTruthy());
+        markMediaLoaded();
+        expect(playState(), "読み直せたのに止まったまま").toBe("running");
+        spy.mockRestore();
     });
 });

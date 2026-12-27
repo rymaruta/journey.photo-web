@@ -580,3 +580,25 @@ describe("VoiceOver から動かせる", () => {
         expect(screen.queryByRole("button", { name: "上へ動かす" })).toBeNull();
     });
 });
+
+// 下書きの写真は、見る画面の写真より小さい（2026-12-27）。どの幅でも同じ折り返しになるよう、px の丸めと固定の隙間を使わない
+describe("StoryTextOverlay - 写真の大きさが違っても同じ形", () => {
+    it("字は写真の幅に正比例し、投票の隙間は字の大きさで決まる", () => {
+        const v: StoryVoteItem = { kind: "vote", question: "この景色、好き？", options: ["はい", "いいえ"], x: 0.5, y: 0.5, size: 0.045 };
+        for (const width of [251, 268, 390]) {
+            const { container, unmount } = render(<StoryTextOverlay texts={[v]} box={{ ...box, width }} />);
+            expect(parseFloat(container.querySelector("p")!.style.fontSize) / width).toBeCloseTo(0.045, 4);
+            expect(screen.getByText("はい").parentElement!.style.gap).toMatch(/em$/);
+            unmount();
+        }
+    });
+
+    it("小さい投票の当たりは外側へだけ広げる（となりの選択肢にかぶせない）", () => {
+        const v: StoryVoteItem = { kind: "vote", question: "?", options: ["朝", "夜"], x: 0.5, y: 0.5, size: 0.03 };
+        render(<StoryTextOverlay texts={[v]} box={box} onVote={vi.fn()} />);
+        const [a, b] = screen.getAllByRole("button");
+        expect(a.className).toContain("before:right-0");
+        expect(b.className).toContain("before:left-0");
+        expect(a.className + b.className).not.toContain("before:left-1/2");
+    });
+});

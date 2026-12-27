@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { StoryGroup } from "@/lib/stories";
 
@@ -74,19 +74,20 @@ describe("ストーリーの言葉: 他人のストーリー", () => {
     it("操作シートは iOS と同じ名前で並ぶ", async () => {
         view(theirs());
         await userEvent.click(await screen.findByLabelText("ストーリーの操作"));
-        const labels = screen.getAllByRole("button").map((b) => b.textContent?.trim()).filter(Boolean);
-        expect(labels).toEqual(expect.arrayContaining(["一時停止", "旅子 をブロック", "通報する"]));
+        // ボタンは「〜する」で終える（2026-12-27 の言葉の表）
+        const labels = screen.getAllByRole("menuitem").map((b) => b.textContent?.trim()).filter(Boolean);
+        expect(labels).toEqual(expect.arrayContaining(["一時停止する", "旅子 をブロックする", "通報する"]));
         // 音の入り切りと文字の出し入れ（動画の既定は音なし＝「音を出す」）
-        expect(screen.getByRole("button", { name: /^音を(出す|消す)$/ })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "文字を隠す" })).toBeInTheDocument();
+        expect(screen.getByRole("menuitem", { name: /^音を(出す|消す)$/ })).toBeInTheDocument();
+        expect(screen.getByRole("menuitem", { name: "文字を隠す" })).toBeInTheDocument();
     });
 
-    it("止めたあとは「再開」（「再生」と言わない）", async () => {
+    it("止めたあとは「再開する」（「再生」と言わない）", async () => {
         view(theirs());
         await userEvent.click(await screen.findByLabelText("ストーリーの操作"));
-        await userEvent.click(screen.getByRole("button", { name: "一時停止" }));
-        expect(screen.getByRole("button", { name: "再開" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "再生" })).toBeNull();
+        await userEvent.click(screen.getByRole("menuitem", { name: "一時停止する" }));
+        expect(screen.getByRole("button", { name: /^再開する/ })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /再生/ })).toBeNull();
         // 進行バーの読み上げも「、」で続ける
         expect(screen.getByRole("progressbar").getAttribute("aria-label")).toBe("1本中1本目、止まっています");
     });
@@ -116,11 +117,12 @@ describe("ストーリーの言葉: 他人のストーリー", () => {
         view(theirs());
         const input = await screen.findByLabelText("旅子 さんに返信");
         await userEvent.type(input, "すてき");
-        await userEvent.click(screen.getByLabelText("送信"));
+        await userEvent.click(screen.getByLabelText("送信する"));
         const alert = await screen.findByRole("alert");
-        expect(within(alert).getByText("返信を送れませんでした")).toHaveClass("text-danger");
-        const retry = within(alert).getByRole("button", { name: "もう一度送る" });
-        expect(retry).toHaveClass("text-danger");
+        expect(alert).toHaveTextContent("返信を送れませんでした");
+        // 理由と「もう一度送る」は隣に並ぶ（押せる字は真鍮。赤は失敗の印だけ）
+        const retry = screen.getByRole("button", { name: "もう一度送る" });
+        expect(retry).toHaveClass("text-accent");
         // 欄のすぐ上に置く（欄より前に並ぶ）
         expect(alert.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect((input as HTMLInputElement).value).toBe("すてき");
@@ -160,7 +162,7 @@ describe("ストーリーの言葉: 他人のストーリー", () => {
         expect((await screen.findByLabelText("Reply to 旅子")).getAttribute("placeholder")).toBe("Reply");
         await userEvent.click(screen.getByLabelText("Story options"));
         for (const name of ["Block 旅子", "Report", "Hide text"]) {
-            expect(screen.getByRole("button", { name }), `${name} が無い`).toBeInTheDocument();
+            expect(screen.getByRole("menuitem", { name }), `${name} が無い`).toBeInTheDocument();
         }
         const words = shownWords(screen.getByRole("dialog", { name: "Stories" }));
         for (const w of words) expect(w, `「·」で区切っている: ${w}`).not.toMatch(/[・·]/);
@@ -170,9 +172,9 @@ describe("ストーリーの言葉: 他人のストーリー", () => {
 describe("ストーリーの言葉: 自分のストーリー", () => {
     it("見た人とリアクションの入口・タブの名前", async () => {
         view(mine(), "ja", { onDelete: vi.fn() });
-        const viewers = await screen.findByLabelText("見た人の一覧");
-        expect(await within(viewers).findByText("見た人 1人")).toBeInTheDocument();
-        expect(screen.getByLabelText("届いたリアクションと返信を見る").textContent).toContain("リアクションと返信 2件");
+        const viewers = await screen.findByLabelText("見た人の一覧を開く");
+        await waitFor(() => expect(viewers.textContent).toBe("見た人1人"));
+        expect(screen.getByLabelText(/^リアクションと返信 \d+件の一覧を開く$/).textContent).toBe("リアクションと返信2");
         await userEvent.click(viewers);
         const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
         expect(tabs).toEqual(["見た人1", "リアクションと返信2"]);
@@ -181,19 +183,19 @@ describe("ストーリーの言葉: 自分のストーリー", () => {
 
     it("残すボタンの読み上げは「写真として残す」", async () => {
         view(mine(), "ja", { onDelete: vi.fn() });
-        expect(await screen.findByLabelText("写真として残す")).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "写真として残す" })).toBeInTheDocument();
     });
 
     it("削除の確認は、見た人とリアクションの記録が消えて文字の返信はメッセージに残ると書く", async () => {
         view(mine(), "ja", { onDelete: vi.fn() });
         await userEvent.click(await screen.findByLabelText("ストーリーの操作"));
-        await userEvent.click(screen.getByRole("button", { name: "ストーリーを削除" }));
+        await userEvent.click(screen.getByRole("menuitem", { name: "ストーリーを削除する" }));
         expect(await screen.findByText("見た人とリアクションの記録が消えます。文字の返信はメッセージに残ります。元に戻せません。")).toBeInTheDocument();
     });
 
     it("画面に「・」も古い言い方も出ない", async () => {
         view(mine(), "ja", { onDelete: vi.fn() });
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
         await screen.findByText("旅子");
         const words = shownWords(screen.getByRole("dialog", { name: "ストーリー" }));
         for (const w of words) {
@@ -214,9 +216,9 @@ describe("ストーリーの言葉: 文を作る関数", () => {
         expect(replyFailedMessage("en")).toBe("Couldn't send your reply");
     });
 
-    it("ブロックの名前。名前が無ければ「この人をブロック」", () => {
-        expect(blockLabel("ja", "旅子")).toBe("旅子 をブロック");
-        expect(blockLabel("ja", " ")).toBe("この人をブロック");
+    it("ブロックの名前。名前が無ければ「この人をブロックする」", () => {
+        expect(blockLabel("ja", "旅子")).toBe("旅子 をブロックする");
+        expect(blockLabel("ja", " ")).toBe("この人をブロックする");
         expect(blockLabel("en", "Tabiko")).toBe("Block Tabiko");
         expect(blockLabel("en", undefined)).toBe("Block this person");
     });

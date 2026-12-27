@@ -217,7 +217,7 @@ describe("C16 印の線", () => {
         expect(css).not.toMatch(/:where\(svg\[data-slot="icon"\]\[fill="none"\]\)/);
     });
     it.each([
-        ["app/components/stories/StoriesBar.tsx", "<PlusIcon className=\"w-3.5 h-3.5\" strokeWidth={3} />"],
+        ["app/components/stories/StoriesBar.tsx", "<PlusIcon style={{ width: 16, height: 16 }} strokeWidth={2} />"], // 白い 24 の丸に 16 の印（2026-12-27 の板 17）
         ["app/user/highlights/page.tsx", "<CheckIcon className=\"h-3.5 w-3.5\" strokeWidth={2.4} />"],
     ])("%s の太くした印は属性で太さを持つ（1.5 ではない＝1.6 の規則に選ばれない）", (f, needle) => {
         const src = read(f);

@@ -102,7 +102,7 @@ async function selectVideo(expectDraft: boolean) {
             await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
             return;
         }
-        const post = await screen.findByRole("button", { name: /ストーリーに投稿/ }, { timeout: 5000 });
+        const post = await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
         await userEvent.click(post);
     } finally {
         restore.mockRestore();
@@ -133,7 +133,7 @@ describe("動画も位置情報を落としてから上げる", () => {
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
             expect.stringContaining("位置情報を取り除けません"), "error"));
-        expect(screen.queryByRole("button", { name: /ストーリーに投稿/ }),
+        expect(screen.queryByRole("button", { name: "投稿する" }),
             "落とせないのに下書きまで進めている").toBeNull();
         expect(putBodies(), "落とせないのに上げている").toHaveLength(0);
         expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/presigned-url"),
@@ -145,7 +145,7 @@ describe("動画も位置情報を落としてから上げる", () => {
 
         await selectVideo(false);
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("動画の準備に失敗しました", "error"));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("動画を準備できませんでした。もう一度お試しください。", "error"));
         expect(putBodies()).toHaveLength(0);
     });
 
@@ -208,7 +208,7 @@ describe("下ごしらえ中にストーリーを開いてしまったとき", (
 
             finishPrepare!(new File(["cleaned"], "story.mp4", { type: "video/mp4" }));
 
-            await screen.findByRole("button", { name: /ストーリーに投稿/ });
+            await screen.findByRole("button", { name: "投稿する" });
             expect(screen.queryAllByRole("dialog"), "ビューアと下書きが重なっている").toHaveLength(1);
             expect(screen.queryByRole("dialog", { name: "ストーリー" }),
                 "裏でストーリーが動き続けている").toBeNull();
@@ -252,7 +252,7 @@ describe("GIF は選んだ時点で断る", () => {
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
             expect.stringContaining("GIF は位置情報を取り除けません"), "error"));
-        expect(screen.queryByRole("button", { name: /ストーリーに投稿/ }),
+        expect(screen.queryByRole("button", { name: "投稿する" }),
             "投稿を押すまで分からない").toBeNull();
     });
 
@@ -268,7 +268,7 @@ describe("GIF は選んだ時点で断る", () => {
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["img"], name, { type }));
 
-        expect(await screen.findByRole("button", { name: /ストーリーに投稿/ }, { timeout: 5000 }))
+        expect(await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 }))
             .toBeInTheDocument();
     });
 });

@@ -95,11 +95,11 @@ describe("StoryViewer", () => {
         const onDelete = vi.fn().mockResolvedValue(true);
         const { onClose } = setup({ onDelete });
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        fireEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "ストーリーを削除する" }));
         // 確認ダイアログ
         const dialog = await screen.findByText(/元に戻せません/);
         expect(dialog).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "削除" }));
+        fireEvent.click(screen.getByRole("button", { name: "削除する" }));
         await waitFor(() => expect(onDelete).toHaveBeenCalledWith("s1"));
         await waitFor(() => expect(onClose).toHaveBeenCalled());
     });
@@ -107,17 +107,17 @@ describe("StoryViewer", () => {
     it("他人のストーリーには削除を出さない", () => {
         setup({ initialGroupIndex: 1 }); // other グループ
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        expect(screen.queryByRole("button", { name: "ストーリーを削除" })).toBeNull();
+        expect(screen.queryByRole("menuitem", { name: "ストーリーを削除する" })).toBeNull();
     });
 
     it("自分のストーリーには閲覧者ピルを表示する", () => {
         setup();
-        expect(screen.getByLabelText("見た人の一覧")).toBeInTheDocument();
+        expect(screen.getByLabelText("見た人の一覧を開く")).toBeInTheDocument();
     });
 
     it("他人のストーリーには閲覧者ピルを出さない", () => {
         setup({ initialGroupIndex: 1 });
-        expect(screen.queryByLabelText("見た人の一覧")).toBeNull();
+        expect(screen.queryByLabelText("見た人の一覧を開く")).toBeNull();
     });
 
     it("動画ストーリーでは音の切り替えボタンを表示する", () => {
@@ -128,23 +128,23 @@ describe("StoryViewer", () => {
         }];
         setup({ groups });
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        expect(screen.getByRole("button", { name: /音を(消す|出す)/ })).toBeInTheDocument();
+        expect(screen.getByRole("menuitem", { name: /音を(消す|出す)/ })).toBeInTheDocument();
     });
 
     // 音の無い写真に「音を消す」を置かない（押しても何も起きない項目を出さない）
     it("音の無いストーリーの操作シートに「音を消す」は出ない", () => {
         setup();
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        expect(screen.queryByRole("button", { name: /音を(消す|出す)/ })).toBeNull();
+        expect(screen.queryByRole("menuitem", { name: /音を(消す|出す)/ })).toBeNull();
     });
 
-    it("削除確認をキャンセルすると onDelete は呼ばれない", async () => {
+    it("削除の確認で「やめる」を押すると onDelete は呼ばれない", async () => {
         const onDelete = vi.fn().mockResolvedValue(true);
         setup({ onDelete });
         fireEvent.click(screen.getByLabelText("ストーリーの操作"));
-        fireEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "ストーリーを削除する" }));
         await screen.findByText(/元に戻せません/);
-        fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+        fireEvent.click(screen.getByRole("button", { name: "やめる" }));
         expect(onDelete).not.toHaveBeenCalled();
     });
 });

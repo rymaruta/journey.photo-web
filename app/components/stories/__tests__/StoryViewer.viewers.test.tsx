@@ -79,7 +79,7 @@ describe("閲覧者一覧: 別のストーリーのものを出さない", () =>
 
         // **閲覧者一覧を開く。** 開かないと名前は DOM に出ないので、
         // 中断ガードを外しても落ちないテストになってしまう（実際に一度そうなった）。
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
         expect(await screen.findByText("2枚目を見た人")).toBeInTheDocument();
 
         // ここで1枚目の応答がようやく届く
@@ -112,7 +112,7 @@ describe("閲覧者一覧: 取得の失敗", () => {
                 onClose={() => { /* noop */ }}
             />,
         );
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
 
         expect(await screen.findByText(/見た人を読み込めませんでした/)).toBeInTheDocument();
         expect(screen.queryByText(/まだ見た人はいません/)).toBeNull();
@@ -142,7 +142,7 @@ describe("閲覧者一覧: 取得の失敗", () => {
                 onClose={() => { /* noop */ }}
             />,
         );
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
 
         expect(await screen.findByText(/見た人を読み込めませんでした/)).toBeInTheDocument();
         expect(screen.queryByText(/まだ見た人はいません/)).toBeNull();
@@ -170,7 +170,7 @@ describe("閲覧者一覧: 取得の失敗", () => {
                 onClose={() => { /* noop */ }}
             />,
         );
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
         await screen.findByText(/見た人を読み込めませんでした/);
 
         const tab = screen.getByRole("tab", { name: /見た人/ });
@@ -180,7 +180,7 @@ describe("閲覧者一覧: 取得の失敗", () => {
         // **ボタン側も見る。** 見出しだけを読んでいたので、ボタンの
         // `viewersError` を消す変異が全12ファイル79件 全緑で素通りしていた
         // （このリポジトリのどのテストもボタンの文字を読んでいなかった）
-        const button = screen.getByLabelText("見た人の一覧");
+        const button = screen.getByLabelText("見た人の一覧を開く");
         expect(button.textContent ?? "", "ボタンが『取得中』のまま").not.toContain("...");
         expect(button.textContent ?? "", "失敗しているのに人数を出している").not.toMatch(/\d/);
     });
@@ -203,12 +203,12 @@ describe("閲覧者一覧: 取得の失敗", () => {
                 onClose={() => { /* noop */ }}
             />,
         );
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
 
         expect(await screen.findByText(/まだ見た人はいません/)).toBeInTheDocument();
         expect(screen.queryByText(/読み込めませんでした/)).toBeNull();
         // ボタンは0人でも数字を出す（失敗と混ぜない・逆向き）
-        expect(screen.getByLabelText("見た人の一覧").textContent ?? "").toContain("見た人 0人");
+        expect(screen.getByLabelText("見た人の一覧を開く").textContent ?? "").toBe("見た人0人");
     });
 
     // **失敗を次のストーリーへ持ち越さない。**
@@ -240,7 +240,7 @@ describe("閲覧者一覧: 取得の失敗", () => {
             />,
         );
         // 1枚目: 失敗したので数字も「取得中」も出ない
-        await waitFor(() => expect(screen.getByLabelText("見た人の一覧").textContent ?? "").toBe(""));
+        await waitFor(() => expect(screen.getByLabelText("見た人の一覧を開く").textContent ?? "").toBe("見た人"));
 
         fireEvent.keyDown(document, { key: "ArrowRight" });
         await waitFor(() => expect(
@@ -248,12 +248,12 @@ describe("閲覧者一覧: 取得の失敗", () => {
         ).toBe(true));
 
         // 2枚目はまだ返ってきていない＝「取得中」
-        expect(screen.getByLabelText("見た人の一覧").textContent ?? "",
+        expect(screen.getByLabelText("見た人の一覧を開く").textContent ?? "",
             "前のストーリーの失敗を持ち越している").toContain("...");
 
         // 返ってきたら人数に変わる（持ち越していないことを最後まで見る）
         slow2.resolve(viewersOf(["2枚目を見た人"]));
-        await waitFor(() => expect(screen.getByLabelText("見た人の一覧").textContent ?? "").toContain("見た人 1人"));
+        await waitFor(() => expect(screen.getByLabelText("見た人の一覧を開く").textContent ?? "").toBe("見た人1人"));
     });
 });
 
@@ -281,7 +281,7 @@ describe("閲覧者一覧: 見出しの数字", () => {
                 onClose={() => { /* noop */ }}
             />,
         );
-        fireEvent.click(screen.getByRole("button", { name: "見た人の一覧" }));
+        fireEvent.click(screen.getByRole("button", { name: "見た人の一覧を開く" }));
     };
 
     it("取得中は数字を出さない（0 と言わない）", () => {
@@ -303,15 +303,16 @@ describe("閲覧者一覧: 見出しの数字", () => {
         await waitFor(() => expect(headingCount()).toBe("2"));
     });
 
-    // 正常系: 本当に0人なら 0 を出す（取得中と取り違えない）
-    it("本当に0人なら 0 を出す", async () => {
+    // 0人は言葉で言う（「まだ見た人はいません」）。タブの 0 は「まだ分からない」とも読めるので出さない
+    it("本当に0人なら、数ではなく文で言う", async () => {
         mockUserFetch.mockImplementation((path: string) =>
             Promise.resolve(String(path).includes("/viewers")
                 ? viewersOf([])
                 : { ok: true, json: async () => ({}) }));
 
         open();
-        await waitFor(() => expect(headingCount()).toBe("0"));
+        expect(await screen.findByText("まだ見た人はいません")).toBeInTheDocument();
+        expect(headingCount()).toBe("");
     });
 });
 
@@ -343,17 +344,17 @@ describe("閲覧者一覧: 失敗したあと", () => {
                 : { ok: true, json: async () => ({}) }));
 
         view();
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
         expect(await screen.findByText(/見た人を読み込めませんでした/)).toBeInTheDocument();
         const before = viewerCalls().length;
 
         // 閉じて、開き直す
-        await userEvent.click(screen.getAllByLabelText("閉じる").slice(-1)[0]);
+        await userEvent.click(screen.getByText("閉じる"));
         mockUserFetch.mockImplementation((path: string) =>
             Promise.resolve(String(path).includes("/viewers")
                 ? viewersOf(["旅子"])
                 : { ok: true, json: async () => ({}) }));
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
 
         await waitFor(() => expect(viewerCalls().length, "開き直しても引き直していない").toBeGreaterThan(before));
         expect(await screen.findByText("旅子")).toBeInTheDocument();
@@ -368,12 +369,12 @@ describe("閲覧者一覧: 失敗したあと", () => {
                 : { ok: true, json: async () => ({}) }));
 
         view();
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
         expect(await screen.findByText("旅子")).toBeInTheDocument();
         const before = viewerCalls().length;
 
-        await userEvent.click(screen.getAllByLabelText("閉じる").slice(-1)[0]);
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(screen.getByText("閉じる"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
 
         await waitFor(() => expect(screen.getByText("旅子")).toBeInTheDocument());
         expect(viewerCalls().length, "取れているのに引き直している").toBe(before);
@@ -417,12 +418,12 @@ describe("閲覧者一覧: ストーリーを切り替えたときのリセッ�
         });
 
         view();
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
         expect(await screen.findByText("1枚目を見た人")).toBeInTheDocument();
 
         fireEvent.keyDown(document, { key: "Escape" });          // シートを閉じる
         fireEvent.keyDown(document, { key: "ArrowRight" });      // 次のストーリーへ
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
 
         expect(screen.queryByText("1枚目を見た人"),
             "前のストーリーの閲覧者を持ち越している").toBeNull();
@@ -443,7 +444,7 @@ describe("閲覧者一覧: ストーリーを切り替えたときのリセッ�
                 : { ok: true, json: async () => ({}) }));
 
         view();
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
         expect(await screen.findByText("旅子")).toBeInTheDocument();
 
         fireEvent.keyDown(document, { key: "ArrowRight" });
@@ -475,7 +476,7 @@ describe("反応の一覧: 閲覧者とリアクション・返信のタブ", ()
                 ? viewersOf(["旅子"])
                 : { ok: true, json: async () => ({ items: [], count: 0 }) }));
         open(2);
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
         const tabs = screen.getAllByRole("tab");
         expect(tabs.map((t) => t.textContent)).toEqual(["見た人1", "リアクションと返信2"]);
         expect(tabs[0]).toHaveAttribute("aria-selected", "true");
@@ -487,7 +488,7 @@ describe("反応の一覧: 閲覧者とリアクション・返信のタブ", ()
                 ? viewersOf(["旅子"])
                 : { ok: true, json: async () => ({ items: [{ id: "r1", uid: "u2", name: "友人", emoji: "❤️", t: "2026-07-04T10:30:00Z" }], count: 1 }) }));
         open(1);
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
         expect(await screen.findByText("旅子")).toBeInTheDocument();
         await userEvent.click(screen.getByRole("tab", { name: /リアクションと返信/ }));
         expect(await screen.findByText("友人")).toBeInTheDocument();
@@ -503,7 +504,7 @@ describe("反応の一覧: 閲覧者とリアクション・返信のタブ", ()
                 ? viewersOf([])
                 : { ok: true, json: async () => ({ items: [], count: 0 }) }));
         open(3);
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         expect(screen.getByRole("tab", { name: /リアクションと返信/ })).toHaveAttribute("aria-selected", "true");
     });
 });
@@ -543,15 +544,15 @@ describe("種類ごとの数が無い応答: 名前と数が中身と一致す�
 
     it("入口のピルが、片方だけの名前を名乗らない", async () => {
         openMixed();
-        const pill = await screen.findByLabelText("届いたリアクションと返信を見る");
-        expect(pill.textContent).toContain("リアクションと返信 2件");
+        const pill = await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/);
+        expect(pill.textContent).toBe("リアクションと返信2");
         // 「返信 2件」だけ・「リアクション 2件」だけにしない
         expect(pill.textContent, "反応を「返信」とだけ呼んでいる").not.toMatch(/^返信/);
     });
 
     it("タブの名前と数が、絵文字と文字の両方を指す", async () => {
         openMixed();
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         const tab = screen.getByRole("tab", { name: /リアクションと返信/ });
         expect(tab).toHaveAttribute("aria-selected", "true");
         // 数は合計（片方だけを数えていない）
@@ -578,7 +579,7 @@ describe("種類ごとの数が無い応答: 名前と数が中身と一致す�
                 initialGroupIndex={0} locale="ja" isAuthenticated
                 ownUserId="me" onSeen={() => { /* noop */ }} onClose={() => { /* noop */ }} />,
         );
-        await userEvent.click(await screen.findByLabelText("届いたリアクションと返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクションと返信 \d+件の一覧を開く$/));
         expect(await screen.findByText("まだリアクションも返信もありません")).toBeInTheDocument();
     });
 });
@@ -614,14 +615,14 @@ describe("種類ごとの数がある応答: リアクションと返信を分�
 
     it("足元は「リアクション N」と「返信 N」。合計の入口は出さない", async () => {
         open(COUNTS);
-        expect((await screen.findByLabelText("届いたリアクションを見る")).textContent).toBe("リアクション 2");
-        expect(screen.getByLabelText("届いた返信を見る").textContent).toBe("返信 1");
-        expect(screen.queryByLabelText("届いたリアクションと返信を見る")).toBeNull();
+        expect((await screen.findByLabelText(/^リアクション \d+件の一覧を開く$/)).textContent).toBe("リアクション2");
+        expect(screen.getByLabelText(/^返信 \d+件の一覧を開く$/).textContent).toBe("返信1");
+        expect(screen.queryByLabelText(/^リアクションと返信 \d+件の一覧を開く$/)).toBeNull();
     });
 
     it("リアクションのタブは1人1行で、文字の返信を混ぜない。返信のタブは文字だけ", async () => {
         open(COUNTS);
-        await userEvent.click(await screen.findByLabelText("届いたリアクションを見る"));
+        await userEvent.click(await screen.findByLabelText(/^リアクション \d+件の一覧を開く$/));
         expect(await screen.findByText("😂")).toBeInTheDocument();
         expect(screen.getByText("👏")).toBeInTheDocument();
         expect(screen.queryByText("❤️"), "同じ人を2行に出している").toBeNull();
@@ -636,22 +637,22 @@ describe("種類ごとの数がある応答: リアクションと返信を分�
 
     it("返信の入口からは、返信のタブで開く", async () => {
         open(COUNTS);
-        await userEvent.click(await screen.findByLabelText("届いた返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^返信 \d+件の一覧を開く$/));
         expect(screen.getByRole("tab", { name: /^返信/ })).toHaveAttribute("aria-selected", "true");
         expect(await screen.findByText("きれい！")).toBeInTheDocument();
     });
 
     it("0件の側は入口を出さない", async () => {
         open({ replyCount: 1, reactionCount: 1, textReplyCount: 0 });
-        expect(await screen.findByLabelText("届いたリアクションを見る")).toBeInTheDocument();
-        expect(screen.queryByLabelText("届いた返信を見る")).toBeNull();
+        expect(await screen.findByLabelText(/^リアクション \d+件の一覧を開く$/)).toBeInTheDocument();
+        expect(screen.queryByLabelText(/^返信 \d+件の一覧を開く$/)).toBeNull();
     });
 
-    it("1件も届いていなければ入口は出さず、タブは分けたまま0と言う", async () => {
+    it("1件も届いていなければ入口は出さず、タブは分けたまま文で言う", async () => {
         open({}, []);
-        await userEvent.click(await screen.findByLabelText("見た人の一覧"));
-        expect(tabTexts()).toEqual(["見た人1", "リアクション0", "返信0"]);
-        expect(screen.queryByLabelText(/届いた/)).toBeNull();
+        await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
+        expect(tabTexts()).toEqual(["見た人1", "リアクション", "返信"]);
+        expect(screen.queryByLabelText(/\d+件の一覧を開く$/)).toBeNull();
         await userEvent.click(screen.getByRole("tab", { name: /^リアクション/ }));
         expect(await screen.findByText("まだリアクションはありません")).toBeInTheDocument();
         await userEvent.click(screen.getByRole("tab", { name: /^返信/ }));
@@ -660,14 +661,15 @@ describe("種類ごとの数がある応答: リアクションと返信を分�
 
     it("読み込めなければ「0件」と言わない", async () => {
         open(COUNTS, [], "ja", false);
-        await userEvent.click(await screen.findByLabelText("届いた返信を見る"));
+        await userEvent.click(await screen.findByLabelText(/^返信 \d+件の一覧を開く$/));
         expect(await screen.findByText("返信を読み込めませんでした")).toBeInTheDocument();
         expect(screen.queryByText("まだ返信はありません")).toBeNull();
     });
 
-    it("英語は1件なら単数", async () => {
+    // 札は「名前と数」の形にそろえた（2026-12-27 の板）ので、単数と複数で言い方は変わらない
+    it("英語の札は名前と数", async () => {
         open({ replyCount: 3, reactionCount: 1, textReplyCount: 2 }, ROWS, "en");
-        expect((await screen.findByLabelText("Reactions")).textContent).toBe("1 reaction");
-        expect(screen.getByLabelText("Replies").textContent).toBe("2 replies");
+        expect((await screen.findByLabelText("Open reactions (1)")).textContent).toBe("Reactions1");
+        expect(screen.getByLabelText("Open replies (2)").textContent).toBe("Replies2");
     });
 });

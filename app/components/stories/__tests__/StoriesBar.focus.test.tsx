@@ -205,10 +205,11 @@ describe("ストーリーの投稿プレビュー: Tab が外へ漏れない", (
             // ——実測で10回中3回落ちていた（待ちを入れて 0/10）。
             // 実機では「ダイアログが出た同じティックに Tab を押す」ことは
             // できないので、これは試験側の競合。
-            await screen.findByRole("button", { name: /ストーリーに投稿/ });
+            await screen.findByRole("button", { name: "投稿する" });
             const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-            // 巡回の先頭が動画であること＝閉じ込めの対象に入っている
-            expect(items[0]?.tagName).toBe("VIDEO");
+            // 動画も閉じ込めの対象に入っている（先頭は上の帯の「キャンセル」・2026-12-27 の並び）
+            expect(items.map((el) => el.tagName)).toContain("VIDEO");
+            expect(items[0]).toBe(screen.getByRole("button", { name: "キャンセル" }));
 
             // 末尾から Tab したとき、トラップが割り込む（既定の Tab を止める）。
             // **jsdom では `<video>` に focus() が効かない**ので「動画に

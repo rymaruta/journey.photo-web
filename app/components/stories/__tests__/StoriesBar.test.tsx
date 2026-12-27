@@ -70,7 +70,7 @@ describe("StoriesBar - 別タブで見たストーリー", () => {
         createdAt: "2098-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z",
     };
     /** 名前のクラスで未読/既読を見る（リングは inline style なので） */
-    const isUnseen = () => screen.getByText("旅人A").className.includes("text-white/90");
+    const isUnseen = () => screen.getByText("旅人A").className.includes("text-text-2");
 
     it("別タブが既読にしたら、こちらのリングも既読になる", async () => {
         authState.current = { isAuthenticated: true, userId: "me" };
@@ -132,6 +132,25 @@ describe("StoriesBar - 再試行が空配列で成功", () => {
         expect(await screen.findByText(/ストーリーを読み込めませんでした/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(screen.queryByText(/読み込めませんでした/)).toBeNull());
+        // 0件は自分の丸の横で案内する（2026-12-27 の板 17）
+        expect(screen.getByRole("button", { name: /ストーリーを投稿する/ })).toBeInTheDocument();
+    });
+
+    it("読み終わるまでは丸の骨格だけ。0件とも失敗とも言わない", async () => {
+        authState.current = { isAuthenticated: true, userId: "me" };
+        let done: (v: unknown) => void = () => undefined;
+        mockUserFetch.mockImplementation((url: string) => url === "/stories"
+            ? new Promise((r) => { done = r; })
+            : Promise.resolve({ ok: true, json: async () => ({}) }));
+        render(<StoriesBar />);
+        expect(screen.getAllByTestId("story-skeleton")).toHaveLength(4);
+        expect(screen.queryByRole("button", { name: /ストーリーを投稿する/ }), "分からないうちに0件と言っている").toBeNull();
+        // 自分の「＋」は最初から押せる
+        for (const b of screen.getAllByRole("button", { name: "ストーリーを追加" })) expect(b).toBeEnabled();
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/stories"));
+        done({ ok: true, json: async () => [] });
+        expect(await screen.findByRole("button", { name: /ストーリーを投稿する/ })).toBeInTheDocument();
+        expect(screen.queryByTestId("story-skeleton")).toBeNull();
     });
 });
 
@@ -169,8 +188,8 @@ describe("StoriesBar - 削除したら 404 だった", () => {
         fireEvent.click(await screen.findByRole("button", { name: "自分のストーリーを見る" }));
         // 削除 → 確認
         fireEvent.click(await screen.findByLabelText("ストーリーの操作"));
-        fireEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
-        fireEvent.click(await screen.findByRole("button", { name: "削除" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "ストーリーを削除する" }));
+        fireEvent.click(await screen.findByRole("button", { name: "削除する" }));
 
         // 取り直しに到達している（throw していたら来ない）
         await waitFor(() => {
@@ -205,8 +224,8 @@ describe("StoriesBar - 削除が 500 で失敗した", () => {
         render(<StoriesBar />);
         fireEvent.click(await screen.findByRole("button", { name: "自分のストーリーを見る" }));
         fireEvent.click(await screen.findByLabelText("ストーリーの操作"));
-        fireEvent.click(await screen.findByRole("button", { name: "ストーリーを削除" }));
-        fireEvent.click(await screen.findByRole("button", { name: "削除" }));
+        fireEvent.click(await screen.findByRole("menuitem", { name: "ストーリーを削除する" }));
+        fireEvent.click(await screen.findByRole("button", { name: "削除する" }));
 
         await waitFor(() => {
             const deletes = mockUserFetch.mock.calls.filter(
@@ -217,5 +236,33 @@ describe("StoriesBar - 削除が 500 で失敗した", () => {
         const listCalls = mockUserFetch.mock.calls.filter(
             (c) => c[0] === "/stories" && (c[1] as { method?: string } | undefined)?.method !== "DELETE");
         expect(listCalls).toHaveLength(1);
+    });
+});
+
+describe("StoriesBar - 読み直しと、形の違う応答", () => {
+    it("読み直す間は、押したボタンを残したまま二度押しを止める（フォーカスを落とさない）", async () => {
+        authState.current = { isAuthenticated: true, userId: "me" };
+        let finish: (v: unknown) => void = () => undefined;
+        mockUserFetch.mockReset()
+            .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+            .mockImplementationOnce(() => new Promise((r) => { finish = r; }));
+        render(<StoriesBar />);
+        const again = await screen.findByRole("button", { name: "もう一度読み込む" });
+        again.focus();
+        fireEvent.click(again);
+        await waitFor(() => expect(again).toHaveAttribute("aria-disabled", "true"));
+        fireEvent.click(again);
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalledTimes(2));
+        finish({ ok: false, status: 500, json: async () => ({}) });
+        await waitFor(() => expect(again).not.toHaveAttribute("aria-disabled"));
+        expect(again).toHaveFocus();
+    });
+
+    it("配列でない応答を「誰も投稿していない」にしない", async () => {
+        authState.current = { isAuthenticated: true, userId: "me" };
+        mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => ({ message: "x" }) });
+        render(<StoriesBar />);
+        expect(await screen.findByText("ストーリーを読み込めませんでした")).toBeInTheDocument();
+        expect(screen.queryByText("ストーリーを投稿する")).toBeNull();
     });
 });

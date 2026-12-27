@@ -25,7 +25,7 @@ import StoryTile from "../../components/stories/StoryTile";
  * ストーリーのアーカイブ（24時間で消えたあと、本人だけが見る）。
  *
  * 中身は `GET /stories/archive` が返す**ストーリーの行そのもの**——
- * 「アーカイブに自動保存」を入にして投稿し、期限が切れたもの。新しい
+ * 「アーカイブに残す」を入にして投稿し、期限が切れたもの。新しい
  * 置き場は無く、見せ方も `StoryViewer` をそのまま使う（自分のストーリー
  * として開くので、削除はできる・「残す」は出ない・閲覧者と返信は出ない）。
  *
@@ -147,8 +147,8 @@ export default function StoryArchivePage() {
                     title={isJa ? "アーカイブ" : "Archive"}
                     count={descending.length > 0 ? (isJa ? `${descending.length}本` : String(descending.length)) : undefined}
                     lead={isJa
-                        ? <>「アーカイブに自動保存」をオンにして投稿したストーリーが、<br className="hidden lg:inline" />24時間を過ぎた後もここに残ります。<br className="lg:hidden" />見られるのはあなただけです。</>
-                        : "Stories you posted with “Save to archive” stay here after 24 hours. Only you can see them."}
+                        ? <>「アーカイブに残す」をオンにして投稿したストーリーが、<br className="hidden lg:inline" />24時間を過ぎた後もここに残ります。<br className="lg:hidden" />見られるのはあなただけです。</>
+                        : "Stories you posted with “Keep in archive” stay here after 24 hours. Only you can see them."}
                     action={!none && (
                         <Link href={ROUTES.HIGHLIGHT_EDITOR()} prefetch={false} className={`${OWN_HEAD_ACTION} ${BTN_FILL}`} style={{ touchAction: "manipulation" }}>
                             <PlusIcon aria-hidden="true" className="h-5 w-5" />
@@ -170,8 +170,8 @@ export default function StoryArchivePage() {
                     <EmptyState
                         icon={ClockIcon}
                         title={isJa ? "まだアーカイブがありません" : "Nothing archived yet"}
-                        message={isJa ? "ストーリーを投稿するときに「アーカイブに自動保存」をオンにすると、24時間を過ぎた後もここに残ります。"
-                            : "Turn on “Save to archive” when posting a story to keep it here after 24 hours."}
+                        message={isJa ? "ストーリーを投稿するときに「アーカイブに残す」をオンにすると、24時間を過ぎた後もここに残ります。"
+                            : "Turn on “Keep in archive” when posting a story to keep it here after 24 hours."}
                         action={{ label: isJa ? "ストーリーを投稿する" : "Post a story", onClick: () => openPostEntry("page", null) }}
                     />
                 ) : (
