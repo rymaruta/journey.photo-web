@@ -239168,30 +239168,6 @@
       "height": 720
     }
   },
-  "tambara": {
-    "wikidata": "",
-    "file": "File:Tanbaraue.JPG",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Tanbaraue.JPG",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Tanbaraue.JPG/1280px-Tanbaraue.JPG",
-    "author": "苗場山",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-    "licenseCode": "cc-by-sa-3.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-27",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/tambara.jpg",
-      "width": 960,
-      "height": 540
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Tanbaraue.JPG/1280px-Tanbaraue.JPG",
-      "width": 1280,
-      "height": 720
-    }
-  },
   "togatta-kokeshi": {
     "wikidata": "",
     "file": "File:神の湯 - panoramio.jpg",
@@ -240702,25 +240678,6 @@
       "height": 850
     }
   },
-  "nakanoo-kuyohi": {
-    "wikidata": "",
-    "file": "File:Nakanooka Stele.jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Nakanooka_Stele.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Nakanooka_Stele.jpg/500px-Nakanooka_Stele.jpg",
-    "author": "MChew",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "licenseCode": "cc-by-sa-4.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-27",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/nakanoo-kuyohi.jpg",
-      "width": 960,
-      "height": 776
-    }
-  },
   "nyutabaru-kofungun": {
     "wikidata": "",
     "file": "File:Nyutabaru Kofungun.jpg",
@@ -241466,30 +241423,6 @@
       "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Yamanashi_Maglev_Test_Track1.jpg/1280px-Yamanashi_Maglev_Test_Track1.jpg",
       "width": 1280,
       "height": 819
-    }
-  },
-  "seba-juku": {
-    "wikidata": "",
-    "file": "File:Seba-juku fork.jpg",
-    "pageUrl": "https://commons.wikimedia.org/wiki/File:Seba-juku_fork.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Seba-juku_fork.jpg/1280px-Seba-juku_fork.jpg",
-    "author": "Qurren",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "licenseCode": "cc-by-sa-4.0",
-    "method": "commons-sample",
-    "pickedBy": "visual-review",
-    "fetchedAt": "2026-12-27",
-    "reviewedBy": null,
-    "local": {
-      "src": "/images/spots/seba-juku.jpg",
-      "width": 960,
-      "height": 640
-    },
-    "large": {
-      "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Seba-juku_fork.jpg/1280px-Seba-juku_fork.jpg",
-      "width": 1280,
-      "height": 853
     }
   },
   "ejima-onagawa": {
