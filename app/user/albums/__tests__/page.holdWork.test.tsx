@@ -35,9 +35,10 @@ vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: 
 
 const AlbumsPage = (await import("../page")).default;
 
-const toasts = () => mockShowToast.mock.calls.map((c) => String(c[0]));
-/** 種別まで見る（`/user/edit` の `typed()` と同じ形。緑で出していないこと） */
-const typed = () => mockShowToast.mock.calls.map((c) => `${String(c[1] ?? "")}:${String(c[0])}`);
+/** 欄の下に残す知らせ（消えるトーストではなく） */
+const said = () => screen.queryAllByRole("alert").map((e) => e.textContent ?? "").join("");
+/** ログインしていない人への案内（`GuestNotice`）。ログインの頁へは送らない */
+const guest = () => screen.queryByText("ログインすると見られます");
 
 beforeEach(() => {
     authState.current = { isAuthenticated: true, isAdminUser: false, isGeneralUser: true, loading: false };
@@ -106,12 +107,10 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
         authState.current = { ...authState.current, isAuthenticated: false };
         rerender(<AlbumsPage />);
 
-        await waitFor(() => expect(toasts().some((t) => t.includes("保存できません"))).toBe(true));
-        // **文言と種別まで見る**（`/user/edit` は `error:` 接頭辞まで見ている）。
+        await waitFor(() => expect(said()).toContain("保存できません"));
         // 「別のタブでログインし直してから」は**唯一の対処法**なので落とさない
-        expect(typed().some((t) => t.startsWith("error:")), "知らせを緑で出している").toBe(true);
-        expect(toasts()[0], "何が起きたか言っていない").toContain("ログインが切れました");
-        expect(toasts()[0], "唯一の対処法が落ちている").toContain("別のタブで");
+        expect(said(), "何が起きたか言っていない").toContain("ログインが切れました");
+        expect(said(), "唯一の対処法が落ちている").toContain("別のタブで");
         expect(mockReplace, "打ちかけごと画面を作り直している").not.toHaveBeenCalled();
         // **スピナーに落とさない**——見えないまま止まるのは送り返すのと同じ
         expect(screen.getByDisplayValue("石垣島の3日間"), "打った名前が画面から消えている").toBeInTheDocument();
@@ -125,7 +124,7 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
             ok: true, json: async () => ({ albums: [{ id: "a1", title: "北欧の冬", photoIds: [], memberIds: [] }] }),
         });
         const { rerender } = render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "名前を変える" }));
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の名前を変える" }));
         const input = await screen.findByDisplayValue("北欧の冬");
         await userEvent.clear(input);
         await userEvent.type(input, "北欧の冬 2026");
@@ -133,24 +132,24 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
         authState.current = { ...authState.current, isAuthenticated: false };
         rerender(<AlbumsPage />);
 
-        await waitFor(() => expect(toasts().some((t) => t.includes("保存できません"))).toBe(true));
+        await waitFor(() => expect(said()).toContain("保存できません"));
         expect(mockReplace, "打ちかけごと画面を作り直している").not.toHaveBeenCalled();
         expect(screen.getByDisplayValue("北欧の冬 2026"), "打った名前が画面から消えている").toBeInTheDocument();
     });
 
     // **開いただけは打ちかけに数えない**（元の名前がそのまま入る）
-    it("改名を開いただけなら、今までどおり送り返す", async () => {
+    it("改名を開いただけなら、今までどおり案内に替わる", async () => {
         mockUserFetch.mockResolvedValue({
             ok: true, json: async () => ({ albums: [{ id: "a1", title: "北欧の冬", photoIds: [], memberIds: [] }] }),
         });
         const { rerender } = render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "名前を変える" }));
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の名前を変える" }));
         await screen.findByDisplayValue("北欧の冬");
 
         authState.current = { ...authState.current, isAuthenticated: false };
         rerender(<AlbumsPage />);
 
-        await waitFor(() => expect(mockReplace, "開いただけで留まり続けている").toHaveBeenCalled());
+        await waitFor(() => expect(guest(), "開いただけで留まり続けている").toBeInTheDocument());
     });
 
     // **ログインしているが権限が無い人に、ログインの話をしない。**
@@ -165,7 +164,7 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
         rerender(<AlbumsPage />);
 
         await waitFor(() => expect(screen.queryByDisplayValue("石垣島の3日間")).toBeNull());
-        expect(toasts().some((t) => t.includes("ログインが切れました")),
+        expect(said().includes("ログインが切れました"),
             "権限の話とログインの話を混ぜている").toBe(false);
     });
 
@@ -177,7 +176,7 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
         rerender(<AlbumsPage />);
 
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        expect(toasts().some((t) => t.includes("ログインが切れました")),
+        expect(said().includes("ログインが切れました"),
             "まだ分からないのに切れたと言っている").toBe(false);
     });
 
@@ -193,39 +192,31 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
         authState.current = { ...authState.current, isAuthenticated: false };
         rerender(<AlbumsPage />);
 
-        await waitFor(() => expect(mockReplace, "空白だけで留まり続けている").toHaveBeenCalled());
-        expect(toasts().some((t) => t.includes("保存できません")),
+        await waitFor(() => expect(guest(), "空白だけで留まり続けている").toBeInTheDocument());
+        expect(said().includes("保存できません"),
             "空白だけなのに「保存できません」と言っている").toBe(false);
     });
 
-    // **留めすぎない。** 打ちかけが無ければ今までどおり送り返す
-    it("打ちかけが無ければ、今までどおり送り返す", async () => {
-        render(<AlbumsPage />);
+    // **留めすぎない。** 打ちかけが無ければ案内を出す（黙ってログインの頁へは送らない）
+    it("打ちかけが無ければ、案内に替わる", async () => {
+        const { rerender } = render(<AlbumsPage />);
         await screen.findByPlaceholderText("例: 北欧の冬");
 
         authState.current = { ...authState.current, isAuthenticated: false };
-        render(<AlbumsPage />);
+        rerender(<AlbumsPage />);
 
-        await waitFor(() => expect(mockReplace).toHaveBeenCalled());
-        expect(String(mockReplace.mock.calls[0][0])).toContain("/login");
+        await waitFor(() => expect(guest()).toBeInTheDocument());
+        expect(mockReplace, "黙ってログインの頁へ送っている").not.toHaveBeenCalled();
     });
 
-    // **二度目を無言にしない**（他の3画面と同じ理由で札を下ろす）
-    it("ログインし直してまた切れたら、もう一度言う", async () => {
+    it("ログインし直すと知らせは消え、また切れたらもう一度言う", async () => {
         const rerender = await typeNewAlbumName();
-
-        authState.current = { ...authState.current, isAuthenticated: false };
-        rerender(<AlbumsPage />);
-        await waitFor(() => expect(toasts().filter((t) => t.includes("保存できません"))).toHaveLength(1));
-
-        authState.current = { ...authState.current, isAuthenticated: true };
-        rerender(<AlbumsPage />);
-        authState.current = { ...authState.current, isAuthenticated: false };
-        rerender(<AlbumsPage />);
-
-        await waitFor(() => expect(
-            toasts().filter((t) => t.includes("保存できません")),
-            "二度目が無言になっている",
-        ).toHaveLength(2));
+        const set = (isAuthenticated: boolean) => { authState.current = { ...authState.current, isAuthenticated }; rerender(<AlbumsPage />); };
+        set(false);
+        await waitFor(() => expect(said()).toContain("保存できません"));
+        set(true);
+        await waitFor(() => expect(said()).toBe(""));
+        set(false);
+        await waitFor(() => expect(said(), "二度目が無言になっている").toContain("保存できません"));
     });
 });

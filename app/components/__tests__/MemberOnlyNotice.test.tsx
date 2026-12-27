@@ -52,12 +52,20 @@ describe("投稿の権限が無い人への案内", () => {
         expect(screen.getByText(/ログインし直しても直りません/)).toBeInTheDocument();
     });
 
+    // 題は、どの画面で止まったかに合わせる
+    it("編集とアルバムでは、題がその場面の言葉になる", () => {
+        const { rerender } = render(<MemberOnlyNotice kind="edit" />);
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/編集できる状態に/);
+        rerender(<MemberOnlyNotice kind="album" />);
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/アルバムを使える状態に/);
+    });
+
     // 英語の分岐は4つの文字列とも無検証だった
     it("英語でも、権限が無いことと直らないことを言う", () => {
         render(<MemberOnlyNotice locale="en" />);
         expect(screen.getByText(/can't post yet/)).toBeInTheDocument();
         expect(screen.getByText(/Signing in again won't fix it/)).toBeInTheDocument();
-        expect(screen.getByText(/the site owner has to set it up/)).toBeInTheDocument();
+        expect(screen.getByText(/the site owner has to set it up/i)).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Back to home" })).toBeInTheDocument();
     });
 });

@@ -199,6 +199,7 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/user/light/page.tsx", "logo.x1", "Apple Weather の商標。Apple の配る画像をそのまま使う決まり（自分の配信ではない）"],
     ["app/user/light/page.tsx", "`${logo.x1} 1x, ${logo.x2} 2x, ${logo.x3} 3x`", "同上（1x・2x・3x）"],
     ["app/user/upload/page.tsx", "it.preview", "サムネ帯の blob: URL（まだ上げていない・端末の中だけ）"],
+    ["app/feedback/page.tsx", "preview", "意見に添える写真の blob: URL（まだ上げていない・端末の中だけ）"],
     // 切り抜きプレビューは `app/components/CropFramePicker.tsx` へ切り出した
     // （アップロードと編集で共用）。**呼ぶ側で使い分ける**——
     // アップロードは端末の blob: URL をそのまま、編集は保存済みの URL を
