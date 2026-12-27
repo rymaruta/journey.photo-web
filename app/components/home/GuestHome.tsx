@@ -180,7 +180,7 @@ export default function GuestHome({ locale, heading, hero = null, heroSetting, s
                 {rest.length > 0 && (
                     <section aria-labelledby="home-more-photos" className="home-reveal" data-testid="home-more-photos">
                         <SectionHead id="home-more-photos" eyebrow={en ? "Everyone's photos" : "みんなの写真"} title={en ? "More new photos" : "ほかの新しい写真"} className="mb-4" testId="home-more-head" />
-                        <HomePhotoGrid photos={rest} locale={locale} moreLabel={en ? "Show more new photos" : "新しい写真をもっと見る"} />
+                        <HomePhotoGrid gridId="new" photos={rest} locale={locale} moreLabel={en ? "Show more new photos" : "新しい写真をもっと見る"} />
                     </section>
                 )}
 

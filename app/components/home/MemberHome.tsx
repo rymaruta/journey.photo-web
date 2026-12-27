@@ -119,7 +119,7 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
             {recommended.length > GUEST_FIRST_RING && (
                 <section aria-labelledby="home-rest-photos" data-testid="home-rest-photos">
                     <SectionHead id="home-rest-photos" eyebrow={en ? "Everyone's photos" : "みんなの写真"} title={en ? "More photos" : "ほかの写真"} className="mb-4" />
-                    <HomePhotoGrid photos={recommended.slice(GUEST_FIRST_RING)} locale={locale} layout="column" moreLabel={en ? "Show more photos" : "写真をもっと見る"} />
+                    <HomePhotoGrid gridId="recommended" photos={recommended.slice(GUEST_FIRST_RING)} locale={locale} layout="column" moreLabel={en ? "Show more photos" : "写真をもっと見る"} />
                 </section>
             )}
             <HomeMoreRows map={map} signedIn photos={allPhotos} firstSeats={firstSeats} locale={locale} layout="column" />

@@ -39,7 +39,7 @@ export default function FeaturedSections({ photos, categoryNames, locale }: Prop
                     {/* **そのカテゴリの全部へ行ける。** 選んだ写真は数枚なので、もっと見たい人の行き先が無いと行き止まりになる */}
                     <SectionHead id={`featured-${g.slug}`} eyebrow={isJa ? "運営が選んだ写真" : "Picked by our team"} title={g.label}
                                  href={collectionPath("category", g.slug)} moreLabel={isJa ? "すべて見る" : "See all"} />
-                    <HomePhotoGrid photos={g.photos} locale={locale} layout="column" moreLabel={isJa ? "写真をもっと見る" : "Show more photos"} />
+                    <HomePhotoGrid gridId={`featured-${g.slug}`} photos={g.photos} locale={locale} layout="column" moreLabel={isJa ? "写真をもっと見る" : "Show more photos"} />
                 </section>
             ))}
         </>
