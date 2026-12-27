@@ -18,11 +18,18 @@ import { PhotoCredits, RailHead } from "../SpotsEntry";
 /** 棚に並べる数（それより多ければ「すべて」から一覧へ） */
 const SHELF_MAX = 10;
 
-type ShelfCard = {
+export type SavedPlaceCard = {
     key: string;
+    kind: "spot" | "location";
     href: string | null;
     name: string;
     note: string;
+    /** 観光スポットの地域の全部（「香川県 観音寺市」）。棚は県だけの `note` を使う */
+    region: string;
+    /** 撮影地の写真の枚数（集約の頁と同じ数え方）。まだ分からなければ無い */
+    count?: number;
+    /** 索引は読めたのに、その中に無い観光スポット（頁が無くなった） */
+    missing: boolean;
     photo: Photo | null;
     src: string | null;
     credit: NonNullable<SpotSearchRow["image"]>["credit"] | null;
@@ -33,10 +40,11 @@ type ShelfCard = {
  *
  * - 撮影地（`/location/<撮影地>`）… 名前は集約の頁と同じ関数（`collectEntries`）から、絵はその撮影地の
  *   いいねの多い公開の写真（写真の頁へは行かない。押すと撮影地の頁）
+ * - 並べる数は `max` まで（棚は 10、行きたい場所の頁は全部）
  * - 観光スポット（`SPOT-<スラッグ>`）… 名前と絵はスポットの検索の索引（`loadSpotSearchIndex`・代表写真と出典）から。
- *   **索引は観光スポットが1件でもあるときだけ読む**（`SavedSpotsClient` の埋め込みと同じ）
+ *   **索引は観光スポットが1件でもあるときだけ読む**
  */
-export function useSavedSpotCards(slugs: readonly string[], photos: readonly Photo[], locale: "ja" | "en" = "ja"): ShelfCard[] {
+export function useSavedSpotCards(slugs: readonly string[], photos: readonly Photo[], locale: "ja" | "en" = "ja", max: number = SHELF_MAX): SavedPlaceCard[] {
     const needsIndex = slugs.some((k) => parseSavedKey(k).kind === "spot");
     const [rows, setRows] = React.useState<Map<string, SpotSearchRow> | null>(null);
     React.useEffect(() => {
@@ -50,13 +58,15 @@ export function useSavedSpotCards(slugs: readonly string[], photos: readonly Pho
 
     return React.useMemo(() => {
         const entries = new Map(collectEntries([...photos], "location").map((e) => [e.slug, e]));
-        return dedupeSavedKeys(slugs).slice(0, SHELF_MAX).map((key): ShelfCard => {
+        return dedupeSavedKeys(slugs).slice(0, max).map((key): SavedPlaceCard => {
             const parsed = parseSavedKey(key);
             if (parsed.kind === "spot") {
                 const row = rows?.get(parsed.slug);
                 return {
-                    key, href: row ? `${ROUTES.SPOTS}/${parsed.slug}` : null,
-                    name: row?.n ?? decodeSavedSlug(parsed.slug), note: row?.g?.split(/\s+/)[0] ?? "",
+                    key, kind: "spot", href: row ? `${ROUTES.SPOTS}/${parsed.slug}` : null,
+                    // スラッグの無い壊れた鍵（`SPOT-`）は鍵そのもの。名前が空だと、本人が外す手段を失う
+                    name: row?.n ?? (decodeSavedSlug(parsed.slug) || key), note: row?.g?.split(/\s+/)[0] ?? "",
+                    region: row?.g ?? "", missing: !!rows && !row,
                     photo: null, src: row?.image?.src ?? null, credit: row?.image?.credit ?? null,
                 };
             }
@@ -65,18 +75,18 @@ export function useSavedSpotCards(slugs: readonly string[], photos: readonly Pho
                 ? [...photosInCollection([...photos], "location", parsed.slug)].sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0))[0] ?? null
                 : null;
             return {
-                key, href: collectionPath("location", parsed.slug),
+                key, kind: "location", region: "", missing: false, count: entry?.count, href: collectionPath("location", parsed.slug),
                 name: entry?.label ?? decodeSavedSlug(parsed.slug), note: entry ? (locale === "en" ? `${entry.count} ${entry.count === 1 ? "photo" : "photos"}` : `${entry.count}枚`) : "",
                 photo: cover, src: null, credit: null,
             };
         });
-    }, [slugs, photos, rows, locale]);
+    }, [slugs, photos, rows, locale, max]);
 }
 
 /** 読めない写真があっても、札の並びは変えない（地の色のまま） */
 const keep = () => {};
 
-function CardImage({ card, sizes, cell }: { card: ShelfCard; sizes: string; cell: number }) {
+function CardImage({ card, sizes, cell }: { card: SavedPlaceCard; sizes: string; cell: number }) {
     if (card.photo) return <Thumb photo={card.photo} alt="" sizes={sizes} cellAspect={cell} />;
     if (card.src) return <SpotPhoto src={card.src} sizes={sizes} cell={cell} onFail={keep} />;
     return null;
@@ -91,7 +101,7 @@ function CardImage({ card, sizes, cell }: { card: ShelfCard; sizes: string; cell
  * PC の右の柱では行（写真 56・名前・県・›）を3件（`layout="rail"`）
  */
 export default function SavedSpotsShelf({ cards, locale, layout = "row" }: {
-    cards: readonly ShelfCard[];
+    cards: readonly SavedPlaceCard[];
     locale: "ja" | "en";
     layout?: "row" | "rail";
 }) {
@@ -148,7 +158,7 @@ export default function SavedSpotsShelf({ cards, locale, layout = "row" }: {
     );
 }
 
-function RowLink({ card }: { card: ShelfCard }) {
+function RowLink({ card }: { card: SavedPlaceCard }) {
     const body = (
         <>
             <span className="relative flex-shrink-0 overflow-hidden rounded-lg bg-surface-2" style={{ width: 56, height: 56 }}>

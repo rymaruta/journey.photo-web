@@ -251,6 +251,23 @@ function Bones({ kind }: { kind: LoadingKind }) {
             return <RowBones picture="person" />;
         case "places":
             return <RowBones picture="place" />;
+        case "wants":
+            // 行きたい場所: 「地図で見る」と「旅行プランを作る」の場所（スマホ）→ 72 の行に写真 56 と「外す」。PC は写真の札4列
+            return (
+                <>
+                    <div className={`${BONE} h-[50px] rounded-full lg:hidden`} />
+                    <div className="mt-2 mb-3 h-[44px] flex items-center justify-center lg:hidden"><Bar w="116px" h={12} /></div>
+                    <div className="border-t border-line lg:border-t-0 lg:grid lg:grid-cols-4 lg:gap-x-6 lg:gap-y-8">
+                        {[0, 1, 2, 3].map((i) => (
+                            <div key={i} className="flex items-center gap-3 min-h-[72px] py-2 border-b border-line lg:border-b-0 lg:flex-wrap lg:gap-y-3.5 lg:py-0">
+                                <div className={`${BONE} flex-none w-[56px] h-[56px] rounded-[10px] lg:w-full lg:h-auto lg:aspect-[3/2] lg:rounded-xl`} />
+                                <Lines a="58%" b="36%" className="flex-1" />
+                                <div className={`${BONE} flex-none w-[56px] h-[36px] rounded-full`} />
+                            </div>
+                        ))}
+                    </div>
+                </>
+            );
         case "photo":
             // 写真1枚の頁: 写真（スマホは端から端）→ 題 → 撮影地 → 説明 → 人の行 → いいね → 3つの小ボタン。PC は右の列に文
             return (
@@ -289,9 +306,9 @@ function Bones({ kind }: { kind: LoadingKind }) {
  * 骨組みの形。**これから出る中身と同じ形を選ぶ**（読み終わったときに中身がずれない）。
  *   grid 3列の正方形（人の頁の投稿）／ photos 大きい1枚と2列（保存した写真、いいねした写真）
  *   people 丸い絵と2行 ／ places 56 の角丸の絵と2行 ／ rows 絵の無い行（設定など）
- *   photo 写真1枚の頁。フォロー中の流れは `home/FeedSkeleton`
+ *   photo 写真1枚の頁 ／ wants 行きたい場所の頁。フォロー中の流れは `home/FeedSkeleton`
  */
-export type LoadingKind = "grid" | "photos" | "people" | "places" | "rows" | "photo";
+export type LoadingKind = "grid" | "photos" | "people" | "places" | "rows" | "photo" | "wants";
 
 /**
  * 読み込み中。読み上げは「読み込み中」1つ（骨組みの一つずつを読ませない）。

@@ -195,10 +195,16 @@ export function spotPins(): SpotPin[] {
     return out;
 }
 
-/** 公開してよいスポットを、スラッグで引ける形にして全部返す */
-export function spotLinksBySlug(): Record<string, SpotLink> {
-    const out: Record<string, SpotLink> = {};
-    for (const spot of visibleSpots(SPOTS)) out[spot.slug] = toSpotLink(spot);
+/**
+ * 公開してよいスポットの**名前と地域だけ**を、スラッグで引ける形にして全部返す（行きたい場所の頁）。
+ * props は HTML に埋め込まれるので、画面が読まない項目（概要・座標）は入れない（`SpotRef` の注記）
+ */
+export function spotNamesBySlug(): Record<string, Pick<SpotLink, "name" | "region">> {
+    const out: Record<string, Pick<SpotLink, "name" | "region">> = {};
+    for (const spot of visibleSpots(SPOTS)) {
+        const { name, region } = toSpotLink(spot);
+        out[spot.slug] = { name, region };
+    }
     return out;
 }
 
