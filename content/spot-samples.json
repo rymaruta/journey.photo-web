@@ -5487,6 +5487,25 @@
       }
     ]
   },
+  "sp_02d5f9cd5512": {
+    "slug": "kusaoka-daimyojin-zakura",
+    "name": "草岡の大明神ザクラ",
+    "samples": [
+      {
+        "file": "File:Kusaoka Daimyoujin Zakura.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kusaoka_Daimyoujin_Zakura.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Kusaoka_Daimyoujin_Zakura.jpg/1280px-Kusaoka_Daimyoujin_Zakura.jpg",
+        "author": "Hotaru2025",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-04-21",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_02d61a43a7b3": {
     "slug": "momosuke-bashi",
     "name": "桃介橋",
@@ -19925,16 +19944,17 @@
     "name": "筒賀の大銀杏",
     "samples": [
       {
-        "file": "File:筒賀の大銀杏 Big Ginkgo - panoramio.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E7%AD%92%E8%B3%80%E3%81%AE%E5%A4%A7%E9%8A%80%E6%9D%8F_Big_Ginkgo_-_panoramio.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d8/%E7%AD%92%E8%B3%80%E3%81%AE%E5%A4%A7%E9%8A%80%E6%9D%8F_Big_Ginkgo_-_panoramio.jpg",
-        "width": 1280,
-        "height": 1923,
-        "author": "OS6",
-        "license": "CC BY-SA 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-        "dateTimeOriginal": "2009年5月26日",
-        "pickedBy": "auto"
+        "file": "File:筒賀の大イチョウ（広島県指定天然記念物） - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E7%AD%92%E8%B3%80%E3%81%AE%E5%A4%A7%E3%82%A4%E3%83%81%E3%83%A7%E3%82%A6%EF%BC%88%E5%BA%83%E5%B3%B6%E7%9C%8C%E6%8C%87%E5%AE%9A%E5%A4%A9%E7%84%B6%E8%A8%98%E5%BF%B5%E7%89%A9%EF%BC%89_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/%E7%AD%92%E8%B3%80%E3%81%AE%E5%A4%A7%E3%82%A4%E3%83%81%E3%83%A7%E3%82%A6%EF%BC%88%E5%BA%83%E5%B3%B6%E7%9C%8C%E6%8C%87%E5%AE%9A%E5%A4%A9%E7%84%B6%E8%A8%98%E5%BF%B5%E7%89%A9%EF%BC%89_-_panoramio.jpg/960px-%E7%AD%92%E8%B3%80%E3%81%AE%E5%A4%A7%E3%82%A4%E3%83%81%E3%83%A7%E3%82%A6%EF%BC%88%E5%BA%83%E5%B3%B6%E7%9C%8C%E6%8C%87%E5%AE%9A%E5%A4%A9%E7%84%B6%E8%A8%98%E5%BF%B5%E7%89%A9%EF%BC%89_-_panoramio.jpg",
+        "author": "full moon69",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 5 April 2010",
+        "licenseCode": "cc-by-3.0",
+        "width": 960,
+        "height": 1280,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -25096,6 +25116,25 @@
       }
     ]
   },
+  "sp_0d7bb1e77262": {
+    "slug": "sakatani-sakamoto-tanada",
+    "name": "酒谷の坂元棚田及び農山村景観",
+    "samples": [
+      {
+        "file": "File:坂元棚田 - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E5%9D%82%E5%85%83%E6%A3%9A%E7%94%B0_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/%E5%9D%82%E5%85%83%E6%A3%9A%E7%94%B0_-_panoramio.jpg/1280px-%E5%9D%82%E5%85%83%E6%A3%9A%E7%94%B0_-_panoramio.jpg",
+        "author": "xpoxoqx",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 2 August 2009",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_0d7fc7575a46": {
     "slug": "arendal",
     "name": "アーレンダール",
@@ -27674,6 +27713,25 @@
         "width": 1280,
         "height": 720,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_0f521d1e5065": {
+    "slug": "matsumotozuka-kofun",
+    "name": "松本塚古墳",
+    "samples": [
+      {
+        "file": "File:Matsumotozuka Kofun.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Matsumotozuka_Kofun.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Matsumotozuka_Kofun.jpg/960px-Matsumotozuka_Kofun.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-11-29",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 960,
+        "height": 611,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -31326,7 +31384,7 @@
         "license": "Public domain",
         "dateTimeOriginal": "2010-04-14",
         "licenseCode": "PD-self",
-        "pickedBy": "auto"
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -31404,6 +31462,38 @@
         "license": "CC BY 3.0",
         "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
         "dateTimeOriginal": "2007年3月28日",
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_113ad90b089a": {
+    "slug": "eta-funayama-kofun",
+    "name": "江田船山古墳",
+    "samples": [
+      {
+        "file": "File:Eta Funayama Kofun, funkyu-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Eta_Funayama_Kofun,_funkyu-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Eta_Funayama_Kofun%2C_funkyu-1.jpg/1280px-Eta_Funayama_Kofun%2C_funkyu-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-07 15:38:22",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Eta Funayama Kofun, funcho.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Eta_Funayama_Kofun,_funcho.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Eta_Funayama_Kofun%2C_funcho.jpg/1280px-Eta_Funayama_Kofun%2C_funcho.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-07 15:41:41",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 849,
         "pickedBy": "auto"
       }
     ]
@@ -32024,6 +32114,38 @@
         "width": 1280,
         "height": 375,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_1180e4c633aa": {
+    "slug": "verny-koen",
+    "name": "ヴェルニー公園",
+    "samples": [
+      {
+        "file": "File:Verny Park 01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Verny_Park_01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Verny_Park_01.jpg/960px-Verny_Park_01.jpg",
+        "author": "原田 昌紀",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2008-06-08 17:08",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 960,
+        "height": 1280,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:ヴェルニ―公園（横須賀市） - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E3%83%B4%E3%82%A7%E3%83%AB%E3%83%8B%E2%80%95%E5%85%AC%E5%9C%92%EF%BC%88%E6%A8%AA%E9%A0%88%E8%B3%80%E5%B8%82%EF%BC%89_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/%E3%83%B4%E3%82%A7%E3%83%AB%E3%83%8B%E2%80%95%E5%85%AC%E5%9C%92%EF%BC%88%E6%A8%AA%E9%A0%88%E8%B3%80%E5%B8%82%EF%BC%89_-_panoramio.jpg/1280px-%E3%83%B4%E3%82%A7%E3%83%AB%E3%83%8B%E2%80%95%E5%85%AC%E5%9C%92%EF%BC%88%E6%A8%AA%E9%A0%88%E8%B3%80%E5%B8%82%EF%BC%89_-_panoramio.jpg",
+        "author": "☆ブロッコリーマン☆",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 10 June 2010",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -34265,31 +34387,32 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2012-08-12 11:08:12",
         "licenseCode": "cc-by-sa-3.0",
-        "pickedBy": "auto"
+        "pickedBy": "visual-review"
       },
       {
-        "file": "File:China, Shenyang- tanbo art 2012 1.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:China,_Shenyang-_tanbo_art_2012_1.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/China%2C_Shenyang-_tanbo_art_2012_1.jpg/960px-China%2C_Shenyang-_tanbo_art_2012_1.jpg",
-        "width": 960,
-        "height": 784,
-        "author": "USGS Landsat",
-        "license": "Public domain",
-        "dateTimeOriginal": "2012",
-        "licenseCode": "PD-USGov-NASA",
-        "pickedBy": "auto"
-      },
-      {
-        "file": "File:Tanbo art in Onogawa onsen 2021.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tanbo_art_in_Onogawa_onsen_2021.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Tanbo_art_in_Onogawa_onsen_2021.jpg/1280px-Tanbo_art_in_Onogawa_onsen_2021.jpg",
+        "file": "File:Inakadate.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Inakadate.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Inakadate.jpg/1280px-Inakadate.jpg",
+        "author": "Bouldernavigator",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2010-09-10",
+        "licenseCode": "cc-by-sa-3.0",
         "width": 1280,
         "height": 1707,
-        "author": "妖精書士",
-        "license": "CC0",
-        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-        "dateTimeOriginal": "2021-07-28 16:17:43",
-        "licenseCode": "cc0",
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Tanbo art in Inakadate 2012 A.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tanbo_art_in_Inakadate_2012_A.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Tanbo_art_in_Inakadate_2012_A.jpg/1280px-Tanbo_art_in_Inakadate_2012_A.jpg",
+        "author": "掬茶",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2012-08-12 11:07:57",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
         "pickedBy": "auto"
       }
     ]
@@ -48475,6 +48598,25 @@
       }
     ]
   },
+  "sp_1b0a6c19a7f2": {
+    "slug": "tsugawa-castle",
+    "name": "津川城",
+    "samples": [
+      {
+        "file": "File:麒麟山 遠望.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E9%BA%92%E9%BA%9F%E5%B1%B1_%E9%81%A0%E6%9C%9B.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/%E9%BA%92%E9%BA%9F%E5%B1%B1_%E9%81%A0%E6%9C%9B.jpg/1280px-%E9%BA%92%E9%BA%9F%E5%B1%B1_%E9%81%A0%E6%9C%9B.jpg",
+        "author": "Takanamitaichi",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2020-07-25",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_1b0eaeeb4b32": {
     "slug": "puerta-del-sol",
     "name": "プエルタ・デル・ソル",
@@ -51817,6 +51959,25 @@
         "width": 1280,
         "height": 956,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_1d0eab585692": {
+    "slug": "togatta-kokeshi",
+    "name": "遠刈田温泉",
+    "samples": [
+      {
+        "file": "File:神の湯 - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E7%A5%9E%E3%81%AE%E6%B9%AF_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/%E7%A5%9E%E3%81%AE%E6%B9%AF_-_panoramio.jpg/500px-%E7%A5%9E%E3%81%AE%E6%B9%AF_-_panoramio.jpg",
+        "author": "Piccolo",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 12 July 2009",
+        "licenseCode": "cc-by-3.0",
+        "width": 500,
+        "height": 750,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -57546,6 +57707,25 @@
         "width": 1280,
         "height": 783,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_20235258cae7": {
+    "slug": "odara-kofun",
+    "name": "小田良古墳",
+    "samples": [
+      {
+        "file": "File:Odara kofun 202512.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Odara_kofun_202512.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Odara_kofun_202512.jpg/1280px-Odara_kofun_202512.jpg",
+        "author": "運動会プロテインパワー",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2025-12",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -72176,6 +72356,51 @@
       }
     ]
   },
+  "sp_28b15a80c403": {
+    "slug": "omura-yokoanagun",
+    "name": "大村横穴群",
+    "samples": [
+      {
+        "file": "File:Omura Yokoana Group, higashi-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Omura_Yokoana_Group,_higashi-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Omura_Yokoana_Group%2C_higashi-1.jpg/1280px-Omura_Yokoana_Group%2C_higashi-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-15 11:46:20",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Omura Yokoana Group, nishi-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Omura_Yokoana_Group,_nishi-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Omura_Yokoana_Group%2C_nishi-1.jpg/1280px-Omura_Yokoana_Group%2C_nishi-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-15 11:51:06",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Omura Yokoana Group, higashi-2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Omura_Yokoana_Group,_higashi-2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Omura_Yokoana_Group%2C_higashi-2.jpg/1280px-Omura_Yokoana_Group%2C_higashi-2.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-15 12:01:42",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_28b27a777d39": {
     "slug": "terushima-u-seisokuchi",
     "name": "照島ウ生息地",
@@ -73621,6 +73846,25 @@
       }
     ]
   },
+  "sp_297d82b0b7c1": {
+    "slug": "tateyama-castle-ruins-yonezawa",
+    "name": "舘山城跡",
+    "samples": [
+      {
+        "file": "File:Yonezawa-Tateyama castle ruins.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yonezawa-Tateyama_castle_ruins.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Yonezawa-Tateyama_castle_ruins.jpg/1280px-Yonezawa-Tateyama_castle_ruins.jpg",
+        "author": "Nagamati",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-10-04 12:06:56",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_298794ba9acb": {
     "slug": "nawa-jinja",
     "name": "名和神社",
@@ -74730,6 +74974,25 @@
       }
     ]
   },
+  "sp_2a20da24e2f7": {
+    "slug": "ejima-onagawa",
+    "name": "女川 江島",
+    "samples": [
+      {
+        "file": "File:Eno-shima Kusushi shrine torii gate.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Eno-shima_Kusushi_shrine_torii_gate.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Eno-shima_Kusushi_shrine_torii_gate.jpg/1280px-Eno-shima_Kusushi_shrine_torii_gate.jpg",
+        "author": "ブルーノ・プラス",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "dateTimeOriginal": "2022-05",
+        "licenseCode": "cc-by-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_2a2236674cc3": {
     "slug": "geel",
     "name": "ヘール",
@@ -74919,6 +75182,51 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2010-08-01",
         "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_2a3d90c0e2f3": {
+    "slug": "fuji-5th-yoshida",
+    "name": "富士山五合目（富士スバルライン）",
+    "samples": [
+      {
+        "file": "File:Mt. Fuji 5th Station (3899838189).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Mt._Fuji_5th_Station_(3899838189).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Mt._Fuji_5th_Station_%283899838189%29.jpg/1280px-Mt._Fuji_5th_Station_%283899838189%29.jpg",
+        "author": "skyseeker",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "2009-09-06 12:19",
+        "licenseCode": "cc-by-2.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Fuji Subaru Line 5th Station, Mount Fuji (42361757730).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Fuji_Subaru_Line_5th_Station,_Mount_Fuji_(42361757730).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Fuji_Subaru_Line_5th_Station%2C_Mount_Fuji_%2842361757730%29.jpg/1280px-Fuji_Subaru_Line_5th_Station%2C_Mount_Fuji_%2842361757730%29.jpg",
+        "author": "Fabio Achilli from Milano, Italy",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "Taken on 30 July 2018, 04:42",
+        "licenseCode": "cc-by-2.0",
+        "width": 1280,
+        "height": 720,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Fuji Subaru Line 5th Station, Mount Fuji (42361741530).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Fuji_Subaru_Line_5th_Station,_Mount_Fuji_(42361741530).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Fuji_Subaru_Line_5th_Station%2C_Mount_Fuji_%2842361741530%29.jpg/1280px-Fuji_Subaru_Line_5th_Station%2C_Mount_Fuji_%2842361741530%29.jpg",
+        "author": "Fabio Achilli from Milano, Italy",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "Taken on 30 July 2018, 04:44",
+        "licenseCode": "cc-by-2.0",
+        "width": 1280,
+        "height": 720,
         "pickedBy": "auto"
       }
     ]
@@ -79724,6 +80032,51 @@
       }
     ]
   },
+  "sp_2ce35c90feec": {
+    "slug": "okadayama-kofun",
+    "name": "岡田山古墳",
+    "samples": [
+      {
+        "file": "File:岡田山古墳1号墳石室.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E5%B2%A1%E7%94%B0%E5%B1%B1%E5%8F%A4%E5%A2%B31%E5%8F%B7%E5%A2%B3%E7%9F%B3%E5%AE%A4.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/%E5%B2%A1%E7%94%B0%E5%B1%B1%E5%8F%A4%E5%A2%B31%E5%8F%B7%E5%A2%B3%E7%9F%B3%E5%AE%A4.JPG/1280px-%E5%B2%A1%E7%94%B0%E5%B1%B1%E5%8F%A4%E5%A2%B31%E5%8F%B7%E5%A2%B3%E7%9F%B3%E5%AE%A4.JPG",
+        "author": "小池 隆",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2012-05-02 11:10:23",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:岡田山古墳1号墳.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E5%B2%A1%E7%94%B0%E5%B1%B1%E5%8F%A4%E5%A2%B31%E5%8F%B7%E5%A2%B3.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/%E5%B2%A1%E7%94%B0%E5%B1%B1%E5%8F%A4%E5%A2%B31%E5%8F%B7%E5%A2%B3.JPG/1280px-%E5%B2%A1%E7%94%B0%E5%B1%B1%E5%8F%A4%E5%A2%B31%E5%8F%B7%E5%A2%B3.JPG",
+        "author": "小池 隆",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2012-05-02 11:06:46",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:岡田山古墳1号墳石室開口部.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E5%B2%A1%E7%94%B0%E5%B1%B1%E5%8F%A4%E5%A2%B31%E5%8F%B7%E5%A2%B3%E7%9F%B3%E5%AE%A4%E9%96%8B%E5%8F%A3%E9%83%A8.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/%E5%B2%A1%E7%94%B0%E5%B1%B1%E5%8F%A4%E5%A2%B31%E5%8F%B7%E5%A2%B3%E7%9F%B3%E5%AE%A4%E9%96%8B%E5%8F%A3%E9%83%A8.JPG/1280px-%E5%B2%A1%E7%94%B0%E5%B1%B1%E5%8F%A4%E5%A2%B31%E5%8F%B7%E5%A2%B3%E7%9F%B3%E5%AE%A4%E9%96%8B%E5%8F%A3%E9%83%A8.JPG",
+        "author": "小池 隆",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2012-05-02 11:07:51",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_2ce41bdfecff": {
     "slug": "heidelberg",
     "name": "ハイデルベルク",
@@ -81747,6 +82100,51 @@
       }
     ]
   },
+  "sp_2dcfee7cc262": {
+    "slug": "hane-nishi-keikaboku",
+    "name": "波根西の珪化木",
+    "samples": [
+      {
+        "file": "File:Rocks around petrified wood in Hanenishi B.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Rocks_around_petrified_wood_in_Hanenishi_B.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Rocks_around_petrified_wood_in_Hanenishi_B.jpg/1280px-Rocks_around_petrified_wood_in_Hanenishi_B.jpg",
+        "author": "さかおり",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2021-03-26 10:02:31",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Petrified wood in Hanenishi B.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Petrified_wood_in_Hanenishi_B.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Petrified_wood_in_Hanenishi_B.jpg/1280px-Petrified_wood_in_Hanenishi_B.jpg",
+        "author": "さかおり",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2021-03-26 10:08:24",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Petrified wood in Hanenishi A.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Petrified_wood_in_Hanenishi_A.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Petrified_wood_in_Hanenishi_A.jpg/1280px-Petrified_wood_in_Hanenishi_A.jpg",
+        "author": "さかおり",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2021-03-26 10:11:46",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_2dd0e54b59b3": {
     "slug": "izuta-jinja-nankoku",
     "name": "伊都多神社",
@@ -82270,6 +82668,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
         "dateTimeOriginal": "2024-08-06 16:01:31",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_2e281ac8ce7d": {
+    "slug": "myokokuji-teien-hyuga",
+    "name": "妙国寺庭園",
+    "samples": [
+      {
+        "file": "File:Myokokuji-teien.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Myokokuji-teien.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Myokokuji-teien.jpg/500px-Myokokuji-teien.jpg",
+        "author": "更迭ジーグ at Japanese Wikipedia",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2003年頃",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 500,
+        "height": 375,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -88042,6 +88459,25 @@
       }
     ]
   },
+  "sp_3105e3d7436f": {
+    "slug": "tanaka-castle-ruins",
+    "name": "田中城跡",
+    "samples": [
+      {
+        "file": "File:Tanaka Castle in Kumamoto 01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tanaka_Castle_in_Kumamoto_01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Tanaka_Castle_in_Kumamoto_01.jpg/960px-Tanaka_Castle_in_Kumamoto_01.jpg",
+        "author": "Taken by YAPON ( ja:利用者:YAPON )",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2008-08-14",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 960,
+        "height": 720,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_310ae1c9d92e": {
     "slug": "si-satchanalai-historical-park",
     "name": "シーサッチャナーライ歴史公園",
@@ -89838,7 +90274,7 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2022-12",
         "licenseCode": "cc-by-sa-4.0",
-        "pickedBy": "auto"
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -93451,6 +93887,38 @@
       }
     ]
   },
+  "sp_33fcf6fbb81a": {
+    "slug": "tangean-kofun",
+    "name": "丹花庵古墳",
+    "samples": [
+      {
+        "file": "File:Tangean Kofun, sekkan.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tangean_Kofun,_sekkan.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Tangean_Kofun%2C_sekkan.jpg/1280px-Tangean_Kofun%2C_sekkan.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-03-29 08:22:53",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Tangean Kofun, funkyu.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tangean_Kofun,_funkyu.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Tangean_Kofun%2C_funkyu.jpg/1280px-Tangean_Kofun%2C_funkyu.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-03-29 08:33:20",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_33fdb9cb24d5": {
     "slug": "tartu-old-observatory",
     "name": "タルトゥ天文台",
@@ -94554,6 +95022,25 @@
         "width": 1280,
         "height": 960,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_34a920ef639f": {
+    "slug": "masuda-shi-jokan-ato",
+    "name": "益田氏城館跡",
+    "samples": [
+      {
+        "file": "File:Nanao Castle 01 Moat.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nanao_Castle_01_Moat.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Nanao_Castle_01_Moat.JPG/1280px-Nanao_Castle_01_Moat.JPG",
+        "author": "TT mk2",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2014-10-24 14:32:17",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -97423,6 +97910,25 @@
       }
     ]
   },
+  "sp_3641fb04b2c5": {
+    "slug": "boroishiyama",
+    "name": "双石山",
+    "samples": [
+      {
+        "file": "File:Boroishiyama from Kiyotake.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Boroishiyama_from_Kiyotake.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Boroishiyama_from_Kiyotake.JPG/1280px-Boroishiyama_from_Kiyotake.JPG",
+        "author": "Sanjo",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "26 March 2010",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 796,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_36420cbd763d": {
     "slug": "kuzuryu-ko",
     "name": "九頭竜湖 夢のかけはし",
@@ -98620,6 +99126,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2019-02",
         "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_3709eac1e595": {
+    "slug": "takanabe-daishi",
+    "name": "高鍋大師",
+    "samples": [
+      {
+        "file": "File:高鍋大師 十一面観音 2019-05-15.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E9%AB%98%E9%8D%8B%E5%A4%A7%E5%B8%AB_%E5%8D%81%E4%B8%80%E9%9D%A2%E8%A6%B3%E9%9F%B3_2019-05-15.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/%E9%AB%98%E9%8D%8B%E5%A4%A7%E5%B8%AB_%E5%8D%81%E4%B8%80%E9%9D%A2%E8%A6%B3%E9%9F%B3_2019-05-15.jpg/1280px-%E9%AB%98%E9%8D%8B%E5%A4%A7%E5%B8%AB_%E5%8D%81%E4%B8%80%E9%9D%A2%E8%A6%B3%E9%9F%B3_2019-05-15.jpg",
+        "author": "原田純児",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2019-05-15 15:20:15",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "visual-review"
       }
     ]
@@ -101885,7 +102410,7 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2018-09-08 11:36:32",
         "licenseCode": "cc-by-sa-4.0",
-        "pickedBy": "auto"
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -103173,6 +103698,25 @@
         "dateTimeOriginal": "15 March 2018",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_3971c61b46be": {
+    "slug": "kenmin-kaihin-park",
+    "name": "健民海浜公園",
+    "samples": [
+      {
+        "file": "File:Kenminkaihin Park pond.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kenminkaihin_Park_pond.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Kenminkaihin_Park_pond.jpg/1280px-Kenminkaihin_Park_pond.jpg",
+        "author": "Saigawasakurabashi",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2012-03-25",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -106320,6 +106864,38 @@
       }
     ]
   },
+  "sp_3afe54f86bab": {
+    "slug": "takase-komegura-ato",
+    "name": "熊本藩高瀬米蔵跡",
+    "samples": [
+      {
+        "file": "File:Takase Urakawa Riverside Green Space 01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Takase_Urakawa_Riverside_Green_Space_01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Takase_Urakawa_Riverside_Green_Space_01.jpg/1280px-Takase_Urakawa_Riverside_Green_Space_01.jpg",
+        "author": "水だらけのプール",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "30 May 2026",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 718,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Takase Urakawa Riverside Green Space 02.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Takase_Urakawa_Riverside_Green_Space_02.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Takase_Urakawa_Riverside_Green_Space_02.jpg/1280px-Takase_Urakawa_Riverside_Green_Space_02.jpg",
+        "author": "水だらけのプール",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "30 May 2026",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 718,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_3b05ef0c869d": {
     "slug": "hundertwasserhaus",
     "name": "フンデルトヴァッサー・ハウス",
@@ -108393,6 +108969,25 @@
         "dateTimeOriginal": "Taken on 31 October 2019, 12:19",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_3c1e5bbae9bc": {
+    "slug": "sadowara-jo-ato",
+    "name": "佐土原城跡",
+    "samples": [
+      {
+        "file": "File:Sadowara Castle 2010.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Sadowara_Castle_2010.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Sadowara_Castle_2010.JPG/1280px-Sadowara_Castle_2010.JPG",
+        "author": "Sanjo",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2010-08-01",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -111853,6 +112448,25 @@
         "dateTimeOriginal": "Taken on 28 May 2018 10:10:46",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_3dc1564bfe33": {
+    "slug": "honjo-kofungun",
+    "name": "本庄古墳群",
+    "samples": [
+      {
+        "file": "File:Honjo Kofun No28.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Honjo_Kofun_No28.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Honjo_Kofun_No28.jpg/500px-Honjo_Kofun_No28.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-08-31",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 500,
+        "height": 333,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -115543,7 +116157,7 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2022-05-02 15:24:44",
         "licenseCode": "cc-by-sa-4.0",
-        "pickedBy": "auto"
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -118027,6 +118641,64 @@
         "licenseCode": "cc-by-sa-3.0",
         "width": 1280,
         "height": 960,
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_412085241032": {
+    "slug": "kamienya-tsukiyama-kofun",
+    "name": "上塩冶築山古墳",
+    "samples": [
+      {
+        "file": "File:Kamienya Tsukiyama Kofun, sendou-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kamienya_Tsukiyama_Kofun,_sendou-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Kamienya_Tsukiyama_Kofun%2C_sendou-1.jpg/1280px-Kamienya_Tsukiyama_Kofun%2C_sendou-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2022-04-07 14:11:00",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 823,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Kamienya Tsukiyama Kofun, entrance.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kamienya_Tsukiyama_Kofun,_entrance.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Kamienya_Tsukiyama_Kofun%2C_entrance.jpg/1280px-Kamienya_Tsukiyama_Kofun%2C_entrance.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2022-04-07 14:10:26",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Kamienya Tsukiyama Kofun, funkyu.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kamienya_Tsukiyama_Kofun,_funkyu.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Kamienya_Tsukiyama_Kofun%2C_funkyu.jpg/1280px-Kamienya_Tsukiyama_Kofun%2C_funkyu.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2022-04-07 14:09:43",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Kamienya Tsukiyama Kofun, genshitsu-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kamienya_Tsukiyama_Kofun,_genshitsu-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Kamienya_Tsukiyama_Kofun%2C_genshitsu-1.jpg/1280px-Kamienya_Tsukiyama_Kofun%2C_genshitsu-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2022-04-07 14:11:27",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "auto"
       }
     ]
@@ -121981,6 +122653,51 @@
         "dateTimeOriginal": "2015-08-08",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_433a0e292afc": {
+    "slug": "chibatake-kofun",
+    "name": "千畑古墳",
+    "samples": [
+      {
+        "file": "File:Chibatake Kofun, genshitsu-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Chibatake_Kofun,_genshitsu-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Chibatake_Kofun%2C_genshitsu-1.jpg/1280px-Chibatake_Kofun%2C_genshitsu-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-06 14:00:34",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Chibatake Kofun, entrance.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Chibatake_Kofun,_entrance.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Chibatake_Kofun%2C_entrance.jpg/1280px-Chibatake_Kofun%2C_entrance.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-06 13:59:12",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Chibatake Kofun, sendou-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Chibatake_Kofun,_sendou-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Chibatake_Kofun%2C_sendou-1.jpg/1280px-Chibatake_Kofun%2C_sendou-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-06 14:00:13",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -128727,6 +129444,51 @@
       }
     ]
   },
+  "sp_478b1c6e0a53": {
+    "slug": "bise-fukugi-namiki",
+    "name": "備瀬のフクギ並木",
+    "samples": [
+      {
+        "file": "File:掃き清められた朝の道.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%8E%83%E3%81%8D%E6%B8%85%E3%82%81%E3%82%89%E3%82%8C%E3%81%9F%E6%9C%9D%E3%81%AE%E9%81%93.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/%E6%8E%83%E3%81%8D%E6%B8%85%E3%82%81%E3%82%89%E3%82%8C%E3%81%9F%E6%9C%9D%E3%81%AE%E9%81%93.jpg/1280px-%E6%8E%83%E3%81%8D%E6%B8%85%E3%82%81%E3%82%89%E3%82%8C%E3%81%9F%E6%9C%9D%E3%81%AE%E9%81%93.jpg",
+        "author": "cyawan",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "2013-01-17 08:27:14",
+        "licenseCode": "cc-by-2.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Fukugi Path Motobu.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Fukugi_Path_Motobu.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Fukugi_Path_Motobu.jpg/1280px-Fukugi_Path_Motobu.jpg",
+        "author": "cyawan",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "2013-01-17 08:42:03",
+        "licenseCode": "cc-by-2.0",
+        "width": 1280,
+        "height": 1701,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:フクギ並木 20160121 - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E3%83%95%E3%82%AF%E3%82%AE%E4%B8%A6%E6%9C%A8_20160121_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/%E3%83%95%E3%82%AF%E3%82%AE%E4%B8%A6%E6%9C%A8_20160121_-_panoramio.jpg/1280px-%E3%83%95%E3%82%AF%E3%82%AE%E4%B8%A6%E6%9C%A8_20160121_-_panoramio.jpg",
+        "author": "690 Noda",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 21 January 2016",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_478d03f064c6": {
     "slug": "jindo-island",
     "name": "珍島",
@@ -129989,6 +130751,38 @@
       }
     ]
   },
+  "sp_4848497fee5c": {
+    "slug": "sakurai-shi-teien",
+    "name": "櫻井氏庭園",
+    "samples": [
+      {
+        "file": "File:Kabeya Shuseikan Sakurai garden.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kabeya_Shuseikan_Sakurai_garden.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Kabeya_Shuseikan_Sakurai_garden.jpg/1280px-Kabeya_Shuseikan_Sakurai_garden.jpg",
+        "author": "Vetalapancavimsatika",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2023-12-06 14:07:36",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Kabeya Shuseikan Sakurai.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kabeya_Shuseikan_Sakurai.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Kabeya_Shuseikan_Sakurai.jpg/1280px-Kabeya_Shuseikan_Sakurai.jpg",
+        "author": "Vetalapancavimsatika",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2023-12-06 14:10:41",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_4854f69c849c": {
     "slug": "aimoto-bashi",
     "name": "愛本橋",
@@ -130944,6 +131738,38 @@
         "dateTimeOriginal": "Taken on 23 February 2014",
         "licenseCode": "cc-by-3.0",
         "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_48dd075cac12": {
+    "slug": "niigata-senbei-oukoku",
+    "name": "新潟せんべい王国",
+    "samples": [
+      {
+        "file": "File:NiigataSenbeiOukoku.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:NiigataSenbeiOukoku.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/NiigataSenbeiOukoku.jpg/1280px-NiigataSenbeiOukoku.jpg",
+        "author": "s.abe",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2008-10-11",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:ばかうけ稲荷 - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E3%81%B0%E3%81%8B%E3%81%86%E3%81%91%E7%A8%B2%E8%8D%B7_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/%E3%81%B0%E3%81%8B%E3%81%86%E3%81%91%E7%A8%B2%E8%8D%B7_-_panoramio.jpg/1280px-%E3%81%B0%E3%81%8B%E3%81%86%E3%81%91%E7%A8%B2%E8%8D%B7_-_panoramio.jpg",
+        "author": "まつもと あんぱく(ampaku_mat…",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 8 August 2009",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -135472,6 +136298,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2018-05-15 13:22:12",
         "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_4b3c2810458d": {
+    "slug": "nankan-ochaya-haragiri",
+    "name": "豊前街道 南関御茶屋跡 腹切坂",
+    "samples": [
+      {
+        "file": "File:Former Nankan Ochaya01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Former_Nankan_Ochaya01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Former_Nankan_Ochaya01.jpg/1280px-Former_Nankan_Ochaya01.jpg",
+        "author": "Muyo",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-12-05",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 720,
         "pickedBy": "visual-review"
       }
     ]
@@ -141427,19 +142272,7 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2016-11-13",
         "licenseCode": "cc-by-sa-3.0",
-        "pickedBy": "auto"
-      },
-      {
-        "file": "File:法師温泉長寿館外観Img920.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%B3%95%E5%B8%AB%E6%B8%A9%E6%B3%89%E9%95%B7%E5%AF%BF%E9%A4%A8%E5%A4%96%E8%A6%B3Img920.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/%E6%B3%95%E5%B8%AB%E6%B8%A9%E6%B3%89%E9%95%B7%E5%AF%BF%E9%A4%A8%E5%A4%96%E8%A6%B3Img920.jpg/1280px-%E6%B3%95%E5%B8%AB%E6%B8%A9%E6%B3%89%E9%95%B7%E5%AF%BF%E9%A4%A8%E5%A4%96%E8%A6%B3Img920.jpg",
-        "width": 1280,
-        "height": 769,
-        "author": "Akiyoshi's Room",
-        "license": "Public domain",
-        "dateTimeOriginal": "2002-01-01",
-        "licenseCode": "PD-self",
-        "pickedBy": "auto"
+        "pickedBy": "visual-review"
       },
       {
         "file": "File:雪の法師温泉長寿館 入口.jpg",
@@ -141463,18 +142296,6 @@
         "license": "Public domain",
         "dateTimeOriginal": "2022-12-28",
         "licenseCode": "mixed:PD-self,Cc-zero",
-        "pickedBy": "visual-review"
-      },
-      {
-        "file": "File:法師温泉混浴浴場Img913.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%B3%95%E5%B8%AB%E6%B8%A9%E6%B3%89%E6%B7%B7%E6%B5%B4%E6%B5%B4%E5%A0%B4Img913.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/%E6%B3%95%E5%B8%AB%E6%B8%A9%E6%B3%89%E6%B7%B7%E6%B5%B4%E6%B5%B4%E5%A0%B4Img913.jpg/1280px-%E6%B3%95%E5%B8%AB%E6%B8%A9%E6%B3%89%E6%B7%B7%E6%B5%B4%E6%B5%B4%E5%A0%B4Img913.jpg",
-        "width": 1280,
-        "height": 815,
-        "author": "Akiyoshi's Room",
-        "license": "Public domain",
-        "dateTimeOriginal": "Taken on 1 January 2002",
-        "licenseCode": "PD-self",
         "pickedBy": "auto"
       },
       {
@@ -145358,6 +146179,38 @@
         "dateTimeOriginal": "Taken on 27 August 2010",
         "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_5004ef92a0ae": {
+    "slug": "shimohara-hachiman-jinja",
+    "name": "下原八幡神社",
+    "samples": [
+      {
+        "file": "File:Shimohara Hachiman Shrine JR Takayama Line,Gifu,Gero City.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Shimohara_Hachiman_Shrine_JR_Takayama_Line,Gifu,Gero_City.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Shimohara_Hachiman_Shrine_JR_Takayama_Line%2CGifu%2CGero_City.JPG/1280px-Shimohara_Hachiman_Shrine_JR_Takayama_Line%2CGifu%2CGero_City.JPG",
+        "author": "T-mercury",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-03",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Shimohara hachiman shrine JR Takayama Line,Gero city,Gifu,Japan.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Shimohara_hachiman_shrine_JR_Takayama_Line,Gero_city,Gifu,Japan.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Shimohara_hachiman_shrine_JR_Takayama_Line%2CGero_city%2CGifu%2CJapan.JPG/1280px-Shimohara_hachiman_shrine_JR_Takayama_Line%2CGero_city%2CGifu%2CJapan.JPG",
+        "author": "T-mercury",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2014-09-14 14:16:21",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -150624,6 +151477,25 @@
       }
     ]
   },
+  "sp_52ef60c726c4": {
+    "slug": "hachiman-kamado-shrine",
+    "name": "八幡竈門神社",
+    "samples": [
+      {
+        "file": "File:Hachiman-Kamado-jinja 202609-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hachiman-Kamado-jinja_202609-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Hachiman-Kamado-jinja_202609-1.jpg/1280px-Hachiman-Kamado-jinja_202609-1.jpg",
+        "author": "運動会プロテインパワー",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2026-09",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_52ef96e3917e": {
     "slug": "tournai-cathedral",
     "name": "トゥルネー大聖堂（ノートルダム大聖堂）",
@@ -152641,6 +153513,70 @@
       }
     ]
   },
+  "sp_5482a08e9700": {
+    "slug": "matsugaoka-kaikonjo",
+    "name": "松ヶ岡開墾場",
+    "samples": [
+      {
+        "file": "File:Matsugaoka Kaikon Memorial Hall, Tsuruoka, Yamagata, Japan, July 2022.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Matsugaoka_Kaikon_Memorial_Hall,_Tsuruoka,_Yamagata,_Japan,_July_2022.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Matsugaoka_Kaikon_Memorial_Hall%2C_Tsuruoka%2C_Yamagata%2C_Japan%2C_July_2022.jpg/1280px-Matsugaoka_Kaikon_Memorial_Hall%2C_Tsuruoka%2C_Yamagata%2C_Japan%2C_July_2022.jpg",
+        "author": "Tail furry",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-07-06 15:59:19",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_5484c005b046": {
+    "slug": "oita-kaori-museum",
+    "name": "大分香りの博物館",
+    "samples": [
+      {
+        "file": "File:Oita Fragrance Museum, perfume collection.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Oita_Fragrance_Museum,_perfume_collection.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Oita_Fragrance_Museum%2C_perfume_collection.jpg/1280px-Oita_Fragrance_Museum%2C_perfume_collection.jpg",
+        "author": "妖精書士",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2020-07-15 10:19:32",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Oita Fragrance Museum, Steam distillation.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Oita_Fragrance_Museum,_Steam_distillation.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Oita_Fragrance_Museum%2C_Steam_distillation.jpg/1280px-Oita_Fragrance_Museum%2C_Steam_distillation.jpg",
+        "author": "妖精書士",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2020-07-15 10:14:07",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Oita Fragrance Museum, Perfumery Organ.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Oita_Fragrance_Museum,_Perfumery_Organ.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Oita_Fragrance_Museum%2C_Perfumery_Organ.jpg/1280px-Oita_Fragrance_Museum%2C_Perfumery_Organ.jpg",
+        "author": "妖精書士",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2020-07-15 10:15:20",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_5486606a04b7": {
     "slug": "the-domain-sydney",
     "name": "ザ・ドメイン",
@@ -152938,6 +153874,32 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2022-01-22 14:19:27",
         "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Higashine Big-Keyaki.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Higashine_Big-Keyaki.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Higashine_Big-Keyaki.JPG/1280px-Higashine_Big-Keyaki.JPG",
+        "author": "Suz-b",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2014-03-23 11:38:28",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Great zelkova of Higashine. January 2022 B.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Great_zelkova_of_Higashine._January_2022_B.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Great_zelkova_of_Higashine._January_2022_B.jpg/1280px-Great_zelkova_of_Higashine._January_2022_B.jpg",
+        "author": "さかおり",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-01-22 14:21:34",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "auto"
       }
     ]
@@ -154546,6 +155508,64 @@
         "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
         "height": 853,
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_5579cf87ee30": {
+    "slug": "yamanashi-linear-kengaku-center",
+    "name": "山梨県立リニア見学センター",
+    "samples": [
+      {
+        "file": "File:Yamanashi Maglev Test Track-1a.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamanashi_Maglev_Test_Track-1a.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Yamanashi_Maglev_Test_Track-1a.jpg/1280px-Yamanashi_Maglev_Test_Track-1a.jpg",
+        "author": "江戸村のとくぞう",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-11-16 11:13:07",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 826,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Yamanashi Maglev Test Track-3.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamanashi_Maglev_Test_Track-3.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Yamanashi_Maglev_Test_Track-3.jpg/1280px-Yamanashi_Maglev_Test_Track-3.jpg",
+        "author": "江戸村のとくぞう",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2008-10-09 13:58:37",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Yamanashi Maglev Test Track1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamanashi_Maglev_Test_Track1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Yamanashi_Maglev_Test_Track1.jpg/1280px-Yamanashi_Maglev_Test_Track1.jpg",
+        "author": "江戸村のとくぞう",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-11-16 11:39:31",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 819,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Yamanashi Maglev Test Track2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamanashi_Maglev_Test_Track2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Yamanashi_Maglev_Test_Track2.jpg/1280px-Yamanashi_Maglev_Test_Track2.jpg",
+        "author": "江戸村のとくぞう",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-11-16 11:40:49",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 839,
         "pickedBy": "auto"
       }
     ]
@@ -158940,6 +159960,38 @@
       }
     ]
   },
+  "sp_5755c8babc97": {
+    "slug": "asakura-jinja-wakayama",
+    "name": "朝椋神社",
+    "samples": [
+      {
+        "file": "File:Asakura-jinja (Wakayama) torii.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Asakura-jinja_(Wakayama)_torii.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Asakura-jinja_%28Wakayama%29_torii.JPG/1280px-Asakura-jinja_%28Wakayama%29_torii.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2013-08-11 08:58:20",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Asakura-jinja (Wakayama) haiden.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Asakura-jinja_(Wakayama)_haiden.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Asakura-jinja_%28Wakayama%29_haiden.JPG/1280px-Asakura-jinja_%28Wakayama%29_haiden.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2013-08-11 09:00:06",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_575941199a3e": {
     "slug": "holstentor",
     "name": "ホルステン門",
@@ -162296,6 +163348,51 @@
       }
     ]
   },
+  "sp_58d3e9f84d00": {
+    "slug": "hotojima",
+    "name": "保戸島",
+    "samples": [
+      {
+        "file": "File:Kazuyuki N 1PHOTO.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kazuyuki_N_1PHOTO.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Kazuyuki_N_1PHOTO.JPG/1280px-Kazuyuki_N_1PHOTO.JPG",
+        "author": "Kazuyuki N",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2012-03-22",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Hotojima 20130814.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hotojima_20130814.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Hotojima_20130814.JPG/1280px-Hotojima_20130814.JPG",
+        "author": "Kazuyuki N",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-08-14 12:38:45",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:保戸島全景1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E4%BF%9D%E6%88%B8%E5%B3%B6%E5%85%A8%E6%99%AF1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/%E4%BF%9D%E6%88%B8%E5%B3%B6%E5%85%A8%E6%99%AF1.jpg/1280px-%E4%BF%9D%E6%88%B8%E5%B3%B6%E5%85%A8%E6%99%AF1.jpg",
+        "author": "Kazuyuki N",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2018-07-16 10:44:23",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 720,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_58d706b11531": {
     "slug": "iwaki-coal-and-fossil-museum",
     "name": "いわき市石炭・化石館",
@@ -163093,6 +164190,25 @@
       }
     ]
   },
+  "sp_596e629bd397": {
+    "slug": "ichinosawa-cave",
+    "name": "一の沢洞窟",
+    "samples": [
+      {
+        "file": "File:Ichinosawa Cave.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ichinosawa_Cave.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Ichinosawa_Cave.jpg/960px-Ichinosawa_Cave.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2020-07-12",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 960,
+        "height": 685,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_596f40cd60c4": {
     "slug": "washington-national-cathedral",
     "name": "ワシントン大聖堂",
@@ -163707,6 +164823,51 @@
         "licenseCode": "cc-by-sa-3.0",
         "width": 1280,
         "height": 853,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_59b2be9ce89a": {
+    "slug": "obishima-kasaoka",
+    "name": "大飛島",
+    "samples": [
+      {
+        "file": "File:Obishima Site, gaikan-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Obishima_Site,_gaikan-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Obishima_Site%2C_gaikan-1.jpg/1280px-Obishima_Site%2C_gaikan-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2020-12-24 14:24:57",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Obishima Site, iwa.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Obishima_Site,_iwa.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Obishima_Site%2C_iwa.jpg/1280px-Obishima_Site%2C_iwa.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2020-12-24 14:27:41",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Obishima Site, enkei-2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Obishima_Site,_enkei-2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Obishima_Site%2C_enkei-2.jpg/1280px-Obishima_Site%2C_enkei-2.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2020-12-24 14:41:05",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
         "pickedBy": "visual-review"
       }
     ]
@@ -169728,6 +170889,25 @@
       }
     ]
   },
+  "sp_5d0764319535": {
+    "slug": "tonogori-jo-ato",
+    "name": "都於郡城跡",
+    "samples": [
+      {
+        "file": "File:都於郡城跡 西都市 Feb 3, 2013.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E9%83%BD%E6%96%BC%E9%83%A1%E5%9F%8E%E8%B7%A1_%E8%A5%BF%E9%83%BD%E5%B8%82_Feb_3,_2013.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/%E9%83%BD%E6%96%BC%E9%83%A1%E5%9F%8E%E8%B7%A1_%E8%A5%BF%E9%83%BD%E5%B8%82_Feb_3%2C_2013.jpg/1280px-%E9%83%BD%E6%96%BC%E9%83%A1%E5%9F%8E%E8%B7%A1_%E8%A5%BF%E9%83%BD%E5%B8%82_Feb_3%2C_2013.jpg",
+        "author": "kobakou",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "dateTimeOriginal": "2013-02-03 13:33:20",
+        "licenseCode": "cc-by-2.0",
+        "width": 1280,
+        "height": 850,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_5d09ed4a93f0": {
     "slug": "ile-de-sein",
     "name": "サン島",
@@ -172969,6 +174149,25 @@
       }
     ]
   },
+  "sp_5f03bbcc8355": {
+    "slug": "kotogahama",
+    "name": "琴ヶ浜",
+    "samples": [
+      {
+        "file": "File:070804KotogahamaKotohimeweb.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:070804KotogahamaKotohimeweb.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/070804KotogahamaKotohimeweb.jpg/960px-070804KotogahamaKotohimeweb.jpg",
+        "author": "SSandPowder",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2007-08-04",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 960,
+        "height": 720,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_5f0fb720d3e5": {
     "slug": "clerigos-church-porto",
     "name": "クレリゴス教会",
@@ -173952,6 +175151,51 @@
       }
     ]
   },
+  "sp_5fa7f144096d": {
+    "slug": "oki-kokubunji-keidai",
+    "name": "隠岐国分寺境内",
+    "samples": [
+      {
+        "file": "File:Okinoshima Okikokubunji 01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Okinoshima_Okikokubunji_01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Okinoshima_Okikokubunji_01.jpg/960px-Okinoshima_Okikokubunji_01.jpg",
+        "author": "(WT-shared) Aiko99ann at wts wikivoyage",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2011-05",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 960,
+        "height": 625,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Oki Kokubunji sanmon.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Oki_Kokubunji_sanmon.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Oki_Kokubunji_sanmon.JPG/1280px-Oki_Kokubunji_sanmon.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2016-03-12 12:08:01",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Oki Kokubunji hondou-ato-2.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Oki_Kokubunji_hondou-ato-2.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Oki_Kokubunji_hondou-ato-2.JPG/1280px-Oki_Kokubunji_hondou-ato-2.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2016-03-12 12:08:51",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_5fa8446ae6be": {
     "slug": "manila-ocean-park",
     "name": "マニラオーシャンパーク",
@@ -174606,6 +175850,64 @@
         "licenseCode": "cc-by-sa-3.0",
         "width": 1280,
         "height": 853,
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_600651f22ae1": {
+    "slug": "maejima-ushimado",
+    "name": "牛窓 前島",
+    "samples": [
+      {
+        "file": "File:Maejima and Ferry.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Maejima_and_Ferry.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Maejima_and_Ferry.jpg/1280px-Maejima_and_Ferry.jpg",
+        "author": "by Reggaeman",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2006-07-02",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Ushimado Aegean Sea in Japan.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ushimado_Aegean_Sea_in_Japan.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Ushimado_Aegean_Sea_in_Japan.JPG/1280px-Ushimado_Aegean_Sea_in_Japan.JPG",
+        "author": "Asturio Cantabrio",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-02",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Maejima ushimado-a.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Maejima_ushimado-a.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Maejima_ushimado-a.JPG/1280px-Maejima_ushimado-a.JPG",
+        "author": "Asturio Cantabrio",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-02",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 838,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Maejima ushimado Carillon house.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Maejima_ushimado_Carillon_house.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Maejima_ushimado_Carillon_house.JPG/1280px-Maejima_ushimado_Carillon_house.JPG",
+        "author": "Asturio Cantabrio",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-02",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 851,
         "pickedBy": "auto"
       }
     ]
@@ -185054,6 +186356,64 @@
       }
     ]
   },
+  "sp_665a00aade3a": {
+    "slug": "joshinzuka-kofun",
+    "name": "常心塚古墳",
+    "samples": [
+      {
+        "file": "File:Joshinzuka Kofun.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Joshinzuka_Kofun.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Joshinzuka_Kofun.jpg/960px-Joshinzuka_Kofun.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-11-29",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 960,
+        "height": 673,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Joshinzuka Kofun, funkyu-3.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Joshinzuka_Kofun,_funkyu-3.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Joshinzuka_Kofun%2C_funkyu-3.jpg/1280px-Joshinzuka_Kofun%2C_funkyu-3.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-06 10:08:32",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 852,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Joshinzuka Kofun, funkyu-2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Joshinzuka_Kofun,_funkyu-2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Joshinzuka_Kofun%2C_funkyu-2.jpg/1280px-Joshinzuka_Kofun%2C_funkyu-2.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-06 10:18:30",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Joshinzuka Kofun, funcho.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Joshinzuka_Kofun,_funcho.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Joshinzuka_Kofun%2C_funcho.jpg/1280px-Joshinzuka_Kofun%2C_funcho.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-06 10:10:35",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_665efa1a2216": {
     "slug": "monte-zoncolan",
     "name": "モンテ・ゾンコラン",
@@ -185310,6 +186670,25 @@
         "width": 1280,
         "height": 960,
         "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_668e83463b0e": {
+    "slug": "seba-juku",
+    "name": "洗馬宿",
+    "samples": [
+      {
+        "file": "File:Seba-juku fork.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Seba-juku_fork.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Seba-juku_fork.jpg/1280px-Seba-juku_fork.jpg",
+        "author": "Qurren",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2021-08-28",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -185918,6 +187297,51 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2008",
         "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_66d5fdcb5c9a": {
+    "slug": "kamienya-jizoyama-kofun",
+    "name": "上塩冶地蔵山古墳",
+    "samples": [
+      {
+        "file": "File:Kamienya Jizoyama Kofun, funkyu.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kamienya_Jizoyama_Kofun,_funkyu.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Kamienya_Jizoyama_Kofun%2C_funkyu.jpg/1280px-Kamienya_Jizoyama_Kofun%2C_funkyu.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2022-04-07 14:42:12",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Kamienya Jizoyama Kofun, entrance.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kamienya_Jizoyama_Kofun,_entrance.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Kamienya_Jizoyama_Kofun%2C_entrance.jpg/1280px-Kamienya_Jizoyama_Kofun%2C_entrance.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2022-04-07 14:42:27",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Kamienya Jizoyama Kofun, zenshitsu-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kamienya_Jizoyama_Kofun,_zenshitsu-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Kamienya_Jizoyama_Kofun%2C_zenshitsu-1.jpg/1280px-Kamienya_Jizoyama_Kofun%2C_zenshitsu-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2022-04-07 14:42:40",
+        "licenseCode": "cc0",
         "width": 1280,
         "height": 853,
         "pickedBy": "auto"
@@ -187356,6 +188780,25 @@
         "width": 960,
         "height": 720,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_677ba114b0eb": {
+    "slug": "shimoda-icho",
+    "name": "下田のイチョウ",
+    "samples": [
+      {
+        "file": "File:下田の大銀杏-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E4%B8%8B%E7%94%B0%E3%81%AE%E5%A4%A7%E9%8A%80%E6%9D%8F-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/%E4%B8%8B%E7%94%B0%E3%81%AE%E5%A4%A7%E9%8A%80%E6%9D%8F-1.jpg/1280px-%E4%B8%8B%E7%94%B0%E3%81%AE%E5%A4%A7%E9%8A%80%E6%9D%8F-1.jpg",
+        "author": "P150315",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2014-11-08",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 1707,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -192269,6 +193712,38 @@
       }
     ]
   },
+  "sp_6a2c6a6fd848": {
+    "slug": "kimino-jusan-shrine",
+    "name": "紀美野 十三神社",
+    "samples": [
+      {
+        "file": "File:13jinjya (Wkayama) 001.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:13jinjya_(Wkayama)_001.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/13jinjya_%28Wkayama%29_001.jpg/1280px-13jinjya_%28Wkayama%29_001.jpg",
+        "author": "Thirteen-fri",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2014-01-05 12:15:34",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:13jinjya (Wkayama) 006.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:13jinjya_(Wkayama)_006.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/13jinjya_%28Wkayama%29_006.jpg/1280px-13jinjya_%28Wkayama%29_006.jpg",
+        "author": "Thirteen-fri",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2014-01-05 12:20:15",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_6a30b72807c4": {
     "slug": "flekkefjord",
     "name": "フレッケフィヨール",
@@ -193541,6 +195016,57 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2011-08-12",
         "licenseCode": "cc-by-sa-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_6ac53fa93838": {
+    "slug": "ishinuki-nagino-yokoanagun",
+    "name": "石貫ナギノ横穴群",
+    "samples": [
+      {
+        "file": "File:Ishinukinagi Cave Tombs.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ishinukinagi_Cave_Tombs.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Ishinukinagi_Cave_Tombs.jpg/960px-Ishinukinagi_Cave_Tombs.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2024-08-31",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 960,
+        "height": 750,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_6ac85a47f607": {
+    "slug": "hodashi-no-keyaki",
+    "name": "文下のケヤキ",
+    "samples": [
+      {
+        "file": "File:Hodashi no Keyaki A.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hodashi_no_Keyaki_A.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Hodashi_no_Keyaki_A.jpg/1280px-Hodashi_no_Keyaki_A.jpg",
+        "author": "さかおり",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-01-23 15:35:44",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Hodashi no Keyaki B.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hodashi_no_Keyaki_B.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Hodashi_no_Keyaki_B.jpg/1280px-Hodashi_no_Keyaki_B.jpg",
+        "author": "さかおり",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-01-23 15:30:40",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "visual-review"
       }
     ]
@@ -195587,6 +197113,38 @@
       }
     ]
   },
+  "sp_6be499324d5b": {
+    "slug": "mitsui-miike-tanko",
+    "name": "三井三池炭鉱跡",
+    "samples": [
+      {
+        "file": "File:Miyanohara Pit of Miike Coal Mine (southwest).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Miyanohara_Pit_of_Miike_Coal_Mine_(southwest).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Miyanohara_Pit_of_Miike_Coal_Mine_%28southwest%29.jpg/1280px-Miyanohara_Pit_of_Miike_Coal_Mine_%28southwest%29.jpg",
+        "author": "そらみみ (Soramimi)",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-06-10 15:51:38",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Mandakou.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Mandakou.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Mandakou.JPG/960px-Mandakou.JPG",
+        "author": "(WT-shared) NY066 at wts wikivoyage",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2011-03-22",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 960,
+        "height": 720,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_6beab94b49cd": {
     "slug": "bisei-observatory",
     "name": "美星天文台",
@@ -196778,6 +198336,51 @@
         "width": 1280,
         "height": 682,
         "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_6c8b8d995681": {
+    "slug": "tenjuan",
+    "name": "天授庵",
+    "samples": [
+      {
+        "file": "File:Nanzenji Fukuchicho, Sakyo Ward, Kyoto, Kyoto Prefecture 606-8435, Japan - panoramio (7).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nanzenji_Fukuchicho,_Sakyo_Ward,_Kyoto,_Kyoto_Prefecture_606-8435,_Japan_-_panoramio_(7).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Nanzenji_Fukuchicho%2C_Sakyo_Ward%2C_Kyoto%2C_Kyoto_Prefecture_606-8435%2C_Japan_-_panoramio_%287%29.jpg/1280px-Nanzenji_Fukuchicho%2C_Sakyo_Ward%2C_Kyoto%2C_Kyoto_Prefecture_606-8435%2C_Japan_-_panoramio_%287%29.jpg",
+        "author": "Fumihiko Ueno",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 28 November 2010",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Nanzenji Fukuchicho, Sakyo Ward, Kyoto, Kyoto Prefecture 606-8435, Japan - panoramio (13).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nanzenji_Fukuchicho,_Sakyo_Ward,_Kyoto,_Kyoto_Prefecture_606-8435,_Japan_-_panoramio_(13).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Nanzenji_Fukuchicho%2C_Sakyo_Ward%2C_Kyoto%2C_Kyoto_Prefecture_606-8435%2C_Japan_-_panoramio_%2813%29.jpg/1280px-Nanzenji_Fukuchicho%2C_Sakyo_Ward%2C_Kyoto%2C_Kyoto_Prefecture_606-8435%2C_Japan_-_panoramio_%2813%29.jpg",
+        "author": "Fumihiko Ueno",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 28 November 2010",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Nanzenji Fukuchicho, Sakyo Ward, Kyoto, Kyoto Prefecture 606-8435, Japan - panoramio (15).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nanzenji_Fukuchicho,_Sakyo_Ward,_Kyoto,_Kyoto_Prefecture_606-8435,_Japan_-_panoramio_(15).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Nanzenji_Fukuchicho%2C_Sakyo_Ward%2C_Kyoto%2C_Kyoto_Prefecture_606-8435%2C_Japan_-_panoramio_%2815%29.jpg/1280px-Nanzenji_Fukuchicho%2C_Sakyo_Ward%2C_Kyoto%2C_Kyoto_Prefecture_606-8435%2C_Japan_-_panoramio_%2815%29.jpg",
+        "author": "Fumihiko Ueno",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 28 November 2010",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -200664,6 +202267,38 @@
       }
     ]
   },
+  "sp_6ead7c85a4b7": {
+    "slug": "sakuranomiya-koen",
+    "name": "桜之宮公園",
+    "samples": [
+      {
+        "file": "File:Sakuranomiya-Park from Gempachi-Bridge.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Sakuranomiya-Park_from_Gempachi-Bridge.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Sakuranomiya-Park_from_Gempachi-Bridge.jpg/1280px-Sakuranomiya-Park_from_Gempachi-Bridge.jpg",
+        "author": "Mc681",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2014-06-02 21:54:21",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 720,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Sakuranomiya-Park from Miyakojima-Bridge.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Sakuranomiya-Park_from_Miyakojima-Bridge.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Sakuranomiya-Park_from_Miyakojima-Bridge.jpg/1280px-Sakuranomiya-Park_from_Miyakojima-Bridge.jpg",
+        "author": "Mc681",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2014-06-02 21:54:31",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 800,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_6ebb15a4d0f5": {
     "slug": "burgtheater",
     "name": "ブルク劇場",
@@ -201672,17 +203307,43 @@
     "name": "岩黒島",
     "samples": [
       {
-        "file": "File:Iwakurojima Island from train of Seto-Ohashi Line 20160504.JPG",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Iwakurojima_Island_from_train_of_Seto-Ohashi_Line_20160504.JPG",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Iwakurojima_Island_from_train_of_Seto-Ohashi_Line_20160504.JPG/1280px-Iwakurojima_Island_from_train_of_Seto-Ohashi_Line_20160504.JPG",
-        "width": 1280,
-        "height": 960,
-        "author": "そらみみ (Soramimi)",
+        "file": "File:Daitengu Shrine-01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Daitengu_Shrine-01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Daitengu_Shrine-01.jpg/1280px-Daitengu_Shrine-01.jpg",
+        "author": "Gohachiyasu1214",
         "license": "CC BY-SA 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "2016-05-04 12:09:47",
+        "dateTimeOriginal": "2019-10-15 15:40:38",
         "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "auto"
+      },
+      {
+        "file": "File:Ebisu Shrine-01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ebisu_Shrine-01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Ebisu_Shrine-01.jpg/1280px-Ebisu_Shrine-01.jpg",
+        "author": "Gohachiyasu1214",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2019-10-15 14:46:17",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Hatsuta Shrine-01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hatsuta_Shrine-01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Hatsuta_Shrine-01.jpg/1280px-Hatsuta_Shrine-01.jpg",
+        "author": "Gohachiyasu1214",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2019-10-15 15:01:59",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -203203,6 +204864,25 @@
       }
     ]
   },
+  "sp_6feb16e21129": {
+    "slug": "jimukushima",
+    "name": "地無垢島",
+    "samples": [
+      {
+        "file": "File:Tsukumi mukushima.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tsukumi_mukushima.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Tsukumi_mukushima.jpg/1280px-Tsukumi_mukushima.jpg",
+        "author": "大分帰省中",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2012-05-04",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_6feb63a0119b": {
     "slug": "swiss-national-park",
     "name": "スイス国立公園",
@@ -203283,25 +204963,6 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2019-09-18 14:21:58",
         "licenseCode": "cc-by-sa-4.0",
-        "pickedBy": "auto"
-      }
-    ]
-  },
-  "sp_6fec141a88d6": {
-    "slug": "tsukinoura",
-    "name": "月浦",
-    "samples": [
-      {
-        "file": "File:Tsukinoura.JPG",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Tsukinoura.JPG",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Tsukinoura.JPG/1280px-Tsukinoura.JPG",
-        "author": "ToshiJapon",
-        "license": "CC BY-SA 4.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "2015-06-04 08:38:48",
-        "licenseCode": "cc-by-sa-4.0",
-        "width": 1280,
-        "height": 960,
         "pickedBy": "auto"
       }
     ]
@@ -215720,6 +217381,25 @@
       }
     ]
   },
+  "sp_771dc1e2b072": {
+    "slug": "ageshima-kofun",
+    "name": "上島古墳",
+    "samples": [
+      {
+        "file": "File:Ageshima Kofun, Izumo.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ageshima_Kofun,_Izumo.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Ageshima_Kofun%2C_Izumo.jpg/1280px-Ageshima_Kofun%2C_Izumo.jpg",
+        "author": "運動会プロテインパワー",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-08",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_772678247cc3": {
     "slug": "candi-plaosan",
     "name": "プラオサン寺院",
@@ -216632,6 +218312,51 @@
       }
     ]
   },
+  "sp_7783edd69863": {
+    "slug": "oshima-nichinan",
+    "name": "日南 大島",
+    "samples": [
+      {
+        "file": "File:Hyuga osima.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hyuga_osima.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Hyuga_osima.jpg/1280px-Hyuga_osima.jpg",
+        "author": "ブルーノ・プラス",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2021-05",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 720,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Obamaport.hyugaosima.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Obamaport.hyugaosima.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Obamaport.hyugaosima.jpg/1280px-Obamaport.hyugaosima.jpg",
+        "author": "ブルーノ・プラス",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2021-05",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 720,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:アドベンチャーキャビン・コテージ入口 - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E3%82%A2%E3%83%89%E3%83%99%E3%83%B3%E3%83%81%E3%83%A3%E3%83%BC%E3%82%AD%E3%83%A3%E3%83%93%E3%83%B3%E3%83%BB%E3%82%B3%E3%83%86%E3%83%BC%E3%82%B8%E5%85%A5%E5%8F%A3_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/%E3%82%A2%E3%83%89%E3%83%99%E3%83%B3%E3%83%81%E3%83%A3%E3%83%BC%E3%82%AD%E3%83%A3%E3%83%93%E3%83%B3%E3%83%BB%E3%82%B3%E3%83%86%E3%83%BC%E3%82%B8%E5%85%A5%E5%8F%A3_-_panoramio.jpg/1280px-%E3%82%A2%E3%83%89%E3%83%99%E3%83%B3%E3%83%81%E3%83%A3%E3%83%BC%E3%82%AD%E3%83%A3%E3%83%93%E3%83%B3%E3%83%BB%E3%82%B3%E3%83%86%E3%83%BC%E3%82%B8%E5%85%A5%E5%8F%A3_-_panoramio.jpg",
+        "author": "SATcatype",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "Taken on 8 August 2013",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_77886f0411ec": {
     "slug": "sotome",
     "name": "外海 出津教会堂",
@@ -217424,6 +219149,25 @@
       }
     ]
   },
+  "sp_77dde9fec087": {
+    "slug": "ishinami-kaigan-jurin",
+    "name": "石波の海岸樹林",
+    "samples": [
+      {
+        "file": "File:Ishinami Beach - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ishinami_Beach_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Ishinami_Beach_-_panoramio.jpg/1280px-Ishinami_Beach_-_panoramio.jpg",
+        "author": "abu_9495",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 13 August 2010",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_77e3b7946ff5": {
     "slug": "okunitama-jinja",
     "name": "大國魂神社",
@@ -217485,6 +219229,38 @@
         "width": 1280,
         "height": 895,
         "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_77e729b066fc": {
+    "slug": "uesugi-harunori-keishi-kogei-ato",
+    "name": "上杉治憲敬師郊迎跡",
+    "samples": [
+      {
+        "file": "File:Fumon-in (Yonezawa).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Fumon-in_(Yonezawa).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Fumon-in_%28Yonezawa%29.jpg/1280px-Fumon-in_%28Yonezawa%29.jpg",
+        "author": "掬茶",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2025-07-13 10:17:04",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Haguro Shrine (Yonezawa).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Haguro_Shrine_(Yonezawa).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Haguro_Shrine_%28Yonezawa%29.jpg/1280px-Haguro_Shrine_%28Yonezawa%29.jpg",
+        "author": "掬茶",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2025-07-13 11:11:50",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -218611,6 +220387,38 @@
       }
     ]
   },
+  "sp_788da387ab54": {
+    "slug": "nikita-shrine-saga",
+    "name": "新北神社",
+    "samples": [
+      {
+        "file": "File:Camphor tree of Nikita Shrine in Morodomi 01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Camphor_tree_of_Nikita_Shrine_in_Morodomi_01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Camphor_tree_of_Nikita_Shrine_in_Morodomi_01.jpg/1280px-Camphor_tree_of_Nikita_Shrine_in_Morodomi_01.jpg",
+        "author": "Pekachu",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-01-27 12:38:39",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 1706,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Nikita Shrine old Juniperus chinensis tree in Morodomi.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nikita_Shrine_old_Juniperus_chinensis_tree_in_Morodomi.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Nikita_Shrine_old_Juniperus_chinensis_tree_in_Morodomi.jpg/1280px-Nikita_Shrine_old_Juniperus_chinensis_tree_in_Morodomi.jpg",
+        "author": "Pekachu",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-01-27 12:41:44",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 1706,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_788db9cbdac9": {
     "slug": "malleco-viaduct",
     "name": "ビアドゥクト・デル・マジェコ",
@@ -219051,6 +220859,38 @@
         "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
         "height": 1279,
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_78d97a05c1ed": {
+    "slug": "aso-gairinzan-seibu-sogen",
+    "name": "阿蘇の文化的景観 阿蘇外輪山西部の草原景観",
+    "samples": [
+      {
+        "file": "File:AsoNishiharaWindFarm1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:AsoNishiharaWindFarm1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/AsoNishiharaWindFarm1.jpg/1280px-AsoNishiharaWindFarm1.jpg",
+        "author": "masamic",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2007-06-10",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Wind power Aso01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Wind_power_Aso01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Wind_power_Aso01.jpg/1280px-Wind_power_Aso01.jpg",
+        "author": "Miya.m",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2008-08-27",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 857,
         "pickedBy": "auto"
       }
     ]
@@ -229046,6 +230886,51 @@
       }
     ]
   },
+  "sp_7e89c28a3412": {
+    "slug": "oonoiwaya-kofun",
+    "name": "大野窟古墳",
+    "samples": [
+      {
+        "file": "File:Ono Iwaya Kofun, sekishitsu senmon.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ono_Iwaya_Kofun,_sekishitsu_senmon.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Ono_Iwaya_Kofun%2C_sekishitsu_senmon.jpg/1280px-Ono_Iwaya_Kofun%2C_sekishitsu_senmon.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-16 12:44:01",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 1937,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Ono Iwaya Kofun, kouenbu-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ono_Iwaya_Kofun,_kouenbu-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Ono_Iwaya_Kofun%2C_kouenbu-1.jpg/1280px-Ono_Iwaya_Kofun%2C_kouenbu-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-16 12:40:03",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Ono Iwaya Kofun, kouenbu-2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ono_Iwaya_Kofun,_kouenbu-2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Ono_Iwaya_Kofun%2C_kouenbu-2.jpg/1280px-Ono_Iwaya_Kofun%2C_kouenbu-2.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-16 12:59:21",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_7e989f47771a": {
     "slug": "nobeoka-castle",
     "name": "延岡城跡（城山公園）",
@@ -236101,6 +237986,64 @@
       }
     ]
   },
+  "sp_82a93c445549": {
+    "slug": "oki-chibu-sekiheki",
+    "name": "隠岐知夫赤壁",
+    "samples": [
+      {
+        "file": "File:Sekiheki Pyroclastic Cone (From Lookout).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Sekiheki_Pyroclastic_Cone_(From_Lookout).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Sekiheki_Pyroclastic_Cone_%28From_Lookout%29.jpg/1280px-Sekiheki_Pyroclastic_Cone_%28From_Lookout%29.jpg",
+        "author": "Yuvalr",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-04-29 07:30:29",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 1920,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:知夫赤壁 2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E7%9F%A5%E5%A4%AB%E8%B5%A4%E5%A3%81_2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/%E7%9F%A5%E5%A4%AB%E8%B5%A4%E5%A3%81_2.jpg/1280px-%E7%9F%A5%E5%A4%AB%E8%B5%A4%E5%A3%81_2.jpg",
+        "author": "KoheiU",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-05-15 14:32:15",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 725,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:海から見る知夫赤壁.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%B5%B7%E3%81%8B%E3%82%89%E8%A6%8B%E3%82%8B%E7%9F%A5%E5%A4%AB%E8%B5%A4%E5%A3%81.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/%E6%B5%B7%E3%81%8B%E3%82%89%E8%A6%8B%E3%82%8B%E7%9F%A5%E5%A4%AB%E8%B5%A4%E5%A3%81.jpg/1280px-%E6%B5%B7%E3%81%8B%E3%82%89%E8%A6%8B%E3%82%8B%E7%9F%A5%E5%A4%AB%E8%B5%A4%E5%A3%81.jpg",
+        "author": "KoheiU",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-05-25 14:06:36",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 725,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:知夫赤壁の景色.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E7%9F%A5%E5%A4%AB%E8%B5%A4%E5%A3%81%E3%81%AE%E6%99%AF%E8%89%B2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/%E7%9F%A5%E5%A4%AB%E8%B5%A4%E5%A3%81%E3%81%AE%E6%99%AF%E8%89%B2.jpg/1280px-%E7%9F%A5%E5%A4%AB%E8%B5%A4%E5%A3%81%E3%81%AE%E6%99%AF%E8%89%B2.jpg",
+        "author": "KoheiU",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-05-29 15:47:28",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 725,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_82ac71ff1cab": {
     "slug": "akama",
     "name": "赤間神宮",
@@ -236574,6 +238517,36 @@
         "dateTimeOriginal": "2006-08-08 15:06",
         "licenseCode": "cc-by-sa-2.0",
         "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_82d29e2c0639": {
+    "slug": "kyu-chidokan",
+    "name": "旧致道館",
+    "samples": [
+      {
+        "file": "File:Chidokan Omotegomon.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Chidokan_Omotegomon.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Chidokan_Omotegomon.jpg/1280px-Chidokan_Omotegomon.jpg",
+        "author": "Haseyu- at Japanese Wikipedia",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Babacho, Tsuruoka, Yamagata Prefecture 997-0035, Japan - panoramio (2).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Babacho,_Tsuruoka,_Yamagata_Prefecture_997-0035,_Japan_-_panoramio_(2).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Babacho%2C_Tsuruoka%2C_Yamagata_Prefecture_997-0035%2C_Japan_-_panoramio_%282%29.jpg/1280px-Babacho%2C_Tsuruoka%2C_Yamagata_Prefecture_997-0035%2C_Japan_-_panoramio_%282%29.jpg",
+        "author": "kiwa dokokano",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -238560,6 +240533,25 @@
       }
     ]
   },
+  "sp_8421a51317d3": {
+    "slug": "nakoso",
+    "name": "勿来の関",
+    "samples": [
+      {
+        "file": "File:Nakosonoseki.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nakosonoseki.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Nakosonoseki.jpg/500px-Nakosonoseki.jpg",
+        "author": "Ibaraki101c",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-03-05",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 500,
+        "height": 375,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_843227c6508d": {
     "slug": "emirates-palace",
     "name": "エミレーツ・パレス",
@@ -240148,6 +242140,38 @@
       }
     ]
   },
+  "sp_8515785594e1": {
+    "slug": "hiburishima",
+    "name": "日振島",
+    "samples": [
+      {
+        "file": "File:Ako port.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ako_port.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Ako_port.JPG/960px-Ako_port.JPG",
+        "author": "Snap55",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2007/05/05",
+        "licenseCode": "cc-by-3.0",
+        "width": 960,
+        "height": 720,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Hizaki beach.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hizaki_beach.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Hizaki_beach.JPG/960px-Hizaki_beach.JPG",
+        "author": "Snap55",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2007-05-05",
+        "licenseCode": "cc-by-3.0",
+        "width": 960,
+        "height": 720,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_85195d7a446c": {
     "slug": "leuven",
     "name": "ルーヴェン",
@@ -240325,6 +242349,25 @@
         "dateTimeOriginal": "2017-01-06 23:05:57",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_85308579d3de": {
+    "slug": "izumo-kokubunji-ato",
+    "name": "出雲国分寺跡",
+    "samples": [
+      {
+        "file": "File:Izumo Kokubun-ji ato.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Izumo_Kokubun-ji_ato.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Izumo_Kokubun-ji_ato.jpg/500px-Izumo_Kokubun-ji_ato.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-08-20",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 500,
+        "height": 364,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -243037,6 +245080,25 @@
         "licenseCode": "cc-by-sa-3.0",
         "width": 1280,
         "height": 852,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_86b0f3bcab30": {
+    "slug": "iwayaji-ato-kofun",
+    "name": "岩屋寺跡古墳",
+    "samples": [
+      {
+        "file": "File:Iwayajiato Kofun 1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Iwayajiato_Kofun_1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Iwayajiato_Kofun_1.jpg/960px-Iwayajiato_Kofun_1.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-08-31",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 960,
+        "height": 692,
         "pickedBy": "visual-review"
       }
     ]
@@ -251104,6 +253166,24 @@
       }
     ]
   },
+  "sp_8b6c74c99294": {
+    "slug": "iwaishima-onomichi",
+    "name": "尾道 岩子島",
+    "samples": [
+      {
+        "file": "File:Iwashi Island - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Iwashi_Island_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Iwashi_Island_-_panoramio.jpg/960px-Iwashi_Island_-_panoramio.jpg",
+        "author": "嶋耕作",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "licenseCode": "cc-by-3.0",
+        "width": 960,
+        "height": 720,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_8b6e24e93cff": {
     "slug": "longyearbyen",
     "name": "ロングイェールビーン",
@@ -253341,6 +255421,25 @@
         "width": 1280,
         "height": 851,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_8cacb511f6b9": {
+    "slug": "isazawa-kubo-zakura",
+    "name": "伊佐沢の久保ザクラ",
+    "samples": [
+      {
+        "file": "File:伊佐沢の久保桜 Kubo-zakura Cherry Blossom of Isazawa - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E4%BC%8A%E4%BD%90%E6%B2%A2%E3%81%AE%E4%B9%85%E4%BF%9D%E6%A1%9C_Kubo-zakura_Cherry_Blossom_of_Isazawa_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/%E4%BC%8A%E4%BD%90%E6%B2%A2%E3%81%AE%E4%B9%85%E4%BF%9D%E6%A1%9C_Kubo-zakura_Cherry_Blossom_of_Isazawa_-_panoramio.jpg/960px-%E4%BC%8A%E4%BD%90%E6%B2%A2%E3%81%AE%E4%B9%85%E4%BF%9D%E6%A1%9C_Kubo-zakura_Cherry_Blossom_of_Isazawa_-_panoramio.jpg",
+        "author": "Tomofumi Sato",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "Taken on 3 May 2010",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 960,
+        "height": 638,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -256474,6 +258573,38 @@
       }
     ]
   },
+  "sp_8e6b79515acc": {
+    "slug": "kureha-hills",
+    "name": "呉羽丘陵",
+    "samples": [
+      {
+        "file": "File:Toyama city & Alps.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Toyama_city_%26_Alps.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Toyama_city_%26_Alps.jpg/1280px-Toyama_city_%26_Alps.jpg",
+        "author": "名古屋太郎",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2010-11-21",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 720,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Toyamaken-top.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Toyamaken-top.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Toyamaken-top.JPG/1280px-Toyamaken-top.JPG",
+        "author": "タチヤマカムイ",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "Taken on 12 January 2012",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 718,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_8e6d5e664110": {
     "slug": "tiryns-greece",
     "name": "ティリンス",
@@ -258354,6 +260485,38 @@
         "width": 1280,
         "height": 853,
         "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_8f395a64da22": {
+    "slug": "hinata-yakushi",
+    "name": "日向薬師",
+    "samples": [
+      {
+        "file": "File:Nio-mon, Hinata Yakushi.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nio-mon,_Hinata_Yakushi.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Nio-mon%2C_Hinata_Yakushi.jpg/1280px-Nio-mon%2C_Hinata_Yakushi.jpg",
+        "author": "Mzaki",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "24 January 2026, 09:46:39",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 964,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Hinata Yakushi Belfry.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hinata_Yakushi_Belfry.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Hinata_Yakushi_Belfry.jpg/1280px-Hinata_Yakushi_Belfry.jpg",
+        "author": "Mzaki",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "24 January 2026, 09:57:59",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 964,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -260954,6 +263117,25 @@
       }
     ]
   },
+  "sp_9089a4449085": {
+    "slug": "atagozaka-sado-museum",
+    "name": "愛宕坂茶道美術館",
+    "samples": [
+      {
+        "file": "File:Fukui City Atagozaka Tea Ceremony Museum01bs3200.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Fukui_City_Atagozaka_Tea_Ceremony_Museum01bs3200.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Fukui_City_Atagozaka_Tea_Ceremony_Museum01bs3200.jpg/1280px-Fukui_City_Atagozaka_Tea_Ceremony_Museum01bs3200.jpg",
+        "author": "663highland",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "dateTimeOriginal": "2008-11-02",
+        "licenseCode": "cc-by-2.5",
+        "width": 1280,
+        "height": 852,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_90983acfac7d": {
     "slug": "daishoin",
     "name": "宮島 大聖院",
@@ -262552,6 +264734,38 @@
       }
     ]
   },
+  "sp_917ec02e0a59": {
+    "slug": "morioka-daijiji",
+    "name": "盛岡 大慈寺",
+    "samples": [
+      {
+        "file": "File:Main gate of the Daiji-ji (Morioka).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Main_gate_of_the_Daiji-ji_(Morioka).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Main_gate_of_the_Daiji-ji_%28Morioka%29.jpg/1280px-Main_gate_of_the_Daiji-ji_%28Morioka%29.jpg",
+        "author": "掬茶",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "25 May 2022, 08:26:54",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Main hall of the Daiji-ji (Morioka).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Main_hall_of_the_Daiji-ji_(Morioka).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Main_hall_of_the_Daiji-ji_%28Morioka%29.jpg/1280px-Main_hall_of_the_Daiji-ji_%28Morioka%29.jpg",
+        "author": "掬茶",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "25 May 2022, 08:27:20",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_918154e63367": {
     "slug": "shirane-ropeway",
     "name": "日光白根山ロープウェイ 山頂駅",
@@ -262728,7 +264942,7 @@
         "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
         "dateTimeOriginal": "2010-09-26 17:32",
         "licenseCode": "cc-by-2.0",
-        "pickedBy": "visual-review"
+        "pickedBy": "auto"
       },
       {
         "file": "File:呼子大仏 (5027962155).jpg",
@@ -262741,7 +264955,7 @@
         "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
         "dateTimeOriginal": "2010-09-26 17:52",
         "licenseCode": "cc-by-2.0",
-        "pickedBy": "auto"
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -267409,25 +269623,6 @@
       }
     ]
   },
-  "sp_94038c0dd432": {
-    "slug": "tashima-fukuyama",
-    "name": "福山 田島",
-    "samples": [
-      {
-        "file": "File:横島から田島を眺める - panoramio.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%A8%AA%E5%B3%B6%E3%81%8B%E3%82%89%E7%94%B0%E5%B3%B6%E3%82%92%E7%9C%BA%E3%82%81%E3%82%8B_-_panoramio.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/%E6%A8%AA%E5%B3%B6%E3%81%8B%E3%82%89%E7%94%B0%E5%B3%B6%E3%82%92%E7%9C%BA%E3%82%81%E3%82%8B_-_panoramio.jpg/1280px-%E6%A8%AA%E5%B3%B6%E3%81%8B%E3%82%89%E7%94%B0%E5%B3%B6%E3%82%92%E7%9C%BA%E3%82%81%E3%82%8B_-_panoramio.jpg",
-        "width": 1280,
-        "height": 720,
-        "author": "Yobito KAYANUMA",
-        "license": "CC BY-SA 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-        "dateTimeOriginal": "Taken on 30 April 2010",
-        "licenseCode": "cc-by-sa-3.0",
-        "pickedBy": "auto"
-      }
-    ]
-  },
   "sp_940862313186": {
     "slug": "wat-lokayasutharam",
     "name": "ワット・ローカヤスターラーム",
@@ -268275,6 +270470,38 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
         "dateTimeOriginal": "2010-07-12 13:50",
         "licenseCode": "cc-by-sa-2.0",
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_944e31e0961c": {
+    "slug": "mori-ogai-kyutaku",
+    "name": "森鴎外旧宅",
+    "samples": [
+      {
+        "file": "File:Birthplace of Mori Ogai 20170503.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Birthplace_of_Mori_Ogai_20170503.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Birthplace_of_Mori_Ogai_20170503.jpg/1280px-Birthplace_of_Mori_Ogai_20170503.jpg",
+        "author": "そらみみ",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-05-03 14:38:41",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Gate of birthplace of Mori Ogai.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Gate_of_birthplace_of_Mori_Ogai.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Gate_of_birthplace_of_Mori_Ogai.jpg/1280px-Gate_of_birthplace_of_Mori_Ogai.jpg",
+        "author": "そらみみ",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-05-03 14:38:16",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
         "pickedBy": "auto"
       }
     ]
@@ -269767,6 +271994,51 @@
       }
     ]
   },
+  "sp_9573218f82bd": {
+    "slug": "inarimori-kofun",
+    "name": "稲荷森古墳",
+    "samples": [
+      {
+        "file": "File:Inari-mori Kofun zenkei-1.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Inari-mori_Kofun_zenkei-1.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Inari-mori_Kofun_zenkei-1.JPG/1280px-Inari-mori_Kofun_zenkei-1.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2015-10-17 11:58:20",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Inari-mori Kofun funchou.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Inari-mori_Kofun_funchou.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Inari-mori_Kofun_funchou.JPG/1280px-Inari-mori_Kofun_funchou.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2015-10-17 12:06:01",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Inari-mori Kofun kouen-bu.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Inari-mori_Kofun_kouen-bu.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Inari-mori_Kofun_kouen-bu.JPG/1280px-Inari-mori_Kofun_kouen-bu.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2015-10-17 12:12:00",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_957a614c8d95": {
     "slug": "minato-no-mieru-oka",
     "name": "港の見える丘公園",
@@ -271059,6 +273331,38 @@
         "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
         "dateTimeOriginal": "2014-08-20",
         "licenseCode": "cc-by-3.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_962a084f74da": {
+    "slug": "sengan-takabuto",
+    "name": "千巌山および高舞登山",
+    "samples": [
+      {
+        "file": "File:AmakusaFiveBridgeFromSenganzan.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:AmakusaFiveBridgeFromSenganzan.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/AmakusaFiveBridgeFromSenganzan.JPG/1280px-AmakusaFiveBridgeFromSenganzan.JPG",
+        "author": "Ippukucho",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2015-05-04 09:14:05",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:AmakusaFiveBridgeFrom.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:AmakusaFiveBridgeFrom.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/AmakusaFiveBridgeFrom.JPG/1280px-AmakusaFiveBridgeFrom.JPG",
+        "author": "Ippukucho",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2015-05-04 09:29:43",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 960,
         "pickedBy": "visual-review"
       }
     ]
@@ -276382,6 +278686,25 @@
       }
     ]
   },
+  "sp_98f8b998c40b": {
+    "slug": "futagawa-danso",
+    "name": "布田川断層帯",
+    "samples": [
+      {
+        "file": "File:Futagawa Fault Zone Dozono 2020 01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Futagawa_Fault_Zone_Dozono_2020_01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Futagawa_Fault_Zone_Dozono_2020_01.jpg/1280px-Futagawa_Fault_Zone_Dozono_2020_01.jpg",
+        "author": "Sanjo",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2020-10-03",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 607,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_98fa1eec5f64": {
     "slug": "domingos-martins",
     "name": "ドミンゴス・マルチンス",
@@ -280380,6 +282703,25 @@
       }
     ]
   },
+  "sp_9b5f4365de15": {
+    "slug": "hyuga-kokufu-ato",
+    "name": "日向国府跡",
+    "samples": [
+      {
+        "file": "File:Terasaki iseki.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Terasaki_iseki.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Terasaki_iseki.JPG/1280px-Terasaki_iseki.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2013-08-24 15:17:48",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 848,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_9b6a366b3f4e": {
     "slug": "gakuenji",
     "name": "鰐淵寺",
@@ -283972,6 +286314,38 @@
       }
     ]
   },
+  "sp_9d7a165bc1bc": {
+    "slug": "aso-ubuyama-nosonkeikan",
+    "name": "阿蘇の文化的景観 産山村の農村景観",
+    "samples": [
+      {
+        "file": "File:Oita and Kumamoto Prefectural Route-11 04.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Oita_and_Kumamoto_Prefectural_Route-11_04.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Oita_and_Kumamoto_Prefectural_Route-11_04.jpg/1280px-Oita_and_Kumamoto_Prefectural_Route-11_04.jpg",
+        "author": "Σ64",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2013-03-12",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Cow & Mt Aso 01.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Cow_%26_Mt_Aso_01.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Cow_%26_Mt_Aso_01.JPG/1280px-Cow_%26_Mt_Aso_01.JPG",
+        "author": "Miya.m",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-09-16 11:16:38",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_9d7d1909d6b9": {
     "slug": "tatsugane-san",
     "name": "田束山",
@@ -286585,6 +288959,51 @@
         "dateTimeOriginal": "Taken on 9 September 2013, 12:58:13",
         "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_9ee090281dd5": {
+    "slug": "hitoyoshi-castle-ruins",
+    "name": "人吉城跡",
+    "samples": [
+      {
+        "file": "File:Hitoyoshi panorama from Hitoyoshi Castle.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hitoyoshi_panorama_from_Hitoyoshi_Castle.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Hitoyoshi_panorama_from_Hitoyoshi_Castle.jpg/1280px-Hitoyoshi_panorama_from_Hitoyoshi_Castle.jpg",
+        "author": "STA3816",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2014-09-03 16:29:34",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 1001,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Hitoyoshi Castle 01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hitoyoshi_Castle_01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Hitoyoshi_Castle_01.jpg/1280px-Hitoyoshi_Castle_01.jpg",
+        "author": "STA3816",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2014-09-03 16:29:21",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Hitoyoshi 3.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hitoyoshi_3.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Hitoyoshi_3.jpg/1280px-Hitoyoshi_3.jpg",
+        "author": "Fraxinus2",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2014-04-11",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -290830,6 +293249,51 @@
       }
     ]
   },
+  "sp_a167fb1523e9": {
+    "slug": "gora-koen",
+    "name": "強羅公園",
+    "samples": [
+      {
+        "file": "File:Gōra Park 20090818 12.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:G%C5%8Dra_Park_20090818_12.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/G%C5%8Dra_Park_20090818_12.jpg/1280px-G%C5%8Dra_Park_20090818_12.jpg",
+        "author": "掬茶",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2009-08-18",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Gōra Park 20090818 09.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:G%C5%8Dra_Park_20090818_09.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/G%C5%8Dra_Park_20090818_09.jpg/1280px-G%C5%8Dra_Park_20090818_09.jpg",
+        "author": "掬茶",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2009-08-18",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Gora Park - Hakone, Kanagawa, Japan - DSC08378.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Gora_Park_-_Hakone,_Kanagawa,_Japan_-_DSC08378.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Gora_Park_-_Hakone%2C_Kanagawa%2C_Japan_-_DSC08378.jpg/1280px-Gora_Park_-_Hakone%2C_Kanagawa%2C_Japan_-_DSC08378.jpg",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-04-12 23:54:38",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_a16944081d42": {
     "slug": "niigata-catholic-church",
     "name": "カトリック新潟教会",
@@ -292962,6 +295426,25 @@
         "width": 1280,
         "height": 960,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_a290826d8ae7": {
+    "slug": "miyazaki-sakai-coast",
+    "name": "宮崎・境海岸（ヒスイ海岸）",
+    "samples": [
+      {
+        "file": "File:宮崎・境海岸.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E5%AE%AE%E5%B4%8E%E3%83%BB%E5%A2%83%E6%B5%B7%E5%B2%B8.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/%E5%AE%AE%E5%B4%8E%E3%83%BB%E5%A2%83%E6%B5%B7%E5%B2%B8.jpg/500px-%E5%AE%AE%E5%B4%8E%E3%83%BB%E5%A2%83%E6%B5%B7%E5%B2%B8.jpg",
+        "author": "Ubuhouse",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-05-06 20:50:44",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 500,
+        "height": 375,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -301159,6 +303642,38 @@
       }
     ]
   },
+  "sp_a71870f623ac": {
+    "slug": "nozu-kofungun",
+    "name": "野津古墳群",
+    "samples": [
+      {
+        "file": "File:Nakanojo Kofun, zenkei.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nakanojo_Kofun,_zenkei.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/Nakanojo_Kofun%2C_zenkei.jpg/1280px-Nakanojo_Kofun%2C_zenkei.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-16 13:35:39",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Himenojo Kofun, zenkei.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Himenojo_Kofun,_zenkei.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Himenojo_Kofun%2C_zenkei.jpg/1280px-Himenojo_Kofun%2C_zenkei.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-16 13:15:49",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_a71ce991443c": {
     "slug": "fukui-prefectural-history-museum",
     "name": "福井県立歴史博物館",
@@ -305907,7 +308422,7 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
         "dateTimeOriginal": "2006-02-19 11:11:30",
         "licenseCode": "cc-by-sa-2.0",
-        "pickedBy": "auto"
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -306535,6 +309050,38 @@
         "dateTimeOriginal": "2023-06-11 14:40:34",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_aa9139b63370": {
+    "slug": "udo-castle-ruins",
+    "name": "宇土城跡",
+    "samples": [
+      {
+        "file": "File:Uto Castle (Kinsei), honmaru.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Uto_Castle_(Kinsei),_honmaru.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Uto_Castle_%28Kinsei%29%2C_honmaru.jpg/1280px-Uto_Castle_%28Kinsei%29%2C_honmaru.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-16 10:54:41",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 836,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Uto Castle (Kinsei), ishigaki.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Uto_Castle_(Kinsei),_ishigaki.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Uto_Castle_%28Kinsei%29%2C_ishigaki.jpg/1280px-Uto_Castle_%28Kinsei%29%2C_ishigaki.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2018-03-16 10:57:13",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -307283,6 +309830,25 @@
         "licenseCode": "cc-by-sa-4.0",
         "width": 500,
         "height": 375,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_ab1a11670108": {
+    "slug": "manpukuji-teien",
+    "name": "万福寺庭園",
+    "samples": [
+      {
+        "file": "File:萬福寺庭園(益田市).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E8%90%AC%E7%A6%8F%E5%AF%BA%E5%BA%AD%E5%9C%92(%E7%9B%8A%E7%94%B0%E5%B8%82).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/%E8%90%AC%E7%A6%8F%E5%AF%BA%E5%BA%AD%E5%9C%92%28%E7%9B%8A%E7%94%B0%E5%B8%82%29.jpg/1280px-%E8%90%AC%E7%A6%8F%E5%AF%BA%E5%BA%AD%E5%9C%92%28%E7%9B%8A%E7%94%B0%E5%B8%82%29.jpg",
+        "author": "**jpg",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "dateTimeOriginal": "2007-04-30 11:37:01",
+        "licenseCode": "cc-by-sa-2.0",
+        "width": 1280,
+        "height": 857,
         "pickedBy": "visual-review"
       }
     ]
@@ -312081,6 +314647,38 @@
       }
     ]
   },
+  "sp_ad7d79882e94": {
+    "slug": "tsuge-no-taki-shonyudo",
+    "name": "柘の滝鍾乳洞",
+    "samples": [
+      {
+        "file": "File:二次生成物.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E4%BA%8C%E6%AC%A1%E7%94%9F%E6%88%90%E7%89%A9.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/%E4%BA%8C%E6%AC%A1%E7%94%9F%E6%88%90%E7%89%A9.jpg/1280px-%E4%BA%8C%E6%AC%A1%E7%94%9F%E6%88%90%E7%89%A9.jpg",
+        "author": "Amekoumori",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2018-03-26",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:柘植の滝鍾乳洞の二次生成物.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%9F%98%E6%A4%8D%E3%81%AE%E6%BB%9D%E9%8D%BE%E4%B9%B3%E6%B4%9E%E3%81%AE%E4%BA%8C%E6%AC%A1%E7%94%9F%E6%88%90%E7%89%A9.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/%E6%9F%98%E6%A4%8D%E3%81%AE%E6%BB%9D%E9%8D%BE%E4%B9%B3%E6%B4%9E%E3%81%AE%E4%BA%8C%E6%AC%A1%E7%94%9F%E6%88%90%E7%89%A9.jpg/1280px-%E6%9F%98%E6%A4%8D%E3%81%AE%E6%BB%9D%E9%8D%BE%E4%B9%B3%E6%B4%9E%E3%81%AE%E4%BA%8C%E6%AC%A1%E7%94%9F%E6%88%90%E7%89%A9.jpg",
+        "author": "Amekoumori",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2018-03-26",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ad7e2b608388": {
     "slug": "kabashima-goto",
     "name": "五島 椛島",
@@ -313453,6 +316051,25 @@
         "dateTimeOriginal": "2008-04",
         "licenseCode": "PD-self",
         "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_ae53638d4d83": {
+    "slug": "nakanoo-kuyohi",
+    "name": "中ノ尾供養碑",
+    "samples": [
+      {
+        "file": "File:Nakanooka Stele.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nakanooka_Stele.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Nakanooka_Stele.jpg/500px-Nakanooka_Stele.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-10-29",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 500,
+        "height": 404,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -315862,6 +318479,38 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/nl/deed.en",
         "dateTimeOriginal": "2010-09-11",
         "licenseCode": "cc-by-sa-3.0-nl",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_af7df26a8495": {
+    "slug": "sukumozuka-kofun",
+    "name": "スクモ塚古墳",
+    "samples": [
+      {
+        "file": "File:Sukumoduka(Masuda-city).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Sukumoduka(Masuda-city).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Sukumoduka%28Masuda-city%29.jpg/1280px-Sukumoduka%28Masuda-city%29.jpg",
+        "author": "あるふぁるふぁ at Japanese Wikipedia",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2008-12-31",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Sukumoduka(Masuda-city)2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Sukumoduka(Masuda-city)2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Sukumoduka%28Masuda-city%292.jpg/1280px-Sukumoduka%28Masuda-city%292.jpg",
+        "author": "あるふぁるふぁ at Japanese Wikipedia",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "2011-05",
+        "licenseCode": "cc-by-3.0",
         "width": 1280,
         "height": 960,
         "pickedBy": "auto"
@@ -329765,6 +332414,38 @@
       }
     ]
   },
+  "sp_b750e71d4c53": {
+    "slug": "yamashiro-hofun",
+    "name": "山代方墳",
+    "samples": [
+      {
+        "file": "File:Yamashiro Hofun, entrance-2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamashiro_Hofun,_entrance-2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Yamashiro_Hofun%2C_entrance-2.jpg/1280px-Yamashiro_Hofun%2C_entrance-2.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-01-25 16:11:11",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Yamashiro Hofun, funkyu.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yamashiro_Hofun,_funkyu.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Yamashiro_Hofun%2C_funkyu.jpg/1280px-Yamashiro_Hofun%2C_funkyu.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-01-25 16:07:28",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_b75299e3a705": {
     "slug": "motovun",
     "name": "モトヴン",
@@ -331839,6 +334520,25 @@
         "dateTimeOriginal": "2024-02",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_b86dc2d27f4c": {
+    "slug": "nabeta-yokoana",
+    "name": "鍋田横穴",
+    "samples": [
+      {
+        "file": "File:Nabeta Kofun.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nabeta_Kofun.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Nabeta_Kofun.jpg/1280px-Nabeta_Kofun.jpg",
+        "author": "STA3816",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-06-17 22:19:01",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 913,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -336816,6 +339516,25 @@
       }
     ]
   },
+  "sp_bb0d4de94270": {
+    "slug": "iwabaru-kofungun",
+    "name": "岩原古墳群",
+    "samples": [
+      {
+        "file": "File:Iwabaru Kofun.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Iwabaru_Kofun.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Iwabaru_Kofun.jpg/1280px-Iwabaru_Kofun.jpg",
+        "author": "STA3816",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-06-17 22:18:39",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 610,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_bb0dc92ee358": {
     "slug": "edinburgh-castle",
     "name": "エディンバラ城",
@@ -339833,6 +342552,38 @@
       }
     ]
   },
+  "sp_bd05700ffbaa": {
+    "slug": "masuda-uchigura",
+    "name": "増田の内蔵",
+    "samples": [
+      {
+        "file": "File:Street in Masuda, Yokote.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Street_in_Masuda,_Yokote.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Street_in_Masuda%2C_Yokote.jpg/1280px-Street_in_Masuda%2C_Yokote.jpg",
+        "author": "掬茶",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-08-28 13:50:49",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Former Ishida Rikichi Residence.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Former_Ishida_Rikichi_Residence.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Former_Ishida_Rikichi_Residence.jpg/1280px-Former_Ishida_Rikichi_Residence.jpg",
+        "author": "掬茶",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-08-28 14:10:26",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_bd060e9f5147": {
     "slug": "crowfoot-glacier",
     "name": "クロウフット氷河",
@@ -342472,6 +345223,64 @@
       }
     ]
   },
+  "sp_be4f93961a49": {
+    "slug": "aso-sanrokunanseibu-keikan",
+    "name": "阿蘇の文化的景観 阿蘇山南西部の草原及び森林景観",
+    "samples": [
+      {
+        "file": "File:Fields and Mount Okamadoyama.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Fields_and_Mount_Okamadoyama.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Fields_and_Mount_Okamadoyama.jpg/1280px-Fields_and_Mount_Okamadoyama.jpg",
+        "author": "そらみみ",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-11-06 09:58:30",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Mount Asosan from Shikinomori Hot Spring 1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Mount_Asosan_from_Shikinomori_Hot_Spring_1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Mount_Asosan_from_Shikinomori_Hot_Spring_1.jpg/1280px-Mount_Asosan_from_Shikinomori_Hot_Spring_1.jpg",
+        "author": "そらみみ",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-11-04 12:34:40",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Mount Asosan from Kuwabaru, Hisaishi, Minami-Aso, Aso, Kumamoto 2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Mount_Asosan_from_Kuwabaru,_Hisaishi,_Minami-Aso,_Aso,_Kumamoto_2.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Mount_Asosan_from_Kuwabaru%2C_Hisaishi%2C_Minami-Aso%2C_Aso%2C_Kumamoto_2.jpg/1280px-Mount_Asosan_from_Kuwabaru%2C_Hisaishi%2C_Minami-Aso%2C_Aso%2C_Kumamoto_2.jpg",
+        "author": "そらみみ",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-11-05 08:45:25",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Mount Asosan from Kuwabaru, Hisaishi, Minami-Aso, Aso, Kumamoto 3.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Mount_Asosan_from_Kuwabaru,_Hisaishi,_Minami-Aso,_Aso,_Kumamoto_3.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Mount_Asosan_from_Kuwabaru%2C_Hisaishi%2C_Minami-Aso%2C_Aso%2C_Kumamoto_3.jpg/1280px-Mount_Asosan_from_Kuwabaru%2C_Hisaishi%2C_Minami-Aso%2C_Aso%2C_Kumamoto_3.jpg",
+        "author": "そらみみ",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2017-11-05 08:46:14",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_be5172ce5cf9": {
     "slug": "mount-adams-washington",
     "name": "アダムズ山",
@@ -344799,16 +347608,55 @@
     "name": "足助の町並み",
     "samples": [
       {
-        "file": "File:Kōrankei.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:K%C5%8Drankei.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/K%C5%8Drankei.jpg/1280px-K%C5%8Drankei.jpg",
-        "author": "Bariston",
+        "file": "File:Asuke-gawa, Asuke-cho Toyota 2012.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Asuke-gawa,_Asuke-cho_Toyota_2012.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Asuke-gawa%2C_Asuke-cho_Toyota_2012.JPG/1280px-Asuke-gawa%2C_Asuke-cho_Toyota_2012.JPG",
+        "author": "Tomio344456",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2012-03-03",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Nishi-machi, Asuke-cho Toyota 2019.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nishi-machi,_Asuke-cho_Toyota_2019.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Nishi-machi%2C_Asuke-cho_Toyota_2019.jpg/1280px-Nishi-machi%2C_Asuke-cho_Toyota_2019.jpg",
+        "author": "Tomio344456",
         "license": "CC BY-SA 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "dateTimeOriginal": "20 November 2019, 11:54:48",
+        "dateTimeOriginal": "2019-06-20 10:29:37",
         "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
-        "height": 854,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Shin-ta-machi 02, Asuke-cho Toyota 2019.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Shin-ta-machi_02,_Asuke-cho_Toyota_2019.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Shin-ta-machi_02%2C_Asuke-cho_Toyota_2019.jpg/1280px-Shin-ta-machi_02%2C_Asuke-cho_Toyota_2019.jpg",
+        "author": "Tomio344456",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2019-06-20 10:57:36",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Shin-ta-machi 03, Asuke-cho Toyota 2019.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Shin-ta-machi_03,_Asuke-cho_Toyota_2019.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Shin-ta-machi_03%2C_Asuke-cho_Toyota_2019.jpg/1280px-Shin-ta-machi_03%2C_Asuke-cho_Toyota_2019.jpg",
+        "author": "Tomio344456",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2019-06-20 10:58:32",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "auto"
       }
     ]
@@ -360162,6 +363010,45 @@
         "dateTimeOriginal": "2016-10-18 11:52:09",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      },
+      {
+        "file": "File:Jinguji Wakasa Obama Fukui01n4592.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Jinguji_Wakasa_Obama_Fukui01n4592.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Jinguji_Wakasa_Obama_Fukui01n4592.jpg/1280px-Jinguji_Wakasa_Obama_Fukui01n4592.jpg",
+        "author": "663highland",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "dateTimeOriginal": "Taken on 20 November 2010",
+        "licenseCode": "cc-by-2.5",
+        "width": 1280,
+        "height": 852,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Jinguji Wakasa Obama Fukui08n4500.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Jinguji_Wakasa_Obama_Fukui08n4500.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Jinguji_Wakasa_Obama_Fukui08n4500.jpg/1280px-Jinguji_Wakasa_Obama_Fukui08n4500.jpg",
+        "author": "663highland",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "dateTimeOriginal": "2010-11-20",
+        "licenseCode": "cc-by-2.5",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Jinguji Wakasa Obama Fukui14s3s4592.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Jinguji_Wakasa_Obama_Fukui14s3s4592.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Jinguji_Wakasa_Obama_Fukui14s3s4592.jpg/1280px-Jinguji_Wakasa_Obama_Fukui14s3s4592.jpg",
+        "author": "663highland",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "dateTimeOriginal": "2010-11-20",
+        "licenseCode": "cc-by-2.5",
+        "width": 1280,
+        "height": 852,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -364413,6 +367300,38 @@
       }
     ]
   },
+  "sp_cac0e131c265": {
+    "slug": "oba-niwatorizuka",
+    "name": "大庭鶏塚",
+    "samples": [
+      {
+        "file": "File:Oba Niwatorizuka Kofun, funkyu-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Oba_Niwatorizuka_Kofun,_funkyu-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Oba_Niwatorizuka_Kofun%2C_funkyu-1.jpg/1280px-Oba_Niwatorizuka_Kofun%2C_funkyu-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-01-25 15:34:18",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Oba Niwatorizuka Kofun, tsukuridashi-nishi.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Oba_Niwatorizuka_Kofun,_tsukuridashi-nishi.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Oba_Niwatorizuka_Kofun%2C_tsukuridashi-nishi.jpg/1280px-Oba_Niwatorizuka_Kofun%2C_tsukuridashi-nishi.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-01-25 15:36:36",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_cad60edcf044": {
     "slug": "concertgebouw-amsterdam",
     "name": "コンセルトヘボウ",
@@ -366682,6 +369601,25 @@
       }
     ]
   },
+  "sp_cbe394d558d2": {
+    "slug": "sagara-aira-tobikazura",
+    "name": "相良のアイラトビカズラ",
+    "samples": [
+      {
+        "file": "File:アイラトビカズラその1 - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E3%82%A2%E3%82%A4%E3%83%A9%E3%83%88%E3%83%93%E3%82%AB%E3%82%BA%E3%83%A9%E3%81%9D%E3%81%AE1_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/%E3%82%A2%E3%82%A4%E3%83%A9%E3%83%88%E3%83%93%E3%82%AB%E3%82%BA%E3%83%A9%E3%81%9D%E3%81%AE1_-_panoramio.jpg/1280px-%E3%82%A2%E3%82%A4%E3%83%A9%E3%83%88%E3%83%93%E3%82%AB%E3%82%BA%E3%83%A9%E3%81%9D%E3%81%AE1_-_panoramio.jpg",
+        "author": "sk01",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "Taken on 9 May 2013",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_cbe5620e62c4": {
     "slug": "aiguille-du-midi",
     "name": "エギーユ・デュ・ミディ",
@@ -367145,25 +370083,6 @@
         "width": 1280,
         "height": 548,
         "pickedBy": "visual-review"
-      }
-    ]
-  },
-  "sp_cc2ca3c7a72f": {
-    "slug": "aji-shima-miyagi",
-    "name": "網地島",
-    "samples": [
-      {
-        "file": "File:金華山山頂から南側（牡鹿半島先端と網地島） - panoramio.jpg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E9%87%91%E8%8F%AF%E5%B1%B1%E5%B1%B1%E9%A0%82%E3%81%8B%E3%82%89%E5%8D%97%E5%81%B4%EF%BC%88%E7%89%A1%E9%B9%BF%E5%8D%8A%E5%B3%B6%E5%85%88%E7%AB%AF%E3%81%A8%E7%B6%B2%E5%9C%B0%E5%B3%B6%EF%BC%89_-_panoramio.jpg",
-        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/%E9%87%91%E8%8F%AF%E5%B1%B1%E5%B1%B1%E9%A0%82%E3%81%8B%E3%82%89%E5%8D%97%E5%81%B4%EF%BC%88%E7%89%A1%E9%B9%BF%E5%8D%8A%E5%B3%B6%E5%85%88%E7%AB%AF%E3%81%A8%E7%B6%B2%E5%9C%B0%E5%B3%B6%EF%BC%89_-_panoramio.jpg/1280px-%E9%87%91%E8%8F%AF%E5%B1%B1%E5%B1%B1%E9%A0%82%E3%81%8B%E3%82%89%E5%8D%97%E5%81%B4%EF%BC%88%E7%89%A1%E9%B9%BF%E5%8D%8A%E5%B3%B6%E5%85%88%E7%AB%AF%E3%81%A8%E7%B6%B2%E5%9C%B0%E5%B3%B6%EF%BC%89_-_panoramio.jpg",
-        "width": 1280,
-        "height": 958,
-        "author": "Satoh Junpei",
-        "license": "CC BY-SA 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-        "dateTimeOriginal": "Taken on 16 May 2008",
-        "licenseCode": "cc-by-sa-3.0",
-        "pickedBy": "auto"
       }
     ]
   },
@@ -376914,6 +379833,25 @@
       }
     ]
   },
+  "sp_d1c7cc142fce": {
+    "slug": "yunomiya-no-zaronbai",
+    "name": "湯ノ宮の座論梅",
+    "samples": [
+      {
+        "file": "File:湯之宮の座論梅2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%B9%AF%E4%B9%8B%E5%AE%AE%E3%81%AE%E5%BA%A7%E8%AB%96%E6%A2%852.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/%E6%B9%AF%E4%B9%8B%E5%AE%AE%E3%81%AE%E5%BA%A7%E8%AB%96%E6%A2%852.jpg/1280px-%E6%B9%AF%E4%B9%8B%E5%AE%AE%E3%81%AE%E5%BA%A7%E8%AB%96%E6%A2%852.jpg",
+        "author": "あおのひーたん",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2025-02-16",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_d1e6569f5f25": {
     "slug": "sanpoiwadake",
     "name": "三方岩岳",
@@ -385693,6 +388631,25 @@
       }
     ]
   },
+  "sp_d6e967dce758": {
+    "slug": "hasugaike-yokoanagun",
+    "name": "蓮ヶ池横穴群",
+    "samples": [
+      {
+        "file": "File:蓮ヶ池史跡公園 - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E8%93%AE%E3%83%B6%E6%B1%A0%E5%8F%B2%E8%B7%A1%E5%85%AC%E5%9C%92_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/%E8%93%AE%E3%83%B6%E6%B1%A0%E5%8F%B2%E8%B7%A1%E5%85%AC%E5%9C%92_-_panoramio.jpg/960px-%E8%93%AE%E3%83%B6%E6%B1%A0%E5%8F%B2%E8%B7%A1%E5%85%AC%E5%9C%92_-_panoramio.jpg",
+        "author": "shikabane taro",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "dateTimeOriginal": "Taken on 1 February 2009",
+        "licenseCode": "cc-by-3.0",
+        "width": 960,
+        "height": 650,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_d6ec4e3f182c": {
     "slug": "bitchu-takamatsu-castle",
     "name": "備中高松城",
@@ -387597,6 +390554,38 @@
       }
     ]
   },
+  "sp_d7daa95f4f59": {
+    "slug": "imaichi-dainenji-kofun",
+    "name": "今市大念寺古墳",
+    "samples": [
+      {
+        "file": "File:Imaichi Dainenji Kofun sekkan in genshitsu-1.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Imaichi_Dainenji_Kofun_sekkan_in_genshitsu-1.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Imaichi_Dainenji_Kofun_sekkan_in_genshitsu-1.JPG/1280px-Imaichi_Dainenji_Kofun_sekkan_in_genshitsu-1.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2016-03-08 10:08:21",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 850,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Imaichi Dainenji Kofun entrance of sekishitsu.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Imaichi_Dainenji_Kofun_entrance_of_sekishitsu.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Imaichi_Dainenji_Kofun_entrance_of_sekishitsu.JPG/1280px-Imaichi_Dainenji_Kofun_entrance_of_sekishitsu.JPG",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2016-03-08 10:00:15",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      }
+    ]
+  },
   "sp_d7e4ec29614c": {
     "slug": "roskilde-fjord",
     "name": "ロスキレ・フィヨルド",
@@ -388213,6 +391202,51 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2016-05-15 17:10:20",
         "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_d843394a65c8": {
+    "slug": "izumo-kokufu-ato",
+    "name": "出雲国府跡",
+    "samples": [
+      {
+        "file": "File:Izumo Kokufu, kanga.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Izumo_Kokufu,_kanga.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Izumo_Kokufu%2C_kanga.jpg/1280px-Izumo_Kokufu%2C_kanga.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-12-12 15:40:48",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 852,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Izumo Kokufu, koden.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Izumo_Kokufu,_koden.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Izumo_Kokufu%2C_koden.jpg/1280px-Izumo_Kokufu%2C_koden.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-12-12 15:36:10",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Izumo Kokufu, gaikan.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Izumo_Kokufu,_gaikan.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Izumo_Kokufu%2C_gaikan.jpg/1280px-Izumo_Kokufu%2C_gaikan.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2025-12-12 15:45:23",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 852,
         "pickedBy": "visual-review"
       }
     ]
@@ -391572,6 +394606,38 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "2020-06-09 11:41:12",
         "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_da7e239368a8": {
+    "slug": "aso-waita-sanroku-sogen",
+    "name": "阿蘇の文化的景観 涌蓋山麓の草原景観",
+    "samples": [
+      {
+        "file": "File:はげの湯温泉1.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E3%81%AF%E3%81%92%E3%81%AE%E6%B9%AF%E6%B8%A9%E6%B3%891.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/%E3%81%AF%E3%81%92%E3%81%AE%E6%B9%AF%E6%B8%A9%E6%B3%891.JPG/960px-%E3%81%AF%E3%81%92%E3%81%AE%E6%B9%AF%E6%B8%A9%E6%B3%891.JPG",
+        "author": "おぉたむすねィく探検隊",
+        "license": "CC BY-SA 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+        "dateTimeOriginal": "6 November 2004 (according to Exif data)",
+        "licenseCode": "cc-by-sa-2.5",
+        "width": 960,
+        "height": 720,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:みそこぶし山と涌蓋山.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E3%81%BF%E3%81%9D%E3%81%93%E3%81%B6%E3%81%97%E5%B1%B1%E3%81%A8%E6%B6%8C%E8%93%8B%E5%B1%B1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/%E3%81%BF%E3%81%9D%E3%81%93%E3%81%B6%E3%81%97%E5%B1%B1%E3%81%A8%E6%B6%8C%E8%93%8B%E5%B1%B1.jpg/1280px-%E3%81%BF%E3%81%9D%E3%81%93%E3%81%B6%E3%81%97%E5%B1%B1%E3%81%A8%E6%B6%8C%E8%93%8B%E5%B1%B1.jpg",
+        "author": "Koda6029",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2021-01-02 08:12:59",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 853,
         "pickedBy": "auto"
       }
     ]
@@ -395270,6 +398336,19 @@
         "dateTimeOriginal": "2016-12-03",
         "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "auto"
+      },
+      {
+        "file": "File:Ogo Castle masugatamon 1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ogo_Castle_masugatamon_1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Ogo_Castle_masugatamon_1.jpg/1280px-Ogo_Castle_masugatamon_1.jpg",
+        "author": "Qurren",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2016-12-03",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -397336,6 +400415,32 @@
         "dateTimeOriginal": "2018-03-14 12:13:00",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "auto"
+      },
+      {
+        "file": "File:Azuchi Castle Museum from platform of Azuchi Station.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Azuchi_Castle_Museum_from_platform_of_Azuchi_Station.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Azuchi_Castle_Museum_from_platform_of_Azuchi_Station.JPG/1280px-Azuchi_Castle_Museum_from_platform_of_Azuchi_Station.JPG",
+        "author": "そらみみ",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2014-02-06 14:18:41",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Sectional view of Azuchi castle.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Sectional_view_of_Azuchi_castle.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Sectional_view_of_Azuchi_castle.jpg/1280px-Sectional_view_of_Azuchi_castle.jpg",
+        "author": "(Uiki bastard) うぃき野郎",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2015-02-07",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 1707,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -399199,6 +402304,38 @@
         "dateTimeOriginal": "2018-03-04 15:02:41",
         "licenseCode": "cc-by-sa-4.0",
         "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_dee41a3345b6": {
+    "slug": "nyutabaru-kofungun",
+    "name": "新田原古墳群",
+    "samples": [
+      {
+        "file": "File:Nyutabaru Kofungun.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nyutabaru_Kofungun.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Nyutabaru_Kofungun.jpg/500px-Nyutabaru_Kofungun.jpg",
+        "author": "Agency for Cultural Affairs, Government of Japan (文化庁)",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "dateTimeOriginal": "2018-01-01",
+        "licenseCode": "cc-by-4.0",
+        "width": 500,
+        "height": 281,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:Minakamizuka Kofun（Nyutabaru No.56).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Minakamizuka_Kofun%EF%BC%88Nyutabaru_No.56).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Minakamizuka_Kofun%EF%BC%88Nyutabaru_No.56%29.jpg/500px-Minakamizuka_Kofun%EF%BC%88Nyutabaru_No.56%29.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-03-30",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 500,
+        "height": 364,
+        "pickedBy": "auto"
       }
     ]
   },
@@ -401262,6 +404399,51 @@
         "width": 1280,
         "height": 853,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_dffa99e47a21": {
+    "slug": "tsukahara-kofungun",
+    "name": "塚原古墳群",
+    "samples": [
+      {
+        "file": "File:Kumamoto Tsukawara Ancient Tomb Park 01.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kumamoto_Tsukawara_Ancient_Tomb_Park_01.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Kumamoto_Tsukawara_Ancient_Tomb_Park_01.JPG/1280px-Kumamoto_Tsukawara_Ancient_Tomb_Park_01.JPG",
+        "author": "hyolee2",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-12-25",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Kumamoto Tsukawara Ancient Tomb Park 03.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kumamoto_Tsukawara_Ancient_Tomb_Park_03.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Kumamoto_Tsukawara_Ancient_Tomb_Park_03.JPG/1280px-Kumamoto_Tsukawara_Ancient_Tomb_Park_03.JPG",
+        "author": "hyolee2",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-12-25",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Kumamoto Tsukawara Ancient Tomb Park 04.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kumamoto_Tsukawara_Ancient_Tomb_Park_04.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Kumamoto_Tsukawara_Ancient_Tomb_Park_04.JPG/1280px-Kumamoto_Tsukawara_Ancient_Tomb_Park_04.JPG",
+        "author": "hyolee2",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2013-12-25",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -413266,6 +416448,19 @@
         "dateTimeOriginal": "2018-02-17 12:58:49",
         "licenseCode": "cc0",
         "pickedBy": "auto"
+      },
+      {
+        "file": "File:Shimanto History Museum 2.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Shimanto_History_Museum_2.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Shimanto_History_Museum_2.JPG/1280px-Shimanto_History_Museum_2.JPG",
+        "author": "京浜にけ",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "8.Η22",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -417448,6 +420643,38 @@
       }
     ]
   },
+  "sp_e7713e6fc941": {
+    "slug": "eta-ana-kannon-kofun",
+    "name": "江田穴観音古墳",
+    "samples": [
+      {
+        "file": "File:Eta Anakannon Kofun, sendou-1.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Eta_Anakannon_Kofun,_sendou-1.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Eta_Anakannon_Kofun%2C_sendou-1.jpg/1280px-Eta_Anakannon_Kofun%2C_sendou-1.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-07 14:10:37",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 852,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Eta Anakannon Kofun, funkyu.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Eta_Anakannon_Kofun,_funkyu.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Eta_Anakannon_Kofun%2C_funkyu.jpg/1280px-Eta_Anakannon_Kofun%2C_funkyu.jpg",
+        "author": "Saigen Jiro",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "dateTimeOriginal": "2024-03-07 14:09:25",
+        "licenseCode": "cc0",
+        "width": 1280,
+        "height": 837,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_e771b81042a5": {
     "slug": "kishiwada-castle",
     "name": "岸和田城",
@@ -419485,6 +422712,25 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
         "dateTimeOriginal": "2012年11月21日",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_e865383cba6c": {
+    "slug": "kyu-higashitagawa-gunyakusho",
+    "name": "旧東田川郡役所及び郡会議事堂",
+    "samples": [
+      {
+        "file": "File:東田川文化記念館(47948371213).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E6%9D%B1%E7%94%B0%E5%B7%9D%E6%96%87%E5%8C%96%E8%A8%98%E5%BF%B5%E9%A4%A8(47948371213).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/%E6%9D%B1%E7%94%B0%E5%B7%9D%E6%96%87%E5%8C%96%E8%A8%98%E5%BF%B5%E9%A4%A8%2847948371213%29.jpg/1280px-%E6%9D%B1%E7%94%B0%E5%B7%9D%E6%96%87%E5%8C%96%E8%A8%98%E5%BF%B5%E9%A4%A8%2847948371213%29.jpg",
+        "author": "Jun K",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "dateTimeOriginal": "2019-05-28 12:06:00",
+        "licenseCode": "cc-by-sa-2.0",
+        "width": 1280,
+        "height": 854,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -425546,6 +428792,25 @@
       }
     ]
   },
+  "sp_eb91177c5400": {
+    "slug": "nishidani-funbogun",
+    "name": "西谷墳墓群",
+    "samples": [
+      {
+        "file": "File:Nishidani Garves 01.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Nishidani_Garves_01.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Nishidani_Garves_01.JPG/1280px-Nishidani_Garves_01.JPG",
+        "author": "by Reggaeman",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2007-10-26",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 851,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_eb96890f0dbc": {
     "slug": "aeromuseum",
     "name": "航空科学博物館",
@@ -428227,6 +431492,25 @@
       }
     ]
   },
+  "sp_ed2627a5dc81": {
+    "slug": "abedani-kofun",
+    "name": "安部谷古墳",
+    "samples": [
+      {
+        "file": "File:Abedani Kofun.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Abedani_Kofun.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Abedani_Kofun.jpg/960px-Abedani_Kofun.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2022-08-31",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 960,
+        "height": 768,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ed2ba60dc59c": {
     "slug": "owakudani",
     "name": "大涌谷",
@@ -430194,6 +433478,24 @@
       }
     ]
   },
+  "sp_ee97cb7a1b0f": {
+    "slug": "ikime-kofun-gun",
+    "name": "生目古墳群",
+    "samples": [
+      {
+        "file": "File:Atoe, Miyazaki, Miyazaki Prefecture 880-2101, Japan - panoramio (1).jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Atoe,_Miyazaki,_Miyazaki_Prefecture_880-2101,_Japan_-_panoramio_(1).jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Atoe%2C_Miyazaki%2C_Miyazaki_Prefecture_880-2101%2C_Japan_-_panoramio_%281%29.jpg/1280px-Atoe%2C_Miyazaki%2C_Miyazaki_Prefecture_880-2101%2C_Japan_-_panoramio_%281%29.jpg",
+        "author": "shikabane taro",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 869,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ee9872ab71f8": {
     "slug": "puno",
     "name": "プーノ",
@@ -431742,6 +435044,51 @@
       }
     ]
   },
+  "sp_ef8d131805d8": {
+    "slug": "shimonojo-icho",
+    "name": "下の城のイチョウ",
+    "samples": [
+      {
+        "file": "File:Ginkgo Trees Oguni Kumamoto01.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ginkgo_Trees_Oguni_Kumamoto01.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Ginkgo_Trees_Oguni_Kumamoto01.jpg/1280px-Ginkgo_Trees_Oguni_Kumamoto01.jpg",
+        "author": "STA3816",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2010-11-11",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 1707,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Ginkgo Tree Oguni Kumamoto02.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ginkgo_Tree_Oguni_Kumamoto02.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Ginkgo_Tree_Oguni_Kumamoto02.jpg/1280px-Ginkgo_Tree_Oguni_Kumamoto02.jpg",
+        "author": "STA3816",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "2010-11-11",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 1665,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:下城の大イチョウ - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E4%B8%8B%E5%9F%8E%E3%81%AE%E5%A4%A7%E3%82%A4%E3%83%81%E3%83%A7%E3%82%A6_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/%E4%B8%8B%E5%9F%8E%E3%81%AE%E5%A4%A7%E3%82%A4%E3%83%81%E3%83%A7%E3%82%A6_-_panoramio.jpg/1280px-%E4%B8%8B%E5%9F%8E%E3%81%AE%E5%A4%A7%E3%82%A4%E3%83%81%E3%83%A7%E3%82%A6_-_panoramio.jpg",
+        "author": "sk01",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "Taken on 29 October 2009",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ef989ab65da6": {
     "slug": "shiokaze-park-komatsushima",
     "name": "しおかぜ公園",
@@ -433247,6 +436594,25 @@
         "dateTimeOriginal": "16 July 2003 (according to Exif data)",
         "licenseCode": "cc-by-sa-3.0",
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_f048ad00b2d5": {
+    "slug": "yamaigarakawa-no-tamasugi",
+    "name": "山五十川の玉スギ",
+    "samples": [
+      {
+        "file": "File:山五十川の玉杉 - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E5%B1%B1%E4%BA%94%E5%8D%81%E5%B7%9D%E3%81%AE%E7%8E%89%E6%9D%89_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/%E5%B1%B1%E4%BA%94%E5%8D%81%E5%B7%9D%E3%81%AE%E7%8E%89%E6%9D%89_-_panoramio.jpg/1280px-%E5%B1%B1%E4%BA%94%E5%8D%81%E5%B7%9D%E3%81%AE%E7%8E%89%E6%9D%89_-_panoramio.jpg",
+        "author": "Duff Figgy",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "dateTimeOriginal": "Taken on 9 June 2001",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -442790,6 +446156,25 @@
       }
     ]
   },
+  "sp_f5ccb5c123c8": {
+    "slug": "onuma-no-ukishima",
+    "name": "大沼の浮島",
+    "samples": [
+      {
+        "file": "File:Floating island of Onuma in Asahi, Yamagata.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Floating_island_of_Onuma_in_Asahi,_Yamagata.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Floating_island_of_Onuma_in_Asahi%2C_Yamagata.jpg/1280px-Floating_island_of_Onuma_in_Asahi%2C_Yamagata.jpg",
+        "author": "Suz-b",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-08-31 18:19:17",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_f5e73c38c917": {
     "slug": "decorated-farmhouses-halsingland",
     "name": "ヘルシングランドの装飾農家群",
@@ -446378,6 +449763,37 @@
       }
     ]
   },
+  "sp_f7d6197c4ea5": {
+    "slug": "yatsushiro-jokatogun",
+    "name": "八代城跡群",
+    "samples": [
+      {
+        "file": "File:Yatsushiro castle.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yatsushiro_castle.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Yatsushiro_castle.JPG/1280px-Yatsushiro_castle.JPG",
+        "author": "Kumamoto taro",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Yatsushiro castle3.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yatsushiro_castle3.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Yatsushiro_castle3.jpg/1280px-Yatsushiro_castle3.jpg",
+        "author": "Emeraldgreen at Japanese Wikipedia",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2002",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 935,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_f7d6485cfb08": {
     "slug": "yaze-iseki",
     "name": "矢瀬遺跡",
@@ -448978,6 +452394,25 @@
         "width": 1280,
         "height": 960,
         "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_f9232e5334b4": {
+    "slug": "hinata-cave",
+    "name": "日向洞窟",
+    "samples": [
+      {
+        "file": "File:Hinata Cave.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Hinata_Cave.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Hinata_Cave.jpg/500px-Hinata_Cave.jpg",
+        "author": "MChew",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2020-07-12",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 500,
+        "height": 374,
+        "pickedBy": "visual-review"
       }
     ]
   },
@@ -452787,6 +456222,24 @@
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
         "dateTimeOriginal": "Taken on 11 June 2016, 14:24",
         "licenseCode": "cc-by-sa-4.0",
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
+  "sp_fb66b7b542cc": {
+    "slug": "tomioka-kirishitan-kuyohi",
+    "name": "富岡吉利支丹供養碑",
+    "samples": [
+      {
+        "file": "File:富岡切支丹供養碑 = Christian holding a service stone monument = - panoramio.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E5%AF%8C%E5%B2%A1%E5%88%87%E6%94%AF%E4%B8%B9%E4%BE%9B%E9%A4%8A%E7%A2%91_%3D_Christian_holding_a_service_stone_monument_%3D_-_panoramio.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/%E5%AF%8C%E5%B2%A1%E5%88%87%E6%94%AF%E4%B8%B9%E4%BE%9B%E9%A4%8A%E7%A2%91_%3D_Christian_holding_a_service_stone_monument_%3D_-_panoramio.jpg/1280px-%E5%AF%8C%E5%B2%A1%E5%88%87%E6%94%AF%E4%B8%B9%E4%BE%9B%E9%A4%8A%E7%A2%91_%3D_Christian_holding_a_service_stone_monument_%3D_-_panoramio.jpg",
+        "author": "Garyuukou",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "licenseCode": "cc-by-3.0",
+        "width": 1280,
+        "height": 960,
         "pickedBy": "visual-review"
       }
     ]
@@ -459262,6 +462715,64 @@
       }
     ]
   },
+  "sp_ff0008f8de26": {
+    "slug": "kyu-taisha-eki-honya",
+    "name": "旧大社駅本屋",
+    "samples": [
+      {
+        "file": "File:Taisyaeki68.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Taisyaeki68.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Taisyaeki68.JPG/1280px-Taisyaeki68.JPG",
+        "author": "Jnn",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "dateTimeOriginal": "2006",
+        "licenseCode": "cc-by-sa-3.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Taisyaeki83.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Taisyaeki83.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Taisyaeki83.JPG/960px-Taisyaeki83.JPG",
+        "author": "棋士& Jnn",
+        "license": "CC BY-SA 2.1 jp",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+        "dateTimeOriginal": "{{{Date}}} （JST）",
+        "licenseCode": "cc-by-sa-2.1-jp",
+        "width": 960,
+        "height": 720,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Taisyaeki24.JPG",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Taisyaeki24.JPG",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Taisyaeki24.JPG/960px-Taisyaeki24.JPG",
+        "author": "棋士& Jnn",
+        "license": "CC BY-SA 2.1 jp",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+        "dateTimeOriginal": "2006",
+        "licenseCode": "cc-by-sa-2.1-jp",
+        "width": 960,
+        "height": 720,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:Kyu-Taisha station01st3200.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Kyu-Taisha_station01st3200.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Kyu-Taisha_station01st3200.jpg/1280px-Kyu-Taisha_station01st3200.jpg",
+        "author": "663highland",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "dateTimeOriginal": "2008-07-19",
+        "licenseCode": "cc-by-2.5",
+        "width": 1280,
+        "height": 852,
+        "pickedBy": "visual-review"
+      }
+    ]
+  },
   "sp_ff0304f82ed2": {
     "slug": "ichifusa-yama",
     "name": "市房山",
@@ -459559,6 +463070,64 @@
         "licenseCode": "cc-by-sa-4.0",
         "width": 1280,
         "height": 606,
+        "pickedBy": "auto"
+      }
+    ]
+  },
+  "sp_ff2ea81e4c9b": {
+    "slug": "mogamigawa-ateza-machiba",
+    "name": "最上川の流通・往来及び左沢町場の景観",
+    "samples": [
+      {
+        "file": "File:重要文化的景観・左沢町場2.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B42.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B42.jpg/1280px-%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B42.jpg",
+        "author": "Indiana jo",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-05-28",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "visual-review"
+      },
+      {
+        "file": "File:重要文化的景観・左沢町場4.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B44.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B44.jpg/1280px-%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B44.jpg",
+        "author": "Indiana jo",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-05-28",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:重要文化的景観・左沢町場5.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B45.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B45.jpg/1280px-%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B45.jpg",
+        "author": "Indiana jo",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-05-28",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
+        "pickedBy": "auto"
+      },
+      {
+        "file": "File:重要文化的景観・左沢町場8.jpg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B48.jpg",
+        "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B48.jpg/1280px-%E9%87%8D%E8%A6%81%E6%96%87%E5%8C%96%E7%9A%84%E6%99%AF%E8%A6%B3%E3%83%BB%E5%B7%A6%E6%B2%A2%E7%94%BA%E5%A0%B48.jpg",
+        "author": "Indiana jo",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "dateTimeOriginal": "2016-05-28",
+        "licenseCode": "cc-by-sa-4.0",
+        "width": 1280,
+        "height": 960,
         "pickedBy": "auto"
       }
     ]

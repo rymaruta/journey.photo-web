@@ -3,6 +3,7 @@
 #
 # 🔴 なぜ分けたか: user API のスタック（`serverless.yml`）は CloudFormation の部品が 488 個で、上限 500 に近い。
 #    機能のまとまりごとに別のスタックへ移す。共同アルバムは 8 関数・8 経路・部品 40 個（移すと user API は 448）。
+#    2026-12-27 に、持ち主が中を見る口（GET /albums/{id}）をここに足して 9 関数・9 経路。
 #
 # 🔴 口の URL は今の user API と同じ（`<user API>/albums...`・`/invites/...`）。新しい HTTP API は作らず、
 #    user API のスタックが書き出す HttpApiId を取り込んで**経路だけ**このスタックに置く。
@@ -163,6 +164,19 @@ functions:
     events:
       - httpApi:
           path: /albums
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 持ち主が、招待リンクが無くても自分のアルバムの中を見る口（2026-12-27・札 journey.photo-ios#1099）。
+  # 読むのは写真テーブルの GetItem と BatchGetItem だけで、既定の役の範囲
+  getOwnAlbum:
+    handler: src/albums.getOwnAlbum
+    events:
+      - httpApi:
+          path: /albums/{id}
           method: GET
           authorizer:
             type: jwt
