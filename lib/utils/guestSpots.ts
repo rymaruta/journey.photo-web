@@ -180,9 +180,3 @@ export function guestSpotsFullParts(en: boolean): { title: string; detail: strin
         ? { title: `This device can keep up to ${GUEST_SPOTS_MAX} places`, detail: "Sign up to keep more." }
         : { title: `この端末に残せるのは${GUEST_SPOTS_MAX}か所までです`, detail: "新規登録すると、もっと残せます。" };
 }
-
-/** 同じ知らせの1文の形（払う画面） */
-export function guestSpotsFullMessage(en: boolean): string {
-    const { title, detail } = guestSpotsFullParts(en);
-    return en ? `${title}. ${detail}` : `${title}。${detail}`;
-}
