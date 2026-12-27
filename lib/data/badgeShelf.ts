@@ -162,7 +162,7 @@ export const UNITS: Record<FixedBadgeKey, { ja: string; en: readonly [string, st
 
 /**
  * 棚の1枚の下に出す進み具合。持っていて上がない → 「達成」、持っていて上がある → 「あと8か所で銀」
- * （次の段の名前を言う・2026-12-22）、まだ → 「あと5枚」。続けた年は金属の段でないので「で次」のまま
+ * （次の段の名前を言う・2026-12-22）、まだ → 「あと5枚で銅」。続けた年は金属の段でないので「で次」のまま
  */
 export function progressText(key: FixedBadgeKey, p: BadgeProgressEntry | undefined, owned: boolean, locale: Locale): string {
     const en = locale === "en";
@@ -177,7 +177,8 @@ export function progressText(key: FixedBadgeKey, p: BadgeProgressEntry | undefin
     const unitEn = word ? ` ${word}` : "";
     const metal = BADGE_MAX_TIER[key] === 4 ? TIER_NAMES[p.tier + 1] : undefined;
     if (owned) return en ? `${left} more${unitEn} ${metal ? `for ${metal.en}` : "to next"}` : `あと${left}${unit.ja}で${metal?.ja ?? "次"}`;
-    return en ? `${left} more${unitEn} to earn` : `あと${left}${unit.ja}`;
+    // まだのものは、手に入る段をこちらに書く（名前に「（銅）」と付けると、持っているように読める）
+    return en ? `${left} more${unitEn} ${metal ? `for ${metal.en}` : "to earn"}` : `あと${left}${unit.ja}${metal ? `で${metal.ja}` : ""}`;
 }
 
 export type ShelfItem = {
@@ -192,7 +193,7 @@ export type ShelfItem = {
 };
 
 /**
- * 自分の棚。表の順に、持っているものと、まだのもの（数えるメダルだけ）。
+ * 自分の棚。持っているもの、まだのもの（数えるメダルだけ）の順。それぞれの中は表の順。
  *
  * 2026-10-11 判断: まだのものに Pro のメダル（サポーター章・続けた年・季節の章）と
  * 初期ユーザーは並べない。**Web では何も売らない**（`badges.ts` の注記）ので、灰色で並べても
@@ -206,12 +207,13 @@ export function ownShelf(badges: BadgeMap | undefined, progress: BadgeProgressMa
         // 季節の章（年ごとの鍵）は持っているものだけ
         ...owned.map((b) => b.key).filter((k) => !(BADGE_KEYS as readonly string[]).includes(k)),
     ];
-    return keys.map((key) => {
+    return [...keys.filter((k) => tiers.has(k)), ...keys.filter((k) => !tiers.has(k))].map((key) => {
         const tier = tiers.get(key);
         const has = tier !== undefined;
         return {
             key, tier: tier ?? 1, owned: has,
-            label: badgeLabel(key, tier ?? 1, locale),
+            // 段の無い 0 で引くと、名前だけになる
+            label: badgeLabel(key, tier ?? 0, locale),
             // 進み具合の在るもの（数えるメダル・続けた年）は「あと◯で銀」、1段だけの章は中身の説明
             sub: hasProgress(key) ? progressText(key, progress[key], has, locale) : badgeDescription(key, tier ?? 1, locale),
         };
@@ -238,13 +240,20 @@ const SHELF_SECTIONS: readonly { id: string; ja: string; en: string; keys: reado
     { id: "places", ja: "行った場所", en: "Places", keys: ["prefectures", "countries", "ends", "mountain", "coast", "water", "island", "castle", "shrine"] },
 ];
 
-export type ShelfSection = { id: string; title: string; items: ShelfItem[] };
+/** 棚板ごとの、何で数えるか（自分の棚だけに出す）。「行けた場所」の数え方は `api-user/src/badges.ts` */
+const SHELF_HINTS: Record<string, { ja: string; en: string }> = {
+    trips: { ja: "投稿した数、旅の冊数、観光スポットの数。\n行けた場所は、行きたい場所に入れた所で撮った数です。", en: "Posts, travel books and travel spots.\nWish fulfilled counts places on your wishlist that you photographed." },
+    light: { ja: "撮った時刻と、撮った季節。", en: "The time of day and the seasons you photographed." },
+    places: { ja: "撮った場所の数。同じ場所は1回だけ数えます。", en: "Places you photographed. Each place counts once." },
+};
+
+export type ShelfSection = { id: string; title: string; hint: string; items: ShelfItem[] };
 
 /** 棚の行を3つに分ける。空の棚板は出さない（人の棚は持っているものだけなので空になりうる） */
 export function shelfSections(items: readonly ShelfItem[], locale: Locale): ShelfSection[] {
     const sectionOf = (key: BadgeKey) => SHELF_SECTIONS.find((s) => (s.keys as readonly string[]).includes(key))?.id ?? "light";
     return SHELF_SECTIONS
-        .map((s) => ({ id: s.id, title: s[locale], items: items.filter((i) => sectionOf(i.key) === s.id) }))
+        .map((s) => ({ id: s.id, title: s[locale], hint: SHELF_HINTS[s.id][locale], items: items.filter((i) => sectionOf(i.key) === s.id) }))
         .filter((s) => s.items.length > 0);
 }
 

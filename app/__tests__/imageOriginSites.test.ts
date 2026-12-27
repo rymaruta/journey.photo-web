@@ -184,7 +184,7 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/ProfileNameMarks.tsx", "src", "名前の横のメダル（`badgeImage`。`public/badges/` に置いた固定の WebP。相対パス）"],
     // メダルの棚と名前の横の設定（2026-10-11）。どれも `badgeImage`（同上）
     ["app/components/MedalShelf.tsx", "src", "メダルの棚の絵（`badgeImage`・同上）"],
-    ["app/user/badges/NameSideSheet.tsx", "chosenSrc", "名前の横の下見のメダル（`badgeImage`・同上）"],
+    ["app/user/badges/NamePreview.tsx", "src", "名前の横の下見のメダル（`badgeImage`・同上）"],
     ["app/user/badges/NameSideSheet.tsx", "src", "持っているメダルの絵（`badgeImage`・同上）"],
     ["app/user/badges/page.tsx", "currentSrc", "いま名前の横に飾っているメダル（`badgeImage`・同上）"],
     ["app/components/NotificationsBell.tsx", "medalSrc", "メダルの通知の絵（`badgeImage`・同上）"],

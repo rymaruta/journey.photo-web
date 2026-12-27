@@ -50,9 +50,9 @@ describe("NameBadge（名前の横の、選んだメダル）", () => {
     it("押すとその人のメダルの一覧を開き、Escape で閉じる", () => {
         render(<NameBadge badges={badges} displayBadge="morning" ownerName="旅人" locale="ja" />);
         fireEvent.click(screen.getByTestId("name-badge"));
-        const dialog = screen.getByRole("dialog", { name: "旅人のメダル" });
+        const dialog = screen.getByRole("dialog", { name: "旅人さんのメダル" });
         // 表の順（投稿と旅: 最初の一枚 → 初期ユーザー、光と季節: 朝の光）
-        const names = [...dialog.querySelectorAll("li p:first-child")].map((p) => p.textContent);
+        const names = [...dialog.querySelectorAll("li p:first-of-type")].map((p) => p.textContent);
         expect(names).toEqual(["最初の一枚", "初期ユーザー", "朝の光（銀）"]);
         expect(dialog.textContent).toContain("日の出の前後に50枚");
         fireEvent.keyDown(document, { key: "Escape" });
@@ -91,8 +91,8 @@ describe("NameBadge: Pro のメダル（第2段階）", () => {
     it("一覧: サポーター章 → 続けた年 → 季節の章（古い順）。絵の無い年も名前は出す", () => {
         render(<NameBadge badges={badges} displayBadge="supporter" ownerName="旅人" locale="ja" />);
         fireEvent.click(screen.getByTestId("name-badge"));
-        const dialog = screen.getByRole("dialog", { name: "旅人のメダル" });
-        const names = [...dialog.querySelectorAll("li p:first-child")].map((p) => p.textContent);
+        const dialog = screen.getByRole("dialog", { name: "旅人さんのメダル" });
+        const names = [...dialog.querySelectorAll("li p:first-of-type")].map((p) => p.textContent);
         expect(names).toEqual(["サポーター", "続けた年（1年目）", "秋（2026）", "秋（2031）"]);
         const imgs = [...dialog.querySelectorAll("li img")].map((i) => i.getAttribute("src"));
         expect(imgs).toEqual(["/badges/medal-supporter.webp", "/badges/medal-year-1.webp", "/badges/medal-pro-autumn-2026.webp"]);
@@ -118,13 +118,13 @@ describe("人のメダルの棚（2026-10-11）", () => {
     it("持っているものだけを棚に並べる（まだのものは出さない）", () => {
         render(<MedalsButton badges={badges} ownerName="旅人" locale="ja" />);
         fireEvent.click(screen.getByRole("button", { name: "メダル 2" /* 束 1 U9: 「→」をやめ、印の › は飾り（読み上げに出さない） */ }));
-        const dialog = screen.getByRole("dialog", { name: "旅人のメダル" });
+        const dialog = screen.getByRole("dialog", { name: "旅人さんのメダル" });
         const items = [...dialog.querySelectorAll("[data-testid=medal-shelf-item]")];
         expect(items.map((li) => li.querySelector("p")?.textContent)).toEqual(["最初の一枚", "朝の光（銀）"]);
         expect(items.every((li) => li.getAttribute("data-owned") === "true")).toBe(true);
         // 取った日付も小さく添える（以前の縦の一覧と同じ情報を落とさない）
         expect(dialog.querySelectorAll("[data-testid=medal-shelf-date]")).toHaveLength(2);
-        expect(dialog.textContent).toContain("2026.10.01");
+        expect(dialog.textContent).toContain("2026年10月1日");
         // 人の棚に自分の設定への道は置かない
         expect(dialog.querySelector("a[href='/user/badges']")).toBeNull();
     });
@@ -138,5 +138,12 @@ describe("人のメダルの棚（2026-10-11）", () => {
         render(<NameBadge badges={badges} displayBadge="first" ownerName="旅人" locale="ja" manageHref="/user/badges" />);
         fireEvent.click(screen.getByTestId("name-badge"));
         expect(screen.getByRole("link", { name: /メダルと名前の横の設定/ })).toHaveAttribute("href", "/user/badges");
+    });
+
+    it("「メダル」と数から開いても、同じ道と、持っている数が出る", () => {
+        render(<MedalsButton badges={badges} ownerName="旅人" locale="ja" manageHref="/user/badges" />);
+        fireEvent.click(screen.getByRole("button", { name: "メダル 2" }));
+        expect(screen.getByRole("link", { name: /メダルと名前の横の設定/ })).toHaveAttribute("href", "/user/badges");
+        expect(screen.getByText("2個")).toBeInTheDocument();
     });
 });
