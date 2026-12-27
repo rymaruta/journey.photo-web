@@ -1,19 +1,37 @@
 import type { Audience } from "../../../lib/utils/audience";
+import { userFacingUploadError } from "./errorText";
 
 /** 端末が圏外と言っているか（送り終えた瞬間に見る） */
 export const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
+/** 5xx の答え。API Gateway の 504 のように、サーバーでは保存が通っていることがある */
+export class SaveUnclearError extends Error {}
+
+/**
+ * 保存で落ちた写真の理由と、**通ったか分からない回か**。`sent` は保存の要求を出したか。
+ * 素の `Error` は、ログイン切れなど要求の前に止めた物と 4xx（通っていない）。通信断と時間切れは名前が違う
+ */
+export function saveFailure(err: unknown, sent: boolean, locale: string): { error: string; inDoubt: boolean } {
+    const inDoubt = sent && (err instanceof SaveUnclearError || (err as { name?: string } | null)?.name !== "Error");
+    // 5xx の文は「保存できませんでした」と言い切るので、分からない回には出さない
+    return inDoubt
+        ? { error: locale === "en" ? "Couldn't confirm it was saved." : "保存できたか確かめられませんでした。", inDoubt }
+        : { error: userFacingUploadError(err), inDoubt };
+}
 
 /**
  * 送れなかったときの「何が起きたか」と「次にする事」（板 Upload_post_sp_error の1と4）。
  * 押したボタンのすぐ下に残す。数秒で消えるトーストには出さない
  */
-export function sendFailureText({ failed, sent, total, nothingSaved, published, offline, locale }: {
+export function sendFailureText({ failed, sent, total, nothingSaved, inDoubt = false, published, offline, locale }: {
     failed: number;
     /** 投稿（下書き）まで済んだ数 */
     sent: number;
     total: number;
     /** 1件にまとめる回。1枚でも落ちたら、まだ何も投稿していない */
     nothingSaved: boolean;
+    /** 保存が通ったか分からない。「まだ投稿していません」と言わず、外すことも勧めない（外すと2件目ができうる） */
+    inDoubt?: boolean;
     published: boolean;
     offline: boolean;
     locale: string;
@@ -22,6 +40,14 @@ export function sendFailureText({ failed, sent, total, nothingSaved, published, 
     const none = nothingSaved || sent === 0;
     const verb = published ? "投稿" : "保存";
     const press = published ? "「投稿する」" : "「下書きに保存する」";
+    if (inDoubt) {
+        const some = !none && total > 1;
+        return en
+            ? { message: `${offline ? "You're offline. " : ""}We couldn't confirm whether ${some ? `${failed} of ${total}` : "this"} was ${published ? "posted" : "saved"}.`,
+                note: `Keep the photos as they are and press the button again${offline ? " when you're back online" : ""}.\nIt won't be ${published ? "posted" : "saved"} twice.` }
+            : { message: `${offline ? "電波が届いていません。" : ""}${some ? `${total}件のうち${failed}件は、` : ""}${verb}できたか確かめられませんでした。`,
+                note: `写真を外さずに、${offline ? "電波が戻ったら" : ""}もう一度${press}を押してください。\n押し直しても、2件にはなりません。` };
+    }
     if (offline) {
         return en
             ? { message: `You're offline. ${none ? `Nothing has been ${published ? "posted" : "saved"} yet.` : `${failed} of ${total} couldn't be ${published ? "posted" : "saved"}.`}`,

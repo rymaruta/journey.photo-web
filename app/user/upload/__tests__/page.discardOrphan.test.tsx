@@ -108,6 +108,17 @@ async function uploadAndFail() {
     await waitFor(() => expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/save")).toBe(true));
 }
 
+describe("保存の答えが 5xx のとき", () => {
+    // サーバーでは保存が通っていることがある（504 など）。言い切ると、入れ直して2件目ができる
+    it("「まだ投稿していません」と言い切らず、そのまま押し直すよう言う", async () => {
+        await uploadAndFail();
+        const report = await screen.findByTestId("upload-report");
+        expect(report).toHaveTextContent("投稿できたか確かめられませんでした");
+        expect(report).toHaveTextContent("写真を外さずに");
+        expect(report).not.toHaveTextContent("まだ投稿していません");
+    });
+});
+
 describe("保存に失敗した項目を捨てるとき", () => {
     it("S3 に上がったキーを消しに行く（孤児を残さない）", async () => {
         await uploadAndFail();

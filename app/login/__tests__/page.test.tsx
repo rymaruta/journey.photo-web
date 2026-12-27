@@ -292,6 +292,16 @@ describe("LoginPage - 基本フロー", () => {
         expect(screen.getByTestId("login-reason")).toHaveTextContent("投稿にはログインが要りますログインすると、あなたの写真を公開できます。");
     });
 
+    it("通信断で返ってきた回は、通信を確かめて押し直すよう言う（時間を置かせない）", async () => {
+        mockLogin.mockResolvedValue({ success: false, error: "x", code: "NetworkError" });
+        const user = userEvent.setup();
+        render(<LoginPage />);
+        await user.type(screen.getByLabelText("メールアドレス"), "u@example.com");
+        await user.type(screen.getByLabelText("パスワード"), "Password1!");
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("通信を確かめて、もう一度「ログインする」を押してください。");
+    });
+
     it("圏外のときは電波のことを言い、入れた内容は残す", async () => {
         const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
         mockLogin.mockResolvedValue({ success: false, error: "x", code: "NetworkError" });

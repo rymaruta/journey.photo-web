@@ -46,7 +46,7 @@ import { PAGE_BOX } from "../../components/spotListShape";
 import { BTN_LINE } from "../../components/buttonStyles";
 import { FIELD_LABEL_CLASS } from "../../components/accountFormStyles";
 import { CategoryField, ClearButton, PostField, POST_AREA_CLASS, POST_FIELD_CLASS, POST_FIELD_STYLE, SwitchRow, TagField } from "../../components/PostFields";
-import { isOffline, sendFailureText, sentText } from "./sendText";
+import { isOffline, saveFailure, SaveUnclearError, sendFailureText, sentText } from "./sendText";
 import {
     AddPhotosTile, ArrivalBand, CameraButton, OriginCard, PickCard, SaveInDoubtBand, SignedOutBand, UploadBones, UploadGuest,
     UPLOAD_TITLE, WhatComesNext, type Arrival,
@@ -1146,6 +1146,8 @@ function UploadPageInner() {
             let stoppedDuringGroupSave = false;
             /** まとめた保存の要求を出して、まだ応答を受け取っていない */
             let groupSaveSent = false;
+            /** 保存の要求は出したが、通ったか分からない写真があった（5xx か、応答が来る前の通信断） */
+            let inDoubt = false;
             for (const item of pending) {
                 // **1枚ごとに見る。** 5枚選んで2枚目でやめたとき、残りを上げ始めない
                 if (signal.aborted) { cancelled = true; break; }
@@ -1155,6 +1157,8 @@ function UploadPageInner() {
                 // catch から見える必要があるので try の外に置く
                 let reservedKey: string | undefined;
                 let reservedThumbKey: string | undefined;
+                /** この写真の保存の要求を出した */
+                let saveSent = false;
                 try {
                     // メタデータを除去できたものだけ上げる（消せない形式は上げない）
                     let uploadFile: File;
@@ -1304,6 +1308,7 @@ function UploadPageInner() {
 
                     // 元の写真。**投稿のうち1枚だけ**に載せる（`InspiredCarrier`）
                     const inspiredId = inspiredCarrierRef.current.idToSend(item.id, inspired?.id);
+                    saveSent = true;
                     const saveResponse = await apiFetch("/upload/save", {
                         method: "POST",
                         signal,
@@ -1340,7 +1345,7 @@ function UploadPageInner() {
                     if (!saveResponse.ok) {
                         // 4xx は確実に保存されていない（次の写真に引き継ぐ）。5xx は届いたか分からないので持ち越す
                         if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(item.id);
-                        throw new Error(await readApiError(saveResponse,
+                        throw new (saveResponse.status >= 500 ? SaveUnclearError : Error)(await readApiError(saveResponse,
                             locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
                     }
                     if (inspiredId) {
@@ -1390,7 +1395,9 @@ function UploadPageInner() {
                     // オフラインの fetch は "Failed to fetch" を投げる。そのまま
                     // 出していたので、画面に英語の技術文字列が並んでいた。
                     // 見せてよいのは、こちらが日本語で組み立てたものだけ
-                    updateItem(item.id, { status: "error", error: userFacingUploadError(err) });
+                    const why = saveFailure(err, saveSent, locale);
+                    updateItem(item.id, { status: "error", error: why.error });
+                    if (why.inDoubt) inDoubt = true;
                     failCount++; failReason ??= uploadErrorReason(err); firstFailedId ??= item.id;
                 }
             }
@@ -1473,7 +1480,7 @@ function UploadPageInner() {
                     groupSaveSent = saveResponse.status >= 500;
                     if (!saveResponse.ok) {
                         if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(c.id);
-                        throw new Error(await readApiError(saveResponse,
+                        throw new (saveResponse.status >= 500 ? SaveUnclearError : Error)(await readApiError(saveResponse,
                             locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
                     }
                     if (inspiredId) {
@@ -1506,8 +1513,9 @@ function UploadPageInner() {
                         // やめた回もこちらに入る——文が「ことがあります」なのはそのため
                         stoppedDuringGroupSave = groupSaveSent;
                     } else {
-                        const msg = userFacingUploadError(err);
-                        for (const g of group) updateItem(g.item.id, { status: "error", error: msg });
+                        const why = saveFailure(err, groupSaveSent, locale);
+                        if (why.inDoubt) inDoubt = true;
+                        for (const g of group) updateItem(g.item.id, { status: "error", error: why.error });
                         failCount = group.length; failReason ??= uploadErrorReason(err);
                     }
                 }
@@ -1530,7 +1538,7 @@ function UploadPageInner() {
                         successCount > 0 ? (locale === "en" ? `${successCount} already sent.` : `${successCount}枚は送り終わっています。`) : undefined);
                 }
                 // **失敗したことは、やめても伝える。** 本当に落ちた写真があった回だけ、その理由が消えていた
-                if (failCount > 0) setReport(sendFailureText({ failed: failCount, sent: successCount, total: failCount + successCount, nothingSaved: groupMode, published, offline: isOffline(), locale }));
+                if (failCount > 0) setReport(sendFailureText({ failed: failCount, sent: successCount, total: failCount + successCount, nothingSaved: groupMode, inDoubt, published, offline: isOffline(), locale }));
                 return;
             }
             if (failCount > 0) track("upload_error", { reason: failReason ?? "other" });
@@ -1544,7 +1552,7 @@ function UploadPageInner() {
                     : "元の写真は付けられませんでした。非公開になったか、削除された可能性があります。")
                 : "";
             if (failCount > 0) {
-                const text = sendFailureText({ failed: failCount, sent: successCount, total: pending.length, nothingSaved: groupMode, published, offline: isOffline(), locale });
+                const text = sendFailureText({ failed: failCount, sent: successCount, total: pending.length, nothingSaved: groupMode, inDoubt, published, offline: isOffline(), locale });
                 setReport(droppedNote ? { ...text, note: `${text.note}\n${droppedNote}` } : text);
                 // 直す写真を大きく出しておく（まとめる回の欄は1枚目のまま）
                 if (firstFailedId) setSelectedId(firstFailedId);
@@ -1713,6 +1721,14 @@ function UploadPageInner() {
         ? (isJa ? `${editing.description.trim().length - DESC_STRING_MAX}字多いです。\n${DESC_STRING_MAX}字を超えた分は保存されません。`
             : `${editing.description.trim().length - DESC_STRING_MAX} characters over.\nAnything past ${DESC_STRING_MAX} won't be saved.`)
         : null;
+    /**
+     * 大きく出していない写真の、長すぎる説明。別々に投稿する回は全部の説明が保存されるので、
+     * 見えていない分も言う（共有シートの文は全部の写真に入る）。まとめる回は1枚目しか使わない
+     */
+    const longElsewhere = groupMode ? [] : items.flatMap((it, i) => {
+        const over = it.description.trim().length - DESC_STRING_MAX;
+        return it.status !== "done" && it.id !== editing?.id && over > 0 ? [{ no: i + 1, over }] : [];
+    });
     /** 上げ終わった写真の欄は触らせない（サーバーの値と食い違う） */
     const fieldsLocked = uploading || editing?.status === "done";
 
@@ -2018,6 +2034,12 @@ function UploadPageInner() {
                                 {!uploading && <AddPhotosTile onPick={handleFileSelect} isJa={isJa} />}
                             </div>
                             {fileError && <SendError message={fileError} testId="upload-skipped" className="mt-2" />}
+                            {longElsewhere.length > 0 && (
+                                <SendError testId="upload-long-elsewhere" className="mt-2"
+                                    message={isJa
+                                        ? `${longElsewhere.map((l) => `${l.no}枚目の説明が${l.over}字多いです。`).join("\n")}\n${DESC_STRING_MAX}字を超えた分は保存されません。`
+                                        : `${longElsewhere.map((l) => `Photo ${l.no}: description is ${l.over} characters over.`).join("\n")}\nAnything past ${DESC_STRING_MAX} won't be saved.`} />
+                            )}
                             {!uploading && (
                                 <div className="mt-2 flex flex-col items-start gap-x-4 gap-y-1.5 lg:flex-row lg:items-center">
                                     <CameraButton onPick={handleFileSelect} isJa={isJa} />

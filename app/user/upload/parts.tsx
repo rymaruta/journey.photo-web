@@ -70,7 +70,7 @@ type PickProps = { onPick: (e: React.ChangeEvent<HTMLInputElement>) => void; dis
 export function CameraButton({ onPick, disabled, isJa, block }: PickProps & { block?: boolean }) {
     return (
         <label htmlFor="camera-input" aria-disabled={disabled || undefined}
-               className={`${block ? "w-full" : ""} inline-flex items-center justify-center gap-2 ${BTN_LINE} hover:bg-white/10 transition-colors cursor-pointer aria-disabled:opacity-40 aria-disabled:cursor-default ${LABEL_FOCUS}`}
+               className={`${block ? "w-full" : "flex-none"} whitespace-nowrap inline-flex items-center justify-center gap-2 ${BTN_LINE} hover:bg-white/10 transition-colors cursor-pointer aria-disabled:opacity-40 aria-disabled:cursor-default ${LABEL_FOCUS}`}
                style={{ touchAction: "manipulation" }}>
             <CameraIcon aria-hidden="true" className="w-5 h-5" />
             {isJa ? "写真を撮る" : "Take a photo"}

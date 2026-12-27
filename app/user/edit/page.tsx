@@ -820,7 +820,7 @@ function EditContent() {
                 <div data-testid="coords-state">
                     <div className="flex items-start gap-2">
                         <MapPinIcon aria-hidden="true" className={`flex-none w-5 h-5 mt-3 ${coords ? "text-accent" : "text-text-3"}`} />
-                        <div className="flex-1 min-w-0 pt-[11px]">
+                        <div className="flex-1 min-w-0 pt-[11px] pb-2">
                             <p className="m-0 text-[15px] leading-[22px] font-semibold">
                                 {coords ? (isJa ? "設定済み" : "Set") : (isJa ? "未設定" : "Not set")}
                                 {coords && <span className="ml-2 text-sm font-normal text-text-3 tabular-nums whitespace-nowrap">{coords.lat}, {coords.lng}</span>}

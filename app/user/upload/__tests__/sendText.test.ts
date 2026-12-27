@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sendFailureText, sentText } from "../sendText";
+import { saveFailure, SaveUnclearError, sendFailureText, sentText } from "../sendText";
 
 const base = { failed: 1, sent: 2, total: 3, nothingSaved: false, published: true, offline: false, locale: "ja" };
 
@@ -37,5 +37,25 @@ describe("終わった知らせ", () => {
         const t = sentText({ count: 1, grouped: false, published: true, audience: "followers", locale: "ja" });
         expect(t.message).toContain("フォロワーのみ");
         expect(t.detail).toContain("ウェブサイトには載りません");
+    });
+});
+
+describe("保存が通ったか分からない回", () => {
+    it("「まだ投稿していません」と言わず、写真を外すことも勧めない（外して押すと2件目ができうる）", () => {
+        for (const offline of [false, true]) {
+            const t = sendFailureText({ ...base, nothingSaved: true, inDoubt: true, offline });
+            expect(t.message).toContain("投稿できたか確かめられませんでした");
+            expect(t.message + t.note).not.toContain("まだ投稿していません");
+            expect(t.note).toContain("写真を外さずに");
+        }
+    });
+    it("通信断、時間切れ、5xx だけが「分からない」。4xx とログイン切れは通っていないと分かる", () => {
+        expect(saveFailure(new TypeError("Failed to fetch"), true, "ja").inDoubt).toBe(true);
+        expect(saveFailure(new DOMException("応答がありません（20秒）", "TimeoutError"), true, "ja").inDoubt).toBe(true);
+        const s5xx = saveFailure(new SaveUnclearError("保存できませんでした"), true, "ja");
+        expect(s5xx.inDoubt).toBe(true);
+        expect(s5xx.error, "上の知らせと食い違う").toBe("保存できたか確かめられませんでした。");
+        expect(saveFailure(new Error("アップロード上限に達しています"), true, "ja").inDoubt).toBe(false);
+        expect(saveFailure(new TypeError("Failed to fetch"), false, "ja").inDoubt).toBe(false);
     });
 });

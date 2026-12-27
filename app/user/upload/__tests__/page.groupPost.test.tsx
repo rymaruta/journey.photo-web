@@ -234,6 +234,31 @@ describe("1件の投稿にまとめる", () => {
         expect((b.extraImages as unknown[]).length, "3枚のうち抜けた写真がある").toBe(2);
     });
 
+    it("別々の投稿で2枚目だけ落ちたら、その写真を大きく出す", async () => {
+        let puts = 0;
+        vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+            url === "https://s3/put" && ++puts === 2 ? { ok: false, status: 403 } : { ok: true, status: 200, json: async () => ({}) }));
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        await publish();
+        expect(await screen.findByTestId("upload-report")).toHaveTextContent("3件のうち1件を投稿できませんでした");
+        expect(screen.getByText("3枚中 2枚目")).toBeInTheDocument();
+    });
+
+    // 表紙を外して押し直すと2件目ができうるので、「送れなかった写真を外して」と勧めない
+    it("まとめた保存の途中で通信が切れたら、通ったか分からないことを言い、外すことを勧めない", async () => {
+        const ok = mockUserFetch.getMockImplementation()!;
+        mockUserFetch.mockImplementation((url: string) =>
+            url === "/upload/save" ? Promise.reject(new TypeError("Failed to fetch")) : ok(url));
+        const { container } = render(<UploadPage />);
+        await pick(container, 3);
+        await userEvent.click(groupBox()!);
+        await publish();
+        const report = await screen.findByTestId("upload-report");
+        expect(report).toHaveTextContent("投稿できたか確かめられませんでした");
+        expect(report).not.toHaveTextContent(/まだ投稿していません|送れなかった写真を外して/);
+    });
+
     // 🔴 2026-12-10 点検（ブラウザで再現）。1枚目が落ちると2枚目が表紙になり、
     // **1枚目に書いた題を捨てて**残りだけで公開していた。押し直すと残りの1枚が
     // 別の投稿になり、2件に割れた

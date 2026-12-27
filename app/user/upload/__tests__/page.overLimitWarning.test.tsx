@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 /**
@@ -136,5 +136,29 @@ describe("アップロード画面: 黙って切られる上限を告げる", ()
         await publish();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
         expect(warnings().join(" / ")).not.toMatch(/超えた分は保存されません/);
+    });
+});
+
+describe("大きく出していない写真の、長すぎる説明", () => {
+    /** 2枚選び、1枚目に 2,003字を書いてから2枚目を大きく出す */
+    async function writeLongThenLookAway() {
+        const { container } = render(<UploadPage />);
+        await userEvent.upload(container.querySelector('input[type="file"]') as HTMLInputElement,
+            ["a", "b"].map((n) => new File(["x"], `${n}.jpg`, { type: "image/jpeg" })));
+        const field = await waitFor(() => document.getElementById("post-caption") as HTMLTextAreaElement);
+        fireEvent.change(field, { target: { value: "あ".repeat(2003) } });
+        await userEvent.click(screen.getByRole("button", { name: "2枚目を選ぶ" }));
+    }
+
+    it("別々に投稿する回は、どの写真が何字多いかを言う", async () => {
+        await writeLongThenLookAway();
+        expect(screen.getByTestId("upload-long-elsewhere")).toHaveTextContent(/1枚目の説明が3字多いです。.*2000字を超えた分は保存されません/);
+    });
+
+    it("その写真を大きく出している間は欄の下で言うので、重ねない", async () => {
+        await writeLongThenLookAway();
+        await userEvent.click(screen.getByRole("button", { name: "1枚目を選ぶ" }));
+        expect(screen.queryByTestId("upload-long-elsewhere")).toBeNull();
+        expect(document.getElementById("post-caption-error")).toHaveTextContent("3字多いです");
     });
 });
