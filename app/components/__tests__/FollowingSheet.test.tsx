@@ -48,20 +48,30 @@ describe("フォロー中の一覧", () => {
         view();
         // 灰の骨格（読み上げは「読み込み中」1つ）
         expect(await screen.findByRole("status")).toHaveTextContent("読み込み中");
-        expect(screen.queryByText("まだいません")).toBeNull();
+        expect(screen.queryByText("まだ誰もフォローしていません")).toBeNull();
     });
 
     it("取得に失敗したら、そう言う（0人と混ぜない）", async () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         view();
         expect(await screen.findByText("一覧を読み込めませんでした")).toBeInTheDocument();
-        expect(screen.queryByText("まだいません")).toBeNull();
+        expect(screen.queryByText("まだ誰もフォローしていません")).toBeNull();
     });
 
     it("本当に0人なら、そう出す", async () => {
         listOk([]);
         view();
-        expect(await screen.findByText("まだいません")).toBeInTheDocument();
+        expect(await screen.findByText("まだ誰もフォローしていません")).toBeInTheDocument();
+        // ほかの人の一覧に、自分向けの「ホームに並びます」は出さない
+        expect(screen.getByText("フォローした人がいると、ここに並びます。")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "ユーザーを探す" })).toHaveAttribute("href", "/users/search");
+    });
+
+    it("自分がまだ誰もフォローしていないときは、すると何が起きるかを言い、次の一手を主のボタンにする", async () => {
+        listOk([]);
+        render(<FollowingSheet userId="me-1" kind="following" locale="ja" onClose={onClose} />);
+        expect(await screen.findByText(/その人の新しい写真が/)).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "ユーザーを探す" }).className).toContain("bg-accent-fill");
     });
 
     // サーバーは50人までしか返さない（1回で2000回の GetItem は撃てない）。
@@ -78,7 +88,7 @@ describe("フォロー中の一覧", () => {
     it("一覧が空のときは、件数の一文を重ねて出さない", async () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ users: [], total: 5 }) });
         view();
-        await screen.findByText(/一覧はまだ用意できていません/);
+        await screen.findByText("一覧をまだ用意できていません");
         expect(screen.queryByText(/人を表示しています/), "同じことを2通りに言っている").toBeNull();
     });
 
@@ -100,7 +110,7 @@ describe("フォロー中の一覧", () => {
     it("Escape と閉じるボタンで閉じる", async () => {
         listOk([]);
         view();
-        await userEvent.click(await screen.findByLabelText("閉じる"));
+        await userEvent.click(await screen.findByRole("button", { name: "閉じる" }));
         expect(onClose).toHaveBeenCalled();
         onClose.mockReset();
         await userEvent.keyboard("{Escape}");
@@ -112,7 +122,7 @@ describe("フォロー中の一覧", () => {
     it("フォーカスが外れていても Escape で閉じる", async () => {
         listOk([]);
         view();
-        await screen.findByText("まだいません");
+        await screen.findByText("まだ誰もフォローしていません");
         (document.activeElement as HTMLElement | null)?.blur();
         expect(document.activeElement).toBe(document.body);
         await userEvent.keyboard("{Escape}");
@@ -134,7 +144,7 @@ describe("フォロー中の一覧", () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ users: { broken: true }, total: 5 }) });
         view();
         expect(await screen.findByText("一覧を読み込めませんでした")).toBeInTheDocument();
-        expect(screen.queryByText("まだいません")).toBeNull();
+        expect(screen.queryByText("まだ誰もフォローしていません")).toBeNull();
         expect(screen.queryByText(/人を表示しています/), "0人と件数を同時に出している").toBeNull();
     });
 });
@@ -164,7 +174,7 @@ describe("フォロー中の一覧: モーダルとしての作法", () => {
         listOk([]);
         view();
         await screen.findByRole("dialog");
-        await userEvent.click(document.querySelector(".fixed.inset-0") as HTMLElement);
+        await userEvent.click(screen.getByTestId("follow-sheet-backdrop"));
         expect(onClose).toHaveBeenCalled();
     });
 
@@ -197,7 +207,8 @@ describe("フォロワーの一覧（同じ部品）", () => {
     it("0人のときの文言もフォロワー向けにする", async () => {
         listOk([]);
         view("followers");
-        expect(await screen.findByText("まだいません")).toBeInTheDocument();
+        expect(await screen.findByText("まだフォロワーがいません")).toBeInTheDocument();
+        expect(screen.getByText("フォローされると、ここに並びます。")).toBeInTheDocument();
     });
 
     // **「0人」と「まだ揃っていない」を分ける。** 埋め戻しを流すまで
@@ -207,8 +218,8 @@ describe("フォロワーの一覧（同じ部品）", () => {
     it("数はあるのに一覧が空なら、0人と言わない", async () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ users: [], total: 5 }) });
         view("followers");
-        expect(await screen.findByText(/一覧はまだ用意できていません/)).toBeInTheDocument();
-        expect(screen.queryByText("まだいません"), "数と食い違うことを言っている").toBeNull();
+        expect(await screen.findByText("一覧をまだ用意できていません")).toBeInTheDocument();
+        expect(screen.queryByText("まだフォロワーがいません"), "数と食い違うことを言っている").toBeNull();
     });
 });
 

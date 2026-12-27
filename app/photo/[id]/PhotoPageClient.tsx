@@ -19,6 +19,7 @@ import EarlyMemberMark from "../../components/EarlyMemberMark";
 import { ProMark, NameBadge } from "../../components/ProfileNameMarks";
 import type { BadgeMap, BadgeKey } from "../../../lib/data/badges";
 import { sanitizeProfile } from "../../../lib/utils/profileShape";
+import BackRowFrame from "../../components/BackRow";
 import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu";
 import { PhotoZoomTarget } from "../../components/PhotoZoom";
 import type { Photo } from "@/lib/data/photos";
@@ -102,25 +103,21 @@ function BackRow({ locale, children }: { locale: string; children?: React.ReactN
     // 水和の回はサーバーの値（false）で描き、すぐ端末の値に描き直す（`useSyncExternalStore` の決まり）
     const backToPrevious = useSyncExternalStore(subscribeNever, cameFromSite, () => false);
     return (
-        <div className="flex h-12 items-center justify-between pl-3 pr-1 lg:h-16 lg:px-0" data-testid="photo-top-bar">
-            {/* サイトの中から開いたときは来た頁の同じ位置へ戻る。検索や SNS から直接開いたときだけトップへ
-                （`history.back()` だとサイトの外へ出る） */}
-            <Link
-                href="/"
-                prefetch={false}
-                onClick={(e) => {
-                    if (!cameFromSite()) return;
-                    e.preventDefault();
-                    window.history.back();
-                }}
-                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md pr-2 lg:-ml-[5px] text-base text-white no-underline hover:text-white/80 ${FOCUS}`}
-                style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
-            >
-                <ChevronLeftIcon aria-hidden="true" className="-ml-1 h-5 w-5 flex-shrink-0 lg:ml-0" />
-                {backToPrevious ? (locale === "en" ? "Back" : "戻る") : (locale === "en" ? "Back to Home" : "ホームに戻る")}
-            </Link>
+        <BackRowFrame
+            href="/"
+            testId="photo-top-bar"
+            className="pl-4 pr-1 lg:px-0"
+            label={backToPrevious ? (locale === "en" ? "Back" : "戻る") : (locale === "en" ? "Back to Home" : "ホームに戻る")}
+            // サイトの中から開いたときは来た頁の同じ位置へ戻る。検索や SNS から直接開いたときだけトップへ
+            // （`history.back()` だとサイトの外へ出る）
+            onClick={(e) => {
+                if (!cameFromSite()) return;
+                e.preventDefault();
+                window.history.back();
+            }}
+        >
             {children}
-        </div>
+        </BackRowFrame>
     );
 }
 

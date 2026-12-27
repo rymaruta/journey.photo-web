@@ -38,7 +38,7 @@ describe("ユーザーを探す頁の投稿者", () => {
         found.users = [];
         draw();
         fireEvent.change(screen.getByRole("searchbox"), { target: { value: "居ない人" } });
-        expect(screen.getByRole("status").textContent).toBe("見つかりませんでした");
+        expect(screen.getByRole("status").textContent).toContain("「居ない人」に合う人は\n見つかりませんでした");
         expect(screen.getByTestId("user-search-contributors")).toBeTruthy();
     });
     it("投稿者が1人も居なければ、案内の文だけ", () => {

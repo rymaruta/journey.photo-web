@@ -110,7 +110,7 @@ export function RetryButton({ onRetry, busy = false, locale = "ja", inline = fal
     );
 }
 
-export function EmptyState({ title, message, action, secondaryAction, icon, headingLevel, compact = false, lineAction: LineIcon, className = "", testId = "state-empty" }: {
+export function EmptyState({ title, message, action, secondaryAction, icon, headingLevel, compact = false, lineAction, className = "", testId = "state-empty" }: {
     /** 「まだ〜がありません」。`compact` のときだけ省ける */
     title?: string;
     /** 「〜すると、〜します」。区画の中（`compact`）では、ここに1行で書く */
@@ -124,13 +124,14 @@ export function EmptyState({ title, message, action, secondaryAction, icon, head
     /** 画面の手がかりの絵。三角は使わない——0件は失敗ではない */
     icon?: StateIcon;
     headingLevel?: number;
-    /** ボタンを線の形にして、この印を付ける（同じ画面にもう主の操作の塗りがあるとき。ホームの写真の区画） */
-    lineAction?: StateIcon;
+    /** ボタンを線の形にする（同じ画面にもう主の操作の塗りがあるとき）。印を渡せば字の前に付ける */
+    lineAction?: StateIcon | true;
     /** 区画の中の小さな空（すぐ下に入力欄があるとき）。印もボタンも出さず1行だけ */
     compact?: boolean;
     className?: string;
     testId?: string;
 }) {
+    const LineIcon = lineAction === true ? undefined : lineAction;
     if (compact) {
         return <p className={`m-0 pt-2 pb-4 text-sm text-text-2 ${className}`} data-testid={testId}>{message}</p>;
     }
@@ -140,13 +141,13 @@ export function EmptyState({ title, message, action, secondaryAction, icon, head
             {title && <StateTitle text={title} level={headingLevel} />}
             {message && <StateMessage>{message}</StateMessage>}
             {action && (action.href !== undefined ? (
-                <Link href={action.href} prefetch={false} onClick={action.onClick} className={`mt-2 ${LineIcon ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
+                <Link href={action.href} prefetch={false} onClick={action.onClick} className={`mt-2 ${lineAction ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
                       style={{ touchAction: "manipulation" }}>
                     {LineIcon && <LineIcon aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />}
                     {action.label}
                 </Link>
             ) : (
-                <button type="button" onClick={action.onClick} className={`mt-2 ${LineIcon ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
+                <button type="button" onClick={action.onClick} className={`mt-2 ${lineAction ? STATE_RETRY_CLASS : STATE_ACTION_CLASS}`}
                         style={{ touchAction: "manipulation" }}>
                     {LineIcon && <LineIcon aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />}
                     {action.label}
@@ -217,14 +218,15 @@ const Lines = ({ a, b, className = "" }: { a: string; b: string; className?: str
     <div className={`flex flex-col gap-2 ${className}`}><Bar w={a} /><Bar w={b} h={12} /></div>
 );
 
-/** 絵と2行の並び。人は丸い 44、場所は 56 の角丸 */
-function RowBones({ picture }: { picture: "person" | "place" }) {
+/** 絵と2行の並び。人は丸い 44、場所は 56 の角丸。`pill` は行の右のフォローのボタン */
+function RowBones({ picture, pill = false }: { picture: "person" | "place"; pill?: boolean }) {
     return (
         <div className="flex flex-col divide-y divide-line">
             {[0, 1, 2].map((i) => (
-                <div key={i} className="flex items-center gap-3 py-2" style={{ minHeight: 56 }}>
+                <div key={i} className="flex items-center gap-3 py-2" style={{ minHeight: pill ? 64 : 56 }}>
                     <div className={`${BONE} flex-shrink-0 ${picture === "person" ? "w-[44px] h-[44px] rounded-full" : "w-[56px] h-[56px] rounded-lg"}`} />
                     <Lines a="60%" b="36%" className="flex-1" />
+                    {pill && <div className={`${BONE} h-[36px] w-[108px] flex-shrink-0 rounded-full`} />}
                 </div>
             ))}
         </div>
@@ -249,6 +251,8 @@ function Bones({ kind }: { kind: LoadingKind }) {
             );
         case "people":
             return <RowBones picture="person" />;
+        case "users":
+            return <RowBones picture="person" pill />;
         case "places":
             return <RowBones picture="place" />;
         case "photo":
@@ -274,6 +278,20 @@ function Bones({ kind }: { kind: LoadingKind }) {
                     </div>
                 </div>
             );
+        case "book":
+            // 旅の一冊: 表紙 → 題 → 日付 → 数3つ
+            return (
+                <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+                    <div className={`${BONE} aspect-[4/3] rounded-xl`} />
+                    <div className="pt-5 lg:pt-0">
+                        <Bar w="70%" h={28} />
+                        <div className="mt-3"><Bar w="44%" /></div>
+                        <div className="mt-5 flex gap-2">
+                            {[0, 1, 2].map((i) => <div key={i} className={`${BONE} h-[44px] flex-1 rounded-sm`} />)}
+                        </div>
+                    </div>
+                </div>
+            );
         case "rows":
             return (
                 <div className="flex flex-col divide-y divide-line">
@@ -288,10 +306,10 @@ function Bones({ kind }: { kind: LoadingKind }) {
 /**
  * 骨組みの形。**これから出る中身と同じ形を選ぶ**（読み終わったときに中身がずれない）。
  *   grid 3列の正方形（人の頁の投稿）／ photos 大きい1枚と2列（保存した写真、いいねした写真）
- *   people 丸い絵と2行 ／ places 56 の角丸の絵と2行 ／ rows 絵の無い行（設定など）
- *   photo 写真1枚の頁。フォロー中の流れは `home/FeedSkeleton`
+ *   people 丸い絵と2行 ／ users people の右にフォローのボタン ／ places 56 の角丸の絵と2行 ／ rows 絵の無い行（設定など）
+ *   photo 写真1枚の頁 ／ book 旅の一冊。フォロー中の流れは `home/FeedSkeleton`
  */
-export type LoadingKind = "grid" | "photos" | "people" | "places" | "rows" | "photo";
+export type LoadingKind = "grid" | "photos" | "people" | "users" | "places" | "rows" | "photo" | "book";
 
 /**
  * 読み込み中。読み上げは「読み込み中」1つ（骨組みの一つずつを読ませない）。

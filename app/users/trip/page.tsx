@@ -3,6 +3,7 @@
 import React, { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import TripBookClient from "./TripBookClient";
+import { PAGE_BOX } from "@/app/components/spotListShape";
 import { LoadingState } from "@/app/components/StateViews";
 
 // 旅の一冊のクエリ版（/users/trip?id=<userId>&p=<写真の id>）。
@@ -18,10 +19,10 @@ export default function TripPage() {
     return (
         <Suspense fallback={
             // 事前描画で焼かれるのはこの fallback（`/users` と同じ理由）
-            <main className="min-h-screen text-white bg-bg">
+            <main className={`min-h-screen text-white bg-bg pt-12 lg:pt-16 ${PAGE_BOX}`}>
                 <h1 className="sr-only">旅の一冊</h1>
-                {/* 2026-10-30 束 0b C17: 回る輪ではなく iOS と同じ灰の骨組み */}
-                <LoadingState className="min-h-[60vh]" />
+                {/* 上の空きは「プロフィールに戻る」の行のぶん（骨組みが読めたあとの場所と同じ） */}
+                <LoadingState kind="book" />
             </main>
         }>
             <TripPageInner />
