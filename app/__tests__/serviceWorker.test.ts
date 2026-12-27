@@ -430,7 +430,7 @@ describe("控えの上限", () => {
     it("資産にも上限がある（ページとは別枠で数える）", async () => {
         const cache = await installed();
         fetchMock.mockResolvedValue(new Response("chunk", { status: 200 }));
-        await getAssets(205);
+        await getAssets(265);
 
         const { assets } = await countKinds(cache);
         // **上からだけでなく、値そのものを挟む。**
@@ -438,9 +438,10 @@ describe("控えの上限", () => {
         // ——20 は「1ページ開くだけで自分のチャンクを追い出す」水準で、
         // オフラインの目的が崩れる。直したい方向の回帰を捕まえない形だった
         // 2026-11-11: 150 → 200（2デプロイ 78 × 2 = 156 が収まる・`public/sw.js` の注記）
-        expect(assets.length, "資産の上限が変わった（下げると同じ版どうしで追い出し合う）").toBe(200);
+        // 2026-12-27: 200 → 260（2デプロイ 103 × 2 = 206 が収まる）
+        expect(assets.length, "資産の上限が変わった（下げると同じ版どうしで追い出し合う）").toBe(260);
         const urls = (await cache.keys()).map((k) => k.url);
-        expect(urls.some((u) => u.endsWith("/chunks/c204.js"))).toBe(true);
+        expect(urls.some((u) => u.endsWith("/chunks/c264.js"))).toBe(true);
         expect(urls.some((u) => u.endsWith("/chunks/c0.js"))).toBe(false);
     });
 
@@ -449,7 +450,7 @@ describe("控えの上限", () => {
         fetchMock.mockResolvedValue(new Response("ページ", { status: 200 }));
         await openPages(5);
         fetchMock.mockResolvedValue(new Response("chunk", { status: 200 }));
-        await getAssets(155);
+        await getAssets(265);
 
         const { pages } = await countKinds(cache);
         expect(pages.length, "ページが資産の追い出しに巻き込まれた").toBe(5);
