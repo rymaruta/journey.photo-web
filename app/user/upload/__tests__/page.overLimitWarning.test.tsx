@@ -83,10 +83,10 @@ async function pickOne() {
     const { container } = render(<UploadPage />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByText(/全写真に適用/);
+    await screen.findByText(/選んだ写真すべてに付きます/);
 }
 
-const tagsField = () => screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+const tagsField = () => screen.getByLabelText("タグ（30個まで）") as HTMLInputElement;
 
 async function publish() {
     const btn = await screen.findByRole("button", { name: /投稿する/ });
@@ -94,15 +94,16 @@ async function publish() {
     await userEvent.click(btn);
 }
 
-const warnings = () => mockShowToast.mock.calls.filter((c) => c[1] === "error").map((c) => String(c[0]));
+/** 欄の下に出たままの知らせ（消えるトーストにはしない） */
+const warnings = () => [document.getElementById("post-tags-error")?.textContent ?? ""];
 
 describe("アップロード画面: 黙って切られる上限を告げる", () => {
     // 🔴 これが足りていなかった分
-    it("51字のタグで「タグ1つは50字まで」と言う", async () => {
+    it("51字のタグは、欄の下で「1つ50字まで」と言う", async () => {
         await pickOne();
         await userEvent.type(tagsField(), "a".repeat(51));
         await publish();
-        await waitFor(() => expect(warnings().join(" / "), "黙って切られている").toMatch(/タグ1つは50字までです（51字）/));
+        await waitFor(() => expect(warnings().join(" / "), "黙って切られている").toMatch(/51字あります。1つ50字まで/));
     });
 
     it("50字ちょうどなら言わない", async () => {
@@ -110,15 +111,15 @@ describe("アップロード画面: 黙って切られる上限を告げる", ()
         await userEvent.type(tagsField(), "a".repeat(50));
         await publish();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(warnings().join(" / "), "正当な入力を断っている").not.toMatch(/タグ1つ/);
+        expect(warnings().join(" / "), "正当な入力を断っている").toBe("");
     });
 
     // 前から在った側。**同じ画面の対なので一緒に縛る**（片方だけ直す型を避ける）
-    it("31個のタグで「タグは30個まで」と言う", async () => {
+    it("31個のタグは、欄の下で「1個外して」と言う", async () => {
         await pickOne();
         await userEvent.type(tagsField(), Array.from({ length: 31 }, (_, i) => `t${i}`).join(","));
         await publish();
-        await waitFor(() => expect(warnings().join(" / ")).toMatch(/タグは30個までです（31個）/));
+        await waitFor(() => expect(warnings().join(" / ")).toMatch(/31個あります。1個外して/));
     });
 
     it("30個ちょうどなら言わない", async () => {
@@ -126,7 +127,7 @@ describe("アップロード画面: 黙って切られる上限を告げる", ()
         await userEvent.type(tagsField(), Array.from({ length: 30 }, (_, i) => `t${i}`).join(","));
         await publish();
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(warnings().join(" / ")).not.toMatch(/タグは30個/);
+        expect(warnings().join(" / ")).toBe("");
     });
 
     it("上限に触れなければ、上限の話は1つも出さない", async () => {

@@ -66,12 +66,12 @@ async function pickHeic() {
     const { container } = render(<UploadPage />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "IMG_0001.heic", { type: "image/heic" }));
-    await screen.findByText(/全写真に適用/);
+    await screen.findByText(/選んだ写真すべてに付きます/);
     return container;
 }
 
 const previewImg = (container: HTMLElement) =>
-    container.querySelector("img.max-h-56") as HTMLImageElement | null;
+    container.querySelector("img[data-crop-image]") as HTMLImageElement | null;
 
 describe("プレビューが開けないとき", () => {
     it("枠ごと消さずに理由を出す（公開を押すまで待たせない）", async () => {
@@ -82,7 +82,7 @@ describe("プレビューが開けないとき", () => {
         fireEvent.error(img!);
 
         // 公開を押したときに出るのと同じ文言
-        expect(await screen.findByText(/この画像を開けませんでした/)).toBeInTheDocument();
+        expect(await screen.findByText(/この写真を開けませんでした/)).toBeInTheDocument();
         expect(previewImg(container), "潰れた img を残している").toBeNull();
     });
 
@@ -90,8 +90,8 @@ describe("プレビューが開けないとき", () => {
         const container = await pickHeic();
         fireEvent.error(previewImg(container)!);
 
-        const box = (await screen.findByText(/この画像を開けませんでした/)).closest("div");
-        expect(box?.className, "高さを予約していない（また潰れる）").toMatch(/\bh-40\b/);
+        const box = (await screen.findByText(/この写真を開けませんでした/)).closest("div");
+        expect(box?.className, "高さを予約していない（また潰れる）").toMatch(/\bmin-h-40\b/);
     });
 
     // 正常系: 読み込めるプレビューでは何も出さない
@@ -99,7 +99,7 @@ describe("プレビューが開けないとき", () => {
         const container = await pickHeic();
         fireEvent.load(previewImg(container)!);
 
-        expect(screen.queryByText(/この画像を開けませんでした/)).toBeNull();
+        expect(screen.queryByText(/この写真を開けませんでした/)).toBeNull();
         expect(previewImg(container)).not.toBeNull();
     });
 });

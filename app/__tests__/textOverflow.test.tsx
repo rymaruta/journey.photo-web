@@ -91,7 +91,6 @@ describe("画面下に固定したものは safe-area を空ける", () => {
             .split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 
     it.each([
-        ["app/user/upload/page.tsx", "アップロードバー"],
         ["app/user/edit/page.tsx", "保存・削除バー"],
     ])("%s（%s）", (rel) => {
         const code = codeOf(rel);
@@ -114,14 +113,13 @@ describe("画面下に固定したものは safe-area を空ける", () => {
     // 数そのものを固定する（増えたら「safe-area を見たか」を確かめる）。
     //
     // **目印は `fixed bottom-0` ではなく「下辺いっぱいに張る」形**（2026-09-22）。
-    // 投稿作成のバーは常駐のタブバー（`BottomNav`）を覆わないよう
-    // `bottom` を `--bottom-bar-h` ぶん持ち上げたので、`bottom-0` を持たない。
+    // 投稿の下のバーは無くした（主の操作は上の行）。残るのは編集の1本。
     // `fixed inset-0` の覆い（編集画面の確認シート2つ）は数えない
-    it("固定バーは2本（増えたら safe-area を確かめる）", () => {
+    it("固定バーは1本（増えたら safe-area を確かめる）", () => {
         const bars = ["app/user/upload/page.tsx", "app/user/edit/page.tsx"]
             .map(codeOf)
             .map((c) => (c.match(/fixed (?:bottom-0 )?left-0 right-0/g) ?? []).length)
             .reduce((a, b) => a + b, 0);
-        expect(bars).toBe(2);
+        expect(bars).toBe(1);
     });
 });

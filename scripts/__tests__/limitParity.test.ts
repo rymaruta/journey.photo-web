@@ -143,10 +143,18 @@ describe("件数の上限が、画面とサーバーで一致している", () =
     });
 
     // 定数を置いただけで使っていなければ意味が無い
-    it.each(PAGES)("%s が実際に上限を見て告げている", (page) => {
-        const src = read(page);
+    it("編集画面が実際に上限を見て告げている", () => {
+        const src = read("app/user/edit/page.tsx");
         expect(src, "TAGS_MAX を見ていない").toMatch(/>\s*TAGS_MAX/);
         expect(src, "TAG_LEN_MAX を見ていない").toMatch(/>\s*TAG_LEN_MAX/);
+        expect(src, "DESC_STRING_MAX を見ていない").toMatch(/>\s*DESC_STRING_MAX/);
+        expect(src, "告げていない").toMatch(/超えた分は保存されません/);
+    });
+
+    // 投稿は欄の下に出す（`TagField` に上限を渡す。出ることは `page.overLimitWarning` が見る）
+    it("投稿の画面が実際に上限を見て告げている", () => {
+        const src = read("app/user/upload/page.tsx");
+        expect(src).toMatch(/<TagField[^>]*max=\{TAGS_MAX\} lenMax=\{TAG_LEN_MAX\}/);
         expect(src, "DESC_STRING_MAX を見ていない").toMatch(/>\s*DESC_STRING_MAX/);
         expect(src, "告げていない").toMatch(/超えた分は保存されません/);
     });

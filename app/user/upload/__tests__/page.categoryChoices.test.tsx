@@ -73,11 +73,11 @@ async function pickOne() {
     const { container } = render(<UploadPage />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByText(/全写真に適用/);
+    await screen.findByText(/選んだ写真すべてに付きます/);
 }
 
 const chip = (c: string) => screen.getByRole("switch", { name: `カテゴリ: ${c}` });
-const field = () => screen.getByPlaceholderText("カテゴリ（一覧に無い語はここに）") as HTMLInputElement;
+const field = () => screen.getByLabelText("カテゴリ（1つ）") as HTMLInputElement;
 
 /**
  * **アップロード画面の配線**（owner の「風景、建築、人物、動物など
@@ -141,7 +141,7 @@ describe("アップロード画面: カテゴリを選ぶ", () => {
         await pickOne();
         // タグ側が出ていることを先に確かめる（前提。これが無いと
         // 「カテゴリのチップしか無いから重ならない」で通ってしまう）
-        await screen.findByRole("switch", { name: "#冬" });
+        await screen.findByRole("switch", { name: "タグ: 冬" });
         const names = screen.getAllByRole("switch").map((b) => b.getAttribute("aria-label") ?? b.textContent ?? "");
         const dup = names.filter((n, i) => names.indexOf(n) !== i);
         expect(dup, `同じ名前のスイッチ: ${dup.join(", ")}`).toEqual([]);

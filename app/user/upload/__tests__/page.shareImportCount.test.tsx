@@ -5,7 +5,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 /**
  * **共有シートの「N 枚を取り込みました」は、受け付けた枚数で言う。**
  * 共有された数で言っていたので、GIF などを断った回に「3 枚を取り込みました」と
- * 「1件をスキップしました」が並び、画面には2枚しか無かった。
+ * 「1枚を選べませんでした」が並び、画面には2枚しか無かった。
  */
 
 const mockReadSharedPayload = vi.hoisted(() => vi.fn());
@@ -47,7 +47,7 @@ const UploadPage = (await import("../page")).default;
 
 const jpg = (name: string) => new File(["x"], name, { type: "image/jpeg" });
 const gif = (name: string) => new File(["x"], name, { type: "image/gif" });
-const successes = () => mockShowToast.mock.calls.filter((c) => c[1] === "success").map((c) => String(c[0]));
+const successes = () => { const t = screen.queryByTestId("upload-arrival")?.textContent; return t ? [t] : []; };
 
 beforeEach(() => {
     mockShowToast.mockReset();
@@ -58,17 +58,17 @@ beforeEach(() => {
 });
 
 describe("アップロード画面: 共有シートの取り込み枚数", () => {
-    it("3つ共有されて GIF を1つ断ったら「2 枚を取り込みました」", async () => {
+    it("3つ共有されて GIF を1つ断ったら「2枚取り込みました」", async () => {
         mockReadSharedPayload.mockResolvedValue({ files: [jpg("a.jpg"), gif("b.gif"), jpg("c.jpg")], title: "", text: "", t: Date.now() });
         render(<UploadPage />);
-        await screen.findByText(/1件をスキップしました/);
-        await waitFor(() => expect(successes()).toEqual(["2 枚を取り込みました"]));
+        await screen.findByText(/1枚を選べませんでした/);
+        await waitFor(() => expect(successes()).toEqual(["共有された写真を2枚取り込みました。"]));
     });
 
     it("1つも受け付けなかったら、取り込みの文は出さない（スキップの文だけ）", async () => {
         mockReadSharedPayload.mockResolvedValue({ files: [gif("b.gif")], title: "", text: "", t: Date.now() });
         render(<UploadPage />);
-        await screen.findByText(/1件をスキップしました/);
+        await screen.findByText(/1枚を選べませんでした/);
         // 取り込みの流れが終わるまで待ってから、出ていないことを見る
         await new Promise((r) => setTimeout(r, 50));
         expect(successes()).toEqual([]);
@@ -77,6 +77,6 @@ describe("アップロード画面: 共有シートの取り込み枚数", () =>
     it("全部受け付けたら、その数で言う", async () => {
         mockReadSharedPayload.mockResolvedValue({ files: [jpg("a.jpg"), jpg("c.jpg")], title: "", text: "", t: Date.now() });
         render(<UploadPage />);
-        await waitFor(() => expect(successes()).toEqual(["2 枚を取り込みました"]));
+        await waitFor(() => expect(successes()).toEqual(["共有された写真を2枚取り込みました。"]));
     });
 });

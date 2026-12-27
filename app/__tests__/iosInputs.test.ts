@@ -109,10 +109,10 @@ describe("#28 Instagram の欄", () => {
 
     it("タグの欄も先頭を大文字にしない", () => {
         expect(inputById(code("app/user/edit/page.tsx"), "edit-tags")).toContain('autoCapitalize="none"');
-        const up = code("app/user/upload/page.tsx");
-        const i = up.indexOf("onChange={(e) => setTags(e.target.value)}");
-        const tag = up.slice(up.lastIndexOf("<input", i), up.indexOf("/>", i));
-        expect(tag).toContain('autoCapitalize="none"');
+        const field = code("app/components/PostFields.tsx");
+        const tag = field.slice(field.indexOf("function TagField"));
+        expect(tag.slice(tag.indexOf("<input"), tag.indexOf("/>", tag.indexOf("<input")))).toContain('autoCapitalize="none"');
+        expect(code("app/user/upload/page.tsx")).toContain("<TagField");
     });
 });
 

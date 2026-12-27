@@ -131,7 +131,7 @@ async function publish() {
 }
 
 async function typePlace(text: string) {
-    const input = await screen.findByLabelText("1枚目の位置情報（任意）");
+    const input = await screen.findByLabelText("1枚目の撮影地（任意）");
     await userEvent.clear(input);
     await userEvent.type(input, text);
 }
@@ -224,7 +224,7 @@ describe("アップロード画面: 観光スポットの帯で「外す」", ()
         const { container } = render(<UploadPage />);
         await screen.findByTestId("upload-spot-banner");
         await pick(container);
-        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚をスポットに紐付けます"));
+        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚を観光スポットのページに載せます"));
         await userEvent.click(screen.getByRole("button", { name: "観光スポット「銀山温泉」を外す" }));
         const sw = await screen.findByRole("switch", { name: "観光スポット「銀山温泉」のページにも載せる" });
         expect(sw.getAttribute("aria-checked")).toBe("false");
@@ -238,7 +238,7 @@ describe("アップロード画面: 観光スポットの帯で「外す」", ()
         const { container } = render(<UploadPage />);
         await screen.findByTestId("upload-spot-banner");
         await pick(container);
-        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚をスポットに紐付けます"));
+        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚を観光スポットのページに載せます"));
         await userEvent.click(screen.getByRole("button", { name: "観光スポット「銀山温泉」を外す" }));
         await screen.findByRole("switch", { name: "観光スポット「銀山温泉」のページにも載せる" });
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
@@ -259,7 +259,7 @@ describe("アップロード画面: 観光スポットの帯で「外す」", ()
 });
 
 async function typePlace2(text: string) {
-    const input = await screen.findByLabelText("2枚目の位置情報（任意）");
+    const input = await screen.findByLabelText("2枚目の撮影地（任意）");
     await userEvent.clear(input);
     await userEvent.type(input, text);
 }

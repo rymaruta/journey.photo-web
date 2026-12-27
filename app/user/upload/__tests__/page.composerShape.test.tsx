@@ -1,7 +1,7 @@
 import { currentUnsavedWork } from "../../../../lib/utils/unsavedWork";
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 /**
@@ -87,29 +87,30 @@ async function withOnePhoto() {
     const utils = render(<UploadPage />);
     const input = utils.container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByText(/全写真に適用/);
+    await screen.findByText(/選んだ写真すべてに付きます/);
     return utils;
 }
 
 describe("投稿作成画面: モックのヘッダー", () => {
-    it("題・✕・下書き保存が並ぶ", async () => {
-        render(<UploadPage />);
-        expect(await screen.findByRole("heading", { name: "新規投稿" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "投稿の作成をやめる" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "下書き保存" })).toBeInTheDocument();
+    it("題、閉じる、投稿、下書き保存が並ぶ", async () => {
+        await withOnePhoto();
+        expect(screen.getByRole("heading", { name: "写真を投稿", level: 1 })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "閉じる" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "投稿する" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "下書きに保存する" })).toBeInTheDocument();
     });
 
-    // **写真を選ぶ前は押せない。** 押すと「アップロードする写真がありません」と
-    // 言うだけの道ができる（前の画面はバーごと出さないことでそれを避けていた）
-    it("写真が無いうちは下書き保存を押せない", async () => {
+    // 押しても何も起きないボタンを見せない
+    it("写真を選ぶ前は、投稿と下書き保存を出さない", async () => {
         render(<UploadPage />);
-        expect(await screen.findByRole("button", { name: "下書き保存" })).toBeDisabled();
+        expect(await screen.findByRole("heading", { name: "写真を投稿", level: 1 })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /投稿する|下書き/ })).toBeNull();
     });
 
-    it("✕ は前の画面へ戻す（履歴があるとき）", async () => {
+    it("「閉じる」は前の画面へ戻す（履歴があるとき）", async () => {
         setHistoryLength(2);
         render(<UploadPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "投稿の作成をやめる" }));
+        await userEvent.click(await screen.findByRole("button", { name: "閉じる" }));
         expect(mockBack).toHaveBeenCalled();
         expect(mockPush, "戻れるのに行き先を作っている").not.toHaveBeenCalled();
     });
@@ -118,38 +119,29 @@ describe("投稿作成画面: モックのヘッダー", () => {
     // このページを新しいタブで開くので、`router.back()` はどこへも行かない
     it("履歴が無ければトップへ逃がす", async () => {
         render(<UploadPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "投稿の作成をやめる" }));
+        await userEvent.click(await screen.findByRole("button", { name: "閉じる" }));
         expect(mockBack, "行き先の無い back を呼んでいる").not.toHaveBeenCalled();
         expect(mockPush).toHaveBeenCalledWith("/");
     });
 });
 
 describe("投稿作成画面: 未完了投稿の終了確認", () => {
-    it("未完了の写真があるときキャンセルすれば画面を維持する", async () => {
-        const confirm = vi.fn(() => false);
-        Object.defineProperty(window, "confirm", { configurable: true, writable: true, value: confirm });
-        try {
-            await withOnePhoto();
-            await userEvent.click(screen.getByRole("button", { name: "投稿の作成をやめる" }));
-            expect(confirm).toHaveBeenCalledWith(expect.stringContaining("投稿が完了していません"));
-            expect(mockBack).not.toHaveBeenCalled();
-            expect(mockPush).not.toHaveBeenCalled();
-        } finally {
-            Reflect.deleteProperty(window, "confirm");
-        }
+    it("まだ投稿していない写真があるときは確かめ、「投稿を続ける」なら画面を保つ", async () => {
+        await withOnePhoto();
+        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
+        expect(await screen.findByText("投稿がまだ終わっていません")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "投稿を続ける" }));
+        await waitFor(() => expect(screen.queryByText("投稿がまだ終わっていません")).toBeNull());
+        expect(mockBack).not.toHaveBeenCalled();
+        expect(mockPush).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "投稿する" })).toBeInTheDocument();
     });
 
-    it("未完了の写真があっても確認後は閉じられる", async () => {
-        const confirm = vi.fn(() => true);
-        Object.defineProperty(window, "confirm", { configurable: true, writable: true, value: confirm });
-        try {
-            await withOnePhoto();
-            await userEvent.click(screen.getByRole("button", { name: "投稿の作成をやめる" }));
-            expect(confirm).toHaveBeenCalled();
-            expect(mockPush).toHaveBeenCalledWith("/");
-        } finally {
-            Reflect.deleteProperty(window, "confirm");
-        }
+    it("「投稿せずに閉じる」なら離れる", async () => {
+        await withOnePhoto();
+        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
+        await userEvent.click(await screen.findByRole("button", { name: "投稿せずに閉じる" }));
+        expect(mockPush).toHaveBeenCalledWith("/");
     });
 });
 
@@ -157,7 +149,7 @@ describe("投稿作成画面: 未完了投稿の終了確認", () => {
 describe("投稿作成画面: 書きかけを画面の外へ知らせる", () => {
     it("上げていない写真があるときだけ知らせる", async () => {
         const { unmount } = render(<UploadPage />);
-        await screen.findByRole("heading", { name: "新規投稿" });
+        await screen.findByRole("heading", { name: "写真を投稿" });
         expect(currentUnsavedWork()).toBeNull();
         unmount();
         const utils = await withOnePhoto();
@@ -179,7 +171,7 @@ describe("投稿作成画面: 文字数カウンタ", () => {
 
     it("打った字の数について回る", async () => {
         await withOnePhoto();
-        await userEvent.type(screen.getByPlaceholderText("タイトル（任意）"), "夕日");
+        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "夕日");
         expect(screen.getByText("2/200")).toBeInTheDocument();
     });
 });
@@ -240,33 +232,28 @@ describe("投稿作成画面: まとめる回は、保存に使われる1枚の�
             new File(["a"], "a.jpg", { type: "image/jpeg" }),
             new File(["b"], "b.jpg", { type: "image/jpeg" }),
         ]);
-        await screen.findByText(/全写真に適用/);
+        await screen.findByText(/選んだ写真すべてに付きます/);
 
         // 2枚目を選んでから「まとめる」を入れる
         await userEvent.click(screen.getByRole("button", { name: "2枚目を選ぶ" }));
         expect(screen.getByLabelText("2枚目のタイトル（任意）")).toBeInTheDocument();
 
-        await userEvent.click(screen.getByRole("checkbox", { name: /1件の投稿にまとめる/ }));
+        await userEvent.click(screen.getByRole("switch", { name: /1件の投稿にまとめる/ }));
         expect(screen.getByLabelText("1枚目のタイトル（任意）"),
             "まとめる回なのに、保存されない写真の欄を出している").toBeInTheDocument();
         expect(screen.queryByLabelText("2枚目のタイトル（任意）")).toBeNull();
         // ヒーローは選んだままの2枚目（写真は見比べられる）
-        expect(screen.getByText("2/2")).toBeInTheDocument();
+        expect(screen.getByText("2枚中 2枚目")).toBeInTheDocument();
     });
 });
 
-describe("投稿作成画面: サムネの「削除」の的の大きさ", () => {
-    // **24px を下回らない**（WCAG 2.5.8・AA）。この的は 64×80 の「選ぶ」
-    // ボタンの**上に乗る**ので、小さい的に許される「間隔の例外」は使えない。
-    // jsdom はレイアウトを計算しないので、直書きの寸法そのものを見る
-    // （数値の根拠は WCAG。`chipTapSpacing.test.tsx` と同じ立場）
-    it("24px 未満にしない", async () => {
+describe("投稿作成画面: 写真を外すボタンの的の大きさ", () => {
+    // 小さい写真に重ねた ✕（28px）は「選ぶ」と押し間違えた。写真の下に1つだけ置く
+    it("44px あり、写真に重ねない", async () => {
         await withOnePhoto();
-        const btn = screen.getByRole("button", { name: "1枚目を削除" });
-        for (const side of ["width", "height"] as const) {
-            const px = Number.parseFloat(btn.style[side]);
-            expect(px, `${side} が ${btn.style[side]}（24px 未満）`).toBeGreaterThanOrEqual(24);
-        }
+        const btn = screen.getByRole("button", { name: "この写真を外す" });
+        expect(btn.className).toContain("min-h-[44px]");
+        expect(btn.closest("[aria-label='選んだ写真']"), "小さい写真の上に的を重ねている").toBeNull();
     });
 });
 
@@ -275,17 +262,17 @@ describe("投稿作成画面: タグのチップ", () => {
     // `自然, nature` は2つ出るのに ✕ が両方消す（`toggleTag` はキーで外す）
     it("同じタグは畳んで1つだけ出す", async () => {
         await withOnePhoto();
-        const field = screen.getByPlaceholderText("タグ（カンマ区切り）");
+        const field = screen.getByLabelText("タグ（30個まで）");
         await userEvent.type(field, "桜, 桜");
-        expect(screen.getAllByRole("button", { name: 'タグ「桜」を外す' }),
+        expect(screen.getAllByRole("switch", { name: "タグ: 桜" }),
             "同じタグのチップが2つ並んでいる").toHaveLength(1);
     });
 
     it("押すとそのタグが欄から外れる", async () => {
         await withOnePhoto();
-        const field = screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+        const field = screen.getByLabelText("タグ（30個まで）") as HTMLInputElement;
         await userEvent.type(field, "桜, 海");
-        await userEvent.click(screen.getByRole("button", { name: 'タグ「桜」を外す' }));
+        await userEvent.click(screen.getByRole("switch", { name: "タグ: 桜" }));
         expect(field.value.split(",").map((t) => t.trim()).filter(Boolean)).toEqual(["海"]);
     });
 });

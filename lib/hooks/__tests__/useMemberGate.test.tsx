@@ -35,13 +35,11 @@ describe("useMemberGate", () => {
         expect(String(mockReplace.mock.calls[0][0])).toContain("/login");
     });
 
-    // 2026-11-09: via は呼ぶ画面が決める。投稿の画面だけ upload（編集・下書き・アルバムは付けず、ログイン画面が汎用の1行を出す）
-    it("via を渡した画面だけ、ログインへの行き先に via が付く", () => {
-        renderHook(() => useMemberGate(false, "upload"));
-        expect(String(mockReplace.mock.calls[0][0])).toContain("via=upload");
-        mockReplace.mockReset();
-        renderHook(() => useMemberGate());
-        expect(String(mockReplace.mock.calls[0][0])).not.toContain("via=");
+    // 投稿の画面は送らず、理由と「新規登録する」「ログインする」を自分で出す
+    it("送らないと決めた画面では、未ログインでも移さない", () => {
+        const { result } = renderHook(() => useMemberGate(false, false));
+        expect(result.current).toBe("anonymous");
+        expect(mockReplace).not.toHaveBeenCalled();
     });
 
     // **push だと戻るで抜けられなくなる。**

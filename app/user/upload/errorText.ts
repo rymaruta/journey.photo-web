@@ -1,7 +1,7 @@
 import { userFacingError } from "../../../lib/utils/errorText";
 
 /** 画面に出してよい失敗の文言（技術文字列を出さないための境界） */
-export const UPLOAD_FAILED_MESSAGE = "画像をアップロードできませんでした。時間をおいてもう一度お試しください";
+export const UPLOAD_FAILED_MESSAGE = "写真を送れませんでした。時間をおいてもう一度お試しください。";
 
 /**
  * 例外を、画面に出してよい文言に変える。

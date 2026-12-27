@@ -1,10 +1,11 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { GlobeAltIcon, UserGroupIcon, StarIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, GlobeAltIcon, InformationCircleIcon, UserGroupIcon, StarIcon } from "@heroicons/react/24/outline";
 import { AUDIENCES, type Audience } from "../../lib/utils/audience";
 import { ROUTES } from "../../lib/routes";
+import NoticeBand from "./NoticeBand";
+import { MoreLink } from "./SectionHead";
 
 const ICON: Record<Audience, typeof GlobeAltIcon> = {
     everyone: GlobeAltIcon,
@@ -17,27 +18,28 @@ type Props = {
     onChange: (a: Audience) => void;
     locale: string;
     disabled?: boolean;
+    /** 組の名前になる見出しの id */
+    labelledBy: string;
     /** `name` 属性（同じ画面に2つ置かないが、ラジオの組を分けるため） */
     name?: string;
 };
 
 /**
  * **公開範囲の三択**（iOS の投稿・写真の編集と同じ）。ラジオの組で、矢印キーで選べる。
- * 選択中は白の塗り（デザインシステム: 白＝選択）。
+ * 選んだ札は地を黒いまま、縁と右の丸を真鍮にする（白い塗りは「投稿する」より目立った・板 Upload 7）
  */
-export default function AudiencePicker({ value, onChange, locale, disabled, name = "audience" }: Props) {
+export default function AudiencePicker({ value, onChange, locale, disabled, labelledBy, name = "audience" }: Props) {
     const isJa = locale !== "en";
     return (
-        <fieldset disabled={disabled}>
-            <legend className="text-xs text-white/70 mb-2">{isJa ? "公開範囲" : "Who can see this"}</legend>
-            <div className="space-y-2">
+        <fieldset disabled={disabled} aria-labelledby={labelledBy} className="m-0 p-0 border-0 min-w-0 disabled:opacity-50">
+            <div className="flex flex-col gap-2">
                 {AUDIENCES.map((a) => {
                     const on = value === a.value;
                     const Icon = ICON[a.value];
                     return (
                         <label
                             key={a.value}
-                            className={`flex items-start gap-3 rounded-xl px-3 py-2.5 ring-1 cursor-pointer transition has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${on ? "bg-primary text-ink ring-primary" : "bg-surface-2 ring-line text-white hover:bg-white/10"}`}
+                            className={`flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 ring-1 ring-inset cursor-pointer transition has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${on ? "ring-accent" : "ring-line hover:bg-white/5"}`}
                         >
                             <input
                                 type="radio"
@@ -47,24 +49,24 @@ export default function AudiencePicker({ value, onChange, locale, disabled, name
                                 onChange={() => onChange(a.value)}
                                 className="sr-only"
                             />
-                            <Icon className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
-                            <span className="min-w-0">
-                                <span className="block text-sm font-semibold">{isJa ? a.ja : a.en}</span>
-                                <span className={`block text-xs mt-0.5 ${on ? "text-ink/70" : "text-white/60"}`}>{isJa ? a.noteJa : a.noteEn}</span>
+                            <Icon className={`w-5 h-5 flex-shrink-0 ${on ? "text-accent" : "text-text-2"}`} aria-hidden="true" />
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-[15px] leading-[22px] font-semibold text-white">{isJa ? a.ja : a.en}</span>
+                                <span className="block mt-0.5 text-xs leading-4 text-text-3 [word-break:auto-phrase] [text-wrap:pretty]">{isJa ? a.noteJa : a.noteEn}</span>
+                            </span>
+                            <span aria-hidden="true" className={`flex-shrink-0 flex items-center justify-center w-6 h-6 rounded-full ${on ? "bg-accent text-ink" : "ring-1 ring-inset ring-[#666]"}`}>
+                                {on && <CheckIcon className="w-4 h-4" strokeWidth={2} />}
                             </span>
                         </label>
                     );
                 })}
             </div>
-            {value === "closeFriends" && (
-                <p className="mt-2 text-xs text-white/60">
-                    {isJa ? "見られる人は " : "Choose who in "}
-                    <Link href={ROUTES.SETTINGS} prefetch={false} className="text-accent underline underline-offset-2 hover:text-accent-strong">
-                        {isJa ? "設定の「親しい友達」" : "Settings › Close friends"}
-                    </Link>
-                    {isJa ? " で選べます。" : "."}
-                </p>
+            {value !== "everyone" && (
+                <NoticeBand icon={InformationCircleIcon} role="status" className="mt-3">
+                    <p className="m-0">{isJa ? "この投稿はウェブサイトに載らないので、検索からは見つかりません。" : "This post won't be on the website, so it can't be found in search."}</p>
+                </NoticeBand>
             )}
+            {value === "closeFriends" && <MoreLink href={ROUTES.SETTINGS} label={isJa ? "見られる人を設定で選ぶ" : "Choose who in Settings"} />}
         </fieldset>
     );
 }

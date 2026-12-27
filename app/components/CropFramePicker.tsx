@@ -14,15 +14,16 @@
  * ときの出方だけ画面ごとに違うので、そこは `fallback` で受け取る。
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export type FocalPoint = { x: number; y: number };
 
 // **横長なら左右、縦長なら上下にしか動かない。** 短い辺は枠と同じ長さなので
 // 動かす余地が無い。動かない軸を掴めるように見せると「効かない」と読まれる。
-export default function CropFramePicker({ src, hint, focalPoint, onChange, fallback, crossOrigin, onLoadError }: {
+export default function CropFramePicker({ src, label, focalPoint, onChange, fallback, crossOrigin, onLoadError }: {
     src: string;
-    hint: string;
+    /** 読み上げの名前。説明の字は写真の上に重ねず、呼ぶ側が写真の下に書く */
+    label: string;
     focalPoint?: FocalPoint;
     onChange?: (fp: FocalPoint) => void;
     /** 読み込めなかったときに代わりに出すもの（文言は画面ごとに違う） */
@@ -33,10 +34,12 @@ export default function CropFramePicker({ src, hint, focalPoint, onChange, fallb
 }) {
     const imgRef = useRef<HTMLImageElement>(null);
     const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+    /** 写真の縦横の比。横長と正方形は幅いっぱい、縦長は高さを画面の半分ほどまでにする */
+    const [aspect, setAspect] = useState<number | null>(null);
     // **このブラウザで開けなかった写真**（PC の Chrome で選んだ HEIC など。
     // `addFiles` が断るのは「画像でない」「GIF」「50MB超」だけなので、
     // 種別が画像で開けないファイルはここまで来る）。
-    // `block w-auto max-h-56` は高さを予約しないので、`onError` を持たない
+    // 高さを予約していないので、`onError` を持たない
     // 頃は**プレビューが高さ 0 に潰れ**（Chromium 実測 390x224 → 390x0）、
     // 切り抜きの白枠も出ないまま「公開」を押して初めて断られていた。
     // 文言は `unstrippableMessage` の「開けなかった」と同じものを使う
@@ -60,6 +63,9 @@ export default function CropFramePicker({ src, hint, focalPoint, onChange, fallb
         window.addEventListener("resize", measure);
         return () => window.removeEventListener("resize", measure);
     }, [measure]);
+
+    // 比が決まると写真の大きさが変わるので、枠を測り直す
+    useLayoutEffect(() => { if (aspect) measure(); }, [aspect, measure]);
 
     const fp = focalPoint ?? { x: 0.5, y: 0.5 };
     const side = size ? Math.min(size.w, size.h) : 0;
@@ -94,17 +100,23 @@ export default function CropFramePicker({ src, hint, focalPoint, onChange, fallb
     if (failed) return <>{fallback}</>;
 
     return (
-        <div className="relative bg-black flex justify-center">
-            <div className="relative inline-block overflow-hidden">
+        <div role="group" aria-label={label} className="flex justify-center bg-surface">
+            <div className="relative overflow-hidden"
+                 style={{ width: aspect === null || aspect >= 1 ? "100%" : `min(100%, calc(50vh * ${aspect}))` }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                     ref={imgRef}
                     src={src}
                     alt=""
-                    onLoad={measure}
+                    onLoad={(e) => {
+                        const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                        if (w > 0 && h > 0) setAspect(w / h);
+                        measure();
+                    }}
                     crossOrigin={crossOrigin}
                     onError={(e) => { setFailed(true); onLoadError?.(e.currentTarget); }}
-                    className="block w-auto max-h-56 max-w-full"
+                    className="block w-full h-auto"
+                    data-crop-image=""
                     draggable={false}
                     // **掴むのは写真そのもの。** 枠だけを的にすると、
                     // 指の太さ（枠は画像の短辺ぶんしかない）で外しやすい。
@@ -134,23 +146,18 @@ export default function CropFramePicker({ src, hint, focalPoint, onChange, fallb
                 />
                 {box && (
                     <div
-                        className="absolute border-2 border-white/90 pointer-events-none"
+                        className="absolute border-2 border-white pointer-events-none"
                         style={{
                             width: box.side,
                             height: box.side,
                             left: box.left,
                             top: box.top,
                             // 枠外を暗くする（コンテナで overflow-hidden 済み）
-                            boxShadow: "0 0 0 9999px rgba(0,0,0,0.5)",
+                            boxShadow: "0 0 0 9999px rgba(0,0,0,0.6)",
                         }}
-                    >
-                        <span className="absolute -top-px left-0 right-0 h-px bg-white/40" />
-                    </div>
+                    />
                 )}
             </div>
-            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-black/70 text-[12px] text-white/90 pointer-events-none whitespace-nowrap">
-                {hint}
-            </span>
         </div>
     );
 }

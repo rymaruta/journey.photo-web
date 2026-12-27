@@ -12,7 +12,7 @@ import { UnstrippableFileError } from "../image";
 // **形式は正しい JPEG** なので、言われたとおりにしても同じ結果になる。
 describe("断る理由ごとの文言", () => {
     it.each([
-        ["format", /この形式は安全に/],
+        ["format", /この形式の写真は安全に/],
         ["undecodable", /開けませんでした/],
         ["too-many-pixels", /画素数が多すぎて/],
     ] as const)("%s", (reason, expected) => {
@@ -21,7 +21,7 @@ describe("断る理由ごとの文言", () => {
     });
 
     it("理由の分からない例外は形式の文言に落とす", () => {
-        expect(unstrippableMessage(new Error("boom"), "ja")).toMatch(/この形式は安全に/);
+        expect(unstrippableMessage(new Error("boom"), "ja")).toMatch(/この形式の写真は安全に/);
     });
 
     it("英語も理由ごとに分かれる", () => {

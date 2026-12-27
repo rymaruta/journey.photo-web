@@ -782,7 +782,7 @@ function EditContent() {
     const [confirmLeave, setConfirmLeave] = useState(false);
 
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
-    if (gate === "no-group") return <MemberOnlyNotice locale={locale} />;
+    if (gate === "no-group") return <MemberOnlyNotice kind="edit" locale={locale} />;
     if (loading || loadingPhoto) {
         return (
             <div className="min-h-screen bg-bg flex items-center justify-center">
@@ -894,7 +894,7 @@ function EditContent() {
                             // **同一オリジンに寄せる**（`develop` で入った扱い）。
                             // 別オリジンのままだと、控えの掃除も種別の確認も効かない
                             src={publicImageUrl(photo.thumbSrc || photo.src)}
-                            hint={isJa ? "白い枠が一覧に表示されます（ドラッグで移動）" : "White frame = shown in the grid (drag to move)"}
+                            label={isJa ? "一覧に出る範囲。白い枠を動かして決められます" : "The area shown in lists. Drag the white frame to choose it"}
                             focalPoint={focalPoint ?? undefined}
                             onChange={setFocalPoint}
                             onLoadError={(el) => { setImageError(true); void dropCachedPhoto(el.currentSrc || el.src); }}
