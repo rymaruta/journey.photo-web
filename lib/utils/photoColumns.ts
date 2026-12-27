@@ -19,6 +19,8 @@ export function columnFrame(photo: { width?: number; height?: number; aspectRati
 
 /** 題の行の高さ（15/22）。カテゴリの行は 2 ＋ 16、先頭だけの投稿者といいねの行は 4 ＋ 16、写真と字の間は 8 */
 const TITLE_LINE = 22;
+/** 明朝の題の並び（`detail`・保存した写真）: 題 17/24、分類と撮影地の行も 4 ＋ 16 */
+const DETAIL_TITLE_LINE = 24;
 
 /** 字の幅の目安（em）。日本語は 1、英数字は 0.56 */
 function widthEm(text: string): number {
@@ -34,8 +36,8 @@ export function titleLines(title: string, perLine: number): number {
 }
 
 /** 写真の下の字の高さ（px） */
-export function captionHeight({ lines, meta, credit }: { lines: number; meta: boolean; credit: boolean }): number {
-    const h = lines * TITLE_LINE + (meta ? 18 : 0) + (credit ? 20 : 0);
+export function captionHeight({ lines, meta, credit, detail = false }: { lines: number; meta: boolean; credit: boolean; detail?: boolean }): number {
+    const h = lines * (detail ? DETAIL_TITLE_LINE : TITLE_LINE) + (meta ? (detail ? 20 : 18) : 0) + (credit ? 20 : 0);
     return h ? h + 8 : 0;
 }
 

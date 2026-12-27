@@ -128,21 +128,21 @@ describe("いいねした写真（サーバー側の一覧）", () => {
         localFavorites.ids = ["a"];
         mockUserFetch.mockResolvedValue({ ok: false, json: async () => ({}) });
         render(<FavoritesPage />);
-        const alert = await screen.findByTestId("offline-band");
-        expect(alert.textContent).toContain("読み込めませんでした");
+        const alert = await screen.findByTestId("favorites-partial");
+        expect(alert.textContent).toContain("読み込めなかった写真があります");
         expect(titles(), "端末の控えまで消している").toEqual(["写真A"]);
 
         mockUserFetch.mockResolvedValue(ok(["c"]));
         fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(titles()).toEqual(["写真A", "写真C"]));
-        expect(screen.queryByTestId("offline-band"), "直ったのに警告が残っている").toBeNull();
+        expect(screen.queryByTestId("favorites-partial"), "直ったのに警告が残っている").toBeNull();
     });
 
     it("投げても画面は落ちない（控えぶんは出す）", async () => {
         localFavorites.ids = ["b"];
         mockUserFetch.mockRejectedValue(new Error("offline"));
         render(<FavoritesPage />);
-        expect(await screen.findByTestId("offline-band")).toBeInTheDocument();
+        expect(await screen.findByTestId("favorites-partial")).toBeInTheDocument();
         expect(titles()).toEqual(["写真B"]);
     });
 

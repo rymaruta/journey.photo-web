@@ -240,11 +240,26 @@ function Bones({ kind }: { kind: LoadingKind }) {
                 </div>
             );
         case "photos":
-            // 大きい1枚と2列（`GalleryGrid` の `editorial` と同じ箱。768px 以上は左に正方形、右に2列）
+            // 大きい1枚と2列（768px 以上は左に正方形、右に2列）
             return (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-[10px] -mx-[6px] md:mx-0">
                     <div className={`${BONE} col-span-2 md:row-span-2 aspect-[16/10] md:aspect-square rounded-xl`} />
                     {[0, 1].map((i) => <div key={i} className={`${BONE} aspect-square rounded-xl`} />)}
+                </div>
+            );
+        case "columns":
+            // 縦横の比がまちまちの写真（`PhotoColumns` の `detail`）: 写真と、下の3行（題、分類と撮影地、名前といいね）。
+            // スマホは端から端の1枚と2列、PC は4列
+            return (
+                <div className="grid grid-cols-2 lg:grid-cols-4 items-start gap-x-3 gap-y-5 lg:gap-x-5 lg:gap-y-7">
+                    {["aspect-[4/3]", "aspect-[4/3]", "aspect-[3/2]", "aspect-[4/3]"].map((shape, i) => (
+                        <div key={i} className={i === 0 ? "col-span-2 lg:col-span-1" : i === 3 ? "hidden lg:block" : ""}>
+                            <div className={`${BONE} ${shape} ${i === 0 ? "-mx-4 sm:-mx-6 lg:mx-0 lg:rounded-xl" : "rounded-xl"}`} />
+                            <div className="h-6 mt-2 flex items-center"><Bar w="72%" h={16} /></div>
+                            <div className="h-4 mt-1 flex items-center"><Bar w="58%" /></div>
+                            <div className="h-4 mt-1 flex items-center"><Bar w="44%" /></div>
+                        </div>
+                    ))}
                 </div>
             );
         case "people":
@@ -304,11 +319,11 @@ function Bones({ kind }: { kind: LoadingKind }) {
 
 /**
  * 骨組みの形。**これから出る中身と同じ形を選ぶ**（読み終わったときに中身がずれない）。
- *   grid 3列の正方形（人の頁の投稿）／ photos 大きい1枚と2列（保存した写真、いいねした写真）
+ *   grid 3列の正方形（人の頁の投稿）／ photos 大きい1枚と2列（下書き）／ columns 写真と下の3行の並び（保存した写真、いいねした写真）
  *   people 丸い絵と2行 ／ places 56 の角丸の絵と2行 ／ rows 絵の無い行（設定など）
  *   photo 写真1枚の頁 ／ wants 行きたい場所の頁。フォロー中の流れは `home/FeedSkeleton`
  */
-export type LoadingKind = "grid" | "photos" | "people" | "places" | "rows" | "photo" | "wants";
+export type LoadingKind = "grid" | "photos" | "people" | "places" | "rows" | "photo" | "wants" | "columns";
 
 /**
  * 読み込み中。読み上げは「読み込み中」1つ（骨組みの一つずつを読ませない）。

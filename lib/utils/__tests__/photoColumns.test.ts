@@ -26,6 +26,8 @@ describe("いちばん短い列へ順に置く", () => {
 describe("字の高さの見積もり", () => {
     it("題の行数、カテゴリ、投稿者の行を足す。字が無ければ 0", () => {
         expect(captionHeight({ lines: 1, meta: true, credit: true })).toBe(8 + 22 + 18 + 20);
+        // 明朝の題の並び（保存した写真）: 題 24、ほかの行は 20
+        expect(captionHeight({ lines: 2, meta: true, credit: true, detail: true })).toBe(8 + 48 + 20 + 20);
         expect(captionHeight({ lines: 0, meta: false, credit: false })).toBe(0);
         expect(titleLines("", 10)).toBe(0);
         expect(titleLines("夕暮れの橋", 10)).toBe(1);
