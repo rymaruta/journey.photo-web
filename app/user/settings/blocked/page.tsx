@@ -8,7 +8,6 @@
 
 import React from "react";
 import { useLocale } from "../../../i18n/context";
-import { ROUTES } from "../../../../lib/routes";
 import { SettingsShell } from "../SettingsParts";
 import BlockedUsers from "../BlockedUsers";
 
@@ -18,11 +17,11 @@ export default function BlockedUsersPage() {
     return (
         <SettingsShell
             title={en ? "Blocked people" : "ブロックした人"}
-            back={{ href: ROUTES.SETTINGS, label: en ? "Settings" : "設定" }}
-            // 板の説明。iOS のほかの入口（通報・プロフィール）と同じ言い方
-            intro={en
+            section="audience"
+            guest={en ? "Your blocked list is for people who are logged in." : "ブロックした人の一覧は、ログインした人だけの画面です。"}
+            lead={en
                 ? "Blocking hides each other's posts, stories and notifications."
-                : "ブロックすると、おたがいの投稿、ストーリー、通知が見えなくなります。"}
+                : "ブロックすると、お互いの投稿、ストーリー、お知らせが見えなくなります。"}
         >
             <BlockedUsers locale={en ? "en" : "ja"} />
         </SettingsShell>

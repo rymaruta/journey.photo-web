@@ -15,7 +15,6 @@
 import React, { useEffect, useState } from "react";
 import { useLocale } from "../../../i18n/context";
 import { useToast } from "../../../../lib/hooks/useToast";
-import { ROUTES } from "../../../../lib/routes";
 import { getCurrentEmail, startEmailChange, confirmEmailChange } from "../../../../lib/auth/cognito";
 import { SettingsShell } from "../SettingsParts";
 import { SETTINGS_INPUT_CLASS, SETTINGS_LABEL_CLASS, SETTINGS_PRIMARY_CLASS } from "../../../components/accountFormStyles";
@@ -103,14 +102,16 @@ export default function ChangeEmailPage() {
     return (
         <SettingsShell
             title={en ? "Change email address" : "メールアドレスを変える"}
-            back={{ href: ROUTES.SETTINGS, label: en ? "Settings" : "設定" }}
-            intro={<>
+            section="account"
+            lead={en ? "Change the email address you log in with." : "ログインに使うメールアドレスを変えます。"}
+            guest={en ? "Log in to change your email address." : "メールアドレスを変えるには、ログインが要ります。"}
+        >
+            <p className="m-0 mb-4 text-sm text-text-2">
                 {en ? "Sign-in address" : "ログインに使うアドレス"}:{" "}
                 <span className="text-white">{currentEmail ?? (emailLoad === "failed"
                     ? (en ? "(couldn't read it — you can still change it below)" : "（読み取れませんでした。下から変更はできます）")
                     : (en ? "(loading)" : "（読み込み中）"))}</span>
-            </>}
-        >
+            </p>
             <div className="flex flex-col gap-4">
                 {emailPending === null ? (
                     <>

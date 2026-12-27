@@ -90,7 +90,7 @@ describe("すべての端末からログアウト", () => {
     // 「パスワードを変えたから安全」と思ったまま相手のセッションが残る
     it("パスワード変更だけでは他の端末が残る、と画面に書いてある", async () => {
         await openLoaded();
-        expect(screen.getByText(/パスワードを変えただけでは他の端末はログインしたまま/)).toBeInTheDocument();
+        expect(screen.getByText(/パスワードを変えただけでは、ほかの端末はログインしたまま/)).toBeInTheDocument();
     });
 
     // プロフィールの保存とは別の口（パスワード・メールと同じ理由）

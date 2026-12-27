@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 /**
  * **設定の下の画面**（2026-11-04・iOS の `SettingsPage`／`BlockedUsersView`／`CloseFriendsView`／
@@ -43,18 +43,17 @@ describe("設定の下の画面", () => {
         ["legal", "利用規約とプライバシーポリシー"],
         ["email", "メールアドレスを変える"],
         ["password", "パスワードを変える"],
-    ] as const)("%s: 明朝 30 の大見出し「%s」と、設定へ戻るリンク", async (key, title) => {
+    ] as const)("%s: 明朝の題「%s」と、設定に戻るリンク", async (key, title) => {
         const Page = pages[key];
         render(<Page />);
         const h1 = await screen.findByRole("heading", { level: 1, name: title });
         expect(h1.className).toMatch(/font-serif/);
-        expect(h1.className).toMatch(/text-\[30px\]/);
-        expect(screen.getByRole("link", { name: "設定" })).toHaveAttribute("href", "/user/settings");
+        expect(screen.getByRole("link", { name: "設定に戻る" })).toHaveAttribute("href", "/user/settings");
     });
 
     it("ブロックした人: iOS と同じ説明を題の下に出し、一覧の部品を描く", async () => {
         render(<pages.blocked />);
-        expect(await screen.findByText("ブロックすると、おたがいの投稿、ストーリー、通知が見えなくなります。")).toBeInTheDocument();
+        expect(await screen.findByText("ブロックすると、お互いの投稿、ストーリー、お知らせが見えなくなります。")).toBeInTheDocument();
         expect(screen.getByTestId("blocked-body")).toBeInTheDocument();
     });
 
@@ -63,13 +62,15 @@ describe("設定の下の画面", () => {
         expect((await screen.findByTestId("close-friends-body")).textContent).toBe("me");
     });
 
-    it("利用規約とプライバシーポリシー: 2つの頁へ真鍮のリンク", async () => {
+    it("利用規約とプライバシーポリシー: 2つの頁へ、中身の1文つきの行", async () => {
         render(<pages.legal />);
         const terms = await screen.findByRole("link", { name: /^利用規約/ });
         const privacy = screen.getByRole("link", { name: /^プライバシーポリシー/ });
         expect(terms).toHaveAttribute("href", "/terms");
         expect(privacy).toHaveAttribute("href", "/privacy");
-        expect(terms.querySelector(".text-accent")).not.toBeNull();
+        // ほかの設定の行と同じ白。色に別の意味を持たせない
+        expect(terms.querySelector(".text-accent")).toBeNull();
+        expect(terms.textContent).toContain("投稿できるもの、禁止事項、投稿した写真の権利");
     });
 
     it("パスワードを変える: 主ボタンは「変える」（真鍮の塗りに墨）", async () => {
@@ -79,13 +80,21 @@ describe("設定の下の画面", () => {
         expect(btn.className).toMatch(/text-ink/);
     });
 
-    it.each(Object.keys(pages) as Array<keyof typeof pages>)("%s: 未ログインならログインへ送り、中身を描かない", async (key) => {
+    it.each(Object.keys(pages) as Array<keyof typeof pages>)("%s: 未ログインなら移さず案内を出し、中身を描かない", (key) => {
         mockAuth.value = { isAuthenticated: false, loading: false, userId: null };
         const Page = pages[key];
         render(<Page />);
-        await waitFor(() => expect(mockReplace).toHaveBeenCalled());
-        expect(String(mockReplace.mock.calls[0][0])).toContain("/login");
-        expect(screen.queryByRole("link", { name: "設定" })).toBeNull();
-        expect(screen.getByTestId("state-loading")).toBeInTheDocument();
+        expect(mockReplace).not.toHaveBeenCalled();
+        expect(screen.getByRole("heading", { level: 2, name: "ログインすると見られます" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "設定に戻る" })).toBeNull();
+        expect(document.querySelector("input")).toBeNull();
+    });
+
+    it("左の節の一覧は、入っている節に印が付き、押すと設定のその節へ行く", () => {
+        render(<pages.blocked />);
+        const nav = screen.getByRole("navigation", { name: "設定の節" });
+        const on = nav.querySelector("[aria-current]")!;
+        expect(on.textContent).toBe("見せる相手");
+        expect(on).toHaveAttribute("href", "/user/settings#settings-audience");
     });
 });

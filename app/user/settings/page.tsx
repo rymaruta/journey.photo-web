@@ -1,40 +1,25 @@
 "use client";
 
 /**
- * 設定（iOS `SettingsView`・板 `Settings.dc.html`。2026-11-04 に iOS の今の並びと形へそろえた）。
+ * 設定（板 Settings・2026-12-26。節の順は iOS の新しい設定と同じ）。
  *
- * ## 並び（2026-11-04 の iOS の並び・Web に在るものだけ）
- *
- *     Pro                   名前の横のバッジと Pro マーク（/user/badges）・朝焼けと夕焼けの予報（Pro の人だけ）
- *     旅の準備              共同アルバム・旅行プラン
- *     見せる相手            親しい友達 → 下の画面・ブロックした人 → 下の画面
- *     プライバシー          Google などの検索に出さない（読めたときだけ節ごと出す・`SearchHiddenSetting`）
- *     旅と写真              いいねした写真・構図一覧
- *     ヘルプ                利用規約・プライバシーポリシー → 下の画面・意見を送る（/feedback）・問い合わせ（宛先があるときだけ）
- *     アカウント           メールアドレスを変える（Web だけ）・パスワードを変える → 下の画面
- *
- * 2026-12-10 判断: 節と行の呼び名は iOS の新しい設定（アカウント → 通知 → Pro → 見せる相手 → プライバシー →
- * 旅と写真 → ヘルプ）と同じにした。並びは変えていない。共同アルバムと旅行プランは、iOS では ≡ メニューの
- * 「旅の準備」にあるので、その呼び名にした
- *     （見出しなし）         ログアウト
- *     （見出しなし）         アカウントの削除（名前ごと danger・退会の窓を開く）
- *
- * 形は真鍮の眉ラベル＋札、行は最小 54（`SettingsParts.tsx`）。
+ *     アカウント        メールアドレスを変える（Web だけ）、パスワードを変える
+ *     Pro               名前の横のバッジと Pro マーク、朝焼けと夕焼けの予報と知らせの入切（Pro の人だけ）
+ *     見せる相手        親しい友達、ブロックした人
+ *     プライバシー      Google などの検索に出さない
+ *     旅の準備          共同アルバム、旅行プラン（Web だけの節）
+ *     旅と写真          いいねした写真、構図一覧
+ *     ヘルプ            使い方、利用規約とプライバシーポリシー、意見を送る、問い合わせ（宛先があるときだけ）
+ *     ログアウトと削除  札を分ける（押し間違い）。削除は名前だけ danger で、確認の窓を開く
  *
  * ## iOS にあって置かなかったもの（Web に中身が無い）
  *
- *   Journey Photo Pro の行・サポーター証・保存した旅   Web では何も売らない／電波なしの旅はアプリだけ
- *   旅のトランク・キャンピングカー・すれちがい乗車券・すれちがい帳   Web に画面が無い
+ *   Journey Photo Pro の行、サポーター証、保存した旅   Web では何も売らない／電波なしの旅はアプリだけ
  *   お知らせ（プッシュ通知）   Web にプッシュを受け取る設定の実装が無い
  *   データとストレージ         操作できる実体が SW の写真キャッシュだけで、消す口は新機能
- *   新しくなったこと・バージョンの行   Web に履歴もバージョン文字列も無い
+ *   新しくなったこと、バージョンの行   Web に履歴もバージョン文字列も無い
  *
  * owner の指示「デザインだけ完成して操作できない画面は作らない」に従い、**中身の無い枠は並べない**。
- *
- * ## 設定から外した行（2026-11-04・iOS の設定に無く、マイページに入口がある）
- *
- *   写真の下書き・行きたい場所・ストーリーのアーカイブ・ハイライトの管理
- *   （マイページの「下書き →」「アーカイブ →」・行きたい場所の札・ハイライトの輪の「＋」から開ける）
  *
  * ## 門は `useMemberGate` を使わない（`SettingsShell`）
  *
@@ -52,10 +37,11 @@ import { siteConfig } from "../../../lib/utils/seo";
 import DeleteAccountModal from "../../components/DeleteAccountModal";
 import LightAlertSettings from "./LightAlertSettings";
 import SearchHiddenSetting from "./SearchHiddenSetting";
-import { SettingsGroup, SettingsRowButton, SettingsRowLink, SettingsShell } from "./SettingsParts";
+import { useOwnSettings } from "./ownSettings";
+import { SETTINGS_CARD, SettingsGroup, SettingsRowButton, SettingsRowLink, SettingsShell, SettingsTopBones } from "./SettingsParts";
 
 /** 下の画面の行き先（`ROUTES.SETTINGS` の下） */
-export const SETTINGS_SUBPAGES = {
+const SETTINGS_SUBPAGES = {
     blocked: `${ROUTES.SETTINGS}/blocked`,
     closeFriends: `${ROUTES.SETTINGS}/close-friends`,
     legal: `${ROUTES.SETTINGS}/legal`,
@@ -64,9 +50,27 @@ export const SETTINGS_SUBPAGES = {
 } as const;
 
 export default function SettingsPage() {
+    const { locale } = useLocale();
+    const en = locale === "en";
+    return (
+        <SettingsShell
+            section="spy"
+            title={en ? "Settings" : "設定"}
+            lead={en ? "Change your login details and who can see your posts." : "ログインの情報と、見せる相手を変えられます。"}
+            guest={en ? "Settings are for people who are logged in." : "設定は、ログインした人だけの画面です。"}
+            guestNote={en ? "You can also delete your account at the bottom\nof Settings after you log in." : "アカウントの削除も、ログインの後に\n設定のいちばん下からできます。"}
+            bones={<SettingsTopBones />}
+        >
+            <SettingsBody />
+        </SettingsShell>
+    );
+}
+
+function SettingsBody() {
     const { deleteAccount, logout } = useAuth();
     const { locale } = useLocale();
     const en = locale === "en";
+    const own = useOwnSettings();
     const { showToast } = useToast();
 
     // 退会（アカウント削除）
@@ -106,83 +110,77 @@ export default function SettingsPage() {
             setSigningOut(false);
         }
     };
-    const busySigningOut = signingOut;
 
     return (
-        <SettingsShell title={en ? "Settings" : "設定"}>
-            {/* 板 43 の並び: Pro がいちばん上 */}
-            <SettingsGroup title="Pro" testId="settings-pro">
-                <SettingsRowLink href={ROUTES.BADGES} title={en ? "Badge & Pro mark next to your name" : "名前の横のバッジと Pro マーク"} />
-                <LightAlertSettings locale={en ? "en" : "ja"} />
+        <>
+            <SettingsGroup id="account">
+                {/* メールアドレスの変更は Web だけ（メールがログインID・`email/page.tsx` の注記） */}
+                <SettingsRowLink href={SETTINGS_SUBPAGES.email} title={en ? "Change email address" : "メールアドレスを変える"}
+                                 detail={en ? "The email address you log in with." : "ログインに使うメールアドレスです。"} />
+                <SettingsRowLink href={SETTINGS_SUBPAGES.password} title={en ? "Change password" : "パスワードを変える"}
+                                 detail={en ? "You can also log out of every device here." : "すべての端末からのログアウトも、ここでできます。"} />
             </SettingsGroup>
 
-            <SettingsGroup title={en ? "Plan a trip" : "旅の準備"}>
-                <SettingsRowLink
-                    href={ROUTES.ALBUMS}
-                    title={en ? "Shared albums" : "共同アルバム"}
-                    detail={en ? "Collect photos with your travel companions via an invite link" : "招待リンクで、旅の仲間と写真を集める"}
-                />
-                <SettingsRowLink
-                    href={ROUTES.TRIPS}
-                    title={en ? "Trip plans" : "旅行プラン"}
-                    detail={en ? "Put the places you want to visit in order" : "行きたい場所を、回る順に並べる"}
-                />
+            <SettingsGroup id="pro" testId="settings-pro">
+                <SettingsRowLink href={ROUTES.BADGES} title={en ? "Badge & Pro mark next to your name" : "名前の横のバッジと Pro マーク"}
+                                 detail={en ? "Choose the medal and Pro mark next to your name." : "名前の横に出すメダルと、Pro の印を選びます。"} />
+                <LightAlertSettings locale={en ? "en" : "ja"} own={own} />
             </SettingsGroup>
+            {/* Pro かどうか分からないので、誰に見えてもよい1文にする */}
+            {own.status === "error" && (
+                <p role="status" className="m-0 mt-3 text-sm text-text-2">{en ? "Some settings couldn't be loaded." : "一部の設定を読み込めませんでした。"}</p>
+            )}
 
-            <SettingsGroup title={en ? "Who can see" : "見せる相手"}>
-                <SettingsRowLink href={SETTINGS_SUBPAGES.closeFriends} title={en ? "Close friends" : "親しい友達"} />
+            <SettingsGroup id="audience">
+                <SettingsRowLink href={SETTINGS_SUBPAGES.closeFriends} title={en ? "Close friends" : "親しい友達"}
+                                 detail={en ? "Choose who can see posts shared with close friends." : "「親しい友達だけ」の投稿を見られる人を選びます。"} />
                 {/* **解除できる場所がここしか無い**——ストーリーの返信からブロックできるぶん、戻す口が要る */}
-                <SettingsRowLink href={SETTINGS_SUBPAGES.blocked} title={en ? "Blocked people" : "ブロックした人"} />
+                <SettingsRowLink href={SETTINGS_SUBPAGES.blocked} title={en ? "Blocked people" : "ブロックした人"}
+                                 detail={en ? "See and unblock people you blocked." : "ブロックした人の確認と解除ができます。"} />
             </SettingsGroup>
 
-            {/* プライバシーの節（2026-11-11 owner 承認 journey.photo-ios#526）。読めたときだけ節ごと描く */}
-            <SearchHiddenSetting locale={en ? "en" : "ja"} />
+            <SearchHiddenSetting locale={en ? "en" : "ja"} own={own} />
 
-            <SettingsGroup title={en ? "Trips & photos" : "旅と写真"}>
-                <SettingsRowLink href={ROUTES.FAVORITES} title={en ? "Liked photos" : "いいねした写真"} />
-                <SettingsRowLink
-                    href={ROUTES.COMPOSITION}
-                    title={en ? "Composition guide" : "構図一覧"}
-                    detail={en ? "Compositions and layouts" : "構図の説明と配置図を見る"}
-                />
+            <SettingsGroup id="plan">
+                <SettingsRowLink href={ROUTES.ALBUMS} title={en ? "Shared albums" : "共同アルバム"}
+                                 detail={en ? "Collect photos with your travel companions via an invite link." : "招待リンクで、旅の仲間と写真を集めます。"} />
+                <SettingsRowLink href={ROUTES.TRIPS} title={en ? "Trip plans" : "旅行プラン"}
+                                 detail={en ? "Put the places you want to visit in order." : "行きたい場所を、回る順に並べます。"} />
             </SettingsGroup>
 
-            <SettingsGroup title={en ? "Help" : "ヘルプ"}>
-                <SettingsRowLink href={SETTINGS_SUBPAGES.legal} title={en ? "Terms & Privacy" : "利用規約とプライバシーポリシー"} />
-                {/* 意見を送る（2026-11-11 札 #546・iOS の設定と同じ位置） */}
-                <SettingsRowLink href={ROUTES.FEEDBACK("settings")} title={en ? "Send feedback" : "意見を送る"} testId="settings-feedback" />
+            <SettingsGroup id="photos">
+                <SettingsRowLink href={ROUTES.FAVORITES} title={en ? "Liked photos" : "いいねした写真"}
+                                 detail={en ? "See all the photos you liked." : "いいねした写真を、まとめて見ます。"} />
+                <SettingsRowLink href={ROUTES.COMPOSITION} title={en ? "Composition guide" : "構図一覧"}
+                                 detail={en ? "See compositions and their layouts." : "構図の説明と配置図を見ます。"} />
+            </SettingsGroup>
+
+            <SettingsGroup id="help">
+                <SettingsRowLink href={ROUTES.HELP} title={en ? "How to use" : "使い方"}
+                                 detail={en ? "See how to use the site and the app, with pictures." : "サイトとアプリの使い方を、図で見ます。"} />
+                <SettingsRowLink href={SETTINGS_SUBPAGES.legal} title={en ? "Terms & Privacy" : "利用規約とプライバシーポリシー"}
+                                 detail={en ? "The rules for using this site, and how we handle your information." : "サイトを使うときの決まりと、情報の扱いです。"} />
+                <SettingsRowLink href={ROUTES.FEEDBACK("settings")} title={en ? "Send feedback" : "意見を送る"}
+                                 detail={en ? "Tell us what went wrong or what to improve." : "困ったことや、直してほしいことを送ります。"} testId="settings-feedback" />
                 {/* **宛先が空なら行を描かない。** `NEXT_PUBLIC_CONTACT_EMAIL` は `deploy.yml` が直書きで渡していて
-                    （`publicEnvWiring.test.ts` が見張る）本番では出るが、それを前提にして押しても何も起きない行を残さない */}
+                    （`publicEnvWiring.test.ts` が見張る）本番では出るが、押しても何も起きない行を残さない */}
                 {siteConfig.contactEmail && (
-                    <SettingsRowLink href={`mailto:${siteConfig.contactEmail}`} external title={en ? "Contact" : "問い合わせ"} />
+                    <SettingsRowLink href={`mailto:${siteConfig.contactEmail}`} external title={en ? "Contact" : "問い合わせ"}
+                                     detail={en ? "Opens your mail app." : "メールのアプリが開きます。"} />
                 )}
             </SettingsGroup>
 
-            <SettingsGroup title={en ? "Account" : "アカウント"}>
-                {/* メールアドレスの変更は Web だけ（メールがログインID・`email/page.tsx` の注記） */}
-                <SettingsRowLink href={SETTINGS_SUBPAGES.email} title={en ? "Change email address" : "メールアドレスを変える"} />
-                <SettingsRowLink href={SETTINGS_SUBPAGES.password} title={en ? "Change password" : "パスワードを変える"} />
-            </SettingsGroup>
-
-            {/* ログアウトは削除と同じ札に並べない（押し間違い・確認なしで効く）。白い行のまま・矢印なし（iOS） */}
-            <SettingsGroup testId="settings-logout">
-                <SettingsRowButton
-                    title={busySigningOut ? (en ? "Signing out…" : "ログアウトしています…") : (en ? "Log out" : "ログアウト")}
-                    onClick={() => void handleLogout()}
-                    disabled={busySigningOut}
-                    busy={busySigningOut}
-                />
-            </SettingsGroup>
-
-            {/* アカウントの削除（いちばん下・別の札）。名前ごと danger（#F0565A）・行き先があるので矢印あり（板 v2） */}
-            <SettingsGroup testId="settings-delete">
-                <SettingsRowButton
-                    ref={deleteAccountBtnRef}
-                    title={en ? "Delete account" : "アカウントの削除"}
-                    color="danger"
-                    chevron
-                    onClick={() => setShowDeleteModal(true)}
-                />
+            {/* ログアウトは削除と同じ札に並べない（押し間違い・確認なしで効く） */}
+            <SettingsGroup id="leave" bare>
+                <div className={SETTINGS_CARD} data-testid="settings-logout">
+                    <SettingsRowButton title={en ? "Log out" : "ログアウト"} detail={en ? "Logs out on this device only." : "この端末だけログアウトします。"}
+                                       onClick={() => void handleLogout()} busy={signingOut} />
+                </div>
+                <div className={`${SETTINGS_CARD} mt-4`} data-testid="settings-delete">
+                    <SettingsRowButton ref={deleteAccountBtnRef} danger chevron title={en ? "Delete account" : "アカウントの削除"}
+                                       detail={en ? "Your photos and profile are removed. You can't undo this." : "写真とプロフィールが消えて、元に戻せません。"}
+                                       onClick={() => setShowDeleteModal(true)} />
+                </div>
             </SettingsGroup>
 
             <DeleteAccountModal
@@ -193,6 +191,6 @@ export default function SettingsPage() {
                 locale={locale}
                 deleting={deletingAccount}
             />
-        </SettingsShell>
+        </>
     );
 }

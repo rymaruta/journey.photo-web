@@ -23,6 +23,7 @@ import { clearSeenStories, setSeenStoriesUser, removeSeenStoriesUserData } from 
 import { setFavoritesUser, removeFavoritesUserData } from "../../lib/hooks/useFavorites";
 import { removeStoryArchiveUserData } from "../../lib/utils/storyArchivePref";
 import { setOwnName } from "../../lib/utils/ownName";
+import { writeProHint } from "../../lib/utils/proHint";
 
 /**
  * アカウントを離れるとき（ログアウト・退会）に、端末に残る
@@ -52,6 +53,8 @@ function clearAccountLocalState(): void {
     clearSeenStories();
     // 読んであった自分の名前（自分の顔の頭文字・`ownName`）も次の人に残さない
     setOwnName(null);
+    // 設定の Pro の行の場所取りの印も同じ
+    writeProHint(false);
 }
 
 type AuthContextType = {

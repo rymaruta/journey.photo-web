@@ -22,7 +22,7 @@ import {
     getCurrentEmail,
     signOutEverywhere,
 } from "../../../../lib/auth/cognito";
-import { SettingsGroup, SettingsRowButton, SettingsNote, SettingsShell } from "../SettingsParts";
+import { SETTINGS_CARD, SettingsRowButton, SettingsShell } from "../SettingsParts";
 import { SETTINGS_INPUT_CLASS, SETTINGS_LABEL_CLASS, SETTINGS_PRIMARY_CLASS } from "../../../components/accountFormStyles";
 
 export default function ChangePasswordPage() {
@@ -114,7 +114,9 @@ export default function ChangePasswordPage() {
 
     const title = en ? "Change password" : "パスワードを変える";
     return (
-        <SettingsShell title={title} back={{ href: ROUTES.SETTINGS, label: en ? "Settings" : "設定" }}>
+        <SettingsShell title={title} section="account"
+                       lead={en ? "Set a new password for logging in." : "ログインに使うパスワードを、新しい物に変えます。"}
+                       guest={en ? "Log in to change your password." : "パスワードを変えるには、ログインが要ります。"}>
             {/* **パスワードの変更は <form> で送り、ユーザー名の欄も置く。**
                 iOS のパスワード管理（キーチェーン）は、フォームの送信と
                 `autocomplete="username"` の欄を手がかりに「パスワードを
@@ -184,22 +186,14 @@ export default function ChangePasswordPage() {
                 </div>
             </form>
 
-            <SettingsGroup title={en ? "Other devices" : "ほかの端末"}>
+            <div className={`${SETTINGS_CARD} mt-8`}>
                 <SettingsRowButton
-                    title={signingOutAll
-                        ? (en ? "Signing out…" : "ログアウトしています…")
-                        : (en ? "Sign out on all devices" : "すべての端末からログアウトする")}
+                    title={en ? "Sign out on all devices" : "すべての端末からログアウトする"}
+                    detail={en ? "Signs out everywhere, including this device. Changing your password alone doesn't log other devices out." : "この端末も含めて、すべての端末からログアウトします。パスワードを変えただけでは、ほかの端末はログインしたままです。"}
                     onClick={() => void handleSignOutEverywhere()}
-                    disabled={signingOutAll}
                     busy={signingOutAll}
-                    testId="settings-sign-out-all"
                 />
-                <SettingsNote>
-                    {en
-                        ? "Signs out everywhere, including this device. Use this if you changed your password because you think someone else got in — a password change alone does not sign other devices out."
-                        : "この端末を含め、すべての端末からログアウトします。パスワードを変えただけでは他の端末はログインしたままなので、誰かに入られたかもしれないときはこちらも押してください"}
-                </SettingsNote>
-            </SettingsGroup>
+            </div>
         </SettingsShell>
     );
 }
