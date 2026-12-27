@@ -201,7 +201,8 @@ describe("実際の台帳で作った本文", () => {
         for (const b of bodies) {
             const json = JSON.stringify(b);
             expect(Buffer.byteLength(json, "utf8"), b.slug).toBeLessThan(12_000);
-            expect(json, b.slug).not.toContain("**");
+            // 写真の作者名は外の人の表記のまま出す（Flickr の「**jpg」さんなど）ので、`**` は作者名を除いて見る
+            expect(JSON.stringify(b, (key, value) => (key === "author" ? undefined : value)), b.slug).not.toContain("**");
             expect(json, b.slug).not.toContain("claude");
         }
     });

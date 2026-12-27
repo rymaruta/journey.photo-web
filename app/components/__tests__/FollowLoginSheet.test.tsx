@@ -108,7 +108,7 @@ describe("未ログインでフォローを押したときの案内の板", () =
         await screen.findByRole("dialog");
         // 板は `await` のあとで開くので、画面に出てから Esc を受け付けるまでにすき間がある。混んだ機械で、その間に
         // 押して落ちた（2026-12-27）。同じ副作用の並びで主の操作へフォーカスが移るのを待ってから閉じる
-        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "ログインしてフォロー" })));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("follow-login-signup")));
         doClose();
         await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
         expect(sessionStorage.getItem(KEY)).toBeNull();
