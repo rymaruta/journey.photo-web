@@ -71,6 +71,14 @@ describe("GalleryModal: 今のフォーカスの挙動", () => {
         expect(document.activeElement).toBe(screen.getByRole("button", { name: "前の写真" }));
     });
 
+    it("写真が1枚だけなら、前後のボタンと枚数を出さず、フォーカスは窓の中の最初のボタンに入る", () => {
+        const { container } = render(<GalleryModal photos={[photo("p1")]} currentIndex={0} onClose={onClose} onNext={onNext} onPrev={onPrev} locale="ja" />);
+        expect(screen.queryByRole("button", { name: "次の写真" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "前の写真" })).toBeNull();
+        expect(container.querySelector("[aria-hidden=true].tabular-nums")).toBeNull();
+        expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    });
+
     // 手引きの札は写真の上に重なる。Tab が後ろの見えないボタンへ抜けていた
     it("キーボードの手引きを開いている間、Tab は手引きの中に留まり、閉じると元のボタンへ戻る", () => {
         setup();

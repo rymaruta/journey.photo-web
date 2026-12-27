@@ -311,10 +311,10 @@ export default function GalleryModal({
         </div>
     );
 
-    const count = <span aria-hidden="true" className="text-xs text-text-3 tabular-nums">{en ? `${n} of ${photos.length}` : `${photos.length}枚中 ${n}枚目`}</span>;
+    const count = photos.length > 1 && <span aria-hidden="true" className="text-xs text-text-3 tabular-nums">{en ? `${n} of ${photos.length}` : `${photos.length}枚中 ${n}枚目`}</span>;
 
-    /** 前後。写真の上に重ねず、写真のすぐ下の1行に置く */
-    const pager = (
+    /** 前後。写真の上に重ねず、写真のすぐ下の1行に置く。1枚だけなら送る先が無いので出さない（枚数も・拡大の画面と同じ） */
+    const pager = photos.length > 1 && (
         <nav aria-label={en ? "Previous and next photos" : "前後の写真"} className="flex min-h-[48px] items-center justify-between gap-3 px-2 lg:mt-1.5 lg:min-h-[44px] lg:px-0">
             <button ref={firstFocusableRef} type="button" onClick={onPrev} className={TEXT_BTN} style={{ touchAction: "manipulation" }}>
                 <ChevronLeftIcon aria-hidden="true" className="h-4 w-4" />
