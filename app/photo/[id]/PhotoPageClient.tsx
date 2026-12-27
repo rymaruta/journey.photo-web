@@ -11,6 +11,7 @@ import {
 import { usePhotoSave } from "../../../lib/hooks/usePhotoSave";
 import { useSwipe } from "../../../lib/hooks/useSwipe";
 import { useOffline } from "../../../lib/hooks/useOffline";
+import { WIDE_QUERY } from "../../../lib/hooks/useIsWide";
 import { FollowAction } from "../../components/FollowButton";
 import StoryAuthorAvatar from "../../components/stories/StoryAuthorAvatar";
 import VerifiedBadge from "../../components/VerifiedBadge";
@@ -85,6 +86,10 @@ const PAGE = "relative min-h-screen text-white bg-bg max-w-2xl lg:max-w-[1184px]
 const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 /** 操作の段の線の小さいボタン（コメント、保存する、共有する） */
 const SUB_ACTION = `${INLINE_BTN} ${INLINE_LINE} flex-auto gap-1.5`;
+/** 左右の余白は 10 まで詰める（幅 360 で3つの印が押しつぶされて消えた）。広い画面では `flex-auto` が伸ばすので見た目は同じ */
+const SUB_ACTION_STYLE = { ...INLINE_BTN_STYLE, paddingLeft: "10px", paddingRight: "10px" } as const;
+/** 操作の印。360 より狭い画面では字だけにする（字は減らさない） */
+const SUB_ICON = "h-4 w-4 flex-shrink-0 max-[359px]:hidden";
 /** 写真を送る線の丸（44） */
 const STEP_BTN = `inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-line-strong text-white hover:bg-white/10 transition-colors ${FOCUS}`;
 
@@ -767,9 +772,14 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     const extraCellRef = useRef<HTMLDivElement>(null);
     const [measured, setMeasured] = useState<{ plan: PhotoColumns; rest: number } | null>(null);
     const hasPhoto = !!photo && !loading;
+    const hasSong = !!(photo && (photo.song || photo.songYoutubeUrl || isOwnPhoto));
+    // カテゴリとタグ、曲の節があるか。ログインが分かると本人の曲の欄が後から出るので、出たら見張り直す
+    const hasExtra = hasSong || !!photo?.category || (photo?.tags?.length ?? 0) > 0;
     useLayoutEffect(() => {
-        if (!hasPhoto || typeof ResizeObserver === "undefined" || !window.matchMedia?.("(min-width: 64rem)").matches) return;
+        if (!hasPhoto || typeof ResizeObserver === "undefined") return;
         const measure = () => {
+            // 2列になるのは PC の幅だけ。**測るたびに見る**——端末を横にして後から PC の幅になることがある
+            if (!window.matchMedia?.(WIDE_QUERY).matches) return;
             const [a, b, c] = [photoCellRef, infoCellRef, extraCellRef].map((ref) => ref.current?.offsetHeight ?? 0);
             if (a === 0 || b === 0) return;
             const next = { plan: pickPhotoColumns({ photo: a, info: b, extra: c }), rest: a + c - b };
@@ -778,7 +788,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         const watcher = new ResizeObserver(measure);
         for (const ref of [photoCellRef, infoCellRef, extraCellRef]) if (ref.current) watcher.observe(ref.current);
         return () => watcher.disconnect();
-    }, [hasPhoto]);
+    }, [hasPhoto, hasExtra]);
 
     const lang = locale === "en" ? "en" : "ja";
     // 読み込み中と失敗の画面も、本体と同じ幅で「戻る」の行から出す（共有する物が無いので「その他」は出さない）
@@ -958,8 +968,6 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
 
     const hasCategory = !!(categoryDisplayName && photo.category);
     const chipCount = (hasCategory ? 1 : 0) + (photo.tags?.length ?? 0);
-    const hasSong = !!(photo.song || photo.songYoutubeUrl || isOwnPhoto);
-    const hasExtra = chipCount > 0 || hasSong;
     const storedCamera = dedupeCameraName(photo.exif?.camera);
     const hasRelated = !!(related.prev || related.next) || nearbySpots.length > 0
         || related.author.length > 0 || related.location.length > 0 || related.nearby.length > 0;
@@ -1236,10 +1244,10 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                             type="button"
                             onClick={() => commentsRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" })}
                             className={SUB_ACTION}
-                            style={INLINE_BTN_STYLE}
+                            style={SUB_ACTION_STYLE}
                             data-testid="photo-go-comments"
                         >
-                            <ChatBubbleOvalLeftIcon aria-hidden="true" className="h-4 w-4" />
+                            <ChatBubbleOvalLeftIcon aria-hidden="true" className={SUB_ICON} />
                             {locale === "en" ? "Comments" : "コメント"}
                             {commentCount > 0 && <span className="font-normal text-text-2 tabular-nums">{commentCount.toLocaleString()}</span>}
                         </button>
@@ -1249,14 +1257,14 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                             aria-pressed={saved}
                             aria-disabled={savePending || undefined}
                             className={SUB_ACTION}
-                            style={INLINE_BTN_STYLE}
+                            style={SUB_ACTION_STYLE}
                             data-testid="photo-save"
                         >
-                            {saved ? <BookmarkSolidIcon aria-hidden="true" className="h-4 w-4" /> : <BookmarkIcon aria-hidden="true" className="h-4 w-4" />}
+                            {saved ? <BookmarkSolidIcon aria-hidden="true" className={SUB_ICON} /> : <BookmarkIcon aria-hidden="true" className={SUB_ICON} />}
                             {saved ? (locale === "en" ? "Saved" : "保存済み") : (locale === "en" ? "Save" : "保存する")}
                         </button>
-                        <button type="button" onClick={handleShare} className={SUB_ACTION} style={INLINE_BTN_STYLE} data-testid="photo-share">
-                            <ArrowUpOnSquareIcon aria-hidden="true" className="h-4 w-4" />
+                        <button type="button" onClick={handleShare} className={SUB_ACTION} style={SUB_ACTION_STYLE} data-testid="photo-share">
+                            <ArrowUpOnSquareIcon aria-hidden="true" className={SUB_ICON} />
                             {locale === "en" ? "Share" : "共有する"}
                         </button>
                     </div>

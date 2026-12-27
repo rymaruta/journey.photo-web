@@ -457,6 +457,15 @@ describe("CommentSection: 変換中の送信", () => {
         expect(body.text).toBe("今日");
     });
 
+    // `disabled` にすると、送っている間にフォーカスが外れてスマホのキーボードが閉じ、続けて書けない
+    it("送っている間も入力欄は押せなくならず、書き直しだけを止める", async () => {
+        mockUserFetch.mockReturnValue(new Promise(() => {}));
+        await typeAndKey("今日", { keyCode: 13, isComposing: false });
+        const box = screen.getByRole("textbox", { name: "コメント" }) as HTMLTextAreaElement;
+        await waitFor(() => expect(box.readOnly).toBe(true));
+        expect(box.disabled).toBe(false);
+    });
+
     // 修飾キーの無い Enter は今までどおり改行（送信しない）
     it("Enter だけでは送信しない", async () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ id: "c1" }) });

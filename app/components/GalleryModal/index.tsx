@@ -103,6 +103,11 @@ export default function GalleryModal({
     useEffect(() => { toggleLikeRef.current = toggleLike; }, [toggleLike]);
     const { showToast } = useToast();
     const promptLogin = useGuestPrompt(locale);
+    /** 失敗の知らせ（写真の頁と同じ形）。理由が分かればその文、無ければ「何が」＋「もう一度お試しください。」の2段 */
+    const failToast = useCallback((reason: string | undefined, title: string) => {
+        if (reason) showToast(reason, "error");
+        else showToast(title, "error", undefined, undefined, undefined, locale === "en" ? "Please try again." : "もう一度お試しください。");
+    }, [showToast, locale]);
     // いいねの失敗を伝える（SW-b4）。ダブルタップ・キーボード（h）からも
     // 呼ぶので、参照を ref に持って購読の張り直しを避ける
     const notifyIfLikeFailed = useCallback((r: LikeResult) => {
@@ -111,10 +116,8 @@ export default function GalleryModal({
         if (r.requiresAuth) { promptLogin("like"); return; }
         // **押し直しても直らない失敗はそう言う。** セッションが切れている／
         // 通信できない回に「もう一度お試しください」と言うのは案内にならない
-        if (!r.ok) showToast(r.message ?? (locale === "en"
-            ? "Couldn't save your like. Please try again."
-            : "いいねを保存できませんでした。もう一度お試しください"), "error");
-    }, [showToast, locale, promptLogin]);
+        if (!r.ok) failToast(r.message, locale === "en" ? "Couldn't save your like" : "いいねを保存できませんでした");
+    }, [failToast, locale, promptLogin]);
     const notifyIfLikeFailedRef = useRef(notifyIfLikeFailed);
     useEffect(() => { notifyIfLikeFailedRef.current = notifyIfLikeFailed; }, [notifyIfLikeFailed]);
 
@@ -138,11 +141,9 @@ export default function GalleryModal({
                 promptLogin("save");
                 return;
             }
-            showToast(r.message ?? (locale === "en"
-                ? "Couldn't save this photo. Please try again."
-                : "保存できませんでした。もう一度お試しください"), "error");
+            failToast(r.message, locale === "en" ? "Couldn't save this photo" : "保存できませんでした");
         });
-    }, [toggleSave, showToast, locale, promptLogin]);
+    }, [toggleSave, failToast, locale, promptLogin]);
 
     const { preload } = useImagePreloader();
 
@@ -261,19 +262,19 @@ export default function GalleryModal({
         const result = await shareUrl(currentUrl, shareText, paragraphs.join(" "), "photo");
         // cancelled（利用者が閉じた）と shared は何も出さない
         if (result === "copied") {
-            showToast(locale === "en" ? "Link copied to clipboard!" : "リンクをクリップボードにコピーしました", "success");
+            showToast(locale === "en" ? "Link copied" : "リンクをコピーしました", "success");
         } else if (result === "failed") {
-            showToast(locale === "en" ? "Could not share" : "共有できませんでした", "error");
+            failToast(undefined, locale === "en" ? "Couldn't share" : "共有できませんでした");
         }
     };
 
     const handleCopyLink = async () => {
         if (await copyToClipboard(currentUrl)) {
             track("share", { method: "copy", content_type: "photo" });
-            showToast(locale === "en" ? "Link copied to clipboard!" : "リンクをクリップボードにコピーしました", "success");
+            showToast(locale === "en" ? "Link copied" : "リンクをコピーしました", "success");
         } else {
             log.error("Failed to copy link");
-            showToast(locale === "en" ? "Failed to copy link" : "リンクのコピーに失敗しました", "error");
+            failToast(undefined, locale === "en" ? "Couldn't copy the link" : "リンクをコピーできませんでした");
         }
     };
 

@@ -92,3 +92,13 @@ describe("モーダルのいいね: どの押し方でも理由を出す", () =>
         expect(toasts()[0].startsWith("error:"), "失敗を成功として出している").toBe(true);
     });
 });
+
+// 写真の頁と同じ2段の形（板 Photo_detail の「知らせ」）。以前はモーダルだけ1行に続けて書いていた
+describe("モーダルの失敗の知らせ: 何ができなかったかと、次にすることを分ける", () => {
+    it("いいね", async () => {
+        fireEvent.click(await mounted(new Error("x")));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
+        const c = mockShowToast.mock.calls[0];
+        expect([c[0], c[1], c[5]]).toEqual(["いいねを保存できませんでした", "error", "もう一度お試しください。"]);
+    });
+});

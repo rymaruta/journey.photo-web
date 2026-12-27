@@ -1,6 +1,7 @@
 "use client";
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import type { Locale } from "@/lib/data/photos";
+import { useFocusTrap } from "../../../lib/hooks/useFocusTrap";
 import { BTN_LINE } from "../buttonStyles";
 
 const SHORTCUTS = [
@@ -14,19 +15,15 @@ type Props = { locale: Locale; onClose: () => void };
 
 /**
  * キーボードの手引き（板 Home_modal_pc の「別の形」）。Escape はモーダルの側が受けて、手引きだけを閉じる。
- * モーダルの中に置く（外へ出すと、モーダルの Tab の閉じ込めの外になる）
+ * Tab はこの札の中に閉じ込める（モーダルの閉じ込めの内側なので、こちらが扱う）
  */
 export default function ModalKeyboardHelp({ locale, onClose }: Props) {
     const en = locale === "en";
-    const closeRef = useRef<HTMLButtonElement | null>(null);
-    useEffect(() => {
-        const back = document.activeElement as HTMLElement | null;
-        closeRef.current?.focus({ preventScroll: true });
-        return () => back?.focus?.({ preventScroll: true });
-    }, []);
+    const cardRef = useRef<HTMLDivElement | null>(null);
+    useFocusTrap(true, cardRef);
     return (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 p-4" onClick={(e) => { e.stopPropagation(); onClose(); }}>
-            <div role="dialog" aria-labelledby="modal-keys-title"
+            <div ref={cardRef} role="dialog" aria-modal="true" aria-labelledby="modal-keys-title"
                  className="max-h-full w-[320px] max-w-full overflow-y-auto rounded-3xl bg-surface-5 p-6 text-white ring-1 ring-inset ring-line shadow-[0_24px_64px_rgb(0_0_0/0.6)] story-media-in"
                  onClick={(e) => e.stopPropagation()}>
                 <h2 id="modal-keys-title" className="m-0 text-lg font-semibold">{en ? "Keyboard controls" : "キーボードの操作"}</h2>
@@ -43,7 +40,7 @@ export default function ModalKeyboardHelp({ locale, onClose }: Props) {
                     ))}
                 </ul>
                 <p className="m-0 mt-3 text-xs text-text-3">{en ? "On a phone, swipe down to close." : "スマホでは、下へなぞると閉じます。"}</p>
-                <button ref={closeRef} type="button" onClick={onClose}
+                <button type="button" onClick={onClose}
                         className={`mt-4 w-full ${BTN_LINE} hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}>
                     {en ? "Close" : "閉じる"}
                 </button>

@@ -71,6 +71,22 @@ describe("GalleryModal: 今のフォーカスの挙動", () => {
         expect(document.activeElement).toBe(screen.getByRole("button", { name: "前の写真" }));
     });
 
+    // 手引きの札は写真の上に重なる。Tab が後ろの見えないボタンへ抜けていた
+    it("キーボードの手引きを開いている間、Tab は手引きの中に留まり、閉じると元のボタンへ戻る", () => {
+        setup();
+        const prev = document.activeElement;
+        fireEvent.keyDown(window, { key: "?" });
+        const help = screen.getByRole("dialog", { name: "キーボードの操作" });
+        for (const shiftKey of [false, true]) {
+            fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey });
+            expect(help.contains(document.activeElement)).toBe(true);
+        }
+        fireEvent.keyDown(window, { key: "Escape" });
+        expect(screen.queryByRole("dialog", { name: "キーボードの操作" })).toBeNull();
+        expect(document.activeElement).toBe(prev);
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
     it("閉じたら開く前の要素へフォーカスを戻す", async () => {
         const back = document.createElement("button");
         back.textContent = "起動元";

@@ -312,8 +312,9 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                         maxLength={500}
                         aria-label={locale === "en" ? "Comment" : "コメント"}
                         aria-invalid={sendError ? true : undefined}
-                        disabled={pending}
-                        className={`block flex-1 min-w-0 px-[14px] py-3 resize-none field-sizing-content disabled:opacity-60 ${FIELD} ${sendError ? "!ring-danger" : ""}`}
+                        // `disabled` にしない。送っている間にフォーカスが外れ、スマホのキーボードが閉じる
+                        readOnly={pending}
+                        className={`block flex-1 min-w-0 px-[14px] py-3 resize-none field-sizing-content read-only:opacity-60 ${FIELD} ${sendError ? "!ring-danger" : ""}`}
                         style={{ fontSize: "16px", minHeight: "48px", maxHeight: "134px", lineHeight: "22px" }}
                     />
                     {/* 字が入るまでは線、入ったら白（写真のある画面なので真鍮の塗りにしない）。送っている間は字を替えず、前に印を付ける */}

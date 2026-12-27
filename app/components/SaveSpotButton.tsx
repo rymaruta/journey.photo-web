@@ -329,11 +329,12 @@ export const TILE_ON = "bg-accent/16 text-white hover:bg-accent/24";
 
 /**
  * **写真の頁の「撮影地」の札の下の段**（行きたい、地図で見る、経路を調べる・板 Photo_detail の4・2026-12-26）。
+ * 360 より狭い画面では印を字の上に置く（横に並べると字が隣の升に重なった）。
  * 札の中を線で区切った升で、縁も地も持たない。高さ 48・字 15 semibold の白・印は真鍮 18。
  * 入れたあとは旗が塗りになる（字は変えない）
  */
 export const TRIP_TILE =
-    "inline-flex w-full items-center justify-center gap-1.5 px-1 hover:bg-white/5 " +
+    "inline-flex w-full items-center justify-center gap-1.5 px-1 max-[359px]:flex-col max-[359px]:gap-0.5 max-[359px]:py-2 hover:bg-white/5 " +
     "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent transition-colors";
 export const TRIP_MIN_H = 48;
 export const TRIP_TEXT = "whitespace-nowrap text-white text-[15px] leading-[20px] font-semibold";
