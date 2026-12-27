@@ -72,11 +72,10 @@ describe("共有の受け皿を開けない端末", () => {
         shareResult.current = { ok: false };
         render(<UploadPage />);
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        const [msg, kind] = mockShowToast.mock.calls[0];
-        expect(String(msg), "理由を出していない").toMatch(/読み取れませんでした/);
-        expect(String(msg), "次に何をすればいいか書いていない").toMatch(/ボタンから選/);
-        expect(kind).toBe("error");
+        const band = await screen.findByTestId("upload-arrival");
+        expect(band.textContent, "理由を出していない").toMatch(/読み取れませんでした/);
+        expect(band.textContent, "次に何をすればいいか書いていない").toMatch(/ボタンから選/);
+        expect(band).toHaveAttribute("role", "alert");
     });
 
     // **共有の直後に受け皿が空なら、それは SW の保存が落ちている。**
@@ -87,8 +86,7 @@ describe("共有の受け皿を開けない端末", () => {
         shareResult.current = { ok: true, payload: null };
         render(<UploadPage />);
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(String(mockShowToast.mock.calls[0][0])).toMatch(/読み取れませんでした/);
+        expect((await screen.findByTestId("upload-arrival")).textContent).toMatch(/読み取れませんでした/);
     });
 
     // **使い終わったら `from` を落とす。** 残すと戻る・進む・リロードの
@@ -111,7 +109,7 @@ describe("共有の受け皿を開けない端末", () => {
         render(<UploadPage />);
 
         await new Promise((r) => setTimeout(r, 30));
-        expect(mockShowToast).not.toHaveBeenCalled();
+        expect(screen.queryByTestId("upload-arrival")).toBeNull();
     });
 });
 
@@ -129,7 +127,7 @@ describe("GPS 自動入力の設定が保存できない端末", () => {
 
     it("切ったときは、記憶できないことを伝える（次回オンに戻る）", async () => {
         render(<UploadPage />);
-        const toggle = await screen.findByRole("checkbox");
+        const toggle = await screen.findByRole("switch");
         const restore = blockWrites();
         try {
             await userEvent.click(toggle);   // オン → オフ
@@ -137,32 +135,30 @@ describe("GPS 自動入力の設定が保存できない端末", () => {
             restore();
         }
 
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(String(mockShowToast.mock.calls[0][0]), "保存できていないことを伝えていない")
-            .toMatch(/設定を保存できない/);
+        expect(await screen.findByText(/設定を保存できませんでした/), "保存できていないことを伝えていない").toBeInTheDocument();
         // **この画面では効かせる**（切ったのに埋まる方が悪い）
-        expect((toggle as HTMLInputElement).checked).toBe(false);
+        expect(toggle).toHaveAttribute("aria-checked", "false");
     });
 
     // 逆向き: 入れ直すときは黙る（オンは既定なので、記憶できなくても実害が無い）
     it("入れ直すときは黙る", async () => {
         localStorage.setItem("jp_gps_autofill", "0");
         render(<UploadPage />);
-        const toggle = await screen.findByRole("checkbox");
-        await waitFor(() => expect((toggle as HTMLInputElement).checked).toBe(false));
+        const toggle = await screen.findByRole("switch");
+        await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
 
         const restore = blockWrites();
         try { await userEvent.click(toggle); } finally { restore(); }
-        expect(mockShowToast).not.toHaveBeenCalled();
+        expect(screen.queryByText(/設定を保存できませんでした/)).toBeNull();
     });
 
     // 正常系: 書ける端末では何も出さない
     it("書ける端末では何も言わない", async () => {
         render(<UploadPage />);
-        const toggle = await screen.findByRole("checkbox");
+        const toggle = await screen.findByRole("switch");
         await userEvent.click(toggle);
 
-        expect(mockShowToast).not.toHaveBeenCalled();
+        expect(screen.queryByText(/設定を保存できませんでした/)).toBeNull();
         expect(localStorage.getItem("jp_gps_autofill")).toBe("0");
     });
 });

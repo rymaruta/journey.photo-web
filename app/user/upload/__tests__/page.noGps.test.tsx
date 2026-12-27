@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // **位置情報が無い写真では、そう言う**（docs/ios-bug-audit-2026-09-25.md #10）。
@@ -62,15 +62,18 @@ const pick = async (container: HTMLElement) => {
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "IMG_0001.jpg", { type: "image/jpeg" }));
 };
-const noLocationToast = () => mockShowToast.mock.calls.find((c) => String(c[0]).includes("位置情報が無かった"));
+const note = () => screen.queryByTestId("upload-no-gps");
 
 describe("アップロード画面: 位置情報の無い写真", () => {
     it("位置情報が無ければ「無かったので入れていない」と伝える", async () => {
         mockExif.mockResolvedValue({});
         const { container } = render(<UploadPage />);
         await pick(container);
-        await waitFor(() => expect(noLocationToast(), "黙っている").toBeTruthy());
-        expect(noLocationToast()![1]).toBe("info");
+        await waitFor(() => expect(note(), "黙っている").not.toBeNull());
+        expect(note()!.textContent).toContain("位置情報が無いので、撮影地は入れていません");
+        // 撮影地を書けば、もう言わない
+        await userEvent.type(screen.getByLabelText(/撮影地（任意）/), "長門市");
+        expect(note()).toBeNull();
     });
 
     it("位置情報があれば言わない", async () => {
@@ -79,7 +82,7 @@ describe("アップロード画面: 位置情報の無い写真", () => {
         await pick(container);
         await waitFor(() => expect(mockExif).toHaveBeenCalled());
         await new Promise((r) => setTimeout(r, 50));
-        expect(noLocationToast()).toBeUndefined();
+        expect(note()).toBeNull();
     });
 
     it("自動入力を切っていれば言わない", async () => {
@@ -89,6 +92,6 @@ describe("アップロード画面: 位置情報の無い写真", () => {
         await pick(container);
         await waitFor(() => expect(mockExif).toHaveBeenCalled());
         await new Promise((r) => setTimeout(r, 50));
-        expect(noLocationToast()).toBeUndefined();
+        expect(note()).toBeNull();
     });
 });

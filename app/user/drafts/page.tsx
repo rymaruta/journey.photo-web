@@ -34,7 +34,7 @@ export default function DraftsPage() {
     const [loadError, setLoadError] = useState(false);
 
     // 未ログインは送らず、何の画面かを出す（`SignInToSee`）
-    const gate = useMemberGate(false, undefined, false);
+    const gate = useMemberGate(false, false);
 
     const load = useCallback(async () => {
         setLoadingDrafts(true);
@@ -82,7 +82,7 @@ export default function DraftsPage() {
     useSignedImageRefetch(reloadSigned, isAuthenticated);
 
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
-    if (gate === "no-group") return <MemberOnlyNotice locale={locale} />;
+    if (gate === "no-group") return <MemberOnlyNotice kind="edit" locale={locale} />;
     if (gate === "anonymous") return <SignInToSee page={{ ja: "下書き", en: "Drafts" }} locale={locale} />;
 
     const lc = isJa ? "ja" as const : "en" as const;

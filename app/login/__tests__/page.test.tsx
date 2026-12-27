@@ -29,6 +29,7 @@ const mockForgotPassword = vi.fn();
 const mockConfirmForgotPassword = vi.fn();
 
 let mockSearchParams = new URLSearchParams();
+const mockAuth = { isAuthenticated: false, loading: false };
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: mockPush, replace: mockReplace }),
@@ -37,8 +38,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("../../auth/context", () => ({
     useAuth: () => ({
-        isAuthenticated: false,
-        loading: false,
+        ...mockAuth,
         login: (u: string, p: string) => mockLogin(u, p),
     }),
 }));
@@ -60,6 +60,12 @@ vi.mock("../../../lib/utils/api", () => ({
     userFetch: (...args: unknown[]) => mockUserFetch(...args),
 }));
 
+// jsdom は画像を読まないので、`Thumb` は「読めなかった」絵になる。どの写真を渡したかだけ見る
+vi.mock("../../components/Thumb", () => ({
+    default: ({ photo, alt }: { photo: { thumbSrc?: string; src: string }; alt: string }) =>
+        React.createElement("img", { src: photo.thumbSrc || photo.src, alt }),
+}));
+
 vi.mock("next/link", () => ({
     default: ({ children, href }: { children: React.ReactNode; href: string }) =>
         React.createElement("a", { href }, children),
@@ -77,24 +83,23 @@ beforeEach(() => {
     mockForgotPassword.mockReset();
     mockConfirmForgotPassword.mockReset();
     mockSearchParams = new URLSearchParams();
+    mockAuth.loading = false;
 });
 
 // ──────────────────────────────────────────────────────────────
 // 基本的なログインフロー
 // ──────────────────────────────────────────────────────────────
 describe("LoginPage - 基本フロー", () => {
-    it("iOSと同じ4列×3段の公開写真コラージュをサイトの画像URLで表示する", () => {
+    it("4列×3段の公開写真をサイトの画像URLで表示する", () => {
         const { container } = render(<LoginPage />);
         const background = container.querySelector('[data-testid="login-photo-collage"]');
         expect(background).not.toBeNull();
-        expect(background?.querySelector(".grid")?.className).toContain("grid-cols-4");
+        expect(background?.className).toContain("grid-cols-4");
         const images = background?.querySelectorAll("img") ?? [];
         expect(images).toHaveLength(12);
-        for (const img of images) {
-            expect(img.getAttribute("src")).toMatch(/^https?:\/\//);
-            expect(img.getAttribute("src")).toContain("_thumb.webp");
-            expect(img.getAttribute("alt")).toBe("");
-        }
+        for (const img of images) expect(img.getAttribute("src")).toContain("_thumb.webp");
+        // 飾りなので読み上げない
+        expect(background).toHaveAttribute("aria-hidden", "true");
     });
 
     it("初期表示はログインフォーム", () => {
@@ -106,7 +111,7 @@ describe("LoginPage - 基本フロー", () => {
     it("?verified=1 のとき確認完了バナーが表示される", () => {
         mockSearchParams = new URLSearchParams("verified=1");
         render(<LoginPage />);
-        expect(screen.getByText(/メールアドレスの確認が完了しました/)).toBeInTheDocument();
+        expect(screen.getByText(/メールアドレスの確認が済みました/)).toBeInTheDocument();
     });
 
     // **`next` を落としていた。** 招待リンクや共有リンクから来た未登録の人が
@@ -114,31 +119,31 @@ describe("LoginPage - 基本フロー", () => {
     it("next があれば、新規登録のリンクにも引き継ぐ", () => {
         mockSearchParams = new URLSearchParams("next=%2Fj%3Ft%3Dabc");
         render(<LoginPage />);
-        expect(screen.getByRole("link", { name: "アカウントを作る" }))
+        expect(screen.getByRole("link", { name: "新規登録する" }))
             .toHaveAttribute("href", `/signup?next=${encodeURIComponent("/j?t=abc")}`);
     });
 
     it("外部のURLを next に入れられても、新規登録には付けない", () => {
         mockSearchParams = new URLSearchParams("next=https%3A%2F%2Fevil.example%2Fx");
         render(<LoginPage />);
-        expect(screen.getByRole("link", { name: "アカウントを作る" })).toHaveAttribute("href", "/signup");
+        expect(screen.getByRole("link", { name: "新規登録する" })).toHaveAttribute("href", "/signup");
     });
 
     // 「行きたい」から来た印を登録の画面へ運ぶ（登録までの数え方・journey.photo-ios#432）
     it("via=wish は新規登録のリンクにも付ける。決まった値以外は運ばない", () => {
         mockSearchParams = new URLSearchParams("next=%2Fspots%2Fa&via=wish");
         const { unmount } = render(<LoginPage />);
-        expect(screen.getByRole("link", { name: "アカウントを作る" }))
+        expect(screen.getByRole("link", { name: "新規登録する" }))
             .toHaveAttribute("href", `/signup?next=${encodeURIComponent("/spots/a")}&via=wish`);
         unmount();
         mockSearchParams = new URLSearchParams("via=%3Cx%3E");
         render(<LoginPage />);
-        expect(screen.getByRole("link", { name: "アカウントを作る" })).toHaveAttribute("href", "/signup");
+        expect(screen.getByRole("link", { name: "新規登録する" })).toHaveAttribute("href", "/signup");
     });
 
     it("verifiedパラメータがないときバナーは表示されない", () => {
         render(<LoginPage />);
-        expect(screen.queryByText(/メールアドレスの確認が完了しました/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/メールアドレスの確認が済みました/)).not.toBeInTheDocument();
     });
 
     it("ログイン成功（userIdあり）→ 自分のプロフィールページへリダイレクト", async () => {
@@ -148,7 +153,7 @@ describe("LoginPage - 基本フロー", () => {
 
         await user.type(screen.getByPlaceholderText("you@example.com"), "user@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => {
             expect(mockReplace).toHaveBeenCalledWith("/users?id=my-sub-123");
@@ -170,7 +175,7 @@ describe("LoginPage - 基本フロー", () => {
 
         await user.type(screen.getByPlaceholderText("you@example.com"), "user@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/photo/abc"));
     });
@@ -185,7 +190,7 @@ describe("LoginPage - 基本フロー", () => {
 
         await user.type(screen.getByPlaceholderText("you@example.com"), "user@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/users?id=my-sub-123"));
         expect(mockReplace).not.toHaveBeenCalledWith(expect.stringContaining("evil.example"));
@@ -198,7 +203,7 @@ describe("LoginPage - 基本フロー", () => {
 
         await user.type(screen.getByPlaceholderText("you@example.com"), "user@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => {
             expect(mockLogin).toHaveBeenCalledWith("user@example.com", "Password1!");
@@ -217,26 +222,110 @@ describe("LoginPage - 基本フロー", () => {
 
         await user.type(screen.getByPlaceholderText("you@example.com"), "user@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
-        expect(await screen.findByRole("alert")).toHaveTextContent("ログインできませんでした。通信を確かめて");
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("ログインできませんでした。入れた内容は残っています。通信を確かめて");
         expect(mockReplace).not.toHaveBeenCalled();
 
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
         await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/users?id=my-sub-123"));
     });
 
     it("ログイン失敗 → エラーメッセージ表示、リダイレクトなし", async () => {
-        mockLogin.mockResolvedValue({ success: false, error: "メールアドレスまたはパスワードが正しくありません" });
+        mockLogin.mockResolvedValue({ success: false, error: "メールアドレスまたはパスワードが正しくありません。", code: "NotAuthorizedException" });
         const user = userEvent.setup();
         render(<LoginPage />);
 
         await user.type(screen.getByPlaceholderText("you@example.com"), "user@example.com");
         await user.type(screen.getByLabelText("パスワード"), "wrongpass");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
-        expect(await screen.findByText(/メールアドレスまたはパスワード/)).toBeInTheDocument();
+        expect(await screen.findByRole("alert")).toHaveTextContent("メールアドレスまたはパスワードが正しくありません。");
+        // どちらが違うかは言わず、2つとも赤くする
+        for (const name of ["メールアドレス", "パスワード"]) expect(screen.getByLabelText(name)).toHaveAttribute("aria-invalid", "true");
         expect(mockPush).not.toHaveBeenCalled();
         expect(mockReplace, "遷移しないはずが replace で飛んでいる").not.toHaveBeenCalled();
+    });
+
+    it("空のまま押したら、送らずに欄の下で言う。ボタンは最初から押せる", async () => {
+        const user = userEvent.setup();
+        render(<LoginPage />);
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
+        expect(screen.getByLabelText("メールアドレス")).toHaveAccessibleDescription("メールアドレスを入れてください。");
+        expect(screen.getByLabelText("パスワード")).toHaveAccessibleDescription("パスワードを入れてください。");
+        expect(screen.getByLabelText("メールアドレス")).toHaveFocus();
+        await user.type(screen.getByLabelText("メールアドレス"), "abc");
+        await user.type(screen.getByLabelText("パスワード"), "x");
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
+        expect(screen.getByLabelText("メールアドレス")).toHaveAccessibleDescription("メールアドレスの形が正しくありません。");
+        expect(mockLogin).not.toHaveBeenCalled();
+    });
+
+    // `login` は `loading` も立てる。以前はその間、欄ごと骨組みに差し替わっていた
+    it("送っている間は、言葉も形も替えず、二度押しを受けない", async () => {
+        mockLogin.mockReturnValue(new Promise(() => {}));
+        const user = userEvent.setup();
+        const { rerender } = render(<LoginPage />);
+        await user.type(screen.getByLabelText("メールアドレス"), "u@example.com");
+        await user.type(screen.getByLabelText("パスワード"), "Password1!");
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
+        mockAuth.loading = true;
+        rerender(<LoginPage />);
+        const button = screen.getByRole("button", { name: "ログインする" });
+        expect(button).toHaveAttribute("aria-disabled", "true");
+        await user.click(button);
+        expect(mockLogin).toHaveBeenCalledTimes(1);
+        expect(screen.getByLabelText("メールアドレス")).toHaveValue("u@example.com");
+    });
+
+    it("ログインを確かめる間は、題と写真の枠と骨組みを出す（欄はまだ出さない）", () => {
+        mockAuth.loading = true;
+        const { container } = render(<LoginPage />);
+        expect(screen.getByRole("heading", { name: "ログイン" })).toBeInTheDocument();
+        expect(screen.getByTestId("login-bones")).toBeInTheDocument();
+        expect(screen.queryByLabelText("メールアドレス")).toBeNull();
+        expect(container.querySelectorAll('[data-testid="login-photo-collage"] img')).toHaveLength(0);
+    });
+
+    it("途中から来た人には、要る理由と得られる事を帯で出す", () => {
+        mockSearchParams = new URLSearchParams("via=upload");
+        render(<LoginPage />);
+        expect(screen.getByTestId("login-reason")).toHaveTextContent("投稿にはログインが要りますログインすると、あなたの写真を公開できます。");
+    });
+
+    it("通信断で返ってきた回は、通信を確かめて押し直すよう言う（時間を置かせない）", async () => {
+        mockLogin.mockResolvedValue({ success: false, error: "x", code: "NetworkError" });
+        const user = userEvent.setup();
+        render(<LoginPage />);
+        await user.type(screen.getByLabelText("メールアドレス"), "u@example.com");
+        await user.type(screen.getByLabelText("パスワード"), "Password1!");
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("通信を確かめて、もう一度「ログインする」を押してください。");
+    });
+
+    it("圏外のときは電波のことを言い、入れた内容は残す", async () => {
+        const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        mockLogin.mockResolvedValue({ success: false, error: "x", code: "NetworkError" });
+        const user = userEvent.setup();
+        render(<LoginPage />);
+        await user.type(screen.getByLabelText("メールアドレス"), "u@example.com");
+        await user.type(screen.getByLabelText("パスワード"), "Password1!");
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("電波が届いていません。入れた内容は残してあります。");
+        expect(screen.getByLabelText("メールアドレス")).not.toHaveAttribute("aria-invalid");
+        expect(screen.getByLabelText("パスワード")).toHaveValue("Password1!");
+        online.mockRestore();
+    });
+
+    it("パスワードの決め直しが要るときは、その画面へ進むボタンを出す", async () => {
+        mockLogin.mockResolvedValue({ success: false, error: "パスワードの再設定が必要です。", code: "PasswordResetRequiredException" });
+        const user = userEvent.setup();
+        render(<LoginPage />);
+        await user.type(screen.getByLabelText("メールアドレス"), "u@example.com");
+        await user.type(screen.getByLabelText("パスワード"), "Password1!");
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
+        await user.click(await screen.findByRole("button", { name: "パスワードを決め直す" }));
+        expect(screen.getByLabelText("メールアドレス")).toHaveValue("u@example.com");
+        expect(screen.getByRole("button", { name: "コードを送る" })).toBeInTheDocument();
     });
 
     it("needsVerification → 確認コード入力リンクへの誘導を表示", async () => {
@@ -250,9 +339,9 @@ describe("LoginPage - 基本フロー", () => {
 
         await user.type(screen.getByPlaceholderText("you@example.com"), "unconfirmed@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
-        const link = await screen.findByRole("link", { name: /確認コードを入力、再送する/ });
+        const link = await screen.findByRole("link", { name: /確認コードを入れる、送り直す/ });
         expect(link).toHaveAttribute("href", expect.stringContaining("/signup?email=unconfirmed%40example.com"));
     });
 });
@@ -276,7 +365,7 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         render(<LoginPage />);
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => {
             expect(mockUserFetch).toHaveBeenCalledWith(
@@ -305,7 +394,7 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         render(<LoginPage />);
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => { expect(mockReplace).toHaveBeenCalledWith("/"); });
         // PUT は呼ばれていない（既存プロフィールを上書きしない）
@@ -329,7 +418,7 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         render(<LoginPage />);
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => { expect(mockReplace).toHaveBeenCalledWith("/"); });
         const putCalls = mockUserFetch.mock.calls.filter(
@@ -347,7 +436,7 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
 
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => { expect(mockReplace).toHaveBeenCalledWith("/"); });
         expect(mockUserFetch).not.toHaveBeenCalled();
@@ -366,7 +455,7 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
 
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
         // 控えは残す（次の遷移で `ProfileSetupBanner` が拾い直す）
@@ -392,11 +481,10 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         await user.click(screen.getByRole("button", { name: /^パスワードを変える$/ }));
 
         expect(mockConfirmForgotPassword, "短いまま送っている").not.toHaveBeenCalled();
-        // **プールは記号も要求している**（`provision-env.js` の
-        // `RequireSymbols: true`）。記号を書かないと、`Password1` を弾かれた
-        // 人が「条件は満たしている」と読んで打ち直し続ける
-        // 2026-11-04: 欄の下にも決まりを出す（iOS）ので、エラーの1文で見る
-        expect(screen.getByRole("alert"), "記号の条件を言っていない").toHaveTextContent(/記号/);
+        expect(screen.getByRole("alert")).toHaveTextContent("パスワードが短すぎます。");
+        // **プールは記号も要求している**（`provision-env.js` の `RequireSymbols: true`）。決まりの文に記号を書かないと、
+        // `Password1` を弾かれた人が「条件は満たしている」と読んで打ち直し続ける
+        expect(screen.getByLabelText("新しいパスワード"), "記号の条件を言っていない").toHaveAccessibleDescription(/記号/);
     });
 
     // **前後に空白があっても、そのまま送らない。**
@@ -413,7 +501,7 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         render(<LoginPage />);
         await user.type(screen.getByPlaceholderText("you@example.com"), "  u@example.com  ");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
         await waitFor(() => expect(mockLogin).toHaveBeenCalledWith("u@example.com", "Password1!"));
     });
 
@@ -446,46 +534,70 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         await waitFor(() => expect(mockConfirmForgotPassword).toHaveBeenCalledWith("u@example.com", "123456", "Password1!"));
     });
 
-    // **「パスワードを変える」の門番が、1件も検証されていなかった**
-    // （このファイルに `toBeDisabled` が0件だった）。
-    // コード欄は `type="text"` なのでブラウザ側の正規化が効かない
-    // ——メールから6桁をコピペすると空白が付くことがあり、
-    // `resetCode.length` で数えると空白ぶんで6文字に届いてしまう
-    it("コードが6桁に満たない間は「パスワードを変える」を押せない", async () => {
+    // ボタンは欄が空でも薄くせず、押したときに足りない欄のすぐ下で言う（板 Auth_changes 4、18）。
+    // コード欄は `type="text"` なので、空白を数えて6文字に届いたことにしない
+    async function toConfirm() {
         mockForgotPassword.mockResolvedValue({ success: true });
         const user = userEvent.setup();
         render(<LoginPage />);
-        await user.click(screen.getByRole("button", { name: /パスワードを忘れた/ }));
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
+        await user.click(screen.getByRole("button", { name: /パスワードを忘れた/ }));
         await user.click(screen.getByRole("button", { name: /^コードを送る$/ }));
         await waitFor(() => expect(screen.getByLabelText("確認コード")).toBeInTheDocument());
+        return { user, press: () => user.click(screen.getByRole("button", { name: /^パスワードを変える$/ })) };
+    }
 
-        const update = screen.getByRole("button", { name: /^パスワードを変える$/ });
-        // 何も入れていない
-        expect(update, "空のまま押せる").toBeDisabled();
+    it("再設定: 足りない欄を、送らずにその欄の下で言う", async () => {
+        const { user, press } = await toConfirm();
+        await press();
+        expect(screen.getByLabelText("確認コード")).toHaveAccessibleDescription(/6桁の数字を入れてください/);
+        expect(screen.getByLabelText("確認コード")).toHaveFocus();
+        expect(screen.getByLabelText("新しいパスワード")).toHaveAccessibleDescription(/新しいパスワードを入れてください/);
 
-        // **空白を混ぜた5桁。** 文字数だけ数えると7文字で通ってしまう
         await user.type(screen.getByLabelText("確認コード"), " 12345 ");
-        await user.type(screen.getByLabelText("新しいパスワード"), "Password1!");
-        expect(update, "空白を数えて6桁に届いたことにしている").toBeDisabled();
+        await user.type(screen.getByLabelText("新しいパスワード"), "password1");
+        await press();
+        expect(screen.getByLabelText("確認コード"), "空白を数えて6桁に届いたことにしている").toHaveAccessibleDescription(/6桁の数字/);
+        expect(screen.getByLabelText("新しいパスワード")).toHaveAccessibleDescription(/英大文字、記号が足りません。/);
+        expect(mockConfirmForgotPassword).not.toHaveBeenCalled();
 
-        // 6桁そろえば押せる
-        await user.clear(screen.getByLabelText("確認コード"));
-        await user.type(screen.getByLabelText("確認コード"), " 123456 ");
-        expect(update, "6桁そろっているのに押せない").toBeEnabled();
+        // 入れ直すと、赤い枠と文は消える
+        await user.type(screen.getByLabelText("確認コード"), "6");
+        expect(screen.getByLabelText("確認コード")).not.toHaveAttribute("aria-invalid");
     });
 
-    it("新しいパスワードが空の間も押せない", async () => {
-        mockForgotPassword.mockResolvedValue({ success: true });
+    it("再設定: 全角で入れたコードも、半角にして送る", async () => {
+        mockConfirmForgotPassword.mockResolvedValue({ success: true });
+        const { user, press } = await toConfirm();
+        await user.type(screen.getByLabelText("確認コード"), "１２３４５６");
+        await user.type(screen.getByLabelText("新しいパスワード"), "Password1!");
+        await press();
+        await waitFor(() => expect(mockConfirmForgotPassword).toHaveBeenCalledWith("u@example.com", "123456", "Password1!"));
+        // メールアドレスは入ったまま、題の下で知らせる
+        expect(await screen.findByText(/パスワードを変えました。/)).toBeInTheDocument();
+        expect(screen.getByLabelText("メールアドレス")).toHaveValue("u@example.com");
+    });
+
+    it("再設定: コードの期限が切れたら、送り直す道を出して前の画面へ戻す", async () => {
+        mockConfirmForgotPassword.mockResolvedValue({ success: false, error: "確認コードの期限が切れています。", code: "ExpiredCodeException" });
+        const { user, press } = await toConfirm();
+        await user.type(screen.getByLabelText("確認コード"), "123456");
+        await user.type(screen.getByLabelText("新しいパスワード"), "Password1!");
+        await press();
+        expect(await screen.findByText("確認コードの期限が切れています。")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "コードを送り直す" }));
+        expect(screen.getByRole("heading", { name: "パスワードを忘れた" })).toBeInTheDocument();
+        expect(screen.getByLabelText("メールアドレス")).toHaveValue("u@example.com");
+    });
+
+    it("再設定: 送りすぎは、待てば送れることを言う", async () => {
+        mockForgotPassword.mockResolvedValue({ success: false, error: "x", code: "LimitExceededException" });
         const user = userEvent.setup();
         render(<LoginPage />);
-        await user.click(screen.getByRole("button", { name: /パスワードを忘れた/ }));
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
+        await user.click(screen.getByRole("button", { name: /パスワードを忘れた/ }));
         await user.click(screen.getByRole("button", { name: /^コードを送る$/ }));
-        await waitFor(() => expect(screen.getByLabelText("確認コード")).toBeInTheDocument());
-
-        await user.type(screen.getByLabelText("確認コード"), "123456");
-        expect(screen.getByRole("button", { name: /^パスワードを変える$/ }), "パスワードが空でも押せる").toBeDisabled();
+        expect(await screen.findByRole("alert")).toHaveTextContent("しばらく時間をおいてから、もう一度お試しください。");
     });
 
     it("PUT /user/profile が失敗してもログインは成功扱いで `/` へリダイレクトする", async () => {
@@ -497,7 +609,7 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         render(<LoginPage />);
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => { expect(mockReplace).toHaveBeenCalledWith("/"); });
         // 失敗時は localStorage に残ったまま（次回ログインで再試行できる）
@@ -513,7 +625,7 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         render(<LoginPage />);
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
 
         await waitFor(() => { expect(mockReplace).toHaveBeenCalledWith("/"); });
         // 例外時も localStorage に残す（再ログインで再試行）
@@ -542,43 +654,45 @@ describe("LoginPage - パスワードリセット", () => {
         await user.click(screen.getByRole("button", { name: /^コードを送る$/ }));
 
         await waitFor(() => {
-            expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument();
+            expect(screen.getByRole("heading", { name: "新しいパスワードを決める" })).toBeInTheDocument();
         });
         expect(mockForgotPassword).toHaveBeenCalledWith("reset@example.com");
     });
 });
 
-// 2026-11-04: iOS `SignInView` の形（札で囲まない・ワードマークは帯の上から 250・白の主ボタン・線の2番手）
-describe("ログイン: iOS の形", () => {
+describe("ログインの頁の形", () => {
     it("縁つきの札で囲まない（帯の下に直に置く）", () => {
         const { container } = render(<LoginPage />);
         const content = screen.getByTestId("login-content");
         expect(content.className).not.toMatch(/\bborder\b|\brounded-2xl\b|bg-black\/85/);
         expect(container.querySelector(".rounded-2xl.border"), "札が残っている").toBeNull();
-        // 本文は帯（235）の上から 142 で始まる（iOS の 390×844 と同じ位置・2026-11-25）
-        expect(content.closest("main")!.className).toMatch(/pt-\[clamp\(96px/);
+        // 字は写真に重ねず、写真のあとに置く（板 Auth_changes 1）
+        const photos = screen.getByTestId("login-photo-collage");
+        expect(photos.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(content.className).not.toMatch(/\babsolute\b/);
     });
 
-    it("ワードマークと iOS の一文を出し、「写真をアップロードするには…」は出さない", () => {
+    it("一文を残し、大きいロゴは重ねて出さない", () => {
         render(<LoginPage />);
-        expect(screen.getByText("写真から、次の旅が始まる。")).toBeInTheDocument();
-        expect(screen.queryByText(/写真をアップロードするにはログインが必要です/)).toBeNull();
+        // スマホは題の上、PC は写真の下（どちらか片方だけが見える）
+        expect(screen.getAllByText("写真から、次の旅が始まる。").map((el) => /\blg:hidden\b/.test(el.className))).toEqual([false, true]);
+        expect(screen.queryByTestId("login-wordmark")).toBeNull();
     });
 
-    it("主ボタンは白、「アカウントを作る」は線のボタン", () => {
+    it("主ボタンは白（写真のある画面）", () => {
         render(<LoginPage />);
-        expect(screen.getByRole("button", { name: "ログイン" }).className).toMatch(/\bbg-white\b/);
+        expect(screen.getByRole("button", { name: "ログインする" }).className).toMatch(/\bbg-primary\b/);
         // `next/link` はこのテストで素の <a> に差し替えてあり class を運ばないので、ボタンの段だけ見る
-        expect(screen.getByRole("link", { name: "アカウントを作る" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "新規登録する" })).toBeInTheDocument();
     });
 
     it("失敗したら欄に aria-invalid を付け、エラー文と結ぶ（#491）", async () => {
-        mockLogin.mockResolvedValue({ success: false, error: "メールアドレスまたはパスワードが違います" });
+        mockLogin.mockResolvedValue({ success: false, error: "x", code: "NotAuthorizedException" });
         const user = userEvent.setup();
         render(<LoginPage />);
         await user.type(screen.getByPlaceholderText("you@example.com"), "user@example.com");
         await user.type(screen.getByLabelText("パスワード"), "wrongpass");
-        await user.click(screen.getByRole("button", { name: "ログイン" }));
+        await user.click(screen.getByRole("button", { name: "ログインする" }));
         const alert = await screen.findByRole("alert");
         expect(alert.id).toBe("login-form-error");
         for (const el of [screen.getByLabelText("メールアドレス"), screen.getByLabelText("パスワード")]) {
@@ -597,13 +711,13 @@ describe("LoginPage - via に応じた理由の文", () => {
     it("via=like: いいねの理由と得られるもの", () => {
         mockSearchParams = new URLSearchParams("next=%2Fphoto%2Fp1&via=like");
         render(<LoginPage />);
-        expect(reason()).toContain("いいねにはログインが必要です");
+        expect(reason()).toContain("いいねにはログインが要ります");
     });
 
     it("via=wish: 行きたい場所の理由", () => {
         mockSearchParams = new URLSearchParams("via=wish");
         render(<LoginPage />);
-        expect(reason()).toBe("行きたい場所の保存にはログインが必要です。ログインすると、あとで見返せます。");
+        expect(reason()).toBe("行きたい場所の保存にはログインが要りますログインすると、あとで見返せます。");
     });
 
     it("via が無い・許可外は汎用の1行。URL の文字列は画面に出さない", () => {
@@ -619,7 +733,7 @@ describe("LoginPage - via に応じた理由の文", () => {
     it("via と next を新規登録のリンクへ引き継ぐ（wish 以外も）", () => {
         mockSearchParams = new URLSearchParams("next=%2Fphoto%2Fp1&via=follow");
         render(<LoginPage />);
-        expect(screen.getByRole("link", { name: "アカウントを作る" }))
+        expect(screen.getByRole("link", { name: "新規登録する" }))
             .toHaveAttribute("href", `/signup?next=${encodeURIComponent("/photo/p1")}&via=follow`);
     });
 

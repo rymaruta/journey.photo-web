@@ -36,7 +36,7 @@ const photos = (category: string) => [
 ];
 
 const chip = (c: string) => screen.getByRole("switch", { name: `カテゴリ: ${c}` });
-const field = () => screen.getByLabelText("カテゴリ") as HTMLInputElement;
+const field = () => screen.getByLabelText("カテゴリ（1つ）") as HTMLInputElement;
 
 const open = async (category: string) => {
     mockUserFetch.mockReset().mockImplementation((_url: string, init?: { method?: string }) => {

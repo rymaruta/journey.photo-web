@@ -102,7 +102,9 @@ const SERVER = {
     descString: serverLimit(/sanitizeDescription[\s\S]{0,200}?typeof v === "string"\)\s*return truncate\(v\.trim\(\),\s*(\d+)\)/, "説明の文字数"),
 };
 
-const PAGES = ["app/user/edit/page.tsx", "app/user/upload/page.tsx"];
+// 編集の上限と、超えたときの文は `fields.ts` にある
+const EDIT_FIELDS = "app/user/edit/fields.ts";
+const PAGES = [EDIT_FIELDS, "app/user/upload/page.tsx"];
 
 describe("件数の上限が、画面とサーバーで一致している", () => {
     it("sanitize.ts から数字を読めている（正規表現が空振りしていない）", () => {
@@ -133,7 +135,7 @@ describe("件数の上限が、画面とサーバーで一致している", () =
     // 段落の上限は `{ja:[],en:[]}` で送る画面にだけ意味がある。
     // **必ず文字列で送る画面には置かない**——置くと、また誤報の元になる
     it("段落の上限を持つのは編集画面だけ", () => {
-        const edit = /const DESC_PARAGRAPHS_MAX = (\d+);/.exec(read("app/user/edit/page.tsx"));
+        const edit = /const DESC_PARAGRAPHS_MAX = (\d+);/.exec(read(EDIT_FIELDS));
         expect(edit, "編集画面に DESC_PARAGRAPHS_MAX が無い").not.toBeNull();
         expect(Number(edit![1])).toBe(SERVER.paragraphs);
 
@@ -143,10 +145,19 @@ describe("件数の上限が、画面とサーバーで一致している", () =
     });
 
     // 定数を置いただけで使っていなければ意味が無い
-    it.each(PAGES)("%s が実際に上限を見て告げている", (page) => {
-        const src = read(page);
+    it("編集画面が実際に上限を見て告げている", () => {
+        const src = read(EDIT_FIELDS);
+        expect(read("app/user/edit/page.tsx"), "保存の前に告げていない").toMatch(/if \(over\) showToast\(over/);
         expect(src, "TAGS_MAX を見ていない").toMatch(/>\s*TAGS_MAX/);
         expect(src, "TAG_LEN_MAX を見ていない").toMatch(/>\s*TAG_LEN_MAX/);
+        expect(src, "DESC_STRING_MAX を見ていない").toMatch(/>\s*DESC_STRING_MAX/);
+        expect(src, "告げていない").toMatch(/超えた分は保存されません/);
+    });
+
+    // 投稿は欄の下に出す（`TagField` に上限を渡す。出ることは `page.overLimitWarning` が見る）
+    it("投稿の画面が実際に上限を見て告げている", () => {
+        const src = read("app/user/upload/page.tsx");
+        expect(src).toMatch(/<TagField[^>]*max=\{TAGS_MAX\} lenMax=\{TAG_LEN_MAX\}/);
         expect(src, "DESC_STRING_MAX を見ていない").toMatch(/>\s*DESC_STRING_MAX/);
         expect(src, "告げていない").toMatch(/超えた分は保存されません/);
     });

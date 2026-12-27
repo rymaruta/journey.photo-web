@@ -169,7 +169,7 @@ describe("留めている間に押せるもの", () => {
 
         mockUserFetch.mockRejectedValue(new Error(AUTH_REQUIRED_MESSAGE));
         // 画面下の「削除」→ 確認シートの中の「削除する」
-        fireEvent.click(screen.getByRole("button", { name: "削除" }));
+        fireEvent.click(screen.getByRole("button", { name: "この写真を削除する" }));
         const sheet = await screen.findByRole("dialog");
         const confirm = Array.from(sheet.querySelectorAll("button"))
             .find((b) => b.textContent?.trim() === "削除する")!;

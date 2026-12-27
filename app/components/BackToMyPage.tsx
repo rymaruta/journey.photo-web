@@ -1,11 +1,10 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
 import { ROUTES } from "../../lib/routes";
+import { BackLink } from "./formParts";
 
 /**
  * 自分だけの一覧（行きたい場所、保存した写真、いいねした写真、旅行プラン）のいちばん上の「マイページに戻る」
@@ -19,14 +18,5 @@ export default function BackToMyPage() {
     // 確かめている間も段の高さを取る（ログイン中の人の画面が、あとから下がらない）
     if (loading) return <div aria-hidden="true" className="h-[48px] lg:h-[64px]" />;
     if (!isAuthenticated || !userId) return <div aria-hidden="true" className="h-[16px] lg:h-[32px]" />;
-    return (
-        <div className="flex items-center h-[48px] lg:h-[64px]">
-            <Link href={ROUTES.USER_PROFILE(userId)} prefetch={false} data-testid="back-to-mypage"
-                  className="inline-flex items-center gap-1 lg:gap-1.5 -ml-1 min-h-[44px] pr-2 rounded text-white no-underline hover:text-white/80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                  style={{ fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" }}>
-                <ChevronLeftIcon aria-hidden="true" className="shrink-0" style={{ width: 16, height: 16 }} />
-                {locale === "en" ? "Back to My page" : "マイページに戻る"}
-            </Link>
-        </div>
-    );
+    return <BackLink href={ROUTES.USER_PROFILE(userId)} testId="back-to-mypage">{locale === "en" ? "Back to My page" : "マイページに戻る"}</BackLink>;
 }

@@ -1,9 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-// **上限は定数から導く**（文言の中の数字を手書きすると、上限を動かすたびに
-// テストを実装に合わせて直すことになる。実際 100 → 1000 でここが落ちた）
-import { PHOTO_LIMIT_PER_USER } from "../../../../lib/utils/uploadLimits";
 import userEvent from "@testing-library/user-event";
 
 // **入力候補（前に使った撮影地・カテゴリ）を見るテストが1本も無かった。**
@@ -70,9 +67,6 @@ const PHOTOS = [
     { id: "p3", src: "s", userId: "me", location: "京都", category: "街", published: false },
 ];
 
-const optionValues = (id: string) =>
-    Array.from(document.querySelectorAll(`#${id} option`)).map((o) => (o as HTMLOptionElement).value);
-
 beforeEach(() => {
     authState.current = { isAuthenticated: true, isAdminUser: false, isGeneralUser: true, loading: false };
     mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => PHOTOS });
@@ -83,7 +77,7 @@ async function pickOne() {
     const { container } = render(<UploadPage />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByText(/全写真に適用/);
+    await screen.findByText(/選んだ写真すべてに付きます/);
 }
 
 
@@ -103,14 +97,14 @@ describe("今週のお題から来た投稿", () => {
 
     it("お題のタグが最初から入っている", async () => {
         await pickOne();
-        const field = await screen.findByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+        const field = await screen.findByLabelText("タグ（30個まで）") as HTMLInputElement;
         await waitFor(() => expect(savedTags(field.value)).toEqual(["夜"]));
     });
 
     it("お題以外の語は URL から入れない", async () => {
         search.value = "tag=" + encodeURIComponent("知らない語");
         await pickOne();
-        const field = await screen.findByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+        const field = await screen.findByLabelText("タグ（30個まで）") as HTMLInputElement;
         expect(savedTags(field.value)).toEqual([]);
     });
 });

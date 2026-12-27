@@ -16,7 +16,8 @@ import Link from "next/link";
 import { ArrowPathIcon, ArrowTopRightOnSquareIcon, ChevronRightIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
-import { BackLink, Switch } from "../../components/formParts";
+import { BackLink } from "../../components/formParts";
+import ToggleSwitch from "../../components/ToggleSwitch";
 import GuestNotice from "../../components/GuestNotice";
 import SendError from "../../components/SendError";
 import { LoadingState } from "../../components/StateViews";
@@ -134,7 +135,7 @@ export function SettingsToggleRow({ label, detail, on, disabled, onToggle, loadi
                 </span>
                 {loading
                     ? <span aria-hidden="true" className="my-[6.5px] h-[31px] w-[51px] shrink-0 rounded-full bg-surface-4" />
-                    : <Switch label={label} on={on} disabled={disabled} onToggle={onToggle} />}
+                    : <ToggleSwitch label={label} on={on} disabled={disabled} onToggle={onToggle} />}
             </div>
             {error && <SendError message={error} className="mt-2 lg:mt-1 lg:ml-[296px]" />}
         </div>

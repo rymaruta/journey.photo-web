@@ -73,45 +73,22 @@ async function pick(n: number) {
     const { container } = render(<UploadPage />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, Array.from({ length: n }, (_, i) => new File([String(i)], `p${i}.jpg`, { type: "image/jpeg" })));
-    await screen.findByText(/全写真に適用/);
+    await screen.findByText(/選んだ写真すべてに付きます/);
     return container;
 }
 
 const active = () => document.activeElement as HTMLElement | null;
 
 describe("アップロード画面: フォーカスの行き先", () => {
-    it("サムネの ✕ で外すと、隣の写真の ✕ へ移る", async () => {
-        await pick(2);
-        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
-        await waitFor(() => expect(screen.queryByRole("button", { name: "2枚目を削除" })).toBeNull());
-        expect(active()?.getAttribute("aria-label")).toBe("1枚目を削除");
-    });
-
-    // 末尾を外したら**前**の写真へ。外す前の番号で見分ける（2枚目と3枚目は
-    // 外したあとも同じ番号のままなので、次と前を取り違えると名前が変わる）
-    it("末尾のサムネを外すと、前の写真の ✕ へ移る", async () => {
+    /** 外すボタンは1か所なので、残りがあるあいだフォーカスは同じボタンに残り、となりの写真が出る */
+    it.each([[1, "1枚目"], [2, "2枚目"], [3, "2枚目"]])("3枚の%i枚目を外すと、ボタンに残ったまま %s が出る", async (n, shown) => {
         await pick(3);
-        const second = screen.getByRole("button", { name: "2枚目を削除" });
-        await userEvent.click(screen.getByRole("button", { name: "3枚目を削除" }));
-        await waitFor(() => expect(screen.queryByRole("button", { name: "3枚目を削除" })).toBeNull());
-        expect(active()).toBe(second);
-    });
-
-    it("真ん中のサムネを外すと、次の写真の ✕ へ移る", async () => {
-        await pick(3);
-        const third = screen.getByRole("button", { name: "3枚目を削除" });
-        await userEvent.click(screen.getByRole("button", { name: "2枚目を削除" }));
-        await waitFor(() => expect(screen.queryByRole("button", { name: "3枚目を削除" })).toBeNull());
-        // 3枚目だった ✕ が「2枚目」になり、フォーカスはその要素にある
-        expect(active()).toBe(third);
-        expect(active()?.getAttribute("aria-label")).toBe("2枚目を削除");
-    });
-
-    it("1枚だけのサムネの ✕ で外すと、写真を選ぶ入口へ移る", async () => {
-        await pick(1);
-        await userEvent.click(screen.getByRole("button", { name: "1枚目を削除" }));
-        await waitFor(() => expect(screen.queryByText(/全写真に適用/)).toBeNull());
-        expect(active()?.id).toBe("files-input");
+        await userEvent.click(screen.getByRole("button", { name: `${n}枚目を選ぶ` }));
+        const btn = screen.getByRole("button", { name: "この写真を外す" });
+        await userEvent.click(btn);
+        await waitFor(() => expect(screen.queryByRole("button", { name: "3枚目を選ぶ" })).toBeNull());
+        expect(active()).toBe(btn);
+        expect(screen.getByText(`2枚中 ${shown}`), "先頭へ戻っている").toBeInTheDocument();
     });
 
     // 画面がフォーカスを渡す先なので、枠は `:focus-visible` で出す。
@@ -119,18 +96,18 @@ describe("アップロード画面: フォーカスの行き先", () => {
     it("写真を選ぶ入口の枠は、指で外した人には出ない作り（focus-within を使わない）", async () => {
         const container = await pick(1);
         const holderOf = () => (container.querySelector("#files-input") as HTMLElement).closest("label")!;
-        expect(holderOf().className).toContain("has-[:focus-visible]:border-accent");
+        expect(holderOf().className).toMatch(/has-\[:focus-visible\]:(ring|outline)/);
         expect(holderOf().className).not.toContain("focus-within");
-        await userEvent.click(screen.getByRole("button", { name: "表示中の写真を外す" }));
-        await waitFor(() => expect(screen.queryByText(/全写真に適用/)).toBeNull());
-        expect(holderOf().className).toContain("has-[:focus-visible]:border-accent");
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
+        await waitFor(() => expect(screen.queryByText(/選んだ写真すべてに付きます/)).toBeNull());
+        expect(holderOf().className).toMatch(/has-\[:focus-visible\]:(ring|outline)/);
         expect(holderOf().className).not.toContain("focus-within");
     });
 
     it("最後の1枚を外すと、写真を選ぶ入口へ移る", async () => {
         await pick(1);
-        await userEvent.click(screen.getByRole("button", { name: "表示中の写真を外す" }));
-        await waitFor(() => expect(screen.queryByText(/全写真に適用/)).toBeNull());
+        await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
+        await waitFor(() => expect(screen.queryByText(/選んだ写真すべてに付きます/)).toBeNull());
         expect(active()?.id).toBe("files-input");
     });
 
@@ -146,7 +123,7 @@ describe("アップロード画面: フォーカスの行き先", () => {
         const stop = await screen.findByRole("button", { name: "やめる" });
         await waitFor(() => expect(active()).toBe(stop));
         await userEvent.click(stop);
-        await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+        await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|止めています…)$/ })).toBeNull());
         await waitFor(() => expect(active()?.textContent).toMatch(/投稿する/));
     });
 
@@ -161,10 +138,10 @@ describe("アップロード画面: フォーカスの行き先", () => {
         await waitFor(() => expect(post).not.toBeDisabled());
         await userEvent.click(post);
         const stop = await screen.findByRole("button", { name: "やめる" });
-        const close = screen.getByRole("button", { name: "投稿の作成をやめる" });
+        const close = screen.getByRole("button", { name: "1枚目を選ぶ" });
         close.focus();
         fireEvent.click(stop);
-        await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|中断中…)$/ })).toBeNull());
+        await waitFor(() => expect(screen.queryByRole("button", { name: /^(やめる|止めています…)$/ })).toBeNull());
         expect(active()).toBe(close);
     });
 

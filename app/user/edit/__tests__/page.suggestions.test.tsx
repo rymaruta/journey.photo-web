@@ -83,7 +83,7 @@ describe("入力候補", () => {
     it("タグは押して足せる（カンマ区切りを壊さない）", async () => {
         render(<EditPage />);
         const tags = await screen.findByDisplayValue("winter");
-        await userEvent.click(await screen.findByRole("switch", { name: "桜" }));
+        await userEvent.click(await screen.findByRole("switch", { name: "タグ: 桜" }));
         await waitFor(() => expect(savedTags((tags as HTMLInputElement).value)).toEqual(["winter", "桜"]));
     });
 
@@ -100,15 +100,15 @@ describe("入力候補", () => {
     it("この写真に付いているタグは選択済みで、押し直すと外れる", async () => {
         render(<EditPage />);
         const tags = (await screen.findByDisplayValue("winter")) as HTMLInputElement;
-        const chip = await screen.findByRole("switch", { name: "冬" });
+        const chip = await screen.findByRole("switch", { name: "タグ: 冬" });
         expect(chip, "付いているのに未選択に見える").toHaveAttribute("aria-checked", "true");
         // 見た目でも分かること（`aria-checked` だけだと、色を戻す変異が素通りする）
-        expect(chip.className, "選択中の見た目になっていない").toContain("bg-primary ");
+        expect(chip.className, "選択中の見た目になっていない").toContain("bg-accent ");
         expect(chip.className, "白い塗りの上の文字が墨になっていない").toContain("text-ink ");
         await userEvent.click(chip);
         await waitFor(() => expect(tags.value, "押し直しても外れない").toBe(""));
         expect(chip).toHaveAttribute("aria-checked", "false");
-        expect(chip.className, "外したのに選択中の見た目のまま").not.toContain("bg-primary");
+        expect(chip.className, "外したのに選択中の見た目のまま").not.toContain("bg-accent ");
     });
 
     // **候補を state に入れると「毎回新しいオブジェクト」になる。**
@@ -135,12 +135,12 @@ describe("入力候補", () => {
     it("打ちかけの文字で候補を絞る", async () => {
         render(<EditPage />);
         const tags = (await screen.findByDisplayValue("winter")) as HTMLInputElement;
-        expect(await screen.findByRole("switch", { name: "桜" })).toBeInTheDocument();
+        expect(await screen.findByRole("switch", { name: "タグ: 桜" })).toBeInTheDocument();
 
         await userEvent.clear(tags);
         await userEvent.type(tags, "夕");
-        await waitFor(() => expect(screen.queryByRole("switch", { name: "桜" }), "絞れていない").toBeNull());
-        expect(screen.getByRole("switch", { name: "夕焼け" })).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole("switch", { name: "タグ: 桜" }), "絞れていない").toBeNull());
+        expect(screen.getByRole("switch", { name: "タグ: 夕焼け" })).toBeInTheDocument();
     });
 
     it("英語UIでは候補のまとまりの名前も英語", async () => {
@@ -161,7 +161,7 @@ describe("入力候補", () => {
         const tags = (await screen.findByDisplayValue("winter")) as HTMLInputElement;
         await userEvent.clear(tags);
         await userEvent.type(tags, "桜, 夕");
-        await userEvent.click(await screen.findByRole("switch", { name: "夕焼け" }));
+        await userEvent.click(await screen.findByRole("switch", { name: "タグ: 夕焼け" }));
         await waitFor(() => expect(savedTags(tags.value), "打ちかけの文字がタグとして残っている").toEqual(["桜", "夕焼け"]));
     });
 });

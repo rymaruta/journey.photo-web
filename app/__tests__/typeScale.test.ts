@@ -142,15 +142,17 @@ describe("入力欄の角", () => {
             }
         }
         // 2026-11-04: ログイン・登録・設定の下の画面の欄は部品の定数（`accountFormStyles.ts`・.ts なので上の走査の外）に寄せた。下で別に見る
-        expect(seen).toBeGreaterThan(3);
+        // 投稿の欄も共通の `PostFields` に寄せた
+        expect(seen).toBeGreaterThanOrEqual(2);
         expect(bad).toEqual([]);
         const shared = readFileSync(join(ROOT, "app/components/accountFormStyles.ts"), "utf8");
+        expect(readFileSync(join(ROOT, "app/components/PostFields.tsx"), "utf8")).toContain("POST_FIELD_CLASS = `${SETTINGS_INPUT_CLASS} ");
         expect(shared).toMatch(/SETTINGS_INPUT_CLASS =\s*"[^"]*\brounded-field\b/);
     });
 
     it("欄を包む枠（投稿の位置情報）と、欄の前の「@」も同じ角", () => {
         expect(readFileSync(join(ROOT, "app/user/upload/page.tsx"), "utf8"))
-            .toMatch(/<div className="flex items-center gap-2 rounded-field bg-surface-2 border border-line px-3 focus-within:/);
+            .toMatch(/<div className="flex items-center gap-2 [^"]*rounded-field bg-surface-2 border border-line-strong focus-within:/);
         expect(readFileSync(join(ROOT, "app/user/profile/page.tsx"), "utf8")).toMatch(/const FIELD_BOX = `[^`]*\$\{FIELD_LOOK\}[^`]*`;[\s\S]*<div className=\{FIELD_BOX\}>\s*<span aria-hidden="true" className="text-text-3">@<\/span>/);
     });
 });

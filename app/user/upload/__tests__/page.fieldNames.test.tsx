@@ -112,7 +112,7 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
     it("題・説明・撮影地は、いま選んでいる写真の番号を名乗る", async () => {
         const container = await withPhotos(2);
         const names = () => [...container.querySelectorAll("input,textarea")].map(accName);
-        for (const n of ["1枚目のタイトル（任意）", "1枚目のキャプション（任意）", "1枚目の位置情報（任意）"]) {
+        for (const n of ["1枚目のタイトル（任意）", "1枚目の説明（任意）", "1枚目の撮影地（任意）"]) {
             expect(names(), `${n} が無い`).toContain(n);
         }
         expect(names(), "選んでいない写真の欄まで描いている").not.toContain("2枚目のタイトル（任意）");
@@ -125,23 +125,18 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
         expect(second, "2枚目を選ぶボタンが無い").toBeDefined();
         fireEvent.click(second!);
         const names = [...container.querySelectorAll("input,textarea")].map(accName);
-        for (const n of ["2枚目のタイトル（任意）", "2枚目のキャプション（任意）", "2枚目の位置情報（任意）"]) {
+        for (const n of ["2枚目のタイトル（任意）", "2枚目の説明（任意）", "2枚目の撮影地（任意）"]) {
             expect(names, `${n} が無い`).toContain(n);
         }
         expect(names, "前に選んでいた写真の欄が残っている").not.toContain("1枚目のタイトル（任意）");
     });
 
-    // **見えている placeholder と、読み上げる名前を同じ言葉にする。**
-    // `aria-label` は placeholder を上書きするので、違う語だと
-    // 「場所をタップ」のような音声操作がその欄にだけ当たらない
-    it("読み上げる名前は、見えている placeholder を含む", async () => {
+    // 記入例は打つと消えるので、欄の名前は見えるラベルで持つ（例文だけの欄を作らない）
+    it("記入例のある欄には、見えるラベルがある", async () => {
         const container = await withPhotos(1);
-        for (const el of container.querySelectorAll<HTMLInputElement>("input,textarea")) {
-            const ph = el.getAttribute("placeholder");
-            const al = el.getAttribute("aria-label");
-            if (!ph || !al) continue;
-            expect(al, `「${ph}」の欄が「${al}」と名乗っている`).toContain(ph);
-        }
+        const fields = [...container.querySelectorAll<HTMLInputElement>("input[placeholder],textarea[placeholder]")];
+        expect(fields.length, "記入例のある欄を1つも見ていない（見張りが空振り）").toBeGreaterThan(0);
+        for (const el of fields) expect(container.querySelector(`label[for="${el.id}"]`), `「${el.placeholder}」の欄にラベルが無い`).not.toBeNull();
     });
 
     // **見えている「ラベル」も名前に含める**（WCAG 2.5.3・Label in Name）。
@@ -171,10 +166,10 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
         const container = await withPhotos(1);
         const named = (label: string) => [...container.querySelectorAll("label")]
             .find((l) => l.textContent?.trim() === label) as HTMLLabelElement | undefined;
-        const cat = named("カテゴリ（テーマ）")?.control as HTMLInputElement | null | undefined;
-        expect(cat?.getAttribute("placeholder"), "カテゴリの見出しが欄に付いていない").toBe("カテゴリ（一覧に無い語はここに）");
-        const tag = named("タグ（最大30個）")?.control as HTMLInputElement | null | undefined;
-        expect(tag?.getAttribute("placeholder"), "タグの見出しが欄に付いていない").toBe("タグ（カンマ区切り）");
+        const cat = named("カテゴリ（1つ）")?.control as HTMLInputElement | null | undefined;
+        expect(cat?.getAttribute("placeholder"), "カテゴリの見出しが欄に付いていない").toBe("一覧に無い語はここに");
+        const tag = named("タグ（30個まで）")?.control as HTMLInputElement | null | undefined;
+        expect(tag?.getAttribute("placeholder"), "タグの見出しが欄に付いていない").toBe("例: 海, 神社");
     });
 
     // **ボタンも同じ。** `toContain` だけだと、別のボタンが枚数ぶん同じ名前で
@@ -182,8 +177,6 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
     it("写真ごとのボタンに、同じ名前が1つも無い", async () => {
         const container = await withPhotos(2);
         const names = [...container.querySelectorAll("button")].map(accName);
-        expect(names).toContain("1枚目を削除");
-        expect(names).toContain("2枚目を削除");
         expect(names).toContain("1枚目を選ぶ");
         expect(names).toContain("2枚目を選ぶ");
         const dup = names.filter((n, i) => n && names.indexOf(n) !== i);
@@ -202,16 +195,17 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
         expect(pick(2).getAttribute("aria-current")).toBe("true");
     });
 
-    // **「全写真に適用」は見えている文にしか書いていなかった。**
+    // **「選んだ写真すべてに付きます」は見えている文にしか書いていなかった。**
     // 読み上げでは箱の外の独立した1文なので、中のカテゴリ・タグが
     // 「この1枚ぶん」なのか「全部ぶん」なのか分からない
     it("共通設定の箱は、その見出しで名前が付く", async () => {
         const container = await withPhotos(1);
-        const group = container.querySelector('[role="group"][aria-labelledby]');
+        const group = container.querySelector('[role="group"][aria-labelledby="post-find"]');
         expect(group, "共通設定が名前の付いた集まりになっていない").not.toBeNull();
         const id = group!.getAttribute("aria-labelledby")!;
-        expect(container.querySelector(`#${CSS.escape(id)}`)?.textContent)
-            .toContain("全写真に適用");
+        expect(container.querySelector(`#${CSS.escape(id)}`)?.textContent).toBe("カテゴリとタグ");
+        const note = group!.getAttribute("aria-describedby")!;
+        expect(container.querySelector(`#${CSS.escape(note)}`)?.textContent).toContain("選んだ写真すべてに付きます");
     });
 
     // 1枚のときも番号を付ける（2枚目を足した瞬間に名前が変わらないように）

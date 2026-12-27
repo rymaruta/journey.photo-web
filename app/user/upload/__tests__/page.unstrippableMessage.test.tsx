@@ -79,7 +79,7 @@ describe("上げられない理由ごとに文言を書き分ける", () => {
     it.each([
         ["デコードできない", "undecodable", /開けませんでした/],
         ["画素が多すぎる", "too-many-pixels", /画素数が多すぎて/],
-        ["形式（従来どおり）", "format", /この形式は安全にアップロードできません/],
+        ["形式（従来どおり）", "format", /この形式の写真は安全に送れません/],
     ])("%s", async (_name, reason, expected) => {
         img.toUploadSafeFile.mockImplementation(async () => {
             throw new img.UnstrippableFileError("image/jpeg", reason);

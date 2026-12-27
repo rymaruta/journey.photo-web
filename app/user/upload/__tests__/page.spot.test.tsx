@@ -121,7 +121,7 @@ describe("アップロード画面: 観光スポットから来た投稿", () =>
         const { container } = render(<UploadPage />);
         expect((await screen.findByTestId("upload-spot-banner")).textContent).toContain("銀山温泉");
         await pick(container);
-        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚をスポットに紐付けます"));
+        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚を観光スポットのページに載せます"));
         await publish();
         expect(savedBody()!.spotId, "スポットに並ばない（導線だけ繋がっている状態）").toBe(GINZAN.spotId);
         expect(savedBody()!.location).toBe("銀山温泉");
@@ -219,7 +219,7 @@ describe("アップロード画面: 観光スポットから来た投稿", () =>
         await waitFor(() => expect(btn).not.toBeDisabled());
         expect(screen.queryByTestId("upload-spot-banner"), "スポットが先に届いている（順序が崩れた）").toBeNull();
         b.open();
-        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚をスポットに紐付けます"));
+        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚を観光スポットのページに載せます"));
         await publish();
         expect(savedBody()!.location).toBe("銀山温泉");
         expect(savedBody()!.spotId).toBe(GINZAN.spotId);
@@ -328,7 +328,7 @@ describe("アップロード画面: 観光スポットから来た投稿", () =>
         await publish();                       // 1回目: スポットはまだ届いていない・保存は失敗
         expect("spotId" in savedBody()!).toBe(false);
         b.open();                              // スポットが届く
-        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚をスポットに紐付けます"));
+        await waitFor(() => expect(screen.getByTestId("upload-spot-banner").textContent).toContain("1枚を観光スポットのページに載せます"));
         const btn = await screen.findByRole("button", { name: /投稿する/ });
         await waitFor(() => expect(btn).not.toBeDisabled());
         await userEvent.click(btn);

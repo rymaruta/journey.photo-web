@@ -69,7 +69,7 @@ describe("地図に出す位置を選ぶ", () => {
         expect(decodeURIComponent(String(mockUserFetch.mock.calls.find((c) => String(c[0]).includes("/geocode/search"))![0]))).toContain("q=福岡");
 
         // 同名の別の場所も並ぶ——どちらが正しいかは撮影者しか知らない
-        await user.click(await screen.findByRole("button", { name: "福岡, 高岡市, 富山県, 日本" }));
+        await user.click(await screen.findByRole("button", { name: /^福岡, 高岡市, 富山県, 日本/ }));
         expect(screen.getByTestId("coords-state")).toHaveTextContent("36.71, 136.93");
 
         await user.click(screen.getByRole("button", { name: "保存する" }));
@@ -115,7 +115,7 @@ describe("地図に出す位置を選ぶ", () => {
         expect(screen.getByTestId("coords-state")).toHaveTextContent("おおよそ");
 
         await user.click(screen.getByRole("button", { name: "撮影地の名前で候補を出す" }));
-        await user.click(await screen.findByRole("button", { name: "福岡市, 福岡県, 日本" }));
+        await user.click(await screen.findByRole("button", { name: /^福岡市, 福岡県, 日本/ }));
         // 選んだ時点で「おおよそ」は消える（保存でサーバーが印を落とす）
         expect(screen.getByTestId("coords-state")).not.toHaveTextContent("おおよそ");
 
@@ -130,11 +130,11 @@ describe("地図に出す位置を選ぶ", () => {
         render(<EditPage />);
         await screen.findByDisplayValue("海");
         await user.click(screen.getByRole("button", { name: "撮影地の名前で候補を出す" }));
-        await screen.findByRole("button", { name: "福岡市, 福岡県, 日本" });
+        await screen.findByRole("button", { name: /^福岡市, 福岡県, 日本/ });
 
         const loc = screen.getByDisplayValue("福岡");
         await user.type(loc, "市");
-        expect(screen.queryByRole("button", { name: "福岡市, 福岡県, 日本" }), "別の地名の候補が押せる").toBeNull();
+        expect(screen.queryByRole("button", { name: /^福岡市, 福岡県, 日本/ }), "別の地名の候補が押せる").toBeNull();
     });
 
     // 逆向き: 位置を触らない保存では coords を送らない（別タブの編集を消さない）

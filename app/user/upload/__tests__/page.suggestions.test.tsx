@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 // **上限は定数から導く**（文言の中の数字を手書きすると、上限を動かすたびに
 // テストを実装に合わせて直すことになる。実際 100 → 1000 でここが落ちた）
 import { PHOTO_LIMIT_PER_USER } from "../../../../lib/utils/uploadLimits";
@@ -82,7 +82,7 @@ async function pickOne() {
     const { container } = render(<UploadPage />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByText(/全写真に適用/);
+    await screen.findByText(/選んだ写真すべてに付きます/);
 }
 
 
@@ -115,12 +115,12 @@ describe("アップロード画面の入力候補", () => {
     // 答えるには、grep ではなく実際に押して確かめる必要がある
     it("タグは押して足せる（カンマ区切りを壊さない）", async () => {
         await pickOne();
-        const chip = await screen.findByRole("switch", { name: "#夕焼け" });
+        const chip = await screen.findByRole("switch", { name: "タグ: 夕焼け" });
         await userEvent.click(chip);
-        const field = screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+        const field = screen.getByLabelText("タグ（30個まで）") as HTMLInputElement;
         expect(savedTags(field.value), "押しても欄に入っていない").toEqual(["夕焼け"]);
         // 2つ目を足しても1つ目が消えない（datalist にできない理由そのもの）
-        await userEvent.click(await screen.findByRole("switch", { name: "#桜" }));
+        await userEvent.click(await screen.findByRole("switch", { name: "タグ: 桜" }));
         expect(savedTags(field.value), "前に足したタグが消えている").toEqual(["夕焼け", "桜"]);
     });
 
@@ -130,8 +130,8 @@ describe("アップロード画面の入力候補", () => {
     // 外す形で、投稿・編集の候補チップだけ古いままだった
     it("押し直したら外れる（選んだかどうかも分かる）", async () => {
         await pickOne();
-        const chip = await screen.findByRole("switch", { name: "#夕焼け" });
-        const field = screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+        const chip = await screen.findByRole("switch", { name: "タグ: 夕焼け" });
+        const field = screen.getByLabelText("タグ（30個まで）") as HTMLInputElement;
         expect(chip, "まだ選んでいないのに選択済みに見える").toHaveAttribute("aria-checked", "false");
 
         await userEvent.click(chip);
@@ -140,21 +140,21 @@ describe("アップロード画面の入力候補", () => {
         // **見た目でも分かること。** 直した症状の見出しは「選んだかどうかが
         // 分からない」＝見た目の話なので、`aria-checked` だけでは足りない
         // （選択中の色を未選択と同じに戻す変異が素通りしていた）
-        expect(chip.className, "選択中の見た目になっていない").toContain("bg-primary ");
-        expect(chip.className, "白い塗りの上の文字が墨になっていない").toContain("text-ink ");
+        expect(chip.className, "選択中の見た目になっていない").toMatch(/(^| )bg-accent/);
+        expect(chip.className, "真鍮の塗りの上の文字が墨になっていない").toMatch(/(^| )text-ink/);
 
         await userEvent.click(chip);
         expect(field.value, "押し直しても外れない（押しても何も起きないボタン）").toBe("");
         expect(chip).toHaveAttribute("aria-checked", "false");
-        expect(chip.className, "外したのに選択中の見た目のまま").not.toContain("bg-primary");
+        expect(chip.className, "外したのに選択中の見た目のまま").not.toContain("bg-accent");
     });
 
     // 手で打った綴りが違っても、同じタグとして見る（二重に入れない）
     it("手で打ったタグも、同じものなら選択済みとして扱う", async () => {
         await pickOne();
-        const field = screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+        const field = screen.getByLabelText("タグ（30個まで）") as HTMLInputElement;
         await userEvent.type(field, "#夕焼け");
-        const chip = await screen.findByRole("switch", { name: "#夕焼け" });
+        const chip = await screen.findByRole("switch", { name: "タグ: 夕焼け" });
         expect(chip, "同じタグなのに未選択に見える").toHaveAttribute("aria-checked", "true");
         await userEvent.click(chip);
         expect(field.value, "同じタグが2つ入った").toBe("");
@@ -165,8 +165,8 @@ describe("アップロード画面の入力候補", () => {
     // ものが12個の枠から落ちる
     it("タグの候補は、決まった順に並ぶ（選んでも動かない）", async () => {
         await pickOne();
-        const chips = await screen.findAllByRole("switch", { name: /^#(夕焼け|桜)$/ });
-        expect(chips.map((c) => c.textContent), "よく使う順になっていない").toEqual(["#夕焼け", "#桜"]);
+        const chips = await screen.findAllByRole("switch", { name: /^タグ: (夕焼け|桜)$/ });
+        expect(chips.map((c) => c.textContent), "よく使う順になっていない").toEqual(["夕焼け", "桜"]);
     });
 
     // **読めない行が混じっても候補は出す**（1件の巻き添えで全部を失わない）。
@@ -179,7 +179,7 @@ describe("アップロード画面の入力候補", () => {
         expect(optionValues("own-locations")).toEqual(["パリ", "京都"]);
         // PHOTOS の3件 + 読めない2行 = サーバーは5件と数える
         const used = PHOTOS.length + 2;
-        expect(screen.getByText(`あと${PHOTO_LIMIT_PER_USER - used}枚アップロードできます（${PHOTO_LIMIT_PER_USER}枚まで）`),
+        expect(screen.getByText(`あと${PHOTO_LIMIT_PER_USER - used}枚投稿できます（1人${PHOTO_LIMIT_PER_USER.toLocaleString("en-US")}枚まで）。`),
             "落とした行を枠から引いている（サーバーは数える）").toBeInTheDocument();
     });
 
@@ -195,31 +195,32 @@ describe("アップロード画面の入力候補", () => {
     // 打った文字で当たりを出せると押すまでが速い
     it("打ちかけの文字で候補を絞る", async () => {
         await pickOne();
-        const field = screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
-        expect(await screen.findByRole("switch", { name: "#桜" })).toBeInTheDocument();
+        const field = screen.getByLabelText("タグ（30個まで）") as HTMLInputElement;
+        expect(await screen.findByRole("switch", { name: "タグ: 桜" })).toBeInTheDocument();
 
         // **「夕」で絞る。**「夜」は選択肢そのものなので打ちかけにならない
         // （丸ごと一致＝選び終えた1つ、と見て絞りを解く）
         await userEvent.type(field, "夕");
-        expect(screen.getByRole("switch", { name: "#夕焼け" })).toBeInTheDocument();
-        expect(screen.queryByRole("switch", { name: "#桜" }), "絞れていない").toBeNull();
+        expect(screen.getByRole("switch", { name: "タグ: 夕焼け" })).toBeInTheDocument();
+        expect(screen.queryByRole("switch", { name: "タグ: 桜" }), "絞れていない").toBeNull();
 
         // **最後のカンマから後ろで絞る**（前に入れたタグに引きずられない）
         await userEvent.clear(field);
         await userEvent.type(field, "夕焼け, 桜x");
-        expect(screen.queryByRole("switch", { name: "#夕焼け" }), "前のタグで絞っている").toBeNull();
-        expect(screen.queryByRole("switch", { name: "#桜" }), "打ちかけに当たらない候補が残っている").toBeNull();
+        expect(screen.getByRole("switch", { name: "タグ: 夕焼け" }), "選んだ語まで消している（外せない）").toHaveAttribute("aria-checked", "true");
+        expect(screen.queryByRole("switch", { name: "タグ: 朝" }), "前のタグで絞っている").toBeNull();
+        expect(screen.queryByRole("switch", { name: "タグ: 桜" }), "打ちかけに当たらない候補が残っている").toBeNull();
 
         // **打ち終わったら絞りを解く**（1つ選んだら、続けて2つ目を選べる）
         await userEvent.clear(field);
         await userEvent.type(field, "夕焼け");
-        expect(screen.getByRole("switch", { name: "#桜" }), "1つ選んだら他が選べない").toBeInTheDocument();
-        expect(screen.getByRole("switch", { name: "#夕焼け" })).toHaveAttribute("aria-checked", "true");
+        expect(screen.getByRole("switch", { name: "タグ: 桜" }), "1つ選んだら他が選べない").toBeInTheDocument();
+        expect(screen.getByRole("switch", { name: "タグ: 夕焼け" })).toHaveAttribute("aria-checked", "true");
 
-        // 一致が無ければ候補そのものを出さない（関係ないものを並べない）
+        // 一致が無ければ、打った語だけを選んだ形で出す（関係ない候補を並べない）
         await userEvent.clear(field);
         await userEvent.type(field, "zzz");
-        expect(screen.queryByRole("group", { name: "タグの候補" }), "関係ない候補が残っている").toBeNull();
+        expect(within(screen.getByRole("group", { name: "タグの候補" })).getAllByRole("switch").map((b) => b.textContent), "関係ない候補が残っている").toEqual(["zzz"]);
     });
 
     it("英語UIでは候補のまとまりの名前も英語", async () => {
@@ -229,7 +230,7 @@ describe("アップロード画面の入力候補", () => {
             const { container } = render(<UploadPage />);
             const input = container.querySelector('input[type="file"]') as HTMLInputElement;
             await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-            await screen.findByText(/applied to all photos/i);
+            await screen.findByText(/added to all the photos/i);
             expect(screen.getByRole("group", { name: "Tag choices" }), "日本語のまま出している").toBeInTheDocument();
         } finally {
             uiLocale.value = "ja";
@@ -243,16 +244,16 @@ describe("アップロード画面の入力候補", () => {
     // 単体だけだと、画面が欠片を落としていない変異が素通りする
     it("打って絞って押すと、欄には選んだタグだけが入る", async () => {
         await pickOne();
-        const field = screen.getByPlaceholderText("タグ（カンマ区切り）") as HTMLInputElement;
+        const field = screen.getByLabelText("タグ（30個まで）") as HTMLInputElement;
 
         await userEvent.type(field, "夕");
-        await userEvent.click(await screen.findByRole("switch", { name: "#夕焼け" }));
+        await userEvent.click(await screen.findByRole("switch", { name: "タグ: 夕焼け" }));
         expect(savedTags(field.value), "打ちかけの文字がタグとして残っている").toEqual(["夕焼け"]);
 
         // 前に選んだタグは残る（落とすのは**最後の欠片だけ**）
         await userEvent.clear(field);
         await userEvent.type(field, "桜, 夕");
-        await userEvent.click(await screen.findByRole("switch", { name: "#夕焼け" }));
+        await userEvent.click(await screen.findByRole("switch", { name: "タグ: 夕焼け" }));
         expect(savedTags(field.value), "前に選んだタグまで落としている").toEqual(["桜", "夕焼け"]);
     });
 });

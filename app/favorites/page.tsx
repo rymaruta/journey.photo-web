@@ -67,7 +67,7 @@ export default function FavoritesPage() {
                     title={en ? "Sign up to see the photos you like" : "登録すると、\nいいねした写真が並びます"}
                     message={en
                         ? "Open a photo and tap Like to keep it here.\nThe photographer is told about your like.\nYou'll come back here after signing up or logging in."
-                        : "写真を開いて「いいねする」を押すと、\nここに並びます。\nいいねは、撮った人に届きます。\n登録かログインが済むと、この画面に戻ってきます。"}
+                        : "写真を開いて「いいねする」を押すと、\nここに並びます。\nいいねは、撮った人に届きます。\n登録やログインの後は、この画面に戻ります。"}
                     {...signInAskActions(locale, ROUTES.FAVORITES, "like")}
                 />
             }

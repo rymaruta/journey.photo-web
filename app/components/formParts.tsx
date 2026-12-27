@@ -7,7 +7,7 @@ import { BTN_FILL } from "./buttonStyles";
 
 /**
  * **設定とその下の頁、意見を送る頁で共通の部品**（板 Settings、Static・2026-12-26）:
- * 戻る道、入り切りのつまみ、欄の字、送るボタン。写真の無い頁なので主ボタンは真鍮
+ * 戻る道、欄の字、送るボタン。写真の無い頁なので主ボタンは真鍮
  */
 
 /** 欄の見出し（13・600） */
@@ -23,31 +23,16 @@ export const FORM_INPUT = `${FIELD_FACE} h-12 px-[14px]`;
 export const FORM_AREA = `${FIELD_FACE} block min-h-[168px] px-[14px] py-3 resize-none`;
 
 /** 「（どこ）に戻る」。スマホの段は高さ 48、PC は 64。字 15・当たり 44 */
-export function BackLink({ href, children, className = "" }: { href: string; children: React.ReactNode; className?: string }) {
+export function BackLink({ href, children, className = "", testId }: { href: string; children: React.ReactNode; className?: string; testId?: string }) {
     return (
         <div className={`flex items-center h-[48px] lg:h-[64px] ${className}`}>
-            <Link href={href} prefetch={false}
+            <Link href={href} prefetch={false} data-testid={testId}
                   className="inline-flex items-center gap-1 -ml-1 min-h-[44px] pr-2 rounded text-[15px] leading-5 text-white no-underline hover:text-white/80 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                   style={{ touchAction: "manipulation" }}>
                 <ChevronLeftIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
                 {children}
             </Link>
         </div>
-    );
-}
-
-/** 入り切りのつまみ（51×31・入は accent-deep に白い玉・当たり 44） */
-export function Switch({ label, on, disabled, onToggle, testId, describedBy }: {
-    label: string; on: boolean; disabled?: boolean; onToggle: () => void; testId?: string; describedBy?: string;
-}) {
-    return (
-        <button type="button" role="switch" aria-checked={on} aria-label={label} aria-describedby={describedBy} disabled={disabled} onClick={onToggle} data-testid={testId}
-                className="shrink-0 flex items-center w-[51px] min-h-[44px] rounded-full disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                style={{ touchAction: "manipulation" }}>
-            <span className={`relative block w-[51px] h-[31px] rounded-full transition-colors ${on ? "bg-accent-deep" : "bg-[#39393d]"}`}>
-                <span className={`absolute top-[2px] left-[2px] h-[27px] w-[27px] rounded-full bg-white transition-transform ${on ? "translate-x-[20px]" : ""}`} />
-            </span>
-        </button>
     );
 }
 

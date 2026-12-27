@@ -114,7 +114,8 @@ describe("アップロード画面: 公開範囲（iOS の新規投稿と同じ�
         const { container, getByRole, getByText } = render(<UploadPage />);
         await pickPhoto(container);
         await userEvent.click(getByRole("radio", { name: /親しい友達/ }));
-        expect(getByText(/設定の「親しい友達」/)).toHaveAttribute("href", "/user/settings");
+        expect(getByText(/見られる人を設定で選ぶ/).closest("a")).toHaveAttribute("href", "/user/settings");
+        expect(getByText(/検索からは見つかりません/), "絞ると検索に出ないことを言っていない").toBeInTheDocument();
         await uploadOne(container);
         expect(savedBody()!.audience).toBe("closeFriends");
     });
@@ -144,7 +145,7 @@ describe("アップロード画面: 公開範囲（iOS の新規投稿と同じ�
         await pickPhoto(container);
         await userEvent.click(getByRole("radio", { name: /フォロワーのみ/ }));
         await uploadOne(container);
-        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining("ウェブサイトには載りません"), "info"));
+        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[5]).includes("ウェブサイトには載りません"))).toBe(true));
         await waitFor(() => expect(mockPush).toHaveBeenCalledWith(ROUTES.USER_PROFILE("me")), { timeout: 3000 });
     });
 

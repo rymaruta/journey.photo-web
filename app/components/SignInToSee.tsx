@@ -27,7 +27,7 @@ export default function SignInToSee({ page, locale }: { page: { ja: string; en: 
                 title={en ? "Sign in to see this" : "ログインすると見られます"}
                 message={en
                     ? `${page.en} is only for signed-in members.\nYou'll come back here after signing up or signing in.`
-                    : `${page.ja}は、ログインした人だけの画面です。\n登録かログインが済むと、この画面に戻ってきます。`}
+                    : `${page.ja}は、ログインした人だけの画面です。\n登録やログインの後は、この画面に戻ります。`}
                 action={{ label: en ? "Sign up" : "新規登録する", href: signupWithNext(next) }}
                 secondaryAction={{ label: en ? "Sign in" : "ログインする", href: loginWithNext(next) }}
                 testId="sign-in-to-see"

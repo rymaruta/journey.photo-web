@@ -60,15 +60,15 @@ describe("新規登録: 同じ形の入力が区別できる", () => {
 // 読み上げでは何が起きたか分からず、同じ操作を繰り返すことになる。
 describe("ログイン: 失敗が読み上げられる", () => {
     it("エラーは role=\"alert\" で出す", async () => {
-        mockLogin.mockResolvedValue({ success: false, error: "メールアドレスまたはパスワードが違います" });
+        mockLogin.mockResolvedValue({ success: false, error: "x", code: "NotAuthorizedException" });
         render(<LoginPage />);
 
         fireEvent.change(screen.getByLabelText("メールアドレス"), { target: { value: "a@b.c" } });
         fireEvent.change(screen.getByLabelText("パスワード"), { target: { value: "pw" } });
-        fireEvent.click(screen.getByRole("button", { name: /ログイン/ }));
+        fireEvent.click(screen.getByRole("button", { name: "ログインする" }));
 
         const alert = await screen.findByRole("alert");
-        expect(alert).toHaveTextContent("メールアドレスまたはパスワードが違います");
+        expect(alert).toHaveTextContent("メールアドレスまたはパスワードが正しくありません。");
     });
 
     it("失敗していないときは alert を出さない", async () => {

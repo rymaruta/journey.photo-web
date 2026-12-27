@@ -33,7 +33,7 @@ import {
  * 2026-11-29 判断: 観光スポットの頁の投稿の誘い（`SpotPostJoin`）でも使う。登録とログインを分けない
  * 「続ける」（`mode="continue"`）と、区切りの線を出さない形（`placement="none"`）、入ったあとの続き（`onSignedIn`）を足した
  */
-export function FederatedSignIn({ mode, from = "other", placement = "top", en = false, onError, onSignedIn, onIds }: {
+export function FederatedSignIn({ mode, from = "other", placement = "top", en = false, onError, onSignedIn, onIds, seats = false, below, onBusyChange }: {
     /** signin: ログインの頁。signup: 登録の頁。continue: 登録かログインかを分けない所（観光スポットの頁） */
     mode: "signin" | "signup" | "continue";
     from?: SignupFrom;
@@ -50,6 +50,15 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
     onSignedIn?: (created: boolean) => void;
     /** 出せる提供元が分かったとき（呼ぶ側が、ボタンの有る無しで並びを変えるため） */
     onIds?: (ids: WebIds) => void;
+    /**
+     * ログインの頁の形（板 Auth_login_sp_loading の1と4）。2つのボタンに高さ 44 の席を先に取り、
+     * 使えるか分かるまで灰の形を置く（あとから出て、下の欄を押し下げない）。使えないと分かったら詰める
+     */
+    seats?: boolean;
+    /** 2つのボタンのすぐ下、区切りの線の上（失敗の文） */
+    below?: React.ReactNode;
+    /** 進んでいる間 true（呼ぶ側が、メールの欄から下を薄くする） */
+    onBusyChange?: (busy: boolean) => void;
 }) {
     const { loginWithTicket } = useAuth();
     const { showToast } = useToast();
@@ -57,6 +66,8 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
     const [appleReady, setAppleReady] = useState(false);
     const [googleReady, setGoogleReady] = useState(false);
     const [busy, setBusy] = useState<FederatedProvider | null>(null);
+    /** 使えるかの答えが出たか（前に見た答えがあれば、それで足りる） */
+    const [settled, setSettled] = useState(false);
     const applePrep = useRef<ApplePrepared | null>(null);
     const googleNonce = useRef<string | null>(null);
     const googleBox = useRef<HTMLDivElement | null>(null);
@@ -74,12 +85,13 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
     const onIdsRef = useRef(onIds);
     useEffect(() => { onSignedInRef.current = onSignedIn; onIdsRef.current = onIds; }, [onSignedIn, onIds]);
     useEffect(() => { onIdsRef.current?.(ids); }, [ids]);
+    useEffect(() => { onBusyChange?.(busy !== null); }, [busy, onBusyChange]);
 
     // 前に見た答えで先に出し、サーバーの今の答えで直す
     useEffect(() => {
         setIds(readCachedWebIds());
         let alive = true;
-        void loadWebIds().then((v) => { if (alive) setIds(v); });
+        void loadWebIds().then((v) => { if (alive) { setIds(v); setSettled(true); } });
         return () => { alive = false; };
     }, []);
 
@@ -177,10 +189,11 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
         return () => { alive = false; };
     }, [ids.google, renderGoogle]);
 
-    if (!ids.apple && !ids.google) return null;
+    const waiting = seats && !settled && !ids.apple && !ids.google;
+    if (!ids.apple && !ids.google && !waiting) return null;
 
     const divider = (
-        <div data-testid="federated-or" className={`flex items-center gap-4 text-[13px] text-white/70 whitespace-nowrap before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line ${placement === "top" ? "[@media(max-height:720px)]:hidden" : ""}`}>
+        <div data-testid="federated-or" className={`flex items-center gap-4 text-[13px] text-white/70 whitespace-nowrap before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line ${placement === "top" ? "[@media(max-height:720px)]:hidden" : ""} ${seats ? "mt-2" : ""}`}>
             {placement === "top" ? "またはメールアドレスで" : "または"}
         </div>
     );
@@ -188,13 +201,14 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
 
     return (
         // 背の低い画面（720 以下）は間を 8 にし、上の「またはメールアドレスで」の線を消す（iOS の tight・`AUTH_STACK_CLASS`）
-        <div className="flex flex-col gap-[10px] [@media(max-height:720px)]:gap-2" data-testid="federated-signin">
+        <div className={`flex flex-col ${seats ? "gap-2" : "gap-[10px] [@media(max-height:720px)]:gap-2"}`} data-testid="federated-signin">
             {placement === "bottom" && divider}
+            {waiting && [0, 1].map((i) => <div key={i} aria-hidden="true" data-testid="federated-seat" className="h-11 w-full rounded-full bg-surface-4" />)}
             {ids.apple && (
                 // 当たり 44（見た目 40・上下 2 は透明）
                 <button type="button" onClick={onApple} disabled={!appleReady || busy !== null}
                     data-testid="federated-apple" aria-busy={busy === "apple"}
-                    className="group w-full max-w-[400px] mx-auto py-[2px] -my-[2px] disabled:cursor-default focus:outline-none"
+                    className={`group w-full max-w-[400px] mx-auto py-[2px] ${seats ? "" : "-my-[2px]"} disabled:cursor-default focus:outline-none`}
                     style={{ touchAction: "manipulation" }}>
                     <span className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-white text-black text-[14px] font-medium tracking-[0.25px] ring-1 ring-inset ring-[#DADCE0] transition group-active:scale-[0.98] group-disabled:opacity-60 group-focus-visible:ring-2 group-focus-visible:ring-accent group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-black">
                         {busy === "apple" ? spinner : <AppleMark />}
@@ -203,7 +217,7 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
                 </button>
             )}
             {ids.google && (
-                <div className="relative w-full max-w-[400px] mx-auto min-h-10" data-testid="federated-google" aria-busy={busy === "google"}>
+                <div className={`relative w-full max-w-[400px] mx-auto min-h-10 ${seats ? "my-[2px]" : ""}`} data-testid="federated-google" aria-busy={busy === "google"}>
                     <div ref={googleBox} className="flex w-full justify-center [color-scheme:normal]" />
                     {/* 部品が読めるまでの場所取り（同じ形の灰の骨格。押せない） */}
                     {!googleReady && <div aria-hidden="true" className="absolute inset-0 rounded-full bg-white ring-1 ring-inset ring-[#DADCE0]" />}
@@ -211,6 +225,7 @@ export function FederatedSignIn({ mode, from = "other", placement = "top", en = 
                     {busy !== null && <div aria-hidden="true" className="absolute inset-0 rounded-full bg-black/50" />}
                 </div>
             )}
+            {below}
             {placement === "top" && divider}
         </div>
     );

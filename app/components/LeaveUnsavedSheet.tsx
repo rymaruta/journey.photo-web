@@ -3,7 +3,7 @@
 import ConfirmSheet from "./ConfirmSheet";
 
 /** 離れ方。言い方だけが変わる（戻る／ほかへ進む／閉じる／上げていない写真を置いて進む） */
-export type LeaveKind = "back" | "continue" | "close" | "post";
+export type LeaveKind = "back" | "continue" | "close" | "post" | "composer";
 
 const COPY: Record<LeaveKind, { ja: { message: string; confirm: string }; en: { message: string; confirm: string } }> = {
     back: {
@@ -24,6 +24,11 @@ const COPY: Record<LeaveKind, { ja: { message: string; confirm: string }; en: { 
         ja: { message: "まだ投稿していない写真があります。このまま進むと、投稿の画面を離れます。", confirm: "このまま進む" },
         en: { message: "You have photos you haven't posted yet. If you continue, you'll leave this page.", confirm: "Continue anyway" },
     },
+    // 投稿の画面の「閉じる」。書きかけは `uploadDraft` が6時間残す
+    composer: {
+        ja: { message: "写真と書いた内容は、この端末に6時間残ります。その間にもう一度投稿を開くと、続きから書けます。", confirm: "投稿せずに閉じる" },
+        en: { message: "Your photos and text stay on this device for 6 hours. Open the post page again within that time to pick up where you left off.", confirm: "Close without posting" },
+    },
 };
 
 /**
@@ -43,13 +48,15 @@ export default function LeaveUnsavedSheet({ open, locale, kind = "back", onLeave
     return (
         <ConfirmSheet
             open={open}
-            title={kind === "post"
+            title={kind === "post" || kind === "composer"
                 ? (en ? "Your post isn't finished" : "投稿がまだ終わっていません")
                 : (en ? "You have unsaved changes" : "保存していない変更があります")}
             tone="leave"
             message={copy.message}
             confirmLabel={copy.confirm}
-            cancelLabel={en ? "Keep editing" : "編集を続ける"}
+            cancelLabel={kind === "composer"
+                ? (en ? "Keep going" : "投稿を続ける")
+                : (en ? "Keep editing" : "編集を続ける")}
             onConfirm={onLeave}
             onCancel={onStay}
         />

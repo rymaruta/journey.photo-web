@@ -122,7 +122,7 @@ describe("投稿の計測", () => {
         await waitFor(() => expect(draft).not.toBeDisabled());
         await userEvent.click(draft);
         await waitFor(() => expect(mockUserFetch.mock.calls.some((c) => c[0] === "/upload/save")).toBe(true));
-        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("下書き保存しました"))).toBe(true));
+        await waitFor(() => expect(mockShowToast.mock.calls.some((c) => String(c[0]).includes("下書きに保存しました"))).toBe(true));
         expect(sent("upload_start")).toHaveLength(1);
         expect(sent("upload_complete")).toEqual([]);
     });

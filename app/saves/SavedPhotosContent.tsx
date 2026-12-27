@@ -75,7 +75,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
                     title={en ? "Sign up to save photos" : "登録すると、写真を保存できます"}
                     message={en
                         ? "Open a photo and tap Save to keep it here.\nOnly you can see them.\nYou'll come back here after signing up or logging in."
-                        : "写真を開いて「保存する」を押すと、ここに並びます。\n見られるのはあなただけです。\n登録かログインが済むと、この画面に戻ってきます。"}
+                        : "写真を開いて「保存する」を押すと、ここに並びます。\n見られるのはあなただけです。\n登録やログインの後は、この画面に戻ります。"}
                     // **戻り先を持たせる。** 素の `/login` だと、見に来た棚に戻れない
                     {...signInAskActions(locale, ROUTES.SAVES)}
                 />

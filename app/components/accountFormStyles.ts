@@ -1,4 +1,4 @@
-import { BTN_FILL } from "./buttonStyles";
+import { BTN_FILL, BTN_LINE } from "./buttonStyles";
 
 /**
  * ログイン・登録の入力欄（iOS `JPField`・板 `ChangePassword.dc.html`・2026-11-04）。
@@ -46,3 +46,15 @@ export const AUTH_TOP_PAD_CLASS = "pt-[clamp(96px,calc(100svh_-_702px),142px)] [
  */
 export const AUTH_STACK_CLASS = "flex flex-col gap-3 [@media(max-height:720px)]:gap-2";
 export const AUTH_INPUT_CLASS = `${SETTINGS_INPUT_CLASS} [@media(max-height:720px)]:h-11`;
+
+/**
+ * **ログインの頁の形**（板 Auth_login_sp・2026-12-26）。登録の頁は前の形（`AUTH_*`）のまま。
+ * 主ボタンは欄が空でも薄くしない——いちばん弱く見えていたのは、押してほしいボタンだった。足りない欄は押したときに言う。
+ * 送っている間は `aria-disabled` で薄くする（`disabled` だと、押した人のフォーカスが消える）
+ */
+export const FIELD_LABEL_CLASS = "block mb-1.5 text-sm font-semibold text-text-2";
+const ACCOUNT_BTN = "w-full inline-flex items-center justify-center gap-2 no-underline transition aria-disabled:opacity-50 aria-disabled:cursor-default focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+export const LOGIN_PRIMARY_CLASS = `${ACCOUNT_BTN} ${BTN_FILL} bg-primary text-ink hover:brightness-110 active:scale-[0.98] focus-visible:ring-offset-2 focus-visible:ring-offset-bg`;
+export const LOGIN_LINE_CLASS = `${ACCOUNT_BTN} ${BTN_LINE} hover:bg-white/10 active:scale-[0.98]`;
+/** 欄。誤りのある欄は `aria-invalid` で枠を赤くする */
+export const LOGIN_INPUT_CLASS = `${SETTINGS_INPUT_CLASS} placeholder:text-text-3 aria-invalid:border-danger [@media(max-height:720px)]:h-11`;

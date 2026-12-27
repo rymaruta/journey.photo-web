@@ -2,7 +2,6 @@
 
 import { useAuth } from "../../app/auth/context";
 import { useLoginRedirect } from "./useLoginRedirect";
-import type { LoginVia } from "../auth/loginVia";
 
 /**
  * 投稿系のページ（アップロード・編集・下書き）の入口。
@@ -32,9 +31,10 @@ export type MemberGate = "loading" | "anonymous" | "no-group" | "ok";
  *   「保存せずに戻る」）を通らずに文章ごと消える。ログインが切れた側は
  *   どのみち保存できないが、**書いたものを消してよい理由にはならない**。
  *   呼び出し側は「保存できない」ことを画面で伝えること。
- * @param send 偽なら送らない。頁の側が「ログインすると見られます」（`SignInToSee`）を出すとき
+ * @param redirect 未ログインの人をログイン画面へ送るか。投稿と下書きの画面は送らず、
+ *   理由と2つの道（新規登録、ログイン）を自分で出す（2026-12-27）
  */
-export function useMemberGate(hasUnsavedWork = false, via?: LoginVia, send = true): MemberGate {
+export function useMemberGate(hasUnsavedWork = false, redirect = true): MemberGate {
     const { isAuthenticated, isAdminUser, isGeneralUser, loading } = useAuth();
 
     const state: MemberGate = loading
@@ -49,8 +49,7 @@ export function useMemberGate(hasUnsavedWork = false, via?: LoginVia, send = tru
     // **打ちかけがあるときは送らない**（上のコメントを見よ）。
     // 送り方（`replace` と戻り先）は `useLoginRedirect` に集めた
     // ——`/user/profile` と `/user/settings` が同じことを書いていた
-    // `via` は呼ぶ画面が決める（投稿の画面だけ `upload`。編集・下書き・アルバムは付けず、汎用の1行）
-    useLoginRedirect(send && state === "anonymous" && !hasUnsavedWork, via);
+    useLoginRedirect(redirect && state === "anonymous" && !hasUnsavedWork);
 
     return state;
 }

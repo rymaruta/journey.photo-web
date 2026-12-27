@@ -24,7 +24,8 @@ import {
     FEEDBACK_PHOTO_MAX_BYTES, FEEDBACK_TEXT_MAX,
     feedbackBody, feedbackDraftKey, screenFrom, sendFeedback, type FeedbackScreen,
 } from "../../lib/feedback";
-import { BackLink, FORM_AREA, FORM_HELP, FORM_LABEL, SubmitButton, Switch } from "../components/formParts";
+import ToggleSwitch from "../components/ToggleSwitch";
+import { BackLink, FORM_AREA, FORM_HELP, FORM_LABEL, SubmitButton } from "../components/formParts";
 import SendError from "../components/SendError";
 import { EmptyState } from "../components/StateViews";
 import { SPOT_FRAME, SPOT_H1 } from "../components/spotListShape";
@@ -246,7 +247,7 @@ export default function FeedbackPage() {
                                         <span id={`${textId}-reply`} className="block mt-0.5 text-xs text-text-3">{en ? "We'll reply in app notifications or similar" : "アプリのお知らせなどで返します"}</span>
                                     </span>
                                     <span className="shrink-0 text-sm text-text-3">{en ? "Optional" : "任意"}</span>
-                                    <Switch label={en ? "I'd like a reply" : "返事が欲しい"} describedBy={`${textId}-reply`} on={wantsReply} disabled={sending}
+                                    <ToggleSwitch label={en ? "I'd like a reply" : "返事が欲しい"} describedBy={`${textId}-reply`} on={wantsReply} disabled={sending}
                                             onToggle={() => setWantsReply((v) => !v)} testId="feedback-reply" />
                                 </div>
                             )}

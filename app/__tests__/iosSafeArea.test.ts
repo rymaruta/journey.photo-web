@@ -74,11 +74,11 @@ describe("横向きの iPhone", () => {
     it("横に貼り付く柱は、ヘッダーの高さを直書きしない", () => {
         // 右の柱があるのはログインしている人のホームだけ（ログインしていない人の PC は 2026-12-26 に1列にした）
         const home = ["app/components/home/MemberHome.tsx"];
-        for (const f of [...home, "app/components/SpotGuideClient.tsx", "app/user/upload/page.tsx"]) {
+        for (const f of [...home, "app/components/SpotGuideClient.tsx"]) {
             expect(code(f), f).not.toContain("lg:top-[88px]");
         }
         // ホームの柱（2026-12-02 札 journey.photo-ios#796）は切り替えの行をまたがない（行は真ん中の列の中）ので、見出しの下 16 に留まる
-        for (const f of [...home, "app/user/upload/page.tsx"]) {
+        for (const f of home) {
             expect(code(f), f).toContain("lg:top-[calc(var(--header-h)_+_16px)]");
         }
         // 上端を安全領域ぶん下げたら、高さの上限も同じ変数から引く。

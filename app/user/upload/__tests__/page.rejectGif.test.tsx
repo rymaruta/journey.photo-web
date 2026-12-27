@@ -74,16 +74,16 @@ async function pick(file: File) {
 describe("GIF は選んだ時点で断る", () => {
     it("理由を出す（公開まで進ませない）", async () => {
         await pick(new File(["x"], "cat.gif", { type: "image/gif" }));
-        expect(await screen.findByText(/GIF は位置情報を取り除けない/),
+        expect(await screen.findByText(/GIF は位置情報を取り除けません/),
             "公開を押すまで分からない").toBeInTheDocument();
         expect(screen.getByText(/cat\.gif/)).toBeInTheDocument();
     });
 
     // **理由を足したら、スキップ件数にも足す。** 一度落として
-    // 「0件をスキップしました（GIF は…: cat.gif）」になっていた
+    // 「0枚を選べませんでした（GIF は…: cat.gif）」になっていた
     it("スキップ件数に数える", async () => {
         await pick(new File(["x"], "cat.gif", { type: "image/gif" }));
-        expect(await screen.findByText(/1件をスキップしました/),
+        expect(await screen.findByText(/1枚を選べませんでした/),
             "0件と出ている（落ちた枚数が伝わらない）").toBeInTheDocument();
     });
 
@@ -94,12 +94,12 @@ describe("GIF は選んだ時点で断る", () => {
             new File(["x"], "cat.gif", { type: "image/gif" }),
             new File([new Uint8Array(51 * 1024 * 1024)], "big.jpg", { type: "image/jpeg" }),
         ]);
-        expect(await screen.findByText(/2件をスキップしました/)).toBeInTheDocument();
+        expect(await screen.findByText(/2枚を選べませんでした/)).toBeInTheDocument();
     });
 
     it("下書きも作らない", async () => {
         await pick(new File(["x"], "cat.gif", { type: "image/gif" }));
-        await screen.findByText(/GIF は位置情報を取り除けない/);
+        await screen.findByText(/GIF は位置情報を取り除けません/);
         expect(screen.queryByRole("button", { name: /投稿する/ }),
             "選んだことになっている").toBeNull();
     });
@@ -114,6 +114,6 @@ describe("GIF は選んだ時点で断る", () => {
     it("JPEG は今までどおり選べる", async () => {
         await pick(new File(["x"], "a.jpg", { type: "image/jpeg" }));
         expect(await screen.findByRole("button", { name: /投稿する/ })).toBeInTheDocument();
-        expect(screen.queryByText(/GIF は位置情報を取り除けない/)).toBeNull();
+        expect(screen.queryByText(/GIF は位置情報を取り除けません/)).toBeNull();
     });
 });
