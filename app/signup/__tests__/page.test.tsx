@@ -692,6 +692,16 @@ describe("SignupPage - 失敗の文と置き場所", () => {
         await waitFor(() => expect(mockConfirmSignUp).toHaveBeenCalledWith("uuid-1", "482951", expect.anything()));
     });
 
+    // 欄に `maxLength` があると、貼った時点で「482 95」に切られ、正しいコードが通らない
+    it.each(["482 951", " 482951", "４８２　９５１"])("空白の入ったコード（%s）を貼っても、6桁がそろって届く", async (pasted) => {
+        const user = openCode();
+        mockConfirmSignUp.mockResolvedValue({ success: true });
+        await user.click(screen.getByLabelText("確認コード"));
+        await user.paste(pasted);
+        await user.click(screen.getByRole("button", { name: "登録を完了する" }));
+        await waitFor(() => expect(mockConfirmSignUp).toHaveBeenCalledWith("uuid-1", "482951", expect.anything()));
+    });
+
     it("確認のときに登録済みと分かったら、「ログインする」を主にして、完了のボタンは線にする", async () => {
         const user = openCode();
         const before = screen.getByRole("button", { name: "登録を完了する" }).className;
@@ -720,6 +730,19 @@ describe("SignupPage - 失敗の文と置き場所", () => {
         await user.click(screen.getByRole("button", { name: "コードを送り直す" }));
         expect((await screen.findByRole("alert")).textContent).toContain("確認がもう済んでいることがあります。");
         expect(screen.getByRole("link", { name: "ログインする" })).toHaveAttribute("href", "/login");
+    });
+
+    // 送っている間ボタンは `disabled` になり、選択が外れる。戻さないと、キーボードの人は頁の先頭からたどり直しになる
+    it("欄のせいではない失敗のあとは、もう一度押すボタンへ選択を戻す", async () => {
+        // jsdom は `disabled` にしても選択を外さないので、ブラウザと同じ形にする
+        const blurred = (code: string) => async () => { (document.activeElement as HTMLElement | null)?.blur(); return { success: false, error: "x", code }; };
+        const user = openCode();
+        mockConfirmSignUp.mockImplementation(blurred("NetworkError"));
+        await confirm(user);
+        await waitFor(() => expect(screen.getByRole("button", { name: "登録を完了する" })).toHaveFocus());
+        mockResend.mockImplementation(blurred("LimitExceededException"));
+        await user.click(screen.getByRole("button", { name: "コードを送り直す" }));
+        await waitFor(() => expect(screen.getByRole("button", { name: "コードを送り直す" })).toHaveFocus());
     });
 
     it("「戻る」と、送り直しの成功で、前の失敗を消す", async () => {

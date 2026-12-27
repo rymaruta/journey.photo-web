@@ -157,7 +157,7 @@ function SignupForm() {
     // 作り直さない（変わるたびに Google の部品が描き直される）
     const onFedBusy = useCallback((busy: boolean) => { if (busy) { setErrors({}); setTaken(false); setFailure(null); } }, []);
     const formRef = useRef<HTMLFormElement | null>(null);
-    const focusNext = useRef<FieldName | null>(null);
+    const focusNext = useRef<FieldName | "submit" | "resend" | null>(null);
     /** 直す所を欄の下に出して、最初の欄へ移る。直す所が無ければ false */
     const blocked = (found: FieldErrors): boolean => {
         const first = (Object.keys(found) as FieldName[]).find((k) => found[k]);
@@ -166,12 +166,17 @@ function SignupForm() {
         focusNext.current = first;
         return true;
     };
-    // **送り終えてから移る。** 送っている間の欄は `disabled` で、そこへ `focus()` しても何も起きない
+    /** 欄のせいではない失敗。文を出して、押したボタンへ戻る */
+    const fail = (f: Failure) => { setFailure(f); focusNext.current = "submit"; };
+    // **送り終えてから移る。** 送っている間の欄とボタンは `disabled` で、そこへ `focus()` しても何も起きない
     useEffect(() => {
-        if (submitting || !focusNext.current) return;
-        formRef.current?.querySelector<HTMLInputElement>(`[data-field="${focusNext.current}"]`)?.focus();
+        const to = focusNext.current;
+        if (submitting || !to || (to === "resend" && resending)) return;
         focusNext.current = null;
-    }, [submitting, errors]);
+        // 押したボタンは `disabled` になった時点で選択が外れ、キーボードの人が頁の先頭へ戻される。ほかの所へ移った人は動かさない
+        if ((to === "submit" || to === "resend") && document.activeElement !== document.body) return;
+        formRef.current?.querySelector<HTMLElement>(`[data-field="${to}"]`)?.focus();
+    }, [submitting, resending, errors]);
 
     // ログイン済みならトップへ
     useEffect(() => {
@@ -259,7 +264,7 @@ function SignupForm() {
                     } else {
                         // 送り直しがたまたま届かなかった人は、まだ確認の途中。「登録済み」と言って帰さず、押し直してもらう
                         if (permanent) showTaken();
-                        else setFailure(resendFailed(resendResult.code, button));
+                        else fail(resendFailed(resendResult.code, button));
                         track("signup_error", { step: "form", reason: "already_registered" });
                     }
                 } else {
@@ -269,9 +274,9 @@ function SignupForm() {
             } else {
                 const reason = signupErrorReason("form", result.code);
                 if (reason === "password_rule") blocked({ password: "このパスワードは使えません。決まりを見て、入れ直してください。" });
-                else if (reason === "invalid_input") setFailure({ message: "メールアドレスかパスワードが、使えない形です。", note: "メールアドレスの打ち間違いと、パスワードの決まりを見直してください。", pair: true });
-                else if (reason === "rate_limit") setFailure(LIMIT);
-                else setFailure(failureOf("登録できませんでした。", button, reason === "network"));
+                else if (reason === "invalid_input") fail({ message: "メールアドレスかパスワードが、使えない形です。", note: "メールアドレスの打ち間違いと、パスワードの決まりを見直してください。", pair: true });
+                else if (reason === "rate_limit") fail(LIMIT);
+                else fail(failureOf("登録できませんでした。", button, reason === "network"));
                 track("signup_error", { step: "form", reason });
             }
         } finally {
@@ -282,7 +287,8 @@ function SignupForm() {
     const handleVerify = async (e: React.FormEvent) => {
         e.preventDefault();
         clearErrors();
-        // メールから写すと空白が付くことがあり、日本語の入力のままだと全角になる（`type="text"` はブラウザが直さない）
+        // メールから写すと空白が付くことがあり、日本語の入力のままだと全角になる（`type="text"` はブラウザが直さない）。
+        // 欄に `maxLength` を付けない（貼った「482 951」が「482 95」に切られて、正しいコードが通らない）
         const digits = code.normalize("NFKC").replace(/\s/g, "");
         if (blocked({ code: /^\d{6}$/.test(digits) ? undefined : "6桁の数字を入れてください。" })) return;
         setSubmitting(true);
@@ -311,9 +317,9 @@ function SignupForm() {
                 if (reason === "code_mismatch") blocked({ code: result.error });
                 // 送り直しは待ち時間の間は押せないので、押せるときだけ名前で言う
                 else if (reason === "code_expired") blocked({ code: `${result.error}\n${resendCooldown > 0 ? "いちばん新しいメールの数字を入れてください。" : "「コードを送り直す」を押してください。"}` });
-                else if (reason === "alias_exists") setFailure({ ...REGISTERED, login: true });
-                else if (reason === "rate_limit") setFailure(LIMIT);
-                else setFailure(failureOf("登録を完了できませんでした。", wishSpot ? "確認して保存" : "登録を完了する", reason === "network"));
+                else if (reason === "alias_exists") fail({ ...REGISTERED, login: true });
+                else if (reason === "rate_limit") fail(LIMIT);
+                else fail(failureOf("登録を完了できませんでした。", wishSpot ? "確認して保存" : "登録を完了する", reason === "network"));
                 track("signup_error", { step: "confirm", reason });
             }
         } finally {
@@ -332,6 +338,7 @@ function SignupForm() {
                 setResendCooldown(60);
             } else {
                 // もう確認が済んでいるか、控えが消えている。何度押しても同じなので、押し直しは勧めない
+                focusNext.current = "resend";
                 setResendFailure(PERMANENT_RESEND_FAILURES.has(result.code ?? "")
                     ? { message: "確認コードを送り直せませんでした。", note: "確認がもう済んでいることがあります。ログインしてみてください。\n入れないときは「戻る」を押して、登録し直してください。", login: true }
                     : resendFailed(result.code, "コードを送り直す"));
@@ -485,7 +492,7 @@ function SignupForm() {
                             </>
                         ))}
                         {failureNote}
-                        <button type="submit" disabled={submitting || !email || !password}
+                        <button type="submit" data-field="submit" disabled={submitting || !email || !password}
                             className={primaryClass} style={{ touchAction: "manipulation" }}>
                             {submitting && spinner}
                             {submitting ? "送っています…" : wishSpot ? "登録して保存" : "登録する"}
@@ -510,13 +517,12 @@ function SignupForm() {
                                 value={code}
                                 inputMode="numeric"
                                 className={`${AUTH_INPUT_CLASS} tracking-[0.3em]`}
-                                maxLength={6}
                             />
                         ), errorOf("code", "signup-code"))}
                         {failureNote}
                         {/* もう一度送っても同じなので、ログインを主にし、完了は線にする */}
                         {failure?.login && <Link href={loginBack} prefetch={false} className={primaryClass} style={{ touchAction: "manipulation" }}>ログインする</Link>}
-                        <button type="submit" disabled={submitting || code.trim().length < 6}
+                        <button type="submit" data-field="submit" disabled={submitting || code.trim().length < 6}
                             className={failure?.login ? AUTH_OUTLINE_CLASS : primaryClass} style={{ touchAction: "manipulation" }}>
                             {submitting && spinner}
                             {submitting ? "確認しています…" : wishSpot ? "確認して保存" : "登録を完了する"}
@@ -528,7 +534,7 @@ function SignupForm() {
                                 className={AUTH_TEXT_BUTTON_CLASS} style={{ touchAction: "manipulation" }}>
                                 戻る
                             </button>
-                            <button type="button" onClick={handleResend} disabled={resendCooldown > 0 || resending}
+                            <button type="button" data-field="resend" onClick={handleResend} disabled={resendCooldown > 0 || resending}
                                 className={AUTH_TEXT_BUTTON_CLASS} style={{ touchAction: "manipulation" }}>
                                 {resendCooldown > 0
                                     ? `再送（${resendCooldown}秒後）`
