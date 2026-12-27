@@ -7,9 +7,9 @@ import { ArrowPathIcon, BookmarkIcon, ChatBubbleOvalLeftIcon, CheckIcon, HeartIc
 import { useAuth } from "../auth/context";
 import { useToast } from "../../lib/hooks/useToast";
 import { forgotPassword, confirmForgotPassword } from "../../lib/auth/cognito";
+import { LIMIT, emailProblem, failureOf, sentence, type AuthFailure } from "../../lib/auth/authFailure";
 import { PASSWORD_RULE, passwordProblem } from "../../lib/auth/passwordRule";
 import { userFetch } from "../../lib/utils/api";
-import { isOffline } from "../../lib/utils/networkCopy";
 import { LOADING_REVEAL_MS } from "../components/StateViews";
 import AuthPhotoGrid from "../components/AuthPhotoGrid";
 import NoticeBand from "../components/NoticeBand";
@@ -30,26 +30,13 @@ type Step = "login" | "forgot-send" | "forgot-confirm";
 type FieldName = "email" | "password" | "code" | "newPassword";
 type FieldErrors = Partial<Record<FieldName, string>>;
 /** 欄のせいではない失敗。ボタンのすぐ上に出す。`pair` はメールアドレスかパスワードの違い（どちらかは言わない） */
-type Failure = { message: string; note?: string; pair?: boolean; next?: "verify" | "reset" };
+type Failure = AuthFailure & { pair?: boolean; next?: "verify" | "reset" };
 
 const VIA_ICONS: Record<LoginVia, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
     wish: WantFlagIcon, like: HeartIcon, save: BookmarkIcon, follow: UsersIcon, comment: ChatBubbleOvalLeftIcon, upload: PlusIcon, swipe: MapIcon,
 };
 
 const TITLES: Record<Step, string> = { login: "ログイン", "forgot-send": "パスワードを忘れた", "forgot-confirm": "新しいパスワードを決める" };
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const emailProblem = (v: string): string | undefined =>
-    !v.trim() ? "メールアドレスを入れてください。" : !EMAIL_SHAPE.test(v.trim()) ? "メールアドレスの形が正しくありません。" : undefined;
-const sentence = (m: string) => (/[。！？.]$/.test(m) ? m : `${m}。`);
-
-/** 通信と、そのほかの失敗。圏外は、端末がつながっていないと分かるときだけ言う */
-function failureOf(what: string, button: string, network: boolean): Failure {
-    if (isOffline()) return { message: "電波が届いていません。", note: `入れた内容は残してあります。電波が戻ったら、もう一度「${button}」を押してください。` };
-    return network
-        ? { message: what, note: `入れた内容は残っています。通信を確かめて、もう一度「${button}」を押してください。` }
-        : { message: what, note: "しばらく時間をおいてから、もう一度お試しください。" };
-}
-const LIMIT: Failure = { message: "しばらく時間をおいてから、もう一度お試しください。" };
 
 /** 写真、題、案内までの共通の枠。スマホは写真の下に、PC は右の 400 の列に置く */
 function Frame({ step, rows, pictures, lead, children }: {

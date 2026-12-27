@@ -1,11 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, useRef, Suspense } from "react";
+import React, { useCallback, useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
+import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../auth/context";
 import { useToast } from "../../lib/hooks/useToast";
 import { signUp, confirmSignUp, resendConfirmationCode } from "../../lib/auth/cognito";
+import { LIMIT, REGISTERED, emailProblem, failureOf, sentence, type AuthFailure } from "../../lib/auth/authFailure";
+import { FEDERATED_FAIL_MESSAGE } from "../../lib/auth/federated";
+import { passwordProblem } from "../../lib/auth/passwordRule";
 import { pendingVerifyKey } from "../../lib/utils/pendingName";
 import { newestGuestSpot } from "../../lib/utils/guestSpots";
 import { safeNextPath } from "../../lib/routes";
@@ -14,11 +18,17 @@ import { AUTH_INPUT_CLASS, AUTH_STACK_CLASS, SETTINGS_LABEL_CLASS, AUTH_PRIMARY_
 import { AuthPhotoBand, AuthBrand, AUTH_PHRASE_CLASS, phraseBreaks } from "../components/AuthPhotoBand";
 import { FederatedSignIn } from "../components/FederatedSignIn";
 import { SIGNUP_BENEFIT_JA } from "../../lib/auth/loginVia";
+import SendError from "../components/SendError";
 import { LoadingState } from "../components/StateViews";
 import { track, signupFromVia, signupErrorReason, type SignupFrom } from "../../lib/utils/analytics";
 
 type Step = "register" | "verify" | "done";
 
+/** 直す欄。文はその欄のすぐ下に出す（ログインの頁と同じ） */
+type FieldName = "email" | "password" | "code";
+type FieldErrors = Partial<Record<FieldName, string>>;
+/** 欄のせいではない失敗。ボタンのすぐ上に出す。`pair` はどちらの欄か分からない断り、`login` はログインへ進むしかないとき */
+type Failure = AuthFailure & { pair?: boolean; login?: boolean };
 
 const PENDING_TTL = 24 * 60 * 60 * 1000;
 
@@ -106,7 +116,14 @@ function SignupForm() {
     const [showPassword, setShowPassword] = useState(false);
     const [code, setCode] = useState("");
     const [cognitoUsername, setCognitoUsername] = useState(""); // signUp が返す UUID
-    const [error, setError] = useState("");
+    const [errors, setErrors] = useState<FieldErrors>({});
+    /** 登録済みのメールアドレス。文の下に「ログインする」を添える */
+    const [taken, setTaken] = useState(false);
+    const [failure, setFailure] = useState<Failure | null>(null);
+    /** 送り直しの失敗。「コードを送り直す」のすぐ下に出す */
+    const [resendFailure, setResendFailure] = useState<Failure | null>(null);
+    /** Apple か Google の失敗。2つのボタンのすぐ下に出す */
+    const [fedError, setFedError] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [resending, setResending] = useState(false);
     const [resendCooldown, setResendCooldown] = useState(0);
@@ -135,6 +152,31 @@ function SignupForm() {
         startedRef.current = true;
         track("signup_start", { from });
     };
+
+    const clearErrors = () => { setErrors({}); setTaken(false); setFailure(null); setResendFailure(null); setFedError(""); };
+    // 作り直さない（変わるたびに Google の部品が描き直される）
+    const onFedBusy = useCallback((busy: boolean) => { if (busy) { setErrors({}); setTaken(false); setFailure(null); } }, []);
+    const formRef = useRef<HTMLFormElement | null>(null);
+    const focusNext = useRef<FieldName | "submit" | "resend" | null>(null);
+    /** 直す所を欄の下に出して、最初の欄へ移る。直す所が無ければ false */
+    const blocked = (found: FieldErrors): boolean => {
+        const first = (Object.keys(found) as FieldName[]).find((k) => found[k]);
+        if (!first) return false;
+        setErrors(found);
+        focusNext.current = first;
+        return true;
+    };
+    /** 欄のせいではない失敗。文を出して、押したボタンへ戻る */
+    const fail = (f: Failure) => { setFailure(f); focusNext.current = "submit"; };
+    // **送り終えてから移る。** 送っている間の欄とボタンは `disabled` で、そこへ `focus()` しても何も起きない
+    useEffect(() => {
+        const to = focusNext.current;
+        if (submitting || !to || (to === "resend" && resending)) return;
+        focusNext.current = null;
+        // 押したボタンは `disabled` になった時点で選択が外れ、キーボードの人が頁の先頭へ戻される。ほかの所へ移った人は動かさない
+        if ((to === "submit" || to === "resend") && document.activeElement !== document.body) return;
+        formRef.current?.querySelector<HTMLElement>(`[data-field="${to}"]`)?.focus();
+    }, [submitting, resending, errors]);
 
     // ログイン済みならトップへ
     useEffect(() => {
@@ -167,15 +209,26 @@ function SignupForm() {
         return () => clearTimeout(t);
     }, [resendCooldown]);
 
+    const showTaken = () => { setTaken(true); blocked({ email: REGISTERED.message }); };
+    /** 確認コードを送り直せなかったとき（`button` はもう一度押すボタンの字） */
+    const resendFailed = (code: string | undefined, button: string): Failure => {
+        const reason = signupErrorReason("confirm", code);
+        return reason === "rate_limit"
+            ? { message: "送り直しの回数の上限に達しました。", note: `時間をおいてから、もう一度「${button}」を押してください。` }
+            : failureOf("確認コードを送り直せませんでした。", button, reason === "network");
+    };
+
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError("");
+        clearErrors();
 
-        if (password.length < 8) {
-            setError("パスワードは8文字以上で入力してください");
-            track("signup_error", { step: "form", reason: "password_short" });
+        // **送る前に決まりを全部見る。** 以前は長さだけで、文字の種類の足りないパスワードは往復してから断られていた
+        const found = { email: emailProblem(email), password: passwordProblem(password) ?? undefined };
+        if (blocked(found)) {
+            track("signup_error", { step: "form", reason: !found.password ? "invalid_input" : password.length < 8 ? "password_short" : "password_rule" });
             return;
         }
+        const button = wishSpot ? "登録して保存" : "登録する";
 
         setSubmitting(true);
         try {
@@ -201,23 +254,30 @@ function SignupForm() {
                     //
                     // 恒久的に効かないのは「その UUID がもう確認済み／存在
                     // しない」場合だけ。一時的な失敗では残して押し直させる。
-                    if (PERMANENT_RESEND_FAILURES.has(resendResult.code ?? "")) clearPending(email);
+                    const permanent = PERMANENT_RESEND_FAILURES.has(resendResult.code ?? "");
+                    if (permanent) clearPending(email);
                     if (resendResult.success) {
                         setCognitoUsername(savedUsername);
                         setStep("verify");
                         showToast("確認コードを再送しました", "success");
                         setResendCooldown(60);
                     } else {
-                        setError("このメールアドレスはすでに登録されています。ログインするか、ログイン画面の「パスワードを忘れた」から再設定してください。");
+                        // 送り直しがたまたま届かなかった人は、まだ確認の途中。「登録済み」と言って帰さず、押し直してもらう
+                        if (permanent) showTaken();
+                        else fail(resendFailed(resendResult.code, button));
                         track("signup_error", { step: "form", reason: "already_registered" });
                     }
                 } else {
-                    setError("このメールアドレスはすでに登録されています。ログインするか、ログイン画面の「パスワードを忘れた」から再設定してください。");
+                    showTaken();
                     track("signup_error", { step: "form", reason: "already_registered" });
                 }
             } else {
-                setError(result.error ?? "登録に失敗しました");
-                track("signup_error", { step: "form", reason: signupErrorReason("form", result.code) });
+                const reason = signupErrorReason("form", result.code);
+                if (reason === "password_rule") blocked({ password: "このパスワードは使えません。決まりを見て、入れ直してください。" });
+                else if (reason === "invalid_input") fail({ message: "メールアドレスかパスワードが、使えない形です。", note: "メールアドレスの打ち間違いと、パスワードの決まりを見直してください。", pair: true });
+                else if (reason === "rate_limit") fail(LIMIT);
+                else fail(failureOf("登録できませんでした。", button, reason === "network"));
+                track("signup_error", { step: "form", reason });
             }
         } finally {
             setSubmitting(false);
@@ -226,11 +286,15 @@ function SignupForm() {
 
     const handleVerify = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError("");
+        clearErrors();
+        // メールから写すと空白が付くことがあり、日本語の入力のままだと全角になる（`type="text"` はブラウザが直さない）。
+        // 欄に `maxLength` を付けない（貼った「482 951」が「482 95」に切られて、正しいコードが通らない）
+        const digits = code.normalize("NFKC").replace(/\s/g, "");
+        if (blocked({ code: /^\d{6}$/.test(digits) ? undefined : "6桁の数字を入れてください。" })) return;
         setSubmitting(true);
         try {
             // サーバーの数（PostConfirmation のログ）と GA4 の数に、同じ出どころを渡す（#432）
-            const result = await confirmSignUp(cognitoUsername, code.trim(), { platform: "web", from });
+            const result = await confirmSignUp(cognitoUsername, digits, { platform: "web", from });
             if (result.success) {
                 // もう確認済みだった回（`alreadyConfirmed`）は数えない（同じ人を二度数える）
                 if (!result.alreadyConfirmed) track("sign_up", { method: "email", from });
@@ -249,8 +313,14 @@ function SignupForm() {
                 }
                 setStep("done");
             } else {
-                setError(result.error ?? "確認に失敗しました");
-                track("signup_error", { step: "confirm", reason: signupErrorReason("confirm", result.code) });
+                const reason = signupErrorReason("confirm", result.code);
+                if (reason === "code_mismatch") blocked({ code: result.error });
+                // 送り直しは待ち時間の間は押せないので、押せるときだけ名前で言う
+                else if (reason === "code_expired") blocked({ code: `${result.error}\n${resendCooldown > 0 ? "いちばん新しいメールの数字を入れてください。" : "「コードを送り直す」を押してください。"}` });
+                else if (reason === "alias_exists") fail({ ...REGISTERED, login: true });
+                else if (reason === "rate_limit") fail(LIMIT);
+                else fail(failureOf("登録を完了できませんでした。", wishSpot ? "確認して保存" : "登録を完了する", reason === "network"));
+                track("signup_error", { step: "confirm", reason });
             }
         } finally {
             setSubmitting(false);
@@ -259,6 +329,7 @@ function SignupForm() {
 
     const handleResend = async () => {
         if (resendCooldown > 0 || resending) return;
+        clearErrors();
         setResending(true);
         try {
             const result = await resendConfirmationCode(cognitoUsername);
@@ -266,7 +337,11 @@ function SignupForm() {
                 showToast("確認コードを再送しました", "success");
                 setResendCooldown(60);
             } else {
-                setError(result.error ?? "再送に失敗しました");
+                // もう確認が済んでいるか、控えが消えている。何度押しても同じなので、押し直しは勧めない
+                focusNext.current = "resend";
+                setResendFailure(PERMANENT_RESEND_FAILURES.has(result.code ?? "")
+                    ? { message: "確認コードを送り直せませんでした。", note: "確認がもう済んでいることがあります。ログインしてみてください。\n入れないときは「戻る」を押して、登録し直してください。", login: true }
+                    : resendFailed(result.code, "コードを送り直す"));
                 track("signup_error", { step: "confirm", reason: signupErrorReason("confirm", result.code) });
             }
         } finally {
@@ -289,7 +364,38 @@ function SignupForm() {
     // 欄の順は iOS と同じ メールアドレス → パスワード →（Web だけの確認の欄）→ 表示名
     /** 「行きたい」から来た回の詰めた形（登録とコードの入力の間。完了の画面は今までどおり） */
     const compact = Boolean(wishSpot) && step !== "done";
-    const invalid = (s: Step) => (error && step === s ? { "aria-invalid": true as const, "aria-describedby": "signup-form-error" } : {});
+    /** 欄に共通の形と、誤りの結び付け。入れ直したら、赤い枠と文を消す */
+    const bind = (name: FieldName, id: string, set: (v: string) => void, describedBy?: string) => {
+        const wrong = errors[name];
+        const pair = failure?.pair && name !== "code";
+        return {
+            id, "data-field": name, required: true, disabled: submitting,
+            onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                set(e.target.value);
+                if (wrong) setErrors((prev) => ({ ...prev, [name]: undefined }));
+                if (name === "email") setTaken(false);
+                if (pair) setFailure(null);
+            },
+            "aria-invalid": wrong || pair ? true as const : undefined,
+            "aria-describedby": [wrong && `${id}-error`, pair && "signup-form-error", describedBy].filter(Boolean).join(" ") || undefined,
+        };
+    };
+    const errorOf = (name: FieldName, id: string, note?: string) => errors[name] && <SendError id={`${id}-error`} message={errors[name]} note={note} className="mt-2" />;
+    const failureNote = failure && <SendError id="signup-form-error" message={failure.message} note={failure.note} />;
+    const loginBack = nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login";
+    /** 文のすぐ下から、ログインへ進む */
+    const toLogin = (
+        <Link href={loginBack} prefetch={false} style={{ touchAction: "manipulation" }}
+            className="ml-6 inline-flex items-center gap-1 min-h-[44px] rounded text-sm font-semibold text-accent no-underline hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+            ログインする<ChevronRightIcon aria-hidden="true" className="shrink-0" style={{ width: 16, height: 16 }} />
+        </Link>
+    );
+    const fedNote = fedError ? (
+        fedError === FEDERATED_FAIL_MESSAGE
+            ? <SendError id="signup-fed-error" message="登録できませんでした。" note="もう一度押すか、メールアドレスで登録してください。" />
+            : <SendError id="signup-fed-error" message={sentence(fedError)} />
+    ) : undefined;
+    const primaryClass = wishSpot ? AUTH_ACCENT_PRIMARY_CLASS : AUTH_PRIMARY_CLASS;
     const spinner = <span aria-hidden="true" className="w-4 h-4 border-2 border-ink/30 border-t-ink rounded-full animate-spin" />;
     const field = (id: string, label: string, input: React.ReactNode, after?: React.ReactNode) => (
         <div>
@@ -351,31 +457,25 @@ function SignupForm() {
 
                 {/* Apple・Google（札 journey.photo-ios#730）。欄の上に置く。「行きたい」から来た回は、主ボタン（登録して保存）を
                     最初の画面に出すため欄の下に置く（#432）。サーバーが Web の宛先を返したものだけ */}
-                {step === "register" && !wishSpot && <FederatedSignIn mode="signup" from={from} onError={setError} />}
+                {step === "register" && !wishSpot && <FederatedSignIn mode="signup" from={from} onError={setFedError} onBusyChange={onFedBusy} below={fedNote} />}
 
                 {/* ステップ1: 登録 */}
                 {step === "register" && (
-                    <form onSubmit={handleRegister} className={AUTH_STACK_CLASS}>
+                    <form ref={formRef} onSubmit={handleRegister} onChange={noteStart} noValidate className={AUTH_STACK_CLASS}>
                         {field("signup-email", "メールアドレス", (
-                            <input id="signup-email" {...invalid("register")} type="email" value={email}
-                                onChange={(e) => { noteStart(); setEmail(e.target.value); }} required autoComplete="email"
-                                placeholder="you@example.com" disabled={submitting} className={AUTH_INPUT_CLASS} />
-                        ))}
+                            <input {...bind("email", "signup-email", setEmail)} type="email" value={email}
+                                autoComplete="email" placeholder="you@example.com" className={AUTH_INPUT_CLASS} />
+                        ), errors.email && <>{errorOf("email", "signup-email", taken ? REGISTERED.note : undefined)}{taken && toLogin}</>)}
                         {field("signup-password", "パスワード", (
                             <div className="relative">
                             <input
-                                id="signup-password"
-                                type={showPassword ? "text" : "password"}
-                                value={password}
-                                onChange={(e) => { noteStart(); setPassword(e.target.value); }}
-                                required
-                                autoComplete="new-password"
-                                disabled={submitting}
                                 // **条件の文は、欄に結ばないと読み上げに届かない。**
                                 // ラベルは「パスワード」としか言わないので、満たすべき
                                 // 条件を一度も言われないまま弾かれる（新規登録の唯一の進み方）
-                                aria-describedby={error && step === "register" ? "signup-password-rule signup-form-error" : "signup-password-rule"}
-                                aria-invalid={error && step === "register" ? true : undefined}
+                                {...bind("password", "signup-password", setPassword, "signup-password-rule")}
+                                type={showPassword ? "text" : "password"}
+                                value={password}
+                                autoComplete="new-password"
                                 className={`${AUTH_INPUT_CLASS} pr-16`}
                             />
                             <button type="button" onClick={() => setShowPassword((v) => !v)}
@@ -386,59 +486,67 @@ function SignupForm() {
                             </button>
                             </div>
                         ), (
-                            <p id="signup-password-rule" className={`mt-1.5 ${AUTH_CAPTION_CLASS}`}>8文字以上で、英大文字、小文字、数字、記号（!@#$など）をそれぞれ1文字以上含めてください</p>
+                            <>
+                                {errorOf("password", "signup-password")}
+                                <p id="signup-password-rule" className={`mt-1.5 ${AUTH_CAPTION_CLASS}`}>8文字以上で、英大文字、小文字、数字、記号（!@#$など）をそれぞれ1文字以上含めてください</p>
+                            </>
                         ))}
-                        <button type="submit" disabled={submitting || !email || !password}
-                            className={wishSpot ? AUTH_ACCENT_PRIMARY_CLASS : AUTH_PRIMARY_CLASS} style={{ touchAction: "manipulation" }}>
+                        {failureNote}
+                        <button type="submit" data-field="submit" disabled={submitting || !email || !password}
+                            className={primaryClass} style={{ touchAction: "manipulation" }}>
                             {submitting && spinner}
                             {submitting ? "送っています…" : wishSpot ? "登録して保存" : "登録する"}
                         </button>
-                        <Link href={nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"} prefetch={false}
+                        <Link href={loginBack} prefetch={false}
                             className={AUTH_OUTLINE_CLASS} style={{ touchAction: "manipulation" }}>
                             {wishSpot ? "アカウントがある人はログイン" : "ログインに戻る"}
                         </Link>
                     </form>
                 )}
-                {step === "register" && wishSpot && <FederatedSignIn mode="signup" from={from} placement="bottom" onError={setError} />}
+                {step === "register" && wishSpot && <FederatedSignIn mode="signup" from={from} placement="bottom" onError={setFedError} onBusyChange={onFedBusy} below={fedNote} />}
 
                 {/* ステップ2: 確認コード（iOS `confirmSignUpSection`） */}
                 {step === "verify" && (
-                    <form onSubmit={handleVerify} className={AUTH_STACK_CLASS}>
+                    <form ref={formRef} onSubmit={handleVerify} noValidate className={AUTH_STACK_CLASS}>
                         <p className="m-0 text-[15px] leading-[22px] text-white/70">{email} に確認コードを送信しました</p>
                         {field("signup-code", "確認コード", (
                             <input
                                 autoComplete="one-time-code"
-                                id="signup-code"
-                                {...invalid("verify")}
+                                {...bind("code", "signup-code", setCode)}
                                 type="text"
                                 value={code}
-                                onChange={(e) => setCode(e.target.value)}
-                                required
                                 inputMode="numeric"
-                                disabled={submitting}
                                 className={`${AUTH_INPUT_CLASS} tracking-[0.3em]`}
-                                maxLength={6}
                             />
-                        ))}
-                        <button type="submit" disabled={submitting || code.trim().length < 6}
-                            className={wishSpot ? AUTH_ACCENT_PRIMARY_CLASS : AUTH_PRIMARY_CLASS} style={{ touchAction: "manipulation" }}>
+                        ), errorOf("code", "signup-code"))}
+                        {failureNote}
+                        {/* もう一度送っても同じなので、ログインを主にし、完了は線にする */}
+                        {failure?.login && <Link href={loginBack} prefetch={false} className={primaryClass} style={{ touchAction: "manipulation" }}>ログインする</Link>}
+                        <button type="submit" data-field="submit" disabled={submitting || code.trim().length < 6}
+                            className={failure?.login ? AUTH_OUTLINE_CLASS : primaryClass} style={{ touchAction: "manipulation" }}>
                             {submitting && spinner}
                             {submitting ? "確認しています…" : wishSpot ? "確認して保存" : "登録を完了する"}
                         </button>
                         {/* **届かないときの出口**と戻り道（iOS: 13・白72% の文字ボタン） */}
                         <div className="flex items-center justify-between">
                             <button type="button"
-                                onClick={() => { setStep("register"); setError(""); setCode(""); setResendCooldown(0); }}
+                                onClick={() => { setStep("register"); clearErrors(); setCode(""); setResendCooldown(0); }}
                                 className={AUTH_TEXT_BUTTON_CLASS} style={{ touchAction: "manipulation" }}>
                                 戻る
                             </button>
-                            <button type="button" onClick={handleResend} disabled={resendCooldown > 0 || resending}
+                            <button type="button" data-field="resend" onClick={handleResend} disabled={resendCooldown > 0 || resending}
                                 className={AUTH_TEXT_BUTTON_CLASS} style={{ touchAction: "manipulation" }}>
                                 {resendCooldown > 0
                                     ? `再送（${resendCooldown}秒後）`
                                     : resending ? "送っています…" : "コードを送り直す"}
                             </button>
                         </div>
+                        {resendFailure && (
+                            <div>
+                                <SendError id="signup-resend-error" message={resendFailure.message} note={resendFailure.note} />
+                                {resendFailure.login && toLogin}
+                            </div>
+                        )}
                     </form>
                 )}
 
@@ -452,13 +560,6 @@ function SignupForm() {
                             ログインする
                         </Link>
                     </div>
-                )}
-
-                {/* エラー（iOS: 欄の下に danger の1文）。欄からは aria-describedby で結ぶ */}
-                {error && (
-                    <p role="alert" id="signup-form-error" aria-live="assertive" className="m-0 text-[15px] leading-[22px] text-danger">
-                        {error}
-                    </p>
                 )}
             </div>
         </main>

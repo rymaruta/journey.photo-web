@@ -108,7 +108,7 @@ describe("SignupPage - 登録ステップ", () => {
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Pass1");
         await user.click(screen.getByRole("button", { name: /^登録する$/ }));
-        expect(await screen.findByText("パスワードは8文字以上で入力してください")).toBeInTheDocument();
+        expect(await screen.findByText("パスワードが短すぎます。")).toBeInTheDocument();
         expect(mockSignUp).not.toHaveBeenCalled();
     });
 
@@ -141,7 +141,9 @@ describe("SignupPage - 登録ステップ", () => {
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
         await user.click(screen.getByRole("button", { name: /^登録する$/ }));
 
-        expect(await screen.findByText("予期せぬエラー")).toBeInTheDocument();
+        // 部品から来た文（英語のこともある）は出さず、決まった文と、次にする事を言う
+        expect(await screen.findByText("登録できませんでした。")).toBeInTheDocument();
+        expect(screen.queryByText("予期せぬエラー")).toBeNull();
         expect(screen.getByRole("heading", { name: "アカウント作成" })).toBeInTheDocument();
     });
 
@@ -216,7 +218,7 @@ describe("SignupPage - 登録ステップ", () => {
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
         await user.click(screen.getByRole("button", { name: /^登録する$/ }));
 
-        expect(await screen.findByText(/すでに登録されています/)).toBeInTheDocument();
+        expect(await screen.findByText("このメールアドレスは登録済みです。")).toBeInTheDocument();
         expect(mockResend).not.toHaveBeenCalled();
         expect(screen.getByRole("heading", { name: "アカウント作成" })).toBeInTheDocument();
     });
@@ -305,12 +307,13 @@ describe("SignupPage - 確認ステップ", () => {
 
         mockConfirmSignUp.mockResolvedValue({
             success: false,
-            error: "確認コードが正しくありません",
+            error: "確認コードが違います。",
+            code: "CodeMismatchException",
         });
         await user.type(screen.getByLabelText("確認コード"), "999999");
         await user.click(screen.getByRole("button", { name: /登録を完了する/ }));
 
-        expect(await screen.findByText("確認コードが正しくありません")).toBeInTheDocument();
+        expect(await screen.findByText("確認コードが違います。")).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument();
     });
 
@@ -543,7 +546,7 @@ describe("SignupPage - 登録の漏斗", () => {
 
     it("確認コードが違う → signup_error confirm/code_mismatch", async () => {
         mockSignUp.mockResolvedValue({ success: true, username: "uuid-1234" });
-        mockConfirmSignUp.mockResolvedValue({ success: false, error: "確認コードが正しくありません", code: "CodeMismatchException" });
+        mockConfirmSignUp.mockResolvedValue({ success: false, error: "確認コードが違います。", code: "CodeMismatchException" });
         const user = userEvent.setup();
         render(<SignupPage />);
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
@@ -561,6 +564,198 @@ describe("SignupPage - 登録の漏斗", () => {
         sessionStorage.setItem("jp_landing_type", "learn");
         render(<SignupPage />);
         expect(sent("view_signup")[0]).toEqual(expect.objectContaining({ landing_type: "learn" }));
+    });
+});
+
+// ──────────────────────────────────────────────────────────────
+// 失敗したとき（板 Auth_signup_sp_error、Auth_signup_sp_code・2026-12-27）
+// ふだんの画面は変えない。失敗の文は、直す欄のすぐ下か、押したボタンのすぐ上に出す
+// ──────────────────────────────────────────────────────────────
+describe("SignupPage - 失敗の文と置き場所", () => {
+    const press = async (email = "u@example.com", pw = "Password1!") => {
+        const user = userEvent.setup();
+        render(<SignupPage />);
+        await user.type(screen.getByLabelText("メールアドレス"), email);
+        await user.type(screen.getByLabelText("パスワード"), pw);
+        await user.click(screen.getByRole("button", { name: /^登録する$/ }));
+        return user;
+    };
+    /** 控えから確認コードの段を開く（送り直しの待ち時間なし） */
+    const openCode = (query = "") => {
+        localStorageMock.setItem("jp_verify_u@example.com", JSON.stringify({ username: "uuid-1", t: Date.now() }));
+        window.history.replaceState({}, "", `/signup?email=u%40example.com${query}`);
+        render(<SignupPage />);
+        return userEvent.setup();
+    };
+    const confirm = async (user: ReturnType<typeof userEvent.setup>, code = "482951") => {
+        await user.type(screen.getByLabelText("確認コード"), code);
+        await user.click(screen.getByRole("button", { name: "登録を完了する" }));
+    };
+    const comesBefore = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const describedBy = (el: Element) => (el.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? `${id} が無い`).join(" ");
+
+    it("メールアドレスの形と、パスワードの文字の種類を、送る前にそれぞれの欄の下で言い、最初の欄へ移る", async () => {
+        await press("minato.example.com", "journeyphoto");
+        const [mail, pw] = [screen.getByLabelText("メールアドレス"), screen.getByLabelText("パスワード")];
+        expect(describedBy(mail)).toBe("メールアドレスの形が正しくありません。");
+        expect(describedBy(pw)).toContain("英大文字、数字、記号が足りません。");
+        expect(describedBy(pw), "決まりの文が消えた").toContain("8文字以上で");
+        expect(mail).toHaveAttribute("aria-invalid", "true");
+        expect(comesBefore(screen.getByText("メールアドレスの形が正しくありません。"), pw), "メールの誤りがパスワードの欄より下にある").toBe(true);
+        expect(mail).toHaveFocus();
+        expect(mockSignUp).not.toHaveBeenCalled();
+    });
+
+    it("入れ直したら、その欄の赤い枠と文だけ消す", async () => {
+        const user = await press("minato.example.com", "short");
+        await user.type(screen.getByLabelText("メールアドレス"), "x");
+        expect(screen.queryByText("メールアドレスの形が正しくありません。")).toBeNull();
+        expect(screen.getByLabelText("メールアドレス")).not.toHaveAttribute("aria-invalid");
+        expect(screen.getByText("パスワードが短すぎます。")).toBeInTheDocument();
+    });
+
+    it("登録済みなら、メールの欄の下で言い、すぐ下から戻り先つきでログインへ行ける", async () => {
+        mockSearchParams = new URLSearchParams("next=%2Fj%3Ft%3Dabc");
+        mockSignUp.mockResolvedValue({ success: false, aliasExists: true, code: "UsernameExistsException" });
+        await press();
+        const link = await screen.findByRole("link", { name: "ログインする" });
+        expect(link).toHaveAttribute("href", `/login?next=${encodeURIComponent("/j?t=abc")}`);
+        expect(describedBy(screen.getByLabelText("メールアドレス"))).toContain("ログインの画面で決め直せます。");
+        expect(comesBefore(link, screen.getByLabelText("パスワード"))).toBe(true);
+        // 送っている間は欄が `disabled` なので、終わってから移る
+        await waitFor(() => expect(screen.getByLabelText("メールアドレス")).toHaveFocus());
+    });
+
+    // 確認の途中の人に「登録済み」と言うと、ログインへ行って「確認が済んでいない」で戻される
+    it.each([
+        ["通信", "NetworkError", "確認コードを送り直せませんでした。"],
+        ["回数の上限", "LimitExceededException", "送り直しの回数の上限に達しました。"],
+    ])("確認の途中の人への送り直しが%sで失敗したら、登録済みとは言わない", async (_l, code, message) => {
+        localStorageMock.setItem("jp_verify_u@example.com", JSON.stringify({ username: "uuid-1", t: Date.now() }));
+        mockSignUp.mockResolvedValue({ success: false, aliasExists: true });
+        mockResend.mockResolvedValue({ success: false, error: "x", code });
+        await press();
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(screen.getByText(/もう一度「登録する」を押してください。/)).toBeInTheDocument();
+        expect(screen.queryByText("このメールアドレスは登録済みです。")).toBeNull();
+    });
+
+    it("通信の失敗は、入れた内容が残っていることと、もう一度押すボタンを、そのボタンのすぐ上で言う", async () => {
+        mockSignUp.mockResolvedValue({ success: false, error: "x", code: "NetworkError" });
+        await press();
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).toBe("登録できませんでした。入れた内容は残っています。通信を確かめて、もう一度「登録する」を押してください。");
+        expect(alert.nextElementSibling).toBe(screen.getByRole("button", { name: "登録する" }));
+        expect(screen.getByLabelText("メールアドレス")).toHaveValue("u@example.com");
+        expect(screen.getByLabelText("パスワード")).toHaveValue("Password1!");
+        expect(screen.getByLabelText("メールアドレス"), "通信の失敗で欄を赤くしている").not.toHaveAttribute("aria-invalid");
+    });
+
+    it("圏外と分かるときだけ、電波のことを言う", async () => {
+        const onLine = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+        mockSignUp.mockResolvedValue({ success: false, error: "x", code: "NetworkError" });
+        await press();
+        expect(await screen.findByText("電波が届いていません。")).toBeInTheDocument();
+        onLine.mockRestore();
+    });
+
+    it("コードの違いと期限切れを、欄の下で言い分ける。入れた数字は残す", async () => {
+        const user = openCode();
+        mockConfirmSignUp.mockResolvedValueOnce({ success: false, error: "確認コードが違います。", code: "CodeMismatchException" });
+        await confirm(user);
+        const field = screen.getByLabelText("確認コード");
+        await waitFor(() => expect(describedBy(field)).toBe("確認コードが違います。"));
+        expect(field).toHaveValue("482951");
+        mockConfirmSignUp.mockResolvedValueOnce({ success: false, error: "確認コードの期限が切れています。", code: "ExpiredCodeException" });
+        await user.click(screen.getByRole("button", { name: "登録を完了する" }));
+        await waitFor(() => expect(describedBy(field)).toBe("確認コードの期限が切れています。\n「コードを送り直す」を押してください。"));
+        await waitFor(() => expect(field).toHaveFocus());
+    });
+
+    it("送り直しを待っている間の期限切れは、まだ無いボタンの名前を言わない", async () => {
+        mockSignUp.mockResolvedValue({ success: true, username: "uuid-1" });
+        const user = await press();
+        await screen.findByLabelText("確認コード");
+        mockConfirmSignUp.mockResolvedValue({ success: false, error: "確認コードの期限が切れています。", code: "ExpiredCodeException" });
+        await confirm(user);
+        await waitFor(() => expect(describedBy(screen.getByLabelText("確認コード"))).toBe("確認コードの期限が切れています。\nいちばん新しいメールの数字を入れてください。"));
+    });
+
+    it("数字でない6文字は送らずに言い、全角の数字は半角にして送る", async () => {
+        const user = openCode();
+        await confirm(user, "12345a");
+        expect(screen.getByText("6桁の数字を入れてください。")).toBeInTheDocument();
+        expect(mockConfirmSignUp).not.toHaveBeenCalled();
+        await user.clear(screen.getByLabelText("確認コード"));
+        mockConfirmSignUp.mockResolvedValue({ success: true });
+        await confirm(user, "４８２９５１");
+        await waitFor(() => expect(mockConfirmSignUp).toHaveBeenCalledWith("uuid-1", "482951", expect.anything()));
+    });
+
+    // 欄に `maxLength` があると、貼った時点で「482 95」に切られ、正しいコードが通らない
+    it.each(["482 951", " 482951", "４８２　９５１"])("空白の入ったコード（%s）を貼っても、6桁がそろって届く", async (pasted) => {
+        const user = openCode();
+        mockConfirmSignUp.mockResolvedValue({ success: true });
+        await user.click(screen.getByLabelText("確認コード"));
+        await user.paste(pasted);
+        await user.click(screen.getByRole("button", { name: "登録を完了する" }));
+        await waitFor(() => expect(mockConfirmSignUp).toHaveBeenCalledWith("uuid-1", "482951", expect.anything()));
+    });
+
+    it("確認のときに登録済みと分かったら、「ログインする」を主にして、完了のボタンは線にする", async () => {
+        const user = openCode();
+        const before = screen.getByRole("button", { name: "登録を完了する" }).className;
+        mockConfirmSignUp.mockResolvedValue({ success: false, error: "x", code: "AliasExistsException" });
+        await confirm(user);
+        const link = await screen.findByRole("link", { name: "ログインする" });
+        const button = screen.getByRole("button", { name: "登録を完了する" });
+        expect(link.nextElementSibling).toBe(button);
+        expect(before).toMatch(/\bbg-white\b/);
+        expect(button.className).not.toMatch(/(^| )bg-white( |$)/);
+    });
+
+    it("送り直しの失敗は、「コードを送り直す」のすぐ下に出す", async () => {
+        const user = openCode();
+        mockResend.mockResolvedValue({ success: false, error: "x", code: "LimitExceededException" });
+        const button = screen.getByRole("button", { name: "コードを送り直す" });
+        await user.click(button);
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).toBe("送り直しの回数の上限に達しました。時間をおいてから、もう一度「コードを送り直す」を押してください。");
+        expect(comesBefore(button, alert)).toBe(true);
+    });
+
+    it("もう確認が済んでいる控えでは、押し直しを勧めずにログインへ案内する", async () => {
+        const user = openCode();
+        mockResend.mockResolvedValue({ success: false, error: "x", code: "InvalidParameterException" });
+        await user.click(screen.getByRole("button", { name: "コードを送り直す" }));
+        expect((await screen.findByRole("alert")).textContent).toContain("確認がもう済んでいることがあります。");
+        expect(screen.getByRole("link", { name: "ログインする" })).toHaveAttribute("href", "/login");
+    });
+
+    // 送っている間ボタンは `disabled` になり、選択が外れる。戻さないと、キーボードの人は頁の先頭からたどり直しになる
+    it("欄のせいではない失敗のあとは、もう一度押すボタンへ選択を戻す", async () => {
+        // jsdom は `disabled` にしても選択を外さないので、ブラウザと同じ形にする
+        const blurred = (code: string) => async () => { (document.activeElement as HTMLElement | null)?.blur(); return { success: false, error: "x", code }; };
+        const user = openCode();
+        mockConfirmSignUp.mockImplementation(blurred("NetworkError"));
+        await confirm(user);
+        await waitFor(() => expect(screen.getByRole("button", { name: "登録を完了する" })).toHaveFocus());
+        mockResend.mockImplementation(blurred("LimitExceededException"));
+        await user.click(screen.getByRole("button", { name: "コードを送り直す" }));
+        await waitFor(() => expect(screen.getByRole("button", { name: "コードを送り直す" })).toHaveFocus());
+    });
+
+    it("「戻る」と、送り直しの成功で、前の失敗を消す", async () => {
+        const user = openCode();
+        mockConfirmSignUp.mockResolvedValue({ success: false, error: "確認コードが違います。", code: "CodeMismatchException" });
+        await confirm(user);
+        await screen.findByRole("alert");
+        mockResend.mockResolvedValue({ success: true });
+        await user.click(screen.getByRole("button", { name: "コードを送り直す" }));
+        await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+        await confirm(user, "1");
+        await user.click(screen.getByRole("button", { name: "戻る" }));
+        expect(screen.queryByRole("alert")).toBeNull();
     });
 });
 
