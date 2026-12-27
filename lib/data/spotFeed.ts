@@ -55,6 +55,10 @@ export type SpotFeedImage = {
      */
     thumbUrl?: string;
     /**
+     * 写真の縦横比（幅 ÷ 高さ・小数3桁まで・2026-12-27）。`spotImageRatio` の注記。古い `spots.json` には載せない
+     */
+    ar?: number;
+    /**
      * 写真の題（Commons のファイル名から・2026-10-11）。CC BY / BY-SA の 1.0〜3.0 は題の表示が条件。
      * アプリは出典の行の頭に出すこと（いまの iOS は読まない）。古い `spots.json` には載せない
      */
@@ -94,6 +98,19 @@ export type SpotFeedItem = {
     /** 時間帯の案内（台帳の文のまま）。**公開済みの行だけ**。本文（`spotBody.ts`）と同じ名前・同じ形 */
     timeOfDayGuide?: { time: string; text: string }[];
 };
+
+/**
+ * 写真の縦横比（幅 ÷ 高さ）。アプリが、写真の届く前に枠の高さを決めるために読む（2026-12-27・写真を切らずに見せる）。
+ * 元はサイトに置いた縮小版の寸法（`local`）。**置いていない写真（`url` が Commons を指す行）と、寸法の読めない行は
+ * undefined**（鍵ごと出さない。アプリは 3 対 2 の枠に全体を収める）。
+ * 小数3桁に丸める: 幅 390 の画面で、枠の高さのずれは 0.3pt 以下
+ */
+export function spotImageRatio(image: Pick<SpotImage, "local"> | undefined): number | undefined {
+    const { width, height } = image?.local ?? {};
+    if (!width || !height || !(width > 0) || !(height > 0)) return undefined;
+    const ratio = Math.round((width / height) * 1000) / 1000;
+    return Number.isFinite(ratio) && ratio > 0 ? ratio : undefined;
+}
 
 /** `undefined` の鍵を落とす（JSON に `"x": null` を出さない・鍵の集合を固定する） */
 function compact<T extends object>(obj: T): T {
@@ -136,6 +153,7 @@ export function toSpotFeedItem(
                 // スポットの画面の大きい写真に使うと重い
                 url: image.local ? `${siteConfig.url}${image.local.src}` : image.thumbUrl,
                 thumbUrl: thumbSrc && thumbExists(thumbSrc) ? `${siteConfig.url}${thumbSrc}` : undefined,
+                ar: spotImageRatio(image),
                 title: titleFromFile(image.file) || undefined,
                 author: spotImageCredit(image),
                 license: image.license,
@@ -179,25 +197,27 @@ export function legacySpotRows(items: readonly SpotFeedItem[]): SpotFeedItem[] {
 }
 
 /**
- * 写真の小さい版（`image.thumbUrl`）を落とす。**古い `spots.json` には載せない**（2026-10-08 判断）:
+ * 写真の小さい版（`image.thumbUrl`）と、題、縦横比を落とす。**古い `spots.json` には載せない**（2026-10-08 判断）:
  * この1本を読むのは `thumbUrl` を知らない古いアプリだけで、載せても約 59.5KB 重くなるだけ。
  * `thumbUrl` を知るアプリは区分（`spot-feed/`）を読む
  */
-function withoutThumb(item: SpotFeedItem): SpotFeedItem {
-    if (!item.image?.thumbUrl && !item.image?.title) return item;
-    const image: SpotFeedImage = { ...item.image! };
+function withoutNewImageKeys(item: SpotFeedItem): SpotFeedItem {
+    if (!item.image) return item;
+    const image: SpotFeedImage = { ...item.image };
     delete image.thumbUrl;
     // 題（2026-10-11）も載せない: 古いアプリは読まず、載せると約 3 万字重くなって上限（1,000KB）に迫る
     delete image.title;
+    // 縦横比（2026-12-27）も同じ: 知るアプリは区分を読む
+    delete image.ar;
     return { ...item, image };
 }
 
 /**
  * 古いアプリの `spots.json` に載せる行。**固定した一覧に在り、いまも配っている行だけ**。
- * 新しく公開した行は載らない。下書きに戻した行は落ちる。`thumbUrl` は載せない
+ * 新しく公開した行は載らない。下書きに戻した行は落ちる。`thumbUrl`・`title`・`ar` は載せない
  */
 export function legacySpotFeed(items: readonly SpotFeedItem[]): SpotFeedItem[] {
-    return legacySpotRows(items).map(withoutThumb);
+    return legacySpotRows(items).map(withoutNewImageKeys);
 }
 
 /** 実際に配る索引（古いアプリ向け・固定した行だけ） */
