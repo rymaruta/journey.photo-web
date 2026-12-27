@@ -42,6 +42,7 @@ function fakeMapkit(): MapkitGlobal {
         language: "",
         addEventListener: (t: string, fn: (e: any) => void) => { (mkEvents[t] ||= []).push(fn); },
         removeEventListener: () => {},
+        Padding: class { constructor(public top: number, public right: number, public bottom: number, public left: number) {} },
         Map: FakeMap, Coordinate, CoordinateSpan, CoordinateRegion, Annotation,
         FeatureVisibility: { Hidden: "hidden", Visible: "visible", Adaptive: "adaptive" },
         PointOfInterestFilter: { excludingAllCategories: "no-poi" },
@@ -108,7 +109,7 @@ describe("Apple の地図を作る", () => {
         expect(maps[0].annotations).toEqual([first]);
     });
 
-    // 本番の画面写真（2026-12-02）: 開いたときから「このエリアを検索」が出ていた。Apple の地図は作った直後にも
+    // 本番の画面写真（2026-12-02）: 開いたときから「この範囲で探す」（当時は「このエリアを検索」）が出ていた。Apple の地図は作った直後にも
     // region-change-start を出すので、指・ホイール・キーの入力があったときだけ人の操作とみなす
     it("人が動かしたときだけ「動かし始めた」を知らせる（作った直後・こちらが動かした回は知らせない）", () => {
         const o = opts();
@@ -159,6 +160,37 @@ describe("Apple の地図を作る", () => {
         expect(onLegal.el.style.visibility).toBe("");
         expect(cluster.el.style.visibility).toBe("hidden");
         expect(LEGAL_ZONE.width).toBeGreaterThanOrEqual(120);
+    });
+
+    // 下のタブと、押したピンのシートに覆われるぶん。Apple のロゴと「リーガル」は、いつも見える所に出す（利用の決まり）
+    it("下の覆いを余白として渡し、ロゴにかかる印もその上で数える。見ている中心は変えない", () => {
+        const el = container();
+        Object.defineProperty(el, "getBoundingClientRect", { value: () => ({ left: 0, top: 0, width: 400, height: 600, right: 400, bottom: 600 }) });
+        const e = createMapkitEngine(fakeMapkit(), el, opts({ bottomInset: 84 }));
+        expect(maps[0].options.padding.bottom).toBe(84);
+        expect(e.getView().zoom).toBeCloseTo(10, 6);
+        // y=500 は、覆いが 84 なら（ロゴの帯は 516 より上）隠し、覆いが無ければ出す
+        const pin = spec("pin", undefined, { lat: 40, lng: 137 });
+        e.setMarkers([pin]);
+        expect(pin.el.style.visibility).toBe("hidden");
+        const center = { ...maps[0].region.center };
+        e.setBottomInset(0);
+        expect((maps[0] as any).padding.bottom).toBe(0);
+        expect(maps[0].region.center).toEqual(center);
+        expect(pin.el.style.visibility).toBe("");
+    });
+
+    it("写真の束は、下に出る枚数の札までロゴに重ねない", () => {
+        const el = container();
+        Object.defineProperty(el, "getBoundingClientRect", { value: () => ({ left: 0, top: 0, width: 400, height: 600, right: 400, bottom: 600 }) });
+        const e = createMapkitEngine(fakeMapkit(), el, opts());
+        const lat = 30 + (LEGAL_ZONE.height + 30) / 10;   // 印の下端は帯の 8px 上
+        const bare = { ...spec("bare", undefined, { lat, lng: 137 }), anchor: "center" as const };
+        const labeled = { ...spec("labeled", undefined, { lat, lng: 137 }), anchor: "center" as const };
+        labeled.el.dataset.below = "22";
+        e.setMarkers([bare, labeled]);
+        expect(bare.el.style.visibility).toBe("");
+        expect(labeled.el.style.visibility).toBe("hidden");
     });
 
     it("余白を押したら閉じる。印の上の押しは余白に数えない", () => {

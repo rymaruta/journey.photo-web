@@ -119,7 +119,7 @@ export default function SaveSpotButton({
     const tile = variant === "tile" || trip;
     const base = trip ? TRIP_TILE : tile ? TILE : BTN;
     // 印: どの形も板の旗（`WantFlagIcon`・2026-12-02 判断・札 journey.photo-ios#799）。以前は観光スポットの札がハート、丸い札がしおりだった。
-    // 丸い札は入れたあと白い塗りなので、旗は墨（`currentColor`・真鍮は黒地の上だけ）
+    // 丸い札は、入れたあと真鍮の縁と塗りの旗（白い塗りにすると、隣の主ボタンと並んで主が2つに見える）
     // タイルの印は縮ませない（狭い列で字に押されて幅0まで潰れた・英語の 320px）
     const iconClass = trip ? TRIP_ICON : tile ? TILE_WANT_ICON : "w-5 h-5";
     const tileOff = trip ? "" : TILE_OFF;
@@ -253,17 +253,17 @@ export default function SaveSpotButton({
                 aria-busy={saved === undefined || working}
                 className={tile
                     ? `${base} min-w-0 ${saved ? tileOn : tileOff} disabled:opacity-60`
-                    : `${base} ${saved ? "bg-primary ring-primary text-ink hover:brightness-110" : "bg-white/10 ring-white/20 text-white hover:bg-white/20"} disabled:opacity-60`}
+                    : `${base} ${saved ? "bg-accent-soft ring-accent" : "ring-line-strong hover:bg-white/10"} disabled:opacity-60`}
+                // 丸い札は入れた前後で字を変えない（幅が動かない）ので、状態は読み上げの名前が言う
+                aria-label={tile || saved === undefined ? undefined : saved
+                    ? (en ? "On your Want to go list. Press to remove" : "行きたい場所に入っています。押すと外します")
+                    : (en ? "Add to Want to go" : "行きたい場所に入れる")}
                 style={{ touchAction: "manipulation", minHeight: tile ? tileMinH : 44 }}
             >
-                <WantFlagIcon filled={saved === true} className={iconClass} />
+                <WantFlagIcon filled={saved === true} className={`${iconClass} ${!tile && saved ? "text-accent" : ""}`} />
                 {tile ? (
                     <span className={tileText}>{trip ? wantLabel : saved ? (en ? "Saved" : "保存済み") : wantLabel}</span>
-                ) : saved === undefined
-                    ? (en ? "Loading…" : "読み込み中…")
-                    : saved
-                        ? (en ? "Saved" : "保存済み")
-                        : wantLabel}
+                ) : wantLabel}
             </button>
     );
 
@@ -295,13 +295,10 @@ export default function SaveSpotButton({
 const ICON_BTN = "inline-flex items-center justify-center rounded-full disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-95 transition";
 const ICON_STYLE = { width: 24, height: 24, strokeWidth: 1.8 } as const;
 
+/** 丸い札（44・線）。**縁と地は状態ごとに付ける**（ここに置くと、生成される CSS の順で入れた側が負ける） */
 const BTN =
-    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold " +
-    // **面と枠は状態ごとに付ける。** ここに `bg-white/10 ring-white/20` を置くと、
-    // Tailwind v4 は同じプロパティの utility を候補名の順で並べるので
-    // `bg-primary` より `bg-white/10` が後ろに来て**保存済みの塗りが一度も出ない**
-    // （レビューが生成 CSS で確認。白塗りの頃から同じ順で負けていた）
-    "ring-1 active:scale-95 transition";
+    "inline-flex items-center justify-center gap-2 rounded-full px-[20px] text-[15px] leading-[20px] font-semibold text-white whitespace-nowrap " +
+    "ring-1 ring-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition";
 
 /**
  * **撮影地のページの行動の札**（行きたい・地図で見る・シェア）。2026-12-02 判断（owner「Web の観光スポットの頁は推奨で」・

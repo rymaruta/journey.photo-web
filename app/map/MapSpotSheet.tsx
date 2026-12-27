@@ -1,154 +1,86 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import Link from "next/link";
-import { MapPinIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { CameraIcon } from "@heroicons/react/24/solid";
 import type { SpotPin } from "../../lib/data/spotLink";
 import { ROUTES } from "../../lib/routes";
-import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
+import { useSpotCover } from "../../lib/hooks/useSpotCover";
 import SaveSpotButton from "../components/SaveSpotButton";
-import SpotPhoto from "../components/SpotPhoto";
-
-/** 読めない写真があっても、シートの形は変えない（地の色のまま） */
-const keep = () => {};
+import SpotPhoto, { usePhotoFailed } from "../components/SpotPhoto";
+import TopicCreditLine from "../components/TopicCreditLine";
+import PlaceName from "../components/PlaceName";
+import { BTN_LINE } from "../components/buttonStyles";
+import MapSheetFrame, { SheetClose } from "./MapSheetFrame";
 
 /**
- * 地図で**公式スポットのピン**を押したときに出るシート。
+ * 地図で**観光スポットのピン**を押したときに出る中身。
  *
- * ## 写真のシートと分けた理由
+ * 写真は押したあとにその1件だけ取りに行き（`useSpotCover`）、**切り抜かずに**出す。出典は写真と必ず一緒に
+ * （CC BY・CC BY-SA の条件）。届くまでと、代表写真の無い所は、写真と出典の欄ごと出さない。
+ * 縦長の写真と、低い画面のスマホでは、写真を左、字を右に並べる（シートが地図を覆いきらない）。
  *
- * `MapPhotoSheet` は写真の中身（サムネ・撮影日・説明・同じ場所の別の写真）を
- * 出す部品で、公式スポットには**そのどれも無い**（投稿が0枚でも成立するのが
- * あちらの肝）。1つの部品に両方を詰めると、片方では必ず半分が `null` になり、
- * 「どちらの形でも正しい」ことを確かめる先が増える。
- *
- * **外枠は同じ**（`map-sheet`）——位置・PC での板への戻り方・下のバーの
- * 避け方は `app/globals.css` の1か所が持つので、2つ目の規則を作らない。
- *
- * ## 置くもの
- *
- *   - **代表写真**（権利が確認できているときだけ）と名前・地域
- *   - **撮影ガイドを見る**（`/spots/<slug>`）… 地図 → ガイドの導線
- *   - **行きたい**（`SaveSpotButton`）… 地図 → 行きたい場所の導線
- *
- * 代表写真を置くのは owner の「**写真が主役**」から。無いスポットは
- * 枠ごと出さない——**無関係な写真で埋めない**（指示書 第5章）し、
- * 空の灰色の四角を並べても情報が増えない。
- *
- * owner のコアの鎖（さがす → 撮影地ガイド → マップ → 行きたい場所 →
- * 旅行プラン → 写真SNS）で、地図から次の2つへ繋ぐのがこのシートの役目。
- *
- * **「人気」「評価」「訪問者数」は出さない**——数えていないものを出さない
- * （owner の指示 2026-09-22）。
+ * **「人気」「評価」「訪問者数」は出さない**——数えていないものを出さない（owner の指示 2026-09-22）
  */
-export default function MapSpotSheet({
-    spot, onClose, locale,
-}: {
+export default function MapSpotSheet({ spot, onClose, locale }: {
     spot: SpotPin;
     onClose: () => void;
     locale: "ja" | "en";
 }) {
     const en = locale === "en";
-    useEscapeKey(true, onClose);
-
-    // 2026-12-21 判断: 写真のシート（`MapPhotoSheet`）と同じく、開いたら閉じるボタンへフォーカスを移し、閉じたら元へ戻す。
-    // 移さないと、読み上げは開いたことを知らせず、閉じるとフォーカスが body に落ちて次の Tab が頁の先頭からになる
-    const closeRef = useRef<HTMLButtonElement | null>(null);
-    useEffect(() => {
-        const before = document.activeElement as HTMLElement | null;
-        closeRef.current?.focus({ preventScroll: true });
-        return () => {
-            if (before && before.isConnected && typeof before.focus === "function") before.focus({ preventScroll: true });
-        };
-    }, []);
+    const found = useSpotCover(spot.slug);
+    const [failed, onFail] = usePhotoFailed(found?.src);
+    const cover = failed ? null : found;
+    const tall = !!cover && cover.height > cover.width;
+    // 横に並べる形: 縦長の写真はいつも、横長は低い画面のスマホだけ（`map-sheet__low`）
+    const beside = tall ? "flex gap-3 items-start" : "map-sheet__low";
+    const photoBox = tall ? "flex-none w-[40%] max-w-[160px]" : "map-sheet__low-photo";
 
     return (
-        <div
-            role="dialog"
-            aria-modal="false"
-            aria-label={en ? "Photo spot" : "この観光スポット"}
-            className="map-sheet fixed left-0 right-0 z-[45] px-2 pointer-events-none lg:px-0"
-            style={{ bottom: "calc(12px + var(--bottom-bar-h, env(safe-area-inset-bottom, 0px)))" }}
-            data-testid="map-spot-sheet"
-        >
-            <div
-                className="pointer-events-auto mx-auto rounded-2xl bg-surface-2/95 backdrop-blur-md ring-1 ring-white/15 shadow-2xl shadow-black/50 lg:shadow-none"
-                style={{ maxWidth: "560px", padding: "12px 12px 14px" }}
-            >
-                {/* iOS の撮影スポットの札（`PhotoMapView.officialCard`・板 MapPlace・2026-10-31 束 2 M5）:
-                    写真があれば札の頭に大きく（高さ 150・角 16）→ ピンと同じ印・眉（白・札はガラス）・明朝 22 の名前・
-                    13 の地域・12 の出典 → 白の主ボタンと副ボタン（高さ 44）。
-                    以前は 72 の四角い写真の上に 8px の出典を重ね、名前は明朝 17、主ボタンは真鍮の塗りだった。
-                    **出典は写真と必ず一緒に**（CC BY・CC BY-SA の条件）。代表写真の権利の判断はサーバー側で済んでいる
-                    （`lib/data/spotLink.ts` の `toSpotLink`）ので、ここは在れば出す・無ければ枠ごと出さないだけ */}
-                {spot.cover && (
-                    <span className="block overflow-hidden rounded-2xl bg-surface mb-3" style={{ height: "150px" }}>
-                        <SpotPhoto src={spot.cover.src} alt={spot.cover.alt} sizes="(min-width: 40rem) 400px, 100vw" cell={2.4}
-                                   onFail={keep} className="w-full h-full object-cover" />
-                    </span>
-                )}
-                <div className="flex items-start gap-3">
-                    {/* 地図のピンと同じ印（真鍮の丸に墨のカメラ・白92%の縁）。飾りなので読み上げから外す */}
-                    <span aria-hidden="true" className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-accent text-ink"
-                          style={{ width: "32px", height: "32px", boxShadow: "inset 0 0 0 2px rgb(255 255 255 / 0.92)" }}>
+        <MapSheetFrame label={en ? "Photo spot" : "この観光スポット"} testId="map-spot-sheet" onClose={onClose}>
+            <div className="flex items-center justify-between h-[44px]">
+                {/* 地図のピンと同じ印。確かめていない行は、そう名乗る */}
+                <p className="m-0 flex items-center gap-2 eyebrow text-text-2">
+                    <span aria-hidden="true" className="inline-flex items-center justify-center w-[24px] h-[24px] rounded-full bg-accent text-ink">
                         <CameraIcon className="w-[14px] h-[14px]" />
                     </span>
-                    <div className="min-w-0 flex-1">
-                        {/* 眉。**札はガラス（地図が透ける）なので白**——真鍮は黒地の上だけ。
-                            「撮影スポット」と名乗るのは人が確かめたものだけ（`stage`）。下書きは「下書き・未確認」 */}
-                        <p className="m-0 eyebrow text-white/70">
-                            {spot.stage === "published"
-                                ? (en ? "Photo spot" : "観光スポット")
-                                : (en ? "Draft (unreviewed)" : "下書き（未確認）")}
-                        </p>
-                        <p className="m-0 mt-1 font-serif font-bold text-white wrap-anywhere line-clamp-2"
-                           style={{ fontSize: "22px", lineHeight: "1.3" }}>
-                            {spot.name}
-                        </p>
-                        {spot.region && (
-                            <p className="m-0 mt-1 text-white/70" style={{ fontSize: "13px", lineHeight: "18px" }}>
-                                {spot.region}
-                            </p>
-                        )}
-                        {spot.cover?.credit && (
-                            <p className="m-0 mt-1 text-white/60 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}
-                               data-testid="map-spot-credit">
-                                {spot.cover.credit}
-                            </p>
-                        )}
-                    </div>
-                    <button
-                        ref={closeRef}
-                        type="button"
-                        onClick={onClose}
-                        className="flex-shrink-0 inline-flex items-center justify-center rounded-full text-white/80 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-                        style={{ width: "44px", height: "44px", marginTop: "-6px", marginRight: "-6px", touchAction: "manipulation" }}
-                        aria-label={en ? "Close" : "閉じる"}
-                    >
-                        <span className="inline-flex items-center justify-center rounded-full bg-white/8" style={{ width: "30px", height: "30px" }}>
-                            <XMarkIcon className="w-4 h-4" aria-hidden="true" />
+                    {spot.draft ? (en ? "Draft (unreviewed)" : "下書き（未確認）") : (en ? "Photo spot" : "観光スポット")}
+                </p>
+                <SheetClose label={en ? "Close this photo spot" : "この観光スポットを閉じる"} onClose={onClose} />
+            </div>
+            <div className={cover ? beside : ""}>
+                {cover && (
+                    <div className={photoBox}>
+                        <span className="block overflow-hidden rounded-xl bg-surface-4" style={{ aspectRatio: `${cover.width} / ${cover.height}` }} data-testid="map-spot-photo">
+                            <SpotPhoto src={cover.src} alt={cover.alt} cell={cover.width / cover.height} onFail={onFail}
+                                       sizes={tall ? "160px" : "(min-width: 64rem) 326px, (min-width: 37rem) 560px, calc(100vw - 32px)"}
+                                       className="block w-full h-full object-contain" />
                         </span>
-                    </button>
-                </div>
-
-                <div className="flex flex-wrap items-start gap-2" style={{ marginTop: "12px" }}>
-                    {/* 主ボタンは白の塗りに墨（札はガラスの地＝写真のある画面と同じ扱い・iOS の `jpPillButton(.primary)`） */}
-                    <Link
-                        href={`${ROUTES.SPOTS}/${spot.slug}`}
-                        prefetch={false}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-primary text-ink font-semibold hover:brightness-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
-                        style={{ fontSize: "15px", padding: "0 18px", minHeight: "44px", touchAction: "manipulation" }}
-                        data-testid="map-spot-guide-link"
-                    >
-                        <MapPinIcon className="w-[18px] h-[18px]" aria-hidden="true" />
-                        {en ? "See photo spot" : "観光スポットを見る"}
-                    </Link>
-                    {/* 保存の鍵の形は `lib/utils/savedSpotKey.ts` が1か所で持つ
-                        （ここで組み立てない）。`kind="spot"` を渡すだけ */}
-                    <SaveSpotButton slug={spot.slug} name={spot.name} locale={locale} kind="spot" />
+                        {!tall && cover.credit && <TopicCreditLine credit={cover.credit} en={en} className="mt-2" />}
+                    </div>
+                )}
+                <div className="min-w-0 flex-1">
+                    <div className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 lg:flex-col ${cover && !tall ? "map-sheet__low-text mt-2" : ""}`}>
+                        <p className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "28px" }}><PlaceName name={spot.name} /></p>
+                        {spot.region && <p className="m-0 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{spot.region}</p>}
+                    </div>
+                    {tall && cover?.credit && <TopicCreditLine credit={cover.credit} en={en} className="mt-2" />}
                 </div>
             </div>
-        </div>
+            <div className="flex flex-wrap items-start gap-2 mt-3">
+                {/* 写真のある画面の主ボタンは白 */}
+                <Link href={`${ROUTES.SPOTS}/${spot.slug}`} prefetch={false} data-testid="map-spot-guide-link"
+                      className={`flex-1 ${SHEET_MAIN}`} style={{ touchAction: "manipulation" }}>
+                    {en ? "See photo spot" : "観光スポットを見る"}
+                </Link>
+                <SaveSpotButton slug={spot.slug} name={spot.name} locale={locale} kind="spot" place={spot.region || undefined}
+                                image={cover?.src} />
+            </div>
+        </MapSheetFrame>
     );
 }
+
+const SHEET_BTN = "inline-flex items-center justify-center whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+/** シートの主ボタン（白・44）と、横に並べる線のボタン */
+export const SHEET_MAIN = `${SHEET_BTN} min-h-[44px] px-[20px] text-[15px] font-semibold rounded-full bg-primary text-ink hover:brightness-110`;
+export const SHEET_SUB = `${SHEET_BTN} ${BTN_LINE} hover:bg-white/10`;

@@ -118,8 +118,8 @@ const EXEMPT: Array<[string, string, string]> = [
      + "解いた `SpotLink` から受け取る"],
     ["app/components/SpotLinkRow.tsx", "cover.src", "撮影地の頁の観光スポットの行。`SpotLinkCard` と同じ `SpotLink` を受け取る"],
     ["app/components/SpotThumbMark.tsx", "src",
-     "観光スポットの一覧の行の丸い印（地図の下の一覧 `MapSpotList`・近くの観光スポット `SpotRows`・2026-11-04）。"
-     + "渡されるのは台帳の代表写真（`SpotPin.cover`）か、サイトに同梱した小さい版（`spotRowThumbPath(slug)`＝`/images/spots/thumb/<slug>.jpg`）だけ。"
+     "観光スポットの一覧の行の丸い印（近くの観光スポット `SpotRows`・2026-11-04）。"
+     + "渡されるのは台帳の代表写真か、サイトに同梱した小さい版（`spotRowThumbPath(slug)`＝`/images/spots/thumb/<slug>.jpg`）だけ。"
      + "**利用者が上げた写真ではない**。出してよいかの判断はサーバー側（`lib/data/spotThumbs.ts` の `hasSpotRowThumb`）で済ませてある"],
     ["app/components/SpotRows.tsx", "src",
      "観光スポットの頁の「近く」と県の一覧の行の写真（`SquareThumb`・2026-12-26）。渡すのはサイトに同梱した小さい版"
@@ -135,9 +135,8 @@ const EXEMPT: Array<[string, string, string]> = [
     ["lib/map/mapkitLoader.ts", "MAPKIT_SCRIPT_URL",
      "画像ではなく、Apple の地図（MapKit JS）の読み込みの札（`<script>` の src・札 journey.photo-ios#798）。"
      + "Apple の決まった置き場（cdn.apple-mapkit.com）から読むもので、利用者が上げた写真ではない"],
-    ["app/components/map/mapPins.ts", "coverSrc",
-     "地図の観光スポットのピンの写真の丸（iOS の `SpotMapMarker`・2026-10-31 束 2）。`MapSpotList` の行と同じ値"
-     + "（`SpotPin.cover.src`）で、利用者が上げた写真ではない。サーバー側（`lib/data/spotLink.ts` の `spotPins`）で解いた形から受け取る"],
+    ["app/map/MapListRow.tsx", "src",
+     "地図の一覧の行の写真。渡すのは `MapSpotList`（サイトに置いた小さい版 `spotRowThumbPath`）と `MapPhotoList`（`publicImageUrl` を通した値）だけ"],
     ["app/components/CountryFlag.tsx", "img.src", "サイトに同梱した国旗（`public/flags/`）が水和の前に読めなかったときの確かめ。いま描いている場所をもう1回読むだけ"],
     ["app/components/home/PlaceTiles.tsx", "c.src",
      "ホームの「場所から探す」の札（2026-12-02 札 journey.photo-ios#796）の写真。台帳 `lib/data/homePlaceTiles.ts` に書いた"

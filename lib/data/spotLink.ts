@@ -164,19 +164,12 @@ export type SpotPin = {
     lat: number;
     lng: number;
     /**
-     * 代表写真。**権利が確認できているものだけ**（判断はサーバー側で済ませる）。
-     * `null` なら画面は写真の枠を出さない。
-     *
-     * ⚠️ **足す項目は「本当に画面が読むか」を確かめてから。** ここに入れた
-     * ぶんが `/map` のチャンクに、スポットの数だけ乗る。
+     * 運営未確認の下書き。**公開済みの行には鍵ごと無い**——この型は `/map` の HTML にスポットの数だけ乗るので、
+     * 全部の行で同じ値は書かない。代表写真と出典も載せず、押したときに1件だけ取りに行く（`useSpotCover`）
      */
-    cover: SpotLink["cover"];
-    /** 下書きか公開済みか（`SpotLink.stage` と同じ） */
-    stage: SpotLink["stage"];
+    draft?: true;
     /**
-     * 一覧の行の丸い印に出す写真の小さい版が在る（`hasSpotRowThumb`・場所は `spotRowThumbPath(slug)`・2026-11-04）。
-     * 無ければ鍵ごと無い。**`cover` は台帳の自前の代表写真（`coverImage`）だけを見る**ので、Commons の代表写真を持つ
-     * スポットでも `cover` は `null` のまま——一覧の行はこちらを見る。パスは載せない（`/map` に数千行ぶん乗る）
+     * 一覧の行に出す写真の小さい版が在る（`hasSpotRowThumb`・場所は `spotRowThumbPath(slug)`）。無ければ鍵ごと無い
      */
     thumb?: true;
 };
@@ -186,9 +179,9 @@ export function spotPins(): SpotPin[] {
     const out: SpotPin[] = [];
     for (const spot of visibleSpots(SPOTS)) {
         if (!spot.coords) continue;
-        const { slug, name, region, cover, stage } = toSpotLink(spot);
+        const { slug, name, region, stage } = toSpotLink(spot);
         out.push({
-            slug, name, region, cover, stage, lat: spot.coords.lat, lng: spot.coords.lng,
+            slug, name, region, ...(stage === "published" ? {} : { draft: true as const }), lat: spot.coords.lat, lng: spot.coords.lng,
             ...(hasSpotRowThumb(spot) ? { thumb: true as const } : {}),
         });
     }

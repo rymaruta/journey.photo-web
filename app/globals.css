@@ -588,140 +588,67 @@ body {
   border-radius: 14px;
 }
 
-/* 束（同じ升にまとまった写真）。iOS の束の形（2026-10-31 束 2 M3）: 後ろに白55%の札をもう1枚ずらして重ね、
-   前の札に先頭の1枚、右上に件数のバッジ */
-.photo-map-cluster__stack {
-  position: relative;
-  display: block;
-  width: 47px;
-  height: 47px;
-}
-.photo-map-cluster__back {
-  position: absolute;
-  left: 3px;
-  top: 3px;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.55);
-}
-.photo-map-cluster__stack > .photo-map-pin {
-  position: absolute;
-  left: 0;
-  top: 0;
-}
-
-/* 件数のバッジ（iOS の `CountBadge`: 真鍮の地・墨の字・12 の太い等幅数字・高さ 20・黒 2 の縁）。
-   地図の上でも真鍮は黒の縁で切り離す（iOS と同じ） */
-.map-count-badge {
-  position: absolute;
-  top: -8px;
-  right: -10px;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 8px;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: #C9A66B;
-  color: #07090A;
-  border: 2px solid #000;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-/* ───────── 写真のピン（iOS の板 Map の `.pin`・2026-10-31 束 2 M3） ─────────
-
-   **44 の角丸 12 の白い札に、2 の余白で写真（角 10）。** 影は付けない（iOS 2026-10-28 の判断・白い札の縁で
-   地図から浮く）。尖りは無く、下端が座標（`PhotoMap.tsx` の `anchor: "bottom"`）。 */
-
+/* 写真のピン: 44 の角丸 10 の写真に、白い縁 2。尖りは無く、下端が座標（`PhotoMap.tsx` の `anchor: "bottom"`） */
 .photo-map-pin {
   display: block;
   position: relative;
   width: 44px;
   height: 44px;
-  box-sizing: border-box;
-  padding: 2px;
-  border-radius: 12px;
-  background: #fff;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #2a2a2c;
+  box-shadow: 0 0 0 2px #fff, 0 4px 12px rgb(0 0 0 / 0.5);
 }
 
 /* 幅と高さは px で決める（Tailwind の preflight の `img { height: auto }` と、地図の部品の画像の規則に負けない2クラス）。
    負けると、読み込み前は幅0・読み込み後は元画像の幅（256px）になり、ピンが地図いっぱいに広がる */
 .photo-map-pin .photo-map-pin__img {
   display: block;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   max-width: none;
-  border-radius: 10px;
   object-fit: cover;
-  background: #2a2a2c;
 }
 
-/* 選んだピン。**大きくして真鍮の光の輪**（撮影スポットのピンと同じ作法）。
-   座標は下端（44x44 の外枠）なので、横は増えた分の半分、**縦は増えた分だけ**引き上げる
-   （下端の座標を動かさない） */
+/* 選んだピン。大きさは変えず（座標が動いて見えない）、縁を真鍮にして外に光の輪。観光スポットのピンも同じ輪 */
 .photo-map-pin.is-selected {
-  width: 64px;
-  height: 64px;
-  padding: 3px;
-  border-radius: 16px;
-  margin-left: -10px;
-  margin-top: -20px;
-  box-shadow: 0 0 0 8px rgb(201 166 107 / 0.35);
-}
-.photo-map-pin.is-selected .photo-map-pin__img {
-  width: 58px;
-  height: 58px;
-  border-radius: 13px;
+  box-shadow: 0 0 0 3px #C9A66B, 0 0 0 7px rgb(201 166 107 / 0.35);
 }
 
-/* 撮影地マップの、押したピンの中身。
+/* 束（同じ升にまとまった写真）: 先頭の1枚と、そのすぐ下に枚数の札（真鍮の地に墨の字） */
+.photo-map-cluster__stack {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.map-count-label {
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: #C9A66B;
+  color: #07090A;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
 
-   **スマホ**は画面の下に浮かぶシート（`position: fixed`・`MapPhotoSheet` の
-   インラインの style が `bottom` を持つ）。
-
-   **1024px 以上は左の列の中に置く**（普通の流れに戻す）。PC は「左に検索と
-   一覧・右に地図」（owner の指示書 §14）で、地図の右には操作のボタン・
-   左下には「このエリアを検索」が在る。**地図に重ねると、そのどちらも覆う**
-   ——Chromium で実測（1024x768）: 地図の枠が 592px しかないため、
-   枠いっぱいのシート（x 428..980）が現在地のボタン（x 940..984）と
-   「このエリアを検索」（x 424..578・y 589..625）の上に乗り、どちらも
-   押せなくなっていた。
-
-   そのため `MapPhotoSheet` は**左の列の DOM に置く**（一覧の手前）。
-   スマホでは `fixed` なので DOM の位置に関係なく画面の下に出る。
-   `bottom` はインラインの style だが、`position: static` では読まれないので
-   打ち消しは要らない。 */
-/* **低い画面ではシートを詰める。** 320x640 では 260px のシートが地図の
-   2/3 を覆い、上端へ逃がした操作のボタンまで届かなかった（Chromium で実測）。
-   主のサムネを小さくし、説明を1行にすると 205px 前後まで下がる。
-   1024px 以上は左の列の板なので対象外。 */
+/* 押したピンの中身（`MapSheetFrame`）。スマホは画面の下に固定のシート、1024px 以上は左の列の札（普通の流れ）。
+   低い画面のスマホでは、横長の写真も左に置いて、シートが地図を覆いきらないようにする */
 @media (max-height: 700px) and (max-width: 1023px) {
-  /* **`!important` が要る。** 寸法はインラインの style（px で書く決まり）で
-     持っているので、クラスでは勝てない。ここは「この画面幅・高さのときだけ
-     上書きする」1か所なので、詳細度を上げても打ち消し合いにならない */
-  .map-sheet .map-sheet__thumb {
-    width: 96px !important;
-    height: 114px !important;
-  }
-  .map-sheet .map-sheet__desc {
-    -webkit-line-clamp: 1 !important;
-  }
+  .map-sheet .map-sheet__thumb { width: 112px; }
+  .map-sheet .map-sheet__desc { -webkit-line-clamp: 1; }
+  .map-sheet .map-sheet__low { display: flex; align-items: flex-start; gap: 12px; }
+  .map-sheet .map-sheet__low-photo { flex: none; width: 46%; }
+  .map-sheet .map-sheet__low-text { margin-top: 0; }
 }
-
 @media (min-width: 1024px) {
-  .map-sheet {
-    position: static;
-    margin-top: 12px;
-  }
-  .map-sheet > * {
-    max-width: none;
-  }
+  .map-sheet { position: static; }
 }
 
 /* 予備の地図（MapLibre）の出所の帯（OpenFreeMap・© OpenMapTiles・OpenStreetMap）。**消さない・隠さない**。
@@ -732,6 +659,11 @@ body {
   background: rgb(0 0 0 / 0.72);
   color: rgb(255 255 255 / 0.7);
   font-size: 12px;
+}
+/* 下を覆う物（下のタブ、シート）があるぶん、出所の帯を上げる（`PhotoMap` の `applyInset`） */
+.photo-map-shell .maplibregl-ctrl-bottom-right,
+.photo-map-shell .maplibregl-ctrl-bottom-left {
+  bottom: var(--map-inset, 0px);
 }
 /* 帯は印より上（印の重なり順は 1〜4・`PhotoMap.tsx`） */
 .photo-map-shell .maplibregl-ctrl-bottom-right,
@@ -765,77 +697,40 @@ body {
   box-sizing: border-box;
 }
 
-/* ───────── 公式撮影地ガイドのピン（`/map`） ─────────
-
-   **写真のピンと形を分ける。** 写真入りの丸（`.photo-map-pin`）と同じ見た目に
-   すると「ここに写真がある」と読める。こちらは**運営が台帳に書いた地点**で、
-   投稿が0枚でも立つ。現在地を丸い点にしてあるのと同じ判断。
-   押せる範囲 44 の外枠（`.spot-map-pin-icon`）の真ん中に、見た目の丸（32／40）を置く（2026-10-31 束 2 の確かめ） */
-
-/* 公式スポットの束（広く見ているとき）。**写真の束（真鍮の地に白い字）と逆に組む**
-   ——白地に真鍮（`--color-accent-deep`）の枠と字。スポットのピンと同じ配色なので
-   「スポットがまとまっている」と読める。字は #796440 on #fff で 5.66:1。外枠は `.spot-map-cluster`（36 の丸） */
+/* ───────── 観光スポットのピンと束 ─────────
+   **写真のピン（白い縁の四角）と形を分ける**: 写真が0枚でも立つ地点なので「ここに写真がある」と読ませない。
+   束は白地に真鍮の縁と墨の数字（44）。1か所は真鍮の丸 32 に墨のカメラ。押せる範囲は 44（外枠） */
 .spot-map-cluster__badge {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  background: #ffffff;
-  color: #796440;
-  font-weight: 700;
+  background: #f0f0f0;
+  color: #07090A;
+  font-weight: 600;
   font-size: 13px;
-  box-shadow: 0 0 0 2.5px #796440, 0 2px 8px rgba(0, 0, 0, 0.4);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #C9A66B, 0 4px 12px rgb(0 0 0 / 0.5);
 }
-
-/* ───────── 撮影スポットのピン（iOS の `SpotMapMarker`・2026-10-31 束 2 M3） ─────────
-   写真の無いスポット: **真鍮の丸 32 に墨のカメラの印・白92%の縁 2**。
-   代表写真があれば: **写真の丸 40・真鍮の縁 3**（読めなければ真鍮の地）。
-   写真のピン（白い角丸の札）と形で見分ける。尖りは無く、下端が座標。
-   以前は白地に真鍮の枠の丸に、真鍮の点と尖りだった */
 .spot-map-pin {
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  box-sizing: border-box;
   width: 32px;
   height: 32px;
   border-radius: 9999px;
   background: #C9A66B;
   color: #07090A;
-  border: 2px solid rgb(255 255 255 / 0.92);
-  transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.92), 0 4px 12px rgb(0 0 0 / 0.5);
 }
 .spot-map-pin__icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
-.spot-map-pin.has-photo {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #C9A66B;
-  overflow: hidden;
-}
-.spot-map-pin .spot-map-pin__img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  object-fit: cover;
-  border-radius: 9999px;
-}
-
-/* 選んだピン（iOS: 1.27 倍・真鍮 16% の光の輪 10・ばね 0.3 秒）。下端を座標に残すため下を軸に大きくする。
-   動きを減らす設定なら動かさない */
 .spot-map-pin.is-selected {
-  transform: scale(1.27);
-  transform-origin: 50% 100%;
-  box-shadow: 0 0 0 10px rgb(201 166 107 / 0.16);
-}
-@media (prefers-reduced-motion: reduce) {
-  .spot-map-pin { transition: none; }
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgb(201 166 107 / 0.35);
 }
 
 /* **ホームの日本地図**（`HomeJapanMap.tsx`・2026-11-09・案C「地方 → 県・長押し/横寄りでなぞる・離して選択」。仕様の正本は提案書 v4）。

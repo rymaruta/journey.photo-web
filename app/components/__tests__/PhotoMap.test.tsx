@@ -36,6 +36,7 @@ vi.mock("@/lib/map/createMapEngine", () => {
             setMarkers: (list) => { e.markers = [...list]; },
             setLocale: (l) => { e.calls.push(`setLocale ${l}`); },
             resize: () => {},
+            setBottomInset: () => {},
             destroy: () => { e.calls.push("destroy"); },
         };
         state.engines.push(e);
@@ -62,7 +63,7 @@ const photo = (id: string, extra: Partial<Photo> = {}): MapPhoto => ({
     location: "山中湖", coords: { lat: 35.42, lng: 138.88 }, published: true,
     createdAt: "2026-01-01T00:00:00.000Z", ...extra,
 } as MapPhoto);
-const SPOT = { slug: "takaya-jinja", name: "高屋神社", region: "香川県 観音寺市", lat: 34.1, lng: 133.6, cover: null, stage: "published" as const };
+const SPOT = { slug: "takaya-jinja", name: "高屋神社", region: "香川県 観音寺市", lat: 34.1, lng: 133.6 };
 
 const ready = async () => { await waitFor(() => expect(screen.getByTestId("photo-map").parentElement?.dataset.mapEngine).not.toBe("loading")); };
 const draw = async (photos: MapPhoto[], props: Partial<React.ComponentProps<typeof PhotoMap>> = {}) => {
@@ -180,19 +181,19 @@ describe("予備の地図に戻る", () => {
         expect(state.fallbacks).toBe(1);
     });
 
-    it("どちらでも描けなければ、何が起きたかと「もう一度」を出す", async () => {
+    it("どちらでも描けなければ、枠の中に、何が起きたかと読み直すボタンを出す", async () => {
         state.failNext = true;
         render(<PhotoMap photos={[photo("a")]} locale="ja" />);
         const alert = await screen.findByTestId("map-failed");
         expect(alert.textContent).toContain("地図を表示できませんでした");
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await ready();
         expect(state.created).toBe(2);
     });
 
-    it("作っている間は「地図を読み込み中」と言う（枠の大きさは変えない）", async () => {
+    it("作っている間は「地図を読み込んでいます」と言う（枠の大きさは変えない）", async () => {
         render(<PhotoMap photos={[photo("a")]} locale="ja" />);
-        expect(screen.getByTestId("map-loading").textContent).toBe("地図を読み込み中…");
+        expect(screen.getByTestId("map-loading").textContent).toBe("地図を読み込んでいます");
         await ready();
         expect(screen.queryByTestId("map-loading")).toBeNull();
     });
@@ -209,14 +210,14 @@ describe("押されたピンを親へ渡す", () => {
     it("これ以上割れない束（同じ座標）は、枚数ぶんまとめて渡る", async () => {
         const onSelect = vi.fn();
         await draw([photo("a"), photo("b"), photo("c")], { onSelect });
-        press(byLabel("3枚"));
+        press(byLabel("写真 3枚"));
         expect(onSelect.mock.calls[0][0].photos.map((p: Photo) => p.id).sort()).toEqual(["a", "b", "c"]);
     });
 
     it("まだ割れる束は寄るだけで、シートには渡さない", async () => {
         const onSelect = vi.fn();
         await draw([photo("a"), photo("b", { coords: { lat: 35.43, lng: 138.89 } })], { onSelect });
-        press(byLabel("2枚"));
+        press(byLabel("写真 2枚"));
         expect(onSelect).not.toHaveBeenCalled();
         expect(state.lastFit).toMatchObject({ o: { padding: 48, maxZoom: MAP_MAX_ZOOM } });
     });
@@ -225,7 +226,7 @@ describe("押されたピンを親へ渡す", () => {
         window.location.hash = `#${MAP_MAX_ZOOM}/35.42/138.88`;
         const onSelect = vi.fn();
         await draw([photo("a"), photo("b", { coords: { lat: 35.420001, lng: 138.880001 } })], { onSelect });
-        press(byLabel("2枚"));
+        press(byLabel("写真 2枚"));
         expect(onSelect).toHaveBeenCalled();
     });
 
@@ -239,7 +240,7 @@ describe("押されたピンを親へ渡す", () => {
     it("ピンは読み上げの名前を持ち、Tab で来られて Enter で押せる", async () => {
         const onSelect = vi.fn();
         await draw([photo("a"), photo("b"), photo("c")], { onSelect });
-        const el = byLabel("3枚")!.el;
+        const el = byLabel("写真 3枚")!.el;
         expect(el.getAttribute("role")).toBe("button");
         expect(el.tabIndex).toBe(0);
         fireEvent.keyDown(el, { key: "Enter" });
@@ -250,21 +251,23 @@ describe("押されたピンを親へ渡す", () => {
         await draw([photo("a", { thumbSm: "https://cdn/a-sm.jpg" })]);
         const m = byLabel("山中湖")!;
         const img = m.el.querySelector("img.photo-map-pin__img") as HTMLImageElement;
-        expect(img.getAttribute("width")).toBe("40");
-        expect(img.getAttribute("height")).toBe("40");
+        expect(img.getAttribute("width")).toBe("44");
+        expect(img.getAttribute("height")).toBe("44");
         expect(m.anchor).toBe("bottom");
         expect(m.el.style.width).toBe("44px");
     });
 
-    it("サムネが無い写真でも描ける（白い札だけ残す）", async () => {
+    it("サムネが無い写真でも描ける（縁のある四角だけ残す）", async () => {
         await draw([photo("a", { src: "", thumbSm: undefined, thumbSrc: undefined } as Partial<Photo>)]);
         expect(byLabel("山中湖")!.el.querySelector(".photo-map-pin")).toBeTruthy();
     });
 
-    it("束に入れるのは枚数の数字だけ（利用者の文を HTML に入れない）", async () => {
+    it("束に入れるのは枚数の札だけ（利用者の文を HTML に入れない）", async () => {
         await draw([photo("a", { location: "<img src=x onerror=alert(1)>" }), photo("b", { location: "<img src=x onerror=alert(1)>" })]);
         const m = markers().find((x) => x.el.classList.contains("photo-map-cluster"))!;
-        expect(m.el.querySelector(".map-count-badge")!.textContent).toBe("2");
+        expect(m.el.querySelector(".map-count-label")!.textContent).toBe("2枚");
+        // 札は枠の下へ出る。Apple のロゴに重ねないための高さを描き手へ渡す
+        expect(Number(m.el.dataset.below)).toBeGreaterThan(0);
         expect(m.el.innerHTML).not.toContain("onerror");
     });
 
@@ -277,6 +280,15 @@ describe("押されたピンを親へ渡す", () => {
         const pin = byLabel("山中湖")!.el.querySelector(".photo-map-pin")!;
         expect(pin.classList.contains("is-selected")).toBe(true);
         expect(markers()[0].el).toBe(before[0].el);
+    });
+
+    it("束の中の1枚を開いている間は、束に光の輪が付く", async () => {
+        const list = [photo("a"), photo("b")];
+        const { rerender } = await draw(list);
+        const pin = () => byLabel("写真 2枚")!.el.querySelector(".photo-map-pin")!;
+        expect(pin().classList.contains("is-selected")).toBe(false);
+        rerender(<PhotoMap photos={list} locale="ja" selectedId="b" />);
+        expect(pin().classList.contains("is-selected")).toBe(true);
     });
 
     it("`onSelect` を渡さなくても落ちない", async () => {
@@ -304,12 +316,12 @@ describe("地図のピンの名前: 題が無い写真", () => {
 describe("操作のボタン", () => {
     it("＋ と − で地図を寄せ引きする", async () => {
         await draw([photo("a")]);
-        fireEvent.click(screen.getByRole("button", { name: "拡大" }));
-        fireEvent.click(screen.getByRole("button", { name: "縮小" }));
+        fireEvent.click(screen.getByRole("button", { name: "地図を拡大する" }));
+        fireEvent.click(screen.getByRole("button", { name: "地図を縮小する" }));
         expect(engine().calls.filter((c) => c.startsWith("zoomBy"))).toEqual(["zoomBy 1", "zoomBy -1"]);
     });
 
-    it("「このエリアを検索」は、地図を動かしたあとだけ出す（2026-12-02 owner）", async () => {
+    it("「この範囲で探す」は、地図を動かしたあとだけ出す（2026-12-02 owner）", async () => {
         const onSearchArea = vi.fn();
         await draw([photo("a")], { onSearchArea });
         expect(screen.queryByTestId("map-search-area")).toBeNull();
@@ -318,13 +330,13 @@ describe("操作のボタン", () => {
         expect(onSearchArea).toHaveBeenCalledWith(state.bounds);
     });
 
-    it("押したあとは、次に動かすまで出さない。範囲が効いている間は「解除」として出す", async () => {
+    it("押したあとは、次に動かすまで出さない。範囲が効いている間は「範囲を外す」として出す", async () => {
         const onSearchArea = vi.fn();
         const { rerender } = await draw([photo("a")], { onSearchArea });
         act(() => engine().opts.events.onUserMoveStart());
         fireEvent.click(screen.getByTestId("map-search-area"));
         rerender(<PhotoMap photos={[photo("a")]} locale="ja" onSearchArea={onSearchArea} areaActive />);
-        expect(screen.getByTestId("map-search-area").textContent).toBe("範囲の指定を解除");
+        expect(screen.getByTestId("map-search-area").textContent).toBe("範囲を外す");
         fireEvent.click(screen.getByTestId("map-search-area"));
         expect(onSearchArea).toHaveBeenLastCalledWith(null);
         rerender(<PhotoMap photos={[photo("a")]} locale="ja" onSearchArea={onSearchArea} />);
@@ -333,11 +345,11 @@ describe("操作のボタン", () => {
 
     it("＋・− を押したのも「動かした」に数える", async () => {
         await draw([photo("a")], { onSearchArea: () => {} });
-        fireEvent.click(screen.getByRole("button", { name: "拡大" }));
+        fireEvent.click(screen.getByRole("button", { name: "地図を拡大する" }));
         expect(screen.getByTestId("map-search-area")).toBeTruthy();
     });
 
-    it("親が受け取らないなら「このエリアを検索」は出さない", async () => {
+    it("親が受け取らないなら「この範囲で探す」は出さない", async () => {
         await draw([photo("a")]);
         act(() => engine().opts.events.onUserMoveStart());
         expect(screen.queryByTestId("map-search-area")).toBeNull();
@@ -382,7 +394,11 @@ describe("現在地", () => {
         await draw([photo("a")]);
         fireEvent.click(screen.getByTestId("map-locate"));
         const msg = await screen.findByText(/現在地を取得できませんでした/);
-        expect(msg.getAttribute("role")).toBe("status");
+        expect(msg.closest("[role=status]")).toBeTruthy();
+        // 地図のすぐ上に出し、地図に重ねない。閉じられる
+        expect(document.querySelector(".photo-map-frame")!.contains(msg)).toBe(false);
+        fireEvent.click(screen.getByRole("button", { name: "お知らせを閉じる" }));
+        expect(screen.queryByText(/現在地を取得できませんでした/)).toBeNull();
     });
 });
 
@@ -396,7 +412,7 @@ describe("公式の観光スポットのピン", () => {
 
     it("写真の束には混ざらない（束の数字は写真の枚数のまま）", async () => {
         await draw([photo("a"), photo("b")], { spots: [{ ...SPOT, lat: 35.42, lng: 138.88 }] });
-        expect(byLabel("2枚")).toBeTruthy();
+        expect(byLabel("写真 2枚")).toBeTruthy();
     });
 
     it("写真のピンとは別の形で描き、写真のピンより手前に置く", async () => {
@@ -411,7 +427,7 @@ describe("公式の観光スポットのピン", () => {
     });
 
     it("下書きのピンは読み上げに「下書き」を渡す", async () => {
-        await draw([], { spots: [{ ...SPOT, stage: "review" }] });
+        await draw([], { spots: [{ ...SPOT, draft: true }] });
         expect(byLabel("高屋神社（観光スポット、下書き）")).toBeTruthy();
     });
 
@@ -424,13 +440,11 @@ describe("公式の観光スポットのピン", () => {
         expect(onSelectSpot).toHaveBeenCalledWith("takaya-jinja");
     });
 
-    it("代表写真があれば写真の丸、無ければ真鍮の丸にカメラの印", async () => {
-        const withCover = { ...SPOT, slug: "b", name: "B", lat: 43, lng: 141, cover: { src: "/images/spots/thumb/b.jpg", alt: "B", credit: "x" } } as never;
-        await draw([], { spots: [SPOT, withCover] });
-        expect(byLabel(label)!.el.querySelector("svg.spot-map-pin__icon")).toBeTruthy();
-        const b = byLabel("B（観光スポット）")!.el.querySelector(".spot-map-pin")!;
-        expect(b.classList.contains("has-photo")).toBe(true);
-        expect(b.querySelector("img")!.getAttribute("src")).toBe("/images/spots/thumb/b.jpg");
+    it("ピンは真鍮の丸にカメラの印だけ（写真は入れない＝写真のピンと形で見分ける）", async () => {
+        await draw([], { spots: [SPOT] });
+        const pin = byLabel(label)!.el.querySelector(".spot-map-pin")!;
+        expect(pin.querySelector("svg.spot-map-pin__icon")).toBeTruthy();
+        expect(pin.querySelector("img")).toBeNull();
     });
 
     it("近いスポットは束ねる（写真の束とは別の形・写真より奥）", async () => {
@@ -466,11 +480,11 @@ describe("公式の観光スポットのピン", () => {
 describe("動き終わったら束ね直す", () => {
     it("寄ると束が割れる", async () => {
         await draw([photo("a"), photo("b", { coords: { lat: 35.5, lng: 138.95 } })]);
-        expect(byLabel("2枚")).toBeTruthy();
+        expect(byLabel("写真 2枚")).toBeTruthy();
         engine().view.zoom = 14;
         state.bounds = { south: 35.3, west: 138.8, north: 35.6, east: 139.1 };
         act(() => engine().opts.events.onMoveEnd());
-        expect(byLabel("2枚")).toBeUndefined();
+        expect(byLabel("写真 2枚")).toBeUndefined();
         expect(markers().filter((m) => m.el.classList.contains("photo-map-pin-icon"))).toHaveLength(2);
     });
 });

@@ -88,6 +88,9 @@ const EXEMPT: Array<[string, string]> = [
     // （押せなくなるのはトースト本体の矩形だけ）。**位置は変えない**
     // ——上へ逃がすと、出るたびに下の帯が跳ねて見える
     ["app/components/Toast.tsx", "一瞬だけ出る板・`z-[100]` でタブバーより前・入れ物は pointer-events-none"],
+    // 押したピンの中身。**タブバーに重ねて隠す**のが決めた形（板 Map_main_sp_spot_sheet・z-45 でタブバーより前）。
+    // 開いている間だけの板で、閉じるのボタンと Escape で戻る。中身は safe-area のぶん下を空ける
+    ["app/map/MapSheetFrame.tsx", "地図のシート・タブバーより前に重ねる・開いている間だけ"],
 ];
 
 const ROOT = process.cwd();
@@ -121,27 +124,9 @@ describe("画面下に固定した帯は、タブバーの上へ逃がす", () =
         const exempt = new Set(EXEMPT.map(([f]) => f));
         const files = [...new Set(allBars().filter((b) => !exempt.has(b.file)).map((b) => b.file))];
         expect(files.length, "逃がしている帯を1つも拾えていない").toBeGreaterThan(0);
-        /**
-         * **地図の上に浮くシートは別物。** ページ幅の帯ではなく、地図の中の
-         * カード（`/map`）。しかも**本番では一度も開かない**——座標を持つ
-         * 写真が 0/30 なのでピンが出ない（`CLAUDE.md` の実測）。
-         * 高さを出させると、開いている間だけフッターが大きく下がる。
-         * **座標を持つ写真が本番に出たら、ここは測り直すこと。**
-         */
-        const SHEETS = new Set([
-            "app/map/MapPhotoSheet.tsx",
-            // 公式撮影地ガイドのピンを押したときのシート。**同じ性質**
-            // （地図の上に浮くカード・ページ幅の帯ではない）。台帳が
-            // まだ空なので本番では一度も開かない——スポットを載せたら
-            // ここも測り直すこと
-            "app/map/MapSpotSheet.tsx",
-        ]);
         const silent = files
-            .filter((f) => !SHEETS.has(f))
             .filter((f) => !nodeFs.readFileSync(nodePath.join(ROOT, f), "utf8").includes("usePageBarHeight"));
         expect(silent, "高さを出していない帯がある（フッターが覆われる）").toEqual([]);
-        // 一覧が古くなったら落とす
-        expect([...SHEETS].filter((f) => !files.includes(f)), "シートの一覧に、もう無いものが残っている").toEqual([]);
     });
 
     // **一覧が古くなったら落とす**（消えた行が、次に足された帯を黙って吸収する）

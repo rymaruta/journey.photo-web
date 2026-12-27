@@ -101,14 +101,14 @@ describe("撮影地マップのボトムシート", () => {
     // 無いことしか伝えない
     it("1枚なら「1/1」も送りの矢印も出さない", () => {
         setup([photo("a")]);
-        expect(screen.queryByText("1/1")).toBeNull();
+        expect(screen.queryByText("1 / 1")).toBeNull();
         expect(screen.queryByRole("button", { name: "次の写真" })).toBeNull();
     });
 
     it("束なら「1/5」を出し、前後に送れる", () => {
         const photos = ["a", "b", "c", "d", "e"].map((id) => photo(id));
         const { onIndexChange } = setup(photos, 0);
-        expect(screen.getByText("1/5")).toBeTruthy();
+        expect(screen.getByText("1 / 5")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: "次の写真" }));
         expect(onIndexChange).toHaveBeenLastCalledWith(1);
@@ -123,7 +123,7 @@ describe("撮影地マップのボトムシート", () => {
 
     it("何枚目かを出す（index に従う）", () => {
         setup(["a", "b", "c"].map((id) => photo(id)), 2);
-        expect(screen.getByText("3/3")).toBeTruthy();
+        expect(screen.getByText("3 / 3")).toBeTruthy();
         expect(screen.getByText("題c")).toBeTruthy();
     });
 
@@ -131,7 +131,7 @@ describe("撮影地マップのボトムシート", () => {
     // なって画面ごと落ちるのを防ぐ
     it("範囲の外の index でも落ちない（丸める）", () => {
         setup([photo("a"), photo("b")], 9);
-        expect(screen.getByText("2/2")).toBeTruthy();
+        expect(screen.getByText("2 / 2")).toBeTruthy();
         expect(screen.getByText("題b")).toBeTruthy();
     });
 
@@ -142,7 +142,7 @@ describe("撮影地マップのボトムシート", () => {
 
     it("閉じるボタンと Escape で閉じる", () => {
         const { onClose } = setup([photo("a")]);
-        fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+        fireEvent.click(screen.getByRole("button", { name: "この写真を閉じる" }));
         expect(onClose).toHaveBeenCalledTimes(1);
 
         // `useEscapeKey` は document で聞く（他のモーダルと同じ口）
@@ -159,24 +159,15 @@ describe("撮影地マップのボトムシート", () => {
         expect(onIndexChange).toHaveBeenLastCalledWith(0);
     });
 
-    // **画面下に固定したバーがあるページでは、そのぶん上へ。**
-    // 決め打ちの高さで避けると、ラベルが折り返した幅で数px重なる
-    it("`--bottom-bar-h` のぶん持ち上げる", () => {
+    // 下のタブに重ねて隠す（板 Map_main_sp_photo_sheet）。中身は端末の下端（ホームの棒）を避ける
+    it("画面のいちばん下から出し、中身だけが端末の下端を避ける。PC では普通の流れに戻せる", () => {
         setup([photo("a")]);
         const sheet = screen.getByTestId("map-photo-sheet") as HTMLElement;
-        expect(sheet.style.bottom).toContain("--bottom-bar-h");
-    });
-
-    // `BottomNav` が出す `--bottom-bar-h` は **safe-area 込みの実寸**。
-    // こちらで足すと notch 端末で 34px 浮く（最初そう書いていた）。
-    // 変数が無いときの落とし先としてだけ使う
-    it("safe-area を二重に足さない（変数が無いときの落とし先にだけ使う）", () => {
-        setup([photo("a")]);
-        const bottom = (screen.getByTestId("map-photo-sheet") as HTMLElement).style.bottom;
-        expect(bottom).toMatch(/var\(--bottom-bar-h,\s*env\(safe-area-inset-bottom/);
-        // safe-area は**落とし先の1回だけ**。否定の正規表現は逆順の二重足し
-        // （`var(...) + env(...)`）を通していたので、出現回数で見る
-        expect(bottom.match(/env\(safe-area-inset-bottom/g)).toHaveLength(1);
+        expect(sheet.className).toMatch(/(^|\s)bottom-0(\s|$)/);
+        expect(sheet.className).toContain("env(safe-area-inset-bottom");
+        // 位置をインラインで書くと、globals.css の `.map-sheet { position: static }`（1024px 以上）が効かない
+        expect(sheet.style.bottom).toBe("");
+        expect(sheet.className).toContain("map-sheet");
     });
 
     // `MiniPlayer` は同じ位置・同じ z-40 で、`layout.tsx` が children の後に
@@ -200,7 +191,7 @@ describe("撮影地マップのボトムシート", () => {
         expect(document.activeElement).toBe(pin);
 
         const { unmount } = setup([photo("a")]);
-        expect(document.activeElement).toBe(screen.getByRole("button", { name: "閉じる" }));
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "この写真を閉じる" }));
 
         unmount();
         expect(document.activeElement).toBe(pin);
@@ -284,5 +275,15 @@ describe("撮影地マップの札: 同じ撮影地の写真の読み上げ名",
             related={[photo("r1", { title: { ja: "無題", en: "Untitled" } } as Partial<MapPhoto>), photo("r2")]} relatedTotal={3} relatedHref="/location/x" />);
         const links = Array.from(screen.getByTestId("map-sheet-related").querySelectorAll("a"));
         expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(["題のない写真", "題r2"]);
+    });
+
+    it("3枚まで並べ、残りは「+N」。声では何枚あるかを言う", () => {
+        const related = ["r1", "r2", "r3", "r4"].map((id) => photo(id));
+        render(<MapPhotoSheet photos={[photo("a")]} index={0} onIndexChange={vi.fn()} onClose={vi.fn()} locale="ja"
+            related={related} relatedTotal={9} relatedHref="/location/x" />);
+        const links = Array.from(screen.getByTestId("map-sheet-related").querySelectorAll("a"));
+        expect(links).toHaveLength(4);
+        expect(links[3].textContent).toBe("+5");
+        expect(links[3].getAttribute("aria-label")).toBe("同じ撮影地の写真をあと5枚見る");
     });
 });
