@@ -356,6 +356,14 @@ function UploadPageInner() {
     const [report, setReport] = useState<{ message: string; note: string } | null>(null);
     /** 保存の途中でやめた。同じ投稿が2つできないよう、押し直す前に確かめてもらう */
     const [saveInDoubt, setSaveInDoubt] = useState(false);
+    /**
+     * 送れなかった知らせが見える所まで戻す。「投稿する」の行は貼り付いているので、下の欄を書いたまま押せる。
+     * 知らせは頁の頭に出るため、動かさないと「押したのに何も起きない」に見える。見えているときは動かさない
+     */
+    const noticesRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (report || saveInDoubt) noticesRef.current?.scrollIntoView?.({ block: "nearest" });
+    }, [report, saveInDoubt]);
     /** いま送っている回の写真の ID（上の行の「1/3枚」） */
     const [round, setRound] = useState<readonly string[]>([]);
     const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1841,7 +1849,7 @@ function UploadPageInner() {
 
     /** 題の下に並べる知らせ。押したボタンのすぐ下なので、起きた事と次にする事がここで分かる */
     const notices = (
-        <div className={`${PAGE_BOX} flex flex-col gap-2 pb-4 lg:pb-0 lg:pt-6 empty:hidden`}>
+        <div ref={noticesRef} className={`${PAGE_BOX} scroll-mt-[calc(env(safe-area-inset-top,0px)+72px)] lg:scroll-mt-36 flex flex-col gap-2 pb-4 lg:pb-0 lg:pt-6 empty:hidden`}>
             {report && failed.length > 0 && <SendError message={report.message} note={report.note} testId="upload-report" className="mb-2" />}
             {holdingWork && <SignedOutBand isJa={isJa} />}
             {saveInDoubt && <SaveInDoubtBand isJa={isJa} mypageHref={mypageHref} />}

@@ -234,15 +234,21 @@ describe("1件の投稿にまとめる", () => {
         expect((b.extraImages as unknown[]).length, "3枚のうち抜けた写真がある").toBe(2);
     });
 
-    it("別々の投稿で2枚目だけ落ちたら、その写真を大きく出す", async () => {
+    it("別々の投稿で2枚目だけ落ちたら、その写真を大きく出し、知らせの所まで戻す", async () => {
         let puts = 0;
         vi.stubGlobal("fetch", vi.fn(async (url: string) =>
             url === "https://s3/put" && ++puts === 2 ? { ok: false, status: 403 } : { ok: true, status: 200, json: async () => ({}) }));
+        // 「投稿する」は貼り付いているので、頁の下で押すと、頭に出る知らせが画面の外になる
+        const scrolled: Element[] = [];
+        const spy = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { scrolled.push(this); });
         const { container } = render(<UploadPage />);
         await pick(container, 3);
         await publish();
-        expect(await screen.findByTestId("upload-report")).toHaveTextContent("3件のうち1件を投稿できませんでした");
+        const report = await screen.findByTestId("upload-report");
+        expect(report).toHaveTextContent("3件のうち1件を投稿できませんでした");
         expect(screen.getByText("3枚中 2枚目")).toBeInTheDocument();
+        await waitFor(() => expect(scrolled.some((el) => el.contains(report)), "知らせが見える所まで戻していない").toBe(true));
+        spy.mockRestore();
     });
 
     // 表紙を外して押し直すと2件目ができうるので、「送れなかった写真を外して」と勧めない
