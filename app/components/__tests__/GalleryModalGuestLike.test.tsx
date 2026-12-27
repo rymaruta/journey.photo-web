@@ -40,7 +40,7 @@ beforeEach(() => {
 
 async function mounted() {
     render(<GalleryModal photos={photos} currentIndex={0} onClose={vi.fn()} onNext={vi.fn()} onPrev={vi.fn()} locale="ja" />);
-    return await screen.findByRole("button", { name: "いいね" });
+    return await screen.findByRole("button", { name: /^いいねする/ });
 }
 const expectPrompt = async () => {
     await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
@@ -52,9 +52,9 @@ const expectPrompt = async () => {
     expect(mockShowToast.mock.calls.map((c) => String(c[1]))).not.toContain("error");
 };
 const expectNothingSaved = (_heart: HTMLElement) => {
-    // 塗られると読み上げ名が「いいねを取り消す」に変わる（ModalControls）
-    expect(screen.queryByRole("button", { name: "いいねを取り消す" }), "ハートが塗られている").toBeNull();
-    expect(screen.getByRole("button", { name: "いいね" })).toBeTruthy();
+    // 塗られると名前が「いいね済み」に変わる（ModalActions）
+    expect(screen.queryByRole("button", { name: /^いいね済み/ }), "ハートが塗られている").toBeNull();
+    expect(screen.getByRole("button", { name: /^いいねする/ })).toBeTruthy();
     expect(localStorage.getItem("photo-gallery-favorites"), "端末に溜めている").toBeNull();
     expect(mockUserFetch, "サーバーへは送らない").not.toHaveBeenCalled();
 };
@@ -64,7 +64,7 @@ describe("モーダルのいいね: 未ログイン", () => {
         const heart = await mounted();
         fireEvent.click(heart);
         await expectPrompt();
-        expectNothingSaved(screen.getByRole("button", { name: "いいね" }));
+        expectNothingSaved(screen.getByRole("button", { name: /^いいねする/ }));
     });
 
     it("ダブルタップ: 同じ案内", async () => {

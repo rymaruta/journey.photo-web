@@ -18,21 +18,20 @@ describe("P1・U1: スマホではサイトの見出しを外す頁", () => {
         expect(block).toMatch(/:root:has\(\[data-chromeless-phone\]\) \{\s*--header-h: 0px;/);
     });
 
-    it("写真の詳細と人のページはその印を持つ", () => {
-        expect(read("app/photo/[id]/PhotoPageClient.tsx")).toContain('data-chromeless-phone=""');
+    // 写真の頁は 2026-12-26 に外した（スマホでもサイトの帯を出す・owner の判断）
+    it("人のページはその印を持ち、写真の頁は持たない", () => {
+        expect(read("app/photo/[id]/PhotoPageClient.tsx")).not.toContain("data-chromeless-phone");
         expect(read("app/users/UserProfileClient.tsx")).toContain('<main className="min-h-screen text-white bg-bg" data-chromeless-phone="">');
     });
 
-    it("スモークは写真ページ・人のページのスマホでメニューではなく「見出しが消えて戻るが押せる」を見て、メニューは PC で見る", () => {
+    it("スモークは人のページのスマホでメニューではなく「見出しが消えて戻るが押せる」を見て、メニューは PC で見る", () => {
         const smoke = read("scripts/e2e-smoke.mjs");
         expect(smoke).toContain("await expectChromelessPhone(page, `[${eng}] プロフィール`");
         expect(smoke).not.toContain("await expectMenuWorks(page, `[${eng}] プロフィール`)");
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] プロフィール(デスクトップ)`)");
-        expect(smoke).toContain("await expectChromelessPhone(page, `[${eng}] 写真ページ`");
-        expect(smoke).not.toContain("await expectMenuWorks(page, `[${eng}] 写真ページ`)");
-        // ホームの一覧から開いた写真の頁（個別ページ）も同じ
-        expect(smoke).toContain("await expectChromelessPhone(page, `[${eng}] 個別ページ`");
-        expect(smoke).not.toContain("await expectMenuWorks(page, `[${eng}] 個別ページ`)");
+        // 写真の頁はスマホでも帯のメニューが使える（ホームの一覧から開いた「個別ページ」も同じ）
+        expect(smoke).toContain("await expectMenuWorks(page, `[${eng}] 写真ページ`)");
+        expect(smoke).toContain("await expectMenuWorks(page, `[${eng}] 個別ページ`)");
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] 写真ページ(デスクトップ)`)");
     });
 });

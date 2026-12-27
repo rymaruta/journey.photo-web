@@ -29,7 +29,6 @@ vi.mock("../../../../lib/utils/api", async (importOriginal) => ({
 }));
 vi.mock("../../../components/CommentSection", () => ({ default: () => null }));
 vi.mock("../../../components/RelatedPhotos", () => ({ default: () => null }));
-vi.mock("../../../components/ProfileLink", () => ({ default: () => null }));
 vi.mock("../../../components/MusicCard", () => ({ default: () => null }));
 vi.mock("../../../../lib/hooks/usePhotoLikes", () => ({
     usePhotoLikes: () => ({ liked: false, count: 0, pending: false, toggle: vi.fn(async () => ({ ok: true })) }),
@@ -81,15 +80,15 @@ describe("写真ページの画像サイズ", () => {
         expect(img.getAttribute("height")).toBeNull();
     });
 
-    // **「画像を読み込めません」の分岐にもテストが無かった**（レビュー指摘）。
+    // **「写真を読み込めませんでした」の分岐にもテストが無かった**（レビュー指摘）。
     // 実装は前からあるが、消しても誰も気づかない状態だった
     it("画像が取れないときは理由を出す", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={base} />);
         const img = mainImage();
         fireEvent.error(img);
 
-        expect(screen.getByText("画像を読み込めません")).toBeInTheDocument();
-        expect(screen.queryByAltText(/写真/), "失敗した img を残している").toBeNull();
+        expect(screen.getByText("写真を読み込めませんでした")).toBeInTheDocument();
+        expect(document.querySelector("[data-photo-zoom-target] img"), "失敗した img を残している").toBeNull();
     });
 
     it("片方だけしか無い写真も名乗らない（片側だけの属性は比率にならない）", async () => {

@@ -25,6 +25,8 @@ export const BTN_LINE = "min-h-[44px] px-[20px] text-[15px] font-semibold rounde
  */
 export const INLINE_BTN = "relative inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap before:absolute before:inset-x-0 before:-inset-y-[4px] before:content-[''] transition active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 export const INLINE_BTN_STYLE = { minHeight: "36px", minWidth: "44px", fontSize: "13px", lineHeight: "18px", paddingLeft: "14px", paddingRight: "14px" } as const;
+/** 行の中の小ボタンの線の形（白14%の縁）。塗りの主ボタンの近くに並べる副の操作はこれ */
+export const INLINE_LINE = "ring-1 ring-inset ring-line-strong text-white hover:bg-white/10";
 /** まだフォローしていない: 白 94% の塗り＋墨 */
 export const FOLLOW_OFF = "bg-primary text-ink hover:brightness-110";
 /** フォロー中: 白12% の地・白の字・白18% の縁 */

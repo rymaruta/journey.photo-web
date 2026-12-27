@@ -46,7 +46,7 @@ const CHIP_ROWS = [
     // 綴りは `CHIP_CLASS` 1つ（カテゴリとタグが割れないように寄せてある）。
     // 2026-10-30 束 0b C5: 共通のチップ（見た目 34・当たり 44＝`CHIP_HIT`）に。行は縦 10（gap-y-2.5）で、
     // 当たりの上下 5 が隣の行と重ならない
-    ["app/photo/[id]/PhotoPageClient.tsx", "写真ページのタグ（公開・検索の着地点）", /\$\{CHIP_HIT\} inline-flex items-center rounded-full \$\{CHIP_OFF\}/],
+    ["app/photo/[id]/PhotoPageClient.tsx", "写真ページのタグ（公開・検索の着地点）", /\$\{CHIP_HIT\} inline-flex items-center gap-1\.5 rounded-full no-underline \$\{CHIP_OFF\}/],
     ["app/user/edit/page.tsx", "編集画面のカテゴリとタグ", /px-2 py-0\.5 rounded-full/],
     // ⚠️ **チップ専用の行で見る。** 最初 `/minHeight: "32px"/` だけにしていたが、
     // ヘッダーの「下書き保存」のピルも同じ値を持つので、**チップを18pxに

@@ -40,7 +40,7 @@ describe("addDays", () => {
 describe("nextGoldenHour（次のゴールデンアワー）", () => {
     it("昼なら、今日の夕方のゴールデンアワー", () => {
         const g = nextGoldenHour(GINZAN, "Asia/Tokyo", new Date("2026-10-10T12:00:00+09:00"), "Asia/Tokyo");
-        expect(g).toEqual({ day: "today", start: "16:32", end: "17:24", local: false });
+        expect(g).toEqual({ day: "today", start: "16:32", end: "17:24", local: false, part: "evening" });
     });
 
     it("ゴールデンアワーの最中なら、それを今日として出す", () => {
@@ -53,6 +53,7 @@ describe("nextGoldenHour（次のゴールデンアワー）", () => {
         const g = nextGoldenHour(GINZAN, "Asia/Tokyo", new Date("2026-10-10T18:00:00+09:00"), "Asia/Tokyo")!;
         expect(g.day).toBe("tomorrow");
         expect(g.start < "07:00", `朝ではない: ${g.start}`).toBe(true);
+        expect(g.part).toBe("morning");
     });
 
     it("端末の時計がその土地と違えば local（「（現地）」を添える）", () => {
@@ -77,15 +78,20 @@ describe("nextGoldenHour（次のゴールデンアワー）", () => {
     });
 });
 
-describe("goldenLineParts（板の1行）", () => {
-    // 2026-11-15: 中黒で区切らない（owner の好み 2026-11-12）
-    it("「次のゴールデンアワーは明日」と時刻", () => {
-        expect(goldenLineParts({ day: "tomorrow", start: "16:12", end: "16:48", local: false }, true))
-            .toEqual({ label: "次のゴールデンアワーは明日", time: "16:12–16:48" });
+describe("goldenLineParts（名前、時刻、説明の3つに分ける）", () => {
+    // 中黒で区切らない（owner の好み 2026-11-12）。範囲は「〜」
+    it("いつか（今日、明日）は時刻の側に付く。夕方は日の入り、朝は日の出の説明", () => {
+        const g = goldenLineParts({ day: "tomorrow", start: "16:12", end: "16:48", local: false, part: "evening" }, true);
+        expect([g.label, g.time]).toEqual(["次のゴールデンアワー", "明日 16:12〜16:48"]);
+        expect(g.note).toContain("日の入り");
+        const m = goldenLineParts({ day: "today", start: "06:01", end: "06:40", local: false, part: "morning" }, true);
+        expect(m.note).toContain("日の出");
+        expect(Object.values(m).join("")).not.toMatch(/[・·]/);
     });
-    it("時計が違う土地は「（現地）」", () => {
-        expect(goldenLineParts({ day: "today", start: "06:01", end: "06:40", local: true }, true).time)
-            .toBe("06:01–06:40（現地）");
+    it("時計が違う土地は「（現地）」。同じなら付けない", () => {
+        const base = { day: "today", start: "06:01", end: "06:40", part: "morning" } as const;
+        expect(Object.values(goldenLineParts({ ...base, local: true }, true)).join("")).toContain("（現地）");
+        expect(Object.values(goldenLineParts({ ...base, local: false }, true)).join("")).not.toContain("現地");
     });
 });
 

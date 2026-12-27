@@ -62,14 +62,14 @@ function setup(index = 0) {
 describe("拡大表示の保存ボタン", () => {
     it("いいねとは別のボタンとして出る", async () => {
         setup();
-        expect(screen.getByRole("button", { name: "保存" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "いいね" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "保存する" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: /^いいねする/ })).toBeTruthy();
     });
 
     it("押すと `/photos/<id>/save` へ POST し、しおりが付く", async () => {
         setup();
-        fireEvent.click(screen.getByRole("button", { name: "保存" }));
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存を取り消す" })).toBeTruthy());
+        fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
         expect(mockUserFetch).toHaveBeenCalledWith("/photos/p1/save", { method: "POST" });
         // **いいねは飛ばない**（別の棚）
         expect(mockUserFetch).not.toHaveBeenCalledWith("/photos/p1/like", expect.anything());
@@ -81,9 +81,9 @@ describe("拡大表示の保存ボタン", () => {
                 : p.endsWith("/save") ? { ok: true, json: async () => ({ saved: false }) }
                     : defaultRoutes(p)));
         setup();
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存を取り消す" })).toBeTruthy());
-        fireEvent.click(screen.getByRole("button", { name: "保存を取り消す" }));
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        fireEvent.click(screen.getByRole("button", { name: "保存済み" }));
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存する" })).toBeTruthy());
         expect(mockUserFetch).toHaveBeenLastCalledWith("/photos/p1/save", { method: "DELETE" });
     });
 
@@ -92,12 +92,12 @@ describe("拡大表示の保存ボタン", () => {
     it("未ログインならログインを促し、サーバーへは何も送らない", async () => {
         authState.isAuthenticated = false;
         setup();
-        fireEvent.click(screen.getByRole("button", { name: "保存" }));
+        fireEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
         expect(mockShowToast.mock.calls[0][0]).toContain("ログイン");
         expect(mockUserFetch).not.toHaveBeenCalledWith("/photos/p1/save", expect.anything());
         // しおりは付かない（付くと「保存した」と見えるのに、どこにも残らない）
-        expect(screen.getByRole("button", { name: "保存" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "保存する" })).toBeTruthy();
     });
 
     it("失敗したらトーストで伝え、しおりは戻る", async () => {
@@ -107,9 +107,9 @@ describe("拡大表示の保存ボタン", () => {
                 ? { ok: false, status: 500, json: async () => body, clone: () => ({ json: async () => body }) }
                 : defaultRoutes(p)));
         setup();
-        fireEvent.click(screen.getByRole("button", { name: "保存" }));
+        fireEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("保存に失敗しました", "error"));
-        expect(screen.getByRole("button", { name: "保存" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "保存する" })).toBeTruthy();
     });
 
     /**
@@ -131,7 +131,7 @@ describe("拡大表示の保存ボタン", () => {
             return Promise.resolve(defaultRoutes(p));
         });
         const { rerender } = setup(0);
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存を取り消す" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
 
         rerender(
             <GalleryModal
@@ -142,25 +142,23 @@ describe("拡大表示の保存ボタン", () => {
             />,
         );
         // **2枚目の答えが来る前に**「保存」に戻っていること
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存" })).toBeTruthy());
-        expect(screen.queryByRole("button", { name: "保存を取り消す" }),
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存する" })).toBeTruthy());
+        expect(screen.queryByRole("button", { name: "保存済み" }),
             "1枚目のしおりを持ち越している").toBeNull();
 
         // 後始末（開いたままの約束を残さない）。着地しても壊れないことまで見る
         landSecond({ ok: true, json: async () => ({ saved: false }) });
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存する" })).toBeTruthy());
     });
 
-    // 読み上げ名が「保存を取り消す」（＝これから起きること）なので、
-    // `aria-pressed` を足すと「保存を取り消す、押されています」と読まれて
-    // 意味が逆に取れる。隣のいいねも同じ形
-    it("操作を名前にしているので aria-pressed は付けない", async () => {
+    // 見えている字（保存済み）が状態を言うので、`aria-pressed` と食い違わない（写真の頁の操作の段と同じ形）
+    it("状態は字と aria-pressed の両方で伝える", async () => {
         mockUserFetch.mockImplementation((p: string) => Promise.resolve(
             p.startsWith("/user/saves/") ? { ok: true, json: async () => ({ saved: true }) } : defaultRoutes(p)));
         setup();
-        const save = await screen.findByRole("button", { name: "保存を取り消す" });
-        expect(save.getAttribute("aria-pressed")).toBeNull();
-        expect(screen.getByRole("button", { name: "いいね" }).getAttribute("aria-pressed")).toBeNull();
+        const save = await screen.findByRole("button", { name: "保存済み" });
+        expect(save.getAttribute("aria-pressed")).toBe("true");
+        expect(screen.getByRole("button", { name: /^いいねする/ }).getAttribute("aria-pressed")).toBe("false");
     });
 
     // 共有リンクを開いた直後はログイン状態の確認中で、押しても
@@ -169,7 +167,7 @@ describe("拡大表示の保存ボタン", () => {
     it("ログイン状態の確認中は aria-busy で伝え、押しても何も飛ばない", () => {
         authState.loading = true;
         setup();
-        const save = screen.getByRole("button", { name: "保存" }) as HTMLButtonElement;
+        const save = screen.getByRole("button", { name: "保存する" }) as HTMLButtonElement;
         expect(save.getAttribute("aria-busy")).toBe("true");
         // **`disabled` にはしない。** 往復中に disabled にすると、Enter で
         // 押した人のフォーカスが body に落ちて戻らない（隣のいいねと同じく
@@ -182,18 +180,8 @@ describe("拡大表示の保存ボタン", () => {
 
     it("ログイン状態が確定したら aria-busy が下りる", async () => {
         setup();
-        const save = screen.getByRole("button", { name: "保存" }) as HTMLButtonElement;
+        const save = screen.getByRole("button", { name: "保存する" }) as HTMLButtonElement;
         await waitFor(() => expect(save.getAttribute("aria-busy")).toBe("false"));
-    });
-
-    it("いいねのボタンと重ならない位置に置く（44px の当たりが並ぶ）", () => {
-        setup();
-        const save = screen.getByRole("button", { name: "保存" });
-        const like = screen.getByRole("button", { name: "いいね" });
-        // **px で書く。** 640px 未満で root が 14px に落ちるので rem は縮み、
-        // 隣のボタンと重なる
-        expect(save.className).toContain("right-[120px]");
-        expect(like.className).toContain("right-[64px]");
     });
 });
 
@@ -229,19 +217,19 @@ describe("一覧から分かっている保存（savedIds）", () => {
 
     it("🔴 一覧に在れば、写真ごとに聞きに行かない（しおりは付く）", async () => {
         withIds(["p1"]);
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存を取り消す" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
         expect(saveGets(), "一覧で分かっているのに GET を撃った").toEqual([]);
     });
 
     it("一覧に無ければ、未保存として出す（やはり聞きに行かない）", async () => {
         withIds(["p9"]);
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存する" })).toBeTruthy());
         expect(saveGets()).toEqual([]);
     });
 
     it("一覧が飛行中なら待つ（撃たない）", async () => {
         withIds(null, true);
-        await screen.findByRole("button", { name: "保存" });
+        await screen.findByRole("button", { name: "保存する" });
         expect(saveGets(), "一覧の到着を待たずに撃った").toEqual([]);
     });
 

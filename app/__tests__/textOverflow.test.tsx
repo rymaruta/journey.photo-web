@@ -32,14 +32,14 @@ describe("長い文字列で横に流れない", () => {
 
     // レビューで見つかった取りこぼし。**同じデータを描く場所が3つ残っていた**
     //   - モーダルのキャプション（写真ページと同じタイトル・説明）
-    //   - `ProfileLink` の表示名（サーバーは100文字まで通す。実測で
+    //   - 撮った人の表示名（サーバーは100文字まで通す。実測で
     //     幅375pxのとき要素幅871px・`scrollWidth` 879 ＝ページごと流れる）
     //   - 通知の本文（パネルは `overflow-hidden` なので流れない代わりに
     //     名前が丸ごと読めなくなる。実測で名前の右端896px・パネル右端320px）
     it.each([
-        ["app/components/GalleryModal/ModalCaption.tsx", "{titleText}</div>"],
+        ["app/components/GalleryModal/ModalCaption.tsx", "{titleText}</h2>"],
         ["app/components/GalleryModal/ModalCaption.tsx", 'role="note"'],
-        ["app/components/ProfileLink.tsx", "{displayName}"],
+        ["app/components/GalleryModal/ModalCaption.tsx", "{photo.displayName}</span>"],
     ])("%s の %s", (rel, needle) => {
         const src = read(rel);
         // 属性の値（`name={displayName}`）は字として描いていないので飛ばす（2026-12-01・顔の頭文字に名前を渡した）
@@ -64,9 +64,10 @@ describe("長い文字列で横に流れない", () => {
 
     it("写真ページのタイトルと説明", () => {
         const src = read("app/photo/[id]/PhotoPageClient.tsx");
-        const title = src.split("\n").find((l) => l.includes("{titleText}</h1>"));
+        const title = src.split("\n").find((l) => l.includes("{titleText || fallbackHeading}</h1>"));
         expect(title, "タイトルに break-words が無い").toContain("break-words");
-        const desc = src.split("\n").find((l) => l.includes('className="text-text-2 break-words flex flex-col gap-3" style={{ fontSize: "15px"'));
+        const at = src.split("\n").findIndex((l) => l.includes("{paragraphs.map("));
+        const desc = src.split("\n").slice(Math.max(0, at - 2), at + 1).join("\n");
         expect(desc, "説明に break-words が無い").toContain("break-words");
     });
 

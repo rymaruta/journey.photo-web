@@ -2,47 +2,53 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowTurnUpRightIcon, SunIcon, CameraIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
-import SaveSpotButton, { TRIP_TILE, TRIP_OFF, TRIP_TEXT, TRIP_ICON, TRIP_MIN_H } from "../../components/SaveSpotButton";
-import { ROW_CARD, ROW_ICON_BOX, ROW_ICON, ROW_TITLE, ROW_CHEVRON } from "../../components/rowStyles";
+import {
+    ArrowTopRightOnSquareIcon, BookOpenIcon, CameraIcon, ChevronRightIcon, MapIcon, MapPinIcon, SunIcon,
+} from "@heroicons/react/24/outline";
+import SaveSpotButton, { TRIP_TILE, TRIP_TEXT, TRIP_ICON, TRIP_MIN_H } from "../../components/SaveSpotButton";
+import { CARD } from "../../components/rowStyles";
 import type { SpotLink } from "@/lib/data/spotLink";
 import {
     nextGoldenHour, goldenLineParts, directionsUrl, inspiredUploadHref, type NextGolden,
 } from "@/lib/utils/photoTrip";
 
+const ROW_FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
+
 /**
- * 写真の詳細の「**NEXT TRIP · 次の旅へ**」の段（板 `PhotoDetail.dc.html`・アプリの `PhotoTripSection`）。
+ * 写真の頁の「**撮影地**」の節（板 Photo_detail の4・2026-12-26。以前は「次の旅へ」）。
  *
- * 写真を見た人が、そこから 行きたい → 経路 → いつ（次のゴールデンアワー）→ 撮りに行く、へ進めるようにする。
- * 判断は全部 `lib/utils/photoTrip.ts`（値で試せる形）。ここは並べるだけ。
+ * 場所についての物をここ1か所に集める: 場所の頁への行 →「行きたい」「地図で見る」「経路を調べる」→
+ * いつ光がきれいか → この写真を見て撮った1枚を投稿する。判断は全部 `lib/utils/photoTrip.ts`。ここは並べるだけ。
  *
- * ## 出すもの（**持っているものだけ**。何も無ければ段ごと出さない）
+ * ## 出すもの（**持っているものだけ**。何も無ければ節ごと出さない）
  *
- *  - **行きたい** … 写真が台帳のスポット（`spotLink`）を指すときだけ。既存の「行きたい場所」
- *    （`SaveSpotButton`・`spots#<uid>`）にそのまま入る。撮影スポットのページと同じ鍵なので、
+ *  - **場所の行** … 観光スポットが引ければその頁へ、引けなければ撮影地の写真の一覧へ。静的 HTML に焼く内部リンク
+ *    （以前は写真の裾に重ねていた1行）
+ *  - **行きたい** … 写真が台帳のスポット（`spot`）を指すときだけ。撮影スポットのページと同じ鍵なので、
  *    どこで押しても状態がそろう
- *  - **経路** … Google マップの経路（外へ出るリンク）。**黒地の上の外へ出るリンクなので真鍮**
- *    （owner の好み: スポットの「公式サイト」と同じ扱い）
+ *  - **地図で見る** … 撮影地マップのこの写真の位置（以前は「その他」の中）
+ *  - **経路を調べる** … Google マップの経路（外へ出るリンク）
  *  - **次のゴールデンアワー** … 時計（`zone`）が分かるときだけ。**描くのは水和の後**——
  *    「今」は静的HTMLを建てた時刻ではないので、HTMLには焼かない（建てた日の時刻が残る）
- *  - **この写真を見て撮りに行く** … 投稿画面へ（`/user/upload?inspiredBy=<id>`）。
+ *  - **この写真を見て撮った1枚を投稿する** … 投稿画面へ（`/user/upload?inspiredBy=<id>`）。
  *    投稿画面が元の写真を読んで「この写真を見て撮影」の欄に出し、保存に載せる（`inspiredPickFrom`）
- *
- * 見た目: 写真の下の黒地の段なので、印（旗・経路・太陽・カメラ）は真鍮、字は白。眉ラベルは
- * 真鍮 11px（本文の最小 12px の例外は眉ラベルだけ）。押せるものは 48px（札）・44px（行）。
- * 2026-10-31 判断（束 1 P7）: 「行きたい」「経路」は iOS の `PhotoTripSection.chip` と同じ横の札
- * （48・角 14・印を左・字 15・`TRIP_TILE`）。以前は撮影スポットの頁の行動の札（64・印を字の上）を借りていた
  */
 export default function PhotoTripSection({
-    spot, directionsTo, zone, inspiredPhotoId, locale,
+    spot, place, placeHref, mapHref, directionsTo, zone, inspiredPhotoId, locale,
 }: {
     /** 写真が指す台帳のスポット（サーバーで解いたもの）。無ければ「行きたい」を出さない */
     spot: SpotLink | null;
+    /** 写真に書かれた撮影地（`placeNameAndRegion`）。無ければ name が空 */
+    place: { name: string; region: string };
+    /** 撮影地の写真の一覧。撮影地が無ければ null */
+    placeHref: string | null;
+    /** 撮影地マップのこの写真の位置。座標が無ければ null */
+    mapHref: string | null;
     /** 経路の行き先（`directionsTarget`）。無ければ経路を出さない */
     directionsTo: { lat: number; lng: number } | null;
     /** 光の時刻を言う時計（`photoLightZone`）。無ければ「いつ」を出さない */
     zone: string | null;
-    /** 「この写真を見て撮りに行く」の元の写真。出さないなら null */
+    /** 「この写真を見て撮った1枚を投稿する」の元の写真。出さないなら null */
     inspiredPhotoId: string | null;
     locale: string;
 }) {
@@ -53,62 +59,89 @@ export default function PhotoTripSection({
     }, [directionsTo, zone]);
 
     const routeHref = directionsUrl(directionsTo);
-    const tiles = (spot ? 1 : 0) + (routeHref ? 1 : 0);
-    // 「いつ」は時計が分かるときにだけ出る行。描く前（水和前）でも段を出すかどうかは変えない
-    // ——出してから段が増えると下がずれる。時計が分かる写真は、経路の行き先も持っている
-    if (tiles === 0 && !inspiredPhotoId) return null;
+    const row = spot
+        ? { href: `/spots/${spot.slug}`, kind: isJa ? "観光スポット" : "Photo spot", name: spot.name, region: spot.region, Icon: BookOpenIcon, testId: "photo-spot-guide" }
+        : placeHref && place.name
+            ? { href: placeHref, kind: isJa ? "撮影地の写真" : "Photos from here", name: place.name, region: place.region, Icon: MapPinIcon, testId: "photo-place-link" }
+            : null;
+    const cells = (spot ? 1 : 0) + (mapHref ? 1 : 0) + (routeHref ? 1 : 0);
+    if (!row && cells === 0 && !inspiredPhotoId) return null;
 
     const line = golden ? goldenLineParts(golden, isJa) : null;
-    const routeName = spot?.name;
+    const routeName = spot?.name || place.name;
+    const columns = cells === 3 ? "grid-cols-[repeat(3,auto)]" : cells === 2 ? "grid-cols-2" : "grid-cols-1";
 
     return (
-        <section aria-label={isJa ? "写真から、次の旅へ" : "From this photo to your next trip"}
-                 className="flex flex-col gap-2.5 pt-2" data-testid="photo-trip">
-            {/* 眉ラベル＋消える線（板の `.eb.ebl`） */}
-            <p className="m-0 eyebrow eyebrow-line text-accent" aria-hidden="true">
-                <span className="flex-shrink-0">{/* 中黒で区切らない・英字の眉を重ねない（2026-11-15・owner の好み 2026-11-12） */}{isJa ? "次の旅へ" : "NEXT TRIP"}</span>
-            </p>
+        <section aria-label={isJa ? "撮影地" : "Location"} data-testid="photo-trip">
+            <p className="m-0 eyebrow eyebrow-line text-accent" aria-hidden="true">{isJa ? "撮影地" : "Location"}</p>
 
-            {tiles > 0 && (
-                // **格子で等分**（`flex-1` だと包んだ側だけ狭くなる・`SaveSpotButton` の注記）
-                <div className={`grid gap-2 ${tiles === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
-                    {spot && (
-                        <SaveSpotButton slug={spot.slug} name={spot.name} locale={isJa ? "ja" : "en"} kind="spot" variant="trip" />
+            {(row || cells > 0) && (
+                <div className={`mt-3 ${CARD}`}>
+                    {row && (
+                        <Link href={row.href} prefetch={false} data-testid={row.testId}
+                              className={`flex items-center gap-3 rounded-t-2xl py-3 pl-3 pr-4 text-white no-underline transition-colors hover:bg-white/5 ${ROW_FOCUS}`}
+                              style={{ touchAction: "manipulation" }}>
+                            <span aria-hidden="true" className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-lg bg-surface-2 text-accent">
+                                <row.Icon style={{ width: 24, height: 24 }} />
+                            </span>
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span className="text-xs text-text-3">{row.kind}</span>
+                                <span className="font-serif text-lg font-bold break-words">{row.name}</span>
+                                {row.region && <span className="text-xs text-text-3">{row.region}</span>}
+                            </span>
+                            <ChevronRightIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-text-3" />
+                        </Link>
                     )}
-                    {routeHref && (
-                        <a href={routeHref} target="_blank" rel="noopener noreferrer"
-                           // 印は真鍮・字は白（iOS の札と同じ。外へ出ることは印と読み上げの名前が言う）
-                           className={`${TRIP_TILE} ${TRIP_OFF} min-w-0`}
-                           aria-label={routeName
-                               ? (isJa ? `${routeName}への経路（Google マップ）` : `Directions to ${routeName} (Google Maps)`)
-                               : (isJa ? "撮影地への経路（Google マップ）" : "Directions to where this was taken (Google Maps)")}
-                           data-testid="photo-trip-directions"
-                           style={{ minHeight: TRIP_MIN_H, touchAction: "manipulation" }}>
-                            <ArrowTurnUpRightIcon className={TRIP_ICON} aria-hidden />
-                            <span className={TRIP_TEXT}>{isJa ? "経路" : "Directions"}</span>
-                        </a>
+                    {cells > 0 && (
+                        <div className={`grid ${columns} divide-x divide-line ${row ? "border-t border-line" : ""}`}>
+                            {spot && (
+                                <SaveSpotButton slug={spot.slug} name={spot.name} locale={isJa ? "ja" : "en"} kind="spot" variant="trip" />
+                            )}
+                            {mapHref && (
+                                <Link href={mapHref} prefetch={false} className={`${TRIP_TILE} no-underline`} data-testid="photo-trip-map"
+                                      style={{ minHeight: TRIP_MIN_H, touchAction: "manipulation" }}>
+                                    <MapIcon className={TRIP_ICON} aria-hidden="true" />
+                                    <span className={TRIP_TEXT}>{isJa ? "地図で見る" : "Map"}</span>
+                                </Link>
+                            )}
+                            {routeHref && (
+                                <a href={routeHref} target="_blank" rel="noopener noreferrer"
+                                   className={`${TRIP_TILE} no-underline`}
+                                   aria-label={isJa
+                                       ? `${routeName || "撮影地"}への経路を調べる（Google マップを開く）`
+                                       : `Directions to ${routeName || "where this was taken"} (opens Google Maps)`}
+                                   data-testid="photo-trip-directions"
+                                   style={{ minHeight: TRIP_MIN_H, touchAction: "manipulation" }}>
+                                    <ArrowTopRightOnSquareIcon className={TRIP_ICON} aria-hidden="true" />
+                                    <span className={TRIP_TEXT}>{isJa ? "経路を調べる" : "Directions"}</span>
+                                </a>
+                            )}
+                        </div>
                     )}
                 </div>
             )}
 
             {line && (
-                <p className="m-0 flex items-center gap-2 text-text-2 tabular-nums" data-testid="photo-trip-golden"
-                   style={{ fontSize: "13px", lineHeight: "18px" }}>
-                    <SunIcon className="w-4 h-4 flex-shrink-0 text-accent" aria-hidden />
-                    <span>{line.label}</span>
-                    <span className="tabular-nums text-white font-semibold">{line.time}</span>
-                </p>
+                <div className="mt-4 flex gap-2 text-text-2" data-testid="photo-trip-golden">
+                    <SunIcon className="mt-px h-4 w-4 flex-shrink-0 text-accent" aria-hidden="true" />
+                    <div className="min-w-0">
+                        <p className="m-0 flex flex-wrap gap-x-2 text-sm">
+                            <span>{line.label}</span>
+                            <span className="font-semibold text-white tabular-nums">{line.time}</span>
+                        </p>
+                        <p className="m-0 mt-0.5 text-xs text-text-3">{line.note}</p>
+                    </div>
+                </div>
             )}
 
             {inspiredPhotoId && (
-                // 札の行（2026-10-30 束 0b C11・iOS の「撮りに行く」は札の行）。印は真鍮（黒地の札の上の合図）
                 <Link href={inspiredUploadHref(inspiredPhotoId)} prefetch={false}
-                      className={`${ROW_CARD} w-full`}
+                      className={`mt-4 flex min-h-[56px] items-center gap-3 px-4 py-2 text-white no-underline transition-colors hover:bg-white/5 ${CARD} ${ROW_FOCUS}`}
                       data-testid="photo-trip-inspired"
                       style={{ touchAction: "manipulation" }}>
-                    <span className={`${ROW_ICON_BOX} !text-accent`}><CameraIcon className={ROW_ICON} aria-hidden /></span>
-                    <span className={`${ROW_TITLE} min-w-0 flex-1`}>{isJa ? "この写真を見て撮りに行く" : "Go shoot it yourself"}</span>
-                    <ChevronRightIcon className={ROW_CHEVRON} aria-hidden />
+                    <CameraIcon aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-accent" />
+                    <span className="min-w-0 flex-1 text-base font-semibold">{isJa ? "この写真を見て撮った1枚を投稿する" : "Post a photo inspired by this one"}</span>
+                    <ChevronRightIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-text-3" />
                 </Link>
             )}
         </section>

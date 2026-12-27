@@ -54,7 +54,7 @@ describe("回遊リンクに渡す写真が alt の材料を持つ", () => {
 
     it("RelatedPhotos は alt に名前を入れる（題・撮影地が無ければ fallbackAlt）", () => {
         const { container } = render(
-            <RelatedPhotos title="luzhjさんの他の写真" locale="ja" fallbackAlt="luzhjさんの写真"
+            <RelatedPhotos id="t" title="luzhjさんの他の写真" locale="ja" fallbackAlt="luzhjさんの写真"
                 photos={[p("a", { location: "飯山市, 日本" }), p("b")]} />,
         );
         // jsdom は画像を読めないので Thumb は「読めなかった」形（role="img" と aria-label に同じ alt）になる

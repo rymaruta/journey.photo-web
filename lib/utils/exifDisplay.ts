@@ -87,32 +87,19 @@ export function exifSettingsParts(exif: ExifLineSource): string[] | undefined {
 }
 
 /**
- * 機材の1行の項目（機種、レンズ。描く側が余白で並べる）。何も無ければ `undefined`。
- *
- * **機種の二重のメーカー名は呼ぶ側で畳んで渡す**（`dedupeCameraName`）。このファイルは
- * 何も import しない決まり（`exifr` を写真ページの初期バンドルに戻さないための見張りが
- * `__tests__/exifDisplay.test.ts` にある）
- */
-export function exifGearParts(exif: ExifLineSource): string[] | undefined {
-    if (!exif) return undefined;
-    const items = [trimmed(exif.camera), trimmed(exif.lens)].filter((s): s is string => !!s);
-    return items.length > 0 ? items : undefined;
-}
-
-/**
- * **撮影設定の4つの升**（iOS の `PhotoMetaLine.settingsCells`・写真の詳細の撮影情報を開いたとき）。
- * 焦点距離・絞り・シャッター・ISO の順で、**値の無い升は出さない**。ISO の升は数だけ（名前が「ISO」）。
- * 2026-10-31 判断（束 1 P8）: 以前の Web は札の中に 2 列の名前と値を並べていた
+ * **撮影設定の4つの升**（写真の頁と写真のモーダル）。焦点距離・絞り・シャッター速度・ISO感度の順で、**値の無い升は出さない**。
+ * 2026-12-26（板 Photo_detail の5）: 日本語は「1/15 s」ではなく「1/15秒」、「ISO」ではなく「ISO感度」
  */
 export function exifSettingsCells(exif: ExifLineSource, locale: "ja" | "en" = "ja"): { label: string; value: string }[] {
     if (!exif) return [];
     const en = locale === "en";
     const iso = isoText(exif.iso);
+    const shutter = exposureText(exif.exposure);
     const cells: [string, string | undefined][] = [
         [en ? "Focal length" : "焦点距離", trimmed(exif.focalLength)],
         [en ? "Aperture" : "絞り", apertureText(exif.aperture)],
-        [en ? "Shutter" : "シャッター", exposureText(exif.exposure)],
-        ["ISO", iso ? iso.replace(/^ISO /, "") : undefined],
+        [en ? "Shutter speed" : "シャッター速度", en ? shutter : shutter?.replace(/ s$/, "秒")],
+        [en ? "ISO" : "ISO感度", iso ? iso.replace(/^ISO /, "") : undefined],
     ];
     return cells.filter((c): c is [string, string] => !!c[1]).map(([label, value]) => ({ label, value }));
 }

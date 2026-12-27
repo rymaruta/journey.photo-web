@@ -7,6 +7,7 @@
 import React, { useEffect } from "react";
 import { safeSongArtworkUrl, safeSongTrackUrl } from "../../lib/utils/mediaHosts";
 import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
+import { PlayIcon as PlayOutlineIcon, PauseIcon as PauseOutlineIcon } from "@heroicons/react/24/outline";
 import { MusicalNoteIcon } from "@heroicons/react/24/outline";
 import { useMusic, type SongEntry } from "../music/MusicContext";
 import SmoothProgress from "./SmoothProgress";
@@ -22,7 +23,7 @@ type Props = {
     locale: string;
     /** マウント時に自動で再生を開始する（旅アルバムを開いた時など） */
     autoPlay?: boolean;
-    /** 最終版モックの写真ページ用: 見出し行なし・幅いっぱいの1行（既定はプロフィールと同じ） */
+    /** 写真の頁の曲（板 Photo_detail の12）: 見出し行なし・幅いっぱい・再生は線の丸（塗りは「いいねする」だけに残す） */
     compact?: boolean;
     /**
      * 札の行 64（人のページのマイ BGM・2026-10-31 束 1 U8・比較の板 ProfileCompare の 8）。
@@ -101,7 +102,7 @@ export default function MusicCard({ queueKey, songs, label, locale, autoPlay = f
     }
 
     return (
-        <div className={`rounded-2xl bg-surface ring-1 ring-line overflow-hidden ${compact ? "" : "max-w-md"}`}>
+        <div className={`rounded-2xl bg-surface ring-1 ring-inset ring-line overflow-hidden ${compact ? "" : "max-w-md"}`}>
             <div className="flex items-center gap-1.5 px-3.5 pt-2.5 pb-1.5" hidden={compact}>
                 <MusicalNoteIcon className="w-3.5 h-3.5 text-accent" />
                 <span className="text-[12px] tracking-widest uppercase text-white/50">
@@ -109,7 +110,7 @@ export default function MusicCard({ queueKey, songs, label, locale, autoPlay = f
                 </span>
             </div>
             <div className={`flex items-center gap-3 px-3 pb-3 ${compact ? "pt-3" : ""}`}>
-                <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-white/10 flex-shrink-0 ring-1 ring-line">
+                <div className={`relative w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 ${compact ? "bg-surface-2" : "bg-white/10 ring-1 ring-line"}`}>
                     {artwork ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={artwork} alt="" className="w-full h-full object-cover" />
@@ -121,24 +122,28 @@ export default function MusicCard({ queueKey, songs, label, locale, autoPlay = f
                 </div>
                 <div className="min-w-0 flex-1">
                     {cur.trackUrl ? (
-                        <a href={safeSongTrackUrl(cur.trackUrl)} target="_blank" rel={UGC_LINK_REL} className="text-sm font-semibold text-white truncate block hover:underline">{cur.title}</a>
+                        <a href={safeSongTrackUrl(cur.trackUrl)} target="_blank" rel={UGC_LINK_REL} className={`${compact ? "text-base" : "text-sm"} font-semibold text-white truncate block hover:underline`}>{cur.title}</a>
                     ) : (
-                        <p className="text-sm font-semibold text-white truncate">{cur.title}</p>
+                        <p className={`m-0 ${compact ? "text-base" : "text-sm"} font-semibold text-white truncate`}>{cur.title}</p>
                     )}
-                    <p className="text-xs text-white/50 truncate">{cur.artist ?? ""}</p>
+                    <p className={`m-0 text-xs truncate ${compact ? "text-text-3" : "text-white/50"}`}>{cur.artist ?? ""}</p>
                     <SmoothProgress
                         getAudio={music.getAudio}
                         active={active}
-                        className="mt-1.5 h-1 rounded-full bg-white/10 overflow-hidden"
+                        className="mt-2 h-1 rounded-full bg-line-strong overflow-hidden"
                         barClassName="bg-white/70 rounded-full"
                     />
                 </div>
                 <button
                     onClick={() => music.play(queueKey, songs, index, label)}
-                    aria-label={playing ? (locale === "en" ? "Pause" : "一時停止") : (locale === "en" ? "Play" : "再生")}
-                    className="w-10 h-10 rounded-full bg-accent-fill text-ink flex items-center justify-center hover:brightness-110 active:scale-95 transition flex-shrink-0 shadow-lg shadow-black/30"
+                    aria-label={playing ? (locale === "en" ? "Pause" : compact ? "一時停止する" : "一時停止") : (locale === "en" ? "Play" : compact ? "再生する" : "再生")}
+                    className={compact
+                        ? "w-11 h-11 rounded-full ring-1 ring-inset ring-line-strong text-white flex items-center justify-center hover:bg-white/10 active:scale-95 transition flex-shrink-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                        : "w-10 h-10 rounded-full bg-accent-fill text-ink flex items-center justify-center hover:brightness-110 active:scale-95 transition flex-shrink-0 shadow-lg shadow-black/30"}
                 >
-                    {playing ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ml-0.5" />}
+                    {compact
+                        ? (playing ? <PauseOutlineIcon aria-hidden="true" className="w-5 h-5" /> : <PlayOutlineIcon aria-hidden="true" className="w-5 h-5 ml-0.5" />)
+                        : (playing ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5 ml-0.5" />)}
                 </button>
             </div>
             {songs.length > 1 && (

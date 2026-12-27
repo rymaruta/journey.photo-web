@@ -125,14 +125,14 @@ export function placeForSentence(place: MetaPlace): string {
 }
 
 /**
- * 写真の頁の、写真の裾の1行に出す撮影地（2026-11-15・札 journey.photo-ios#625）。
- * 「名前、市区町村」（市区町村が無ければ名前だけ）。住所の全文（郵便番号・番地・国）は出さない。
- * 名前が取れない文字列は全文を返す（何も出さないより、書かれたものを出す）
+ * 写真の頁と写真のモーダルの、題の下に出す撮影地（板 Photo_detail の3・2026-12-26）:
+ * 名前「銀山温泉」と、県と市を空白で分けた「山形県 尾花沢市」。住所の全文（郵便番号、番地、国）は出さない。
+ * 名前が取れない文字列は全文を名前として返す（何も出さないより、書かれたものを出す）
  */
-export function shortPlaceLine(location: unknown): string {
+export function placeNameAndRegion(location: unknown): { name: string; region: string } {
     const full = typeof location === "string" ? location.trim() : "";
-    if (!full) return "";
-    const { head, area } = metaPlace(full);
-    if (!head) return full;
-    return area ? `${head}、${area}` : head;
+    if (!full) return { name: "", region: "" };
+    const { head, area, pref } = metaPlace(full);
+    if (!head) return { name: full, region: "" };
+    return { name: head, region: [pref, area].filter(Boolean).join(" ") };
 }

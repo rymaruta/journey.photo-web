@@ -48,31 +48,11 @@ describe("上の安全領域（ホーム画面から起動したとき）", () =
         expect(css).toMatch(/--header-h:\s*calc\(72px \+ env\(safe-area-inset-top/);
     });
 
-    it("写真モーダルが四辺の安全領域の内側に収まる（スマホは黒い内枠、広い画面は外枠で空ける）", () => {
-        const css = read("app/globals.css");
-        const util = css.slice(css.indexOf("@utility pad-safe"), css.indexOf("}", css.indexOf("@utility pad-safe")));
-        for (const side of ["top", "right", "bottom", "left"]) {
-            expect(util).toContain(`padding-${side}: env(safe-area-inset-${side}`);
-        }
+    it("写真モーダルが四辺の安全領域を空ける（上は「閉じる」の帯の地で塗り、下は文章の最後の余白に足す）", () => {
         const src = code("app/components/GalleryModal/index.tsx");
-        // 外枠は押すと閉じる半透明の面。スマホでここを空けると、帯が透けて
-        // 押すと閉じる（レビューで指摘）。スマホは内枠（黒）の側で空ける
-        const overlay = src.slice(src.indexOf('role="dialog"'), src.indexOf(">", src.indexOf("className=", src.indexOf('role="dialog"'))));
-        // `max-sm:pad-safe` も「sm:pad-safe」を含むので、前に文字が付かない形で探す
-        // （含むだけで見ると、出し分けを逆にしても通ってしまう）
-        expect(overlay).toMatch(/(?<![\w:-])sm:pad-safe/);
-        expect(overlay).not.toMatch(/max-sm:pad-safe/);
-        expect(overlay).not.toMatch(/(?<![\w:-])pad-safe/);
-        const inner = src.slice(src.indexOf("max-sm:pad-safe") - 200, src.indexOf("max-sm:pad-safe") + 200);
-        expect(inner).toContain("bg-black");
-    });
-
-    it("キャプションの高さの上限から、上下の安全領域を引いている（引かないと共有の行が切れる）", () => {
-        const src = code("app/components/GalleryModal/ModalCaption.tsx");
-        // 2026-11-15: 上限は CSS の変数（640px 以上だけ `sm:max-h-[var(--gm-cap-max)]` が読む）
-        const line = src.split("\n").find((l) => l.includes('"--gm-cap-max" as string]:')) ?? "";
-        expect(line).toContain("safe-area-inset-top");
-        expect(line).toContain("safe-area-inset-bottom");
+        expect(src).toMatch(/sticky top-0[^"]*bg-black pt-\[env\(safe-area-inset-top,0px\)\]/);
+        expect(src).toContain("max-lg:pl-[env(safe-area-inset-left,0px)] max-lg:pr-[env(safe-area-inset-right,0px)]");
+        expect(src).toContain("pb-[calc(32px+env(safe-area-inset-bottom,0px))]");
     });
 });
 
@@ -141,13 +121,8 @@ describe("下の安全領域（ホームへ戻る帯）", () => {
 });
 
 describe("iOS Safari の細部", () => {
-    it("写真モーダルのボタンのぼかしに -webkit- 付きも書く（React はインラインに接頭辞を足さない）", () => {
-        const src = code("app/components/GalleryModal/ModalControls.tsx");
-        expect(src).toMatch(/WebkitBackdropFilter:/);
-    });
-
     it("中でスクロールする面は、端で画面全体を弾ませない", () => {
-        expect(code("app/components/GalleryModal/ModalCaption.tsx")).toContain("overscroll-contain");
+        expect(code("app/components/GalleryModal/index.tsx")).toContain("overflow-y-auto overscroll-contain");
         expect(code("app/components/SheetFrame.tsx")).toContain("overscroll-contain");
         expect(code("app/components/NotificationsBell.tsx")).toContain("overscroll-contain");
     });
@@ -177,7 +152,7 @@ describe("高さとスクロール", () => {
     it("「コメントを見る」の行き先は、ヘッダーの高さぶん手前で止まる", () => {
         const src = code("app/photo/[id]/PhotoPageClient.tsx");
         // 2026-10-31 束 1 P11: 送る先はタブではなくコメントの節（`commentsRef`）
-        expect(src).toMatch(/ref=\{commentsRef\}[^>]*\s+style=\{\{ scrollMarginTop:\s*"var\(--header-h\)"/);
+        expect(src).toMatch(/ref=\{commentsRef\}[^>]*\s+style=\{\{ scrollMarginTop:\s*"calc\(var\(--header-h\) - 20px\)"/);
     });
 
     it("遷移のスクロールはなめらかにしない（Next 16 は html の data 属性を見て遷移の間だけ切る）", () => {

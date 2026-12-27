@@ -12,7 +12,7 @@ import type { Photo } from "@/lib/data/photos";
  * 一覧（`displayTitle`）では消しているのに、写真ページの見出しには「無題」と出ていた。
  *
  * 決まり: 題があれば今までどおり見える見出し。無ければ（「無題」を含む）
- * 読み上げ用の見出し（`sr-only`）に「<撮影地>の写真」／「写真」。画面の見た目は増やさない。
+ * 見出しに「<撮影地>の写真」／「写真」。2026-12-26 の板から、題と同じ位置に見える形で出す（以前は読み上げ用だけ）。
  */
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: false, userId: null, loading: false }) }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
@@ -24,7 +24,6 @@ vi.mock("../../../../lib/utils/api", async (importOriginal) => ({
     userPublicFetch: vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) })),
 }));
 vi.mock("../../../components/CommentSection", () => ({ default: () => null }));
-vi.mock("../../../components/RelatedPhotos", () => ({ default: () => null }));
 vi.mock("../../../components/MusicCard", () => ({ default: () => null }));
 vi.mock("../../../../lib/hooks/usePhotoLikes", () => ({
     usePhotoLikes: () => ({ liked: false, count: 0, pending: false, toggle: vi.fn() }),
@@ -48,12 +47,12 @@ function heading() {
 }
 
 describe("写真ページ: 題が無い写真の見出し", () => {
-    it("title の欄が無く撮影地がある → 読み上げ用の見出し「<撮影地>の写真」", async () => {
+    it("title の欄が無く撮影地がある → 見える見出し「<撮影地>の写真」", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={NO_TITLE} />);
         await screen.findAllByRole("heading", { level: 1 });
         const h1 = heading();
         expect(h1.textContent).toBe("板橋区の写真");
-        expect(h1.className).toContain("sr-only");
+        expect(h1.className).not.toContain("sr-only");
     });
 
     it("title の欄も撮影地も無い → 「写真」", async () => {
@@ -63,7 +62,7 @@ describe("写真ページ: 題が無い写真の見出し", () => {
         await screen.findAllByRole("heading", { level: 1 });
         const h1 = heading();
         expect(h1.textContent).toBe("写真");
-        expect(h1.className).toContain("sr-only");
+        expect(h1.className).not.toContain("sr-only");
     });
 
     it("サーバーが入れていた { ja: \"無題\" } も題として扱わない（「無題」を見出しに出さない）", async () => {
@@ -71,7 +70,7 @@ describe("写真ページ: 題が無い写真の見出し", () => {
         await screen.findAllByRole("heading", { level: 1 });
         const h1 = heading();
         expect(h1.textContent).toBe("板橋区の写真");
-        expect(h1.className).toContain("sr-only");
+        expect(h1.className).not.toContain("sr-only");
         expect(screen.queryByText("無題")).toBeNull();
     });
 
@@ -106,7 +105,7 @@ function imageName(container: HTMLElement): unknown {
 }
 async function sharedText(): Promise<unknown> {
     share.shareUrl.mockClear();
-    fireEvent.click(screen.getAllByRole("button", { name: "共有" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "共有する" })[0]);
     await waitFor(() => expect(share.shareUrl).toHaveBeenCalled());
     return (share.shareUrl.mock.calls[0] as unknown[])[1];
 }
@@ -178,7 +177,10 @@ describe("写真ページ: 近くの写真の alt", () => {
 
 describe("写真ページ: 写真を開く動きの印", () => {
     it("大きい写真が PhotoZoomTarget に包まれ、この写真の印を持つ（格子の札から広がる先）", () => {
+        // テストの DOM は画像を読まない＝そのままだと「読み込めなかった」札に替わる
+        const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
         const { container } = render(<PhotoPageClient photoId="p1" initialPhoto={{ ...NO_TITLE, title: "朝の湖" } as unknown as Photo} />);
+        complete.mockRestore();
         const targets = container.querySelectorAll("[data-photo-zoom-target]");
         expect(targets).toHaveLength(1);
         expect(targets[0].getAttribute("data-photo-zoom-target")).toBe("p1");

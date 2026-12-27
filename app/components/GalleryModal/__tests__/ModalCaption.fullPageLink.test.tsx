@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import PHOTO_INDEX from "@/app/data/photo-index.json";
 
 /**
- * **「個別ページを見る」が、押しても何も起きない形で出ていた。**
+ * **「この写真をくわしく見る」が、押しても何も起きない形で出ていた。**
  *
  * `ROUTES.PHOTO` は個別ページを持たない写真（公開してから再ビルドが
  * 終わるまでの数分）を `/?photo=<id>` に落とす。どこから押しても
@@ -24,7 +24,6 @@ vi.mock("../../../music/MusicContext", () => ({
 vi.mock("next/link", () => ({
     default: ({ children, ...p }: { children: React.ReactNode }) => <a {...p}>{children}</a>,
 }));
-vi.mock("../../ProfileLink", () => ({ default: () => null }));
 
 import ModalCaption from "../ModalCaption";
 
@@ -42,16 +41,12 @@ const renderWith = (id: string) =>
             locationText=""
             mapText=""
             categoryDisplayMap={{}}
-            currentUrl={`https://journey-photo.com/?photo=${id}`}
-            shareText="共有"
-            onShare={() => undefined}
-            onCopyLink={() => undefined}
         />,
     );
 
-const link = () => screen.queryByRole("link", { name: /個別ページを見る/ });
+const link = () => screen.queryByRole("link", { name: /この写真をくわしく見る/ });
 
-describe("モーダルの「個別ページを見る」", () => {
+describe("モーダルの「この写真をくわしく見る」", () => {
     // **平常時はこちら。** 実データ30枚は全部この側
     it("個別ページがある写真では出て、そのページを指す", () => {
         expect(PHOTO_INDEX.photoIds.length, "索引が空だとこの節は何も見ていない").toBeGreaterThan(0);
@@ -76,10 +71,13 @@ describe("モーダルの「個別ページを見る」", () => {
         }
     });
 
-    // 共有の URL は落とし先のままでよい（別のタブ・別の人が開くので
-    // モーダルが実際に開く）。消したのはボタンだけ、を固定する
-    it("共有の欄は消していない", () => {
-        renderWith(UNBUILT_ID);
-        expect(screen.getByRole("button", { name: "共有" })).toBeInTheDocument();
+    // 行き先が無い間も、コメントの数は残す（見える字を減らさない）。分類は字だけにする
+    it("頁がまだ無い写真でも、コメントの数と分類は出す", () => {
+        render(<ModalCaption
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            photo={{ id: UNBUILT_ID, src: "https://cdn/x.jpg", commentCount: 3, category: "nature" } as any}
+            locale="ja" titleText="" paragraphs={[]} locationText="" mapText="" categoryDisplayMap={{ nature: "自然" }} />);
+        expect(screen.getByText(/コメント 3件/)).toBeInTheDocument();
+        expect(screen.getByText("自然").closest("a")).toBeNull();
     });
 });

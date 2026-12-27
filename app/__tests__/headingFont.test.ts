@@ -41,7 +41,9 @@ describe("見出しの明朝", () => {
 
     it("写真ページの題（h1）は大見出しの並びを読む", () => {
         const page = read("app/photo/[id]/PhotoPageClient.tsx");
-        expect(page).toMatch(/<h1[^>]*fontFamily: DISPLAY_MINCHO_STACK/);
+        // `font-serif`（`globals.css` の `--font-serif`）は先頭が大見出しの明朝。直書きの並びは要らなくなった
+        expect(page).toMatch(/<h1 className="[^"]*\bfont-serif\b/);
+        expect(read("app/globals.css")).toMatch(/--font-serif: var\(--font-mincho\)/);
     });
 
     it("ライセンス全文をリポジトリに保持し、フッターには表示しない", () => {

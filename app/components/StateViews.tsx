@@ -248,19 +248,24 @@ function Bones({ kind }: { kind: LoadingKind }) {
         case "places":
             return <RowBones picture="place" />;
         case "photo":
-            // 写真1枚の頁: 写真（スマホは端から端）→ 題 → 撮影地 → 説明 → 人の行
+            // 写真1枚の頁: 写真（スマホは端から端）→ 題 → 撮影地 → 説明 → 人の行 → いいね → 3つの小ボタン。PC は右の列に文
             return (
-                <div>
-                    <div className={`${BONE} -mx-4 sm:mx-0 aspect-[4/3] sm:rounded-xl`} />
-                    <div className="pt-5">
+                <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+                    <div className={`${BONE} -mx-4 lg:mx-0 aspect-[4/3] lg:rounded-xl`} />
+                    <div className="pt-5 lg:pt-0">
                         <Bar w="62%" h={28} />
                         <div className="mt-[14px]"><Bar w="44%" /></div>
                         <div className="mt-[22px]"><Bar w="100%" /></div>
+                        <div className="mt-3"><Bar w="100%" /></div>
                         <div className="mt-3"><Bar w="56%" /></div>
                         <div className="flex items-center gap-3 mt-6">
                             <div className={`${BONE} w-[40px] h-[40px] rounded-full flex-shrink-0`} />
                             <Lines a="96px" b="72px" className="flex-1" />
                             <div className={`${BONE} w-[96px] h-[36px] rounded-full flex-shrink-0`} />
+                        </div>
+                        <div className={`${BONE} mt-5 h-[50px] rounded-full`} />
+                        <div className="mt-3 flex gap-2">
+                            {[0, 1, 2].map((i) => <div key={i} className={`${BONE} h-[36px] flex-1 rounded-full`} />)}
                         </div>
                     </div>
                 </div>

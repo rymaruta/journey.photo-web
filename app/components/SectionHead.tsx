@@ -53,17 +53,21 @@ export default function SectionHead({
  * **「すべて見る ›」**（iOS の `MoreLink`・2026-10-30 束 0b C10）。13・text-2・右に小さい ›・当たり 44×44。
  * 以前は白70% の字だけで、› は字の中に書く所と無い所が割れていた。真鍮にしない（合図ではなく道）。先読みしない
  */
-export function MoreLink({ href, label, testId }: { href: string; label: string; testId?: string }) {
+export function MoreLink({ href, label, testId, tone = "quiet" }: {
+    href: string; label: string; testId?: string;
+    /** `accent` は真鍮の字（2026-12-26 の板の `.more`。写真の頁の「地図で見る」） */
+    tone?: "quiet" | "accent";
+}) {
     return (
         <Link
             href={href}
             prefetch={false}
             data-testid={testId}
-            className="flex-shrink-0 inline-flex items-center justify-end gap-1 min-h-[44px] min-w-[44px] text-text-2 hover:text-white transition-colors"
+            className={`flex-shrink-0 inline-flex items-center justify-end gap-1 min-h-[44px] min-w-[44px] transition-colors ${tone === "accent" ? "text-accent hover:text-accent-strong" : "text-text-2 hover:text-white"}`}
             style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}
         >
             {label}
-            <ChevronRightIcon aria-hidden="true" style={{ width: 12, height: 12, strokeWidth: 2 }} />
+            <ChevronRightIcon aria-hidden="true" style={tone === "accent" ? { width: 16, height: 16 } : { width: 12, height: 12, strokeWidth: 2 }} />
         </Link>
     );
 }

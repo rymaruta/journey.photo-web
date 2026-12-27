@@ -49,6 +49,8 @@ export type NextGolden = {
     /** その土地の時計の "HH:MM" */
     start: string;
     end: string;
+    /** 朝（日の出のころ）か夕方（日の入りのころ）か */
+    part: "morning" | "evening";
     /** 見ている端末の時計と、その土地の時計が違う（「（現地）」と添える） */
     local: boolean;
 };
@@ -77,15 +79,15 @@ export function nextGoldenHour(
     const today = todayIn(zone, now);
     if (!today) return null;
     const tomorrow = addDays(today, 1);
-    const spans: { start: Date; end: Date }[] = [];
+    const spans: { start: Date; end: Date; part: NextGolden["part"] }[] = [];
     for (let offset = -1; offset <= 2; offset++) {
         const ymd = addDays(today, offset);
         const times = ymd ? sunTimes(ymd, coords) : null;
         if (!times) continue;
-        for (const span of [times.morningGolden, times.eveningGolden]) {
+        for (const [part, span] of [["morning", times.morningGolden], ["evening", times.eveningGolden]] as const) {
             if (!span.start || !span.end) continue;
             if (span.end.getTime() <= now.getTime()) continue;
-            spans.push({ start: span.start, end: span.end });
+            spans.push({ start: span.start, end: span.end, part });
         }
     }
     if (spans.length === 0) return null;
@@ -102,7 +104,7 @@ export function nextGoldenHour(
     // 端末の時計で同じ時刻・同じ日に見えるなら「現地」と添えない
     const device = deviceZone ?? safeDeviceZone();
     const local = !!device && (clockIn(device, next.start) !== start || todayIn(device, roundToMinute(next.start)) !== startDay);
-    return { day, start, end, local };
+    return { day, start, end, part: next.part, local };
 }
 
 function safeDeviceZone(): string | undefined {
@@ -114,16 +116,21 @@ function safeDeviceZone(): string | undefined {
 }
 
 /**
- * 「次のゴールデンアワー · 明日」と「16:12–16:48（現地）」（板 `PhotoDetail.dc.html` の1行）。
- * 時刻は画面が等幅の数字で太く出すので、2つに分けて返す
+ * 光の時刻の2行（板 Photo_detail の4・2026-12-26）:
+ * 「次のゴールデンアワー」「今日 15:38〜16:24」と、その下の「日の入りのころの、光がやわらかい時間です」。
+ * 初めての人には「ゴールデンアワー」だけでは何の時刻か分からない。端末の時計と違う土地では、説明の終わりに（現地）を添える。
+ * 帯は太陽の高さ +6°〜−4°（日の出・日の入りをまたぐ）なので、「前」「後」とは言わない
  */
-export function goldenLineParts(g: NextGolden, isJa: boolean): { label: string; time: string } {
-    const day = g.day === "today" ? (isJa ? "今日" : "today") : (isJa ? "明日" : "tomorrow");
-    const local = g.local ? (isJa ? "（現地）" : " (local)") : "";
+export function goldenLineParts(g: NextGolden, isJa: boolean): { label: string; time: string; note: string } {
+    const day = g.day === "today" ? (isJa ? "今日" : "Today") : (isJa ? "明日" : "Tomorrow");
+    const local = g.local ? (isJa ? "（現地）" : " (local time)") : "";
+    const note = g.part === "morning"
+        ? (isJa ? "日の出のころの、光がやわらかい時間です" : "Soft light around sunrise")
+        : (isJa ? "日の入りのころの、光がやわらかい時間です" : "Soft light around sunset");
     return {
-        // 中黒で区切らない（2026-11-15・owner の好み 2026-11-12）。「次のゴールデンアワーは今日」
-        label: isJa ? `次のゴールデンアワーは${day}` : `Next golden hour: ${day}`,
-        time: `${g.start}–${g.end}${local}`,
+        label: isJa ? "次のゴールデンアワー" : "Next golden hour",
+        time: isJa ? `${day} ${g.start}〜${g.end}` : `${day} ${g.start}–${g.end}`,
+        note: `${note}${local}`,
     };
 }
 

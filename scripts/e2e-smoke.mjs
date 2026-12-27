@@ -267,36 +267,40 @@ async function expectMenuWorks(page, label) {
     }
 }
 
-/**
- * **スマホでサイトの見出しを外す頁**（写真の詳細・人のページ・2026-10-31 束 1 P1・U1）。
- * iOS と同じく写真（カバー）を画面の上端から敷き、戻る・「…」を写真の上のガラスの丸に置く
- * （`globals.css` の `data-chromeless-phone`）。メニューの確かめの代わりに、見出しが本当に消えて
- * 頁の戻る（ホームへ）が覆われずに押せることを見る。メニューそのものは PC の幅（下のデスクトップ）で見る
- */
-async function expectChromelessPhone(page, label, backSelector) {
+/** 頁の戻る（ホームへ）が、ほかの物に覆われずに押せる */
+async function expectBackPressable(page, label, backSelector) {
     // 一覧から来たときは、写真が広がる動き（View Transitions・`lib/utils/photoZoom.ts`）の間、
     // 当たりは頁の根（<html>）に向く。動き終わってから当たりを見る（動きは 380ms）
     await page.waitForFunction(
         () => !document.getAnimations().some((a) => String(a.effect?.pseudoElement ?? "").startsWith("::view-transition")),
         null, { timeout: 3000 },
     ).catch(() => {});
-    const r = await page.evaluate((sel) => {
-        const header = document.querySelector("[data-site-header]");
+    const covered = await page.evaluate((sel) => {
         const back = document.querySelector(sel);
-        let covered = "no-back";
-        if (back) {
-            const b = back.getBoundingClientRect();
-            const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-            covered = top && (back === top || back.contains(top)) ? "ok" : `covered-by:${top?.tagName}`;
-        }
+        if (!back) return "no-back";
+        const b = back.getBoundingClientRect();
+        const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return top && (back === top || back.contains(top)) ? "ok" : `covered-by:${top?.tagName}`;
+    }, backSelector);
+    check(`${label}: 戻るが押せる`, covered === "ok", covered);
+}
+
+/**
+ * **スマホでサイトの見出しを外す頁**（人のページ・2026-10-31 束 1 U1）。
+ * iOS と同じくカバーを画面の上端から敷き、戻る・「…」を写真の上のガラスの丸に置く
+ * （`globals.css` の `data-chromeless-phone`）。メニューの確かめの代わりに、見出しが本当に消えて
+ * 頁の戻る（ホームへ）が覆われずに押せることを見る。メニューそのものは PC の幅（下のデスクトップ）で見る
+ */
+async function expectChromelessPhone(page, label, backSelector) {
+    const r = await page.evaluate(() => {
+        const header = document.querySelector("[data-site-header]");
         return {
             marked: !!document.querySelector("[data-chromeless-phone]"),
             headerHidden: !!header && getComputedStyle(header).display === "none",
-            back: covered,
         };
-    }, backSelector);
+    });
     check(`${label}: スマホではサイトの見出しを出さない`, r.marked && r.headerHidden, JSON.stringify(r));
-    check(`${label}: 戻るが写真の上で押せる`, r.back === "ok", r.back);
+    await expectBackPressable(page, label, backSelector);
 }
 
 // 1エンジン分の検査一式（モバイル context + デスクトップ context）。
@@ -360,8 +364,9 @@ async function runChecks(browser, eng) {
                 h1Detail = `url=${page.url()} 写真=${pid} h1=${found.length}件${found.length ? ` [${found.join(", ")}]` : ""}`;
             }
             check(`[${eng}] 個別ページが表示される`, h1, h1Detail);
-            // 写真の詳細はスマホでサイトの見出しを外す（束 1 P1）。メニューは PC の幅（下のデスクトップ）で見る
-            await expectChromelessPhone(page, `[${eng}] 個別ページ`, "[data-testid='photo-top-bar'] a[href='/']");
+            // 写真の頁はスマホでも上の帯を出す（2026-12-26）。「戻る」とメニューの両方を見る
+            await expectBackPressable(page, `[${eng}] 個別ページ`, "[data-testid='photo-top-bar'] a[href='/']");
+            await expectMenuWorks(page, `[${eng}] 個別ページ`);
         }
 
         // ビルド前の新着写真フォールバック: /?photo=<id> でモーダルが開く
@@ -383,7 +388,7 @@ async function runChecks(browser, eng) {
             // `publicImageUrl` を通し忘れる、`<picture>` の組み方を崩す——は
             // **この判定が無い限りスモークを素通りする**。実際このブロックは
             // 「モーダルが開く・URL が残る・閉じる」しか見ておらず、
-            // **中身が「画像を読み込めません」でも全部緑**だった（変異で確認）。
+            // **中身が「写真を読み込めませんでした」でも全部緑**だった（変異で確認）。
             //
             // 見るのは2つだけ:
             //   (a) `ModalImage` の失敗表示（`imageError`）が出ていないこと
@@ -406,19 +411,19 @@ async function runChecks(browser, eng) {
                 while (Date.now() < deadline) {
                     img = dlg.querySelector('[data-e2e="viewer-image"]');
                     if (img?.complete) break;
-                    if ((dlg.textContent ?? "").includes("画像を読み込めません")) break;
+                    if ((dlg.textContent ?? "").includes("写真を読み込めませんでした")) break;
                     await new Promise((r) => setTimeout(r, 150));
                 }
                 return {
                     dialog: true,
-                    errorShown: (dlg.textContent ?? "").includes("画像を読み込めません"),
+                    errorShown: (dlg.textContent ?? "").includes("写真を読み込めませんでした"),
                     found: !!img,
                     complete: img?.complete ?? false,
                     naturalWidth: img?.naturalWidth ?? 0,
                     currentSrc: img?.currentSrc ?? "",
                 };
             });
-            check(`[${eng}] ビューア: 「画像を読み込めません」が出ていない`,
+            check(`[${eng}] ビューア: 「写真を読み込めませんでした」が出ていない`,
                 !viewer.errorShown, viewer.currentSrc);
             check(`[${eng}] ビューア: 原寸の写真が出る`,
                 viewer.found && viewer.complete && viewer.naturalWidth > 0,
@@ -563,7 +568,8 @@ async function runChecks(browser, eng) {
         check(`[${eng}] 写真ページ: 壊れた画像が無い`, detail.broken === 0, `broken=${detail.broken}`);
         check(`[${eng}] 写真ページ: 回遊の導線がある`, detail.outLinks > 0, `links=${detail.outLinks}`);
         check(`[${eng}] 写真ページ: ほかの写真への導線がある`, detail.otherPhotos > 0, `links=${detail.otherPhotos}`);
-        await expectChromelessPhone(page, `[${eng}] 写真ページ`, "[data-testid='photo-top-bar'] a[href='/']");
+        await expectBackPressable(page, `[${eng}] 写真ページ`, "[data-testid='photo-top-bar'] a[href='/']");
+        await expectMenuWorks(page, `[${eng}] 写真ページ`);
     }
 
     // 集約ページ（タグ／カテゴリ／撮影地／機材）。**生成の 86/140 がここ**で、
@@ -922,7 +928,7 @@ async function runChecks(browser, eng) {
         await waitForHydration(dpage);
         await expectMenuWorks(dpage, `[${eng}] プロフィール(デスクトップ)`);
     }
-    // 写真ページは**スマホでは見出しを外す**ので（`expectChromelessPhone`）、メニューは PC の幅で見る
+    // 写真ページのメニューを PC の幅でも見る
     if (photoPages.length > 0) {
         await gotoSettled(dpage, `http://localhost:${PORT}/photo/${encodeURIComponent(photoPages[0].replace(/\.html$/, ""))}`);
         await waitForHydration(dpage);

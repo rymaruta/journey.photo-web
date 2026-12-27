@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import type { Photo } from "@/lib/data/photos";
 
 // オーナー向けの編集導線（UX-1 で追加）。**他人や未ログインに出してはいけない**
@@ -31,7 +31,6 @@ vi.mock("../../../../lib/utils/api", async (importOriginal) => ({
 // 写真ページの脇役は描かない（それぞれ自分のテストを持っている）
 vi.mock("../../../components/CommentSection", () => ({ default: () => null }));
 vi.mock("../../../components/RelatedPhotos", () => ({ default: () => null }));
-vi.mock("../../../components/ProfileLink", () => ({ default: () => null }));
 vi.mock("../../../components/MusicCard", () => ({ default: () => null }));
 const mockLikeToggle = vi.hoisted(() => vi.fn(async (): Promise<{ ok: boolean; message?: string }> => ({ ok: true })));
 vi.mock("../../../../lib/hooks/usePhotoLikes", () => ({
@@ -55,15 +54,18 @@ const photo = {
     src: "https://cdn.example.com/uploads/owner-1/a.jpg",
     userId: "owner-1",
     title: "テスト写真",
+    displayName: "持ち主",
     exif: { Model: "X-T5" },
     song: { title: "曲", previewUrl: "https://audio.example/a.m4a" },
 } as unknown as Photo;
 
-const LINK = /この写真を編集または削除/;
+const LINK = "この写真を編集する";
 
 beforeEach(() => {
     mockShowToast.mockReset();
     mockUserFetch.mockReset();
+    // 撮った人の顔（ストーリーの輪）がログイン中に問い合わせる
+    mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
     authState.current = { isAuthenticated: false, userId: null, loading: false };
 });
 
@@ -71,20 +73,24 @@ describe("オーナー向けの編集導線", () => {
     it("未ログインには出さない", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={photo} />);
         await screen.findByText("テスト写真");
-        expect(screen.queryByText(LINK)).toBeNull();
+        expect(screen.queryByRole("link", { name: LINK })).toBeNull();
     });
 
     it("別人には出さない", async () => {
         authState.current = { isAuthenticated: true, userId: "someone-else", loading: false };
         render(<PhotoPageClient photoId="p1" initialPhoto={photo} />);
         await screen.findByText("テスト写真");
-        expect(screen.queryByText(LINK)).toBeNull();
+        expect(screen.queryByRole("link", { name: LINK })).toBeNull();
     });
 
     it("本人には出す（編集画面へのリンク）", async () => {
         authState.current = { isAuthenticated: true, userId: "owner-1", loading: false };
         render(<PhotoPageClient photoId="p1" initialPhoto={photo} />);
-        const link = await screen.findByText(LINK);
-        expect(link.closest("a")?.getAttribute("href")).toContain("/user/edit?id=p1");
+        // 撮った人の行の「編集する」と、「その他」の先頭。行き先は同じ
+        expect((await screen.findByRole("link", { name: LINK })).getAttribute("href")).toContain("/user/edit?id=p1");
+        fireEvent.click(screen.getByRole("button", { name: "その他" }));
+        const first = screen.getAllByRole("menuitem")[0];
+        expect(first.textContent).toContain("この写真を編集または削除する");
+        expect(first.getAttribute("href")).toContain("/user/edit?id=p1");
     });
 });

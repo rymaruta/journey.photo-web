@@ -145,7 +145,6 @@ describe("C11 札と行", () => {
     });
     it.each([
         ["app/components/SpotRows.tsx", "className={ROW_TALL}"],
-        ["app/photo/[id]/PhotoTripSection.tsx", "${ROW_CARD}"],
     ])("%s は共通の行を使う", (f, needle) => {
         expect(read(f)).toContain(needle);
     });
@@ -172,14 +171,16 @@ describe("C10 節の見出し", () => {
     it("「すべて見る」は iOS の MoreLink（13・text-2・›・当たり 44）で、SectionHead もそれを使う", () => {
         const src = read("app/components/SectionHead.tsx");
         expect(src).toContain("export function MoreLink");
-        expect(src).toMatch(/min-h-\[44px\] min-w-\[44px\] text-text-2/);
+        expect(src).toMatch(/min-h-\[44px\] min-w-\[44px\][^`]*"text-text-2 hover:text-white"/);
         expect(src).toContain("<MoreLink href={href} label={moreLabel} />");
         expect(src).toContain("export function SectionTitle");
     });
-    it("写真の詳細の節の見出しは Shippori（font-serif）18。ヒラギノ明朝 19 に戻らない", () => {
+    // 2026-12-26 の板: 近くの観光スポットと写真の格子の見出しは font-serif 22（`SectionHead` と同じ大きさ）
+    it("写真の頁の節の見出しは Shippori（font-serif）22。ヒラギノ明朝の直書きに戻らない", () => {
         const src = read("app/photo/[id]/PhotoPageClient.tsx");
         expect(src).not.toMatch(/fontSize: "19px", lineHeight: 1\.3, fontFamily: MINCHO/);
-        expect(src.match(/id="photo-nearby(-spots)?-heading" className="m-0 (mb-3 )?font-serif font-bold" style=\{\{ fontSize: "18px"/g)?.length).toBe(2);
+        expect(src).toContain('id="photo-nearby-spots-heading" className="m-0 font-serif text-2xl font-bold"');
+        expect(read("app/components/RelatedPhotos.tsx")).toMatch(/<h2 id=\{id\} className="[^"]*font-serif text-2xl font-bold/);
         expect(src).not.toContain('"地図で見る ›"');
     });
 });
@@ -230,7 +231,7 @@ describe("C16 印の線", () => {
         const m = needle.match(/strokeWidth=\{([\d.]+)\}/);
         if (m) expect(Number(m[1])).not.toBe(1.5);
     });
-    it.each(["app/components/GalleryModal/ModalControls.tsx", "app/components/Thumb.tsx"])("%s の手で書いた印は 1.6", (f) => {
+    it.each(["app/components/Thumb.tsx"])("%s の手で書いた印は 1.6", (f) => {
         expect(read(f)).not.toMatch(/strokeLinejoin="round" strokeWidth=\{2\} d=/);
     });
 });

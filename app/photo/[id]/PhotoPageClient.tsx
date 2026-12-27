@@ -1,53 +1,33 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { DISPLAY_MINCHO_STACK } from "@/lib/utils/headingFont";
-
-/**
- * カテゴリ・タグのチップ。**板（`PhotoDetail.dc.html`）の寸法**
- * ——高さ32px・字12px・角丸999・白5%地・1px白10%枠。
- *
- * 🔴 **同じ行に2種類の綴りが並んでいた。** カテゴリとタグは見た目が同じ
- * チップなのに className を別々に書いていたので、片方だけ直したら
- * **大小のチップが1行に混ざった**（直す前より悪い）。1か所に置いて両方から使う。
- *
- * 🔴 **直す前は高さ 17.5px・字 10.5px** だった——`py-0.5` と `text-xs` が
- * 640px 未満（当時の root 14px）で縮んでいたため。指で押す的としても、読む字としても
- * 小さすぎた。**px で書く。**
- */
-// 2026-10-30 束 0b C5: 以前は 32・12 の小さいタグ。iOS のチップ（34・13・当たり 44）にそろえる
-const CHIP_CLASS = `${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF} transition-colors`;
-import { HeartIcon } from "@heroicons/react/24/solid";
-import { HeartIcon as HeartIconOutline } from "@heroicons/react/24/outline";
-import { ChatBubbleOvalLeftIcon, ArrowUpOnSquareIcon, BookmarkIcon, BookOpenIcon, PhotoIcon } from "@heroicons/react/24/outline";
-import { BookmarkIcon as BookmarkSolidIcon } from "@heroicons/react/24/solid";
+import { HeartIcon, BookmarkIcon as BookmarkSolidIcon } from "@heroicons/react/24/solid";
+import {
+    ArrowUpOnSquareIcon, BookmarkIcon, ChatBubbleOvalLeftIcon, ChevronLeftIcon, ChevronRightIcon, FlagIcon,
+    HeartIcon as HeartIconOutline, LinkIcon, MapPinIcon, PaperAirplaneIcon, PencilSquareIcon, PhotoIcon, Squares2X2Icon,
+} from "@heroicons/react/24/outline";
 import { usePhotoSave } from "../../../lib/hooks/usePhotoSave";
 import { useSwipe } from "../../../lib/hooks/useSwipe";
+import { useOffline } from "../../../lib/hooks/useOffline";
+import { WIDE_QUERY } from "../../../lib/hooks/useIsWide";
 import { FollowAction } from "../../components/FollowButton";
-import UserAvatar from "../../components/UserAvatar";
 import StoryAuthorAvatar from "../../components/stories/StoryAuthorAvatar";
 import VerifiedBadge from "../../components/VerifiedBadge";
 import EarlyMemberMark from "../../components/EarlyMemberMark";
 import { ProMark, NameBadge } from "../../components/ProfileNameMarks";
 import type { BadgeMap, BadgeKey } from "../../../lib/data/badges";
 import { sanitizeProfile } from "../../../lib/utils/profileShape";
-import MoreMenu from "../../components/MoreMenu";
+import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu";
 import { PhotoZoomTarget } from "../../components/PhotoZoom";
 import type { Photo } from "@/lib/data/photos";
 import { getLocalizedParagraphs, getPreferredMapLink, makeGoogleSearch } from "@/lib/data/photos";
 import { usePhotoLikes } from "../../../lib/hooks/usePhotoLikes";
 import { hapticTap } from "../../../lib/utils/haptics";
-import { photoAltText, relatedPhotoAlt } from "../../../lib/utils/photoAlt";
+import { photoAltText } from "../../../lib/utils/photoAlt";
 import { photoOwnTitle, fallbackPhotoTitle, photoLinkTitle, photoTitleFor } from "../../../lib/utils/photoTitle";
 import { dropCachedPhoto } from "../../../lib/utils/photoCache";
-import { parseMusicEmbed, isYouTubeMvUrl } from "../../../lib/utils/music";
-import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { type SongEntry } from "../../music/MusicContext";
-import MusicCard from "../../components/MusicCard";
-import SongArtwork from "../../components/SongArtwork";
-import { MusicalNoteIcon, XMarkIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../../auth/context";
 import ReportDialog from "../../components/ReportDialog";
 import { useToast } from "../../../lib/hooks/useToast";
@@ -57,7 +37,7 @@ import { cameFromSite } from "../../../lib/utils/siteHistory";
 import { shareUrl, copyToClipboard, shareToTwitter, shareToLine } from "../../../lib/utils/share";
 import { renderShareCard, type ShareCardRatio } from "../../../lib/utils/signatureShareCard";
 import { fetchImageBytes } from "../../../lib/utils/imageBytes";
-import { siteConfig, generatePhotoStructuredData, generateBreadcrumbStructuredData } from "../../../lib/utils/seo";
+import { siteConfig, generatePhotoStructuredData, generateBreadcrumbStructuredData, publicImageUrl } from "../../../lib/utils/seo";
 import { slugify, collectionPath, categoryLabel } from "../../../lib/utils/collections";
 import RelatedPhotos from "../../components/RelatedPhotos";
 import CommentSection from "../../components/CommentSection";
@@ -66,68 +46,83 @@ import Thumb from "../../components/Thumb";
 import { ROUTES } from "../../../lib/routes";
 import { formatMapHash, PHOTO_LINK_ZOOM } from "../../../lib/utils/mapView";
 import { formatCameraName, dedupeCameraName } from "../../../lib/utils/cameraName";
-import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useLocale } from "../../i18n/context";
 import { log } from "../../../lib/utils/log";
 import { isImageReady } from "../../../lib/utils/imageReady";
-import { ExifRow, buildExifSpecs } from "../../components/ExifSpecs";
-import { exifSettingsParts, exifSettingsCells } from "../../../lib/utils/exifDisplay";
-import { isImeKey } from "../../../lib/utils/ime";
-import { useSongSearch } from "../../../lib/hooks/useSongSearch";
+import { ExifCard } from "../../components/ExifSpecs";
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
-import { sessionErrorMessage, userPublicFetch } from "../../../lib/utils/api";
-import { publicImageUrl } from "@/lib/utils/seo";
-import SongSearchError from "../../components/SongSearchError";
+import { userPublicFetch } from "../../../lib/utils/api";
 import SpotAutoNotice from "./SpotAutoNotice";
-import SpotRows, { type SpotRow } from "../../components/SpotRows";
+import PhotoSongSection from "./PhotoSongSection";
+import PhotoTripSection from "./PhotoTripSection";
+import { SpotLineRows, type SpotRow } from "../../components/SpotRows";
 import InspiredByLine from "../../components/InspiredByLine";
 import { inspiredSourceFor, type InspiredLink } from "@/lib/utils/inspired";
 import type { SpotLink } from "@/lib/data/spotLink";
-import { CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "@/app/components/chipStyles";
-import PhotoTripSection from "./PhotoTripSection";
-import { shortPlaceLine } from "@/lib/utils/metaPlace";
-import { EmptyState, LoadingState, ErrorState } from "@/app/components/StateViews";
+import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "@/app/components/chipStyles";
+import { placeNameAndRegion } from "@/lib/utils/metaPlace";
+import { photoLightZone, directionsTarget, offersInspiredShoot } from "@/lib/utils/photoTrip";
+import { PHOTO_COLUMNS, guessPhotoColumns, pickPhotoColumns, type PhotoColumns } from "@/lib/utils/photoPageColumns";
+import { EmptyState, LoadingState, ErrorState, RetryButton } from "@/app/components/StateViews";
+import OfflineBand from "@/app/components/OfflineBand";
+import { CARD } from "@/app/components/rowStyles";
+import { BTN_FILL, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "@/app/components/buttonStyles";
+import SignUpBenefits from "@/app/components/SignUpBenefits";
+
 // **全画面は押したときに読む**（写真ページの最初の JS に載せない。検索の着地点で、
 // 押さずに去る人が大半）。静的書き出しでは描かないので ssr: false
+const PhotoViewer = dynamic(() => import("./PhotoViewer"), { ssr: false });
 /** 変わらない値の `useSyncExternalStore` の購読（何も購読しない） */
 const subscribeNever = () => () => {};
-const PhotoViewer = dynamic(() => import("./PhotoViewer"), { ssr: false });
-import { photoLightZone, directionsTarget, offersInspiredShoot } from "@/lib/utils/photoTrip";
-import { MoreLink } from "@/app/components/SectionHead";
-import { ROW_TALL, CARD, ROW_TITLE, ROW_SUB, ROW_CHEVRON } from "@/app/components/rowStyles";
-import { GLASS_BTN, GLASS_ICON_STYLE } from "@/app/components/buttonStyles";
-import SignUpBenefits from "@/app/components/SignUpBenefits";
-import SpacedParts from "@/app/components/SpacedParts";
+
+/** カテゴリ・タグのチップ（共通の寸法 `CHIP_SIZE`・当たり 44） */
+const CHIP_CLASS = `${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full no-underline ${CHIP_OFF} transition-colors`;
 
 /** 写真を押した／引いたの境目（px）。これより動いたら「送った」で、全画面は開かない */
 const HERO_TAP_SLOP = 10;
 
-/**
- * 写真ページの戻る・「…」。**スマホは写真の上のガラスの丸**（共通の `GLASS_BTN`・44・黒55%＋ぼかし 18＋白10%の縁）、
- * PC は2カラムの上の行に素の白で（今までの見た目）。
- * 2026-10-31 判断（束 1 P1）: 共有の丸は外し、「…」の中と写真の下の操作の段へ（iOS は戻る・「…」の2つだけ）
- */
-const TOP_BUTTON = `pointer-events-auto ${GLASS_BTN} lg:bg-transparent lg:backdrop-blur-none lg:ring-0 lg:text-white/85 lg:hover:text-white lg:hover:bg-white/10`;
+/** 頁の幅。スマホは写真が端まで、PC は 1184（中身 1120） */
+const PAGE = "relative min-h-screen text-white bg-bg max-w-2xl lg:max-w-[1184px] mx-auto w-full lg:px-8 pb-8";
+const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+/** 操作の段の線の小さいボタン（コメント、保存する、共有する） */
+const SUB_ACTION = `${INLINE_BTN} ${INLINE_LINE} flex-auto gap-1.5`;
+/** 左右の余白は 10 まで詰める（幅 360 で3つの印が押しつぶされて消えた）。広い画面では `flex-auto` が伸ばすので見た目は同じ */
+const SUB_ACTION_STYLE = { ...INLINE_BTN_STYLE, paddingLeft: "10px", paddingRight: "10px" } as const;
+/** 操作の印。360 より狭い画面では字だけにする（字は減らさない） */
+const SUB_ICON = "h-4 w-4 flex-shrink-0 max-[359px]:hidden";
+/** 写真を送る線の丸（44） */
+const STEP_BTN = `inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-line-strong text-white hover:bg-white/10 transition-colors ${FOCUS}`;
 
 /**
- * **写真の上の道しるべの行**（iOS の `placeRow`・`spotGuideRow`・束 1 P2）。写真の上なので白だけ・12・
- * 白60%の下線・影。当たりは 44（行の当たりどうしは重ねない）
+ * 写真の上の行（板 Photo_detail の2・2026-12-26）: 左に「戻る」、右に「その他」。写真の上には何も重ねない。
+ * 読み込み中と失敗の画面にも同じ行を出す（`children` の「その他」は、共有する物がある画面だけ）
  */
-// 2026-10-31 束 1 の確かめの直し: 負の余白（-my-2）で2行の当たりが上下 8px ずつ重なっていたのを外した（行は 44 ずつ並ぶ）
-const FOOT_ROW = "flex items-center gap-1.5 min-w-0 max-w-full text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white rounded-sm";
-const FOOT_ROW_STYLE = { fontSize: "12px", lineHeight: "16px", minHeight: "44px", textShadow: "0 1px 3px rgb(0 0 0 / 0.6)", touchAction: "manipulation" } as const;
-/** 前後の写真の札（二行の行 64 を1つずつ札にしたもの・C11） */
-const ROW_CARD_TALL = `${ROW_TALL} ${CARD}`;
-const FOOT_UNDERLINE = "truncate underline decoration-white/60 underline-offset-2";
-
-/**
- * **操作の段の1つ**（iOS の `actionLabel`・束 1 P6）: 白い線の細い印 24（線 1.25＝iOS の `.title2` light）、
- * 数は 15 の等幅の数字・白。当たり 44（左右 6）。保存も白（以前は真鍮）——iOS は4つとも白
- */
-const ACTION_BTN = "inline-flex items-center gap-[5px] px-1.5 text-white hover:text-white/80 transition-colors disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-md";
-const ACTION_BTN_STYLE = { minHeight: "44px", minWidth: "44px", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" } as const;
-const ACTION_ICON_STYLE = { width: 24, height: 24, strokeWidth: 1.25 } as const;
-const ACTION_COUNT_STYLE = { fontSize: "15px", lineHeight: "20px" } as const;
+function BackRow({ locale, children }: { locale: string; children?: React.ReactNode }) {
+    // 戻るが来た頁へ戻るか（サイトの中から開いた・`cameFromSite`）で字を変える。
+    // 水和の回はサーバーの値（false）で描き、すぐ端末の値に描き直す（`useSyncExternalStore` の決まり）
+    const backToPrevious = useSyncExternalStore(subscribeNever, cameFromSite, () => false);
+    return (
+        <div className="flex h-12 items-center justify-between pl-3 pr-1 lg:h-16 lg:px-0" data-testid="photo-top-bar">
+            {/* サイトの中から開いたときは来た頁の同じ位置へ戻る。検索や SNS から直接開いたときだけトップへ
+                （`history.back()` だとサイトの外へ出る） */}
+            <Link
+                href="/"
+                prefetch={false}
+                onClick={(e) => {
+                    if (!cameFromSite()) return;
+                    e.preventDefault();
+                    window.history.back();
+                }}
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md pr-2 lg:-ml-[5px] text-base text-white no-underline hover:text-white/80 ${FOCUS}`}
+                style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+            >
+                <ChevronLeftIcon aria-hidden="true" className="-ml-1 h-5 w-5 flex-shrink-0 lg:ml-0" />
+                {backToPrevious ? (locale === "en" ? "Back" : "戻る") : (locale === "en" ? "Back to Home" : "ホームに戻る")}
+            </Link>
+            {children}
+        </div>
+    );
+}
 
 // EXIF情報の型定義
 type ExtractedExif = {
@@ -199,10 +194,9 @@ function PhotoImage({
     // データ側 exif が無い写真だけ true。画像から EXIF をクライアント抽出する
     extractExif?: boolean;
     onExifLoaded?: (exif: ExtractedExif | null) => void;
-    /** 読み込めなかった（呼ぶ側は全画面を開かない） */
+    /** 読み込めなかった（呼ぶ側が、写真の場所をやり直す札に替える） */
     onImageError?: () => void;
 }) {
-    const [imageError, setImageError] = useState(false);
     // 失敗の知らせは ref 越しに呼ぶ（下の `attach` を描くたびに作り直さない）
     const onImageErrorRef = useRef(onImageError);
     useEffect(() => { onImageErrorRef.current = onImageError; }, [onImageError]);
@@ -221,7 +215,6 @@ function PhotoImage({
         if (img.complete && img.naturalWidth === 0) {
             // 控えも捨てる（`Thumb` と同じ。この画面は検索の着地点で、
             // 本体は静的HTML由来＝失敗は React より先に終わっている）
-            setImageError(true);
             setPhase("loaded");
             onImageErrorRef.current?.();
             void dropCachedPhoto(img.currentSrc || img.src);
@@ -253,7 +246,7 @@ function PhotoImage({
     // 「exif 無し ＋ 既定ドメイン」**＝この経路に入る。
     useEffect(() => {
         if (!extractExif) return;              // 既に photo.exif がある場合は再ダウンロード/解析しない
-        if (imageLoading || imageError) return;
+        if (imageLoading) return;
 
         let cancelled = false;
         const loadExif = async () => {
@@ -291,20 +284,7 @@ function PhotoImage({
 
         loadExif();
         return () => { cancelled = true; };
-    }, [extractExif, imageLoading, imageError, src, onExifLoaded]);
-
-    if (imageError) {
-        return (
-            <div className="flex items-center justify-center bg-black min-h-[400px] rounded-lg">
-                <div className="text-white/60 text-center px-4">
-                    <svg className="w-16 h-16 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <p className="text-sm">画像を読み込めません</p>
-                </div>
-            </div>
-        );
-    }
+    }, [extractExif, imageLoading, src, onExifLoaded]);
 
     // **枠の高さの予約は、実寸が分からないときだけ。** 実寸があれば `<img>` の
     // 幅・高さ属性で比率ぶんの高さが先に確保される（CLS 0）。そこへ
@@ -312,8 +292,11 @@ function PhotoImage({
     // 上下が黒帯になる（Chromium 実測・390px: 3:2 の写真が 362x241、箱 400px
     // → 上下 79px ずつ黒。768px では 0）。検索から着地する画面の一番上がこれだった
     const reserve = width && height ? undefined : "400px";
+    // 縦長の写真は切り抜かず、高さを画面の中に収める（スマホは6割まで、PC は最初の画面まで）。
+    // 実寸が分かるときは箱の幅を写真の形に合わせる——箱が写真ちょうどになり、角丸が写真に付く
+    const fit = width && height ? { width: `min(100%, calc(var(--photo-max-h) * ${Math.round((width / height) * 1e4) / 1e4}))` } : { minHeight: reserve };
     return (
-        <div className="relative w-full bg-black overflow-hidden" style={{ minHeight: reserve, position: "relative" }}>
+        <div className="relative w-full bg-black overflow-hidden mx-auto lg:rounded-xl [--photo-max-h:60svh] lg:[--photo-max-h:max(320px,calc(100svh-176px))]" style={fit}>
             {/* blur-up: ぼかしプレビューを背景に即表示。本画像がロードされるとフェードで重なる */}
             {blurDataURL && imageLoading && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -385,13 +368,12 @@ function PhotoImage({
                         onContextMenu={(e) => e.preventDefault()}
                         fetchPriority="high"
                         decoding="async"
-                        className={`w-full h-auto object-contain max-h-[80vh] select-none transition-opacity duration-500 ${phase === "pending" ? "opacity-0" : "opacity-100"}`}
+                        className={`w-full h-auto object-contain max-h-[var(--photo-max-h)] select-none transition-opacity duration-500 ${phase === "pending" ? "opacity-0" : "opacity-100"}`}
                         style={{
                             WebkitTouchCallout: "none",
                             ...(focalPoint ? { objectPosition: `${focalPoint.x * 100}% ${focalPoint.y * 100}%` } : {}),
                         }}
                         onError={(e) => {
-                            setImageError(true);
                             setPhase("loaded");
                             onImageErrorRef.current?.();
                             void dropCachedPhoto(e.currentTarget.currentSrc || e.currentTarget.src);
@@ -404,6 +386,40 @@ function PhotoImage({
                 </picture>
             </div>
         </div>
+    );
+}
+
+/** 写真が読めなかったとき、写真の場所に出す（題や説明はそのまま読める・板 Photo_detail_sp_error の3） */
+function PhotoImageError({ onRetry, locale }: { onRetry: () => void; locale: "ja" | "en" }) {
+    return (
+        <div className="flex aspect-[4/3] w-full flex-col items-center justify-center bg-surface lg:rounded-xl" data-testid="photo-image-error">
+            <PhotoIcon aria-hidden="true" className="h-10 w-10 text-text-3" strokeWidth={1.2} />
+            <p role="status" className="m-0 mt-3 text-sm text-text-2">{locale === "en" ? "Couldn't load the photo" : "写真を読み込めませんでした"}</p>
+            <RetryButton onRetry={onRetry} locale={locale} className="mt-4" testId="photo-image-retry" />
+        </div>
+    );
+}
+
+/** 前後の写真の札。PC は幅があるので行き先の写真の小さい版（56）も添える。スマホは字だけ */
+function AdjacentCard({ photo, side, locale }: { photo: Photo; side: "prev" | "next"; locale: "ja" | "en" }) {
+    const prev = side === "prev";
+    const Chevron = prev ? ChevronLeftIcon : ChevronRightIcon;
+    const thumb = (
+        <span className="relative hidden h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-surface-2 lg:block">
+            <Thumb photo={photo} alt="" sizes="56px" cellAspect={1} />
+        </span>
+    );
+    return (
+        <Link href={ROUTES.PHOTO(photo.id)} prefetch={false} data-photo-id={photo.id}
+              className={`flex min-h-[64px] min-w-0 items-center gap-2 p-3 text-white no-underline transition-colors hover:bg-white/5 lg:gap-3 lg:px-4 ${prev ? "" : "flex-row-reverse text-right"} ${CARD} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent`}
+              style={{ touchAction: "manipulation" }}>
+            <Chevron aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-text-3" />
+            {thumb}
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs text-text-3">{prev ? (locale === "en" ? "Newer" : "新しい写真") : (locale === "en" ? "Older" : "古い写真")}</span>
+                <span className="font-serif text-lg font-bold line-clamp-2 break-words">{photoLinkTitle(photo, locale)}</span>
+            </span>
+        </Link>
     );
 }
 
@@ -447,9 +463,6 @@ type PhotoPageClientProps = {
 };
 
 export default function PhotoPageClient({ photoId, initialPhoto, initialRelated, spotLink: builtSpotLink, initialInspired, spotTimeZone, nearbySpots = [], spotAuto = null }: PhotoPageClientProps) {
-    // 戻る（‹）が来た頁へ戻るか（サイトの中から開いた・`cameFromSite`）。読み上げの名前を合わせる。
-    // 水和の回はサーバーの値（false）で描き、すぐ端末の値に描き直す（`useSyncExternalStore` の決まり）
-    const backToPrevious = useSyncExternalStore(subscribeNever, cameFromSite, () => false);
     const { locale, labels } = useLocale();
     const [extractedExif, setExtractedExif] = useState<ExtractedExif | null>(null);
 
@@ -601,6 +614,9 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     const heroButtonRef = React.useRef<HTMLButtonElement>(null);
     /** 読み込めなかった写真の src（押しても全画面を開かない。開いても同じく読めない） */
     const [failedSrc, setFailedSrc] = useState<string | null>(null);
+    /** 「もう一度読み込む」を押した回数（写真を作り直す） */
+    const [imageTry, setImageTry] = useState(0);
+    const offline = useOffline();
     /** 写真の上で指・マウスを置いた所（引いて送った後の click で全画面を開かない） */
     const heroPressRef = React.useRef<{ x: number; y: number } | null>(null);
     /**
@@ -619,7 +635,6 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         usePhotoLikes(photoId, photo?.likes ?? 0, isAuthenticated, authLoading);
 
 
-    // 写真BGM: オーナーが1曲添えられる（全員が写真ページで再生できる）
     const isOwnPhoto = isAuthenticated && !!authUserId && photo?.userId === authUserId;
     // 自動の結び。本人が選んだ `spotId` が（API の取得で）付いていたら出さない。
     // 外した・戻したはこの画面で先に見せる（静的な頁は作り直しで追いつく）
@@ -631,11 +646,15 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     const [reportOpen, setReportOpen] = useState(false);
     const reportBtnRef = React.useRef<HTMLButtonElement>(null);
     const { showToast } = useToast();
-    // 最終版モックの並び: コメント／関連写真のタブ・コメント数・保存・ヒーローのスワイプ
     const [commentCount, setCommentCount] = useState<number>(typeof photo?.commentCount === "number" ? photo.commentCount : 0);
-    // 吹き出しを押したら送る先（コメントの節）。2026-10-31 束 1 P11: コメントと関連写真のタブをやめ、縦に節で並べた
+    // 「コメント」を押したら送る先（コメントの節）
     const commentsRef = React.useRef<HTMLElement>(null);
     const promptLogin = useGuestPrompt(locale);
+    /** 失敗の知らせ。理由（セッション切れなど）が分かればその文、無ければ「何が」＋「もう一度お試しください。」の2段 */
+    const failToast = useCallback((reason: string | undefined, title: string) => {
+        if (reason) showToast(reason, "error");
+        else showToast(title, "error", undefined, undefined, undefined, locale === "en" ? "Please try again." : "もう一度お試しください。");
+    }, [showToast, locale]);
     const { saved, pending: savePending, toggle: toggleSave } = usePhotoSave(photo?.id ?? "", isAuthenticated, authLoading);
     const handleSave = useCallback(() => {
         hapticTap();
@@ -647,9 +666,9 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 promptLogin("save");
                 return;
             }
-            showToast(r.message ?? (locale === "en" ? "Couldn't save this photo. Please try again." : "保存できませんでした。もう一度お試しください"), "error");
+            failToast(r.message, locale === "en" ? "Couldn't save this photo" : "保存できませんでした");
         });
-    }, [toggleSave, showToast, locale, promptLogin]);
+    }, [toggleSave, failToast, locale, promptLogin]);
     // いいねを切り替える（下の ♡ と全画面の ♡・2回叩きが同じ口を通る）
     const handleLike = useCallback(() => {
         hapticTap();
@@ -658,113 +677,13 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
             if (r.requiresAuth) { promptLogin("like"); return; }
             // 押し直しても直らない失敗（セッション切れ・通信できない）は
             // その文言をそのまま出す
-            if (!r.ok) showToast(r.message ?? (locale === "en"
-                ? "Couldn't save your like. Please try again."
-                : "いいねを保存できませんでした。もう一度お試しください"), "error");
+            if (!r.ok) failToast(r.message, locale === "en" ? "Couldn't save your like" : "いいねを保存できませんでした");
         });
-    }, [toggleLike, showToast, locale, promptLogin]);
+    }, [toggleLike, failToast, locale, promptLogin]);
     const { handlers: swipeHandlers } = useSwipe({
         onSwipeLeft: () => setShown((i) => (i + 1) % Math.max(1, images.length)),
         onSwipeRight: () => setShown((i) => (i - 1 + images.length) % Math.max(1, images.length)),
     });
-    const [photoSong, setPhotoSong] = useState<SongEntry | null>(null);
-    useEffect(() => { setPhotoSong((photo?.song as SongEntry | undefined) ?? null); }, [photo?.id, photo?.song]);
-
-    // フル再生MV（YouTube リンク）。30秒プレビューとは別枠で共存
-    const [photoYtUrl, setPhotoYtUrl] = useState<string | null>(null);
-    useEffect(() => { setPhotoYtUrl((photo?.songYoutubeUrl as string | undefined) ?? null); }, [photo?.id, photo?.songYoutubeUrl]);
-    const [mvOpen, setMvOpen] = useState(false);
-    const [ytInput, setYtInput] = useState("");
-    const [ytSaving, setYtSaving] = useState(false);
-    const mvEmbed = useMemo(() => (photoYtUrl ? parseMusicEmbed(photoYtUrl) : null), [photoYtUrl]);
-    const savePhotoYoutube = async (url: string | null) => {
-        // **送る前に断る。** サーバーは合わなければ 400「不正なYouTube URLです」を
-        // 返すが、画面は `!ytInput.trim()` しか見ていなかったので、Vimeo の
-        // リンクや `abc` を貼ると**必ず往復1回ぶん無駄にしてから**同じ文言が出る。
-        // **文言はサーバーと同じものを使う**（利用者から見た結果を変えない）。
-        // 見た目も変えない——新しい注意書きは置かず、押したときの手応えだけ早くする。
-        if (url !== null && !isYouTubeMvUrl(url)) {
-            showToast(locale === "en" ? "Not a valid YouTube URL" : "不正なYouTube URLです", "error");
-            return;
-        }
-        setYtSaving(true);
-        try {
-            const { userFetch, readApiError } = await import("../../../lib/utils/api");
-            const res = await userFetch(`/photos/${encodeURIComponent(photoId)}`, {
-                method: "PUT",
-                body: JSON.stringify({ songYoutubeUrl: url ?? "" }),
-            });
-            if (!res.ok) {
-                // 失敗の理由はサーバーの文言をそのまま出す（400 なら
-                // 「不正なYouTube URLです」が返る）。以前は通信断・認証切れ・
-                // 500 まで一律「YouTubeリンクが正しくありません」に潰していて、
-                // 正しいリンクを何度も貼り直させる形だった。
-                showToast(await readApiError(res, locale === "en" ? "Could not save the MV" : "MVを保存できませんでした"), "error");
-                return;
-            }
-            setPhotoYtUrl(url);
-            setYtInput("");
-            showToast(
-                url ? (locale === "en" ? "MV added 🎬" : "MVを設定しました 🎬") : (locale === "en" ? "MV removed" : "MVを外しました"),
-                "success",
-            );
-        } catch (e) {
-            // fetch 自体の失敗。トークン不在（userFetch が投げる）は
-            // 「時間をおいて」では直らないので、そのまま伝える
-            // **catch の中で動的 import しない。** そこで落ちると
-            // トーストが1つも出ない——しかも落ちやすいのは
-            // まさに通信が died している今の状況（台帳の既知の型）
-            showToast(sessionErrorMessage(e)
-                ?? (locale === "en" ? "Network error. Please try again." : "通信に失敗しました。時間をおいてもう一度お試しください"), "error");
-        } finally {
-            setYtSaving(false);
-        }
-    };
-    const [songPickerOpen, setSongPickerOpen] = useState(false);
-    const [songQuery, setSongQuery] = useState("");
-    // 検索そのものは共有のフック（3画面で同じものを書いていた）
-    const {
-        results: songResults, searching: songSearching, error: songSearchError,
-        search: runSongSearch, clear: clearSongSearch,
-    } = useSongSearch();
-    // 検索の失敗が「0件」と同じ（結果欄は length>0 でしか描かれない）ので、
-    // 押しても無反応に見えた。プロフィール編集には既に同じ表示がある（SW-b6）
-    const searchPhotoSongs = async () => { await runSongSearch(songQuery); };
-    const savePhotoSong = async (song: SongEntry | null) => {
-        try {
-            const { userFetch, readApiError } = await import("../../../lib/utils/api");
-            const res = await userFetch(`/photos/${encodeURIComponent(photoId)}`, {
-                method: "PUT",
-                body: JSON.stringify({ song }),
-            });
-            if (!res.ok) {
-                // 隣の savePhotoYoutube と同じ形にする。番号だけ投げて
-                // 「保存に失敗しました」に潰していたので、認証切れ（押し直しても
-                // 直らない）と一時障害の区別が付かなかった
-                showToast(await readApiError(res, locale === "en" ? "Could not save the BGM" : "BGMを保存できませんでした"), "error");
-                return;
-            }
-            setPhotoSong(song);
-            setSongPickerOpen(false);
-            clearSongSearch();
-            setSongQuery("");
-            showToast(
-                song
-                    ? (locale === "en" ? "Photo BGM set 🎵" : "この写真のBGMを設定しました 🎵")
-                    : (locale === "en" ? "Photo BGM removed" : "BGMを外しました"),
-                "success",
-            );
-        } catch (e) {
-            // **catch の中で動的 import しない。** そこで落ちると
-            // トーストが1つも出ない——しかも落ちやすいのは
-            // まさに通信が died している今の状況（台帳の既知の型）
-            showToast(sessionErrorMessage(e)
-                ?? (locale === "en" ? "Network error. Please try again." : "通信に失敗しました。時間をおいてもう一度お試しください"), "error");
-        }
-    };
-
-    // トースト通知
-
     // EXIF情報を画像から読み取った情報を優先し、なければデータ側のexifをフォールバック
     const mergedExif = useMemo(() => {
         const extracted = extractedExif || {};
@@ -846,12 +765,38 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         };
     }, [photo, allPhotos, initialRelated]);
 
-    // ローディング中
+    // PC の2列の組み方。静的な HTML は見積もりで描き、描いたあとに左右の高さを測って違っていたら直す
+    // （高さは組み方で変わらないので、行ったり来たりしない）
+    const photoCellRef = useRef<HTMLDivElement>(null);
+    const infoCellRef = useRef<HTMLDivElement>(null);
+    const extraCellRef = useRef<HTMLDivElement>(null);
+    const [measured, setMeasured] = useState<{ plan: PhotoColumns; rest: number } | null>(null);
+    const hasPhoto = !!photo && !loading;
+    const hasSong = !!(photo && (photo.song || photo.songYoutubeUrl || isOwnPhoto));
+    // カテゴリとタグ、曲の節があるか。ログインが分かると本人の曲の欄が後から出るので、出たら見張り直す
+    const hasExtra = hasSong || !!photo?.category || (photo?.tags?.length ?? 0) > 0;
+    useLayoutEffect(() => {
+        if (!hasPhoto || typeof ResizeObserver === "undefined") return;
+        const measure = () => {
+            // 2列になるのは PC の幅だけ。**測るたびに見る**——端末を横にして後から PC の幅になることがある
+            if (!window.matchMedia?.(WIDE_QUERY).matches) return;
+            const [a, b, c] = [photoCellRef, infoCellRef, extraCellRef].map((ref) => ref.current?.offsetHeight ?? 0);
+            if (a === 0 || b === 0) return;
+            const next = { plan: pickPhotoColumns({ photo: a, info: b, extra: c }), rest: a + c - b };
+            setMeasured((prev) => (prev?.plan === next.plan && prev.rest === next.rest ? prev : next));
+        };
+        const watcher = new ResizeObserver(measure);
+        for (const ref of [photoCellRef, infoCellRef, extraCellRef]) if (ref.current) watcher.observe(ref.current);
+        return () => watcher.disconnect();
+    }, [hasPhoto, hasExtra]);
+
+    const lang = locale === "en" ? "en" : "ja";
+    // 読み込み中と失敗の画面も、本体と同じ幅で「戻る」の行から出す（共有する物が無いので「その他」は出さない）
     if (loading) {
         return (
-            <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full">
-                {/* 2026-10-30 束 0b C17: 回る輪ではなく iOS と同じ灰の骨組み（`StateViews`） */}
-                <LoadingState kind="photo" locale={locale === "en" ? "en" : "ja"} className="min-h-[60vh]" />
+            <main className={PAGE}>
+                <BackRow locale={locale} />
+                <LoadingState kind="photo" locale={lang} className="min-h-[60vh] px-4 lg:px-0" />
             </main>
         );
     }
@@ -861,25 +806,25 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     // 一時的な失敗が「消された」ように読める（実在するのに）。
     if (!photo && fetchFailed) {
         return (
-            <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full">
-                {/* 2026-10-30 束 0b C17: 共通の失敗の形（灰の三角・明朝 20・本文 15・副ボタン 44 の「もう一度」） */}
+            <main className={PAGE}>
+                <BackRow locale={locale} />
                 <ErrorState
-                    className="min-h-[60vh]"
+                    className="min-h-[60vh] px-4"
                     headingLevel={1}
                     title={locale === "en" ? "Couldn't load the photo" : "写真を読み込めませんでした"}
-                    safe={locale === "en" ? "Photos you've seen before may open without a connection." : "前に見た写真は、電波が無くても開けることがあります。"}
+                    safe={locale === "en" ? "Photos you've seen before open without a connection." : "前に見た写真は、電波が無くても開けます。"}
                     onRetry={() => { setLoading(true); setReloadKey((k) => k + 1); }}
-                    locale={locale === "en" ? "en" : "ja"}
+                    locale={lang}
                 />
             </main>
         );
     }
     if (!photo) {
         return (
-            <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full">
+            <main className={PAGE}>
                 {/* 404 と同じ並び（板 Photo_detail_sp_notfound） */}
                 <EmptyState
-                    className="min-h-[60vh]"
+                    className="min-h-[60vh] px-4"
                     icon={PhotoIcon}
                     headingLevel={1}
                     title={locale === "en" ? "Photo not found" : "写真が見つかりません"}
@@ -916,8 +861,10 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     //
     // **題の英語は捨てていない**——`ImageObject.alternateName` が持つ。
     const locationText = typeof photo.location === "string" ? photo.location : "";
-    // 写真の裾の1行に出す撮影地（名前と市区町村だけ・住所の全文は出さない）。切れなければ全文
-    const placeLine = shortPlaceLine(locationText);
+    // 題の下と「撮影地」の札と関連の題に出す撮影地（名前と県・市だけ。住所の全文は出さない）
+    const place = placeNameAndRegion(locationText);
+    // 観光スポットが引けたら、名前も県と市も台帳のものを出す（札の行き先と同じ名前にそろえる）
+    const shownPlace = spotLink ? { name: spotLink.name, region: spotLink.region } : place;
     // **題が無い写真の見出し。** 題は空にできる（`api-user/src/upload.ts` は
     // 空なら `title` の欄ごと持たない）ので、題をそのまま見出しに入れるだけだと
     // **中身の無い見出し**になる——読み上げは「見出し」とだけ言い、検索の
@@ -925,10 +872,8 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     // 公開され、デプロイ前のスモーク（`e2e-smoke.mjs` の「個別ページが
     // 表示される」）がこれで止まった。
     //
-    // **見た目は変えない**（owner:「タイトルなくてもいいよ」——画面に
-    // 「無題」も代わりの文字も出さない）。見出しは読み上げ用（`sr-only`）に置く。
-    // 上の 3. の「隠しテキスト」とは別物: 中身は画面に出ている撮影地と同じ
-    // 短い説明で、検索のために語を足すものではない。
+    // **見える見出しとして題と同じ位置に出す**（板 Photo_detail の13・2026-12-26）。それまでは読み上げ用だけで、
+    // 検索から来た人には何の頁かが見えなかった。「無題」とは名乗らない。
     // 言い方は `fallbackPhotoTitle` 1つに置く（`<title>`・パンくず・RSS・共有も同じ）
     const fallbackHeading = fallbackPhotoTitle(locationText, locale === "en" ? "en" : "ja");
     const paragraphs = getLocalizedParagraphs(photo.description, locale);
@@ -957,9 +902,9 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         const result = await shareUrl(currentUrl, shareText, paragraphs.join(" "), "photo");
         // cancelled（利用者が閉じた）と shared は何も出さない
         if (result === "copied") {
-            showToast(locale === "en" ? "Link copied to clipboard!" : "リンクをクリップボードにコピーしました", "success");
+            showToast(locale === "en" ? "Link copied" : "リンクをコピーしました", "success");
         } else if (result === "failed") {
-            showToast(locale === "en" ? "Could not share" : "共有できませんでした", "error");
+            failToast(undefined, locale === "en" ? "Couldn't share" : "共有できませんでした");
         }
     };
 
@@ -1000,7 +945,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
             }
         } catch (error) {
             log.warn("Share card export failed", error);
-            showToast(locale === "en" ? "Could not save the share card" : "共有カードを保存できませんでした", "error");
+            failToast(undefined, locale === "en" ? "Couldn't save the share image" : "共有画像を保存できませんでした");
         }
     };
 
@@ -1010,9 +955,9 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         }
         if (await copyToClipboard(currentUrl)) {
             track("share", { method: "copy", content_type: "photo" });
-            showToast(locale === "en" ? "Link copied!" : "リンクをコピーしました");
+            showToast(locale === "en" ? "Link copied" : "リンクをコピーしました");
         } else {
-            showToast(locale === "en" ? "Failed to copy link" : "リンクのコピーに失敗しました", "error");
+            failToast(undefined, locale === "en" ? "Couldn't copy the link" : "リンクをコピーできませんでした");
         }
     };
 
@@ -1020,6 +965,46 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     // **鍵はスラッグ。** 生の値で引くと、別名で保存された写真だけ
     // 表に当たらず生のまま出る（「建物」と出して「建築の写真」へ飛ぶ）
     const categoryDisplayName = photo ? categoryLabel(photo.category, labels.category?.names ?? {}) : "";
+
+    const hasCategory = !!(categoryDisplayName && photo.category);
+    const chipCount = (hasCategory ? 1 : 0) + (photo.tags?.length ?? 0);
+    const storedCamera = dedupeCameraName(photo.exif?.camera);
+    const hasRelated = !!(related.prev || related.next) || nearbySpots.length > 0
+        || related.author.length > 0 || related.location.length > 0 || related.nearby.length > 0;
+    const columnPlan = measured?.plan ?? guessPhotoColumns({
+        width: photo.width, height: photo.height, title: titleText || fallbackHeading, paragraphs,
+        hasPlace: !!shownPlace.name, hasCredit: !!(photo.photographer || photo.license), hasInspired: !!inspired,
+        chips: chipCount, hasSong,
+    });
+    const columns = PHOTO_COLUMNS[columnPlan];
+
+    const menuItems: MoreMenuItem[] = [
+        // 写真を直す・消す入口。撮った人の行の「編集する」と行き先は同じ（こちらは消せることも言う）
+        ...(isOwnPhoto ? [{
+            key: "edit", href: ROUTES.EDIT(photoId), icon: PencilSquareIcon,
+            label: locale === "en" ? "Edit or delete this photo" : "この写真を編集または削除する",
+            note: locale === "en" ? "Change the title or place, make it private, or delete it" : "題や撮影地を直す、非公開にする、削除する",
+        }] : []),
+        { key: "share", icon: ArrowUpOnSquareIcon, label: locale === "en" ? "Share" : "共有する", onSelect: () => void handleShare() },
+        // **共有画像の保存は持ち主だけ**（2026-11-15・札 journey.photo-ios#629）。CLAUDE.md「他人の写真は、その人のもの」:
+        // 他人の写真の画像を手にできる道（共有カードの画像の書き出し）は持ち主だけにする。2026-11-15 まで、
+        // ログインしていない人でも他人の写真の 1080x1350 の JPEG を落とせた（本番で確かめた）。
+        // 持ち主の写真へ人を連れて行くもの（共有・リンクのコピー・X・LINE）は残す
+        ...(isOwnPhoto ? (["4:5", "9:16", "1:1"] as const) : []).map((ratio) => ({
+            key: `share-card-${ratio}`, icon: PhotoIcon,
+            label: locale === "en" ? `Save share image (${ratio})` : `共有画像を保存する（${ratio}）`,
+            onSelect: () => void handleSaveShareCard(ratio),
+        })),
+        { key: "copy", icon: LinkIcon, label: locale === "en" ? "Copy link" : "リンクをコピーする", onSelect: () => void handleCopyLink() },
+        { key: "x", icon: PaperAirplaneIcon, external: true, label: locale === "en" ? "Share on X" : "X で共有する", onSelect: () => shareToTwitter(currentUrl, shareText, "photo") },
+        ...(locale === "ja" ? [{ key: "line", icon: ChatBubbleOvalLeftIcon, external: true, label: "LINE で共有する", onSelect: () => shareToLine(currentUrl, shareText, "photo") }] : []),
+        // 正確な座標（または持ち主が付けた地図のリンク）の Google マップ。おおよその座標では出さない（`href` が無い）
+        ...(href ? [{ key: "gmap", icon: MapPinIcon, label: locale === "en" ? "Open in Google Maps" : "Google マップで開く", href, external: true }] : []),
+        // **通報。** 自分の投稿と未ログインには出さない（押しても断られるため）
+        ...(isAuthenticated && !isOwnPhoto
+            ? [{ key: "report", icon: FlagIcon, label: locale === "en" ? "Report this post" : "この投稿を通報する", onSelect: () => setReportOpen(true), danger: true }]
+            : []),
+    ];
 
     return (
         <>
@@ -1036,92 +1021,42 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, "\\u003c").replace(/>/g, "\\u003e") }}
                 />
             )}
-            <main className="relative min-h-screen text-white bg-bg max-w-2xl lg:max-w-6xl mx-auto w-full pb-8" data-chromeless-phone="">
-            {/* **最終版モックの並び**（2026-09-21・owner「全く同じにしたい」）:
-                戻る/共有/⋯ の行 → 端までのヒーロー（撮影地チップ・地図）→ 題 →
-                作者行（枠線のフォロー）→ 撮影日 · 撮影地 → 本文 → チップ →
-                ♡ 💬 🔖 ⬆ の行 → BGM → 撮影情報（折りたたみ）→ コメント／関連写真のタブ。
-                PC も中央に幅を絞った同じ画面（以前の2カラムはやめた）。
-                **全体ヘッダー（ロゴ・ハンバーガー）は layout のもの**——本番の
-                スモークがハンバーガーの存在と開くことを見るので、この行は
-                その下に置く（重ねない）。
-                **スマホ（1024px 未満）では行をやめ、写真の左上・右上にガラスの丸を重ねる**
-                （iOS の `PhotoDetailView`・板 02・2026-10-21）。行のぶん（約 52px）写真が上へ
-                上がり、写真がサイトの見出しのすぐ下から始まる。写真の上なので白だけ・
-                当たりは 44px。PC は2カラムの上に今までどおり行で置く（同じボタンを1組だけ
-                描き、位置だけを幅で切り替える——2組描くと読み上げにも2組出る） */}
-            {/* 2026-10-31 束 1 P1: **スマホではサイトの見出しを出さない**（`data-chromeless-phone`・`globals.css`）。
-                写真が画面の上端から始まり、戻る・「…」は写真の上のガラスの丸（iOS の板 02）。
-                ホーム画面から起動したときは時計の帯のぶん下げる（`safe-area-inset-top`） */}
-            <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-2 pt-[calc(8px+env(safe-area-inset-top,0px))] pointer-events-none lg:static lg:z-auto lg:py-1.5 lg:pt-1.5"
-                 data-testid="photo-top-bar">
-                {/* 2026-12-21（最高の案「新しい案」7）: サイトの中から開いたときは来た頁の同じ位置へ戻る（`cameFromSite`）。
-                    検索や SNS から直接開いたときだけ、今までどおりトップへ（`history.back()` だとサイトの外へ出る） */}
-                <Link
-                    href="/"
-                    prefetch={false}
-                    onClick={(e) => {
-                        if (!cameFromSite()) return;
-                        e.preventDefault();
-                        window.history.back();
-                    }}
-                    aria-label={backToPrevious
-                        ? (locale === "en" ? "Back" : "戻る")
-                        : (locale === "en" ? "Back to Home" : "ホームに戻る")}
-                    className={TOP_BUTTON}
-                    style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
-                >
-                    <ChevronLeftIcon aria-hidden="true" style={GLASS_ICON_STYLE} />
-                </Link>
+            {/* 並び（HTML もこの順。板 Photo_detail・2026-12-26）: 戻るとその他 → 写真 → 題、撮影地、説明、撮った人、操作 →
+                コメント → 撮影地 → 撮影情報 → カテゴリとタグ → 曲 → ほかの写真と場所 → 登録の案内。
+                PC は左に写真とカテゴリと曲とコメント、右に題からの情報（組み方は `lib/utils/photoPageColumns.ts`） */}
+            <main className={PAGE}>
+            <BackRow locale={locale}>
                 <MoreMenu
                     label={locale === "en" ? "More" : "その他"}
                     buttonRef={reportBtnRef}
-                    className="pointer-events-auto"
-                    buttonClassName={TOP_BUTTON}
+                    className="lg:-mr-[10px]"
                     buttonSize={44}
-                    items={[
-                        { key: "share", label: locale === "en" ? "Share" : "共有", onSelect: () => void handleShare() },
-                        // **共有画像の保存は持ち主だけ**（2026-11-15・札 journey.photo-ios#629）。CLAUDE.md「他人の写真は、その人のもの」:
-                        // 他人の写真の画像を手にできる道（共有カードの画像の書き出し）は持ち主だけにする。2026-11-15 まで、
-                        // ログインしていない人でも他人の写真の 1080x1350 の JPEG を落とせた（本番で確かめた）。
-                        // 持ち主の写真へ人を連れて行くもの（共有・リンクのコピー・X・LINE）は残す
-                        ...(isOwnPhoto ? (["4:5", "9:16", "1:1"] as const) : []).map(ratio => ({ key: `share-card-${ratio}`, label: locale === "en" ? `Save share image ${ratio}` : `共有画像を保存（${ratio}）`, onSelect: () => void handleSaveShareCard(ratio) })),
-                        { key: "copy", label: locale === "en" ? "Copy link" : "リンクをコピー", onSelect: () => void handleCopyLink() },
-                        { key: "x", label: locale === "en" ? "Share on X" : "Xで共有", onSelect: () => shareToTwitter(currentUrl, shareText, "photo") },
-                        ...(locale === "ja" ? [{ key: "line", label: "LINEで共有", onSelect: () => shareToLine(currentUrl, shareText, "photo") }] : []),
-                        // 撮影地マップのこの写真の位置（以前は写真の右下の丸。iOS は写真の上に地図の丸を置かない・束 1 P2）。
-                        // 「この近くで撮られた写真」の節の「地図で見る」と同じ行き先——近くに写真が無い写真でも行き先を消さない
-                        ...(mapHash ? [{ key: "map", label: locale === "en" ? "See on the map" : "撮影地マップで見る", href: `${ROUTES.MAP}${mapHash}` }] : []),
-                        // 正確な座標（または持ち主が付けた地図のリンク）の Google マップ。以前は本文の上の撮影地の字のリンク
-                        // （住所の全文の行は外した・束 1 P4）。おおよその座標では出さない（`href` が無い）
-                        ...(href ? [{ key: "gmap", label: locale === "en" ? "Open in Google Maps" : "Google マップで開く", href, external: true }] : []),
-                        // **通報。** 自分の投稿と未ログインには出さない（押しても断られるため）
-                        ...(isAuthenticated && !isOwnPhoto
-                            ? [{ key: "report", label: locale === "en" ? "Report this post" : "この投稿を通報する", onSelect: () => setReportOpen(true), danger: true }]
-                            : []),
-                    ]}
+                    locale={lang}
+                    items={menuItems}
                 />
-            </div>
+            </BackRow>
+            {/* 控えから出ているとき。読み直せたら消える */}
+            {offline && fetchFailed && (
+                <OfflineBand what={locale === "en" ? "the photo" : "写真を"} locale={lang} className="mx-4 mb-3 lg:mx-0"
+                             onRetry={() => setReloadKey((k) => k + 1)} testId="photo-offline-band" />
+            )}
 
-            {/* **PC は2カラム**（owner の指示書 2026-09-22:「PCではスマホ画面を
-                そのまま横に引き伸ばさず、写真詳細は写真を大きく、撮影情報やコメントを
-                別カラムに」）。スマホ（1024px 未満）は最終版モックのまま縦に積む。
-                左は写真だけ・スクロールに追従、右に題から下を全部入れる。
-                2026-10-31（束 1・PC の幅の決まり W5）: 右の文の列は 400 固定（以前は 3:2 で幅とともに伸びた）。中の並びと部品は電話の iOS の順 */}
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:px-4 lg:pt-3 lg:items-start">
-            {/* ヒーロー。**スマホでは端まで**（左右の余白なし・角丸なし）。
-                複数枚は左右スワイプでも送れる */}
-            <div
-                className="relative lg:sticky lg:top-4 lg:rounded-2xl lg:overflow-hidden"
-                {...(images.length > 1 ? swipeHandlers : {})}
-                style={images.length > 1 ? { touchAction: "pan-y" } : undefined}
-            >
-                {/* **1枚目は必ずここで描く。** 静的書き出しなので、送る仕組みを
+            <div className={`lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-10 ${columns.grid}`} data-testid="photo-columns" data-columns={columnPlan}
+                 style={measured?.plan === "middle" ? { "--photo-extra-rest": `${measured.rest}px` } as React.CSSProperties : undefined}>
+            {/* 写真。**スマホでは端まで**（左右の余白なし・角丸なし）。複数枚は左右スワイプでも送れる */}
+            <div ref={photoCellRef} className={`self-start lg:col-start-1 ${columns.photo}`}>
+                <div
+                    {...(images.length > 1 ? swipeHandlers : {})}
+                    style={images.length > 1 ? { touchAction: "pan-y" } : undefined}
+                >
+                {failedSrc === current.src ? (
+                    <PhotoImageError locale={lang} onRetry={() => { setFailedSrc(null); setImageTry((n) => n + 1); }} />
+                ) : (
+                /* **1枚目は必ずここで描く。** 静的書き出しなので、送る仕組みを
                     state で包むと JS が届くまで写真が出ない——この画面は
-                    検索の着地点で、LCP がそのぶん遅れる。`shown === 0` の間は
-                    今までとまったく同じ木になる。
+                    検索の着地点で、LCP がそのぶん遅れる。
                     **押すと全画面で開く**（`PhotoViewer`・iOS と同じ）。ボタンは写真を包むだけで、
-                    静的HTMLにも同じ形で出る（水和で木が変わらない） */}
+                    静的HTMLにも同じ形で出る（水和で木が変わらない） */
                 <button
                     ref={heroButtonRef}
                     type="button"
@@ -1133,12 +1068,10 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                         const press = heroPressRef.current;
                         heroPressRef.current = null;
                         if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > HERO_TAP_SLOP) return;
-                        if (failedSrc === current.src) return;
                         setViewerOpen(true);
                     }}
-                    aria-haspopup={failedSrc === current.src ? undefined : "dialog"}
-                    aria-disabled={failedSrc === current.src ? true : undefined}
-                    className={`block w-full p-0 m-0 border-0 bg-transparent text-left ${failedSrc === current.src ? "cursor-default" : "cursor-zoom-in"} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white`}
+                    aria-haspopup="dialog"
+                    className="block w-full p-0 m-0 border-0 bg-transparent text-left cursor-zoom-in lg:rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
                     style={{ touchAction: images.length > 1 ? "pan-y" : "manipulation", WebkitTapHighlightColor: "transparent" }}
                     data-testid="photo-hero-open"
                 >
@@ -1146,7 +1079,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     戻るでは、ここから格子のその場所へ縮んで戻る */}
                 <PhotoZoomTarget photoId={photo.id}>
                 <PhotoImage
-                    key={shown}
+                    key={`${shown}-${imageTry}`}
                     src={current.src}
                     alt={shown === 0 ? altText : `${altText}（${shown + 1}/${images.length}）`}
                     focalPoint={shown === 0 ? photo.focalPoint : undefined}
@@ -1161,172 +1094,92 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     onImageError={() => setFailedSrc(current.src)}
                 />
                 </PhotoZoomTarget>
-                {failedSrc !== current.src && (
-                    <span className="sr-only">{locale === "en" ? " (view full screen)" : "（全画面で見る）"}</span>
-                )}
+                <span className="sr-only">{locale === "en" ? " (view full screen)" : "（全画面で見る）"}</span>
                 </button>
-                {/* **上の端の黒のぼかし**（iOS の `TopBarScrim`: 黒 70% → 0）。スマホだけ——
-                    戻る・共有・「…」の白い丸が明るい空の上でも沈まないように。押せない飾り */}
-                <div aria-hidden="true" data-testid="photo-top-scrim" className="lg:hidden absolute inset-x-0 top-0 pointer-events-none"
-                     style={{ height: "96px", background: "linear-gradient(to bottom, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0))" }} />
-
-                {images.length > 1 && (
-                    <>
-                        {/* 何枚目かは写真の裾の点（白と白40%・6px）と、題の下の1行「… · 1/3枚」が言う
-                            （iOS の `pageDots`・`headline`・束 1 P4。以前は写真の上の「1/3」の札） */}
-                        {/* **読み上げには別に伝える。** 上のバッジは
-                            `aria-hidden`（送るたびに読み上げが割り込むと邪魔）。
-                            こちらは操作の結果として伝わる */}
-                        <p className="sr-only" aria-live="polite">
-                            {locale === "en"
-                                ? `Photo ${shown + 1} of ${images.length}`
-                                : `${images.length}枚中 ${shown + 1}枚目`}
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => setShown((i) => (i - 1 + images.length) % images.length)}
-                            aria-label={locale === "en" ? "Previous photo" : "前の写真"}
-                            className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-sm text-white transition-colors"
-                            style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
-                        >
-                            <ChevronLeftIcon style={{ width: "24px", height: "24px" }} />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setShown((i) => (i + 1) % images.length)}
-                            aria-label={locale === "en" ? "Next photo" : "次の写真"}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-sm text-white transition-colors"
-                            style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
-                        >
-                            <ChevronRightIcon style={{ width: "24px", height: "24px" }} />
-                        </button>
-                    </>
                 )}
+                </div>
 
-                {/* **写真の裾は1行**（2026-11-15 owner 判断・札 journey.photo-ios#625）。以前は「📍 住所の全文 · 撮影地の詳細」と
-                    「📖 観光スポット · 名前 ›」の2行で、横長の写真（390 で高さ 260）の下 37% を覆い、暗がりは写真の 60% に掛かっていた。
-                    いまは1行だけ: 観光スポットが引ければその名前（行き先は観光スポットの頁）、引けなければ撮影地の名前と市区町村
-                    （`placeLine`・行き先は撮影地の写真の一覧）。中黒で区切らない。**iOS の板は2行**（`placeRow`・`spotGuideRow`）——
-                    Web は写真を切り抜かず縦横比のまま出すので、横長の写真が低く、2行だと写真の多くを覆うため1行にした。
-                    暗がりも 1行ぶん（下 96・最大 40%）。**写真の上なので白だけ** */}
-                {(placeLine || spotLink || images.length > 1) && (
-                    <>
-                        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 pointer-events-none"
-                             style={{ height: "min(96px, 40%)", background: "linear-gradient(to bottom, rgb(0 0 0 / 0), rgb(0 0 0 / 0.72))" }} />
-                        <div className="absolute inset-x-0 bottom-0 px-4 pb-1 flex flex-col items-start pointer-events-none" data-testid="photo-foot">
-                            {images.length > 1 && (
-                                <span aria-hidden="true" className="self-center flex gap-1.5 pb-2" data-testid="photo-page-dots">
-                                    {images.map((_, i) => (
-                                        <span key={i} className={`block w-[6px] h-[6px] rounded-full ${i === shown ? "bg-white" : "bg-white/40"}`} />
-                                    ))}
-                                </span>
-                            )}
-                            {/* 台帳の観光スポット。本人が選んだ `spotId`、無ければ撮影地の名前と位置から自動で結んだ先（サーバーの `page.tsx` が解く・
-                                journey.photo-ios#425）。本人が外したらこの画面でも引っ込める */}
-                            {spotLink ? (
-                                <Link
-                                    href={`/spots/${spotLink.slug}`}
-                                    prefetch={false}
-                                    aria-label={locale === "en" ? `Photo spot: ${spotLink.name}` : `観光スポット: ${spotLink.name}`}
-                                    className={`${FOOT_ROW} pointer-events-auto`}
-                                    style={FOOT_ROW_STYLE}
-                                    data-testid="photo-spot-guide"
-                                >
-                                    <BookOpenIcon aria-hidden="true" className="flex-shrink-0" style={{ width: 13, height: 13, strokeWidth: 1.8 }} />
-                                    <span className={FOOT_UNDERLINE}>{spotLink.name}</span>
-                                    <span className="flex-shrink-0" aria-hidden="true">›</span>
-                                </Link>
-                            ) : placeLine ? (
-                                <Link
-                                    href={collectionPath("location", slugify(locationText, "location"))}
-                                    prefetch={false}
-                                    aria-label={locale === "en" ? `Photos taken at ${placeLine}` : `撮影地: ${placeLine}`}
-                                    className={`${FOOT_ROW} pointer-events-auto`}
-                                    style={FOOT_ROW_STYLE}
-                                    data-testid="photo-place-link"
-                                >
-                                    <MapPinIcon aria-hidden="true" className="flex-shrink-0" style={{ width: 13, height: 13, strokeWidth: 1.8 }} />
-                                    <span className={FOOT_UNDERLINE}>{placeLine}</span>
-                                    <span className="flex-shrink-0" aria-hidden="true">›</span>
-                                </Link>
-                            ) : null}
-                        </div>
-                    </>
+                {/* 複数枚の送り。写真の上に重ねず、写真の下の1行に置く */}
+                {images.length > 1 && (
+                    <div className="flex items-center justify-between gap-3 px-4 pt-3 lg:px-0" data-testid="photo-pager">
+                        <button type="button" onClick={() => setShown((i) => (i - 1 + images.length) % images.length)}
+                                aria-label={locale === "en" ? "Previous photo" : "前の写真"} className={STEP_BTN} style={{ touchAction: "manipulation" }}>
+                            <ChevronLeftIcon aria-hidden="true" className="h-5 w-5" />
+                        </button>
+                        <span aria-hidden="true" className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                            <span className="flex flex-wrap justify-center gap-[6px]" data-testid="photo-page-dots">
+                                {images.map((_, i) => (
+                                    <span key={i} className={`block h-1.5 w-1.5 rounded-full ${i === shown ? "bg-white" : "bg-white/40"}`} />
+                                ))}
+                            </span>
+                            <span className="text-sm text-text-2 tabular-nums" data-testid="photo-headline">
+                                {locale === "en" ? `${shown + 1}/${images.length}` : `${shown + 1}/${images.length}枚`}
+                            </span>
+                        </span>
+                        <button type="button" onClick={() => setShown((i) => (i + 1) % images.length)}
+                                aria-label={locale === "en" ? "Next photo" : "次の写真"} className={STEP_BTN} style={{ touchAction: "manipulation" }}>
+                            <ChevronRightIcon aria-hidden="true" className="h-5 w-5" />
+                        </button>
+                        {/* 点と「1/3枚」は飾り。送った結果はここで1回だけ伝わる */}
+                        <p className="sr-only" aria-live="polite">
+                            {locale === "en" ? `Photo ${shown + 1} of ${images.length}` : `${images.length}枚中 ${shown + 1}枚目`}
+                        </p>
+                    </div>
                 )}
             </div>
 
-            <div className="min-w-0 flex flex-col">
-            {/* **iOS の写真の詳細の順**（`PhotoDetailView.details`・束 1 P4）: 題 → 日時 → カテゴリ → 本文 → 作者 →
-                「この写真を見て撮影」→ 操作の段 → 次の旅へ → 撮影情報 → タグ → 曲 → 近くの写真 → 近くの撮影スポット → 関連 → コメント。
-                節の間は 16（iOS の `VStack(spacing: 16)`）・写真との間 20。以前は 題 → 作者 → 日時と住所 → 本文 → タグ の順 */}
-            <div className="px-4 pt-5 lg:px-0 lg:pt-0 flex flex-col gap-4" data-testid="photo-details">
-                {/* iOS PhotoDetailView と同様、写真詳細には撮影日付・時刻を表示しない。 */}
-                <div className="flex flex-col gap-2">
-                    {titleText
-                        ? <h1 className="font-bold break-words m-0" style={{ fontSize: "26px", lineHeight: 1.3, fontFamily: DISPLAY_MINCHO_STACK }}>{titleText}</h1>
-                        : <h1 className="sr-only">{fallbackHeading}</h1>}
-                    {images.length > 1 && (
-                        <p className="m-0 text-text-3 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="photo-headline">
-                            <span>{locale === "en" ? `${shown + 1}/${images.length}` : `${shown + 1}/${images.length}枚`}</span>
-                        </p>
-                    )}
-                </div>
+            <div ref={infoCellRef} className={`self-start min-w-0 px-4 pt-5 lg:px-0 lg:pt-0 lg:col-start-2 ${columns.info}`} data-testid="photo-details">
+                <h1 className="m-0 font-serif text-3xl font-bold break-words">{titleText || fallbackHeading}</h1>
+                {shownPlace.name && (
+                    <p className="m-0 mt-2 flex items-start gap-1.5 text-sm text-text-2" data-testid="photo-place">
+                        <MapPinIcon aria-hidden="true" className="mt-px h-4 w-4 flex-shrink-0" />
+                        <span className="flex min-w-0 flex-wrap gap-x-[6px]">
+                            <span className="break-words">{shownPlace.name}</span>
+                            {shownPlace.region && <span className="text-text-3">{shownPlace.region}</span>}
+                        </span>
+                    </p>
+                )}
 
-                {/* 自動の結びつけ（撮った本人だけ・journey.photo-ios#425）。撮影スポットは写真の裾の帯のチップ
-                    「撮影スポット · ◯◯」に出るので、その帯を受ける本文側の情報（題と日時）のすぐ下に「外す」の札を置く */}
+                {/* 自動の結びつけ（撮った本人だけ・journey.photo-ios#425）。撮影地の行のすぐ下に「外す」の札を置く */}
                 {isOwnPhoto && autoActive && spotAuto && (
-                    <SpotAutoNotice photoId={photoId} spotName={spotAuto.name} off={autoOff}
-                                    onChange={setAutoOffNow} locale={locale} />
-                )}
-
-                {/* カテゴリ（iOS は題の下の小さな札・板に無く実装にだけある）。集約ページへの内部リンク＝SEO・回遊。**先読みしない** */}
-                {categoryDisplayName && photo.category && (
-                    <div className="flex flex-wrap gap-x-2 gap-y-2.5">
-                        <Link
-                            href={collectionPath("category", slugify(photo.category, "category"))}
-                            prefetch={false}
-                            className={CHIP_CLASS}
-                            style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
-                        >
-                            {categoryDisplayName}
-                        </Link>
+                    <div className="mt-4">
+                        <SpotAutoNotice photoId={photoId} spotName={spotAuto.name} off={autoOff}
+                                        onChange={setAutoOffNow} locale={locale} />
                     </div>
                 )}
 
-                {/* 本文（iOS: 15・text-2・行送り 1.8・段落の間 12）。以前は 14・白85%・行送り 22。
-                    撮影地の住所の全文は本文の上から外した——撮影地の頁と、写真の裾の行が持つ（束 1 P4） */}
                 {paragraphs.length > 0 && (
-                    <div className="text-text-2 break-words flex flex-col gap-3" style={{ fontSize: "15px", lineHeight: 1.8 }}>
-                        {paragraphs.map((line, i) => (
-                            <p key={i} className="m-0">
-                                {line}
-                            </p>
-                        ))}
+                    <div className="mt-4 flex flex-col gap-3 break-words text-base text-[#e6e6e6]" style={{ lineHeight: "26px" }}>
+                        {paragraphs.map((line, i) => <p key={i} className="m-0">{line}</p>)}
                     </div>
                 )}
 
-                {/* 撮影者とライセンス（Web だけ・残す） */}
+                {/* 撮影者とライセンス（写真の出どころ。必ず残す） */}
                 {(photo.photographer || photo.license) && (
-                    <div className="text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>
-                        <SpacedParts parts={[photo.photographer, photo.license]} />
-                    </div>
+                    <p className="m-0 mt-3 text-xs text-text-3" data-testid="photo-credit">
+                        {[
+                            photo.photographer && (locale === "en" ? `Photographer: ${photo.photographer}` : `撮影者: ${photo.photographer}`),
+                            photo.license && (locale === "en" ? `License: ${photo.license}` : `ライセンス: ${photo.license}`),
+                        ].filter(Boolean).join(locale === "en" ? ", " : "、")}
+                    </p>
                 )}
 
-                {/* 作者行（iOS の `authorRow`）: 顔 40（白8%の縁）・名前 15 semibold・@名 12 text-3 ／ 右にフォロー（C8） */}
+                {/* 撮った人: 顔 40・名前 15 semibold・@名 12 ／ 右に「フォローする」。本人には「編集する」 */}
                 {photo.userId && authorName && (
-                    <div className="flex min-w-0 items-center gap-[10px] py-1" data-testid="photo-author">
-                        <StoryAuthorAvatar userId={photo.userId} name={authorName} locale={locale === "en" ? "en" : "ja"} />
+                    <div className="mt-5 flex min-w-0 items-center gap-3" data-testid="photo-author">
+                        {/* ストーリーの輪のぶんの余白（2）を外へ出し、顔の左端を本文にそろえる */}
+                        <span className="-m-0.5 flex-shrink-0"><StoryAuthorAvatar userId={photo.userId} name={authorName} locale={lang} /></span>
                         <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 items-center gap-1">
                                 <Link href={ROUTES.USER_PROFILE(photo.userId)} prefetch={false}
-                                  className="flex min-h-[44px] min-w-[44px] items-center text-white font-semibold hover:text-white/80 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                  className={`flex min-h-[44px] min-w-[44px] items-center text-base text-white font-semibold no-underline hover:text-white/80 transition-colors rounded-sm ${showAuthorHandle ? "-mt-2.5 -mb-3" : ""} ${FOCUS}`}
                                   title={authorName}
-                                  style={{ fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" }}>
+                                  style={{ touchAction: "manipulation" }}>
                                 <span className="block min-w-0 truncate">{authorName}</span>
                                 {authorMarks?.userId === photo.userId && (
                                     <span className="inline-flex shrink-0 items-center gap-1 ml-1">
                                         <VerifiedBadge verified={authorMarks.verified} size={16} locale={locale} />
-                                        <ProMark pro={authorMarks.pro} style={authorMarks.proMarkStyle} size={16} locale={locale === "en" ? "en" : "ja"} />
+                                        <ProMark pro={authorMarks.pro} style={authorMarks.proMarkStyle} size={16} locale={lang} />
                                         <EarlyMemberMark shown={authorMarks.earlyMark} size={16} locale={locale} />
                                     </span>
                                 )}
@@ -1337,21 +1190,28 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                                         badges={authorMarks.badges}
                                         displayBadge={authorMarks.displayBadge}
                                         ownerName={authorName}
-                                        locale={locale === "en" ? "en" : "ja"}
+                                        locale={lang}
                                     />
                                 </div>
                             )}
                             </div>
                             {showAuthorHandle && (
-                                <p className="m-0 mt-0.5 text-text-3 truncate" style={{ fontSize: "12px", lineHeight: "16px" }}>@{photo.uploaderUsername}</p>
+                                <p className="m-0 text-xs text-text-3 truncate">@{photo.uploaderUsername}</p>
                             )}
                         </div>
-                        {!isOwnPhoto && (
+                        {isOwnPhoto ? (
+                            <Link href={ROUTES.EDIT(photoId)} prefetch={false} data-testid="photo-edit"
+                                  aria-label={locale === "en" ? "Edit this photo" : "この写真を編集する"}
+                                  className={`${INLINE_BTN} ${INLINE_LINE} flex-shrink-0 gap-1.5 no-underline`} style={INLINE_BTN_STYLE}>
+                                <PencilSquareIcon aria-hidden="true" className="h-4 w-4" />
+                                {locale === "en" ? "Edit" : "編集する"}
+                            </Link>
+                        ) : (
                             <FollowAction
                                 targetUserId={photo.userId}
                                 isOwner={false}
                                 isAuthenticated={isAuthenticated}
-                                locale={locale === "en" ? "en" : "ja"}
+                                locale={lang}
                                 variant="outline"
                                 targetName={photo.displayName}
                                 targetHandle={photo.uploaderUsername ?? undefined}
@@ -1361,439 +1221,208 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 )}
 
                 {/* 「この写真を見て撮影」。元の写真が公開の一覧に居るときだけ出る */}
-                <InspiredByLine source={inspired} locale={locale} />
+                {inspired && <div className="mt-4"><InspiredByLine source={inspired} locale={locale} /></div>}
 
-                {/* 操作の段（iOS の `socialBar`・束 1 P6）: 左に いいね・コメント、右に 保存・共有。**印だけ**（白・線の細い 24）、
-                    数は 0 より大きいときだけ（15・等幅の数字）。下に白8%の線。以前は「保存」「シェア」の字つき・保存は真鍮。
-                    読み上げの名前は残す（数があれば名前にも入れる＝見える字が名前に含まれる） */}
-                <div className="flex flex-col gap-2" data-testid="photo-actions">
-                    <div className="flex items-center gap-2 -mx-1.5">
-                        <button
-                            type="button"
-                            onClick={handleLike}
-                            disabled={likePending}
-                            aria-pressed={isFav}
-                            // **名前は押しても変えない**——押した状態は `aria-pressed` が伝える
-                            aria-label={likeCount > 0
-                                ? (locale === "en" ? `Like (${likeCount.toLocaleString()})` : `いいね ${likeCount.toLocaleString()}件`)
-                                : (locale === "en" ? "Like" : "いいね")}
-                            className={ACTION_BTN}
-                            style={ACTION_BTN_STYLE}
-                        >
-                            {isFav
-                                ? <HeartIcon aria-hidden="true" style={ACTION_ICON_STYLE} />
-                                : <HeartIconOutline aria-hidden="true" style={ACTION_ICON_STYLE} />}
-                            {likeCount > 0 && <span className="tabular-nums" style={ACTION_COUNT_STYLE}>{likeCount.toLocaleString()}</span>}
-                        </button>
+                {/* 操作の段。**塗りは「いいねする」1つだけ**（板 Photo_detail の1）。押したあとは線の「いいね済み」。
+                    数は 0 より大きいときだけ */}
+                <div className="mt-5" data-testid="photo-actions">
+                    <button
+                        type="button"
+                        onClick={handleLike}
+                        disabled={likePending}
+                        aria-pressed={isFav}
+                        className={`flex w-full items-center justify-center gap-2 transition disabled:opacity-60 ${BTN_FILL} ${isFav ? "ring-1 ring-inset ring-line-strong text-white hover:bg-white/5" : "bg-primary text-ink hover:brightness-110"} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}
+                        style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+                        data-testid="photo-like"
+                    >
+                        {isFav ? <HeartIcon aria-hidden="true" className="h-5 w-5" /> : <HeartIconOutline aria-hidden="true" className="h-5 w-5" />}
+                        <span>{isFav ? (locale === "en" ? "Liked" : "いいね済み") : (locale === "en" ? "Like" : "いいねする")}</span>
+                        {likeCount > 0 && <span className="font-normal tabular-nums">{likeCount.toLocaleString()}</span>}
+                    </button>
+                    <div className="mt-3 flex gap-2">
                         <button
                             type="button"
                             onClick={() => commentsRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" })}
-                            aria-label={commentCount > 0
-                                ? (locale === "en" ? `${commentCount} comments. Show comments` : `コメント ${commentCount}件。コメントを見る`)
-                                : (locale === "en" ? "Show comments" : "コメントを見る")}
-                            className={ACTION_BTN}
-                            style={ACTION_BTN_STYLE}
+                            className={SUB_ACTION}
+                            style={SUB_ACTION_STYLE}
+                            data-testid="photo-go-comments"
                         >
-                            <ChatBubbleOvalLeftIcon aria-hidden="true" style={ACTION_ICON_STYLE} />
-                            {commentCount > 0 && <span className="tabular-nums" style={ACTION_COUNT_STYLE}>{commentCount.toLocaleString()}</span>}
+                            <ChatBubbleOvalLeftIcon aria-hidden="true" className={SUB_ICON} />
+                            {locale === "en" ? "Comments" : "コメント"}
+                            {commentCount > 0 && <span className="font-normal text-text-2 tabular-nums">{commentCount.toLocaleString()}</span>}
                         </button>
-                        <span className="flex-1" aria-hidden="true" />
                         <button
                             type="button"
                             onClick={handleSave}
                             aria-pressed={saved}
                             aria-disabled={savePending || undefined}
-                            aria-label={saved ? (locale === "en" ? "Remove from saved" : "保存を取り消す") : (locale === "en" ? "Save" : "保存")}
-                            className={ACTION_BTN}
-                            style={ACTION_BTN_STYLE}
+                            className={SUB_ACTION}
+                            style={SUB_ACTION_STYLE}
+                            data-testid="photo-save"
                         >
-                            {saved ? <BookmarkSolidIcon aria-hidden="true" style={ACTION_ICON_STYLE} /> : <BookmarkIcon aria-hidden="true" style={ACTION_ICON_STYLE} />}
+                            {saved ? <BookmarkSolidIcon aria-hidden="true" className={SUB_ICON} /> : <BookmarkIcon aria-hidden="true" className={SUB_ICON} />}
+                            {saved ? (locale === "en" ? "Saved" : "保存済み") : (locale === "en" ? "Save" : "保存する")}
                         </button>
-                        <button
-                            type="button"
-                            onClick={handleShare}
-                            aria-label={locale === "en" ? "Share" : "共有"}
-                            className={ACTION_BTN}
-                            style={ACTION_BTN_STYLE}
-                        >
-                            <ArrowUpOnSquareIcon aria-hidden="true" style={ACTION_ICON_STYLE} />
+                        <button type="button" onClick={handleShare} className={SUB_ACTION} style={SUB_ACTION_STYLE} data-testid="photo-share">
+                            <ArrowUpOnSquareIcon aria-hidden="true" className={SUB_ICON} />
+                            {locale === "en" ? "Share" : "共有する"}
                         </button>
                     </div>
-                    <div aria-hidden="true" className="h-px bg-line" />
                 </div>
             </div>{/* /photo-details（題から操作の段まで） */}
 
-            {/* **スマホではコメントを操作の段のすぐ後に置く**（2026-11-15 owner 判断・札 journey.photo-ios#625）。以前は頁の下の方
-                （390x664 の縦長の写真で 2,252px＝3.4画面目、関連の写真と登録の案内の後）で、読んでから書くまでが遠かった。
-                **PC（1024px 以上）は今までの位置**（`lg:order-last`: 右の列の最後・登録の案内の後）。この列は flex の縦並びで、
-                ほかの子は order を持たないので、PC の見た目の並びは前と同じ。**読み上げとタブの順は DOM の順（スマホの並び）**。
-                iOS は「この近くで撮られた写真」の後にコメントを置くが、Web は間に前後の写真・他の写真・登録の案内が入るので、反応の段のすぐ後に寄せた */}
-            {/* **コメントの節**（iOS の `commentsBlock`）: 「コメント」15 semibold ＋ 数 15 text-3 の等幅数字、その下に一覧と入力欄（44・C6）。
-                吹き出しを押したらここへ送る。ヘッダーは sticky なので、その高さぶん手前で止める（PC。スマホは見出しが無いので 0） */}
-            <section ref={commentsRef} aria-labelledby="photo-comments-heading" className="mt-6 px-4 lg:px-0 lg:order-last"
-                     style={{ scrollMarginTop: "var(--header-h)" }} data-testid="photo-comments">
-                <h2 id="photo-comments-heading" className="m-0 mb-2 flex items-baseline gap-1.5" style={{ fontSize: "15px", lineHeight: "20px" }}
-                    aria-label={locale === "en" ? `Comments (${commentCount})` : `コメント ${commentCount}件`}>
-                    <span className="font-semibold text-white">{locale === "en" ? "Comments" : "コメント"}</span>
-                    <span className="text-text-3 tabular-nums font-normal">{commentCount}</span>
+            {/* **コメントは操作の段のすぐ後**（2026-11-15 owner 判断・札 journey.photo-ios#625。読んでから書くまでを遠くしない）。
+                操作の段の「コメント」を押したらここへ送る。サイトの帯は画面の上に留まるので、その高さぶん手前で止める */}
+            <section ref={commentsRef} aria-labelledby="photo-comments-heading"
+                     className={`self-start min-w-0 px-4 pt-10 lg:px-0 lg:col-start-1 ${columns.comments}`}
+                     style={{ scrollMarginTop: "calc(var(--header-h) - 20px)" }} data-testid="photo-comments">
+                <h2 id="photo-comments-heading" className="m-0 mb-4 eyebrow eyebrow-line text-accent">
+                    {/* 線は眉の残りの幅に引くので、字は1つの箱にまとめる */}
+                    <span>
+                        {locale === "en" ? "Comments" : "コメント"}
+                        {commentCount > 0 && ` ${commentCount.toLocaleString()}${locale === "en" ? "" : "件"}`}
+                    </span>
                 </h2>
                 <CommentSection
                     photoId={photo.id}
                     photoOwnerId={photo.userId}
                     locale={locale}
                     initialCount={typeof photo.commentCount === "number" ? photo.commentCount : 0}
-                    hideHeading
                     onCountChange={setCommentCount}
                 />
             </section>
 
-            <div className="px-4 lg:px-0 mt-4 flex flex-col gap-4" data-testid="photo-details-more">
-            {/* NEXT TRIP · 次の旅へ（行きたい・経路・次のゴールデンアワー・撮りに行く）。
-                アプリと同じ位置: いいね・コメント・保存・共有の段のすぐ下 */}
-            <PhotoTripSection
-                spot={spotLink ?? null}
-                directionsTo={directionsTarget(photo, spotLink?.coords)}
-                zone={photoLightZone(spotLink?.coords, spotTimeZone)}
-                inspiredPhotoId={offersInspiredShoot(photo, authUserId) ? photo.id : null}
-                locale={locale}
-            />
-
-            {/* 撮影情報（iOS の `ExifRow`・束 1 P8）: 札で囲まない1行（印・「撮影情報」15・要約 13・⌄）、開くと 4 つの升とカメラ・レンズの行。
-                **機種名からその機材の一覧へ**。リンクは「保存済みの値」から作る（表示は mergedExif のまま）——端末で抜いた値から
-                作ると、飛んだ先に自分が居ない・静的生成の対象外でハード404（`dynamicParams = false`）になる */}
-            {(() => {
-                const storedCamera = dedupeCameraName(photo.exif?.camera);
-                const cameraHref = storedCamera ? collectionPath("camera", slugify(storedCamera, "camera")) : undefined;
-                return (
-                    <ExifRow
-                        cells={exifSettingsCells(mergedExif, locale === "en" ? "en" : "ja")}
-                        specs={buildExifSpecs(mergedExif, locale, cameraHref)}
-                        settings={exifSettingsParts(mergedExif)}
-                        locale={locale}
-                    />
-                );
-            })()}
-
-            {/* タグ（iOS の `TagRow`: 撮影情報の下・折り返す・頭に「#」）。集約ページへの内部リンク。**先読みしない**
-                （一覧で何本も出るリンクなので、画面に入るたびに行き先の RSC の控えを落とし直す・`GalleryGrid` の注記） */}
-            {(photo.tags?.length ?? 0) > 0 && (
-                <div className="flex flex-wrap gap-x-2 gap-y-2.5" data-testid="photo-tags">
-                    {(photo.tags ?? []).map((tag) => (
-                        <Link
-                            key={tag}
-                            href={collectionPath("tag", slugify(tag, "tag"))}
-                            prefetch={false}
-                            className={CHIP_CLASS}
-                            style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
-                        >
-                            #{tag}
-                        </Link>
-                    ))}
-                </div>
-            )}
-
-            {/* この写真のBGM */}
-            {(photoSong || photoYtUrl || isOwnPhoto) && (
-                <div className="space-y-2">
-                    {photoSong && (
-                        <MusicCard
-                            key={photoSong.previewUrl}
-                            queueKey={`photo:${photoId}`}
-                            songs={[photoSong]}
-                            label={locale === "en" ? "Photo BGM" : "この写真のBGM"}
-                            locale={locale}
-                            compact
-                        />
-                    )}
-
-                    {/* フル再生MV（YouTube）。大きいので折りたたみ式 */}
-                    {mvEmbed && (
-                        <div className="rounded-2xl bg-surface ring-1 ring-line overflow-hidden max-w-md">
-                            <div className="flex items-center gap-1.5 px-3.5 py-2.5">
-                                <MusicalNoteIcon className="w-3.5 h-3.5 text-accent" />
-                                <span className="text-[12px] tracking-widest uppercase text-white/50">{locale === "en" ? "Full MV" : "フル再生MV"}</span>
-                                <button
-                                    onClick={() => setMvOpen((v) => !v)}
-                                    aria-expanded={mvOpen}
-                                    className="ml-auto inline-flex items-center gap-0.5 text-[12px] text-white/60 hover:text-white active:scale-95 transition"
-                                >
-                                    {mvOpen ? (locale === "en" ? "Hide" : "畳む") : (locale === "en" ? "Play MV" : "MVを開く")}
-                                    <ChevronDownIcon className={`w-3.5 h-3.5 transition-transform ${mvOpen ? "rotate-180" : ""}`} />
-                                </button>
-                            </div>
-                            {mvOpen && (
-                                <div className="relative w-full" style={{ aspectRatio: "16 / 9" }}>
-                                    <iframe
-                                        src={mvEmbed.embedUrl}
-                                        title="この写真のMV"
-                                        className="absolute inset-0 w-full h-full"
-                                        allow="encrypted-media; picture-in-picture; web-share"
-                                        referrerPolicy="strict-origin-when-cross-origin"
-                                        loading="lazy"
-                                    />
-                                </div>
-                            )}
-                        </div>
-                    )}
-                    {isOwnPhoto && (
-                        songPickerOpen ? (
-                            <div className="rounded-xl bg-surface ring-1 ring-line p-2.5 space-y-2 max-w-md">
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={songQuery}
-                                        onChange={(e) => setSongQuery(e.target.value)}
-                                        onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { e.preventDefault(); void searchPhotoSongs(); } }}
-                                        placeholder={locale === "en" ? "Song or artist" : "曲名、アーティスト名"}
-                                        autoFocus
-                                        className="flex-1 min-w-0 bg-surface-2 border border-line rounded-field px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-white/30 transition-colors"
-                                    />
-                                    <button
-                                        onClick={() => void searchPhotoSongs()}
-                                        disabled={songSearching || !songQuery.trim()}
-                                        className="px-3.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs disabled:opacity-40 flex items-center justify-center min-w-[56px]"
-                                    >
-                                        {songSearching
-                                            ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                            : (locale === "en" ? "Search" : "検索")}
-                                    </button>
-                                    <button
-                                        onClick={() => { setSongPickerOpen(false); clearSongSearch(); setSongQuery(""); }}
-                                        className="px-2 rounded-lg text-white/50 hover:text-white/80 text-xs active:scale-95 transition"
-                                    >
-                                        {locale === "en" ? "Cancel" : "閉じる"}
-                                    </button>
-                                </div>
-                                {songSearchError && (
-                                    <SongSearchError />
-                                )}
-                                {songResults.length > 0 && (
-                                    <ul className="rounded-lg ring-1 ring-line divide-y divide-white/5 overflow-hidden max-h-56 overflow-y-auto no-scrollbar">
-                                        {songResults.map((r) => (
-                                            <li key={r.id}>
-                                                <button
-                                                    onClick={() => void savePhotoSong({ title: r.title, artist: r.artist, artwork: r.artwork, previewUrl: r.previewUrl, trackUrl: r.trackUrl })}
-                                                    className="w-full flex items-center gap-2.5 p-2 hover:bg-white/5 active:bg-white/10 transition text-left"
-                                                >
-                                                    <SongArtwork src={r.artwork} className="w-8 h-8 rounded object-cover bg-white/10 flex-shrink-0" />
-                                                    <div className="min-w-0 flex-1">
-                                                        <p className="text-xs text-white truncate">{r.title}</p>
-                                                        <p className="text-[12px] text-white/50 truncate">{r.artist}</p>
-                                                    </div>
-                                                    <span className="text-[12px] text-white/50 flex-shrink-0">{locale === "en" ? "Set" : "設定"}</span>
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-3">
-                                <button
-                                    onClick={() => setSongPickerOpen(true)}
-                                    className="inline-flex items-center gap-1 text-xs text-white/50 hover:text-white/80 active:scale-95 transition"
-                                >
-                                    <MusicalNoteIcon className="w-3.5 h-3.5 text-accent" />
-                                    {photoSong
-                                        ? (locale === "en" ? "Change BGM" : "BGMを変更")
-                                        : (locale === "en" ? "Add a BGM to this photo" : "この写真にBGMを付ける")}
-                                </button>
-                                {photoSong && (
-                                    <button
-                                        onClick={() => void savePhotoSong(null)}
-                                        className="inline-flex items-center gap-0.5 text-xs text-white/50 hover:text-white/70 active:scale-95 transition"
-                                    >
-                                        <XMarkIcon className="w-3 h-3" />
-                                        {locale === "en" ? "Remove" : "外す"}
-                                    </button>
-                                )}
-                            </div>
-                        )
-                    )}
-
-                    {/* オーナー: 編集画面（タイトル・説明・撮影地・タグ・削除）への導線。
-                        これまで /user/edit へのリンクは**下書き一覧にしか無く**、
-                        公開済みの写真は編集画面に辿り着けなかった（＝直す手段も
-                        消す手段も画面上に無い）。気づいた場所から入れるようにする。 */}
-                    {isOwnPhoto && (
-                        <Link
-                            href={ROUTES.EDIT(photoId)}
-                            prefetch={false}
-                            className="inline-flex items-center gap-1.5 self-start px-3 py-1.5 rounded-full bg-surface ring-1 ring-line text-xs text-white/60 hover:bg-surface-2 hover:text-white transition-colors"
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            {locale === "en" ? "Edit or delete this photo" : "この写真を編集または削除"}
-                        </Link>
-                    )}
-
-                    {/* オーナー: フル再生MV（YouTube リンク）の設定 */}
-                    {isOwnPhoto && !songPickerOpen && (
-                        <div className="flex items-center gap-2 max-w-md">
-                            <input
-                                type="url"
-                                value={ytInput}
-                                onChange={(e) => setYtInput(e.target.value)}
-                                onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent) && ytInput.trim()) { e.preventDefault(); void savePhotoYoutube(ytInput.trim()); } }}
-                                placeholder={photoYtUrl
-                                    ? (locale === "en" ? "Change YouTube MV link" : "YouTube MV リンクを変更")
-                                    : (locale === "en" ? "Paste a YouTube link for full playback" : "YouTubeリンクを貼るとフル再生MVに")}
-                                // **サーバーは 500 文字で切る**（`isValidYouTubeUrl` の
-                                // `raw.trim().slice(0, 500)`）。上限が無いと、500 を
-                                // またぐ長さで画面とサーバーの答えが割れる。
-                                // プロフィールの曲のリンク欄は既に 500 なので揃える
-                                maxLength={500}
-                                className="flex-1 min-w-0 bg-surface-2 border border-line rounded-field px-3 py-2 text-xs text-white placeholder-white/30 focus:outline-none focus:border-white/30 transition-colors"
-                                style={{ fontSize: "16px" }}
-                            />
-                            <button
-                                onClick={() => void savePhotoYoutube(ytInput.trim())}
-                                disabled={ytSaving || !ytInput.trim()}
-                                className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs disabled:opacity-40 flex-shrink-0"
-                            >
-                                {ytSaving
-                                    ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                    : (locale === "en" ? "Set MV" : "MV設定")}
-                            </button>
-                            {photoYtUrl && (
-                                <button
-                                    onClick={() => void savePhotoYoutube(null)}
-                                    aria-label={locale === "en" ? "Remove MV" : "MVを外す"}
-                                    className="p-1.5 text-white/40 hover:text-white/70 active:scale-95 transition flex-shrink-0"
-                                >
-                                    <XMarkIcon className="w-4 h-4" />
-                                </button>
-                            )}
-                        </div>
-                    )}
-                </div>
-            )}
-
-                {/* **この近くで撮られた写真 ／ 地図で見る ›**（v2 の板の末尾・アプリの `nearbySection`）。
-                    正確な座標どうしで 5km 以内（`nearbyPhotos`）。**1枚も無ければ節ごと出さない**。
-                    ビルド時に組んだもの（`initialRelated.nearby`）で静的HTMLにも焼く（写真から写真への内部リンク）。
-                    見出しは明朝（板）、「地図で見る」は撮影地マップのこの写真の位置へ */}
-                {related.nearby.length > 0 && (
-                    <section aria-labelledby="photo-nearby-heading" className="pt-3" data-testid="photo-nearby">
-                        <div className="flex items-baseline justify-between gap-3">
-                            {/* 明朝は Shippori だけ（`font-serif`）・18（iOS `JPTypeScale.title3`）。2026-10-30 束 0b C10（以前はヒラギノ明朝 19） */}
-                            <h2 id="photo-nearby-heading" className="m-0 font-serif font-bold" style={{ fontSize: "18px", lineHeight: "24px" }}>
-                                {locale === "en" ? "Taken nearby" : "この近くで撮られた写真"}
-                            </h2>
-                            {mapHash && (
-                                <MoreLink href={`${ROUTES.MAP}${mapHash}`} label={locale === "en" ? "View on map" : "地図で見る"} />
-                            )}
-                        </div>
-                        <div className="grid grid-cols-4 gap-0.5 rounded-field overflow-hidden">
-                            {related.nearby.map((p) => {
-                                // alt は名前が要る。題（撮影地）→「撮影地の写真」（`photoAltText`・旧い「無題」も落とす）
-                                const t = relatedPhotoAlt(p, locale === "en" ? "en" : "ja");
-                                return (
-                                    <Link key={p.id} href={ROUTES.PHOTO(p.id)} prefetch={false}
-                                          data-photo-id={p.id}
-                                          className="relative block focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                                          style={{ aspectRatio: "1 / 1", backgroundColor: p.dominantColor ?? "var(--color-surface)", touchAction: "manipulation" }}>
-                                        <Thumb photo={p} alt={t} sizes="(max-width:640px) 25vw, 120px" />
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    </section>
-                )}
-
-                {/* **近くの撮影スポット**（2026-10-22）。公開済みの撮影地ガイドを近い順に数件（`nearbySpotsForPhoto`）。
-                    距離は出さない（写真の場所を割り出させない）。見出しは明朝（上の節と同じ）。行は撮影地ページと同じ部品 */}
-                {nearbySpots.length > 0 && (
-                    <section aria-labelledby="photo-nearby-spots-heading" className="pt-5" data-testid="photo-nearby-spots">
-                        <h2 id="photo-nearby-spots-heading" className="m-0 mb-3 font-serif font-bold" style={{ fontSize: "18px", lineHeight: "24px" }}>
-                            {locale === "en" ? "Photo spots nearby" : "近くの観光スポット"}
-                        </h2>
-                        <SpotRows rows={nearbySpots} isJa={locale !== "en"} />
-                    </section>
-                )}
-
-                {reportOpen && (
-                    <ReportDialog
-                        photoId={photo.id}
-                        blockTargetId={photo.userId && photo.userId !== authUserId ? photo.userId : undefined}
-                        locale={locale}
-                        onClose={() => setReportOpen(false)}
-                        openerRef={reportBtnRef}
-                    />
-                )}
+            <div className={`self-start min-w-0 px-4 pt-10 flex flex-col gap-10 empty:hidden lg:px-0 lg:col-start-2 ${columns.side}`} data-testid="photo-side">
+                <PhotoTripSection
+                    spot={spotLink ?? null}
+                    place={place}
+                    placeHref={place.name ? collectionPath("location", slugify(locationText, "location")) : null}
+                    mapHref={mapHash ? `${ROUTES.MAP}${mapHash}` : null}
+                    directionsTo={directionsTarget(photo, spotLink?.coords)}
+                    zone={photoLightZone(spotLink?.coords, spotTimeZone)}
+                    inspiredPhotoId={offersInspiredShoot(photo, authUserId) ? photo.id : null}
+                    locale={locale}
+                />
+                {/* **機種名からその機材の一覧へ**。リンクは「保存済みの値」から作る（表示は mergedExif のまま）——端末で抜いた値から
+                    作ると、飛んだ先に自分が居ない・静的生成の対象外でハード404（`dynamicParams = false`）になる */}
+                <ExifCard exif={mergedExif} locale={lang}
+                          cameraHref={storedCamera ? collectionPath("camera", slugify(storedCamera, "camera")) : undefined} />
             </div>
 
-            {/* **関連写真とコメントは縦に節で並べる**（2026-10-31 束 1 P11・iOS は「この近くで撮られた写真」の下にコメントの節）。
-                以前は「コメント (N)」「関連写真」の切り替えで、片方は `hidden` だった。関連写真の `/photo/<id>` リンクは
-                静的 HTML に焼く（回遊＝SEO。本番のスモークも「ほかの写真への導線」を数える） */}
-            {(related.prev || related.next || related.author.length > 0 || related.location.length > 0) && (
-                <div className="mt-6 px-4 lg:px-0 flex flex-col gap-6" data-testid="photo-related">
-                    {/* 前後の写真（新しい順で隣接・Web だけ）。札の行（C11）を2つ並べる */}
-                    {(related.prev || related.next) && (
-                        <nav className="grid grid-cols-2 gap-2" aria-label={locale === "en" ? "Adjacent photos" : "前後の写真"}>
-                            {related.prev ? (
-                                <Link
-                                    href={ROUTES.PHOTO(related.prev.id)}
-                                    prefetch={false}
-                                    data-photo-id={related.prev.id}
-                                    className={`${ROW_CARD_TALL} min-w-0`}
-                                    style={{ touchAction: "manipulation" }}
-                                >
-                                    <ChevronLeftIcon className={ROW_CHEVRON} aria-hidden="true" />
-                                    <span className="min-w-0 flex-1">
-                                        <span className={ROW_SUB}>{locale === "en" ? "Newer" : "新しい写真"}</span>
-                                        <span className={ROW_TITLE}>{photoLinkTitle(related.prev, locale === "en" ? "en" : "ja")}</span>
-                                    </span>
-                                </Link>
-                            ) : <span />}
-                            {related.next ? (
-                                <Link
-                                    href={ROUTES.PHOTO(related.next.id)}
-                                    prefetch={false}
-                                    data-photo-id={related.next.id}
-                                    className={`${ROW_CARD_TALL} min-w-0 text-right`}
-                                    style={{ touchAction: "manipulation" }}
-                                >
-                                    <span className="min-w-0 flex-1">
-                                        <span className={ROW_SUB}>{locale === "en" ? "Older" : "古い写真"}</span>
-                                        <span className={ROW_TITLE}>{photoLinkTitle(related.next, locale === "en" ? "en" : "ja")}</span>
-                                    </span>
-                                    <ChevronRightIcon className={ROW_CHEVRON} aria-hidden="true" />
-                                </Link>
-                            ) : <span />}
-                        </nav>
+            {hasExtra && (
+                <div ref={extraCellRef} className={`self-start min-w-0 px-4 pt-10 flex flex-col gap-10 lg:px-0 lg:col-start-1 ${columns.extra}`} data-testid="photo-extra">
+                    {/* カテゴリとタグ。どちらも写真の一覧への内部リンク。カテゴリは格子の印、タグは # で見分ける。**先読みしない** */}
+                    {chipCount > 0 && (
+                        <section aria-label={locale === "en" ? "Category and tags" : "カテゴリとタグ"} data-testid="photo-tags">
+                            <p className="m-0 mb-3 eyebrow eyebrow-line text-accent" aria-hidden="true">{locale === "en" ? "Category and tags" : "カテゴリとタグ"}</p>
+                            <div className={CHIP_ROW}>
+                                {hasCategory && (
+                                    <Link
+                                        href={collectionPath("category", slugify(photo.category!, "category"))}
+                                        prefetch={false}
+                                        aria-label={locale === "en" ? `Category: ${categoryDisplayName}` : `カテゴリ ${categoryDisplayName}`}
+                                        className={CHIP_CLASS}
+                                        style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
+                                    >
+                                        <Squares2X2Icon aria-hidden="true" className="h-3.5 w-3.5" />
+                                        {categoryDisplayName}
+                                    </Link>
+                                )}
+                                {(photo.tags ?? []).map((tag) => (
+                                    <Link
+                                        key={tag}
+                                        href={collectionPath("tag", slugify(tag, "tag"))}
+                                        prefetch={false}
+                                        className={CHIP_CLASS}
+                                        style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
+                                    >
+                                        #{tag}
+                                    </Link>
+                                ))}
+                            </div>
+                        </section>
                     )}
+                    <PhotoSongSection photo={photo} isOwnPhoto={isOwnPhoto} locale={locale} />
+                </div>
+            )}
+            </div>{/* /2列（PC） */}
 
+            {/* **ほかの写真と場所へ進む節**。PC は2列ずつ。並び（HTML）はスマホの順で、PC は写真の格子が上の段に並ぶよう
+                `order` で見た目だけ入れ替える。`/photo/<id>` へのリンクは静的 HTML に焼く（回遊＝SEO） */}
+            {hasRelated && (
+                <>
+                <hr className="m-0 mx-4 mt-10 h-px border-0 bg-line lg:mx-0 lg:mt-16" />
+                <div className="px-4 pt-10 flex flex-col gap-10 lg:px-0 lg:pt-16 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-16 lg:items-start" data-testid="photo-related">
+                    {/* 正確な座標どうしで 5km 以内（`nearbyPhotos`）。「地図で見る」は撮影地マップのこの写真の位置へ */}
                     <RelatedPhotos
+                        id="photo-nearby-heading"
+                        testId="photo-nearby"
+                        className="lg:order-1"
+                        title={locale === "en" ? "Taken nearby" : "この近くで撮られた写真"}
+                        photos={related.nearby}
+                        locale={lang}
+                        more={mapHash ? { href: `${ROUTES.MAP}${mapHash}`, label: locale === "en" ? "View on map" : "地図で見る" } : undefined}
+                    />
+                    {/* 公開済みの観光スポットを近い順に数件（`nearbySpotsForPhoto`）。
+                        距離は出さない（写真の場所を割り出させない） */}
+                    {nearbySpots.length > 0 && (
+                        <section aria-labelledby="photo-nearby-spots-heading" className="min-w-0 lg:order-3" data-testid="photo-nearby-spots">
+                            <div className="mb-4 flex min-h-[44px] items-center">
+                                <h2 id="photo-nearby-spots-heading" className="m-0 font-serif text-2xl font-bold">
+                                    {locale === "en" ? "Photo spots nearby" : "近くの観光スポット"}
+                                </h2>
+                            </div>
+                            <SpotLineRows rows={nearbySpots} isJa={locale !== "en"} columns={1} card />
+                        </section>
+                    )}
+                    <RelatedPhotos
+                        id="photo-author-photos-heading"
+                        className="lg:order-4"
                         title={photo.displayName
-                            ? (locale === "en" ? `More from ${photo.displayName}` : `${photo.displayName}さんの他の写真`)
-                            : (locale === "en" ? "More photos" : "他の写真")}
+                            ? (locale === "en" ? `More from ${photo.displayName}` : `${photo.displayName}さんのほかの写真`)
+                            : (locale === "en" ? "More photos" : "ほかの写真")}
                         photos={related.author}
-                        locale={locale}
+                        locale={lang}
                         fallbackAlt={photo.displayName
                             ? (locale === "en" ? `Photo by ${photo.displayName}` : `${photo.displayName}さんの写真`)
                             : undefined}
                     />
-
                     <RelatedPhotos
-                        title={locationText
-                            ? (locale === "en" ? `More in ${locationText}` : `「${locationText}」の他の写真`)
-                            : (locale === "en" ? "Nearby" : "同じ場所の写真")}
+                        id="photo-place-photos-heading"
+                        className="lg:order-2"
+                        title={place.name
+                            ? (locale === "en" ? `More in ${place.name}` : `「${place.name}」のほかの写真`)
+                            : (locale === "en" ? "More from this place" : "同じ場所の写真")}
                         photos={related.location}
-                        locale={locale}
+                        locale={lang}
                         fallbackAlt={locationText
                             ? (locale === "en" ? `Photo taken in ${locationText}` : `${locationText}の写真`)
                             : undefined}
                     />
+
+                    {/* 前後の写真（新しい順で隣接・Web だけ） */}
+                    {(related.prev || related.next) && (
+                        <nav className="grid grid-cols-2 gap-2 lg:order-5 lg:col-span-2 lg:gap-12" aria-label={locale === "en" ? "Adjacent photos" : "前後の写真"}>
+                            {related.prev ? <AdjacentCard photo={related.prev} side="prev" locale={lang} /> : <span />}
+                            {related.next && <AdjacentCard photo={related.next} side="next" locale={lang} />}
+                        </nav>
+                    )}
                 </div>
+                </>
             )}
 
-            {/* 「登録するとできること」（札 journey.photo-ios#618 の案1・2026-11-15 判断で案C）。ログインしていない人にだけ、
-                関連の写真の下・コメントの前に控えめに（出さない人には何も描かない）。押した先は今の登録とログインの頁 */}
-            <SignUpBenefits locale={locale === "en" ? "en" : "ja"} className="mt-8 px-4 lg:px-0"
-                            photos={[...related.author, ...related.location].slice(0, 4)} />
+            {/* 「登録するとできること」。ログインしていない人にだけ、頁の終わりに出す */}
+            <SignUpBenefits locale={lang} className="mx-4 mt-10 lg:mx-0 lg:mt-16" />
 
-            </div>{/* /右カラム */}
-            </div>{/* /2カラム（PC） */}
+            {reportOpen && (
+                <ReportDialog
+                    photoId={photo.id}
+                    blockTargetId={photo.userId && photo.userId !== authUserId ? photo.userId : undefined}
+                    locale={locale}
+                    onClose={() => setReportOpen(false)}
+                    openerRef={reportBtnRef}
+                />
+            )}
             </main>
             {viewerOpen && (
                 <PhotoViewer
