@@ -35,26 +35,39 @@ beforeEach(() => {
 });
 
 describe("行きたいボタン", () => {
-    it("保存していなければ「行きたい」、押せる", async () => {
+    it("入れていなければ押せる", async () => {
         fetchMock.mockResolvedValue(ok([]));
         render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        const btn = await screen.findByRole("button", { name: "行きたい" });
+        const btn = await screen.findByRole("button", { name: "行きたい場所に入れる" });
         expect(btn).not.toBeDisabled();
         expect(btn.getAttribute("aria-pressed")).toBe("false");
     });
 
-    it("保存済みなら「保存済み」", async () => {
+    it("入れたあとも字は「行きたい」のまま（幅が動かない）。真鍮の縁と読み上げの名前が状態を言う", async () => {
         fetchMock.mockResolvedValue(ok(["パリ"]));
         render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        const btn = await screen.findByRole("button", { name: "保存済み" });
+        const btn = await screen.findByRole("button", { name: "行きたい場所に入っています。押すと外します" });
         expect(btn.getAttribute("aria-pressed")).toBe("true");
+        expect(btn.textContent).toBe("行きたい");
+        // 白い塗りにしない（隣の白い主ボタンと並んで、主が2つに見える）
+        expect(btn.className).toContain("ring-accent");
+        expect(btn.className).not.toContain("bg-primary");
+    });
+
+    it("すぐ上に主の操作がある所（tone=line）では、入れる前から高さ 44 の線のボタン", async () => {
+        fetchMock.mockResolvedValue(ok([]));
+        render(<SaveSpotButton slug="haguro" name="羽黒山" locale="ja" kind="spot" variant="primary" tone="line" />);
+        const btn = await screen.findByRole("button", { name: "行きたい場所に入れる" });
+        expect(btn.className).not.toMatch(/bg-(primary|accent-fill)/);
+        expect(btn.className).toContain("ring-line-strong");
+        expect(btn.style.minHeight).toBe("44px");
     });
 
     // **まだ分からない間は押させない**（`aria-pressed` も名乗らない）
     it("読み込み中は押せず、押されているとも名乗らない", () => {
         fetchMock.mockReturnValue(new Promise(() => { /* 返らない */ }));
         render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        const btn = screen.getByRole("button", { name: "読み込み中…" });
+        const btn = screen.getByRole("button", { name: "行きたい" });
         expect(btn).toBeDisabled();
         expect(btn.getAttribute("aria-pressed")).toBeNull();
     });
@@ -71,7 +84,7 @@ describe("行きたいボタン", () => {
         render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
         const alert = await screen.findByRole("alert");
         expect(alert.textContent).toContain("読み込めませんでした");
-        const btn = screen.getByRole("button", { name: "読み込み中…" });
+        const btn = screen.getByRole("button", { name: "行きたい" });
         expect(btn).toBeDisabled();
         expect(btn.getAttribute("aria-pressed")).toBeNull();
     });
@@ -79,10 +92,10 @@ describe("行きたいボタン", () => {
     it("押すと保存され、サーバーが返した一覧を映す", async () => {
         fetchMock.mockResolvedValueOnce(ok([]));
         render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        const btn = await screen.findByRole("button", { name: "行きたい" });
+        const btn = await screen.findByRole("button", { name: "行きたい場所に入れる" });
         fetchMock.mockResolvedValueOnce(ok(["パリ"]));
         btn.click();
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入っています。押すと外します" })).toBeTruthy());
         expect(fetchMock).toHaveBeenLastCalledWith("/user/spots", expect.objectContaining({ method: "POST" }));
     });
 
@@ -99,7 +112,7 @@ describe("行きたいボタン", () => {
         fetchMock.mockResolvedValue(ok([]));
         const { container } = render(<SaveSpotButton slug="パリ" name="パリ" locale="en" />);
         // 英語の字はアプリ、観光スポットの札と同じ「Want to go」（2026-12-02。以前は「Save to want-to-go」）
-        const btn = await screen.findByRole("button", { name: "Want to go" });
+        const btn = await screen.findByRole("button", { name: "Add to Want to go" });
         expect(btn.className).toContain("rounded-full");
         expect(btn.className).not.toContain("rounded-field");
         expect(btn.style.minHeight).toBe("44px");
@@ -112,14 +125,14 @@ describe("行きたいボタン", () => {
     it("🔴 丸い札も入れたあとは塗りの旗（形はどの画面でも同じ旗・札 #799）", async () => {
         fetchMock.mockResolvedValue(ok(["パリ"]));
         const { container } = render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        await screen.findByRole("button", { name: "保存済み" });
+        await screen.findByRole("button", { name: "行きたい場所に入っています。押すと外します" });
         expect(container.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag-filled");
     });
 
     it("🔴 未ログインの丸い札も旗", async () => {
         auth.isAuthenticated = false;
         const { container } = render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        await screen.findByRole("button", { name: "行きたい" });
+        await screen.findByRole("button", { name: "行きたい場所に入れる" });
         expect(container.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag");
     });
 
@@ -133,7 +146,7 @@ describe("行きたいボタン", () => {
         it("送る鍵に頭が付く", async () => {
             fetchMock.mockResolvedValueOnce(ok([]));
             render(<SaveSpotButton slug="takaya-jinja" name="高屋神社" locale="ja" kind="spot" />);
-            const btn = await screen.findByRole("button", { name: "行きたい" });
+            const btn = await screen.findByRole("button", { name: "行きたい場所に入れる" });
             fetchMock.mockResolvedValueOnce(ok(["SPOT-takaya-jinja"]));
             btn.click();
             await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith(
@@ -144,16 +157,16 @@ describe("行きたいボタン", () => {
 
         /// 🔴 **同じ綴りの撮影地を保存していても、「保存済み」にならない。**
         /// 混ぜると、別の場所を保存したことになる
-        it("同じ綴りの撮影地が保存済みでも、こちらは「行きたい」のまま", async () => {
+        it("同じ綴りの撮影地が保存済みでも、こちらは入っていないまま", async () => {
             fetchMock.mockResolvedValue(ok(["山中湖"]));
             render(<SaveSpotButton slug="山中湖" name="山中湖" locale="ja" kind="spot" />);
-            expect(await screen.findByRole("button", { name: "行きたい" })).toBeTruthy();
+            expect(await screen.findByRole("button", { name: "行きたい場所に入れる" })).toBeTruthy();
         });
 
-        it("頭の付いた鍵が保存済みなら「保存済み」", async () => {
+        it("頭の付いた鍵が保存済みなら、入っていると言う", async () => {
             fetchMock.mockResolvedValue(ok(["SPOT-山中湖"]));
             render(<SaveSpotButton slug="山中湖" name="山中湖" locale="ja" kind="spot" />);
-            expect(await screen.findByRole("button", { name: "保存済み" })).toBeTruthy();
+            expect(await screen.findByRole("button", { name: "行きたい場所に入っています。押すと外します" })).toBeTruthy();
         });
     });
 
@@ -189,15 +202,15 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
     it("もう一度押すと外れる", async () => {
         localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-a" }]));
         render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
-        screen.getByRole("button", { name: "保存済み" }).click();
-        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい" })).toBeTruthy());
+        screen.getByRole("button", { name: "行きたい場所に入っています。押すと外します" }).click();
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入れる" })).toBeTruthy());
         expect(localStorage.getItem("jp.guestSpots")).toBeNull();
     });
 
     it("50か所でいっぱいなら入れず、そう知らせる（黙って古いものを消さない）", async () => {
         localStorage.setItem("jp.guestSpots", JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ k: `SPOT-s${i}` }))));
         render(<SaveSpotButton slug="new" name="new" locale="ja" kind="spot" />);
-        screen.getByRole("button", { name: "行きたい" }).click();
+        screen.getByRole("button", { name: "行きたい場所に入れる" }).click();
         expect(await screen.findByText("この端末に残せるのは50か所までです")).toBeTruthy();
         // 起きた事と、次にできる事（登録と一覧）を分けて出す
         expect(screen.getByText("新規登録すると、もっと残せます。")).toBeTruthy();
@@ -216,7 +229,7 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
             return ok(server);
         });
         render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入っています。押すと外します" })).toBeTruthy());
         const posts = fetchMock.mock.calls.filter((c) => c[1]?.method === "POST").map((c) => JSON.parse(c[1].body).slug);
         expect(posts).toEqual(["SPOT-a", "SPOT-b"]);
         expect(localStorage.getItem("jp.guestSpots")).toBeNull();
@@ -241,9 +254,9 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
         first.unmount();
         render(<SaveSpotButton slug="b" name="b" locale="ja" kind="spot" />);
         await new Promise((r) => setTimeout(r, 0));
-        expect(screen.getByRole("button", { name: "読み込み中…" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "行きたい" })).toBeDisabled();
         release();
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入っています。押すと外します" })).toBeTruthy());
     });
 
     it("送れなかった分は端末へ戻し、続けて送り直さない", async () => {
@@ -252,7 +265,7 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
         fetchMock.mockImplementation(async (url: string, init?: { method?: string }) =>
             init?.method === "POST" ? { ok: false, json: async () => ({}) } : ok([]));
         render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
-        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入れる" })).toBeTruthy());
         await new Promise((r) => setTimeout(r, 20));
         expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST")).toHaveLength(1);
         expect(JSON.parse(localStorage.getItem("jp.guestSpots")!)).toEqual([{ k: "SPOT-a" }]);
@@ -271,7 +284,7 @@ describe("行きたいボタンの数え方（wish_tap）", () => {
         localStorage.clear();
         auth.isAuthenticated = false;
         render(<SaveSpotButton slug="hanauma-bay" name="ハナウマ湾" locale="ja" kind="spot" />);
-        screen.getByRole("button", { name: "行きたい" }).click();
+        screen.getByRole("button", { name: "行きたい場所に入れる" }).click();
         expect(gtag).toHaveBeenCalledWith("event", "wish_tap", expect.objectContaining({ signed_in: 0, kind: "spot" }));
         // slug は送らない
         expect(JSON.stringify(gtag.mock.calls)).not.toContain("hanauma");
@@ -280,20 +293,20 @@ describe("行きたいボタンの数え方（wish_tap）", () => {
     it("ログイン済みで保存する → signed_in=1・撮影地は kind=location", async () => {
         fetchMock.mockResolvedValueOnce(ok([]));
         render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        const btn = await screen.findByRole("button", { name: "行きたい" });
+        const btn = await screen.findByRole("button", { name: "行きたい場所に入れる" });
         fetchMock.mockResolvedValueOnce(ok(["パリ"]));
         btn.click();
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入っています。押すと外します" })).toBeTruthy());
         expect(gtag).toHaveBeenCalledWith("event", "wish_tap", expect.objectContaining({ signed_in: 1, kind: "location" }));
     });
 
     it("外すときは数えない", async () => {
         fetchMock.mockResolvedValueOnce(ok(["パリ"]));
         render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
-        const btn = await screen.findByRole("button", { name: "保存済み" });
+        const btn = await screen.findByRole("button", { name: "行きたい場所に入っています。押すと外します" });
         fetchMock.mockResolvedValueOnce(ok([]));
         btn.click();
-        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入れる" })).toBeTruthy());
         expect(gtag).not.toHaveBeenCalled();
     });
 });
@@ -316,9 +329,9 @@ describe("「行きたい」の印", () => {
         on.unmount();
         fetchMock.mockResolvedValue(ok([]));
         render(<SaveSpotButton slug="a" name="a" locale="ja" />);
-        const pill = (await screen.findByRole("button", { name: "行きたい" })).querySelector("svg")!;
+        const pill = (await screen.findByRole("button", { name: "行きたい場所に入れる" })).querySelector("svg")!;
         expect(pill.getAttribute("data-icon")).toBe("want-flag");
-        // 丸い札は入れたあと白い塗りになるので、旗の色は字と同じ（真鍮を付けない・真鍮は黒地の上だけ）
+        // 丸い札の旗は、入れる前は字と同じ色（真鍮になるのは入れたあと）
         expect(pill.getAttribute("class")).not.toContain("text-accent");
     });
 });

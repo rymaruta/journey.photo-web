@@ -41,7 +41,7 @@ export function editorialRows<T>(items: readonly T[]): EditorialRow<T>[] {
 
 /**
  * **大きく出す写真の番号**（並びの何番目か）。`editorialRows` の段を、写真1枚ごとの印に開いたもの。
- * 写真1枚ごとに `<li>` を作る並び（ホームの `HomeMosaic`・集約の頁の `GalleryGrid` の `editorial`）が使う。
+ * 写真1枚ごとに `<li>` を作る並び（ホームの `HomeMosaic`）が使う。
  * id で引かない——同じ写真が2回入ったときに両方とも大きく出て、2枚の段に穴が空く
  */
 export function editorialLargeIndexes<T>(items: readonly T[]): Set<number> {

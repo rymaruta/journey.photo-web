@@ -32,8 +32,8 @@ describe("撮影地マップの見た目", () => {
 
     it("ピンの写真の大きさは px で決める（読み込み前に幅0・後に元の幅で化けない）", () => {
         const body = ruleOf(".photo-map-pin .photo-map-pin__img {");
-        expect(body).toContain("width: 40px");
-        expect(body).toContain("height: 40px");
+        expect(body).toContain("width: 44px");
+        expect(body).toContain("height: 44px");
         expect(body).toContain("max-width: none");
     });
 });

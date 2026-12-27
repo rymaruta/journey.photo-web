@@ -216,6 +216,8 @@ export type MapFilterState = {
     query: string;
     category: string;
     view: "map" | "list";
+    /** 一覧のどちらのタブか */
+    tab: "spots" | "photos";
     area: MapBounds | null;
     /** 一覧の並び（見えている範囲の中を近い順）を、地図を作る前から同じにする */
     viewport: MapViewport | null;
@@ -242,6 +244,7 @@ export function parseMapFilterState(raw: unknown): MapFilterState | null {
         query: typeof o.query === "string" ? o.query : "",
         category: typeof o.category === "string" && o.category ? o.category : "all",
         view: o.view === "list" ? "list" : "map",
+        tab: o.tab === "photos" ? "photos" : "spots",
         area: parseBounds(o.area),
         viewport: bounds && finite(lat) && finite(lng) ? { center: { lat, lng }, bounds } : null,
     };

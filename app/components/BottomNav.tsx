@@ -81,8 +81,12 @@ export function activeTab(pathname: string, who: { myId?: string | null; profile
         return who.myId && viewed && viewed === who.myId ? "me" : null;
     }
     if (pathname.startsWith("/user/")) return "me";
+    // 自分だけの一覧（マイページから開く頁）。ログインしていなければ、どのタブでもない（板 Trips_changes の8・Saved_spots_sp）
+    if (who.myId && MY_PAGES.test(pathname)) return "me";
     return null;
 }
+/** 行きたい場所（と地図）、保存した写真、いいねした写真、旅行プラン */
+const MY_PAGES = /^\/(saved-spots|saves|favorites|trips)(\/|$)/;
 
 /**
  * **タブの無いページでは、来た元のタブのまま光らせる**（2026-10-30 判断・束 0a・比較の板 C3）。

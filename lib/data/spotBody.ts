@@ -15,6 +15,8 @@
 //     - AI 照合の行      → { kind: "ai", checkedAt, sources }（画面は「出典: …（AI 照合 日付）」）
 //   Web の `SpotGuideClient` と同じ出し分け。**出典の無い本文は配らない。**
 //
+//   **代表写真**（`cover`・2026-12-27）: 写真・大きさ・出典。Web の地図のシートが読む
+//
 //   **作例**（`samples`・2026-10-03）: Wikimedia Commons の自由に使える写真（最大6枚・
 //   `lib/data/spotSamples.ts`）。1枚ごとに作者・ライセンス・出典（Commons のページ）を
 //   必ず持つ——アプリは写真の下にこの3つを出す。**後から足した項目**なので、知らない
@@ -40,7 +42,8 @@
 import { SPOTS, type Spot } from "./spots";
 import { visibleSpots, isVerified, isPublished, hasAiCheck } from "../utils/spotGuide";
 import { spotSamples, type SpotSample, type SpotSamplesFile } from "./spotSamples";
-import { spotCoverImage } from "./spotImages";
+import { spotCoverImage, spotCoverSize } from "./spotImages";
+import { topicCardCover, type TopicCard } from "./spotTopics";
 import { visitFactsFor, visitView, type FactsFile, type SpotVisitFactsView } from "./spotVisitFacts";
 
 export type SpotBodyCheck =
@@ -74,6 +77,11 @@ export type SpotBody = {
     compositionTips?: string[];
     officialWebsiteUrl?: string;
     check: SpotBodyCheck;
+    /**
+     * 代表写真と出典（作者・ライセンス・出典の頁）。Web の地図が、ピンを押したときに1件だけ読む（`useSpotCover`・2026-12-27）。
+     * 出すときは出典を必ず一緒に。無ければ鍵ごと無い。後から足した項目なので、知らないアプリは読み飛ばす
+     */
+    cover?: NonNullable<TopicCard["cover"]> & { width: number; height: number };
     /** 作例（Wikimedia Commons・作者とライセンスと出典つき）。無ければ鍵ごと無い */
     samples?: SpotSample[];
     /**
@@ -89,6 +97,12 @@ function compact<T extends object>(obj: T): T {
 
 function nonEmpty<T>(list: T[] | undefined): T[] | undefined {
     return list && list.length > 0 ? list : undefined;
+}
+
+function coverOf(spot: Spot): SpotBody["cover"] {
+    const cover = topicCardCover(spot);
+    const size = spotCoverSize(spot);
+    return cover && size ? { ...cover, ...size } : undefined;
 }
 
 /** 台帳の1件を本文の形へ。**公開済みでなければ undefined**（下書きは配らない） */
@@ -122,6 +136,7 @@ export function toSpotBody(spot: Spot, samplesFile?: Readonly<SpotSamplesFile>, 
         compositionTips: nonEmpty(spot.compositionTips),
         officialWebsiteUrl: spot.officialWebsiteUrl || undefined,
         check,
+        cover: coverOf(spot),
         // 代表写真と同じ1枚は除く（2026-10-11 レビュー: 作例から上げた代表写真が作例の先頭にも出ていた。
         // 画面の `SpotGuidePage` と同じ）
         samples: nonEmpty(spotSamples(spot, { file: samplesFile, exclude: [spotCoverImage(spot)?.sourceUrl] })),

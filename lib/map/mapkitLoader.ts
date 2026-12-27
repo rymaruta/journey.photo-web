@@ -28,6 +28,7 @@ export type MapkitGlobal = {
     addEventListener(type: string, fn: (e: any) => void): void;
     removeEventListener(type: string, fn: (e: any) => void): void;
     Map: any;
+    Padding: any;
     Coordinate: any;
     CoordinateSpan: any;
     CoordinateRegion: any;

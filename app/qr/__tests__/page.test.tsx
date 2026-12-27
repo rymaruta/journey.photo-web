@@ -47,7 +47,7 @@ describe("/qr", () => {
         mockUserPublicFetch.mockResolvedValue(res(404, { error: "この QR コードは使えません" }));
         render(<QrPage />);
         expect(await screen.findByRole("heading", { name: "この QR コードは使えません" })).toBeInTheDocument();
-        expect(screen.getByText("相手に新しい QR コードを出してもらってください")).toBeInTheDocument();
+        expect(screen.getByText(/相手に、今の QR コードを出してもらってください。/)).toBeInTheDocument();
         const home = screen.getByRole("link", { name: "みんなの写真を見る" });
         expect(home).toHaveAttribute("href", "/");
         expect(home.className).toMatch(/bg-accent-fill/);
@@ -69,11 +69,21 @@ describe("/qr", () => {
         expect(screen.queryByText("この QR コードは使えません")).toBeNull();
     });
 
+    it("確かめている間は、何をしているかを見える題で言う", () => {
+        mockUserPublicFetch.mockReturnValue(new Promise(() => {}));
+        render(<QrPage />);
+        const h1 = screen.getByRole("heading", { level: 1, name: "プロフィールを開いています" });
+        expect(h1.className).not.toContain("sr-only");
+        expect(screen.getByRole("status")).toContainElement(h1);
+    });
+
     it("圏外は圏外の言葉で、もう一度で読み直す", async () => {
         mockUserPublicFetch.mockRejectedValueOnce(new Error(NETWORK_UNREACHABLE_MESSAGE));
         mockUserPublicFetch.mockResolvedValueOnce(res(200, { userId: "u-9" }));
         render(<QrPage />);
         expect(await screen.findByRole("alert")).toHaveTextContent(NETWORK_UNREACHABLE_MESSAGE);
+        // 理由が分かっていても、読み取り直さなくてよいことは言う
+        expect(screen.getByRole("alert")).toHaveTextContent("QR コードを読み取り直さなくても、");
         await userEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/users?id=u-9"));
     });

@@ -94,6 +94,12 @@ describe("一覧の行・ピンに付く印（本物の台帳）", () => {
         }
     });
 
+    // /map の HTML にスポットの数だけ乗る。代表写真と出典は、押したときに1件だけ取りに行く（`useSpotCover`）
+    it("地図のピンは、名前と地域と位置と写真の印だけを持つ（写真の場所や出典を載せない）", () => {
+        const allowed = new Set(["slug", "name", "region", "lat", "lng", "thumb"]);
+        expect([...new Set(spotPins().flatMap((p) => Object.keys(p)))].filter((k) => !allowed.has(k))).toEqual([]);
+    });
+
     it("印が付く行は、詳細頁に出る出典（作者・ライセンス・出典のリンク）を全部持つ", () => {
         const withThumb = spotPins().filter((p) => p.thumb);
         expect(withThumb.length).toBeGreaterThan(1000);

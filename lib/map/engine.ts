@@ -58,6 +58,8 @@ export type EngineOptions = {
     reduceMotion: boolean;
     minZoom: number;
     maxZoom: number;
+    /** 作るときの下の覆い（px・`setBottomInset`） */
+    bottomInset?: number;
     events: EngineEvents;
 };
 
@@ -74,6 +76,11 @@ export interface MapEngine {
     setLocale(locale: "ja" | "en"): void;
     /** 枠の大きさが変わった */
     resize(): void;
+    /**
+     * 枠の下で、ほかの物（下のタブ、押したピンのシート）に覆われている高さ（px）。見ている所と範囲は残りの見える所で数え、
+     * 出所の表示（Apple のロゴと「リーガル」）もその上に出す（利用の決まり）。中心は変えない
+     */
+    setBottomInset(px: number): void;
     destroy(): void;
 }
 

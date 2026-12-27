@@ -41,7 +41,7 @@ const AI = {
     aiCheck: { checkedAt: "2026-09-26", delegatedBy: "rymaruta", sources: [{ url: "https://ja.wikipedia.org/wiki/x", title: "Wikipedia「x」" }] },
 };
 const ALLOWED = ["spotId", "slug", "name", "coords", "country", "timeZone", "description", "highlights", "seasonalGuide", "timeOfDayGuide",
-    "compositionTips", "officialWebsiteUrl", "check", "samples", "visit"];
+    "compositionTips", "officialWebsiteUrl", "check", "cover", "samples", "visit"];
 
 describe("アプリ向けの本文", () => {
     it("下書きは作らない・公開の条件を満たさない行も作らない", () => {
@@ -88,6 +88,14 @@ describe("アプリ向けの本文", () => {
         const body = toSpotBody(spot("e", { ...HUMAN, timeOfDayGuide: [], description: "  ",
             compositionTips: undefined }))!;
         expect(Object.keys(body).sort()).toEqual(["check", "coords", "highlights", "name", "officialWebsiteUrl", "seasonalGuide", "slug", "spotId"]);
+    });
+
+    /// Web の地図が、ピンを押したときに読む（2026-12-27）。地図の HTML には写真も出典も載せない
+    it("代表写真は大きさと出典を必ず一緒に運び、地図のピンには載せない", () => {
+        const body = toSpotBody((rawLedger as unknown as Spot[]).find((s) => s.slug === "tottori-sakyu")!)!;
+        expect(body.cover).toMatchObject({ src: "/images/spots/thumb/tottori-sakyu.jpg", alt: "鳥取砂丘", width: expect.any(Number), height: expect.any(Number) });
+        expect(body.cover!.credit).toMatchObject({ author: expect.any(String), license: expect.any(String), licenseUrl: expect.any(String), sourceUrl: expect.stringContaining("commons.wikimedia.org") });
+        expect("cover" in toSpotBody(spot("nocover", HUMAN))!).toBe(false);
     });
 
     it("作例（Wikimedia Commons）を足す: 1枚ごとに作者・ライセンス・出典を持ち、無ければ鍵ごと無い", () => {

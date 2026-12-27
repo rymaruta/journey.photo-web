@@ -9,38 +9,26 @@ import {
 } from "@heroicons/react/24/outline";
 import { getLabels } from "../i18n/labels";
 import { categoryDisplayName } from "../../lib/utils/collections";
+import { CHIP_HIT, CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../components/chipStyles";
 import type { MapCategory } from "../../lib/utils/mapFilter";
 
-/** 地図／リストのどちらを見ているか（スマホだけの切り替え。PC は両方出す） */
+/** 地図と一覧のどちらを見ているか（スマホだけの切り替え。PC は両方出す） */
 export type MapView = "map" | "list";
 
 /**
- * 撮影地マップの上に載る操作一式（最終版モック `06-map.jpg` の①と⑤）。
+ * 撮影地マップの検索と絞り込み（板 Map_main）。地図と一覧の切り替えは `MapViewSwitch`（スマホの題の横）。
  *
- *   ① 検索欄「撮影地・都市・スポットを検索」＋ 絞り込みのチップ
- *   ⑤ 地図／リストの切り替え
- *
- * **チップは決め打ちで並べない。** モックの「風景・街並み・グルメ・建築・自然」は
- * 絵で、実データに無い種別を出すと**押しても0件の欄**になる。ここに来るのは
- * `mapCategories()` が数えた「いま地図に在るカテゴリ」だけ。
- *
- * **寸法は全部 px。** 以前は 640px 未満で root が 14px に落ちていた（2026-10-30 束 0a で外した）
- * ので、rem で書くとスマホだけ縮む。モックの画素から測った値:
- *
- *     検索欄  高さ 45画素 → 48px・左右の余白 16px・角丸 20px
- *     チップ  高さ 28画素 → 32px・間隔 8px・文字 13px
+ * **チップは決め打ちで並べない。** 実データに無い種別を出すと、押しても0件になる。ここに来るのは
+ * `mapCategories()` が数えた「いま地図に在るカテゴリ」だけ
  */
 export default function MapControls({
-    query, onQueryChange, categories, category, onCategoryChange,
-    view, onViewChange, locale,
+    query, onQueryChange, categories, category, onCategoryChange, locale,
 }: {
     query: string;
     onQueryChange: (next: string) => void;
     categories: readonly MapCategory[];
     category: string;
     onCategoryChange: (slug: string) => void;
-    view: MapView;
-    onViewChange: (next: MapView) => void;
     locale: "ja" | "en";
 }) {
     const en = locale === "en";
@@ -94,9 +82,6 @@ export default function MapControls({
 
     return (
         <div data-testid="map-controls">
-            {/* ① 検索欄。モックの文言は「撮影地・都市・スポットを検索」だが、
-                **当たるのは撮影地と題だけ**（`matchesMapQuery`）。持っていない
-                「スポット」の台帳を名乗らない言葉にする */}
             <div className="relative">
                 <MagnifyingGlassIcon aria-hidden="true" className={SEARCH_ICON} style={SEARCH_ICON_STYLE} />
                 <input
@@ -117,16 +102,16 @@ export default function MapControls({
                     enterKeyHint="search"
                     placeholder={en ? "Search places, spots and titles" : "撮影地、観光スポット、写真の題で検索"}
                     aria-label={en ? "Search places, spots and titles" : "撮影地、観光スポット、写真の題で検索"}
-                    // 共通の検索欄（2026-10-30 束 0b C6・44・角 12・白8%の縁）。地図の上なので地だけ 90% に透かす
-                    className={`${SEARCH_FIELD} !bg-surface-2/90`}
-                    style={{ ...SEARCH_FIELD_STYLE, height: "44px", paddingRight: local ? "44px" : "14px" }}
+                    // この頁の主役の欄なので 48・字 16（板 Map_main。ほかの頁の検索欄は 44・15）
+                    className={SEARCH_FIELD}
+                    style={{ ...SEARCH_FIELD_STYLE, height: "48px", fontSize: "16px", paddingRight: local ? "44px" : "14px" }}
                     data-testid="map-search-input"
                 />
                 {local && (
                     <button
                         type="button" onClick={clear}
                         aria-label={en ? "Clear search" : "検索を消す"}
-                        className="absolute right-0 top-0 flex items-center justify-center text-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-full"
+                        className="absolute right-0 top-[2px] flex items-center justify-center text-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-full"
                         style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
                     >
                         <XMarkIcon aria-hidden="true" style={{ width: "20px", height: "20px" }} />
@@ -134,13 +119,11 @@ export default function MapControls({
                 )}
             </div>
 
-            {/* 絞り込みのチップ。**横に流す**（種別が増えても折り返さない）。
-                `role="switch"` と押し直しで外れる形は `FilterBar` と揃える
-                ——同じ見た目のものが別の操作になるのを防ぐ */}
+            {/* 絞り込みのチップ。スマホは横に送り（右端まで）、PC は折り返して全部見せる。
+                `role="switch"` と押し直しで外れる形は `FilterBar` と揃える */}
             {categories.length > 0 && (
                 <div
-                    className="flex overflow-x-auto no-scrollbar"
-                    style={{ gap: "8px", marginTop: "12px", paddingBottom: "2px" }}
+                    className="flex gap-1.5 -mx-4 px-4 mt-2 py-1 overflow-x-auto no-scrollbar sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 lg:mt-3 lg:py-0 lg:flex-wrap lg:gap-y-2.5 lg:overflow-visible"
                     data-testid="map-category-chips"
                 >
                     {chips.map((c) => {
@@ -152,12 +135,8 @@ export default function MapControls({
                                 role="switch"
                                 aria-checked={on}
                                 onClick={() => onCategoryChange(on && c.slug !== "all" ? "all" : c.slug)}
-                                className={`flex-shrink-0 rounded-full whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-                                    on
-                                        ? "bg-primary text-ink font-medium"
-                                        : "bg-surface-2/80 text-white/80 ring-1 ring-white/12 hover:text-white"
-                                }`}
-                                style={{ height: "32px", paddingLeft: "14px", paddingRight: "14px", fontSize: "13px", touchAction: "manipulation" }}
+                                className={`flex-shrink-0 rounded-full whitespace-nowrap transition-colors ${CHIP_HIT} ${on ? CHIP_ON : CHIP_OFF}`}
+                                style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
                             >
                                 {c.label}
                             </button>
@@ -165,35 +144,40 @@ export default function MapControls({
                     })}
                 </div>
             )}
+        </div>
+    );
+}
 
-            {/* ⑤ 地図／リスト。**PC では出さない**——あちらは左に一覧・右に地図で
-                両方同時に見えるので、切り替える物が無い */}
-            <div
-                className="flex lg:hidden rounded-full bg-surface-2/80 ring-1 ring-white/12"
-                style={{ marginTop: "12px", padding: "3px" }}
-                role="group"
-                aria-label={en ? "Map or list" : "地図とリストの切り替え"}
-            >
-                {([["map", en ? "Map" : "地図", MapIcon], ["list", en ? "List" : "リスト", ListBulletIcon]] as const).map(([v, label, Icon]) => {
-                    const on = view === v;
-                    return (
-                        <button
-                            key={v}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => onViewChange(v)}
-                            className={`flex-1 flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-                                on ? "bg-primary text-ink font-medium" : "text-white/70 hover:text-white"
-                            }`}
-                            style={{ height: "34px", fontSize: "13px", gap: "6px", touchAction: "manipulation" }}
-                            data-testid={`map-view-${v}`}
-                        >
-                            <Icon aria-hidden="true" style={{ width: "16px", height: "16px" }} />
-                            {label}
-                        </button>
-                    );
-                })}
-            </div>
+/** 地図と一覧の切り替え（スマホだけ。PC は左に一覧、右に地図で両方見える） */
+export function MapViewSwitch({ view, onChange, locale, className = "" }: {
+    view: MapView;
+    onChange: (next: MapView) => void;
+    locale: "ja" | "en";
+    className?: string;
+}) {
+    const en = locale === "en";
+    return (
+        <div role="group" aria-label={en ? "Map or list" : "地図と一覧の切り替え"}
+             className={`inline-flex flex-none rounded-full bg-surface-2 p-[3px] ring-1 ring-inset ring-line ${className}`}>
+            {([["map", en ? "Map" : "地図", MapIcon], ["list", en ? "List" : "一覧", ListBulletIcon]] as const).map(([v, label, Icon]) => {
+                const on = view === v;
+                return (
+                    <button
+                        key={v}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => onChange(v)}
+                        className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[72px] px-4 rounded-full font-semibold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                            on ? "bg-[#2c2c2e] text-accent" : "text-text-2 hover:text-white"
+                        }`}
+                        style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}
+                        data-testid={`map-view-${v}`}
+                    >
+                        <Icon aria-hidden="true" style={{ width: "16px", height: "16px" }} />
+                        {label}
+                    </button>
+                );
+            })}
         </div>
     );
 }

@@ -173,14 +173,15 @@ describe("高さとスクロール", () => {
     });
 
     /**
-     * 地図の高さ（スマホ）の CSS の式を、画面の大きさを入れて実際に計算して確かめる（2026-12-02・札 journey.photo-ios#798）。
-     * 高さは「画面 − 地図の上端 − 下のタブ − 12」（Apple のロゴと「リーガル」をタブの裏に入れない）で、下限は
-     * 280px と「見えている高さ（画面 − ヘッダー − タブ − 24）」の小さい方
+     * 地図の高さ（スマホ）の CSS の式を、画面の大きさを入れて実際に計算して確かめる（2026-12-02、journey.photo-ios#798）。
+     * 地図は上端から**画面のいちばん下まで**（下のタブの後ろまで敷く・板 Map_main_sp）。Apple のロゴと「リーガル」は、
+     * `bleed` を渡された `PhotoMap` が余白を描き手へ渡してタブの上へ上げる。下限は 280px と
+     * 「見えている高さ（画面 − ヘッダー − タブ − 24）」の小さい方
      */
-    it("地図の下限は、スマホでは見えている高さを超えない", () => {
-        const src = code("app/map/MapPageClient.tsx");
+    it("地図は画面の下端まで敷き、下限はスマホの見えている高さを超えない", () => {
+        const src = code("app/map/mapParts.tsx");
         expect(src).not.toMatch(/(?<![\w:-])min-h-\[320px\]/);
-        const m = /className="h-\[([^\]]+)\] lg:h-/.exec(src);
+        const m = /MAP_HEIGHT =\s*"h-\[([^\]]+)\] lg:h-/.exec(src);
         expect(m, "地図の高さの class が見つからない").not.toBeNull();
         /** class の式を px の数に直して計算する（`var()` は与えた値、`env()` は 0） */
         const heightOf = (vars: { vh: number; header: number; top: number; bar: number }) => {
@@ -188,7 +189,7 @@ describe("高さとスクロール", () => {
                 .replace(/_/g, " ")
                 .replace(/var\(--bottom-bar-h,calc\(max\(22px,env\(safe-area-inset-bottom,0px\)\) \+ 62px\)\)/g, String(vars.bar))
                 .replace(/var\(--header-h\)/g, String(vars.header))
-                .replace(/var\(--map-top,320px\)/g, String(vars.top))
+                .replace(/var\(--map-top,\d+px\)/g, String(vars.top))
                 .replace(/100dvh/g, String(vars.vh))
                 .replace(/(\d+)px/g, "$1")
                 .replace(/\bmax\(/g, "Math.max(").replace(/\bmin\(/g, "Math.min(").replace(/\bcalc\(/g, "(");
@@ -199,11 +200,12 @@ describe("高さとスクロール", () => {
         const landscape = { vh: 390, header: 64, top: 300, bar: 84 };
         expect(heightOf(landscape)).toBeLessThanOrEqual(390 - 64 - 84);
         expect(heightOf(landscape)).toBeGreaterThan(150);
-        // 縦の 390x844（本番の画面写真の形・地図の上端 320）: 地図の下端がタブ（844 − 84 = 760）より上
-        const portrait = { vh: 844, header: 64, top: 320, bar: 84 };
-        expect(320 + heightOf(portrait)).toBeLessThanOrEqual(844 - 84);
-        expect(heightOf(portrait)).toBeGreaterThan(400);
-        // 上端が下がっても（チップ・断りが増えた）、下端はタブより上のまま
-        expect(380 + heightOf({ ...portrait, top: 380 })).toBeLessThanOrEqual(844 - 84);
+        // 縦の 390x844: 上端がどこでも、下端は画面の下とちょうど同じ（頁が無駄に伸びない）
+        const portrait = { vh: 844, header: 64, top: 274, bar: 84 };
+        expect(274 + heightOf(portrait)).toBe(844);
+        expect(354 + heightOf({ ...portrait, top: 354 })).toBe(844);
+        // 下端まで敷くなら、余白を渡していること（渡さないと Apple のロゴがタブの裏に入る）
+        for (const f of ["app/map/MapPageClient.tsx", "app/saved-spots/map/SavedSpotsMapClient.tsx"]) expect(code(f), f).toMatch(/\n\s+bleed\n\s+className=\{MAP_HEIGHT\}/);
+        expect(code("app/components/PhotoMap.tsx")).toContain("setBottomInset");
     });
 });

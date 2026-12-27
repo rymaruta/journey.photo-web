@@ -7,15 +7,17 @@ import { useLocale } from "../i18n/context";
 import { useToast } from "../../lib/hooks/useToast";
 import { ROUTES } from "../../lib/routes";
 import { track } from "../../lib/utils/analytics";
+import { EN_MONTHS } from "../../lib/utils/photoDate";
 import { copyToClipboard, shareUrl } from "../../lib/utils/share";
 import { todayIn } from "../../lib/utils/sunTimes";
 import {
     parseDailyQuiz, quizStorageKey, regionLine, QUIZ_TIME_ZONE, type DailyQuiz,
 } from "../../lib/utils/dailyQuiz";
-import { PhotoIcon } from "@heroicons/react/24/outline";
-import { BTN_LINE } from "../components/buttonStyles";
+import { ArrowUpOnSquareIcon, CalendarIcon, CheckIcon, MapPinIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { BTN_FILL, BTN_LINE } from "../components/buttonStyles";
 import { EmptyState, ErrorState } from "../components/StateViews";
-import SpacedParts from "@/app/components/SpacedParts";
+import TopicCreditLine from "../components/TopicCreditLine";
+import { PAGE_BOX } from "../components/spotListShape";
 
 /**
  * 今日の一問「この写真はどこ？」。
@@ -58,6 +60,12 @@ function writeChosen(ymd: string, spotId: string): void {
 function shortDate(ymd: string): string {
     const [, m, d] = ymd.split("-");
     return `${Number(m)}/${Number(d)}`;
+}
+
+/** 眉の日付「10月1日」（読み込む前は出さない） */
+function eyebrowDate(ymd: string, en: boolean): string {
+    const [, m, d] = ymd.split("-").map(Number);
+    return en ? `${EN_MONTHS[m - 1].slice(0, 3)} ${d}` : `${m}月${d}日`;
 }
 
 export default function DailyQuizClient() {
@@ -115,48 +123,67 @@ export default function DailyQuizClient() {
     }, [load.state, shownDate]);
 
     // 答えたら結果の見出しへフォーカスを移す（押したボタンは押せなくなり、フォーカスが行き場を失う）。
-    // 移った先が読まれる＝結果の知らせも兼ねる（別に `aria-live` を置かない）
+    // 移った先が読まれる＝結果の知らせも兼ねる（別に `aria-live` を置かない）。
+    // 送る位置は見出しではなく結果の全体で決める: 3つのボタンが、下のタブの上に収まる所まで
     const resultRef = React.useRef<HTMLHeadingElement>(null);
+    const sectionRef = React.useRef<HTMLElement>(null);
     // 回数で持つ（真偽だと、日付をまたいで次の問題に答えたときに変化せず、フォーカスが動かない）
     const [answeredTick, setAnsweredTick] = React.useState(0);
     React.useEffect(() => {
-        if (answeredTick > 0) resultRef.current?.focus();
+        if (answeredTick === 0) return;
+        resultRef.current?.focus({ preventScroll: true });
+        const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        sectionRef.current?.scrollIntoView?.({ block: "nearest", behavior: still ? "auto" : "smooth" });
     }, [answeredTick]);
 
     if (load.state === "loading") {
+        // 事前描画で焼かれるのもこの形。写真の枠と4つの選択肢の場所を先に取る
         return (
-            <Shell en={en} date={null}>
-                <div className="w-full aspect-[4/3] rounded-2xl bg-surface animate-pulse" aria-hidden />
-                <p className="m-0 mt-4 text-white/60" style={{ fontSize: "13px" }} role="status">
-                    {en ? "Loading today's question…" : "今日の一問を読み込んでいます…"}
-                </p>
-            </Shell>
+            <main className={MAIN}>
+                <div className={COLUMNS} role="status">
+                    <span className="sr-only">{en ? "Loading today's question" : "今日の一問を読み込んでいます"}</span>
+                    <div aria-hidden="true">
+                        <div className={`${BLEED} aspect-[4/3] lg:aspect-[3/2] lg:rounded-xl bg-surface-4`} />
+                        <div className="mt-3 h-3 w-[62%] lg:w-[320px] rounded-md bg-surface-4" />
+                    </div>
+                    <div>
+                        <Question en={en} date={null} intro />
+                        <div className={CHOICES} aria-hidden="true">
+                            {[0, 1, 2, 3].map((i) => <div key={i} className="h-[52px] rounded-field bg-surface-4" />)}
+                        </div>
+                    </div>
+                </div>
+            </main>
         );
     }
     if (load.state === "none") {
         return (
-            <Shell en={en} date={load.date}>
+            <NoQuestion en={en} date={load.date}>
                 <EmptyState
+                    className="pt-10! px-2!"
+                    headingLevel={1}
                     icon={PhotoIcon}
                     title={en ? "No question for today yet" : "今日の一問は、まだありません"}
                     message={en ? "Come back a little later for a new photo." : "時間をおいて開き直すと、\n新しい写真が出ます。"}
                     action={{ label: en ? "Find photo spots" : "観光スポットを探す", href: ROUTES.SPOTS }}
                 />
-            </Shell>
+            </NoQuestion>
         );
     }
     if (load.state === "failed") {
         return (
-            <Shell en={en} date={load.date}>
+            <NoQuestion en={en} date={load.date}>
                 <div role="alert">
                     <ErrorState
+                        className="pt-10! px-2!"
+                        headingLevel={1}
                         locale={en ? "en" : "ja"}
                         title={en ? "Couldn't load today's question" : "今日の一問を読み込めませんでした"}
                         safe={en ? "If you've already answered, your answer is saved on this device." : "もう答えていれば、その答えはこの端末に残っています。"}
                         onRetry={() => { setLoad({ state: "loading" }); setAttempt((n) => n + 1); }}
                     />
                 </div>
-            </Shell>
+            </NoQuestion>
         );
     }
 
@@ -172,16 +199,18 @@ export default function DailyQuizClient() {
         setAnsweredTick((n) => n + 1);
     };
 
+    const failedToast = (title: string) => showToast(title, "error", undefined, undefined, undefined, en ? "Please try again." : "もう一度お試しください。");
     const share = async () => {
         const url = `${window.location.origin}${ROUTES.QUIZ}`;
         const text = en
-            ? `Journey Photo: Where is this? ${shortDate(quiz.date)} ${correct ? "✓" : "✗"}`
-            : `Journey Photo 今日の一問 ${shortDate(quiz.date)} ${correct ? "✓ 正解" : "✗"}`;
+            ? `Journey Photo: Where is this? ${shortDate(quiz.date)} ${correct ? "Correct" : "Not quite"}`
+            : `Journey Photo 今日の一問 ${shortDate(quiz.date)} ${correct ? "正解" : "はずれ"}`;
         // 共有シートが無い端末（PC の多く）は、**結果の文ごと**写す（URL だけだと結果が伝わらない）
         if (typeof navigator.share !== "function") {
             const ok = await copyToClipboard(`${text}\n${url}`);
             if (ok) track("share", { method: "copy", content_type: "quiz" });
-            showToast(ok ? (en ? "Result copied" : "結果をコピーしました") : (en ? "Couldn't copy." : "コピーできませんでした。"), ok ? "success" : "error");
+            if (ok) showToast(en ? "Result copied" : "結果をコピーしました", "success");
+            else failedToast(en ? "Couldn't copy" : "コピーできませんでした");
             return;
         }
         const result = await shareUrl(url, en ? "Where is this?" : "今日の一問", text, "quiz");
@@ -190,133 +219,163 @@ export default function DailyQuizClient() {
             const ok = await copyToClipboard(`${text}\n${url}`);
             showToast(ok ? (en ? "Result copied" : "結果をコピーしました") : (en ? "Link copied" : "リンクをコピーしました"), "success");
         }
-        if (result === "failed") showToast(en ? "Couldn't share." : "共有できませんでした。", "error");
+        if (result === "failed") failedToast(en ? "Couldn't share" : "共有できませんでした");
     };
 
+    const region = regionLine(answer.region);
     return (
-        <Shell en={en} date={quiz.date}>
-            <figure className="m-0">
-                <div className="relative w-full aspect-[4/3] overflow-hidden rounded-2xl bg-surface">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        src={quiz.photo.url}
-                        alt={en ? "Photo for today's question" : "今日の一問の写真"}
-                        className="absolute inset-0 w-full h-full object-cover"
-                    />
-                </div>
-                {/* 作者・ライセンス（文面へ）・出典（CC BY / BY-SA の表示条件） */}
-                <figcaption className="mt-1.5 text-white/60 text-right" style={{ fontSize: "12px", lineHeight: "15px" }}>
-                    {en ? "Photo: " : "写真: "}{quiz.photo.author}{" / "}
-                    {quiz.photo.licenseUrl ? (
-                        <a href={quiz.photo.licenseUrl} target="_blank" rel="noopener noreferrer license"
-                           className="underline underline-offset-2 hover:text-white">{quiz.photo.license}</a>
-                    ) : quiz.photo.license}
-                    {" / "}
-                    <a href={quiz.photo.pageUrl} target="_blank" rel="noopener noreferrer"
-                       className="underline underline-offset-2 hover:text-white">Wikimedia Commons</a>
-                </figcaption>
-            </figure>
-
-            <h2 className="m-0 mt-5 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.4" }}>
-                {en ? "Where is this?" : "この写真はどこ？"}
-            </h2>
-
-            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2" role="group"
-                 aria-label={en ? "Choices" : "選択肢"}>
-                {quiz.choices.map((c) => {
-                    const isAnswer = c.spotId === quiz.answer;
-                    const isChosen = c.spotId === chosen;
-                    // **白地は「自分が選んだもの」**（デザインの決まり: 白＝位置と選択・`globals.css`）。
-                    // 正解は「✓ 正解」の字で示す（真鍮＝合図）。外したときに白地が
-                    // 押していない正解の側へ付くと、見た目と `aria-pressed` の意味が逆になる
-                    const look = !answered
-                        ? "bg-surface text-white hover:bg-surface-2 ring-1 ring-line"
-                        : isChosen
-                            ? `bg-primary text-ink font-bold${isAnswer ? "" : " ring-2 ring-danger"}`
-                            // 縁は付けない——真鍮の輪はサイト共通のフォーカスの印（`focus-visible:ring-accent`）と
-                            // 同じ見た目で、キーボードの人には「ここにフォーカスがある」と読めてしまう
-                            : isAnswer
-                                ? "bg-surface text-white"
-                                : "bg-surface text-white/50";
-                    return (
-                        <button
-                            key={c.spotId}
-                            type="button"
-                            onClick={() => choose(c.spotId)}
-                            disabled={answered}
-                            aria-pressed={answered ? isChosen : undefined}
-                            className={`min-h-[48px] px-4 py-2 rounded-xl text-left transition-colors ${look}`}
-                            style={{ fontSize: "15px", lineHeight: "1.4", touchAction: "manipulation" }}
-                        >
-                            <span className="flex items-center justify-between gap-3">
-                                <span className="min-w-0">{c.name}</span>
-                                {answered && isAnswer && (
-                                    <span className={`shrink-0 font-sans tabular-nums font-medium ${isChosen ? "text-ink" : "text-accent"}`}
-                                          style={{ fontSize: "12px", letterSpacing: "1px" }}>
-                                        {/* ✓ は飾り（読み上げに「チェックマーク」を入れない） */}
-                                        <span aria-hidden="true">✓ </span>{en ? "ANSWER" : "正解"}
-                                    </span>
-                                )}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-
-            {answered && (
-                <section className="mt-6 rounded-2xl bg-surface p-4 sm:p-5" data-testid="quiz-result">
-                    {/* 本物の見出し（フォーカスが移った先として「見出し」と読まれる）。
-                        `focus:outline-hidden`＝ハイコントラスト表示では輪が残る。`focus:` を外すと常に枠が出る（`chipStyles.test.ts` の決まり） */}
-                    <h2 ref={resultRef} tabIndex={-1}
-                       className={`m-0 eyebrow focus:outline-hidden ${correct ? "text-accent" : "text-white/60"}`}>
-                        {correct ? (en ? "Correct" : "正解") : (en ? "Not quite" : "残念")}
-                        {/* 答えたらここへフォーカスが移る＝読み上げはここで1回。名前まで読ませる
-                            （読み上げ用の領域を別に置くと、同じことを2回聞くことになる） */}
-                        {/* 親の `uppercase` を継がない（英語の名前を1文字ずつ読まれないように） */}
-                        <span className="sr-only normal-case">{en ? `: ${answer.name}` : `。${answer.name}`}</span>
-                    </h2>
-                    <p className="m-0 mt-1 font-serif font-bold text-white" style={{ fontSize: "20px", lineHeight: "1.4" }}>
-                        {answer.name}
-                    </p>
-                    {regionLine(answer.region) && (
-                        <p className="m-0 mt-0.5 text-white/60" style={{ fontSize: "13px" }}>{regionLine(answer.region)}</p>
-                    )}
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                        <Link
-                            href={`/spots/${answer.slug}`}
-                            prefetch={false}
-                            className="inline-flex items-center min-h-[44px] px-5 rounded-full bg-accent-fill text-ink font-semibold"
-                            style={{ fontSize: "15px" }}
-                        >
-                            {en ? "See photo spot" : "観光スポットを見る"}
-                        </Link>
-                        <SaveSpotButton slug={answer.slug} name={answer.name} locale={en ? "en" : "ja"} kind="spot" />
-                        <button
-                            type="button"
-                            onClick={share}
-                            className={`${BTN_LINE} inline-flex items-center hover:bg-white/10`}
-                            style={{ fontSize: "15px", touchAction: "manipulation" }}
-                        >
-                            {en ? "Share" : "結果を共有"}
-                        </button>
+        <main className={MAIN}>
+            <div className={COLUMNS}>
+                <figure className="m-0">
+                    {/* 切り抜かない（写っている物が答えの手がかり）。スマホは縦長の日も 4:3 の枠に収め、選択肢の位置を動かさない */}
+                    <div className={`${BLEED} flex items-center justify-center aspect-[4/3] lg:aspect-auto lg:min-h-[320px]`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                            src={quiz.photo.url}
+                            alt={en ? "Photo for today's question" : "今日の一問の写真"}
+                            className="block w-full h-full object-contain lg:w-auto lg:h-auto lg:max-w-full lg:max-h-[560px] lg:rounded-xl"
+                        />
                     </div>
-                    <p className="m-0 mt-4 text-white/60" style={{ fontSize: "12px" }}>
-                        {en ? "A new photo tomorrow." : "明日また新しい写真が出ます。"}
-                    </p>
-                </section>
-            )}
-        </Shell>
+                    {/* 作者・ライセンス（文面へ）・出典（CC BY / BY-SA の表示条件）。答える前から出す */}
+                    <figcaption className="mt-2 lg:mt-3">
+                        <TopicCreditLine en={en} credit={{ ...quiz.photo, sourceUrl: quiz.photo.pageUrl }} />
+                    </figcaption>
+                </figure>
+
+                <div>
+                    <Question en={en} date={quiz.date} intro={!answered} />
+                    <div className={CHOICES} role="group" aria-label={en ? "Choices" : "選択肢"}>
+                        {quiz.choices.map((c) => {
+                            const isAnswer = c.spotId === quiz.answer;
+                            const isChosen = c.spotId === chosen;
+                            // **白地は「自分が選んだもの」**（デザインの決まり: 白＝位置と選択・`globals.css`）。
+                            // 外したときは、正解の行に薄い真鍮の地と「正解」、選んだ行に赤い縁と「選んだ答え」。
+                            // 正解の行に真鍮の輪は付けない——フォーカスの印（`focus-visible:ring-accent`）と同じ見た目になる
+                            const look = !answered
+                                ? "bg-surface-2 text-white hover:bg-surface-4 ring-1 ring-inset ring-line-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                : isAnswer && !isChosen
+                                    ? "bg-accent-soft text-white font-semibold"
+                                    : !isChosen
+                                        ? "bg-surface text-text-3"
+                                        : `bg-primary text-ink font-bold${isAnswer ? "" : " ring-2 ring-inset ring-danger"}`;
+                            const Mark = isAnswer ? CheckIcon : XMarkIcon;
+                            return (
+                                <button
+                                    key={c.spotId}
+                                    type="button"
+                                    onClick={() => choose(c.spotId)}
+                                    disabled={answered}
+                                    aria-pressed={answered ? isChosen : undefined}
+                                    className={`flex items-center gap-3 w-full min-h-[52px] px-4 py-2 rounded-field text-left transition-colors ${look}`}
+                                    style={{ fontSize: "15px", lineHeight: "22px", touchAction: "manipulation" }}
+                                >
+                                    <span className="flex-1 min-w-0 wrap-anywhere">{c.name}</span>
+                                    {answered && (isAnswer || isChosen) && (
+                                        <span className={`shrink-0 inline-flex items-center gap-1 font-semibold ${isChosen ? "" : "text-accent"}`}
+                                              style={{ fontSize: "12px", lineHeight: "16px" }}>
+                                            <Mark aria-hidden="true" className="w-4 h-4" />
+                                            {isAnswer ? (en ? "Answer" : "正解") : (en ? "Your answer" : "選んだ答え")}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {!answered && (
+                        <p className="m-0 mt-4 lg:mt-6 flex items-center gap-2 text-text-3" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                            <CalendarIcon aria-hidden="true" className="w-4 h-4 shrink-0" />
+                            {en ? "A new photo every day." : "写真は毎日替わります。"}
+                        </p>
+                    )}
+
+                    {answered && (
+                        <section ref={sectionRef} className="mt-6" data-testid="quiz-result"
+                                 style={{ scrollMarginTop: "80px", scrollMarginBottom: "calc(var(--bottom-bar-h, 0px) + var(--mini-player-h, 0px) + 16px)" }}>
+                            {/* 本物の見出し（フォーカスが移った先として「見出し」と読まれる）。
+                                `focus:outline-hidden`＝ハイコントラスト表示では輪が残る。`focus:` を外すと常に枠が出る（`chipStyles.test.ts` の決まり） */}
+                            <h2 ref={resultRef} tabIndex={-1} className="m-0 eyebrow eyebrow-line text-accent focus:outline-hidden">
+                                {/* 答えたらここへフォーカスが移る＝読み上げはここで1回。名前まで読ませる
+                                    （読み上げ用の領域を別に置くと、同じことを2回聞くことになる） */}
+                                <span>
+                                    {correct ? (en ? "Correct" : "正解です") : (en ? "Not quite. The answer is" : "残念、正解はこちら")}
+                                    {/* 親の `uppercase` を継がない（英語の名前を1文字ずつ読まれないように） */}
+                                    <span className="sr-only normal-case">{en ? `: ${answer.name}` : `。${answer.name}`}</span>
+                                </span>
+                            </h2>
+                            <p className="m-0 mt-2 font-serif font-bold text-white text-balance wrap-anywhere [word-break:auto-phrase]" style={{ fontSize: "22px", lineHeight: "28px" }}>
+                                {answer.name}
+                            </p>
+                            {region && (
+                                <p className="m-0 mt-1 flex items-center gap-1.5 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                                    <MapPinIcon aria-hidden="true" className="w-4 h-4 shrink-0" />{region}
+                                </p>
+                            )}
+                            <Link href={`/spots/${answer.slug}`} prefetch={false}
+                                  className={`mt-4 flex w-full items-center justify-center ${BTN_FILL} bg-primary text-ink hover:brightness-110 transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}>
+                                {en ? "See photo spot" : "観光スポットを見る"}
+                            </Link>
+                            <div className="mt-2">
+                                <SaveSpotButton slug={answer.slug} name={answer.name} locale={en ? "en" : "ja"} kind="spot" variant="primary" tone="line" />
+                            </div>
+                            <button type="button" onClick={share}
+                                    className={`mt-2 flex w-full items-center justify-center gap-2 ${BTN_LINE} hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
+                                    style={{ touchAction: "manipulation" }}>
+                                <ArrowUpOnSquareIcon aria-hidden="true" className="w-5 h-5" />
+                                {en ? "Share result" : "結果を共有する"}
+                            </button>
+                            <p className="m-0 mt-4 text-center text-text-3" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                                {en ? "A new photo tomorrow." : "明日また、新しい写真が出ます。"}
+                            </p>
+                        </section>
+                    )}
+                </div>
+            </div>
+        </main>
     );
 }
 
-function Shell({ en, date, children }: { en: boolean; date: string | null; children: React.ReactNode }) {
+const MAIN = `bg-bg text-white ${PAGE_BOX} pb-8 lg:pt-16`;
+/** PC は写真を左、問いを右の 400 に並べる。スマホは写真、問いの順 */
+const COLUMNS = "lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10 lg:items-start";
+/** スマホの写真は端から端 */
+const BLEED = "-mx-4 sm:-mx-6 lg:mx-0";
+const CHOICES = "mt-4 lg:mt-6 grid gap-2 lg:gap-3";
+
+function Eyebrow({ en, date }: { en: boolean; date: string | null }) {
     return (
-        <main className="px-4 sm:px-6 pt-5 pb-28 min-h-screen text-white bg-bg max-w-xl mx-auto w-full">
-            <p className="m-0 eyebrow text-accent">
-                <SpacedParts parts={[en ? "Today's question" : "今日の一問", date?.replaceAll("-", ".")]} />
-            </p>
-            <h1 className="sr-only">{en ? "Today's question" : "今日の一問"}</h1>
-            <div className="mt-3">{children}</div>
+        <>
+            <span>{en ? "Today's question" : "今日の一問"}</span>
+            {date && <> <span className="tracking-[.04em]">{eyebrowDate(date, en)}</span></>}
+        </>
+    );
+}
+
+/** 頁の題（眉と問いで1つの見出し）と、答え方の一文 */
+function Question({ en, date, intro }: { en: boolean; date: string | null; intro: boolean }) {
+    return (
+        <>
+            <h1 className="m-0 mt-5 lg:mt-0">
+                <span className="eyebrow eyebrow-line text-accent"><Eyebrow en={en} date={date} /></span>{" "}
+                <span className="block mt-2 lg:mt-3 font-serif font-bold text-[32px] leading-[38px] lg:text-[40px] lg:leading-[48px]">
+                    {en ? "Where is this?" : "この写真はどこ？"}
+                </span>
+            </h1>
+            {intro && (
+                <p className="m-0 mt-2 text-text-2 whitespace-pre-line" style={{ fontSize: "15px", lineHeight: "22px" }}>
+                    {en ? "Pick one to see the answer right away.\nYou can answer once." : "1つ選ぶと、すぐに正解が分かります。\n答えられるのは1回です。"}
+                </p>
+            )}
+        </>
+    );
+}
+
+/** 問いを出せない日。眉と日付だけを上に残し、題は状態の見出しが持つ */
+function NoQuestion({ en, date, children }: { en: boolean; date: string | null; children: React.ReactNode }) {
+    return (
+        <main className={`${MAIN} pt-6`}>
+            <p className="m-0 eyebrow eyebrow-line text-accent"><Eyebrow en={en} date={date} /></p>
+            {children}
         </main>
     );
 }

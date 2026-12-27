@@ -1,3 +1,4 @@
+import { PAGE_BOX } from "../components/spotListShape";
 import SwipeClient from "./SwipeClient";
 
 /**
@@ -7,15 +8,16 @@ import SwipeClient from "./SwipeClient";
  */
 export default function SwipePage() {
     return (
-        <main className="px-4 sm:px-6 pt-3 pb-28 min-h-screen text-white bg-bg max-w-xl mx-auto w-full">
-            <p className="m-0 eyebrow text-accent">行き先を探す</p>
-            <h1 className="m-0 mt-1 font-serif font-bold" style={{ fontSize: "20px", lineHeight: "28px" }}>
-                スワイプで行きたい場所を探す
-            </h1>
-            <p className="m-0 mt-1 text-text-2" style={{ fontSize: "13px", lineHeight: "20px" }}>
-                右へスワイプすると行きたい、左へスワイプすると見送る。
-            </p>
-            <SwipeClient />
+        <main className={`${PAGE_BOX} pt-5 lg:pt-8 pb-28 min-h-screen text-white bg-bg`}>
+            <SwipeClient head={<>
+                <p className="m-0 eyebrow text-accent">行き先を探す</p>
+                <h1 className="m-0 mt-1 lg:mt-3 font-serif font-bold text-[22px] leading-[28px] lg:text-[40px] lg:leading-[48px]">
+                    <span className="inline-block lg:block">スワイプで</span><span className="inline-block lg:block">行きたい場所を探す</span>
+                </h1>
+                <p className="m-0 mt-1 lg:mt-3 text-text-2 text-[13px] leading-[18px] lg:text-[15px] lg:leading-[22px]">
+                    <span className="inline-block lg:block">右へスワイプすると行きたい、</span><span className="inline-block lg:block">左へスワイプすると見送る。</span>
+                </p>
+            </>} />
         </main>
     );
 }

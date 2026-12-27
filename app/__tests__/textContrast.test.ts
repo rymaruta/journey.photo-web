@@ -157,9 +157,6 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     // 子の <Link>（/70）を親と取り違えていたので、包む <p> を直接の目印にする
     // 2026-10-21: 案内の文は下に貼る「ログインしてコメント」の札になった（`text-text-2` を持つ）
     ["app/components/CommentSection.tsx", '"Log in to comment" : "ログインしてコメントする"', "コメントの案内（ログインしてコメントする）", true],
-    // `app/map/page.tsx` はサーバー側の殻になった（台帳をクライアントに
-    // 載せないため）。文言を持つのは画面の方
-    ["app/map/MapPageClient.tsx", "GPS 付きの写真をアップロード", "地図が空のときの案内"],
     // 画面に出る文字が変数で、目印にできないもの。コードの断片を目印にする
     ["app/components/FilterBar.tsx", "showCount ? <span", "絞り込みのチップの件数"],
     ["app/components/CollectionPageClient.tsx", "{r.count}", "関連する集約ページの件数"],

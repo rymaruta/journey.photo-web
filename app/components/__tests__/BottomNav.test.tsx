@@ -320,6 +320,12 @@ describe("どのタブを光らせるか（activeTab）", () => {
         expect(activeTab("/users/%E0%A4%A", { myId: "x" })).toBeNull(); // 壊れた綴りで落ちない
     });
 
+    // マイページから開く自分だけの一覧は、マイページの中（板 Saved_spots_sp、Trips_sp）
+    it.each(["/saved-spots", "/saved-spots/map", "/saves", "/favorites", "/trips"])("%s は、ログイン中だけマイページ", (path) => {
+        expect(activeTab(path, { myId: "me-1" })).toBe("me");
+        expect(activeTab(path)).toBeNull();
+    });
+
     it("クエリ版（/users?id=）も見ている人で決める", () => {
         expect(activeTab("/users", { myId: "me-1", profileId: "me-1" })).toBe("me");
         expect(activeTab("/users", { myId: "me-1", profileId: "other" })).toBeNull();
