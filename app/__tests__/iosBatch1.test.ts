@@ -34,7 +34,7 @@ describe("U6: 人のページの訪れた場所のチップは外し、マップ
     it("チップの節（visited-places）を描かない・マップの札を持つ", () => {
         const src = read("app/users/UserProfileClient.tsx");
         expect(src).not.toContain('data-testid="visited-places"');
-        expect(src).toContain('const VISITOR_TABS: TabKey[] = ["posts", "map"];');
+        expect(src).toContain('const VISITOR_TABS: TabKey[] = ["posts", "map", "trips"];');
         expect(src).toContain("<ProfileMapTab photos={visiblePhotos}");
     });
 });
