@@ -19,7 +19,7 @@ import {
 import { addGuestSpot, GUEST_SPOTS_MAX, guestSpotsFullParts, removeGuestSpot } from "../../lib/utils/guestSpots";
 import type { TopicCredit } from "../../lib/data/spotTopics";
 import PlaceName from "../components/PlaceName";
-import { HIT_44 } from "../components/chipStyles";
+import TopicCreditLine from "../components/TopicCreditLine";
 import { queueSpotWant, unqueueSpotWant, useFlushSpotWantsOnLeave } from "../../lib/utils/spotWants";
 import { BTN_FILL, BTN_LINE } from "../components/buttonStyles";
 import { EmptyState, ErrorState } from "../components/StateViews";
@@ -49,7 +49,7 @@ const THRESHOLD = 110;
 const FLY_MS = 200;
 
 /** 写真の箱（挟む札も骨組みも同じ） */
-const BOX = "relative w-full aspect-[4/3] rounded-[14px] overflow-hidden bg-surface";
+const BOX = "relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface";
 /** PC の2列。左の写真と右の3つの塊（題・名前・操作）で、余った高さは最後の塊が受ける（塊の間が開かない） */
 const GRID = "lg:grid lg:grid-cols-[minmax(0,17fr)_minmax(0,10fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10 lg:items-start";
 const LEFT = "lg:col-start-1 lg:row-start-1 lg:row-span-3";
@@ -302,7 +302,7 @@ export default function SwipeClient({ head }: { head?: React.ReactNode }) {
 
             <div className={`mt-5 lg:mt-0 ${LEFT}`}>
                 {load.state === "failed" ? (
-                    <div role="alert" className="rounded-[14px] bg-surface px-6">
+                    <div role="alert" className="rounded-xl bg-surface px-6">
                         <ErrorState
                             className="!pt-12 !pb-10"
                             locale={en ? "en" : "ja"}
@@ -312,7 +312,7 @@ export default function SwipeClient({ head }: { head?: React.ReactNode }) {
                         />
                     </div>
                 ) : finished ? (
-                    <div className="rounded-[14px] bg-surface px-6 pb-10 flex flex-col items-center" data-testid="swipe-done">
+                    <div className="rounded-xl bg-surface px-6 pb-10 flex flex-col items-center" data-testid="swipe-done">
                         <EmptyState
                             className="!pt-12 !pb-0" icon={CheckIcon}
                             title={en ? "That's all for now" : "ここまでで全部です"}
@@ -333,7 +333,7 @@ export default function SwipeClient({ head }: { head?: React.ReactNode }) {
                     <div className="relative select-none">
                         {/* 後ろに次の札があると分かる灰の帯。次の写真は見せず、先に読み込むだけ */}
                         {!paused && upcoming && (
-                            <div aria-hidden="true" className="absolute inset-x-3 -bottom-1.5 lg:inset-x-4 lg:-bottom-2 h-6 rounded-[14px] bg-surface-3" />
+                            <div aria-hidden="true" className="absolute inset-x-3 -bottom-1.5 lg:inset-x-4 lg:-bottom-2 h-6 rounded-xl bg-surface-3" />
                         )}
                         {upcoming && !paused && (
                             // **札ごとに新しい `<img>`。** src だけ差し替えると、次の絵が届くまで前の絵が残る
@@ -388,7 +388,7 @@ export default function SwipeClient({ head }: { head?: React.ReactNode }) {
                         {current.region && <p className="m-0 -mt-1 lg:mt-0 text-text-2 text-[13px] leading-[18px] lg:text-[15px] lg:leading-[22px]">{current.region}</p>}
                     </div>
                     {/* 出典は写真と必ず一緒に（CC BY・CC BY-SA の条件）。PC では写真のすぐ下（箱の高さ＝幅の 75% ＋ 20） */}
-                    {current.credit && <Credit credit={current.credit} en={en} className={`mt-1 ${LEFT} lg:mt-[calc(75%+20px)]`} />}
+                    {current.credit && <TopicCreditLine credit={current.credit} en={en} className={`mt-1 ${LEFT} lg:mt-[calc(75%+20px)]`} />}
                 </>
             )}
 
@@ -472,22 +472,6 @@ function Count({ n, guest, en }: { n: number | null | undefined; guest: boolean;
     if (n === null) return <>{name}</>;
     if (n === undefined) return <>{name} <span aria-hidden="true" className="inline-block w-5 h-3 mx-0.5 rounded bg-surface-4" style={{ verticalAlign: "-1px" }} />{en ? "" : "か所"}</>;
     return <>{en ? `${name}: ${n}` : `${name} ${n}か所`}</>;
-}
-
-/** 札の写真の出典。リンクの字は 12 のまま、当たりだけ 44 */
-function Credit({ credit, en, className }: { credit: TopicCredit; en: boolean; className: string }) {
-    const photo = en ? "Photo: " : "写真: ";
-    const sep = en ? ", " : "、";
-    const a = `${HIT_44} rounded text-accent underline underline-offset-[3px] decoration-accent/45 hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`;
-    return (
-        <p className={`m-0 text-text-3 wrap-anywhere ${className}`} style={{ fontSize: "12px", lineHeight: "16px" }} data-testid="topic-credit">
-            {/* ライセンス名の無い写真は、求められた表記をそのまま出す */}
-            {credit.license || !credit.text ? `${photo}${credit.author}` : credit.text}
-            {credit.license && <>{sep}{credit.licenseUrl
-                ? <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer license" className={a}>{credit.license}</a> : credit.license}</>}
-            {credit.license && credit.sourceUrl && <>{sep}<a href={credit.sourceUrl} target="_blank" rel="noopener noreferrer" className={a}>Wikimedia Commons</a></>}
-        </p>
-    );
 }
 
 function usePrefersReducedMotion(): boolean {

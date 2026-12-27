@@ -275,7 +275,7 @@ function Bones({ kind }: { kind: LoadingKind }) {
                     <div className="border-t border-line lg:border-t-0 lg:grid lg:grid-cols-4 lg:gap-x-6 lg:gap-y-8">
                         {[0, 1, 2, 3].map((i) => (
                             <div key={i} className="flex items-center gap-3 min-h-[72px] py-2 border-b border-line lg:border-b-0 lg:flex-wrap lg:gap-y-3.5 lg:py-0">
-                                <div className={`${BONE} flex-none w-[56px] h-[56px] rounded-[10px] lg:w-full lg:h-auto lg:aspect-[3/2] lg:rounded-xl`} />
+                                <div className={`${BONE} flex-none w-[56px] h-[56px] rounded-lg lg:w-full lg:h-auto lg:aspect-[3/2] lg:rounded-xl`} />
                                 <Lines a="58%" b="36%" className="flex-1" />
                                 <div className={`${BONE} flex-none w-[56px] h-[36px] rounded-full`} />
                             </div>

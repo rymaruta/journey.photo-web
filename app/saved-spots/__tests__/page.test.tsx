@@ -206,7 +206,7 @@ describe("行きたい場所の一覧", () => {
             render(<SavedSpotsPage />);
             await screen.findByRole("button", { name: /から外す$/ });
             expect(screen.queryByRole("link", { name: /高屋神社|takaya-jinja/ })).toBeNull();
-            expect(screen.getByText("この場所のページは、今は見られません")).toBeTruthy();
+            expect(screen.getByText("このページは、今は見られません")).toBeTruthy();
         });
 
         /// 🔴 **同じ綴りでも別物として残す。** owner:「対応関係が不明な項目を

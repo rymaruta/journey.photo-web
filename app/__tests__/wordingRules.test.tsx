@@ -19,8 +19,8 @@ vi.mock("../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {}
 vi.mock("../auth/context", () => ({ useAuth: () => ({ isAuthenticated: false, loading: false }) }));
 vi.mock("../../lib/utils/api", () => ({ userFetch: vi.fn().mockResolvedValue({ ok: true, json: async () => ({ slugs: [] }) }) }));
 vi.mock("../components/GalleryGrid", () => ({ default: () => <div data-testid="grid" /> }));
-// 札の山（通信と指の操作）は見ない。頁の頭の見出しと説明だけ
-vi.mock("../swipe/SwipeClient", () => ({ default: () => null }));
+// 札の山（通信と指の操作）は見ない。頁の頭の見出しと説明（`head` で渡す）だけ
+vi.mock("../swipe/SwipeClient", () => ({ default: ({ head }: { head: React.ReactNode }) => head }));
 
 const DOTS = /[・·]/;
 const OLD_WORDS = /さが[しすせそ]|払[うえっわ]/;

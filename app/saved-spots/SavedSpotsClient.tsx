@@ -106,7 +106,7 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
             card, label, missing, removeLabel: remove(label),
             // 頁の一覧に無い観光スポットの頁は建っていない（押すと 404）
             href: missing ? null : known ? `${ROUTES.SPOTS}/${slug}` : card.href,
-            note: missing ? (en ? "This place's page isn't available right now" : "この場所のページは、今は見られません") : known?.region ?? card.region,
+            note: missing ? (en ? "This page isn't available right now" : "このページは、今は見られません") : known?.region ?? card.region,
         };
     }), [cards, spots, embedded, en, loaded]);
 
@@ -197,7 +197,7 @@ function PlaceItem({ entry: { card, label, href, note, missing, removeLabel }, e
                 : null;
     const inner = (
         <>
-            <span className="relative flex flex-none items-center justify-center overflow-hidden bg-surface-4 w-[56px] h-[56px] rounded-[10px] lg:w-full lg:h-auto lg:aspect-[3/2] lg:rounded-xl">
+            <span className="relative flex flex-none items-center justify-center overflow-hidden bg-surface-4 w-[56px] h-[56px] rounded-lg lg:w-full lg:h-auto lg:aspect-[3/2] lg:rounded-xl">
                 {picture ?? <MapPinIcon aria-hidden="true" className="text-text-3 w-5 h-5 lg:w-6 lg:h-6" strokeWidth={1.6} />}
             </span>
             <span className="block min-w-0 flex-1 lg:pr-[68px]">
