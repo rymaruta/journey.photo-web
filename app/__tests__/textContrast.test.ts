@@ -437,8 +437,6 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
         // 純粋な装飾のアイコン（WCAG 1.4.11 の対象外。比率は参考）
         ["app/components/MiniPlayer.tsx", 'MusicalNoteIcon className="w-4 h-4 text-white/30"', "アートワークが無いときの絵（2.46:1）"],
         ["app/components/MusicCard.tsx", 'MusicalNoteIcon className="w-6 h-6 text-white/30"', "同上（2.46:1）"],
-        ["app/user/profile/page.tsx", 'UserCircleIcon className="w-10 h-10 text-white/30"', "アバターが無いときの絵（2.46:1）"],
-        ["app/user/profile/page.tsx", 'MagnifyingGlassIcon className="w-4 h-4 text-white/30 absolute', "入力欄の中の絵（2.46:1）"],
         ["app/user/upload/page.tsx", 'PhotoIcon className="w-10 h-10 text-white/40 mb-2"', "選ぶ前の絵（3.66:1）"],
         ["app/components/Thumb.tsx", '<svg className="w-8 h-8 text-white/40"', "画像を読めなかったときの絵（3.66:1）"],
         ["app/components/UserAvatar.tsx", "${iconClassName} text-white/40", "アバターが無いときの既定の絵（3.66:1）"],
@@ -450,7 +448,6 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
         ["app/components/AddToHomeScreenHint.tsx", '"-m-1 p-1 text-white/40 hover:text-white/70"', "閉じる（3.66:1）"],
         ["app/components/MiniPlayer.tsx", '"text-accent" : "text-white/40', "シャッフル・リピートの「切」（3.66:1）"],
         ["app/components/MiniPlayer.tsx", '"閉じる"} className={`p-1.5 text-white/40', "閉じる（3.66:1）"],
-        ["app/user/profile/page.tsx", '"px-1.5 py-1 text-white/40 hover:text-danger', "曲を削除（3.66:1）"],
         // 地図のポップアップ（白地の `text-gray-600`）はもう無い。
         // 写真の中身は黒地のボトムシート（`app/map/MapPhotoSheet.tsx`）が
         // 描くので、この走査の前提（黒地）にそのまま乗る

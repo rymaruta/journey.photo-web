@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 const mockUserFetch = vi.fn();
 
 vi.mock("next/navigation", () => ({
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("../../../auth/context", () => ({
     useAuth: () => ({ isAuthenticated: true, loading: false, userId: "me" }),
@@ -32,7 +32,7 @@ const { getOwnName, setOwnName } = await import("../../../../lib/utils/ownName")
 
 const ok = (data: unknown) => ({ ok: true, json: async () => data });
 /** プロフィールの編集の顔に出ている頭文字 */
-const avatarInitial = () => screen.getByRole("button", { name: "プロフィール写真を変更" })
+const avatarInitial = () => screen.getByTestId("profile-avatar")
     .querySelector("[data-face-initial]")?.getAttribute("data-face-initial") ?? null;
 
 beforeEach(() => {
@@ -61,7 +61,7 @@ describe("プロフィール編集: 顔写真の無い人の顔", () => {
     it("名前が無ければ今の人型のまま", async () => {
         mockUserFetch.mockResolvedValueOnce(ok({ userId: "me" }));
         render(<ProfilePage />);
-        await screen.findByRole("button", { name: "プロフィール写真を変更" });
+        await screen.findByTestId("profile-avatar");
         await waitFor(() => expect(getOwnName()?.userId).toBe("me"));
         expect(avatarInitial()).toBeNull();
     });
@@ -77,7 +77,8 @@ describe("プロフィール編集: 顔写真の無い人の顔", () => {
         // 表示名を消したら @ユーザー名から
         await userEvent.clear(field);
         expect(avatarInitial()).toBe("M");
-        const mark = screen.getByRole("button", { name: "プロフィール写真を変更" }).querySelector("[data-face-initial]")!;
-        expect(mark.parentElement!.className).toContain("ring-white/12");
+        const mark = screen.getByTestId("profile-avatar").querySelector("[data-face-initial]");
+        expect(mark).toBeTruthy();
+        expect(screen.getByTestId("profile-avatar").className).toContain("ring-white/12");
     });
 });

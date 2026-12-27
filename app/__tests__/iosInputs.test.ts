@@ -178,10 +178,16 @@ describe("#45 動画の上限は、何が収まるかを伝える", () => {
 describe("#23・#54 タッチ端末（hover が無い）でも出す", () => {
     it("アバターを上げている間のスピナーは hover を待たずに出る", () => {
         const src = code("app/user/profile/page.tsx");
-        expect(src).toMatch(/avatarUploading \? "opacity-100" : "opacity-0 group-hover:opacity-100"/);
+        // 顔の写真に重ねず、横のボタンの中に出す（2026-12-27）
+        expect(src).toMatch(/\{avatarUploading \? spinner : <CameraIcon/);
+        expect(src).not.toContain("group-hover:opacity-100");
     });
     it("曲の試聴の ▶ はタッチ端末では常に出る", () => {
-        expect(code("app/user/profile/page.tsx")).toContain("[@media(hover:none)]:opacity-100");
+        // ジャケットに重ねず、行の中のいつも見えるボタンにした（2026-12-27）
+        const src = code("app/user/profile/page.tsx");
+        const btn = src.slice(src.indexOf("onClick={() => togglePreview(song)}"), src.indexOf("<PlayIcon"));
+        expect(btn).toContain("ICON_BTN");
+        expect(btn).not.toContain("opacity-0");
     });
 });
 

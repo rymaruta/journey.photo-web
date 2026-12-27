@@ -78,7 +78,10 @@ const PHOTO = {
 };
 
 beforeEach(() => {
-    mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => [PHOTO] });
+    mockUserFetch.mockReset().mockImplementation(async (url: string) => ({
+        // プロフィールは読めないと欄を出さない（2026-12-27）ので、行の形で返す
+        ok: true, json: async () => url === "/user/profile" ? { userId: "me", username: "tabibito", displayName: "旅人" } : [PHOTO],
+    }));
     mockShowToast.mockReset();
 });
 
@@ -129,15 +132,13 @@ function unnamedFields(container: HTMLElement): string[] {
 describe("見えているラベルは入力欄に結ばれている", () => {
     it("/user/profile", async () => {
         const { container } = render(<ProfilePage />);
-        await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
+        await screen.findByLabelText("ユーザー名");
         expect(orphanLabels(container)).toEqual([]);
         expect(unnamedFields(container)).toEqual([]);
         expect(danglingRefs(container)).toEqual([]);
-        // プロフィールの色（虹の丸と「なし」の集まり）
-        expect(labelledGroups(container)).toBe(1);
-        // **カバー写真の欄は 2026-09-22 に外した**（マイページが出さなくなったので）。
-        // 名前を失うボタンはもう無い＝`unnamedFields` と下の `nameless` が見る
-        expect(container.querySelector('img[src*="/cover"]'), "カバーの欄が戻っている").toBeNull();
+        // プロフィールの色（虹の丸と「なし」の集まり）と、カバーに選ぶ投稿の集まり
+        await waitFor(() => expect(labelledGroups(container)).toBe(2));
+        expect(screen.getByRole("img", { name: "今のカバー写真" })).toBeInTheDocument();
     });
 
     it("/user/settings", async () => {
@@ -207,8 +208,7 @@ describe("見えているラベルは入力欄に結ばれている", () => {
     // 結ばないと読み上げには届かず、**打っても入らない理由が分からない**
     it("/user/profile: ユーザー名の条件が欄に結ばれている", async () => {
         const { container } = render(<ProfilePage />);
-        await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        const input = container.querySelector("#profile-username") as HTMLInputElement;
+        const input = await screen.findByLabelText<HTMLInputElement>("ユーザー名");
         const id = input.getAttribute("aria-describedby");
         expect(id, "条件の文が欄に結ばれていない").toBeTruthy();
         expect(container.querySelector(`#${CSS.escape(id!)}`)?.textContent)

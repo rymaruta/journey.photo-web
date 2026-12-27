@@ -219,7 +219,6 @@ describe("C16 印の線", () => {
     it.each([
         ["app/components/stories/StoriesBar.tsx", "<PlusIcon className=\"w-3.5 h-3.5\" strokeWidth={3} />"],
         ["app/user/highlights/page.tsx", "<CheckIcon className=\"w-3.5 h-3.5\" strokeWidth={3} />"],
-        ["app/user/profile/page.tsx", "strokeWidth={"],
     ])("%s の太くした印は属性で太さを持つ（1.5 ではない＝1.6 の規則に選ばれない）", (f, needle) => {
         const src = read(f);
         expect(src).toContain(needle);

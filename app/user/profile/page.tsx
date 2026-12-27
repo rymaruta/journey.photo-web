@@ -1,7 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { ArrowLeftIcon, UserCircleIcon, CameraIcon, MusicalNoteIcon, MagnifyingGlassIcon, XMarkIcon, ChevronDownIcon, CheckIcon } from "@heroicons/react/24/outline";
+import React, { useCallback, useState, useEffect, useRef } from "react";
+import {
+    ArrowPathIcon, CameraIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, Cog6ToothIcon, MagnifyingGlassIcon,
+    MusicalNoteIcon, PhotoIcon, UserCircleIcon, XMarkIcon,
+} from "@heroicons/react/24/outline";
 import { PlayIcon, PauseIcon } from "@heroicons/react/24/solid";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +12,7 @@ import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useToast } from "../../../lib/hooks/useToast";
 import { usernameLengthError, USERNAME_MAX } from "../../../lib/utils/usernameRule";
-import { userFetch, readApiError, sessionErrorMessage } from "../../../lib/utils/api";
+import { AUTH_REQUIRED_MESSAGE, SESSION_EXPIRED_MESSAGE, userFetch, readApiError, sessionErrorMessage } from "../../../lib/utils/api";
 import { changedFields } from "../../../lib/utils/changedFields";
 import { sanitizeProfile } from "../../../lib/utils/profileShape";
 import { parseMusicEmbed, musicServiceLabel, type SongResult } from "../../../lib/utils/music";
@@ -20,16 +23,19 @@ import { isImeKey } from "../../../lib/utils/ime";
 import { log } from "../../../lib/utils/log";
 import { useMusic } from "../../music/MusicContext";
 import SongArtwork from "../../components/SongArtwork";
-import { SectionTitle } from "../../components/SectionHead";
+import SectionHead from "../../components/SectionHead";
+import SignInToSee from "../../components/SignInToSee";
+import EditBar, { SaveButton, SaveProblem, useHeadOutOfView } from "../../components/EditBar";
+import { ErrorState, LoadingState } from "../../components/StateViews";
+import { PAGE_BOX } from "../../components/spotListShape";
 import { ROUTES } from "../../../lib/routes";
-import { useLoginRedirect } from "../../../lib/hooks/useLoginRedirect";
-import { useSignedOutNotice } from "../../../lib/hooks/useSignedOutNotice";
+import { safeSongArtworkUrl } from "../../../lib/utils/mediaHosts";
 import { publicImageUrl } from "@/lib/utils/seo";
 import SongSearchError from "../../components/SongSearchError";
 import SongFullLengthField from "./SongFullLengthField";
 import { profileCoverUrl } from "../../components/ProfileCover";
-import { BTN_FILL } from "../../components/buttonStyles";
-import { CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../../components/chipStyles";
+import { BTN_LINE, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../../components/buttonStyles";
+import { CHIP_HIT, CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../../components/chipStyles";
 import { coverCandidates, type CoverCandidateRow, type CoverSort } from "../../../lib/utils/coverCandidates";
 import { fetchImageBytes } from "../../../lib/utils/imageBytes";
 import { claimProfileReward, rewardToast } from "../../../lib/utils/profileReward";
@@ -158,6 +164,29 @@ function cleanUsername(v: string): string {
     return v.toLowerCase().replace(/[^a-z0-9_]/g, "");
 }
 
+/** 欄の形（板 `.field`: 高さ 48・字 16・角 12・白14% の線、書いている間は真鍮 2px） */
+const FIELD_LOOK = "rounded-field bg-surface-2 text-[16px] text-white ring-1 ring-inset ring-line-strong";
+const FIELD = `w-full min-h-[48px] px-[14px] ${FIELD_LOOK} placeholder:text-text-3 focus:outline-hidden focus:ring-2 focus:ring-accent`;
+/** 前に「@」や虫めがねを置く欄。線は外の箱が持つ */
+const FIELD_BOX = `flex min-h-[48px] items-center gap-2 px-[14px] ${FIELD_LOOK} focus-within:ring-2 focus-within:ring-accent`;
+const FIELD_BARE = "min-w-0 flex-1 self-stretch bg-transparent text-[16px] text-white placeholder:text-text-3 focus:outline-hidden";
+const FIELDS = "grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start lg:gap-x-6";
+const LABEL = "m-0 mb-1.5 block text-sm font-semibold text-text-2";
+const HELP = "m-0 mt-1.5 text-xs text-text-3";
+/** 44 の丸い当たりの印だけのボタン。動かせない向きは薄くして残す（並びがずれない・フォーカスを失わない） */
+const ICON_BTN = "inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-white transition hover:bg-white/10 aria-disabled:opacity-30 aria-disabled:hover:bg-transparent focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+
+/** 曲のジャケット（40）。無い曲、許していない置き場の曲は音符の印 */
+function Artwork({ src }: { src?: string }) {
+    return safeSongArtworkUrl(src)
+        ? <SongArtwork src={src} className="h-10 w-10 flex-shrink-0 rounded-lg bg-surface-2 object-cover" />
+        : (
+            <span aria-hidden="true" className="inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text-3">
+                <MusicalNoteIcon className="h-5 w-5" />
+            </span>
+        );
+}
+
 export default function ProfileEditPage() {
     const { isAuthenticated, loading, userId } = useAuth();
     const { locale } = useLocale();
@@ -173,6 +202,9 @@ export default function ProfileEditPage() {
     }, [userId, profile]);
     const [fetching, setFetching] = useState(true);
     const [saving, setSaving] = useState(false);
+    /** 保存できなかった理由。「保存する」のすぐ下に、次に押すまで出しておく */
+    const [saveProblem, setSaveProblem] = useState<{ title: string; message: string } | null>(null);
+    const { ref: headRef, wide, stuck } = useHeadOutOfView<HTMLDivElement>();
     const [avatarUploading, setAvatarUploading] = useState(false);
     const [coverUploading, setCoverUploading] = useState(false);
 
@@ -281,74 +313,63 @@ export default function ProfileEditPage() {
         setLeavingTo(href);
     };
 
-    // **打ちかけがあるときは送り返さない**（`useMemberGate` と同じ判断）。
-    // ログインが切れた側はどのみち保存できないが、書いたものを消して
-    // よい理由にはならない。保存できないことは下のトーストで伝える。
-    // 送り方は `useLoginRedirect` に集めた
-    useLoginRedirect(!loading && !isAuthenticated && !hasUnsavedWork);
-
-    // 留めたぶん、**保存できないことを言う**（`/user/edit` と同じ）
-    useSignedOutNotice(loading ? "loading" : isAuthenticated ? "ok" : "anonymous", hasUnsavedWork, locale);
-
     /** `askBeforeLeaving` を、読み込みの応答から読むための写し（依存に入れると打鍵のたびに読み直す） */
     const dirtyRef = useRef(false);
     useEffect(() => { dirtyRef.current = askBeforeLeaving; }, [askBeforeLeaving]);
     /** いま欄に入っているのは誰のプロフィールか（まだ読めていなければ null） */
     const filledForRef = useRef<string | null>(null);
 
-    useEffect(() => {
-        if (!isAuthenticated) return;
-        void (async () => {
-            // **読み直しに失敗しても、書きかけがあるなら画面はそのまま。** 開いたときの値を
-            // 持っているので、変えた項目だけを保存できる（`changedFields`）
-            const markFailed = () => { if (!dirtyRef.current) setLoadFailed(true); };
-            try {
-                const res = await userFetch("/user/profile");
-                if (res.ok) {
-                    // **形を確かめてから入れる。** `as UserProfile` は実行時に
-                    // 何も確かめないので、オブジェクトが入力欄に入って
-                    // `[object Object]` になり、保存で焼き付いていた。
-                    // 本文が `null` の 200 も、以前は `data.displayName` の
-                    // 例外を catch が拾って「読み込めませんでした」に
-                    // なっていた——同じ結果を、例外に頼らずに出す
-                    const data = sanitizeProfile<UserProfile>(await res.json(), "GET /user/profile");
-                    if (!data) {
-                        markFailed();
-                        return;
-                    }
-                    // **書きかけがあるなら、欄を埋め直さない**（`/user/edit` と同じ）。
-                    // ここは `isAuthenticated` が変わるたびに走る＝「別のタブでログインし直して
-                    // から保存してください」の案内どおりに動いた瞬間にも走り、書いたものを
-                    // 塗り潰していた。比べる相手（`profile`）も入れ替えない——入れ替えると、
-                    // 触っていない欄まで「変えた」と数えて古い値を送ってしまう。
-                    // **別の人でログインし直した回は埋め直す**（前の人の文を、別の人に保存させない）
-                    if (dirtyRef.current && filledForRef.current === data.userId) return;
-                    filledForRef.current = data.userId;
-                    setLoadFailed(false);
-                    setProfile(data);
-                    setDisplayName(data.displayName ?? "");
-                    setBio(data.bio ?? "");
-                    setHomeLocation(data.homeLocation ?? "");
-                    setThemeColor(data.themeColor ?? "");
-                    setInstagram(data.instagram ?? "");
-                    setWebsite(data.website ?? "");
-                    // 検索の曲と貼付リンクは独立して復元する（両方保持される）
-                    setSelectedSongs(storedSongs(data));
-                    setUsername(data.username ?? "");
-                    if (data.songUrl) setShowUrlMethod(true);
-                    setSongUrl(data.songUrl ?? "");
-                    setSongStartText(data.songUrl ? secToMMSS(data.songStart) : "");
-                    setSongEndText(data.songUrl ? secToMMSS(data.songEnd) : "");
-                } else {
+    const load = useCallback(async () => {
+        // **読み直しに失敗しても、書きかけがあるなら画面はそのまま。** 開いたときの値を
+        // 持っているので、変えた項目だけを保存できる（`changedFields`）
+        const markFailed = () => { if (!dirtyRef.current) setLoadFailed(true); };
+        try {
+            const res = await userFetch("/user/profile");
+            if (res.ok) {
+                // **形を確かめてから入れる。** `as UserProfile` は実行時に
+                // 何も確かめないので、オブジェクトが入力欄に入って
+                // `[object Object]` になり、保存で焼き付いていた。
+                // 本文が `null` の 200 も、以前は `data.displayName` の
+                // 例外を catch が拾って「読み込めませんでした」に
+                // なっていた——同じ結果を、例外に頼らずに出す
+                const data = sanitizeProfile<UserProfile>(await res.json(), "GET /user/profile");
+                if (!data) {
                     markFailed();
+                    return;
                 }
-            } catch {
+                // **書きかけがあるなら、欄を埋め直さない**（`/user/edit` と同じ）。
+                // ここは `isAuthenticated` が変わるたびに走る＝「別のタブでログインし直して
+                // から保存してください」の案内どおりに動いた瞬間にも走り、書いたものを
+                // 塗り潰していた。比べる相手（`profile`）も入れ替えない——入れ替えると、
+                // 触っていない欄まで「変えた」と数えて古い値を送ってしまう。
+                // **別の人でログインし直した回は埋め直す**（前の人の文を、別の人に保存させない）
+                if (dirtyRef.current && filledForRef.current === data.userId) return;
+                filledForRef.current = data.userId;
+                setLoadFailed(false);
+                setProfile(data);
+                setDisplayName(data.displayName ?? "");
+                setBio(data.bio ?? "");
+                setHomeLocation(data.homeLocation ?? "");
+                setThemeColor(data.themeColor ?? "");
+                setInstagram(data.instagram ?? "");
+                setWebsite(data.website ?? "");
+                // 検索の曲と貼付リンクは独立して復元する（両方保持される）
+                setSelectedSongs(storedSongs(data));
+                setUsername(data.username ?? "");
+                if (data.songUrl) setShowUrlMethod(true);
+                setSongUrl(data.songUrl ?? "");
+                setSongStartText(data.songUrl ? secToMMSS(data.songStart) : "");
+                setSongEndText(data.songUrl ? secToMMSS(data.songEnd) : "");
+            } else {
                 markFailed();
-            } finally {
-                setFetching(false);
             }
-        })();
-    }, [isAuthenticated]);
+        } catch {
+            markFailed();
+        } finally {
+            setFetching(false);
+        }
+    }, []);
+    useEffect(() => { if (isAuthenticated) void load(); }, [isAuthenticated, load]);
 
     // 自分の投稿（カバーの候補・#304）。プロフィールとは別に読み、失敗しても画面は出す（候補の節が出ないだけ）
     useEffect(() => {
@@ -547,15 +568,24 @@ export default function ProfileEditPage() {
         await runSongSearch(songQuery);
     };
 
+    /** 保存できなかったことを言う。理由があれば先に、書いた物が残っていることを後に（`retry`＝押し直せば通りうる失敗） */
+    const failSave = (reason: string, retry = false) => {
+        const en = locale === "en";
+        const kept = en ? "What you wrote is still here. Press Save again." : "書いた内容は残っています。もう一度「保存する」を押してください。";
+        const head = reason && !/[。．.!！?？]$/.test(reason) ? `${reason}${en ? "." : "。"}` : reason;
+        setSaveProblem({
+            title: reason === AUTH_REQUIRED_MESSAGE || reason === SESSION_EXPIRED_MESSAGE
+                ? (en ? "You are signed out" : "ログインが切れました")
+                : (en ? "Couldn't save" : "保存できませんでした"),
+            message: retry ? [head, kept].filter(Boolean).join(en ? " " : "") : head,
+        });
+    };
+
     const handleSave = async () => {
         // 読み込めていない状態で保存すると、PUT が全置換なので既存の項目が
-        // まとめて消える。保存させず、再読み込みを促す。
-        if (loadFailed) {
-            showToast(locale === "en"
-                ? "Could not load your profile. Please reload and try again."
-                : "プロフィールを読み込めていません。再読み込みしてからお試しください。", "error");
-            return;
-        }
+        // まとめて消える（ボタンも押せなくしてある）。
+        if (loadFailed) return;
+        setSaveProblem(null);
         // 検索の曲 と 貼付リンク を独立して保存する。
         //  - 曲(検索)があれば表示は曲を優先（UserProfileClient 側で判定）
         //  - リンクはそのまま保持され、曲を消すとリンクが使われる
@@ -568,13 +598,13 @@ export default function ProfileEditPage() {
         // 予約語はサーバーだけが持つ一覧なので、こちらには写さない。
         const nameError = usernameLengthError(username, locale !== "en");
         if (nameError) {
-            showToast(nameError, "error");
+            failSave(nameError);
             return;
         }
         if (trimmedUrl && !parseMusicEmbed(trimmedUrl)) {
-            showToast(locale === "en"
+            failSave(locale === "en"
                 ? "Song link must be Spotify, YouTube, or Apple Music."
-                : "曲のリンクは Spotify / YouTube / Apple Music に対応しています。", "error");
+                : "曲のリンクは、Spotify、YouTube、Apple Music のものを貼ってください。");
             return;
         }
         const songPayload = {
@@ -668,7 +698,7 @@ export default function ProfileEditPage() {
             // 保存を無駄に競合させる。比較元を保存後に更新するようにした分、
             // この「何も変えずに保存」は普通に起きる。
             if (Object.keys(body).length === 0) {
-                showToast(locale === "en" ? "Profile saved." : "プロフィールを保存しました。", "success");
+                showToast(locale === "en" ? "Profile saved" : "プロフィールを保存しました", "success");
                 return;
             }
             const res = await userFetch("/user/profile", {
@@ -687,36 +717,84 @@ export default function ProfileEditPage() {
                 const saved = await res.json().catch(() => null) as UserProfile | null;
                 if (saved && typeof saved === "object") setProfile(saved);
                 else setProfile((p) => ({ ...(p ?? {}), ...body } as UserProfile));
-                showToast(locale === "en" ? "Profile saved." : "プロフィールを保存しました。", "success");
+                showToast(locale === "en" ? "Profile saved" : "プロフィールを保存しました", "success");
             } else {
                 // サーバーは理由を返している（「そのユーザー名は既に使われています」など）。
-                // 「保存に失敗しました。」だけだと、@名が重複しているのか通信が
+                // 「保存できませんでした」だけだと、@名が重複しているのか通信が
                 // 切れたのか分からず、同じ操作を何度も繰り返すことになる。
                 // 保存は1件も書かれていない（サーバー側で先に弾いている）。
-                showToast(await readApiError(res,
-                    locale === "en" ? "Failed to save." : "保存に失敗しました。"), "error");
+                failSave(await readApiError(res, ""), true);
             }
         } catch (e) {
             // **セッション切れを塗り潰さない。** 裸の catch だった頃は
-            // 「保存に失敗しました。」だけが出るので、**再ログインすれば
+            // 「保存できませんでした」だけが出るので、**再ログインすれば
             // 直ると分からず**同じ操作を繰り返すことになった。
             // 同じファイルのアバター（`handleImageChange`）は
             // 前からこう書いてある——対の乖離だった
-            showToast(sessionErrorMessage(e)
-                ?? (locale === "en" ? "Failed to save." : "保存に失敗しました。"), "error");
+            failSave(sessionErrorMessage(e) ?? "", true);
         } finally {
             setSaving(false);
         }
     };
 
-    if (loading || fetching) {
-        return (
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center">
-                {/* **事前描画で焼かれるのはこの枝**（認証を確かめる前）。
-                    JS が走る前に見えるのはここなので見出しを持たせる */}
-                <h1 className="sr-only">プロフィールの編集</h1>
-                <div className="w-10 h-10 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-            </main>
+    const en = locale === "en";
+    const lang = en ? "en" : "ja";
+    const ownId = profile?.userId || userId;
+    const backHref = ownId ? ROUTES.USER_PROFILE(ownId) : ROUTES.HOME;
+    const title = en ? "Edit profile" : "プロフィールの編集";
+    const lead = <>{en ? "Photos change as soon as you pick them." : "写真は選ぶとすぐに変わります。"}<br className="lg:hidden" />{en ? " Everything else changes when you save." : "ほかは「保存する」を押すと反映されます。"}</>;
+
+    // ログインしていないと分かったら、案内で止める（書きかけがある間は動かさない）
+    if (!loading && !isAuthenticated && !askBeforeLeaving) {
+        return <SignInToSee page={{ ja: "プロフィールの編集", en: "Editing your profile" }} locale={locale} />;
+    }
+
+    const waiting = loading || fetching;
+    const signedOut = !loading && !isAuthenticated;
+    const problem = signedOut
+        ? (en
+            ? { title: "You are signed out", message: "This can't be saved yet. Sign in again in another tab, then save." }
+            : { title: "ログインが切れました", message: "この内容はまだ保存できません。別のタブでログインし直してから、もう一度「保存する」を押してください。" })
+        : saveProblem;
+    const save = waiting ? null : (
+        <SaveButton locale={locale} onSave={() => void handleSave()} busy={saving} disabled={avatarUploading || loadFailed}
+                    size={wide && !stuck ? "page" : "bar"} className={wide && !stuck ? "min-w-[160px]" : ""} />
+    );
+    const problemBox = problem && !waiting && <SaveProblem {...problem} />;
+    const inHead = wide && !stuck;
+    const frame = (body: React.ReactNode) => (
+        <main className={`min-h-screen bg-bg text-white ${PAGE_BOX} pb-16`}>
+            {/* 行き先は自分のプロフィール（この画面で作っているもの）。直した所をすぐ見られる */}
+            <EditBar href={backHref} label={en ? "Back to your page" : "マイページに戻る"} onClick={guardLeave(backHref)}
+                     action={inHead ? null : save} below={inHead ? null : problemBox} stuckTitle={title} stuck={stuck} />
+            <div ref={headRef} className="pt-6 lg:flex lg:items-end lg:justify-between lg:gap-6 lg:border-b lg:border-line lg:pt-0 lg:pb-6">
+                <div>
+                    <h1 className="m-0 font-serif text-3xl font-bold lg:text-[32px] lg:leading-[38px]">{title}</h1>
+                    <p className="m-0 mt-2 text-sm text-text-2 lg:text-base">{lead}</p>
+                </div>
+                {inHead && save}
+            </div>
+            {inHead && problemBox && <div className="mt-4 ml-auto max-w-[560px]">{problemBox}</div>}
+            {body}
+        </main>
+    );
+
+    if (waiting) return frame(<LoadingState kind="form" locale={lang} className="mt-8 lg:mt-10 lg:max-w-[656px]" />);
+
+    // 読めないまま空の欄を見せると、消えたと思わせるうえ、書き直して保存すると本当に消える
+    if (loadFailed) {
+        const safe = en
+            ? "Nothing on your profile was deleted. Saving is off until it loads, because saving empty fields would overwrite it."
+            : "登録した内容が消えたわけではありません。空のまま保存すると上書きされるので、読み込めるまで保存を止めています。";
+        return frame(
+            <div className="lg:mx-auto lg:max-w-[656px]">
+                <div role="alert">
+                    <ErrorState title={en ? "Couldn't load your profile" : "プロフィールを読み込めませんでした"} safe={safe} message={safe}
+                                onRetry={load} locale={lang} headingLevel={2} className="!pt-6 !pb-2" testId="profile-load-error" />
+                </div>
+                <LoadingState kind="form" locale={lang} delayMs={0} still className="mt-8" testId="profile-form-off" />
+                <p className="m-0 mt-4 text-xs text-text-3">{en ? "You can't fill in the fields until it loads." : "読み込めるまで、欄には何も入れられません。"}</p>
+            </div>,
         );
     }
 
@@ -724,692 +802,600 @@ export default function ProfileEditPage() {
         ? publicImageUrl(`${CLOUDFRONT_URL}/profiles/${encodeURIComponent(profile.userId)}`)
         : null;
     const currentCoverUrl = profile?.userId ? profileCoverUrl(profile.userId) : "";
-    const ownId = profile?.userId || userId;
-    const backHref = ownId ? ROUTES.USER_PROFILE(ownId) : ROUTES.HOME;
-    const inputClass = "w-full bg-surface-2 border border-line-strong rounded-field px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:border-white/30 transition-colors";
-    const labelClass = "block text-xs text-white/50 mb-1.5 tracking-wide";
 
     const songPreview = parseMusicEmbed(songUrl, mmssToSec(songStartText), mmssToSec(songEndText));
     const songInvalid = songUrl.trim().length > 0 && !songPreview;
     const isYouTubePreview = songPreview?.service === "youtube";
+    const thumbs = myPhotos ? coverCandidates(myPhotos, coverSort) : [];
+    const sortName = (k: CoverSort) => k === "likes" ? (en ? "Most liked" : "いいねの多い順") : (en ? "Recent" : "最近");
+    const spinner = <ArrowPathIcon aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />;
 
     return (
-        <main className="min-h-screen bg-bg text-white">
-            <div className="max-w-sm mx-auto px-4 pt-12 pb-16">
-                {/* 行き先は自分のプロフィール（この画面で作っているもの）。直した所をすぐ見られる */}
-                <Link
-                    href={backHref}
-                    onClick={guardLeave(backHref)}
-                    className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white/60 transition-colors mb-10"
-                >
-                    <ArrowLeftIcon className="w-3 h-3" />
-                    {locale === "en" ? "Back" : "戻る"}
-                </Link>
+        <>
+            {frame(
+                // 1列のときは 写真 → 欄 → 曲 → 設定。PC は左に写真と設定、右に欄、その下に曲を全幅で
+                <div className="mt-8 grid grid-cols-1 gap-y-10 lg:mt-10 lg:grid-cols-[400px_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-x-16">
+                    <section aria-labelledby="profile-section-photos" className="min-w-0 lg:col-start-1 lg:row-start-1">
+                        <SectionHead id="profile-section-photos" eyebrow={en ? "Photos" : "写真"} title={en ? "Cover and profile photo" : "カバーとプロフィール写真"} className="mb-1.5" />
+                        <p className="m-0 text-sm text-text-2">{en ? "Saved as soon as you pick one." : "選ぶと、すぐに保存されます。"}</p>
 
-                {/* 読み込めていないことを黙って空欄で見せると、書き直して保存され
-                    既存のプロフィールが消える。はっきり伝えて保存させない。 */}
-                {loadFailed && (
-                    <div className="mb-8 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-xs leading-relaxed text-danger">
-                        {locale === "en"
-                            ? "Could not load your profile. The fields below are empty because of this, not because your profile is empty. Reload before editing — saving now would erase it."
-                            : "プロフィールを読み込めませんでした。下の欄が空なのはそのためで、登録内容が消えたわけではありません。このまま保存すると上書きされてしまうので、再読み込みしてください。"}
-                    </div>
-                )}
+                        {/* 顔。写真に重ねず、横のボタンで変える */}
+                        <div className="mt-4 flex items-center gap-4 lg:mt-5">
+                            <div data-testid="profile-avatar"
+                                 className={`h-24 w-24 flex-shrink-0 overflow-hidden rounded-full bg-surface-4 ${avatarInitial ? FACE_INITIAL_RIM : ""}`}
+                                 style={{ containerType: "size" }}>
+                                {avatarPreview ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
+                                ) : currentAvatarUrl && !avatarError ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={currentAvatarUrl}
+                                        alt=""
+                                        className="w-full h-full object-cover"
+                                        onError={() => setAvatarError(true)}
+                                    />
+                                ) : (
+                                    <span className="flex h-full w-full items-center justify-center">
+                                        {avatarInitial
+                                            ? <FaceInitialMark initial={avatarInitial} />
+                                            : <UserCircleIcon className="w-10 h-10 text-text-3" />}
+                                    </span>
+                                )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p id="profile-avatar-label" className="m-0 text-sm text-text-2">{en ? "Profile photo" : "プロフィール写真"}</p>
+                                {/* 上げている間は、触れていなくても印を出す（#23） */}
+                                <button type="button" onClick={() => fileInputRef.current?.click()} disabled={avatarUploading}
+                                        aria-describedby="profile-avatar-label"
+                                        className={`${INLINE_BTN} ${INLINE_LINE} mt-2 gap-1.5`} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
+                                    {avatarUploading ? spinner : <CameraIcon aria-hidden="true" className="h-4 w-4" />}
+                                    {en ? "Change photo" : "写真を変える"}
+                                </button>
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    aria-label={en ? "Profile photo file" : "プロフィール写真のファイル"}
+                                    onChange={(e) => void handleImageChange(e, "avatar")}
+                                />
+                            </div>
+                        </div>
 
-                <h1 className="text-xl font-bold mb-6">
-                    {/* iOS `ProfileEditView` の題（2026-11-04） */}
-                    {locale === "en" ? "Edit profile" : "プロフィールの編集"}
-                </h1>
+                        {/* カバー。**まだ無い人は空の地に一言だけ**（壊れた写真の記号は出さない） */}
+                        <div data-testid="profile-cover-edit">
+                            {coverPreview || (currentCoverUrl && !coverError) ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                    src={coverPreview || currentCoverUrl}
+                                    alt={en ? "Your cover photo now" : "今のカバー写真"}
+                                    className="-mx-4 mt-5 block w-[calc(100%+2rem)] max-w-none bg-surface-4 object-cover sm:mx-0 sm:w-full sm:rounded-xl lg:mt-6"
+                                    style={{ aspectRatio: "16 / 9" }}
+                                    onError={coverPreview ? undefined : () => setCoverError(true)}
+                                />
+                            ) : (
+                                <p className="m-0 mt-5 flex h-[132px] items-center justify-center rounded-2xl bg-surface text-sm text-text-3 ring-1 ring-inset ring-line lg:mt-6">
+                                    {en ? "No cover photo yet" : "カバー写真はまだありません"}
+                                </p>
+                            )}
+                            <div className="mt-3 flex items-center justify-between gap-3">
+                                <p id="profile-cover-label" className="m-0 text-sm text-text-2">{en ? "Cover photo" : "カバー写真"}</p>
+                                <button type="button" onClick={() => coverInputRef.current?.click()} disabled={coverUploading}
+                                        aria-describedby="profile-cover-label"
+                                        className={`${INLINE_BTN} ${INLINE_LINE} gap-1.5`} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
+                                    {coverUploading ? spinner : <PhotoIcon aria-hidden="true" className="h-4 w-4" />}
+                                    {en ? "Choose from this device" : "端末の写真から選ぶ"}
+                                </button>
+                                <input
+                                    ref={coverInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    aria-label={en ? "Cover photo file" : "カバー写真のファイル"}
+                                    onChange={(e) => void handleImageChange(e, "cover")}
+                                />
+                            </div>
+                        </div>
 
-                {/* カバー写真（板 ProfileEdit の上の帯・2026-10-11 に戻した）。2026-09-22 に一度外した
-                    （マイページが出さなくなったため）。マイページが `ProfileCover` で出すようになったので戻す。
-                    **まだ無い人は空の地に「カバーを変える」だけ**（壊れた写真の記号は出さない） */}
-                <div className="relative mb-6 rounded-xl overflow-hidden bg-surface ring-1 ring-line" style={{ height: "132px" }} data-testid="profile-cover-edit">
-                    {coverPreview ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={coverPreview} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                    ) : currentCoverUrl && !coverError ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                            src={currentCoverUrl}
-                            alt=""
-                            className="absolute inset-0 w-full h-full object-cover"
-                            onError={() => setCoverError(true)}
-                        />
-                    ) : (
-                        <p className="absolute inset-0 flex items-center justify-center text-xs text-white/50">
-                            {locale === "en" ? "No cover photo yet" : "カバー写真はまだありません"}
-                        </p>
-                    )}
-                    {/* 写真の上に置くので白（ガラスの丸）。押せる高さは 44px */}
-                    <button
-                        type="button"
-                        onClick={() => coverInputRef.current?.click()}
-                        disabled={coverUploading}
-                        className="absolute right-3 top-3 inline-flex items-center gap-1.5 px-3 rounded-full bg-black/55 backdrop-blur-md ring-1 ring-line text-white text-xs hover:bg-black/70 transition disabled:opacity-60"
-                        style={{ minHeight: "44px", touchAction: "manipulation" }}
-                    >
-                        {coverUploading
-                            ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" aria-hidden="true" />
-                            : <CameraIcon className="w-4 h-4" aria-hidden="true" />}
-                        {locale === "en" ? "Change cover" : "カバーを変える"}
-                    </button>
-                    <input
-                        ref={coverInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        aria-label={locale === "en" ? "Cover photo file" : "カバー写真のファイル"}
-                        onChange={(e) => void handleImageChange(e, "cover")}
-                    />
-                </div>
-
-                {/* カバーにする写真（#304・板 50 CoverPick）。自分の投稿のうち全体に公開しているものから4枚。
-                    眉ラベルは黒地の上なので真鍮。並べ方はほかの画面のチップ（`chipStyles`）と同じ。
-                    いいねの数は出さない（競う数にしない）。投稿が無ければ投稿へ誘う（主ボタンは写真の無い地なので真鍮の塗り） */}
-                {myPhotos && (() => {
-                    const thumbs = coverCandidates(myPhotos, coverSort);
-                    const sortName = (k: CoverSort) => k === "likes"
-                        ? (locale === "en" ? "Most liked" : "いいねの多い順")
-                        : (locale === "en" ? "Recent" : "最近");
-                    return (
-                        <section id="cover-pick" aria-label={locale === "en" ? "Pick a cover from your posts" : "カバーにする写真"} className="mb-8 -mt-2" data-testid="cover-pick">
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="eyebrow text-accent">
-                                    {locale === "en" ? "COVER FROM YOUR POSTS" : "カバーにする写真"}
-                                </span>
-                                {thumbs.length > 0 && (
-                                    <div role="radiogroup" aria-label={locale === "en" ? "Order" : "並べ方"} className="flex gap-1.5">
-                                        {(["likes", "recent"] as const).map((k) => (
-                                            <button
-                                                key={k}
-                                                type="button"
-                                                role="radio"
-                                                aria-checked={coverSort === k}
-                                                onClick={() => setCoverSort(k)}
-                                                className="flex items-center"
-                                                style={{ minHeight: "44px", touchAction: "manipulation" }}
-                                            >
-                                                <span className={`inline-flex items-center rounded-full ${coverSort === k ? CHIP_ON : CHIP_OFF}`} style={CHIP_SIZE}>
+                        {/* カバーにする写真（#304）。自分の投稿のうち全体に公開しているものから4枚。
+                            いいねの数は出さない（競う数にしない）。投稿が無ければ投稿へ誘う（塗りは「保存する」に残すので線） */}
+                        {myPhotos && (
+                            <div id="cover-pick" role="group" aria-labelledby="cover-pick-heading" className="mt-5 scroll-mt-[calc(var(--header-h)+72px)]" data-testid="cover-pick">
+                                <div className="flex min-h-[36px] flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
+                                    <h3 id="cover-pick-heading" className="m-0 text-sm font-semibold">{en ? "Choose from your posts" : "投稿した写真から選ぶ"}</h3>
+                                    {thumbs.length > 0 && (
+                                        <div role="radiogroup" aria-label={en ? "Order" : "並べ方"} className="flex gap-1.5">
+                                            {(["likes", "recent"] as const).map((k) => (
+                                                <button
+                                                    key={k}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={coverSort === k}
+                                                    onClick={() => setCoverSort(k)}
+                                                    className={`inline-flex items-center justify-center whitespace-nowrap rounded-full ${CHIP_HIT} ${coverSort === k ? CHIP_ON : CHIP_OFF}`}
+                                                    style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
+                                                >
                                                     {sortName(k)}
-                                                </span>
-                                            </button>
-                                        ))}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                {thumbs.length > 0 ? (
+                                    <>
+                                        <div className="mt-2 grid grid-cols-4 gap-3 p-1">
+                                            {thumbs.map((p, i) => {
+                                                const on = coverPickedId === p.id;
+                                                return (
+                                                    <button
+                                                        key={p.id}
+                                                        type="button"
+                                                        aria-pressed={on}
+                                                        aria-label={en
+                                                            ? `Use photo ${i + 1} (${sortName(coverSort)}) as cover`
+                                                            : `${sortName(coverSort)}の ${i + 1} 枚目をカバーにする`}
+                                                        disabled={coverUploading}
+                                                        onClick={() => void pickCoverFromPost(p)}
+                                                        className={`aspect-square w-full overflow-hidden rounded-md bg-surface-4 disabled:opacity-60 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${on ? "ring-2 ring-accent ring-offset-2 ring-offset-bg" : ""}`}
+                                                        style={{ minHeight: "44px", touchAction: "manipulation" }}
+                                                    >
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img src={publicImageUrl(p.thumbSrc || p.src)} alt="" className="w-full h-full object-cover" loading="lazy" />
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                        {/* 今のカバーがどの投稿かは、ここで選んだときしか分からない。選ぶ前に「真鍮の枠が」とは言わない */}
+                                        <p className={HELP} role="status">
+                                            {coverPickedId
+                                                ? (en ? "The brass frame is your cover now. Pick another to change it." : "真鍮の枠が今のカバーです。ほかを押すと変わります。")
+                                                : (en ? "Pick a photo to use it as your cover." : "押すと、その写真がカバーになります。")}
+                                        </p>
+                                    </>
+                                ) : (
+                                    <div className="mt-3 rounded-2xl bg-surface p-4 ring-1 ring-inset ring-line">
+                                        <p className="m-0 text-sm text-text-2 [word-break:auto-phrase]">
+                                            {en
+                                                ? "Once you post photos, your most liked and most recent ones will show up here."
+                                                : "写真を投稿すると、いいねの多いものと最近のものがここに並びます。"}
+                                        </p>
+                                        <Link href={ROUTES.UPLOAD} prefetch={false} onClick={guardLeave(ROUTES.UPLOAD)}
+                                              className={`mt-3 inline-flex items-center justify-center no-underline hover:bg-white/10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${BTN_LINE}`}>
+                                            {en ? "Post a photo" : "写真を投稿する"}
+                                        </Link>
                                     </div>
                                 )}
                             </div>
-                            {thumbs.length > 0 ? (
-                                <>
-                                    <div className="grid grid-cols-4 gap-2.5 p-1">
-                                        {thumbs.map((p, i) => {
-                                            const on = coverPickedId === p.id;
-                                            return (
-                                                <button
-                                                    key={p.id}
-                                                    type="button"
-                                                    aria-pressed={on}
-                                                    aria-label={locale === "en"
-                                                        ? `Use photo ${i + 1} (${sortName(coverSort)}) as cover`
-                                                        : `${sortName(coverSort)}の ${i + 1} 枚目をカバーにする`}
-                                                    disabled={coverUploading}
-                                                    onClick={() => void pickCoverFromPost(p)}
-                                                    className={`relative aspect-square w-full overflow-hidden rounded-lg bg-surface disabled:opacity-60 ${on ? "ring-2 ring-accent ring-offset-2 ring-offset-black" : ""}`}
-                                                    style={{ minHeight: "44px", touchAction: "manipulation" }}
-                                                >
-                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                    <img src={publicImageUrl(p.thumbSrc || p.src)} alt="" className="w-full h-full object-cover" loading="lazy" />
-                                                    {on && (
-                                                        // 写真の上なので白
-                                                        <span aria-hidden="true" className="absolute right-1 top-1 w-5 h-5 rounded-full bg-white text-ink flex items-center justify-center"><CheckIcon className="w-3 h-3" strokeWidth={3} /></span>
-                                                    )}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                    <p className="mt-2 text-xs leading-relaxed text-white/60">
-                                        {locale === "en" ? "Tap a photo to use it as your cover." : "押すと、その写真がカバーになります。"}
-                                    </p>
-                                </>
-                            ) : (
-                                <div className="rounded-xl bg-surface p-3.5 flex flex-col gap-2.5">
-                                    <p className="text-[13px] leading-relaxed text-white/70">
-                                        {locale === "en"
-                                            ? "Once you post photos, your most liked and most recent ones will show up here."
-                                            : "写真を投稿すると、いいねの多いものと最近のものがここに並びます。"}
-                                    </p>
-                                    <Link href={ROUTES.UPLOAD} className="self-start inline-flex items-center min-h-[44px] px-4 rounded-full bg-accent-fill text-ink text-sm font-semibold">
-                                        {locale === "en" ? "Post a photo" : "写真を投稿する"}
-                                    </Link>
-                                </div>
-                            )}
-                        </section>
-                    );
-                })()}
-
-                {/* アバター */}
-                <div className="flex flex-col items-center mb-8">
-                    <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={avatarUploading}
-                        className="relative group"
-                        aria-label={locale === "en" ? "Change profile photo" : "プロフィール写真を変更"}
-                    >
-                        <div className="w-20 h-20 rounded-full overflow-hidden bg-white/10 ring-2 ring-white/20 group-hover:ring-white/50 transition-all">
-                            {avatarPreview ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
-                            ) : currentAvatarUrl && !avatarError ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                    src={currentAvatarUrl}
-                                    alt=""
-                                    className="w-full h-full object-cover"
-                                    onError={() => setAvatarError(true)}
-                                />
-                            ) : (
-                                <div
-                                    className={`w-full h-full rounded-full flex items-center justify-center${avatarInitial ? ` ${FACE_INITIAL_RIM}` : ""}`}
-                                    style={avatarInitial ? { containerType: "size" } : undefined}
-                                >
-                                    {avatarInitial
-                                        ? <FaceInitialMark initial={avatarInitial} />
-                                        : <UserCircleIcon className="w-10 h-10 text-white/30" />}
-                                </div>
-                            )}
-                        </div>
-                        {/* **上げている間は、触れていなくても出す。** 以前は hover でしか出ず、
-                            タッチ端末（hover が無い）では写真を選んでから完了まで
-                            何も変わらなかった（#23） */}
-                        <div className={`absolute inset-0 rounded-full flex items-center justify-center bg-black/50 transition-opacity ${avatarUploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
-                            {avatarUploading
-                                ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                : <CameraIcon className="w-6 h-6 text-white" />
-                            }
-                        </div>
-                    </button>
-                    <p className="text-xs text-white/50 mt-2">
-                        {locale === "en" ? "Tap to change photo" : "タップして写真を変更"}
-                    </p>
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => void handleImageChange(e, "avatar")}
-                    />
-                </div>
-
-                <div className="space-y-5">
-                    {/* 2026-11-04: 欄の順と組を iOS の `ProfileEditView` に合わせた（基本情報: 表示名 → ユーザー名 → 自己紹介 ／
-                        場所とリンク: 居住地 → Instagram → ウェブサイト ／ テーマカラー → マイBGM）。見出しは静かな節の見出し（`SectionTitle`） */}
-                    <SectionTitle id="profile-section-about" className="m-0 pt-2 -mb-3">{locale === "en" ? "About you" : "基本情報"}</SectionTitle>
-                    <div>
-                        <label className={labelClass} htmlFor="profile-display-name">
-                            {locale === "en" ? "Display name" : "表示名"}
-                        </label>
-                        <input
-                            id="profile-display-name"
-                            type="text"
-                            value={displayName}
-                            onChange={e => setDisplayName(e.target.value)}
-                            maxLength={100}
-                            placeholder={locale === "en" ? "Your name" : "名前"}
-                            className={inputClass}
-                        />
-                    </div>
-
-                    <div>
-                        <label className={labelClass} htmlFor="profile-username">
-                            {locale === "en" ? "Username" : "ユーザー名"}
-                        </label>
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-white/50 text-sm">@</span>
-                            <input
-                                id="profile-username"
-                                type="text"
-                                value={username}
-                                // **変換中は書き換えない。** 毎打鍵で値を作り直すと
-                                // IME の変換が壊れ、かな入力のままだと**打っても
-                                // 画面に何も出ない**（実ブラウザで `compositionstart`
-                                // が1回であるべきところ4回になることを確認）。
-                                // 利用者からは「入力できない欄」に見える。
-                                // 変換中はそのまま見せ、確定した時点でふるいに掛ける
-                                // （使える文字は下の説明に書いてある）。
-                                onCompositionStart={() => { usernameComposing.current = true; }}
-                                onCompositionEnd={e => {
-                                    usernameComposing.current = false;
-                                    setUsername(cleanUsername(e.currentTarget.value));
-                                }}
-                                onChange={e => setUsername(
-                                    usernameComposing.current ? e.target.value : cleanUsername(e.target.value))}
-                                maxLength={USERNAME_MAX}
-                                placeholder="travel_photo"
-                                className={inputClass}
-                                autoCapitalize="none"
-                                autoCorrect="off"
-                                spellCheck={false}
-                                // **使える文字と長さは、この文にしか書いていない。**
-                                // 結ばないと読み上げに届かず、打っても入らない理由が分からない
-                                aria-describedby="profile-username-rule"
-                            />
-                        </div>
-                        <p id="profile-username-rule" className="text-[12px] text-white/50 mt-1">
-                            {locale === "en"
-                                ? "Lowercase letters, numbers and _ (3-20). Shown under your name."
-                                : "英小文字、数字、_ の3〜20文字。プロフィールの名前の下に表示されます。"}
-                        </p>
-                    </div>
-
-                    <div>
-                        <label className={labelClass} htmlFor="profile-bio">
-                            {locale === "en" ? "Bio" : "自己紹介"}
-                        </label>
-                        <textarea
-                            id="profile-bio"
-                            value={bio}
-                            onChange={e => setBio(e.target.value)}
-                            maxLength={300}
-                            rows={4}
-                            placeholder={locale === "en" ? "Tell us about yourself..." : "旅と写真が好きです…"}
-                            className={`${inputClass} resize-none`}
-                        />
-                        <div className="text-right text-xs text-white/50 mt-1">{bio.length}/300</div>
-                    </div>
-
-                    <SectionTitle id="profile-section-links" className="m-0 pt-2 -mb-3">{locale === "en" ? "Location and links" : "場所とリンク"}</SectionTitle>
-                    {/* 居住地（板 ProfileEdit・名前の下の「@名 · 居住地」に出る） */}
-                    <div>
-                        <label className={labelClass} htmlFor="profile-home-location">
-                            {locale === "en" ? "Where you're based" : "居住地"}
-                        </label>
-                        <input
-                            id="profile-home-location"
-                            type="text"
-                            value={homeLocation}
-                            onChange={e => setHomeLocation(e.target.value)}
-                            maxLength={HOME_LOCATION_MAX}
-                            placeholder={locale === "en" ? "e.g. Tokyo" : "例: 東京"}
-                            className={inputClass}
-                            autoComplete="address-level2"
-                        />
-                    </div>
-
-                    <div>
-                        <label className={labelClass} htmlFor="profile-instagram">Instagram</label>
-                        <div className="flex items-center">
-                            <span className="text-white/50 text-sm px-3 py-3 bg-surface-2 border border-r-0 border-line-strong rounded-l-field">@</span>
-                            <input
-                                id="profile-instagram"
-                                type="text"
-                                value={instagram}
-                                // 全角の「＠」（日本語キーボード）も落とす
-                                onChange={e => setInstagram(e.target.value.replace(/^[@＠]/, ""))}
-                                // iPhone は先頭を大文字にし、自動修正で英単語に置き換える。
-                                // 黙って別人のアカウントへのリンクが保存されるので切る
-                                autoCapitalize="none"
-                                autoCorrect="off"
-                                spellCheck={false}
-                                maxLength={100}
-                                placeholder="username"
-                                className={`${inputClass} rounded-l-none`}
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className={labelClass} htmlFor="profile-website">
-                            {locale === "en" ? "Website" : "ウェブサイト"}
-                        </label>
-                        <input
-                            id="profile-website"
-                            type="url"
-                            value={website}
-                            onChange={e => setWebsite(e.target.value)}
-                            maxLength={200}
-                            placeholder="https://example.com"
-                            className={inputClass}
-                        />
-                    </div>
-
-                    <div>
-                        {/* **ここは `<label>` にしない。** 中身は虹の丸（パレット）と「なし」の集まりで、
-                            `<label>` は単一の部品にしか結べない。見出しとして結ぶ */}
-                        <p className={labelClass} id="profile-theme-color">
-                            {locale === "en" ? "Profile color" : "プロフィールの色"}
-                        </p>
-                        <div role="group" aria-labelledby="profile-theme-color" className="flex flex-wrap items-center gap-2.5">
-                            {/* 虹の丸。押すとパレットが開き、好きな色を選べる（iOS は端末の色選び）。
-                                丸は 36、押せる枠は 44（iOS の `ThemeColorLayout` と同じ）。選んだ印は真鍮の輪
-                                （iOS と同じ・2026-11-29 判断。前は白の輪で、アプリと選択の色が割れていた） */}
-                            <label
-                                className="relative w-11 h-11 -m-1 flex items-center justify-center cursor-pointer group rounded-full has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
-                                title={locale === "en" ? "Choose profile color" : "プロフィールの色を選ぶ"}
-                            >
-                                <span
-                                    data-testid="profile-theme-color-swatch"
-                                    aria-hidden="true"
-                                    className={`w-9 h-9 rounded-full ring-2 ring-offset-2 ring-offset-bg group-active:scale-90 transition ${hasThemeColor ? "ring-accent" : "ring-white/30"}`}
-                                    style={{
-                                        background: hasThemeColor
-                                            ? themeColor
-                                            : "conic-gradient(#f87171, #fbbf24, #34d399, #38bdf8, #a78bfa, #f472b6, #f87171)",
-                                    }}
-                                />
-                                <input
-                                    type="color"
-                                    value={hasThemeColor ? themeColor : THEME_PICKER_START}
-                                    onChange={(e) => setThemeColor(e.target.value.toLowerCase())}
-                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                    aria-label={locale === "en" ? "Choose profile color" : "プロフィールの色を選ぶ"}
-                                />
-                            </label>
-
-                            {/* 色を付けない。選んでいる間は真鍮の塗りに墨の字（iOS の「なし」と同じ）。
-                                札は小さいまま、押せる高さは 44 */}
-                            <button
-                                type="button"
-                                onClick={() => setThemeColor("")}
-                                aria-pressed={!hasThemeColor}
-                                className="min-h-11 flex items-center group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                            >
-                                <span
-                                    className={`px-3 py-1.5 rounded-full text-xs group-active:scale-95 transition ${hasThemeColor ? "text-white/60 group-hover:text-white bg-surface ring-1 ring-line" : "bg-accent-fill text-ink"}`}
-                                >
-                                    {locale === "en" ? "None" : "なし"}
-                                </span>
-                            </button>
-                        </div>
-                        {/* 顔の周りの輪に出ない色（暗い色と真鍮に近い色・`isHiddenFromRing`）は、選べるまま一言だけ添える
-                            （iOS の `ThemeColorField` と同じ文・2026-11-29） */}
-                        {isHiddenFromRing(themeColor) && (
-                            <p data-testid="profile-theme-color-ring-hidden" role="status" className="text-xs text-white/70 mt-1.5">
-                                {locale === "en" ? RING_HIDDEN_NOTICE.en : RING_HIDDEN_NOTICE.ja}
-                            </p>
                         )}
-                        <p className="text-xs text-white/50 mt-1.5">
-                            {locale === "en"
-                                ? "Tap the rainbow circle to choose any color. It colors the ring around your photo on your profile and in user search."
-                                : "虹の丸を押すと、好きな色を選べます。プロフィールとユーザー検索で、顔の周りの輪がこの色になります。"}
-                        </p>
-                    </div>
+                    </section>
 
-                    {/* テーマソング */}
-                    <div className="rounded-2xl bg-surface ring-1 ring-line p-4 space-y-3">
-                        <div className="flex items-center gap-1.5">
-                            <MusicalNoteIcon className="w-4 h-4 text-accent" />
-                            <span className="text-sm font-semibold">{locale === "en" ? "My BGM" : "マイBGM"}</span>
-                        </div>
+                    {/* 欄の順は iOS の `ProfileEditView` と同じ（表示名 → ユーザー名 → 自己紹介 ／ 居住地 → Instagram → ウェブサイト → 色 → 曲） */}
+                    <div className="flex min-w-0 flex-col gap-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-16">
+                        <section aria-labelledby="profile-section-about">
+                            <SectionHead id="profile-section-about" eyebrow={en ? "About you" : "基本情報"} title={en ? "Name and bio" : "名前と自己紹介"} className="mb-4" />
+                            <div className={FIELDS}>
+                                <div>
+                                    <label className={LABEL} htmlFor="profile-display-name">{en ? "Display name" : "表示名"}</label>
+                                    <input
+                                        id="profile-display-name"
+                                        type="text"
+                                        value={displayName}
+                                        onChange={e => setDisplayName(e.target.value)}
+                                        maxLength={100}
+                                        placeholder={en ? "Your name" : "名前"}
+                                        className={FIELD}
+                                    />
+                                </div>
 
-                        {/* 選択済みプレイリスト（並べ替え・削除つき） */}
-                        {selectedSongs.length > 0 && (
-                            <ul className="space-y-1.5">
-                                {selectedSongs.map((song, idx) => (
-                                    <li key={song.previewUrl} className="rounded-xl bg-surface ring-1 ring-line p-2 space-y-1">
-                                        <div className="flex items-center gap-2">
-                                        <span className="w-4 text-center text-xs text-white/50 tabular-nums flex-shrink-0">{idx + 1}</span>
-                                        {/* **保存された値をそのまま読み込まない。** ここは
-                                            `GET /user/profile` が返した行そのもので、許可リスト
-                                            以前の曲は任意のホストのまま残りうる（`SongArtwork`） */}
-                                        <SongArtwork src={song.artwork} className="w-9 h-9 rounded-md object-cover bg-white/10 flex-shrink-0" />
-                                        <div className="min-w-0 flex-1">
-                                            <p className="text-xs text-white truncate">{song.title}</p>
-                                            <p className="text-[12px] text-white/50 truncate">{song.artist}</p>
-                                        </div>
-                                        <button type="button" onClick={() => moveSong(idx, -1)} disabled={idx === 0}
-                                            aria-label={locale === "en" ? "Move up" : "上へ"}
-                                            className="px-1.5 py-1 text-white/50 hover:text-white disabled:opacity-25 active:scale-90 transition text-sm">↑</button>
-                                        <button type="button" onClick={() => moveSong(idx, 1)} disabled={idx === selectedSongs.length - 1}
-                                            aria-label={locale === "en" ? "Move down" : "下へ"}
-                                            className="px-1.5 py-1 text-white/50 hover:text-white disabled:opacity-25 active:scale-90 transition text-sm">↓</button>
-                                        <button type="button" onClick={() => removeSong(song.previewUrl)}
-                                            aria-label={locale === "en" ? "Remove" : "削除"}
-                                            className="px-1.5 py-1 text-white/40 hover:text-danger active:scale-90 transition">
-                                            <XMarkIcon className="w-4 h-4" />
-                                        </button>
-                                        </div>
-                                        <div className="pl-6">
-                                            <SongFullLengthField
-                                                title={song.title}
-                                                artist={song.artist}
-                                                youtubeId={song.youtubeId}
-                                                youtubeStart={song.youtubeStart}
-                                                locale={locale}
-                                                onChange={(id, start) => setSongFullLength(song.previewUrl, id, start)}
-                                            />
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-
-                        {selectedSongs.length < 5 && (
-                            <>
-                                <p className="text-xs text-white/50 -mt-1">
-                                    {locale === "en"
-                                        ? `Search songs — up to 5 play in order on your profile (${selectedSongs.length}/5).`
-                                        : `曲名で検索して追加。プロフィールで順に再生されます（${selectedSongs.length}/5曲）。`}
-                                </p>
-                                <div className="flex gap-2">
-                                    <div className="relative flex-1">
-                                        <MagnifyingGlassIcon className="w-4 h-4 text-white/30 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <div>
+                                    <label className={LABEL} htmlFor="profile-username">{en ? "Username" : "ユーザー名"}</label>
+                                    <div className={FIELD_BOX}>
+                                        <span aria-hidden="true" className="text-text-3">@</span>
                                         <input
+                                            id="profile-username"
                                             type="text"
-                                            value={songQuery}
-                                            onChange={e => setSongQuery(e.target.value)}
-                                            onKeyDown={e => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { e.preventDefault(); void handleSongSearch(); } }}
-                                            placeholder={locale === "en" ? "Song or artist" : "曲名、アーティスト名"}
-                                            className={`${inputClass} pl-9`}
+                                            value={username}
+                                            // **変換中は書き換えない。** 毎打鍵で値を作り直すと
+                                            // IME の変換が壊れ、かな入力のままだと**打っても
+                                            // 画面に何も出ない**（実ブラウザで `compositionstart`
+                                            // が1回であるべきところ4回になることを確認）。
+                                            // 利用者からは「入力できない欄」に見える。
+                                            // 変換中はそのまま見せ、確定した時点でふるいに掛ける
+                                            // （使える文字は下の説明に書いてある）。
+                                            onCompositionStart={() => { usernameComposing.current = true; }}
+                                            onCompositionEnd={e => {
+                                                usernameComposing.current = false;
+                                                setUsername(cleanUsername(e.currentTarget.value));
+                                            }}
+                                            onChange={e => setUsername(
+                                                usernameComposing.current ? e.target.value : cleanUsername(e.target.value))}
+                                            maxLength={USERNAME_MAX}
+                                            placeholder="travel_photo"
+                                            className={FIELD_BARE}
+                                            autoCapitalize="none"
+                                            autoCorrect="off"
+                                            spellCheck={false}
+                                            // **使える文字と長さは、この文にしか書いていない。**
+                                            // 結ばないと読み上げに届かず、打っても入らない理由が分からない
+                                            aria-describedby="profile-username-rule"
                                         />
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => void handleSongSearch()}
-                                        disabled={searching || !songQuery.trim()}
-                                        className="px-4 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 transition text-sm disabled:opacity-40 flex items-center justify-center min-w-[64px]"
-                                    >
-                                        {searching
-                                            ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                            : (locale === "en" ? "Search" : "検索")}
-                                    </button>
+                                    <p id="profile-username-rule" className={HELP}>
+                                        {locale === "en"
+                                            ? "Lowercase letters, numbers and _ (3-20). Shown under your name."
+                                            : "英小文字、数字、_ の3〜20文字。プロフィールの名前の下に表示されます。"}
+                                    </p>
                                 </div>
 
-                                {searchError && (
-                                    <SongSearchError />
-                                )}
+                                <div className="lg:col-span-2">
+                                    <label className={LABEL} htmlFor="profile-bio">{en ? "Bio" : "自己紹介"}</label>
+                                    <textarea
+                                        id="profile-bio"
+                                        value={bio}
+                                        onChange={e => setBio(e.target.value)}
+                                        maxLength={300}
+                                        rows={4}
+                                        placeholder={en ? "Tell us about yourself..." : "旅と写真が好きです…"}
+                                        className={`${FIELD} block resize-none py-3 leading-[22px]`}
+                                    />
+                                    <p className={`${HELP} text-right tabular-nums`}>{bio.length}/300</p>
+                                </div>
+                            </div>
+                        </section>
 
-                                {songResults.length > 0 && (
-                                    <ul className="rounded-xl ring-1 ring-line divide-y divide-white/5 overflow-hidden max-h-72 overflow-y-auto no-scrollbar">
-                                        {songResults.map(song => {
-                                            const isPreviewing = previewId === song.id;
-                                            return (
-                                            <li key={song.id} className="flex items-center gap-1 pr-2 hover:bg-white/5 transition">
-                                                {/* 試聴（選択とは別。同時に1曲だけ再生） */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => togglePreview(song)}
-                                                    aria-label={isPreviewing ? `${song.title}を停止` : `${song.title}を試聴`}
-                                                    className="relative w-10 h-10 ml-2 my-2 rounded-md overflow-hidden bg-white/10 flex-shrink-0 group"
-                                                >
-                                                    <SongArtwork src={song.artwork} className="absolute inset-0 w-full h-full object-cover" />
-                                                    {/* タッチ端末（hover が無い）では ▶ の印を常に出す。出さないと、ジャケットを
-                                                        押すと試聴できることが分からなかった（#54） */}
-                                                    <span className={`absolute inset-0 flex items-center justify-center bg-black/45 ${isPreviewing ? "" : "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100"} transition-opacity`}>
-                                                        {isPreviewing ? <PauseIcon className="w-4 h-4 text-white" /> : <PlayIcon className="w-4 h-4 text-white ml-0.5" />}
-                                                    </span>
-                                                </button>
-                                                {/* 選択 */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => { stopPreview(); addSong(song); }}
-                                                    className="min-w-0 flex-1 flex items-center py-2.5 text-left active:opacity-70 transition"
-                                                >
+                        <section aria-labelledby="profile-section-links">
+                            <SectionHead id="profile-section-links" eyebrow={en ? "Location and links" : "場所とリンク"} title={en ? "Home and links" : "居住地とリンク"} className="mb-4" />
+                            <div className={FIELDS}>
+                                {/* 居住地（名前の下の「@名 居住地」に出る） */}
+                                <div>
+                                    <label className={LABEL} htmlFor="profile-home-location">{en ? "Where you're based" : "居住地"}</label>
+                                    <input
+                                        id="profile-home-location"
+                                        type="text"
+                                        value={homeLocation}
+                                        onChange={e => setHomeLocation(e.target.value)}
+                                        maxLength={HOME_LOCATION_MAX}
+                                        placeholder={en ? "e.g. Tokyo" : "例: 東京"}
+                                        className={FIELD}
+                                        autoComplete="address-level2"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className={LABEL} htmlFor="profile-instagram">Instagram</label>
+                                    <div className={FIELD_BOX}>
+                                        <span aria-hidden="true" className="text-text-3">@</span>
+                                        <input
+                                            id="profile-instagram"
+                                            type="text"
+                                            value={instagram}
+                                            // 全角の「＠」（日本語キーボード）も落とす
+                                            onChange={e => setInstagram(e.target.value.replace(/^[@＠]/, ""))}
+                                            // iPhone は先頭を大文字にし、自動修正で英単語に置き換える。
+                                            // 黙って別人のアカウントへのリンクが保存されるので切る
+                                            autoCapitalize="none"
+                                            autoCorrect="off"
+                                            spellCheck={false}
+                                            maxLength={100}
+                                            placeholder="username"
+                                            className={FIELD_BARE}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className={LABEL} htmlFor="profile-website">{en ? "Website" : "ウェブサイト"}</label>
+                                    <input
+                                        id="profile-website"
+                                        type="url"
+                                        value={website}
+                                        onChange={e => setWebsite(e.target.value)}
+                                        maxLength={200}
+                                        placeholder="https://example.com"
+                                        className={FIELD}
+                                    />
+                                </div>
+
+                                <div>
+                                    {/* **ここは `<label>` にしない。** 中身は虹の丸（パレット）と「なし」の集まりで、
+                                        `<label>` は単一の部品にしか結べない。見出しとして結ぶ */}
+                                    <p className={LABEL} id="profile-theme-color">{en ? "Profile color" : "プロフィールの色"}</p>
+                                    <div role="group" aria-labelledby="profile-theme-color" className="flex flex-wrap items-center gap-3">
+                                        {/* 虹の丸。押すとパレットが開き、好きな色を選べる（iOS は端末の色選び）。
+                                            丸は 36、押せる枠は 44（iOS の `ThemeColorLayout` と同じ）。選んだ印は真鍮の輪
+                                            （iOS と同じ・2026-11-29 判断。前は白の輪で、アプリと選択の色が割れていた） */}
+                                        <label
+                                            className="relative w-11 h-11 flex items-center justify-center cursor-pointer group rounded-full has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+                                            title={en ? "Choose profile color" : "プロフィールの色を選ぶ"}
+                                        >
+                                            <span
+                                                data-testid="profile-theme-color-swatch"
+                                                aria-hidden="true"
+                                                className={`w-9 h-9 rounded-full ring-2 ring-offset-2 ring-offset-bg group-active:scale-90 transition ${hasThemeColor ? "ring-accent" : "ring-white/30"}`}
+                                                style={{
+                                                    background: hasThemeColor
+                                                        ? themeColor
+                                                        : "conic-gradient(#f87171, #fbbf24, #34d399, #38bdf8, #a78bfa, #f472b6, #f87171)",
+                                                }}
+                                            />
+                                            <input
+                                                type="color"
+                                                value={hasThemeColor ? themeColor : THEME_PICKER_START}
+                                                onChange={(e) => setThemeColor(e.target.value.toLowerCase())}
+                                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                                aria-label={en ? "Choose profile color" : "プロフィールの色を選ぶ"}
+                                            />
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={() => setThemeColor("")}
+                                            aria-pressed={!hasThemeColor}
+                                            className={`inline-flex items-center justify-center rounded-full ${CHIP_HIT} ${hasThemeColor ? CHIP_OFF : CHIP_ON}`}
+                                            style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
+                                        >
+                                            {en ? "None" : "なし"}
+                                        </button>
+                                    </div>
+                                    {/* 顔の周りの輪に出ない色（暗い色と真鍮に近い色・`isHiddenFromRing`）は、選べるまま一言だけ添える
+                                        （iOS の `ThemeColorField` と同じ文・2026-11-29） */}
+                                    {isHiddenFromRing(themeColor) && (
+                                        <p data-testid="profile-theme-color-ring-hidden" role="status" className="m-0 mt-1.5 text-xs text-text-2">
+                                            {en ? RING_HIDDEN_NOTICE.en : RING_HIDDEN_NOTICE.ja}
+                                        </p>
+                                    )}
+                                    <p className={HELP}>
+                                        {en
+                                            ? "Tap the circle to choose any color. It colors the ring around your photo on your profile and in user search."
+                                            : "丸を押すと、好きな色を選べます。プロフィールとユーザー検索で、顔の周りの輪がこの色になります。"}
+                                    </p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <section aria-labelledby="profile-section-bgm" className="min-w-0 lg:col-span-2 lg:row-start-3 lg:mt-6">
+                        <SectionHead id="profile-section-bgm" eyebrow={en ? "My BGM" : "マイBGM"} title={en ? "Songs on your profile" : "プロフィールで流す曲"} className="mb-4" />
+                        <div className="rounded-2xl bg-surface p-4 ring-1 ring-inset ring-line lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-6 lg:py-5">
+                            <div className="min-w-0">
+                                <p className="m-0 text-sm text-text-2">
+                                    {en ? "Search for a song to add it. They play in order on your profile. " : "曲名で検索して足します。プロフィールで順に再生されます。"}
+                                    <span className="whitespace-nowrap tabular-nums">{en ? `${selectedSongs.length}/5 songs.` : `${selectedSongs.length}/5曲。`}</span>
+                                </p>
+                                {selectedSongs.length > 0 && (
+                                    <ul className="m-0 mt-2 list-none divide-y divide-line p-0">
+                                        {selectedSongs.map((song, idx) => (
+                                            <li key={song.previewUrl}>
+                                                <div className="flex min-h-[56px] items-center gap-2">
+                                                    <span className="w-3 flex-shrink-0 text-sm text-text-3 tabular-nums">{idx + 1}</span>
+                                                    {/* **保存された値をそのまま読み込まない。** ここは
+                                                        `GET /user/profile` が返した行そのもので、許可リスト
+                                                        以前の曲は任意のホストのまま残りうる（`SongArtwork`） */}
+                                                    <Artwork src={song.artwork} />
                                                     <div className="min-w-0 flex-1">
-                                                        <p className={`text-sm truncate ${isPreviewing ? "text-accent" : "text-white"}`}>{song.title}</p>
-                                                        <p className="text-xs text-white/50 truncate">{song.artist}</p>
+                                                        <p className="m-0 truncate text-base font-semibold">{song.title}</p>
+                                                        <p className="m-0 truncate text-xs text-text-3">{song.artist}</p>
                                                     </div>
-                                                    <span className="text-[12px] text-white/50 flex-shrink-0 pl-2">{locale === "en" ? "Add" : "追加"}</span>
-                                                </button>
+                                                    <span className="-mr-2 flex flex-shrink-0">
+                                                        <button type="button" onClick={() => moveSong(idx, -1)} aria-disabled={idx === 0 || undefined}
+                                                                aria-label={en ? `Move “${song.title}” up` : `「${song.title}」を上へ`} className={ICON_BTN}>
+                                                            <ChevronUpIcon aria-hidden="true" className="h-5 w-5" />
+                                                        </button>
+                                                        <button type="button" onClick={() => moveSong(idx, 1)} aria-disabled={idx === selectedSongs.length - 1 || undefined}
+                                                                aria-label={en ? `Move “${song.title}” down` : `「${song.title}」を下へ`} className={ICON_BTN}>
+                                                            <ChevronDownIcon aria-hidden="true" className="h-5 w-5" />
+                                                        </button>
+                                                        <button type="button" onClick={() => removeSong(song.previewUrl)}
+                                                                aria-label={en ? `Remove “${song.title}”` : `「${song.title}」を外す`} className={ICON_BTN}>
+                                                            <XMarkIcon aria-hidden="true" className="h-5 w-5" />
+                                                        </button>
+                                                    </span>
+                                                </div>
+                                                <SongFullLengthField
+                                                    title={song.title}
+                                                    artist={song.artist}
+                                                    youtubeId={song.youtubeId}
+                                                    youtubeStart={song.youtubeStart}
+                                                    locale={locale}
+                                                    onChange={(id, start) => setSongFullLength(song.previewUrl, id, start)}
+                                                />
                                             </li>
-                                            );
-                                        })}
+                                        ))}
                                     </ul>
                                 )}
+                            </div>
 
-                            </>
-                        )}
-
-                        {/* リンク: 検索の曲とは独立して保存。曲があれば曲を優先し、曲を消すとこのリンクが使われる */}
-                        <div className="pt-1 border-t border-white/5">
-                            <button
-                                type="button"
-                                onClick={() => setShowUrlMethod(v => !v)}
-                                className="w-full flex items-center justify-between text-xs text-white/50 hover:text-white/70 transition pt-2"
-                            >
-                                <span>{locale === "en" ? "Or paste a link (full song / pick a section)" : "またはリンクを貼る（全部か、区間を指定）"}</span>
-                                <ChevronDownIcon className={`w-4 h-4 transition-transform ${showUrlMethod ? "rotate-180" : ""}`} />
-                            </button>
-
-                            {selectedSongs.length > 0 && (songUrl.trim() || showUrlMethod) && (
-                                <p className="text-[12px] text-white/50 pt-2">
-                                    {locale === "en"
-                                        ? "A picked song plays first — this link is kept and used when no song is set."
-                                        : "曲を選ぶとそちらが優先。リンクは保存され、曲を消すと使われます。"}
-                                </p>
-                            )}
-
-                            {showUrlMethod && (
-                                        <div className="space-y-3 pt-3">
-                                            <div>
+                            <div className={`min-w-0 ${selectedSongs.length > 0 ? "border-t border-line lg:border-t-0" : ""}`}>
+                                {selectedSongs.length < 5 && (
+                                    <div className="pt-4 pb-1 lg:pt-0">
+                                        <label className={LABEL} htmlFor="profile-song-search">{en ? "Find a song" : "曲を探す"}</label>
+                                        {searchError && <div className="mb-2"><SongSearchError mark /></div>}
+                                        <div className="flex gap-2">
+                                            <div className={`${FIELD_BOX} min-w-0 flex-1`}>
+                                                <MagnifyingGlassIcon aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-text-3" />
                                                 <input
-                                                    type="url"
-                                                    value={songUrl}
-                                                    onChange={e => setSongUrl(e.target.value)}
-                                                    maxLength={500}
-                                                    placeholder="https://youtu.be/..."
-                                                    className={inputClass}
+                                                    id="profile-song-search"
+                                                    type="text"
+                                                    value={songQuery}
+                                                    onChange={e => setSongQuery(e.target.value)}
+                                                    onKeyDown={e => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { e.preventDefault(); void handleSongSearch(); } }}
+                                                    placeholder={en ? "Song or artist" : "曲名、アーティスト名"}
+                                                    className={FIELD_BARE}
                                                 />
-                                                {songInvalid && (
-                                                    <p className="text-xs text-danger mt-1.5">
-                                                        {locale === "en"
-                                                            ? "Unsupported link. Use Spotify, YouTube, or Apple Music."
-                                                            : "未対応のリンクです。Spotify / YouTube / Apple Music を使ってください。"}
-                                                    </p>
-                                                )}
                                             </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => { if (!searching) void handleSongSearch(); }}
+                                                disabled={!songQuery.trim()}
+                                                aria-disabled={searching || undefined}
+                                                className={`${BTN_LINE} inline-flex min-h-[48px] flex-shrink-0 items-center justify-center gap-2 hover:bg-white/10 transition disabled:opacity-40 aria-disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
+                                                style={{ touchAction: "manipulation" }}
+                                            >
+                                                {searching && spinner}
+                                                {en ? "Search" : "検索する"}
+                                            </button>
+                                        </div>
+
+                                        {songResults.length > 0 && (
+                                            <ul className="m-0 mt-1 max-h-[360px] list-none divide-y divide-line overflow-y-auto p-0 no-scrollbar" aria-label={en ? "Songs found" : "見つかった曲"}>
+                                                {songResults.map(song => {
+                                                    const isPreviewing = previewId === song.id;
+                                                    return (
+                                                        <li key={song.id} className="flex min-h-[56px] items-center gap-2 py-2">
+                                                            <Artwork src={song.artwork} />
+                                                            <div className="min-w-0 flex-1">
+                                                                <p className={`m-0 truncate text-base font-semibold ${isPreviewing ? "text-accent" : "text-white"}`}>{song.title}</p>
+                                                                <p className="m-0 truncate text-xs text-text-3">{song.artist}</p>
+                                                            </div>
+                                                            {/* 試聴（足すのとは別。同時に1曲だけ） */}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => togglePreview(song)}
+                                                                aria-label={en
+                                                                    ? (isPreviewing ? `Stop “${song.title}”` : `Preview “${song.title}”`)
+                                                                    : (isPreviewing ? `「${song.title}」の試聴を止める` : `「${song.title}」を試聴する`)}
+                                                                className={`${ICON_BTN} ring-1 ring-inset ring-line-strong`}
+                                                            >
+                                                                {isPreviewing
+                                                                    ? <PauseIcon aria-hidden="true" className="h-4 w-4" />
+                                                                    : <PlayIcon aria-hidden="true" className="ml-0.5 h-4 w-4" />}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => { stopPreview(); addSong(song); }}
+                                                                aria-label={en ? `Add “${song.title}”` : `「${song.title}」を追加する`}
+                                                                className={`${INLINE_BTN} ${INLINE_LINE} flex-shrink-0`}
+                                                                style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}
+                                                            >
+                                                                {en ? "Add" : "追加する"}
+                                                            </button>
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ul>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* リンク: 検索の曲とは独立して保存。曲があれば曲を優先し、曲を消すとこのリンクが使われる */}
+                                <div className={selectedSongs.length < 5 ? "mt-2 border-t border-line" : ""}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowUrlMethod(v => !v)}
+                                        aria-expanded={showUrlMethod}
+                                        className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-sm text-left text-sm text-text-2 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${showUrlMethod ? "" : "-mb-3"}`}
+                                        style={{ touchAction: "manipulation" }}
+                                    >
+                                        {en ? "Or paste a song link" : "または、曲のリンクを貼る"}
+                                        <ChevronDownIcon aria-hidden="true" className={`h-4 w-4 flex-shrink-0 transition-transform ${showUrlMethod ? "rotate-180" : ""}`} />
+                                    </button>
+
+                                    {showUrlMethod && (
+                                        <div>
+                                            <p className="m-0 text-xs text-text-3">
+                                                {en
+                                                    ? "Picked songs play first. The link is kept and used when no song is set. Spotify, YouTube and Apple Music links work."
+                                                    : "曲を選ぶとそちらが優先されます。リンクは保存され、曲を外すと使われます。Spotify、YouTube、Apple Music のリンクに対応しています。"}
+                                            </p>
+                                            <input
+                                                type="url"
+                                                value={songUrl}
+                                                onChange={e => setSongUrl(e.target.value)}
+                                                maxLength={500}
+                                                placeholder="https://"
+                                                aria-label={en ? "Song link" : "曲のリンク"}
+                                                aria-invalid={songInvalid || undefined}
+                                                className={`${FIELD} mt-3`}
+                                            />
+                                            {songInvalid && (
+                                                <p className="m-0 mt-1.5 text-xs text-danger">
+                                                    {en
+                                                        ? "Unsupported link. Use Spotify, YouTube, or Apple Music."
+                                                        : "このリンクには対応していません。Spotify、YouTube、Apple Music のリンクを貼ってください。"}
+                                                </p>
+                                            )}
+                                            <div className="mt-3 grid grid-cols-2 gap-3">
+                                                <div>
+                                                    <label className={LABEL} htmlFor="profile-song-start">{en ? "Start (m:ss)" : "開始（分:秒）"}</label>
+                                                    <input
+                                                        id="profile-song-start"
+                                                        type="text"
+                                                        value={songStartText}
+                                                        onChange={e => setSongStartText(e.target.value)}
+                                                        disabled={!isYouTubePreview}
+                                                        placeholder="0:30"
+                                                        className={`${FIELD} tabular-nums disabled:opacity-50`}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className={LABEL} htmlFor="profile-song-end">{en ? "End (m:ss)" : "終了（分:秒）"}</label>
+                                                    <input
+                                                        id="profile-song-end"
+                                                        type="text"
+                                                        value={songEndText}
+                                                        onChange={e => setSongEndText(e.target.value)}
+                                                        disabled={!isYouTubePreview}
+                                                        placeholder="1:45"
+                                                        className={`${FIELD} tabular-nums disabled:opacity-50`}
+                                                    />
+                                                </div>
+                                            </div>
+                                            <p className={HELP}>
+                                                {en
+                                                    ? "Set a start and end to play your favorite part. This works with YouTube only."
+                                                    : "開始と終了を入れると、好きな部分だけ再生できます。区間を選べるのは YouTube だけです。"}
+                                                {songPreview && !isYouTubePreview && (en
+                                                    ? ` ${musicServiceLabel(songPreview.service)} plays from the start.`
+                                                    : `${musicServiceLabel(songPreview.service)} は頭から再生します。`)}
+                                            </p>
 
                                             {songPreview && (
-                                                <>
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="flex-1">
-                                                            <label className="block text-[12px] text-white/50 mb-1" htmlFor="profile-song-start">{locale === "en" ? "Start (m:ss)" : "開始 (m:ss)"}</label>
-                                                            <input
-                                                                id="profile-song-start"
-                                                                type="text"
-                                                                value={songStartText}
-                                                                onChange={e => setSongStartText(e.target.value)}
-                                                                disabled={!isYouTubePreview}
-                                                                placeholder="1:12"
-                                                                className={`${inputClass} py-2 disabled:opacity-40`}
-                                                            />
-                                                        </div>
-                                                        <div className="flex-1">
-                                                            <label className="block text-[12px] text-white/50 mb-1" htmlFor="profile-song-end">{locale === "en" ? "End (m:ss)" : "終了 (m:ss)"}</label>
-                                                            <input
-                                                                id="profile-song-end"
-                                                                type="text"
-                                                                value={songEndText}
-                                                                onChange={e => setSongEndText(e.target.value)}
-                                                                disabled={!isYouTubePreview}
-                                                                placeholder="1:35"
-                                                                className={`${inputClass} py-2 disabled:opacity-40`}
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                    <p className="text-[12px] text-white/50">
-                                                        {isYouTubePreview
-                                                            ? (locale === "en" ? "Set a start/end to play your favorite part." : "開始と終了を指定すると、好きな部分だけ再生できます。")
-                                                            : (locale === "en" ? `Section trim works with YouTube only (${musicServiceLabel(songPreview.service)} plays from the start).` : `区間指定は YouTube のみ対応（${musicServiceLabel(songPreview.service)} は先頭から再生）。`)}
-                                                    </p>
-                                                    <div className="rounded-xl overflow-hidden ring-1 ring-line bg-black">
-                                                        {isYouTubePreview ? (
-                                                            <div className="relative w-full" style={{ aspectRatio: "16 / 9" }}>
-                                                                <iframe
-                                                                    key={songPreview.embedUrl}
-                                                                    src={songPreview.embedUrl}
-                                                                    title="テーマソングの試聴"
-                                                                    className="absolute inset-0 w-full h-full"
-                                                                    allow="encrypted-media; picture-in-picture; web-share"
-                                                                    referrerPolicy="strict-origin-when-cross-origin"
-                                                                    loading="lazy"
-                                                                />
-                                                            </div>
-                                                        ) : (
-                                                            <iframe
-                                                                key={songPreview.embedUrl}
-                                                                src={songPreview.embedUrl}
-                                                                title="テーマソングの試聴"
-                                                                className="w-full"
-                                                                style={{ height: songPreview.height ?? 152 }}
-                                                                allow="encrypted-media; autoplay; clipboard-write"
-                                                                loading="lazy"
-                                                            />
-                                                        )}
-                                                    </div>
-                                                </>
+                                                <div className="mt-3 overflow-hidden rounded-lg bg-black ring-1 ring-line-strong">
+                                                    <iframe
+                                                        key={songPreview.embedUrl}
+                                                        src={songPreview.embedUrl}
+                                                        title={en ? "Preview of the song link" : "貼った曲のリンクの下見"}
+                                                        className="block w-full"
+                                                        style={isYouTubePreview ? { aspectRatio: "16 / 9" } : { height: songPreview.height ?? 152 }}
+                                                        allow={isYouTubePreview ? "encrypted-media; picture-in-picture; web-share" : "encrypted-media; autoplay; clipboard-write"}
+                                                        referrerPolicy="strict-origin-when-cross-origin"
+                                                        loading="lazy"
+                                                    />
+                                                </div>
                                             )}
                                         </div>
                                     )}
                                 </div>
-                    </div>
+                            </div>
+                        </div>
+                    </section>
 
-                    <div className="pt-2">
-                        <button
-                            onClick={() => void handleSave()}
-                            disabled={saving || avatarUploading}
-                            className={`${BTN_FILL} w-full bg-accent-fill text-ink hover:brightness-110 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2`}
-                        >
-                            {saving && <div className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />}
-                            {saving
-                                ? (locale === "en" ? "Saving..." : "保存中...")
-                                : (locale === "en" ? "Save" : "保存する")}
-                        </button>
-                    </div>
-
-                    {/* 設定へ。
-                        **2026-09-21 に、ここに在った「アカウント」（メール
-                        アドレス・パスワード・全端末ログアウト）「危険な操作」
-                        （退会）「ブロックした人」を `/user/settings` へ移した。**
-                        この画面は「他人に見える自分」を作る場所で、それらは
-                        アカウントそのものの設定＝別の話（owner のモックも
-                        別の画面として描いている）。
-                        **導線は残す。** パスワードを変えたい人がまず来るのは
-                        ここなので、黙って消すと行き先を失う */}
-                    <div className="mt-10 pt-6 border-t border-line">
-                        <Link
-                            href={ROUTES.SETTINGS}
-                            onClick={guardLeave(ROUTES.SETTINGS)}
-                            className="flex items-center justify-between rounded-xl px-3 -mx-1 text-sm text-white/90 hover:bg-white/5 transition"
-                            style={{ minHeight: "44px", touchAction: "manipulation" }}
-                        >
-                            <span>
-                                {locale === "en"
-                                    ? "Settings (email, password, privacy)"
-                                    : "設定（メールアドレス、パスワード、プライバシー）"}
-                            </span>
-                            <span aria-hidden="true" className="text-white/50">›</span>
-                        </Link>
-                    </div>
-                </div>
-            </div>
+                    {/* 設定へ。メールアドレスやパスワードはアカウントの設定で、ここ（他人に見える自分）とは別の話。
+                        変えたい人がまず来るのはここなので、道は残す（2026-09-21） */}
+                    <Link
+                        href={ROUTES.SETTINGS}
+                        prefetch={false}
+                        onClick={guardLeave(ROUTES.SETTINGS)}
+                        className="flex min-h-[64px] items-center gap-3 self-start rounded-2xl bg-surface px-4 py-2 text-white no-underline ring-1 ring-inset ring-line transition hover:bg-surface-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent lg:col-start-1 lg:row-start-2"
+                        style={{ touchAction: "manipulation" }}
+                    >
+                        <Cog6ToothIcon aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-accent" />
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-base font-semibold">{en ? "Settings" : "設定"}</span>
+                            <span className="block text-xs text-text-3">{en ? "Email, password, privacy" : "メールアドレス、パスワード、プライバシー"}</span>
+                        </span>
+                        <ChevronRightIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-text-3" />
+                    </Link>
+                </div>,
+            )}
 
             <LeaveUnsavedSheet
                 open={leavingTo !== null}
-                locale={locale === "en" ? "en" : "ja"}
+                locale={lang}
                 kind={leavingTo === backHref ? "back" : "continue"}
                 onLeave={() => { if (leavingTo) { setLeavingTo(null); router.push(leavingTo); } }}
                 onStay={() => setLeavingTo(null)}
             />
-        </main>
+        </>
     );
 }

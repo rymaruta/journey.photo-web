@@ -19,11 +19,12 @@ import userEvent from "@testing-library/user-event";
  */
 const mockShowToast = vi.fn();
 const mockUserFetch = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
-vi.mock("../../../../lib/utils/api", () => ({
+vi.mock("../../../../lib/utils/api", async (orig) => ({
+    ...await orig<typeof import("../../../../lib/utils/api")>(),
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
     readApiError: async (_r: Response, f: string) => f,
 }));
@@ -55,8 +56,7 @@ describe("@名の長さは、送る前に断る", () => {
         fireEvent.change(input, { target: { value: "ab" } });
         await userEvent.click(screen.getByRole("button", { name: "保存する" }));
         expect(puts(), "サーバーへ送っている（必ず 400 で返ってくる往復）").toHaveLength(0);
-        expect(mockShowToast).toHaveBeenCalledWith(
-            expect.stringContaining("3〜20文字"), "error");
+        expect(screen.getByRole("alert").textContent).toContain("3〜20文字");
     });
 
     // **正常系**: 規則を満たす @名は今までどおり送る（断りすぎない）
