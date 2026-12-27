@@ -31,7 +31,6 @@ vi.mock("../../../../lib/utils/api", async (importOriginal) => ({
 // 写真ページの脇役は描かない（それぞれ自分のテストを持っている）
 vi.mock("../../../components/CommentSection", () => ({ default: () => null }));
 vi.mock("../../../components/RelatedPhotos", () => ({ default: () => null }));
-vi.mock("../../../components/ProfileLink", () => ({ default: () => null }));
 vi.mock("../../../components/MusicCard", () => ({ default: () => null }));
 // 保存（しおり）は境界としてモック。本物だとマウント時の `GET /user/saves/<id>` が
 // MV の PUT 用に `mockResolvedValueOnce` で用意した応答を先に食ってしまう

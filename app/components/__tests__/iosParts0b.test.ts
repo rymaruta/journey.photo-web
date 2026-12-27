@@ -231,7 +231,7 @@ describe("C16 印の線", () => {
         const m = needle.match(/strokeWidth=\{([\d.]+)\}/);
         if (m) expect(Number(m[1])).not.toBe(1.5);
     });
-    it.each(["app/components/GalleryModal/ModalControls.tsx", "app/components/Thumb.tsx"])("%s の手で書いた印は 1.6", (f) => {
+    it.each(["app/components/Thumb.tsx"])("%s の手で書いた印は 1.6", (f) => {
         expect(read(f)).not.toMatch(/strokeLinejoin="round" strokeWidth=\{2\} d=/);
     });
 });

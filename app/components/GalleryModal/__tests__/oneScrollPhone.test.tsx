@@ -1,8 +1,8 @@
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
-// スマホ（640px 未満）の拡大表示は、枠ごと1本でスクロールする（2026-11-15 owner「文章だけスクロールできて、
+// スマホ（1024px 未満）の拡大表示は、枠ごと1本でスクロールする（2026-11-15 owner「文章だけスクロールできて、
 // 写真だけ固定なので見づらい」）。写真は上へ流れ、文章は箱の中ではなく頁として流れる。
 // 実際の高さ・スクロールの量は Playwright で測った（PR 本文）。ここは、それを決めるクラスと分岐を縛る。
 
@@ -46,37 +46,37 @@ function swipeDownOnPhoto() {
 }
 
 describe("スマホの拡大表示は1本でスクロールする", () => {
-    it("枠がスマホでスクロールし、640px 以上は今までどおり切る", () => {
+    it("枠がスクロールし、文章の側は中でスクロールしない", () => {
         setup();
         const frame = screen.getByTestId("gallery-modal-frame");
-        expect(frame.className).toContain("max-sm:overflow-y-auto");
-        expect(frame.className).toContain("overflow-hidden");
+        expect(frame.className).toContain("max-lg:overflow-y-auto");
+        expect(frame.className).toContain("lg:overflow-hidden");
+        for (let el = screen.getByText("一段落目").parentElement; el && el !== frame; el = el.parentElement) {
+            expect(el.className).not.toContain("overflow-y-auto");
+        }
     });
 
-    it("文章の箱はスマホで高さを縛らず、中でスクロールしない（上限・下限は 640px 以上だけ）", () => {
-        setup();
-        const caption = screen.getByText("一段落目").closest("div.flex-shrink-0") as HTMLElement;
-        expect(caption.style.maxHeight).toBe("");
-        expect(caption.style.minHeight).toBe("");
-        expect(caption.className).not.toMatch(/(^|\s)overflow-y-auto/);
-        expect(caption.className).toContain("sm:overflow-y-auto");
-        expect(caption.className).toContain("sm:max-h-[var(--gm-cap-max)]");
-    });
-
-    it("写真の高さはスマホで縦横比から（640px 以上は 60dvh）", () => {
+    it("写真の高さは縦横比から", () => {
         setup();
         const area = screen.getByTestId("gallery-modal-image-area");
-        expect(area.style.height).toBe("");
         expect(area.style.getPropertyValue("--gm-img-h")).toBe("min(75vw, 80dvh)");
-        expect(area.className).toContain("sm:h-[60dvh]");
+        expect(area.className).toContain("h-[var(--gm-img-h)]");
     });
 
-    it("上の3つ（保存・いいね・閉じる）はスマホで画面に留まる", () => {
+    it("「閉じる」と枚数の帯は上に留まる", () => {
         setup();
-        for (const name of ["閉じる", "いいね", "保存"]) {
-            expect(screen.getByRole("button", { name }).className).toContain("max-sm:fixed");
+        const bar = screen.getByRole("button", { name: "閉じる" }).closest(".sticky");
+        expect(bar?.className).toContain("top-0");
+        expect(bar?.textContent).toContain("2枚中 1枚目");
+    });
+
+    // 2026-12-26（板 Home_modal）: 操作は写真の下の列に置く
+    it("写真の上に操作を重ねない", () => {
+        setup();
+        expect(within(screen.getByTestId("gallery-modal-image-area")).queryAllByRole("button")).toHaveLength(0);
+        for (const name of ["閉じる", "前の写真", "次の写真", "いいねする", "保存する", "共有する", "リンクをコピーする", "X で共有する", "LINE で共有する"]) {
+            expect(screen.getByRole("button", { name }), name).toBeTruthy();
         }
-        expect(screen.getByRole("button", { name: "前の写真" }).className).not.toContain("max-sm:fixed");
     });
 
     it("一番上で写真を下へ払うと閉じる", () => {
@@ -91,6 +91,25 @@ describe("スマホの拡大表示は1本でスクロールする", () => {
         frame.scrollTop = 240;
         swipeDownOnPhoto();
         expect(onClose).not.toHaveBeenCalled();
+    });
+});
+
+describe("PC の形", () => {
+    beforeEach(() => {
+        window.matchMedia = ((q: string) => ({ matches: q.includes("min-width"), media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as unknown as typeof window.matchMedia;
+    });
+    afterEach(() => { delete (window as { matchMedia?: unknown }).matchMedia; });
+
+    it("右の列の中だけを送り、撮った人と「閉じる」は送る箱の外に置く", () => {
+        setup(photo("p1", { userId: "u1", displayName: "みなと" }));
+        const box = screen.getByTestId("gallery-modal-scroll");
+        expect(box.className).toContain("overflow-y-auto");
+        expect(box.contains(screen.getByText("一段落目"))).toBe(true);
+        expect(box.contains(screen.getByRole("button", { name: "いいねする" }))).toBe(true);
+        for (const el of [screen.getByRole("button", { name: "閉じる" }), screen.getByRole("link", { name: /みなと/ }), screen.getByTestId("gallery-modal-image-area")]) {
+            expect(box.contains(el)).toBe(false);
+        }
+        expect(screen.getAllByRole("link", { name: /みなと/ })).toHaveLength(1);
     });
 });
 

@@ -19,14 +19,20 @@ import { log } from "../../../lib/utils/log";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/utils/scrollLock";
 import { hapticTap } from "../../../lib/utils/haptics";
 import { HeartIcon } from "@heroicons/react/24/solid";
+import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { useIsWide } from "../../../lib/hooks/useIsWide";
 import ModalImage from "./ModalImage";
 import { photoZoomTargetProps } from "@/lib/utils/photoZoom";
-import ModalControls from "./ModalControls";
-import ModalCaption from "./ModalCaption";
+import ModalActions from "./ModalActions";
+import ModalCaption, { ModalAuthor, ModalMoreLink, ModalSong } from "./ModalCaption";
 import ModalKeyboardHelp from "./ModalKeyboardHelp";
 import { useFocusTrap, isBehindPriorityOverlay } from "../../../lib/hooks/useFocusTrap";
 import { photoAltText } from "../../../lib/utils/photoAlt";
 import { NO_TAP, doubleTapAction, isDoubleTap, type TapMark } from "../../../lib/utils/doubleTap";
+
+const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+/** 字のボタン（15・白・当たり 44）。閉じると前後 */
+const TEXT_BTN = `inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md text-base text-white hover:text-white/80 transition-colors px-2 lg:-mx-2 ${FOCUS}`;
 
 type Props = {
     photos: Photo[];
@@ -64,7 +70,11 @@ export default function GalleryModal({
     useEffect(() => { helpOpenRef.current = helpOpen; }, [helpOpen]);
 
 
-    // **スマホ（640px 未満）では枠ごと1本でスクロールする**（2026-11-15 owner「文章だけスクロールできて、写真だけ固定なので見づらい」）。
+    // PC（1024px 以上）は写真と文章を左右に分ける。置く物の順番が変わるので、CSS の並べ替えではなく描き分ける
+    // （Tab と読み上げの順を、見える順にそろえる）
+    const wide = useIsWide();
+
+    // **PC より狭い画面では枠ごと1本でスクロールする**（2026-11-15 owner「文章だけスクロールできて、写真だけ固定なので見づらい」）。
     // 下へ払って閉じるのは、指を置いた時も離した時も枠が一番上にあるときだけ。読んでから上へ戻す指（下へ払う形）で
     // 閉じないように（iOS の写真詳細も、一番上で下へ引いたときだけ前の画面へ戻る・札 #592）
     const frameRef = useRef<HTMLDivElement | null>(null);
@@ -84,7 +94,7 @@ export default function GalleryModal({
     // 動かなかった（個別ページでは動く）。新着写真はモーダルでしか
     // 見られないので、その写真へのいいねは必ず失われていた。
     const { isAuthenticated, loading: authLoading } = useAuth();
-    const { liked, toggle: toggleLike } = usePhotoLikes(p?.id ?? "", p?.likes ?? 0, isAuthenticated, authLoading);
+    const { liked, count: likeCount, toggle: toggleLike } = usePhotoLikes(p?.id ?? "", p?.likes ?? 0, isAuthenticated, authLoading);
     // キーボードハンドラ用。toggle は liked が変わるたびに新しい関数になるので、
     // 直接 deps に入れるとキー購読を張り直し続けることになる（フォーカストラップも巻き添え）。
     const likedRef = useRef(liked);
@@ -267,9 +277,85 @@ export default function GalleryModal({
         }
     };
 
-    const handleOverlayClick = () => {
-        onClose();
-    };
+    const en = locale === "en";
+    const n = currentIndex + 1;
+
+    /** 写真の箱。`PC` は 4:3 の決まった大きさ（低い画面では高さだけ縮む）、スマホは写真の縦横比 */
+    const picture = (
+        <div
+            className={`relative w-full overflow-hidden bg-black ${wide
+                ? "min-h-0 flex-1 max-h-[510px] rounded-xl"
+                : "h-[var(--gm-img-h)] has-[[data-image-error]]:min-h-[260px]"}`}
+            style={{ ["--gm-img-h" as string]: phoneImageHeight(p.width, p.height) } as React.CSSProperties}
+            data-testid="gallery-modal-image-area"
+            // 格子の札から、ここへ広がって開く（閉じると札へ縮む・`runPhotoZoom`）
+            {...photoZoomTargetProps(p.id)}
+        >
+            <div className="relative w-full h-full" {...swipeHandlers} onClick={handleImageTap}>
+                <ModalImage key={p.id} src={p.src} srcAvif={p.srcAvif} alt={altText} focalPoint={p.focalPoint} locale={locale} />
+                {/* ダブルタップいいねのハート */}
+                {heartBurstKey > 0 && (
+                    <div
+                        key={heartBurstKey}
+                        className="absolute inset-0 flex items-center justify-center pointer-events-none z-30"
+                        aria-hidden="true"
+                    >
+                        <HeartIcon
+                            className="w-24 h-24 text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)] heart-burst"
+                            onAnimationEnd={() => setHeartBurstKey(0)}
+                        />
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+
+    const count = <span aria-hidden="true" className="text-xs text-text-3 tabular-nums">{en ? `${n} of ${photos.length}` : `${photos.length}枚中 ${n}枚目`}</span>;
+
+    /** 前後。写真の上に重ねず、写真のすぐ下の1行に置く */
+    const pager = (
+        <nav aria-label={en ? "Previous and next photos" : "前後の写真"} className="flex min-h-[48px] items-center justify-between gap-3 px-2 lg:mt-1.5 lg:min-h-[44px] lg:px-0">
+            <button ref={firstFocusableRef} type="button" onClick={onPrev} className={TEXT_BTN} style={{ touchAction: "manipulation" }}>
+                <ChevronLeftIcon aria-hidden="true" className="h-4 w-4" />
+                {en ? "Previous photo" : "前の写真"}
+            </button>
+            {wide && count}
+            <button type="button" onClick={onNext} className={TEXT_BTN} style={{ touchAction: "manipulation" }}>
+                {en ? "Next photo" : "次の写真"}
+                <ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
+            </button>
+        </nav>
+    );
+
+    const caption = (
+        <ModalCaption
+            photo={p}
+            locale={locale}
+            titleText={titleText}
+            paragraphs={paragraphs}
+            locationText={locationText}
+            mapHref={mapHref}
+            mapProvider={preferred?.provider}
+            mapText={mapText}
+            categoryDisplayMap={categoryDisplayMap}
+            wide={wide}
+            actions={
+                <ModalActions
+                    locale={locale}
+                    liked={liked}
+                    likeCount={likeCount}
+                    onToggleLike={() => { hapticTap(); void toggleLike().then(notifyIfLikeFailed); }}
+                    saved={saved}
+                    savePending={savePending}
+                    onToggleSave={handleToggleSave}
+                    onShare={handleShare}
+                    onCopyLink={handleCopyLink}
+                    currentUrl={currentUrl}
+                    shareText={shareText}
+                />
+            }
+        />
+    );
 
     return (
         <div
@@ -277,108 +363,69 @@ export default function GalleryModal({
             role="dialog"
             aria-modal="true"
             aria-label={namedTitle}
-            onClick={handleOverlayClick}
-            // **安全領域の内側に収める。** 上は時計・電池の帯（ホーム画面から
-            // 起動したとき）、左右は横向きのノッチ・Dynamic Island、下は
-            // ホームへ戻る帯。空けないと「閉じる・いいね・保存」が帯の下に、
-            // 前後の矢印がノッチの下に入る。安全領域が無い画面では 0。
-            // **スマホ（sm 未満）では黒い内枠の側で空ける。** 外枠で空けると、
-            // 画面いっぱいの黒だったところに半透明の帯が出て後ろのページが
-            // 透け、しかも帯を押すとモーダルが閉じる（共有ボタンのすぐ下）。
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md sm:pad-safe"
+            onClick={onClose}
+            // PC は札の外の黒い所を押すと閉じる。それより狭い画面は枠が全面を覆う（安全領域は枠の側で空ける）
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black lg:px-12 lg:py-6"
         >
-            {/* **`dvh` で測る。** 枠は `h-full`（実際の表示領域）なのに中身は
-                `vh`（ツールバーを含む高さ）で、iOS Safari や Instagram の内蔵
-                ブラウザでは 50〜90px ずれる。ずれた分は `overflow-hidden` で
-                切られる——**TAP-7 と同じ「キャプションの下部に指が届かない」が
-                縦向きでも出る**（表示領域を90px縮めた実測で画面外22px）。
-                `app/globals.css` が body に `100dvh` を入れているのは同じ理由。 */}
-            {/* **スマホ（640px 未満）では、この枠が1本でスクロールする**（2026-11-15）。以前は写真が画面の 60% に
-                止まったまま、文章は下の 34% の箱の中だけで流れていた（実測 390x664: 写真 398px・文章の箱 226px、
-                文章の全長 732px のうち一度に見えるのは 31%）。いまは写真のすぐ下から題・説明・共有が続き、
-                下へ送ると写真は上へ流れて消える（iOS の写真詳細 `PhotoDetailView` と同じ）。写真をもう一度見るのは、
-                上へ戻すか、写真を押して全画面。640px 以上（PC・横向きのスマホ）は今までどおり写真と文章を分けて持つ */}
+            {/* **枠は1つ。** 狭い画面ではこの枠が1本でスクロールし（2026-11-15 owner「文章だけスクロールできて、
+                写真だけ固定なので見づらい」）、PC では枠は動かず、右の列の中だけを送る */}
             <div
                 ref={frameRef}
                 onTouchStartCapture={() => { touchStartTopRef.current = frameRef.current?.scrollTop ?? 0; }}
                 onClick={(e) => e.stopPropagation()}
-                className="relative w-full h-full max-sm:pad-safe sm:h-auto sm:max-h-[min(95dvh,100%)] flex flex-col sm:mx-4 sm:rounded-2xl overflow-hidden max-sm:overflow-y-auto max-sm:overscroll-contain bg-black sm:ring-1 sm:ring-line"
-                style={{ maxWidth: "980px" }}
+                className="relative h-full w-full max-w-[1184px] text-white max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-black max-lg:pl-[env(safe-area-inset-left,0px)] max-lg:pr-[env(safe-area-inset-right,0px)] lg:grid lg:max-h-[752px] lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:overflow-hidden lg:rounded-2xl lg:bg-surface lg:p-8 lg:ring-1 lg:ring-inset lg:ring-line"
                 data-testid="gallery-modal-frame"
             >
-                {/* **前後に送ったら、どの写真になったかを読み上げる。** フォーカスは
-                    矢印のボタンに残ったまま、題と写真が黙って入れ替わっていた
-                    （VoiceOver では何が起きたか分からない。#44）。写真ページ側は
-                    同じ形の読み上げ領域を持っている */}
+                {/* **前後に送ったら、どの写真になったかを読み上げる。** フォーカスは前後のボタンに残ったまま、
+                    題と写真が黙って入れ替わる。写真の頁も同じ形の読み上げを持っている */}
                 <p className="sr-only" aria-live="polite" aria-atomic="true">
-                    {locale === "en"
-                        ? `Photo ${currentIndex + 1} of ${photos.length}: ${namedTitle}`
-                        : `${photos.length}枚中 ${currentIndex + 1}枚目: ${namedTitle}`}
+                    {en ? `Photo ${n} of ${photos.length}: ${namedTitle}` : `${photos.length}枚中 ${n}枚目: ${namedTitle}`}
                 </p>
-                {/* 画像エリア。
-                    **下限を持たせない（TAP-7）。** 以前は `minHeight: 300px` が
-                    あり、キャプションの 200px と合わせて 500px。横向きのスマホでは
-                    外枠（`95vh` ＝ 356px @ 667x375）に入らず、どちらも
-                    `flex-shrink-0` なので縮まないため、キャプションの箱ごと画面から
-                    はみ出していた——中を最後までスクロールしても共有ボタンの行に
-                    **指が届かない**（実測: 667x375 で画面外118px、568x320 で169px）。
-                    高さは `60vh` が決めるので、下限はそもそも要らない
-                    （`min(300px, 45vh)` も試したが 45vh < 60vh で**一度も拘束
-                    しない**＝効いていない定数だった）。 */}
-                {/* **スマホの高さは写真の縦横比で決める**（`phoneImageHeight`）。枠ごと流れるので、横長の写真の上下に
-                    黒い余りを作らない。上限 80dvh は写真ページの写真（`max-h-[80vh]`）と同じ。640px 以上は今までどおり 60dvh */}
-                <div
-                    className="relative w-full flex-shrink-0 bg-black sm:bg-transparent h-[var(--gm-img-h)] sm:h-[60dvh]"
-                    style={{ ["--gm-img-h" as string]: phoneImageHeight(p.width, p.height), fontSize: 0, lineHeight: 0, position: "relative", display: "flex", alignItems: "center", justifyContent: "center" } as React.CSSProperties}
-                    data-testid="gallery-modal-image-area"
-                    // 格子の札から、ここへ広がって開く（閉じると札へ縮む・`runPhotoZoom`）
-                    {...photoZoomTargetProps(p.id)}
-                >
-                    <div className="relative w-full h-full" {...swipeHandlers} onClick={handleImageTap}>
-                        <ModalImage key={p.id} src={p.src} srcAvif={p.srcAvif} alt={altText} focalPoint={p.focalPoint} />
-                        {/* ダブルタップいいねのハート */}
-                        {heartBurstKey > 0 && (
-                            <div
-                                key={heartBurstKey}
-                                className="absolute inset-0 flex items-center justify-center pointer-events-none z-30"
-                                aria-hidden="true"
-                            >
-                                <HeartIcon
-                                    className="w-24 h-24 text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)] heart-burst"
-                                    onAnimationEnd={() => setHeartBurstKey(0)}
-                                />
+
+                {wide ? (
+                    <>
+                        <div className="flex h-full min-h-0 min-w-0 flex-col">
+                            {picture}
+                            {pager}
+                            <div className="mt-3 flex-shrink-0 empty:hidden"><ModalMoreLink photo={p} locale={locale} /></div>
+                            <div className="mt-2 flex flex-shrink-0 items-center justify-end gap-6">
+                                <ModalSong photo={p} locale={locale} />
+                                <p className="m-0 flex-shrink-0 text-xs text-text-3">
+                                    {en ? <>Press ? on the keyboard<br />to see the controls.</> : <>キーボードの ? を押すと、<br />操作の手引きが出ます。</>}
+                                </p>
                             </div>
-                        )}
-                    </div>
-
-                    <ModalControls
-                        onPrev={onPrev}
-                        onNext={onNext}
-                        onClose={onClose}
-                        isFav={liked}
-                        onToggleFavorite={() => { hapticTap(); void toggleLike().then(notifyIfLikeFailed); }}
-                        isSaved={saved}
-                        onToggleSave={handleToggleSave}
-                        savePending={savePending}
-                        firstFocusableRef={firstFocusableRef}
-                    />
-                </div>
-
-                {/* キャプションエリア */}
-                <ModalCaption
-                    photo={p}
-                    locale={locale}
-                    titleText={titleText}
-                    paragraphs={paragraphs}
-                    locationText={locationText}
-                    mapHref={mapHref}
-                    mapText={mapText}
-                    categoryDisplayMap={categoryDisplayMap}
-                    currentUrl={currentUrl}
-                    shareText={shareText}
-                    onShare={handleShare}
-                    onCopyLink={handleCopyLink}
-                />
+                        </div>
+                        <div className="flex h-full min-h-0 min-w-0 flex-col">
+                            <div className="flex flex-shrink-0 items-center gap-3">
+                                <ModalAuthor photo={p} />
+                                <button type="button" onClick={onClose} aria-label={en ? "Close" : "閉じる"}
+                                        className={`ml-auto inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-line-strong text-white hover:bg-white/10 transition-colors ${FOCUS}`}>
+                                    <XMarkIcon aria-hidden="true" className="h-5 w-5" />
+                                </button>
+                            </div>
+                            {/* 説明や撮影情報が長いときは、ここだけを送る。写真を替えたら上から。左右の余白はフォーカスの輪が切れないぶん */}
+                            <div key={p.id} className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pt-1 pb-1" data-testid="gallery-modal-scroll">
+                                {caption}
+                            </div>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        {/* 閉じると枚数の帯は上に留まる。どこを読んでいても閉じられる。時計の帯のぶんも、この帯の地で塗る */}
+                        <div className="sticky top-0 z-20 bg-black pt-[env(safe-area-inset-top,0px)]">
+                            <div className="flex h-14 items-center justify-between pl-2 pr-4">
+                                <button type="button" onClick={onClose} className={TEXT_BTN} style={{ touchAction: "manipulation" }}>
+                                    <XMarkIcon aria-hidden="true" className="h-4 w-4" />
+                                    {en ? "Close" : "閉じる"}
+                                </button>
+                                {count}
+                            </div>
+                        </div>
+                        {picture}
+                        {pager}
+                        <div className="mx-auto max-w-2xl px-4 pt-3 pb-[calc(32px+env(safe-area-inset-bottom,0px))]">{caption}</div>
+                    </>
+                )}
             </div>
 
             {helpOpen && (

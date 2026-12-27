@@ -364,7 +364,7 @@ async function runChecks(browser, eng) {
                 h1Detail = `url=${page.url()} 写真=${pid} h1=${found.length}件${found.length ? ` [${found.join(", ")}]` : ""}`;
             }
             check(`[${eng}] 個別ページが表示される`, h1, h1Detail);
-            // 写真の詳細はスマホでサイトの見出しを外す（束 1 P1）。メニューは PC の幅（下のデスクトップ）で見る
+            // 写真の頁はスマホでも上の帯を出す（2026-12-26）。「戻る」とメニューの両方を見る
             await expectBackPressable(page, `[${eng}] 個別ページ`, "[data-testid='photo-top-bar'] a[href='/']");
             await expectMenuWorks(page, `[${eng}] 個別ページ`);
         }
@@ -388,7 +388,7 @@ async function runChecks(browser, eng) {
             // `publicImageUrl` を通し忘れる、`<picture>` の組み方を崩す——は
             // **この判定が無い限りスモークを素通りする**。実際このブロックは
             // 「モーダルが開く・URL が残る・閉じる」しか見ておらず、
-            // **中身が「画像を読み込めません」でも全部緑**だった（変異で確認）。
+            // **中身が「写真を読み込めませんでした」でも全部緑**だった（変異で確認）。
             //
             // 見るのは2つだけ:
             //   (a) `ModalImage` の失敗表示（`imageError`）が出ていないこと
@@ -411,19 +411,19 @@ async function runChecks(browser, eng) {
                 while (Date.now() < deadline) {
                     img = dlg.querySelector('[data-e2e="viewer-image"]');
                     if (img?.complete) break;
-                    if ((dlg.textContent ?? "").includes("画像を読み込めません")) break;
+                    if ((dlg.textContent ?? "").includes("写真を読み込めませんでした")) break;
                     await new Promise((r) => setTimeout(r, 150));
                 }
                 return {
                     dialog: true,
-                    errorShown: (dlg.textContent ?? "").includes("画像を読み込めません"),
+                    errorShown: (dlg.textContent ?? "").includes("写真を読み込めませんでした"),
                     found: !!img,
                     complete: img?.complete ?? false,
                     naturalWidth: img?.naturalWidth ?? 0,
                     currentSrc: img?.currentSrc ?? "",
                 };
             });
-            check(`[${eng}] ビューア: 「画像を読み込めません」が出ていない`,
+            check(`[${eng}] ビューア: 「写真を読み込めませんでした」が出ていない`,
                 !viewer.errorShown, viewer.currentSrc);
             check(`[${eng}] ビューア: 原寸の写真が出る`,
                 viewer.found && viewer.complete && viewer.naturalWidth > 0,
@@ -928,7 +928,7 @@ async function runChecks(browser, eng) {
         await waitForHydration(dpage);
         await expectMenuWorks(dpage, `[${eng}] プロフィール(デスクトップ)`);
     }
-    // 写真ページは**スマホでは見出しを外す**ので（`expectChromelessPhone`）、メニューは PC の幅で見る
+    // 写真ページのメニューを PC の幅でも見る
     if (photoPages.length > 0) {
         await gotoSettled(dpage, `http://localhost:${PORT}/photo/${encodeURIComponent(photoPages[0].replace(/\.html$/, ""))}`);
         await waitForHydration(dpage);

@@ -68,7 +68,7 @@ describe("GalleryModal: 今のフォーカスの挙動", () => {
     // 戻す変異が通ってしまう（実際に確かめた）。名前も直した。
     it("開いた時点で「前へ」ボタンにフォーカスが入る", () => {
         setup();
-        expect(document.activeElement).toBe(screen.getByLabelText("前の写真"));
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "前の写真" }));
     });
 
     it("閉じたら開く前の要素へフォーカスを戻す", async () => {
@@ -78,7 +78,7 @@ describe("GalleryModal: 今のフォーカスの挙動", () => {
         back.focus();
 
         const { unmount } = setup();
-        await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("前の写真")));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "前の写真" })));
         unmount();
         expect(document.activeElement).toBe(back);
         back.remove();
@@ -102,9 +102,13 @@ describe("GalleryModal: 今のフォーカスの挙動", () => {
     it("ヘルプが開いていたら、Escape はヘルプだけを閉じる", async () => {
         setup();
         fireEvent.keyDown(window, { key: "?" });
-        await screen.findByRole("dialog", { name: /キーボード|Keyboard/ }).catch(() => null);
+        const help = await screen.findByRole("dialog", { name: "キーボードの操作" });
+        // 開いたら手引きの「閉じる」に当て、閉じたら元の所へ戻す
+        expect(help.contains(document.activeElement)).toBe(true);
         fireEvent.keyDown(window, { key: "Escape" });
         expect(onClose).not.toHaveBeenCalled();
+        expect(screen.queryByRole("dialog", { name: "キーボードの操作" })).toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "前の写真" }));
         // もう一度で本体が閉じる
         fireEvent.keyDown(window, { key: "Escape" });
         expect(onClose).toHaveBeenCalledTimes(1);

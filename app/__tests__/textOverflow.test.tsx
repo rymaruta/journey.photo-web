@@ -32,14 +32,14 @@ describe("長い文字列で横に流れない", () => {
 
     // レビューで見つかった取りこぼし。**同じデータを描く場所が3つ残っていた**
     //   - モーダルのキャプション（写真ページと同じタイトル・説明）
-    //   - `ProfileLink` の表示名（サーバーは100文字まで通す。実測で
+    //   - 撮った人の表示名（サーバーは100文字まで通す。実測で
     //     幅375pxのとき要素幅871px・`scrollWidth` 879 ＝ページごと流れる）
     //   - 通知の本文（パネルは `overflow-hidden` なので流れない代わりに
     //     名前が丸ごと読めなくなる。実測で名前の右端896px・パネル右端320px）
     it.each([
-        ["app/components/GalleryModal/ModalCaption.tsx", "{titleText}</div>"],
+        ["app/components/GalleryModal/ModalCaption.tsx", "{titleText}</h2>"],
         ["app/components/GalleryModal/ModalCaption.tsx", 'role="note"'],
-        ["app/components/ProfileLink.tsx", "{displayName}"],
+        ["app/components/GalleryModal/ModalCaption.tsx", "{photo.displayName}</span>"],
     ])("%s の %s", (rel, needle) => {
         const src = read(rel);
         // 属性の値（`name={displayName}`）は字として描いていないので飛ばす（2026-12-01・顔の頭文字に名前を渡した）

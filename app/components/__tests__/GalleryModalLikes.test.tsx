@@ -71,7 +71,7 @@ function setup() {
 describe("GalleryModal のいいね", () => {
     it("ハートを押すとユーザーAPIに POST する", async () => {
         setup();
-        fireEvent.click(screen.getByRole("button", { name: "いいね" }));
+        fireEvent.click(screen.getByRole("button", { name: /^いいねする/ }));
         await waitFor(() => {
             expect(mockUserFetch).toHaveBeenCalledWith(
                 "/photos/p1/like",
@@ -82,9 +82,9 @@ describe("GalleryModal のいいね", () => {
 
     it("いいね済みならもう一度押すと DELETE する", async () => {
         setup();
-        fireEvent.click(screen.getByRole("button", { name: "いいね" }));
-        await waitFor(() => screen.getByRole("button", { name: "いいねを取り消す" }));
-        fireEvent.click(screen.getByRole("button", { name: "いいねを取り消す" }));
+        fireEvent.click(screen.getByRole("button", { name: /^いいねする/ }));
+        await waitFor(() => screen.getByRole("button", { name: /^いいね済み/ }));
+        fireEvent.click(screen.getByRole("button", { name: /^いいね済み/ }));
         await waitFor(() => {
             expect(mockUserFetch).toHaveBeenLastCalledWith(
                 "/photos/p1/like",
