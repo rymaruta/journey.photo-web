@@ -10,6 +10,7 @@ import { ROUTES } from "../../../lib/routes";
 import { signInAskActions } from "../../../lib/auth/signupBenefits";
 import { PHOTO_LIMIT_PER_USER } from "../../../lib/utils/uploadLimits";
 import { BTN_FILL, BTN_LINE, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../../components/buttonStyles";
+import { POST_H1 } from "../../components/postShape";
 import { PAGE_BOX } from "../../components/spotListShape";
 import { EmptyState, StateMark } from "../../components/StateViews";
 import NoticeBand from "../../components/NoticeBand";
@@ -18,8 +19,6 @@ import NoticeBand from "../../components/NoticeBand";
 export type Arrival = { kind: "draft" | "shared"; count: number } | { kind: "shareFailed" };
 
 export const UPLOAD_TITLE = { ja: "写真を投稿", en: "Post photos" } as const;
-/** 題（スマホ 26/32、PC 32/38・板 t-title1 / t-display） */
-export const UPLOAD_H1 = "m-0 font-serif font-bold text-white text-[26px] leading-8 lg:text-[32px] lg:leading-[38px]";
 
 const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 const NOTICE_LINK = `inline-flex items-center gap-1 min-h-[44px] font-semibold text-accent hover:text-accent-strong rounded ${FOCUS}`;
@@ -32,7 +31,7 @@ export function UploadBones({ locale = "ja" }: { locale?: string }) {
         <main className="min-h-screen bg-bg text-white" aria-busy="true">
             <div className="h-14 lg:h-16" />
             <div className={`${PAGE_BOX} pt-5 lg:pt-0`}>
-                <h1 className={UPLOAD_H1}>{UPLOAD_TITLE[locale === "en" ? "en" : "ja"]}</h1>
+                <h1 className={POST_H1}>{UPLOAD_TITLE[locale === "en" ? "en" : "ja"]}</h1>
                 <div aria-hidden="true" className="mt-4 lg:mx-auto lg:mt-10 lg:max-w-[560px]">
                     <div className="h-[280px] rounded-2xl bg-surface-4" />
                     <div className="mt-4 h-3.5 w-[60%] rounded-sm bg-surface-4" />

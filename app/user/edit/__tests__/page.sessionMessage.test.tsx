@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { AUTH_REQUIRED_MESSAGE, NETWORK_UNREACHABLE_MESSAGE } from "../../../../lib/utils/api";
 
 // **押し直しても直らない失敗は、そう伝える。**
@@ -41,8 +41,11 @@ async function saveWith(err: Error) {
     // 何か直してから保存する（触っていないと送る項目が無い）
     fireEvent.change(await screen.findByDisplayValue("夕焼け"), { target: { value: "夕焼けの色" } });
     fireEvent.click(screen.getByRole("button", { name: "保存する" }));
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-    return String(mockShowToast.mock.calls[0][0]);
+    // 理由は押したボタンのすぐ下に残す（数秒で消える知らせにしない）
+    const box = await screen.findByTestId("edit-save-error");
+    expect(mockShowToast).not.toHaveBeenCalled();
+    expect(box).toHaveTextContent("書いた内容は残っています。");
+    return String(box.querySelector("span")?.textContent);
 }
 
 describe("/user/edit の保存: 押し直しても直らない失敗", () => {
@@ -54,7 +57,8 @@ describe("/user/edit の保存: 押し直しても直らない失敗", () => {
         expect(await saveWith(new Error(NETWORK_UNREACHABLE_MESSAGE))).toBe(NETWORK_UNREACHABLE_MESSAGE);
     });
 
-    it("理由の分からない失敗は、今までどおりの文言", async () => {
-        expect(await saveWith(new TypeError("Failed to fetch"))).toBe("保存に失敗しました");
+    it("理由の分からない失敗は、次に押すボタンまで言う", async () => {
+        expect(await saveWith(new TypeError("Failed to fetch"))).toBe("保存できませんでした");
+        expect(screen.getByTestId("edit-save-error")).toHaveTextContent("もう一度「保存する」を押してください。");
     });
 });

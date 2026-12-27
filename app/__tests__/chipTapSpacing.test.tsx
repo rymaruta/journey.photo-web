@@ -47,9 +47,8 @@ const CHIP_ROWS = [
     // 2026-10-30 束 0b C5: 共通のチップ（見た目 34・当たり 44＝`CHIP_HIT`）に。行は縦 10（gap-y-2.5）で、
     // 当たりの上下 5 が隣の行と重ならない
     ["app/photo/[id]/PhotoPageClient.tsx", "写真ページのタグ（公開・検索の着地点）", /\$\{CHIP_HIT\} inline-flex items-center gap-1\.5 rounded-full no-underline \$\{CHIP_OFF\}/],
-    ["app/user/edit/page.tsx", "編集画面のカテゴリとタグ", /px-2 py-0\.5 rounded-full/],
-    // 投稿のチップは共通の形（見た目 36・当たり 44＝`CHIP_HIT`・行の縦 10）
-    ["app/components/PostFields.tsx", "投稿のカテゴリとタグ", /\$\{CHIP_HIT\}[\s\S]{0,260}style=\{\{ \.\.\.CHIP_SIZE/],
+    // 投稿と編集のチップは共通の形（見た目 36・当たり 44＝`CHIP_HIT`・行の縦 10）
+    ["app/components/PostFields.tsx", "投稿と編集のカテゴリとタグ", /\$\{CHIP_HIT\}[\s\S]{0,260}style=\{\{ \.\.\.CHIP_SIZE/],
 ] as const;
 
 const read = (p: string) => readFileSync(p, "utf8");

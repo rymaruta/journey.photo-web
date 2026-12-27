@@ -50,7 +50,7 @@ async function loaded() {
     return title as HTMLInputElement;
 }
 
-const backLink = () => screen.getByRole("link", { name: "戻る" });
+const backLink = () => screen.getByRole("link", { name: "写真のページに戻る" });
 
 describe("/user/edit: 未保存のまま戻る", () => {
     it("何も直していなければ、そのまま戻る（確認を出さない）", async () => {
@@ -128,7 +128,7 @@ describe("/user/edit: 未保存のまま戻る", () => {
         await screen.findByDisplayValue("夕焼け");
 
         fireEvent.click(screen.getByRole("button", { name: "撮影地の名前で候補を出す" }));
-        fireEvent.click(await screen.findByRole("button", { name: "江ノ島, 藤沢市" }));
+        fireEvent.click(await screen.findByRole("button", { name: /^江ノ島, 藤沢市/ }));
 
         // 値は1つも変わっていない。それでも保存すればサーバーの扱いは変わる
         expect(fireEvent.click(backLink()), "位置を選び直したのに止めていない").toBe(false);

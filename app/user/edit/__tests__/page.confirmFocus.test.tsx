@@ -38,7 +38,7 @@ beforeEach(() => {
 describe("/user/edit の削除確認: 最初のフォーカス", () => {
     async function openConfirm() {
         render(<EditPage />);
-        const del = await screen.findByRole("button", { name: "削除" });
+        const del = await screen.findByRole("button", { name: "この写真を削除する" });
         fireEvent.click(del);
         return screen.findByRole("dialog");
     }

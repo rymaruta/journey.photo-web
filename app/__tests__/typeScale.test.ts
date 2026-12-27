@@ -143,7 +143,7 @@ describe("入力欄の角", () => {
         }
         // 2026-11-04: ログイン・登録・設定の下の画面の欄は部品の定数（`accountFormStyles.ts`・.ts なので上の走査の外）に寄せた。下で別に見る
         // 投稿の欄も共通の `PostFields` に寄せた
-        expect(seen).toBeGreaterThan(2);
+        expect(seen).toBeGreaterThanOrEqual(2);
         expect(bad).toEqual([]);
         const shared = readFileSync(join(ROOT, "app/components/accountFormStyles.ts"), "utf8");
         expect(readFileSync(join(ROOT, "app/components/PostFields.tsx"), "utf8")).toContain("POST_FIELD_CLASS = `${SETTINGS_INPUT_CLASS} ");

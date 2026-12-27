@@ -51,7 +51,6 @@ describe("塗りの主ボタンは高さ 50、線の副ボタンは高さ 44（v
         // 2026-12-26: ログインの頁の白い主ボタン（LOGIN_PRIMARY_CLASS）を足して主4・線1
         ["app/components/accountFormStyles.ts", 5],
         ["app/user/profile/page.tsx", 1],
-        ["app/user/edit/page.tsx", 1],
         // 404 とエラー画面の主ボタンは、空と失敗の共通の形（`STATE_ACTION_CLASS`・2026-12-26）
         ["app/components/StateViews.tsx", 1],
         ["app/components/LegalGate.tsx", 1],

@@ -90,15 +90,6 @@ describe("画面下に固定したものは safe-area を空ける", () => {
         read(rel).replace(/\/\*[\s\S]*?\*\//g, " ")
             .split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 
-    it.each([
-        ["app/user/edit/page.tsx", "保存・削除バー"],
-    ])("%s（%s）", (rel) => {
-        const code = codeOf(rel);
-        // `style={{ ... safe-area-inset-bottom ... }}` の形で入っていること
-        expect(code, "env(safe-area-inset-bottom) を実装で使っていない（ホームインジケーターに被る）")
-            .toMatch(/style=\{\{[^}]*safe-area-inset-bottom/);
-    });
-
     // **safe-area はクラスで足す。** インライン style はどの utility より
     // 強いので、`sm:pb-0` のようなレスポンシブ指定を殺す（実測: 幅640px
     // 以上で中央寄せのカードが 6px ずれていた）
@@ -113,13 +104,12 @@ describe("画面下に固定したものは safe-area を空ける", () => {
     // 数そのものを固定する（増えたら「safe-area を見たか」を確かめる）。
     //
     // **目印は `fixed bottom-0` ではなく「下辺いっぱいに張る」形**（2026-09-22）。
-    // 投稿の下のバーは無くした（主の操作は上の行）。残るのは編集の1本。
-    // `fixed inset-0` の覆い（編集画面の確認シート2つ）は数えない
-    it("固定バーは1本（増えたら safe-area を確かめる）", () => {
+    // 投稿と編集の下のバーは無くした（主の操作は上の行）。
+    it("固定バーは無い（増えたら safe-area を確かめる）", () => {
         const bars = ["app/user/upload/page.tsx", "app/user/edit/page.tsx"]
             .map(codeOf)
             .map((c) => (c.match(/fixed (?:bottom-0 )?left-0 right-0/g) ?? []).length)
             .reduce((a, b) => a + b, 0);
-        expect(bars).toBe(1);
+        expect(bars).toBe(0);
     });
 });

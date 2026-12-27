@@ -151,7 +151,7 @@ function tagLimitError(tags: readonly string[], max: number, lenMax: number, isJ
  * 候補は1列にまとめる: 候補に無い自分の語を頭に選んだ形で足し、決まった語の順は動かさない。
  * 打ちかけの字があるときは候補を絞り、選んだ語はその後ろに残す
  */
-export function TagField({ id, value, onChange, max, lenMax, disabled, locale }: {
+export function TagField({ id, value, onChange, max, lenMax, disabled, locale, label, help, saved }: {
     id: string;
     value: string;
     onChange: (next: string) => void;
@@ -159,11 +159,17 @@ export function TagField({ id, value, onChange, max, lenMax, disabled, locale }:
     lenMax: number;
     disabled?: boolean;
     locale: string;
+    /** 画面ごとの言い方（無ければ投稿の文） */
+    label?: string;
+    help?: React.ReactNode;
+    /** もう付いているタグ。欄の最後の語がこれなら打ちかけではないので、候補を絞らない */
+    saved?: readonly string[];
 }) {
     const isJa = locale !== "en";
     const chosen = uniqueTags(value);
-    const fragment = typingFragment(TAG_CHOICES, value);
-    const found = suggestTags(TAG_CHOICES, value, TAG_CHOICES.length);
+    const typing = typingFragment(TAG_CHOICES, value);
+    const fragment = saved?.includes(typing) ? "" : typing;
+    const found = suggestTags(TAG_CHOICES, fragment, TAG_CHOICES.length);
     const inChoices = (t: string) => TAG_CHOICES.some((c) => hasTag(c, t));
     const typedOnly = fragment !== "" && found.length > 0;
     const chips = fragment === ""
@@ -173,8 +179,8 @@ export function TagField({ id, value, onChange, max, lenMax, disabled, locale }:
     const error = tagLimitError(chosen, max, lenMax, isJa);
     return (
         <div>
-        <PostField id={id} label={isJa ? `タグ（${max}個まで）` : `Tags (up to ${max})`} error={error}
-                   help={isJa ? "カンマで区切ります。候補は、もう一度押すと外れます。" : "Separate with commas. Tap a suggestion again to remove it."}>
+        <PostField id={id} label={label ?? (isJa ? `タグ（${max}個まで）` : `Tags (up to ${max})`)} error={error}
+                   help={help ?? (isJa ? "カンマで区切ります。候補は、もう一度押すと外れます。" : "Separate with commas. Tap a suggestion again to remove it.")}>
             <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)}
                    // iPhone が先頭を大文字にし（`Nature`）、自動修正で綴りを変える
                    autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -183,7 +189,7 @@ export function TagField({ id, value, onChange, max, lenMax, disabled, locale }:
                    aria-describedby={error ? `${id}-error` : `${id}-help`}
                    className={POST_FIELD_CLASS} style={POST_FIELD_STYLE} disabled={disabled} />
         </PostField>
-        <TagChips tags={chips} value={value} found={found} onChange={onChange} disabled={disabled} isJa={isJa} />
+        <TagChips tags={chips} value={value} found={fragment === "" ? [] : found} onChange={onChange} disabled={disabled} isJa={isJa} />
         </div>
     );
 }

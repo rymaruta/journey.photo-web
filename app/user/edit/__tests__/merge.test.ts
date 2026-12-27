@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { getLocalized } from "@/lib/data/photos";
-import { mergeLocalizedTitle, mergeLocalizedDescription, titleToText } from "../page";
+import { mergeLocalizedTitle, mergeLocalizedDescription, titleToText } from "../fields";
 import { toDateInputValue, mergeDate } from "../../../../lib/utils/dateInput";
 
 // 編集画面は日本語と日付だけを扱うが、保存は全項目の置換になる。

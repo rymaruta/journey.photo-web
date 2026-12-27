@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { describeOverLimit, mergeLocalizedDescription } from "../page";
+import { describeOverLimit, mergeLocalizedDescription } from "../fields";
 
 // **一度、存在しない上限の警告を出した。**
 //

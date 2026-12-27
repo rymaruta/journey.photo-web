@@ -41,6 +41,7 @@ import SpacedParts from "@/app/components/SpacedParts";
 import SectionHead from "../../components/SectionHead";
 import SendError from "../../components/SendError";
 import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
+import { BACK_BTN, CARD, FOCUS_RING, PHOTO_SIDE, POST_GRID, POST_H1, STICKY_ROW, WHITE_BTN, WHITE_BTN_WIDE } from "../../components/postShape";
 import { PAGE_BOX } from "../../components/spotListShape";
 import { BTN_LINE } from "../../components/buttonStyles";
 import { FIELD_LABEL_CLASS } from "../../components/accountFormStyles";
@@ -48,7 +49,7 @@ import { CategoryField, ClearButton, PostField, POST_AREA_CLASS, POST_FIELD_CLAS
 import { isOffline, sendFailureText, sentText } from "./sendText";
 import {
     AddPhotosTile, ArrivalBand, CameraButton, OriginCard, PickCard, SaveInDoubtBand, SignedOutBand, UploadBones, UploadGuest,
-    UPLOAD_H1, UPLOAD_TITLE, WhatComesNext, type Arrival,
+    UPLOAD_TITLE, WhatComesNext, type Arrival,
 } from "./parts";
 
 type Status = "pending" | "uploading" | "done" | "error";
@@ -1750,7 +1751,7 @@ function UploadPageInner() {
     };
 
     const closeButton = (
-        <button type="button" onClick={closeComposer} className={CLOSE_BTN} style={{ touchAction: "manipulation" }}>
+        <button type="button" onClick={closeComposer} className={BACK_BTN} style={{ touchAction: "manipulation" }}>
             <XMarkIcon aria-hidden="true" className="w-4 h-4" />
             {isJa ? "閉じる" : "Close"}
         </button>
@@ -1795,7 +1796,7 @@ function UploadPageInner() {
             ref={postBtnRef}
             onClick={() => handleUploadAll(true)}
             disabled={metaLoading || pendingCount === 0}
-            className={`flex-none inline-flex items-center justify-center rounded-full font-semibold bg-primary text-ink hover:brightness-110 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed ${wide ? "min-h-[50px] min-w-[160px] px-6 text-[16px]" : "min-h-[44px] px-5 text-[15px]"} ${FOCUS_RING}`}
+            className={wide ? WHITE_BTN_WIDE : WHITE_BTN}
             style={{ touchAction: "manipulation" }}
         >
             {metaLoading
@@ -1899,7 +1900,7 @@ function UploadPageInner() {
                         <div className={PAGE_BOX}>
                             <div className="flex items-end justify-between gap-6 py-6 pt-3 border-b border-line">
                                 <div className="min-w-0">
-                                    <h1 className={UPLOAD_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1>
+                                    <h1 className={POST_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1>
                                     <p className="m-0 mt-2 text-[15px] leading-[22px] text-text-2">{isJa ? "タイトルや撮影地は、書かなくても投稿できます。" : "A title and a place are optional."}</p>
                                 </div>
                                 <div className="flex items-center gap-3">
@@ -1917,7 +1918,7 @@ function UploadPageInner() {
                         {uploading ? <>{progressText}{stopButton}{progressLine}</> : <>{closeButton}{postButton}</>}
                     </div>
                     <div className="pt-5">{addToHome}</div>
-                    <div className={`${PAGE_BOX} pb-4`}><h1 className={UPLOAD_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1></div>
+                    <div className={`${PAGE_BOX} pb-4`}><h1 className={POST_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1></div>
                 </>
             )}
             {notices}
@@ -1933,7 +1934,7 @@ function UploadPageInner() {
                     </div>
                 </div>
             ) : (
-                <div className="lg:mx-auto lg:mt-10 lg:grid lg:max-w-[1184px] lg:grid-cols-[minmax(0,1fr)_480px] lg:items-start lg:gap-16 lg:px-8">
+                <div className={POST_GRID}>
                     <div>
                         {/* ── 写真 ── 上に載せるのは白い枠だけ。字と操作は下に出す */}
                         <div className="overflow-hidden lg:rounded-xl">
@@ -2170,14 +2171,6 @@ function UploadPageInner() {
         </main>
     );
 }
-
-const FOCUS_RING = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
-const CLOSE_BTN = `inline-flex items-center gap-1.5 min-h-[44px] px-2 lg:-ml-2 rounded-full text-[15px] leading-5 text-white hover:bg-white/10 transition-colors ${FOCUS_RING}`;
-/** 貼り付く行。上の塗りは、ホーム画面から開いたときの時計のぶん */
-const STICKY_ROW = "top-[env(safe-area-inset-top,0px)] z-40 bg-bg before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top,0px)] before:bg-bg before:content-['']";
-/** 左の列の、写真より下の余白（PC は列の幅いっぱい） */
-const PHOTO_SIDE = "px-4 sm:px-6 lg:px-0";
-const CARD = "rounded-2xl bg-surface ring-1 ring-inset ring-line px-4";
 
 /** 小さい写真の下の「済み／送信中／待ち／失敗」 */
 function PhotoState({ state, isJa }: { state: "done" | "error" | "sending" | "waiting"; isJa: boolean }) {

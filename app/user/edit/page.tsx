@@ -2,15 +2,14 @@
 
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
 import { dedupeCameraName } from "../../../lib/utils/cameraName";
-import React, { useState, useMemo, useEffect, useCallback, useRef, Suspense } from "react";
+import React, { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { usePageBarHeight } from "../../../lib/hooks/useBottomBarHeight";
 import Link from "next/link";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useToast } from "../../../lib/hooks/useToast";
-import { ArrowLeftIcon, PhotoIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import type { Photo, LocalizedParagraphs } from "@/lib/data/photos";
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, LockClosedIcon, MapPinIcon, PhotoIcon, TrashIcon } from "@heroicons/react/24/outline";
+import type { Photo } from "@/lib/data/photos";
 import { sourceStoryIdOf, findOwnStory, type Story } from "@/lib/stories";
 import StoryViewer from "../../components/stories/StoryViewer";
 import { log } from "../../../lib/utils/log";
@@ -29,205 +28,30 @@ import { toastDeleteFailed } from "../../../lib/utils/deleteFailedToast";
 import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
 import DeleteConfirmModal from "../../components/DeleteConfirmModal";
 import { useUnsavedWork } from "../../../lib/utils/unsavedWork";
-import { collectOwnValues, toggleTag, hasTag, suggestTags, dropFragment, splitTags, type OwnValues } from "../../../lib/utils/ownValues";
-import { CATEGORY_CHOICES, isChosenCategory, toggleCategory } from "../../../lib/utils/categoryChoices";
-import { TAG_CHOICES } from "../../../lib/utils/tagChoices";
+import { collectOwnValues, splitTags, type OwnValues } from "../../../lib/utils/ownValues";
 import { presignAndPut } from "../../../lib/utils/uploadToS3";
 import { toUploadSafeFile } from "../../../lib/utils/image";
 import { unstrippableMessage } from "../../../lib/utils/uploadRejection";
 import { extractExifFromFile, extractCameraExif } from "../../../lib/utils/exif";
 import { publicImageUrl } from "@/lib/utils/seo";
-import { BTN_FILL } from "../../components/buttonStyles";
-import { isPlaceholderTitle } from "../../../lib/utils/photoTitle";
-import SpacedParts from "@/app/components/SpacedParts";
+import { BTN_LINE, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../../components/buttonStyles";
+import { BACK_BTN, CARD, FOCUS_RING, PHOTO_SIDE, POST_GRID, POST_H1, STICKY_ROW, WHITE_BTN, WHITE_BTN_WIDE } from "../../components/postShape";
+import { PAGE_BOX } from "../../components/spotListShape";
+import SectionHead from "../../components/SectionHead";
+import SendError from "../../components/SendError";
+import { FIELD_LABEL_CLASS } from "../../components/accountFormStyles";
+import { CategoryField, TagField, PostField, POST_AREA_CLASS, POST_FIELD_CLASS, POST_FIELD_STYLE, HELP_CLASS } from "../../components/PostFields";
+import { useIsWide } from "../../../lib/hooks/useIsWide";
+import { readAudience, type Audience } from "../../../lib/utils/audience";
+import { TAGS_MAX, TAG_LEN_MAX, descToText, describeOverLimit, isEnglishOnly, mergeLocalizedDescription, mergeLocalizedTitle, titleToText } from "./fields";
+import { CannotOpen, EditBones, EnglishOnlyNote } from "./parts";
 
-const inputCls = "w-full bg-surface-2 border border-line-strong rounded-field px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/30 focus:bg-white/[0.08] transition-colors";
-const labelCls = "block text-sm text-white/60 mb-1";
-
-// title/description は string か {ja,en}/{ja:[],en:[]} の両対応。
-// 編集欄は日本語だけを扱うが、保存時に英語側を残す（消すと JSON-LD と
-// sr-only の英語併記まで失われるため）。
-//
-// **旧い既定値の「無題」/ Untitled は入力欄に入れない**（題なし＝空の欄）。入れると、
-// 本人は自分で付けた題だと思ってそのまま保存し、「無題」が題として残り続ける
-// （サーバーは題の無い投稿に `{ ja: "無題" }` を入れていた・`photoTitle.ts`）
-export function titleToText(t: Photo["title"]): string {
-    if (!t) return "";
-    const keep = (v: unknown) => (typeof v === "string" && !isPlaceholderTitle(v) ? v : "");
-    if (typeof t === "string") return keep(t);
-    const o = t as Record<string, unknown>;
-    return keep(o.ja) || keep(o.en);
-}
-/**
- * その項目が「英語しか無い」状態か。
- *
- * `titleToText` は `ja || en` なので、日本語が無い写真を開くと**英語が
- * 日本語欄に入る**。そのまま保存すると、英語がそのまま日本語タイトルとして
- * 定着する（本人は「元からこう入っていた」と思っている）。欄を空にすると
- * 中身が画面から見えなくなり、英語を消す手段はどこにも無いので、
- * **見せたうえで注記する**。
- */
-function isEnglishOnly(v: Photo["title"] | Photo["description"], isTitle = false): boolean {
-    if (!v || typeof v === "string") return false;
-    const o = v as Record<string, unknown>;
-    // **`titleToText` / `descToText` と同じ数え方にする。** あちらは
-    // `o.ja || o.en` で、空白だけの `ja` は truthy なので**日本語として
-    // 採用される**。ここだけ `trim()` して見ていたので、欄には空白が
-    // 入っているのに「英語しか持っていません」という**事実と違う注記**が
-    // 出ていた。
-    // 題の「無題」は無いものとして数える（`titleToText` が欄に入れないのと同じ）
-    const has = (x: unknown) => (Array.isArray(x) ? x.length > 0
-        : typeof x === "string" && x.length > 0 && !(isTitle && isPlaceholderTitle(x)));
-    return !has(o.ja) && has(o.en);
-}
-
-function descToText(d: Photo["description"]): string {
-    if (!d) return "";
-    if (typeof d === "string") return d;
-    const o = d as LocalizedParagraphs;
-    const arr = o.ja && o.ja.length ? o.ja : o.en;
-    return Array.isArray(arr) ? arr.join("\n") : "";
-}
-
-/**
- * 日本語だけ差し替え、英語側は元のまま残す。
- *
- * **ただし日本語を空にしたら、英語ごと消す。** 残していた頃は
- * `{ en: "Morning Sea" }` が保存され、表示は `getLocalized` の
- * フォールバックで**英語が出た**（`lib/data/photos.ts`。日本語が無ければ
- * 英語に落ちる）。消したつもりの説明が英訳のまま出続けるので、
- * 個人情報を消す目的だと実害になる。しかも**英語を編集・削除する画面は
- * どこにも無い**（この画面も /admin/edit も日本語欄しか描かない）ので、
- * 利用者には直す手段が無かった。
- *
- * 言語切替の UI は `6d72bfb` で削除済み。英語が出るのは
- * **写真ページの `sr-only` ブロックと、JSON-LD の `alternateName`（題）だけ**
- * ——説明の日英併記は JSON-LD からも画像サイトマップからも外した
- * （`8644e451`）。「消した」の方を優先する、の判断は変わらない。
- */
-export function mergeLocalizedTitle(original: Photo["title"], ja: string): Photo["title"] {
-    if (!ja) return "";   // 空にした＝消したい（サーバーは空を REMOVE に倒す）
-    const rawEn = original && typeof original === "object" ? (original as Record<string, string>).en : undefined;
-    // 旧い既定値の "Untitled" は英語の題として持ち越さない
-    const en = rawEn && !isPlaceholderTitle(rawEn) ? rawEn : undefined;
-    if (!en) return ja;
-    return { ja, en };
-}
-
-/**
- * サーバーが黙って切る分があれば、その文言を返す（無ければ null）。
- *
- * **送る形に効く上限だけを見る。** 文字列は全体2000字（段落数は見ない）、
- * 配列は50段落。`api-user/src/sanitize.ts` の `sanitizeDescription` と対。
- */
-export function describeOverLimit(
-    tags: string[] | undefined,
-    description: Photo["description"] | undefined,
-    isJa: boolean,
-): string | null {
-    const say = (ja: string, en: string) =>
-        isJa ? `${ja}。超えた分は保存されません` : `${en}. The rest won't be saved`;
-
-    if (tags && tags.length > TAGS_MAX) {
-        return say(`タグは${TAGS_MAX}個までです（${tags.length}個）`,
-            `Up to ${TAGS_MAX} tags (${tags.length})`);
-    }
-    // **タグ1つの長さも切られる。** 件数（30）だけ見ていたので、長いタグを
-    // 1つ書くと**警告なしで 50 字に切られていた**（`sanitizeTags` の
-    // `truncate(..., 50)`）。欄には `maxLength` を置けない——上限は
-    // **タグ1つあたり**で、カンマ区切りの1入力に当てると
-    // 「サーバーは受け付けるのに入力できない」に倒れる。
-    // だから「黙って切られる上限のうち、画面に出す先が無いもの」として
-    // ここで告げる（件数・説明の文字数と同じ扱い）
-    if (tags) {
-        const longest = tags.reduce((n, t) => Math.max(n, t.trim().length), 0);
-        if (longest > TAG_LEN_MAX) {
-            return say(`タグ1つは${TAG_LEN_MAX}字までです（${longest}字）`,
-                `Up to ${TAG_LEN_MAX} characters per tag (${longest})`);
-        }
-    }
-    if (typeof description === "string") {
-        if (description.trim().length > DESC_STRING_MAX) {
-            return say(`説明は${DESC_STRING_MAX}字までです（${description.trim().length}字）`,
-                `Up to ${DESC_STRING_MAX} characters (${description.trim().length})`);
-        }
-    } else if (description && typeof description === "object" && !Array.isArray(description)) {
-        const ja = Array.isArray(description.ja) ? description.ja : [];
-        if (ja.length > DESC_PARAGRAPHS_MAX) {
-            return say(`説明は${DESC_PARAGRAPHS_MAX}段落までです（${ja.length}段落）`,
-                `Up to ${DESC_PARAGRAPHS_MAX} paragraphs (${ja.length})`);
-        }
-        // **段落ごとの文字数も切られる。** 件数だけ見ていたので、英語説明を
-        // 持つ写真で長い段落を1つ書くと**警告なしで黙って切られた**
-        // ——同じ文章でも、英語を持たない写真（文字列経路）なら
-        // 「2000字までです」と出る。**写真によって言ったり言わなかったり**
-        // していた。「効く上限を見ていなかった」の残り半分。
-        const longest = ja.reduce((n, p) => Math.max(n, p.trim().length), 0);
-        if (longest > DESC_STRING_MAX) {
-            return say(`説明は1段落${DESC_STRING_MAX}字までです（${longest}字）`,
-                `Up to ${DESC_STRING_MAX} characters per paragraph (${longest})`);
-        }
-    }
-    return null;
-}
-
-/** 説明も同様。日本語を空にしたら英語ごと消す */
-export function mergeLocalizedDescription(original: Photo["description"], ja: string): Photo["description"] {
-    const lines = ja.split("\n").map((l) => l.trim()).filter(Boolean);
-    if (lines.length === 0) return "";
-    const en = original && typeof original === "object" && !Array.isArray(original)
-        ? (original as LocalizedParagraphs).en
-        : undefined;
-    if (!en || en.length === 0) return ja;
-    return { ja: lines, en };
-}
-
-// **サーバーの上限と同じ数字を入れる。** 入れないと、超えた分は
-// `sanitizeText` / `sanitizeTitle` が黙って切る——保存は成功したように見えて、
-// あとで開くと末尾が無い。上限を告げる文言も出していなかった。
-//
-// 説明とタグには入れていない。タグはカンマ区切りの1入力で、上限は
-// **タグ1つあたり** 50 なので、欄全体に入れると
-// 「サーバーは受け付けるのに入力できない」が生まれる。
-//
-// 説明は**送る形で上限が変わる**ので、`maxLength` を1つ選べない
-// （文字列＝全体2000字 / `{ja,en}`＝段落ごと2000字・50段落まで）。
-// 英語説明を持つ写真では 2000 を入れると短すぎる。
-// **ここは `describeOverLimit` が保存の前に告げる側で受けている。**
-// **黙って切られる上限のうち、画面に出す先が無いもの。**
-//
-// すぐ上のコメントは「説明とタグに `maxLength` を入れない」理由を書いて
-// いるが、それは**1件あたりの文字数**（タグ50字）の話。件数と全体量の
-// 上限は別にあり、そちらは画面側に対応物も警告も無かった。
-//
-// **説明の上限は、送る形で変わる**（`sanitizeDescription`）:
-//   文字列で送る       → **全体で 2000字**（段落数は一切見ない）
-//   {ja:[],en:[]} で送る → 段落ごと2000字 かつ **50段落まで**
-// `mergeLocalizedDescription` は、元の写真に英語説明が無ければ**文字列を
-// そのまま返す**。日本語だけの写真（このサイトの大半）は文字列経路。
-//
-// **一度ここを取り違えた。** 文字列経路にも50段落が効くと思い込んで
-// 「50段落まで」と警告を出したが、文字列では段落数を見ていないので
-// **ほぼ常に誤報**で、しかも本物の上限（全体2000字）は野放しのままだった
-// ——直したかった形をそのまま残して、嘘の警告を足していた。
-//
-// 入力は塞がない（塞ぐと「サーバーは受け付けるのに入力できない」に倒れる）。
-// **送る形を見てから、その形に効く上限だけ**を告げる。値は
-// `api-user/src/sanitize.ts` と対で、`scripts/__tests__/limitParity.test.ts`
-// がずれを止める。
-const TAGS_MAX = 30;
-const TAG_LEN_MAX = 50;
-const DESC_PARAGRAPHS_MAX = 50;
-const DESC_STRING_MAX = 2000;
+// サーバーの上限と同じ数字（説明とタグは送る形で上限が変わるので、欄には入れず `describeOverLimit` が告げる）
 const TITLE_MAX = 200;
 const LOCATION_MAX = 200;
 const CATEGORY_MAX = 100;
 
 function EditContent() {
-    /** 下の帯の高さを `--page-bar-h` に出す（`body` がそのぶん下を空ける）。
-     *  **`--bottom-bar-h` には書かない**——書き手が2人になると、あとから
-     *  描いた方の高さで `MiniPlayer` が浮く（この画面が書き手の2人目だった） */
-    const pageBarRef = usePageBarHeight();
     const { isAuthenticated, isAdminUser, isGeneralUser, loading, userId } = useAuth();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -238,19 +62,13 @@ function EditContent() {
     const photoId = searchParams.get("id");
 
     /**
-     * 取得の effect が **`router` / `showToast` の同一性に依存しないようにする。**
+     * 取得の effect が **`showToast` の同一性に依存しないようにする。**
      *
-     * どちらもフックが返す値で、参照が変わりうる（Next の useRouter は
-     * 実際には安定だが、それに寄りかかっている状態だった）。deps に入れたまま
-     * effect の中で「毎回新しいオブジェクト」を state に入れると、
-     * **再描画 → deps が変わる → 再取得 → …** で回り続ける。
-     * 入力候補（collectOwnValues）を足したときに実際に踏んだ
-     * （既存の staleResponse テストは router を安定なオブジェクトに固定して
-     *  いて、それで避けていただけだった）。
+     * deps に入れたまま effect の中で「毎回新しいオブジェクト」を state に入れると、
+     * **再描画 → deps が変わる → 再取得 → …** で回り続ける
+     * （入力候補の `collectOwnValues` を足したときに実際に踏んだ）
      */
-    const routerRef = useRef(router);
     const showToastRef = useRef(showToast);
-    routerRef.current = router;
     showToastRef.current = showToast;
 
     const [photo, setPhoto] = useState<Photo | null>(null);
@@ -261,12 +79,12 @@ function EditContent() {
     const [sourceStory, setSourceStory] = useState<{ id: string; story: Story | null } | null>(null);
     const [sourceOpen, setSourceOpen] = useState(false);
     const [loadingPhoto, setLoadingPhoto] = useState(true);
-    // 読み込みに失敗したか。トーストは数秒で消えるので、画面にも残す。
+    // 読み込みに失敗したか。「無い」とは次にする事が違うので分けて持つ
     const [loadFailed, setLoadFailed] = useState(false);
+    const [reloads, setReloads] = useState(0);
     // 写真そのものが取れなかった（削除済み・403）。枠ごと消さないための印
     const [imageError, setImageError] = useState(false);
     const [replacing, setReplacing] = useState(false);
-    const replaceInputRef = React.useRef<HTMLInputElement>(null);
     // **入るたびに下ろす。** 「止める印」を足したら「入るたびに下ろす」も
     // 一緒に書く（台帳の型0の派生。`StoryViewer` の `mediaError` が手本）。
     // この画面はクエリ（`?id=`）だけが変わる遷移でも作り直されないので、
@@ -279,6 +97,8 @@ function EditContent() {
     // 撮影日の時刻）を保存時に失わないために持っておく。
     const [original, setOriginal] = useState<Photo | null>(null);
     const [saving, setSaving] = useState(false);
+    /** 保存できなかった理由。押したボタンのすぐ下に出し、次に押すまで残す */
+    const [saveFailed, setSaveFailed] = useState<{ message: string; note: string } | null>(null);
     // 自分がこれまでに使った撮影地・カテゴリ・タグ（入力候補）
     const [ownValues, setOwnValues] = useState<OwnValues>({ locations: [], categories: [] });
     // 削除は取り消せないので、確認を1枚挟む（ストーリー削除と同じ形）
@@ -326,11 +146,6 @@ function EditContent() {
     const [category, setCategory] = useState("");
     const [date, setDate] = useState("");
     const [tagsInput, setTagsInput] = useState("");
-    // **候補は打ちかけの文字で絞る。** 枠は12個だが owner のタグは実データで
-    // 59種あり、絞らないと上位12種しか選べない（残り47種は打つしかない＝
-    // 打つから表記が割れる）。理由と実測は `suggestTags` に書いた
-    const tagSuggestions = useMemo(() => suggestTags(TAG_CHOICES, tagsInput, TAG_CHOICES.length), [tagsInput]);
-
     /**
      * `dirty`（下で計算する）を、待ったあとの処理から読むための写し。
      * **依存に `dirty` を入れない**——入れると打鍵のたびに作り直しになる
@@ -381,8 +196,14 @@ function EditContent() {
         // save() は現在の photoId（= B）を送るので、**B の写真に A のタイトル・
         // 説明・タグ・撮影日が上書き保存された**。
         let aborted = false;
+        // 読めなかったとき。もう開いている写真の取り直しなら、欄はそのまま出しておく
+        const fail = () => {
+            setLoadFailed(true);
+            if (openedRef.current?.id === photoId) showToastRef.current(isJa ? "写真を読み込めませんでした" : "Couldn't load the photo", "error");
+        };
         const load = async () => {
             setLoadingPhoto(true);
+            setLoadFailed(false);
             try {
                 const { userFetch } = await import("../../../lib/utils/api");
                 const res = await userFetch("/user/photos");
@@ -395,47 +216,32 @@ function EditContent() {
                     // 編集画面が開かなくなるのを防ぐ。
                     const rows = usablePhotoRows<Photo>(all, "GET /user/photos");
                     if (!rows) {
-                        // **「配列でない」から「写真が無い」は言えない。**
-                        // 一度ここを `found = null` に流して、下の
-                        // 「写真が見つかりません」＋下書き一覧への `replace`
-                        // に落としてしまった——取得の失敗なのに**存在しない**と
-                        // 言い切り、しかも画面から追い出す（`replace` なので
-                        // 戻れない）。取得の失敗は失敗として出す。
-                        showToastRef.current(isJa ? "読み込みに失敗しました" : "Failed to load", "error");
-                        setLoadFailed(true);
+                        // **「配列でない」から「写真が無い」は言えない。** 取得の失敗は失敗として出す
+                        fail();
                         return;
                     }
                     // 同じ取得から入力候補も作る（追加の往復はしない）。
                     // 候補が無いせいで同じ場所が別々の名前に散っていた。
                     setOwnValues(collectOwnValues(rows));
                     const found = rows.find((p) => p.id === photoId) ?? null;
-                    if (found) {
-                        applyLoaded(found);
-                    } else {
-                        showToastRef.current(isJa ? "写真が見つかりません" : "Photo not found", "error");
-                        // **replace。** もう無い写真の編集画面を履歴に残すと、
-                        // 戻るたびにここへ着地して赤いトーストを出し、また
-                        // 下書き一覧へ送り返す——**前の画面に二度と戻れない**。
-                        // 直後の削除（下の handleDelete）で必ずこの形になる
-                        routerRef.current.replace(ROUTES.DRAFTS);
-                    }
+                    if (found) applyLoaded(found);
+                    // 送り返さず、この場で「見つかりませんでした」と次の一手を出す
+                    else { openedRef.current = null; setPhoto(null); }
                 } else {
                     if (aborted) return;
-                    showToastRef.current(isJa ? "読み込みに失敗しました" : "Failed to load", "error");
-                    setLoadFailed(true);
+                    fail();
                 }
             } catch (e) {
                 if (aborted) return;
                 log.error("edit load error:", e);
-                showToastRef.current(isJa ? "読み込みに失敗しました" : "Failed to load", "error");
-                setLoadFailed(true);
+                fail();
             } finally {
                 if (!aborted) setLoadingPhoto(false);
             }
         };
         void load();
         return () => { aborted = true; };
-    }, [photoId, isAuthenticated, isAdminUser, isGeneralUser, isJa, applyLoaded]);
+    }, [photoId, isAuthenticated, isAdminUser, isGeneralUser, isJa, applyLoaded, reloads]);
 
     /**
      * 写真を消す。**これまで一般ユーザーには消す手段が無かった**——
@@ -459,8 +265,7 @@ function EditContent() {
             toastWithStaticPage(showToast,
                 isJa ? "写真を削除しました" : "Photo deleted",
                 await res.json().catch(() => null), isJa);
-            // 消した写真の編集画面は履歴に残さない（戻ると上の
-            // 「写真が見つかりません」に落ちる）。
+            // 消した写真の編集画面は履歴に残さない（戻ると「見つかりませんでした」に着く）。
             // **公開中だった写真は自分のプロフィールへ**（2026-12-21）。下書き一覧には公開写真が
             // 出ないので、消した人が関係のない（たいてい空の）一覧に着いていた
             const profileId = original?.userId || userId;
@@ -676,6 +481,19 @@ function EditContent() {
     const save = useCallback(async (published: boolean) => {
         if (!photoId) return;
         setSaving(true);
+        setSaveFailed(null);
+        const wasPublished = original?.published !== false;
+        /** サーバーやログイン切れの理由が分かれば、それを先に言う。書いた物は残っている */
+        const failed = (why?: string | null) => {
+            const button = published
+                ? (wasPublished ? (isJa ? "保存する" : "Save") : (isJa ? "公開する" : "Publish"))
+                : wasPublished ? (isJa ? "非公開にする" : "Unpublish") : (isJa ? "下書きのまま保存する" : "Save as draft");
+            setSaveFailed({
+                message: why || (isJa ? "保存できませんでした" : "Couldn't save"),
+                note: isJa ? `書いた内容は残っています。${why ? "" : `もう一度「${button}」を押してください。`}`
+                    : `What you wrote is still here.${why ? "" : ` Press “${button}” again.`}`,
+            });
+        };
         try {
             const { userFetch, readApiError } = await import("../../../lib/utils/api");
             const { tags, nextDescription, nextFields, originalFields } = buildFields();
@@ -710,7 +528,6 @@ function EditContent() {
                 // **もともと下書きなら「非公開にしました」とは言わない**——
                 // 公開したことが無い写真に「非公開に」は、何かを取り下げたように
                 // 読める。公開中の写真を下げたときだけその文言
-                const wasPublished = original?.published !== false;
                 const base = published
                     ? (isJa ? "保存しました" : "Saved")
                     : wasPublished
@@ -727,18 +544,17 @@ function EditContent() {
                 router.push(published && photoId ? ROUTES.PHOTO(photoId) : ROUTES.DRAFTS);
             } else {
                 // readApiError に寄せる。自前で本文を読むと、API Gateway の
-                // {"message":"Unauthorized"} を拾えず「保存に失敗しました」になる
-                showToast(await readApiError(res, isJa ? "保存に失敗しました" : "Save failed"), "error");
+                // {"message":"Unauthorized"} を拾えない
+                failed(await readApiError(res, ""));
             }
         } catch (e) {
             log.error("edit save error:", e);
             // **catch の中で動的 import しない。** その import 自体が失敗して
-            // ここへ来た場合、もう一度失敗して**トーストが1つも出ない**まま終わる
+            // ここへ来た場合、もう一度失敗して**理由が1つも出ない**まま終わる
             // （`save` は `void save(...)` で呼ばれるので誰も拾わない）
             // こちらが組み立てた文言（セッション切れ・通信できない）は
             // そのまま出す。**2つ目が増えたときに書き足し忘れない**よう1か所へ
-            const known = sessionErrorMessage(e);
-            showToast(known ?? (isJa ? "保存に失敗しました" : "Save failed"), "error");
+            failed(sessionErrorMessage(e));
         } finally {
             setSaving(false);
         }
@@ -778,442 +594,382 @@ function EditContent() {
         }
     }, [location, placeSearching, isJa, showToast]);
 
+    /** PC の題の行（「保存する」を持つ）が画面から出たか。出たら低い1行を貼り付ける */
+    const wide = useIsWide();
+    const [stuck, setStuck] = useState(false);
+    const watchRef = useRef<IntersectionObserver | null>(null);
+    const headRef = useCallback((el: HTMLDivElement | null) => {
+        watchRef.current?.disconnect();
+        if (!el || typeof IntersectionObserver === "undefined") { setStuck(false); return; }
+        watchRef.current = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0));
+        watchRef.current.observe(el);
+    }, []);
+
     // 未保存のまま戻ろうとしたときの確認（`LeaveUnsavedSheet`）
     const [confirmLeave, setConfirmLeave] = useState(false);
 
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
     if (gate === "no-group") return <MemberOnlyNotice kind="edit" locale={locale} />;
-    if (loading || loadingPhoto) {
-        return (
-            <div className="min-h-screen bg-bg flex items-center justify-center">
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </div>
-        );
-    }
-    // 写真が無いまま何も描かないと、真っ白な画面だけが残る
-    // （トーストは消えるので、何が起きたのかも分からない）。
-    if (!photo) {
-        const message = !photoId
-            ? (isJa ? "編集する写真が指定されていません。" : "No photo was specified.")
-            : loadFailed
-                ? (isJa ? "写真を読み込めませんでした。" : "Could not load this photo.")
-                : (isJa ? "写真が見つかりません。" : "Photo not found.");
-        return (
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-6">
-                <div className="text-center">
-                    <p className="text-sm text-white/70 mb-4">{message}</p>
-                    <Link
-                        href={ROUTES.DRAFTS}
-                        className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
-                        style={{ touchAction: "manipulation", minHeight: "44px" }}
-                    >
-                        {isJa ? "下書き一覧へ" : "Back to drafts"}
-                    </Link>
-                </div>
-            </main>
-        );
+    const lang = isJa ? "ja" : "en";
+    if (loading || loadingPhoto) return <EditBones locale={lang} />;
+    // 欄が別の写真のままの間も出さない（`save` は今の URL の写真へ書くので、中身が入れ違う）
+    if (!photo || photo.id !== photoId) {
+        return <CannotOpen why={!photoId ? "unspecified" : loadFailed ? "failed" : "missing"} locale={lang}
+                           mypageHref={userId ? ROUTES.USER_PROFILE(userId) : ROUTES.HOME}
+                           onRetry={() => { setLoadingPhoto(true); setReloads((n) => n + 1); }} />;
     }
 
     const isDraft = photo.published === false;
-    // **公開済みの写真は下書き一覧に戻さない。** この画面は下書き一覧から
-    // しか来ない前提で作られていたが、写真ページからも来るようになった。
-    // 公開写真を編集したあと「（空かもしれない）下書き一覧」に落とされると、
-    // 直したものを確かめられない。
+    // 公開済みの写真は写真のページへ戻す。下書きの一覧には公開写真が出ないので、直した物を確かめられない
     const backHref = isDraft ? ROUTES.DRAFTS : ROUTES.PHOTO(photo.id);
+    const heading = isDraft ? (isJa ? "下書きを編集" : "Edit draft") : (isJa ? "写真を編集" : "Edit photo");
     const ex = photo.exif ?? {};
-    // 撮影日時は生の保存値ではなく整形して出す（他の3か所と同じ）。
-    // ここだけ抜けていて "2024-11-01T07:30:00" がそのまま並んでいた。
-    // 機材名は保存済みの値に二重のメーカー名が混じる（表示だけ直す。
-    // **入力欄には当てない**——落とした値が保存の差分の比較先に入る）
-    const exifSummary = [dedupeCameraName(ex.camera), ex.lens,
-        formatStoredDateTime(ex.dateTimeOriginal, locale === "en" ? "en" : "ja")]
+    // 機材名は保存済みの値に二重のメーカー名が混じる（表示だけ直す）
+    const exifSummary = [dedupeCameraName(ex.camera), ex.lens, formatStoredDateTime(ex.dateTimeOriginal, lang)]
         .filter(Boolean) as string[];
+    const { nextDescription, nextFields, originalFields } = buildFields();
+    // 触っていない説明は送らないので、長くても言わない（題だけ直した回に、消えると言わない）
+    const descOver = "description" in changedFields(nextFields, originalFields) ? describeOverLimit(undefined, nextDescription, isJa) : null;
+    const textBtn = `inline-flex items-center min-h-[44px] rounded text-text-2 hover:text-white transition-colors disabled:opacity-40 ${FOCUS_RING}`;
 
-    return (
-        <main className="min-h-screen bg-bg text-white">
-            <div className="max-w-2xl mx-auto px-4 py-8 pb-28">
-                <div className="flex items-center gap-4 mb-6">
-                    {/* **名前を付ける。** 中身はアイコンだけ（`aria-hidden`）なので、
-                        読み上げでは名前の無いリンクとして読まれていた */}
-                    <Link
-                        href={backHref}
-                        aria-label={isJa ? "戻る" : "Back"}
-                        onClick={(e) => {
-                            // **直したものを黙って捨てない。** 押す前に一度だけ聞く
-                            if (!dirty) return;
-                            e.preventDefault();
-                            setConfirmLeave(true);
-                        }}
-                        className="text-white/60 hover:text-white transition-colors"
-                    >
-                        <ArrowLeftIcon className="w-5 h-5" />
-                    </Link>
-                    <h1 className="text-xl font-semibold">
-                        {isDraft ? (isJa ? "下書きを編集" : "Edit draft") : (isJa ? "写真を編集" : "Edit photo")}
-                    </h1>
-                </div>
+    const backLink = (
+        <Link
+            href={backHref}
+            prefetch={false}
+            onClick={(e) => {
+                // 直した物を黙って捨てない。押す前に一度だけ聞く
+                if (!dirty) return;
+                e.preventDefault();
+                setConfirmLeave(true);
+            }}
+            className={BACK_BTN}
+            style={{ touchAction: "manipulation" }}
+        >
+            <ChevronLeftIcon aria-hidden="true" className="w-4 h-4" />
+            {isDraft ? (isJa ? "下書きに戻る" : "Back to drafts") : (isJa ? "写真のページに戻る" : "Back to the photo")}
+        </Link>
+    );
+    const saveButton = (big: boolean) => (
+        <button type="button" onClick={() => void save(true)} disabled={saving} className={big ? WHITE_BTN_WIDE : WHITE_BTN}
+                style={{ touchAction: "manipulation" }}>
+            {saving ? (isJa ? "保存中…" : "Saving…") : isDraft ? (isJa ? "公開する" : "Publish") : (isJa ? "保存する" : "Save")}
+        </button>
+    );
+    const saveError = saveFailed && <SendError message={saveFailed.message} note={saveFailed.note} testId="edit-save-error" className="py-3" />;
+    /** 関係の札「ストーリーから作った写真 ›」。元のストーリーがまだあれば押すと開き、無ければ文字だけ */
+    const storyLink = sourceStory && (sourceStory.story ? (
+        <button type="button" onClick={() => setSourceOpen(true)}
+                className={`inline-flex items-center gap-1.5 min-h-[44px] rounded text-sm font-semibold text-accent hover:text-accent-strong ${FOCUS_RING}`}
+                style={{ touchAction: "manipulation" }}>
+            <ClockIcon aria-hidden="true" className="w-4 h-4" />
+            {isJa ? "ストーリーから作った写真" : "Made from a story"}
+            <ChevronRightIcon aria-hidden="true" className="w-4 h-4" />
+        </button>
+    ) : (
+        <p className="m-0 flex items-center gap-1.5 min-h-[44px] text-sm text-text-2">
+            <ClockIcon aria-hidden="true" className="w-4 h-4" />
+            {isJa ? "ストーリーから作った写真" : "Made from a story"}
+        </p>
+    ));
 
-                {/* **関係の札「ストーリーから作った写真 ›」**（2026-11-11 判断）。黒地なので真鍮。
-                    元のストーリーがまだあれば押すと開く・無ければ文字だけ */}
-                {sourceStory && (
-                    sourceStory.story ? (
-                        <button
-                            type="button"
-                            onClick={() => setSourceOpen(true)}
-                            className="mb-3 inline-flex items-center gap-1 min-h-11 text-sm font-semibold text-accent hover:text-accent-strong"
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            {isJa ? "ストーリーから作った写真" : "Made from a story"}
-                            <span aria-hidden="true">›</span>
-                        </button>
-                    ) : (
-                        <p className="mb-3 text-sm text-accent">{isJa ? "ストーリーから作った写真" : "Made from a story"}</p>
-                    )
-                )}
-
-                {photo.src && (
-                    // **取れなかったときに枠ごと消えないようにする。**
-                    // `w-full max-h-64 object-contain` は高さを予約しないので、
-                    // 画像が 403/404 になると**高さが 0 に潰れる**（Chromium 実測・
-                    // 390x844: 成功 358x256 → 失敗 358x0。`alt=""` の失敗画像は
-                    // 何も表さないので、幅が残るかは周りの指定で変わる——
-                    // 高さが 0 になる方は `w-full` の有無に関わらず同じだった）。
-                    // 編集画面から「どの写真を触っているか」の手がかりが消える。
-                    // 文言は写真ページ・モーダル・ストーリーと同じ
-                    <div className="rounded-lg overflow-hidden mb-3">
-                        {/* **一覧に出る範囲をここで直せるようにした。**
-                            アップロード画面と同じ部品（`CropFramePicker`）。
-                            既にある写真は、ここが無いと一生中央のまま
-                            ——読む側は前からこの値を見ていたのに、書く口が
-                            どこにも無かった。
-
-                            **原本ではなくサムネを掴ませる。** 位置は割合で
-                            持つので、どちらを見ても結果は同じ。原本は数MB
-                            あり、編集画面を開くたびに落とすのは重い */}
-                        <CropFramePicker
-                            // **同一オリジンに寄せる**（`develop` で入った扱い）。
-                            // 別オリジンのままだと、控えの掃除も種別の確認も効かない
-                            src={publicImageUrl(photo.thumbSrc || photo.src)}
-                            label={isJa ? "一覧に出る範囲。白い枠を動かして決められます" : "The area shown in lists. Drag the white frame to choose it"}
-                            focalPoint={focalPoint ?? undefined}
-                            onChange={setFocalPoint}
-                            onLoadError={(el) => { setImageError(true); void dropCachedPhoto(el.currentSrc || el.src); }}
-                            fallback={
-                                <div className="w-full h-40 flex flex-col items-center justify-center gap-2 bg-surface text-white/50">
-                                    <PhotoIcon className="w-8 h-8" />
-                                    <p className="text-xs">{isJa ? "画像を読み込めません" : "Couldn't load image"}</p>
-                                </div>
-                            }
-                        />
+    const photoBlock = photo.src && (
+        <div>
+            {/* 写真に載せるのは白い枠だけ。字と操作は下に出す。
+                原本ではなくサムネを掴ませる（位置は割合で持つので結果は同じ。原本は数MB） */}
+            <div className="overflow-hidden lg:rounded-xl">
+                <CropFramePicker
+                    key={shownSrc}
+                    src={publicImageUrl(photo.thumbSrc || photo.src)}
+                    label={isJa ? "一覧に出る範囲。白い枠を動かして決められます" : "The area shown in lists. Drag the white frame to choose it"}
+                    focalPoint={focalPoint ?? undefined}
+                    onChange={setFocalPoint}
+                    onLoadError={(el) => { setImageError(true); void dropCachedPhoto(el.currentSrc || el.src); }}
+                    // 取れなかったときに枠ごと消えないよう、高さを取っておく（どの写真を触っているかが分からなくなる）
+                    fallback={
+                        <div className="w-full h-40 flex flex-col items-center justify-center gap-2 bg-surface text-text-2">
+                            <PhotoIcon aria-hidden="true" className="w-8 h-8 text-text-3" />
+                            <p className="m-0 text-sm">{isJa ? "画像を読み込めません" : "Couldn't load image"}</p>
+                        </div>
+                    }
+                />
+            </div>
+            <div className={PHOTO_SIDE}>
+                {!imageError && (
+                    <div className="mt-2 flex items-center justify-between gap-4 min-h-[44px]">
+                        <p className="m-0 text-xs leading-4 text-text-3">
+                            {isJa ? <>白い枠の中が、一覧に出ます。<br className="lg:hidden" />写真を動かして決められます。</>
+                                : "Lists show what's inside the white frame. Drag the photo to choose it."}
+                        </p>
+                        {/* 0.5 を入れず「持たない」に戻す（持たない写真と同じ形にしておく）。動かしていなければ出さない */}
+                        {focalPoint && (
+                            <button type="button" onClick={() => setFocalPoint(null)} className={`flex-none text-sm ${textBtn}`} style={{ touchAction: "manipulation" }}>
+                                {isJa ? "中央に戻す" : "Reset to center"}
+                            </button>
+                        )}
                     </div>
-                )}
-                {/* **中央に戻す口を置く。** 割合は0.5固定でなく「属性を持たない」
-                    に戻す——持たない写真と同じ形にしておかないと、あとから
-                    既定を変えたときに揃わない。動かしていなければ出さない */}
-                {photo.src && !imageError && focalPoint && (
-                    <button
-                        type="button"
-                        onClick={() => setFocalPoint(null)}
-                        className="mb-6 text-xs text-white/60 hover:text-white/90 underline decoration-white/30 underline-offset-2"
-                        style={{ touchAction: "manipulation" }}
-                    >
-                        {isJa ? "中央に戻す" : "Reset to center"}
-                    </button>
                 )}
                 {exifSummary.length > 0 && (
-                    <p className="text-xs text-white/50 mb-2">{isJa ? "撮影情報（自動）: " : "EXIF (auto): "}<SpacedParts parts={exifSummary} /></p>
-                )}
-
-                {/* **写真の差し替え。** 撮影情報だけのために消して投稿し直すと、
-                    URL・いいね・コメント・投稿日・アルバム所属が全部消える。
-                    実体だけ入れ替えれば全部残る。
-
-                    **入力欄は隠さない**（`display:none` にするとキーボードだけで
-                    選べない——`f83da94` で一度踏んだ）。`sr-only` で置き、
-                    見えるボタンは `<label>` で結ぶ */}
-                {photo.src && (
-                    <div className="mb-6">
-                        <input
-                            ref={replaceInputRef}
-                            id="replace-photo"
-                            type="file"
-                            accept="image/*"
-                            className="sr-only"
-                            disabled={replacing}
-                            onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                // **同じファイルをもう一度選べるようにする。**
-                                // 値を空にしないと `change` が二度目に来ない
-                                e.target.value = "";
-                                if (f) void replacePhoto(f);
-                            }}
-                        />
-                        <label
-                            htmlFor="replace-photo"
-                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg ring-1 text-xs transition-colors ${replacing
-                                ? "bg-surface ring-line text-white/40 cursor-default"
-                                : "bg-surface ring-white/20 text-white/80 hover:bg-white/10 hover:text-white cursor-pointer"}`}
-                            style={{ touchAction: "manipulation" }}
-                        >
-                            <PhotoIcon className="w-4 h-4" aria-hidden="true" />
-                            {replacing
-                                ? (isJa ? "差し替えています…" : "Replacing…")
-                                : (isJa ? "写真を差し替える" : "Replace photo")}
-                        </label>
-                        <p className="mt-1.5 text-[12px] text-white/50">
-                            {isJa
-                                ? "タイトル、説明、いいね、コメントはそのまま。撮影情報と撮影日は新しい写真から読み直します。位置情報は上げる前に端末で取り除きます。"
-                                : "Title, description, likes and comments are kept. EXIF and the date are re-read from the new photo. Location data is stripped on your device before upload."}
-                        </p>
+                    <div className="mt-2 text-xs leading-4 text-text-3">
+                        <p className="m-0 text-text-2">{isJa ? "撮影情報（自動）" : "Photo info (automatic)"}</p>
+                        {/* 項目の途中（「2026 / 年10月」）で折らない */}
+                        <p className="m-0 flex flex-wrap gap-x-3">{exifSummary.map((v) => <span key={v} className="min-w-0 break-words">{v}</span>)}</p>
                     </div>
                 )}
+                {/* 消して投稿し直すと URL、いいね、コメント、投稿日、アルバムが全部消える。中身だけ入れ替える。
+                    入力欄は `sr-only` で置く（`display:none` だとキーボードだけで選べない） */}
+                <div className="mt-4">
+                    <input
+                        id="replace-photo"
+                        type="file"
+                        accept="image/*"
+                        className="peer sr-only"
+                        disabled={replacing}
+                        onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            // 値を空にしないと、同じファイルをもう一度選んだときに `change` が来ない
+                            e.target.value = "";
+                            if (f) void replacePhoto(f);
+                        }}
+                    />
+                    <label htmlFor="replace-photo"
+                           className={`inline-flex items-center justify-center gap-2 ${BTN_LINE} transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent ${replacing ? "opacity-50 cursor-default" : "hover:bg-white/10 cursor-pointer"}`}
+                           style={{ touchAction: "manipulation" }}>
+                        <PhotoIcon className="w-5 h-5" aria-hidden="true" />
+                        {replacing ? (isJa ? "差し替えています…" : "Replacing…") : (isJa ? "写真を差し替える" : "Replace photo")}
+                    </label>
+                    <p className={HELP_CLASS}>
+                        {isJa
+                            ? "タイトル、説明、いいね、コメントはそのまま残ります。撮影情報と撮影日は新しい写真から読み直します。位置情報は、送る前に端末で取り除きます。"
+                            : "The title, description, likes and comments stay. Photo info and the date are re-read from the new photo. Location data is removed on your device before upload."}
+                    </p>
+                </div>
+            </div>
+        </div>
+    );
 
-                <form onSubmit={(e) => { e.preventDefault(); void save(true); }} className="space-y-5">
-                    <div>
-                        <label className={labelCls} htmlFor="edit-title">{isJa ? "タイトル" : "Title"}</label>
-                        {isEnglishOnly(photo?.title, true) && (
-                            <p className="text-[12px] text-white/80 mb-1 flex items-start gap-1">
-                                <ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />
-                                {isJa
-                                    ? "この写真は英語のタイトルしか持っていません。この欄の文字はそのまま日本語タイトルとして保存されます。"
-                                    : "This photo only has an English title. What you see here will be saved as the Japanese title."}
-                            </p>
-                        )}
-                        <input id="edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)}
-                            maxLength={TITLE_MAX}
-                            className={inputCls} style={{ fontSize: "16px" }}
-                            placeholder={isJa ? "任意" : "Optional"} />
-                    </div>
-
-                    <div>
-                        <label className={labelCls} htmlFor="edit-description">{isJa ? "説明" : "Description"}</label>
-                        {isEnglishOnly(photo?.description) && (
-                            <p className="text-[12px] text-white/80 mb-1 flex items-start gap-1">
-                                <ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />
-                                {isJa
-                                    ? "この写真は英語の説明しか持っていません。この欄の文字はそのまま日本語の説明として保存されます。"
-                                    : "This photo only has an English description. What you see here will be saved as the Japanese description."}
-                            </p>
-                        )}
-                        <textarea id="edit-description" value={description} onChange={(e) => setDescription(e.target.value)}
-                            rows={5} className={inputCls + " resize-y"} style={{ fontSize: "16px" }}
-                            placeholder={isJa ? "任意（改行で段落）" : "Optional (newline = paragraph)"} />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 [&>div]:min-w-0">
-                        <div>
-                            <label className={labelCls} htmlFor="edit-location">{isJa ? "場所" : "Location"}</label>
-                            <input id="edit-location" type="text" value={location}
-                                // **地名を変えたら候補を捨てる。** 残すと「福岡」で出した
-                                // 候補を、撮影地を「京都」に直したあとに押せてしまう
-                                onChange={(e) => { setLocation(e.target.value); setPlaceResults(null); }}
-                                maxLength={LOCATION_MAX}
-                                list="own-locations"
-                                className={inputCls} style={{ fontSize: "16px" }} placeholder={isJa ? "任意" : "Optional"} />
-                            {/* 前に使った値を候補に出す（選ばずに自由入力もできる） */}
-                            <datalist id="own-locations">
-                                {ownValues.locations.map((v) => <option key={v} value={v} />)}
-                            </datalist>
-                        </div>
-                        <div>
-                            <label className={labelCls} htmlFor="edit-date">{isJa ? "撮影日" : "Date"}</label>
-                            {/* カレンダーの選択肢を絞るだけ（打てば範囲外も入る）。断るのはサーバー
-                                （`dateWasRejected`）。保存ボタンは form の外の
-                                `type="button"` なので、範囲外でも押せる */}
-                            <input id="edit-date" type="date" min={PHOTO_DATE_MIN} max={todayForDateInput()} value={date} onChange={(e) => setDate(e.target.value)}
-                                className={inputCls} style={{ fontSize: "16px" }} />
-                        </div>
-                        {/* **カテゴリは決まった選択肢から選ぶ**（owner の
-                            「風景、建築、人物、動物など狭めた選択肢にしたい」）。
-                            タグのチップと同じ形（`role="switch"`・選択中は白地・
-                            押し直すと外れる）だが、**カテゴリは1つしか持てない**ので
-                            別のチップを押すと置き換わる。
-                            **自由入力は残す**（owner の判断）——一覧に無い語は
-                            今までどおり打てる。チップは打たなくて済む道。
-                            2列ぶん使うのはタグと同じ理由（半分の幅だと7個が
-                            3行に伸びて右の列だけ縦に長くなる） */}
-                        <div className="col-span-2">
-                            <label className={labelCls} htmlFor="edit-category">{isJa ? "カテゴリ" : "Category"}</label>
-                            <div className="flex flex-wrap gap-2 mb-2" role="group" aria-label={isJa ? "カテゴリを選ぶ" : "Choose a category"}>
-                                {CATEGORY_CHOICES.map((c) => {
-                                    const on = isChosenCategory(category, c);
-                                    return (
-                                        <button
-                                            key={c}
-                                            type="button"
-                                            onClick={() => setCategory((cur) => toggleCategory(cur, c))}
-                                            role="switch"
-                                            aria-checked={on}
-                                            // **名前を種別で分ける。** すぐ下のタグのチップと
-                                            // 綴りが重なる語がある（実データで「街」）ので、
-                                            // 読み上げ・音声操作では**同じ名前の switch が2つ**
-                                            // 並ぶことになる（`749bfce2` で潰した型）。
-                                            // 見えている語はそのまま含める（WCAG 2.5.3）
-                                            aria-label={isJa ? `カテゴリ: ${c}` : `Category: ${c}`}
-                                            className={`px-2 py-0.5 rounded-full ring-1 text-xs transition-colors ${on ? "bg-primary text-ink font-medium ring-primary" : "bg-surface ring-line text-white/50 hover:bg-white/10 hover:text-white/80"}`}
-                                            style={{ touchAction: "manipulation" }}
-                                        >
-                                            {c}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                            <input id="edit-category" type="text" value={category} onChange={(e) => setCategory(e.target.value)}
-                                maxLength={CATEGORY_MAX}
-                                list="own-categories"
-                                className={inputCls} style={{ fontSize: "16px" }} placeholder={isJa ? "一覧に無い語はここに" : "Something else"} />
-                            <datalist id="own-categories">
-                                {ownValues.categories.map((v) => <option key={v} value={v} />)}
-                            </datalist>
-                        </div>
-                        {/* **タグだけ2列ぶん使う。** 候補チップは10個以上並ぶので、
-                            半分の幅（実測 175px）だと**5行に伸びて右の列だけ縦に長くなり、
-                            左が空く**——owner の「飛び出してるレイアウトが気になる」。
-                            全幅（363px）にすると実測 **5行 → 2行**。
-                            入力欄そのものは元から列に収まっている（横あふれ 0px を実測）ので、
-                            直したのは**チップの畳まれ方**。 */}
-                        <div className="col-span-2">
-                            <label className={labelCls} htmlFor="edit-tags">{isJa ? "タグ（カンマ区切り）" : "Tags (comma separated)"}</label>
-                            <input id="edit-tags" type="text" value={tagsInput} onChange={(e) => setTagsInput(e.target.value)}
-                                autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                                className={inputCls} style={{ fontSize: "16px" }} placeholder={isJa ? "自然, 山" : "nature, mountain"} />
-                            {/* タグはカンマ区切りなので datalist が効かない（欄全体を
-                                置き換えてしまう）。**押して選ぶチップにする**——押し直すと外れ、
-                                選んでいるものは白地で出す（一覧の絞り込みと同じ `role="switch"`）。 */}
-                            {tagSuggestions.length > 0 && (
-                                <div className="flex flex-wrap gap-2 mt-1.5" role="group" aria-label={isJa ? "タグの候補" : "Tag choices"}>
-                                    {tagSuggestions.map((t: string) => {
-                                        const on = hasTag(tagsInput, t);
-                                        return (
-                                            <button
-                                                key={t}
-                                                type="button"
-                                                onClick={() => setTagsInput((cur) => toggleTag(dropFragment(TAG_CHOICES, cur), t))}
-                                                role="switch"
-                                                aria-checked={on}
-                                                className={`px-2 py-0.5 rounded-full ring-1 text-xs transition-colors ${on ? "bg-primary text-ink font-medium ring-primary" : "bg-surface ring-line text-white/50 hover:bg-white/10 hover:text-white/80"}`}
-                                                style={{ touchAction: "manipulation" }}
-                                            >
-                                                {t}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* 「この写真を見て撮影」。**付けるのは投稿のとき（編集では外すだけ）**。
-                        付いている写真にだけ出す */}
-                    {original?.inspiredBy && (
-                        <div>
-                            <p className={labelCls} id="edit-inspired">{isJa ? "この写真を見て撮影" : "Inspired by"}</p>
-                            <div role="group" aria-labelledby="edit-inspired"
-                                 className="rounded-xl ring-1 ring-line bg-surface p-3 flex flex-wrap items-center gap-2">
-                                <p className="text-xs text-white/70 flex-1 min-w-0" data-testid="inspired-state">
-                                    {inspiredBy
-                                        ? (isJa ? "元の写真が公開のあいだ、写真ページに出ます" : "Shown on the photo page while the original photo is public")
-                                        : (isJa ? "外します（保存すると反映されます）" : "Will be removed when you save")}
-                                </p>
-                                <button
-                                    type="button"
-                                    onClick={() => setInspiredBy(inspiredBy ? null : (original.inspiredBy ?? null))}
-                                    className="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-sm"
-                                    style={{ touchAction: "manipulation", minHeight: 44 }}
-                                >
-                                    {inspiredBy ? (isJa ? "外す" : "Remove") : (isJa ? "元に戻す" : "Undo")}
-                                </button>
-                            </div>
-                        </div>
+    const wordsBlock = (
+        <section aria-labelledby="edit-words" className={photo.src ? "mt-10 lg:mt-0" : undefined}>
+            <SectionHead id="edit-words" eyebrow={isJa ? "写真のこと" : "About the photo"} title={isJa ? "タイトルと説明" : "Title and description"} className="mb-4" />
+            <div className="flex flex-col gap-4">
+                <PostField id="edit-title" label={isJa ? "タイトル" : "Title"}>
+                    {isEnglishOnly(photo.title, true) && (
+                        <EnglishOnlyNote>{isJa
+                            ? "この写真は英語のタイトルしか持っていません。この欄の文字はそのまま日本語タイトルとして保存されます。"
+                            : "This photo only has an English title. What you see here will be saved as the Japanese title."}</EnglishOnlyNote>
                     )}
+                    <input id="edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX}
+                           className={POST_FIELD_CLASS} style={POST_FIELD_STYLE} />
+                </PostField>
+                <PostField id="edit-description" label={isJa ? "説明" : "Description"} error={descOver}
+                           help={isJa ? "改行すると段落になります。" : "A line break starts a new paragraph."}>
+                    {isEnglishOnly(photo.description) && (
+                        <EnglishOnlyNote>{isJa
+                            ? "この写真は英語の説明しか持っていません。この欄の文字はそのまま日本語の説明として保存されます。"
+                            : "This photo only has an English description. What you see here will be saved as the Japanese description."}</EnglishOnlyNote>
+                    )}
+                    <textarea id="edit-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={4}
+                              aria-invalid={descOver ? true : undefined}
+                              aria-describedby={descOver ? "edit-description-error" : "edit-description-help"}
+                              className={POST_AREA_CLASS.replace("resize-none", "resize-y block")} style={POST_FIELD_STYLE} />
+                </PostField>
+                <div className="grid gap-4 lg:grid-cols-2 [&>div]:min-w-0">
+                    <PostField id="edit-location" label={isJa ? "撮影地" : "Place"}>
+                        <div className={ICON_FIELD}>
+                            <MapPinIcon aria-hidden="true" className="flex-none w-5 h-5 text-text-3" />
+                            <input id="edit-location" type="text" value={location}
+                                   // 地名を変えたら候補を捨てる（「福岡」の候補を、「京都」に直したあとに押せてしまう）
+                                   onChange={(e) => { setLocation(e.target.value); setPlaceResults(null); }}
+                                   maxLength={LOCATION_MAX} list="own-locations" className={ICON_FIELD_INPUT} style={POST_FIELD_STYLE} />
+                        </div>
+                        {/* 前に使った値を候補に出す（選ばずに自由入力もできる） */}
+                        <datalist id="own-locations">{ownValues.locations.map((v) => <option key={v} value={v} />)}</datalist>
+                    </PostField>
+                    <PostField id="edit-date" label={isJa ? "撮影日" : "Date taken"}>
+                        <div className={ICON_FIELD}>
+                            <CalendarIcon aria-hidden="true" className="flex-none w-5 h-5 text-text-3" />
+                            {/* カレンダーの選択肢を絞るだけ（打てば範囲外も入る）。断るのはサーバー（`dateWasRejected`） */}
+                            <input id="edit-date" type="date" min={PHOTO_DATE_MIN} max={todayForDateInput()} value={date}
+                                   onChange={(e) => setDate(e.target.value)} className={ICON_FIELD_INPUT} style={POST_FIELD_STYLE} />
+                        </div>
+                    </PostField>
+                </div>
+            </div>
+        </section>
+    );
 
-                    {/* 撮影地の位置（地図に出す場所）。**本人が選ぶ。**
-                        地名は自由入力なので、機械では「福岡」が福岡市か富山県の
-                        福岡町か決められない（実測でどちらも起きた）。候補を出して
-                        選んでもらう */}
-                    <div>
-                        {/* **ここは `<label>` にしない。** 中身は1つの入力ではなく
-                            ボタンと状態表示の集まりで、`<label>` は単一の部品にしか
-                            結べない（結べない `<label>` は読み上げに何も渡さない）。
-                            見出しとして `aria-labelledby` で箱に結ぶ */}
-                        <p className={labelCls} id="edit-map-position">{isJa ? "地図に出す位置" : "Location on the map"}</p>
-                        <div role="group" aria-labelledby="edit-map-position" className="rounded-xl ring-1 ring-line bg-surface p-3 space-y-2">
-                            <p className="text-xs text-white/70" data-testid="coords-state">
-                                {coords
-                                    ? (isJa
-                                        // 本人が触ったあとは「おおよそ」ではない（保存でサーバーが印を落とす）
-                                        ? `設定済み（${coords.lat}, ${coords.lng}）${photo?.geoApprox && !coordsTouched ? "、地名から引いたおおよその位置" : ""}`
-                                        : `Set (${coords.lat}, ${coords.lng})${photo?.geoApprox && !coordsTouched ? ", approximate, from the place name" : ""}`)
-                                    : (isJa ? "未設定（地図には出ません）" : "Not set (not shown on the map)")}
+    const tagsBlock = (
+        <section aria-labelledby="edit-find" className="mt-10 lg:mt-16">
+            <SectionHead id="edit-find" eyebrow={isJa ? "見つけてもらう" : "Get found"} title={isJa ? "カテゴリとタグ" : "Category and tags"} className="mb-4" />
+            <div className="flex flex-col gap-6">
+                <CategoryField id="edit-category" value={category} onChange={setCategory} own={ownValues.categories} maxLength={CATEGORY_MAX} locale={lang} />
+                <TagField id="edit-tags" value={tagsInput} onChange={setTagsInput} max={TAGS_MAX} lenMax={TAG_LEN_MAX} locale={lang}
+                          label={isJa ? "タグ" : "Tags"}
+                          saved={original?.tags}
+                          help={isJa ? <>カンマで区切ります。<br className="lg:hidden" />下の候補は押すと付き、もう一度押すと外れます。</> : "Separate with commas. Tap a suggestion to add it, and again to remove it."} />
+            </div>
+        </section>
+    );
+
+    const linksBlock = (
+        <section aria-labelledby="edit-links" className="mt-10 lg:mt-16">
+            <SectionHead id="edit-links" eyebrow={isJa ? "つながり" : "Connections"}
+                         title={original?.inspiredBy ? (isJa ? "地図と元の写真" : "Map and original photo") : (isJa ? "地図" : "Map")} className="mb-4" />
+            {/* 地名は自由入力なので、機械では「福岡」が福岡市か富山県の福岡町か決められない。候補を出して本人に選んでもらう */}
+            <p className={FIELD_LABEL_CLASS} id="edit-map-position">{isJa ? "地図に出す位置" : "Location on the map"}</p>
+            <div role="group" aria-labelledby="edit-map-position" className={`${CARD} pt-2 pb-4`}>
+                <div data-testid="coords-state">
+                    <div className="flex items-start gap-2">
+                        <MapPinIcon aria-hidden="true" className={`flex-none w-5 h-5 mt-3 ${coords ? "text-accent" : "text-text-3"}`} />
+                        <div className="flex-1 min-w-0 pt-[11px]">
+                            <p className="m-0 text-[15px] leading-[22px] font-semibold">
+                                {coords ? (isJa ? "設定済み" : "Set") : (isJa ? "未設定" : "Not set")}
+                                {coords && <span className="ml-2 text-sm font-normal text-text-3 tabular-nums whitespace-nowrap">{coords.lat}, {coords.lng}</span>}
                             </p>
-                            <div className="flex flex-wrap gap-2">
+                            {!coords && <p className="m-0 text-xs leading-4 text-text-3">{isJa ? "地図には出ません。" : "Not shown on the map."}</p>}
+                        </div>
+                        {coords && (
+                            <button type="button" onClick={() => { setCoords(null); setCoordsTouched(true); setPlaceResults(null); }}
+                                    className={`flex-none text-sm ${textBtn}`} style={{ touchAction: "manipulation" }}>
+                                {isJa ? "地図に出さない" : "Remove from map"}
+                            </button>
+                        )}
+                    </div>
+                    {/* 本人が触ったあとは「おおよそ」ではない（保存でサーバーが印を落とす） */}
+                    {coords && photo.geoApprox && !coordsTouched && (
+                        <p className="m-0 -mt-2 pl-7 text-xs leading-4 text-text-3">{isJa ? "地名から引いた、おおよその位置です。" : "Approximate, from the place name."}</p>
+                    )}
+                </div>
+                <button type="button" onClick={() => void searchPlaces()} disabled={!location.trim() || placeSearching}
+                        className={`mt-3 inline-flex items-center justify-center ${BTN_LINE} hover:bg-white/10 transition-colors disabled:opacity-40 ${FOCUS_RING}`}
+                        style={{ touchAction: "manipulation" }}>
+                    {placeSearching ? (isJa ? "探しています…" : "Searching…") : (isJa ? "撮影地の名前で候補を出す" : "Find from the place name")}
+                </button>
+                {placeResults && placeResults.length > 0 && (
+                    <ul className="list-none m-0 mt-4 p-0 border-t border-line" aria-label={isJa ? "位置の候補" : "Place candidates"}>
+                        {placeResults.map((r) => (
+                            <li key={`${r.lat},${r.lng},${r.label}`} className="border-b border-line last:border-b-0">
                                 <button
                                     type="button"
-                                    onClick={() => void searchPlaces()}
-                                    disabled={!location.trim() || placeSearching}
-                                    className="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-sm"
+                                    onClick={() => {
+                                        setCoords({ lat: r.lat, lng: r.lng });
+                                        setCoordsTouched(true);
+                                        setPlaceResults(null);
+                                        showToast(isJa ? "位置を選びました（保存すると反映されます）" : "Location chosen (save to apply)", "success");
+                                    }}
+                                    className={`w-full flex items-center justify-between gap-4 min-h-[60px] py-2 text-left text-sm hover:text-accent-strong transition-colors ${FOCUS_RING}`}
                                     style={{ touchAction: "manipulation" }}
                                 >
-                                    {placeSearching
-                                        ? (isJa ? "探しています…" : "Searching…")
-                                        : (isJa ? "撮影地の名前で候補を出す" : "Find from the location name")}
+                                    <span className="min-w-0 break-words">{r.label}</span>
+                                    <span className="flex-none font-semibold text-accent">{isJa ? "選ぶ" : "Choose"}</span>
                                 </button>
-                                {coords && (
-                                    <button
-                                        type="button"
-                                        onClick={() => { setCoords(null); setCoordsTouched(true); setPlaceResults(null); }}
-                                        className="px-3 py-2 rounded-full bg-surface hover:bg-white/10 text-sm text-white/70"
-                                        style={{ touchAction: "manipulation" }}
-                                    >
-                                        {isJa ? "地図に出さない" : "Remove from the map"}
-                                    </button>
-                                )}
-                            </div>
-                            {placeResults && placeResults.length > 0 && (
-                                <ul className="space-y-1" aria-label={isJa ? "位置の候補" : "Place candidates"}>
-                                    {placeResults.map((r) => (
-                                        <li key={`${r.lat},${r.lng},${r.label}`}>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setCoords({ lat: r.lat, lng: r.lng });
-                                                    setCoordsTouched(true);
-                                                    setPlaceResults(null);
-                                                    showToast(isJa ? "位置を選びました（保存すると反映されます）" : "Location chosen (save to apply)", "success");
-                                                }}
-                                                className="w-full text-left px-3 py-2 rounded-lg bg-surface hover:bg-white/15 text-sm break-words"
-                                                style={{ touchAction: "manipulation" }}
-                                            >
-                                                {r.label}
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                            <p className="text-[12px] text-white/50">
-                                {isJa
-                                    ? "位置は約1km の粒度に丸めて保存します。撮った場所そのものではなく、街のあたりが分かる程度です。"
-                                    : "Saved rounded to about 1 km — the neighbourhood, not the exact spot."}
-                            </p>
-                        </div>
-                    </div>
-                </form>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <p className="m-0 mt-3 text-xs leading-4 text-text-3 [word-break:auto-phrase] [text-wrap:pretty]">
+                    {isJa ? "位置は約1km の幅に丸めて保存します。街のあたりが分かる程度です。" : "Saved rounded to about 1 km. It shows the neighborhood, not the exact spot."}
+                </p>
             </div>
+            {/* 付けるのは投稿のとき。編集では外すだけなので、付いている写真にだけ出す */}
+            {original?.inspiredBy && (
+                <div className="mt-6">
+                    <p className={FIELD_LABEL_CLASS} id="edit-inspired">{isJa ? "この写真を見て撮影" : "Inspired by"}</p>
+                    <div role="group" aria-labelledby="edit-inspired" className={`${CARD} py-3 flex items-center gap-3`}>
+                        <p className="m-0 flex-1 min-w-0 text-sm leading-[18px] text-text-2 [word-break:auto-phrase]" data-testid="inspired-state">
+                            {inspiredBy
+                                ? (isJa ? "元の写真が公開のあいだ、写真のページに出ます。" : "Shown on the photo page while the original photo is public.")
+                                : (isJa ? "外します。保存すると反映されます。" : "Will be removed when you save.")}
+                        </p>
+                        <button type="button" onClick={() => setInspiredBy(inspiredBy ? null : (original.inspiredBy ?? null))}
+                                className={`${INLINE_BTN} ${INLINE_LINE} flex-none`} style={{ ...INLINE_BTN_STYLE, minWidth: "72px", touchAction: "manipulation" }}>
+                            {inspiredBy ? (isJa ? "外す" : "Remove") : (isJa ? "元に戻す" : "Undo")}
+                        </button>
+                    </div>
+                </div>
+            )}
+        </section>
+    );
 
-            {/* 未保存のまま戻る確認。プロフィールの編集と同じ部品（別の見た目を増やさない）。
-                **既定は「編集を続ける」**——直した内容が消える方に指が乗っていると、聞いた意味が無い */}
-            <LeaveUnsavedSheet
-                open={confirmLeave}
-                locale={isJa ? "ja" : "en"}
-                onLeave={() => { setConfirmLeave(false); router.push(backHref); }}
-                onStay={() => setConfirmLeave(false)}
-            />
+    const StateIcon = isDraft ? LockClosedIcon : EyeIcon;
+    const stateBlock = (
+        <section aria-labelledby="edit-state" className="mt-10 lg:mt-16">
+            <SectionHead id="edit-state" eyebrow={isJa ? "公開" : "Visibility"} title={isJa ? "公開の状態" : "Who can see it"} className="mb-4" />
+            <div className={`${CARD} py-4 flex items-center gap-3`}>
+                <StateIcon aria-hidden="true" className="flex-none w-5 h-5 text-accent" />
+                <div className="flex-1 min-w-0" data-testid="edit-visibility">
+                    <p className="m-0 text-[15px] leading-[22px] font-semibold">{isDraft ? (isJa ? "下書き" : "Draft") : (isJa ? "公開中" : "Public")}</p>
+                    <p className="m-0 text-xs leading-4 text-text-3 [word-break:auto-phrase]">
+                        {isDraft ? (isJa ? "あなただけに見えます。" : "Only you can see it.")
+                            : WHO_SEES[readAudience((photo as { audience?: unknown }).audience)][lang]}
+                    </p>
+                </div>
+                {/* 公開中の写真に「下書き保存」とは書かない。保存に見えるボタンで、黙って非公開になっていた */}
+                <button type="button" onClick={() => void save(false)} disabled={saving}
+                        className={`${INLINE_BTN} ${INLINE_LINE} flex-none`} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
+                    {isDraft ? (isJa ? "下書きのまま保存する" : "Save as draft") : (isJa ? "非公開にする" : "Unpublish")}
+                </button>
+            </div>
+            {/* 取り消せない操作は、保存から離して頁のいちばん下に置く */}
+            <div className="mt-6 pt-2 border-t border-line">
+                <button type="button" onClick={() => setConfirmDelete(true)} disabled={saving || deleting}
+                        className={`inline-flex items-center gap-2 min-h-[44px] rounded text-[15px] leading-5 font-semibold text-danger hover:brightness-125 transition disabled:opacity-40 ${FOCUS_RING}`}
+                        style={{ touchAction: "manipulation" }}>
+                    <TrashIcon aria-hidden="true" className="w-5 h-5" />
+                    {isJa ? "この写真を削除する" : "Delete this photo"}
+                </button>
+            </div>
+        </section>
+    );
+
+    return (
+        <main className="min-h-screen bg-bg text-white pb-16" data-post-bar="">
+            {/* 共通の上の帯は流し（globals の `data-post-bar`）、「保存する」の行だけを貼り付ける。
+                PC は題の行が画面から出たら、低い1行に替わる */}
+            {wide ? (
+                <>
+                    <div className={PAGE_BOX}>
+                        <div className="flex items-center h-16">{backLink}</div>
+                        <div ref={headRef} className="flex items-end justify-between gap-6 pb-6 border-b border-line">
+                            <div className="min-w-0"><h1 className={POST_H1}>{heading}</h1>{storyLink}</div>
+                            {saveButton(true)}
+                        </div>
+                        {!stuck && saveError}
+                    </div>
+                    {stuck && (
+                        <div className={`${STICKY_ROW} fixed inset-x-0 border-b border-line`} data-testid="edit-stuck-bar">
+                            <div className={`${PAGE_BOX} grid grid-cols-[1fr_auto_1fr] items-center gap-4 h-16`}>
+                                <div className="flex">{backLink}</div>
+                                <p aria-hidden="true" className="m-0 font-serif font-bold text-[17px] leading-6">{heading}</p>
+                                <div className="flex justify-end [&>button]:min-w-[120px]">{saveButton(false)}</div>
+                            </div>
+                            {saveError && <div className={PAGE_BOX}>{saveError}</div>}
+                        </div>
+                    )}
+                </>
+            ) : (
+                <>
+                    <div className={`${STICKY_ROW} sticky border-b border-line`}>
+                        <div className="flex items-center justify-between gap-3 h-14 pl-2 pr-4">{backLink}{saveButton(false)}</div>
+                        {saveError && <div className="px-4 border-t border-line">{saveError}</div>}
+                    </div>
+                    <div className={`${PAGE_BOX} pt-5 ${storyLink ? "pb-3" : "pb-5"}`}><h1 className={POST_H1}>{heading}</h1>{storyLink}</div>
+                </>
+            )}
+
+            <form onSubmit={(e) => { e.preventDefault(); void save(true); }} className={POST_GRID}>
+                <div>{photoBlock}{wide && linksBlock}</div>
+                <div className={PHOTO_SIDE}>{wordsBlock}{tagsBlock}{!wide && linksBlock}{stateBlock}</div>
+            </form>
+
+            {/* 既定は「編集を続ける」——直した内容が消える方に指が乗っていると、聞いた意味が無い */}
+            <LeaveUnsavedSheet open={confirmLeave} locale={lang}
+                               onLeave={() => { setConfirmLeave(false); router.push(backHref); }} onStay={() => setConfirmLeave(false)} />
 
             {sourceOpen && sourceStory?.story && userId && (
                 <StoryViewer
                     groups={[{ userId, displayName: sourceStory.story.displayName ?? "", items: [sourceStory.story] }]}
                     initialGroupIndex={0}
-                    locale={isJa ? "ja" : "en"}
+                    locale={lang}
                     ownUserId={userId}
                     isAuthenticated
                     onSeen={() => undefined}
@@ -1226,85 +982,30 @@ function EditContent() {
             <DeleteConfirmModal
                 photo={{ title }}
                 isOpen={confirmDelete}
-                locale={isJa ? "ja" : "en"}
+                locale={lang}
                 deleting={deleting}
                 onClose={() => setConfirmDelete(false)}
                 onConfirm={() => void handleDelete(sourceStory ? "0" : undefined)}
                 onConfirmWithStory={sourceStory?.story ? () => void handleDelete("1") : undefined}
             />
-
-            {/* 固定アクションバー: 削除 / 下書き保存 / 公開する */}
-            {/* 🔴 **下部タブバー（`BottomNav`・z-40）の上へ逃がす。**
-                `bottom-0` ＋ 同じ z-40 だったので、**あとから描かれるタブバーが
-                覆いかぶさり、この帯の操作（削除・保存系）が押せなかった**
-                （実測: 「削除」の座標をクリックすると書き込みは1件も飛ばず、
-                390px では `/`、1280px では `/search` へ遷移した）。
-
-                **`z-50` で覆い返すだけにはしない。** 隠れたタブの5つのボタンが
-                **フォーカスだけ受け取れる**状態になる（WCAG 2.4.11）。
-                `app/user/upload/page.tsx` が同じ不具合を先に直しているので、
-                **その形に揃える**——`--bottom-bar-h` のぶん上へ逃がす。
-
-                ⚠️ **この画面からは `--bottom-bar-h` に書かない**（`useBottomBarHeight`
-                を外した）。タブバーと両方が書くと、**あとから描いた方の高さで
-                `MiniPlayer` が浮く**——upload 側のコメントが名指ししている形で、
-                書き手が2つ在ったのはこの画面だけだった。
-                safe-area はその変数に含まれるので、`paddingBottom` で二重に空けない。 */}
-            <div ref={pageBarRef} className="fixed left-0 right-0 z-50 bg-black/90 backdrop-blur-md border-t border-line p-4"
-                style={{ bottom: "var(--bottom-bar-h, env(safe-area-inset-bottom, 0px))" }}>
-                <div className="max-w-2xl mx-auto flex items-center gap-2">
-                    {/* 削除は左端に離して置く。保存系と並べると押し間違える */}
-                    <button
-                        type="button"
-                        onClick={() => setConfirmDelete(true)}
-                        disabled={saving || deleting}
-                        className="px-4 py-3 text-danger text-sm font-semibold rounded-full ring-1 ring-danger/30 hover:bg-danger/10 transition-colors disabled:opacity-40"
-                        style={{ touchAction: "manipulation", minHeight: "44px" }}
-                    >
-                        {isJa ? "削除" : "Delete"}
-                    </button>
-                    <div className="flex-1" />
-                    {/* **公開済みの写真に「下書き保存」を出さない。**
-                        一番「保存」に見えるボタンが published:false を送るので、
-                        押すと**公開中の写真が黙って非公開になり検索から消える**
-                        （作り直しまで走る）。下書きのときだけ出す。 */}
-                    <button
-                        type="button"
-                        onClick={() => void save(false)}
-                        disabled={saving}
-                        className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold rounded-full ring-1 ring-white/15 transition-colors disabled:opacity-40"
-                        style={{ touchAction: "manipulation", minHeight: "44px" }}
-                    >
-                        {isDraft ? (isJa ? "下書き保存" : "Save draft") : (isJa ? "非公開にする" : "Unpublish")}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => void save(true)}
-                        disabled={saving}
-                        className={`${BTN_FILL} bg-accent-fill text-ink hover:brightness-110 transition-colors disabled:opacity-40`}
-                        style={{ touchAction: "manipulation", minHeight: "44px" }}
-                    >
-                        {saving
-                            ? (isJa ? "保存中…" : "Saving…")
-                            : isDraft ? (isJa ? "公開する" : "Publish") : (isJa ? "保存する" : "Save")}
-                    </button>
-                </div>
-            </div>
         </main>
     );
 }
 
+/** 公開中の写真を、だれが見られるか。検索の話は全体に公開のときだけ（絞った写真に「だれでも」はうそになる） */
+const WHO_SEES: Record<Audience, { ja: string; en: string }> = {
+    everyone: { ja: "だれでも見られます。検索にも出ます。", en: "Anyone can see it. It also appears in search." },
+    followers: { ja: "フォロワーだけが見られます。", en: "Only your followers can see it." },
+    closeFriends: { ja: "親しい友達だけが見られます。", en: "Only your close friends can see it." },
+};
+/** 頭に印の付く欄（撮影地、撮影日） */
+const ICON_FIELD = "flex items-center gap-2 min-h-12 px-[14px] rounded-field bg-surface-2 border border-line-strong focus-within:border-white/30 transition-colors";
+const ICON_FIELD_INPUT = "flex-1 min-w-0 h-11 bg-transparent text-white focus:outline-none";
+
 export default function UserEditPage() {
+    // 事前描画で焼かれるのはこの fallback。JS が走る前に見えるのはここなので、題と写真の形を持たせる
     return (
-        <Suspense fallback={
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                {/* **事前描画で焼かれるのはこの fallback。** JS が走る前に見えるのは
-                    ここなので、ランドマークと見出しを持たせる
-                    （`sr-only` は position:absolute で描画に影響しない） */}
-                <h1 className="sr-only">写真を編集</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        }>
+        <Suspense fallback={<EditBones />}>
             <EditContent />
         </Suspense>
     );
