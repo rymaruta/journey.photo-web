@@ -113,20 +113,13 @@ describe("画面下に固定した帯は、タブバーの上へ逃がす", () =
     });
 
     /**
-     * 🔴 **高さを出していない帯は、フッターを覆う。**
-     *
-     * 帯をタブバーの上へ逃がすと、`body` の下の余白（タブバーのぶん）では
-     * 足りず、**フッターの最後の行が帯の裏に入る**（2026-09-22 に実測で
-     * 7本とも）。`usePageBarHeight` が `--page-bar-h` に高さを出し、
-     * `Footer` がそのぶん空ける。**逃がすのと空けるのは対。**
+     * **画面ごとの下の帯は、いまは1本も無い**（2026-12-27）。投稿、写真の編集、ハイライトの「保存する」は
+     * 上の行へ移した。逃がした帯はフッターの最後の行を覆う（2026-09-22 に実測で7本とも）ので、
+     * また足すときは、フッターの側で帯の高さのぶんを空けてから、理由を書いて上の一覧に載せる
      */
-    it("`--bottom-bar-h` を読む帯は、自分の高さも出している（フッターを覆わない）", () => {
+    it("理由の無い下の帯を増やしていない（フッターを覆わない）", () => {
         const exempt = new Set(EXEMPT.map(([f]) => f));
-        const files = [...new Set(allBars().filter((b) => !exempt.has(b.file)).map((b) => b.file))];
-        expect(files.length, "逃がしている帯を1つも拾えていない").toBeGreaterThan(0);
-        const silent = files
-            .filter((f) => !nodeFs.readFileSync(nodePath.join(ROOT, f), "utf8").includes("usePageBarHeight"));
-        expect(silent, "高さを出していない帯がある（フッターが覆われる）").toEqual([]);
+        expect(allBars().filter((b) => !exempt.has(b.file)).map((b) => b.file)).toEqual([]);
     });
 
     // **一覧が古くなったら落とす**（消えた行が、次に足された帯を黙って吸収する）

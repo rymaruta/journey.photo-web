@@ -21,8 +21,8 @@ export default function ToggleSwitch({ on, label, labelledBy, describedBy, disab
             disabled={disabled}
             onClick={onToggle}
             data-testid={testId}
-            className="flex-shrink-0 flex items-center rounded-full disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-            style={{ width: "51px", minHeight: "44px", touchAction: "manipulation" }}
+            className="flex-shrink-0 flex items-center w-[51px] min-h-[44px] rounded-full disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+            style={{ touchAction: "manipulation" }}
         >
             <span aria-hidden="true" className={`relative block rounded-full transition-colors ${on ? "bg-accent-deep" : "bg-white/20"}`} style={{ width: "51px", height: "31px" }}>
                 <span

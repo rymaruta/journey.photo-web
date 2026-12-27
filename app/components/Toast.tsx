@@ -167,8 +167,8 @@ export default function ToastContainer() {
             // 出る前（と出ない画面）は同じ見積もり（`globals.css` の body と同じ式）
             // シートが画面いっぱいに近いときは、上へはみ出さない所（上から 140px）で止める
             style={{
-                bottom: "calc(var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px)) + var(--page-bar-h, 0px) + 16px)",
-                marginBottom: "max(0px, min(var(--sheet-h, 0px), 100dvh - 156px) - var(--bottom-bar-h, 84px) - var(--page-bar-h, 0px))",
+                bottom: "calc(var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px)) + 16px)",
+                marginBottom: "max(0px, min(var(--sheet-h, 0px), 100dvh - 156px) - var(--bottom-bar-h, 84px))",
             }}
             aria-live="assertive"
         >

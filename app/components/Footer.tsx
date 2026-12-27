@@ -64,7 +64,7 @@ export default function Footer() {
     const columnsClass = "grid grid-cols-2 justify-items-start gap-x-4";
 
     return (
-        <footer className="border-t border-line bg-bg" style={{ paddingBottom: "var(--page-bar-h, 0px)" }}>
+        <footer className="border-t border-line bg-bg">
             {/* **左揃え**（2026-11-06 owner「フッターの左揃えなどの整列感大事にして」）。
                 ご案内の札 → ブランド（左）｜探す・学ぶ（右）→ © と規約の1行。どの行も同じ左端から始まる */}
             <div className="mx-auto max-w-5xl px-6 py-10 text-left md:px-8 md:py-12">
