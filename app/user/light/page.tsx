@@ -247,7 +247,7 @@ function Places({ forecast, at, locale }: { forecast: LightForecast; at: Date; l
 
 const outlookTone = (chance: LightChance | null) => chance === "high" ? "font-semibold text-white" : chance === "mid" ? "text-text-2" : "text-text-3";
 
-/** 7日（スマホ）。日ごとに、時刻、見込み、天気の行 */
+/** 7日（スマホ）。日ごとに、時刻、見込み、天気の行。幅 360 未満は天気を見込みの下へ（横に置くと見込みの字が途中で折れる） */
 function WeekList({ week }: { week: LightDayLine[] }) {
     return (
         <div className="border-t border-line px-4 pb-1">
@@ -255,10 +255,10 @@ function WeekList({ week }: { week: LightDayLine[] }) {
                 <div key={day.date} className="border-t border-line py-3 first:border-t-0">
                     <p className="m-0 mb-1 text-sm font-semibold">{day.title}</p>
                     {day.items.map((item) => (
-                        <p key={item.moment} className="m-0 grid grid-cols-[minmax(110px,auto)_1fr_auto] items-baseline gap-2.5 text-xs">
+                        <p key={item.moment} className="m-0 grid grid-cols-[minmax(110px,auto)_1fr_auto] items-baseline gap-x-2.5 text-xs max-[359px]:grid-cols-[minmax(110px,auto)_1fr] max-[359px]:mb-1">
                             <span className="text-text-3 tabular-nums">{item.event}</span>
                             <span className={`text-sm ${outlookTone(item.chance)}`}>{item.word} {item.outlook}</span>
-                            <span className="text-text-3">{item.weather}</span>
+                            <span className="text-text-3 max-[359px]:col-start-2">{item.weather}</span>
                         </p>
                     ))}
                 </div>

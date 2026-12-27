@@ -133,7 +133,8 @@ export default function MoreMenu({ items, label, buttonRef, className = "", butt
         }
         return (
             <button key={it.key} type="button" role="menuitem"
-                    onClick={() => { setOpen(null); it.onSelect?.(); }} className={cls} style={style}>
+                    // PC の一覧は項目ごと消えるので、先にボタンへ戻す（項目が窓を開くなら、窓はここを戻り先として覚える）
+                    onClick={() => { if (!sheet) btnRef.current?.focus({ preventScroll: true }); setOpen(null); it.onSelect?.(); }} className={cls} style={style}>
                 {body}
             </button>
         );
