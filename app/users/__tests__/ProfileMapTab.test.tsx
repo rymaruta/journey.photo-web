@@ -24,7 +24,7 @@ const P = (id: string, coords?: { lat: number; lng: number }) => ({ id, src: `ht
 /** 2026-10-31 束 1 U6・U9: 人のページの「マップ」の札（iOS の `MyPhotosMap`）。訪れた場所のチップの代わり */
 describe("人のページのマップの札", () => {
     it("座標のある写真だけをピンにし、押すと下のシートで開く", () => {
-        render(<ProfileMapTab locale="ja" photos={[P("a", { lat: 35, lng: 139 }), P("b"), P("c", { lat: 48.8, lng: 2.3 })]} />);
+        render(<ProfileMapTab locale="ja" photos={[P("a", { lat: 35, lng: 139 }), P("b"), P("c", { lat: 48.8, lng: 2.3 })]} onShowPosts={() => {}} />);
         expect(screen.getByTestId("fake-map").getAttribute("data-count")).toBe("2");
         expect(screen.queryByTestId("fake-sheet")).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "ピン" }));
@@ -32,8 +32,11 @@ describe("人のページのマップの札", () => {
     });
 
     it("座標のある写真が無ければ地図の枠を出さず、空の案内", () => {
-        render(<ProfileMapTab locale="ja" photos={[P("b")]} />);
+        const onShowPosts = vi.fn();
+        render(<ProfileMapTab locale="ja" photos={[P("b")]} onShowPosts={onShowPosts} />);
         expect(screen.queryByTestId("fake-map")).toBeNull();
         expect(screen.getByTestId("profile-map-empty").textContent).toMatch(/撮影地の分かる写真は\s*まだありません/);
+        fireEvent.click(screen.getByRole("button", { name: "投稿を見る" }));
+        expect(onShowPosts).toHaveBeenCalled();
     });
 });

@@ -204,7 +204,7 @@ const EXEMPT: Array<[string, string, string]> = [
     // アップロードは端末の blob: URL をそのまま、編集は保存済みの URL を
     // `publicImageUrl` に通してから渡す
     ["app/components/CropFramePicker.tsx", "src", "切り抜きプレビュー（blob: URL も受け取る部品。通すのは呼ぶ側）"],
-    ["app/users/UserProfileClient.tsx", "qrDataUrl", "QRコードは data: URL"],
+    ["app/users/ProfileQrSheet.tsx", "src", "QRコードは data: URL"],
     ["lib/utils/image.ts", "url", "圧縮の前に読む `URL.createObjectURL(file)`（端末の中だけ）"],
 
     // (c) 同じ部品の中で既に通している（描画で見るテストが対）

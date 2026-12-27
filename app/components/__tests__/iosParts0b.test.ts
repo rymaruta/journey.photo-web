@@ -29,7 +29,7 @@ describe("C4 切り替え（文字の札）", () => {
     });
     it("ホームと人のページの札も共通の字（TAB_BASE）を使う", () => {
         expect(read("app/components/home/MemberHome.tsx")).toContain("${TAB_BASE} ${on ? TAB_ON : TAB_OFF}");
-        expect(read("app/users/UserProfileClient.tsx")).toContain("${TAB_BASE} ${active ? TAB_ON : TAB_OFF}");
+        expect(read("app/users/UserProfileClient.tsx")).toMatch(/\$\{TAB_BASE\} [^`]*\$\{active \? TAB_ON : TAB_OFF\}/);
     });
 });
 
@@ -164,8 +164,7 @@ describe("C17 読み込み中・失敗", () => {
     });
 });
 
-import { GLASS_BTN } from "../buttonStyles";
-import { STAT_LABEL_PX, STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS, STAT_FIGURE_LARGE_PX } from "../statCellStyle";
+import { STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS, STAT_FIGURE_LARGE_PX } from "../statCellStyle";
 
 describe("C10 節の見出し", () => {
     it("「すべて見る」は MoreLink（13・真鍮・›・当たり 44。色は 2026-12-26 に Web だけ真鍮にした）で、SectionHead もそれを使う", () => {
@@ -185,22 +184,21 @@ describe("C10 節の見出し", () => {
     });
 });
 
-describe("C12 写真の上の丸ボタン", () => {
-    it("44・黒55%＋ぼかし 18＋白10%の縁", () => {
-        expect(GLASS_BTN.split(/\s+/)).toEqual(expect.arrayContaining(["w-[44px]", "h-[44px]", "rounded-full", "bg-black/55", "backdrop-blur-[18px]", "ring-glass-line"]));
-    });
-    it.each(["app/users/UserProfileClient.tsx", "app/users/trip/TripBookClient.tsx"])("%s は共通のガラスの丸を使う", (f) => {
+// 2026-12-26 の板: 写真の上の丸ボタン（C12）はやめた。戻るは写真の上の行、「…」はその右
+describe("C12 写真の上にボタンを重ねない", () => {
+    it.each(["app/users/UserProfileClient.tsx", "app/users/trip/TripBookClient.tsx"])("%s は戻るを共通の行に置く", (f) => {
         const src = read(f);
-        expect(src).toContain("GLASS_BTN");
-        expect(src).not.toMatch(/w-9 h-9 rounded-full bg-black\/40/);
+        expect(src).toContain("<BackRow");
+        expect(src).not.toContain("backdrop-blur");
     });
 });
 
 describe("C14 数", () => {
-    it("数は 20 semibold の等幅、名前は 12 text-3、左寄せで区切り線なし（iOS ProfileStat）", () => {
+    it("数は 17 semibold の等幅、名前は 12 text-3、左寄せで区切り線なし（板 People_profile）", () => {
         expect(STAT_NUMBER_CLASS).toContain("font-semibold");
         expect(STAT_NUMBER_CLASS).toContain("tabular-nums");
-        expect(STAT_LABEL_PX).toBe(12);
+        expect(STAT_NUMBER_CLASS).toContain("text-lg");
+        expect(STAT_LABEL_CLASS).toContain("text-xs");
         expect(STAT_LABEL_CLASS).toContain("text-text-3");
         expect(STAT_CELL_CLASS).toContain("text-left");
         expect(STAT_FIGURE_LARGE_PX).toBe(28);
@@ -220,10 +218,7 @@ describe("C16 印の線", () => {
     });
     it.each([
         ["app/components/stories/StoriesBar.tsx", "<PlusIcon className=\"w-3.5 h-3.5\" strokeWidth={3} />"],
-        ["app/components/stories/HighlightsRow.tsx", "<PlusIcon className=\"w-7 h-7 text-white/90\" strokeWidth={2} />"],
-        ["app/components/stories/HighlightsRow.tsx", "<PencilIcon className=\"w-3 h-3\" strokeWidth={2.5} />"],
         ["app/user/highlights/page.tsx", "<CheckIcon className=\"w-3.5 h-3.5\" strokeWidth={3} />"],
-        ["app/users/UserProfileClient.tsx", "strokeWidth={2.5} />"],
         ["app/user/profile/page.tsx", "strokeWidth={"],
     ])("%s の太くした印は属性で太さを持つ（1.5 ではない＝1.6 の規則に選ばれない）", (f, needle) => {
         const src = read(f);
@@ -237,22 +232,19 @@ describe("C16 印の線", () => {
 });
 
 
-import { PROFILE_FOLLOW_BTN, PROFILE_FOLLOW_STYLE, PROFILE_FOLLOW_ON, PROFILE_FOLLOW_OFF, FOLLOW_LIST_MIN_W } from "../buttonStyles";
+import { PROFILE_FOLLOW_BTN, PROFILE_FOLLOW_ON, PROFILE_FOLLOW_OFF, FOLLOW_LIST_MIN_W } from "../buttonStyles";
 
 describe("束 0b の確かめの直し", () => {
-    it("C8 人のページのフォローは iOS の ProfileFollowButtonLabel（40・15 semibold・左右 22/18・フォロー中は透明＋白14%の線と ▾）", () => {
-        expect(PROFILE_FOLLOW_STYLE.minHeight).toBe("40px");
-        expect(PROFILE_FOLLOW_STYLE.fontSize).toBe("15px");
-        expect(PROFILE_FOLLOW_BTN).toContain("font-semibold");
-        expect(PROFILE_FOLLOW_BTN).toContain("before:-inset-y-[2px]");
-        expect(PROFILE_FOLLOW_OFF.split(/\s+/)).toEqual(expect.arrayContaining(["bg-primary", "text-ink", "px-[22px]"]));
-        expect(PROFILE_FOLLOW_ON.split(/\s+/)).toEqual(expect.arrayContaining(["bg-transparent", "ring-line-strong", "px-[18px]"]));
+    it("C8 人のページのフォロー（板 People_profile: スマホ 44・左右 20、PC は幅いっぱいの 50。フォロー中は透明＋白14%の線と ▾）", () => {
+        expect(PROFILE_FOLLOW_BTN.split(/\s+/)).toEqual(expect.arrayContaining(["font-semibold", "min-h-[44px]", "px-[20px]", "lg:w-full", "lg:min-h-[50px]"]));
+        expect(PROFILE_FOLLOW_OFF.split(/\s+/)).toEqual(expect.arrayContaining(["bg-primary", "text-ink"]));
+        expect(PROFILE_FOLLOW_ON.split(/\s+/)).toEqual(expect.arrayContaining(["bg-transparent", "ring-line-strong"]));
         const src = read("app/components/FollowButton.tsx");
         expect(src).toMatch(/variant === "profile"\s*\? `\$\{PROFILE_FOLLOW_BTN\}/);
         expect(src).toContain("<ChevronDownIcon");
     });
-    it("人を探すの一覧のフォローは幅の下限 96（押し替えで揺れない）", () => {
-        expect(FOLLOW_LIST_MIN_W).toBe("96px");
+    it("人を探すの一覧のフォローは幅の下限 108（押し替えで揺れない）", () => {
+        expect(FOLLOW_LIST_MIN_W).toBe("108px");
         expect(read("app/users/search/UserSearchClient.tsx")).toMatch(/<FollowAction\s+variant="list"/);
         expect(read("app/components/FollowButton.tsx")).toContain('variant === "list" ? { minWidth: FOLLOW_LIST_MIN_W }');
     });

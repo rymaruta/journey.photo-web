@@ -66,11 +66,11 @@ describe("UserProfileClient - タブの横スワイプ（タッチ操作の保�
         for (const off of tabs.filter((t) => t !== on[0])) expect(off.className.split(/\s+/)).not.toContain("text-accent");
     });
 
-    it("アバターは黒 4px の縁だけ（回るオーロラの輪をやめた・iOS v2）", () => {
+    it("アバターに回る輪や縁を付けない（写真に重ねないので黒い縁も要らない）", () => {
         const { container } = render(<UserProfileClient userId="nobody" />);
         const frame = container.querySelector("[data-avatar-frame]") as HTMLElement;
         expect(frame).not.toBeNull();
-        expect(frame.className.split(/\s+/)).toEqual(expect.arrayContaining(["rounded-full", "border-4", "border-bg"]));
+        expect(frame.className).not.toMatch(/\bborder-/);
         expect(container.querySelector(".avatar-orbit")).toBeNull();
         const gradients = Array.from(container.querySelectorAll<HTMLElement>("[style]"))
             .filter((el) => /conic-gradient/.test(el.getAttribute("style") ?? ""));

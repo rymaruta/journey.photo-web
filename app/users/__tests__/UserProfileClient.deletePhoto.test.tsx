@@ -45,6 +45,7 @@ vi.mock("../../data/photos.json", () => ({ default: [] }));
 const OWNER = "33333333-3333-4333-8333-333333333333";
 
 import UserProfileClient from "../UserProfileClient";
+import { cardMenus, cardsWith, choose } from "./photoMenu";
 
 const photo = (id: string) => ({
     id, userId: OWNER, src: `https://cdn/${id}.jpg`, title: id,
@@ -74,29 +75,30 @@ beforeEach(() => {
     mockShowToast.mockReset();
 });
 
-const deleteButtons = async () => {
-    await waitFor(() => expect(screen.getAllByLabelText("この写真を削除").length).toBeGreaterThan(0));
-    return screen.getAllByLabelText("この写真を削除");
+/** 1枚目の「…」から「削除する」を選ぶ */
+const pressDelete = async () => {
+    await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
+    choose("削除する");
 };
 
 describe("プロフィールの一覧から写真を消す", () => {
     it("本人には各カードに削除が出る", async () => {
         asOwner();
         render(<UserProfileClient userId={OWNER} />);
-        expect(await deleteButtons()).toHaveLength(TWO.length);
+        await waitFor(() => expect(cardsWith("削除する")).toHaveLength(TWO.length));
     });
 
     it("他人には出ない", async () => {
         render(<UserProfileClient userId={OWNER} />);
         await waitFor(() => expect(screen.getAllByAltText("aaa").length).toBeGreaterThan(0));
-        expect(screen.queryAllByLabelText("この写真を削除")).toHaveLength(0);
+        expect(cardMenus()).toHaveLength(0);
     });
 
     // **ここがいちばん大事。** 取り消せない操作なので、押しただけでは消えない
     it("押しただけでは消えない（確認シートが出るだけで、要求は飛ばない）", async () => {
         asOwner();
         render(<UserProfileClient userId={OWNER} />);
-        await userEvent.click((await deleteButtons())[0]);
+        await pressDelete();
 
         expect(await screen.findByRole("dialog", { name: "この写真を削除しますか" })).toBeInTheDocument();
         expect(mockUserFetch.mock.calls.filter(([, i]) => i?.method === "DELETE"),
@@ -106,7 +108,7 @@ describe("プロフィールの一覧から写真を消す", () => {
     it("確認して初めて消える（一覧からも外れる）", async () => {
         asOwner();
         render(<UserProfileClient userId={OWNER} />);
-        await userEvent.click((await deleteButtons())[0]);
+        await pressDelete();
         await userEvent.click(screen.getByRole("button", { name: "削除する" }));
 
         await waitFor(() => expect(
@@ -124,7 +126,7 @@ describe("プロフィールの一覧から写真を消す", () => {
         // `message` は API Gateway 由来の英語定型なので `readApiError` は弾く
         routeFetch(() => ({ ok: false, status: 500, json: async () => ({ error: "画像の削除を完了できませんでした。時間をおいてもう一度お試しください" }) }));
         render(<UserProfileClient userId={OWNER} />);
-        await userEvent.click((await deleteButtons())[0]);
+        await pressDelete();
         await userEvent.click(screen.getByRole("button", { name: "削除する" }));
 
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());

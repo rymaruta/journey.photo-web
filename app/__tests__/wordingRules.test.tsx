@@ -124,7 +124,7 @@ describe("文を作る関数", async () => {
     const { visibleSpots } = await import("@/lib/utils/spotGuide");
     const { SPOTS } = await import("@/lib/data/spots");
     const { placeLine } = await import("@/lib/utils/placeName");
-    const { countriesLine } = await import("@/lib/utils/travelRoute");
+    const { countryParts, countriesText } = await import("@/lib/utils/travelRoute");
     const { takenMonthLine } = await import("@/lib/utils/takenMonth");
     const { REGIONS, PREFECTURE_AREAS } = await import("@/lib/data/prefectures");
     const { collectionCopy } = await import("@/lib/utils/collections");
@@ -160,8 +160,10 @@ describe("文を作る関数", async () => {
         expect(placeLine("香川県 観音寺市 高屋神社")).toBe("香川県 観音寺市");
     });
 
-    it("人の頁の国の並び: 「、」で並べ、残りは「ほかN」（台湾や香港などの地域も数えるので「か国」は付けない・iOS と同じ）", () => {
-        expect(countriesLine(["フランス", "スペイン", "日本", "イタリア"])).toBe("フランス/スペイン/日本 ほか1");
+    it("人の頁の国の並び: 斜線を使わず、残りは「ほかN」（台湾や香港などの地域も数えるので「か国」は付けない・iOS と同じ）", () => {
+        const names = ["フランス", "スペイン", "日本", "イタリア"];
+        expect(countryParts(names)).toEqual(["フランス", "スペイン", "日本", "ほか1"]);
+        expect(countriesText(names)).toBe("フランス、スペイン ほか2の国と地域");
     });
 
     it("作例の月: 「、」で並べる", () => {

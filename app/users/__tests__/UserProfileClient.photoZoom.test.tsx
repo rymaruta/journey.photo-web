@@ -12,12 +12,12 @@ vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
-const { PhotoCard } = await import("../UserProfileClient");
+const { PhotoCard } = await import("../ProfilePhotoCard");
 
 describe("人のページ: 写真を開く動きの印", () => {
     it("札の写真の箱が PhotoZoomSource に包まれ、その写真の印を持つ（リンクの中）", () => {
         const photo = { id: "p9", src: "https://cdn/p9.jpg", title: "朝の湖", published: true } as unknown as Photo;
-        const { container } = render(<PhotoCard photo={photo} locale="ja" isOwner={false} />);
+        const { container } = render(<PhotoCard photo={photo} locale="ja" />);
         const box = container.querySelector("[data-photo-zoom-source]");
         expect(box?.getAttribute("data-photo-zoom-source")).toBe("p9");
         expect(box?.closest("a")?.getAttribute("href")).toContain("p9");

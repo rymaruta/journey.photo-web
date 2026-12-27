@@ -185,13 +185,13 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     // 選んでいないタブの色は定数（2026-10-15・選んでいる側は真鍮になった）。ホームと投稿／年表、
     // 本人の札の並びのリンク（行きたい場所／保存）が使う
     ["app/components/tabStyles.ts", "export const TAB_OFF", "非選択のタブ（ホーム・投稿／年表・行きたい場所／保存）"],
-    ["app/users/UserProfileClient.tsx", "うち非公開", "本人にだけ出る非公開の枚数"],
+    ["app/users/UserProfileClient.tsx", "profile-private-note", "本人にだけ出る非公開の枚数"],
     // 投稿タブと年表タブの2か所に同じものがある（両方見る）
     // **子で上書きされたら気づけない**ので、文字そのものの行も見る
     ["app/users/UserProfileClient.tsx", "No photos yet", "写真が0枚のときの案内（文字）", true],
     // 訪問者が届くのに残っていた分（レビュー指摘）
     ["app/users/UserProfileClient.tsx", "musicServiceLabel(songEmbed.service)", "BGM の配信元（Spotify など）"],
-    ["app/users/UserProfileClient.tsx", "Scan to open this profile", "QR の説明（白いカードの上）"],
+    ["app/users/ProfileQrSheet.tsx", "Scan to open this profile", "QR の説明"],
     ["app/users/search/UserSearchClient.tsx", "@{u.username}", "利用者検索の @名"],
     ["app/users/search/UserSearchClient.tsx", "{u.bio}", "利用者検索の自己紹介"],
 ];
@@ -451,7 +451,6 @@ describe("app 全体: 読めない濃さの文字を新しく増やさない", (
         ["app/components/MiniPlayer.tsx", '"text-accent" : "text-white/40', "シャッフル・リピートの「切」（3.66:1）"],
         ["app/components/MiniPlayer.tsx", '"閉じる"} className={`p-1.5 text-white/40', "閉じる（3.66:1）"],
         ["app/user/profile/page.tsx", '"px-1.5 py-1 text-white/40 hover:text-danger', "曲を削除（3.66:1）"],
-        ["app/users/UserProfileClient.tsx", "bg-black/0 text-white/0", "hover で初めて出る覆い（既定は完全に透明）"],
         // 地図のポップアップ（白地の `text-gray-600`）はもう無い。
         // 写真の中身は黒地のボトムシート（`app/map/MapPhotoSheet.tsx`）が
         // 描くので、この走査の前提（黒地）にそのまま乗る

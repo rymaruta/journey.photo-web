@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { PlusIcon, PencilIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { userFetch } from "../../../lib/utils/api";
 import { useToast } from "../../../lib/hooks/useToast";
 import { log } from "../../../lib/utils/log";
@@ -25,7 +25,7 @@ import { ErrorState } from "../StateViews";
  * - 押すと `GET /highlights/{userId}/{id}` で中身を引き、`StoryViewer` で
  *   開く（トップの輪と同じ見せ方。返信の帯・閲覧者・「残す」はサーバーが
  *   返す形（`allowReplies: false`・`archivedAt`・`archive: true`）で消える）
- * - 本人には先頭に「新規」の輪と、各輪の右下に編集の印。作る・直すのは
+ * - 本人には先頭に「新規」の輪と、各輪の下に字の「編集する」。作る・直すのは
  *   `/user/highlights`
  * - 0件のときは、本人以外には**何も描かない**（訪問者に空の段を見せない）
  *
@@ -35,16 +35,22 @@ import { ErrorState } from "../StateViews";
  */
 const StoryViewer = dynamic(() => import("./StoryViewer"), { ssr: false });
 
-/** 輪の大きさ（トップの `StoriesBar` と同じ 64px） */
-const RING_PX = 64;
+/** 丸の輪（黒 2px の外に灰 2px・板 Mypage_own）。ハイライトは既読・未読を持たないので、色は1つ */
+const RING = { boxShadow: `0 0 0 2px var(--color-bg), 0 0 0 4px ${RING_SEEN}` } as const;
+const FACE = "relative block h-[60px] w-[60px] overflow-hidden rounded-full transition-transform group-active:scale-95";
+const CELL = "group flex w-[76px] flex-col items-center gap-2 rounded-md pt-1 no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+const NAME = "block max-w-full truncate text-xs text-text-2";
 
-export default function HighlightsRow({ userId, displayName, isOwner, isAuthenticated, ownUserId, locale }: {
+export default function HighlightsRow({ userId, displayName, isOwner, isAuthenticated, ownUserId, locale, heading, className = "" }: {
     userId: string;
     displayName: string;
     isOwner: boolean;
     isAuthenticated: boolean;
     ownUserId?: string | null;
     locale: "ja" | "en";
+    /** 上に置く見出し。**中身があるときだけ**出したいので、呼ぶ側では置かずにここへ渡す */
+    heading?: React.ReactNode;
+    className?: string;
 }) {
     const isJa = locale === "ja";
     const { showToast } = useToast();
@@ -122,80 +128,63 @@ export default function HighlightsRow({ userId, displayName, isOwner, isAuthenti
     if (!isOwner && !loadError && rows.length === 0) return null;
 
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pb-3" data-testid="highlights-row">
+        <div className={className} data-testid="highlights-row">
+            {heading}
             {loadError && rows.length === 0 && (
-                <ErrorState compact className="px-1" locale={isJa ? "ja" : "en"}
+                <ErrorState compact className="px-4 lg:px-0" locale={isJa ? "ja" : "en"}
                             title={isJa ? "ハイライトを読み込めませんでした" : "Couldn't load highlights"} onRetry={load} />
             )}
-            <ul className="flex gap-4 overflow-x-auto no-scrollbar -mx-1 px-1 py-1 list-none m-0" aria-label={isJa ? "ハイライト" : "Highlights"}>
+            {(isOwner || rows.length > 0) && (
+            // スマホは端から端まで横に送る。PC は左の列の幅で折り返す（板 People_profile_pc）
+            <ul className="m-0 flex list-none gap-1 overflow-x-auto no-scrollbar py-0 pl-2.5 pr-4 lg:-ml-0.5 lg:flex-wrap lg:gap-x-[5px] lg:gap-y-3 lg:overflow-visible lg:p-0" aria-label={isJa ? "ハイライト" : "Highlights"}>
                 {isOwner && (
-                    <li className="flex flex-col items-center gap-1.5 flex-shrink-0">
-                        <Link
-                            href={ROUTES.HIGHLIGHT_EDITOR()}
-                            prefetch={false}
-                            aria-label={isJa ? "ハイライトを作る" : "New highlight"}
-                            className="rounded-full p-[2.5px] active:scale-95 transition-transform"
-                            style={{ background: "rgba(255,255,255,0.1)", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
-                        >
-                            <span
-                                className="rounded-full bg-black flex items-center justify-center"
-                                style={{ width: `${RING_PX + 5}px`, height: `${RING_PX + 5}px` }}
-                            >
-                                <PlusIcon className="w-7 h-7 text-white/90" strokeWidth={2} />
+                    <li className="flex-shrink-0">
+                        <Link href={ROUTES.HIGHLIGHT_EDITOR()} prefetch={false} aria-label={isJa ? "ハイライトを作る" : "New highlight"}
+                              className={CELL} style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
+                            <span className={`${FACE} bg-surface-2 ring-1 ring-inset ring-line-strong`}>
+                                <PlusIcon aria-hidden="true" className="absolute inset-0 m-auto h-5 w-5 text-white" />
                             </span>
+                            <span className={NAME}>{isJa ? "新規" : "New"}</span>
                         </Link>
-                        <span className="text-[12px] text-white/70 leading-none">{isJa ? "新規" : "New"}</span>
                     </li>
                 )}
                 {rows.map((h) => (
-                    <li key={h.id} className="relative flex flex-col items-center gap-1.5 flex-shrink-0">
+                    <li key={h.id} className="flex w-[76px] flex-shrink-0 flex-col items-center">
                         <button
                             type="button"
                             onClick={() => void openHighlight(h)}
                             disabled={opening !== null}
                             aria-label={isJa ? `ハイライト「${h.title}」を見る` : `View highlight “${h.title}”`}
                             aria-busy={opening === h.id}
-                            className="group disabled:opacity-60"
+                            className={`${CELL} disabled:opacity-60`}
                             style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                         >
-                            <span
-                                className="block rounded-full p-[2.5px] group-active:scale-95 transition-transform"
-                                style={{ background: RING_SEEN }}
-                            >
-                                <span className="block rounded-full p-[2.5px] bg-black">
-                                    <span
-                                        className="relative block rounded-full overflow-hidden bg-white/10"
-                                        style={{ width: `${RING_PX}px`, height: `${RING_PX}px` }}
-                                    >
-                                        {h.cover ? (
-                                            <StoryThumb src={h.cover.src} mediaType={h.cover.mediaType === "video" ? "video" : "image"} />
-                                        ) : (
-                                            <PhotoIcon className="absolute inset-0 m-auto w-7 h-7 text-white/50" aria-hidden="true" />
-                                        )}
-                                        {opening === h.id && (
-                                            <span className="absolute inset-0 flex items-center justify-center bg-black/40">
-                                                <span className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                                            </span>
-                                        )}
+                            <span className={`${FACE} bg-surface-2`} style={RING}>
+                                {h.cover ? (
+                                    <StoryThumb src={h.cover.src} mediaType={h.cover.mediaType === "video" ? "video" : "image"} />
+                                ) : (
+                                    <PhotoIcon className="absolute inset-0 m-auto h-7 w-7 text-text-3" aria-hidden="true" />
+                                )}
+                                {opening === h.id && (
+                                    <span className="absolute inset-0 flex items-center justify-center bg-black/40">
+                                        <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                                     </span>
-                                </span>
+                                )}
                             </span>
+                            <span className={NAME}>{h.title}</span>
                         </button>
                         {isOwner && (
-                            <Link
-                                href={ROUTES.HIGHLIGHT_EDITOR(h.id)}
-                                prefetch={false}
-                                aria-label={isJa ? `ハイライト「${h.title}」を編集` : `Edit highlight “${h.title}”`}
-                                className="absolute top-[50px] right-0 w-[22px] h-[22px] rounded-full ring-[3px] ring-bg bg-accent-fill text-ink flex items-center justify-center active:scale-90 transition"
-                                style={{ touchAction: "manipulation" }}
-                            >
-                                <PencilIcon className="w-3 h-3" strokeWidth={2.5} />
+                            <Link href={ROUTES.HIGHLIGHT_EDITOR(h.id)} prefetch={false}
+                                  aria-label={isJa ? `ハイライト「${h.title}」を編集する` : `Edit highlight “${h.title}”`}
+                                  className="-my-2.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm text-xs font-semibold text-accent hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                  style={{ touchAction: "manipulation" }}>
+                                {isJa ? "編集する" : "Edit"}
                             </Link>
                         )}
-                        <span className="text-[12px] max-w-[68px] truncate leading-none text-white/90">{h.title}</span>
                     </li>
                 ))}
             </ul>
+            )}
 
             {open && (
                 <StoryViewer

@@ -62,27 +62,18 @@ describe("フォロー数のピル", () => {
         expect(screen.getByText("87")).toBeInTheDocument();
     });
 
-    // **次の行に置く**（owner の指示）。以前はラッパー無しのフラグメントで
-    // 返して、親の「投稿・いいね」の行に混ざっていた。ラッパーを持たせる
-    // 側を間違えると、数が取れていない回に**空の行の余白だけ残る**
-    it("2つのピルは、投稿・いいねとは別の1つの行にまとまっている", async () => {
-        mockUserPublicFetch.mockResolvedValue({ ok: true, json: async () => ({ followers: 3, following: 4 }) });
-        const { container } = await renderButton();
-        await screen.findByText("フォロワー");
-        expect(container.children, "行のラッパーが無い（親の行に混ざる）").toHaveLength(1);
-        const row = container.firstElementChild!;
-        expect(row.className).toContain("flex");
-        expect(row.contains(screen.getByText("フォロー中"))).toBe(true);
-        expect(row.contains(screen.getByText("フォロワー"))).toBe(true);
-    });
-
-    // 行の高さが動かないこと（数が届く前後で行が1つある）
-    it("数が届く前も、行は1つあって高さが動かない", async () => {
-        mockUserPublicFetch.mockImplementation(() => new Promise(() => { /* 返らない */ }));
+    // 数の行は呼ぶ側（`profile-stats`）が持ち、ここは2つの枠だけを返す（2026-12-26 の板で「投稿」と同じ1行になった）。
+    // 数が届く前も枠はあるので、届いた瞬間に下が動かない
+    it("数が届く前も後も、枠は2つ（増減しない）", async () => {
+        let answer: (v: unknown) => void = () => {};
+        mockUserPublicFetch.mockImplementation(() => new Promise((r) => { answer = r; }));
         const { container } = await renderButton();
         await screen.findByText("フォロー中");
-        expect(container.children, "行ごと無い（届いた瞬間に下が全部動く）").toHaveLength(1);
+        expect(container.children, "枠ごと無い（届いた瞬間に行が動く）").toHaveLength(2);
         expect(screen.getAllByText("…")).toHaveLength(2);
+        answer({ ok: true, json: async () => ({ followers: 3, following: 4 }) });
+        await screen.findByText("3");
+        expect(container.children).toHaveLength(2);
     });
 
     // owner の指示「誰をフォローしてて、みたいなの見れるようにして」。

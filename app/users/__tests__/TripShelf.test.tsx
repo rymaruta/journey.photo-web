@@ -32,10 +32,11 @@ describe("旅の棚の札", () => {
         expect(screen.getByTestId("trip-shelf-cover").getAttribute("aria-label")).toMatch(/^東京の旅、2026\.09\.12/);
     });
 
-    it("表紙の札のフォーカスの枠は白（写真の上に真鍮を置かない）", () => {
+    it("表紙の写真の上に字を載せない（題は写真の下）", () => {
         render(<TripShelfList trips={TRIPS} userId="u1" isJa />);
-        const cls = screen.getByTestId("trip-shelf-cover").className;
-        expect(cls).toContain("focus-visible:ring-white");
-        expect(cls).not.toContain("focus-visible:ring-accent");
+        const card = screen.getByTestId("trip-shelf-cover");
+        expect(card.firstElementChild!.textContent).toBe("");
+        expect(card.children[1].textContent).toBe("東京の旅");
+        expect(card.className).toContain("focus-visible:ring-accent");
     });
 });

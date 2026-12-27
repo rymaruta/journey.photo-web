@@ -2,7 +2,7 @@
 // ↑ happy-dom では写真の <img> が alt で見つからない（描かれ方が違う。原因は未調査）。DOM のテストの既定は happy-dom（vitest.config.ts）
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 /**
  * **プロフィールの一覧から、自分の写真を編集画面へ開けること。**
@@ -44,6 +44,7 @@ vi.mock("../../data/photos.json", () => ({ default: [] }));
 const OWNER = "33333333-3333-4333-8333-333333333333";
 
 import UserProfileClient from "../UserProfileClient";
+import { cardMenus } from "./photoMenu";
 
 /** 異なる撮影日の2枚で、各写真の編集リンクを確認する */
 const photo = (id: string, date: string) => ({
@@ -65,9 +66,15 @@ beforeEach(() => {
     mockShowToast.mockReset();
 });
 
+/** 写真ごとの「…」を順に開き、「編集する」の行き先を集める */
 const editLinks = async () => {
-    await waitFor(() => expect(screen.getAllByLabelText("この写真を編集").length).toBeGreaterThan(0));
-    return screen.getAllByLabelText("この写真を編集");
+    await waitFor(() => expect(cardMenus().length).toBeGreaterThan(0));
+    return cardMenus().map((b) => {
+        fireEvent.click(b);
+        const href = screen.getByRole("menuitem", { name: "編集する" }).getAttribute("href");
+        fireEvent.click(b);
+        return href;
+    });
 };
 
 describe("プロフィールの一覧から編集画面へ", () => {
@@ -78,14 +85,13 @@ describe("プロフィールの一覧から編集画面へ", () => {
         expect(links).toHaveLength(TWO.length);
         // **その写真の id を持っていること。** 行き先が固定だと、どのカードを
         // 押しても同じ写真が開く（押した写真と違うものを編集させる形）
-        expect(links.map((a) => a.getAttribute("href")))
-            .toEqual(["/user/edit?id=aaa", "/user/edit?id=bbb"]);
+        expect(links).toEqual(["/user/edit?id=aaa", "/user/edit?id=bbb"]);
     });
 
     it("他人のプロフィールには出ない", async () => {
         render(<UserProfileClient userId={OWNER} />);
         await waitFor(() => expect(screen.getAllByAltText("aaa").length).toBeGreaterThan(0));
-        expect(screen.queryAllByLabelText("この写真を編集")).toHaveLength(0);
+        expect(cardMenus()).toHaveLength(0);
     });
 
     // **先読みしないことはここでは見ない。** `next/link` は `prefetch` を

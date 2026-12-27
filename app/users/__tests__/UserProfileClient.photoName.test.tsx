@@ -111,9 +111,8 @@ describe("マイページの写真タイルの名前", () => {
     it("いいねが付いていれば名前に入る（帯は読み上げから外す）", async () => {
         await openAsVisitor([{ ...photo(P1, "オペラ座の朝"), likes: 3 }]);
         expect(tiles()[0].getAttribute("aria-label")).toBe("オペラ座の朝 を開く（いいね 3）");
-        // 帯そのものは読み上げない（名前と二重にしない）
-        const band = tiles()[0].querySelector('[aria-hidden="true"].absolute.inset-0');
-        expect(band, "いいねの帯が読み上げから外れていない").not.toBeNull();
+        // 数は写真の上ではなく下（PC の幅だけ）
+        expect(tiles()[0].firstElementChild!.textContent, "写真の上に字を載せている").toBe("");
     });
 
     it("いいねが 0 なら名前に足さない", async () => {
@@ -145,15 +144,14 @@ describe("マイページの写真タイルの名前", () => {
         ]);
         expect(tiles().map((a) => a.getAttribute("aria-label")))
             .toEqual(["山の朝 を開く（フォロワーのみ）", "海の夜 を開く（親しい友達）"]);
-        // 印は絵だけの丸（四隅のボタンの下に隠れないよう、削除ボタンの上に積む）
-        expect(tiles()[0].querySelector('[title="フォロワーのみ"]'), "フォロワーのみの印が無い").not.toBeNull();
-        expect(tiles()[1].querySelector('[title="親しい友達"]'), "親しい友達の印が無い").not.toBeNull();
+        // 写真の上には印を載せない（自分の頁の印は写真の下・`own-photo-state`）
+        for (const t of tiles()) expect(t.querySelector("[title]")).toBeNull();
     });
 
     it("英語では半角の括弧で足す", async () => {
         localeRef.locale = "en";
         await openAsVisitor([{ ...photo(P1, "Morning"), audience: "followers" }]);
-        expect(tiles()[0].getAttribute("aria-label")).toMatch(/ \(Followers\)$/);
+        expect(tiles()[0].getAttribute("aria-label")).toMatch(/ \(Followers only\)$/);
     });
 
     it("全体に公開の写真には印を付けない", async () => {

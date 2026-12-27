@@ -72,24 +72,36 @@ describe("プロフィールからブロックする", () => {
         return user;
     };
 
+    /** 「…」の項目 → 確かめる窓の「ブロックする」 */
+    const block = async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.click(await screen.findByRole("menuitem", { name: "この人をブロックする" }));
+        await user.click(await screen.findByRole("button", { name: "ブロックする" }));
+    };
+
+    it("確かめる窓で「やめる」なら送らない", async () => {
+        view();
+        const user = await openMenu();
+        await user.click(await screen.findByRole("menuitem", { name: "この人をブロックする" }));
+        await user.click(await screen.findByRole("button", { name: "やめる" }));
+        expect(blockCalls("POST")).toHaveLength(0);
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
     it("他人のプロフィールから押せる", async () => {
         view();
         const user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(blockCalls("POST")).toHaveLength(1));
         expect(blockCalls("POST")[0][0]).toBe(`/users/${OTHER}/block`);
     });
 
-    // **何が起きるかを言う。ただし断定しない。**
-    // `blockUser` は冪等に 200 を返すので、2回目に「外れました」と
-    // 言い切ると、何も起きていないのに起きたように読める
-    it("フォローも外れることを伝える（起きたと断定しない）", async () => {
+    // 解除の場所まで言う（ここでしかブロックしない人は、戻せる所をほかで知れない）
+    it("ブロックしたことと、解除の場所を伝える", async () => {
         view();
         const user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect(mockShowToast.mock.calls[0][0]).toContain("フォローは外れます");
-        expect(mockShowToast.mock.calls[0][0], "起きたことと断定している").not.toContain("外れました");
+        expect(mockShowToast.mock.calls[0][0]).toContain("をブロックしました。解除は、設定の「ブロックした人」からできます。");
     });
 
     // **効いたときだけ画面を変える**（`StoryViewer` と同じ）
@@ -100,19 +112,19 @@ describe("プロフィールからブロックする", () => {
         });
         view();
         const user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(blockCalls("POST")).toHaveLength(1));
         await user.click(await screen.findByRole("button", { name: /共有|Share/ }));
-        expect(await screen.findByRole("menuitem", { name: "この人をブロック" }), "効いていないのに解除と出ている").toBeInTheDocument();
+        expect(await screen.findByRole("menuitem", { name: "この人をブロックする" }), "効いていないのに解除と出ている").toBeInTheDocument();
     });
 
     it("押し直すと解除できる", async () => {
         view();
         let user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(blockCalls("POST")).toHaveLength(1));
         user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "ブロックを解除" }));
+        await user.click(await screen.findByRole("menuitem", { name: "ブロックを解除する" }));
         await waitFor(() => expect(blockCalls("DELETE")).toHaveLength(1));
     });
 
@@ -124,15 +136,17 @@ describe("プロフィールからブロックする", () => {
         render(<UserProfileClient userId={OWN} />);
         const user = userEvent.setup();
         await user.click(await screen.findByRole("button", { name: /共有|Share/ }));
-        expect(screen.queryByRole("menuitem", { name: "この人をブロック" }), "自分をブロックできてしまう").toBeNull();
+        expect(screen.queryByRole("menuitem", { name: "この人をブロックする" }), "自分をブロックできてしまう").toBeNull();
     });
 
     // **押す前に、戻せないことを言う。** ブロックは両向きのフォローを切り、
     // 解除しても戻らない。無害な4項目の隣に確認なしで置いていた
     it("押す前に、フォローが外れて戻らないことを出す", async () => {
         view();
-        await openMenu();
-        expect(await screen.findByText(/解除しても戻りません/)).toBeInTheDocument();
+        const user = await openMenu();
+        await user.click(await screen.findByRole("menuitem", { name: "この人をブロックする" }));
+        expect(await screen.findByRole("dialog")).toHaveTextContent("ブロックを解除しても、フォローは戻りません");
+        expect(blockCalls("POST"), "確かめる前に送っている").toHaveLength(0);
     });
 
     // **注意書きにも `!isOwner && viewerAuthed && !blocked` が要る。**
@@ -145,26 +159,26 @@ describe("プロフィールからブロックする", () => {
         render(<UserProfileClient userId={OWN} />);
         const user = userEvent.setup();
         await user.click(await screen.findByRole("button", { name: /共有|Share/ }));
-        expect(screen.queryByText(/解除しても戻りません/), "押せる項目が無いのに注意書きだけ出ている").toBeNull();
+        expect(screen.queryByText(/フォローも外れます/), "押せる項目が無いのに注意書きだけ出ている").toBeNull();
     });
 
     it("未ログインには注意書きも出さない", async () => {
         authState.current = { isAuthenticated: false, userId: null, loading: false };
         view();
         await openMenu();
-        await waitFor(() => expect(screen.queryByRole("menuitem", { name: "この人をブロック" })).toBeNull());
-        expect(screen.queryByText(/解除しても戻りません/), "押せない人に注意書きだけ出している").toBeNull();
+        await waitFor(() => expect(screen.queryByRole("menuitem", { name: "この人をブロックする" })).toBeNull());
+        expect(screen.queryByText(/フォローも外れます/), "押せない人に注意書きだけ出している").toBeNull();
     });
 
     // ブロック済みなら「解除」しか出ないので、注意書きも引っ込める
     it("ブロック中は注意書きを出さない", async () => {
         view();
         const user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(blockCalls("POST")).toHaveLength(1));
         await user.click(await screen.findByRole("button", { name: /共有|Share/ }));
-        await screen.findByRole("menuitem", { name: "ブロックを解除" });
-        expect(screen.queryByText(/解除しても戻りません/), "解除しかできない画面に「ブロックすると」が出ている").toBeNull();
+        await screen.findByRole("menuitem", { name: "ブロックを解除する" });
+        expect(screen.queryByText(/フォローも外れます/), "解除しかできない画面に「ブロックすると」が出ている").toBeNull();
     });
 
     // **同じ画面のフォローの状態も直す。** 直さないと、トーストが
@@ -178,7 +192,7 @@ describe("プロフィールからブロックする", () => {
     it("ブロックしたら、切れた相手を共有ストアから外す", async () => {
         view();
         const user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(blockCalls("POST")).toHaveLength(1));
         await waitFor(() => expect(mockSevered, "フォローの状態が古いまま残る").toHaveBeenCalledWith(OTHER));
     });
@@ -188,11 +202,11 @@ describe("プロフィールからブロックする", () => {
     it("解除では撃たない", async () => {
         view();
         let user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(blockCalls("POST")).toHaveLength(1));
         mockSevered.mockReset();
         user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "ブロックを解除" }));
+        await user.click(await screen.findByRole("menuitem", { name: "ブロックを解除する" }));
         await waitFor(() => expect(blockCalls("DELETE")).toHaveLength(1));
         expect(mockSevered).not.toHaveBeenCalled();
     });
@@ -204,7 +218,7 @@ describe("プロフィールからブロックする", () => {
         });
         view();
         const user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(blockCalls("POST")).toHaveLength(1));
         expect(mockSevered).not.toHaveBeenCalled();
     });
@@ -218,7 +232,7 @@ describe("プロフィールからブロックする", () => {
         view();
         expect(await screen.findByTestId("follow-action")).toBeInTheDocument();
         const user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(blockCalls("POST")).toHaveLength(1));
         await waitFor(() => expect(
             screen.queryByTestId("follow-action"),
@@ -229,10 +243,10 @@ describe("プロフィールからブロックする", () => {
     it("解除したら戻す", async () => {
         view();
         let user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "この人をブロック" }));
+        await block(user);
         await waitFor(() => expect(screen.queryByTestId("follow-action")).toBeNull());
         user = await openMenu();
-        await user.click(await screen.findByRole("menuitem", { name: "ブロックを解除" }));
+        await user.click(await screen.findByRole("menuitem", { name: "ブロックを解除する" }));
         await waitFor(() => expect(blockCalls("DELETE")).toHaveLength(1));
         expect(await screen.findByTestId("follow-action"), "解除してもフォローできない").toBeInTheDocument();
     });
@@ -251,8 +265,8 @@ describe("プロフィールからブロックする", () => {
             expect(screen.queryByTestId("follow-action"), "ブロック中なのにフォローが出ている").toBeNull();
         });
         await openMenu();
-        expect(await screen.findByRole("menuitem", { name: "ブロックを解除" })).toBeInTheDocument();
-        expect(screen.queryByText(/解除しても戻りません/)).toBeNull();
+        expect(await screen.findByRole("menuitem", { name: "ブロックを解除する" })).toBeInTheDocument();
+        expect(screen.queryByText(/フォローも外れます/)).toBeNull();
     });
 
     it("ブロック一覧が取れないときは、フォローを出したままにする", async () => {
@@ -271,6 +285,6 @@ describe("プロフィールからブロックする", () => {
         authState.current = { isAuthenticated: false, userId: null, loading: false };
         view();
         await openMenu();
-        expect(screen.queryByRole("menuitem", { name: "この人をブロック" })).toBeNull();
+        expect(screen.queryByRole("menuitem", { name: "この人をブロックする" })).toBeNull();
     });
 });
