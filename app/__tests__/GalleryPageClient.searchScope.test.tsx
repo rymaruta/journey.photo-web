@@ -96,12 +96,27 @@ describe("さがすの対象のチップ（S1）", () => {
         expect(screen.getByTestId("search-category-chips")).toBeTruthy();
     });
 
-    it("結果の見出し: 件数（13・text-2）と、右に並べ替えの置き場。写真の札は iOS の形（S9）", () => {
+    it("結果の見出し: 「みんなの写真」の横に枚数、右に並べ替えの置き場。枚数は見出しの文に入れない", () => {
         render(<GalleryPageClient surface="search" />);
         const head = screen.getByTestId("search-results-head");
-        expect(head.querySelector("p")!.textContent).toBe("結果: 3 件");
-        expect(head.querySelector("#search-sort-slot")).toBeTruthy();
+        expect(head.querySelector("h2")!.textContent).toBe("みんなの写真");
+        expect(head.querySelector("h2 + p")!.textContent).toBe("3枚");
+        expect(head.querySelector("#search-sort-slot")!.textContent, "並べ替えが入っていない").toContain("新しい順");
         expect(grid.tiles).toBe(true);
+    });
+});
+
+describe("段の名前（2026-12-26 の板 Search_results）", () => {
+    it("「すべて」が2つ並んでも、何の「すべて」かが読み上げで分かる。タグの段は「タグを外す」で一度に外せる", () => {
+        window.history.replaceState({}, "", "/search?tags=fuji");
+        render(<GalleryPageClient surface="search" />);
+        const inScope = screen.getByRole("group", { name: "対象" });
+        const inCategory = screen.getByRole("group", { name: "カテゴリ" });
+        for (const g of [inScope, inCategory]) expect([...g.querySelectorAll("button")].map((b) => b.textContent)).toContain("すべて");
+        expect(screen.getByRole("group", { name: "タグ" }).contains(screen.getByRole("switch", { name: /fuji/ }))).toBe(true);
+        fireEvent.click(screen.getByRole("button", { name: "タグを外す" }));
+        expect(screen.queryByRole("button", { name: "タグを外す" })).toBeNull();
+        expect(grid.ids).toHaveLength(3);
     });
 });
 

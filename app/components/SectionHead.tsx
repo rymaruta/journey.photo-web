@@ -18,13 +18,17 @@ import { ChevronRightIcon } from "@heroicons/react/24/outline";
  * - 「すべて見る」は真鍮の字（2026-12-26 の板で、押せる字のリンクを真鍮にそろえた）。行き先が無ければ出さない。**先読みしない**（公開ページの `<Link>` は全部そう）
  */
 export default function SectionHead({
-    id, eyebrow, title, aside, href, moreLabel, testId = "section-head", className = "mb-3",
+    id, eyebrow, title, count, aside, action, href, moreLabel, testId = "section-head", className = "mb-3",
 }: {
     id: string;
     /** 眉。**無ければ明朝 22 の題だけ**（iOS の `JPSectionHeading(eyebrow: nil)`・撮影地の頁の節・2026-10-31 束 2） */
     eyebrow?: React.ReactNode;
     /** 題（文字か、言語で出し分ける部品＝`Lang`） */
     title: React.ReactNode;
+    /** 題のすぐ右の数（「63枚」「12か所」・13・灰）。見出しの文には入れない */
+    count?: React.ReactNode;
+    /** 右の端に置く部品（並べ替えなど。「すべて見る」の代わり） */
+    action?: React.ReactNode;
     /** 題の右の短い注記（12・灰）。題が長くて並ばなければ下へ折れる */
     aside?: React.ReactNode;
     href?: string;
@@ -41,8 +45,14 @@ export default function SectionHead({
                         <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>{title}</h2>
                         <p className="m-0 text-text-3" style={{ fontSize: "12px", lineHeight: "16px" }}>{aside}</p>
                     </div>
+                    : count
+                    ? <div className="flex flex-wrap items-baseline gap-x-2">
+                        <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>{title}</h2>
+                        <p className="m-0 text-text-3 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }}>{count}</p>
+                    </div>
                     : <h2 id={id} className="m-0 font-serif font-bold text-white" style={{ fontSize: "22px", lineHeight: "1.3" }}>{title}</h2>}
             </div>
+            {action}
             {href && moreLabel && <MoreLink href={href} label={moreLabel} />}
         </div>
     );

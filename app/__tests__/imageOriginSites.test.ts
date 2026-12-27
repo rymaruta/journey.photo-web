@@ -137,7 +137,6 @@ const EXEMPT: Array<[string, string, string]> = [
      "地図の観光スポットのピンの写真の丸（iOS の `SpotMapMarker`・2026-10-31 束 2）。`MapSpotList` の行と同じ値"
      + "（`SpotPin.cover.src`）で、利用者が上げた写真ではない。サーバー側（`lib/data/spotLink.ts` の `spotPins`）で解いた形から受け取る"],
     ["app/components/CountryFlag.tsx", "img.src", "サイトに同梱した国旗（`public/flags/`）が水和の前に読めなかったときの確かめ。いま描いている場所をもう1回読むだけ"],
-    ["app/search/SpotSearchResults.tsx", "src", "公式観光スポットの検索用サムネイル。spot-search.jsonのimage.srcはサイト内の固定画像パスで、利用者の投稿画像ではない"],
     ["app/components/home/PlaceTiles.tsx", "c.src",
      "ホームの「場所から探す」の札（2026-12-02 札 journey.photo-ios#796）の写真。台帳 `lib/data/homePlaceTiles.ts` に書いた"
      + "サイトの中の縮小版（`/images/home-places/<県>.jpg`）。**利用者が上げた写真ではない**"],

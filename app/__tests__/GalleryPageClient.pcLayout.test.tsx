@@ -13,7 +13,7 @@ import { PAGE_BOX } from "../components/spotListShape";
  * | 画面 | < 1024px | ≥ 1024px |
  * |---|---|---|
  * | ホーム（ログイン前） | 1列 | 1列のまま、節ごとに PC の並び（2026-12-26） |
- * | さがす | 絞り込み → 発見の節 → 結果 | **左に絞り込みの柱**／右に写真の面 |
+ * | 探す | 1列 | 見出しの右に検索欄とチップ、下は節ごとに PC の並び（2026-12-26） |
  *
  * ⚠️ **jsdom はメディアクエリを解かない**ので、ここで見られるのは
  * 「どういう木を組んだか」まで。実際の幅は Chromium で測ってある
@@ -119,6 +119,10 @@ describe("PC の設計（指示書 4・11・17）", () => {
             const surface = screen.getByTestId("search-surface");
             expect(surface.className).not.toMatch(/lg:grid/);
             expect(container.querySelector(".lg\\:sticky")).toBeNull();
+            // 頭の段だけは PC で2列（左に見出し、右に検索欄とチップ・2026-12-26 の板 Search）。結果は入れない
+            const headRow = screen.getByRole("heading", { level: 1 }).closest(".lg\\:grid")!;
+            expect(headRow.contains(screen.getByRole("searchbox"))).toBe(true);
+            expect(headRow.contains(screen.getByTestId("search-results-head"))).toBe(false);
             const field = screen.getByRole("searchbox");
             const scope = screen.getByTestId("search-scope");
             const head = screen.getByTestId("search-results-head");
@@ -129,7 +133,7 @@ describe("PC の設計（指示書 4・11・17）", () => {
         it("🔴 グリッドの `sizes` と列数は対で「さがす」用のものを渡す（電話 2 列 → 768 で 3 → 1024 で 4・W3）", () => {
             render(<GalleryPageClient surface="search" />);
             expect(gridProps.columns, "列数を渡していない").toBe("grid-cols-2 md:grid-cols-3 lg:grid-cols-4");
-            expect(gridProps.sizes, "容器が変わったのに `sizes` が据え置き").toContain("264.5px");
+            expect(gridProps.sizes, "容器が変わったのに `sizes` が据え置き").toContain("268px");
         });
 
         it("🔴 ホームと「さがす」は一覧の頁と同じ箱を使う", () => {

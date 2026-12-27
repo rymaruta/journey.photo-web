@@ -262,11 +262,8 @@ describe("束 0b の確かめの直し", () => {
         expect(tag).toContain("${FIELD}");
         expect(tag).toMatch(/fontSize: "16px"/);
     });
-    it("絞り込みの横に流すチップの並びは上下 5px の余白を持つ（当たり 44 が並びの中に収まる）", () => {
-        const src = read("app/components/FilterBar.tsx");
-        const m = src.match(/const WRAPPING_ROW = "([^"]*)"/);
-        expect(m).not.toBeNull();
-        const cls = m![1].split(/\s+/);
-        expect(cls).toEqual(expect.arrayContaining(["py-[5px]", "-my-[5px]", "overflow-x-auto"]));
+    it("横に流すチップの並びは上下 4px の余白を持つ（36 の丸と合わせて当たり 44 が並びの中に収まる）", () => {
+        const cls = read("app/components/ChipRow.tsx").match(/className=\{`(flex flex-1 [^`$]*)/)![1].trim().split(/\s+/);
+        expect(cls).toEqual(expect.arrayContaining(["py-1", "overflow-x-auto"]));
     });
 });
