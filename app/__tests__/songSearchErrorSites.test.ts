@@ -86,8 +86,11 @@ describe("曲を探す画面", () => {
     it("探す画面は全部、失敗の一行を出す", () => {
         const found = users();
         expect(found.length, "探す画面を1つも見つけられていない").toBeGreaterThanOrEqual(3);
-        const missing = found.filter((f: string) =>
-            !stripComments(nodeFs.readFileSync(nodePath.join(process.cwd(), f), "utf8")).includes("<SongSearchError"));
+        // ストーリーを作る画面だけは「曲を探せませんでした」と「もう一度探す」の形（2026-12-27 の板 13）
+        const missing = found.filter((f: string) => {
+            const src = stripComments(nodeFs.readFileSync(nodePath.join(process.cwd(), f), "utf8"));
+            return !src.includes("<SongSearchError") && !(/songSearchError \?/.test(src) && src.includes("曲を探せませんでした"));
+        });
         expect(missing, "失敗を出さない画面がある（押しても何も起きないように見える）").toEqual([]);
     });
 });
