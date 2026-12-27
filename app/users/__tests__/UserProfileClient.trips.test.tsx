@@ -138,6 +138,23 @@ describe("旅の一冊", () => {
         expect(rows[0].getAttribute("href")).toBe(`/users/trip?id=${OWNER}&p=paris`);
     });
 
+    // タブが見える高さにあるときは動かさない。画面の下の方か、上の帯の裏にあるときだけ送る
+    it.each([[300, 0], [700, 1], [-200, 1]])("1行を押したとき、タブが上から %ipx にあれば送るのは %i 回", async (top, times) => {
+        await show(null);
+        const bar = screen.getByRole("tablist").parentElement!;
+        const scroll = vi.fn();
+        bar.scrollIntoView = scroll;
+        bar.getBoundingClientRect = () => ({ top }) as DOMRect;
+        vi.stubGlobal("innerHeight", 800);
+        try {
+            fireEvent.click(screen.getByTestId("profile-trips-line"));
+            await waitFor(() => expect(document.activeElement?.id).toBe("profile-tab-trips"));
+            expect(scroll).toHaveBeenCalledTimes(times);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it("ビルド時の写真があれば、通信を待たずに1行を出す（あとから足して格子を押し下げない）", () => {
         builtPhotos.push(...PHOTOS);
         mockPublicFetch.mockReturnValue(new Promise(() => {}));

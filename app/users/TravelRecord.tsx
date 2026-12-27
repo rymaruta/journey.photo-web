@@ -258,7 +258,13 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
                     {countries.length > 0 && (
                         <div className="min-w-0 flex-1" data-testid="travel-countries">
                             <p className={figure}>{countries.length}<span className={unit}>{isJa ? "の国と地域" : countries.length === 1 ? "country or region" : "countries and regions"}</span></p>
-                            <p className="m-0 text-xs text-text-3">{countriesText(countries, isJa)}</p>
+                            {/* 狭い画面でも、国の名前と「ほか…」の途中では折らない（「オーストリ／ア」になっていた） */}
+                            <p className="m-0 text-xs text-text-3">
+                                {(countriesText(countries, isJa).match(isJa ? / |[^、 ]+、?/g : / |\S+/g) ?? []).map((part, i) => (
+                                    // 空白は塊の外に置く（中に入れると、そこで折れずに横へはみ出す）
+                                    part === " " ? part : <span key={i} className="whitespace-nowrap">{part}</span>
+                                ))}
+                            </p>
                         </div>
                     )}
                 </div>
