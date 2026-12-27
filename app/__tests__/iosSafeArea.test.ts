@@ -166,11 +166,11 @@ describe("高さとスクロール", () => {
     });
 
     it("退会の確認は入り切らないときスクロールできる（横向きで上下が切れていた）", () => {
+        // 入れ物は共通（`SheetFrame`）。説明が送れて、欄とボタンは下に残る
+        expect(code("app/components/SheetFrame.tsx")).toMatch(/max-h-\[90dvh\] overflow-y-auto/);
         const src = code("app/components/DeleteAccountModal.tsx");
-        const outer = src.slice(src.indexOf("ref={dialogRef}"), src.indexOf("role=\"dialog\""));
-        expect(outer).toContain("overflow-y-auto");
-        expect(outer).not.toContain("items-center");
-        expect(src).toContain("my-auto");
+        expect(src).toContain("<SheetFrame");
+        expect(src).toMatch(/className="sticky -bottom-8[^"]*bg-surface-5"/);
     });
 
     /**

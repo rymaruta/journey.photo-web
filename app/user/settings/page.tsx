@@ -29,8 +29,9 @@
  */
 
 import React, { useRef, useState } from "react";
-import { useAuth } from "../../auth/context";
+import { useAuth, type DeleteAccountFailure } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
+import { useRelogin } from "../../../lib/hooks/useRelogin";
 import { useToast } from "../../../lib/hooks/useToast";
 import { ROUTES } from "../../../lib/routes";
 import { siteConfig } from "../../../lib/utils/seo";
@@ -73,31 +74,24 @@ function SettingsBody() {
     const own = useOwnSettings();
     const { showToast } = useToast();
 
-    // 退会（アカウント削除）
+    // アカウントの削除
     const [showDeleteModal, setShowDeleteModal] = useState(false);
-    // 退会の窓を閉じたときの戻り先（窓の中の autoFocus に奪われるため明示）
+    // 窓を閉じたときの戻り先
     const deleteAccountBtnRef = useRef<HTMLButtonElement | null>(null);
     const [deletingAccount, setDeletingAccount] = useState(false);
+    const [deleteFailure, setDeleteFailure] = useState<DeleteAccountFailure | null>(null);
+    const relogin = useRelogin();
     // ログアウトの最中。二度押させず、進み具合を見せる（iOS `isSigningOut`）
     const [signingOut, setSigningOut] = useState(false);
 
     const handleDeleteAccount = async () => {
         setDeletingAccount(true);
-        try {
-            const result = await deleteAccount();
-            if (result.success) {
-                // deleteAccount 内でトップへ遷移済み。トーストで結果を伝える。
-                showToast(en ? "Your account has been deleted." : "退会が完了しました。ご利用ありがとうございました。", "success");
-            } else {
-                showToast(result.error || (en ? "Failed to delete account." : "退会処理に失敗しました。"), "error");
-                setShowDeleteModal(false);
-            }
-        } catch {
-            showToast(en ? "Failed to delete account." : "退会処理に失敗しました。", "error");
-            setShowDeleteModal(false);
-        } finally {
-            setDeletingAccount(false);
-        }
+        setDeleteFailure(null);
+        const result = await deleteAccount();
+        setDeletingAccount(false);
+        // 終わればトップへ遷移済み。失敗は窓を閉じず、欄の下に言う
+        if (result.success) showToast(en ? "Your account has been deleted. Thank you for using Journey Photo." : "アカウントを削除しました。ご利用ありがとうございました。", "success");
+        else setDeleteFailure(result.failure);
     };
 
     const handleLogout = async () => {
@@ -179,7 +173,7 @@ function SettingsBody() {
                 <div className={`${SETTINGS_CARD} mt-4`} data-testid="settings-delete">
                     <SettingsRowButton ref={deleteAccountBtnRef} danger chevron title={en ? "Delete account" : "アカウントの削除"}
                                        detail={en ? "Your photos and profile are removed. You can't undo this." : "写真とプロフィールが消えて、元に戻せません。"}
-                                       onClick={() => setShowDeleteModal(true)} />
+                                       onClick={() => { setDeleteFailure(null); setShowDeleteModal(true); }} />
                 </div>
             </SettingsGroup>
 
@@ -189,7 +183,10 @@ function SettingsBody() {
                 onClose={() => setShowDeleteModal(false)}
                 onConfirm={() => void handleDeleteAccount()}
                 locale={locale}
+                onRelogin={() => void relogin()}
                 deleting={deletingAccount}
+                failure={deleteFailure}
+                pro={own.pro}
             />
         </>
     );

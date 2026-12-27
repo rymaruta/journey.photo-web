@@ -180,7 +180,7 @@ const GUARDED: Array<[string, string, string, boolean?]> = [
     ["app/NotFoundClient.tsx", ">404<", "404 の見出し", true],
     ["app/components/MusicCard.tsx", "{label}{songs.length > 1", "BGM のラベル"],
     ["app/components/ConfirmSheet.tsx", "whitespace-pre-line", "確認の窓の本文（削除、保存せずに離れる）"],
-    ["app/components/DeleteAccountModal.tsx", "text-[13px] mb-5", "退会確認の本文"],
+    ["app/components/DeleteAccountModal.tsx", "You can't undo this.", "削除の確認の、元に戻せないという文"],
     // プロフィール（実ブラウザで「年表」タブが 3.66:1 だったのを実測）
     // 選んでいないタブの色は定数（2026-10-15・選んでいる側は真鍮になった）。ホームと投稿／年表、
     // 本人の札の並びのリンク（行きたい場所／保存）が使う

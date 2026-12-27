@@ -27,7 +27,12 @@ vi.mock("../LightAlertSettings", () => ({ default: () => null }));
 // プライバシーの節（Google などの検索に出さない）は `SearchHiddenSetting.test.tsx` が見る。ここでは置き場所だけ（印を出す）
 vi.mock("../SearchHiddenSetting", () => ({ default: () => <div data-testid="search-hidden-inline" /> }));
 vi.mock("../../../components/DeleteAccountModal", () => ({
-    default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div data-testid="delete-modal-open" /> : null),
+    default: ({ isOpen, onConfirm, onRelogin, failure }: { isOpen: boolean; onConfirm: () => void; onRelogin: () => void; failure: string | null }) => (isOpen ? (
+        <div data-testid="delete-modal-open">
+            <button data-testid="delete-modal-confirm" onClick={onConfirm} /><button data-testid="delete-modal-relogin" onClick={onRelogin} />
+            <p>{`failure:${failure}`}</p>
+        </div>
+    ) : null),
 }));
 vi.mock("../../../../lib/utils/api", async (importActual) => ({
     ...(await importActual<typeof import("../../../../lib/utils/api")>()),
@@ -274,5 +279,31 @@ describe("設定の門", () => {
         expect(screen.getByRole("link", { name: /パスワードを変える/ })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /アカウントの削除/ })).toBeInTheDocument();
         expect(mockReplace).not.toHaveBeenCalled();
+    });
+});
+
+// 2026-12-26 板 Settings 13: 前は窓を閉じて、消える知らせだけを出していた（アカウントが残ったのか分からない）
+describe("アカウントの削除の結果", () => {
+    const openDelete = async (result: unknown) => {
+        mockAuth.value = { isAuthenticated: true, loading: false, deleteAccount: vi.fn(async () => result) };
+        await open();
+        await userEvent.click(screen.getByRole("button", { name: /アカウントの削除/ }));
+        await userEvent.click(screen.getByTestId("delete-modal-confirm"));
+    };
+    it("失敗したら窓を閉じず、訳を窓に渡す", async () => {
+        await openDelete({ success: false, failure: "stopped" });
+        expect(await screen.findByText("failure:stopped")).toBeInTheDocument();
+        expect(mockShowToast).not.toHaveBeenCalled();
+    });
+    it("終わったら知らせる", async () => {
+        await openDelete({ success: true });
+        await waitFor(() => expect(mockShowToast.mock.calls[0]?.[0]).toMatch(/^アカウントを削除しました。/));
+    });
+    it("ログインし直すは、先にログアウトしてから、設定へ戻る道つきでログインの頁へ", async () => {
+        window.history.replaceState(null, "", "/user/settings");
+        await openDelete({ success: false, failure: "session" });
+        await userEvent.click(screen.getByTestId("delete-modal-relogin"));
+        await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/login?next=%2Fuser%2Fsettings"));
+        expect(mockLogout.mock.invocationCallOrder[0]).toBeLessThan(mockReplace.mock.invocationCallOrder[0]);
     });
 });
