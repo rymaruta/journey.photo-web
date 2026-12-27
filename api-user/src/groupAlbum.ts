@@ -227,11 +227,13 @@ async function settleMarks(albumId: string, uids: readonly string[]): Promise<vo
  * （`GROUP_ALBUM_SCAN`・`getInvite` の `INVITE_LOOKUP_BUDGET` と同じ形）があり、上限で止めたら `next` を返す。
  * `before` の写真がもう無ければ（外れた・消えた）、最初から読む（アプリが id で重ねを除く）。
  *
- * **今のメンバーの写真だけ**（抜けた人の写真を外し損ねても出さない）。消された写真・下書き・ストーリーは出さない。
+ * **今のメンバーの写真だけ**（抜けた人の写真を外し損ねても出さない）。`members` が `null` なら持ち主では絞らない——
+ * ふつうの共同アルバム（`albums.ts` の `getOwnAlbum`・2026-12-27）は抜ける口が無く、`memberIds` に載り損ねた参加者も
+ * 居うる（`joinAlbum`）ので、一覧で絞ると本物の仲間の写真が消える。消された写真・下書き・ストーリーは出さない。
  * 公開範囲を絞った写真は `canViewPhoto`（まとめて同時に確かめる）、ブロックの間柄の人の写真は出さない
  */
 export async function groupAlbumPhotos(
-    album: GroupAlbumRow, viewer: string, members: readonly string[], before?: string,
+    album: Pick<GroupAlbumRow, "photoIds">, viewer: string, members: readonly string[] | null, before?: string,
 ): Promise<{ photos: GroupAlbumPhoto[]; next: string | null }> {
     const all = album.photoIds.slice(-PHOTOS_PER_ALBUM).reverse();
     const at = before ? all.indexOf(before) : -1;
@@ -258,12 +260,12 @@ export async function groupAlbumPhotos(
 
 /** 1枚を見る人に見せてよいか（よければ返す形にして返す） */
 async function visiblePhoto(
-    id: string, p: Record<string, unknown> | undefined, viewer: string, members: readonly string[], hidden: Set<string>,
+    id: string, p: Record<string, unknown> | undefined, viewer: string, members: readonly string[] | null, hidden: Set<string>,
 ): Promise<GroupAlbumPhoto | null> {
     if (!p || typeof p.src !== "string" || !p.src) return null;
     if (p.published === false || p.story === true) return null;
     const owner = photoOwnerOf(p);
-    if (!owner || !members.includes(owner)) return null;
+    if (!owner || (members && !members.includes(owner))) return null;
     if (owner !== viewer && hidden.has(owner)) return null;
     if (isRestrictedRow(p) && !await canViewPhoto({ ...p, userId: owner }, viewer)) return null;
     return {
