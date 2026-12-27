@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { PREFECTURES } from "@/lib/data/prefectures";
 import { siteConfig, fitTitle, renderedTitle, TITLE_MAX_WIDTH } from "@/lib/utils/seo";
 import { titleWidth } from "@/lib/utils/titleWidth";
@@ -17,6 +17,7 @@ import { lightCellText, lightCalendar } from "@/lib/utils/lightCalendar";
  *   - 画面の文の決まり（「撮りどき」「注目スポット」「撮影地ガイド」「ガイドを見る」「この場所」を使わない）
  */
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_FOUND"); } }));
+vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
 
 const PrefPage = (await import("../[pref]/page")).default;
 const prefMeta = await import("../[pref]/page");
@@ -55,7 +56,9 @@ describe("/today/<県>", () => {
 
     it("月の表の値は sunTimes（各月15日）と同じ", async () => {
         const place = todayPlace("tokyo")!;
-        const { container } = render(await prefEl("tokyo"));
+        // 今月の印（日付で変わる）を外して値だけ見る。HTML に焼いていないことは下の試験
+        const container = document.createElement("div");
+        container.innerHTML = renderToStaticMarkup(await prefEl("tokyo"));
         const rows = [...container.querySelectorAll('[data-testid="today-month-row"]')];
         expect(rows).toHaveLength(12);
         const cal = lightCalendar(place.coords, "日本")!;
@@ -80,6 +83,9 @@ describe("/today/<県>", () => {
         expect(a).toBe(b);
         expect(a).toContain('data-ready="false"');
         expect(a).not.toContain("　今日");
+        expect(a).not.toContain("今月");
+        // 値の所は骨組み。ラベルと注記は先に出し、値が出ても札の高さを変えない
+        expect(a.match(/data-testid="today-bone"/g)).toHaveLength(9);
         expect(a).not.toContain('data-ymd=');
     });
 
@@ -97,6 +103,46 @@ describe("/today/<県>", () => {
         expect(panel.textContent).toContain(clockIn("Asia/Tokyo", t.sunset)!);
         expect(screen.getByTestId("today-light-date").textContent).toContain("6月22日");
         expect(screen.getByTestId("today-light-date").textContent).toContain("今日");
+    });
+
+    it("今月の行だけ真鍮と「今月」で示す（日本の日付）", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-06-30T15:30:00Z"));   // 日本は 7/1
+        const { container } = render(await prefEl("tokyo"));
+        const now = [...container.querySelectorAll('[data-testid="today-month-row"]')].filter((tr) => tr.textContent!.includes("今月"));
+        expect(now).toHaveLength(1);
+        expect(now[0].querySelector("th")!.textContent).toBe("7月今月");
+    });
+
+    it("🔴 主の操作は「現在地で調べる」1つ。「ほかの県を選ぶ」と JavaScript が無いときの行き先が、頁に在る", async () => {
+        const { container } = render(await prefEl("tokyo"));
+        const main = within(container);
+        const cta = main.getByTestId("today-pref-locate");
+        expect(cta.getAttribute("href")).toBe(ROUTES.TODAY);
+        expect(cta.className).toContain("bg-accent-fill");
+        expect(container.querySelectorAll(".bg-accent-fill")).toHaveLength(1);
+        expect(main.getByRole("link", { name: "ほかの県を選ぶ" }).getAttribute("href")).toBe("#today-others-heading");
+        expect(container.querySelector("#today-others-heading")).not.toBeNull();
+        const html = renderToStaticMarkup(await prefEl("tokyo"));
+        expect(html).toMatch(/<noscript>[\s\S]*href="#today-months-heading"[\s\S]*<\/noscript>/);
+        expect(html).toContain('id="today-months-heading"');
+        // 画面のパンくずは上の階層まで（構造化データは3段のまま・下の試験）
+        expect(main.getByRole("navigation", { name: "パンくずリスト" }).textContent).toBe("ホーム今日の日の出と日の入り");
+    });
+
+    it("幅 320 でも、題は「日の入り時刻」の途中で折れず、2行になるボタンの字は縁に付かない", async () => {
+        const { container } = render(await prefEl("tokyo"));
+        expect(container.querySelector("h1")!.textContent).toBe("東京の今日の日の出と日の入り時刻");
+        expect(container.querySelector("h1 .inline-block")?.textContent).toBe("日の入り時刻");
+        expect(screen.getByRole("link", { name: "東京都の観光スポットをすべて見る" }).className.split(" ")).toContain("py-2");
+    });
+
+    it("🔴 表は電話で組み替えても表として読める（役割と、見出しの列）", async () => {
+        const { container } = render(await prefEl("tokyo"));
+        const table = within(container).getByRole("table");
+        expect(within(table).getAllByRole("row")).toHaveLength(13);
+        expect(within(table).getAllByRole("columnheader")).toHaveLength(5);
+        for (const el of table.querySelectorAll("thead, tbody, tr, th, td")) expect(el.getAttribute("role"), el.outerHTML.slice(0, 60)).toBeTruthy();
     });
 
     it("題・説明・canonical・構造化データ（パンくず・近くのスポットの ItemList）", async () => {
@@ -134,8 +180,11 @@ describe("/today（ハブ）", () => {
         const html = renderToStaticMarkup(<HubPage />);
         for (const p of PREFECTURES) expect(html).toContain(`href="/today/${p.slug}"`);
         expect(html).toContain("ボタンを押したときだけ");
-        expect(html).toContain("サーバーにも解析（GA4）にも送らず、保存もしません");
-        for (const w of BANNED) expect(html).not.toContain(w);
+        expect(html).toContain("サーバーにもアクセス解析にも送らず、保存もしません");
+        for (const w of [...BANNED, "GA4", "Asia/Tokyo"]) expect(html).not.toContain(w);
+        // JavaScript が無いときは、押しても動かないボタンの代わりに県の一覧へ
+        expect(html).toMatch(/<noscript>[\s\S]*href="#today-pref-heading"[\s\S]*<\/noscript>/);
+        expect(html).toContain('id="today-pref-heading"');
     });
 
     it("題は安定した文（日付なし、33 字に収めるためサイト名なし）で canonical が /today", () => {

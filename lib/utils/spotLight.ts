@@ -249,12 +249,12 @@ export function orderedTimes<T extends TimeOfDay>(list: readonly T[]): T[] {
     return list.map((v, i) => ({ v, i })).sort((a, b) => rank(a.v.time) - rank(b.v.time) || a.i - b.i).map((x) => x.v);
 }
 
-/** 節の下の注記（アプリの `SpotLight.note` と同じ文） */
+/** 節の下の注記（観光スポットの頁と今日の頁で同じ文）。2026-12-26 に言い回しを直し、アプリの `SpotLight.note` とは今ずれている */
 export function lightNote(timeZone: string, isJa = true): string {
-    const clock = timeZone === "Asia/Tokyo"
-        ? (isJa ? "時刻は日本時間。" : "Times in Japan Standard Time.")
-        : (isJa ? `時刻は現地時間（${timeZone}）。` : `Times in local time (${timeZone}).`);
-    return clock + (isJa
-        ? "端末で計算した値です。ゴールデンアワーは太陽の高さが 6° から −4°、ブルーアワーは −4° から −6° の間。方角は北から時計回り。天気や、山と建物の影は含みません。"
-        : " Calculated on this device. Golden hour is when the sun is between 6° and −4°, blue hour between −4° and −6°. Directions are measured clockwise from north. Weather and shadows from terrain or buildings are not included.");
+    if (!isJa) {
+        const clock = timeZone === "Asia/Tokyo" ? "Times in Japan Standard Time" : `Times in local time (${timeZone})`;
+        return `${clock}, estimated on this device. Golden hour is when the sun is between 6° and −4°, blue hour between −4° and −6°. Directions are measured clockwise from north. Weather and shadows from terrain or buildings are not included.`;
+    }
+    const clock = timeZone === "Asia/Tokyo" ? "日本時間" : `現地時間（${timeZone}）`;
+    return `時刻は${clock}で、この端末で計算した目安です。ゴールデンアワーは太陽の高さが 6° から −4°、ブルーアワーは −4° から −6° の間。方位は北から時計回り。天気や、山と建物の影は含みません。`;
 }

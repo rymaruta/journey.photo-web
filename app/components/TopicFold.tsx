@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
+import { Lang } from "./SpotList";
 
 // app/components/TopicFold.tsx
 //
@@ -7,22 +9,20 @@ import type { ReactNode } from "react";
 // サーバーでもクライアントでも描ける（状態を持たない）
 
 /**
- * **開け閉めの段の1つ**（2026-11-10・案A）。閉じていても中のリンクは HTML に全部ある（検索の入口・URL は変えない）。
- * 行は 52（板の「一行の行」）・題 15 の白・件数 13 の `text-2`・右の › は開くと下を向く
+ * **開け閉めの段の1つ**（2026-11-10・案A、形は 2026-12-26 の板）。閉じていても中のリンクは HTML に全部ある
+ * （検索の入口・URL は変えない）。行は 52・題 15 の 600・右に行き先の頁の数・下向きの印は開くと上を向く
  */
-export default function TopicFold({ id, title, count, children }: { id: string; title: ReactNode; count: number; children: ReactNode }) {
+export default function TopicFold({ id, title, pages, open, children }: {
+    id: string; title: ReactNode; /** 中のリンクの数＝行き先の頁の数 */ pages: number; /** 最初から開けておく */ open?: boolean; children: ReactNode;
+}) {
     return (
-        <details id={id} className="group border-b border-line" data-testid="spots-topic-fold">
-            <summary className="flex items-center justify-between gap-3 min-h-[52px] cursor-pointer list-none [&::-webkit-details-marker]:hidden text-white hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
-                     style={{ fontSize: "15px", lineHeight: "20px" }}>
-                <span className="min-w-0">
-                    {title}
-                    <span className="ml-2 tabular-nums text-text-2" style={{ fontSize: "13px" }}>{count}</span>
-                </span>
-                <span aria-hidden="true" className="shrink-0 text-text-2 transition-transform group-open:rotate-90 motion-reduce:transition-none" style={{ fontSize: "17px" }}>›</span>
+        <details id={id} open={open} className="group border-b border-line" data-testid="spots-topic-fold">
+            <summary className="flex items-center gap-3 min-h-[52px] cursor-pointer list-none [&::-webkit-details-marker]:hidden text-base text-white hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+                <span className="flex-1 min-w-0 font-semibold">{title}</span>
+                <span className="shrink-0 tabular-nums text-sm text-text-3"><Lang ja={`${pages}ページ`} en={`${pages} page${pages === 1 ? "" : "s"}`} /></span>
+                <ChevronDownIcon aria-hidden="true" className="shrink-0 w-4 h-4 text-text-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
             <div className="pt-1 pb-4">{children}</div>
         </details>
     );
 }
-

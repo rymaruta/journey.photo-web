@@ -23,14 +23,20 @@ export type SpotRow = { slug: string; name: string; region?: string; km?: number
 /** 写真の無い行の印の箱。写真の丸（40）と同じ幅にして、写真のある行とない行で題の左端をそろえる */
 const MARK_BOX = "flex-shrink-0 inline-flex items-center justify-center text-text-3";
 
+const ROW_COLUMNS = {
+    1: "border-t border-line",
+    2: "lg:grid lg:grid-cols-2 lg:gap-x-10",
+    3: "border-t border-line lg:grid lg:grid-cols-2 lg:gap-x-10 xl:grid-cols-3",
+} as const;
+
 /**
  * 観光スポットの頁の一覧（2026-12-26・板 Spot_detail 14）: 札に入れず線で分け、角 10 の写真 56・名前は明朝 17。PC は3列、
  * 1024 では名前が切れるので2列
- * （`columns={1}` は 400 の柱の中＝1列のまま）。写真の頁の「近くの観光スポット」は下の `SpotRows` のまま
+ * （`columns={1}` は 400 の柱の中＝1列のまま、`2` は `/spots` の検索の結果＝1280 でも2列・すぐ上の小さい題とのあいだに線を引かない）。写真の頁の「近くの観光スポット」は下の `SpotRows` のまま
  */
-export function SpotLineRows({ rows, isJa, columns = 3 }: { rows: SpotRow[]; isJa: boolean; columns?: 1 | 3 }) {
+export function SpotLineRows({ rows, isJa, columns = 3 }: { rows: SpotRow[]; isJa: boolean; columns?: 1 | 2 | 3 }) {
     return (
-        <ul className={`m-0 p-0 border-t border-line ${columns === 3 ? "lg:grid lg:grid-cols-2 lg:gap-x-10 xl:grid-cols-3" : ""}`} style={{ listStyle: "none" }}>
+        <ul className={`m-0 p-0 ${ROW_COLUMNS[columns]}`} style={{ listStyle: "none" }}>
             {rows.map((n) => {
                 const dist = n.km === undefined ? "" : distanceLabel(n.km, isJa);
                 return (

@@ -410,11 +410,11 @@ describe("観光スポットの一覧の頁の字と節（束 2）", () => {
         expect(screen.queryByText("← 観光スポットをさがす")).toBeNull();
     });
 
-    // 2026-11-10 案A: 季節・テーマなどの切り口は「ほかの切り口で探す」の節の開け閉めの段に畳んだ
-    it("P1・P3 入口（/spots）: 題は明朝 32、地方・いまの季節・ほかの切り口・写真の出典の節は明朝 22", () => {
+    // 2026-11-10 案A: 季節・テーマなどの切り口は「季節やテーマで探す」の節の開け閉めの段に畳んだ
+    it("P1・P3 入口（/spots）: 題は明朝 スマホ32・PC40、地方・今の季節・季節やテーマ・写真の出典の節は明朝 22", () => {
         render(SpotIndexPage());
-        expect(screen.getByRole("heading", { level: 1 }).className).toContain("text-4xl");
-        for (const name of [/^近畿/, /の観光スポット$/, "ほかの切り口で探す", /^写真の出典/]) {
+        expect(screen.getByRole("heading", { level: 1 }).className).toContain("text-[32px]");
+        for (const name of [/^近畿/, /の観光スポット\s*[\d,]+か所$/, "季節やテーマで探す", /^写真の出典/]) {
             expect(screen.getByRole("heading", { level: 2, name }).style.fontSize, String(name)).toBe("22px");
         }
     });

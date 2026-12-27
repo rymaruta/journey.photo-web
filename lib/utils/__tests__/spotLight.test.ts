@@ -157,8 +157,8 @@ describe("日付", () => {
 
 describe("注記・台帳の文", () => {
     it("注記", () => {
-        expect(lightNote(TOKYO_TZ).startsWith("時刻は日本時間。")).toBe(true);
-        expect(lightNote("Europe/Paris").startsWith("時刻は現地時間（Europe/Paris）。")).toBe(true);
+        expect(lightNote(TOKYO_TZ).startsWith("時刻は日本時間で、この端末で計算した目安です。")).toBe(true);
+        expect(lightNote("Europe/Paris").startsWith("時刻は現地時間（Europe/Paris）で、")).toBe(true);
         expect(lightNote(TOKYO_TZ)).toContain("ゴールデンアワーは太陽の高さが 6° から −4°");
         expect(lightNote(TOKYO_TZ, false)).toContain("Golden hour is when the sun is between 6° and −4°");
     });

@@ -46,9 +46,17 @@ describe("今日の頁の県のリンク: 地方の分け方", () => {
         expect(h4).toEqual(["北陸", "甲信越", "東海"]);
         expect(html).not.toContain("九州と沖縄");
         for (const p of PREFECTURES) expect(html, p.slug).toContain(`href="${ROUTES.TODAY_PREF(p.slug)}"`);
-        // 見出しの段を1つ下げた置き場（県の頁の下）では、小見出しも1つ下がる
-        const nested = renderToStaticMarkup(<PrefChips currentSlug="kyoto" headingLevel={4} />);
-        expect([...nested.matchAll(/<h5[^>]*>(.*?)<\/h5>/g)].map((m) => m[1])).toEqual(["北陸", "甲信越", "東海"]);
-        expect(nested).not.toContain(`href="${ROUTES.TODAY_PREF("kyoto")}"`);
+    });
+
+    it("🔴 県の頁では、今の県は押せない真鍮のチップで同じ並びに残り、ほかの46県へのリンクは減らない", async () => {
+        const PrefChips = (await import("../PrefChips")).default;
+        const html = renderToStaticMarkup(<PrefChips currentSlug="kyoto" />);
+        expect(html).not.toContain(`href="${ROUTES.TODAY_PREF("kyoto")}"`);
+        expect(html.match(/href="\/today\//g)).toHaveLength(46);
+        const now = html.match(/<span aria-current="page" class="([^"]*)"[^>]*>(.*?)<\/span>/)!;
+        expect(now[2]).toBe("京都");
+        expect(now[1]).toContain("bg-accent");
+        expect(html.indexOf(">滋賀<")).toBeLessThan(html.indexOf(">京都<"));
+        expect(html.indexOf(">京都<")).toBeLessThan(html.indexOf(">大阪<"));
     });
 });
