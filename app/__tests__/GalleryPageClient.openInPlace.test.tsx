@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 
 // **静的な頁の無い写真を格子からその場で開くと、窓がすぐ閉じていた**（本番でも再現・2026-12-02）。
 // 開いた直後は ?photo= の値がまだ届かず（`SearchParamWatcher` は描いたあとに知らせる）、そのあいだに
@@ -38,8 +38,11 @@ vi.mock("../components/GalleryGrid", () => ({
     ),
 }));
 vi.mock("../components/GalleryModal", () => ({
-    default: ({ photos, currentIndex }: { photos: Array<{ id: string }>; currentIndex: number }) => (
-        <div data-testid="modal" data-current={photos[currentIndex]?.id} />
+    default: ({ photos, currentIndex, onNext, onClose }: { photos: Array<{ id: string }>; currentIndex: number; onNext: () => void; onClose: () => void }) => (
+        <div data-testid="modal" data-current={photos[currentIndex]?.id}>
+            <button type="button" onClick={onNext}>次の写真</button>
+            <button type="button" onClick={onClose}>閉じる</button>
+        </div>
     ),
 }));
 vi.mock("../search/DiscoverSections", () => ({ default: () => null }));
@@ -101,5 +104,41 @@ describe("格子からその場で開いた窓が、すぐ閉じない", () => {
         searchParams.current = "";
         rerender(<GalleryPageClient surface="search" />);
         await waitFor(() => expect(screen.queryByTestId("modal")).toBeNull());
+    });
+});
+
+describe("共有リンク（?photo=）で開いた写真から、次の写真へ送れる", () => {
+    const current = () => screen.queryByTestId("modal")?.getAttribute("data-current");
+    const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
+    it("送ったあと URL が変わっても、最初の写真へ戻らない。閉じても開き直さない", async () => {
+        window.history.replaceState({}, "", "/search?photo=p2");
+        searchParams.current = "p2";
+        render(<GalleryPageClient surface="search" />);
+        await waitFor(() => expect(current()).toBe("p2"));
+        // 並びは撮影日の新しい順（う、い、あ）
+        fireEvent.click(screen.getByText("次の写真"));
+        await settle();
+        expect(current()).toBe("p1");
+        fireEvent.click(screen.getByText("絞り込みを触る"));
+        await settle();
+        expect(current()).toBe("p1");
+        fireEvent.click(screen.getByText("閉じる"));
+        await settle();
+        fireEvent.click(screen.getByText("絞り込みを触る"));
+        await settle();
+        expect(current()).toBeUndefined();
+    });
+
+    it("開いているあいだに新しい写真が一覧の頭へ届いても、見ている写真は変わらない", async () => {
+        searchParams.current = "p2";
+        const { rerender } = render(<GalleryPageClient surface="search" />);
+        await waitFor(() => expect(current()).toBe("p2"));
+        fireEvent.click(screen.getByText("次の写真"));
+        await settle();
+        photosState.extra = [{ id: "new", src: "https://cdn/n.jpg", title: "新", category: "travel", tags: [], date: "2026-02-01", createdAt: "2026-02-01" }];
+        rerender(<GalleryPageClient surface="search" />);
+        await settle();
+        expect(current()).toBe("p1");
     });
 });

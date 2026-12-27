@@ -101,7 +101,7 @@ function LightYear({ light, isJa }: { light: LightCalendar; isJa: boolean }) {
             </div>
             <p className="m-0 mt-2 text-white/60" style={{ fontSize: "12px", lineHeight: "18px" }}>
                 {isJa
-                    ? `各月15日の計算値（${zoneLabel(light.timeZone, true)}）。方角は北から時計回り。ゴールデンアワーは太陽の高さが6°から−4°の間。天気や、山と建物の影は含みません。`
+                    ? `各月15日の計算値（${zoneLabel(light.timeZone, true)}）。方位は北から時計回り。ゴールデンアワーは太陽の高さが6°から−4°の間。天気や、山と建物の影は含みません。`
                     : `Calculated for the 15th of each month (${zoneLabel(light.timeZone, false)}). Directions are measured clockwise from north. Golden hour is when the sun is between 6° and −4°. Weather and shadows from terrain or buildings are not included.`}
             </p>
             {legend.length > 0 && (
