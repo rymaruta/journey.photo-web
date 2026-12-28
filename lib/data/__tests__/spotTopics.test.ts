@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { SPOTS, type Spot, type SpotSeason } from "../spots";
 import { peakSeasonsOf } from "../spotPeakMonths";
+import { THEME_TEXT_TRIAL } from "../searchTextTrial";
 import { visitFactsFor } from "../spotVisitFacts";
 import {
     CATEGORY_SLUGS, REGION_SLUGS, MIN_TOPIC_SPOTS, MIN_INDEXABLE_COUNTRY, SEASONS,
@@ -790,12 +791,13 @@ describe("テーマの頁の題・説明・導入文（2026-11-11・#527 GSC: 8�
     const len = (t: string) => [...t].length;
 
     it("題はサイト名を付けない完全な形（absolute）・全角33以内・載っている名所の名前を入れる", () => {
-        const v = themeView("churches", "it")!;
+        // イタリアの教会は題の実験の頁（`searchTextTrial.ts`）なので、ドイツで見る
+        const v = themeView("churches", "de")!;
         const m = topicMetadata(v);
         // 以前は「イタリアの教会の観光スポット54選 | Journey Photo 旅フォトギャラリー」（どの教会かが題に無い）
-        expect(m.title).toEqual({ absolute: `イタリアの教会の写真と観光スポット${v.cards.length}選｜${v.cards[0].name}ほか` });
+        expect(m.title).toEqual({ absolute: `ドイツの教会の写真と観光スポット${v.cards.length}選｜${v.cards[0].name}ほか` });
         expect((m.openGraph as { title?: string }).title).toBe(topicTitle(v));
-        for (const x of views) {
+        for (const x of views.filter((y) => !(y.path in THEME_TEXT_TRIAL))) {
             const t = topicTitle(x);
             const head = `${withPhotoWord(x.heading, x.cards)}${x.cards.length}選`;
             expect(t.startsWith(head), x.path).toBe(true);
@@ -906,7 +908,7 @@ describe("県とテーマの頁の題に「写真と」（2026-11-23・#701）",
             const v = themeView(t.categorySlug, t.place.slug)!;
             const title = topicTitle(v);
             const [a, b] = v.cards.map((c) => c.name);
-            if (a && b && title.includes(b)) expect(title, v.path).toContain(`｜${a}、${b}`);
+            if (a && b && title.includes(b) && !(v.path in THEME_TEXT_TRIAL)) expect(title, v.path).toContain(`｜${a}、${b}`);
             expect(String(topicMetadata(v).description), v.path).not.toMatch(/\d+か所・/);
         }
     });
