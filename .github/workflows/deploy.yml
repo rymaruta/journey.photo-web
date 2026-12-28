@@ -462,6 +462,11 @@ jobs:
             scripts/spot-cards.manifest.json
           key: ${{ steps.spot-cards.outputs.cache-primary-key }}
 
+      # `/spots` の県と国の小さい札の版（60枚ほど・数秒）。無くても落ちない（画面がサムネに戻す）
+      - name: Make spot tile images
+        continue-on-error: true
+        run: npx tsx scripts/spot-tiles.ts
+
       - name: Build
         run: npm run build
         env:

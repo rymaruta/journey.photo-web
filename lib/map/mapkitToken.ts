@@ -58,9 +58,12 @@ function writeFallbackDay(day: string): void {
     }
 }
 
+/** 今日は上限に届いていて、Apple の地図を使わない日か */
+export const mapkitUsedUpToday = () => readFallbackDay() === jstDay(mapkitTokenDeps.now());
+
 /** 口へ取りに行く（1回＝サーバーの1日の数の1つ） */
 export async function requestMapkitToken(): Promise<MapkitToken | null> {
-    if (readFallbackDay() === jstDay(mapkitTokenDeps.now())) return null;
+    if (mapkitUsedUpToday()) return null;
     try {
         const res = await mapkitTokenDeps.fetch("/mapkit/token", {
             method: "GET", cache: "no-store", credentials: "omit", timeoutMs: MAPKIT_TOKEN_TIMEOUT_MS,

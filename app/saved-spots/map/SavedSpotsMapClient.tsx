@@ -7,6 +7,7 @@ import WantFlagIcon from "../../components/WantFlagIcon";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { usePhotos } from "../../../lib/hooks/usePhotos";
+import { useSpotPins } from "../../../lib/hooks/useSpotPins";
 import { useSavedSpots } from "../../../lib/hooks/useSavedSpots";
 import { ROUTES } from "../../../lib/routes";
 import { signInAskActions } from "../../../lib/auth/signupBenefits";
@@ -22,6 +23,8 @@ import MapSpotList from "../../map/MapSpotList";
 import MapPhotoList from "../../map/MapPhotoList";
 import { MAP_HEIGHT, MapListTabs, useMapTop, type ListTab } from "../../map/mapParts";
 
+const NO_PINS: readonly SpotPin[] = [];
+
 /**
  * 行きたい場所を地図で見る（iOS `SavedSpotsMapView`・マイページの「地図で見る」の行き先）。
  *
@@ -31,13 +34,15 @@ import { MAP_HEIGHT, MapListTabs, useMapTop, type ListTab } from "../../map/mapP
  * 1024px 以上は左に一覧、右に地図、スマホは頭のすぐ下から画面の下まで地図（一覧は「一覧に戻る」の先・板 Map_saved）。
  * 本人だけが見られる頁なので noindex（親の `layout.tsx`）。
  */
-export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin[] }) {
+export default function SavedSpotsMapClient() {
     const { locale } = useLocale();
     const en = locale === "en";
     const L = en ? "en" : "ja";
     const { isAuthenticated, loading: authLoading } = useAuth();
     const { photos, loaded } = usePhotos();
-    const { slugs, pending, failed, retry } = useSavedSpots(isAuthenticated, authLoading);
+    const { slugs, pending, failed: slugsFailed, retry: retrySlugs } = useSavedSpots(isAuthenticated, authLoading);
+    const { pins: allPins, failed: pinsFailed, retry: retryPins } = useSpotPins(isAuthenticated);
+    const spots = allPins ?? NO_PINS;
 
     const { spotSlugs, locationSlugs } = React.useMemo(() => {
         const spotSet = new Set<string>();
@@ -49,6 +54,11 @@ export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin
         }
         return { spotSlugs: spotSet, locationSlugs: locSet };
     }, [slugs]);
+
+    // 観光スポットを入れていない人は、印のファイルが読めなくても困らない
+    const needsPins = spotSlugs.size > 0;
+    const failed = slugsFailed || (needsPins && pinsFailed);
+    const retry = () => { if (slugsFailed) retrySlugs(); if (pinsFailed) retryPins(); };
 
     // 並びは「行きたい場所」の一覧と同じ（入れた順・新しい順）
     const pins = React.useMemo(() => {
@@ -104,7 +114,7 @@ export default function SavedSpotsMapClient({ spots }: { spots: readonly SpotPin
         </div>
     );
 
-    const waiting = authLoading || pending || (slugs.length > 0 && !loaded && pins.length === 0);
+    const waiting = authLoading || pending || (isAuthenticated && needsPins && !allPins && !pinsFailed) || (slugs.length > 0 && !loaded && pins.length === 0);
     if (!waiting && isAuthenticated && !failed && total > 0) {
         const counts = [
             hasSpots && (en ? `${pins.length} photo spot${pins.length === 1 ? "" : "s"}` : `観光スポット ${pins.length}か所`),

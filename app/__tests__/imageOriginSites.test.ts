@@ -141,14 +141,16 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/components/home/PlaceTiles.tsx", "c.src",
      "ホームの「場所から探す」の札（2026-12-02 札 journey.photo-ios#796）の写真。台帳 `lib/data/homePlaceTiles.ts` に書いた"
      + "サイトの中の縮小版（`/images/home-places/<県>.jpg`）。**利用者が上げた写真ではない**"],
-    ["app/components/home/HomeHero.tsx", "hero.src",
+    ["app/components/home/HomeHero.tsx", "src",
      "ホームの最初の画面の季節の写真（2026-12-16・デザインの板 頁27）。`homeHero` が台帳の代表写真（`spotCoverImage` の"
-     + "サイト内のパス `/images/spots/…`）を選び、ビルド時に props で渡す。利用者が上げた写真ではない"],
-    ["app/components/SpotHero.tsx", "x.src",
+     + "サイト内のパス `/images/spots/…`）を選び、ビルド時に props で渡す。足りない画面では同じ写真の Commons の版に替える（`useSharperPhoto`）。利用者が上げた写真ではない"],
+    ["lib/hooks/useSharperPhoto.ts", "large",
+     "代表写真の大きい版（`spotCoverLarge`＝Wikimedia Commons の横 1280px）を裏で読む。自分の配信ではない"],
+    ["app/components/SpotHero.tsx", "x.kind === \"cover\" ? coverSrc : x.src",
      "観光スポットの頁の上の写真の列（2026-12-02・代表写真と作例）。**利用者が上げた写真ではない**。代表写真は運営が台帳"
      + "（`content/spots.json`）に書いたサイト内のパス（`/spots/x.jpg`）で、"
      + "CloudFront の写真URLではないので `publicImageUrl` を通す対象ではない。"
-     + "外部へのホットリンクは型の規約で禁じている（`SpotCoverImage.src`）。"
+     + "足りない画面では、同じ写真の Commons の版にあとから替える（`useSharperPhoto`・2026-12-28）。"
      + "作例は Wikimedia Commons のサムネイル（upload.wikimedia.org）、Flickr の画像（live.staticflickr.com）、"
      + "サイトに置いた環境省・県の観光協会などの写真（サーバー側で `publicImageUrl` を通したこのサイトの URL）。"
      + "読み込み元がこの3つ（`SAMPLE_IMAGE_ORIGINS`）であることはサーバー側（`lib/data/spotSamples.ts` の `toSpotSample`）で確かめてある。"

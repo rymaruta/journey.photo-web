@@ -12,7 +12,7 @@
 // 台帳（`SPOTS`）はクライアントへ渡さない（`spotLedgerClientImport.test.ts`）。渡すのは下の小さな値だけ
 
 import { SPOTS, type Spot, type SpotSeason } from "./spots";
-import { spotCoverImage } from "./spotImages";
+import { spotCoverImage, spotCoverLarge } from "./spotImages";
 import { topicSpots, topicCardCover, countryTopics, homeSeasonalSpots, seasonOfMonth, FEATURES, FEATURE_KEYS, type TopicCredit, type HomeSeasonSpot } from "./spotTopics";
 import { prefectureByName } from "./prefectures";
 import { ROUTES } from "../routes";
@@ -36,6 +36,8 @@ export type HomeHeroData = {
     /** 県（国内）か国（海外）。写真の下の「地獄谷野猿公苑（長野県）」の括弧の中 */
     area: string;
     src: string;
+    /** 同じ写真の大きい版（Commons の横 1280px）。足りない画面だけ、あとから替える */
+    large?: string;
     alt: string;
     credit: TopicCredit | null;
     /** 写真の下の近道（その季節の見どころ・季節の観光スポット・地図） */
@@ -83,7 +85,7 @@ export function homeHero(now: Date, spots: readonly Spot[] = SPOTS): HomeHeroDat
         return {
             season, href: `/spots/${s.slug}`, name: s.name, area: areaOf(s),
             // 大きく見せるので、サムネ（短い辺 240px）ではなくサイトに置いた横 960px の版
-            src: full.src, alt: cover.alt, credit: cover.credit, chips: chipsFor(season),
+            src: full.src, large: spotCoverLarge(s)?.src, alt: cover.alt, credit: cover.credit, chips: chipsFor(season),
         };
     }
     // 候補が出せない季節は、月ごとの季節の観光スポットの先頭（`homeSeasonalSpots` と同じ顔ぶれ）
@@ -93,7 +95,7 @@ export function homeHero(now: Date, spots: readonly Spot[] = SPOTS): HomeHeroDat
     if (!fallback || !full?.src) return null;
     return {
         season, href: `/spots/${fallback.slug}`, name: s!.name, area: areaOf(s!),
-        src: full.src, alt: fallback.alt, credit: fallback.credit, chips: chipsFor(season),
+        src: full.src, large: spotCoverLarge(s!)?.src, alt: fallback.alt, credit: fallback.credit, chips: chipsFor(season),
     };
 }
 

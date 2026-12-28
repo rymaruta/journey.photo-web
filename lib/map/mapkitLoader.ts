@@ -1,5 +1,5 @@
 /**
- * Apple の地図（MapKit JS）を読み込む。**地図の要る画面に入って、トークンが取れたときだけ**（`createMapEngine.ts`）。
+ * Apple の地図（MapKit JS）を読み込む。**地図の要る画面に入って、今日の上限に届いていないときだけ**（`createMapEngine.ts`）。
  *
  * ## 呼び出し（service calls）を 0 回にする（2026-12-02 owner「無料の範囲のみ」）
  *

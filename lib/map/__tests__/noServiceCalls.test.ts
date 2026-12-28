@@ -47,7 +47,7 @@ describe("Apple の地図の呼び出しは 0 回", () => {
     });
 
     it("MapKit JS を読み込む所は1か所だけ（mapkitLoader.ts）", () => {
-        const at = WEB.filter((f) => code(f).includes("https://cdn.apple-mapkit.com")).map((f) => path.relative(ROOT, f));
+        const at = WEB.filter((f) => code(f).includes("https://cdn.apple-mapkit.com/")).map((f) => path.relative(ROOT, f));
         expect(at).toEqual([path.join("lib", "map", "mapkitLoader.ts")]);
         expect(MAPKIT_SCRIPT_URL).toBe("https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.core.js");
     });

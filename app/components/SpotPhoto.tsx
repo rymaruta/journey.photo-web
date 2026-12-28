@@ -25,12 +25,12 @@ import { spotCardSrcSet } from "@/lib/utils/spotThumbPath";
  * （短い辺 480px）と選び分ける。札用の版はビルドが作る物でコミットしていないので、**読めなければ小さい版に戻してから**、
  * それも駄目なら `onFail`（作れなかった1枚や、AVIF を読めない古いブラウザのために写真ごと消さない）
  */
-export default function SpotPhoto({ src, sizes, cell, onFail, alt = "", className = "absolute inset-0 w-full h-full object-cover" }: {
-    src: string; sizes: string; cell: number; onFail: () => void; alt?: string; className?: string;
+export default function SpotPhoto({ src, sizes, cell, tile, onFail, alt = "", className = "absolute inset-0 w-full h-full object-cover" }: {
+    src: string; sizes: string; cell: number; tile?: boolean; onFail: () => void; alt?: string; className?: string;
 }) {
     const ref = useRef<HTMLImageElement>(null);
     const [noCard, setNoCard] = useState<string | null>(null);
-    const srcSet = noCard === src ? undefined : spotCardSrcSet(src, cell);
+    const srcSet = noCard === src ? undefined : spotCardSrcSet(src, cell, tile);
     const failed = useEffectEvent(() => { if (srcSet) setNoCard(src); else onFail(); });
     useEffect(() => {
         const img = ref.current;

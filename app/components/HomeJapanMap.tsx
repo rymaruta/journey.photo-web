@@ -1017,7 +1017,7 @@ export default function HomeJapanMap({ areas, tops = {} }: { areas: readonly Hom
                 </div>
                 <div><Link href={`#${SPOT_LIST_ID}`} prefetch={false} className="jm-link" data-testid="home-japan-map-textlink">すべての県を文字で見る</Link></div>
                 <label className="jm-dens-label flex items-center gap-2 min-h-[44px] text-text-2" style={{ fontSize: "13px" }}>
-                    <input type="checkbox" className="w-5 h-5 m-0" style={{ accentColor: "#b8955a" }} checked={dens} onChange={(e) => setDens(e.target.checked)} />
+                    <input type="checkbox" className="w-5 h-5 m-0 accent-[#b8955a]" checked={dens} onChange={(e) => setDens(e.target.checked)} />
                     件数の濃淡を付ける
                 </label>
                 {dens && (

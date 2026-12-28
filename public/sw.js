@@ -86,6 +86,9 @@ const OFFLINE_URL = "/offline.html";
  */
 const SITE_CSS_URL = "/styles/site.css";
 
+/** 地図の印（`lib/utils/mapPins.ts` の `MAP_PINS_URL` と同じ）。以前は `/map` の HTML に入っていて、圏外でも一覧が出ていた */
+const MAP_PINS_URL = "/app/data/map-pins.json";
+
 // 最初に必ず持っておくもの
 const PRECACHE_URLS = [OFFLINE_URL, "/manifest.webmanifest", SITE_CSS_URL];
 
@@ -354,9 +357,9 @@ async function handleNavigate(request) {
     }
 }
 
-/** サイトの CSS（`SITE_CSS_URL` の注記）。ネットワーク優先・落ちたら控え */
-async function handleSiteCss(request) {
-    const key = new URL(SITE_CSS_URL, self.location.origin).href;
+/** 名前の変わらない1つのファイル（サイトの CSS、地図の印）。ネットワーク優先・落ちたら控え */
+async function handleFixedFile(request, path) {
+    const key = new URL(path, self.location.origin).href;
     try {
         const res = await fetch(request);
         if (isStorable(res)) {
@@ -565,8 +568,8 @@ self.addEventListener("fetch", (event) => {
         event.respondWith(handleNavigate(event.request));
         return;
     }
-    if (url.pathname === SITE_CSS_URL) {
-        event.respondWith(handleSiteCss(event.request));
+    if (url.pathname === SITE_CSS_URL || url.pathname === MAP_PINS_URL) {
+        event.respondWith(handleFixedFile(event.request, url.pathname));
         return;
     }
     if (isImmutableAsset(url)) {

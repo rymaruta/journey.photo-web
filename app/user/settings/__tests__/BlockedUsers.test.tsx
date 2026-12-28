@@ -124,6 +124,8 @@ describe("ブロックした人の一覧と解除", () => {
         await waitFor(() => expect(screen.queryByText("しつこい人")).toBeNull());
         expect(screen.queryByRole("alert"), "成功したのに理由を出している").toBeNull();
         expect(mockToast).toHaveBeenCalledWith("ブロックを解除しました", "success");
+        // 押したボタンは消えるので、居場所は残った一覧へ移る（頁の頭に戻らない）
+        await waitFor(() => { expect(document.activeElement).not.toBe(document.body); });
     });
 
     // 2026-11-04: 下の画面になったので、0人は iOS と同じく言葉で言う（以前は設定の中の節で、黙って消していた）

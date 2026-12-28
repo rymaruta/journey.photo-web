@@ -27,12 +27,8 @@ const NAME = "font-serif text-lg font-bold text-white wrap-anywhere [word-break:
 /** 名前の下の行（数か場所）。右下の「出典」（当たり 44）と同じ高さで、出典の無い札も同じ */
 const META = "flex items-center min-h-[44px] pr-12 text-sm text-text-2 tabular-nums whitespace-nowrap";
 
-/**
- * 小さい札の幅。**電話の3列（約111px）だけ、わざと 80px と少なめに申告する**——短い辺 240px の版で画面の約2倍の細かさがあり、
- * 48枚ぶんを 480px の版にすると、開いた直後に約1MB 増えるため（2026-12-26 実測）。80 は、3倍の細かさの画面（iPhone）でも
- * 240 の版が選ばれるいちばん大きい値（以前の 26vw＝101px では、3倍の画面で全部 480 の版になっていた・実測）
- */
-const small = (pc: string) => `(min-width: 64rem) ${pc}, (min-width: 40rem) 25vw, 80px`;
+/** 小さい札の幅。電話の3列は、3倍の細かさの画面で 360 の版（`tile`・`scripts/spot-tiles.ts`）が選ばれる */
+const small = (pc: string) => `(min-width: 64rem) ${pc}, (min-width: 40rem) 25vw, 30vw`;
 
 const spots = (n: number, en: boolean) => en ? `${n.toLocaleString("en-US")} spot${n === 1 ? "" : "s"}` : `${n.toLocaleString("en-US")}か所`;
 
@@ -47,7 +43,7 @@ export function PhotoTileLink({ href, label, count, cover, testId, pc }: TilePro
         <div className="relative">
             <Link href={href} prefetch={false} data-testid={testId} data-photo={photo ? "1" : "0"} className={TILE}>
                 <span className={`${FRAME} aspect-square ${photo ? "bg-surface-4" : `${NO_PHOTO} p-2 text-center`}`}>
-                    {photo ? <SpotPhoto src={cover.src} cell={1} sizes={small(pc)} onFail={fail} /> : <span className={NAME}>{label}</span>}
+                    {photo ? <SpotPhoto src={cover.src} cell={1} tile sizes={small(pc)} onFail={fail} /> : <span className={NAME}>{label}</span>}
                 </span>
                 {photo && <span className={`block mt-2 ${NAME} group-hover:underline underline-offset-4`}>{label}</span>}
                 <span className={META}>{spots(count, en)}</span>
