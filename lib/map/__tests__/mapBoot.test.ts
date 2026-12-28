@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mapBootScript } from "../mapBoot";
-import { loadMapkit, MAPKIT_CALLBACK, MAPKIT_SCRIPT_URL, resetMapkitLoader } from "../mapkitLoader";
-import { jstDay, MAPKIT_BOOT_TOKEN, MAPKIT_FALLBACK_DAY_KEY, requestMapkitToken, resetMapkitToken } from "../mapkitToken";
+import { loadMapkit, MAPKIT_CALLBACK, MAPKIT_LOAD_TIMEOUT_MS, MAPKIT_SCRIPT_URL, resetMapkitLoader } from "../mapkitLoader";
+import { jstDay, MAPKIT_BOOT_TOKEN, MAPKIT_FALLBACK_DAY_KEY, MAPKIT_TOKEN_TIMEOUT_MS, requestMapkitToken, resetMapkitToken } from "../mapkitToken";
 
 const w = window as unknown as Record<string, unknown>;
 const ok = () => new Response(JSON.stringify({ mapkit: true, token: "a.b.c", expiresAt: Date.now() + 1800_000 }));
@@ -38,7 +38,7 @@ describe("/map の HTML から、鍵と部品を先に取り始める", () => {
         expect(s.dataset.libraries).toBe("map,annotations");
         const p = loadMapkit();
         expect(scripts()).toHaveLength(1);
-        const mk = { init() {}, Map: function Map() {} };
+        const mk = { init() {}, Map: function Map() {}, Annotation: function Annotation() {} };
         w.mapkit = mk;
         (w[MAPKIT_CALLBACK] as () => void)();
         expect(await p).toBe(mk);
@@ -46,9 +46,58 @@ describe("/map の HTML から、鍵と部品を先に取り始める", () => {
 
     it("先に読み始めた部品が失敗していたら、読み直す", () => {
         run();
-        scripts()[0].dispatchEvent(new Event("error"));
+        const [dead] = scripts();
+        dead.dispatchEvent(new Event("error"));
         loadMapkit().catch(() => undefined);
-        expect(scripts()).toHaveLength(2);
+        expect(scripts()).toHaveLength(1);
+        expect(scripts()[0]).not.toBe(dead);
+    });
+
+    it("部品が時間切れになったら、次の地図は新しく読み直す（来ない返事を待ち続けない）", async () => {
+        vi.useFakeTimers();
+        try {
+            run();
+            const [dead] = scripts();
+            const p = loadMapkit().catch((e: Error) => e.message);
+            await vi.advanceTimersByTimeAsync(MAPKIT_LOAD_TIMEOUT_MS);
+            expect(await p).toBe("mapkit-timeout");
+            loadMapkit().catch(() => undefined);
+            expect(scripts()).toHaveLength(1);
+            expect(scripts()[0]).not.toBe(dead);
+        } finally { vi.useRealTimers(); }
+    });
+
+    it("印の部品がまだなら「そろった」とみなさず、知らせを待つ", async () => {
+        run();
+        w.mapkit = { init() {}, Map: function Map() {} };
+        let done = false;
+        const p = loadMapkit().then(() => { done = true; });
+        await Promise.resolve();
+        expect(done).toBe(false);
+        (w[MAPKIT_CALLBACK] as () => void)();
+        await p;
+        expect(done).toBe(true);
+    });
+
+    it("先に頼んだ鍵が期限切れか、通信に失敗していたら、頼み直す", async () => {
+        fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ mapkit: true, token: "old", expiresAt: Date.now() - 1 })));
+        run();
+        expect((await requestMapkitToken())?.token).toBe("a.b.c");
+        fetchMock.mockImplementationOnce(async () => { throw new TypeError("Failed to fetch"); });
+        run();
+        expect((await requestMapkitToken())?.token).toBe("a.b.c");
+        expect(fetchMock).toHaveBeenCalledTimes(4);
+    });
+
+    it("返事の本文が届かないまま止まっても、4秒で予備の地図へ進む", async () => {
+        vi.useFakeTimers();
+        try {
+            fetchMock.mockImplementationOnce(async () => new Response(new ReadableStream()));
+            run();
+            const p = requestMapkitToken();
+            await vi.advanceTimersByTimeAsync(MAPKIT_TOKEN_TIMEOUT_MS);
+            expect(await p).toBeNull();
+        } finally { vi.useRealTimers(); }
     });
 
     it("今日の上限に届いた日は、鍵も部品も取りに行かない", () => {

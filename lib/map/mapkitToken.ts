@@ -32,16 +32,27 @@ export const jstDay = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().
 
 /** `/map` の HTML が先に頼んだ鍵の返事（`mapBoot.ts`）の置き場。1回使ったら消す */
 export const MAPKIT_BOOT_TOKEN = "__journeyPhotoMapkitToken";
-function takeBootResponse(): Promise<Response> | null {
+/**
+ * 先に頼んだ返事を引き取る。**使えない返事（通信の失敗・もう期限切れ）は null**＝いま頼み直す
+ * （一覧のまま長く開いていて、あとから地図を出したとき）。本文まで含めて 4 秒で打ち切る
+ */
+async function takeBootResponse(): Promise<Response | null> {
     if (typeof window === "undefined") return null;
     const w = window as unknown as Record<string, Promise<Response> | undefined>;
-    const p = w[MAPKIT_BOOT_TOKEN];
+    const early = w[MAPKIT_BOOT_TOKEN];
     delete w[MAPKIT_BOOT_TOKEN];
-    if (!p) return null;
-    return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error("mapkit-token-timeout")), MAPKIT_TOKEN_TIMEOUT_MS);
-        p.then(resolve, reject).finally(() => clearTimeout(timer));
+    if (!early) return null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = early.then(async (res) => {
+        const text = await res.text();
+        const expiresAt = res.ok ? (JSON.parse(text) as { expiresAt?: unknown })?.expiresAt : undefined;
+        if (typeof expiresAt === "number" && expiresAt - EXPIRY_MARGIN_MS <= mapkitTokenDeps.now()) return null;
+        return new Response(text, { status: res.status });
+    }).catch(() => null);
+    const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("mapkit-token-timeout")), MAPKIT_TOKEN_TIMEOUT_MS);
     });
+    return Promise.race([read, late]).finally(() => clearTimeout(timer));
 }
 
 /** 試験で差し替える */
@@ -80,7 +91,7 @@ export const mapkitUsedUpToday = () => readFallbackDay() === jstDay(mapkitTokenD
 export async function requestMapkitToken(): Promise<MapkitToken | null> {
     if (mapkitUsedUpToday()) return null;
     try {
-        const res = await (mapkitTokenDeps.boot() ?? mapkitTokenDeps.fetch("/mapkit/token", {
+        const res = (await mapkitTokenDeps.boot()) ?? (await mapkitTokenDeps.fetch("/mapkit/token", {
             method: "GET", cache: "no-store", credentials: "omit", timeoutMs: MAPKIT_TOKEN_TIMEOUT_MS,
         }));
         if (!res.ok) return null;

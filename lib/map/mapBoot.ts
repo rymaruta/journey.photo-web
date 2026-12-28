@@ -17,5 +17,5 @@ export function mapBootScript(apiBase: string): string {
         + `try{var t=fetch(${v(`${apiBase.replace(/\/+$/, "")}/mapkit/token`)},{cache:"no-store",credentials:"omit"});t.catch(function(){});w[${v(MAPKIT_BOOT_TOKEN)}]=t;`
         + `var s=d.createElement("script");s.src=${v(MAPKIT_SCRIPT_URL)};s.async=true;s.crossOrigin="anonymous";`
         + `s.dataset.libraries=${v(MAPKIT_LIBRARIES.join(","))};s.dataset.callback=${v(MAPKIT_CALLBACK)};`
-        + `w[${v(MAPKIT_CALLBACK)}]=function(){};s.onerror=function(){s.dataset.failed="1"};d.head.appendChild(s)}catch(e){}})(window,document)`;
+        + `w[${v(MAPKIT_CALLBACK)}]=function(){};s.onerror=function(){s.remove()};d.head.appendChild(s)}catch(e){}})(window,document)`;
 }

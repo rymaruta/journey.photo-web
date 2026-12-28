@@ -24,7 +24,7 @@ export default function MapPage() {
     preload(MAP_PINS_URL, { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" });
     preconnect(new URL(MAPKIT_SCRIPT_URL).origin, { crossOrigin: "anonymous" });
     preload(MAPKIT_SCRIPT_URL, { as: "script", crossOrigin: "anonymous" });
-    const apiBase = process.env.NEXT_PUBLIC_USER_API_BASE_URL;
+    const apiBase = process.env.NEXT_PUBLIC_USE_LOCAL_API === "true" ? undefined : process.env.NEXT_PUBLIC_USER_API_BASE_URL;
     const pins = spotPins();
     return (
         <>

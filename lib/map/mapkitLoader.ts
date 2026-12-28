@@ -59,25 +59,27 @@ export function loadMapkit(): Promise<MapkitGlobal> {
         const win = mapkitLoaderDeps.win();
         if (!doc || !win) { reject(new Error("no-dom")); return; }
         const ready = win.mapkit as MapkitGlobal | undefined;
-        if (ready && typeof ready.init === "function" && typeof ready.Map === "function") { resolve(ready); return; }
-        const timer = setTimeout(() => reject(new Error("mapkit-timeout")), MAPKIT_LOAD_TIMEOUT_MS);
+        if (ready && typeof ready.init === "function" && typeof ready.Map === "function" && typeof ready.Annotation === "function") { resolve(ready); return; }
+        let script: HTMLScriptElement | null = null;
+        // だめだった script は外す（残すと、次の地図が「もう読み始めている」と思って待ち続ける）
+        const fail = (why: string) => { clearTimeout(timer); script?.remove(); reject(new Error(why)); };
+        const timer = setTimeout(() => fail("mapkit-timeout"), MAPKIT_LOAD_TIMEOUT_MS);
         win[MAPKIT_CALLBACK] = () => {
             clearTimeout(timer);
             const mk = win.mapkit as MapkitGlobal | undefined;
             if (mk && typeof mk.Map === "function") resolve(mk);
-            else reject(new Error("mapkit-missing"));
+            else fail("mapkit-missing");
         };
-        const failed = () => { clearTimeout(timer); reject(new Error("mapkit-load-error")); };
-        // `/map` の HTML が先に読み始めていれば（`mapBoot.ts`）、それを待つ。もう失敗していたら読み直す
-        const early = doc.querySelector<HTMLScriptElement>(`script[data-callback="${MAPKIT_CALLBACK}"]`);
-        if (early && !early.dataset.failed) { early.addEventListener("error", failed, { once: true }); return; }
-        const s = doc.createElement("script");
+        // `/map` の HTML が先に読み始めていれば（`mapBoot.ts`）、それを待つ。もう失敗していたら（自分で外れるので）読み直す
+        script = doc.querySelector<HTMLScriptElement>(`script[data-callback="${MAPKIT_CALLBACK}"]`);
+        if (script) { script.addEventListener("error", () => fail("mapkit-load-error"), { once: true }); return; }
+        const s = script = doc.createElement("script");
         s.src = MAPKIT_SCRIPT_URL;
         s.async = true;
         s.crossOrigin = "anonymous";
         s.dataset.libraries = MAPKIT_LIBRARIES.join(",");
         s.dataset.callback = MAPKIT_CALLBACK;
-        s.addEventListener("error", () => { s.dataset.failed = "1"; failed(); }, { once: true });
+        s.addEventListener("error", () => fail("mapkit-load-error"), { once: true });
         doc.head.appendChild(s);
     });
     // 失敗したら次の地図でもう一度読めるようにする（同じ頁の中で地図は作り直さないので、次の頁の話）
