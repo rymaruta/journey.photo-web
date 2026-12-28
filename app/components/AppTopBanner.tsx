@@ -13,6 +13,9 @@ export const APP_TOP_BANNER_HEIGHT = 60;
 /** 見えている帯の高さ（px）を入れる CSS の変数。帯が無いときは置かない（使う側は `var(--app-banner-h, 0px)`） */
 export const APP_BANNER_H_VAR = "--app-banner-h";
 
+/** 観光スポットの頁を開く先か（一言を、その頁でできることに替える。390px の帯に入る長さ） */
+const SPOT_PAGE = /\/spots\/[^/?]+\?/;
+
 /**
  * **頁のいちばん上のアプリの帯**（2026-11-20 owner 判断・札 journey.photo-ios#666）。
  * owner「iOSのはできるだけ目立つ位置におきたい。よくある方式にしたい」。
@@ -133,7 +136,9 @@ export default function AppTopBanner() {
                         Journey Photo
                     </p>
                     <p className="m-0 truncate text-text-2" style={{ fontSize: "12px", lineHeight: "16px" }}>
-                        {en ? "Take it on your trips" : "旅先でも、アプリで。"}
+                        {SPOT_PAGE.test(openHref)
+                            ? (en ? "Match the shot with an overlay" : "写真を重ねて撮れます")
+                            : (en ? "Take it on your trips" : "旅先でも、アプリで。")}
                     </p>
                 </div>
                 <a

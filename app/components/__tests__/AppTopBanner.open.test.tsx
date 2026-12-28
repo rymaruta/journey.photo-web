@@ -49,6 +49,16 @@ describe("アプリで開ける頁", () => {
         expect(clicks()).toEqual([expect.objectContaining({ placement: "top_banner_open" })]);
     });
 
+    it("一言: 観光スポットの頁は、その頁でできること。ほかの頁は今の文", async () => {
+        openHref = "https://www.journey-photo.com/spots/abukumado?app=save";
+        await mount(<AppTopBanner />);
+        expect(screen.getByTestId("app-top-banner").textContent).toContain("写真を重ねて撮れます");
+        cleanup();
+        openHref = "https://www.journey-photo.com/photo/abc?app=save";
+        await mount(<AppTopBanner />);
+        expect(screen.getByTestId("app-top-banner").textContent).toContain("旅先でも、アプリで。");
+    });
+
     it("ヘッダーの「アプリ」もアプリの同じ画面へ（文字は「アプリ」のまま）", async () => {
         await mount(<HeaderAppLink />);
         const link = screen.getByTestId("header-app");
