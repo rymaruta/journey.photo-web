@@ -215,6 +215,7 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
     container.addEventListener("click", onEarlyClick);
     const dropEarly = () => {
         cancelAnimationFrame(earlyFrame);
+        clearTimeout(stillTimer);
         watchEarly?.disconnect();
         container.removeEventListener("click", onEarlyClick);
         early?.remove();
@@ -224,11 +225,27 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
     const onComplete = () => { earlyTimer ??= setTimeout(dropEarly, 300); };
     map.addEventListener("complete", onComplete);
 
+    /** 「終わった」が来ないまま地図が止まっていたら（作った直後に触った）、印を出し直す */
+    let stillTimer: ReturnType<typeof setTimeout> | undefined;
+    const watchStill = (last?: string) => {
+        clearTimeout(stillTimer);
+        stillTimer = setTimeout(() => {
+            if (!early || !moving) return;
+            const at = JSON.stringify(view());
+            if (pointerDown || at !== last) { watchStill(at); return; }
+            moving = false;
+            going = false;
+            queueEarly();
+        }, 200);
+    };
     const onStart = () => {
         // 🔴 作った直後にも「動き始めた」だけが来て、最初の絵が出るまで「終わった」が来ない（本物で測った）。それは数えない
         if (going || userIsMoving()) {
             moving = true;
-            if (early) early.style.display = "none";
+            if (early) {
+                early.style.display = "none";
+                watchStill();
+            }
         }
         if (userIsMoving()) opts.events.onUserMoveStart();
     };

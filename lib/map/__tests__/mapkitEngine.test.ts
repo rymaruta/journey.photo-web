@@ -301,6 +301,19 @@ describe("印の位置と、最初の絵が描き終わるまでの印", () => {
         expect(layer(el)).toBeNull();
     });
 
+    it("「終わった」が来なくても、指が離れて地図が止まっていれば出し直す", async () => {
+        const el = boxed();
+        const e = createMapkitEngine(fakeMapkit(), el, opts());
+        e.setMarkers([spec("a", undefined, { lat: 60, lng: 155 })]);
+        await frame();
+        el.dispatchEvent(new Event("pointerdown"));
+        maps[0].fire("region-change-start");
+        await new Promise((r) => setTimeout(r, 500));
+        expect(layer(el)?.style.display).toBe("none");
+        window.dispatchEvent(new Event("pointerup"));
+        await vi.waitFor(() => expect(layer(el)?.style.display).toBe(""));
+    });
+
     it("選んだ印の見た目（class）は写しにも移る。変わらない印の写しは使い回す", async () => {
         const el = boxed();
         const e = createMapkitEngine(fakeMapkit(), el, opts());
