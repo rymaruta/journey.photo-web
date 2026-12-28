@@ -9,6 +9,9 @@ import { weeklyPicks, type WeeklyPicks, type ShownWeeklyPicks } from "@/lib/util
 import SectionHead from "../SectionHead";
 import Thumb from "../Thumb";
 import { PhotoZoomSource } from "../PhotoZoom";
+import { WEEKLY_ROWS } from "../gridSizes";
+import { columnFrame } from "@/lib/utils/photoColumns";
+import { ROW_ITEM, ROW_LIST, rowsOf } from "@/lib/utils/photoRows";
 import { HomeTile } from "../HomeMosaic";
 
 /**
@@ -35,6 +38,9 @@ export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
     const en = locale === "en";
     if (!picks) return null;
     const [big, ...small] = picks.photos;
+    const frames = small.map((p) => columnFrame(p));
+    const placed = rowsOf(frames.map((x) => x.frame), WEEKLY_ROWS);
+    const cells = frames.map((x, i) => ({ ...x, ...placed[i] }));
     // 枚数は最初の画面の大きな写真も入れて数える（その写真は下の説明の文で伝える）
     const n = picks.total;
 
@@ -56,23 +62,20 @@ export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
             {/* PC は左に大きい1枚、右に小さい枠（2列）。スマホは大きい1枚の下に小さい枠を1段で */}
             <div className="lg:grid lg:grid-cols-[minmax(0,662fr)_minmax(0,442fr)] lg:gap-4 lg:items-start">
                 <HomeTile photo={big} locale={locale} large firstPost={!!firstPostIds?.has(String(big.id))} />
-                <ul className="m-0 p-0 mt-3 lg:mt-0 grid gap-2 lg:gap-3 grid-cols-[repeat(var(--n),minmax(0,1fr))] lg:grid-cols-2"
-                    style={{ "--n": small.length, listStyle: "none" } as React.CSSProperties} data-testid="home-picks-row">
-                    {small.map((p, k) => {
-                        // PC は2列。奇数の最後は横いっぱいにして、右下に穴を空けない
-                        const wide = k === small.length - 1 && k % 2 === 0;
-                        return (
-                        <li key={p.id} className={`m-0 p-0 min-w-0 ${wide ? "lg:col-span-2" : ""}`}>
+                {/* 小さい枠も切らない。スマホは1段か2段、PC は2枚ずつの段 */}
+                <ul className={`m-0 p-0 mt-3 lg:mt-0 gap-2 lg:gap-3 ${ROW_LIST}`} style={{ listStyle: "none" }} data-testid="home-picks-row">
+                    {small.map((p, k) => (
+                        <li key={p.id} className={ROW_ITEM} style={cells[k].style}>
                             <Link href={ROUTES.PHOTO(p.id)} prefetch={false} data-photo-id={p.id}
-                                  className={`relative block overflow-hidden rounded-xs lg:rounded-xl aspect-square ${wide ? "lg:aspect-[2/1]" : ""} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
-                                  style={{ backgroundColor: p.dominantColor ?? "var(--color-surface-4)", touchAction: "manipulation" }}>
+                                  className="relative block overflow-hidden rounded-xs lg:rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                  style={{ aspectRatio: String(Number(cells[k].frame.toFixed(4))), backgroundColor: p.dominantColor ?? "var(--color-surface-4)", touchAction: "manipulation" }}>
                                 <PhotoZoomSource photoId={p.id}>
-                                    <Thumb photo={p} alt={photoAltText(p, locale)} sizes={wide ? "(min-width: 1184px) 442px, (min-width: 64rem) 38vw, 33vw" : "(min-width: 1184px) 215px, (min-width: 64rem) 19vw, 33vw"} cellAspect={1} />
+                                    <Thumb photo={p} alt={photoAltText(p, locale)} sizes={cells[k].sizes}
+                                           cellAspect={cells[k].exact ? cells[k].frame : undefined} className={cells[k].exact ? "" : "object-contain!"} />
                                 </PhotoZoomSource>
                             </Link>
                         </li>
-                        );
-                    })}
+                    ))}
                 </ul>
             </div>
         </section>

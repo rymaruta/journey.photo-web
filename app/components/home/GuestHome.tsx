@@ -7,7 +7,7 @@ import type { HomeSeasonal } from "@/lib/data/spotTopics";
 import { ROUTES } from "@/lib/routes";
 import { track } from "@/lib/utils/analytics";
 import { HIDE_ON_ANDROID_ATTR } from "@/lib/utils/androidHide";
-import HomeMosaic, { MOSAIC_PAGE_BIG, MOSAIC_PAGE_GRID } from "../HomeMosaic";
+import HomeMosaic, { MOSAIC_PAGE_GRID } from "../HomeMosaic";
 import SectionHead from "../SectionHead";
 import { TextLink } from "../SpotList";
 import SpotsEntry from "../SpotsEntry";
@@ -30,20 +30,24 @@ export const GUEST_FIRST_RING = 5;
 /** 最初に読む写真の数（大きい1枚＋最初の2枚の段・`HomeMosaic` と同じ） */
 const PRIORITY = 3;
 
-/** 読み込み中の写真のひと回りの骨組み。**高さを先に取る**（大きい1枚と小さい4枚・`HomeMosaic` と同じ組み） */
+/** 読み込み中の写真のひと回りの骨組み。**高さを先に取る**（大きい1枚と2枚の段が2つ・`HomeMosaic` と同じ組み） */
 export function MosaicSkeleton({ layout = "page" }: { layout?: "page" | "column" }) {
     const page = layout === "page";
     const bar = (width: number, height: number, top: number) => <div className="rounded-xs bg-surface-4" style={{ width, height, marginTop: top }} />;
     return (
-        <div aria-hidden="true" data-testid="home-mosaic-skeleton" className={`grid grid-cols-2 gap-x-3 gap-y-5 ${page ? `lg:gap-y-4 ${MOSAIC_PAGE_GRID}` : ""}`}>
-            <div className={`col-span-2 ${page ? MOSAIC_PAGE_BIG : ""}`}>
+        <div aria-hidden="true" data-testid="home-mosaic-skeleton" className={`grid grid-cols-1 gap-y-5 ${page ? `lg:gap-y-4 ${MOSAIC_PAGE_GRID}` : ""}`}>
+            <div className={page ? "lg:row-span-2" : ""}>
                 <div className="rounded-xl bg-surface-4" style={{ aspectRatio: "4 / 3" }} />
                 {bar(140, 18, 12)}{bar(96, 12, 8)}
             </div>
-            {[0, 1, 2, 3].map((k) => (
-                <div key={k}>
-                    <div className="rounded-xl bg-surface-4" style={{ aspectRatio: "1 / 1" }} />
-                    {bar(96, 18, 12)}{bar(72, 12, 8)}
+            {[0, 1].map((k) => (
+                <div key={k} className="grid grid-cols-2 gap-x-3">
+                    {[0, 1].map((n) => (
+                        <div key={n}>
+                            <div className="rounded-xl bg-surface-4" style={{ aspectRatio: "4 / 3" }} />
+                            {bar(96, 18, 12)}{bar(72, 12, 8)}
+                        </div>
+                    ))}
                 </div>
             ))}
         </div>

@@ -12,12 +12,14 @@ import { CameraIcon } from "@heroicons/react/24/outline";
 import { featuredGroups } from "@/lib/utils/featured";
 import { colorShelves, gearShelves, COLOR_TEXT, GEAR_TEXT, type GearGroup } from "@/lib/utils/searchShelves";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { columnFrame } from "@/lib/utils/photoColumns";
+import { rowsOf } from "@/lib/utils/photoRows";
 import { ROUTES } from "@/lib/routes";
 
 import GalleryGrid from "../components/GalleryGrid";
 import SeasonIcon from "../components/SeasonIcon";
 import { BLEED } from "../components/SpotList";
-import { GRID_SIZES_SEARCH, GRID_COLUMNS_SEARCH, SEARCH_PICK_SIZES, SEARCH_PLACE_SIZES } from "../components/gridSizes";
+import { PICK_ROWS, SEARCH_ROWS, SEARCH_PLACE_SIZES } from "../components/gridSizes";
 
 /**
  * 「さがす」の発見の面（最終版モックの中段・owner の指示書 7）。
@@ -180,6 +182,18 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
         [photos],
     );
     const featured = React.useMemo(() => featuredGroups(photos, categoryDisplayMap)[0] ?? null, [photos, categoryDisplayMap]);
+    const picks = React.useMemo(() => {
+        const list = featured?.photos ?? [];
+        const frames = list.map((p) => columnFrame(p));
+        const placed = rowsOf(frames.map((x) => x.frame), PICK_ROWS);
+        return list.map((photo, i) => {
+            const frame = Number(frames[i].frame.toFixed(4));
+            const { "--l": l, "--lr": lr } = placed[i].style as Record<string, string>;
+            const style = { "--f": frame, "--l": l, ...(lr ? { "--lr": lr } : {}) } as React.CSSProperties;
+            // 1023px までは高さ 160 の帯、その先は段（`PICK_ROWS`）
+            return { photo, frame, exact: frames[i].exact, style, sizes: `(max-width:63.99rem) ${Math.round(160 * frame)}px, ${placed[i].sizes}` };
+        });
+    }, [featured]);
     const colors = React.useMemo(() => colorShelves(photos), [photos]);
     const gear = React.useMemo(() => gearShelves(photos), [photos]);
     const [open, setOpen] = React.useState<string | null>(null);
@@ -201,7 +215,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                 <p className="m-0 text-text-3 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }}>{isJa ? `${list.length}枚` : `${list.length} photo${list.length === 1 ? "" : "s"}`}</p>
             </div>
             <GalleryGrid photos={list} locale={isJa ? "ja" : "en"} categoryDisplayMap={categoryDisplayMap} priorityCount={4}
-                         onOpenPhoto={onOpenPhoto} sizes={GRID_SIZES_SEARCH} columnsClassName={GRID_COLUMNS_SEARCH} />
+                         onOpenPhoto={onOpenPhoto} rows={SEARCH_ROWS} />
         </section>
     );
     const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
@@ -256,12 +270,13 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                     <section aria-labelledby="discover-picks" className="mt-10 lg:order-5 lg:col-span-3 lg:mt-16 min-w-0">
                         <SectionHead id="discover-picks" eyebrow={featured.label} title={isJa ? "おすすめ" : "Picks"}
                                      href={linkTo("category", featured.slug)} moreLabel={isJa ? "すべて見る" : "See all"} />
-                        <ul className={`${row} lg:grid-cols-8`} style={{ listStyle: "none" }} data-testid="discover-picks">
-                            {featured.photos.map((p) => (
-                                <li key={p.id} className="flex-none w-[120px] lg:w-auto">
-                                    <ItemLink href={ROUTES.PHOTO(p.id)} className={`relative block aspect-[3/4] rounded-xl overflow-hidden bg-surface-4 ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+                        {/* 写真は切らない。スマホは高さ 160 でそろえて横に送り、PC は段に組む */}
+                        <ul className={`flex items-start gap-3 overflow-x-auto no-scrollbar m-0 ${BLEED} lg:flex-wrap`} style={{ listStyle: "none" }} data-testid="discover-picks">
+                            {picks.map(({ photo: p, frame, exact, style, sizes }) => (
+                                <li key={p.id} className="flex-none w-[calc(160px*var(--f))] lg:w-(--l) lg:mr-[var(--lr,0px)]" style={style}>
+                                    <ItemLink href={ROUTES.PHOTO(p.id)} className={`relative block rounded-xl overflow-hidden bg-surface-4 ${FOCUS}`} style={{ aspectRatio: String(frame), touchAction: "manipulation" }}>
                                         <PhotoZoomSource photoId={p.id}>
-                                            <Thumb photo={p} alt={photoAltText(p, isJa ? "ja" : "en")} sizes={SEARCH_PICK_SIZES} cellAspect={3 / 4} />
+                                            <Thumb photo={p} alt={photoAltText(p, isJa ? "ja" : "en")} sizes={sizes} cellAspect={exact ? frame : undefined} className={exact ? "" : "object-contain!"} />
                                         </PhotoZoomSource>
                                     </ItemLink>
                                 </li>

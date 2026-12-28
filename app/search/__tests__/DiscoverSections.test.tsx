@@ -112,7 +112,7 @@ describe("さがす: 発見の節", () => {
         expect(screen.getByRole("link", { name: "地図で見る" }).getAttribute("href")).toBe("/map");
     });
 
-    it("おすすめ（S4）: owner が選んだ写真をカテゴリごとに 3:4 の帯で・「すべて見る」はカテゴリの頁へ", () => {
+    it("おすすめ（S4）: owner が選んだ写真をカテゴリごとに、切らずに高さをそろえた帯で・「すべて見る」はカテゴリの頁へ", () => {
         render1([
             photo("a", { category: "landscape", featured: true }), photo("b", { category: "landscape", featured: true }),
             photo("c", { category: "nature" }),
@@ -120,8 +120,10 @@ describe("さがす: 発見の節", () => {
         const picks = screen.getByTestId("discover-picks");
         const tiles = [...picks.querySelectorAll("a")];
         expect(tiles.map((a) => a.getAttribute("href"))).toEqual(expect.arrayContaining([expect.stringContaining("a"), expect.stringContaining("b")]));
-        expect(tiles[0].className).toContain("aspect-[3/4]");
-        expect(tiles[0].parentElement!.className.split(/\s+/)).toEqual(expect.arrayContaining(["w-[120px]", "lg:w-auto"]));
+        // 大きさの分からない写真は 4:3 の枠
+        expect(tiles[0].style.aspectRatio).toMatch(/^1\.3333/);
+        expect(tiles[0].parentElement!.className.split(/\s+/)).toEqual(expect.arrayContaining(["w-[calc(160px*var(--f))]", "lg:w-(--l)"]));
+        expect(tiles[0].parentElement!.style.getPropertyValue("--l")).not.toBe("");
         expect(screen.getByRole("heading", { name: "おすすめ" })).toBeTruthy();
         // 日本語の表示の眉はカテゴリの名前だけ（英字の PICKS を出さない・2026-12-02）
         expect(document.body.textContent).toContain("風景おすすめ");

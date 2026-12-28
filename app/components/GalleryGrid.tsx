@@ -10,6 +10,8 @@ import { ROUTES } from "../../lib/routes";
 import PhotoCaptionTile from "./PhotoCaptionTile";
 import { photoAltText } from "../../lib/utils/photoAlt";
 import { photoOwnTitle } from "../../lib/utils/photoTitle";
+import { columnFrame } from "../../lib/utils/photoColumns";
+import { ROW_ITEM, ROW_LIST, rowsOf, type RowsLayout } from "../../lib/utils/photoRows";
 
 type Props = {
     photos: Photo[];
@@ -55,27 +57,11 @@ type Props = {
      */
     priorityCount?: number;
     /**
-     * `<picture>` の `sizes`。**画面の容器ごとに違うので呼ぶ側が必ず渡す。**
-     *
-     * **既定値は置かない。** 置くと、容器の違う画面に足したときに黙って
-     * 間違った値が使われる（実際、集約ページが渡すのをやめる変異が
-     * テストを素通りした——箱 276px に 236px と申告して小さすぎる候補を選ぶ）。
-     * 必須にすれば型検査が落とす＝「設定ミスは動かないに倒す」という
-     * このリポジトリの方針どおりになる。
+     * **段の組み方**（`gridSizes.ts` の `SEARCH_ROWS`・`SPOT_ROWS`）。写真を切らずに高さをそろえて並べ、`<picture>` の
+     * `sizes` もここから1枚ずつ出す。画面の容器ごとに違うので呼ぶ側が必ず渡す（既定値は置かない——容器の違う画面で
+     * 黙って間違った `sizes` を使わないため。省けば型検査が落ちる）
      */
-    sizes: string;
-    /**
-     * 列数のクラス。**`sizes` と必ず対で変える。**
-     *
-     * 既定は「スマホ2列・`sm:`3列・`lg:`4列」で、`GRID_SIZES_5XL` /
-     * `GRID_SIZES_6XL` はこの列数で計算されている。「さがす」だけは
-     * PC で左に柱を置くぶん `lg:` を3列のままにし、`xl:` で4列にする
-     * （`GRID_SIZES_SEARCH`）。
-     *
-     * ⚠️ **片方だけ変えない。** 列数を変えて `sizes` を据え置くと、
-     * 申告と実寸がずれてブラウザが違う候補を落とす（`gridSizes.ts` の doc）。
-     */
-    columnsClassName?: string;
+    rows: RowsLayout;
 };
 
 /**
@@ -93,8 +79,8 @@ type Props = {
  * `content-visibility: auto` も試したが 1割ほどしか効かない（重いのは
  * 描画ではなく DOM を作ること）。**作らない**のが唯一効く。
  *
- * 60 は スマホ2列で30行・タブレット3列で20行・PC4列で15行＝どの幅でも数画面ぶん
- * （いちばん広い `lg:grid-cols-4` でも約2,730px で、下端800px手前の番兵には届かない）。
+ * 60 は スマホで約30段・PC で約15段＝どの幅でも数画面ぶん。段の組み（`rowsOf`）もこの枚数ごとに閉じるので、
+ * 続きを足しても前の写真は動かない。
  */
 export const GRID_INITIAL_VISIBLE = 60;
 export const GRID_STEP = 60;
@@ -106,27 +92,30 @@ export default function GalleryGrid({
     onOpenPhoto,
     openInPlace = false,
     priorityCount = 8,
-    sizes,
-    // 既定は `GRID_SIZES_5XL` / `GRID_SIZES_6XL` が前提にしている列数
-    columnsClassName = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4",
+    rows,
 }: Props) {
     const labels = React.useMemo(() => getLabels(locale), [locale]);
     const emptyMessage = labels.gallery?.emptyMessage ?? (locale === "en" ? "No photos found." : "該当する写真がありません。");
     const total = photos?.length ?? 0;
     const { visible, sentinelRef } = useGrowingCount(total, GRID_INITIAL_VISIBLE, GRID_STEP, photos);
+    // 写真の比だけで決まるので、読み込みの前後で動かない（`photoRows.ts`）
+    const shown = React.useMemo(() => (photos ?? []).slice(0, visible), [photos, visible]);
+    const cells = React.useMemo(() => {
+        const frames = shown.map((p) => columnFrame(p));
+        const placed = rowsOf(frames.map((x) => x.frame), rows);
+        return frames.map((x, i) => ({ ...x, ...placed[i] }));
+    }, [shown, rows]);
 
     if (!photos || photos.length === 0) {
         // 空は共通の形（`StateViews`・iOS の `EmptyState`）
         return <EmptyState icon={PhotoIcon} message={emptyMessage} testId="grid-empty" />;
     }
 
-    const shown = photos.slice(0, visible);
-
     return (
         <>
         {/* 札（`PhotoCaptionTile`）は題と人を写真の下に出す。**写真の上には字を重ねない**（2026-12-28 owner）。
-            すき間は横 12・縦 20、PC は 16 と 24 */}
-        <div className={`grid ${columnsClassName} gap-x-3 gap-y-5 lg:gap-x-4 lg:gap-y-6`} data-layout="grid">
+            写真は切らず、段の高さをそろえる（`rows`）。すき間は横 12・縦 20、PC は 16 と 24 */}
+        <div className={`${ROW_LIST} gap-x-3 gap-y-5 lg:gap-x-4 lg:gap-y-6`} data-layout="rows">
             {shown.map((p, idx) => {
                 // 題が無ければ空。サーバーが入れていた「無題」も題として扱わない（`photoTitle.ts`）
                 // 言語ごとに「無題」を落とす（`photoOwnTitle`。写真ページの h1 と同じ判定）
@@ -135,9 +124,6 @@ export default function GalleryGrid({
                 // 写真ページ本体・モーダル・OGP に無かった**ので、効かせたい1枚
                 // （画像検索が見る本体画像）にだけ効いていなかった
                 const localizedAlt = photoAltText(p, locale);
-                const objectPosition =
-                    p.focalPoint ? `${Math.round(p.focalPoint.x * 100)}% ${Math.round(p.focalPoint.y * 100)}%` : undefined;
-
                 return (
                     <GalleryItem
                         key={p.id}
@@ -145,12 +131,11 @@ export default function GalleryGrid({
                         index={idx}
                         localizedTitle={localizedTitle}
                         localizedAlt={localizedAlt}
-                        objectPosition={objectPosition}
+                        cell={cells[idx]}
                         categoryDisplayMap={categoryDisplayMap}
                         onOpenPhoto={onOpenPhoto}
                         openInPlace={openInPlace}
                         priorityCount={priorityCount}
-                        sizes={sizes}
                         locale={locale}
                     />
                 );
@@ -169,24 +154,23 @@ const GalleryItem = React.memo(function GalleryItem({
     index,
     localizedTitle,
     localizedAlt,
-    objectPosition,
+    cell,
     categoryDisplayMap,
     onOpenPhoto,
     openInPlace,
     priorityCount,
-    sizes,
     locale = "ja",
 }: {
     photo: Photo;
     index: number;
     localizedTitle: string;
     localizedAlt: string;
-    objectPosition?: string;
+    /** 段の中の幅・`sizes`・枠の比 */
+    cell: { style: React.CSSProperties; sizes: string; frame: number; exact: boolean };
     categoryDisplayMap?: Record<string, string>;
     onOpenPhoto?: (photoId: string) => boolean;
     openInPlace?: boolean;
     priorityCount?: number;
-    sizes: string;
     locale?: Locale;
 }) {
     const { isFavorite } = useFavorites();
@@ -261,9 +245,11 @@ const GalleryItem = React.memo(function GalleryItem({
      * 入れない。遷移が遅いと感じたらそこが次の一手。
      */
     return (
-        <PhotoCaptionTile
-            photo={photo} href={href} onOpen={openHere} title={localizedTitle} alt={localizedAlt} category={categoryLabel}
-            sizes={sizes} priority={isPriority} objectPosition={objectPosition} liked={isFav} extraCount={extraCount} locale={locale}
-        />
+        <div className={ROW_ITEM} style={cell.style}>
+            <PhotoCaptionTile
+                photo={photo} href={href} onOpen={openHere} title={localizedTitle} alt={localizedAlt} category={categoryLabel}
+                sizes={cell.sizes} frame={cell.frame} exact={cell.exact} priority={isPriority} liked={isFav} extraCount={extraCount} locale={locale}
+            />
+        </div>
     );
 });
