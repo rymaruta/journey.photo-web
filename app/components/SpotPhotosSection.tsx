@@ -8,6 +8,7 @@ import type { PhotoCreator } from "@/lib/utils/photoCreators";
 import { ROUTES } from "@/lib/routes";
 import { BTN_LINE } from "./buttonStyles";
 import GalleryGrid from "./GalleryGrid";
+import { SPOT_PHOTOS_SIZES } from "./gridSizes";
 import { CARD_BOX, COLS, Head, QUIET_LINK, SOURCE_LINK } from "./SpotParts";
 import SpotPostJoin from "./SpotPostJoin";
 
@@ -75,8 +76,9 @@ export default function SpotPhotosSection({ photos, creators, autoNote, uploadHr
                 <div className={`${COLS} lg:items-start`}>
                     <div className="min-w-0">
                         {posted && <div className="mb-4">{posted}</div>}
-                        <GalleryGrid photos={photos} locale={locale} sizes="(min-width:1024px) 225px, (min-width:640px) 33vw, 50vw"
-                                     columnsClassName="grid-cols-2 sm:grid-cols-3" />
+                        <GalleryGrid photos={photos} locale={locale} sizes={SPOT_PHOTOS_SIZES} columnsClassName="grid-cols-2 sm:grid-cols-3"
+                                     // 頁の本文の後ろに在るので、いちばん上の写真と帯域を取り合わせない
+                                     priorityCount={0} />
                         {/* 写真を載せた人（2026-11-11 判断 journey.photo-ios#525）。当たり 44px */}
                         {creators.length > 0 && (
                             <div className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-text-2" data-testid="spot-photo-creators">

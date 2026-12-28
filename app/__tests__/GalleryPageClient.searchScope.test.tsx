@@ -11,10 +11,10 @@ vi.mock("../i18n/context", () => ({
     useLocale: () => ({ locale: "ja", labels: { category: { all: "すべて", names: {} }, site: { title: "Gallery" }, search: { placeholder: "写真を検索" }, sort: { label: "並べ替え", options: { new: "新しい順", old: "古い順", popular: "人気順" } } } }),
 }));
 vi.mock("../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-const grid = vi.hoisted(() => ({ ids: [] as string[], tiles: false }));
+const grid = vi.hoisted(() => ({ ids: [] as string[] }));
 vi.mock("../components/GalleryGrid", () => ({
-    default: ({ photos, searchTiles }: { photos: { id: string }[]; searchTiles?: boolean }) => {
-        grid.ids = photos.map((p) => p.id); grid.tiles = !!searchTiles; return <div data-testid="grid" />;
+    default: ({ photos }: { photos: { id: string }[] }) => {
+        grid.ids = photos.map((p) => p.id); return <div data-testid="grid" />;
     },
 }));
 vi.mock("../components/GalleryModal", () => ({ default: () => null }));
@@ -102,7 +102,6 @@ describe("さがすの対象のチップ（S1）", () => {
         expect(head.querySelector("h2")!.textContent).toBe("みんなの写真");
         expect(head.querySelector("h2 + p")!.textContent).toBe("3枚");
         expect(head.querySelector("#search-sort-slot")!.textContent, "並べ替えが入っていない").toContain("新しい順");
-        expect(grid.tiles).toBe(true);
     });
 });
 

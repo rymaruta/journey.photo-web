@@ -201,7 +201,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                 <p className="m-0 text-text-3 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }}>{isJa ? `${list.length}枚` : `${list.length} photo${list.length === 1 ? "" : "s"}`}</p>
             </div>
             <GalleryGrid photos={list} locale={isJa ? "ja" : "en"} categoryDisplayMap={categoryDisplayMap} priorityCount={4}
-                         onOpenPhoto={onOpenPhoto} sizes={GRID_SIZES_SEARCH} columnsClassName={GRID_COLUMNS_SEARCH} searchTiles />
+                         onOpenPhoto={onOpenPhoto} sizes={GRID_SIZES_SEARCH} columnsClassName={GRID_COLUMNS_SEARCH} />
         </section>
     );
     const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";

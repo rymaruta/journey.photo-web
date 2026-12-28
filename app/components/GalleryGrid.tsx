@@ -1,16 +1,12 @@
 import React from "react";
-import Link from "next/link";
 import { EmptyState } from "./StateViews";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { getLabels } from "../i18n/labels";
 import { useFavorites } from "../../lib/hooks/useFavorites";
 import { useLocalFavoritesShown } from "../../lib/hooks/useLocalFavoritesShown";
-import { HeartIcon } from "@heroicons/react/24/solid";
 import { PhotoIcon } from "@heroicons/react/24/outline";
 import { useGrowingCount } from "../../lib/hooks/useGrowingCount";
 import { ROUTES } from "../../lib/routes";
-import Thumb from "./Thumb";
-import { PhotoZoomSource } from "./PhotoZoom";
 import PhotoCaptionTile from "./PhotoCaptionTile";
 import { photoAltText } from "../../lib/utils/photoAlt";
 import { photoOwnTitle } from "../../lib/utils/photoTitle";
@@ -58,8 +54,6 @@ type Props = {
      * 1つも変わらない。
      */
     priorityCount?: number;
-    /** **「探す」の写真の札**（`PhotoCaptionTile`・題を写真の下に出す正方形の札）。既定（4:3・字を重ねる）は他の画面の形 */
-    searchTiles?: boolean;
     /**
      * `<picture>` の `sizes`。**画面の容器ごとに違うので呼ぶ側が必ず渡す。**
      *
@@ -115,7 +109,6 @@ export default function GalleryGrid({
     sizes,
     // 既定は `GRID_SIZES_5XL` / `GRID_SIZES_6XL` が前提にしている列数
     columnsClassName = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4",
-    searchTiles = false,
 }: Props) {
     const labels = React.useMemo(() => getLabels(locale), [locale]);
     const emptyMessage = labels.gallery?.emptyMessage ?? (locale === "en" ? "No photos found." : "該当する写真がありません。");
@@ -131,13 +124,9 @@ export default function GalleryGrid({
 
     return (
         <>
-        {/* 写真同士は少し余白を空けて呼吸させる（ユーザー好みで gap-0 から変更）。
-            「探す」（`searchTiles`）は横 12・縦 20、PC は 16 と 24 */}
-        <div
-            className={`grid ${columnsClassName} ${searchTiles ? "gap-x-3 gap-y-5 lg:gap-x-4 lg:gap-y-6" : "gap-1 sm:gap-1.5"}`}
-            data-layout="grid"
-            data-tiles={searchTiles ? "search" : undefined}
-        >
+        {/* 札（`PhotoCaptionTile`）は題と人を写真の下に出す。**写真の上には字を重ねない**（2026-12-28 owner）。
+            すき間は横 12・縦 20、PC は 16 と 24 */}
+        <div className={`grid ${columnsClassName} gap-x-3 gap-y-5 lg:gap-x-4 lg:gap-y-6`} data-layout="grid">
             {shown.map((p, idx) => {
                 // 題が無ければ空。サーバーが入れていた「無題」も題として扱わない（`photoTitle.ts`）
                 // 言語ごとに「無題」を落とす（`photoOwnTitle`。写真ページの h1 と同じ判定）
@@ -146,7 +135,6 @@ export default function GalleryGrid({
                 // 写真ページ本体・モーダル・OGP に無かった**ので、効かせたい1枚
                 // （画像検索が見る本体画像）にだけ効いていなかった
                 const localizedAlt = photoAltText(p, locale);
-                const placeholderColor = p.dominantColor ?? "var(--color-surface)";
                 const objectPosition =
                     p.focalPoint ? `${Math.round(p.focalPoint.x * 100)}% ${Math.round(p.focalPoint.y * 100)}%` : undefined;
 
@@ -157,14 +145,12 @@ export default function GalleryGrid({
                         index={idx}
                         localizedTitle={localizedTitle}
                         localizedAlt={localizedAlt}
-                        placeholderColor={placeholderColor}
                         objectPosition={objectPosition}
                         categoryDisplayMap={categoryDisplayMap}
                         onOpenPhoto={onOpenPhoto}
                         openInPlace={openInPlace}
                         priorityCount={priorityCount}
                         sizes={sizes}
-                        searchTiles={searchTiles}
                         locale={locale}
                     />
                 );
@@ -183,28 +169,24 @@ const GalleryItem = React.memo(function GalleryItem({
     index,
     localizedTitle,
     localizedAlt,
-    placeholderColor,
     objectPosition,
     categoryDisplayMap,
     onOpenPhoto,
     openInPlace,
     priorityCount,
     sizes,
-    searchTiles = false,
     locale = "ja",
 }: {
     photo: Photo;
     index: number;
     localizedTitle: string;
     localizedAlt: string;
-    placeholderColor: string;
     objectPosition?: string;
     categoryDisplayMap?: Record<string, string>;
     onOpenPhoto?: (photoId: string) => boolean;
     openInPlace?: boolean;
     priorityCount?: number;
     sizes: string;
-    searchTiles?: boolean;
     locale?: Locale;
 }) {
     const { isFavorite } = useFavorites();
@@ -220,8 +202,7 @@ const GalleryItem = React.memo(function GalleryItem({
         ? photo.extraImages.filter((i) => typeof i?.src === "string" && !!i.src).length
         : 0;
     const isPriority = index < (priorityCount ?? 8);
-    // 分類の表示名。**帯を出すかどうかの判定と同じ値で描く**——別々に書くと
-    // 片方だけの変異がどちらも観測できなくなる（`2bba4291` の型）
+    // 分類の表示名
     const categoryLabel = categoryDisplayMap?.[photo.category ?? ""] ?? "";
     const href = ROUTES.PHOTO(photo.id);
     // 静的ページが無い写真は /?photo=<id> を指す。ホームで開いている場合、
@@ -239,149 +220,50 @@ const GalleryItem = React.memo(function GalleryItem({
         if (onOpenPhoto(photo.id)) e.preventDefault();
     } : undefined;
 
-    if (searchTiles) {
-        return (
-            <PhotoCaptionTile
-                photo={photo} href={href} onOpen={openHere} title={localizedTitle} alt={localizedAlt} category={categoryLabel}
-                sizes={sizes} priority={isPriority} objectPosition={objectPosition} liked={isFav} extraCount={extraCount} locale={locale}
-            />
-        );
-    }
-
+    /*
+     * タップで個別ページへ直接遷移する。まだ静的ページが無い新着写真は
+     * ROUTES.PHOTO が /?photo=<id> を返し、ホームがモーダルで表示する。
+     *
+     * **先読みはしない（`prefetch={false}`）。**
+     * Next の `<Link>` は既定で「画面に入ったら先読み」で、一覧は
+     * カードが30枚ある。**先読みが引くのは行き先のHTML（1本およそ55KB）と
+     * セグメントの `.txt` 数本**——静的書き出しなので RSC の口が無く、
+     * 文書そのものを取りに行く（重いのはHTMLの方で、実測でトップの
+     * 先読みの86%）。しかも **`deploy-static-site.js` はどちらも
+     * `no-cache`（毎回たしかめる） で配る**（`isHtmlOrTxt`）——つまりカードが
+     * 画面に出入りするたびに**毎回落とし直す**。
+     *
+     * 実測（`out/` を手元に配り、往復80msを足して5回の中央値）:
+     *
+     *     先読みあり  1訪問あたり 142要求 / **1.74 MB**（生）  タップ→表示 150ms
+     *     先読みなし  1訪問あたり   1要求 /    18 KB          タップ→表示 233ms
+     *
+     * **1.72 MB を落とさなくなる代わりに、最初のタップが +83ms。**
+     * 1枚も開かずに帰る人にも毎回 1.7MB 掛かっていたので、
+     * 写真そのものと帯域を奪い合う方が高くつく（このサイトの優先度は
+     * 表示速度）。写真が増えるほど差は開く。
+     *
+     * ⚠️ **この +83ms は「速い回線で、しばらく置いてから押した」ときの数字。**
+     * 回線を絞って（1.6Mbps）**すぐ押す**と符号が逆転し、
+     * **先読みなしの方が 94ms 速い**（先読みの要求が先に並んでいて、
+     * タップの取得がその後ろに付くため）。条件によっては代償ですらない。
+     *
+     * ⚠️ **JS が減るのは初回訪問だけ。** `_next/**` は
+     * `max-age=31536000, immutable` で配られ、Service Worker も
+     * キャッシュ優先で持つ。毎回効くのは `no-cache` の HTML と
+     * `.txt` のぶん（写真ページで約1MB）。
+     *
+     * ⚠️ **`prefetch={false}` は hover / touchstart の先読みも止める**
+     * （`next/dist/client/app-dir/link.js` の `prefetchEnabled`）。
+     * タップの手前で温める形（`router.prefetch` を `onTouchStart` で）
+     * にすれば 83ms の大半は取り戻せるはずだが、**この環境では
+     * 実機のタップ間隔を作れないので測れない**——測れないものを
+     * 入れない。遷移が遅いと感じたらそこが次の一手。
+     */
     return (
-        <div className="w-full m-0 p-0">
-            {/* タップで個別ページへ直接遷移する。まだ静的ページが無い新着写真は
-                ROUTES.PHOTO が /?photo=<id> を返し、ホームがモーダルで表示する。
-
-                **先読みはしない（`prefetch={false}`）。**
-                Next の `<Link>` は既定で「画面に入ったら先読み」で、一覧は
-                カードが30枚ある。**先読みが引くのは行き先のHTML（1本およそ55KB）と
-                セグメントの `.txt` 数本**——静的書き出しなので RSC の口が無く、
-                文書そのものを取りに行く（重いのはHTMLの方で、実測でトップの
-                先読みの86%）。しかも **`deploy-static-site.js` はどちらも
-                `no-cache`（毎回たしかめる） で配る**（`isHtmlOrTxt`）——つまりカードが
-                画面に出入りするたびに**毎回落とし直す**。
-
-                実測（`out/` を手元に配り、往復80msを足して5回の中央値）:
-
-                    先読みあり  1訪問あたり 142要求 / **1.74 MB**（生）  タップ→表示 150ms
-                    先読みなし  1訪問あたり   1要求 /    18 KB          タップ→表示 233ms
-
-                **1.72 MB を落とさなくなる代わりに、最初のタップが +83ms。**
-                1枚も開かずに帰る人にも毎回 1.7MB 掛かっていたので、
-                写真そのものと帯域を奪い合う方が高くつく（このサイトの優先度は
-                表示速度）。写真が増えるほど差は開く。
-
-                ⚠️ **この +83ms は「速い回線で、しばらく置いてから押した」ときの数字。**
-                回線を絞って（1.6Mbps）**すぐ押す**と符号が逆転し、
-                **先読みなしの方が 94ms 速い**（先読みの要求が先に並んでいて、
-                タップの取得がその後ろに付くため）。条件によっては代償ですらない。
-
-                ⚠️ **JS が減るのは初回訪問だけ。** `_next/**` は
-                `max-age=31536000, immutable` で配られ、Service Worker も
-                キャッシュ優先で持つ。毎回効くのは `no-cache` の HTML と
-                `.txt` のぶん（写真ページで約1MB）。
-
-                ⚠️ **`prefetch={false}` は hover / touchstart の先読みも止める**
-                （`next/dist/client/app-dir/link.js` の `prefetchEnabled`）。
-                タップの手前で温める形（`router.prefetch` を `onTouchStart` で）
-                にすれば 83ms の大半は取り戻せるはずだが、**この環境では
-                実機のタップ間隔を作れないので測れない**——測れないものを
-                入れない。遷移が遅いと感じたらそこが次の一手。 */}
-            <Link
-                href={href}
-                prefetch={false}
-                onClick={openHere}
-                className="block w-full p-0 border-0 bg-transparent cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
-                aria-label={localizedTitle ? `${localizedTitle} を開く` : "写真を開く"}
-                title={localizedTitle}
-                style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" } as React.CSSProperties}
-                data-photo-id={photo.id}
-            >
-                <div
-                    className="relative w-full overflow-hidden"
-                    style={{ paddingTop: "75%", backgroundColor: placeholderColor, fontSize: 0, lineHeight: 0 }}
-                >
-                    <div className="absolute inset-0" aria-hidden={true} />
-
-                    {/* AVIF/WebP・256/512 を <picture> で出し分け（派生が無ければ従来サムネにフォールバック）。blur-up 内包。
-                        押すと、この場所から写真が広がって開く（`PhotoZoomSource`） */}
-                    <PhotoZoomSource photoId={photo.id}>
-                        <Thumb
-                            photo={photo}
-                            alt={localizedAlt}
-                            sizes={sizes}
-                            priority={isPriority}
-                            objectPosition={objectPosition}
-                            // マスは 4:3（上の paddingTop: 75%）
-                            cellAspect={4 / 3}
-                        />
-                    </PhotoZoomSource>
-
-                                {/* お気に入りアイコン */}
-                                {isFav && (
-                                    // 白いハートは明るい写真（雪・曇り空）に溶けるので、
-                                    // 隣の「1/N」と同じく暗い丸い地に載せる
-                                    <div className="absolute top-2 right-2 z-10 rounded-full bg-black/60 p-1">
-                                        <HeartIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                                    </div>
-                                )}
-
-                                {/* **複数枚なら枚数を出す**（owner のモックの「1/5」）。
-                                    これが無いと、一覧では1枚の投稿と見分けが付かない
-                                    ——開いて初めて「他にもある」と分かる。
-                                    **お気に入りと重ならないよう左上に置く**（あちらは右上）。
-                                    寸法と字は px（以前は 640px 未満で root が 14px に落ちていた（2026-10-30 束 0a で外した））。
-                                    数字は `aria-hidden`——読み上げにはカードの名前
-                                    （`aria-label`）で伝える方が筋が良いが、そちらは
-                                    別の仕事なので、ここでは**目で見る人にだけ**出す */}
-                                {extraCount > 0 && (
-                                    <p
-                                        className="absolute top-2 left-2 z-10 rounded-full bg-black/60 backdrop-blur-sm text-white pointer-events-none"
-                                        style={{ fontSize: "12px", lineHeight: "13px", padding: "3px 7px" }}
-                                        aria-hidden="true"
-                                    >
-                                        1/{extraCount + 1}
-                                    </p>
-                                )}
-
-                                {/* **題も分類も無ければ、帯ごと出さない。** 題の無い写真に
-                                    空の行を敷くと、写真の下だけ黒くなって理由が分からない
-                                    （owner:「タイトルなくてもいいよ」） */}
-                                {/* 題の帯は**読み上げから外す**（2026-09-30）。リンクの名前（`aria-label`
-                                    「◯◯ を開く」）が題を読むので、ここを読ませると二重になる。
-                                    撮影地の無い写真は alt が題と同じ文になり、Lighthouse の
-                                    image-redundant-alt が一覧の全枚で落ちていた（実測 /tag/finland 12件） */}
-                                {(localizedTitle || categoryLabel) && (
-                                <div
-                                    aria-hidden="true"
-                                    className="absolute left-0 right-0 bottom-0 px-2"
-                                    style={{
-                                        background: "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.6) 100%)",
-                                    }}
-                                >
-                                    {/* 中の行は空でも高さを持たない（中身が無い block は
-                                        行ボックスを作らない）ので、出し分けはしない
-                                        ——**観測できない条件を置かない**（`bf3df612`）。
-                                        黒く見えるのは上の帯だけなので、判定もそこ1つ */}
-                                    <div className="py-1 sm:py-2">
-                                        <div
-                                            className="text-sm font-semibold text-white truncate"
-                                            title={localizedTitle}
-                                        >
-                                            {localizedTitle}
-                                        </div>
-                                        <div
-                                            className="text-xs text-white/60 truncate"
-                                            title={categoryLabel}
-                                        >
-                                            {categoryLabel}
-                                        </div>
-                                    </div>
-                                </div>
-                                )}
-                            </div>
-                        </Link>
-                    </div>
-                );
+        <PhotoCaptionTile
+            photo={photo} href={href} onOpen={openHere} title={localizedTitle} alt={localizedAlt} category={categoryLabel}
+            sizes={sizes} priority={isPriority} objectPosition={objectPosition} liked={isFav} extraCount={extraCount} locale={locale}
+        />
+    );
 });

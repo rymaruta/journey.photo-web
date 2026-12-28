@@ -761,7 +761,6 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
               onOpenPhoto={openById}
               // 何も探していない間は写真がずっと下なので、先に読まない
               priorityCount={searchDiscovering ? 0 : 4}
-              searchTiles
             />
           ) : !spotIndex.pending && (
             // 写真は0枚で、観光スポットは当たったか、読めなかった。大きな空の札は出さず、文と次の一手を1つだけ。語は消さない

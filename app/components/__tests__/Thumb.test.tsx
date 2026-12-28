@@ -64,7 +64,7 @@ describe("派生の実際の幅を申告する", () => {
         expect(thumbDescriptor(512, { aspectRatio: 0.75 }, 4 / 3)).toBe(384);
     });
 
-    it("一覧のグリッドは寸法を渡し、マスの形（4:3）も渡す", () => {
+    it("寸法とマスの形（4:3）を渡すと、それで決まる。一覧の札はマスの形を渡す", () => {
         const { container } = render(
             <Thumb
                 photo={{ src: "https://cdn/x.jpg", thumbSrc: B, thumbSm: A, width: 3000, height: 4000 }}
@@ -72,9 +72,7 @@ describe("派生の実際の幅を申告する", () => {
             />,
         );
         expect(container.querySelector('source[type="image/webp"]')?.getAttribute("srcset")).toBe(`${A} 192w, ${B} 384w`);
-        const grid = readFileSync(join(__dirname, "../GalleryGrid.tsx"), "utf8");
-        expect(grid).toMatch(/cellAspect=\{4 \/ 3\}/);
-        // 探すの札は正方形（2026-12-26 の板）
+        // 一覧の札は正方形（2026-12-26 の板）
         expect(readFileSync(join(__dirname, "../PhotoCaptionTile.tsx"), "utf8")).toMatch(/cellAspect=\{1\}/);
     });
 });

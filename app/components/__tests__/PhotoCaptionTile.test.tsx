@@ -7,15 +7,15 @@ import GalleryGrid from "../GalleryGrid";
 import { GRID_SIZES_SEARCH } from "../gridSizes";
 import type { Photo } from "@/lib/data/photos";
 
-// 「探す」の写真の札（2026-12-26 の板 Search）。写真の上には何も重ねず、題も人も枚数も写真の下に置く
+// 一覧の写真の札（「探す」と、観光スポットの「みんなの写真」・2026-12-26 の板 Search）。写真の上には何も重ねず、題も人も枚数も写真の下に置く
 const photo = (extra: Partial<Photo> = {}): Photo => ({
     id: "p1", src: "https://journey-photo.com/uploads/p1.jpg", title: "角島大橋", category: "landscape", tags: [],
     displayName: "はる", createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(), likes: 12, published: true, ...extra,
 } as unknown as Photo);
 const show = (p: Photo, onOpenPhoto?: (id: string) => boolean) =>
-    render(<GalleryGrid photos={[p]} locale="ja" categoryDisplayMap={{ landscape: "風景" }} sizes={GRID_SIZES_SEARCH} searchTiles onOpenPhoto={onOpenPhoto} />);
+    render(<GalleryGrid photos={[p]} locale="ja" categoryDisplayMap={{ landscape: "風景" }} sizes={GRID_SIZES_SEARCH} onOpenPhoto={onOpenPhoto} />);
 
-describe("探すの写真の札", () => {
+describe("一覧の写真の札", () => {
     it("🔴 写真の上に字も印も重ねない。題、人、日付、分類、いいねは写真の外", () => {
         show(photo());
         const link = screen.getByRole("link");

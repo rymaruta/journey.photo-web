@@ -165,8 +165,9 @@ describe("集約ページのグリッドに渡す写真を絞る", () => {
     });
 
     // **`GalleryGrid` と `photoAltText` が実際に読む項目と突き合わせる**
-    it("GalleryGrid / photoAltText が読む項目を、1つも落としていない", () => {
-        const grid = readFileSync(join(__dirname, "..", "..", "..", "app", "components", "GalleryGrid.tsx"), "utf8");
+    it("GalleryGrid / PhotoCaptionTile / photoAltText が読む項目を、1つも落としていない", () => {
+        const grid = readFileSync(join(__dirname, "..", "..", "..", "app", "components", "GalleryGrid.tsx"), "utf8")
+            + readFileSync(join(__dirname, "..", "..", "..", "app", "components", "PhotoCaptionTile.tsx"), "utf8");
         const alt = readFileSync(join(__dirname, "..", "photoAlt.ts"), "utf8");
         const used = [
             ...[...grid.matchAll(/\b[p]\.([a-zA-Z]+)/g)].map((m) => m[1]),

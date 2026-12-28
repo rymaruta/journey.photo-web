@@ -336,23 +336,18 @@ describe("GalleryGrid: 題の無い写真", () => {
 
     const cardText = (container: HTMLElement) =>
         (container.querySelector("[data-photo-id]") as HTMLElement).textContent ?? "";
-    // 帯は写真の下に敷く黒いグラデーション。**文字の有無では見分けられない**
-    // ——中身が空でも帯そのものは描かれてしまう（最初そう書いて変異を逃した）
-    const band = (container: HTMLElement) =>
-        container.querySelector('[style*="linear-gradient"]');
-
     it("保存されている「無題」は題として出さない", () => {
         render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", { ja: "無題", en: "Untitled" })]} locale="ja" />);
         expect(screen.queryByText("無題"), "保存されていた「無題」がそのまま並んでいる").toBeNull();
-        // 読み上げる名前も「無題 を開く」にしない
-        expect(screen.getByRole("link")).toHaveAccessibleName("写真を開く");
+        // 読み上げる名前にも入れない
+        expect(screen.getByRole("link")).not.toHaveAccessibleName(/無題|Untitled/);
     });
 
     // 言語ごとに「無題」を落とす（`photoOwnTitle`）。`ja || en` で選んでから落とすと、
     // 写真ページの h1 は Sunset なのに一覧は題なし、と割れる
     it("{ ja: 無題, en: Sunset } は英語の題を出す（写真ページの h1 と同じ）", () => {
         render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", { ja: "無題", en: "Sunset" })]} locale="ja" />);
-        expect(screen.getByRole("link")).toHaveAccessibleName("Sunset を開く");
+        expect(screen.getByRole("link")).toHaveAccessibleName(/Sunset/);
         expect(screen.queryByText("無題")).toBeNull();
     });
 
@@ -367,23 +362,9 @@ describe("GalleryGrid: 題の無い写真", () => {
         expect(screen.getByText("無題の風景")).toBeInTheDocument();
     });
 
-    it("題も分類も無ければ、写真の下の帯ごと出さない", () => {
+    it("題が無ければ、人だけを出す（空の行も代わりの題も作らない）", () => {
         const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", "無題")]} locale="ja" />);
-        expect(cardText(container), "題が無いのに文字が出ている").toBe("");
-        expect(band(container), "中身が無いのに黒い帯だけ敷いている").toBeNull();
-    });
-
-    it("題が無くても分類があれば帯は出す", () => {
-        const { container } = render(
-            <GalleryGrid sizes={GRID_SIZES_5XL} photos={[{ ...titled("a", "無題"), category: "landscape" } as Photo]} locale="ja" categoryDisplayMap={{ landscape: "風景" }} />,
-        );
-        expect(band(container), "分類があるのに帯が出ていない").not.toBeNull();
-        expect(cardText(container)).toBe("風景");
-    });
-
-    it("題だけでも帯は出す", () => {
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", "白鳥と湖")]} locale="ja" />);
-        expect(band(container), "題があるのに帯が出ていない").not.toBeNull();
+        expect(cardText(container)).toBe("旅人");
     });
 });
 
@@ -397,44 +378,39 @@ describe("GalleryGrid: 複数枚の投稿", () => {
 
     it("1枚だけなら枚数を出さない（今までと同じ見え方）", () => {
         render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[photo(BUILT_ID)]} locale="ja" />);
-        expect(screen.queryByText(/^1\//)).toBeNull();
+        expect(screen.queryByText(/枚の投稿/)).toBeNull();
     });
 
-    it("🔴 複数枚なら「1/N」を出す", () => {
+    it("🔴 複数枚なら「N枚の投稿」と写真の下に出す", () => {
         render(<GalleryGrid sizes={GRID_SIZES_5XL} locale="ja"
             photos={[withExtra(BUILT_ID, [{ src: "https://cdn.example.com/b.jpg" }, { src: "https://cdn.example.com/c.jpg" }])]} />);
-        expect(screen.getByText("1/3"), "枚数が出ていない").toBeTruthy();
+        expect(screen.getByText("3枚の投稿"), "枚数が出ていない").toBeTruthy();
     });
 
-    it("🔴 壊れた要素は数えない（「1/3」と出して開くと2枚、を作らない）", () => {
+    it("🔴 壊れた要素は数えない（「3枚」と出して開くと2枚、を作らない）", () => {
         render(<GalleryGrid sizes={GRID_SIZES_5XL} locale="ja"
             photos={[withExtra(BUILT_ID, [null, {}, { src: 5 }, { src: "" }, { src: "https://cdn.example.com/b.jpg" }])]} />);
-        expect(screen.getByText("1/2")).toBeTruthy();
-    });
-
-    it("お気に入りの印と重ならない（あちらは右上・こちらは左上）", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} locale="ja"
-            photos={[withExtra(BUILT_ID, [{ src: "https://cdn.example.com/b.jpg" }])]} />);
-        expect(screen.getByText("1/2").className).toContain("left-2");
+        expect(screen.getByText("2枚の投稿")).toBeTruthy();
     });
 
     it("extraImages が配列でなくても落ちない", () => {
         render(<GalleryGrid sizes={GRID_SIZES_5XL} locale="ja"
             photos={[{ ...photo(BUILT_ID), extraImages: "x" as unknown as Photo["extraImages"] }]} />);
-        expect(screen.queryByText(/^1\//)).toBeNull();
+        expect(screen.queryByText(/枚の投稿/)).toBeNull();
     });
 });
 
-// 題の帯は読み上げから外す（リンクの名前「◯◯ を開く」が題を読む）。読ませると、撮影地の
-// 無い写真は alt と同じ文が二度読まれ、Lighthouse の image-redundant-alt が一覧の全枚で落ちた
-describe("GalleryGrid: 題の帯の読み上げ", () => {
-    it("写真の上の題の帯は aria-hidden（リンクの名前と alt で足りる）", () => {
-        setup(["a1"]);
-        const link = document.querySelector("a[data-photo-id='a1']")!;
-        const band = Array.from(link.querySelectorAll("div.truncate")).find((d) => d.textContent === "写真");
-        expect(band, "題の帯が無い").toBeTruthy();
-        expect(band!.closest("[aria-hidden='true']"), "題の帯が読み上げに出ている").toBeTruthy();
-        expect(link.getAttribute("aria-label")).toBe("写真 を開く");
+// 2026-12-28 owner「写真の一覧では写真に字を重ねない」。題は写真の下、撮影地は alt に残す（検索と読み上げが読む）
+describe("GalleryGrid: 写真の上に字も印も重ねない", () => {
+    it("🔴 題、分類、いいね、枚数のどれも、写真の箱の外。黒い帯もない", () => {
+        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} locale="ja" categoryDisplayMap={{ landscape: "風景" }}
+            photos={[{ ...photo("a1"), title: "角島大橋", location: "山口県", category: "landscape", likes: 3, extraImages: [{ src: "https://cdn.example.com/b.jpg" }] } as Photo]} />);
+        const link = container.querySelector("a[data-photo-id='a1']")!;
+        const box = link.querySelector("img")!.closest(".overflow-hidden")!;
+        expect(box.textContent, "写真の上に字がある").toBe("");
+        expect(box.querySelector("svg"), "写真の上に印がある").toBeNull();
+        expect(link.querySelector('[style*="gradient"]'), "黒い帯がある").toBeNull();
+        for (const t of ["角島大橋", "風景", "2枚の投稿", "いいね 3件"]) expect(link.textContent).toContain(t);
+        expect(link.querySelector("img")!.getAttribute("alt")).toBe("角島大橋（山口県）");
     });
 });
-
