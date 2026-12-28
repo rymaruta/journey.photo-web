@@ -4,23 +4,31 @@ import { DESCRIPTION_TRIAL } from "../descriptionTrial";
 import { SPOT_DESCRIPTION_TRIAL, THEME_TEXT_TRIAL } from "../searchTextTrial";
 import { spotPageDescription, SPOT_DESCRIPTION_TARGET } from "../spotPageMeta";
 import { themeHeading, themePath, themeTitle, themeTopics, themeView, topicDescription, THEME_DESCRIPTION_MAX, THEME_TITLE_MAX } from "../spotTopics";
+import { spotListIndexable } from "../../server/spotListIndexable";
+import { spotPageIndexable } from "../../server/spotPagePhotos";
 import { titleWidth } from "../../utils/titleWidth";
 
-/** 検索結果の題と説明文の実験。22頁だけに効き、書くことは頁と台帳にあることだけ */
+/** 検索結果の題と説明文の実験。21頁だけに効き、書くことは頁と台帳にあることだけ */
 const view = (path: string) => { const [, , , c, p] = path.split("/"); return themeView(c, p)!; };
 const spot = (path: string) => SPOTS.find((s) => s.slug === path.split("/")[2])!;
 const describeSpot = (path: string, photos = 4) => spotPageDescription(spot(path), { light: true, samples: Math.max(0, photos - 1), cover: photos > 0 });
 
 describe("検索結果の題と説明文の実験", () => {
-    it("対象は22頁。#987 の実験の頁とは重ねない", () => {
+    it("対象は21頁。#987 の実験の頁とは重ねない", () => {
         const paths = [...Object.keys(THEME_TEXT_TRIAL), ...Object.keys(SPOT_DESCRIPTION_TRIAL)];
-        expect(paths).toHaveLength(22);
+        expect(paths).toHaveLength(21);
         expect(paths.filter((p) => p in DESCRIPTION_TRIAL)).toEqual([]);
+        // 検索に載らない頁（noindex）を入れても、効き目は測れない
+        expect(Object.keys(SPOT_DESCRIPTION_TRIAL).filter((p) => !spotPageIndexable(spot(p), []))).toEqual([]);
+        expect(Object.keys(THEME_TEXT_TRIAL).filter((p) => !spotListIndexable(view(p).members, []))).toEqual([]);
     });
 
     it.each(Object.entries(THEME_TEXT_TRIAL))("🔴 %s: 題は33字以内で、件数と名前が頁の中身と合う", (path, t) => {
         const v = view(path);
-        expect(v.title).toContain(`の${t.word}${v.cards.length}選｜${t.names.join("、")}などの写真と撮り方`);
+        expect(v.title).toContain(`の${t.word}${v.cards.length}選｜${t.names.join("、")}などの写真`);
+        // 「撮り方」は、こつのある名所が半分以上の頁だけ
+        const tips = v.members.filter((s) => (s.compositionTips ?? []).length > 0).length;
+        expect(v.title!.endsWith("の写真と撮り方")).toBe(tips * 2 >= v.cards.length);
         expect(titleWidth(v.title!)).toBeLessThanOrEqual(THEME_TITLE_MAX);
         for (const n of t.names) {
             expect(v.cards.find((c) => c.name === n)?.cover, n).toBeTruthy();
