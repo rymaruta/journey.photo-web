@@ -24143,6 +24143,926 @@
      "readAt": "2026-12-23"
     }
    ]
+  },
+  "miyagi-zao-fox": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://zao-fox-village.com/access",
+     "title": "交通のご案内 | 宮城蔵王キツネ村",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://zao-fox-village.com/",
+     "title": "宮城蔵王キツネ村",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://zao-fox-village.com/descriptions/cautions-when-entering",
+     "title": "ご入場時の注意点 | キツネ村の紹介 | 宮城蔵王キツネ村",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "東北自動車道の白石ICから車で約20分",
+     "url": "https://zao-fox-village.com/access",
+     "title": "交通のご案内 | 宮城蔵王キツネ村",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "東北新幹線の白石蔵王駅から車で約20分",
+     "url": "https://zao-fox-village.com/access",
+     "title": "交通のご案内 | 宮城蔵王キツネ村",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    }
+   ],
+   "hours": [
+    {
+     "text": "夏季は9:00〜16:30（最終入場16:00）、冬季は9:00〜16:00（最終入場15:30）、日没や天候で変わる場合あり",
+     "url": "https://zao-fox-village.com/",
+     "title": "宮城蔵王キツネ村",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "定休日は水曜日（5月の連休とお盆期間の水曜日は営業）",
+     "url": "https://zao-fox-village.com/",
+     "title": "宮城蔵王キツネ村",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "大人（中学生以上）1,500円、小学生以下は無料",
+     "url": "https://zao-fox-village.com/",
+     "title": "宮城蔵王キツネ村",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "photoRules": {
+    "drone": {
+     "text": "ドローンの使用は禁止",
+     "url": "https://zao-fox-village.com/descriptions/cautions-when-entering",
+     "title": "ご入場時の注意点 | キツネ村の紹介 | 宮城蔵王キツネ村",
+     "readAt": "2026-12-28",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "撮影のためにキツネへ近づきすぎない、自撮り棒での撮影は咬まれたり髪を引き抜かれたりする",
+      "url": "https://zao-fox-village.com/descriptions/cautions-when-entering",
+      "title": "ご入場時の注意点 | キツネ村の紹介 | 宮城蔵王キツネ村",
+      "readAt": "2026-12-28"
+     }
+    ]
+   }
+  },
+  "hitachi-seaside-park": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.hitachikaihin.jp/guide/schedule.html",
+     "title": "開園日・時間 | 国営ひたち海浜公園公式ホームページ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "hours": [
+    {
+     "text": "9:30〜17:00、7月18日〜8月31日は18:00まで、11月1日〜2月末日は16:30まで",
+     "url": "https://www.hitachikaihin.jp/guide/schedule.html",
+     "title": "開園日・時間 | 国営ひたち海浜公園公式ホームページ",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "休園は火曜日（祝日なら直後の平日）、12月31日、1月1日、2月の第1火曜日の前日から直後の金曜日まで、春や夏など毎日開く期間あり",
+     "url": "https://www.hitachikaihin.jp/guide/schedule.html",
+     "title": "開園日・時間 | 国営ひたち海浜公園公式ホームページ",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "arakurayama-sengen-park": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://fujiyoshida.net/spot/index.php?p=12",
+     "title": "新倉山浅間公園・忠霊塔｜スポット・体験｜【公式】富士吉田観光ガイド",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "富士急行線の下吉田駅から忠霊塔まで徒歩約25分",
+     "url": "https://fujiyoshida.net/spot/index.php?p=12",
+     "title": "新倉山浅間公園・忠霊塔｜スポット・体験｜【公式】富士吉田観光ガイド",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    },
+    {
+     "text": "中央自動車道の河口湖ICから約15分、富士吉田西桂スマートICから約12分",
+     "url": "https://fujiyoshida.net/spot/index.php?p=12",
+     "title": "新倉山浅間公園・忠霊塔｜スポット・体験｜【公式】富士吉田観光ガイド",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "公園の駐車場が4か所あり有料、第1駐車場は普通車88台、1回6時間1,500円",
+    "url": "https://fujiyoshida.net/spot/index.php?p=12",
+    "title": "新倉山浅間公園・忠霊塔｜スポット・体験｜【公式】富士吉田観光ガイド",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "24時間入れる",
+     "url": "https://fujiyoshida.net/spot/index.php?p=12",
+     "title": "新倉山浅間公園・忠霊塔｜スポット・体験｜【公式】富士吉田観光ガイド",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "metasequoia-namiki": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://takashima-kanko.jp/spot/metasequoia.html",
+     "title": "いつでも絶景！メタセコイア並木 | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "例年の見頃は4月下旬〜5月",
+     "url": "https://takashima-kanko.jp/spot/metasequoia.html",
+     "title": "いつでも絶景！メタセコイア並木 | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28",
+     "subject": "新緑"
+    },
+    {
+     "text": "例年の見頃は11月下旬〜12月上旬",
+     "url": "https://takashima-kanko.jp/spot/metasequoia.html",
+     "title": "いつでも絶景！メタセコイア並木 | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28",
+     "subject": "紅葉"
+    }
+   ],
+   "access": [
+    {
+     "text": "JRマキノ駅からコミュニティバスのマキノ高原線で約6分（逆時計まわりは約25分）、「マキノピックランド」で降りてすぐ",
+     "url": "https://takashima-kanko.jp/spot/metasequoia.html",
+     "title": "いつでも絶景！メタセコイア並木 | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "北陸自動車道の木之本インターから約30分、名神高速道路の京都東インターから約80分",
+     "url": "https://takashima-kanko.jp/spot/metasequoia.html",
+     "title": "いつでも絶景！メタセコイア並木 | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "マキノピックランドの無料駐車場を利用する",
+    "url": "https://takashima-kanko.jp/spot/metasequoia.html",
+    "title": "いつでも絶景！メタセコイア並木 | びわ湖高島観光ガイド",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "photoRules": {
+    "notes": [
+     {
+      "text": "並木付近の路上駐停車はやめるよう案内している、撮影のときは足元と通る車に注意",
+      "url": "https://takashima-kanko.jp/spot/metasequoia.html",
+      "title": "いつでも絶景！メタセコイア並木 | びわ湖高島観光ガイド",
+      "readAt": "2026-12-28"
+     }
+    ]
+   }
+  },
+  "kobe-kitano-ijinkan": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.kobeijinkan.com/access",
+     "title": "神戸北野異人館へのアクセス | 神戸北野異人館街公式サイト ～神戸の異国情緒を異人館から～",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "シティーループバスの北野異人館で降りる",
+     "url": "https://www.kobeijinkan.com/access",
+     "title": "神戸北野異人館へのアクセス | 神戸北野異人館街公式サイト ～神戸の異国情緒を異人館から～",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "ほとんどの施設や店に駐車場は無い、近隣のコインパーキングを利用する",
+    "url": "https://www.kobeijinkan.com/access",
+    "title": "神戸北野異人館へのアクセス | 神戸北野異人館街公式サイト ～神戸の異国情緒を異人館から～",
+    "readAt": "2026-12-28",
+    "available": false
+   }
+  },
+  "takaya-jinja": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.city.kanonji.kagawa.jp/soshiki/21/13387.html",
+     "title": "高屋神社 ～天空の鳥居～ - 観音寺市",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "下宮から参道を歩いて本宮まで片道約50分",
+     "url": "https://www.city.kanonji.kagawa.jp/soshiki/21/13387.html",
+     "title": "高屋神社 ～天空の鳥居～ - 観音寺市",
+     "readAt": "2026-12-28",
+     "mode": "walk"
+    },
+    {
+     "text": "本宮近くの駐車場へは観音寺スマートIC、さぬき豊中ICから25分、駐車場から本宮まで急坂を徒歩5分",
+     "url": "https://www.city.kanonji.kagawa.jp/soshiki/21/13387.html",
+     "title": "高屋神社 ～天空の鳥居～ - 観音寺市",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "土曜、日曜、祝日、大型連休、年末年始などは山頂行きのシャトルバスを運行し、その間は一般車の通行を制限する",
+     "url": "https://www.city.kanonji.kagawa.jp/soshiki/21/13387.html",
+     "title": "高屋神社 ～天空の鳥居～ - 観音寺市",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "下宮に約40台、下宮の約250メートル手前に第二駐車場（約40台）あり",
+    "url": "https://www.city.kanonji.kagawa.jp/soshiki/21/13387.html",
+    "title": "高屋神社 ～天空の鳥居～ - 観音寺市",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "takachiho-gorge": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.kanko-miyazaki.jp/course/course18",
+     "title": "高千穂観光モデルコース1泊2日 | モデルコース | 宮崎県公式観光サイト「みやざき観光ナビ」",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://takachiho-kanko.info/sightseeing/18/",
+     "title": "高千穂峡 | 観る | 高千穂町観光協会【公式】 宮崎県 高千穂の観光・宿泊・イベント情報",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "宮崎空港から車で約2時間20分",
+     "url": "https://www.kanko-miyazaki.jp/course/course18",
+     "title": "高千穂観光モデルコース1泊2日 | モデルコース | 宮崎県公式観光サイト「みやざき観光ナビ」",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場が複数あり、第1御塩井と第2あららぎは1,000円、第3大橋は800円、第4押方は500円",
+    "url": "https://takachiho-kanko.info/sightseeing/18/",
+    "title": "高千穂峡 | 観る | 高千穂町観光協会【公式】 宮崎県 高千穂の観光・宿泊・イベント情報",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "貸しボートは事前のネット予約のみ（2週間前から2日前の午前9時まで）、営業の状況は毎朝8時頃に観光協会の頁で知らせる",
+     "url": "https://takachiho-kanko.info/sightseeing/18/",
+     "title": "高千穂峡 | 観る | 高千穂町観光協会【公式】 宮崎県 高千穂の観光・宿泊・イベント情報",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "高千穂峡への入場料は無い",
+     "url": "https://takachiho-kanko.info/sightseeing/18/",
+     "title": "高千穂峡 | 観る | 高千穂町観光協会【公式】 宮崎県 高千穂の観光・宿泊・イベント情報",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "chikyu-misaki": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://muro-kanko.com/see/chikyuumisaki.html",
+     "title": "地球岬の絶景 | おっと！むろらん -[公式]室蘭観光情報サイト-",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "道南バスの地球岬団地バス停から徒歩15分",
+     "url": "https://muro-kanko.com/see/chikyuumisaki.html",
+     "title": "地球岬の絶景 | おっと！むろらん -[公式]室蘭観光情報サイト-",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "JR母恋駅から徒歩35分、車で10分",
+     "url": "https://muro-kanko.com/see/chikyuumisaki.html",
+     "title": "地球岬の絶景 | おっと！むろらん -[公式]室蘭観光情報サイト-",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    },
+    {
+     "text": "室蘭ICから車で35分",
+     "url": "https://muro-kanko.com/see/chikyuumisaki.html",
+     "title": "地球岬の絶景 | おっと！むろらん -[公式]室蘭観光情報サイト-",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場あり、普通車と軽自動車は500円、二輪車は200円",
+    "url": "https://muro-kanko.com/see/chikyuumisaki.html",
+    "title": "地球岬の絶景 | おっと！むろらん -[公式]室蘭観光情報サイト-",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "kamui-misaki": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10342.html",
+     "title": "神威岬｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.town.shakotan.lg.jp/contents/post-128.html",
+     "title": "神威岬自然公園の開園・最終入園時間について（８月の最終入園時間は16時30分です/Last admission in August is at 4:30 p.m.） - 積丹町役場",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR余市駅から車で約70分",
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10342.html",
+     "title": "神威岬｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "駐車場から先端まで遊歩道を約20分",
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10342.html",
+     "title": "神威岬｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-28",
+     "mode": "walk"
+    }
+   ],
+   "parking": {
+    "text": "無料の駐車場あり（200台）",
+    "url": "https://www.visit-hokkaido.jp/spot/detail_10342.html",
+    "title": "神威岬｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "4月と8〜10月は8:00〜17:30、5月と7月は18:00まで、6月は18:30まで、11月は16:30まで、12〜3月は10:00〜15:00",
+     "url": "https://www.town.shakotan.lg.jp/contents/post-128.html",
+     "title": "神威岬自然公園の開園・最終入園時間について（８月の最終入園時間は16時30分です/Last admission in August is at 4:30 p.m.） - 積丹町役場",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "入園は閉園の1時間前まで、強風などのときは途中の門を閉める場合あり",
+     "url": "https://www.town.shakotan.lg.jp/contents/post-128.html",
+     "title": "神威岬自然公園の開園・最終入園時間について（８月の最終入園時間は16時30分です/Last admission in August is at 4:30 p.m.） - 積丹町役場",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "lake-mashu": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10484.html",
+     "title": "摩周湖第一展望台｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり（125台）、有料、11月〜4月は無料",
+    "url": "https://www.visit-hokkaido.jp/spot/detail_10484.html",
+    "title": "摩周湖第一展望台｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "摩周湖カムイテラスは8:30〜17:00、年末年始は休み、星空を見る展望デッキは24時間開放",
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10484.html",
+     "title": "摩周湖第一展望台｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "mt-hakodate": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://334.co.jp/ropeway/price/",
+     "title": "ロープウェイ営業時間・運賃 | ロープウェイ | 函館山ロープウェイ",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://334.co.jp/access/",
+     "title": "アクセス | 函館山ロープウェイ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "函館山ロープウェイで山頂へ約3分",
+     "url": "https://334.co.jp/ropeway/price/",
+     "title": "ロープウェイ営業時間・運賃 | ロープウェイ | 函館山ロープウェイ",
+     "readAt": "2026-12-28",
+     "mode": "other"
+    },
+    {
+     "text": "登山道は時期により夕方からの時間帯に自家用車とレンタカーの通行を規制し、冬期は通行止め、二輪車は終日通れない",
+     "url": "https://334.co.jp/access/",
+     "title": "アクセス | 函館山ロープウェイ",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "山頂に無料の駐車場あり、マイカー規制の時間帯は止められない",
+    "url": "https://334.co.jp/access/",
+    "title": "アクセス | 函館山ロープウェイ",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "ロープウェイは4月20日〜9月30日が10:00〜22:00（上り最終21:30）、10月1日〜4月19日が10:00〜21:00（上り最終20:30）",
+     "url": "https://334.co.jp/ropeway/price/",
+     "title": "ロープウェイ営業時間・運賃 | ロープウェイ | 函館山ロープウェイ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "ロープウェイの往復は大人（中学生以上）1,800円、小人900円、片道は大人1,200円、小人600円",
+     "url": "https://334.co.jp/ropeway/price/",
+     "title": "ロープウェイ営業時間・運賃 | ロープウェイ | 函館山ロープウェイ",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "sapporo-clock-tower": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://sapporoshi-tokeidai.jp/access/",
+     "title": "札幌市時計台：交通アクセス",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://sapporoshi-tokeidai.jp/inspect/guide.php",
+     "title": "札幌市時計台：入館案内",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "地下鉄南北線、東西線、東豊線の大通駅で降り、市役所側出口から徒歩5分",
+     "url": "https://sapporoshi-tokeidai.jp/access/",
+     "title": "札幌市時計台：交通アクセス",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    }
+   ],
+   "parking": {
+    "text": "駐車場は無い、近隣の有料駐車場を利用する",
+    "url": "https://sapporoshi-tokeidai.jp/inspect/guide.php",
+    "title": "札幌市時計台：入館案内",
+    "readAt": "2026-12-28",
+    "available": false
+   },
+   "hours": [
+    {
+     "text": "8:45〜17:10（入館は17:00まで）、1月1日〜3日は休み",
+     "url": "https://sapporoshi-tokeidai.jp/inspect/guide.php",
+     "title": "札幌市時計台：入館案内",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "大人350円、大学生150円（学生証を提示）、高校生以下は無料（中学生と高校生は学生証を提示）",
+     "url": "https://sapporoshi-tokeidai.jp/inspect/guide.php",
+     "title": "札幌市時計台：入館案内",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "shirogane-blue-pond": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.biei-hokkaido.jp/ja/shirogane-blue-pond",
+     "title": "白金青い池 :: 一般社団法人 美瑛町観光協会",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.biei-hokkaido.jp/ja/faq",
+     "title": "よくある質問 :: 一般社団法人 美瑛町観光協会",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "冬の間は積雪で青い水面を見られない、雪解けの春や大雨のあとは濁ることがある",
+     "url": "https://www.biei-hokkaido.jp/ja/shirogane-blue-pond",
+     "title": "白金青い池 :: 一般社団法人 美瑛町観光協会",
+     "readAt": "2026-12-28",
+     "subject": "青い水面"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR美瑛駅から道北バスで約20分",
+     "url": "https://www.biei-hokkaido.jp/ja/shirogane-blue-pond",
+     "title": "白金青い池 :: 一般社団法人 美瑛町観光協会",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場あり、普通車と軽自動車は1,000円、二輪車は300円",
+    "url": "https://www.biei-hokkaido.jp/ja/shirogane-blue-pond",
+    "title": "白金青い池 :: 一般社団法人 美瑛町観光協会",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "駐車場の利用時間は5月〜10月22日が午前7時〜午後7時、10月23日〜4月が午前8時〜午後9時30分",
+     "url": "https://www.biei-hokkaido.jp/ja/shirogane-blue-pond",
+     "title": "白金青い池 :: 一般社団法人 美瑛町観光協会",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "photoRules": {
+    "drone": {
+     "text": "美瑛町内のドローンの飛行と空撮は原則禁止（許可や承認を受け、地権者の同意を得たものを除く）",
+     "url": "https://www.biei-hokkaido.jp/ja/faq",
+     "title": "よくある質問 :: 一般社団法人 美瑛町観光協会",
+     "readAt": "2026-12-28",
+     "status": "conditional"
+    }
+   }
+  },
+  "hirosaki-park": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.hirosakipark.jp/question.html",
+     "title": "よくある質問 | 弘前公園総合情報",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.hirosakipark.jp/price.html",
+     "title": "弘前公園内の有料区域・料金情報 | 弘前公園総合情報",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "parking": {
+    "text": "公園内に一般車の駐車場は無い、近隣の有料駐車場を利用する",
+    "url": "https://www.hirosakipark.jp/question.html",
+    "title": "よくある質問 | 弘前公園総合情報",
+    "readAt": "2026-12-28",
+    "available": false
+   },
+   "hours": [
+    {
+     "text": "公園は24時間入れる、年中無休",
+     "url": "https://www.hirosakipark.jp/question.html",
+     "title": "よくある質問 | 弘前公園総合情報",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "弘前城本丸と北の郭の有料時間は4月1日〜11月23日の9:00〜17:00（さくらまつり期間は21:00まで）",
+     "url": "https://www.hirosakipark.jp/price.html",
+     "title": "弘前公園内の有料区域・料金情報 | 弘前公園総合情報",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "弘前城本丸と北の郭は大人320円、子供100円、11月24日〜3月31日は無料",
+     "url": "https://www.hirosakipark.jp/price.html",
+     "title": "弘前公園内の有料区域・料金情報 | 弘前公園総合情報",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "一律の禁止ではない、さくらまつり期間中の混む場所では使用を制限する場合あり",
+     "url": "https://www.hirosakipark.jp/question.html",
+     "title": "よくある質問 | 弘前公園総合情報",
+     "readAt": "2026-12-28",
+     "status": "conditional"
+    },
+    "drone": {
+     "text": "ドローンの使用には事前の許可申請が必要",
+     "url": "https://www.hirosakipark.jp/question.html",
+     "title": "よくある質問 | 弘前公園総合情報",
+     "readAt": "2026-12-28",
+     "status": "conditional"
+    }
+   }
+  },
+  "tsuru-no-maihashi": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.medetai-tsuruta.jp/gotopark.html",
+     "title": "鶴の舞橋・津軽富士見湖への行き方 | メデタイ・ツルタ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "parking": {
+    "text": "富士見湖パーク第一駐車場は普通車1日300円（最初の30分は無料）",
+    "url": "https://www.medetai-tsuruta.jp/gotopark.html",
+    "title": "鶴の舞橋・津軽富士見湖への行き方 | メデタイ・ツルタ",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "駐車場の営業は4〜10月が午前8時〜午後6時30分、11〜3月が午前9時〜午後4時、時間外は無料の早朝・夜間駐車スペースを使う",
+     "url": "https://www.medetai-tsuruta.jp/gotopark.html",
+     "title": "鶴の舞橋・津軽富士見湖への行き方 | メデタイ・ツルタ",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "geibikei": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.ichitabi.jp/spot/data.php?p=1",
+     "title": "猊鼻渓 | 観光スポット | いち旅 | 一関市公式観光サイト【いちのせき観光NAVI】",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://iwatetabi.jp/spots/4016/",
+     "title": "猊鼻渓 | 観光スポット | 岩手県公式観光サイト「いわての旅」",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR大船渡線で一ノ関駅から猊鼻渓駅まで30分、駅から徒歩約5分",
+     "url": "https://www.ichitabi.jp/spot/data.php?p=1",
+     "title": "猊鼻渓 | 観光スポット | いち旅 | 一関市公式観光サイト【いちのせき観光NAVI】",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    },
+    {
+     "text": "東北自動車道の一関ICから車で約25分",
+     "url": "https://www.ichitabi.jp/spot/data.php?p=1",
+     "title": "猊鼻渓 | 観光スポット | いち旅 | 一関市公式観光サイト【いちのせき観光NAVI】",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "げいびレストハウスほかに駐車場あり（200台）",
+    "url": "https://iwatetabi.jp/spots/4016/",
+    "title": "猊鼻渓 | 観光スポット | 岩手県公式観光サイト「いわての旅」",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "fees": [
+    {
+     "text": "舟下りは大人2,000円、小学生900円、幼児200円",
+     "url": "https://iwatetabi.jp/spots/4016/",
+     "title": "猊鼻渓 | 観光スポット | 岩手県公式観光サイト「いわての旅」",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "jodogahama": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kankou385.jp/spots/jyodogahama/",
+     "title": "浄土ヶ浜 | 宮古観光文化交流協会",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.city.miyako.iwate.jp/gyosei/kanko_bunka_sports/kankojoho/7/2/7595.html",
+     "title": "浄土ヶ浜／岩手県宮古市 ホームページ Miyako City",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "宮古駅から奥浄土ヶ浜行きのバスで20分、「奥浄土ヶ浜」で降りてすぐ",
+     "url": "https://kankou385.jp/spots/jyodogahama/",
+     "title": "浄土ヶ浜 | 宮古観光文化交流協会",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "宮古駅から車で10分、第1〜第3駐車場から浜まで徒歩約15分",
+     "url": "https://kankou385.jp/spots/jyodogahama/",
+     "title": "浄土ヶ浜 | 宮古観光文化交流協会",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "4月〜10月は第1駐車場から奥浄土ヶ浜への車道に一般車は入れない、夜間（18:00〜8:00）は年間を通じて入れない",
+     "url": "https://kankou385.jp/spots/jyodogahama/",
+     "title": "浄土ヶ浜 | 宮古観光文化交流協会",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "第1駐車場は109台、第2は128台、第3は118台、第4は58台",
+    "url": "https://www.city.miyako.iwate.jp/gyosei/kanko_bunka_sports/kankojoho/7/2/7595.html",
+    "title": "浄土ヶ浜／岩手県宮古市 ホームページ Miyako City",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "zao-okama": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.zao-machi.com/sightseeing_spot/1.html",
+     "title": "蔵王・御釜｜観光スポット｜蔵王町観光物産協会",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "東北自動車道の村田ICか白石ICから車で約1時間、有料道路の蔵王ハイラインを通る",
+     "url": "https://www.zao-machi.com/sightseeing_spot/1.html",
+     "title": "蔵王・御釜｜観光スポット｜蔵王町観光物産協会",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "ミヤコーバスの蔵王刈田山頂行きが土曜、日曜、祝日だけ1日1本",
+     "url": "https://www.zao-machi.com/sightseeing_spot/1.html",
+     "title": "蔵王・御釜｜観光スポット｜蔵王町観光物産協会",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "蔵王刈田山頂駐車場から御釜展望台まで徒歩3分ほど",
+     "url": "https://www.zao-machi.com/sightseeing_spot/1.html",
+     "title": "蔵王・御釜｜観光スポット｜蔵王町観光物産協会",
+     "readAt": "2026-12-28",
+     "mode": "walk"
+    }
+   ],
+   "parking": {
+    "text": "無料の駐車場あり（約350台）",
+    "url": "https://www.zao-machi.com/sightseeing_spot/1.html",
+    "title": "蔵王・御釜｜観光スポット｜蔵王町観光物産協会",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "11月初旬〜4月下旬は道路の冬期通行止めで見学できない、開通後も時期により夜間通行止めあり",
+     "url": "https://www.zao-machi.com/sightseeing_spot/1.html",
+     "title": "蔵王・御釜｜観光スポット｜蔵王町観光物産協会",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "kamo-aquarium": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kamo-kurage.jp/access",
+     "title": "アクセス – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://kamo-kurage.jp/nyukan/",
+     "title": "開館時間・入館料 – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://kamo-kurage.jp/qanda/",
+     "title": "よくある質問 – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR鶴岡駅から庄内交通の湯野浜温泉行き（加茂経由）で約40分、「加茂水族館」で降りてすぐ",
+     "url": "https://kamo-kurage.jp/access",
+     "title": "アクセス – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "山形自動車道の鶴岡ICから約15分、日本海東北自動車道の鶴岡西ICから約25分",
+     "url": "https://kamo-kurage.jp/access",
+     "title": "アクセス – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "hours": [
+    {
+     "text": "9:00〜17:00（最終入館16:00）",
+     "url": "https://kamo-kurage.jp/nyukan/",
+     "title": "開館時間・入館料 – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "定休日は無い、冬の間に保守で臨時休館する場合あり",
+     "url": "https://kamo-kurage.jp/qanda/",
+     "title": "よくある質問 – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "一般1,500円、小・中学生500円、幼児は無料",
+     "url": "https://kamo-kurage.jp/nyukan/",
+     "title": "開館時間・入館料 – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "館内で三脚や一脚を使う撮影は断っている",
+     "url": "https://kamo-kurage.jp/qanda/",
+     "title": "よくある質問 – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+     "readAt": "2026-12-28",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "混雑しているときの撮影は控える、空いているときは撮影できる",
+      "url": "https://kamo-kurage.jp/qanda/",
+      "title": "よくある質問 – 東北エプソンアクアリウムかもすい（鶴岡市立加茂水族館）【公式サイト】",
+      "readAt": "2026-12-28"
+     }
+    ]
+   }
+  },
+  "abukumado": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://abukumado.com/abukuma-access",
+     "title": "あぶくま洞 アクセス – あぶくま洞",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "磐越自動車道の小野ICか田村スマートIC（ETC専用）から約15分",
+     "url": "https://abukumado.com/abukuma-access",
+     "title": "あぶくま洞 アクセス – あぶくま洞",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "JR磐越東線の神俣駅からタクシーで約5分",
+     "url": "https://abukumado.com/abukuma-access",
+     "title": "あぶくま洞 アクセス – あぶくま洞",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    }
+   ],
+   "hours": [
+    {
+     "text": "8:30〜17:00、6月23日〜9月30日は17:30まで、11月16日〜3月6日は16:30まで、年中無休",
+     "url": "https://abukumado.com/abukuma-access",
+     "title": "あぶくま洞 アクセス – あぶくま洞",
+     "readAt": "2026-12-28"
+    }
+   ]
   }
  }
 }
