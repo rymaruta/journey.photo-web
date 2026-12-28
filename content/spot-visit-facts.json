@@ -26930,6 +26930,829 @@
     "readAt": "2026-12-28",
     "available": true
    }
+  },
+  "hakuto-jinja": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.torican.jp/spot/detail_1003.html",
+     "title": "白兎神社｜観光スポット｜鳥取市観光サイト【公式】 - 鳥取市のおすすめ観光・旅行情報",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR鳥取駅から日ノ丸バスの白兎海岸線で約40分、「白兎神社前」で降りてすぐ",
+     "url": "https://www.torican.jp/spot/detail_1003.html",
+     "title": "白兎神社｜観光スポット｜鳥取市観光サイト【公式】 - 鳥取市のおすすめ観光・旅行情報",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "山陰自動車道の鳥取西ICから車で約20分",
+     "url": "https://www.torican.jp/spot/detail_1003.html",
+     "title": "白兎神社｜観光スポット｜鳥取市観光サイト【公式】 - 鳥取市のおすすめ観光・旅行情報",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "道の駅「神話の里 白うさぎ」の無料駐車場を共用する（普通車111台）",
+    "url": "https://www.torican.jp/spot/detail_1003.html",
+    "title": "白兎神社｜観光スポット｜鳥取市観光サイト【公式】 - 鳥取市のおすすめ観光・旅行情報",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "社務所は9:00〜16:00",
+     "url": "https://www.torican.jp/spot/detail_1003.html",
+     "title": "白兎神社｜観光スポット｜鳥取市観光サイト【公式】 - 鳥取市のおすすめ観光・旅行情報",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "uradome-kaigan": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://yourun1000.com/access/",
+     "title": "アクセス - 浦富海岸遊覧船【鳥取県岩美町】 鳥取砂丘から車で10分！観光クルーズ・体験型アクティビティ！",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.torican.jp/spot/detail_1450.html",
+     "title": "浦富海水浴場｜観光スポット｜鳥取市観光サイト【公式】 - 鳥取市のおすすめ観光・旅行情報",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://yourun1000.com/",
+     "title": "浦富海岸遊覧船【鳥取県岩美町】 - 鳥取砂丘から車で10分！観光クルーズ・体験型アクティビティ！ トップページ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "島めぐり遊覧船の乗り場へは、JR鳥取駅のバスターミナル3番乗り場から岩美駅、岩井温泉、蕪島行きのバスで35〜40分",
+     "url": "https://yourun1000.com/access/",
+     "title": "アクセス - 浦富海岸遊覧船【鳥取県岩美町】 鳥取砂丘から車で10分！観光クルーズ・体験型アクティビティ！",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "JR岩美駅から鳥取駅行きのバスで約15分の「島めぐり遊覧船のりば前」で降りる",
+     "url": "https://yourun1000.com/access/",
+     "title": "アクセス - 浦富海岸遊覧船【鳥取県岩美町】 鳥取砂丘から車で10分！観光クルーズ・体験型アクティビティ！",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "浦富海水浴場に有料の駐車場あり（普通車約100台、1日1,000円）",
+    "url": "https://www.torican.jp/spot/detail_1450.html",
+    "title": "浦富海水浴場｜観光スポット｜鳥取市観光サイト【公式】 - 鳥取市のおすすめ観光・旅行情報",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "島めぐり遊覧船は予約不要、12月〜2月は冬季休業",
+     "url": "https://yourun1000.com/",
+     "title": "浦富海岸遊覧船【鳥取県岩美町】 - 鳥取砂丘から車で10分！観光クルーズ・体験型アクティビティ！ トップページ",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "eshima-ohashi": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.kankou-shimane.com/destination/20267",
+     "title": "江島大橋（ベタ踏み坂） | しまね観光ナビ｜島根県公式観光情報サイト",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://sakai-port.com/pages/97",
+     "title": "江島大橋 無料臨時駐車場｜境港管理組合",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR境港駅から車で約10分、米子自動車道の米子ICから約35分、松江市内から約30分",
+     "url": "https://www.kankou-shimane.com/destination/20267",
+     "title": "江島大橋（ベタ踏み坂） | しまね観光ナビ｜島根県公式観光情報サイト",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "橋の展望スペースまで歩いて約15分",
+     "url": "https://www.kankou-shimane.com/destination/20267",
+     "title": "江島大橋（ベタ踏み坂） | しまね観光ナビ｜島根県公式観光情報サイト",
+     "readAt": "2026-12-28",
+     "mode": "walk"
+    }
+   ],
+   "photoRules": {
+    "notes": [
+     {
+      "text": "車道での橋の撮影は大変危険なため控える",
+      "url": "https://sakai-port.com/pages/97",
+      "title": "江島大橋 無料臨時駐車場｜境港管理組合",
+      "readAt": "2026-12-28"
+     }
+    ]
+   }
+  },
+  "hinomisaki": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.tokokai.org/tourlight/tourlight12/",
+     "title": "出雲日御碕灯台（いずもひのみさき） | 「灯台のことなら」 公益社団法人 燈光会",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR出雲市駅から一畑バス日御碕線で「日御碕灯台」まで行き、徒歩約5分",
+     "url": "https://www.tokokai.org/tourlight/tourlight12/",
+     "title": "出雲日御碕灯台（いずもひのみさき） | 「灯台のことなら」 公益社団法人 燈光会",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "山陰自動車道の出雲ICから約30分",
+     "url": "https://www.tokokai.org/tourlight/tourlight12/",
+     "title": "出雲日御碕灯台（いずもひのみさき） | 「灯台のことなら」 公益社団法人 燈光会",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "hours": [
+    {
+     "text": "灯台の参観は9:00〜12:00と13:00〜16:30、3月〜9月の土曜、日曜、祝日などは17:00まで",
+     "url": "https://www.tokokai.org/tourlight/tourlight12/",
+     "title": "出雲日御碕灯台（いずもひのみさき） | 「灯台のことなら」 公益社団法人 燈光会",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "正午から午後1時は休み、入場は午前も午後も終了の20分前まで",
+     "url": "https://www.tokokai.org/tourlight/tourlight12/",
+     "title": "出雲日御碕灯台（いずもひのみさき） | 「灯台のことなら」 公益社団法人 燈光会",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "参観寄付金は中学生以上300円、小学生以下は無料",
+     "url": "https://www.tokokai.org/tourlight/tourlight12/",
+     "title": "出雲日御碕灯台（いずもひのみさき） | 「灯台のことなら」 公益社団法人 燈光会",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "kamosu": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.kankou-shimane.com/destination/20261",
+     "title": "神魂神社 | しまね観光ナビ｜島根県公式観光情報サイト",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR松江駅から松江市営バスのかんべの里行きに乗り、終点から徒歩3分",
+     "url": "https://www.kankou-shimane.com/destination/20261",
+     "title": "神魂神社 | しまね観光ナビ｜島根県公式観光情報サイト",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "一畑バスの八雲行きで約18分の「風土記の丘入口」から徒歩10分",
+     "url": "https://www.kankou-shimane.com/destination/20261",
+     "title": "神魂神社 | しまね観光ナビ｜島根県公式観光情報サイト",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "JR松江駅からタクシーで15分",
+     "url": "https://www.kankou-shimane.com/destination/20261",
+     "title": "神魂神社 | しまね観光ナビ｜島根県公式観光情報サイト",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ]
+  },
+  "bitchu-matsuyama-castle": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.okayama-kanko.jp/spot/detail_10823.html",
+     "title": "備中松山城｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR備中高梁駅から8合目のふいご峠まで乗合タクシーで約10分（前日17:00までに予約）、天守まで徒歩約20分",
+     "url": "https://www.okayama-kanko.jp/spot/detail_10823.html",
+     "title": "備中松山城｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "岡山自動車道の賀陽ICから5合目の城見橋公園駐車場まで約25分",
+     "url": "https://www.okayama-kanko.jp/spot/detail_10823.html",
+     "title": "備中松山城｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "5合目の城見橋公園駐車場は110台、8合目のふいご峠駐車場は14台",
+    "url": "https://www.okayama-kanko.jp/spot/detail_10823.html",
+    "title": "備中松山城｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "4月〜9月は9:00〜17:30、10月〜3月は9:00〜16:30、最終入城は閉城の30分前",
+     "url": "https://www.okayama-kanko.jp/spot/detail_10823.html",
+     "title": "備中松山城｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "12月29日〜1月3日は休み、台風や積雪で臨時に休む場合あり",
+     "url": "https://www.okayama-kanko.jp/spot/detail_10823.html",
+     "title": "備中松山城｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "入城料は大人500円、小・中学生200円",
+     "url": "https://www.okayama-kanko.jp/spot/detail_10823.html",
+     "title": "備中松山城｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "kinojo": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.okayama-kanko.jp/spot/detail_10755.html",
+     "title": "鬼城山（鬼ノ城）｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "岡山自動車道の岡山総社ICから鬼城山ビジターセンターまで約20分、西門まで徒歩約15分、砂川公園から先は道幅が狭い",
+     "url": "https://www.okayama-kanko.jp/spot/detail_10755.html",
+     "title": "鬼城山（鬼ノ城）｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "JR総社駅からタクシーで約20分",
+     "url": "https://www.okayama-kanko.jp/spot/detail_10755.html",
+     "title": "鬼城山（鬼ノ城）｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり（普通車70台）",
+    "url": "https://www.okayama-kanko.jp/spot/detail_10755.html",
+    "title": "鬼城山（鬼ノ城）｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "鬼城山ビジターセンターは9:00〜17:00、月曜日（祝日なら翌日）と12月29日〜1月3日は休み",
+     "url": "https://www.okayama-kanko.jp/spot/detail_10755.html",
+     "title": "鬼城山（鬼ノ城）｜スポット｜岡山観光WEB【公式】- 岡山県の観光・旅行情報ならココ！",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "shizutani-gakko": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://shizutani.jp/appreciate/entrance/",
+     "title": "旧閑谷学校入場案内 - 特別史跡 旧閑谷学校（日本遺産）",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "parking": {
+    "text": "無料の駐車場あり（第1駐車場に約200台）",
+    "url": "https://shizutani.jp/appreciate/entrance/",
+    "title": "旧閑谷学校入場案内 - 特別史跡 旧閑谷学校（日本遺産）",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "9:00〜17:00、12月29日〜31日は休み",
+     "url": "https://shizutani.jp/appreciate/entrance/",
+     "title": "旧閑谷学校入場案内 - 特別史跡 旧閑谷学校（日本遺産）",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "akiyoshido": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://yamaguchi-tourism.jp/spot/detail_14475.html",
+     "title": "秋芳洞｜秋吉台の地下に広がる日本最大級の大鍾乳洞 【公式】山口県観光/旅行サイト おいでませ山口へ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR新山口駅からバスで約40分の「秋芳洞」で降り、徒歩10分",
+     "url": "https://yamaguchi-tourism.jp/spot/detail_14475.html",
+     "title": "秋芳洞｜秋吉台の地下に広がる日本最大級の大鍾乳洞 【公式】山口県観光/旅行サイト おいでませ山口へ",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "小郡萩道路の秋吉台ICから車で約5分、中国自動車道の美祢ICから約20分",
+     "url": "https://yamaguchi-tourism.jp/spot/detail_14475.html",
+     "title": "秋芳洞｜秋吉台の地下に広がる日本最大級の大鍾乳洞 【公式】山口県観光/旅行サイト おいでませ山口へ",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "正面入口付近の市営駐車場は普通車500円、黒谷入口とエレベーター入口の付近は無料",
+    "url": "https://yamaguchi-tourism.jp/spot/detail_14475.html",
+    "title": "秋芳洞｜秋吉台の地下に広がる日本最大級の大鍾乳洞 【公式】山口県観光/旅行サイト おいでませ山口へ",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "受付は通常期が9:00〜16:30、7月1日〜9月30日が9:00〜17:30、大型連休とお盆が8:30〜17:30、年中無休",
+     "url": "https://yamaguchi-tourism.jp/spot/detail_14475.html",
+     "title": "秋芳洞｜秋吉台の地下に広がる日本最大級の大鍾乳洞 【公式】山口県観光/旅行サイト おいでませ山口へ",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "黒谷入口とエレベーター入口から入れるのは16:30まで",
+     "url": "https://yamaguchi-tourism.jp/spot/detail_14475.html",
+     "title": "秋芳洞｜秋吉台の地下に広がる日本最大級の大鍾乳洞 【公式】山口県観光/旅行サイト おいでませ山口へ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "大人1,600円、中学生1,300円、小学生850円",
+     "url": "https://yamaguchi-tourism.jp/spot/detail_14475.html",
+     "title": "秋芳洞｜秋吉台の地下に広がる日本最大級の大鍾乳洞 【公式】山口県観光/旅行サイト おいでませ山口へ",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "大人は大型連休と7月1日〜8月31日が1,900円、12月1日〜2月28日が1,350円（冬は中学生1,050円、小学生700円）",
+     "url": "https://yamaguchi-tourism.jp/spot/detail_14475.html",
+     "title": "秋芳洞｜秋吉台の地下に広がる日本最大級の大鍾乳洞 【公式】山口県観光/旅行サイト おいでませ山口へ",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "chichibugahama": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.my-kagawa.jp/feature/chichibugahama/access",
+     "title": "アクセス情報｜絶景・三豊市父母ヶ浜（ちちぶがはま）へ！｜特集｜香川県観光協会公式サイト - うどん県旅ネット",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR詫間駅から三豊市コミュニティバスの仁尾線に乗り「父母ヶ浜」で降りる（月曜〜土曜の運行で祝日は休み、本数は少ない）",
+     "url": "https://www.my-kagawa.jp/feature/chichibugahama/access",
+     "title": "アクセス情報｜絶景・三豊市父母ヶ浜（ちちぶがはま）へ！｜特集｜香川県観光協会公式サイト - うどん県旅ネット",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "高松自動車道のさぬき豊中ICから約20分",
+     "url": "https://www.my-kagawa.jp/feature/chichibugahama/access",
+     "title": "アクセス情報｜絶景・三豊市父母ヶ浜（ちちぶがはま）へ！｜特集｜香川県観光協会公式サイト - うどん県旅ネット",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "近くに無料の駐車場あり、路上駐車はしない",
+    "url": "https://www.my-kagawa.jp/feature/chichibugahama/access",
+    "title": "アクセス情報｜絶景・三豊市父母ヶ浜（ちちぶがはま）へ！｜特集｜香川県観光協会公式サイト - うどん県旅ネット",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "shimonada-station": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.city.iyo.lg.jp/keizaikoyou/kanko/shimonadaeki_parking.html",
+     "title": "伊予市／JR下灘駅来訪者向けの駐車場について",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "parking": {
+    "text": "駅に駐車場は無い、下灘コミュニティセンターの駐車スペース（駅まで歩いて15分程度）か駅から150メートルほどの市営臨時駐車場を使う",
+    "url": "https://www.city.iyo.lg.jp/keizaikoyou/kanko/shimonadaeki_parking.html",
+    "title": "伊予市／JR下灘駅来訪者向けの駐車場について",
+    "readAt": "2026-12-28",
+    "available": false
+   },
+   "photoRules": {
+    "notes": [
+     {
+      "text": "駅の周辺での路上駐車は禁止",
+      "url": "https://www.city.iyo.lg.jp/keizaikoyou/kanko/shimonadaeki_parking.html",
+      "title": "伊予市／JR下灘駅来訪者向けの駐車場について",
+      "readAt": "2026-12-28"
+     }
+    ]
+   }
+  },
+  "iokido-cave": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.akikanko.or.jp/kanko/iokidou.html",
+     "title": "伊尾木洞",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "ごめん・なはり線の伊尾木駅から徒歩7分",
+     "url": "https://www.akikanko.or.jp/kanko/iokidou.html",
+     "title": "伊尾木洞",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    },
+    {
+     "text": "高知駅から車で約60分",
+     "url": "https://www.akikanko.or.jp/kanko/iokidou.html",
+     "title": "伊尾木洞",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり、中の観光案内所で長靴を無料で借りられる",
+    "url": "https://www.akikanko.or.jp/kanko/iokidou.html",
+    "title": "伊尾木洞",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "fees": [
+    {
+     "text": "入場は無料、予約なしで散策できる",
+     "url": "https://www.akikanko.or.jp/kanko/iokidou.html",
+     "title": "伊尾木洞",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "niko-buchi": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://nikobuchi.inofan.jp/site/access.html",
+     "title": "交通アクセス情報 | にこ淵 | 高知県いの町観光ガイド",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.inofan.jp/spot/recommended/n497/",
+     "title": "にこ淵 | 高知県いの町観光ガイド",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "伊野ICから約60分",
+     "url": "https://nikobuchi.inofan.jp/site/access.html",
+     "title": "交通アクセス情報 | にこ淵 | 高知県いの町観光ガイド",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "JR伊野駅から県交北部交通バスで約50分の「程野入口（にこ淵入口）」で降り、徒歩約20分",
+     "url": "https://www.inofan.jp/spot/recommended/n497/",
+     "title": "にこ淵 | 高知県いの町観光ガイド",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "カーナビの目的地は「グリーンパークほどの」にする",
+     "url": "https://www.inofan.jp/spot/recommended/n497/",
+     "title": "にこ淵 | 高知県いの町観光ガイド",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "手前に駐車場あり、混む日は林道が渋滞して2時間以上かかる場合あり",
+    "url": "https://www.inofan.jp/spot/recommended/n497/",
+    "title": "にこ淵 | 高知県いの町観光ガイド",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "sakurai-futamigaura": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kanko-itoshima.jp/spot/sakuraihutamigaura/",
+     "title": "桜井二見ヶ浦 | つなぐ糸島 ｜ 糸島観光サイト produced by 糸島市観光協会",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR筑肥線の筑前前原駅か九大学研都市駅からバスに乗り、「二見ヶ浦・月と太陽糸島茶房前」で降りて徒歩約4分（本数は少ない）",
+     "url": "https://kanko-itoshima.jp/spot/sakuraihutamigaura/",
+     "title": "桜井二見ヶ浦 | つなぐ糸島 ｜ 糸島観光サイト produced by 糸島市観光協会",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "糸島市二見ヶ浦駐車場は有料（300円/時間、約47台、24時間）",
+    "url": "https://kanko-itoshima.jp/spot/sakuraihutamigaura/",
+    "title": "桜井二見ヶ浦 | つなぐ糸島 ｜ 糸島観光サイト produced by 糸島市観光協会",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "kamishikimi-kumanoza": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kumamoto.guide/spots/detail/12741",
+     "title": "上色見熊野座神社 (かみしきみくまのざじんじゃ) | 観光スポット | 【公式】熊本県観光サイト もっと、もーっと！くまもっと。",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "南阿蘇鉄道の高森駅から車で約10分、九州自動車道の熊本ICから約1時間",
+     "url": "https://kumamoto.guide/spots/detail/12741",
+     "title": "上色見熊野座神社 (かみしきみくまのざじんじゃ) | 観光スポット | 【公式】熊本県観光サイト もっと、もーっと！くまもっと。",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり、隣の郵便局の敷地には止めない",
+    "url": "https://kumamoto.guide/spots/detail/12741",
+    "title": "上色見熊野座神社 (かみしきみくまのざじんじゃ) | 観光スポット | 【公式】熊本県観光サイト もっと、もーっと！くまもっと。",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "nabegataki": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://ogunitown.info/nabegataki/",
+     "title": "小国町・鍋ヶ滝は事前予約制入園! ご予約はこちらから | 🌲熊本阿蘇 観光案内🌲 |＜ASOおぐに観光協会公式ホームページ＞",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり（123台）",
+    "url": "https://ogunitown.info/nabegataki/",
+    "title": "小国町・鍋ヶ滝は事前予約制入園! ご予約はこちらから | 🌲熊本阿蘇 観光案内🌲 |＜ASOおぐに観光協会公式ホームページ＞",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "9:00〜17:00（最終入園16:30）、12月28日〜1月3日は休み、大雨や増水のときは臨時休園",
+     "url": "https://ogunitown.info/nabegataki/",
+     "title": "小国町・鍋ヶ滝は事前予約制入園! ご予約はこちらから | 🌲熊本阿蘇 観光案内🌲 |＜ASOおぐに観光協会公式ホームページ＞",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "入園は事前予約制（ネット予約、当日も空きがあれば可）、電話では予約できない",
+     "url": "https://ogunitown.info/nabegataki/",
+     "title": "小国町・鍋ヶ滝は事前予約制入園! ご予約はこちらから | 🌲熊本阿蘇 観光案内🌲 |＜ASOおぐに観光協会公式ホームページ＞",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "大人（高校生以上）300円、小・中学生150円、小学生未満は無料",
+     "url": "https://ogunitown.info/nabegataki/",
+     "title": "小国町・鍋ヶ滝は事前予約制入園! ご予約はこちらから | 🌲熊本阿蘇 観光案内🌲 |＜ASOおぐに観光協会公式ホームページ＞",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "udo-jingu": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.kanko-miyazaki.jp/spot/1003",
+     "title": "鵜戸神宮 | 観光スポット | 宮崎県公式観光サイト「みやざき観光ナビ」",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR宮崎駅から宮崎交通バスの飫肥行きで約1時間30分の「鵜戸神宮」で降り、徒歩約10分",
+     "url": "https://www.kanko-miyazaki.jp/spot/1003",
+     "title": "鵜戸神宮 | 観光スポット | 宮崎県公式観光サイト「みやざき観光ナビ」",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "宮崎空港から車で約45分",
+     "url": "https://www.kanko-miyazaki.jp/spot/1003",
+     "title": "鵜戸神宮 | 観光スポット | 宮崎県公式観光サイト「みやざき観光ナビ」",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "無料の駐車場あり（400台）",
+    "url": "https://www.kanko-miyazaki.jp/spot/1003",
+    "title": "鵜戸神宮 | 観光スポット | 宮崎県公式観光サイト「みやざき観光ナビ」",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "6:00〜18:00",
+     "url": "https://www.kanko-miyazaki.jp/spot/1003",
+     "title": "鵜戸神宮 | 観光スポット | 宮崎県公式観光サイト「みやざき観光ナビ」",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "境内は無料",
+     "url": "https://www.kanko-miyazaki.jp/spot/1003",
+     "title": "鵜戸神宮 | 観光スポット | 宮崎県公式観光サイト「みやざき観光ナビ」",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "onami-pond": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.kagoshima-kankou.com/guide/10094",
+     "title": "大浪池 | 観光スポット | 【公式】鹿児島県観光サイト かごしまの旅",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "例年の見頃は11月中旬",
+     "url": "https://www.kagoshima-kankou.com/guide/10094",
+     "title": "大浪池 | 観光スポット | 【公式】鹿児島県観光サイト かごしまの旅",
+     "readAt": "2026-12-28",
+     "subject": "紅葉"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR霧島神宮駅から霧島いわさきホテル行きで約30分の「丸尾」で霧島連山周遊バスに乗り換え、約40分の「大浪池登山口」で降りる",
+     "url": "https://www.kagoshima-kankou.com/guide/10094",
+     "title": "大浪池 | 観光スポット | 【公式】鹿児島県観光サイト かごしまの旅",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "九州自動車道の溝辺鹿児島空港ICから約45分",
+     "url": "https://www.kagoshima-kankou.com/guide/10094",
+     "title": "大浪池 | 観光スポット | 【公式】鹿児島県観光サイト かごしまの旅",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "登山口付近の駐車場は台数が限られる、満車のときはえびの高原駐車場（500円）に止めて霧島連山周遊バスを使う",
+    "url": "https://www.kagoshima-kankou.com/guide/10094",
+    "title": "大浪池 | 観光スポット | 【公式】鹿児島県観光サイト かごしまの旅",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "通年、火山活動で入山を規制する場合があるため、最新の情報を確かめてから行く",
+     "url": "https://www.kagoshima-kankou.com/guide/10094",
+     "title": "大浪池 | 観光スポット | 【公式】鹿児島県観光サイト かごしまの旅",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "kabira-bay": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.okinawastory.jp/spot/1377",
+     "title": "川平湾 | 沖縄観光情報WEBサイト おきなわ物語",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "石垣空港から車で約30分",
+     "url": "https://www.okinawastory.jp/spot/1377",
+     "title": "川平湾 | 沖縄観光情報WEBサイト おきなわ物語",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "無料の駐車場あり、有料の駐車場もある",
+    "url": "https://www.okinawastory.jp/spot/1377",
+    "title": "川平湾 | 沖縄観光情報WEBサイト おきなわ物語",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "sefa-utaki": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://sefa.okinawa/access/",
+     "title": "アクセス・駐車場｜世界文化遺産 斎場御嶽",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://sefa.okinawa/",
+     "title": "琉球王国最高の聖地 世界文化遺産 斎場御嶽",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://sefa.okinawa/visitors/",
+     "title": "ご来訪の方へお願い｜世界文化遺産 斎場御嶽",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://sefa.okinawa/photograph/",
+     "title": "撮影について｜世界文化遺産 斎場御嶽",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "那覇バスターミナル7番乗り場から東陽バス338番で約60分の「斎場御嶽入口」で降りる",
+     "url": "https://sefa.okinawa/access/",
+     "title": "アクセス・駐車場｜世界文化遺産 斎場御嶽",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "那覇空港から約50分",
+     "url": "https://sefa.okinawa/access/",
+     "title": "アクセス・駐車場｜世界文化遺産 斎場御嶽",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "入場券の売り場から御嶽の入口まで徒歩7〜10分",
+     "url": "https://sefa.okinawa/",
+     "title": "琉球王国最高の聖地 世界文化遺産 斎場御嶽",
+     "readAt": "2026-12-28",
+     "mode": "walk"
+    }
+   ],
+   "photoRules": {
+    "drone": {
+     "text": "ドローンの持ち込みと飛行は禁止",
+     "url": "https://sefa.okinawa/visitors/",
+     "title": "ご来訪の方へお願い｜世界文化遺産 斎場御嶽",
+     "readAt": "2026-12-28",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "御嶽の中での撮影はできるだけ控える、拝所を背にした人物の撮影に注意",
+      "url": "https://sefa.okinawa/photograph/",
+      "title": "撮影について｜世界文化遺産 斎場御嶽",
+      "readAt": "2026-12-28"
+     }
+    ]
+   }
   }
  }
 }
