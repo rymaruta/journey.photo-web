@@ -58,6 +58,13 @@ describe("useSharperPhoto", () => {
         expect(img.getAttribute("src")).toBe("/large.jpg");
     });
 
+    it("スマホ（350 の幅を 3 倍で描く＝9% 足りない）でも替える", async () => {
+        vi.stubGlobal("devicePixelRatio", 3);
+        const { container } = render(<Photo width={350} large="/large.jpg" />);
+        await settle();
+        expect(container.querySelector("img")!.getAttribute("src")).toBe("/large.jpg");
+    });
+
     it("今の版で足りる画面では、大きい版を取りに行かない", async () => {
         render(<Photo width={480} large="/large.jpg" />);
         await settle();

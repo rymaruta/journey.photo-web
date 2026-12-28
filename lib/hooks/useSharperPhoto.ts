@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
 
-/** これだけ足りないときに大きい版へ替える（1 割までの不足は見分けが付かない） */
-const SHORT_BY = 1.1;
+/** これだけ足りないときに大きい版へ替える。スマホ（幅 390・3 倍）は 9% 足りないので、そこも入る線にする */
+const SHORT_BY = 1.05;
 
 /** 画面に描かれている幅（端末の画素）。`object-fit` で余白や切り抜きが出るぶんを数える */
 export function drawnPixels(img: HTMLImageElement): number {
