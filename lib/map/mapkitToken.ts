@@ -30,9 +30,24 @@ export const MAPKIT_FALLBACK_DAY_KEY = "mapkit:fallback-day";
 /** 日本時間の日付（サーバーの数え方と同じ区切り） */
 export const jstDay = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 
+/** `/map` の HTML が先に頼んだ鍵の返事（`mapBoot.ts`）の置き場。1回使ったら消す */
+export const MAPKIT_BOOT_TOKEN = "__journeyPhotoMapkitToken";
+function takeBootResponse(): Promise<Response> | null {
+    if (typeof window === "undefined") return null;
+    const w = window as unknown as Record<string, Promise<Response> | undefined>;
+    const p = w[MAPKIT_BOOT_TOKEN];
+    delete w[MAPKIT_BOOT_TOKEN];
+    if (!p) return null;
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("mapkit-token-timeout")), MAPKIT_TOKEN_TIMEOUT_MS);
+        p.then(resolve, reject).finally(() => clearTimeout(timer));
+    });
+}
+
 /** 試験で差し替える */
 export const mapkitTokenDeps = {
     fetch: (path: string, init: RequestInit & { timeoutMs?: number }) => userPublicFetch(path, init),
+    boot: takeBootResponse,
     now: () => Date.now(),
     storage: (): Storage | null => {
         try {
@@ -65,9 +80,9 @@ export const mapkitUsedUpToday = () => readFallbackDay() === jstDay(mapkitTokenD
 export async function requestMapkitToken(): Promise<MapkitToken | null> {
     if (mapkitUsedUpToday()) return null;
     try {
-        const res = await mapkitTokenDeps.fetch("/mapkit/token", {
+        const res = await (mapkitTokenDeps.boot() ?? mapkitTokenDeps.fetch("/mapkit/token", {
             method: "GET", cache: "no-store", credentials: "omit", timeoutMs: MAPKIT_TOKEN_TIMEOUT_MS,
-        });
+        }));
         if (!res.ok) return null;
         const body = (await res.json()) as { mapkit?: unknown; reason?: unknown; token?: unknown; expiresAt?: unknown };
         if (body?.mapkit === false && body.reason === "daily_limit") writeFallbackDay(jstDay(mapkitTokenDeps.now()));

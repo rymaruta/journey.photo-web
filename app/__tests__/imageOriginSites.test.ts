@@ -168,6 +168,7 @@ const EXEMPT: Array<[string, string, string]> = [
     ["app/trips/tripParts.tsx", "src",
      "旅行プランの行の写真（`tripItems.ts` の `itemThumb`＝同じ `/images/spots/thumb/…`）。上と同じ値"],
     // (a) 自分の配信ではない
+    ["lib/map/mapBoot.ts", "${v(MAPKIT_SCRIPT_URL)}", "画像ではない。Apple の地図の部品を読む script の場所"],
     ["app/components/SpotHero.tsx", "x.srcSet",
      "上と同じ作例の縮小版（`lib/utils/commonsThumb.ts` が Commons の標準の幅の URL を作る）"],
     ["app/components/MiniPlayer.tsx", "artwork", "曲のアートワーク（`safeSongArtworkUrl` を通した別オリジン）"],

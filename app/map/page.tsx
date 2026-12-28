@@ -2,6 +2,7 @@ import { preconnect, preload } from "react-dom";
 import MapPageClient from "./MapPageClient";
 import { spotPins } from "../../lib/data/spotLink";
 import { MAP_PINS_URL } from "../../lib/utils/mapPins";
+import { mapBootScript } from "../../lib/map/mapBoot";
 import { MAPKIT_SCRIPT_URL } from "../../lib/map/mapkitLoader";
 
 /** 一覧の最初の1画面分（`MapSpotList` の `PAGE` と同じ数）。検索が読むリンクと、印が届くまでの一覧に使う */
@@ -23,6 +24,12 @@ export default function MapPage() {
     preload(MAP_PINS_URL, { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" });
     preconnect(new URL(MAPKIT_SCRIPT_URL).origin, { crossOrigin: "anonymous" });
     preload(MAPKIT_SCRIPT_URL, { as: "script", crossOrigin: "anonymous" });
+    const apiBase = process.env.NEXT_PUBLIC_USER_API_BASE_URL;
     const pins = spotPins();
-    return <MapPageClient firstSpots={pins.slice(0, FIRST_ROWS)} total={pins.length} />;
+    return (
+        <>
+            {apiBase && <script dangerouslySetInnerHTML={{ __html: mapBootScript(apiBase) }} />}
+            <MapPageClient firstSpots={pins.slice(0, FIRST_ROWS)} total={pins.length} />
+        </>
+    );
 }

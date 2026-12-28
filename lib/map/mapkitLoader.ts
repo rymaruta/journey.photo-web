@@ -43,7 +43,7 @@ let initialized = false;
 /** 途中で Apple に断られたときに知らせる先（いま描いている地図） */
 const fatalListeners = new Set<() => void>();
 
-const CALLBACK = "__journeyPhotoMapkitReady";
+export const MAPKIT_CALLBACK = "__journeyPhotoMapkitReady";
 
 /** 試験で差し替える */
 export const mapkitLoaderDeps = {
@@ -61,19 +61,23 @@ export function loadMapkit(): Promise<MapkitGlobal> {
         const ready = win.mapkit as MapkitGlobal | undefined;
         if (ready && typeof ready.init === "function" && typeof ready.Map === "function") { resolve(ready); return; }
         const timer = setTimeout(() => reject(new Error("mapkit-timeout")), MAPKIT_LOAD_TIMEOUT_MS);
-        win[CALLBACK] = () => {
+        win[MAPKIT_CALLBACK] = () => {
             clearTimeout(timer);
             const mk = win.mapkit as MapkitGlobal | undefined;
             if (mk && typeof mk.Map === "function") resolve(mk);
             else reject(new Error("mapkit-missing"));
         };
+        const failed = () => { clearTimeout(timer); reject(new Error("mapkit-load-error")); };
+        // `/map` の HTML が先に読み始めていれば（`mapBoot.ts`）、それを待つ。もう失敗していたら読み直す
+        const early = doc.querySelector<HTMLScriptElement>(`script[data-callback="${MAPKIT_CALLBACK}"]`);
+        if (early && !early.dataset.failed) { early.addEventListener("error", failed, { once: true }); return; }
         const s = doc.createElement("script");
         s.src = MAPKIT_SCRIPT_URL;
         s.async = true;
         s.crossOrigin = "anonymous";
         s.dataset.libraries = MAPKIT_LIBRARIES.join(",");
-        s.dataset.callback = CALLBACK;
-        s.addEventListener("error", () => { clearTimeout(timer); reject(new Error("mapkit-load-error")); }, { once: true });
+        s.dataset.callback = MAPKIT_CALLBACK;
+        s.addEventListener("error", () => { s.dataset.failed = "1"; failed(); }, { once: true });
         doc.head.appendChild(s);
     });
     // 失敗したら次の地図でもう一度読めるようにする（同じ頁の中で地図は作り直さないので、次の頁の話）
@@ -113,5 +117,5 @@ export function resetMapkitLoader(): void {
     initialized = false;
     fatalListeners.clear();
     const win = mapkitLoaderDeps.win();
-    if (win) delete win[CALLBACK];
+    if (win) delete win[MAPKIT_CALLBACK];
 }

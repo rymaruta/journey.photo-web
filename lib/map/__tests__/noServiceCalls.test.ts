@@ -60,6 +60,7 @@ describe("Apple の地図の呼び出しは 0 回", () => {
             const win: Record<string, unknown> = {};
             mapkitLoaderDeps.win = () => win;
             mapkitLoaderDeps.doc = () => ({
+                querySelector: () => null,
                 createElement: () => {
                     const attrs: Record<string, string> = {};
                     const s = { dataset: attrs, addEventListener: () => {} } as unknown as HTMLScriptElement;
