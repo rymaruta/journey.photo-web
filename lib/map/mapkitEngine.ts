@@ -138,20 +138,27 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
      * **最初の絵が描き終わるまで、印の写しを同じ場所に先に出す**（2026-12-28 owner「もっと早くならないの？」）。
      *
      * Apple の地図は、渡した印を、最初の絵を描き終える（`complete`）まで画面に出さない（電話で数秒待つことがある）。
-     * 出すのは印の要素の写しで、Apple の部品には触らない。`complete` が来たら外す。動いている間は隠す。
-     * ロゴの場所と、残す順の高い印に重なる所には出さない（本物の並びとそろえる）
+     * 出すのは印の要素の写しで、Apple の部品には触らない。`complete` が来たら外す。動いている間は出さない。
+     * ロゴの場所と、残す順の高い印に重なる所には出さない（本物の並びとそろえる）。
+     * **写しは指を受けない**（印の上から始めた動かす・つまむ操作も、下の地図へ届くように）。押した所は `onEarlyClick` が見分ける
      */
     let early: HTMLElement | null = document.createElement("div");
     let earlyTimer: ReturnType<typeof setTimeout> | undefined;
+    let earlyFrame = 0;
+    let earlyTapAt = -Infinity;
+    let moving = false;
+    let shown: { x: number; y: number; w: number; h: number; z: number; key: string }[] = [];
+    /** 元の印が変わっていなければ、同じ写しを使い回す（写真を読み直して、ちらつかせない） */
+    const copies = new WeakMap<HTMLElement, { html: string; copy: HTMLElement }>();
     early.dataset.earlyMarkers = "";
     early.setAttribute("aria-hidden", "true");
     early.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1";
     container.appendChild(early);
     const placeEarly = () => {
-        if (!early) return;
+        if (!early || moving) return;
         const rect = container.getBoundingClientRect();
-        const kept: { x: number; y: number; r: number }[] = [];
-        const copies: HTMLElement[] = [];
+        shown = [];
+        const nodes: HTMLElement[] = [];
         const specs = [...annotations.values()].map((v) => v.spec).sort((a, b) => PRIORITY[b.priority] - PRIORITY[a.priority] || b.lat - a.lat);
         for (const spec of specs) {
             let p: { x: number; y: number };
@@ -166,45 +173,78 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
             const y = p.y - rect.top - window.scrollY - (spec.anchor === "center" ? 0 : h / 2);
             const bottom = y + h / 2 + (Number(spec.el.dataset.below) || 0);
             if (x - w / 2 < LEGAL_ZONE.width && bottom > rect.height - inset - LEGAL_ZONE.height) continue;
-            if (kept.some((k) => Math.hypot(k.x - x, k.y - y) < (k.r + w / 2) * 0.8)) continue;
-            kept.push({ x, y, r: w / 2 });
-            const copy = spec.el.cloneNode(true) as HTMLElement;
-            // 写しは Tab と読み上げの順に入れない（すぐ本物に替わる）。押すのは本物と同じに効く
-            copy.removeAttribute("tabindex");
-            copy.style.cssText += `;position:absolute;left:${x - w / 2}px;top:${y - h / 2}px;z-index:${spec.z};visibility:visible;pointer-events:auto`;
-            copy.addEventListener("click", () => annotations.get(spec.key)?.spec.onActivate?.());
-            copies.push(copy);
+            if (spec.priority !== "required" && shown.some((k) => Math.hypot(k.x - x, k.y - y) < ((k.w + w) / 2) * 0.8)) continue;
+            shown.push({ x, y, w, h, z: spec.z, key: spec.key });
+            const html = spec.el.outerHTML;
+            let had = copies.get(spec.el);
+            if (had?.html !== html) {
+                had = { html, copy: spec.el.cloneNode(true) as HTMLElement };
+                had.copy.removeAttribute("tabindex");
+                copies.set(spec.el, had);
+            }
+            Object.assign(had.copy.style, {
+                position: "absolute", left: `${x - w / 2}px`, top: `${y - h / 2}px`, zIndex: String(spec.z), visibility: "", pointerEvents: "none",
+            });
+            nodes.push(had.copy);
         }
-        early.replaceChildren(...copies);
-        early.style.visibility = "";
+        if (nodes.length !== early.children.length || nodes.some((n, k) => early?.children[k] !== n)) early.replaceChildren(...nodes);
+        early.style.display = "";
     };
-    const dropEarly = () => { early?.remove(); early = null; };
+    /** 同じ間に何度頼まれても、描くのは1回 */
+    const queueEarly = () => {
+        if (!early || earlyFrame) return;
+        earlyFrame = requestAnimationFrame(() => { earlyFrame = 0; placeEarly(); });
+    };
+    // 選んだ印は、画面（`PhotoMap`）が元の要素の class だけを変える。写しにも移す
+    const watchEarly = typeof MutationObserver === "function" ? new MutationObserver(queueEarly) : null;
+    /** 写しの上を押した。いちばん手前の印を動かす（すぐあとに来る「余白を押した」は数えない） */
+    const onEarlyClick = (e: MouseEvent) => {
+        if (!early || moving) return;
+        const rect = container.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const hit = shown.filter((k) => Math.abs(k.x - x) <= k.w / 2 && Math.abs(k.y - y) <= k.h / 2 && annotations.get(k.key)?.spec.onActivate)
+            .sort((a, b) => b.z - a.z)[0];
+        if (!hit) return;
+        earlyTapAt = now();
+        annotations.get(hit.key)?.spec.onActivate?.();
+    };
+    container.addEventListener("click", onEarlyClick);
+    const dropEarly = () => {
+        cancelAnimationFrame(earlyFrame);
+        watchEarly?.disconnect();
+        container.removeEventListener("click", onEarlyClick);
+        early?.remove();
+        early = null;
+    };
     // 本物が出そろってから外す（少し重ねて、消える間を作らない）
     const onComplete = () => { earlyTimer ??= setTimeout(dropEarly, 300); };
     map.addEventListener("complete", onComplete);
 
     const onStart = () => {
-        if (early) early.style.visibility = "hidden";
+        moving = true;
+        if (early) early.style.display = "none";
         if (userIsMoving()) opts.events.onUserMoveStart();
     };
     const onEnd = () => {
+        moving = false;
         opts.events.onMoveEnd();
         keepLegalClear();
-        placeEarly();
+        queueEarly();
     };
     // 印を押した: Apple の地図は印を「選ぶ」ので、こちらの押した扱いにして、すぐ選びを外す（続けて押せるように）
     const onSelect = (e: any) => {
         const spec = byAnnotation.get(e?.annotation);
         if (!spec) return;
-        spec.onActivate?.();
+        if (now() - earlyTapAt > USER_INPUT_WINDOW_MS) spec.onActivate?.();
         map.selectedAnnotation = null;
     };
     const onTap = (e: any) => {
         const target = e?.domEvents?.[0]?.target;
-        if (!isOnMarker(target)) opts.events.onEmptyTap();
+        if (!isOnMarker(target) && now() - earlyTapAt > USER_INPUT_WINDOW_MS) opts.events.onEmptyTap();
     };
     // 作った直後は、枠の大きさが決まりきる前に印を入れることがある。少しあとにもう一度見る
-    const settleTimer = setTimeout(() => { keepLegalClear(); placeEarly(); }, 500);
+    const settleTimer = setTimeout(() => { keepLegalClear(); queueEarly(); }, 500);
     map.addEventListener("region-change-start", onStart);
     map.addEventListener("region-change-end", onEnd);
     map.addEventListener("select", onSelect);
@@ -260,12 +300,13 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
                     collisionMode: mk.Annotation?.CollisionMode?.Circle ?? "circle",
                 });
                 annotations.set(spec.key, { a, spec });
+                if (early) watchEarly?.observe(spec.el, { subtree: true, attributes: true, attributeFilter: ["class"] });
                 byAnnotation.set(a, spec);
                 fresh.push(a);
             }
             if (fresh.length) map.addAnnotations(fresh);
             keepLegalClear();
-            placeEarly();
+            queueEarly();
         },
         setLocale(locale) {
             (mk as { language: string }).language = locale;
@@ -276,7 +317,7 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
             inset = next;
             map.padding = new mk.Padding(0, 0, inset, 0);
             keepLegalClear();
-            placeEarly();
+            queueEarly();
         },
         resize() {
             // Apple の地図は枠の大きさの変化を自分で拾う
