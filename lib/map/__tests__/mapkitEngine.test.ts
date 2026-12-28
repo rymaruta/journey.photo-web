@@ -232,3 +232,112 @@ describe("Apple の地図を作る", () => {
         expect(initOpts.language).toBe("ja");
     });
 });
+
+describe("印の位置と、最初の絵が描き終わるまでの印", () => {
+    const boxed = () => {
+        const el = container();
+        Object.defineProperty(el, "getBoundingClientRect", { value: () => ({ left: 0, top: 0, width: 400, height: 600, right: 400, bottom: 600 }) });
+        return el;
+    };
+    const copies = (el: HTMLElement) => [...(el.querySelector("[data-early-markers]")?.children ?? [])] as HTMLElement[];
+
+    it("真ん中で指す印は、高さの半分だけ下げる（Apple の `anchorOffset` は正の値で上へ動く）", () => {
+        const e = createMapkitEngine(fakeMapkit(), container(), opts());
+        e.setMarkers([{ ...spec("c"), anchor: "center" as const }, spec("b")]);
+        expect(maps[0].annotations.map((a: any) => a.options.anchorOffset.y)).toEqual([-22, 0]);
+    });
+
+    const layer = (el: HTMLElement) => el.querySelector<HTMLElement>("[data-early-markers]");
+    const frame = () => new Promise<void>((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r())); });
+    const tapAt = (el: HTMLElement, x: number, y: number) => el.dispatchEvent(new MouseEvent("click", { clientX: x, clientY: y, bubbles: true }));
+
+    it("絵を待たずに、写しを本物と同じ場所に出す。描き終わったら外れる", async () => {
+        const el = boxed();
+        const e = createMapkitEngine(fakeMapkit(), el, opts());
+        // 偽物の座標: 経度 155 → x=200、緯度 60 → y=300
+        e.setMarkers([{ ...spec("c", undefined, { lat: 60, lng: 155 }), anchor: "center" as const }]);
+        await frame();
+        const [c] = copies(el);
+        expect([c.style.left, c.style.top]).toEqual(["178px", "278px"]);
+        maps[0].fire("complete");
+        await vi.waitFor(() => expect(layer(el)).toBeNull());
+    });
+
+    it("写しは指を受けず（動かす操作は地図へ届く）、押した所の印だけが1回動く。余白を押した扱いにもしない", async () => {
+        const el = boxed();
+        const o = opts();
+        const e = createMapkitEngine(fakeMapkit(), el, o);
+        const tap = vi.fn();
+        e.setMarkers([{ ...spec("c", tap, { lat: 60, lng: 155 }), anchor: "center" as const }]);
+        await frame();
+        expect(copies(el)[0].style.pointerEvents).toBe("none");
+        tapAt(el, 20, 20);
+        expect(tap).not.toHaveBeenCalled();
+        tapAt(el, 205, 305);
+        maps[0].fire("single-tap", { domEvents: [{ target: document.createElement("canvas") }] });
+        expect(tap).toHaveBeenCalledTimes(1);
+        expect(o.events.onEmptyTap).not.toHaveBeenCalled();
+    });
+
+    it("動いている間は出さない。途中で印が届いても、止まるまで出さない", async () => {
+        const el = boxed();
+        const e = createMapkitEngine(fakeMapkit(), el, opts());
+        e.setMarkers([spec("a", undefined, { lat: 60, lng: 155 })]);
+        await frame();
+        // 作った直後の「動き始めた」は、終わりの知らせが長く来ない。隠さない
+        maps[0].fire("region-change-start");
+        expect(layer(el)?.style.display).toBe("");
+        el.dispatchEvent(new Event("pointerdown"));
+        maps[0].fire("region-change-start");
+        expect(layer(el)?.style.display).toBe("none");
+        e.setMarkers([spec("a2", undefined, { lat: 60, lng: 150 })]);
+        await frame();
+        expect(layer(el)?.style.display).toBe("none");
+        maps[0].fire("region-change-end");
+        await frame();
+        expect(layer(el)?.style.display).toBe("");
+        expect(copies(el)).toHaveLength(1);
+        e.destroy();
+        expect(layer(el)).toBeNull();
+    });
+
+    it("「終わった」が来なくても、指が離れて地図が止まっていれば出し直す", async () => {
+        const el = boxed();
+        const e = createMapkitEngine(fakeMapkit(), el, opts());
+        e.setMarkers([spec("a", undefined, { lat: 60, lng: 155 })]);
+        await frame();
+        el.dispatchEvent(new Event("pointerdown"));
+        maps[0].fire("region-change-start");
+        await new Promise((r) => setTimeout(r, 500));
+        expect(layer(el)?.style.display).toBe("none");
+        window.dispatchEvent(new Event("pointerup"));
+        await vi.waitFor(() => expect(layer(el)?.style.display).toBe(""));
+    });
+
+    it("選んだ印の見た目（class）は写しにも移る。変わらない印の写しは使い回す", async () => {
+        const el = boxed();
+        const e = createMapkitEngine(fakeMapkit(), el, opts());
+        const a = spec("a", undefined, { lat: 60, lng: 155 });
+        const b = spec("b", undefined, { lat: 60, lng: 165 });
+        a.el.appendChild(document.createElement("span"));
+        e.setMarkers([a, b]);
+        await frame();
+        const before = copies(el);
+        a.el.firstElementChild!.classList.add("is-selected");
+        await vi.waitFor(() => expect(copies(el)[0].querySelector(".is-selected")).not.toBeNull());
+        expect(copies(el)[1]).toBe(before[1]);
+    });
+
+    it("ロゴの場所には出さない。重なる印は残す順の高い方だけ（選んだ印と現在地は、重なっても両方出す）", async () => {
+        const el = boxed();
+        const e = createMapkitEngine(fakeMapkit(), el, opts());
+        e.setMarkers([
+            spec("logo", undefined, { lat: 31, lng: 137 }),
+            { ...spec("low", undefined, { lat: 60, lng: 155 }), priority: "low" as const },
+            { ...spec("top", undefined, { lat: 60, lng: 155.5 }), priority: "required" as const },
+            { ...spec("here", undefined, { lat: 60, lng: 155.6 }), priority: "required" as const },
+        ]);
+        await frame();
+        expect(copies(el).map((x) => x.style.left)).toEqual(["183px", "184px"]);
+    });
+});
