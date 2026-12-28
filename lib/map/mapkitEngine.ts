@@ -92,7 +92,10 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
         const r = map.region;
         return viewForRegion({ lat: r.center.latitude, lng: r.center.longitude, latDelta: r.span.latitudeDelta, lngDelta: r.span.longitudeDelta }, size());
     };
+    /** こちらが動かし始めた（`region-change-end` まで） */
+    let going = false;
     const go = (v: MapView) => {
+        going = true;
         map.setRegionAnimated(toRegion(regionForView({ ...v, zoom: clampZoom(v.zoom) }, size())), !opts.reduceMotion);
     };
 
@@ -222,12 +225,16 @@ export function createMapkitEngine(mk: MapkitGlobal, container: HTMLElement, opt
     map.addEventListener("complete", onComplete);
 
     const onStart = () => {
-        moving = true;
-        if (early) early.style.display = "none";
+        // 🔴 作った直後にも「動き始めた」だけが来て、最初の絵が出るまで「終わった」が来ない（本物で測った）。それは数えない
+        if (going || userIsMoving()) {
+            moving = true;
+            if (early) early.style.display = "none";
+        }
         if (userIsMoving()) opts.events.onUserMoveStart();
     };
     const onEnd = () => {
         moving = false;
+        going = false;
         opts.events.onMoveEnd();
         keepLegalClear();
         queueEarly();

@@ -284,6 +284,10 @@ describe("印の位置と、最初の絵が描き終わるまでの印", () => {
         const e = createMapkitEngine(fakeMapkit(), el, opts());
         e.setMarkers([spec("a", undefined, { lat: 60, lng: 155 })]);
         await frame();
+        // 作った直後の「動き始めた」は、終わりの知らせが長く来ない。隠さない
+        maps[0].fire("region-change-start");
+        expect(layer(el)?.style.display).toBe("");
+        el.dispatchEvent(new Event("pointerdown"));
         maps[0].fire("region-change-start");
         expect(layer(el)?.style.display).toBe("none");
         e.setMarkers([spec("a2", undefined, { lat: 60, lng: 150 })]);
