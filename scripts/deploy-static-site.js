@@ -284,6 +284,8 @@ const NO_CACHE_KEYS = new Set([
     "sw.js",
     "manifest.webmanifest",
     "app/data/photos.json",
+    // 地図の印（`lib/utils/mapPins.ts`）。`/map` の HTML（`no-cache`）と数を揃え、下書きに戻した場所の印を残さない（2026-12-28）
+    "app/data/map-pins.json",
     "sitemap.xml",
     "sitemap-images.xml",
     // フィードも写真を追加するたびに変わる。入れないと 1時間 `max-age` で配られる

@@ -72,9 +72,9 @@ const ledger = vi.hoisted(() => ({
 }));
 vi.mock("../../../lib/data/spotLink", () => ({ spotPins: () => ledger.pins }));
 /** 印のファイル（`useSpotPins`）。ふだんは全部届いている。`waiting` と `failed` は届く前と読めなかったとき */
-const pinsState = vi.hoisted(() => ({ waiting: false, failed: false, retry: vi.fn() }));
+const pinsState = vi.hoisted(() => ({ waiting: false, failed: false, short: 0, retry: vi.fn() }));
 vi.mock("../../../lib/hooks/useSpotPins", () => ({
-    useSpotPins: () => ({ pins: pinsState.waiting || pinsState.failed ? null : ledger.pins, failed: pinsState.failed, retry: pinsState.retry }),
+    useSpotPins: () => ({ pins: pinsState.waiting || pinsState.failed ? null : pinsState.short ? ledger.pins.slice(pinsState.short) : ledger.pins, failed: pinsState.failed, retry: pinsState.retry }),
 }));
 
 // `SaveSpotButton`（シートの「行きたい」）が読むもの
@@ -106,6 +106,7 @@ beforeEach(() => {
     ledger.pins = [];
     pinsState.waiting = false;
     pinsState.failed = false;
+    pinsState.short = 0;
     authState.isAuthenticated = true;
     authState.loading = false;
     userFetch.mockReset();
@@ -123,6 +124,14 @@ describe("/map の印が届く前と、読めなかったとき", () => {
         expect(mapProps.spotSlugs).toEqual([]);
         expect(screen.getByTestId("map-count")).toHaveTextContent("観光スポット 40か所");
         expect(screen.getAllByTestId("map-spot-row")).toHaveLength(30);
+    });
+
+    it("HTML と印の版がずれても、絞っていないのに「N か所中」と言わない", () => {
+        ledger.pins = many;
+        pinsState.short = 2;
+        render(<MapPage />);
+        expect(screen.getByTestId("map-count")).toHaveTextContent("観光スポット 38か所");
+        expect(screen.getByTestId("map-count")).not.toHaveTextContent("か所中");
     });
 
     it("届く前に探しても「条件に合うものが無い」とは言わない", async () => {

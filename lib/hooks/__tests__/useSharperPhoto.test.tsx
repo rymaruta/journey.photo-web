@@ -6,6 +6,7 @@ import { useSharperPhoto } from "../useSharperPhoto";
 /** 読みに行った大きい版。`ok` で読めるかを決める */
 const probes: string[] = [];
 let ok = true;
+let arrived = true;
 const back = { revert: (): boolean => false };
 
 function Photo({ width, large }: { width: number; large?: string }) {
@@ -15,7 +16,7 @@ function Photo({ width, large }: { width: number; large?: string }) {
     return <img alt="" src={src} ref={(el) => {
         ref.current = el;
         if (!el) return;
-        Object.defineProperties(el, { complete: { value: true, configurable: true }, naturalWidth: { value: 960, configurable: true }, naturalHeight: { value: 640, configurable: true } });
+        Object.defineProperties(el, { complete: { get: () => arrived, configurable: true }, naturalWidth: { value: 960, configurable: true }, naturalHeight: { value: 640, configurable: true } });
         el.getBoundingClientRect = () => ({ width, height: width / 1.5 }) as DOMRect;
     }} />;
 }
@@ -25,6 +26,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     probes.length = 0;
     ok = true;
+    arrived = true;
     vi.stubGlobal("Image", class { fetchPriority = ""; set src(v: string) { probes.push(v); } decode() { return ok ? Promise.resolve() : Promise.reject(new Error("x")); } });
     vi.stubGlobal("devicePixelRatio", 2);
     vi.spyOn(document, "readyState", "get").mockReturnValue("complete");
@@ -42,6 +44,18 @@ describe("useSharperPhoto", () => {
         act(() => { expect(back.revert()).toBe(true); });
         expect(img.getAttribute("src")).toBe("/small.jpg");
         expect(back.revert()).toBe(false);
+    });
+
+    it("今の版がまだ届いていなければ、届くのを待ってから替える（頁の中の移動）", async () => {
+        arrived = false;
+        const { container } = render(<Photo width={680} large="/large.jpg" />);
+        const img = container.querySelector("img")!;
+        await settle();
+        expect(probes).toEqual([]);
+        arrived = true;
+        act(() => { img.dispatchEvent(new Event("load")); });
+        await settle();
+        expect(img.getAttribute("src")).toBe("/large.jpg");
     });
 
     it("今の版で足りる画面では、大きい版を取りに行かない", async () => {

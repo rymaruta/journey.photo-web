@@ -50,7 +50,7 @@ const NOTE = { fontSize: "12px", lineHeight: "16px" } as const;
  * - **1024px 以上**は、左に題、数、検索、絞り込み、一覧、右に地図（送っても留まる）。切り替えは出さない
  * - 一覧は「観光スポット」と「写真」のタブ。**両方のリンクを HTML に残し、見せる方だけ替える**（検索と読み上げの経路）
  */
-export default function MapPageClient({ firstSpots, total }: {
+export default function MapPageClient({ firstSpots, total: totalAtBuild }: {
     /** 一覧の最初の行（印のファイルが届くまで出す） */
     firstSpots: readonly SpotPin[];
     /** 地図に出せる観光スポットの数 */
@@ -58,6 +58,8 @@ export default function MapPageClient({ firstSpots, total }: {
 }) {
     const { pins, failed: pinsFailed, retry: retryPins } = useSpotPins();
     const spots = pins ?? firstSpots;
+    /** 全部の数。届いた印の数を先に使う（圏外の控えなど、HTML と印の版がずれても「N か所中 M か所」と言わない） */
+    const total = pins ? pins.length : totalAtBuild;
     /** 印がまだ全部は届いていない（最初の行だけで「条件に合うものが無い」と言わない） */
     const pinsPending = !pins && total > 0;
     const { locale } = useLocale();

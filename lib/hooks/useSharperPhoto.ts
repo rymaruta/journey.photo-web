@@ -28,10 +28,14 @@ export function useSharperPhoto(getImg: () => HTMLImageElement | null | undefine
     useEffect(() => {
         if (!large) return;
         let alive = true;
+        let waiting: HTMLImageElement | undefined;
         let timer: ReturnType<typeof setTimeout> | undefined;
         const upgrade = () => {
             const img = find();
-            if (!alive || !img || !img.complete || !img.naturalWidth) return;
+            if (!alive || !img) return;
+            // まだ届いていない（頁の中の移動では、頁の load はもう済んでいる）。届いてから見る
+            if (!img.complete) { waiting = img; img.addEventListener("load", later, { once: true }); return; }
+            if (!img.naturalWidth) return;
             if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
             if (drawnPixels(img) <= img.naturalWidth * SHORT_BY) return;
             const next = new Image();
@@ -42,7 +46,7 @@ export function useSharperPhoto(getImg: () => HTMLImageElement | null | undefine
         const later = () => { timer = setTimeout(upgrade, 300); };
         if (document.readyState === "complete") later();
         else window.addEventListener("load", later, { once: true });
-        return () => { alive = false; clearTimeout(timer); window.removeEventListener("load", later); };
+        return () => { alive = false; clearTimeout(timer); window.removeEventListener("load", later); waiting?.removeEventListener("load", later); };
     }, [src, large]);
     const used = sharp?.of === src;
     const revert = useCallback(() => { if (used) setSharp(null); return used; }, [used]);
