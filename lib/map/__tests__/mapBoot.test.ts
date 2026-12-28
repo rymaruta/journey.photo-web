@@ -67,13 +67,15 @@ describe("/map の HTML から、鍵と部品を先に取り始める", () => {
         } finally { vi.useRealTimers(); }
     });
 
-    it("印の部品がまだなら「そろった」とみなさず、知らせを待つ", async () => {
+    it("部品が届く途中に引き取っても落ちず、知らせを待つ（本物は、届く前の `mapkit.Map` を見ると例外を出す）", async () => {
         run();
-        w.mapkit = { init() {}, Map: function Map() {} };
+        const mk = { init() {}, get Map(): unknown { throw new Error("[MapKit] mapkit.Map is available after loading the following library: map."); } };
+        w.mapkit = mk;
         let done = false;
         const p = loadMapkit().then(() => { done = true; });
         await Promise.resolve();
         expect(done).toBe(false);
+        w.mapkit = { init() {}, Map: function Map() {}, Annotation: function Annotation() {} };
         (w[MAPKIT_CALLBACK] as () => void)();
         await p;
         expect(done).toBe(true);

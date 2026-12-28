@@ -51,6 +51,18 @@ export const mapkitLoaderDeps = {
     win: () => (typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : null),
 };
 
+/**
+ * 使う部品がそろったか。🔴 **MapKit JS は、部品が届く前に `mapkit.Map` を見るだけで例外を出す**（5.81.72 で確かめた・2026-12-28）。
+ * `/map` は先に読み始めるので、ここは届く途中にも通る
+ */
+function hasLibraries(mk: MapkitGlobal | undefined): mk is MapkitGlobal {
+    try {
+        return !!mk && typeof mk.init === "function" && typeof mk.Map === "function" && typeof mk.Annotation === "function";
+    } catch {
+        return false;
+    }
+}
+
 /** 読み込む（頁ごとに1回）。読めなければ失敗の約束（予備の地図で描く） */
 export function loadMapkit(): Promise<MapkitGlobal> {
     if (loading) return loading;
@@ -59,7 +71,7 @@ export function loadMapkit(): Promise<MapkitGlobal> {
         const win = mapkitLoaderDeps.win();
         if (!doc || !win) { reject(new Error("no-dom")); return; }
         const ready = win.mapkit as MapkitGlobal | undefined;
-        if (ready && typeof ready.init === "function" && typeof ready.Map === "function" && typeof ready.Annotation === "function") { resolve(ready); return; }
+        if (hasLibraries(ready)) { resolve(ready); return; }
         let script: HTMLScriptElement | null = null;
         // だめだった script は外す（残すと、次の地図が「もう読み始めている」と思って待ち続ける）
         const fail = (why: string) => { clearTimeout(timer); script?.remove(); reject(new Error(why)); };
@@ -67,7 +79,7 @@ export function loadMapkit(): Promise<MapkitGlobal> {
         win[MAPKIT_CALLBACK] = () => {
             clearTimeout(timer);
             const mk = win.mapkit as MapkitGlobal | undefined;
-            if (mk && typeof mk.Map === "function") resolve(mk);
+            if (hasLibraries(mk)) resolve(mk);
             else fail("mapkit-missing");
         };
         // `/map` の HTML が先に読み始めていれば（`mapBoot.ts`）、それを待つ。もう失敗していたら（自分で外れるので）読み直す
