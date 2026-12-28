@@ -26048,6 +26048,888 @@
      }
     ]
    }
+  },
+  "natadera": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://natadera.com/access/",
+     "title": "交通アクセス | 那谷寺",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://natadera.com/hiakan/",
+     "title": "拝観案内（拝観料・時間） | 那谷寺",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "小松IC、加賀ICからそれぞれ約30分",
+     "url": "https://natadera.com/access/",
+     "title": "交通アクセス | 那谷寺",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "無料の駐車場あり（小型車200台）",
+    "url": "https://natadera.com/hiakan/",
+    "title": "拝観案内（拝観料・時間） | 那谷寺",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "9:15〜16:00、年中無休",
+     "url": "https://natadera.com/hiakan/",
+     "title": "拝観案内（拝観料・時間） | 那谷寺",
+     "readAt": "2026-12-28",
+     "opens": "09:15",
+     "closes": "16:00"
+    }
+   ],
+   "fees": [
+    {
+     "text": "一般拝観は大人（中学生以上）1,000円、小学生300円、幼児は無料",
+     "url": "https://natadera.com/hiakan/",
+     "title": "拝観案内（拝観料・時間） | 那谷寺",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "書院や琉美園などの特別拝観は一般拝観料に1,000円を足す（小学生以下は足さない）、冬の積雪時は休み",
+     "url": "https://natadera.com/hiakan/",
+     "title": "拝観案内（拝観料・時間） | 那谷寺",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "tojinbo": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kanko-sakai.com/spot/k001/",
+     "title": "東尋坊 | 坂井市の観光スポット | 福井県坂井市公式観光ガイド さかい旅ナビ",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.fuku-e.com/spot/detail_1476.html",
+     "title": "東尋坊｜おすすめの観光スポット｜【公式】福井県 観光/旅行サイト ｜ ふくいドットコム",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "芦原温泉駅から京福バスで約45分、「東尋坊」で降りる",
+     "url": "https://kanko-sakai.com/spot/k001/",
+     "title": "東尋坊 | 坂井市の観光スポット | 福井県坂井市公式観光ガイド さかい旅ナビ",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場あり、普通車1台500円（8月の一部の日は料金が変わる）、岩場まで約2分〜8分",
+    "url": "https://kanko-sakai.com/spot/k001/",
+    "title": "東尋坊 | 坂井市の観光スポット | 福井県坂井市公式観光ガイド さかい旅ナビ",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "散策は24時間いつでも自由",
+     "url": "https://www.fuku-e.com/spot/detail_1476.html",
+     "title": "東尋坊｜おすすめの観光スポット｜【公式】福井県 観光/旅行サイト ｜ ふくいドットコム",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "東尋坊観光遊覧船は9:00〜16:00（11月〜3月は9:00〜15:30）、荒天のときは運休の場合あり",
+     "url": "https://kanko-sakai.com/spot/k001/",
+     "title": "東尋坊 | 坂井市の観光スポット | 福井県坂井市公式観光ガイド さかい旅ナビ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "東尋坊への入場は無料、東尋坊観光遊覧船は大人2,000円、小人1,000円",
+     "url": "https://kanko-sakai.com/spot/k001/",
+     "title": "東尋坊 | 坂井市の観光スポット | 福井県坂井市公式観光ガイド さかい旅ナビ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "photoRules": {
+    "drone": {
+     "text": "ドローンを使った撮影は事前の申請が必要",
+     "url": "https://kanko-sakai.com/spot/k001/",
+     "title": "東尋坊 | 坂井市の観光スポット | 福井県坂井市公式観光ガイド さかい旅ナビ",
+     "readAt": "2026-12-28",
+     "status": "conditional"
+    }
+   }
+  },
+  "shosenkyo": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.shosenkyo-kankoukyokai.com/%E3%82%88%E3%81%8F%E3%81%82%E3%82%8B%E8%B3%AA%E5%95%8F.html",
+     "title": "よくある質問 - 昇仙峡観光協会",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.shosenkyo-kankoukyokai.com/%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%83%BB%E9%A7%90%E8%BB%8A%E5%A0%B4.html",
+     "title": "アクセス・駐車場 - 昇仙峡観光協会",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "例年10月末〜11月下旬、ピークは11月の1週目〜2週目",
+     "url": "https://www.shosenkyo-kankoukyokai.com/%E3%82%88%E3%81%8F%E3%81%82%E3%82%8B%E8%B3%AA%E5%95%8F.html",
+     "title": "よくある質問 - 昇仙峡観光協会",
+     "readAt": "2026-12-28",
+     "subject": "紅葉"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR甲府駅の南口バスターミナル4番乗り場から昇仙峡行きのバスに乗る",
+     "url": "https://www.shosenkyo-kankoukyokai.com/%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%83%BB%E9%A7%90%E8%BB%8A%E5%A0%B4.html",
+     "title": "アクセス・駐車場 - 昇仙峡観光協会",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "12月1日〜3月31日のバスは「昇仙峡口・天神森」が終点",
+     "url": "https://www.shosenkyo-kankoukyokai.com/%E3%82%A2%E3%82%AF%E3%82%BB%E3%82%B9%E3%83%BB%E9%A7%90%E8%BB%8A%E5%A0%B4.html",
+     "title": "アクセス・駐車場 - 昇仙峡観光協会",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "公営の無料駐車場あり、紅葉の季節は満車になることが多い",
+    "url": "https://www.shosenkyo-kankoukyokai.com/%E3%82%88%E3%81%8F%E3%81%82%E3%82%8B%E8%B3%AA%E5%95%8F.html",
+    "title": "よくある質問 - 昇仙峡観光協会",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "komoro-castle": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.city.komoro.lg.jp/kaikoen/about/7134.html",
+     "title": "小諸城址懐古園 利用案内／小諸市オフィシャルサイト",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場あり、普通自動車500円、自動二輪車200円（12時間を超えるごとに同じ額を加算）",
+    "url": "https://www.city.komoro.lg.jp/kaikoen/about/7134.html",
+    "title": "小諸城址懐古園 利用案内／小諸市オフィシャルサイト",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "懐古園（公園）は9:00〜17:00、11月30日まで無休、12月〜3月第2週は水曜日が休み、12月29日〜1月3日は休み",
+     "url": "https://www.city.komoro.lg.jp/kaikoen/about/7134.html",
+     "title": "小諸城址懐古園 利用案内／小諸市オフィシャルサイト",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "散策券は高校生以上300円、小・中学生100円、共通券は高校生以上500円、小・中学生200円",
+     "url": "https://www.city.komoro.lg.jp/kaikoen/about/7134.html",
+     "title": "小諸城址懐古園 利用案内／小諸市オフィシャルサイト",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "mishakaike": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://navi.chinotabi.jp/spot/3076/",
+     "title": "御射鹿池（みしゃかいけ） | 茅野観光ナビ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR茅野駅からアルピコ交通の奥蓼科渋の湯線で約45分、「明治温泉入口」で降りる",
+     "url": "https://navi.chinotabi.jp/spot/3076/",
+     "title": "御射鹿池（みしゃかいけ） | 茅野観光ナビ",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "諏訪ICから車で約30分",
+     "url": "https://navi.chinotabi.jp/spot/3076/",
+     "title": "御射鹿池（みしゃかいけ） | 茅野観光ナビ",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり",
+    "url": "https://navi.chinotabi.jp/spot/3076/",
+    "title": "御射鹿池（みしゃかいけ） | 茅野観光ナビ",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "senjojiki-cirque": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://chuo-alps.com/faq/",
+     "title": "よくある質問 | 中央アルプス駒ヶ岳ロープウェイ",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://chuo-alps.com/access/",
+     "title": "アクセス | 中央アルプス駒ヶ岳ロープウェイ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "例年7月中旬〜8月下旬",
+     "url": "https://chuo-alps.com/faq/",
+     "title": "よくある質問 | 中央アルプス駒ヶ岳ロープウェイ",
+     "readAt": "2026-12-28",
+     "subject": "高山植物"
+    },
+    {
+     "text": "山頂の見頃は9月下旬頃から始まり、千畳敷カール、しらび平の順に下りていく",
+     "url": "https://chuo-alps.com/faq/",
+     "title": "よくある質問 | 中央アルプス駒ヶ岳ロープウェイ",
+     "readAt": "2026-12-28",
+     "subject": "紅葉"
+    }
+   ],
+   "access": [
+    {
+     "text": "駒ヶ根ICから車で約3分の菅の台バスセンターに止め、路線バスとロープウェイに乗り継ぐ（その先は一般車両通行禁止）",
+     "url": "https://chuo-alps.com/access/",
+     "title": "アクセス | 中央アルプス駒ヶ岳ロープウェイ",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "JR駒ヶ根駅から駒ヶ岳ロープウェイ（しらび平駅）行きの路線バスに乗る",
+     "url": "https://chuo-alps.com/access/",
+     "title": "アクセス | 中央アルプス駒ヶ岳ロープウェイ",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "菅の台バスセンターに有料の駐車場あり（300台、24時間）、普通自動車1日800円",
+    "url": "https://chuo-alps.com/access/",
+    "title": "アクセス | 中央アルプス駒ヶ岳ロープウェイ",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "ロープウェイは通年運行、予約制ではない、天候で運行を見合わせる場合あり",
+     "url": "https://chuo-alps.com/faq/",
+     "title": "よくある質問 | 中央アルプス駒ヶ岳ロープウェイ",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "sakaori-tanada": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.kankou-gifu.jp/spot/detail_6028.html",
+     "title": "坂折棚田｜観光スポット｜岐阜県観光公式サイト 「岐阜の旅ガイド」",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "中央自動車道の恵那ICから県道68号線を北へ約20分",
+     "url": "https://www.kankou-gifu.jp/spot/detail_6028.html",
+     "title": "坂折棚田｜観光スポット｜岐阜県観光公式サイト 「岐阜の旅ガイド」",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "JR恵那駅から東濃鉄道バスに乗り「野瀬」で降りる",
+     "url": "https://www.kankou-gifu.jp/spot/detail_6028.html",
+     "title": "坂折棚田｜観光スポット｜岐阜県観光公式サイト 「岐阜の旅ガイド」",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ]
+  },
+  "omuroyama": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://omuroyama.com/hours_fare/",
+     "title": "営業時間・料金 | 大室山登山リフトオフィシャルサイト",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://omuroyama.com/access/",
+     "title": "アクセス | 大室山登山リフトオフィシャルサイト",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://omuroyama.com/question/",
+     "title": "よくある質問 | 大室山登山リフトオフィシャルサイト",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://omuroyama.com/guidelines/",
+     "title": "ガイドライン | 大室山登山リフトオフィシャルサイト",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "山は国の天然記念物で、保護のため徒歩での登山は禁止（登山リフトで上がる）",
+     "url": "https://omuroyama.com/hours_fare/",
+     "title": "営業時間・料金 | 大室山登山リフトオフィシャルサイト",
+     "readAt": "2026-12-28",
+     "mode": "other"
+    }
+   ],
+   "parking": {
+    "text": "約500台の駐車場あり、第1〜第3のどれもリフト乗り場に近い",
+    "url": "https://omuroyama.com/access/",
+    "title": "アクセス | 大室山登山リフトオフィシャルサイト",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "登山リフトは3月〜9月が9:00〜17:00（下り最終17:15）、10月〜2月が9:00〜16:00（下り最終16:15）、定休日は不定",
+     "url": "https://omuroyama.com/hours_fare/",
+     "title": "営業時間・料金 | 大室山登山リフトオフィシャルサイト",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "荒天や強風の日は運休、6月と12月に整備点検の休みあり",
+     "url": "https://omuroyama.com/question/",
+     "title": "よくある質問 | 大室山登山リフトオフィシャルサイト",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "photoRules": {
+    "drone": {
+     "text": "山頂とその周りでドローンは飛ばせない",
+     "url": "https://omuroyama.com/question/",
+     "title": "よくある質問 | 大室山登山リフトオフィシャルサイト",
+     "readAt": "2026-12-28",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "ほかの人の顔や姿が映り込まないよう配慮する",
+      "url": "https://omuroyama.com/guidelines/",
+      "title": "ガイドライン | 大室山登山リフトオフィシャルサイト",
+      "readAt": "2026-12-28"
+     }
+    ]
+   }
+  },
+  "shiraito-no-taki": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://fujinomiya.gr.jp/guide/170/",
+     "title": "白糸ノ滝 (白糸の滝・音止の滝) : 富士宮市観光協会",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "東名高速道路の富士IC、新東名高速道路の新富士ICから車で約30分",
+     "url": "https://fujinomiya.gr.jp/guide/170/",
+     "title": "白糸ノ滝 (白糸の滝・音止の滝) : 富士宮市観光協会",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "JR富士宮駅から富士急静岡バスで約30分",
+     "url": "https://fujinomiya.gr.jp/guide/170/",
+     "title": "白糸ノ滝 (白糸の滝・音止の滝) : 富士宮市観光協会",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "有料の白糸の滝駐車場あり（乗用車105台、500円）、9:00〜17:00（入庫は16:30まで）、近くに民間の駐車場もある",
+    "url": "https://fujinomiya.gr.jp/guide/170/",
+    "title": "白糸ノ滝 (白糸の滝・音止の滝) : 富士宮市観光協会",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "yotsuya-senmaida": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://aichinow.pref.aichi.jp/spots/detail/49/",
+     "title": "四谷の千枚田 | スポット検索 | 【公式】愛知県の観光サイトAichi Now",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR本長篠駅から豊鉄バス田口線の「滝上」で降り、徒歩40分",
+     "url": "https://aichinow.pref.aichi.jp/spots/detail/49/",
+     "title": "四谷の千枚田 | スポット検索 | 【公式】愛知県の観光サイトAichi Now",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり（20台）",
+    "url": "https://aichinow.pref.aichi.jp/spots/detail/49/",
+    "title": "四谷の千枚田 | スポット検索 | 【公式】愛知県の観光サイトAichi Now",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "fees": [
+    {
+     "text": "見るのは無料",
+     "url": "https://aichinow.pref.aichi.jp/spots/detail/49/",
+     "title": "四谷の千枚田 | スポット検索 | 【公式】愛知県の観光サイトAichi Now",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "maruyama-senmaida": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.kankomie.or.jp/spot/2234",
+     "title": "丸山千枚田 | 観光スポット | 観光三重(かんこうみえ)",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "熊野大泊ICから車で約40分",
+     "url": "https://www.kankomie.or.jp/spot/2234",
+     "title": "丸山千枚田 | 観光スポット | 観光三重(かんこうみえ)",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "無料の駐車場あり",
+    "url": "https://www.kankomie.or.jp/spot/2234",
+    "title": "丸山千枚田 | 観光スポット | 観光三重(かんこうみえ)",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "kaizu-osaki": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://takashima-kanko.jp/sakura/faq.html",
+     "title": "よくあるご質問 | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://takashima-kanko.jp/sakura/traffic.html",
+     "title": "アクセス | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "例年は4月初旬に開花し、5〜6日後に満開となることが多い",
+     "url": "https://takashima-kanko.jp/sakura/faq.html",
+     "title": "よくあるご質問 | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28",
+     "subject": "桜"
+    }
+   ],
+   "access": [
+    {
+     "text": "JRマキノ駅から国境線バスで約6分の「海津1区」で降り、桜並木の入口まで徒歩約2分",
+     "url": "https://takashima-kanko.jp/sakura/traffic.html",
+     "title": "アクセス | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "北陸自動車道の木之本インター、敦賀インターからそれぞれ約30分",
+     "url": "https://takashima-kanko.jp/sakura/traffic.html",
+     "title": "アクセス | びわ湖高島観光ガイド",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "周辺に専用の駐車場は無い、JRマキノ駅の無料駐車場を利用する",
+    "url": "https://takashima-kanko.jp/sakura/traffic.html",
+    "title": "アクセス | びわ湖高島観光ガイド",
+    "readAt": "2026-12-28",
+    "available": false
+   }
+  },
+  "kongorinji": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kongourinji.jp/",
+     "title": "金剛輪寺 ｜ 滋賀県愛知郡愛荘町にある天台宗のお寺",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://kongourinji.jp/access",
+     "title": "交通｜金剛輪寺",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "名神高速道路の湖東三山スマートICから1〜2分",
+     "url": "https://kongourinji.jp/",
+     "title": "金剛輪寺 ｜ 滋賀県愛知郡愛荘町にある天台宗のお寺",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "JR琵琶湖線の稲枝駅からタクシーで15分、予約型の乗合タクシーもある",
+     "url": "https://kongourinji.jp/access",
+     "title": "交通｜金剛輪寺",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    }
+   ],
+   "hours": [
+    {
+     "text": "拝観は8:30〜16:30（17:00閉山）",
+     "url": "https://kongourinji.jp/access",
+     "title": "交通｜金剛輪寺",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "ine-no-funaya": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.ine-kankou.jp/access",
+     "title": "伊根へのアクセス | 伊根町観光協会",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.ine-kankou.jp/view/parking-lot",
+     "title": "”伊根の舟屋”駐車場情報 | 伊根町観光協会",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "京都から車で約2時間、大阪から車で約2時間30分",
+     "url": "https://www.ine-kankou.jp/access",
+     "title": "伊根へのアクセス | 伊根町観光協会",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "京都から電車と路線バスで約3時間",
+     "url": "https://www.ine-kankou.jp/access",
+     "title": "伊根へのアクセス | 伊根町観光協会",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "道の駅舟屋の里伊根の駐車場は無料（138台、24時間）、大西、七面山、伊根浦公園は有料",
+    "url": "https://www.ine-kankou.jp/view/parking-lot",
+    "title": "”伊根の舟屋”駐車場情報 | 伊根町観光協会",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "hoshi-no-buranko": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://o-wonderforest.com/hoshida/access.html",
+     "title": "ほしだの森 大阪府民の森",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://o-wonderforest.com/hoshida/info.html",
+     "title": "ほしだの森 大阪府民の森",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "カーナビは「ほしだ園地駐車場」で検索する（「星のブランコ」では車で入れない場所に案内される場合あり）",
+     "url": "https://o-wonderforest.com/hoshida/access.html",
+     "title": "ほしだの森 大阪府民の森",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "JR学研都市線の星田駅から、星田妙見宮を経てほしだ園地に入るまで徒歩約70分",
+     "url": "https://o-wonderforest.com/hoshida/access.html",
+     "title": "ほしだの森 大阪府民の森",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場あり、土曜、日曜、祝日と大型連休は大変混む",
+    "url": "https://o-wonderforest.com/hoshida/info.html",
+    "title": "ほしだの森 大阪府民の森",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "つり橋は9:30〜16:30、駐車場から20〜30分かかるため16時までに着く",
+     "url": "https://o-wonderforest.com/hoshida/info.html",
+     "title": "ほしだの森 大阪府民の森",
+     "readAt": "2026-12-28"
+    },
+    {
+     "text": "12月29日〜1月3日はつり橋も駐車場も使えない",
+     "url": "https://o-wonderforest.com/hoshida/info.html",
+     "title": "ほしだの森 大阪府民の森",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "fees": [
+    {
+     "text": "入園は無料",
+     "url": "https://o-wonderforest.com/hoshida/info.html",
+     "title": "ほしだの森 大阪府民の森",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "photoRules": {
+    "drone": {
+     "text": "園地内でのドローンの使用は原則認めていない（許可を得たものを除く）",
+     "url": "https://o-wonderforest.com/hoshida/info.html",
+     "title": "ほしだの森 大阪府民の森",
+     "readAt": "2026-12-28",
+     "status": "prohibited"
+    }
+   }
+  },
+  "kobe-nunobiki-herb-garden": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.kobeherb.com/access/",
+     "title": "アクセス | 神戸布引ハーブ園／ロープウェイ",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.kobeherb.com/faq/",
+     "title": "FAQ | 神戸布引ハーブ園／ロープウェイ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "地下鉄と新幹線の新神戸駅からロープウェイのハーブ園山麓駅まで徒歩約5分、そこから山頂駅まで約10分",
+     "url": "https://www.kobeherb.com/access/",
+     "title": "アクセス | 神戸布引ハーブ園／ロープウェイ",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    },
+    {
+     "text": "新神戸駅からハイキングコースを歩いて風の丘中間駅のゲートまで約1時間",
+     "url": "https://www.kobeherb.com/faq/",
+     "title": "FAQ | 神戸布引ハーブ園／ロープウェイ",
+     "readAt": "2026-12-28",
+     "mode": "walk"
+    }
+   ],
+   "parking": {
+    "text": "敷地内に一般車の駐車場は無い、近隣の駐車場を利用する",
+    "url": "https://www.kobeherb.com/access/",
+    "title": "アクセス | 神戸布引ハーブ園／ロープウェイ",
+    "readAt": "2026-12-28",
+    "available": false
+   },
+   "hours": [
+    {
+     "text": "ロープウェイは9時半から約30秒ごとに出発、終わりの時刻は季節で変わる",
+     "url": "https://www.kobeherb.com/faq/",
+     "title": "FAQ | 神戸布引ハーブ園／ロープウェイ",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "tonomine-kogen": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.hyogo-tourism.jp/spot/detail_1090.html",
+     "title": "砥峰高原｜スポット｜【公式】兵庫県観光サイト 兵庫観光ナビ",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "播但連絡道路の神崎南ICから約40分",
+     "url": "https://www.hyogo-tourism.jp/spot/detail_1090.html",
+     "title": "砥峰高原｜スポット｜【公式】兵庫県観光サイト 兵庫観光ナビ",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    },
+    {
+     "text": "JR寺前駅からタクシーで約30分（タクシーは日曜が休み）",
+     "url": "https://www.hyogo-tourism.jp/spot/detail_1090.html",
+     "title": "砥峰高原｜スポット｜【公式】兵庫県観光サイト 兵庫観光ナビ",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり（普通車約330台）、9月中旬〜11月初旬は有料",
+    "url": "https://www.hyogo-tourism.jp/spot/detail_1090.html",
+    "title": "砥峰高原｜スポット｜【公式】兵庫県観光サイト 兵庫観光ナビ",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "12月〜3月下旬は積雪のため通行止め",
+     "url": "https://www.hyogo-tourism.jp/spot/detail_1090.html",
+     "title": "砥峰高原｜スポット｜【公式】兵庫県観光サイト 兵庫観光ナビ",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "aragijima": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.wakayama-kanko.or.jp/spots/detail_33.html",
+     "title": "あらぎ島｜スポット｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.wakayama-kanko.or.jp/features/detail_401.html",
+     "title": "あらぎ島へのアクセス｜特集｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR藤並駅の東口から花園・清水行きのバスに乗り「三田」で降りて、東へ約200メートルで展望所",
+     "url": "https://www.wakayama-kanko.or.jp/spots/detail_33.html",
+     "title": "あらぎ島｜スポット｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "阪和自動車道の有田ICか有田南ICで降り、県道22号と国道480号を東へ進む",
+     "url": "https://www.wakayama-kanko.or.jp/spots/detail_33.html",
+     "title": "あらぎ島｜スポット｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "展望所の駐車場あり、展望所まで徒歩3分",
+    "url": "https://www.wakayama-kanko.or.jp/features/detail_401.html",
+    "title": "あらぎ島へのアクセス｜特集｜和歌山県公式観光サイト",
+    "readAt": "2026-12-28",
+    "available": true
+   },
+   "fees": [
+    {
+     "text": "展望所は無料",
+     "url": "https://www.wakayama-kanko.or.jp/spots/detail_33.html",
+     "title": "あらぎ島｜スポット｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28"
+    }
+   ]
+  },
+  "hashigui-iwa": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.wakayama-kanko.or.jp/spots/detail_514.html",
+     "title": "橋杭岩｜スポット｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "access": [
+    {
+     "text": "JRきのくに線の串本駅から徒歩約25分、車で約3分",
+     "url": "https://www.wakayama-kanko.or.jp/spots/detail_514.html",
+     "title": "橋杭岩｜スポット｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28",
+     "mode": "train"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり（普通車49台）",
+    "url": "https://www.wakayama-kanko.or.jp/spots/detail_514.html",
+    "title": "橋杭岩｜スポット｜和歌山県公式観光サイト",
+    "readAt": "2026-12-28",
+    "available": true
+   }
+  },
+  "shirahama-engetsuto": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.nankishirahama.jp/spot/528/",
+     "title": "円月島 - 南紀白浜観光協会",
+     "readAt": "2026-12-28"
+    },
+    {
+     "url": "https://www.wakayama-kanko.or.jp/spots/detail_516.html",
+     "title": "円月島｜スポット｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "春と秋には、島の穴に夕陽がおさまる瞬間がある",
+     "url": "https://www.nankishirahama.jp/spot/528/",
+     "title": "円月島 - 南紀白浜観光協会",
+     "readAt": "2026-12-28",
+     "subject": "夕陽"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR白浜駅からバスで約16分の「臨海」で降り、徒歩約5分",
+     "url": "https://www.wakayama-kanko.or.jp/spots/detail_516.html",
+     "title": "円月島｜スポット｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28",
+     "mode": "bus"
+    },
+    {
+     "text": "紀勢自動車道の南紀白浜ICから約15分",
+     "url": "https://www.wakayama-kanko.or.jp/spots/detail_516.html",
+     "title": "円月島｜スポット｜和歌山県公式観光サイト",
+     "readAt": "2026-12-28",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "有料の白浜臨海パーキングを利用する",
+    "url": "https://www.wakayama-kanko.or.jp/spots/detail_516.html",
+    "title": "円月島｜スポット｜和歌山県公式観光サイト",
+    "readAt": "2026-12-28",
+    "available": true
+   }
   }
  }
 }
