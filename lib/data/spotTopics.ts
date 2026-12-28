@@ -17,6 +17,7 @@
 // 画面へは下の `TopicCard` / `TopicLink` に落としてから渡す。
 
 import { descriptionTrialHead } from "./descriptionTrial";
+import { themeTrialDescriptionWord, themeTrialTitle } from "./searchTextTrial";
 import { SPOTS, type Spot, type SpotSeason } from "./spots";
 import { NOT_SEASON_WORD, SEASON_KEYWORD, hasSeasonKeyword } from "./seasonWords";
 import { peakSeasonsOf } from "./spotPeakMonths";
@@ -933,7 +934,11 @@ export function themeDescription(t: ThemeTopic, cards: readonly TopicCard[]): st
     const photo = cards.some((c) => c.cover) ? "を写真で紹介" : "";
     // 説明文の実験の頁（札 #987・`descriptionTrial.ts`）は、頭の名所の名前を撮り方のこつの文に替え、案内の件数を内訳より先に置く
     const trial = descriptionTrialHead(themePath(t));
-    const lead = `${trial ?? (nm ? `${nm}${n > 3 ? "など" : ""}、` : "")}${t.place.name}の${t.category}の観光スポット${n}か所${photo}。`;
+    // 題と説明の実験の頁（`searchTextTrial.ts`）は、題と違う書き方（「街並み」）で始める
+    const word = themeTrialDescriptionWord(themePath(t));
+    const lead = word
+        ? `${t.place.name}の${word}${n}か所${photo}。${nm}など。`
+        : `${trial ?? (nm ? `${nm}${n > 3 ? "など" : ""}、` : "")}${t.place.name}の${t.category}の観光スポット${n}か所${photo}。`;
     const b = themeBreakdown(t);
     const seasonal = seasonalCount(t.spots);
     const tips = tipCount(t.spots);
@@ -1258,7 +1263,7 @@ export function themeView(categorySlug: string, place: string, spots: readonly S
         ].filter((g) => g.links.length > 0),
         indexable: true,
         members: t.spots,
-        title: themeTitle(themeHeading(t), cards),
+        title: themeTrialTitle(themePath(t), t.place.name, cards.length) ?? themeTitle(themeHeading(t), cards),
         description: themeDescription(t, cards),
         placeLink: themePlaceLink(t, spots),
         ogImage: ogImageOf(t.spots, cards),
