@@ -178,3 +178,14 @@ export const COLUMNS_SINGLE_SIZES = "(max-width:63.99rem) 100vw, 680px";
 
 /** 「ほかにこんな写真も」の小さい正方形の格子（`PhotoMiniGrid`）。スマホ3列、PC 6列、すき間 4 */
 export const MINI_GRID_SIZES = "(max-width:39.99rem) calc(33.33vw - 13.4px), (max-width:63.99rem) calc(33.33vw - 18.7px), (max-width:73.99rem) calc(16.67vw - 14px), 183.4px";
+
+/**
+ * 観光スポットの頁の「みんなの写真」（`SpotPhotosSection`・正方形の札）。スマホ2列（間 12）、640px から3列、
+ * 1024px から左の列（中身 1120 − 右の列 400 − 間 40 ＝ 680）を3列（間 16）
+ */
+export const SPOT_PHOTOS_SIZES = [
+    "(max-width:39.99rem) calc(50vw - 22px)",
+    "(max-width:63.99rem) calc(33.33vw - 18.7px)",
+    "(max-width:73.99rem) calc(33.33vw - 178.7px)",
+    "216px",
+].join(", ");

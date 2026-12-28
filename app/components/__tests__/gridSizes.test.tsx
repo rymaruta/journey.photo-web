@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import GalleryGrid from "../GalleryGrid";
-import { GRID_SIZES_5XL, COLUMNS_LEAD_SIZES, COLUMNS_SIZES, COLUMNS_SINGLE_SIZES, MINI_GRID_SIZES, GRID_SIZES_6XL, GRID_SIZES_SEARCH, SEARCH_PLACE_SIZES, MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES,
+import { GRID_SIZES_5XL, COLUMNS_LEAD_SIZES, COLUMNS_SIZES, COLUMNS_SINGLE_SIZES, MINI_GRID_SIZES, GRID_SIZES_6XL, GRID_SIZES_SEARCH, SEARCH_PLACE_SIZES, SPOT_PHOTOS_SIZES, MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES,
     COLUMN_HERO_SIZES, COLUMN_PAIR_SIZES, FEED_SIZES, HOME_GRID_SIZES, HOME_GRID_COLUMN_SIZES } from "../gridSizes";
 import type { Photo } from "@/lib/data/photos";
 
@@ -84,6 +84,11 @@ const MEASURED_SEARCH: Array<[number, number]> = [
     [1023, 317], [1024, 228], [1151, 259.75], [1183, 267.75], [1184, 268], [1280, 268], [1536, 268],
 ];
 /** 「探す」の撮影地の札（3:2）とおすすめ（3:4）。スマホは固定の幅で横に送る */
+/** 観光スポットの頁の「みんなの写真」。Chromium で `next dev` を配って読んだ（2026-12-28） */
+const MEASURED_SPOT_PHOTOS: Array<[number, number]> = [
+    [320, 138], [390, 173], [639, 297.5], [640, 194.66], [768, 237.33], [1023, 322.33],
+    [1024, 162.66], [1100, 188], [1183, 215.66], [1184, 216], [1536, 216],
+];
 const MEASURED_SEARCH_PLACE: Array<[number, number]> = [[320, 156], [1023, 156], [1024, 143], [1151, 164.16], [1183, 169.5], [1184, 169.66], [1536, 169.66]];
 
 /**
@@ -147,6 +152,7 @@ describe("グリッドの sizes が実際の幅と合っている", () => {
     });
 
     it.each([
+        ["観光スポットのみんなの写真", SPOT_PHOTOS_SIZES, MEASURED_SPOT_PHOTOS],
         ["探すの撮影地の札", SEARCH_PLACE_SIZES, MEASURED_SEARCH_PLACE],
         ["ログイン後の列の大きい1枚", COLUMN_HERO_SIZES, MEASURED_COLUMN_HERO],
         ["ログイン後の列の2枚の段", COLUMN_PAIR_SIZES, MEASURED_COLUMN_PAIR],

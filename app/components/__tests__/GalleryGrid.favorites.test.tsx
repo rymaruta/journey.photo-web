@@ -16,7 +16,7 @@ import { GRID_SIZES_5XL } from "../gridSizes";
 import type { Photo } from "@/lib/data/photos";
 
 const photos: Photo[] = [{ id: "p1", src: "https://cdn.example.com/p1.jpg", title: { ja: "写真", en: "Photo" }, tags: [] }];
-const hearts = (c: HTMLElement) => c.querySelectorAll("svg.text-white").length;
+const hearts = (c: HTMLElement) => c.querySelectorAll("[data-testid='tile-likes'][data-liked]").length;
 
 beforeEach(() => { auth.current = { isAuthenticated: true, loading: false }; });
 
