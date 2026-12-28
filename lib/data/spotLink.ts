@@ -164,7 +164,7 @@ export type SpotPin = {
     lat: number;
     lng: number;
     /**
-     * 運営未確認の下書き。**公開済みの行には鍵ごと無い**——この型は `/map` の HTML にスポットの数だけ乗るので、
+     * 運営未確認の下書き。**公開済みの行には鍵ごと無い**——この型は `/app/data/map-pins.json` の元なので、
      * 全部の行で同じ値は書かない。代表写真と出典も載せず、押したときに1件だけ取りに行く（`useSpotCover`）
      */
     draft?: true;

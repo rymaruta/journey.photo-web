@@ -164,8 +164,8 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
                         <p className="m-0 mt-2 lg:mt-3 text-text-3" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="spots-count">
                             {/* 「運営が調べた」とは言わない（人が確かめた行は一部だけ・2026-10-11）。下書きを建てる設定ではそう名乗る */}
                             {isJa
-                                ? `${draftCount >= n ? `下書き${n}か所（運営未確認）` : `${n}か所${draftCount > 0 ? `（うち下書き${draftCount}か所）` : ""}`}。${hasNoPhoto ? "写真がまだ無い場所も載せています。" : ""}`
-                                : `${draftCount >= n ? `${n} draft spots, not checked by us yet` : `${n} spot${n === 1 ? "" : "s"}${draftCount > 0 ? ` (${draftCount} drafts)` : ""}`}. ${hasNoPhoto ? "Places with no photos yet are listed too." : ""}`}
+                                ? `${draftCount >= n ? `下書き${n}か所（運営未確認）` : `全部で${n}か所${draftCount > 0 ? `（うち下書き${draftCount}か所）` : ""}`}${hasNoPhoto ? "。写真がまだ無い場所も載せています。" : ""}`
+                                : `${draftCount >= n ? `${n} draft spots, not checked by us yet` : `${n} spot${n === 1 ? "" : "s"}${draftCount > 0 ? ` (${draftCount} drafts)` : ""}`}${hasNoPhoto ? ". Places with no photos yet are listed too." : ""}`}
                         </p>
                     )}
                 </div>

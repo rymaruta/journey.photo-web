@@ -142,6 +142,8 @@ describe("送れない訳と、失敗の出る所（板 Static 16〜19）", () =
         await userEvent.click(screen.getByRole("switch", { name: "返事が欲しい" }));
         await userEvent.click(screen.getByTestId("feedback-send"));
         expect(await screen.findByRole("heading", { name: "届きました" })).toBeTruthy();
+        // 「送る」は消えるので、居場所は知らせへ移る
+        expect(screen.getByTestId("feedback-done")).toHaveFocus();
         expect(JSON.parse(String(mockUserFetch.mock.calls[0][1].body)).wantsReply).toBe(true);
         await userEvent.click(screen.getByRole("button", { name: "もう1つ送る" }));
         expect((screen.getByTestId("feedback-text") as HTMLTextAreaElement).value).toBe("");

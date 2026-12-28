@@ -12,6 +12,7 @@ let maplibreCalls = 0;
 beforeEach(() => {
     tokenCalls = 0; mapkitCalls = 0; maplibreCalls = 0;
     engineDeps.mapkit = async () => { mapkitCalls++; return fake("mapkit"); };
+    engineDeps.warmUp = () => undefined;
     engineDeps.maplibre = async () => { maplibreCalls++; return fake("maplibre"); };
 });
 const container = () => document.createElement("div");

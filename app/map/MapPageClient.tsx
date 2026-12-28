@@ -18,6 +18,7 @@ import { useReturnState } from "../../lib/hooks/useReturnState";
 import type { SpotPin } from "../../lib/data/spotLink";
 import MapSpotSheet from "./MapSpotSheet";
 import MapSpotList from "./MapSpotList";
+import { useSpotPins } from "../../lib/hooks/useSpotPins";
 import { useSpotSearchIndex } from "../../lib/hooks/useSpotSearchIndex";
 import { searchSpotRows } from "../../lib/utils/spots";
 import { PAGE_BOX } from "../components/spotListShape";
@@ -29,6 +30,9 @@ const MAP_FILTER_KEY = "photo-map:filter";
 
 /** PC の並び（左に一覧、右に地図）か。Tailwind の `lg:` と同じ幅 */
 const WIDE_QUERY = "(min-width: 1024px)";
+
+/** 印が届くまで地図に渡す空の配列（毎回新しい配列を渡すと、描くたびに印を作り直す） */
+const NO_PINS: readonly SpotPin[] = [];
 
 /** 断りの字 */
 const NOTE = { fontSize: "12px", lineHeight: "16px" } as const;
@@ -46,7 +50,16 @@ const NOTE = { fontSize: "12px", lineHeight: "16px" } as const;
  * - **1024px 以上**は、左に題、数、検索、絞り込み、一覧、右に地図（送っても留まる）。切り替えは出さない
  * - 一覧は「観光スポット」と「写真」のタブ。**両方のリンクを HTML に残し、見せる方だけ替える**（検索と読み上げの経路）
  */
-export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) {
+export default function MapPageClient({ firstSpots, total }: {
+    /** 一覧の最初の行（印のファイルが届くまで出す） */
+    firstSpots: readonly SpotPin[];
+    /** 地図に出せる観光スポットの数 */
+    total: number;
+}) {
+    const { pins, failed: pinsFailed, retry: retryPins } = useSpotPins();
+    const spots = pins ?? firstSpots;
+    /** 印がまだ全部は届いていない（最初の行だけで「条件に合うものが無い」と言わない） */
+    const pinsPending = !pins && total > 0;
     const { locale } = useLocale();
     const { photos, loaded, failed, retry } = usePhotos();
     const en = locale === "en";
@@ -223,7 +236,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     /** 写真をまだ1度も受け取っていない（「0枚」と言わない） */
     const photosPending = !loaded && geo.length === 0;
     const photosFailed = photosPending && failed;
-    const hasSpots = spots.length > 0;
+    const hasSpots = total > 0;
     // 場所を1つも出せないとき。**写真が0枚でも、観光スポットがあれば地図は出す**
     const nothing = !hasSpots && geo.length === 0;
     const activeTab: ListTab = hasSpots ? tab : "photos";
@@ -245,9 +258,9 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
     );
 
     /** 数の行。絞っているときは「全部の中のいくつ」で言う（絞ったあとの数だけだと、サイト全体の数に読める） */
-    const spotCount = !hasSpots ? "" : shownSpots.length === spots.length
-        ? (en ? `${num(spots.length)} photo spots` : `観光スポット ${num(spots.length)}か所`)
-        : (en ? `${num(shownSpots.length)} of ${num(spots.length)} photo spots` : `観光スポット ${num(spots.length)}か所中 ${num(shownSpots.length)}か所`);
+    const spotCount = !hasSpots ? "" : (pinsPending || shownSpots.length === total)
+        ? (en ? `${num(total)} photo spots` : `観光スポット ${num(total)}か所`)
+        : (en ? `${num(shownSpots.length)} of ${num(total)} photo spots` : `観光スポット ${num(total)}か所中 ${num(shownSpots.length)}か所`);
     const photoCount = photosFailed ? "" : photosPending
         ? (en ? "loading photos" : "写真を読み込んでいます")
         : filtered.length === geo.length
@@ -258,7 +271,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
         : `ピンの位置は、約1km単位のおおよその場所です。${approxCount > 0 ? `写真${approxCount}枚は、地名から決めた場所に置いています。` : ""}`;
 
     const tabs: MapListTab[] = [
-        { key: "spots", label: en ? "Photo spots" : "観光スポット", count: shownSpots.length },
+        { key: "spots", label: en ? "Photo spots" : "観光スポット", count: !pinsPending ? shownSpots.length : filtering ? null : total },
         { key: "photos", label: en ? "Photos" : "写真", count: photosPending ? null : filtered.length },
     ];
     const h1 = (
@@ -302,15 +315,16 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                     )}
                     <div className={`mt-2 lg:order-1 lg:mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-text-2 text-[12px] leading-[16px] lg:text-[13px] lg:leading-[18px] ${
                         // 一覧ではタブが数を言う。絞っているときと写真が読めないときだけ、スマホの一覧でも出す
-                        view === "list" && !filtering && !photosFailed ? "max-lg:hidden" : ""}`}>
+                        view === "list" && !filtering && !photosFailed && !pinsFailed ? "max-lg:hidden" : ""}`}>
                         <p className="m-0 tabular-nums" data-testid="map-count" role="status">
                             {nothing
                                 ? (en ? "Loading places" : "場所を読み込んでいます")
                                 : [spotCount, photoCount].filter(Boolean).join(en ? ", " : "、")}
+                            {pinsFailed && <span className="block">{en ? "Couldn't load the pins for photo spots" : "観光スポットの印を読み込めませんでした"}</span>}
                             {photosFailed && <span className="block">{en ? "Couldn't load photos" : "写真を読み込めませんでした"}</span>}
                         </p>
-                        {photosFailed
-                            ? <RetryButton onRetry={retry} locale={L} inline testId="map-photos-retry" />
+                        {photosFailed || pinsFailed
+                            ? <RetryButton onRetry={() => { if (photosFailed) retry(); if (pinsFailed) retryPins(); }} locale={L} inline testId="map-photos-retry" />
                             : view === "map" && !nothing && !filtering && <span className="text-text-3 lg:hidden">{en ? "Within about 1 km" : "位置は約1km単位"}</span>}
                     </div>
                     {area && (
@@ -350,9 +364,13 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                     {hasSpots && (
                         <section id="map-panel-spots" role="tabpanel" aria-labelledby="map-tab-spots" hidden={activeTab !== "spots"}>
                             <h2 className="sr-only">{en ? "Photo spots" : "観光スポット"}</h2>
-                            {listSpots.length > 0 ? (
+                            {pinsFailed ? (
+                                <ErrorState locale={L} title={en ? "Couldn't load all photo spots" : "観光スポットを全部は読み込めませんでした"}
+                                            safe={en ? "Check your connection and try again." : "通信を確かめて、もう一度お試しください。"} onRetry={retryPins} />
+                            ) : null}
+                            {pinsFailed && filtering ? null : listSpots.length > 0 && !(pinsPending && filtering) ? (
                                 <MapSpotList spots={listSpots} pageKey={shownSpots} locale={locale} />
-                            ) : spotIndexPending ? (
+                            ) : spotIndexPending || pinsPending ? (
                                 <div role="status" data-testid="map-spot-searching">
                                     <p className="m-0 py-3 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{en ? "Searching photo spots" : "観光スポットを探しています"}</p>
                                     <MapRowBones n={3} />
@@ -396,7 +414,7 @@ export default function MapPageClient({ spots }: { spots: readonly SpotPin[] }) 
                         onSearchArea={onSearchArea}
                         areaActive={!!area}
                         sheetOpen={!!sheet || !!spotSheet}
-                        spots={pinSpots}
+                        spots={pins ? pinSpots : NO_PINS}
                         onSelectSpot={onSelectSpot}
                         selectedSpotSlug={spotSheet?.slug ?? null}
                         onViewportChange={setViewport}

@@ -8,6 +8,7 @@ import type { HomeHeroData, HomeStats } from "@/lib/data/homeHero";
 import { getLocalized } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { dropCachedPhoto } from "@/lib/utils/photoCache";
+import { useSharperPhoto } from "@/lib/hooks/useSharperPhoto";
 import { publicImageUrl } from "@/lib/utils/seo";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { photoFrameAspect, shortPlace } from "@/lib/utils/editorialLayout";
@@ -103,6 +104,18 @@ export function watchHeroImg(onFail: () => void) {
     };
 }
 
+/** 観光スポットの大きな写真。サイトに置いた横 960px の版を先に出し、足りない画面だけ、あとから大きい版に替える（`useSharperPhoto`） */
+function SpotHeroImg({ hero, onFail }: { hero: HomeHeroData; onFail: () => void }) {
+    const img = React.useRef<HTMLImageElement | null>(null);
+    const [src, revert] = useSharperPhoto(() => img.current, hero.src, hero.large);
+    const watch = watchHeroImg(() => { if (!revert()) onFail(); });
+    return (
+        // eslint-disable-next-line @next/next/no-img-element -- 静的書き出し（`SpotsEntry` と同じ）
+        <img ref={(el) => { img.current = el; return watch(el); }} src={src} alt={hero.alt} width={960} height={720} decoding="async" fetchPriority="high"
+             className="absolute inset-0 w-full h-full object-cover" />
+    );
+}
+
 export default function HomeHero({ hero, photos = [], stats, heading, app, locale }: {
     hero: HomeHeroData;
     /** 大きく出す利用者の写真。1枚なら固定、2枚以上なら開いた人ごとにどれか1枚（ランダム）。空なら観光スポットの写真 */
@@ -144,9 +157,7 @@ export default function HomeHero({ hero, photos = [], stats, heading, app, local
                       className={photoLink} data-testid="home-hero-photo" data-kind={none ? "none" : "spot"}
                       style={{ aspectRatio: "4 / 3", background: HERO_FALLBACK_BG }}>
                     {!none && (
-                        // eslint-disable-next-line @next/next/no-img-element -- 静的書き出し。サイトに置いた横 960px の版をそのまま使う（`SpotsEntry` と同じ）
-                        <img ref={watchHeroImg(() => failFrom(id, "spot"))} src={hero.src} alt={hero.alt} width={960} height={720} decoding="async" fetchPriority="high"
-                             className="absolute inset-0 w-full h-full object-cover" />
+                        <SpotHeroImg hero={hero} onFail={() => failFrom(id, "spot")} />
                     )}
                 </Link>
                 <figcaption className="px-4 sm:px-0" data-testid="home-hero-caption">

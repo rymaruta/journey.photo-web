@@ -399,7 +399,7 @@ describe("観光スポットの一覧の頁の字と節（束 2）", () => {
         expect(intro).toContain("京都府の観光スポットは");
         render(await SpotAreaPage({ params: Promise.resolve({ area: "kyoto" }) }));
         expect(screen.getByText(intro).style.fontSize).toBe("15px");
-        expect(screen.getByTestId("spots-count").textContent).toMatch(new RegExp(`^${visibleSpotsInArea("kyoto").length}か所。`));
+        expect(screen.getByTestId("spots-count").textContent).toMatch(new RegExp(`^全部で${visibleSpotsInArea("kyoto").length}か所(。写真が|$)`));
     });
 
     it("P1・P3 県の頁: 題は明朝 32。頭の「← 観光スポットをさがす」は出さない（2026-11-11 owner）", async () => {

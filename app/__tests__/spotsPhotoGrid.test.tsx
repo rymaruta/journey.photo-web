@@ -61,9 +61,12 @@ describe("/spots の静的 HTML", () => {
             expect(img.parentElement!.textContent).toBe("");
             expect(img.parentElement!.children).toHaveLength(1);
         }
-        // 🔴 電話の3列の札は、3倍の細かさの画面でも短い辺 240 の版（240w ÷ 3 ＝ 80px まで）。48枚が大きい版になると約1MB 増える
+        // 🔴 電話の3列の札は、3倍の細かさの画面で 360 の版（`tile`）。480 の版になると、48枚で約1MB 増える
         const small = root.querySelector('a[href="/spots/area/aomori"] img')!;
-        expect(Number(small.getAttribute("sizes")!.match(/(\d+)px$/)![1])).toBeLessThanOrEqual(80);
+        const need = 390 * 3 * Number(small.getAttribute("sizes")!.match(/(\d+)vw$/)![1]) / 100;
+        expect(need).toBeGreaterThan(240);
+        expect(need).toBeLessThanOrEqual(360);
+        expect(small.getAttribute("srcset")).toMatch(/\/spots\/tile\/[^ ]+\.avif 360w/);
     });
 
     // 2026-12-02 判断（札 journey.photo-ios#797・アプリの `PrefectureAreas`）: 地方は9つ。中部は北陸、甲信越、東海の小見出し。

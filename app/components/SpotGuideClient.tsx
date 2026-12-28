@@ -74,6 +74,8 @@ import { SpotWantsLine } from "./SpotWants";
  * 既存の保存（撮影地のスラッグそのまま）は**1件も消えない・触らない**。
  */
 type Props = {
+    /** 代表写真の大きい版（`SpotHero` の `coverLarge`） */
+    coverLarge?: string;
     spot: Spot;
     /** そのスポットの公開写真（本人が選んだ `spotId` と、自動の結び・`SpotGuidePage` の `photosForSpot`） */
     photos: Photo[];
@@ -180,7 +182,7 @@ export const ACCESS_SECTION_ID = "spot-access";
 /** スマホでは2つの列の箱を解いて、中の節を1列に並べ替える（`order`）。PC は列のまま上から */
 const COLUMN = "contents lg:flex lg:flex-col lg:min-w-0";
 
-export default function SpotGuideClient({ spot, photos, creators = [], autoNote = false, nearby, locationPath, area = null, sameArea = null, pageUrl, light = null, sky = null, samples = [], topics = [], country = null, visit = null }: Props) {
+export default function SpotGuideClient({ spot, coverLarge, photos, creators = [], autoNote = false, nearby, locationPath, area = null, sameArea = null, pageUrl, light = null, sky = null, samples = [], topics = [], country = null, visit = null }: Props) {
     const { locale } = useLocale();
     const { showToast } = useToast();
     const isJa = locale !== "en";
@@ -522,7 +524,7 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                     {hasPhotos && (
                         <div className="order-1 min-w-0 lg:order-none">
                             <SpotHero spot={spot} isJa={isJa} samples={samples}
-                                      cover={mapHero ? undefined : cover} showCoverCredit={!mapHero && needsVisibleCredit(spot)}
+                                      cover={mapHero ? undefined : cover} coverLarge={mapHero ? undefined : coverLarge} showCoverCredit={!mapHero && needsVisibleCredit(spot)}
                                       onSamplesGone={(urls) => setGoneSamples((prev) => addNew(prev, urls))}
                                       onEmpty={(empty) => { setUnreadable(empty); if (!empty) setGoneSamples(new Set()); }} />
                         </div>

@@ -50,6 +50,9 @@ export default function FeedbackPage() {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [done, setDone] = useState(false);
+    // 送ると「送る」が消えるので、送れた知らせへ居場所を移す（キーボードと読み上げ）
+    const doneRef = useRef<HTMLDivElement>(null);
+    useEffect(() => { if (done) doneRef.current?.focus({ preventScroll: true }); }, [done]);
     const [screen, setScreen] = useState<FeedbackScreen>("web");
     // 押し直し・送り直しでも同じ id（サーバーで1件のまま）。送れたら新しくする
     const idRef = useRef<string>("");
@@ -186,7 +189,7 @@ export default function FeedbackPage() {
                 </div>
 
                 {done ? (
-                    <div role="status" data-testid="feedback-done" className="lg:rounded-2xl lg:bg-surface lg:ring-1 lg:ring-inset lg:ring-line">
+                    <div role="status" data-testid="feedback-done" tabIndex={-1} ref={doneRef} className="outline-hidden lg:rounded-2xl lg:bg-surface lg:ring-1 lg:ring-inset lg:ring-line">
                         <EmptyState icon={CheckIcon} headingLevel={2} lineAction
                                     title={en ? "Received" : "届きました"} message={en ? "Thank you!" : "ありがとうございます。"}
                                     action={{ label: en ? "Send another" : "もう1つ送る", onClick: () => setDone(false) }} />

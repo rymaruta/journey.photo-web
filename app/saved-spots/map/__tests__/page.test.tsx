@@ -26,8 +26,12 @@ vi.mock("../../../components/PhotoMap", () => ({
 vi.mock("../../../map/MapPhotoSheet", () => ({ default: () => null }));
 vi.mock("../../../map/MapSpotSheet", () => ({ default: () => null }));
 
+const pinsState = vi.hoisted(() => ({ pins: [] as unknown[] | null, failed: false, retry: vi.fn() }));
+vi.mock("../../../../lib/hooks/useSpotPins", () => ({ useSpotPins: () => pinsState }));
+
 const Client = (await import("../SavedSpotsMapClient")).default;
 
+const show = (pins: unknown[]) => { pinsState.pins = pins; return render(<Client />); };
 const pin = (slug: string) => ({ slug, name: slug, region: "", lat: 1, lng: 1 });
 
 beforeEach(() => {
@@ -39,12 +43,26 @@ beforeEach(() => {
     saved.pending = false;
     saved.failed = false;
     mapProps.last = null;
+    pinsState.failed = false;
 });
 
 describe("行きたい場所の地図", () => {
+    it("印のファイルを待つ間は「地図に出せる場所がありません」と言わない。読めなければ取り直せる", () => {
+        saved.slugs = ["SPOT-a"];
+        pinsState.pins = null;
+        const { rerender } = render(<Client />);
+        expect(screen.queryByText("地図に出せる場所がありません")).toBeNull();
+        expect(screen.queryByText("行きたい場所を読み込めませんでした")).toBeNull();
+        pinsState.failed = true;
+        rerender(<Client />);
+        expect(screen.getByText("行きたい場所を読み込めませんでした")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: /もう一度/ }));
+        expect(pinsState.retry).toHaveBeenCalled();
+    });
+
     it("保存した観光スポットのピンだけを地図に渡す", () => {
         saved.slugs = ["SPOT-a"];
-        render(<Client spots={[pin("a"), pin("b")] as never} />);
+        show([pin("a"), pin("b")]);
         expect(screen.getByTestId("photo-map")).toBeTruthy();
         expect(mapProps.last?.spots.map((s) => s.slug)).toEqual(["a"]);
         expect(screen.getByRole("heading", { level: 1 }).className).toContain("font-serif");
@@ -56,14 +74,14 @@ describe("行きたい場所の地図", () => {
 
     it("一覧の並びは、行きたい場所に入れた順（台帳の順ではない）", () => {
         saved.slugs = ["SPOT-b", "SPOT-a"];
-        render(<Client spots={[pin("a"), pin("b")] as never} />);
+        show([pin("a"), pin("b")]);
         expect(screen.getAllByTestId("map-spot-row").map((r) => r.getAttribute("href"))).toEqual(["/spots/b", "/spots/a"]);
     });
 
     it("観光スポットと写真の両方があれば、一覧はタブで替える", () => {
         saved.slugs = ["SPOT-a", "パリ"];
         photosState.photos = [{ id: "p1", src: "https://cdn/p1.jpg", location: "パリ", published: true, lat: 1, title: { ja: "塔" } } as unknown as Photo];
-        render(<Client spots={[pin("a"), pin("b")] as never} />);
+        show([pin("a"), pin("b")]);
         expect(screen.getByTestId("saved-map-count").textContent).toBe("観光スポット 1か所と写真 1枚を地図に出しています");
         expect(screen.getByTestId("map-photo-row")).not.toBeVisible();
         fireEvent.click(screen.getByRole("tab", { name: /^写真/ }));
@@ -73,7 +91,7 @@ describe("行きたい場所の地図", () => {
 
     it("読み込み中は地図も「ありません」も出さない", () => {
         saved.pending = true;
-        render(<Client spots={[pin("a")] as never} />);
+        show([pin("a")]);
         expect(screen.queryByTestId("photo-map")).toBeNull();
         expect(screen.getByRole("status").textContent).toContain("読み込み中");
         expect(screen.queryByText("地図に出せる場所がありません")).toBeNull();
@@ -81,7 +99,7 @@ describe("行きたい場所の地図", () => {
 
     it("失敗は失敗として出し、再試行を置く（0件と言わない）", () => {
         saved.failed = true;
-        render(<Client spots={[pin("a")] as never} />);
+        show([pin("a")]);
         expect(screen.getByText("行きたい場所を読み込めませんでした")).toBeTruthy();
         expect(screen.getByRole("button", { name: "もう一度読み込む" })).toBeTruthy();
         expect(screen.queryByText("地図に出せる場所がありません")).toBeNull();
@@ -89,7 +107,7 @@ describe("行きたい場所の地図", () => {
 
     it("座標のあるものが1つも無ければ、その旨と一覧への戻りを出す", () => {
         saved.slugs = ["SPOT-zzz"];
-        render(<Client spots={[pin("a")] as never} />);
+        show([pin("a")]);
         expect(screen.queryByTestId("photo-map")).toBeNull();
         expect(screen.getByText("地図に出せる場所がありません")).toBeTruthy();
         expect(screen.getAllByRole("link", { name: /一覧に戻る/ })[0].getAttribute("href")).toBe("/saved-spots");
@@ -97,7 +115,7 @@ describe("行きたい場所の地図", () => {
 
     it("未ログインはログインへ（戻り先つき）", () => {
         auth.isAuthenticated = false;
-        render(<Client spots={[pin("a")] as never} />);
+        show([pin("a")]);
         const link = screen.getByRole("link", { name: "ログインする" });
         expect(link.getAttribute("href")).toContain("/login");
         expect(link.getAttribute("href")).toContain(encodeURIComponent("/saved-spots"));

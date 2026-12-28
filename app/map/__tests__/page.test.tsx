@@ -71,6 +71,11 @@ const ledger = vi.hoisted(() => ({
     }>,
 }));
 vi.mock("../../../lib/data/spotLink", () => ({ spotPins: () => ledger.pins }));
+/** 印のファイル（`useSpotPins`）。ふだんは全部届いている。`waiting` と `failed` は届く前と読めなかったとき */
+const pinsState = vi.hoisted(() => ({ waiting: false, failed: false, retry: vi.fn() }));
+vi.mock("../../../lib/hooks/useSpotPins", () => ({
+    useSpotPins: () => ({ pins: pinsState.waiting || pinsState.failed ? null : ledger.pins, failed: pinsState.failed, retry: pinsState.retry }),
+}));
 
 // `SaveSpotButton`（シートの「行きたい」）が読むもの
 const authState = vi.hoisted(() => ({ isAuthenticated: true, loading: false }));
@@ -99,10 +104,45 @@ beforeEach(() => {
     mapProps.selectSpot = null;
     mapProps.selectedSpotSlug = null;
     ledger.pins = [];
+    pinsState.waiting = false;
+    pinsState.failed = false;
     authState.isAuthenticated = true;
     authState.loading = false;
     userFetch.mockReset();
     userFetch.mockResolvedValue({ ok: true, json: async () => ({ slugs: [] }) });
+});
+
+describe("/map の印が届く前と、読めなかったとき", () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({ slug: `s${i}`, name: `場所${i}`, region: "", lat: 35, lng: 135 }));
+
+    it("届く前から、地図の枠、全部の数、最初の30行を出す。印はまだ渡さない", () => {
+        ledger.pins = many;
+        pinsState.waiting = true;
+        render(<MapPage />);
+        expect(screen.getByTestId("photo-map")).toBeInTheDocument();
+        expect(mapProps.spotSlugs).toEqual([]);
+        expect(screen.getByTestId("map-count")).toHaveTextContent("観光スポット 40か所");
+        expect(screen.getAllByTestId("map-spot-row")).toHaveLength(30);
+    });
+
+    it("届く前に探しても「条件に合うものが無い」とは言わない", async () => {
+        ledger.pins = many;
+        pinsState.waiting = true;
+        render(<MapPage />);
+        fireEvent.change(screen.getByTestId("map-search-input"), { target: { value: "無い名前" } });
+        await screen.findByTestId("map-spot-searching");
+        expect(screen.queryByText("条件に合う観光スポットがありません")).toBeNull();
+    });
+
+    it("読めなければそう言い、「もう一度」で取り直す。最初の行は残す", () => {
+        ledger.pins = many;
+        pinsState.failed = true;
+        render(<MapPage />);
+        expect(screen.getByTestId("map-count")).toHaveTextContent("観光スポットの印を読み込めませんでした");
+        expect(screen.getAllByTestId("map-spot-row")).toHaveLength(30);
+        fireEvent.click(screen.getByTestId("map-photos-retry"));
+        expect(pinsState.retry).toHaveBeenCalled();
+    });
 });
 
 describe("/map", () => {

@@ -18,6 +18,9 @@ export function spotRowThumbPath(slug: string): string {
 
 /** `scripts/spot-thumbs.mjs` の札用の版（短い辺 480px）の置き場。`CARD_DIR_NAME` と同じ */
 export const SPOT_CARD_DIR = "/images/spots/card";
+/** `/spots` の県と国の小さい札だけの版（短い辺 360px・`scripts/spot-tiles.ts`）の置き場 */
+export const SPOT_TILE_DIR = "/images/spots/tile";
+export const SPOT_TILE_SHORT = 360;
 /** 2つの版の短い辺（`scripts/spot-thumbs.mjs` の `THUMB_SHORT_SIDE` と `CARD_SHORT_SIDE`） */
 export const SPOT_THUMB_SHORT = 240;
 export const SPOT_CARD_SHORT = 480;
@@ -28,10 +31,17 @@ export const SPOT_CARD_SHORT = 480;
  * 幅は**札を埋めるのに効く幅**で申告する。写真は `object-cover` で敷くので、縦長や正方形の札（`cell` ≤ 1）で
  * 効くのは高さ＝短い辺。横長の札でも、写真の横は短い辺の 4/3 倍（4:3 の写真）までしか当てにしない——
  * 1枚ずつの縦横比は札の側に無く、多めに申告すると足りない方を選んで引き伸ばす（`Thumb.tsx` の `thumbDescriptor` と同じ理由）
+ *
+ * `tile`＝間に小さい札だけの版も入れる（`scripts/spot-tiles.ts` が作る写真のときだけ渡す）
  */
-export function spotCardSrcSet(src: string, cell: number): string | undefined {
+export function spotCardSrcSet(src: string, cell: number, tile = false): string | undefined {
     const name = src.startsWith(`${SPOT_ROW_THUMB_DIR}/`) ? src.slice(SPOT_ROW_THUMB_DIR.length + 1) : "";
     if (!name) return undefined;
     const w = (short: number) => Math.round(short * Math.min(cell, 4 / 3));
-    return `${src} ${w(SPOT_THUMB_SHORT)}w, ${SPOT_CARD_DIR}/${name.replace(/\.jpg$/, ".avif")} ${w(SPOT_CARD_SHORT)}w`;
+    const avif = name.replace(/\.jpg$/, ".avif");
+    return [
+        `${src} ${w(SPOT_THUMB_SHORT)}w`,
+        ...(tile ? [`${SPOT_TILE_DIR}/${avif} ${w(SPOT_TILE_SHORT)}w`] : []),
+        `${SPOT_CARD_DIR}/${avif} ${w(SPOT_CARD_SHORT)}w`,
+    ].join(", ");
 }

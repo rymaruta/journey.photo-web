@@ -53,6 +53,8 @@ export default function AlbumsPage() {
     const [loadError, setLoadError] = useState<{ reason: string | null } | null>(null);
     const [title, setTitle] = useState("");
     const [titleError, setTitleError] = useState<string | null>(null);
+    /** 貼った招待リンク。欄は幅で置き場が替わる（iPad を回すと作り直される）ので、字はここで持つ */
+    const [inviteText, setInviteText] = useState("");
     const titleRef = useRef<HTMLInputElement | null>(null);
     /** 待っている操作（`create`、`remove`、札の操作は `issue:id`） */
     const [busy, setBusy] = useState<string | null>(null);
@@ -234,7 +236,7 @@ export default function AlbumsPage() {
             </ul>
         </section>
     );
-    const joinForm = (visibleLabel: boolean) => <JoinForm en={en} visibleLabel={visibleLabel} onOpen={(token) => router.push(`/j?t=${encodeURIComponent(token)}`)} />;
+    const joinForm = (visibleLabel: boolean) => <JoinForm en={en} visibleLabel={visibleLabel} text={inviteText} setText={setInviteText} onOpen={(token) => router.push(`/j?t=${encodeURIComponent(token)}`)} />;
     /*
      * 参加しているアルバム。サーバーの一覧は自分が作った分しか返さないので、この端末が覚えている分を出す。
      * 出さないと、参加した瞬間にアルバムへの入口が消える。**抜けるのではなく、この端末の控えを消すだけ**（サーバーに「抜ける」口は無い）
@@ -330,8 +332,7 @@ export default function AlbumsPage() {
  * 貼ったリンクか招待コードを開く。**押した瞬間に参加させない**——`/j?t=` が中身を見せてから聞く
  * （iOS `openInvite()` と同じ）。トークンが取れなければ、貼った文を残したまま言う
  */
-function JoinForm({ en, visibleLabel, onOpen }: { en: boolean; visibleLabel: boolean; onOpen: (token: string) => void }) {
-    const [text, setText] = useState("");
+function JoinForm({ en, visibleLabel, text, setText, onOpen }: { en: boolean; visibleLabel: boolean; text: string; setText: (v: string) => void; onOpen: (token: string) => void }) {
     const [error, setError] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const label = en ? "Join with an invite link" : "招待リンクから参加する";

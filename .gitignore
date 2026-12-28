@@ -75,4 +75,5 @@ scripts/spot-batch/__pycache__/
 
 # 観光スポットの写真の札用の版（`scripts/spot-thumbs.mjs` が作る・約280MB・2026-12-26）
 /public/images/spots/card/
+/public/images/spots/tile/
 /scripts/spot-cards.manifest.json

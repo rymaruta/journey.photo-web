@@ -5,6 +5,7 @@ import { ChevronLeftIcon, ChevronRightIcon, PhotoIcon } from "@heroicons/react/2
 import type { SpotCoverImage } from "@/lib/data/spots";
 import type { SpotSample } from "@/lib/data/spotSamples";
 import { commonsThumbAt, commonsSrcSet } from "@/lib/utils/commonsThumb";
+import { useSharperPhoto } from "@/lib/hooks/useSharperPhoto";
 import { takenMonthLine } from "../../lib/utils/takenMonth";
 import { COMMONS_SOURCE_NAME, sourceNameOf } from "@/lib/data/spotSampleSource";
 import { BTN_LINE } from "./buttonStyles";
@@ -85,7 +86,7 @@ const SAMPLE_KEY = "sample:";
 type Slide = {
     key: string;
     kind: "cover" | "sample";
-    /** 画像（代表写真はサイトに置いた縮小版、作例は Commons・Flickr・サイトに置いた提供元の写真） */
+    /** 画像（代表写真はサイトに置いた縮小版。足りない画面はあとで大きい版に替える。作例は Commons・Flickr・サイトに置いた提供元の写真） */
     src: string;
     srcSet?: string;
     width?: number;
@@ -149,10 +150,12 @@ function PhotosUnreadable({ isJa, onRetry }: { isJa: boolean; onRetry: () => voi
 const prefersReducedMotion = () =>
     typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export default function SpotHero({ spot, cover, showCoverCredit, samples, isJa, onSamplesGone, onEmpty }: {
+export default function SpotHero({ spot, cover, coverLarge, showCoverCredit, samples, isJa, onSamplesGone, onEmpty }: {
     spot: { name: string; nameEn?: string };
     /** 出してよい代表写真（`usesMapHero` が false のときだけ渡す） */
     cover?: SpotCoverImage;
+    /** 同じ代表写真の大きい版（Commons の横 1280px・`spotCoverLarge`）。960px で足りない画面だけ、あとから替える */
+    coverLarge?: string;
     /** 代表写真の出典の行を出すか（`needsVisibleCredit`） */
     showCoverCredit: boolean;
     samples: SpotSample[];
@@ -187,6 +190,7 @@ export default function SpotHero({ spot, cover, showCoverCredit, samples, isJa, 
 
     const scroller = React.useRef<HTMLDivElement | null>(null);
     const imgs = React.useRef(new Map<string, HTMLImageElement>());
+    const [coverSrc, revertCover] = useSharperPhoto(() => (cover ? imgs.current.get(`cover:${cover.src}`) : null), cover?.src ?? "", coverLarge);
     const markBroken = (keys: string[]) => {
         if (keys.length === 0) return;
         setBroken((prev) => new Set([...prev, ...keys]));
@@ -287,13 +291,13 @@ export default function SpotHero({ spot, cover, showCoverCredit, samples, isJa, 
                             {/* 一番上の写真は頁の LCP（本番の実測・2026-11-11 札 #527）。先に取らせる。2枚目は低い優先度で先に、
                                 3枚目から後は遅れて読む（上の `EAGER`）。どれも HTML には入る（検索に読ませる） */}
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? SAMPLE_SIZES : undefined}
+                            <img src={x.kind === "cover" ? coverSrc : x.src} srcSet={x.srcSet} sizes={x.srcSet ? SAMPLE_SIZES : undefined}
                                  width={x.width} height={x.height} alt={x.alt}
                                  ref={(el) => { if (el) imgs.current.set(x.key, el); else imgs.current.delete(x.key); }}
                                  fetchPriority={i === 0 ? "high" : i < EAGER ? "low" : undefined}
                                  loading={i < EAGER ? "eager" : "lazy"} decoding={i === 0 ? undefined : "async"}
                                  draggable={false}
-                                 onError={() => markBroken([x.key])}
+                                 onError={() => { if (x.kind !== "cover" || !revertCover()) markBroken([x.key]); }}
                                  className="absolute inset-0 w-full h-full select-none object-contain" />
                         </div>
                     ))}

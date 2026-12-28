@@ -17,7 +17,7 @@
  * 設定＝別の話。owner のモックも「プライバシー」の側に置いている。
  */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AUTH_REQUIRED_MESSAGE, userFetch } from "../../../lib/utils/api";
 import { usableUserRows, type UserRow } from "../../../lib/utils/userRows";
 import UserAvatar from "../../components/UserAvatar";
@@ -41,6 +41,10 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
     const en = locale === "en";
     const { showToast } = useToast();
     const relogin = useRelogin();
+    /** 解除すると押したボタンが消える。キーボードと読み上げの居場所を、残った一覧（または「いません」）に移す */
+    const listRef = useRef<HTMLDivElement>(null);
+    const [unblocked, setUnblocked] = useState(0);
+    useEffect(() => { if (unblocked) listRef.current?.focus({ preventScroll: true }); }, [unblocked]);
 
     useEffect(() => {
         let cancelled = false;
@@ -75,6 +79,7 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
             // 「解除したのにまだ届かない」で二度目の落胆になる
             if (res.ok) {
                 setUsers((prev) => prev.filter((u) => u.id !== id));
+                setUnblocked((n) => n + 1);
                 showToast(en ? "Unblocked" : "ブロックを解除しました", "success");
             } else setFailed({ id, session: res.status === 401, offline: null });
         } catch (e) {
@@ -103,6 +108,7 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
     if (state === "loading") return <LoadingState bones={<PeopleBones right="h-9 w-20" />} locale={locale} />;
     if (users.length === 0) {
         return (
+            <div ref={listRef} tabIndex={-1} className="outline-hidden">
             <EmptyState
                 testId="blocked-empty"
                 icon={UserIcon}
@@ -111,6 +117,7 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
                 action={{ label: en ? "Back to Settings" : "設定に戻る", href: ROUTES.SETTINGS }}
                 lineAction
             />
+            </div>
         );
     }
 
@@ -119,7 +126,7 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
         ? (en ? "Deleted user" : "退会したユーザー")
         : (u.name ?? (en ? "User" : "旅人"));
     return (
-        <>
+        <div ref={listRef} tabIndex={-1} className="outline-hidden">
             <ul className={`${PEOPLE_LIST} lg:-mt-2`}>
                 {users.map((u) => {
                     const name = nameOf(u);
@@ -159,6 +166,6 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
             <p className="m-0 mt-4 text-sm text-text-3 [word-break:auto-phrase]">
                 {en ? "When you unblock someone, you'll see each other's posts again. Follows aren't restored." : "解除すると、お互いの投稿がまた見えるようになります。フォローは元に戻りません。"}
             </p>
-        </>
+        </div>
     );
 }

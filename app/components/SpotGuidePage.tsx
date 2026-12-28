@@ -13,7 +13,7 @@
 
 import { notFound } from "next/navigation";
 import SpotGuideClient from "./SpotGuideClient";
-import { spotCoverImage } from "@/lib/data/spotImages";
+import { spotCoverImage, spotCoverLarge } from "@/lib/data/spotImages";
 import { spotSamples, coverImageObject, spotCoverSeoSource, spotSeoImage } from "@/lib/data/spotSamples";
 import { loadAllPhotos } from "@/lib/server/photos";
 import { autoLinksFor } from "@/lib/server/spotAutoLinks";
@@ -115,6 +115,7 @@ export default async function SpotGuidePage({ slug }: { slug: string }) {
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbData) }} />
             <SpotGuideClient
                 spot={spotForClient}
+                coverLarge={spotCoverLarge(spot)?.src}
                 photos={mine.map(slimForGrid)}
                 creators={photoCreators(mine)}
                 autoNote={hasAuto}
