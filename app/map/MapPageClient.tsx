@@ -25,6 +25,9 @@ import { PAGE_BOX } from "../components/spotListShape";
 import { MAP_HEIGHT, MapListTabs, MapRowBones, num, useMapTop, type ListTab, type MapListTab } from "./mapParts";
 import { MagnifyingGlassIcon, PhotoIcon } from "@heroicons/react/24/outline";
 
+// 地図の部品は、画面の用意を待たずに読み始める（この頁は必ず地図を出す。鍵は地図を作るときに取る＝表示の回数は増えない）
+if (typeof window !== "undefined") import("../../lib/map/createMapEngine").then((m) => m.engineDeps.warmUp()).catch(() => undefined);
+
 /** 選んでいるものの控えの鍵（同じタブの中だけ・`useReturnState`） */
 const MAP_FILTER_KEY = "photo-map:filter";
 

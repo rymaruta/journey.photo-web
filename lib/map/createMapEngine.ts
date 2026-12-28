@@ -13,6 +13,7 @@
  */
 
 import type { EngineOptions, MapEngine } from "./engine";
+import { initMapkit, loadMapkit } from "./mapkitLoader";
 import { mapkitUsedUpToday, requestMapkitToken } from "./mapkitToken";
 
 /** 試験で差し替える */
@@ -20,10 +21,11 @@ export const engineDeps = {
     requestToken: requestMapkitToken,
     /** 先に読み込み始める。失敗はここでは見ない（描くときに `mapkit` が読み直し、だめなら予備の地図） */
     warmUp: () => {
-        if (!mapkitUsedUpToday()) void import("./mapkitLoader").then((m) => m.loadMapkit()).catch(() => undefined);
+        if (mapkitUsedUpToday()) return;
+        loadMapkit().catch(() => undefined);
+        import("./mapkitEngine").catch(() => undefined);
     },
     mapkit: async (container: HTMLElement, opts: EngineOptions): Promise<MapEngine> => {
-        const { loadMapkit, initMapkit } = await import("./mapkitLoader");
         const { createMapkitEngine } = await import("./mapkitEngine");
         const mk = await loadMapkit();
         initMapkit(mk, opts.locale);

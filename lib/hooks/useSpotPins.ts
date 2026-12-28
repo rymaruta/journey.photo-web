@@ -11,7 +11,7 @@ let cache: Promise<SpotPin[] | null> | null = null;
 export function resetSpotPins() { cache = null; }
 
 function loadSpotPins(): Promise<SpotPin[] | null> {
-    cache ??= fetch(MAP_PINS_URL)
+    cache ??= fetch(MAP_PINS_URL, { priority: "low" })
         .then((res) => (res.ok ? res.json() : null))
         .then(unpackPins)
         .catch(() => null)
