@@ -1263,7 +1263,7 @@ export function themeView(categorySlug: string, place: string, spots: readonly S
         ].filter((g) => g.links.length > 0),
         indexable: true,
         members: t.spots,
-        title: themeTrialTitle(themePath(t), t.place.name, cards.length) ?? themeTitle(themeHeading(t), cards),
+        title: themeTrialTitle(themePath(t), t.place.name, cards.length, tipCount(t.spots)) ?? themeTitle(themeHeading(t), cards),
         description: themeDescription(t, cards),
         placeLink: themePlaceLink(t, spots),
         ogImage: ogImageOf(t.spots, cards),
