@@ -232,3 +232,53 @@ describe("Apple の地図を作る", () => {
         expect(initOpts.language).toBe("ja");
     });
 });
+
+describe("印の位置と、最初の絵が描き終わるまでの印", () => {
+    const boxed = () => {
+        const el = container();
+        Object.defineProperty(el, "getBoundingClientRect", { value: () => ({ left: 0, top: 0, width: 400, height: 600, right: 400, bottom: 600 }) });
+        return el;
+    };
+    const copies = (el: HTMLElement) => [...(el.querySelector("[data-early-markers]")?.children ?? [])] as HTMLElement[];
+
+    it("真ん中で指す印は、高さの半分だけ下げる（Apple の `anchorOffset` は正の値で上へ動く）", () => {
+        const e = createMapkitEngine(fakeMapkit(), container(), opts());
+        e.setMarkers([{ ...spec("c"), anchor: "center" as const }, spec("b")]);
+        expect(maps[0].annotations.map((a: any) => a.options.anchorOffset.y)).toEqual([-22, 0]);
+    });
+
+    it("絵を待たずに、写しを本物と同じ場所に出す。押すと本物と同じに動き、描き終わったら外れる", () => {
+        vi.useFakeTimers();
+        try {
+            const el = boxed();
+            const e = createMapkitEngine(fakeMapkit(), el, opts());
+            const tap = vi.fn();
+            // 偽物の座標: 経度 155 → x=200、緯度 60 → y=300
+            e.setMarkers([{ ...spec("c", tap, { lat: 60, lng: 155 }), anchor: "center" as const }]);
+            const [c] = copies(el);
+            expect([c.style.left, c.style.top]).toEqual(["178px", "278px"]);
+            c.click();
+            expect(tap).toHaveBeenCalledTimes(1);
+            maps[0].fire("complete");
+            vi.advanceTimersByTime(300);
+            expect(el.querySelector("[data-early-markers]")).toBeNull();
+        } finally { vi.useRealTimers(); }
+    });
+
+    it("ロゴの場所には出さない。重なる印は、残す順の高い方だけ出す。動いている間は隠す", () => {
+        const el = boxed();
+        const e = createMapkitEngine(fakeMapkit(), el, opts());
+        e.setMarkers([
+            spec("logo", undefined, { lat: 31, lng: 137 }),
+            { ...spec("low", undefined, { lat: 60, lng: 155 }), priority: "low" as const },
+            { ...spec("top", undefined, { lat: 60, lng: 155.5 }), priority: "required" as const },
+        ]);
+        expect(copies(el).map((x) => x.style.left)).toEqual(["183px"]);
+        maps[0].fire("region-change-start");
+        expect((el.querySelector("[data-early-markers]") as HTMLElement).style.visibility).toBe("hidden");
+        maps[0].fire("region-change-end");
+        expect((el.querySelector("[data-early-markers]") as HTMLElement).style.visibility).toBe("");
+        e.destroy();
+        expect(el.querySelector("[data-early-markers]")).toBeNull();
+    });
+});
