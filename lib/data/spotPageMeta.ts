@@ -19,6 +19,7 @@ import { isPublished, isVerified } from "../utils/spotGuide";
 import { SEASON_JA } from "./spotTopics";
 import { titleWidth } from "../utils/titleWidth";
 import { descriptionTrialHead } from "./descriptionTrial";
+import { spotTrialDescription } from "./searchTextTrial";
 
 /** 地名の部分（日本は「県 市」、海外は「国 都市」——海外の州名より国名の方が検索に効く） */
 export function spotWhere(spot: Pick<Spot, "region">): string {
@@ -191,6 +192,10 @@ export function spotPageDescription(
         return [computed, list, ...sums].reduce(
             (out, x) => (len(out) + len(x) <= SPOT_DESCRIPTION_TARGET ? out + x : out), `${draft}${trial}`);
     }
+
+    // 題と説明の実験の頁（`searchTextTrial.ts`）: 台帳から書いた全文
+    const text = draft ? undefined : spotTrialDescription(`/spots/${spot.slug}`, n);
+    if (text) return text;
 
     let used = len(lead);
     // 1. 列挙（押す理由）。紹介文の最初の1文が入る余地を残すため、先に入れて超えるなら列挙を短くする
