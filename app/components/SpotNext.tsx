@@ -69,12 +69,12 @@ export const CAMERA_COPY: Record<"ja" | "en", AppCardCopy> = {
         // 文節ごとにまとめる（狭い幅で「撮れます」だけが次の行に落ちない）
         // 2026-12-05 判断: 「作例」は中の言葉なので「写真」と言う
         title: <><span className="inline-block">写真を重ねて、</span><span className="inline-block">同じ構図で撮れます</span></>,
-        body: <><span className="inline-block">この観光スポットの写真を、</span><span className="inline-block">アプリのカメラに薄く重ねます。</span><span className="inline-block">無料です。</span></>,
+        body: <><span className="inline-block">この観光スポットの写真を、</span><span className="inline-block">アプリのカメラに薄く重ねます。</span><span className="inline-block">行く前に、経路と時間も分かります。</span></>,
     },
     en: {
         eyebrow: "SHOOT IN THE APP",
         title: "Overlay a photo and match the shot",
-        body: "The app's camera shows a photo of this spot as a faint overlay. Free.",
+        body: "The app's camera shows a photo of this spot as a faint overlay. Check the route and travel time before you go.",
     },
 };
 
@@ -140,7 +140,7 @@ export default function SpotNext({ isJa, slug, hasSamples, list, hasNearby, topi
             )}
             <AppInstallCard placement="spot_detail" className={hasRows || topics.length > 0 ? "mt-5" : ""}
                 copy={hasSamples ? CAMERA_COPY[isJa ? "ja" : "en"] : undefined}
-                openHref={openHref || undefined} openLabel={isJa ? "アプリで開く" : "Open in the app"} openPlacement="spot_open_app" />
+                openHref={openHref || undefined} openLabel={isJa ? "無料アプリで開く" : "Open in the free app"} openPlacement="spot_open_app" />
         </section>
     );
 }

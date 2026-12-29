@@ -23,6 +23,7 @@ import AppTopBanner from "./components/AppTopBanner";
 import { AppOpenFallback } from "./components/openInApp";
 import { LocaleProvider } from "./i18n/context";
 import { ANDROID_FLAG_SCRIPT, ANDROID_HIDE_CSS } from "../lib/utils/androidHide";
+import { APP_FALLBACK_SCRIPT } from "../lib/utils/appFallbackScript";
 import { SITE_CSS_PATH } from "../lib/utils/siteCss";
 import { appItunes, siteConfig, generateWebSiteStructuredData, generateOrganizationStructuredData, INDEXABLE_ROBOTS, FEED_ALTERNATE, shareOgImage, shareImageUrl } from "../lib/utils/seo";
 
@@ -172,6 +173,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Android ではアプリの札を最初の描画から隠す（水和のあとで消すと下が跳ねる・`lib/utils/androidHide.ts`）。
             `<html>` に印を足すので、`<html>` は水和の食い違いの警告を出さない（suppressHydrationWarning は自分の属性だけに効く） */}
         <script dangerouslySetInnerHTML={{ __html: ANDROID_FLAG_SCRIPT }} />
+        {/* 「アプリで開く」を押してアプリが入っていなかった iPhone の人を、描く前に App Store へ（`lib/utils/appFallbackScript.ts`） */}
+        <script dangerouslySetInnerHTML={{ __html: APP_FALLBACK_SCRIPT }} />
         {/* **画像配信元への事前接続はもう出さない。**
             以前はここで CloudFront の既定ドメインへ preconnect / dns-prefetch を
             張っていた。「最初の画像の DNS+TLS 待ちを削る」ためだが、
