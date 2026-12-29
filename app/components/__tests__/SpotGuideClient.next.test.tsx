@@ -184,7 +184,7 @@ describe("観光スポットの頁の並びと行き先", () => {
         const card = screen.getByTestId("app-install-card");
         expect(card.textContent).toContain("アプリで撮る");
         expect(card.textContent).toContain("写真を重ねて、同じ構図で撮れます");
-        expect(card.textContent).toContain("この観光スポットの写真を、アプリのカメラに薄く重ねます。無料です。");
+        expect(card.textContent).toContain("この観光スポットの写真を、アプリのカメラに薄く重ねます。行く前に、経路と時間も分かります。");
         expect(card.textContent).not.toContain("作例");
         expect(card.textContent).not.toContain("行きたい場所の保存と");
         // 作例の絵は札に載せない（作者とライセンスの表示は作例の節が持つ）
@@ -196,7 +196,7 @@ describe("観光スポットの頁の並びと行き先", () => {
         expect(plain.textContent).not.toContain("写真を重ねて");
     });
 
-    it("🔴 iPhone で見ている人のボタンは「アプリで開く」（もう一方のホストのこの頁へ・同じタブ）。ほかは App Store", () => {
+    it("🔴 iPhone で見ている人のボタンは「無料アプリで開く」（もう一方のホストのこの頁へ・同じタブ）。ほかは App Store", () => {
         const pc = view({ samples: [SAMPLE] });
         const store = screen.getByTestId("app-install-action");
         expect(store.textContent).toBe("App Store で入手する");
@@ -207,7 +207,7 @@ describe("観光スポットの頁の並びと行き先", () => {
         try {
             view({ samples: [SAMPLE] });
             const open = screen.getByTestId("app-install-action");
-            expect(open.textContent).toBe("アプリで開く");
+            expect(open.textContent).toBe("無料アプリで開く");
             // テストの頁のホストは本番ではないので、App Store へ直に（本番のホストは `appOpenHref` の試験が見る）
             expect(open.getAttribute("href")).toBe("https://apps.apple.com/jp/app/id6814335283");
             expect(open.getAttribute("target")).toBeNull();
@@ -224,7 +224,7 @@ describe("観光スポットの頁の並びと行き先", () => {
             view({ samples: [SAMPLE] });
             expect(screen.queryByTestId("open-in-app")).toBeNull();
             expect(screen.queryByText("アプリで保存")).toBeNull();
-            expect(screen.getAllByRole("link", { name: "アプリで開く" })).toHaveLength(1);
+            expect(screen.getAllByRole("link", { name: "無料アプリで開く" })).toHaveLength(1);
         } finally { ua.mockRestore(); }
     });
 

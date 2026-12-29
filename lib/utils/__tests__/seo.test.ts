@@ -454,10 +454,11 @@ describe("画像メタデータの作者（Search Console「creator がありま
         expect(gallery.image[0].creator).toMatchObject({ name: "別の撮影者" });
     });
 
-    it("トップの代表画像（固定の1枚）にも作者がある（出典の lumoplank）", () => {
+    it("トップの代表画像（固定の1枚）にも作者がある", () => {
+        const owner = { "@type": "Organization", name: "Journey Photo", url: siteConfig.url };
         const home = generateHomeStructuredData([{ id: "p4", src: "/uploads/d.jpg", displayName: "丸田 竜平" }]) as { primaryImageOfPage: Record<string, unknown>; image: Array<Record<string, unknown>> };
-        expect(home.primaryImageOfPage.creator).toEqual({ "@type": "Person", name: "lumoplank" });
-        expect(home.image[0].creator).toEqual({ "@type": "Person", name: "lumoplank" });
-        expect(String(home.primaryImageOfPage.creditText)).toContain("lumoplank");
+        expect(home.primaryImageOfPage.creator).toEqual(owner);
+        expect(home.image[0].creator).toEqual(owner);
+        expect(String(home.primaryImageOfPage.creditText)).toBe("Journey Photo");
     });
 });
