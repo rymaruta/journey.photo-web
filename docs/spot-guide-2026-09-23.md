@@ -518,6 +518,102 @@ owner 自身が撮っていて、**地点として特定できる**もの。
 リンク（`Footer.tsx`）を下書きしか無い間も出すか／iOS の検索・マイページに
 スポットの節を足すか（モックに無い）。
 
+## 11d. 「行く前に知りたい事実」を足した頁の一覧（2026-12-28・比較のときに分けて読む）
+
+検索の比較（1/4）で、事実を足した頁とそうでない頁を分けて読むための記録。**変えたのは
+`content/spot-visit-facts.json` だけ**で、題、description、並び、noindex は変えていない。
+枝に入れた日は 80 か所とも 2026-12-28。**本番に出た日は main に入って反映された日**なので、
+比較のときは反映の日を別に確かめる。
+
+- 選び方: 検索に載っている国内の頁（`spotPageIndexable`）で事実の無いもの。自分たちの写真のある所が 7 か所、
+  ほかは写真を撮る人がよく調べる所を県がかたよらないように選んだ
+- 事実は施設、自治体、観光協会などの公式の頁にある文だけ。全部の行を、書いたあとに頁を開き直して照らした
+- 2026-12-29 に、別の担当の指摘を出典の頁で1件ずつ確かめ、44 か所の行を直した（抜けていた休み、料金、立入や撮影の決まり、
+  通行止めなど。弘前公園は民間の情報サイトが出典だったので、市と観光協会と県の頁に替えた）。件数は 80 か所のまま
+
+| slug | 名前 | 県 |
+|---|---|---|
+| `miyagi-zao-fox` | 蔵王キツネ村 | 宮城県 |
+| `hitachi-seaside-park` | 国営ひたち海浜公園 | 茨城県 |
+| `arakurayama-sengen-park` | 新倉山浅間公園（忠霊塔） | 山梨県 |
+| `metasequoia-namiki` | メタセコイア並木（マキノ） | 滋賀県 |
+| `kobe-kitano-ijinkan` | 神戸北野異人館街 | 兵庫県 |
+| `takaya-jinja` | 高屋神社 本宮（天空の鳥居） | 香川県 |
+| `takachiho-gorge` | 高千穂峡 | 宮崎県 |
+| `chikyu-misaki` | 地球岬（チキウ岬） | 北海道 |
+| `kamui-misaki` | 神威岬 | 北海道 |
+| `lake-mashu` | 摩周湖 第一展望台 | 北海道 |
+| `mt-hakodate` | 函館山 山頂展望台 | 北海道 |
+| `sapporo-clock-tower` | 札幌市時計台 | 北海道 |
+| `shirogane-blue-pond` | 白金 青い池 | 北海道 |
+| `hirosaki-park` | 弘前公園（弘前城） | 青森県 |
+| `tsuru-no-maihashi` | 鶴の舞橋 | 青森県 |
+| `geibikei` | 猊鼻渓 | 岩手県 |
+| `jodogahama` | 浄土ヶ浜 | 岩手県 |
+| `zao-okama` | 蔵王 御釜 | 宮城県 |
+| `kamo-aquarium` | 加茂水族館 | 山形県 |
+| `abukumado` | あぶくま洞 | 福島県 |
+| `hanamiyama` | 花見山公園 | 福島県 |
+| `miharu-takizakura` | 三春滝桜 | 福島県 |
+| `tsurugajo` | 鶴ヶ城（会津若松城） | 福島県 |
+| `ryujin-ohtsuribashi` | 竜神大吊橋 | 茨城県 |
+| `kegon-falls` | 華厳の滝 | 栃木県 |
+| `chatsubomigoke` | チャツボミゴケ公園 | 群馬県 |
+| `fukiware-falls` | 吹割の滝 | 群馬県 |
+| `onioshidashi` | 鬼押出し園 | 群馬県 |
+| `usui-meganebashi` | 碓氷第三橋梁（めがね橋） | 群馬県 |
+| `hitsujiyama-park` | 羊山公園 芝桜の丘 | 埼玉県 |
+| `kinchakuda` | 巾着田 曼珠沙華公園 | 埼玉県 |
+| `hondoji` | 本土寺 | 千葉県 |
+| `inubosaki-lighthouse` | 犬吠埼灯台 | 千葉県 |
+| `koishikawa-korakuen` | 小石川後楽園 | 東京都 |
+| `kokyo-higashi-gyoen` | 皇居東御苑 | 東京都 |
+| `yushima-tenmangu` | 湯島天満宮 | 東京都 |
+| `hoshitoge-tanada` | 星峠の棚田 | 新潟県 |
+| `amaharashi-coast` | 雨晴海岸 | 富山県 |
+| `kaiwomaru-park` | 海王丸パーク | 富山県 |
+| `chirihama` | 千里浜なぎさドライブウェイ | 石川県 |
+| `natadera` | 那谷寺 | 石川県 |
+| `tojinbo` | 東尋坊 | 福井県 |
+| `shosenkyo` | 昇仙峡 | 山梨県 |
+| `komoro-castle` | 小諸城 | 長野県 |
+| `mishakaike` | 御射鹿池 | 長野県 |
+| `senjojiki-cirque` | 千畳敷カール | 長野県 |
+| `sakaori-tanada` | 坂折棚田 | 岐阜県 |
+| `omuroyama` | 大室山 | 静岡県 |
+| `shiraito-no-taki` | 白糸ノ滝（富士宮） | 静岡県 |
+| `yotsuya-senmaida` | 四谷の千枚田 | 愛知県 |
+| `maruyama-senmaida` | 丸山千枚田 | 三重県 |
+| `kaizu-osaki` | 海津大崎の桜 | 滋賀県 |
+| `kongorinji` | 湖東三山 金剛輪寺 | 滋賀県 |
+| `ine-no-funaya` | 伊根の舟屋 | 京都府 |
+| `hoshi-no-buranko` | 星のブランコ | 大阪府 |
+| `kobe-nunobiki-herb-garden` | 布引ハーブ園 | 兵庫県 |
+| `tonomine-kogen` | 砥峰高原 | 兵庫県 |
+| `aragijima` | あらぎ島 | 和歌山県 |
+| `hashigui-iwa` | 橋杭岩 | 和歌山県 |
+| `shirahama-engetsuto` | 白浜 円月島 | 和歌山県 |
+| `hakuto-jinja` | 白兎神社と白兎海岸 | 鳥取県 |
+| `uradome-kaigan` | 浦富海岸 | 鳥取県 |
+| `eshima-ohashi` | 江島大橋 | 島根県 |
+| `hinomisaki` | 日御碕灯台 | 島根県 |
+| `kamosu` | 神魂神社 | 島根県 |
+| `bitchu-matsuyama-castle` | 備中松山城 | 岡山県 |
+| `kinojo` | 鬼ノ城 | 岡山県 |
+| `shizutani-gakko` | 旧閑谷学校 | 岡山県 |
+| `akiyoshido` | 秋芳洞 | 山口県 |
+| `chichibugahama` | 父母ヶ浜 | 香川県 |
+| `shimonada-station` | JR下灘駅 | 愛媛県 |
+| `iokido-cave` | 伊尾木洞 | 高知県 |
+| `niko-buchi` | にこ淵 | 高知県 |
+| `sakurai-futamigaura` | 桜井二見ヶ浦 | 福岡県 |
+| `kamishikimi-kumanoza` | 上色見熊野座神社 | 熊本県 |
+| `nabegataki` | 鍋ヶ滝 | 熊本県 |
+| `udo-jingu` | 鵜戸神宮 | 宮崎県 |
+| `onami-pond` | 大浪池 | 鹿児島県 |
+| `kabira-bay` | 川平湾 | 沖縄県 |
+| `sefa-utaki` | 斎場御嶽 | 沖縄県 |
+
 ## 12. やらないこと（この設計で明示的に外したもの）
 
 - 評価・口コミ・ランキング・訪問者数・投稿件数の生成（出典の無い数字を出さない）
