@@ -680,7 +680,7 @@ function EditContent() {
                 <CropFramePicker
                     key={shownSrc}
                     src={publicImageUrl(photo.thumbSrc || photo.src)}
-                    label={isJa ? "一覧に出る範囲。白い枠を動かして決められます" : "The area shown in lists. Drag the white frame to choose it"}
+                    label={isJa ? "小さく切って出すときの範囲。白い枠を動かして決められます" : "The area kept when the photo is cropped small. Drag the white frame to choose it"}
                     focalPoint={focalPoint ?? undefined}
                     onChange={setFocalPoint}
                     onLoadError={(el) => { setImageError(true); void dropCachedPhoto(el.currentSrc || el.src); }}
@@ -697,8 +697,8 @@ function EditContent() {
                 {!imageError && (
                     <div className="mt-2 flex items-center justify-between gap-4 min-h-[44px]">
                         <p className="m-0 text-xs leading-4 text-text-3">
-                            {isJa ? <>白い枠の中が、一覧に出ます。<br className="lg:hidden" />写真を動かして決められます。</>
-                                : "Lists show what's inside the white frame. Drag the photo to choose it."}
+                            {isJa ? <>小さく切って出すときは、白い枠の中が出ます。<br className="lg:hidden" />写真を動かして決められます。</>
+                                : "When the photo is cropped small, what's inside the white frame is shown. Drag the photo to choose it."}
                         </p>
                         {/* 0.5 を入れず「持たない」に戻す（持たない写真と同じ形にしておく）。動かしていなければ出さない */}
                         {focalPoint && (

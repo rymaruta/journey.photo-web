@@ -1965,7 +1965,7 @@ function UploadPageInner() {
                             <CropFramePicker
                                 key={selected.preview}
                                 src={selected.preview}
-                                label={isJa ? "一覧に出る範囲。白い枠を動かして決められます" : "The area shown in lists. Drag the white frame to choose it"}
+                                label={isJa ? "小さく切って出すときの範囲。白い枠を動かして決められます" : "The area kept when the photo is cropped small. Drag the white frame to choose it"}
                                 focalPoint={selected.focalPoint}
                                 onChange={uploading ? undefined : (focalPoint) => updateItem(selected.id, { focalPoint })}
                                 onLoadError={() => setBroken((cur) => new Set(cur).add(selected.id))}
@@ -2005,7 +2005,7 @@ function UploadPageInner() {
                                 )}
                             </div>
                             {!broken.has(selected.id) && <p className="m-0 text-xs leading-4 text-text-3">
-                                {isJa ? <>白い枠の中が、一覧に出ます。枠は<span className="lg:hidden">指で</span>動かせます。</> : "The area inside the white frame is shown in lists. You can move it."}
+                                {isJa ? <>小さく切って出すときは、白い枠の中が出ます。枠は<span className="lg:hidden">指で</span>動かせます。</> : "When the photo is cropped small, the area inside the white frame is shown. You can move it."}
                             </p>}
 
                             {/* 小さい写真は選ぶだけ。外すのは上の「この写真を外す」1か所 */}
