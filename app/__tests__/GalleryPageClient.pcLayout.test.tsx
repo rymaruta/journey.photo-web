@@ -29,13 +29,11 @@ vi.mock("../components/GalleryModal", () => ({ default: () => null }));
 vi.mock("../components/SearchParamWatcher", () => ({ default: () => null }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
-// **`GalleryGrid` は本物を使わない**が、`sizes` と列数は受け取って覚える
-// ——この2つは対で変えないといけない（`gridSizes.ts`）
-const gridProps = vi.hoisted(() => ({ sizes: "", columns: undefined as string | undefined }));
+// **`GalleryGrid` は本物を使わない**が、段の組み方は受け取って覚える（`sizes` もここから出る・`gridSizes.ts`）
+const gridProps = vi.hoisted(() => ({ rows: undefined as unknown }));
 vi.mock("../components/GalleryGrid", () => ({
-    default: (p: { sizes: string; columnsClassName?: string }) => {
-        gridProps.sizes = p.sizes;
-        gridProps.columns = p.columnsClassName;
+    default: (p: { rows: unknown }) => {
+        gridProps.rows = p.rows;
         return <div data-testid="grid" />;
     },
 }));
@@ -49,6 +47,7 @@ const PHOTOS = [
 ];
 vi.mock("../../lib/hooks/usePhotos", () => ({ usePhotos: () => ({ photos: PHOTOS, loaded: true }) }));
 
+const { SEARCH_ROWS } = await import("../components/gridSizes");
 const GalleryPageClient = (await import("../GalleryPageClient")).default;
 
 beforeEach(() => {
@@ -56,8 +55,7 @@ beforeEach(() => {
     window.history.replaceState({}, "", "/");
     // **毎回まっさらにする。** 残したままだと、`GalleryGrid` が丸ごと
     // 描かれなくなっても前のテストが置いた値で下の検査が通る
-    gridProps.sizes = "";
-    gridProps.columns = undefined;
+    gridProps.rows = undefined;
 });
 
 describe("PC の設計（指示書 4・11・17）", () => {
@@ -130,10 +128,9 @@ describe("PC の設計（指示書 4・11・17）", () => {
             expect(scope.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         });
 
-        it("🔴 グリッドの `sizes` と列数は対で「さがす」用のものを渡す（電話 2 列 → 768 で 3 → 1024 で 4・W3）", () => {
+        it("🔴 写真の並びに「さがす」用の段の組み方を渡す", () => {
             render(<GalleryPageClient surface="search" />);
-            expect(gridProps.columns, "列数を渡していない").toBe("grid-cols-2 md:grid-cols-3 lg:grid-cols-4");
-            expect(gridProps.sizes, "容器が変わったのに `sizes` が据え置き").toContain("268px");
+            expect(gridProps.rows).toBe(SEARCH_ROWS);
         });
 
         it("🔴 ホームと「さがす」は一覧の頁と同じ箱を使う", () => {

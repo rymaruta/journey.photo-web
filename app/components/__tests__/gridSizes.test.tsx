@@ -3,9 +3,10 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import GalleryGrid from "../GalleryGrid";
-import { GRID_SIZES_5XL, COLUMNS_LEAD_SIZES, COLUMNS_SIZES, COLUMNS_SINGLE_SIZES, MINI_GRID_SIZES, GRID_SIZES_6XL, GRID_SIZES_SEARCH, SEARCH_PLACE_SIZES, SPOT_PHOTOS_SIZES, MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES,
-    COLUMN_HERO_SIZES, COLUMN_PAIR_SIZES, FEED_SIZES, HOME_GRID_SIZES, HOME_GRID_COLUMN_SIZES } from "../gridSizes";
+import { COLUMNS_LEAD_SIZES, COLUMNS_SIZES, COLUMNS_SINGLE_SIZES, MINI_GRID_SIZES, SEARCH_PLACE_SIZES, SEARCH_ROWS, MOSAIC_HERO_SIZES, MOSAIC_TALL_HERO_SIZES,
+    COLUMN_HERO_SIZES, FEED_SIZES } from "../gridSizes";
 import type { Photo } from "@/lib/data/photos";
+import { rowsOf } from "@/lib/utils/photoRows";
 
 /**
  * **`sizes` は「実際に描かれる幅」を申告する。**
@@ -64,31 +65,7 @@ function resolveSizes(sizes: string, viewport: number): number | null {
     return null;
 }
 
-/**
- * Chromium で実測した箱の幅（画面幅 → px）。**ブラウザの既定フォントは 16px。**
- *
- * 以前は `@media (max-width:639px)` で `html{font-size:14px}` を当てていて、
- * 640px 未満の root が 14px だった（実測 179.25 ＝ `(390 - 28 - 3.5) / 2`）。2026-10-30（束 0a）に外したので、
- * 640px 未満も root 16px（余白16・隙間4）。640px 未満は `next dev` を配って取り直した（320→142・390→177・639→301.5）。取り直すときは `out/` を配って
- * `img.getBoundingClientRect().width` を読むこと。
- */
-const MEASURED_5XL: Array<[number, number]> = [
-    [320, 142], [390, 177], [639, 301.5], [640, 193], [641, 194], [768, 231], [1024, 236], [1280, 236], [1536, 236],
-];
-const MEASURED_6XL: Array<[number, number]> = [
-    [320, 142], [390, 177], [639, 301.5], [640, 199], [641, 199], [768, 241], [1024, 244], [1280, 276], [1536, 276],
-];
-/** 「探す」の写真の札（正方形・2026-12-26 の板）。Chromium で `next dev` を配って読んだ（2026-12-26） */
-const MEASURED_SEARCH: Array<[number, number]> = [
-    [320, 138], [390, 173], [639, 297.5], [640, 290], [641, 290.5], [767, 353.5], [768, 232],
-    [1023, 317], [1024, 228], [1151, 259.75], [1183, 267.75], [1184, 268], [1280, 268], [1536, 268],
-];
 /** 「探す」の撮影地の札（3:2）とおすすめ（3:4）。スマホは固定の幅で横に送る */
-/** 観光スポットの頁の「みんなの写真」。Chromium で `next dev` を配って読んだ（2026-12-28） */
-const MEASURED_SPOT_PHOTOS: Array<[number, number]> = [
-    [320, 138], [390, 173], [639, 297.5], [640, 194.66], [768, 237.33], [1023, 322.33],
-    [1024, 162.66], [1100, 188], [1183, 215.66], [1184, 216], [1536, 216],
-];
 const MEASURED_SEARCH_PLACE: Array<[number, number]> = [[320, 156], [1023, 156], [1024, 143], [1151, 164.16], [1183, 169.5], [1184, 169.66], [1536, 169.66]];
 
 /**
@@ -100,20 +77,11 @@ const MEASURED_MOSAIC_HERO: Array<[number, number]> = [
     [320, 288], [390, 358], [531, 499], [640, 592], [768, 592], [1023, 592],
     [1024, 564.77], [1100, 610.95], [1183, 661.39], [1184, 662], [1280, 662], [1536, 662],
 ];
-const MEASURED_MOSAIC_PAIR: Array<[number, number]> = [
-    [320, 138], [390, 173], [531, 243.5], [640, 290], [768, 290], [1023, 290],
-    [1024, 183.61], [1100, 198.52], [1183, 214.8], [1184, 215], [1280, 215], [1536, 215],
-];
+/** 大きい1枚が縦長のとき（左 442） */
+const MEASURED_TALL_HERO: Array<[number, number]> = [[390, 358], [768, 592], [1024, 377.95], [1183, 441.6], [1184, 442], [1536, 442]];
 const MEASURED_COLUMN_HERO: Array<[number, number]> = [[390, 358], [768, 592], [1024, 576], [1100, 640], [1280, 640], [1536, 640]];
-const MEASURED_COLUMN_PAIR: Array<[number, number]> = [[390, 173], [768, 290], [1024, 282], [1100, 314], [1280, 314], [1536, 314]];
 /** フォロー中の投稿。スマホは画面の端から端まで */
 const MEASURED_FEED: Array<[number, number]> = [[320, 320], [390, 390], [768, 592], [1024, 576], [1100, 640], [1280, 640]];
-/** 詰めた格子。ログイン前は PC 6列、ログイン後は3列のまま */
-const MEASURED_HOME_GRID: Array<[number, number]> = [
-    [320, 93.33], [390, 116.66], [531, 163.66], [640, 194.66], [1023, 194.66], [1024, 156.66], [1183, 183.16], [1280, 183.33], [1536, 183.33],
-];
-const MEASURED_HOME_GRID_COLUMN: Array<[number, number]> = [[390, 116.66], [768, 194.66], [1024, 189.33], [1100, 210.66], [1280, 210.66], [1536, 210.66]];
-
 const TOLERANCE = 0.02; // 実測との差は2%まで（式を実測に合わせたので絞れる）
 
 /** タグ、カテゴリ、カメラの頁の並び（`PhotoColumns`）と小さい格子（`PhotoMiniGrid`）。`next dev` を実ブラウザで開いて読んだ幅（2026-12-26） */
@@ -133,32 +101,11 @@ describe("グリッドの sizes が実際の幅と合っている", () => {
         }
     });
 
-    it.each(MEASURED_5XL)("max-w-5xl の画面: 画面幅 %ipx で実測 %ipx に合う", (vw, actual) => {
-        const declared = resolveSizes(GRID_SIZES_5XL, vw);
-        expect(declared).not.toBeNull();
-        expect(Math.abs(declared! - actual) / actual).toBeLessThanOrEqual(TOLERANCE);
-    });
-
-    it.each(MEASURED_6XL)("max-w-6xl の画面: 画面幅 %ipx で実測 %ipx に合う", (vw, actual) => {
-        const declared = resolveSizes(GRID_SIZES_6XL, vw);
-        expect(declared).not.toBeNull();
-        expect(Math.abs(declared! - actual) / actual).toBeLessThanOrEqual(TOLERANCE);
-    });
-
-    it.each(MEASURED_SEARCH)("さがす: 画面幅 %ipx で実測 %ipx に合う", (vw, actual) => {
-        const declared = resolveSizes(GRID_SIZES_SEARCH, vw);
-        expect(declared).not.toBeNull();
-        expect(Math.abs(declared! - actual) / actual).toBeLessThanOrEqual(TOLERANCE);
-    });
-
     it.each([
-        ["観光スポットのみんなの写真", SPOT_PHOTOS_SIZES, MEASURED_SPOT_PHOTOS],
         ["探すの撮影地の札", SEARCH_PLACE_SIZES, MEASURED_SEARCH_PLACE],
         ["ログイン後の列の大きい1枚", COLUMN_HERO_SIZES, MEASURED_COLUMN_HERO],
-        ["ログイン後の列の2枚の段", COLUMN_PAIR_SIZES, MEASURED_COLUMN_PAIR],
+        ["ホームの大きい1枚（縦長）", MOSAIC_TALL_HERO_SIZES, MEASURED_TALL_HERO],
         ["フォロー中の投稿", FEED_SIZES, MEASURED_FEED],
-        ["ホームの詰めた格子", HOME_GRID_SIZES, MEASURED_HOME_GRID],
-        ["ログイン後の詰めた格子", HOME_GRID_COLUMN_SIZES, MEASURED_HOME_GRID_COLUMN],
     ])("%s: どの画面幅でも実測に合う", (_name, sizes, measured) => {
         const off = measured.filter(([vw, actual]) => {
             const d = resolveSizes(sizes, vw);
@@ -173,47 +120,19 @@ describe("グリッドの sizes が実際の幅と合っている", () => {
         expect(Math.abs(declared! - actual) / actual).toBeLessThanOrEqual(TOLERANCE);
     });
 
-    it.each(MEASURED_MOSAIC_PAIR)("ホームの2枚の段: 画面幅 %ipx で実測 %ipx に合う", (vw, actual) => {
-        const declared = resolveSizes(MOSAIC_PAIR_SIZES, vw);
-        expect(declared).not.toBeNull();
-        expect(Math.abs(declared! - actual) / actual).toBeLessThanOrEqual(TOLERANCE);
-    });
-
-    /**
-     * **柱を置いたのに `sizes` を据え置く**のがいちばん起きやすい間違い
-     * （容器と列数だけ直して申告を忘れる）。その形を通すと落ちること。
-     */
-    // 2026-10-31 束 1: 柱をやめたので「柱のぶん」の自己確認を、**以前の柱つきの式では今の幅に合わない**ことに替えた
-    it("以前の柱つき・3列の式は、今のさがすの幅で落ちる（判定の自己確認）", () => {
-        const OLD = "(max-width:39.99rem) calc(50vw - 1.125rem), (max-width:47.99rem) calc(33.33vw - 1.25rem), (max-width:63.99rem) calc(33.33vw - 1.583rem), (max-width:71.99rem) calc(33.33vw - 7.41667rem), 16.58333rem";
-        const bad = MEASURED_SEARCH.filter(([vw, actual]) => {
-            const d = resolveSizes(OLD, vw);
-            return d === null || Math.abs(d - actual) / actual > TOLERANCE;
-        });
-        // 640〜767（3 列 → 2 列に変えた幅）と 1024（柱が無くなり 4 列になった幅）は以前の式では合わない
-        // （768 以上の 3 列と、箱が頭打ちになる幅は、たまたま以前の式とほぼ同じ幅になる）
-        expect(bad.map(([vw]) => vw), "以前の式でも通る＝この判定は空回りしている").toEqual(expect.arrayContaining([640, 641, 767, 1024]));
-    });
-
     // **この判定が空回りしていないこと。** 直す前の式を通すと落ちるはず。
     //
-    // 旧式は容器の余白も段の隙間も無視していたので、**どの画面幅でもずれている**
-    // （320px でも 160px と申告して実際は 144px＝11%）。ただし**選ばれる候補が
-    // 実際に変わったのは** 256/512 の境目をまたぐ 640 / 1024 / 1280 / 1536 の
-    // ところ（実測: そこだけ 512w → 256w になった）。
     it("直す前の式は全部の幅で落ちる（判定の自己確認）", () => {
         const OLD = "(max-width:640px) 50vw, (max-width:1024px) 33vw, 25vw";
-        const bad = MEASURED_5XL.filter(([vw, actual]) => {
+        const bad = MEASURED_MOSAIC_HERO.filter(([vw, actual]) => {
             const d = resolveSizes(OLD, vw);
             return d === null || Math.abs(d - actual) / actual > TOLERANCE;
         });
-        expect(bad.map(([vw]) => vw)).toEqual(MEASURED_5XL.map(([vw]) => vw));
-        // いちばんひどいのは画面が広いとき（容器が頭打ちなのに vw で伸び続ける）
-        expect(resolveSizes(OLD, 1536)! / 236).toBeGreaterThan(1.5);
+        expect(bad.map(([vw]) => vw)).toEqual(MEASURED_MOSAIC_HERO.map(([vw]) => vw));
     });
 
     // **容器に上限があるので、いちばん広いときは vw で申告してはいけない。**
-    it.each([["5xl", GRID_SIZES_5XL], ["6xl", GRID_SIZES_6XL], ["さがす", GRID_SIZES_SEARCH], ["ホームの大きい1枚", MOSAIC_HERO_SIZES], ["ホームの2枚の段", MOSAIC_PAIR_SIZES], ["タグなどの頁の先頭", COLUMNS_LEAD_SIZES], ["タグなどの頁の残り", COLUMNS_SIZES], ["1枚だけの頁", COLUMNS_SINGLE_SIZES], ["小さい格子", MINI_GRID_SIZES]])("%s: 最後の受け皿は固定px（vw ではない）", (_n, sizes) => {
+    it.each([["ホームの大きい1枚", MOSAIC_HERO_SIZES], ["タグなどの頁の先頭", COLUMNS_LEAD_SIZES], ["タグなどの頁の残り", COLUMNS_SIZES], ["1枚だけの頁", COLUMNS_SINGLE_SIZES], ["小さい格子", MINI_GRID_SIZES]])("%s: 最後の受け皿は固定px（vw ではない）", (_n, sizes) => {
         const last = splitTop(sizes).pop()!.trim();
         // 固定幅の計算（rem と px だけの calc）も可。vw を含むものは不可
         expect(last).toMatch(/^([\d.]+(px|rem)|calc\(\s*[\d.]+(px|rem)\s+-\s+[\d.]+(px|rem)\s*\))$/);   // `-` の前後は空白が要る（無いと CSS として無効）
@@ -221,7 +140,7 @@ describe("グリッドの sizes が実際の幅と合っている", () => {
 
     // **境界は Tailwind に合わせて手前で切る。** `sm:` は 640px **から**効くのに
     // `(max-width:640px)` も 640 を含むので、ちょうど 640px で食い違っていた。
-    it.each([["5xl", GRID_SIZES_5XL], ["6xl", GRID_SIZES_6XL], ["さがす", GRID_SIZES_SEARCH], ["ホームの大きい1枚", MOSAIC_HERO_SIZES], ["ホームの2枚の段", MOSAIC_PAIR_SIZES], ["タグなどの頁の先頭", COLUMNS_LEAD_SIZES], ["タグなどの頁の残り", COLUMNS_SIZES], ["1枚だけの頁", COLUMNS_SINGLE_SIZES], ["小さい格子", MINI_GRID_SIZES]])("%s: 境界に 640px / 1024px を素で使わない", (_n, sizes) => {
+    it.each([["ホームの大きい1枚", MOSAIC_HERO_SIZES], ["タグなどの頁の先頭", COLUMNS_LEAD_SIZES], ["タグなどの頁の残り", COLUMNS_SIZES], ["1枚だけの頁", COLUMNS_SINGLE_SIZES], ["小さい格子", MINI_GRID_SIZES]])("%s: 境界に 640px / 1024px を素で使わない", (_n, sizes) => {
         expect(sizes).not.toMatch(/max-width:\s*(640|768|1024|1152)(px|rem)/);
         expect(sizes).not.toMatch(/max-width:\s*(40|48|64|72)rem/);
     });
@@ -240,40 +159,25 @@ const photo = (id: string): Photo => {
 describe("配線", () => {
     // **`<source>` は AVIF と WebP の2本ある。** 片方だけ見ていると、もう片方が
     // `sizes` を失っても緑になる（WebP しか出ない端末で効かなくなる）。
-    it("渡した max-w-5xl の式が、全部の <source> に出る", () => {
-        const { container } = render(<GalleryGrid photos={[photo("a")]} locale="ja" sizes={GRID_SIZES_5XL} />);
+    it("段の組みから出した式が、全部の <source> に出る", () => {
+        const { container } = render(<GalleryGrid photos={[photo("a")]} locale="ja" rows={SEARCH_ROWS} />);
         const all = Array.from(container.querySelectorAll("source"));
         expect(all.length).toBeGreaterThanOrEqual(2);
-        expect(all.map((s) => s.getAttribute("sizes"))).toEqual(all.map(() => GRID_SIZES_5XL));
+        const want = rowsOf([4 / 3], SEARCH_ROWS)[0].sizes;
+        expect(all.map((s) => s.getAttribute("sizes"))).toEqual(all.map(() => want));
     });
 
-    /**
-     * **`sizes` は必須。既定値を置かない。**
-     *
-     * 置いていた頃、「集約ページが `GRID_SIZES_6XL` を渡すのをやめる」変異が
-     * テストを**素通りした**——容器が広いのに狭い方の式が黙って使われ、
-     * 箱 276px に 236px と申告して**小さすぎる候補を選ぶ**（ぼやける）。
-     *
-     * ここは `tsc` が守る。任意に戻すと「使われていない
-     * `@ts-expect-error`」で**型検査が落ちる**（`npm run verify` が拾う）。
-     */
-    it("sizes を省くと型検査が落ちる（既定値を置かない）", () => {
+    // 既定値を置くと、容器の違う画面に足したときに黙って間違った `sizes` が使われる。`tsc` が守る
+    it("rows を省くと型検査が落ちる（既定値を置かない）", () => {
         const omitted = () => (
-            // @ts-expect-error sizes は必須（省略できてはいけない）
+            // @ts-expect-error rows は必須（省略できてはいけない）
             <GalleryGrid photos={[photo("z")]} locale="ja" />
         );
         expect(typeof omitted).toBe("function");
     });
 
-    it("渡された式をそのまま出す", () => {
-        const { container } = render(<GalleryGrid photos={[photo("b")]} locale="ja" sizes={GRID_SIZES_6XL} />);
-        const all = Array.from(container.querySelectorAll("source"));
-        expect(all.length).toBeGreaterThanOrEqual(2);
-        expect(all.map((s) => s.getAttribute("sizes"))).toEqual(all.map(() => GRID_SIZES_6XL));
-    });
-
     it("写真が出ている（描画そのものが壊れていない）", () => {
-        render(<GalleryGrid photos={[photo("c")]} locale="ja" sizes={GRID_SIZES_5XL} />);
+        render(<GalleryGrid photos={[photo("c")]} locale="ja" rows={SEARCH_ROWS} />);
         expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
     });
 });

@@ -205,9 +205,9 @@ describe("ログインの前のホームの状態", () => {
         photosState.current = { photos: [], loaded: false, failed: false, retry: vi.fn() };
         render(<Home />);
         const sk = screen.getByTestId("home-mosaic-skeleton");
-        // 大きい1枚（4:3）と正方形、字の線（写真が来た瞬間に下の物が動かないように、同じ並びで）
-        expect([...sk.querySelectorAll<HTMLElement>("[style*=aspect-ratio]")].filter((e) => /^1 ?\/ ?1$/.test(e.style.aspectRatio))).toHaveLength(4);
-        expect(sk.innerHTML).toContain("4 / 3");
+        // 大きい1枚と、2枚の段が2つ（どれも 4:3）と、字の線（写真が来た瞬間に下の物が動かないように、同じ並びで）
+        expect([...sk.querySelectorAll<HTMLElement>("[style*=aspect-ratio]")].filter((e) => /^4 ?\/ ?3$/.test(e.style.aspectRatio))).toHaveLength(5);
+        expect(sk.children).toHaveLength(3);
     });
 
     it("圏外（一覧が取れない）ときは帯を出し、前に見た写真はそのまま。「もう一度読み込む」で取り直す", () => {

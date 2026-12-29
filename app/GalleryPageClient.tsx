@@ -15,7 +15,7 @@ import { useLocale } from "./i18n/context";
 import useGallery from "../lib/hooks/useGallery";
 import { useSearchTracking } from "../lib/hooks/useSearchTracking";
 import GalleryGrid from "./components/GalleryGrid";
-import { GRID_SIZES_SEARCH, GRID_COLUMNS_SEARCH } from "./components/gridSizes";
+import { SEARCH_ROWS } from "./components/gridSizes";
 import GalleryModal from "./components/GalleryModal";
 import SearchParamWatcher from "./components/SearchParamWatcher";
 import { resolveShortPhotoId } from "@/lib/utils/shortPhotoLink";
@@ -753,8 +753,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
                        action={<div id="search-sort-slot" className={`relative flex-none items-center min-h-[44px] ${scopedPhotos.length === 0 ? "hidden" : "flex"}`} />} />
           {scopedPhotos.length > 0 ? (
             <GalleryGrid
-              sizes={GRID_SIZES_SEARCH}
-              columnsClassName={GRID_COLUMNS_SEARCH}
+              rows={SEARCH_ROWS}
               photos={scopedPhotos}
               locale={locale}
               categoryDisplayMap={categoryDisplayMap}

@@ -1,11 +1,11 @@
 /**
  * 写真の並び（iOS の `EditorialLayout`・板 01c と同じ規則）。
  *
- * **大きく1枚 → 2枚 → 2枚** の繰り返し（5枚でひと回り）。写真の縦横比は使わない
- * ——位置で決まるリズムなので、読み込んでから高さが変わって画面が跳ねることがない。
+ * **大きく1枚 → 2枚 → 2枚** の繰り返し（5枚でひと回り）。どの段に入るかは位置だけで決まる
+ * （枠の形は写真のデータから。読み込んでから高さが変わって画面が跳ねることがない）。
  *
- *     ┌───────────────┐   0 … 大きく1枚（16:9）
- *     ├───────┬───────┤   1,2 … 2枚ずつ（1:1）
+ *     ┌───────────────┐   0 … 大きく1枚
+ *     ├───────┬───────┤   1,2 … 2枚ずつ
  *     ├───────┼───────┤   3,4
  *     └───────┴───────┘
  *
@@ -37,21 +37,6 @@ export function editorialRows<T>(items: readonly T[]): EditorialRow<T>[] {
         }
     }
     return rows;
-}
-
-/**
- * **大きく出す写真の番号**（並びの何番目か）。`editorialRows` の段を、写真1枚ごとの印に開いたもの。
- * 写真1枚ごとに `<li>` を作る並び（ホームの `HomeMosaic`）が使う。
- * id で引かない——同じ写真が2回入ったときに両方とも大きく出て、2枚の段に穴が空く
- */
-export function editorialLargeIndexes<T>(items: readonly T[]): Set<number> {
-    const at = new Set<number>();
-    let i = 0;
-    for (const r of editorialRows(items)) {
-        if (r.kind === "hero") at.add(i);
-        i += r.kind === "hero" ? 1 : 2;
-    }
-    return at;
 }
 
 /**

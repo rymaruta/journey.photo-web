@@ -19,7 +19,7 @@ import { useLocale } from "../i18n/context";
 import { BTN_LINE } from "./buttonStyles";
 import { CHIP_HIT, CHIP_OFF, CHIP_ROW, CHIP_SIZE } from "./chipStyles";
 import { COLLECTION_EYEBROW, COLLECTION_INDEX_EN } from "./collectionShape";
-import { SPOT_NEARBY_SIZES, SPOT_PAIR_SIZES, SPOT_STRIP_SIZES } from "./gridSizes";
+import { SPOT_NEARBY_SIZES, SPOT_PAIR_SIZES, spotStripSizes } from "./gridSizes";
 import PhotoMiniGrid from "./PhotoMiniGrid";
 import { PhotoZoomSource } from "./PhotoZoom";
 import { CARD } from "./rowStyles";
@@ -312,19 +312,21 @@ export default function SpotPageClient({
                             const by = p.displayName?.trim();
                             const pair = photos.length === 2;
                             const { frame, exact } = columnFrame(p);
+                            const ratio = Number(frame.toFixed(4));
                             return (
-                                // 5枚までは PC でちょうど1段（208）。6枚からは 200 にして、右の端に次をのぞかせる
-                                <li key={p.id} className={`m-0 min-w-0 p-0 ${pair ? "" : `w-[148px] flex-shrink-0 snap-start ${photos.length > 5 ? "lg:w-[200px]" : "lg:w-52"}`}`}
+                                // 3枚からは高さをそろえた帯（スマホ 148、PC 200）。幅は写真の形で、切らない
+                                <li key={p.id} className={`m-0 min-w-0 p-0 ${pair ? "" : "w-[calc(148px*var(--f))] flex-shrink-0 snap-start lg:w-[calc(200px*var(--f))]"}`}
+                                    style={pair ? undefined : { "--f": ratio } as React.CSSProperties}
                                     ref={i === stripShown ? stripMoreRef : undefined}>
                                     <Link href={ROUTES.PHOTO(p.id)} prefetch={false} data-photo-id={p.id}
                                           onClick={(e) => openInPlace(e, () => openById(p.id))}
                                           className={`block ${pair ? "rounded-xl" : "rounded-md"} ${FOCUS}`} style={{ touchAction: "manipulation" }}>
-                                        <span className={`relative block overflow-hidden ${pair ? "rounded-xl" : "aspect-square rounded-md"}`}
-                                              style={{ ...(pair ? { aspectRatio: String(Number(frame.toFixed(4))) } : {}), backgroundColor: p.dominantColor ?? "var(--color-surface)" }}>
+                                        <span className={`relative block overflow-hidden ${pair ? "rounded-xl" : "rounded-md"}`}
+                                              style={{ aspectRatio: String(ratio), backgroundColor: p.dominantColor ?? "var(--color-surface)" }}>
                                             {i < stripShown
                                                 ? <PhotoZoomSource photoId={p.id}>
-                                                    <Thumb photo={p} alt={photoAltText(p, locale)} sizes={pair ? SPOT_PAIR_SIZES : SPOT_STRIP_SIZES}
-                                                           cellAspect={pair ? undefined : 1} className={pair && !exact ? "object-contain!" : ""} />
+                                                    <Thumb photo={p} alt={photoAltText(p, locale)} sizes={pair ? SPOT_PAIR_SIZES : spotStripSizes(ratio)}
+                                                           cellAspect={exact ? frame : undefined} className={exact ? "" : "object-contain!"} />
                                                 </PhotoZoomSource>
                                                 // まだ絵を読まない札。リンクの名前だけ持たせる
                                                 : <span className="sr-only">{photoAltText(p, locale)}</span>}

@@ -78,7 +78,7 @@ vi.mock("../Thumb", () => ({
 const lastOpenResult = vi.hoisted(() => ({ value: undefined as boolean | undefined }));
 
 import SpotPageClient from "../SpotPageClient";
-import { SPOT_PAIR_SIZES, SPOT_STRIP_SIZES } from "../gridSizes";
+import { SPOT_PAIR_SIZES, spotStripSizes } from "../gridSizes";
 
 /**
  * **`ToastProvider` の中で描く。** 保存ボタンが `useToast` を使うため。
@@ -714,7 +714,7 @@ describe("撮影地の頁の形", () => {
         expect(screen.getByRole("link", { name: /元乃隅神社/ }).textContent).toBe("元乃隅神社長門市5");
     });
 
-    it("写真が1枚の頁は、同じ写真を並べる区画を出さない。2枚は切り抜かず、3枚からは正方形の帯", () => {
+    it("写真が1枚の頁は、同じ写真を並べる区画を出さない。2枚は半分ずつ、3枚からは高さをそろえた帯。どちらも切り抜かない", () => {
         const P = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, src: "https://x/a.jpg", width: 3000, height: 2000 })) as never;
         const one = render(<SpotPageClient {...base} photos={P(1)} />);
         expect(screen.queryByTestId("spot-photo-strip")).toBeNull();
@@ -724,8 +724,9 @@ describe("撮影地の頁の形", () => {
         expect((strip().querySelector("a > span") as HTMLElement).style.aspectRatio).toMatch(/^1\.5\b/);
         two.unmount();
         render(<SpotPageClient {...base} photos={P(3)} />);
-        expect(strip().querySelector("a > span")!.className).toContain("aspect-square");
-        expect(strip().querySelector("img")!.getAttribute("data-sizes")).toBe(SPOT_STRIP_SIZES);
+        expect((strip().querySelector("a > span") as HTMLElement).style.aspectRatio).toMatch(/^1\.5\b/);
+        expect((strip().querySelector("li") as HTMLElement).className).toContain("w-[calc(148px*var(--f))]");
+        expect(strip().querySelector("img")!.getAttribute("data-sizes")).toBe(spotStripSizes(1.5));
     });
 });
 

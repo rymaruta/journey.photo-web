@@ -9,17 +9,19 @@ import { photoAltText } from "@/lib/utils/photoAlt";
 import { BTN_LINE } from "../buttonStyles";
 import Thumb from "../Thumb";
 import { PhotoZoomSource } from "../PhotoZoom";
-import { HOME_GRID_COLUMN_SIZES, HOME_GRID_SIZES } from "../gridSizes";
+import { HOME_COLUMN_ROWS, HOME_ROWS } from "../gridSizes";
+import { columnFrame } from "@/lib/utils/photoColumns";
+import { ROW_ITEM, ROW_LIST, rowsOf } from "@/lib/utils/photoRows";
 import { currentPlace, forgetCameBack, peekCameBack } from "@/lib/utils/returnState";
 
-/** 最初に見せる数（PC 6列×2段、スマホ 3列×4段） */
+/** 最初に見せる数。段はここで一度閉じる（続きを開いても、見えていた写真は動かない・`gridSizes.ts` の `HOME_ROWS`） */
 export const HOME_GRID_FIRST = 12;
 
 /** 続きを開いた格子の名前。写真の頁から「戻る」で帰ったときに開いた形へ戻す（畳むと、見ていた写真が消える） */
 const openedGrids = new Set<string>();
 
 /**
- * **残りの写真の詰めた格子**（正方形・間 4・角 6・2026-12-26 の板 Home）。最初は 12 枚を見せ、ボタンでその場に続きを開く。
+ * **残りの写真の詰めた並び**（切らずに高さをそろえた段・間 4・角 6・2026-12-28 owner）。最初は 12 枚を見せ、ボタンでその場に続きを開く。
  *
  * **写真のリンクは、見えない続きも最初から全部 HTML に出す**（検索の入口）。隠している間は画像を読みに行かない（`loading="lazy"`）。
  * 続きを開いて写真の頁へ行き、「戻る」で帰ったときは、開いたまま出す（`gridId` で格子を見分ける）。
@@ -30,7 +32,7 @@ export default function HomePhotoGrid({ gridId, photos, locale, layout = "page",
     gridId: string;
     photos: readonly Photo[];
     locale: Locale;
-    /** `page` は PC で 6 列、`column`（640 の列）は 3 列のまま */
+    /** `page` は PC で幅 1120 の段、`column`（640 の列）はスマホと同じ切り方 */
     layout?: "page" | "column";
     moreLabel: string;
 }) {
@@ -44,6 +46,11 @@ export default function HomePhotoGrid({ gridId, photos, locale, layout = "page",
         else if (openedGrids.has(gridId)) setOpen(true);
         return () => forgetCameBack(at);
     }, [gridId]);
+    const cells = React.useMemo(() => {
+        const frames = photos.map((p) => columnFrame(p));
+        const placed = rowsOf(frames.map((x) => x.frame), layout === "page" ? HOME_ROWS : HOME_COLUMN_ROWS);
+        return frames.map((x, i) => ({ ...x, ...placed[i] }));
+    }, [photos, layout]);
     if (photos.length === 0) return null;
     const rest = photos.length - HOME_GRID_FIRST;
     const showRest = () => {
@@ -54,15 +61,16 @@ export default function HomePhotoGrid({ gridId, photos, locale, layout = "page",
     };
     return (
         <>
-            <ul ref={list} className={`m-0 p-0 grid grid-cols-3 ${layout === "page" ? "lg:grid-cols-6" : ""}`} style={{ gap: 4, listStyle: "none" }} data-testid="home-photo-grid">
+            <ul ref={list} className={`m-0 p-0 ${ROW_LIST}`} style={{ gap: 4, listStyle: "none" }} data-testid="home-photo-grid">
                 {photos.map((p, i) => (
-                    <li key={p.id} className="m-0 p-0 min-w-0" hidden={!open && i >= HOME_GRID_FIRST}>
+                    <li key={p.id} className={ROW_ITEM} style={cells[i].style} hidden={!open && i >= HOME_GRID_FIRST}>
                         <Link href={ROUTES.PHOTO(p.id)} prefetch={false} data-photo-id={p.id}
                               className="relative block overflow-hidden rounded-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                              style={{ aspectRatio: "1 / 1", backgroundColor: p.dominantColor ?? "var(--color-surface-4)", touchAction: "manipulation" }}>
+                              style={{ aspectRatio: String(Number(cells[i].frame.toFixed(4))), backgroundColor: p.dominantColor ?? "var(--color-surface-4)", touchAction: "manipulation" }}>
                             {/* 押すと、ここから写真が広がって開く（`PhotoZoomSource`） */}
                             <PhotoZoomSource photoId={p.id}>
-                                <Thumb photo={p} alt={photoAltText(p, locale)} sizes={layout === "page" ? HOME_GRID_SIZES : HOME_GRID_COLUMN_SIZES} cellAspect={1} />
+                                <Thumb photo={p} alt={photoAltText(p, locale)} sizes={cells[i].sizes}
+                                       cellAspect={cells[i].exact ? cells[i].frame : undefined} className={cells[i].exact ? "" : "object-contain!"} />
                             </PhotoZoomSource>
                         </Link>
                     </li>

@@ -4,7 +4,7 @@ import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import GalleryGrid from "../GalleryGrid";
-import { GRID_SIZES_SEARCH } from "../gridSizes";
+import { SEARCH_ROWS } from "../gridSizes";
 import type { Photo } from "@/lib/data/photos";
 
 // 一覧の写真の札（「探す」と、観光スポットの「みんなの写真」・2026-12-26 の板 Search）。写真の上には何も重ねず、題も人も枚数も写真の下に置く
@@ -13,16 +13,28 @@ const photo = (extra: Partial<Photo> = {}): Photo => ({
     displayName: "はる", createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(), likes: 12, published: true, ...extra,
 } as unknown as Photo);
 const show = (p: Photo, onOpenPhoto?: (id: string) => boolean) =>
-    render(<GalleryGrid photos={[p]} locale="ja" categoryDisplayMap={{ landscape: "風景" }} sizes={GRID_SIZES_SEARCH} onOpenPhoto={onOpenPhoto} />);
+    render(<GalleryGrid photos={[p]} locale="ja" categoryDisplayMap={{ landscape: "風景" }} rows={SEARCH_ROWS} onOpenPhoto={onOpenPhoto} />);
 
 describe("一覧の写真の札", () => {
+    it("🔴 写真を切らない。枠は写真の形。大きさの分からない写真は 4:3 の枠に全体を収める", () => {
+        const shape = (extra: Partial<Photo>) => {
+            const { unmount } = show(photo(extra));
+            const got = [Number(screen.getByTestId("tile-photo").style.aspectRatio.split("/")[0]), screen.getByRole("img").className.includes("object-contain!")];
+            unmount();
+            return got;
+        };
+        expect(shape({ width: 3000, height: 4000 })).toEqual([0.75, false]);
+        expect(shape({ width: 6000, height: 1000 })).toEqual([3, true]);
+        expect(shape({})).toEqual([1.3333, true]);
+    });
+
     it("🔴 写真の上に字も印も重ねない。題、人、日付、分類、いいねは写真の外", () => {
         show(photo());
         const link = screen.getByRole("link");
         const box = screen.getByTestId("tile-photo");
         expect(box.textContent, "写真の上に字がある").toBe("");
         expect(box.querySelector("svg"), "写真の上に印がある").toBeNull();
-        expect(box.className.split(/\s+/)).toEqual(expect.arrayContaining(["aspect-square", "rounded-xl"]));
+        expect(box.className.split(/\s+/)).toContain("rounded-xl");
         for (const t of ["角島大橋", "はる", "3日前", "風景", "いいね 12件"]) expect(link.textContent).toContain(t);
     });
 

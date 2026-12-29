@@ -7,7 +7,7 @@ import { renderToString } from "react-dom/server";
 import type { Photo } from "@/lib/data/photos";
 import HomeMosaic from "../HomeMosaic";
 import { ROUTES } from "@/lib/routes";
-import { MOSAIC_HERO_SIZES, MOSAIC_PAIR_SIZES } from "../gridSizes";
+import { MOSAIC_HERO_SIZES } from "../gridSizes";
 
 /**
  * ホームの写真の並び（iOS の `HomeMosaic`・板 01c）。
@@ -32,16 +32,37 @@ const nameOf = (a: HTMLElement) => {
 };
 
 describe("HomeMosaic", () => {
-    it("大きく1枚（写真の比のまま）→ 2枚（正方形）→ 2枚 の順に並ぶ（1枚ずつの項目・大きい1枚は2列ぶん）", () => {
+    /** スマホの何段目か・PC の何段目か・幅 */
+    const at = (c: HTMLElement) => Array.from(c.querySelector("ol")!.children as HTMLCollectionOf<HTMLElement>)
+        .map((li) => [li.style.getPropertyValue("--r"), li.style.getPropertyValue("--p"), !!li.style.getPropertyValue("--w")]);
+
+    it("大きく1枚 → 2枚 → 2枚 の順に並ぶ（1枚ずつの項目。2枚の段は同じ段に左右から入る）", () => {
         const { container } = render(<HomeMosaic photos={["a", "b", "c", "d", "e", "f"].map((i) => photo(i))} locale="ja" />);
-        const list = container.querySelector("ol")!;
-        expect(list.className).toContain("grid-cols-2");
-        const items = Array.from(list.children);
-        expect(items).toHaveLength(6);                     // 写真1枚ごと（段ごとではない）
-        expect(items.map((li) => li.className.includes("col-span-2"))).toEqual([true, false, false, false, false, true]);
-        // 大きさの分からない写真の大きい1枚は 4:3 の枠
-        const ratio = tiles(container).map((a) => Number((a.firstElementChild as HTMLElement).style.getPropertyValue("--frame")));
-        expect(ratio.map((r) => Math.round(r * 100) / 100)).toEqual([1.33, 1, 1, 1, 1, 1.33]);
+        expect(at(container)).toEqual([["1", "1", false], ["2", "1", true], ["2", "1", true], ["3", "2", true], ["3", "2", true], ["4", "3", false]]);
+        const lis = Array.from(container.querySelector("ol")!.children);
+        expect(lis.map((li) => li.className.includes("justify-self-end"))).toEqual([false, false, true, false, true, false]);
+    });
+
+    it("🔴 小さい2枚も切らない。高さがそろうように、幅を写真の形で分ける", () => {
+        const { container } = render(<HomeMosaic locale="ja" photos={[photo("a"), photo("b", { width: 3000, height: 2000 } as Partial<Photo>), photo("c", { width: 2000, height: 3000 } as Partial<Photo>)]} />);
+        const [, b, c] = Array.from(container.querySelector("ol")!.children as HTMLCollectionOf<HTMLElement>);
+        const shape = (li: HTMLElement) => {
+            const m = li.style.getPropertyValue("--w").match(/calc\(([\d.]+)% - ([\d.]+)px\)/)!;
+            const ar = Number((li.querySelector("a")!.firstElementChild as HTMLElement).style.aspectRatio.split("/")[0]);
+            return { ar, w: Number(m[1]) * 3.58 - Number(m[2]), contain: li.querySelector("img")!.className.includes("object-contain") };
+        };
+        const [x, y] = [shape(b), shape(c)];
+        expect([x.ar, y.ar]).toEqual([1.5, 0.6667]);
+        expect([x.contain, y.contain]).toEqual([false, false]);
+        expect(Math.abs(x.w / x.ar - y.w / y.ar), "2枚の高さが違う").toBeLessThan(1);
+        expect(x.w + y.w + 12).toBeGreaterThan(357);
+        expect(x.w + y.w + 12).toBeLessThanOrEqual(358);
+    });
+
+    it("先頭が縦長なら、PC の左右の幅を入れ替える（右の下を空けない）", () => {
+        const cols = (over: Partial<Photo>) => { const { container, unmount } = render(<HomeMosaic photos={[photo("a", over), photo("b"), photo("c")]} locale="ja" />); const c = container.querySelector("ol")!.className; unmount(); return c; };
+        expect(cols({ width: 3000, height: 2000 } as Partial<Photo>)).toContain("lg:grid-cols-[minmax(0,662fr)_minmax(0,442fr)]");
+        expect(cols({ width: 3000, height: 4000 } as Partial<Photo>)).toContain("lg:grid-cols-[minmax(0,442fr)_minmax(0,662fr)]");
     });
 
     it("一覧が1枚ずれても、ほかの写真を作り直さない（段ごとの key だと全部作り直していた）", () => {
@@ -55,9 +76,8 @@ describe("HomeMosaic", () => {
     it("同じ写真が2回入っても、2枚の段に穴を空けない（大きい1枚は何番目かで決める）", () => {
         const a = photo("a"), b = photo("b"), c = photo("c");
         const { container } = render(<HomeMosaic photos={[a, a, b, c]} locale="ja" />);
-        const spans = Array.from(container.querySelector("ol")!.children).map((li) => li.className.includes("col-span-2"));
         // editorialRows: [a] 大 → (a,b) 2枚 → [c] 大
-        expect(spans).toEqual([true, false, false, true]);
+        expect(at(container).map((x) => x[2])).toEqual([false, true, true, false]);
     });
 
     it("最初に読むのは3枚（大きい1枚＋最初の2枚の段）。同じ段の右だけ遅れない", () => {
@@ -90,27 +110,23 @@ describe("HomeMosaic", () => {
         expect(label).toMatch(/, 1 like$/);
     });
 
-    it("持ち主が選んだ見せたい位置（focalPoint）で切る", () => {
-        render(<HomeMosaic photos={[photo("a", { focalPoint: { x: 0.2, y: 0.8 } } as Partial<Photo>)]} locale="ja" />);
-        expect((screen.getByRole("img") as HTMLImageElement).style.objectPosition).toBe("20% 80%");
-    });
-
     it("スマホでも本文の幅に収め、角は 14（端から端まで出すのは、最初の画面の写真とフォロー中の投稿だけ）", () => {
         const { container } = render(<HomeMosaic photos={[photo("a")]} locale="ja" />);
         expect(container.querySelector("ol")!.className).not.toContain("-mx-4");
         expect(tiles(container)[0].firstElementChild!.className).toContain("rounded-xl");
     });
 
-    it("大きい1枚は写真の比のまま全体を見せる（縦長 4:5 と横長 1.91:1 を越える写真だけ枠を止める）", () => {
+    it("大きい1枚は写真の比のまま全体を見せる（縦長 3:4 と横長 1.91:1 を越える写真だけ枠を止める）", () => {
         const ratioOf = (w: number, h: number) => {
             const { container, unmount } = render(<HomeMosaic photos={[photo("a", { width: w, height: h } as Partial<Photo>)]} locale="ja" />);
             const box = tiles(container)[0].firstElementChild as HTMLElement;
-            const got = [Number(box.style.getPropertyValue("--frame")), box.querySelector("img")!.className.includes("!object-contain")];
+            const got = [Number(box.style.aspectRatio.split("/")[0]), box.querySelector("img")!.className.includes("object-contain!")];
             unmount();
             return got;
         };
-        expect(ratioOf(3000, 2000)).toEqual([1.5, true]);
-        expect(ratioOf(1000, 2000)).toEqual([0.8, true]);
+        expect(ratioOf(3000, 2000)).toEqual([1.5, false]);
+        expect(ratioOf(3000, 4000)).toEqual([0.75, false]);
+        expect(ratioOf(1000, 2000)).toEqual([0.75, true]);
         expect(ratioOf(4000, 1000)).toEqual([1.91, true]);
     });
 
@@ -174,7 +190,9 @@ describe("HomeMosaic", () => {
         const imgs = screen.getAllByRole("img");
         const sizes = imgs.map((i) => i.getAttribute("sizes") ?? i.closest("picture")?.querySelector("source")?.getAttribute("sizes"));
         expect(sizes[0]).toBe(MOSAIC_HERO_SIZES);
-        expect(sizes[1]).toBe(MOSAIC_PAIR_SIZES);
+        // 大きさの分からない2枚は半分ずつ（PC は右の列 442 の半分から、間 12 の半分を引く）
+        expect(sizes[1]).toMatch(/, 215px$/);
+        expect(sizes[1]).toContain("(max-width:39.99rem) calc(50vw - 22px)");
     });
 
     // alt は「題（撮影地）」の形で撮影地を含む。重ねた撮影地も読ませると、同じ地名が続けて二度読まれた

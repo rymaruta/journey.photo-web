@@ -1,3 +1,5 @@
+import type { RowBox, RowSpec, RowsLayout } from "@/lib/utils/photoRows";
+
 /**
  * グリッドの `<picture>` に渡す `sizes`。
  *
@@ -49,49 +51,38 @@
  * 境界は Tailwind の手前で切る（`39.99rem`）。`640px` と書くと 640 ちょうどで
  * 食い違う（`sm:` は 640 **から**効くのに `max-width:640px` も 640 を含む）。
  */
-export const GRID_SIZES_5XL = [
-    "(max-width:39.99rem) calc(50vw - 1.125rem)",    // 2列 / root はブラウザ既定（余白1rem×2・隙間0.25rem）
-    "(max-width:47.99rem) calc(33.33vw - 1.25rem)",  // 3列 / p-6（1.5rem×2）・隙間0.375rem×2
-    "(max-width:63.99rem) calc(33.33vw - 1.583rem)", // 3列 / p-8（2rem×2）・隙間0.375rem×2
-    "14.71875rem",                                   // 4列 / 容器 64rem で頭打ち: (64 - 4 - 1.125) / 4
-].join(", ");
 
-/**
- * 「探す」（`/search`）の写真の札（正方形・2026-12-26 の板 Search）。箱は `PAGE_BOX`（1184・中身 1120）:
- *
- *     幅                中身           列   隙間     1枚
- *     390               390-32=358     2    12       173
- *     640（sm）          640-48=592     2    12       290
- *     768（md）          768-48=720     3    12×2     232
- *     1024（lg）         1024-64=960    4    16×3     228
- *     1184 以上（頭打ち） 1120           4    16×3     268
- */
-export const GRID_SIZES_SEARCH = [
-    "(max-width:39.99rem) calc(50vw - 22px)",
-    "(max-width:47.99rem) calc(50vw - 30px)",
-    "(max-width:63.99rem) calc(33.33vw - 24px)",
-    "(max-width:73.99rem) calc(25vw - 28px)",
-    "268px",
-].join(", ");
+/** 「探す」と「みんなの写真」の、1023px までの箱（左右 16、640px から 24）と段。字の入る幅が要るので、スマホは2枚まで */
+const TILE_BOXES: RowBox[] = [
+    { upTo: "39.99rem", at: "sp", minus: 32 }, { upTo: "47.99rem", at: "sp", minus: 48 }, { upTo: "63.99rem", at: "md", minus: 48 },
+];
+const TILE_SP: RowSpec = { width: 358, gap: 12, height: 150, max: 2, minWidth: 100, maxHeight: 440, lead: true };
+const TILE_MD: RowSpec = { width: 720, gap: 12, height: 210, max: 4, minWidth: 130, maxHeight: 420 };
 
-/**
- * 「さがす」の列数。**`GRID_SIZES_SEARCH` と必ず対で変える**（上の表がこの列数で計算されている）
- */
-export const GRID_COLUMNS_SEARCH = "grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
+/** 「探す」（`/search`）の段。箱は `PAGE_BOX`（1184・中身 1120） */
+export const SEARCH_ROWS: RowsLayout = {
+    sp: TILE_SP, md: TILE_MD, lg: { width: 1120, gap: 16, height: 230, max: 5, minWidth: 140, maxHeight: 360 },
+    chunks: [60],
+    boxes: [...TILE_BOXES, { upTo: "73.99rem", at: "lg", minus: 64 }, { at: "lg", px: 1120 }],
+};
+
+/** 観光スポットの頁の「みんなの写真」。1024px から左の列（中身 1120 − 右の列 400 − 間 40 ＝ 680） */
+export const SPOT_ROWS: RowsLayout = {
+    sp: TILE_SP, md: TILE_MD, lg: { width: 680, gap: 16, height: 190, max: 4, minWidth: 120, maxHeight: 320 },
+    chunks: [60],
+    boxes: [...TILE_BOXES, { upTo: "73.99rem", at: "lg", minus: 504 }, { at: "lg", px: 680 }],
+};
+
+/** 「探す」のおすすめの、1024px からの段（それまでは高さ 160 で横に送る・`DiscoverSections`） */
+export const PICK_ROWS: RowsLayout = {
+    sp: { width: 1120, gap: 12, height: 160, max: 8, maxHeight: 220 },
+    lg: { width: 1120, gap: 12, height: 160, max: 8, maxHeight: 220 },
+    chunks: [60],
+    boxes: [{ upTo: "73.99rem", at: "lg", minus: 64 }, { at: "lg", px: 1120 }],
+};
 
 /** 「探す」の撮影地の札（3:2）。スマホは横に送る 156、PC は左の 2/3 に4列（間 12） */
 export const SEARCH_PLACE_SIZES = "(max-width:63.99rem) 156px, (max-width:73.99rem) calc(16.67vw - 28px), 170px";
-/** 「探す」のおすすめ（3:4）。スマホは横に送る 120、PC は8列（間 12） */
-export const SEARCH_PICK_SIZES = "(max-width:63.99rem) 120px, (max-width:73.99rem) calc(12.5vw - 18.5px), 129.5px";
-
-/** 集約ページ（`max-w-6xl` ＝ 72rem ＋ 左右の余白は `px-4` 固定） */
-export const GRID_SIZES_6XL = [
-    "(max-width:39.99rem) calc(50vw - 1.125rem)",
-    "(max-width:63.99rem) calc(33.33vw - 0.9167rem)", // 3列 / px-4（1rem×2）・隙間0.375rem×2
-    "(max-width:71.99rem) calc(25vw - 0.78125rem)",   // 4列 / (vw - 2rem - 1.125rem) / 4
-    "17.21875rem",                                    // 容器 72rem で頭打ち: (72 - 2 - 1.125) / 4
-].join(", ");
-
 /**
  * ホームの写真の並び（`HomeMosaic`・2026-12-26 の板 Home）の箱。
  *
@@ -109,25 +100,41 @@ export const MOSAIC_HERO_SIZES = [
     "662px",
 ].join(", ");
 
-export const MOSAIC_PAIR_SIZES = [
-    "(max-width:39.99rem) calc(50vw - 22px)",
-    "(max-width:63.99rem) 290px",
-    "(max-width:1183px) calc(19.62vw - 17px)",
-    "215px",
-].join(", ");
+/** 小さい写真の段の箱（`HomeMosaic`・`HomeWeeklyPicks`）。PC は大きい1枚の右の列（1120 のうち 442） */
+export const MOSAIC_PAIR_BOXES: RowBox[] = [
+    { upTo: "39.99rem", at: "sp", minus: 32 }, { upTo: "63.99rem", at: "sp", px: 592 },
+    { upTo: "73.99rem", at: "lg", vw: 0.40036, minus: 32 }, { at: "lg", px: 442 },
+];
 
 /** ログイン後のホームの写真の列（PC も1列 640 のまま・`HomeMosaic` の `layout="column"`） */
+/** 大きい1枚が縦長のとき（PC は左 442・右 662 に入れ替える） */
+export const MOSAIC_TALL_HERO_SIZES = [
+    "(max-width:39.99rem) calc(100vw - 32px)",
+    "(max-width:63.99rem) 592px",
+    "(max-width:73.99rem) calc(40.04vw - 32px)",
+    "442px",
+].join(", ");
+export const MOSAIC_WIDE_PAIR_BOXES: RowBox[] = [
+    { upTo: "39.99rem", at: "sp", minus: 32 }, { upTo: "63.99rem", at: "sp", px: 592 },
+    { upTo: "73.99rem", at: "lg", vw: 0.59964, minus: 48 }, { at: "lg", px: 662 },
+];
+
 export const COLUMN_HERO_SIZES = [
     "(max-width:39.99rem) calc(100vw - 32px)",
     "(max-width:63.99rem) 592px",
     "min(640px, calc(100vw - 448px))",
 ].join(", ");
 
-export const COLUMN_PAIR_SIZES = [
-    "(max-width:39.99rem) calc(50vw - 22px)",
-    "(max-width:63.99rem) 290px",
-    "min(314px, calc(50vw - 230px))",
-].join(", ");
+/** 640 の列の箱（1088px からは 640 で頭打ち） */
+export const COLUMN_BOXES: RowBox[] = [
+    { upTo: "39.99rem", at: "sp", minus: 32 }, { upTo: "63.99rem", at: "sp", px: 592 }, { upTo: "67.99rem", at: "sp", minus: 448 }, { at: "sp", px: 640 },
+];
+
+/** 今週の5枚の小さい枠（大きい1枚のほか） */
+export const WEEKLY_ROWS: RowsLayout = {
+    sp: { width: 358, gap: 8, height: 100, max: 4, maxHeight: 240 }, lg: { width: 442, gap: 12, height: 150, max: 2, maxHeight: 330 },
+    chunks: [60], boxes: MOSAIC_PAIR_BOXES,
+};
 
 /** フォロー中の投稿の写真（`FeedPost`）。スマホは画面の端から端まで、640px から列の幅いっぱい */
 export const FEED_SIZES = [
@@ -136,20 +143,15 @@ export const FEED_SIZES = [
     "min(640px, calc(100vw - 448px))",
 ].join(", ");
 
-/** ホームの詰めた格子（`HomePhotoGrid`・間 4・角 6）。スマホ3列、PC 6列 */
-export const HOME_GRID_SIZES = [
-    "(max-width:39.99rem) calc(33.33vw - 14px)",
-    "(max-width:63.99rem) 195px",
-    "(max-width:1183px) calc(16.67vw - 14px)",
-    "183px",
-].join(", ");
-
-/** 同じ格子をログイン後の 640 の列で3列のまま出すとき */
-export const HOME_GRID_COLUMN_SIZES = [
-    "(max-width:39.99rem) calc(33.33vw - 14px)",
-    "(max-width:63.99rem) 195px",
-    "min(211px, calc(33.33vw - 152px))",
-].join(", ");
+/** ホームの詰めた並び（`HomePhotoGrid`・間 4）。最初の 12 枚（`HOME_GRID_FIRST`）で段を閉じ、続きは 60 枚ごと */
+const DENSE_SP: RowSpec = { width: 358, gap: 4, height: 118, max: 4, maxHeight: 360 };
+export const HOME_ROWS: RowsLayout = {
+    sp: DENSE_SP, lg: { width: 1120, gap: 4, height: 170, max: 8, maxHeight: 300 },
+    chunks: [12, 60],
+    boxes: [...MOSAIC_PAIR_BOXES.slice(0, 2), { upTo: "73.99rem", at: "lg", minus: 64 }, { at: "lg", px: 1120 }],
+};
+/** 同じ並びをログイン後の 640 の列で */
+export const HOME_COLUMN_ROWS: RowsLayout = { sp: DENSE_SP, chunks: [12, 60], boxes: COLUMN_BOXES };
 
 /**
  * 撮影地の頁（`/location/*`・2026-12-26 の板 Collections_location）。
@@ -160,8 +162,8 @@ export const HOME_GRID_COLUMN_SIZES = [
  */
 export const SPOT_HERO_SIZES = "(max-width:63.99rem) calc(100vw - 40px), (max-width:73.99rem) calc(100vw - 504px), 680px";
 export const SPOT_HERO_SINGLE_SIZES = "(max-width:63.99rem) 100vw, (max-width:73.99rem) calc(100vw - 504px), 680px";
-/** 「この撮影地の写真」の帯の1枚（正方形・スマホ 148、PC 208） */
-export const SPOT_STRIP_SIZES = "(max-width:63.99rem) 148px, 208px";
+/** 「この撮影地の写真」の帯の1枚（切らずに高さをそろえる・スマホ 148、PC 200。`frame` は写真の比） */
+export const spotStripSizes = (frame: number) => `(max-width:63.99rem) ${Math.round(148 * frame)}px, ${Math.round(200 * frame)}px`;
 /** 写真が2枚の頁は、半分ずつ並べる（すき間 12・PC は 680 の中） */
 export const SPOT_PAIR_SIZES = "(max-width:39.99rem) calc(50vw - 22px), (max-width:63.99rem) calc(50vw - 30px), 334px";
 /** 「近くの撮影地」の札（スマホ 200 の 3:2）と行（PC 56） */
@@ -178,14 +180,3 @@ export const COLUMNS_SINGLE_SIZES = "(max-width:63.99rem) 100vw, 680px";
 
 /** 「ほかにこんな写真も」の小さい正方形の格子（`PhotoMiniGrid`）。スマホ3列、PC 6列、すき間 4 */
 export const MINI_GRID_SIZES = "(max-width:39.99rem) calc(33.33vw - 13.4px), (max-width:63.99rem) calc(33.33vw - 18.7px), (max-width:73.99rem) calc(16.67vw - 14px), 183.4px";
-
-/**
- * 観光スポットの頁の「みんなの写真」（`SpotPhotosSection`・正方形の札）。スマホ2列（間 12）、640px から3列、
- * 1024px から左の列（中身 1120 − 右の列 400 − 間 40 ＝ 680）を3列（間 16）
- */
-export const SPOT_PHOTOS_SIZES = [
-    "(max-width:39.99rem) calc(50vw - 22px)",
-    "(max-width:63.99rem) calc(33.33vw - 18.7px)",
-    "(max-width:73.99rem) calc(33.33vw - 178.7px)",
-    "216px",
-].join(", ");
