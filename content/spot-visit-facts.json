@@ -31177,6 +31177,1952 @@
     "readAt": "2026-12-29",
     "available": true
    }
+  },
+  "okunoshima": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://chushikoku.env.go.jp/okunoshima/koutsuuannai.html",
+     "title": "大久野島ビジターセンター 交通案内（環境省 中国四国地方環境事務所）",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://chushikoku.env.go.jp/okunoshima/usagi.html",
+     "title": "中国四国地方環境事務所_大久野島ビジターセンター[島のうさぎについて]",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://dive-hiroshima.com/feature/feature-94130/",
+     "title": "【うさぎの島】大久野島とは？うさぎと絶景、歴史が共存する島の魅力",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR呉線の忠海駅で降り、忠海港から大三島フェリーで12分",
+     "url": "https://chushikoku.env.go.jp/okunoshima/koutsuuannai.html",
+     "title": "大久野島ビジターセンター 交通案内（環境省 中国四国地方環境事務所）",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "忠海港まで車で行き、船に乗り換える。島への車の乗り入れは基本的にできない",
+     "url": "https://chushikoku.env.go.jp/okunoshima/koutsuuannai.html",
+     "title": "大久野島ビジターセンター 交通案内（環境省 中国四国地方環境事務所）",
+     "readAt": "2026-12-29",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "車は忠海港の公共駐車場に止める",
+    "url": "https://dive-hiroshima.com/feature/feature-94130/",
+    "title": "【うさぎの島】大久野島とは？うさぎと絶景、歴史が共存する島の魅力",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "photoRules": {
+    "notes": [
+     {
+      "text": "うさぎを追いかけまわしたり、抱っこしたりしない",
+      "url": "https://chushikoku.env.go.jp/okunoshima/usagi.html",
+      "title": "中国四国地方環境事務所_大久野島ビジターセンター[島のうさぎについて]",
+      "readAt": "2026-12-29"
+     },
+     {
+      "text": "うさぎにさわらない、手から直接エサをあげない、道路の上でエサをあげない、食べ残しは持ち帰る",
+      "url": "https://dive-hiroshima.com/feature/feature-94130/",
+      "title": "【うさぎの島】大久野島とは？うさぎと絶景、歴史が共存する島の魅力",
+      "readAt": "2026-12-29"
+     },
+     {
+      "text": "ペットを連れて行かない",
+      "url": "https://dive-hiroshima.com/feature/feature-94130/",
+      "title": "【うさぎの島】大久野島とは？うさぎと絶景、歴史が共存する島の魅力",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "tofukuji": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://tofukuji.jp/guide/",
+     "title": "拝観案内 | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://tofukuji.jp/access/",
+     "title": "アクセス | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR奈良線か京阪本線の東福寺駅から徒歩約10分",
+     "url": "https://tofukuji.jp/access/",
+     "title": "アクセス | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "京都駅から市バス88系統か208系統で約15分の「東福寺」で降り、徒歩約4分",
+     "url": "https://tofukuji.jp/access/",
+     "title": "アクセス | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "参拝者用の無料駐車場がある。10月25日〜12月10日の紅葉の期間は閉鎖",
+    "url": "https://tofukuji.jp/access/",
+    "title": "アクセス | 臨済宗大本山 東福寺",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "4月〜11月上旬は9:00〜16:00に受付（閉門16:30）、秋の拝観の後の12月上旬〜3月は9:00〜15:30に受付（閉門16:00）",
+     "url": "https://tofukuji.jp/guide/",
+     "title": "拝観案内 | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "11月中旬〜12月上旬の秋の拝観は、時間と料金がふだんと変わる。日時は毎年変わるので確かめてから行く",
+     "url": "https://tofukuji.jp/guide/",
+     "title": "拝観案内 | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "通天橋と開山堂は大人600円、小中学生300円",
+     "url": "https://tofukuji.jp/guide/",
+     "title": "拝観案内 | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "本坊庭園（方丈）は大人600円、小中学生300円",
+     "url": "https://tofukuji.jp/guide/",
+     "title": "拝観案内 | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "本坊庭園と通天橋、開山堂の共通券は大人1,000円、小中学生500円（秋の拝観の期間は共通券が無い）",
+     "url": "https://tofukuji.jp/guide/",
+     "title": "拝観案内 | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "境内で三脚を使った撮影はできない",
+     "url": "https://tofukuji.jp/guide/",
+     "title": "拝観案内 | 臨済宗大本山 東福寺",
+     "readAt": "2026-12-29",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "秋の特別公開の期間は、通天橋や臥雲橋の上での撮影を制限する場合がある",
+      "url": "https://tofukuji.jp/guide/",
+      "title": "拝観案内 | 臨済宗大本山 東福寺",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "zakimi-jo": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.okinawastory.jp/spot/1397",
+     "title": "座喜味城跡 | 沖縄観光情報WEBサイト おきなわ物語",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.okinawastory.jp/feature/heritage/zakimijoato",
+     "title": "座喜味城跡（ざきみじょうあと）｜おきなわ物語",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "那覇空港から一般道で約1時間10分、沖縄自動車道の沖縄北ICから約30分",
+     "url": "https://www.okinawastory.jp/spot/1397",
+     "title": "座喜味城跡 | 沖縄観光情報WEBサイト おきなわ物語",
+     "readAt": "2026-12-29",
+     "mode": "car"
+    },
+    {
+     "text": "那覇バスターミナルから29番読谷線の「座喜味」で降り、徒歩約15〜20分",
+     "url": "https://www.okinawastory.jp/feature/heritage/zakimijoato",
+     "title": "座喜味城跡（ざきみじょうあと）｜おきなわ物語",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "hours": [
+    {
+     "text": "いつでも見学できる。城壁の上に一部立入禁止の区域がある",
+     "url": "https://www.okinawastory.jp/feature/heritage/zakimijoato",
+     "title": "座喜味城跡（ざきみじょうあと）｜おきなわ物語",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "無料",
+     "url": "https://www.okinawastory.jp/feature/heritage/zakimijoato",
+     "title": "座喜味城跡（ざきみじょうあと）｜おきなわ物語",
+     "readAt": "2026-12-29"
+    }
+   ]
+  },
+  "ninnaji": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://ninnaji.jp/visit/",
+     "title": "拝観・交通案内 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://ninnaji.jp/",
+     "title": "世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://ninnaji.jp/question/",
+     "title": "よくあるご質問 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "嵐電の御室仁和寺駅から徒歩約3分",
+     "url": "https://ninnaji.jp/visit/",
+     "title": "拝観・交通案内 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "JR嵯峨野線の花園駅から徒歩約15分",
+     "url": "https://ninnaji.jp/visit/",
+     "title": "拝観・交通案内 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "京都駅からJRバスの高尾・京北線で約30分、市バス26番で約40分",
+     "url": "https://ninnaji.jp/visit/",
+     "title": "拝観・交通案内 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "東隣に24時間営業のコインパーキング（普通車98台）。御室桜の時期はなるべく公共交通機関で行く",
+    "url": "https://ninnaji.jp/visit/",
+    "title": "拝観・交通案内 | 世界遺産 真言宗御室派総本山 仁和寺",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "御所庭園は3月〜11月が9:00〜17:00（受付は16:30まで）、12月〜2月が9:00〜16:30",
+     "url": "https://ninnaji.jp/",
+     "title": "世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "御室桜の時期は8:30〜17:30（受付は17:00まで）",
+     "url": "https://ninnaji.jp/question/",
+     "title": "よくあるご質問 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "御所庭園は大人800円、高校生以下は無料",
+     "url": "https://ninnaji.jp/visit/",
+     "title": "拝観・交通案内 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "御室花まつりの時期は特別入山料が大人800円",
+     "url": "https://ninnaji.jp/visit/",
+     "title": "拝観・交通案内 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "霊宝館は大人500円で、開く期間が限られる",
+     "url": "https://ninnaji.jp/visit/",
+     "title": "拝観・交通案内 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "三脚は屋外に限り使える、他の参拝客の迷惑にならないようにする",
+     "url": "https://ninnaji.jp/question/",
+     "title": "よくあるご質問 | 世界遺産 真言宗御室派総本山 仁和寺",
+     "readAt": "2026-12-29",
+     "status": "conditional"
+    },
+    "notes": [
+     {
+      "text": "境内の撮影は個人の趣味や利用なら構わない。霊宝館とお堂の中は撮影できない",
+      "url": "https://ninnaji.jp/question/",
+      "title": "よくあるご質問 | 世界遺産 真言宗御室派総本山 仁和寺",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "kitano-tenmangu": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kitanotenmangu.or.jp/access/",
+     "title": "参拝時間・アクセス - 北野天満宮",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://kitanotenmangu.or.jp/faq/",
+     "title": "よくあるご質問 - 北野天満宮",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "早咲き、中咲き、遅咲きの重なる2月下旬〜3月上旬が最も見頃",
+     "url": "https://kitanotenmangu.or.jp/faq/",
+     "title": "よくあるご質問 - 北野天満宮",
+     "readAt": "2026-12-29",
+     "subject": "梅"
+    }
+   ],
+   "access": [
+    {
+     "text": "嵐電の北野白梅町駅から徒歩5分",
+     "url": "https://kitanotenmangu.or.jp/access/",
+     "title": "参拝時間・アクセス - 北野天満宮",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "JR京都駅から市バス50系統で約35分の「北野天満宮前」で降りる",
+     "url": "https://kitanotenmangu.or.jp/access/",
+     "title": "参拝時間・アクセス - 北野天満宮",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "地下鉄今出川駅から市バス51系統か203系統で約15分の「北野天満宮前」で降りる",
+     "url": "https://kitanotenmangu.or.jp/access/",
+     "title": "参拝時間・アクセス - 北野天満宮",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "参拝者専用の駐車場がある。毎月25日は縁日のため止められない。祭典や行事で使えない日もある",
+    "url": "https://kitanotenmangu.or.jp/access/",
+    "title": "参拝時間・アクセス - 北野天満宮",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "開門は7:00〜17:00で、休みは無い。正月や行事で変わる場合がある",
+     "url": "https://kitanotenmangu.or.jp/faq/",
+     "title": "よくあるご質問 - 北野天満宮",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "御本殿前の三光門は閉門の30分前に閉まり、その後は御本殿の前で参拝できない",
+     "url": "https://kitanotenmangu.or.jp/faq/",
+     "title": "よくあるご質問 - 北野天満宮",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "梅苑ともみじ苑の中では、三脚を使った撮影はできない",
+     "url": "https://kitanotenmangu.or.jp/faq/",
+     "title": "よくあるご質問 - 北野天満宮",
+     "readAt": "2026-12-29",
+     "status": "conditional"
+    }
+   }
+  },
+  "sapporo-tv-tower": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.tv-tower.co.jp/pricetime.html",
+     "title": "展望台入場料金・営業時間 | さっぽろテレビ塔",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.tv-tower.co.jp/access.html",
+     "title": "アクセス | さっぽろテレビ塔",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.tv-tower.co.jp/faq.html",
+     "title": "よくあるご質問 | さっぽろテレビ塔",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "札幌市営地下鉄の大通駅27番出口からすぐ",
+     "url": "https://www.tv-tower.co.jp/access.html",
+     "title": "アクセス | さっぽろテレビ塔",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "JR札幌駅の南口から南へまっすぐ進み、大通公園に入って左",
+     "url": "https://www.tv-tower.co.jp/access.html",
+     "title": "アクセス | さっぽろテレビ塔",
+     "readAt": "2026-12-29",
+     "mode": "walk"
+    }
+   ],
+   "parking": {
+    "text": "駐車場は無く、提携の駐車場も無い。近くの有料駐車場を使う",
+    "url": "https://www.tv-tower.co.jp/access.html",
+    "title": "アクセス | さっぽろテレビ塔",
+    "readAt": "2026-12-29",
+    "available": false
+   },
+   "hours": [
+    {
+     "text": "9:00〜22:00（展望台の最終入場21:50）、催しで変わる場合がある",
+     "url": "https://www.tv-tower.co.jp/pricetime.html",
+     "title": "展望台入場料金・営業時間 | さっぽろテレビ塔",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "設備点検日と正月は休み",
+     "url": "https://www.tv-tower.co.jp/faq.html",
+     "title": "よくあるご質問 | さっぽろテレビ塔",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "展望台は高校生以上1,200円、小中学生600円、小学生未満は無料",
+     "url": "https://www.tv-tower.co.jp/pricetime.html",
+     "title": "展望台入場料金・営業時間 | さっぽろテレビ塔",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "三脚を使った撮影はできない",
+     "url": "https://www.tv-tower.co.jp/faq.html",
+     "title": "よくあるご質問 | さっぽろテレビ塔",
+     "readAt": "2026-12-29",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "展望台での動画撮影は個人利用なら可能。商用や配信は事前に問い合わせる、生配信はできない",
+      "url": "https://www.tv-tower.co.jp/faq.html",
+      "title": "よくあるご質問 | さっぽろテレビ塔",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "yasaka-jinja": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.yasaka-jinja.or.jp/access/",
+     "title": "境内マップ・アクセス｜八坂神社",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "京阪の祇園四条駅から徒歩約5分",
+     "url": "https://www.yasaka-jinja.or.jp/access/",
+     "title": "境内マップ・アクセス｜八坂神社",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "阪急の京都河原町駅から徒歩約8分",
+     "url": "https://www.yasaka-jinja.or.jp/access/",
+     "title": "境内マップ・アクセス｜八坂神社",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "JR京都駅から市バス100番か206番の「祇園」で降りてすぐ",
+     "url": "https://www.yasaka-jinja.or.jp/access/",
+     "title": "境内マップ・アクセス｜八坂神社",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "境内に駐車場は無い、近くの駐車場を使う",
+    "url": "https://www.yasaka-jinja.or.jp/access/",
+    "title": "境内マップ・アクセス｜八坂神社",
+    "readAt": "2026-12-29",
+    "available": false
+   },
+   "hours": [
+    {
+     "text": "24時間参拝できる。社務所は9:00〜17:00",
+     "url": "https://www.yasaka-jinja.or.jp/access/",
+     "title": "境内マップ・アクセス｜八坂神社",
+     "readAt": "2026-12-29"
+    }
+   ]
+  },
+  "kasai-rinkai-park": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.tokyo-park.or.jp/park/kasairinkai/index.html",
+     "title": "葛西臨海公園｜公園へ行こう！",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.tokyo-park.or.jp/faq/",
+     "title": "よくあるご質問｜公園へ行こう！",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR京葉線の葛西臨海公園駅から徒歩1分",
+     "url": "https://www.tokyo-park.or.jp/park/kasairinkai/index.html",
+     "title": "葛西臨海公園｜公園へ行こう！",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "東京メトロ東西線の西葛西駅か葛西駅から都バスで約20分",
+     "url": "https://www.tokyo-park.or.jp/park/kasairinkai/index.html",
+     "title": "葛西臨海公園｜公園へ行こう！",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "首都高速湾岸線の葛西ICを降りてすぐ",
+     "url": "https://www.tokyo-park.or.jp/park/kasairinkai/index.html",
+     "title": "葛西臨海公園｜公園へ行こう！",
+     "readAt": "2026-12-29",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "普通車は1時間まで400円、以後30分ごと200円（平日は12時間の最大1,600円）。行楽シーズンの休日は混雑する",
+    "url": "https://www.tokyo-park.or.jp/park/kasairinkai/index.html",
+    "title": "葛西臨海公園｜公園へ行こう！",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "公園は常時開園",
+     "url": "https://www.tokyo-park.or.jp/park/kasairinkai/index.html",
+     "title": "葛西臨海公園｜公園へ行こう！",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "展望レストハウス「クリスタルビュー」は9:00〜17:00（入館は16:30まで）、年末年始は休み",
+     "url": "https://www.tokyo-park.or.jp/park/kasairinkai/index.html",
+     "title": "葛西臨海公園｜公園へ行こう！",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "水族園は原則水曜日が休み（祝日などに当たるときは翌日）",
+     "url": "https://www.tokyo-park.or.jp/park/kasairinkai/index.html",
+     "title": "葛西臨海公園｜公園へ行こう！",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "入園は無料、一部に有料の施設がある",
+     "url": "https://www.tokyo-park.or.jp/park/kasairinkai/index.html",
+     "title": "葛西臨海公園｜公園へ行こう！",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "notes": [
+     {
+      "text": "個人の風景写真や家族の記念写真に申請は要らない。園内を一定の時間、独占して使う撮影は事前の申請と許可が要る",
+      "url": "https://www.tokyo-park.or.jp/faq/",
+      "title": "よくあるご質問｜公園へ行こう！",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "honnoji-kyoto": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kyoto-honnouji.jp/pages/access",
+     "title": "参拝と交通 – 法華宗大本山 本能寺【公式】",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "地下鉄東西線の市役所前駅からすぐ",
+     "url": "https://kyoto-honnouji.jp/pages/access",
+     "title": "参拝と交通 – 法華宗大本山 本能寺【公式】",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "京阪の三条駅から西へ徒歩5分、阪急の河原町駅から北へ徒歩10分",
+     "url": "https://kyoto-honnouji.jp/pages/access",
+     "title": "参拝と交通 – 法華宗大本山 本能寺【公式】",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "市バスか京都バスの「河原町三条」で降りてすぐ",
+     "url": "https://kyoto-honnouji.jp/pages/access",
+     "title": "参拝と交通 – 法華宗大本山 本能寺【公式】",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "駐車場は無い、近くの駐車場を使う",
+    "url": "https://kyoto-honnouji.jp/pages/access",
+    "title": "参拝と交通 – 法華宗大本山 本能寺【公式】",
+    "readAt": "2026-12-29",
+    "available": false
+   },
+   "hours": [
+    {
+     "text": "参拝は6:00〜17:00",
+     "url": "https://kyoto-honnouji.jp/pages/access",
+     "title": "参拝と交通 – 法華宗大本山 本能寺【公式】",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "大寶殿宝物館は9:00〜17:00（入館は16:30まで）、年末年始と展示替えの日は休み",
+     "url": "https://kyoto-honnouji.jp/pages/access",
+     "title": "参拝と交通 – 法華宗大本山 本能寺【公式】",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "大寶殿宝物館は一般700円、中高校生500円、小学生300円",
+     "url": "https://kyoto-honnouji.jp/pages/access",
+     "title": "参拝と交通 – 法華宗大本山 本能寺【公式】",
+     "readAt": "2026-12-29"
+    }
+   ]
+  },
+  "katsura-rikyu": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kyoto-gosho.kunaicho.go.jp/katsura-rikyu/access",
+     "title": "アクセス - 桂離宮",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://kyoto-gosho.kunaicho.go.jp/pdf/visit-1A3_ja.pdf",
+     "title": "桂離宮 参観申込要領（宮内庁京都事務所）",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "阪急京都線の桂駅の東口から徒歩20分",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/pdf/visit-1A3_ja.pdf",
+     "title": "桂離宮 参観申込要領（宮内庁京都事務所）",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "市バスか京阪京都交通の「桂離宮前」で降り、徒歩15分",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/katsura-rikyu/access",
+     "title": "アクセス - 桂離宮",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "参観の道は約1kmで、手すりの無い細い石橋や大きな段差がある。建物の中は見られない",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/pdf/visit-1A3_ja.pdf",
+     "title": "桂離宮 参観申込要領（宮内庁京都事務所）",
+     "readAt": "2026-12-29",
+     "mode": "walk"
+    }
+   ],
+   "hours": [
+    {
+     "text": "自由には見学できず、職員の案内で約60分まわる。日本語の案内は9時〜16時の毎正時に始まる（10月〜2月は15時まで、7月と8月は原則9時、10時、15時、16時）",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/pdf/visit-1A3_ja.pdf",
+     "title": "桂離宮 参観申込要領（宮内庁京都事務所）",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "申込みが要る。インターネットは希望月の3か月前の1日から希望日の3日前まで。当日分は8:40から現地で先着順に整理券を配る",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/pdf/visit-1A3_ja.pdf",
+     "title": "桂離宮 参観申込要領（宮内庁京都事務所）",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "参観できるのは中学生以上で、小学生以下は同伴もできない。全員の本人確認の書類が要る",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/pdf/visit-1A3_ja.pdf",
+     "title": "桂離宮 参観申込要領（宮内庁京都事務所）",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "月曜日（祝日や休日なら翌日）、12月28日〜1月4日、行事などのある日は休み",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/pdf/visit-1A3_ja.pdf",
+     "title": "桂離宮 参観申込要領（宮内庁京都事務所）",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "18歳以上1,000円、中学生と高校生は無料（学生証などを持参）",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/pdf/visit-1A3_ja.pdf",
+     "title": "桂離宮 参観申込要領（宮内庁京都事務所）",
+     "readAt": "2026-12-29"
+    }
+   ]
+  },
+  "tokyo-metropolitan-art-museum": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.tobikan.jp/guide/index.html",
+     "title": "アクセス・利用案内｜東京都美術館",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.tobikan.jp/guide/request.html",
+     "title": "鑑賞時のお願い｜東京都美術館",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR上野駅の公園改札から徒歩7分",
+     "url": "https://www.tobikan.jp/guide/index.html",
+     "title": "アクセス・利用案内｜東京都美術館",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "東京メトロ銀座線、日比谷線の上野駅7番出口から徒歩10分",
+     "url": "https://www.tobikan.jp/guide/index.html",
+     "title": "アクセス・利用案内｜東京都美術館",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "京成上野駅から徒歩10分",
+     "url": "https://www.tobikan.jp/guide/index.html",
+     "title": "アクセス・利用案内｜東京都美術館",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    }
+   ],
+   "parking": {
+    "text": "駐車場は無い",
+    "url": "https://www.tobikan.jp/guide/index.html",
+    "title": "アクセス・利用案内｜東京都美術館",
+    "readAt": "2026-12-29",
+    "available": false
+   },
+   "hours": [
+    {
+     "text": "9:30〜17:30、特別展と企画展の開催中の金曜日は20:00まで（入館は閉館の30分前まで）",
+     "url": "https://www.tobikan.jp/guide/index.html",
+     "title": "アクセス・利用案内｜東京都美術館",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "第1と第3月曜日は休館（祝日や振替休日なら翌平日）。特別展と企画展は月曜日が休み。整備の休館と年末年始の休館もある",
+     "url": "https://www.tobikan.jp/guide/index.html",
+     "title": "アクセス・利用案内｜東京都美術館",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "入館は無料、観覧料は展覧会ごとに違う",
+     "url": "https://www.tobikan.jp/guide/index.html",
+     "title": "アクセス・利用案内｜東京都美術館",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "notes": [
+     {
+      "text": "展示室の中での写真と動画の撮影はできない（展覧会により違うときは会場に表示）",
+      "url": "https://www.tobikan.jp/guide/request.html",
+      "title": "鑑賞時のお願い｜東京都美術館",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "osaka-castle": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.osakacastle.net/access/",
+     "title": "交通アクセス | 大阪城天守閣",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://osaka-info.jp/spot/osaka-castle-main-keep/",
+     "title": "大阪城天守閣｜大阪観光のシンボル！歴史や見どころ・料金・アクセス",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.osakacastle.net/guide/",
+     "title": "ご利用案内 | 大阪城天守閣",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "最寄り駅はOsaka Metroの谷町四丁目駅、天満橋駅、森ノ宮駅、大阪ビジネスパーク駅、JRの大阪城公園駅、森ノ宮駅、大阪城北詰駅など",
+     "url": "https://www.osakacastle.net/access/",
+     "title": "交通アクセス | 大阪城天守閣",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "天守閣まではどの駅からも徒歩約15〜20分",
+     "url": "https://osaka-info.jp/spot/osaka-castle-main-keep/",
+     "title": "大阪城天守閣｜大阪観光のシンボル！歴史や見どころ・料金・アクセス",
+     "readAt": "2026-12-29",
+     "mode": "walk"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場あり（大阪城公園駅前171台、森ノ宮143台）、8時〜22時は平日1時間400円、土日祝1時間500円、22時〜8時は1時間200円",
+    "url": "https://www.osakacastle.net/access/",
+    "title": "交通アクセス | 大阪城天守閣",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "天守閣は9:00〜18:00（入館は17:30まで）、休館日は12月28日〜1月1日",
+     "url": "https://www.osakacastle.net/guide/",
+     "title": "ご利用案内 | 大阪城天守閣",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "天守閣は大人1,200円、大学生と高校生600円（学生証などが要る）、中学生以下は無料（年齢の分かるものが要る）",
+     "url": "https://www.osakacastle.net/guide/",
+     "title": "ご利用案内 | 大阪城天守閣",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "notes": [
+     {
+      "text": "天守閣の中には撮影禁止の場所があり、ほかの来館者の観覧を妨げる撮影機材は使えない",
+      "url": "https://www.osakacastle.net/guide/",
+      "title": "ご利用案内 | 大阪城天守閣",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "kofukuji": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://narashikanko.or.jp/spot/detail_10029.html",
+     "title": "興福寺｜スポット・体験｜奈良市観光協会公式サイト",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.kohfukuji.com/info/info-access/",
+     "title": "アクセス・駐車場案内 - 法相宗大本山 興福寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.kohfukuji.com/info/info-guide/",
+     "title": "拝観情報 - 法相宗大本山 興福寺",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "近鉄奈良駅の東改札2番出口から徒歩約5分",
+     "url": "https://narashikanko.or.jp/spot/detail_10029.html",
+     "title": "興福寺｜スポット・体験｜奈良市観光協会公式サイト",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "JR奈良駅から市内循環バスで5分の「県庁前」で降りてすぐ",
+     "url": "https://narashikanko.or.jp/spot/detail_10029.html",
+     "title": "興福寺｜スポット・体験｜奈良市観光協会公式サイト",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場あり（普通車46台、乗用車1回2,000円、9:00〜17:00）",
+    "url": "https://www.kohfukuji.com/info/info-access/",
+    "title": "アクセス・駐車場案内 - 法相宗大本山 興福寺",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "国宝館、東金堂、中金堂は9:00〜17:00（受付は16:45まで）、年中無休",
+     "url": "https://www.kohfukuji.com/info/info-guide/",
+     "title": "拝観情報 - 法相宗大本山 興福寺",
+     "readAt": "2026-12-29",
+     "opens": "09:00",
+     "closes": "17:00"
+    }
+   ],
+   "fees": [
+    {
+     "text": "国宝館は大人と大学生900円、中高生800円、小学生500円。東金堂と中金堂はそれぞれ大人と大学生500円、中高生300円、小学生200円。支払いは現金だけ",
+     "url": "https://www.kohfukuji.com/info/info-guide/",
+     "title": "拝観情報 - 法相宗大本山 興福寺",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "3か所の共通券は大人1,600円、中高生1,100円、小学生600円",
+     "url": "https://narashikanko.or.jp/spot/detail_10029.html",
+     "title": "興福寺｜スポット・体験｜奈良市観光協会公式サイト",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "notes": [
+     {
+      "text": "堂内と館内は撮影禁止",
+      "url": "https://www.kohfukuji.com/info/info-guide/",
+      "title": "拝観情報 - 法相宗大本山 興福寺",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "kyoto-gosho": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kyoto-gosho.kunaicho.go.jp/access",
+     "title": "アクセス - 京都御所",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://kyoto-gosho.kunaicho.go.jp/visit",
+     "title": "参観要領 - 京都御所",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://sankan.kunaicho.go.jp/multilingual/information.html",
+     "title": "参観ご希望の方へ｜宮内庁 皇居・京都御所・離宮参観",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "地下鉄烏丸線の今出川駅から徒歩5分",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/access",
+     "title": "アクセス - 京都御所",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "入口は清所門、入るときに手荷物の検査がある。スーツケースなどの大きな荷物とペットは持ち込めない",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/visit",
+     "title": "参観要領 - 京都御所",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    }
+   ],
+   "parking": {
+    "text": "駐車場も駐輪場も無い",
+    "url": "https://kyoto-gosho.kunaicho.go.jp/visit",
+    "title": "参観要領 - 京都御所",
+    "readAt": "2026-12-29",
+    "available": false
+   },
+   "hours": [
+    {
+     "text": "4月〜8月は9:00〜16:20（退出は17:00まで）、9月と3月は9:00〜15:50（退出は16:30まで）、10月〜2月は9:00〜15:20（退出は16:00まで）",
+     "url": "https://sankan.kunaicho.go.jp/multilingual/information.html",
+     "title": "参観ご希望の方へ｜宮内庁 皇居・京都御所・離宮参観",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "休みは月曜日（祝日の場合は翌日）、12月28日〜1月4日、行事などで支障のある日",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/visit",
+     "title": "参観要領 - 京都御所",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "入場は無料、事前の申し込みは要らない（団体は事前に問い合わせる）",
+     "url": "https://sankan.kunaicho.go.jp/multilingual/information.html",
+     "title": "参観ご希望の方へ｜宮内庁 皇居・京都御所・離宮参観",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "三脚と脚立は使えない",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/visit",
+     "title": "参観要領 - 京都御所",
+     "readAt": "2026-12-29",
+     "status": "prohibited"
+    },
+    "drone": {
+     "text": "ドローンを持ち込んでの撮影は禁止",
+     "url": "https://kyoto-gosho.kunaicho.go.jp/visit",
+     "title": "参観要領 - 京都御所",
+     "readAt": "2026-12-29",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "写真撮影はできる、業務用の大型カメラは使えない",
+      "url": "https://kyoto-gosho.kunaicho.go.jp/visit",
+      "title": "参観要領 - 京都御所",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "arashiyama-bamboo-grove": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://ja.kyoto.travel/tourism/single01.php?category_id=8&tourism_id=2683",
+     "title": "竹林の小径｜【京都市公式】京都観光Navi",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.city.kyoto.lg.jp/tokei/page/0000281566.html",
+     "title": "京都市：竹林の散策路について",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "嵐電の嵐山駅から徒歩10分、JR嵯峨嵐山駅から徒歩13分、阪急の嵐山駅から徒歩21分",
+     "url": "https://ja.kyoto.travel/tourism/single01.php?category_id=8&tourism_id=2683",
+     "title": "竹林の小径｜【京都市公式】京都観光Navi",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "野宮神社から天龍寺の北門を経て大河内山荘へ抜ける約400mの道",
+     "url": "https://ja.kyoto.travel/tourism/single01.php?category_id=8&tourism_id=2683",
+     "title": "竹林の小径｜【京都市公式】京都観光Navi",
+     "readAt": "2026-12-29",
+     "mode": "walk"
+    }
+   ],
+   "hours": [
+    {
+     "text": "小径とは別にある市の「竹林の散策路」は9:00〜17:00、予告なく閉めることがある",
+     "url": "https://www.city.kyoto.lg.jp/tokei/page/0000281566.html",
+     "title": "京都市：竹林の散策路について",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "notes": [
+     {
+      "text": "竹林の小径は公道で、小径での撮影は事前に右京警察署へ道路使用許可を申請するよう京都市が案内している",
+      "url": "https://www.city.kyoto.lg.jp/tokei/page/0000281566.html",
+      "title": "京都市：竹林の散策路について",
+      "readAt": "2026-12-29"
+     },
+     {
+      "text": "市の「竹林の散策路」では、個人で楽しむ撮影は自由、営業の撮影は事前の承認が要る",
+      "url": "https://www.city.kyoto.lg.jp/tokei/page/0000281566.html",
+      "title": "京都市：竹林の散策路について",
+      "readAt": "2026-12-29"
+     },
+     {
+      "text": "すぐ隣に住宅があるので、静かな住環境に配慮する。竹が故意に傷つけられていることを、京都市は大変遺憾としている",
+      "url": "https://www.city.kyoto.lg.jp/tokei/page/0000281566.html",
+      "title": "京都市：竹林の散策路について",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "fujiwarakyo": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.city.kashihara.nara.jp/pr/asobu/2/12523.html",
+     "title": "藤原宮跡／橿原市公式ホームページ",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.city.kashihara.nara.jp/soshiki/1020/gyomu/1/5/12140.html",
+     "title": "藤原宮跡花園の紹介／橿原市公式ホームページ",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "3月下旬〜4月上旬",
+     "url": "https://www.city.kashihara.nara.jp/pr/asobu/2/12523.html",
+     "title": "藤原宮跡／橿原市公式ホームページ",
+     "readAt": "2026-12-29",
+     "subject": "菜の花"
+    },
+    {
+     "text": "3月下旬〜4月上旬",
+     "url": "https://www.city.kashihara.nara.jp/pr/asobu/2/12523.html",
+     "title": "藤原宮跡／橿原市公式ホームページ",
+     "readAt": "2026-12-29",
+     "subject": "桜"
+    },
+    {
+     "text": "7月中旬〜8月上旬",
+     "url": "https://www.city.kashihara.nara.jp/pr/asobu/2/12523.html",
+     "title": "藤原宮跡／橿原市公式ホームページ",
+     "readAt": "2026-12-29",
+     "subject": "ハナハス"
+    },
+    {
+     "text": "10月上旬〜10月下旬",
+     "url": "https://www.city.kashihara.nara.jp/pr/asobu/2/12523.html",
+     "title": "藤原宮跡／橿原市公式ホームページ",
+     "readAt": "2026-12-29",
+     "subject": "コスモス"
+    }
+   ],
+   "access": [
+    {
+     "text": "近鉄の耳成駅、畝傍御陵前駅、JR畝傍駅のどこからも徒歩約30分",
+     "url": "https://www.city.kashihara.nara.jp/pr/asobu/2/12523.html",
+     "title": "藤原宮跡／橿原市公式ホームページ",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "近鉄の大和八木駅からコミュニティバスで約20分の「橿原市藤原京資料室前」で降りる",
+     "url": "https://www.city.kashihara.nara.jp/soshiki/1020/gyomu/1/5/12140.html",
+     "title": "藤原宮跡花園の紹介／橿原市公式ホームページ",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "バス停「橿原市藤原京資料室前」から徒歩約4分",
+     "url": "https://www.city.kashihara.nara.jp/pr/asobu/2/12523.html",
+     "title": "藤原宮跡／橿原市公式ホームページ",
+     "readAt": "2026-12-29",
+     "mode": "walk"
+    }
+   ],
+   "parking": {
+    "text": "近くの橿原市藤原京資料室に無料の駐車場あり",
+    "url": "https://www.city.kashihara.nara.jp/pr/asobu/2/12523.html",
+    "title": "藤原宮跡／橿原市公式ホームページ",
+    "readAt": "2026-12-29",
+    "available": true
+   }
+  },
+  "inawashiro": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.bandaisan.or.jp/sight/swan_nagahama/",
+     "title": "白鳥（長浜） | 猪苗代観光協会【公式ホームページ】",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://tif.ne.jp/jp/entry/article.html?spot=5662",
+     "title": "長浜 - ふくしまの旅",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.tif.ne.jp/jp/entry/article.html?spot=5635",
+     "title": "志田浜 - ふくしまの旅",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "bestSeasons": [
+    {
+     "text": "12月頃から姿を見せ、3月頃から北へ飛び立つ、一番多いのは2月（長浜や志田浜で見られる）",
+     "url": "https://www.bandaisan.or.jp/sight/swan_nagahama/",
+     "title": "白鳥（長浜） | 猪苗代観光協会【公式ホームページ】",
+     "readAt": "2026-12-29",
+     "subject": "白鳥"
+    }
+   ],
+   "access": [
+    {
+     "text": "長浜へはJR磐越西線の猪苗代駅からバスで約15分の「長浜」で降りる",
+     "url": "https://tif.ne.jp/jp/entry/article.html?spot=5662",
+     "title": "長浜 - ふくしまの旅",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "長浜へは磐越自動車道の猪苗代磐梯高原ICから約10分",
+     "url": "https://tif.ne.jp/jp/entry/article.html?spot=5662",
+     "title": "長浜 - ふくしまの旅",
+     "readAt": "2026-12-29",
+     "mode": "car"
+    },
+    {
+     "text": "志田浜へは磐越自動車道の猪苗代磐梯高原ICから約10分",
+     "url": "https://www.tif.ne.jp/jp/entry/article.html?spot=5635",
+     "title": "志田浜 - ふくしまの旅",
+     "readAt": "2026-12-29",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "長浜に無料の駐車場あり（福島県長浜駐車場）",
+    "url": "https://tif.ne.jp/jp/entry/article.html?spot=5662",
+    "title": "長浜 - ふくしまの旅",
+    "readAt": "2026-12-29",
+    "available": true
+   }
+  },
+  "shirakami-buna": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/shirakami.html",
+     "title": "白神山地・暗門の滝自然観察教育林：林野庁",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "大鰐弘前ICから西目屋村役場まで約45分、役場から入口のアクアグリーンビレッジANMONまで約30分",
+     "url": "https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/shirakami.html",
+     "title": "白神山地・暗門の滝自然観察教育林：林野庁",
+     "readAt": "2026-12-29",
+     "mode": "car"
+    },
+    {
+     "text": "弘前駅からの直通バスは走る期間が限られる、本数と時間は弘南バスに確かめる",
+     "url": "https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/shirakami.html",
+     "title": "白神山地・暗門の滝自然観察教育林：林野庁",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "ブナ林散策道は1周約2kmで60〜120分。暗門渓谷ルートは往復約5kmの上級者向けで、ヘルメットとガイドの同行が勧められ、雨や増水のときは通行止め",
+     "url": "https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/shirakami.html",
+     "title": "白神山地・暗門の滝自然観察教育林：林野庁",
+     "readAt": "2026-12-29",
+     "mode": "walk"
+    },
+    {
+     "text": "5月〜11月はクマが出るおそれがある、出没情報を確かめ、2人以上で歩く",
+     "url": "https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/shirakami.html",
+     "title": "白神山地・暗門の滝自然観察教育林：林野庁",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    }
+   ],
+   "parking": {
+    "text": "普通車は無料（156台）、バスなどの大型車は有料（17台）",
+    "url": "https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/shirakami.html",
+    "title": "白神山地・暗門の滝自然観察教育林：林野庁",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "歩ける時期の目安は、ブナ林散策道が5月上旬〜11月中旬、暗門渓谷ルートが7月上旬〜11月上旬",
+     "url": "https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/shirakami.html",
+     "title": "白神山地・暗門の滝自然観察教育林：林野庁",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "入園は無料、森の整備のための協力金を任意で募っている",
+     "url": "https://www.rinya.maff.go.jp/j/kokuyu_rinya/kokumin_mori/katuyo/reku/rekumori/shirakami.html",
+     "title": "白神山地・暗門の滝自然観察教育林：林野庁",
+     "readAt": "2026-12-29"
+    }
+   ]
+  },
+  "toyako": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10050.html",
+     "title": "洞爺湖｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10428.html",
+     "title": "洞爺湖汽船｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.laketoya.com/feature/%E6%B4%9E%E7%88%BA%E6%B9%96%E3%81%A7%E9%81%8A%E3%81%B6/",
+     "title": "洞爺湖で遊ぶ|【洞爺湖温泉公式HP】一般社団法人 洞爺湖温泉観光協会",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR洞爺駅からバスで約20分",
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10050.html",
+     "title": "洞爺湖｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "道央自動車道の虻田洞爺湖ICから約5分",
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10050.html",
+     "title": "洞爺湖｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-29",
+     "mode": "car"
+    }
+   ],
+   "parking": {
+    "text": "無料の駐車場あり（200台）",
+    "url": "https://www.visit-hokkaido.jp/spot/detail_10050.html",
+    "title": "洞爺湖｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "遊覧船は4月下旬〜10月31日が8:30〜16:30（30分ごと）、11月1日〜4月上旬が9:00〜16:00（60分ごと）",
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10428.html",
+     "title": "洞爺湖汽船｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "湖の真ん中の中島の散策路を歩けるのは4月28日〜10月31日、入口のゲートは14:30（10月は14:00）に閉まる",
+     "url": "https://www.laketoya.com/feature/%E6%B4%9E%E7%88%BA%E6%B9%96%E3%81%A7%E9%81%8A%E3%81%B6/",
+     "title": "洞爺湖で遊ぶ|【洞爺湖温泉公式HP】一般社団法人 洞爺湖温泉観光協会",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "遊覧船は有料",
+     "url": "https://www.visit-hokkaido.jp/spot/detail_10428.html",
+     "title": "洞爺湖汽船｜観光スポット｜【公式】北海道の観光・旅行情報サイト HOKKAIDO LOVE!",
+     "readAt": "2026-12-29"
+    }
+   ]
+  },
+  "hakusan-mountain": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.urara-hakusanbito.com/spot/detail_1197.html",
+     "title": "白山国立公園／白山登山｜【公式】白山市観光・旅行情報サイト｜うらら白山人",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.pref.ishikawa.lg.jp/hakusan/tozaninf/dist-time.html",
+     "title": "主要登山道の距離と所要時間 | 石川県",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.city.hakusan.lg.jp/kanko/kankojyoho/1006571/1003499.html",
+     "title": "登山情報（白山登山）｜白山市公式ホームページ",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.pref.ishikawa.lg.jp/hakusan/tozaninf/attention.html",
+     "title": "白山の施設・登山道の状況について | 石川県",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.pref.ishikawa.lg.jp/hakusan/tozaninf/peak2.html",
+     "title": "白山登山ピーク時の交通規制について | 石川県",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "白山登山バスで「市ノ瀬」で降りる",
+     "url": "https://www.urara-hakusanbito.com/spot/detail_1197.html",
+     "title": "白山国立公園／白山登山｜【公式】白山市観光・旅行情報サイト｜うらら白山人",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "土日祝日など混む日はマイカー規制があり、市ノ瀬に車を止めて別当出合までシャトルバスで行く",
+     "url": "https://www.urara-hakusanbito.com/spot/detail_1197.html",
+     "title": "白山国立公園／白山登山｜【公式】白山市観光・旅行情報サイト｜うらら白山人",
+     "readAt": "2026-12-29",
+     "mode": "car"
+    },
+    {
+     "text": "別当出合から室堂まで砂防新道で5.4km、休みを入れずに登り約4時間、下り約2時間30分",
+     "url": "https://www.pref.ishikawa.lg.jp/hakusan/tozaninf/dist-time.html",
+     "title": "主要登山道の距離と所要時間 | 石川県",
+     "readAt": "2026-12-29",
+     "mode": "walk"
+    },
+    {
+     "text": "登山届の提出が石川県の条例で義務になっている、登山口のポストかインターネットで出す",
+     "url": "https://www.city.hakusan.lg.jp/kanko/kankojyoho/1006571/1003499.html",
+     "title": "登山情報（白山登山）｜白山市公式ホームページ",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    },
+    {
+     "text": "通れない登山道や使えない施設があるため、石川県の頁で最新の状況を確かめてから行く",
+     "url": "https://www.pref.ishikawa.lg.jp/hakusan/tozaninf/attention.html",
+     "title": "白山の施設・登山道の状況について | 石川県",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    },
+    {
+     "text": "山の宿泊施設は事前の予約が要る",
+     "url": "https://www.urara-hakusanbito.com/spot/detail_1197.html",
+     "title": "白山国立公園／白山登山｜【公式】白山市観光・旅行情報サイト｜うらら白山人",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    }
+   ],
+   "parking": {
+    "text": "市ノ瀬に約560台、別当出合に約200台、規制中は別当出合まで車で行けない",
+    "url": "https://www.pref.ishikawa.lg.jp/hakusan/tozaninf/peak2.html",
+    "title": "白山登山ピーク時の交通規制について | 石川県",
+    "readAt": "2026-12-29",
+    "available": true
+   }
+  },
+  "sanjusangendo": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.sanjusangendo.jp/visit/",
+     "title": "拝観 – 蓮華王院 三十三間堂",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "京都駅から市バス100、206、208系統で約10分の「博物館三十三間堂前」で降りてすぐ",
+     "url": "https://www.sanjusangendo.jp/visit/",
+     "title": "拝観 – 蓮華王院 三十三間堂",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "京阪の七条駅2番出口から徒歩約7分",
+     "url": "https://www.sanjusangendo.jp/visit/",
+     "title": "拝観 – 蓮華王院 三十三間堂",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり（約50台、予約はできない）",
+    "url": "https://www.sanjusangendo.jp/visit/",
+    "title": "拝観 – 蓮華王院 三十三間堂",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "4月1日〜11月15日は8:30〜17:00、11月16日〜3月31日は9:00〜16:00、受付は閉門の30分前まで、年中無休",
+     "url": "https://www.sanjusangendo.jp/visit/",
+     "title": "拝観 – 蓮華王院 三十三間堂",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "一般600円、中高生400円、小学生300円",
+     "url": "https://www.sanjusangendo.jp/visit/",
+     "title": "拝観 – 蓮華王院 三十三間堂",
+     "readAt": "2026-12-29"
+    }
+   ]
+  },
+  "kyoto-kozanji": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://kosanji.com/access/",
+     "title": "アクセス│世界遺産 栂尾山 高山寺 公式ホームページ",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://kosanji.com/guide/",
+     "title": "拝観・境内のご案内│世界遺産 栂尾山 高山寺 公式ホームページ",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR京都駅からJRバスの高雄京北線（栂ノ尾、周山方面）で約55分の「栂ノ尾」で降りる",
+     "url": "https://kosanji.com/access/",
+     "title": "アクセス│世界遺産 栂尾山 高山寺 公式ホームページ",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "地下鉄の四条駅からは市バス8系統で約50分の「栂ノ尾」で降りる",
+     "url": "https://kosanji.com/access/",
+     "title": "アクセス│世界遺産 栂尾山 高山寺 公式ホームページ",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "バス停「栂ノ尾」の近くに市営の駐車場あり（50台）、11月だけ有料",
+    "url": "https://kosanji.com/access/",
+    "title": "アクセス│世界遺産 栂尾山 高山寺 公式ホームページ",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "8:30〜17:00",
+     "url": "https://kosanji.com/guide/",
+     "title": "拝観・境内のご案内│世界遺産 栂尾山 高山寺 公式ホームページ",
+     "readAt": "2026-12-29",
+     "opens": "08:30",
+     "closes": "17:00"
+    }
+   ],
+   "fees": [
+    {
+     "text": "石水院の拝観は一般1,000円、小学生500円、秋は別に入山料500円",
+     "url": "https://kosanji.com/guide/",
+     "title": "拝観・境内のご案内│世界遺産 栂尾山 高山寺 公式ホームページ",
+     "readAt": "2026-12-29"
+    }
+   ]
+  },
+  "hachijojima": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.hachijo.gr.jp/access/",
+     "title": "八丈島へのアクセス - 八丈島観光協会",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.hachijo.gr.jp/specials/trekking/",
+     "title": "ダイナミックな自然を感じる八丈島トレッキング - 八丈島観光協会",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.hachijo.gr.jp/blogs/hiking-registration/",
+     "title": "八丈富士・三原山の登山届について - 八丈島観光協会",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.hachijo.gr.jp/blogs/facility-information_2025/",
+     "title": "【情報更新】観光スポット・施設の営業情報 - 八丈島観光協会",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "羽田空港から飛行機で約55分",
+     "url": "https://www.hachijo.gr.jp/access/",
+     "title": "八丈島へのアクセス - 八丈島観光協会",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    },
+    {
+     "text": "竹芝桟橋から東海汽船の「橘丸」で約10時間20分、着くのは底土港か八重根港",
+     "url": "https://www.hachijo.gr.jp/access/",
+     "title": "八丈島へのアクセス - 八丈島観光協会",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    },
+    {
+     "text": "八丈富士の火口を一周する「お鉢めぐり」は約1時間",
+     "url": "https://www.hachijo.gr.jp/specials/trekking/",
+     "title": "ダイナミックな自然を感じる八丈島トレッキング - 八丈島観光協会",
+     "readAt": "2026-12-29",
+     "mode": "walk"
+    },
+    {
+     "text": "八丈富士と三原山に登る人は全員、登山届を出す",
+     "url": "https://www.hachijo.gr.jp/blogs/hiking-registration/",
+     "title": "八丈富士・三原山の登山届について - 八丈島観光協会",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    },
+    {
+     "text": "八丈富士では山頂の道標の近くで火口の縁に立ったり、のぞき込んだりしない。お鉢めぐりの道にも崩れや不安定な所があり、足元を確かめながら歩く",
+     "url": "https://www.hachijo.gr.jp/blogs/facility-information_2025/",
+     "title": "【情報更新】観光スポット・施設の営業情報 - 八丈島観光協会",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    },
+    {
+     "text": "三原山などに通れない所があるため、観光協会の頁で最新の状況を確かめ、三原山は自然ガイドに相談してから行く",
+     "url": "https://www.hachijo.gr.jp/blogs/facility-information_2025/",
+     "title": "【情報更新】観光スポット・施設の営業情報 - 八丈島観光協会",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    }
+   ],
+   "parking": {
+    "text": "八丈富士の登山口の近くに車を止める場所あり",
+    "url": "https://www.hachijo.gr.jp/specials/trekking/",
+    "title": "ダイナミックな自然を感じる八丈島トレッキング - 八丈島観光協会",
+    "readAt": "2026-12-29",
+    "available": true
+   }
+  },
+  "yonaguni-jima": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.town.yonaguni.okinawa.jp/docs/2018042500011/about.html",
+     "title": "与那国島について | 与那国町役場",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://welcome-yonaguni.jp/access/",
+     "title": "交通アクセス | 与那国観光WEB",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://welcome-yonaguni.jp/news/3807/",
+     "title": "与那国観光WEB » 島内の危険な場所について（与那国町観光協会）",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "石垣から飛行機で約30分、那覇から約1時間20分",
+     "url": "https://www.town.yonaguni.okinawa.jp/docs/2018042500011/about.html",
+     "title": "与那国島について | 与那国町役場",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    },
+    {
+     "text": "石垣からフェリーよなくにで約4時間、週2便",
+     "url": "https://www.town.yonaguni.okinawa.jp/docs/2018042500011/about.html",
+     "title": "与那国島について | 与那国町役場",
+     "readAt": "2026-12-29",
+     "mode": "other"
+    },
+    {
+     "text": "島の中の無料の生活路線バスは祖納、久部良、比川を結び、東崎の方へは行かない",
+     "url": "https://welcome-yonaguni.jp/access/",
+     "title": "交通アクセス | 与那国観光WEB",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    },
+    {
+     "text": "レンタカーやタクシーは台数が限られるため、早めに予約する",
+     "url": "https://welcome-yonaguni.jp/access/",
+     "title": "交通アクセス | 与那国観光WEB",
+     "readAt": "2026-12-29",
+     "mode": "car"
+    }
+   ],
+   "photoRules": {
+    "notes": [
+     {
+      "text": "サンニヌ台の岩場への道、馬鼻崎（北牧場）、ティンダバナの上、東崎とダンヌ浜の壊れかけた建物は立入禁止",
+      "url": "https://welcome-yonaguni.jp/news/3807/",
+      "title": "与那国観光WEB » 島内の危険な場所について（与那国町観光協会）",
+      "readAt": "2026-12-29"
+     },
+     {
+      "text": "六畳ビーチ（うぶたヌはまてぃ）は崖を降りるのも泳ぐのも禁止で、強風のときは崖の上も立入禁止。うぶどぅまいはまは立ち入りも遊泳もできない",
+      "url": "https://welcome-yonaguni.jp/news/3807/",
+      "title": "与那国観光WEB » 島内の危険な場所について（与那国町観光協会）",
+      "readAt": "2026-12-29"
+     },
+     {
+      "text": "崖で柵の無い所や、柵の壊れている所がある",
+      "url": "https://welcome-yonaguni.jp/news/3807/",
+      "title": "与那国観光WEB » 島内の危険な場所について（与那国町観光協会）",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "nishi-hongwanji": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://ja.kyoto.travel/tourism/single01.php?category_id=7&tourism_id=215",
+     "title": "本願寺（西本願寺）｜【京都市公式】京都観光Navi",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.hongwanji.kyoto/access/",
+     "title": "アクセス｜お西さん（西本願寺）",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR京都駅から徒歩約15分",
+     "url": "https://ja.kyoto.travel/tourism/single01.php?category_id=7&tourism_id=215",
+     "title": "本願寺（西本願寺）｜【京都市公式】京都観光Navi",
+     "readAt": "2026-12-29",
+     "mode": "walk"
+    },
+    {
+     "text": "京都駅前から市バス9、28、75番で「西本願寺前」で降りる",
+     "url": "https://www.hongwanji.kyoto/access/",
+     "title": "アクセス｜お西さん（西本願寺）",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "駐車場あり（自家用車約300台）、法要や行事で使えないことがある",
+    "url": "https://ja.kyoto.travel/tourism/single01.php?category_id=7&tourism_id=215",
+    "title": "本願寺（西本願寺）｜【京都市公式】京都観光Navi",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "5:30〜17:00",
+     "url": "https://ja.kyoto.travel/tourism/single01.php?category_id=7&tourism_id=215",
+     "title": "本願寺（西本願寺）｜【京都市公式】京都観光Navi",
+     "readAt": "2026-12-29",
+     "opens": "05:30",
+     "closes": "17:00"
+    }
+   ],
+   "fees": [
+    {
+     "text": "毎朝6:00（12月20日だけ5:30）からの朝のおつとめは無料",
+     "url": "https://ja.kyoto.travel/tourism/single01.php?category_id=7&tourism_id=215",
+     "title": "本願寺（西本願寺）｜【京都市公式】京都観光Navi",
+     "readAt": "2026-12-29"
+    }
+   ]
+  },
+  "yumenoshima-park": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.yumenoshima.jp/park/access",
+     "title": "アクセスご利用案内 - 【東京都】夢の島公園 公式サイト",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.tokyo-park.or.jp/park/yumenoshima/index.html",
+     "title": "夢の島公園｜公園へ行こう！",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.yumenoshima.jp/park/photograph",
+     "title": "撮影利用について - 【東京都】夢の島公園 公式サイト",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.yumenoshima.jp/park/rule",
+     "title": "公園のルール - 【東京都】夢の島公園 公式サイト",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "有楽町線、京葉線、りんかい線の新木場駅から徒歩5分",
+     "url": "https://www.yumenoshima.jp/park/access",
+     "title": "アクセスご利用案内 - 【東京都】夢の島公園 公式サイト",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "都営バスの「夢の島」から徒歩2分",
+     "url": "https://www.yumenoshima.jp/park/access",
+     "title": "アクセスご利用案内 - 【東京都】夢の島公園 公式サイト",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場あり（第一123台、第二20台、24時間）、普通車は1時間まで400円、その後30分ごとに200円、入庫後12時間まで最大1,600円",
+    "url": "https://www.tokyo-park.or.jp/park/yumenoshima/index.html",
+    "title": "夢の島公園｜公園へ行こう！",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "園内はいつでも入れる、サービスセンターと各施設は年末年始が休み",
+     "url": "https://www.tokyo-park.or.jp/park/yumenoshima/index.html",
+     "title": "夢の島公園｜公園へ行こう！",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "入園は無料、一部に有料の施設がある",
+     "url": "https://www.tokyo-park.or.jp/park/yumenoshima/index.html",
+     "title": "夢の島公園｜公園へ行こう！",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "三脚や脚立、レフ板、照明を使う撮影は許可が要る",
+     "url": "https://www.yumenoshima.jp/park/photograph",
+     "title": "撮影利用について - 【東京都】夢の島公園 公式サイト",
+     "readAt": "2026-12-29",
+     "status": "conditional"
+    },
+    "drone": {
+     "text": "ドローンは許可がない限り禁止",
+     "url": "https://www.yumenoshima.jp/park/rule",
+     "title": "公園のルール - 【東京都】夢の島公園 公式サイト",
+     "readAt": "2026-12-29",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "同行者との記念撮影や、風景と植物の撮影は許可が要らない、モデルやコスプレの撮影は許可が要る",
+      "url": "https://www.yumenoshima.jp/park/photograph",
+      "title": "撮影利用について - 【東京都】夢の島公園 公式サイト",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
+  },
+  "edo-tokyo-museum": {
+   "delegatedBy": "rymaruta",
+   "readPages": [
+    {
+     "url": "https://www.edo-tokyo-museum.or.jp/information/access/",
+     "title": "アクセス｜江戸東京博物館",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.edo-tokyo-museum.or.jp/information/hours/",
+     "title": "開館時間｜江戸東京博物館",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.edo-tokyo-museum.or.jp/information/guide/",
+     "title": "料金・チケット｜江戸東京博物館",
+     "readAt": "2026-12-29"
+    },
+    {
+     "url": "https://www.edo-tokyo-museum.or.jp/information/guidelines/",
+     "title": "お客様へのお願い｜江戸東京博物館",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "access": [
+    {
+     "text": "JR両国駅の西口から徒歩3分、都営大江戸線の両国駅A3、A4出口から徒歩1分",
+     "url": "https://www.edo-tokyo-museum.or.jp/information/access/",
+     "title": "アクセス｜江戸東京博物館",
+     "readAt": "2026-12-29",
+     "mode": "train"
+    },
+    {
+     "text": "都バスの「都営両国駅前（江戸東京博物館前）」から徒歩3分",
+     "url": "https://www.edo-tokyo-museum.or.jp/information/access/",
+     "title": "アクセス｜江戸東京博物館",
+     "readAt": "2026-12-29",
+     "mode": "bus"
+    }
+   ],
+   "parking": {
+    "text": "有料の駐車場あり（普通車は1時間1,000円、その後30分ごとに500円）、台数が限られ、使えるのは開館時間だけ",
+    "url": "https://www.edo-tokyo-museum.or.jp/information/access/",
+    "title": "アクセス｜江戸東京博物館",
+    "readAt": "2026-12-29",
+    "available": true
+   },
+   "hours": [
+    {
+     "text": "9:30〜17:30、土曜日は19:30まで、入館は閉館の30分前まで",
+     "url": "https://www.edo-tokyo-museum.or.jp/information/hours/",
+     "title": "開館時間｜江戸東京博物館",
+     "readAt": "2026-12-29"
+    },
+    {
+     "text": "休みは月曜日（祝日や振替休日の場合は翌日）と年末年始",
+     "url": "https://www.edo-tokyo-museum.or.jp/information/hours/",
+     "title": "開館時間｜江戸東京博物館",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "fees": [
+    {
+     "text": "常設展は一般800円、65歳以上400円、大学生480円、高校生300円、中学生以下は無料",
+     "url": "https://www.edo-tokyo-museum.or.jp/information/guide/",
+     "title": "料金・チケット｜江戸東京博物館",
+     "readAt": "2026-12-29"
+    }
+   ],
+   "photoRules": {
+    "tripod": {
+     "text": "三脚と一脚は使えない",
+     "url": "https://www.edo-tokyo-museum.or.jp/information/guidelines/",
+     "title": "お客様へのお願い｜江戸東京博物館",
+     "readAt": "2026-12-29",
+     "status": "prohibited"
+    },
+    "selfieStick": {
+     "text": "自撮り棒は使えない",
+     "url": "https://www.edo-tokyo-museum.or.jp/information/guidelines/",
+     "title": "お客様へのお願い｜江戸東京博物館",
+     "readAt": "2026-12-29",
+     "status": "prohibited"
+    },
+    "drone": {
+     "text": "ドローンは使えない",
+     "url": "https://www.edo-tokyo-museum.or.jp/information/guidelines/",
+     "title": "お客様へのお願い｜江戸東京博物館",
+     "readAt": "2026-12-29",
+     "status": "prohibited"
+    },
+    "notes": [
+     {
+      "text": "常設展示室は原則として撮影できる（個人で楽しむ撮影だけ）、特別展示室は展覧会ごとに決まりが違う",
+      "url": "https://www.edo-tokyo-museum.or.jp/information/guidelines/",
+      "title": "お客様へのお願い｜江戸東京博物館",
+      "readAt": "2026-12-29"
+     },
+     {
+      "text": "フラッシュは原則禁止、照明の持ち込みもできない。スタビライザーとジンバルも使えない",
+      "url": "https://www.edo-tokyo-museum.or.jp/information/guidelines/",
+      "title": "お客様へのお願い｜江戸東京博物館",
+      "readAt": "2026-12-29"
+     }
+    ]
+   }
   }
  }
 }
