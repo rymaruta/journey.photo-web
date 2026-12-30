@@ -6,6 +6,7 @@ import { sanitizeProfile } from "../../lib/utils/profileShape";
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { BriefcaseIcon, ChatBubbleOvalLeftIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, GlobeAltIcon, LinkIcon, LockClosedIcon, NoSymbolIcon, PaperAirplaneIcon, PencilSquareIcon, PhotoIcon, PlusIcon, QrCodeIcon, TrophyIcon } from "@heroicons/react/24/outline";
+import { arrangedForProfile } from "../../lib/utils/photoOrder";
 import { parseMusicEmbed, musicServiceLabel } from "../../lib/utils/music";
 import { swipeDirection, stepInList } from "../../lib/utils/swipe";
 import { nextTabIndex } from "../../lib/utils/tabKeys";
@@ -642,12 +643,11 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         );
     }, [userProfile?.pinnedPhotoIds, saveProfilePatch, locale]);
 
-    // 投稿タブの並び: 固定した写真が先頭、あとは新しい順
-    const [pinnedPhotos, restPhotos] = useMemo(() => {
-        const pinned = pinnedPhotoIds
-            .map((id) => visiblePhotos.find((p) => p.id === id))
-            .filter((p): p is Photo => !!p);
-        return [pinned, pinned.length > 0 ? visiblePhotos.filter((p) => !pinnedPhotoIds.includes(p.id)) : visiblePhotos];
+    // 投稿タブの並び: 固定した写真が先頭、続いて本人が並べた順（並べていなければ新しい順）
+    const [pinnedPhotos, restPhotos, arranged] = useMemo(() => {
+        const ordered = arrangedForProfile(visiblePhotos, pinnedPhotoIds);
+        const pinnedCount = ordered.filter((p) => pinnedPhotoIds.includes(p.id)).length;
+        return [ordered.slice(0, pinnedCount), ordered.slice(pinnedCount), ordered.some((p) => p.profileAt)];
     }, [visiblePhotos, pinnedPhotoIds]);
 
     // 旅の記録（案 H1「星図」）: 旅した距離、その線、訪れた国と地域。
@@ -1240,7 +1240,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                             )}
                                             {restPhotos.length > 0 && (
                                                 <>
-                                                    <h3 className={`mx-0 mb-2 eyebrow text-accent ${pinnedPhotos.length === 0 ? "mt-3 lg:mt-4" : isOwner ? "mt-3" : "mt-5"}`}>{en ? "Newest first" : "新しい順"}</h3>
+                                                    <h3 className={`mx-0 mb-2 eyebrow text-accent ${pinnedPhotos.length === 0 ? "mt-3 lg:mt-4" : isOwner ? "mt-3" : "mt-5"}`}>{arranged ? (en ? "Photos" : "投稿した写真") : (en ? "Newest first" : "新しい順")}</h3>
                                                     {photoGrid(restPhotos, pinnedPhotos.length)}
                                                 </>
                                             )}
