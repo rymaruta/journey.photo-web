@@ -1,5 +1,6 @@
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 
 /**
  * **1人が1日に使える量の歯止め**（コメントの数・写真を送る口・2026-12-22 owner 承認）。
@@ -34,7 +35,6 @@ const FIELDS = ["comments", "uploads", "uploadBytes"] as const;
 type Field = typeof FIELDS[number];
 type Use = { add: number; max: number };
 
-const isCcf = (e: unknown) => (e as { name?: string })?.name === "ConditionalCheckFailedException";
 
 /** 今日の分を原子的に進める。どれか1つでも上限を越えるなら false（何も進まない） */
 async function reserve(uid: string, uses: Partial<Record<Field, Use>>): Promise<boolean> {
@@ -68,7 +68,7 @@ async function reserve(uid: string, uses: Partial<Record<Field, Use>>): Promise<
             await step();
             return true;
         } catch (e) {
-            if (!isCcf(e)) throw e;
+            if (!isConditionFailed(e)) throw e;
         }
     }
     return false;

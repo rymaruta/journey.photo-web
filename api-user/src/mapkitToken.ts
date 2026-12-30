@@ -55,6 +55,7 @@ import { DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { createPrivateKey, type KeyObject } from "node:crypto";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { errName, isConditionFailed } from "./writeResult";
 import { json, NO_STORE_ANYWHERE } from "./http";
 import { signEs256Jwt } from "./es256Jwt";
 import { ipBucket } from "./ipBucket";
@@ -170,7 +171,7 @@ async function loadKey(cfg: MapkitConfig, now: number): Promise<LoadedKey | null
         if (pem && KEY_ID_RE.test(keyId)) value = { keyId, key: createPrivateKey(pem) };
     } catch (e) {
         // 🔴 中身は出さない（種類だけ）
-        console.warn("mapkit: 鍵（SSM）を読めませんでした:", (e as { name?: string })?.name);
+        console.warn("mapkit: 鍵（SSM）を読めませんでした:", errName(e));
     }
     keyCache = { at: now, value };
     return value;
@@ -203,7 +204,6 @@ export function takeIpSlot(ip: string, perMinute: number, now: number): boolean 
 // 1日の数（photos 表の1行）
 // ─────────────────────────────────────────────────────────────
 
-const isCcf = (e: unknown) => (e as { name?: string } | null)?.name === "ConditionalCheckFailedException";
 
 /** その日の数を1つ進める。上限に届いていれば false（数は進めない） */
 /**
@@ -232,7 +232,7 @@ export async function takeDailyToken(now: number, cap: number): Promise<boolean>
         }));
         n = Number((res.Attributes as { n?: unknown } | undefined)?.n ?? 0);
     } catch (e) {
-        if (isCcf(e)) { exhaustedDate = date; return false; }
+        if (isConditionFailed(e)) { exhaustedDate = date; return false; }
         throw e;
     }
     // その日の最初の1回で、古い行を消す（photos 表の TTL が有効になるまでの代わり）。失敗しても出すのは止めない
@@ -240,7 +240,7 @@ export async function takeDailyToken(now: number, cap: number): Promise<boolean>
         try {
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: mapkitDayKey(jstDate(now - MAPKIT_KEEP_DAYS * DAY_MS)) } }));
         } catch (e) {
-            console.warn("mapkit: 古い行を消せませんでした:", (e as { name?: string })?.name);
+            console.warn("mapkit: 古い行を消せませんでした:", errName(e));
         }
     }
     return true;
@@ -278,7 +278,7 @@ export const getMapkitToken: APIGatewayProxyHandlerV2 = async (event) => {
             ip: event.requestContext?.http?.sourceIp ?? "",
         }));
     } catch (e) {
-        console.error("mapkit: トークンを出せませんでした:", (e as { name?: string })?.name);
+        console.error("mapkit: トークンを出せませんでした:", errName(e));
         return reply({ mapkit: false, reason: "error" });
     }
 };

@@ -1,6 +1,7 @@
 import { readVisiblePhoto, type VisiblePhotoRow } from "./photoVisibility";
 import { isRestrictedRow } from "./sanitize";
 import { signPhotoImages } from "./signedUrl";
+import { errName } from "./writeResult";
 
 /**
  * DM の会話に出す「送った写真」の札（2026-11-11・札 #541・`dmStoryQuote.ts` と同じ作り）。
@@ -22,7 +23,6 @@ export type PhotoQuote =
 
 /** 1回の会話の読みで引く写真の数の上限（`dmStoryQuote.ts` の `QUOTE_LOOKUP_MAX` と同じ考え） */
 export const PHOTO_QUOTE_MAX = 20;
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
 
 /** 題は文字か、言語ごとの表（`{ja, en}`）。日本語 → 英語 → 最初の値の順に1つ選ぶ */
 export function titleText(raw: unknown): string | undefined {

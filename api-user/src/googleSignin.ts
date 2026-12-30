@@ -21,6 +21,7 @@ import { jsonError, json, readJsonBody, NO_STORE_ANYWHERE } from "./http";
 import type { FetchLike } from "./oidcToken";
 import { googleClientIdsFromEnv, googleWebClientIdsFromEnv, verifyGoogleIdToken, GoogleTokenError, type GoogleClaims } from "./googleIdToken";
 import { cleanDisplayName, federatedDeps, issueTicket, linkOrCreate, useNonce as claimNonce, LinkBusyError, UnlinkedProviderError, unlinkedMessage } from "./federatedAccount";
+import { errName } from "./writeResult";
 
 export const UNAVAILABLE_MESSAGE = "今は Google でログインできません";
 export const INVALID_TOKEN_MESSAGE = "ログインできませんでした。もう一度お試しください";
@@ -36,7 +37,6 @@ export const googleDeps: { fetchImpl?: FetchLike; clientIds: () => string[]; web
 
 const ok = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
 
-const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 
 /** `GET /auth/google/status`（ログイン不要）。アプリはこれが `available: true` のときだけボタンを出す。秘密の値は無い */
 export const getGoogleSigninStatus: APIGatewayProxyHandlerV2 = async () => {

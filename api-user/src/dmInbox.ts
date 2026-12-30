@@ -1,5 +1,5 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
+import { errName } from "./writeResult";
 
 /**
  * DM（ダイレクトメッセージ）の**受信箱の読み取りだけ**。`dm.ts` から切り出してある。
@@ -114,12 +114,7 @@ export type DmInbox = {
 };
 
 export async function readDmInbox(uid: string, consistent = false): Promise<DmInbox> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: dmInboxId(uid) },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    const item = res.Item as Record<string, unknown> | undefined;
+    const item = await getRow(dmInboxId(uid), { strong: consistent });
     return { convs: parseEntries(item), declined: parseDeclined(item) };
 }
 
@@ -143,7 +138,7 @@ export async function dmUnreadConvCount(uid: string, hidden: ReadonlySet<string>
         // 強い読み（送った直後のバッジが、いま足した未読を見落とさないように）
         return unreadConvCount((await readDmInbox(uid, true)).convs, hidden);
     } catch (e) {
-        console.error("dmUnreadConvCount: 受信箱を読めませんでした:", (e as { name?: string })?.name);
+        console.error("dmUnreadConvCount: 受信箱を読めませんでした:", errName(e));
         return 0;
     }
 }

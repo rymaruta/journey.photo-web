@@ -1,19 +1,19 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
-import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME } from "./notify";
+import { pushNotification, displayNameOf, DEFAULT_NAME } from "./notify";
 import { truncate, sanitizeText } from "./sanitize";
-import { isBlocked, hiddenUserIds } from "./blockCheck";
-import { isFollowing } from "./followCheck";
-import { canViewStoryAudience } from "./storyAudience";
 import { isStoryExpired } from "./storyExpiry";
 import { readLiveCaller, assertLiveCaller } from "./liveCaller";
 import { storyVotesId } from "./storyVotes";
 import { isStoryQuestion, STORY_ANSWER_LEN_MAX, type StoryText } from "./storyText";
 import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
+import { hiddenOrNone } from "./hiddenOrNone";
+import { canReachStory, cancellationReasons, loadStory, maskDeletedNames, storyOwnerOf } from "./storyGate";
 
 /**
  * ストーリーの**質問スタンプ**への答え。札 #505・2026-11-09。
@@ -75,26 +75,8 @@ export function storyHasQuestion(texts: unknown): boolean {
 export const reportAnswerId = (storyId: string, answerId: string, reporterId: string) =>
     `report#${storyId}#answer#${answerId}#${reporterId}`;
 
-type StoryRow = {
-    story?: boolean; userId?: string; uploadedBy?: string;
-    expiresAt?: string; texts?: unknown; audience?: unknown; allowReplies?: unknown;
-    src?: string;
-};
-
-async function loadStory(storyId: string): Promise<StoryRow | null> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-    const item = res.Item as StoryRow | undefined;
-    if (!item || item.story !== true) return null;
-    return item;
-}
-
 async function readAnswers(storyId: string, consistent = false): Promise<StoryAnswer[]> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: storyVotesId(storyId) },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    const a = res.Item?.answers;
+    const a = (await getRow(storyVotesId(storyId), { strong: consistent }))?.answers;
     return Array.isArray(a) ? (a as StoryAnswer[]) : [];
 }
 
@@ -109,12 +91,6 @@ export async function storyAnswerCount(storyId: string, hidden: ReadonlySet<stri
         console.error(`storyAnswerCount: 読めませんでした（${storyId}）:`, e);
         return null;
     }
-}
-
-type Cancel = { Code?: string };
-function cancellationReasons(e: unknown): Cancel[] {
-    const err = e as { name?: string; CancellationReasons?: Cancel[] };
-    return err.name === "TransactionCanceledException" && Array.isArray(err.CancellationReasons) ? err.CancellationReasons : [];
 }
 
 /** POST /stories/{id}/answers — 質問に答える（認証必要） */
@@ -136,13 +112,10 @@ export const answerStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     try {
         const story = await loadStory(storyId);
         if (!story) return jsonError(404, "ストーリーが見つかりません");
-        const ownerId = story.userId ?? story.uploadedBy;
+        const ownerId = storyOwnerOf(story);
         if (ownerId === uid) return jsonError(400, "自分の質問には答えられません");
         if (isStoryExpired(story)) return jsonError(404, "ストーリーが見つかりません");
-        // **返信・投票と同じ門。相手の関係は教えない（404）。**
-        if (ownerId && await isBlocked(ownerId, uid)) return jsonError(404, "ストーリーが見つかりません");
-        if (ownerId && !await isFollowing(ownerId, uid)) return jsonError(404, "ストーリーが見つかりません");
-        if (!await canViewStoryAudience(story, uid)) return jsonError(404, "ストーリーが見つかりません");
+        if (!await canReachStory(story, uid)) return jsonError(404, "ストーリーが見つかりません");
         // 質問スタンプの無い投稿には答えられない（答えの行き先が無い）。投稿の中身の話で、
         // 相手の設定ではないので 400 で理由を言う
         if (!storyHasQuestion(story.texts)) return jsonError(400, "この投稿に質問はありません");
@@ -228,7 +201,7 @@ export const getStoryAnswers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         const story = await loadStory(storyId);
         if (!story) return jsonError(404, "ストーリーが見つかりません");
         // **答えは投稿者のもの。** 他人には読ませない（`getStoryReplies` と同じ 403）
-        if ((story.userId ?? story.uploadedBy) !== callerId) return jsonError(403, "権限がありません");
+        if (storyOwnerOf(story) !== callerId) return jsonError(403, "権限がありません");
         // 期限が切れたら答えも読めない（掃除が文書を消すまでの間も出さない）
         if (isStoryExpired(story)) {
             return json(200, { items: [], count: 0 }, NO_STORE);
@@ -237,16 +210,10 @@ export const getStoryAnswers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         // ブロックした相手の答えは出さない（両向き。`getStoryReplies` と同じ。読めなければ出す側）
         const hidden = all.length === 0
             ? new Set<string>()
-            : await hiddenUserIds(callerId).catch((e) => {
-                console.error("getStoryAnswers: ブロック一覧を読めませんでした:", e);
-                return new Set<string>();
-            });
+            : await hiddenOrNone(callerId, "getStoryAnswers");
         const visible = hidden.size === 0 ? all : all.filter((a) => !hidden.has(a.uid));
-        const items = [...visible].reverse();   // 末尾追記なので後ろが新しい
-        // 退会した人の名前は出さない（読めなければ伏せる）
-        const gone = items.length === 0 ? new Set<string>() : withUnreadAsDeleted(await deletedAmong(items.map((a) => a.uid)));
-        const safe = gone.size === 0 ? items : items.map((a) => (gone.has(a.uid) ? { ...a, name: DELETED_USER_NAME, deleted: true } : a));
-        return json(200, { items: safe, count: visible.length }, NO_STORE);
+        const items = await maskDeletedNames([...visible].reverse());   // 末尾追記なので後ろが新しい
+        return json(200, { items, count: visible.length }, NO_STORE);
     } catch (e) {
         console.error("getStoryAnswers error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -280,7 +247,7 @@ export const reportStoryAnswer: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
     try {
         const story = await loadStory(storyId);
         // 投稿者以外には「無い」（答えの実在を探らせない）
-        if (!story || (story.userId ?? story.uploadedBy) !== me) return jsonError(404, "答えが見つかりません");
+        if (!story || storyOwnerOf(story) !== me) return jsonError(404, "答えが見つかりません");
         const answer = (await readAnswers(storyId, true)).find((a) => a.id === answerId);
         if (!answer) return jsonError(404, "答えが見つかりません");
 

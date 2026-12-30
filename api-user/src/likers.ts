@@ -1,11 +1,11 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { updateUserList, readUserList } from "./userList";
 import { lookupListIdentity, deletedAmong } from "./notify";
-import { hiddenUserIds } from "./blockCheck";
 import { isUserId } from "./userId";
+import { hiddenOrNone } from "./hiddenOrNone";
+import { toggled } from "./toggled";
 
 // 「この写真にいいねした人」の一覧（2026-12-19 アプリの板「最高の案」の案5・journey.photo-ios）。
 //
@@ -33,15 +33,7 @@ export const LIKERS_PAGE = 50;
  */
 export async function noteLiker(photoId: string, userId: string, add: boolean): Promise<void> {
     try {
-        await updateUserList(likersId(photoId), photoId, LIKERS_MAX, (list) => {
-            if (add) {
-                if (list.includes(userId)) return null;
-                list.unshift(userId);
-                return list;
-            }
-            const next = list.filter((x) => x !== userId);
-            return next.length === list.length ? null : next;
-        });
+        await updateUserList(likersId(photoId), photoId, LIKERS_MAX, (list) => toggled(list, userId, add));
     } catch (e) {
         console.warn(`likers#${photoId} の一覧を更新できませんでした（いいね自体は成功）:`, e);
     }
@@ -71,22 +63,16 @@ export const getPhotoLikers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
     const photoId = event.pathParameters?.id;
     if (!me || !photoId || photoId.length > 128 || photoId.includes("#")) return jsonError(400, "不正なリクエスト");
     try {
-        const got = await ddb.send(new GetCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: photoId },
-            ProjectionExpression: "userId, uploadedBy, src, story, likes",
-        }));
-        const photo = got.Item as { userId?: unknown; uploadedBy?: unknown; src?: unknown; story?: unknown; likes?: unknown } | undefined;
+        const photo = await getRow<{ userId?: unknown; uploadedBy?: unknown; src?: unknown; story?: unknown; likes?: unknown }>(photoId, {
+            fields: "userId, uploadedBy, src, story, likes",
+        });
         const owner = photo?.userId ?? photo?.uploadedBy;
         if (!photo?.src || photo.story === true || typeof owner !== "string" || owner !== me) {
             return jsonError(404, "写真が見つかりません");
         }
         const [list, hidden] = await Promise.all([
             readUserList(likersId(photoId), isUserId, `likers#${photoId}`),
-            hiddenUserIds(me).catch((e: unknown) => {
-                console.error("getPhotoLikers: ブロック一覧を読めませんでした:", e);
-                return new Set<string>();
-            }),
+            hiddenOrNone(me, "getPhotoLikers"),
         ]);
         // 自分のいいねは一覧に出さない（自分の写真に自分で押した回）
         const visible = list.filter((id) => id !== me && !hidden.has(id));

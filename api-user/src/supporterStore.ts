@@ -31,8 +31,11 @@
  *   プロフィールの書き込みが最後まで落ちたら、その番号は欠番になる（再利用はしない）
  * - **書けてから知らせる**（メダルの通知）
  */
-import { DeleteCommand, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
+import { isConditionFailed, wrote } from "./writeResult";
+import { getUser, replaceUser } from "./getUser";
+import { stringList } from "./invite";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
 import { pushNotification } from "./notify";
@@ -51,7 +54,6 @@ const COUNTER_BACKOFF_MS = 15;
 /** 結び付けの行に覚えておく知らせの数（同じ知らせの二重処理を止める） */
 export const SEEN_MAX = 50;
 
-const isCondFail = (e: unknown) => (e as { name?: string })?.name === "ConditionalCheckFailedException";
 
 export const appStoreLinkKey = (originalTransactionId: string) => `appstore#${originalTransactionId}`;
 
@@ -59,21 +61,21 @@ export const appStoreLinkKey = (originalTransactionId: string) => `appstore#${or
 export async function allocateSupporterNumber(environment: AppStoreEnvironment): Promise<number> {
     const key = supporterCounterKey(environment);
     for (let attempt = 0; attempt <= COUNTER_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId: key }, ConsistentRead: true }));
-        const cur = typeof res.Item?.issued === "number" && Number.isInteger(res.Item.issued) ? res.Item.issued : 0;
+        const row = await getUser(key, { strong: true });
+        const cur = typeof row?.issued === "number" && Number.isInteger(row.issued) ? row.issued : 0;
         const next = cur + 1;
         try {
             await ddb.send(new PutCommand({
                 TableName: USERS_TABLE,
                 Item: { userId: key, issued: next, updatedAt: new Date().toISOString() },
-                ConditionExpression: res.Item ? "#issued = :cur" : "attribute_not_exists(userId)",
-                ...(res.Item
+                ConditionExpression: row ? "#issued = :cur" : "attribute_not_exists(userId)",
+                ...(row
                     ? { ExpressionAttributeNames: { "#issued": "issued" }, ExpressionAttributeValues: { ":cur": cur } }
                     : {}),
             }));
             return next;
         } catch (e) {
-            if (!isCondFail(e)) throw e;
+            if (!isConditionFailed(e)) throw e;
             // 誰かが先に取った。少し待って読み直す（同時に来た人どうしで足並みをずらす）
             await new Promise((r) => setTimeout(r, Math.random() * COUNTER_BACKOFF_MS * Math.min(attempt + 1, 8)));
         }
@@ -147,7 +149,7 @@ export function parseAppStoreLink(it: Record<string, unknown> | undefined): AppS
     return {
         ownerId: it.ownerId,
         ...(typeof it.environment === "string" ? { environment: it.environment } : {}),
-        seen: Array.isArray(it.seen) ? it.seen.filter((x: unknown): x is string => typeof x === "string") : [],
+        seen: stringList(it.seen),
         rev: typeof it.rev === "number" ? it.rev : 0,
         ...(typeof it.lastPurchaseDate === "number" && Number.isFinite(it.lastPurchaseDate) ? { lastPurchaseDate: it.lastPurchaseDate } : {}),
         ...(typeof it.previousOwnerId === "string" && it.previousOwnerId ? { previousOwnerId: it.previousOwnerId } : {}),
@@ -158,10 +160,7 @@ export function parseAppStoreLink(it: Record<string, unknown> | undefined): AppS
 
 /** 結び付けの行を、置き直すための生の行といっしょに読む */
 async function readLinkRow(originalTransactionId: string): Promise<{ link: AppStoreLink; row: Record<string, unknown> } | null> {
-    const res = await ddb.send(new GetCommand({
-        TableName: USERS_TABLE, Key: { userId: appStoreLinkKey(originalTransactionId) }, ConsistentRead: true,
-    }));
-    const row = res.Item as Record<string, unknown> | undefined;
+    const row = await getUser(appStoreLinkKey(originalTransactionId), { strong: true });
     const link = parseAppStoreLink(row);
     return link && row ? { link, row } : null;
 }
@@ -182,8 +181,7 @@ export async function readAppStoreLink(originalTransactionId: string): Promise<A
  * - 期間（`periods`）は originalTransactionId を持たないので、今の購読がこの取引のときだけ使う
  */
 async function legacyLatestPurchase(ownerId: string, originalTransactionId: string): Promise<number | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId: ownerId }, ConsistentRead: true }));
-    const row = res.Item as Record<string, unknown> | undefined;
+    const row = await getUser(ownerId, { strong: true });
     if (!row || isDeletedProfile(row)) return undefined;
     const s = readSupporter(row.supporter);
     if (!s || s.originalTransactionId !== originalTransactionId) return undefined;
@@ -213,9 +211,13 @@ function ownersAfterTransfer(existing: AppStoreLink, key: number | undefined): {
 }
 
 /** 結び付けの行の rev を条件にする（rev の無い古い行は「rev が無いまま」を条件に） */
-const linkRevCondition = (rev: number) => (rev === 0
-    ? { ConditionExpression: "attribute_exists(userId) AND attribute_not_exists(rev)" }
-    : { ConditionExpression: "rev = :rev", ExpressionAttributeValues: { ":rev": rev } });
+const putLink = (item: Record<string, unknown>, rev: number) => wrote(ddb.send(new PutCommand({
+    TableName: USERS_TABLE,
+    Item: { ...item, rev: rev + 1 },
+    ...(rev === 0
+        ? { ConditionExpression: "attribute_exists(userId) AND attribute_not_exists(rev)" }
+        : { ConditionExpression: "rev = :rev", ExpressionAttributeValues: { ":rev": rev } }),
+})));
 
 /**
  * 今の持ち主の、効いている（取り消し・置き換え済みでない）**より新しい取引**で、行の鍵を進める。
@@ -227,17 +229,7 @@ export async function advanceAppStoreLinkKey(originalTransactionId: string, owne
         if (!cur || cur.link.ownerId !== ownerId) return;
         const ref = await referenceKey(cur.link, originalTransactionId);
         if (ref !== undefined && !(key > ref)) return;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: { ...cur.row, lastPurchaseDate: key, rev: cur.link.rev + 1 },
-                ...linkRevCondition(cur.link.rev),
-            }));
-            return;
-        } catch (e) {
-            if (isCondFail(e)) continue;   // 読み直して決め直す
-            throw e;
-        }
+        if (await putLink({ ...cur.row, lastPurchaseDate: key }, cur.link.rev)) return;
     }
     console.warn(`advanceAppStoreLinkKey: 競合が続いたので ${originalTransactionId} の鍵を進められませんでした`);
 }
@@ -299,7 +291,7 @@ export async function claimAppStoreLink(
                 }));
                 return "ok";
             } catch (e) {
-                if (!isCondFail(e)) throw e;
+                if (!isConditionFailed(e)) throw e;
                 continue;   // 同時に誰かが結び付けた。読み直して決め直す
             }
         }
@@ -330,27 +322,17 @@ export async function claimAppStoreLink(
             console.warn(`claimAppStoreLink: ${originalTransactionId} は ${existing.ownerId} がより新しい取引で持っているので ${userId} には移しません`);
             return "other";
         }
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: {
-                    userId: appStoreLinkKey(originalTransactionId),
-                    ownerId: userId,
-                    environment,
-                    createdAt: new Date().toISOString(),
-                    previousOwnerId: existing.ownerId,
-                    seen: existing.seen,
-                    rev: existing.rev + 1,
-                    ...(key !== undefined ? { lastPurchaseDate: key, transferKey: key } : {}),
-                    ...ownersAfterTransfer(existing, key),
-                },
-                // 読んだときの行のままなら移す（同時に別の付け替え・知らせの記録が来たら読み直す）
-                ...linkRevCondition(existing.rev),
-            }));
-        } catch (e) {
-            if (!isCondFail(e)) throw e;
-            continue;   // 読み直して、新しい持ち主・鍵と比べて決め直す
-        }
+        // 外れたら読み直して、新しい持ち主・鍵と比べて決め直す
+        if (!await putLink({
+            userId: appStoreLinkKey(originalTransactionId),
+            ownerId: userId,
+            environment,
+            createdAt: new Date().toISOString(),
+            previousOwnerId: existing.ownerId,
+            seen: existing.seen,
+            ...(key !== undefined ? { lastPurchaseDate: key, transferKey: key } : {}),
+            ...ownersAfterTransfer(existing, key),
+        }, existing.rev)) continue;
         console.log(`claimAppStoreLink: ${originalTransactionId} を ${existing.ownerId} から ${userId} へ付け替えました`);
         try {
             await endPreviousOwnerAccess(existing.ownerId, originalTransactionId);
@@ -391,16 +373,7 @@ export async function endOwnerForNewerTransaction(
         if (reference === undefined) return "skipped";
         if (!(key > reference)) return "older";
         if (cur.link.lastPurchaseDate === undefined) {
-            try {
-                await ddb.send(new PutCommand({
-                    TableName: USERS_TABLE,
-                    Item: { ...cur.row, lastPurchaseDate: reference, rev: cur.link.rev + 1 },
-                    ...linkRevCondition(cur.link.rev),
-                }));
-            } catch (e) {
-                if (isCondFail(e)) continue;
-                throw e;
-            }
+            if (!await putLink({ ...cur.row, lastPurchaseDate: reference }, cur.link.rev)) continue;
         }
         return endPreviousOwnerAccess(cur.link.ownerId, originalTransactionId);
     }
@@ -416,27 +389,14 @@ export async function endPreviousOwnerAccess(
     previousOwnerId: string, originalTransactionId: string, now: () => number = () => Date.now(),
 ): Promise<"ended" | "skipped" | "conflict"> {
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId: previousOwnerId }, ConsistentRead: true }));
-        const row = res.Item as Record<string, unknown> | undefined;
+        const row = await getUser(previousOwnerId, { strong: true });
         if (!row || isDeletedProfile(row)) return "skipped";
         const supporter = endTransferredSupporter(row.supporter, originalTransactionId, now());
         if (!supporter) return "skipped";
         const rev = typeof row.rev === "number" ? row.rev : 0;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: { ...row, supporter, rev: rev + 1 },
-                ConditionExpression: rev === 0
-                    ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
-                    : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
-                ExpressionAttributeValues: { ":rev": rev },
-            }));
-            console.log(`endPreviousOwnerAccess: ${previousOwnerId} の Pro を終えました（${originalTransactionId} を付け替えた）`);
-            return "ended";
-        } catch (e) {
-            if (isCondFail(e)) continue;   // 読み直して重ね直す
-            throw e;
-        }
+        if (!await replaceUser({ ...row, supporter, rev: rev + 1 }, rev)) continue;
+        console.log(`endPreviousOwnerAccess: ${previousOwnerId} の Pro を終えました（${originalTransactionId} を付け替えた）`);
+        return "ended";
     }
     console.error(`endPreviousOwnerAccess: 競合が続いて ${previousOwnerId} の Pro を終えられませんでした（${originalTransactionId}）`);
     return "conflict";
@@ -445,34 +405,19 @@ export async function endPreviousOwnerAccess(
 /** 処理した知らせを覚える（落ちても本流は止めない・次に同じ知らせが来ても結果は同じ） */
 export async function rememberNotification(originalTransactionId: string, notificationUUID: string): Promise<void> {
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE, Key: { userId: appStoreLinkKey(originalTransactionId) }, ConsistentRead: true,
-        }));
-        const row = res.Item as Record<string, unknown> | undefined;
+        const row = await getUser(appStoreLinkKey(originalTransactionId), { strong: true });
         if (!row) return;
-        const seen = Array.isArray(row.seen) ? row.seen.filter((x): x is string => typeof x === "string") : [];
+        const seen = stringList(row.seen);
         if (seen.includes(notificationUUID)) return;
         const rev = typeof row.rev === "number" ? row.rev : 0;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: { ...row, seen: [...seen, notificationUUID].slice(-SEEN_MAX), rev: rev + 1 },
-                ConditionExpression: rev === 0 ? "attribute_exists(userId) AND attribute_not_exists(rev)" : "rev = :rev",
-                ...(rev === 0 ? {} : { ExpressionAttributeValues: { ":rev": rev } }),
-            }));
-            return;
-        } catch (e) {
-            if (isCondFail(e)) continue;
-            throw e;
-        }
+        if (await putLink({ ...row, seen: [...seen, notificationUUID].slice(-SEEN_MAX) }, rev)) return;
     }
     console.warn(`rememberNotification: 競合が続いたので覚えられませんでした（${originalTransactionId}）`);
 }
 
 /** プロフィールの行を読むだけ（書かない）。墓石なら "deleted" */
 export async function readProfileRow(userId: string): Promise<Record<string, unknown> | "deleted" | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId }, ConsistentRead: true }));
-    const row = res.Item as Record<string, unknown> | undefined;
+    const row = await getUser(userId, { strong: true });
     return isDeletedProfile(row) ? "deleted" : row;
 }
 
@@ -496,8 +441,7 @@ export async function applyToProfile(
     /** この呼び出しで取った番号（競合して読み直しても取り直さない） */
     let reserved: number | undefined;
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId }, ConsistentRead: true }));
-        const row = res.Item as Record<string, unknown> | undefined;
+        const row = await getUser(userId, { strong: true });
         if (isDeletedProfile(row)) return { status: "deleted" };
         if (!row && !opts.createIfMissing) return { status: "missing" };
 
@@ -514,21 +458,13 @@ export async function applyToProfile(
             ? { ...row, userId, supporter, badges, rev: rev + 1 }
             : { userId, createdAt: new Date(t).toISOString(), supporter, badges, rev: 1 };
         if (Object.keys(badges).length === 0) delete item.badges;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: item,
-                ConditionExpression: !row
-                    ? "attribute_not_exists(userId)"
-                    : rev === 0
-                        ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
-                        : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
-                ...(row ? { ExpressionAttributeValues: { ":rev": rev } } : {}),
-            }));
-        } catch (e) {
-            if (isCondFail(e)) continue;   // 読み直して重ね直す
-            throw e;
-        }
+        // 読み直して重ね直す
+        const saved = row ? replaceUser(item, rev) : wrote(ddb.send(new PutCommand({
+            TableName: USERS_TABLE,
+            Item: item,
+            ConditionExpression: "attribute_not_exists(userId)",
+        })));
+        if (!await saved) continue;
         if (reserved !== undefined && supporter.number !== reserved) {
             // 読み直したら番号を持っていた（別の呼び出しが先に振った）。取った番号は欠番
             console.warn(`applyToProfile: サポーター番号 ${reserved} は使わずに欠番になりました（${userId}）`);
@@ -571,7 +507,7 @@ export async function forgetAppStoreLinks(userId: string, rawSupporter: unknown)
                 ExpressionAttributeValues: { ":me": userId },
             }));
         } catch (e) {
-            if (!isCondFail(e)) console.error(`forgetAppStoreLinks: ${id} を消せませんでした:`, e);
+            if (!isConditionFailed(e)) console.error(`forgetAppStoreLinks: ${id} を消せませんでした:`, e);
         }
     }
 }

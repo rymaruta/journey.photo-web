@@ -1,12 +1,15 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { APIGatewayProxyHandlerV2, ScheduledHandler } from "aws-lambda";
-import { BatchGetCommand, BatchWriteCommand, GetCommand, PutCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, BatchWriteCommand, PutCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed, wrote } from "./writeResult";
+import { getRow } from "./getRow";
 import { jsonError, json, decodeBody } from "./http";
 import { requireEnv } from "./env";
 import LEDGER from "./data/lightLedger.json";
 import { ipBucket } from "./ipBucket";
+import { readAll } from "./readAll";
 
 // 回線のまとまり（IPv6 は /64）。Apple の地図のトークンの口（`mapkitToken.ts`）も使うので分けた
 export { ipBucket };
@@ -137,29 +140,21 @@ export function parseWants(body: string | undefined | null): { device: string; s
     return { device: o.device, slugs };
 }
 
-const isConditionFailed = (e: unknown) => (e as { name?: string })?.name === "ConditionalCheckFailedException";
 
 /** 上限つきで数を1つ進める。上限に達していたら false */
 async function bump(id: string, max: number): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id },
-            UpdateExpression: "ADD n :one",
-            ConditionExpression: "attribute_not_exists(n) OR n < :max",
-            ExpressionAttributeValues: { ":one": 1, ":max": max },
-        }));
-        return true;
-    } catch (e) {
-        if (isConditionFailed(e)) return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id },
+        UpdateExpression: "ADD n :one",
+        ConditionExpression: "attribute_not_exists(n) OR n < :max",
+        ExpressionAttributeValues: { ":one": 1, ":max": max },
+    })));
 }
 
 /** その日の塩（無ければ作る・同時に作られたら先の方を使う） */
 async function daySalt(day: string): Promise<string> {
-    const got = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: saltId(day) } }));
-    const have = (got.Item as { salt?: unknown } | undefined)?.salt;
+    const have = (await getRow<{ salt?: unknown }>(saltId(day)))?.salt;
     if (typeof have === "string" && have) return have;
     const salt = randomBytes(32).toString("hex");
     try {
@@ -171,8 +166,8 @@ async function daySalt(day: string): Promise<string> {
         return salt;
     } catch (e) {
         if (!isConditionFailed(e)) throw e;
-        const again = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: saltId(day) }, ConsistentRead: true }));
-        return String((again.Item as { salt?: unknown } | undefined)?.salt ?? "");
+        const again = await getRow<{ salt?: unknown }>(saltId(day), { strong: true });
+        return String(again?.salt ?? "");
     }
 }
 
@@ -182,19 +177,13 @@ export function hashIp(ip: string, salt: string): string {
 
 /** 同じ端末・同じ撮影スポットはその月1回。初めてなら true（印を付ける） */
 async function firstThisMonth(month: string, device: string, slug: string): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: byId(month, device) },
-            UpdateExpression: "ADD slugs :s",
-            ConditionExpression: "attribute_not_exists(slugs) OR NOT contains(slugs, :slug)",
-            ExpressionAttributeValues: { ":s": new Set([slug]), ":slug": slug },
-        }));
-        return true;
-    } catch (e) {
-        if (isConditionFailed(e)) return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: byId(month, device) },
+        UpdateExpression: "ADD slugs :s",
+        ConditionExpression: "attribute_not_exists(slugs) OR NOT contains(slugs, :slug)",
+        ExpressionAttributeValues: { ":s": new Set([slug]), ":slug": slug },
+    })));
 }
 
 /**
@@ -335,21 +324,14 @@ async function readCounts(month: string): Promise<Map<string, number>> {
 /** 古い重なり止め・日の上限・塩の行を消す（25 件ずつまとめて・消せなかった分はやり直す） */
 async function cleanup(month: string, day: string): Promise<number> {
     let removed = 0;
-    let start: Record<string, unknown> | undefined;
-    const expired: string[] = [];
-    do {
-        const res = await ddb.send(new ScanCommand({
-            TableName: PHOTOS_TABLE,
-            ProjectionExpression: "id",
-            FilterExpression: "begins_with(id, :a) OR begins_with(id, :b) OR begins_with(id, :c) OR begins_with(id, :d)",
-            ExpressionAttributeValues: { ":a": "wantby#", ":b": "wantday#", ":c": "wantip#", ":d": "wantsalt#" },
-            ExclusiveStartKey: start,
-        }));
-        for (const it of (res.Items ?? []) as { id: string }[]) {
-            if (isExpiredRow(it.id, month, day)) expired.push(it.id);
-        }
-        start = res.LastEvaluatedKey as Record<string, unknown> | undefined;
-    } while (start);
+    const rows = await readAll((ExclusiveStartKey) => ddb.send(new ScanCommand({
+        TableName: PHOTOS_TABLE,
+        ProjectionExpression: "id",
+        FilterExpression: "begins_with(id, :a) OR begins_with(id, :b) OR begins_with(id, :c) OR begins_with(id, :d)",
+        ExpressionAttributeValues: { ":a": "wantby#", ":b": "wantday#", ":c": "wantip#", ":d": "wantsalt#" },
+        ExclusiveStartKey,
+    })));
+    const expired = rows.map((it) => String(it.id)).filter((id) => isExpiredRow(id, month, day));
     for (let i = 0; i < expired.length; i += 25) {
         let requests: Record<string, unknown>[] = expired.slice(i, i + 25).map((id) => ({ DeleteRequest: { Key: { id } } }));
         for (let tries = 0; requests.length > 0 && tries < 5; tries++) {
@@ -370,11 +352,12 @@ export const aggregateSpotWants: ScheduledHandler = async () => {
     const now = new Date();
     const { month } = jstParts(now);
     const counts = await readCounts(month);
-    const snap = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: snapId(month) } }));
-    const last = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: snapId(previousMonth(month)) } }));
-    const prev = ((snap.Item as { counts?: Record<string, number> } | undefined)?.counts) ?? {};
-    const lastMonth = ((last.Item as { counts?: Record<string, number> } | undefined)?.counts) ?? {};
-    const flagged = new Set<string>(((snap.Item as { flagged?: string[] } | undefined)?.flagged) ?? []);
+    type Snapshot = { counts?: Record<string, number>; flagged?: string[] };
+    const snap = await getRow<Snapshot>(snapId(month));
+    const last = await getRow<Snapshot>(snapId(previousMonth(month)));
+    const prev = snap?.counts ?? {};
+    const lastMonth = last?.counts ?? {};
+    const flagged = new Set(snap?.flagged ?? []);
     for (const [slug, n] of counts) {
         if (!flagged.has(slug) && isSpike(prev[slug] ?? 0, n, lastMonth[slug] ?? 0)) {
             flagged.add(slug);

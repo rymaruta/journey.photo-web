@@ -1,46 +1,36 @@
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { hasAnyUserItem } from "./ddb-photos";
-import { UpdateCommand, GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
+import { getRow } from "./getRow";
+import { getUser } from "./getUser";
 import { updateUserList } from "./userList";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { pushNotification, lookupDisplayName, lookupListIdentity, deletedAmong } from "./notify";
-import { requireEnv } from "./env";
 import { isUserId } from "./userId";
-import { hiddenUserIds, isBlocked } from "./blockCheck";
+import { isBlocked } from "./blockCheck";
 import { followMarkerId, followingId, followersId } from "./followCheck";
 import { isDeletedProfile } from "./types";
 import { assertLiveCaller } from "./liveCaller";
-
-const USERS_TABLE = requireEnv("USERS_TABLE");
+import { hiddenOrNone } from "./hiddenOrNone";
 
 // `isUserId` は `userId.ts` へ移した（`block.ts` も同じ判定が要るため。
 // **複製した規則は静かにずれる**——このリポジトリが何度も踏んでいる形）。
 
 /**
- * その人が実在するか（プロフィール行の有無で見る）。
- *
- * **判定できなかったときは "unknown" を返し、呼び出し側は 503 で断る。**
- * 以前は catch で true を返していた（fail-open）。USERS_TABLE が
- * スロットルされている間は、存在しない UUID でもマーカー・カウンタ・
- * 通知文書の3つが作られる——この関数のすぐ上のコメントが「ここを見ないと
- * テーブルにゴミが際限なく積める」と書いている当のものが、失敗時だけ
- * 素通りだった。photoLimitError・discardUpload と同じく
- * 「分からないなら止める」に倒す（押し直せば通る）。
+ * その人が実在するか（プロフィールの行の有無で見る）。
+ * **読めなかったら "unknown"**（呼ぶ側は 503 で断る）。通すと、でたらめな ID でマーカーや通知の行が積める。
  */
 async function userExists(userId: string): Promise<boolean | "unknown"> {
     try {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId },
-            ProjectionExpression: "userId, deletedAt",
-        }));
+        const row = await getUser(userId, { fields: "userId, deletedAt" });
         // 退会の墓石は「実在する」に数えない。数えると、消えた ID を
         // フォローできてしまう。判定は types.ts に1か所だけ置く
         // （上の ProjectionExpression から deletedAt を外すと、この行は
         //  常に false になって黙って死ぬ——そこもテストで固定してある）。
-        if (isDeletedProfile(res.Item)) return false;
-        if (res.Item) return true;
+        if (isDeletedProfile(row)) return false;
+        if (row) return true;
         // 行が無い＝存在しない、ではない。PostConfirmation トリガーが
         // 失敗した人・トリガー導入前に登録した人には最初から行が無く、
         // **誰からもフォローできなかった**（プロフィールページは 200 で
@@ -62,24 +52,18 @@ async function userExists(userId: string): Promise<boolean | "unknown"> {
 const FOLLOWING_MAX = 2000;
 
 /**
- * 鍵の組み立ては `followCheck.ts` に置いてある（読むだけの側と**1つの
- * 定義を分け合う**ため。別々に書くと静かにずれる）。
+ * 鍵の組み立ては `followCheck.ts` に置く（読むだけの側と1つの定義を分け合う）。
  *
- * `followersId` =「自分をフォローしている人の一覧」。これまで持っていたのは
- * 「自分がフォローしている人」（`following#`）と数（`followstats#`）だけで、
- * **「誰にフォローされているか」を引ける行が無かった**。マーカー
- * （`follow#<自分>#<相手>`）は主キーが1本なので前方一致で列挙できない
- * （このテーブルにソートキーは無い）＝全表 Scan しか手が無く、画面からは
- * 引けない。`following#` と同じ形（新しい順のリスト＋`rev`）で持つ。
- * 既にあるフォロー関係は `scripts/backfill-followers.js` が埋める。
+ * `followersId` は「自分をフォローしている人の一覧」。マーカーは前方一致で列挙できないので、`following#` と同じ形の行で持つ。
+ * 前からある関係は `scripts/backfill-followers.js` が埋める。
  */
 const markerId = followMarkerId;
 const statsId = (uid: string) => `followstats#${uid}`;
 
 async function readStats(uid: string): Promise<{ followers: number; following: number }> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: statsId(uid) } }));
-    const f = res.Item?.followers;
-    const g = res.Item?.following;
+    const row = await getRow(statsId(uid));
+    const f = row?.followers;
+    const g = row?.following;
     return {
         followers: typeof f === "number" && f > 0 ? f : 0,
         following: typeof g === "number" && g > 0 ? g : 0,
@@ -87,16 +71,8 @@ async function readStats(uid: string): Promise<{ followers: number; following: n
 }
 
 /**
- * 一覧に入っている ID のうち、**画面に出してよいものだけ**返す。
- *
- * `isUserId` を入れる前は形も存在も見ずにマーカーと一覧を作れたので、
- * **でたらめな ID が本番に実在する**（`backfill-followers` のドライランで
- * 2件確認）。素通しすると一覧に「旅人」として並び、押すと空のプロフィール
- * ——このリポジトリが何度も潰してきた行き止まり。
- *
- * **行は書き直さない**（読むだけ）。書き換えは競合の窓を増やすうえ、
- * 消していいものかの判断が要る。出さないだけにする。
- * **落とした ID は出さない**（診断ログに表示名を書き出した事故がある）。
+ * 一覧の ID のうち、**画面に出してよい形のものだけ**返す（形を見る前に作られた、でたらめな ID が本番にある）。
+ * 行は書き直さない。落とした ID は記録に出さない。
  */
 function usableUserIds(list: unknown, label: string): string[] {
     if (!Array.isArray(list)) return [];
@@ -108,18 +84,11 @@ function usableUserIds(list: unknown, label: string): string[] {
 }
 
 async function readFollowing(uid: string): Promise<string[]> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: followingId(uid) } }));
-    return usableUserIds(res.Item?.list, `following#${uid}`);
+    const row = await getRow(followingId(uid));
+    return usableUserIds(row?.list, `following#${uid}`);
 }
 
-/**
- * 一覧の書き換えは `userList.ts` の `updateUserList` に切り出した
- * （読む → 変える → `rev` を条件に Put → 競合したら読み直す）。
- *
- * **規則を2つ書かない。** いいねの一覧（`likes#<uid>`）を足すときに
- * 写しかけたので、両方から同じものを呼ぶ形にした。理由と落とし穴は
- * あちらの docstring にまとめてある。エラー名も `UserListError`。
- */
+/** 一覧の書き換えは `userList.ts` の `updateUserList`（失敗は `UserListError`） */
 
 /** 自分がフォローしている人の一覧 */
 const updateFollowing = (uid: string, mutate: (list: string[]) => string[] | null) =>
@@ -127,20 +96,9 @@ const updateFollowing = (uid: string, mutate: (list: string[]) => string[] | nul
 
 /**
  * 相手の「フォロワー一覧」に自分を足す／外す。
- *
- * **失敗しても投げない。** マーカーと数（`followstats#`）は既に正しく、
- * 欠けるのは表示用の一覧の1行だけ。ここで 500 にすると、**表示の都合で
- * フォローそのものを失敗させる**ことになる（`following#` を投げる側に
- * したのは、あちらが欠けると相手の写真がフィードから消えるため）。
- *
- * **ただし「押し直せば直る」は `following#` ほど素直ではない。**
- * フォロワー本人のボタンの状態は `following#<本人>` から作るので、
- * `followers#<相手>` が欠けても本人には「フォロー中」に見える
- * ——押すと**解除**される。直すには「解除してもう一度フォロー」が要る。
- * 気づく手がかりは、相手の画面で数（`followstats#`）と一覧が食い違うこと
- * （`getUserFollowers` が両方返し、画面が「一覧はまだ用意できていません」と
- * 出す）。取りこぼしをまとめて直すには
- * `scripts/backfill-followers.js` を流す。
+ * **失敗しても投げない**（マーカーと数は正しく、欠けるのは表示用の1行だけ）。
+ * 欠けると、本人には「フォロー中」に見えるので押し直しでは直らず、解除してもう一度フォローが要る。
+ * まとめて直すなら `scripts/backfill-followers.js`。
  */
 export async function updateFollowersQuietly(target: string, follower: string, add: boolean): Promise<boolean> {
     try {
@@ -161,10 +119,8 @@ export async function updateFollowersQuietly(target: string, follower: string, a
 }
 
 /**
- * 同じ相手へのフォロー通知の最短間隔。
- * 解除するとマーカーが消えるので、フォロー→解除を繰り返すだけで
- * 何度でも通知できてしまう。通知は50件の輪なので、100回ほどで
- * 相手の通知欄を自分の通知だけで埋め尽くせる。
+ * 同じ相手へのフォロー通知の最短間隔。フォローと解除を繰り返すだけで、
+ * 50件の輪の通知欄を自分の知らせで埋め尽くせないようにする。
  */
 const FOLLOW_NOTIFY_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 const notifyMarkerId = (target: string, by: string) => `follownotify#${target}#${by}`;
@@ -182,7 +138,7 @@ async function shouldNotifyFollow(target: string, by: string): Promise<boolean> 
         }));
         return true;
     } catch (e) {
-        if ((e as { name?: string }).name === "ConditionalCheckFailedException") return false;
+        if (isConditionFailed(e)) return false;
         // 判定できないときは通知する（本来の通知を落とさない方を優先）
         console.error("shouldNotifyFollow error:", e);
         return true;
@@ -190,30 +146,10 @@ async function shouldNotifyFollow(target: string, by: string): Promise<boolean> 
 }
 
 /**
- * フォロー / 解除を**1つの書き込み**にする。
+ * フォロー / 解除を**1つの書き込み**にする（分けると、マーカーと数がずれたまま直せなくなる）。
+ * `account.ts` の `unfollowAtomically` と同じ形で、**片方を直したらもう片方も見ること。**
  *
- * ここは `api-user/src/account.ts` の `unfollowAtomically` と同じ形。
- * 新しい仕掛けは作らない（あちらは今日5回作り直して、ようやく
- * この形に落ち着いた）。**片方を直したらもう片方も見ること。**
- *
- * 直す前は「マーカー」と「カウンタ2つ」が別々の書き込みだった。
- *   - フォロー: マーカーを書いた直後の加算が落ちると 500。マーカーは残るので
- *     押し直しても冪等の早期 return で 200 が返り、**カウンタは永久に
- *     1少ないまま**。相手には直す手段が無い。
- *   - 解除: 減算が `.catch(() => {})` で**全部の失敗を握り潰して**いた。
- *     マーカーは既に消えているので**永久に1多いまま**。フォローし直して
- *     解除しても差し引きゼロなので自己修復しない。
- *
- * トランザクションなら「全部効く」か「1つも効かない」のどちらか。
- *
- * **失敗しうる条件を1つに絞る**のが要点。account.ts を5回作り直した原因は、
- * 条件が複数あって「どの理由でキャンセルされたか」の分岐が増えたこと。
- * ここでは条件を持つのはマーカーだけにしてある:
- *   - 加算は `if_not_exists(x, :z) + :one` で条件なし
- *   - 減算も条件なし。マーカーの存在が前提なので、マーカー1個につき
- *     最大1回しか減らない。負になるのは元から少なすぎた場合だけで、
- *     そのときも readStats が 0 に丸めて返す（テストで固定済み）。
- * だから CancellationReasons[0] だけを見ればよい。
+ * **失敗しうる条件はマーカーの1つに絞る**ので、CancellationReasons[0] だけを見ればよい。
  */
 type CancelReason = { Code?: string };
 const CCF = "ConditionalCheckFailed";
@@ -226,11 +162,8 @@ function cancelReasons(e: unknown): CancelReason[] | null {
 }
 
 /**
- * TransactionCanceledException は SDK の自動再試行の対象外（400系）。
- * 人気ユーザーの followstats# は全フォロー/解除が触るので、
- * TransactionConflict は日常的に起きる。ここで諦めると利用者に
- * 「うまくいきませんでした」が出るだけなので、少し待って撃ち直す。
- * account.ts の退会処理も同じ理由で再試行している。
+ * TransactionCanceledException は SDK が自動でやり直さない。人気の人の followstats# は競合が日常なので、
+ * 少し待って撃ち直す
  */
 const TX_ATTEMPTS = 3;
 const TX_RETRY_BASE_MS = 100;
@@ -238,16 +171,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * カウンタの増減。
- *
- * **減算には必ず床（`> :z`）を付ける。** 一度これを外したが誤りだった。
- * 床は表示のためではなく「誤差が増えるのを止める」ためにある:
- *   古い実装のせいで followstats#T が実際より1少ない状態が既にある
- *   → 床が無いと解除で -1 になる
- *   → 次の本物のフォローが 0 に戻すだけで、表示は 0 のまま
- *   → **その1人分が永久に吸収される**（床があれば解除は空振りして、
- *     次のフォローで正しく1になる）
- * `attribute_exists(id)` も要る。無いと、退会で消えた followstats# を
- * `followers: -1` で作り直してしまう（誰も消せない行が増える）。
+ * **減算には必ず床（`> :z`）を付ける。** 無いと、実際より少なく残っている数が負になり、次の本物のフォロー1人分が吸収される。
+ * `attribute_exists(id)` も要る（退会で消えた followstats# を作り直さない）
  */
 function statBump(uid: string, field: "followers" | "following", delta: 1 | -1) {
     if (delta === 1) {
@@ -274,14 +199,9 @@ function statBump(uid: string, field: "followers" | "following", delta: 1 | -1) 
 type TxItem = ReturnType<typeof statBump> | Record<string, unknown>;
 
 /**
- * マーカーとカウンタを1つの書き込みで動かす。
- *
- * 戻り値の "already" は「マーカーの条件が外れた」＝
- * 既にフォロー済み / 既に未フォロー。冪等に扱ってよい。
- *
- * 減らせないカウンタ（既に0・行が無い）があったら、その項目だけ落として
- * 組み直す。**落としてよいのは「借りが無い」と確かめられたときだけ**で、
- * マーカーとまだ減らせるカウンタは同じ書き込みのまま保つ。
+ * マーカーとカウンタを1つの書き込みで動かす。"already" は「マーカーの条件が外れた」（冪等に扱ってよい）。
+ * 減らせないカウンタ（0・行が無い）は、その項目だけ落として組み直す。
+ * **落としてよいのは「借りが無い」と確かめられたときだけ**。
  */
 async function runMarkerTx(marker: TxItem, bumps: TxItem[]): Promise<"done" | "already"> {
     let items: TxItem[] = [marker, ...bumps];
@@ -314,19 +234,9 @@ async function runMarkerTx(marker: TxItem, bumps: TxItem[]): Promise<"done" | "a
 }
 
 /**
- * 打ち消しが落ちても、**マーカーだけを単発で戻すことはしない**。
- *
- * 一度そう書いたが誤りだった。マーカーは「次の1回の増減を許可する券」
- * そのものなので、券だけ復活させるとカウンタが二重に動く:
- *   解除が成立（カウンタ -1）→ 一覧が競合し続ける → 打ち消しも競合で落ちる
- *   → マーカーだけ戻す → 画面は一覧を見ているので「フォロー中」のまま
- *   → 利用者が解除を押し直す → マーカーがあるので **もう一度 -1**
- * 床（`> :z`）は 0 付近しか守らないので、100 が 98 になるのは止められない。
- * 「誤差が増えるのを止める」ために床を戻したのに、その逃げ道になっていた。
- *
- * 代わりに**冪等の道でも一覧を突き合わせる**ようにした（下の2つの handler）。
- * マーカーと一覧が食い違っても、押し直せば一覧の方が直る。だから打ち消しは
- * 「取れたら取る」でよく、取れなくても行き止まりにならない。
+ * 打ち消しが落ちても、**マーカーだけを単発で戻してはいけない**。マーカーは「次の1回の増減を許す券」なので、
+ * 戻すと押し直しでカウンタが二重に動く（床は 0 の近くしか守らない）。
+ * 代わりに、冪等の道でも一覧を突き合わせる（下の2つの handler）。押し直せば一覧の方が直る。
  */
 async function undoFollow(target: string, me: string): Promise<void> {
     await unfollowAtomically(target, me).catch((e) => {
@@ -378,31 +288,16 @@ export const followUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     const target = event.pathParameters?.uid;
     if (!me || !target) return jsonError(400, "不正なリクエスト");
     if (me === target) return jsonError(400, "自分はフォローできません");
-    // 実在しない相手をフォローさせない。
-    // 形も存在も見ていなかったので、でたらめなIDを投げるだけで
-    // follow# マーカー・followstats# ・notifs# の3つが作られた。
-    // このテーブルは公開一覧やストーリー掃除が端から端まで読むので、
-    // ゴミが増えるほど全員の表示が遅くなる。しかも notifs# は
-    // 退会処理でも消えない。
+    // 実在しない相手をフォローさせない（でたらめな ID でマーカー・数・通知の行が積める。退会でも消えない）
     if (!isUserId(target)) return jsonError(400, "不正なリクエスト");
     // 退会した本人（期限内のトークン）に書かせない（`liveCaller.ts`）
     const gone = await assertLiveCaller(me);
     if (gone) return gone;
 
-    // **ブロックした相手とは、フォローの関係を作らせない。**
-    //
-    // `blockUser` は両向きのフォローを切る（`unfollowQuietly` を2回）のに、
-    // **この口には判定が1つも無かった**——ブロックされた側がプロフィールを
-    // 開いて「フォロー」を押すだけで 200 が返り、関係が戻る。しかも
-    // `notify.ts` がフォロー通知を握るので、**ブロックした側は気づけない**
-    // （フォロワー数だけが増える）。「関係を切る」を1回の書き込みで
-    // 済ませた代償が、相手のワンタップで消えていた。
-    //
-    // 判定は2回とも要る（向きが違う）。**同時に投げるので往復は1回分**。
-    //   - 相手が自分をブロック → **404**。ブロックの事実を教えない
-    //     （`storyReplies.ts:150` と同じ倒し方）
-    //   - 自分が相手をブロック → **400 で理由を言う**。自分がやったことなので
-    //     隠す意味が無く、404 にすると「消えた人」に見えて行き止まりになる
+    // **ブロックの間柄では、フォローの関係を作らせない。** `blockUser` が切った関係が、相手のワンタップで戻る。
+    // 向きが違うので2回見る（同時に投げる）。
+    //   - 相手が自分をブロック → **404**（ブロックの事実を教えない）
+    //   - 自分が相手をブロック → **400 で理由を言う**（404 だと「消えた人」に見えて行き止まりになる）
     const [blockedByTarget, blockedByMe] = await Promise.all([
         isBlocked(target, me).catch((e) => { console.error("followUser isBlocked(target,me):", e); return null; }),
         isBlocked(me, target).catch((e) => { console.error("followUser isBlocked(me,target):", e); return null; }),
@@ -413,17 +308,8 @@ export const followUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         return jsonError(503, "確認できませんでした。時間をおいてもう一度お試しください");
     }
     if (blockedByTarget) return jsonError(404, "ユーザーが見つかりません");
-    // **どこで解除するかを言う。** 「解除してから」だけでは、その画面に
-    // 解除の口が無い（プロフィールの共有メニューに出ているのは、開き直した
-    // 直後は逆の「この人をブロック」）。他の2か所——`StoryViewer` と
-    // `UserProfileClient` の注意書き——は場所まで言っているのに、
-    // **押した人が実際に受け取るこの文言だけ**が言っていなかった。
-    //
-    // 🔴 **行き先は「設定」。** `BlockedUsers` は 2026-09-21 に
-    // プロフィール編集から `/user/settings` の「プライバシー」へ移した。
-    // 画面側の2か所は同じ回で直したが、**ここだけ `api-user` を触る回を
-    // 待っていた**ので、しばらくサーバーだけが古い場所を案内していた。
-    // 画面と文言を合わせること（ずれると、押した人が無い場所を探す）。
+    // **どこで解除するかを言う**（その画面には解除の口が無い）。行き先は「設定」の「プライバシー」。
+    // `StoryViewer` と `UserProfileClient` の注意書きと合わせること
     if (blockedByMe) return jsonError(400, "ブロック中の相手です。解除は設定の「ブロックした人」からできます");
 
     const exists = await userExists(target);
@@ -436,14 +322,9 @@ export const followUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         // マーカー作成とカウンタ加算を1つの書き込みで（既にあれば冪等）
         const outcome = await followAtomically(target, me);
 
-        // 自分の following リストに追加（新しい順の先頭へ）。
-        //
-        // **既にフォロー済み（"already"）でもここを通す。** 以前は早期 return
-        // していたが、それだと「マーカーはあるが一覧に無い」状態を誰も直せない
-        // ——画面は一覧から作るのでボタンは「フォロー」のまま、押しても
-        // 早期 return で一覧は書かれない。押し直しで直るようにしておけば、
-        // 打ち消しが取れなくても行き止まりにならない。
-        // 一覧に既に居れば mutate が null を返すので、書き込みは増えない。
+        // 自分の following の一覧に足す（新しい順の先頭へ）。
+        // **既にフォロー済み（"already"）でもここを通す。** 「マーカーはあるが一覧に無い」を押し直しで直せるようにする。
+        // もう居れば書き込みは増えない
         try {
             await updateFollowing(me, (list) => {
                 if (list.includes(target)) return null;
@@ -459,13 +340,7 @@ export const followUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
             return jsonError(500, "フォローに失敗しました。もう一度お試しください");
         }
 
-        // 相手に通知。
-        //
-        // ただし「同じ相手への連続したフォロー通知」は間引く。
-        // 解除するとマーカーが消えるので、フォロー→解除を繰り返すだけで
-        // 通知を何度でも積めた。通知は50件の輪（古いものから落ちる）なので、
-        // 100回ほどで**相手の通知欄を自分の通知だけで埋め尽くせる**。
-        // まだ読んでいないいいねやコメントの知らせが全部消える。
+        // 相手に通知。同じ相手への続けざまの通知は間引く（`FOLLOW_NOTIFY_COOLDOWN_MS`）
         if (outcome === "done" && await shouldNotifyFollow(target, me)) {
             await pushNotification(target, {
                 type: "follow",
@@ -478,15 +353,7 @@ export const followUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
             });
         }
 
-        // **相手のフォロワー一覧にも足す。** ここも `outcome` を見ない
-        // ——「マーカーはあるが一覧に無い」を押し直しで直せるようにする
-        // （すぐ上の `following#` と同じ考え）。失敗しても投げない。
-        //
-        // 応答の中身を先に決めてから書く。**守りではなく、テストの
-        // 読みやすさのため**——`updateFollowersQuietly` は `followstats#` を
-        // 触らないので、順番を入れ替えても返す数は変わらない
-        // （「ここが落ちても数は守られる」と書いていたが、守っているのは
-        //  この順番ではなくトランザクションの方）
+        // **相手のフォロワー一覧にも足す。** ここも `outcome` を見ない（押し直しで直せるように）。失敗しても投げない
         const payload = { following: true, followers: (await readStats(target)).followers };
         await updateFollowersQuietly(target, me, true);
         return json(200, payload);
@@ -498,42 +365,15 @@ export const followUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
 
 // DELETE /users/{uid}/follow — フォロー解除（認証必要・冪等）
 /**
- * 片向きのフォローを解く（口ではなく中身）。
+ * 片向きのフォローを解く（ブロックから呼ぶ）。
  *
- * ブロックから呼ぶために切り出した。**関係を切るのは「見えなくする」より
- * 強い**——このサイトの写真は静的サイトに焼かれて未ログインでも見えるので、
- * 「ブロックした相手の写真をフィードから隠す」は閲覧者ごとの出し分けが要る
- * のに対し、フォローを外すのは1回の書き込みで済み、静的サイトとも矛盾しない。
- *
- * **失敗しても投げない。** ブロックそのものは既に効いている（印が立って
- * いる）ので、フォローが残ったからといってブロックを失敗にはしない。
- *
- * **`unfollowUser` と違って打ち消さない**（あちらは一覧の書き換えが
- * 3回競合したら `undoUnfollow` でマーカーを戻す）。ここで戻すと
- * **ブロックがいま切ったフォローを、自分で作り直す**ことになる。
- * 残るのは「カウンタは減ったのに `following#<自分>` に相手が残る」形で、
- * フィードは `hiddenUserIds` が両向きに隠すので出てこない——**これは誤り**
- * （下の `getMyFollowing` の注記を見ること）。
+ * **失敗しても投げない**（ブロックそのものはもう効いている）。
+ * **`unfollowUser` と違って打ち消さない**——戻すと、ブロックがいま切ったフォローを作り直すことになる。
  */
 export async function unfollowQuietly(target: string, me: string): Promise<void> {
     if (!target || !me || target === me) return;
-    // **「解除が成立したか」を持ち回る。**
-    //
-    // 一度この呼び出しを `try` の外に出したが、**`try` には
-    // `unfollowAtomically` も入っている**ので、解除そのものが失敗した回にも
-    // 相手の一覧から自分を消すようになっていた。`unfollowAtomically` は
-    // 投げる——`runMarkerTx` が3回とも `TransactionConflict` だったとき、
-    // キャンセル系でない失敗（通信断・5xx）では1回目で即。しかも
-    // `runMarkerTx` 自身が「`followstats#<人気ユーザー>` は全フォロー／解除が
-    // 触るので、競合は日常」と書いている。
-    //
-    // そのとき残るのは:
-    //     follow#<相手>#<自分>        残る（解除は成立していない）
-    //     followstats#<相手>.followers 自分を数えたまま
-    //     following#<自分>            相手が残る
-    //     followers#<相手>            **自分だけ消える** ← ここだけ動く
-    // 変更前は1行も書かれず整合していたので、**直したつもりで作った不整合**。
-    // 誰も直せない（埋め戻しを流すしかない）。
+    // **「解除が成立したか」を持ち回る。** 解除そのものが失敗した回に相手の一覧から自分を消すと、
+    // マーカーと数は残って一覧だけ欠ける（誰も直せない）
     let severed = false;
     try {
         await unfollowAtomically(target, me);
@@ -545,13 +385,8 @@ export async function unfollowQuietly(target: string, me: string): Promise<void>
     } catch (e) {
         console.error(`unfollowQuietly: 解除できませんでした（${me} -> ${target}）:`, e);
     }
-    // **`updateFollowing` が投げた回はここに来る。**
-    // 括弧の中に「`getUserFollowers` は行ごとのブロック除外をしない」と
-    // 書いていたが、**その除外は入れた**（`withoutHidden`）ので根拠としては
-    // 無効。それでもここは要る——`followers#` の行そのものを直しておかないと、
-    // (a) 2000人の上限を切れた関係が食う (b) 数（`followstats#`）と一覧が
-    // ずれたまま残る (c) ブロックを解除した瞬間に古い関係が生き返って見える。
-    // ふるいは「見せない」だけで、行は直さない。
+    // **`updateFollowing` が投げた回もここに来る。** 一覧は `withoutHidden` が隠すが、行そのものも直しておく
+    // （上限を切れた関係が食う・数とずれる・ブロックを解除すると古い関係が生き返る）
     if (severed) await updateFollowersQuietly(target, me, false);
 }
 
@@ -602,100 +437,35 @@ export const getFollowStats: APIGatewayProxyHandlerV2 = async (event) => {
     }
 };
 
-/**
- * 名前まで引く人数の上限。`FOLLOWING_MAX` は2000だが、1回の呼び出しの
- * 6秒に 2000回の GetItem は収まらない（`Promise.all` の並列でも、
- * DynamoDB の応答と再送のぶんが積み上がる）。
- * 超えたぶんは返さず、`total` で件数だけ伝える。
- */
+/** 名前まで引く人数の上限（1回の呼び出しの6秒に収める）。超えたぶんは返さず、`total` で件数だけ伝える。 */
 const FOLLOWING_PAGE = 50;
 
 /**
- * 一覧からブロック関係の相手を落とす。
+ * 一覧からブロックの間柄の人を落とす（自分をブロックした人が名前つきで並ばないように）。
  *
- * **`blockUser` が両向きのフォローを外すので、普通はここに残らない。**
- * 残るのは `unfollowQuietly` の `.catch` が握った回だけ——だから「稀」で
- * あって「起きない」ではない。しかも**呼び手が違えば見える相手も違う**
- * （`hiddenUserIds` は「自分がブロックした人 ∪ 自分をブロックした人」）。
- * 他人のフォロワー一覧を開いたとき、**自分をブロックした人**が名前つきで
- * 並んでプロフィールへリンクする、というのが実際に起きる形。
- * ストーリー・通知・返信・閲覧者の4経路が既に通している判定なので、
- * ここだけ素通りさせる理由が無い（片側だけの防御を作らない）。
+ * **窓を切る前に落とす**（あとで落とすと、生きている行が 50 の枠から押し出される）。
+ * **数（`total`）は下げない。** `followstats#` は「関係が実在するか」を数え、ここは「この人に見せるか」。
+ * `total` の代わりに一覧の長さを使うときも、**ふるいの前**の `list.length` を使う
+ * ——ふるいの後だと、数が 0 になって画面が「まだ誰もフォローしていません」と言う。
  *
- * **窓を切る前に落とす。** `slice(0, FOLLOWING_PAGE)` のあとで落とすと、
- * 落とした相手が50の枠を食って**生きている行が押し出される**
- * （`storyReplies.ts` が同じ理由で並びを変えた）。
+ * 全員がブロックの間柄だと「一覧はまだ用意できていません」が消えないが、
+ * 理由を言うとブロックの関係を教えるので、言わない。
  *
- * **数（`total`）は下げない——落ちた枝でも下げない。** あちらは
- * `followstats#` の独立したカウンタで「関係が実在するか」を数える。
- * ここで落とすのは「この呼び手に見せるか」＝別のことを数えている。
- *
- * **一度これを `total` のフォールバック（`stats` が読めなかったときの
- * 代わり）にも当ててしまった。** 本線だけ `followstats#` を見て、
- * フォールバックは `visible.length` ＝ふるいの後、という**同じ項目が
- * 枝によって別のものを数える**形になり、実際に画面が壊れた:
- *
- *     `readStats` がスロットル（`.catch` で握る実在の経路）
- *       ＋ 一覧の相手が全員ブロック関係（例: 自分をブロックした1人だけ）
- *     → total 0 / 行 0 → `FollowingSheet` は **「まだ誰もフォローして
- *       いません」**（すぐ上のコメントが名指しで避けている矛盾）
- *
- * フォールバックは `list.length`＝**ふるいの前**が正しい。
- *
- * 画面（`FollowingSheet`）は `total` と実際に描いた行数で見分ける作りなので、
- * **ずれる向きは既にある3つ**（50人で切る・埋め戻し前・
- * `updateFollowersQuietly` の握り潰し）と同じ「多い側」に揃う。
- *
- * **承知で残す副作用**: 一覧の相手が全員ブロック関係だと、
- * 「一覧はまだ用意できていません。上の数の方が新しい場合があります。」が
- * **待っても解消しない**（あの文言は埋め戻し待ち＝そのうち直る、を想定して
- * いる）。解消するには「見せない相手が居る」ことを画面に伝えることになり、
- * それはブロック関係そのものを教える。**言わない方を採る。**
- *
- * 読めなければ一覧をそのまま返す（`getStoryViewers` と同じ倒し方）。
- *
- * **`getStories` のように並列にはしない。** あちらは
- * `Promise.all([queryStories, hiddenUserIds])` だが、こちらは
- * 「一覧が空なら引きに行かない」を優先した——新しく登録した人の
- * フォロー一覧は空で、そこで毎回 GetItem を2回増やすより、
- * 一覧が実際にある回にだけ往復1回を払う方がよい。
+ * 読めなければ一覧をそのまま返す。一覧が空なら読みに行かない。
  */
 async function withoutHidden(list: string[], me: string | undefined, where: string): Promise<string[]> {
     if (!me || list.length === 0) return list;
-    const hidden = await hiddenUserIds(me).catch((e) => {
-        console.error(`${where}: ブロック一覧を読めませんでした:`, e);
-        return new Set<string>();
-    });
+    const hidden = await hiddenOrNone(me, where);
     return hidden.size === 0 ? list : list.filter((id) => !hidden.has(id));
 }
 
 /**
  * GET /users/{uid}/following — その人がフォローしている人の一覧。
  *
- * owner の指示「誰をフォローしてて、みたいなの見れるようにして」。
- *
- * **認証を要る側にした。** 数（`getFollowStats`）は未認証で返しているが、
- * こちらは (1) 人の繋がりそのもの、(2) 1回で最大50件の GetItem を撃つ
- * ——未認証の口を増やすと、同時実行10の枠を外から埋められる。
- * `publicLambdaRole.test.ts` が未認証の口を増やしにくくしているのは
- * まさにこの判断を毎回させるため。
- *
- * **フォロワー側は `getUserFollowers`（すぐ下）。** `followers#<uid>` を
- * 足すまでは引ける行が無かったが、いまはある（既にあるフォロー関係は
- * `scripts/backfill-followers.js` で埋め戻す）。
- *
- * **ブロックされていたら 404**（存在を教えない）。写真もプロフィールも
- * 静的サイトで誰にでも見えるので「隠す」効果は限定的だが、
- * `getStories` / `getStoryReplies` / `postComment` が全部通している判定を
- * 新しい口だけ素通りさせる理由が無い（片側だけの防御を作らない）。
- *
- * **退会した人は名前ではなく印で伝える。** 墓石の行には `displayName` が
- * 無いので名前が引けないが（`lookupListIdentity` は墓石から何も返さない）、画面はそれを
- * 「名前を設定していない人」と区別できず、**「旅人」という普通の行**として
- * 出して空のプロフィールへリンクしていた。しかも退会は自分の
- * `following#` しか消さないので（`account.ts`）、**他人の一覧には残り続ける**。
- * `getComments` / `getNotifications` / `getStoryReplies` と同じ
- * `deletedAmong()`（一覧に出る ID だけ引く・60秒の控えつき）を通す。
+ * **認証を要る側にした**（人の繋がりそのもので、1回に最大50件読む）。
+ * **ブロックされていたら 404**（存在を教えない）。
+ * **退会した人は `deleted` の印で伝える**（名前が引けないだけだと「旅人」というふつうの行に見える。
+ * 退会は他人の `following#` を消さないので、残り続ける）。
  */
 export const getUserFollowing: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const uid = event.pathParameters?.uid;
@@ -719,22 +489,8 @@ export const getUserFollowing: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
             // 名前と @ユーザー名（アプリの板 34 の2行目）を1回の読みで
             return { id, ...(await lookupListIdentity(id)) };
         }));
-        // **`total` は数（`followstats#`）、`listed` は一覧の長さ。**
-        // 一度どちらも一覧の長さにして「形を揃えた」と書いたが、揃って
-        // いたのは名前だけだった。ピル（`useFollow`）は `followstats#`
-        // から出るので、上限（2000）で溢れた場合や `undoFollow` が
-        // 落ちた回に**見出しの数字とピルの数字が食い違う**。
-        // `following#` が空で数が 0 でないと、シートは
-        // 「まだ誰もフォローしていません」——`followers#` 側で直した
-        // 矛盾がそのまま残っていた
-        // `listed` は**落としたあとの長さ**（呼び手に見せない相手を
-        // 数えても意味がない）。
-        // **ただし、これで `total - listed` の原因は3つになった**
-        // ——50人で切ったぶん／一覧が追いついていないぶん／ブロックで
-        // 落としたぶん。もともと「前の2つを外から区別する値」として
-        // 置いたものなので、**その役目はもう果たせない**。読み手は
-        // 今のところテストだけ（画面は `total` と描いた行数で見分ける）
-        // なので残すが、使う前にこの注記を読むこと
+        // **`total` は数（`followstats#`）、`listed` は落としたあとの一覧の長さ。** ボタンの数も `followstats#` なので揃う。
+        // `total - listed` には3つの原因が混ざる（50人で切った・一覧が追いついていない・ブロックで落とした）
         return json(200, { users, total: stats?.following ?? list.length, listed: visible.length }, NO_STORE);
     } catch (e) {
         console.error("getUserFollowing error:", e);
@@ -743,27 +499,11 @@ export const getUserFollowing: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
 };
 
 /**
- * GET /users/{uid}/followers — その人をフォローしている人の一覧。
+ * GET /users/{uid}/followers — その人をフォローしている人の一覧（`getUserFollowing` と対。断り方も同じ）。
  *
- * `getUserFollowing` と対。倒し方も揃える（認証必要・ブロックは 404・
- * 退会した人は `deleted: true`・名前は50人まで・総数は `total`）。
- *
- * **数は `followstats#` が正。一覧は追いついていないことがある。**
- *
- *   - 埋め戻し（`scripts/backfill-followers.js`）を流すまで、既にある
- *     フォロー関係は行に入っていない＝**一覧は空だが数は5**
- *   - 上限（`FOLLOWING_MAX`）で古い方から溢れる
- *   - `updateFollowersQuietly` は失敗を握るので、1件だけ欠けることがある
- *
- * だから `total` に一覧の長さを返してはいけない。**返すのは数（`followers`）と
- * 一覧の長さ（`listed`）の両方。** 片方だけだと「5 フォロワー」と言いながら
- * 開くと「まだフォロワーはいません」になる（実際にそうなっていた）。
- *
- * **ただし画面は `listed` を読んでいない**（`FollowingSheet` は `total` と
- * 実際に描いた行数で見分ける。あちらのコメントが正）。ここに残して
- * あるのは、サーバーが50人で切っているぶんと「一覧が追いついていない」
- * ぶんを外から区別できる唯一の値だから。一度「画面はこの2つで見分ける」
- * と書いたが、それは事実ではない。
+ * **数は `followstats#` が正。** 一覧は追いついていないことがある（埋め戻しの前・上限で溢れた・1件欠けた）。
+ * だから数（`total`）と一覧の長さ（`listed`）の両方を返す。
+ * 画面（`FollowingSheet`）は `total` と描いた行数で見分ける。
  */
 export const getUserFollowers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const uid = event.pathParameters?.uid;
@@ -771,13 +511,13 @@ export const getUserFollowers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
     if (!uid || !isUserId(uid)) return jsonError(400, "不正なリクエスト");
     try {
         if (me && await isBlocked(uid, me)) return jsonError(404, "ユーザーが見つかりません");
-        const [res, stats] = await Promise.all([
-            ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: followersId(uid) } })),
+        const [row, stats] = await Promise.all([
+            getRow(followersId(uid)),
             // **数の Get が落ちただけで一覧を丸ごと失わせない。**
             // `Promise.all` に素で入れると、スロットル1回で 500 になる
             readStats(uid).catch((e) => { console.error("getUserFollowers readStats:", e); return null; }),
         ]);
-        const list = usableUserIds(res.Item?.list, `followers#${uid}`);
+        const list = usableUserIds(row?.list, `followers#${uid}`);
         const visible = await withoutHidden(list, me, "getUserFollowers");
         const page = visible.slice(0, FOLLOWING_PAGE);
         // 読めなかった人は生きている扱い（名前は `lookupListIdentity` が引き直し、墓石からは返らない）
@@ -797,25 +537,10 @@ export const getUserFollowers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
 };
 
 /**
- * GET /user/following — 自分がフォロー中の userId 一覧（認証必要・feed/ボタン用）。
+ * GET /user/following — 自分がフォロー中の userId 一覧（認証必要・feed とボタン用）。
  *
- * **ここには `withoutHidden` を当てない。意図的。**
- *
- * 「一覧を返す口は3つあるのに2つしか直していない」＝片方の入口、に見えるが、
- * この口だけは落とすと悪くなる:
- *
- *   - この一覧は**フォローボタンの状態の出どころ**（`lib/hooks/useFollow.ts`）。
- *     ここで隠すと `following#` に行が残ったまま画面は「フォローしていない」に
- *     なり、**本人が解除できなくなって残骸が永久に残る**
- *   - 「自分をブロックした人」の筋は**そもそも発生しない**——`blockUser` は
- *     `unfollowQuietly` を両向きに呼ぶので、相手が自分をブロックした時点で
- *     `following#<自分>` からその人は消える
- *   - 残るのは `unfollowQuietly` の `.catch` が握って落ちた回だけ。そのとき
- *     フォロー中フィードにその人の写真が出るが、**画面から解除できる**ので
- *     行き止まりにならない
- *
- * ＝「見せない」より「直せる」を採る。他人の一覧（`getUserFollowing` /
- * `getUserFollowers`）にはその人を直す手段が無いので、あちらは落とす。
+ * **ここには `withoutHidden` を当てない。** この一覧はフォローボタンの状態の出どころ（`lib/hooks/useFollow.ts`）なので、
+ * 隠すと本人が解除できなくなり、残骸が永久に残る。
  */
 export const getMyFollowing: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const me = getUserId(event);
