@@ -440,20 +440,12 @@ export function skyLead(sky: SpotSky, isJa = true): string {
 /**
  * **検索の説明（meta description）の後半に足す要約**（日本語・短く）。
  * 例「日の入りは6月が西北西寄り、12月が西南西寄り。天の川の中心は4〜9月の夜。」。
- * 計算できない行は ""（説明を変えない）。組み立て側は末尾に足すだけ（`appendSkySummary`）
+ * 計算できない行は ""（説明を変えない）。組み立て側は末尾に足すだけ
  */
 export function skyDescription(sky: SpotSky | null): string {
     if (!sky) return "";
     const mw = sky.milkyWay.months.length > 0 ? milkyWaySummary(sky, true, false) : "";
     return [sunsetShort(sky, true, false), mw].filter(Boolean).join("");
-}
-
-/** 説明文の末尾に要約を足す（句点で区切る）。要約が空なら元のまま */
-export function appendSkySummary(description: string, summary: string): string {
-    if (!summary) return description;
-    const base = description.trimEnd();
-    if (!base) return summary;
-    return /[。．.!?！？]$/.test(base) ? `${base}${summary}` : `${base}。${summary}`;
 }
 
 /** スポットから説明の後半を作る（`generateMetadata` 用。方角と天の川は決めた年で計算するので、ビルドの日付で変わらない） */
