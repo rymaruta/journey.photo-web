@@ -165,6 +165,32 @@ export function shareOgImage() {
     return { url: shareImageUrl(), width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, alt: SHARE_IMAGE.alt };
 }
 
+/** 共有カード（Open Graph）。画像を渡さなければサイトの代表画像 */
+export function openGraphOf({ url, title, description, image = shareOgImage(), type = "website" }: {
+    url: string;
+    title: string;
+    description: string;
+    image?: { url: string; width?: number; height?: number; alt?: string };
+    type?: "website" | "article";
+}) {
+    return {
+        type, locale: siteConfig.locale.ja, url, siteName: siteConfig.name,
+        title, description, images: [image],
+    };
+}
+
+/** 共有カードと X のカードを、同じ題・説明・画像で。**子の頁はどちらも書くこと**（書かない方は親の値が残る） */
+export function shareCards(card: Parameters<typeof openGraphOf>[0]) {
+    const openGraph = openGraphOf(card);
+    return {
+        openGraph,
+        twitter: {
+            card: "summary_large_image" as const, title: card.title, description: card.description,
+            images: [openGraph.images[0].url], creator: siteConfig.twitterHandle,
+        },
+    };
+}
+
 /** 構造化データの `ImageObject`（トップの `primaryImageOfPage` など） */
 export function shareImageObject() {
     return {
