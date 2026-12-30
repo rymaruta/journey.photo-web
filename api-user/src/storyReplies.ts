@@ -12,7 +12,7 @@ import { storyAllowsReplies } from "./storyVisibility";
 import { canViewStoryAudience } from "./storyAudience";
 import { isStoryExpired } from "./storyExpiry";
 import { readLiveCaller, assertLiveCaller } from "./liveCaller";
-import { isMessageId, mirrorStoryReplyToDm, storyReplyMirrorConv, type StoryMirror } from "./dm";
+import { isMessageId, mirrorStoryReplyToDm, type StoryMirror } from "./dm";
 import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 
 /**
@@ -185,6 +185,8 @@ type StoryItem = {
     allowReplies?: unknown;
     /** 見せる範囲。無い＝全員（`storyAudience.ts`） */
     audience?: unknown;
+    /** 届いた返信の数。一度も書けていなければ無い */
+    replyCount?: unknown;
 };
 
 /** ストーリーを引いて、返信を受け付けてよいかまで見る */
@@ -199,7 +201,7 @@ async function loadStory(storyId: string): Promise<StoryItem | null> {
  * POST /stories/{id}/replies — 返信またはリアクションを送る（認証必要）。本文 `{ text?, emoji?, id? }`。
  *
  * `id` は送り直しで二重にしない鍵（2026-12-30・形は DM の `id` と同じ）。**同じ人の同じ id の返信がもう在れば、
- * 足しも知らせも DM への写しもせず、初めと同じ形の 200 を返す**。ほかの人の返信とぶつかったら新しい id を振る。
+ * 足しも知らせもせず、初めと同じ形の 200 を返す**（DM の写しも2通にしない。欠けていたときだけ補う・`sameReplyAgain`）。ほかの人の返信とぶつかったら新しい id を振る。
  * 形が違う id は無いものとして扱う。無い回は今までどおり
  */
 export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
@@ -332,7 +334,7 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
             if (known) {
                 // **前の要求が入れた返信**（送り直し・同時の押し直し）。この要求が今書いて応答だけ落ちた回とは
                 // 要求の印（`rq`）で分ける——そちらは知らせがまだなので、下へ進む
-                if (clientId && known.rq !== reply.rq) return await sameReplyAgain(storyId, ownerId, publicReply(known));
+                if (clientId && known.rq !== reply.rq) return await sameReplyAgain(story, storyId, ownerId, known, existing.length);
                 stored = existing;
                 break;
             }
@@ -407,13 +409,7 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
         // **待つのは `storyReplyTimeouts.mirrorMs` まで**（2026-11-10 判断）。過ぎたら `dmConvId` を付けずに通知を積む
         // （ベルと受信箱の二重は出うるが、知らせが遅れる・消えるよりよい）。打ち切っても写しは裏で続き、
         // 終わったときに二重にはならない——返信の id を冪等の鍵にしている（`sendDm` が同じ id の通を足さない）
-        const mirror: StoryMirror | null = ownerId && reply.text
-            ? await withTimeout(
-                mirrorStoryReplyToDm({ from: uid, to: ownerId, text: reply.text, replyId: reply.id, name: reply.name, storyId }),
-                storyReplyTimeouts.mirrorMs,
-                { mirrored: false, code: "timeout" } as const,
-            )
-            : null;
+        const mirror = await mirrorReply(storyId, ownerId, reply);
         if (ownerId) {
             await pushNotification(ownerId, {
                 type: "storyreply",
@@ -492,31 +488,63 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
             }
         }
 
-        // **DM に写ったか**（2026-11-10・iOS の「送りました ›メッセージを見る」）。写ったら会話 ID だけ、
-        // 写らなかったら `dm: null` と理由（`dmSkipped`）。**相手の受信箱かリクエストの棚かは出さない**
-        // （相手が自分をフォローしているかが読み取れる・`SendOk.delivered`）
-        const dmFields = mirror?.mirrored
-            ? { dm: { conversationId: mirror.convId } }
-            : { dm: null, dmSkipped: mirror ? mirror.code : (reply.text ? "error" : "reaction") };
-        return json(200, { success: true, reply: publicReply(reply), ...dmFields });
+        return replyDone(reply, mirror);
     } catch (e) {
         console.error("postStoryReply error:", e);
         return jsonError(500, "送信に失敗しました");
     }
 };
 
+/** 文字の返信を DM の会話へ写す（絵文字だけなら写さず null）。待つのは `mirrorMs` まで。返信の id が鍵なので何度呼んでも1通 */
+async function mirrorReply(storyId: string, ownerId: string | undefined, reply: StoryReply): Promise<StoryMirror | null> {
+    if (!ownerId || !reply.text) return null;
+    return withTimeout(
+        mirrorStoryReplyToDm({ from: reply.uid, to: ownerId, text: reply.text, replyId: reply.id, name: reply.name, storyId }),
+        storyReplyTimeouts.mirrorMs,
+        { mirrored: false, code: "timeout" } as const,
+    );
+}
+
 /**
- * 同じ鍵の送り直しへの返事。初めの回と同じ形（`reply`・`dm`・`dmSkipped`）で、**何も書かない**。
- * `dm` は、文字の返信のときだけ会話を1回読んで、写しが入っているかで決める（この経路だけの読み）。
- * 見つからなければ `dmSkipped: "duplicate"`（写せなかった・消した・初めの回がまだ途中、のどれか）
+ * 送れたときの返事。**DM に写ったか**（2026-11-10・iOS の「送りました ›メッセージを見る」）は、写ったら会話 ID だけ、
+ * 写らなかったら `dm: null` と理由（`dmSkipped`）。**相手の受信箱かリクエストの棚かは出さない**
+ * （相手が自分をフォローしているかが読み取れる・`SendOk.delivered`）
  */
-async function sameReplyAgain(storyId: string, ownerId: string | undefined, reply: StoryReply) {
-    if (!reply.text) return json(200, { success: true, reply, dm: null, dmSkipped: "reaction" });
-    const convId = ownerId ? await storyReplyMirrorConv({ from: reply.uid, to: ownerId, replyId: reply.id, storyId }) : null;
-    return json(200, {
-        success: true, reply,
-        ...(convId ? { dm: { conversationId: convId } } : { dm: null, dmSkipped: "duplicate" }),
-    });
+function replyDone(reply: StoryReply, mirror: StoryMirror | null) {
+    const dmFields = mirror?.mirrored
+        ? { dm: { conversationId: mirror.convId } }
+        : { dm: null, dmSkipped: mirror ? mirror.code : (reply.text ? "error" : "reaction") };
+    return json(200, { success: true, reply: publicReply(reply), ...dmFields });
+}
+
+/**
+ * 同じ鍵の送り直しへの返事。返信は足さず、知らせも出さない。
+ *
+ * **初めの回が途中で落ちて欠けた物だけ補う**（鍵が無かった頃は、送り直しが別の1件になって届いていた。
+ * 何もしないと「送れた」と答えたまま、写しや数が永久に欠ける）:
+ *   - DM の写し: もう一度写す。`sendDm` が同じ id の通を足さず、未読も二重に数えず、受信箱の行だけ欠けていれば直す。
+ *     取り消した通は返信の行も消えているので、ここには来ない（`unsendMessage`）
+ *   - 返信の数: 一度も書けていないとき（投稿者が返信の一覧を開けない）だけ書く
+ */
+async function sameReplyAgain(
+    story: StoryItem, storyId: string, ownerId: string | undefined, reply: StoryReply, count: number,
+) {
+    const mirror = await mirrorReply(storyId, ownerId, reply);
+    if (typeof story.replyCount !== "number") {
+        await ddb.send(new UpdateCommand({
+            TableName: PHOTOS_TABLE,
+            Key: { id: storyId },
+            UpdateExpression: "SET replyCount = :n",
+            // 同時に走っている初めの回が書いた、より新しい数を戻さない
+            ConditionExpression: "attribute_exists(id) AND attribute_not_exists(archivedAt) AND attribute_not_exists(replyCount)",
+            ExpressionAttributeValues: { ":n": count },
+        })).catch((e) => {
+            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") {
+                console.error(`postStoryReply: 送り直しで件数を補えませんでした（${storyId}）:`, e);
+            }
+        });
+    }
+    return replyDone(reply, mirror);
 }
 
 /** GET /stories/{id}/replies — 届いた返信（投稿者だけ） */
