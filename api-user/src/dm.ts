@@ -25,7 +25,7 @@ import { readSharedTrip, isTripMember, isPlanId, type SharedTrip } from "./tripP
 import { readVisiblePhoto, isPhotoId } from "./photoVisibility";
 import {
     DM_CONVS_MAX, DM_REQUESTS_MAX, DM_INBOX_HARD_MAX, DM_DECLINED_MAX, slotCounts,
-    DM_EXCERPT_MAX, dmInboxId, declinedAttr, readDmInbox, unreadConvCount,
+    DM_EXCERPT_MAX, dmInboxId, declinedAttr, readDmInbox, type DmInbox, unreadConvCount,
     type DmEntryState,
 } from "./dmInbox";
 
@@ -156,6 +156,15 @@ export function parseConvId(id: string | undefined): { lo: string; hi: string } 
     if (!isUserId(lo) || !isUserId(hi) || lo !== lo.toLowerCase() || hi !== hi.toLowerCase() || !(lo < hi)) return null;
     return { lo, hi };
 }
+
+/** 本人が入っている会話の2人（`peer` は相手）。入っていない・形が違うなら null */
+function myPair(uid: string, convId: string | undefined): { lo: string; hi: string; peer: string } | null {
+    const pair = parseConvId(convId);
+    if (!pair || (uid !== pair.lo && uid !== pair.hi)) return null;
+    return { ...pair, peer: uid === pair.lo ? pair.hi : pair.lo };
+}
+
+const convNotFound = () => jsonError(404, "会話が見つかりません", "notFound");
 
 const sideOf = (c: { lo: string }, uid: string) => (uid === c.lo ? "lo" : "hi") as "lo" | "hi";
 const clearedAtOf = (c: DmConv, uid: string): string => (sideOf(c, uid) === "lo" ? c.loClearedAt : c.hiClearedAt) ?? "";
@@ -402,11 +411,11 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
     if (!isUserId(me) || !isUserId(to) || to === me) return fail(400, "不正なリクエスト", "badRequest");
     const text = cleanDmText(inp.text);
     // 写真は ID の形だけ先に見る（見せてよいかは下で読む）。**欄があって形が違えば断る**（黙って文字だけにしない）
-    const photoId = inp.photoId === undefined || inp.photoId === null ? undefined : isPhotoId(inp.photoId) ? inp.photoId : null;
-    if (photoId === null) return fail(400, "不正なリクエスト", "badRequest");
+    const photoId = inp.photoId ?? undefined;
+    if (photoId !== undefined && !isPhotoId(photoId)) return fail(400, "不正なリクエスト", "badRequest");
     // 旅行プラン（札 #877）も同じく、**欄があって形が違えば断る**。写真・ストーリーの引用とは同時に持てない
-    const tripPlanId = inp.tripPlanId === undefined || inp.tripPlanId === null ? undefined : isPlanId(inp.tripPlanId) ? inp.tripPlanId : null;
-    if (tripPlanId === null) return fail(400, "不正なリクエスト", "badRequest");
+    const tripPlanId = inp.tripPlanId ?? undefined;
+    if (tripPlanId !== undefined && !isPlanId(tripPlanId)) return fail(400, "不正なリクエスト", "badRequest");
     if (tripPlanId && (photoId || inp.via || inp.storyId)) return fail(400, "不正なリクエスト", "badRequest");
     if (!text && !photoId && !tripPlanId) return fail(400, "メッセージを入力してください", "empty");
     // ひどい言葉は送らない（App Store 1.2・`contentFilter.ts`）。ストーリー返信の写しも同じ門を通る
@@ -453,25 +462,25 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
     // 1回目が承認済みの会話で門だけ通り、やり直しで会話が消えていたとき、相手の物か確かめていない写真を
     // 承認前の1通目に乗せない（2026-12-12・確かめ役の指摘）。こちらが通れば、下の門も済んでいる
     let recipientPhotoChecked = false;
-    const requestPhotoOk = async (): Promise<boolean> => {
-        if (!photoId || recipientPhotoChecked) return true;
-        if (!await isRecipientsVisiblePhoto(photoId, me, to)) return false;
-        recipientPhotoChecked = true;
-        photoChecked = true;
-        return true;
-    };
 
     // 旅行プランの仲間かは1回だけ読む（やり直しの度に読まない）。承認前の判定（相手も仲間か）もこの1行で見る
     let tripRow: SharedTrip | null | undefined;
     const readTrip = async () => (tripRow ??= await readSharedTrip(tripPlanId!, true));
-    // 承認前の判定。**送る人が仲間でなければ、プランの状態によらず同じ 404**（先に見る）。そのうえで受け取る相手も仲間か
-    let tripPlanFailure: SendFail = fail(400, TRIP_PLAN_REFUSED, "requestTripPlan");
-    const requestTripPlanOk = async (): Promise<boolean> => {
-        if (!tripPlanId) return true;
-        const row = await readTrip();
-        if (!isTripMember(row, me)) { tripPlanFailure = fail(404, "プランが見つかりません", "tripPlanNotFound"); return false; }
-        if (!isTripMember(row, to)) { tripPlanFailure = fail(400, TRIP_PLAN_REFUSED, "requestTripPlan"); return false; }
-        return true;
+    /** 承認前に送れない中身なら、その断り。送れるなら null */
+    const requestRefusal = async (): Promise<SendFail | null> => {
+        if (containsUrl(text)) return fail(400, URL_REFUSED, "requestUrl");
+        if (photoId && !recipientPhotoChecked) {
+            if (!await isRecipientsVisiblePhoto(photoId, me, to)) return fail(400, PHOTO_REFUSED, "requestPhoto");
+            recipientPhotoChecked = true;
+            photoChecked = true;
+        }
+        if (tripPlanId) {
+            const row = await readTrip();
+            // **送る人が仲間でなければ、プランの状態によらず同じ 404**（先に見る）。そのうえで受け取る相手も仲間か
+            if (!isTripMember(row, me)) return fail(404, "プランが見つかりません", "tripPlanNotFound");
+            if (!isTripMember(row, to)) return fail(400, TRIP_PLAN_REFUSED, "requestTripPlan");
+        }
+        return null;
     };
 
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
@@ -493,7 +502,7 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
         }
 
         // --- 規則 ---
-        let nextState: ConvState;
+        let nextState: ConvState = "inbox";
         let bumpReq = false;
         let setInbox = false;
         let initialReq = 0;
@@ -508,29 +517,23 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
             // 違うのは受け取る側の置き場所（受信箱かリクエストの棚か）と、端末への知らせの有無だけ
             nextState = "request";
             direct = autoInbox;
-            if (containsUrl(text)) return fail(400, URL_REFUSED, "requestUrl");
-            if (!await requestPhotoOk()) return fail(400, PHOTO_REFUSED, "requestPhoto");
-            if (!await requestTripPlanOk()) return fail(tripPlanFailure.status, tripPlanFailure.message, tripPlanFailure.code);
+            const refusal = await requestRefusal();
+            if (refusal) return refusal;
             // 断られたあとの再送でも、送った通数は戻らない（`dec_<送り主>`・直行の相手が消した場合も同じ）
             const prior = theirBox.declined[me] ?? 0;
             if (prior >= DM_REQUEST_MAX) return fail(429, REQUEST_LIMITED, "requestLimit");
             initialReq = prior + 1;
         } else if (conv.state === "request") {
-            direct = conv.direct === true;
             if (conv.initiator === me) {
-                if (containsUrl(text)) return fail(400, URL_REFUSED, "requestUrl");
-                if (!await requestPhotoOk()) return fail(400, PHOTO_REFUSED, "requestPhoto");
-                if (!await requestTripPlanOk()) return fail(tripPlanFailure.status, tripPlanFailure.message, tripPlanFailure.code);
+                const refusal = await requestRefusal();
+                if (refusal) return refusal;
                 if (conv.reqCount >= DM_REQUEST_MAX) return fail(429, REQUEST_LIMITED, "requestLimit");
                 nextState = "request";
                 bumpReq = true;
             } else {
                 // **受け取った人の返信が承認**
-                nextState = "inbox";
                 setInbox = true;
             }
-        } else {
-            nextState = "inbox";
         }
 
         // 写真は**送る人に今見せてよい写真だけ**（下書き・非公開・範囲の外・持ち主にブロックされた人は送れない）。
@@ -811,9 +814,7 @@ const shapeMessage = (
  * ブロックの集合。**読めなければ返さない（投げる）**——DM は「隠すべき会話を出してしまう」方が
  * 「一時的に開けない」より悪い（通知の一覧は出す側に倒すが、会話は逆）。
  */
-async function hiddenFor(uid: string): Promise<Set<string>> {
-    return hiddenUserIds(uid);
-}
+const hiddenFor = hiddenUserIds;
 
 async function listInbox(uid: string) {
     const [box, hidden] = await Promise.all([readDmInbox(uid), hiddenFor(uid)]);
@@ -839,17 +840,17 @@ async function listInbox(uid: string) {
 }
 
 async function getConversation(uid: string, convId: string | undefined, sinceRaw: string | undefined) {
-    const pair = parseConvId(convId);
-    if (!pair || (uid !== pair.lo && uid !== pair.hi)) return jsonError(404, "会話が見つかりません", "notFound");
-    const peer = uid === pair.lo ? pair.hi : pair.lo;
+    const pair = myPair(uid, convId);
+    if (!pair) return convNotFound();
+    const { peer } = pair;
     const hidden = await hiddenFor(uid);
     // **隠すだけで消さない**（解除で戻る）。ブロックされた側にも同じ 404
-    if (hidden.has(peer)) return jsonError(404, "会話が見つかりません", "notFound");
+    if (hidden.has(peer)) return convNotFound();
     // 強い読み（送った直後の読み直しで、自分の送ったものが見えないことが無いように）
     const [box, conv] = await Promise.all([readDmInbox(uid, true), readConv(pair.lo, pair.hi)]);
     const entry = box.convs[convId!];
     // 受信箱に無い＝自分の側を消した（本体が相手のために残っていても見せない）
-    if (!conv || !entry) return jsonError(404, "会話が見つかりません", "notFound");
+    if (!conv || !entry) return convNotFound();
 
     const since = sinceRaw && !Number.isNaN(Date.parse(sinceRaw)) ? sinceRaw : "";
     // **変化なしは軽い空応答**（定期の読み直しで本文を送り直さない）
@@ -894,8 +895,8 @@ async function getConversation(uid: string, convId: string | undefined, sinceRaw
 // ---------------------------------------------------------------------------
 
 async function markRead(uid: string, convId: string | undefined) {
-    const pair = parseConvId(convId);
-    if (!pair || (uid !== pair.lo && uid !== pair.hi)) return jsonError(404, "会話が見つかりません", "notFound");
+    const pair = myPair(uid, convId);
+    if (!pair) return convNotFound();
     // 行が無い（消した・まだ無い）なら何もしない
     await wrote(ddb.send(new UpdateCommand({
         TableName: PHOTOS_TABLE,
@@ -910,13 +911,13 @@ async function markRead(uid: string, convId: string | undefined) {
 
 /** 受け取ったリクエストを承認する（返信しなくても承認できる） */
 async function acceptRequest(uid: string, convId: string | undefined) {
-    const pair = parseConvId(convId);
-    if (!pair || (uid !== pair.lo && uid !== pair.hi)) return jsonError(404, "会話が見つかりません", "notFound");
-    const peer = uid === pair.lo ? pair.hi : pair.lo;
-    if ((await hiddenFor(uid)).has(peer)) return jsonError(404, "会話が見つかりません", "notFound");
+    const pair = myPair(uid, convId);
+    if (!pair) return convNotFound();
+    const { peer } = pair;
+    if ((await hiddenFor(uid)).has(peer)) return convNotFound();
     const [box, conv] = await Promise.all([readDmInbox(uid, true), readConv(pair.lo, pair.hi)]);
     const entry = box.convs[convId!];
-    if (!conv || !entry) return jsonError(404, "会話が見つかりません", "notFound");
+    if (!conv || !entry) return convNotFound();
     if (conv.state !== "request") return okJson({ ok: true });   // 承認済み（押し直し）
     if (conv.initiator === uid) return jsonError(400, "不正なリクエスト", "badRequest");
     const now = new Date().toISOString();
@@ -955,13 +956,29 @@ type RemoveMode = {
  * ＝上限に届いていないものから外す）。会話を消すとき（`removeConversation`）と、送信の取り消しで
  * 受け取った側の行を外すとき（`fixEntryAfterUnsend`）で同じ形にする
  */
-function declineMarks(declined: Readonly<Record<string, number>>, sender: string): { evict: string[] } {
-    const evict: string[] = [];
-    if (declined[sender] === undefined) {
-        const others = Object.entries(declined).sort((x, y) => x[1] - y[1]);
-        for (let i = 0; i < others.length - (DM_DECLINED_MAX - 1); i++) evict.push(others[i][0]);
+function evictedMarks(declined: Readonly<Record<string, number>>, sender: string): string[] {
+    if (declined[sender] !== undefined) return [];
+    const others = Object.entries(declined).sort((x, y) => x[1] - y[1]).map(([uid]) => uid);
+    return others.slice(0, Math.max(0, others.length - (DM_DECLINED_MAX - 1)));
+}
+
+/**
+ * 受信箱の行を外す式。**承認前の会話を、受け取った人（`owner`）が消したら断った印を残す**（直行の相手でも同じ規則）。
+ * 残さないときの `values` は空
+ */
+function dropEntry(owner: string, peer: string, convId: string, box: DmInbox, conv: DmConv | null) {
+    if (conv?.state !== "request" || conv.initiator === owner) {
+        return { expression: "REMOVE convs.#c", names: { "#c": convId }, values: {} };
     }
-    return { evict };
+    const evict = evictedMarks(box.declined, peer);
+    return {
+        expression: "REMOVE convs.#c" + evict.map((_, i) => `, #ev${i}`).join("") + " SET #dec = :n",
+        names: {
+            "#c": convId, "#dec": declinedAttr(peer),
+            ...Object.fromEntries(evict.map((u, i) => [`#ev${i}`, declinedAttr(u)])),
+        },
+        values: { ":n": Math.max(conv.reqCount, box.declined[peer] ?? 0) },
+    };
 }
 
 /**
@@ -974,28 +991,23 @@ function declineMarks(declined: Readonly<Record<string, number>>, sender: string
  *      その間に相手が送っていたら消さない）
  */
 export async function removeConversation(uid: string, convId: string | undefined, mode: RemoveMode = {}): Promise<{ status: number; error?: string }> {
-    const pair = parseConvId(convId);
-    if (!pair || (uid !== pair.lo && uid !== pair.hi)) return { status: 404, error: "会話が見つかりません" };
-    const peer = uid === pair.lo ? pair.hi : pair.lo;
+    const pair = myPair(uid, convId);
+    if (!pair) return { status: 404, error: "会話が見つかりません" };
+    const { peer } = pair;
     const [box, conv] = await Promise.all([readDmInbox(uid, true), readConv(pair.lo, pair.hi)]);
     const entry = box.convs[convId!];
     if (mode.requestOnly && entry?.state !== "request") return { status: 400, error: "リクエストではありません" };
 
     if (!mode.account) {
-        // **承認前の会話を受け取った人が消したら、直行の相手でも断った印を残す**（全員に同じ規則）
-        const declining = conv !== null && conv.state === "request" && conv.initiator !== uid;
-        // 断った印は DM_DECLINED_MAX 人まで。越えるなら、通数の小さい（上限に届いていない）ものから外す（`declineMarks`）
-        const evict: string[] = declining ? declineMarks(box.declined, peer).evict : [];
+        const drop = dropEntry(uid, peer, convId!, box, conv);
         try {
             await ddb.send(new UpdateCommand({
                 TableName: PHOTOS_TABLE,
                 Key: { id: dmInboxId(uid) },
-                UpdateExpression: "REMOVE convs.#c" + evict.map((_, i) => `, #ev${i}`).join("") + (declining ? " SET #dec = :n" : ""),
-                ExpressionAttributeNames: {
-                    "#c": convId!, ...(declining ? { "#dec": declinedAttr(peer) } : {}),
-                    ...Object.fromEntries(evict.map((u, i) => [`#ev${i}`, declinedAttr(u)])),
-                },
-                ...(declining ? { ExpressionAttributeValues: { ":n": Math.max(conv!.reqCount, box.declined[peer] ?? 0) } } : {}),
+                UpdateExpression: drop.expression,
+                ExpressionAttributeNames: drop.names,
+                // 空の値の表は DynamoDB が断るので、値が無ければ欄ごと付けない
+                ...(Object.keys(drop.values).length > 0 ? { ExpressionAttributeValues: drop.values } : {}),
             }));
         } catch (e) {
             // 受信箱の行（map）がまだ無い人。外すものが無い
@@ -1058,13 +1070,13 @@ type ReportCopy = { id: string; from?: string; text?: string; t: string; photoId
 export const DM_REPORT_KEEP_MAX = 100;
 
 async function reportConversation(uid: string, convId: string | undefined, body: { reason?: unknown; note?: unknown }) {
-    const pair = parseConvId(convId);
-    if (!pair || (uid !== pair.lo && uid !== pair.hi)) return jsonError(404, "会話が見つかりません", "notFound");
+    const pair = myPair(uid, convId);
+    if (!pair) return convNotFound();
     if (!isReportReason(body.reason)) return jsonError(400, "理由を選んでください");
-    const peer = uid === pair.lo ? pair.hi : pair.lo;
+    const { peer } = pair;
     const [box, conv] = await Promise.all([readDmInbox(uid), readConv(pair.lo, pair.hi)]);
     // 自分の受信箱に在る会話だけ。**ブロック中でも通報できる**（ブロックした直後に通報するのがふつう）
-    if (!conv || !box.convs[convId!]) return jsonError(404, "会話が見つかりません", "notFound");
+    if (!conv || !box.convs[convId!]) return convNotFound();
     // **通報時点の直近20通を写して残す**（あとで相手が消しても、運営が見られる）。
     // 自分に見えているぶんだけ（自分の側を消す前のものは写さない）
     const last = visibleTo(conv, uid).slice(-DM_REPORT_LAST);
@@ -1132,10 +1144,10 @@ const CONV_GONE: UnsendResult = { status: 404, error: "会話が見つかりま�
  *     ——**古いサーバーに届いても本文が空として 400 で断られる**（DELETE にすると、古いサーバーは会話ごと消してしまう）
  */
 export async function unsendMessage(uid: string, convId: string | undefined, rawId: unknown): Promise<UnsendResult> {
-    const pair = parseConvId(convId);
-    if (!pair || (uid !== pair.lo && uid !== pair.hi)) return CONV_GONE;
+    const pair = myPair(uid, convId);
+    if (!pair) return CONV_GONE;
     if (!isMessageId(rawId)) return { status: 400, error: "不正なリクエスト", code: "badRequest" };
-    const peer = uid === pair.lo ? pair.hi : pair.lo;
+    const { peer } = pair;
     if ((await hiddenFor(uid)).has(peer)) return CONV_GONE;
 
     /** 相手の未読を直す手がかり（取り消した通が送り主の通の中で後ろから何番目か）。-1 は分からない */
@@ -1198,10 +1210,10 @@ export async function unsendMessage(uid: string, convId: string | undefined, raw
  *     ——**古いサーバーに届いても本文が空として 400 で断られる**（取り消しと同じ考え）
  */
 export async function reactMessage(uid: string, convId: string | undefined, rawId: unknown, rawHeart: unknown): Promise<UnsendResult> {
-    const pair = parseConvId(convId);
-    if (!pair || (uid !== pair.lo && uid !== pair.hi)) return CONV_GONE;
+    const pair = myPair(uid, convId);
+    if (!pair) return CONV_GONE;
     if (!isMessageId(rawId) || typeof rawHeart !== "boolean") return { status: 400, error: "不正なリクエスト", code: "badRequest" };
-    const peer = uid === pair.lo ? pair.hi : pair.lo;
+    const { peer } = pair;
     if ((await hiddenFor(uid)).has(peer)) return CONV_GONE;
     for (let attempt = 0; ; attempt++) {
         if (attempt === WRITE_RETRIES) return { status: 409, error: "混み合っています。もう一度お試しください", code: "busy" };
@@ -1302,21 +1314,14 @@ async function fixEntryAfterUnsend(
         try {
             if (!last && dropWhenEmpty) {
                 // 相手に見える通が無い: 中身の無い会話を残さない（跡を残さない）。承認前なら断った印を残す
-                const declining = conv.state === "request" && conv.initiator !== owner;
-                const d = declining ? declineMarks(box.declined, other) : { evict: [] as string[] };
+                const drop = dropEntry(owner, other, convId, box, conv);
                 await ddb.send(new UpdateCommand({
                     TableName: PHOTOS_TABLE,
                     Key: { id: dmInboxId(owner) },
-                    UpdateExpression: "REMOVE convs.#c" + d.evict.map((_, k) => `, #ev${k}`).join("") + (declining ? " SET #dec = :n" : ""),
+                    UpdateExpression: drop.expression,
                     ConditionExpression: cond,
-                    ExpressionAttributeNames: {
-                        ...names, ...(declining ? { "#dec": declinedAttr(other) } : {}),
-                        ...Object.fromEntries(d.evict.map((u, k) => [`#ev${k}`, declinedAttr(u)])),
-                    },
-                    ExpressionAttributeValues: {
-                        ...condValues,
-                        ...(declining ? { ":n": Math.max(conv.reqCount, box.declined[other] ?? 0) } : {}),
-                    },
+                    ExpressionAttributeNames: { ...names, ...drop.names },
+                    ExpressionAttributeValues: { ...condValues, ...drop.values },
                 }));
                 return;
             }
@@ -1466,10 +1471,10 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             return r.status === 200 ? okJson({ ok: true }) : jsonError(r.status, r.error ?? "失敗しました", r.code);
         }
         if (route === "POST /dm/{id}/messages") {
-            const pair = parseConvId(id);
-            if (!pair || (uid !== pair.lo && uid !== pair.hi)) return jsonError(404, "会話が見つかりません", "notFound");
+            const pair = myPair(uid, id);
+            if (!pair) return convNotFound();
             return await sendResult(await sendDm({
-                me: uid, to: uid === pair.lo ? pair.hi : pair.lo, text: body.text, id: typeof body.id === "string" ? body.id : undefined,
+                me: uid, to: pair.peer, text: body.text, id: typeof body.id === "string" ? body.id : undefined,
                 photoId: body.photoId, tripPlanId: body.tripPlanId, push: true, myName,
             }));
         }

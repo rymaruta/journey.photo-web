@@ -5,11 +5,12 @@ import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { BatchGetCommand, DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { errName, wrote } from "./writeResult";
+import { omit } from "./omit";
 import { getRow } from "./getRow";
 import { updateUserList, updateUserRow, readUserRows, readUserList, UserListError } from "./userList";
 import { sanitizeText, sanitizeSpotId } from "./sanitize";
 import { assertLiveCaller } from "./liveCaller";
-import { inviteKey, isValidInviteToken } from "./invite";
+import { inviteKey, isValidInviteToken, stringList } from "./invite";
 import { tripChatKey, appendTripChat, addedMessages } from "./tripChat";
 
 /**
@@ -609,11 +610,9 @@ export const TRIP_REMOVED_MAX = 200;
 export const TRIP_PAST_INVITES_MAX = 20;
 
 export const removedIdsOf = (row: { removedIds?: unknown } | null | undefined): string[] =>
-    Array.isArray(row?.removedIds) ? (row!.removedIds as unknown[]).filter((v): v is string => typeof v === "string") : [];
+    stringList(row?.removedIds);
 export const pastInviteTokensOf = (row: { pastInviteTokens?: unknown } | null | undefined): string[] =>
-    Array.isArray(row?.pastInviteTokens)
-        ? (row!.pastInviteTokens as unknown[]).filter((v): v is string => isValidInviteToken(v))
-        : [];
+    stringList(row?.pastInviteTokens).filter(isValidInviteToken);
 
 /** プラン ID の形（`randomUUID`）。任意の文字列を行の鍵にさせない */
 export const isPlanId = (v: unknown): v is string =>
@@ -625,15 +624,13 @@ export function isStoredSharedTrip(x: unknown): x is SharedTrip {
     return Array.isArray(p.memberIds) && typeof p.ownerId === "string";
 }
 
-export function memberIdsOf(row: { memberIds?: unknown } | null | undefined): string[] {
-    return Array.isArray(row?.memberIds) ? (row!.memberIds as unknown[]).filter((v): v is string => typeof v === "string") : [];
-}
+export const memberIdsOf = (row: { memberIds?: unknown } | null | undefined): string[] => stringList(row?.memberIds);
 
 export const isTripMember = (row: SharedTrip | null, uid: string) => !!row && memberIdsOf(row).includes(uid);
 
 /** 一冊に写真を入れている仲間（**今の仲間だけ**・仲間の並び順）。抜けた人の古い印は読むときに外す */
 export function bookInOf(row: { memberIds?: unknown; bookIn?: unknown } | null | undefined): string[] {
-    const flagged = new Set(Array.isArray(row?.bookIn) ? (row!.bookIn as unknown[]).filter((v): v is string => typeof v === "string") : []);
+    const flagged = new Set(stringList(row?.bookIn));
     return memberIdsOf(row).filter((m) => flagged.has(m));
 }
 
@@ -715,8 +712,7 @@ export function attributeItems(prev: readonly TripDay[], next: readonly TripDay[
     const days = next.map((d, di) => ({
         ...d,
         items: d.items.map((it) => {
-            const { by: _drop, ...bare } = it as TripItem & { by?: string };
-            void _drop;
+            const bare = omit(it, "by");
             const q = pool.get(itemKey(it));
             if (q && q.length > 0) {
                 const by = q.shift();
@@ -740,11 +736,8 @@ export type SharedWrite =
     | { kind: "revRequired"; row: SharedTrip };
 
 /** 書き込みの土台から外す欄（`updateUserRow` が付け直す） */
-function rowFields(row: SharedTrip): Record<string, unknown> {
-    const { id: _id, uid: _uid, rev: _rev, updatedAt: _u, ...rest } = row as SharedTrip & { id?: string; uid?: string };
-    void _id; void _uid; void _rev; void _u;
-    return rest;
-}
+export const rowFields = (row: SharedTrip) =>
+    omit(row as SharedTrip & { id?: string; uid?: string }, "id", "uid", "rev", "updatedAt");
 
 /**
  * 共有したプランを直す（**仲間なら誰でも**）。送られた項目だけを差し替える（`updateTrip` と同じ）。
@@ -810,8 +803,8 @@ type Joined = { list: string[]; reads: Record<string, number>; left: string[] };
  * 上限 `TRIPS_LEFT_MAX`（古い方から落とす）。もう一度入ったら `left` から外す
  */
 function joinedFields(item: Record<string, unknown> | undefined): Joined {
-    const list = Array.isArray(item?.list) ? (item!.list as unknown[]).filter(isPlanId) : [];
-    const left = Array.isArray(item?.left) ? (item!.left as unknown[]).filter(isPlanId) : [];
+    const list = stringList(item?.list).filter(isPlanId);
+    const left = stringList(item?.left).filter(isPlanId);
     const raw = item?.reads;
     const reads: Record<string, number> = {};
     if (raw && typeof raw === "object" && !Array.isArray(raw)) {
@@ -849,9 +842,7 @@ export async function joinIndexRemove(uid: string, planId: string, remember = fa
         const nextLeft = remember ? [planId, ...left.filter((x) => x !== planId)].slice(0, TRIPS_LEFT_MAX) : left;
         const changed = list.includes(planId) || planId in reads || (remember && left[0] !== planId);
         if (!changed) return null;
-        const { [planId]: _gone, ...rest } = reads;
-        void _gone;
-        return { list: list.filter((x) => x !== planId), reads: rest, left: nextLeft };
+        return { list: list.filter((x) => x !== planId), reads: omit(reads, planId), left: nextLeft };
     });
 }
 
@@ -882,15 +873,14 @@ export async function markTripRead(uid: string, planId: string, seq: number): Pr
 export async function shareTrip(uid: string, planId: string):
     Promise<{ kind: "ok"; row: SharedTrip } | { kind: "notfound" } | { kind: "limit"; reason: string }> {
     if (!isPlanId(planId)) return { kind: "notfound" };
+    const joinedFull = { kind: "limit", reason: `共有できる旅行プランは${TRIPS_JOINED_MAX}個までです。使わないものを消してください` } as const;
     let row = await readSharedTrip(planId, true);
     if (row && row.ownerId !== uid) return isTripMember(row, uid) ? { kind: "ok", row } : { kind: "notfound" };
     if (!row) {
         const own = await readUserRows(tripsId(uid), isStoredTripPlan, `trips#${uid}`, true);
         const plan = own.find((p) => p.planId === planId);
         if (!plan) return { kind: "notfound" };
-        if ((await readJoined(uid)).list.length >= TRIPS_JOINED_MAX) {
-            return { kind: "limit", reason: `共有できる旅行プランは${TRIPS_JOINED_MAX}個までです。使わないものを消してください` };
-        }
+        if ((await readJoined(uid)).list.length >= TRIPS_JOINED_MAX) return joinedFull;
         const now = new Date().toISOString();
         const item = {
             ...plan,
@@ -909,13 +899,8 @@ export async function shareTrip(uid: string, planId: string):
         row = await readSharedTrip(planId, true);
         if (!row) return { kind: "notfound" };
     }
-    if (await joinIndexAdd(uid, planId) === "full") {
-        return { kind: "limit", reason: `共有できる旅行プランは${TRIPS_JOINED_MAX}個までです。使わないものを消してください` };
-    }
-    await updateUserList<TripPlan>(tripsId(uid), uid, NO_TRUNCATE, (list) => {
-        const next = list.filter((p) => !(isStoredTripPlan(p) && p.planId === planId));
-        return next.length === list.length ? null : next;
-    });
+    if (await joinIndexAdd(uid, planId) === "full") return joinedFull;
+    await dropOwnCopy(uid, planId);
     return { kind: "ok", row };
 }
 
@@ -939,9 +924,7 @@ export async function addTripMember(planId: string, newUid: string, opts: { read
         if (members.length >= TRIP_MEMBERS_MAX) { result = "full"; return null; }
         result = "ok";
         const rest = removed.filter((x) => x !== newUid);
-        const { removedIds: _r, ...fields } = rowFields(item);
-        void _r;
-        return { ...fields, memberIds: [...members, newUid], ...(rest.length > 0 ? { removedIds: rest } : {}) };
+        return { ...omit(rowFields(item), "removedIds"), memberIds: [...members, newUid], ...(rest.length > 0 ? { removedIds: rest } : {}) };
     });
     if (result === "ok" || result === "already") {
         if (await joinIndexAdd(newUid, planId) === "full" && result === "ok") {
@@ -974,9 +957,7 @@ export async function setBookIn(planId: string, uid: string, on: boolean): Promi
         // 仲間の並び順で持つ（読む `bookInOf` と同じ順）
         const next = memberIdsOf(item).filter((m) => want.has(m)).slice(0, TRIP_MEMBERS_MAX);
         if (next.length === before.length && next.every((m) => before.includes(m))) return null;
-        const { bookIn: _b, ...fields } = rowFields(item);
-        void _b;
-        return { ...fields, ...(next.length > 0 ? { bookIn: next } : {}) };
+        return { ...omit(rowFields(item), "bookIn"), ...(next.length > 0 ? { bookIn: next } : {}) };
     });
     return result;
 }
@@ -1004,10 +985,9 @@ export async function removeTripMember(planId: string, uid: string, opts: { byOw
                 : removedIdsOf(item);
             // 一冊の印からも外す（読むときにも外すが、抜けた人の印を行に残さない・2026-12-14）
             const book = bookInOf(item).filter((m) => m !== uid);
-            const { removedIds: _r, bookIn: _b, ...fields } = rowFields(item);
-            void _r; void _b;
             return {
-                ...fields, memberIds: rest, ownerId: item.ownerId === uid ? rest[0] : item.ownerId,
+                ...omit(rowFields(item), "removedIds", "bookIn"),
+                memberIds: rest, ownerId: item.ownerId === uid ? rest[0] : item.ownerId,
                 ...(removed.length > 0 ? { removedIds: removed } : {}),
                 ...(book.length > 0 ? { bookIn: book } : {}),
             };
