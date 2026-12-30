@@ -252,8 +252,7 @@ describe("Deploy Site が users テーブル名をビルドへ渡す", () => {
  *
  * `app/data/profiles.json` は毎ビルド作り直す（git に入っているのは `{}`）。
  * 表示名は読めなくても写真の行に前の値が残るが、**プロフィールには
- * 前の値が無い**ので、読めなかった回はそのビルドから自己紹介・website・
- * Instagram が消える。非対称なのに扱いが同じで、
+ * 前の値が無い**ので、読めなかった回はそのビルドから自己紹介・website が消える。非対称なのに扱いが同じで、
  * **for 全体を try で包んでいたので1人でも落ちれば全員ぶんが空**だった。
  */
 describe("プロフィールの読み取りは1人ずつ見張る", () => {
@@ -278,6 +277,15 @@ describe("プロフィールの読み取りは1人ずつ見張る", () => {
         const { profiles, readFailures } = lastPublicProfiles();
         expect(profiles).toEqual({ u1: { searchHidden: true } });
         expect(readFailures, "読めなかったことが残っていない（0人と区別が付かない）").toBe(1);
+    });
+
+    // 編集の欄を消した（2026-12-30）。本人が直せない値を公開の控えに書き出さない。引きにも行かない
+    it("保存ずみの Instagram は書き出さない（ウェブサイトは残す）", async () => {
+        mockSend.mockResolvedValue(withItem({ bio: "自己紹介", website: "https://example.com", instagram: "tabi" }));
+        await freshDisplayNames(ddb, [photo("p1", "u1")]);
+        expect(lastPublicProfiles().profiles).toEqual({ u1: { bio: "自己紹介", website: "https://example.com" } });
+        expect(mockSend.mock.calls[0][0].input.ProjectionExpression)
+            .toBe("displayName, deletedAt, bio, website, username, searchHidden");
     });
 
     // **「誰も書いていない」と「読めなかった」を同じ 0 にしない**
@@ -321,7 +329,6 @@ describe("プロフィールを書き出したときに出す行", () => {
         expect(lines).toContain("2人ぶんのプロフィールを読めませんでした");
         expect(lines, "何が起きるかを言っていない").toContain("自己紹介");
         expect(lines).toContain("website");
-        expect(lines).toContain("Instagram");
         expect(lines, "戻ることを言っていない").toContain("次のビルド");
     });
 

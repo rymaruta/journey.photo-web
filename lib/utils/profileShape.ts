@@ -66,7 +66,6 @@ export function sanitizeProfile<T extends object>(raw: unknown, label: string): 
         displayName: displayString(obj.displayName),
         bio: displayString(obj.bio),
         website: displayString(obj.website),
-        instagram: displayString(obj.instagram),
         statusText: displayString(obj.statusText),
         homeLocation: displayString(obj.homeLocation),
         themeColor: displayString(obj.themeColor),

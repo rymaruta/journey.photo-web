@@ -68,13 +68,14 @@ const INDEX_OUTPUT = path.resolve(__dirname, "../app/data/photo-index.json");
  * 効くのは:
  *
  *   `description` … 何をしている人か（自己紹介）
- *   `sameAs`      … **他所の自分**（ウェブサイト・Instagram）。
+ *   `sameAs`      … **他所の自分**（ウェブサイト）。
  *                   同姓同名と区別する、いちばん強い手がかり
  *
  * `photos.json` には写真の項目しか無く、自己紹介もリンクも持っていない
  * （users テーブルの側）。表示名を突き合わせるついでに引いて、ここへ出す。
  * **公開プロフィールに出ている情報だけ**（`bio` / `website` /
- * `instagram` / `username`）。メールも登録日時も出さない。
+ * `username`）。メールも登録日時も出さない。
+ * Instagram は書き出さない（2026-12-30 に編集の欄を消し、本人が直せないため）。
  */
 const PROFILE_OUTPUT = path.resolve(__dirname, "../app/data/profiles.json");
 // Web のトップの大きな写真の設定（管理者が変える1行 `sitehero#web`・`api-user/src/siteHero.ts`）
@@ -341,7 +342,7 @@ function profileWriteNotes(outputPath, profiles, readFailures) {
     const lines = [`[sync] ${outputPath} に書き込みました（${Object.keys(profiles ?? {}).length}人ぶん）`];
     if (readFailures > 0) {
         lines.push(`[sync] ⚠️ ${readFailures}人ぶんのプロフィールを読めませんでした。`
-            + "このビルドでは その人の 自己紹介・website・Instagram が出ません"
+            + "このビルドでは その人の 自己紹介・website が出ません"
             + "（プロフィールの説明文も組み立て文に落ちます）。"
             + "その人のプロフィールは検索エンジンに出さない扱いにします（noindex）。次のビルドで戻ります。");
     }
@@ -360,7 +361,7 @@ function lastPublicProfiles() {
  */
 function publicProfileFields(item) {
     const out = {};
-    for (const k of ["bio", "website", "instagram", "username"]) {
+    for (const k of ["bio", "website", "username"]) {
         const v = item?.[k];
         if (typeof v === "string" && v.trim()) out[k] = v.trim();
     }
@@ -403,14 +404,14 @@ async function freshDisplayNames(ddb, photos) {
     // **1人の読み取りが落ちると全員ぶんが空**になっていた。表示名の側は
     // 「古いまま」で済むが、**プロフィールには古い値が無い**
     // ——`app/data/profiles.json` は毎ビルド作り直す（git の中身は `{}`）ので、
-    // 落ちた回はそのビルドから**自己紹介・website・Instagram が消える**。
+    // 落ちた回はそのビルドから**自己紹介・website が消える**。
     // 「今までどおり」ではなく「消える」＝非対称だったのに、扱いが同じだった。
     for (const userId of ids) {
         try {
             const res = await ddb.send(new GetCommand({
                 TableName: usersTable,
                 Key: { userId },
-                ProjectionExpression: "displayName, deletedAt, bio, website, instagram, username, searchHidden",
+                ProjectionExpression: "displayName, deletedAt, bio, website, username, searchHidden",
             }));
             const item = res.Item;
             // 退会した人の名前は入れ直さない（写真側の値もそのまま残す。

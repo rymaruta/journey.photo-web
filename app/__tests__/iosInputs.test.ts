@@ -98,16 +98,8 @@ describe("#22 テーマソングの開始・終了（m:ss）", () => {
     });
 });
 
-describe("#28 Instagram の欄", () => {
-    it("先頭の大文字化・自動修正を切り、全角の「＠」も落とす", () => {
-        const tag = inputById(code("app/user/profile/page.tsx"), "profile-instagram");
-        expect(tag).toContain('autoCapitalize="none"');
-        expect(tag).toContain('autoCorrect="off"');
-        expect(tag).toContain("spellCheck={false}");
-        expect(tag).toContain("/^[@＠]/");
-    });
-
-    it("タグの欄も先頭を大文字にしない", () => {
+describe("#28 タグの欄", () => {
+    it("先頭を大文字にしない", () => {
         const field = code("app/components/PostFields.tsx");
         const tag = field.slice(field.indexOf("function TagField"));
         expect(tag.slice(tag.indexOf("<input"), tag.indexOf("/>", tag.indexOf("<input")))).toContain('autoCapitalize="none"');
