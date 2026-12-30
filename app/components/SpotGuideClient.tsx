@@ -23,6 +23,7 @@ import SpotNext, { NEARBY_SECTION_ID, ACCESS_SECTION_ID } from "./SpotNext";
 import { directionsUrl } from "@/lib/utils/photoTrip";
 import SpotPhotosSection from "./SpotPhotosSection";
 import SpotHero, { SampleNote } from "./SpotHero";
+import { ChipRow, FactItem, ParkingText } from "./SpotFactRows";
 import { Head, NightSky, SpotLightSection, TIME_LABEL } from "./SpotGuideLight";
 import type { LightCalendar } from "../../lib/utils/lightCalendar";
 import { guideTimes, lightZone } from "../../lib/utils/spotLight";
@@ -127,6 +128,16 @@ type Props = {
 const SEASON_LABEL: Record<string, string> = {
     spring: "春", summer: "夏", autumn: "秋", winter: "冬",
 };
+/** 撮影ガイドの中の、見出しつきの一覧 */
+function GuideList({ title, gap, children }: { title: string; gap: string; children: React.ReactNode }) {
+    return (
+        <div className="mb-5">
+            <p className="m-0 mb-2 text-white/60" style={{ fontSize: "12px" }}>{title}</p>
+            <ul className={`m-0 p-0 flex flex-col ${gap}`} style={{ listStyle: "none" }}>{children}</ul>
+        </div>
+    );
+}
+
 /** 出典の1行。**変わりやすい情報には必ず付く** */
 function Sources({ spot, field }: { spot: Spot; field: string }) {
     const list = sourcesFor(spot, field);
@@ -434,54 +445,27 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                                 )}
 
                                 {(spot.seasonalGuide ?? []).length > 0 && (
-                                    <div className="mb-5">
-                                        <p className="m-0 mb-2 text-white/60" style={{ fontSize: "12px" }}>
-                                            {isJa ? "季節ごとの景色" : "By season"}
-                                        </p>
-                                        <ul className="m-0 p-0 flex flex-col gap-2" style={{ listStyle: "none" }}>
-                                            {spot.seasonalGuide!.map((s) => (
-                                                <li key={s.season} className="flex gap-2.5">
-                                                    <span className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-chip text-chip-text"
-                                                          style={{ fontSize: "12px", padding: "2px 10px", height: "22px" }}>
-                                                        {SEASON_LABEL[s.season] ?? s.season}
-                                                    </span>
-                                                    <span className="text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }}>{s.text}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
+                                    <GuideList title={isJa ? "季節ごとの景色" : "By season"} gap="gap-2">
+                                        {spot.seasonalGuide!.map((s) => (
+                                            <ChipRow key={s.season} chip={SEASON_LABEL[s.season] ?? s.season} text={s.text} />
+                                        ))}
+                                    </GuideList>
                                 )}
 
                                 {guideTimeList.length > 0 && (
-                                    <div className="mb-5">
-                                        <p className="m-0 mb-2 text-white/60" style={{ fontSize: "12px" }}>
-                                            {isJa ? "時間帯" : "By time of day"}
-                                        </p>
-                                        <ul className="m-0 p-0 flex flex-col gap-2" style={{ listStyle: "none" }}>
-                                            {guideTimeList.map((t) => (
-                                                <li key={t.time} className="flex gap-2.5">
-                                                    <span className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-chip text-chip-text"
-                                                          style={{ fontSize: "12px", padding: "2px 10px", height: "22px" }}>
-                                                        {TIME_LABEL[t.time] ?? t.time}
-                                                    </span>
-                                                    <span className="text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }}>{t.text}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
+                                    <GuideList title={isJa ? "時間帯" : "By time of day"} gap="gap-2">
+                                        {guideTimeList.map((t) => (
+                                            <ChipRow key={t.time} chip={TIME_LABEL[t.time] ?? t.time} text={t.text} />
+                                        ))}
+                                    </GuideList>
                                 )}
 
                                 {(spot.compositionTips ?? []).length > 0 && (
-                                    <div className="mb-5">
-                                        <p className="m-0 mb-2 text-white/60" style={{ fontSize: "12px" }}>
-                                            {isJa ? "構図のヒント" : "Composition"}
-                                        </p>
-                                        <ul className="m-0 p-0 flex flex-col gap-1.5" style={{ listStyle: "none" }}>
-                                            {spot.compositionTips!.map((c) => (
-                                                <li key={c} className="text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }}>・{c}</li>
-                                            ))}
-                                        </ul>
-                                    </div>
+                                    <GuideList title={isJa ? "構図のヒント" : "Composition"} gap="gap-1.5">
+                                        {spot.compositionTips!.map((c) => (
+                                            <li key={c} className="text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }}>・{c}</li>
+                                        ))}
+                                    </GuideList>
                                 )}
 
                                 {/* ⚠️ 注意事項は**出典が無ければ出さない**（`showsField`）。
@@ -529,31 +513,15 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
                                 )}
                                 {showsField(spot, "access") && spot.access && (
                                     <dl className="m-0">
-                                        {spot.access.transit && (
-                                            <>
-                                                <dt className="text-white/55" style={{ fontSize: "12px" }}>{isJa ? "公共交通機関" : "Transit"}</dt>
-                                                <dd className="m-0 mb-2 text-white/85" style={{ fontSize: "13px", lineHeight: "20px" }}>{spot.access.transit}</dd>
-                                            </>
-                                        )}
-                                        {spot.access.car && (
-                                            <>
-                                                <dt className="text-white/55" style={{ fontSize: "12px" }}>{isJa ? "車" : "By car"}</dt>
-                                                <dd className="m-0 mb-2 text-white/85" style={{ fontSize: "13px", lineHeight: "20px" }}>{spot.access.car}</dd>
-                                            </>
-                                        )}
-                                        {spot.access.walk && (
-                                            <>
-                                                <dt className="text-white/55" style={{ fontSize: "12px" }}>{isJa ? "徒歩" : "On foot"}</dt>
-                                                <dd className="m-0 mb-2 text-white/85" style={{ fontSize: "13px", lineHeight: "20px" }}>{spot.access.walk}</dd>
-                                            </>
-                                        )}
+                                        <FactItem label={isJa ? "公共交通機関" : "Transit"} texts={[spot.access.transit]} />
+                                        <FactItem label={isJa ? "車" : "By car"} texts={[spot.access.car]} />
+                                        <FactItem label={isJa ? "徒歩" : "On foot"} texts={[spot.access.walk]} />
                                     </dl>
                                 )}
                                 {showsField(spot, "access") && <Sources spot={spot} field="access" />}
                                 {showsField(spot, "parking") && spot.parking?.note && (
                                     <div className="mt-3">
-                                        <p className="m-0 text-white/55" style={{ fontSize: "12px" }}>{isJa ? "駐車場" : "Parking"}</p>
-                                        <p className="m-0 text-white/85" style={{ fontSize: "13px", lineHeight: "20px" }}>{spot.parking.note}</p>
+                                        <ParkingText text={spot.parking.note} isJa={isJa} />
                                         <Sources spot={spot} field="parking" />
                                     </div>
                                 )}

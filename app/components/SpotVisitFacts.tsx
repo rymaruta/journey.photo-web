@@ -11,11 +11,12 @@
 // - 見た目は撮影スポットの頁の既存の段（アクセスの `dl`・撮影時の注意の札）と同じ字・色・余白
 import React from "react";
 import type { SpotVisitFactsView as SpotVisitFacts, VisitFactSource, PhotoRule } from "@/lib/data/spotVisitFactsCore";
+import { ChipRow, FactItem, ParkingText } from "./SpotFactRows";
 import { sourcesOf } from "@/lib/data/spotVisitFactsCore";
 
-const LABEL = { fontSize: "12px" } as const;
 
-const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** 英語の月の短い名前 */
+export const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** 読んだ日（ISO）→「2026年11月11日」/「Nov 11, 2026」（年も出す・確かめ役の指摘）。形が崩れていれば、そのまま出す */
 export function checkedDay(iso: string, isJa: boolean): string {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
@@ -59,17 +60,13 @@ export function VisitAccessRows({ facts, isJa }: { facts: SpotVisitFacts; isJa: 
             {access.length > 0 && (
                 <dl className="m-0">
                     {access.map((a) => (
-                        <React.Fragment key={`${a.mode}-${a.text}`}>
-                            <dt className="text-white/55" style={LABEL}>{(isJa ? MODE_JA : MODE_EN)[a.mode] ?? a.mode}</dt>
-                            <dd className="m-0 mb-2 text-white/85" style={BODY}>{a.text}</dd>
-                        </React.Fragment>
+                        <FactItem key={`${a.mode}-${a.text}`} label={(isJa ? MODE_JA : MODE_EN)[a.mode] ?? a.mode} texts={[a.text]} />
                     ))}
                 </dl>
             )}
             {parking && (
                 <div className={access.length ? "mt-1" : ""}>
-                    <p className="m-0 text-white/55" style={LABEL}>{isJa ? "駐車場" : "Parking"}</p>
-                    <p className="m-0 text-white/85" style={BODY}>{parking.text}</p>
+                    <ParkingText text={parking.text} isJa={isJa} />
                 </div>
             )}
             <VisitSources rows={[...access, parking]} isJa={isJa} testId="spot-visit-access-sources" />
@@ -86,18 +83,8 @@ export function VisitHoursFees({ facts, isJa, head }: { facts: SpotVisitFacts; i
         <section className="mb-7" aria-labelledby="spot-hours" data-testid="spot-hours">
             {head("spot-hours", isJa ? "開いている時間と料金" : "Hours and admission")}
             <dl className="m-0">
-                {hours.length > 0 && (
-                    <>
-                        <dt className="text-white/55" style={LABEL}>{isJa ? "時間" : "Hours"}</dt>
-                        {hours.map((h) => <dd key={h.text} className="m-0 mb-2 text-white/85" style={BODY}>{h.text}</dd>)}
-                    </>
-                )}
-                {fees.length > 0 && (
-                    <>
-                        <dt className="text-white/55" style={LABEL}>{isJa ? "料金" : "Admission"}</dt>
-                        {fees.map((f) => <dd key={f.text} className="m-0 mb-2 text-white/85" style={BODY}>{f.text}</dd>)}
-                    </>
-                )}
+                <FactItem label={isJa ? "時間" : "Hours"} texts={hours.map((h) => h.text)} />
+                <FactItem label={isJa ? "料金" : "Admission"} texts={fees.map((f) => f.text)} />
             </dl>
             <VisitSources rows={[...hours, ...fees]} isJa={isJa} testId="spot-hours-sources" />
         </section>
@@ -113,13 +100,7 @@ export function VisitSeasons({ facts, isJa, head }: { facts: SpotVisitFacts; isJ
             {head("spot-best-season", isJa ? "見頃" : "Best time to visit")}
             <ul className="m-0 p-0 flex flex-col gap-2" style={{ listStyle: "none" }}>
                 {rows.map((r) => (
-                    <li key={`${r.subject}-${r.text}`} className="flex gap-2.5">
-                        <span className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-chip text-chip-text"
-                              style={{ fontSize: "12px", padding: "2px 10px", height: "22px" }}>
-                            {r.subject}
-                        </span>
-                        <span className="text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }}>{r.text}</span>
-                    </li>
+                    <ChipRow key={`${r.subject}-${r.text}`} chip={r.subject} text={r.text} />
                 ))}
             </ul>
             <VisitSources rows={rows} isJa={isJa} testId="spot-best-season-sources" />
