@@ -164,9 +164,10 @@ function useMoveGuestSpots(isAuthenticated: boolean, server: ServerSavedSpots, g
         setMigration({ running: true, seq: m.seq, gaveUp: false });
         void (async () => {
             let last: string[] | null = null;
+            let movedElsewhere = false;
             for (const k of [...stored].reverse()) {
                 // ほかのタブが先に移した分は、もう端末に無い
-                if (!guestSpotKeys().includes(k)) continue;
+                if (!guestSpotKeys().includes(k)) { movedElsewhere = true; continue; }
                 if (!saved.has(k)) {
                     const list = await writeSpot(true, k);
                     if (!list) continue;
@@ -174,12 +175,14 @@ function useMoveGuestSpots(isAuthenticated: boolean, server: ServerSavedSpots, g
                 }
                 removeGuestSpot(k);
             }
-            if (last) apply(last);
+            // ほかのタブが移した分は、こちらが受け取った一覧に無いことがある。引き直す
+            if (movedElsewhere) retry();
+            else if (last) apply(last);
             // 送れなかった分か、端末から消せなかった分（書けない端末）が残っていたら、この頁ではもう試さない
             const now = guestSpotKeys();
             setMigration({ running: false, seq, gaveUp: stored.some((k) => now.includes(k)) });
         })();
-    }, [isAuthenticated, pending, failed, guestCount, m, saved, apply]);
+    }, [isAuthenticated, pending, failed, guestCount, m, saved, apply, retry]);
     useEffect(() => {
         if (m.running || m.seq === seen.current) return;
         seen.current = m.seq;

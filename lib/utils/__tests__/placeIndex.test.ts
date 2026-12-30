@@ -69,6 +69,20 @@ describe("控えに無い撮影地（ビルドのあとに投稿された写真�
     });
 });
 
+/** 同期は、前の控えが入った状態で流れる。前の控えしだいで中身が変わると、同じ写真でも2回目の同期で変わる */
+describe("控えの作り直し", () => {
+    it("前の控えに無い撮影地でも、表が入っているときと同じ控えになる", () => {
+        const added = [{ location: "コロッセオ, チェリオ, ローマ, Roma Capitale, イタリア" }];
+        const first = buildPlaceIndex(added);
+        expect(placeTableMissing()).toBe(false);
+        full();
+        expect(buildPlaceIndex(added)).toEqual(first);
+        expect(first.areas).toEqual(["ローマ"]);
+        // 作り終えたら、入っていた表に戻す
+        expect(placeParts("ローマ").kind).toBe("municipality");
+    });
+});
+
 /** 表をブラウザに戻さない・表が要る部品が読む口を通す */
 describe("配線", () => {
     const files = ["app", "lib"].flatMap((dir) => (readdirSync(join(process.cwd(), dir), { recursive: true }) as string[])

@@ -92,14 +92,21 @@ export const placeTableInstalled = (): boolean => fullHits !== null;
 /** 控えだけでは答えられない言葉を引いたか（表を後から読む合図） */
 export const placeTableMissing = (): boolean => missing;
 
-/** `run` のあいだに引いた言葉（控えを作る側だけが使う・`placeIndex.ts`） */
-export function recordPlaceLookups(run: () => void): string[] {
+/**
+ * `run` のあいだに引いた言葉（控えを作る側だけが使う・`placeIndex.ts`）。
+ * **引くのは渡された表。** 前の控えのまま流すと、答えが違って余分な言葉まで引き、同じ写真でも
+ * 前の控えしだいで違う控えができる（2026-12-30 の見直し）
+ */
+export function recordPlaceLookups(areas: readonly string[], contextAreas: readonly string[], run: () => void): string[] {
+    const before = fullHits;
+    fullHits = toHits({ areas: [...areas], contextAreas: [...contextAreas] });
     recording = new Set();
     try {
         run();
         return [...recording];
     } finally {
         recording = null;
+        fullHits = before;
     }
 }
 
