@@ -52,6 +52,11 @@ export function makeFakeSend(store: Map<string, Row>, users: Map<string, Row>) {
                 const cur = store.get(id) ?? { id };
                 const vals = i.ExpressionAttributeValues ?? {};
                 const expr = String((cmd.input as { UpdateExpression?: string }).UpdateExpression ?? "");
+                if (/ADD tripSent :minus/.test(expr)) {   // 進めた1つを戻す（`releaseTripChatDaily`）
+                    if (!((cur.tripSent as number | undefined ?? 0) > 0)) throw condFail();
+                    store.set(id, { ...cur, tripSent: (cur.tripSent as number) - 1 });
+                    return {};
+                }
                 const field = /ADD (\w+) :one/.exec(expr)?.[1] ?? "sent";
                 const max = (vals[":maxTrip"] ?? vals[":maxSent"]) as number;
                 if (typeof cur[field] === "number" && (cur[field] as number) >= max) throw condFail();
