@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isBlocked } from "./blockCheck";
@@ -186,7 +187,7 @@ export async function notifyInspiredOnce(
             // 決め済み（同時にもう1本が先に決めた）。送らない。控えはその1本が書くが、
             // 念のため文書の値で書き戻す（読めなければ "sent"——控えは「決め済み」の目印で、
             // 値で分岐する読み手は無い）
-            if ((e as { name?: string })?.name === "ConditionalCheckFailedException") {
+            if (isConditionFailed(e)) {
                 await rememberOnRow(photo.id, (await readDecided(photo.id).catch(() => undefined)) ?? "sent");
                 return;
             }
@@ -228,7 +229,7 @@ async function rememberOnRow(photoId: string, status: InspiredNotifStatus): Prom
             ExpressionAttributeValues: { ":s": status },
         }));
     } catch (e) {
-        if ((e as { name?: string })?.name !== "ConditionalCheckFailedException") {
+        if (!isConditionFailed(e)) {
             console.warn(`notifyInspiredOnce: 控えを書けませんでした（${photoId}）:`, (e as Error)?.name);
         }
     }

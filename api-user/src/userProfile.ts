@@ -9,6 +9,7 @@ import { isDeletedProfile } from "./types";
 import { truncate, isRestrictedRow } from "./sanitize";
 import { badgeFields, isBadgeKey, isPro, isProMarkStyle, ownsBadge, showsEarlyMark } from "./badgeKeys";
 import type { BadgeKey, BadgeMap, ProMarkStyle } from "./badgeKeys";
+import { isConditionFailed } from "./writeResult";
 
 const ddb = new DynamoDBClient({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 const USERS_TABLE = requireEnv("USERS_TABLE");
@@ -393,7 +394,7 @@ async function reserveUsername(username: string, ownerId: string): Promise<boole
         return true;
     } catch (e) {
         // 既に存在する場合、それが自分の予約なら OK（付け直し・再保存）
-        if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
+        if (isConditionFailed(e)) {
             const cur = await ddb.send(new GetItemCommand({
                 TableName: USERS_TABLE,
                 Key: marshall({ userId: usernameKey(username) }),
@@ -439,7 +440,7 @@ async function releaseUsername(username: string, ownerId: string): Promise<void>
             return;
         } catch (e) {
             // 他人のものだった / 既に無い → 解放するものが無い（正常）
-            if ((e as { name?: string }).name === "ConditionalCheckFailedException") return;
+            if (isConditionFailed(e)) return;
             if (attempt === PROFILE_WRITE_RETRIES) {
                 console.error(`releaseUsername: gave up for ${usernameKey(username)} (owner ${ownerId}):`, e);
                 return;
@@ -547,7 +548,7 @@ export async function removePinnedPhoto(userId: string, photoId: string): Promis
                 }));
                 return true;
             } catch (e) {
-                if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+                if (!isConditionFailed(e)) throw e;
                 // 競合。読み直して重ね直す（次の周回）
             }
         }
@@ -1145,7 +1146,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
                 saved = true;
                 break;
             } catch (e) {
-                if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+                if (!isConditionFailed(e)) throw e;
                 base = await getProfile(userId, true);   // 競合。読み直して重ね直す
                 // 途中で退会していたら止める（重ね直すと墓石の上に生きた行を組む。条件でも弾くが、回数を使い切らせない）
                 if (isDeletedProfile(base)) { deletedMidway = true; break; }

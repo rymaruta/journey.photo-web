@@ -37,6 +37,7 @@
 
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed, wrote } from "./writeResult";
 import { getRow } from "./getRow";
 import { json, NO_STORE_ANYWHERE } from "./http";
 import { PHOTO_PLACE_COST_SHARE, reserveCost, type AiKind, type TripAiTier } from "./tripAiConfig";
@@ -69,7 +70,6 @@ const PHOTO = "photoMilliYen";
 const REST = "restMilliYen";
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-const isCcf = (e: unknown) => (e as { name?: string } | null)?.name === "ConditionalCheckFailedException";
 
 /** サーバーの AI を使えるのは Pro と管理者だけ（owner 承認 2026-11-20） */
 export const serverTier = (tier: TripAiTier) => tier !== "free";
@@ -240,7 +240,7 @@ export async function reserveUse(uid: string, tier: TripAiTier, kind: AiKind, vi
         }));
         row = (res.Attributes as Row | undefined) ?? {};
     } catch (e) {
-        if (!isCcf(e)) throw e;
+        if (!isConditionFailed(e)) throw e;
         const now2 = await readRow(key.id);
         return { ok: false, reason: reasonOf(tier, kind, now2, via, now), row: now2 };
     }
@@ -251,7 +251,7 @@ export async function reserveUse(uid: string, tier: TripAiTier, kind: AiKind, vi
     try {
         await reserveGlobal(kind, cost, now);
     } catch (e) {
-        if (!isCcf(e)) {
+        if (!isConditionFailed(e)) {
             await releaseUser(uid, kind, now, cost, hold);
             throw e;
         }
@@ -269,19 +269,13 @@ export async function reserveUse(uid: string, tier: TripAiTier, kind: AiKind, vi
  * 無ければ false で、呼ぶ側が `reserveUse` で自分で取る
  */
 export async function takeHeld(uid: string, kind: AiKind, now: number): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE, Key: { id: aiUseKey(uid, jstMonth(now)) },
-            UpdateExpression: "SET #h = #h - :one",
-            ConditionExpression: "#h > :zero",
-            ExpressionAttributeNames: { "#h": heldField(kind, now) },
-            ExpressionAttributeValues: { ":zero": 0, ":one": 1 },
-        }));
-        return true;
-    } catch (e) {
-        if (isCcf(e)) return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE, Key: { id: aiUseKey(uid, jstMonth(now)) },
+        UpdateExpression: "SET #h = #h - :one",
+        ConditionExpression: "#h > :zero",
+        ExpressionAttributeNames: { "#h": heldField(kind, now) },
+        ExpressionAttributeValues: { ":zero": 0, ":one": 1 },
+    })));
 }
 
 /** 1人の行の取った1回を戻す（回数と、先に取った推定金額） */
@@ -354,7 +348,7 @@ async function addCost(key: { id: string }, delta: number, cap: number | null, n
                 }));
                 return true;
             } catch (e) {
-                if (!isCcf(e)) throw e;
+                if (!isConditionFailed(e)) throw e;
                 console.warn(`aiQuota: ${label}の止めを越えました（次の回から止まります）`);
             }
         }

@@ -33,6 +33,7 @@
  */
 import { DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
+import { isConditionFailed, wrote } from "./writeResult";
 import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
@@ -52,7 +53,6 @@ const COUNTER_BACKOFF_MS = 15;
 /** 結び付けの行に覚えておく知らせの数（同じ知らせの二重処理を止める） */
 export const SEEN_MAX = 50;
 
-const isCondFail = (e: unknown) => (e as { name?: string })?.name === "ConditionalCheckFailedException";
 
 export const appStoreLinkKey = (originalTransactionId: string) => `appstore#${originalTransactionId}`;
 
@@ -74,7 +74,7 @@ export async function allocateSupporterNumber(environment: AppStoreEnvironment):
             }));
             return next;
         } catch (e) {
-            if (!isCondFail(e)) throw e;
+            if (!isConditionFailed(e)) throw e;
             // 誰かが先に取った。少し待って読み直す（同時に来た人どうしで足並みをずらす）
             await new Promise((r) => setTimeout(r, Math.random() * COUNTER_BACKOFF_MS * Math.min(attempt + 1, 8)));
         }
@@ -232,7 +232,7 @@ export async function advanceAppStoreLinkKey(originalTransactionId: string, owne
             }));
             return;
         } catch (e) {
-            if (isCondFail(e)) continue;   // 読み直して決め直す
+            if (isConditionFailed(e)) continue;   // 読み直して決め直す
             throw e;
         }
     }
@@ -296,7 +296,7 @@ export async function claimAppStoreLink(
                 }));
                 return "ok";
             } catch (e) {
-                if (!isCondFail(e)) throw e;
+                if (!isConditionFailed(e)) throw e;
                 continue;   // 同時に誰かが結び付けた。読み直して決め直す
             }
         }
@@ -345,7 +345,7 @@ export async function claimAppStoreLink(
                 ...linkRevCondition(existing.rev),
             }));
         } catch (e) {
-            if (!isCondFail(e)) throw e;
+            if (!isConditionFailed(e)) throw e;
             continue;   // 読み直して、新しい持ち主・鍵と比べて決め直す
         }
         console.log(`claimAppStoreLink: ${originalTransactionId} を ${existing.ownerId} から ${userId} へ付け替えました`);
@@ -388,16 +388,11 @@ export async function endOwnerForNewerTransaction(
         if (reference === undefined) return "skipped";
         if (!(key > reference)) return "older";
         if (cur.link.lastPurchaseDate === undefined) {
-            try {
-                await ddb.send(new PutCommand({
-                    TableName: USERS_TABLE,
-                    Item: { ...cur.row, lastPurchaseDate: reference, rev: cur.link.rev + 1 },
-                    ...linkRevCondition(cur.link.rev),
-                }));
-            } catch (e) {
-                if (isCondFail(e)) continue;
-                throw e;
-            }
+            if (!await wrote(ddb.send(new PutCommand({
+                TableName: USERS_TABLE,
+                Item: { ...cur.row, lastPurchaseDate: reference, rev: cur.link.rev + 1 },
+                ...linkRevCondition(cur.link.rev),
+            })))) continue;
         }
         return endPreviousOwnerAccess(cur.link.ownerId, originalTransactionId);
     }
@@ -430,7 +425,7 @@ export async function endPreviousOwnerAccess(
             console.log(`endPreviousOwnerAccess: ${previousOwnerId} の Pro を終えました（${originalTransactionId} を付け替えた）`);
             return "ended";
         } catch (e) {
-            if (isCondFail(e)) continue;   // 読み直して重ね直す
+            if (isConditionFailed(e)) continue;   // 読み直して重ね直す
             throw e;
         }
     }
@@ -455,7 +450,7 @@ export async function rememberNotification(originalTransactionId: string, notifi
             }));
             return;
         } catch (e) {
-            if (isCondFail(e)) continue;
+            if (isConditionFailed(e)) continue;
             throw e;
         }
     }
@@ -505,21 +500,17 @@ export async function applyToProfile(
             ? { ...row, userId, supporter, badges, rev: rev + 1 }
             : { userId, createdAt: new Date(t).toISOString(), supporter, badges, rev: 1 };
         if (Object.keys(badges).length === 0) delete item.badges;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: item,
-                ConditionExpression: !row
-                    ? "attribute_not_exists(userId)"
-                    : rev === 0
-                        ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
-                        : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
-                ...(row ? { ExpressionAttributeValues: { ":rev": rev } } : {}),
-            }));
-        } catch (e) {
-            if (isCondFail(e)) continue;   // 読み直して重ね直す
-            throw e;
-        }
+        // 読み直して重ね直す
+        if (!await wrote(ddb.send(new PutCommand({
+            TableName: USERS_TABLE,
+            Item: item,
+            ConditionExpression: !row
+                ? "attribute_not_exists(userId)"
+                : rev === 0
+                    ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
+                    : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
+            ...(row ? { ExpressionAttributeValues: { ":rev": rev } } : {}),
+        })))) continue;
         if (reserved !== undefined && supporter.number !== reserved) {
             // 読み直したら番号を持っていた（別の呼び出しが先に振った）。取った番号は欠番
             console.warn(`applyToProfile: サポーター番号 ${reserved} は使わずに欠番になりました（${userId}）`);
@@ -562,7 +553,7 @@ export async function forgetAppStoreLinks(userId: string, rawSupporter: unknown)
                 ExpressionAttributeValues: { ":me": userId },
             }));
         } catch (e) {
-            if (!isCondFail(e)) console.error(`forgetAppStoreLinks: ${id} を消せませんでした:`, e);
+            if (!isConditionFailed(e)) console.error(`forgetAppStoreLinks: ${id} を消せませんでした:`, e);
         }
     }
 }

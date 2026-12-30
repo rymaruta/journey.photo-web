@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { BatchGetCommand, DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { errName, wrote } from "./writeResult";
 import { getRow } from "./getRow";
 import { updateUserList, updateUserRow, readUserRows, readUserList, UserListError } from "./userList";
 import { sanitizeText, sanitizeSpotId } from "./sanitize";
@@ -351,7 +352,7 @@ export const updateTrip: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
             }
         } catch (e) {
             if (e instanceof UserListError) return jsonError(503, "混み合っています。もう一度お試しください");
-            console.error("updateTrip(shared) error:", (e as { name?: string })?.name);
+            console.error("updateTrip(shared) error:", errName(e));
             return jsonError(500, "保存に失敗しました");
         }
     }
@@ -412,14 +413,14 @@ export const deleteTrip: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         // ので失敗にはしない（残った行は、読める人がいないので誰にも見えない）
         if (!shared && inOwn) {
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: tripMoneyKey(planId) } }))
-                .catch((e) => console.error(`deleteTrip: お金のメモを消せませんでした（${planId}）:`, (e as { name?: string })?.name));
+                .catch((e) => console.error(`deleteTrip: お金のメモを消せませんでした（${planId}）:`, errName(e)));
         }
         if (!shared || !isTripMember(shared, userId)) return res;
         if (shared.ownerId === userId) await deleteSharedTripRows(planId);
         else await removeTripMember(planId, userId);
         return await listResponse(userId, await readUserRows(tripsId(userId), isStoredTripPlan, `trips#${userId}`, true));
     } catch (e) {
-        console.error("deleteTrip(shared) error:", (e as { name?: string })?.name);
+        console.error("deleteTrip(shared) error:", errName(e));
         return jsonError(500, "削除に失敗しました");
     }
 };
@@ -442,7 +443,7 @@ async function listResponse(userId: string, own: TripPlan[]) {
     try {
         shared = await listSharedTrips(userId);
     } catch (e) {
-        console.error(`listResponse: 共有したプランを読めませんでした（${userId}）:`, (e as { name?: string })?.name);
+        console.error(`listResponse: 共有したプランを読めませんでした（${userId}）:`, errName(e));
         sharedFailed = true;
     }
     return json(200, { plans: mergeTrips(own, shared), ...(sharedFailed ? { sharedFailed: true } : {}) }, NO_STORE);
@@ -789,7 +790,7 @@ export async function updateSharedTrip(uid: string, planId: string, body: Record
     // 足した場所を会話に「日程に足しました」で置く（**落ちても日程の書き込みは通っている**ので止めない）
     if (done.added.length > 0) {
         await appendTripChat(planId, addedMessages(uid, done.added))
-            .catch((e) => console.error(`updateSharedTrip: 会話に置けませんでした（${planId}）:`, (e as { name?: string })?.name));
+            .catch((e) => console.error(`updateSharedTrip: 会話に置けませんでした（${planId}）:`, errName(e)));
     }
     // 書いたあとの姿（`rev`・`updatedAt` は `updateUserRow` が付けた値）を強い読みで返す
     const fresh = await readSharedTrip(planId, true);
@@ -901,14 +902,10 @@ export async function shareTrip(uid: string, planId: string):
             rev: 1,
             updatedAt: now,
         };
-        try {
-            await ddb.send(new PutCommand({
-                TableName: PHOTOS_TABLE, Item: item, ConditionExpression: "attribute_not_exists(id)",
-            }));
-        } catch (e) {
-            // 同時に2回押された。もう1本が作った本体を使う
-            if ((e as { name?: string })?.name !== "ConditionalCheckFailedException") throw e;
-        }
+        // 同時に2回押された。もう1本が作った本体を使う
+        await wrote(ddb.send(new PutCommand({
+            TableName: PHOTOS_TABLE, Item: item, ConditionExpression: "attribute_not_exists(id)",
+        })));
         row = await readSharedTrip(planId, true);
         if (!row) return { kind: "notfound" };
     }
@@ -1031,11 +1028,11 @@ export async function deleteSharedTripRows(planId: string): Promise<void> {
     const live = row?.inviteToken && isValidInviteToken(row.inviteToken) ? [row.inviteToken] : [];
     for (const token of new Set([...live, ...pastInviteTokensOf(row)])) {
         await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: inviteKey(token) } }))
-            .catch((e) => console.error(`deleteSharedTripRows: 招待を消せませんでした（${planId}）:`, (e as { name?: string })?.name));
+            .catch((e) => console.error(`deleteSharedTripRows: 招待を消せませんでした（${planId}）:`, errName(e)));
     }
     for (const m of memberIdsOf(row)) {
         await joinIndexRemove(m, planId)
-            .catch((e) => console.error(`deleteSharedTripRows: 一覧から外せませんでした（${m}）:`, (e as { name?: string })?.name));
+            .catch((e) => console.error(`deleteSharedTripRows: 一覧から外せませんでした（${m}）:`, errName(e)));
     }
 }
 

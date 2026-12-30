@@ -1,5 +1,6 @@
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { apnsConfigured } from "./apns";
 import { hiddenUserIds } from "./blockCheck";
@@ -107,7 +108,7 @@ async function forgetQueued(shard: string, uid: string, heldSince: string): Prom
             ExpressionAttributeValues: { ":held": heldSince },
         }));
     } catch (e) {
-        if ((e as { name?: string })?.name === "ConditionalCheckFailedException") return;
+        if (isConditionFailed(e)) return;
         throw e;
     }
 }

@@ -3,6 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, UpdateCommand, DeleteCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { errName, isConditionFailed, wrote } from "./writeResult";
 import { getRow } from "./getRow";
 import { requireEnv } from "./env";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
@@ -162,9 +163,7 @@ const clearedAtOf = (c: DmConv, uid: string): string => (sideOf(c, uid) === "lo"
 /** JST の日付（日の区切りは日本の0時） */
 const dayOf = (ms = Date.now()) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
-const isCcf = (e: unknown) => (e as { name?: string })?.name === "ConditionalCheckFailedException";
 /** ログに出すのは名前だけ（本文・利用者の値が入りうるメッセージは出さない） */
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
 
 /**
  * 本文の整え。**改行は残す**・見えない字を落とす・上限で切る。中身は `textClean.ts`
@@ -290,24 +289,19 @@ async function upsertEntry(
 ): Promise<void> {
     const key = { id: dmInboxId(uid) };
     for (let i = 0; i < WRITE_RETRIES; i++) {
-        try {
-            await ddb.send(new UpdateCommand({
-                TableName: PHOTOS_TABLE,
-                Key: key,
-                UpdateExpression:
-                    "SET convs.#c.#peer = :peer, convs.#c.#t = :t, convs.#c.#x = :x, convs.#c.#s = :s, convs.#c.#lid = :id, convs.#c.#f = :from, "
-                    + `convs.#c.#u = ${bump ? "if_not_exists(convs.#c.#u, :z) + :one" : ":z"}, updatedAt = :t`,
-                ConditionExpression:
-                    "attribute_exists(convs.#c) AND convs.#c.#t <= :t AND (attribute_not_exists(convs.#c.#lid) OR convs.#c.#lid <> :id)",
-                ExpressionAttributeNames: { "#c": convId, "#peer": "peer", "#t": "t", "#x": "excerpt", "#s": "state", "#u": "unread", "#lid": "lastId", "#f": "from" },
-                ExpressionAttributeValues: {
-                    ":peer": e.peer, ":t": e.t, ":x": e.excerpt, ":s": e.state, ":z": 0, ":id": msgId, ":from": e.from, ...(bump ? { ":one": 1 } : {}),
-                },
-            }));
-            return;
-        } catch (err) {
-            if (!isCcf(err)) throw err;
-        }
+        if (await wrote(ddb.send(new UpdateCommand({
+            TableName: PHOTOS_TABLE,
+            Key: key,
+            UpdateExpression:
+                "SET convs.#c.#peer = :peer, convs.#c.#t = :t, convs.#c.#x = :x, convs.#c.#s = :s, convs.#c.#lid = :id, convs.#c.#f = :from, "
+                + `convs.#c.#u = ${bump ? "if_not_exists(convs.#c.#u, :z) + :one" : ":z"}, updatedAt = :t`,
+            ConditionExpression:
+                "attribute_exists(convs.#c) AND convs.#c.#t <= :t AND (attribute_not_exists(convs.#c.#lid) OR convs.#c.#lid <> :id)",
+            ExpressionAttributeNames: { "#c": convId, "#peer": "peer", "#t": "t", "#x": "excerpt", "#s": "state", "#u": "unread", "#lid": "lastId", "#f": "from" },
+            ExpressionAttributeValues: {
+                ":peer": e.peer, ":t": e.t, ":x": e.excerpt, ":s": e.state, ":z": 0, ":id": msgId, ":from": e.from, ...(bump ? { ":one": 1 } : {}),
+            },
+        })))) return;
         // 条件が外れた。行が在る＝この通は反映済み・もっと新しい通が入っている（何もしない）。無ければ作る
         const present = await readDmInbox(uid, true);
         if (present.convs[convId]) return;
@@ -330,7 +324,7 @@ async function upsertEntry(
             }));
             return;
         } catch (err) {
-            if (!isCcf(err)) throw err;
+            if (!isConditionFailed(err)) throw err;
             // 同時に誰かが作ったのか、上限なのか。行が在れば更新へ戻る
             const box = await readDmInbox(uid, true);
             if (!box.convs[convId]) throw new InboxFullError(uid);
@@ -607,7 +601,7 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
                 }));
             }
         } catch (e) {
-            if (isCcf(e)) continue;   // 誰かが先に書いた。読み直してやり直す
+            if (isConditionFailed(e)) continue;   // 誰かが先に書いた。読み直してやり直す
             throw e;
         }
         after = { state: nextState, initiator: conv?.initiator ?? me, direct };
@@ -666,24 +660,18 @@ const excerptOf = (m: DmMessage) => truncate((m.text || (m.tripPlanId ? DM_TRIP_
 
 /** 1日の歯止めを原子的に1つ進める。上限なら false（何も進まない） */
 async function reserveDaily(uid: string, isNewConv: boolean): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: dmDayKey(uid, dayOf()) },
-            UpdateExpression: `SET uid = :uid, #d = :day ADD sent :one${isNewConv ? ", newConv :one" : ""}`,
-            ConditionExpression: "(attribute_not_exists(sent) OR sent < :maxSent)"
-                + (isNewConv ? " AND (attribute_not_exists(newConv) OR newConv < :maxNew)" : ""),
-            ExpressionAttributeNames: { "#d": "day" },
-            ExpressionAttributeValues: {
-                ":uid": uid, ":day": dayOf(), ":one": 1, ":maxSent": DM_DAILY_SENT,
-                ...(isNewConv ? { ":maxNew": DM_DAILY_NEW_CONVS } : {}),
-            },
-        }));
-        return true;
-    } catch (e) {
-        if (isCcf(e)) return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: dmDayKey(uid, dayOf()) },
+        UpdateExpression: `SET uid = :uid, #d = :day ADD sent :one${isNewConv ? ", newConv :one" : ""}`,
+        ConditionExpression: "(attribute_not_exists(sent) OR sent < :maxSent)"
+            + (isNewConv ? " AND (attribute_not_exists(newConv) OR newConv < :maxNew)" : ""),
+        ExpressionAttributeNames: { "#d": "day" },
+        ExpressionAttributeValues: {
+            ":uid": uid, ":day": dayOf(), ":one": 1, ":maxSent": DM_DAILY_SENT,
+            ...(isNewConv ? { ":maxNew": DM_DAILY_NEW_CONVS } : {}),
+        },
+    })));
 }
 
 /**
@@ -694,20 +682,14 @@ async function reserveDaily(uid: string, isNewConv: boolean): Promise<boolean> {
 export const TRIP_CHAT_DAILY_SENT = 300;
 
 export async function reserveTripChatDaily(uid: string): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: dmDayKey(uid, dayOf()) },
-            UpdateExpression: "SET uid = :uid, #d = :day ADD tripSent :one",
-            ConditionExpression: "attribute_not_exists(tripSent) OR tripSent < :maxTrip",
-            ExpressionAttributeNames: { "#d": "day" },
-            ExpressionAttributeValues: { ":uid": uid, ":day": dayOf(), ":one": 1, ":maxTrip": TRIP_CHAT_DAILY_SENT },
-        }));
-        return true;
-    } catch (e) {
-        if (isCcf(e)) return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: dmDayKey(uid, dayOf()) },
+        UpdateExpression: "SET uid = :uid, #d = :day ADD tripSent :one",
+        ConditionExpression: "attribute_not_exists(tripSent) OR tripSent < :maxTrip",
+        ExpressionAttributeNames: { "#d": "day" },
+        ExpressionAttributeValues: { ":uid": uid, ":day": dayOf(), ":one": 1, ":maxTrip": TRIP_CHAT_DAILY_SENT },
+    })));
 }
 
 /**
@@ -914,18 +896,15 @@ async function getConversation(uid: string, convId: string | undefined, sinceRaw
 async function markRead(uid: string, convId: string | undefined) {
     const pair = parseConvId(convId);
     if (!pair || (uid !== pair.lo && uid !== pair.hi)) return jsonError(404, "会話が見つかりません", "notFound");
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: dmInboxId(uid) },
-            UpdateExpression: "SET convs.#c.#u = :z",
-            ConditionExpression: "attribute_exists(convs.#c)",
-            ExpressionAttributeNames: { "#c": convId!, "#u": "unread" },
-            ExpressionAttributeValues: { ":z": 0 },
-        }));
-    } catch (e) {
-        if (!isCcf(e)) throw e;   // 行が無い（消した・まだ無い）なら何もしない
-    }
+    // 行が無い（消した・まだ無い）なら何もしない
+    await wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: dmInboxId(uid) },
+        UpdateExpression: "SET convs.#c.#u = :z",
+        ConditionExpression: "attribute_exists(convs.#c)",
+        ExpressionAttributeNames: { "#c": convId!, "#u": "unread" },
+        ExpressionAttributeValues: { ":z": 0 },
+    })));
     return okJson({ ok: true });
 }
 
@@ -942,27 +921,23 @@ async function acceptRequest(uid: string, convId: string | undefined) {
     if (conv.initiator === uid) return jsonError(400, "不正なリクエスト", "badRequest");
     const now = new Date().toISOString();
     // 本体が正。条件が外れた（既に承認された）なら続きへ進んでよい
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: dmConvKey(pair.lo, pair.hi) },
-            UpdateExpression: "SET #state = :inbox, updatedAt = :now",
-            ConditionExpression: "#state = :request",
-            ExpressionAttributeNames: { "#state": "state" },
-            ExpressionAttributeValues: { ":inbox": "inbox", ":request": "request", ":now": now },
-        }));
-    } catch (e) {
-        if (!isCcf(e)) throw e;
-    }
+    await wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: dmConvKey(pair.lo, pair.hi) },
+        UpdateExpression: "SET #state = :inbox, updatedAt = :now",
+        ConditionExpression: "#state = :request",
+        ExpressionAttributeNames: { "#state": "state" },
+        ExpressionAttributeValues: { ":inbox": "inbox", ":request": "request", ":now": now },
+    })));
     // 自分の行を `inbox` へ。**以前この人からのリクエストを断った印があれば外す**（承認した相手に通数の足かせを残さない）
-    await ddb.send(new UpdateCommand({
+    await wrote(ddb.send(new UpdateCommand({
         TableName: PHOTOS_TABLE,
         Key: { id: dmInboxId(uid) },
         UpdateExpression: "SET convs.#c.#s = :inbox REMOVE #dec",
         ConditionExpression: "attribute_exists(convs.#c)",
         ExpressionAttributeNames: { "#c": convId!, "#s": "state", "#dec": declinedAttr(peer) },
         ExpressionAttributeValues: { ":inbox": "inbox" },
-    })).catch((e) => { if (!isCcf(e)) throw e; });
+    })));
     // **相手（始めた人）の行には触れない**: 承認ボタンだけでは、送り主に見える状態を変えない
     // （直行の相手と区別がつかなくなる。送り主の行が変わるのは、受け取った人が返信したときだけ）
     return okJson({ ok: true });
@@ -1046,18 +1021,18 @@ export async function removeConversation(uid: string, convId: string | undefined
         const fresh = parseConv(res.Attributes as Record<string, unknown> | undefined);
         if (fresh) updatedAt = fresh.updatedAt;
     } catch (e) {
-        if (isCcf(e)) return { status: 200 };   // 本体はもう無い
+        if (isConditionFailed(e)) return { status: 200 };   // 本体はもう無い
         throw e;
     }
     // 相手の側にも残っていなければ、本体を消す
     const peerBox = await readDmInbox(peer, true);
     if (!peerBox.convs[convId!]) {
-        await ddb.send(new DeleteCommand({
+        await wrote(ddb.send(new DeleteCommand({
             TableName: PHOTOS_TABLE,
             Key: { id: dmConvKey(pair.lo, pair.hi) },
             ConditionExpression: "updatedAt = :u",
             ExpressionAttributeValues: { ":u": updatedAt },
-        })).catch((e) => { if (!isCcf(e)) throw e; });
+        })));
     }
     return { status: 200 };
 }
@@ -1190,20 +1165,16 @@ export async function unsendMessage(uid: string, convId: string | undefined, raw
         const mine = conv.items.filter((m) => m.from === uid);
         const pos = mine.length - 1 - mine.findIndex((m) => m.id === rawId);
         const now = new Date().toISOString();
-        try {
-            await ddb.send(new UpdateCommand({
-                TableName: PHOTOS_TABLE,
-                Key: { id: dmConvKey(pair.lo, pair.hi) },
-                // index は数（読んだ位置）。利用者の値は式に入れない
-                UpdateExpression: `REMOVE #items[${index}] SET updatedAt = :now, unsentAt = :now, lastUnsent = :lu`,
-                ConditionExpression: `#items[${index}].#mid = :mid AND updatedAt = :prev`,
-                ExpressionAttributeNames: { "#items": "items", "#mid": "id" },
-                ExpressionAttributeValues: { ":now": now, ":mid": rawId, ":prev": conv.updatedAt, ":lu": { id: rawId, fromEnd: pos } },
-            }));
-        } catch (e) {
-            if (isCcf(e)) continue;   // 誰かが先に書いた。読み直してやり直す
-            throw e;
-        }
+        // 誰かが先に書いた。読み直してやり直す
+        if (!await wrote(ddb.send(new UpdateCommand({
+            TableName: PHOTOS_TABLE,
+            Key: { id: dmConvKey(pair.lo, pair.hi) },
+            // index は数（読んだ位置）。利用者の値は式に入れない
+            UpdateExpression: `REMOVE #items[${index}] SET updatedAt = :now, unsentAt = :now, lastUnsent = :lu`,
+            ConditionExpression: `#items[${index}].#mid = :mid AND updatedAt = :prev`,
+            ExpressionAttributeNames: { "#items": "items", "#mid": "id" },
+            ExpressionAttributeValues: { ":now": now, ":mid": rawId, ":prev": conv.updatedAt, ":lu": { id: rawId, fromEnd: pos } },
+        })))) continue;
         fromEnd = pos;
         break;
     }
@@ -1259,7 +1230,7 @@ export async function reactMessage(uid: string, convId: string | undefined, rawI
             }));
             return { status: 200 };
         } catch (e) {
-            if (isCcf(e)) continue;   // 誰かが先に書いた。読み直してやり直す
+            if (isConditionFailed(e)) continue;   // 誰かが先に書いた。読み直してやり直す
             throw e;
         }
     }
@@ -1279,26 +1250,21 @@ async function removeStoryReplyFor(storyId: string, replyId: string, uid: string
         const items = Array.isArray(row?.items) ? (row!.items as { id?: unknown; uid?: unknown }[]) : [];
         const index = items.findIndex((r) => r?.id === replyId && r?.uid === uid);
         if (index < 0) return;
-        try {
-            await ddb.send(new UpdateCommand({
-                TableName: PHOTOS_TABLE,
-                Key: { id: STORY_REPLIES_KEY(storyId) },
-                UpdateExpression: `REMOVE #items[${index}]`,
-                ConditionExpression: `#items[${index}].#rid = :rid`,
-                ExpressionAttributeNames: { "#items": "items", "#rid": "id" },
-                ExpressionAttributeValues: { ":rid": replyId },
-            }));
-        } catch (e) {
-            if (isCcf(e)) continue;
-            throw e;
-        }
-        await ddb.send(new UpdateCommand({
+        if (!await wrote(ddb.send(new UpdateCommand({
+            TableName: PHOTOS_TABLE,
+            Key: { id: STORY_REPLIES_KEY(storyId) },
+            UpdateExpression: `REMOVE #items[${index}]`,
+            ConditionExpression: `#items[${index}].#rid = :rid`,
+            ExpressionAttributeNames: { "#items": "items", "#rid": "id" },
+            ExpressionAttributeValues: { ":rid": replyId },
+        })))) continue;
+        await wrote(ddb.send(new UpdateCommand({
             TableName: PHOTOS_TABLE,
             Key: { id: storyId },
             UpdateExpression: "SET replyCount = :n",
             ConditionExpression: "attribute_exists(id) AND attribute_not_exists(archivedAt)",
             ExpressionAttributeValues: { ":n": items.length - 1 },
-        })).catch((e) => { if (!isCcf(e)) throw e; });
+        })));
         return;
     }
     throw new Error("story reply remove conflict");
@@ -1383,7 +1349,7 @@ async function fixEntryAfterUnsend(
             }));
             return;
         } catch (err) {
-            if (!isCcf(err)) throw err;
+            if (!isConditionFailed(err)) throw err;
             // 同時に送られた・読まれた。読み直してやり直す
         }
     }

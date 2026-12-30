@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { BatchGetCommand, DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { errName, isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { assertLiveCaller } from "./liveCaller";
@@ -47,8 +48,6 @@ type RequestsRow = { id: string; uid: string; items: RequestItem[]; rev: number 
 export const companionsId = (photoId: string) => `companions#${photoId}`;
 export const companionRequestsId = (uid: string) => `companionreq#${uid}`;
 
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
-const isConditionFailed = (e: unknown) => (e as { name?: string }).name === "ConditionalCheckFailedException";
 const okJson = (body: unknown) => json(200, body, NO_STORE);
 
 function readCompanionItems(raw: unknown): Companion[] {

@@ -5,6 +5,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { errName, wrote } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
@@ -106,8 +107,6 @@ export function ipBucket(ip: string, day: string, key = process.env.FEEDBACK_IP_
     return createHmac("sha256", key).update(`${day}|${ip}`).digest("hex").slice(0, 16);
 }
 
-const isCcf = (e: unknown) => (e as { name?: string })?.name === "ConditionalCheckFailedException";
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
 
 /** 画面の名前・版・OS の版。**英数字と少しの記号だけ**を短く通す（自由な文字を欄に入れさせない） */
 export function cleanToken(v: unknown, max: number): string {
@@ -192,24 +191,18 @@ async function reserve(id: string, who: Who, day: string): Promise<boolean> {
     const whoAttr = isUser ? `by_u_${who.uid}` : `by_ip_${who.ipHash}`;
     // 全体の数はログインの有無で別（ログインしていない口の荒らしで、ログインした人を止めない）
     const totalAttr = isUser ? "totalUser" : "totalAnon";
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: feedbackDayKey(day) },
-            UpdateExpression: "SET #d = :day, ids = list_append(if_not_exists(ids, :empty), :idl) ADD #t :one, #w :one",
-            ConditionExpression: "(attribute_not_exists(#t) OR #t < :maxTotal) AND (attribute_not_exists(#w) OR #w < :maxWho)",
-            ExpressionAttributeNames: { "#d": "day", "#w": whoAttr, "#t": totalAttr },
-            ExpressionAttributeValues: {
-                ":day": day, ":empty": [], ":idl": [id], ":one": 1,
-                ":maxTotal": isUser ? FEEDBACK_DAILY_TOTAL_USER : FEEDBACK_DAILY_TOTAL_ANON,
-                ":maxWho": isUser ? FEEDBACK_DAILY_PER_USER : FEEDBACK_DAILY_PER_IP,
-            },
-        }));
-        return true;
-    } catch (e) {
-        if (isCcf(e)) return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: feedbackDayKey(day) },
+        UpdateExpression: "SET #d = :day, ids = list_append(if_not_exists(ids, :empty), :idl) ADD #t :one, #w :one",
+        ConditionExpression: "(attribute_not_exists(#t) OR #t < :maxTotal) AND (attribute_not_exists(#w) OR #w < :maxWho)",
+        ExpressionAttributeNames: { "#d": "day", "#w": whoAttr, "#t": totalAttr },
+        ExpressionAttributeValues: {
+            ":day": day, ":empty": [], ":idl": [id], ":one": 1,
+            ":maxTotal": isUser ? FEEDBACK_DAILY_TOTAL_USER : FEEDBACK_DAILY_TOTAL_ANON,
+            ":maxWho": isUser ? FEEDBACK_DAILY_PER_USER : FEEDBACK_DAILY_PER_IP,
+        },
+    })));
 }
 
 const ok = (id: string, uploadUrl?: string, contentType?: string): APIGatewayProxyStructuredResultV2 =>
@@ -244,31 +237,27 @@ export async function receiveFeedback(input: FeedbackInput, who: Who, now = Date
 
     const photoKey = input.photo ? `${FEEDBACK_PHOTO_PREFIX}${input.id}` : undefined;
     const uid = "uid" in who ? who.uid : undefined;
-    try {
-        await ddb.send(new PutCommand({
-            TableName: PHOTOS_TABLE,
-            Item: {
-                id: key,
-                feedback: true,
-                text: input.text,
-                screen: input.screen || undefined,
-                appVersion: input.appVersion || undefined,
-                os: input.os || undefined,
-                platform: input.platform,
-                // 宛先の無い人（ログインしていない）には返事を約束しない
-                wantsReply: uid ? input.wantsReply : false,
-                uid,
-                photoKey,
-                photoType: input.photo?.contentType,
-                day,
-                createdAt: new Date(now).toISOString(),
-            },
-            ConditionExpression: "attribute_not_exists(id)",
-        }));
-    } catch (e) {
-        // 同じ id が同時に2本来た（押し直し）。先の1件が保存されているので成功として返す
-        if (!isCcf(e)) throw e;
-    }
+    // 同じ id が同時に2本来た（押し直し）。先の1件が保存されているので成功として返す
+    await wrote(ddb.send(new PutCommand({
+        TableName: PHOTOS_TABLE,
+        Item: {
+            id: key,
+            feedback: true,
+            text: input.text,
+            screen: input.screen || undefined,
+            appVersion: input.appVersion || undefined,
+            os: input.os || undefined,
+            platform: input.platform,
+            // 宛先の無い人（ログインしていない）には返事を約束しない
+            wantsReply: uid ? input.wantsReply : false,
+            uid,
+            photoKey,
+            photoType: input.photo?.contentType,
+            day,
+            createdAt: new Date(now).toISOString(),
+        },
+        ConditionExpression: "attribute_not_exists(id)",
+    })));
     if (photoKey && input.photo) {
         return ok(input.id, await presignPhoto(photoKey, input.photo), input.photo.contentType);
     }

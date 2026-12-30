@@ -3,6 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { ScanCommand, QueryCommand, PutCommand, UpdateCommand, DeleteCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
 import { ddb, PHOTOS_TABLE, USER_INDEX, STORY_INDEX, STORY_FEED_KEY } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, isAdmin, json, NO_STORE, readJsonBody } from "./http";
 import { displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, pushNotification } from "./notify";
@@ -714,7 +715,7 @@ export const viewStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         } catch (e) {
             // 読んだあとに消された。記録するものが無いだけなので 404 で返す
             // （上の存在チェックと同じ扱い）。
-            if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
+            if (isConditionFailed(e)) {
                 return jsonError(404, "ストーリーが見つかりません");
             }
             throw e;

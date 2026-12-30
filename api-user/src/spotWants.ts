@@ -3,6 +3,7 @@ import type { APIGatewayProxyHandlerV2, ScheduledHandler } from "aws-lambda";
 import { BatchGetCommand, BatchWriteCommand, PutCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed, wrote } from "./writeResult";
 import { getRow } from "./getRow";
 import { jsonError, json, decodeBody } from "./http";
 import { requireEnv } from "./env";
@@ -138,23 +139,16 @@ export function parseWants(body: string | undefined | null): { device: string; s
     return { device: o.device, slugs };
 }
 
-const isConditionFailed = (e: unknown) => (e as { name?: string })?.name === "ConditionalCheckFailedException";
 
 /** 上限つきで数を1つ進める。上限に達していたら false */
 async function bump(id: string, max: number): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id },
-            UpdateExpression: "ADD n :one",
-            ConditionExpression: "attribute_not_exists(n) OR n < :max",
-            ExpressionAttributeValues: { ":one": 1, ":max": max },
-        }));
-        return true;
-    } catch (e) {
-        if (isConditionFailed(e)) return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id },
+        UpdateExpression: "ADD n :one",
+        ConditionExpression: "attribute_not_exists(n) OR n < :max",
+        ExpressionAttributeValues: { ":one": 1, ":max": max },
+    })));
 }
 
 /** その日の塩（無ければ作る・同時に作られたら先の方を使う） */
@@ -182,19 +176,13 @@ export function hashIp(ip: string, salt: string): string {
 
 /** 同じ端末・同じ撮影スポットはその月1回。初めてなら true（印を付ける） */
 async function firstThisMonth(month: string, device: string, slug: string): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: byId(month, device) },
-            UpdateExpression: "ADD slugs :s",
-            ConditionExpression: "attribute_not_exists(slugs) OR NOT contains(slugs, :slug)",
-            ExpressionAttributeValues: { ":s": new Set([slug]), ":slug": slug },
-        }));
-        return true;
-    } catch (e) {
-        if (isConditionFailed(e)) return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: byId(month, device) },
+        UpdateExpression: "ADD slugs :s",
+        ConditionExpression: "attribute_not_exists(slugs) OR NOT contains(slugs, :slug)",
+        ExpressionAttributeValues: { ":s": new Set([slug]), ":slug": slug },
+    })));
 }
 
 /**

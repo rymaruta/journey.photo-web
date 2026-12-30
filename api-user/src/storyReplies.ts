@@ -3,6 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { withTimeout } from "./withTimeout";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
@@ -357,7 +358,7 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
                 stored = kept;
                 break;
             } catch (e) {
-                if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+                if (!isConditionFailed(e)) throw e;
                 // 誰かが先に書いた。読み直してやり直す
             }
         }
@@ -457,7 +458,7 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
                 }));
                 break;
             } catch (e) {
-                if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
+                if (isConditionFailed(e)) {
                     // 行が消えたか、棚へ移った（`archivedAt` が刻まれた）。後者は
                     // 期限直前の返信と毎時の掃除が重なる**正常な経路**なので、
                     // error では鳴らさない（本物の失敗が埋もれる）
@@ -525,7 +526,7 @@ async function sameReplyAgain(
             ConditionExpression: "attribute_exists(id) AND attribute_not_exists(archivedAt) AND attribute_not_exists(replyCount)",
             ExpressionAttributeValues: { ":n": count },
         })).catch((e) => {
-            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") {
+            if (!isConditionFailed(e)) {
                 console.error(`postStoryReply: 送り直しで件数を補えませんでした（${storyId}）:`, e);
             }
         });

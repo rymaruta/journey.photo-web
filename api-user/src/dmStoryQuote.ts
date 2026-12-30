@@ -1,4 +1,5 @@
 import { getRow } from "./getRow";
+import { errName } from "./writeResult";
 import { isFollowing } from "./followCheck";
 import { closeFriendOwnersAmong, isCloseFriendsStory } from "./storyAudience";
 import { isStoryExpired } from "./storyExpiry";
@@ -51,7 +52,6 @@ type StoryRow = {
 const ended = (id: string): StoryQuote => ({ id, state: "ended" });
 /** 1回の会話の読みで引くストーリーの数の上限（返す通に出てくる別々のストーリーの数） */
 export const QUOTE_LOOKUP_MAX = 20;
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
 
 /**
  * `viewer` から見た引用札を、ストーリー ID ごとに返す。`participants` は会話の2人。

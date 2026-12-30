@@ -1,4 +1,5 @@
 import { getRow } from "./getRow";
+import { errName } from "./writeResult";
 
 /**
  * DM（ダイレクトメッセージ）の**受信箱の読み取りだけ**。`dm.ts` から切り出してある。
@@ -137,7 +138,7 @@ export async function dmUnreadConvCount(uid: string, hidden: ReadonlySet<string>
         // 強い読み（送った直後のバッジが、いま足した未読を見落とさないように）
         return unreadConvCount((await readDmInbox(uid, true)).convs, hidden);
     } catch (e) {
-        console.error("dmUnreadConvCount: 受信箱を読めませんでした:", (e as { name?: string })?.name);
+        console.error("dmUnreadConvCount: 受信箱を読めませんでした:", errName(e));
         return 0;
     }
 }

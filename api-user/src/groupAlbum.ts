@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { BatchGetCommand, DeleteCommand, PutCommand, UpdateCommand, type BatchGetCommandOutput } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { errName, isConditionFailed, wrote } from "./writeResult";
 import { getRow } from "./getRow";
 import { albumKey, albumMemberKey, ALBUM_TITLE_MAX, PHOTOS_PER_ALBUM, photoOwnerOf, stringList } from "./invite";
 import { removePhotosFromAlbum } from "./albumCleanup";
@@ -63,8 +64,6 @@ export type GroupAlbumPhoto = {
     createdAt?: string;
 };
 
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
-const isCcf = (e: unknown) => errName(e) === "ConditionalCheckFailedException";
 
 /** アルバムの ID の形（`randomUUID`）。任意の文字列を行の鍵にさせない */
 export const isAlbumId = (v: unknown): v is string =>
@@ -184,7 +183,7 @@ export async function syncGroupAlbumMembers(
                 },
             }));
         } catch (e) {
-            if (!isCcf(e)) throw e;
+            if (!isConditionFailed(e)) throw e;
             continue;
         }
         await settleMarks(albumId, [...added, ...gone]);
@@ -207,12 +206,12 @@ async function settleMarks(albumId: string, uids: readonly string[]): Promise<vo
     const at = new Date().toISOString();
     for (const uid of new Set(uids)) {
         if (inside.has(uid)) {
-            await ddb.send(new PutCommand({
+            await wrote(ddb.send(new PutCommand({
                 TableName: PHOTOS_TABLE,
                 Item: { id: albumMemberKey(albumId, uid), albumId, userId: uid, joinedAt: at },
                 // 前からある印は書き直さない（入った日時を動かさない）
                 ConditionExpression: "attribute_not_exists(id)",
-            })).catch((e) => { if (!isCcf(e)) throw e; });
+            })));
         } else {
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: albumMemberKey(albumId, uid) } }));
         }

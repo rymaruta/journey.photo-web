@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isBlocked } from "./blockCheck";
@@ -69,7 +70,6 @@ function readParams(event: Parameters<APIGatewayProxyHandlerV2WithJWTAuthorizer>
     return { uid, photoId, commentId };
 }
 
-const isConditionFailed = (e: unknown) => (e as { name?: string }).name === "ConditionalCheckFailedException";
 const backoff = (attempt: number) => new Promise((r) => setTimeout(r, 10 * 2 ** attempt + Math.random() * 10));
 
 const sizeOf = (items: readonly Comment[]) => Buffer.byteLength(JSON.stringify(items), "utf8");

@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { pushNotification, lookupDisplayName } from "./notify";
@@ -258,7 +259,7 @@ async function incrementLikes(photoId: string, viewerId: string) {
     try {
         return await ddb.send(new UpdateCommand(incrementArgs(photoId)));
     } catch (e) {
-        if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+        if (!isConditionFailed(e)) throw e;
         const photo = await getRow(photoId, { fields: "src, published, story, userId, audience" });
         const live = !!photo?.src && photo.published !== false && photo.story !== true;
         if (!live || !isRestrictedRow(photo) || typeof photo.audience !== "string"
@@ -306,7 +307,7 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 ConditionExpression: "attribute_not_exists(id)",
             }));
         } catch (e) {
-            if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
+            if (isConditionFailed(e)) {
                 // 既にいいね済み。現在数を返す（冪等）。
                 // **公開されていなければ数字を返さない**——ここは条件式を
                 // 通らない経路なので、非公開に戻された写真でも来られる
@@ -420,7 +421,7 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 })).catch(() => { /* 戻せなくてもこれ以上できることは無い */ });
             }
             // 存在しない / 非公開（下書き・ストーリー）
-            if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
+            if (isConditionFailed(e)) {
                 return jsonError(404, "写真が見つかりません");
             }
             throw e;
@@ -446,7 +447,7 @@ export const unlikePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                 ConditionExpression: "attribute_exists(id)",
             }));
         } catch (e) {
-            if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
+            if (isConditionFailed(e)) {
                 const cur = await readLikeCount(photoId, userId);
                 if (cur === null) return jsonError(404, "写真が見つかりません");
                 return json(200, { liked: false, likes: cur });
@@ -490,7 +491,7 @@ export const unlikePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         } catch (e) {
             // likes が既に0 or 写真なし → 現在数（0）を返す。
             // この場合は「減らすものが無かった」だけなので、マーカーは戻さない。
-            if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
+            if (isConditionFailed(e)) {
                 const cur = await readLikeCount(photoId, userId);
                 // 非公開・写真でない → 数字を返さない（上の経路と揃える）
                 if (cur === null) return jsonError(404, "写真が見つかりません");

@@ -1,5 +1,6 @@
 import { isPlanId, readSharedTrip, isTripMember, type SharedTrip } from "./tripPlans";
 import { titleText } from "./dmPhotoQuote";
+import { errName } from "./writeResult";
 
 /**
  * DM の会話に出す「送った旅行プラン」の札（2026-12-25・札 journey.photo-ios#877・`dmPhotoQuote.ts` と同じ作り）。
@@ -23,7 +24,6 @@ export type TripPlanQuote =
 export const TRIP_QUOTE_MAX = 20;
 /** 題が空のプランの代わりの題（アプリの画面の言葉） */
 export const TRIP_QUOTE_FALLBACK_TITLE = "旅行プラン";
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
 
 /** プランの「か所の数」＝全日の項目の合計 */
 export function placeCountOf(row: Pick<SharedTrip, "days">): number {

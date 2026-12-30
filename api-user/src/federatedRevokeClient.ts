@@ -11,6 +11,7 @@
  */
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import type { Revoker } from "./federatedAccount";
+import { errName } from "./writeResult";
 
 export const revokeClientDeps: {
     invoke: (functionName: string, payload: string) => Promise<{ payload?: string; functionError?: string }>;
@@ -38,7 +39,7 @@ export const appleRevokeViaStack: Revoker = async (refreshToken, clientId) => {
         return typeof result === "string" && RESULTS.has(result) ? result as Awaited<ReturnType<Revoker>> : "failed";
     } catch (e) {
         // 関数が無い（スタックを配っていない環境）・呼ぶ権限が無い は止めない。それ以外（混雑・時間切れ）は止めてやり直す
-        const name = (e as { name?: string } | null)?.name ?? "";
+        const name = errName(e);
         if (name === "ResourceNotFoundException" || name === "AccessDeniedException") return "unavailable";
         return "failed";
     }

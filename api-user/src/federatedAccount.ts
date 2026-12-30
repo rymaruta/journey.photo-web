@@ -23,6 +23,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { DeleteCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
+import { errName, isConditionFailed, wrote } from "./writeResult";
 import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { BUMP_REV, BUMP_REV_VALUES } from "./profileRev";
@@ -133,7 +134,6 @@ export function unlinkedMessage(provider: Provider): string {
         : "この Google アカウントの連携は解除されています。メールアドレスでログインしてください";
 }
 
-const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 export const sha256Hex = (s: string) => createHash("sha256").update(s).digest("hex");
 
 // ────────────────────────────── 表示名
@@ -164,17 +164,11 @@ export async function useNonce(provider: Provider, rawNonce: unknown, tokenNonce
     const b = Buffer.from(tokenNonce);
     if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
     const nowSec = Math.floor(federatedDeps.now() / 1000);
-    try {
-        await ddb.send(new PutCommand({
-            TableName: USERS_TABLE,
-            Item: { userId: nonceKey(provider, hash), usedAt: new Date(federatedDeps.now()).toISOString(), ttl: nowSec + NONCE_KEEP_SEC },
-            ConditionExpression: "attribute_not_exists(userId)",
-        }));
-        return true;
-    } catch (e) {
-        if (errName(e) === "ConditionalCheckFailedException") return false;
-        throw e;
-    }
+    return wrote(ddb.send(new PutCommand({
+        TableName: USERS_TABLE,
+        Item: { userId: nonceKey(provider, hash), usedAt: new Date(federatedDeps.now()).toISOString(), ttl: nowSec + NONCE_KEEP_SEC },
+        ConditionExpression: "attribute_not_exists(userId)",
+    })));
 }
 
 // ────────────────────────────── Cognito
@@ -333,20 +327,16 @@ export type FederatedRow = {
 export const readFederatedRow = (provider: Provider, sub: string) => getUser<FederatedRow>(federatedKey(provider, sub), { strong: true });
 
 async function createProfile(sub: string, displayName: string | undefined, signupVia?: Provider): Promise<void> {
-    try {
-        await ddb.send(new PutCommand({
-            TableName: USERS_TABLE,
-            Item: {
-                userId: sub, createdAt: new Date(federatedDeps.now()).toISOString(),
-                ...(displayName ? { displayName } : {}),
-                // 外のアカウントで新しく作った人（メールのパスワードを持たない）の印（`FEDERATED_SIGNUP_FIELD`）
-                ...(signupVia ? { [FEDERATED_SIGNUP_FIELD]: signupVia } : {}),
-            },
-            ConditionExpression: "attribute_not_exists(userId)",
-        }));
-    } catch (e) {
-        if (errName(e) !== "ConditionalCheckFailedException") throw e;
-    }
+    await wrote(ddb.send(new PutCommand({
+        TableName: USERS_TABLE,
+        Item: {
+            userId: sub, createdAt: new Date(federatedDeps.now()).toISOString(),
+            ...(displayName ? { displayName } : {}),
+            // 外のアカウントで新しく作った人（メールのパスワードを持たない）の印（`FEDERATED_SIGNUP_FIELD`）
+            ...(signupVia ? { [FEDERATED_SIGNUP_FIELD]: signupVia } : {}),
+        },
+        ConditionExpression: "attribute_not_exists(userId)",
+    })));
 }
 
 /**
@@ -370,7 +360,7 @@ export async function markProfile(provider: Provider, sub: string, providerSub: 
         ExpressionAttributeNames: { "#f": field },
         ExpressionAttributeValues: { ":a": providerSub, ...(displayName ? { ":n": displayName } : {}), ...BUMP_REV_VALUES },
     })).catch((e) => {
-        if (errName(e) !== "ConditionalCheckFailedException") throw e;
+        if (!isConditionFailed(e)) throw e;
     });
 }
 
@@ -393,10 +383,10 @@ export async function linkOrCreate(identity: FederatedIdentity, displayName: str
     //    新しく作り直す（2026-11-23 確かめ役の指摘: 退会した後も同じ Apple ID で二度と入れない、を作らない。users 表の TTL は無効・#295）
     if (row?.unlinkedAt !== undefined) {
         if (await ownerAlive(row)) throw new UnlinkedProviderError(identity.provider);
-        await ddb.send(new DeleteCommand({
+        await wrote(ddb.send(new DeleteCommand({
             TableName: USERS_TABLE, Key: { userId: key },
             ConditionExpression: "attribute_exists(unlinkedAt)",
-        })).catch((e) => { if (errName(e) !== "ConditionalCheckFailedException") throw e; });
+        })));
         row = undefined;
     }
     if (row?.cognitoUsername && row.cognitoSub) {
@@ -408,11 +398,11 @@ export async function linkOrCreate(identity: FederatedIdentity, displayName: str
             return { username: row.cognitoUsername, sub: row.cognitoSub, via: "known" };
         }
         // 退会で消えた利用者を指す古い行。消して作り直す（条件付き: 同時に作り直している回とぶつけない）
-        await ddb.send(new DeleteCommand({
+        await wrote(ddb.send(new DeleteCommand({
             TableName: USERS_TABLE, Key: { userId: key },
             ConditionExpression: "cognitoUsername = :u",
             ExpressionAttributeValues: { ":u": row.cognitoUsername },
-        })).catch((e) => { if (errName(e) !== "ConditionalCheckFailedException") throw e; });
+        })));
     } else if (row && typeof row.claimedAt === "number" && federatedDeps.now() - row.claimedAt < CLAIM_STALE_MS) {
         throw new LinkBusyError();
     }
@@ -427,7 +417,7 @@ export async function linkOrCreate(identity: FederatedIdentity, displayName: str
             ExpressionAttributeValues: { ":stale": now - CLAIM_STALE_MS },
         }));
     } catch (e) {
-        if (errName(e) === "ConditionalCheckFailedException") throw new LinkBusyError();
+        if (isConditionFailed(e)) throw new LinkBusyError();
         throw e;
     }
 
@@ -550,7 +540,7 @@ export async function consumeTicket(answer: unknown, cognitoUsername: string, co
             ExpressionAttributeValues: { ":h": row.ticketHash, ":u": cognitoUsername, ":at": new Date(federatedDeps.now()).toISOString() },
         }));
     } catch (e) {
-        if (errName(e) === "ConditionalCheckFailedException") return false;
+        if (isConditionFailed(e)) return false;
         throw e;
     }
     return true;
@@ -615,13 +605,13 @@ export async function revokeLinkedTokens(
             console.error(`deleteAccount: ${provider} の更新トークンを取り消せませんでした（${result}）。退会は進め、行は残す`);
             continue;
         }
-        await ddb.send(new UpdateCommand({
+        await wrote(ddb.send(new UpdateCommand({
             TableName: USERS_TABLE,
             Key: { userId: federatedKey(provider, sub) },
             UpdateExpression: "REMOVE refreshToken SET revokedAt = :at",
             ConditionExpression: "refreshToken = :t",
             ExpressionAttributeValues: { ":t": row.refreshToken, ":at": new Date(federatedDeps.now()).toISOString() },
-        })).catch((e) => { if (errName(e) !== "ConditionalCheckFailedException") throw e; });
+        })));
     }
     return true;
 }
@@ -665,7 +655,7 @@ export async function unlinkAfterDelete(uid: string, profile: ProfileLike, ttl: 
                 ExpressionAttributeValues: { ":s": sub },
             }));
         } catch (e) {
-            if (errName(e) !== "ConditionalCheckFailedException") {
+            if (!isConditionFailed(e)) {
                 console.error(`deleteAccount: ${provider} の結び付けを片付けられませんでした（${uid}）:`, errName(e));
             }
         }

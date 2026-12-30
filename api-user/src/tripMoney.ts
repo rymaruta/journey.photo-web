@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { randomBytes } from "node:crypto";
 import { getRow } from "./getRow";
+import { errName } from "./writeResult";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { rejectBlockedText } from "./contentFilter";
@@ -98,7 +99,6 @@ export async function planAccess(uid: string, planId: string): Promise<string[] 
 
 // 本人向けの答え。共有キャッシュに載せない
 const notFound = () => jsonError(404, "プランが見つかりません", "notFound");
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
 
 /** 書いた項目、今の仲間とその名前。一覧の口と、書いたあとの答えで同じ形 */
 async function moneyBody(items: TripExpense[], memberIds: string[]) {

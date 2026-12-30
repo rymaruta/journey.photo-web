@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json } from "./http";
 import { putPhoto } from "./ddb-photos";
@@ -214,7 +215,7 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // 同じ鍵から既に写真が作られている（`keptAs` を書けなかった回の
             // 押し直しなど）。**その写真を指して成功にする**——ここで 500 に
             // すると、印だけが立たないまま永久に残せなくなる
-            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+            if (!isConditionFailed(e)) throw e;
         }
 
         // ストーリーに印を立てる。**これが「S3 の実体を消さない」の根拠**

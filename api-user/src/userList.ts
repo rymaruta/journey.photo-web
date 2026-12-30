@@ -1,5 +1,6 @@
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 
 /**
@@ -106,7 +107,7 @@ export async function updateUserRow(
             }));
             return;
         } catch (e) {
-            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+            if (!isConditionFailed(e)) throw e;
             // 競合。読み直してやり直す。
             //
             // **間を置く。** `following#<自分>` / `likes#<自分>` は書き手が

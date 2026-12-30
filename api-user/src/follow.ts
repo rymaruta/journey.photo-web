@@ -2,6 +2,7 @@ import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorize
 import { hasAnyUserItem } from "./ddb-photos";
 import { UpdateCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUser } from "./getUser";
 import { updateUserList } from "./userList";
@@ -177,7 +178,7 @@ async function shouldNotifyFollow(target: string, by: string): Promise<boolean> 
         }));
         return true;
     } catch (e) {
-        if ((e as { name?: string }).name === "ConditionalCheckFailedException") return false;
+        if (isConditionFailed(e)) return false;
         // 判定できないときは通知する（本来の通知を落とさない方を優先）
         console.error("shouldNotifyFollow error:", e);
         return true;

@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { wrote } from "./writeResult";
 import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { getUserId, jsonError, json } from "./http";
@@ -181,19 +182,13 @@ export const lightAlertMarkId = (uid: string) => `lightalert#${uid}`;
  * 送り済みの人にもう1通届く。
  */
 async function claimToday(uid: string, day: string): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: lightAlertMarkId(uid) },
-            UpdateExpression: "SET lastDay = :d, uid = :u",
-            ConditionExpression: "attribute_not_exists(lastDay) OR lastDay <> :d",
-            ExpressionAttributeValues: { ":d": day, ":u": uid },
-        }));
-        return true;
-    } catch (e) {
-        if ((e as { name?: string })?.name === "ConditionalCheckFailedException") return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: lightAlertMarkId(uid) },
+        UpdateExpression: "SET lastDay = :d, uid = :u",
+        ConditionExpression: "attribute_not_exists(lastDay) OR lastDay <> :d",
+        ExpressionAttributeValues: { ":d": day, ":u": uid },
+    })));
 }
 
 /**

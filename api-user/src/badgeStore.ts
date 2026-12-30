@@ -27,6 +27,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
+import { wrote } from "./writeResult";
 import { getUser } from "./getUser";
 import { withTimeout } from "./withTimeout";
 import { requireEnv } from "./env";
@@ -98,20 +99,16 @@ export async function refreshBadges(
         // 上がった段が無い → 書くものが無い
         if (!row || upgraded.length === 0) return last;
         const rev = typeof row.rev === "number" ? row.rev : 0;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: { ...row, userId, badges, rev: rev + 1 },
-                // 行が在って・墓石でなく・読んだときから誰も書いていない
-                ConditionExpression: rev === 0
-                    ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
-                    : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
-                ExpressionAttributeValues: { ":rev": rev },
-            }));
-        } catch (e) {
-            if ((e as { name?: string }).name === "ConditionalCheckFailedException") continue;  // 読み直して重ね直す
-            throw e;
-        }
+        // 読み直して重ね直す
+        if (!await wrote(ddb.send(new PutCommand({
+            TableName: USERS_TABLE,
+            Item: { ...row, userId, badges, rev: rev + 1 },
+            // 行が在って・墓石でなく・読んだときから誰も書いていない
+            ConditionExpression: rev === 0
+                ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
+                : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
+            ExpressionAttributeValues: { ":rev": rev },
+        })))) continue;
         // **書けてから知らせる**（書けなかった段を「手に入れました」と言わない）。
         // 通知は落ちても本流を止めない（pushNotification が握る）
         // 写真のメダルだけまとめる。Pro のメダルは前と同じに1つずつ

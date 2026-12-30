@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json } from "./http";
 import { notifsId, NOTIFS_MAX, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, visibleUnread } from "./notify";
@@ -119,7 +120,7 @@ export const readNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
             ConditionExpression: "attribute_exists(id)",
             ExpressionAttributeValues: { ":z": 0 },
         })).catch((e) => {
-            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+            if (!isConditionFailed(e)) throw e;
         });
         return json(200, { ok: true });
     } catch (e) {

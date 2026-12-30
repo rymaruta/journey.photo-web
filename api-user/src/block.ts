@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isUserId } from "./userId";
@@ -67,7 +68,7 @@ async function editList(id: string, field: string, add: string | null, remove: s
             await writeList(id, field, add, remove);
             return;
         } catch (e) {
-            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+            if (!isConditionFailed(e)) throw e;
             if (attempt === LIST_WRITE_RETRIES - 1) throw e;
         }
     }

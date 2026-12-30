@@ -1,5 +1,6 @@
 import { UpdateCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUser } from "./getUser";
 import { requireEnv } from "./env";
@@ -429,7 +430,7 @@ export async function pushNotification(ownerId: string, notif: Notif): Promise<v
                 ExpressionAttributeNames: { "#items": "items" },
                 ExpressionAttributeValues: { ":trimmed": items.slice(0, NOTIFS_MAX), ":len": items.length },
             })).catch((e: { name?: string }) => {
-                if (e?.name !== "ConditionalCheckFailedException") throw e;
+                if (!isConditionFailed(e)) throw e;
                 // 競合。次の通知が切り詰める
             });
         }
@@ -469,7 +470,7 @@ export async function scrubCommentNotifText(ownerId: string, commentId: string):
                 }));
                 return;
             } catch (e) {
-                if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+                if (!isConditionFailed(e)) throw e;
                 // 添字がずれた（新しい知らせが積まれた・切り詰めた）。読み直す
             }
         }

@@ -3,6 +3,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { randomUUID } from "node:crypto";
 import { PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUser } from "./getUser";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
@@ -394,7 +395,7 @@ export const updateHighlight: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             },
         }));
     } catch (e) {
-        if ((e as { name?: string }).name === "ConditionalCheckFailedException") return jsonError(404, "ハイライトが見つかりません");
+        if (isConditionFailed(e)) return jsonError(404, "ハイライトが見つかりません");
         throw e;
     }
     return json(200, { highlight: { id: hid, title, storyIds: checked.ids, coverStoryId: cover, createdAt: current.createdAt ?? now } });
@@ -426,7 +427,7 @@ export const deleteHighlight: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             ExpressionAttributeValues: { ":me": userId },
         }));
     } catch (e) {
-        if ((e as { name?: string }).name === "ConditionalCheckFailedException") return jsonError(404, "ハイライトが見つかりません");
+        if (isConditionFailed(e)) return jsonError(404, "ハイライトが見つかりません");
         throw e;
     }
     // 本体を消してから一覧から外す。ここが転んでも本体は無いので読む側

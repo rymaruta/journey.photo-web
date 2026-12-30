@@ -2,6 +2,7 @@ import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { BatchGetCommand, DeleteCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
+import { errName } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject, NO_STORE_ANYWHERE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
@@ -65,7 +66,6 @@ import {
 // 本人向けの答え。共有キャッシュに載せない
 const ok = (body: unknown, status = 200) => json(status, body, NO_STORE);
 const notFound = () => jsonError(404, "プランが見つかりません", "notFound");
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
 
 /** 仲間の名前（表示のたびに引く・名前は持たない）。退会した人は「退会したユーザー」 */
 async function membersOf(row: SharedTrip) {

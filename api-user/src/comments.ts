@@ -3,6 +3,7 @@ import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorize
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, readJsonBody } from "./http";
 import { reserveComment } from "./dayUse";
@@ -460,7 +461,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                         exactCount = kept.length;
                         break;
                     } catch (e) {
-                        if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+                        if (!isConditionFailed(e)) throw e;
                         if (attempt >= COMMENT_APPEND_RETRIES) {
                             return jsonError(409, "他の投稿と重なりました。もう一度お試しください");
                         }
@@ -473,7 +474,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                     storedItems = appended.Attributes?.items;
                     break;
                 } catch (e) {
-                    if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+                    if (!isConditionFailed(e)) throw e;
                     if (attempt >= COMMENT_APPEND_RETRIES) {
                         // 諦めたことを黙って飲まない（200 を返すと画面には出るのに消える）
                         return jsonError(409, "他の投稿と重なりました。もう一度お試しください");
@@ -513,7 +514,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                     ":len": stored.length,
                 },
             })).then(() => { trimmed = true; }).catch((e: { name?: string }) => {
-                if (e?.name !== "ConditionalCheckFailedException") throw e;
+                if (!isConditionFailed(e)) throw e;
                 // 競合。次の投稿が切り詰める
             });
         }
@@ -685,7 +686,7 @@ export const deleteComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
                 }));
                 removed = true;
             } catch (e) {
-                if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+                if (!isConditionFailed(e)) throw e;
                 // 添字がずれた（同時に別のコメントが消えた）。読み直してやり直す
             }
         }
