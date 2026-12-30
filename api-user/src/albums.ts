@@ -131,6 +131,26 @@ function memberCountOf(album: AlbumItem | null): number {
     return typeof album?.memberCount === "number" && album.memberCount > 0 ? album.memberCount : 1;
 }
 
+/**
+ * 招待の行が生きていても、**アルバムの今のリンクでなければ取り消し済み**とみなす（2026-12-30）。
+ *
+ * 取り消しの印（`revoked`）を書けなかった・一度に2本発行された、のどちらでも、アルバムの行が指していない
+ * リンクは持ち主から辿れない（＝二度と取り消せない）。印だけで決めると、それが期限まで最長30日開けた。
+ * 旅行プランの招待（`tripShare.ts`）は前からこの形。
+ *
+ * **食い違って見えたら強整合で読み直してから決める**——発行した直後の結果整合の読み取りは、
+ * 前のリンクを持った古い行を返しうる（配ったばかりのリンクを「取り消されています」と断らない）
+ */
+async function currentInviteAlbum(albumId: string, token: string):
+    Promise<{ album: AlbumItem } | { rejected: "notfound" | "revoked" }> {
+    let album = await getAlbum(albumId);
+    if (album && album.inviteToken !== token) album = await getAlbum(albumId, true);
+    // 招待は生きているのにアルバムが無い＝掃除の取りこぼし。グループの写真は招待で見せない・入れない（冒頭）。
+    // 利用者には同じ「見つかりません」を返す
+    if (!album || isGroupAlbum(album)) return { rejected: "notfound" };
+    return album.inviteToken === token ? { album } : { rejected: "revoked" };
+}
+
 async function listOwnAlbumIds(userId: string, consistent = false): Promise<string[]> {
     const res = await ddb.send(new GetCommand({
         TableName: PHOTOS_TABLE,
@@ -345,14 +365,24 @@ export const revokeInvite: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     // 既に無い場合も成功で返す（押し直しても同じ結果になる）
     if (!album.inviteToken) return json(200, { ok: true });
 
+    // **書けなかったら成功と言わない。** 失敗を握ってアルバムの印だけ外すと、画面は「取り消した」と出るのに
+    // リンクは開けたままで、アルバムから辿れないので押し直すこともできなかった。印を残して 500 を返す
+    // （押し直せば続きから）。招待の行がもう無い回（条件が外れた）は、取り消す物が無いので先へ進む
     if (isValidInviteToken(album.inviteToken)) {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: inviteKey(album.inviteToken) },
-            UpdateExpression: "SET revoked = :t",
-            ConditionExpression: "attribute_exists(id)",
-            ExpressionAttributeValues: { ":t": true },
-        })).catch(() => undefined);
+        try {
+            await ddb.send(new UpdateCommand({
+                TableName: PHOTOS_TABLE,
+                Key: { id: inviteKey(album.inviteToken) },
+                UpdateExpression: "SET revoked = :t",
+                ConditionExpression: "attribute_exists(id)",
+                ExpressionAttributeValues: { ":t": true },
+            }));
+        } catch (e) {
+            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") {
+                console.error(`revokeInvite: 招待リンクを取り消せませんでした（${albumId}）:`, e);
+                return jsonError(500, "招待リンクを取り消せませんでした。もう一度お試しください");
+            }
+        }
     }
     await ddb.send(new UpdateCommand({
         TableName: PHOTOS_TABLE,
@@ -390,13 +420,12 @@ export const getInvite: APIGatewayProxyHandlerV2 = async (event) => {
         return jsonError(r.statusCode, r.error);
     }
 
-    const album = await getAlbum(invite!.albumId!);
-    if (!album || isGroupAlbum(album)) {
-        // 招待は生きているのにアルバムが無い＝掃除の取りこぼし。グループの写真は招待で見せない（冒頭）。
-        // 利用者には同じ「見つかりません」を返す
-        const r = inviteRejection("notfound");
+    const current = await currentInviteAlbum(invite!.albumId!, token);
+    if ("rejected" in current) {
+        const r = inviteRejection(current.rejected);
         return jsonError(r.statusCode, r.error);
     }
+    const { album } = current;
 
     // **写真は新しい順に、決まった数だけ返す。**
     // この口は `PublicReadRole`（写真テーブルは GetItem のみ）で動くので
@@ -506,12 +535,12 @@ export const joinAlbum: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     }
     const albumId = invite!.albumId!;
 
-    const album = await getAlbum(albumId);
-    // グループの写真には招待で入れない（冒頭）
-    if (!album || isGroupAlbum(album)) {
-        const r = inviteRejection("notfound");
+    const current = await currentInviteAlbum(albumId, token);
+    if ("rejected" in current) {
+        const r = inviteRejection(current.rejected);
         return jsonError(r.statusCode, r.error);
     }
+    const { album } = current;
 
     // **既に参加していれば、何も書かずに成功で返す。**
     // 書き直すと参加日時が動き、人数も二重に増える
