@@ -33,6 +33,27 @@ const NotificationsBell = dynamic(() => import("./NotificationsBell"), {
     loading: () => <span aria-hidden="true" data-testid="bell-placeholder" className="inline-block shrink-0" style={{ width: HEADER_ICON_BTN_STYLE.minWidth, height: HEADER_ICON_BTN_STYLE.minHeight }} />,
 });
 
+// キーボードの輪は**真鍮・内側**。パネルが `overflow` で切るので、外側に出すと輪の外半分が欠ける
+const MENU_ITEM = "block px-4 py-3.5 whitespace-nowrap text-base transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
+
+/** ☰ の中の1行 */
+function MenuItem({ className, children, ...button }: { className?: string } & React.ComponentProps<"button">) {
+    return (
+        <li className={className} style={{ margin: 0, padding: 0 }}>
+            <button
+                {...button}
+                className={`${MENU_ITEM} text-white/90 bg-transparent hover:bg-white/10 hover:text-white w-full text-left`}
+                style={{
+                    touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
+                    minHeight: "44px", display: "block", width: "100%", textAlign: "left", cursor: "pointer",
+                }}
+            >
+                {children}
+            </button>
+        </li>
+    );
+}
+
 export default function HeaderNav({ className = "" }: { className?: string }) {
     const router = useRouter();
     const { isAuthenticated, isAdminUser, isGeneralUser, logout, loading, userId } = useAuth();
@@ -142,21 +163,6 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
         lockBodyScroll();
         return () => unlockBodyScroll();
     }, [open]);
-
-    // キーボードの輪は**真鍮・内側**（2026-10-15）。前の `ring-line`（白8%）は暗い面の上でほぼ見えず、
-    // どの項目にいるか分からなかった。パネルは黒い面（`--color-surface`）なので真鍮が読める。
-    // パネルが `overflow` で切るので、外側に出すと輪の外半分が欠ける——内側（`ring-inset`）に描く
-    const linkBase = "block px-4 py-3.5 whitespace-nowrap text-base transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
-    const inactiveClasses = "text-white/90 bg-transparent hover:bg-white/10 hover:text-white";
-    const btnStyle: React.CSSProperties = {
-        touchAction: "manipulation",
-        WebkitTapHighlightColor: "transparent",
-        minHeight: "44px",
-        display: "block",
-        width: "100%",
-        textAlign: "left",
-        cursor: "pointer",
-    };
 
     // **アプリを入れられる iPhone では「アプリ」が1つ増える**（2026-11-20 札 journey.photo-ios#666）。ロゴ「Journey Photo」を切らないよう、
     // 並びの隙間を 8 → 4 に詰め、「ログイン」の字リンクは下のタブに任せる（どれも当たりは 44 のまま）。
@@ -316,75 +322,40 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                     下の札（`BottomNav`）と PC の上の帯の「マップ」と同じ所へ行く入口が2つあった。フッターの地図は残す */}
                                 {/* マイページ（PC だけ・2026-12-24）: 下のタブが無い幅なので、入口をここに置く */}
                                 {wideMenu && isAuthenticated && userId && (
-                                    <li style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => handleNavigation(ROUTES.USER_PROFILE(userId))} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                            {locale === "en" ? "My Page" : "マイページ"}
-                                        </button>
-                                    </li>
+                                    <MenuItem onClick={() => handleNavigation(ROUTES.USER_PROFILE(userId))}>{locale === "en" ? "My Page" : "マイページ"}</MenuItem>
                                 )}
                                 {/* 撮影スポット（2026-11-05 owner「WEB版をもっと認知してもらいたい」）: 3,000 件超の入口がメニューに無かった。公開の頁なので誰にでも出す */}
-                                <li style={{ margin: 0, padding: 0 }}>
-                                    <button onClick={() => handleNavigation(ROUTES.SPOTS)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                        {locale === "en" ? "Photo spots" : "観光スポット"}
-                                    </button>
-                                </li>
+                                <MenuItem onClick={() => handleNavigation(ROUTES.SPOTS)}>{locale === "en" ? "Photo spots" : "観光スポット"}</MenuItem>
                                 {/* ユーザーを探す（2026-10-30 束 0b C2）: ヘッダーの虫眼鏡から移した。行き先は消さない */}
-                                <li style={{ margin: 0, padding: 0 }}>
-                                    <button onClick={() => handleNavigation(ROUTES.USER_SEARCH)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                        {locale === "en" ? "Find people" : "ユーザーを探す"}
-                                    </button>
-                                </li>
+                                <MenuItem onClick={() => handleNavigation(ROUTES.USER_SEARCH)}>{locale === "en" ? "Find people" : "ユーザーを探す"}</MenuItem>
                                 {/* 写真とカメラの教科書（2026-11-04 owner「カメラ講座の入口が無い」）: 公開の記事なので誰にでも出す */}
-                                <li style={{ margin: 0, padding: 0 }}>
-                                    <button onClick={() => handleNavigation(ROUTES.LEARN)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                        {locale === "en" ? "Photography guides" : "写真とカメラの教科書"}
-                                    </button>
-                                </li>
+                                <MenuItem onClick={() => handleNavigation(ROUTES.LEARN)}>{locale === "en" ? "Photography guides" : "写真とカメラの教科書"}</MenuItem>
                                 {/* 投稿（PC のログイン前だけ・2026-12-24）: ログイン中は上の帯に「投稿する」がある。押すとログインへ（来た理由つき） */}
                                 {wideMenu && !loading && !isAuthenticated && (
-                                    <li style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => { setOpen(false); openPostEntry("menu", toggleRef.current); }} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                            {locale === "en" ? "Post a photo" : "写真を投稿する"}
-                                        </button>
-                                    </li>
+                                    <MenuItem onClick={() => { setOpen(false); openPostEntry("menu", toggleRef.current); }}>{locale === "en" ? "Post a photo" : "写真を投稿する"}</MenuItem>
                                 )}
                                 {/* メッセージ: 360px 未満だけ（上のバーに入りきらないふきだしをここへ移す・2026-12-02 札 #796）。未読は数で言う */}
                                 {isAuthenticated && (
-                                    <li className="min-[360px]:hidden" style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => handleNavigation(ROUTES.HELP_PAGE("messages"))} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}
-                                                data-testid="menu-messages">
-                                            {locale === "en" ? "Messages" : "メッセージ"}
-                                            {dmUnread > 0 && <span className="ml-2 text-accent tabular-nums" style={{ fontSize: "13px" }}>{locale === "en" ? `${dmUnread} unread` : `未読 ${dmUnread}件`}</span>}
-                                        </button>
-                                    </li>
+                                    <MenuItem className="min-[360px]:hidden" onClick={() => handleNavigation(ROUTES.HELP_PAGE("messages"))} data-testid="menu-messages">
+                                        {locale === "en" ? "Messages" : "メッセージ"}
+                                        {dmUnread > 0 && <span className="ml-2 text-accent tabular-nums" style={{ fontSize: "13px" }}>{locale === "en" ? `${dmUnread} unread` : `未読 ${dmUnread}件`}</span>}
+                                    </MenuItem>
                                 )}
                                 {/* いいねした写真: **ログイン中だけ**（2026-11-09 から。未ログインのいいねは端末に溜めない・
                                     以前に端末へ残ったお気に入りも出さない＝空の頁にしかならない） */}
                                 {isAuthenticated && (
-                                    <li style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => handleNavigation(ROUTES.FAVORITES)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                            {navLabels.favorites || "Favorites"}
-                                        </button>
-                                    </li>
+                                    <MenuItem onClick={() => handleNavigation(ROUTES.FAVORITES)}>{navLabels.favorites || "Favorites"}</MenuItem>
                                 )}
                                 {/* 保存した写真: **ログイン中だけ**。いいねと違って
                                     未ログインでは押せないので、出しても空のページにしか
                                     ならない（いいねは端末の控えがあるので条件が違う） */}
                                 {isAuthenticated && (
-                                    <li style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => handleNavigation(ROUTES.SAVES)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                            {navLabels.saves || "Saved"}
-                                        </button>
-                                    </li>
+                                    <MenuItem onClick={() => handleNavigation(ROUTES.SAVES)}>{navLabels.saves || "Saved"}</MenuItem>
                                 )}
                                 {/* 行きたい場所: **ログイン中だけ**（2026-11-10 札 #515）。フッターから外した代わりの入口。
                                     いいね・保存の下（どれも「自分が取っておいたもの」）。押下は数えない（上の `MENU_DEST` の決まり） */}
                                 {isAuthenticated && (
-                                    <li style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => handleNavigation(ROUTES.SAVED_SPOTS)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                            {locale === "en" ? "Want to go" : "行きたい場所"}
-                                        </button>
-                                    </li>
+                                    <MenuItem onClick={() => handleNavigation(ROUTES.SAVED_SPOTS)}>{locale === "en" ? "Want to go" : "行きたい場所"}</MenuItem>
                                 )}
                                 {isAuthenticated && (
                                     <li style={{ margin: 0, padding: "10px 12px 4px" }}>
@@ -406,11 +377,7 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                     案内**になる（行き先の無い項目）。
                                     この項目はメニューで唯一の会員限定の行き先 */}
                                 {isAuthenticated && (isAdminUser || isGeneralUser) && (
-                                    <li style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => handleNavigation(ROUTES.ALBUMS)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                            {navLabels.albums || "Shared Albums"}
-                                        </button>
-                                    </li>
+                                    <MenuItem onClick={() => handleNavigation(ROUTES.ALBUMS)}>{navLabels.albums || "Shared Albums"}</MenuItem>
                                 )}
                                 {/* 設定（アカウント・プライバシー・サポート）。
                                     **`isAuthenticated` だけで出す**——共同アルバムと
@@ -418,11 +385,7 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                     変更と退会は、権限が付かなかった人にこそ要る
                                     （`/user/settings` の門も同じ判断） */}
                                 {isAuthenticated && (
-                                    <li style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => handleNavigation(ROUTES.SETTINGS)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                            {navLabels.settings || "Settings"}
-                                        </button>
-                                    </li>
+                                    <MenuItem onClick={() => handleNavigation(ROUTES.SETTINGS)}>{navLabels.settings || "Settings"}</MenuItem>
                                 )}
                                 {/* **判定中は出し分けない。** `loading` を受け取っているのに
                                     使っておらず、Cognito のセッション確認が終わる前は
@@ -432,26 +395,14 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                     分かるまでは、この行だけ何も出さない。 */}
                                 {loading ? (
                                     <li aria-hidden style={{ margin: 0, padding: 0 }}>
-                                        <span className={`${linkBase} block opacity-0`} style={{ minHeight: "44px" }}>&nbsp;</span>
+                                        <span className={`${MENU_ITEM} opacity-0`} style={{ minHeight: "44px" }}>&nbsp;</span>
                                     </li>
                                 ) : isAuthenticated ? (
-                                    <li style={{ margin: 0, padding: 0 }}>
-                                        <button onClick={() => { setOpen(false); logout(); }} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                            {navLabels.logout || "Logout"}
-                                        </button>
-                                    </li>
+                                    <MenuItem onClick={() => { setOpen(false); logout(); }}>{navLabels.logout || "Logout"}</MenuItem>
                                 ) : (
                                     <>
-                                        <li style={{ margin: 0, padding: 0 }}>
-                                            <button onClick={() => handleNavigation(ROUTES.LOGIN)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                                {navLabels.login || "Login"}
-                                            </button>
-                                        </li>
-                                        <li style={{ margin: 0, padding: 0 }}>
-                                            <button onClick={() => handleNavigation(ROUTES.SIGNUP)} className={`${linkBase} ${inactiveClasses} w-full text-left`} style={btnStyle}>
-                                                {navLabels.signup || "Sign up"}
-                                            </button>
-                                        </li>
+                                        <MenuItem onClick={() => handleNavigation(ROUTES.LOGIN)}>{navLabels.login || "Login"}</MenuItem>
+                                        <MenuItem onClick={() => handleNavigation(ROUTES.SIGNUP)}>{navLabels.signup || "Sign up"}</MenuItem>
                                     </>
                                 )}
                             </ul>

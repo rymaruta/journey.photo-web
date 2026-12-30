@@ -10,6 +10,7 @@ import { formatStoredDateTime } from "../../lib/utils/photoDate";
 import { publicImageUrl } from "../../lib/utils/seo";
 import { ROUTES } from "../../lib/routes";
 import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
+import { useReturnFocus } from "../../lib/hooks/useReturnFocus";
 import { isBehindPriorityOverlay } from "../../lib/hooks/useFocusTrap";
 import { HIT_44 } from "../components/chipStyles";
 
@@ -117,17 +118,7 @@ export default function MapPhotoSheet({
         return () => window.removeEventListener("keydown", onKey, true);
     }, [go]);
 
-    // **開いたら閉じるボタンへフォーカスを移し、閉じたら元へ戻す。**
-    // 移さないと、読み上げは開いたことを知らせず、Tab で来た人はピンに
-    // 残ったまま。閉じるボタンを押すと要素が消えてフォーカスが body に
-    // 落ち、次の Tab がページの先頭からになる
-    useEffect(() => {
-        const before = document.activeElement as HTMLElement | null;
-        closeRef.current?.focus({ preventScroll: true });
-        return () => {
-            if (before && before.isConnected && typeof before.focus === "function") before.focus({ preventScroll: true });
-        };
-    }, []);
+    useReturnFocus(closeRef);
 
     if (!photo) return null;
 
