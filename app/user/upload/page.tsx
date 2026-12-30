@@ -18,6 +18,7 @@ import { extractExifFromFile, extractCameraExif, reverseGeocode } from "../../..
 import { readSharedResult, clearSharedPayload } from "../../../lib/utils/shareStore";
 import { saveUploadDraft, readUploadDraft, clearUploadDraft, allowUploadDraft, draftSlot, type DraftDest } from "../../../lib/utils/uploadDraft";
 import { ROUTES } from "../../../lib/routes";
+import { dropUrlParam } from "../../../lib/utils/urlParam";
 import { formatStoredDateTime } from "../../../lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
 import { useUnsavedWork } from "../../../lib/utils/unsavedWork";
@@ -85,31 +86,22 @@ type Item = {
     metaRead?: boolean;
 };
 
-/** 前回のサムネを使い回すときにアップロード処理を飛ばすための合図 */
-class SkipThumb extends Error {}
+type CameraExif = Awaited<ReturnType<typeof extractCameraExif>>;
+
+/** S3 に上げ終わって、あとは保存するだけの1枚 */
+type UploadedPhoto = {
+    item: Item; key: string; publicUrl: string; thumbUrl?: string;
+    dominantColor?: string | null; blurDataURL?: string | null;
+};
 
 function makeId() {
     return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 
-// **サーバーの上限と同じ数字。** 入れないと、超えた分は保存時に黙って
-// 切られる（保存は成功したように見えて、あとで開くと末尾が無い）。
-// 説明とタグに入れていない理由は /user/edit と同じ——説明はサーバーが
-// **段落ごと**に切り、タグはカンマ区切りの1入力で上限が**タグ1つあたり**
-// なので、欄全体に上限を入れると「サーバーは受け付けるのに入力できない」に
-// なる。
-// **黙って切られる上限のうち、画面に出す先が無いもの。**
-//
-// **この画面は説明を必ず文字列で送る**（`description: item.description`）。
-// `sanitizeDescription` は文字列を**全体2000字で切るだけ**で、段落数は
-// 一切見ない——50段落の上限は `{ja:[],en:[]}` の形にしか効かない。
-// 一度ここを取り違えて「50段落まで」と警告を出したが、この画面では
-// **必ず誤報**だった（しかも本物の上限は野放しのままだった）。
-//
-// 入力は塞がない（塞ぐと「サーバーは受け付けるのに入力できない」に倒れる）。
-// 値は `api-user/src/sanitize.ts` と対で、
-// `scripts/__tests__/limitParity.test.ts` がずれを止める。
+// **サーバーの上限と同じ数字**（`api-user/src/sanitize.ts`・`scripts/__tests__/limitParity.test.ts` が見張る）。
+// 超えた分は保存時に黙って切られるので、題・撮影地・カテゴリは欄で止める。説明とタグは入力を塞がず、超えたことを言う
+// ——タグの上限は**1つあたり**で、カンマ区切りの欄全体に掛けると、受け付けるものまで入力できない
 const TAGS_MAX = 30;
 const TAG_LEN_MAX = 50;
 const DESC_STRING_MAX = 2000;
@@ -136,13 +128,7 @@ function UploadPageInner() {
     const { showToast } = useToast();
 
     const fromShare = searchParams?.get("from") === "share";
-    /**
-     * 共同アルバムに入れる場合の行き先（案C）。招待ページの
-     * 「写真を追加する」が `?album=<id>` を付けて送ってくる。
-     *
-     * **付いていても、メンバーでなければサーバーが断る**（404）。ここは
-     * 「どこに入れるつもりか」を運ぶだけで、権限の判断はしていない。
-     */
+    /** 共同アルバムに入れる場合の行き先（案C・`?album=<id>`）。**権限の判断はしていない**——メンバーでなければサーバーが断る */
     const albumId = searchParams?.get("album") || "";
     /**
      * **撮影スポットの画面から来た**（`?spot=<slug>`）。名前・ID・座標は本文 JSON から
@@ -173,15 +159,10 @@ function UploadPageInner() {
         return () => { alive = false; };
     }, [spotSlug]);
     /**
-     * **この画面で選んだ写真のうち、まだスポットの判定をしていないもの**（ID）。
-     *
-     * スポットの本文は非同期で届くので、写真を先に選ぶことがある。届いた時点で
-     * その写真にもスポット名を入れたいが、条件が2つある:
-     *   - **EXIF を読み終えてから**（`metaRead`）。読む前は位置が分からないだけで、
-     *     「位置が無い＝近い」とみなすと、離れた写真の撮影地がスポット名になる
-     *   - **下書きから戻した写真は入れない**。別の日に選んだ写真で、このスポットから
-     *     来たとは限らない（撮影地に名前を自分で書いてあれば、保存の判定で紐付く）
-     * 判定は1枚1回だけ。あとで利用者が撮影地を消しても、入れ直さない
+     * **この画面で選んだ写真のうち、まだスポットの判定をしていないもの**（ID）。本文は非同期で届くので、
+     * 届いた時点で選んである写真にもスポット名を入れる。判定は1枚1回だけで、条件が2つ:
+     *   - **EXIF を読み終えてから**（`metaRead`）。読む前に「位置が無い＝近い」とみなすと、離れた写真の撮影地がスポット名になる
+     *   - **下書きから戻した写真は入れない**（このスポットから来たとは限らない）
      */
     const spotPendingRef = useRef(new Set<string>());
     /**
@@ -209,22 +190,13 @@ function UploadPageInner() {
         setSpotFailed(false);
         spotPendingRef.current.clear();
         spotPostedRef.current = false;
-        try {
-            const url = new URL(window.location.href);
-            url.searchParams.delete("spot");
-            window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-        } catch { /* ignore */ }
+        dropUrlParam("spot");
     }, []);
 
     /**
-     * **「この写真を見て撮りに行く」から来た**（`?inspiredBy=<写真ID>`・写真の詳細の NEXT TRIP）。
-     *
-     * 元の写真は未認証の公開の口 `GET /photos/{id}` で読む（非公開・絞った写真・ストーリーは 404）。
-     * **読めない・公開で全員に見せていない・自分の写真なら欄を出さず、付けない**
-     * （`inspiredPickFrom`・アプリの `InspiredBy.canAttach`）。サーバーも見られない元の写真は黙って
-     * 付けないが、付かないものを「付けます」と見せない。
-     * 載せるのは投稿のうち1枚だけ（`InspiredCarrier`——付いた1枚ごとに元の作者へ通知が届く）。
-     * 「外す」で `null` に戻し、URL からも消す（再読込で戻ってこないように）
+     * **「この写真を見て撮りに行く」から来た**（`?inspiredBy=<写真ID>`）。
+     * 読めない・公開で全員に見せていない・自分の写真なら欄を出さず、付けない（`inspiredPickFrom`）。
+     * 載せるのは投稿のうち1枚だけ（`InspiredCarrier`——付いた1枚ごとに元の作者へ通知が届く）
      */
     const inspiredParam = normalizeInspiredId(searchParams?.get("inspiredBy"));
     const [inspired, setInspired] = useState<InspiredPick | null>(null);
@@ -253,21 +225,13 @@ function UploadPageInner() {
         inspiredRemovedRef.current = inspiredParam;
         setInspired(null);
         inspiredCarrierRef.current = new InspiredCarrier();
-        try {
-            const url = new URL(window.location.href);
-            url.searchParams.delete("inspiredBy");
-            window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-        } catch { /* ignore */ }
+        dropUrlParam("inspiredBy");
     }, [inspiredParam]);
 
     const [items, setItems] = useState<Item[]>([]);
     /**
-     * 認証ゲート。**取り込んだ写真があるときは送り返させない**——
-     * `router.replace` は画面を作り直すので、選んだ写真も打った題名・説明も
-     * 消える（取り込みには1枚 1.1秒かかっているし、共有シートから来た人は
-     * 元のアプリへ戻って選び直すことになる）。
-     * ログインが切れた側はどのみち上げられないが、**捨ててよい理由には
-     * ならない**。送り返さない代わりに、下で伝える。
+     * 認証ゲート。**取り込んだ写真があるときは送り返させない**——送り返すと、選んだ写真も打った文も消える。
+     * 代わりに、上げられないことを下で伝える
      */
     // **守る価値があるのは、まだ上げていないぶんだけ。** `items` は
     // 上げ終わっても `done` として残るので（1件でも失敗すると遷移しない）、
@@ -324,29 +288,14 @@ function UploadPageInner() {
         setItems((prev) => prev.map((it) => (fill.has(it.id) && !it.location ? { ...it, location: spot.name } : it)));
     }, [spot, items, uploading]);
     /**
-     * アップロード中の要求。「やめる」を押したら中断する。
-     *
-     * **止める手段が無かった。** 押している間は公開も下書き保存も
-     * `disabled={uploading}` で、しかも **S3 への PUT は素の `fetch`**
-     * （`userFetch` の20秒の打ち切りは経路外）。応答が返らない回線では
-     * リロード以外に出る手段が無く、リロードすると S3 に孤児が残る。
-     * ストーリーの投稿（`StoriesBar`）が同じ理由で先に直してある形を借りる
+     * アップロード中の要求。「やめる」を押したら中断する。S3 への PUT は素の `fetch` で20秒の打ち切りが
+     * 効かないので、これが無いと応答の返らない回線でリロード以外に出る手段が無い
      */
     const uploadAbortRef = useRef<AbortController | null>(null);
-    /**
-     * 「やめる」を押してから止まるまで。**ボタンを消さずに名前を変える**
-     * ——押した瞬間に消すと、そこに居たフォーカスが `<body>` へ落ちる
-     * （キーボード・読み上げの人は位置を失う）。手本の `StoriesBar` も
-     * 同じボタンを残して名前だけ変えている
-     */
+    /** 「やめる」を押してから止まるまで。**ボタンを消さずに名前を変える**——消すとフォーカスが `<body>` へ落ちる */
     const [stopping, setStopping] = useState(false);
-    // EXIF の読み取りと撮影地の逆引きが終わるまで公開させない。
-    // これらは写真を選んだ後に非同期で入るので、すぐ「公開」を押すと
-    // 撮影日・撮影地・座標が入る前の状態で保存されていた
-    // （日付が無いと投稿日が使われ、年表の並びが狂う）。
-    // 走っている EXIF/位置情報の解析の本数。真偽値だと、1回目の解析中に
-    // 2回目の追加をしたとき、短い方の finally が先に false を書いてしまい、
-    // まだ場所を引けていない写真のまま「公開」が押せた。
+    // EXIF の読み取りと撮影地の逆引きが終わるまで公開させない（撮影日・座標の入る前に保存されるため）。
+    // **真偽値ではなく走っている本数で持つ**——2回続けて追加したとき、短い方の終わりで公開できてしまう
     const [metaJobs, setMetaJobs] = useState(0);
     const metaLoading = metaJobs > 0;
     const [fileError, setFileError] = useState<string | null>(null);
@@ -368,19 +317,9 @@ function UploadPageInner() {
     const [round, setRound] = useState<readonly string[]>([]);
     const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // GPS からの撮影地自動入力（プライバシー配慮でオフにできる。設定は保持）
-    //
-    // **現在値は ref からも読めるようにしておく。** 取り込み処理（addFiles）が
-    // state を直接見ていた頃、iOS の共有シート経由だけ設定が効かなかった:
-    // 共有の effect は deps を絞ってあるので、**マウント時の addFiles を
-    // 掴んだまま**呼ぶ。localStorage からの復元は effect なのでその後に走り、
-    // 掴まれた addFiles の中では gpsAutofill が恒久的に true のままになる。
-    // 漏れるのは逆ジオコーディングで得た地名だけだが、それは公開される。
-    //
-    // state を同期的に初期化する手もあるが、静的書き出し（SSR）では
-    // localStorage が無く、サーバーとクライアントで初期値が食い違って
-    // チェックボックスがハイドレーション不一致になる。ref なら描画に
-    // 関わらないので、その副作用が無い。
+    // GPS からの撮影地自動入力（オフにできる。設定は保持）。
+    // **現在値は ref からも読む。** 共有シートの取り込みはマウント時の `addFiles` を掴んだまま呼ぶので、
+    // state だと復元前の true に張り付く。state の同期初期化は、静的書き出しで水和がずれるので使わない
     const [gpsAutofill, setGpsAutofill] = useState(true);
     const [gpsSaveFailed, setGpsSaveFailed] = useState(false);
     const gpsAutofillRef = useRef(true);
@@ -407,15 +346,8 @@ function UploadPageInner() {
         const next = !gpsAutofillRef.current;
         let saved = true;
         try { localStorage.setItem("jp_gps_autofill", next ? "1" : "0"); } catch { saved = false; }
-        // **この画面では効かせる**（切ったのに埋まる方が悪い）。ただし
-        // 切る向きのときは、保存できていないことを言う——黙っていると、
-        // 次に開いたときに戻ってしまい、**切ったつもりの人の写真から
-        // 撮影地が入って公開される**（容量不足・プライベートモードで起きる）。
-        //
-        // **入れ直す向きは黙る。** 理由は「既定がオンだから」ではない
-        // ——保存済みが `"0"` なら次回もオフのままで、既定は関係ない
-        // （レビューの指摘で気づいた）。黙るのは**戻らなかったときに
-        // 倒れる先が安全側**（地名が入らない）だから。
+        // この画面では効かせる。**切る向きで保存できなかったときだけ言う**——黙ると次に開いたとき戻っていて、
+        // 切ったつもりの人の写真に撮影地が入って公開される（入れ直す向きは、戻っても安全側に倒れる）
         applyGpsAutofill(next);
         setGpsSaveFailed(false);
         if (!saved && !next) {
@@ -429,24 +361,13 @@ function UploadPageInner() {
     itemsRef.current = items;
 
     /**
-     * この画面を離れたか。**取り込みのループを止めるため**に要る。
-     *
-     * GPS→地名は Nominatim の 1req/s に合わせて1件ずつ 1.1 秒空けて回す。
-     * 画面を離れても誰も止めないので、30枚なら**離れたあと約35秒**、
-     * 見てもいない画面のために問い合わせ続けていた（書き込み先の `setItems`
-     * はもう無いので、戻ってきても撮影地は空のまま＝全部無駄）。
-     * 相手は 1req/s で運用されている公共のサービスなので、無駄な連投は
-     * こちらの都合だけの話ではない。
+     * この画面を離れたか。GPS→地名は1件ずつ 1.1 秒空けて回すので、離れたら取り込みのループを止める
+     * （相手は 1req/s で運用されている公共のサービス）
      */
     const leftPageRef = useRef(false);
 
     useEffect(() => {
-        // **入るたびに下ろす。** 立てるだけだと、効果が付け直される場面
-        // （StrictMode の「setup → cleanup → setup」、Fast Refresh）で
-        // **立ちっぱなし**になる。ref はインスタンスに残るので、以後の
-        // 取り込みは初回からループ先頭で break——`npm run dev` では
-        // 撮影地の自動入力が丸ごと死ぬ（本番ビルドでは二重実行は
-        // 起きないが、開発で機能が死ぬと次の回帰が見えなくなる）。
+        // **入るたびに下ろす。** 立てるだけだと、StrictMode や Fast Refresh で付け直されたとき立ちっぱなしになる
         leftPageRef.current = false;
         return () => {
             leftPageRef.current = true;
@@ -456,21 +377,13 @@ function UploadPageInner() {
     }, []);
 
     /**
-     * 残りアップロード可能枚数。**上限に当たるまで見えなかった。**
-     * 枚数の上限（api-user/src/photoLimit.ts の PHOTO_LIMIT_PER_USER）は
-     * 押して初めて 403 で伝わり、しかも数え上げ失敗の 503 と文言が違うだけで、
-     * 利用者には「上限なのか障害なのか」も分からなかった。
-     *
-     * 数え方はサーバーと同じ（/user/photos は listMyPhotos ＝ 下書きを含み
-     * ストーリーを除く）。取れなければ**何も出さない**——推測した数字を
-     * 見せる方が悪い。
+     * 残りアップロード可能枚数。数え方はサーバーと同じ（下書きを含み、ストーリーを除く）。
+     * 取れなければ**何も出さない**——推測した数字を見せない
      */
     const [usedSlots, setUsedSlots] = useState<number | null>(null);
     /**
-     * 自分がこれまでに使った撮影地・カテゴリ・タグ。
-     * **候補が出ないせいで、同じ場所が別々の名前に散っていた**
-     * （「パリ」「パリ, フランス」「オペラ・ガルニエ（パリ）」…）。
-     * datalist で「前に何と書いたか」を出す。選ばずに自由入力もできる。
+     * 自分がこれまでに使った撮影地・カテゴリ。前に何と書いたかを候補に出す
+     * （出ないと、同じ場所が別々の名前に散る）。選ばずに自由入力もできる
      */
     const [ownValues, setOwnValues] = useState<OwnValues>({ locations: [], categories: [] });
 
@@ -489,20 +402,8 @@ function UploadPageInner() {
                 const raw = await res.json();
                 const all = usablePhotoRows<Photo>(raw, "GET /user/photos");
                 if (aborted || !all) return;
-                // **枠はサーバーの数え方に合わせる。** `countUserPhotos` は
-                // `Select: "COUNT"` で、`id` の無い行も**上限に数える**。
-                // ふるいを通したあとの件数で表示すると、「あと3枚」と出て
-                // いるのに 403 になる（同じ上限を片方だけ守る、の型）。
-                // 表示から落とすのと、枠を数えるのは別。
-                // `Array.isArray(raw)` はここだけの門。`usablePhotoRows` が
-                // 配列以外に null を返さなくなったときに `.length` が
-                // undefined になり「あと NaN 枚」と出るのを止める
-                // （壊れるなら出ない方へ倒す）。
-                // **守れるのは数字だけ**——そのとき `collectOwnValues` は
-                // `for...of` で投げ、下の `catch {}` が握るので候補は
-                // どのみち出ない（反復できる非配列を返すようになった場合
-                // だけ、候補も生き残る）。それでも門をこちらに寄せるのは、
-                // 「あと NaN 枚」を出さない責任がこの行にしか無いから
+                // **枠はふるう前の件数で数える。** サーバーは `id` の無い行も上限に数えるので、
+                // ふるいを通したあとの件数だと「あと3枚」と出ているのに 403 になる
                 if (Array.isArray(raw)) setUsedSlots(raw.length);
                 // 同じ取得から入力候補も作る（追加の往復はしない）
                 setOwnValues(collectOwnValues(all));
@@ -512,25 +413,14 @@ function UploadPageInner() {
     }, [isAuthenticated, loading]);
     // 管理者は上限の対象外（サーバーも isAdmin を見て免除している）
     /**
-     * **選んだ写真を1件の投稿にまとめるか**（owner のモックの「1/10」）。
-     *
-     * 既定は off ＝ **今までどおり「N枚選ぶ → N件の投稿」**。owner は
-     * まとめて上げる使い方をしているので、既定を変えると黙って挙動が変わる。
-     *
-     * on のとき: 1枚目が表紙（`src`）、残りが `extraImages`。題・説明・
-     * 撮影地は**1枚目のもの**を使う（投稿が1件なので1組しか持てない）。
+     * **選んだ写真を1件の投稿にまとめるか。** 既定は off ＝「N枚選ぶ → N件の投稿」。
+     * on なら1枚目が表紙、残りが `extraImages`。題・説明・撮影地は1枚目のもの
      */
     const [asOnePost, setAsOnePost] = useState(false);
 
     /**
-     * **いま編集している写真**（モックのヒーローと、サムネ帯の「1/5」）。
-     *
-     * 題・説明・撮影地は**写真ごと**に持つ（`Item`）。前の画面は同じ名前の欄を
-     * 枚数ぶん縦に並べていたので、5枚選ぶと「タイトル（任意）」が5つ並んだ。
-     * モックは1枚ぶんの欄しか持たないので、**サムネで選んだ1枚の欄だけ**を出す。
-     *
-     * 消えた ID・未設定のときは**先頭に落とす**（下の `selected`）。ここで
-     * `null` のままにすると、削除した直後に「どれも選ばれていない空白」が残る。
+     * **いま編集している写真**（サムネで選んだ1枚の欄だけを出す）。題・説明・撮影地は写真ごとに持つ（`Item`）。
+     * 消えた ID・未設定のときは先頭に落とす（下の `selected`）
      */
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -543,35 +433,22 @@ function UploadPageInner() {
     // search ごと運ぶ）。それでも 1時間以内のペイロードを次回の表示で拾うのは、
     // **クエリを落としたあと**に開き直した場合の受け皿として。
     /**
-     * **書きかけを端末に控える**（#8）。iOS はバックグラウンドのページを黙って
-     * 捨てるので、カメラや写真の選択・別のアプリから戻ると読み込み直しになり、
-     * 選んだ写真も打った題名・説明も消えていた。画面が隠れる瞬間に、まだ
-     * 上げていない写真と入力を控え、開き直したときに戻す
-     * （`lib/utils/uploadDraft.ts`）。上げ始めたら消し、上げ終わったら残り
-     * （失敗した写真）で書き直す。上げている最中に画面を離れたら消す
-     * （上げる処理は画面が閉じても続くので、残すと二重に上がる）。
+     * **書きかけを端末に控える**（#8・`lib/utils/uploadDraft.ts`）。iOS はバックグラウンドのページを黙って捨てるので、
+     * 画面が隠れる瞬間に、まだ上げていない写真と入力を控え、開き直したときに戻す。
+     * 上げ始めたら消し、上げ終わったら残り（失敗した写真）で書き直す。上げている最中に離れたら消す（残すと二重に上がる）
      */
     const draftSourceRef = useRef({ items: [] as Item[], category: "", tags: "", asOnePost: false, audience: "everyone" as Audience, uploading: false, userId: null as string | null, albumId: "", inspiredBy: "" });
-    // **最後に分かっていた持ち主を覚えておく。** セッションが切れると userId は
-    // null になるが、画面は写真を守ったまま「別のタブでログインし直して」と
-    // 案内する（holdingWork）。その案内どおりに離れた瞬間に控えを消すと、
-    // iOS がページを捨てたときに全部失う。明示的なログアウトは
-    // forgetUploadDraftOnSignOut が書き込みを止める
+    // **最後に分かっていた持ち主を覚えておく。** セッションが切れて userId が null になっても控えを消さない
+    // （明示的なログアウトは forgetUploadDraftOnSignOut が書き込みを止める）
     const lastUserIdRef = useRef<string | null>(null);
     /** 持ち主が入れ替わるたびに進む番号。待っている間に入れ替わった処理の結果を捨てる */
     const ownerGenRef = useRef(0);
     /**
-     * **このタブが控えを書いた・読んだ持ち主。** 控えを消してよいのは、その人の
-     * 控えだと分かっているときだけ。置き場は行き先ごとに1つで、入れ替わったあと（凍っていた
-     * タブが戻ってきた場合など）は別の人の控えが入っていることがある——写真0枚で
-     * 隠れた・上げ始めた、のたびに無条件に消すと、それを消してしまう
+     * **このタブが控えを書いた・読んだ持ち主。** 置き場は行き先ごとに1つなので、入れ替わったあとは
+     * 別の人の控えが入っていることがある。その人の控えだと分かっているときだけ消す
      */
     const draftOwnedByRef = useRef<string | null>(null);
-    /**
-     * このタブの控えが入っている置き場（行き先ごとに分かれている・`draftSlot`）。消すのは
-     * この置き場だけ——別の行き先の控えは触らない。「この写真を見て撮影」を外すなど、
-     * 画面の途中で行き先が変わっても、前に書いた置き場を消せるように覚えておく
-     */
+    /** このタブの控えが入っている置き場（`draftSlot`）。画面の途中で行き先が変わっても、前に書いた置き場を消せるように覚える */
     const draftOwnedDestRef = useRef<DraftDest>({});
     const clearOwnDraft = useCallback(() => {
         const owner = draftSourceRef.current.userId;
@@ -581,12 +458,8 @@ function UploadPageInner() {
     }, []);
     /** 入れ替わりで上げるのを止めた（新しい人に「やめました」を出さない） */
     const abortedBySwitchRef = useRef(false);
-    // **別の人に入れ替わったら、前の人の写真を捨てる。** 投稿画面を開いたまま
-    // 別のタブで A がログアウトし B がログインすると、このタブの userId は
-    // A → null → B と変わる。前の人の写真（原本）を B の控えとして書いたり、
-    // B がそのまま投稿したりしないよう、画面からも控えからも消す。
-    // 持ち主の更新はこの effect だけで行う——描画の途中で B に変えると、
-    // effect までの間に隠れたときに A の写真を B の名で控えてしまう
+    // **別の人に入れ替わったら、前の人の写真を捨てる**（別のタブでログインし直した場合）。
+    // 持ち主の更新はこの effect だけで行う——描画の途中で変えると、その間に隠れたときに前の人の写真を新しい人の名で控える
     useEffect(() => {
         if (!userId) return;
         const prev = lastUserIdRef.current;
@@ -644,14 +517,9 @@ function UploadPageInner() {
         const persist = () => {
             const src = draftSourceRef.current;
             if (!draftReadyRef.current) return;
-            // **上げている最中も書き直す。** 飛ばすと、上げている最中に離れた・
-            // 一部だけ上がった回に古い控えが残り、次に開くと公開済みの写真が
-            // 戻っていた（二重投稿）。**公開まで済んだ写真（done）だけ除く。**
-            // 上げている途中・保存で落ちた写真も残す——除くと、iOS がページを
-            // 捨てたときにその写真だけ投稿にも控えにも残らない。S3 まで
-            // 上がったものは置き場所（uploaded）ごと控え、押し直したときに使い回す
-            // 持ち主が分からない（入れ替わった直後）ときは触らない——消すと、
-            // 置き場に入っている新しい人の控えまで消えることがある
+            // 上げている最中も書き直す。**公開まで済んだ写真（done）だけ除く**（残すと二重投稿）。途中・保存で落ちた写真は残し、
+            // S3 まで上がったものは置き場所（uploaded）ごと控えて使い回す。
+            // 持ち主が分からない（入れ替わった直後）ときは触らない——新しい人の控えを消すことがある
             if (!src.userId) return;
             const keep = src.items.filter((i) => i.status !== "done");
             if (keep.length === 0) { clearOwnDraft(); return; }
@@ -688,11 +556,8 @@ function UploadPageInner() {
         return () => {
             document.removeEventListener("visibilitychange", onHidden);
             window.removeEventListener("pagehide", persist);
-            // **画面の中の移動（タブバー・リンク）では隠れる合図が来ない。**
-            // 離れるときにも今の状態で書き直す——でないと、写真を全部外して
-            // 離れたのに、前に隠れたときの控えが残り、次に開くと外した写真が戻る。
-            // **上げている最中に離れたら消す。** 上げる処理は画面が閉じても続くので、
-            // 控えに残した写真はこのあと上がる＝次に開くと二重に投稿される
+            // 画面の中の移動では隠れる合図が来ないので、離れるときにも書き直す。
+            // **上げている最中に離れたら消す**——上げる処理は画面が閉じても続くので、残すと次に開いたとき二重に投稿される
             if (draftSourceRef.current.uploading) clearOwnDraft();
             else persist();
         };
@@ -773,19 +638,9 @@ function UploadPageInner() {
             const res = await readSharedResult();
             // 読んでいる間に別の人へ入れ替わったら、取り込まない
             if (gen !== ownerGenRef.current) return;
-            // **`from=share` は使い終わったら URL から落とす。**
-            // 残っていると (a) 戻る・進む・リロードのたびに同じ話をする
-            // (b)「受け皿が空」を失敗と呼べない——共有の直後に空なら、
-            // それは **Service Worker が保存に失敗した**ということなのに、
-            // 「取り込み済みの再表示」と区別が付かなかった（レビュー指摘）。
-            // **`history.state` は必ず引き継ぐ**——`replaceState({})` で
-            // Next の内部キーを潰し、戻るが `location.reload()` に落ちた
-            // 事故がある（`aadd283`）。
-            if (fromShare && typeof window !== "undefined") {
-                const url = new URL(window.location.href);
-                url.searchParams.delete("from");
-                window.history.replaceState(window.history.state, "", url.toString());
-            }
+            // **`from=share` は使い終わったら URL から落とす。** 残すと戻るたびに同じ話をするうえ、
+            // 「受け皿が空」が保存の失敗なのか再表示なのか区別が付かない
+            if (fromShare) dropUrlParam("from");
             // **黙って空の画面にしない。** 共有シートから送ると SW がここへ
             // 飛ばすので、利用者は「送ったのに写真が入っていない」画面を見る。
             // 受け皿を開けない端末（プライベートモード・ストレージ拒否）も、
@@ -827,30 +682,15 @@ function UploadPageInner() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fromShare, loading, isAuthenticated]);
 
-    // **プロフィール写真の欄はこの画面から外した**（2026-09-22・最終版モック）。
-    // モックの「投稿作成画面」には無く、同じ操作が `/user/profile` に
-    // 丸ごとある（アバターもカバーも・presigned URL も同じ
-    // `POST /profile/avatar/presigned-url`）。投稿を作る画面に「自分の顔を
-    // 変える」欄が同居していたのは、この画面が「マイページ代わり」だった
-    // 名残りで、**同じものを二度持っていた**。
 
     const addFiles = useCallback(async (files: File[], shared?: { title?: string; text?: string }): Promise<number> => {
         setFileError(null);
 
         const accepted: File[] = [];
-        // 弾いたファイルは黙って捨てない。
-        // 以前は画像以外を無言で continue していたので、HEIC が読めない端末や
-        // 動画を選んだときに「何も起きない」ように見えた（原因が分からない）。
-        // 理由ごとに分けて集める。**別々に setFileError していた頃は、
-        // あとから出した非画像の警告が「50MBを超える」を上書きしていた**
-        // ——落ちた枚数が伝わらず、利用者は「なぜか1枚少ない」まま公開する。
+        // 弾いたファイルは黙って捨てない。理由ごとに分けて集め、1つの文にまとめて出す
         const notImage: string[] = [];
         const tooLarge: string[] = [];
-        // **GIF はここで断る。** 受け口は `accept="image/*"` なので選べるが、
-        // `toUploadSafeFile` は GIF を必ず `UnstrippableFileError` にする
-        // （アニメーションを保つため再エンコードせず、バイト除去は JPEG だけ）。
-        // これまでは**プレビューを見てタイトルまで書いたあと、公開を押して
-        // 初めて必ず失敗**していた。断るなら選んだ時点で断る。
+        // GIF はここで断る（`toUploadSafeFile` が必ず断るので、題まで書いたあとに失敗させない）
         const cannotStrip: string[] = [];
         for (const f of files) {
             if (!f.type.startsWith("image/")) {
@@ -917,11 +757,7 @@ function UploadPageInner() {
         if (!shared) for (const it of newItems) spotPendingRef.current.add(it.id);
         setItems((prev) => [...prev, ...newItems]);
 
-        // EXIF を順次抽出（並列）。GPS リバースジオコードはレート制限のため直列。
-        //
-        // 真偽値ではなく本数で持つ。1回目の解析中に2回目の追加をすると、
-        // 短い方の finally が先に false を書いて「公開」が押せるようになり、
-        // まだ場所を引けていない写真が location 無しで保存されていた。
+        // EXIF は並列、GPS の逆引きはレート制限のため直列
         setMetaJobs((n) => n + 1);
         try {
         const exifResults = await Promise.all(
@@ -987,15 +823,8 @@ function UploadPageInner() {
     }, []);
 
     /**
-     * 指定したキーの実体を消す（best effort）。
-     * 「上げたが使わないもの」の後始末はここに集約する。
-     *
-     * 消せなくても画面は進める（次に同じ写真を選べば上書きされるし、
-     * ここで止めると「消せないから閉じられない」になる）。
-     * ただし**消せなかったことは記録する**——`userFetch` は非 2xx でも
-     * 投げないので、`catch` に入るのは通信断だけ。403（自分の領域外）や
-     * 503（使用中か確認できなかった＝安全側に倒して消さない）は
-     * 何も出さずに素通りし、孤児が残ったことに誰も気づけなかった。
+     * 指定したキーの実体を消す（best effort）。「上げたが使わないもの」の後始末はここに集約する。
+     * 消せなくても画面は進めるが、**消せなかったことは記録する**（`userFetch` は非 2xx でも投げない）
      */
     const discardKeys = useCallback(async (keys: string[]) => {
         if (keys.length === 0) return;
@@ -1011,13 +840,8 @@ function UploadPageInner() {
     }, []);
 
     /**
-     * S3 に上がったが保存に至らなかったキーを片付ける。
-     *
-     * 投稿は「S3 に上げる → DynamoDB に書く」の2段。保存に失敗した項目を
-     * そのまま捨てると**実体だけが S3 に残る**。どの削除経路も DynamoDB の
-     * 項目からキーを引くので、項目の無いオブジェクトには誰も手が届かない
-     * ——退会しても、写真を消しても残り続ける（原本は GPS 入りのまま
-     * 公開URLで取れる）。
+     * S3 に上がったが保存に至らなかったキーを片付ける。DynamoDB に項目の無い実体は、
+     * 写真の削除からも退会からも辿れず、公開URLに残り続ける
      */
     const discardUploaded = useCallback(async (uploaded: Item["uploaded"]) => {
         if (!uploaded) return;
@@ -1032,15 +856,8 @@ function UploadPageInner() {
         await discardKeys(keys);
     }, [discardKeys]);
 
-    // 副作用（`/upload/discard` の DELETE）を setItems の updater の中で
-    // 呼んでいる。React の規約としては純粋関数であるべきだが、**ここは
-    // 意図的にこのまま**にしている:
-    //  - React 19 + StrictMode で二重呼び出しを実際に試したが、DELETE は
-    //    1回しか飛ばなかった（＝この React では観測できない）
-    //  - updater の中なら `prev` が「まだ消していない一覧」なので、
-    //    連打しても2回目は項目が見つからず DELETE を投げない。外に出して
-    //    ref から引くと、同じ tick の2回目が**古い一覧を見て二重に投げる**
-    //    ——直すつもりの症状を自分で作ることになる
+    // 副作用（DELETE）を**意図的に** updater の中で呼んでいる。ここなら `prev` が「まだ消していない一覧」なので、
+    // 連打しても2回目は項目が見つからない。外に出して ref から引くと、同じ tick の2回目が二重に投げる
     const removeItem = useCallback((id: string) => {
         setItems((prev) => {
             const it = prev.find((x) => x.id === id);
@@ -1050,18 +867,10 @@ function UploadPageInner() {
                 if (it.status !== "done") void discardUploaded(it.uploaded);
             }
             const rest = prev.filter((x) => x.id !== id);
-            // **まとめる回に表紙を外したら、書いた題と説明を次の表紙へ引き継ぐ**（2026-12-10）。
-            // 欄は表紙（まだ上げていない写真の先頭）に結んであるので、引き継がないと、
-            // 表紙が上げられなかったときに案内どおり「外してから投稿」すると、書いた文が
-            // 黙って消えていた。次の表紙に自分の文があるときは上書きしない。
-            // 撮影地は写真ごとの GPS から入るので引き継がない（別の場所の名前になりうる）。
-            //
-            // **引き継ぐのは、外す時点で欄が本当に表紙に結ばれていた回だけ**——画面の
-            // `groupMode` と同じ条件（未投稿が2枚以上・上限以内）。`asOnePost` だけで見ると、
-            // 上限超えで実際はまとめない回（1枚ずつの投稿）に、1枚目のために書いた題が
-            // 2枚目の単独投稿へ黙って付いた（0d8be425 のレビューで再現）。
-            // **欄ごとに見る**——共有シートから来た写真は説明（共有の文）を持つので、
-            // 「両方空なら」だと書いた題が引き継がれずに消えた
+            // **まとめる回に表紙を外したら、書いた題と説明を次の表紙へ引き継ぐ。** 欄は表紙に結んであるので、
+            // 引き継がないと黙って消える。次の表紙に自分の文があれば上書きしない（欄ごとに見る）。
+            // 撮影地は写真ごとの GPS から入るので引き継がない。
+            // 条件は画面の `groupMode` と同じにする——`asOnePost` だけで見ると、上限超えで1枚ずつになる回に別の写真へ題が付く
             const isOpen = (x: Item) => x.status === "pending" || x.status === "error";
             const openBefore = prev.filter(isOpen).length;
             const wasGrouped = asOnePost && openBefore > 1 && openBefore <= PHOTO_IMAGES_MAX;
@@ -1122,23 +931,27 @@ function UploadPageInner() {
             // （しかも撮影日・サムネURL・代表色・ぼかしも受け取らないので全部捨てられる）。
             // ユーザーAPI側は isAdmin を見て100枚制限だけ免除している。
             const { userFetch, readApiError } = await import("../../../lib/utils/api");
-            const apiFetch = userFetch;
+            /** やめた（中断した）ための例外か。**`e` は null でも来る** */
+            const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === "AbortError" || signal.aborted;
+            /**
+             * 上げたかもしれない実体を捨てる。**やめたときは待つ**（投げっぱなしだと DELETE が飛ぶ前に離脱できる）が、
+             * 待ち続けない——返らない回線こそ「やめる」が要るので、上限を切って画面を先に返す
+             */
+            const discardStale = async (keys: string[]) => {
+                if (signal.aborted) await waitAtMost(discardKeys(keys), CANCEL_DISCARD_WAIT_MS);
+                else void discardKeys(keys);
+            };
 
             const tagList = tags ? uniqueTags(tags) : undefined;
             /**
-             * **1件の投稿にまとめるか。** 2枚以上あるときだけ意味を持つ。
-             * 枚数が上限（`PHOTO_IMAGES_MAX`）を超えるときは、まとめずに
-             * 今までどおり1枚ずつにする——**黙って11枚目以降を落とさない**
-             * （押せないようにボタン側でも止めているが、ここでも見る）
+             * **1件の投稿にまとめるか。** 上限（`PHOTO_IMAGES_MAX`）を超えるときは、まとめずに1枚ずつにする
+             * ——黙って11枚目以降を落とさない
              */
             const groupMode = asOnePost && pending.length > 1 && pending.length <= PHOTO_IMAGES_MAX;
             /** まとめる回に、S3 へ上げ終わったぶんを控える（1枚目が表紙） */
             // 寸法（`width`/`height`）はこの画面が持っていないので送らない
             // ——ビルド（`generate-thumbnails.js`）が埋める
-            const group: Array<{
-                item: Item; key: string; publicUrl: string; thumbUrl?: string;
-                dominantColor?: string | null; blurDataURL?: string | null;
-            }> = [];
+            const group: UploadedPhoto[] = [];
 
             let successCount = 0;
             /** 元の写真が付いたかの答え（応答の本文を読む分だけ待つ） */
@@ -1152,21 +965,85 @@ function UploadPageInner() {
             let cancelled = false;
             /** まとめた保存の要求を送ったあとにやめた（サーバーで保存が通っているかもしれない） */
             let stoppedDuringGroupSave = false;
-            /** まとめた保存の要求を出して、まだ応答を受け取っていない */
-            let groupSaveSent = false;
+            /** 保存の要求を出して、通ったか断られたかがまだ分からない */
+            let saveUnanswered = false;
             /** 保存の要求は出したが、通ったか分からない写真があった（5xx か、応答が来る前の通信断） */
             let inDoubt = false;
+
+            /** 投稿を1件保存する。`rest` は2枚目以降（1件にまとめる回だけ）で、題・説明・撮影地は1枚目のもの */
+            const savePost = async (cover: UploadedPhoto, exif: CameraExif, rest: UploadedPhoto[] = []) => {
+                const { item } = cover;
+                // 撮影地座標: GPS自動入力がONのときのみ、約1km精度に丸めて保存
+                const coords = gpsAutofill && item.latitude !== undefined && item.longitude !== undefined
+                    ? { lat: Math.round(item.latitude * 100) / 100, lng: Math.round(item.longitude * 100) / 100 }
+                    : undefined;
+                // **重い処理のあとにもう一度見る。** 代表色・ぼかし・EXIF はどれも `signal` を見ない
+                if (signal.aborted) throw new DOMException("cancelled", "AbortError");
+                // 元の写真。**投稿のうち1枚だけ**に載せる（`InspiredCarrier`）
+                const inspiredId = inspiredCarrierRef.current.idToSend(item.id, inspired?.id);
+                saveUnanswered = true;
+                const response = await userFetch("/upload/save", {
+                    method: "POST",
+                    signal,
+                    body: JSON.stringify({
+                        key: cover.key, publicUrl: cover.publicUrl,
+                        published,
+                        // 撮影日。送らないと投稿日で代わりにされ、年表の並びが狂う
+                        date: item.dateTimeOriginal || undefined,
+                        title: item.title || undefined,
+                        description: item.description || undefined,
+                        location: item.location || undefined,
+                        category: category || undefined,
+                        tags: tagList,
+                        coords,
+                        // 一覧での切り抜き位置。動かしていなければ送らない（中央が既定）
+                        focalPoint: item.focalPoint,
+                        dominantColor: cover.dominantColor || undefined,
+                        blurDataURL: cover.blurDataURL || undefined,
+                        thumbUrl: cover.thumbUrl || undefined,
+                        exif: Object.keys(exif).length > 0 ? exif : undefined,
+                        // 共同アルバム（案C）。メンバーでなければサーバーが断る
+                        albumId: albumId || undefined,
+                        // 撮影スポットの画面から来て、**この写真がその近くで、撮影地に名前を含むとき**だけ spotId。
+                        // 自動の候補は書かず、本人が切ったときだけ外した印（`spotUploadAuto.ts`）
+                        ...uploadSpotFields({ target: spot, index: autoIndex, item, off: autoOffFor(autoChoice, dismissal, item.id, autoUploadSpot(autoIndex, item)) }),
+                        inspiredBy: inspiredId || undefined,
+                        ...audienceForSave(audience),
+                        // サーバーは表紙と同じ厳しさで確かめ、通らないぶんは黙って落とす（`photoImages.ts`）
+                        extraImages: rest.length === 0 ? undefined : rest.map((g) => ({
+                            src: g.publicUrl, key: g.key,
+                            thumbSrc: g.thumbUrl || undefined,
+                            dominantColor: g.dominantColor || undefined,
+                            blurDataURL: g.blurDataURL || undefined,
+                        })),
+                    }),
+                });
+                // 4xx は確実に保存されていない（元の写真は次の1枚に引き継ぐ）。**5xx は届いたか分からない**
+                // （API Gateway の 504 でも保存が通っていることがある）ので、分からないままにする
+                saveUnanswered = response.status >= 500;
+                if (!response.ok) {
+                    if (inspiredId && !saveUnanswered) inspiredCarrierRef.current.notDelivered(item.id);
+                    throw new (saveUnanswered ? SaveUnclearError : Error)(await readApiError(response,
+                        locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
+                }
+                if (inspiredId) {
+                    inspiredCarrierRef.current.saved(item.id);
+                    inspiredCheck = checkInspiredDropped(inspiredId, response);
+                }
+                if (spotIdToSend(spot, item) && published && audience === "everyone") spotPostedRef.current = true;
+                // 残り枚数を1件ぶん減らす（まとめた投稿も1件。取れていない＝null のときは触らない）
+                setUsedSlots((n) => (n === null ? n : n + 1));
+            };
+
             for (const item of pending) {
                 // **1枚ごとに見る。** 5枚選んで2枚目でやめたとき、残りを上げ始めない
                 if (signal.aborted) { cancelled = true; break; }
                 updateItem(item.id, { status: "uploading", progress: 0, error: undefined });
+                saveUnanswered = false;
                 // **成否を確認できていないキー。** 失敗したらここに残るので
                 // catch で消す（残すと誰にも辿れない実体になる）。
                 // catch から見える必要があるので try の外に置く
                 let reservedKey: string | undefined;
-                let reservedThumbKey: string | undefined;
-                /** この写真の保存の要求を出した */
-                let saveSent = false;
                 try {
                     // メタデータを除去できたものだけ上げる（消せない形式は上げない）
                     let uploadFile: File;
@@ -1184,12 +1061,8 @@ function UploadPageInner() {
                     }
                     updateItem(item.id, { progress: 20 });
 
-                    // 前回この写真の S3 アップロードまでは成功していたら、それを使い回す。
-                    //
-                    // 以前は失敗のたびに presign を取り直していたので、再試行するたびに
-                    // 参照されないオブジェクトが2つ（本体＋サムネ）増えていた。
-                    // どの削除経路（写真削除・退会・ストーリー掃除）も DynamoDB の
-                    // 項目からキーを引くので、項目の無いオブジェクトには永久に手が届かない。
+                    // 前回この写真の S3 アップロードまでは成功していたら、それを使い回す
+                    // （presign を取り直すと、再試行のたびに誰にも辿れない実体が増える）
                     let key = item.uploaded?.key;
                     let publicUrl = item.uploaded?.publicUrl;
                     let thumbUrl = item.uploaded?.thumbUrl;
@@ -1211,80 +1084,37 @@ function UploadPageInner() {
                         });
                         key = put.key;
                         publicUrl = put.publicUrl;
-                        // **上がった時点で控える。** `onUploaded` で `reservedKey` を
-                        // 下ろしたあと、控えるのがサムネの後（下の 85%）だけだと、
-                        // サムネの途中で「やめる」と本体の鍵がどこにも残らず、押し直すと
-                        // 新しい鍵で上げ直す＝本体が誰にも辿れない実体になっていた
-                        // （2026-12-10 点検）。控えておけば、押し直しは使い回し、
-                        // 写真を外せば `removeItem` が消す
+                        // **上がった時点で控える。** サムネの途中で「やめる」と本体の鍵がどこにも残らず、押し直すと上げ直しになる
                         updateItem(item.id, { uploaded: { key, publicUrl } });
                     }
                     updateItem(item.id, { progress: 70 });
 
-                    // 一覧グリッド用の 512px WebP サムネイルを併せてアップロードする。
-                    // グリッドがフル画像（〜1920px）を落とすのが読み込みの遅さの主因。
-                    // サムネ生成/アップロードに失敗しても本体の投稿は成立させる。
-                    try {
-                        if (thumbUrl) throw new SkipThumb(); // 前回上げた分を使う
-                        // **縮めた方から作る。** 原寸（24〜48MP）を読み直すと、1枚ごとに
-                        // 4回デコードすることになり、iPhone でタブが落ちやすかった（#26）。
-                        // 縮めた方は向きも反映済み（または EXIF の向きを残している）
-                        const thumb = await createThumbnail(uploadFile);
-                        if (thumb) {
-                            const thumbPresign = await apiFetch("/upload/presigned-url", {
-                                method: "POST",
-                                signal,
-                                body: JSON.stringify({ fileName: thumb.name, fileType: thumb.type, fileSize: thumb.size }),
-                            });
-                            if (thumbPresign.ok) {
-                                const t = await thumbPresign.json() as { presignedUrl: string; publicUrl: string; key?: string; contentType?: string };
-                                // 本体と同じ理由で PUT の前に控える。ここは
-                                // 失敗しても「サムネ無しで続行」なので、控えて
-                                // いないと **本体が保存できても** その 512px WebP は
-                                // 永久に誰も消せない（写真を消しても、退会しても残る）
-                                if (t.key) reservedThumbKey = t.key;
-                                const thumbPut = await fetch(t.presignedUrl, {
-                                    method: "PUT",
-                                    body: thumb,
-                                    headers: { "Content-Type": t.contentType ?? thumb.type, "Cache-Control": "max-age=31536000" },
+                    // 一覧グリッド用の 512px WebP サムネイルも上げる（前回上げた分があれば使い回す）。
+                    // 失敗しても本体の投稿は成立させる
+                    if (!thumbUrl) {
+                        let reservedThumbKey: string | undefined;
+                        try {
+                            // **縮めた方から作る。** 原寸（24〜48MP）を読み直すと iPhone でタブが落ちやすい（#26）
+                            const thumb = await createThumbnail(uploadFile);
+                            if (thumb) {
+                                thumbUrl = (await presignAndPut(thumb, {
                                     signal,
-                                });
-                                if (thumbPut.ok) {
-                                    thumbUrl = t.publicUrl;
-                                    reservedThumbKey = undefined;   // 使うので消さない
-                                } else if (reservedThumbKey) {
-                                    // **`!ok` もここで消す。** 本体の PUT は `!ok` で
-                                    // throw して外側の catch が消すが、サムネは
-                                    // 「無しで続行」なので投げない——`else` が無かった
-                                    // ので、403（署名切れ）や 5xx で上がった実体が
-                                    // 誰にも辿れず残っていた。控える意味が半分しか
-                                    // 無かった（コメントは全部塞いだように書いていた）
-                                    void discardKeys([reservedThumbKey]);
-                                    reservedThumbKey = undefined;
-                                }
+                                    startFailed: "thumbnail presign failed",
+                                    putFailed: "thumbnail PUT failed",
+                                    onKeyReserved: (k) => { reservedThumbKey = k; },
+                                    onUploaded: () => { reservedThumbKey = undefined; },
+                                })).publicUrl;
                             }
-                        }
-                    } catch (e) {
-                        // **中断はここで握らない。** サムネの失敗は「無しで続ける」
-                        // 設計だが、やめたときまで続けると原寸のデコードを3回と
-                        // セッションの待ち（最大10秒）を通ってからようやく止まる
-                        if ((e as { name?: string } | null)?.name === "AbortError" || signal.aborted) throw e;
-                        if (!(e instanceof SkipThumb)) log.error("thumbnail upload failed (continuing without thumb):", e);
-                        // **ここで消す。** サムネの失敗は握って本体の保存へ進むので、
-                        // 下の catch には来ない。控えたまま進むと、本体が保存
-                        // できても そのサムネだけが誰にも辿れず残る
-                        if (reservedThumbKey) {
-                            void discardKeys([reservedThumbKey]);
-                            reservedThumbKey = undefined;
+                        } catch (e) {
+                            // 控えた鍵はここで消す。放っておくと、本体が保存できてもサムネだけが誰にも辿れず残る
+                            if (reservedThumbKey) await discardStale([reservedThumbKey]);
+                            // **中断はここで握らない。** 「無しで続ける」と、止まるまでにデコードをもう数回通る
+                            if (isAbort(e)) throw e;
+                            log.error("thumbnail upload failed (continuing without thumb):", e);
                         }
                     }
                     // ここまでで S3 には上がっている。保存に失敗しても捨てないよう控える
                     updateItem(item.id, { uploaded: { key, publicUrl, ...(thumbUrl ? { thumbUrl } : {}) }, progress: 85 });
-
-                    // 撮影地座標: GPS自動入力がONのときのみ、約1km精度に丸めて保存
-                    const coords = gpsAutofill && item.latitude !== undefined && item.longitude !== undefined
-                        ? { lat: Math.round(item.latitude * 100) / 100, lng: Math.round(item.longitude * 100) / 100 }
-                        : undefined;
 
                     // 代表色: グリッドの読み込みプレースホルダーに使う（失敗しても続行）
                     const dominantColor = await extractDominantColor(uploadFile);
@@ -1292,110 +1122,27 @@ function UploadPageInner() {
                     // ぼかしプレビュー（blur-up 用の極小画像）。失敗しても続行
                     const blurDataURL = await createBlurPlaceholder(uploadFile);
 
-                    // 撮影情報（カメラ・レンズ・絞り等）: 圧縮で EXIF が失われる前に
-                    // 元ファイルから抽出して保存する。GPS は含めない（coords で別管理）
-                    const cameraExif = await extractCameraExif(item.file);
-
-                    // **重い処理のあとにもう一度見る。** 代表色・ぼかしのデコードと
-                    // EXIF の読み取りは、どれも `signal` を見ない。その間に
-                    // 押した「やめる」は保存まで効かず、写真が1枚できあがる
-                    // （実 `userFetch` はセッション取得に最大10秒使うので、
-                    //   保存の口に届いてから止まるのでは遅い）
-                    if (signal.aborted) throw new DOMException("cancelled", "AbortError");
-
-                    // **1件にまとめる回は、ここでは保存しない。** 2枚目以降は
-                    // `extraImages` として最後の1回の保存に乗せる。
-                    // **控えるのは S3 に上がったもの**（`item.uploaded` と同じ
-                    // 中身）なので、保存に失敗しても押し直せば使い回せる
-                    // ——1枚ずつの経路と同じ扱い
+                    // カメラ・レンズ・絞り等は、圧縮で EXIF が失われる前の元ファイルから読む。GPS は含めない（coords で別管理）
+                    const exif = await extractCameraExif(item.file);
+                    const ready: UploadedPhoto = { item, key, publicUrl, thumbUrl, dominantColor, blurDataURL };
+                    // **1件にまとめる回は、ここでは保存しない。** 最後の1回の保存に乗せる
                     if (groupMode) {
-                        group.push({ item, key, publicUrl, thumbUrl, dominantColor, blurDataURL });
+                        group.push(ready);
                         updateItem(item.id, { progress: 90 });
                         continue;
                     }
 
-                    // 元の写真。**投稿のうち1枚だけ**に載せる（`InspiredCarrier`）
-                    const inspiredId = inspiredCarrierRef.current.idToSend(item.id, inspired?.id);
-                    saveSent = true;
-                    const saveResponse = await apiFetch("/upload/save", {
-                        method: "POST",
-                        signal,
-                        body: JSON.stringify({
-                            key, publicUrl,
-                            published,
-                            // 撮影日: EXIF から読み取った日時。年表を「撮った順」で並べるために必須。
-                            // 送らないと createdAt（アップロード日）にフォールバックしてしまう。
-                            ...(item.dateTimeOriginal ? { date: item.dateTimeOriginal } : {}),
-                            title: item.title || undefined,
-                            description: item.description || undefined,
-                            location: item.location || undefined,
-                            category: category || undefined,
-                            tags: tagList,
-                            ...(coords ? { coords } : {}),
-                            // 一覧での切り抜き位置。**動かしていなければ送らない**
-                            // ——中央は既定なので、属性を持たない今までの写真と
-                            // 同じ形で保存される
-                            ...(item.focalPoint ? { focalPoint: item.focalPoint } : {}),
-                            ...(dominantColor ? { dominantColor } : {}),
-                            ...(blurDataURL ? { blurDataURL } : {}),
-                            ...(thumbUrl ? { thumbUrl } : {}),
-                            ...(Object.keys(cameraExif).length > 0 ? { exif: cameraExif } : {}),
-                            // 共同アルバム（案C）。メンバーでなければサーバーが断る
-                            ...(albumId ? { albumId } : {}),
-                            // 撮影スポット。撮影スポットの画面から来て**この写真がその近くで、撮影地に名前を含むとき**だけ spotId。
-                            // 自動の候補は書かず、本人が切り替えを切ったときだけ外した印（`spotUploadAuto.ts`）
-                            ...uploadSpotFields({ target: spot, index: autoIndex, item, off: autoOffFor(autoChoice, dismissal, item.id, autoUploadSpot(autoIndex, item)) }),
-                            // この写真を見て撮影（形の合う ID だけ・付くかはサーバーが確かめる）
-                            ...(inspiredId ? { inspiredBy: inspiredId } : {}),
-                            ...audienceForSave(audience),
-                        }),
-                    });
-                    if (!saveResponse.ok) {
-                        // 4xx は確実に保存されていない（次の写真に引き継ぐ）。5xx は届いたか分からないので持ち越す
-                        if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(item.id);
-                        throw new (saveResponse.status >= 500 ? SaveUnclearError : Error)(await readApiError(saveResponse,
-                            locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
-                    }
-                    if (inspiredId) {
-                        inspiredCarrierRef.current.saved(item.id);
-                        inspiredCheck = checkInspiredDropped(inspiredId, saveResponse);
-                    }
+                    await savePost(ready, exif);
                     updateItem(item.id, { status: "done", progress: 100 });
                     successCount++;
-                    if (spotIdToSend(spot, item) && published && audience === "everyone") spotPostedRef.current = true;
-                    // 残り枚数はマウント時に1回取るだけだった。3枚上げても
-                    // 「あと5枚」のままで、押して初めて 403 に戻ってしまう。
-                    // 成功した分をその場で引く（取れていない＝null のときは触らない）。
-                    setUsedSlots((n) => (n === null ? n : n + 1));
                 } catch (err) {
                     log.error(`Upload failed for ${item.file.name}:`, err);
-                    // **上げたかもしれない実体を捨てる。** `fetch` が reject した
-                    // 場合、本文は上がりきっているかもしれない。上がっていれば
-                    // ここで消える。上がっていなくても S3 の DeleteObject は
-                    // 成功するので、サーバーは 200 を返す（**404 にはならない**）
-                    // ——空振りしても害は無い。消し損ねても画面は進める。
-                    const stale = [reservedKey, reservedThumbKey].filter((k): k is string => !!k);
-                    // **やめたときは待つ。** 投げっぱなしだと、利用者は DELETE が
-                    // 飛ぶ前に離脱できる（タブを閉じる・戻る）——この修正が目的に
-                    // している孤児がそのまま残る。手本も `await` している
-                    if (stale.length) {
-                        // **待つが、待ち続けない。** `discardKeys` は
-                        // `userFetch`（セッション最大10秒＋要求20秒）を
-                        // キーごとに直列で回すので、返らない回線では
-                        // 本体＋サムネで最悪60秒。**その回線こそ「やめる」が
-                        // 要る場面**なので、上限を切って画面を先に返す
-                        // （要求は投げたまま。捨て損ねても記録は残る）
-                        if (signal.aborted) await waitAtMost(discardKeys(stale), CANCEL_DISCARD_WAIT_MS);
-                        else void discardKeys(stale);
-                    }
+                    // 上げたかもしれない実体を捨てる。`fetch` が reject しても、本文は上がりきっていることがある
+                    if (reservedKey) await discardStale([reservedKey]);
                     // **やめたのは失敗ではない。** 中断は利用者の操作なので、
                     // その写真を「エラー」にせず「待ち」に戻して畳む
                     // （ストーリー側と同じ扱い。あちらは下書きごと閉じる）
-                    // **`err` は null でも来る。** `(err as {…}).name` と書くと
-                    // そこで TypeError になり catch の外へ抜けて `uploading` が
-                    // 下りない——「押しても何も起きないボタンだけが残る」状態を、
-                    // それを直すための修正で作っていた
-                    if ((err as { name?: string } | null)?.name === "AbortError" || signal.aborted) {
+                    if (isAbort(err)) {
                         updateItem(item.id, { status: "pending", progress: 0, error: undefined });
                         cancelled = true;
                         break;
@@ -1403,7 +1150,7 @@ function UploadPageInner() {
                     // オフラインの fetch は "Failed to fetch" を投げる。そのまま
                     // 出していたので、画面に英語の技術文字列が並んでいた。
                     // 見せてよいのは、こちらが日本語で組み立てたものだけ
-                    const why = saveFailure(err, saveSent, locale);
+                    const why = saveFailure(err, saveUnanswered, locale);
                     updateItem(item.id, { status: "error", error: why.error });
                     if (why.inDoubt) inDoubt = true;
                     failCount++; failReason ??= uploadErrorReason(err); firstFailedId ??= item.id;
@@ -1411,117 +1158,33 @@ function UploadPageInner() {
             }
 
             // **まとめる回は、ここで1回だけ保存する。**
-            //
-            // 1枚目が表紙（`src`）、2枚目以降が `extraImages`。題・説明・撮影地は
-            // 1枚目のものを使う（投稿が1件なので1組しか持てない）。
-            //
-            // **途中でやめた回は保存しない**——半端な枚数で1件できてしまうと、
-            // 「やめた」のに投稿が世に出る。上げ終わったぶんは `item.uploaded` に
-            // 残るので、押し直せば使い回せる（1枚ずつの経路と同じ）。
-            //
-            // **1枚でも落ちた回も保存しない**（2026-12-10 点検）。以前は上がったぶんだけで
-            // 1件にしていたので、1枚目が落ちると2枚目が表紙になり、**1枚目に書いた題・
-            // 説明・撮影地を捨てて**公開していた（欄は1枚目に結んである）。しかも押し直すと
-            // 残りの1枚が別の投稿になり、2件に割れた。
-            //
-            // **保存しない回は、上げ終わったぶんを「待ち」に戻す。** 戻さないと
-            // 「アップロード中」のまま、外すことも数えることもできずに固まり、
-            // 押し直すと黙って投稿から抜けていた（やめた回も同じ）。`uploaded` は
-            // 残っているので、押し直せば使い回す（表紙も1枚目のまま）
+            // 途中でやめた回・1枚でも落ちた回は保存しない——半端な枚数で世に出る、1枚目に書いた題を捨てて公開する、になる。
+            // そのときは上げ終わったぶんを「待ち」に戻す（`uploaded` は残るので、押し直せば使い回す）
             const groupIncomplete = groupMode && (cancelled || signal.aborted || failCount > 0);
             if (groupIncomplete) {
                 for (const g of group) updateItem(g.item.id, { status: "pending", progress: 0 });
             }
             if (groupMode && group.length > 0 && !groupIncomplete) {
                 const [cover, ...rest] = group;
-                const c = cover.item;
                 try {
-                    const coords = gpsAutofill && c.latitude !== undefined && c.longitude !== undefined
-                        ? { lat: Math.round(c.latitude * 100) / 100, lng: Math.round(c.longitude * 100) / 100 }
-                        : undefined;
-                    const cameraExif = await extractCameraExif(c.file);
-                    // 元の写真。1件にまとめる回は表紙の1回の保存に載せる
-                    // **EXIF の読み取り（`signal` を見ない）の間にやめていたら、送らない。**
-                    // 元の写真を載せる1枚を決める（`idToSend`）より前に見る——1枚ずつの経路と同じ順
-                    if (signal.aborted) throw new DOMException("cancelled", "AbortError");
-                    const inspiredId = inspiredCarrierRef.current.idToSend(c.id, inspired?.id);
-                    // 送る前にやめた回を「保存されているかも」と言わないための印
-                    groupSaveSent = true;
-                    const saveResponse = await apiFetch("/upload/save", {
-                        method: "POST",
-                        signal,
-                        body: JSON.stringify({
-                            key: cover.key, publicUrl: cover.publicUrl,
-                            published,
-                            ...(c.dateTimeOriginal ? { date: c.dateTimeOriginal } : {}),
-                            title: c.title || undefined,
-                            description: c.description || undefined,
-                            location: c.location || undefined,
-                            category: category || undefined,
-                            tags: tagList,
-                            ...(coords ? { coords } : {}),
-                            ...(c.focalPoint ? { focalPoint: c.focalPoint } : {}),
-                            ...(cover.dominantColor ? { dominantColor: cover.dominantColor } : {}),
-                            ...(cover.blurDataURL ? { blurDataURL: cover.blurDataURL } : {}),
-                            ...(cover.thumbUrl ? { thumbUrl: cover.thumbUrl } : {}),
-                            ...(Object.keys(cameraExif).length > 0 ? { exif: cameraExif } : {}),
-                            ...(albumId ? { albumId } : {}),
-                            // 撮影スポット。1件にまとめる回は表紙の写真で決める（題・撮影地と同じ）
-                            ...uploadSpotFields({ target: spot, index: autoIndex, item: c, off: autoOffFor(autoChoice, dismissal, c.id, autoUploadSpot(autoIndex, c)) }),
-                            ...(inspiredId ? { inspiredBy: inspiredId } : {}),
-                            ...audienceForSave(audience),
-                            // **2枚目以降。** サーバーは表紙とまったく同じ厳しさで
-                            // 確かめる（`api-user/src/photoImages.ts`）ので、
-                            // 通らなかったぶんは黙って落ちる——だから枚数は
-                            // こちらでも上限内に収めてある
-                            extraImages: rest.map((g) => ({
-                                src: g.publicUrl, key: g.key,
-                                ...(g.thumbUrl ? { thumbSrc: g.thumbUrl } : {}),
-                                ...(g.dominantColor ? { dominantColor: g.dominantColor } : {}),
-                                ...(g.blurDataURL ? { blurDataURL: g.blurDataURL } : {}),
-                            })),
-                        }),
-                    });
-                    // 応答が来た。2xx・4xx なら通ったか断られたかは分かる。**5xx は分からない**
-                    // （API Gateway の 504 でも Lambda 側で保存が通っていることがある・
-                    // `notDelivered` を 5xx で呼ばないのと同じ考え）ので、印を残す
-                    groupSaveSent = saveResponse.status >= 500;
-                    if (!saveResponse.ok) {
-                        if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(c.id);
-                        throw new (saveResponse.status >= 500 ? SaveUnclearError : Error)(await readApiError(saveResponse,
-                            locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
-                    }
-                    if (inspiredId) {
-                        inspiredCarrierRef.current.saved(c.id);
-                        inspiredCheck = checkInspiredDropped(inspiredId, saveResponse);
-                    }
+                    await savePost(cover, await extractCameraExif(cover.item.file), rest);
                     for (const g of group) updateItem(g.item.id, { status: "done", progress: 100 });
                     successCount = group.length;
-                    if (spotIdToSend(spot, c) && published && audience === "everyone") spotPostedRef.current = true;
-                    // **枠は1件ぶんしか減らない**（投稿が1件なので）。
-                    // ここを枚数ぶん引くと「あと N 枚」が実際より少なく出る
-                    setUsedSlots((n) => (n === null ? n : n + 1));
                 } catch (err) {
                     log.error("grouped upload save failed:", err);
-                    // **保存の最中に「やめる」を押した回は、失敗にしない。** 1枚ずつの経路と
-                    // 同じく「待ち」に戻し、やめた扱いにする。以前は全部を「エラー」にして
-                    // 「N 件失敗しました」まで出していた（やめただけなのに）。
-                    //
-                    // ただし**要求がサーバーに届いて保存まで通っていることがある**（画面からは
-                    // 分からない）。同じ表紙のまま押し直せば重複にならない——写真の ID は
-                    // 表紙の鍵から決まり（`idFromUploadKey`）、同じ鍵の再送はサーバーが
-                    // 成功で返す（`api-user/src/upload.ts`）。**表紙を外したり「まとめる」を
-                    // 切ったりしてから押すと、2件目ができうる**ので、やめた文でそう言う
-                    if ((err as { name?: string } | null)?.name === "AbortError" || signal.aborted) {
+                    // 保存の最中に「やめる」を押した回は、失敗にせず「待ち」に戻す。
+                    // **要求が届いて保存まで通っていることがある**。同じ表紙のまま押し直せば重複しない（写真の ID は表紙の鍵から決まる）が、
+                    // 表紙を外したり「まとめる」を切ったりしてから押すと2件目ができうるので、やめた文でそう言う
+                    if (isAbort(err)) {
                         for (const g of group) updateItem(g.item.id, { status: "pending", progress: 0, error: undefined });
                         cancelled = true;
                         // 要求を出したあと・応答が来る前にやめた回だけ（送る前にやめた回は、
                         // 何も届いていないので普通の「やめました」でよい）。トークンを
                         // 取り直す待ち（`userFetch` の中）は外から見えないので、その間に
                         // やめた回もこちらに入る——文が「ことがあります」なのはそのため
-                        stoppedDuringGroupSave = groupSaveSent;
+                        stoppedDuringGroupSave = saveUnanswered;
                     } else {
-                        const why = saveFailure(err, groupSaveSent, locale);
+                        const why = saveFailure(err, saveUnanswered, locale);
                         if (why.inDoubt) inDoubt = true;
                         for (const g of group) updateItem(g.item.id, { status: "error", error: why.error });
                         failCount = group.length; failReason ??= uploadErrorReason(err);
@@ -1578,11 +1241,8 @@ function UploadPageInner() {
                         [done.detail, droppedNote].filter(Boolean).join(locale === "en" ? " " : "") || undefined);
                     // 全部上がったので、書きかけの控えは要らない
                     clearOwnDraft();
-                    // **スポットに紐付けて全体に公開した回は、そのスポットの画面へ戻す。**
-                    // 静的サイトなので一覧に並ぶのは再ビルドのあと——戻った画面が
-                    // `?posted=1` を見て「まだ並んでいない」ことを言う（`SpotGuideClient`）
-                    // **絞った回は先に分ける**（`userId` が無くてもスポットの画面へは行かない
-                    // ——絞った写真はウェブサイトに載らないので「並びます」は嘘になる）
+                    // **スポットに紐付けて全体に公開した回は、そのスポットの画面へ戻す**（`?posted=1` を見て「まだ並んでいない」と言う）。
+                    // **絞った回は先に分ける**——ウェブサイトに載らないので「並びます」は嘘になる
                     const dest = !published ? ROUTES.DRAFTS
                         : restricted ? (userId ? ROUTES.USER_PROFILE(userId) : "/")
                         : spot && spotPostedRef.current ? `/spots/${spot.slug}?posted=1`
@@ -1659,11 +1319,7 @@ function UploadPageInner() {
     const pendingCount = items.filter((i) => i.status === "pending" || i.status === "error").length;
     /** 撮影日と座標（EXIF）をまだ読んでいる写真がある（下書き保存はこれを待つ） */
     const exifPending = items.some((i) => (i.status === "pending" || i.status === "error") && !i.metaRead);
-    /**
-     * 1件にまとめるには多すぎるか。**まとめずに1枚ずつへ倒す**——
-     * ここで黙って先頭10枚だけにすると、11枚目以降が消えたことに
-     * 気づけない（保存は成功して、あとで開くと足りない）
-     */
+    /** 1件にまとめるには多すぎるか。まとめずに1枚ずつへ倒す（黙って先頭10枚だけにしない） */
     const tooManyToGroup = pendingCount > PHOTO_IMAGES_MAX;
     /** 「この3枚を…」の数。送っている間も、押したときの枚数のまま言う */
     const groupable = uploading ? round.length : pendingCount;
@@ -1696,17 +1352,8 @@ function UploadPageInner() {
     const selectedNo = selected ? items.findIndex((i) => i.id === selected.id) + 1 : 0;
 
     /**
-     * **まとめる回に、題・説明・撮影地が実際に保存される1枚。**
-     *
-     * `handleUploadAll` は `pending`（まだ上げていない写真）の**先頭**を表紙に
-     * して、その1枚の題・説明・撮影地を投稿に載せる（投稿が1件なので1組しか
-     * 持てない）。前の画面は全部の欄が同時に見えていたので気づけたが、
-     * **1枚ぶんしか描かない今の形では、3枚目に書いたキャプションが黙って
-     * 捨てられる**（レビューで出た）。だから**まとめる回は欄も表紙の1枚に
-     * 固定する**——ヒーローはサムネで選んだ写真のまま切り替わる。
-     *
-     * 「1枚目」と決め打ちにしない。1枚目が上げ終わっている（`done`）回は、
-     * 表紙になるのは**次に残っている写真**なので、番号も数え直す。
+     * **まとめる回に、題・説明・撮影地が実際に保存される1枚**（まだ上げていない写真の先頭）。
+     * 3枚目に書いた文が黙って捨てられないよう、まとめる回は欄もこの1枚に固定する（ヒーローはサムネのまま切り替わる）
      */
     const coverItem = items.find((i) => i.status === "pending" || i.status === "error");
     const groupMode = asOnePost && pendingCount > 1 && !tooManyToGroup;

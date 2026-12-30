@@ -12,6 +12,7 @@ import { ROUTES } from "@/lib/routes";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
 import { ArrowTopRightOnSquareIcon, ArrowUpOnSquareIcon, ChevronDownIcon, ChevronRightIcon, ExclamationTriangleIcon, MapIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import { useToast } from "@/lib/hooks/useToast";
+import { dropUrlParam } from "@/lib/utils/urlParam";
 import { shareUrl } from "@/lib/utils/share";
 import type { PhotoCreator } from "@/lib/utils/photoCreators";
 import { spotUploadHref } from "@/lib/utils/spotUpload";
@@ -77,7 +78,7 @@ type Props = {
     /** 代表写真の大きい版（`SpotHero` の `coverLarge`） */
     coverLarge?: string;
     spot: Spot;
-    /** そのスポットの公開写真（本人が選んだ `spotId` と、自動の結び・`SpotGuidePage` の `photosForSpot`） */
+    /** そのスポットの公開写真（本人が選んだ `spotId` と、自動の結び・`SpotGuidePage`） */
     photos: Photo[];
     /**
      * 写真を載せた人（枚数の多い順・`photoCreators`）。グリッドの下にプロフィールへのリンクで出す
@@ -193,13 +194,9 @@ export default function SpotGuideClient({ spot, coverLarge, photos, creators = [
      */
     const [justPosted, setJustPosted] = React.useState(false);
     React.useEffect(() => {
-        try {
-            const url = new URL(window.location.href);
-            if (url.searchParams.get("posted") !== "1") return;
-            setJustPosted(true);
-            url.searchParams.delete("posted");
-            window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-        } catch { /* ignore */ }
+        if (new URLSearchParams(window.location.search).get("posted") !== "1") return;
+        setJustPosted(true);
+        dropUrlParam("posted");
     }, []);
     const mapHero = usesMapHero(spot);
     // 上の写真の列で読めずに外した作例（頁の最後の「作例について」から外す）
