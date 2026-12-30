@@ -5,18 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { DISPLAY_MINCHO_STACK } from "@/lib/utils/headingFont";
 
-/**
- * カテゴリ・タグのチップ。**板（`PhotoDetail.dc.html`）の寸法**
- * ——高さ32px・字12px・角丸999・白5%地・1px白10%枠。
- *
- * 🔴 **同じ行に2種類の綴りが並んでいた。** カテゴリとタグは見た目が同じ
- * チップなのに className を別々に書いていたので、片方だけ直したら
- * **大小のチップが1行に混ざった**（直す前より悪い）。1か所に置いて両方から使う。
- *
- * 🔴 **直す前は高さ 17.5px・字 10.5px** だった——`py-0.5` と `text-xs` が
- * 640px 未満（当時の root 14px）で縮んでいたため。指で押す的としても、読む字としても
- * 小さすぎた。**px で書く。**
- */
+/** カテゴリ・タグのチップ。🔴 1か所に置いて両方から使う（別々に書くと、大小のチップが1行に混ざる） */
 // 2026-10-30 束 0b C5: 以前は 32・12 の小さいタグ。iOS のチップ（34・13・当たり 44）にそろえる
 const CHIP_CLASS = `${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF} transition-colors`;
 import { HeartIcon } from "@heroicons/react/24/solid";
@@ -157,14 +146,9 @@ function hasStoredExif(exif?: Photo["exif"]): boolean {
 
 
 /**
- * この描画が「ハイドレーション」（静的HTMLに React を付けている）かどうか。
- * サーバー側の値（false）はハイドレーションの最初の描画でだけ使われ、
- * クライアント遷移で新しく作られた部品は最初から true。
- * **ハイドレーション由来の `<img>` は隠さない**——Chromium は JPEG/WebP を
- * 届いた行まで逐次描くので、途中まで見えている写真を React が付いた瞬間に
- * `opacity-0` にすると「見えた → 消える → 出る」になる。ブラウザに任せ、
- * 届いたら（onLoad）ぼかしを外すだけ。フェードで出すのは、クライアント遷移で
- * 新しく作った `<img>`（作った瞬間に隠すので何も描かれていない）だけ
+ * この描画が「ハイドレーション」（静的HTMLに React を付けている）かどうか。クライアント遷移で作られた部品は最初から true。
+ * **ハイドレーション由来の `<img>` は隠さない**——途中まで見えている写真を `opacity-0` にすると
+ * 「見えた → 消える → 出る」になる。フェードで出すのは、クライアント遷移で新しく作った `<img>` だけ
  */
 const subscribeNoop = () => () => {};
 function useHydratedFromHtml(): boolean {
@@ -231,26 +215,10 @@ function PhotoImage({
         else if (!fromHtml) setPhase("pending");
     }, [fromHtml]);
 
-    // データ側 exif が欠けている写真のみ、画像読み込み後に EXIF をクライアント抽出する。
-    // exifr は重いので初期バンドルに含めず、必要時だけ動的 import する。
-    //
-    // 🔴 **取りに行く先も `publicImageUrl` を通す。**
-    // 下の `<picture>` は通しているのに、ここだけ生の `src` を使っていた。
-    // 保存されている値は CloudFront の既定ドメイン（api-user の
-    // `canonicalUploadUrl` が `CLOUDFRONT_URL` を土台にする）なので、
-    // **同じ1枚に対して2つのホストへ要求が飛ぶ**——
-    //
-    //   - `<img>`      → サイトのドメイン（同一オリジン）
-    //   - EXIF の抽出  → CloudFront の既定ドメイン（別オリジン）
-    //
-    // 別オリジンなので **CORS が要る**。返ってこなければ `exifr.parse` も
-    // 控えの `fetch` も投げ、**撮影情報の欄が黙って出ない**（例外は握るので
-    // 画面には何も出ない＝気づけない）。同一オリジンにすれば CORS は要らず、
-    // Service Worker の写真の控え（`journey-photo-img-v1`）にも当たる。
-    // `CLAUDE.md` の「実際に飛ぶ要求は同一オリジンだけ」とも、ここだけ食い違っていた。
-    //
-    // 実データ（`app/data/photos.json` の30枚）では **3枚が
-    // 「exif 無し ＋ 既定ドメイン」**＝この経路に入る。
+    // データ側 exif が欠けている写真のみ、画像読み込み後に EXIF をクライアント抽出する
+    // （exifr は重いので、必要時だけ動的 import する）。
+    // 🔴 **取りに行く先も `publicImageUrl` を通す**——保存されている値は CloudFront の既定ドメインなので、
+    // 生のままだと別オリジンになり、CORS で撮影情報の欄が黙って出ない
     useEffect(() => {
         if (!extractExif) return;              // 既に photo.exif がある場合は再ダウンロード/解析しない
         if (imageLoading || imageError) return;
@@ -332,53 +300,16 @@ function PhotoImage({
                 <div aria-hidden="true" className="absolute inset-0 bg-surface-4 z-10" data-testid="photo-skeleton" />
             )}
             <div className="relative w-full" style={{ minHeight: reserve, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                {/* AVIF があれば優先（詳細=LCP を軽く）、無ければ従来 src(WebP) にフォールバック。
-                    **出すURLはここで揃える**（`publicImageUrl`）——保存されている値は
-                    CloudFront の既定ドメインで書かれる（api-user の `canonicalUploadUrl` が
-                    `CLOUDFRONT_URL` を土台にする）ので、そのまま描くとサイトのドメインと
-                    2つのホストに割れる。**呼ぶ側ではなく部品の中で揃える**——ここは
-                    検索の着地点の LCP で、AVIF を出す端末が実際に取りに行くのは
-                    `<source>` の方。呼ぶ側で `src` だけ包んでいた間、AVIF は生のままだった。
-                    ⚠️ **手元のビルドでは確かめられない**——コミットしてある
-                    `app/data/photos.json` は古い断面で、30枚すべて派生
-                    （`srcAvif`・`thumbSrc` …）を持たないので `<source>` が1つも出ない。
-                    本番に派生が揃っていることは 2026-09-05 の `diagnose-image-perf`
-                    の実測（公開32枚すべてにサムネ・AVIF3種）による */}
+                {/* AVIF があれば優先、無ければ従来 src(WebP) にフォールバック。
+                    **出すURLはここ（部品の中）で揃える**（`publicImageUrl`）——呼ぶ側で `src` だけ包むと、AVIF が生のまま残る。
+                    ⚠️ **手元のビルドでは確かめられない**（コミットしてある `photos.json` は派生を持たない） */}
                 <picture className="w-full flex items-center justify-center">
                     {srcAvif && <source type="image/avif" srcSet={publicImageUrl(srcAvif)} />}
                     <img
                         src={publicImageUrl(src)}
                         alt={alt}
-                        // **実寸が分かるときだけ名乗る。** 以前は全写真が
-                        // `1200x800`（3:2）を名乗っていたので、縦位置の写真は
-                        // 読み込み後に高さが伸びて下の情報がガタつく。
-                        //
-                        // Chromium 実測（390x844・画像を500ms遅延・この関数の
-                        // 入れ子を素の CSS で再現して layout-shift を読む）:
-                        //
-                        //                    旧1200x800  属性なし  実寸
-                        //   縦 1000x1500        0.188     0.073   0.000
-                        //   横 3000x2000        0.000     0.000   0.000
-                        //   正方 1000x1000      0.036     0.000   0.000
-                        //   超縦長 1000x2500    0.315     0.108   0.000
-                        //
-                        // **数値は測り方（画面幅・遅延・入れ物の再現度）で動く**
-                        // ——外側の `min-height:400px` を落とすと符号ごと変わる。
-                        // 動かないのは並び順の方で、どの形でも
-                        // 「属性なし ≤ 旧」「実寸は 0」。
-                        //
-                        // 同じ「1200x800 の嘘」は OGP 側では既に直してある
-                        // （`usersMetadata.test.ts`「実寸を知らないのに
-                        // 1200x800 を名乗っている」）のに、`<img>` に残っていた。
-                        // **本番の写真は全部 実寸を持っている**（2026-09-05 に
-                        // `maintenance` の `image-perf` で実測: 公開32枚すべてに
-                        // 幅・高さ・サムネ・AVIF・ぼかし・下地色が揃っている）。
-                        // ＝この画面の CLS は実測で 0 になる枝に入る。
-                        // 一度「実寸を持つ写真はまだ少ない（`photos.json` 30枚で
-                        // 0件）」と書いたが、**あれはコミット済みの古い断面**で、
-                        // 本番の DynamoDB とは別物だった。それでも門を残すのは、
-                        // `generate-thumbnails.js` が失敗した写真・入れ直した写真は
-                        // 一時的に持たないため（`deploy.yml` は `continue-on-error`）。
+                        // **実寸が分かるときだけ名乗る。** 決め打ちの寸法は、読み込み後に高さが変わって下がガタつく
+                        // （実測の CLS: 決め打ち ≧ 属性なし ≧ 実寸 0）。サムネ作りに失敗した写真は一時的に実寸を持たないので、
                         // **無いときは属性ごと出さない**
                         {...(width && height ? { width, height } : {})}
                         draggable={false}
@@ -416,10 +347,7 @@ type PhotoPageClientProps = {
     initialRelated?: RelatedSets;
     /**
      * この写真が指す公式スポット（**サーバー側で解いたもの**）。
-     *
-     * 🔴 **画面から台帳を読まない。** `content/spots.json` を
-     * `"use client"` のファイルが import すると、全文が写真ページ30枚の
-     * チャンクに載る（実測）。解くのは `lib/data/spotLink.ts`。
+     * 🔴 **画面から台帳を読まない**——`content/spots.json` の全文が写真ページのチャンクに載る
      */
     spotLink?: SpotLink | null;
     /**
@@ -556,14 +484,8 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
 
     /**
      * 「この写真を見て撮影」の元の写真。**追加の読み取りはしない。**
-     *
-     * **出してよいかを決めるのはビルド時のもの（`initialInspired`）だけ。** 静的な
-     * `photos.json` は sync が「元の写真が公開の一覧に居ない」「付けた人と元の作者が
-     * どちら向きでもブロックの関係」を落としてある（`scripts/sync-photos-from-ddb.js` の
-     * `pruneInspiredBy`）。API の `GET /photos` はブロックを見られないので、
-     * **API の一覧だけで行を出す（復活させる）ことはしない**——減らす側にだけ使う:
-     * 取得した一覧で写真の `inspiredBy` が外れた・元の写真が居なくなったら消す。
-     * 取得に失敗したら、ビルド時のものを出し続ける（写真そのものも静的データのまま）
+     * **出してよいかを決めるのはビルド時のもの（`initialInspired`）だけ**——API の一覧はブロックを見られないので、
+     * 減らす側にだけ使う（`inspiredBy` が外れた・元の写真が居なくなったら消す）。取得に失敗したらビルド時のまま
      */
     const inspired = useMemo<InspiredLink | null>(() => {
         if (!photo?.inspiredBy || !initialInspired || initialInspired.id !== photo.inspiredBy) return null;
@@ -572,15 +494,8 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     }, [photo, allPhotos, listFetched, initialInspired]);
 
     /**
-     * 1投稿に複数枚（owner のモックの「1/10」）。**表紙は `src`**、
-     * 2枚目以降が `extraImages`。
-     *
-     * **`shown` の初期値は 0 で固定する。** 静的書き出しなので、ここを
-     * URL やストレージから決めると水和で食い違う（サーバーが描いた木と
-     * 変わる）。この画面は検索の着地点で、1枚目が LCP そのもの。
-     *
-     * **`photo` はまだ届いていないことがある**（クライアント取得の前）ので
-     * `?.` で読む。届く前は1枚も無い＝送る仕組みも出ない。
+     * 1投稿に複数枚。**表紙は `src`**、2枚目以降が `extraImages`。
+     * **`shown` の初期値は 0 で固定する**——URL やストレージから決めると水和で食い違い、しかも1枚目が LCP
      */
     const images = useMemo(() => {
         if (!photo?.src) return [];
@@ -603,14 +518,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     const [failedSrc, setFailedSrc] = useState<string | null>(null);
     /** 写真の上で指・マウスを置いた所（引いて送った後の click で全画面を開かない） */
     const heroPressRef = React.useRef<{ x: number; y: number } | null>(null);
-    /**
-     * いま出す1枚。**枚数が減っても落ちない**ように挟む（写真を差し替えた直後など）。
-     *
-     * **`images` が空のまま描画に届くことは無い**——`photo` が無い回は
-     * 622行の早期 return（「写真が見つかりません」）で抜けるので、
-     * ここから下では必ず1枚以上ある。`photo` の有無で分かれる判定を
-     * 増やさないために、その事実に頼る。
-     */
+    /** いま出す1枚。枚数が減っても落ちないように挟む（`photo` が無い回は早期 return で抜けるので、必ず1枚以上ある） */
     const current = images[Math.min(shown, Math.max(0, images.length - 1))];
 
     // いいね機能（ハート＝ローカルお気に入り + サーバーいいね数）
@@ -781,12 +689,8 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         }
         
         return {
-            // `formatCameraName` に寄せる。素の連結だと Model がメーカー名を含む機種
-            // （Hasselblad "X2D 100C" は Model が "Hasselblad X2D 100C"）で
-            // 「Hasselblad Hasselblad X2D 100C」になる。アップロード側は前から
-            // 同じ関数で畳んでいた（`lib/utils/exif.ts`）——画面で抽出する経路だけ
-            // 素のままだった
-            // 控え（保存済みの値）には二重のメーカー名が混じるので、そこも通す
+            // `formatCameraName` に寄せる（素の連結だと「Hasselblad Hasselblad X2D 100C」になる）。
+            // 保存済みの値にも二重のメーカー名が混じるので、そこも通す
             camera: formatCameraName(extracted.Make, extracted.Model) || dedupeCameraName(fallback.camera) || undefined,
             lens: extracted.LensModel || fallback.lens || undefined,
             aperture: extracted.FNumber 
@@ -910,40 +814,13 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     const titleText = photoOwnTitle(photo, locale === "en" ? "en" : "ja");
     // **画像検索が見るのはこの1枚。** 撮影地まで入れる（`photoAlt.ts`）
     const altText = photoAltText(photo, locale);
-    // **もう一方の言語の本文は出さない。**
-    //
-    // 以前はここで英語の題と説明を組み、`sr-only` で静的HTMLに焼いていた
-    // （コメントは「視覚非表示・検索エンジン向け」）。実ビルドで **28/30
-    // ページ**に入っていた。やめる理由:
-    //
-    //   1. **英語のページが存在しない。** `locale` は `ja` 固定で切替は
-    //      `6d72bfb` で撤去済み。英語の検索から来た人は日本語のページに
-    //      着地する。同じ理由で `og:locale:alternate`（I18N-2）・
-    //      JSON-LD の説明・画像サイトマップの日英併記も外してある
-    //   2. **利用者が消せない。** `app/user/edit/page.tsx` が既に書いている
-    //      とおり、**英語を編集・削除する画面はどこにも無い**（この画面も
-    //      `/admin/edit` も日本語欄しか描かない）。日本語を消しても英訳が
-    //      残る形を「消した方を優先する」で潰したのに、**その英訳を
-    //      画面に出し続けていた**
-    //   3. 見えない文字を検索エンジンのためだけに置くのは、Google が
-    //      「隠しテキスト」として名指ししている形に当たる
-    //
-    // **題の英語は捨てていない**——`ImageObject.alternateName` が持つ。
+    // **もう一方の言語の本文は出さない。** 英語のページは存在せず、英語を編集・削除する画面も無い。
+    // 検索エンジンのためだけの見えない文字は「隠しテキスト」に当たる。題の英語は `ImageObject.alternateName` が持つ
     const locationText = typeof photo.location === "string" ? photo.location : "";
     // 写真の裾の1行に出す撮影地（名前と市区町村だけ・住所の全文は出さない）。切れなければ全文
     const placeLine = shortPlaceLine(locationText);
-    // **題が無い写真の見出し。** 題は空にできる（`api-user/src/upload.ts` は
-    // 空なら `title` の欄ごと持たない）ので、題をそのまま見出しに入れるだけだと
-    // **中身の無い見出し**になる——読み上げは「見出し」とだけ言い、検索の
-    // 着地点のページに見出しが無い。2026-10-17 に本番で初めて題の無い写真が
-    // 公開され、デプロイ前のスモーク（`e2e-smoke.mjs` の「個別ページが
-    // 表示される」）がこれで止まった。
-    //
-    // **見た目は変えない**（owner:「タイトルなくてもいいよ」——画面に
-    // 「無題」も代わりの文字も出さない）。見出しは読み上げ用（`sr-only`）に置く。
-    // 上の 3. の「隠しテキスト」とは別物: 中身は画面に出ている撮影地と同じ
-    // 短い説明で、検索のために語を足すものではない。
-    // 言い方は `fallbackPhotoTitle` 1つに置く（`<title>`・パンくず・RSS・共有も同じ）
+    // **題が無い写真の見出し。** 題は空にできるので、読み上げ用（`sr-only`）に短い説明を置く（中身の無い見出しにしない）。
+    // **見た目は変えない**（owner「タイトルなくてもいいよ」）。言い方は `fallbackPhotoTitle` 1つに置く
     const fallbackHeading = fallbackPhotoTitle(locationText, locale === "en" ? "en" : "ja");
     const paragraphs = getLocalizedParagraphs(photo.description, locale);
 
@@ -1051,19 +928,11 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 />
             )}
             <main className="relative min-h-screen text-white bg-bg max-w-2xl lg:max-w-6xl mx-auto w-full pb-8" data-chromeless-phone="">
-            {/* **最終版モックの並び**（2026-09-21・owner「全く同じにしたい」）:
-                戻る/共有/⋯ の行 → 端までのヒーロー（撮影地チップ・地図）→ 題 →
-                作者行（枠線のフォロー）→ 撮影日 · 撮影地 → 本文 → チップ →
-                ♡ 💬 🔖 ⬆ の行 → BGM → 撮影情報（折りたたみ）→ コメント／関連写真のタブ。
-                PC も中央に幅を絞った同じ画面（以前の2カラムはやめた）。
-                **全体ヘッダー（ロゴ・ハンバーガー）は layout のもの**——本番の
-                スモークがハンバーガーの存在と開くことを見るので、この行は
-                その下に置く（重ねない）。
-                **スマホ（1024px 未満）では行をやめ、写真の左上・右上にガラスの丸を重ねる**
-                （iOS の `PhotoDetailView`・板 02・2026-10-21）。行のぶん（約 52px）写真が上へ
-                上がり、写真がサイトの見出しのすぐ下から始まる。写真の上なので白だけ・
-                当たりは 44px。PC は2カラムの上に今までどおり行で置く（同じボタンを1組だけ
-                描き、位置だけを幅で切り替える——2組描くと読み上げにも2組出る） */}
+            {/* **最終版モックの並び**（owner「全く同じにしたい」）:
+                戻る/共有/⋯ → 端までのヒーロー → 題 → 作者行 → 撮影日 · 撮影地 → 本文 → チップ →
+                ♡ 💬 🔖 ⬆ → BGM → 撮影情報（折りたたみ）→ コメント／関連写真のタブ。
+                **スマホ（1024px 未満）では行をやめ、写真の左上・右上にガラスの丸を重ねる**（iOS の `PhotoDetailView`）。
+                ボタンは1組だけ描き、位置だけを幅で切り替える（2組描くと読み上げにも2組出る） */}
             {/* 2026-10-31 束 1 P1: **スマホではサイトの見出しを出さない**（`data-chromeless-phone`・`globals.css`）。
                 写真が画面の上端から始まり、戻る・「…」は写真の上のガラスの丸（iOS の板 02）。
                 ホーム画面から起動したときは時計の帯のぶん下げる（`safe-area-inset-top`） */}
@@ -1130,12 +999,8 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 {...(images.length > 1 ? swipeHandlers : {})}
                 style={images.length > 1 ? { touchAction: "pan-y" } : undefined}
             >
-                {/* **1枚目は必ずここで描く。** 静的書き出しなので、送る仕組みを
-                    state で包むと JS が届くまで写真が出ない——この画面は
-                    検索の着地点で、LCP がそのぶん遅れる。`shown === 0` の間は
-                    今までとまったく同じ木になる。
-                    **押すと全画面で開く**（`PhotoViewer`・iOS と同じ）。ボタンは写真を包むだけで、
-                    静的HTMLにも同じ形で出る（水和で木が変わらない） */}
+                {/* **1枚目は必ずここで描く**（検索の着地点の LCP。送る仕組みを state で包むと JS が届くまで写真が出ない）。
+                    押すと全画面で開く（`PhotoViewer`） */}
                 <button
                     ref={heroButtonRef}
                     type="button"
@@ -1217,12 +1082,9 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     </>
                 )}
 
-                {/* **写真の裾は1行**（2026-11-15 owner 判断・札 journey.photo-ios#625）。以前は「📍 住所の全文 · 撮影地の詳細」と
-                    「📖 観光スポット · 名前 ›」の2行で、横長の写真（390 で高さ 260）の下 37% を覆い、暗がりは写真の 60% に掛かっていた。
-                    いまは1行だけ: 観光スポットが引ければその名前（行き先は観光スポットの頁）、引けなければ撮影地の名前と市区町村
-                    （`placeLine`・行き先は撮影地の写真の一覧）。中黒で区切らない。**iOS の板は2行**（`placeRow`・`spotGuideRow`）——
-                    Web は写真を切り抜かず縦横比のまま出すので、横長の写真が低く、2行だと写真の多くを覆うため1行にした。
-                    暗がりも 1行ぶん（下 96・最大 40%）。**写真の上なので白だけ** */}
+                {/* **写真の裾は1行**（owner 判断・#625）: 観光スポットが引ければその名前、引けなければ撮影地の名前と市区町村
+                    （`placeLine`）。iOS の板は2行だが、Web は横長の写真を切り抜かず低く出すので、2行だと写真の多くを覆う。
+                    **写真の上なので白だけ** */}
                 {(placeLine || spotLink || images.length > 1) && (
                     <>
                         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 pointer-events-none"

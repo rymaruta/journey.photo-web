@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useToast } from "./useToast";
-import { userPublicFetch, userFetch, readApiError, sessionErrorMessage } from "../utils/api";
+import { useToast } from "../../lib/hooks/useToast";
+import { userPublicFetch, userFetch, readApiError, sessionErrorMessage } from "../../lib/utils/api";
 
 /**
  * 招待リンクを開いて参加する（共同アルバム `/j` と旅行プラン `/t`）。

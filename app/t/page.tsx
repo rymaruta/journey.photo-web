@@ -3,7 +3,7 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useInvite } from "../../lib/hooks/useInvite";
+import { useInvite } from "../components/useInvite";
 import { useAuth } from "../auth/context";
 import { ROUTES } from "../../lib/routes";
 import { InviteFallback, InviteStatus } from "../components/InviteStatus";
