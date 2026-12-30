@@ -360,7 +360,8 @@ export const revokeInvite: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (ev
     const albumId = event.pathParameters?.id;
     if (!albumId) return jsonError(400, "アルバムが指定されていません");
 
-    const album = await getAlbum(albumId);
+    // 強整合で読む: 発行した直後の古い行には印がまだ無く、下で「もう無い」と読んで、開けたままのリンクを取り消したと返す
+    const album = await getAlbum(albumId, true);
     if (!album || album.ownerId !== userId) return jsonError(404, "アルバムが見つかりません");
     // 既に無い場合も成功で返す（押し直しても同じ結果になる）
     if (!album.inviteToken) return json(200, { ok: true });

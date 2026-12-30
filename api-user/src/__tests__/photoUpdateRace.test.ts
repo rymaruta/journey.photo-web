@@ -10,8 +10,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 type Row = Record<string, unknown>;
 const store = vi.hoisted(() => new Map<string, Row>());
 const objects = vi.hoisted(() => new Set<string>());
-/** 次の「写真の行を書く」の直前・画像を写す直前に1回だけ走らせる物 */
-const hooks = vi.hoisted(() => ({ beforeWrite: [] as Array<() => Promise<unknown>>, beforeCopy: [] as Array<() => Promise<unknown>>, lostReply: false }));
+/** 次の「写真の行を書く」の直前・画像を写す直前・元の画像を消す直前に1回だけ走らせる物 */
+const hooks = vi.hoisted(() => ({ beforeWrite: [] as Array<() => Promise<unknown>>, beforeCopy: [] as Array<() => Promise<unknown>>, beforeDrop: [] as Array<() => Promise<unknown>>, lostReply: false }));
 const copies = vi.hoisted(() => [] as string[]);
 const rebuild = vi.hoisted(() => vi.fn(async (...a: unknown[]) => { void a; return true; }));
 
@@ -69,7 +69,7 @@ vi.mock("../s3Move", () => ({
     dropOld: async (moves: Array<{ from: string }>) => { for (const m of moves) objects.delete(m.from); return 0; },
 }));
 vi.mock("../s3Delete", () => ({ s3DeleteMany: async (keys: string[]) => { for (const k of keys) objects.delete(k); return 0; } }));
-vi.mock("../ddb-photos", async (orig) => ({ ...(await orig<typeof import("../ddb-photos")>()), listMyMediaItems: async () => [] }));
+vi.mock("../ddb-photos", async (orig) => ({ ...(await orig<typeof import("../ddb-photos")>()), listMyMediaItems: async () => { await hooks.beforeDrop.shift()?.(); return []; } }));
 vi.mock("../rebuild", () => ({ requestSiteRebuild: rebuild }));
 vi.mock("../badgeStore", () => ({ refreshBadgesQuietly: async () => undefined }));
 vi.mock("../trunk", () => ({
@@ -102,7 +102,7 @@ beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-30T00:00:00.000Z") });
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     store.clear(); objects.clear(); copies.length = 0;
-    hooks.beforeWrite = []; hooks.beforeCopy = []; hooks.lostReply = false;
+    hooks.beforeWrite = []; hooks.beforeCopy = []; hooks.beforeDrop = []; hooks.lostReply = false;
     rebuild.mockClear();
     objects.add(PUB);
     store.set("p1", {
@@ -162,6 +162,15 @@ describe("写真を同時に2か所で直す", () => {
         const r = await save({ published: true, audience: "closeFriends" });
         expect(r.status, "元が無いだけで 500 にしている").toBe(200);
         expect(store.get("p1")!.audience).toBe("closeFriends");
+        expectOpens();
+    });
+
+    it("範囲と範囲: 絞った側が元の画像を消す前に全体へ戻されたら、戻した画像を消さない", async () => {
+        const o: { status?: number } = {};
+        hooks.beforeDrop.push(other({ published: true, audience: null }, o));
+        expect((await save({ published: true, audience: "followers" })).status).toBe(200);
+        expect(o.status).toBe(200);
+        expect(store.get("p1")!.audience).toBeUndefined();
         expectOpens();
     });
 
