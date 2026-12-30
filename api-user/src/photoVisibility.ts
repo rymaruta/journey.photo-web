@@ -2,6 +2,7 @@ import { getRow } from "./getRow";
 import { canViewPhoto } from "./restrictedFeed";
 import { isBlocked } from "./blockCheck";
 import { isRestrictedRow } from "./sanitize";
+import { isLivePhoto } from "./photoRow";
 
 /**
  * 写真の行（判定に要る欄と、呼ぶ側が使う欄）。`readVisiblePhoto` が返す
@@ -29,7 +30,7 @@ export async function readVisiblePhoto(photoId: string, viewerId: string): Promi
         fields: "#id, src, thumbSrc, published, story, userId, uploadedBy, audience, title, #loc",
         names: { "#id": "id", "#loc": "location" },
     });
-    if (!item?.src || item.published === false || item.story === true) return null;
+    if (!isLivePhoto(item)) return null;
     if (isRestrictedRow(item)) return await canViewPhoto(item, viewerId) ? item : null;
     const ownerRaw = item.userId ?? item.uploadedBy;
     const owner = typeof ownerRaw === "string" ? ownerRaw : undefined;

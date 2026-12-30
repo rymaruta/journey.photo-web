@@ -34,7 +34,8 @@
 import { DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
 import { isConditionFailed, wrote } from "./writeResult";
-import { getUser } from "./getUser";
+import { getUser, replaceUser } from "./getUser";
+import { stringList } from "./invite";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
 import { pushNotification } from "./notify";
@@ -148,7 +149,7 @@ export function parseAppStoreLink(it: Record<string, unknown> | undefined): AppS
     return {
         ownerId: it.ownerId,
         ...(typeof it.environment === "string" ? { environment: it.environment } : {}),
-        seen: Array.isArray(it.seen) ? it.seen.filter((x: unknown): x is string => typeof x === "string") : [],
+        seen: stringList(it.seen),
         rev: typeof it.rev === "number" ? it.rev : 0,
         ...(typeof it.lastPurchaseDate === "number" && Number.isFinite(it.lastPurchaseDate) ? { lastPurchaseDate: it.lastPurchaseDate } : {}),
         ...(typeof it.previousOwnerId === "string" && it.previousOwnerId ? { previousOwnerId: it.previousOwnerId } : {}),
@@ -210,9 +211,13 @@ function ownersAfterTransfer(existing: AppStoreLink, key: number | undefined): {
 }
 
 /** 結び付けの行の rev を条件にする（rev の無い古い行は「rev が無いまま」を条件に） */
-const linkRevCondition = (rev: number) => (rev === 0
-    ? { ConditionExpression: "attribute_exists(userId) AND attribute_not_exists(rev)" }
-    : { ConditionExpression: "rev = :rev", ExpressionAttributeValues: { ":rev": rev } });
+const putLink = (item: Record<string, unknown>, rev: number) => wrote(ddb.send(new PutCommand({
+    TableName: USERS_TABLE,
+    Item: { ...item, rev: rev + 1 },
+    ...(rev === 0
+        ? { ConditionExpression: "attribute_exists(userId) AND attribute_not_exists(rev)" }
+        : { ConditionExpression: "rev = :rev", ExpressionAttributeValues: { ":rev": rev } }),
+})));
 
 /**
  * 今の持ち主の、効いている（取り消し・置き換え済みでない）**より新しい取引**で、行の鍵を進める。
@@ -224,17 +229,7 @@ export async function advanceAppStoreLinkKey(originalTransactionId: string, owne
         if (!cur || cur.link.ownerId !== ownerId) return;
         const ref = await referenceKey(cur.link, originalTransactionId);
         if (ref !== undefined && !(key > ref)) return;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: { ...cur.row, lastPurchaseDate: key, rev: cur.link.rev + 1 },
-                ...linkRevCondition(cur.link.rev),
-            }));
-            return;
-        } catch (e) {
-            if (isConditionFailed(e)) continue;   // 読み直して決め直す
-            throw e;
-        }
+        if (await putLink({ ...cur.row, lastPurchaseDate: key }, cur.link.rev)) return;
     }
     console.warn(`advanceAppStoreLinkKey: 競合が続いたので ${originalTransactionId} の鍵を進められませんでした`);
 }
@@ -327,27 +322,17 @@ export async function claimAppStoreLink(
             console.warn(`claimAppStoreLink: ${originalTransactionId} は ${existing.ownerId} がより新しい取引で持っているので ${userId} には移しません`);
             return "other";
         }
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: {
-                    userId: appStoreLinkKey(originalTransactionId),
-                    ownerId: userId,
-                    environment,
-                    createdAt: new Date().toISOString(),
-                    previousOwnerId: existing.ownerId,
-                    seen: existing.seen,
-                    rev: existing.rev + 1,
-                    ...(key !== undefined ? { lastPurchaseDate: key, transferKey: key } : {}),
-                    ...ownersAfterTransfer(existing, key),
-                },
-                // 読んだときの行のままなら移す（同時に別の付け替え・知らせの記録が来たら読み直す）
-                ...linkRevCondition(existing.rev),
-            }));
-        } catch (e) {
-            if (!isConditionFailed(e)) throw e;
-            continue;   // 読み直して、新しい持ち主・鍵と比べて決め直す
-        }
+        // 外れたら読み直して、新しい持ち主・鍵と比べて決め直す
+        if (!await putLink({
+            userId: appStoreLinkKey(originalTransactionId),
+            ownerId: userId,
+            environment,
+            createdAt: new Date().toISOString(),
+            previousOwnerId: existing.ownerId,
+            seen: existing.seen,
+            ...(key !== undefined ? { lastPurchaseDate: key, transferKey: key } : {}),
+            ...ownersAfterTransfer(existing, key),
+        }, existing.rev)) continue;
         console.log(`claimAppStoreLink: ${originalTransactionId} を ${existing.ownerId} から ${userId} へ付け替えました`);
         try {
             await endPreviousOwnerAccess(existing.ownerId, originalTransactionId);
@@ -388,11 +373,7 @@ export async function endOwnerForNewerTransaction(
         if (reference === undefined) return "skipped";
         if (!(key > reference)) return "older";
         if (cur.link.lastPurchaseDate === undefined) {
-            if (!await wrote(ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: { ...cur.row, lastPurchaseDate: reference, rev: cur.link.rev + 1 },
-                ...linkRevCondition(cur.link.rev),
-            })))) continue;
+            if (!await putLink({ ...cur.row, lastPurchaseDate: reference }, cur.link.rev)) continue;
         }
         return endPreviousOwnerAccess(cur.link.ownerId, originalTransactionId);
     }
@@ -413,21 +394,9 @@ export async function endPreviousOwnerAccess(
         const supporter = endTransferredSupporter(row.supporter, originalTransactionId, now());
         if (!supporter) return "skipped";
         const rev = typeof row.rev === "number" ? row.rev : 0;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: { ...row, supporter, rev: rev + 1 },
-                ConditionExpression: rev === 0
-                    ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
-                    : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
-                ExpressionAttributeValues: { ":rev": rev },
-            }));
-            console.log(`endPreviousOwnerAccess: ${previousOwnerId} の Pro を終えました（${originalTransactionId} を付け替えた）`);
-            return "ended";
-        } catch (e) {
-            if (isConditionFailed(e)) continue;   // 読み直して重ね直す
-            throw e;
-        }
+        if (!await replaceUser({ ...row, supporter, rev: rev + 1 }, rev)) continue;
+        console.log(`endPreviousOwnerAccess: ${previousOwnerId} の Pro を終えました（${originalTransactionId} を付け替えた）`);
+        return "ended";
     }
     console.error(`endPreviousOwnerAccess: 競合が続いて ${previousOwnerId} の Pro を終えられませんでした（${originalTransactionId}）`);
     return "conflict";
@@ -438,21 +407,10 @@ export async function rememberNotification(originalTransactionId: string, notifi
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
         const row = await getUser(appStoreLinkKey(originalTransactionId), { strong: true });
         if (!row) return;
-        const seen = Array.isArray(row.seen) ? row.seen.filter((x): x is string => typeof x === "string") : [];
+        const seen = stringList(row.seen);
         if (seen.includes(notificationUUID)) return;
         const rev = typeof row.rev === "number" ? row.rev : 0;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: { ...row, seen: [...seen, notificationUUID].slice(-SEEN_MAX), rev: rev + 1 },
-                ConditionExpression: rev === 0 ? "attribute_exists(userId) AND attribute_not_exists(rev)" : "rev = :rev",
-                ...(rev === 0 ? {} : { ExpressionAttributeValues: { ":rev": rev } }),
-            }));
-            return;
-        } catch (e) {
-            if (isConditionFailed(e)) continue;
-            throw e;
-        }
+        if (await putLink({ ...row, seen: [...seen, notificationUUID].slice(-SEEN_MAX) }, rev)) return;
     }
     console.warn(`rememberNotification: 競合が続いたので覚えられませんでした（${originalTransactionId}）`);
 }
@@ -501,16 +459,12 @@ export async function applyToProfile(
             : { userId, createdAt: new Date(t).toISOString(), supporter, badges, rev: 1 };
         if (Object.keys(badges).length === 0) delete item.badges;
         // 読み直して重ね直す
-        if (!await wrote(ddb.send(new PutCommand({
+        const saved = row ? replaceUser(item, rev) : wrote(ddb.send(new PutCommand({
             TableName: USERS_TABLE,
             Item: item,
-            ConditionExpression: !row
-                ? "attribute_not_exists(userId)"
-                : rev === 0
-                    ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
-                    : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
-            ...(row ? { ExpressionAttributeValues: { ":rev": rev } } : {}),
-        })))) continue;
+            ConditionExpression: "attribute_not_exists(userId)",
+        })));
+        if (!await saved) continue;
         if (reserved !== undefined && supporter.number !== reserved) {
             // 読み直したら番号を持っていた（別の呼び出しが先に振った）。取った番号は欠番
             console.warn(`applyToProfile: サポーター番号 ${reserved} は使わずに欠番になりました（${userId}）`);

@@ -8,6 +8,7 @@ import { isBlocked } from "./blockCheck";
 import { canViewPhoto } from "./restrictedFeed";
 import { assertLiveCaller } from "./liveCaller";
 import { COMMENT_ID_RE, ITEM_BUDGET_BYTES, commentsId, likersOf, readComments, type Comment } from "./comments";
+import { isLivePhoto, ownerIdOf } from "./photoRow";
 
 // コメントにいいね（2026-12-12・インスタのように、写真のコメント1件ずつに付ける）。
 //
@@ -45,21 +46,11 @@ export const COMMENT_LIKES_MAX = 500;
 /** 添字がずれたときの読み直しの回数（`deleteComment` と同じ） */
 const LIKE_RETRIES = 3;
 
-type PhotoRow = {
-    src?: unknown; published?: unknown; story?: unknown; userId?: unknown; uploadedBy?: unknown; audience?: unknown;
-};
-
 /** 写真を読む。下書き・ストーリー・不在は null（`commentsResponse` と同じ判定） */
-async function readLivePhoto(photoId: string): Promise<PhotoRow | null> {
-    const photo = await getRow<PhotoRow>(photoId);
-    if (!photo?.src || photo.published === false || photo.story === true) return null;
-    return photo;
+async function readLivePhoto(photoId: string) {
+    const photo = await getRow(photoId);
+    return isLivePhoto(photo) ? photo : null;
 }
-
-const ownerOf = (photo: PhotoRow): string | undefined => {
-    const raw = photo.userId ?? photo.uploadedBy;
-    return raw ? String(raw) : undefined;
-};
 
 /** 道の値を読む。形の違う値は null */
 function readParams(event: Parameters<APIGatewayProxyHandlerV2WithJWTAuthorizer>[0]) {
@@ -91,7 +82,7 @@ export const likeComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     try {
         const photo = await readLivePhoto(photoId);
         if (!photo || !await canViewPhoto(photo, uid)) return jsonError(404, "写真が見つかりません");
-        const owner = ownerOf(photo);
+        const owner = ownerIdOf(photo);
         if (owner && owner !== uid && await isBlocked(owner, uid)) return jsonError(404, "写真が見つかりません");
 
         // 退会した本人（期限内のトークン）に書かせない（`liveCaller.ts`）。ここより上は読むだけ

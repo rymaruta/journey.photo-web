@@ -3,7 +3,7 @@ import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorize
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { isConditionFailed } from "./writeResult";
+import { isConditionFailed, wrote } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, readJsonBody } from "./http";
 import { reserveComment } from "./dayUse";
@@ -14,6 +14,7 @@ import { isBlocked } from "./blockCheck";
 import { canViewPhoto } from "./restrictedFeed";
 import { readLiveCaller } from "./liveCaller";
 import { parseMentionIds, resolveCommentMentions, type CommentMention } from "./commentMentions";
+import { isLivePhoto, ownerIdOf } from "./photoRow";
 
 // 写真コメント。
 // ストレージ: "comments#<photoId>" の list ドキュメント（notifs と同型）に
@@ -176,9 +177,7 @@ async function commentsResponse(photoId: string, viewerId: string | undefined, l
         const photo = await getRow<{
             src?: string; published?: boolean; story?: boolean; userId?: string; uploadedBy?: string; audience?: unknown;
         }>(photoId);
-        if (!photo?.src || photo.published === false || photo.story === true) {
-            return jsonError(404, "写真が見つかりません");
-        }
+        if (!isLivePhoto(photo)) return jsonError(404, "写真が見つかりません");
         // **公開範囲を絞った写真（フォロワーのみ・親しい友達）は、見せてよい相手だけ。**
         // 未認証の口では閲覧者が分からない＝判定できないので一律で読ませない。
         // 以前は `published` と `story` しか見ていなかったので、写真の ID を
@@ -212,8 +211,7 @@ async function commentsResponse(photoId: string, viewerId: string | undefined, l
         ]));
         // いいねは数と印だけにして返す（`toClientComment`。いいねした人の id の一覧は返さない）。
         // 持ち主は `userId ?? uploadedBy`（postComment・deleteComment と同じ）
-        const ownerRaw = photo.userId ?? photo.uploadedBy;
-        const ownerId = ownerRaw ? String(ownerRaw) : undefined;
+        const ownerId = ownerIdOf(photo);
         const safeItems = items.map((c) => {
             const replyTo = c.replyTo && gone.has(c.replyTo.uid)
                 ? { ...c.replyTo, name: DELETED_USER_NAME, deleted: true }
@@ -312,15 +310,15 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 「userId が無い写真は uploadedBy で判定する」専用テストまである。
         // 無いと、`uploadedBy` しか持たない古い写真の**本人が11件目で 429**に
         // なる——免除を入れた理由（30人にお礼を書くと途中で止まる）そのもの。
-        const photoOwner = photo.userId ?? photo.uploadedBy;
+        const owner = ownerIdOf(photo);
         // **ブロックされていたら書けない。** 通知は `pushNotification` が
         // 止めるが、コメントの**本文は公開**で誰でも読める（500字）。
         // 通知だけ止めても、相手の写真に自分の言葉が残り続ける。
         // **404 で返す**——「ブロックされています」と言うと相手の操作を教える
-        if (photoOwner && photoOwner !== uid && await isBlocked(String(photoOwner), uid)) {
+        if (owner && owner !== uid && await isBlocked(owner, uid)) {
             return jsonError(404, "写真が見つかりません");
         }
-        const isOwner = photoOwner === uid;
+        const isOwner = owner === uid;
 
         // **退会した本人（期限内のトークン）に書かせない**（`liveCaller.ts`）。表示名を引く読みに
         // 墓石の印を相乗りさせる（users を読むのは1回）。ここより上は読むだけ——まだ何も書いていない。
@@ -358,7 +356,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         //
         // 仕掛けは下の切り詰めと同じ「読んだときと同じ長さのままなら書く」。
         // 新しい機構は作らない。外れたら読み直してやり直す。
-        const appendArgs = (guard?: { len: number }) => ({
+        const appendArgs = (len: number) => ({
             TableName: PHOTOS_TABLE,
             Key: { id: commentsId(photoId) },
             UpdateExpression:
@@ -370,19 +368,12 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             // （同じファイルが説明している壊れ方が、そこだけ生きていた）。
             // 同時投稿でやり直しが増えるのは事実だが、それは回数の話で、
             // 上限を免除する話とは別。
-            ...(guard
-                ? {
-                    // 文書がまだ無い回もあるので、その形も通す
-                    // （userProfile.ts の rev ガードと同じ組み立て方）。
-                    ConditionExpression: guard.len === 0
-                        ? "attribute_not_exists(#items) OR size(#items) = :len"
-                        : "size(#items) = :len",
-                }
-                : {}),
+            // 文書がまだ無い回もあるので、その形も通す
+            // （userProfile.ts の rev ガードと同じ組み立て方）。
+            ConditionExpression: len === 0 ? "attribute_not_exists(#items) OR size(#items) = :len" : "size(#items) = :len",
             ExpressionAttributeNames: { "#items": "items" },
             ExpressionAttributeValues: {
-                ":new": [comment], ":empty": [], ":pid": photoId, ":now": comment.t,
-                ...(guard ? { ":len": guard.len } : {}),
+                ":new": [comment], ":empty": [], ":pid": photoId, ":now": comment.t, ":len": len,
             },
             ReturnValues: "UPDATED_NEW" as const,
         });
@@ -392,101 +383,90 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // バイト超過で落としたときの**実数**。落とした分は「+1」では
         // 表せない（下の commentCount を見よ）
         let exactCount: number | undefined;
-        {
-            for (let attempt = 0; ; attempt++) {
-                const existing = await readComments(photoId, attempt > 0);
-                // **前回の追記が通っていたら、もう足さない。**
-                // 追記がサーバー側では成功したのに応答が失われると、SDK が自前で
-                // 再送し（既定 maxAttempts=3）、再送は条件に外れて
-                // ConditionalCheckFailedException としてこちらに返る。気づかずに
-                // やり直すと**同じ id のコメントが2件入る**（deleteComment は
-                // findIndex で先頭1件しか消さないので、消すのに2回要る）。
-                // comment を ループの外で1回だけ作っているので、id で見分けられる。
-                if (existing.some((c) => c.id === comment.id)) {
-                    storedItems = existing;
-                    break;
-                }
-                // 返信の相手は**最初に読んだ一覧で1回だけ**決める（やり直しのたびに変えない）
-                // 呼ぶ人も同じく最初の1回だけ決める（この写真にもうコメントした人は、フォローが無くても呼べる）
-                if (attempt === 0) {
-                    const replyTo = resolveReplyTo(existing, replyToId);
-                    if (replyTo) comment.replyTo = replyTo;
-                    if (mentionIds.length > 0) {
-                        const mentions = await resolveCommentMentions(uid, mentionIds, photo, new Set(existing.map((c) => c.uid)), text);
-                        if (mentions.length > 0) comment.mentions = mentions;
-                        // この写真で、同じ人がもう呼んで知らせた相手（知らせは写真ごと、呼んだ人ごとに1回だけ。
-                        // 自分の写真には上限なく書けるので、何度も書いて知らせを撃ち続けられないように）
-                        for (const c of existing) {
-                            if (c.uid === uid) for (const m of mentionsOf(c)) mentionedBefore.add(m.uid);
-                        }
+        for (let attempt = 0; ; attempt++) {
+            const existing = await readComments(photoId, attempt > 0);
+            // **前回の追記が通っていたら、もう足さない。**
+            // 追記がサーバー側では成功したのに応答が失われると、SDK が自前で
+            // 再送し（既定 maxAttempts=3）、再送は条件に外れて
+            // ConditionalCheckFailedException としてこちらに返る。気づかずに
+            // やり直すと**同じ id のコメントが2件入る**（deleteComment は
+            // findIndex で先頭1件しか消さないので、消すのに2回要る）。
+            // comment を ループの外で1回だけ作っているので、id で見分けられる。
+            if (existing.some((c) => c.id === comment.id)) {
+                storedItems = existing;
+                break;
+            }
+            // 返信の相手は**最初に読んだ一覧で1回だけ**決める（やり直しのたびに変えない）
+            // 呼ぶ人も同じく最初の1回だけ決める（この写真にもうコメントした人は、フォローが無くても呼べる）
+            if (attempt === 0) {
+                const replyTo = resolveReplyTo(existing, replyToId);
+                if (replyTo) comment.replyTo = replyTo;
+                if (mentionIds.length > 0) {
+                    const mentions = await resolveCommentMentions(uid, mentionIds, photo, new Set(existing.map((c) => c.uid)), text);
+                    if (mentions.length > 0) comment.mentions = mentions;
+                    // この写真で、同じ人がもう呼んで知らせた相手（知らせは写真ごと、呼んだ人ごとに1回だけ。
+                    // 自分の写真には上限なく書けるので、何度も書いて知らせを撃ち続けられないように）
+                    for (const c of existing) {
+                        if (c.uid === uid) for (const m of mentionsOf(c)) mentionedBefore.add(m.uid);
                     }
                 }
-                // **免除するのは上限だけ。** オーナーは自分の写真に何件でも
-                // 返信できてよいが、それと「再送で2件入らないこと」は別の話
-                if (!isOwner && existing.filter((c) => c.uid === uid).length >= COMMENTS_MAX_PER_USER) {
-                    return jsonError(429, `同じ写真へのコメントは${COMMENTS_MAX_PER_USER}件までです`);
-                }
-                // **入るかどうかを、足す前に見る。** 超えた状態で
-                // `list_append` を投げると `ValidationException` になり、
-                // その写真は以後コメントを1件も受け付けなくなる（下の
-                // 切り詰めは追記のあとにしか走らない）。落とすのは古い方
-                // ——件数の上限と同じ向き。
-                //
-                // **落とすのと足すのは1回の書き込みでやる。** 別々にすると、
-                // 切り詰めだけ成功して追記が競合し続けたときに
-                // 「他人のコメントを数件消して、自分のは入らないまま 409」
-                // になる（この下の件数の切り詰めが「書けたときだけ印を立てる」
-                // 形になっているのと同じ理由）。
-                const drop = overBudgetCount(existing, comment);
+            }
+            // **免除するのは上限だけ。** オーナーは自分の写真に何件でも
+            // 返信できてよいが、それと「再送で2件入らないこと」は別の話
+            if (!isOwner && existing.filter((c) => c.uid === uid).length >= COMMENTS_MAX_PER_USER) {
+                return jsonError(429, `同じ写真へのコメントは${COMMENTS_MAX_PER_USER}件までです`);
+            }
+            // **入るかどうかを、足す前に見る。** 超えた状態で
+            // `list_append` を投げると `ValidationException` になり、
+            // その写真は以後コメントを1件も受け付けなくなる（下の
+            // 切り詰めは追記のあとにしか走らない）。落とすのは古い方
+            // ——件数の上限と同じ向き。
+            //
+            // **落とすのと足すのは1回の書き込みでやる。** 別々にすると、
+            // 切り詰めだけ成功して追記が競合し続けたときに
+            // 「他人のコメントを数件消して、自分のは入らないまま 409」
+            // になる（この下の件数の切り詰めが「書けたときだけ印を立てる」
+            // 形になっているのと同じ理由）。
+            const drop = overBudgetCount(existing, comment);
+            try {
                 if (drop > 0) {
                     const kept = [...existing.slice(drop), comment];
-                    try {
-                        await ddb.send(new UpdateCommand({
-                            TableName: PHOTOS_TABLE,
-                            Key: { id: commentsId(photoId) },
-                            UpdateExpression: "SET #items = :kept, photoId = :pid, updatedAt = :now",
-                            ConditionExpression: "size(#items) = :len",
-                            ExpressionAttributeNames: { "#items": "items" },
-                            ExpressionAttributeValues: {
-                                ":kept": kept, ":len": existing.length, ":pid": photoId, ":now": comment.t,
-                            },
-                        }));
-                        storedItems = kept;
-                        // 捨てたぶんを件数に反映する。**「+1」で済ませると、
-                        // バイト超過で落とした分がカウントに残り続ける**
-                        // ——しかも落とした結果 `COMMENTS_MAX` に届かなく
-                        // なるので、下の「実数に合わせる」経路も走らない。
-                        // 同じ写真に2つの数字が出る、この関数が一度潰した
-                        // 壊れ方に戻る。
-                        exactCount = kept.length;
-                        break;
-                    } catch (e) {
-                        if (!isConditionFailed(e)) throw e;
-                        if (attempt >= COMMENT_APPEND_RETRIES) {
-                            return jsonError(409, "他の投稿と重なりました。もう一度お試しください");
-                        }
-                        await new Promise((r) => setTimeout(r, 10 * 2 ** attempt + Math.random() * 10));
-                        continue;
-                    }
-                }
-                try {
-                    const appended = await ddb.send(new UpdateCommand(appendArgs({ len: existing.length })));
+                    await ddb.send(new UpdateCommand({
+                        TableName: PHOTOS_TABLE,
+                        Key: { id: commentsId(photoId) },
+                        UpdateExpression: "SET #items = :kept, photoId = :pid, updatedAt = :now",
+                        ConditionExpression: "size(#items) = :len",
+                        ExpressionAttributeNames: { "#items": "items" },
+                        ExpressionAttributeValues: {
+                            ":kept": kept, ":len": existing.length, ":pid": photoId, ":now": comment.t,
+                        },
+                    }));
+                    storedItems = kept;
+                    // 捨てたぶんを件数に反映する。**「+1」で済ませると、
+                    // バイト超過で落とした分がカウントに残り続ける**
+                    // ——しかも落とした結果 `COMMENTS_MAX` に届かなく
+                    // なるので、下の「実数に合わせる」経路も走らない。
+                    // 同じ写真に2つの数字が出る、この関数が一度潰した
+                    // 壊れ方に戻る。
+                    exactCount = kept.length;
+                } else {
+                    const appended = await ddb.send(new UpdateCommand(appendArgs(existing.length)));
                     storedItems = appended.Attributes?.items;
-                    break;
-                } catch (e) {
-                    if (!isConditionFailed(e)) throw e;
-                    if (attempt >= COMMENT_APPEND_RETRIES) {
-                        // 諦めたことを黙って飲まない（200 を返すと画面には出るのに消える）
-                        return jsonError(409, "他の投稿と重なりました。もう一度お試しください");
-                    }
-                    // **少し待つ。ばらつきを入れる。**
-                    // 待ちが無いと、混んだ瞬間に負けた全員が同じミリ秒で
-                    // 撃ち直して衝突が持続する。オーナーもこの経路を通るように
-                    // なった（以前は無条件で必ず成功していた）ので、その分
-                    // ここが効く場面が増えている。待つのは 10〜20 / 20〜30 /
-                    // 40〜50ms で、最悪でも合計 100ms（postComment の6秒枠の 1.7%）。
-                    await new Promise((r) => setTimeout(r, 10 * 2 ** attempt + Math.random() * 10));
                 }
+                break;
+            } catch (e) {
+                if (!isConditionFailed(e)) throw e;
+                if (attempt >= COMMENT_APPEND_RETRIES) {
+                    // 諦めたことを黙って飲まない（200 を返すと画面には出るのに消える）
+                    return jsonError(409, "他の投稿と重なりました。もう一度お試しください");
+                }
+                // **少し待つ。ばらつきを入れる。**
+                // 待ちが無いと、混んだ瞬間に負けた全員が同じミリ秒で
+                // 撃ち直して衝突が持続する。オーナーもこの経路を通るように
+                // なった（以前は無条件で必ず成功していた）ので、その分
+                // ここが効く場面が増えている。待つのは 10〜20 / 20〜30 /
+                // 40〜50ms で、最悪でも合計 100ms（postComment の6秒枠の 1.7%）。
+                await new Promise((r) => setTimeout(r, 10 * 2 ** attempt + Math.random() * 10));
             }
         }
 
@@ -496,27 +476,24 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 消えていた（自分には200が返り画面にも出ているのに、あとで消える）。
         // 「読んだときと同じ長さのままなら書く」条件を付けて、外れたら諦める
         // ——次の投稿がまた切り詰めるので、放っておいて問題ない。
-        const stored = storedItems;
         let trimmed = false;
-        if (Array.isArray(stored) && stored.length > COMMENTS_MAX) {
+        if (Array.isArray(storedItems) && storedItems.length > COMMENTS_MAX) {
             // 印を立てるのは**書けたときだけ**。先に立てていた頃は、
             // 条件が外れて切り詰めが起きなかったのに commentCount を
             // 上限値に書き換えていたので、実際の件数とずれたまま残った
             // （下の「実数に合わせる」が実数でなくなる）。
-            await ddb.send(new UpdateCommand({
+            // 競合したら、次の投稿が切り詰める
+            trimmed = await wrote(ddb.send(new UpdateCommand({
                 TableName: PHOTOS_TABLE,
                 Key: { id: commentsId(photoId) },
                 UpdateExpression: "SET #items = :trimmed",
                 ConditionExpression: "size(#items) = :len",
                 ExpressionAttributeNames: { "#items": "items" },
                 ExpressionAttributeValues: {
-                    ":trimmed": stored.slice(-COMMENTS_MAX),
-                    ":len": stored.length,
+                    ":trimmed": storedItems.slice(-COMMENTS_MAX),
+                    ":len": storedItems.length,
                 },
-            })).then(() => { trimmed = true; }).catch((e: { name?: string }) => {
-                if (!isConditionFailed(e)) throw e;
-                // 競合。次の投稿が切り詰める
-            });
+            })));
         }
 
         // 写真の commentCount を更新する。
@@ -551,39 +528,27 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // **`userId ?? uploadedBy`**——:169 が同じ見落としを直しているのに、
         // ここだけ `userId` 単独で残っていた（古い写真にコメントしても
         // 投稿者のベルに何も来ない。本文は普通に出るので誰も気づけない）
-        const ownerRaw = photo.userId ?? photo.uploadedBy;
-        const owner = ownerRaw ? String(ownerRaw) : undefined;
+        const notice = {
+            photoId,
+            photoSrc: String(photo.thumbSrc ?? photo.src),
+            byName: comment.name,
+            byId: uid,
+            commentId: comment.id,
+            ...(photo.location ? { atLocation: photo.location } : {}),
+            t: comment.t,
+        };
         // **返信の相手に知らせる**（2026-11-11・#541 の ②）。自分自身・ブロックのある相手（両向き）・
         // 退会した人には送らない。相手が写真の持ち主なら、持ち主への「コメント」の知らせの代わりに
         // こちら1つだけ（同じ1件で2つ届けない）
         const replyTarget = await replyNotifyTarget(comment.replyTo, uid, photo);
         if (replyTarget) {
-            await pushNotification(replyTarget, {
-                type: "commentreply",
-                photoId,
-                photoSrc: String(photo.thumbSrc ?? photo.src),
-                byName: comment.name,
-                byId: uid,
-                commentId: comment.id,
-                ...(photo.location ? { atLocation: photo.location } : {}),
-                t: comment.t,
-            });
+            await pushNotification(replyTarget, { type: "commentreply", ...notice });
         }
         if (owner && owner !== uid && owner !== replyTarget) {
             // どのコメントか（`commentId`）と本文の抜粋（`text`）を足す（2026-11-18・案 B4、owner 採用）。
             // ベルの行に本文の1行を出し、押すとそのコメントの位置で返信の欄を開く。
             // 古いアプリは知らない欄を読み飛ばす（今までどおり写真の頭で開く）
-            await pushNotification(owner, {
-                type: "comment",
-                photoId,
-                photoSrc: String(photo.thumbSrc ?? photo.src),
-                byName: comment.name,
-                byId: uid,
-                commentId: comment.id,
-                text: commentExcerpt(comment.text),
-                ...(photo.location ? { atLocation: photo.location } : {}),
-                t: comment.t,
-            });
+            await pushNotification(owner, { type: "comment", ...notice, text: commentExcerpt(comment.text) });
         }
 
         // **呼んだ人に知らせる**（2026-12-14・#901）。写真の持ち主と返信の相手には、上の知らせが届いているので送らない
@@ -592,16 +557,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 同じ写真で同じ人がもう呼んだ相手にも送らない（`mentionedBefore`）。待つのは全員まとめて1回
         await Promise.all((comment.mentions ?? [])
             .filter((m) => m.uid !== owner && m.uid !== replyTarget && !mentionedBefore.has(m.uid))
-            .map((m) => pushNotification(m.uid, {
-                type: "commentmention",
-                photoId,
-                photoSrc: String(photo.thumbSrc ?? photo.src),
-                byName: comment.name,
-                byId: uid,
-                commentId: comment.id,
-                ...(photo.location ? { atLocation: photo.location } : {}),
-                t: comment.t,
-            })));
+            .map((m) => pushNotification(m.uid, { type: "commentmention", ...notice })));
 
         // 読む口と同じ形で返す（いいねは 0・印は false。書いたばかりなので誰も押していない）
         return json(200, { comment: toClientComment(comment, uid, owner) });
@@ -649,8 +605,8 @@ export const deleteComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
 
     try {
         // 写真オーナー判定
-        const photoRes = await getRow(photoId);
-        const ownerId = photoRes ? String(photoRes.userId ?? photoRes.uploadedBy ?? "") : "";
+        const photo = await getRow(photoId);
+        const ownerId = ownerIdOf(photo);
 
         // 該当の1要素だけを添字で消す。
         //

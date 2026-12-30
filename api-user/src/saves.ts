@@ -6,6 +6,7 @@ import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { updateUserList, readUserList } from "./userList";
 import { readVisiblePhoto, isPhotoId } from "./photoVisibility";
 import { assertLiveCaller } from "./liveCaller";
+import { toggled } from "./toggled";
 
 // 写真の「保存」（ブックマーク）。あとで見返すための、**自分だけの棚**。
 //
@@ -76,15 +77,7 @@ const SAVED_MAX = 1000;
  */
 async function noteSaved(userId: string, photoId: string, add: boolean): Promise<boolean> {
     try {
-        await updateUserList(savesId(userId), userId, SAVED_MAX, (list) => {
-            if (add) {
-                if (list.includes(photoId)) return null;
-                list.unshift(photoId);
-                return list;
-            }
-            const next = list.filter((x) => x !== photoId);
-            return next.length === list.length ? null : next;
-        });
+        await updateUserList(savesId(userId), userId, SAVED_MAX, (list) => toggled(list, photoId, add));
         return true;
     } catch (e) {
         console.warn(`saves#${userId} の一覧を更新できませんでした:`, e);

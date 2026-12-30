@@ -25,12 +25,8 @@
  * 取ったメダルが消える。行が無い・墓石の行には書かない（作らない）。
  */
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { PutCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb } from "./dynamodb";
-import { wrote } from "./writeResult";
-import { getUser } from "./getUser";
+import { getUser, replaceUser } from "./getUser";
 import { withTimeout } from "./withTimeout";
-import { requireEnv } from "./env";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isDeletedProfile } from "./types";
 import { listMyPhotos } from "./ddb-photos";
@@ -43,8 +39,6 @@ import type { BadgeProgress } from "./badges";
 import { badgeDisplayNameJa } from "./badgeKeys";
 import type { BadgeKey, BadgeMap } from "./badgeKeys";
 import { mergeProBadges, monthsOf } from "./proBadges";
-
-const USERS_TABLE = requireEnv("USERS_TABLE");
 
 /** 競合したときに読み直す回数（`userProfile.ts` の PROFILE_WRITE_RETRIES と同じ） */
 const WRITE_RETRIES = 3;
@@ -99,16 +93,7 @@ export async function refreshBadges(
         // 上がった段が無い → 書くものが無い
         if (!row || upgraded.length === 0) return last;
         const rev = typeof row.rev === "number" ? row.rev : 0;
-        // 読み直して重ね直す
-        if (!await wrote(ddb.send(new PutCommand({
-            TableName: USERS_TABLE,
-            Item: { ...row, userId, badges, rev: rev + 1 },
-            // 行が在って・墓石でなく・読んだときから誰も書いていない
-            ConditionExpression: rev === 0
-                ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
-                : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
-            ExpressionAttributeValues: { ":rev": rev },
-        })))) continue;
+        if (!await replaceUser({ ...row, userId, badges, rev: rev + 1 }, rev)) continue;
         // **書けてから知らせる**（書けなかった段を「手に入れました」と言わない）。
         // 通知は落ちても本流を止めない（pushNotification が握る）
         // 写真のメダルだけまとめる。Pro のメダルは前と同じに1つずつ

@@ -10,7 +10,6 @@ import { displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED
 import { isOwnUploadUrlFromEnv as isOwnUploadUrl, keyFromUploadUrl, canonicalUploadUrl } from "./uploadPolicy";
 import { s3DeleteMany } from "./s3Delete";
 import { invalidateUploads } from "./cdnInvalidate";
-import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec } from "./mediaHosts";
 import { truncate, sanitizeText, sanitizeCoords } from "./sanitize";
 import { storyRepliesId, storyReplyCounts } from "./storyReplies";
 import { storyVotesId, storyHasVote, storyVoteState, sweepStoryVotes } from "./storyVotes";
@@ -28,6 +27,7 @@ import { readLiveCaller } from "./liveCaller";
 import { sharesKeptMedia, storyOwnMediaKeys } from "./storyKeptMedia";
 import { hiddenOrNone } from "./hiddenOrNone";
 import { readAll } from "./readAll";
+import { parseSong } from "./songEntry";
 
 // バケット名の検証と S3 の削除は `s3Delete.ts` に寄せた（未設定なら
 // そちらの読み込みで止まる）。
@@ -455,30 +455,7 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     const archive = body.archive === true ? true : undefined;
 
     // ストーリーBGM: title + https の previewUrl 必須（30秒プレビュー）
-    let song: { title: string; artist?: string; artwork?: string; previewUrl: string; trackUrl?: string; startSec?: number } | undefined;
-    if (body.song && typeof body.song === "object" && !Array.isArray(body.song)) {
-        const o = body.song as Record<string, unknown>;
-        // ホストまで確かめる。ストーリーはログイン中の全員のトレイに出るので、
-        // https だけを見ていた頃は、1回仕込むだけで利用者ほぼ全員の
-        // IP・User-Agent・時刻を集められた（音源は先読みされる）。
-        const previewUrl = safeSongPreviewUrl(o.previewUrl);
-        const title = typeof o.title === "string" ? truncate(o.title.trim(), 200) : "";
-        if (previewUrl && title) {
-            const artist = typeof o.artist === "string" ? truncate(o.artist.trim(), 200) : "";
-            const artwork = safeSongArtworkUrl(o.artwork);
-            const trackUrl = safeSongTrackUrl(o.trackUrl);
-            // 「好きな部分」= 30秒プレビュー内の再生開始位置（0〜29秒）
-            const startSec = safeSongStartSec(o.startSec);
-            song = {
-                title,
-                previewUrl,
-                ...(artist ? { artist } : {}),
-                ...(artwork ? { artwork } : {}),
-                ...(trackUrl ? { trackUrl } : {}),
-                ...(startSec ? { startSec } : {}),
-            };
-        }
-    }
+    const song = parseSong(body.song);
 
     // 1日の投稿上限チェック（スパム防止）。
     // **数えられなかったら止める。** 「数え上げ失敗は投稿を止めない」に

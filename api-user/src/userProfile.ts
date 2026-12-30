@@ -1,6 +1,6 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { DynamoDBClient, GetItemCommand, PutItemCommand, DeleteItemCommand } from "@aws-sdk/client-dynamodb";
+import { DynamoDBClient, GetItemCommand, PutItemCommand, DeleteItemCommand, type AttributeValue } from "@aws-sdk/client-dynamodb";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
 import { getUserId, json, jsonError, NO_STORE, readJsonBody } from "./http";
 import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl, safeSongStartSec, safeYoutubeId, safeYoutubeStart, SONG_URL_MAX } from "./mediaHosts";
@@ -10,6 +10,10 @@ import { truncate, isRestrictedRow } from "./sanitize";
 import { badgeFields, isBadgeKey, isPro, isProMarkStyle, ownsBadge, showsEarlyMark } from "./badgeKeys";
 import type { BadgeKey, BadgeMap, ProMarkStyle } from "./badgeKeys";
 import { isConditionFailed } from "./writeResult";
+import { stringList } from "./invite";
+import { omit } from "./omit";
+import { parseSong } from "./songEntry";
+import { wrote } from "./writeResult";
 
 const ddb = new DynamoDBClient({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 const USERS_TABLE = requireEnv("USERS_TABLE");
@@ -470,6 +474,19 @@ function profileGuard(rev: number): string {
         : "rev = :rev AND attribute_not_exists(deletedAt)";
 }
 
+const revOf = (base: unknown): number => {
+    const rev = (base as { rev?: unknown } | null)?.rev;
+    return typeof rev === "number" ? rev : 0;
+};
+
+/** 読んだときの rev のままなら置き直す。誰かが先に書いた・退会していたら false */
+const putProfile = (Item: Record<string, AttributeValue>, rev: number) => wrote(ddb.send(new PutItemCommand({
+    TableName: USERS_TABLE,
+    Item,
+    ConditionExpression: profileGuard(rev),
+    ExpressionAttributeValues: marshall({ ":rev": rev }),
+})));
+
 async function getProfile(userId: string, consistent = false): Promise<UserProfile | null> {
     const res = await ddb.send(new GetItemCommand({
         TableName: USERS_TABLE,
@@ -527,30 +544,16 @@ export async function removePinnedPhoto(userId: string, photoId: string): Promis
             const base = await getProfile(userId, attempt > 0);
             // 行が無い / 墓石 / そもそも留めていない → やることが無い
             if (!base || isDeletedProfile(base)) return true;
-            const cur = Array.isArray(base.pinnedPhotoIds)
-                ? base.pinnedPhotoIds.filter((x): x is string => typeof x === "string")
-                : [];
+            const cur = stringList(base.pinnedPhotoIds);
             if (!cur.includes(photoId)) return true;
             const next = cur.filter((id) => id !== photoId);
-            const rev = typeof (base as { rev?: unknown }).rev === "number"
-                ? (base as unknown as { rev: number }).rev : 0;
-            const guard = profileGuard(rev);
+            const rev = revOf(base);
             const profile = {
                 ...mergeProfile(base, userId, { pinnedPhotoIds: next.length > 0 ? next : undefined }),
                 rev: rev + 1,
             };
-            try {
-                await ddb.send(new PutItemCommand({
-                    TableName: USERS_TABLE,
-                    Item: marshall(profile, { removeUndefinedValues: true }),
-                    ConditionExpression: guard,
-                    ExpressionAttributeValues: marshall({ ":rev": rev }),
-                }));
-                return true;
-            } catch (e) {
-                if (!isConditionFailed(e)) throw e;
-                // 競合。読み直して重ね直す（次の周回）
-            }
+            // 競合したら読み直して重ね直す（次の周回）
+            if (await putProfile(marshall(profile, { removeUndefinedValues: true }), rev)) return true;
         }
         console.error(`removePinnedPhoto: gave up for ${userId}/${photoId}`);
         return false;
@@ -729,7 +732,6 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             if (!raw || typeof raw !== "object") { songsMalformed = true; continue; }
             const o = raw as Record<string, unknown>;
             const title = typeof o.title === "string" ? truncate(o.title.trim(), 200) : "";
-            const previewUrl = safeSongPreviewUrl(o.previewUrl);
             // 「旧ルール時代のデータ」と言えるのは、**ホストだけが許可外**のとき。
             // それ以外（題名が無い・URLでない・https でない）は形が壊れている
             // ＝クライアントの不具合なので、下で「触らない」に倒す。
@@ -739,20 +741,12 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             // 壊れた文字列が「旧データ」として数えられ、有効な曲を3件持つ人の
             // プレイリストが黙って全部消えた（症状は {songs:[null,null]} と同じ）。
             if (!title || !isWellFormedHttpsUrl(o.previewUrl)) { songsMalformed = true; continue; }
-            if (!previewUrl) continue;
-            const artist = typeof o.artist === "string" ? truncate(o.artist.trim(), 200) : "";
-            const artwork = safeSongArtworkUrl(o.artwork);
-            const trackUrl = safeSongTrackUrl(o.trackUrl);
-            const startSec = safeSongStartSec(o.startSec);
+            const song = parseSong(o);
+            if (!song) continue;
             const youtubeId = safeYoutubeId(o.youtubeId);
             const youtubeStart = youtubeId ? safeYoutubeStart(o.youtubeStart) : undefined;
             cleaned.push({
-                title,
-                previewUrl,
-                ...(artist ? { artist } : {}),
-                ...(artwork ? { artwork } : {}),
-                ...(trackUrl ? { trackUrl } : {}),
-                ...(startSec ? { startSec } : {}),
+                ...song,
                 ...(youtubeId ? { youtubeId } : {}),
                 ...(youtubeStart ? { youtubeStart } : {}),
             });
@@ -873,9 +867,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
     const PIN_MAX = 3;
     /** 保存済みの配列に増減を重ねる。上限超過は null（呼び出し側が 409） */
     const applyPinOp = (stored: unknown): string[] | null => {
-        const cur = Array.isArray(stored)
-            ? stored.filter((x): x is string => typeof x === "string")
-            : [];
+        const cur = stringList(stored);
         if (!pinOp) return cur;
         if (!pinOp.pin) return cur.filter((id) => id !== pinOp.id);
         if (cur.includes(pinOp.id)) return cur;          // 二度押しは冪等
@@ -900,21 +892,8 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
     if (body.tripSongs && typeof body.tripSongs === "object" && !Array.isArray(body.tripSongs)) {
         const out: Record<string, SongEntry> = {};
         for (const [k, raw] of Object.entries(body.tripSongs as Record<string, unknown>).slice(0, 100)) {
-            if (!/^trip-\d+$/.test(k) || !raw || typeof raw !== "object") continue;
-            const o = raw as Record<string, unknown>;
-            const previewUrl = safeSongPreviewUrl(o.previewUrl);
-            const title = typeof o.title === "string" ? truncate(o.title.trim(), 200) : "";
-            if (!previewUrl || !title) continue;
-            const artist = typeof o.artist === "string" ? truncate(o.artist.trim(), 200) : "";
-            const artwork = safeSongArtworkUrl(o.artwork);
-            const trackUrl = safeSongTrackUrl(o.trackUrl);
-            out[k] = {
-                title,
-                previewUrl,
-                ...(artist ? { artist } : {}),
-                ...(artwork ? { artwork } : {}),
-                ...(trackUrl ? { trackUrl } : {}),
-            };
+            const song = /^trip-\d+$/.test(k) ? parseSong(raw) : undefined;
+            if (song) out[k] = omit(song, "startSec");
         }
         // songs と同じ扱い。全部弾かれたときに「消す」と読まない。
         //
@@ -1111,9 +1090,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
                     // 既に枠を食い潰されている人はここでしか直せない
                     // （この確認を入れる前に消した写真のぶんが残っている）。
                     // 読むのは最大3件で、しかもこの稀な経路だけ。
-                    const cur = Array.isArray(storedPins)
-                        ? storedPins.filter((x): x is string => typeof x === "string")
-                        : [];
+                    const cur = stringList(storedPins);
                     const alive = await livePinnedIds(cur, userId);
                     nextPins = alive.length < cur.length ? applyPinOp(alive) : null;
                     if (nextPins === null) {
@@ -1124,9 +1101,7 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
                 }
                 changes.pinnedPhotoIds = nextPins.length > 0 ? nextPins : undefined;
             }
-            const rev = typeof (base as { rev?: unknown } | null)?.rev === "number"
-                ? (base as unknown as { rev: number }).rev : 0;
-            const guard = profileGuard(rev);
+            const rev = revOf(base);
             profile = {
                 ...mergeProfile(base, userId, changes),
                 // **行が無い人の行を作るときは、作った時刻を書く**（`createProfileIfMissing` と同じ）。
@@ -1136,21 +1111,13 @@ export const updateMyProfile: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
                 ...(base ? {} : { createdAt: new Date().toISOString() }),
                 rev: rev + 1,
             } as typeof profile;
-            try {
-                await ddb.send(new PutItemCommand({
-                    TableName: USERS_TABLE,
-                    Item: marshall(profile),
-                    ConditionExpression: guard,
-                    ExpressionAttributeValues: marshall({ ":rev": rev }),
-                }));
+            if (await putProfile(marshall(profile), rev)) {
                 saved = true;
                 break;
-            } catch (e) {
-                if (!isConditionFailed(e)) throw e;
-                base = await getProfile(userId, true);   // 競合。読み直して重ね直す
-                // 途中で退会していたら止める（重ね直すと墓石の上に生きた行を組む。条件でも弾くが、回数を使い切らせない）
-                if (isDeletedProfile(base)) { deletedMidway = true; break; }
             }
+            base = await getProfile(userId, true);   // 競合。読み直して重ね直す
+            // 途中で退会していたら止める（重ね直すと墓石の上に生きた行を組む。条件でも弾くが、回数を使い切らせない）
+            if (isDeletedProfile(base)) { deletedMidway = true; break; }
         }
         if (deletedMidway) {
             if (hasUsernameKey && username && username !== prev?.username) {

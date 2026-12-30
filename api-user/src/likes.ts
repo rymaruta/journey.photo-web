@@ -11,6 +11,8 @@ import { isRestrictedRow } from "./sanitize";
 import { isBlocked } from "./blockCheck";
 import { assertLiveCaller } from "./liveCaller";
 import { noteLiker } from "./likers";
+import { toggled } from "./toggled";
+import { isLivePhoto, ownerIdOf } from "./photoRow";
 
 // いいねはアグリゲート数を写真レコードの `likes` 属性に持ち、
 // 二重カウント防止のために「誰がいいねしたか」をマーカー item で記録する。
@@ -61,15 +63,7 @@ const isPhotoId = (x: string) => x.length > 0 && x.length <= 128 && !x.includes(
  */
 async function noteLiked(userId: string, photoId: string, add: boolean): Promise<void> {
     try {
-        await updateUserList(likesId(userId), userId, LIKED_MAX, (list) => {
-            if (add) {
-                if (list.includes(photoId)) return null;
-                list.unshift(photoId);
-                return list;
-            }
-            const next = list.filter((x) => x !== photoId);
-            return next.length === list.length ? null : next;
-        });
+        await updateUserList(likesId(userId), userId, LIKED_MAX, (list) => toggled(list, photoId, add));
     } catch (e) {
         console.warn(`likes#${userId} の一覧を更新できませんでした（いいね自体は成功）:`, e);
     }
@@ -127,7 +121,7 @@ async function readLikeCount(photoId: string, viewerId?: string): Promise<number
     const item = await getRow<{
         likes?: unknown; src?: unknown; published?: unknown; story?: unknown; userId?: unknown; audience?: unknown;
     }>(photoId, { fields: "likes, src, published, story, userId, audience" });
-    if (!item?.src || item.published === false || item.story === true) return null;
+    if (!isLivePhoto(item)) return null;
     // **公開範囲を絞った写真は、見せてよい相手にだけ数を返す**（S-1）。
     // 未認証の `getLikeCount` は閲覧者が分からないので、絞った写真は一律 null
     if (!await canViewPhoto(item, viewerId)) return null;
@@ -261,8 +255,7 @@ async function incrementLikes(photoId: string, viewerId: string) {
     } catch (e) {
         if (!isConditionFailed(e)) throw e;
         const photo = await getRow(photoId, { fields: "src, published, story, userId, audience" });
-        const live = !!photo?.src && photo.published !== false && photo.story !== true;
-        if (!live || !isRestrictedRow(photo) || typeof photo.audience !== "string"
+        if (!isLivePhoto(photo) || !isRestrictedRow(photo) || typeof photo.audience !== "string"
             || !await canViewPhoto(photo, viewerId)) {
             throw e;
         }
@@ -351,17 +344,16 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // 同じく「持ち主がこの人をブロックしているか」を見て、同じ 404 を返す。
             // 判定は更新の**後**——前に置くと持ち主を知るために写真を読む1回が
             // 全員のいいねに増える。ここで増えるのは印の GetItem 1回だけ
-            const blockOwnerRaw = photo?.userId ?? photo?.uploadedBy;
-            const blockOwner = blockOwnerRaw ? String(blockOwnerRaw) : undefined;
+            const owner = ownerIdOf(photo);
             //
             // 🔴 **判定の読みが失敗しても、下の catch に落とさない。** 数はもう +1 済みなので、
             // catch がスロットリングなどを「確実に未適用」と見て印だけ消すと、
             // **誰にも減らせない +1** が残る。読めなければ閉じる（通さない）——
             // いいねを戻して 500 を返し、押し直してもらう
-            if (blockOwner && blockOwner !== userId) {
+            if (owner && owner !== userId) {
                 let blocked: boolean;
                 try {
-                    blocked = await isBlocked(blockOwner, userId);
+                    blocked = await isBlocked(owner, userId);
                 } catch (e) {
                     console.error("likePhoto isBlocked:", e);
                     await undoLike(photoId, userId);
@@ -390,8 +382,6 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // **`ReturnValues: "ALL_NEW"` は射影の影響を受けない**ので
             // `uploadedBy` は普通に返る。ここを `ProjectionExpression` 付きの
             // 読みに変えると静かに落ちる（`isDeletedProfile` の docstring と同じ罠）。
-            const ownerRaw = photo?.userId ?? photo?.uploadedBy;
-            const owner = ownerRaw ? String(ownerRaw) : undefined;
             if (owner && owner !== userId && photo?.src) {
                 await pushNotification(owner, {
                     type: "like",
@@ -480,9 +470,7 @@ export const unlikePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             } | undefined;
             // ここだけ素通しだったので、DELETE の応答が経路で 404 / 200 / 200(実数)
             // の3通りに割れていた。すぐ上の冪等経路と揃える
-            if (!after?.src || after.published === false || after.story === true) {
-                return jsonError(404, "写真が見つかりません");
-            }
+            if (!isLivePhoto(after)) return jsonError(404, "写真が見つかりません");
             // 解除そのものは通す（見えなくなった写真のいいねも本人が外せるように）。
             // **数だけは、見せてよい相手にしか返さない**（S-1・`readLikeCount` と同じ）
             if (!await canViewPhoto(after, userId)) return jsonError(404, "写真が見つかりません");

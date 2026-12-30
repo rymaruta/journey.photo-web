@@ -5,6 +5,7 @@ import { updateUserList, readUserList } from "./userList";
 import { lookupListIdentity, deletedAmong } from "./notify";
 import { isUserId } from "./userId";
 import { hiddenOrNone } from "./hiddenOrNone";
+import { toggled } from "./toggled";
 
 // 「この写真にいいねした人」の一覧（2026-12-19 アプリの板「最高の案」の案5・journey.photo-ios）。
 //
@@ -32,15 +33,7 @@ export const LIKERS_PAGE = 50;
  */
 export async function noteLiker(photoId: string, userId: string, add: boolean): Promise<void> {
     try {
-        await updateUserList(likersId(photoId), photoId, LIKERS_MAX, (list) => {
-            if (add) {
-                if (list.includes(userId)) return null;
-                list.unshift(userId);
-                return list;
-            }
-            const next = list.filter((x) => x !== userId);
-            return next.length === list.length ? null : next;
-        });
+        await updateUserList(likersId(photoId), photoId, LIKERS_MAX, (list) => toggled(list, userId, add));
     } catch (e) {
         console.warn(`likers#${photoId} の一覧を更新できませんでした（いいね自体は成功）:`, e);
     }
