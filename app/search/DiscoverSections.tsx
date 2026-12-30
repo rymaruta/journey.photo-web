@@ -7,11 +7,12 @@ import { collectEntries, collectionPath, collectionIndexPath, slugify, type Coll
 import Thumb from "../components/Thumb";
 import { PhotoZoomSource } from "../components/PhotoZoom";
 import SharedSectionHead from "../components/SectionHead";
-import { placeParts } from "@/lib/utils/placeName";
+import { placeParts } from "@/lib/utils/placeParts";
 import { CameraIcon } from "@heroicons/react/24/outline";
 import { featuredGroups } from "@/lib/utils/featured";
 import { colorShelves, gearShelves, COLOR_TEXT, GEAR_TEXT, type GearGroup } from "@/lib/utils/searchShelves";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { columnFrame } from "@/lib/utils/photoColumns";
 import { rowsOf } from "@/lib/utils/photoRows";
 import { ROUTES } from "@/lib/routes";
@@ -160,6 +161,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
     /** 静的ページの無い新着写真をその場で開く（下の格子と同じもの） */
     onOpenPhoto?: (photoId: string) => boolean;
 }) {
+    const placeTable = usePlaceTable();
     const isJa = locale !== "en";
     const row = `flex gap-3 overflow-x-auto no-scrollbar m-0 ${BLEED} lg:grid`;
 
@@ -179,7 +181,9 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                 })
                 .slice(0, SHOWN);
         },
-        [photos],
+        // `placeTable`: 海外の表が後から届いたら、名前の切り分けをやり直す
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [photos, placeTable],
     );
     const featured = React.useMemo(() => featuredGroups(photos, categoryDisplayMap)[0] ?? null, [photos, categoryDisplayMap]);
     const picks = React.useMemo(() => {

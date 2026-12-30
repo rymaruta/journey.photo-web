@@ -6,6 +6,7 @@ import { HeartIcon } from "@heroicons/react/24/outline";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { relativeTime } from "@/lib/utils/relativeTime";
 import { editorialRows, photoFrameAspect, shortPlace } from "@/lib/utils/editorialLayout";
 import { columnFrame } from "@/lib/utils/photoColumns";
@@ -113,6 +114,7 @@ export function HomeTile({ photo, locale, large = false, frame: given, layout = 
     /** 先頭の1枚（LCP）。これだけ `fetchPriority="high"` と `<head>` の先読みを付ける */
     lcp?: boolean;
 }) {
+    usePlaceTable();
     const isJa = locale !== "en";
     const alt = photoAltText(photo, locale);
     const place = shortPlace(photo.location);

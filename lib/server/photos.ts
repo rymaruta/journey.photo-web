@@ -7,6 +7,12 @@ import { readFileSync, statSync } from "fs";
 import path from "path";
 import RAW_PHOTOS from "@/lib/data/photos";
 import type { Photo } from "@/lib/data/photos";
+import { OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT } from "@/lib/utils/placeName";
+import { installPlaceTable } from "@/lib/utils/placeParts";
+
+// サーバー（RSC）は海外の地名の表を丸ごと使う。題・説明・索引の頁は水和で直らないので、控え
+// （`app/data/place-index.json`）が古くても正しい地域名を書き出す。写真を扱うサーバーの頁は、必ずここを通る
+installPlaceTable(OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT);
 
 /**
  * 公開してはいけない項目（scripts/sync-photos-from-ddb.js の PRIVATE_FIELDS と対）。

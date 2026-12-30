@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { MINI_GRID_SIZES } from "./gridSizes";
 import { PhotoZoomSource } from "./PhotoZoom";
 import Thumb from "./Thumb";
@@ -14,6 +15,7 @@ import Thumb from "./Thumb";
  * 主の写真より軽く見せる。題は出さず、名前は画像の `alt` が持つ
  */
 export default function PhotoMiniGrid({ photos, locale }: { photos: readonly Photo[]; locale: Locale }) {
+    usePlaceTable();
     return (
         <ul className="m-0 grid grid-cols-3 gap-1 p-0 lg:grid-cols-6" style={{ listStyle: "none" }} data-testid="photo-mini-grid">
             {photos.map((p) => (

@@ -14,7 +14,7 @@ import {
     type CollectionType,
 } from "@/lib/utils/collections";
 import { dedupeCameraName } from "@/lib/utils/cameraName";
-import { placeListParts } from "@/lib/utils/placeName";
+import { placeListParts } from "@/lib/utils/placeParts";
 import { slimForCover } from "@/lib/utils/related";
 import { siteConfig, generateBreadcrumbStructuredData } from "@/lib/utils/seo";
 import type { Photo } from "@/lib/data/photos";

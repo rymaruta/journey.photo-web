@@ -10,6 +10,7 @@ import { MoreLink } from "./SectionHead";
 import type { Photo } from "@/lib/data/photos";
 import { photoOwnTitle } from "@/lib/utils/photoTitle";
 import { relatedPhotoAlt } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { ROUTES } from "../../lib/routes";
 
 /**
@@ -38,6 +39,7 @@ type Props = {
 
 /** 写真の題は出さない（題は alt と title が持つ）。並べる数は減らさない——写真から写真への内部リンク（SEO・回遊） */
 export default function RelatedPhotos({ id, title, photos, locale, fallbackAlt, more, className = "", testId = "related-photos" }: Props) {
+    usePlaceTable();
     if (!photos || photos.length === 0) return null;
 
     return (

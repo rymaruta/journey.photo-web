@@ -10,7 +10,8 @@ import { resolveNotFoundRedirect } from "@/lib/utils/notFoundRedirect";
 import { dedupeCameraName } from "@/lib/utils/cameraName";
 import Thumb from "./Thumb";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
-import { placeParts, placeLine } from "../../lib/utils/placeName";
+import { placeParts, placeLine } from "../../lib/utils/placeParts";
+import { usePlaceTable } from "../../lib/hooks/usePlaceTable";
 import { MoreLink } from "./SectionHead";
 import { BLEED } from "./SpotList";
 
@@ -128,6 +129,7 @@ function SubHead({ id, title, href, more }: { id: string; title: string; href?: 
 }
 
 export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Props) {
+    usePlaceTable();
     const isJa = locale !== "en";
     const more = isJa ? "すべて見る" : "See all";
     const countOf = (n: number) => (isJa ? `${n}枚` : `${n} ${n === 1 ? "photo" : "photos"}`);

@@ -8,6 +8,7 @@ import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { categoryLabel } from "@/lib/utils/collections";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { photoOwnTitle } from "@/lib/utils/photoTitle";
 import { captionHeight, columnFrame, placeInColumns, titleLines, type ColumnSpot } from "@/lib/utils/photoColumns";
 import { useFavorites } from "@/lib/hooks/useFavorites";
@@ -100,6 +101,7 @@ const short = (n: number) => Number(n.toFixed(4));
 const PhotoItem = React.memo(function PhotoItem({ item, lead, single, locale, priority, detail, sp, pc }: {
     item: Item; lead: boolean; single: boolean; locale: Locale; priority: boolean; detail: boolean; sp: ColumnSpot | null; pc: ColumnSpot;
 }) {
+    usePlaceTable();
     const { photo, title, category, author, likes, extra, frame, exact, place, spLines, pcLines } = item;
     const ja = locale !== "en";
     const { isFavorite } = useFavorites();

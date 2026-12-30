@@ -10,6 +10,7 @@ import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES, hasPhotoPage } from "../../../lib/routes";
 import { collectionPath, slugify } from "../../../lib/utils/collections";
 import { placeNameAndRegion } from "../../../lib/utils/metaPlace";
+import { usePlaceTable } from "../../../lib/hooks/usePlaceTable";
 import ExifSpecs from "../ExifSpecs";
 import UserAvatar from "../UserAvatar";
 import { CARD } from "../rowStyles";
@@ -107,6 +108,7 @@ export default function ModalCaption({
     photo, locale, titleText, paragraphs, locationText, mapHref, mapProvider = "google", mapText,
     categoryDisplayMap, actions, wide = false,
 }: Props) {
+    usePlaceTable();
     const en = locale === "en";
     const category = categoryDisplayMap[photo.category ?? ""] ?? (photo.category ?? "");
     const place = placeNameAndRegion(locationText);

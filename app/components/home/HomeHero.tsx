@@ -11,6 +11,7 @@ import { dropCachedPhoto } from "@/lib/utils/photoCache";
 import { useSharperPhoto } from "@/lib/hooks/useSharperPhoto";
 import { publicImageUrl } from "@/lib/utils/seo";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { photoFrameAspect, shortPlace } from "@/lib/utils/editorialLayout";
 import { heroAuthorName, type HomeHeroPhoto } from "@/lib/utils/homeHeroPhoto";
 import { TopicCreditLine } from "../SpotTopicLists";
@@ -127,6 +128,7 @@ export default function HomeHero({ hero, photos = [], stats, heading, app, local
     app?: React.ReactNode;
     locale: "ja" | "en";
 }) {
+    usePlaceTable();
     const en = locale === "en";
     const users = photos.map((p) => p.photo);
     const random = users.length > 1;
