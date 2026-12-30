@@ -192,10 +192,15 @@ describe("overwriteOwnPhoto", () => {
             ConditionExpression?: string; ExpressionAttributeValues?: Record<string, unknown>;
         };
         expect(input.ConditionExpression).toBe(
-            "attribute_exists(id) AND src = :src AND updatedAt = :ua AND (userId = :u OR uploadedBy = :u)");
+            "attribute_exists(id) AND src = :src AND updatedAt = :ua AND (userId = :u OR uploadedBy = :u) AND attribute_not_exists(hiddenByAdmin)");
         expect(input.ExpressionAttributeValues).toEqual({
             ":src": "https://cdn/p1.jpg", ":ua": "2026-01-01T00:00:00.000Z", ":u": "u1",
         });
+    });
+
+    it("運営の印を引き継いだ書き直しは、印の無い行に限らない", async () => {
+        await overwriteOwnPhoto({ ...photo, hiddenByAdmin: true }, "x");
+        expect(mockSend.mock.calls[0][0].input.ConditionExpression).not.toContain("hiddenByAdmin");
     });
 
     it("条件で弾かれたら false（投げない）", async () => {

@@ -45,7 +45,7 @@ const FULL = {
     blurDataURL: "data:", dominantColor: "#112233", width: 1600, height: 1067,
     title: { ja: "題" }, description: { ja: ["文"] }, category: "風景", tags: ["海"], location: "山中湖", date: "2026-12-01",
     exif: { camera: "c" }, song: { title: "曲", previewUrl: "https://x" },
-    published: false, audience: "followers", featured: true, featuredAt: "2026-12-20T00:00:00.000Z", likes: 3, groupId: "g1",
+    published: false, hiddenByAdmin: true, audience: "followers", featured: true, featuredAt: "2026-12-20T00:00:00.000Z", likes: 3, groupId: "g1",
     userId: "u1", uploadedBy: "u1", displayName: "あお", createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z",
     coords: { lat: 35.4, lng: 138.8 }, geoApprox: true, spotId: "yamanakako", spotAuto: "off", inspiredBy: "p0",
     keptFrom: "s1", fromStory: "s2", focalPoint: { x: 0.5, y: 0.2 },

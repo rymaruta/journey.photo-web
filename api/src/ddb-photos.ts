@@ -9,6 +9,7 @@ import {
 import { ddb } from "./dynamodb";
 import type { Photo } from "./types";
 import { requireEnv } from "./env";
+import { NOT_HIDDEN_BY_ADMIN } from "../../api-user/src/hiddenByAdmin";
 import { photoSideRowIds } from "../../api-user/src/photoRows";
 import { PUBLIC_INDEX, PUBLIC_FEED_KEY } from "./publicFeed";
 
@@ -78,7 +79,7 @@ export async function listPhotos(): Promise<Photo[]> {
 export const ADMIN_LIST_FIELDS = [
     "id", "src", "thumbSrc", "src256", "thumbAvif", "thumbSm", "thumbSmAvif", "srcAvif", "blurDataURL", "dominantColor",
     "width", "height", "title", "description", "category", "tags", "location", "date", "exif", "song",
-    "published", "audience", "featured", "featuredAt", "likes", "groupId", "userId", "uploadedBy", "displayName",
+    "published", "hiddenByAdmin", "audience", "featured", "featuredAt", "likes", "groupId", "userId", "uploadedBy", "displayName",
     "createdAt", "updatedAt", "coords", "geoApprox", "spotId", "spotAuto", "inspiredBy", "keptFrom", "fromStory", "focalPoint",
 ] as const;
 
@@ -132,7 +133,7 @@ export async function putPhoto(photo: Photo): Promise<void> {
  * 変わっていれば条件が外れて投げる）。理由は `api-user/src/photoUpdate.ts` の `updatePhotoVisibility`（対）
  */
 export async function updatePhotoFields(
-    id: string, updates: Record<string, unknown>, read?: { updatedAt?: unknown },
+    id: string, updates: Record<string, unknown>, read?: { updatedAt?: unknown; notHiddenByAdmin?: boolean },
 ): Promise<Photo | null> {
     // undefined は「その項目を空にする」指定。SET に混ぜてはいけない。
     //
@@ -163,6 +164,7 @@ export async function updatePhotoFields(
         // `updatedAt` を持たない古い行は「まだ持っていない」を条件にする
         condition += read.updatedAt === undefined ? " AND attribute_not_exists(updatedAt)" : " AND updatedAt = :readAt";
         if (read.updatedAt !== undefined) values[":readAt"] = read.updatedAt;
+        if (read.notHiddenByAdmin) condition += ` AND ${NOT_HIDDEN_BY_ADMIN}`;
     }
     const res = await ddb.send(new UpdateCommand({
         TableName: TABLE,
