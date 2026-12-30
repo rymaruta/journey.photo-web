@@ -20,6 +20,7 @@ import { isDeletedProfile } from "./types";
 import { albumKey, albumMemberKey, albumsOfUserKey } from "./invite";
 import { removePhotosFromAlbum } from "./albumCleanup";
 import { sweepStoryVotes } from "./storyVotes";
+import { photoSideRowIds } from "./photoRows";
 import { highlightKey, highlightsOfUserKey } from "./highlights";
 import { readUserList } from "./userList";
 import { forgetAppStoreLinks } from "./supporterStore";
@@ -429,18 +430,10 @@ export const deleteAccount: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
                 // comments# は行より先に消す（逆だと comments# の失敗を
                 // 再実行で拾う手がかりが無くなる）。
                 if (itemFailures === 0) {
-                    if (!await ddbDelete(PHOTOS_TABLE, { id: `comments#${id}` })) itemFailures++;
-                    // いいねした人の一覧（`likers#<id>`・`likers.ts`）も写真と一緒に消す（人の id の並びなので残さない）
-                    if (!await ddbDelete(PHOTOS_TABLE, { id: `likers#${id}` })) itemFailures++;
-                    // 一緒に行った人（`companions#<id>`・`companions.ts`・2026-12-21）も写真と一緒に消す
-                    if (!await ddbDelete(PHOTOS_TABLE, { id: `companions#${id}` })) itemFailures++;
-                    // ストーリーには返信の文書が付く（`storyreplies#<id>`）。
-                    // 写真には付かないが、**両方まとめて消しにいく**——
-                    // 種類で分けると、`story` の判定が1か所ずれただけで
-                    // 本文が置き去りになる（消す側は空振りしても害が無い）
-                    if (!await ddbDelete(PHOTOS_TABLE, { id: `storyreplies#${id}` })) itemFailures++;
-                    // 票の文書（`storyvotes#<id>`）も同じ（`storyVotes.ts`）
-                    if (!await ddbDelete(PHOTOS_TABLE, { id: `storyvotes#${id}` })) itemFailures++;
+                    // コメント・いいねした人・一緒に行った人・ストーリーの返信と票（`photoRows.ts`）
+                    for (const sideId of photoSideRowIds(id)) {
+                        if (!await ddbDelete(PHOTOS_TABLE, { id: sideId })) itemFailures++;
+                    }
                 }
                 if (itemFailures === 0) {
                     if (!await ddbDelete(PHOTOS_TABLE, { id })) itemFailures++;

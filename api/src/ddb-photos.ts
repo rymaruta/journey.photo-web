@@ -9,6 +9,7 @@ import {
 import { ddb } from "./dynamodb";
 import type { Photo } from "./types";
 import { requireEnv } from "./env";
+import { photoSideRowIds } from "../../api-user/src/photoRows";
 import { PUBLIC_INDEX, PUBLIC_FEED_KEY } from "./publicFeed";
 
 const TABLE = requireEnv("PHOTOS_TABLE");
@@ -158,7 +159,7 @@ export async function updatePhotoFields(
 }
 
 /**
- * 写真そのものと、その写真にぶら下がる文書を消す。
+ * 写真（かストーリー）そのものと、ぶら下がる文書を消す。消す鍵の一覧は `api-user/src/photoRows.ts`（本人の削除・退会と同じ）。
  *
  * 以前は写真の item だけを消していた。コメントは写真ごとに
  * `comments#<photoId>` という別文書に溜まっており、そちらが残るので、
@@ -187,10 +188,14 @@ export async function updatePhotoFields(
  * 全件 Scan が要るので今回は対象外。中身を持たないので実害は軽い。
  */
 export async function deletePhotoById(id: string): Promise<void> {
-    await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: `comments#${id}` } }));
-    // いいねした人の一覧（`likers#<id>`・api-user の `likers.ts`）も、行より先に消す
-    await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: `likers#${id}` } }));
+    for (const sideId of photoSideRowIds(id)) {
+        await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: sideId } }));
+    }
     await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id } }));
+    // 票の文書だけもう一度（文書 → 行 の間に通った票が作り直す。行が消えたあとは作れないので、これで確定する・
+    // `api-user/src/storyVotes.ts` の `sweepStoryVotes` と対）。失敗しても、行はもう無いので投げない
+    await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: `storyvotes#${id}` } }))
+        .catch((e) => console.error(`deletePhotoById: 票の文書を消せませんでした（${id}）:`, e));
 }
 
 export async function listPhotosByUser(userId: string): Promise<Photo[]> {

@@ -48,8 +48,10 @@ describe("deletePhotoById", () => {
     // 元のテストが守っていた性質（両方消える）はそのまま
     it("写真本体とコメント文書の両方を消す", async () => {
         await deletePhotoById("p1");
-        // いいねした人の一覧（`likers#`・2026-12-19）も行より先に消す
-        expect(deletedIds()).toEqual(["comments#p1", "likers#p1", "p1"]);
+        // ぶら下がる行（`api-user/src/photoRows.ts`）を全部、写真の行より先に。票だけは行のあとにもう一度
+        expect(deletedIds()).toEqual([
+            "comments#p1", "likers#p1", "companions#p1", "storyreplies#p1", "storyvotes#p1", "p1", "storyvotes#p1",
+        ]);
     });
 
     // **順序そのものを見る。** これが逆だと、失敗した回に手がかりが消える
